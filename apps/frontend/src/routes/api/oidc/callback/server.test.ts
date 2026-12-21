@@ -16,15 +16,21 @@
  * @vitest-environment node
  */
 
+import { hkdfSync } from 'node:crypto';
 import { log } from '@openvaa/app-shared';
+import * as jose from 'jose';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { iduraProvider } from '#lib/api/utils/auth/providers/idura.ts';
 import { COOKIE } from '#lib/cookies/index.ts';
 import { setDefaultLocale, setProjectLocales } from '#lib/i18n/init.ts';
 import { buildRoute } from '#lib/routes/index.ts';
+import { signOidcState, verifyOidcState } from '#lib/server/auth/oidcState.ts';
 import { runInI18nScope } from '#lib/server/i18n/requestScope.ts';
 import { GET } from './+server';
 import type { IdentityProvider } from '#lib/api/utils/auth/providers/types.ts';
+import type * as OidcStateModule from '#lib/server/auth/oidcState.ts';
+import type * as ResolutionModule from '#lib/server/project/resolution.ts';
+import type { ProjectResolutionConfig } from '#lib/server/project/resolution.ts';
 
 const { SERVER_SECRET, mockServerConstants, mockPublicConstants } = vi.hoisted(() => ({
   SERVER_SECRET: 'test-server-secret',
@@ -74,7 +80,29 @@ vi.mock('#lib/api/dataProvider.ts', () => ({
   createSupabaseAnonClient: () => ({})
 }));
 
+const { resolution } = vi.hoisted(() => ({ resolution: { current: undefined as unknown } }));
+
+vi.mock('#lib/server/auth/oidcState.ts', async (importOriginal) => {
+  const actual = await importOriginal<typeof OidcStateModule>();
+  return { ...actual, verifyOidcState: vi.fn(actual.verifyOidcState) };
+});
+
+vi.mock('#lib/server/project/resolution.ts', async (importOriginal) => {
+  const actual = await importOriginal<typeof ResolutionModule>();
+  return { ...actual, projectResolution: () => resolution.current };
+});
+
 const PROJECT_ID = '00000000-0000-4000-8000-0000000000aa';
+/** A tenant's project, served on a host of its own. */
+const TENANT_PROJECT_ID = '0b4f6a1e-2c3d-4e5f-8a9b-0c1d2e3f4a5b';
+/** The origin `createEvent` makes a callback arrive on unless a case says otherwise. */
+const ORIGIN = 'http://localhost';
+const SINGLE_MODE: ProjectResolutionConfig = { mode: 'single', pinnedProjectId: PROJECT_ID };
+const HOST_MODE: ProjectResolutionConfig = { mode: 'host', deploymentHosts: new Set(['admin.zone']) };
+
+/** Two authentic states of flows started on `ORIGIN` for `PROJECT_ID`, as the authorize step signs them. */
+const S1 = await signOidcState(SERVER_SECRET, { origin: ORIGIN, projectId: PROJECT_ID });
+const S2 = await signOidcState(SERVER_SECRET, { origin: ORIGIN, projectId: PROJECT_ID });
 const SIGN_IN_TOKEN = 'function-sign-in-token';
 const HOME = buildRoute({ route: 'ContestantAppHome', locale: 'en' });
 const ERROR_SCREEN = '/contestant/register/identity-provider/error';
@@ -97,7 +125,7 @@ const INVALID_STATE = errorScreen('invalid_state');
 function createEvent(
   query: string,
   initialCookies: Record<string, string> = {},
-  { origin = 'http://localhost', projectId = PROJECT_ID }: { origin?: string; projectId?: string | null } = {}
+  { origin = ORIGIN, projectId = PROJECT_ID }: { origin?: string; projectId?: string | null } = {}
 ) {
   const store = new Map(Object.entries(initialCookies));
   const url = new URL(`${origin}/api/oidc/callback?${query}`);
@@ -176,6 +204,8 @@ function arrivalSet(event: ReturnType<typeof createEvent>): [unknown, unknown] |
 
 describe('GET /api/oidc/callback', () => {
   beforeEach(() => {
+    resolution.current = SINGLE_MODE;
+    mockServerConstants.IDENTITY_CALLBACK_SERVER_SECRET = SERVER_SECRET;
     createDataProvider.mockReturnValue({ projectId: PROJECT_ID, getAppSettings });
     getAppSettings.mockResolvedValue(settingsAllowing({ candidate: ['identity_provider', 'email'] }));
     invoke.mockResolvedValue(functionAnswered({ result: 'created', token: SIGN_IN_TOKEN }));
@@ -203,14 +233,14 @@ describe('GET /api/oidc/callback', () => {
     });
 
     it('rejects a callback that carries no state parameter', async () => {
-      const event = createEvent('code=c-1', { [COOKIE.oidcState]: 's-1' });
+      const event = createEvent('code=c-1', { [COOKIE.oidcState]: S1 });
       await expect(GET(event)).rejects.toMatchObject({ status: 303, location: INVALID_STATE });
       expect(exchange).not.toHaveBeenCalled();
       expect(tokenWasSetInACookie(event)).toBe(false);
     });
 
     it('rejects a state that differs from the state cookie and clears the flow cookies', async () => {
-      const event = createEvent('code=c-1&state=s-2', { [COOKIE.oidcState]: 's-1', [COOKIE.oidcNonce]: 'n-1' });
+      const event = createEvent(`code=c-1&state=${S2}`, { [COOKIE.oidcState]: S1, [COOKIE.oidcNonce]: 'n-1' });
       await expect(GET(event)).rejects.toMatchObject({ status: 303, location: INVALID_STATE });
       expect(exchange).not.toHaveBeenCalled();
       expect(tokenWasSetInACookie(event)).toBe(false);
@@ -219,7 +249,7 @@ describe('GET /api/oidc/callback', () => {
     });
 
     it('exchanges the code when the state matches, registers the user and sends them to the app root, setting no cookie that holds the token', async () => {
-      const event = createEvent('code=c-1&state=s-1', { [COOKIE.oidcState]: 's-1', [COOKIE.oidcNonce]: 'n-1' });
+      const event = createEvent(`code=c-1&state=${S1}`, { [COOKIE.oidcState]: S1, [COOKIE.oidcNonce]: 'n-1' });
       await expect(GET(event)).rejects.toMatchObject({ status: 303, location: HOME });
       expect(exchange).toHaveBeenCalledTimes(1);
       expect(exchange).toHaveBeenCalledWith({
@@ -231,22 +261,26 @@ describe('GET /api/oidc/callback', () => {
       expect(event.cookies.delete).toHaveBeenCalledWith(COOKIE.oidcNonce, { path: '/' });
     });
 
-    it('exchanges the code for the callback on the origin it arrived on, reading the request’s project', async () => {
+    it('exchanges the code, in single mode, for the callback on the origin and path it arrived on, reading the request’s project', async () => {
+      const state = await signOidcState(SERVER_SECRET, {
+        origin: 'https://t1.vaalit.example',
+        projectId: TENANT_PROJECT_ID
+      });
       const event = createEvent(
-        'code=c-1&state=s-1',
-        { [COOKIE.oidcState]: 's-1', [COOKIE.oidcEntityType]: 'candidate' },
-        { origin: 'https://t1.vaalit.example', projectId: 'P' }
+        `code=c-1&state=${state}`,
+        { [COOKIE.oidcState]: state, [COOKIE.oidcEntityType]: 'candidate' },
+        { origin: 'https://t1.vaalit.example', projectId: TENANT_PROJECT_ID }
       );
       await expect(GET(event)).rejects.toMatchObject({ status: 303, location: HOME });
       expect(exchange).toHaveBeenCalledWith({
         authorizationCode: 'c-1',
         redirectUri: 'https://t1.vaalit.example/api/oidc/callback'
       });
-      expect(createDataProvider).toHaveBeenCalledWith(expect.objectContaining({ projectId: 'P' }));
+      expect(createDataProvider).toHaveBeenCalledWith(expect.objectContaining({ projectId: TENANT_PROJECT_ID }));
     });
 
     it('answers 404 on a request that names no project, exchanging nothing and building no adapter', async () => {
-      const event = createEvent('code=c-1&state=s-1', { [COOKIE.oidcState]: 's-1' }, { projectId: null });
+      const event = createEvent(`code=c-1&state=${S1}`, { [COOKIE.oidcState]: S1 }, { projectId: null });
       await expect(GET(event)).rejects.toMatchObject({ status: 404 });
       expect(exchange).not.toHaveBeenCalled();
       expect(createDataProvider).not.toHaveBeenCalled();
@@ -276,16 +310,16 @@ describe('GET /api/oidc/callback', () => {
     });
 
     it('reports a missing code as missing_code, before any binding check', async () => {
-      const event = createEvent('state=s-1');
+      const event = createEvent(`state=${S1}`);
       await expect(GET(event)).rejects.toMatchObject({ status: 303, location: errorScreen('missing_code') });
       expect(exchange).not.toHaveBeenCalled();
     });
 
     it.each([
-      ['a provider error', 'error=server_error&state=s-1'],
-      ['a missing code', 'state=s-1']
+      ['a provider error', `error=server_error&state=${S1}`],
+      ['a missing code', `state=${S1}`]
     ])('clears the flow cookies on %s, so the flow state cannot be retried', async (_name, query) => {
-      const event = createEvent(query, { [COOKIE.oidcState]: 's-1', [COOKIE.oidcNonce]: 'n-1' });
+      const event = createEvent(query, { [COOKIE.oidcState]: S1, [COOKIE.oidcNonce]: 'n-1' });
       await expect(GET(event)).rejects.toMatchObject({ status: 303 });
       expect(event.cookies.delete).toHaveBeenCalledWith(COOKIE.oidcState, { path: '/' });
       expect(event.cookies.delete).toHaveBeenCalledWith(COOKIE.oidcNonce, { path: '/' });
@@ -297,7 +331,7 @@ describe('GET /api/oidc/callback', () => {
         error: { code: 'ERR_JOSE_GENERIC' }
       } as unknown as Awaited<ReturnType<IdentityProvider['getIdTokenClaims']>>);
       vi.spyOn(log, 'error').mockImplementation(() => undefined);
-      const event = createEvent('code=c-1&state=s-1', { [COOKIE.oidcState]: 's-1' });
+      const event = createEvent(`code=c-1&state=${S1}`, { [COOKIE.oidcState]: S1 });
       await expect(GET(event)).rejects.toMatchObject({ status: 303, location: errorScreen('invalid_token') });
       expect(tokenWasSetInACookie(event)).toBe(false);
     });
@@ -305,9 +339,142 @@ describe('GET /api/oidc/callback', () => {
     it('reports a failed exchange as token_exchange_failed and sets no cookie that holds the token', async () => {
       exchange.mockRejectedValue(new Error('exchange failed'));
       vi.spyOn(log, 'error').mockImplementation(() => undefined);
-      const event = createEvent('code=c-1&state=s-1', { [COOKIE.oidcState]: 's-1' });
+      const event = createEvent(`code=c-1&state=${S1}`, { [COOKIE.oidcState]: S1 });
       await expect(GET(event)).rejects.toMatchObject({ status: 303, location: errorScreen('token_exchange_failed') });
       expect(tokenWasSetInACookie(event)).toBe(false);
+    });
+  });
+
+  describe('the signed state', () => {
+    let exchange: ReturnType<typeof stubProvider>;
+
+    /** The flow cookies a callback carries, the state cookie holding `state`. */
+    function flowCookies(state: string): Record<string, string> {
+      return { [COOKIE.oidcState]: state, [COOKIE.oidcNonce]: 'n-1', [COOKIE.oidcEntityType]: 'candidate' };
+    }
+
+    /** Assert the callback ended at `invalid_state`, exchanging nothing and clearing the flow cookies. */
+    async function expectInvalidState(event: ReturnType<typeof createEvent>): Promise<void> {
+      await expect(GET(event)).rejects.toMatchObject({ status: 303, location: INVALID_STATE });
+      expect(exchange).not.toHaveBeenCalled();
+      expect(invoke).not.toHaveBeenCalled();
+      for (const name of [COOKIE.oidcState, COOKIE.oidcNonce, COOKIE.oidcEntityType])
+        expect(event.cookies.delete).toHaveBeenCalledWith(name, { path: '/' });
+    }
+
+    beforeEach(() => {
+      mockPublicConstants.PUBLIC_IDENTITY_PROVIDER_TYPE = 'idura-ftn';
+      exchange = stubProvider(iduraProvider);
+    });
+
+    afterEach(() => {
+      vi.useRealTimers();
+    });
+
+    it('refuses a state equal to the cookie whose signature is another secret’s', async () => {
+      const state = await signOidcState('another-secret', { origin: ORIGIN, projectId: PROJECT_ID });
+      await expectInvalidState(createEvent(`code=c-1&state=${state}`, flowCookies(state)));
+    });
+
+    it('refuses a state equal to the cookie that names another tenant’s origin', async () => {
+      const state = await signOidcState(SERVER_SECRET, { origin: 'https://t2.zone', projectId: TENANT_PROJECT_ID });
+      await expectInvalidState(
+        createEvent(`code=c-1&state=${state}`, flowCookies(state), {
+          origin: 'https://t1.zone',
+          projectId: TENANT_PROJECT_ID
+        })
+      );
+    });
+
+    it('refuses a state equal to the cookie that names another project', async () => {
+      const state = await signOidcState(SERVER_SECRET, { origin: ORIGIN, projectId: TENANT_PROJECT_ID });
+      await expectInvalidState(createEvent(`code=c-1&state=${state}`, flowCookies(state)));
+    });
+
+    it('accepts a state at 599 seconds and refuses it as expired at 601, allowing no expiry', async () => {
+      vi.useFakeTimers({ toFake: ['Date'] });
+      const start = new Date('2026-12-21T12:00:00Z');
+      vi.setSystemTime(start);
+      const state = await signOidcState(SERVER_SECRET, { origin: ORIGIN, projectId: PROJECT_ID });
+
+      vi.setSystemTime(start.getTime() + 599_000);
+      await expect(GET(createEvent(`code=c-1&state=${state}`, flowCookies(state)))).rejects.toMatchObject({
+        status: 303,
+        location: HOME
+      });
+      exchange.mockClear();
+      invoke.mockClear();
+
+      vi.setSystemTime(start.getTime() + 601_000);
+      await expectInvalidState(createEvent(`code=c-1&state=${state}`, flowCookies(state)));
+    });
+
+    it('refuses a state signed under the key derived from the empty string', async () => {
+      const key = new Uint8Array(hkdfSync('sha256', '', 'openvaa', 'oidc-state/v1', 32));
+      const state = await new jose.SignJWT({ v: 1, o: ORIGIN, p: PROJECT_ID, f: 'AAAAAAAAAAAAAAAAAAAAAA' })
+        .setProtectedHeader({ alg: 'HS256' })
+        .setIssuedAt()
+        .setExpirationTime('600s')
+        .sign(key);
+      await expectInvalidState(createEvent(`code=c-1&state=${state}`, flowCookies(state)));
+    });
+
+    it('answers an empty server secret as configuration_error, exchanging nothing and clearing the flow cookies, even for a state signed under the empty-string key', async () => {
+      mockServerConstants.IDENTITY_CALLBACK_SERVER_SECRET = '';
+      vi.spyOn(log, 'error').mockImplementation(() => undefined);
+      const key = new Uint8Array(hkdfSync('sha256', '', 'openvaa', 'oidc-state/v1', 32));
+      const state = await new jose.SignJWT({ v: 1, o: ORIGIN, p: PROJECT_ID, f: 'AAAAAAAAAAAAAAAAAAAAAA' })
+        .setProtectedHeader({ alg: 'HS256' })
+        .setIssuedAt()
+        .setExpirationTime('600s')
+        .sign(key);
+      const event = createEvent(`code=c-1&state=${state}`, flowCookies(state));
+
+      await expect(GET(event)).rejects.toMatchObject({ status: 303, location: errorScreen('configuration_error') });
+      expect(exchange).not.toHaveBeenCalled();
+      expect(invoke).not.toHaveBeenCalled();
+      for (const name of [COOKIE.oidcState, COOKIE.oidcNonce, COOKIE.oidcEntityType])
+        expect(event.cookies.delete).toHaveBeenCalledWith(name, { path: '/' });
+    });
+
+    it('checks the cookie before the signature: a missing cookie is invalid_state with no signature work', async () => {
+      const state = await signOidcState('another-secret', { origin: ORIGIN, projectId: PROJECT_ID });
+      await expect(GET(createEvent(`code=c-1&state=${state}`))).rejects.toMatchObject({
+        status: 303,
+        location: INVALID_STATE
+      });
+      expect(verifyOidcState).not.toHaveBeenCalled();
+      expect(exchange).not.toHaveBeenCalled();
+    });
+
+    it('answers a provider error with a bad state as the provider error', async () => {
+      const event = createEvent('error=access_denied&state=forged', flowCookies('another'));
+      await expect(GET(event)).rejects.toMatchObject({ status: 303, location: errorScreen('cancelled') });
+      expect(exchange).not.toHaveBeenCalled();
+    });
+
+    it('exchanges, in host mode, for the central host’s callback the provider registered', async () => {
+      resolution.current = HOST_MODE;
+      const state = await signOidcState(SERVER_SECRET, { origin: 'https://t1.zone', projectId: TENANT_PROJECT_ID });
+      const event = createEvent(`code=c-1&state=${state}`, flowCookies(state), {
+        origin: 'https://t1.zone',
+        projectId: TENANT_PROJECT_ID
+      });
+
+      await expect(GET(event)).rejects.toMatchObject({ status: 303, location: HOME });
+      expect(exchange.mock.calls).toEqual([
+        [{ authorizationCode: 'c-1', redirectUri: 'https://admin.zone/api/oidc/central-callback' }]
+      ]);
+      expect(createDataProvider).toHaveBeenCalledWith(expect.objectContaining({ projectId: TENANT_PROJECT_ID }));
+    });
+
+    it('answers an unusable project-resolution configuration as configuration_error, exchanging nothing', async () => {
+      resolution.current = { mode: 'unusable', variables: ['PROJECT_RESOLUTION'], message: 'unusable' };
+      vi.spyOn(log, 'error').mockImplementation(() => undefined);
+      const event = createEvent(`code=c-1&state=${S1}`, flowCookies(S1));
+
+      await expect(GET(event)).rejects.toMatchObject({ status: 303, location: errorScreen('configuration_error') });
+      expect(exchange).not.toHaveBeenCalled();
     });
   });
 
@@ -331,15 +498,15 @@ describe('GET /api/oidc/callback', () => {
       });
 
       it.each<[string, string, Record<string, string>, () => void]>([
-        ["the provider's cancel", 'error=access_denied', { [COOKIE.oidcState]: 's-1' }, () => undefined],
-        ['another provider value', 'error=server_error', { [COOKIE.oidcState]: 's-1' }, () => undefined],
-        ['a missing code', 'state=s-1', { [COOKIE.oidcState]: 's-1' }, () => undefined],
-        ['a missing state cookie', 'code=c-1&state=s-1', {}, () => undefined],
-        ['a state that differs', 'code=c-1&state=s-2', { [COOKIE.oidcState]: 's-1' }, () => undefined],
+        ["the provider's cancel", 'error=access_denied', { [COOKIE.oidcState]: S1 }, () => undefined],
+        ['another provider value', 'error=server_error', { [COOKIE.oidcState]: S1 }, () => undefined],
+        ['a missing code', `state=${S1}`, { [COOKIE.oidcState]: S1 }, () => undefined],
+        ['a missing state cookie', `code=c-1&state=${S1}`, {}, () => undefined],
+        ['a state that differs', `code=c-1&state=${S2}`, { [COOKIE.oidcState]: S1 }, () => undefined],
         [
           'a rejected token',
-          'code=c-1&state=s-1',
-          { [COOKIE.oidcState]: 's-1' },
+          `code=c-1&state=${S1}`,
+          { [COOKIE.oidcState]: S1 },
           () =>
             vi.spyOn(iduraProvider, 'getIdTokenClaims').mockResolvedValue({
               success: false,
@@ -348,11 +515,11 @@ describe('GET /api/oidc/callback', () => {
         ],
         [
           'a failed exchange',
-          'code=c-1&state=s-1',
-          { [COOKIE.oidcState]: 's-1' },
+          `code=c-1&state=${S1}`,
+          { [COOKIE.oidcState]: S1 },
           () => exchange.mockRejectedValue(new Error('exchange failed'))
         ],
-        ['a success', 'code=c-1&state=s-1', { [COOKIE.oidcState]: 's-1' }, () => undefined]
+        ['a success', `code=c-1&state=${S1}`, { [COOKIE.oidcState]: S1 }, () => undefined]
       ])('deletes the type cookie on %s', async (_name, query, cookies, arrange) => {
         arrange();
         const event = createEvent(query, { ...cookies, ...TYPE });
@@ -365,7 +532,7 @@ describe('GET /api/oidc/callback', () => {
   describe('registration through identity-callback', () => {
     /** A callback that passes the binding and the token check, with the given extra cookies. */
     function verifiedCallback(cookies: Record<string, string> = {}) {
-      return createEvent('code=c-1&state=s-1', { [COOKIE.oidcState]: 's-1', ...cookies });
+      return createEvent(`code=c-1&state=${S1}`, { [COOKIE.oidcState]: S1, ...cookies });
     }
 
     beforeEach(() => {
@@ -451,12 +618,12 @@ describe('GET /api/oidc/callback', () => {
     });
 
     it.each<[string, string, Record<string, string>, string, () => void]>([
-      ['a missing code', 'state=s-1', { [COOKIE.oidcState]: 's-1' }, 'missing_code', () => undefined],
-      ['a missing state cookie', 'code=c-1&state=s-1', {}, 'invalid_state', () => undefined],
+      ['a missing code', `state=${S1}`, { [COOKIE.oidcState]: S1 }, 'missing_code', () => undefined],
+      ['a missing state cookie', `code=c-1&state=${S1}`, {}, 'invalid_state', () => undefined],
       [
         'a rejected token',
-        'code=c-1&state=s-1',
-        { [COOKIE.oidcState]: 's-1' },
+        `code=c-1&state=${S1}`,
+        { [COOKIE.oidcState]: S1 },
         'invalid_token',
         () =>
           vi.spyOn(iduraProvider, 'getIdTokenClaims').mockResolvedValue({
@@ -466,8 +633,8 @@ describe('GET /api/oidc/callback', () => {
       ],
       [
         'a refused registration',
-        'code=c-1&state=s-1',
-        { [COOKIE.oidcState]: 's-1', [COOKIE.oidcEntityType]: 'organization' },
+        `code=c-1&state=${S1}`,
+        { [COOKIE.oidcState]: S1, [COOKIE.oidcEntityType]: 'organization' },
         'mode_not_allowed',
         () => getAppSettings.mockResolvedValue(settingsAllowing({ candidate: ['identity_provider'] }))
       ]
@@ -777,8 +944,8 @@ describe('GET /api/oidc/callback', () => {
   describe('a sign-in through identity-callback', () => {
     /** A callback that passes the binding and the token check for a flow started as a sign-in, with the given extra cookies. */
     function signInCallback(cookies: Record<string, string> = {}) {
-      return createEvent('code=c-1&state=s-1', {
-        [COOKIE.oidcState]: 's-1',
+      return createEvent(`code=c-1&state=${S1}`, {
+        [COOKIE.oidcState]: S1,
         [COOKIE.oidcIntent]: 'sign_in',
         ...cookies
       });
@@ -870,7 +1037,7 @@ describe('GET /api/oidc/callback', () => {
     });
 
     it('lands the user in the locale the flow was started in, not the one the return resolved to', async () => {
-      const event = createEvent('code=c-1&state=s-1', { [COOKIE.oidcState]: 's-1', [COOKIE.oidcLocale]: 'fi' });
+      const event = createEvent(`code=c-1&state=${S1}`, { [COOKIE.oidcState]: S1, [COOKIE.oidcLocale]: 'fi' });
 
       await expect(GET(event)).rejects.toMatchObject({
         status: 303,
@@ -891,7 +1058,7 @@ describe('GET /api/oidc/callback', () => {
     it.each([['xx'], ['constructor'], ['']])(
       "falls back to the request's locale when the cookie holds %j, which is not a supported locale",
       async (value) => {
-        const event = createEvent('code=c-1&state=s-1', { [COOKIE.oidcState]: 's-1', [COOKIE.oidcLocale]: value });
+        const event = createEvent(`code=c-1&state=${S1}`, { [COOKIE.oidcState]: S1, [COOKIE.oidcLocale]: value });
 
         await expect(GET(event)).rejects.toMatchObject({ status: 303, location: HOME });
       }
@@ -928,11 +1095,11 @@ describe('GET /api/oidc/callback', () => {
 
     it.each<[string, string, Record<string, string>, () => void]>([
       ["the provider's cancel", 'error=access_denied', {}, () => undefined],
-      ['a missing state cookie', 'code=c-1&state=s-1', {}, () => undefined],
+      ['a missing state cookie', `code=c-1&state=${S1}`, {}, () => undefined],
       [
         'a rejected token',
-        'code=c-1&state=s-1',
-        { [COOKIE.oidcState]: 's-1' },
+        `code=c-1&state=${S1}`,
+        { [COOKIE.oidcState]: S1 },
         () =>
           vi.spyOn(iduraProvider, 'getIdTokenClaims').mockResolvedValue({
             success: false,
@@ -941,11 +1108,11 @@ describe('GET /api/oidc/callback', () => {
       ],
       [
         'a failed registration',
-        'code=c-1&state=s-1',
-        { [COOKIE.oidcState]: 's-1' },
+        `code=c-1&state=${S1}`,
+        { [COOKIE.oidcState]: S1 },
         () => invoke.mockResolvedValue(functionFailed(503, { result: 'unavailable' }))
       ],
-      ['a success', 'code=c-1&state=s-1', { [COOKIE.oidcState]: 's-1' }, () => undefined]
+      ['a success', `code=c-1&state=${S1}`, { [COOKIE.oidcState]: S1 }, () => undefined]
     ])('deletes the locale cookie on %s', async (_, query, cookies, arrange) => {
       arrange();
       const event = createEvent(query, { ...cookies, [COOKIE.oidcLocale]: 'fi' });
