@@ -154,3 +154,52 @@ Make 3 small revisions:
 - **274-06 Task 1 and wave 2:** the bridge wording and NULL count, the A6 paths, and 274-03 depending on 274-02.
 
 After that the plans deliver CLOSE-01..03 and SC1–SC4 as written.
+
+## Re-check (revision 1)
+
+**Re-checked:** 2026-12-21, at `89e645760`. I read all seven plans again, plus `274-CONTEXT.md` § Revision 1. Read-only, as before.
+
+### First-round findings, as resolved
+
+| Finding | Status | Where |
+|---|---|---|
+| B1 the functions' environment | **Resolved** | 274-05 Task 2 step 2 writes `functions.env` with v2.21's key set and the fresh id, installed in the worktree. Task 3 step 1 backs up the main checkout's file and installs the same file; step 6 restores the backup. The sha256 is equal across the upgrade, and the `call` line must carry the fresh id (step 4; verify `grep '"project"'`). The exported id and the file's id are the same value, so the precedence question no longer matters |
+| B2 column-scoped snapshots | **Resolved** | `deployment-settings.json` and `project.json` hold v2.21's columns, and the `*-added.json` files are matched to A9's defaults by `compare.sh` (Task 1 steps 2–3). Task 3's `cmp` now compares only v2.21's columns |
+| B3 the base listing | **Resolved** | 274-04 Task 3 step 4 extracts the whole tree. In the first round I measured 1199 tests and title sets equal with the whole tree |
+| W1 routes | Resolved | `/contestant/login`, `/contestant/help`, `/admin/login`, `/about`, `/info`; A1 names them; Task 2's verify greps `contestant/help` |
+| W2 the admin user | Resolved | Created through the Auth admin API with `email_confirm`; `ADMIN_EMAIL`/`PUBLIC_PROJECT_ID` passed by the environment only |
+| W3 `snapshot.sh` interface | Resolved | `--db-url --project-id [--origin] [--db-only]`, every file scoped; 274-06 passes the id from `274-UPGRADE-PROOF.md` |
+| W4 bridge accounting | Resolved, but see R1 | 274-06 Task 1 step 3 names every write, counts NULL columns and audit rows, and adds `auth-users.tsv` to the comparison |
+| W5 A6 | Resolved | Real paths; the distinct project name `Upgrade Proof v2.21` |
+| W6 wave 2 | Resolved | Strictly sequential (01 → 07, waves 1–7). The docs run commands and the fixture README moved to 274-03. Neither plan's old-name grep now fails on the other's files: `tests/downstream-fixture/README.md` holds no `scratch-…` project name, only "scratch project" and a `_scratch/README.md` link. 274-03's grep over the whole tree runs after 274-02 |
+| W7 functions served | Resolved | A14 and `functions.tsv`: `support-notify` absent before, present after |
+| W8 plant verify | Resolved | `wrapper-exit` 1 and `exit` 1; acceptable failure texts fixed before the first plant run; a timeout never counts |
+| W9 scope | Resolved | Terraform and the overlay build moved to 274-04 Task 2 (before the gates rebuild); 274-05 keeps three tasks |
+| W10 research marker | Resolved | Per Revision 1 |
+| W11 path after a defect | Resolved | 274-05 Task 3 step 5 re-runs 274-04 Task 3's gates and records a new gates head |
+| Info items | Resolved | `HUSKY=0` (verify checks `core.hooksPath` unset); `cli/cliEnv.ts`; the skill's `:3`/`:20`; `<project>` placeholders; the load-threshold rule; the title diff in 274-06's verify; mail throttle spacing |
+
+### Remaining issues (all warnings; no blockers)
+
+**R1 [274-06 Task 1: the verify contradicts the action's contingency]**
+- The action says a non-zero NULL-column count among the deployment's users is "recorded and those users' rows compared field by field after".
+- But the verify does a hard `cmp` of `after/auth-users.tsv` against `after-bridge/auth-users.tsv`. That file records the six columns as NULL or not, and seed.sql's unconditional `UPDATE auth.users` (`:224-231`) turns any NULL into `''`. So a non-zero count makes the verify fail, with no step saying what then.
+- The expected count is 0 (users made through the Auth API and by dev-seed normally carry `''`), so this probably never bites.
+- **Fix:** state the outcome. Either a non-zero count is a seed-bridge artefact, not an upgrade change: then exclude those six fields from the `auth-users.tsv` `cmp`, record them, and require every other field to be equal. Or it is a hand-back.
+
+**R2 [274-05 Task 3 step 5: a hand-back leaves the checkout altered]** An UNLISTED finding means "stop, record, hand back", but the clean-up is step 6. A hand-back at step 5 would leave:
+- the proof's `functions.env` installed as the main checkout's `apps/supabase/supabase/functions/.env`;
+- the tip's production server running on 5173;
+- the worktree in place.
+
+**Fix:** before handing back, stop the server and restore `functions/.env` from the backup. The worktree and `tmp/274-upgrade` may stay for the re-run, and that state is recorded.
+
+**R3 [274-05 Task 3 verify: the restore is not checked mechanically]** The backup is deleted with `tmp/274-upgrade`, and the verify never shows that `functions/.env` was restored. Today the main checkout's file is byte-identical to `apps/supabase/supabase/functions/.env.example`. **Fix:** record the backup's sha256 in `274-UPGRADE-PROOF.md` and add a verify comparison of the restored file against that hash (or `cmp` it against `.env.example`, if that still holds at execution).
+
+**Info.**
+- A14 pins "absent = 404 from the runtime". I believe the CLI's main worker answers a missing function with 404 "Function not found", but this is unmeasured. If it answers otherwise, that is an UNLISTED hand-back with an obvious cause. Wording A14 as "the runtime's not-found answer (status recorded), not the function's own refusal" would avoid a needless stop.
+- After step 6 restores `functions/.env`, the running edge runtime keeps the proof's values until the next restart. 274-06's wrapper replaces the runtime with its own Edge file and restarts the stack at its end, so this is harmless.
+
+### Verdict
+
+**PASS.** All three blockers and all eleven warnings of the first round are resolved in the plans. R1–R3 are small warnings that an executor can absorb. Fixing them first is recommended (one sentence each in 274-05 Task 3 steps 5–6 and in 274-06 Task 1) but not required before execution.

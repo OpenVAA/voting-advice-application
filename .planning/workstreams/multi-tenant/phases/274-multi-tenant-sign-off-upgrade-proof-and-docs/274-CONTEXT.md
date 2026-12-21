@@ -148,3 +148,12 @@ Not in this phase: a rebase (S1); a hosted upgrade (S2: an operator HUMAN-UAT it
 - **W11 (274-05 Task 3).** A defect fixed after an UNLISTED finding re-runs 274-04 Task 3's gates and records a new gates head before the proof is made again.
 - **Info.** `HUSKY=0` for the worktree install (and `core.hooksPath` checked unset); `packages/dev-seed/src/cli/cliEnv.ts`; `INVITATION_ADDRESS_PREFIXES` at `:117`; the `database` skill's `:3` enum count and `:20` date re-measured; the `_scratch` README's run blocks use `<project>` placeholders; 274-07 lists the deployment page it may amend; the load threshold allows a recorded start after a 5-minute wait; 274-06's title comparison is in its automated verify (`tmp/274-06-titles.diff` empty); the two recovery mails are spaced by the throttle window. The env-name check on `deployment.env` is dropped from D-14 as proof of little (the script is unchanged since the base).
 
+
+## Revision 2 (orchestrator, after the plan re-check)
+
+These amend the plans; executors apply them as if written in the named task.
+
+- **274-06 Task 1 (bridge accounting).** The expected count of NULL token columns among the deployment's auth users is 0. If it is not 0, the six token fields the unconditional `UPDATE auth.users` of `seed.sql:224-231` writes are excluded from the `auth-users.tsv` comparison, with the before count and the excluded fields recorded in the SUMMARY; every other field is still compared with `cmp`.
+- **274-05 Task 3 (hand-back hygiene).** Any hand-back from step 5 or later first restores the main checkout's `apps/supabase/supabase/functions/.env` from its backup, stops the tip's production server on 5173, and removes the worktree (`git worktree remove`), then hands back.
+- **274-05 Task 3 (restore proof).** Before installing the proof's `functions.env`, record the sha256 of the main checkout's `functions/.env` in `274-UPGRADE-PROOF.md`; after the restore, the verify compares the restored file's sha256 with it (they must be equal) before `tmp/274-upgrade` is deleted.
+- **A14 wording.** "`support-notify` absent before the upgrade" means the edge runtime's not-found answer for that function, with its status recorded (not necessarily 404).
