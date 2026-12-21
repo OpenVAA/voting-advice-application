@@ -115,6 +115,15 @@ export const ADMIN_A11Y_SCAN_ADDRESS_PREFIX = 'e2e-admin-a11y-scan-';
 /** The local-part prefix of every address the opt-in screenshots of the translation review invent: the user its used code registers. */
 export const TRANSLATION_REVIEW_SHOTS_ADDRESS_PREFIX = 'translation-review-shots-';
 
+/** The local-part prefix of every address the opt-in downstream-fixture spec invents: the admin it signs in as. */
+export const DOWNSTREAM_FIXTURE_ADDRESS_PREFIX = 'downstream-fixture-';
+
+/** The local-part prefix of every address the opt-in central-recovery spec invents: the admins whose recovery it asks on the central host. */
+export const CENTRAL_RECOVERY_ADDRESS_PREFIX = 'central-recovery-';
+
+/** The local-part prefix of every address the opt-in two-project-isolation spec invents: the admins and reporters of its two projects. */
+export const TWO_PROJECT_ISOLATION_ADDRESS_PREFIX = 'e2e-273-';
+
 /**
  * Every address prefix of this module, one per spec or setup.
  *
@@ -136,9 +145,10 @@ export const INVITATION_ADDRESS_PREFIXES: ReadonlyArray<string> = Object.freeze(
   ADMIN_NOMINATION_REVIEW_ADDRESS_PREFIX,
   ADMIN_QUESTIONS_ADDRESS_PREFIX,
   ADMIN_A11Y_SCAN_ADDRESS_PREFIX,
-  BRANDING_EDITOR_ADDRESS_PREFIX,
-  BRANDING_MAIL_ADDRESS_PREFIX,
-  TRANSLATION_REVIEW_SHOTS_ADDRESS_PREFIX
+  TRANSLATION_REVIEW_SHOTS_ADDRESS_PREFIX,
+  DOWNSTREAM_FIXTURE_ADDRESS_PREFIX,
+  CENTRAL_RECOVERY_ADDRESS_PREFIX,
+  TWO_PROJECT_ISOLATION_ADDRESS_PREFIX
 ]);
 
 /**
