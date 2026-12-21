@@ -10,7 +10,7 @@ The Contestant App's entry screen. It offers the ways into the app and holds no 
 - A notice under the title says why a visitor was sent here, for the reasons `#contestant/utils/loginError` knows: the user was signed out because their account's information could not be read, a mailed link could not be used, a link that confirms a new address was opened after another account took that address, a logout count ran out with no one to cancel it, or the user logged out in another tab or window. The reason is read from `errorMessage`, else from the page's load, which answers the automatic logout when the request hook has just ended the session at a count's end. Any other value shows nothing, and no text from the address bar is rendered.
 - While the notice is shown, the heading names it as its description, so a screen reader that lands on the heading after a navigation is given the sentence with it.
 - While answers are locked the sentence that says so is shown, and nothing lists a registration mode, so there is no "Register". "Sign in with Bank ID" is still offered.
-- Under the links, a support button opens the support form with the sign-in failure.
+- The help page, which holds the support form, is the screen's way to support: it has no support button of its own.
 - Uses the shaded frame. The hero is the project's contestant poster pair (the dark one by `prefers-color-scheme`) with its alt, or `/images/hero-contestant.png` when the project has none; the top bar shows the project's logo.
 
 ## Params
@@ -45,7 +45,6 @@ The Contestant App's entry screen. It offers the ways into the app and holds no 
   import { TextDivider } from '#lib/components/textDivider/index.ts';
   import { getContestantContext } from '#lib/contexts/contestant/index.ts';
   import { getLayoutContext } from '#lib/contexts/layout/index.ts';
-  import { ContactSupport } from '#lib/dynamic-components/contactSupport/index.ts';
   import { Footer } from '#lib/dynamic-components/footer/index.ts';
   import { goto } from '$app/navigation';
   import { page } from '$app/state';
@@ -186,27 +185,24 @@ The Contestant App's entry screen. It offers the ways into the app and holds no 
         data-testid="login-identity-provider-sign-in" />
     {/if}
     {#if registerOffered}
-      <TextDivider text={t('common.or')} />
+      <TextDivider text={t('common.or')} class="my-sm" />
       <Button
         variant="main"
         href={getRoute.current('ContestantAppRegister')}
         text={t('contestantApp.register.register')}
         data-testid="login-register-link" />
     {/if}
-    <div class="mt-lg flex w-full flex-col items-center">
+    <Button
+      href={getRoute.current('ContestantAppHelp')}
+      text={t('contestantApp.help.title')}
+      data-testid="login-help-link" />
+    {#if !contestantCtx.appSettings.projectClosed}
+      <!-- The loads rerun on the way to the Voter App, so that the nominations the user-data load added are dropped -->
       <Button
-        href={getRoute.current('ContestantAppHelp')}
-        text={t('contestantApp.help.title')}
-        data-testid="login-help-link" />
-      {#if !contestantCtx.appSettings.projectClosed}
-        <!-- The loads rerun on the way to the Voter App, so that the nominations the user-data load added are dropped -->
-        <Button
-          onclick={() => goto(getRoute.current('Home'), { refreshAll: true })}
-          text={t('contestantApp.common.voterApp')}
-          data-testid="login-voter-app-link" />
-      {/if}
-    </div>
-    <ContactSupport action="form" failure="sign-in" variant="normal" class="mt-md" />
+        onclick={() => goto(getRoute.current('Home'), { refreshAll: true })}
+        text={t('contestantApp.common.voterApp')}
+        data-testid="login-voter-app-link" />
+    {/if}
     <Footer />
   {/snippet}
 </MainContent>

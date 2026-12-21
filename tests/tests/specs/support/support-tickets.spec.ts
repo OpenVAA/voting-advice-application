@@ -439,7 +439,7 @@ test('refusal: a user without feedback.read gets no Support page and no ticket',
   expect(JSON.stringify(answer.body).includes(references.voter), 'the refusal lists no ticket').toBe(false);
 });
 
-test('entry points: the error page, both sign-in screens, both forgot-password screens and the email-sent screen open the support form', async ({
+test('entry points: the error page, the admin sign-in screen, both forgot-password screens and the email-sent screen open the support form, and the contestant sign-in screen leads to the help page', async ({
   page
 }) => {
   const disclosure = await openErrorPageSupport(page);
@@ -447,7 +447,11 @@ test('entry points: the error page, both sign-in screens, both forgot-password s
 
   await page.goto(buildRoute({ route: 'ContestantAppLogin', locale: 'en' }), { waitUntil: 'domcontentloaded' });
   await expect(page.getByTestId(testIds.contestant.login.page)).toBeVisible({ timeout: TIMEOUTS.slowPage });
-  await expectButtonOpensForm(page, 'the contestant sign-in screen');
+  await expect(page.getByTestId(testIds.contestant.common.contactSupport)).toHaveCount(0);
+  await expect(page.getByTestId(testIds.contestant.login.helpLink)).toHaveAttribute(
+    'href',
+    buildRoute({ route: 'ContestantAppHelp', locale: 'en' })
+  );
 
   await createAdminLoginPage(page).goToPage();
   await expectButtonOpensForm(page, 'the admin sign-in screen');

@@ -12,7 +12,7 @@
  * 4. **The notice** — a sentence for each reason a visitor is sent here with, from the address bar or from the page's load, and nothing for any other text in the address bar; the heading names it as its description while it is shown.
  * 5. **A deep link's target** — carried on by the first entry as it is, and by nothing else.
  * 6. **The links under the entries** — the help page, and the voter app where it is accessible.
- * 7. **Contact support** — a button under the links that opens the support form with the sign-in failure.
+ * 7. **Support** — reached through the help page: the screen has no support button of its own.
  */
 
 import { log } from '@openvaa/app-shared';
@@ -665,19 +665,12 @@ describe('the links under the entries', () => {
   });
 });
 
-describe('contact support', () => {
-  it('offers a button under the help link that opens the support form with the sign-in failure', () => {
+describe('support', () => {
+  it('leads to support through the help page and has no support button of its own', () => {
     const target = render();
-    const support = one(target, '[data-testid="contestant-contact-support"]');
-    expect(support.tagName).toBe('BUTTON');
-    expect(support.getAttribute('type')).toBe('button');
-    expect(support.hasAttribute('href')).toBe(false);
+    expect(one(target, HELP).getAttribute('href')).toBe(buildRoute({ route: 'ContestantAppHelp' }, { params: {} }));
+    expect(target.querySelector('[data-testid="contestant-contact-support"]')).toBeNull();
     expect(target.querySelector('[href^="mailto:"]')).toBeNull();
-    expect(one(target, HELP).compareDocumentPosition(support) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-
-    support.click();
-    expect(openSupportModal).toHaveBeenCalledOnce();
-    expect(openSupportModal).toHaveBeenCalledWith({ failure: 'sign-in' });
-    expect(goto).not.toHaveBeenCalled();
+    expect(openSupport).not.toHaveBeenCalled();
   });
 });
