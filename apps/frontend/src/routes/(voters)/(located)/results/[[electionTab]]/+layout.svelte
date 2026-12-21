@@ -45,7 +45,7 @@ Sibling tracking concerns:
   // Get contexts
   ////////////////////////////////////////////////////////////////////
 
-  // The reactive context getters (currentResultsEntityType, matches, nominationsAvailable, resultsAvailable, selectedElections) are read via voterCtx.X.
+  // The reactive context getters (currentResultsEntityType, electionsWithNominations, matches, nominationsAvailable, resultsAvailable, selectedElections) are read via voterCtx.X.
   // Genuinely stable members (getRoute, t, answers, track, *Countdown) remain destructured.
   //
   // appSettings and dataRoot are NOT in that set. Both are bare reactive accessors, so per CLAUDE.md's Context Destructuring Rule neither may be destructured: appSettings is value-replacing, so a destructured local stops updating, and dataRoot is identity-stable behind a #version bridge, so the destructure takes the version dependency once at init and never again.
@@ -54,8 +54,9 @@ Sibling tracking concerns:
   // appSettings is value-replacing: a $derived read alias is safe and correct.
   const appSettings = $derived(voterCtx.appSettings);
   // dataRoot is identity-stable: read `voterCtx.dataRoot.<prop>` directly inside the consuming tracking scope, never through an intermediate $derived alias (referential equality would suppress downstream notification and the cold/direct-URL snapshot would stay empty). See CLAUDE.md "Context Destructuring Rule" and its stable-reference carve-out.
-  // Local aliases for template readability:
+  // Local aliases for template readability. Both are value-replacing, so a $derived read alias is safe and correct.
   const elections = $derived(voterCtx.selectedElections);
+  const electionsWithNominations = $derived(voterCtx.electionsWithNominations);
 
   ////////////////////////////////////////////////////////////////////
   // URL-derived state
@@ -68,12 +69,12 @@ Sibling tracking concerns:
   //
   // entityTab + entity + id are route params, gated by the etPl / etSg short-name matchers. They are read at the levels that own them (the entity-tab layout and the innermost page), not here.
   //
-  // Single-election fallback: when the route segment is absent AND there's exactly one available election, auto-select it. The server guard in `[[electionTab]]/+layout.ts` is expected to redirect-and-canonicalize this case, so this fallback is the client-side safety net.
+  // Single-election fallback: when the route segment is absent AND exactly one of the available elections has nominations, auto-select it. An election without nominations gets no results of its own (see phase 227). The server guard in `[[electionTab]]/+layout.ts` canonicalizes only a URL that names exactly one election, because it reads no nominations, so this fallback is the client-side rule for the rest.
 
   const _urlElectionTab = $derived(page.params.electionTab);
 
   const activeElectionId = $derived<string | undefined>(
-    _urlElectionTab ?? (elections.length === 1 ? elections[0].id : undefined)
+    _urlElectionTab ?? (electionsWithNominations.length === 1 ? electionsWithNominations[0].id : undefined)
   );
 
   const activeElection = $derived<Election | undefined>(
@@ -162,15 +163,16 @@ Sibling tracking concerns:
             )
           })} />
       {/if}
-      {#if elections.length > 1}
+      {#if electionsWithNominations.length > 1}
         <p>{t('dynamic.results.multipleElections')}</p>
       {/if}
     </div>
 
-    {#if voterCtx.dataRoot.elections.length > 1}
-      {@const activeIndex = elections.findIndex((e) => e.id === activeElectionId)}
+    <!-- The picker lists only the selected elections with nominations, and only when there is more than one to choose from. -->
+    {#if voterCtx.dataRoot.elections.length > 1 && electionsWithNominations.length > 1}
+      {@const activeIndex = electionsWithNominations.findIndex((e) => e.id === activeElectionId)}
       <AccordionSelect
-        options={elections}
+        options={electionsWithNominations}
         {activeIndex}
         labelGetter={getName}
         onChange={handleElectionChange}

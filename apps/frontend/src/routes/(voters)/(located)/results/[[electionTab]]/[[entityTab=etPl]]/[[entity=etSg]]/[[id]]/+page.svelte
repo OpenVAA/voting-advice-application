@@ -46,14 +46,15 @@ The sibling `+page.ts` guards the two impossible shapes: a matcher fallthrough (
   // Get contexts
   ////////////////////////////////////////////////////////////////////
 
-  // The reactive context getters (constituenciesSelectable, currentResultsEntityType, matches, selectedConstituencies, selectedElections) are read via voterCtx.X.
+  // The reactive context getters (constituenciesSelectable, currentResultsEntityType, electionsWithNominations, matches, selectedConstituencies, selectedElections) are read via voterCtx.X.
   // Genuinely stable members (track, t) remain destructured.
   //
   // dataRoot is NOT in that set. It is a bare reactive accessor that is identity-stable behind a #version bridge, so per CLAUDE.md's Context Destructuring Rule it may be neither destructured nor bound to an intermediate $derived read alias: referential equality would suppress downstream notification and the cold/direct-URL snapshot would stay empty. Read `voterCtx.dataRoot.<prop>` directly inside the consuming tracking scope — the drawer derivation below does exactly that, and must keep doing it. See CLAUDE.md "Context Destructuring Rule" and its stable-reference carve-out.
   const voterCtx = getVoterContext();
   const { track, t } = voterCtx;
-  // Local aliases for template readability. Both are value-replacing, so a $derived read alias is safe and correct.
+  // Local aliases for template readability. All three are value-replacing, so a $derived read alias is safe and correct.
   const elections = $derived(voterCtx.selectedElections);
+  const electionsWithNominations = $derived(voterCtx.electionsWithNominations);
   const constituencies = $derived(voterCtx.selectedConstituencies);
 
   ////////////////////////////////////////////////////////////////////
@@ -64,8 +65,9 @@ The sibling `+page.ts` guards the two impossible shapes: a matcher fallthrough (
 
   const _urlElectionTab = $derived(page.params.electionTab);
 
+  // Single-election fallback: without the route segment, the only available election with nominations is the active one.
   const activeElectionId = $derived<string | undefined>(
-    _urlElectionTab ?? (elections.length === 1 ? elections[0].id : undefined)
+    _urlElectionTab ?? (electionsWithNominations.length === 1 ? electionsWithNominations[0].id : undefined)
   );
 
   const activeElection = $derived<Election | undefined>(

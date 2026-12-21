@@ -1,7 +1,7 @@
 /**
  * The results election-tab layout, mounted for real against a fake voter context, with the real `MainContent`, `PageHero` and `Markdown` below it.
  *
- * What this file holds: the hero follows `customization.pages.results.hero` (the emoji by default, the image with its alt, nothing for `none`), and a video hero renders no figure and is loaded once into the layout player, kept within the results routes; the ingress renders as Markdown in `voter-results-ingress`, and the browse ingress's questions link is a Markdown link to the Questions route.
+ * What this file holds: the hero follows `customization.pages.results.hero` (the emoji by default, the image with its alt, nothing for `none`), and a video hero renders no figure and is loaded once into the layout player, kept within the results routes; the ingress renders as Markdown in `voter-results-ingress`, and the browse ingress's questions link is a Markdown link to the Questions route; the election picker lists only the selected elections that have nominations, is shown only when more than one has them, and without an election in the address the only one with nominations is the active one.
  *
  * The fake context's members are getters over one box. Messages are their keys unless a test sets a text, and a route is its name.
  */
@@ -17,12 +17,19 @@ const VIDEO = {
   captions: { en: '/media/results.en.vtt' }
 };
 
-const ELECTION = { id: 'e1', name: 'Election', info: '' };
+type FakeElection = { id: string; name: string; info: string };
+
+const ELECTION: FakeElection = { id: 'e1', name: 'Election', info: '' };
+const ELECTION_2: FakeElection = { id: 'e2', name: 'Election 2', info: '' };
 
 const box = {
   resultsAvailable: true,
   hero: undefined as ResolvedPageHero | undefined,
-  texts: {} as Record<string, string>
+  texts: {} as Record<string, string>,
+  electionTab: 'e1' as string | undefined,
+  allElections: [ELECTION] as Array<FakeElection>,
+  selectedElections: [ELECTION] as Array<FakeElection>,
+  electionsWithNominations: [ELECTION] as Array<FakeElection>
 };
 
 const videoLoad = vi.fn(async () => true);
@@ -47,12 +54,22 @@ const context = {
     return { candidate: true };
   },
   get selectedElections() {
-    return [ELECTION];
+    return box.selectedElections;
+  },
+  get electionsWithNominations() {
+    return box.electionsWithNominations;
+  },
+  get nominationCounts() {
+    return Object.fromEntries(box.electionsWithNominations.map((e) => [e.id, { candidate: 3 }]));
   },
   get currentResultsEntityType() {
     return 'candidate';
   },
-  dataRoot: { elections: [ELECTION] },
+  dataRoot: {
+    get elections() {
+      return box.allElections;
+    }
+  },
   appCustomization: {
     get current() {
       return { pages: box.hero ? { results: { hero: box.hero } } : undefined };
@@ -73,7 +90,16 @@ vi.mock('#lib/contexts/layout/index.ts', () => ({
     topBarSettings: { use: () => undefined }
   })
 }));
-vi.mock('$app/state', () => ({ page: { params: { electionTab: 'e1' }, url: new URL('http://localhost/results') } }));
+vi.mock('$app/state', () => ({
+  page: {
+    params: {
+      get electionTab() {
+        return box.electionTab;
+      }
+    },
+    url: new URL('http://localhost/results')
+  }
+}));
 vi.mock('$app/navigation', () => ({ goto: vi.fn() }));
 
 // jsdom has no `window.matchMedia`, and `svelte/motion` reads it when the `#layouts/main` barrel loads the header. The stub answers "no preference".
@@ -103,6 +129,10 @@ afterEach(() => {
   box.resultsAvailable = true;
   box.hero = undefined;
   box.texts = {};
+  box.electionTab = 'e1';
+  box.allElections = [ELECTION];
+  box.selectedElections = [ELECTION];
+  box.electionsWithNominations = [ELECTION];
   videoLoad.mockClear();
 });
 
@@ -171,5 +201,64 @@ describe('the results ingress', () => {
     expect(links[0].getAttribute('href')).toBe('/questions');
     expect(links[0].textContent).toBe('at least [5] questions');
     expect(links[0].getAttribute('rel')).toBe('noopener noreferrer');
+  });
+});
+
+describe('the election picker', () => {
+  const PICKER = 'voter-results-election-select';
+
+  /** The picker's options; while no election is active, the collapsed picker shows them all. */
+  function optionsOf(root: ParentNode): Array<string> {
+    return [...(byTestId(root, PICKER)?.querySelectorAll('button') ?? [])].map((b) => (b.textContent ?? '').trim());
+  }
+
+  it('makes the only selected election with nominations the active one and shows no picker', () => {
+    box.electionTab = undefined;
+    box.allElections = [ELECTION, ELECTION_2];
+    box.selectedElections = [ELECTION, ELECTION_2];
+    box.electionsWithNominations = [ELECTION];
+    const root = render();
+    expect(byTestId(root, PICKER)).toBeNull();
+    expect(byTestId(root, 'results-children')).not.toBeNull();
+    expect(byTestId(root, 'voter-results-ingress')?.textContent).not.toContain('dynamic.results.multipleElections');
+  });
+
+  it('asks for an election when several have nominations and the address names none', () => {
+    box.electionTab = undefined;
+    box.allElections = [ELECTION, ELECTION_2];
+    box.selectedElections = [ELECTION, ELECTION_2];
+    box.electionsWithNominations = [ELECTION, ELECTION_2];
+    const root = render();
+    expect(byTestId(root, 'results-children')).toBeNull();
+    expect(optionsOf(root)).toEqual(['Election', 'Election 2']);
+  });
+
+  it('lists every selected election when each has nominations', () => {
+    box.electionTab = undefined;
+    box.allElections = [ELECTION, ELECTION_2];
+    box.selectedElections = [ELECTION, ELECTION_2];
+    box.electionsWithNominations = [ELECTION, ELECTION_2];
+    const root = render();
+    expect(optionsOf(root)).toEqual(['Election', 'Election 2']);
+    expect(byTestId(root, 'voter-results-ingress')?.textContent).toContain('dynamic.results.multipleElections');
+  });
+
+  it('is not shown when the voter selected only one of several elections', () => {
+    box.allElections = [ELECTION, ELECTION_2];
+    box.selectedElections = [ELECTION];
+    box.electionsWithNominations = [ELECTION];
+    expect(byTestId(render(), PICKER)).toBeNull();
+  });
+
+  it('leaves out a selected election without nominations', () => {
+    box.electionTab = undefined;
+    box.allElections = [ELECTION, ELECTION_2, { id: 'e3', name: 'Election 3', info: '' }];
+    box.selectedElections = box.allElections;
+    box.electionsWithNominations = [ELECTION, box.allElections[2]];
+    expect(optionsOf(render())).toEqual(['Election', 'Election 3']);
+  });
+
+  it('is not shown for a single election', () => {
+    expect(byTestId(render(), PICKER)).toBeNull();
   });
 });
