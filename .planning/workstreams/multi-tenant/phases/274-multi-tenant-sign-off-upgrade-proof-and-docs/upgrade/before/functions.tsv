@@ -1,0 +1,3 @@
+function	request	status
+support-notify	unauthenticated POST {}	404
+account-access	POST empty body, publishable key	400
