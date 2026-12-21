@@ -1,15 +1,18 @@
 /**
  * The voter app's constituency page, mounted for real against a fake voter context, with the real `MainContent`, `ConstituencySelector`, `Select` and `Button` below it.
  *
- * What this file holds: while a constituency group is chosen first, Continue is disabled for a selected constituency in which none of the elections is held, nor in a constituency it lies in, and enabled, going on with the implied constituency, for one in which an election is held. The sentence that says why Continue is disabled is one status region, rendered before its text changes.
+ * What this file holds: while a constituency group is chosen first, Continue is disabled for a selected constituency in which none of the elections is held, nor in a constituency it lies in, and enabled, going on with the implied constituency, for one in which an election is held. The sentence that says why Continue is disabled is one status region, rendered before its text changes. With the few-candidates warning shown on the picker, a status region that exists before any choice holds one line per election and entity type with few nominations in the constituency chosen for that election.
  *
- * The fake context's members are getters over one box, as the real accessors are, and its data root is a real `DataRoot`. A constituency is selected as a user selects it: the selector's field is focused and an option of its list is pressed. Messages are their keys, and a route is the options it was asked for.
+ * The fake context's members are getters over one box, as the real accessors are, and its data root is a real `DataRoot`. A constituency is selected as a user selects it: the selector's field is focused and an option of its list is pressed. Messages are their keys, followed by their parameters when they have any, and a route is the options it was asked for.
  */
 
 import { dynamicSettings, staticSettings } from '@openvaa/app-shared';
 import { DataRoot } from '@openvaa/data';
 import { flushSync, mount, tick, unmount } from 'svelte';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { expectNoAxeViolations } from '#lib/testing/axe.ts';
+import type { FewNominationsWarningSettings } from '@openvaa/app-shared';
+import type { NominationCount } from '#lib/api/base/dataTypes.ts';
 import type { RouteOptions } from '#lib/routes/index.ts';
 
 /** Two elections held by region, and the municipalities chosen first: one in each region and one that lies in no region. */
@@ -39,19 +42,24 @@ function dataRootOf(): DataRoot {
   return dataRoot;
 }
 
-const box = { dataRoot: new DataRoot() };
+/** The few-candidates warning as the project leaves it: shown nowhere, because no threshold is set. */
+const WARNING_OFF: FewNominationsWarningSettings = dynamicSettings.elections.fewNominationsWarning;
 
-const appSettings = {
-  ...staticSettings,
-  ...dynamicSettings,
-  elections: { ...dynamicSettings.elections, startFromConstituencyGroup: 'municipalities' }
-};
+const box = { dataRoot: new DataRoot(), fewNominationsWarning: WARNING_OFF };
+
+function appSettingsOf(fewNominationsWarning: FewNominationsWarningSettings) {
+  return {
+    ...staticSettings,
+    ...dynamicSettings,
+    elections: { ...dynamicSettings.elections, startFromConstituencyGroup: 'municipalities', fewNominationsWarning }
+  };
+}
 
 const context = {
-  t: (key: string) => key,
+  t: (key: string, params?: Record<string, unknown>) => (params ? `${key} ${JSON.stringify(params)}` : key),
   getRoute: { current: (options: RouteOptions) => JSON.stringify(options) },
   get appSettings() {
-    return appSettings;
+    return appSettingsOf(box.fewNominationsWarning);
   },
   get dataRoot() {
     return box.dataRoot;
@@ -115,15 +123,16 @@ afterEach(() => {
   for (const fn of teardown.reverse()) fn();
   teardown = [];
   box.dataRoot = new DataRoot();
+  box.fewNominationsWarning = WARNING_OFF;
   vi.restoreAllMocks();
   vi.resetAllMocks();
 });
 
-function render(): HTMLElement {
+function render(nominationCounts?: Array<NominationCount>): HTMLElement {
   box.dataRoot = dataRootOf();
   const target = document.createElement('div');
   document.body.appendChild(target);
-  const component = mount(Page, { target, props: { data: {} as never } });
+  const component = mount(Page, { target, props: { data: { nominationCounts } as never } });
   flushSync();
   teardown.push(() => {
     unmount(component);
@@ -195,5 +204,86 @@ describe('while a constituency group is chosen first', () => {
     expect(goto).toHaveBeenCalledTimes(1);
     const options = JSON.parse(goto.mock.calls[0][0]) as Record<string, unknown>;
     expect(options).toMatchObject({ route: 'Elections', constituencyId: ['region-1'] });
+  });
+});
+
+describe('the few-candidates warning on the picker', () => {
+  const FEW = '[data-testid="voter-constituencies-few-nominations"]';
+  const LINE = '[data-testid="voter-constituencies-few-nominations-warning"]';
+  const WARNING_ON: FewNominationsWarningSettings = { thresholds: { candidate: 6 }, showIn: ['picker'] };
+
+  /** A count of an election in a constituency, round 1. */
+  function count(
+    electionId: string,
+    constituencyId: string,
+    n: number,
+    entityType: NominationCount['entityType'] = 'candidate'
+  ): NominationCount {
+    return { electionId, constituencyId, entityType, electionRound: 1, count: n };
+  }
+
+  const COUNTS = [
+    count('regional', 'region-1', 2),
+    count('county', 'region-1', 8),
+    count('regional', 'region-2', 7),
+    count('county', 'region-2', 7),
+    count('regional', 'region-2', 2, 'organization')
+  ];
+
+  function linesOf(root: ParentNode): Array<string> {
+    return [...root.querySelectorAll(LINE)].map(textOf);
+  }
+
+  it('renders no status region while the warning is off', () => {
+    const root = render(COUNTS);
+    expect(root.querySelector(FEW)).toBeNull();
+  });
+
+  it('renders the empty status region before a constituency is chosen', () => {
+    box.fewNominationsWarning = WARNING_ON;
+    const root = render(COUNTS);
+    const region = one(root, FEW);
+    expect(region.getAttribute('role')).toBe('status');
+    expect(linesOf(region)).toEqual([]);
+  });
+
+  it('puts a line for an election with few candidates in the chosen constituency into the region, and empties it for another', async () => {
+    box.fewNominationsWarning = WARNING_ON;
+    const root = render(COUNTS);
+    const region = one(root, FEW);
+    await choose(root, 'Municipality 1a');
+    expect(one(root, FEW)).toBe(region);
+    expect(linesOf(region)).toEqual([
+      'constituencies.fewNominations.candidate {"election":"Regional","constituency":"Region 1"}'
+    ]);
+    await choose(root, 'Municipality 2a');
+    expect(one(root, FEW)).toBe(region);
+    expect(linesOf(region)).toEqual([]);
+  });
+
+  it('lists a line per election in election order, and none for a type without a threshold', async () => {
+    box.fewNominationsWarning = { thresholds: { candidate: 8 }, showIn: ['picker'] };
+    const root = render(COUNTS);
+    await choose(root, 'Municipality 2a');
+    expect(box.dataRoot.elections.map((e) => e.name)).toEqual(['County', 'Regional']);
+    expect(linesOf(root)).toEqual([
+      'constituencies.fewNominations.candidate {"election":"County","constituency":"Region 2"}',
+      'constituencies.fewNominations.candidate {"election":"Regional","constituency":"Region 2"}'
+    ]);
+  });
+
+  it('renders the region but no line when the counts could not be read', async () => {
+    box.fewNominationsWarning = WARNING_ON;
+    const root = render(undefined);
+    await choose(root, 'Municipality 1a');
+    expect(linesOf(one(root, FEW))).toEqual([]);
+  });
+
+  it('passes axe with a line shown', async () => {
+    box.fewNominationsWarning = WARNING_ON;
+    const root = render(COUNTS);
+    await choose(root, 'Municipality 1a');
+    expect(linesOf(root)).toHaveLength(1);
+    await expectNoAxeViolations(root);
   });
 });
