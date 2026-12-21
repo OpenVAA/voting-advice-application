@@ -1,6 +1,6 @@
 ---
 name: database
-description: 'Domain expert for the OpenVAA Supabase backend: 21-table PostgreSQL schema with JSONB localization, 108 RLS policies over a single grant model (four scopes, two role levels, a 23-member permission enum and one user_can predicate), JWT claims via Access Token Hook, invitations that promise a grant ahead of time, nominations held to their election's nomination shape, written by an entity's editor through one function or stated by an admin's invitation, 4 Edge Functions, bulk import/delete RPCs with external_id-based idempotent upsert, a pgTAP estate of 93 files planning 4177 assertions, storage bucket configuration, and a frozen baseline migration, after which a schema change is an appended numbered migration listed in a manifest. Activate when working in apps/supabase/ or packages/supabase-types/, writing migrations, RLS policies, database functions, pgTAP tests, or understanding the Supabase auth and service layer.'
+description: 'Domain expert for the OpenVAA Supabase backend: 30-table PostgreSQL schema with JSONB localization, 116 RLS policies over a single grant model (four scopes, two role levels, a 23-member permission enum and one user_can predicate), JWT claims via Access Token Hook, invitations that promise a grant ahead of time, nominations held to their election's nomination shape, written by an entity's editor through one function or stated by an admin's invitation, 5 Edge Functions, bulk import/delete RPCs with external_id-based idempotent upsert, a pgTAP estate of 108 files planning 5147 assertions, storage bucket configuration, and a frozen baseline migration, after which a schema change is an appended numbered migration listed in a manifest. Activate when working in apps/supabase/ or packages/supabase-types/, writing migrations, RLS policies, database functions, pgTAP tests, or understanding the Supabase auth and service layer.'
 targets:
   - apps/supabase/
   - packages/supabase-types/
@@ -10,21 +10,21 @@ targets:
 
 ## Backend Overview
 
-Supabase backend with a PostgreSQL schema of 21 tables in `public` and 5 in `private`, multi-tenant
+Supabase backend with a PostgreSQL schema of 25 tables in `public` and 5 in `private`, multi-tenant
 via accounts and projects. `auth.users` carries one trigger of the project's, `sync_identity_match_value`,
 which keeps `private.identity_match_values` (the `identity_match_value` of each account's app metadata,
 indexed for `identity_account_find`); the project adds no index to an `auth` table, which hosted
 Supabase refuses.
 All content tables reference `projects` via `project_id` FK with `ON DELETE CASCADE`.
 
-Every count in this section was measured on 2026-11-20; § _Freshness Record_ names the command behind
+Every count in this section was measured on 2026-12-21; § _Freshness Record_ names the command behind
 each. A count is a snapshot: re-run its command before relying on it.
 
 - JSONB localization for all user-facing text (name, short_name, info) using locale-keyed objects
 - GoTrue authentication; authority is rows of `public.grants` (four scopes, two roles), read by
   row-level security for `(SELECT auth.uid())` and projected into the JWT by the Access Token Hook for
   the frontend's app-entry gates
-- 108 RLS policies (93 in `public`, 15 in `storage`) enforcing tenant isolation
+- 116 RLS policies (101 in `public`, 15 in `storage`) enforcing tenant isolation
 - Nominations: an election's nomination shape (`nomination_shape`, four members) says which entity types it
   admits; an entity's editor writes the entity's whole set through `set_entity_nominations`
   (Schema Conventions § 7, RLS and Auth Patterns § 9)
@@ -34,9 +34,9 @@ each. A count is a snapshot: re-run its command before relying on it.
   its project allows for that type (RLS and Auth Patterns § 10)
 - 5 Edge Functions: `account-access`, `contestant-admin`, `identity-callback`, `send-email`, `support-notify`
 - Bulk import/delete RPCs with external_id-based idempotent upsert
-- 93 pgTAP files: 92 declare plans summing to 4177, and `00-helpers.test.sql` runs its smoke tests
-  under `no_plan()` (87,915 lines in all; measured 2026-12-24)
-- Schema files: `apps/supabase/supabase/schema/` (35 SQL files, `000-enums.sql` through
+- 108 pgTAP files: 107 declare plans summing to 5147, and `00-helpers.test.sql` runs its smoke tests
+  under `no_plan()` (102,432 lines in all; a run on a freshly reset database reads `Files=108, Tests=5156`)
+- Schema files: `apps/supabase/supabase/schema/` (42 SQL files, `000-enums.sql` through
   `900-test-helpers.sql`, numbered by **concern**: `0xx` types and functions, `1xx` content tables,
   `200` indexes, `3xx` auth and RLS, `400` storage, `5xx` RPCs, `900` test helpers)
 
@@ -2101,6 +2101,29 @@ updated. Measured on this date (the new file counted on disk before it was stage
 | planned pgTAP assertions | 3110 | `grep -h -E "^  plan \(" apps/supabase/supabase/tests/database/*.test.sql`, summed |
 | lines of the pgTAP files | 64,882 | `cat apps/supabase/supabase/tests/database/*.test.sql \| wc -l` |
 | schema files, migration files | 30, 8 | `ls apps/supabase/supabase/schema \| wc -l`; the same over `migrations/*.sql` |
+
+**Updated 2026-12-21** (Phase 274, plan 274-04): the headline counts of the description and of Backend
+Overview are re-measured after the multi-tenant migrations `00038`–`00046` (tenancy data model, archived
+feedback, the authority queue and audit, per-project settings and locales, mail names, the primary host,
+support tickets, the central admin recovery). The body was updated by those phases; only the counts are
+new here. Each number, with the command that produced it on this date, on a database reset from the 46
+migrations and `seed.sql`:
+
+| Statement | Value | Command |
+|---|---|---|
+| migrations applied, migration files | 46, 46 | `scripts/stack-slot.sh exec node_modules/.bin/supabase migration list --workdir apps/supabase`; `git ls-files apps/supabase/supabase/migrations \| wc -l` |
+| tables in the applied `public` and `private` schemas | 25 and 5; 6 in `private` after a pgTAP run, which adds the test-only `invitation_link_witness` | `select table_schema, count(*) from information_schema.tables where table_schema in ('public','private') and table_type = 'BASE TABLE' group by 1` |
+| `CREATE TABLE` statements in the schema files | 30 (25 `public`, 5 `private`; `project_domains`, `support_tickets` and `private.admin_contact_opt_ins` among them) | `git grep -h "^CREATE TABLE" -- apps/supabase/supabase/schema \| wc -l` |
+| policies in `public` and in `storage` | 101 and 15, 116 in all; 116 `CREATE POLICY` in the schema files | `select schemaname, count(*) from pg_policies where schemaname in ('public','storage') group by 1`; `git grep -h -E '^CREATE POLICY' -- apps/supabase/supabase/schema \| wc -l` |
+| members of `grant_permission`, `grant_scope_type`, `grant_role_type`, `nomination_shape` | 23, 4, 2, 4 | `pg_enum` joined to `pg_type` for the four names; the 23 literals of `CREATE TYPE public.grant_permission` in `000-enums.sql` |
+| schema files | 42, `000-enums.sql` through `900-test-helpers.sql` | `git ls-files apps/supabase/supabase/schema \| wc -l` |
+| pgTAP files | 108, 107 of them with a plan | `git ls-files 'apps/supabase/supabase/tests/database/*.test.sql' \| wc -l`; `git grep -L -E "^  plan \(" -- 'apps/supabase/supabase/tests/database/*.test.sql'` |
+| planned pgTAP assertions | 5147 | `git grep -h -E "^  plan \(" -- 'apps/supabase/supabase/tests/database/*.test.sql'`, summed |
+| pgTAP run | `Files=108, Tests=5156`, PASS | `yarn workspace @openvaa/supabase test:db` on a freshly reset database |
+| lines of the pgTAP files | 102,432 | `git ls-files 'apps/supabase/supabase/tests/database/*.test.sql' \| xargs cat \| wc -l` |
+| Edge Function directories | 5: `account-access`, `contestant-admin`, `identity-callback`, `send-email`, `support-notify` (beside `_shared` and `deno.json`) | `ls apps/supabase/supabase/functions` |
+
+The dated entries below keep the counts of their own dates. No other count was re-measured.
 
 **Updated 2026-12-18** (PR #962 review fixes): this branch's migrations are folded into a contiguous
 `00033`–`00037`. `00033_question_drafts.sql` also carries `private.question_hidden_as_draft(boolean,
