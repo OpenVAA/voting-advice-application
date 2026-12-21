@@ -126,3 +126,22 @@ References: `273-RESEARCH.md` (F1–F13, D1–D8, P1–P16, A1–A6, Q1–Q7), `
 ## Answers applied
 
 (Filled here by 273-01 Task 1, one line per item: the box as found and, for a non-★ non-stop answer, the plan and task that apply it. Later executors record what they applied in their own SUMMARY; the SUMMARYs reference this section rather than repeating it.)
+
+Read by 273-01 Task 1 on 2026-12-21 at tip `123909ae0`. No **stop** box is ticked, and no non-★ box is ticked: every open item was left as written, which accepts its ★, so no plan or task changes.
+
+- **S1** ★ ticked (locked, operator 2026-12-21): the closing full run moves to Phase 274 with a dated ROADMAP note. Applied by 273-06 Tasks 2–3 as written.
+- **S2** ★ ticked (locked, operator 2026-12-21): all five plants P1–P5, one red run each, from patch files. Applied by 273-03, 273-04, 273-05 as written.
+- **S3** ★ (b) ticked (locked, operator 2026-12-21): the unit test of `projectChoices` in host mode plus the browser 404s. Applied by 273-04 Tasks 1–2 as written.
+- **D1** no box ticked → ★: H1 database mapping, H2 served id, H3 a fresh unmapped host and the central host's `/` answer 404. Applied by 273-01 Tasks 1–2.
+- **D2** no box ticked → ★: unit cases with a planted control, three planted wrapper runs W1–W3, then one green host-mode and one green single-mode run. Applied by 273-01 Tasks 1 and 3.
+- **D3** no box ticked → ★: one scratch project `scratch-two-project-isolation` under both host-mode flags. 273-02 as written.
+- **D4** no box ticked → ★: two projects of the spec's own (`…273a01`, `…273b01`). 273-02 as written.
+- **D5** no box ticked → ★: patch files in `plants/` (the stop alternative (c) not ticked). 273-01 Task 3 (W1–W3), 273-03..05 (P1–P5).
+- **Q1** no box ticked → ★: the host-mode function in `tests/tests/support/servedProject.ts`, `assertServedProject` moved there unchanged; tests in `tests/tests/utils/servedProject.test.ts`. 273-01 Tasks 1–2.
+- **Q2** no box ticked → ★: no new check in single mode. 273-01 Task 2.
+- **Q3** no box ticked → ★: W1, W2 and W3, three runs. 273-01 Task 3.
+- **Q4** no box ticked → ★: the sequential P3 control optional, a `test.step` if cheap. 273-03 as written.
+- **Q5** no box ticked → ★: both 272 host-mode scratch projects run at close. 273-06 as written.
+- **Q6** no box ticked → ★: the analytics switch out of the spec, deferred. No plan change.
+- **Q7** no box ticked → ★: six plans in six sequential waves. No plan change.
+- **C1** no box ticked → ★: four scoped closing runs. 273-06 as written.
