@@ -17,7 +17,7 @@ import { createVoterNav } from '../../fixtures/voter/voterNavFixture.fixture';
 import { TIMEOUTS, waitForNavigationFocusReset } from '../../helpers';
 import { extractServedProjectId } from '../../support/servedProject';
 import { signInWithPassword } from '../../utils/authApi';
-import { freshPassword } from '../../utils/invitationConstants';
+import { freshPassword, TWO_PROJECT_ISOLATION_ADDRESS_PREFIX as ADDRESS_PREFIX } from '../../utils/invitationConstants';
 import { messageOf } from '../../utils/messages';
 import { centralOriginFromEnv, runOriginFromEnv } from '../../utils/runOrigin';
 import { readServedLocales } from '../../utils/servedLocales';
@@ -31,7 +31,7 @@ import type { Browser, BrowserContext, Page } from '@playwright/test';
 /**
  * # Two projects served by one host-mode frontend never cross
  *
- * A throwaway, tightly scoped test outside the canonical suite: it runs only in the opt-in project `scratch-two-project-isolation`, under both `PLAYWRIGHT_FRONTEND_HOST_MODE` and `PLAYWRIGHT_EDGE_HOST_MODE`, with the wrapper serving the frontend in host mode on `*.localhost:5173` and the Edge Functions in host mode. To be integrated into the canonical suite at milestone close (see phase 274).
+ * It runs only in the opt-in project `two-project-isolation`, under both `PLAYWRIGHT_FRONTEND_HOST_MODE` and `PLAYWRIGHT_EDGE_HOST_MODE`, with the wrapper serving the frontend in host mode on `*.localhost:5173` and the Edge Functions in host mode. No default run serves that posture, since it answers 404 on every host no project holds.
  *
  * Two projects of the spec's own, A and B, are served on their own tenant hosts of the one frontend process.
  *
@@ -63,9 +63,6 @@ const PROJECT_B = '00000000-0000-0000-0000-000000273b01';
 
 /** Each project's tenant label under the run's `tenant_zone`. */
 const LABEL = { a: 'e2e-273-a', b: 'e2e-273-b' } as const;
-
-/** The prefix of every address the spec makes. */
-const ADDRESS_PREFIX = 'e2e-273-';
 
 /** The dataset each project holds: one election, one constituency group, one constituency. */
 const DATASET_TEMPLATE = 'perm-1e1cg1co';

@@ -7,7 +7,10 @@ import { accessTokenOf, signInToAdminApp } from '../../fixtures/admin/adminConte
 import { createNavMenu } from '../../fixtures/shared/navMenu.fixture';
 import { TIMEOUTS } from '../../helpers';
 import { assertAxeScan } from '../../utils/axeScan';
-import { freshInvitationAddress } from '../../utils/invitationConstants';
+import {
+  DOWNSTREAM_FIXTURE_ADDRESS_PREFIX as ADDRESS_PREFIX,
+  freshInvitationAddress
+} from '../../utils/invitationConstants';
 import { localePath } from '../../utils/localePath';
 import { resolveE2eProjectId, SupabaseAdminClient } from '../../utils/supabaseAdminClient';
 import { supabasePublishableKey } from '../../utils/supabasePublishableKey';
@@ -20,7 +23,7 @@ import type { ThemedScanEntry } from '../../utils/themedAxeScans';
 /**
  * # The downstream fixture, served
  *
- * A throwaway, tightly scoped test outside the canonical suite: it runs only in the opt-in project `scratch-downstream-fixture`, under `PLAYWRIGHT_DOWNSTREAM_FIXTURE`, with the dev server serving `tests/downstream-fixture/instance/` as its overlay. To be integrated into the canonical suite at milestone close (see phase 274).
+ * It runs only in the opt-in project `downstream-fixture`, under `PLAYWRIGHT_DOWNSTREAM_FIXTURE`, with the dev server serving `tests/downstream-fixture/instance/` as its overlay: the overlay adds a navigation entry, messages and a project selection that no default run serves.
  *
  * As an admin of the suite's project, it checks the fixture's navigation entry and page, the page's reads of the caller's projects and of the pending tasks across them against the same RPCs called with the admin's own session, the Finnish texts, the project selection, the `ping` action and its refusal of a signed-out caller, an unknown page, the asset and axe in light and dark. The first test fails by name when the served app does not carry the fixture.
  *
@@ -31,9 +34,6 @@ import type { ThemedScanEntry } from '../../utils/themedAxeScans';
 
 // Every test signs in from scratch.
 test.use({ storageState: { cookies: [], origins: [] } });
-
-/** The local-part prefix of the admin this spec makes; no other spec's prefix begins with it. */
-const ADDRESS_PREFIX = 'e2e-scratch-downstream-fixture-';
 
 /** The fixture's message files. */
 const MESSAGES_DIR = path.resolve(

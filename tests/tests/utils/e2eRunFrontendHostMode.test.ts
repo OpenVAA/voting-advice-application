@@ -34,7 +34,7 @@ function runWrapper(runDir: string, env: Record<string, string>): ReturnType<typ
   delete base.PLAYWRIGHT_FRONTEND_HOST_MODE;
   return spawnSync(
     'bash',
-    [WRAPPER, '--run-dir', runDir, '--no-watch', '--no-db-reset', '--project', 'scratch-central-bank-id'],
+    [WRAPPER, '--run-dir', runDir, '--no-watch', '--no-db-reset', '--project', 'central-bank-id'],
     { encoding: 'utf8', timeout: 30_000, env: { ...base, ...env } }
   );
 }

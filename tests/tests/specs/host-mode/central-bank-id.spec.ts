@@ -30,7 +30,7 @@ import type { Browser, BrowserContext, Page } from '@playwright/test';
 /**
  * # Bank ID through the central host, with the frontend in host mode
  *
- * A throwaway, tightly scoped test outside the canonical suite: it runs only in the opt-in project `scratch-central-bank-id`, under `PLAYWRIGHT_FRONTEND_HOST_MODE`, with the wrapper serving the frontend in host mode on `*.localhost:5173`: the suite project on its tenant host `e2e.localhost`, the central host `admin.localhost`. To be integrated into the canonical suite at milestone close (see phase 274).
+ * It runs only in the opt-in project `central-bank-id`, under `PLAYWRIGHT_FRONTEND_HOST_MODE`, with the wrapper serving the frontend in host mode on `*.localhost:5173`: the suite project on its tenant host `e2e.localhost`, the central host `admin.localhost`. No default run serves that posture, since it answers 404 on every host no project holds.
  *
  * The first test fails by name when the frontend is not served in host mode: the tenant host must serve the suite project, the central host must refuse a voter page and serve the Admin App's login, bare `localhost` must serve nothing, and the identity provider's flow cookie, which is `Secure`, must be kept by the browser on the plain-http tenant host.
  *

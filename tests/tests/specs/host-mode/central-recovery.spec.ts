@@ -5,6 +5,7 @@ import { createEmailBucket } from '../../fixtures/shared/emailBucket.fixture';
 import { createInvitationFlow } from '../../fixtures/shared/invitationFlow.fixture';
 import { TIMEOUTS } from '../../helpers';
 import {
+  CENTRAL_RECOVERY_ADDRESS_PREFIX as ADDRESS_PREFIX,
   freshPassword,
   RECOVERY_CANDIDATE_EXTERNAL_ID,
   RECOVERY_LINK_EMAIL_SUBJECT
@@ -19,7 +20,7 @@ import type { Page } from '@playwright/test';
 /**
  * # The Admin App's password recovery on the central host
  *
- * A throwaway, tightly scoped test outside the canonical suite: it runs only in the opt-in project `scratch-central-recovery`, under both `PLAYWRIGHT_FRONTEND_HOST_MODE` and `PLAYWRIGHT_EDGE_HOST_MODE`, with the wrapper serving the frontend on `*.localhost:5173` (the central host `admin.localhost`) and the Edge Functions in host mode. To be integrated into the canonical suite at milestone close (see phase 274).
+ * It runs only in the opt-in project `central-recovery`, under both `PLAYWRIGHT_FRONTEND_HOST_MODE` and `PLAYWRIGHT_EDGE_HOST_MODE`, with the wrapper serving the frontend on `*.localhost:5173` (the central host `admin.localhost`) and the Edge Functions in host mode. No default run serves that posture, since it answers 404 on every host no project holds.
  *
  * The forgot-password page on the central host names no project. Its request asks `account-access` for an Admin App recovery as the deployment, which mails a link on the central origin to an address holding an Admin App grant anywhere, and nothing to any other address.
  *
@@ -36,9 +37,6 @@ import type { Page } from '@playwright/test';
  *
  * Rigidity contract: hard assertions only, none soft, none inside a try-catch or a swallowed promise. No token, link or password is logged.
  */
-
-/** The beginning of every address the spec writes, which the cleanup finds them by. */
-const ADDRESS_PREFIX = 'central-recovery-';
 
 /** The locale the central host's pages are served in, and so the locale the request names. */
 const LOCALE = 'en';
