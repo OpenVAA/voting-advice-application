@@ -81,7 +81,7 @@ ST_LOOPBACK_ORIGIN=""
 PRIVACY_NAMES="ph_events ph_ip_present ph_geoip_present ph_user_agent_present ph_url_present ph_referrer_present ph_host_present ph_person_profile_events ph_persons ph_pageviews ph_pageview_session_id_present ph_other_events ph_other_session_id_present ph_sensitive_session_id_present"
 
 # The events that reveal a visitor's answer or political leaning: `SENSITIVE_EVENTS` of apps/frontend/src/lib/analytics/events.schema.ts, which posthog-read.test.ts holds this list equal to.
-SENSITIVE_EVENT_NAMES="answer answer_delete answer_setWeight answer_resetWeight question_skip results_ranked_entity results_browse_entity filters_active"
+SENSITIVE_EVENT_NAMES="answer answer_delete answer_setWeight answer_resetWeight question_skip results_ranked_entity results_browse_entity resultsPreview_entity filters_active"
 
 # ---------------------------------------------------------------------------------------------------
 # The read. Every step checks its own status: the self-test runs it in a subshell whose status is tested, where bash does not apply errexit.

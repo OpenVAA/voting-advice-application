@@ -253,6 +253,30 @@ export const EventSchema = z.discriminatedUnion('name', [
     ...COMMON,
     attributes: z.strictObject({ mode: RegistrationModeSchema })
   }),
+  /** The voter opened the results preview on the question pages, by hand or by itself once enough questions were answered. */
+  z.strictObject({
+    name: z.literal('resultsPreview_open'),
+    ...COMMON,
+    attributes: z.strictObject({ trigger: z.enum(['voter', 'auto']) })
+  }),
+  /** The voter collapsed the results preview. */
+  z.strictObject({ name: z.literal('resultsPreview_close'), ...COMMON, attributes: NO_ATTRIBUTES }),
+  /** The results preview first showed matches in this page life, with how many questions the voter had answered then. */
+  z.strictObject({
+    name: z.literal('resultsPreview_shown'),
+    ...COMMON,
+    attributes: z.strictObject({ answerCount: NumAnswersSchema })
+  }),
+  /** A match in the results preview opened its details. */
+  z.strictObject({
+    name: z.literal('resultsPreview_entity'),
+    ...COMMON,
+    attributes: z.strictObject({
+      entityType: EntityTypeSchema,
+      /** The match score, a whole percentage. */
+      score: z.number().int().min(0).max(100)
+    })
+  }),
   z.strictObject({
     name: z.literal('results_browse'),
     ...COMMON,
@@ -319,7 +343,7 @@ export const EVENT_NAMES: ReadonlyArray<EventName> = Object.freeze(
 /**
  * The events that reveal a visitor's answer or political leaning.
  *
- * An event in this set is sensitive: it says how the visitor answered, which answer they removed or skipped, how much a question matters to them, which entity they looked at in the results and how well it matched them, or that they narrowed the results by filters. A deployment that collects without consent never links such an event to the visit; the pageview is never in this set. The events of signing up, signing in and logging out (`registration_modeChosen`, `emailSent_resend`, `logout_warned`) say how an account was reached or left and nothing of an opinion, so they are not in it. Nor are the contestant's own edits (`contestantAnswer_saved`, `nameChange_requested`, `notice_dismissed`), which say where an answer was stored or that a request or dismissal happened, and carry no answer, name or reason.
+ * An event in this set is sensitive: it says how the visitor answered, which answer they removed or skipped, how much a question matters to them, which entity they looked at in the results or opened from the results preview and how well it matched them, or that they narrowed the results by filters. A deployment that collects without consent never links such an event to the visit; the pageview is never in this set. The events of signing up, signing in and logging out (`registration_modeChosen`, `emailSent_resend`, `logout_warned`) say how an account was reached or left and nothing of an opinion, so they are not in it. Nor are the contestant's own edits (`contestantAnswer_saved`, `nameChange_requested`, `notice_dismissed`), which say where an answer was stored or that a request or dismissal happened, and carry no answer, name or reason.
  */
 export const SENSITIVE_EVENTS: ReadonlySet<EventName> = new Set<EventName>([
   'answer',
@@ -329,6 +353,7 @@ export const SENSITIVE_EVENTS: ReadonlySet<EventName> = new Set<EventName>([
   'question_skip',
   'results_ranked_entity',
   'results_browse_entity',
+  'resultsPreview_entity',
   'filters_active'
 ]);
 

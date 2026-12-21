@@ -113,6 +113,25 @@ export const VALID_EVENTS = {
     visitId: SAMPLE_VISIT_ID,
     attributes: { mode: 'email' }
   },
+  resultsPreview_open: {
+    name: 'resultsPreview_open',
+    ago: 700,
+    visitId: SAMPLE_VISIT_ID,
+    attributes: { trigger: 'voter' }
+  },
+  resultsPreview_close: { name: 'resultsPreview_close', ago: 600, visitId: SAMPLE_VISIT_ID, attributes: {} },
+  resultsPreview_shown: {
+    name: 'resultsPreview_shown',
+    ago: 700,
+    visitId: SAMPLE_VISIT_ID,
+    attributes: { answerCount: 5 }
+  },
+  resultsPreview_entity: {
+    name: 'resultsPreview_entity',
+    ago: 500,
+    visitId: SAMPLE_VISIT_ID,
+    attributes: { entityType: 'candidate', score: 64 }
+  },
   results_browse: {
     name: 'results_browse',
     ago: 800,
