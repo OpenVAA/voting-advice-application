@@ -1282,7 +1282,13 @@ Full inventory: `.claude/skills/database/rls-policy-map.md`, derived from the ap
    - `account-access`: ANONYMOUS by design for four of its five operations (called with the anon
      key and no user token); the fifth, `confirm-address`, takes the caller's OWN access token and
      acts for that account alone. It decides no authority in TypeScript either: it asks the
-     database. One `POST` endpoint, every body carrying `operation` and `project_id`. It serves the
+     database. One `POST` endpoint, every body carrying `operation` and `project_id`, but one: a
+     `request-recovery` with `app: 'admin'` may omit `project_id`, and in host mode alone is then
+     served as the deployment (`account-access/centralRecovery.ts`: the `access_caller_take_central`
+     slot, `{ accepted: true }` before any work, `admin_recovery_link_request`, a recovery link on
+     `ADMIN_ORIGIN` in the shipped texts from `SMTP_FROM` with `MAIL_REPLY_TO`, and
+     `admin_recovery_link_release` on a failed issue; its lines carry `scope: "deployment"` and no
+     `project`); single mode answers it bad request, an unusable mode the internal error. It serves the
      deployment's one project, `PUBLIC_PROJECT_ID`, as `send-email` does: a request whose `project_id`
      names another project is answered with the bad-request answer before any operation is read
      (`isDeploymentProject`, `functions/_shared/deploymentProject.ts`, which send-email shares), and an unset variable answers every request with the
