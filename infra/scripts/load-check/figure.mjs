@@ -25,6 +25,14 @@
  *   storage_bytes_per_journey=<n, or none>
  *   ```
  *
+ * A summary of a run of several journeys, the multi-project scenario, holds `load_check.hosts`, each host with its rate per step. Its lines above are read over every journey's requests, a step's dropped count being the sum over that step's scenarios, `dropped_iterations{scenario:step_<i>_journey_<n>}`, and after them it prints one line per host, in the order of `load_check.hosts`, and step:
+ *
+ *   ```text
+ *   host=<host> step=<i> rate_per_min=<r> page_p95_ms=<x> error_rate=<e>
+ *   ```
+ *
+ * read from `http_req_duration{kind:page,step:<i>,host:<host>}` and `http_req_failed{step:<i>,host:<host>}`, a value the summary does not hold printing as `none`. The host lines enter neither a step's `met` nor the figure.
+ *
  * A summary whose `load_check.relay` is `false`, from a run that posted no relay batch, measured no capacity: its figure and its figure step print as `none`, and the run is read for its egress lines alone.
  *
  * A step meets the thresholds when its page p95 is under 1000 ms, its relay p95 under 300 ms, its error rate under 1 % and it dropped no iteration. A dropped iteration is a journey the arrival rate called for that k6 did not start, because every virtual user was busy: it fails no request, so without this count a step short of users would pass at a lower real rate than its label. A p95 or error rate the summary does not hold, as for a step the run was aborted before, prints as `none` and the step is not met; an absent dropped count counts as none dropped. The values are read from the per-step sub-metrics the script defines thresholds on:
@@ -106,8 +114,8 @@ export function bytesPerJourney(summary) {
 /**
  * The per-step results, the figure and the bytes per journey of one summary.
  *
- * @param {{ metrics?: Record<string, unknown>, load_check?: { steps?: Array<number>, relay?: boolean } }} summary - The parsed summary.
- * @returns {{ steps: Array<{ step: number, rate: number, pageP95?: number, relayP95?: number, errorRate?: number, dropped: number, met: boolean }>, figure: number | undefined, figureStep: number | undefined, perJourney: ReturnType<typeof bytesPerJourney> }}
+ * @param {{ metrics?: Record<string, unknown>, load_check?: { steps?: Array<number>, relay?: boolean, hosts?: Array<{ host: string, rates: Array<number> }> } }} summary - The parsed summary.
+ * @returns {{ steps: Array<{ step: number, rate: number, pageP95?: number, relayP95?: number, errorRate?: number, dropped: number, met: boolean }>, figure: number | undefined, figureStep: number | undefined, perJourney: ReturnType<typeof bytesPerJourney>, hosts: ReturnType<typeof hostResults> }}
  */
 export function computeFigure(summary) {
   const rates = stepRates(summary);
@@ -118,7 +126,7 @@ export function computeFigure(summary) {
     const pageP95 = valueOf(metrics, `http_req_duration{kind:page,step:${step}}`, 'p(95)');
     const relayP95 = valueOf(metrics, `http_req_duration{kind:relay,step:${step}}`, 'p(95)');
     const errorRate = valueOf(metrics, `http_req_failed{step:${step}}`, 'rate');
-    const dropped = valueOf(metrics, `dropped_iterations{scenario:step_${step}}`, 'count') ?? 0;
+    const dropped = droppedIn(metrics, step);
     const met =
       pageP95 !== undefined &&
       relayP95 !== undefined &&
@@ -130,9 +138,48 @@ export function computeFigure(summary) {
     return { step, rate, pageP95, relayP95, errorRate, dropped, met };
   });
   const perJourney = bytesPerJourney(summary);
-  if (!relay) return { steps, figure: undefined, figureStep: undefined, perJourney };
+  const hosts = hostResults(summary);
+  if (!relay) return { steps, figure: undefined, figureStep: undefined, perJourney, hosts };
   const highest = highestMet(steps);
-  return { steps, figure: highest?.rate ?? 0, figureStep: highest?.step, perJourney };
+  return { steps, figure: highest?.rate ?? 0, figureStep: highest?.step, perJourney, hosts };
+}
+
+/**
+ * The journeys a step dropped: the count of its one scenario, `step_<i>`, or the sum over its scenarios of a run of several journeys, `step_<i>_journey_<n>`.
+ *
+ * @param {Record<string, unknown>} metrics - The summary's `metrics`.
+ * @param {number} step - The step, from 1.
+ * @returns {number}
+ */
+function droppedIn(metrics, step) {
+  const name = new RegExp(`^dropped_iterations\\{scenario:step_${step}(_journey_[0-9]+)?\\}$`);
+  return Object.keys(metrics)
+    .filter((key) => name.test(key))
+    .reduce((sum, key) => sum + (valueOf(metrics, key, 'count') ?? 0), 0);
+}
+
+/**
+ * The per-host results of a run of several journeys, in the order of `load_check.hosts`, or none for a run of one journey.
+ *
+ * @param {{ metrics?: Record<string, unknown>, load_check?: { hosts?: Array<{ host: string, rates: Array<number> }> } }} summary
+ * @returns {Array<{ host: string, step: number, rate: number, pageP95?: number, errorRate?: number }>}
+ */
+function hostResults(summary) {
+  const hosts = summary.load_check?.hosts;
+  if (!Array.isArray(hosts)) return [];
+  const metrics = summary.metrics ?? {};
+  return hosts.flatMap(({ host, rates }) =>
+    rates.map((rate, index) => {
+      const step = index + 1;
+      return {
+        host,
+        step,
+        rate,
+        pageP95: valueOf(metrics, `http_req_duration{kind:page,step:${step},host:${host}}`, 'p(95)'),
+        errorRate: valueOf(metrics, `http_req_failed{step:${step},host:${host}}`, 'rate')
+      };
+    })
+  );
 }
 
 /**
@@ -286,6 +333,11 @@ export function figureLines(result) {
   lines.push(`figure_step=${result.figureStep ?? 'none'}`);
   lines.push(`bytes_received_per_journey=${result.perJourney?.bytesReceived ?? 'none'}`);
   lines.push(`storage_bytes_per_journey=${result.perJourney?.storageBytes ?? 'none'}`);
+  for (const entry of result.hosts ?? [])
+    lines.push(
+      `host=${entry.host} step=${entry.step} rate_per_min=${Number(entry.rate.toFixed(3))} ` +
+        `page_p95_ms=${show(entry.pageP95, 1)} error_rate=${show(entry.errorRate, 4)}`
+    );
   return lines;
 }
 

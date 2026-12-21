@@ -223,10 +223,77 @@ as above, since a journey's base must equal the base URL.
 
 The wrapper refuses, with exit 2 and before anything runs, a base URL that is neither an https origin
 (`https://<host>[:<port>]`, a lowercase host, no user info, path, query or fragment; one trailing `/` dropped) nor
-`http://host.docker.internal:<port>`, an https base URL without a `--confirm-target` that repeats it character for
+`http://host.docker.internal:<port>` nor `http://<label>.localhost:<port>` (see "A multi-project run"), an https base URL without a `--confirm-target` that repeats it character for
 character, steps that do not rise strictly, a step above `--max-rate`, a journey to any other host or path, a Supabase host other than the one its base admits, a data request without a key, a key that bypasses row-level security (a secret key or a
 service-role JWT), a shell that sets only the retired `SUPABASE_ANON_KEY`, and an existing `--out`. `infra/scripts/load-check.sh --self-test` runs those refusals with no Docker. It prints `k6_exit=<n>`
 and then the lines of `figure.mjs`; it exits 0 when k6 exited 0 or 99 and the figure was printed.
+
+## A multi-project run
+
+The multi-project scenario runs several journeys together, each on its own host, so that one run loads several
+projects of one host-mode deployment at once. `--journey` is repeated, each `<file>` or `<file>@<weight>` (a positive
+whole number, 1 when none is given), and so are `--base-url` and `--confirm-target`: each journey's `base` must be one
+of the base URLs, and the n-th `--confirm-target` must repeat the n-th https base URL character for character. Every
+refusal above applies to each journey and each base URL, and the journeys must ask one Supabase host between them,
+since a deployment has one Supabase project. A journey embeds its project's id in its data requests, so each project
+needs a journey of its own, recorded on its host or rebased from another (its `base`, its page URLs and every
+`project_id=eq.<id>`).
+
+Each step's rate is shared among the journeys by weight: a journey runs rate x weight / (the sum of the weights)
+journeys per minute, in one `constant-arrival-rate` scenario per journey and step, `step_<i>_journey_<n>`, tagged with
+the step and the journey's host (`scenarios.js`). The step lines, the figure and the egress lines are those of a
+single-journey run, read over every journey's requests, a step's `dropped` being the sum over its scenarios. After them
+`figure.mjs` prints one line per host and step, in the order of the base URLs:
+
+```
+host=<host> step=<i> rate_per_min=<r> page_p95_ms=<x> error_rate=<e>
+```
+
+`<host>` is the base URL's host with its port, if it has one. The host lines enter neither a step's `met` nor the figure; they show
+whether one project slowed or failed while the others did not. With one journey and one base URL the run is the
+single-journey run, whatever weight it was given.
+
+A local dry run uses two tenants of a host-mode dev server, `http://t-a.localhost:5173` and
+`http://t-b.localhost:5173`, and the two journeys `local-multi-journey-a.json` and `local-multi-journey-b.json`, rebased
+from `local-journey.json` onto the default project (`00000000-0000-0000-0000-000000000001`, made by `seed.sql`) and the
+E2E suite's project (`00000000-0000-0000-0000-0000000000e2`, made by the first E2E run). A base
+`http://<label>.localhost:<port>` of one lower-case label is admitted as a local base, with the local Supabase API as
+its Supabase host, and the wrapper starts k6 with `--add-host <label>.localhost:host-gateway` for it, since inside the
+container a name under localhost is otherwise the container's own loopback. The tenants are mapped as the host-mode E2E
+run maps its suite project (`tests/scripts/e2e-run.sh`, `PLAYWRIGHT_FRONTEND_HOST_MODE`): a run-local
+`tenant_zone = 'localhost'` and a subdomain host per project, written by the test-only helper of
+`apps/supabase/supabase/tests/fixtures/frontend-host-mode.psql`. No E2E run may be in progress, and port 5173 must be
+free.
+
+```bash
+db() { scripts/stack-slot.sh exec psql postgresql://postgres:postgres@127.0.0.1:54322/postgres -v ON_ERROR_STOP=1 "$@"; }
+db -Atc "SELECT COALESCE(tenant_zone, 'NULL') FROM private.deployment_settings"   # record it
+db -f apps/supabase/supabase/tests/fixtures/frontend-host-mode.psql
+db -c "UPDATE private.deployment_settings SET tenant_zone = 'localhost'"
+db -c "SELECT public.test_project_subdomain_set('00000000-0000-0000-0000-000000000001', 't-a'),
+              public.test_project_subdomain_set('00000000-0000-0000-0000-0000000000e2', 't-b')"
+PROJECT_RESOLUTION=host DEPLOYMENT_HOSTS=admin.localhost ANALYTICS_PROVIDER=log \
+  yarn workspace @openvaa/frontend dev --host 0.0.0.0
+SUPABASE_PUBLISHABLE_KEY=<local publishable key> infra/scripts/load-check.sh \
+  --base-url http://t-a.localhost:5173 --base-url http://t-b.localhost:5173 \
+  --journey infra/scripts/load-check/local-multi-journey-a.json@1 \
+  --journey infra/scripts/load-check/local-multi-journey-b.json@1 \
+  --steps 2 --step-seconds 30 --max-rate 5 --no-relay --out <new dir>
+```
+
+The dev server listens on `--host 0.0.0.0`: a server bound to loopback is out of the container's reach whatever
+`--add-host` says. Afterwards stop the dev server and put the stack back: delete the subdomain hosts under localhost,
+restore the recorded `tenant_zone` (`NULL` here) and drop the helper. An E2E run that finds `tenant_zone = 'localhost'`
+or such a host at its start does the same and logs it.
+
+```bash
+db -c "DELETE FROM public.project_domains WHERE kind = 'subdomain' AND host LIKE '%.localhost'"
+db -c "UPDATE private.deployment_settings SET tenant_zone = NULL"   # the recorded value
+db -c "DROP FUNCTION IF EXISTS public.test_project_subdomain_set(uuid, text)"
+```
+
+A hosted multi-project run is an operator step: one journey recorded on each tenant host, each https base URL typed
+again in its own `--confirm-target`, the provider set to `log` on the deployment, as for any hosted run.
 
 ## The candidate load test
 

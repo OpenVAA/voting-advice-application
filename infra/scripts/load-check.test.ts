@@ -8,7 +8,14 @@ import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterAll, describe, expect, it } from 'vitest';
-import { journeyProblem, LOCAL_SUPABASE_ORIGIN, parseSteps, REFUSED_PATHS } from './load-check/journey.js';
+import {
+  journeyProblem,
+  journeySupabaseOrigin,
+  LOCAL_SUPABASE_ORIGIN,
+  parseSteps,
+  REFUSED_PATHS
+} from './load-check/journey.js';
+import { journeyRates, multiJourneyScenarios } from './load-check/scenarios.js';
 import { EventSchema, isSensitiveEvent } from '../../apps/frontend/src/lib/analytics/events.schema';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -1170,5 +1177,246 @@ describe('the candidate load test in the README', () => {
     expect(local).toBeDefined();
     expect(local).toContain('--supabase-url http://host.docker.internal:54321');
     expect(local).toContain('load-accounts verify-clean');
+  });
+});
+
+/** A summary of a run of several journeys: the step lines over all scenarios and the per-host sub-metrics. */
+function multiSummary(
+  hosts: Array<{ host: string; rates: Array<number>; page: Array<number>; failed: Array<number> }>,
+  steps: Array<{ rate: number; page: number; relay: number; failed: number; dropped?: Array<number> }>
+): string {
+  const metrics = JSON.parse(summary(steps)).metrics as Record<string, unknown>;
+  steps.forEach((step, index) => {
+    step.dropped?.forEach((count, journey) => {
+      metrics[`dropped_iterations{scenario:step_${index + 1}_journey_${journey + 1}}`] = counter(count);
+    });
+  });
+  for (const entry of hosts) {
+    entry.rates.forEach((_rate, index) => {
+      metrics[`http_req_duration{kind:page,step:${index + 1},host:${entry.host}}`] = trend(entry.page[index]);
+      metrics[`http_req_failed{step:${index + 1},host:${entry.host}}`] = rate(entry.failed[index], 1000);
+    });
+  }
+  return JSON.stringify({
+    metrics,
+    load_check: {
+      kind: 'voter',
+      steps: steps.map((step) => step.rate),
+      step_seconds: 30,
+      hosts: hosts.map((entry) => ({ host: entry.host, rates: entry.rates }))
+    }
+  });
+}
+
+describe('figure.mjs on a run of several journeys', () => {
+  it("prints today's lines over all scenarios, then one line per host and step in host order", () => {
+    const { status, stdout } = figure(
+      'two-hosts',
+      multiSummary(
+        [
+          { host: 't-a.localhost:5173', rates: [3, 6], page: [210, 640], failed: [0, 2] },
+          { host: 't-b.localhost:5173', rates: [1, 2], page: [190, 480.04], failed: [0, 0] }
+        ],
+        [
+          { rate: 4, page: 205, relay: 40, failed: 0 },
+          { rate: 8, page: 600, relay: 50, failed: 2 }
+        ]
+      )
+    );
+    expect(status).toBe(0);
+    expect(stdout.trim().split('\n')).toEqual([
+      'step=1 rate_per_min=4 page_p95_ms=205.0 relay_p95_ms=40.0 error_rate=0.0000 dropped=0 met=yes',
+      'step=2 rate_per_min=8 page_p95_ms=600.0 relay_p95_ms=50.0 error_rate=0.0020 dropped=0 met=yes',
+      'figure_journeys_per_minute=8',
+      'figure_step=2',
+      'bytes_received_per_journey=none',
+      'storage_bytes_per_journey=none',
+      'host=t-a.localhost:5173 step=1 rate_per_min=3 page_p95_ms=210.0 error_rate=0.0000',
+      'host=t-a.localhost:5173 step=2 rate_per_min=6 page_p95_ms=640.0 error_rate=0.0020',
+      'host=t-b.localhost:5173 step=1 rate_per_min=1 page_p95_ms=190.0 error_rate=0.0000',
+      'host=t-b.localhost:5173 step=2 rate_per_min=2 page_p95_ms=480.0 error_rate=0.0000'
+    ]);
+  });
+
+  it("counts a step's dropped journeys over every journey's scenario of that step", () => {
+    const { stdout } = figure(
+      'two-hosts-dropped',
+      multiSummary(
+        [{ host: 'a.example.org', rates: [0.5, 1.5], page: [100, 100], failed: [0, 0] }],
+        [
+          { rate: 1, page: 100, relay: 40, failed: 0, dropped: [0, 0] },
+          { rate: 3, page: 100, relay: 40, failed: 0, dropped: [1, 2] }
+        ]
+      )
+    );
+    expect(stdout).toMatch(/^step=2 .* dropped=3 met=no$/m);
+    expect(stdout).toMatch(/^figure_journeys_per_minute=1$/m);
+    expect(stdout).toMatch(/^host=a\.example\.org step=1 rate_per_min=0\.5 /m);
+    expect(stdout).toMatch(/^host=a\.example\.org step=2 rate_per_min=1\.5 /m);
+  });
+
+  it('prints none for a host value the summary does not hold', () => {
+    const content = JSON.parse(
+      multiSummary(
+        [{ host: 'a.example.org', rates: [2], page: [100], failed: [0] }],
+        [{ rate: 2, page: 100, relay: 40, failed: 0 }]
+      )
+    ) as { metrics: Record<string, unknown> };
+    delete content.metrics['http_req_duration{kind:page,step:1,host:a.example.org}'];
+    delete content.metrics['http_req_failed{step:1,host:a.example.org}'];
+    const { stdout } = figure('host-none', JSON.stringify(content));
+    expect(stdout).toMatch(/^host=a\.example\.org step=1 rate_per_min=2 page_p95_ms=none error_rate=none$/m);
+  });
+
+  it('prints no host line for a run of one journey', () => {
+    const { stdout } = figure('one-journey', summary([{ rate: 5, page: 200, relay: 40, failed: 0 }]));
+    expect(stdout).not.toMatch(/^host=/m);
+  });
+});
+
+describe('scenarios.js', () => {
+  it('shares each step among the journeys by weight', () => {
+    expect(journeyRates([4, 8], [3, 1])).toEqual([
+      [3, 6],
+      [1, 2]
+    ]);
+    expect(journeyRates([1, 3], [1, 1])).toEqual([
+      [0.5, 1.5],
+      [0.5, 1.5]
+    ]);
+  });
+
+  it('builds one scenario per journey and step, tagged with the step and the host, at rate x weight / sum of weights', () => {
+    const built = multiJourneyScenarios({
+      steps: [4, 8],
+      stepSeconds: 60,
+      observedP95Ms: 3600000,
+      journeys: [
+        { host: 't-a.localhost:5173', weight: 3, requestCount: 4, pageCount: 1 },
+        { host: 't-b.localhost:5173', weight: 1, requestCount: 4, pageCount: 1 }
+      ]
+    });
+    const perMinute = (name: string): number => {
+      const scenario = built.scenarios[name];
+      return scenario.rate / Number(/^(\d+)m$/.exec(scenario.timeUnit)?.[1]);
+    };
+    expect(Object.keys(built.scenarios)).toEqual([
+      'step_1_journey_1',
+      'step_1_journey_2',
+      'step_2_journey_1',
+      'step_2_journey_2'
+    ]);
+    expect([perMinute('step_1_journey_1'), perMinute('step_2_journey_1')]).toEqual([3, 6]);
+    expect([perMinute('step_1_journey_2'), perMinute('step_2_journey_2')]).toEqual([1, 2]);
+    expect(built.scenarios.step_2_journey_1).toMatchObject({
+      executor: 'constant-arrival-rate',
+      rate: 6,
+      timeUnit: '1m',
+      duration: '60s',
+      startTime: '60s',
+      tags: { step: '2', host: 't-a.localhost:5173' },
+      env: { JOURNEY_INDEX: '0' }
+    });
+    expect(built.scenarios.step_1_journey_2.env).toEqual({ JOURNEY_INDEX: '1' });
+    expect(built.thresholds['dropped_iterations{scenario:step_2_journey_2}']).toEqual(['count<1']);
+    expect(built.thresholds['http_req_duration{kind:page,step:1,host:t-b.localhost:5173}']).toEqual(['p(95)<3600000']);
+    expect(built.thresholds['http_req_failed{step:2,host:t-a.localhost:5173}']).toEqual(['rate<=1']);
+    expect(built.hosts).toEqual([
+      { host: 't-a.localhost:5173', rates: [3, 6] },
+      { host: 't-b.localhost:5173', rates: [1, 2] }
+    ]);
+  });
+
+  it('keeps a fractional rate exact with a longer time unit', () => {
+    const built = multiJourneyScenarios({
+      steps: [1, 3],
+      stepSeconds: 30,
+      observedP95Ms: 3600000,
+      journeys: [
+        { host: 'a.localhost:5173', weight: 1, requestCount: 2, pageCount: 1 },
+        { host: 'b.localhost:5173', weight: 1, requestCount: 2, pageCount: 1 }
+      ]
+    });
+    expect(built.scenarios.step_1_journey_1).toMatchObject({ rate: 1, timeUnit: '2m' });
+    expect(built.scenarios.step_2_journey_2).toMatchObject({ rate: 3, timeUnit: '2m' });
+    for (const scenario of Object.values(built.scenarios)) expect(Number.isInteger(scenario.rate)).toBe(true);
+  });
+
+  it('sums the rates of two journeys on one host', () => {
+    const built = multiJourneyScenarios({
+      steps: [4],
+      stepSeconds: 30,
+      observedP95Ms: 3600000,
+      journeys: [
+        { host: 'a.localhost:5173', weight: 1, requestCount: 2, pageCount: 1 },
+        { host: 'a.localhost:5173', weight: 1, requestCount: 2, pageCount: 1 },
+        { host: 'b.localhost:5173', weight: 2, requestCount: 2, pageCount: 1 }
+      ]
+    });
+    expect(built.hosts).toEqual([
+      { host: 'a.localhost:5173', rates: [2] },
+      { host: 'b.localhost:5173', rates: [2] }
+    ]);
+  });
+});
+
+describe('voter-journey.js with several journeys', () => {
+  const text = readFileSync(K6_SCRIPT, 'utf8');
+
+  it('reads the journeys from JOURNEYS and builds their scenarios with scenarios.js, and one journey as before', () => {
+    expect(text).toContain("import { multiJourneyScenarios, vusForJourney } from './scenarios.js';");
+    expect(text).toContain('__ENV.JOURNEYS');
+    expect(text).toMatch(/if \(MULTI\) \{[\s\S]*multiJourneyScenarios\(/);
+    expect(text).toContain('__ENV.JOURNEY_INDEX');
+  });
+
+  it('checks each journey with journey.js against its own base and posts its relay batch to that base', () => {
+    expect(text).toContain("journeyProblem(journey, entry.base, PUBLISHABLE_KEY !== '', entry.supabaseOrigin ?? null)");
+    expect(text).toContain('http.post(`${entry.base}${RELAY_PATH}`');
+  });
+
+  it('records the hosts and their rates in the summary of a run of several journeys only', () => {
+    expect(text).toContain('...(MULTI ? { hosts: HOSTS } : {})');
+  });
+});
+
+describe('the local multi-project journeys', () => {
+  const files = [
+    ['local-multi-journey-a.json', 'http://t-a.localhost:5173', '00000000-0000-0000-0000-000000000001'],
+    ['local-multi-journey-b.json', 'http://t-b.localhost:5173', '00000000-0000-0000-0000-0000000000e2']
+  ] as const;
+
+  it.each(files)('%s passes the journey checks on its own tenant base', (name, base) => {
+    const journey = JSON.parse(readFileSync(join(HERE, 'load-check', name), 'utf8')) as JourneyFile;
+    expect(journey.base).toBe(base);
+    expect(journeyProblem(journey, base, true, LOCAL_SUPABASE_ORIGIN)).toBeNull();
+    expect(journeySupabaseOrigin(journey, base)).toBe(LOCAL_SUPABASE_ORIGIN);
+  });
+
+  it.each(files)('%s names its own project in every data request', (name, _base, project) => {
+    const journey = JSON.parse(readFileSync(join(HERE, 'load-check', name), 'utf8')) as JourneyFile;
+    const data = journey.requests.filter((entry) => entry.kind === 'data');
+    expect(data.length).toBeGreaterThan(0);
+    for (const entry of data)
+      expect(new URL(entry.url).searchParams.get('project_id'), entry.url).toBe(`eq.${project}`);
+  });
+
+  it('are admitted together by the wrapper', () => {
+    const { stdout } = run('bash', [WRAPPER, '--self-test']);
+    expect(stdout).toContain('self_test committed-multi-journeys-admitted PASS');
+  }, 60_000);
+});
+
+describe('the multi-project run in the README', () => {
+  const readme = readFileSync(README, 'utf8');
+
+  it('documents the command with two tenant bases and two weighted journeys, and the per-host lines', () => {
+    const section = readme.split(/^## /m).find((part) => part.startsWith('A multi-project run'));
+    expect(section).toBeDefined();
+    expect(section).toContain('--base-url http://t-a.localhost:5173 --base-url http://t-b.localhost:5173');
+    expect(section).toContain('--journey infra/scripts/load-check/local-multi-journey-a.json@1');
+    expect(section).toContain('host=<host> step=<i> rate_per_min=<r> page_p95_ms=<x> error_rate=<e>');
+    expect(section).toContain('frontend-host-mode.psql');
+    expect(section).toContain('--host 0.0.0.0');
   });
 });

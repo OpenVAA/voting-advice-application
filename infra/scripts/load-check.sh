@@ -646,6 +646,15 @@ multi_self_test() {
     st_result "single-localhost-base-runs-with-its-add-host" fail
   fi
 
+  SUPABASE_PUBLISHABLE_KEY=st-fake-key st_run --base-url "$tenant_a" --base-url "$tenant_b" \
+    --journey "$K6_DIR/local-multi-journey-a.json@1" --journey "$K6_DIR/local-multi-journey-b.json@1" \
+    --steps 2 --step-seconds 30 --max-rate 5 --no-relay --out "$ST/runs/m-committed"
+  if [ "$ST_STATUS" -eq 0 ] && [ "$ST_CALLED" = "yes" ]; then
+    st_result "committed-multi-journeys-admitted" pass
+  else
+    st_result "committed-multi-journeys-admitted" fail
+  fi
+
   st_run --base-url "$local_url" --journey "$ST/local-page.json@2" --steps 2 --max-rate 5 --out "$ST/runs/m-single-weight"
   if [ "$ST_STATUS" -eq 0 ] && grep -qxF 'JOURNEY=/journey/journey.json' "$ST/docker-args" && ! grep -q '^JOURNEYS=' "$ST/docker-args"; then
     st_result "single-weighted-journey-runs-as-today" pass
