@@ -15,7 +15,7 @@
     "contactSupport": "Contact support",
     "details": {
       "heading": "Details sent with your message",
-      "intro": "These details help us find the problem. They hold no address of the page and none of your answers.",
+      "intro": "These details help us find the problem. They do not contain your answers to the voting advice application's questions.",
       "key": {
         "app": "App",
         "routeId": "Page",

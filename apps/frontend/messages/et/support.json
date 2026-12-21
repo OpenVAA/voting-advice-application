@@ -15,7 +15,7 @@
     "contactSupport": "Võta ühendust toega",
     "details": {
       "heading": "Sõnumiga saadetavad andmed",
-      "intro": "Need andmed aitavad meil probleemi leida. Need ei sisalda lehe aadressi ega sinu vastuseid.",
+      "intro": "Need andmed aitavad meil probleemi leida. Need ei sisalda sinu vastuseid valimiskompassi küsimustele.",
       "key": {
         "app": "Rakendus",
         "routeId": "Leht",

@@ -15,7 +15,7 @@
     "contactSupport": "Kontakt support",
     "details": {
       "heading": "Oplysninger, der sendes med din besked",
-      "intro": "Oplysningerne hjælper os med at finde problemet. De indeholder ikke sidens adresse og ingen af dine svar.",
+      "intro": "Oplysningerne hjælper os med at finde problemet. De indeholder ikke dine svar på valgtestens spørgsmål.",
       "key": {
         "app": "Applikation",
         "routeId": "Side",

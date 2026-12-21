@@ -15,7 +15,7 @@
     "contactSupport": "Kontakta supporten",
     "details": {
       "heading": "Uppgifter som skickas med ditt meddelande",
-      "intro": "Uppgifterna hjälper oss att hitta problemet. De innehåller inte sidans adress och inte dina svar.",
+      "intro": "Uppgifterna hjälper oss att hitta problemet. De innehåller inte dina svar på valkompassens frågor.",
       "key": {
         "app": "Applikation",
         "routeId": "Sida",
