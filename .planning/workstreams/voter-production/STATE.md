@@ -4,7 +4,7 @@ milestone: v2.20
 milestone_name: Voter App — Readiness for Production Release
 current_plan: 10
 status: ready_to_plan
-stopped_at: Phase 227 planned (11 plans, 7 waves, plan-checked); executing 227-01
+stopped_at: Phase 227 plans 01-07 done; known-red window open (perm-missing-nominations fails against the tree since 140afc002, closed by 227-08); executing 227-08
 last_updated: "2026-12-20T23:40:00Z"
 last_activity: 2026-12-20
 progress:
