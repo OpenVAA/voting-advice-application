@@ -89,7 +89,7 @@ The mailed links start with `http://<label>.localhost:5173` and `http://admin.lo
 
 ### The frontend in host mode — an opt-in run
 
-Every run serves the frontend in single mode on `localhost`. One opt-in run serves it in host mode instead, as a deployment with a tenant zone does: the suite project on its tenant host `http://e2e.localhost:5173` and the Admin App on the central host `http://admin.localhost:5173`. It runs one of the two scratch projects that need it ([`tests/tests/specs/_scratch/README.md`](./tests/specs/_scratch/README.md)), and its preflight proves that the host decides the project (_In a host-mode run_ under [Preflight](#preflight--every-run-proves-it-is-driving-this-checkout)):
+Every run serves the frontend in single mode on `localhost`. One opt-in run serves it in host mode instead, as a deployment with a tenant zone does: the suite project on its tenant host `http://e2e.localhost:5173` and the Admin App on the central host `http://admin.localhost:5173`. It runs one of the three scratch projects that need it ([`tests/tests/specs/_scratch/README.md`](./tests/specs/_scratch/README.md)), and its preflight proves that the host decides the project (_In a host-mode run_ under [Preflight](#preflight--every-run-proves-it-is-driving-this-checkout)):
 
 ```bash
 # The bank-ID round trip through the central callback (7 tests).
@@ -99,6 +99,12 @@ FRONTEND_PORT=5173 PLAYWRIGHT_FRONTEND_HOST_MODE=1 tests/scripts/e2e-run.sh \
 # The Admin App's recovery asked on the central host (4 tests); it needs the functions in host mode too.
 FRONTEND_PORT=5173 PLAYWRIGHT_FRONTEND_HOST_MODE=1 PLAYWRIGHT_EDGE_HOST_MODE=1 tests/scripts/e2e-run.sh \
   --run-dir tests/e2e-runs/<name> --no-db-reset --no-watch --project scratch-central-recovery
+
+# Two projects of the spec's own on e2e-273-a.localhost and e2e-273-b.localhost, under concurrent requests;
+# it needs the functions in host mode too, and their support windows cleared first.
+psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" -v ON_ERROR_STOP=1 -f tests/scripts/fixtures/support-throttle-clear.psql
+FRONTEND_PORT=5173 PLAYWRIGHT_FRONTEND_HOST_MODE=1 PLAYWRIGHT_EDGE_HOST_MODE=1 tests/scripts/e2e-run.sh \
+  --run-dir tests/e2e-runs/<name> --no-db-reset --no-watch --project scratch-two-project-isolation
 ```
 
 What the variable changes, and nothing else:
@@ -106,7 +112,7 @@ What the variable changes, and nothing else:
 - The dev server is started with `PROJECT_RESOLUTION=host` and `DEPLOYMENT_HOSTS=admin.localhost`; without the variable both are unset. The mock issuer is started with `MOCK_OIDC_REDIRECT_URIS=http://admin.localhost:5173/api/oidc/central-callback`, the one callback it then accepts: it refuses an authorize request naming any other `redirect_uri` and a token request whose `redirect_uri` differs from the one the code was issued for. Every other run leaves the list unset, and the mock accepts any callback as before.
 - Before Playwright starts, and so before its preflight, the wrapper installs the test-only helper `public.test_project_subdomain_set` from `apps/supabase/supabase/tests/fixtures/frontend-host-mode.psql`, records the deployment's `tenant_zone` in `tenant-zone-before.txt` (`NULL` when it has none), sets it to `localhost` for the run, ensures the suite project and maps `e2e.localhost` to it as its verified primary subdomain host. A failed step ends the run with status 3.
 - Playwright is started with `E2E_FRONTEND_HOST_MODE=1` and `.localhost` added to `NO_PROXY`. Every project's `baseURL` is then the tenant origin (`runOriginFromEnv()`, `tests/tests/utils/runOrigin.ts`), and `centralOriginFromEnv()` names the central origin. The browser resolves `*.localhost` itself, but Node's resolver does not on a plain glibc host, so the config installs `tests/tests/support/localhostResolution.ts` in the runner and every worker: it sends Node's requests for `<label>.localhost:<port>` to `localhost:<port>` with the original `Host`, and hands every other request to the dispatcher it replaced, the env-proxy agent included. A run without the variable leaves Node's dispatcher alone.
-- The Playwright config collects `scratch-central-bank-id` and `scratch-central-recovery`, each depending on `data-setup-base` alone, and refuses the variable in a run that does not name its projects. The default run never collects them.
+- The Playwright config collects `scratch-central-bank-id`, `scratch-central-recovery` and `scratch-two-project-isolation`, the first two depending on `data-setup-base` alone and the third, which creates the two projects it reads, on nothing, and refuses the variable in a run that does not name its projects. The default run never collects them.
 - The teardown, before the stack is restored, deletes every subdomain host under `localhost` (the non-primary ones first), puts the recorded `tenant_zone` back and drops the helper. Every run without the variable drops the helper at its start, and a run that finds `tenant_zone = 'localhost'` or such a host at its start, left by an interrupted opt-in run, deletes those hosts and puts `tenant_zone` back to `NULL`, logging it.
 - `env-posture.txt` records `frontend_mode=host`; every other run records `frontend_mode=single`.
 
