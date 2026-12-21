@@ -5,6 +5,7 @@ import type {
   GetDataOptionsBase,
   GetElectionsOptions,
   GetEntitiesOptions,
+  GetNominationCountsOptions,
   GetNominationsOptions,
   GetQuestionsOptions
 } from './getDataOptions.type';
@@ -51,6 +52,14 @@ export interface DataProvider {
    * @throws Error on failure.
    */
   getNominationData: (options?: GetNominationsOptions) => DPReturnType<'nominations'>;
+
+  /**
+   * Count the confirmed, published nominations per election, constituency, entity type and election round. The counts carry no identities. They serve the selection pages, which run before the nominations themselves are loaded.
+   * @param options - Possible options for the read.
+   * @returns A `Promise` resolving to one count for each combination that has at least one nomination.
+   * @throws Error on failure.
+   */
+  getNominationCounts: (options?: GetNominationCountsOptions) => DPReturnType<'nominationCounts'>;
 
   /**
    * Get `AnyEntityVariantData` for providing to the `DataRoot`.

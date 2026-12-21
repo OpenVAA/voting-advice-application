@@ -1869,6 +1869,116 @@ describe('SupabaseDataProvider', () => {
     });
   });
 
+  describe('getNominationCounts', () => {
+    const PROJECT_ID = '00000000-0000-0000-0000-000000000001';
+
+    /**
+     * One nominations row as the counts read selects it.
+     * @param election_id - The election.
+     * @param constituency_id - The constituency.
+     * @param entity_type - The nominated entity's type.
+     * @param election_round - The election round, `null` as the column allows.
+     * @returns The row.
+     */
+    function countRow(
+      election_id: string,
+      constituency_id: string,
+      entity_type: string,
+      election_round: number | null = 1
+    ): Record<string, unknown> {
+      return { election_id, constituency_id, entity_type, election_round };
+    }
+
+    it('counts the rows per election, constituency, entity type and round', async () => {
+      mockSupabase._mockResponses['nominations'] = {
+        data: [
+          countRow('e1', 'c1', 'candidate'),
+          countRow('e1', 'c1', 'candidate'),
+          countRow('e1', 'c1', 'candidate'),
+          countRow('e1', 'c1', 'organization'),
+          countRow('e1', 'c2', 'candidate'),
+          countRow('e1', 'c1', 'candidate', 2)
+        ],
+        error: null
+      };
+
+      const result = await provider.getNominationCounts();
+
+      expect(result).toHaveLength(4);
+      expect(result).toEqual(
+        expect.arrayContaining([
+          { electionId: 'e1', constituencyId: 'c1', entityType: ENTITY_TYPE.Candidate, electionRound: 1, count: 3 },
+          { electionId: 'e1', constituencyId: 'c1', entityType: ENTITY_TYPE.Organization, electionRound: 1, count: 1 },
+          { electionId: 'e1', constituencyId: 'c2', entityType: ENTITY_TYPE.Candidate, electionRound: 1, count: 1 },
+          { electionId: 'e1', constituencyId: 'c1', entityType: ENTITY_TYPE.Candidate, electionRound: 2, count: 1 }
+        ])
+      );
+    });
+
+    it('counts a row without a round as round 1, as the data model reads it', async () => {
+      mockSupabase._mockResponses['nominations'] = {
+        data: [countRow('e1', 'c1', 'candidate', null), countRow('e1', 'c1', 'candidate', 1)],
+        error: null
+      };
+
+      expect(await provider.getNominationCounts()).toEqual([
+        { electionId: 'e1', constituencyId: 'c1', entityType: ENTITY_TYPE.Candidate, electionRound: 1, count: 2 }
+      ]);
+    });
+
+    it('selects only the four counted columns of confirmed rows of the project, ordered by id', async () => {
+      mockSupabase._mockResponses['nominations'] = { data: [], error: null };
+
+      await provider.getNominationCounts();
+
+      const chains = mockSupabase._chains.filter((entry) => entry.table === 'nominations');
+      expect(chains).toHaveLength(1);
+      expect(chains[0].chain.select).toHaveBeenCalledWith('election_id, constituency_id, entity_type, election_round');
+      expect(eqCallsFor(mockSupabase, 'nominations')).toEqual(
+        expect.arrayContaining([
+          ['confirmed', true],
+          ['project_id', PROJECT_ID]
+        ])
+      );
+      expect(orderCallsFor(mockSupabase, 'nominations').map((call) => call[0])).toEqual(['id']);
+      expect(rangeCallsFor(mockSupabase, 'nominations')).toEqual([[0, 49999]]);
+    });
+
+    it('reads past a full first page with a second ranged request and counts both pages', async () => {
+      mockSupabase._mockResponseQueues['nominations'] = [
+        { data: Array.from({ length: 50000 }, () => countRow('e1', 'c1', 'candidate')), error: null },
+        { data: [countRow('e1', 'c1', 'candidate'), countRow('e1', 'c1', 'organization')], error: null }
+      ];
+
+      const result = await provider.getNominationCounts();
+
+      expect(rangeCallsFor(mockSupabase, 'nominations')).toEqual([
+        [0, 49999],
+        [50000, 99999]
+      ]);
+      for (const { chain } of mockSupabase._chains.filter((entry) => entry.table === 'nominations')) {
+        expect(chain.eq).toHaveBeenCalledWith('confirmed', true);
+      }
+      expect(result).toEqual(
+        expect.arrayContaining([
+          { electionId: 'e1', constituencyId: 'c1', entityType: ENTITY_TYPE.Candidate, electionRound: 1, count: 50001 },
+          { electionId: 'e1', constituencyId: 'c1', entityType: ENTITY_TYPE.Organization, electionRound: 1, count: 1 }
+        ])
+      );
+      expect(result).toHaveLength(2);
+    });
+
+    it('resolves to an empty list when there are no rows', async () => {
+      mockSupabase._mockResponses['nominations'] = { data: [], error: null };
+      expect(await provider.getNominationCounts()).toEqual([]);
+    });
+
+    it('rejects on a query error', async () => {
+      mockSupabase._mockResponses['nominations'] = { data: null, error: { message: 'boom' } };
+      await expect(provider.getNominationCounts()).rejects.toThrow('getNominationCounts: boom');
+    });
+  });
+
   describe('getEntityData', () => {
     // A page boundary cut on `sort_order` alone is not stable across requests (measured: 768 of 36,056 rows swapped for duplicates), so `id` is the tie-breaker on every paged table read.
     it('orders each entity table by sort_order then id and requests the first page of 50,000 rows', async () => {

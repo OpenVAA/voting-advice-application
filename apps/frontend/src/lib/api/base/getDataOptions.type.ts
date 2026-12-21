@@ -46,6 +46,11 @@ export type GetNominationsOptions = GetDataOptionsBase &
   };
 
 /**
+ * The options for the `getNominationCounts` method only include the `locale`.
+ */
+export type GetNominationCountsOptions = GetDataOptionsBase;
+
+/**
  * The options for the `getEntityData` method. NB. If the `id` filter is defined, the `entityType` filter must also be defined.
  */
 export type GetEntitiesOptions = GetDataOptionsBase & FilterById & FilterByEntityType;

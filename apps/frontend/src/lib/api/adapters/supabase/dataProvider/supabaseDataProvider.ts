@@ -52,6 +52,7 @@ import type {
   GetDataOptionsBase,
   GetElectionsOptions,
   GetEntitiesOptions,
+  GetNominationCountsOptions,
   GetNominationsOptions,
   GetQuestionsOptions
 } from '#lib/api/base/getDataOptions.type.ts';
@@ -203,6 +204,10 @@ export class SupabaseDataProvider extends supabaseAdapterMixin(UniversalAdapter)
       entities: this.ensureColors(entities),
       nominations
     }));
+  }
+
+  getNominationCounts(options?: GetNominationCountsOptions): DPReturnType<'nominationCounts'> {
+    return this._getNominationCounts(options);
   }
 
   getEntityData(options?: GetEntitiesOptions): DPReturnType<'entities'> {
@@ -456,6 +461,39 @@ export class SupabaseDataProvider extends supabaseAdapterMixin(UniversalAdapter)
         ).map((jt) => jt.constituency_group_id)
       } as ElectionData;
     });
+  }
+
+  /**
+   * Count the confirmed nominations per election, constituency, entity type and election round from four non-identifying columns. The anon RLS policy already limits the rows to confirmed ones of a published project; the explicit `confirmed` filter gives a signed-in admin, who may read unconfirmed rows, the same counts.
+   * @param _options - Unused: the counts carry no localized content.
+   */
+  protected async _getNominationCounts(_options?: GetNominationCountsOptions): Promise<DPDataType['nominationCounts']> {
+    const rows = await fetchAllRows(
+      (from, to) =>
+        this.scopedFrom('nominations')
+          .select('election_id, constituency_id, entity_type, election_round')
+          .eq('confirmed', true)
+          .order('id')
+          .range(from, to),
+      { pageSize: staticSettings.dataAdapter.pageSize, label: 'getNominationCounts' }
+    );
+
+    const counts = new Map<string, DPDataType['nominationCounts'][number]>();
+    for (const row of rows) {
+      const electionRound = row.election_round ?? 1;
+      const key = JSON.stringify([row.election_id, row.constituency_id, row.entity_type, electionRound]);
+      const existing = counts.get(key);
+      if (existing) existing.count++;
+      else
+        counts.set(key, {
+          electionId: row.election_id,
+          constituencyId: row.constituency_id,
+          entityType: row.entity_type,
+          electionRound,
+          count: 1
+        });
+    }
+    return [...counts.values()];
   }
 
   /**
