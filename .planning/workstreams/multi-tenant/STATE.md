@@ -3,7 +3,7 @@ gsd_state_version: 1.0
 milestone: v2.22
 milestone_name: Multi-Tenant Foundations
 status: executing
-stopped_at: "Phase 272 complete (closed on nine scoped runs); next: its verification, then Phase 273"
+stopped_at: "Phase 272 verified human_needed (6/6, no gaps; four operator items in 272-HUMAN-UAT.md); next: Phase 273"
 last_updated: "2026-12-21T05:00:00.000Z"
 last_activity: 2026-12-21
 progress:
@@ -21,13 +21,13 @@ progress:
 See: .planning/PROJECT.md (section "Current Milestone (workstream `multi-tenant`): v2.22 …", updated 2026-12-13) and `.planning/workstreams/multi-tenant/ROADMAP.md`
 
 **Core value:** A reliable, well-tested VAA framework that developers can confidently extend, customize, and deploy for real elections.
-**Current focus:** Phase 272 (Central Bank-ID Callback and Multi-Host Probes) complete (16/16, closed on scoped runs, 2026-12-21); next: its verification, then Phase 273, and 274 (canonical suite and the full run). Phase 271 (Downstream Contract and Seams) complete (12/12, closed on scoped runs, 2026-12-20); next: its verification, then Phase 272 or 273, and 274 (canonical suite and the full run). Phase 270.1 (Support Tickets) complete (14/14, closed on `270.1-full-4` 1199/1199); next: its verification, then the next wave-C phase (271, 272 or 273). Phase 270 complete. Phase 269 round 1 complete (STATIC-02/03/06); STATIC-04/05 wait for v2.20 BRAND-01/02
+**Current focus:** Phase 272 (Central Bank-ID Callback and Multi-Host Probes) complete (16/16, closed on scoped runs, 2026-12-21); verified human_needed (6/6); next: Phase 273, and 274 (canonical suite and the full run). Phase 271 (Downstream Contract and Seams) complete and verified (12/12, 2026-12-20; three human items deferred). Phase 270.1 (Support Tickets) complete (14/14, closed on `270.1-full-4` 1199/1199); next: its verification, then the next wave-C phase (271, 272 or 273). Phase 270 complete. Phase 269 round 1 complete (STATIC-02/03/06); STATIC-04/05 wait for v2.20 BRAND-01/02
 
 ## Current Position
 
 Phase: 272 (Central Bank-ID Callback and Multi-Host Probes) — COMPLETE
 Plan: 16 of 16 complete (`272-16-SUMMARY.md`, the phase close). Phase start `2b0fb8252`; tip `912168fd4` (272-15's CLAUDE.md passages applied by the orchestrator, four of five). One migration `00046_central_admin_recovery.sql`, pgTAP `99a`. Gates green (db:reset, build, unit 27/27, lint, format, three typechecks, db:lint:sql, load-check self-test, docs build; pgTAP 108 files / 5156 tests). Default listing 1199, every project equal to `E2E-EXPECTED.json` (unchanged); canonical titles equal base vs tip.
-Status: Phase 272 complete. INFRA-04, INFRA-05 complete; EDGE-01's Q8 narrowing lifted (host-mode project-less Admin recovery served as the deployment, log lines `scope: "deployment"`). Last full run is still `tests/e2e-runs/270.1-full-4`, 1199/1199. Closing runs at `912168fd4`, each exit 0, not void: `272-close-edge-host` 6, `272-close-contestant-password-recovery` 8, `272-close-central-recovery` 6 (host), `272-close-central-bank-id` 9 (host), `272-close-invitation-landing` 13, `272-close-bank-auth` 16, `272-close-invitation-contract` 18, `272-close-admin-account-flows` 27, `272-close-idp-matrix` 1054 (`contestant-identity-provider` 34/34 inside); DB clean after each. Hand-overs and pending operator review: `272-16-SUMMARY.md`. Next: phase verification, then Phase 273.
+Status: Phase 272 complete. INFRA-04, INFRA-05 complete; EDGE-01's Q8 narrowing lifted (host-mode project-less Admin recovery served as the deployment, log lines `scope: "deployment"`). Last full run is still `tests/e2e-runs/270.1-full-4`, 1199/1199. Closing runs at `912168fd4`, each exit 0, not void: `272-close-edge-host` 6, `272-close-contestant-password-recovery` 8, `272-close-central-recovery` 6 (host), `272-close-central-bank-id` 9 (host), `272-close-invitation-landing` 13, `272-close-bank-auth` 16, `272-close-invitation-contract` 18, `272-close-admin-account-flows` 27, `272-close-idp-matrix` 1054 (`contestant-identity-provider` 34/34 inside); DB clean after each. Hand-overs and pending operator review: `272-16-SUMMARY.md`. Verified human_needed (`272-VERIFICATION.md` 6/6, no gaps; four operator items in `272-HUMAN-UAT.md`). Next: Phase 273.
 
 Previous phase:
 Phase: 271 (Downstream Contract and Seams) — COMPLETE
