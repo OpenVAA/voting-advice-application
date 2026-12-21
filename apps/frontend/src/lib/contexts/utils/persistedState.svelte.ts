@@ -3,6 +3,14 @@ import { browser } from '$app/env';
 
 export type StorageType = 'localStorage' | 'sessionStorage';
 
+/** Options of a persisted state handle. */
+export interface PersistedStateOptions {
+  /**
+   * Whether the default value is written to storage on construction when nothing valid is stored. `true` by default, so that a generated default survives a reload. Set it to `false` for a handle that must write only when a value is set, so that a device which never sets one holds no key.
+   */
+  persistDefault?: boolean;
+}
+
 /**
  * Data saved in `localStorage` is accompanied by a version number, which can be checked against to expire the data.
  */
@@ -49,9 +57,14 @@ export function localStorageState<TValue>(key: string, defaultValue: TValue): Pe
  *
  * @param key - The key to store the value under.
  * @param defaultValue - The default value used when nothing valid is stored.
+ * @param options - See {@link PersistedStateOptions}.
  */
-export function sessionStorageState<TValue>(key: string, defaultValue: TValue): PersistedState<TValue> {
-  return storageState('sessionStorage', key, defaultValue);
+export function sessionStorageState<TValue>(
+  key: string,
+  defaultValue: TValue,
+  options?: PersistedStateOptions
+): PersistedState<TValue> {
+  return storageState('sessionStorage', key, defaultValue, options);
 }
 
 /**
@@ -83,7 +96,7 @@ export function removePersistedByPrefix(type: StorageType, prefix: string, keepP
  * The reactive core is the private `#value` `$state` field; the public `current` getter reads it (reactive read tracks the `$state` dependency).
  * `set`/`update` are ARROW-FUNCTION FIELDS so they survive `const { set } = handle` detach (the candidate stores destructure them) — they capture `this` on detach. Each mutates `#value` then persists IMPERATIVELY via `saveItemToStorage` (NEVER `$effect`); this is what keeps the class constructable OUTSIDE any effect context (e.g. inside `initXxxContext()` factories / module scope) without `effect_orphan`.
  *
- * When nothing valid is stored, the freshly-defaulted value is persisted on init in the CONSTRUCTOR BODY (a synchronous side-effect, NOT an `$effect`).
+ * When nothing valid is stored, the freshly-defaulted value is persisted on init, unless `persistDefault` is `false`, in the CONSTRUCTOR BODY (a synchronous side-effect, NOT an `$effect`).
  * Persisting ONLY on `set`/`update` would silently break any consumer whose default is non-deterministic and is never explicitly `set`: a generated default (a random id, a timestamp) would be regenerated on every fresh load instead of surviving the reload it is stored to survive. The write is `browser`-gated via `saveItemToStorage` (SSR → no-op).
  */
 class PersistedStateImpl<TValue> implements PersistedState<TValue> {
@@ -96,8 +109,14 @@ class PersistedStateImpl<TValue> implements PersistedState<TValue> {
    * @param type - The storage backend (`localStorage` versioned / `sessionStorage` raw).
    * @param key - The key to store the value under.
    * @param defaultValue - The default value used when nothing valid is stored.
+   * @param options - See {@link PersistedStateOptions}.
    */
-  constructor(type: StorageType, key: string, defaultValue: TValue) {
+  constructor(
+    type: StorageType,
+    key: string,
+    defaultValue: TValue,
+    { persistDefault = true }: PersistedStateOptions = {}
+  ) {
     this.#type = type;
     this.#key = key;
     this.#defaultValue = defaultValue;
@@ -105,7 +124,7 @@ class PersistedStateImpl<TValue> implements PersistedState<TValue> {
     this.#value = $state<TValue>(stored ?? defaultValue) as TValue;
 
     // Persist the default on init when nothing valid was stored, so a non-deterministic default round-trips a reload. This is a synchronous constructor side-effect (NOT an `$effect`); the write is `browser`-gated inside `saveItemToStorage`, so SSR is a no-op.
-    if (stored === null) saveItemToStorage(type, key, defaultValue);
+    if (stored === null && persistDefault) saveItemToStorage(type, key, defaultValue);
     if (type === 'localStorage') followLocalStorage(this);
   }
 
@@ -163,8 +182,13 @@ function followLocalStorage<TValue>(handle: PersistedStateImpl<TValue>): void {
 /**
  * Shared versioned-payload core backing `localStorageState` and `sessionStorageState`. Returns a `PersistedStateImpl` instance.
  */
-function storageState<TValue>(type: StorageType, key: string, defaultValue: TValue): PersistedState<TValue> {
-  return new PersistedStateImpl(type, key, defaultValue);
+function storageState<TValue>(
+  type: StorageType,
+  key: string,
+  defaultValue: TValue,
+  options?: PersistedStateOptions
+): PersistedState<TValue> {
+  return new PersistedStateImpl(type, key, defaultValue, options);
 }
 
 /**
