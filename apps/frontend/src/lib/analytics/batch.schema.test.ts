@@ -48,6 +48,32 @@ describe('parseBatch', () => {
     });
   });
 
+  it('returns the test condition and the tracking id when the envelope carries them', () => {
+    const result = parseBatch({ ...body([VALID_EVENTS.menu_open]), testCondition: 'B', trackingId: 'r_123' });
+    expect(result).toEqual({
+      ok: true,
+      routeId: LISTED_ROUTE,
+      locale: 'en',
+      testCondition: 'B',
+      trackingId: 'r_123',
+      events: [VALID_EVENTS.menu_open],
+      dropped: 0
+    });
+  });
+
+  it('returns neither research field when the envelope carries none', () => {
+    const result = parseBatch(body([VALID_EVENTS.menu_open]));
+    expect(result).toEqual({
+      ok: true,
+      routeId: LISTED_ROUTE,
+      locale: 'en',
+      events: [VALID_EVENTS.menu_open],
+      dropped: 0
+    });
+    expect(result).not.toHaveProperty('testCondition');
+    expect(result).not.toHaveProperty('trackingId');
+  });
+
   it('keeps a body whose every event is bad, with nothing kept and every event counted', () => {
     const result = parseBatch(body([{ name: 'nope', ago: 0, attributes: {} }, null]));
     expect(result).toEqual({ ok: true, routeId: LISTED_ROUTE, locale: 'en', events: [], dropped: 2 });
@@ -78,6 +104,11 @@ describe('parseBatch', () => {
     ['a locale outside the locale list', { ...body([VALID_EVENTS.menu_open]), locale: 'de' }],
     ['a locale that is not a string', { ...body([VALID_EVENTS.menu_open]), locale: 1 }],
     ['an unknown key in the envelope', { ...body([VALID_EVENTS.menu_open]), href: 'https://example.org/' }],
+    ['a test condition with a space', { ...body([VALID_EVENTS.menu_open]), testCondition: 'a b' }],
+    ['a test condition that is null', { ...body([VALID_EVENTS.menu_open]), testCondition: null }],
+    ['an empty tracking id', { ...body([VALID_EVENTS.menu_open]), trackingId: '' }],
+    ['a tracking id of 65 characters', { ...body([VALID_EVENTS.menu_open]), trackingId: 'x'.repeat(65) }],
+    ['a tracking id that is a number', { ...body([VALID_EVENTS.menu_open]), trackingId: 7 }],
     ['no events member', { routeId: LISTED_ROUTE, locale: 'en' }],
     ['an empty events array', body([])],
     [

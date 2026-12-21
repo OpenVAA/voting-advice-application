@@ -19,9 +19,16 @@ export type AnalyticsEvent<
   app: AnalyticsApp;
   /** The visit id, present only when the event may carry it. */
   visitId?: string;
+  /** The test condition of the visitor's tab, present on every kept event but the pageview when the batch carried one. */
+  testCondition?: string;
+  /** The research tracking id of the visitor's tab, present on every kept event but the pageview when the batch carried one. */
+  trackingId?: string;
   /** The event's attributes, as its vocabulary entry admits them. */
   attributes: TAttributes;
 };
 
-/** The `$exception` event the server builds from a client error report. It never has a visit id. */
-export type ExceptionEvent = Omit<AnalyticsEvent<typeof EXCEPTION_EVENT, ExceptionEventAttributes>, 'visitId'>;
+/** The `$exception` event the server builds from a client error report. It never has a visit id, a test condition or a tracking id. */
+export type ExceptionEvent = Omit<
+  AnalyticsEvent<typeof EXCEPTION_EVENT, ExceptionEventAttributes>,
+  'visitId' | 'testCondition' | 'trackingId'
+>;
