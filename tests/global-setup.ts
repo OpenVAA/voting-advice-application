@@ -33,10 +33,8 @@ export default async function globalSetup(config: FullConfig): Promise<void> {
   // 120s in CI is exactly the budget the CI wait loop already granted (60 x 2s), so replacing that loop with this gate is strictly an improvement rather than a tolerance change smuggled into an integrity gate. It is NOT derived from observed CI step timings: the newest workflow run available when this was written was over two weeks stale, and per-step timings that old are not a sound basis for a ceiling. 30s locally is ~6x the measured 5.2s cold start.
   const deadlineMs = process.env.CI ? 120_000 : 30_000;
 
-  await assertServedApp({ baseURL, repoRoot, deadlineMs });
-
-  // ORDERING: the checkout is established above, the project immediately after it, and only then is anything written. Both are questions about the server the specs are about to drive, and both have to be answered before a row exists anywhere.
-  if (process.env.E2E_FRONTEND_HOST_MODE)
+  if (process.env.E2E_FRONTEND_HOST_MODE) {
+    // The host-mode gate reads the database's mapping of the tenant host first, then runs the served-checkout check, then the project checks: a correct host-mode server answers 404 on a tenant host the database does not map, which the checkout check alone would report as a foreign server.
     await assertServedProjectByHost({
       baseURL,
       centralOrigin: centralOriginFromEnv(),
@@ -46,9 +44,15 @@ export default async function globalSetup(config: FullConfig): Promise<void> {
         return { status: res.status, html: await res.text() };
       },
       projectForHost,
-      freshLabel: () => `preflight-${randomBytes(4).toString('hex')}`
+      freshLabel: () => `preflight-${randomBytes(4).toString('hex')}`,
+      servedCheckout: () => assertServedApp({ baseURL, repoRoot, deadlineMs })
     });
-  else await assertServedProject({ baseURL, expectedProjectId: resolveE2eProjectId() });
+  } else {
+    await assertServedApp({ baseURL, repoRoot, deadlineMs });
+
+    // ORDERING: the checkout is established above, the project immediately after it, and only then is anything written. Both are questions about the server the specs are about to drive, and both have to be answered before a row exists anywhere.
+    await assertServedProject({ baseURL, expectedProjectId: resolveE2eProjectId() });
+  }
 
   // ORDERING: the served-application assertion above runs FIRST and stays first. A run against the wrong checkout has to be reported as that; creating rows before the identity is confirmed would report it as a database problem instead, in a database the run had no business writing to.
   //

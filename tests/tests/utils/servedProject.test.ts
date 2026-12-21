@@ -121,7 +121,8 @@ describe('assertServedProjectByHost', () => {
     central: { status: 404, html: '' }
   };
 
-  type Call = { url: string; redirect: 'follow' | 'manual' };
+  /** A read of the server, or the served-checkout check, in the order the check made it. */
+  type Call = { url: string; redirect: 'follow' | 'manual' } | 'servedCheckout';
 
   async function check(overrides: Partial<World> = {}): Promise<{ error: Error | null; calls: Array<Call> }> {
     const world = { ...healthy, ...overrides };
@@ -138,7 +139,10 @@ describe('assertServedProjectByHost', () => {
         throw new Error(`unexpected url ${url}`);
       },
       projectForHost: async (host) => (host === 'e2e.localhost' ? world.database : null),
-      freshLabel: () => LABEL
+      freshLabel: () => LABEL,
+      servedCheckout: async () => {
+        calls.push('servedCheckout');
+      }
     }).then(
       () => null,
       (e: unknown) => e as Error
@@ -164,6 +168,7 @@ describe('assertServedProjectByHost', () => {
   it('asks the tenant host following redirects and both hosts no project holds without', async () => {
     const { calls } = await check();
     expect(calls).toEqual([
+      'servedCheckout',
       { url: BASE_URL, redirect: 'follow' },
       { url: FRESH_URL, redirect: 'manual' },
       { url: CENTRAL_URL, redirect: 'manual' }
@@ -181,7 +186,8 @@ describe('assertServedProjectByHost', () => {
         return url.startsWith('http://e2e.') ? healthy.tenant : { status: 404, html: '' };
       },
       projectForHost: async () => SUITE,
-      freshLabel: () => 'preflight-ffffffff'
+      freshLabel: () => 'preflight-ffffffff',
+      servedCheckout: async () => {}
     });
     expect(calls).toContain('http://preflight-ffffffff.localhost:5273/');
   });
@@ -249,8 +255,44 @@ describe('assertServedProjectByHost', () => {
     expect(message).toContain('DEPLOYMENT_HOSTS');
   });
 
-  it('stops at the first failing check', async () => {
-    const { calls } = await check({ database: OTHER });
+  it('reads the database mapping before the served checkout, so an unmapped tenant host is not reported as a foreign server', async () => {
+    const { error, calls } = await check({ database: null });
+    expect(error?.message).toContain('  check:             database-mapping');
     expect(calls).toEqual([]);
+  });
+
+  it('stops at the served checkout when it fails, before any read of the served project', async () => {
+    const checkoutFailure = new Error(
+      `${FAILURE_HEADLINE} — the server on port 5173 is not this checkout's dev server.`
+    );
+    const calls: Array<string> = [];
+    const error = await assertServedProjectByHost({
+      baseURL: BASE_URL,
+      centralOrigin: CENTRAL,
+      expectedProjectId: SUITE,
+      getHtml: async (url) => {
+        calls.push(url);
+        return healthy.tenant;
+      },
+      projectForHost: async () => SUITE,
+      freshLabel: () => LABEL,
+      servedCheckout: async () => {
+        throw checkoutFailure;
+      }
+    }).then(
+      () => null,
+      (e: unknown) => e
+    );
+    expect(error).toBe(checkoutFailure);
+    expect(calls).toEqual([]);
+  });
+
+  it('stops at the first failing check', async () => {
+    const { calls } = await check({ fresh: { status: 200, html: documentServing(SUITE) } });
+    expect(calls).toEqual([
+      'servedCheckout',
+      { url: BASE_URL, redirect: 'follow' },
+      { url: FRESH_URL, redirect: 'manual' }
+    ]);
   });
 });

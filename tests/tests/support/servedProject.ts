@@ -102,9 +102,10 @@ type HostModeFailure = {
 /**
  * HOST-MODE SERVED-PROJECT GATE — asserts that the server under test decides the project by the request's host, and that the run's tenant host decides the project this suite seeds.
  *
- * Runs only in a run that serves the frontend in host mode, in place of {@link assertServedProject}, and after the served-checkout check for the same reason. A server pinned to one project with `PUBLIC_PROJECT_ID` serves that project on every host, the tenant host included, so reading the tenant host's project alone cannot tell a host-mode server from a single-mode one. Three checks, in order, the first failing one aborting:
+ * Runs only in a run that serves the frontend in host mode, in place of {@link assertServedProject}. A server pinned to one project with `PUBLIC_PROJECT_ID` serves that project on every host, the tenant host included, so reading the tenant host's project alone cannot tell a host-mode server from a single-mode one. Three checks, in order, the first failing one aborting:
  *
- * - `database-mapping`: the database maps the tenant host to the expected project, read as an anonymous caller through `project_for_host`. A failure here is a fixture problem, not a server problem.
+ * - `database-mapping`: the database maps the tenant host to the expected project, read as an anonymous caller through `project_for_host`. A failure here is a fixture problem, not a server problem. It is read before the served-checkout check, which it does not depend on: a correct host-mode server answers 404 on a tenant host the database does not map, and the checkout check would report that 404 as a foreign server.
+ * - the served-checkout check, `servedCheckout`, which runs before anything reads the project the server serves, for the reason {@link assertServedProject} runs after it.
  * - `served-project`: the tenant host serves the expected project on its `data-project-id`, following redirects; a non-2xx answer, an absent attribute, the placeholder and another id each fail.
  * - `resolution-by-host`: a fresh host no project holds and the central host's `/` each answer 404 with no project, read without following redirects. A server that serves a project there does not resolve projects by host.
  *
@@ -116,6 +117,7 @@ type HostModeFailure = {
  * @param args.getHtml - Reads a URL's status and body, following redirects or not.
  * @param args.projectForHost - The database's project for a host, or `null` when it maps none.
  * @param args.freshLabel - A host label no project holds, new on every call.
+ * @param args.servedCheckout - The served-checkout check on the tenant host; its failure propagates unchanged.
  * @returns Once every check holds, after printing `E2E SERVED PROJECT OK <id> (host <hostname>)`.
  * @throws Error whose message starts with {@link FAILURE_HEADLINE} at the first check that fails.
  */
@@ -126,8 +128,9 @@ export async function assertServedProjectByHost(args: {
   getHtml: (url: string, redirect: 'follow' | 'manual') => Promise<HtmlAnswer>;
   projectForHost: (host: string) => Promise<string | null>;
   freshLabel: () => string;
+  servedCheckout: () => Promise<void>;
 }): Promise<void> {
-  const { baseURL, centralOrigin, expectedProjectId, getHtml, projectForHost, freshLabel } = args;
+  const { baseURL, centralOrigin, expectedProjectId, getHtml, projectForHost, freshLabel, servedCheckout } = args;
   const tenantHost = new URL(baseURL).hostname;
   const centralHost = new URL(centralOrigin).hostname;
   const databaseAnswer = await projectForHost(tenantHost);
@@ -146,6 +149,8 @@ export async function assertServedProjectByHost(args: {
       observed: databaseAnswer ?? '(no project)',
       expected: expectedProjectId
     });
+
+  await servedCheckout();
 
   const tenant = await getHtml(baseURL, 'follow');
   const reading = describeServedProject(tenant.html);

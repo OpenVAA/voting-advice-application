@@ -170,7 +170,7 @@ Before any spec body executes, Playwright's global setup runs a preflight agains
 
 **In a host-mode run.** When the run serves the frontend in host mode (`E2E_FRONTEND_HOST_MODE`, which the wrapper sets under `PLAYWRIGHT_FRONTEND_HOST_MODE`), a project pinned on the server would be served on the tenant host as well, so reading that host's project proves nothing about resolution by host. The second clause is then three checks, in order, the first failing one aborting the run:
 
-- **`database-mapping`** — the database maps the tenant host (`e2e.localhost`) to the suite project, read anonymously through `project_for_host`;
+- **`database-mapping`** — the database maps the tenant host (`e2e.localhost`) to the suite project, read anonymously through `project_for_host`. It is read before the checkout clause: a correct host-mode server answers 404 on a tenant host the database does not map, which the checkout clause would report as a foreign server;
 - **`served-project`** — the tenant host serves the suite project on its `data-project-id`; a non-2xx answer, an absent attribute, the placeholder and another id each fail;
 - **`resolution-by-host`** — a fresh host no project holds (`preflight-<8 random hex>.localhost`) and the central host's `/` each answer 404 with no project, as a server that resolves projects by host does and a server pinned to one project does not.
 
