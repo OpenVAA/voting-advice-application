@@ -445,29 +445,29 @@ Plans:
 Plans:
 
 **Wave 1**
-- [ ] 227-01-PLAN.md — app-shared settings: `matching.distanceMetric`, `elections.fewNominationsWarning` (thresholds per entity type, `showIn`), `questions.showQuestionNumber`, `questions.showArgumentsInBasicInfo`, strict stored members with rejection tests, few-candidates helpers, `customData.rangeLabels` type
-- [ ] 227-02-PLAN.md — `getNominationCounts` provider read for the pickers (no migration), `localizeRangeLabels`, the eight new strings in seven catalogues
+- [x] 227-01-PLAN.md — app-shared settings: `matching.distanceMetric`, `elections.fewNominationsWarning` (thresholds per entity type, `showIn`), `questions.showQuestionNumber`, `questions.showArgumentsInBasicInfo`, strict stored members with rejection tests, few-candidates helpers, `customData.rangeLabels` type
+- [x] 227-02-PLAN.md — `getNominationCounts` provider read for the pickers (no migration), `localizeRangeLabels`, the eight new strings in seven catalogues
 
 **Wave 2** *(blocked on Wave 1 completion)*
-- [ ] 227-03-PLAN.md — metric through a derived algorithm getter in `matchState`; voter context `nominationCounts` / `electionsWithNominations`; current-election rule
-- [ ] 227-04-PLAN.md — "Question n/N" beside the category tag; pros and cons inside the basic question info (voter page)
-- [ ] 227-05-PLAN.md — range labels on RankingInput/Display/Compare, threaded from the question; `default` seed example
-- [ ] 227-06-PLAN.md — elections on offer by nominations; picker skipped when one election has nominations; empty elections disabled with a note; election-picker few-candidates note
+- [x] 227-03-PLAN.md — metric through a derived algorithm getter in `matchState`; voter context `nominationCounts` / `electionsWithNominations`; current-election rule
+- [x] 227-04-PLAN.md — "Question n/N" beside the category tag; pros and cons inside the basic question info (voter page)
+- [x] 227-05-PLAN.md — range labels on RankingInput/Display/Compare, threaded from the question; `default` seed example
+- [x] 227-06-PLAN.md — elections on offer by nominations; picker skipped when one election has nominations; empty elections disabled with a note; election-picker few-candidates note
 
 **Wave 3** *(blocked on Wave 2 completion)*
-- [ ] 227-07-PLAN.md — constituency-picker few-candidates status region; results tabs without empty elections; results few-candidates warning
+- [x] 227-07-PLAN.md — constituency-picker few-candidates status region; results tabs without empty elections; results few-candidates warning
 
 **Wave 4** *(blocked on Wave 3 completion)*
-- [ ] 227-08-PLAN.md — canonical `perm-missing-nominations` rewrite (red against the old picker, then green) and the auto-skip throwaway, parked
+- [x] 227-08-PLAN.md — canonical `perm-missing-nominations` rewrite (red against the old picker, then green) and the auto-skip throwaway, parked
 
 **Wave 5** *(blocked on Wave 4 completion)*
-- [ ] 227-09-PLAN.md — publishers' and developers' settings docs, matching and feature pages, regenerated component pages, skills
+- [x] 227-09-PLAN.md — publishers' and developers' settings docs, matching and feature pages, regenerated component pages, skills
 
 **Wave 6** *(blocked on Wave 5 completion)*
-- [ ] 227-10-PLAN.md — comment hygiene, invariants, review checklist and all local gates
+- [x] 227-10-PLAN.md — comment hygiene, invariants, review checklist and all local gates
 
 **Wave 7** *(blocked on Wave 6 completion)*
-- [ ] 227-11-PLAN.md — base-dataset throwaway (red, green, parked); targeted runs of nine projects, including the `perm-contestant-nominations` chain and `analytics-consent-free`, checked against their baselines; verification inputs; push
+- [x] 227-11-PLAN.md — base-dataset throwaway (red, green, parked); targeted runs of nine projects, including the `perm-contestant-nominations` chain and `analytics-consent-free`, checked against their baselines; verification inputs; push
 
 ### Phase 228: Analytics and Research Hooks
 **Goal**: Research deployments can measure how voters use weights and live results, run test conditions and link surveys to sessions, with every new event privacy-reviewed
@@ -506,6 +506,6 @@ Plans:
 | 224. Content Pages | v2.20 | 10/10 | Complete | 2026-12-19 |
 | 225. Question Weights | v2.20 | 10/10 | Complete | 2026-12-20 |
 | 226. Live Top Results | v2.20 | 8/8 | Complete | 2026-12-20 |
-| 227. Small Ports and Settings | v2.20 | 0/11 | Planned | - |
+| 227. Small Ports and Settings | v2.20 | 11/11 | Executed, verification pending | 2026-12-21 |
 | 228. Analytics and Research Hooks | v2.20 | 0/TBD | Not started | - |
 | 229. Milestone Close | v2.20 | 0/TBD | Not started | - |
