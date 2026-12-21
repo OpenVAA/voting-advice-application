@@ -20,7 +20,7 @@ describe('surveyLink (pure-rune producer)', () => {
         survey: { linkTemplate: 'https://survey.example/?s={sessionId}' }
       } as unknown as AppSettings);
       const visitId = handle<string | undefined>('abc-123');
-      const link = surveyLink({ appSettings, visitId });
+      const link = surveyLink({ appSettings, visitId, trackingId: handle<string | undefined>(undefined) });
       expect(link.current).toBe('https://survey.example/?s=abc-123');
     });
     cleanup();
@@ -32,7 +32,7 @@ describe('surveyLink (pure-rune producer)', () => {
         survey: { linkTemplate: 'https://survey.example/?s={ sessionId }' }
       } as unknown as AppSettings);
       const visitId = handle<string | undefined>('xyz');
-      const link = surveyLink({ appSettings, visitId });
+      const link = surveyLink({ appSettings, visitId, trackingId: handle<string | undefined>(undefined) });
       expect(link.current).toBe('https://survey.example/?s=xyz');
     });
     cleanup();
@@ -44,7 +44,7 @@ describe('surveyLink (pure-rune producer)', () => {
         survey: { linkTemplate: 'https://survey.example/?s={sessionId}' }
       } as unknown as AppSettings);
       const visitId = handle<string | undefined>(undefined);
-      const link = surveyLink({ appSettings, visitId });
+      const link = surveyLink({ appSettings, visitId, trackingId: handle<string | undefined>(undefined) });
       expect(link.current).toBe('https://survey.example/?s=');
     });
     cleanup();
@@ -54,7 +54,7 @@ describe('surveyLink (pure-rune producer)', () => {
     const cleanup = $effect.root(() => {
       const appSettings = handle({ survey: {} } as unknown as AppSettings);
       const visitId = handle<string | undefined>('abc');
-      const link = surveyLink({ appSettings, visitId });
+      const link = surveyLink({ appSettings, visitId, trackingId: handle<string | undefined>(undefined) });
       expect(link.current).toBeUndefined();
     });
     cleanup();
@@ -72,7 +72,8 @@ describe('surveyLink (pure-rune producer)', () => {
         projection: handle({ active: true, consentMode: 'gated' as const, visitIdMode }),
         locale: () => 'en'
       });
-      return surveyLink({ appSettings, visitId: tracking.visitId }).current;
+      return surveyLink({ appSettings, visitId: tracking.visitId, trackingId: handle<string | undefined>(undefined) })
+        .current;
     }
 
     it('holds the visit id in visit-id mode memory', () => {
@@ -85,6 +86,51 @@ describe('surveyLink (pure-rune producer)', () => {
     it('holds an empty value in visit-id mode none', () => {
       const cleanup = $effect.root(() => {
         expect(linkFor('none')).toBe('https://survey.example/?s=');
+      });
+      cleanup();
+    });
+  });
+
+  describe('the {trackingId} placeholder', () => {
+    function linkWith(template: string, visitId: string | undefined, trackingId: string | undefined) {
+      const appSettings = handle({ survey: { linkTemplate: template } } as unknown as AppSettings);
+      return surveyLink({
+        appSettings,
+        visitId: handle<string | undefined>(visitId),
+        trackingId: handle<string | undefined>(trackingId)
+      }).current;
+    }
+
+    it('is filled with the held tracking id beside the visit id', () => {
+      const cleanup = $effect.root(() => {
+        expect(linkWith('https://s.example/?s={sessionId}&t={trackingId}', 'abc', 'r_1')).toBe(
+          'https://s.example/?s=abc&t=r_1'
+        );
+      });
+      cleanup();
+    });
+
+    it('tolerates whitespace inside the braces', () => {
+      const cleanup = $effect.root(() => {
+        expect(linkWith('https://s.example/?t={ trackingId }', undefined, 'r_1')).toBe('https://s.example/?t=r_1');
+      });
+      cleanup();
+    });
+
+    it('is emptied when no tracking id is held', () => {
+      const cleanup = $effect.root(() => {
+        expect(linkWith('https://s.example/?s={sessionId}&t={trackingId}', 'abc', undefined)).toBe(
+          'https://s.example/?s=abc&t='
+        );
+      });
+      cleanup();
+    });
+
+    it('leaves {vaaSessionId} as literal text', () => {
+      const cleanup = $effect.root(() => {
+        expect(linkWith('https://s.example/?v={vaaSessionId}', 'abc', 'r_1')).toBe(
+          'https://s.example/?v={vaaSessionId}'
+        );
       });
       cleanup();
     });

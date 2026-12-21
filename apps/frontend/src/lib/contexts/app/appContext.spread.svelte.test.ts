@@ -20,8 +20,15 @@ const { stubs, dataRootHolder, darkModeHolder, initialDataRoot, trackingLog } = 
   }
   // What appContext hands the tracking and survey producers, and what it calls on the tracking stand-in.
   const trackingLog: {
-    input: { projection: { current: unknown }; locale: () => string } | undefined;
-    surveyInput: { visitId: unknown } | undefined;
+    input:
+      | {
+          projection: { current: unknown };
+          locale: () => string;
+          trackingId?: () => string | undefined;
+          testCondition?: () => string | undefined;
+        }
+      | undefined;
+    surveyInput: { visitId: unknown; trackingId?: { current: string | undefined } } | undefined;
     calls: Array<string>;
     buffer: Array<string>;
     flushed: Array<Array<string>>;
@@ -139,10 +146,18 @@ vi.mock('./survey.svelte', () => ({
 vi.mock('./popup', () => ({ popupState: () => stubs.popup }));
 vi.mock('./getRoute.svelte', () => ({ createGetRoute: () => stubs.getRoute }));
 vi.mock('../utils/persistedState.svelte', () => ({
-  localStorageState: () => stubs.userPreferences
+  localStorageState: () => stubs.userPreferences,
+  // The research session's handles: the tab holds a tracking id, so a case can check that its value stays off the context.
+  sessionStorageState: (key: string) => ({
+    current: key === 'appContext-trackingId' ? HELD_TRACKING_ID : null,
+    set: () => {},
+    update: () => {}
+  })
 }));
 
 // `AppContextProvider` is exported as a documented test seam.
+const HELD_TRACKING_ID = 'r_held';
+
 // Production code must use the `initAppContext()` / `getAppContext()` factory wrappers.
 const { AppContextProvider } = await import('./appContext.svelte');
 
@@ -186,6 +201,8 @@ describe('AppContextProvider — own-enumerability spread guard', () => {
     'appSettings',
     'getRoute',
     'surveyLink',
+    'research',
+    'applyResearchParams',
     'userPreferences',
     'popupQueue',
     'openFeedbackModal',
@@ -289,6 +306,29 @@ describe('AppContextProvider — own-enumerability spread guard', () => {
       expect(trackingLog.input?.projection.current).toEqual(INACTIVE_PROJECTION);
       expect(instance.analyticsPolicy.current.projection).toEqual(INACTIVE_PROJECTION);
       expect(typeof trackingLog.input?.locale()).toBe('string');
+    });
+
+    it('withholds the tracking id value: only the tracking and survey producers read it', () => {
+      const instance = setup();
+      instance.applyResearchParams(new URL('http://localhost/'));
+      expect(Object.keys(instance.research).sort()).toEqual(['holdsTrackingId', 'testCondition']);
+      expect(instance.research.holdsTrackingId).toBe(true);
+      const spread = { ...instance };
+      for (const [key, value] of Object.entries(spread)) {
+        expect(value, `member "${key}"`).not.toBe(HELD_TRACKING_ID);
+        if (value && typeof value === 'object')
+          for (const inner of Object.values(value)) expect(inner, `member "${key}"`).not.toBe(HELD_TRACKING_ID);
+      }
+      expect(trackingLog.input?.trackingId?.()).toBe(HELD_TRACKING_ID);
+      expect(trackingLog.surveyInput?.trackingId?.current).toBe(HELD_TRACKING_ID);
+    });
+
+    it('research and applyResearchParams survive the spread', () => {
+      const instance = setup();
+      const spread = { ...instance };
+      expect(spread.research).toBe(instance.research);
+      expect(spread.applyResearchParams).toBe(instance.applyResearchParams);
+      expect(spread.research.testCondition).toBeUndefined();
     });
 
     it("fills the survey link from the producer's visitId", () => {

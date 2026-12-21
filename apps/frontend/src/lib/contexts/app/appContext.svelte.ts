@@ -1,5 +1,6 @@
-import { dynamicSettings, staticSettings } from '@openvaa/app-shared';
+import { dynamicSettings, readTestConditionParam, staticSettings } from '@openvaa/app-shared';
 import { error } from '@sveltejs/kit';
+import { untrack } from 'svelte';
 import { INACTIVE_PROJECTION } from '#lib/analytics/modes.ts';
 import { createFeedbackWriter } from '#lib/api/feedbackWriter.ts';
 import { FeedbackPopup } from '#lib/dynamic-components/feedback/popup/index.ts';
@@ -10,6 +11,7 @@ import { browser } from '$app/env';
 import { page } from '$app/state';
 import { createGetRoute } from './getRoute.svelte';
 import { popupState } from './popup';
+import { researchSession } from './researchSession.svelte';
 import { surveyLink } from './survey.svelte';
 import { trackingService } from './tracking';
 import { consentPreferenceKey } from './tracking/sendPolicy';
@@ -44,7 +46,7 @@ const context = defineContext<AppContext>('App');
  * The DB-override merge is a SYNCHRONOUS FIELD INITIALIZER (`#appSettingsValue = $state(mergeInitialAppSettings(...))`) — it runs on the server AND the client, so the server-rendered HTML already carries the DB override (no post-hydration default→override flash). It is NEVER an `$effect` for the INITIAL value (`$effect` does not run on the server).
  * The prev-ref-guarded RE-MERGE `$effect`s live in the CONSTRUCTOR — legal because the class is constructed during component init, an effect context (the same argument as `filterContext`).
  *
- * Detachable methods (`sendFeedback`, `setDataConsent`, `setFeedbackStatus`, `setSurveyStatus`, `startFeedbackPopupCountdown`, `startSurveyPopupCountdown`) are ARROW-FUNCTION FIELDS so they survive detach after the downstream spread + consumer destructure.
+ * Detachable methods (`applyResearchParams`, `sendFeedback`, `setDataConsent`, `setFeedbackStatus`, `setSurveyStatus`, `startFeedbackPopupCountdown`, `startSurveyPopupCountdown`) are ARROW-FUNCTION FIELDS so they survive detach after the downstream spread + consumer destructure.
  */
 /**
  * Exported as a test seam: the own-enumerability spread regression guard (`appContext.spread.svelte.test.ts`) constructs `new AppContextProvider()` headlessly to assert every member survives the downstream `{ ...appContext }` spreads as an own-enumerable property. Production code MUST keep using the `initAppContext()` / `getAppContext()` factory wrappers — never construct the class directly outside the factory.
@@ -68,6 +70,19 @@ export class AppContextProvider implements AppContext {
 
   #appTypeValue = $state<AppType>(undefined);
 
+  /** The test condition and research tracking id the tab keeps. Its reads are `undefined` until the first `applyResearchParams`, which runs after hydration. */
+  #research = researchSession();
+
+  /**
+   * The name of the test condition whose variant `#appSettingsValue` holds. Initialised from the URL alone, so the server and the hydrating client apply the same variant; after hydration `applyResearchParams` follows the research session, which also keeps the condition for the tab. Declared before `#appSettingsValue`, whose initializer reads it.
+   */
+  #activeCondition = $state<string | undefined>(
+    readTestConditionParam({
+      searchParams: new URLSearchParams(page.url.search),
+      conditions: storedSettings(page.data?.appSettingsData)?.testConditions
+    })
+  );
+
   /**
    * The effective settings: the static settings, the shipped dynamic defaults and the stored settings, merged in that order member by member at every depth, with lists, scalars and `contestantApp.servedEntityTypes` replaced whole (`mergeAppSettings`). A stored value that names one member of a settings group leaves the group's other members at their shipped values.
    *
@@ -75,7 +90,7 @@ export class AppContextProvider implements AppContext {
    */
   // Kept on one line (prettier-ignore) so the SSR field-initializer gate `mergeInitialAppSettings(staticSettings, dynamicSettings, …)` matches the single-line shape and the synchronous-init semantics are visually obvious.
   // prettier-ignore
-  #appSettingsValue = $state<AppSettings>(mergeInitialAppSettings(staticSettings, dynamicSettings, page.data?.appSettingsData as DynamicSettings | Error | undefined));
+  #appSettingsValue = $state<AppSettings>(mergeInitialAppSettings(staticSettings, dynamicSettings, page.data?.appSettingsData as DynamicSettings | Error | undefined, this.#activeCondition));
 
   // Same synchronous-init treatment for appCustomization: fold the DB override into the initial `$state` value (SSR-correct, no flash).
   #appCustomizationValue = $state<AppCustomization>(
@@ -121,6 +136,7 @@ export class AppContextProvider implements AppContext {
   readonly darkMode!: AppContext['darkMode'];
   readonly getRoute!: { readonly current: RouteBuilder };
   readonly surveyLink!: AppContext['surveyLink'];
+  readonly research!: AppContext['research'];
   readonly userPreferences!: AppContext['userPreferences'];
   readonly popupQueue!: PopupState;
 
@@ -193,6 +209,15 @@ export class AppContextProvider implements AppContext {
       configurable: true
     });
 
+    this.research = {
+      get testCondition() {
+        return self.#activeCondition;
+      },
+      get holdsTrackingId() {
+        return self.#research.trackingId !== undefined;
+      }
+    };
+
     // The route-builder + userPreferences + popupQueue handles are held directly.
     this.getRoute = this.#getRoute;
     this.userPreferences = this.#userPreferences;
@@ -222,9 +247,19 @@ export class AppContextProvider implements AppContext {
       projection: projectionHandle,
       locale: getLocale,
       routeId: () => page.route.id,
-      actingAs: () => !!page.data?.actAs
+      actingAs: () => !!page.data?.actAs,
+      testCondition: () => self.#activeCondition,
+      trackingId: () => self.#research.trackingId
     });
-    this.#survey = surveyLink({ appSettings: appSettingsHandle, visitId: this.#tracking.visitId });
+    this.#survey = surveyLink({
+      appSettings: appSettingsHandle,
+      visitId: this.#tracking.visitId,
+      trackingId: {
+        get current() {
+          return self.#research.trackingId;
+        }
+      }
+    });
     this.surveyLink = this.#survey;
 
     ////////////////////////////////////////////////////////////////////
@@ -250,7 +285,7 @@ export class AppContextProvider implements AppContext {
 
     // tracking — an EXPLICIT list, deliberately NOT wholesale, so a new public member of the producer reaches this context only when it is added here on purpose. The members are data properties on the producer (arrow fields and the `{ current }` send-policy handle `analyticsPolicy`), copied by reference; layouts and components evaluate the send-policy functions against that one handle, and its own getter stays live.
     //
-    // WITHHELD, deliberately: `visitId`. Only `surveyLink(...)` above reads it, straight off `#tracking`, so forwarding it would put the visit id on every context and every `{ ...appContext }` spread for no consumer.
+    // WITHHELD, deliberately: `visitId`. Only `surveyLink(...)` above reads it, straight off `#tracking`, so forwarding it would put the visit id on every context and every `{ ...appContext }` spread for no consumer. The research tracking id is withheld the same way: only the tracking and survey producers read it, and `research` exposes only whether one is held.
     Object.assign(this, {
       startPageview: this.#tracking.startPageview,
       track: this.#tracking.track,
@@ -272,7 +307,12 @@ export class AppContextProvider implements AppContext {
       if (data === this.#prevAppSettingsData) return;
       this.#prevAppSettingsData = data;
       if (!data || data instanceof Error) return;
-      this.#appSettingsValue = mergeInitialAppSettings(staticSettings, dynamicSettings, data);
+      this.#appSettingsValue = mergeInitialAppSettings(
+        staticSettings,
+        dynamicSettings,
+        data,
+        untrack(() => this.#activeCondition)
+      );
     });
 
     // Same reference-equality guard as appSettingsData above.
@@ -284,6 +324,20 @@ export class AppContextProvider implements AppContext {
       this.#appCustomizationValue = data;
     });
   }
+
+  ////////////////////////////////////////////////////////////////////
+  // Research parameters (arrow field — survives detach)
+  ////////////////////////////////////////////////////////////////////
+
+  // The settings are re-merged only when the active condition's name changes: assigning a new settings object is a state change even when nothing in it differs (see the re-merge `$effect` above).
+  applyResearchParams = (url: URL): void => {
+    const data = storedSettings(untrack(() => page.data?.appSettingsData));
+    this.#research.applyParams({ searchParams: url.searchParams, conditions: data?.testConditions });
+    const name = untrack(() => this.#research.testCondition);
+    if (name === untrack(() => this.#activeCondition)) return;
+    this.#activeCondition = name;
+    if (data) this.#appSettingsValue = mergeInitialAppSettings(staticSettings, dynamicSettings, data, name);
+  };
 
   ////////////////////////////////////////////////////////////////////
   // Sending feedback (arrow field — survives detach)
@@ -360,6 +414,14 @@ export class AppContextProvider implements AppContext {
       survey: { status, date: new Date().toISOString() }
     }));
   };
+}
+
+/**
+ * @param data - The root loader's `appSettingsData`.
+ * @returns The stored settings layer, or `undefined` when the loader handed over none or an error.
+ */
+function storedSettings(data: unknown): DynamicSettings | undefined {
+  return data && !(data instanceof Error) ? (data as DynamicSettings) : undefined;
 }
 
 export function getAppContext() {

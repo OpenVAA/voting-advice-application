@@ -39,6 +39,19 @@ export type AppContext = ComponentContext &
      */
     readonly appSettings: AppSettings;
     /**
+     * What the voter's tab holds for research: the active test condition's name and whether a research tracking id is held. The tracking id itself is withheld; only the tracking and survey producers read it.
+     * A reactive handle: read it as `ctx.research.testCondition` and `ctx.research.holdsTrackingId` inside a tracking scope, never destructured.
+     */
+    research: {
+      readonly testCondition: string | undefined;
+      readonly holdsTrackingId: boolean;
+    };
+    /**
+     * Take the research parameters (`?testCondition=`, `?trackingId=`) of a URL into the tab's research session, and apply the active test condition's settings variant when its name changes. The root layout calls it after each navigation, so the server render and the first client render agree.
+     * @param url - The page URL.
+     */
+    applyResearchParams: (url: URL) => void;
+    /**
      * Rune-native route-builder handle. Read via `getRoute.current(opts)`.
      */
     getRoute: { readonly current: RouteBuilder };

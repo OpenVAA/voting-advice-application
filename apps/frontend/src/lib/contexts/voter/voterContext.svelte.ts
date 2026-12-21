@@ -267,6 +267,8 @@ export class VoterContextProvider implements VoterContext {
   readonly darkMode!: AppContext['darkMode'];
   readonly getRoute!: AppContext['getRoute'];
   readonly surveyLink!: AppContext['surveyLink'];
+  readonly research!: AppContext['research'];
+  readonly applyResearchParams!: AppContext['applyResearchParams'];
   readonly userPreferences!: AppContext['userPreferences'];
   readonly t!: AppContext['t'];
   readonly translate!: AppContext['translate'];
