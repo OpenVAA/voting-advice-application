@@ -74,7 +74,7 @@ Every user interface for these affordances is built downstream, in the private `
 
 - [x] **EDGE-01**: `account-access`, `send-email` and `contestant-admin` serve every project the deployment serves (in `host` mode, a project with a verified primary domain), and refuse any other project.
   - `single` mode keeps today's pin to `PUBLIC_PROJECT_ID`.
-  - Done in Phase 270 (270-01 served-project gate, 270-03 `project_primary_host`, 270-04 `account-access`, 270-05 `send-email`/`contestant-admin`, 270-07 `PROJECT_RESOLUTION=host` under `tenant_zone`, 270-08 `edge-host-mode`). Narrowing (Q8): an Admin App recovery asked from the central host itself names no project and is still refused.
+  - Done in Phase 270 (270-01 served-project gate, 270-03 `project_primary_host`, 270-04 `account-access`, 270-05 `send-email`/`contestant-admin`, 270-07 `PROJECT_RESOLUTION=host` under `tenant_zone`, 270-08 `edge-host-mode`). Narrowing (Q8) lifted in Phase 272 (272-08..10): in host mode an Admin App recovery that names no project is served as the deployment.
 - [x] **EDGE-02**: Every mailed link is built from the project's primary origin, not from a deployment-wide `SITE_URL`, and still passes the auth service's redirect check.
   - Done in Phase 270 (270-01 origin core, 270-04/05 link builders, 270-08 two projects in Mailpit). Contestant App links use the project's verified primary host; Admin App links use `ADMIN_ORIGIN`, the central host, with `next=/admin` (Q8 ★ (a), confirmed by the operator 2026-12-17). In `single` mode the origin stays `SITE_URL`'s (Q3 ★).
 - [x] **OBS-01**: Per-project figures can be drawn from the logs alone.
@@ -82,6 +82,7 @@ Every user interface for these affordances is built downstream, in the private `
   - The guide documents one way to read them per project: a Supabase log drain, or the events the analytics relay already stamps (ANL-01).
   - A test shows a mail send for each of two projects is logged with its own project.
   - Done in Phase 270 (270-02 JSON log line, 270-04/05 `call` and `mail` lines, 270-06 frontend server log sink, 270-08 `edge-host-mode` test 6, 270-09 operations guide § Per-project figures with a Logs Explorer and a CloudWatch Insights query, neither yet run against a hosted project).
+  - One exception since Phase 272 (272-09): the line of a host-mode Admin App recovery that names no project carries `scope: "deployment"` in place of `project`.
 - [x] **EDGE-03**: Account and bulk mail are sent from the one verified deployment sender, with the project's display name and the project's admin contact (STATIC-01) as reply-to. The reply-to is never an opted-in admin's address (a Reply-To header is shown to every recipient).
   - Done in Phase 270 (270-02 `mailIdentity`/`sendMail(mail, settings)`, 270-04/05 every account and bulk send, 270-07 `MAIL_REPLY_TO`, 270-08 From names and Reply-Tos of two projects in Mailpit). Q4 ★: with no explicit contact the Reply-To falls back to `MAIL_REPLY_TO`; on hosted deployments that fallback is inert until a Supabase root passes `mail_reply_to`.
 
@@ -217,13 +218,15 @@ AUDIT § 11.
 - [ ] **INFRA-03**: The Supabase module emits one wildcard redirect entry for the tenant zone (and the local `config.toml` an equivalent).
   - The `settings.tftest.hcl` assertion is updated.
   - A sign-in link to a new subdomain needs no settings change.
-- [ ] **INFRA-04**: Bank-ID sign-in uses one central callback host registered once with the identity provider:
+- [x] **INFRA-04**: Bank-ID sign-in uses one central callback host registered once with the identity provider:
   - the tenant host's authorize step carries the tenant in a signed, browser-bound `state`;
   - the central callback verifies the signed `state` and the return host and returns the browser to the tenant host (operator, 2026-12-20: the code exchange stays on the tenant host);
   - the tenant host verifies the token, registers the identity in its project and establishes the session on its own origin;
   - the return host is checked against `project_domains`, so the callback is no open redirect;
   - the central host is a reserved name inside the tenant zone. Today's state, nonce and PKCE cookies are bound to the host that set them, so the design either scopes them to the zone or keeps the code exchange on the tenant host; the phase decides which and proves the browser binding.
-- [ ] **INFRA-05**: The deployed probe, the smoke run and the load check accept a list of hosts, and the load check has a multi-project scenario.
+  - Done in Phase 272 (272-01 signed state and `redirect_uri`, 272-02 central relay with its five checks, 272-03 tenant authorize and callback, 272-04 mock issuer, 272-05..07 host-mode harness and `scratch-central-bank-id`). The code exchange stays on the tenant host (operator S1 (b)). The hosted proof on a third subdomain waits on the operator's provider registration.
+- [x] **INFRA-05**: The deployed probe, the smoke run and the load check accept a list of hosts, and the load check has a multi-project scenario.
+  - Done in Phase 272 (272-11 smoke gate over `SMOKE_HOSTS`, 272-12 `smoke_hosts` in the deployment map and `deploy.yml`, 272-13 `probe-hosted.mjs --host`, 272-14 multi-project load check, local dry run only).
 
 ### Extension seams for the downstream (SEAM)
 
@@ -434,8 +437,8 @@ Filled in by the roadmap (2026-12-13), and extended by the verification review o
 | INFRA-01 | Phase 264 | Built and tested; hosted apply pending |
 | INFRA-02 | Phase 264 | Built and tested; hosted apply pending |
 | INFRA-03 | Phase 264 | Built and tested; hosted apply pending |
-| INFRA-04 | Phase 272 | Pending |
-| INFRA-05 | Phase 272 | Pending |
+| INFRA-04 | Phase 272 | Complete |
+| INFRA-05 | Phase 272 | Complete |
 | SEAM-01 | Phase 271 | Complete |
 | SEAM-02 | Phase 271 | Complete |
 | SEAM-03 | Phase 271 | Complete |
