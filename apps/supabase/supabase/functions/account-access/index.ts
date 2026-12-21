@@ -1,15 +1,15 @@
 /**
  * Account-access Edge Function: the one endpoint an anonymous visitor meets the invitation model through, and the one that proves a typed address for an account an identity provider made.
  *
- * POST /functions/v1/account-access, JSON in and out. Every body carries `operation` and `project_id` (a uuid).
+ * POST /functions/v1/account-access, JSON in and out. Every body carries `operation` and `project_id` (a uuid), but for one: a `request-recovery` for the Admin App may omit `project_id`, and is then served as the deployment in host mode (below).
  *
  * - `check-code` with `code`: answers `{ status }`, one of `valid`, `used` and `unknown`.
  * - `request-link` with `email` and/or `code`, optionally `locale` and `witness`: answers `{ accepted: true }`, always, and does its work after the answer.
- * - `request-recovery` with `email`, optionally `locale`, `witness` and `app`: answers `{ accepted: true }`, always, and does its work after the answer. It mails a recovery link to an account that holds any global grant, an account grant on the project's account, or a grant on the project or one of its entities, the sign-in mail to an address that has only an invitation, and nothing to anyone else; it creates no account. `app` names the app the request was made in, from a closed set; the link of either mail then lands there.
+ * - `request-recovery` with `email`, optionally `locale`, `witness` and `app`: answers `{ accepted: true }`, always, and does its work after the answer. It mails a recovery link to an account that holds any global grant, an account grant on the project's account, or a grant on the project or one of its entities, the sign-in mail to an address that has only an invitation, and nothing to anyone else; it creates no account. `app` names the app the request was made in, from a closed set; the link of either mail then lands there. With `app: 'admin'` and no `project_id` it is a recovery for the deployment: it mails a recovery link to a confirmed address that holds an Admin App grant anywhere the deployment serves (a global or account admin grant, or a project admin or editor grant on a project not archived), and nothing to anyone else.
  * - `code-sign-in` with `code` and `password`: answers `{ result: 'signed-in', access_token, refresh_token }` or `{ result: 'invalid-credentials' }`.
  * - `confirm-address` with `email`, optionally `locale`, and the caller's own access token in `Authorization`: answers `{ result: 'sent' }`, `{ result: 'in-use' }`, `{ result: 'invited' }` or `{ result: 'refused' }`, or 401 `{ error: 'unauthenticated' }` without a token the auth service accepts. It does its work before it answers. For an account whose app metadata names an identity provider and whose address is still the placeholder, it takes the account's and the address's slot, asks the auth service for the two links of a change of address, verifies the current address's link itself and mails the typed address's link. The typed address becomes the account's only when that link is opened and is never written to the account; the one admin update that carries an address puts the account's own placeholder back when verifying the current address's link completed the change alone, which the auth service does only with its secure change of address off.
  *
- * Before any work of the three operations a browser calls anonymously, `check-code`, `request-link` and `request-recovery`, the caller's address from `cf-connecting-ip` takes a slot of the per-caller limit, one bucket per caller per project across the three. A caller over the limit is answered HTTP 429 `{ error: 'too-many-requests' }` with `Retry-After`, the same for each of them, and a take that fails is answered 500 `{ error: 'internal' }`. The database trusts the address only on a deployment behind Cloudflare and otherwise admits every call. `code-sign-in` and `confirm-address` take no caller slot: the frontend server calls `code-sign-in`, so the address would be the server's, and `confirm-address` is answered only to a signed-in account.
+ * Before any work of the three operations a browser calls anonymously, `check-code`, `request-link` and `request-recovery`, the caller's address from `cf-connecting-ip` takes a slot of the per-caller limit, one bucket per caller per project across the three, and for a recovery that names no project one central bucket per caller. A caller over the limit is answered HTTP 429 `{ error: 'too-many-requests' }` with `Retry-After`, the same for each of them, and a take that fails is answered 500 `{ error: 'internal' }`. The database trusts the address only on a deployment behind Cloudflare and otherwise admits every call. `code-sign-in` and `confirm-address` take no caller slot: the frontend server calls `code-sign-in`, so the address would be the server's, and `confirm-address` is answered only to a signed-in account.
  *
  * A `witness` names a completion record the service role opened, which the request's background work completes; it is a test instrument and is kept only on a request whose bearer is the function's own secret key. The record and its functions exist only in a database the test setup installed them in; where they are absent the request has no witness, and nothing is logged.
  *
@@ -17,9 +17,11 @@
  *
  * No answer depends on whether an address, a code or an account exists, except the three words of the code check and the `in-use` and `invited` answers of `confirm-address`, which a signed-in caller gets about the address they typed for their own account, behind the account's and the address's slot.
  *
- * The function serves the projects `_shared/servedProjectEnv.ts` decides it serves, right after the body is parsed and before the caller slot: in single mode the deployment's one project, PUBLIC_PROJECT_ID; in host mode every project with a verified primary host. A request whose `project_id` names a project it does not serve is refused with the bad-request answer before any operation is read, and a mode it cannot read or a lookup that fails is answered the internal error. A request names no page, path or URL: a Contestant App link starts with the served project's origin (single mode: SITE_URL's; host mode: its primary host under SITE_URL's scheme and port), an Admin App link with the origin the Admin App is served on (single mode: SITE_URL's; host mode: ADMIN_ORIGIN), followed by the locale, the token and, for a recovery request that names an app from the closed set, the path the function takes for that app from its own constant map.
+ * The function serves the projects `_shared/servedProjectEnv.ts` decides it serves, right after the body is parsed and before the caller slot: in single mode the deployment's one project, PUBLIC_PROJECT_ID; in host mode every project with a verified primary host. A request whose `project_id` names a project it does not serve is refused with the bad-request answer before any operation is read, and a mode it cannot read or a lookup that fails is answered the internal error.
  *
- * Every line the function writes is one JSON object; every line of a served request carries its project, each served request writes one `call` line with its operation and status, and each mail one `mail` line.
+ * A recovery for the Admin App that names no project is decided by the mode alone, before any project is: in host mode it is served as the deployment, the request asked on the central host, where a page names no project; in single mode it is the bad-request answer, and in a mode the function cannot read the internal error, each before any slot is taken. Its link starts with ADMIN_ORIGIN and lands in the Admin App, and its mail is the deployment's: the shipped texts in the request's locale, else `en`, from SMTP_FROM, with MAIL_REPLY_TO as its Reply-To when it is set, and no project's name or customisation. A request names no page, path or URL: a Contestant App link starts with the served project's origin (single mode: SITE_URL's; host mode: its primary host under SITE_URL's scheme and port), an Admin App link with the origin the Admin App is served on (single mode: SITE_URL's; host mode: ADMIN_ORIGIN), followed by the locale, the token and, for a recovery request that names an app from the closed set, the path the function takes for that app from its own constant map.
+ *
+ * Every line the function writes is one JSON object; every line of a served request carries its project, each served request writes one `call` line with its operation and status, and each mail one `mail` line. The lines of a recovery served as the deployment carry `scope: "deployment"` and no project.
  *
  * Environment variables:
  * - PROJECT_RESOLUTION: the mode (optional; unset or `single` is single mode, `host` is host mode, any other value answers every request with the internal error)
@@ -43,6 +45,7 @@ import {
   isSingleConfirmation
 } from './addressConfirmation.ts';
 import { callerAddress, retryAfterSeconds, takesCallerSlot } from './callerLimit.ts';
+import { deploymentLog, issueCentralRecoveryLink } from './centralRecovery.ts';
 import {
   ACCEPTED_BODY,
   addressConfirmationAnswer,
@@ -71,17 +74,19 @@ import { readAssetsOrigin } from '../_shared/mailBranding.ts';
 import { requireSmtpTransport, sendMail } from '../_shared/mailer.ts';
 import { fetchMailSettings } from '../_shared/mailSettings.ts';
 import { isPlaceholderEmail } from '../_shared/placeholderEmail.ts';
-import { servedProject } from '../_shared/servedProjectEnv.ts';
+import { functionMode, servedProject } from '../_shared/servedProjectEnv.ts';
 import type { SupabaseClient } from '../_shared/clients.ts';
 import type { Log } from '../_shared/failureDetail.ts';
 import type { ServedProject } from '../_shared/servedProject.ts';
 import type { AddressConfirmationDeps } from './addressConfirmation.ts';
+import type { CentralRecoveryDeps } from './centralRecovery.ts';
 import type {
   AccountAccessRequest,
   AddressConfirmationOutcome,
   CheckCodeRequest,
   CodeSignInRequest,
   ConfirmAddressRequest,
+  DeploymentRecoveryRequest,
   RequestLinkRequest,
   RequestRecoveryRequest
 } from './contract.ts';
@@ -96,11 +101,17 @@ declare const EdgeRuntime: { waitUntil(promise: Promise<unknown>): void };
 /** The function's logger. Only the lines before the served decision are written through it; a served request writes through it bound to its project. */
 const log = makeLog('account-access');
 
+/** The logger of a recovery served as the deployment: every line carries `scope: "deployment"` and no project. */
+const deploymentScopeLog = deploymentLog('account-access', (line) => console.error(line));
+
+/** The identity of a mail sent as the deployment: no project's display name and no project's contact, so the mail goes from SMTP_FROM with MAIL_REPLY_TO, when it is set, as its Reply-To. */
+const DEPLOYMENT_MAIL_IDENTITY = Object.freeze({ senderName: null, adminContact: null });
+
 // A worker serves many requests, so these two outlive a request. Each remembers positive answers only and forgets one after its lifetime: a deployment whose sign-up is reopened stops being served links within a minute.
 const signUpClosed = createSignUpCheck({ access: authServiceAccess });
 const redirectAdmitted = createRedirectCheck({ access: authServiceAccess });
 
-/** The handler of every request: the method, the body, the served project, then the served request and its one `call` line. */
+/** The handler of every request: the method, the body, the served project (or, for a recovery that names none, the mode), then the served request and its one `call` line. */
 async function handleRequest(req: Request): Promise<Response> {
   if (req.method === 'OPTIONS') {
     return new Response('ok', { status: 200, headers: CORS_HEADERS });
@@ -114,7 +125,8 @@ async function handleRequest(req: Request): Promise<Response> {
     return answer(BAD_REQUEST_BODY, 400);
   }
   const parsed = parseAccountAccessRequest(body);
-  if (parsed === null || isDeploymentRecovery(parsed)) return answer(BAD_REQUEST_BODY, 400);
+  if (parsed === null) return answer(BAD_REQUEST_BODY, 400);
+  if (isDeploymentRecovery(parsed)) return serveDeploymentRecovery(req, parsed);
   let served: ServedProject;
   try {
     served = await servedProject(parsed.projectId, secretClient());
@@ -189,6 +201,48 @@ async function serveRequest(
   }
 }
 
+/** A recovery for the Admin App that names no project: served as the deployment in host mode, the bad-request answer in single mode and the internal error in an unusable one, each decided before any work. A served one writes its one `call` line. */
+async function serveDeploymentRecovery(req: Request, parsed: DeploymentRecoveryRequest): Promise<Response> {
+  const mode = functionMode();
+  if (mode.mode === 'unusable') {
+    deploymentScopeLog('the project mode is unusable; nothing served', { variable: mode.variable });
+    return answer(INTERNAL_ERROR_BODY, 500);
+  }
+  if (mode.mode !== 'host') return answer(BAD_REQUEST_BODY, 400);
+  const response = await recoverForDeployment(req, parsed, mode.adminOrigin);
+  deploymentScopeLog('call', { event: 'call', operation: parsed.operation, status: response.status });
+  return response;
+}
+
+/** A recovery served as the deployment: the witness, the central caller slot, and the answer of every recovery request. */
+async function recoverForDeployment(
+  req: Request,
+  parsed: DeploymentRecoveryRequest,
+  adminOrigin: string
+): Promise<Response> {
+  let request: DeploymentRecoveryRequest;
+  // Reading the secret key throws on a deployment whose key is not configured; that is answered like a failed take.
+  try {
+    request = admitWitness(parsed, req.headers.get('Authorization'), secretKey);
+    const { data: retryAfter, error } = await secretClient().rpc('access_caller_take_central', {
+      p_address: callerAddress(req.headers)
+    });
+    if (error) {
+      deploymentScopeLog('the caller limit could not be read', describeFailure(error));
+      return answer(INTERNAL_ERROR_BODY, 500);
+    }
+    const seconds = retryAfterSeconds(retryAfter);
+    if (seconds !== null) return tooManyRequests(seconds);
+  } catch (error) {
+    deploymentScopeLog('the caller limit could not be read', describeFailure(error));
+    return answer(INTERNAL_ERROR_BODY, 500);
+  }
+  // The answer of a recovery that names a project, built before any work and returned without waiting for any of it.
+  const accepted = answer(ACCEPTED_BODY, 200);
+  EdgeRuntime.waitUntil(issueCentralRecoveryInBackground(request, adminOrigin));
+  return accepted;
+}
+
 /** A JSON answer with the CORS headers. */
 function answer(body: unknown, status: number, extraHeaders: Record<string, string> = {}): Response {
   return jsonAnswer(body, status, { ...CORS_HEADERS, ...extraHeaders });
@@ -218,6 +272,18 @@ async function issueRecoveryInBackground(
     await issueRecoveryLink(request, linkIssueDeps(served, requestLog));
   } catch (error) {
     requestLog('the recovery issue could not start; no link issued', describeFailure(error));
+  }
+}
+
+/** The whole work of a recovery served as the deployment. The handler does not wait for it, and it never rejects: a deployment whose configuration is incomplete logs that and issues nothing. */
+async function issueCentralRecoveryInBackground(
+  request: DeploymentRecoveryRequest,
+  adminOrigin: string
+): Promise<void> {
+  try {
+    await issueCentralRecoveryLink(request, centralRecoveryDeps(adminOrigin));
+  } catch (error) {
+    deploymentScopeLog('the recovery issue could not start; no link issued', describeFailure(error));
   }
 }
 
@@ -342,6 +408,43 @@ function linkIssueDeps(served: Served, requestLog: Log): LinkIssueDeps {
     },
 
     log: requestLog
+  };
+}
+
+/** The effects of one recovery served as the deployment, each wired to the database, the auth service or the mail transport. */
+function centralRecoveryDeps(adminOrigin: string): CentralRecoveryDeps {
+  configuredMailTransport();
+  const admin = secretClient();
+
+  return {
+    adminOrigin,
+
+    signUpClosed,
+
+    redirectAdmitted,
+
+    async eligibility(email) {
+      const { data, error } = await admin.rpc('admin_recovery_link_request', { p_email: email });
+      if (error) throw error;
+      return readLinkEligibility(data);
+    },
+
+    ...linkMinter(admin),
+
+    sendMail: (mail) => sendMail(mail, DEPLOYMENT_MAIL_IDENTITY),
+
+    async release(email) {
+      const { error } = await admin.rpc('admin_recovery_link_release', { p_email: email });
+      if (error) throw error;
+    },
+
+    async completeWitness(id, outcome) {
+      const { error } = await admin.rpc('invitation_link_witness', { p_id: id, p_outcome: outcome });
+      // A database the test setup did not install the witness in has no witness to complete.
+      if (error && !isMissingFunction(error)) throw error;
+    },
+
+    log: deploymentScopeLog
   };
 }
 
