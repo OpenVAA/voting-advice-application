@@ -4,7 +4,7 @@ milestone: v2.20
 milestone_name: Voter App — Readiness for Production Release
 current_plan: 11
 status: ready_to_plan
-stopped_at: Phase 227 complete (227-VERIFICATION human_needed 9/9); next Phase 228 needs discussion with Kalle
+stopped_at: Phase 228 context gathered (discussed with Kalle 2026-12-21); next research and planning
 last_updated: "2026-12-21T17:45:00Z"
 last_activity: 2026-12-21
 progress:
@@ -22,7 +22,7 @@ progress:
 See: .planning/PROJECT.md (section "Current Milestone (workstream `voter-production`)")
 
 **Core value:** A reliable, well-tested VAA framework that developers can confidently extend, customize, and deploy for real elections.
-**Current focus:** Phase 227 complete; Phase 228 awaits discussion with Kalle
+**Current focus:** Phase 228 context gathered; research and planning next
 
 ## Current Position
 
@@ -65,7 +65,7 @@ Progress: [██████████] 100%
 ## Progress
 
 **Phases Complete:** 2 of 13
-**Current Plan:** none (next Phase 228, needs discussion with Kalle); Phases 219-227 complete
+**Current Plan:** none (Phase 228 discussed, 228-CONTEXT.md; next research and planning); Phases 219-227 complete
 
 ## Performance Metrics
 
@@ -223,4 +223,4 @@ The 2026-12-17 restack replayed the branch with `git rebase --onto`; the ranking
 **2026-12-20 (225-09):** 225-09 done: publishers' and developers' docs for matching.questionWeights and questions.autoAdvance, feature pages describe voter weights, component pages regenerated (QuestionWeightInput new); generate:docs, validate:links, format:check, lint chain and test:unit green; no E2E run, delta 0.
 **2026-12-20 (225-10):** 225-10 done: phase close; gates green with no fix, throwaway green in 225-throwaway-2 (413/413) and parked, five targeted runs green at 223-full counts, delta 0; WEIGHT-01..07 marked complete; pushed. Next: verify Phase 225, then Phase 226.
 **2026-12-21 (227-11):** 227-11 done: phase 227 executed; no product fix needed. Throwaway on voter-alliance red (227-throwaway-red-2) then green (227-throwaway-2) and parked; nine targeted projects green at their baselines, chain 878/878; PORT-01..06 complete; pushed. Verified 0790997b8 (human_needed 9/9). Next: Phase 228 discussion with Kalle.
-**Resume File:** .planning/workstreams/voter-production/phases/227-small-ports-and-settings/227-VERIFICATION.md
+**Resume File:** .planning/workstreams/voter-production/phases/228-analytics-and-research-hooks/228-CONTEXT.md
