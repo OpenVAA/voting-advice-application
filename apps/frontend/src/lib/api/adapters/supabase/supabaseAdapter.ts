@@ -100,6 +100,13 @@ export function supabaseAdapterMixin<TBase extends Constructor>(base: TBase): Co
     }
 
     /**
+     * Whether this adapter has a project, read without throwing: `false` only for a projectless page's session-only writer.
+     */
+    get hasProject(): boolean {
+      return this.#projectId !== null;
+    }
+
+    /**
      * The project-scoped entry point to a table.
      *
      * Every read and write against a table carrying a `project_id` foreign key to `public.projects` goes through here. Reads, updates and deletes get the project filter appended; inserts and upserts get the project column supplied, because neither carries a filter. An upsert is always sent in the ignore-duplicates form, so it can add a row and can never change one. The union of tables this accepts is the set of tables holding that foreign key.

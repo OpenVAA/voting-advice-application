@@ -68,7 +68,7 @@ export interface SupabaseAdapterConfig extends AdapterConfig {
   locale?: string;
   /** The locale a JSONB column falls back to when it carries no entry for `locale`. Forwarded from `AdapterSource` by `resolveAdapterConfig`; when it is absent, the mixin falls back to `getDefaultLocale()` from `#lib/i18n/index.ts`, the project's default locale. */
   defaultLocale?: string;
-  /** The request's or the page's project; required, never read from the environment. `null` only for a projectless page's session-only writer (the central host's login and password pages, and the Admin App protected layout's refusal sign-out), whose project-scoped methods throw. */
+  /** The request's or the page's project; required, never read from the environment. `null` only for a projectless page's session-only writer (the central host's login and password pages, and the Admin App protected layout's refusal sign-out), whose project-scoped methods throw; its one request that names no project is an Admin App password recovery. */
   projectId: string | null;
   /** The request's own verification, `locals.safeGetSession` on the server. When set, user-level reads take their session and user from it instead of verifying the token again. */
   verifySession?: () => Promise<{ session: Session | null; user: User | null }>;
@@ -88,6 +88,8 @@ export interface SupabaseAdapter {
   readonly locales: ReadonlyArray<string>;
   /** The project every query of this adapter is scoped to, resolved once at construction and read when a method needs it. Throws `No project for this page` on a projectless page's session-only writer. */
   readonly projectId: string;
+  /** Whether this adapter has a project: `false` only for a projectless page's session-only writer. Read without throwing, so a method can choose its one project-less request before it reads `projectId`. */
+  readonly hasProject: boolean;
   /** The project-scoped entry point to a table. Every read and write against a table carrying a `project_id` foreign key to `public.projects` goes through here, so the project is applied by construction rather than by each call site remembering it. */
   scopedFrom: <TTable extends ProjectScopedTable>(table: TTable) => ScopedTableAccess<TTable>;
 }

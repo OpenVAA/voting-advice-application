@@ -103,6 +103,7 @@ describe('supabaseAdapterMixin project scoping', () => {
   it('scopes to the project it is given', () => {
     const { adapter } = build({ projectId: DEFAULT_PROJECT_UUID });
     expect(adapter.projectId).toBe(DEFAULT_PROJECT_UUID);
+    expect(adapter.hasProject).toBe(true);
   });
 
   it('throws for an empty or blank project, naming no environment variable', () => {
@@ -213,11 +214,17 @@ describe("a projectless page's session-only writer (projectId null)", () => {
     vi.unstubAllGlobals();
   });
 
+  it('says it has no project, without throwing', () => {
+    const { writer } = buildProjectless();
+    expect(writer.hasProject).toBe(false);
+    vi.unstubAllGlobals();
+  });
+
   it('rejects a project-scoped call before any network call', async () => {
     const { writer, client } = buildProjectless();
-    await expect(
-      writer.requestPasswordRecovery({ email: 'someone@example.org', locale: 'en', app: 'admin' })
-    ).rejects.toThrow('No project for this page');
+    await expect(writer.requestPasswordRecovery({ email: 'someone@example.org', locale: 'en' })).rejects.toThrow(
+      'No project for this page'
+    );
     expect(() => writer.scopedFrom('feedback')).toThrow('No project for this page');
     expectNoRequest(client);
     vi.unstubAllGlobals();

@@ -2707,6 +2707,64 @@ describe('SupabaseDataWriter', () => {
       });
     });
 
+    describe('a projectless writer', () => {
+      /** A writer built for a page that names no project, over the same mock client. */
+      function projectlessWriter(): SupabaseDataWriter {
+        return new SupabaseDataWriter({ fetch: vi.fn(), client: asSupabaseMock(mockSupabase), projectId: null });
+      }
+
+      it('sends an Admin App recovery with no project, and nothing else', async () => {
+        mockSupabase.functions.invoke.mockResolvedValue({ data: { accepted: true }, error: null });
+
+        const result = await projectlessWriter().requestPasswordRecovery({
+          email: 'user@example.com',
+          locale: 'fi',
+          app: 'admin'
+        });
+
+        expect(result).toStrictEqual({ type: 'success' });
+        const body = invokedBody();
+        expect(body).toStrictEqual({
+          app: 'admin',
+          email: 'user@example.com',
+          locale: 'fi',
+          operation: 'request-recovery'
+        });
+        expect(Object.keys(body)).not.toContain('project_id');
+      });
+
+      it('refuses a Contestant App recovery before any request', async () => {
+        await expect(
+          projectlessWriter().requestPasswordRecovery({ email: 'user@example.com', locale: 'fi' })
+        ).rejects.toThrow('No project for this page');
+        expect(mockSupabase.functions.invoke).not.toHaveBeenCalled();
+      });
+
+      it('refuses every other account-access operation before any request', async () => {
+        const projectless = projectlessWriter();
+        await expect(projectless.checkInvitationCode({ code: 'ABCD-EFGH-JKLM' })).rejects.toThrow(
+          'No project for this page'
+        );
+        await expect(projectless.requestSignInLink({ email: 'user@example.com', locale: 'fi' })).rejects.toThrow(
+          'No project for this page'
+        );
+        await expect(projectless.requestAddressConfirmation({ email: 'user@example.com', locale: 'fi' })).resolves.toBe(
+          'refused'
+        );
+        expect(mockSupabase.functions.invoke).not.toHaveBeenCalled();
+      });
+
+      it('keeps the project of a writer that has one last in the body of an Admin App recovery', async () => {
+        mockSupabase.functions.invoke.mockResolvedValue({ data: { accepted: true }, error: null });
+
+        await writer.requestPasswordRecovery({ email: 'user@example.com', locale: 'fi', app: 'admin' });
+
+        const body = invokedBody();
+        expect(Object.keys(body).at(-1)).toBe('project_id');
+        expect(body.project_id).toBe(TEST_PROJECT_ID);
+      });
+    });
+
     describe('requestAddressConfirmation', () => {
       it('sends the operation, this adapter project, the address and the locale, and nothing else', async () => {
         mockSupabase.functions.invoke.mockResolvedValue({ data: { result: 'sent' }, error: null });

@@ -294,19 +294,19 @@ export class SupabaseDataWriter extends supabaseAdapterMixin(UniversalDataWriter
    * The one site that invokes the function, so every operation names its project the same way. `operation` and `project_id` are written after the operation's own fields, so no field can replace either.
    * @param operation - The operation to call.
    * @param fields - The operation's own fields.
+   * @param scope - `'project'`, the default, names this adapter's project and throws `No project for this page` before any request on a projectless writer; `'deployment'` names no project and is used only by {@link _requestPasswordRecovery} for an Admin App recovery on a projectless page.
    * @returns The function's answer, not yet validated.
    * @throws TooManyRequestsError when the function refuses the caller with HTTP 429.
    * @throws Error naming the operation when the function cannot be reached or answers with any other error status.
    */
   async #accountAccess(
     operation: 'check-code' | 'request-link' | 'code-sign-in' | 'request-recovery' | 'confirm-address',
-    fields: Record<string, string>
+    fields: Record<string, string>,
+    scope: 'project' | 'deployment' = 'project'
   ): Promise<unknown> {
-    const { data, error } = await invokeWithEdgeRuntimeRetry(() =>
-      this.supabase.functions.invoke('account-access', {
-        body: { ...fields, operation, project_id: this.projectId }
-      })
-    );
+    const { data, error } = await this.supabase.functions.invoke('account-access', {
+      body: scope === 'deployment' ? { ...fields, operation } : { ...fields, operation, project_id: this.projectId }
+    });
     if (error) {
       const context = (error as { context?: unknown }).context;
       if (context instanceof Response && context.status === 429)
@@ -329,9 +329,15 @@ export class SupabaseDataWriter extends supabaseAdapterMixin(UniversalDataWriter
     return { type: 'success' as const };
   }
 
+  /**
+   * Ask for a password-recovery mail. A writer with a project names it, for either app.
+   *
+   * A projectless writer, the one a page on a deployment host that names no project builds, makes this one request and no other: an Admin App recovery that names no project, which the function serves as the deployment in `host` mode and refuses in `single` mode. Its Contestant App recovery still throws `No project for this page` before any request.
+   */
   protected async _requestPasswordRecovery({ email, locale, app }: RequestPasswordRecoveryOptions) {
+    const scope = !this.hasProject && app === 'admin' ? 'deployment' : 'project';
     parsePasswordRecoveryRequest(
-      await this.#accountAccess('request-recovery', app ? { email, locale, app } : { email, locale })
+      await this.#accountAccess('request-recovery', app ? { email, locale, app } : { email, locale }, scope)
     );
     return { type: 'success' as const };
   }
