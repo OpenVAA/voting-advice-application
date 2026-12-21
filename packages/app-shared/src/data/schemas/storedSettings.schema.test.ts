@@ -1,7 +1,7 @@
 /**
  * `StoredSettingsSchema` — the stored shape of the `app_settings.settings` JSONB column.
  *
- * Covers the `{}` case the column's `'{}'::jsonb` default and the provider's `PGRST116` branch both produce, a representative real payload (the package's own shipped `dynamicSettings`), the locale-object notification fields, one unknown-key rejection per nesting level (top level, `notifications`, `notifications.contestantApp`, `analytics`, `contestantApp`, `contestantApp.servedEntityTypes`, `contestantApp.servedEntityTypes.candidate` and `video`), the one member of `analytics` and the stored provider member it rejects, `contestantApp.servedEntityTypes` — what parses, what it parses to, and the path each rejection names — the key `access.contestantEditing` with the values it accepts and refuses, the key `entities.hideIfMissingAnswers.organization`, `header.background`, the members with a closed set of values (`matching.organizationMatching`, `results.sections`, `survey.showIn`) and the required `survey.linkTemplate`, the retired keys `access.voterApp` and `access.adminApp`, the discarded `headerStyle` member older rows hold, `video` and its two members, `matching.questionWeights` (a rejected value parses as absent), `questions.autoAdvance` and `questions.resultsPreview` (a rejected value parses as absent).
+ * Covers the `{}` case the column's `'{}'::jsonb` default and the provider's `PGRST116` branch both produce, a representative real payload (the package's own shipped `dynamicSettings`), the locale-object notification fields, one unknown-key rejection per nesting level (top level, `notifications`, `notifications.contestantApp`, `analytics`, `contestantApp`, `contestantApp.servedEntityTypes`, `contestantApp.servedEntityTypes.candidate` and `video`), the one member of `analytics` and the stored provider member it rejects, `contestantApp.servedEntityTypes` — what parses, what it parses to, and the path each rejection names — the key `access.contestantEditing` with the values it accepts and refuses, the key `entities.hideIfMissingAnswers.organization`, `header.background`, the members with a closed set of values (`matching.organizationMatching`, `results.sections`, `survey.showIn`) and the required `survey.linkTemplate`, the retired keys `access.voterApp` and `access.adminApp`, the discarded `headerStyle` member older rows hold, `video` and its two members, `matching.questionWeights` (a rejected value parses as absent), `questions.autoAdvance` and `questions.resultsPreview` (a rejected value parses as absent), `matching.distanceMetric` and `elections.fewNominationsWarning` (a rejected value parses as absent), and the booleans `questions.showQuestionNumber` and `questions.showArgumentsInBasicInfo`.
  */
 
 import { describe, expect, it } from 'vitest';
@@ -591,5 +591,76 @@ describe('StoredSettingsSchema — questions.resultsPreview', () => {
   ])('parses %s as absent and keeps `autoAdvance` beside it', (_case, resultsPreview) => {
     const result = StoredSettingsSchema.safeParse({ questions: { autoAdvance: false, resultsPreview } });
     expect(result.success === false ? result.error.issues : result.data).toEqual({ questions: { autoAdvance: false } });
+  });
+});
+
+describe('StoredSettingsSchema — matching.distanceMetric', () => {
+  it('ships the Manhattan metric', () => {
+    expect(dynamicSettings.matching.distanceMetric).toBe('manhattan');
+  });
+
+  it('accepts a known metric unchanged', () => {
+    const value = { matching: { distanceMetric: 'euclidean' } };
+    const result = StoredSettingsSchema.safeParse(value);
+    expect(result.success === false ? result.error.issues : result.data).toEqual(value);
+  });
+
+  it.each([
+    ['the directional metric', 'directional'],
+    ['a capitalised name', 'Euclidean'],
+    ['a number', 1]
+  ])('parses %s as absent and keeps `minimumAnswers` beside it', (_case, distanceMetric) => {
+    const result = StoredSettingsSchema.safeParse({ matching: { minimumAnswers: 3, distanceMetric } });
+    expect(result.success === false ? result.error.issues : result.data).toEqual({ matching: { minimumAnswers: 3 } });
+  });
+});
+
+describe('StoredSettingsSchema — elections.fewNominationsWarning', () => {
+  it('ships the warning with no threshold, so it shows nowhere', () => {
+    expect(dynamicSettings.elections.fewNominationsWarning).toEqual({ thresholds: {}, showIn: ['results', 'picker'] });
+  });
+
+  it.each([
+    ['a full value', { thresholds: { candidate: 6, organization: 2 }, showIn: ['results'] }],
+    ['thresholds only', { thresholds: { candidate: 6 } }],
+    ['an empty placement list', { showIn: [] }]
+  ])('accepts %s unchanged', (_case, fewNominationsWarning) => {
+    const value = { elections: { fewNominationsWarning } };
+    const result = StoredSettingsSchema.safeParse(value);
+    expect(result.success === false ? result.error.issues : result.data).toEqual(value);
+  });
+
+  it.each([
+    ['a zero threshold', { thresholds: { candidate: 0 } }],
+    ['a fractional threshold', { thresholds: { candidate: 2.5 } }],
+    ['a negative threshold', { thresholds: { candidate: -1 } }],
+    ['a string threshold', { thresholds: { candidate: '6' } }],
+    ['an unknown entity type', { thresholds: { alliance: 3 } }],
+    ['an unknown place', { showIn: ['header'] }],
+    ['an unknown member', { showIn: ['results'], colour: 'red' }]
+  ])('parses %s as absent and keeps `disallowSelection` beside it', (_case, fewNominationsWarning) => {
+    const result = StoredSettingsSchema.safeParse({ elections: { disallowSelection: true, fewNominationsWarning } });
+    expect(result.success === false ? result.error.issues : result.data).toEqual({
+      elections: { disallowSelection: true }
+    });
+  });
+});
+
+describe('StoredSettingsSchema — questions.showQuestionNumber and showArgumentsInBasicInfo', () => {
+  it('ships both off', () => {
+    expect(dynamicSettings.questions.showQuestionNumber).toBe(false);
+    expect(dynamicSettings.questions.showArgumentsInBasicInfo).toBe(false);
+  });
+
+  it('accepts both as booleans', () => {
+    const value = { questions: { showQuestionNumber: true, showArgumentsInBasicInfo: true } };
+    const result = StoredSettingsSchema.safeParse(value);
+    expect(result.success === false ? result.error.issues : result.data).toEqual(value);
+  });
+
+  it('rejects a string `questions.showQuestionNumber` at its path', () => {
+    const result = StoredSettingsSchema.safeParse({ questions: { showQuestionNumber: 'yes' } });
+    expect(result.success).toBe(false);
+    expect(result.success === false && result.error.issues[0]?.path).toEqual(['questions', 'showQuestionNumber']);
   });
 });

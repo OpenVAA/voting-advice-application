@@ -3,6 +3,7 @@ import type { Id } from '@openvaa/core';
 import type { EntityType } from '@openvaa/data';
 import type { LocalizedString } from '../data/localized.type';
 import type { ContestantEditing, RegistrationMode, ServedEntityType } from './contestantAppSettings';
+import type { FewNominationsWarningSettings } from './fewNominationsWarning';
 import type { HeaderBackground } from './headerSettings';
 import type { QuestionWeightsSetting } from './questionWeights';
 import type { ResultsPreviewSettings } from './resultsPreview';
@@ -171,6 +172,10 @@ export type DynamicSettings = {
      * The options the voter has to say how much each opinion question matters to them, shown above the answer options on each question page. Their overall and category match scores weight each question accordingly. `'none'` shows no control; a preset name offers that preset's options (see `QUESTION_WEIGHT_PRESETS`); a list offers its own options, of which exactly one has weight 1, the default. Read the options with `getQuestionWeightOptions`.
      */
     questionWeights: QuestionWeightsSetting;
+    /**
+     * The distance metric the Voter App matches with, see {@link DISTANCE_METRIC_NAMES}. Euclidean weighs one large disagreement more than several small ones of the same total. The directional metric is not offered.
+     */
+    distanceMetric: DistanceMetricName;
   };
   /**
    * Settings related to the question view.
@@ -228,6 +233,14 @@ export type DynamicSettings = {
      * A short list of the voter's best-matching entities shown on the question pages while they answer, off by default. It lists entities once the voter has given as many answers as the larger of `minAnswers` and `matching.minimumAnswers`. Read it with `resolveResultsPreview`. Match percentages shown after only a few answers can anchor or steer the voter, which is why the preview is off by default and `contents: []` lists the entities without their scores.
      */
     resultsPreview: ResultsPreviewSettings;
+    /**
+     * Whether the question heading shows the overall "Question n/N". With category tags on, the overall number follows the tag in place of the tag's in-category number; with tags off, the overall number shows anyway. Applies in both apps, which share the question heading.
+     */
+    showQuestionNumber: boolean;
+    /**
+     * Whether the pros and cons of a question also show inside the basic "Read more" info on the voter's question page. The extended-info dialog shows them either way.
+     */
+    showArgumentsInBasicInfo: boolean;
   };
   /**
    * Settings related to the results view.
@@ -301,7 +314,7 @@ export type DynamicSettings = {
     showSurveyPopup?: number;
   };
   /**
-   * Settings related to election and constituency selection in VAAs with multiple elections. These have no effect if there is just one election.
+   * Settings related to election and constituency selection. Apart from `fewNominationsWarning`, these have no effect if there is just one election.
    */
   elections: {
     /**
@@ -316,6 +329,10 @@ export type DynamicSettings = {
      * If `true` and there are multiple elections, the constituency selection page with this `ConstituencyGroup` as the only option will be shown first and the possible election selection only afterwards. Only those elections that are applicable to the selected constituency or its ancestors are shown. Election selection will be bypassed the same way as normally.
      */
     startFromConstituencyGroup?: Id;
+    /**
+     * Where, and below which number of nominated entities, a warning shows that an election has few candidates or parties. On the pickers the count is the published nominations; in the results it is the listed entities, after `entities.hideIfMissingAnswers`. Off until a threshold is set. Read it with `fewNominationTypes`.
+     */
+    fewNominationsWarning: FewNominationsWarningSettings;
   };
   /**
    * Settings related to access to the applications.
@@ -397,6 +414,18 @@ export const ORGANIZATION_MATCHING_METHODS = ['none', 'answersOnly', 'impute'] a
  * The method with which organizations, factions and alliances are matched. See {@link ORGANIZATION_MATCHING_METHODS}.
  */
 export type OrganizationMatchingMethod = (typeof ORGANIZATION_MATCHING_METHODS)[number];
+
+/**
+ * The values of `matching.distanceMetric`:
+ * - `manhattan`: the sum of the per-question distances
+ * - `euclidean`: the square root of the sum of the squared per-question distances
+ */
+export const DISTANCE_METRIC_NAMES = ['manhattan', 'euclidean'] as const;
+
+/**
+ * The distance metric with which the Voter App matches. See {@link DISTANCE_METRIC_NAMES}.
+ */
+export type DistanceMetricName = (typeof DISTANCE_METRIC_NAMES)[number];
 
 /**
  * The entity types the results view can show a section for.

@@ -107,6 +107,19 @@ export type CustomData = {
      */
     terms?: Array<TermDefinition>;
     /**
+     * For a preference-order question: the labels shown at the top and the bottom of the ranked list. Each is stored as a `LocalizedString` and resolved by the provider to the locale the data was read in.
+     */
+    rangeLabels?: {
+      /**
+       * The label at the top of the ranked list, such as "Most important".
+       */
+      top?: string;
+      /**
+       * The label at the bottom of the ranked list, such as "Least important".
+       */
+      bottom?: string;
+    };
+    /**
      * Properties for optional video content for the question.
      */
     video?: StoredVideoField;

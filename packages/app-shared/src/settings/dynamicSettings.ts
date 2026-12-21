@@ -50,7 +50,8 @@ export const dynamicSettings: DynamicSettings = {
   matching: {
     minimumAnswers: 5,
     organizationMatching: 'impute',
-    questionWeights: 'none'
+    questionWeights: 'none',
+    distanceMetric: 'manhattan'
   },
   questions: {
     categoryIntros: {
@@ -72,7 +73,9 @@ export const dynamicSettings: DynamicSettings = {
       numResults: 3,
       contents: ['score'],
       initiallyOpen: true
-    }
+    },
+    showQuestionNumber: false,
+    showArgumentsInBasicInfo: false
   },
   results: {
     cardContents: {
@@ -87,7 +90,11 @@ export const dynamicSettings: DynamicSettings = {
   elections: {
     disallowSelection: false,
     showElectionTags: true,
-    startFromConstituencyGroup: undefined
+    startFromConstituencyGroup: undefined,
+    fewNominationsWarning: {
+      thresholds: {},
+      showIn: ['results', 'picker']
+    }
   },
   access: {
     contestantApp: true,
