@@ -382,6 +382,7 @@ const GUARDED_SOURCES = [
   `${ADAPTER_DIR}/utils/entityNominations.ts`,
   `${ADAPTER_DIR}/utils/invitationAccess.ts`,
   `${ADAPTER_DIR}/utils/localizeCustomDataLists.ts`,
+  `${ADAPTER_DIR}/utils/localizeRangeLabels.ts`,
   `${ADAPTER_DIR}/utils/localizeRow.ts`,
   `${ADAPTER_DIR}/utils/mapRow.ts`,
   `${ADAPTER_DIR}/utils/nominationParentOptions.ts`,
