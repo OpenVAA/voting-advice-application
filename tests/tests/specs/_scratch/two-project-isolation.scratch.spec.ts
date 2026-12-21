@@ -8,13 +8,19 @@ import {
   Writer
 } from '@openvaa/dev-seed';
 import { expect, test } from '@playwright/test';
+import { createNavMenu } from '../../fixtures/shared/navMenu.fixture';
+import { TIMEOUTS } from '../../helpers';
 import { extractServedProjectId } from '../../support/servedProject';
 import { freshPassword } from '../../utils/invitationConstants';
+import { messageOf } from '../../utils/messages';
 import { centralOriginFromEnv, runOriginFromEnv } from '../../utils/runOrigin';
+import { readServedLocales } from '../../utils/servedLocales';
 import { SupabaseAdminClient } from '../../utils/supabaseAdminClient';
 import { supabasePublishableKey } from '../../utils/supabasePublishableKey';
 import { supabaseSecretKey } from '../../utils/supabaseSecretKey';
 import { supabaseUrl } from '../../utils/supabaseUrl';
+import { testIds } from '../../utils/testIds';
+import type { Browser, Page } from '@playwright/test';
 
 /**
  * # Two projects served by one host-mode frontend never cross
@@ -24,6 +30,13 @@ import { supabaseUrl } from '../../utils/supabaseUrl';
  * Two projects of the spec's own, A and B, are served on their own tenant hosts of the one frontend process.
  *
  * 0. Both modes are on: the central host's `/` answers 404, the functions accept an Admin App recovery that names no project, and each tenant host is mapped to its own project and serves it.
+ * 1. Under bursts of concurrent requests to both hosts, every answer serves its own project's id, data tag and contact, and never the other's.
+ * 2. Under bursts, every answer's title carries its own project's `dynamic.appName` override in the locale it is served in, and no answer carries the other's; the same reads made one at a time come first.
+ * 3. Under bursts, `/` is served in each project's own default locale.
+ * 4. Under bursts, each project publishes its own offered locales, a prefix it does not serve answers 307 to the unprefixed path, and a prefix it offers is served in that locale.
+ * 5. Two browser contexts opening the two hosts at once each show their own title, language and language switcher.
+ *
+ * A burst is one sequential request per host, to warm the server, and then rounds of requests all made at once; every answer is checked on its own, and a failure says how many of how many answers crossed.
  *
  * The tests run in file order in one worker, and each is independent of the others' outcome.
  *
@@ -313,5 +326,332 @@ test('two-project isolation: both projects are served on their own hosts, and th
     const response = await fetch(`${tenantOrigin(label)}/`);
     expect(response.status, `the status of ${host}/`).toBe(200);
     expect(extractServedProjectId(await response.text()), `the project ${host} serves`).toBe(id);
+  }
+});
+
+/** How many times a burst asks every target in one round, all at once. */
+const BURST_SIZE = 8;
+
+/** How many rounds a burst makes, one after another. */
+const BURST_ROUNDS = 3;
+
+/** How many reasons, and of how many answers, a failure lists. */
+const REPORTED_ANSWERS = 5;
+
+/** How many times the browser test opens both hosts at once. */
+const BROWSER_ROUNDS = 3;
+
+/** One request of a burst: the project whose host it asks, and the path. */
+interface Target {
+  project: OwnProject;
+  path: string;
+}
+
+/** One answer of a tenant host, read without following a redirect. */
+interface Answer {
+  url: string;
+  status: number;
+  location: string | null;
+  html: string;
+}
+
+/** An answer with the project whose host was asked. */
+interface ProjectAnswer extends Answer {
+  project: OwnProject;
+}
+
+/** The project that is not `project`. */
+function otherOf(project: OwnProject): OwnProject {
+  return project.id === A.id ? B : A;
+}
+
+/**
+ * Ask a URL with Node's `fetch`, which reaches `*.localhost` through the worker's resolution, without following a redirect.
+ *
+ * @param url - The URL.
+ */
+async function getHtml(url: string): Promise<Answer> {
+  const response = await fetch(url, { redirect: 'manual' });
+  return { url, status: response.status, location: response.headers.get('location'), html: await response.text() };
+}
+
+/**
+ * Ask every target of a burst: first one request per host, one at a time, then `rounds` rounds in which each target is asked {@link BURST_SIZE} times, all at once.
+ *
+ * @param targets - The requests of one round, each asked {@link BURST_SIZE} times.
+ * @param rounds - How many rounds.
+ * @returns Every answer of the rounds; the warm-up answers are not among them.
+ */
+async function burst(targets: ReadonlyArray<Target>, rounds = BURST_ROUNDS): Promise<Array<ProjectAnswer>> {
+  for (const project of [A, B]) await getHtml(`${tenantOrigin(project.label)}/`);
+  const answers: Array<ProjectAnswer> = [];
+  for (let round = 0; round < rounds; round++) {
+    const asked = Array.from({ length: BURST_SIZE }, () => targets).flat();
+    answers.push(
+      ...(await Promise.all(
+        asked.map(async ({ project, path }) => ({
+          project,
+          ...(await getHtml(`${tenantOrigin(project.label)}${path}`))
+        }))
+      ))
+    );
+  }
+  return answers;
+}
+
+/**
+ * Ask every target once, one after another.
+ *
+ * @param targets - The requests.
+ */
+async function oneAtATime(targets: ReadonlyArray<Target>): Promise<Array<ProjectAnswer>> {
+  const answers: Array<ProjectAnswer> = [];
+  for (const { project, path } of targets)
+    answers.push({ project, ...(await getHtml(`${tenantOrigin(project.label)}${path}`)) });
+  return answers;
+}
+
+/**
+ * Fail, naming how many answers crossed and the first few of them with their reasons, when any answer has a reason.
+ *
+ * @param answers - The answers.
+ * @param reasonsOf - The reasons an answer is not wholly its own project's, empty when it is.
+ * @param what - What the answers were checked for.
+ */
+function expectNoneCrossed(
+  answers: ReadonlyArray<ProjectAnswer>,
+  reasonsOf: (answer: ProjectAnswer) => Array<string>,
+  what: string
+): void {
+  const crossed = answers
+    .map((answer) => ({ url: answer.url, reasons: reasonsOf(answer) }))
+    .filter(({ reasons }) => reasons.length > 0);
+  const listed = crossed
+    .slice(0, REPORTED_ANSWERS)
+    .map(({ url, reasons }) => `${url}: ${reasons.join('; ')}`)
+    .join('\n  ');
+  expect(
+    crossed,
+    `${what}: ${crossed.length} of ${answers.length} answers crossed${listed ? `\n  ${listed}` : ''}`
+  ).toHaveLength(0);
+}
+
+/**
+ * The reasons an answer does not serve its own project's data and settings alone: a status other than 200, another `data-project-id`, its own data tag or contact token missing, or the other project's data tag or contact token present anywhere. Override tokens are not read.
+ *
+ * @param answer - The answer.
+ */
+function servedAs(answer: ProjectAnswer): Array<string> {
+  const { project, html } = answer;
+  const other = otherOf(project);
+  const reasons: Array<string> = [];
+  if (answer.status !== 200) reasons.push(`status ${answer.status}`);
+  const served = extractServedProjectId(html);
+  if (served !== project.id) reasons.push(`data-project-id ${served ?? '(absent)'}`);
+  if (!html.includes(project.dataTag)) reasons.push(`no ${project.dataTag}`);
+  if (!html.includes(project.contactToken)) reasons.push(`no ${project.contactToken}`);
+  if (html.includes(other.dataTag)) reasons.push(`holds ${other.dataTag}`);
+  if (html.includes(other.contactToken)) reasons.push(`holds ${other.contactToken}`);
+  return reasons;
+}
+
+/**
+ * The text of every `<title>` element of a document, joined.
+ *
+ * @param html - The document.
+ */
+function titleOf(html: string): string {
+  return [...html.matchAll(/<title\b[^>]*>([^<]*)<\/title>/g)].map((match) => match[1]).join(' | ');
+}
+
+/**
+ * The `lang` attribute of a document's HTML root, or the empty string.
+ *
+ * @param html - The document.
+ */
+function langOf(html: string): string {
+  const root = /<html\b[^>]*>/.exec(html)?.[0] ?? '';
+  return /\slang="([^"]*)"/.exec(root)?.[1] ?? '';
+}
+
+/**
+ * The reasons a document is not served in a locale.
+ *
+ * @param html - The document.
+ * @param locale - The locale.
+ */
+function servedInLocale(html: string, locale: string): Array<string> {
+  const lang = langOf(html);
+  return lang === locale ? [] : [`lang "${lang}", not "${locale}"`];
+}
+
+/**
+ * The locale an answer is served in: the path's prefix, or the project's default for an unprefixed path.
+ *
+ * @param project - The project.
+ * @param path - The path asked.
+ */
+function localeOfPath(project: OwnProject, path: string): string {
+  return path.split('/')[1] || project.defaultLocale;
+}
+
+/**
+ * The reasons an answer's title does not carry its own project's `dynamic.appName` override in the locale asked, or the document carries the other project's override token anywhere.
+ *
+ * @param answer - The answer.
+ */
+function overridesOf(answer: ProjectAnswer): Array<string> {
+  const { project, html } = answer;
+  const reasons: Array<string> = [];
+  if (answer.status !== 200) reasons.push(`status ${answer.status}`);
+  const expected = `${project.appNameToken} ${localeOfPath(project, new URL(answer.url).pathname)}`;
+  const title = titleOf(html);
+  if (!title.includes(expected)) reasons.push(`title "${title}" lacks "${expected}"`);
+  const other = otherOf(project).appNameToken;
+  if (html.includes(other)) reasons.push(`holds ${other}`);
+  return reasons;
+}
+
+/** Each project's unprefixed path and the prefix of each locale it offers besides its default. */
+const OVERRIDE_TARGETS: ReadonlyArray<Target> = [
+  { project: A, path: '/' },
+  { project: A, path: '/fi' },
+  { project: B, path: '/' },
+  { project: B, path: '/sv' }
+];
+
+test('two-project isolation: data and settings never cross under concurrent requests', async () => {
+  const answers = await burst([
+    { project: A, path: '/' },
+    { project: B, path: '/' }
+  ]);
+  expectNoneCrossed(answers, servedAs, 'the project id, data tag and contact of each answer');
+});
+
+test('two-project isolation: translation overrides never cross under concurrent requests', async () => {
+  await test.step('the same reads, one at a time', async () => {
+    expectNoneCrossed(
+      await oneAtATime(OVERRIDE_TARGETS),
+      overridesOf,
+      'the dynamic.appName override in the title of each answer, asked one at a time'
+    );
+  });
+
+  await test.step('the reads in bursts', async () => {
+    expectNoneCrossed(
+      await burst(OVERRIDE_TARGETS),
+      overridesOf,
+      'the dynamic.appName override in the title of each answer'
+    );
+  });
+});
+
+test('two-project isolation: the default locale never crosses under concurrent requests', async () => {
+  const answers = await burst([
+    { project: A, path: '/' },
+    { project: B, path: '/' }
+  ]);
+  expectNoneCrossed(
+    answers,
+    ({ project, status, html }) => {
+      const reasons = status === 200 ? servedInLocale(html, project.defaultLocale) : [`status ${status}`];
+      const { defaultLocale } = readServedLocales(html);
+      if (defaultLocale !== project.defaultLocale)
+        reasons.push(`data-default-locale "${defaultLocale}", not "${project.defaultLocale}"`);
+      return reasons;
+    },
+    'the default locale of each answer'
+  );
+});
+
+/** Each project's prefixes: the one it offers besides its default answers 200 in that locale, the others 307 to `/`. */
+const PREFIX_TARGETS: ReadonlyArray<Target & { served: boolean }> = [
+  { project: A, path: '/sv', served: false },
+  { project: A, path: '/en', served: false },
+  { project: A, path: '/fi', served: true },
+  { project: B, path: '/en', served: false },
+  { project: B, path: '/fi', served: false },
+  { project: B, path: '/sv', served: true }
+];
+
+test('two-project isolation: the locale subset never crosses under concurrent requests', async () => {
+  const answers = await burst([{ project: A, path: '/' }, { project: B, path: '/' }, ...PREFIX_TARGETS]);
+  expectNoneCrossed(
+    answers,
+    (answer) => {
+      const { project, status, html } = answer;
+      const path = new URL(answer.url).pathname;
+      const prefix = PREFIX_TARGETS.find((target) => target.project === project && target.path === path);
+      if (prefix && !prefix.served) {
+        if (status !== 307) return [`status ${status}, not 307`];
+        const target = answer.location ? new URL(answer.location, answer.url).pathname : '(no location)';
+        return target === '/' ? [] : [`redirected to ${target}, not /`];
+      }
+      if (status !== 200) return [`status ${status}, not 200`];
+      const reasons = servedInLocale(html, localeOfPath(project, path));
+      const served = extractServedProjectId(html);
+      if (served !== project.id) reasons.push(`data-project-id ${served ?? '(absent)'}`);
+      const offered = readServedLocales(html).locales.join(',');
+      if (offered !== project.locales.join(','))
+        reasons.push(`data-locales "${offered}", not "${project.locales.join(',')}"`);
+      return reasons;
+    },
+    'the offered locales and the prefix routing of each answer'
+  );
+});
+
+/**
+ * Assert that a page shows its project's own title, language and language switcher, the switcher's items named in the page's language.
+ *
+ * @param page - The page, on its project's `/`.
+ * @param project - The project.
+ */
+async function expectOwnHydratedPage(page: Page, project: OwnProject): Promise<void> {
+  const locale = project.defaultLocale;
+  await expect(page, `the title of ${project.label}`).toHaveTitle(new RegExp(`${project.appNameToken} ${locale}`));
+  await expect
+    .poll(() => page.evaluate(() => document.documentElement.lang), {
+      message: `the language of ${project.label}`,
+      timeout: TIMEOUTS.slowPage
+    })
+    .toBe(locale);
+  const navMenu = createNavMenu(page);
+  await navMenu.openMobileNav();
+  const offered = POOL_LOCALES.filter((code) => project.locales.includes(code));
+  await expect(
+    page.getByTestId(testIds.shared.langSelector).getByTestId(testIds.shared.navigation.menuItem),
+    `the language switcher of ${project.label}`
+  ).toHaveText(offered.map((code) => messageOf('lang', code, locale)));
+  await expect(page, `the title of ${project.label}`).not.toHaveTitle(new RegExp(otherOf(project).appNameToken));
+  await navMenu.closeNavByEscape();
+}
+
+/**
+ * Open a fresh context with an empty stored session.
+ *
+ * @param browser - The browser.
+ */
+async function freshContext(browser: Browser) {
+  return browser.newContext({ storageState: { cookies: [], origins: [] } });
+}
+
+test('two-project isolation: the hydrated pages never cross in parallel contexts', async ({ browser }) => {
+  const contextA = await freshContext(browser);
+  const contextB = await freshContext(browser);
+  try {
+    const pageA = await contextA.newPage();
+    const pageB = await contextB.newPage();
+    for (let round = 0; round < BROWSER_ROUNDS; round++) {
+      const [responseA, responseB] = await Promise.all([
+        pageA.goto(`${tenantOrigin(A.label)}/`),
+        pageB.goto(`${tenantOrigin(B.label)}/`)
+      ]);
+      expect(responseA?.status(), `the status of ${A.label}/`).toBe(200);
+      expect(responseB?.status(), `the status of ${B.label}/`).toBe(200);
+      await Promise.all([expectOwnHydratedPage(pageA, A), expectOwnHydratedPage(pageB, B)]);
+    }
+  } finally {
+    await contextA.close();
+    await contextB.close();
   }
 });

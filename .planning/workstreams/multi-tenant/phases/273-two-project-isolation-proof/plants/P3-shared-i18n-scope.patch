@@ -1,0 +1,15 @@
+diff --git a/apps/frontend/src/lib/server/i18n/requestScope.ts b/apps/frontend/src/lib/server/i18n/requestScope.ts
+index 34cbafb1e..8615a658d 100644
+--- a/apps/frontend/src/lib/server/i18n/requestScope.ts
++++ b/apps/frontend/src/lib/server/i18n/requestScope.ts
+@@ -14,6 +14,9 @@ overwriteServerI18nScopeStorage(storage);
+  * @param callback - The rest of the request.
+  * @returns The callback's result.
+  */
++const shared: I18nScope = { overrides: {} };
++
+ export function runInI18nScope<TResult>(scope: I18nScope, callback: () => TResult): TResult {
+-  return storage.run(scope, callback);
++  Object.assign(shared, scope);
++  return storage.run(shared, callback);
+ }
