@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { hasExtendedInfo } from './extendedInfo';
+import { hasArguments, hasExtendedInfo } from './extendedInfo';
 import type { AnyQuestionVariant } from '@openvaa/data';
 
 /** A question fixture. `getCustomData` is `object.customData ?? {}`, so a plain object literal is a sufficient subject. */
@@ -28,5 +28,22 @@ describe('hasExtendedInfo', () => {
 
   test('is false for a question with empty info, info sections and arguments', () => {
     expect(hasExtendedInfo(question('', { infoSections: [], arguments: [] }))).toBe(false);
+  });
+});
+
+describe('hasArguments', () => {
+  test('is true for a question with an argument group holding an argument', () => {
+    expect(hasArguments(question('', { arguments: [{ type: 'likertCons', arguments: [{ content: 'Con' }] }] }))).toBe(
+      true
+    );
+  });
+
+  test('is false for a question with no arguments', () => {
+    expect(hasArguments(question('Some info'))).toBe(false);
+    expect(hasArguments(question('', { arguments: [] }))).toBe(false);
+  });
+
+  test('is false for a question whose argument groups are empty', () => {
+    expect(hasArguments(question('', { arguments: [{ type: 'likertPros', arguments: [] }] }))).toBe(false);
   });
 });

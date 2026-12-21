@@ -15,6 +15,7 @@
 ## Settings
 
 - `questions.interactiveInfo.enabled`: Whether to display interactive information popup or just a basic info expander.
+- `questions.showArgumentsInBasicInfo`: Whether the basic info expander also shows the question's pros and cons. A question with arguments but no info text then still gets the expander.
 - `matching.questionWeights`: When it offers weight options, the importance control is shown above the answer options.
 - `questions.autoAdvance`: Whether confirming a single-choice or boolean answer moves on to the next question. Unset, it is on when weights are off and off when weights are on.
 - `questions.resultsPreview`: When enabled, the voter's top matches so far are shown above the question, and a match opens its details in a drawer without leaving the question.
@@ -43,7 +44,7 @@
   import { QuestionHeading } from '#lib/dynamic-components/questionHeading/index.ts';
   import { ResultsPreview } from '#lib/dynamic-components/resultsPreview/index.ts';
   import { FIRST_QUESTION_ID, parseParams } from '#lib/routes/index.ts';
-  import { hasExtendedInfo } from '#lib/utils/questions/index.ts';
+  import { hasArguments, hasExtendedInfo } from '#lib/utils/questions/index.ts';
   import { DELAY } from '#lib/utils/timing.ts';
   import { beforeNavigate, goto } from '$app/navigation';
   import { page } from '$app/state';
@@ -59,6 +60,7 @@
   const { answers, getRoute, track, t } = voterCtx;
   // appSettings/dataRoot are reactive accessors — read via voterCtx.X, never destructure.
   const appSettings = $derived(voterCtx.appSettings);
+  const showArgs = $derived(!!appSettings.questions.showArgumentsInBasicInfo);
   // dataRoot is identity-stable (#version-bridge): read `voterCtx.dataRoot.<prop>` directly in the tracking scope, never via an intermediate `$derived` alias (stale on cold entry). See CLAUDE.md "Context Destructuring Rule" and the stable-reference alias anti-pattern.
   const { topBarSettings, progress, video } = getLayoutContext();
 
@@ -292,9 +294,10 @@
               onSectionCollapse={(title) => track('questionExtendedInfo_collapseSection', { title })}
               onSectionExpand={(title) => track('questionExtendedInfo_expandSection', { title })} />
           </div>
-        {:else if info}
+        {:else if info || (showArgs && hasArguments(question))}
           <QuestionBasicInfo
             {info}
+            question={showArgs ? question : undefined}
             onCollapse={() => track('questionInfo_collapse')}
             onExpand={() => track('questionInfo_expand')}
             data-testid="voter-questions-info-button" />
