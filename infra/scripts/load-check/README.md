@@ -282,7 +282,10 @@ SUPABASE_PUBLISHABLE_KEY=<local publishable key> infra/scripts/load-check.sh \
 ```
 
 The dev server listens on `--host 0.0.0.0`: a server bound to loopback is out of the container's reach whatever
-`--add-host` says. Afterwards stop the dev server and put the stack back: delete the subdomain hosts under localhost,
+`--add-host` says. A tenant name needs no `__VITE_ADDITIONAL_SERVER_ALLOWED_HOSTS` entry, since Vite admits every name
+under localhost. `--steps 2` is one step of 2 journeys a minute, one per tenant at equal weights; both hosts' lines
+should show requests answered with an error rate of 0. The E2E suite's project holds no election between runs: its
+pages still answer 200, and the dev server logs `A DataProvider returned an invalid result` for it. Afterwards stop the dev server and put the stack back: delete the subdomain hosts under localhost,
 restore the recorded `tenant_zone` (`NULL` here) and drop the helper. An E2E run that finds `tenant_zone = 'localhost'`
 or such a host at its start does the same and logs it.
 
