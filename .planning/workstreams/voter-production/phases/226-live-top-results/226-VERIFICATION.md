@@ -17,6 +17,7 @@ human_verification:
   - test: "Operator acceptance of the auto-open latch deviation from D-04"
     expected: "Kalle accepts that with initiallyOpen: true the strip opens when the next question appears, not on the answer that reaches the threshold (ResultsPreview.svelte reachedAtQuestionStart), or asks for the immediate open"
     why_human: "A product decision: D-04 says 'auto-open when min answers is reached'; the implementation defers it one question to avoid a layout shift under the pointer"
+    result: "Accepted by Kalle 2026-12-21"
 ---
 
 # Phase 226: Live Top Results Verification Report
@@ -145,6 +146,7 @@ No `TBD`/`FIXME`/`XXX` in any file the phase changed. Comment hygiene: the only 
 **Test:** Kalle decides whether the strip may open on the next question rather than on the answer that reaches the threshold.
 **Expected:** Accept, or ask for the immediate open (drop `reachedAtQuestionStart` in `ResultsPreview.svelte`, at the cost of a layout shift under the pointer).
 **Why human:** Product decision.
+**Resolved (Kalle, 2026-12-21):** Accepted. The strip opens when the next question appears.
 
 ### Gaps Summary
 
