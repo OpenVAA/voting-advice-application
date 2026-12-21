@@ -1,0 +1,12 @@
+{
+  "default_features": [
+    "llm"
+  ],
+  "default_served_entity_types": {
+    "candidate": {
+      "registrationModes": []
+    }
+  },
+  "reserved_subdomains": [],
+  "tenant_zone": null
+}

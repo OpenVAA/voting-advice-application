@@ -74,20 +74,142 @@ No file of `before/` holds a JWT or `sb_secret_`/`sb_publishable_` form, and non
 
 ## The upgrade
 
-(Task 3.)
+1. From the worktree `yarn db:stop` (7 s, `backup: true`). Main checkout at `b3dc78fba`; `git diff --name-only bccd5690b..HEAD` outside `.planning/`: none (the gates head `bccd5690b` stands).
+2. **The main checkout's `apps/supabase/supabase/functions/.env` before the swap: sha256 `2138534b4772b67237b30804fab42bf9b4297e563424d6ba32c2dae2f824fc83`** (Revision 2). Backed up to `tmp/274-upgrade/functions.env.main-backup` (same hash); `tmp/274-upgrade/functions.env` installed in its place (sha256 `9ec51ef5…58c89`, Task 2's).
+3. `PUBLIC_PROJECT_ID=<fresh id>` exported; `yarn db:start` from the main checkout (exit 0, 16 s). `migration list`: **local 46, remote 37**, pending exactly `00038`–`00046` (pitfall P11: the start does not migrate).
+4. `scripts/stack-slot.sh exec node_modules/.bin/supabase migration up --workdir apps/supabase`: exit 0, 2 s, "Applying migration 00038_tenancy_data_model.sql" … "00046_central_admin_recovery.sql", nine in order, nothing else. `migration list`: **local 46, remote 46, last `00046`**. The edge runtime mounts `/home/user/voting-advice-application/apps/supabase/supabase/functions` (the tip's).
+5. The tip's frontend: `apps/frontend/build` and `.svelte-kit/output` removed (274-04 deviation 3: no replayed output), `yarn workspace @openvaa/frontend build` (exit 0, 21 s; no tracked file changed), then from `apps/frontend` `node --env-file=/home/user/voting-advice-application/tmp/274-upgrade/deployment.env build` (log `tmp/274-upgrade/tip-frontend.log`: `Listening on http://127.0.0.1:5173`, nothing else); `/api/health` 200 after 2 s. The frontend has no `$env/static` import at either tree, so nothing of the build host's `.env` is baked in.
+6. **The two env files are byte-equal across the upgrade:** `deployment.env` sha256 `1f872dc444d856b40d39997747ace99bccfc45f2760cd6e20b4c1c68614526bb` and the installed `functions/.env` sha256 `9ec51ef55e90a7bb01ec6c1a15b1fa9786c335c897331a78210f7f2b17d58c89`, each equal to Task 2's. No key added to either; `PROJECT_RESOLUTION`, `DEPLOYMENT_HOSTS` and `HOST_HEADER` in neither.
 
 ## After
 
-(Task 3.)
+`upgrade/snapshot.sh after --db-url postgresql://postgres:postgres@127.0.0.1:54322/postgres --project-id 92c0f83b-03a3-461d-8476-ac2d56bc39ab --origin http://localhost:5173` at 21:39Z, 2 min 42 s after the `before` recovery (the per-address slot is 60 s): exit 0, recovery requested 2026-12-21T21:39:04Z, one mail.
+
+Assertions:
+
+- **`project_domains` holds 0 rows** after the tip served every snapshot request (`after/project-domains-count.txt` `0`), and again 0 after the supplementary requests below (`psql`).
+- **Single mode serves the deployment's project on any host:** `/` on `anything.localhost:5173` answers 200 with `data-project-id` `92c0f83b-03a3-461d-8476-ac2d56bc39ab`, as at v2.21.
+- **The functions serve the deployment's project:** `edge-log.txt` holds a JSON `call` line of `account-access` (`keys=event,fn,msg,operation,project,status`) whose `project` is `92c0f83b-03a3-461d-8476-ac2d56bc39ab`, and a JSON `mail` line; the `[api-keys]` text line is the shared key reader's, as before.
+- **`support-notify` present:** `functions.tsv` `support-notify` 401 (its own refusal of an unauthenticated call), 404 before (A14).
+- **v2.21's columns unchanged:** `cmp` equal before/after for `project.json`, `deployment-settings.json`, `storage-config.txt` (the value hashes), `app-settings.json` and `auth-users.tsv`. The added columns hold A9's values: `project-added.json` `{"features": null, "locales": null, "status": "active"}`, `deployment-settings-added.json` `{"default_features": ["llm"], "default_served_entity_types": {"candidate": {"registrationModes": []}}, "reserved_subdomains": [], "tenant_zone": null}`.
+- **Mail unchanged** (A7): `mail.json` byte-equal to before (file sha256 `041fc0bc…cb44e` at both): link `http://localhost:5173/en/auth/confirm` with `token_hash,type,next`, empty From display name, no Reply-To.
+- No file of `after/` holds a JWT, `sb_secret_` or `sb_publishable_` form, or the admin's address.
+
+**Supplementary observation (outside `compare.sh`), the unslashed prefixes at the tip:** `/en` 307 → `/` (as before), `/en/about` 307 → `/about` (as before), `/fi` 200 `lang="fi"`, `/fi/about` 200 `lang="fi"`, `/sv` 200 `lang="sv"` (as before), `/de` 404 (as before); **`/da` 307 → `/`, `/da/about` 307 → `/about`, `/fr` 307 → `/`** (200 in that language at v2.21). See § Finding, item 2.
+
+### Digests of `after/`
+
+| File | sha256 | equal to before |
+|---|---|---|
+| app-settings.json | `2313af47ef07c5d6d0e7a85bd10fece43b7030f76a56a744172bc2f0d2dbdd29` | yes |
+| auth-users.tsv | `f06947c71a8872d7b54af136ccb6c8ee30a4da23a55133d7b12381ada0d83867` | yes |
+| deployment-settings-added.json | `914e5dad9a5eac56e0428e7814cac58b970009143379b11d5b94843b328a0a2d` | no (A9) |
+| deployment-settings.json | `43a551428c20e89bcea9bd10cb47550037fceff1b7bb737f26da26c5a5298c1b` | yes |
+| edge-log.txt | `3a5ade0987f44bf21c78d5c992c8157aaf9d457bff368e65096d79a37594ee45` | no (A6) |
+| functions.tsv | `d1508f038bcc379f0d5b8430297f8da66c7de4ff26e64e59bb50f3551d372e02` | no (A14) |
+| http.tsv | `cbe89384dc92d651b4498e14a498a5868f65720b0e3ea48825651fabcc87af3f` | no (A1, A12, one UNLISTED) |
+| mail-settings.json | `0e4354fc4dec3766a40e52dfa113ddab7a239692f89ed89f27d0192f212dfd22` | no (A10) |
+| mail.json | `041fc0bc670e6148ef2912def88e56aea86388d3c2f04683ea64d5d4f7fcb44e` | yes |
+| migrations.txt | `a2cb4c7e37d5ae99df9d30ae7c5d3af23e8de264e97c34ccbb0c6fe11b45710f` | no (A13) |
+| project-added.json | `aa7dda2e583c7ca98dea7d5c3e4f826854c4581cb05466431a67a97b77b3af86` | no (A9) |
+| project-domains-count.txt | `9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa` | yes (0) |
+| project-domains-table.txt | `14bca160a84ec9e8e5b25cb86ec8b0945f870b8781c8e94ef883b58d27b508db` | no (A9) |
+| project.json | `c2df56a2704d501c8c5033746f1c75cf0b1b133b18228c13719d4fc5dbc05677` | yes |
+| public-app-settings.json | `ed4ba14e41573c121ac3b044a6f1d9c7b5f3f25fac038062c6f7df12196274c7` | no (A10) |
+| row-counts.txt | `9bad4cb80607cfafda350cddea4e4989868dc2f01885857b81bfa81f48dc3f3b` | no (A9: two new tables, 0 rows) |
+| storage-config.txt | `41979e8b20db374c8a817c6af3d64f0732accad98757278f9b10cfee15823f2a` | yes |
 
 ## Comparison
 
-(Task 3.)
+`upgrade/compare.sh upgrade/before upgrade/after`, **exit 1**:
+
+```
+A13 migrations.txt 37 -> 46, added exactly 00038-00046
+A9 project-domains-table.txt absent -> present
+SAME project-domains-count.txt (0 rows)
+SAME project.json
+A9 project-added.json after = {"features":null,"locales":null,"status":"active"} (A9's expected value)
+SAME app-settings.json
+SAME deployment-settings.json
+A9 deployment-settings-added.json after = {"default_features":["llm"],"default_served_entity_types":{"candidate":{"registrationModes":[]}},"reserved_subdomains":[],"tenant_zone":null} (A9's expected value)
+SAME storage-config.txt
+A10 public-app-settings.json adds ["analytics.enabled","analytics.consentMode","analytics.visitIdMode"] = null; every other key unchanged
+A10 mail-settings.json adds ["locales","senderName","adminContact"] = null; every other key unchanged
+SAME auth-users.tsv
+A9 row-counts.txt new table project_domains with 0 rows
+A9 row-counts.txt new table support_tickets with 0 rows
+A12 http.tsv / (origin) data_default_locale: '' -> 'en'
+A12 http.tsv / (origin) data_locales: '' -> 'en,fi,sv'
+UNLISTED http.tsv /elections (origin) location: 'http://localhost:5173/constituencies?electionId=5feb7de4-534e-4f22-b080-5606203958b4' -> '/constituencies?electionId=5feb7de4-534e-4f22-b080-5606203958b4'
+A12 http.tsv /about (origin) data_default_locale: '' -> 'en'
+A12 http.tsv /about (origin) data_locales: '' -> 'en,fi,sv'
+A12 http.tsv /info (origin) data_default_locale: '' -> 'en'
+A12 http.tsv /info (origin) data_locales: '' -> 'en,fi,sv'
+A12 http.tsv /privacy (origin) data_default_locale: '' -> 'en'
+A12 http.tsv /privacy (origin) data_locales: '' -> 'en,fi,sv'
+A12 http.tsv /contestant/login (origin) data_default_locale: '' -> 'en'
+A12 http.tsv /contestant/login (origin) data_locales: '' -> 'en,fi,sv'
+A1 http.tsv /contestant/login contact_support: 0 -> 1
+A12 http.tsv /contestant/help (origin) data_default_locale: '' -> 'en'
+A12 http.tsv /contestant/help (origin) data_locales: '' -> 'en,fi,sv'
+A1 http.tsv /contestant/help mailto: 2 -> 1
+A1 http.tsv /contestant/help contact_support: 1 -> 0
+A1 http.tsv /contestant/help support_form: 0 -> 1
+A12 http.tsv /admin/login (origin) data_default_locale: '' -> 'en'
+A12 http.tsv /admin/login (origin) data_locales: '' -> 'en,fi,sv'
+A1 http.tsv /admin/login contact_support: 0 -> 1
+A12 http.tsv / (anything.localhost) data_default_locale: '' -> 'en'
+A12 http.tsv / (anything.localhost) data_locales: '' -> 'en,fi,sv'
+A14 functions.tsv support-notify 404 (not served) -> 401 (its own refusal)
+SAME mail.json (A7: From display name, Reply-To and link equal)
+A6 edge-log.txt the recovery's log lines changed form (1 -> 3 distinct line forms)
+RESULT: UNLISTED differences found
+```
+
+## Finding (handed back to the operator, 2026-12-21)
+
+The comparison printed one `UNLISTED` line; per S4 ★ (a) and step 5 of the plan the proof stops here, the allowlist is not edited, and the operator decides. The Revision 2 hygiene was applied before the hand-back (§ State left).
+
+**1. A server redirect's `Location` is root-relative at the tip, absolute at v2.21 (UNLISTED).**
+
+- Observed: `GET /elections` answers 307 at both trees with the same target; v2.21 sends `Location: http://localhost:5173/constituencies?electionId=…`, the tip `Location: /constituencies?electionId=…`. A browser resolves both to the same URL on the same origin.
+- Cause (read from the source after the observation): the `(voters)/elections/+page.ts` load is unchanged; it redirects with `buildRoute`. `apps/frontend/src/lib/routes/buildRoute.ts` at v2.21 ended in Paraglide's runtime `localizeHref` (`#lib/paraglide/runtime.js`), which answers an absolute URL on the server. At the tip it ends in the project-routing `localizeHref` of `apps/frontend/src/lib/i18n/routing.ts:86-97`, which answers a path for a path (`isPath ? local : …`), after `rootPath` makes `resolve`'s answer root-relative (`buildRoute.ts:99-106`). Commits `f39e913af` (`feat(268-05): routes and the login target built in the project's routing`) and `b76e58e9c` (`fix(268-05): buildRoute answers a path from the root on a server`), phase 268 (per-project locales). So every server redirect built with `buildRoute` (the voter flow's redirects, the protected layouts' login redirects) now carries a root-relative `Location`.
+- Not covered by an item: A2 lists the 307 of a default or unoffered locale prefix, not the form of other redirects' `Location`.
+- The two answers the plan offers: **accept** it as intended (an amendment of the allowlist recorded here with the operator's word and date, e.g. "A2a: a redirect built by `buildRoute` carries a root-relative `Location`, same target"; 274-07 then amends 274-03's passage if the operator wants it listed there), after which the proof stands on the `after` already taken and only the record, `274-HUMAN-UAT.md` and the SUMMARY remain; or call it a **defect**: fixed at the root in a new commit, 274-04 Task 3's gates re-run and a new gates head recorded, and the proof made again from Task 2 (W11).
+
+**2. Compiled locales outside `supportedLocales` now redirect (outside the committed comparison; A2's note on observability is wrong).**
+
+- The supplementary rows show `/da`, `/da/about` and `/fr` (locales compiled at v2.21 but not in `staticSettings.supportedLocales`, which offers `en`, `fi`, `sv`) served at v2.21 with 200 in that language, and 307 to the unprefixed path at the tip.
+- This is A2's "an unoffered prefix answers 307" (a compiled locale the project does not offer, `localePrefixRedirect.ts:9-17`), so it is a listed change. But A2 says that, with `projects.locales` NULL, "no unoffered prefix exists here (not observable)". That is wrong for the compiled-but-unsupported locales `da`, `et`, `fr` and `lb`. It is put to the operator with item 1 so that A2's reading is confirmed rather than assumed.
+
+## State left
+
+- **Stack:** started from the main checkout on the upgraded database: `migration list` local 46, remote 46; the scratch deployment's project, admin and data in it (`after/` records them). No `yarn db:reset` was made after the upgrade. The edge runtime mounts the main checkout's functions. It booted with the proof's `functions.env` installed, so until the stack's next restart it holds that environment (the fresh `PUBLIC_PROJECT_ID`, `SITE_URL=http://localhost:5173`, v2.21's key set). 274-06 should take this into account. Whether the E2E wrapper restarts the edge runtime before its run was not checked here; the wrapper does restart the stack at its end.
+- **Frontend:** the v2.21 server and the tip's production server are stopped; `pgrep -af "node.*build"` empty; port 5173 free.
+- **`functions/.env`:** restored from the backup; **sha256 after the restore `2138534b4772b67237b30804fab42bf9b4297e563424d6ba32c2dae2f824fc83`, equal to the value recorded before the swap.**
+- **Worktree:** `git worktree remove --force tmp/274-v221`; `tmp/274-v221` absent; `git config --get core.hooksPath` unset.
+- **`tmp/274-upgrade/`** (gitignored; directory 700, files 600): kept while the finding is open, because a re-run or the remaining steps may need `deployment.env`, `functions.env`, the backup and the recorded hashes. It is deleted (`rm -rf tmp/274-upgrade`) when the plan closes.
+- `apps/frontend/build` holds the tip's clean production build.
 
 ## Allowlist items: observed or not observable here
 
-(Task 3.)
+| Item | Observed here | Result |
+|---|---|---|
+| A1 contact support | yes: `/contestant/help` `mailto` 2→1, contact button 1→0, form 0→1; `/contestant/login`, `/admin/login` contact entry 0→1 | as listed |
+| A2 locale prefixes | `/en/` and `/fi/`: 308 trailing-slash at both trees (equal); supplementary: `/en` 307 → `/` at both trees, `/da`, `/fr` 200 → 307 | listed change; see Finding 2 |
+| A3 static keys | not observable (build-time; 274-04's overlay build) | — |
+| A4 logo | not observed | — |
+| A5 analytics stamping | not observable (`ANALYTICS_PROVIDER=log`, no provider that sends) | — |
+| A6 edge log lines | yes: one text form → a JSON `call` line (`project` = fresh id), a JSON `mail` line, the `[api-keys]` text line | as listed |
+| A7 mail From and Reply-To | yes: `mail.json` equal | equal, as required |
+| A8 archived feedback | not reachable (project active) | — |
+| A9 schema additions | yes: both `*-added.json` at A9's values; `project_domains` present, 0 rows; `support_tickets` 0 rows | as listed |
+| A10 new function keys | yes: three analytics keys, `locales`, `senderName`, `adminContact`, all null | as listed |
+| A11 no rewrite of existing rows | yes: `project.json`, `deployment-settings.json`, `app-settings.json`, `storage-config.txt`, `auth-users.tsv` equal; row counts equal | as listed |
+| A12 HTML root attributes | yes: `data-default-locale` `en`, `data-locales` `en,fi,sv` on every page row | as listed |
+| A13 migrations | yes: 37 → 46, exactly `00038`–`00046` | as listed |
+| A14 `support-notify` | yes: 404 → 401 | as listed |
 
 ## Verdict
 
-(Task 3.)
+**Pending the operator's decision on Finding 1.** Everything else CLOSE-03 asks holds locally: nothing set for the frontend or the functions (both files byte-equal), `project_domains` 0, the project served on any host in single mode, the functions serving the deployment's project, v2.21's rows and settings unchanged, and every other difference allowlisted. The proof is not called a pass while an `UNLISTED` line stands.

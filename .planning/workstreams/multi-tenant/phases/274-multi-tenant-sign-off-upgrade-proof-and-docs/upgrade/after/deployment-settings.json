@@ -1,0 +1,5 @@
+{
+    "singleton": true,
+    "access_caller_max": 30,
+    "behind_cloudflare": true
+}
