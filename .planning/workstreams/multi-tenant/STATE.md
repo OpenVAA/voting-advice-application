@@ -3,7 +3,7 @@ gsd_state_version: 1.0
 milestone: v2.22
 milestone_name: Multi-Tenant Foundations
 status: executing
-stopped_at: "Phase 273 complete (closed on four scoped runs); next: its verification, then Phase 274"
+stopped_at: "Phase 273 verified human_needed (3/3, no gaps; two operator items in 273-HUMAN-UAT.md); next: Phase 274"
 last_updated: "2026-12-21T16:00:00.000Z"
 last_activity: 2026-12-21
 progress:
@@ -21,13 +21,13 @@ progress:
 See: .planning/PROJECT.md (section "Current Milestone (workstream `multi-tenant`): v2.22 …", updated 2026-12-13) and `.planning/workstreams/multi-tenant/ROADMAP.md`
 
 **Core value:** A reliable, well-tested VAA framework that developers can confidently extend, customize, and deploy for real elections.
-**Current focus:** Phase 273 (Two-Project Isolation Proof) complete (6/6, closed on scoped runs, 2026-12-21); next: its verification, then Phase 274 (canonical suite, the full run, sign-off). Phase 272 (Central Bank-ID Callback and Multi-Host Probes) complete (16/16, closed on scoped runs, 2026-12-21); verified human_needed (6/6); next: Phase 273, and 274 (canonical suite and the full run). Phase 271 (Downstream Contract and Seams) complete and verified (12/12, 2026-12-20; three human items deferred). Phase 270.1 (Support Tickets) complete (14/14, closed on `270.1-full-4` 1199/1199); next: its verification, then the next wave-C phase (271, 272 or 273). Phase 270 complete. Phase 269 round 1 complete (STATIC-02/03/06); STATIC-04/05 wait for v2.20 BRAND-01/02
+**Current focus:** Phase 273 (Two-Project Isolation Proof) complete (6/6, closed on scoped runs, 2026-12-21); verified human_needed (3/3); next: Phase 274 (canonical suite, the full run, sign-off). Phase 272 (Central Bank-ID Callback and Multi-Host Probes) complete (16/16, closed on scoped runs, 2026-12-21); verified human_needed (6/6); next: Phase 273, and 274 (canonical suite and the full run). Phase 271 (Downstream Contract and Seams) complete and verified (12/12, 2026-12-20; three human items deferred). Phase 270.1 (Support Tickets) complete (14/14, closed on `270.1-full-4` 1199/1199); next: its verification, then the next wave-C phase (271, 272 or 273). Phase 270 complete. Phase 269 round 1 complete (STATIC-02/03/06); STATIC-04/05 wait for v2.20 BRAND-01/02
 
 ## Current Position
 
 Phase: 273 (Two-Project Isolation Proof) — COMPLETE
 Plan: 6 of 6 complete (`273-06-SUMMARY.md`, the phase close). Phase start `94e4919e2`; tip `d0916094c`. No migration, no product code (only `layout.server.test.ts` under `apps/frontend/src`); host-mode preflight in the tests (273-01, fix `d4ea4061b`: the database mapping is read before the checkout clause); opt-in `scratch-two-project-isolation` (8 tests, both host-mode flags); eight plant patches in `phases/273-two-project-isolation-proof/plants/` (W1–W3 preflight aborts, P1–P5 leaks), each seen red, P5 with the suite project seeded for one run (operator decision 2026-12-21). Gates green (db:reset, build, unit 27/27, lint, format, three typechecks, db:lint:sql, docs build). Default listing 1199, every project equal to `E2E-EXPECTED.json` (unchanged).
-Status: Phase 273 complete. RES-05 complete. Last full run is still `tests/e2e-runs/270.1-full-4`, 1199/1199 (SC3's full run moved to 274, operator S1). Closing runs at `d0916094c`, each exit 0, not void: `273-close-invitation-contract` 18 (single), `273-close-central-recovery` 6, `273-close-central-bank-id` 9, `273-close-two-project-isolation` 8 (host); DB clean after each. Hand-overs and pending operator review: `273-06-SUMMARY.md`. Next: phase verification, then Phase 274.
+Status: Phase 273 complete. RES-05 complete. Last full run is still `tests/e2e-runs/270.1-full-4`, 1199/1199 (SC3's full run moved to 274, operator S1). Closing runs at `d0916094c`, each exit 0, not void: `273-close-invitation-contract` 18 (single), `273-close-central-recovery` 6, `273-close-central-bank-id` 9, `273-close-two-project-isolation` 8 (host); DB clean after each. Hand-overs and pending operator review: `273-06-SUMMARY.md`. Verified human_needed (`273-VERIFICATION.md` 3/3, no gaps; two operator items in `273-HUMAN-UAT.md`). Next: Phase 274.
 
 Previous phase:
 Phase: 272 (Central Bank-ID Callback and Multi-Host Probes) — COMPLETE
