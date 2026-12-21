@@ -281,7 +281,7 @@ async function selectIdentity(context: BrowserContext, sub: string): Promise<voi
 }
 
 /**
- * Start the provider's flow from the tenant page a page is on, and capture the address the provider returns the browser to, without opening it. The browser's request to the provider is answered by the provider without following its redirect, and the browser's navigation is aborted, so no callback is reached and the code is not spent. The redirect itself is read there: a route does not see the requests a redirect makes.
+ * Start the provider's flow from the tenant page a page is on, and capture the address the provider returns the browser to, without opening it. The browser's request to the provider is sent to the provider without following its redirect, and the browser is given an empty page in its place, so no callback is reached and the code is not spent. The redirect is read there because a route does not see the requests a redirect makes. The step returns once that page has loaded, so no navigation of the page is pending; an aborted one would commit an error page later and interrupt the next.
  *
  * @param page - A page on a tenant host, in a context an identity was minted for.
  * @param body - The authorize step's body: a registration's type or a sign-in's intent.
@@ -308,7 +308,7 @@ async function captureProviderReturn(page: Page, body: Record<string, string>): 
     const response = await route.fetch({ maxRedirects: 0 });
     answer.location = response.headers()['location'];
     answer.status = response.status();
-    await route.abort();
+    await route.fulfill({ status: 200, contentType: 'text/html', body: '' });
   });
   await page.evaluate((href) => window.location.assign(href), authorize.authorizeUrl ?? '');
   await expect
@@ -318,6 +318,7 @@ async function captureProviderReturn(page: Page, body: Record<string, string>): 
     })
     .toBeDefined();
   expect(answer.status, 'the provider’s answer to the authorization request').toBe(302);
+  await page.waitForURL(isProviderAuthorize);
   const returned = new URL(answer.location ?? '', MOCK_ISSUER);
   expect(`${returned.origin}${returned.pathname}`, 'where the provider returns the browser').toBe(
     `${centralOriginFromEnv()}${CENTRAL_CALLBACK_PATH}`
