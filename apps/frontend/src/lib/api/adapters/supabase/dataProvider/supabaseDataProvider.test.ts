@@ -1457,7 +1457,7 @@ describe('SupabaseDataProvider', () => {
       mockSupabase._mockResponses['app_settings'] = {
         data: {
           customization: {
-            publisherLogo: { ...replaced('logo'), alt: 'Publisher' },
+            publisherLogo: replaced('logo'),
             poster: replaced('poster'),
             contestantPoster: replaced('contestant'),
             adminPoster: replaced('admin'),
@@ -1492,7 +1492,6 @@ describe('SupabaseDataProvider', () => {
         expect(en[key]?.url).toBe(`${storage}/proj/${name}.png`);
         expect(en[key]?.urlDark).toBe(`${storage}/proj/${name}-dark.png`);
       }
-      expect(fi.publisherLogo?.alt).toBe('Publisher');
     });
 
     it('drops partner logos with a link that is not an http(s) URL alone, with one parse-failure record', async () => {
@@ -1983,7 +1982,7 @@ describe('SupabaseDataProvider', () => {
         expect(records).toHaveLength(0);
       });
 
-      it('copies no customization member of a closed project beyond the nine public ones', async () => {
+      it('copies no customization member of a closed project beyond the ten public ones, the partner logos among them', async () => {
         mockClosedProject(
           publicAnswer({
             publisherName: { en: 'Publisher EN' },
@@ -2002,7 +2001,9 @@ describe('SupabaseDataProvider', () => {
         expect(result.poster?.url).toBe(`${STORAGE}/proj/poster.jpg`);
         expect(result.translationOverrides).toBeUndefined();
         expect(result.contestantAppFAQ).toBeUndefined();
-        expect(result.partnerLogos).toBeUndefined();
+        expect(result.partnerLogos).toEqual([
+          { id: '1b4e28ba-2fa1-41d2-883f-0016d3cca427', url: `${STORAGE}/proj/eu.png`, alt: '' }
+        ]);
         expect(records).toHaveLength(0);
       });
 

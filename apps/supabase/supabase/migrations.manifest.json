@@ -210,8 +210,12 @@
       "sha256": "a8cb02b771f3c9ab9c7f68ad1ee36c27a95f9b95405dff89d5283fa3b308f1f4"
     },
     {
-      "file": "00052_tenancy_review_fixes.sql",
-      "sha256": "0390ad7c9a91fe8931987ebbe12d548b197956004e5b7f6646d5160f47fd5db4"
+      "file": "00050_public_posters.sql",
+      "sha256": "a8740d593f05aaed65188a38fce3eff2ea7a78a90cfb8d862ad84c9a9e67cfe0"
+    },
+    {
+      "file": "00051_public_partner_logos.sql",
+      "sha256": "296dd6f2c0193fb53df61aade82cf15a15e29a49b95ed14201e19889d03df64f"
     }
   ]
 }

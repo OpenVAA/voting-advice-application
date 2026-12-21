@@ -115,7 +115,15 @@ function answerImageResolver(supabaseUrl: string): (stored: StoredImage) => Imag
 }
 
 /**
- * The customization members `get_public_app_settings` answers for a closed project: the branding, the posters and the share image a caller who can read no settings row of it still sees.
+ * Report the stored analytics members `getPublicAnalyticsSettings` refused, under the event name every settings refusal is reported under, with their paths and never their values.
+ * @param issues - The issues the read answered.
+ */
+export function reportPublicAnalyticsRefusal(issues: Array<ParseIssue>): void {
+  reportParseFailure(SETTINGS_PARSE_FAILURE_MESSAGE, { column: 'app_settings.settings' }, issues, false);
+}
+
+/**
+ * The customization members `get_public_app_settings` answers for a closed project: the branding, the posters, the share image and the partner logos a caller who can read no settings row of it still sees.
  */
 const PUBLIC_CUSTOMIZATION_KEYS = [
   'theme',
@@ -126,7 +134,8 @@ const PUBLIC_CUSTOMIZATION_KEYS = [
   'poster',
   'contestantPoster',
   'adminPoster',
-  'shareImage'
+  'shareImage',
+  'partnerLogos'
 ] as const;
 
 /**
