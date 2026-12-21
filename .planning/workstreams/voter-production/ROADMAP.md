@@ -25,7 +25,7 @@ This file is the roadmap of the `voter-production` workstream (branch `feat/vote
 - [x] **Phase 225: Question Weights** - Voters weight opinion questions 0.5/1/2, and the weights move overall and category match scores
 - [x] **Phase 226: Live Top Results** - The question flow can show the voter's live top matches, without breaking the results-navigation invariants
 - [x] **Phase 227: Small Ports and Settings** - Euclidean metric, few-candidates warning, single-election auto-select, n/N question number, pros/cons in basic info, and range labels on ranking questions
-- [ ] **Phase 228: Analytics and Research Hooks** - Privacy-reviewed weight and live-results events, test conditions, and tracking-id survey placeholders
+- [x] **Phase 228: Analytics and Research Hooks** - Privacy-reviewed weight and live-results events, test conditions, and tracking-id survey placeholders
 - [ ] **Phase 229: Milestone Close** - One full green E2E run, the accessibility sign-off of the changed voter flows, and docs and skills
 
 ## Phase Details
@@ -540,5 +540,5 @@ Plans:
 | 225. Question Weights | v2.20 | 10/10 | Complete | 2026-12-20 |
 | 226. Live Top Results | v2.20 | 8/8 | Complete | 2026-12-20 |
 | 227. Small Ports and Settings | v2.20 | 11/11 | Complete | 2026-12-21 |
-| 228. Analytics and Research Hooks | v2.20 | 13/13 | Executed, verification pending | 2026-12-21 |
+| 228. Analytics and Research Hooks | v2.20 | 13/13 | Complete | 2026-12-21 |
 | 229. Milestone Close | v2.20 | 0/TBD | Not started | - |
