@@ -59,4 +59,19 @@ describe('localizeCustomDataLists', () => {
     expect(localizeCustomDataLists({ arguments: { sv: SV } }, localeOptions('en', 'en', ['en', 'fi']))).toEqual({});
     expect(localizeCustomDataLists({ arguments: { sv: SV } }, localeOptions('en'))).toEqual({ arguments: SV });
   });
+
+  it('resolves a locale-keyed filling info to the text of the requested locale', () => {
+    expect(
+      localizeCustomDataLists({ fillingInfo: { fi: 'Enintään 100 merkkiä.', sv: 'Högst 100 tecken.' } }, 'sv', 'fi')
+    ).toEqual({
+      fillingInfo: 'Högst 100 tecken.'
+    });
+  });
+
+  it('keeps a plain filling info for every locale and leaves out one that is not a text', () => {
+    expect(localizeCustomDataLists({ fillingInfo: 'Max 100.' }, 'sv', 'fi')).toEqual({ fillingInfo: 'Max 100.' });
+    expect(localizeCustomDataLists({ fillingInfo: { fi: ['x'] }, maxlength: 100 }, 'fi', 'fi')).toEqual({
+      maxlength: 100
+    });
+  });
 });
