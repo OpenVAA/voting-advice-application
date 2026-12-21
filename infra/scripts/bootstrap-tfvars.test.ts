@@ -31,7 +31,8 @@ const DECLARED_ATTRIBUTES = [
   'github_destroy_environment',
   'registry_name',
   'iam_name_prefix',
-  'smoke'
+  'smoke',
+  'smoke_hosts'
 ];
 
 /** One entry of the deployment map, as far as these tests read it. */

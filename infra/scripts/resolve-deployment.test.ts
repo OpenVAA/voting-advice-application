@@ -26,6 +26,7 @@ type Entry = {
   github_destroy_environment?: string;
   iam_name_prefix?: string;
   smoke?: boolean;
+  smoke_hosts?: Array<string>;
 };
 
 interface RunResult {
@@ -123,6 +124,7 @@ const STAGING_LINES = [
   'github_destroy_environment=staging-destroy',
   'domain=staging.openvaa.org',
   'smoke=true',
+  'smoke_hosts=',
   'aws_account_id=471112560111',
   'aws_region=eu-north-1',
   'state_bucket=openvaa-tfstate-471112560111',
@@ -170,6 +172,7 @@ describe('resolve-deployment.sh in deploy mode', () => {
       github_destroy_environment: 'alpha-destroy',
       domain: 'alpha.example.org',
       smoke: 'false',
+      smoke_hosts: '',
       aws_account_id: '471112560111',
       aws_region: 'eu-north-1',
       state_bucket: 'openvaa-tfstate-471112560111',
@@ -223,6 +226,81 @@ describe('resolve-deployment.sh in deploy mode', () => {
       deployments: { alpha: { ...MAP.deployments.alpha, smoke: 'yes' } }
     });
     expect(stdout).toBe('failed=bad_map\n');
+    expect(status).toBe(1);
+  });
+
+  it('prints the twenty lines in order, smoke_hosts after smoke', () => {
+    const { status, stdout } = resolve(deploy('111', 'deploy/alpha'));
+    expect(
+      stdout
+        .split('\n')
+        .slice(0, -1)
+        .map((line) => line.slice(0, line.indexOf('=')))
+    ).toEqual([
+      'key',
+      'github_environment',
+      'github_destroy_environment',
+      'domain',
+      'smoke',
+      'smoke_hosts',
+      'aws_account_id',
+      'aws_region',
+      'state_bucket',
+      'aws_root',
+      'supabase_root',
+      'state_key',
+      'supabase_state_key',
+      'deploy_role_arn',
+      'plan_role_arn',
+      'topic_arn',
+      'cluster_name',
+      'service_name',
+      'destroy_branch',
+      'destroy_confirm'
+    ]);
+    expect(status).toBe(0);
+  });
+
+  it('prints the listed smoke hosts as one comma join, every other line unchanged', () => {
+    const bare = resolve(deploy('111', 'deploy/alpha'));
+    const listed = resolve(deploy('111', 'deploy/alpha'), {
+      deployments: { alpha: { ...MAP.deployments.alpha, smoke_hosts: ['a.example', 'b.example'] } }
+    });
+    expect(listed.status).toBe(0);
+    expect(lines(listed.stdout).smoke_hosts).toBe('a.example,b.example');
+    expect(listed.stdout.replace('smoke_hosts=a.example,b.example\n', 'smoke_hosts=\n')).toBe(bare.stdout);
+  });
+
+  it('prints an empty smoke_hosts for an empty list', () => {
+    const { status, stdout } = resolve(deploy('111', 'deploy/alpha'), {
+      deployments: { alpha: { ...MAP.deployments.alpha, smoke_hosts: [] } }
+    });
+    expect(stdout).toContain('\nsmoke_hosts=\n');
+    expect(status).toBe(0);
+  });
+
+  it.each([
+    ['a scheme', ['https://a.example']],
+    ['a port', ['a.example:443']],
+    ['a path', ['a.example/x']],
+    ['an upper-case letter', ['A.example']],
+    ['an empty label', ['a..example']],
+    ['a leading dot', ['.a.example']],
+    ['a single label', ['localhost']],
+    ['a label ending in a hyphen', ['a-.example']],
+    ['an empty entry', ['a.example', '']],
+    ['a comma inside an entry', ['a.example,b.example']],
+    ['a newline', ['a.example\nb.example']],
+    ['a value that is not a string', [7]],
+    ['a value that is not a list', 'a.example']
+  ])('refuses smoke_hosts holding %s, naming the field', (_title, smokeHosts) => {
+    const root = makeRepo({ deployments: { alpha: { ...MAP.deployments.alpha, smoke_hosts: smokeHosts } } });
+    const output = join(root, 'github-output');
+    writeFileSync(output, '');
+    const { status, stdout, stderr } = runIn(root, [...deploy('111', 'deploy/alpha'), '--github-output', output]);
+    expect(stdout).toBe('failed=bad_smoke_hosts\n');
+    expect(stderr).toContain('smoke_hosts');
+    expect(readFileSync(output, 'utf8')).toBe('');
     expect(status).toBe(1);
   });
 
@@ -333,6 +411,14 @@ describe('resolve-deployment.sh in destroy mode', () => {
     expect(status).toBe(1);
   });
 
+  it('prints the smoke hosts in destroy mode too', () => {
+    const { status, stdout } = resolve(destroy('111', 'deploy-evidence/destroy-alpha', 'push'), {
+      deployments: { alpha: { ...MAP.deployments.alpha, smoke_hosts: ['a.example'] } }
+    });
+    expect(lines(stdout)).toMatchObject({ key: 'alpha', smoke_hosts: 'a.example' });
+    expect(status).toBe(0);
+  });
+
   it('resolves a dispatch from a deploy branch', () => {
     const { status, stdout } = resolve(destroy('111', 'deploy/alpha', 'workflow_dispatch'));
     expect(lines(stdout)).toMatchObject({ key: 'alpha', destroy_confirm: 'destroy alpha aws' });
@@ -388,6 +474,15 @@ describe('resolve-deployment.sh in plan mode', () => {
       ])}\n`
     );
     expect(status).toBe(0);
+  });
+
+  it('prints the same list when an entry carries smoke_hosts', () => {
+    const bare = resolve(plan('111'));
+    const listed = resolve(plan('111'), {
+      deployments: { ...MAP.deployments, alpha: { ...MAP.deployments.alpha, smoke_hosts: ['a.example'] } }
+    });
+    expect(listed.stdout).toBe(bare.stdout);
+    expect(listed.status).toBe(0);
   });
 
   it('refuses when no owned entry has an AWS root', () => {
