@@ -4,8 +4,8 @@ Candidates and parties can register by identifying themselves with a bank identi
 
 One provider is implemented, for the Finnish Trust Network:
 
-| Provider type | Provider | Authorization request                              | Token exchange                     | Callback proof            |
-| ------------- | -------- | -------------------------------------------------- | ---------------------------------- | ------------------------- |
+| Provider type | Provider | Authorization request                              | Token exchange                     | Callback proof                     |
+| ------------- | -------- | -------------------------------------------------- | ---------------------------------- | ---------------------------------- |
 | `idura-ftn`   | Idura    | a signed request object (JAR), built on the server | `private_key_jwt` client assertion | a signed `state`, kept in a cookie |
 
 The frontend picks the provider from `PUBLIC_IDENTITY_PROVIDER_TYPE`, and the Edge Function from `IDENTITY_PROVIDER_TYPE`. The two must name the same provider; any other value is refused with an "Unknown identity provider type" error. The provider modules live in [`lib/api/utils/auth/providers`](https://github.com/OpenVAA/voting-advice-application/tree/main/apps/frontend/src/lib/api/utils/auth/providers).
