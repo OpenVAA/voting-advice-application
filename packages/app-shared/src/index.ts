@@ -26,6 +26,7 @@ export * from './settings/questionWeights';
 export * from './settings/resultsPreview';
 export * from './settings/staticSettings';
 export * from './settings/staticSettings.type';
+export * from './settings/testConditions';
 export * from './settings/theme';
 export * from './settings/videoSettings';
 export * from './utils/bySortOrderThenId';
