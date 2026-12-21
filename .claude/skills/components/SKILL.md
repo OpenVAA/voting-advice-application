@@ -24,6 +24,16 @@ Three component libraries, all Svelte 5 with `runes: true` forced in
 The split is a dependency rule, not a filing convention: a base component that reaches for a
 `DataRoot` belongs in `dynamic-components`.
 
+Two dynamic components show the served project, not the deployment:
+
+- **`AppLogo`** (`dynamic-components/appLogo`) shows the project's stored app-customization
+  `publisherLogo` (its dark file on a dark background when it has one), else the bundled OpenVAA logo.
+  The logo is a per-project setting: `instance/staticSettings.json` may not set `publisherLogo`, and
+  the build refuses one that does.
+- **`LanguageSelection`** (`dynamic-components/navigation/languages`), the language switcher, offers
+  only the project's locales, the app context's `locales` (`getProjectLocales()` taken at context
+  init), each linked with `localizeHref`, and is not shown when the project offers one locale.
+
 ## Conventions
 
 1. **Runes only. NEVER `export let`, NEVER `$$Props`, NEVER `<slot>`.** Props are a single
@@ -440,3 +450,11 @@ unchanged. No count in this file or in `context-reactivity.md` moved.
 registry-fed entries and `ProjectSelection` slot in `AdminNav`, the `ext` dispatcher page and the two
 public modules `$extension` and `$extension-server`. No convention or count in this file or in
 `context-reactivity.md` moved.
+
+**Reviewed 2026-12-21** (multi-project sign-off). Checked against the tree:
+`dynamic-components/appLogo/AppLogo.svelte` reads `appCustomization.current.publisherLogo` and falls
+back to the bundled OpenVAA logo, and `resolveStaticSettings` refuses `publisherLogo` in the overlay;
+`dynamic-components/navigation/languages/LanguageSelection.svelte` loops over the app context's
+`locales`, which `contexts/i18n/i18nContext.ts` takes from `getProjectLocales()`. Added the two lines
+under § Library Purpose. Both are behaviour changes, not convention changes: no convention or count
+in this file or in `context-reactivity.md` moved, and convention counts were not re-measured.
