@@ -10,16 +10,23 @@
  * Navigation shape: test 1 walks the voter flow from the front page: Start, the intro, the election picker, then the single CG/CO, which the constituency step passes without a choice, to the first question. Test 2 opens the results directly with `electionId` and `constituencyId` in the URL, so neither picker runs. The modal opens on the first entry to the `(located)` routes for a selection that lacks nominations.
  */
 
-import { AxeBuilder } from '@axe-core/playwright';
 import { expect, test } from '../../fixtures/voter/views';
 import { expectLandedOn } from '../../helpers';
-import { assertAxeGates, awaitAnimationsSettled, WCAG_TAGS } from '../../utils/axeScan';
+import { assertAxeScan } from '../../utils/axeScan';
 import { buildRoute } from '../../utils/buildRoute';
 import { localePath } from '../../utils/localePath';
 import { SupabaseAdminClient } from '../../utils/supabaseAdminClient';
 import { testIds } from '../../utils/testIds';
+import type { RawAxeRoute } from '../../utils/axeScan';
 
 const P = 'e2e-perm-missnoms-';
+
+const ELECTIONS_SCAN: RawAxeRoute = {
+  name: 'perm-missing-nominations-elections',
+  fixture: 'raw',
+  routeId: 'Elections',
+  contentTestId: testIds.voter.elections.optionUnavailable
+};
 
 /** The id of the dataset's row of `collection` with the external id `${P}${suffix}`. */
 async function idOf(client: SupabaseAdminClient, collection: string, suffix: string): Promise<string> {
@@ -66,9 +73,7 @@ test.describe('perm-missing-nominations', () => {
     await expect(options.nth(0)).toBeChecked();
     await expect(options.nth(2)).toBeChecked();
 
-    await awaitAnimationsSettled(page);
-    const results = await new AxeBuilder({ page }).withTags(WCAG_TAGS).analyze();
-    await assertAxeGates(results, testInfo, 'perm-missing-nominations-elections');
+    await assertAxeScan(page, ELECTIONS_SCAN, testInfo, ELECTIONS_SCAN.name);
 
     await page.getByTestId(testIds.voter.elections.continue).click();
     await expectLandedOn(page, /\/questions/);
