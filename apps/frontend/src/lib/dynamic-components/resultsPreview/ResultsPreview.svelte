@@ -17,6 +17,13 @@ The preview is off unless the project enables it. Below the minimum number of an
 - `questions.resultsPreview`: Whether the preview is shown, for which entity type, how many matches, whether with the score, from how many answers and whether it opens by itself.
 - `matching.minimumAnswers`: The lowest number of answers from which the preview lists matches.
 
+### Tracking events
+
+- `resultsPreview_open`: Dispatched with `trigger: 'voter'` when the voter opens the preview, and with `trigger: 'auto'` the first time in the page life it opens by itself.
+- `resultsPreview_close`: Dispatched when the voter closes the preview.
+- `resultsPreview_shown`: Dispatched the first time in the page life the open preview lists matches, with the number of answers then.
+- `resultsPreview_entity`: Dispatched when a chip opens an entity, with the entity type and the match score, also when the score is not shown.
+
 ### Accessibility
 
 - The toggle is a disclosure button with `aria-expanded`, controlling a region it names.
@@ -43,13 +50,14 @@ The preview is off unless the project enables it. Below the minimum number of an
   import { prefersReducedMotion } from '#lib/utils/motion.ts';
   import { compareMaybeWrappedEntities } from '#lib/utils/sorting.ts';
   import { DELAY } from '#lib/utils/timing.ts';
+  import { markOnce } from './previewEvents';
   import type { ResultsPreviewProps } from './ResultsPreview.type';
 
   let { questionId, onOpenEntity, ...restProps }: ResultsPreviewProps = $props();
 
-  // `t` is a stable reference; `resultsPreview`, `resultsPreviewOpen`, `currentResultsElection`, `selectedElections` and `locale` are reactive accessors and are read as `voterCtx.X`.
+  // `t` and `track` are stable references; `resultsPreview`, `resultsPreviewOpen`, `currentResultsElection`, `selectedElections` and `locale` are reactive accessors and are read as `voterCtx.X`.
   const voterCtx = getVoterContext();
-  const { t } = voterCtx;
+  const { t, track } = voterCtx;
 
   const id = $props.id();
   const toggleId = `${id}-toggle`;
@@ -85,6 +93,29 @@ The preview is off unless the project enables it. Below the minimum number of an
       .slice(0, settings.numResults);
   });
 
+  $effect(() => {
+    if (open && voterCtx.resultsPreviewOpen === null && markOnce('auto'))
+      untrack(() => track('resultsPreview_open', { trigger: 'auto' }));
+  });
+
+  // `open` is checked before `top`, so a closed preview computes no matches for the event.
+  $effect(() => {
+    if (open && reached && top.length > 0 && markOnce('shown'))
+      untrack(() => track('resultsPreview_shown', { answerCount: answeredCount ?? 0 }));
+  });
+
+  function toggle(): void {
+    if (open) track('resultsPreview_close');
+    else track('resultsPreview_open', { trigger: 'voter' });
+    voterCtx.setResultsPreviewOpen(!open);
+  }
+
+  function openEntity(match: MaybeWrappedEntityVariant): void {
+    const { entity, match: matchResult } = unwrapEntity(match);
+    if (matchResult) track('resultsPreview_entity', { entityType: entity.type, score: matchResult.score });
+    onOpenEntity(match);
+  }
+
   function keyOf(match: MaybeWrappedEntityVariant): string {
     const { nomination, entity } = unwrapEntity(match);
     return nomination?.id ?? entity.id;
@@ -113,7 +144,7 @@ The preview is off unless the project enables it. Below the minimum number of an
       data-testid="voter-questions-preview-toggle"
       aria-expanded={open}
       aria-controls={open ? panelId : undefined}
-      onclick={() => voterCtx.setResultsPreviewOpen(!open)}
+      onclick={toggle}
       class="min-h-touch px-md gap-sm text-md text-primary focus-visible:outline-base-content flex w-full items-center justify-center rounded-lg font-bold focus-visible:outline-2 focus-visible:outline-offset-2">
       <span>{t('questions.resultsPreview.title')}</span>
       <Icon name={open ? 'collapse' : 'expand'} />
@@ -147,7 +178,7 @@ The preview is off unless the project enables it. Below the minimum number of an
                   type="button"
                   data-testid="voter-questions-preview-chip"
                   aria-label={chipLabel(match, i + 1)}
-                  onclick={() => onOpenEntity(match)}
+                  onclick={() => openEntity(match)}
                   class="text-md text-base-content min-w-0 grow cursor-pointer text-left font-normal break-words outline-none after:absolute after:inset-0 after:content-['']">
                   <span>{entity.name}</span>
                 </button>

@@ -1,5 +1,5 @@
 /**
- * `ResultsPreview`, mounted against a fake voter context, through every state of its open-state table: off, closed, opened before the threshold, open with chips (with and without the score), open and empty, the auto-open that waits for the next question, and the voter's own choice. It also checks the chips' order, accessible names and markup, that a closed strip reads no matches, that nothing in it is a live region, that a re-rank keeps each chip's node, and axe in each state.
+ * `ResultsPreview`, mounted against a fake voter context, through every state of its open-state table: off, closed, opened before the threshold, open with chips (with and without the score), open and empty, the auto-open that waits for the next question, and the voter's own choice. It also checks the chips' order, accessible names and markup, that a closed strip reads no matches, that nothing in it is a live region, that a re-rank keeps each chip's node, axe in each state, and the four tracking events with their once-per-document latches.
  *
  * The fake context's members are getters over one `$state` box, as the real accessors are. Messages are their keys, followed by their parameters in parentheses. jsdom has no layout or Web Animations, so each list item reports a box from its position in the list and `Element.prototype.animate` is stubbed.
  */
@@ -70,12 +70,14 @@ function t(key: string, params?: Record<string, unknown>): string {
 
 const getMatches = vi.fn((_electionId: string, _entityType: string) => cell);
 const getMatchAnswerCount = vi.fn((_electionId: string, _entityType: string) => box.count);
+const track = vi.fn();
 const setResultsPreviewOpen = vi.fn((open: boolean) => {
   box.choice = open;
 });
 
 const context = {
   t,
+  track,
   getMatches,
   getMatchAnswerCount,
   setResultsPreviewOpen,
@@ -106,6 +108,7 @@ vi.mock('#lib/contexts/component/index.ts', () => ({
 vi.mock('#lib/utils/motion.ts', () => ({ prefersReducedMotion: () => motion.reduced }));
 
 const { ResultsPreview } = await import('./index');
+const { resetPreviewEventsForTests } = await import('./previewEvents');
 
 const originalAnimate = Element.prototype.animate;
 const originalRect = Element.prototype.getBoundingClientRect;
@@ -166,6 +169,8 @@ beforeEach(() => {
   cell = rankedCell();
   motion.reduced = false;
   getMatches.mockClear();
+  track.mockClear();
+  resetPreviewEventsForTests();
   setResultsPreviewOpen.mockClear();
   onOpenEntity.mockClear();
   animate.mockClear();
@@ -394,5 +399,124 @@ describe('ResultsPreview', () => {
     flushSync();
     expect(chips().map((chip) => chip.textContent?.trim())).toEqual(['Cid', 'Ann', 'Bob']);
     expect(animate).not.toHaveBeenCalled();
+  });
+
+  describe('tracking events', () => {
+    /** The calls of `track` for one event name, as their data arguments. */
+    function tracked(name: string): Array<unknown> {
+      return track.mock.calls.filter(([n]) => n === name).map(([, data]) => data);
+    }
+
+    function remount(): void {
+      if (component) unmount(component);
+      target.remove();
+      render();
+    }
+
+    it('sends an open by the voter before storing the choice, and a close', () => {
+      box.choice = false;
+      box.count = 3;
+      render();
+      toggle().click();
+      flushSync();
+      expect(tracked('resultsPreview_open')).toEqual([{ trigger: 'voter' }]);
+      const openCall = track.mock.calls.findIndex(([n]) => n === 'resultsPreview_open');
+      expect(track.mock.invocationCallOrder[openCall]).toBeLessThan(setResultsPreviewOpen.mock.invocationCallOrder[0]);
+      toggle().click();
+      flushSync();
+      expect(track).toHaveBeenCalledWith('resultsPreview_close');
+      expect(tracked('resultsPreview_close')).toHaveLength(1);
+      expect(tracked('resultsPreview_open')).toHaveLength(1);
+    });
+
+    it('sends one open by itself, and none again on a question change or a remount', () => {
+      box.count = 2;
+      render();
+      expect(tracked('resultsPreview_open')).toEqual([{ trigger: 'auto' }]);
+      props.questionId = 'q2';
+      flushSync();
+      remount();
+      expect(toggle().getAttribute('aria-expanded')).toBe('true');
+      expect(tracked('resultsPreview_open')).toEqual([{ trigger: 'auto' }]);
+    });
+
+    it('sends no open by itself while the strip stays closed', () => {
+      box.count = 1;
+      render();
+      box.count = 2;
+      flushSync();
+      expect(tracked('resultsPreview_open')).toEqual([]);
+    });
+
+    it('sends nothing and reads no matches when the strip is closed at the threshold', () => {
+      box.settings = { ...SETTINGS, initiallyOpen: false };
+      box.count = 2;
+      render();
+      box.count = 3;
+      flushSync();
+      expect(track).not.toHaveBeenCalled();
+      expect(getMatches).not.toHaveBeenCalled();
+    });
+
+    it('sends one shown with the answer count when the voter opens a strip with matches', () => {
+      box.settings = { ...SETTINGS, initiallyOpen: false };
+      box.count = 3;
+      render();
+      toggle().click();
+      flushSync();
+      expect(tracked('resultsPreview_shown')).toEqual([{ answerCount: 3 }]);
+      box.count = 4;
+      flushSync();
+      toggle().click();
+      flushSync();
+      toggle().click();
+      flushSync();
+      props.questionId = 'q2';
+      flushSync();
+      remount();
+      expect(tracked('resultsPreview_shown')).toEqual([{ answerCount: 3 }]);
+    });
+
+    it('sends shown when the strip opens by itself with matches', () => {
+      box.count = 2;
+      render();
+      expect(tracked('resultsPreview_shown')).toEqual([{ answerCount: 2 }]);
+    });
+
+    it('sends no shown below the threshold or without matches, and sends it when the first matches appear', () => {
+      box.settings = { ...SETTINGS, minAnswers: 3, initiallyOpen: false };
+      box.count = 1;
+      cell = [];
+      render();
+      toggle().click();
+      flushSync();
+      box.count = 3;
+      flushSync();
+      expect(q('voter-questions-preview-empty')).not.toBeNull();
+      expect(tracked('resultsPreview_shown')).toEqual([]);
+      box.count = 4;
+      cell = rankedCell();
+      flushSync();
+      expect(tracked('resultsPreview_shown')).toEqual([{ answerCount: 4 }]);
+    });
+
+    it.each([
+      ['shown', ['score']],
+      ['hidden', []]
+    ] as const)(
+      'sends the entity type and score, and nothing else, before opening a chip with the score %s',
+      (_name, contents) => {
+        box.settings = { ...SETTINGS, contents: [...contents] };
+        box.count = 2;
+        render();
+        chips()[1].click();
+        const data = tracked('resultsPreview_entity');
+        expect(data).toEqual([{ entityType: 'candidate', score: Math.round((1 - 0.3) * 100) }]);
+        expect(Object.keys(data[0] as object).sort()).toEqual(['entityType', 'score']);
+        const entityCall = track.mock.calls.findIndex(([n]) => n === 'resultsPreview_entity');
+        expect(track.mock.invocationCallOrder[entityCall]).toBeLessThan(onOpenEntity.mock.invocationCallOrder[0]);
+        expect(onOpenEntity.mock.calls[0][0]).toBe(cell![2]);
+      }
+    );
   });
 });
