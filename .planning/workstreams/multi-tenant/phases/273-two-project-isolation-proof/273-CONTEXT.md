@@ -155,3 +155,9 @@ Not in this phase: the full E2E run (Phase 274, S1); moving the scratch spec int
 ---
 
 *Phase: 273-two-project-isolation-proof*
+
+## Revision 2 (orchestrator, after the plan re-check)
+
+- Under plant P1, test (5) (the hydrated pages) moves from the must-be-red set to the must-be-green set: the browser's universal load refetches B's own customization, and Svelte's hydration repairs the server-rendered `<title>`; P1 does not cache `lang` or the switcher. (5) stays red under P2 and P5. `273-03-PLAN.md` Task 2 row 2 and its verify, and `273-VALIDATION.md`, updated.
+- P1's reds in (1) and (2) are because each project's own token is missing (global setup primes the cache with the suite project), not because the other's appears; recorded in the row.
+- Under P5, test (6)'s γ check on project B's home asserts status and URL only, not project-specific content (273-04/05 executors apply this).

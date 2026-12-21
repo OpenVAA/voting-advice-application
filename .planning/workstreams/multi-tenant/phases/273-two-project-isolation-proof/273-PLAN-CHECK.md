@@ -207,3 +207,50 @@ issues:
 ## Recommendation
 
 Fix B1 and B2 in 273-01 (two verify lines and the expected-table wording) and address W1–W5. The fixes are local edits; no plan needs restructuring. After that the plans will deliver RES-05 and SC1–SC3, with SC3's full run moved to 274 as the operator decided.
+
+---
+
+## Re-check (revision 1)
+
+**Checked:** 2026-12-21 against `93214430c` ("plans revised after the plan check (revision 1)"). I re-read every `<automated>` verify and the changed task bodies of 273-01..06, CONTEXT § Revision 1, VALIDATION and RESEARCH. Read-only.
+
+**Verdict: PASS.** 0 blockers, 1 warning, 2 info. Every earlier finding is resolved. The remaining warning is one predictable verify expectation; the plan already has a procedure that handles it, but editing it now saves a red-run cycle.
+
+### Earlier findings
+
+| Finding | Status | Evidence |
+|---|---|---|
+| B1 | Resolved | 273-01 `:212` checks `wrapper-exit` = 6, `exit` = 1, `preflight-failures` ≥ 1 and no `E2E SERVED PROJECT OK`. VALIDATION `:39`, `:63-65` agree. |
+| B1 deviation (`preflight-successes` = 1 in an abort) | **Correct** | `global-setup.ts:83-86` calls `assertServedApp` first. It prints `` `${SUCCESS_HEADLINE} …` `` (`preflight.ts:382`, `SUCCESS_HEADLINE = 'E2E PREFLIGHT OK'` at `:89`) before `assertServedProject` runs. The wrapper counts `PREFLIGHT_OK_HEADLINE='E2E PREFLIGHT OK'` (`e2e-run.sh:104`, `:1844`). So a served-project abort gives successes = 1 and failures ≥ 1; the failures test (`:1851`) wins and the wrapper exits 6. The check's suggestion "successes = 0" was wrong. The verify sensibly does not pin successes and uses the absence of `E2E SERVED PROJECT OK` instead. |
+| B2 | Resolved | 273-01 `:155`: both sed ranges are anchored on `assertServedProject(`. |
+| W1 | Resolved | There are now three tokens: data `TWOPROJ-<P>-273` in election names in every locale, contact `contact-<p>-273`, and override `APPNAME-<P>-273 <locale>`. `servedAs` never reads override tokens (273-03 `:85`). Test (1) therefore stays green under P2 and P3 for the right reason. |
+| W2 | Resolved | 273-02 `:113`: γ gets A by `forceRegisterAdmin` and B by a spec-local insert into `grants` (`insertGrant` writes `grants`, `supabaseAdminClient.ts:1442`; `getAuthUserByEmail` exists at `:1313`). `grantAccount`/`grantGlobal` are forbidden and γ's two rows are asserted. |
+| W3 | Resolved | Every red run is judged by `e2e-spec-verdict.mjs` with `--failed-test` and `--failure-contains` / `--passed-test`. I checked each flag set against the script's rules (`--passed-test` requires *every* matching title to pass; unexpected reds fail the run). The bare `--failed-test "never cross"` in P3 and P5 correctly admits the optional reds, while `--passed-test "data and settings never cross"` still pins (1). Every failure text named is produced by an assertion message the plans define: `answers crossed`, `bare 404`, `lands in its own project`, `e2e-273-a.localhost`. |
+| W4 | Resolved | Every green verify checks `wrapper-exit` 0, `exit` 0, `observed_expected` (exact in 273-01, ≥ elsewhere for the D-05 fallback), `observed_unexpected=0`, `observed_skipped=0`, and the bare verdict. The `272-close-*` runs show `observed_skipped=0` for all three 272 projects, so the gate is satisfiable. |
+| W5 | Resolved | In 273-03, 04 and 05 the green run comes first. A test change repeats the green run (`…-2`), and the verifies select the latest suffix with `sort -V`. |
+| W6 | Resolved | `273-RESEARCH.md:589` now reads `## Open Questions (RESOLVED)`. |
+| I1–I6 | Resolved | VALIDATION names (2) as P3's target. `makeEvent` is extended (273-04 T1). D-03's redirect modes are followed. "Answers applied" is in OPERATOR-ROUND, which is now in `files_modified`. The `PUBLIC_PROJECT_ID` check is scoped to the host-mode body. The P5 suite-project landing is expected and recorded. |
+
+### Remaining
+
+**W-R1 (WARNING). Under P1, test (5) is required red, but it will most likely stay green.**
+- The P1 row and verify (273-03 `:118`, `:126`) pass `--failed-test "the hydrated pages never cross"`. Neither `--failure-contains` nor an allowance helps: `--failed-test` requires at least one matching test to fail.
+- Why (5) stays green under P1:
+  - P1 skips the server's reads once the cache is filled (by global setup's request, with the suite project's data). B's document therefore embeds no fetched responses for those reads.
+  - In the browser, `routes/+layout.ts` runs again in a fresh document with an empty module cache. It reads B's own customization over the network (`data.projectId` is B's, from the uncached server load) and sets B's overrides.
+  - Svelte 5.57 repairs mismatched text on hydration: `set_text` seeds its cache from the SSR `nodeValue` and rewrites it when the client value differs (`node_modules/svelte/src/internal/client/render.js:46-53`).
+  - So `<title>` (`MainContent.svelte:62`, `t('dynamic.appName')`) becomes `APPNAME-B-273 …` after hydration, and a polling `toHaveTitle` passes.
+  - `lang` and the switcher are not cached by P1 (`+layout.ts:23-26` takes them from the server load).
+- Contrast:
+  - Under P2, (5) is red deterministically: `data.defaultLocale` and `data.locales` come from the unkeyed memo.
+  - Under P5, (5) is red deterministically: `data.projectId` is the suite's, so the client reads the suite's data.
+- The plan's rule "a row's expectation is changed only with the measured reason recorded" (`:122`) catches it, but the first P1 run's verify will then fail on a correct tree.
+- Fix (one edit to the P1 row and its verify): move (5) to P1's must-be-green set (`--passed-test "the hydrated pages never cross"`), with the reason that the hydrated client re-reads its own project's data, so P1 is a server-render leak. Keep (5) red for P2. Update VALIDATION `:46` to "plants P2, P5".
+
+**I-R1 (INFO).** The P1 interface still says "the first request's … reused"; as with P5, global setup's request primes the cache with the suite project. Tests (1) and (2) go red because the own token is missing, not because the other project's token is present. That is still a cross-project leak, and the reds still carry `answers crossed`. Say so in the P1 record, as 273-05 does for P5.
+
+**I-R2 (INFO).** Under P5, (6) is pinned green (`--passed-test "admits each admin to their own projects only"`). By reading, that holds: the landings and the 404s come from `namedProjectHandle`, which does not read the root data. But γ's `/admin/<B>` home renders with the suite project's root data under P5. Assert (6)'s γ-on-B check only on status and URL, not on project-specific content, or this pin will break.
+
+### Recommendation
+
+PASS. The plans will deliver RES-05 and SC1–SC3, with SC3's full run moved to 274. Applying W-R1 before execution is recommended (a one-line verify change in 273-03 Task 2 and one VALIDATION cell); otherwise the executor will meet it at the P1 run and use the plan's measured-reason procedure.

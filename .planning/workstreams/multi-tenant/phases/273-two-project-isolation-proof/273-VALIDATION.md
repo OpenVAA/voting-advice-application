@@ -43,7 +43,7 @@ created: 2026-12-21
 | RES-05 | SC2 | translation overrides (`APPNAME-` token) under bursts | E2E scratch test (2) | plants P1, P2, and **P3, whose real target it is** (P3 shares the scope that holds the overrides) | 03 |
 | RES-05 | SC2 | default locale under bursts | E2E scratch test (3) | plant P2 (P3 only through `lang`: `data-default-locale` is rendered from `event.locals`) | 03 |
 | RES-05 | SC2 | locale subset and its redirects under bursts | E2E scratch test (4) | plant P2 (P3 only through `lang`: `data-locales` is rendered from `event.locals`) | 03 |
-| RES-05 | SC2 | hydrated view in two parallel contexts | E2E scratch test (5) | plants P1, P2 | 03 |
+| RES-05 | SC2 | hydrated view in two parallel contexts | E2E scratch test (5) | plants P2, P5 (green under P1: hydration repairs the title from the client's own fetch) | 03 |
 | RES-05 | SC2 | `projectChoices` per caller in host mode (α, β, γ) | unit `layout.server.test.ts` | admin-shape filter dropped → α sees B | 04 |
 | RES-05 | SC2 | Admin App landing, γ in both, exact bare 404s cross-project (page and jobs API), tenant `/admin` 404 | E2E scratch test (6) | plant P4 (admission cached per user) | 04 |
 | RES-05 | SC2 | a ticket lands in its own project, its queue only, its admins' notices only, links on the central origin | E2E scratch test (7) | plant P5 (page project from an unkeyed cache) | 05 |
