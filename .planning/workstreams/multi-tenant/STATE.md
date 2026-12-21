@@ -3,7 +3,7 @@ gsd_state_version: 1.0
 milestone: v2.22
 milestone_name: Multi-Tenant Foundations
 status: executing
-stopped_at: "Phase 272 verified human_needed (6/6, no gaps; four operator items in 272-HUMAN-UAT.md); next: Phase 273"
+stopped_at: "Phase 273 planned (6 plans, plan check PASS after two revisions); next: execute Phase 273"
 last_updated: "2026-12-21T05:00:00.000Z"
 last_activity: 2026-12-21
 progress:
@@ -58,6 +58,8 @@ Last activity: 2026-12-21
 Progress: [██████████] 99%
 
 ## Accumulated Context
+
+- 2026-12-21: Phase 273 planned (6 plans in 6 waves, `phases/273-two-project-isolation-proof/`), plan check PASS after revisions 1 and 2. Operator answers 2026-12-21: S1 SC3's full single-mode run moves to Phase 274 (dated note at close); S2 all five planted leaks (P1 root-load cache, P2 locale memo, P3 shared i18n scope, P4 admission per user, P5 page project cache) each seen red, as patch files applied and reverted; S3 (b) `projectChoicesFor` unit test in host mode plus browser 404s. Host-mode preflight (H1 DB mapping, H2 served id, H3 unmapped host and central `/` 404) in the global setup's host branch; single mode unchanged. New opt-in `scratch-two-project-isolation` (projects `e2e-273-a`/`e2e-273-b`).
 
 - 2026-12-21: Phase 272 complete (`272-16-SUMMARY.md`). Bank-ID: the tenant signs an HS256 `state` `{v,o,p,f}` (600 s, HKDF subkey of `IDENTITY_CALLBACK_SERVER_SECRET`), authorizes with the one central `redirect_uri`; the central host (first `DEPLOYMENT_HOSTS` entry) relays at `/api/oidc/central-callback` after five checks; the tenant redeems the code (operator S1 (b)). Project-less Admin recovery on the central host in host mode (migration 00046, `account-access` `centralRecovery.ts`). `SMOKE_HOSTS` / `smoke_hosts`, `probe-hosted.mjs --host`, multi-project load check. Host-mode E2E harness (`PLAYWRIGHT_FRONTEND_HOST_MODE`, run-local `tenant_zone='localhost'`, `test_project_subdomain_set`) and two scratch projects. Hand-overs: to 273 the harness and the working central Admin link; to 274 the two scratch specs join the canonical suite; to the operator the Idura registration of the central callback, the 264 applies, the hosted push of 00046, optional `smoke_hosts`, the hosted third-subdomain bank-ID proof and a hosted multi-project load run. Follow-ups: nonce comparison and PKCE; the per-host rows threshold of the probe; `--host` in deploy.yml's probe.
 
