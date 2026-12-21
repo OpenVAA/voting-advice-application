@@ -1,0 +1,13 @@
+diff --git a/tests/scripts/e2e-run.sh b/tests/scripts/e2e-run.sh
+index c1b6d687e..4d6f551b0 100755
+--- a/tests/scripts/e2e-run.sh
++++ b/tests/scripts/e2e-run.sh
+@@ -1717,7 +1717,7 @@ set -m # job control: the background job gets its own process group, so the trap
+     unset OPENVAA_INSTANCE_DIR
+   fi
+   if [ "$FRONTEND_HOST_MODE" = true ]; then
+-    export PROJECT_RESOLUTION=host DEPLOYMENT_HOSTS=admin.localhost
++    export PROJECT_RESOLUTION=single DEPLOYMENT_HOSTS=admin.localhost
+   else
+     unset PROJECT_RESOLUTION DEPLOYMENT_HOSTS
+   fi
