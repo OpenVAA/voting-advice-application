@@ -2,10 +2,10 @@
 gsd_state_version: 1.0
 milestone: v2.20
 milestone_name: Voter App — Readiness for Production Release
-current_plan: 11
-status: ready_to_plan
-stopped_at: Phase 228 planned (13 plans, checked and revised 58296942c); executing
-last_updated: "2026-12-21T17:45:00Z"
+current_plan: 13
+status: verifying
+stopped_at: Phase 228 plans 01-13 done and pushed; phase verification pending
+last_updated: "2026-12-21T22:50:00Z"
 last_activity: 2026-12-21
 progress:
   total_phases: 13
@@ -22,9 +22,12 @@ progress:
 See: .planning/PROJECT.md (section "Current Milestone (workstream `voter-production`)")
 
 **Core value:** A reliable, well-tested VAA framework that developers can confidently extend, customize, and deploy for real elections.
-**Current focus:** Phase 228 executing (13 plans)
+**Current focus:** Phase 228 executed (13 of 13 plans); verification pending
 
 ## Current Position
+
+Phase: 228 (Analytics and Research Hooks) — EXECUTED, verification pending. Plan: 13 of 13 done. 228-01: privacy review approved inline written down, trackingId exception named in the analytics lens (2ca0c7d1a). 228-03: app-shared testConditions module, DynamicSettings member, strict stored member (54d99b806, 4e45ad1f4, 3d24a676b, b9bafc5fa). 228-02: resultsPreview_open/_close/_shown/_entity in the vocabulary, _entity sensitive, catalogue and posthog-read list (9fb475f16, 8a63aee18). 228-04: testCondition/trackingId envelope fields, relay stamps them on every kept non-pageview event, openvaa.testCondition/openvaa.trackingId in log and PostHog (ddef50a59, 70b262f33). 228-06: write-on-demand sessionStorage, researchSession, condition-aware mergeInitialAppSettings, per-variant notification localisation (e168cf484, d02e1aa47). 228-05: research fields in the browser batch under maySendEvents (ecb231e1e, bb3f86abf). 228-08: ResultsPreview sends the four events with page-life latches (9e8105669, d2069e71b). 228-07: app context research surface, SSR variant from the URL, survey {trackingId}, root layout afterNavigate applyResearchParams (e8e789d13, bf20f4f2f). 228-09: privacy lines for a test condition and a held trackingId, seven catalogues (620481340, 941131236). 228-10: docs and reactivity skill (d9ceded7c, 1dfc87fec). 228-11: hygiene, checklist, analytics lens, all local gates green, no fix (5c145b5ef). 228-12: throwaways red (228-throwaway-red-3, 228-throwaway-free-red) then green (228-throwaway 36, 228-throwaway-free 11) and parked (0de1255ac). 228-13: eight targeted runs green at their 227-close baselines (analytics-default-standalone 26, analytics-consent-free 5, a11y-smoke 26, voter-results-redraw 5, cold-entry-dataroot 5, voter-journey-mobile 1, voter-nominations 1, perm-show-feedback-survey chain 515/515), canonical delta 0; ANLT-01/ANLT-03 reworded per D-02/D-09, ANLT-01..03 complete; pushed. Human items: da/et/fr/lb privacy texts native review, screen-reader pass of the privacy lines, reload switch to the stored condition.
+Last activity: 2026-12-21
 
 Phase: 227 (Small Ports and Settings) — COMPLETE (227-VERIFICATION human_needed: 9/9 must-haves, PORT-01..06 evidenced, no gaps; human items: da/et/fr/lb copy review, screen-reader pass of the disabled election option and constituency status region, range labels at 320 px, operator confirmation of the accordion rule and of CONTESTANT_HOME_SHOWN_TIMEOUT). Plan: 11 of 11 done. 227-01: settings matching.distanceMetric, elections.fewNominationsWarning, questions.showQuestionNumber/showArgumentsInBasicInfo, customData.rangeLabels type, few-candidates rule (0708a4c1c, 04a817f17). 227-02: getNominationCounts, localizeRangeLabels, eight strings in seven catalogues (6f9eacc2b, 1be68fe4c, 5246259ae). 227-03: metric through a derived algorithm getter; voter context nominationCounts/electionsWithNominations; current-election rule (f5850866b, 8b9c595e8). 227-04: question number after the tag; pros and cons in the basic info (d0e9d2e1d, 1a29c2209, d4a70505d). 227-05: range labels in RankingInput/Display/Compare, default seed example, scoping guard entry (34b88db17, 192da4885, 33b17c358). 227-06: elections on offer by nominations, picker skipped with one, empty elections disabled with a note, election-picker warning (3acec1b16, 140afc002, d23785c94). 227-07: constituency-picker status region, results tabs without empty elections, results warning (aa31ee5a3, c07a9dd39). 227-08: perm-missing-nominations rewritten (2 tests, +1), CONTESTANT_HOME_SHOWN_TIMEOUT, election-picker throwaway parked (fc6925984, 02cfafaea, a94540326). 227-09: docs and skills (d82199ad7, 205dc15cd). 227-10: hygiene, checklist, gates green after the shared axe-scan fix (5ddb38bca). 227-11: base-dataset throwaway red in 227-throwaway-red-2 (tests 2, 4-8), green in 227-throwaway-2 (PORT-01: Generic AA One 51 % Manhattan, 41 % Euclidean), parked (a92f06025); 227-close-a11y-smoke, -voter-results-redraw, -cold-entry-dataroot, -voter-journey-mobile, -voter-nominations, -performance, -analytics-default-standalone, -analytics-consent-free and the -perm-contestant-nominations chain (878/878) green at their baselines; net delta +1 (perm-missing-nominations); PORT-01..06 marked complete.
 Last activity: 2026-12-21
@@ -65,7 +68,7 @@ Progress: [██████████] 100%
 ## Progress
 
 **Phases Complete:** 2 of 13
-**Current Plan:** 228-01 (Phase 228 planned: 13 plans in 9 waves; order 01,03,02,04,06,05,08,07,09,10,11,12,13); Phases 219-227 complete
+**Current Plan:** none (Phase 228 executed, verification pending; next Phase 229); Phases 219-227 complete
 
 ## Performance Metrics
 
@@ -223,4 +226,5 @@ The 2026-12-17 restack replayed the branch with `git rebase --onto`; the ranking
 **2026-12-20 (225-09):** 225-09 done: publishers' and developers' docs for matching.questionWeights and questions.autoAdvance, feature pages describe voter weights, component pages regenerated (QuestionWeightInput new); generate:docs, validate:links, format:check, lint chain and test:unit green; no E2E run, delta 0.
 **2026-12-20 (225-10):** 225-10 done: phase close; gates green with no fix, throwaway green in 225-throwaway-2 (413/413) and parked, five targeted runs green at 223-full counts, delta 0; WEIGHT-01..07 marked complete; pushed. Next: verify Phase 225, then Phase 226.
 **2026-12-21 (227-11):** 227-11 done: phase 227 executed; no product fix needed. Throwaway on voter-alliance red (227-throwaway-red-2) then green (227-throwaway-2) and parked; nine targeted projects green at their baselines, chain 878/878; PORT-01..06 complete; pushed. Verified 0790997b8 (human_needed 9/9). Next: Phase 228 discussion with Kalle.
-**Resume File:** .planning/workstreams/voter-production/phases/228-analytics-and-research-hooks/228-CONTEXT.md
+**2026-12-21 (228-13):** 228-13 done: phase 228 executed; no product fix needed. Eight targeted projects green at their 227-close baselines (chain 515/515), canonical delta 0; throwaways parked for Phase 229; ANLT-01..03 complete; pushed. Next: verify Phase 228.
+**Resume File:** .planning/workstreams/voter-production/phases/228-analytics-and-research-hooks/228-13-SUMMARY.md

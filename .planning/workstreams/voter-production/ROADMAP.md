@@ -474,10 +474,43 @@ Plans:
 **Depends on**: Phase 225, Phase 226 (the events describe their features). Opens with a privacy review of every new event and parameter
 **Requirements**: ANLT-01, ANLT-02, ANLT-03
 **Success Criteria** (what must be TRUE):
-  1. Weight changes and live-results views and opens are recorded as events listed in `events.schema.ts` and the relay allowlist, carry no entity names or scores, and a recorded privacy review approves them (L5)
+  1. Weight changes and live-results views and opens are recorded as events listed in `events.schema.ts` and the relay allowlist, carry no entity names or ids (the entity-open event carries the match score, as `results_ranked_entity` does), and a recorded privacy review approves them (L5)
   2. A research deployment defines test conditions, a `?testCondition=` parameter selects one as a settings variant, and the condition is recorded in analytics (L3)
-  3. A `trackingId` URL parameter is kept for the session, and the survey link has its `{trackingId}` and `{vaaSessionId}` placeholders filled in (L4)
-**Plans**: TBD
+  3. A `trackingId` URL parameter is kept for the session, and the survey link has its `{sessionId}` and `{trackingId}` placeholders filled in (L4)
+**Plans**: 13 plans
+
+Plans:
+
+**Wave 1**
+- [x] 228-01-PLAN.md — the privacy review Kalle approved inline, written down as `228-PRIVACY-REVIEW.md`; the approved trackingId exception named in the analytics review lens
+- [x] 228-03-PLAN.md — app-shared `testConditions` setting: name rule, own-key lookups, strict stored member whose variants the base schema validates
+
+**Wave 2** *(blocked on Wave 1 completion)*
+- [x] 228-02-PLAN.md — `resultsPreview_open` / `_close` / `_shown` / `_entity` in the event vocabulary (only `_entity` sensitive), catalogue rows, PostHog read script
+- [x] 228-04-PLAN.md — `testCondition` and `trackingId` batch-envelope fields; the relay stamps them on every kept non-pageview event; log and PostHog keys `openvaa.testCondition` / `openvaa.trackingId`
+- [x] 228-06-PLAN.md — write-on-demand session storage, the research session, condition-aware settings merge, per-variant notification localisation
+
+**Wave 3** *(blocked on Wave 2 completion)*
+- [x] 228-05-PLAN.md — the browser batch builder and tracking service send the research fields under the event send policy, within the byte cap
+- [x] 228-08-PLAN.md — `ResultsPreview` sends the four preview events, with page-life latches for `shown` and the auto-open
+
+**Wave 4** *(blocked on Wave 3 completion)*
+- [x] 228-07-PLAN.md — the app context applies `?testCondition=` / `?trackingId=` (SSR from the URL, kept for the tab after hydration), feeds tracking and the survey's `{trackingId}`; root layout `afterNavigate`
+
+**Wave 5** *(blocked on Wave 4 completion)*
+- [x] 228-09-PLAN.md — privacy page lines for an active test condition and a held trackingId, in seven catalogues
+
+**Wave 6** *(blocked on Wave 5 completion)*
+- [x] 228-10-PLAN.md — developers' research-hooks section, `testConditions` and `{trackingId}` in the settings docs, regenerated `ResultsPreview` page, reactivity skill
+
+**Wave 7** *(blocked on Wave 6 completion)*
+- [x] 228-11-PLAN.md — comment hygiene, invariants, review checklist, analytics lens and all local gates
+
+**Wave 8** *(blocked on Wave 7 completion)*
+- [x] 228-12-PLAN.md — two research-hooks throwaways (gated and consent-free) red, green and parked
+
+**Wave 9** *(blocked on Wave 8 completion)*
+- [x] 228-13-PLAN.md — targeted runs of eight projects, including the `perm-show-feedback-survey` chain, at their 227-close baselines; verification inputs; push
 
 ### Phase 229: Milestone Close
 **Goal**: The milestone is proven green end to end, accessible in the changed voter flows, and documented
@@ -507,5 +540,5 @@ Plans:
 | 225. Question Weights | v2.20 | 10/10 | Complete | 2026-12-20 |
 | 226. Live Top Results | v2.20 | 8/8 | Complete | 2026-12-20 |
 | 227. Small Ports and Settings | v2.20 | 11/11 | Complete | 2026-12-21 |
-| 228. Analytics and Research Hooks | v2.20 | 0/TBD | Not started | - |
+| 228. Analytics and Research Hooks | v2.20 | 13/13 | Executed, verification pending | 2026-12-21 |
 | 229. Milestone Close | v2.20 | 0/TBD | Not started | - |

@@ -100,9 +100,9 @@
 
 ### Analytics and research (ANLT)
 
-- [ ] **ANLT-01**: Weight changes and live-results views and opens are analytics events. They are in `events.schema.ts` and the relay allowlist, carry no entity names or scores, and pass a privacy review (L5).
-- [ ] **ANLT-02**: A research deployment can define test conditions that a `?testCondition=` parameter selects as setting variants. The condition is recorded in analytics (L3).
-- [ ] **ANLT-03**: A `trackingId` URL parameter is kept for the session. `{trackingId}` and `{vaaSessionId}` placeholders are filled in the survey link (L4).
+- [x] **ANLT-01**: Weight changes and live-results views and opens are analytics events. They are in `events.schema.ts` and the relay allowlist, carry no entity names or ids (the entity-open event carries the match score, as `results_ranked_entity` does), and pass a privacy review (L5).
+- [x] **ANLT-02**: A research deployment can define test conditions that a `?testCondition=` parameter selects as setting variants. The condition is recorded in analytics (L3).
+- [x] **ANLT-03**: A `trackingId` URL parameter is kept for the session. `{sessionId}` and `{trackingId}` placeholders are filled in the survey link (L4).
 
 ### Milestone close (CLOSE)
 
@@ -183,9 +183,9 @@
 | PORT-04 | Phase 227 | Complete |
 | PORT-05 | Phase 227 | Complete |
 | PORT-06 | Phase 227 | Complete |
-| ANLT-01 | Phase 228 | Pending |
-| ANLT-02 | Phase 228 | Pending |
-| ANLT-03 | Phase 228 | Pending |
+| ANLT-01 | Phase 228 | Complete |
+| ANLT-02 | Phase 228 | Complete |
+| ANLT-03 | Phase 228 | Complete |
 | CLOSE-01 | Phase 229 | Pending |
 | CLOSE-02 | Phase 229 | Pending |
 | CLOSE-03 | Phase 229 | Pending |
