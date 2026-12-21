@@ -65,6 +65,7 @@ The table lists every key path of `DynamicSettings` with its default in `dynamic
 | `entities.hideIfMissingAnswers.candidate`                  | `true`                                     | boolean                                                                                |
 | `entities.hideIfMissingAnswers.organization`               | `false`                                    | boolean                                                                                |
 | `entities.showAllNominations`                              | `true`                                     | boolean                                                                                |
+| `matching.distanceMetric`                                  | `'manhattan'`                              | `manhattan` or `euclidean`                                                             |
 | `matching.minimumAnswers`                                  | `5`                                        | number                                                                                 |
 | `matching.organizationMatching`                            | `'impute'`                                 | `none`, `answersOnly` or `impute`                                                      |
 | `matching.questionWeights`                                 | `'none'`                                   | `none`, `half-normal-double`, `normal-double` or a list of `{ weight, label? }`        |
@@ -80,7 +81,9 @@ The table lists every key path of `DynamicSettings` with its default in `dynamic
 | `questions.resultsPreview.initiallyOpen`                   | `true`                                     | boolean; `true` opens by itself once `minAnswers` is reached                           |
 | `questions.resultsPreview.minAnswers`                      | none                                       | number; unset or lower uses `matching.minimumAnswers`                                  |
 | `questions.resultsPreview.numResults`                      | `3`                                        | number, 1 to 10                                                                        |
+| `questions.showArgumentsInBasicInfo`                       | `false`                                    | boolean; Voter App only                                                                |
 | `questions.showCategoryTags`                               | `true`                                     | boolean                                                                                |
+| `questions.showQuestionNumber`                             | `false`                                    | boolean; both apps                                                                     |
 | `questions.showResultsLink`                                | `true`                                     | boolean                                                                                |
 | `results.cardContents.candidate`                           | `['submatches']`                           | array of `submatches` or a question object                                             |
 | `results.cardContents.organization`                        | `['children']`                             | array of `submatches`, `children` or a question object                                 |
@@ -89,6 +92,9 @@ The table lists every key path of `DynamicSettings` with its default in `dynamic
 | `results.showFeedbackPopup`                                | `180`                                      | seconds                                                                                |
 | `results.showSurveyPopup`                                  | `500`                                      | seconds                                                                                |
 | `elections.disallowSelection`                              | `false`                                    | boolean                                                                                |
+| `elections.fewNominationsWarning.showIn`                   | `['results', 'picker']`                    | array of `results`, `picker`; `[]` shows the warning nowhere                           |
+| `elections.fewNominationsWarning.thresholds.candidate`     | none                                       | integer ≥ 1; warns below it; unset never warns                                         |
+| `elections.fewNominationsWarning.thresholds.organization`  | none                                       | integer ≥ 1; warns below it; unset never warns                                         |
 | `elections.showElectionTags`                               | `true`                                     | boolean                                                                                |
 | `elections.startFromConstituencyGroup`                     | none (`undefined`)                         | constituency group id                                                                  |
 | `access.contestantApp`                                     | `true`                                     | boolean                                                                                |

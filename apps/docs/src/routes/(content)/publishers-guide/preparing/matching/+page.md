@@ -75,7 +75,7 @@ Both Euclidean and Manhattan distance metrics ignore possible correlations of VA
 
 </ResearchQuote>
 
-The application uses the commonly used Manhattan or ‘city block’ metric. The matching algorithm also supports other metrics, but changing the metric requires a change to the application’s source code.
+By default, the application uses the commonly used Manhattan or ‘city block’ metric. A project can choose between Manhattan and Euclidean distance with the `matching.distanceMetric` setting, `manhattan` (the default) or `euclidean`; see [App settings](/publishers-guide/app-settings). The matching algorithm also supports a directional metric, but it is not offered as a setting.
 
 If you’re unsure, it’s best not to change the metric.
 
