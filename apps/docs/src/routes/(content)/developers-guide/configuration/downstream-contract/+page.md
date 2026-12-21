@@ -187,7 +187,7 @@ Rebuild without the variable before using the build output for anything else. Th
 ```bash
 PLAYWRIGHT_DOWNSTREAM_FIXTURE=1 tests/scripts/e2e-run.sh \
   --run-dir tests/e2e-runs/<new run name> --no-db-reset --no-watch \
-  --project scratch-downstream-fixture
+  --project downstream-fixture
 ```
 
 It opens the page from its navigation entry, compares the projects and pending tasks the page shows with the ones the same RPCs answer the admin, checks the Finnish texts, the project selection's links, the named action signed in and signed out, a 404 for an unknown page and the static asset, and scans the page with axe in the light and dark themes.

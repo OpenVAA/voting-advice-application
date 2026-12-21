@@ -3,7 +3,7 @@
 A production OpenVAA has three parts:
 
 - **The frontend on AWS.** The SvelteKit app is built into a Node container from [`apps/frontend/Dockerfile`](https://github.com/OpenVAA/voting-advice-application/blob/main/apps/frontend/Dockerfile) and runs as an ECS service behind a load balancer and a CloudFront distribution, in an AWS account of your own. Terraform under [`infra/`](https://github.com/OpenVAA/voting-advice-application/tree/main/infra) writes every resource of it.
-- **The backend**, a hosted [Supabase](https://supabase.com/) project: the database, Auth, Storage and the four Edge Functions. You create the project by hand; the Supabase Terraform module imports it and writes its auth and API settings and its function secrets.
+- **The backend**, a hosted [Supabase](https://supabase.com/) project: the database, Auth, Storage and the five Edge Functions. You create the project by hand; the Supabase Terraform module imports it and writes its auth and API settings and its function secrets.
 - **The deploy pipeline**, [`.github/workflows/deploy.yml`](https://github.com/OpenVAA/voting-advice-application/blob/main/.github/workflows/deploy.yml). A run asks a GitHub environment's required reviewer twice. Once the first review is approved it builds one commit and plans the AWS root, printing the plan in the run's summary; once the second is approved, with that plan on screen, it pushes the migrations and the functions, applies the AWS root, refusing a plan that differs from the one shown, and, for a deployment that opts in, runs a smoke test against the deployed site.
 
 One AWS account can host more than one deployment: each is an entry of a deployment map, with its own roles, image repository, roots and branches. [Adding a deployment from a downstream repository](#adding-a-deployment-from-a-downstream-repository) adds one beside an existing deployment.
@@ -122,7 +122,7 @@ node_modules/.bin/supabase functions deploy --project-ref "$REF" --workdir "$W"
 echo "deploy_exit=$?"
 ```
 
-When the direct host does not resolve from your workstation, use the session pooler on port 5432 with the user `postgres.<project-ref>`, never port 6543 ([Step 15](https://github.com/OpenVAA/voting-advice-application/blob/main/infra/envs/staging/supabase/README.md#step-15-the-connection-psql-uses)). The migrations create both storage buckets, `public-assets` (public) and `private-assets` (private), with their policies, so no bucket is created by hand; observed on staging, 2026-11-11, after the push. The CLI deploys each function with the `verify_jwt` its block of `config.toml` sets: `identity-callback` and `account-access` run without JWT verification, `send-email` with it. Observed on staging, 2026-11-11: the Management API listed the three functions `ACTIVE`, `verify_jwt` false for the first two; and with `account-access` so deployed, a `check-code` call carrying the anon key in `apikey` alone, with no `Authorization` header and no user token, reached the function and was answered 200 ([Step 16](https://github.com/OpenVAA/voting-advice-application/blob/main/infra/envs/staging/supabase/README.md#step-16-the-migrations), [Step 17](https://github.com/OpenVAA/voting-advice-application/blob/main/infra/envs/staging/supabase/README.md#step-17-the-functions), [Observations](https://github.com/OpenVAA/voting-advice-application/blob/main/infra/envs/staging/supabase/README.md#observations)). [Edge Functions](/developers-guide/backend/edge-functions) describes each function.
+When the direct host does not resolve from your workstation, use the session pooler on port 5432 with the user `postgres.<project-ref>`, never port 6543 ([Step 15](https://github.com/OpenVAA/voting-advice-application/blob/main/infra/envs/staging/supabase/README.md#step-15-the-connection-psql-uses)). The migrations create both storage buckets, `public-assets` (public) and `private-assets` (private), with their policies, so no bucket is created by hand; observed on staging, 2026-11-11, after the push. The CLI deploys each function with the `verify_jwt` its block of `config.toml` sets: `identity-callback`, `account-access` and `support-notify` run without JWT verification, `send-email` and `contestant-admin` with it; the database alone calls `support-notify`, with a service-role key the function checks itself. Observed on staging, 2026-11-11: the Management API listed the three functions `ACTIVE`, `verify_jwt` false for the first two; and with `account-access` so deployed, a `check-code` call carrying the anon key in `apikey` alone, with no `Authorization` header and no user token, reached the function and was answered 200 ([Step 16](https://github.com/OpenVAA/voting-advice-application/blob/main/infra/envs/staging/supabase/README.md#step-16-the-migrations), [Step 17](https://github.com/OpenVAA/voting-advice-application/blob/main/infra/envs/staging/supabase/README.md#step-17-the-functions), [Observations](https://github.com/OpenVAA/voting-advice-application/blob/main/infra/envs/staging/supabase/README.md#observations)). [Edge Functions](/developers-guide/backend/edge-functions) describes each function.
 
 **The bootstrap.** The script `infra/scripts/bootstrap.sql`, not the account-level root `infra/bootstrap`, writes the rows a deployment needs that no migration can write: the account, the project named by `PUBLIC_PROJECT_ID` and its settings row, the two `storage_config` rows the storage cleanup reads, `behind_cloudflare` and, when `BOOTSTRAP_ACCESS_CALLER_MAX` is set, the per-caller limit of `account-access`. It takes its values from the shell, and [Bootstrap](/developers-guide/configuration/environmental-variables#bootstrap) lists each `BOOTSTRAP_*` variable with its default. `BOOTSTRAP_CANDIDATE_REGISTRATION_MODES` names the modes by which a candidate may claim an invitation, any of `identity_provider`, `email` and `code`; without it no candidate invitation can be claimed, and it sets the deployment's default, which a project takes into its settings row when it is created, so set it on the first run. An invitation mailed to a candidate needs `email`. `BOOTSTRAP_DEFAULT_LOCALE` is the project's default locale, the one the frontend serves without a URL prefix: the script writes it as the project's `default_locale`, `en` when it is not set. It can be any locale of `supportedLocales` that the project offers, and it can be changed later while the app runs, without a rebuild (see [Supported locales](/developers-guide/localization/supported-locales#changing-a-projects-locales)). Like the registration modes, it is written only into a project the script creates, so set it on the first run. Read the server's seven logging settings first, because a server that logs the parameters of a statement would log the secret key ([Step 19](https://github.com/OpenVAA/voting-advice-application/blob/main/infra/envs/staging/supabase/README.md#step-19-the-servers-logging-settings)). In the same shell:
 
@@ -342,6 +342,37 @@ A downstream repository, such as a private mirror for one election, deploys its 
 
 A deployment without environments has no reviewer gate: any writer of its repository can push its deploy branch, and its secrets reach every workflow there. [`infra/README.md` § Accepted risks](https://github.com/OpenVAA/voting-advice-application/blob/main/infra/README.md#accepted-risks) lists that and what IAM cannot scope between two deployments in one account.
 
+The application code of such a repository follows the same rule. It adds Admin App pages, navigation entries, message namespaces, the `ext` member of the stored settings, static assets, the Admin App's project selection and its `instance/staticSettings.json` as files under `instance/` only, never by editing an upstream file, so a merge of upstream never conflicts with them. [Downstream contract](/developers-guide/configuration/downstream-contract) lists each place a downstream adds to, the upstream modules it may import and the rules each place is held to.
+
+## Upgrading a single-project deployment
+
+A deployment that serves one project, whose database ends at migration `00037`, upgrades in the three steps every deploy takes, in this order:
+
+1. **Push the migrations** `00038` to `00046`, with `infra/scripts/push-migrations.sh` as in [The Supabase project](#the-supabase-project), or through the pipeline's confirmed push. The earlier migrations are not changed, so the database takes only these nine.
+2. **Deploy the functions**, all five with one `supabase functions deploy`. `support-notify` is new, and is deployed without JWT verification, as its block of `config.toml` sets.
+3. **Deploy the image** of the new commit.
+
+A run of [the deploy pipeline](#the-deploy-pipeline) takes the three steps in that order. Nothing is set: no Terraform input, function secret, task variable, `.env` key, deployment setting or `project_domains` row, and the bootstrap is not run again. The new inputs `tenant_zone`, `central_host_label` and `mail_reply_to` are optional, and while `tenant_zone` is unset the task's environment and the function secrets are what they were. The deployment stays in `single` mode on its `PUBLIC_PROJECT_ID`; do not add a host to the project as part of the upgrade.
+
+**The one file a deployment may have to edit.** An `instance/staticSettings.json` that sets `dataAdapter` or `publisherLogo` fails the build with an error naming the key, because neither is a static setting: the page size is the frontend's `SUPABASE_PAGE_SIZE`, and the logo is the project's `publisherLogo`, stored per project ([App customization](/developers-guide/configuration/app-customization)). Remove the key, and set the project's logo in its settings.
+
+**What the project's users see change:**
+
+- **Contact support** opens the in-app support form, which files a ticket, in place of a `mailto:` link, and the Admin App has a Support page listing the tickets ([Admin app § Support](/developers-guide/admin-app#support)). A ticket is mailed to the administrators who opt in and to the project's explicit contact; with neither, it waits on the Support page with no notice sent.
+- **Locale prefixes.** A URL prefixed with the project's default locale, or with a locale the project does not offer, is redirected (307) to the unprefixed URL, and `<html>` carries `data-default-locale` and `data-locales` ([Supported locales](/developers-guide/localization/supported-locales#a-projects-default-and-offered-locales)). A project with no stored locale list offers every supported locale, so only its default's prefix redirects.
+- **The logo.** The header shows the project's stored `publisherLogo`, or the OpenVAA logo when it has none.
+- **Analytics.** Every event carries the project the server serves and the request's host ([Analytics](/developers-guide/configuration/analytics#event-catalogue)).
+- **Edge Function logs.** Every line the mailing functions write is one JSON object, so a log query written for the earlier lines needs changing ([Edge Functions § Logs](/developers-guide/backend/edge-functions#logs)).
+- **Mail.** The sender and the Reply-To stay as they were until the project sets a display name (`mail.senderName`) or an explicit contact, or the deployment sets `MAIL_REPLY_TO` ([Email § Sender and reply-to](/developers-guide/backend/email#sender-and-reply-to)).
+- **An archived project** refuses feedback. An active or suspended project takes it as before.
+
+## Resolution modes
+
+The frontend server and the four mailing Edge Functions choose the project they serve in one of two modes ([Environment variables § Project resolution](/developers-guide/configuration/environmental-variables#project-resolution)):
+
+- **`single`**, the default: every request is served for the one project `PUBLIC_PROJECT_ID` names, on the deployment's `ORIGIN`. Nothing is set for it, the server looks up no host, and the project needs no `project_domains` row. A deployment that leaves `tenant_zone` unset runs in this mode.
+- **`host`**: each request's project is looked up from its host, and every project with a verified primary host under the deployment's `tenant_zone` is served on its own subdomain. Setting `tenant_zone` turns it on, as the next two sections describe.
+
 ## Serving a tenant zone
 
 A deployment serves one domain. With the optional input `tenant_zone`, a name strictly under that domain such as `vaa.<domain>`, the same service also answers for every subdomain of the zone: the viewer certificate, the distribution and the hosted zone gain one wildcard name, and a CloudFront Function writes the host the viewer asked for into `x-forwarded-host`, replacing whatever the viewer sent under that name. The hosted project's redirect list gains the confirm page on one wildcard host, `https://*.<tenant_zone>/auth/confirm` with or without one locale prefix, so a new subdomain needs no settings change. The input is unset by default, and a deployment that leaves it unset is unchanged.
@@ -380,7 +411,28 @@ The module input `central_host_label`, `admin` by default, is the label of the c
 
 **Shared between projects.** The rate limit of client error reports and the analytics queue are one per task, shared by every project the task serves; neither carries project data.
 
-A deployment that leaves `tenant_zone` unset is unchanged: its task carries `ORIGIN` and `PUBLIC_PROJECT_ID` as before, and the server runs in `single` mode on that one project.
+Without `tenant_zone` the deployment runs in `single` mode ([Resolution modes](#resolution-modes)).
+
+### Adding a project on a subdomain
+
+In host mode a new project is served on its own subdomain of the tenant zone without a Terraform apply, a function secret or a change to the redirect list. In the shell of [The Supabase project](#the-supabase-project), with the migrations pushed and the zone stored by the deployment step:
+
+1. **Create the project** with the project step, `infra/scripts/bootstrap-project.sql`, and the new project's variables. `BOOTSTRAP_PROJECT_SUBDOMAIN` is one DNS label, not reserved and not taken; `BOOTSTRAP_PROJECT_LOCALES` is optional and, when set, must hold the default locale. The script refuses a label without a stored tenant zone and leaves a project that exists as it is.
+
+   ```bash
+   export PUBLIC_PROJECT_ID=<a new uuid>
+   export BOOTSTRAP_PROJECT_NAME=<the project's name>
+   export BOOTSTRAP_PROJECT_SUBDOMAIN=<the label>
+   export BOOTSTRAP_DEFAULT_LOCALE=<the project's default locale>
+   export BOOTSTRAP_PROJECT_LOCALES=<the locales it offers, comma-separated>
+   psql -X -f infra/scripts/bootstrap-project.sql; echo "project_exit=$?"
+   ```
+
+2. **Give it its first administrator**: create the user in the dashboard with the address confirmed at creation, then run `infra/scripts/grant-project-admin.sql` with `ADMIN_EMAIL` and the same `PUBLIC_PROJECT_ID`, as in [The first administrator](#the-supabase-project).
+
+The label under the zone is written as the project's primary host, and verified when it is written. The server serves it within 10 s ([How soon a change in the domains is served](#serving-several-projects-host-mode)), and the Edge Functions serve the project from then on, mailing its Contestant App links on that host. The project is created closed to voters unless `BOOTSTRAP_OPEN_FOR_VOTERS` is `true`.
+
+A global or account admin can create the project from an admin UI instead, with the admin writer's `createProject` and a subdomain ([Admin app § Project administration](/developers-guide/admin-app#project-administration)). The Admin App ships no screen for it; a deployment builds one as a [downstream page](/developers-guide/admin-app#downstream-pages).
 
 ### Bank-ID sign-in in host mode
 

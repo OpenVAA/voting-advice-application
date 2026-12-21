@@ -31,4 +31,4 @@ OPENVAA_INSTANCE_DIR="$PWD/tests/downstream-fixture/instance" yarn workspace @op
 
 After a build with the fixture, rebuild without the variable before using the build output for anything else.
 
-To serve it, start the dev server with `OPENVAA_INSTANCE_DIR` naming `tests/downstream-fixture/instance`; the page is then at `/admin/ext/overview`. The E2E wrapper does this for the fixture's own scratch project; see `tests/tests/specs/_scratch/README.md`.
+To serve it, start the dev server with `OPENVAA_INSTANCE_DIR` naming `tests/downstream-fixture/instance`; the page is then at `/admin/ext/overview`. The E2E wrapper does this for the fixture's own opt-in project `downstream-fixture` (`tests/tests/specs/admin/downstream-fixture.spec.ts`); see its row among the opt-in projects of the inventory in `tests/README.md`.
