@@ -11,7 +11,7 @@ Plan 274-01's first task reads this file and records the answers under "Answers 
 
 **Hard to reverse, and therefore stop items wherever they appear:** a rebase of the branch (force-push of PR #960, possible renumbering, every gate and the full run again); any hosted migration push or hosted deploy (staging is at `00025`); an edit of `CLAUDE.md` without the operator's word. Every ★ answer is reversible: the phase adds no migration, changes no product source file, and its upgrade proof is undone by `yarn db:reset`.
 
-References: `274-RESEARCH.md` (F1–F14, D1–D6, S1–S8, P1–P14, A1–A9, Q1–Q7), `274-CONTEXT.md` (D-01–D-23). Plans: 01 this round and the SC4 record; 02 the canonical move of the four scratch specs; 03 docs and the `components` skill; 04 gates, `database` skill counts and listings on the final tip; 05 the local upgrade proof from v2.21; 06 the full single-mode run on the upgraded database (orchestrator); 07 opt-in runs, plants P1–P4, SC4 re-check and records (orchestrator).
+References: `274-RESEARCH.md` (F1–F14, D1–D6, S1–S8, P1–P14, A1–A9, Q1–Q7), `274-CONTEXT.md` (D-01–D-23). Plans: 01 this round and the SC4 record; 02 the canonical move of the four scratch specs; 03 docs, the docs-site run commands and the `components` skill; 04 `database` skill counts, Terraform and the overlay build, gates and listings on the final tip; 05 the local upgrade proof from v2.21; 06 the full single-mode run on the upgraded database (orchestrator); 07 opt-in runs, plants P1–P4, SC4 re-check and records (orchestrator).
 
 ---
 
@@ -162,7 +162,7 @@ The upgraded database has no `seed.sql` rows (a hosted deployment has none), whi
 
 ### Q8. Plan count and waves
 
-- [ ] ★ **Seven plans in six waves** (D-22): the gates move before the upgrade because they need a reset database and the full run needs the upgraded one.
+- [ ] ★ **Seven plans in seven sequential waves** (D-22, Revision 1): the gates move before the upgrade because they need a reset database and the full run needs the upgraded one; 274-03 follows 274-02 because both work in one tree.
 - [ ] The research's five plans in four waves.
   - Change: 274-04's gates and 274-06's run merge into a single close plan with the gates first on a reset database, then the upgrade proof made again before the run. Not stop.
 

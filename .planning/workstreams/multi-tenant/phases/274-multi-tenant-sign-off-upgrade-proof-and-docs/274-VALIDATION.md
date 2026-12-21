@@ -9,7 +9,7 @@ created: 2026-12-21
 
 # Phase 274 — Validation Strategy
 
-> Per-phase validation contract. Source: `274-RESEARCH.md` § Validation Architecture and § Test strategy, brought in line with plans 274-01 to 274-07 and `274-OPERATOR-ROUND.md` (S1, S2, S5, S6 answered by the operator on 2026-12-21; S3, S4, S7, S8 at ★, revisable; every other item at ★).
+> Per-phase validation contract (Revision 1 applied: `274-PLAN-CHECK.md`; seven sequential waves). Source: `274-RESEARCH.md` § Validation Architecture and § Test strategy, brought in line with plans 274-01 to 274-07 and `274-OPERATOR-ROUND.md` (S1, S2, S5, S6 answered by the operator on 2026-12-21; S3, S4, S7, S8 at ★, revisable; every other item at ★).
 
 ## Test Infrastructure
 
@@ -44,11 +44,11 @@ created: 2026-12-21
 | CLOSE-02 | SC2 | one full single-mode run green, 1199 = `E2E-EXPECTED.json` + 0, titles equal the tip's `--list` (and `776c54572`'s) | E2E full + evidence + verdict + per-project `node -e` | — | 06 |
 | CLOSE-02 | SC2 | the two-project host-mode spec green | E2E opt-in `two-project-isolation` (FE) | — | 07 |
 | CLOSE-02 | SC2 | the canonical two-project spec keeps its teeth | E2E plant runs | P1–P4 each red in 273's tests with 273's failure texts | 07 |
-| CLOSE-03 | SC3 | no setting change: one `deployment.env` (same `sha256`), the tip's env-name check passes on it, no host-mode variable | scripted | — | 05 |
-| CLOSE-03 | SC3 | no difference outside the allowlist committed before observation | `upgrade/compare.sh before after` exit 0 | `UNLISTED` → hand back | 05 |
+| CLOSE-03 | SC3 | no setting change: one `deployment.env` and one `functions.env` (v2.21's key sets, same `sha256` before and after), no host-mode variable; the functions serve the fresh project (`call` line) | scripted | — | 05 |
+| CLOSE-03 | SC3 | no difference outside the allowlist committed before observation; v2.21's columns of settings and project unchanged, added columns at A9's defaults; v2.21's functions shown served before (`support-notify` absent), the tip's after | `upgrade/compare.sh before after` exit 0 | `UNLISTED` → hand back | 05 |
 | CLOSE-03 | SC3 | no `project_domains` row; single mode serves the pinned project on any host | snapshot `project-domains-count.txt` = 0; `/` on `anything.localhost` | — | 05 |
-| CLOSE-03 | SC3 | the real downstream builds unchanged; Terraform single-mode cases | overlay build; `terraform-checks.sh test-modules` or cited defaults | — | 05 |
-| CLOSE-03 | SC3 | behaviour by the suite on the upgraded database | the full run of 06 on that database (bridge `after-bridge` = `after`) | — | 06 |
+| CLOSE-03 | SC3 | the real downstream builds unchanged; Terraform single-mode cases | overlay build; `terraform-checks.sh test-modules` or cited defaults | — | 04 |
+| CLOSE-03 | SC3 | behaviour by the suite on the upgraded database | the full run of 06 on that database (bridge writes named; NULL-column count; `after-bridge` = `after`) | — | 06 |
 | (SC4) | SC4 | base `1fe3f8ec2`, PR #960, migrations vs v2.20/v2.21, XC-4/SRV-1/XC-56 | git + REST | — | 01, re-check 07 |
 
 ## E2E runs (operator E2E policy, 2026-12-18; S5 of 2026-12-21)
@@ -70,6 +70,11 @@ Host flags below: **F** = `FRONTEND_PORT=5173 PLAYWRIGHT_FRONTEND_HOST_MODE=1`; 
 | `274-07-downstream-fixture` | `PLAYWRIGHT_DOWNSTREAM_FIXTURE=1` | reset | 11 green | 07 |
 | `274-07-edge-host-mode` | `FRONTEND_PORT=5173 PLAYWRIGHT_EDGE_HOST_MODE=1` | reset | 6 green, `edge_mode=host` | 07 |
 | `274-07-consent-free` | `PLAYWRIGHT_ANALYTICS_STANDALONE=1 ANALYTICS_PROVIDER=log ANALYTICS_CONSENT_MODE=free` (wrapper resets) | reset by the wrapper | 7 green | 07 |
+
+Every plant run: `wrapper-exit` 1 and `exit` 1; the texts that count as a plant's reach for (6)/(7) are fixed in the SUMMARY before the first plant run, and a timeout never counts.
+
+| Plant run | Flags, project, plant | Database | Expected | Plan |
+|---|---|---|---|---|
 | `274-07-p1-root-load-cache-red` | FE, P1 | reset | (1), (2) red with `answers crossed`; (0), (3), (4), (5) green; (6), (7) predicted green | 07 |
 | `274-07-p2-locale-memo-red` | FE, P2 | reset | (3), (4) red with `answers crossed`; (2), (5) red; (0), (1) green; (6), (7) predicted green | 07 |
 | `274-07-p3-shared-i18n-scope-red` | FE, P3 | reset | (2) red with `answers crossed`, crossed count > 0; (3)–(5) may go red only through `lang`; (0), (1) green; (6), (7) predicted green | 07 |
@@ -81,7 +86,7 @@ A predicted green that goes red is read before the run is judged: the plant's ow
 
 - [ ] `tmp/274-02-list/before-*.titles` written before the move — 274-02 Task 1
 - [ ] the three address-prefix expectations in `invitationConstants.test.ts`, red first — 274-02 Task 1
-- [ ] `tmp/274-04-list/tip-default.txt` and `base-776c54572-default.txt` — 274-04 Task 2
+- [ ] `tmp/274-04-list/tip-default.txt` and `base-776c54572-default.txt` (whole-tree extraction) — 274-04 Task 3
 - [ ] `upgrade/ALLOWLIST.md`, `upgrade/snapshot.sh`, `upgrade/compare.sh`, committed before any stack step of the proof — 274-05 Task 1
 
 ## Manual-Only Verifications
@@ -97,15 +102,15 @@ A predicted green that goes red is read before the run is judged: the plant's ow
 | Id | Assumption | Settled by | Fallback |
 |---|---|---|---|
 | A1 | The full run takes 75–90 min here | 274-06's first attempt | none; the phase takes longer |
-| A2 | Titles at `776c54572` equal the tip's | 274-04 Task 2 | each difference explained by a commit before the reference is accepted |
+| A2 | Titles at `776c54572` equal the tip's | 274-04 Task 3 | each difference explained by a commit before the reference is accepted |
 | A3 | `db reset --no-seed` at 00037 then `migration up` reproduce a hosted `db push` upgrade | 274-05 (`migration list` 37 then 46) | hand back |
-| A4 | A worktree with no slot shares the `openvaa-local` volume, and the edge runtime serves the starting checkout's functions | 274-05 Task 2 (`migration list` 46 from the worktree before its reset) | hand back |
+| A4 | A worktree with no slot shares the `openvaa-local` volume, and the edge runtime serves the starting checkout's functions | 274-05 Task 2 (`migration list` 46 from the worktree before its reset; `support-notify` absent before, present after) | hand back |
 | A5 | v2.21's dev-seed `--project-id` fills a bootstrapped non-default project | 274-05 Task 2 | seed with the template's own project and record it |
 | A6 | No spec sweeps `seed_` rows, so the scratch deployment's data does not disturb the full run | 274-06 Task 1 grep; the run | remove the deployment's project before the run (recorded; the database is still the upgraded one) |
-| A7 | The tip builds with `deploy-nuortenvaalikone`'s overlay unchanged | 274-05 Task 3 | a CLOSE-03 finding: hand back |
+| A7 | The tip builds with `deploy-nuortenvaalikone`'s overlay unchanged | 274-04 Task 2 | a CLOSE-03 finding: hand back |
 | A8 | The three prefixes join `INVITATION_ADDRESS_PREFIXES` without a clash | 274-02 Task 1 unit test | only the downstream prefix (D3's alternative) |
 | A9 | The milestone audit treats 264 and 269 as Known Gaps needing the operator's choice | after 274 (not planned) | — |
-| A10 | `seed.sql` applied to the upgraded database adds the suite's local fixtures without changing the deployment's rows | 274-06 Task 1 (`after-bridge` = `after`) | U1's alternative (274-05 resets with the seed) |
+| A10 | `seed.sql` applied to the upgraded database adds the suite's local fixtures without changing the deployment's rows (its two `DO UPDATE`s write equal values; its `UPDATE auth.users` finds no NULL column on the deployment's users) | 274-06 Task 1 (NULL count; `after-bridge` = `after`) | U1's alternative (274-05 resets with the seed) |
 
 ## Validation Sign-Off
 

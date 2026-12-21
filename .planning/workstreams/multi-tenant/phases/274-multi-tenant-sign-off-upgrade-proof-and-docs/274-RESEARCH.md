@@ -726,7 +726,7 @@ No new dependency. Playwright and vitest as installed; Supabase CLI 3.3.0 (`node
 | A8 | `e2e-273-` and `central-recovery-` can join `INVITATION_ADDRESS_PREFIXES` without a prefix clash | D3 | The unit test fails | `invitationConstants.test.ts` |
 | A9 | GSD's `audit-open`/`roadmap.analyze` treat 264 (`gaps_found`) and 269 (open) as blocking items needing an operator choice | F14 | Close mechanics differ | Running the audit after 274 |
 
-## Open Questions (★ = recommended)
+## Open Questions (RESOLVED: each settled at its ★ in `274-CONTEXT.md` D-01–D-23 and `274-OPERATOR-ROUND.md`)
 
 - **Q1 Directory for the host-mode specs.** ★ `specs/host-mode/`. Alternatively `specs/ops/`, beside `edge-host-mode`.
 - **Q2 Keep `_scratch/README.md`?** ★ Yes, with an empty table. The policy outlives the milestone.
