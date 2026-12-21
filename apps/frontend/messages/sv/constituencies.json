@@ -1,5 +1,9 @@
 {
   "constituencies": {
+    "fewNominations": {
+      "candidate": "{election}: endast ett fåtal kandidater ställer upp i {constituency}.",
+      "organization": "{election}: endast ett fåtal partier ställer upp i {constituency}."
+    },
     "multipleGroupsInfo": "Det finns flera grupper av valkretsar i dessa val. Välj din valkrets från en av grupperna.",
     "noElectionHeld": "Inget av valen hålls i den valda valkretsen. Välj en annan för att fortsätta.",
     "selectionRequired": "Välj din valkrets för att fortsätta.",

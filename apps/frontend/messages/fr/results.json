@@ -64,6 +64,10 @@
         }
       ]
     },
+    "fewNominations": {
+      "candidate": "Ces résultats ne comprennent que quelques candidat·es. Lisez-les avec prudence : ils ne donnent peut-être pas une image complète de l’ensemble des candidatures à cette élection.",
+      "organization": "Ces résultats ne comprennent que quelques partis. Lisez-les avec prudence : ils ne donnent peut-être pas une image complète de l’ensemble des candidatures à cette élection."
+    },
     "inConstituency": "dans la circonscription",
     "ingress": {
       "questionsLinkText": [
