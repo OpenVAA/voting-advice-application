@@ -439,8 +439,33 @@ Plans:
   3. When only one election has nominations, it is selected for the voter automatically (D10)
   4. A project can always show the overall question number n/N, and can show the pros and cons in the basic question info as well (D11, F4)
   5. A preference-order question with range labels shows them, in the voter's locale and the small-label text style, at the top and bottom of the ranked list; a question without them looks as before (PORT-06)
-**Plans**: TBD
+**Plans**: 11 plans
 **UI hint**: yes
+
+Plans:
+
+**Wave 1**
+- [ ] 227-01-PLAN.md — app-shared settings: `matching.distanceMetric`, `elections.fewNominationsWarning` (thresholds per entity type, `showIn`), `questions.showQuestionNumber`, `questions.showArgumentsInBasicInfo`, strict stored members with rejection tests, few-candidates helpers, `customData.rangeLabels` type
+- [ ] 227-02-PLAN.md — `getNominationCounts` provider read for the pickers (no migration), `localizeRangeLabels`, the eight new strings in seven catalogues
+
+**Wave 2** *(blocked on Wave 1 completion)*
+- [ ] 227-03-PLAN.md — metric through a derived algorithm getter in `matchState`; voter context `nominationCounts` / `electionsWithNominations`; current-election rule
+- [ ] 227-04-PLAN.md — "Question n/N" beside the category tag; pros and cons inside the basic question info (voter page)
+- [ ] 227-05-PLAN.md — range labels on RankingInput/Display/Compare, threaded from the question; `default` seed example
+- [ ] 227-06-PLAN.md — elections on offer by nominations; picker skipped when one election has nominations; empty elections disabled with a note; election-picker few-candidates note
+
+**Wave 3** *(blocked on Wave 2 completion)*
+- [ ] 227-07-PLAN.md — constituency-picker few-candidates status region; results tabs without empty elections; results few-candidates warning
+
+**Wave 4** *(blocked on Wave 3 completion)*
+- [ ] 227-08-PLAN.md — canonical `perm-missing-nominations` rewrite (red against the old picker, then green) and the auto-skip throwaway, parked
+- [ ] 227-09-PLAN.md — publishers' and developers' settings docs, matching and feature pages, regenerated component pages, skills
+
+**Wave 5** *(blocked on Wave 4 completion)*
+- [ ] 227-10-PLAN.md — comment hygiene, invariants, review checklist and all local gates
+
+**Wave 6** *(blocked on Wave 5 completion)*
+- [ ] 227-11-PLAN.md — base-dataset throwaway (red, green, parked); targeted runs of eight projects against the 226-close counts; verification inputs; push
 
 ### Phase 228: Analytics and Research Hooks
 **Goal**: Research deployments can measure how voters use weights and live results, run test conditions and link surveys to sessions, with every new event privacy-reviewed
@@ -479,6 +504,6 @@ Plans:
 | 224. Content Pages | v2.20 | 10/10 | Complete | 2026-12-19 |
 | 225. Question Weights | v2.20 | 10/10 | Complete | 2026-12-20 |
 | 226. Live Top Results | v2.20 | 8/8 | Complete | 2026-12-20 |
-| 227. Small Ports and Settings | v2.20 | 0/TBD | Not started | - |
+| 227. Small Ports and Settings | v2.20 | 0/11 | Planned | - |
 | 228. Analytics and Research Hooks | v2.20 | 0/TBD | Not started | - |
 | 229. Milestone Close | v2.20 | 0/TBD | Not started | - |
