@@ -66,9 +66,10 @@ Every user interface for these affordances is built downstream, in the private `
   - Upstream ships the resolution and one default way to name the project; a project switcher is downstream (SEAM-02).
   - The resolution is written so that a contestant route could later use it too (IDP-01's follow-up).
   - In `single` mode the Admin App stays on the deployment's one host, as today.
-- [ ] **RES-05**: The E2E preflight holds in both modes.
+- [x] **RES-05**: The E2E preflight holds in both modes.
   - A two-project spec in `host` mode, under concurrent requests, proves that data, settings, translation overrides, the default locale, the locale subset and the admin gates never cross between the projects.
   - The spec is seen failing against a planted leak.
+  - Done in Phase 273 (273-01 host-mode preflight: database mapping, served project, resolution by host, its aborts W1–W3 seen on a real server, single mode unchanged; 273-02..05 the opt-in spec `scratch-two-project-isolation`, tests (0)–(7) incl. support tickets and `projectChoices` (unit); plants P1–P5 each seen red, P5 with the suite project seeded). Operator answers 2026-12-21: S1 full run in Phase 274, S2 all five plants, S3 (b).
 
 ### Edge Functions per project (EDGE)
 
@@ -404,7 +405,7 @@ Filled in by the roadmap (2026-12-13), and extended by the verification review o
 | RES-03 | Phase 265 | Complete |
 | RES-04 | Phase 265 | Complete |
 | RES-06 | Phase 265 | Complete |
-| RES-05 | Phase 273 | Pending |
+| RES-05 | Phase 273 | Complete |
 | EDGE-01 | Phase 270 | Complete |
 | EDGE-02 | Phase 270 | Complete |
 | EDGE-03 | Phase 270 | Complete |

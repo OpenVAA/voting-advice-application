@@ -3,15 +3,15 @@ gsd_state_version: 1.0
 milestone: v2.22
 milestone_name: Multi-Tenant Foundations
 status: executing
-stopped_at: "Phase 273 planned (6 plans, plan check PASS after two revisions); next: execute Phase 273"
-last_updated: "2026-12-21T05:00:00.000Z"
+stopped_at: "Phase 273 complete (closed on four scoped runs); next: its verification, then Phase 274"
+last_updated: "2026-12-21T16:00:00.000Z"
 last_activity: 2026-12-21
 progress:
   total_phases: 16
-  completed_phases: 13
-  total_plans: 113
-  completed_plans: 113
-  percent: 81
+  completed_phases: 14
+  total_plans: 119
+  completed_plans: 119
+  percent: 88
 ---
 
 # Project State
@@ -21,10 +21,15 @@ progress:
 See: .planning/PROJECT.md (section "Current Milestone (workstream `multi-tenant`): v2.22 …", updated 2026-12-13) and `.planning/workstreams/multi-tenant/ROADMAP.md`
 
 **Core value:** A reliable, well-tested VAA framework that developers can confidently extend, customize, and deploy for real elections.
-**Current focus:** Phase 272 (Central Bank-ID Callback and Multi-Host Probes) complete (16/16, closed on scoped runs, 2026-12-21); verified human_needed (6/6); next: Phase 273, and 274 (canonical suite and the full run). Phase 271 (Downstream Contract and Seams) complete and verified (12/12, 2026-12-20; three human items deferred). Phase 270.1 (Support Tickets) complete (14/14, closed on `270.1-full-4` 1199/1199); next: its verification, then the next wave-C phase (271, 272 or 273). Phase 270 complete. Phase 269 round 1 complete (STATIC-02/03/06); STATIC-04/05 wait for v2.20 BRAND-01/02
+**Current focus:** Phase 273 (Two-Project Isolation Proof) complete (6/6, closed on scoped runs, 2026-12-21); next: its verification, then Phase 274 (canonical suite, the full run, sign-off). Phase 272 (Central Bank-ID Callback and Multi-Host Probes) complete (16/16, closed on scoped runs, 2026-12-21); verified human_needed (6/6); next: Phase 273, and 274 (canonical suite and the full run). Phase 271 (Downstream Contract and Seams) complete and verified (12/12, 2026-12-20; three human items deferred). Phase 270.1 (Support Tickets) complete (14/14, closed on `270.1-full-4` 1199/1199); next: its verification, then the next wave-C phase (271, 272 or 273). Phase 270 complete. Phase 269 round 1 complete (STATIC-02/03/06); STATIC-04/05 wait for v2.20 BRAND-01/02
 
 ## Current Position
 
+Phase: 273 (Two-Project Isolation Proof) — COMPLETE
+Plan: 6 of 6 complete (`273-06-SUMMARY.md`, the phase close). Phase start `94e4919e2`; tip `d0916094c`. No migration, no product code (only `layout.server.test.ts` under `apps/frontend/src`); host-mode preflight in the tests (273-01, fix `d4ea4061b`: the database mapping is read before the checkout clause); opt-in `scratch-two-project-isolation` (8 tests, both host-mode flags); eight plant patches in `phases/273-two-project-isolation-proof/plants/` (W1–W3 preflight aborts, P1–P5 leaks), each seen red, P5 with the suite project seeded for one run (operator decision 2026-12-21). Gates green (db:reset, build, unit 27/27, lint, format, three typechecks, db:lint:sql, docs build). Default listing 1199, every project equal to `E2E-EXPECTED.json` (unchanged).
+Status: Phase 273 complete. RES-05 complete. Last full run is still `tests/e2e-runs/270.1-full-4`, 1199/1199 (SC3's full run moved to 274, operator S1). Closing runs at `d0916094c`, each exit 0, not void: `273-close-invitation-contract` 18 (single), `273-close-central-recovery` 6, `273-close-central-bank-id` 9, `273-close-two-project-isolation` 8 (host); DB clean after each. Hand-overs and pending operator review: `273-06-SUMMARY.md`. Next: phase verification, then Phase 274.
+
+Previous phase:
 Phase: 272 (Central Bank-ID Callback and Multi-Host Probes) — COMPLETE
 Plan: 16 of 16 complete (`272-16-SUMMARY.md`, the phase close). Phase start `2b0fb8252`; tip `912168fd4` (272-15's CLAUDE.md passages applied by the orchestrator, four of five). One migration `00046_central_admin_recovery.sql`, pgTAP `99a`. Gates green (db:reset, build, unit 27/27, lint, format, three typechecks, db:lint:sql, load-check self-test, docs build; pgTAP 108 files / 5156 tests). Default listing 1199, every project equal to `E2E-EXPECTED.json` (unchanged); canonical titles equal base vs tip.
 Status: Phase 272 complete. INFRA-04, INFRA-05 complete; EDGE-01's Q8 narrowing lifted (host-mode project-less Admin recovery served as the deployment, log lines `scope: "deployment"`). Last full run is still `tests/e2e-runs/270.1-full-4`, 1199/1199. Closing runs at `912168fd4`, each exit 0, not void: `272-close-edge-host` 6, `272-close-contestant-password-recovery` 8, `272-close-central-recovery` 6 (host), `272-close-central-bank-id` 9 (host), `272-close-invitation-landing` 13, `272-close-bank-auth` 16, `272-close-invitation-contract` 18, `272-close-admin-account-flows` 27, `272-close-idp-matrix` 1054 (`contestant-identity-provider` 34/34 inside); DB clean after each. Hand-overs and pending operator review: `272-16-SUMMARY.md`. Verified human_needed (`272-VERIFICATION.md` 6/6, no gaps; four operator items in `272-HUMAN-UAT.md`). Next: Phase 273.
@@ -58,6 +63,8 @@ Last activity: 2026-12-21
 Progress: [██████████] 99%
 
 ## Accumulated Context
+
+- 2026-12-21: Phase 273 complete (`273-06-SUMMARY.md`). Closed on four scoped runs (no full run, operator S1). The host-mode preflight proves resolution by host (database mapping, served project, unmapped host and central `/` 404); single mode unchanged. `scratch-two-project-isolation` proves, under concurrent bursts and parallel contexts, that data, settings, overrides, default locale, subset, Admin App gates and support tickets (project, queue, notices on `admin.localhost`) never cross; P1–P5 each seen red. Hand-overs: to 274, the spec joins the canonical suite (opt-in, both flags; ROADMAP 274 paragraph names it with 271's and 272's scratch specs), the eight plants are re-runnable there, the full single-mode run; to the operator, two proposed CLAUDE.md sentences (273-01 preflight, 273-02 host-mode project list) and the pending review list.
 
 - 2026-12-21: Phase 273 planned (6 plans in 6 waves, `phases/273-two-project-isolation-proof/`), plan check PASS after revisions 1 and 2. Operator answers 2026-12-21: S1 SC3's full single-mode run moves to Phase 274 (dated note at close); S2 all five planted leaks (P1 root-load cache, P2 locale memo, P3 shared i18n scope, P4 admission per user, P5 page project cache) each seen red, as patch files applied and reverted; S3 (b) `projectChoicesFor` unit test in host mode plus browser 404s. Host-mode preflight (H1 DB mapping, H2 served id, H3 unmapped host and central `/` 404) in the global setup's host branch; single mode unchanged. New opt-in `scratch-two-project-isolation` (projects `e2e-273-a`/`e2e-273-b`).
 

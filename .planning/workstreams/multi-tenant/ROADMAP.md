@@ -66,7 +66,7 @@ This file is the roadmap of the `multi-tenant` workstream (branch `feat/multi-te
 - [x] **Phase 270.1: Support Tickets** (INSERTED 2026-12-14) - Contact support becomes an in-app form that files a ticket admins work like pending tasks; opted-in admins are notified without their address reaching a user; a typed message is never lost when the app is failing (SUP-01 to SUP-10)
 - [x] **Phase 271: Downstream Contract and Seams** - A documented, guarded contract and seams through which a downstream adds Admin routes, navigation, messages and project selection, proven by an in-repo fixture (SEAM-01, SEAM-02, SEAM-03)
 - [x] **Phase 272: Central Bank-ID Callback and Multi-Host Probes** - Bank-ID sign-in on any tenant host goes through one registered callback with no open redirect; probes, smoke and load check take a host list (INFRA-04, INFRA-05)
-- [ ] **Phase 273: Two-Project Isolation Proof** - A `host`-mode E2E spec with two projects under concurrent requests proves nothing crosses between them, seen failing against a planted leak (RES-05)
+- [x] **Phase 273: Two-Project Isolation Proof** - A `host`-mode E2E spec with two projects under concurrent requests proves nothing crosses between them, seen failing against a planted leak (RES-05)
 - [ ] **Phase 274: Multi-Tenant Sign-off, Upgrade Proof and Docs** - The deployment guide and skills describe the milestone, the full suite is green in `single` mode with the two-project spec green, and a v2.21 single-project deployment upgrades with no change (CLOSE-01, CLOSE-02, CLOSE-03)
 
 ## Parallel waves
@@ -381,14 +381,14 @@ Plans:
 **Success Criteria** (what must be TRUE):
   1. The E2E preflight holds in both modes: in `host` mode it proves the host resolves to the seeded project, and it aborts naming both ids when it does not.
   2. A two-project spec in `host` mode, under concurrent requests, shows that data, settings, translation overrides, the default locale, the locale subset and the admin gates never cross between the projects, and a support ticket filed in one project is invisible in the other's queue and notifies only its own admins (Phase 270.1).
-  3. The spec is seen failing against a planted leak (for example an unkeyed module cache), and is green without it. The phase closes on a green full E2E run in `single` mode with the two-project spec green.
+  3. The spec is seen failing against a planted leak (for example an unkeyed module cache), and is green without it. The phase closes on a green full E2E run in `single` mode with the two-project spec green. (2026-12-21) The full E2E run moved to Phase 274 under the operator's E2E policy of 2026-12-18 (operator answer of 2026-12-21); Phase 273 closed on scoped runs, the two-project spec (`scratch-two-project-isolation`, both host-mode flags) green — see 273-06-SUMMARY.
 **Plans**: 6 plans (operator answers of 2026-12-21: S1 the closing full run moves to Phase 274, S2 all five planted leaks as patch files, S3 (b) a `projectChoices` unit test plus browser checks; `273-OPERATOR-ROUND.md`)
-- [ ] 273-01-PLAN.md — operator round; the host-mode preflight (database mapping, served project, resolution by host; single mode unchanged), unit-tested, its aborts seen on a real server (W1–W3)
-- [ ] 273-02-PLAN.md — scratch `scratch-two-project-isolation` (both host-mode flags): two projects of its own on `e2e-273-a`/`e2e-273-b.localhost`, test (0) red then green
-- [ ] 273-03-PLAN.md — data, settings, overrides, default locale and subset under concurrent bursts and in parallel contexts; plants P1–P3 red, then green
-- [ ] 273-04-PLAN.md — `projectChoices` of three admins in host mode (unit); the Admin App gates on the central host; plant P4 red, then green
-- [ ] 273-05-PLAN.md — support tickets between two projects (project, queue, notices on the central origin); plant P5 red, then green
-- [ ] 273-06-PLAN.md — close: gates, `yarn db:reset`, four scoped runs (no full run, S1), records
+- [x] 273-01-PLAN.md — operator round; the host-mode preflight (database mapping, served project, resolution by host; single mode unchanged), unit-tested, its aborts seen on a real server (W1–W3)
+- [x] 273-02-PLAN.md — scratch `scratch-two-project-isolation` (both host-mode flags): two projects of its own on `e2e-273-a`/`e2e-273-b.localhost`, test (0) red then green
+- [x] 273-03-PLAN.md — data, settings, overrides, default locale and subset under concurrent bursts and in parallel contexts; plants P1–P3 red, then green
+- [x] 273-04-PLAN.md — `projectChoices` of three admins in host mode (unit); the Admin App gates on the central host; plant P4 red, then green
+- [x] 273-05-PLAN.md — support tickets between two projects (project, queue, notices on the central origin); plant P5 red, then green
+- [x] 273-06-PLAN.md — close: gates, `yarn db:reset`, four scoped runs (no full run, S1), records
 
 ### Phase 274: Multi-Tenant Sign-off, Upgrade Proof and Docs
 **Goal**: The milestone is documented, proven green, and proven harmless to an existing single-project deployment.
@@ -399,7 +399,7 @@ Plans:
   2. One complete full E2E run (`tests/scripts/e2e-run.sh`, not void) in `single` mode is green with 0 failed and 0 did-not-run, judged against the last full run with the milestone's summed test-count deltas, and the two-project `host`-mode spec is green.
   3. A single-project deployment at v2.21 upgrades to this milestone with no setting change and no behaviour change, and with no `project_domains` row (a `single`-mode deployment does no host lookup), proven on a scratch deployment or the hosted staging project (operator touchpoint).
   4. After the last rebase, migration numbers are re-checked against v2.20 and v2.21, and the prerequisites XC-4, SRV-1 and XC-56 are confirmed present on the base.
-**Canonical suite (operator E2E policy, 2026-12-18)**: the throwaway specs of the milestone's phases join the canonical suite here, before the full run: Phase 271's `tests/tests/specs/_scratch/downstream-fixture.scratch.spec.ts` (project `scratch-downstream-fixture`) and any other phase's `_scratch/` specs are moved out of `_scratch/`, given their `tests/README.md` inventory rows and their `E2E-EXPECTED.json` decision (default or opt-in).
+**Canonical suite (operator E2E policy, 2026-12-18)**: the throwaway specs of the milestone's phases join the canonical suite here, before the full run: Phase 271's `tests/tests/specs/_scratch/downstream-fixture.scratch.spec.ts` (project `scratch-downstream-fixture`), Phase 272's `central-bank-id.scratch.spec.ts` and `central-recovery.scratch.spec.ts` (projects `scratch-central-bank-id`, `scratch-central-recovery`), Phase 273's `two-project-isolation.scratch.spec.ts` (project `scratch-two-project-isolation`, opt-in, both host-mode flags) and any other phase's `_scratch/` specs are moved out of `_scratch/`, given their `tests/README.md` inventory rows and their `E2E-EXPECTED.json` decision (default or opt-in). SC2's "two-project `host`-mode spec is green" is a run of that project with both host-mode flags, beside the single-mode full run; Phase 273's eight plant patches (`phases/273-two-project-isolation-proof/plants/`) can be re-run there.
 **Plans**: TBD
 
 ## Coverage
@@ -456,5 +456,5 @@ Plans:
 | 270.1. Support Tickets | v2.22 | 14/14 | Complete | 2026-12-18 |
 | 271. Downstream Contract and Seams | v2.22 | 12/12 | Complete | 2026-12-20 |
 | 272. Central Bank-ID Callback and Multi-Host Probes | v2.22 | 16/16 | Complete | 2026-12-21 |
-| 273. Two-Project Isolation Proof | v2.22 | 0/TBD | Not started | - |
+| 273. Two-Project Isolation Proof | v2.22 | 6/6 | Complete | 2026-12-21 |
 | 274. Multi-Tenant Sign-off, Upgrade Proof and Docs | v2.22 | 0/TBD | Not started | - |
