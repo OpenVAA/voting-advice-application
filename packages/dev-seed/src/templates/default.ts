@@ -217,6 +217,9 @@ export const defaultTemplate: Template = {
               hideHero: false,
               hideVideo: false
             },
+            nominations: {
+              hideElectionSymbol: false
+            },
             servedEntityTypes: {
               candidate: { registrationModes: ['email', 'code'] },
               organization: { registrationModes: ['email', 'code'] }

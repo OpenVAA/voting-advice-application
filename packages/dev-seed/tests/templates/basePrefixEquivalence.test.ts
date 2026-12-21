@@ -13,6 +13,7 @@ import { BUILT_IN_OVERRIDES, BUILT_IN_TEMPLATES } from '../../src/templates';
 
 const PREFIX = 'test-e2e-base-';
 const PROJECT_ID = '00000000-0000-0000-0000-0000000000e2';
+const EMITTED_ROWS_DIGEST = '1ca1a5de690792838d5b425b47c954592b64380c8125655bb804a42109f365fb';
 
 const COLLECTIONS = [
   'elections',

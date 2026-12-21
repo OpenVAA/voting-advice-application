@@ -385,6 +385,15 @@ export type DynamicSettings = {
       hideHero: boolean;
     };
     /**
+     * Settings related to the nominations a contestant defines in the Contestant App.
+     */
+    nominations: {
+      /**
+       * Whether to hide the election symbol field when a contestant defines a nomination. The symbol is then set only by an administrator, for example when confirming the nomination; a symbol already stored is kept by the contestant's save and still shown on the nominations page.
+       */
+      hideElectionSymbol: boolean;
+    };
+    /**
      * The entity types the Contestant App serves, each with the registration modes allowed for it. A type is served when it has a key here: `candidate`, `organization` or both, and never none. The app's name follows the served types. Read the served types with `getServedEntityTypes` and the modes with `getEffectiveRegistrationModes` and `isRegistrationModeAllowed`.
      *
      * A type's `registrationModes` lists any of `identity_provider`, `email` and `code`. A mode named twice counts once, and the list is read in the order `identity_provider`, `email`, `code` whatever order it is stored in. An empty list allows no registration for that type, and with every list empty the app offers sign-in only. An empty list also leaves every open invitation of that entity type unusable until `email` or `code` is allowed (an invitation bound to an address needs `email`, one bound to a code needs `code`), so a new project must set at least one of them for invitations to work. Allowing `identity_provider` also needs the identity provider's environment variables.

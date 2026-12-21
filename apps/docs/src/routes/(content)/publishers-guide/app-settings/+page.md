@@ -243,6 +243,8 @@ Settings related to the Contestant App.
 - `questions`: Settings related to the question view in the Contestant App.
   - `hideVideo`: Whether to hide possible video content for questions in the Contestant App. Default: `false`.
   - `hideHero`: Whether to hide possible hero content for questions in the Contestant App. Default: `false`.
+- `nominations`: Settings related to the nominations a contestant defines in the Contestant App.
+  - `hideElectionSymbol`: Whether to hide the election symbol field when a contestant defines a nomination, so that only an administrator sets the symbol, for example when confirming the nomination. A symbol already stored is kept and still shown to the contestant. Default: `false`.
 - `servedEntityTypes`: Whom the app serves, and the ways of registering allowed for each. It has a key for each type the app serves, `candidate`, `organization` (parties) or both, and there must be at least one. Under each key, `registrationModes` is a list of any of the modes below. Default: `{ "candidate": { "registrationModes": [] } }`, candidates only with no way of registering allowed.
   - `identity_provider`: The person identifies with a bank identity and an account is created for them. With it allowed for candidates, a candidate is created; with it allowed for parties, a party is created, whose name the person then enters. Where both are allowed, the registration page asks which to register. The person then gives the email address they will sign in with and confirms it by a link sent to it.
   - `email`: Registration with the email address an invitation was sent for: the person asks for a sign-in link to it.

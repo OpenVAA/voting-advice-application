@@ -1460,3 +1460,21 @@ describe('leaving with changes that are not saved', () => {
     expect(count(root, 'dialog')).toBe(0);
   });
 });
+
+describe('the election symbol field', () => {
+  it('is hidden while contestantApp.nominations.hideElectionSymbol is set, and the card stays', async () => {
+    const root = await render({ nominations: [NATIONAL], elections: ['national'] });
+    expect(count(root, SYMBOL)).toBe(1);
+
+    box.set({
+      appSettings: {
+        ...SETTINGS,
+        contestantApp: { ...SETTINGS.contestantApp, nominations: { hideElectionSymbol: true } }
+      }
+    });
+    flushSync();
+
+    expect(count(root, SYMBOL)).toBe(0);
+    expect(count(root, CARD)).toBe(1);
+  });
+});

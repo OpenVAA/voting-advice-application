@@ -106,6 +106,7 @@ describe('BASE_APP_SETTINGS — base dataset settings contract', () => {
   it('contestantApp block states the whole root: the question settings and both served entity types with their registration modes', () => {
     expect(BASE_APP_SETTINGS.contestantApp).toEqual({
       questions: { hideHero: false, hideVideo: false },
+      nominations: { hideElectionSymbol: false },
       servedEntityTypes: {
         candidate: { registrationModes: ['email', 'code'] },
         organization: { registrationModes: ['email', 'code'] }
