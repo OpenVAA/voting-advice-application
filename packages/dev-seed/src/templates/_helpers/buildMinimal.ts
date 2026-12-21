@@ -91,7 +91,7 @@ export interface BuildMinimalOptions {
   settingsOverlay?: Record<string, unknown>;
   /**
    * When `elections > 1`, controls which elections receive nominations.
-   * Default: all elections receive nominations. Pass `[0]` to give nominations only to el-1 (perm-missing-nominations shape).
+   * Default: all elections receive nominations. Pass `[0, 2]` to leave el-2 without any nomination (perm-missing-nominations shape).
    */
   nominationsInElectionIndices?: Array<number>;
   /**

@@ -506,6 +506,8 @@ export const testIds = {
       selector: 'election-selector',
       label: 'election-selector-option-label',
       option: 'election-selector-option',
+      // The "No candidates yet" note below an election that has no nominations, which is listed disabled.
+      optionUnavailable: 'election-selector-option-unavailable',
       continue: 'voter-elections-continue',
       continueReason: 'voter-elections-continue-reason'
     },
