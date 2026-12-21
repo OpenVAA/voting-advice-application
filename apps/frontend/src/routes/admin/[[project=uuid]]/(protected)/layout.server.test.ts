@@ -11,6 +11,7 @@
  * 6. **The preferred locale.** An admitted user whose stored preferred locale differs from the request's is stored the request's, before the gate; one whose stored locale is the request's is written nothing.
  * 7. **The load reads `params.project` and no other part of the URL.** It reads the param first, so SvelteKit reruns it when the URL names another project and not on a navigation within one; the event's getters for `url` and `route`, and for any other param, throw in every case.
  * 8. **The project choices.** Only with a project selection registered, and only for an admitted caller, the caller's projects are read and answered as `projectChoices`: those whose role is an admin shape, in `single` mode only the request's project and in `host` mode every one, archived ones with their status, ordered by name then id, the request's project marked `current`. A failed read answers `null` and logs one line. With no selection registered nothing is read and the answer has no `projectChoices`.
+ * 9. **Three admins of two projects in `host` mode** each see only their own Admin App projects: an admin of A who is a candidate editor in B is offered A alone, an admin of B is offered B alone, and an admin of both is offered both, the request's project marked `current` whichever it is.
  *
  * `#lib/api/dataWriter`, `listCallerProjects`, `projectResolution` and the admin-extension server registry are replaced, so no Supabase client is built; the session check is the writer's. The grant reading is the real one, running on the fake event's session.
  */
@@ -103,12 +104,14 @@ const runLoad = load as unknown as (event: FakeEvent) => Promise<unknown>;
  * @param grants - The grant shapes of the session's token, or `null` for a request with no session.
  * @param projectGrants - The grant shapes that reach this project. The token's by default.
  * @param projectless - Whether the request has no project, as on the central host before one is named.
+ * @param projectId - The request's project, both the URL's `project` param and `locals.projectId`.
  * @returns The fake event.
  */
 function makeEvent(
   grants: ReadonlyArray<GrantShape> | null,
   projectGrants: ReadonlyArray<GrantShape> = grants ?? [],
-  projectless = false
+  projectless = false,
+  projectId = 'proj-1'
 ): FakeEvent {
   getProjectGrants.mockResolvedValue(claimsFor(projectGrants));
   updateUserSettings.mockImplementation(async ({ settings }) => settings);
@@ -117,7 +120,7 @@ function makeEvent(
     get(_target, name) {
       if (name !== 'project') throw new Error(`The load read event.params.${String(name)}`);
       paramReads.push(name);
-      return projectless ? undefined : 'proj-1';
+      return projectless ? undefined : projectId;
     }
   });
   const event: FakeEvent = {
@@ -127,7 +130,7 @@ function makeEvent(
         grants === null
           ? { session: null, user: null }
           : { session: { access_token: accessTokenFor(grants), expires_at: 1893456000 }, user: { id: 'admin-1' } },
-      projectId: projectless ? undefined : 'proj-1'
+      projectId: projectless ? undefined : projectId
     },
     params
   };
@@ -521,4 +524,77 @@ describe("the Admin App's protected server load: the project choices", () => {
     });
     expect(listCallerProjects).not.toHaveBeenCalled();
   });
+});
+
+describe("the Admin App's protected server load: the project choices of three admins in host mode", () => {
+  const A = { id: 'proj-a', name: 'Project A' };
+  const B = { id: 'proj-b', name: 'Project B' };
+
+  function row(of: { id: string; name: string }, scope: 'project' | 'entity', role: 'admin' | 'editor') {
+    return {
+      project_id: of.id,
+      account_id: `acc-${of.id}`,
+      name: of.name,
+      status: 'active' as const,
+      default_locale: 'en',
+      role: { scope, role },
+      permissions: []
+    };
+  }
+
+  /**
+   * Run the load in host mode, with a project selection registered, for a caller whose projects are `rows`, on a request for `projectId`.
+   * @param rows - The caller's projects, as `listCallerProjects` answers them.
+   * @param tokenGrants - The grant shapes of the caller's token.
+   * @param projectId - The request's project.
+   * @returns The `projectChoices` of the answer.
+   */
+  async function choicesOf(
+    rows: Array<ReturnType<typeof row>>,
+    tokenGrants: ReadonlyArray<GrantShape>,
+    projectId: string
+  ): Promise<unknown> {
+    registry.hasProjectSelection = true;
+    projectResolution.mockReturnValue({ mode: 'host', deploymentHosts: new Set(['central.example']) });
+    listCallerProjects.mockReset();
+    listCallerProjects.mockResolvedValue({ type: 'ok', projects: rows });
+    createDataWriter.mockReturnValue({ getBasicUserData, getProjectGrants, isSessionGone, updateUserSettings });
+    getBasicUserData.mockResolvedValue(adminWith(true));
+
+    const data = await runLoad(makeEvent(tokenGrants, [ADMIN_GRANT], false, projectId));
+
+    expect(data).toHaveProperty('admitted', true);
+    expect(listCallerProjects).toHaveBeenCalledTimes(1);
+    expect(listCallerProjects).toHaveBeenCalledWith({ locals: expect.objectContaining({ projectId }) });
+    return (data as { projectChoices?: unknown }).projectChoices;
+  }
+
+  it('offers an admin of A who is a candidate editor in B project A alone', async () => {
+    const rows = [row(B, 'entity', 'editor'), row(A, 'project', 'admin')];
+
+    await expect(choicesOf(rows, [ADMIN_GRANT, CANDIDATE_EDITOR_GRANT], A.id)).resolves.toEqual([
+      { ...A, status: 'active', current: true }
+    ]);
+  });
+
+  it('offers an admin of B project B alone', async () => {
+    const rows = [row(B, 'project', 'admin')];
+
+    await expect(choicesOf(rows, [ADMIN_GRANT], B.id)).resolves.toEqual([{ ...B, status: 'active', current: true }]);
+  });
+
+  it.each([
+    ['A', A.id, true, false],
+    ['B', B.id, false, true]
+  ])(
+    'offers an admin of both projects both, by name, on a request for %s marking it current',
+    async (_label, projectId, currentA, currentB) => {
+      const rows = [row(B, 'project', 'admin'), row(A, 'project', 'admin')];
+
+      await expect(choicesOf(rows, [ADMIN_GRANT], projectId)).resolves.toEqual([
+        { ...A, status: 'active', current: currentA },
+        { ...B, status: 'active', current: currentB }
+      ]);
+    }
+  );
 });
