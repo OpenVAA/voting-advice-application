@@ -38,7 +38,7 @@ export async function load({ data, fetch }) {
       appCustomizationData: {},
       appSettingsData: {},
       electionData: [],
-      constituencyData: [],
+      constituencyData: { groups: [], constituencies: [] },
       analytics: data.analytics
     };
   }

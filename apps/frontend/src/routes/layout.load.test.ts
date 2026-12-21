@@ -4,6 +4,7 @@
  * In the browser it also applies the project's default and offered locales the server load returned, before it builds any adapter; on the server it leaves both to the hooks. On both it replaces the translation overrides with the ones it loaded, so an override the project no longer has is not served.
  */
 
+import { DataRoot } from '@openvaa/data';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   clearOverrides,
@@ -228,6 +229,12 @@ describe("the request's project", () => {
     } as unknown as Parameters<typeof load>[0]);
 
     expect(providers.create).not.toHaveBeenCalled();
+    // The root layout provides the payload's data to the data root on every page, the projectless ones included.
+    const dataRoot = new DataRoot();
+    expect(() => {
+      dataRoot.provideElectionData(result.electionData);
+      dataRoot.provideConstituencyData(result.constituencyData);
+    }).not.toThrow();
     expect(result).toEqual({
       projectless: true,
       projectId: null,
@@ -235,7 +242,7 @@ describe("the request's project", () => {
       appCustomizationData: {},
       appSettingsData: {},
       electionData: [],
-      constituencyData: [],
+      constituencyData: { groups: [], constituencies: [] },
       analytics
     });
     expect(result.supabaseClient).toBe(universalClient);
