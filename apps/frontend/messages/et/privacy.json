@@ -8,6 +8,8 @@
       "gpc": "Kui sinu brauser saadab Global Privacy Control signaali, ei koguta midagi, isegi mitte lehevaatamiste arvu, ja sinult ei küsita. Signaali meelespidamiseks ei salvestata midagi.",
       "pageviews": "Lehevaatamisi loendatakse ka siis, kui muid kasutusandmeid ei koguta: mis tüüpi leht avati, mis keeles ja kui kauaks. Need andmed ei sisalda aga näiteks seda, millise erakonna või kandidaadi andmeid vaadati. Loendusel ei ole tunnust.",
       "survey": "Kui avad kasutajaküsitluse, lisatakse külastuse tunnus küsitluse lingile, et sinu küsitluse vastuseid saaks siduda selle külastuse kasutusandmetega.",
+      "testCondition": "See külastus on osa uuringust, milles külastajate rühmad näevad rakendust erinevate seadetega. Sinu rühma nimi lisatakse kõigile kasutusandmetele, mida see rakendus saadab, ja seda hoitakse selles brauseri vahekaardis, kuni vahekaart suletakse.",
+      "trackingId": "See brauseri vahekaart hoiab uurimistunnust lingist, millega rakendus avati. Seda hoitakse, kuni vahekaart suletakse, see lisatakse igale kasutussündmusele, mille see rakendus saadab, ka neile, mis näitavad sinu vastuseid, ning see lisatakse kasutajaküsitluse lingile, kui küsitlus seda küsib.",
       "title": "Analüütika"
     },
     "cookies": {

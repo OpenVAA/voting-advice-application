@@ -8,6 +8,8 @@
       "gpc": "Jos selaimesi lähettää Global Privacy Control -signaalin, mitään ei kerätä, ei edes sivujen katselukertoja, eikä sinulta kysytä. Signaalin muistamiseksi ei tallenneta mitään.",
       "pageviews": "Sivujen katselukerrat lasketaan silloinkin, kun muita käyttötietoja ei kerätä: minkä tyyppinen sivu avattiin, millä kielellä ja kuinka pitkäksi aikaa. Näihin tietoihin ei kuitenkaan sisälly esimerkiksi, minkä puolueen tai ehdokkaan tietoja on tarkasteltu. Laskennassa ei käytetä tunnistetta.",
       "survey": "Jos avaat käyttäjäkyselyn, käyntikerran tunniste lisätään kyselyn linkkiin, jotta kyselyvastauksesi voidaan yhdistää tämän käyntikerran käyttötietoihin.",
+      "testCondition": "Tämä käynti on osa tutkimusta, jossa eri kävijäryhmät näkevät sovelluksen eri asetuksin. Ryhmäsi nimi liitetään kaikkiin käyttötietoihin, joita tämä sovellus lähettää, ja se säilyy tässä selaimen välilehdessä, kunnes välilehti suljetaan.",
+      "trackingId": "Tämä selaimen välilehti säilyttää tutkimustunnisteen linkistä, jolla sovellus avattiin. Se säilyy, kunnes välilehti suljetaan, se liitetään jokaiseen tämän sovelluksen lähettämään käyttötapahtumaan, myös niihin, joista käyvät ilmi vastauksesi, ja se lisätään käyttäjäkyselyn linkkiin, jos kysely sitä pyytää.",
       "title": "Analytiikka"
     },
     "cookies": {
