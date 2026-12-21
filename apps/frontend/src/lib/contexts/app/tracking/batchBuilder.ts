@@ -25,6 +25,7 @@ export type BufferedEvent = {
  * - The pageview, when given, comes first, with `ago` 0 and no visit id.
  * - Each buffered event gets `ago`, its age at `now` in whole milliseconds and never negative, and the visit id when one is given and the modes allow it on that event.
  * - An event that fails the vocabulary is left out.
+ * - The test condition and tracking id, when given, go on the envelope only when it holds an event other than the pageview.
  * - Events are dropped from the end, never the pageview, until the body holds at most `MAX_BATCH_EVENTS` events and `MAX_BATCH_BYTES` UTF-8 bytes.
  *
  * The function is pure: it reads no clock and no global.
@@ -36,10 +37,12 @@ export function buildBatch(input: {
   pageview?: PageviewDraft;
   events: ReadonlyArray<BufferedEvent>;
   visitId?: string;
+  testCondition?: string;
+  trackingId?: string;
   projection: AnalyticsProjection;
   now: number;
 }): string | undefined {
-  const { view, pageview, visitId, projection, now } = input;
+  const { view, pageview, visitId, testCondition, trackingId, projection, now } = input;
 
   let pageviewEvent: WireEvent | undefined;
   if (pageview)
@@ -61,8 +64,12 @@ export function buildBatch(input: {
   const head = pageviewEvent ? [pageviewEvent] : [];
   rest.splice(Math.max(0, MAX_BATCH_EVENTS - head.length));
 
+  // An empty string would fail the envelope and lose the whole batch, so it is treated as absent. The fields are counted whenever events other than the pageview are present; when the cap drops all of them, the body is a few bytes under the count.
+  const research = { testCondition: testCondition || undefined, trackingId: trackingId || undefined };
   // JSON.stringify joins array items with one comma, so the body's size is the empty envelope plus each event plus the separators.
-  let size = byteLength(JSON.stringify({ routeId: view.routeId, locale: view.locale, events: [] }));
+  let size = byteLength(
+    JSON.stringify({ routeId: view.routeId, locale: view.locale, ...(rest.length > 0 ? research : {}), events: [] })
+  );
   const sizes = [...head, ...rest].map((event) => byteLength(JSON.stringify(event)));
   size += sizes.reduce((sum, eventSize) => sum + eventSize, 0) + Math.max(0, sizes.length - 1);
   while (rest.length > 0 && size > MAX_BATCH_BYTES) {
@@ -72,7 +79,7 @@ export function buildBatch(input: {
 
   const events = [...head, ...rest];
   if (events.length === 0) return undefined;
-  return JSON.stringify({ routeId: view.routeId, locale: view.locale, events });
+  return JSON.stringify({ routeId: view.routeId, locale: view.locale, ...(rest.length > 0 ? research : {}), events });
 }
 
 /** The event in its checked wire form, or `undefined` when it fails the vocabulary. */
