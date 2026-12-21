@@ -1,0 +1,23 @@
+diff --git a/apps/frontend/src/lib/server/project/namedProjectHandle.ts b/apps/frontend/src/lib/server/project/namedProjectHandle.ts
+index b4257932d..a23c358bb 100644
+--- a/apps/frontend/src/lib/server/project/namedProjectHandle.ts
++++ b/apps/frontend/src/lib/server/project/namedProjectHandle.ts
+@@ -55,6 +55,7 @@ export function createNamedProjectHandle({
+   readGrants,
+   listCallerProjects
+ }: NamedProjectHandleDeps): Handle {
++  const admissionCache = new Map<string, ReadonlyArray<GrantClaim>>();
+   return async ({ event, resolve }) => {
+     const named = event.params.project === undefined ? undefined : normaliseProjectId(event.params.project);
+     const resolution = config();
+@@ -72,7 +73,9 @@ export function createNamedProjectHandle({
+     if (named !== undefined) {
+       const { session } = await event.locals.safeGetSession();
+       if (!session) return resolve(event);
+-      const grants = await readGrants(event, named);
++      const cached = admissionCache.get(session.user.id);
++      const grants = cached ?? (await readGrants(event, named));
++      if (grants && !cached) admissionCache.set(session.user.id, grants);
+       if (!grants) return refuse(503);
+       if (!hasAnyGrant(grants, accepted)) return refuse(404);
+       event.locals.projectId = named;

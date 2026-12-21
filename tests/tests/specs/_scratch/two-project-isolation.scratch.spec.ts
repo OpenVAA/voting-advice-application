@@ -8,6 +8,7 @@ import {
   Writer
 } from '@openvaa/dev-seed';
 import { expect, test } from '@playwright/test';
+import { createAdminLoginPage } from '../../fixtures/admin/adminLoginPage.fixture';
 import { createNavMenu } from '../../fixtures/shared/navMenu.fixture';
 import { TIMEOUTS } from '../../helpers';
 import { extractServedProjectId } from '../../support/servedProject';
@@ -20,7 +21,7 @@ import { supabasePublishableKey } from '../../utils/supabasePublishableKey';
 import { supabaseSecretKey } from '../../utils/supabaseSecretKey';
 import { supabaseUrl } from '../../utils/supabaseUrl';
 import { testIds } from '../../utils/testIds';
-import type { Browser, Page } from '@playwright/test';
+import type { Browser, BrowserContext, Page } from '@playwright/test';
 
 /**
  * # Two projects served by one host-mode frontend never cross
@@ -35,6 +36,7 @@ import type { Browser, Page } from '@playwright/test';
  * 3. Under bursts, `/` is served in each project's own default locale.
  * 4. Under bursts, each project publishes its own offered locales, a prefix it does not serve answers 307 to the unprefixed path, and a prefix it offers is served in that locale.
  * 5. Two browser contexts opening the two hosts at once each show their own title, language and language switcher.
+ * 6. On the central host, α, β and γ signed in in contexts of their own each land in their own first project, γ reaches both, and a project the admin holds no Admin App grant in answers a bare 404, its page and its API alike; a tenant host's `/admin` answers 404.
  *
  * A burst is one sequential request per host, to warm the server, and then rounds of requests all made at once; every answer is checked on its own, and a failure says how many of how many answers crossed.
  *
@@ -653,5 +655,155 @@ test('two-project isolation: the hydrated pages never cross in parallel contexts
   } finally {
     await contextA.close();
     await contextB.close();
+  }
+});
+
+/** One of the three admins, named for the messages. */
+interface Admin {
+  name: string;
+  email: string;
+  password: string;
+}
+
+/** What answered a request: its status, its body and its `location` header, absent when it had none. */
+interface Refusal {
+  status: number;
+  body: string;
+  location: string | null;
+}
+
+/**
+ * A pattern of the Admin App's home of a project on the central host, with or without a locale prefix.
+ *
+ * @param projectId - The project.
+ */
+function adminHomeOf(projectId: string): RegExp {
+  return new RegExp(`^${centralOrigin.replace(/\./g, '\\.')}(/[a-z]{2})?/admin/${projectId}/?$`);
+}
+
+/**
+ * Open a context on the central host with an empty stored session, and sign an admin in there.
+ *
+ * @param browser - The browser.
+ * @param admin - The admin.
+ * @returns The context and its page, signed in and in the Admin App.
+ */
+async function signedInOnCentralHost(browser: Browser, admin: Admin): Promise<{ context: BrowserContext; page: Page }> {
+  const context = await browser.newContext({ baseURL: centralOrigin, storageState: { cookies: [], origins: [] } });
+  const page = await context.newPage();
+  const loginPage = createAdminLoginPage(page);
+  await loginPage.goToPage('en');
+  await loginPage.login(admin.email, admin.password);
+  await expect(page, `${admin.name} is signed in and in the Admin App`).toHaveURL(/\/admin\/[0-9a-f-]{36}\/?$/, {
+    timeout: TIMEOUTS.slowPage
+  });
+  return { context, page };
+}
+
+/**
+ * Open the central host's `/admin` and assert where it lands.
+ *
+ * @param page - A signed-in page.
+ * @param admin - The admin.
+ * @param projectId - The project the admin lands in.
+ */
+async function expectLandsIn(page: Page, admin: Admin, projectId: string): Promise<void> {
+  const response = await page.goto(`${centralOrigin}/admin`);
+  expect(response?.status(), `${admin.name} at /admin lands on a page`).toBe(200);
+  await expect(page, `${admin.name} at /admin lands in ${projectId}`).toHaveURL(adminHomeOf(projectId), {
+    timeout: TIMEOUTS.slowPage
+  });
+}
+
+/**
+ * Open a page of the central host by its address and read its first answer, before any redirect is followed. When that answer is a redirect, its body is described by where the redirects ended.
+ *
+ * @param page - A signed-in page.
+ * @param path - The path.
+ */
+async function pageAnswer(page: Page, path: string): Promise<Refusal> {
+  const last = await page.goto(`${centralOrigin}${path}`);
+  if (!last) throw new Error(`pageAnswer: no response for ${path}`);
+  let request = last.request();
+  for (let from = request.redirectedFrom(); from; from = from.redirectedFrom()) request = from;
+  const first = request === last.request() ? last : await request.response();
+  if (!first) throw new Error(`pageAnswer: no first response for ${path}`);
+  const body =
+    first === last ? await last.text() : `(a redirect, followed to ${last.url()}, answered ${last.status()})`;
+  return { status: first.status(), body, location: first.headers()['location'] ?? null };
+}
+
+/**
+ * Ask the central host's API from inside the page, with the page's session, following no redirect.
+ *
+ * @param page - A signed-in page on the central host.
+ * @param path - The path.
+ */
+async function apiAnswer(page: Page, path: string): Promise<Refusal> {
+  return page.evaluate(async (url) => {
+    const response = await fetch(url, { redirect: 'manual' });
+    return { status: response.status, body: await response.text(), location: response.headers.get('location') };
+  }, `${centralOrigin}${path}`);
+}
+
+/**
+ * Assert that an answer is a bare 404: status 404, an empty body and no `location`.
+ *
+ * @param answer - The answer.
+ * @param what - Who asked for what, for the message.
+ */
+function expectBare404(answer: Refusal, what: string): void {
+  expect(answer, `${what} is answered a bare 404`).toEqual({ status: 404, body: '', location: null });
+}
+
+/**
+ * Sign an admin in, land them in their own project and assert that the other project's Admin App page and API answer a bare 404.
+ *
+ * @param browser - The browser.
+ * @param admin - The admin.
+ * @param own - The admin's project.
+ * @param foreign - The project the admin holds no Admin App grant in.
+ * @param contexts - Where the opened context is recorded, to be closed by the caller.
+ */
+async function expectAdmittedToOwnOnly(
+  browser: Browser,
+  admin: Admin,
+  own: OwnProject,
+  foreign: OwnProject,
+  contexts: Array<BrowserContext>
+): Promise<void> {
+  const { context, page } = await signedInOnCentralHost(browser, admin);
+  contexts.push(context);
+  await expectLandsIn(page, admin, own.id);
+  expectBare404(await pageAnswer(page, `/admin/${foreign.id}`), `${admin.name} at /admin/<${foreign.label}>`);
+  expectBare404(
+    await apiAnswer(page, `/api/admin/${foreign.id}/jobs/active`),
+    `${admin.name} at /api/admin/<${foreign.label}>/jobs/active`
+  );
+}
+
+test('two-project isolation: the Admin App admits each admin to their own projects only', async ({ browser }) => {
+  const contexts: Array<BrowserContext> = [];
+  try {
+    const tenantAdmin = await getHtml(`${tenantOrigin(A.label)}/admin`);
+    expect(tenantAdmin.status, `${A.label}/admin answers 404`).toBe(404);
+
+    await Promise.all([
+      expectAdmittedToOwnOnly(browser, { name: 'α', ...ADMIN.alpha }, A, B, contexts),
+      expectAdmittedToOwnOnly(browser, { name: 'β', ...ADMIN.beta }, B, A, contexts),
+      (async () => {
+        const gamma = { name: 'γ', ...ADMIN.gamma };
+        const { context, page } = await signedInOnCentralHost(browser, gamma);
+        contexts.push(context);
+        await expectLandsIn(page, gamma, A.id);
+        const home = await page.goto(`${centralOrigin}/admin/${B.id}`);
+        expect(home?.status(), `γ at /admin/<${B.label}> is served its home`).toBe(200);
+        await expect(page, `γ at /admin/<${B.label}> stays in ${B.id}`).toHaveURL(adminHomeOf(B.id), {
+          timeout: TIMEOUTS.slowPage
+        });
+      })()
+    ]);
+  } finally {
+    await Promise.all(contexts.map((context) => context.close()));
   }
 });
