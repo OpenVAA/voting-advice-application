@@ -171,3 +171,36 @@ The upgraded database has no `seed.sql` rows (a hosted deployment has none), whi
 ## Answers applied
 
 (Filled here by 274-01 Task 1, one line per item: the box as found and, for a non-★ non-stop answer, the plan and task that apply it. Later executors record what they applied in their own SUMMARY; the SUMMARYs reference this section rather than repeating it.)
+
+Read by 274-01 Task 1 on 2026-12-21 at tip `5654d8c31`. No **stop** box is ticked, and no non-★ box is ticked: the eight ticked boxes are the ★ of S1–S8, and every open item was left unticked, which accepts its ★, so no plan or task changes. The phase proceeds.
+
+- **S1** ★ (a) ticked (locked, operator 2026-12-21) → no rebase; SC4 recorded at the 2026-12-20 rebuild and re-checked at the close. 274-01 Task 2 (record), 274-07 Task 3 (re-check, STATE base line) as written.
+- **S2** ★ (a) ticked (locked, operator 2026-12-21) → the upgrade proof on a local scratch deployment; the hosted upgrade is `274-HUMAN-UAT.md` item 1. 274-05 as written.
+- **S3** ★ (a) ticked (answered at ★, revisable; not revised) → plants P1–P4 re-run against `two-project-isolation`; P5 and W1–W3 not re-run. 274-07 Task 2 as written.
+- **S4** ★ (a) ticked (answered at ★, revisable; not revised) → no change outside a written allowlist committed before the upgrade is observed; the two removed static keys named in the upgrade passage. 274-05 Task 1, 274-03 Task 1 as written.
+- **S5** ★ (a) ticked (locked, operator 2026-12-21) → one full single-mode run on the upgraded database, no reset in between, judged against `E2E-EXPECTED.json` (1199); the opt-in runs after a reset. 274-06, 274-07 Task 1 as written.
+- **S6** ★ (a) ticked (locked, operator 2026-12-21) → 274 closes on SC1–SC4; the milestone later closes with Known Gaps, listed in STATE by 274-07. As written.
+- **S7** ★ ticked (answered at ★, revisable; not revised) → the deferred human items listed for ticking below; 274-07 Task 3 records each outcome. As written.
+- **S8** ★ (a) ticked (answered at ★, revisable; not revised) → no CI jobs for the opt-in projects; debt recorded in STATE by 274-07 Task 3. As written.
+- **D1 / Q1** no box ticked → ★: `specs/admin/downstream-fixture.spec.ts` and `specs/host-mode/{central-bank-id,central-recovery,two-project-isolation}.spec.ts`, projects of the same names. 274-02 Task 1 as written.
+- **D2 / Q3** no box ticked → ★: opt-in, no key in `E2E-EXPECTED.json`, `total` stays 1199; counts in the SUMMARY and STATE. 274-02 Task 2, 274-07 as written.
+- **D3** no box ticked → ★: `downstream-fixture-`, `central-recovery-` and `e2e-273-` join `INVITATION_ADDRESS_PREFIXES`; bodies otherwise unchanged. 274-02 Task 1 as written.
+- **D4** no box ticked → ★: four `--list` title pairs equal with the project segment dropped, `git diff -M` renames, one green run per renamed project; no planted run for the move. 274-02 Task 3 as written.
+- **Q2** no box ticked → ★: `_scratch/README.md` kept with an empty table. 274-02 Task 2 as written.
+- **Q4** no box ticked → ★: a production build (`node build`) for both v2.21 and the tip. 274-05 Tasks 2–3 as written.
+- **Q5** no box ticked → ★: the upgrade passage in `deployment/+page.md` § "Upgrading a single-project deployment". 274-03 Task 1 as written.
+- **Q6** no box ticked → ★: the `database` skill's counts re-measured in 274-04 on the freshly reset database of the gates. 274-04 Task 1 as written.
+- **Q7** no box ticked → ★: SC4 re-checked at the end (fetch and the three ancestor checks before the records; stop if the base moved). 274-07 Task 3 as written.
+- **U1** no box ticked → ★: `apps/supabase/supabase/seed.sql` applied with `psql` before the full run. 274-06 Task 1 as written (with Revision 2's bridge accounting).
+- **C1** no box ticked → ★: six opt-in runs (`two-project-isolation`, `central-recovery`, `central-bank-id`, `downstream-fixture`, `edge-host-mode`, `analytics-consent-free`). 274-07 Task 1 as written.
+- **Q8** no box ticked → ★: seven plans in seven sequential waves. As written.
+
+Deferred human items (S7), each row as found:
+
+- **271-1** no box ticked → open; 274-07 Task 3 records it (left for the milestone close unless the operator ticks a box before then).
+- **271-2** no box ticked → open; 274-07 Task 3 records it.
+- **271-3** no box ticked → open (needs a person at a browser); 274-07 Task 3 records it.
+- **272-4** no box ticked → open; 274-07 Task 3 records it.
+- **273-1** no box ticked → open; 274-07 Task 3 records it.
+- **273-2** resolved: applied by `35c89b3b5`; 274-07 Task 3 records it as resolved.
+- **272-1..3** hosted, after the 264 applies → a Known Gap of the milestone (S6); 274-07 Task 3 records it.
