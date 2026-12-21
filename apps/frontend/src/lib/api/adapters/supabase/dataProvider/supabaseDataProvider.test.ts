@@ -392,6 +392,32 @@ describe('SupabaseDataProvider', () => {
       expect(r.notifications?.voterApp?.content).toBe('Content FI');
     });
 
+    it("localizes each test condition's notifications as it does the root's", async () => {
+      const mockSettings = {
+        notifications: {
+          voterApp: { show: true, title: { en: 'Root EN', fi: 'Root FI' }, content: { en: 'R', fi: 'R' } }
+        },
+        testConditions: {
+          B: {
+            notifications: {
+              voterApp: { show: true, title: { en: 'Hi', fi: 'Moi' }, content: { en: 'Body', fi: 'Teksti' } }
+            }
+          },
+          C: { matching: { minimumAnswers: 2 } }
+        }
+      };
+      mockSupabase._mockResponses['app_settings'] = { data: { settings: mockSettings }, error: null };
+
+      const result = (await provider.getAppSettings({ locale: 'fi' })) as DynamicSettingsTestNarrow & {
+        testConditions?: Record<string, DynamicSettingsTestNarrow>;
+      };
+
+      expect(result.notifications?.voterApp?.title).toBe('Root FI');
+      expect(result.testConditions?.B?.notifications?.voterApp?.title).toBe('Moi');
+      expect(result.testConditions?.B?.notifications?.voterApp?.content).toBe('Teksti');
+      expect(result.testConditions?.C).toEqual({ matching: { minimumAnswers: 2 } });
+    });
+
     // `routes/+layout.ts` passes `{ locale: lang }` to `getAppSettings()`, as its two siblings in the same `Promise.all` do; without a locale the notification banners render in English — or in whichever key comes first, for a column with no `en` entry — for every user on every route. Two paths reach the Finnish copy, and BOTH are asserted, because the request-level locale and the construction-level fallback are independent and either one silently going away would restore the defect.
     it('localizes notifications from the per-call `options.locale`, which overrides the construction locale', async () => {
       const mockSettings = {

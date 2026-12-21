@@ -319,25 +319,44 @@ export class SupabaseDataProvider extends supabaseAdapterMixin(UniversalAdapter)
     const settings: Record<string, unknown> = { ...stored };
     const locale = options?.locale ?? this.locale;
 
-    // Localize notification titles and contents.
-    // `notifications` is optional in the schema, so this guard is still needed after the parse.
-    if (settings.notifications && typeof settings.notifications === 'object') {
-      const notifications: Record<string, unknown> = { ...stored.notifications };
-      for (const key of ['contestantApp', 'voterApp'] as const) {
-        const notif = stored.notifications?.[key];
-        if (notif && typeof notif === 'object') {
-          notifications[key] = {
-            ...notif,
-            title: getLocalized(notif.title, locale, this.defaultLocale),
-            content: getLocalized(notif.content, locale, this.defaultLocale)
-          };
-        }
+    // Localize notification titles and contents, at the root and in every test condition's variant.
+    if (stored.notifications) settings.notifications = this.#localizeNotifications(stored.notifications, locale);
+    if (stored.testConditions) {
+      const conditions: Record<string, unknown> = {};
+      for (const [name, variant] of Object.entries(stored.testConditions)) {
+        conditions[name] = variant.notifications
+          ? { ...variant, notifications: this.#localizeNotifications(variant.notifications, locale) }
+          : variant;
       }
-      settings.notifications = notifications;
+      settings.testConditions = conditions;
     }
 
-    // reason: the declared type is wrong in two ways. `Partial<DynamicSettings>` is a shallow partial while the column is a deep partial merged over the shipped defaults, and the localisation above turns `notifications.*.title` and `.content` into plain strings where `NotificationData` declares `LocalizedString`. Aligning it would change a published app-wide contract, so the cast bridges the difference.
+    // reason: the declared type is wrong in two ways. `Partial<DynamicSettings>` is a shallow partial while the column is a deep partial merged over the shipped defaults, and the localisation above turns `notifications.*.title` and `.content`, at the root and in each test condition, into plain strings where `NotificationData` declares `LocalizedString`. Aligning it would change a published app-wide contract, so the cast bridges the difference.
     return settings as DPDataType['appSettings'];
+  }
+
+  /**
+   * Localize the title and content of each notification of a stored `notifications` member.
+   * @param stored - The stored notifications, with locale objects.
+   * @param locale - The locale to pick.
+   * @returns A copy whose notification titles and contents are strings.
+   */
+  #localizeNotifications(
+    stored: NonNullable<StoredSettings['notifications']>,
+    locale: string
+  ): Record<string, unknown> {
+    const notifications: Record<string, unknown> = { ...stored };
+    for (const key of ['contestantApp', 'voterApp'] as const) {
+      const notif = stored[key];
+      if (notif && typeof notif === 'object') {
+        notifications[key] = {
+          ...notif,
+          title: getLocalized(notif.title, locale, this.defaultLocale),
+          content: getLocalized(notif.content, locale, this.defaultLocale)
+        };
+      }
+    }
+    return notifications;
   }
 
   /**

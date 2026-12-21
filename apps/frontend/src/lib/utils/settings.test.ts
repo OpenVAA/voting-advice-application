@@ -314,6 +314,71 @@ describe('mergeInitialAppSettings (SSR-init DB-override merge)', () => {
   });
 });
 
+describe('mergeInitialAppSettings with a test condition', () => {
+  /** A stored layer with a sections list and two conditions. */
+  const dbData = stored({
+    results: { sections: ['candidate', 'organization'] },
+    testConditions: {
+      B: { results: { sections: ['organization'] } },
+      M: { matching: { minimumAnswers: 2 } }
+    }
+  });
+
+  it("merges the named condition's variant over the settings, replacing a list whole", () => {
+    expect(mergeInitialAppSettings(staticSettings, dynamicSettings, dbData, 'B').results.sections).toEqual([
+      'organization'
+    ]);
+  });
+
+  it('changes only the members the variant names', () => {
+    const base = mergeInitialAppSettings(staticSettings, dynamicSettings, dbData);
+    const withCondition = mergeInitialAppSettings(staticSettings, dynamicSettings, dbData, 'M');
+    expect(withCondition.matching.minimumAnswers).toBe(2);
+    expect({ ...withCondition, matching: base.matching }).toEqual(base);
+    expect(withCondition.matching).toEqual({ ...base.matching, minimumAnswers: 2 });
+  });
+
+  it.each([
+    ['an unknown name', dbData, 'C'],
+    ['no name', dbData, undefined],
+    ['no conditions map', stored({ results: { sections: ['candidate'] } }), 'B'],
+    ['an Error payload', new Error('load failed'), 'B'],
+    ['no payload', undefined, 'B']
+  ])('returns the result without a condition for %s', (_, data, name) => {
+    expect(mergeInitialAppSettings(staticSettings, dynamicSettings, data, name)).toEqual(
+      mergeInitialAppSettings(staticSettings, dynamicSettings, data)
+    );
+  });
+
+  it('keeps the stored conditions map, which a variant cannot name', () => {
+    const merged = mergeInitialAppSettings(staticSettings, dynamicSettings, dbData, 'B');
+    expect(merged.testConditions).toEqual(dbData.testConditions);
+  });
+
+  it('does not apply a variant whose merge with the stored layer fails the stored schema', () => {
+    const data = stored({ testConditions: { S: { survey: { showIn: ['resultsPopup'] } } } });
+    expect(mergeInitialAppSettings(staticSettings, dynamicSettings, data, 'S')).toEqual(
+      mergeInitialAppSettings(staticSettings, dynamicSettings, data)
+    );
+  });
+
+  it('applies a variant beside notifications the provider has already localised into strings', () => {
+    const data = stored({
+      notifications: { voterApp: { show: true, title: 'Moi', content: 'Teksti' } },
+      testConditions: { M: { matching: { minimumAnswers: 2 }, notifications: { voterApp: { title: 'Hei' } } } }
+    });
+    const merged = mergeInitialAppSettings(staticSettings, dynamicSettings, data, 'M');
+    expect(merged.matching.minimumAnswers).toBe(2);
+    expect(merged.notifications.voterApp).toMatchObject({ show: true, title: 'Hei', content: 'Teksti' });
+  });
+
+  it('applies a variant that sets a complete survey', () => {
+    const survey = { linkTemplate: 'https://survey.example.org/?s={sessionId}', showIn: ['resultsPopup'] };
+    const data = stored({ testConditions: { S: { survey } } });
+    expect(mergeInitialAppSettings(staticSettings, dynamicSettings, data, 'S').survey).toEqual(survey);
+  });
+});
+
 /**
  * The `access.underMaintenance` fail-safe.
  *
