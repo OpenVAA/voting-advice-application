@@ -13,6 +13,7 @@
  * - `questions.showQuestionNumber` puts the overall number after the category tag, which loses its in-category suffix.
  * - `questions.showArgumentsInBasicInfo` shows the question's arguments in the Read more expander, pros before cons.
  * - `rangeLabels` frame the ranking list and the drawer's comparison; axe passes on the question page with the labels.
+ * - In a dark context at 320 px the picker with its line, the results with their warning and the ranking question with its range labels each pass axe, do not scroll sideways and cut no text, and no word of a ranked choice is split.
  *
  * Restore: a test that writes the settings or a question's custom data puts back, in `finally`, the whole values `beforeAll` read. `beforeAll` writes nothing, so a worker started after a failure reads the same state. Each test has a fresh browser context.
  *
@@ -22,12 +23,15 @@
  */
 
 import { expect, test } from '@playwright/test';
+import { createPageGeometry } from '../../fixtures/shared/pageGeometry.fixture';
 import { createEntityDetails } from '../../fixtures/voter/entityDetails.fixture';
 import { createResultsPage } from '../../fixtures/voter/resultsPage.fixture';
 import { answerAndAdvanceToResults, walkUntilQuestionsIntro } from '../../fixtures/voter/voter-journey.fixture';
-import { assertAxeScan } from '../../utils/axeScan';
+import { assertAxeScan, assertDarkThemeApplied } from '../../utils/axeScan';
 import { buildRoute } from '../../utils/buildRoute';
 import { expandDisclosure } from '../../utils/disclosure';
+import { attachFullPage } from '../../utils/pageScreenshot';
+import { NARROW_PHONE, phoneUse } from '../../utils/phoneViewports';
 import { SupabaseAdminClient } from '../../utils/supabaseAdminClient';
 import { testIds } from '../../utils/testIds';
 import { walkVoterStages } from '../../utils/voterNavigation';
@@ -358,5 +362,54 @@ test.describe('perm-small-ports: small optional features of the voter app', () =
     } finally {
       await restore();
     }
+  });
+
+  test.describe('in a context created dark, on a phone 320 px wide', () => {
+    test.use({ ...phoneUse(NARROW_PHONE), colorScheme: 'dark' });
+
+    test('dark, 320 px: the picker line, the results warning and the range labels pass axe and fit the screen', async ({
+      page
+    }, testInfo) => {
+      const geometry = createPageGeometry(page);
+
+      /** Scan the page as it stands, in dark, and measure it. */
+      async function scanAndMeasure(entry: RawAxeRoute): Promise<void> {
+        await assertDarkThemeApplied(page);
+        await attachFullPage(page, testInfo, `${entry.name}-dark-320`);
+        await assertAxeScan(page, entry, testInfo, `${entry.name}-dark-320`);
+        await geometry.expectNoHorizontalOverflow();
+        await geometry.expectNothingClipped();
+      }
+
+      try {
+        await client.updateAppSettings({
+          elections: { fewNominationsWarning: { ...FEW, showIn: ['picker', 'results'] } }
+        });
+        await writeCustomData(RANKING_QUESTION, {
+          rangeLabels: { top: { en: LABEL_TOP }, bottom: { en: LABEL_BOTTOM } }
+        });
+
+        await walkToConstituencies(page);
+        await pickConstituency(page);
+        await expect(page.getByTestId(testIds.voter.constituencies.fewNominationsWarning).first()).toBeVisible();
+        await scanAndMeasure(PICKER_SCAN);
+
+        await continueToResults(page);
+        await expect(page.getByTestId(testIds.voter.results.fewNominationsWarning)).toBeVisible();
+        await scanAndMeasure(RESULTS_SCAN);
+        await geometry.expectContentsWithinViewport(
+          page.getByTestId(testIds.voter.results.listContainer),
+          'the results list'
+        );
+
+        await gotoQuestion(page, questionIds[RANKING_QUESTION]);
+        await expect(page.getByTestId(testIds.shared.ranking.rangeTop)).toHaveText(LABEL_TOP);
+        await expect(page.getByTestId(testIds.shared.ranking.rangeBottom)).toHaveText(LABEL_BOTTOM);
+        await scanAndMeasure(RANKING_SCAN);
+        await geometry.expectWordsUnbroken(page.getByTestId(testIds.shared.ranking.list), 'the ranked choices');
+      } finally {
+        await restore();
+      }
+    });
   });
 });

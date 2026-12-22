@@ -10,10 +10,13 @@
  * - An intro video hero is loaded in the layout's player with its caption track while the steps stay listed; `intro.showSteps: false` hides them.
  * - A results image hero shows on the results beside the ingress.
  * - A results video hero keeps playing across an entity-tab switch, is paused but still shown when an entity's drawer opens, stays loaded after the drawer closes, and is hidden after leaving the results.
+ * - axe finds no WCAG 2.1 AA violation on About, Info, the intro and the results, each with an image hero, in light and in dark.
+ * - At 320 px none of the four pages scrolls sideways or cuts a text, and no part of a result card reaches beyond the screen.
+ * - By the Tab key alone, with a visible focus outline: the source link on About is reached, the intro's button continues, an arrow key switches the results' entity tab and the list with it, and Enter opens a card's drawer, which Escape closes with focus back on the card.
  *
  * Image addresses are derived from the customization the writer stored, read with the service client.
  *
- * Restore: every test writes the stored customization or settings with the service client and puts back, in `finally`, the whole values `beforeAll` read. `beforeAll` writes nothing, so a worker started after a failure reads the same state. The teardown project empties the customization and removes the branding objects.
+ * Restore: every test writes the stored customization or settings with the service client and puts back, in `finally`, the whole values `beforeAll` read; the scans and the 320 px and keyboard tests share a `beforeEach` that writes the heroes and an `afterEach` that puts the customization back. `beforeAll` writes nothing, so a worker started after a failure reads the same state. The teardown project empties the customization and removes the branding objects.
  *
  * Rigidity contract: every assertion is HARD — no soft expectations, no try/catch wrapping an expectation, no catch fallbacks on a promise.
  *
@@ -21,14 +24,20 @@
  */
 
 import { expect, test } from '@playwright/test';
+import { createPageGeometry } from '../../fixtures/shared/pageGeometry.fixture';
 import { createVideoReader, serveVideoMedia } from '../../fixtures/shared/video.fixture';
 import { createResultsPage } from '../../fixtures/voter/resultsPage.fixture';
 import { answerAndAdvanceToResults, walkUntilQuestionsIntro } from '../../fixtures/voter/voter-journey.fixture';
-import { expectPoster, storedImageUrlsOf } from '../../utils/branding';
+import { expectLandedOn, waitForNavigationFocusReset } from '../../helpers';
+import { expectPoster, shownUrl, storedImageUrlsOf } from '../../utils/branding';
 import { buildRoute } from '../../utils/buildRoute';
+import { expectFocusOutline, tabTo } from '../../utils/keyboardWalk';
 import { localePath } from '../../utils/localePath';
+import { attachFullPage } from '../../utils/pageScreenshot';
+import { NARROW_PHONE, phoneUse } from '../../utils/phoneViewports';
 import { SupabaseAdminClient } from '../../utils/supabaseAdminClient';
 import { testIds } from '../../utils/testIds';
+import { declareLightAndDarkScans } from '../../utils/themedAxeScans';
 import type { Locator, Page } from '@playwright/test';
 import type { ImageUrls } from '../../utils/branding';
 
@@ -303,5 +312,140 @@ test.describe('perm-content-pages: page heroes and trimmed sections', () => {
     } finally {
       await restore();
     }
+  });
+
+  test.describe('with an image hero on every content page', () => {
+    test.beforeEach(async () => {
+      const hero = { type: 'image', image: { path: poster.path, pathDark: poster.pathDark, alt: HERO_ALT } };
+      await writePages({ about: { hero }, info: { hero }, intro: { hero }, results: { hero } });
+    });
+
+    test.afterEach(restore);
+
+    /** Assert that the top bar has its menu and Share buttons, which render only after hydration, and that the page's hero is the image, in the file of the page's colour scheme and with its alt text. */
+    async function expectTopBarAndImageHero(page: Page, heroTestId: string): Promise<void> {
+      await expect(page.getByTestId(testIds.shared.navigation.menuToggle)).toBeVisible();
+      await expect(page.getByTestId(testIds.shared.header.share)).toBeVisible();
+      await expect(page.getByTestId(heroTestId)).toHaveAttribute('data-hero-type', 'image');
+      const dark = await page.evaluate(() => matchMedia('(prefers-color-scheme: dark)').matches);
+      await expectPoster(page, posterUrls, shownUrl(posterUrls, dark ? 'dark' : 'light'), HERO_ALT.en);
+    }
+
+    /** The way to each page, up to its top bar, its image hero and its last content to render. */
+    const pages = {
+      about: async (page: Page): Promise<void> => {
+        await page.goto(buildRoute({ route: 'About', locale: 'en' }));
+        await expectTopBarAndImageHero(page, testIds.voter.about.hero);
+        await expect(page.getByTestId(testIds.voter.about.organizationMatching)).toBeVisible();
+      },
+      info: async (page: Page): Promise<void> => {
+        await page.goto(buildRoute({ route: 'Info', locale: 'en' }));
+        await expectTopBarAndImageHero(page, testIds.voter.info.hero);
+        await expect(page.getByTestId(testIds.voter.info.electionList)).toContainText(DATE_LINE);
+      },
+      intro: async (page: Page): Promise<void> => {
+        await page.goto(buildRoute({ route: 'Intro', locale: 'en' }));
+        await expectTopBarAndImageHero(page, testIds.voter.intro.hero);
+        await expect(page.getByTestId(testIds.voter.intro.steps).getByRole('listitem').first()).toBeVisible();
+      },
+      results: async (page: Page): Promise<void> => {
+        await walkUntilQuestionsIntro(page);
+        await answerAndAdvanceToResults(page, 'max');
+        await expectTopBarAndImageHero(page, testIds.voter.results.hero);
+        await expect(page.getByTestId(testIds.voter.results.ingress)).not.toBeEmpty();
+        await expect(page.getByTestId(testIds.voter.results.card).first()).toBeVisible();
+      }
+    };
+
+    const scans = [
+      { name: 'about', routeId: 'About', contentTestId: testIds.voter.about.organizationMatching },
+      { name: 'info', routeId: 'Info', contentTestId: testIds.voter.info.electionList },
+      { name: 'intro', routeId: 'Intro', contentTestId: testIds.voter.intro.steps },
+      { name: 'results', routeId: 'Results', contentTestId: testIds.voter.results.card }
+    ] as const;
+    for (const { name, routeId, contentTestId } of scans) {
+      declareLightAndDarkScans(
+        {
+          name: `${name} with an image hero`,
+          routeId,
+          contentTestId,
+          reach: pages[name],
+          proveReach: (page) => attachFullPage(page, test.info(), `${name}-image-hero`)
+        },
+        test
+      );
+    }
+
+    test.describe('on a phone 320 px wide', () => {
+      test.use(phoneUse(NARROW_PHONE));
+
+      test('320 px: About, Info, the intro and the results fit the screen', async ({ page }, testInfo) => {
+        const geometry = createPageGeometry(page);
+        for (const [name, openPage] of Object.entries(pages)) {
+          await test.step(name, async () => {
+            await openPage(page);
+            await attachFullPage(page, testInfo, `${name}-320`);
+            await geometry.expectNoHorizontalOverflow();
+            await geometry.expectNothingClipped();
+          });
+        }
+        await geometry.expectContentsWithinViewport(
+          page.getByTestId(testIds.voter.results.listContainer),
+          'the results list'
+        );
+      });
+    });
+
+    test('keyboard: Tab and Enter reach the source link and pass the intro; an arrow key switches the results tab, and Enter opens a card that Escape returns to', async ({
+      page
+    }, testInfo) => {
+      const results = createResultsPage(page);
+
+      await pages.about(page);
+      await waitForNavigationFocusReset(page);
+      const sourceLink = page.getByTestId(testIds.voter.about.sourceLink);
+      await tabTo(page, sourceLink, 'the source link');
+      await expectFocusOutline(sourceLink, 'the source link');
+      await attachFullPage(page, testInfo, 'keyboard-about-source-link');
+
+      await pages.intro(page);
+      await waitForNavigationFocusReset(page);
+      const continueButton = page.getByTestId(testIds.voter.intro.startButton);
+      await tabTo(page, continueButton, "the intro's continue button");
+      await expectFocusOutline(continueButton, "the intro's continue button");
+      await attachFullPage(page, testInfo, 'keyboard-intro-continue');
+      await page.keyboard.press('Enter');
+      await expectLandedOn(page, /\/questions/);
+
+      await pages.results(page);
+      await expect(page.getByTestId(testIds.voter.results.candidateSection)).toBeVisible();
+      await waitForNavigationFocusReset(page);
+      const tabs = page.getByTestId(testIds.voter.results.entityTabs).getByRole('tab');
+      await expect(tabs).toHaveCount(2);
+      await tabTo(page, tabs.nth(0), 'the first entity tab');
+      await expectFocusOutline(tabs.nth(0), 'the first entity tab');
+      await page.keyboard.press('ArrowRight');
+      await expect(tabs.nth(1)).toHaveAttribute('aria-selected', 'true');
+      await expect(page.getByTestId(testIds.voter.results.partySection)).toBeVisible();
+      await expect(page.getByTestId(testIds.voter.results.candidateSection)).toHaveCount(0);
+      await expect(tabs.nth(1)).toBeFocused();
+      await expectFocusOutline(tabs.nth(1), 'the second entity tab');
+      await attachFullPage(page, testInfo, 'keyboard-results-tab');
+
+      const cardLink = page.getByTestId(testIds.voter.results.cardAction).first();
+      await tabTo(page, cardLink, 'the first card');
+      await expectFocusOutline(cardLink, 'the first card');
+      await attachFullPage(page, testInfo, 'keyboard-results-card');
+      const name = (await results.getEntityCards().first().getByRole('heading').first().textContent())?.trim() ?? '';
+      expect(name).not.toBe('');
+      await page.keyboard.press('Enter');
+      const details = page.getByTestId(testIds.voter.results.entityDetails);
+      await expect(details).toBeVisible();
+      await expect(details).toContainText(name);
+      await page.keyboard.press('Escape');
+      await expect(details).toBeHidden();
+      await expect(cardLink).toBeFocused();
+      await expectFocusOutline(cardLink, 'the first card after its drawer has closed');
+    });
   });
 });

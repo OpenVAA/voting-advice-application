@@ -6,19 +6,23 @@
  * 2. A deep link to the results that names el-1 and el-2 bypasses the picker and shows the missing-nominations modal's 'some' variant with el-2 "not available"; once it is closed, the results show el-1's name, info text and list with no election picker.
  * 3. With el-3's nominations unconfirmed, el-1 is the only election with nominations: Start goes past the election picker with `electionId` holding el-1 alone, no missing-nominations modal opens, and the results show el-1's name, info text and list with no election picker.
  * 4. With `elections.fewNominationsWarning: { thresholds: { candidate: 2 }, showIn: ['picker'] }`, el-1 and el-3 (one candidate each) carry the few-candidates warning on the election picker and el-2 does not; axe finds no WCAG 2.1 AA violation there.
+ * 5. In a dark context at 320 px, that election picker and the results with el-1's name and info text each pass axe, do not scroll sideways and cut no text.
  *
- * Tests 3 and 4 change the shared dataset and restore it in `finally`; the file's tests run one after the other.
+ * Tests 3 to 5 change the shared dataset and restore it in `finally`; the file's tests run one after the other.
  *
  * Rigidity contract: every assertion is HARD — no expect.soft, no try/catch wrapping expect(), no .catch fallbacks.
  *
- * Navigation shape: test 1 walks the voter flow from the front page: Start, the intro, the election picker, then the single CG/CO, which the constituency step passes without a choice, to the first question. Test 2 opens the results directly with `electionId` and `constituencyId` in the URL, so neither picker runs. Test 3 walks to the first question and then opens the results with the selection the flow put in the URL. Test 4 walks to the picker. The modal opens on the first entry to the `(located)` routes for a selection that lacks nominations.
+ * Navigation shape: test 1 walks the voter flow from the front page: Start, the intro, the election picker, then the single CG/CO, which the constituency step passes without a choice, to the first question. Test 2 opens the results directly with `electionId` and `constituencyId` in the URL, so neither picker runs. Test 3 walks to the first question and then opens the results with the selection the flow put in the URL. Test 4 walks to the picker. Test 5 does the same and then opens the results with el-1 alone in the URL. The modal opens on the first entry to the `(located)` routes for a selection that lacks nominations.
  */
 
+import { createPageGeometry } from '../../fixtures/shared/pageGeometry.fixture';
 import { expect, test } from '../../fixtures/voter/views';
 import { expectLandedOn } from '../../helpers';
-import { assertAxeScan } from '../../utils/axeScan';
+import { assertAxeScan, assertDarkThemeApplied } from '../../utils/axeScan';
 import { buildRoute } from '../../utils/buildRoute';
 import { localePath } from '../../utils/localePath';
+import { attachFullPage } from '../../utils/pageScreenshot';
+import { NARROW_PHONE, phoneUse } from '../../utils/phoneViewports';
 import { SupabaseAdminClient } from '../../utils/supabaseAdminClient';
 import { testIds } from '../../utils/testIds';
 import type { Page } from '@playwright/test';
@@ -38,6 +42,13 @@ const FEW_WARNING_SCAN: RawAxeRoute = {
   fixture: 'raw',
   routeId: 'Elections',
   contentTestId: testIds.voter.elections.optionFewWarning
+};
+
+const NAMED_ELECTION_SCAN: RawAxeRoute = {
+  name: 'perm-missing-nominations-results-one-election',
+  fixture: 'raw',
+  routeId: 'Results',
+  contentTestId: testIds.voter.results.electionInfo
 };
 
 /** The id of the dataset's row of `collection` with the external id `${P}${suffix}`. */
@@ -214,5 +225,58 @@ test.describe('perm-missing-nominations', () => {
     } finally {
       await client.replaceAppSettings(seeded);
     }
+  });
+
+  test.describe('in a context created dark, on a phone 320 px wide', () => {
+    test.use({ ...phoneUse(NARROW_PHONE), colorScheme: 'dark' });
+
+    test('dark, 320 px: the election picker with its notes and the results with the name of one election pass axe and fit the screen', async ({
+      page,
+      voterHomePage
+    }, testInfo) => {
+      const client = new SupabaseAdminClient();
+      const geometry = createPageGeometry(page);
+      const seeded = await seededSettings(client);
+      const el1 = await idOf(client, 'elections', 'el-1');
+      const co = await idOf(client, 'constituencies', 'co-1a');
+
+      /** Scan the page as it stands, in dark, and measure it. */
+      async function scanAndMeasure(entry: RawAxeRoute): Promise<void> {
+        await assertDarkThemeApplied(page);
+        await attachFullPage(page, testInfo, `${entry.name}-dark-320`);
+        await assertAxeScan(page, entry, testInfo, `${entry.name}-dark-320`);
+        await geometry.expectNoHorizontalOverflow();
+        await geometry.expectNothingClipped();
+      }
+
+      try {
+        await client.updateAppSettings({
+          elections: { fewNominationsWarning: { thresholds: { candidate: 2 }, showIn: ['picker'] } }
+        });
+        await voterHomePage.goToPage('en');
+        await page.getByTestId(testIds.voter.home.startButton).click();
+        await page.getByTestId(testIds.voter.intro.startButton).click();
+        const selector = page.getByTestId(testIds.voter.elections.list);
+        await expect(selector.getByTestId(testIds.voter.elections.optionFewWarning)).toHaveCount(2);
+        await expect(selector.getByTestId(testIds.voter.elections.optionUnavailable)).toHaveCount(1);
+        await scanAndMeasure(FEW_WARNING_SCAN);
+
+        const search = new URLSearchParams([
+          ['electionId', el1],
+          ['constituencyId', co]
+        ]);
+        // reason: a deep link with runtime-discovered ids in the query, which bypasses both pickers on purpose.
+        await page.goto(`${localePath('en')}${buildRoute({ route: 'Results', locale: 'en' })}?${search}`);
+        await expectFirstElectionNamed(page);
+        await expect(page.getByTestId(testIds.voter.results.card).first()).toBeVisible();
+        await scanAndMeasure(NAMED_ELECTION_SCAN);
+        await geometry.expectContentsWithinViewport(
+          page.getByTestId(testIds.voter.results.listContainer),
+          'the results list'
+        );
+      } finally {
+        await client.replaceAppSettings(seeded);
+      }
+    });
   });
 });

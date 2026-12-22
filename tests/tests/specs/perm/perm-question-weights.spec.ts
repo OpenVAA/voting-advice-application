@@ -11,6 +11,8 @@
  * - Deleting Q2's answer resets its weight to 1×; clearing the answers from the menu clears every weight.
  * - A tampered stored weight 3 is shown as 1× and scored as the default.
  * - With `questions.autoAdvance: true` a click on a choice advances even with weights on.
+ * - axe finds no WCAG 2.1 AA violation on a question with a weight chosen, in light and in dark.
+ * - At 320 px neither the question with the weight control nor the entity's opinions with the weight line scrolls sideways or cuts a text, and each weight's tooltip stays on screen.
  *
  * Restore: a test that writes the settings puts back, in `finally`, the whole row `beforeAll` read. `beforeAll` writes nothing, so a worker started after a failure reads the same state. Each test has a fresh browser context, so its `localStorage` starts empty.
  *
@@ -21,12 +23,16 @@
 
 import { expect, test } from '@playwright/test';
 import { createNavMenu } from '../../fixtures/shared/navMenu.fixture';
+import { createPageGeometry } from '../../fixtures/shared/pageGeometry.fixture';
 import { createEntityDetails } from '../../fixtures/voter/entityDetails.fixture';
 import { createResultsPage } from '../../fixtures/voter/resultsPage.fixture';
 import { assertAxeScan } from '../../utils/axeScan';
 import { buildRoute } from '../../utils/buildRoute';
+import { attachFullPage } from '../../utils/pageScreenshot';
+import { NARROW_PHONE, phoneUse } from '../../utils/phoneViewports';
 import { SupabaseAdminClient } from '../../utils/supabaseAdminClient';
 import { testIds } from '../../utils/testIds';
+import { declareLightAndDarkScans } from '../../utils/themedAxeScans';
 import { navigateToFirstQuestion } from '../../utils/voterNavigation';
 import type { Locator, Page } from '@playwright/test';
 import type { RawAxeRoute } from '../../utils/axeScan';
@@ -377,5 +383,63 @@ test.describe('perm-question-weights: question weights and answering by keyboard
     } finally {
       await restore();
     }
+  });
+
+  test.describe('with weights on and one chosen', () => {
+    test.beforeEach(async () => {
+      await client.updateAppSettings(WEIGHTS_ON);
+    });
+
+    test.afterEach(restore);
+
+    declareLightAndDarkScans(
+      {
+        name: 'a question with a weight chosen',
+        routeId: 'Question',
+        contentTestId: testIds.voter.questions.weight,
+        reach: async (page) => {
+          await navigateToFirstQuestion(page);
+          await expectOnQuestion(page, Q1_NAME);
+          await choices(page).nth(2).click();
+          await pickWeight(page, '2×');
+        },
+        proveReach: async (page) => {
+          await expect(choices(page).nth(2)).toBeChecked();
+          await expect(weightButton(page, '2×')).not.toHaveCSS('background-color', TRANSPARENT);
+          await attachFullPage(page, test.info(), 'weights-question');
+        }
+      },
+      test
+    );
+
+    test.describe('on a phone 320 px wide', () => {
+      test.use(phoneUse(NARROW_PHONE));
+
+      test("320 px: the weight control and the entity's weight line fit the screen", async ({ page }, testInfo) => {
+        const geometry = createPageGeometry(page);
+        await answerToResults(page, async () => {
+          await pickWeight(page, '2×');
+          await attachFullPage(page, testInfo, 'weights-question-320');
+          await geometry.expectNoHorizontalOverflow();
+          await geometry.expectNothingClipped();
+          // The control holds the tooltips of all three weights, shown or not.
+          await geometry.expectContentsWithinViewport(importance(page), 'the weight control and its tooltips');
+        });
+
+        await createResultsPage(page).selectEntityTab('cands');
+        await createResultsPage(page).openEntityDetailsForCard(() => 0);
+        await createEntityDetails(page).selectTab('opinions');
+        const line = page.getByTestId(testIds.voter.entityDetail.opinionWeight);
+        await expect(line).toContainText('2×');
+        await line.scrollIntoViewIfNeeded();
+        await attachFullPage(page, testInfo, 'weights-entity-320');
+        await geometry.expectNoHorizontalOverflow();
+        await geometry.expectNothingClipped();
+        await geometry.expectContentsWithinViewport(
+          page.getByTestId(testIds.voter.results.entityDetails),
+          "the entity's details"
+        );
+      });
+    });
   });
 });

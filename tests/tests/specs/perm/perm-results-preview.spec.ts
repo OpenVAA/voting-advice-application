@@ -16,6 +16,8 @@
  * - A question-to-question navigation runs a view transition naming `results-preview`; opening and closing the drawer runs none.
  * - A re-rank animates the chips, and does not under reduced motion.
  * - axe finds no WCAG 2.1 AA violation on a question page with the chips shown, in light and in dark.
+ * - At 320 px neither the open preview nor the drawer of one of its entities scrolls sideways or cuts a text.
+ * - By keyboard alone after the first answer: the toggle shows its focus outline and closes and opens the list, the first chip's row shows the chip's outline, and Enter opens the drawer that Escape closes with focus back on the chip.
  *
  * Restore: a test that writes the settings puts back, in `finally`, the whole row `beforeAll` read. `beforeAll` writes nothing, so a worker started after a failure reads the same state. Each test has a fresh browser context, so its storage starts empty.
  *
@@ -26,8 +28,13 @@
 
 import { expect, test } from '@playwright/test';
 import { createNavMenu } from '../../fixtures/shared/navMenu.fixture';
+import { createPageGeometry } from '../../fixtures/shared/pageGeometry.fixture';
 import { createViewTransitionLog } from '../../fixtures/voter/viewTransitionLog.fixture';
+import { waitForNavigationFocusReset } from '../../helpers';
 import { assertAxeScan, assertDarkThemeApplied, awaitAnimationsSettled } from '../../utils/axeScan';
+import { expectFocusOutline, tabTo } from '../../utils/keyboardWalk';
+import { attachFullPage } from '../../utils/pageScreenshot';
+import { NARROW_PHONE, phoneUse } from '../../utils/phoneViewports';
 import { SupabaseAdminClient } from '../../utils/supabaseAdminClient';
 import { testIds } from '../../utils/testIds';
 import { navigateToFirstQuestion } from '../../utils/voterNavigation';
@@ -494,5 +501,79 @@ test.describe('perm-org-matching: the live top results on the question pages', (
         await restore();
       }
     });
+  });
+
+  test.describe('on a phone 320 px wide', () => {
+    test.use(phoneUse(NARROW_PHONE));
+
+    test('320 px: the open preview and the drawer of one of its entities fit the screen', async ({
+      page
+    }, testInfo) => {
+      const geometry = createPageGeometry(page);
+      try {
+        await client.updateAppSettings({ questions: { ...NO_ADVANCE, resultsPreview: { enabled: true } } });
+        await reachQ2WithChips(page);
+        await attachFullPage(page, testInfo, 'preview-320');
+        await geometry.expectNoHorizontalOverflow();
+        await geometry.expectNothingClipped();
+        await geometry.expectContentsWithinViewport(strip(page), 'the preview');
+        await geometry.expectWordsUnbroken(
+          page.getByTestId(testIds.voter.questions.answerInput),
+          'the labels of the choices'
+        );
+
+        await chips(page).nth(0).click();
+        await expect(drawer(page)).toBeVisible();
+        await expect(drawer(page)).toContainText(CA1);
+        await attachFullPage(page, testInfo, 'preview-drawer-320');
+        await geometry.expectNoHorizontalOverflow();
+        await geometry.expectNothingClipped();
+        await geometry.expectContentsWithinViewport(drawer(page), "the entity's drawer");
+      } finally {
+        await restore();
+      }
+    });
+  });
+
+  test('keyboard: the toggle closes and opens the preview, and Enter on a chip opens a drawer that Escape returns from', async ({
+    page
+  }, testInfo) => {
+    try {
+      await client.updateAppSettings({ questions: { ...NO_ADVANCE, resultsPreview: { enabled: true } } });
+      await navigateToFirstQuestion(page);
+      await onQuestion(page, 1);
+      await answer(page, 4);
+      await tabTo(page, page.getByTestId(testIds.voter.questions.nextButton), 'the Next button');
+      await page.keyboard.press('Enter');
+      await onQuestion(page, 2);
+      await expect(chips(page)).toHaveCount(2);
+      await waitForNavigationFocusReset(page);
+
+      // Focus is on the question's heading, and the preview stands above it.
+      await tabTo(page, toggle(page), 'the toggle', { backwards: true });
+      await expectFocusOutline(toggle(page), 'the toggle');
+      await attachFullPage(page, testInfo, 'keyboard-preview-toggle');
+      await page.keyboard.press('Enter');
+      await expect(toggle(page)).toHaveAttribute('aria-expanded', 'false');
+      await expect(chips(page)).toHaveCount(0);
+      await expect(toggle(page)).toBeFocused();
+      await page.keyboard.press('Enter');
+      await expect(toggle(page)).toHaveAttribute('aria-expanded', 'true');
+      await expect(chips(page)).toHaveCount(2);
+
+      await page.keyboard.press('Tab');
+      await expect(chips(page).nth(0)).toBeFocused();
+      await expectFocusOutline(items(page).nth(0), "the first chip's row");
+      await attachFullPage(page, testInfo, 'keyboard-preview-chip');
+      await page.keyboard.press('Enter');
+      await expect(drawer(page)).toBeVisible();
+      await expect(drawer(page)).toContainText(CA1);
+      await page.keyboard.press('Escape');
+      await expect(drawer(page)).toBeHidden();
+      await expect(chips(page).nth(0)).toBeFocused();
+      await expectFocusOutline(items(page).nth(0), "the first chip's row after its drawer has closed");
+    } finally {
+      await restore();
+    }
   });
 });
