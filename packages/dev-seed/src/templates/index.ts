@@ -22,6 +22,7 @@ import { permBrandingEditorTemplate } from './e2e/perm/perm-branding-editor';
 import { permBrandingMailTemplate } from './e2e/perm/perm-branding-mail';
 import { permCandidateEditingTemplate } from './e2e/perm/perm-candidate-editing';
 import { permClosedProjectTemplate } from './e2e/perm/perm-closed-project';
+import { permContentPagesTemplate } from './e2e/perm/perm-content-pages';
 import { permContestantNominationsTemplate } from './e2e/perm/perm-contestant-nominations';
 import { permDisableAllowOpenTemplate } from './e2e/perm/perm-disable-allow-open';
 import { permDisableElection1coTemplate } from './e2e/perm/perm-disable-election-1co';
@@ -44,6 +45,7 @@ import { permOrganizationEditingTemplate } from './e2e/perm/perm-organization-ed
 import { permPerAppNotificationsTemplate } from './e2e/perm/perm-per-app-notifications';
 import { permQuestionDraftsTemplate } from './e2e/perm/perm-question-drafts';
 import { permQuestionVideoTemplate } from './e2e/perm/perm-question-video';
+import { permQuestionWeightsTemplate } from './e2e/perm/perm-question-weights';
 import { permStartfromcgTemplate } from './e2e/perm/perm-startfromcg';
 import { permUnnominatedEntitiesTemplate } from './e2e/perm/perm-unnominated-entities';
 import { showFeedbackSurveyTemplate } from './e2e/perm/show-feedback-survey';
@@ -135,6 +137,12 @@ export const BUILT_IN_TEMPLATES: Record<string, Template> = {
   // The front pages and sharing: steps and skip on, the share action, posters, a share image, partner logos and text overrides. Distinct externalIdPrefix 'e2e-perm-front-page-'.
   'perm-front-page': permFrontPageTemplate,
 
+  // The content pages: two stored poster pairs a spec points page heroes at, and no page hero of its own. Distinct externalIdPrefix 'e2e-perm-content-'.
+  'perm-content-pages': permContentPagesTemplate,
+
+  // Question weights: two Likert-5 questions in one category and two candidates who give both the neutral answer, with weights off. Distinct externalIdPrefix 'e2e-perm-weights-'.
+  'perm-question-weights': permQuestionWeightsTemplate,
+
   // Hosted-project smoke dataset: 1001 candidates and 1001 nominations in one project, no auth user. Prefix 'smoke_'.
   smoke: smokeTemplate,
 
@@ -182,6 +190,11 @@ export {
 } from './e2e/perm/perm-branding-mail';
 export { permCandidateEditingTemplate } from './e2e/perm/perm-candidate-editing';
 export { permClosedProjectTemplate } from './e2e/perm/perm-closed-project';
+export {
+  PERM_CONTENT_PAGES_CUSTOMIZATION,
+  PERM_CONTENT_PAGES_PREFIX,
+  permContentPagesTemplate
+} from './e2e/perm/perm-content-pages';
 export { permContestantNominationsTemplate } from './e2e/perm/perm-contestant-nominations';
 export { permDisableAllowOpenTemplate } from './e2e/perm/perm-disable-allow-open';
 export { permDisableElection1coTemplate } from './e2e/perm/perm-disable-election-1co';
@@ -211,6 +224,7 @@ export { permOrganizationEditingTemplate } from './e2e/perm/perm-organization-ed
 export { permPerAppNotificationsTemplate } from './e2e/perm/perm-per-app-notifications';
 export { permQuestionDraftsTemplate } from './e2e/perm/perm-question-drafts';
 export { permQuestionVideoTemplate } from './e2e/perm/perm-question-video';
+export { PERM_QUESTION_WEIGHTS_PREFIX, permQuestionWeightsTemplate } from './e2e/perm/perm-question-weights';
 export { permStartfromcgTemplate } from './e2e/perm/perm-startfromcg';
 export { permUnnominatedEntitiesTemplate } from './e2e/perm/perm-unnominated-entities';
 export { showFeedbackSurveyTemplate } from './e2e/perm/show-feedback-survey';
