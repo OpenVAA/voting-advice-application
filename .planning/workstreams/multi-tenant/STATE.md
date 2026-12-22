@@ -3,15 +3,15 @@ gsd_state_version: 1.0
 milestone: v2.22
 milestone_name: Multi-Tenant Foundations
 status: executing
-stopped_at: "Phase 273 verified human_needed (3/3, no gaps; two operator items in 273-HUMAN-UAT.md); next: Phase 274"
-last_updated: "2026-12-21T16:00:00.000Z"
-last_activity: 2026-12-21
+stopped_at: "Completed 274-07 (Phase 274 complete); next: phase verification of 274, then the milestone close with Known Gaps"
+last_updated: "2026-12-22T12:00:00.000Z"
+last_activity: 2026-12-22
 progress:
   total_phases: 16
-  completed_phases: 14
-  total_plans: 119
-  completed_plans: 119
-  percent: 88
+  completed_phases: 15
+  total_plans: 126
+  completed_plans: 126
+  percent: 94
 ---
 
 # Project State
@@ -21,10 +21,15 @@ progress:
 See: .planning/PROJECT.md (section "Current Milestone (workstream `multi-tenant`): v2.22 …", updated 2026-12-13) and `.planning/workstreams/multi-tenant/ROADMAP.md`
 
 **Core value:** A reliable, well-tested VAA framework that developers can confidently extend, customize, and deploy for real elections.
-**Current focus:** Phase 273 (Two-Project Isolation Proof) complete (6/6, closed on scoped runs, 2026-12-21); verified human_needed (3/3); next: Phase 274 (canonical suite, the full run, sign-off). Phase 272 (Central Bank-ID Callback and Multi-Host Probes) complete (16/16, closed on scoped runs, 2026-12-21); verified human_needed (6/6); next: Phase 273, and 274 (canonical suite and the full run). Phase 271 (Downstream Contract and Seams) complete and verified (12/12, 2026-12-20; three human items deferred). Phase 270.1 (Support Tickets) complete (14/14, closed on `270.1-full-4` 1199/1199); next: its verification, then the next wave-C phase (271, 272 or 273). Phase 270 complete. Phase 269 round 1 complete (STATIC-02/03/06); STATIC-04/05 wait for v2.20 BRAND-01/02
+**Current focus:** Phase 274 (Multi-Tenant Sign-off, Upgrade Proof and Docs) complete (7/7, 2026-12-22); next: its verification, then the milestone close with Known Gaps. Phase 273 (Two-Project Isolation Proof) complete (6/6, closed on scoped runs, 2026-12-21); verified human_needed (3/3); next: Phase 274 (canonical suite, the full run, sign-off). Phase 272 (Central Bank-ID Callback and Multi-Host Probes) complete (16/16, closed on scoped runs, 2026-12-21); verified human_needed (6/6); next: Phase 273, and 274 (canonical suite and the full run). Phase 271 (Downstream Contract and Seams) complete and verified (12/12, 2026-12-20; three human items deferred). Phase 270.1 (Support Tickets) complete (14/14, closed on `270.1-full-4` 1199/1199); next: its verification, then the next wave-C phase (271, 272 or 273). Phase 270 complete. Phase 269 round 1 complete (STATIC-02/03/06); STATIC-04/05 wait for v2.20 BRAND-01/02
 
 ## Current Position
 
+Phase: 274 (Multi-Tenant Sign-off, Upgrade Proof and Docs) — COMPLETE
+Plan: 7 of 7 complete (`274-07-SUMMARY.md`, the phase close). Phase start `0a33c32e9`; gates head `bccd5690b`, then one test commit (`6a3c389a2`, opt-in spec only) and one docs commit (`da8fc7067`). No migration, no product code. The four scratch specs are canonical opt-in projects.
+Status: Phase 274 complete. CLOSE-01..03 complete. **Last full run is now `tests/e2e-runs/274-full`, 1199/1199 at `d998403fe`** (single mode, on the database upgraded from v2.21; every project equal to `E2E-EXPECTED.json`, titles equal to `--list`). Opt-in runs green: `two-project-isolation` 8, `central-recovery` 6, `central-bank-id` 9, `downstream-fixture` 11, `edge-host-mode` 6, `analytics-consent-free` 7. Plants P1–P4 red in the tests 273 recorded. The local upgrade proof stands with one amendment accepted by the operator (A2a). Next: phase verification.
+
+Previous phase:
 Phase: 273 (Two-Project Isolation Proof) — COMPLETE
 Plan: 6 of 6 complete (`273-06-SUMMARY.md`, the phase close). Phase start `94e4919e2`; tip `d0916094c`. No migration, no product code (only `layout.server.test.ts` under `apps/frontend/src`); host-mode preflight in the tests (273-01, fix `d4ea4061b`: the database mapping is read before the checkout clause); opt-in `scratch-two-project-isolation` (8 tests, both host-mode flags); eight plant patches in `phases/273-two-project-isolation-proof/plants/` (W1–W3 preflight aborts, P1–P5 leaks), each seen red, P5 with the suite project seeded for one run (operator decision 2026-12-21). Gates green (db:reset, build, unit 27/27, lint, format, three typechecks, db:lint:sql, docs build). Default listing 1199, every project equal to `E2E-EXPECTED.json` (unchanged).
 Status: Phase 273 complete. RES-05 complete. Last full run is still `tests/e2e-runs/270.1-full-4`, 1199/1199 (SC3's full run moved to 274, operator S1). Closing runs at `d0916094c`, each exit 0, not void: `273-close-invitation-contract` 18 (single), `273-close-central-recovery` 6, `273-close-central-bank-id` 9, `273-close-two-project-isolation` 8 (host); DB clean after each. Hand-overs and pending operator review: `273-06-SUMMARY.md`. Verified human_needed (`273-VERIFICATION.md` 3/3, no gaps; two operator items in `273-HUMAN-UAT.md`). Next: Phase 274.
@@ -123,7 +128,7 @@ Progress: [██████████] 99%
 - Decision (268-05, pending operator review): on a server SvelteKit's `resolve` answers a page-relative path (`paths.relative`), which Paraglide's `localizeHref` used to resolve against the origin; `buildRoute` now does it itself (`rootPath`). Any new caller of the app's `localizeHref` with a `resolve` result must do the same.
 - 2026-12-16: last whole-suite run `tests/e2e-runs/268-04c-perm-closed-project`, 1121/1121 at `8a38eecfa`, not void; against `restack/E2E-EXPECTED.json` only `perm-contestant-nominations` differs (160, −4, the removed `locales:` da/et/fr/lb titles); one title retitled in `contestant-entry-phone` (see `268-04-SUMMARY.md`).
 - Source audit: `.planning/research/multi-tenant/AUDIT.md` (operator rulings of 2026-12-13 in § 12).
-- Base: `65d716c40` (`origin/feat/admin-content-editing`, v2.21 rebased onto `akita-ship-wip` `77965c408`, then Phases 245–247 and its review fixes). Before 2026-12-17 the base was `f297d2c68`. XC-4 (`projectClosed`), SRV-1 (static-file mode deleted) and XC-56 (request-scoped i18n state) are on it. Phases 265 and 268 no longer wait.
+- Base: `akita-ship-wip` `1fe3f8ec2` (v2.21 squashed in, 2026-12-20 rebuild); the old base for the next rebase is `1fe3f8ec2`. XC-4 (`projectClosed`), SRV-1 (static-file mode deleted) and XC-56 (request-scoped i18n state) are on it.
 - 2026-12-15: restacked from `ee1234fa1` onto `f297d2c68` (172 commits kept, merges flattened), migrations renumbered `00029`–`00032` → `00038`–`00041` and pgTAP 80–90 → 84–94, six rebase fixes, 28 correctness fixes picked from `akita-ship-wip` (`d44345391`) with `-x`. All gates green; `restack-mt-full` 1125/1125 and `restack-mt-full-consent-free` 7/7, no void. Record: `restack/RESTACK.md`.
 - v2.20 (`origin/feat/voter-production-readiness`) is not yet restacked on `akita-ship-wip`. Its migration `00027_public_branding.sql` re-issues `get_public_app_settings` with a branding subset; this branch's `00043_per_project_settings` (267-04) re-issues it with seven analytics values, so the two bodies must be merged when v2.20 lands (and the migration renumbered after ours or theirs). It also adds a perm-branding E2E triad, +18 tests.
 - 2026-12-13: Phase 260 plan 01 executed (CONFIG-AUDIT.md and its completeness check; 86 inputs: 21 per project, 64 deployment-wide, 1 per project and secret); plan 02 waits on the operator's choice of what Phase 267 moves. Phase 261 executed (GLOBAL-CONTESTANT-USERS.md, recommending a cross-project contestant home after v2.22); operator review pending.
@@ -183,8 +188,20 @@ Progress: [██████████] 99%
 - Waves: A = 260, 261, 262, 263, 264; B = 265, 266, 267, 268; C = 269, 270, 271, 272, 273; D = 274.
 - External dependency: Phase 269's STATIC-04/05 wait on v2.20 BRAND-01/02 reaching this branch's base.
 - Operator touchpoints: 260 (confirm CFG-01 priorities), 261 (review IDP-01), 264 (Terraform/AWS and hosted Supabase applies), 272 (provider registration of the central callback), 274 (CLOSE-03 upgrade proof on scratch or hosted staging).
+- 2026-12-22: Phase 274 complete. A v2.21 single-project deployment upgraded locally with no setting change (`274-UPGRADE-PROOF.md`); the full run passed at the first attempt on that database. SC4 re-checked: base unmoved, migrations `00038`–`00046` added only. v2.20 has moved to `649817cc5` with no change under `apps/supabase`; the collision hand-over is in `274-01-SUMMARY.md` § SC4 record.
+- **Known Gaps for the milestone close** (operator answer S6 of 2026-12-21; the close itself is not planned yet):
+  - STATIC-04 and STATIC-05 (Phase 269): wait for v2.20's BRAND-01/02 on the base.
+  - INFRA-01..03 hosted applies (Phase 264, `264-HUMAN-UAT.md`).
+  - `272-HUMAN-UAT.md` items 1–3 (Idura registration and a hosted third-subdomain sign-in; hosted smoke over `smoke_hosts`; hosted multi-project load run).
+  - `274-HUMAN-UAT.md` item 1 (the hosted upgrade on staging).
+  - Operator reviews left open: `271-HUMAN-UAT.md` 1–3, `272-HUMAN-UAT.md` 4, `273-HUMAN-UAT.md` 1.
+- Debt (S8): no CI job runs `downstream-fixture`, `central-bank-id`, `central-recovery`, `two-project-isolation` or `edge-host-mode`; they run by hand.
 
 ## Session Continuity
+
+Last session: 2026-12-22T12:00:00.000Z
+Stopped at: Completed 274-07 (Phase 274 complete); next: phase verification of 274
+Resume file: None
 
 Last session: 2026-12-20T19:30:00.000Z
 Stopped at: Completed 271-12 (Phase 271 complete); next: phase verification of 271

@@ -336,7 +336,7 @@ AUDIT § 11.
 
 ### Close (CLOSE)
 
-- [ ] **CLOSE-01**: The deployment guide documents:
+- [x] **CLOSE-01**: The deployment guide documents:
   - both resolution modes;
   - adding a subdomain project;
   - the per-deployment bootstrap;
@@ -344,14 +344,20 @@ AUDIT § 11.
   - the downstream contract.
 
   The `database`, `components` and Edge Function skill text that this milestone changes is updated in the same commits.
-- [ ] **CLOSE-02**: A full E2E run is green in `single` mode against the last full run with the summed deltas. The two-project `host`-mode spec is green.
-- [ ] **CLOSE-03**: A single-project deployment upgrades from v2.21 to this milestone with:
+
+  Done in Phase 274: 274-03 (guide, upgrade passage, `components` skill), 274-04 (`database` skill counts), 274-07 (two upgrade differences named).
+- [x] **CLOSE-02**: A full E2E run is green in `single` mode against the last full run with the summed deltas. The two-project `host`-mode spec is green.
+
+  Done in Phase 274: 274-02 (the four specs made canonical), 274-06 (`274-full`, 1199/1199, on the database upgraded from v2.21; operator answer S5 of 2026-12-21), 274-07 (`274-07-two-project-isolation-2`, 8/8). No rebase (S1).
+- [x] **CLOSE-03**: A single-project deployment upgrades from v2.21 to this milestone with:
   - no setting changes;
   - no behaviour change.
 
   A `single`-mode deployment does no host lookup, so it needs no `project_domains` row.
 
   This is proven on a scratch deployment or on the hosted staging project.
+
+  Done in Phase 274: 274-05 on a local scratch deployment (operator answer S2 of 2026-12-21) and 274-06. "No behaviour change" means no change outside a written allowlist (S4), with one further difference, root-relative redirects, accepted by the operator after the observation (A2a). The hosted upgrade is `274-HUMAN-UAT.md` item 1; the milestone closes with Known Gaps (S6).
 
 ## Operator rulings on the review's assumptions (2026-12-13)
 
@@ -454,9 +460,9 @@ Filled in by the roadmap (2026-12-13), and extended by the verification review o
 | SUP-08 | Phase 270.1 | Complete |
 | SUP-09 | Phase 270.1 | Complete |
 | SUP-10 | Phase 270.1 | Complete |
-| CLOSE-01 | Phase 274 | Pending |
-| CLOSE-02 | Phase 274 | Pending |
-| CLOSE-03 | Phase 274 | Pending |
+| CLOSE-01 | Phase 274 | Complete |
+| CLOSE-02 | Phase 274 | Complete |
+| CLOSE-03 | Phase 274 | Complete |
 
 ## Operator rulings on the verification of phases 262 to 264 (2026-12-13)
 

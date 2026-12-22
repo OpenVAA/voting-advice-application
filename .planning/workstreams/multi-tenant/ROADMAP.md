@@ -67,7 +67,7 @@ This file is the roadmap of the `multi-tenant` workstream (branch `feat/multi-te
 - [x] **Phase 271: Downstream Contract and Seams** - A documented, guarded contract and seams through which a downstream adds Admin routes, navigation, messages and project selection, proven by an in-repo fixture (SEAM-01, SEAM-02, SEAM-03)
 - [x] **Phase 272: Central Bank-ID Callback and Multi-Host Probes** - Bank-ID sign-in on any tenant host goes through one registered callback with no open redirect; probes, smoke and load check take a host list (INFRA-04, INFRA-05)
 - [x] **Phase 273: Two-Project Isolation Proof** - A `host`-mode E2E spec with two projects under concurrent requests proves nothing crosses between them, seen failing against a planted leak (RES-05)
-- [ ] **Phase 274: Multi-Tenant Sign-off, Upgrade Proof and Docs** - The deployment guide and skills describe the milestone, the full suite is green in `single` mode with the two-project spec green, and a v2.21 single-project deployment upgrades with no change (CLOSE-01, CLOSE-02, CLOSE-03)
+- [x] **Phase 274: Multi-Tenant Sign-off, Upgrade Proof and Docs** - The deployment guide and skills describe the milestone, the full suite is green in `single` mode with the two-project spec green, and a v2.21 single-project deployment upgrades with no change (CLOSE-01, CLOSE-02, CLOSE-03)
 
 ## Parallel waves
 
@@ -397,17 +397,17 @@ Plans:
 **Success Criteria** (what must be TRUE):
   1. The deployment guide documents both resolution modes, adding a subdomain project, the per-deployment bootstrap, the central callback and the downstream contract; the `database`, `components` and Edge Function skill text changed by this milestone is updated (each earlier phase updates its own in the same commits; this phase checks none is missing).
   2. One complete full E2E run (`tests/scripts/e2e-run.sh`, not void) in `single` mode is green with 0 failed and 0 did-not-run, judged against the last full run with the milestone's summed test-count deltas, and the two-project `host`-mode spec is green.
-  3. A single-project deployment at v2.21 upgrades to this milestone with no setting change and no behaviour change, and with no `project_domains` row (a `single`-mode deployment does no host lookup), proven on a scratch deployment or the hosted staging project (operator touchpoint).
-  4. After the last rebase, migration numbers are re-checked against v2.20 and v2.21, and the prerequisites XC-4, SRV-1 and XC-56 are confirmed present on the base.
+  3. A single-project deployment at v2.21 upgrades to this milestone with no setting change and no behaviour change, and with no `project_domains` row (a `single`-mode deployment does no host lookup), proven on a scratch deployment or the hosted staging project (operator touchpoint). (2026-12-22) Proven on a local scratch deployment (operator answer S2 of 2026-12-21): `274-UPGRADE-PROOF.md`; the full run of SC2 was made on that upgraded database. A hosted upgrade is `274-HUMAN-UAT.md` item 1.
+  4. After the last rebase, migration numbers are re-checked against v2.20 and v2.21, and the prerequisites XC-4, SRV-1 and XC-56 are confirmed present on the base. (2026-12-22) The last rebase is the 2026-12-20 rebuild onto `akita-ship-wip` `1fe3f8ec2`; no later rebase (operator answer S1 of 2026-12-21); checked in 274-01 and re-checked in 274-07.
 **Canonical suite (operator E2E policy, 2026-12-18)**: the throwaway specs of the milestone's phases join the canonical suite here, before the full run: Phase 271's `tests/tests/specs/_scratch/downstream-fixture.scratch.spec.ts` (project `scratch-downstream-fixture`), Phase 272's `central-bank-id.scratch.spec.ts` and `central-recovery.scratch.spec.ts` (projects `scratch-central-bank-id`, `scratch-central-recovery`), Phase 273's `two-project-isolation.scratch.spec.ts` (project `scratch-two-project-isolation`, opt-in, both host-mode flags) and any other phase's `_scratch/` specs are moved out of `_scratch/`, given their `tests/README.md` inventory rows and their `E2E-EXPECTED.json` decision (default or opt-in). SC2's "two-project `host`-mode spec is green" is a run of that project with both host-mode flags, beside the single-mode full run; Phase 273's eight plant patches (`phases/273-two-project-isolation-proof/plants/`) can be re-run there.
 **Plans**: 7 plans (operator answers of 2026-12-21: S1 no rebase, SC4 met at the 2026-12-20 rebuild; S2 the upgrade proof on a local scratch deployment, a hosted upgrade an operator item; S5 one full single-mode run on the database upgraded from v2.21; S6 274 closes on its four criteria, the milestone later with Known Gaps; `274-OPERATOR-ROUND.md`; revised after `274-PLAN-CHECK.md`, seven sequential waves)
-- [ ] 274-01-PLAN.md — operator round; SC4 recorded at the 2026-12-20 rebuild (base `1fe3f8ec2`, migrations vs v2.20/v2.21, XC-4/SRV-1/XC-56)
-- [ ] 274-02-PLAN.md — the four scratch specs join the canonical suite as opt-in projects (`downstream-fixture`, `central-bank-id`, `central-recovery`, `two-project-isolation`), same titles, tests inventory rows, one green run each
-- [ ] 274-03-PLAN.md — deployment guide (both modes, subdomain project, downstream contract, upgrade passage, five functions), the docs-site run commands of the renamed projects, and the `components` skill (after 274-02)
-- [ ] 274-04-PLAN.md — the `database` skill's counts on a reset database; Terraform single-mode cases and the downstream overlay build; gates on the final tip; listings and title references fixed
-- [ ] 274-05-PLAN.md — upgrade proof: a v2.21 single-project deployment (its own functions and frontend env files) upgraded locally, allowlist first, no setting change, no `project_domains` row
-- [ ] 274-06-PLAN.md — the full single-mode run on the upgraded database, judged against `E2E-EXPECTED.json` (1199) and the tip's titles (orchestrator)
-- [ ] 274-07-PLAN.md — six opt-in runs, plants P1–P4 on the renamed spec, SC4 re-check, records (orchestrator)
+- [x] 274-01-PLAN.md — operator round; SC4 recorded at the 2026-12-20 rebuild (base `1fe3f8ec2`, migrations vs v2.20/v2.21, XC-4/SRV-1/XC-56)
+- [x] 274-02-PLAN.md — the four scratch specs join the canonical suite as opt-in projects (`downstream-fixture`, `central-bank-id`, `central-recovery`, `two-project-isolation`), same titles, tests inventory rows, one green run each
+- [x] 274-03-PLAN.md — deployment guide (both modes, subdomain project, downstream contract, upgrade passage, five functions), the docs-site run commands of the renamed projects, and the `components` skill (after 274-02)
+- [x] 274-04-PLAN.md — the `database` skill's counts on a reset database; Terraform single-mode cases and the downstream overlay build; gates on the final tip; listings and title references fixed
+- [x] 274-05-PLAN.md — upgrade proof: a v2.21 single-project deployment (its own functions and frontend env files) upgraded locally, allowlist first, no setting change, no `project_domains` row
+- [x] 274-06-PLAN.md — the full single-mode run on the upgraded database, judged against `E2E-EXPECTED.json` (1199) and the tip's titles (orchestrator)
+- [x] 274-07-PLAN.md — six opt-in runs, plants P1–P4 on the renamed spec, SC4 re-check, records (orchestrator)
 
 ## Coverage
 
@@ -464,4 +464,4 @@ Plans:
 | 271. Downstream Contract and Seams | v2.22 | 12/12 | Complete | 2026-12-20 |
 | 272. Central Bank-ID Callback and Multi-Host Probes | v2.22 | 16/16 | Complete | 2026-12-21 |
 | 273. Two-Project Isolation Proof | v2.22 | 6/6 | Complete | 2026-12-21 |
-| 274. Multi-Tenant Sign-off, Upgrade Proof and Docs | v2.22 | 0/7 | Planned | - |
+| 274. Multi-Tenant Sign-off, Upgrade Proof and Docs | v2.22 | 7/7 | Complete | 2026-12-22 |
