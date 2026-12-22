@@ -563,8 +563,8 @@ jobs:
 
   e2e-tests:
     runs-on: ubuntu-latest
-    # Slowest observed CI run 73 min 42 s with 1199 tests; sized for 1346.
-    timeout-minutes: 125
+    # Slowest observed CI run 70 min 14 s, cut off by a limit of 70 before its last steps.
+    timeout-minutes: 110
 
     steps:
       # Linux draws outbound ports from a range holding the stack's ports; see scripts/tests/ciStackPortsGate.test.ts.
