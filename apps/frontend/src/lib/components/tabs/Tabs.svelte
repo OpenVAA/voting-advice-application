@@ -81,6 +81,7 @@ Show a tab title bar that can be used to switch between different tabs.
   onkeydown={handleKeydown}>
   {#each tabs as tab, index}
     {@const selected = index === activeIndex}
+    <!-- The tab list scrolls and so clips what reaches beyond it, which is why the focus outline is drawn inside the tab. -->
     <button
       type="button"
       role="tab"
@@ -88,8 +89,8 @@ Show a tab title bar that can be used to switch between different tabs.
       aria-selected={selected}
       aria-controls={tabPanelId(baseId)}
       tabindex={selected ? 0 : -1}
-      class="btn btn-outline text-md hover:bg-base-100 hover:text-primary focus:bg-base-100 focus:text-primary m-0 h-[2.2rem] min-h-[2.2rem] w-auto flex-grow
-       truncate rounded-sm px-12 font-bold"
+      class="btn btn-outline text-md hover:bg-base-100 hover:text-primary focus:bg-base-100 focus:text-primary m-0 h-[2.2rem] min-h-[2.2rem] w-auto flex-grow truncate
+       rounded-sm px-12 font-bold focus-visible:-outline-offset-2"
       class:text-primary={!selected}
       class:bg-base-100={selected}
       data-testid="tab-{index}"
