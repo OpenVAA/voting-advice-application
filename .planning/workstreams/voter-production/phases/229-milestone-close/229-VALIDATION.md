@@ -123,19 +123,19 @@ The plan that adopts a test fills "Status" with the commit and the red and green
 
 | Parked | What it proves | Goes to | Plan | Status |
 |--------|----------------|---------|------|--------|
-| 224-1 | About image hero, Finnish replacement | `perm-content-pages.spec.ts` | 04 | |
-| 224-2 | About trims sections; an override renders inert | same | 04 | |
-| 224-3 | Info with no hero and no dates | same | 04 | |
-| 224-4 | Intro video hero; `showSteps` | same | 04 | |
-| 224-5 | Results image hero | same | 04 | |
-| 224-6 | Results video hero across tabs and drawer | same | 04 | |
-| 225-1 | Weights off: arrows save, Enter advances | `perm-question-weights.spec.ts` | 04 | |
-| 225-2 | Weights on: intro step, Importance, no advance; gains a weights-on arrow step on the answer choices (225-VERIFICATION) | same | 04 | |
-| 225-3 | Overall and category score follow the weight | same | 04 | |
-| 225-4 | Entity page shows the non-default weight only | same | 04 | |
-| 225-5 | Delete and clear reset weights | same | 04 | |
-| 225-6 | A tampered weight is the default | same | 04 | |
-| 225-7 | `autoAdvance: true` with weights on | same | 04 | |
+| 224-1 | About image hero, Finnish replacement | `perm-content-pages.spec.ts` | 04 |  d60057f3b; red `229-04-red-perm-content-pages-<n>`, n = 1, 5; green `229-04-iso-perm-content-pages`, `229-04-perm-question-weights` |
+| 224-2 | About trims sections; an override renders inert | same | 04 |  d60057f3b; red `229-04-red-perm-content-pages-<n>`, n = 1, 3, 4; green `229-04-iso-perm-content-pages`, `229-04-perm-question-weights` |
+| 224-3 | Info with no hero and no dates | same | 04 |  d60057f3b; red `229-04-red-perm-content-pages-<n>`, n = 1, 4, 5; green `229-04-iso-perm-content-pages`, `229-04-perm-question-weights` |
+| 224-4 | Intro video hero; `showSteps` | same | 04 |  d60057f3b; red `229-04-red-perm-content-pages-<n>`, n = 2; green `229-04-iso-perm-content-pages`, `229-04-perm-question-weights` |
+| 224-5 | Results image hero | same | 04 |  d60057f3b; red `229-04-red-perm-content-pages-<n>`, n = 1; green `229-04-iso-perm-content-pages`, `229-04-perm-question-weights` |
+| 224-6 | Results video hero across tabs and drawer | same | 04 |  d60057f3b; red `229-04-red-perm-content-pages-<n>`, n = 1, 3, 4; green `229-04-iso-perm-content-pages`, `229-04-perm-question-weights` |
+| 225-1 | Weights off: arrows save, Enter advances | `perm-question-weights.spec.ts` | 04 |  d60057f3b; red `229-04-red-perm-question-weights-<n>`, n = 6, 8, 10; green `229-04-iso-perm-question-weights`, `229-04-perm-question-weights` |
+| 225-2 | Weights on: intro step, Importance, no advance; gains a weights-on arrow step on the answer choices (225-VERIFICATION) | same | 04 |  d60057f3b; red `229-04-red-perm-question-weights-<n>`, n = 6, 7, 9; green `229-04-iso-perm-question-weights`, `229-04-perm-question-weights` |
+| 225-3 | Overall and category score follow the weight | same | 04 |  d60057f3b; red `229-04-red-perm-question-weights-<n>`, n = 1; green `229-04-iso-perm-question-weights`, `229-04-perm-question-weights` |
+| 225-4 | Entity page shows the non-default weight only | same | 04 |  d60057f3b; red `229-04-red-perm-question-weights-<n>`, n = 3; green `229-04-iso-perm-question-weights`, `229-04-perm-question-weights` |
+| 225-5 | Delete and clear reset weights | same | 04 |  d60057f3b; red `229-04-red-perm-question-weights-<n>`, n = 4, 5; green `229-04-iso-perm-question-weights`, `229-04-perm-question-weights` |
+| 225-6 | A tampered weight is the default | same | 04 |  d60057f3b; red `229-04-red-perm-question-weights-<n>`, n = 2; green `229-04-iso-perm-question-weights`, `229-04-perm-question-weights` |
+| 225-7 | `autoAdvance: true` with weights on | same | 04 |  d60057f3b; red `229-04-red-perm-question-weights-<n>`, n = 8; green `229-04-iso-perm-question-weights`, `229-04-perm-question-weights` |
 | 226-1 | Off by default | `perm-results-preview.spec.ts`, project `perm-org-matching` | 05 | |
 | 226-2 | `numResults: 0` stays off | same | 05 | |
 | 226-3 | Latched opening, contents, no live region, re-rank | same | 05 | |
