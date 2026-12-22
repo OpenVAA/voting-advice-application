@@ -518,7 +518,10 @@ export const testIds = {
     constituencies: {
       list: 'voter-constituencies-list',
       selector: 'constituency-selector',
-      continue: 'voter-constituencies-continue'
+      continue: 'voter-constituencies-continue',
+      // The status region of the few-candidates warnings, rendered while `elections.fewNominationsWarning` applies to the picker, and each warning in it.
+      fewNominations: 'voter-constituencies-few-nominations',
+      fewNominationsWarning: 'voter-constituencies-few-nominations-warning'
     },
     // Shown by (voters)/(located)/+layout.svelte when one or more selected elections lacks any nomination in the selected constituency — opens automatically on first /questions or /results entry after the layout's nomination-availability check settles.
     missingNominationsModal: 'voter-missing-nominations-modal',
@@ -534,6 +537,8 @@ export const testIds = {
     questions: {
       answerOption: 'question-choice',
       heading: 'voter-questions-heading',
+      // The question's number among all questions, in the heading; beside a category tag only while `questions.showQuestionNumber` is on.
+      headingNumber: 'question-heading-number',
       // The opinion question's input on the question page; a ranking question's ranking input carries it on its group.
       answerInput: 'voter-questions-input',
       // The importance control above the answer options, rendered while `matching.questionWeights` offers options.
@@ -578,6 +583,8 @@ export const testIds = {
       hero: 'voter-questions-hero',
       categoryHero: 'voter-questions-category-hero',
       infoButton: 'voter-questions-info-button',
+      // The question's arguments inside that expander (QuestionBasicInfo.svelte), rendered while `questions.showArgumentsInBasicInfo` is on.
+      basicInfoArguments: 'question-basic-info-arguments',
       // Extended-info / arguments / terms surface (consumed by the expectInfoMode / expectInfoSections / expectArguments readers).
       //  - popupInfoButton: the <Button> on QuestionExtendedInfoButton.svelte that opens the interactiveInfo modal/drawer (popup mode). Renders only when appSettings.questions.interactiveInfo.enabled && !customData.video.
       //  - popupInfoModal: the modal/drawer body (QuestionExtendedInfo root rendered inside the Drawer) so expectInfoMode(q,'popup') can assert the open modal.
@@ -599,6 +606,8 @@ export const testIds = {
       // The results list's OUTER container — the node ABOVE the deliberate `{#key}` remount in the results leaf `+page.svelte`. `list` beside it sits on `EntityListWithControls`, which that `{#key}` remounts ON PURPOSE when the `election:entityType` scope tuple changes, so per-scope filter UI state is discarded. A did-not-remount (node-identity) assertion across an ENTITY-TAB SWITCH must therefore target THIS id; aiming it at `list` produces a test that fails for a correct reason and then gets "fixed" by weakening it. For the entity open/close case `list` is the right node — nothing keys on the `entity`/`id` params.
       listContainer: 'voter-results-list-container',
       noNominationsWarning: 'voter-results-no-nominations-warning',
+      // The few-candidates warning above the list, shown when `elections.fewNominationsWarning` applies to the results and to the tab in view.
+      fewNominationsWarning: 'voter-results-few-nominations-warning',
       card: 'entity-card',
       cardTitle: 'entity-card-title',
       // The card's type label, e.g. "candidate" or "party"; rendered only by a card that shows its type.
@@ -681,7 +690,10 @@ export const testIds = {
     },
     privacy: {
       content: 'voter-privacy-content',
-      returnButton: 'voter-privacy-return'
+      returnButton: 'voter-privacy-return',
+      // The paragraphs that name the tab's test condition and its research tracking id, each rendered while the tab has one.
+      testCondition: 'voter-privacy-test-condition',
+      trackingId: 'voter-privacy-tracking-id'
     },
     nominations: {
       list: 'voter-nominations-list',
@@ -782,7 +794,12 @@ export const testIds = {
       // RankingDisplay's line naming the choices left unranked.
       displayUnranked: 'ranking-display-unranked',
       // RankingCompare's choice labels.
-      compareLabel: 'ranking-compare-label'
+      compareLabel: 'ranking-compare-label',
+      // The labels of the ranking's two ends, set by the question's `rangeLabels`: above and below the input's list, and the first and last row of RankingCompare's table.
+      rangeTop: 'ranking-range-top',
+      rangeBottom: 'ranking-range-bottom',
+      compareRangeTop: 'ranking-compare-range-top',
+      compareRangeBottom: 'ranking-compare-range-bottom'
     },
     navigation: {
       menu: 'nav-menu',
@@ -860,6 +877,8 @@ export const testIds = {
     surveyPopup: 'survey-popup',
     // Root <div> testid on SurveyBanner.svelte — the survey prompt rendered on the frontpage / entityDetails surfaces when survey.showIn includes that surface.
     // Consumed by the perm-show-feedback-survey showIn-surface audit.
-    surveyBanner: 'survey-banner'
+    surveyBanner: 'survey-banner',
+    // The link of SurveyButton.svelte to the survey.
+    surveyButton: 'survey-button'
   }
 } as const;

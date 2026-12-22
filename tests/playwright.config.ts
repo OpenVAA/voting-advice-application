@@ -381,6 +381,8 @@ const PERM_CHAIN: Array<Omit<DataTriadOptions, 'after'>> = [
   { name: 'perm-content-pages' },
   // Question weights and the keyboard model of the answer choices; each test that writes the settings restores them. Its expected scores depend on this dataset's neutral candidate answers.
   { name: 'perm-question-weights' },
+  // The voter app's small optional features: the distance metric, the few-candidates warnings, the question number, the arguments in the basic info and a ranking's range labels. Each test restores the settings and the question it wrote. Its expected scores depend on this dataset's candidate answers.
+  { name: 'perm-small-ports' },
   // An organization's editor and a candidate's editor on their own entity's pages, and an anonymous voter on what those pages publish. One of the two perm datasets whose settings serve both entity types. Its setup seeds a confirmed organization, an unconfirmed organization and an unconfirmed candidate and stores one session for each one's editor; the spec selects a session per describe, so the project carries no `storageState` of its own. The three sessions are this dataset's own and no other project reads them.
   { name: 'perm-organization-editing' },
   // The editor of a candidate and of an organization on their own entity's pages, with and without a nomination. Its settings serve both entity types. Its setup seeds a candidate and an organization with no nomination row and a candidate with one, and stores one session for each one's editor; the spec selects a session per describe, so the project carries no `storageState` of its own. The three sessions are this dataset's own and no other project reads them.
