@@ -1,9 +1,11 @@
 /**
- * Unit tests for the host-mode run's Node-side resolution of `<label>.localhost`: which hosts it takes, that the dispatcher it installs hands every other request to the dispatcher it replaced unchanged, and that once installed Node's own `fetch` reaches a server on loopback through `http://e2e.localhost:<port>/` while `NODE_USE_ENV_PROXY=1` has put the env-proxy agent in the global dispatcher's slot.
+ * Unit tests for the host-mode run's Node-side resolution of `<label>.localhost`: which hosts it takes, that the dispatcher it installs hands every other request to the dispatcher it replaced unchanged, and that once installed Node's own `fetch` reaches a server on loopback through `http://e2e.localhost:<port>/`, also when `NODE_USE_ENV_PROXY=1` has put the env-proxy agent in the global dispatcher's slot.
  *
  * Run: yarn test:unit:tests localhostResolution
  */
+import { execFile } from 'node:child_process';
 import http from 'node:http';
+import { promisify } from 'node:util';
 import { describe, expect, it } from 'vitest';
 import { installLocalhostResolution, isLabelledLocalhost, localhostDispatcher } from '../support/localhostResolution';
 import type { AddressInfo } from 'node:net';
@@ -81,8 +83,33 @@ describe('localhostDispatcher', () => {
 });
 
 describe('installLocalhostResolution', () => {
-  it('runs with the env-proxy agent in the global dispatcher slot, as the E2E runner does here', () => {
-    expect(process.env.NODE_USE_ENV_PROXY).toBe('1');
+  it("hands Node's env-proxy agent a labelled host as localhost", async () => {
+    // Node installs the agent at its start, and only when a proxy is set, so the request is made in a process of its own. The proxy records the host the agent asks it for and refuses the request.
+    const asked = new Array<string>();
+    const proxy = http.createServer((request, response) => {
+      asked.push(new URL(String(request.url)).host);
+      response.writeHead(502).end();
+    });
+    proxy.on('connect', (request, socket) => {
+      asked.push(String(request.url));
+      socket.end('HTTP/1.1 502 Bad Gateway\r\n\r\n');
+    });
+    await new Promise<void>((resolve) => proxy.listen(0, '127.0.0.1', resolve));
+    try {
+      const { port } = proxy.address() as AddressInfo;
+      const script = `
+        import { installLocalhostResolution } from ${JSON.stringify(new URL('../support/localhostResolution.ts', import.meta.url).href)};
+        installLocalhostResolution();
+        await fetch('http://e2e.localhost:5999/').catch(() => undefined);
+        process.exit(0);
+      `;
+      await promisify(execFile)(process.execPath, ['--input-type=module', '--eval', script], {
+        env: { PATH: process.env.PATH, NODE_USE_ENV_PROXY: '1', HTTP_PROXY: `http://127.0.0.1:${port}` }
+      });
+      expect(asked).toEqual(['localhost:5999']);
+    } finally {
+      await new Promise<void>((resolve) => proxy.close(() => resolve()));
+    }
   });
 
   it("lets Node's fetch reach a loopback server through http://e2e.localhost:<port>/, and is idempotent", async () => {
