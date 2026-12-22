@@ -25,8 +25,8 @@ triage:
   user_visible: yes
   needs_decision: no
   possibly_stale: no
-  worked_on_elsewhere: "adj v2.20:BRAND-03"
-  note: "do inside v2.20 branding logo work"
+  worked_on_elsewhere: "yes: PR #920"
+  note: "implemented on feat/v2.18-contestant-production (PR #920), a64b7c768b..2a425b6762, 2026-12-20; close when that reaches the base"
 ---
 
 # Support localized publisher logos

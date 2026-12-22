@@ -51,11 +51,23 @@ Find why the second Contestant App tab spent 9.5 s between the document's answer
 ### D-09 Phase 223 assumptions (Kalle)
 A1-A7 and A9-A12 are confirmed. A8 is replaced by D-07.
 
-### D-10 Translations: a review sheet, not a blocker (Kalle)
-One sheet of every new da, et, fr and lb string of the milestone beside its English, for native reviewers, including the strings of this phase. The milestone may close with the review listed as open.
+### D-10 Translations: no native review (Kalle, 2026-12-22, second answer)
+"Review will be skipped." This replaces the review sheet chosen earlier the same day: no sheet is made and no reviewer is awaited. The da, et, fr and lb strings ship machine-written; the milestone records say so. Catalogue parity and the placeholder checks still hold.
 
 ### D-11 Docs and skills (CLOSE-03)
-Check, do not assume, that the docs site and skills describe branding, the video player, weights, live results and the new settings after the merge. Known item: a test condition's `contestantApp.servedEntityTypes` adds to the stored map rather than replacing it (228-VERIFICATION, info 2).
+Check, do not assume, that the docs site and skills describe branding, the video player, weights, live results and the new settings after the merge. Known item, corrected 2026-12-22: a test condition's `contestantApp.servedEntityTypes` **replaces** the stored map (`SETTINGS_REPLACED_WHOLE` in `mergeSettings.ts`), so a type the variant leaves out is not served. 228-VERIFICATION info 2 says the opposite and is wrong. Document it and pin it with a unit test.
+
+### D-12 Kalle's devices for the walk
+iPhone with iOS Safari, and macOS Safari; the screen reader is therefore VoiceOver on both. The checklist asks for nothing else, and names Android/TalkBack and Windows screen readers as not covered.
+
+### D-13 Localized publisher logo stays out
+Kalle: already implemented on another branch. Found on `feat/v2.18-contestant-production` (PR #920): a64b7c768b, a872d2b966, 65dbedf0fe, 2a425b6762, 2026-12-20. That branch merged this one through Phase 224 (5792372ef8) and v2.22, and holds our three migrations as 00048-00050. Not built here. The pending todo is annotated, not closed, until that code reaches the base.
+
+### D-14 Settled from the research (Claude, open to Kalle's correction)
+- Visual baselines are rendered in the pinned visual container, as the roadmap criterion says; CI on the evidence branch confirms them.
+- The CI `e2e-tests` limit is raised to fit the grown suite, by the workflow's own rule scaled to the new test count, with the comment saying so. Sharding is a todo.
+- Migrations stay at 00038-00040. PR #960 uses 00039-00046 (and by PROJECT.md 00038); whichever merges second renumbers.
+- Seven settings missing from the developers' settings table are documented.
 
 ### Claude's Discretion
 - Plan split and the order after the merge; which new datasets the adopted tests need; the form of the checklist and the review sheet.

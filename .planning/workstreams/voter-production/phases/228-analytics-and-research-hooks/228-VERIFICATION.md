@@ -142,7 +142,7 @@ No orphaned requirements: REQUIREMENTS.md maps only ANLT-01..03 to Phase 228, an
 | (phase diff) | - | TBD/FIXME/XXX/TODO | none found | - |
 | `apps/frontend/src/lib/server/analytics/relay.ts`, `apps/frontend/src/lib/utils/settings.ts` | - | `see phase 228` | Info | the permitted bare form |
 | `apps/frontend/src/lib/contexts/app/appContext.svelte.ts` | `applyResearchParams`, initializer | `#activeCondition` is set to the name even when `withTestCondition` refuses the merged layer, so analytics and the privacy line would report a condition whose variant did not apply | Info | practically unreachable: every variant is already validated alone by the stored schema and the base schema has no cross-member rule a merge can break; noted for completeness |
-| `apps/frontend/src/lib/utils/settings.ts` | `withTestCondition` | the variant is merged over the stored layer with `mergeSettings`, so a variant's `contestantApp.servedEntityTypes` adds to the stored map rather than replacing it | Info | consistent with D-05's wording ("the existing deep merge"); contestant-side only; a docs note in Phase 229 could make it explicit |
+| `apps/frontend/src/lib/utils/settings.ts` | `withTestCondition` | the variant is merged over the stored layer with `mergeSettings`, so a variant's `contestantApp.servedEntityTypes` adds to the stored map rather than replacing it | Info | consistent with D-05's wording ("the existing deep merge"); contestant-side only; a docs note in Phase 229 could make it explicit **Corrected 2026-12-22: wrong. `contestantApp.servedEntityTypes` is in `SETTINGS_REPLACED_WHOLE`, so the variant's map replaces the stored one.** |
 
 ### Human Verification Required
 

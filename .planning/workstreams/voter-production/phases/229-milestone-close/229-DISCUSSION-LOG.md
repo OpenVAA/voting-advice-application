@@ -13,5 +13,8 @@
 | Phase 223 | Assumptions A1-A12 | confirm all; change; later | "a - but add an analytics event for sharing if possible" |
 | Sharing | Event `share {method}` | as written; also cancelled; later | Also count cancelled shares |
 | Translations | Native review | sheet, not blocking; blocking | Review sheet, doesn't block |
+| Devices (after research) | What Kalle can test on | open | iPhone, iOS Safari, macOS Safari |
+| Translations, again | Who reviews da et fr lb | open | "review will be skipped" (replaces the sheet) |
+| Publisher logo | May the todo stay open | open | "already implemented in the wip deploy readiness branch" |
 
 Deferred: cutting the review stack.
