@@ -14,9 +14,7 @@
  * Not implied = Set or not set as long as not implied. `startFromConstituencyGroup` names a group when `usesSingleConstituencyGroup` finds it among the constituency groups.
  * If `startFromConstituencyGroup` is not set and both ids can be implied, the Constituency selector route will redirect to Questions, but we leave the decision to that route.
  *
- * An election is implied when it is the only one on offer, or when `elections.disallowSelection` implies every election on offer. The elections on offer are decided by their confirmed nominations (see `electionsOnOfferByNominations` of `#lib/routes`): an election held in the chosen constituency, or any election while none is chosen, that has no nomination of the entity types the results show is left out, so when that leaves one election it is implied and the selector is skipped. An election that is not held in the chosen constituency stays on offer, so the selector can be shown with a single selectable election. When none has nominations, or the counts cannot be read, every election is on offer.
- *
- * When the selector is shown, the load returns the ids of the elections left out of the offer, which the page lists as unavailable, and, when the few-nominations warning is shown on the picker, the entity types each election has few nominations of in the constituency the choice resolves it to.
+ * An address that names an election or a constituency the application does not hold is first redirected to itself without it.
  *
  * The rows are decided by `electionsStepOutcome` of `#lib/routes`, the shared module for the order of the selection; this load maps its outcome to the Voter App's routes.
  */
@@ -26,19 +24,12 @@ import { error, redirect } from '@sveltejs/kit';
 import { createDataProvider } from '#lib/api/dataProvider.ts';
 import { t } from '#lib/i18n/index.ts';
 import {
+  addressWithoutUnknownIds,
   buildRoute,
-  chosenConstituencies,
-  electionsOnOfferByNominations,
   electionsStepOutcome,
-  fewNominationTypesOf,
   parseParams,
-  researchParamsOf,
   selectionDataOf
 } from '#lib/routes/index.ts';
-import { projectOfLoad } from '#lib/utils/loadProject.ts';
-import type { FewNominationsEntityType } from '@openvaa/app-shared';
-import type { Id } from '@openvaa/core';
-import type { NominationCount } from '#lib/api/base/dataTypes.ts';
 import type { Route } from '#lib/routes/index.ts';
 
 export async function load({ fetch, parent, params, route, url }) {
@@ -52,7 +43,11 @@ export async function load({ fetch, parent, params, route, url }) {
   if (!selectionData) error(500, t('error.default'));
   const { appSettings, dataRoot } = selectionData;
 
-  // `elections.disallowSelection` is honoured. A single election held in the selected constituencies is not treated as implied: the election selector is shown for it, so that the voter of a multi-election app learns that only that election is held there. A constituency is never implied here either: if `startFromConstituencyGroup` is set, the constituency must be selected.
+  // The voter context reads the ids from the address, so one that names nothing would leave the page without a selection.
+  const known = addressWithoutUnknownIds({ dataRoot, pathname: url.pathname, search: url.search });
+  if (known) redirect(307, known);
+
+  // Every election is on offer and `elections.disallowSelection` is honoured. A single election held in the selected constituencies is not treated as implied: the election selector is shown for it, so that the voter of a multi-election app learns that only that election is held there. A constituency is never implied here either: if `startFromConstituencyGroup` is set, the constituency must be selected.
   const { constituencyId } = parseParams({ params, url });
   const constituencyIds = constituencyId ? [constituencyId].flat() : undefined;
   const constituencies = chosenConstituencies({ dataRoot, constituencyIds });

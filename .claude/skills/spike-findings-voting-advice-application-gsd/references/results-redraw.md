@@ -84,17 +84,17 @@ reads everything tracked.
   is a review obligation.
 - **One host per app, mounted below that app's contexts, is what lets one
   dialog serve two openers with no context bridge.** `DrawerHost.svelte` owns
-  the only `<dialog>` and is mounted in `routes/(voters)/+layout.svelte`, below
-  `initVoterContext()`; openers render no overlay of their own and call
-  `drawerHost.open(payload)` with
+  the only `<dialog>` and is mounted in `routes/(voters)/+layout.svelte` and in
+  `routes/contestant/+layout.svelte`, each below that app's contexts; openers
+  render no overlay of their own and call `drawerHost.open(payload)` with
   `{key, title, component, props, onDismiss, testId}`. The payload's component
-  renders inside the voter app, so it resolves the voter and filter contexts
-  itself. A root-layout host would lose them and need the opener's
-  `getAllContexts()` re-provided around the content — spike 034 built that
-  bridge, spike 035 measured it away (all three alternatives green; the
-  per-app mount smallest). Enabling drawers in the contestant app is one more
-  `<DrawerHost />` in its root layout; `drawerHost.register()` warns on a second
-  concurrent host and `open()` warns when none is mounted. The one host serves
+  renders inside the app whose layout mounts the host, so it resolves that
+  app's contexts itself. A root-layout host would lose them and need the
+  opener's `getAllContexts()` re-provided around the content — spike 034 built
+  that bridge, spike 035 measured it away (all three alternatives green; the
+  per-app mount smallest). The Admin App has no host; enabling drawers there is
+  one `<DrawerHost />` in its root layout. `drawerHost.register()` warns on a
+  second concurrent host and `open()` warns when none is mounted. The one host serves
   both the entity-details and the extended-question-info drawer, and an A → B
   entity navigation is a content **swap** rather than a close-and-reopen.
 - **A hosted payload must render from a last-defined value, because the host

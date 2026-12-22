@@ -9,6 +9,13 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ConstituencyData, ConstituencyGroupData, ElectionData } from '@openvaa/data';
 
+const env = vi.hoisted(() => ({ browser: false }));
+vi.mock('$app/env', () => ({
+  get browser() {
+    return env.browser;
+  }
+}));
+
 const getQuestionData = vi.fn(async () => ({ questions: [] }));
 const getNominationData = vi.fn(async () => ({ nominations: [] }));
 
@@ -103,17 +110,63 @@ describe('(voters)/(located)/+layout.ts — an empty id array is not a selection
   });
 });
 
-describe('(voters)/(located)/+layout.ts — research parameters', () => {
+describe('(voters)/(located)/+layout.ts — ids the application does not hold', () => {
+  const parentData = {
+    appSettingsData: Promise.resolve({}),
+    electionData: Promise.resolve([{ id: 'el-1', name: 'Election', constituencyGroupIds: ['group'] }]),
+    constituencyData: Promise.resolve({
+      groups: [{ id: 'group', constituencyIds: ['co-1', 'co-2'] }],
+      constituencies: [
+        { id: 'co-1', name: 'One' },
+        { id: 'co-2', name: 'Two' }
+      ]
+    })
+  };
+
+  function runWith(search: string, parent: () => Promise<unknown> = async () => parentData) {
+    return load({
+      data: { supabaseCookies: [], projectId: '00000000-0000-0000-0000-000000000001' },
+      fetch: (async () => new Response()) as typeof fetch,
+      parent,
+      untrack: <TValue>(fn: () => TValue): TValue => fn(),
+      url: new URL(`https://vaa.test/results${search}`)
+    } as unknown as Parameters<typeof load>[0]);
+  }
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    env.browser = false;
+  });
+
   it.each([
-    ['the elections', /elections/, []],
-    ['the constituencies', /constituencies/, [{ id: 'e1', name: 'Election 1', constituencyGroupIds: ['g12'] }]]
-  ])('are carried over the redirect to %s, beside `next`', async (_, target, elections) => {
-    const redirected = await redirectOf(runLoad('?testCondition=B&trackingId=r_1', elections));
-    const { pathname, searchParams } = new URL(redirected!.location, 'https://vaa.test');
-    expect(pathname).toMatch(target);
-    expect(searchParams.get('testCondition')).toBe('B');
-    expect(searchParams.get('trackingId')).toBe('r_1');
-    expect(searchParams.get('next')).toMatch(/^\/results/);
+    ['?constituencyId=old', '/results'],
+    ['?electionId=old', '/results'],
+    ['?electionId=old&constituencyId=old', '/results'],
+    ['?electionId=el-1&constituencyId=old', '/results?electionId[0]=el-1']
+  ])('redirects %s to the address without them', async (search, location) => {
+    expect(await redirectOf(runWith(search))).toEqual({ status: 307, location });
+  });
+
+  it('reads the data once for a known selection', async () => {
+    expect(await redirectOf(runWith('?electionId=el-1&constituencyId=co-1'))).toBeUndefined();
+    expect(getQuestionData).toHaveBeenCalledTimes(1);
+    expect(getNominationData).toHaveBeenCalledTimes(1);
+  });
+
+  it('starts the reads of a full selection before the root load has finished', async () => {
+    let finishRoot!: () => void;
+    const root = new Promise<unknown>((resolve) => (finishRoot = () => resolve(parentData)));
+    const loading = runWith('?electionId=el-1&constituencyId=co-1', () => root);
+    await Promise.resolve();
+    expect(getQuestionData).toHaveBeenCalledTimes(1);
+    finishRoot();
+    await loading;
+  });
+
+  it('does not wait for the root load in the browser when the selection is in the URL', async () => {
+    env.browser = true;
+    const loading = runWith('?electionId=el-1&constituencyId=co-1', () => Promise.reject(new Error('not needed')));
+    await expect(loading).resolves.toHaveProperty('questionData');
   });
 });
 

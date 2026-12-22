@@ -39,8 +39,7 @@ export const load: LayoutLoad = async ({ params, url }) => {
   const available = Array.isArray(availableRaw) ? availableRaw : availableRaw ? [availableRaw] : [];
 
   // GUARD 1 — Invalid electionTab: present but not a member of AVAILABLE.
-  // Only check when AVAILABLE is non-empty (when it's empty, the parent
-  // (located) layout will have already redirected to /elections).
+  // Only check when AVAILABLE is non-empty: with no `electionId` in the address the election may be implied, and the Voter App's layout load has already removed a segment that names no election.
   if (params.electionTab && available.length > 0 && !available.includes(params.electionTab)) {
     throw redirect(307, `/results${url.search}`);
   }
