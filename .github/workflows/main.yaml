@@ -655,6 +655,102 @@ jobs:
         working-directory: apps/supabase
         run: supabase stop
 
+  # The opt-in E2E projects that need the dev server or the Edge Functions in another mode than the
+  # suite: the downstream fixture overlay, and the host mode of a deployment that serves several
+  # projects. One run serves one mode, so no full-suite run collects them and each is a wrapper run of
+  # its own (tests/README.md § Specialised projects). They share one job because each run is short
+  # beside the job's setup.
+  e2e-opt-in:
+    runs-on: ubuntu-latest
+    # Slowest observed CI run 9 min 31 s.
+    timeout-minutes: 15
+
+    steps:
+      # Linux draws outbound ports from a range holding the stack's ports; see scripts/tests/ciStackPortsGate.test.ts.
+      - name: "Keep outbound sockets off the local stack's ports"
+        run: sudo sysctl -w net.ipv4.ip_local_port_range="20000 54299"
+
+      - name: "Checkout source code"
+        uses: actions/checkout@v7
+
+      - name: "Configure environment"
+        run: cp .env.example .env
+
+      - uses: supabase/setup-cli@v3
+        with:
+          version: 3.3.0
+
+      # Node comes first: the local yarn-install action runs `yarn install`, whose preinstall guard
+      # rejects a Node below engines.node. That action also restores and saves Yarn's cache.
+      - name: Setup Node.js 24.21.0
+        uses: actions/setup-node@v7
+        with:
+          node-version: 24.21.0
+
+      - name: "Install the dependencies"
+        uses: ./.github/actions/yarn-install
+
+      - name: "Install playwright"
+        run: yarn playwright install --with-deps
+
+      - name: "Build all packages"
+        run: yarn build
+
+      # As in `e2e-tests`: the edge runtime reads this file when the stack starts.
+      - name: "Configure the Edge Functions' environment"
+        run: cp apps/supabase/supabase/functions/.env.example apps/supabase/supabase/functions/.env
+
+      - name: "Start Supabase"
+        working-directory: apps/supabase
+        run: supabase start
+
+      # Reads the running stack's publishable and secret keys into `.env` and $GITHUB_ENV, masked;
+      # see the script's header.
+      - name: "Write the local Supabase keys into .env"
+        run: tests/scripts/ci-write-local-keys.sh
+
+      # The same wrapper and flags as `e2e-tests`. Each run after the first goes ahead after a failed one,
+      # so each verdict is reported.
+      - name: "Run the downstream fixture E2E tests"
+        run: PLAYWRIGHT_DOWNSTREAM_FIXTURE=1 tests/scripts/e2e-run.sh --run-dir tests/e2e-runs/ci-downstream-fixture --no-db-reset --no-watch --project downstream-fixture
+
+      - name: "Run the Edge Functions host-mode E2E tests"
+        if: ${{ !cancelled() }}
+        run: FRONTEND_PORT=5173 PLAYWRIGHT_EDGE_HOST_MODE=1 tests/scripts/e2e-run.sh --run-dir tests/e2e-runs/ci-edge-host-mode --no-db-reset --no-watch --project edge-host-mode
+
+      - name: "Run the central bank-ID E2E tests"
+        if: ${{ !cancelled() }}
+        run: FRONTEND_PORT=5173 PLAYWRIGHT_FRONTEND_HOST_MODE=1 tests/scripts/e2e-run.sh --run-dir tests/e2e-runs/ci-central-bank-id --no-db-reset --no-watch --project central-bank-id
+
+      - name: "Run the central recovery E2E tests"
+        if: ${{ !cancelled() }}
+        run: FRONTEND_PORT=5173 PLAYWRIGHT_FRONTEND_HOST_MODE=1 PLAYWRIGHT_EDGE_HOST_MODE=1 tests/scripts/e2e-run.sh --run-dir tests/e2e-runs/ci-central-recovery --no-db-reset --no-watch --project central-recovery
+
+      # The spec's support windows need no clearing here: the stack is fresh. `--no-restore` on the last
+      # run only: the job's last step stops the stack, and a wrapper run refuses a stack left without its
+      # edge runtime.
+      - name: "Run the two-project isolation E2E tests"
+        if: ${{ !cancelled() }}
+        run: FRONTEND_PORT=5173 PLAYWRIGHT_FRONTEND_HOST_MODE=1 PLAYWRIGHT_EDGE_HOST_MODE=1 tests/scripts/e2e-run.sh --run-dir tests/e2e-runs/ci-two-project-isolation --no-db-reset --no-watch --project two-project-isolation --no-restore
+
+      - name: "Upload the E2E run directories"
+        uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: e2e-run-opt-in
+          path: |
+            tests/e2e-runs/ci-downstream-fixture/
+            tests/e2e-runs/ci-edge-host-mode/
+            tests/e2e-runs/ci-central-bank-id/
+            tests/e2e-runs/ci-central-recovery/
+            tests/e2e-runs/ci-two-project-isolation/
+          retention-days: 30
+
+      - name: "Stop Supabase"
+        if: always()
+        working-directory: apps/supabase
+        run: supabase stop
+
   # Visual regression is opt-in at the Playwright level (PLAYWRIGHT_VISUAL gates the auth-setup and
   # visual-regression projects) but blocking in CI: a screenshot regression fails the build. It has
   # its own job because PLAYWRIGHT_VISUAL must be set for the whole run; performance and a11y-smoke
