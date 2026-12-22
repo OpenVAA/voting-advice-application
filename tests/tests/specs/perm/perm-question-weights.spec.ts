@@ -5,7 +5,7 @@
  *
  * What it pins:
  * - With weights off the answer choices are a radiogroup named by the question; ArrowRight checks the next choice and saves it without leaving the question; Enter then advances.
- * - With `half-normal-double` the intro lists the importance step; the weight control is a group named Importance whose radios are `0.5×`, `1×` and `2×`, each described by its weight; ArrowRight changes the weight without leaving the question. Neither a click, Enter nor ArrowRight on a choice advances, ArrowRight still saves the choice it checks, and Next advances.
+ * - With `half-normal-double` the intro lists the importance step; the weight control is a group named Importance whose radios are `0.5×`, `1×` and `2×`, each described by its weight; ArrowRight changes the weight without leaving the question, and the chosen weight is filled and passes axe with the pointer on it. Neither a click, Enter nor ArrowRight on a choice advances, ArrowRight still saves the choice it checks, and Next advances.
  * - The candidate's overall score and its category submatch follow Q2's weight: 75 %, 67 %, 83 %.
  * - The entity page shows `2×` under Q2 and no weight under Q1.
  * - Deleting Q2's answer resets its weight to 1×; clearing the answers from the menu clears every weight.
@@ -23,11 +23,13 @@ import { expect, test } from '@playwright/test';
 import { createNavMenu } from '../../fixtures/shared/navMenu.fixture';
 import { createEntityDetails } from '../../fixtures/voter/entityDetails.fixture';
 import { createResultsPage } from '../../fixtures/voter/resultsPage.fixture';
+import { assertAxeScan } from '../../utils/axeScan';
 import { buildRoute } from '../../utils/buildRoute';
 import { SupabaseAdminClient } from '../../utils/supabaseAdminClient';
 import { testIds } from '../../utils/testIds';
 import { navigateToFirstQuestion } from '../../utils/voterNavigation';
 import type { Locator, Page } from '@playwright/test';
+import type { RawAxeRoute } from '../../utils/axeScan';
 
 /** One and a half times the layout's auto-advance delay (`DELAY.md`, 350 ms). */
 const PAST_ADVANCE_DELAY = 525;
@@ -37,6 +39,15 @@ const Q1_NAME = /\[QU-OPIN-L5-1\]/;
 const Q2_NAME = /\[QU-OPIN-L5-2\]/;
 const WEIGHTS_STEP = 'You can also say how important each question is to you';
 const WEIGHTS_ON = { matching: { questionWeights: 'half-normal-double' } };
+const TRANSPARENT = 'rgba(0, 0, 0, 0)';
+
+/** The question page as it stands, with a weight chosen and the pointer on it. */
+const HOVERED_WEIGHT_SCAN: RawAxeRoute = {
+  name: 'question-weights-hovered',
+  fixture: 'raw',
+  routeId: 'Question',
+  contentTestId: testIds.voter.questions.weight
+};
 
 /** The answer radiogroup of the question named `name`. */
 function answerGroup(page: Page, name: RegExp): Locator {
@@ -58,10 +69,15 @@ function weightRadio(page: Page, label: string): Locator {
   return importance(page).getByRole('radio', { name: label, exact: true });
 }
 
-/** Pick a weight with the pointer, through the label that wraps its visually hidden radio. */
-async function pickWeight(page: Page, label: string): Promise<void> {
+/** The visible button of the weight labelled `label`: the `<label>` that wraps its visually hidden radio. */
+function weightButton(page: Page, label: string): Locator {
   // eslint-disable-next-line playwright/no-restricted-locators
-  await importance(page).getByText(label, { exact: true }).click();
+  return importance(page).getByText(label, { exact: true });
+}
+
+/** Pick a weight with the pointer. */
+async function pickWeight(page: Page, label: string): Promise<void> {
+  await weightButton(page, label).click();
   await expect(weightRadio(page, label)).toBeChecked();
 }
 
@@ -183,7 +199,7 @@ test.describe('perm-question-weights: question weights and answering by keyboard
 
   test('with weights on the intro names the step, Importance sets a weight and answering does not advance', async ({
     page
-  }) => {
+  }, testInfo) => {
     try {
       await client.updateAppSettings(WEIGHTS_ON);
       await page.goto(buildRoute({ route: 'Intro', locale: 'en' }));
@@ -208,6 +224,12 @@ test.describe('perm-question-weights: question weights and answering by keyboard
       await expectStillOn(page, q1Url);
       const afterArrow = await storedWeights(page);
       expect(Object.values(afterArrow ?? {})).toEqual([2]);
+
+      // The chosen weight is marked by its fill, not by its text colour alone, and stays legible under the pointer.
+      await expect(weightButton(page, '2×')).not.toHaveCSS('background-color', TRANSPARENT);
+      await expect(weightButton(page, '1×')).toHaveCSS('background-color', TRANSPARENT);
+      await weightButton(page, '2×').hover();
+      await assertAxeScan(page, HOVERED_WEIGHT_SCAN, testInfo, HOVERED_WEIGHT_SCAN.name);
 
       await choices(page).nth(2).click();
       await expect(choices(page).nth(2)).toBeChecked();

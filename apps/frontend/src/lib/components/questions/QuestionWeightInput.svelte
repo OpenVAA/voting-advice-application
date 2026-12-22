@@ -100,7 +100,7 @@ Each option's label is its configured `label` or the weight formatted for the lo
           onfocusout={() => (dismissed = false)}
           onpointerleave={() => (dismissed = false)}>
           <label
-            class="join-item btn btn-sm min-h-touch min-w-touch btn-ghost border-base-300 has-[:checked]:btn-primary has-[:focus-visible]:outline-primary has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2">
+            class="join-item btn btn-sm min-h-touch min-w-touch border-base-300 not-has-[:checked]:btn-ghost has-[:checked]:btn-primary has-[:checked]:border-primary has-[:focus-visible]:outline-primary border has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2">
             <input
               type="radio"
               class="sr-only"
