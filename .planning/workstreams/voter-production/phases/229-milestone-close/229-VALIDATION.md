@@ -147,8 +147,8 @@ The plan that adopts a test fills "Status" with the commit and the red and green
 | 226-9 | View transitions | same | 05 | |
 | 226-10 | Re-rank animation and reduced motion | same | 05 | |
 | 226-11 | Axe, light and dark | same, **split into two tests** (light, dark) | 05 | |
-| 227-el-1 | One election nominated: picker skipped; gains the election's name and info (D-06) | `perm-missing-nominations.spec.ts` | 02 | |
-| 227-el-2 | Few-candidates note on the picker, with its axe scan | same | 02 | |
+| 227-el-1 | One election nominated: picker skipped; gains the election's name and info (D-06) | `perm-missing-nominations.spec.ts` | 02 | 966a5d212; red `229-02-red`; green `229-02-perm-missing-nominations` |
+| 227-el-2 | Few-candidates note on the picker, with its axe scan | same | 02 | 966a5d212; red `229-02-red`; green `229-02-perm-missing-nominations` |
 | 227-sp-1 | Nothing changes by default | `perm-small-ports.spec.ts` | 06 | |
 | 227-sp-2 | Euclidean score | same | 06 | |
 | 227-sp-3 | `directional` falls back to Manhattan | same | 06 | |
