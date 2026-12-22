@@ -508,6 +508,10 @@ export const testIds = {
       option: 'election-selector-option',
       // The "No candidates yet" note below an election that has no nominations, which is listed disabled.
       optionUnavailable: 'election-selector-option-unavailable',
+      // One election's row: its checkbox, label and notes.
+      optionRow: 'election-selector-option-row',
+      // The few-candidates warning below an election, shown when `elections.fewNominationsWarning` applies to the picker.
+      optionFewWarning: 'election-selector-option-few-warning',
       continue: 'voter-elections-continue',
       continueReason: 'voter-elections-continue-reason'
     },
@@ -592,6 +596,9 @@ export const testIds = {
       entityTabs: 'voter-results-entity-tabs',
       ingress: 'voter-results-ingress',
       electionAccordion: 'voter-results-election-select',
+      // The plain name, and the info text below it, of the election shown when a project has several elections and only one of the voter's has nominations. They stand where the accordion otherwise is.
+      electionName: 'voter-results-election-name',
+      electionInfo: 'voter-results-election-info',
       // testids for the resultsPage / entityFilters / entityDetails fixture surface.
       listControls: 'entity-list-controls',
       listSearch: 'entity-list-search',
