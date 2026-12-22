@@ -1307,7 +1307,9 @@ Full inventory: `.claude/skills/database/rls-policy-map.md`, derived from the ap
      the auth service's password grant; it does not ask the registration-mode matrix. All of these
      are `service_role`-only functions in `506-invitation-rpcs.sql`. A link is issued
      only when the served auth settings say `disable_signup: true` and `mailer_autoconfirm: false`
-     and the redirect allowlist admits `<SITE_URL>/<locale>/auth/confirm`. A first-time
+     and the redirect allowlist admits `<origin>/<locale>/auth/confirm`, the origin being the link's own:
+     `SITE_URL`'s in single mode; in host mode the project's primary host, or `ADMIN_ORIGIN` for an
+     Admin App link. A first-time
      invitee's user is created WITHOUT a password (`generateLink({ type: 'invite' })`, token
      discarded), then a `magiclink` token is minted and mailed as a fixed text in one of seven
      locales. It writes NO grant: an invitation is a row of `public.invitations` that promises one,
@@ -1618,16 +1620,16 @@ p_template_subject)` is SECURITY DEFINER (reads auth.users). For each user: look
 
 ## pgTAP Testing Conventions
 
-1. **Test infrastructure**: pgTAP extension loaded in `00-helpers.test.sql`. **83** files in
-   `apps/supabase/supabase/tests/database/` (`00` to `75`, two files each numbered `59`, `60` and `61`, with `00z` and the five `39a` to `39e`;
+1. **Test infrastructure**: pgTAP extension loaded in `00-helpers.test.sql`. **108** files in
+   `apps/supabase/supabase/tests/database/` (`00` to `99`, two files each numbered `59`, `60` and `61`, with `00z`, the five `39a` to `39e` and `99a`;
    there is no file `13` and no `39`), in byte order of their names: `00-helpers` is the
    persistent-helper phase and runs its own smoke tests under `no_plan()`, `00z-invitation-link-witness`
    applies the test-only fixture `../fixtures/invitation-link-witness.psql` outside a transaction (so
    every later file finds `private.invitation_link_witness` and its two functions; the file is listed
-   in `.prettierignore` because it holds a psql `\ir`), and the other **82** declare plans summing to
-   **3801**, `00z` included (measured 2026-12-12). A run reports those plus `00-helpers`' `no_plan()` assertions. Run with
+   in `.prettierignore` because it holds a psql `\ir`), and the other **107** declare plans summing to
+   **5147**, `00z` included (measured 2026-12-22). A run reports those plus `00-helpers`' `no_plan()` assertions. Run with
    `supabase db reset` to reload helpers, then `supabase test db`. The largest file is
-   `23-nominations-write.test.sql`, `plan (141)`; `07-rpc-security.test.sql` is `plan (50)`.
+   `23-nominations-write.test.sql`, `plan (141)`; `07-rpc-security.test.sql` is `plan (56)`.
    - `39c-invitations-service-helpers.test.sql` counts only the `private.invitation_link_witness`
      records it opens, so the rows an E2E run leaves there (no teardown removes them) do not redden
      it. For the per-file plans, read them from the files:
@@ -2112,7 +2114,8 @@ updated. Measured on this date (the new file counted on disk before it was stage
 
 **Updated 2026-12-22** (Phase 274, after its verification): the Edge Function text of Service
 Patterns names the served-project decision (`servedProject`) in both modes, the variables each function
-reads, and `_shared/servedProject.ts` and `servedProjectEnv.ts`. Read from the code; no count changed.
+reads, and `_shared/servedProject.ts` and `servedProjectEnv.ts`; the redirect check names the link's own
+origin; the counts of pgTAP Testing Conventions § 1 are brought level with Backend Overview's.
 
 **Updated 2026-12-21** (Phase 274, plan 274-04): the headline counts of the description and of Backend
 Overview are re-measured after the multi-tenant migrations `00038`–`00046` (tenancy data model, archived
