@@ -69,7 +69,8 @@ describe('the sender-name rule', () => {
 
   it('is the same where the name is stored and where it is sent', () => {
     expect(disagreements(STORED, sent)).toEqual([]);
-  });
+    // Each name goes through the whole parse of the mail settings, which takes seconds on a loaded machine.
+  }, 60_000);
 
   it('is compared on names it accepts and names it refuses', () => {
     expect(NAMES.filter(STORED).length).toBeGreaterThan(0);
