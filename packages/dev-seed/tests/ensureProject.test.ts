@@ -139,11 +139,13 @@ describe('project-id defaults at the two construction sites', () => {
   });
 
   it('the dev-seed base class still defaults to the default project', () => {
-    expect(new ProbeClient(undefined, 'unit-test-key').configuredProjectId).toBe(TEST_PROJECT_ID);
+    expect(new ProbeClient('http://127.0.0.1:54321', 'unit-test-key').configuredProjectId).toBe(TEST_PROJECT_ID);
   });
 
   it('an explicit project id is honoured by the base constructor', () => {
-    expect(new ProbeClient(undefined, 'unit-test-key', resolveE2eProjectId()).configuredProjectId).toBe(E2E_PROJECT_ID);
+    expect(new ProbeClient('http://127.0.0.1:54321', 'unit-test-key', resolveE2eProjectId()).configuredProjectId).toBe(
+      E2E_PROJECT_ID
+    );
   });
 
   /**
