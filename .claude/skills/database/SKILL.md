@@ -1289,10 +1289,11 @@ Full inventory: `.claude/skills/database/rls-policy-map.md`, derived from the ap
      `ADMIN_ORIGIN` in the shipped texts from `SMTP_FROM` with `MAIL_REPLY_TO`, and
      `admin_recovery_link_release` on a failed issue; its lines carry `scope: "deployment"` and no
      `project`); single mode answers it bad request, an unusable mode the internal error. It serves the
-     deployment's one project, `PUBLIC_PROJECT_ID`, as `send-email` does: a request whose `project_id`
-     names another project is answered with the bad-request answer before any operation is read
-     (`isDeploymentProject`, `functions/_shared/deploymentProject.ts`, which send-email shares), and an unset variable answers every request with the
-     internal error. `check-code` answers `valid` / `used` / `unknown`
+     projects `servedProject` (`apps/supabase/supabase/functions/_shared/servedProjectEnv.ts`, § 7) decides it serves, as the
+     other mailing functions do: in single mode the one project `PUBLIC_PROJECT_ID` names, in host
+     mode every non-archived project with a verified primary host. A request whose `project_id` names
+     an unserved project is answered with the bad-request answer before any operation is read, and an
+     unusable mode, an unset `SITE_URL` or a failed host lookup with the internal error. `check-code` answers `valid` / `used` / `unknown`
      from `invitation_code_status`. `request-link` answers `{ accepted: true }` ALWAYS and BEFORE
      any work (`EdgeRuntime.waitUntil`), so status, body and timing say nothing about an address;
      `invitation_link_request` then decides whom a mail may go to (one per address per 60 s).
@@ -1377,11 +1378,12 @@ Full inventory: `.claude/skills/database/rls-policy-map.md`, derived from the ap
      `configuration` (500), `unavailable` (503). A request with `intent: 'sign_in'` creates
      nothing: after the token is verified it signs in only the account that already holds this
      identity's match value, answering `signed_in`, and answers `no_account` when there is none.
-   - `send-email`: gated as above; resolves per-recipient email variables in the configured
-     project and sends via SMTP (nodemailer).
+   - `send-email`: gated as above; then refuses a project it does not serve (`servedProject`, after
+     the authority gate), resolves per-recipient email variables in the served project and sends via
+     SMTP (nodemailer).
    - `contestant-admin`: gated as above on `project.edit_entities` (`callerMayOnProject`), and only
-     then serves the deployment's one project, `PUBLIC_PROJECT_ID` (`isDeploymentProject`, checked
-     after the authority gate so an unauthenticated caller cannot learn which project is served).
+     then decides whether it serves the named project (`servedProject`, asked after the authority gate
+     so an unauthenticated caller cannot learn which projects are served).
      The one privileged path the Admin App uses for contestant accounts, their auth users and the
      private identity values. One `POST` endpoint with the caller's own access token; the body is
      one of seven operations (`contract.ts`): `list`, `account`, `reveal`, `change-address`,
@@ -1545,16 +1547,18 @@ p_template_subject)` is SECURITY DEFINER (reads auth.users). For each user: look
      `apps/supabase/supabase/functions/identity-callback/flowConformance.test.ts` reads both files); it is read only for a request that carries the header, so an
      anonymous call is refused before any configuration is read. No `PUBLIC_PROJECT_ID` and no
      `SITE_URL`: the project is the request's, and the sign-in token is handed to the caller, not
-     mailed. `account-access` -- `PUBLIC_PROJECT_ID` (the one project it serves; a request for
-     another is refused), `SITE_URL`, `SMTP_HOST`, `SMTP_PORT` and `SMTP_FROM`; `send-email` -- `PUBLIC_PROJECT_ID`,
-     `SMTP_HOST`, `SMTP_PORT`, and `SMTP_FROM` (always the sender; a request `from` is refused
-     unless it equals it -- 162-REVIEW WR-02); `contestant-admin` -- `PUBLIC_PROJECT_ID` (the one
-     project it serves; a request for another is refused), `SITE_URL`, and `SMTP_HOST`,
-     `SMTP_PORT` and `SMTP_FROM` to mail, plus the OPTIONAL `IDENTITY_MATCH_MASK`, read with a
+     mailed. The four mailing functions -- `SITE_URL`, `SMTP_HOST`, `SMTP_PORT` and `SMTP_FROM`
+     (always the sender's address; `send-email` refuses a request `from` unless it equals it --
+     162-REVIEW WR-02). They also read the three mode variables, with a plain environment read,
+     because which is required depends on the mode (`readFunctionMode`, `apps/supabase/supabase/functions/_shared/servedProject.ts`):
+     `PROJECT_RESOLUTION` (unset, empty or `single`; `host`; any other value is unusable),
+     `PUBLIC_PROJECT_ID` (required in single mode, not read in host mode) and `ADMIN_ORIGIN` (where
+     Admin App links start; required in host mode, not read in single mode). In host mode `SITE_URL`
+     gives a project's own origin its scheme and port. `MAIL_REPLY_TO` is optional: the Reply-To of a
+     mail whose project names no contact, never of a support notice. `contestant-admin` also reads the OPTIONAL `IDENTITY_MATCH_MASK`, read with a
      plain environment read and never through `requireEnv`: unset, empty or malformed is the
-     default mask (`apps/supabase/supabase/functions/_shared/identityMask.ts`); `support-notify` -- the mode
-     variables (`PROJECT_RESOLUTION`, `PUBLIC_PROJECT_ID`, `ADMIN_ORIGIN`), `SITE_URL`, and `SMTP_HOST`,
-     `SMTP_PORT` and `SMTP_FROM` to mail, and `FUNCTIONS_SECRET_KEY_NAME` but no publishable key name
+     default mask (`apps/supabase/supabase/functions/_shared/identityMask.ts`); `support-notify`
+     requires `FUNCTIONS_SECRET_KEY_NAME` but no publishable key name
      (it adds no `requireEnv` name of its own). The other four functions also require
      `FUNCTIONS_PUBLISHABLE_KEY_NAME` and `FUNCTIONS_SECRET_KEY_NAME`, read through `requireEnv` in
      `apps/supabase/supabase/functions/_shared/apiKeys.ts`: each names the entry of the platform's `SUPABASE_PUBLISHABLE_KEYS` /
@@ -1567,7 +1571,11 @@ p_template_subject)` is SECURITY DEFINER (reads auth.users). For each user: look
      the bundler includes it in every function whose entry point does. `_shared/` holds no
      `index.ts`, so it is never served or deployed as a function. Its test is
      `apps/supabase/supabase/functions/_shared/envConfig.test.ts`. Beside it, each with its test:
-     `deploymentProject.ts` (`isDeploymentProject`), `placeholderEmail.ts` (`placeholderEmailFor`, `isPlaceholderEmail`; the frontend's
+     `servedProject.ts` (`readFunctionMode`, `resolveServedProject`, `projectOrigin`, `linkOrigin`: the
+     pure rule for which project a request is served for and which origins its links start with),
+     `servedProjectEnv.ts` (`functionMode`, `servedProject`: that rule wired to the environment and to
+     `public.project_primary_host`; no test of its own), `deploymentProject.ts` (`isDeploymentProject`,
+     single mode's comparison, imported by `servedProject.ts` alone), `placeholderEmail.ts` (`placeholderEmailFor`, `isPlaceholderEmail`; the frontend's
      `identityProviderAccount.ts` keeps its own copy of the placeholder domain, and
      `_shared/placeholderEmail.test.ts` holds the two equal), `guards.ts` (`isUuid`, `isPlainObject`,
      the request-parsing helpers `MALFORMED`, `optional` and `isAbsent`, and `normalizedEmail` with
@@ -2101,6 +2109,10 @@ updated. Measured on this date (the new file counted on disk before it was stage
 | planned pgTAP assertions | 3110 | `grep -h -E "^  plan \(" apps/supabase/supabase/tests/database/*.test.sql`, summed |
 | lines of the pgTAP files | 64,882 | `cat apps/supabase/supabase/tests/database/*.test.sql \| wc -l` |
 | schema files, migration files | 30, 8 | `ls apps/supabase/supabase/schema \| wc -l`; the same over `migrations/*.sql` |
+
+**Updated 2026-12-22** (Phase 274, after its verification): the Edge Function text of Service
+Patterns names the served-project decision (`servedProject`) in both modes, the variables each function
+reads, and `_shared/servedProject.ts` and `servedProjectEnv.ts`. Read from the code; no count changed.
 
 **Updated 2026-12-21** (Phase 274, plan 274-04): the headline counts of the description and of Backend
 Overview are re-measured after the multi-tenant migrations `00038`–`00046` (tenancy data model, archived

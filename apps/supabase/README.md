@@ -1,7 +1,7 @@
 # @openvaa/supabase
 
 The OpenVAA backend: a PostgreSQL schema managed by Supabase, its row-level security
-policies, its database functions and RPCs, four Edge Functions, and a pgTAP test suite.
+policies, its database functions and RPCs, five Edge Functions, and a pgTAP test suite.
 
 Run every command below from the repository root unless stated otherwise.
 

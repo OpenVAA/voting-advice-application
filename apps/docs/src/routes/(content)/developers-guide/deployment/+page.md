@@ -363,7 +363,7 @@ A run of [the deploy pipeline](#the-deploy-pipeline) takes the three steps in th
 - **Redirects.** The `Location` of a redirect within the app, such as `/elections` to `/constituencies`, is a path from the root rather than an absolute URL. It leads to the same page; a monitor that compares the header's text needs changing.
 - **The logo.** The header shows the project's stored `publisherLogo`, or the OpenVAA logo when it has none.
 - **Analytics.** Every event carries the project the server serves and the request's host ([Analytics](/developers-guide/configuration/analytics#event-catalogue)).
-- **Edge Function logs.** Every line the mailing functions write is one JSON object, so a log query written for the earlier lines needs changing ([Edge Functions § Logs](/developers-guide/backend/edge-functions#logs)).
+- **Edge Function logs.** The mailing functions write each line as one JSON object, except the `[api-keys]` line that names the key in use, so a log query written for the earlier lines needs changing ([Edge Functions § Logs](/developers-guide/backend/edge-functions#logs)).
 - **Mail.** The sender and the Reply-To stay as they were until the project sets a display name (`mail.senderName`) or an explicit contact, or the deployment sets `MAIL_REPLY_TO` ([Email § Sender and reply-to](/developers-guide/backend/email#sender-and-reply-to)).
 - **An archived project** refuses feedback. An active or suspended project takes it as before.
 
