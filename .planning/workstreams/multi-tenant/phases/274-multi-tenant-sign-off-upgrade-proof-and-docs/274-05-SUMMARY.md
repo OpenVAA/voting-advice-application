@@ -40,6 +40,8 @@ Both are in `274-UPGRADE-PROOF.md` § Amendments. `ALLOWLIST.md` is unedited; `c
 - `snapshot.sh` was fixed twice before any stack step (psql variable interpolation, a `pipefail` exit).
 - `compare.sh` was changed after the observation, for A2a only.
 
+- The plan's automated check greps `'"project"'` in `after/edge-log.txt`, but `snapshot.sh` writes `project=<id>`, so that clause exits 1 as written. What it stands for holds: the `call` line carries the fresh project id. Every other clause passes.
+
 ## State left for 274-06
 
 - No reset since the upgrade. The container restarted on 2026-12-22; `openvaa-stack-up` started the stack again on the same volume (checks in 274-06-SUMMARY).
