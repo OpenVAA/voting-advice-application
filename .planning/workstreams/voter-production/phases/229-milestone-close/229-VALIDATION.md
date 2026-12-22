@@ -176,22 +176,22 @@ Sum: 6 + 7 + 11 + 2 + 8 + 8 + 4 = 46.
 
 ## Accessibility matrix (D-04, CLOSE-02)
 
-"have" = canonical before this phase. "adopted" = through D-02. **Bold** = added by plan 07, with the cell's test. Layout width does not depend on the colour scheme, so 320 px is asserted once unless a row says otherwise.
+"have" = canonical before this phase. "adopted" = through D-02. A quoted title = added by plan 07: the test's final title, after its project. Layout width does not depend on the colour scheme, so 320 px is asserted once unless a row says otherwise.
 
 | Flow | Axe light | Axe dark | 320 px | Keyboard |
 |------|-----------|----------|--------|----------|
-| Front page | have (`a11y-smoke`, `perm-front-page`) | have | **front-page 320** | **front-page keyboard** |
-| Top bar | have, as part of each page | have | have with a video; **front-page 320** with a wide logo | **front-page keyboard** (walks the bar, presses Share, reads the status) |
-| About, Info, Intro | **3 scans** | **3 scans** | **content 320** | **content keyboard** |
-| Results with hero and ingress | **1 scan** | **1 scan** | **content 320** | **content keyboard** (switches a results tab and opens a card by key) |
-| Results with one election's name | adopted (el-1) asserts text; **elections dark 320** scans it | **elections dark 320** | **elections dark 320** | nothing to operate |
-| Video | have | **video dark** | have; **captions 200 %** | have |
-| Weights | **1 scan** | **1 scan** | **weights 320**, entity line included | adopted (225-1, 225-2) |
-| Live results | adopted (226-11) | adopted (226-11) | **preview 320**, drawer included | **preview keyboard**; adopted 226-7 opens the chip by click and covers only Escape and the returned focus |
-| Few-candidates notes, range labels | adopted | **small-ports dark 320**, **elections dark 320** | the same two | nothing to operate |
-| All nominations (shares `EntityCard`) | have | have | **nominations 320** | have |
+| Front page | have (`a11y-smoke`, `perm-front-page`) | have | `perm-front-page`: "320 px: the steps, the partner logos and a wide publisher logo fit the screen" | `perm-front-page`: "keyboard: Tab walks the top bar in visual order, and Enter on Share copies the link and says so" |
+| Top bar | have, as part of each page | have | have with a video; the front page's 320 px test, with a wide logo | the front page's keyboard test (walks the bar, presses Share, reads the status) |
+| About, Info, Intro | `perm-content-pages`: "axe accessibility scan — about with an image hero", and the same for `info` and `intro` | the same three titles with "(dark)" | `perm-content-pages`: "320 px: About, Info, the intro and the results fit the screen" | `perm-content-pages`: "keyboard: Tab and Enter reach the source link and pass the intro; an arrow key switches the results tab, and Enter opens a card that Escape returns to" |
+| Results with hero and ingress | `perm-content-pages`: "axe accessibility scan — results with an image hero" | the same title with "(dark)" | the same 320 px test as above | the same keyboard test as above |
+| Results with one election's name | adopted (el-1) asserts text; the dark 320 px test scans it | `perm-missing-nominations`: "dark, 320 px: the election picker with its notes and the results with the name of one election pass axe and fit the screen" | the same test | nothing to operate |
+| Video | have | `perm-question-video`: "axe finds no violations in dark with captions showing and with the settings dialog open" | have; `perm-question-video`: "phone: with captions at 200% every video control is drawn above the captions" | have |
+| Weights | `perm-question-weights`: "axe accessibility scan — a question with a weight chosen" | the same title with "(dark)" | `perm-question-weights`: "320 px: the weight control and the entity's weight line fit the screen" | adopted (225-1, 225-2) |
+| Live results | adopted (226-11) | adopted (226-11) | `perm-org-matching` (`perm-results-preview.spec.ts`): "320 px: the open preview and the drawer of one of its entities fit the screen" | the same spec: "keyboard: the toggle closes and opens the preview, and Enter on a chip opens a drawer that Escape returns from"; adopted 226-7 opens the chip by click and covers only Escape and the returned focus |
+| Few-candidates notes, range labels | adopted | `perm-small-ports`: "dark, 320 px: the picker line, the results warning and the range labels pass axe and fit the screen"; the `perm-missing-nominations` dark 320 px test | the same two | nothing to operate |
+| All nominations (shares `EntityCard`) | have | have | `voter-nominations`: "320 px: the entity cards fit the screen" | have |
 
-Screenshots: every bold test attaches one, and the executor opens each and looks at it.
+Screenshots: every test named here attaches one, and the executor opens each and looks at it.
 
 ---
 
