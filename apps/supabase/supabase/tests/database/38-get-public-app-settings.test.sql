@@ -15,7 +15,7 @@ SET
 DROP TABLE IF EXISTS __tcache__;
 
 SELECT
-  plan (41);
+  plan (46);
 
 SELECT
   create_test_data ();
@@ -642,6 +642,25 @@ SELECT
     get_public_app_settings (test_id ('project_b')) -> 'contestantApp',
     '{"servedEntityTypes": "invalid"}'::jsonb,
     'valid served entity types beside a contestantApp member the schema does not know are answered "invalid"'
+  );
+
+SELECT
+  reset_role ();
+
+UPDATE app_settings
+SET
+  settings = '{"contestantApp": {"nominations": {"hideElectionSymbol": true}, "servedEntityTypes": {"candidate": {"registrationModes": ["email"]}}}}'::jsonb
+WHERE
+  project_id = test_id ('project_b');
+
+SELECT
+  set_test_user ('anon');
+
+SELECT
+  is (
+    get_public_app_settings (test_id ('project_b')) -> 'contestantApp',
+    '{"servedEntityTypes": {"candidate": {"registrationModes": ["email"]}}}'::jsonb,
+    'valid served entity types beside contestantApp.nominations are answered as stored'
   );
 
 SELECT

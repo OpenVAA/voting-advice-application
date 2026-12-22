@@ -216,6 +216,10 @@
     {
       "file": "00051_public_partner_logos.sql",
       "sha256": "296dd6f2c0193fb53df61aade82cf15a15e29a49b95ed14201e19889d03df64f"
+    },
+    {
+      "file": "00052_contestant_app_nominations_member.sql",
+      "sha256": "a8192ed1cac0d1d2a7a700f0ca7c24d751c6d549283f694a799141970d0a7e22"
     }
   ]
 }
