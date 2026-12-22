@@ -6,7 +6,7 @@
         "party": "Flere partier har dette navn, så godkendelse kræver et valg af, hvilket der knyttes til."
       },
       "create": "Godkendelse opretter {party}.",
-      "link": "Godkendelse knytter disse nomineringer til {party}."
+      "link": "Godkendelse knytter disse opstillinger til {party}."
     },
     "bulk": {
       "accept": "Godkend ({count})",
@@ -16,12 +16,12 @@
       "counts": {
         "approve": "Godkend navneændringen: {count}",
         "confirm": "Bekræft: {count}",
-        "create": "Opret det ønskede parti eller forbund: {count}",
+        "create": "Opret det ønskede parti eller den ønskede valgalliance: {count}",
         "delete": {
           "alliance": "Fjern den ubekræftede valgalliance: {count}",
           "party": "Fjern det ubekræftede parti: {count}"
         },
-        "link": "Knyt til et eksisterende parti eller forbund: {count}",
+        "link": "Knyt til et eksisterende parti eller en eksisterende valgalliance: {count}",
         "reject": "Afvis: {count}"
       },
       "label": "Massehandlinger",
@@ -44,7 +44,7 @@
           "alliance": "Flere valgalliancer har dette navn. Vælg en i selve opgaven.",
           "party": "Flere partier har dette navn. Vælg et i selve opgaven."
         },
-        "notApplicable": "En afvisning lader en ubekræftet nominering være, som den er.",
+        "notApplicable": "En afvisning lader en ubekræftet opstilling være, som den er.",
         "parentRequired": {
           "alliance": "Valget kræver en valgalliance. Knyt eller flet i selve opgaven.",
           "party": "Valget kræver et parti. Knyt eller flet i selve opgaven."
@@ -60,8 +60,8 @@
       "election": "Valg",
       "kind": "Type",
       "newName": "Anmodet navn",
-      "nomination": "Nominering",
-      "nominations": "Nomineringer",
+      "nomination": "Opstilling",
+      "nominations": "Opstillinger",
       "party": "Parti",
       "requested": "Venter siden",
       "requestedName": "Anmodet navn",
@@ -77,7 +77,7 @@
       "titleAlliance": "Opret en valgalliance",
       "titleParty": "Opret et parti"
     },
-    "description": "Anmodninger og nomineringer, der venter på en administrator, ældste først.",
+    "description": "Anmodninger og opstillinger, der venter på en administrator, ældste først.",
     "empty": "Der er ingen ventende opgaver.",
     "filters": {
       "all": "Alle",
@@ -115,9 +115,9 @@
         "any": "Ubekræftet parti eller valgalliance",
         "party": "Ubekræftet parti"
       },
-      "requestedAlliance": "Anmodet valgforbund",
+      "requestedAlliance": "Anmodet valgalliance",
       "requestedParty": "Anmodet parti",
-      "unconfirmed": "Ubekræftet nominering"
+      "unconfirmed": "Ubekræftet opstilling"
     },
     "loadFailed": "De ventende opgaver kunne ikke indlæses. Prøv igen.",
     "nameWithShort": "{name} ({short})",
@@ -138,8 +138,8 @@
       "forbidden": "Du har ikke tilladelse til dette.",
       "notFound": "Opgaven blev ikke fundet. Den er måske allerede løst.",
       "parentRequired": {
-        "alliance": "Dette valg kræver en valgalliance, så nomineringen kan ikke stå uden en.",
-        "party": "Dette valg kræver et parti, så nomineringen kan ikke stå uden et."
+        "alliance": "Dette valg kræver en valgalliance, så opstillingen kan ikke stå uden en.",
+        "party": "Dette valg kræver et parti, så opstillingen kan ikke stå uden et."
       }
     },
     "pager": {
@@ -157,8 +157,8 @@
     },
     "parentRequired": {
       "group": {
-        "alliance": "Dette valg kræver en valgalliance: en afvist nominering skal have en anden.",
-        "party": "Dette valg kræver et parti: en afvist nominering skal have et andet."
+        "alliance": "Dette valg kræver en valgalliance: en afvist opstilling skal have en anden.",
+        "party": "Dette valg kræver et parti: en afvist opstilling skal have et andet."
       },
       "provisional": {
         "alliance": "Dette valg kræver en valgalliance: denne valgalliance kan kun fjernes ved at lægge den sammen med en anden.",
@@ -172,9 +172,9 @@
             "declarations": ["input count"],
             "selectors": ["count"],
             "match": {
-              "count=0": "Ingen nomineringer under denne valgalliance",
-              "count=1": "1 nominering under denne valgalliance",
-              "count=*": "{count} nomineringer under denne valgalliance"
+              "count=0": "Ingen opstillinger under denne valgalliance",
+              "count=1": "1 opstilling under denne valgalliance",
+              "count=*": "{count} opstillinger under denne valgalliance"
             }
           }
         ],
@@ -183,9 +183,9 @@
             "declarations": ["input count"],
             "selectors": ["count"],
             "match": {
-              "count=0": "Ingen nomineringer under dette parti",
-              "count=1": "1 nominering under dette parti",
-              "count=*": "{count} nomineringer under dette parti"
+              "count=0": "Ingen opstillinger under dette parti",
+              "count=1": "1 opstilling under dette parti",
+              "count=*": "{count} opstillinger under dette parti"
             }
           }
         ]
@@ -200,10 +200,10 @@
       "chooseFirst": "Vælg et parti eller en valgalliance at tilknytte.",
       "createAlliance": "Opret en ny valgalliance…",
       "createParty": "Opret et nyt parti…",
-      "limit": "Højst {max} nomineringer kan behandles ad gangen. Behandl resten af gruppen bagefter.",
+      "limit": "Højst {max} opstillinger kan behandles ad gangen. Behandl resten af gruppen bagefter.",
       "link": "Tilknyt",
-      "members": "Nomineringer",
-      "noneSelected": "Vælg mindst én nominering for at behandle anmodningen.",
+      "members": "Opstillinger",
+      "noneSelected": "Vælg mindst én opstilling for at behandle anmodningen.",
       "parentsFailed": {
         "alliance": "Valgalliancerne kunne ikke indlæses, så ingen kan vælges. Genindlæs siden for at prøve igen.",
         "party": "Partierne kunne ikke indlæses, så intet kan vælges. Genindlæs siden for at prøve igen."
@@ -223,11 +223,11 @@
       "approve": "Godkend",
       "approvePrompt": "Godkend navneændringen?",
       "confirm": "Bekræft",
-      "confirmNominationBody": "Vælgerne ser nomineringen, når kandidaten og dennes parti er bekræftet.",
-      "confirmNominationPrompt": "Bekræft denne nominering?",
+      "confirmNominationBody": "Vælgerne ser opstillingen, når kandidaten og dennes parti er bekræftet.",
+      "confirmNominationPrompt": "Bekræft denne opstilling?",
       "confirmPartyBody": {
-        "alliance": "Valgalliancens nominering i dette valg og denne valgkreds bekræftes. Vælgerne ser den, når valgalliancen selv er bekræftet.",
-        "party": "Partiets nominering i dette valg og denne valgkreds bekræftes. Vælgerne ser den, når partiet selv er bekræftet."
+        "alliance": "Valgalliancens opstilling i dette valg og denne valgkreds bekræftes. Vælgerne ser den, når valgalliancen selv er bekræftet.",
+        "party": "Partiets opstilling i dette valg og denne valgkreds bekræftes. Vælgerne ser den, når partiet selv er bekræftet."
       },
       "confirmPartyPrompt": {
         "alliance": "Bekræft denne valgalliance?",
@@ -235,8 +235,8 @@
       },
       "delete": "Fjern",
       "deleteBody": {
-        "alliance": "Dens nomineringer står uden valgalliance.",
-        "party": "Dets nomineringer står uden parti."
+        "alliance": "Dens opstillinger står uden valgalliance.",
+        "party": "Dets opstillinger står uden parti."
       },
       "deletePrompt": {
         "alliance": "Fjern denne valgalliance?",
@@ -244,8 +244,8 @@
       },
       "merge": "Flet…",
       "mergeBody": {
-        "alliance": "Dens nomineringer flyttes til den valgalliance, du vælger, og den fjernes.",
-        "party": "Dets nomineringer flyttes til det parti, du vælger, og det fjernes."
+        "alliance": "Dens opstillinger flyttes til den valgalliance, du vælger, og den fjernes.",
+        "party": "Dets opstillinger flyttes til det parti, du vælger, og det fjernes."
       },
       "mergeChooseFirst": {
         "alliance": "Vælg den valgalliance, der skal flettes ind i.",

@@ -8,9 +8,8 @@
     "generate": {
       "button": "Generér spørgsmålsinformation",
       "buttonLoading": "Genererer...",
-      "allQuestions": "Alle meningsspørgsmål",
-      "selectedQuestions": "Valgte spørgsmål",
-      "failed": "Jobbet kunne ikke startes. Prøv igen."
+      "allQuestions": "Alle holdningsspørgsmål",
+      "selectedQuestions": "Valgte spørgsmål"
     },
     "options": {
       "heading": "Genereringsindstillinger",

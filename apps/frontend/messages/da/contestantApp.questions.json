@@ -11,11 +11,11 @@
     },
     "ingress": {
       "default": "Du kan se alle dine holdninger nedenfor og redigere dem.",
-      "empty": "Nu bliver du bedt om at give dine holdninger til {numQuestions} politiske udsagn. Når vælgerne bruger valgtesten, svarer de på de samme udsagn og ser, hvor meget deres holdninger stemmer overens med dine.",
+      "empty": "Nu bliver du bedt om at give dine holdninger til {numQuestions} politiske spørgsmål. Når vælgerne bruger valgtesten, svarer de på de samme spørgsmål og ser, hvor meget deres holdninger stemmer overens med dine.",
       "partial": "Du kan se dine holdninger, redigere dem og besvare de resterende spørgsmål."
     },
     "none": {
-      "content": "Ingen af holdningsudsagnene i denne valgtest er rettet til dig, så der er intet at gøre på denne side. Du kan stadig udfylde dine grundlæggende oplysninger og forhåndsvise din profil.",
+      "content": "Ingen af holdningsspørgsmålene i denne valgtest er rettet til dig, så der er intet at gøre på denne side. Du kan stadig udfylde dine grundlæggende oplysninger og forhåndsvise din profil.",
       "title": "Ingen spørgsmål at besvare"
     },
     "notAnswered": "Du har ikke besvaret dette spørgsmål.",

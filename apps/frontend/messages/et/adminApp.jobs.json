@@ -78,7 +78,7 @@
       ],
       "noSupportedQuestions": "Valimistel {electionId} pole töödeldavaid toetatud tüüpi küsimusi",
       "noQuestions": "Valimistel {electionId} pole töödeldavaid küsimusi",
-      "noNominatedEntities": "Valimistel {electionId} pole töödeldavaid üles seatud kandidaate ega erakondi",
+      "noNominatedEntities": "Valimistel {electionId} pole ühtegi kandideerivat kandidaati ega erakonda, mida töödelda",
       "processingQuestion": "Küsimuse „{name}” töötlemine ({index}/{total})",
       "processingQuestions": [
         {

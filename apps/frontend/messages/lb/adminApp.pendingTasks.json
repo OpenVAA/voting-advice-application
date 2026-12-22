@@ -115,7 +115,7 @@
         "any": "Net confirméiert Partei oder Allianz",
         "party": "Net confirméiert Partei"
       },
-      "requestedAlliance": "Gefrote Walallianz",
+      "requestedAlliance": "Gefrot Allianz",
       "requestedParty": "Gefrote Partei",
       "unconfirmed": "Net confirméiert Nominatioun"
     },
@@ -226,8 +226,8 @@
       "confirmNominationBody": "D'Wieler gesinn d'Nominatioun, soubal de Kandidat a seng Partei bestätegt sinn.",
       "confirmNominationPrompt": "Dës Nominatioun bestätegen?",
       "confirmPartyBody": {
-        "alliance": "D'Nominatioun vun der Allianz an dëser Wal an dësem Wahlbezierk gëtt bestätegt. D'Wieler gesinn se, soubal d'Allianz selwer bestätegt ass.",
-        "party": "D'Nominatioun vun der Partei an dëser Wal an dësem Wahlbezierk gëtt bestätegt. D'Wieler gesinn se, soubal d'Partei selwer bestätegt ass."
+        "alliance": "D'Nominatioun vun der Allianz an dëser Wal an dësem Walbezierk gëtt bestätegt. D'Wieler gesinn se, soubal d'Allianz selwer bestätegt ass.",
+        "party": "D'Nominatioun vun der Partei an dëser Wal an dësem Walbezierk gëtt bestätegt. D'Wieler gesinn se, soubal d'Partei selwer bestätegt ass."
       },
       "confirmPartyPrompt": {
         "alliance": "Dës Allianz bestätegen?",
@@ -266,7 +266,7 @@
       "resolve": "Entscheeden…"
     },
     "search": {
-      "placeholder": "Numm, Partei oder Wahlbezierk"
+      "placeholder": "Numm, Partei oder Walbezierk"
     },
     "select": {
       "all": "All op dëser Säit auswielen",

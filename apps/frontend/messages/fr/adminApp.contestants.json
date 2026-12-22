@@ -35,7 +35,7 @@
     },
     "changed": "Quelqu’un d’autre a modifié ce candidat pendant que vous le modifiiez. La page affiche maintenant les valeurs actuelles : refaites vos modifications et enregistrez.",
     "columns": {
-      "alliance": "Alliance électorale",
+      "alliance": "Alliance",
       "confirmed": "Confirmé",
       "email": "E-mail",
       "externalId": "Identifiant externe",

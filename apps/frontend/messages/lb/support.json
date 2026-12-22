@@ -15,7 +15,7 @@
     "contactSupport": "Support kontaktéieren",
     "details": {
       "heading": "Detailer, déi mat Ärem Message geschéckt ginn",
-      "intro": "Dës Detailer hëllefen eis, de Problem ze fannen. Si enthalen net Är Äntwerten op d’Froe vum Wahlkompass.",
+      "intro": "Dës Detailer hëllefen eis, de Problem ze fannen. Si enthalen net Är Äntwerten op d’Froe vum Wal-Kompass.",
       "key": {
         "app": "Applikatioun",
         "routeId": "Säit",
@@ -24,8 +24,8 @@
         "appVersion": "App-Versioun",
         "viewport": "Schiermgréisst",
         "clientTime": "Zäit",
-        "electionIds": "Wahlen",
-        "constituencyIds": "Wahlbezierker",
+        "electionIds": "Walen",
+        "constituencyIds": "Walbezierker",
         "errorStatus": "Feelercode",
         "failure": "Opgemaach vun der Säit",
         "clientErrors": "Feelerberichter",

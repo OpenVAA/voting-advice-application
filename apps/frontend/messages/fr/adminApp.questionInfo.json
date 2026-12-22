@@ -4,13 +4,13 @@
     "description": "Générez des informations de contexte pour les questions de la boussole électorale, notamment des définitions de termes et des sections d’information, afin d’aider les électeur·rice·s à mieux comprendre les questions.",
     "selectElection": "Sélectionner une élection",
     "selectQuestions": "Sélectionner les questions",
-    "noQuestions": "Aucune affirmation trouvée pour cette élection",
+    "noQuestions": "Aucune question d’opinion trouvée pour cette élection",
+    "errorLoadingQuestions": "Les questions de l’élection n’ont pas pu être chargées. Rechargez la page pour réessayer.",
     "generate": {
       "button": "Générer les informations sur les questions",
       "buttonLoading": "Génération…",
-      "allQuestions": "Toutes les affirmations",
-      "selectedQuestions": "Questions sélectionnées",
-      "failed": "La tâche n’a pas pu être lancée. Réessayez."
+      "allQuestions": "Toutes les questions d’opinion",
+      "selectedQuestions": "Questions sélectionnées"
     },
     "options": {
       "heading": "Options de génération",

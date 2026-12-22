@@ -37,7 +37,7 @@
     },
     "filters": {
       "any": "All",
-      "constituency": "Wahlbezierk",
+      "constituency": "Walbezierk",
       "entityType": "Beäntwert vun",
       "categoryType": "Kategorietyp",
       "status": "Publikatiounsstatus",
@@ -54,7 +54,7 @@
       "opinion": "Meenung",
       "info": "Hannergrondinformatioun",
       "opinionHint": "Froen, mat deenen d’Wieler mat de Kandidaten an de Parteie verglach ginn.",
-      "infoHint": "Hannergrondfroen, zum Beispill Alter oder Beruff. Si ginn net beim Vergläich benotzt."
+      "infoHint": "Hannergrondfroen, zum Beispill Alter oder Beruff. Si ginn net beim Matching benotzt."
     },
     "types": {
       "text": "Fräien Text",
@@ -145,13 +145,13 @@
           "declarations": ["input total"],
           "selectors": ["total"],
           "match": {
-            "total=0": "Hir Froen hunn nach keng Äntwerten. Meenungsfroe ginn beim Vergläich benotzt an Informatiounsfroen net, also ännert d’Ännerung, op wat d’Resultater vun de Wieler baséieren.",
-            "total=1": "Hir Froen hunn 1 Äntwert. Meenungsfroe ginn beim Vergläich benotzt an Informatiounsfroen net, also ännert d’Ännerung, op wat d’Resultater vun de Wieler baséieren.",
-            "total=*": "Hir Froen hunn {total} Äntwerten. Meenungsfroe ginn beim Vergläich benotzt an Informatiounsfroen net, also ännert d’Ännerung, op wat d’Resultater vun de Wieler baséieren."
+            "total=0": "Hir Froen hunn nach keng Äntwerten. Meenungsfroe gi beim Matching benotzt an Hannergrondfroen net, also ännert d’Ännerung, op wat d’Resultater vun de Wieler baséieren.",
+            "total=1": "Hir Froen hunn 1 Äntwert. Meenungsfroe gi beim Matching benotzt an Hannergrondfroen net, also ännert d’Ännerung, op wat d’Resultater vun de Wieler baséieren.",
+            "total=*": "Hir Froen hunn {total} Äntwerten. Meenungsfroe gi beim Matching benotzt an Hannergrondfroen net, also ännert d’Ännerung, op wat d’Resultater vun de Wieler baséieren."
           }
         }
       ],
-      "typeChangeBodyUnknown": "D’Zuel vun den Äntwerten op hir Froe konnt net gelies ginn, also kënnen et Äntwerten ginn. Meenungsfroe ginn beim Vergläich benotzt an Informatiounsfroen net, also ännert d’Ännerung, op wat d’Resultater vun de Wieler baséieren.",
+      "typeChangeBodyUnknown": "D’Zuel vun den Äntwerten op hir Froe konnt net gelies ginn, also kënnen et Äntwerten ginn. Meenungsfroe gi beim Matching benotzt an Hannergrondfroen net, also ännert d’Ännerung, op wat d’Resultater vun de Wieler baséieren.",
       "typeChangeConfirm": "Typ änneren",
       "errors": {
         "nameMissing": "Schreift den Numm an der Sprooch: {language}.",
@@ -283,7 +283,7 @@
       "infoHint": "Gëtt de Wieler mat der Kategorie gewisen. Fakultativ.",
       "categoryType": "Kategorietyp",
       "elections": "Walen",
-      "constituencies": "Wahlbezierker",
+      "constituencies": "Walbezierker",
       "entityTypes": "Beäntwert vun",
       "scopeHint": "Loosst alles ouni Hoken, fir et op all unzewenden.",
       "externalId": "Extern ID",
@@ -309,7 +309,7 @@
       },
       "fields": {
         "name": "Fro",
-        "nameHint": "D’Aussoen oder d’Fro, op déi d’Wieler äntweren. Fëllt se a alle Sproochen aus, ier Dir publizéiert.",
+        "nameHint": "D’Fro, op déi d’Wieler äntweren. Fëllt se a alle Sproochen aus, ier Dir publizéiert.",
         "shortNameHint": "E puer Wierder fir enk Plazen, zum Beispill Resultattabellen. Fakultativ.",
         "infoHint": "Hannergrond, deen de Wieler mat der Fro gewise gëtt. Fakultativ.",
         "type": "Äntwerttyp",
@@ -320,7 +320,7 @@
         "requiredHint": "Kandidaten a Parteie gi gefrot, se ze beäntweren, ier se ofschléissen.",
         "category": "Kategorie",
         "categoryPlaceholder": "Wielt eng Kategorie",
-        "categoryHint": "Meenungskategorië gi beim Matching benotzt, Informatiounskategorien net.",
+        "categoryHint": "Meenungskategorië gi beim Matching benotzt, Hannergrondkategorien net.",
         "categoryOption": "{category} ({type})",
         "categoryOptionDraft": "{category} ({type}, Entworf)"
       },
@@ -433,7 +433,7 @@
       },
       "changes": {
         "type": "Den Äntwerttyp, vun {from} op {to}.",
-        "categoryType": "De Kategorietyp, vun {from} op {to}: Meenungsfroe gi beim Matching benotzt an Informatiounsfroen net.",
+        "categoryType": "De Kategorietyp, vun {from} op {to}: Meenungsfroe gi beim Matching benotzt an Hannergrondfroen net.",
         "choiceLabel": "D’Bezeechnung vun der Wielméiglechkeet {position} ({label}).",
         "choiceValue": "De Wäert vun der Wielméiglechkeet {position}, vun {from} op {to}.",
         "choiceRemoved": "D’Wielméiglechkeet {label} gëtt ewechgeholl.",
@@ -451,7 +451,7 @@
         "bounds": "D’Grenze fir d’Äntwerten ({limits}).",
         "scope": "Wou se gëllt: {parts}.",
         "scopeElections": "Walen",
-        "scopeConstituencies": "Wahlbezierker",
+        "scopeConstituencies": "Walbezierker",
         "scopeEntityTypes": "wien drop äntwert"
       },
       "leave": {

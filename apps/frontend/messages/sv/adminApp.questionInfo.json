@@ -1,7 +1,7 @@
 {
   "adminApp.questionInfo": {
     "title": "Frågeinformation",
-    "description": "Generera kontextuell information för valfrågor, inklusive termdefinitioner och informativa sektioner för att hjälpa väljare att bättre förstå frågorna.",
+    "description": "Generera kontextuell information för valkompassens frågor, inklusive termdefinitioner och informativa sektioner för att hjälpa väljare att bättre förstå frågorna.",
     "selectElection": "Välj val",
     "selectQuestions": "Välj frågor",
     "noQuestions": "Inga åsiktsfrågor hittades för detta val",

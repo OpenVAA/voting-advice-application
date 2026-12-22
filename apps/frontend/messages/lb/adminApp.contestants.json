@@ -35,13 +35,13 @@
     },
     "changed": "Een aneren huet dëse Kandidat geännert, während Dir en geännert hutt. D'Säit weist elo déi aktuell Wäerter: maacht Är Ännerungen nach eng Kéier a späichert.",
     "columns": {
-      "alliance": "Walallianz",
+      "alliance": "Allianz",
       "confirmed": "Bestätegt",
       "email": "E-Mail",
       "externalId": "Externen Identifiant",
       "identifier": "Perséinlechen Identifiant",
       "name": "Numm",
-      "nominationsRegion": "Kandidature pro Wal",
+      "nominationsRegion": "Nominatioune pro Wal",
       "party": "Partei",
       "state": "Kont"
     },
@@ -58,8 +58,8 @@
       },
       "confirm": {
         "body": {
-          "candidate": "D'Wieler gesinn {contestant}, soubal och eng vun de Kandidaturen an d'Partei vun där Kandidatur bestätegt sinn, an de Kandidat kann säin Numm net méi änneren.",
-          "organization": "D'Wieler gesinn {contestant}, soubal och eng vun de Kandidaturen an d'Allianz vun där Kandidatur, wann et eng gëtt, bestätegt sinn, an de Kandidat kann säin Numm net méi änneren."
+          "candidate": "D'Wieler gesinn {contestant}, soubal och eng vun den Nominatiounen an d'Partei vun där Nominatioun bestätegt sinn, an de Kandidat kann säin Numm net méi änneren.",
+          "organization": "D'Wieler gesinn {contestant}, soubal och eng vun den Nominatiounen an d'Allianz vun där Nominatioun, wann et eng gëtt, bestätegt sinn, an de Kandidat kann säin Numm net méi änneren."
         },
         "title": "Kandidat bestätegen"
       },
@@ -119,15 +119,15 @@
         "linkSend": "Login-Link geschéckt",
         "nameApprove": "Huet eng Ufro fir en Nummwiessel guttgeheescht",
         "nameReject": "Huet eng Ufro fir en Nummwiessel ofgeleent",
-        "nominationConfirm": "Huet eng Kandidatur bestätegt",
+        "nominationConfirm": "Huet eng Nominatioun bestätegt",
         "nominationDeleteAlliance": "Huet eng net bestätegt Allianz ewechgeholl",
         "nominationDeleteParty": "Huet eng net bestätegt Partei ewechgeholl",
         "nominationMergeAlliance": "Huet eng net bestätegt Allianz zesummegeluecht",
         "nominationMergeParty": "Huet eng net bestätegt Partei zesummegeluecht",
-        "nominationParent": "Huet d'Partei oder d'Allianz vun enger Kandidatur festgeluecht",
-        "nominationSymbol": "Huet de Symbol vun enger Kandidatur geännert",
-        "nominationUnconfirm": "Huet d'Bestätegung vun enger Kandidatur ewechgeholl",
-        "nominationsWrite": "Kandidature geännert",
+        "nominationParent": "Huet d'Partei oder d'Allianz vun enger Nominatioun festgeluecht",
+        "nominationSymbol": "Huet de Symbol vun enger Nominatioun geännert",
+        "nominationUnconfirm": "Huet d'Bestätegung vun enger Nominatioun ewechgeholl",
+        "nominationsWrite": "Nominatioune geännert",
         "profileWrite": "Profil geännert"
       },
       "actor": "vun {actor}",
@@ -157,20 +157,20 @@
     "noName": "Keen Numm",
     "noResults": "Kee Kandidat entsprécht der Sich an de Filteren.",
     "nomination": {
-      "confirmed": "Kandidatur bestätegt",
+      "confirmed": "Nominatioun bestätegt",
       "count": [
         {
           "declarations": ["input count"],
           "selectors": ["count"],
           "match": {
-            "count=0": "Keng Kandidaturen",
-            "count=1": "1 Kandidatur",
-            "count=*": "{count} Kandidaturen"
+            "count=0": "Keng Nominatiounen",
+            "count=1": "1 Nominatioun",
+            "count=*": "{count} Nominatiounen"
           }
         }
       ],
       "symbol": "Nr. {symbol}",
-      "unconfirmed": "Kandidatur net bestätegt"
+      "unconfirmed": "Nominatioun net bestätegt"
     },
     "nominations": {
       "actions": {
@@ -208,7 +208,7 @@
       "editNominations": "Nominatiounen änneren",
       "empty": "Dëse Kandidat huet keng Nominatiounen.",
       "fields": {
-        "constituency": "Wahlbezierk",
+        "constituency": "Walbezierk",
         "election": "Wal",
         "status": "Zoustand vun der Partei oder Allianz",
         "symbol": "Nummer"

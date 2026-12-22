@@ -1,7 +1,7 @@
 {
   "adminApp.argumentCondensation": {
     "title": "Argumentkondensation",
-    "description": "Kondensera och hantera argument för valfrågor.",
+    "description": "Kondensera och hantera argument för åsiktsfrågor.",
     "generate": {
       "allQuestions": "Generera argument för alla åsiktsfrågor",
       "button": "Generera argument",

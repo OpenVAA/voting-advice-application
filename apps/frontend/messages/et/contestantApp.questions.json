@@ -11,7 +11,7 @@
     },
     "ingress": {
       "default": "Allpool näed kõiki oma arvamusi ja saad neid soovi korral muuta.",
-      "empty": "Järgmisena küsib rakendus sinu arvamust {numQuestions} väite kohta poliitilistel teemadel ja väärtustel. Kui valijad kasutavad valimiskompassi, vastavad ka nemad samadele väidetele ja näevad, kui hästi nende arvamused sinu omadega kattuvad.",
+      "empty": "Järgmisena küsib rakendus sinu arvamust {numQuestions} küsimuse kohta poliitika ja väärtuste teemal. Kui valijad kasutavad valimiskompassi, vastavad ka nemad samadele küsimustele ja näevad, kui hästi nende arvamused sinu omadega kattuvad.",
       "partial": "Allpool näed kõiki oma arvamusi. Saad neid soovi korral muuta ja vastata neile, millele pole veel vastanud."
     },
     "none": {

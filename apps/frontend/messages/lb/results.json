@@ -88,7 +88,7 @@
       },
       "someNominations": {
         "title": "E puer Kandidat*inne oder Parteien hunn net um Wal-Kompass geäntwert",
-        "content": "Net all Wahlen an Ärem Walbezierk hunn Äntwerten. Resultater ginn nëmme fir déi gewisen, déi verfügbar sinn."
+        "content": "Net all Walen an Ärem Walbezierk hunn Äntwerten. Resultater ginn nëmme fir déi gewisen, déi verfügbar sinn."
       },
       "noNominationsForElection": "net verfügbar"
     },
@@ -105,7 +105,7 @@
         }
       ]
     },
-    "selectElectionFirst": "Wielt fir d’éischt eng Wahl",
+    "selectElectionFirst": "Wielt fir d’éischt eng Wal",
     "title": {
       "browse": "Kandidat*inne a Parteien duerchsichen",
       "results": "Resultater"

@@ -23,7 +23,7 @@
     "deletePrompt": "Slet denne opstilling? Den slettes med det samme. Hvis du tilføjer den igen, skal en administrator bekræfte den, før vælgerne kan se den.",
     "deleted": "Opstillingen blev slettet.",
     "description": {
-      "candidate": "Dette er de valgkredse, hvor du er opstillet. Hvis parti eller valgkreds mangler, vil de blive tilføjet automatisk, når kandidatlisten er bekræftet.",
+      "candidate": "Dette er de valgkredse, hvor du er opstillet. Hvis listen eller valgsymbolet mangler, tilføjes de automatisk senere, når kandidatlisterne er bekræftet.",
       "organization": "Dette er de valgkredse, hvor dit parti er opstillet. Hvis valgsymbolet mangler, tilføjes det senere af administratoren."
     },
     "descriptionEditable": {
@@ -127,8 +127,8 @@
         "organization": "Alliancen {requested}, som du anmodede om, blev ikke godkendt."
       },
       "removed": {
-        "candidate": "Partiet, som denne nominering hørte under, blev fjernet. Nomineringen har nu intet parti.",
-        "organization": "Alliancen, som denne nominering hørte under, blev fjernet. Nomineringen har nu ingen alliance."
+        "candidate": "Partiet, som denne opstilling hørte under, blev fjernet. Opstillingen har nu intet parti.",
+        "organization": "Alliancen, som denne opstilling hørte under, blev fjernet. Opstillingen har nu ingen alliance."
       }
     },
     "requestedParent": "Du har anmodet om dette. Det findes endnu ikke i applikationen; en administrator vil kontrollere det.",

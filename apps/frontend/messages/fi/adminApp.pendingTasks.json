@@ -16,12 +16,12 @@
       "counts": {
         "approve": "Hyväksy nimenmuutos: {count}",
         "confirm": "Vahvista: {count}",
-        "create": "Luo pyydetty puolue tai liitto: {count}",
+        "create": "Luo pyydetty puolue tai vaaliliitto: {count}",
         "delete": {
           "alliance": "Poista vahvistamaton vaaliliitto: {count}",
           "party": "Poista vahvistamaton puolue: {count}"
         },
-        "link": "Liitä olemassa olevaan puolueeseen tai liittoon: {count}",
+        "link": "Liitä olemassa olevaan puolueeseen tai vaaliliittoon: {count}",
         "reject": "Hylkää: {count}"
       },
       "label": "Joukkotoiminnot",
@@ -200,10 +200,10 @@
       "chooseFirst": "Valitse puolue tai vaaliliitto, johon liitetään.",
       "createAlliance": "Luo uusi vaaliliitto…",
       "createParty": "Luo uusi puolue…",
-      "limit": "Kerralla voi käsitellä enintään {max} ehdokasasettelua. Käsittele ryhmän loput sen jälkeen.",
+      "limit": "Kerralla voi käsitellä enintään {max} ehdokkuutta. Käsittele ryhmän loput sen jälkeen.",
       "link": "Liitä",
-      "members": "Ehdokasasettelut",
-      "noneSelected": "Valitse vähintään yksi ehdokasasettelu käsitelläksesi pyynnön.",
+      "members": "Ehdokkuudet",
+      "noneSelected": "Valitse vähintään yksi ehdokkuus käsitelläksesi pyynnön.",
       "parentsFailed": {
         "alliance": "Vaaliliittoja ei voitu ladata, joten mitään ei voi valita. Lataa sivu uudelleen.",
         "party": "Puolueita ei voitu ladata, joten mitään ei voi valita. Lataa sivu uudelleen."
@@ -223,11 +223,11 @@
       "approve": "Hyväksy",
       "approvePrompt": "Hyväksytäänkö nimenmuutos?",
       "confirm": "Vahvista",
-      "confirmNominationBody": "Äänestäjät näkevät ehdokasasettelun, kun ehdokas ja sen puolue on vahvistettu.",
-      "confirmNominationPrompt": "Vahvistetaanko tämä ehdokasasettelu?",
+      "confirmNominationBody": "Äänestäjät näkevät ehdokkuuden, kun ehdokas ja ehdokkuuden puolue on vahvistettu.",
+      "confirmNominationPrompt": "Vahvistetaanko tämä ehdokkuus?",
       "confirmPartyBody": {
-        "alliance": "Vaaliliiton ehdokasasettelu tässä vaalissa ja vaalipiirissä vahvistetaan. Äänestäjät näkevät sen, kun itse vaaliliitto on vahvistettu.",
-        "party": "Puolueen ehdokasasettelu tässä vaalissa ja vaalipiirissä vahvistetaan. Äänestäjät näkevät sen, kun itse puolue on vahvistettu."
+        "alliance": "Vaaliliiton ehdokkuus tässä vaalissa ja vaalipiirissä vahvistetaan. Äänestäjät näkevät sen, kun itse vaaliliitto on vahvistettu.",
+        "party": "Puolueen ehdokkuus tässä vaalissa ja vaalipiirissä vahvistetaan. Äänestäjät näkevät sen, kun itse puolue on vahvistettu."
       },
       "confirmPartyPrompt": {
         "alliance": "Vahvistetaanko tämä vaaliliitto?",
@@ -235,8 +235,8 @@
       },
       "delete": "Poista",
       "deleteBody": {
-        "alliance": "Sen ehdokasasettelut jäävät ilman vaaliliittoa.",
-        "party": "Sen ehdokasasettelut jäävät ilman puoluetta."
+        "alliance": "Sen ehdokkuudet jäävät ilman vaaliliittoa.",
+        "party": "Sen ehdokkuudet jäävät ilman puoluetta."
       },
       "deletePrompt": {
         "alliance": "Poistetaanko tämä vaaliliitto?",
@@ -244,8 +244,8 @@
       },
       "merge": "Yhdistä…",
       "mergeBody": {
-        "alliance": "Sen ehdokasasettelut siirtyvät valitsemasi vaaliliiton alle, ja se poistetaan.",
-        "party": "Sen ehdokasasettelut siirtyvät valitsemasi puolueen alle, ja se poistetaan."
+        "alliance": "Sen ehdokkuudet siirtyvät valitsemasi vaaliliiton alle, ja se poistetaan.",
+        "party": "Sen ehdokkuudet siirtyvät valitsemasi puolueen alle, ja se poistetaan."
       },
       "mergeChooseFirst": {
         "alliance": "Valitse vaaliliitto, johon yhdistetään.",

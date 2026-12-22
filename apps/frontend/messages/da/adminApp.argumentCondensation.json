@@ -1,7 +1,7 @@
 {
   "adminApp.argumentCondensation": {
     "title": "Argumentkondensering",
-    "description": "Kondenser og håndtér argumenter til valgets spørgsmål.",
+    "description": "Kondenser og håndtér argumenter til holdningsspørgsmål.",
     "generate": {
       "allQuestions": "Generér argumenter til alle holdningsspørgsmål",
       "button": "Generér argumenter",

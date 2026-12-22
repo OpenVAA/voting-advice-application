@@ -54,7 +54,7 @@
       "opinion": "Åsikt",
       "info": "Bakgrundsinformation",
       "opinionHint": "Frågor som används för att jämföra väljarna med kandidater och partier.",
-      "infoHint": "Bakgrundsfrågor, till exempel ålder eller yrke. De används inte i jämförelsen."
+      "infoHint": "Bakgrundsfrågor, till exempel ålder eller yrke. De används inte i matchningen."
     },
     "types": {
       "text": "Fritext",
@@ -145,13 +145,13 @@
           "declarations": ["input total"],
           "selectors": ["total"],
           "match": {
-            "total=0": "Dess frågor har inga svar ännu. Åsiktsfrågor används i jämförelsen och informationsfrågor inte, så ändringen påverkar vad väljarnas resultat bygger på.",
-            "total=1": "Dess frågor har 1 svar. Åsiktsfrågor används i jämförelsen och informationsfrågor inte, så ändringen påverkar vad väljarnas resultat bygger på.",
-            "total=*": "Dess frågor har {total} svar. Åsiktsfrågor används i jämförelsen och informationsfrågor inte, så ändringen påverkar vad väljarnas resultat bygger på."
+            "total=0": "Dess frågor har inga svar ännu. Åsiktsfrågor används i matchningen och bakgrundsfrågor inte, så ändringen påverkar vad väljarnas resultat bygger på.",
+            "total=1": "Dess frågor har 1 svar. Åsiktsfrågor används i matchningen och bakgrundsfrågor inte, så ändringen påverkar vad väljarnas resultat bygger på.",
+            "total=*": "Dess frågor har {total} svar. Åsiktsfrågor används i matchningen och bakgrundsfrågor inte, så ändringen påverkar vad väljarnas resultat bygger på."
           }
         }
       ],
-      "typeChangeBodyUnknown": "Antalet svar på dess frågor kunde inte läsas, så de kan ha svar. Åsiktsfrågor används i jämförelsen och informationsfrågor inte, så ändringen påverkar vad väljarnas resultat bygger på.",
+      "typeChangeBodyUnknown": "Antalet svar på dess frågor kunde inte läsas, så de kan ha svar. Åsiktsfrågor används i matchningen och bakgrundsfrågor inte, så ändringen påverkar vad väljarnas resultat bygger på.",
       "typeChangeConfirm": "Ändra typ",
       "errors": {
         "nameMissing": "Skriv namnet på språket: {language}.",
@@ -309,7 +309,7 @@
       },
       "fields": {
         "name": "Fråga",
-        "nameHint": "Påståendet eller frågan som väljarna svarar på. Fyll i den på alla språk innan du publicerar.",
+        "nameHint": "Frågan som väljarna svarar på. Fyll i den på alla språk innan du publicerar.",
         "shortNameHint": "Några ord för smala ställen, till exempel resultattabeller. Valfritt.",
         "infoHint": "Bakgrund som visas för väljarna tillsammans med frågan. Valfritt.",
         "type": "Svarstyp",
@@ -320,7 +320,7 @@
         "requiredHint": "Kandidater och partier ombeds svara på den innan de blir klara.",
         "category": "Kategori",
         "categoryPlaceholder": "Välj en kategori",
-        "categoryHint": "Åsiktskategorier används i matchningen, informationskategorier inte.",
+        "categoryHint": "Åsiktskategorier används i matchningen, bakgrundskategorier inte.",
         "categoryOption": "{category} ({type})",
         "categoryOptionDraft": "{category} ({type}, utkast)"
       },
@@ -433,7 +433,7 @@
       },
       "changes": {
         "type": "Svarstypen, från {from} till {to}.",
-        "categoryType": "Kategoritypen, från {from} till {to}: åsiktsfrågor används i matchningen och informationsfrågor inte.",
+        "categoryType": "Kategoritypen, från {from} till {to}: åsiktsfrågor används i matchningen och bakgrundsfrågor inte.",
         "choiceLabel": "Etiketten för alternativ {position} ({label}).",
         "choiceValue": "Värdet för alternativ {position}, från {from} till {to}.",
         "choiceRemoved": "Alternativet {label} tas bort.",

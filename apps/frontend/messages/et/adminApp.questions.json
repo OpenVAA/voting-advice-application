@@ -1,17 +1,20 @@
 {
   "adminApp.questions": {
     "title": "Küsimused",
-    "intro": "Küsimused, millele valijad vastavad, rühmitatud kategooriate kaupa. Siin saad neid avaldada, ümber järjestada ja kustutada.",
+    "intro": "Küsimused, millele valijad vastavad, rühmitatud teemade kaupa. Siin saad neid avaldada, ümber järjestada ja kustutada.",
+    "frontPage": {
+      "description": "Halda küsimusi ja nende teemasid."
+    },
     "list": {
       "total": [
         {
           "declarations": ["input count", "input categories"],
           "selectors": ["count", "categories"],
           "match": {
-            "count=1, categories=1": "1 küsimus 1 kategoorias",
-            "count=*, categories=1": "{count} küsimust 1 kategoorias",
-            "count=1, categories=*": "1 küsimus {categories} kategoorias",
-            "count=*, categories=*": "{count} küsimust {categories} kategoorias"
+            "count=1, categories=1": "1 küsimus 1 teemas",
+            "count=*, categories=1": "{count} küsimust 1 teemas",
+            "count=1, categories=*": "1 küsimus {categories} teemas",
+            "count=*, categories=*": "{count} küsimust {categories} teemas"
           }
         }
       ],
@@ -25,21 +28,21 @@
           }
         }
       ],
-      "empty": "Selles projektis pole veel küsimuste kategooriaid. Alustamiseks lisa kategooria.",
+      "empty": "Selles projektis pole veel küsimuste teemasid. Alustamiseks lisa teema.",
       "noResults": "Ükski küsimus ei vasta filtritele.",
       "leftFilter": "See ei vasta enam filtritele, seega seda ei kuvata loendis.",
       "loadFailed": "Küsimusi ei õnnestunud laadida. Proovimiseks laadi leht uuesti.",
       "countsFailed": "Vastuste arvu ei õnnestunud laadida. Küsimusi ei saa kustutada enne, kui see on laaditud."
     },
     "actions": {
-      "addCategory": "Lisa kategooria",
+      "addCategory": "Lisa teema",
       "reorder": "Muuda küsimuste järjekorda"
     },
     "filters": {
       "any": "Kõik",
       "constituency": "Valimisringkond",
       "entityType": "Vastajad",
-      "categoryType": "Kategooria tüüp",
+      "categoryType": "Teema tüüp",
       "status": "Olek",
       "statusVisible": "Valijatele nähtav",
       "statusHidden": "Valijate eest peidetud",
@@ -69,7 +72,7 @@
       "preferenceOrder": "Eelistuste järjekord"
     },
     "table": {
-      "regionLabel": "Kategooria {category} küsimused"
+      "regionLabel": "Teema {category} küsimused"
     },
     "columns": {
       "position": "#",
@@ -90,7 +93,7 @@
     "status": {
       "visible": "Valijatele nähtav",
       "draft": "Mustand",
-      "hiddenByCategory": "Peidetud: selle kategooria on mustand"
+      "hiddenByCategory": "Peidetud: selle teema on mustand"
     },
     "readiness": {
       "notReady": "Pole avaldamiseks valmis: {reasons}.",
@@ -103,12 +106,7 @@
       "questionsNotReady": "valmimata küsimused: {questions}"
     },
     "category": {
-      "leave": {
-        "title": "Kas lahkuda salvestamata?",
-        "body": "Sinu muudatusi selles kategoorias ei ole salvestatud. Kui lahkud, lähevad need kaotsi.",
-        "confirm": "Lahku salvestamata"
-      },
-      "untitled": "Pealkirjata kategooria",
+      "untitled": "Pealkirjata teema",
       "meta": [
         {
           "declarations": ["input count", "input type", "input status"],
@@ -120,26 +118,25 @@
           }
         }
       ],
-      "empty": "Selles kategoorias pole veel küsimusi.",
-      "edit": "Muuda kategooriat",
-      "publish": "Avalda kategooria",
-      "unpublish": "Tühista kategooria avaldamine",
-      "delete": "Kustuta kategooria",
-      "newTitle": "Lisa kategooria",
-      "editTitle": "Muuda kategooriat: {category}",
+      "empty": "Selles teemas pole veel küsimusi.",
+      "edit": "Muuda teemat",
+      "publish": "Avalda teema",
+      "unpublish": "Tühista teema avaldamine",
+      "delete": "Kustuta teema",
+      "newTitle": "Lisa teema",
+      "editTitle": "Muuda teemat: {category}",
       "back": "Tagasi küsimuste juurde",
       "sections": {
         "names": "Nimed",
         "scope": "Tüüp ja ulatus"
       },
-      "save": "Salvesta kategooria",
-      "saveAgain": "Salvesta kategooria uuesti",
-      "created": "Kategooria {category} lisati mustandina.",
-      "saved": "Kategooria {category} salvestati.",
-      "conflict": "Keegi muutis seda kategooriat pärast seda, kui sa selle avasid. Laadi uuesti, et näha tema versiooni, või salvesta uuesti, et see asendada.",
-      "notReady": "Ei salvestatud: avaldatud kategooria ja selle avaldatud küsimused peavad jääma täielikuks: {reasons}.",
-      "reload": "Laadi kategooria uuesti",
-      "typeChangeTitle": "Kas muuta kategooria {category} tüüpi?",
+      "save": "Salvesta teema",
+      "saveAgain": "Salvesta teema uuesti",
+      "created": "Teema {category} lisati mustandina.",
+      "saved": "Teema {category} salvestati.",
+      "conflict": "Keegi muutis seda teemat pärast seda, kui sa selle avasid. Laadi uuesti, et näha tema versiooni, või salvesta uuesti, et see asendada.",
+      "reload": "Laadi teema uuesti",
+      "typeChangeTitle": "Kas muuta teema {category} tüüpi?",
       "typeChangeBody": [
         {
           "declarations": ["input total"],
@@ -163,9 +160,9 @@
     "publish": {
       "question": "Avalda",
       "questionDone": "Avaldatud: {question}. Valijad näevad seda nüüd.",
-      "questionDoneHidden": "Avaldatud: {question}. Valijad näevad seda, kui selle kategooria on avaldatud.",
+      "questionDoneHidden": "Avaldatud: {question}. Valijad näevad seda, kui selle teema on avaldatud.",
       "refused": "Üksust {item} ei saanud avaldada. Pole valmis: {reasons}.",
-      "categoryTitle": "Kas avaldada kategooria {category}?",
+      "categoryTitle": "Kas avaldada teema {category}?",
       "categoryBody": [
         {
           "declarations": ["input count"],
@@ -187,7 +184,7 @@
           }
         }
       ],
-      "categoryConfirm": "Avalda kategooria",
+      "categoryConfirm": "Avalda teema",
       "categoryDone": [
         {
           "declarations": ["input count", "input category"],
@@ -203,7 +200,7 @@
     "unpublish": {
       "question": "Tühista avaldamine",
       "questionDone": "Avaldamine tühistatud: {question}. Valijad ei näe seda enam; selle vastused säilitatakse.",
-      "categoryTitle": "Kas tühistada kategooria {category} avaldamine?",
+      "categoryTitle": "Kas tühistada teema {category} avaldamine?",
       "categoryBody": [
         {
           "declarations": ["input count"],
@@ -215,7 +212,7 @@
           }
         }
       ],
-      "categoryConfirm": "Tühista kategooria avaldamine",
+      "categoryConfirm": "Tühista teema avaldamine",
       "categoryDone": "Avaldamine tühistatud: {category}. Selle küsimused on valijate eest peidetud."
     },
     "delete": {
@@ -238,37 +235,37 @@
       "unpublishInstead": "Tühista hoopis avaldamine",
       "questionConfirm": "Kustuta küsimus",
       "questionDone": "Kustutatud: {question}.",
-      "categoryTitle": "Kas kustutada kategooria {category}?",
-      "categoryBody": "Kategooria on tühi. Kustutamist ei saa tagasi võtta.",
-      "categoryConfirm": "Kustuta kategooria",
+      "categoryTitle": "Kas kustutada teema {category}?",
+      "categoryBody": "Teema on tühi. Kustutamist ei saa tagasi võtta.",
+      "categoryConfirm": "Kustuta teema",
       "categoryDone": "Kustutatud: {category}.",
-      "categoryBlockedTitle": "Kategooriat {category} ei saa kustutada",
+      "categoryBlockedTitle": "Teemat {category} ei saa kustutada",
       "categoryBlockedBody": [
         {
           "declarations": ["input count"],
           "selectors": ["count"],
           "match": {
-            "count=1": "Selles on veel 1 küsimus. Teisalda see teise kategooriasse või kustuta see, seejärel kustuta kategooria.",
-            "count=*": "Selles on veel {count} küsimust. Teisalda need teise kategooriasse või kustuta need, seejärel kustuta kategooria."
+            "count=1": "Selles on veel 1 küsimus. Teisalda see teise teemasse või kustuta see, seejärel kustuta teema.",
+            "count=*": "Selles on veel {count} küsimust. Teisalda need teise teemasse või kustuta need, seejärel kustuta teema."
           }
         }
       ]
     },
     "reorder": {
-      "instructions": "Lohista rida selle pidemest või kasuta nuppe Liiguta üles ja Liiguta alla. Küsimused liiguvad oma kategooria piires. Järjekorra rakendamiseks salvesta see.",
+      "instructions": "Lohista rida selle pidemest või kasuta nuppe Liiguta üles ja Liiguta alla. Küsimused liiguvad oma teema piires. Järjekorra rakendamiseks salvesta see.",
       "filtersActive": "Järjekorra muutmiseks tühjenda filtrid: järjekord hõlmab kõiki küsimusi.",
       "unchanged": "Midagi pole veel liigutatud.",
       "save": "Salvesta järjekord",
       "discard": "Loobu uuest järjekorrast",
-      "moveCategoryUp": "Liiguta kategooriat {category} üles",
-      "moveCategoryDown": "Liiguta kategooriat {category} alla",
+      "moveCategoryUp": "Liiguta teemat {category} üles",
+      "moveCategoryDown": "Liiguta teemat {category} alla",
       "moveQuestionUp": "Liiguta küsimust {question} üles",
       "moveQuestionDown": "Liiguta küsimust {question} alla",
-      "movedCategory": "Kategooria {category}: koht {position}/{count}.",
-      "movedQuestion": "{question}: koht {position}/{count} kategoorias {category}.",
+      "movedCategory": "Teema {category}: koht {position}/{count}.",
+      "movedQuestion": "{question}: koht {position}/{count} teemas {category}.",
       "saved": "Uus järjekord on salvestatud.",
       "failed": "Järjekorda ei õnnestunud salvestada ja eelmine järjekord on muutmata. Proovi uuesti või loobu uuest järjekorrast, et selle juurde naasta.",
-      "stale": "Pärast lehe laadimist on küsimusi või kategooriaid lisatud või eemaldatud. Praeguse loendi järjestamiseks laadi uuesti.",
+      "stale": "Pärast lehe laadimist on küsimusi või teemasid lisatud või eemaldatud. Praeguse loendi järjestamiseks laadi uuesti.",
       "reload": "Laadi küsimused uuesti",
       "leaveTitle": "Kas lahkuda järjekorda salvestamata?",
       "leaveBody": "Uut järjekorda pole salvestatud. Kui lahkud, jääb kehtima eelmine järjekord.",
@@ -276,12 +273,12 @@
     },
     "fields": {
       "name": "Nimi",
-      "nameHint": "Kuvatakse valijatele kategooria pealkirjana. Täida see enne avaldamist kõigis keeltes.",
+      "nameHint": "Kuvatakse valijatele teema pealkirjana. Täida see enne avaldamist kõigis keeltes.",
       "shortName": "Lühinimi",
       "shortNameHint": "Lühem nimi kitsastesse kohtadesse, näiteks siltidele. Valikuline.",
       "info": "Kirjeldus",
-      "infoHint": "Kuvatakse valijatele koos kategooriaga. Valikuline.",
-      "categoryType": "Kategooria tüüp",
+      "infoHint": "Kuvatakse valijatele koos teemaga. Valikuline.",
+      "categoryType": "Teema tüüp",
       "elections": "Valimised",
       "constituencies": "Valimisringkonnad",
       "entityTypes": "Vastajad",
@@ -305,11 +302,11 @@
       "sections": {
         "text": "Küsimuse tekst",
         "answers": "Tüüp ja vastused",
-        "scope": "Kategooria ja ulatus"
+        "scope": "Teema ja ulatus"
       },
       "fields": {
         "name": "Küsimus",
-        "nameHint": "Väide või küsimus, millele valijad vastavad. Täida see enne avaldamist kõigis keeltes.",
+        "nameHint": "Küsimus, millele valijad vastavad. Täida see enne avaldamist kõigis keeltes.",
         "shortNameHint": "Mõni sõna kitsastesse kohtadesse, näiteks tulemuste tabelitesse. Valikuline.",
         "infoHint": "Taustteave, mida näidatakse valijatele koos küsimusega. Valikuline.",
         "type": "Vastuse tüüp",
@@ -318,9 +315,9 @@
         "allowOpenHint": "Kandidaadid ja erakonnad saavad oma vastusele lisada kirjaliku selgituse.",
         "required": "Vastus on kohustuslik",
         "requiredHint": "Kandidaatidel ja erakondadel palutakse sellele vastata enne lõpetamist.",
-        "category": "Kategooria",
-        "categoryPlaceholder": "Vali kategooria",
-        "categoryHint": "Arvamuskategooriaid kasutatakse sobitamisel, teabekategooriaid mitte.",
+        "category": "Teema",
+        "categoryPlaceholder": "Vali teema",
+        "categoryHint": "Arvamusteemasid kasutatakse sobitamisel, teabeteemasid mitte.",
         "categoryOption": "{category} ({type})",
         "categoryOptionDraft": "{category} ({type}, mustand)"
       },
@@ -393,17 +390,17 @@
         "scaleDuplicate": "Kahel valikul on sama väärtus, seega ei saa sobitamine nende vastuseid eristada."
       },
       "scope": {
-        "categoryLimits": "Kategooria kehtib: {scope}.",
-        "categoryAll": "Kategooria kehtib kõikjal.",
-        "hint": "Kehtib oma kategooria piires. Jäta kõik märkimata, et see kehtiks kõikjal, kus kategooria kehtib.",
-        "outside": "Osa märgitust jääb kategooria ulatusest välja, seega küsimust seal ei näidata: {values}."
+        "categoryLimits": "Teema kehtib: {scope}.",
+        "categoryAll": "Teema kehtib kõikjal.",
+        "hint": "Kehtib oma teema piires. Jäta kõik märkimata, et see kehtiks kõikjal, kus teema kehtib.",
+        "outside": "Osa märgitust jääb teema ulatusest välja, seega küsimust seal ei näidata: {values}."
       },
       "create": "Lisa küsimus",
       "save": "Salvesta küsimus",
       "saveAgain": "Salvesta küsimus uuesti",
       "created": "Küsimus {question} lisati mustandina. Täida puuduv ja avalda see siis küsimuste loendist.",
       "saved": "Küsimus {question} on salvestatud.",
-      "movedCategory": "See on nüüd kategoorias {category} viimane.",
+      "movedCategory": "See on nüüd teemas {category} viimane.",
       "conflict": "Seda küsimust muudeti pärast seda, kui sa selle avasid – kas mõni teine administraator või taustatöö. Laadi uuesti, et näha praegust versiooni, mis tühistab sinu muudatused, või salvesta uuesti, et see asendada.",
       "reload": "Laadi küsimus uuesti",
       "reloaded": "Praegune versioon on laaditud.",
@@ -433,7 +430,7 @@
       },
       "changes": {
         "type": "Vastuse tüüp, {from} → {to}.",
-        "categoryType": "Kategooria tüüp, {from} → {to}: arvamusküsimusi kasutatakse sobitamisel, teabeküsimusi mitte.",
+        "categoryType": "Teema tüüp, {from} → {to}: arvamusküsimusi kasutatakse sobitamisel, teabeküsimusi mitte.",
         "choiceLabel": "Valiku {position} silt ({label}).",
         "choiceValue": "Valiku {position} väärtus, {from} → {to}.",
         "choiceRemoved": "Valik {label} eemaldatakse.",
@@ -461,7 +458,7 @@
       },
       "refused": {
         "answers": "Muudatust ei salvestatud: mõned juba antud vastused ei oleks enam kehtivad. Jäta alles valikud, millele on vastatud, määra piirid, millesse vastused mahuvad, või jäta tüüp samaks ja salvesta siis uuesti.",
-        "invalid": "Muudatust ei salvestatud, sest küsimuse valikud, piirid või kategooria ei ole kehtivad. Kontrolli neid ja salvesta uuesti.",
+        "invalid": "Muudatust ei salvestatud, sest küsimuse valikud, piirid või teema ei ole kehtivad. Kontrolli neid ja salvesta uuesti.",
         "forbidden": "Sul pole enam õigust selle projekti küsimusi muuta. Küsi projekti administraatorilt juurdepääsu või mine tagasi küsimuste loendisse.",
         "deleted": "See küsimus on kustutatud, seega muudatusi ei saa salvestada."
       },
@@ -470,7 +467,7 @@
         "nameMissing": "Kirjuta küsimus keeles {language}.",
         "tooLong": "Kasuta kõige rohkem {max} märki.",
         "typeMissing": "Vali vastuse tüüp.",
-        "categoryMissing": "Vali kategooria.",
+        "categoryMissing": "Vali teema.",
         "choicesTooFew": "Lisa vähemalt kaks valikut.",
         "choicesTooMany": "Kasuta kõige rohkem {max} valikut.",
         "choiceLabelMissing": "Kirjuta valiku {position} silt keeles {language}.",

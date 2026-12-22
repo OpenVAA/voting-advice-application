@@ -1,14 +1,6 @@
 {
   "elections": {
-    "fewNominations": {
-      "candidate": "Nëmme wéineg Kandidat*inne trieden un.",
-      "organization": "Nëmme wéineg Parteien trieden un."
-    },
-    "noNominations": {
-      "candidate": "Nach keng Kandidat*inne",
-      "organization": "Nach keng Parteien"
-    },
-    "selectionRequired": "Wielt op mannst eng Wahl aus fir weiderzefueren.",
-    "title": "Eng Wahl auswielen"
+    "selectionRequired": "Wielt op mannst eng Wal aus fir weiderzefueren.",
+    "title": "Eng Wal auswielen"
   }
 }

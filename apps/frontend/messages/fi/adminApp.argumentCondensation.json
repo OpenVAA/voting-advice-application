@@ -1,18 +1,23 @@
 {
   "adminApp.argumentCondensation": {
     "title": "Argumenttien tiivistäminen",
-    "description": "Tiivistä ja hallinnoi vaalikysymysten argumentteja.",
+    "description": "Tiivistä ja hallinnoi väittämien argumentteja.",
     "generate": {
-      "allQuestions": "Luo argumentteja kaikille mielipidekysymyksille",
+      "allQuestions": "Luo argumentteja kaikille väittämille",
       "button": "Luo argumentit",
       "buttonLoading": "Luodaan...",
-      "noQuestionsForElection": "Valitulle vaalille ei löytynyt mielipidekysymyksiä.",
+      "noQuestionsForElection": "Valitulle vaalille ei löytynyt väittämiä.",
       "selectElection": "Valitse vaalit",
       "selectElectionPlaceholder": "Valitse vaalit...",
-      "selectedQuestions": "Luo argumentteja vain valituille kysymyksille",
+      "selectedQuestions": "Luo argumentteja vain valituille väittämille",
+      "questionType": "Väittämien valinta",
       "selectAll": "Valitse kaikki",
       "unselectAll": "Poista kaikki valinnat",
-      "failed": "Tehtävää ei voitu käynnistää. Yritä uudelleen."
+      "loadingQuestionsFailed": "Vaalin väittämiä ei voitu ladata. Yritä uudelleen lataamalla sivu uudelleen.",
+      "reasons": {
+        "noElection": "Valitse ensin vaalit.",
+        "noQuestions": "Valitse vähintään yksi väittämä."
+      }
     }
   }
 }

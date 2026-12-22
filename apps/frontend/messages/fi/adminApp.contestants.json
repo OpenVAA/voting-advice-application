@@ -41,7 +41,7 @@
       "externalId": "Ulkoinen tunnus",
       "identifier": "Henkilötunniste",
       "name": "Nimi",
-      "nominationsRegion": "Asettamiset vaaleittain",
+      "nominationsRegion": "Ehdokkuudet vaaleittain",
       "party": "Puolue",
       "state": "Tili"
     },
@@ -58,8 +58,8 @@
       },
       "confirm": {
         "body": {
-          "candidate": "Äänestäjät näkevät ehdokkaan {contestant}, kun myös jokin hänen asettamisistaan ja sen puolue on vahvistettu, eikä ehdokas voi enää muuttaa nimeään.",
-          "organization": "Äänestäjät näkevät ehdokkaan {contestant}, kun myös jokin hänen asettamisistaan ja sen vaaliliitto, jos sillä on sellainen, on vahvistettu, eikä ehdokas voi enää muuttaa nimeään."
+          "candidate": "Äänestäjät näkevät ehdokkaan {contestant}, kun myös jokin hänen ehdokkuuksistaan ja sen puolue on vahvistettu, eikä ehdokas voi enää muuttaa nimeään.",
+          "organization": "Äänestäjät näkevät ehdokkaan {contestant}, kun myös jokin hänen ehdokkuuksistaan ja sen vaaliliitto, jos sillä on sellainen, on vahvistettu, eikä ehdokas voi enää muuttaa nimeään."
         },
         "title": "Vahvista ehdokas"
       },
@@ -125,9 +125,9 @@
         "nominationMergeAlliance": "Yhdisti vahvistamattoman vaaliliiton",
         "nominationMergeParty": "Yhdisti vahvistamattoman puolueen",
         "nominationParent": "Ratkaisi ehdokkuuden puolueen tai vaaliliiton",
-        "nominationSymbol": "Muutti ehdokkuuden tunnusta",
+        "nominationSymbol": "Muutti ehdokkuuden vaalisymbolia",
         "nominationUnconfirm": "Poisti ehdokkuuden vahvistuksen",
-        "nominationsWrite": "Asettamisia muokattu",
+        "nominationsWrite": "Ehdokkuuksia muokattu",
         "profileWrite": "Profiilia muokattu"
       },
       "actor": "tekijä {actor}",
@@ -157,81 +157,81 @@
     "noName": "Ei nimeä",
     "noResults": "Mikään ehdokas ei vastaa hakua ja suodattimia.",
     "nomination": {
-      "confirmed": "Asettaminen on vahvistettu",
+      "confirmed": "Ehdokkuus on vahvistettu",
       "count": [
         {
           "declarations": ["input count"],
           "selectors": ["count"],
           "match": {
-            "count=0": "Ei asettamisia",
-            "count=1": "1 asettaminen",
-            "count=*": "{count} asettamista"
+            "count=0": "Ei ehdokkuuksia",
+            "count=1": "1 ehdokkuus",
+            "count=*": "{count} ehdokkuutta"
           }
         }
       ],
       "symbol": "Nro {symbol}",
-      "unconfirmed": "Asettamista ei ole vahvistettu"
+      "unconfirmed": "Ehdokkuutta ei ole vahvistettu"
     },
     "nominations": {
       "actions": {
-        "confirm": "Vahvista asettaminen",
-        "confirmAll": "Vahvista kaikki asettamiset",
+        "confirm": "Vahvista ehdokkuus",
+        "confirmAll": "Vahvista kaikki ehdokkuudet",
         "saveSymbol": "Tallenna numero",
-        "unconfirm": "Poista asettamisen vahvistus"
+        "unconfirm": "Poista ehdokkuuden vahvistus"
       },
-      "changed": "Joku muu muutti asettamista muokkauksesi aikana. Asettamisissa näkyvät nyt nykyiset tiedot: tee muutoksesi uudelleen.",
+      "changed": "Joku muu muutti ehdokkuutta muokkauksesi aikana. Ehdokkuuksissa näkyvät nyt nykyiset tiedot: tee muutoksesi uudelleen.",
       "dialogs": {
         "confirm": {
           "bodyHidden": "Äänestäjät näkevät ehdokkaan {contestant} vaalissa {election}, {constituency}, kun myös ehdokas on vahvistettu.",
           "bodyVisible": {
-            "candidate": "Äänestäjät näkevät ehdokkaan {contestant} vaalissa {election}, {constituency}, kun myös asettamisen puolue, jos sillä on sellainen, on vahvistettu.",
-            "organization": "Äänestäjät näkevät ehdokkaan {contestant} vaalissa {election}, {constituency}, kun myös asettamisen vaaliliitto, jos sillä on sellainen, on vahvistettu."
+            "candidate": "Äänestäjät näkevät ehdokkaan {contestant} vaalissa {election}, {constituency}, kun myös ehdokkuuden puolue, jos sillä on sellainen, on vahvistettu.",
+            "organization": "Äänestäjät näkevät ehdokkaan {contestant} vaalissa {election}, {constituency}, kun myös ehdokkuuden vaaliliitto, jos sillä on sellainen, on vahvistettu."
           },
-          "title": "Vahvistetaanko tämä asettaminen?"
+          "title": "Vahvistetaanko tämä ehdokkuus?"
         },
         "confirmAll": {
           "bodyHidden": {
-            "candidate": "Vahvistettavia asettamisia: {count}. Äänestäjät näkevät ehdokkaan {contestant} niissä, kun myös ehdokas on vahvistettu. Asettaminen, jonka puoluepyyntö odottaa käsittelyä, jätetään pois.",
-            "organization": "Vahvistettavia asettamisia: {count}. Äänestäjät näkevät ehdokkaan {contestant} niissä, kun myös ehdokas on vahvistettu. Asettaminen, jonka vaaliliittopyyntö odottaa käsittelyä, jätetään pois."
+            "candidate": "Vahvistettavia ehdokkuuksia: {count}. Äänestäjät näkevät ehdokkaan {contestant} niissä, kun myös ehdokas on vahvistettu. Ehdokkuus, jonka puoluepyyntö odottaa käsittelyä, jätetään pois.",
+            "organization": "Vahvistettavia ehdokkuuksia: {count}. Äänestäjät näkevät ehdokkaan {contestant} niissä, kun myös ehdokas on vahvistettu. Ehdokkuus, jonka vaaliliittopyyntö odottaa käsittelyä, jätetään pois."
           },
           "bodyVisible": {
-            "candidate": "Vahvistettavia asettamisia: {count}. Äänestäjät näkevät ehdokkaan {contestant} jokaisessa niistä, kun myös sen puolue, jos sillä on sellainen, on vahvistettu. Asettaminen, jonka puoluepyyntö odottaa käsittelyä, jätetään pois.",
-            "organization": "Vahvistettavia asettamisia: {count}. Äänestäjät näkevät ehdokkaan {contestant} jokaisessa niistä, kun myös sen vaaliliitto, jos sillä on sellainen, on vahvistettu. Asettaminen, jonka vaaliliittopyyntö odottaa käsittelyä, jätetään pois."
+            "candidate": "Vahvistettavia ehdokkuuksia: {count}. Äänestäjät näkevät ehdokkaan {contestant} jokaisessa niistä, kun myös sen puolue, jos sillä on sellainen, on vahvistettu. Ehdokkuus, jonka puoluepyyntö odottaa käsittelyä, jätetään pois.",
+            "organization": "Vahvistettavia ehdokkuuksia: {count}. Äänestäjät näkevät ehdokkaan {contestant} jokaisessa niistä, kun myös sen vaaliliitto, jos sillä on sellainen, on vahvistettu. Ehdokkuus, jonka vaaliliittopyyntö odottaa käsittelyä, jätetään pois."
           },
-          "title": "Vahvista kaikki asettamiset"
+          "title": "Vahvista kaikki ehdokkuudet"
         },
         "unconfirm": {
-          "body": "Äänestäjät eivät enää näe ehdokasta {contestant} vaalissa {election}, {constituency}, ennen kuin asettaminen vahvistetaan uudelleen.",
-          "title": "Poistetaanko tämän asettamisen vahvistus?"
+          "body": "Äänestäjät eivät enää näe ehdokasta {contestant} vaalissa {election}, {constituency}, ennen kuin ehdokkuus vahvistetaan uudelleen.",
+          "title": "Poistetaanko tämän ehdokkuuden vahvistus?"
         }
       },
-      "editNominations": "Muokkaa asettamisia",
-      "empty": "Tällä ehdokkaalla ei ole asettamisia.",
+      "editNominations": "Muokkaa ehdokkuuksia",
+      "empty": "Tällä ehdokkaalla ei ole ehdokkuuksia.",
       "fields": {
         "constituency": "Vaalipiiri",
         "election": "Vaali",
         "status": "Puolueen tai vaaliliiton tila",
         "symbol": "Numero"
       },
-      "loadFailed": "Asettamisia ei voitu ladata. Yritä uudelleen.",
+      "loadFailed": "Ehdokkuuksia ei voitu ladata. Yritä uudelleen.",
       "noParent": "Ei mitään",
       "noSymbol": "Ei numeroa",
       "notices": {
-        "nominationConfirmed": "Asettaminen vahvistettiin.",
-        "nominationUnconfirmed": "Asettamisen vahvistus poistettiin.",
-        "nominationsConfirmed": "Asettamiset vahvistettiin.",
+        "nominationConfirmed": "Ehdokkuus vahvistettiin.",
+        "nominationUnconfirmed": "Ehdokkuuden vahvistus poistettiin.",
+        "nominationsConfirmed": "Ehdokkuudet vahvistettiin.",
         "symbolSaved": "Numero tallennettiin."
       },
       "openPendingTasks": "Avaa Odottavat tehtävät",
-      "partial": "{total} asettamisesta vahvistettiin {done}. Muut olivat muuttuneet tai niitä ei voitu vahvistaa; asettamisissa näkyvät nyt nykyiset tiedot.",
-      "readOnly": "Voit katsoa näitä asettamisia, mutta sinulla ei ole oikeutta vahvistaa niitä tai muuttaa niiden numeroita.",
+      "partial": "{total} ehdokkuudesta vahvistettiin {done}. Muut olivat muuttuneet tai niitä ei voitu vahvistaa; ehdokkuuksissa näkyvät nyt nykyiset tiedot.",
+      "readOnly": "Voit katsoa näitä ehdokkuuksia, mutta sinulla ei ole oikeutta vahvistaa niitä tai muuttaa niiden numeroita.",
       "refused": {
-        "candidate": "Asettamista ei voitu muuttaa. Siihen voi liittyä käsittelemätön puoluepyyntö, tai sitä ei ehkä enää ole.",
-        "organization": "Asettamista ei voitu muuttaa. Siihen voi liittyä käsittelemätön vaaliliittopyyntö, tai sitä ei ehkä enää ole."
+        "candidate": "Ehdokkuutta ei voitu muuttaa. Siihen voi liittyä käsittelemätön puoluepyyntö, tai sitä ei ehkä enää ole.",
+        "organization": "Ehdokkuutta ei voitu muuttaa. Siihen voi liittyä käsittelemätön vaaliliittopyyntö, tai sitä ei ehkä enää ole."
       },
       "requestPending": {
-        "candidate": "Puoluepyyntö on käsiteltävä ennen kuin tämän asettamisen voi vahvistaa.",
-        "organization": "Vaaliliittopyyntö on käsiteltävä ennen kuin tämän asettamisen voi vahvistaa."
+        "candidate": "Puoluepyyntö on käsiteltävä ennen kuin tämän ehdokkuuden voi vahvistaa.",
+        "organization": "Vaaliliittopyyntö on käsiteltävä ennen kuin tämän ehdokkuuden voi vahvistaa."
       },
       "status": {
         "linked": "Linkitetty",
@@ -239,7 +239,7 @@
         "provisional": "Vahvistamaton, ehdokkaan luoma",
         "requested": "Pyydetty, odottaa käsittelyä"
       },
-      "title": "Asettamiset"
+      "title": "Ehdokkuudet"
     },
     "notices": {
       "addressChanged": "Osoite vaihdettiin ja ilmoitus lähetettiin molempiin osoitteisiin.",

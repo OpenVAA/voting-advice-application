@@ -1,10 +1,10 @@
 {
   "questions": {
-    "additionalActions": "Lisää toimintoja tähän kysymykseen liittyen",
+    "additionalActions": "Lisää toimintoja tähän väittämään liittyen",
     "answers": {
-      "bothHaventAnswered": "Sinä ja {entity} ette ole vastanneet tähän kysymykseen",
-      "entityHasntAnswered": "{entity} ei ole vastannut tähän kysymykseen",
-      "youHaventAnswered": "Et ole vastannut tähän kysymykseen",
+      "bothHaventAnswered": "Sinä ja {entity} ette ole vastanneet tähän väittämään",
+      "entityHasntAnswered": "{entity} ei ole vastannut tähän väittämään",
+      "youHaventAnswered": "Et ole vastannut tähän väittämään",
       "yourAndOtherAnswer": "Sinä & {other}",
       "yourAnswer": "Sinä"
     },
@@ -21,8 +21,8 @@
           "selectors": ["numQuestions"],
           "match": {
             "numQuestions=-1": "",
-            "numQuestions=1": "1 kysymys",
-            "numQuestions=*": "{numQuestions} kysymystä"
+            "numQuestions=1": "1 väittämä",
+            "numQuestions=*": "{numQuestions} väittämää"
           }
         }
       ],
@@ -35,9 +35,9 @@
             "declarations": ["input minQuestions", "input numCategories"],
             "selectors": ["minQuestions"],
             "match": {
-              "minQuestions=0": "Kysymykset on jaettu {numCategories} teemaan. Voit vastata kaikkiin tai vain osaan niistä. ",
-              "minQuestions=1": "Kysymykset on jaettu {numCategories} teemaan. Voit vastata kaikkiin tai vain osaan niistä. ",
-              "minQuestions=*": "Kysymykset on jaettu {numCategories} teemaan. Voit vastata kaikkiin tai vain osaan niistä. Valitse kuitenkin teemat siten, että niissä on ainakin {minQuestions} kysymystä."
+              "minQuestions=0": "Väittämät on jaettu {numCategories} teemaan. Voit vastata kaikkiin tai vain osaan niistä. ",
+              "minQuestions=1": "Väittämät on jaettu {numCategories} teemaan. Voit vastata kaikkiin tai vain osaan niistä. ",
+              "minQuestions=*": "Väittämät on jaettu {numCategories} teemaan. Voit vastata kaikkiin tai vain osaan niistä. Valitse kuitenkin teemat siten, että niissä on ainakin {minQuestions} väittämää."
             }
           }
         ],
@@ -46,9 +46,9 @@
             "declarations": ["input numCategories", "input numQuestions"],
             "selectors": ["numCategories"],
             "match": {
-              "numCategories=0": "Vastaa seuraavaksi {numQuestions} kysymykseen politiikasta ja arvoista. ",
-              "numCategories=1": "Vastaa seuraavaksi {numQuestions} kysymykseen politiikasta ja arvoista. ",
-              "numCategories=*": "Vastaa seuraavaksi {numQuestions} kysymykseen politiikasta ja arvoista. Ne on jaettu {numCategories} teemaan."
+              "numCategories=0": "Vastaa seuraavaksi {numQuestions} väittämään politiikasta ja arvoista. ",
+              "numCategories=1": "Vastaa seuraavaksi {numQuestions} väittämään politiikasta ja arvoista. ",
+              "numCategories=*": "Vastaa seuraavaksi {numQuestions} väittämään politiikasta ja arvoista. Ne on jaettu {numCategories} teemaan."
             }
           }
         ]
@@ -60,11 +60,11 @@
           "match": {
             "minQuestions=0": "Valitse ainakin yksi teema aloittaaksesi.",
             "minQuestions=1": "Valitse ainakin yksi teema aloittaaksesi.",
-            "minQuestions=*": "Valitse teemat, joissa on yhteensä ainakin {minQuestions} kysymystä, aloittaaksesi."
+            "minQuestions=*": "Valitse teemat, joissa on yhteensä ainakin {minQuestions} väittämää, aloittaaksesi."
           }
         }
       ],
-      "start": "Vastaa {numQuestions} kysymykseen"
+      "start": "Vastaa {numQuestions} väittämään"
     },
     "multiChoice": {
       "selectExact": [

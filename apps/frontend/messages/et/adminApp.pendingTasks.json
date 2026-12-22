@@ -16,12 +16,12 @@
       "counts": {
         "approve": "Kiida nimemuutus heaks: {count}",
         "confirm": "Kinnita: {count}",
-        "create": "Loo taotletud erakond või liit: {count}",
+        "create": "Loo taotletud erakond või valimisliit: {count}",
         "delete": {
           "alliance": "Eemalda kinnitamata valimisliit: {count}",
           "party": "Eemalda kinnitamata erakond: {count}"
         },
-        "link": "Seo olemasoleva erakonna või liiduga: {count}",
+        "link": "Seo olemasoleva erakonna või valimisliiduga: {count}",
         "reject": "Lükka tagasi: {count}"
       },
       "label": "Hulgitoimingud",

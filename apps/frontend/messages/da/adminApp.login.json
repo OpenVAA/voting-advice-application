@@ -1,7 +1,7 @@
 {
   "adminApp.login": {
     "title": "Administrator-login",
-    "appTitle": "Valgkompas",
+    "appTitle": "Valgtest",
     "appSubtitle": "Administration",
     "instructions": "Indtast dine loginoplysninger.",
     "fillInFirst": "Indtast din e-mailadresse og din adgangskode for at logge ind.",

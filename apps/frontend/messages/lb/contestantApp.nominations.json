@@ -4,14 +4,14 @@
     "constituencies": {
       "ingress": {
         "candidate": "Wielt de Walbezierk aus, an deem Dir kandidéiert.",
-        "organization": "Wielt d’Walbezierker aus, an deenen Är Partei kandidéiert. Dir kënnt der fir all Wahl e puer auswielen."
+        "organization": "Wielt d’Walbezierker aus, an deenen Är Partei kandidéiert. Dir kënnt der fir all Wal e puer auswielen."
       },
       "noElection": {
-        "candidate": "An dësem Walbezierk fënnt keng Wahl statt, bei där Dir nominéiert kënnt ginn.",
-        "organization": "An dësem Walbezierk fënnt keng Wahl statt, bei där Är Partei nominéiert ka ginn."
+        "candidate": "An dësem Walbezierk fënnt keng Wal statt, bei där Dir nominéiert kënnt ginn.",
+        "organization": "An dësem Walbezierk fënnt keng Wal statt, bei där Är Partei nominéiert ka ginn."
       },
       "selectionRequired": "Wielt fir all Wal e Walbezierk aus fir weiderzefueren.",
-      "severalKept": "Dir hutt e puer Nominatioune bei dëser Wahl. Si bleiwen, wéi se sinn; hir Detailer kënnt Dir am nächste Schrëtt änneren.",
+      "severalKept": "Dir hutt e puer Nominatioune bei dëser Wal. Si bleiwen, wéi se sinn; hir Detailer kënnt Dir am nächste Schrëtt änneren.",
       "title": {
         "candidate": "Wat ass Äre Walbezierk?",
         "organization": "A wéi enge Walbezierker kandidéiert Är Partei?"
@@ -23,12 +23,12 @@
     "deletePrompt": "Dës Nominatioun läschen? Si gëtt direkt geläscht. Wann Dir se nach eng Kéier derbäisetzt, muss en Administrateur se confirméieren, ier d’Wieler se gesinn.",
     "deleted": "D’Nominatioun gouf geläscht.",
     "description": {
-      "candidate": "Dëst sinn d’Walbezierker, an deenen Dir nominéiert sidd. Wa d’Wahllëscht oder d’Wahlsymbol feelen, ginn se automatesch nogereecht, wann d’Kandidatelëschte confirméiert sinn.",
-      "organization": "Dëst sinn d’Walbezierker, an deenen Är Partei nominéiert ass. Wann d’Wahlsymbol feelt, gëtt et méi spéit vum Administrateur nogereecht."
+      "candidate": "Dëst sinn d’Walbezierker, an deenen Dir nominéiert sidd. Wa d’Wallëscht oder d’Walsymbol feelen, ginn se automatesch nogereecht, wann d’Kandidatelëschte confirméiert sinn.",
+      "organization": "Dëst sinn d’Walbezierker, an deenen Är Partei nominéiert ass. Wann d’Walsymbol feelt, gëtt et méi spéit vum Administrateur nogereecht."
     },
     "descriptionEditable": {
       "candidate": "Dëst sinn Är Nominatiounen. Dir kënnt se änneren an Är Walnummer an Är Lëscht derbäisetzen, bis d’Nominatiounen zougemaach ginn.",
-      "organization": "Dëst sinn d’Nominatioune vun Ärer Partei. Dir kënnt se änneren an hiert Wahlsymbol an hir Allianz derbäisetzen, bis d’Nominatiounen zougemaach ginn."
+      "organization": "Dëst sinn d’Nominatioune vun Ärer Partei. Dir kënnt se änneren an hiert Walsymbol an hir Allianz derbäisetzen, bis d’Nominatiounen zougemaach ginn."
     },
     "details": {
       "changeSelection": "Auswiel änneren",
@@ -41,21 +41,21 @@
       "removedConfirmedNote": "Dës Nominatioun ass confirméiert a gëtt ewechgeholl, wann Dir weidergitt. Eng nei Nominatioun misst nach eng Kéier confirméiert ginn.",
       "removedNote": "Dës Nominatioun gëtt ewechgeholl, wann Dir weidergitt.",
       "symbolInfo": {
-        "candidate": "Fakultativ. Är Nummer um Wahlziedel, wann Dir eng hutt. Maximal 50 Zeechen.",
-        "organization": "Fakultativ. D’Symbol oder d’Nummer vun Ärer Partei um Wahlziedel, wann si eent huet. Maximal 50 Zeechen."
+        "candidate": "Fakultativ. Är Nummer um Walziedel, wann Dir eng hutt. Maximal 50 Zeechen.",
+        "organization": "Fakultativ. D’Symbol oder d’Nummer vun Ärer Partei um Walziedel, wann si eent huet. Maximal 50 Zeechen."
       },
       "title": "Detailer vun den Nominatiounen"
     },
     "edit": "Änneren",
     "elections": {
       "ingress": {
-        "candidate": "Wielt all d’Wahlen aus, bei deenen Dir kandidéiert.",
-        "organization": "Wielt all d’Wahlen aus, bei deenen Är Partei kandidéiert."
+        "candidate": "Wielt all d’Walen aus, bei deenen Dir kandidéiert.",
+        "organization": "Wielt all d’Walen aus, bei deenen Är Partei kandidéiert."
       },
-      "noneSelected": "Wielt op d’mannst eng Wahl aus, fir weiderzegoen.",
+      "noneSelected": "Wielt op d’mannst eng Wal aus, fir weiderzegoen.",
       "title": {
-        "candidate": "Fir wéi eng Wahlen trëtt Dir un?",
-        "organization": "Fir wéi eng Wahlen trëtt Är Partei un?"
+        "candidate": "Fir wéi eng Walen trëtt Dir un?",
+        "organization": "Fir wéi eng Walen trëtt Är Partei un?"
       }
     },
     "empty": {
@@ -63,17 +63,17 @@
       "organization": "Fir Är Partei gouf nach keng Nominatioun definéiert. Kontaktéiert wgl. de Support, fir eng derbäisetzen ze loossen."
     },
     "emptyEditable": {
-      "candidate": "Dir hutt nach keng Nominatioun definéiert. Eng Nominatioun seet, bei wéi enger Wahl an a wéi engem Walbezierk Dir kandidéiert.",
-      "organization": "Fir Är Partei gouf nach keng Nominatioun definéiert. Eng Nominatioun seet, bei wéi enger Wahl an a wéi engem Walbezierk si kandidéiert."
+      "candidate": "Dir hutt nach keng Nominatioun definéiert. Eng Nominatioun seet, bei wéi enger Wal an a wéi engem Walbezierk Dir kandidéiert.",
+      "organization": "Fir Är Partei gouf nach keng Nominatioun definéiert. Eng Nominatioun seet, bei wéi enger Wal an a wéi engem Walbezierk si kandidéiert."
     },
     "emptyNoElection": {
-      "candidate": "An dëser Applikatioun gëtt et keng Wahl, bei där ee*eng Kandidat*in nominéiert ka ginn. Wann Dir mengt, datt dat e Feeler ass, kontaktéiert wgl. de Support.",
-      "organization": "An dëser Applikatioun gëtt et keng Wahl, bei där eng Partei nominéiert ka ginn. Wann Dir mengt, datt dat e Feeler ass, kontaktéiert wgl. de Support."
+      "candidate": "An dëser Applikatioun gëtt et keng Wal, bei där ee*eng Kandidat*in nominéiert ka ginn. Wann Dir mengt, datt dat e Feeler ass, kontaktéiert wgl. de Support.",
+      "organization": "An dëser Applikatioun gëtt et keng Wal, bei där eng Partei nominéiert ka ginn. Wann Dir mengt, datt dat e Feeler ass, kontaktéiert wgl. de Support."
     },
     "error": {
       "changed": "Är Nominatiounen hu sech geännert, zënter Dir dës Säit opgemaach hutt. Si ginn hei esou ugewisen, wéi se elo sinn; kontrolléiert se wgl. a probéiert nach eng Kéier.",
       "checkCards": "E puer Nominatioune brauchen Är Opmierksamkeet. Kontrolléiert déi markéiert Felder.",
-      "duplicateParent": "Zwou Nominatioune bei der selwechter Wahl an am selwechte Walbezierk kënnen net déi selwecht Lëscht hunn.",
+      "duplicateParent": "Zwou Nominatioune bei der selwechter Wal an am selwechte Walbezierk kënnen net déi selwecht Lëscht hunn.",
       "hasCandidates": "Eng Nominatioun konnt net ewechgeholl oder verréckelt ginn, well Kandidat*innen drënner opgelëscht sinn. Kontaktéiert wgl. de Support.",
       "otherRequired": {
         "candidate": "Gitt den Numm vun der Partei an.",

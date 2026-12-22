@@ -8,12 +8,12 @@
     "emailTask": "Confirm your email address {email}",
     "ingress": {
       "noNomination": {
-        "candidate": "To appear in the Election Compass, you first need a nomination: the election and constituency you are standing in. After that you can enter your basic information and answer the opinion statements.",
-        "organization": "For your party to appear in the Election Compass, it first needs a nomination: the election and constituency it is standing in. After that you can enter its basic information and answer the opinion statements."
+        "candidate": "To appear in the Election Compass, you first need a nomination: the election and constituency you are standing in. After that you can enter your basic information and answer the opinion questions.",
+        "organization": "For your party to appear in the Election Compass, it first needs a nomination: the election and constituency it is standing in. After that you can enter its basic information and answer the opinion questions."
       },
       "notDone": {
-        "candidate": "In order to appear in the Election Compass, you have to enter some basic information about yourself as well as answer opinion statements concerning political issues.",
-        "organization": "In order for your party to appear in the Election Compass, you have to enter some basic information about it as well as answer opinion statements concerning political issues."
+        "candidate": "In order to appear in the Election Compass, you have to enter some basic information about yourself as well as answer opinion questions concerning political issues.",
+        "organization": "In order for your party to appear in the Election Compass, you have to enter some basic information about it as well as answer opinion questions concerning political issues."
       },
       "notDoneNoQuestions": {
         "candidate": "In order to appear in the Election Compass, you have to enter some basic information about yourself.",

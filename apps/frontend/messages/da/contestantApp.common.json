@@ -13,7 +13,7 @@
         "candidate": "Dine grundlæggende oplysninger, dine holdninger og forhåndsvisningen åbnes, når du har en opstilling.",
         "organization": "De grundlæggende oplysninger, holdningerne og forhåndsvisningen åbnes, når dit parti har en opstilling."
       },
-      "preview": "Forhåndsvisningen åbnes, når de påkrævede grundlæggende oplysninger er udfyldt, og alle holdningsudsagn er besvaret.",
+      "preview": "Forhåndsvisningen åbnes, når de påkrævede grundlæggende oplysninger er udfyldt, og alle holdningsspørgsmål er besvaret.",
       "previewNoQuestions": "Forhåndsvisningen åbnes, når de påkrævede grundlæggende oplysninger er udfyldt."
     },
     "contactSupportLink": "kontakt support",

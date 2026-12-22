@@ -130,7 +130,7 @@
     "results": {
       "heroEmoji": "🎊",
       "ingress": {
-        "browse": "Allpool on nende valimiste kandidaadid ja erakonnad, järjestatuna valimisnumbri või nime järgi. Saad kasutada filtreid nende kitsendamiseks.",
+        "browse": "Allpool on nende valimiste kandidaadid ja erakonnad, järjestatuna valimissümboli või nime järgi. Saad kasutada filtreid nende kitsendamiseks.",
         "results": "Allpool on nende valimiste kandidaadid ja erakonnad. Sinuga kõige enam nõustuvad on nimekirjas esimesed. Tulemuste kitsendamiseks saad kasutada ka filtreid."
       },
       "multipleElections": "Vali altpoolt esmalt, milliste valimiste kandidaadid ja erakonnad soovid näha, ja seejärel, kas soovid vaadata kandidaate või erakondi."

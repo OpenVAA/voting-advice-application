@@ -29,7 +29,7 @@
       "errorWithLabel": "{label}: {error}",
       "hideTranslations": "Hide",
       "hideTranslationsLabel": "Hide translations",
-      "imageInfo": "The maximum size is for the image is {maxFilesize} MB. Please be patient when saving, the image may take a while to load.",
+      "imageInfo": "The maximum size for the image is {maxFilesize} MB. Please be patient when saving, the image may take a while to load.",
       "itemPosition": "item {position} of {count}",
       "moveOptionDown": "Move {option} down, {position}, {field}",
       "moveOptionUp": "Move {option} up, {position}, {field}",

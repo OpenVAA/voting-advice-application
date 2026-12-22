@@ -15,7 +15,7 @@
     "contactSupport": "Ota yhteyttä tukeen",
     "details": {
       "heading": "Viestin mukana lähetettävät tiedot",
-      "intro": "Nämä tiedot auttavat meitä löytämään ongelman. Ne eivät sisällä vastauksiasi vaalikoneen kysymyksiin.",
+      "intro": "Nämä tiedot auttavat meitä löytämään ongelman. Ne eivät sisällä vastauksiasi vaalikoneen kysymyksiin tai väittämiin.",
       "key": {
         "app": "Sovellus",
         "routeId": "Sivu",

@@ -11,11 +11,11 @@
     },
     "ingress": {
       "default": "Hei ënnen kënnt Dir all Är Meenungen gesinn an änneren.",
-      "empty": "D’Applikatioun freet Iech duerno {numQuestions} Aussoe iwwer politesch Themen a Wäerter. Wann d’Wieler*inne de Wal-Kompass benotzen, beäntweren si déi selwecht Aussoe a gesinn, wéi staark hir Meenungen mat Ären iwwereneestëmmen.",
+      "empty": "D’Applikatioun stellt Iech duerno {numQuestions} Froen iwwer politesch Themen a Wäerter. Wann d’Wieler*inne de Wal-Kompass benotzen, beäntweren si déi selwecht Froen a gesinn, wéi staark hir Meenungen mat Ären iwwereneestëmmen.",
       "partial": "Hei ënnen kënnt Dir all Är Meenungen gesinn, änneren an déi feelend nach ausfëllen."
     },
     "none": {
-      "content": "Keng vun den Aussoen an dësem Wal-Kompass ass fir Iech geduecht, dofir ass op dëser Säit näischt ze maachen. Dir kënnt awer nach ëmmer Är Basisinformatiounen ausfëllen an Äre Profil virukucken.",
+      "content": "Keng vun de Froen an dësem Wal-Kompass ass fir Iech geduecht, dofir ass op dëser Säit näischt ze maachen. Dir kënnt awer nach ëmmer Är Basisinformatiounen ausfëllen an Äre Profil virukucken.",
       "title": "Keng Froen ze beäntweren"
     },
     "notAnswered": "Dir hutt dës Fro net beäntwert.",
