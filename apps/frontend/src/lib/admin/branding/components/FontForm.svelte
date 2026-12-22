@@ -72,7 +72,7 @@ The font group of the branding editor: the font's name, its style, and where it 
 
 {#snippet sourceFields(source: FontSource)}
   {#if source === 'upload'}
-    <div class="mt-16 flex flex-col gap-16">
+    <div class="mt-lg gap-lg flex flex-col">
       {#each FILES as { name, label } (name)}
         <FormField
           type="file"
@@ -88,7 +88,7 @@ The font group of the branding editor: the font's name, its style, and where it 
       <p id={filesInfoId} class="text-secondary text-sm">{t('adminApp.branding.font.files.info')}</p>
     </div>
   {:else}
-    <div class="mt-16 flex flex-col gap-16">
+    <div class="mt-lg gap-lg flex flex-col">
       <FormField
         type="url"
         id="{uid}-stylesheet"
@@ -99,7 +99,7 @@ The font group of the branding editor: the font's name, its style, and where it 
         pattern="https://.*"
         bind:value={stylesheetUrl}
         data-testid="branding-font-stylesheet" />
-      <p class="bg-base-200 rounded-lg p-16">{t('adminApp.branding.font.stylesheet.privacy')}</p>
+      <p class="bg-base-200 p-md rounded-lg">{t('adminApp.branding.font.stylesheet.privacy')}</p>
     </div>
   {/if}
 {/snippet}

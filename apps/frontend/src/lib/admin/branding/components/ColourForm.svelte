@@ -167,7 +167,7 @@ The colours group of the branding editor: the six brand colours and the tint of 
 {/snippet}
 
 {#snippet schemeInputs(scheme: ThemeScheme)}
-  <div class="grid gap-16 sm:grid-cols-2">
+  <div class="gap-lg grid sm:grid-cols-2">
     {#each THEME_INPUT_KEYS as key (key)}
       {@render colourInput(themeFieldName(scheme, key), t(KEY_LABELS[key].label), t(KEY_LABELS[key].info), true)}
     {/each}
@@ -183,7 +183,7 @@ The colours group of the branding editor: the six brand colours and the tint of 
 
 {#snippet darkOption(mode: DarkMode)}
   {#if mode === 'custom'}
-    <div class="mt-16">{@render schemeInputs('dark')}</div>
+    <div class="mt-lg">{@render schemeInputs('dark')}</div>
   {:else}
     <p class="text-secondary mt-sm text-sm">{t('adminApp.branding.colours.dark.derivedNote')}</p>
   {/if}
@@ -192,8 +192,8 @@ The colours group of the branding editor: the six brand colours and the tint of 
 <form {...concatClass(restProps, 'gap-lg flex flex-col')} aria-busy={pending || undefined}>
   <input type="hidden" name="expectedVersion" value={version ?? ''} />
 
-  <fieldset class="flex min-w-0 flex-col gap-16">
-    <legend class="mb-16 font-bold">{t('adminApp.branding.colours.light.legend')}</legend>
+  <fieldset class="gap-lg flex min-w-0 flex-col">
+    <legend class="mb-md font-bold">{t('adminApp.branding.colours.light.legend')}</legend>
     {@render schemeInputs('light')}
   </fieldset>
 

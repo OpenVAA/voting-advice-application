@@ -213,11 +213,11 @@ The contrast check of the branding editor's colour form: a summary of the failin
         <Icon name="check" />{t('adminApp.branding.contrast.allPass', { count: pairCount })}
       </p>
     {:else}
-      <div class="bg-warning text-warning-content gap-sm flex flex-col rounded-lg p-16">
+      <div class="bg-warning text-warning-content gap-sm p-md flex flex-col rounded-lg">
         <p class="gap-xs flex items-center">
           <Icon name="warning" />{t('adminApp.branding.contrast.failing', { count: evaluation.failures.length })}
         </p>
-        <ul class="list-disc ps-20">
+        <ul class="ps-lg list-disc">
           {#each evaluation.failures as failure (`${failure.scheme}:${rowId(failure)}`)}
             <li>{failingPairText(failure)}</li>
           {/each}

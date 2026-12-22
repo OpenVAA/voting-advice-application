@@ -20,7 +20,7 @@ Accesses `AppContext`, `LayoutContext` and `AdminContext`.
 -->
 
 <script lang="ts">
-  import { getAdminContext } from '#lib/contexts/admin/index.ts';
+  import { getAdminContext } from '#lib/contexts/admin/getAdminContext.ts';
   import { getLayoutContext } from '#lib/contexts/layout/index.ts';
   import { LogoutButton } from '#lib/dynamic-components/logoutButton/index.ts';
   import { page } from '$app/state';

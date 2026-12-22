@@ -413,7 +413,7 @@ Full inventory: `.claude/skills/database/rls-policy-map.md`, derived from the ap
      `theme`, `font`, `favicon`, `publisherLogo`, `publisherName`, `poster`, `contestantPoster`,
      `adminPoster` and `shareImage`, each as stored when it is an object (the six images also when it is
      a JSON null) and otherwise `"invalid"`, so the entry screens of a closed project can be branded and
-     a link to it previews with its share image (migration 00035). The translation overrides, the FAQ and
+     a link to it previews with its share image (migration 00040). The translation overrides, the FAQ and
      the partner logos stay out: they may hold unpublished content. It answers the same all-null object for a project with no row, a project
      that declares nothing and an id that names no project.
      `anon_select_app_settings` is not widened by it. A later anon-readable value is added as a member

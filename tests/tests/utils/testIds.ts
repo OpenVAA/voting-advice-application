@@ -421,7 +421,7 @@ export const testIds = {
       container: 'admin-set-password-gate'
     },
     branding: {
-      // The branding page's polite status line, which announces each save's notice or refusal.
+      // The branding page's polite status banner, which announces each save's notice or refusal.
       status: 'branding-status',
       // The Colours group's section, rendered once the editor's data has loaded.
       colours: 'branding-colours',

@@ -271,7 +271,8 @@ describe('the action results', () => {
     expect(mocks.invalidateAll).toHaveBeenCalledTimes(1);
     const status = byTestId(target, 'branding-status')!;
     expect(textOf(status)).toBe(`${KEY}.notices.coloursSaved`);
-    expect(status.className).not.toContain('text-error');
+    expect(status.querySelector('.border-success')).not.toBeNull();
+    expect(status.querySelector('.border-error')).toBeNull();
     expect(document.activeElement).toBe(save);
   });
 
@@ -332,7 +333,7 @@ describe('the action results', () => {
     await deliver('form[action="?/saveFont"]', result);
     const status = byTestId(target, 'branding-status')!;
     expect(textOf(status)).toBe(text);
-    expect(status.className).toContain('text-error');
+    expect(status.querySelector('.border-error')).not.toBeNull();
     expect(mocks.invalidateAll).not.toHaveBeenCalled();
   });
 
@@ -345,6 +346,28 @@ describe('the action results', () => {
     });
     expect(textOf(byTestId(target, 'branding-status'))).toContain(`${KEY}.refusals.fileType`);
     expect(textOf(byTestId(target, 'branding-status'))).toContain('PNG, JPEG, WebP, or SVG');
+  });
+
+  it('asks before a Reset in a dialog, which submits the group’s reset form when confirmed', () => {
+    const { target } = render(
+      editorData({ customized: { colours: true, font: false, images: false, partnerLogos: false } })
+    );
+    const form = target.querySelector<HTMLFormElement>('form[action="?/reset"]')!;
+    const requestSubmit = vi.spyOn(form, 'requestSubmit').mockImplementation(() => undefined);
+    expect(document.querySelector('dialog[open]')).toBeNull();
+
+    byTestId(target, 'branding-reset-colours')!.click();
+    flushSync();
+    const dialog = document.querySelector<HTMLDialogElement>('dialog[open]')!;
+    expect(textOf(dialog)).toContain(`${KEY}.colours.resetConfirm`);
+    expect(requestSubmit).not.toHaveBeenCalled();
+
+    const confirm = [...dialog.querySelectorAll('button')].find((button) =>
+      textOf(button).includes(`${KEY}.colours.resetConfirmLabel`)
+    )!;
+    confirm.click();
+    flushSync();
+    expect(requestSubmit).toHaveBeenCalledTimes(1);
   });
 
   it('moves focus to the group heading when a Reset hides its button', async () => {

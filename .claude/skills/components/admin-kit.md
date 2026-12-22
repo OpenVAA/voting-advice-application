@@ -119,11 +119,11 @@ Conventions:
 - **`StatusBanner` mounted before its first message**: a `live` banner is rendered unconditionally and only
   its `message` changes, or the first message is not announced.
 - **`AdminDialog` restores focus** to the element that opened it; **a `destructive` `ConfirmDialog` opens on Cancel**.
-- **The `admin-a11y-scan` E2E project** scans the nine protected pages (home, contestant list, a
+- **The `admin-a11y-scan` E2E project** scans the ten protected pages (home, contestant list, a
   contestant's page, Pending tasks, question list, a question's editor, jobs, question info, argument
-  condensation) light and dark, 18 scans, then opens the same nine in each non-English locale and checks
+  condensation, branding) light and dark, 20 scans, then opens the same ten in each non-English locale and checks
   them with `expectNoEnglishLeak` from `tests/tests/utils/englishLeakScan.ts`, one test per locale (two
-  with the upstream settings), 20 in all;
+  with the upstream settings), 22 in all;
   `scripts/assert-a11y-scan-wiring.mjs` refuses a config that drops it. A new Admin page joins it with
   one `declareLightAndDarkScans` entry and one `LOCALE_PAGES` entry in
   `tests/tests/specs/admin/admin-a11y-scan.spec.ts`.

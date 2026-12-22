@@ -6,7 +6,7 @@ The project's colours, font, images, content page heroes and partner logos, in f
 
 - A caller without the permission sees the forbidden notice and no form; a load that failed says so and shows no group.
 - A stored member that does not validate is named in an alert above the groups, and every Save of a group it lies outside of is blocked and described by that alert: saving such a group would write the invalid member back. Saving the group that holds it replaces it.
-- Every form is enhanced: its result is announced in the page's polite status line, and a write that landed reloads the page's data while focus stays where it was. When the focused control is gone, such as a Reset that hid its button or a Remove that removed its image, focus moves to the group's heading.
+- Every form is enhanced: its result is announced in the page's polite status banner, and a write that landed reloads the page's data while focus stays where it was. When the focused control is gone, such as a Reset that hid its button or a Remove that removed its image, focus moves to the group's heading.
 - A content page hero slot whose stored hero is an emoji, a video or none (set by import) says so in a note; saving an image replaces it.
 - A partner logo is saved, moved and removed one entry at a time. After a move, focus stays on the moved entry's same move button, or on its other one when the entry reached an end of the list; a refused partner file is named by its chosen name or its input's label, with the partner logo's types and size limits.
 - A refusal over a newer row reloads the data first, so every form then shows the current row and carries its version, and only then shows the changed alert and moves focus to it.
@@ -15,7 +15,6 @@ The project's colours, font, images, content page heroes and partner logos, in f
 <script lang="ts">
   import { PARTNER_LOGOS_MAX, staticSettings } from '@openvaa/app-shared';
   import { tick } from 'svelte';
-  import { MainContent } from '#layouts/main/index.ts';
   import {
     IMAGE_SLOTS,
     isPageHeroSlot,
@@ -35,6 +34,8 @@ The project's colours, font, images, content page heroes and partner logos, in f
     SLOT_LABELS
   } from '#lib/admin/branding/components/index.ts';
   import { ConfirmDialog } from '#lib/admin/components/dialog/index.ts';
+  import { AdminPage } from '#lib/admin/components/page/index.ts';
+  import { StatusBanner } from '#lib/admin/components/statusBanner/index.ts';
   import { Button } from '#lib/components/button/index.ts';
   import { getAdminContext } from '#lib/contexts/admin/index.ts';
   import { assertTranslationKey } from '#lib/i18n/utils/index.ts';
@@ -58,6 +59,7 @@ The project's colours, font, images, content page heroes and partner logos, in f
 
   const uid = $props.id();
   const invalidStoredId = `${uid}-invalid-stored`;
+  const changedId = `${uid}-changed`;
 
   const GROUPS = ['colours', 'font', 'images', 'pages', 'partnerLogos'] as const satisfies ReadonlyArray<BrandingGroup>;
 
@@ -159,7 +161,6 @@ The project's colours, font, images, content page heroes and partner logos, in f
     pages: 0
   });
 
-  let changedAlert = $state<HTMLElement | undefined>();
   let resetForms = $state<Partial<Record<BrandingGroup, HTMLFormElement>>>({});
   let resetDialogs = $state<Partial<Record<BrandingGroup, ConfirmDialog>>>({});
 
@@ -374,7 +375,7 @@ The project's colours, font, images, content page heroes and partner logos, in f
           changed = true;
           announce('adminApp.branding.changed', true);
           await tick();
-          changedAlert?.focus();
+          document.getElementById(changedId)?.focus();
         }
         return;
       }
@@ -423,155 +424,160 @@ The project's colours, font, images, content page heroes and partner logos, in f
   </div>
 {/snippet}
 
-<MainContent title={t('adminApp.branding.title')}>
-  <div class="gap-lg flex w-full flex-col">
-    <p class="text-secondary">{t('adminApp.branding.intro')}</p>
+<AdminPage title={t('adminApp.branding.title')}>
+  {#snippet ingress()}
+    <p>{t('adminApp.branding.intro')}</p>
+  {/snippet}
 
-    <p role="status" aria-live="polite" class={status?.error ? 'text-error' : ''} data-testid="branding-status">
-      {status?.text ?? ''}
-    </p>
+  <StatusBanner tone={status?.error ? 'error' : 'success'} message={status?.text ?? ''} data-testid="branding-status" />
 
-    {#if !data.mayEdit}
-      <p class="text-error" role="alert" data-testid="branding-forbidden">
-        {t('adminApp.branding.refusals.forbidden')}
-      </p>
-    {:else if !editor}
-      <p class="text-error" role="alert" data-testid="branding-load-failed">{t('adminApp.branding.loadFailed')}</p>
-    {:else}
-      {#if editor.invalidMembers.length > 0}
-        <div
-          id={invalidStoredId}
-          role="alert"
-          tabindex="-1"
-          class="bg-warning text-warning-content rounded-lg p-16"
-          data-testid="branding-invalid-stored">
-          <p>{t('adminApp.branding.refusals.invalidStored')}</p>
-          <ul class="mt-sm list-disc ps-20">
-            {#each editor.invalidMembers as { path, message }, index (index)}
-              <li>{t('adminApp.branding.refusals.invalidMember', { member: path, problem: message })}</li>
-            {/each}
-          </ul>
-        </div>
-      {/if}
-
-      {#if changed}
-        <div
-          role="alert"
-          tabindex="-1"
-          bind:this={changedAlert}
-          class="text-warning-content bg-warning p-md rounded-lg"
-          data-testid="branding-changed">
-          {t('adminApp.branding.changed')}
-        </div>
-      {/if}
-
-      <div class="gap-xl flex flex-col">
-        <section aria-labelledby={headingId('colours')} class="gap-lg flex flex-col" data-testid="branding-colours">
-          {@render groupHead(
-            'colours',
-            t(
-              editor.customized.colours
-                ? 'adminApp.branding.colours.current.custom'
-                : 'adminApp.branding.colours.current.default'
-            ),
-            editor.customized.colours
-          )}
-          {#key generations.colours}
-            <ColourForm
-              values={editor.colours}
-              {hasStoredOverrides}
-              pending={submitting === 'saveColours'}
-              version={editor.version}
-              blockedReasonId={blockedReasonOf('colours')}
-              method="POST"
-              action="?/saveColours"
-              {@attach (form) => enhance(form, submit).destroy} />
-          {/key}
-        </section>
-
-        <section aria-labelledby={headingId('font')} class="gap-lg flex flex-col" data-testid="branding-font">
-          {@render groupHead('font', fontState, editor.customized.font)}
-          {#key generations.font}
-            <FontForm
-              font={editor.font}
-              pending={submitting === 'saveFont'}
-              version={editor.version}
-              blockedReasonId={blockedReasonOf('font')}
-              {submit} />
-          {/key}
-        </section>
-
-        <section aria-labelledby={headingId('images')} class="gap-lg flex flex-col" data-testid="branding-images">
-          {@render groupHead(
-            'images',
-            t(
-              editor.customized.images
-                ? 'adminApp.branding.images.current.custom'
-                : 'adminApp.branding.images.current.default'
-            ),
-            editor.customized.images
-          )}
-          {#key generations.images}
-            {#each IMAGE_SLOTS as imageSlot (imageSlot)}
-              <ImageSlot
-                {imageSlot}
-                current={editor.images[imageSlot]}
-                pending={submitting === `saveImage:${imageSlot}`}
-                version={editor.version}
-                blockedReasonId={blockedReasonOf('images')}
-                {submit} />
-            {/each}
-          {/key}
-        </section>
-
-        <section aria-labelledby={headingId('pages')} class="gap-lg flex flex-col" data-testid="branding-pages">
-          {@render groupHead(
-            'pages',
-            t(
-              editor.customized.pages
-                ? 'adminApp.branding.pages.current.custom'
-                : 'adminApp.branding.pages.current.default'
-            ),
-            editor.customized.pages
-          )}
-          <p class="text-secondary text-sm">{t('adminApp.branding.pages.intro')}</p>
-          {#key generations.pages}
-            {#each PAGE_HERO_SLOTS as heroSlot (heroSlot)}
-              <ImageSlot
-                imageSlot={heroSlot}
-                current={editor.pageHeroes[heroSlot]}
-                note={heroNote(editor.pageHeroes[heroSlot])}
-                pending={submitting === `savePageHero:${heroSlot}`}
-                version={editor.version}
-                blockedReasonId={blockedReasonOf('pages')}
-                {submit} />
-            {/each}
-          {/key}
-        </section>
-
-        <section
-          aria-labelledby={headingId('partnerLogos')}
-          class="gap-lg flex flex-col"
-          data-testid="branding-partner-logos">
-          {@render groupHead(
-            'partnerLogos',
-            editor.customized.partnerLogos
-              ? t('adminApp.branding.partnerLogos.current.custom', { count: editor.partnerLogos.length })
-              : t('adminApp.branding.partnerLogos.current.default'),
-            editor.customized.partnerLogos
-          )}
-          <p class="text-secondary text-sm">{t('adminApp.branding.partnerLogos.info')}</p>
-          {#key generations.partnerLogos}
-            <PartnerLogoList
-              entries={editor.partnerLogos}
-              version={editor.version}
-              {submitting}
-              blockedReasonId={blockedReasonOf('partnerLogos')}
-              {submit}
-              max={PARTNER_LOGOS_MAX} />
-          {/key}
-        </section>
-      </div>
+  {#if !data.mayEdit}
+    <StatusBanner
+      mode="alert"
+      tone="error"
+      dismissible={false}
+      message={t('adminApp.branding.refusals.forbidden')}
+      data-testid="branding-forbidden" />
+  {:else if !editor}
+    <StatusBanner
+      mode="alert"
+      tone="error"
+      dismissible={false}
+      message={t('adminApp.branding.loadFailed')}
+      data-testid="branding-load-failed" />
+  {:else}
+    {#if editor.invalidMembers.length > 0}
+      <StatusBanner
+        id={invalidStoredId}
+        mode="alert"
+        tone="warning"
+        tabindex={-1}
+        message={t('adminApp.branding.refusals.invalidStored')}
+        data-testid="branding-invalid-stored">
+        <ul class="ps-lg list-disc">
+          {#each editor.invalidMembers as { path, message }, index (index)}
+            <li>{t('adminApp.branding.refusals.invalidMember', { member: path, problem: message })}</li>
+          {/each}
+        </ul>
+      </StatusBanner>
     {/if}
-  </div>
-</MainContent>
+
+    {#if changed}
+      <StatusBanner
+        id={changedId}
+        mode="alert"
+        tone="warning"
+        tabindex={-1}
+        message={t('adminApp.branding.changed')}
+        data-testid="branding-changed" />
+    {/if}
+
+    <div class="gap-xl flex flex-col">
+      <section aria-labelledby={headingId('colours')} class="gap-lg flex flex-col" data-testid="branding-colours">
+        {@render groupHead(
+          'colours',
+          t(
+            editor.customized.colours
+              ? 'adminApp.branding.colours.current.custom'
+              : 'adminApp.branding.colours.current.default'
+          ),
+          editor.customized.colours
+        )}
+        {#key generations.colours}
+          <ColourForm
+            values={editor.colours}
+            {hasStoredOverrides}
+            pending={submitting === 'saveColours'}
+            version={editor.version}
+            blockedReasonId={blockedReasonOf('colours')}
+            method="POST"
+            action="?/saveColours"
+            {@attach (form) => enhance(form, submit).destroy} />
+        {/key}
+      </section>
+
+      <section aria-labelledby={headingId('font')} class="gap-lg flex flex-col" data-testid="branding-font">
+        {@render groupHead('font', fontState, editor.customized.font)}
+        {#key generations.font}
+          <FontForm
+            font={editor.font}
+            pending={submitting === 'saveFont'}
+            version={editor.version}
+            blockedReasonId={blockedReasonOf('font')}
+            {submit} />
+        {/key}
+      </section>
+
+      <section aria-labelledby={headingId('images')} class="gap-lg flex flex-col" data-testid="branding-images">
+        {@render groupHead(
+          'images',
+          t(
+            editor.customized.images
+              ? 'adminApp.branding.images.current.custom'
+              : 'adminApp.branding.images.current.default'
+          ),
+          editor.customized.images
+        )}
+        {#key generations.images}
+          {#each IMAGE_SLOTS as imageSlot (imageSlot)}
+            <ImageSlot
+              {imageSlot}
+              current={editor.images[imageSlot]}
+              pending={submitting === `saveImage:${imageSlot}`}
+              version={editor.version}
+              blockedReasonId={blockedReasonOf('images')}
+              {submit} />
+          {/each}
+        {/key}
+      </section>
+
+      <section aria-labelledby={headingId('pages')} class="gap-lg flex flex-col" data-testid="branding-pages">
+        {@render groupHead(
+          'pages',
+          t(
+            editor.customized.pages
+              ? 'adminApp.branding.pages.current.custom'
+              : 'adminApp.branding.pages.current.default'
+          ),
+          editor.customized.pages
+        )}
+        <p class="text-secondary text-sm">{t('adminApp.branding.pages.intro')}</p>
+        {#key generations.pages}
+          {#each PAGE_HERO_SLOTS as heroSlot (heroSlot)}
+            <ImageSlot
+              imageSlot={heroSlot}
+              current={editor.pageHeroes[heroSlot]}
+              note={heroNote(editor.pageHeroes[heroSlot])}
+              pending={submitting === `savePageHero:${heroSlot}`}
+              version={editor.version}
+              blockedReasonId={blockedReasonOf('pages')}
+              {submit} />
+          {/each}
+        {/key}
+      </section>
+
+      <section
+        aria-labelledby={headingId('partnerLogos')}
+        class="gap-lg flex flex-col"
+        data-testid="branding-partner-logos">
+        {@render groupHead(
+          'partnerLogos',
+          editor.customized.partnerLogos
+            ? t('adminApp.branding.partnerLogos.current.custom', { count: editor.partnerLogos.length })
+            : t('adminApp.branding.partnerLogos.current.default'),
+          editor.customized.partnerLogos
+        )}
+        <p class="text-secondary text-sm">{t('adminApp.branding.partnerLogos.info')}</p>
+        {#key generations.partnerLogos}
+          <PartnerLogoList
+            entries={editor.partnerLogos}
+            version={editor.version}
+            {submitting}
+            blockedReasonId={blockedReasonOf('partnerLogos')}
+            {submit}
+            max={PARTNER_LOGOS_MAX} />
+        {/key}
+      </section>
+    </div>
+  {/if}
+</AdminPage>
