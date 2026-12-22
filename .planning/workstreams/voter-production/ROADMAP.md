@@ -527,7 +527,7 @@ Plans:
 - [x] 229-03: the slow contestant page load (host load, not the app; the waits stay)
 - [x] 229-04: adopt the content-page and weight tests
 - [x] 229-05: adopt the live-result tests
-- [ ] 229-06: adopt the small-port and research-hook tests
+- [x] 229-06: adopt the small-port and research-hook tests
 - [ ] 229-07: accessibility tests and fixes, large branding upload
 - [ ] 229-08: docs, skills, CI limit, early evidence push
 - [ ] 229-09: device-walk checklist for Kalle
@@ -553,4 +553,4 @@ Plans:
 | 226. Live Top Results | v2.20 | 8/8 | Complete | 2026-12-20 |
 | 227. Small Ports and Settings | v2.20 | 11/11 | Complete | 2026-12-21 |
 | 228. Analytics and Research Hooks | v2.20 | 13/13 | Complete | 2026-12-21 |
-| 229. Milestone Close | v2.20 | 5/11 | In Progress | - |
+| 229. Milestone Close | v2.20 | 6/11 | In Progress | - |
