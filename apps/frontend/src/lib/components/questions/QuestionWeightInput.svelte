@@ -85,7 +85,9 @@ Each option's label is its configured `label` or the weight formatted for the lo
 </script>
 
 {#snippet tooltip(description: string)}
-  <span aria-hidden="true" class="tooltip-content pointer-events-auto" class:hidden={dismissed}>{description}</span>
+  <!-- The tooltip is centred on its option, so on a phone it may take only the width that keeps the outermost option's tooltip on screen. -->
+  <span aria-hidden="true" class="tooltip-content pointer-events-auto max-w-[min(20rem,60vw)]" class:hidden={dismissed}
+    >{description}</span>
 {/snippet}
 
 {#if mode === 'answer'}
