@@ -320,7 +320,7 @@ const PERM_CHAIN_ANCHOR = [
  *   yarn test:e2e --project=perm-per-app-notifications --no-deps
  * (`--no-deps` reproduces the exact full-suite setup state without the chain; run `yarn db:reset` afterwards to drop the standalone seed.)
  *
- * After the last entry, `data-setup-perm-analytics-tracking` waits for `PERM_CHAIN_TAIL`, and the identity-provider and Admin App projects follow `voter-prefs-tracking`.
+ * After the last entry, `data-setup-perm-analytics-tracking` waits for `PERM_CHAIN_TAIL`, `voter-research-hooks` follows `voter-prefs-tracking`, and the identity-provider and Admin App projects follow `voter-research-hooks`.
  */
 const PERM_CHAIN: Array<Omit<DataTriadOptions, 'after'>> = [
   // Draft questions and a draft category kept from an anonymous voter, a candidate and an admin viewing the voter app, beside their published siblings, and an Admin App publish and unpublish reaching the voter. First in the chain, so a targeted run of it pulls only `PERM_CHAIN_ANCHOR`. Its setup stores one session for the candidate's editor and one for a project admin; no other project reads them.
@@ -543,7 +543,7 @@ const BASE_PROJECTS: Array<Project> = [
 
   // The identity-provider specs: the provider's flow walked in a browser against the mock issuer, each test with an identity of its own, from the registration screen through the provider and the callback to the view the account lands on.
   //
-  // DEFAULT-ON. The setup JOINS THE TAIL OF THE PERM SERIAL CHAIN (see `dependencies` below): it seeds its own dataset, under the `e2e-bankauth-idp-` prefix, whose settings REPLACE the stored row whole, and states the candidates' registration modes as the identity provider, email and code. `voter-prefs-tracking` is the chain's last leaf, so that REPLACE cannot overlap any other project's. Ordering edges express ORDER, not MUTUAL EXCLUSION, and the `app_settings` JSONB singleton needs the latter — which in this config is spelled "be in the serial chain". The two cheaper-looking alternatives are both measured unsound:
+  // DEFAULT-ON. The setup JOINS THE TAIL OF THE PERM SERIAL CHAIN (see `dependencies` below): it seeds its own dataset, under the `e2e-bankauth-idp-` prefix, whose settings REPLACE the stored row whole, and states the candidates' registration modes as the identity provider, email and code. `voter-research-hooks` is the chain's last leaf, so that REPLACE cannot overlap any other project's. Ordering edges express ORDER, not MUTUAL EXCLUSION, and the `app_settings` JSONB singleton needs the latter — which in this config is spelled "be in the serial chain". The two cheaper-looking alternatives are both measured unsound:
   //   · `['data-setup-base']` puts this project in the SAME phase as `voter-journey` / `performance` /
   //     `a11y-smoke` (identical dependency set → identical phase, see
   //     playwright/lib/runner/tasks.js createPhasesTask), so the REPLACE lands mid-spec in a full run.
@@ -557,7 +557,7 @@ const BASE_PROJECTS: Array<Project> = [
     testMatch: /identity-provider\.setup\.ts/,
     teardown: 'data-teardown-identity-provider',
     // APPEND TO THE TAIL OF THE PERM SERIAL CHAIN.
-    dependencies: ['voter-prefs-tracking']
+    dependencies: ['voter-research-hooks']
   },
   {
     name: 'data-teardown-identity-provider',
@@ -1038,11 +1038,21 @@ const BASE_PROJECTS: Array<Project> = [
     use: { ...devices['Desktop Chrome'] },
     dependencies: ['data-setup-perm-analytics-tracking']
   },
+  // voter-research-hooks — test conditions, the research tracking id and the results preview's events, on the same dataset. A project of its own, because its spec writes the settings row that the specs of `voter-prefs-tracking` read; it therefore waits for them and runs in one worker. It is the last project of the serial chain: the identity-provider and Admin App setups, which replace the row, wait for it.
+  {
+    name: 'voter-research-hooks',
+    testDir: './tests/specs/voter',
+    testMatch: /voter-research-hooks\.spec\.ts$/,
+    fullyParallel: false,
+    workers: 1,
+    use: { ...devices['Desktop Chrome'] },
+    dependencies: ['voter-prefs-tracking']
+  },
 
   // =========================================================================
   // ADMIN APP.
   //
-  // WHY IT JOINS THE TAIL OF THE PERM SERIAL CHAIN. `data-setup-admin-auth` takes the SAME dependency edge `data-setup-identity-provider` takes — `['voter-prefs-tracking']`, the chain's last project — for the same reason: the `app_settings` row is a singleton that several projects replace, and only the serial chain keeps two of them from overlapping, so a fast isolated gate standing alone would not be safe. The concrete hazard for THIS spec is `perm-access-disable`, which re-seeds the singleton per sub-test through `access.underMaintenance: true` — under which `routes/admin/+layout.svelte` renders `MaintenancePage` instead of the admin shell and every assertion below would be about a maintenance page. The accepted cost is that an isolated `--project=admin-access` run pulls the whole chain and takes full-suite time rather than seconds. The measurement behind this is in the planning record (see phase 158).
+  // WHY IT JOINS THE TAIL OF THE PERM SERIAL CHAIN. `data-setup-admin-auth` takes the SAME dependency edge `data-setup-identity-provider` takes — `['voter-research-hooks']`, the chain's last project — for the same reason: the `app_settings` row is a singleton that several projects replace, and only the serial chain keeps two of them from overlapping, so a fast isolated gate standing alone would not be safe. The concrete hazard for THIS spec is `perm-access-disable`, which re-seeds the singleton per sub-test through `access.underMaintenance: true` — under which `routes/admin/+layout.svelte` renders `MaintenancePage` instead of the admin shell and every assertion below would be about a maintenance page. The accepted cost is that an isolated `--project=admin-access` run pulls the whole chain and takes full-suite time rather than seconds. The measurement behind this is in the planning record (see phase 158).
   //
   // THE EXPLICIT `testMatch` IS NOT BOOKKEEPING — it is the same invariant spelled out on `a11y-smoke` above. `admin-access` declares `testDir: './tests/specs/admin'` and would otherwise collect any sibling spec added to that directory later and run it under the ADMIN storageState; and, symmetrically, a project without the stored session would run the admin spec unauthenticated, every admin route would 307 to the login form, and the run would report a confident clean nothing about a login page. That is the one direction in which this wiring can be silently wrong AND green.
   // =========================================================================
@@ -1050,7 +1060,7 @@ const BASE_PROJECTS: Array<Project> = [
     name: 'data-setup-admin-auth',
     testMatch: /admin-auth\.setup\.ts/,
     teardown: 'data-teardown-admin-access',
-    dependencies: ['voter-prefs-tracking']
+    dependencies: ['voter-research-hooks']
   },
   {
     name: 'data-teardown-admin-access',
@@ -1197,7 +1207,7 @@ if (process.env.PLAYWRIGHT_ANALYTICS_STANDALONE && process.env.TEST_WORKER_INDEX
 
 // Standalone analytics — OPT-IN (PLAYWRIGHT_ANALYTICS_STANDALONE), and refused without `--project` by the guard above.
 //
-// A short stand-alone form of the tail of the perm chain: the same dataset and the same four spec files the `voter-prefs-tracking` project runs (the tracking spec, the analytics privacy journey, the Global Privacy Control spec and the Contestant terms-tracking spec), behind a setup that depends on nothing. The project `analytics-consent-free` runs the consent-free spec behind the same setup. A single-project run therefore seeds one dataset and runs its spec files instead of pulling the whole perm chain, which is what makes it usable for a run repeated until it is understood, and for a run with the dev server in another consent mode.
+// A short stand-alone form of the tail of the perm chain: the same dataset, the four spec files the `voter-prefs-tracking` project runs (the tracking spec, the analytics privacy journey, the Global Privacy Control spec and the Contestant terms-tracking spec) and the spec of `voter-research-hooks`, behind a setup that depends on nothing. The project `analytics-consent-free` runs the two consent-free specs behind the same setup. The research-hooks specs write the settings row the other files read, so each project runs one test at a time. A single-project run therefore seeds one dataset and runs its spec files instead of pulling the whole perm chain, which is what makes it usable for a run repeated until it is understood, and for a run with the dev server in another consent mode.
 //
 // The setup and teardown projects point at the perm pair's own files, so the dataset, its prefix and its teardown accounting are the perm project's. They are kept out of `BASE_PROJECTS`, so the terminal closed-project node never waits for them.
 const ANALYTICS_STANDALONE_PROJECTS: Array<Project> = process.env.PLAYWRIGHT_ANALYTICS_STANDALONE
@@ -1217,17 +1227,19 @@ const ANALYTICS_STANDALONE_PROJECTS: Array<Project> = process.env.PLAYWRIGHT_ANA
         name: 'analytics-default-standalone',
         testDir: './tests/specs',
         testMatch:
-          /[\\/](voter[\\/](analytics-privacy|voter-prefs-tracking|analytics-gpc)|contestant[\\/]contestant-terms-tracking)\.spec\.ts$/,
+          /[\\/](voter[\\/](analytics-privacy|voter-prefs-tracking|analytics-gpc|voter-research-hooks)|contestant[\\/]contestant-terms-tracking)\.spec\.ts$/,
         fullyParallel: false,
+        workers: 1,
         use: { ...devices['Desktop Chrome'] },
         dependencies: ['data-setup-analytics-standalone']
       },
-      // analytics-consent-free — the consent-free spec, on the same dataset and setup. It needs the dev server in consent-free mode, which no other project of any run expects, so it is collected here only and never by the default run. Its first test checks the mode on the privacy page and fails by name without the prefix in the opt-in list of the docblock below.
+      // analytics-consent-free — the consent-free specs, the usage events and the research tracking id, on the same dataset and setup. They need the dev server in consent-free mode, which no other project of any run expects, so they are collected here only and never by the default run. The first test of each file checks the mode on the privacy page and fails by name without the prefix in the opt-in list of the docblock below.
       {
         name: 'analytics-consent-free',
         testDir: './tests/specs/voter',
-        testMatch: /voter-tracking-consent-free\.spec\.ts$/,
+        testMatch: /(voter-tracking-consent-free|voter-research-hooks-free)\.spec\.ts$/,
         fullyParallel: false,
+        workers: 1,
         use: { ...devices['Desktop Chrome'] },
         dependencies: ['data-setup-analytics-standalone']
       }
@@ -1307,14 +1319,14 @@ const VOICEOVER_PROJECTS: Array<Project> = process.env.PLAYWRIGHT_VOICEOVER
  *   - journey chains: data-setup-base -> voter-journey
  *     + data-setup-base -> data-setup-contestant-journey -> contestant-journey
  *     + data-setup-base -> data-setup-entity-selection -> contestant-entity-selection (which also waits for auth-setup)
- *   - perm-* family: a single sequential chain that runs strictly AFTER the journey leaves — its first setup (data-setup-perm-question-drafts) depends on [voter-journey, contestant-journey, contestant-entity-selection] among others, and every later perm setup chains off the previous perm spec. Each perm setup clobbers the app_settings JSONB singleton, so the family runs serially AND must not interleave with the base/journey chains on the shared single DB. The perm→journey dependency direction keeps opt-in --project runs pulling only base, never the perm family. Two links also register three users each and store a session for each user, which no other project reads. perm-organization-editing (after perm-org-matching) edits a confirmed organization, an unconfirmed organization and an unconfirmed candidate under its sessions. perm-unnominated-entities (after perm-organization-editing) edits a candidate and an organization with no nomination and a candidate with one under its own. A third link registers four users: perm-contestant-nominations (after perm-unnominated-entities, before the analytics setup) defines, changes and removes the nominations of a candidate and of a party under its sessions.
+ *   - perm-* family: a single sequential chain that runs strictly AFTER the journey leaves — its first setup (data-setup-perm-question-drafts) depends on [voter-journey, contestant-journey, contestant-entity-selection] among others, and every later perm setup chains off the previous perm spec. Each perm setup clobbers the app_settings JSONB singleton, so the family runs serially AND must not interleave with the base/journey chains on the shared single DB. The perm→journey dependency direction keeps opt-in --project runs pulling only base, never the perm family. Two links also register three users each and store a session for each user, which no other project reads. perm-organization-editing (after perm-small-ports) edits a confirmed organization, an unconfirmed organization and an unconfirmed candidate under its sessions. perm-unnominated-entities (after perm-organization-editing) edits a candidate and an organization with no nomination and a candidate with one under its own. A third link registers four users: perm-contestant-nominations (after perm-unnominated-entities, before the analytics setup) defines, changes and removes the nominations of a candidate and of a party under its sessions.
  *   - specialized projects that run BY DEFAULT and are opt-OUT via env: performance (disable with PLAYWRIGHT_NO_PERF) and the two-project a11y scan family, a11y-smoke + contestant-a11y-scan (both disabled together with PLAYWRIGHT_NO_A11Y). performance and a11y-smoke depend on `data-setup-base` (e2e/base dataset); contestant-a11y-scan additionally depends on `auth-setup`, because it scans candidate `(protected)` routes, and on `data-setup-entity-selection`, because three of its entries read the two sessions that setup stores.
  *   - OPT-IN projects (excluded from the default run): · visual-regression (PLAYWRIGHT_VISUAL) — opt-in because its PNG baselines are Linux/x86_64 captures that only reproduce on the CI runner image, not because it is broken: it is a BLOCKING job in .github/workflows/main.yaml.
  *       · translation-review-shots (PLAYWRIGHT_TRANSLATION_REVIEW_SHOTS) — phone-width screenshots of the entry flow in Finnish and Swedish and the measured label widths, for the native speakers' translation review; artefacts, not baselines. Run alone with `--project translation-review-shots`; the same variable makes the `locales:` tests of `perm-contestant-nominations` capture the nomination editor's steps.
  *       · voiceover-warmup, voiceover, voiceover-video-setup, voiceover-video-teardown, voiceover-video (PLAYWRIGHT_VOICEOVER) — the ranking question (`yarn test:e2e:voiceover`) and the video player (`yarn test:e2e:voiceover:video`) walked with the real VoiceOver in a headed WebKit, on a Mac set up with `yarn test:e2e:voiceover:setup`; the config refuses them in a run that does not name exactly one project.
  *       · perm-question-video-webkit (PLAYWRIGHT_WEBKIT) — WebKit evidence for the video player: the `perm-question-video` spec in Desktop Safari, after the Chromium project. CI only, because WebKit cannot be installed in every development environment; the `webkit-video` job in .github/workflows/main.yaml runs it alone with `--project perm-question-video-webkit`, and it blocks.
  *       · data-setup-analytics-standalone, data-teardown-analytics-standalone, analytics-default-standalone (PLAYWRIGHT_ANALYTICS_STANDALONE) — a short stand-alone form of the tail of the perm chain, for runs that must be repeated quickly and for runs in another consent mode; the config refuses them in a run that does not name its projects.
- *       · analytics-consent-free (PLAYWRIGHT_ANALYTICS_STANDALONE) — the consent-free spec, run alone with the dev server in consent-free mode, which the wrapper starts from the same environment: `PLAYWRIGHT_ANALYTICS_STANDALONE=1 ANALYTICS_PROVIDER=log ANALYTICS_CONSENT_MODE=free tests/scripts/e2e-run.sh --run-dir tests/e2e-runs/<new run name> --project analytics-consent-free`. The wrapper resets the database first, as it does by default.
+ *       · analytics-consent-free (PLAYWRIGHT_ANALYTICS_STANDALONE) — the consent-free specs, run alone with the dev server in consent-free mode, which the wrapper starts from the same environment: `PLAYWRIGHT_ANALYTICS_STANDALONE=1 ANALYTICS_PROVIDER=log ANALYTICS_CONSENT_MODE=free tests/scripts/e2e-run.sh --run-dir tests/e2e-runs/<new run name> --project analytics-consent-free`. The wrapper resets the database first, as it does by default.
  *   - the identity-provider projects, in the default run: bank-auth (depending on `data-setup-base`) calls `identity-callback` directly; data-setup-identity-provider -> contestant-identity-provider (with data-teardown-identity-provider) walks the browser through the mock OIDC issuer, at the tail of the perm chain. `tests/scripts/e2e-run.sh` starts that issuer, serves `identity-callback` with the identity provider's test environment, gives the dev server the same environment and restores the shared stack afterwards; a server started without that environment fails these specs.
  *   - auth-service-contract: an API-only project in the default run, with no dependency and no stored session. It observes the running auth service refuse to create a user for an unauthenticated caller.
  *   - invitation-contract: an API-only project in the default run, depending on `data-setup-base` and with no stored session. It observes the server contract of invitations on the two rows the base dataset reserves for it.

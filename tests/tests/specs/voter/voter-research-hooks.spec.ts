@@ -1,21 +1,25 @@
 /**
- * @file 228-research-hooks.throwaway.spec.ts — a throwaway browser proof of the research hooks in the default (consent-gated) mode: test conditions, the research tracking id and the results preview's events. Run once and parked for Phase 229 to adopt or discard.
+ * @file voter-research-hooks.spec.ts — the research hooks in the default (consent-gated) mode: test conditions, the research tracking id and the results preview's events.
  *
- * Runs under `analytics-default-standalone` (dataset `perm-analytics-tracking`, provider `log`) through an uncommitted widening of that project's `testMatch` with `workers: 1`, with the run prefixed `PLAYWRIGHT_ANALYTICS_STANDALONE=1`. Each test writes its settings over the seeded row with the service client and restores the row `beforeAll` read, whole, in `finally`. Each test has a fresh browser context, whose relay batches are captured from before its first navigation. The tests do not run in series: a failing test does not keep the later ones from running.
+ * Runs on the `perm-analytics-tracking` dataset in the project `voter-research-hooks`, after `voter-prefs-tracking`, and in the stand-alone project `analytics-default-standalone`. The dataset has one Likert-5 opinion question and two candidates.
  *
- * The dataset has one Likert-5 opinion question and two candidates. The test condition `B` turns on the front page's steps, `frontPage.skipIntro` and the results preview (all off in the seeded row). The start link's target is the variant's mark in the server-rendered HTML; the steps list renders only once the data root holds the elections, which happens in the browser, so it is the mark after hydration; the preview is the mark on the question page.
+ * The test condition `B` turns on the front page's steps, `frontPage.skipIntro` and the results preview, all off in the seeded settings. The start link's target is the variant's mark in the server-rendered HTML. The steps list renders only once the data root holds the elections, which happens in the browser, so it is the mark after hydration. The preview is the mark on the question page.
  *
- * What it proves:
- * 1. Without parameters the tab stores neither research key, no batch carries a research field and the device holds only allow-listed state (the control).
- * 2. `?testCondition=B` applies the variant in the server-rendered HTML (the start link skips the intro) and after hydration (the steps show), keeps the condition for the tab, shows the variant's preview after a client navigation and puts `testCondition: 'B'` on every event batch after consent.
- * 3. `?trackingId=r_1` goes on every event batch after consent and never on a pageview-only batch, which before consent is the only kind sent.
- * 4. Both survive a reload of the tab without parameters.
- * 5. An unknown condition keeps the stored one, and a malformed tracking id (`a b`, 65 characters) is ignored.
- * 6. The survey link carries the tracking id and the visit id.
- * 7. The privacy page names the condition and the tracking id, and passes axe.
- * 8. The results preview sends no `resultsPreview_shown` while closed at the threshold, `open {voter}` and one `shown {answerCount}` when the voter opens it, `close`, an `entity {entityType, score}` with exactly those keys from a chip, and `open {auto}` once when it opens by itself.
+ * What it pins:
+ * - Without parameters the tab stores neither research key, no batch carries a research field and the device holds only allow-listed state.
+ * - `?testCondition=B` applies the variant in the server-rendered HTML (the start link skips the intro) and after hydration (the steps show), keeps the condition for the tab, shows the variant's preview after a client navigation and puts `testCondition: 'B'` on every event batch after consent.
+ * - `?trackingId=r_1` goes on every event batch after consent and never on a pageview-only batch, which before consent is the only kind sent.
+ * - Both survive a reload of the tab without parameters.
+ * - An unknown condition keeps the stored one, and a malformed tracking id (`a b`, 65 characters) is ignored.
+ * - The survey link carries the tracking id and the visit id.
+ * - The privacy page names the condition and the tracking id, and passes axe.
+ * - The results preview sends nothing while closed at the threshold, `resultsPreview_open {voter}` and one `resultsPreview_shown {answerCount}` when the voter opens it, `resultsPreview_close`, a `resultsPreview_entity` with exactly `entityType` and `score` from a chip, and `resultsPreview_open {auto}` once when it opens by itself.
  *
- * Rigidity contract: every assertion is HARD.
+ * Batches are captured from before a test's first navigation and awaited with `flushUntil`.
+ *
+ * Restore: every test writes its settings over the seeded row and puts back, in `finally`, the whole row `beforeAll` read. `beforeAll` writes nothing, so a worker started after a failure reads the same state. The row is shared with the other files of the stand-alone project, so both projects run in one worker. Each test has a fresh browser context.
+ *
+ * Rigidity contract: every assertion is HARD — no soft expectations, no try/catch wrapping an expectation, no catch fallbacks on a promise.
  */
 
 import { expect, test } from '@playwright/test';
@@ -36,24 +40,31 @@ import { testIds } from '../../utils/testIds';
 import { walkVoterStages } from '../../utils/voterNavigation';
 import type { Locator, Page } from '@playwright/test';
 import type { CapturedRelayEvent, RelayBatch, RelayCaptureFixture } from '../../fixtures/shared/relayCapture.fixture';
+import type { RawAxeRoute } from '../../utils/axeScan';
 
 const CONDITION_KEY = 'appContext-testCondition';
 const TRACKING_KEY = 'appContext-trackingId';
 const TRACKING_ID = 'r_1';
-const STEPS = 'voter-home-steps';
 const SURVEY_TEMPLATE = 'https://survey.example/?s={sessionId}&t={trackingId}';
 
 type Settings = Record<string, unknown>;
+
+const PRIVACY_SCAN: RawAxeRoute = {
+  name: 'privacy-research',
+  fixture: 'raw',
+  routeId: 'Privacy',
+  contentTestId: testIds.voter.privacy.trackingId
+};
 
 /** The start link of the default front page, which leads to the intro; the variant's `frontPage.skipIntro` leads past it. */
 const INTRO_HREF = /\/intro$/;
 
 /** The `href` of the front page's start link in a server-rendered document. */
 function startHrefIn(html: string): string | undefined {
-  return /href="([^"]*)"[^>]*data-testid="voter-home-start"/.exec(html)?.[1];
+  return new RegExp(`href="([^"]*)"[^>]*data-testid="${testIds.voter.home.startButton}"`).exec(html)?.[1];
 }
 
-/** The test conditions every test but the control and the preview test writes. */
+/** The test conditions every test but the preview test writes. */
 const CONDITIONS: Settings = {
   testConditions: {
     B: {
@@ -63,9 +74,9 @@ const CONDITIONS: Settings = {
   }
 };
 
-const strip = (page: Page): Locator => page.getByTestId('voter-questions-preview');
-const toggle = (page: Page): Locator => page.getByTestId('voter-questions-preview-toggle');
-const chips = (page: Page): Locator => page.getByTestId('voter-questions-preview-chip');
+const strip = (page: Page): Locator => page.getByTestId(testIds.voter.questions.preview);
+const toggle = (page: Page): Locator => page.getByTestId(testIds.voter.questions.previewToggle);
+const chips = (page: Page): Locator => page.getByTestId(testIds.voter.questions.previewChip);
 
 function isObject(value: unknown): value is Settings {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -165,14 +176,14 @@ function previewEvents(capture: RelayCaptureFixture): Array<string> {
     .map((event) => `${event.name} ${JSON.stringify(attributesOf(event))}`);
 }
 
-test.describe('228 throwaway: research hooks (gated)', () => {
+test.describe('research hooks: test conditions, tracking id and preview events', () => {
   let client: SupabaseAdminClient;
   let seeded: Settings;
 
   test.beforeAll(async () => {
     client = new SupabaseAdminClient();
     const settings = await client.getAppSettings();
-    if (!settings) throw new Error('228 throwaway: the project has no settings row');
+    if (!settings) throw new Error('voter-research-hooks: the project has no settings row');
     seeded = settings;
   });
 
@@ -186,12 +197,12 @@ test.describe('228 throwaway: research hooks (gated)', () => {
     await client.replaceAppSettings(seeded);
   }
 
-  test('1. without parameters nothing is stored and no batch carries a research field', async ({ context, page }) => {
+  test('without parameters nothing is stored and no batch carries a research field', async ({ context, page }) => {
     const capture = createRelayCapture(context);
     try {
       await write(CONDITIONS);
       await openAndGrant(page, '/en/');
-      await expect(page.getByTestId(STEPS)).toHaveCount(0);
+      await expect(page.getByTestId(testIds.voter.home.steps)).toHaveCount(0);
       await openAndCloseMenu(page);
       await startToQuestion(page);
       await page.getByTestId(testIds.voter.questions.answerOption).first().click();
@@ -211,7 +222,7 @@ test.describe('228 throwaway: research hooks (gated)', () => {
     }
   });
 
-  test('2. a test condition applies its variant and goes on the event batches', async ({ context, page }) => {
+  test('a test condition applies its variant and goes on the event batches', async ({ context, page }) => {
     const capture = createRelayCapture(context);
     try {
       await write(CONDITIONS);
@@ -228,7 +239,7 @@ test.describe('228 throwaway: research hooks (gated)', () => {
 
       // The consent prompt opens on mount, so its close proves the page has hydrated.
       await openAndGrant(page, '/en/?testCondition=B');
-      await expect(page.getByTestId(STEPS)).toBeVisible();
+      await expect(page.getByTestId(testIds.voter.home.steps)).toBeVisible();
       await expect(page.getByTestId(testIds.voter.home.startButton)).not.toHaveAttribute('href', INTRO_HREF);
       await expectStored(page, CONDITION_KEY, '"B"');
 
@@ -253,7 +264,7 @@ test.describe('228 throwaway: research hooks (gated)', () => {
     }
   });
 
-  test('3. a tracking id goes on the event batches and never on a pageview-only batch', async ({ context, page }) => {
+  test('a tracking id goes on the event batches and never on a pageview-only batch', async ({ context, page }) => {
     const capture = createRelayCapture(context);
     try {
       await write(CONDITIONS);
@@ -290,7 +301,7 @@ test.describe('228 throwaway: research hooks (gated)', () => {
     }
   });
 
-  test('4. the condition and the tracking id survive a reload in the tab', async ({ context, page }) => {
+  test('the condition and the tracking id survive a reload in the tab', async ({ context, page }) => {
     const capture = createRelayCapture(context);
     try {
       await write(CONDITIONS);
@@ -300,7 +311,10 @@ test.describe('228 throwaway: research hooks (gated)', () => {
 
       await page.goto('/en/');
       await waitForNavigationFocusReset(page, { timeout: TIMEOUTS.page });
-      await expect(page.getByTestId(STEPS), 'the stored condition is not applied after the reload').toBeVisible({
+      await expect(
+        page.getByTestId(testIds.voter.home.steps),
+        'the stored condition is not applied after the reload'
+      ).toBeVisible({
         timeout: TIMEOUTS.slowPage
       });
       capture.clear();
@@ -317,7 +331,7 @@ test.describe('228 throwaway: research hooks (gated)', () => {
     }
   });
 
-  test('5. an unknown condition keeps the stored one and a malformed tracking id is ignored', async ({
+  test('an unknown condition keeps the stored one and a malformed tracking id is ignored', async ({
     context,
     page
   }) => {
@@ -334,7 +348,7 @@ test.describe('228 throwaway: research hooks (gated)', () => {
       await waitForNavigationFocusReset(page, { timeout: TIMEOUTS.page });
       expect(await sessionValue(page, CONDITION_KEY)).toBe('"B"');
       expect(await sessionValue(page, TRACKING_KEY)).toBe(`"${TRACKING_ID}"`);
-      await expect(page.getByTestId(STEPS), 'the stored condition is not applied').toBeVisible({
+      await expect(page.getByTestId(testIds.voter.home.steps), 'the stored condition is not applied').toBeVisible({
         timeout: TIMEOUTS.slowPage
       });
 
@@ -350,11 +364,11 @@ test.describe('228 throwaway: research hooks (gated)', () => {
     }
   });
 
-  test('6. the survey link carries the tracking id and the visit id', async ({ page }) => {
+  test('the survey link carries the tracking id and the visit id', async ({ page }) => {
     try {
       await write({ ...CONDITIONS, survey: { linkTemplate: SURVEY_TEMPLATE, showIn: ['frontpage'] } });
       await openAndGrant(page, `/en/?trackingId=${TRACKING_ID}`);
-      const button = page.getByTestId('survey-button');
+      const button = page.getByTestId(testIds.shared.surveyButton);
       await expect(button).toBeVisible({ timeout: TIMEOUTS.slowPage });
       await expect(button).toHaveAttribute('href', /&t=r_1$/, { timeout: TIMEOUTS.slowPage });
       const href = await button.getAttribute('href');
@@ -367,30 +381,20 @@ test.describe('228 throwaway: research hooks (gated)', () => {
     }
   });
 
-  test('7. the privacy page names the condition and the tracking id', async ({ page }, testInfo) => {
+  test('the privacy page names the condition and the tracking id', async ({ page }, testInfo) => {
     try {
       await write(CONDITIONS);
       await openAndGrant(page, `/en/privacy?testCondition=B&trackingId=${TRACKING_ID}`);
       await expect(page.getByTestId(testIds.voter.privacy.content)).toBeVisible({ timeout: TIMEOUTS.slowPage });
-      await expect(page.getByTestId('voter-privacy-test-condition')).toBeVisible({ timeout: TIMEOUTS.slowPage });
-      await expect(page.getByTestId('voter-privacy-tracking-id')).toBeVisible({ timeout: TIMEOUTS.slowPage });
-      await assertAxeScan(
-        page,
-        {
-          name: '228-privacy-research',
-          fixture: 'raw',
-          routeId: 'Privacy',
-          contentTestId: 'voter-privacy-tracking-id'
-        },
-        testInfo,
-        '228-privacy-research'
-      );
+      await expect(page.getByTestId(testIds.voter.privacy.testCondition)).toBeVisible({ timeout: TIMEOUTS.slowPage });
+      await expect(page.getByTestId(testIds.voter.privacy.trackingId)).toBeVisible({ timeout: TIMEOUTS.slowPage });
+      await assertAxeScan(page, PRIVACY_SCAN, testInfo, PRIVACY_SCAN.name);
     } finally {
       await restore();
     }
   });
 
-  test('8. the results preview sends shown, open, close and entity events', async ({ browser, context, page }) => {
+  test('the results preview sends shown, open, close and entity events', async ({ browser, context, page }) => {
     const capture = createRelayCapture(context);
     const preview = { enabled: true, minAnswers: 1, initiallyOpen: false };
     try {
@@ -416,7 +420,6 @@ test.describe('228 throwaway: research hooks (gated)', () => {
       await flushUntil(page, () => captured(capture, 'resultsPreview_entity'), 'resultsPreview_entity was not sent');
 
       const events = previewEvents(capture);
-      console.log(`228 throwaway preview events (voter): ${JSON.stringify(events)}`);
       expect(events.slice(0, 4)).toStrictEqual([
         'resultsPreview_open {"trigger":"voter"}',
         'resultsPreview_shown {"answerCount":1}',
@@ -451,7 +454,6 @@ test.describe('228 throwaway: research hooks (gated)', () => {
         await openAndCloseMenu(autoPage);
         await flushUntil(autoPage, () => captured(autoCapture, 'menu_open'), 'the menu_open event was not sent');
         const autoEvents = previewEvents(autoCapture);
-        console.log(`228 throwaway preview events (auto): ${JSON.stringify(autoEvents)}`);
         expect(autoEvents).toStrictEqual([
           'resultsPreview_open {"trigger":"auto"}',
           'resultsPreview_shown {"answerCount":1}'

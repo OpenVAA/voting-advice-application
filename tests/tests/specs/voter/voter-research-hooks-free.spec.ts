@@ -1,15 +1,19 @@
 /**
- * @file 228-research-hooks-free.throwaway.spec.ts — a throwaway browser proof of the research tracking id in consent-free mode, the approved exception that a sensitive event carries the tracking id while it carries no visit id. Run once and parked for Phase 229 to adopt or discard.
+ * @file voter-research-hooks-free.spec.ts — the research tracking id in consent-free mode, where a sensitive event carries the tracking id although it carries no visit id.
  *
- * Runs under `analytics-consent-free` (dataset `perm-analytics-tracking`) through an uncommitted widening of that project's `testMatch` with `workers: 1`, with the run prefixed `PLAYWRIGHT_ANALYTICS_STANDALONE=1 ANALYTICS_PROVIDER=log ANALYTICS_CONSENT_MODE=free`. The last test writes its settings over the seeded row with the service client and restores the row `beforeAll` read, whole, in `finally`. Each test has a fresh browser context, whose relay batches are captured from before its first navigation.
+ * Runs on the `perm-analytics-tracking` dataset in the opt-in project `analytics-consent-free`, with the dev server started under the prefix `PLAYWRIGHT_ANALYTICS_STANDALONE=1 ANALYTICS_PROVIDER=log ANALYTICS_CONSENT_MODE=free`. The first test checks the mode on the privacy page and fails with a message that names the variables when the server is in another mode.
  *
- * What it proves:
- * 1. A sensitive `answer` travels in a batch carrying the tracking id, and has no visit id. The log provider's record of it, in the dev server log, holds `openvaa.trackingId` and no `session.id`.
- * 2. A non-sensitive event carries the visit id and travels in a batch carrying the tracking id.
- * 3. A pageview-only batch carries neither research field (the control).
- * 4. The preview's `resultsPreview_entity` travels in a batch carrying the tracking id, and has no visit id.
+ * What it pins:
+ * - A sensitive `answer` travels in a batch carrying the tracking id, and has no visit id. The log provider's record of it, in the dev server log, holds `openvaa.trackingId` and no `session.id`.
+ * - A non-sensitive event carries the visit id and travels in a batch carrying the tracking id.
+ * - A pageview-only batch carries neither research field.
+ * - The preview's `resultsPreview_entity` travels in a batch carrying the tracking id, and has no visit id.
  *
- * Rigidity contract: every assertion is HARD.
+ * Batches are captured from before a test's first navigation and awaited with `flushUntil`.
+ *
+ * Restore: the test that writes the settings puts back, in `finally`, the whole row `beforeAll` read. The row is shared with the project's other file, so the project runs in one worker. Each test has a fresh browser context.
+ *
+ * Rigidity contract: every assertion is HARD — no soft expectations, no try/catch wrapping an expectation, no catch fallbacks on a promise.
  */
 
 import fs from 'node:fs';
@@ -79,18 +83,18 @@ function logRecords(name: string): Array<{ msg: string; attributes: Settings }> 
     .map((line) => JSON.parse(line.slice(line.indexOf('{'))) as { msg: string; attributes: Settings });
 }
 
-test.describe('228 throwaway: research hooks (consent-free)', () => {
+test.describe('research hooks in consent-free mode', () => {
   let client: SupabaseAdminClient;
   let seeded: Settings;
 
   test.beforeAll(async () => {
     client = new SupabaseAdminClient();
     const settings = await client.getAppSettings();
-    if (!settings) throw new Error('228 throwaway: the project has no settings row');
+    if (!settings) throw new Error('voter-research-hooks-free: the project has no settings row');
     seeded = settings;
   });
 
-  test('1. a sensitive event carries the tracking id and no visit id', async ({ context, page }) => {
+  test('a sensitive event carries the tracking id and no visit id', async ({ context, page }) => {
     const capture = createRelayCapture(context);
     // The mode precondition, before any click a consent prompt could cover.
     await page.goto('/en/privacy');
@@ -110,14 +114,13 @@ test.describe('228 throwaway: research hooks (consent-free)', () => {
     // End to end: the relay's record of the answer, as the log provider writes it.
     await expect.poll(() => logRecords('answer').length, { timeout: TIMEOUTS.slowPage }).toBeGreaterThan(0);
     const records = logRecords('answer');
-    console.log(`228 throwaway log record (answer): ${JSON.stringify(records[0])}`);
     expect(records.map((record) => record.attributes['openvaa.trackingId'])).toStrictEqual(
       records.map(() => RUN_TRACKING_ID)
     );
     expect(records.filter((record) => 'session.id' in record.attributes)).toStrictEqual([]);
   });
 
-  test('2. a non-sensitive event carries the visit id and the tracking id', async ({ context, page }) => {
+  test('a non-sensitive event carries the visit id and the tracking id', async ({ context, page }) => {
     const capture = createRelayCapture(context);
     await openHome(page);
     const navMenu = createNavMenu(page);
@@ -130,7 +133,7 @@ test.describe('228 throwaway: research hooks (consent-free)', () => {
     expect(menus.map(({ event }) => isUuidV7(visitIdOf(event)))).toStrictEqual(menus.map(() => true));
   });
 
-  test('3. a pageview-only batch carries neither research field', async ({ context, page }) => {
+  test('a pageview-only batch carries neither research field', async ({ context, page }) => {
     const capture = createRelayCapture(context);
     await openHome(page);
     await flushUntil(
@@ -139,11 +142,10 @@ test.describe('228 throwaway: research hooks (consent-free)', () => {
       'no pageview-only batch was sent'
     );
     const pageviewOnly = capture.getBatches().filter((batch) => batch.events.every((e) => e.name === 'pageview'));
-    console.log(`228 throwaway pageview-only batch: ${JSON.stringify(pageviewOnly[0])}`);
     expect(pageviewOnly.map(researchFields)).toStrictEqual(pageviewOnly.map(() => ({})));
   });
 
-  test('4. the preview entity event carries the tracking id and no visit id', async ({ context, page }) => {
+  test('the preview entity event carries the tracking id and no visit id', async ({ context, page }) => {
     const capture = createRelayCapture(context);
     try {
       await client.replaceAppSettings({
@@ -157,14 +159,13 @@ test.describe('228 throwaway: research hooks (consent-free)', () => {
       await openHome(page);
       await startToQuestion(page);
       await page.getByTestId(testIds.voter.questions.answerOption).first().click();
-      await page.getByTestId('voter-questions-preview-toggle').click();
-      const chip = page.getByTestId('voter-questions-preview-chip').first();
+      await page.getByTestId(testIds.voter.questions.previewToggle).click();
+      const chip = page.getByTestId(testIds.voter.questions.previewChip).first();
       await expect(chip).toBeVisible({ timeout: TIMEOUTS.slowPage });
       await chip.click();
       await flushUntil(page, () => captured(capture, 'resultsPreview_entity'), 'resultsPreview_entity was not sent');
 
       const entities = batchesWith(capture, 'resultsPreview_entity');
-      console.log(`228 throwaway entity batch: ${JSON.stringify(entities[0].batch)}`);
       expect(entities.map(({ batch }) => batch.trackingId)).toStrictEqual(entities.map(() => RUN_TRACKING_ID));
       expect(entities.map(({ event }) => hasVisitId(event))).toStrictEqual(entities.map(() => false));
     } finally {
