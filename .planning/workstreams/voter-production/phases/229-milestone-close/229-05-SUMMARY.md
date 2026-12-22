@@ -128,3 +128,13 @@ Not run: the complete set and the visual baselines, which are plan 10's.
 **3.** The 11 rows of 229-VALIDATION are filled in this summary's commit, because they name the run of record.
 
 ## Self-Check: PASSED
+
+## Follow-up after the plan: the chosen question weight (357198e415)
+
+Found when the hover fix cc8716c4f6 was checked. `QuestionWeightInput` put `btn-ghost` and, for the chosen weight, `btn-primary` on one element.
+
+- **From cc8716c4f6:** under the pointer the chosen weight had its white label on `base-300`, 1.24:1 (9.42:1 before).
+- **Since phase 225:** at rest the ghost style made the chosen weight transparent, so the text colour alone marked it, against 225-UI-SPEC. The outline was missing too, because the theme sets `--border: 0px`.
+- **Fix:** `btn-ghost` applies to the unchosen weights alone, and the control has a border. Chosen, in light: 8.33:1 at rest, 9.42:1 hovered; in dark 6.16:1 and 5.15:1.
+- **Test:** weights test 2 (row 225-2) asserts the fill and scans the control with the pointer on the chosen weight. No test is added, so the counts stay.
+- **Runs (isolated):** `229-05-red-weight-fill` fails at the fill, `229-05-red-weight-hover` at axe's `color-contrast` (1.24), with the fill assertions taken out for that run alone; `229-05-iso-weight-fix` 7 of 7. The run of record is plan 06's chain, which holds `perm-question-weights`.
