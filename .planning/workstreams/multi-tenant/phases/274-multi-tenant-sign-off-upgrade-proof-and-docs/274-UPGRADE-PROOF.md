@@ -195,12 +195,12 @@ The comparison printed one `UNLISTED` line; per S4 ★ (a) and step 5 of the pla
 
 | Item | Observed here | Result |
 |---|---|---|
-| A1 contact support | yes: `/contestant/help` `mailto` 2→1, contact button 1→0, form 0→1; `/contestant/login`, `/admin/login` contact entry 0→1 | as listed |
+| A1 contact support | yes: `/contestant/help` `mailto` 2→1, contact button 1→0, form 0→1; `/contestant/login`, `/admin/login` contact entry 0→1 | the changes as listed; A1's expected `mailto` 0 on the two login pages was wrong: it is 1 at both trees (the shared footer's link, unchanged) |
 | A2 locale prefixes | `/en/` and `/fi/`: 308 trailing-slash at both trees (equal); supplementary: `/en` 307 → `/` at both trees, `/da`, `/fr` 200 → 307 | listed change; see Finding 2 |
 | A3 static keys | not observable (build-time; 274-04's overlay build) | — |
 | A4 logo | not observed | — |
 | A5 analytics stamping | not observable (`ANALYTICS_PROVIDER=log`, no provider that sends) | — |
-| A6 edge log lines | yes: one text form → a JSON `call` line (`project` = fresh id), a JSON `mail` line, the `[api-keys]` text line | as listed |
+| A6 edge log lines | yes: one text form → a JSON `call` line (`project` = fresh id), a JSON `mail` line, the `[api-keys]` text line | the `call` and `mail` lines as listed; A6's "every line is one JSON object" was wrong: the shared key reader's `[api-keys]` line is text at both trees |
 | A7 mail From and Reply-To | yes: `mail.json` equal | equal, as required |
 | A8 archived feedback | not reachable (project active) | — |
 | A9 schema additions | yes: both `*-added.json` at A9's values; `project_domains` present, 0 rows; `support_tickets` 0 rows | as listed |
@@ -231,5 +231,7 @@ The deployment guide's § Upgrading a single-project deployment says "only its d
 ## Verdict
 
 **CLOSE-03 is proven locally, with amendment A2a accepted by the operator after the observation.** Nothing was set for the frontend or the functions (both files byte-equal), `project_domains` holds 0 rows, single mode serves the project on any host, the functions serve the deployment's project, v2.21's rows and settings are unchanged, and every other difference was on the list fixed beforehand. Not shown here: the hosted upgrade (`274-HUMAN-UAT.md` item 1) and § "What a local proof cannot show".
+
+**How much `compare.sh` checks (read after the phase verification, 2026-12-22).** Its A1, A6 and A12 rules accept any changed value in their columns or file, so exit 0 alone does not prove those values. They were read by hand here and by the verifier, and hold but for the two wrong predictions in the item table.
 
 `tmp/274-upgrade/` was deleted on 2026-12-22, its hashes being recorded above.

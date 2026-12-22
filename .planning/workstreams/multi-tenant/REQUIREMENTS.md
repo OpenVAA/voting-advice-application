@@ -345,7 +345,7 @@ AUDIT § 11.
 
   The `database`, `components` and Edge Function skill text that this milestone changes is updated in the same commits.
 
-  Done in Phase 274: 274-03 (guide, upgrade passage, `components` skill), 274-04 (`database` skill counts), 274-07 (two upgrade differences named).
+  Done in Phase 274: 274-03 (guide, upgrade passage, `components` skill), 274-04 (`database` skill counts), 274-07 (two upgrade differences named); after the verification, the `database` skill's Edge Function text (served-project decision, variables per function).
 - [x] **CLOSE-02**: A full E2E run is green in `single` mode against the last full run with the summed deltas. The two-project `host`-mode spec is green.
 
   Done in Phase 274: 274-02 (the four specs made canonical), 274-06 (`274-full`, 1199/1199, on the database upgraded from v2.21; operator answer S5 of 2026-12-21), 274-07 (`274-07-two-project-isolation-2`, 8/8). No rebase (S1).
