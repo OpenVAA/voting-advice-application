@@ -124,6 +124,36 @@ export async function assertAxeGates(
 }
 
 /**
+ * Assert the text contrast inside an open modal dialog, which a scan of the page leaves undecided.
+ *
+ * The modal's backdrop is a transparent close button laid over the whole dialog, and axe does not judge the contrast of text under another element: it reports every text of the dialog as `incomplete`, which {@link assertAxeGates} does not read. This check hides that layer while axe reads the colours, and then shows it again. It asserts that no text fails, and that at least one was judged.
+ *
+ * It adds to {@link assertAxeScan} and does not replace it.
+ *
+ * @param page - The page with the dialog open and settled.
+ * @param dialogTestId - The test id of the `<dialog>` element.
+ */
+export async function assertModalContrast(page: Page, dialogTestId: string): Promise<void> {
+  const backdrop = await page.addStyleTag({
+    content: `[data-testid="${dialogTestId}"] .modal-backdrop { visibility: hidden !important; }`
+  });
+  const results = await new AxeBuilder({ page })
+    .include(`[data-testid="${dialogTestId}"]`)
+    .withRules(['color-contrast'])
+    .analyze();
+  await backdrop.evaluate((element: Element) => element.remove());
+
+  const failing = results.violations.flatMap(({ nodes }) =>
+    nodes.map(({ html, failureSummary }) => ({ html, failureSummary }))
+  );
+  expect(failing, 'text in the dialog with too little contrast').toEqual([]);
+  expect(
+    results.passes.flatMap(({ nodes }) => nodes).length,
+    'texts of the dialog whose contrast was judged'
+  ).toBeGreaterThan(0);
+}
+
+/**
  * Assert the page is GENUINELY dark — the whole document, not just the parts that happened to re-render.
  *
  * ## Why this is not just `emulateMedia` + trust

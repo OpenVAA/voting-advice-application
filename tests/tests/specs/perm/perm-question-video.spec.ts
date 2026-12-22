@@ -24,7 +24,7 @@
  *
  *  7. CAPTIONS (unauthenticated). q1 stores an English VTT and a Finnish SRT file. The player draws the captions itself, in the file's language: Finnish under `/fi/`, the default locale's English under `/sv/`, which has no file. A hostile cue is shown as text, the native track stays `hidden`, and the transcript is built from the same cues.
  *
- *  8. CAPTION SETTINGS (unauthenticated). The settings button in the controls opens the settings dialog by keyboard and returns focus on Escape; a chosen caption size, colour and background apply to the drawn cue at once, the colour and the playback speed outlast a reload and reach the next video but never the waiting loop, and under `prefers-contrast: more` the background is solid. At 2× an eight-second clip with one cue per second shows, at four paused points, the cue for the video's current time. axe finds nothing with the captions showing and with the dialog open, in light and in dark. On a phone with captions at 200% every control is drawn above the caption layer.
+ *  8. CAPTION SETTINGS (unauthenticated). The settings button in the controls opens the settings dialog by keyboard and returns focus on Escape; a chosen caption size, colour and background apply to the drawn cue at once, the colour and the playback speed outlast a reload and reach the next video but never the waiting loop, and under `prefers-contrast: more` the background is solid. At 2× an eight-second clip with one cue per second shows, at four paused points, the cue for the video's current time. axe finds nothing with the captions showing and with the dialog open, in light and in dark, the text contrast of the dialog included. On a phone with captions at 200% every control is drawn above the caption layer.
  *
  *  9. FULLSCREEN (unauthenticated). The fullscreen button puts the player box itself in fullscreen, where the app's captions stay drawn, and leaves it again. On an iPhone, emulated by an init script that removes the element Fullscreen API and stubs `webkitEnterFullscreen`, the native track is `showing` when native fullscreen starts and the app's caption layer hides; both return when it ends.
  *
@@ -42,7 +42,7 @@ import { createContestantQuestionsOverviewPage } from '../../fixtures/contestant
 import { createVideoReader, serveVideoMedia } from '../../fixtures/shared/video.fixture';
 import { walkUntilQuestionsIntro } from '../../fixtures/voter/voter-journey.fixture';
 import { waitForNavigationFocusReset } from '../../helpers';
-import { assertAxeScan, assertDarkThemeApplied } from '../../utils/axeScan';
+import { assertAxeScan, assertDarkThemeApplied, assertModalContrast } from '../../utils/axeScan';
 import { buildRoute } from '../../utils/buildRoute';
 import { messageOf } from '../../utils/messages';
 import { attachFullPage } from '../../utils/pageScreenshot';
@@ -1276,6 +1276,7 @@ async function assertCaptionsAndSettingsScan(
     testInfo,
     `video-settings${suffix}`
   );
+  await assertModalContrast(page, testIds.shared.videoSettings);
 }
 
 // Each test walks its own fresh page, so the stored preferences start from the defaults in every test and a failure in one does not skip the others.

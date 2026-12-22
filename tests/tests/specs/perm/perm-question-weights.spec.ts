@@ -4,7 +4,7 @@
  * Runs on `perm-question-weights`, whose setup seeds the `perm-question-weights` template: two Likert-5 opinion questions in one category and two candidates who both answer the median `3`, with weights off. With the voter at Q1 = 3 and Q2 = 5 a candidate matches 75 % at default weights, 67 % with Q2 at 2× and 83 % with Q2 at 0.5×, and its one category submatch equals the overall score.
  *
  * What it pins:
- * - With weights off the answer choices are a radiogroup named by the question; ArrowRight checks the next choice and saves it without leaving the question; Enter then advances.
+ * - With weights off the answer choices are a radiogroup named by the question; ArrowRight checks the next choice and saves it without leaving the question, and the focused choice shows an outline; Enter then advances.
  * - With `half-normal-double` the intro lists the importance step; the weight control is a group named Importance whose radios are `0.5×`, `1×` and `2×`, each described by its weight; ArrowRight changes the weight without leaving the question, and the chosen weight is filled and passes axe with the pointer on it. Neither a click, Enter nor ArrowRight on a choice advances, ArrowRight still saves the choice it checks, and Next advances.
  * - The candidate's overall score and its category submatch follow Q2's weight: 75 %, 67 %, 83 %.
  * - The entity page shows `2×` under Q2 and no weight under Q1.
@@ -28,6 +28,7 @@ import { createEntityDetails } from '../../fixtures/voter/entityDetails.fixture'
 import { createResultsPage } from '../../fixtures/voter/resultsPage.fixture';
 import { assertAxeScan } from '../../utils/axeScan';
 import { buildRoute } from '../../utils/buildRoute';
+import { expectFocusOutline } from '../../utils/keyboardWalk';
 import { attachFullPage } from '../../utils/pageScreenshot';
 import { NARROW_PHONE, phoneUse } from '../../utils/phoneViewports';
 import { SupabaseAdminClient } from '../../utils/supabaseAdminClient';
@@ -191,6 +192,7 @@ test.describe('perm-question-weights: question weights and answering by keyboard
     await page.keyboard.press('ArrowRight');
     await expect(radios.nth(1)).toBeChecked();
     await expect(radios.nth(1)).toBeFocused();
+    await expectFocusOutline(radios.nth(1), 'the focused choice');
     await expectStillOn(page, q1Url);
 
     await page.reload();

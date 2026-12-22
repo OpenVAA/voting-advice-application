@@ -44,7 +44,7 @@ function describeFocused(page: Page): Promise<string> {
 }
 
 /**
- * Assert that `drawn` lies within the viewport and shows a focus outline that no ancestor cuts off.
+ * Assert that `drawn` lies within the viewport and shows a focus outline that no ancestor cuts off, with a contrast of at least 3:1 to the background it is drawn on.
  *
  * @param drawn - The element that draws the outline: the focused one, or the one that draws it on its behalf.
  * @param what - What the element is, for the failure message.
@@ -69,11 +69,33 @@ export async function expectFocusOutline(drawn: Locator, what: string): Promise<
       for (const [side, beyond] of Object.entries(sides))
         if (beyond > 0.5) cutBy.push(`${side} by <${node.tagName.toLowerCase()} role="${node.getAttribute('role')}">`);
     }
-    return { drawn: outlineStyle !== 'none' && width > 0, outlineColor, cutBy };
+
+    // A canvas turns a colour of any notation into the sRGB bytes that are painted.
+    const canvas = document.createElement('canvas');
+    canvas.width = canvas.height = 1;
+    const context = canvas.getContext('2d', { willReadFrequently: true })!;
+    const luminanceOf = (...layers: Array<string>): number => {
+      context.clearRect(0, 0, 1, 1);
+      for (const colour of layers) {
+        context.fillStyle = colour;
+        context.fillRect(0, 0, 1, 1);
+      }
+      const [red, green, blue] = [...context.getImageData(0, 0, 1, 1).data].map((byte) => {
+        const part = byte / 255;
+        return part <= 0.04045 ? part / 12.92 : ((part + 0.055) / 1.055) ** 2.4;
+      });
+      return 0.2126 * red + 0.7152 * green + 0.0722 * blue;
+    };
+    const behind: Array<string> = [];
+    for (let node = element.parentElement; node; node = node.parentElement)
+      behind.unshift(getComputedStyle(node).backgroundColor);
+    const [darker, lighter] = [luminanceOf(...behind), luminanceOf(...behind, outlineColor)].sort((a, b) => a - b);
+    const contrast = Math.round(((lighter + 0.05) / (darker + 0.05)) * 100) / 100;
+    return { drawn: outlineStyle !== 'none' && width > 0, contrast, cutBy };
   });
   expect(outline.drawn, `${what} shows a focus outline`).toBe(true);
-  expect(outline.outlineColor, `${what} shows a focus outline in a visible colour`).not.toMatch(
-    /^(transparent|rgba\(.*, 0\))$/
+  expect(outline.contrast, `${what} shows a focus outline that stands out from its background`).toBeGreaterThanOrEqual(
+    3
   );
   expect(outline.cutBy, `${what} shows its whole focus outline`).toEqual([]);
 }
