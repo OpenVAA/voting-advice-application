@@ -523,8 +523,8 @@ Plans:
 **Plans**: 11 plans
 
 - [x] 229-01: merge the review base, renumber our migrations to 00038-00040
-- [ ] 229-02: election name and info as text, share event, condition map test
-- [ ] 229-03: the slow contestant page load (needs 229-D08-SLOW-LOAD.md)
+- [x] 229-02: election name and info as text, share event, condition map test
+- [x] 229-03: the slow contestant page load (host load, not the app; the waits stay)
 - [ ] 229-04: adopt the content-page and weight tests
 - [ ] 229-05: adopt the live-result tests
 - [ ] 229-06: adopt the small-port and research-hook tests
@@ -553,4 +553,4 @@ Plans:
 | 226. Live Top Results | v2.20 | 8/8 | Complete | 2026-12-20 |
 | 227. Small Ports and Settings | v2.20 | 11/11 | Complete | 2026-12-21 |
 | 228. Analytics and Research Hooks | v2.20 | 13/13 | Complete | 2026-12-21 |
-| 229. Milestone Close | v2.20 | 1/11 | In Progress | - |
+| 229. Milestone Close | v2.20 | 3/11 | In Progress | - |
