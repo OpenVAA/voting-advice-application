@@ -63,6 +63,8 @@ import { createNavMenu } from '../../fixtures/shared/navMenu.fixture';
 import { createPageGeometry } from '../../fixtures/shared/pageGeometry.fixture';
 import { TAB_LABELS } from '../../fixtures/voter/entityDetails.fixture';
 import {
+  CONTESTANT_HOME_SHOWN_TIMEOUT,
+  CONTESTANT_PAGE_SHOWN_TIMEOUT,
   PASSWORD_RESET_REDIRECT_TIMEOUT,
   PROFILE_SAVE_TIMEOUT,
   SIGN_IN_REDIRECT_TIMEOUT,
@@ -1074,7 +1076,9 @@ test.describe('contestant journey', { tag: ['@contestant-journey'] }, () => {
       await expect(page).toHaveURL(contestantUrlRe('/questions', 'child'), { timeout: TIMEOUTS.slowPage });
       await expect(rankedLabels(input)).toHaveText(['Rank option A', 'Rank option B']);
       await page.reload();
-      await expect(rankedLabels(input)).toHaveText(['Rank option A', 'Rank option B'], { timeout: TIMEOUTS.slowPage });
+      await expect(rankedLabels(input)).toHaveText(['Rank option A', 'Rank option B'], {
+        timeout: CONTESTANT_PAGE_SHOWN_TIMEOUT
+      });
       await contestantQuestionsOverviewPage.goToPage();
     });
 
@@ -1167,7 +1171,7 @@ test.describe('contestant journey', { tag: ['@contestant-journey'] }, () => {
     await test.step('21. preview: info + portrait + opinion answers + NO voter-comparison', async () => {
       await page.goto('/en/contestant/preview');
       await expect(page.getByTestId(testIds.contestant.preview.container)).toBeVisible({
-        timeout: TIMEOUTS.slowPage
+        timeout: CONTESTANT_PAGE_SHOWN_TIMEOUT
       });
       // Portrait is rendered.
       await contestantPreviewPage.expectPortraitVisible();
@@ -1201,7 +1205,7 @@ test.describe('contestant journey', { tag: ['@contestant-journey'] }, () => {
       // Return to home for the logout button.
       await page.goto('/en/contestant');
       await expect(page.getByTestId(testIds.contestant.home.statusMessage)).toBeVisible({
-        timeout: TIMEOUTS.slowPage
+        timeout: CONTESTANT_HOME_SHOWN_TIMEOUT
       });
       // Profile + opinions complete → logout dispatches without a confirmation dialog (the post-completion LogoutButton path).
       await contestantLogoutButton.clickWithoutDialog();

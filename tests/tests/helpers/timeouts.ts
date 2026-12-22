@@ -90,6 +90,13 @@ export const IDENTITY_PROVIDER_ROUND_TRIP_TIMEOUT = serverAnswersTimeout(5);
 export const CONTESTANT_HOME_SHOWN_TIMEOUT = serverAnswersTimeout(2);
 
 /**
+ * How long a protected page of the Contestant App may take to show content rendered from the data the browser reads, after its document has been loaded by an address or a reload: the page's document, after whose answer the browser still loads and runs the page's modules, and then the data, two server answers in a row.
+ *
+ * reason: measured on a 4-CPU host at three workers, the page of a question spent 8.2 s between the request for its document and its first data request, and the questions list showed its data 9.8 s after its document was requested.
+ */
+export const CONTESTANT_PAGE_SHOWN_TIMEOUT = serverAnswersTimeout(2);
+
+/**
  * How long a profile save may take to leave the profile page: the answers' write, the new image's upload, the other properties' write, the names' write and, after any stored property, the re-read of the page's data, five server answers in a row for a save with no file answer, before the application navigates. Each file answer adds its upload before the answers' write, and no spec saves one. The destination inside the entity adds no answer.
  */
 export const PROFILE_SAVE_TIMEOUT = serverAnswersTimeout(5);
