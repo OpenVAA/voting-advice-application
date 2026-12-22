@@ -78,7 +78,7 @@ Stage files by name. Comments under `apps/`, `packages/`, `tests/` carry no hist
 | 02 | scoped | `perm-missing-nominations`; `voter-results-redraw`; `a11y-smoke`; `analytics-default-standalone` |
 | 03 | scoped | contestant projects, by branch (see the plan) |
 | 04 | scoped, dev-seed tests, `assert:a11y-scan-wiring`, `assert:e2e-coverage-tags` | `perm-question-weights` (its chain holds `perm-content-pages`) |
-| 05 | scoped, the two asserts of 04 | `perm-org-matching` |
+| 05 | scoped, the two asserts of 04 | `perm-org-matching`; `voter-results-redraw` and `a11y-smoke`, because product CSS changed |
 | 06 | as 04, `yarn test:unit:tests` | `contestant-identity-provider-matrix` (its chain holds `perm-small-ports`, `voter-research-hooks` and the identity-provider projects not run since the merge); `analytics-default-standalone`; `analytics-consent-free` |
 | 07 | as 04, `assert:video-webkit-wiring` | `perm-small-ports` (its chain holds every perm project the plan changes); `voter-nominations`; plus `voter-results-redraw` and `a11y-smoke` when product code changed |
 | 08 | scoped, `lint:workflows`, docs generation, format and links, the repository-gate tests | none: no app or spec change. Early CI evidence |
@@ -136,17 +136,17 @@ The plan that adopts a test fills "Status" with the commit and the red and green
 | 225-5 | Delete and clear reset weights | same | 04 |  d60057f3b; red `229-04-red-perm-question-weights-<n>`, n = 4, 5; green `229-04-iso-perm-question-weights`, `229-04-perm-question-weights` |
 | 225-6 | A tampered weight is the default | same | 04 |  d60057f3b; red `229-04-red-perm-question-weights-<n>`, n = 2; green `229-04-iso-perm-question-weights`, `229-04-perm-question-weights` |
 | 225-7 | `autoAdvance: true` with weights on | same | 04 |  d60057f3b; red `229-04-red-perm-question-weights-<n>`, n = 8; green `229-04-iso-perm-question-weights`, `229-04-perm-question-weights` |
-| 226-1 | Off by default | `perm-results-preview.spec.ts`, project `perm-org-matching` | 05 | |
-| 226-2 | `numResults: 0` stays off | same | 05 | |
-| 226-3 | Latched opening, contents, no live region, re-rank | same | 05 | |
-| 226-4 | A weight change re-ranks | same | 05 | |
-| 226-5 | `contents: []` | same | 05 | |
-| 226-6 | Closed by default, lasting choice, clear | same | 05 | |
-| 226-7 | Candidate drawer without fetch or remount | same | 05 | |
-| 226-8 | Organization drawer, no members tab | same | 05 | |
-| 226-9 | View transitions | same | 05 | |
-| 226-10 | Re-rank animation and reduced motion | same | 05 | |
-| 226-11 | Axe, light and dark | same, **split into two tests** (light, dark) | 05 | |
+| 226-1 | Off by default | `perm-results-preview.spec.ts`, project `perm-org-matching` | 05 | 952c6a978; red `229-05-red-<n>`, n = 16; green `229-05-iso-perm-org-matching-4`, `229-05-perm-org-matching` |
+| 226-2 | `numResults: 0` stays off | same | 05 | 952c6a978; red `229-05-red-<n>`, n = 16, 17; green `229-05-iso-perm-org-matching-4`, `229-05-perm-org-matching` |
+| 226-3 | Latched opening, contents, no live region, re-rank | same | 05 | 952c6a978; red `229-05-red-<n>`, n = 1, 2, 8, 15; green `229-05-iso-perm-org-matching-4`, `229-05-perm-org-matching` |
+| 226-4 | A weight change re-ranks | same | 05 | 952c6a978; red `229-05-red-<n>`, n = 1, 2, 9; green `229-05-iso-perm-org-matching-4`, `229-05-perm-org-matching` |
+| 226-5 | `contents: []` | same | 05 | 952c6a978; red `229-05-red-<n>`, n = 1, 9, 10; green `229-05-iso-perm-org-matching-4`, `229-05-perm-org-matching` |
+| 226-6 | Closed by default, lasting choice, clear | same | 05 | 952c6a978; red `229-05-red-<n>`, n = 1, 10, 11, 12, 14; green `229-05-iso-perm-org-matching-4`, `229-05-perm-org-matching` |
+| 226-7 | Candidate drawer without fetch or remount | same | 05 | 952c6a978; red `229-05-red-<n>`, n = 1, 9, 11, 12, 13; green `229-05-iso-perm-org-matching-4`, `229-05-perm-org-matching` |
+| 226-8 | Organization drawer, no members tab | same | 05 | 952c6a978; red `229-05-red-<n>`, n = 1, 4; green `229-05-iso-perm-org-matching-4`, `229-05-perm-org-matching` |
+| 226-9 | View transitions | same | 05 | 952c6a978; red `229-05-red-<n>`, n = 1, 9, 10; green `229-05-iso-perm-org-matching-4`, `229-05-perm-org-matching` |
+| 226-10 | Re-rank animation and reduced motion | same | 05 | 952c6a978; red `229-05-red-<n>`, n = 1, 2, 3; green `229-05-iso-perm-org-matching-4`, `229-05-perm-org-matching` |
+| 226-11 | Axe, light and dark | same, **split into two tests** (light, dark) | 05 | 952c6a978; red `229-05-red-<n>`, n = 1, 11, hover-1 to hover-3; green `229-05-iso-perm-org-matching-4`, `229-05-perm-org-matching` |
 | 227-el-1 | One election nominated: picker skipped; gains the election's name and info (D-06) | `perm-missing-nominations.spec.ts` | 02 | 966a5d212; red `229-02-red`; green `229-02-perm-missing-nominations` |
 | 227-el-2 | Few-candidates note on the picker, with its axe scan | same | 02 | 966a5d212; red `229-02-red`; green `229-02-perm-missing-nominations` |
 | 227-sp-1 | Nothing changes by default | `perm-small-ports.spec.ts` | 06 | |
