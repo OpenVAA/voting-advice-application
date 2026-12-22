@@ -1596,7 +1596,7 @@ test.describe('contestant entity selection', () => {
             contestantLoginPage,
             selectionEntities
           });
-          await contestantEntityPages.clickHomeProfileEntry();
+          await contestantEntityPages.clickHomeProfileEntryAndSettle();
           await contestantEntityPages.expectOnProfile(candidateB);
           await contestantProfilePage.fillFirstName(UNSAVED_FIRST_NAME);
           await contestantProfilePage.expectPersonNames(UNSAVED_FIRST_NAME, SEEDED_LAST_NAME_B);
@@ -1644,7 +1644,7 @@ test.describe('contestant entity selection', () => {
             contestantLoginPage,
             selectionEntities
           });
-          await contestantEntityPages.clickHomeProfileEntry();
+          await contestantEntityPages.clickHomeProfileEntryAndSettle();
           await contestantEntityPages.expectOnProfile(candidateB);
         });
 
@@ -1790,7 +1790,7 @@ test.describe('contestant entity selection', () => {
           await contestantLoginPage.signInScriptLoaded();
           await contestantLoginPage.login(TEST_LOGOUT_ENTITY_EMAIL, TEST_PASSWORD);
           await contestantEntityPages.expectOnHome(organization);
-          await contestantEntityPages.clickHomeProfileEntry();
+          await contestantEntityPages.clickHomeProfileEntryAndSettle();
           await contestantEntityPages.expectOnProfile(organization);
         });
 
