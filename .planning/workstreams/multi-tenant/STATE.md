@@ -194,6 +194,7 @@ Progress: [█████████░] 88%
   - INFRA-01..03 hosted applies (Phase 264, `264-HUMAN-UAT.md`).
   - `272-HUMAN-UAT.md` items 1–3 (Idura registration and a hosted third-subdomain sign-in; hosted smoke over `smoke_hosts`; hosted multi-project load run).
   - `274-HUMAN-UAT.md` item 1 (the hosted upgrade on staging).
+  - Human checks recorded only in the verification reports: `270-VERIFICATION.md` (3) and `270.1-VERIFICATION.md` (4).
   - Operator reviews left open: `271-HUMAN-UAT.md` 1–3, `272-HUMAN-UAT.md` 4, `273-HUMAN-UAT.md` 1, `274-HUMAN-UAT.md` 2.
 - Debt (S8): no CI job runs `downstream-fixture`, `central-bank-id`, `central-recovery`, `two-project-isolation` or `edge-host-mode`; they run by hand.
 
@@ -201,7 +202,7 @@ Progress: [█████████░] 88%
 
 Last session: 2026-12-22T12:00:00.000Z
 Stopped at: Phase 274 verified human_needed (4/4); next: the milestone close with Known Gaps
-Resume file: None
+Resume file: .planning/workstreams/multi-tenant/phases/274-multi-tenant-sign-off-upgrade-proof-and-docs/.continue-here.md
 
 Last session: 2026-12-20T19:30:00.000Z
 Stopped at: Completed 271-12 (Phase 271 complete); next: phase verification of 271
