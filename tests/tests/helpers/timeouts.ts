@@ -85,14 +85,15 @@ export const IDENTITY_PROVIDER_ROUND_TRIP_TIMEOUT = serverAnswersTimeout(5);
 /**
  * How long the Contestant App's entity home may take to show its status message once its address is reached: the page's document, after whose answer the browser still loads and runs the page's modules, and then the data the page reads, two server answers in a row.
  *
- * reason: measured on a 4-CPU host at three workers, a second tab's load of the home spent 9.5 s between the document's answer and its first data request, so a single slow page's time did not hold the chain.
+ * reason: measured on a 4-CPU host at three workers, a second tab's load of the home spent 9.5 s between the document's answer and its first data request, and the data's content was shown up to 3.5 s after such a request: about 13 s in all, so a single slow page's time does not hold the chain.
+ * The time goes to the dev server the suite runs against, which serves the app unbundled: a page load fetches about 425 modules (47 MB), three workers doing so keep all four CPUs busy, and the first data request leaves within milliseconds of the last module. Repeated loads there reached 7.0 s to that request. Voter and admin pages are as slow. The app itself is not: its production build, on the same host with the same three workers, sent its first data request after 0.7 s in the median and showed its slowest page after 2.0 s. See phase 229.
  */
 export const CONTESTANT_HOME_SHOWN_TIMEOUT = serverAnswersTimeout(2);
 
 /**
  * How long a protected page of the Contestant App may take to show content rendered from the data the browser reads, after its document has been loaded by an address or a reload: the page's document, after whose answer the browser still loads and runs the page's modules, and then the data, two server answers in a row.
  *
- * reason: measured on a 4-CPU host at three workers, the page of a question spent 8.2 s between the request for its document and its first data request, and the questions list showed its data 9.8 s after its document was requested.
+ * reason: measured on a 4-CPU host at three workers, the page of a question spent 8.2 s between the request for its document and its first data request, and the questions list showed its data 9.8 s after its document was requested, which leaves a single slow page's time no room. The cause is the one {@link CONTESTANT_HOME_SHOWN_TIMEOUT} states: the unbundled dev server on a host whose CPUs are all busy.
  */
 export const CONTESTANT_PAGE_SHOWN_TIMEOUT = serverAnswersTimeout(2);
 
