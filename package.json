@@ -140,6 +140,10 @@
     }
   },
   "resolutions": {
-    "node-gyp/tar": "npm:8.0.5"
+    "node-gyp/tar": "npm:8.0.5",
+    "@guidepup/guidepup/plist": "npm:5.0.1",
+    "cheerio/parse5": "npm:8.1.1",
+    "parse5-htmlparser2-tree-adapter/parse5": "npm:8.1.1",
+    "parse5-parser-stream/parse5": "npm:8.1.1"
   }
 }
