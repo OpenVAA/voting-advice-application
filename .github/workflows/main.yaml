@@ -592,7 +592,7 @@ jobs:
         uses: ./.github/actions/yarn-install
 
       - name: "Install playwright"
-        run: yarn playwright install --with-deps
+        run: yarn playwright install --with-deps chromium
 
       - name: "Build all packages"
         run: yarn build
@@ -691,7 +691,7 @@ jobs:
         uses: ./.github/actions/yarn-install
 
       - name: "Install playwright"
-        run: yarn playwright install --with-deps
+        run: yarn playwright install --with-deps chromium
 
       - name: "Build all packages"
         run: yarn build
@@ -796,7 +796,7 @@ jobs:
         uses: ./.github/actions/yarn-install
 
       - name: "Install playwright"
-        run: yarn playwright install --with-deps
+        run: yarn playwright install --with-deps chromium
 
       - name: "Build all packages"
         run: yarn build
