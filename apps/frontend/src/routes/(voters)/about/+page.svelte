@@ -54,7 +54,7 @@ Displays information about the application.
   {#snippet heading()}
     <HeadingGroup>
       <PreHeading class="text-primary">{t('dynamic.appName')}</PreHeading>
-      <h1>{t('about.title')}</h1>
+      <h1 tabindex="-1">{t('about.title')}</h1>
     </HeadingGroup>
   {/snippet}
 

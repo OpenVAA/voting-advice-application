@@ -8,6 +8,7 @@
  * 1. **The sections** — the content, the party-matching section and the source link are shown by default, and `about.showOrganizationMatching` and `about.showSource` hide theirs; each case has its control.
  * 2. **The hero** — the emoji by default, nothing for `none`, the image with its alt, and a video loaded into the layout player instead of a figure.
  * 3. **The text** — the project's text renders as Markdown through the content allow-list.
+ * 4. **The heading** — it can take the focus the root layout moves to it after a navigation.
  */
 
 import { flushSync, mount, unmount } from 'svelte';
@@ -195,5 +196,14 @@ describe('the text', () => {
     box.texts['about.organizationMatching.content'] = 'First\n\nSecond';
     const section = byTestId(render(), 'voter-about-organization-matching');
     expect([...(section?.querySelectorAll('p') ?? [])].map((p) => p.textContent)).toEqual(['First', 'Second']);
+  });
+});
+
+describe('the heading', () => {
+  it('can take focus from a script and is no tab stop', () => {
+    const heading = render().querySelector('h1');
+    heading?.focus();
+    expect(document.activeElement).toBe(heading);
+    expect(heading?.tabIndex).toBe(-1);
   });
 });
