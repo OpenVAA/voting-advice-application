@@ -1,9 +1,114 @@
 ---
 phase: 274-multi-tenant-sign-off-upgrade-proof-and-docs
-verified: 2026-12-22T09:00:00Z
-status: gaps_found
-score: 3/4 roadmap success criteria verified (SC2, SC3, SC4); SC1 partial (the guide is complete, the Edge Function skill text is not)
+verified: 2026-12-22T09:20:00Z
+status: human_needed
+score: 4/4 roadmap success criteria verified
 overrides_applied: 0
+re_verification:
+  previous_status: gaps_found
+  previous_score: 3/4
+  verified_tree: 899d677de
+  gaps_closed:
+    - "schema-reference.md:678: the mailing functions send senderName and adminContact, through mailIdentity"
+    - "database SKILL.md: the redirect check names the link's own origin in each mode"
+    - "database SKILL.md, pgTAP Testing Conventions item 1: counts re-measured"
+  gaps_remaining: []
+  regressions: []
+human_verification:
+  - test: "274-HUMAN-UAT.md item 1: the hosted upgrade of a single-project deployment on staging"
+    expected: "Exactly 00038-00046 applied, five functions and the tip's image deployed, nothing set, differences only from the allowlist and its amendments, project_domains 0 rows, a support ticket reaching support-notify through the hosted pg_net"
+    why_human: "Hosted, irreversible and operator-run; a Known Gap of the milestone by operator answer S6"
+  - test: "274-HUMAN-UAT.md item 2: operator review of the reversible choices in 274-07-SUMMARY § Pending operator review"
+    expected: "Each accepted or sent back"
+    why_human: "Reversible executor choices reserved to the operator"
+  - test: "CLAUDE.md:276, 'every line the four mailing functions write is one JSON object'"
+    expected: "Corrected for the [api-keys] text line, or left"
+    why_human: "CLAUDE.md is operator-owned; handed back unedited"
+---
+
+# Phase 274: Multi-Tenant Sign-off, Upgrade Proof and Docs Verification Report
+
+**Phase Goal:** The milestone is documented, proven green, and proven harmless to an existing single-project deployment.
+**Status:** human_needed (4/4)
+**Re-verification:** Yes, twice, 2026-12-22. This is the second, at `899d677de` (local; reported as not yet pushed). The first re-verification, at `cbbf462b8`, and the first pass, at `e26720684`, are kept below as history.
+
+## Second re-verification (2026-12-22, tree `899d677de`)
+
+The three places left open are correct. SC1 is verified, so all four criteria are. Three operator items remain (frontmatter, `human_verification`), so the status is human_needed, not passed.
+
+| Place | Checked against | Status |
+|---|---|---|
+| `.claude/skills/database/schema-reference.md:678`: the mailing functions send both names through `mailIdentity`; a support notice replaces the Reply-To | `_shared/mailTransport.ts:100`, `_shared/mailer.ts:71-95`, `send-email/bulkSend.ts:71`, the settings passed at every project mail of `account-access` and `contestant-admin`, and `support-notify/notify.ts:183` | ✓ |
+| `.claude/skills/database/SKILL.md:1304-1306`: the allowlist must admit the link's own origin | `account-access/linkIssue.ts:150-153`, `centralRecovery.ts:82-83` (the Admin App's origin), `contestant-admin/operations.ts:234` | ✓ |
+| `SKILL.md` § pgTAP Testing Conventions, item 1 | Counted: 108 files; 107 with a plan, summing to 5147; pairs at `59`, `60`, `61`; no `13`, no `39`; `39a`-`39e`, `00z`, `99a`; largest `23` at 141; `07` at 56 | ✓ |
+
+`STATE.md`'s progress bar reads 88 % in the working tree, uncommitted, which agrees with its 14 of 16 phases.
+
+**Regression check:** `git diff cbbf462b8..899d677de` touches only the two skill files, so the evidence for SC2, SC3 and SC4 stands.
+
+**New warning, not a gap:** `.claude/skills/database/rls-policy-map.md:10` says 115 policies, 100 in `public` (dated 2026-12-13). The schema files hold 116, 101 in `public`, as `SKILL.md:27` says. The count was already one short at the base (111 written, 112 present); this milestone added its four policies correctly. Every policy the schema files create is named in the map, so only the number is wrong. The omission noted below (`mailIdentity`, `withReplyTo`, `defaultReplyTo`, `makeLog`, `bindLog` missing from the `_shared` list) also stands, uncounted.
+
+**Gates, from logs, not re-run:** `tmp/274-gapfix.log` ends with link validation at 0 findings, `tmp/274-gapfix-unit.log` with a passing unit summary, and `tmp/274-gap2.log` with a clean format check and lint without errors. The logs do not record exit codes; that each command exited 0 is the coordinator's report.
+
+**Not checked:** the skill's schema and policy tables row by row.
+
+---
+
+# First re-verification (history, 2026-12-22, tree `cbbf462b8`)
+
+Status then: gaps_found, 3/4, for the three places under "Still stale".
+
+The fixes `901c39005` and `cbbf462b8` close every passage the first pass named. SC1 stays partial because the rest of the skill holds three more stale statements, two of them false about the Edge Functions. The first pass missed them. The fix is three text edits.
+
+### The first pass's gap: closed
+
+Read against the function sources:
+
+| Passage of `.claude/skills/database/SKILL.md` | Checked against | Status |
+|---|---|---|
+| `account-access` (:1285-1290) | `account-access/index.ts`: decided after the parse, before any operation; unserved is 400, a failed decision 500 | ✓ |
+| `send-email` (:1375-1377) | `send-email/index.ts:140`, after the authority check | ✓ |
+| `contestant-admin` (:1378-1380) | `contestant-admin/index.ts:67`, after the authority check | ✓ |
+| Variables per function (:1544-1556) | `servedProject.ts` `readFunctionMode`, `servedProjectEnv.ts`, `mailer.ts`, every `requireEnv` call | ✓ |
+| `_shared` list (:1568-1572) | the exports of `servedProject.ts`, `servedProjectEnv.ts` and `deploymentProject.ts`, and their importers | ✓ |
+
+### Still stale (SC1)
+
+| Where | Says | The code |
+|---|---|---|
+| `schema-reference.md:678` | No mail function sends `senderName` or `adminContact` yet (see phase 270) | All do since Phase 270: `mailIdentity`, called by `_shared/mailer.ts:78` and `send-email/bulkSend.ts:71` |
+| `SKILL.md:1304` | The allowlist must admit `<SITE_URL>/<locale>/auth/confirm` | The link's own origin is checked (`linkIssue.ts:150-153`). True in single mode only |
+| `SKILL.md` § pgTAP Testing Conventions, item 1 | 83 files to `75`, 3801 planned, `07-rpc-security` `plan (50)` | 108 files to `99a`, 5147, `plan (56)`. The text is dated, but contradicts the headline at :37 |
+
+One omission, not counted: the `_shared` list does not name `mailIdentity`, `withReplyTo` or `defaultReplyTo`, nor `makeLog` and `bindLog`.
+
+### The first pass's warnings
+
+| # | Status | Checked |
+|---|---|---|
+| W1 | ✓ guide fixed | `deployment/+page.md:366` excepts the `[api-keys]` line. `CLAUDE.md:276` is unedited and handed to the operator |
+| W2 | ✓ fixed | Five functions in `apps/supabase/README.md:4`, `backend/intro/+page.md:3` and `environmental-variables/+page.md:29` |
+| W3 | ✓ fixed | `infra/README.md:158`. Step 17 of `infra/envs/staging/supabase/README.md` lists five functions with the `verify_jwt` values `config.toml` gives; its dated 2026-11 observations rightly keep three |
+| W4, W5 | ✓ recorded | The A1 and A6 rows of `274-UPGRADE-PROOF.md` say the predictions were wrong. `ALLOWLIST.md` and the snapshots are untouched |
+| W6 | ✓ recorded | The proof says what exit 0 of `compare.sh` does not prove |
+| W7 | ✓ fixed | `STATE.md` 14 of 16, 88 %, as the ROADMAP's checkboxes. Its progress bar at :68 still reads 99 % |
+| W8 | ✓ fixed | `ROADMAP.md:9`: 57 requirements in 16 phases; each category count equals `REQUIREMENTS.md`'s |
+
+`274-HUMAN-UAT.md` has item 2, and its totals agree. `REQUIREMENTS.md` marks CLOSE-01 complete, which holds once the three lines are fixed.
+
+### Regression check
+
+`git diff e26720684..cbbf462b8` touches only docs, READMEs, the skill and planning files. Nothing under `apps/frontend`, `packages`, `tests`, `instance` or `apps/supabase/supabase` changed, so the evidence for SC2, SC3 and SC4 stands. The base is still `1fe3f8ec2`.
+
+**Not checked:** the docs build, link validation, lint and format on the two fix commits were not re-run, and no log of them was looked for. The skill was searched for Edge Function statements and those were read; its schema and policy tables were not re-verified row by row.
+
+---
+
+# First pass (history, 2026-12-22, tree `e26720684`)
+
+Status then: gaps_found, 3/4. Its gap, as recorded in the frontmatter of that pass (line numbers of `e26720684`):
+
+```yaml
 gaps:
   - truth: "SC1 / CLOSE-01: the Edge Function skill text changed by this milestone is updated, and this phase checks none is missing"
     status: partial
@@ -23,21 +128,8 @@ gaps:
       - "Describe the served-project decision and both modes for account-access, send-email and contestant-admin (as apps/supabase/README.md:402-410 and backend/edge-functions/+page.md already do)"
       - "Correct the per-function variable list and add servedProject.ts and servedProjectEnv.ts to the _shared list"
       - "A dated Freshness Record entry"
-human_verification:
-  - test: "274-HUMAN-UAT.md item 1: the hosted upgrade of a single-project deployment on staging"
-    expected: "Exactly 00038-00046 applied, five functions and the tip's image deployed, nothing set, differences only from the allowlist and its amendments, project_domains 0 rows, a support ticket reaching support-notify through the hosted pg_net"
-    why_human: "Hosted, irreversible and operator-run; a Known Gap of the milestone by operator answer S6"
-  - test: "Operator review of the reversible choices in 274-07-SUMMARY § Pending operator review"
-    expected: "Each accepted or sent back: three prefixes in INVITATION_ADDRESS_PREFIXES; the mirrored Terraform providers; the A2a rule in compare.sh; test (7) reading the page's own language. They are not an item of 274-HUMAN-UAT.md."
-    why_human: "Reversible executor choices reserved to the operator"
----
+```
 
-# Phase 274: Multi-Tenant Sign-off, Upgrade Proof and Docs Verification Report
-
-**Phase Goal:** The milestone is documented, proven green, and proven harmless to an existing single-project deployment.
-**Verified:** 2026-12-22
-**Status:** gaps_found
-**Re-verification:** No (initial verification)
 **Tree verified:** `e26720684`, clean, equal to the remote branch. Phase start `0a33c32e9`.
 
 "Proven green" and "proven harmless" hold. "Documented" does not hold in full: one part of the `database` skill contradicts the code. The fix is text only and needs no E2E run.
@@ -158,7 +250,7 @@ The records otherwise agree: ROADMAP, STATE's Known Gaps, REQUIREMENTS, PROJECT.
 
 None found in the phase's code changes: four spec renames with small edits, the Playwright config, two test helpers and one Terraform test. No product source, migration, package or `instance/` file changed since the phase start.
 
-## Human Verification Required
+## Human Verification Required (first pass)
 
 1. **The hosted upgrade on staging** (`274-HUMAN-UAT.md` item 1), a Known Gap of the milestone (S6).
 2. **Operator review** of the four choices in `274-07-SUMMARY.md` § Pending operator review. They have no item in `274-HUMAN-UAT.md`, unlike those of 272 and 273.
