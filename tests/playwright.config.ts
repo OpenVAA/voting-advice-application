@@ -372,6 +372,10 @@ const PERM_CHAIN: Array<Omit<DataTriadOptions, 'after'>> = [
   { name: 'perm-interactive-info' },
   // Voter results-flow organization-match matrix: matching.organizationMatching none / answersOnly / impute, re-seeded per mode. PRIMARY: exact per-mode org match scores (none → no score; answersOnly → org's own answers only, blanks penalised polar-opposite; impute → member-imputed, differs from answersOnly). SECONDARY: About-page org-matching disclosure per mode. Unauthenticated voter slice → no storage state (the results path answers in-test).
   { name: 'perm-org-matching' },
+  // The page heroes and trimmed sections of About, Info, Intro and the results; each test writes the customization or the settings and restores both. Its setup uploads two poster pairs and its teardown empties the customization.
+  { name: 'perm-content-pages' },
+  // Question weights and the keyboard model of the answer choices; each test that writes the settings restores them. Its expected scores depend on this dataset's neutral candidate answers.
+  { name: 'perm-question-weights' },
   // An organization's editor and a candidate's editor on their own entity's pages, and an anonymous voter on what those pages publish. One of the two perm datasets whose settings serve both entity types. Its setup seeds a confirmed organization, an unconfirmed organization and an unconfirmed candidate and stores one session for each one's editor; the spec selects a session per describe, so the project carries no `storageState` of its own. The three sessions are this dataset's own and no other project reads them.
   { name: 'perm-organization-editing' },
   // The editor of a candidate and of an organization on their own entity's pages, with and without a nomination. Its settings serve both entity types. Its setup seeds a candidate and an organization with no nomination row and a candidate with one, and stores one session for each one's editor; the spec selects a session per describe, so the project carries no `storageState` of its own. The three sessions are this dataset's own and no other project reads them.

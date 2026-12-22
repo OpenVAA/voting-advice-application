@@ -1,17 +1,23 @@
 /**
- * @file 224-content-pages.throwaway.spec.ts — a throwaway browser proof of the content pages, run once on the `perm-front-page` dataset and parked for Phase 229 to adopt or discard.
+ * @file perm-content-pages.spec.ts — the page heroes and the trimmed sections of the voter's content pages: About, Info, Intro and the results.
  *
- * Runs under `perm-front-page` through an uncommitted widening of that project's `specMatch`. Each test writes the stored customization or settings with the service client and restores the values `beforeAll` read in `finally`. Both this file and `perm-front-page.spec.ts` write the one settings row, so the project must run them in one worker (`workers: 1` on its chain entry): run side by side, this file's restore undoes a setting the other file's test has just written.
+ * Runs on `perm-content-pages`, whose setup seeds the `perm-content-pages` template: a customization with the voter and the Admin App poster, a light and a dark file each, and no page hero.
  *
- * What it proves:
- * 1. An About image hero shows the default files and the English alt under `en`, and the Finnish replacement file with the Finnish alt under `fi`.
- * 2. `about.showOrganizationMatching: false` and `about.showSource: false` trim About, and an override with raw HTML and a `javascript:` link renders inert, with `rel="noopener noreferrer"` on a normal link.
- * 3. A `none` hero on Info shows no hero, and `info.showElectionDate: false` hides the date lines.
- * 4. An intro video hero plays in the layout's player with its caption track while the steps stay listed; `intro.showSteps: false` hides them.
- * 5. A results image hero shows in the results hero figure above the ingress.
- * 6. A results video hero keeps playing across an entity-tab switch, is paused but still shown when an entity's drawer opens, stays loaded after the drawer closes, and is hidden after leaving the results.
+ * What it pins:
+ * - An About image hero shows the default files and the English alt under `en`, and the Finnish replacement file with the Finnish alt under `fi`.
+ * - `about.showOrganizationMatching: false` and `about.showSource: false` trim About, and a translation override with raw HTML and a `javascript:` link renders inert, with `rel="noopener noreferrer"` on a normal link.
+ * - A `none` hero on Info shows no hero, and `info.showElectionDate: false` hides the date line.
+ * - An intro video hero is loaded in the layout's player with its caption track while the steps stay listed; `intro.showSteps: false` hides them.
+ * - A results image hero shows on the results beside the ingress.
+ * - A results video hero keeps playing across an entity-tab switch, is paused but still shown when an entity's drawer opens, stays loaded after the drawer closes, and is hidden after leaving the results.
  *
- * Rigidity contract: every assertion is HARD.
+ * Image addresses are derived from the customization the writer stored, read with the service client.
+ *
+ * Restore: every test writes the stored customization or settings with the service client and puts back, in `finally`, the whole values `beforeAll` read. `beforeAll` writes nothing, so a worker started after a failure reads the same state. The teardown project empties the customization and removes the branding objects.
+ *
+ * Rigidity contract: every assertion is HARD — no soft expectations, no try/catch wrapping an expectation, no catch fallbacks on a promise.
+ *
+ * Every test is declared through one test type, so the tests run in the order they are declared, in one worker until a test fails.
  */
 
 import { expect, test } from '@playwright/test';
@@ -26,23 +32,29 @@ import { testIds } from '../../utils/testIds';
 import type { Locator, Page } from '@playwright/test';
 import type { ImageUrls } from '../../utils/branding';
 
-const HERO_ALT = { en: 'Throwaway hero in English', fi: 'Throwaway hero suomeksi' };
-const RESULTS_HERO_ALT = { en: 'Throwaway results hero' };
+const HERO_ALT = { en: 'E2E page hero', fi: 'E2E-sivun kuva' };
+const RESULTS_HERO_ALT = { en: 'E2E results hero' };
 const DATE_LINE = /The election date is/;
+/** The text of the link the last test adds to leave the results by. */
+const LEAVE_LINK = 'Leave the results';
 
 /** A stored video hero on the fixture media: `q1` is served as the eight-second clip with its one-cue track. */
 const VIDEO_HERO = {
   type: 'video',
   video: {
-    title: { en: 'Throwaway page video' },
+    title: { en: 'E2E page video' },
     sources: ['/e2e-placeholder/q1.webm', '/e2e-placeholder/q1.mp4'],
     poster: '/e2e-placeholder/q1-poster.jpg',
     captions: { en: '/e2e-placeholder/q1.vtt' },
-    transcript: { en: 'Throwaway transcript.' },
+    transcript: { en: 'E2E transcript.' },
     aspectRatio: 0.8
   }
 };
 
+// reason: the test walks to the results, waits for the clip to advance twice and opens and closes a drawer, so it needs more than the local per-test ceiling.
+const RESULTS_VIDEO_TEST_MAX = 180_000;
+
+/** A stored image, as the customization holds it. */
 interface StoredImage {
   path: string;
   pathDark?: string;
@@ -69,9 +81,7 @@ async function expectAdvancing(video: Locator, after: number): Promise<void> {
   await expect.poll(() => currentTimeOf(video), { timeout: 10_000 }).toBeGreaterThan(after);
 }
 
-test.describe.configure({ mode: 'serial' });
-
-test.describe('224 throwaway: content pages', () => {
+test.describe('perm-content-pages: page heroes and trimmed sections', () => {
   let client: SupabaseAdminClient;
   let stored: Record<string, unknown>;
   let seededSettings: Record<string, unknown>;
@@ -84,12 +94,12 @@ test.describe('224 throwaway: content pages', () => {
     client = new SupabaseAdminClient();
     stored = await client.getAppCustomization();
     const settings = await client.getAppSettings();
-    if (!settings) throw new Error('224 throwaway: the project has no settings row');
+    if (!settings) throw new Error('perm-content-pages: the project has no settings row');
     seededSettings = settings;
     poster = stored.poster as StoredImage;
     adminPoster = stored.adminPoster as StoredImage;
     const urls = storedImageUrlsOf(stored);
-    if (!urls.poster || !urls.adminPoster) throw new Error('224 throwaway: the dataset stores no poster pair');
+    if (!urls.poster || !urls.adminPoster) throw new Error('perm-content-pages: the dataset stores no poster pair');
     posterUrls = urls.poster;
     adminPosterUrls = urls.adminPoster;
   });
@@ -112,7 +122,7 @@ test.describe('224 throwaway: content pages', () => {
     await client.replaceAppSettings(seededSettings);
   }
 
-  test('1. an About image hero takes the Finnish replacement under fi', async ({ page }) => {
+  test('an About image hero takes the Finnish replacement under fi', async ({ page }) => {
     try {
       await writePages({
         about: {
@@ -128,23 +138,23 @@ test.describe('224 throwaway: content pages', () => {
         }
       });
       await page.goto(buildRoute({ route: 'About', locale: 'en' }));
-      const hero = page.getByTestId('voter-about-hero');
+      const hero = page.getByTestId(testIds.voter.about.hero);
       await expect(hero).toHaveAttribute('data-hero-type', 'image');
       await expectPoster(page, posterUrls, posterUrls.light, HERO_ALT.en);
 
       await page.goto(`${localePath('fi')}${buildRoute({ route: 'About', locale: 'fi' })}`);
-      await expect(page.getByTestId('voter-about-hero')).toHaveAttribute('data-hero-type', 'image');
+      await expect(page.getByTestId(testIds.voter.about.hero)).toHaveAttribute('data-hero-type', 'image');
       await expectPoster(page, { light: adminPosterUrls.light }, adminPosterUrls.light, HERO_ALT.fi);
     } finally {
       await restore();
     }
   });
 
-  test('2. About trims its sections, and an override renders inert', async ({ page }) => {
+  test('About trims its sections, and a translation override renders inert', async ({ page }) => {
     try {
       await page.goto(buildRoute({ route: 'About', locale: 'en' }));
       await expect(page.getByTestId(testIds.voter.about.organizationMatching)).toBeVisible();
-      await expect(page.getByTestId('voter-about-source-link')).toBeVisible();
+      await expect(page.getByTestId(testIds.voter.about.sourceLink)).toBeVisible();
 
       await client.updateAppSettings({ about: { showOrganizationMatching: false, showSource: false } });
       const overrides = (stored.translationOverrides ?? {}) as Record<string, unknown>;
@@ -161,7 +171,7 @@ test.describe('224 throwaway: content pages', () => {
       const content = page.getByTestId(testIds.voter.about.content);
       await expect(content).toContainText('Hi');
       await expect(page.getByTestId(testIds.voter.about.organizationMatching)).toHaveCount(0);
-      await expect(page.getByTestId('voter-about-source-link')).toHaveCount(0);
+      await expect(page.getByTestId(testIds.voter.about.sourceLink)).toHaveCount(0);
       // eslint-disable-next-line playwright/no-restricted-locators, playwright/no-raw-locators
       await expect(content.locator('strong')).toHaveCount(1);
       // eslint-disable-next-line playwright/no-restricted-locators, playwright/no-raw-locators
@@ -179,26 +189,27 @@ test.describe('224 throwaway: content pages', () => {
     }
   });
 
-  test('3. Info with no hero and no date lines', async ({ page }) => {
+  test('Info shows no hero and no election date when both are off', async ({ page }) => {
     try {
       await page.goto(buildRoute({ route: 'Info', locale: 'en' }));
       const list = page.getByTestId(testIds.voter.info.electionList);
       await expect(list).toContainText(DATE_LINE);
-      await expect(page.getByTestId('voter-info-hero')).toBeVisible();
+      await expect(page.getByTestId(testIds.voter.info.hero)).toBeVisible();
 
       await writePages({ info: { hero: { type: 'none' } } });
       await client.updateAppSettings({ info: { showElectionDate: false } });
       await page.goto(buildRoute({ route: 'Info', locale: 'en' }));
-      // The dataset's election has no info text, so without its date line the list renders no visible text.
-      await expect(list).toBeAttached();
+      // The list renders one paragraph per election for its info text, which this dataset's election leaves empty, and one more for the date. The count shows that the election has loaded: before that the list is empty, and the absence of a date would prove nothing.
+      // eslint-disable-next-line playwright/no-restricted-locators, playwright/no-raw-locators
+      await expect(list.locator('p')).toHaveCount(1);
       await expect(list).not.toContainText(DATE_LINE);
-      await expect(page.getByTestId('voter-info-hero')).toHaveCount(0);
+      await expect(page.getByTestId(testIds.voter.info.hero)).toHaveCount(0);
     } finally {
       await restore();
     }
   });
 
-  test('4. an intro video hero plays with the steps listed, and intro.showSteps hides them', async ({ page }) => {
+  test('an intro video hero loads beside the steps, and intro.showSteps hides the steps', async ({ page }) => {
     const video = createVideoReader(page);
     try {
       await writePages({ intro: { hero: VIDEO_HERO } });
@@ -206,7 +217,7 @@ test.describe('224 throwaway: content pages', () => {
       await video.expectVideo(true);
       // eslint-disable-next-line playwright/no-restricted-locators, playwright/no-raw-locators
       await expect(mainVideoOf(page).locator('track')).toHaveCount(1);
-      await expect(page.getByTestId('voter-intro-hero')).toHaveCount(0);
+      await expect(page.getByTestId(testIds.voter.intro.hero)).toHaveCount(0);
       await expect(page.getByTestId(testIds.voter.intro.steps)).toBeVisible();
       // eslint-disable-next-line playwright/no-restricted-locators, playwright/no-raw-locators
       expect(await page.getByTestId(testIds.voter.intro.steps).locator('li').count()).toBeGreaterThan(0);
@@ -221,7 +232,7 @@ test.describe('224 throwaway: content pages', () => {
     }
   });
 
-  test('5. a results image hero', async ({ page }) => {
+  test('the results show an image hero', async ({ page }) => {
     try {
       await writePages({
         results: {
@@ -231,16 +242,18 @@ test.describe('224 throwaway: content pages', () => {
       await walkUntilQuestionsIntro(page);
       await answerAndAdvanceToResults(page, 'max');
       await expect(page.getByTestId(testIds.voter.results.list)).toBeVisible();
-      await expect(page.getByTestId('voter-results-hero')).toHaveAttribute('data-hero-type', 'image');
+      await expect(page.getByTestId(testIds.voter.results.hero)).toHaveAttribute('data-hero-type', 'image');
       await expectPoster(page, posterUrls, posterUrls.light, RESULTS_HERO_ALT.en);
-      await expect(page.getByTestId('voter-results-ingress')).not.toBeEmpty();
+      await expect(page.getByTestId(testIds.voter.results.ingress)).not.toBeEmpty();
     } finally {
       await restore();
     }
   });
 
-  test('6. a results video hero survives tab switches and pauses under the drawer', async ({ page }) => {
-    test.setTimeout(180_000);
+  test('a results video hero survives tab switches, pauses under the drawer and stops on leaving the results', async ({
+    page
+  }) => {
+    test.setTimeout(RESULTS_VIDEO_TEST_MAX);
     const video = createVideoReader(page);
     const results = createResultsPage(page);
     const main = mainVideoOf(page);
@@ -249,7 +262,7 @@ test.describe('224 throwaway: content pages', () => {
       await walkUntilQuestionsIntro(page);
       await answerAndAdvanceToResults(page, 'max');
       await expect(page.getByTestId(testIds.voter.results.list)).toBeVisible();
-      await expect(page.getByTestId('voter-results-hero')).toHaveCount(0);
+      await expect(page.getByTestId(testIds.voter.results.hero)).toHaveCount(0);
       await video.expectVideo(true);
       await expectAdvancing(main, 0.3);
 
@@ -275,15 +288,16 @@ test.describe('224 throwaway: content pages', () => {
 
       // Leave the results by a client-side navigation: SvelteKit handles a click on any same-origin anchor.
       const aboutPath = buildRoute({ route: 'About', locale: 'en' });
-      await page.evaluate((href) => {
-        const link = document.createElement('a');
-        link.href = href;
-        link.id = 'throwaway-leave-results';
-        link.textContent = 'leave';
-        (document.getElementById('mainContent') ?? document.body).append(link);
-      }, aboutPath);
-      // eslint-disable-next-line playwright/no-restricted-locators, playwright/no-raw-locators
-      await page.locator('#throwaway-leave-results').click();
+      await page.evaluate(
+        ({ href, text }) => {
+          const link = document.createElement('a');
+          link.href = href;
+          link.textContent = text;
+          (document.getElementById('mainContent') ?? document.body).append(link);
+        },
+        { href: aboutPath, text: LEAVE_LINK }
+      );
+      await page.getByRole('link', { name: LEAVE_LINK, exact: true }).click();
       await expect(page).toHaveURL(new RegExp(`${aboutPath}$`));
       await video.expectVideo(false);
     } finally {

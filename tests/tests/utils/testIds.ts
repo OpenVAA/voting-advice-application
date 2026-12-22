@@ -527,13 +527,17 @@ export const testIds = {
       // stable page-content load anchor on the intro `MainContent` root <div> (apps/frontend/src/routes/(voters)/intro/+page.svelte). Confirms the intro page content loaded, independent of the action button.
       page: 'voter-intro',
       // The `<ol>` of the steps on /intro (IntroSteps), the same list the front page shows.
-      steps: 'voter-intro-steps'
+      steps: 'voter-intro-steps',
+      // The hero in the page's hero figure (PageHero), which carries data-hero-type. Absent for a video hero, which plays in the layout's player, and for none.
+      hero: 'voter-intro-hero'
     },
     questions: {
       answerOption: 'question-choice',
       heading: 'voter-questions-heading',
       // The opinion question's input on the question page; a ranking question's ranking input carries it on its group.
       answerInput: 'voter-questions-input',
+      // The importance control above the answer options, rendered while `matching.questionWeights` offers options.
+      weight: 'voter-questions-weight',
       nextButton: 'question-next',
       previousButton: 'question-previous',
       // Question-input locators, used by the answerNumberScale / answerMultiChoice fixtures, the MultipleText round-trip and the voter-journey answer walk. Values match the component-side data-testid strings:
@@ -595,6 +599,8 @@ export const testIds = {
       allianceSection: 'voter-results-alliance-section',
       entityTabs: 'voter-results-entity-tabs',
       ingress: 'voter-results-ingress',
+      // The results page's hero, under the same rule as `voter.intro.hero`.
+      hero: 'voter-results-hero',
       electionAccordion: 'voter-results-election-select',
       // The plain name, and the info text below it, of the election shown when a project has several elections and only one of the voter's has nominations. They stand where the accordion otherwise is.
       electionName: 'voter-results-election-name',
@@ -631,6 +637,8 @@ export const testIds = {
       // Wraps a single opinion-question display block inside EntityOpinions.svelte (heading + optional missing-answer message + optional OpinionQuestionInput).
       // Consumed by the entityDetails fixture's expectQuestionDisplay.
       opinionQuestion: 'entity-opinion-question',
+      // The voter's weight under a question's heading in EntityOpinions.svelte, rendered only for a weight other than the default.
+      opinionWeight: 'entity-opinion-weight',
       // sr-only sibling marker on QuestionChoices.svelte's radio whose `otherSelected == id` (i.e. the entity's chosen answer in display mode).
       // Used by the voter-journey classifyVoterEntityRows helper.
       entitySelectedAnswer: 'entity-selected-answer',
@@ -645,14 +653,20 @@ export const testIds = {
       returnButton: 'voter-about-return',
       // Dedicated testid on the about.organizationMatching disclosure block on the About page (rendered only when matching.organizationMatching !== 'none').
       // Tighter than the coarse voter-about-content anchor, so a spec can assert the org-matching disclosure specifically.
-      organizationMatching: 'voter-about-organization-matching'
+      organizationMatching: 'voter-about-organization-matching',
+      // The page's hero, under the same rule as `voter.intro.hero`.
+      hero: 'voter-about-hero',
+      // The link to the source code, shown while `about.showSource` is on.
+      sourceLink: 'voter-about-source-link'
     },
     info: {
       content: 'voter-info-content',
       returnButton: 'voter-info-return',
       // Data-dependent anchor on the info page's `{#each ctx.dataRoot.elections}` election region (apps/frontend/src/routes/(voters)/info/+page.svelte).
       // Distinct from the static `voter-info-content` {@html} div — this region is EMPTY when dataRoot.elections is stale, so it is the correct cold-entry regression anchor.
-      electionList: 'voter-info-election-list'
+      electionList: 'voter-info-election-list',
+      // The page's hero, under the same rule as `voter.intro.hero`.
+      hero: 'voter-info-hero'
     },
     privacy: {
       content: 'voter-privacy-content',
