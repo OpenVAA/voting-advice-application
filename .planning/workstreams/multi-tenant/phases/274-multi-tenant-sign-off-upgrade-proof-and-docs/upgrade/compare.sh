@@ -138,6 +138,9 @@ else
         elif { [ "$c" = mailto ] || [ "$c" = contact_support ] || [ "$c" = support_form ]; } \
           && { [ "$p" = /contestant/help ] || [ "$p" = /contestant/login ] || [ "$p" = /admin/login ]; }; then
           say "A1 $f $p $c: $bv -> $av"
+        elif [ "$c" = location ] && [[ "$av" == /* && "$av" != //* ]] && [ "$bv" = "http://localhost:5173$av" ]; then
+          # A2a, the operator's amendment of 2026-12-21 (274-UPGRADE-PROOF.md): same target, root-relative.
+          say "A2a $f $p (${brow[1]}) $c: '$bv' -> '$av'"
         else
           bad "$f $p (${brow[1]}) $c: '$bv' -> '$av'"
         fi

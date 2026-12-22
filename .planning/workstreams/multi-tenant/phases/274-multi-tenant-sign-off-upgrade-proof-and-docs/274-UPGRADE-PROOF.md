@@ -210,6 +210,26 @@ The comparison printed one `UNLISTED` line; per S4 ★ (a) and step 5 of the pla
 | A13 migrations | yes: 37 → 46, exactly `00038`–`00046` | as listed |
 | A14 `support-notify` | yes: 404 → 401 | as listed |
 
+## Amendments (the operator's answers, 2026-12-21)
+
+Both were put to the operator after the comparison was seen, and are recorded here rather than in `upgrade/ALLOWLIST.md`, which stays as committed before the observation. They are post-observation acceptances, not predictions.
+
+**A2a, accepted as intended.** A server redirect built by `buildRoute` carries a root-relative `Location` where v2.21's was absolute, with the same target on the same origin (Finding 1; commits `f39e913af`, `b76e58e9c`). `compare.sh` prints `A2a` only for an `http.tsv` `location` that equals the earlier value with exactly the leading `http://localhost:5173` removed; any other changed `location` stays `UNLISTED`.
+
+**A2, reading corrected and confirmed as covering this.** A2's sentence "no unoffered prefix exists here (not observable)" is wrong. `da`, `et`, `fr` and `lb` are compiled at v2.21 but not in `supportedLocales`; their prefixes answered 200 in that language at v2.21 and are unoffered at the tip, so they redirect (307) to the unprefixed path. Observed for `/da`, `/da/about` and `/fr`; `et` and `lb` follow from the same rule and were not requested (Finding 2).
+
+**Comparison after the amendment** (2026-12-22, the same `before/` and `after/`, no new observation): `compare.sh` **exit 0**, `RESULT: every difference is allowlisted`; the one line that changed reads
+
+```
+A2a http.tsv /elections (origin) location: 'http://localhost:5173/constituencies?electionId=5feb7de4-534e-4f22-b080-5606203958b4' -> '/constituencies?electionId=5feb7de4-534e-4f22-b080-5606203958b4'
+```
+
+Negative control: a copy of `after/` with that target changed to `/other?…` prints `UNLISTED` and fails.
+
+The deployment guide's § Upgrading a single-project deployment says "only its default's prefix redirects" and does not name the redirect form; 274-07 amends it, after the full run, because 274-06 allows no commit outside `.planning/` and `CLAUDE.md` before it.
+
 ## Verdict
 
-**Pending the operator's decision on Finding 1.** Everything else CLOSE-03 asks holds locally: nothing set for the frontend or the functions (both files byte-equal), `project_domains` 0, the project served on any host in single mode, the functions serving the deployment's project, v2.21's rows and settings unchanged, and every other difference allowlisted. The proof is not called a pass while an `UNLISTED` line stands.
+**CLOSE-03 is proven locally, with amendment A2a accepted by the operator after the observation.** Nothing was set for the frontend or the functions (both files byte-equal), `project_domains` holds 0 rows, single mode serves the project on any host, the functions serve the deployment's project, v2.21's rows and settings are unchanged, and every other difference was on the list fixed beforehand. Not shown here: the hosted upgrade (`274-HUMAN-UAT.md` item 1) and § "What a local proof cannot show".
+
+`tmp/274-upgrade/` was deleted on 2026-12-22, its hashes being recorded above.
