@@ -297,7 +297,7 @@ The category is a radio group named by its legend; the message has a visible lab
         maxlength={SUPPORT_MESSAGE_MAX}
         aria-describedby="{id}-counter"
         data-testid="support-message"
-        class="textarea min-h-[8rem] w-full resize-y"></textarea>
+        class="textarea vaa-control-edge min-h-[8rem] w-full resize-y"></textarea>
       <p id="{id}-counter" class="text-secondary small-label mb-0 text-end">
         {t('support.message.counter', { remaining: SUPPORT_MESSAGE_MAX - message.length })}
       </p>
@@ -313,7 +313,7 @@ The category is a radio group named by its legend; the message has a visible lab
         maxlength={SUPPORT_REPLY_EMAIL_MAX}
         aria-describedby="{id}-reply-hint"
         data-testid="support-reply-email"
-        class="input w-full" />
+        class="input vaa-control-edge w-full" />
       <p id="{id}-reply-hint" class="text-secondary small-label mb-0">{t('support.replyEmail.hint')}</p>
     </div>
 

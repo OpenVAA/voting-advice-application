@@ -49,6 +49,10 @@ async function settle(): Promise<void> {
 }
 
 describe('SendFallback', () => {
+  it('draws the visible edge of its text field', () => {
+    expect(render().querySelector('[data-testid="send-fallback-text"]')?.classList).toContain('vaa-control-edge');
+  });
+
   it('moves focus to its alert', () => {
     const target = render();
 

@@ -92,7 +92,7 @@
         readonly
         value={text}
         data-testid="send-fallback-text"
-        class="textarea min-h-[6rem] w-full resize-y"></textarea>
+        class="textarea vaa-control-edge min-h-[6rem] w-full resize-y"></textarea>
     </div>
   {/if}
   <div class="gap-md flex flex-wrap items-center justify-center">

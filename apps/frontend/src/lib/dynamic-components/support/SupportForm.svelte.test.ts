@@ -319,6 +319,13 @@ describe('SupportForm', () => {
     expect(event.defaultPrevented).toBe(true);
   });
 
+  it('draws the visible edge of its message and reply fields', () => {
+    const { target } = render();
+    for (const testId of ['support-message', 'support-reply-email']) {
+      expect(target.querySelector(`[data-testid="${testId}"]`)?.classList).toContain('vaa-control-edge');
+    }
+  });
+
   it('has no axe violation by default, when sent and in error', async () => {
     writer.fileTicket = async () => ({ type: 'failure' });
     const errored = render();
