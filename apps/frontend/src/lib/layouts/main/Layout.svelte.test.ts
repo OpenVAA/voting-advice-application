@@ -47,11 +47,6 @@ vi.mock('#lib/contexts/app/index.ts', () => ({
   })
 }));
 
-// The header's Log out reads the Admin App's context in the Admin App.
-vi.mock('#lib/contexts/admin/getAdminContext.ts', () => ({
-  getAdminContext: () => ({ logout: async () => undefined })
-}));
-
 vi.mock('#lib/contexts/layout/index.ts', () => ({
   getLayoutContext: () => ({
     pageStyles: { current: { drawer: { background: '' } } },

@@ -350,6 +350,21 @@ describe('mergeInitialAppSettings with a test condition', () => {
     );
   });
 
+  it("replaces the stored served entity types whole, so a type the variant leaves out isn't served", () => {
+    const served = stored({
+      contestantApp: {
+        servedEntityTypes: { candidate: { registrationModes: ['code'] }, organization: { registrationModes: [] } }
+      },
+      testConditions: {
+        O: { contestantApp: { servedEntityTypes: { organization: { registrationModes: ['email'] } } } }
+      }
+    });
+
+    const result = mergeInitialAppSettings(staticSettings, dynamicSettings, served, 'O');
+
+    expect(result.contestantApp.servedEntityTypes).toEqual({ organization: { registrationModes: ['email'] } });
+  });
+
   it('keeps the stored conditions map, which a variant cannot name', () => {
     const merged = mergeInitialAppSettings(staticSettings, dynamicSettings, dbData, 'B');
     expect(merged.testConditions).toEqual(dbData.testConditions);
