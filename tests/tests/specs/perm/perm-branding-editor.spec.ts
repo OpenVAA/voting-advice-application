@@ -8,6 +8,7 @@
  * - A passing palette is saved, and a fresh voter page then paints the theme derived from it in the light and the dark scheme.
  * - Uploaded woff2 faces are stored and a fresh voter page uses the brand font from storage, with no request to a third host; replacing the faces removes the replaced objects; a stylesheet font stores its address, removes the uploaded faces and is linked from a fresh voter page. Every browser context that loads the stylesheet answers it itself, so no request for it leaves the machine.
  * - Uploaded light and dark logos, favicons and the voter poster, with alt text per locale, and the Contestant App poster are shown by fresh voter and contestant pages; replacing the logo removes the replaced object.
+ * - A poster of about 1.5 MB, larger than the cap on every other request body, is stored whole.
  * - An uploaded Admin App poster pair is shown by a fresh Admin App login in each scheme, and an uploaded link preview image with its alt is the voter front page's `og:image`; a WebP link preview image is refused by type and nothing is stored.
  * - Partner logos are added with a dark file and a link, and with a Finnish replacement; a move keeps focus on the moved entry and a fresh voter front page shows the new order and, under `fi`, the replacement; a removed entry's files are deleted from storage.
  * - Each group's Reset removes its members from the stored customization and its objects from storage, and the voter page then paints the default theme.
@@ -39,6 +40,7 @@ import {
   PERM_FRONT_PAGE_SHARE_ALT
 } from '@openvaa/dev-seed';
 import { expect, test } from '@playwright/test';
+import { BODY_SIZE_CAP } from '../../../../apps/frontend/src/lib/server/http/bodySizeHandle';
 import {
   accessTokenOf,
   actionPost,
@@ -64,6 +66,7 @@ import { homePath, readPreviewTags } from '../../utils/frontPage';
 import { BRANDING_EDITOR_ADDRESS_PREFIX, freshInvitationAddress } from '../../utils/invitationConstants';
 import { localePath } from '../../utils/localePath';
 import { messageOf } from '../../utils/messages';
+import { attachFullPage } from '../../utils/pageScreenshot';
 import { resolveE2eProjectId, SupabaseAdminClient } from '../../utils/supabaseAdminClient';
 import { supabasePublishableKey } from '../../utils/supabasePublishableKey';
 import { supabaseSecretKey } from '../../utils/supabaseSecretKey';
@@ -140,6 +143,9 @@ const SLOT_NAME_KEYS = {
   shareImage: 'images.slots.shareImage'
 } as const;
 type SlotName = keyof typeof SLOT_NAME_KEYS;
+
+/** The size of the generated large poster: over {@link BODY_SIZE_CAP} and under the poster's own limit. */
+const LARGE_POSTER_BYTES = 1.5 * 1024 * 1024;
 
 /** The Contestant App poster's alt text, distinct from the voter poster's. */
 const CONTESTANT_POSTER_ALT: Record<(typeof LOCALES)[number], string> = {
@@ -802,6 +808,25 @@ test.describe('perm-branding-editor: the branding editor and the apps on their n
     const listed = await client.listBrandingPaths();
     expect(listed).toContain(newLogo);
     expect(listed).not.toContain(replacedLogo);
+  });
+
+  test('a poster larger than the cap on other request bodies is stored whole', async ({ page }, testInfo) => {
+    // A PNG ends at its IEND chunk, and what follows is ignored, so the padding makes a valid file of the wanted size.
+    const image = readFileSync(asset('poster.png'));
+    const bytes = Buffer.concat([image, Buffer.alloc(LARGE_POSTER_BYTES - image.length)]);
+    expect(bytes.length).toBeGreaterThan(BODY_SIZE_CAP);
+    const file = testInfo.outputPath('large-poster.png');
+    writeFileSync(file, bytes);
+
+    await signInAndOpenEditor(page, personas.admin);
+    await uploadImage(page, 'poster', { light: file }, PERM_BRANDING_POSTER_ALT);
+
+    const posterPath = lightPathOf((await storedBranding()).poster, 'poster');
+    expect(await client.listBrandingPaths()).toEqual([posterPath]);
+    const object = await page.request.get(publicAssetUrl(posterPath));
+    expect(object.ok()).toBe(true);
+    expect((await object.body()).equals(bytes)).toBe(true);
+    await attachFullPage(page, testInfo, 'branding-large-poster');
   });
 
   test('an admin poster and a link preview image are shown on the next load, and a WebP preview image is refused', async ({

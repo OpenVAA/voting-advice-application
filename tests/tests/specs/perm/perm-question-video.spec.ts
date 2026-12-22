@@ -24,7 +24,7 @@
  *
  *  7. CAPTIONS (unauthenticated). q1 stores an English VTT and a Finnish SRT file. The player draws the captions itself, in the file's language: Finnish under `/fi/`, the default locale's English under `/sv/`, which has no file. A hostile cue is shown as text, the native track stays `hidden`, and the transcript is built from the same cues.
  *
- *  8. CAPTION SETTINGS (unauthenticated). The settings button in the controls opens the settings dialog by keyboard and returns focus on Escape; a chosen caption size, colour and background apply to the drawn cue at once, the colour and the playback speed outlast a reload and reach the next video but never the waiting loop, and under `prefers-contrast: more` the background is solid. At 2× an eight-second clip with one cue per second shows, at four paused points, the cue for the video's current time. axe finds nothing with the captions showing and with the dialog open.
+ *  8. CAPTION SETTINGS (unauthenticated). The settings button in the controls opens the settings dialog by keyboard and returns focus on Escape; a chosen caption size, colour and background apply to the drawn cue at once, the colour and the playback speed outlast a reload and reach the next video but never the waiting loop, and under `prefers-contrast: more` the background is solid. At 2× an eight-second clip with one cue per second shows, at four paused points, the cue for the video's current time. axe finds nothing with the captions showing and with the dialog open, in light and in dark. On a phone with captions at 200% every control is drawn above the caption layer.
  *
  *  9. FULLSCREEN (unauthenticated). The fullscreen button puts the player box itself in fullscreen, where the app's captions stay drawn, and leaves it again. On an iPhone, emulated by an init script that removes the element Fullscreen API and stubs `webkitEnterFullscreen`, the native track is `showing` when native fullscreen starts and the app's caption layer hides; both return when it ends.
  *
@@ -42,9 +42,10 @@ import { createContestantQuestionsOverviewPage } from '../../fixtures/contestant
 import { createVideoReader, serveVideoMedia } from '../../fixtures/shared/video.fixture';
 import { walkUntilQuestionsIntro } from '../../fixtures/voter/voter-journey.fixture';
 import { waitForNavigationFocusReset } from '../../helpers';
-import { assertAxeScan } from '../../utils/axeScan';
+import { assertAxeScan, assertDarkThemeApplied } from '../../utils/axeScan';
 import { buildRoute } from '../../utils/buildRoute';
 import { messageOf } from '../../utils/messages';
+import { attachFullPage } from '../../utils/pageScreenshot';
 import { COMMON_PHONE, phoneUse } from '../../utils/phoneViewports';
 import { SupabaseAdminClient } from '../../utils/supabaseAdminClient';
 import { testIds } from '../../utils/testIds';
@@ -1245,6 +1246,38 @@ async function stepForward(page: Page, steps: number): Promise<void> {
   }
 }
 
+/** Walk to q1 and scan the question page with a caption drawn, and again with the settings dialog open. `onQuestion` runs before the first scan, and `suffix` tells the attachments of one colour scheme from those of the other. */
+async function assertCaptionsAndSettingsScan(
+  page: Page,
+  testInfo: TestInfo,
+  suffix: string,
+  onQuestion: () => Promise<void> = async () => {}
+): Promise<void> {
+  const video = createVideoReader(page);
+
+  await walkToQuestion(page, 'q1');
+  await video.expectVideo(true);
+  await expect(bottomCueOf(page)).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByTestId(testIds.shared.videoSettingsButton)).toBeInViewport({ timeout: 15_000 });
+  await onQuestion();
+  await attachFullPage(page, testInfo, `video-captions${suffix}`);
+  await assertAxeScan(
+    page,
+    { name: 'video-captions', contentTestId: testIds.shared.videoCaptionCue, fixture: 'located' },
+    testInfo,
+    `video-captions${suffix}`
+  );
+
+  await openSettings(page);
+  await attachFullPage(page, testInfo, `video-settings${suffix}`);
+  await assertAxeScan(
+    page,
+    { name: 'video-settings', contentTestId: testIds.shared.videoSettings, fixture: 'located' },
+    testInfo,
+    `video-settings${suffix}`
+  );
+}
+
 // Each test walks its own fresh page, so the stored preferences start from the defaults in every test and a failure in one does not skip the others.
 test.describe('perm-question-video (caption settings — unauthenticated)', () => {
   test('the settings dialog opens from the controls by keyboard, applies size, colour and background at once and returns focus', async ({
@@ -1380,26 +1413,58 @@ test.describe('perm-question-video (caption settings — unauthenticated)', () =
   test('axe finds no violations with captions showing and with the settings dialog open', async ({
     page
   }, testInfo) => {
-    const video = createVideoReader(page);
+    await assertCaptionsAndSettingsScan(page, testInfo, '');
+  });
 
-    await walkToQuestion(page, 'q1');
-    await video.expectVideo(true);
-    await expect(bottomCueOf(page)).toBeVisible({ timeout: 15_000 });
-    await expect(page.getByTestId(testIds.shared.videoSettingsButton)).toBeInViewport({ timeout: 15_000 });
-    await assertAxeScan(
-      page,
-      { name: 'video-captions', contentTestId: testIds.shared.videoCaptionCue, fixture: 'located' },
-      testInfo,
-      'video-captions'
-    );
+  test.describe('in a context created dark', () => {
+    test.use({ colorScheme: 'dark' });
 
-    await openSettings(page);
-    await assertAxeScan(
-      page,
-      { name: 'video-settings', contentTestId: testIds.shared.videoSettings, fixture: 'located' },
-      testInfo,
-      'video-settings'
-    );
+    test('axe finds no violations in dark with captions showing and with the settings dialog open', async ({
+      page
+    }, testInfo) => {
+      await assertCaptionsAndSettingsScan(page, testInfo, '-dark', () => assertDarkThemeApplied(page));
+    });
+  });
+
+  test.describe('on a phone', () => {
+    test.use(phoneUse(COMMON_PHONE));
+
+    test('phone: with captions at 200% every video control is drawn above the captions', async ({ page }, testInfo) => {
+      const video = createVideoReader(page);
+      const layer = page.getByTestId(testIds.shared.videoCaptions);
+      await serveVideoMedia(page, { overrides: { q1: 'main-16x9-8s' } });
+
+      await walkToQuestion(page, 'q1', { awaitConsentClosed: true });
+      await video.expectVideo(true);
+      await expect(bottomCueOf(page)).toBeVisible({ timeout: 15_000 });
+      await pauseFromControls(page);
+      await openSettings(page);
+      await stepByKeyboard(page, 'video.captionSize', 'End', '200%');
+      await closeSettings(page);
+      const style = await drawnCueStyle(page);
+      expect(style.fontSize / style.stackFontSize).toBeCloseTo(2, 2);
+      await attachPlayer(page, testInfo, 'captions-200-phone.png');
+
+      // The caption layer takes no pointer events, so a hit test would pass through it wherever it is drawn. Made to take them, it is what a hit test finds at every point where it lies above a control.
+      await layer.evaluate((element: HTMLElement) => element.style.setProperty('pointer-events', 'auto', 'important'));
+      const layerBox = await layer.boundingBox();
+      expect(layerBox, 'the caption layer has a box').not.toBeNull();
+      const controls = await controlsInVisualOrder(page);
+      expect(controls.length, 'the visible controls').toBeGreaterThanOrEqual(6);
+      for (const { name, locator, box } of controls) {
+        const x = box.x + box.width / 2;
+        const y = box.y + box.height / 2;
+        expect(y, `the caption layer reaches over ${name}`).toBeGreaterThan(layerBox!.y);
+        expect(y, `the caption layer reaches over ${name}`).toBeLessThan(layerBox!.y + layerBox!.height);
+        expect(
+          await locator.evaluate((control, point) => control.contains(document.elementFromPoint(point.x, point.y)), {
+            x,
+            y
+          }),
+          `${name} is drawn above the captions`
+        ).toBe(true);
+      }
+    });
   });
 });
 

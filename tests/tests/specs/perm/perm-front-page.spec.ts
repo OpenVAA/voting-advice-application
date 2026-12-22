@@ -11,10 +11,12 @@
  * - The share button hands the front page's address to `navigator.share` when there is one, and otherwise copies it and announces it for 4 s; `header.showShare: false` hides it.
  * - With no script, the Contestant App and Admin App logins show their stored posters, the Admin App's dark file in the dark scheme, and the header logo.
  * - axe finds no violation on the front page in light and in a born-dark context.
+ * - At 320 px the front page with its steps, its partner logos and a publisher logo twelve times as wide as high does not scroll sideways or cut a text, and the logo stays clear of the share button.
+ * - By keyboard: the Tab key passes the top bar's controls in their visual order, each with a visible focus outline, and Enter on Share copies the link and announces it.
  *
  * Expected values are derived, never copied: texts from the template's exported inputs and the message catalogue, addresses from the customization the writer stored, read with the service client.
  *
- * Restore layers: the two tests that write restore what they changed in `finally`; the last describe's `afterAll` puts back the seeded settings and empties the `customization` column; the teardown project empties it and removes the branding objects; and the next setup replaces the settings row and empties the column. The hook sits on the last describe, which holds the last test, so it runs once that test has run; a worker started after a failure re-reads the seeded state in `beforeAll`, which writes nothing.
+ * Restore layers: the tests that write restore what they changed in `finally`; the last describe's `afterAll` puts back the seeded settings and empties the `customization` column; the teardown project empties it and removes the branding objects; and the next setup replaces the settings row and empties the column. The hook sits on the last describe, which holds the last test, so it runs once that test has run; a worker started after a failure re-reads the seeded state in `beforeAll`, which writes nothing.
  *
  * Rigidity contract: every assertion is HARD — no soft expectations, no try/catch wrapping an expectation, no catch fallbacks on a promise. The one soft assertion that can fire here is not this file's: `assertAxeScan` reports its raw-i18n-key verdict softly on its own account.
  *
@@ -28,8 +30,10 @@ import {
   PERM_FRONT_PAGE_SHARE_ALT
 } from '@openvaa/dev-seed';
 import { expect, test } from '@playwright/test';
+import { createPageGeometry } from '../../fixtures/shared/pageGeometry.fixture';
+import { waitForNavigationFocusReset } from '../../helpers';
 import { assertAxeScan, assertDarkThemeApplied } from '../../utils/axeScan';
-import { expectHeaderLogo, expectPoster, storedImageUrlsOf } from '../../utils/branding';
+import { expectHeaderLogo, expectPoster, publicAssetUrl, storedImageUrlsOf } from '../../utils/branding';
 import { buildRoute } from '../../utils/buildRoute';
 import {
   homePath,
@@ -41,10 +45,13 @@ import {
   stubNativeShare,
   withoutMembers
 } from '../../utils/frontPage';
+import { expectFocusOutline, tabTo } from '../../utils/keyboardWalk';
 import { messageOf } from '../../utils/messages';
+import { attachFullPage } from '../../utils/pageScreenshot';
+import { NARROW_PHONE, phoneUse } from '../../utils/phoneViewports';
 import { SupabaseAdminClient } from '../../utils/supabaseAdminClient';
 import { testIds } from '../../utils/testIds';
-import type { Page } from '@playwright/test';
+import type { Locator, Page } from '@playwright/test';
 import type { RawAxeRoute } from '../../utils/axeScan';
 import type { ImageUrls } from '../../utils/branding';
 
@@ -75,6 +82,10 @@ const SHARE_DEFAULT_SIZE = { width: '1200', height: '630' };
 /** How long the copy status stays shown, and the margin a check that it has cleared allows on top. */
 const SHARE_STATUS_MS = 4000;
 const SHARE_STATUS_MARGIN_MS = 2000;
+
+/** A publisher logo twelve times as wide as high, a name in block letters as many publishers have. */
+const WIDE_LOGO =
+  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 100" width="1200" height="100"><rect width="100" height="100" fill="#c2185b"/><text x="130" y="78" font-family="sans-serif" font-size="80" font-weight="700" textLength="1060" lengthAdjust="spacingAndGlyphs" fill="#333">The National Broadcasting Daily</text></svg>';
 
 const FRONT_PAGE_SCAN: RawAxeRoute = {
   name: 'front-page',
@@ -131,6 +142,19 @@ async function questionPagePath(page: Page): Promise<string> {
  */
 function frontPageUrl(page: Page, locale: string): string {
   return new URL(homePath(locale), new URL(page.url()).origin).href;
+}
+
+/**
+ * The top bar's visible buttons and links, from left to right as they are drawn.
+ */
+async function topBarControlsInVisualOrder(page: Page): Promise<Array<Locator>> {
+  const bar = page.getByRole('banner');
+  const boxes = new Array<{ control: Locator; x: number }>();
+  for (const control of await bar.getByRole('button').or(bar.getByRole('link')).all()) {
+    const box = await control.boundingBox();
+    if (box) boxes.push({ control, x: box.x });
+  }
+  return boxes.sort((a, b) => a.x - b.x).map(({ control }) => control);
 }
 
 test.describe('perm-front-page: the front page, its link preview and sharing', () => {
@@ -270,6 +294,35 @@ test.describe('perm-front-page: the front page, its link preview and sharing', (
       expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(frontPageUrl(page, 'en'));
       await expect.poll(() => status.textContent(), { timeout: SHARE_STATUS_MS + SHARE_STATUS_MARGIN_MS }).toBe('');
     });
+
+    test('keyboard: Tab walks the top bar in visual order, and Enter on Share copies the link and says so', async ({
+      page
+    }, testInfo) => {
+      await removeNativeShare(page);
+      await openHydratedHome(page);
+      await waitForNavigationFocusReset(page);
+      const share = page.getByTestId(testIds.shared.header.share);
+      const status = page.getByTestId(testIds.shared.header.shareStatus);
+      const menuToggle = page.getByTestId(testIds.shared.navigation.menuToggle);
+      const controls = await topBarControlsInVisualOrder(page);
+      expect(controls.length).toBeGreaterThanOrEqual(2);
+
+      // Focus is on the page's heading, below the bar, so the walk goes back to the bar's first control and then forward through it.
+      await tabTo(page, menuToggle, 'the menu button', { backwards: true });
+      for (const [index, control] of controls.entries()) {
+        await expect(control, `control ${index + 1} of the top bar`).toBeFocused();
+        await expectFocusOutline(control, `control ${index + 1} of the top bar`);
+        await page.keyboard.press('Tab');
+      }
+
+      await tabTo(page, share, 'the share button', { backwards: true });
+      await page.keyboard.press('Enter');
+      await expect(status).toHaveText(LINK_COPIED);
+      await expect(status).toHaveAttribute('role', 'status');
+      await expect(share).toBeFocused();
+      await attachFullPage(page, testInfo, 'keyboard-front-page-share');
+      expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(frontPageUrl(page, 'en'));
+    });
   });
 
   test.describe('login posters with no script', () => {
@@ -334,6 +387,38 @@ test.describe('perm-front-page: the front page, its link preview and sharing', (
         await client.replaceAppCustomization(stored);
       }
       expect(await client.getAppCustomization()).toEqual(stored);
+    });
+  });
+
+  test.describe('on a phone 320 px wide', () => {
+    test.use(phoneUse(NARROW_PHONE));
+
+    test('320 px: the steps, the partner logos and a wide publisher logo fit the screen', async ({
+      page
+    }, testInfo) => {
+      const geometry = createPageGeometry(page);
+      const logoPath = await client.uploadBrandingAsset(new TextEncoder().encode(WIDE_LOGO), 'svg');
+      try {
+        await client.replaceAppCustomization({ ...stored, publisherLogo: { path: logoPath } });
+        await openHydratedHome(page);
+        await expectHeaderLogo(page, publicAssetUrl(logoPath));
+        await expect(page.getByTestId(testIds.voter.home.partnerLogo)).toHaveCount(PERM_FRONT_PAGE_PARTNERS.length);
+        const share = page.getByTestId(testIds.shared.header.share);
+        await expect(share).toBeVisible();
+        await attachFullPage(page, testInfo, 'front-page-320');
+
+        await geometry.expectNoHorizontalOverflow();
+        await geometry.expectNothingClipped();
+        await geometry.expectContentsWithinViewport(page.getByRole('banner'), 'the top bar');
+        await geometry.expectNoOverlap(
+          page.getByTestId(testIds.shared.navigation.menuToggle),
+          share,
+          'the menu button with the logo, and the share button'
+        );
+      } finally {
+        await client.replaceAppCustomization(stored);
+        await client.removePortraitStorageObjects([logoPath]);
+      }
     });
   });
 
