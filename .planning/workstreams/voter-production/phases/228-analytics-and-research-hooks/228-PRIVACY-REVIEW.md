@@ -83,3 +83,16 @@ How the openvaa-review analytics lens criteria are met:
 - `anl-sensitivity`: `resultsPreview_entity` (entity type and match score) is in `SENSITIVE_EVENTS`; `resultsPreview_open`, `_close` and `_shown` carry no answer, match or filter information and are not. No event carries free text, an entity name or id. The trackingId is a respondent pseudonym in the envelope, not an attribute: an approved exception (D-08), named in the lens's "Not a finding".
 - `anl-gates`: every send goes through the tracking service and `maySendEvents`; the visit id still never goes on a sensitive event in consent-free mode. The trackingId on sensitive events in consent-free mode and in visit-id mode `none` is the approved exception (D-08, D-12).
 - `anl-contestant-admin`: the events are voter-side; the batch fields ride on any app's events in a tab that holds them, under the same send policy, and the contestant opt-out still decides whether contestant events are sent at all. No admin event carries another user's data.
+
+## Addendum 2026-12-22: the share event
+
+**Approver:** Kalle, in the discussion of phase 229 (229-CONTEXT D-07). It replaces assumption A8 of phase 223, that no event is sent for a share. The section "Lens criteria" holds for it as well.
+
+| Event | Attributes | What it reveals | Sensitive | Visit id (memory / consent-free / none) | Research fields | Approval |
+|-------|------------|-----------------|-----------|------------------------------------------|-----------------|----------|
+| `share` | `{method: 'sheet', outcome: 'completed' \| 'cancelled'}` or `{method: 'clipboard', outcome: 'completed'}` | that the voter pressed Share, whether through the browser's share sheet or by a copied link, and whether a share sheet was closed without sharing | no | yes / yes / no | `testCondition`, `trackingId` | 229 D-07 |
+
+- It carries no address, page, app or recipient. The schema is strict and both attributes are closed sets, so an extra member such as `url` is refused by the browser's parse and by the relay's. The browser does not tell the page which app or recipient was chosen.
+- The route id and locale of its batch say on which page the voter pressed Share, as they do for every event. The shared link itself is always the front page.
+- It is not in `SENSITIVE_EVENTS`: it says nothing of an answer, a match or a filter. It follows the consent rules of every other event (`maySendEvents`).
+- A failed copy sends nothing. `clipboard` with `cancelled` cannot occur, and the schema refuses it.

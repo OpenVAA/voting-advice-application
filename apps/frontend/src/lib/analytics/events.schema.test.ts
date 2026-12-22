@@ -573,6 +573,29 @@ const REJECTED_TWINS: Record<EventName, Array<{ why: string; input: unknown; pat
       path: 'attributes.entityType'
     }
   ],
+  share: [
+    {
+      why: 'a cancelled copy, which cannot occur',
+      input: withAttributes('share', { method: 'clipboard', outcome: 'cancelled' }),
+      path: 'attributes.outcome'
+    },
+    { why: 'an unknown method', input: withAttributes('share', { method: 'email' }), path: 'attributes.method' },
+    { why: 'no outcome', input: withoutAttribute('share', 'outcome'), path: 'attributes.outcome' },
+    {
+      why: 'the shared address',
+      input: withAttributes('share', { url: 'https://vaa.example.org/fi' }),
+      path: 'attributes.url'
+    },
+    {
+      why: 'the shared address of a copied link',
+      input: withAttributes('share', {
+        method: 'clipboard',
+        outcome: 'completed',
+        url: 'https://vaa.example.org/fi'
+      }),
+      path: 'attributes.url'
+    }
+  ],
   survey_opened: [
     {
       why: 'an attribute',
@@ -766,6 +789,14 @@ describe('EventSchema', () => {
     });
   });
 
+  it.each([
+    ['sheet', 'completed'],
+    ['sheet', 'cancelled'],
+    ['clipboard', 'completed']
+  ])('share admits the method %s with the outcome %s', (method, outcome) => {
+    expect(rejectedAt(withAttributes('share', { method, outcome }))).toEqual([]);
+  });
+
   describe('the members beside the attributes', () => {
     it('admits a visit id on every event but the pageview', () => {
       for (const name of EVENT_NAMES) {
@@ -843,6 +874,10 @@ describe('SENSITIVE_EVENTS', () => {
       expect(isSensitiveEvent(name)).toBe(false);
     }
   );
+
+  it('does not hold share, which says how the front page was shared and nothing of an answer or a match', () => {
+    expect(isSensitiveEvent('share')).toBe(false);
+  });
 
   it('holds resultsPreview_entity, which says which match the voter opened and how well it matched', () => {
     expect(isSensitiveEvent('resultsPreview_entity')).toBe(true);

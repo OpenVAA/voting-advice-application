@@ -334,6 +334,15 @@ export const EventSchema = z.discriminatedUnion('name', [
       score: z.number().int().min(0).max(100)
     })
   }),
+  /** The voter shared the front page's link: by which means, and whether the share went through. A copy that failed is not reported, so a copied link is always completed. It carries no address, page, app or recipient. */
+  z.strictObject({
+    name: z.literal('share'),
+    ...COMMON,
+    attributes: z.discriminatedUnion('method', [
+      z.strictObject({ method: z.literal('sheet'), outcome: z.enum(['completed', 'cancelled']) }),
+      z.strictObject({ method: z.literal('clipboard'), outcome: z.literal('completed') })
+    ])
+  }),
   z.strictObject({ name: z.literal('survey_opened'), ...COMMON, attributes: NO_ATTRIBUTES }),
   z.strictObject({ name: z.literal('video'), ...COMMON, attributes: VideoAttributesSchema })
 ]);
@@ -358,7 +367,7 @@ export const EVENT_NAMES: ReadonlyArray<EventName> = Object.freeze(
 /**
  * The events that reveal a visitor's answer or political leaning.
  *
- * An event in this set is sensitive: it says how the visitor answered, which answer they removed or skipped, how much a question matters to them, which entity they looked at in the results or opened from the results preview and how well it matched them, or that they narrowed the results by filters. A deployment that collects without consent never links such an event to the visit; the pageview is never in this set. The events of signing up, signing in and logging out (`registration_modeChosen`, `emailSent_resend`, `logout_warned`) say how an account was reached or left and nothing of an opinion, so they are not in it. Nor are the contestant's own edits (`contestantAnswer_saved`, `nameChange_requested`, `notice_dismissed`), which say where an answer was stored or that a request or dismissal happened, and carry no answer, name or reason. Nor are the administrator's question export and import (`adminQuestions_exported`, `adminQuestions_imported`), which carry a file format or two counts and no question text, answer or user id.
+ * An event in this set is sensitive: it says how the visitor answered, which answer they removed or skipped, how much a question matters to them, which entity they looked at in the results or opened from the results preview and how well it matched them, or that they narrowed the results by filters. A deployment that collects without consent never links such an event to the visit; the pageview is never in this set. The events of signing up, signing in and logging out (`registration_modeChosen`, `emailSent_resend`, `logout_warned`) say how an account was reached or left and nothing of an opinion, so they are not in it. Nor are the contestant's own edits (`contestantAnswer_saved`, `nameChange_requested`, `notice_dismissed`), which say where an answer was stored or that a request or dismissal happened, and carry no answer, name or reason. Nor are the administrator's question export and import (`adminQuestions_exported`, `adminQuestions_imported`), which carry a file format or two counts and no question text, answer or user id. Nor is `share`, which says how the front page's link was shared, never a result page's, and carries no address, app or recipient.
  */
 export const SENSITIVE_EVENTS: ReadonlySet<EventName> = new Set<EventName>([
   'answer',

@@ -180,6 +180,12 @@ export const VALID_EVENTS = {
     visitId: SAMPLE_VISIT_ID,
     attributes: { entityType: 'candidate', score: 73 }
   },
+  share: {
+    name: 'share',
+    ago: 800,
+    visitId: SAMPLE_VISIT_ID,
+    attributes: { method: 'sheet', outcome: 'completed' }
+  },
   survey_opened: { name: 'survey_opened', ago: 0, visitId: SAMPLE_VISIT_ID, attributes: {} },
   video: {
     name: 'video',

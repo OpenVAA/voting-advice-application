@@ -1,5 +1,5 @@
 /**
- * `ShareAction`, mounted against fake app and layout contexts and a fake `page` on a results URL, for what a press does: it hands the share texts and the localized front page, made absolute, to the Web Share API where the browser has it; a cancelled share does nothing; any other failure, or no Web Share API, copies that link and announces it in a polite status, which empties after four seconds; a failed copy is announced too; and no tracking function is called on any path.
+ * `ShareAction`, mounted against fake app and layout contexts and a fake `page` on a results URL, for what a press does: it hands the share texts and the localized front page, made absolute, to the Web Share API where the browser has it; a cancelled share does nothing; any other failure, or no Web Share API, copies that link and announces it in a polite status, which empties after four seconds; a failed copy is announced too; a press while a share is unfinished does nothing; and each share sends one `share` event with its method and outcome, a failed copy none.
  *
  * Messages are their keys.
  */
@@ -89,7 +89,7 @@ afterEach(() => {
   component = undefined;
   target?.remove();
   vi.useRealTimers();
-  for (const fn of Object.values(tracking)) fn.mockClear();
+  for (const fn of Object.values(tracking)) fn.mockReset();
   // Leave no stub on the shared `navigator`.
   Reflect.deleteProperty(navigator, 'share');
   Reflect.deleteProperty(navigator, 'clipboard');
@@ -97,6 +97,35 @@ afterEach(() => {
 
 function expectNoTracking(): void {
   for (const fn of Object.values(tracking)) expect(fn).not.toHaveBeenCalled();
+}
+
+/** Assert that `track` was called once, with this `share` event, and no other tracking function was called. */
+function expectTracked(attributes: { method: string; outcome: string }): void {
+  const { track, ...others } = tracking;
+  expect(track.mock.calls).toEqual([['share', attributes]]);
+  for (const fn of Object.values(others)) expect(fn).not.toHaveBeenCalled();
+}
+
+/**
+ * Run `action` and answer the errors that reached no handler meanwhile. The test runner's own listeners are set aside, as they would fail the run.
+ */
+async function unhandledDuring(action: () => Promise<void>): Promise<Array<unknown>> {
+  const listeners = process.listeners('unhandledRejection');
+  const errors: Array<unknown> = [];
+  function collect(error: unknown): void {
+    errors.push(error);
+  }
+  process.removeAllListeners('unhandledRejection');
+  process.on('unhandledRejection', collect);
+  try {
+    await action();
+    // Node reports an unhandled rejection only after the microtasks of the turn.
+    await new Promise((resolve) => setTimeout(resolve, 0));
+  } finally {
+    process.off('unhandledRejection', collect);
+    for (const listener of listeners) process.on('unhandledRejection', listener);
+  }
+  return errors;
 }
 
 describe('ShareAction', () => {
@@ -125,17 +154,17 @@ describe('ShareAction', () => {
     });
     expect(writeText).not.toHaveBeenCalled();
     expect(status().textContent?.trim()).toBe('');
-    expectNoTracking();
+    expectTracked({ method: 'sheet', outcome: 'completed' });
   });
 
-  it('does nothing when the share is cancelled', async () => {
+  it('copies and announces nothing when the share is cancelled', async () => {
     setShare(vi.fn(async () => Promise.reject(new DOMException('cancelled', 'AbortError'))));
     render();
     button()!.click();
     await settle();
     expect(writeText).not.toHaveBeenCalled();
     expect(status().textContent?.trim()).toBe('');
-    expectNoTracking();
+    expectTracked({ method: 'sheet', outcome: 'cancelled' });
   });
 
   it('copies the link and announces it when the share fails otherwise', async () => {
@@ -145,7 +174,7 @@ describe('ShareAction', () => {
     await settle();
     expect(writeText).toHaveBeenCalledWith(FRONT_PAGE);
     expect(status().textContent?.trim()).toBe('components.share.linkCopied');
-    expectNoTracking();
+    expectTracked({ method: 'clipboard', outcome: 'completed' });
   });
 
   it('copies the link without the Web Share API, announces it politely and clears the status after four seconds', async () => {
@@ -163,7 +192,7 @@ describe('ShareAction', () => {
     vi.advanceTimersByTime(1);
     flushSync();
     expect(status().textContent?.trim()).toBe('');
-    expectNoTracking();
+    expectTracked({ method: 'clipboard', outcome: 'completed' });
   });
 
   it('announces a copy that failed', async () => {
@@ -173,6 +202,99 @@ describe('ShareAction', () => {
     await settle();
     expect(status().textContent?.trim()).toBe('components.share.copyFailed');
     expectNoTracking();
+  });
+
+  it('announces a copy that failed after a share that failed', async () => {
+    setShare(vi.fn(async () => Promise.reject(new DOMException('denied', 'NotAllowedError'))));
+    writeText.mockRejectedValueOnce(new Error('no clipboard'));
+    render();
+    button()!.click();
+    await settle();
+    expect(status().textContent?.trim()).toBe('components.share.copyFailed');
+    expectNoTracking();
+  });
+
+  it.each([
+    ['resolved', (end: PromiseWithResolvers<void>) => end.resolve(), 'completed'],
+    [
+      'rejected',
+      (end: PromiseWithResolvers<void>) => end.reject(new DOMException('cancelled', 'AbortError')),
+      'cancelled'
+    ]
+  ] as const)(
+    'ignores a press while the share sheet is open, and shares again once the first has %s',
+    async (_, finish, outcome) => {
+      const first = Promise.withResolvers<void>();
+      const share = vi
+        .fn<() => Promise<void>>()
+        .mockReturnValueOnce(first.promise)
+        // What a browser answers to a second share while the first is open.
+        .mockRejectedValue(new DOMException('a share is open', 'InvalidStateError'));
+      setShare(share);
+      render();
+      button()!.click();
+      await settle();
+      button()!.click();
+      await settle();
+      expect(button()!.disabled).toBe(false);
+      expect(share).toHaveBeenCalledTimes(1);
+      expect(writeText).not.toHaveBeenCalled();
+      expectNoTracking();
+
+      finish(first);
+      await settle();
+      expectTracked({ method: 'sheet', outcome });
+
+      button()!.click();
+      await settle();
+      expect(share).toHaveBeenCalledTimes(2);
+    }
+  );
+
+  it('ignores a press while the link is being copied', async () => {
+    const copy = Promise.withResolvers<undefined>();
+    writeText.mockReturnValueOnce(copy.promise);
+    render();
+    button()!.click();
+    await settle();
+    button()!.click();
+    await settle();
+    expect(writeText).toHaveBeenCalledTimes(1);
+    copy.resolve(undefined);
+    await settle();
+    expectTracked({ method: 'clipboard', outcome: 'completed' });
+  });
+
+  it('does not copy the link when tracking a completed share throws', async () => {
+    const error = new Error('tracking failed');
+    setShare(vi.fn(async () => undefined));
+    tracking.track.mockImplementationOnce(() => {
+      throw error;
+    });
+    render();
+    const unhandled = await unhandledDuring(async () => {
+      button()!.click();
+      await settle();
+    });
+    expect(tracking.track).toHaveBeenCalledTimes(1);
+    expect(writeText).not.toHaveBeenCalled();
+    expect(status().textContent?.trim()).toBe('');
+    expect(unhandled).toEqual([error]);
+  });
+
+  it('does not announce a failed copy when tracking a copied link throws', async () => {
+    const error = new Error('tracking failed');
+    tracking.track.mockImplementationOnce(() => {
+      throw error;
+    });
+    render();
+    const unhandled = await unhandledDuring(async () => {
+      button()!.click();
+      await settle();
+    });
+    expect(tracking.track).toHaveBeenCalledTimes(1);
+    expect(status().textContent?.trim()).toBe('components.share.linkCopied');
+    expect(unhandled).toEqual([error]);
   });
 
   it('passes axe with the status shown', async () => {
