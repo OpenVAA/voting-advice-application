@@ -34,8 +34,8 @@ each. A count is a snapshot: re-run its command before relying on it.
   its project allows for that type (RLS and Auth Patterns § 10)
 - 4 Edge Functions: `account-access`, `contestant-admin`, `identity-callback`, `send-email`
 - Bulk import/delete RPCs with external_id-based idempotent upsert
-- 92 pgTAP files: 91 declare plans summing to 4142, and `00-helpers.test.sql` runs its smoke tests
-  under `no_plan()` (87,200 lines in all; measured 2026-12-18, PR #962 review fixes)
+- 93 pgTAP files: 92 declare plans summing to 4191, and `00-helpers.test.sql` runs its smoke tests
+  under `no_plan()` (88,019 lines in all; measured 2026-12-22)
 - Schema files: `apps/supabase/supabase/schema/` (35 SQL files, `000-enums.sql` through
   `900-test-helpers.sql`, numbered by **concern**: `0xx` types and functions, `1xx` content tables,
   `200` indexes, `3xx` auth and RLS, `400` storage, `5xx` RPCs, `900` test helpers)
