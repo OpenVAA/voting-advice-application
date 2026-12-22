@@ -847,10 +847,11 @@ async function fileOnTenantHost(
   contexts.push(context);
   const page = await context.newPage();
   await routeSupportFilings(page);
-  const locale = project.defaultLocale;
   const response = await page.goto(`${tenantOrigin(project.label)}/`, { waitUntil: 'domcontentloaded' });
   expect(response?.status(), `the status of ${project.label}/`).toBe(200);
   await waitForNavigationFocusReset(page);
+  // The controls are found in the language the page is in: whether that is the project's own language is the locale tests' subject.
+  const locale = await page.evaluate(() => document.documentElement.lang);
   await createVoterNav(page).open();
   await page
     .getByTestId(testIds.shared.navigation.menu)
