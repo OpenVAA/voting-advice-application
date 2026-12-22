@@ -843,3 +843,129 @@ describe('StoredSettingsSchema — the downstream member ext', () => {
     ).toEqual(['unknownKey']);
   });
 });
+
+describe('StoredSettingsSchema — header.background and the discarded headerStyle', () => {
+  it('accepts each base shade as `header.background`', () => {
+    for (const background of ['base-100', 'base-200', 'base-300'] as const) {
+      const result = StoredSettingsSchema.safeParse({ header: { background } });
+      expect(result.success && result.data.header?.background).toBe(background);
+    }
+  });
+
+  it('parses a shade it does not know as absent, keeping the rest of `header`', () => {
+    const result = StoredSettingsSchema.safeParse({ header: { showHelp: false, background: 'primary' } });
+    expect(result.success === false ? result.error.issues : result.success).toBe(true);
+    expect(result.data?.header).toEqual({ showHelp: false, background: undefined });
+  });
+
+  it('accepts a row that still holds `headerStyle`, discards it, and keeps its other settings', () => {
+    const result = StoredSettingsSchema.safeParse({
+      headerStyle: { dark: { bgColor: 'black' }, imgSize: 'cover' },
+      matching: { minimumAnswers: 3 }
+    });
+    expect(result.success === false ? result.error.issues : result.success).toBe(true);
+    expect(result.data?.headerStyle).toBeUndefined();
+    expect(result.data?.matching).toEqual({ minimumAnswers: 3 });
+  });
+});
+
+describe('StoredSettingsSchema — video', () => {
+  it('accepts `video` with both members and parses them to the same values', () => {
+    const result = StoredSettingsSchema.safeParse({ video: { waitingLoop: false, startMode: 'click' } });
+    expect(result.success === false ? result.error.issues : result.success).toBe(true);
+    expect(result.data?.video).toEqual({ waitingLoop: false, startMode: 'click' });
+  });
+
+  it('accepts each start mode', () => {
+    for (const startMode of ['autoplay', 'click'] as const) {
+      const result = StoredSettingsSchema.safeParse({ video: { startMode } });
+      expect(result.success && result.data.video?.startMode).toBe(startMode);
+    }
+  });
+
+  it('parses a start mode it does not know as absent, keeping `waitingLoop`', () => {
+    const result = StoredSettingsSchema.safeParse({ video: { waitingLoop: true, startMode: 'loop' } });
+    expect(result.success === false ? result.error.issues : result.success).toBe(true);
+    expect(result.data?.video).toEqual({ waitingLoop: true, startMode: undefined });
+  });
+
+  it('rejects a wrong-typed `waitingLoop`', () => {
+    const result = StoredSettingsSchema.safeParse({ video: { waitingLoop: 'yes' } });
+    expect(result.success).toBe(false);
+    expect(result.success === false && result.error.issues[0]?.path).toEqual(['video', 'waitingLoop']);
+  });
+
+  it('accepts an empty `video` and a payload without it', () => {
+    expect(StoredSettingsSchema.safeParse({ video: {} }).success).toBe(true);
+    expect(StoredSettingsSchema.safeParse({}).success).toBe(true);
+  });
+});
+
+describe('StoredSettingsSchema — header.showShare and frontPage', () => {
+  it('accepts `header.showShare`', () => {
+    const result = StoredSettingsSchema.safeParse({ header: { showShare: false } });
+    expect(result.success === false ? result.error.issues : result.data).toEqual({ header: { showShare: false } });
+  });
+
+  it('accepts `frontPage` with both members unchanged', () => {
+    const value = { frontPage: { showSteps: true, skipIntro: true } };
+    const result = StoredSettingsSchema.safeParse(value);
+    expect(result.success === false ? result.error.issues : result.data).toEqual(value);
+  });
+
+  it.each([
+    ['a string `frontPage.skipIntro`', { frontPage: { skipIntro: 'yes' } }, ['frontPage', 'skipIntro']],
+    ['a number `header.showShare`', { header: { showShare: 1 } }, ['header', 'showShare']]
+  ])('rejects %s', (_case, value, path) => {
+    const result = StoredSettingsSchema.safeParse(value);
+    expect(result.success).toBe(false);
+    expect(result.success === false && result.error.issues[0]?.path).toEqual(path);
+  });
+
+  it('ships sharing on and both front-page settings off', () => {
+    expect(dynamicSettings.header.showShare).toBe(true);
+    expect(dynamicSettings.frontPage).toEqual({ showSteps: false, skipIntro: false });
+  });
+});
+
+describe('StoredSettingsSchema — about, info and intro page settings', () => {
+  it.each([
+    [{ about: { showOrganizationMatching: false, showSource: false } }],
+    [{ info: { showElectionDate: false } }],
+    [{ intro: { showSteps: false } }]
+  ])('accepts %j unchanged', (value) => {
+    const result = StoredSettingsSchema.safeParse(value);
+    expect(result.success === false ? result.error.issues : result.data).toEqual(value);
+  });
+
+  it.each([
+    ['an unknown key in `about`', { about: { showSource: true, bogus: 1 } }, ['about']],
+    ['a string `info.showElectionDate`', { info: { showElectionDate: 'no' } }, ['info', 'showElectionDate']],
+    ['an unknown key in `info`', { info: { bogus: true } }, ['info']],
+    ['a string `intro.showSteps`', { intro: { showSteps: 'no' } }, ['intro', 'showSteps']],
+    ['an unknown key in `intro`', { intro: { bogus: true } }, ['intro']]
+  ])('rejects %s', (_case, value, path) => {
+    const result = StoredSettingsSchema.safeParse(value);
+    expect(result.success).toBe(false);
+    expect(result.success === false && result.error.issues[0]?.path).toEqual(path);
+  });
+
+  it('ships every About, Info and intro section shown', () => {
+    expect(dynamicSettings.about).toEqual({ showOrganizationMatching: true, showSource: true });
+    expect(dynamicSettings.info).toEqual({ showElectionDate: true });
+    expect(dynamicSettings.intro).toEqual({ showSteps: true });
+  });
+});
+
+describe('StoredSettingsSchema — questions.showQuestionNumber', () => {
+  it('defaults to false and accepts a boolean', () => {
+    expect(dynamicSettings.questions.showQuestionNumber).toBe(false);
+    expect(StoredSettingsSchema.safeParse({ questions: { showQuestionNumber: true } }).success).toBe(true);
+  });
+
+  it('rejects a string `questions.showQuestionNumber` at its path', () => {
+    const result = StoredSettingsSchema.safeParse({ questions: { showQuestionNumber: 'yes' } });
+    expect(result.success).toBe(false);
+    expect(result.success === false && result.error.issues[0]?.path).toEqual(['questions', 'showQuestionNumber']);
+  });
+});

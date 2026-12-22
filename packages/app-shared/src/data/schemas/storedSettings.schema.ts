@@ -120,7 +120,8 @@ function buildSettingsBaseSchema(invalidTolerant: 'absent' | 'fails') {
         .strictObject({ allowCategorySelection: z.boolean().optional(), show: z.boolean().optional() })
         .optional(),
       showCategoryTags: z.boolean().optional(),
-      showResultsLink: z.boolean().optional()
+      showResultsLink: z.boolean().optional(),
+      showQuestionNumber: z.boolean().optional()
     })
     .optional(),
   results: z

@@ -92,8 +92,12 @@ This is a dynamic component, because it accesses the settings via `AppContext` a
           ? `${blockWithStats.indexInBlock + 1}/${blockWithStats.block.length}`
           : undefined}
         {onShadedBg} />
-    {/if}
-    {#if blockWithStats && (!appSettings.questions.showCategoryTags || appSettings.questions.showQuestionNumber)}
+      {#if appSettings.questions.showQuestionNumber && blockWithStats}
+        {t('common.question')}
+        <span class="text-secondary" data-testid="question-heading-number"
+          >{blockWithStats.index + 1}/{numQuestions}</span>
+      {/if}
+    {:else if blockWithStats}
       {t('common.question')}
       <span class="text-secondary" data-testid="question-heading-number"
         >{blockWithStats.index + 1}/{numQuestions}</span>

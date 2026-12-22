@@ -228,21 +228,9 @@ export type DynamicSettings = {
      */
     showResultsLink?: boolean;
     /**
-     * Whether answering a single-choice or boolean question moves to the next question. When unset, it is on when `matching.questionWeights` offers no options and off when it does. Read it with `resolveAutoAdvance`.
-     */
-    autoAdvance?: boolean;
-    /**
-     * A short list of the voter's best-matching entities shown on the question pages while they answer, off by default. It lists entities once the voter has given as many answers as the larger of `minimumAnswers` and `matching.minimumAnswers`. Read it with `resolveResultsPreview`. Match percentages shown after only a few answers can anchor or steer the voter, which is why the preview is off by default and `contents: []` lists the entities without their scores.
-     */
-    resultsPreview: ResultsPreviewSettings;
-    /**
      * Whether the question heading shows the overall "Question n/N". With category tags on, the overall number follows the tag in place of the tag's in-category number; with tags off, the overall number shows anyway. Applies in both apps, which share the question heading.
      */
     showQuestionNumber: boolean;
-    /**
-     * Whether the pros and cons of a question also show inside the basic "Read more" info on the voter's question page. The extended-info dialog shows them either way.
-     */
-    showArgumentsInBasicInfo: boolean;
   };
   /**
    * Settings related to the results view.

@@ -76,6 +76,7 @@ The table lists every key path of `DynamicSettings` with its default in `dynamic
 | `questions.questionsIntro.show`                            | `true`                                     | boolean                                                                                |
 | `questions.showCategoryTags`                               | `true`                                     | boolean                                                                                |
 | `questions.showResultsLink`                                | `true`                                     | boolean                                                                                |
+| `questions.showQuestionNumber` | `false` | boolean; both apps |
 | `results.cardContents.candidate`                           | `['submatches']`                           | array of `submatches` or a question object                                             |
 | `results.cardContents.organization`                        | `['children']`                             | array of `submatches`, `children` or a question object                                 |
 | `results.cardContents.alliance`                            | `['children']`                             | array of `submatches`, `children` or a question object; optional                       |

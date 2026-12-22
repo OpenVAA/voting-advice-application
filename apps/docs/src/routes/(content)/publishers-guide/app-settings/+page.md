@@ -171,6 +171,7 @@ Settings related to the question view.
 - `showCategoryTags`: Whether to show the category tag along the question text. Default: `true`.
 - `showQuestionNumber`: Whether the statement heading shows the statement's overall number, such as "Question 3/20", after the category tag, in place of the statement's number within its category. While `showCategoryTags` is off, the heading shows the overall number whatever this setting is. Applies in both the Voter App and the Contestant App. Default: `false`.
 - `showResultsLink`: Whether to show the link to results in the header when answering questions if enough answers are provided. Default: `true`.
+- `showQuestionNumber`: Whether the statement heading shows the statement's overall number, such as "Question 3/20", after the category tag, in place of the statement's number within its category. While `showCategoryTags` is off, the heading shows the overall number whatever this setting is. Applies in both the Voter App and the Contestant App. Default: `false`.
 
 ### `results`
 
