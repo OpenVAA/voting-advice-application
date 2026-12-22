@@ -21,3 +21,21 @@ requirements: [CLOSE-02, CLOSE-03]
 ## Expectations, written before the run
 
 `wrapper-exit` 0, `exit` 0, no void marker, `preflight-failures` 0; `frontend_mode=single`, `edge_mode=single`, `instance=repo`, `no_deps=0`; 1199 passed, 0 failed, 0 flaky, 0 skipped, 0 did not run; each project equal to `restack/E2E-EXPECTED.json` (the table in 274-04-SUMMARY); titles equal to `tmp/274-04-list/tip-default.txt`.
+
+## Runs
+
+| Run dir | Head | Playwright time | Outcome |
+|---|---|---|---|
+| `tests/e2e-runs/274-full` | `d998403fe` | 80.6 min | **green, judged**: 1199 passed; first attempt |
+
+## Judgement of `274-full`
+
+- `wrapper-exit` 0, `exit` 0, no void marker (heartbeat's largest delay 119 ms), `preflight-failures` 0. The wrapper restored the stack.
+- Posture as expected: `frontend_mode=single`, `edge_mode=single`, `instance=repo`, `no_deps=0`, 3 workers, 0 retries.
+- `observed_expected=1199`, `observed_unexpected=0`, `observed_flaky=0`, `observed_skipped=0`; did not run 0. `e2e-spec-verdict.mjs`: `VERDICT OK`.
+- All 148 projects of `E2E-EXPECTED.json` equal in passed and total; no project outside it ran.
+- Titles: the run's 1199 identities (`project › file › title`) equal the tip's listing; `tmp/274-06-titles.diff` is empty.
+- **Expected 1199 = 1199 (`270.1-full-4`) + 0 (271) + 0 (272) + 0 (273) + 0 (274, opt-in moves).**
+- **The run used the database upgraded from v2.21:** after it, the scratch deployment's project (created 2026-12-21, before the upgrade) is still there, with 46 migrations and `project_domains` 0.
+
+No fix, no code commit; the gates head stays `bccd5690b`. This is the last full run.
