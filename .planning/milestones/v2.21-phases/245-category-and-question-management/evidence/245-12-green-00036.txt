@@ -1,0 +1,13 @@
+Target: local stack (127.0.0.1:54322)
+psql:/home/user/wt-245/apps/supabase/supabase/tests/database/00-helpers.test.sql:14: NOTICE:  extension "pgtap" already exists, skipping
+psql:/home/user/wt-245/apps/supabase/supabase/tests/database/00-helpers.test.sql:275: NOTICE:  function set_test_user(text,uuid,jsonb) does not exist, skipping
+/home/user/wt-245/apps/supabase/supabase/tests/database/00-helpers.test.sql .................... ok
+psql:/home/user/wt-245/apps/supabase/supabase/tests/database/83-admin-reorder-questions.test.sql:20: NOTICE:  table "__tcache__" does not exist, skipping
+/home/user/wt-245/apps/supabase/supabase/tests/database/83-admin-reorder-questions.test.sql .... ok
+psql:/home/user/wt-245/apps/supabase/supabase/tests/database/80-question-drafts.test.sql:20: NOTICE:  table "__tcache__" does not exist, skipping
+/home/user/wt-245/apps/supabase/supabase/tests/database/80-question-drafts.test.sql ............ ok
+psql:/home/user/wt-245/apps/supabase/supabase/tests/database/81-question-integrity-guards.test.sql:21: NOTICE:  table "__tcache__" does not exist, skipping
+/home/user/wt-245/apps/supabase/supabase/tests/database/81-question-integrity-guards.test.sql .. ok
+All tests successful.
+Files=4, Tests=112,  1 wallclock secs ( 0.04 usr  0.01 sys +  0.04 cusr  0.01 csys =  0.10 CPU)
+Result: PASS

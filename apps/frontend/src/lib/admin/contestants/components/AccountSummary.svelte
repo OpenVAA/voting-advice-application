@@ -25,7 +25,8 @@ One account of a contestant as the Admin App's contestant page shows it: the sup
 -->
 
 <script lang="ts">
-  import { staticSettings } from '@openvaa/app-shared';
+  import { FormField } from '#lib/admin/components/formField/index.ts';
+  import { localeName } from '#lib/admin/utils/localeNames.ts';
   import { Button } from '#lib/components/button/index.ts';
   import { ButtonWithConfirmation } from '#lib/components/buttonWithConfirmation/index.ts';
   import { getAppContext } from '#lib/contexts/app/index.ts';
@@ -44,7 +45,6 @@ One account of a contestant as the Admin App's contestant page shows it: the sup
   const uid = $props.id();
   const headingId = `${uid}-heading`;
   const addressId = `${uid}-address`;
-  const addressHelpId = `${uid}-address-help`;
 
   let detachForm = $state<HTMLFormElement | undefined>();
   let changeAddressForm = $state<HTMLFormElement | undefined>();
@@ -56,12 +56,8 @@ One account of a contestant as the Admin App's contestant page shows it: the sup
       ? new Date(account.last_sign_in_at).toLocaleString(ctx.locale)
       : t('adminApp.contestants.account.neverSignedIn')
   );
-  /** The name of the account's language in that language, or its code when it is not a supported locale. */
-  const languageName = $derived(
-    staticSettings.supportedLocales.find(({ code }) => code === account.preferred_locale)?.name ??
-      account.preferred_locale ??
-      '–'
-  );
+  /** The name of the account's language in the interface's language, or a dash when the account has none. */
+  const languageName = $derived(account.preferred_locale ? localeName(account.preferred_locale, ctx.locale) : '–');
 </script>
 
 <section
@@ -125,28 +121,20 @@ One account of a contestant as the Admin App's contestant page shows it: the sup
 
     <div class="gap-sm flex flex-wrap items-end">
       <!-- The form holds no button: the confirmation beside it submits it once the address is valid. -->
-      <form
-        method="POST"
-        action="?/changeAddress"
-        use:enhance={submit}
-        bind:this={changeAddressForm}
-        class="flex grow flex-col">
+      <form method="POST" action="?/changeAddress" use:enhance={submit} bind:this={changeAddressForm} class="grow">
         <input type="hidden" name="userId" value={account.user_id} />
-        <label for={addressId} class="font-bold">{t('adminApp.contestants.dialogs.changeAddress.label')}</label>
-        <input
-          id={addressId}
+        <FormField
           type="email"
+          id={addressId}
+          label={t('adminApp.contestants.dialogs.changeAddress.label')}
+          hint={t('adminApp.contestants.dialogs.changeAddress.body')}
           name="email"
           required
           autocomplete="off"
-          class="input input-bordered w-full"
-          aria-describedby={addressHelpId}
           onkeydown={preventImplicitSubmit}
           data-testid="admin-contestant-change-address-input" />
-        <p id={addressHelpId} class="text-sm">{t('adminApp.contestants.dialogs.changeAddress.body')}</p>
       </form>
       <ButtonWithConfirmation
-        confirmationType="inline"
         text={t('adminApp.contestants.actions.changeAddress')}
         modalTitle={t('adminApp.contestants.dialogs.changeAddress.title')}
         confirmLabel={t('adminApp.contestants.actions.changeAddress')}
@@ -165,6 +153,7 @@ One account of a contestant as the Admin App's contestant page shows it: the sup
         <Button
           type="submit"
           text={t('adminApp.contestants.actions.sendLink')}
+          class="w-auto"
           data-testid="admin-contestant-send-link" />
       </form>
 
@@ -175,7 +164,6 @@ One account of a contestant as the Admin App's contestant page shows it: the sup
         <input type="hidden" name="userId" value={account.user_id} />
       </form>
       <ButtonWithConfirmation
-        confirmationType="inline"
         text={t('adminApp.contestants.actions.detach')}
         color="warning"
         modalTitle={t('adminApp.contestants.dialogs.detach.title')}

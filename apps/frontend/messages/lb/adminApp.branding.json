@@ -93,6 +93,7 @@
       "pairName": "{foreground} op {background}",
       "pass": "Bestanen",
       "region": "Kontrastpuer, {scheme}",
+      "sample": "Aa",
       "schemes": {
         "dark": "Donkelt Thema",
         "darkDerived": "Donkelt Thema (ofgeleet)",

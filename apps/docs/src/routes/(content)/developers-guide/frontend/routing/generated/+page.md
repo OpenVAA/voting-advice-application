@@ -31,7 +31,13 @@ This is an automatically generated map of the route directories under `apps/fron
     │   │   │       └── [entityId=uuid]/
     │   │   ├── jobs/
     │   │   ├── pending-tasks/
-    │   │   └── question-info/
+    │   │   ├── question-info/
+    │   │   └── questions/
+    │   │       ├── categories/
+    │   │       │   ├── new/
+    │   │       │   └── [categoryId=uuid]/
+    │   │       ├── new/
+    │   │       └── [questionId=uuid]/
     │   ├── email-sent/
     │   ├── forgot-password/
     │   ├── login/

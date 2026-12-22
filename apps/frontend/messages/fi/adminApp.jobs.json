@@ -1,6 +1,6 @@
 {
   "adminApp.jobs": {
-    "title": "Kontrollipaneeli",
+    "title": "Tehtävien seuranta",
     "emergencyCleanup": "Lopeta kaikki prosessit",
     "features": {
       "ArgumentCondensation": {
@@ -40,7 +40,16 @@
     "aborting": "Keskeytetään…",
     "hideMessages": "Piilota viestit",
     "showMessages": "Näytä viestit",
-    "id": "ID",
+    "jobId": "ID: {id}",
+    "durationValue": "{minutes} min {seconds} s",
+    "goToFeature": "Siirry toimintoon",
+    "status": {
+      "running": "Käynnissä",
+      "aborting": "Keskeytetään",
+      "completed": "Valmis",
+      "failed": "Epäonnistui",
+      "aborted": "Keskeytetty"
+    },
     "log": {
       "detail": "{detail}",
       "loadingData": "Ladataan vaalin ja kysymysten tietoja…",

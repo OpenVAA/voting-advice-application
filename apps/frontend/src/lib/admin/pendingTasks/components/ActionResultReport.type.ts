@@ -23,4 +23,8 @@ export type ActionResultReportProps = Omit<SvelteHTMLElements['section'], 'resul
    * Whether the mail of the outcomes to the contestants failed.
    */
   noticeFailed: boolean;
+  /**
+   * Called when Dismiss message is pressed. Without it, the report has no Dismiss message button.
+   */
+  onDismiss?: () => void;
 };

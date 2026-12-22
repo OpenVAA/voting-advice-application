@@ -187,9 +187,9 @@ const SAME_AS_BASE_LOCALE: ReadonlyArray<SameAsBaseLocale> = [
   {
     locale: 'fr',
     file: 'adminApp.jobs.json',
-    key: 'adminApp.jobs.id',
-    value: 'ID',
-    reason: 'an abbreviation written the same'
+    key: 'adminApp.jobs.durationValue',
+    value: '{minutes} min {seconds} s',
+    reason: 'unit abbreviations written the same'
   },
   {
     locale: 'fr',
@@ -329,6 +329,20 @@ const SAME_AS_BASE_LOCALE: ReadonlyArray<SameAsBaseLocale> = [
   },
   {
     locale: 'fr',
+    file: 'adminApp.import.json',
+    key: 'adminApp.import.export.refusedQuestions#0/count=1',
+    value: '1 question',
+    reason: 'the same word in French'
+  },
+  {
+    locale: 'fr',
+    file: 'adminApp.import.json',
+    key: 'adminApp.import.export.refusedQuestions#0/count=*',
+    value: '{count} questions',
+    reason: 'the same word in French'
+  },
+  {
+    locale: 'fr',
     file: 'results.json',
     key: 'results.alliance.numShown#0/numShown=1',
     value: '1 alliance',
@@ -360,8 +374,8 @@ const SAME_AS_BASE_LOCALE: ReadonlyArray<SameAsBaseLocale> = [
   {
     locale: 'lb',
     file: 'adminApp.jobs.json',
-    key: 'adminApp.jobs.id',
-    value: 'ID',
+    key: 'adminApp.jobs.jobId',
+    value: 'ID: {id}',
     reason: 'an abbreviation written the same'
   },
   {
@@ -474,8 +488,8 @@ const SAME_AS_BASE_LOCALE: ReadonlyArray<SameAsBaseLocale> = [
   {
     locale: 'da',
     file: 'adminApp.jobs.json',
-    key: 'adminApp.jobs.id',
-    value: 'ID',
+    key: 'adminApp.jobs.jobId',
+    value: 'ID: {id}',
     reason: 'an abbreviation written the same'
   },
   {
@@ -617,9 +631,16 @@ const SAME_AS_BASE_LOCALE: ReadonlyArray<SameAsBaseLocale> = [
   {
     locale: 'et',
     file: 'adminApp.jobs.json',
-    key: 'adminApp.jobs.id',
-    value: 'ID',
+    key: 'adminApp.jobs.jobId',
+    value: 'ID: {id}',
     reason: 'an abbreviation written the same'
+  },
+  {
+    locale: 'et',
+    file: 'adminApp.jobs.json',
+    key: 'adminApp.jobs.durationValue',
+    value: '{minutes} min {seconds} s',
+    reason: 'unit abbreviations written the same'
   },
   {
     locale: 'et',
@@ -646,9 +667,16 @@ const SAME_AS_BASE_LOCALE: ReadonlyArray<SameAsBaseLocale> = [
   {
     locale: 'fi',
     file: 'adminApp.jobs.json',
-    key: 'adminApp.jobs.id',
-    value: 'ID',
+    key: 'adminApp.jobs.jobId',
+    value: 'ID: {id}',
     reason: 'an abbreviation written the same'
+  },
+  {
+    locale: 'fi',
+    file: 'adminApp.jobs.json',
+    key: 'adminApp.jobs.durationValue',
+    value: '{minutes} min {seconds} s',
+    reason: 'unit abbreviations written the same'
   },
   {
     locale: 'fi',
@@ -669,9 +697,16 @@ const SAME_AS_BASE_LOCALE: ReadonlyArray<SameAsBaseLocale> = [
   {
     locale: 'sv',
     file: 'adminApp.jobs.json',
-    key: 'adminApp.jobs.id',
-    value: 'ID',
+    key: 'adminApp.jobs.jobId',
+    value: 'ID: {id}',
     reason: 'an abbreviation written the same'
+  },
+  {
+    locale: 'sv',
+    file: 'adminApp.jobs.json',
+    key: 'adminApp.jobs.durationValue',
+    value: '{minutes} min {seconds} s',
+    reason: 'unit abbreviations written the same'
   },
   {
     locale: 'sv',
@@ -821,6 +856,48 @@ const SAME_AS_BASE_LOCALE: ReadonlyArray<SameAsBaseLocale> = [
     key: 'adminApp.branding.font.style.serif',
     value: 'Serif',
     reason: 'the same word in Swedish'
+  },
+  {
+    locale: 'da',
+    file: 'adminApp.branding.json',
+    key: 'adminApp.branding.contrast.sample',
+    value: 'Aa',
+    reason: 'sample letters, not a word'
+  },
+  {
+    locale: 'et',
+    file: 'adminApp.branding.json',
+    key: 'adminApp.branding.contrast.sample',
+    value: 'Aa',
+    reason: 'sample letters, not a word'
+  },
+  {
+    locale: 'fi',
+    file: 'adminApp.branding.json',
+    key: 'adminApp.branding.contrast.sample',
+    value: 'Aa',
+    reason: 'sample letters, not a word'
+  },
+  {
+    locale: 'fr',
+    file: 'adminApp.branding.json',
+    key: 'adminApp.branding.contrast.sample',
+    value: 'Aa',
+    reason: 'sample letters, not a word'
+  },
+  {
+    locale: 'lb',
+    file: 'adminApp.branding.json',
+    key: 'adminApp.branding.contrast.sample',
+    value: 'Aa',
+    reason: 'sample letters, not a word'
+  },
+  {
+    locale: 'sv',
+    file: 'adminApp.branding.json',
+    key: 'adminApp.branding.contrast.sample',
+    value: 'Aa',
+    reason: 'sample letters, not a word'
   }
 ];
 

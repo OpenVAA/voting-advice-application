@@ -1,5 +1,39 @@
 # Milestones
 
+## v2.21 Admin App — Component Harmonisation & Question Editing (Shipped: 2026-12-18)
+
+**Workstream:** `admin-content` (branch `feat/admin-content-editing`, draft PR #959)
+**Phases completed:** 9 phases (240-248), 90 plans (10 of them UAT gap closure), 238 tasks
+**Requirements:** 36/36 satisfied (KIT 6, MODEL 6, MANAGE 6, EDIT 6, IO 8, CLOSE 4); EDIT-01..06 checked off at the close on 246-VERIFICATION.md's evidence
+**Milestone audit:** `tech_debt`, no gaps — `.planning/milestones/v2.21-MILESTONE-AUDIT.md`
+**Milestone-close gate:** full E2E `tests/e2e-runs/248-gaps-full-4` **1169/1169** in 144 projects at `3d47ac6e3` (exit 0, not void, 0 failed/flaky/skipped/did-not-run; `248-full`'s 1152 + 12 gap-plan tests + 5 from the rebased base), then the operator's `248-tooltip-full-2` **1169/1169** at `9ea36761f`, every project equal. `f9c701697` changes only whitespace in `Button.svelte`; the full frontend unit suite passed on it. Operator UAT re-check of tests 3 and 4 passed 2026-12-18
+**Git range:** `70c978249` (milestone started, 2026-12-12) → the archive commit (2026-12-18), 602 commits before the audit on top of `akita-ship-wip` `77965c408` (one merge, the restack `983f3c0e4`); 493 files changed outside `.planning/` (+68,799 / −2,037), 468 of them under `apps/`, `packages/`, `tests/` and `infra/`
+**Archives:** `.planning/milestones/v2.21-ROADMAP.md`, `v2.21-REQUIREMENTS.md`, `v2.21-MILESTONE-AUDIT.md`, `v2.21-phases/`. No git tag: the operator decides tags at merge
+
+**Delivered:** An admin edits a project's questions and question categories in the Admin App, and moves them in and out in bulk as JSON, CSV or XLSX keyed by external ids, on Admin App components that share one consistent, accessible kit. Drafts hide a question, or a whole category, from voters, candidates and organization editors on every read path. Closes the questions-and-categories item of the "Admin UI, first update" todo (GitHub #158).
+
+**Key accomplishments:**
+
+- **Audit and kit (240, 241)** — every Admin control inventoried with its kit replacement; no external library adopted (the `bits-ui` question decided on measured evidence); the kit (`FormField`, `LocalizedField`, `ErrorSummary`, native-`<dialog>` `AdminDialog`/`ConfirmDialog` with type-to-confirm, `StatusBanner`, `EmptyState`, sorted and paginated `AdminTable`) on every existing Admin page, semantic colours only, a markup guard in `lint:check` and the `admin-a11y-scan` E2E project in light and dark; the AdminNav jobs label localised and the factor-analysis link gone.
+- **Drafts and integrity (242, 243)** — a `draft` flag on questions and categories (default published), enforced by RLS and `get_questions` and refused on answer writes, proven by a pgTAP role matrix; the database refuses a cross-project category, a multiple-choice bounds tightening that breaks stored answers, and a stale save (OV007), and reports answer counts per question.
+- **Interchange format (244)** — one versioned zod format in `@openvaa/app-shared` by external id, with a table form, a coded CSV reader, `bulk_import` election and constituency link keys, and dev-seed loading `.json` and `.csv` files.
+- **Management and editor (245, 246)** — the question list grouped by category with five filters and answer counts; category create/edit/delete; reorder by keyboard and drag in one transaction (`admin_reorder_questions`, fractional order keys); publish with readiness refusals; delete with answer counts and type-to-confirm; an editor for every question type in every locale with stable choice ids, answer-aware confirmation, localised refusals, conflict reload and a leave guard; app-shared built as separate modules to keep admin code out of the voter bundle.
+- **Import and export (247)** — JSON, CSV (per-choice label columns, formula neutralising, Nordic Excel) and lazy-loaded XLSX; a browser-built preview re-validated on the server, merge by external id, auto-created draft categories with the closest existing id, acknowledgement of answer-affecting changes, and one all-or-nothing `admin_import_questions` commit; `BODY_SIZE_LIMIT` 16M.
+- **Sign-off (248)** — `perm-question-drafts` proves drafts never reach voters or candidates; an admin-literals guard and an fi/sv English-leak scan; docs-site Questions and interchange pages and the skills; then ten UAT gaps closed (full-width Admin shell and `AdminPage`, sticky `FormActions` with idle Save and its reason as a tooltip, dismissible `StatusBanner`s above Save, language names in the UI locale, an import dialog that keeps its actions in view).
+
+**Known gaps:** none.
+
+Known deferred items at close: 4, plus 5 acknowledged artifact-audit items (see the audit and the workstream STATE.md § Deferred Items):
+
+- native translation review of fi/sv and da/et/fr/lb (UAT 1, 2), deferred by the operator;
+- UAT 6, one control look and the kit's colours under v2.20 branding, blocked until v2.20 merges;
+- 246 review WR-06, the oversized `adminQuestions.fixture.ts` page object;
+- the open question on stored text in unserved locales, to re-check against per-project locales at the multi-tenant merge.
+
+Open for the operator at merge: the order against v2.22 (PR #960); at the v2.20 merge, keeping v2.20's Branding NavItem beside the Questions item in `AdminNav.svelte` and deciding which `Layout.svelte` wins (and whether the voter and Contestant Apps need the same width fix); multi-tenant-foundations' collision on 00038, 00039 and pgTAP 84 (v2.21 first recommended).
+
+---
+
 ## v2.22.2 Operator Rulings Follow-ups (Shipped: 2026-12-15)
 
 **Workstream:** `test-speed-debt` (branch `feat/test-speed-and-debt`)

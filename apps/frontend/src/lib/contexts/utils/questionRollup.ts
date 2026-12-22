@@ -54,7 +54,7 @@ type QuestionOf<TCategory extends RollupCategory> = ReturnType<TCategory['getApp
  * @param elections - The currently selected elections.
  * @param constituencies - The currently selected constituencies.
  * @param entityType - Optional entity-type scope, applied to BOTH the applicability check and the applicable-question lookup. The contestant app passes one; the voter app does not.
- * @param questionFilter - Optional predicate applied to BOTH question kinds. The voter app passes its hidden-question filter; the contestant app passes none.
+ * @param questionFilter - Optional predicate applied to BOTH question kinds. The voter app passes its hidden-question filter; the contestant app passes the served-question filter.
  * @returns The two category groups and the two question lists. Empty collections, never `undefined`, when the data root holds no categories.
  * @throws A 500 when an opinion category holds a question that is not matchable — the question would otherwise reach the matching algorithm and fail far from its cause.
  */

@@ -147,6 +147,10 @@ export const navigation: Navigation = [
             route: '/developers-guide/backend/data-import-and-deletion'
           },
           {
+            title: 'Question interchange format',
+            route: '/developers-guide/backend/question-interchange-format'
+          },
+          {
             title: 'Generated types',
             route: '/developers-guide/backend/generated-types'
           }

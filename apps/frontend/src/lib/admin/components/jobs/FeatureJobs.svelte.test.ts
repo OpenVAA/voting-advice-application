@@ -9,8 +9,9 @@
 import { flushSync, mount, unmount } from 'svelte';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ADMIN_FEATURES } from '#lib/admin/features.ts';
+import { expectNoAxeViolations } from '#lib/testing/axe.ts';
 import type { AdminFeature } from '#lib/admin/features.ts';
-import type { JobInfo } from '#lib/server/admin/jobs/jobStore.type.ts';
+import type { JobInfo } from '#lib/server/admin/jobs/jobInfo.type.ts';
 
 const FEATURE: AdminFeature = 'ArgumentCondensation';
 
@@ -90,6 +91,11 @@ vi.mock('#lib/contexts/admin/index.ts', () => ({
   })
 }));
 
+// The abort-job confirm dialog of an active job's details reads the app context for its own `t`.
+vi.mock('#lib/contexts/app/index.ts', () => ({
+  getAppContext: () => ({ t: (key: string) => key, locale: 'en' })
+}));
+
 // `Button`, rendered once the past-jobs section has content, reads the component context for its own `t`.
 vi.mock('#lib/contexts/component/index.ts', () => ({
   getComponentContext: () => ({ t: (key: string) => key, darkMode: false })
@@ -107,13 +113,13 @@ afterEach(() => {
 /**
  * Mount the component inside an `$effect.root` so the fake's `$derived` fields settle the way the real provider's do.
  */
-function render(): HTMLElement {
+function render(showFeatureLink = false): HTMLElement {
   const target = document.createElement('div');
   document.body.appendChild(target);
   const stop = $effect.root(() => {
     jobs = new FakeJobStates();
   });
-  const component = mount(FeatureJobs, { target, props: { feature: FEATURE, showFeatureLink: false } });
+  const component = mount(FeatureJobs, { target, props: { feature: FEATURE, showFeatureLink } });
   flushSync();
   teardown.push(() => {
     unmount(component);
@@ -146,5 +152,14 @@ describe('FeatureJobs.svelte reads the job projections reactively', () => {
     flushSync();
 
     expect(target.textContent).not.toContain('adminApp.jobs.noActiveJobs');
+  });
+});
+
+describe('FeatureJobs.svelte link to the feature', () => {
+  it('names the link to the feature by its key', async () => {
+    const target = render(true);
+    const link = target.querySelector<HTMLAnchorElement>('a[href="/admin/argument-condensation"]');
+    expect(link?.textContent?.replace(/\s+/g, ' ').trim()).toBe('adminApp.jobs.goToFeature');
+    await expectNoAxeViolations(target);
   });
 });

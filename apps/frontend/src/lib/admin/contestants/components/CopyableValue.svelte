@@ -22,6 +22,8 @@ A value the admin hands on, such as a sign-in link or a registration code: a lab
 -->
 
 <script lang="ts">
+  import { FormField } from '#lib/admin/components/formField/index.ts';
+  import { StatusBanner } from '#lib/admin/components/statusBanner/index.ts';
   import { Button } from '#lib/components/button/index.ts';
   import { getAppContext } from '#lib/contexts/app/index.ts';
   import { concatClass } from '#lib/utils/components.ts';
@@ -60,25 +62,24 @@ A value the admin hands on, such as a sign-in link or a registration code: a lab
 </script>
 
 <div {...concatClass(restProps, 'gap-sm flex flex-col')}>
-  <label for={id} class="font-bold">{label}</label>
-  <input
-    {id}
+  <FormField
     type="text"
-    readonly
+    {id}
+    {label}
     {value}
-    class="input input-bordered w-full"
+    readonly
+    selectOnFocus
     aria-describedby={describedBy}
-    onfocus={(event) => event.currentTarget.select()}
     data-testid={part('value')} />
-  <p aria-live="polite" data-testid={part('status')}>
-    {#if copyResult?.value === value}
-      {#if copyResult.failed}
-        <span class="text-error">{t('adminApp.contestants.refusals.failure')}</span>
-      {:else}
-        {copiedText}
-      {/if}
-    {/if}
-  </p>
+  <StatusBanner
+    tone={copyResult?.failed ? 'error' : 'success'}
+    message={copyResult?.value === value
+      ? copyResult.failed
+        ? t('adminApp.contestants.refusals.failure')
+        : copiedText
+      : ''}
+    dismissKey={copyResult}
+    data-testid={part('status')} />
   <Button
     text={t('adminApp.contestants.actions.copy')}
     onclick={copy}

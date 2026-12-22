@@ -106,6 +106,12 @@ export const ADMIN_CONTESTANTS_ADDRESS_PREFIX = 'admin-contestants-';
 /** The local-part prefix of every address the Admin App's nomination-review spec invents: its admins, its project editor and the editors of its reserved candidates. */
 export const ADMIN_NOMINATION_REVIEW_ADDRESS_PREFIX = 'admin-nomination-review-';
 
+/** The local-part prefix of every address the Admin App's question-management spec invents: the admin it signs in as. */
+export const ADMIN_QUESTIONS_ADDRESS_PREFIX = 'admin-questions-';
+
+/** The local-part prefix of the address of the admin the Admin App's accessibility scans sign in as. */
+export const ADMIN_A11Y_SCAN_ADDRESS_PREFIX = 'e2e-admin-a11y-scan-';
+
 /** The local-part prefix of every address the opt-in screenshots of the translation review invent: the user its used code registers. */
 export const TRANSLATION_REVIEW_SHOTS_ADDRESS_PREFIX = 'translation-review-shots-';
 
@@ -128,6 +134,8 @@ export const INVITATION_ADDRESS_PREFIXES: ReadonlyArray<string> = Object.freeze(
   CANDIDATE_MAIL_ADDRESS_PREFIX,
   ADMIN_CONTESTANTS_ADDRESS_PREFIX,
   ADMIN_NOMINATION_REVIEW_ADDRESS_PREFIX,
+  ADMIN_QUESTIONS_ADDRESS_PREFIX,
+  ADMIN_A11Y_SCAN_ADDRESS_PREFIX,
   BRANDING_EDITOR_ADDRESS_PREFIX,
   BRANDING_MAIL_ADDRESS_PREFIX,
   TRANSLATION_REVIEW_SHOTS_ADDRESS_PREFIX

@@ -10,10 +10,9 @@
       "selectElection": "Wahl auswielen",
       "selectElectionPlaceholder": "Wielt eng Wahl aus…",
       "selectedQuestions": "Argumenter nëmme fir déi ausgewielte Froe generéieren",
-      "questionType": "Auswiel vun de Froen",
       "selectAll": "All auswielen",
       "unselectAll": "All deselektéieren",
-      "errorLoadingQuestions": "Feeler beim Luede vun de Froen: {error}"
+      "failed": "D’Aufgab konnt net gestart ginn. Probéiert et nach eng Kéier."
     }
   }
 }

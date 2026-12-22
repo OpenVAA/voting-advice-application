@@ -26,6 +26,7 @@ The font group of the branding editor: the font's name, its style, and where it 
 
 <script lang="ts">
   import { untrack } from 'svelte';
+  import { FormField } from '#lib/admin/components/formField/index.ts';
   import { Button } from '#lib/components/button/index.ts';
   import { RadioGroup } from '#lib/components/input/index.ts';
   import { getAppContext } from '#lib/contexts/app/index.ts';
@@ -45,7 +46,6 @@ The font group of the branding editor: the font's name, its style, and where it 
 
   const uid = $props.id();
   const filesInfoId = `${uid}-files-info`;
-  const boldInfoId = `${uid}-bold-info`;
   const styleInfoId = `${uid}-style-info`;
 
   const FILES: ReadonlyArray<{ name: FontFile; label: TranslationKey }> = [
@@ -74,44 +74,31 @@ The font group of the branding editor: the font's name, its style, and where it 
   {#if source === 'upload'}
     <div class="mt-16 flex flex-col gap-16">
       {#each FILES as { name, label } (name)}
-        {@const id = `${uid}-${name}`}
-        <div class="flex flex-col">
-          <label for={id} class="font-bold whitespace-normal">{t(label)}</label>
-          <input
-            {id}
-            type="file"
-            {name}
-            accept=".woff2,font/woff2"
-            required={name === 'regular' && regularRequired}
-            aria-describedby={name === 'bold' ? `${boldInfoId} ${filesInfoId}` : filesInfoId}
-            class="file-input file-input-bordered w-full"
-            data-testid="branding-font-file-{name}" />
-          {#if name === 'bold'}
-            <p id={boldInfoId} class="text-secondary mt-xs text-sm">{t('adminApp.branding.font.files.boldInfo')}</p>
-          {/if}
-        </div>
+        <FormField
+          type="file"
+          id="{uid}-{name}"
+          label={t(label)}
+          hint={name === 'bold' ? t('adminApp.branding.font.files.boldInfo') : undefined}
+          {name}
+          accept=".woff2,font/woff2"
+          required={name === 'regular' && regularRequired}
+          aria-describedby={filesInfoId}
+          data-testid="branding-font-file-{name}" />
       {/each}
       <p id={filesInfoId} class="text-secondary text-sm">{t('adminApp.branding.font.files.info')}</p>
     </div>
   {:else}
     <div class="mt-16 flex flex-col gap-16">
-      <div class="flex flex-col">
-        <label for="{uid}-stylesheet" class="font-bold whitespace-normal"
-          >{t('adminApp.branding.font.stylesheet.url')}</label>
-        <input
-          id="{uid}-stylesheet"
-          type="url"
-          name="stylesheetUrl"
-          required
-          pattern="https://.*"
-          bind:value={stylesheetUrl}
-          aria-describedby="{uid}-stylesheet-info"
-          class="input input-bordered w-full"
-          data-testid="branding-font-stylesheet" />
-        <p id="{uid}-stylesheet-info" class="text-secondary mt-xs text-sm">
-          {t('adminApp.branding.font.stylesheet.info')}
-        </p>
-      </div>
+      <FormField
+        type="url"
+        id="{uid}-stylesheet"
+        label={t('adminApp.branding.font.stylesheet.url')}
+        hint={t('adminApp.branding.font.stylesheet.info')}
+        name="stylesheetUrl"
+        required
+        pattern="https://.*"
+        bind:value={stylesheetUrl}
+        data-testid="branding-font-stylesheet" />
       <p class="bg-base-200 rounded-lg p-16">{t('adminApp.branding.font.stylesheet.privacy')}</p>
     </div>
   {/if}
@@ -127,20 +114,16 @@ The font group of the branding editor: the font's name, its style, and where it 
   data-testid="branding-font-form">
   <input type="hidden" name="expectedVersion" value={version ?? ''} />
 
-  <div class="flex flex-col">
-    <label for="{uid}-family" class="font-bold whitespace-normal">{t('adminApp.branding.font.family')}</label>
-    <input
-      id="{uid}-family"
-      type="text"
-      name="family"
-      required
-      maxlength="100"
-      bind:value={family}
-      aria-describedby="{uid}-family-info"
-      class="input input-bordered w-full"
-      data-testid="branding-font-family" />
-    <p id="{uid}-family-info" class="text-secondary mt-xs text-sm">{t('adminApp.branding.font.familyInfo')}</p>
-  </div>
+  <FormField
+    type="text"
+    id="{uid}-family"
+    label={t('adminApp.branding.font.family')}
+    hint={t('adminApp.branding.font.familyInfo')}
+    name="family"
+    required
+    maxlength={100}
+    bind:value={family}
+    data-testid="branding-font-family" />
 
   <div class="flex flex-col">
     <RadioGroup

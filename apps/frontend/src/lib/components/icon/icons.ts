@@ -88,6 +88,7 @@ export const ICONS = {
   tip: ['material', 'lightbulb'],
   trash: ['material', 'delete'],
   uncheckAll: ['material', 'remove_done'],
+  upload: ['material', 'upload'],
   videoOn: ['material', 'videocam'],
   videoOff: ['material', 'videocam_off'],
   warning: ['material', 'warning']

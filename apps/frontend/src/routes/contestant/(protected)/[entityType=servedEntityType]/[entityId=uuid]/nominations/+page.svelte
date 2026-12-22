@@ -432,7 +432,6 @@ Return follows it and leads to the entity's home wherever the main button leads 
               <div class="mt-md gap-sm grid grid-cols-[repeat(auto-fit,minmax(min(100%,10rem),1fr))]">
                 <div class={confirming === nomination.id ? 'col-span-full' : undefined}>
                   <ButtonWithConfirmation
-                    confirmationType="inline"
                     bind:open={() => confirming === nomination.id, (open) => setConfirming(nomination, open)}
                     text={t('contestantApp.nominations.delete')}
                     icon="removeFromList"

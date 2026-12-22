@@ -12,6 +12,7 @@
   "type": "module",
   "module": "./dist/index.js",
   "types": "./dist/index.d.ts",
+  "sideEffects": false,
   "exports": {
     ".": {
       "import": {
@@ -22,7 +23,7 @@
     "./fonts": {
       "import": {
         "types": "./dist/fonts/index.d.ts",
-        "default": "./dist/fonts.js"
+        "default": "./dist/fonts/index.js"
       }
     }
   },

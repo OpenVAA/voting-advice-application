@@ -104,7 +104,7 @@ BEGIN
     RETURN false;
   END IF;
 
-  -- The mapping. Each arm's two permissions are the ones that segment's own table policies ask: the four entity tables ask entity.read_answers / entity.edit_answers at entity scope and project.read_entities / project.edit_entities at project scope; elections, constituencies and constituency_groups ask project.read_structure / project.edit_structure; questions and question_categories ask project.read_structure / project.edit_questions; nominations ask project.read_entities / project.edit_nominations; and the project-level path is app_settings' own pair, project.read_structure / project.edit_app_settings.
+  -- The mapping. Each arm's two permissions are the ones that segment's own table policies ask: the four entity tables ask entity.read_answers / entity.edit_answers at entity scope and project.read_entities / project.edit_entities at project scope; elections, constituencies and constituency_groups ask project.read_structure / project.edit_structure; questions and question_categories ask project.read_structure / project.edit_questions, and project.edit_questions for a read of a draft; nominations ask project.read_entities / project.edit_nominations; and the project-level path is app_settings' own pair, project.read_structure / project.edit_app_settings.
   IF p_scope = 'entity' THEN
     -- Only the four entity tables have an entity-scope answer. The other seven segments are reachable at project scope only, so here they fall through and deny.
     v_permission := CASE
@@ -179,6 +179,23 @@ BEGIN
     RETURN public.user_can('entity', v_entity_id, v_permission, v_entity_type);
   END IF;
 
+  -- A draft category, a draft question and a question of a draft category are read, as their tables read them, under `project.edit_questions` alone. The draft states are read here rather than through private.question_category_is_draft, so no second definer call is nested in this one.
+  IF p_verb = 'read'
+     AND (
+       (p_type = 'question_categories' AND EXISTS (
+         SELECT 1 FROM public.question_categories c WHERE c.id = v_entity_id AND c.draft
+       ))
+       OR (p_type = 'questions' AND EXISTS (
+         SELECT 1
+         FROM public.questions q
+         LEFT JOIN public.question_categories c ON c.id = q.category_id
+         WHERE q.id = v_entity_id
+           AND (q.draft OR COALESCE(c.draft, true))
+       ))
+     ) THEN
+    v_permission := 'project.edit_questions';
+  END IF;
+
   RETURN public.user_can('project', v_project_id, v_permission);
 EXCEPTION
   WHEN OTHERS THEN
@@ -224,11 +241,28 @@ BEGIN
 
   v_entity_id := p_id::uuid;
 
-  -- The five project-structure tables: their anon policies carry the project conjunct and nothing else, so the row need only exist in this project.
-  IF p_type IN ('elections', 'constituencies', 'constituency_groups', 'questions', 'question_categories') THEN
+  -- The three project-structure tables: their anon policies carry the project conjunct and nothing else, so the row need only exist in this project.
+  IF p_type IN ('elections', 'constituencies', 'constituency_groups') THEN
     EXECUTE format('SELECT true FROM public.%I WHERE id = $1 AND project_id = $2', p_type)
     INTO v_row_visible
     USING v_entity_id, v_project_id;
+    RETURN COALESCE(v_row_visible, false);
+  END IF;
+
+  -- questions and question_categories: their anon policies add the draft rule (private.question_hidden_as_draft), so a draft category, a draft question and a question of a draft category are not public.
+  IF p_type = 'questions' THEN
+    SELECT NOT private.question_hidden_as_draft(q.draft, q.category_id)
+    INTO v_row_visible
+    FROM public.questions q
+    WHERE q.id = v_entity_id AND q.project_id = v_project_id;
+    RETURN COALESCE(v_row_visible, false);
+  END IF;
+
+  IF p_type = 'question_categories' THEN
+    SELECT NOT c.draft
+    INTO v_row_visible
+    FROM public.question_categories c
+    WHERE c.id = v_entity_id AND c.project_id = v_project_id;
     RETURN COALESCE(v_row_visible, false);
   END IF;
 

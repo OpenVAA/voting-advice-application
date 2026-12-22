@@ -93,6 +93,7 @@
       "pairName": "{foreground} sur {background}",
       "pass": "Réussi",
       "region": "Paires de contraste, {scheme}",
+      "sample": "Aa",
       "schemes": {
         "dark": "Thème sombre",
         "darkDerived": "Thème sombre (dérivé)",

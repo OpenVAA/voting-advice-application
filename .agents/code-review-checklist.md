@@ -43,7 +43,7 @@ _Apply when changes touch `tests/`._
 
 _Apply when changes touch `apps/supabase/` or database-related code._
 
-- [ ] New content tables include all common columns (id, project_id, name, external_id, etc.) with correct types and defaults. There is NO per-row publication column: public visibility is section 3.4's all-of rule (the project is open for voters, the nomination is confirmed, every entity that nomination links is confirmed), and 162-16 deleted the last of the ten flags that answered the same question a second way.
+- [ ] New content tables include all common columns (id, project_id, name, external_id, etc.) with correct types and defaults. There is NO per-row PUBLICATION column: public visibility is section 3.4's all-of rule (the project is open for voters, the nomination is confirmed, every entity that nomination links is confirmed), with one exception: `questions` and `question_categories` carry `draft`, an editorial state that hides a row (and, on a category, every question in it) from everyone without `project.edit_questions` and is never a second answer to "is this public". A new content table adds no such flag.
 - [ ] RLS is enabled on new tables with at least the standard 5-policy pattern (anon_select, authenticated_select, admin_insert, admin_update, admin_delete).
 - [ ] RLS policies use `(SELECT auth.uid())` and `(SELECT auth.jwt())` scalar subqueries — never bare function calls.
 - [ ] RLS policies specify `TO anon` or `TO authenticated` — never omit the role target.

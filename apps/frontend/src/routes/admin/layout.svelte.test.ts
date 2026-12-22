@@ -1,7 +1,7 @@
 /**
  * The Admin App's outermost layout, mounted for real against a fake admin context and a fake page, with the real `Alert` below it.
  *
- * What this file holds: where the layout shows the message that a sign-out could not be confirmed, and when it withdraws it. `Layout` is a stand-in that renders nothing, children included, so a message found here lies outside it. While the session reads as alive and the route is no entry route of the app's gate the message stays. On an entry route, or once the session reads as gone, the layout asks the context to clear it. The context's flags and the page's route are rune state behind getters, as the real accessors are.
+ * What this file holds: the full-width wrapper the shared layout is rendered in, where the layout shows the message that a sign-out could not be confirmed, and when it withdraws it. `Layout` is a stand-in that renders only an empty root element, no children, so a message found here lies outside it. While the session reads as alive and the route is no entry route of the app's gate the message stays. On an entry route, or once the session reads as gone, the layout asks the context to clear it. The context's flags and the page's route are rune state behind getters, as the real accessors are.
  */
 
 import { createRawSnippet, flushSync, mount, unmount } from 'svelte';
@@ -60,8 +60,14 @@ vi.mock('#lib/contexts/layout/index.ts', () => ({
   getLayoutContext: () => ({ navigation: {}, topBarSettings: { use: () => undefined } })
 }));
 
-// The components the layout renders around its page and its message, none of which these cases look at. Each stand-in renders nothing.
-vi.mock('#layouts/main/index.ts', () => ({ Layout: () => undefined }));
+// The components the layout renders around its page and its message. The `Layout` stand-in renders an empty root element, so its place can be found; the menu's stand-in renders nothing.
+vi.mock('#layouts/main/index.ts', () => ({
+  Layout: (anchor: Comment) => {
+    const root = document.createElement('div');
+    root.dataset.testid = 'layout-root';
+    anchor.before(root);
+  }
+}));
 vi.mock('#lib/dynamic-components/navigation/admin/index.ts', () => ({ AdminNav: () => undefined }));
 vi.mock('#lib/dynamic-components/topBarActions/index.ts', () => ({ AdminTopBarActions: () => undefined }));
 
@@ -96,6 +102,17 @@ afterEach(() => {
   state.logoutFailed = false;
   state.isAuthenticated = true;
   state.routeId = PROTECTED_ROUTE;
+});
+
+describe("the admin layout's shell", () => {
+  it('renders the shared layout inside the full-width shell, and the message of a failed sign-out outside it', () => {
+    state.logoutFailed = true;
+    const target = mountLayout();
+    const root = target.querySelector('[data-testid="layout-root"]');
+    expect(root, 'the layout should be rendered').not.toBeNull();
+    expect(root!.parentElement!.getAttribute('data-testid')).toBe('admin-shell');
+    expect(message(target)!.closest('[data-testid="admin-shell"]')).toBeNull();
+  });
 });
 
 describe('the admin layout and the message of a failed sign-out', () => {

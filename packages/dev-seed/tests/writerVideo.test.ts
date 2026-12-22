@@ -26,7 +26,6 @@ vi.mock('../src/supabaseAdminClient', () => ({
     const instance = {
       bulkImport: vi.fn(async () => ({})),
       importAnswers: vi.fn(async () => undefined),
-      linkQuestionScopes: vi.fn(async () => undefined),
       updateAppSettings: vi.fn(async () => undefined),
       selectQuestionExternalIds: vi.fn(async () => new Map()),
       selectCandidatesForPortraitUpload: vi.fn(async () => []),

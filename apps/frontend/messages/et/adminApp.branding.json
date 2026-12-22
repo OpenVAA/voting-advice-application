@@ -93,6 +93,7 @@
       "pairName": "{foreground} taustal {background}",
       "pass": "Läbib",
       "region": "Kontrastsuspaarid, {scheme}",
+      "sample": "Aa",
       "schemes": {
         "dark": "Tume teema",
         "darkDerived": "Tume teema (tuletatud)",

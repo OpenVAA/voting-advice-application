@@ -25,12 +25,20 @@ export type EntityUserDataStateOptions = {
    * The current locale, used for translating some data when it is fetched.
    */
   locale: () => string;
+  /**
+   * The ids of the questions the loaded data holds, or `undefined` while none are loaded. A drafted answer to a question outside them, one hidden since it was drafted, is neither saved nor counted as unsaved. Every drafted answer is when this is absent.
+   */
+  questionIds?: () => ReadonlySet<Id> | undefined;
+  /**
+   * Read the questions again, after an answer write was refused because an answer sent is to a question made a draft since they were read. Once it settles, `questionIds` no longer holds that question, so the next write leaves its answer out. Without it, every write that carries the answer is refused until the questions are read some other way.
+   */
+  reloadQuestions?: () => Promise<void>;
 };
 
 /**
  * The result of `saveAnswers`, discriminated by `type`.
  * - `success`: the named answers were stored.
- * - `changed`: the entity changed since it was read, by its editor elsewhere or by an administrator. Nothing was stored, the drafts are kept and the entity was read again, so saving again stores them over what is stored now.
+ * - `changed`: the entity changed since it was read, by its editor elsewhere or by an administrator, or a question answered was made a draft. Nothing was stored, the drafts are kept and the entity, or the questions, were read again, so saving again stores them over what is stored now.
  * - `failure`: the write could not be confirmed, and the drafts are kept.
  */
 export type SaveAnswersResult = { type: 'success' } | { type: 'changed' } | { type: 'failure' };

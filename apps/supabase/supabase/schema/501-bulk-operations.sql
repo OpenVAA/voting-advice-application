@@ -66,6 +66,44 @@ END;
 $$;
 
 --------------------------------------------------------------------------------
+-- resolve_project_ref: resolve a reference to the id of a row of one project's table, or NULL
+--
+-- public.resolve_external_ref, then NULL unless the id names a row of p_target_table in p_project_id: a bare UUID reference is not looked up by resolve_external_ref, so it could name another project's row. Every reference bulk_import writes into a join row or an id column is resolved through it.
+--
+-- In `private`, so PostgREST does not publish it; bulk_import runs as its caller, so authenticated keeps EXECUTE.
+--------------------------------------------------------------------------------
+CREATE OR REPLACE FUNCTION private.resolve_project_ref (
+  p_ref jsonb,
+  p_target_table text,
+  p_project_id uuid
+) RETURNS uuid LANGUAGE plpgsql
+SET
+  search_path = '' AS $$
+DECLARE
+  v_id uuid;
+  v_found boolean;
+BEGIN
+  v_id := public.resolve_external_ref(p_ref, p_target_table, p_project_id);
+  IF v_id IS NULL THEN
+    RETURN NULL;
+  END IF;
+  EXECUTE format('SELECT EXISTS (SELECT 1 FROM public.%I WHERE id = $1 AND project_id = $2)', p_target_table)
+    INTO v_found USING v_id, p_project_id;
+  RETURN CASE WHEN v_found THEN v_id END;
+END;
+$$;
+
+REVOKE
+EXECUTE ON FUNCTION private.resolve_project_ref (jsonb, text, uuid)
+FROM
+  PUBLIC,
+  anon;
+
+GRANT
+EXECUTE ON FUNCTION private.resolve_project_ref (jsonb, text, uuid) TO authenticated,
+service_role;
+
+--------------------------------------------------------------------------------
 -- _bulk_upsert_record: internal helper for upserting a single record
 --
 -- Builds dynamic SQL to INSERT ON CONFLICT (project_id, external_id) DO UPDATE.
@@ -223,6 +261,11 @@ $$;
 --   - "constituencies" on a constituency_groups item: the constituencies of the group, written to constituency_group_constituencies.
 -- Each is a JSON array of references in a form resolve_external_ref reads, every one of which must name a row of the item's own project. The key is taken off the item before the upsert, so it never reaches a column and never counts as one, and its links are written once the constituencies collection is done, whether or not the payload holds one, and before any nomination: a nomination is judged against its election's constituencies when it is inserted. A link that already exists is left as it is, and no link is ever removed.
 --
+-- Two more keys are scopes rather than columns, on question_categories and questions items:
+--   - "elections": the elections the row applies to, written to election_ids;
+--   - "constituencies": the constituencies the row applies to, written to constituency_ids.
+-- Each is a JSON array of references in a form resolve_external_ref reads, every one of which must name a row of the item's own project. The references are resolved before the row is upserted, and their ids are written, as text and in the references' order, to the id column in place of the key. `[]` writes `[]`, meaning all; an absent key leaves the stored column unchanged; a key given together with its id column is refused.
+--
 -- Returns: {"elections": {"created": N, "updated": M}, ...}
 --------------------------------------------------------------------------------
 CREATE OR REPLACE FUNCTION public.bulk_import (p_data jsonb) RETURNS jsonb LANGUAGE plpgsql SECURITY INVOKER
@@ -247,6 +290,13 @@ DECLARE
   link_project_id uuid;
   owner_id uuid;
   target_id uuid;
+
+  -- The scope keys of the question collections, resolved into their id columns before the upsert
+  scope_keys text[] := ARRAY['elections', 'constituencies'];
+  scope_collections text[] := ARRAY['question_categories', 'questions'];
+  scope_key text;
+  scope_column text;
+  scope_ids jsonb;
 
   -- Supported collections in dependency order
   processing_order text[] := ARRAY[
@@ -280,10 +330,8 @@ BEGIN
         FOR link_ref IN SELECT * FROM jsonb_array_elements(link -> 'refs')
         LOOP
           IF link ->> 'collection' = 'elections' THEN
-            target_id := public.resolve_external_ref(link_ref, 'constituency_groups', link_project_id);
-            IF target_id IS NULL OR NOT EXISTS (
-              SELECT 1 FROM public.constituency_groups cg WHERE cg.id = target_id AND cg.project_id = link_project_id
-            ) THEN
+            target_id := private.resolve_project_ref(link_ref, 'constituency_groups', link_project_id);
+            IF target_id IS NULL THEN
               RAISE EXCEPTION 'Collection "%" item %: % names a row that is not a constituency_groups row of the item''s project',
                 link ->> 'collection', link ->> 'external_id', link ->> 'key';
             END IF;
@@ -291,10 +339,8 @@ BEGIN
             VALUES (owner_id, target_id)
             ON CONFLICT DO NOTHING;
           ELSE
-            target_id := public.resolve_external_ref(link_ref, 'constituencies', link_project_id);
-            IF target_id IS NULL OR NOT EXISTS (
-              SELECT 1 FROM public.constituencies c WHERE c.id = target_id AND c.project_id = link_project_id
-            ) THEN
+            target_id := private.resolve_project_ref(link_ref, 'constituencies', link_project_id);
+            IF target_id IS NULL THEN
               RAISE EXCEPTION 'Collection "%" item %: % names a row that is not a constituencies row of the item''s project',
                 link ->> 'collection', link ->> 'external_id', link ->> 'key';
             END IF;
@@ -324,6 +370,38 @@ BEGIN
           col_name, item ->> 'external_id';
       END IF;
       item_project_id := (item ->> 'project_id')::uuid;
+
+      -- A question's or a category's elections and constituencies are scopes: resolved here, inside the item's project, and written to election_ids and constituency_ids in place of the key. `BULK_IMPORT_LINK_KEYS` in packages/dev-seed/src/template/permittedKeys.ts transcribes `scope_keys`, `scope_collections` and the `link_key` CASE below, and a parity test in that package reads them from this file, so they change together.
+      IF col_name = ANY(scope_collections) THEN
+        FOREACH scope_key IN ARRAY scope_keys
+        LOOP
+          CONTINUE WHEN NOT item ? scope_key;
+          scope_column := CASE scope_key
+            WHEN 'elections' THEN 'election_ids'
+            WHEN 'constituencies' THEN 'constituency_ids'
+          END;
+          IF item ? scope_column THEN
+            RAISE EXCEPTION 'Collection "%" item %: % and % are given together',
+              col_name, item ->> 'external_id', scope_key, scope_column;
+          END IF;
+          link_refs := item -> scope_key;
+          IF jsonb_typeof(link_refs) IS DISTINCT FROM 'array' THEN
+            RAISE EXCEPTION 'Collection "%" item %: % must be a JSON array of references',
+              col_name, item ->> 'external_id', scope_key;
+          END IF;
+          scope_ids := '[]'::jsonb;
+          FOR link_ref IN SELECT * FROM jsonb_array_elements(link_refs)
+          LOOP
+            target_id := private.resolve_project_ref(link_ref, scope_key, item_project_id);
+            IF target_id IS NULL THEN
+              RAISE EXCEPTION 'Collection "%" item %: % names a row that is not one of the item''s project''s %',
+                col_name, item ->> 'external_id', scope_key, scope_key;
+            END IF;
+            scope_ids := scope_ids || jsonb_build_array(target_id::text);
+          END LOOP;
+          item := (item - scope_key) || jsonb_build_object(scope_column, scope_ids);
+        END LOOP;
+      END IF;
 
       -- An election's constituency groups and a constituency group's constituencies are links: taken off the item here and written after the constituencies collection.
       link_key := CASE col_name

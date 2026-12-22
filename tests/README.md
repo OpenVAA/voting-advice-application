@@ -156,12 +156,12 @@ This still works with no dev server running: `--list` stops before global setup,
 
 Specialised projects:
 
-`performance`, `a11y-smoke` and `contestant-a11y-scan` run **by default** in `yarn test:e2e`. Opt OUT
+`performance`, `a11y-smoke`, `contestant-a11y-scan` and `admin-a11y-scan` run **by default** in `yarn test:e2e`. Opt OUT
 with the matching `PLAYWRIGHT_NO_*` env:
 
 ```bash
 PLAYWRIGHT_NO_PERF=1   yarn test:e2e   # skip performance
-PLAYWRIGHT_NO_A11Y=1   yarn test:e2e   # skip a11y-smoke and contestant-a11y-scan
+PLAYWRIGHT_NO_A11Y=1   yarn test:e2e   # skip a11y-smoke, contestant-a11y-scan and admin-a11y-scan
 ```
 
 `visual-regression` stays **opt-in**, on snapshot portability — see the project
@@ -450,10 +450,10 @@ The graph (per [`playwright.config.ts`](./playwright.config.ts)) has three famil
   ┌──────────────────────────────────────────────────────────────┐
   │ voter permutation chain (runs in PARALLEL with the base /     │
   │ journey families; FIRST setup has NO upstream dep):           │
-  │   data-setup-perm-1e1cg1co (FIRST — no deps)                  │
-  │   → data-setup-perm-branding                                  │
+  │   data-setup-perm-question-drafts (FIRST — no deps)           │
+  │   → the perm-1e1cg1co setup → data-setup-perm-branding        │
   │   → data-setup-perm-branding-editor                           │
-  │   → data-setup-perm-branding-mail                             │
+  │   → data-setup-perm-branding-mail → data-setup-perm-front-page│
   │   → data-setup-perm-2e-shared → … → data-setup-perm-*         │
   │   (each chains sequentially to prevent app_settings clobber;  │
   │    each teardowns ITS OWN test-perm-<short>- prefix)          │
@@ -464,7 +464,7 @@ The graph (per [`playwright.config.ts`](./playwright.config.ts)) has three famil
 
 - The base / journey family and the voter permutation family run **in parallel** — the permutation chain's first setup has no cross-chain dependency.
 - Within the permutation family, setups chain **sequentially** because each mutates the singleton `app_settings` row; serial chaining prevents cross-permutation clobbering.
-- `contestant-entity-selection` runs beside `contestant-journey`, after `data-setup-entity-selection` and `auth-setup`, and is named in the dependencies of the first permutation setup (`data-setup-perm-1e1cg1co`): it asserts UI that depends on the served entity types, and every permutation setup replaces the settings row.
+- `contestant-entity-selection` runs beside `contestant-journey`, after `data-setup-entity-selection` and `auth-setup`, and is named in the dependencies of the first permutation setup (`data-setup-perm-question-drafts`): it asserts UI that depends on the served entity types, and every permutation setup replaces the settings row.
 - `contestant-terms-gate-phone` runs after `data-setup-base` and `auth-setup` and is named in the dependencies of the first permutation setup too: the view it opens is served only while the Contestant App is on and the row its user edits exists, every permutation setup replaces the settings row, and the first one's pre-clear deletes that row.
 - The settings-perm chain (`perm-access-disable` → `perm-per-app-notifications`) continues the permutation chain after `perm-not-located-2e2cg`, so it runs AFTER `contestant-journey` like the rest of the permutation family, and uses distinct `e2e-perm-*` external-id prefixes for parallel-safety. `perm-access-disable` covers the voter-app, contestant-app and maintenance modes in one project.
 
@@ -502,6 +502,7 @@ Legend: **Parallel** = `fullyParallel: true` (specs within run concurrently); **
 | `contestant-entry-phone`             | `specs/contestant/contestant-entry-phone.spec.ts`        | depends on `contestant-entry-scan`, `data-setup-passwordless-session`, `auth-setup` | **Serial**     | empty; `PASSWORDLESS_STORAGE_STATE` for the set-password view, `STORAGE_STATE` for the reset page | Ten entry screens at 320 and 390 px: none is wider than its viewport, and the two that show an address keep it inside the screen. Runs after the scan spec on its two candidates and its address prefix.                                                                                                                                                                                                                                                                                                                                                                            |
 | `admin-contestants`                  | `specs/admin/admin-contestants.spec.ts`                  | inherits `data-setup-base`; writes only its reserved rows                           | **Serial**     | empty (every test signs in its own personas)                                                      | The Admin App's contestant screens: the list, its search, filters and pages; the contestant page, its account fixes, entity fields, version guard and history; acting as a contestant in the Contestant App; and the refusals of a candidate and of another project's admin, in the browser, at `contestant-admin` and at the admin RPCs. In the perm-chain anchor. See below.                                                                                                                                                                                                      |
 | `admin-nomination-review`            | `specs/admin/admin-nomination-review.spec.ts`            | inherits `data-setup-base`; writes only its reserved rows                           | **Serial**     | empty (every test signs in its own personas)                                                      | The Admin App's Pending tasks queue, the contestant page's Nominations panel and name-change requests: resolving requested and contestant-made parties singly and in bulk, confirming nominations, the outcome notices and mails, the conflicts with an open contestant editor, and the refusals of a project editor, a candidate and another project's admin. In the perm-chain anchor. See below.                                                                                                                                                                                 |
+| `admin-a11y-scan`                    | `specs/admin/admin-a11y-scan.spec.ts`                    | inherits `data-setup-base`; writes no dataset row                                   | **Serial**     | empty (every test signs in its own admin)                                                         | The accessibility scans of the Admin App's nine protected pages as they load, light and dark, 18 scans, and the English-leak scan of the same pages in each non-English locale, 20 tests. Opt out with `PLAYWRIGHT_NO_A11Y=1`. In the perm-chain anchor. See below.                                                                                                                                                                                                                                                                                                                 |
 
 #### The invitation contract
 
@@ -575,15 +576,24 @@ The specs of the sign-in, registration and recovery screens (`contestant-email-r
 - **Mail.** Outcome mails are read from Mailpit by the editor's address and the subject, and asserted in the editor's stored language, with a rejection's reason in the text.
 - **Page objects.** The spec drives the pages through steps of its fixture alone: `createAdminPendingTasksQueue` for the Pending tasks page, the Nominations panel's steps for the contestant page, and `createReviewedNominationsPage` and `createNameChangeRequest` for what the contestant sees. The copy it asserts is read from the catalogue (`PENDING_TASKS_COPY`, `NOMINATIONS_PANEL_COPY`, `PARENT_NOTICE_COPY`, `NAME_REQUEST_COPY`); only the outcome mail's text, written by the Edge Functions' mail templates (`functions/_shared/mailTemplates.ts`), is asserted as written.
 
+#### The Admin App's accessibility scans
+
+`admin-a11y-scan` runs [`admin-a11y-scan.spec.ts`](./tests/specs/admin/admin-a11y-scan.spec.ts), a leaf on `data-setup-base` with an empty stored session and `fullyParallel: false`, declared in the `PLAYWRIGHT_NO_A11Y`-gated array beside `a11y-smoke` and `contestant-a11y-scan`. Like the other admin projects, its `testMatch` names its own file. It does not use the stored admin session of `data-setup-admin-auth`, whose setup waits for the whole perm chain.
+
+- **Persona.** `beforeAll` makes one admin of the suite's project at an address that starts with `e2e-admin-a11y-scan-` (`ADMIN_A11Y_SCAN_ADDRESS_PREFIX`, one of `INVITATION_ADDRESS_PREFIXES`); `afterAll` removes it and asserts that no user is left under the prefix. Every test signs in through the login form.
+- **Subject.** The contestant page scanned is that of `test-e2e-base-ca-ba-1`, a base-dataset candidate no other spec names; its id is read by external id at run time.
+- **Read-only.** The scans write nothing on the dataset. On the question-info page the scan chooses an election and "Selected questions", in the browser only, so that the scrolling question list is laid out, and asserts its half-viewport height cap.
+- **Anchor.** It is in `PERM_CHAIN_ANCHOR`: its pages read the settings row `data-setup-base` stores, and the head's `test-` pre-clear deletes the candidate it scans. `scripts/assert-a11y-scan-wiring.mjs` (in `yarn lint:check`) fails when the project, its gating, its `testMatch`, its empty session, its dependency, its anchor entry or the spec's `declareLightAndDarkScans` import is dropped.
+
 ### Voter permutation family (parallel with base/journey)
 
 A sequentially-chained family of `perm-*` projects. The `perm-` prefix names a project in the serial `app_settings` chain: a settings permutation, or a feature dataset that must not overlap one, as `perm-organization-editing`, `perm-unnominated-entities`, `perm-contestant-nominations` and `perm-candidate-editing` are. Each has its own `data-setup-perm-<short>` + `data-teardown-perm-<short>` pair and a distinct `test-perm-<short>-` external-id prefix. The chain (per [`playwright.config.ts`](./playwright.config.ts)):
 
 ```
-data-setup-perm-1e1cg1co (FIRST — no deps)
-  → data-setup-perm-branding
-  → data-setup-perm-branding-editor
-  → data-setup-perm-branding-mail
+data-setup-perm-question-drafts (FIRST — no deps)
+  → the perm-1e1cg1co setup → data-setup-perm-branding
+  → data-setup-perm-branding-editor → data-setup-perm-branding-mail
+  → data-setup-perm-front-page
   → data-setup-perm-2e-shared → data-setup-perm-2e-asymmetric
   → data-setup-perm-startfromcg → data-setup-perm-disjoint-1co
   → data-setup-perm-disable-election-1co → data-setup-perm-disable-election-2co
@@ -591,6 +601,14 @@ data-setup-perm-1e1cg1co (FIRST — no deps)
 ```
 
 Each `perm-<short>` spec project depends on its own `data-setup-perm-<short>` and runs **serial**. The specs of the chain live under [`tests/specs/perm/`](./tests/specs/perm/): one `perm-<short>.spec.ts` for a project, or a folder `perm-<short>/` of specs for a project that splits its spec by surface, as `perm-contestant-nominations/` does.
+
+**The question-drafts link, `perm-question-drafts`.** It is the chain's first link: its setup waits for `PERM_CHAIN_ANCHOR`, and the setup of `perm-1e1cg1co` waits for its spec, so a targeted `--project perm-question-drafts` run pulls only the anchor and its dependencies. Its settings serve candidates only. Its dataset holds one candidate with one nomination under no parent, who answers all six questions: two published opinion questions and a third turned into a draft in a published category, a published opinion question in a category turned into a draft, and a published and a draft info question. Every row is seeded published, since an answer to a draft is refused by every writer, and the setup turns the three drafts with the service role afterwards. Its spec proves that no draft, and no question in a draft category, reaches an anonymous voter, the candidate or a project admin viewing the voter app, always beside a published sibling shown in the same view, and that an Admin App publish and unpublish of the draft question and of the draft category reach a fresh anonymous voter; those two tests restore the seeded draft state in a `finally` and assert it.
+
+| Project                              | Spec / setup                                  | Dataset                                    | Within-project | Auth state                                                             | Notes                                                                                                                                                                                                                                                                                                                                       |
+| ------------------------------------ | --------------------------------------------- | ------------------------------------------ | -------------- | ---------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `data-setup-perm-question-drafts`    | `setup/perm/perm-question-drafts.setup.ts`    | `perm-question-drafts`                     | n/a            | —                                                                      | Seeds the dataset, turns `qu-draft-1`, `qu-info-draft` and `qc-draft` into drafts, asserts that exactly those are drafts and that the candidate's six answers are kept, then registers the candidate's editor and a project admin and stores both sessions. `teardown: data-teardown-perm-question-drafts`.                                 |
+| `data-teardown-perm-question-drafts` | `setup/perm/perm-question-drafts.teardown.ts` | —                                          | n/a            | —                                                                      | Unregisters the editor and the admin, deletes the `e2e-perm-qdrafts-` rows through the asserted teardown and removes both storage-state files.                                                                                                                                                                                              |
+| `perm-question-drafts`               | `specs/perm/perm-question-drafts.spec.ts`     | inherits `data-setup-perm-question-drafts` | **Serial**     | none for the voter; the candidate's editor or the admin per `describe` | The voter's question walk and the candidate's drawer on the results page, the candidate's questions overview and profile, and the admin's view of the voter app hold the published questions only; publishing the draft question and then the draft category in the Admin App shows each to a fresh voter, and unpublishing hides it again. |
 
 **The organization-editing link, `perm-organization-editing`.** It sits in the chain after `perm-org-matching` and before `data-setup-perm-unnominated-entities`, and it is one of the permutation datasets whose settings serve organizations as well as candidates. Its setup also registers users and stores sessions, which its spec edits under:
 
@@ -638,11 +656,12 @@ The same settings on an **open** project are asserted on the base dataset, in `c
 
 **Default-on** (part of `yarn test:e2e`; opt OUT via the `PLAYWRIGHT_NO_*` env):
 
-| Project                | Disable with           | Spec dir                                   | Depends on                                                     | Notes                                                               |
-| ---------------------- | ---------------------- | ------------------------------------------ | -------------------------------------------------------------- | ------------------------------------------------------------------- |
-| `performance`          | `PLAYWRIGHT_NO_PERF=1` | `tests/specs/perf/`                        | `data-setup-base`                                              | Page-load timing assertions.                                        |
-| `a11y-smoke`           | `PLAYWRIGHT_NO_A11Y=1` | `tests/specs/a11y/`                        | `data-setup-base`                                              | `@axe-core/playwright` WCAG 2.1 AA scan; consumes the base fixture. |
-| `contestant-a11y-scan` | `PLAYWRIGHT_NO_A11Y=1` | `tests/specs/a11y/contestant-a11y.spec.ts` | `data-setup-base`, `auth-setup`, `data-setup-entity-selection` | The same scan over the signed-in Contestant App; see below.         |
+| Project                | Disable with           | Spec dir                                    | Depends on                                                     | Notes                                                               |
+| ---------------------- | ---------------------- | ------------------------------------------- | -------------------------------------------------------------- | ------------------------------------------------------------------- |
+| `performance`          | `PLAYWRIGHT_NO_PERF=1` | `tests/specs/perf/`                         | `data-setup-base`                                              | Page-load timing assertions.                                        |
+| `a11y-smoke`           | `PLAYWRIGHT_NO_A11Y=1` | `tests/specs/a11y/`                         | `data-setup-base`                                              | `@axe-core/playwright` WCAG 2.1 AA scan; consumes the base fixture. |
+| `contestant-a11y-scan` | `PLAYWRIGHT_NO_A11Y=1` | `tests/specs/a11y/contestant-a11y.spec.ts`  | `data-setup-base`, `auth-setup`, `data-setup-entity-selection` | The same scan over the signed-in Contestant App; see below.         |
+| `admin-a11y-scan`      | `PLAYWRIGHT_NO_A11Y=1` | `tests/specs/admin/admin-a11y-scan.spec.ts` | `data-setup-base`                                              | The same scan over the Admin App's protected pages; see below.      |
 
 **Standalone** (part of `yarn test:e2e`; no dependency, no stored session, no opt-out):
 
@@ -702,6 +721,8 @@ The describe that declares them unlocks the nominations after every scan. The or
 `admin-contestants` scans the Admin App's contestant screens with `declareLightAndDarkScans`, each entry in the light and the dark theme: `admin-contestants-list-candidates`, `admin-contestants-list-parties`, `admin-contestants-list-no-result`, `admin-contestant-page`, `admin-contestant-confirm-dialog`, `admin-contestant-copy-link-dialog`, `admin-contestant-detach-prompt`, `admin-act-as-contestant-home` and `admin-act-as-contestant-profile` (the Contestant App's home and profile under the act-as banner), 18 scans.
 
 `admin-nomination-review` scans its screens with `declareLightAndDarkScans`, each entry in the light and the dark theme: `admin-pending-tasks-selection`, `admin-pending-tasks-no-result`, `admin-pending-tasks-resolve-dialog`, `admin-pending-tasks-create-party-dialog`, `admin-pending-tasks-merge-dialog`, `admin-pending-tasks-bulk-reject`, `admin-pending-tasks-result`, `admin-pending-tasks-name-approve`, `admin-pending-tasks-name-reject`, `admin-contestant-nominations-panel`, `admin-contestant-nomination-confirm-prompt`, `contestant-nominations-parent-notice`, `contestant-profile-name-request-dialog` and `contestant-profile-name-request-notices`, 28 scans.
+
+`admin-a11y-scan` scans the Admin App's nine protected pages as they load with `declareLightAndDarkScans`, each entry in the light and the dark theme: `admin-home`, `admin-contestants-list`, `admin-contestant-page`, `admin-pending-tasks`, `admin-questions-list`, `admin-question-editor`, `admin-jobs`, `admin-question-info` and `admin-argument-condensation`, 18 scans. The same nine pages are opened in each non-English supported locale and checked with `expectNoEnglishLeak` from `tests/tests/utils/englishLeakScan.ts`, one test per locale, two with the upstream settings, 20 tests in all. The entry screens a visitor with no session meets are scanned by `admin-account-flows`.
 
 `perm-candidate-editing` scans the surfaces only its dataset holds, in its own project and under its editor's session: six entries, each in the light and the dark theme, 12 scans — `cand-editing-profile-grouped` (the profile under two category headings), `cand-editing-profile-reorder` (three chosen languages with their move buttons), `cand-editing-questions-overview` and `cand-editing-questions-overview-answered` (the questions list answered in place, empty with its single-row open-answer field and answered with the full one), `cand-editing-profile-autosaved` (the biography saved as typed, with its status line) and `cand-editing-question-autosaved` (an answered question's open answer saved as typed). Each entry's `reach` writes the candidate's answers first and opens the page afresh.
 

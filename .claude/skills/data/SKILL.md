@@ -104,6 +104,14 @@ See `packages/data/README.md` for class diagrams and detailed documentation.
     value **or an empty selection** (zero selections = unanswered) normalizes to an all-
     `MISSING_VALUE` subdimension array, contributing no distance.
 
+13. **The model never sees a draft**: there is no `draft` property on `Question` or
+    `QuestionCategory` and no draft filter in the frontend. A draft question, a question in a draft
+    category and a draft category never reach `provideQuestionData()`, because the data provider
+    reads questions through `get_questions`, which excludes them for every caller, the Admin App's
+    question-info and argument-condensation subtrees included, and the read policies hide them from
+    anon and from candidates (the database skill). Only the Admin App's question management reads
+    drafts, through its own loads and writer, never into a `DataRoot`.
+
 ## Reviewing Data Package Changes
 
 Use this checklist when reviewing or making changes to `packages/data/`:

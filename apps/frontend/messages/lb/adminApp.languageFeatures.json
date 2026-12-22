@@ -3,6 +3,14 @@
     "targetLanguage": {
       "label": "Zilsprooch",
       "help": "D’Sprooch, an där den Inhalt generéiert gëtt. D’Froe ginn an dëser Sprooch veraarbecht an d’Resultater an dëser Sprooch gespäichert."
+    },
+    "generate": {
+      "questionScope": "Auswiel vun de Froen",
+      "loadingQuestionsFailed": "D’Froe vun dëser Wal konnten net geluede ginn. Luet d’Säit nei fir et nach eng Kéier ze probéieren.",
+      "reasons": {
+        "noElection": "Wielt fir d’éischt eng Wal.",
+        "noQuestions": "Wielt mindestens eng Fro."
+      }
     }
   }
 }

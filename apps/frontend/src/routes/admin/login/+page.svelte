@@ -4,7 +4,7 @@
 
 - The `/admin` routes redirect here if there is not auth token in the cookie and show a possible error defined by the `errorMessage` seach param
 - A refused sign-in shows one sentence chosen by the status of the refusal. The same sentence is shown from the `form` prop when the page is rendered after a post its script did not make, before any reason the page was opened for
-- The message under the password field says why the visitor was sent here, for the reasons `#lib/admin/utils/loginError` knows: the session was not there or the user's data could not be read, the user may not use the Admin App, a logout count ran out with no one to cancel it, or the user logged out in another tab or window. The reason is read from the page's load, which answers the automatic logout when the request hook has just ended the session at a count's end, else from `errorMessage`: the gate that sends that request here names `loginFailed` on the address bar, which says less. Any other value shows nothing, and no text from the address bar is rendered. The message is an alert
+- The message under the password field says why the visitor was sent here, for the reasons `#lib/admin/utils/loginError` knows: the session was not there or the user's data could not be read, the user may not use the Admin App, a logout count ran out with no one to cancel it, or the user logged out in another tab or window. The reason is read from the page's load, which answers the automatic logout when the request hook has just ended the session at a count's end, else from `errorMessage`: the gate that sends that request here names `loginFailed` on the address bar, which says less. Any other value shows nothing, and no text from the address bar is rendered. The message is the Admin App's status banner in alert mode, mounted before any message so the first one is announced; it can be dismissed like every other Admin error, and a new refusal shows it again, also with the same sentence
 - The heading takes the focus the root layout moves after a navigation, and while a message is shown it names the message as its description, so a screen reader that lands on the heading is given the sentence with it
 - Shows login form. Until both an address and a password are typed, the sign-in button is disabled but stays in the Tab order: the sentence above it says what is missing and is its description, and a press of it moves focus to the first empty field
 - Under the form, "Forgot Password?" and "I have not set a password yet" each lead to the forgot-password page, carrying the typed address when there is one. A recovery mail asked for there is one whose link lands in the Admin App
@@ -26,10 +26,10 @@
 
 <script lang="ts">
   import { MainContent } from '#layouts/main/index.ts';
+  import { StatusBanner } from '#lib/admin/components/statusBanner/index.ts';
   import { getErrorTranslationKey } from '#lib/admin/utils/loginError.ts';
   import { AUTH_RATE_LIMIT_MINUTES } from '#lib/auth/index.ts';
   import { Button } from '#lib/components/button/index.ts';
-  import { LiveErrorMessage } from '#lib/components/errorMessage/index.ts';
   import { HeadingGroup } from '#lib/components/headingGroup/index.ts';
   import { Input } from '#lib/components/input/index.ts';
   import { PosterImage } from '#lib/components/posterImage/index.ts';
@@ -91,6 +91,8 @@
   let errorMessage = $state<string | undefined>(initialMessage);
   let password = $state('');
   let status = $state<ActionStatus>(initialMessage ? 'error' : 'idle');
+  /** Counts the refusals, so a dismissed message shows again on the next one even with the same sentence. */
+  let refusals = $state(0);
 
   let canSubmit = $derived(!!(status !== 'loading' && email && password));
   /** Whether an address or a password is still to be typed, which the sentence above the sign-in button says. */
@@ -154,6 +156,7 @@
           await update();
           status = 'error';
           errorMessage = failureSentence(result.status);
+          refusals += 1;
           return;
         }
         // One navigation, so a sign-in writes one history entry.
@@ -191,10 +194,13 @@
           data-testid="password-field"
           onShadedBg />
       </div>
-      <LiveErrorMessage
-        id={messageId}
-        message={status === 'error' ? errorMessage : undefined}
-        class="mb-md"
+      <StatusBanner
+        mode="alert"
+        tone="error"
+        {messageId}
+        message={status === 'error' ? (errorMessage ?? '') : ''}
+        dismissKey={refusals}
+        class="mb-md w-full max-w-md"
         data-testid="admin-login-notice" />
       {#if credentialsMissing}
         <p id={SUBMIT_REASON_ID} class="mb-md text-center" data-testid={SUBMIT_REASON_ID}>

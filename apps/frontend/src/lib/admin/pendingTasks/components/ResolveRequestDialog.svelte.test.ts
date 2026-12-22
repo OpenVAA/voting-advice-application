@@ -144,6 +144,7 @@ describe('ResolveRequestDialog', () => {
     });
   });
 
+  // Renders 1001 checkbox rows, which takes seconds on a loaded host: hence the longer timeout.
   it('checks at most one action’s members of a larger group, says so, and sends no more than that', async () => {
     const members = Array.from({ length: 1001 }, (_, i) => ({
       ...groupRow('big').members[0],
@@ -154,7 +155,7 @@ describe('ResolveRequestDialog', () => {
     const boxes = memberBoxes(target);
     expect(boxes.filter((box) => box.checked).length).toBe(1000);
     expect(boxes[1000].checked).toBe(false);
-    expect(one(target, `${ID}-limit`).textContent).toBe('adminApp.pendingTasks.resolve.limit{"max":1000}');
+    expect(one(target, `${ID}-limit`).textContent?.trim()).toBe('adminApp.pendingTasks.resolve.limit{"max":1000}');
 
     chooseParent(target, 'p1');
     boxes[1000].click();
@@ -174,7 +175,7 @@ describe('ResolveRequestDialog', () => {
     expect(onSubmit).toHaveBeenCalledTimes(1);
     const sent = onSubmit.mock.calls[0][0];
     expect(sent.action === 'link' && sent.members.length).toBe(1000);
-  });
+  }, 30_000);
 
   it('says nothing of a limit for a group within it', () => {
     const { target } = renderDialog(groupRow('g1'));

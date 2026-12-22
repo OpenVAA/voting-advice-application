@@ -98,6 +98,12 @@ GitHub #211: for candidate support, an Application Manager (or a support role) s
 
 The todo stays pending: `resolves_phase` still includes 209.
 
+## Progress note — milestone v2.21 (2026-12-18)
+
+**Delivered by v2.21 (workstream `admin-content`, phases 240–248, archived in `.planning/milestones/v2.21-ROADMAP.md`):** the "Edit questions and categories" item. An admin lists, filters, creates, edits, reorders, publishes, unpublishes and deletes questions and categories in the Admin App, edits every question type in every project locale, and exports and imports JSON, CSV and XLSX keyed by external ids, with drafts hidden from voters and candidates. The Admin App's components share one kit.
+
+**Still owed from this todo:** app settings, translation overrides, and the contestant-user items listed above that Phases 208.1 and 209 do not cover.
+
 ## Note for the question editor: ranking questions (v2.19, 2026-12-11)
 
 The database refuses a question edit that would invalidate a stored answer (`validate_question_type_change`). For a

@@ -93,6 +93,7 @@
       "pairName": "{foreground} taustalla {background}",
       "pass": "Läpäisee",
       "region": "Kontrastiparit, {scheme}",
+      "sample": "Aa",
       "schemes": {
         "dark": "Tumma teema",
         "darkDerived": "Tumma teema (johdettu)",

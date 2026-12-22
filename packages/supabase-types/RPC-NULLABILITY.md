@@ -92,6 +92,15 @@ apps/supabase/supabase/schema/503-entity-rpcs.sql:324  get_entity_user_data  (RE
   13. last_name    text
   14. updated_at   timestamptz
   15. confirmed    boolean
+
+apps/supabase/supabase/schema/505-question-rpcs.sql:98  admin_question_answer_counts  (RETURNS TABLE at :98, 3 columns)
+   1. question_id         uuid
+   2. candidate_count     integer
+   3. organization_count  integer
+
+apps/supabase/supabase/schema/505-question-rpcs.sql:375  admin_question_answers_fit  (RETURNS TABLE at :375, 2 columns)
+   1. external_id  text
+   2. fits         boolean
 ```
 
 <!-- END DERIVED -->
@@ -236,6 +245,48 @@ object, is not a `RETURNS TABLE` function, and has the generated type `Json`, wh
 | 13  | `last_name`   | `text`        | `string`     | **Yes**                | **SQL body** — `NULL::text` on the organization branch, in the thirteenth position. Same misleading table Row: `candidates` declares `last_name: string`, `NOT NULL`.                     | **OVERRIDE** — evidence is the SQL body, not the table.        |
 | 14  | `updated_at`  | `timestamptz` | `string`     | No                     | **SQL body** — both branches select it (`c.updated_at` and `o.updated_at`); **Table Row** `updated_at: string`, `NOT NULL`, on both tables agrees.                                        | No change needed — required on both branches.                  |
 | 15  | `confirmed`   | `boolean`     | `boolean`    | No                     | **SQL body** — both branches select it (`c.confirmed` and `o.confirmed`); **Table Row** `confirmed: boolean`, `NOT NULL`, on both tables agrees.                                          | No change needed — required on both branches.                  |
+
+## 5. `admin_question_answer_counts` — 3 columns, 0 overridden, 3 no-change
+
+Declared in `apps/supabase/supabase/schema/505-question-rpcs.sql` as
+`public.admin_question_answer_counts (p_project_id)`; generated `Returns` under
+`admin_question_answer_counts` in `src/database.ts`; the `questions` table `Row` type in the same
+file. Every citation in this section is by content, not by line number.
+
+**The decisive body fact.** The function has one branch: it selects `q.id` from `public.questions`,
+the table's primary key, and two aggregates over a `LEFT JOIN` grouped by `q.id`,
+`(count(a.question_key) FILTER (...))::integer`. `count` answers 0, never NULL, for a group whose
+joined rows are all NULL or filtered out, so neither count is ever null.
+
+**Whole-RPC disposition: 0 columns widened, 3 dispositioned "no change needed".**
+
+| #   | Column               | SQL type  | Generated TS | Semantically nullable? | Evidence                                                                                                                                        | Disposition                                        |
+| --- | -------------------- | --------- | ------------ | ---------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------- |
+| 1   | `question_id`        | `uuid`    | `string`     | No                     | **SQL body** — selects `q.id`, the grouping key, from `public.questions`; **Table Row** `id: string` on `questions` agrees.                     | No change needed — a primary key.                  |
+| 2   | `candidate_count`    | `integer` | `number`     | No                     | **SQL body** — `(count(a.question_key) FILTER (WHERE a.is_candidate))::integer`; `count` answers 0 for a question no candidate answered.        | No change needed — an aggregate count, never NULL. |
+| 3   | `organization_count` | `integer` | `number`     | No                     | **SQL body** — `(count(a.question_key) FILTER (WHERE NOT a.is_candidate))::integer`; `count` answers 0 for a question no organization answered. | No change needed — an aggregate count, never NULL. |
+
+## 6. `admin_question_answers_fit` — 2 columns, 0 overridden, 2 no-change
+
+Declared in `apps/supabase/supabase/schema/505-question-rpcs.sql` as
+`public.admin_question_answers_fit (p_project_id, p_questions)`; generated `Returns` under
+`admin_question_answers_fit` in `src/database.ts`. Every citation in this section is by content, not
+by line number.
+
+**The decisive body fact.** The function has one branch, a `RETURN QUERY` over the submitted
+elements inner-joined to `public.questions` on `q.external_id = s.value ->> 'external_id'`. An
+equality join never matches a NULL, so every row's `q.external_id` is a text. `fits` is
+`NOT private.question_change_rechecks_answers(...) OR NOT EXISTS (...)`: `EXISTS` is never NULL, and
+the helper is built of `IS NOT DISTINCT FROM` comparisons and a `NOT IN` over the new type, which is
+the stored `type` (`NOT NULL`) or a submitted name the function has checked against the enum, so it
+is never NULL either.
+
+**Whole-RPC disposition: 0 columns widened, 2 dispositioned "no change needed".**
+
+| #   | Column        | SQL type  | Generated TS | Semantically nullable? | Evidence                                                                                                                                 | Disposition                                                    |
+| --- | ------------- | --------- | ------------ | ---------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------- |
+| 1   | `external_id` | `text`    | `string`     | No                     | **SQL body** — selects `q.external_id` from rows inner-joined on `q.external_id = s.value ->> 'external_id'`, which no NULL satisfies.   | No change needed — the join key, never NULL.                   |
+| 2   | `fits`        | `boolean` | `boolean`    | No                     | **SQL body** — `NOT private.question_change_rechecks_answers(...) OR NOT EXISTS (...)`; both operands are non-null booleans (see above). | No change needed — a boolean expression of two non-null terms. |
 
 ## Attribution note — one nearby cast that is not this file's business
 

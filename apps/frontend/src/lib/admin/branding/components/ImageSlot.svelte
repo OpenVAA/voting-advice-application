@@ -148,7 +148,6 @@ One image slot of the branding editor (the logo, the favicon, one of the three a
         containerProps={{ 'data-testid': `branding-image-file-${variant}` }} />
       {#if url}
         <ButtonWithConfirmation
-          confirmationType="inline"
           variant="secondary"
           color="warning"
           icon="trash"

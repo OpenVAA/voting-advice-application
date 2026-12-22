@@ -951,6 +951,7 @@ ALTER TABLE public.question_categories ENABLE ROW LEVEL SECURITY;
 
 DROP POLICY IF EXISTS "question_categories_deny_all" ON public.question_categories;
 
+-- Anon read: an open project's categories that are not drafts.
 CREATE POLICY "anon_select_question_categories" ON public.question_categories FOR
 SELECT
   TO anon USING (
@@ -958,21 +959,31 @@ SELECT
       SELECT
         project_open_for_voters (project_id)
     )
+    AND NOT draft
   );
 
--- Authenticated read: the same two-term disjunction as the structure tables, repeated so the content tables cannot drift from them. Every grant in the project holds `project.read_structure`, entity grants included, so the user_can term means "the caller holds some grant in this project"; `project_open_for_voters` is a SECURITY DEFINER helper because an inline lookup of `public.projects` is filtered by that table's own row-level security.
+-- Authenticated read: a category that is not a draft, under the same two-term disjunction as the structure tables, repeated so the content tables cannot drift from them; or any category, a draft included, for a caller who may edit the project's questions. Every grant in the project holds `project.read_structure`, entity grants included, so the user_can term means "the caller holds some grant in this project"; `project_open_for_voters` is a SECURITY DEFINER helper because an inline lookup of `public.projects` is filtered by that table's own row-level security.
 --
--- Both disjuncts are load-bearing: without the public term a caller with no grant sees less than an anon caller in an open project, and without the user_can term a closed project goes dark to its own grantees. 22-content-policies.test.sql asserts each case (cells 3 and 4).
+-- Both disjuncts of the published arm are load-bearing: without the public term a caller with no grant sees less than an anon caller in an open project, and without the user_can term a closed project goes dark to its own grantees. 22-content-policies.test.sql asserts each case (cells 3 and 4). A draft is an editorial state, not a second answer to "is this public": it is read only through the `project.edit_questions` arm, which no entity grant holds (80-question-drafts.test.sql). The column test comes first and the editor arm last, so a published row never pays for the editor call.
 CREATE POLICY "authenticated_select_question_categories" ON public.question_categories FOR
 SELECT
   TO authenticated USING (
     (
-      SELECT
-        user_can ('project', project_id, 'project.read_structure')
+      NOT draft
+      AND (
+        (
+          SELECT
+            user_can ('project', project_id, 'project.read_structure')
+        )
+        OR (
+          SELECT
+            project_open_for_voters (project_id)
+        )
+      )
     )
     OR (
       SELECT
-        project_open_for_voters (project_id)
+        user_can ('project', project_id, 'project.edit_questions')
     )
   );
 
@@ -1018,6 +1029,7 @@ ALTER TABLE public.questions ENABLE ROW LEVEL SECURITY;
 
 DROP POLICY IF EXISTS "questions_deny_all" ON public.questions;
 
+-- Anon read: an open project's questions that are not hidden as drafts, themselves or through their category. private.question_hidden_as_draft states the draft rule and asks private.question_category_is_draft, so it does not depend on the category table's own row-level security.
 CREATE POLICY "anon_select_questions" ON public.questions FOR
 SELECT
   TO anon USING (
@@ -1025,19 +1037,29 @@ SELECT
       SELECT
         project_open_for_voters (project_id)
     )
+    AND NOT private.question_hidden_as_draft (draft, category_id)
   );
 
--- Authenticated read: the same two-term disjunction as question_categories. `get_questions` (505-question-rpcs.sql) is SECURITY INVOKER, so this policy and the category one gate the whole question surface of the voter and contestant apps, and a predicate one term too narrow renders no questions rather than raising an error.
+-- Authenticated read: the same shape as question_categories, with the draft rule (private.question_hidden_as_draft) as its draft term: a published question of a draft category is hidden like the category, and read only through the `project.edit_questions` arm. `get_questions` (505-question-rpcs.sql) is SECURITY INVOKER, so this policy and the category one gate the whole question surface of the voter and contestant apps, and a predicate one term too narrow renders no questions rather than raising an error.
 CREATE POLICY "authenticated_select_questions" ON public.questions FOR
 SELECT
   TO authenticated USING (
     (
-      SELECT
-        user_can ('project', project_id, 'project.read_structure')
+      NOT private.question_hidden_as_draft (draft, category_id)
+      AND (
+        (
+          SELECT
+            user_can ('project', project_id, 'project.read_structure')
+        )
+        OR (
+          SELECT
+            project_open_for_voters (project_id)
+        )
+      )
     )
     OR (
       SELECT
-        project_open_for_voters (project_id)
+        user_can ('project', project_id, 'project.edit_questions')
     )
   );
 

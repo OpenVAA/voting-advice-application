@@ -182,7 +182,7 @@ The contrast check of the branding editor's colour form: a summary of the failin
     class="flex h-24 w-48 items-center justify-center rounded-md"
     style:background-color={row.backgroundColour}>
     {#if row.kind === 'text'}
-      <span class="text-md font-bold" style:color={row.foregroundColour}>Aa</span>
+      <span class="text-md font-bold" style:color={row.foregroundColour}>{t('adminApp.branding.contrast.sample')}</span>
     {:else}
       <span class="size-16 rounded-full" style:background-color={row.foregroundColour}></span>
     {/if}

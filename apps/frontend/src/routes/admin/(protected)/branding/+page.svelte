@@ -34,7 +34,8 @@ The project's colours, font, images, content page heroes and partner logos, in f
     partnerLogoTypesText,
     SLOT_LABELS
   } from '#lib/admin/branding/components/index.ts';
-  import { ButtonWithConfirmation } from '#lib/components/buttonWithConfirmation/index.ts';
+  import { ConfirmDialog } from '#lib/admin/components/dialog/index.ts';
+  import { Button } from '#lib/components/button/index.ts';
   import { getAdminContext } from '#lib/contexts/admin/index.ts';
   import { assertTranslationKey } from '#lib/i18n/utils/index.ts';
   import { applyAction, enhance } from '$app/forms';
@@ -160,6 +161,7 @@ The project's colours, font, images, content page heroes and partner logos, in f
 
   let changedAlert = $state<HTMLElement | undefined>();
   let resetForms = $state<Partial<Record<BrandingGroup, HTMLFormElement>>>({});
+  let resetDialogs = $state<Partial<Record<BrandingGroup, ConfirmDialog>>>({});
 
   const hasStoredOverrides = $derived(
     !!editor?.customized.colours &&
@@ -398,20 +400,25 @@ The project's colours, font, images, content page heroes and partner logos, in f
   <div class="gap-sm flex flex-wrap items-center justify-between">
     <p class="text-secondary text-sm" data-testid="branding-{group}-state">{state}</p>
     {#if customized && editor}
-      <!-- The form holds no button: the confirmation outside it submits it. -->
+      <!-- The form holds no button: the dialog outside it submits it. -->
       <form method="POST" action="?/reset" use:enhance={submit} bind:this={resetForms[group]} class="hidden">
         <input type="hidden" name="group" value={group} />
         <input type="hidden" name="expectedVersion" value={editor.version ?? ''} />
       </form>
-      <ButtonWithConfirmation
+      <Button
         variant="secondary"
         color="warning"
         icon="trash"
         text={t(GROUP_KEYS[group].reset)}
-        modalTitle={t(GROUP_KEYS[group].resetConfirm)}
-        confirmLabel={t(GROUP_KEYS[group].resetConfirmLabel)}
-        onConfirm={() => resetForms[group]?.requestSubmit()}
+        onclick={() => resetDialogs[group]?.openModal()}
         data-testid="branding-reset-{group}" />
+      <!-- bind: keep — resetDialogs holds one ref per group; read in the trigger's handler -->
+      <ConfirmDialog
+        bind:this={resetDialogs[group]}
+        destructive
+        title={t(GROUP_KEYS[group].resetConfirm)}
+        confirmLabel={t(GROUP_KEYS[group].resetConfirmLabel)}
+        onConfirm={() => resetForms[group]?.requestSubmit()} />
     {/if}
   </div>
 {/snippet}

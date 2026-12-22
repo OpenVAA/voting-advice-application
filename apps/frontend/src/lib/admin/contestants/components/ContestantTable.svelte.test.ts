@@ -2,7 +2,7 @@
  * `ContestantTable.svelte` and `NominationCell.svelte`: the contestant list's table, with a caption, column headers, one row per contestant linking to that contestant's page, the columns in a labelled, focusable scroll region, and a nomination cell per election.
  */
 
-import { flushSync, mount, unmount } from 'svelte';
+import { createRawSnippet, flushSync, mount, unmount } from 'svelte';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { contestantColumns } from '../columns';
 import type { ContestantListNomination, ContestantListRow, ServedEntityType } from '@openvaa/app-shared';
@@ -18,6 +18,10 @@ vi.mock('#lib/contexts/app/index.ts', () => ({
       return 'en';
     }
   })
+}));
+
+vi.mock('#lib/contexts/component/index.ts', () => ({
+  getComponentContext: () => ({ t: (key: string) => key })
 }));
 
 const { ContestantTable } = await import('./index');
@@ -66,14 +70,21 @@ afterEach(() => {
   target?.remove();
 });
 
-function render(type: ServedEntityType, rows: Array<ContestantListRow>): HTMLElement {
+function render(
+  type: ServedEntityType,
+  rows: Array<ContestantListRow>,
+  extra: Record<string, unknown> = {}
+): HTMLElement {
   target = document.body.appendChild(document.createElement('div'));
   const columns = contestantColumns(type, {
     elections: ELECTIONS,
     electionFilter: undefined,
     anyExternalId: rows.some((r) => r.external_id)
   });
-  component = mount(ContestantTable, { target, props: { type, rows, columns, caption: 'The contestants' } });
+  component = mount(ContestantTable, {
+    target,
+    props: { type, rows, columns, caption: 'The contestants', ...extra }
+  });
   flushSync();
   return target;
 }
@@ -186,6 +197,24 @@ describe('ContestantTable', () => {
     const headers = Array.from(target.querySelectorAll('thead th')).map((h) => h.textContent?.trim());
     expect(headers).toContain('adminApp.contestants.columns.externalId');
     expect(cells(target, 0)[5].textContent?.trim()).toBe('ext-1');
+  });
+
+  it('passes the pagination and the empty snippet to the table', () => {
+    const empty = createRawSnippet(() => ({ render: () => '<p data-testid="the-empty">Nothing</p>' }));
+    const pagination = {
+      page: 2,
+      pageCount: 3,
+      href: (page: number) => `/list?page=${page}`,
+      navTestId: 'the-pager',
+      previousTestId: 'the-previous',
+      nextTestId: 'the-next'
+    };
+    const target = render('candidate', [], { pagination, empty });
+    expect(target.querySelector('table')).toBeNull();
+    expect(target.querySelector('[data-testid="the-empty"]')?.textContent).toBe('Nothing');
+    expect(target.querySelector('[data-testid="the-pager"]')).not.toBeNull();
+    expect(target.querySelector('[data-testid="the-previous"]')?.getAttribute('href')).toBe('/list?page=1');
+    expect(target.querySelector('[data-testid="the-next"]')?.getAttribute('href')).toBe('/list?page=3');
   });
 });
 

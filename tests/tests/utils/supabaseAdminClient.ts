@@ -1,7 +1,7 @@
 /**
  * Supabase Admin Client for E2E test data management.
  *
- * Subclasses the bulk-write base from `@openvaa/dev-seed`. The base owns the bulk-write surface (bulkImport, bulkDelete, importAnswers, linkQuestionScopes, updateAppSettings) and the Auth-user primitives `load-accounts` shares with this harness. This subclass adds the auth, email and E2E query helpers that tests/ needs but dev-seed does not.
+ * Subclasses the bulk-write base from `@openvaa/dev-seed`. The base owns the bulk-write surface (bulkImport, bulkDelete, importAnswers, updateAppSettings) and the Auth-user primitives `load-accounts` shares with this harness. This subclass adds the auth, email and E2E query helpers that tests/ needs but dev-seed does not.
  *
  * `updateAppSettings` (inherited) usage policy:
  *   Baseline test-setup usage of `updateAppSettings` has migrated to the `@openvaa/dev-seed` e2e template's `app_settings.fixed[]` block.
@@ -15,10 +15,9 @@
  * Inherited from `DevSeedAdminClient`:
  *   - `protected client: SupabaseClient`
  *   - `protected projectId: string`
- *   - `public bulkImport(data)`
+ *   - `public bulkImport(data)` — also writes the constituency join tables and the scoping columns of question categories and questions from their link keys and sentinels
  *   - `public bulkDelete(collections)`
  *   - `public importAnswers(data)`
- *   - `public linkQuestionScopes(data)` — the JSONB scoping columns of question categories and questions; the constituency join tables are written by `bulkImport`
  *   - `public ensureProject(projectId?)` — idempotent project + `app_settings` bootstrap
  *   - `public updateAppSettings(partialSettings)` — see usage-policy note above
  *   - `protected listAllUsers(caller)` — every auth user, failing when a page cannot be read
@@ -36,8 +35,6 @@
  * // inherited; an election's `constituency_groups` and a group's `constituencies` are link keys, and `bulk_import` writes the join tables from them
  * await client.bulkImport({ elections: [{ external_id: 'el-1', constituency_groups: [{ external_id: 'cg-1' }] }], constituency_groups: [...] });
  * await client.importAnswers({ candidates: [{ answersByExternalId: {...} }] });
- * // writes only the JSONB scoping columns of question categories and questions
- * await client.linkQuestionScopes({ questions: [{ external_id: 'qu-1', _elections: { externalId: ['el-1'] } }] });
  * await client.bulkDelete({ elections: { prefix: 'test-' } });
  * await client.forceRegister('cand-1', 'cand-1@example.com', 'pw');    // subclass
  * ```
@@ -574,6 +571,20 @@ export class SupabaseAdminClient extends DevSeedAdminClient {
     }));
 
     return { type: 'success', data: enrichedRows };
+  }
+
+  /**
+   * The id of the one row of a table in this client's project with this `external_id`.
+   *
+   * @param table - The table to look in.
+   * @param externalId - The row's `external_id`.
+   * @throws Error if the read fails or the project holds no such row or several.
+   */
+  async idByExternalId(
+    table: 'elections' | 'constituencies' | 'candidates' | 'organizations' | 'questions' | 'question_categories',
+    externalId: string
+  ): Promise<string> {
+    return this.resolveExternalId(table, externalId, 'idByExternalId');
   }
 
   /**

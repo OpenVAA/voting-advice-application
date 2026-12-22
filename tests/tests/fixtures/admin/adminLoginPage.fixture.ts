@@ -80,9 +80,6 @@ export function createAdminLoginPage(page: Page) {
   // eslint-disable-next-line playwright/no-restricted-locators, playwright/no-raw-locators
   const emailLabel = page.locator('label[for="email"]');
   const notice = page.getByTestId(testIds.admin.login.notice);
-  // reason: the notice's live region is its parent, which carries no test id of its own; the parent axis is the only way to reach it from the notice.
-  // eslint-disable-next-line playwright/no-restricted-locators, playwright/no-raw-locators
-  const noticeRegion = notice.locator('xpath=..');
   const heading = page.getByRole('main').getByRole('heading', { level: 1 });
 
   let loginPageDataRequests = 0;
@@ -93,10 +90,10 @@ export function createAdminLoginPage(page: Page) {
     if (new URL(request.url()).pathname.endsWith('/admin/login/__data.json')) loginPageDataRequests += 1;
   });
 
-  /** Assert that the notice holds `sentence` and sits in an assertive live region, so that the sentence is announced when it is put there. The notice shows an emoji before the sentence, so the sentence is looked for inside it. */
+  /** Assert that the notice holds `sentence` and is an alert, mounted before the sentence arrives, so that the sentence is announced when it is put there. The notice ends with a Dismiss message button, so the sentence is looked for inside it. */
   async function expectNoticeHolds(sentence: string): Promise<void> {
     await expect(notice).toContainText(sentence, { timeout: TIMEOUTS.slowPage });
-    await expect(noticeRegion).toHaveAttribute('aria-live', 'assertive');
+    await expect(notice).toHaveAttribute('role', 'alert');
   }
 
   /** Wait until the address matches, with the budget of the two server answers that lead to it. */
@@ -358,7 +355,7 @@ export function createAdminLoginPage(page: Page) {
     /**
      * Assert that the login page says why the browser was sent here: its notice holds the sentence the message source has for the reason, and its heading, which the root layout focuses after a navigation, has focus and has that sentence as its accessible description, so that a screen reader landing on the heading is given the sentence with it.
      *
-     * What a screen reader says is not established here: the step reads what the browser computes. The notice shows an emoji before the sentence, so the sentence is looked for inside it.
+     * What a screen reader says is not established here: the step reads what the browser computes. The heading names only the notice's sentence, never its Dismiss message button.
      *
      * @param reason - `loggedOutAutomatically` for a logout count the browser let run out, `loggedOutElsewhere` for a sign-out made in another tab or window.
      */

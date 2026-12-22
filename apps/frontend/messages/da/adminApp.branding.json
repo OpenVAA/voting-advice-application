@@ -93,6 +93,7 @@
       "pairName": "{foreground} på {background}",
       "pass": "Bestået",
       "region": "Kontrastpar, {scheme}",
+      "sample": "Aa",
       "schemes": {
         "dark": "Mørkt tema",
         "darkDerived": "Mørkt tema (afledt)",

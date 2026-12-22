@@ -10,11 +10,13 @@ function t(key: string, params?: Record<string, unknown>): string {
   return params ? `${key}${JSON.stringify(params)}` : key;
 }
 
+const ui = vi.hoisted(() => ({ locale: 'en' }));
+
 vi.mock('#lib/contexts/app/index.ts', () => ({
   getAppContext: () => ({
     t,
     get locale() {
-      return 'en';
+      return ui.locale;
     }
   })
 }));
@@ -49,6 +51,7 @@ afterEach(() => {
   if (component) unmount(component);
   component = undefined;
   target?.remove();
+  ui.locale = 'en';
 });
 
 function render(detail: ContestantAccountDetail, revealed?: string | null): HTMLElement {
@@ -79,7 +82,16 @@ describe('AccountSummary', () => {
     expect(field(target, 'method')).toBe('adminApp.contestants.account.methods.email');
     expect(field(target, 'last-sign-in')).not.toBe('');
     expect(field(target, 'last-sign-in')).not.toBe('adminApp.contestants.account.neverSignedIn');
-    expect(field(target, 'locale')).toBe('Suomi');
+    expect(field(target, 'locale')).toBe(new Intl.DisplayNames(['en'], { type: 'language' }).of('fi'));
+  });
+
+  it("names the account's language in the interface's language", () => {
+    expect(field(render(account({ preferred_locale: 'sv' })), 'locale')).toBe('Swedish');
+    unmount(component!);
+    component = undefined;
+    target.remove();
+    ui.locale = 'fi';
+    expect(field(render(account({ preferred_locale: 'sv' })), 'locale')).toBe('ruotsi');
   });
 
   it('says so for no address, no password, no sign-in and an unconfirmed address', () => {

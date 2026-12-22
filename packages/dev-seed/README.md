@@ -54,7 +54,7 @@ never have to type `yarn workspace @openvaa/dev-seed ...` for common operations.
 Template argument resolution (name-first, path-fallback):
 
 1. Starts with `./`, `/`, or `../` → treat as filesystem path.
-2. Ends in `.ts`, `.js`, or `.json` → treat as filesystem path.
+2. Ends in `.ts`, `.js`, `.json` or `.csv` → treat as filesystem path. A `.json` file whose `format` is `openvaa-questions`, and any `.csv` file, is a question interchange file (see [Loading a question interchange file](#loading-a-question-interchange-file)).
 3. Otherwise → look up as a built-in template name.
 4. Built-in lookup miss → error lists built-ins and suggests path form.
 
@@ -335,11 +335,52 @@ The served variant seeds into the project a deployment serves and keeps it:
 `verify-clean`, and no `ensure-project` or `drop-project`. Its `verify-clean`
 prints `clean_project=skipped`.
 
+## Loading a question interchange file
+
+`--template` also takes a file in the question interchange format of
+`@openvaa/app-shared` (`format: "openvaa-questions"`): the JSON document, or
+its table form as a `.csv` file. dev-seed parses it with
+`parseQuestionInterchange` (or `readCsv` + `unflattenQuestionTable`), converts
+it with `templateFromQuestionInterchange`, and writes exactly the file's
+categories and questions through `bulk_import`: every synthetic count is 0, no
+app settings row, no portraits and no translation expansion.
+
+```bash
+yarn db:seed --template "$PWD/questions.json" --external-id-prefix ixq_
+yarn db:seed --template "$PWD/questions.csv" --external-id-prefix ixq_
+yarn db:seed:teardown --prefix ixq_          # removes them again
+```
+
+`yarn db:seed` runs the CLI in `packages/dev-seed`, so a relative path resolves
+from there; an absolute path, as above, avoids that.
+
+- **Prefix rules.** The effective `--external-id-prefix` (default `seed_`) is
+  passed in before the conversion. Every row's `external_id` gets it, and so
+  does a question's `category` reference when that category is in the same
+  file; a reference to a category outside the file is used as it is.
+  `elections` and `constituencies` references never get it: they name rows by
+  their stored external id.
+- **Referenced rows must exist.** The elections and constituencies the file
+  names must already be in the project; `bulk_import` refuses the write with
+  `External reference not found` otherwise. A stated scope is kept as stated:
+  `elections: []` stores "all elections, later ones included", and the
+  full-fanout default never overrides it.
+- **What is written as stated.** `draft`, `custom_data`, `choices` and the
+  other keys are written as the file states them; an absent `draft` writes the
+  row as a draft, as the Admin App import does.
+- **An invalid file is refused before any write,** with one message listing
+  each issue's code at its path (and the table form's row and column).
+- **Teardown** is by prefix, like any seeded rows:
+  `yarn db:seed:teardown --prefix <prefix>`.
+
 ## Authoring Custom Templates
 
 Custom templates are plain TypeScript, JavaScript, or JSON files. The
-`--template` flag loads any file with a `.ts`, `.js`, or `.json` extension OR
-any path starting with `./`, `/`, or `../`.
+`--template` flag loads any file with a `.ts`, `.js`, `.json` or `.csv`
+extension OR any path starting with `./`, `/`, or `../`; a `.json` whose
+`format` is `openvaa-questions`, and any `.csv`, is a question interchange file
+rather than a template (see
+[Loading a question interchange file](#loading-a-question-interchange-file)).
 
 ### Worked example: mixing `fixed[]` + `count` (TMPL-03)
 
@@ -602,7 +643,8 @@ client dev-seed builds — both CLIs, the `Writer`, and the E2E harness through 
 connects:
 
 - `localhost`, any `127.0.0.0/8` address and `[::1]`
-- `host.docker.internal` (the Docker host, as the dev compose stack reaches it)
+- `host.docker.internal` (the Docker host)
+- `supabase.localhost` (the Docker host as `docker-compose.dev.yml` maps it)
 - `kong` and `supabase_kong_<project>` (the local gateway inside the Docker network)
 
 The host is matched exactly after URL normalisation, so look-alikes such as

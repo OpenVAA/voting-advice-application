@@ -29,7 +29,7 @@ The layout varies slightly based on the presence of a video player.
 <script lang="ts">
   import { getComponentContext } from '#lib/contexts/component/index.ts';
   import { getLayoutContext } from '#lib/contexts/layout/index.ts';
-  import { concatClass } from '#lib/utils/components.ts';
+  import { cn, concatClass } from '#lib/utils/components.ts';
   import type { MainContentProps } from './MainContent.type';
 
   let {
@@ -81,7 +81,7 @@ The layout varies slightly based on the presence of a video player.
     {/if}
 
     <!-- Title block -->
-    <div class="w-full max-w-xl text-center transition-[padding] {titleClass}" class:py-lg={!video.hasContent}>
+    <div class={cn('w-full max-w-xl text-center transition-[padding]', titleClass)} class:py-lg={!video.hasContent}>
       {#if heading}
         {@render heading()}
       {:else}
@@ -93,7 +93,7 @@ The layout varies slightly based on the presence of a video player.
     </div>
 
     <!-- Default content -->
-    <div class="flex w-full max-w-xl flex-col items-center {contentClass}">
+    <div class={cn('flex w-full max-w-xl flex-col items-center', contentClass)}>
       {@render children?.()}
     </div>
   </div>

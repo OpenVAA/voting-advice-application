@@ -141,7 +141,6 @@ The form of one partner logo of the branding editor, new or stored: image inputs
     {#if field.url && field.removeVariant && entry}
       {@const variant = field.removeVariant}
       <ButtonWithConfirmation
-        confirmationType="inline"
         variant="secondary"
         color="warning"
         icon="trash"

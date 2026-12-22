@@ -14,6 +14,7 @@ import {
   resolveAppGate
 } from '#lib/routes/index.ts';
 import { analyticsConfigProblems } from '#lib/server/analytics/env.ts';
+import { bodySizeHandle } from '#lib/server/http/bodySizeHandle.ts';
 import { basePrefixRedirectHandle } from '#lib/server/i18n/basePrefixRedirect.ts';
 import {
   createProjectDefaultLocaleReader,
@@ -65,7 +66,7 @@ const inFlight = createInFlightCounter();
 /**
  * In-flight request counter.
  * Counts the request from before `resolve` until it returns, so the line written at shutdown can name the requests in flight when the stop signal arrived. A streamed body can still be sending after `resolve` returns, so the count is approximate.
- * Runs first so it counts every request, including those a later handler redirects.
+ * Runs right after the body-size cap so it counts every request the server goes on to handle, including those a later handler redirects.
  */
 const inFlightHandle: Handle = async ({ event, resolve }) => {
   inFlight.enter();
@@ -160,6 +161,7 @@ const appGateHandle: Handle = async ({ event, resolve }) => {
 };
 
 export const handle: Handle = sequence(
+  bodySizeHandle,
   inFlightHandle,
   basePrefixRedirectHandle,
   supabaseHandle,

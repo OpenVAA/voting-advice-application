@@ -1,0 +1,33 @@
+Target: local stack (127.0.0.1:54322)
+psql:/home/user/wt-243/apps/supabase/supabase/tests/database/00-helpers.test.sql:14: NOTICE:  extension "pgtap" already exists, skipping
+/home/user/wt-243/apps/supabase/supabase/tests/database/00-helpers.test.sql .................... ok
+psql:/home/user/wt-243/apps/supabase/supabase/tests/database/79-question-integrity-guards.test.sql:21: NOTICE:  table "__tcache__" does not exist, skipping
+/home/user/wt-243/apps/supabase/supabase/tests/database/79-question-integrity-guards.test.sql .. 
+# Failed test 29: "GUARD: a question update naming a stale version is refused with OV007"
+#       caught: no exception
+#       wanted: OV007
+# Failed test 31: "GUARD: a question update naming the stored version is accepted and stores a newer one"
+#         have: {00000,00000,true}
+#         want: {OV007,00000,true}
+# Failed test 33: "GUARD: a question update that does not name the version is not checked"
+#         have: {00000,00000}
+#         want: {00000,OV007}
+# Failed test 34: "GUARD: a question update naming a NULL version is refused"
+#       caught: no exception
+#       wanted: 22023
+# Failed test 35: "GUARD: merge_question_custom_data is not checked by the version guard"
+#         have: {00000,00000}
+#         want: {00000,OV007}
+# Failed test 36: "GUARD: a bulk_import re-upsert of a question is not checked by the version guard"
+#         have: {00000,00000}
+#         want: {00000,OV007}
+# Looks like you failed 6 tests of 36
+Failed 6/36 subtests 
+
+Test Summary Report
+-------------------
+/home/user/wt-243/apps/supabase/supabase/tests/database/79-question-integrity-guards.test.sql (Wstat: 0 Tests: 36 Failed: 6)
+  Failed tests:  29, 31, 33-36
+Files=2, Tests=45,  0 wallclock secs ( 0.02 usr  0.00 sys +  0.01 cusr  0.01 csys =  0.04 CPU)
+Result: FAIL
+error running container: exit 1

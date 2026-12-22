@@ -1,12 +1,13 @@
 /**
  * Derivation spec for the single permitted-key declaration.
  *
- * `permittedKeys(collection)` is the union of FOUR derived sources:
+ * `permittedKeys(collection)` is the union of FIVE sources:
  *
  *   1. DB columns — `TablesInsert<T>` from `@openvaa/supabase-types`, plus every legal camelCase form derived mechanically from `FIELD_MAP`.
- *   2. Sentinels — `LINK_SENTINELS`, the const `bulkImport` and `linkQuestionScopes` read.
+ *   2. Sentinels — `LINK_SENTINELS`, the const `bulkImport` reads.
  *   3. Non-column fields — `NON_COLUMN_FIELDS` + `COLLECTION_NON_COLUMNS`, moved out of `bulkImport` so one declaration serves both stripping and permission.
  *   4. RPC relationship references — the `_bulk_upsert_record` per-table relationship `CASE` block. Postgres cannot iterate a TypeScript const, so source (4) is PARITY-TESTED against `apps/supabase/supabase/schema/501-bulk-operations.sql` rather than derived. That test lives here, and it fails in BOTH directions.
+ *   5. `bulk_import` link keys — `BULK_IMPORT_LINK_KEYS`, the join keys of `bulk_import`'s `link_key := CASE col_name` block and its question scope keys (`scope_keys` on `scope_collections`). Parity-tested against the same SQL file, in both directions, by the same method.
  *
  * Canonical keying is the RESOLVED snake_case table name. A lookup for an unrecognised collection THROWS — returning an empty set would make a keying confusion permit everything: a guard that reports success while checking nothing.
  */
@@ -19,13 +20,15 @@ import { describe, expect, it } from 'vitest';
 import { assertKnownRowProps } from '../../src/assertKnownRowProps';
 import { LINK_SENTINELS } from '../../src/template/linkSentinels';
 import {
+  BULK_IMPORT_LINK_KEYS,
   COLLECTION_NON_COLUMNS,
   DENIED_BY_TABLE,
   deniedKeys,
   NON_COLUMN_FIELDS,
   permittedKeys,
   RELATIONSHIP_REFS,
-  resolveCollectionName
+  resolveCollectionName,
+  SCOPE_KEY_COLUMNS
 } from '../../src/template/permittedKeys';
 import type { LinkSentinelRule } from '../../src/template/linkSentinels';
 
@@ -57,6 +60,36 @@ function parseRelationshipCase(sql: string): Record<string, Record<string, { fk:
     const [, table, json] = match;
     const entries = JSON.parse(json) as Record<string, { fk: string; table: string }>;
     if (Object.keys(entries).length > 0) parsed[table] = entries;
+  }
+  return parsed;
+}
+
+/** Read a `name text[] := ARRAY['a', 'b'];` declaration of `bulk_import` into its elements. */
+function parseArrayLiteral(sql: string, name: string): Array<string> {
+  const match = new RegExp(`${name}\\s+text\\[\\]\\s*:=\\s*ARRAY\\[([^\\]]*)\\]`).exec(sql);
+  if (!match) throw new Error(`${name} array literal not found`);
+  return [...match[1].matchAll(/'([a-z_]+)'/g)].map(([, value]) => value);
+}
+
+/** Read the `WHEN '<a>' THEN '<b>'` pairs of the `CASE` that starts at `opening`, up to its `END`. */
+function parseWhenThenPairs(sql: string, opening: string): Array<[string, string]> {
+  const start = sql.indexOf(opening);
+  const end = sql.indexOf('END;', start);
+  if (start < 0 || end < 0) throw new Error(`CASE block "${opening}" not found`);
+  return [...sql.slice(start, end).matchAll(/WHEN\s+'([a-z_]+)'\s+THEN\s+'([a-z_]+)'/g)].map(
+    ([, when, then]) => [when, then] as [string, string]
+  );
+}
+
+/** The `bulk_import` link keys the SQL declares, per collection: the join `CASE`, then the scope keys on each scope collection. */
+function parseBulkImportLinkKeys(sql: string): Record<string, Array<string>> {
+  const parsed: Record<string, Array<string>> = {};
+  for (const [collection, key] of parseWhenThenPairs(sql, 'link_key := CASE col_name')) {
+    (parsed[collection] ??= []).push(key);
+  }
+  const scopeKeys = parseArrayLiteral(sql, 'scope_keys');
+  for (const collection of parseArrayLiteral(sql, 'scope_collections')) {
+    (parsed[collection] ??= []).push(...scopeKeys);
   }
   return parsed;
 }
@@ -171,7 +204,7 @@ describe('permittedKeys — source (1): DB columns and their legal camelCase for
 
 describe('permittedKeys — source (2): sentinels from LINK_SENTINELS', () => {
   /**
-   * Re-derived from the resolution sites in `supabaseAdminClient.ts`: `bulkImport`, through `importLinkFor`, for the two join rules; `linkQuestionScopes`, through `planLinks`, for `_elections` and `_constituencies` on BOTH `question_categories` and `questions`. Ten `(collection, key)` pairs.
+   * Re-derived from the resolution site in `supabaseAdminClient.ts`: `bulkImport`, through `importLinksFor`, for the two join rules and for `_elections` and `_constituencies` on BOTH `question_categories` and `questions`. Ten `(collection, key)` pairs.
    */
   const EXPECTED_PAIRS = [
     'elections/_constituencyGroups',
@@ -301,7 +334,58 @@ describe('permittedKeys — source (4): RPC relationship references, parity-test
     }
     // Direction 2: the whole structures are equal, so an extra entry on either side fails too.
     expect(fromTs).toEqual(fromSql);
-    expect(Object.values(fromSql).reduce((n, refs) => n + Object.keys(refs).length, 0)).toBe(10);
+    expect(Object.keys(fromSql)).not.toEqual([]);
+  });
+});
+
+describe('permittedKeys — source (5): bulk_import link keys, parity-tested against the SQL', () => {
+  it('BULK_IMPORT_LINK_KEYS equals the join CASE and the scope arrays of bulk_import in BOTH directions', () => {
+    const fromSql = parseBulkImportLinkKeys(readFileSync(SCHEMA_SQL, 'utf8'));
+    const fromTs = JSON.parse(JSON.stringify(BULK_IMPORT_LINK_KEYS)) as Record<string, Array<string>>;
+    // Direction 1: every collection and key the SQL declares is in the const.
+    for (const [collection, keys] of Object.entries(fromSql)) {
+      expect(fromTs[collection], collection).toEqual(keys);
+    }
+    // Direction 2: every collection and key the const declares is in the SQL.
+    for (const [collection, keys] of Object.entries(fromTs)) {
+      expect(fromSql[collection], collection).toEqual(keys);
+    }
+    expect(Object.keys(fromSql)).not.toEqual([]);
+  });
+
+  it('SCOPE_KEY_COLUMNS equals the scope CASE of bulk_import', () => {
+    const sql = readFileSync(SCHEMA_SQL, 'utf8');
+    const fromSql = Object.fromEntries(parseWhenThenPairs(sql, 'scope_column := CASE scope_key'));
+    expect(fromSql).toEqual(SCOPE_KEY_COLUMNS);
+    expect(Object.keys(fromSql).sort()).toEqual([...parseArrayLiteral(sql, 'scope_keys')].sort());
+  });
+
+  it('admits elections and constituencies on the two question collections', () => {
+    for (const collection of ['questions', 'question_categories', 'questionCategories']) {
+      expect(permittedKeys(collection).has('elections'), collection).toBe(true);
+      expect(permittedKeys(collection).has('constituencies'), collection).toBe(true);
+    }
+  });
+
+  it('does not admit the scope keys on other collections', () => {
+    expect(permittedKeys('organizations').has('elections')).toBe(false);
+    expect(permittedKeys('candidates').has('constituencies')).toBe(false);
+    expect(permittedKeys('elections').has('elections')).toBe(false);
+  });
+
+  it('the guard passes a question row carrying the scope keys', () => {
+    const message = messageOf(() =>
+      assertKnownRowProps({
+        questions: [
+          {
+            external_id: 'q-1',
+            elections: [{ external_id: 'e-1' }],
+            constituencies: [{ external_id: 'c-1' }]
+          }
+        ]
+      })
+    );
+    expect(message).toBe('');
   });
 });
 

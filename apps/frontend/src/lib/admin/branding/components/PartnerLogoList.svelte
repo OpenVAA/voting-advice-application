@@ -162,7 +162,6 @@ The branding editor's partner logos, in their order: each entry with its light a
                 {@render moveForm(entry.id, 'down', position)}
               {/if}
               <ButtonWithConfirmation
-                confirmationType="inline"
                 variant="secondary"
                 color="warning"
                 icon="trash"

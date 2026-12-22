@@ -180,10 +180,8 @@ export const ROUTE = {
 
   // Admin App
   AdminAppHome: ADMIN,
-  AdminAppJob: `${ADMIN_PROT}/jobs/[jobId]`,
   AdminAppJobs: `${ADMIN_PROT}/jobs`,
-  AdminAppFactorAnalysis: `${ADMIN_PROT}/factor-analysis`,
-  AdminAppQuestionInfo: `${ADMIN_PROT}/question-info`,
+  AdminAppQuestionInfoGeneration: `${ADMIN_PROT}/question-info`,
   AdminAppArgumentCondensation: `${ADMIN_PROT}/argument-condensation`,
   /** The contestant list: candidates and parties, their account states and nominations, searched and filtered by the address bar's query. */
   AdminAppContestants: `${ADMIN_PROT}/contestants`,
@@ -191,6 +189,16 @@ export const ROUTE = {
   AdminAppContestant: `${ADMIN_PROT}/contestants/[entityType=servedEntityType]/[entityId=uuid]`,
   /** The pending-tasks queue: requested parties and alliances, unconfirmed parties and nominations, and name changes that wait for an administrator, filtered, searched and paged by the address bar's query. */
   AdminAppPendingTasks: `${ADMIN_PROT}/pending-tasks`,
+  /** The question list: the project's categories and questions, drafts included, with each question's answer counts, filtered by the address bar's query. */
+  AdminAppQuestions: `${ADMIN_PROT}/questions`,
+  /** A new question: its localized texts, type, choices, answer settings, category and scope. */
+  AdminAppQuestionNew: `${ADMIN_PROT}/questions/new`,
+  /** One question: its localized texts, type, choices, answer settings, category and scope. */
+  AdminAppQuestion: `${ADMIN_PROT}/questions/[questionId=uuid]`,
+  /** A new question category: its localized names and description, its type and its scope. */
+  AdminAppQuestionCategoryNew: `${ADMIN_PROT}/questions/categories/new`,
+  /** One question category: its localized names and description, its type and its scope. */
+  AdminAppQuestionCategory: `${ADMIN_PROT}/questions/categories/[categoryId=uuid]`,
   /** The branding editor: the project's colours, font, logos, favicon and front page images. */
   AdminAppBranding: `${ADMIN_PROT}/branding`,
   AdminAppLogin: `${ADMIN}/login`,

@@ -424,7 +424,7 @@ yarn db:start
 docker compose -f docker-compose.dev.yml up --build
 ```
 
-The app is then on port 3000. The compose file reaches the local API at `http://host.docker.internal:54321` unless `PUBLIC_SUPABASE_URL` says otherwise, and takes `PUBLIC_SUPABASE_PUBLISHABLE_KEY` from your environment.
+The app is then on port 3000. The compose file points both the server in the container and your browser at the local API at `http://supabase.localhost:54321` unless `PUBLIC_SUPABASE_URL` says otherwise, and takes `PUBLIC_SUPABASE_PUBLISHABLE_KEY` from your environment. Inside the container the name is mapped to your machine (`extra_hosts`, `host-gateway`), and browsers resolve every `*.localhost` name to your own machine, so the one address works on both sides. A browser that does not resolve `*.localhost` needs a hosts-file line `127.0.0.1 supabase.localhost`.
 
 To build and run the production frontend without Docker, run `yarn build` at the repository root, which builds the shared packages and the frontend, and then start the server with the variables set:
 

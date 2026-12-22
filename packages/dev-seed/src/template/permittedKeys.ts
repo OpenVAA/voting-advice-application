@@ -4,17 +4,19 @@
  *   - the **type** layer: `FixedRow<C>` and its twelve named aliases, consumed by `Template`, so an illegal key is a TypeScript error at authoring time;
  *   - the **runtime** layer: `permittedKeys(collection)`, consumed by the seed writer's unknown-key guard, so an illegal key that slipped past the compiler is a loud failure instead of a silent drop.
  *
- * ## The four sources
+ * ## The five sources
  *
  * **(1) DB columns.** `TablesInsert<T>` from `@openvaa/supabase-types`, plus every legal camelCase form, derived MECHANICALLY from {@link FIELD_MAP}: for a column `c` of table `T`, the legal keys are `c` itself plus every key `k` with `FIELD_MAP[k] === c`. Hand-writing camel aliases would be wrong — see {@link FIELD_MAP}'s note. `TABLE_COLUMNS` is the value-level mirror of the generated types and is checked against them in BOTH directions at compile time, so a schema change that adds or removes a column is a type error here rather than silent drift.
  *
- * **(2) Sentinels.** From `LINK_SENTINELS` in `./linkSentinels`, which is also what the join-table resolver reads. Ten `(collection, key)` pairs.
+ * **(2) Sentinels.** From `LINK_SENTINELS` in `./linkSentinels`, which is also what `bulkImport` sends as `bulk_import` link keys. Ten `(collection, key)` pairs.
  *
  * **(3) Non-column fields.** {@link NON_COLUMN_FIELDS} and {@link COLLECTION_NON_COLUMNS}, declared here and imported by `bulkImport`, so the stripping behaviour and the permission decision cannot drift apart.
  *
  * **(4) RPC relationship references.** {@link RELATIONSHIP_REFS}, transcribed from the `CASE p_table_name` block of `_bulk_upsert_record` in `apps/supabase/supabase/schema/501-bulk-operations.sql` (note the doubled `supabase/` segment — that is the real path).
  *
- * ⚠ **Source (4) is the one source that is NOT derived.** Postgres cannot iterate a TypeScript const, so `RELATIONSHIP_REFS` is a transcription held honest by a PARITY TEST (`tests/template/permittedKeys.test.ts`) that reads the SQL from disk and fails in both directions when the two disagree. Omitting source (4) is not an option: it is present on 2,955 key occurrences across the built-in templates — every `nominations` row, plus `candidates.organization`, `questions.category` and `constituencies.parent` — so a three-source guard would fail every E2E setup project.
+ * **(5) `bulk_import` link keys.** {@link BULK_IMPORT_LINK_KEYS}, transcribed from `bulk_import` in the same SQL file: the join keys of an election and a constituency-group item, and the scope keys `elections` / `constituencies` of a question-category and a question item.
+ *
+ * ⚠ **Sources (4) and (5) are the two sources that are NOT derived.** Postgres cannot iterate a TypeScript const, so `RELATIONSHIP_REFS` and `BULK_IMPORT_LINK_KEYS` are transcriptions held honest by PARITY TESTS (`tests/template/permittedKeys.test.ts`) that read the SQL from disk and fail in both directions when the two disagree. Omitting source (4) is not an option: it is present on 2,955 key occurrences across the built-in templates — every `nominations` row, plus `candidates.organization`, `questions.category` and `constituencies.parent` — so a guard without it would fail every E2E setup project.
  *
  * ## Canonical keying
  *
@@ -27,8 +29,9 @@
 import { PROPERTY_MAP } from '@openvaa/supabase-types';
 import { resolveCollectionName } from './collectionNames';
 import { LINK_SENTINELS } from './linkSentinels';
+import type { BulkImportReference } from '@openvaa/app-shared';
 import type { Enums, TablesInsert } from '@openvaa/supabase-types';
-import type { SentinelPayload } from './linkSentinels';
+import type { SCOPE_PARENT_COLLECTIONS, ScopeLinkKey, SentinelPayload } from './linkSentinels';
 
 // -----------------------------------------------------------------------------
 // Collections and name resolution
@@ -65,7 +68,7 @@ export type PassThroughCollectionKey = 'accounts' | 'projects';
 export type GuardedCollectionKey = CollectionKey | PassThroughCollectionKey;
 
 /**
- * `COLLECTION_MAP` and `resolveCollectionName` live in `./collectionNames`, a leaf module, and are re-exported here. They live there because `linkSentinels.ts` needs the same primitive for `pickCollection`, and importing it from THIS module would close an ESM cycle whose entry through `linkSentinels.ts` throws a TDZ `ReferenceError` — see `./collectionNames`'s header.
+ * `COLLECTION_MAP` and `resolveCollectionName` live in `./collectionNames`, a leaf module, and are re-exported here. A leaf module can be imported by any module this one imports without closing an ESM cycle — see `./collectionNames`'s header.
  */
 export { COLLECTION_MAP, resolveCollectionName } from './collectionNames';
 
@@ -223,6 +226,7 @@ const TABLE_COLUMNS = {
     'constituency_ids',
     'created_at',
     'custom_data',
+    'draft',
     'election_ids',
     'election_rounds',
     'entity_type',
@@ -245,6 +249,7 @@ const TABLE_COLUMNS = {
     'constituency_ids',
     'created_at',
     'custom_data',
+    'draft',
     'election_ids',
     'election_rounds',
     'entity_type',
@@ -471,6 +476,70 @@ const RPC_ADJACENT_REFS = {
 } as const satisfies Partial<Record<CollectionKey, ReadonlyArray<string>>>;
 
 // -----------------------------------------------------------------------------
+// Source (5) — bulk_import link keys
+// -----------------------------------------------------------------------------
+
+/**
+ * The keys of a `bulk_import` item that name no column, per collection, transcribed from `bulk_import` in `apps/supabase/supabase/schema/501-bulk-operations.sql`:
+ *
+ * - the join keys of the `link_key := CASE col_name` block — `constituency_groups` on an election item and `constituencies` on a constituency-group item, which `bulk_import` writes to the join tables;
+ * - the scope keys `scope_keys` on the collections `scope_collections` — `elections` and `constituencies` on a question-category and a question item, which `bulk_import` resolves inside the item's project and writes to `election_ids` / `constituency_ids` before the upsert.
+ *
+ * Every value is an array of `{ external_id }` references.
+ *
+ * ⚠ Not derived. Held to the SQL in both directions by the parity test in `tests/template/permittedKeys.test.ts`, which reads the two arrays and the `CASE` from disk; see this file's header.
+ */
+export const BULK_IMPORT_LINK_KEYS = {
+  elections: ['constituency_groups'],
+  constituency_groups: ['constituencies'],
+  question_categories: ['elections', 'constituencies'],
+  questions: ['elections', 'constituencies']
+} as const satisfies Partial<Record<CollectionKey, ReadonlyArray<string>>>;
+
+/**
+ * The id column each scope key of {@link BULK_IMPORT_LINK_KEYS} is written to, transcribed from the `scope_column := CASE scope_key` block of `bulk_import`. Held to the SQL by the same parity test.
+ */
+export const SCOPE_KEY_COLUMNS = {
+  elections: 'election_ids',
+  constituencies: 'constituency_ids'
+} as const satisfies Record<ScopeLinkKey, string>;
+
+/** The keys that name one question scope, and the id column that scope is written to. */
+export interface ScopeKeyConflict {
+  /** The bare `bulk_import` scope key and its sentinel forms, e.g. `elections` and `_elections`. */
+  readonly scopeKeys: ReadonlyArray<string>;
+  /** The id column the scope is written to, in every legal spelling, e.g. `election_ids` and `electionIds`. */
+  readonly columns: ReadonlyArray<string>;
+}
+
+/**
+ * For `question_categories` and `questions`: each scope's keys, which may not appear beside its id column on one row.
+ *
+ * `bulk_import` resolves a scope key into the id column and refuses an item that also names the column; Pass 0 refuses such a row first, by name, before anything is written.
+ *
+ * Derived from the scope rules of `LINK_SENTINELS` — the rule's link key and `keys` are the scope keys, {@link SCOPE_KEY_COLUMNS} names the column — with the column's camel forms.
+ */
+export const SCOPE_KEY_CONFLICTS: Readonly<
+  Record<(typeof SCOPE_PARENT_COLLECTIONS)[number], ReadonlyArray<ScopeKeyConflict>>
+> = {
+  question_categories: deriveScopeKeyConflicts('question_categories'),
+  questions: deriveScopeKeyConflicts('questions')
+};
+
+function deriveScopeKeyConflicts(
+  collection: (typeof SCOPE_PARENT_COLLECTIONS)[number]
+): ReadonlyArray<ScopeKeyConflict> {
+  const entries: Array<ScopeKeyConflict> = [];
+  for (const rule of LINK_SENTINELS) {
+    if (!(rule.collections as ReadonlyArray<string>).includes(collection)) continue;
+    const linkKey = rule.target.linkKey as ScopeLinkKey;
+    const column = SCOPE_KEY_COLUMNS[linkKey];
+    entries.push({ scopeKeys: [linkKey, ...rule.keys], columns: [column, ...camelFormsFor(column)] });
+  }
+  return entries;
+}
+
+// -----------------------------------------------------------------------------
 // The deny-list, and the documented exclusions that are NOT denied
 // -----------------------------------------------------------------------------
 
@@ -627,6 +696,12 @@ function derivePermittedKeys(collection: GuardedCollectionKey): ReadonlySet<stri
   )[collection];
   for (const key of adjacent ?? []) keys.add(key);
 
+  // (5) bulk_import link keys: the join keys and the question scope keys.
+  const linkKeys: ReadonlyArray<string> | undefined = (
+    BULK_IMPORT_LINK_KEYS as Partial<Record<string, ReadonlyArray<string>>>
+  )[collection];
+  for (const key of linkKeys ?? []) keys.add(key);
+
   return new PermittedKeySet([...keys].sort());
 }
 
@@ -640,7 +715,7 @@ const PERMITTED_KEYS: ReadonlyMap<string, ReadonlySet<string>> = new Map(
 );
 
 /**
- * Every key a hand-authored row of `collection` may carry — the union of the four sources described in this file's header.
+ * Every key a hand-authored row of `collection` may carry — the union of the five sources described in this file's header.
  *
  * The collection name is RESOLVED first, so `questionCategories` and `question_categories` reach the same entry rather than two parallel ones, and the returned set is the same instance for both.
  *
@@ -750,6 +825,13 @@ type RefKeysFor<TCollection extends CollectionKey> =
   | (TCollection extends keyof typeof RPC_ADJACENT_REFS ? (typeof RPC_ADJACENT_REFS)[TCollection][number] : never);
 
 /**
+ * The `bulk_import` scope keys admitted on `TCollection` — `elections` and `constituencies` on the two question collections, each an array of {@link BulkImportReference}. The join keys of {@link BULK_IMPORT_LINK_KEYS} are typed by source (3) instead, as the `bulkImport` stripping keys they also are.
+ */
+type ScopeLinkKeysFor<TCollection extends CollectionKey> = TCollection extends 'question_categories' | 'questions'
+  ? (typeof BULK_IMPORT_LINK_KEYS)[TCollection][number]
+  : never;
+
+/**
  * The entity type filter of a `questions` or `question_categories` row: the entity types whose entities answer it. An empty list, like null, addresses every type.
  *
  * Always a list, also for one type. A bare string is not a shorter spelling of a one-member list: the RPC quotes a JSON string as text, the cast to the JSON column fails, and the error names neither the key nor the row.
@@ -770,7 +852,7 @@ type ColumnsFor<TCollection extends CollectionKey> = TCollection extends keyof N
   : Partial<TablesInsert<TCollection>>;
 
 /**
- * A hand-authored `fixed[]` row for `TCollection`: its DB columns, its sentinel keys, its non-column fields and its RPC relationship references — and nothing else.
+ * A hand-authored `fixed[]` row for `TCollection`: its DB columns, its sentinel keys, its non-column fields, its RPC relationship references and its `bulk_import` scope keys — and nothing else.
  *
  * ⚠ **Excess property checking is a fresh-object-literal rule.** Assigning a row through an intermediate variable bypasses this type's protection entirely. The runtime guard is the only cover there; see `_helpers/buildMinimal.ts`.
  */
@@ -778,7 +860,8 @@ export type FixedRow<TCollection extends CollectionKey> = ColumnsFor<TCollection
   external_id: string;
 } & Partial<Record<SentinelKeysFor<TCollection>, SentinelValue>> &
   Partial<Record<NonColumnKeysFor<TCollection>, unknown>> &
-  Partial<Record<RefKeysFor<TCollection>, ExternalRef>>;
+  Partial<Record<RefKeysFor<TCollection>, ExternalRef>> &
+  Partial<Record<ScopeLinkKeysFor<TCollection>, Array<BulkImportReference>>>;
 
 /*
  * The twelve named aliases.

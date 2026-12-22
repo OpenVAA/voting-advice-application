@@ -1,9 +1,12 @@
 import { expect, test } from '@playwright/test';
 import { createAdminLoginPage } from '../../fixtures/admin/adminLoginPage.fixture';
+import { ADMIN_PAGE_TEST_IDS, measureAdminPageLayout } from '../../fixtures/admin/adminPageLayout';
 import { createHeaderLogout } from '../../fixtures/shared/headerLogout.fixture';
 import { TIMEOUTS } from '../../helpers';
 import { TEST_ADMIN_EMAIL, TEST_ADMIN_PASSWORD } from '../../utils/adminCredentials';
+import { LIST_TEST_IDS as QUESTION_LIST_TEST_IDS } from '../../utils/adminQuestionsData';
 import { buildRoute } from '../../utils/buildRoute';
+import { messageOf } from '../../utils/messages';
 import { SupabaseAdminClient } from '../../utils/supabaseAdminClient';
 import type { Page } from '@playwright/test';
 
@@ -91,7 +94,7 @@ test.describe('admin-access (D10-C11 / D10-C08 / D10-C12)', () => {
 
     // The negative half of every positive assertion below. A redirect is followed silently, so an address assertion on its own cannot tell a landing from a bounce that came back.
     const loginAddress = new RegExp(`${adminLogin}(\\?|$)`);
-    const postGateContent = page.getByRole('link', { name: 'Jobs Monitoring' });
+    const postGateContent = page.getByRole('link', { name: messageOf('adminApp.jobs', 'title') });
 
     // ---------------------------------------------------------------------
     // 1. COLD ENTRY — a fresh document load, never a click-through.
@@ -99,7 +102,7 @@ test.describe('admin-access (D10-C11 / D10-C08 / D10-C12)', () => {
     await page.goto(adminHome);
     await expect(page).toHaveURL(new RegExp(`${adminHome}$`));
     await expect(page).not.toHaveURL(loginAddress);
-    // A cold entry builds the whole Admin App in the browser, which takes several seconds under CI's parallel workers.
+    // The server renders the home as Loading…; its links appear once a fresh context has loaded the client and its data, a cold-start wait.
     await expect(postGateContent).toBeVisible({ timeout: TIMEOUTS.slowPage });
 
     // ---------------------------------------------------------------------
@@ -110,7 +113,7 @@ test.describe('admin-access (D10-C11 / D10-C08 / D10-C12)', () => {
     await page.reload();
     await expect(page).toHaveURL(new RegExp(`${adminHome}$`));
     await expect(page).not.toHaveURL(loginAddress);
-    await expect(postGateContent).toBeVisible();
+    await expect(postGateContent).toBeVisible({ timeout: TIMEOUTS.slowPage });
 
     // ---------------------------------------------------------------------
     // 3. THE HOOK GATE, ON THE ARM THAT DISCRIMINATES.
@@ -560,9 +563,71 @@ test.describe("the Admin App's protected load", () => {
     await adminLoginPage.expectAdminHome();
 
     await adminLoginPage.writeRunOutCount();
-    await adminLoginPage.followLinkInsideTheApp(buildRoute({ route: 'AdminAppQuestionInfo', locale: 'en' }));
+    await adminLoginPage.followLinkInsideTheApp(buildRoute({ route: 'AdminAppQuestionInfoGeneration', locale: 'en' }));
 
     await adminLoginPage.expectOnLoginPage();
     await adminLoginPage.expectSaysWhy('loggedOutAutomatically');
+  });
+});
+
+/** The pages the layout tests measure, each with what shows once it has rendered. */
+const LAYOUT_PAGES = [
+  {
+    route: 'AdminAppHome',
+    ready: (page: Page) => page.getByRole('link', { name: messageOf('adminApp.jobs', 'title') })
+  },
+  { route: 'AdminAppQuestions', ready: (page: Page) => page.getByTestId(QUESTION_LIST_TEST_IDS.filters) },
+  { route: 'AdminAppQuestionInfoGeneration', ready: (page: Page) => page.getByTestId('admin-question-info-form') }
+] as const;
+
+/** The window sizes the layout tests measure at: a desktop and a phone. */
+const LAYOUT_VIEWPORTS = [
+  { name: 'desktop', width: 1280, height: 800 },
+  { name: 'phone', width: 390, height: 844 }
+] as const;
+
+// The admin's stored session, as in the first describe of this file.
+test.describe("the Admin App's layout", () => {
+  test('layout: the header and the page fill the window on the home, the questions list and the question info page, on a desktop and a phone', async ({
+    page
+  }) => {
+    for (const viewport of LAYOUT_VIEWPORTS) {
+      await page.setViewportSize({ width: viewport.width, height: viewport.height });
+      for (const { route, ready } of LAYOUT_PAGES) {
+        await page.goto(buildRoute({ route, locale: 'en' }));
+        await expect(ready(page)).toBeVisible({ timeout: TIMEOUTS.slowPage });
+        const measured = await measureAdminPageLayout(page);
+        const where = `${route} on a ${viewport.name}`;
+        expect(Math.abs(measured.header - measured.clientWidth), `the header's width on ${where}`).toBeLessThanOrEqual(
+          1
+        );
+        expect(
+          Math.abs(measured.main - measured.clientWidth),
+          `the main element's width on ${where}`
+        ).toBeLessThanOrEqual(1);
+        expect(measured.scrollWidth, `the document's scroll width on ${where}`).toBeLessThanOrEqual(
+          measured.clientWidth
+        );
+      }
+    }
+  });
+
+  test('layout: the content column spans the page and only the title and the ingress keep a reading width', async ({
+    page
+  }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    for (const { route, ready } of LAYOUT_PAGES.filter(({ route }) => route !== 'AdminAppHome')) {
+      await page.goto(buildRoute({ route, locale: 'en' }));
+      await expect(ready(page)).toBeVisible({ timeout: TIMEOUTS.slowPage });
+      await expect(page.getByTestId(ADMIN_PAGE_TEST_IDS.content)).toBeVisible();
+      await expect(page.getByTestId(ADMIN_PAGE_TEST_IDS.ingress)).toBeVisible();
+      const measured = await measureAdminPageLayout(page);
+      expect(measured.padding, `the page's horizontal padding on ${route}`).not.toBeNaN();
+      expect(measured.content, `the content column's width on ${route}`).toBeGreaterThanOrEqual(
+        measured.clientWidth - measured.padding - 2
+      );
+      expect(measured.ingress, `the ingress's width on ${route}`).toBeLessThanOrEqual(36 * measured.rem + 1);
+      expect(measured.title, `the title block's width on ${route}`).toBeLessThanOrEqual(36 * measured.rem + 1);
+    }
   });
 });
