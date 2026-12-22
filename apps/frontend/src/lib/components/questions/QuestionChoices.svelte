@@ -177,6 +177,12 @@ The same component can also be used to display the answers of the voter and anot
         : 'row-start-2 auto-rows-max grid-flow-row justify-items-center'
     )
   );
+  // On the narrowest phones five horizontal choices leave each label some 56 px: the text is smaller and in lower case there, and a word that still does not fit breaks instead of running into the next label.
+  let optionLabelClass = $derived(
+    vertical
+      ? 'text-start'
+      : 'small-label text-center wrap-anywhere max-[360px]:text-[0.6875rem] max-[360px]:normal-case'
+  );
   let displayLabelClass = $derived(
     cn(
       'text-secondary text-xs font-normal uppercase',
@@ -428,7 +434,7 @@ The same component can also be used to display the answers of the voter and anot
 
         <div
           class:sr-only={mode === 'display' && hasAnySelection && !voterSelected && !entitySelected}
-          class={vertical ? 'text-start' : 'small-label text-center'}>
+          class={optionLabelClass}>
           {label}
         </div>
       </label>
@@ -482,7 +488,7 @@ The same component can also be used to display the answers of the voter and anot
         <!-- The text label. If we are displaying answers, we only show the label when it's in use to reduce clutter. We do show the answer also, when none are selected, because it would look weird otherwise. Due to Aria concerns we always show it to screenreaders. -->
         <div
           class:sr-only={mode === 'display' && (selectedId || otherSelected) && selectedId != id && otherSelected != id}
-          class={vertical ? 'text-start' : 'small-label text-center'}>
+          class={optionLabelClass}>
           {label}
         </div>
       </label>
