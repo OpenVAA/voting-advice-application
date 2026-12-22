@@ -454,8 +454,13 @@ test.describe('perm-org-matching: the live top results on the question pages', (
       await page.evaluate(() => (window.__animateDurations = []));
       await answer(page, 0);
       await expect(items(page).nth(0)).toContainText(CA2);
-      const withMotion = await page.evaluate(() => window.__animateDurations ?? []);
-      expect(withMotion.some((d) => d > 0)).toBe(true);
+      let withMotion = new Array<number>();
+      await expect
+        .poll(async () => {
+          withMotion = await page.evaluate(() => window.__animateDurations ?? []);
+          return withMotion.some((d) => d > 0);
+        })
+        .toBe(true);
 
       const { baseURL, viewport } = testInfo.project.use;
       const reducedContext = await browser.newContext({ baseURL, viewport, reducedMotion: 'reduce' });
@@ -467,6 +472,9 @@ test.describe('perm-org-matching: the live top results on the question pages', (
         await reduced.evaluate(() => (window.__animateDurations = []));
         await answer(reduced, 0);
         await expect(items(reduced).nth(0)).toContainText(CA2);
+        // A moving item starts with an empty animation, and its real one starts when that has finished: the first wait ends with the empty ones, the second begins a frame later.
+        await awaitAnimationsSettled(reduced);
+        await awaitAnimationsSettled(reduced);
         const withoutMotion = await reduced.evaluate(() => window.__animateDurations ?? []);
         await testInfo.attach('animate-durations.json', {
           body: JSON.stringify({ withMotion, withoutMotion }, null, 2),
