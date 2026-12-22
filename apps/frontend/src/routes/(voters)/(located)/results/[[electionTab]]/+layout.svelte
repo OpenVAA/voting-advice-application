@@ -2,7 +2,7 @@
 
 # Results election-tab layout
 
-The outermost of the three results route levels. It owns the page chrome — the hero, the ingress and the whole-page empty state — plus the election picker, the page-entry analytics event and both popup countdowns. The entity-tab layout below it owns the type tabs; the innermost page below that owns the list and the drawer opener.
+The outermost of the three results route levels. It owns the page chrome — the hero, the ingress and the whole-page empty state — plus the election picker or, when only one election has results to show, that election's name and info text, the page-entry analytics event and both popup countdowns. The entity-tab layout below it owns the type tabs; the innermost page below that owns the list and the drawer opener.
 
 ## Architecture
 
@@ -168,22 +168,31 @@ Sibling tracking concerns:
       {/if}
     </div>
 
-    <!-- The picker lists only the selected elections with nominations, and only when there is more than one to choose from. -->
-    {#if voterCtx.dataRoot.elections.length > 1 && electionsWithNominations.length > 1}
-      {@const activeIndex = electionsWithNominations.findIndex((e) => e.id === activeElectionId)}
-      <AccordionSelect
-        options={electionsWithNominations}
-        {activeIndex}
-        labelGetter={getName}
-        onChange={handleElectionChange}
-        class="-mt-md mb-lg"
-        style="view-transition-name: results-election-select"
-        data-testid="voter-results-election-select" />
+    <!-- In a project with several elections, the picker lists only the selected elections with nominations, and only when there is more than one to choose from. When there is just one, the shown election's name and info stand in its place as plain text, without a view-transition name. -->
+    {#if voterCtx.dataRoot.elections.length > 1}
+      {#if electionsWithNominations.length > 1}
+        {@const activeIndex = electionsWithNominations.findIndex((e) => e.id === activeElectionId)}
+        <AccordionSelect
+          options={electionsWithNominations}
+          {activeIndex}
+          labelGetter={getName}
+          onChange={handleElectionChange}
+          class="-mt-md mb-lg"
+          style="view-transition-name: results-election-select"
+          data-testid="voter-results-election-select" />
 
-      {#if activeElection?.info}
-        <p transition:slide={{ duration: DELAY.sm }} class="text-secondary text-center text-sm">
-          {activeElection.info}
-        </p>
+        {#if activeElection?.info}
+          <p transition:slide={{ duration: DELAY.sm }} class="text-secondary text-center text-sm">
+            {activeElection.info}
+          </p>
+        {/if}
+      {:else if electionsWithNominations.length === 1 && activeElection}
+        <p class="mb-sm text-center font-bold" data-testid="voter-results-election-name">{activeElection.name}</p>
+        {#if activeElection.info}
+          <p class="text-secondary text-center text-sm" data-testid="voter-results-election-info">
+            {activeElection.info}
+          </p>
+        {/if}
       {/if}
     {/if}
 

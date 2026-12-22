@@ -1,7 +1,7 @@
 /**
  * The results election-tab layout, mounted for real against a fake voter context, with the real `MainContent`, `PageHero` and `Markdown` below it.
  *
- * What this file holds: the hero follows `customization.pages.results.hero` (the emoji by default, the image with its alt, nothing for `none`), and a video hero renders no figure and is loaded once into the layout player, kept within the results routes; the ingress renders as Markdown in `voter-results-ingress`, and the browse ingress's questions link is a Markdown link to the Questions route; the election picker lists only the selected elections that have nominations, is shown only when more than one has them, and without an election in the address the only one with nominations is the active one.
+ * What this file holds: the hero follows `customization.pages.results.hero` (the emoji by default, the image with its alt, nothing for `none`), and a video hero renders no figure and is loaded once into the layout player, kept within the results routes; the ingress renders as Markdown in `voter-results-ingress`, and the browse ingress's questions link is a Markdown link to the Questions route; the election picker lists only the selected elections that have nominations, is shown only when more than one has them, and without an election in the address the only one with nominations is the active one; when the project has several elections and only one of the selected has nominations, the shown election's name and info are plain text in the picker's place.
  *
  * The fake context's members are getters over one box. Messages are their keys unless a test sets a text, and a route is its name.
  */
@@ -21,6 +21,8 @@ type FakeElection = { id: string; name: string; info: string };
 
 const ELECTION: FakeElection = { id: 'e1', name: 'Election', info: '' };
 const ELECTION_2: FakeElection = { id: 'e2', name: 'Election 2', info: '' };
+const ELECTION_WITH_INFO: FakeElection = { id: 'e1', name: 'Election', info: 'About <b>the election</b>' };
+const ELECTION_2_WITH_INFO: FakeElection = { id: 'e2', name: 'Election 2', info: 'About election 2' };
 
 const box = {
   resultsAvailable: true,
@@ -206,6 +208,8 @@ describe('the results ingress', () => {
 
 describe('the election picker', () => {
   const PICKER = 'voter-results-election-select';
+  const NAME = 'voter-results-election-name';
+  const INFO = 'voter-results-election-info';
 
   /** The picker's options; while no election is active, the collapsed picker shows them all. */
   function optionsOf(root: ParentNode): Array<string> {
@@ -219,6 +223,7 @@ describe('the election picker', () => {
     box.electionsWithNominations = [ELECTION];
     const root = render();
     expect(byTestId(root, PICKER)).toBeNull();
+    expect(byTestId(root, NAME)?.textContent).toBe('Election');
     expect(byTestId(root, 'results-children')).not.toBeNull();
     expect(byTestId(root, 'voter-results-ingress')?.textContent).not.toContain('dynamic.results.multipleElections');
   });
@@ -247,7 +252,65 @@ describe('the election picker', () => {
     box.allElections = [ELECTION, ELECTION_2];
     box.selectedElections = [ELECTION];
     box.electionsWithNominations = [ELECTION];
-    expect(byTestId(render(), PICKER)).toBeNull();
+    const root = render();
+    expect(byTestId(root, PICKER)).toBeNull();
+    expect(byTestId(root, NAME)?.textContent).toBe('Election');
+  });
+
+  it.each([
+    ['several elections are selected', [ELECTION_WITH_INFO, ELECTION_2]],
+    ['one election is selected', [ELECTION_WITH_INFO]]
+  ])('gives way to the name and info text of the only election with nominations when %s', (_, selected) => {
+    box.electionTab = undefined;
+    box.allElections = [ELECTION_WITH_INFO, ELECTION_2];
+    box.selectedElections = selected;
+    box.electionsWithNominations = [ELECTION_WITH_INFO];
+    const root = render();
+    expect(byTestId(root, NAME)?.tagName).toBe('P');
+    expect(byTestId(root, NAME)?.textContent).toBe('Election');
+    // The info is text: markup in it is shown, not rendered.
+    expect(byTestId(root, INFO)?.textContent).toBe('About <b>the election</b>');
+    expect(byTestId(root, PICKER)).toBeNull();
+  });
+
+  it('gives way to the name alone when the election has no info text', () => {
+    box.allElections = [ELECTION, ELECTION_2];
+    box.selectedElections = [ELECTION, ELECTION_2];
+    box.electionsWithNominations = [ELECTION];
+    const root = render();
+    expect(byTestId(root, NAME)?.textContent).toBe('Election');
+    expect(byTestId(root, INFO)).toBeNull();
+  });
+
+  it("gives way to the name and info text of the address's election when only another one has nominations", () => {
+    box.electionTab = 'e2';
+    box.allElections = [ELECTION_WITH_INFO, ELECTION_2_WITH_INFO];
+    box.selectedElections = box.allElections;
+    box.electionsWithNominations = [ELECTION_WITH_INFO];
+    const root = render();
+    expect(byTestId(root, NAME)?.textContent).toBe('Election 2');
+    expect(byTestId(root, INFO)?.textContent).toBe('About election 2');
+    expect(byTestId(root, PICKER)).toBeNull();
+  });
+
+  it('is shown without the plain name and info when several elections have nominations', () => {
+    box.allElections = [ELECTION_WITH_INFO, ELECTION_2_WITH_INFO];
+    box.selectedElections = box.allElections;
+    box.electionsWithNominations = box.allElections;
+    const root = render();
+    expect(byTestId(root, PICKER)).not.toBeNull();
+    expect(byTestId(root, NAME)).toBeNull();
+    expect(byTestId(root, INFO)).toBeNull();
+  });
+
+  it('is not shown, nor a name, when no selected election has nominations', () => {
+    box.allElections = [ELECTION_WITH_INFO, ELECTION_2_WITH_INFO];
+    box.selectedElections = box.allElections;
+    box.electionsWithNominations = [];
+    const root = render();
+    expect(byTestId(root, PICKER)).toBeNull();
+    expect(byTestId(root, NAME)).toBeNull();
+    expect(byTestId(root, INFO)).toBeNull();
   });
 
   it('leaves out a selected election without nominations', () => {
@@ -258,7 +321,13 @@ describe('the election picker', () => {
     expect(optionsOf(render())).toEqual(['Election', 'Election 3']);
   });
 
-  it('is not shown for a single election', () => {
-    expect(byTestId(render(), PICKER)).toBeNull();
+  it('is not shown, nor a name, for a single election', () => {
+    box.allElections = [ELECTION_WITH_INFO];
+    box.selectedElections = [ELECTION_WITH_INFO];
+    box.electionsWithNominations = [ELECTION_WITH_INFO];
+    const root = render();
+    expect(byTestId(root, PICKER)).toBeNull();
+    expect(byTestId(root, NAME)).toBeNull();
+    expect(byTestId(root, INFO)).toBeNull();
   });
 });
