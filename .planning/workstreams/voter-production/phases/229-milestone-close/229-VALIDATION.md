@@ -149,26 +149,26 @@ The plan that adopts a test fills "Status" with the commit and the red and green
 | 226-11 | Axe, light and dark | same, **split into two tests** (light, dark) | 05 | 952c6a978; red `229-05-red-<n>`, n = 1, 11, hover-1 to hover-3; green `229-05-iso-perm-org-matching-4`, `229-05-perm-org-matching` |
 | 227-el-1 | One election nominated: picker skipped; gains the election's name and info (D-06) | `perm-missing-nominations.spec.ts` | 02 | 966a5d212; red `229-02-red`; green `229-02-perm-missing-nominations` |
 | 227-el-2 | Few-candidates note on the picker, with its axe scan | same | 02 | 966a5d212; red `229-02-red`; green `229-02-perm-missing-nominations` |
-| 227-sp-1 | Nothing changes by default | `perm-small-ports.spec.ts` | 06 | |
-| 227-sp-2 | Euclidean score | same | 06 | |
-| 227-sp-3 | `directional` falls back to Manhattan | same | 06 | |
-| 227-sp-4 | Results warn on the candidate tab only | same | 06 | |
-| 227-sp-5 | Constituency picker announces few candidates | same | 06 | |
-| 227-sp-6 | Question number after the tag | same | 06 | |
-| 227-sp-7 | Pros and cons in the basic info | same | 06 | |
-| 227-sp-8 | Range labels | same | 06 | |
-| 228-1 | No parameters: nothing stored or sent | `voter-research-hooks.spec.ts` (also in `analytics-default-standalone`) | 06 | |
-| 228-2 | A condition applies and goes on event batches | same | 06 | |
-| 228-3 | Tracking id on event batches only | same | 06 | |
-| 228-4 | Both survive a reload | same | 06 | |
-| 228-5 | Unknown condition, malformed id | same | 06 | |
-| 228-6 | Survey link | same | 06 | |
-| 228-7 | Privacy page and axe | same | 06 | |
-| 228-8 | Preview events | same | 06 | |
-| 228-free-1 | Sensitive event: tracking id, no visit id | `voter-research-hooks-free.spec.ts`, project `analytics-consent-free` | 06 | |
-| 228-free-2 | Non-sensitive event: both | same | 06 | |
-| 228-free-3 | Pageview-only: neither | same | 06 | |
-| 228-free-4 | Preview entity event: tracking id, no visit id | same | 06 | |
+| 227-sp-1 | Nothing changes by default | `perm-small-ports.spec.ts` | 06 | 377d68900; red `229-06-red-small-ports-<n>`, n = 2, 3, 4, 5, 6; green `229-06-iso-perm-small-ports`, `229-06-contestant-identity-provider-matrix` |
+| 227-sp-2 | Euclidean score | same | 06 | 377d68900; red `229-06-red-small-ports-<n>`, n = 1; green `229-06-iso-perm-small-ports`, `229-06-contestant-identity-provider-matrix` |
+| 227-sp-3 | `directional` falls back to Manhattan | same | 06 | 377d68900; red `229-06-red-small-ports-<n>`, n = 7; green `229-06-iso-perm-small-ports`, `229-06-contestant-identity-provider-matrix` |
+| 227-sp-4 | Results warn on the candidate tab only | same | 06 | 377d68900; red `229-06-red-small-ports-<n>`, n = 1, 2; green `229-06-iso-perm-small-ports`, `229-06-contestant-identity-provider-matrix` |
+| 227-sp-5 | Constituency picker announces few candidates | same | 06 | 377d68900; red `229-06-red-small-ports-<n>`, n = 1, 2, 3, 4; green `229-06-iso-perm-small-ports`, `229-06-contestant-identity-provider-matrix` |
+| 227-sp-6 | Question number after the tag | same | 06 | 377d68900; red `229-06-red-small-ports-<n>`, n = 1, 2, 4; green `229-06-iso-perm-small-ports`, `229-06-contestant-identity-provider-matrix` |
+| 227-sp-7 | Pros and cons in the basic info | same | 06 | 377d68900; red `229-06-red-small-ports-<n>`, n = 1, 2; green `229-06-iso-perm-small-ports`, `229-06-contestant-identity-provider-matrix` |
+| 227-sp-8 | Range labels | same | 06 | 377d68900; red `229-06-red-small-ports-<n>`, n = 1, 2; green `229-06-iso-perm-small-ports`, `229-06-contestant-identity-provider-matrix` |
+| 228-1 | No parameters: nothing stored or sent | `voter-research-hooks.spec.ts` (also in `analytics-default-standalone`) | 06 | f4ae2fd6d; red `229-06-red-research-<n>`, n = 1, 8, 9; green `229-06-analytics-default-standalone`, `229-06-contestant-identity-provider-matrix` |
+| 228-2 | A condition applies and goes on event batches | same | 06 | f4ae2fd6d; red `229-06-red-analytics-default-standalone`, `229-06-red-research-<n>`, n = 2; green `229-06-analytics-default-standalone`, `229-06-contestant-identity-provider-matrix` |
+| 228-3 | Tracking id on event batches only | same | 06 | f4ae2fd6d; red `229-06-red-analytics-default-standalone`, `229-06-red-research-<n>`, n = 1, 3; green `229-06-analytics-default-standalone`, `229-06-contestant-identity-provider-matrix` |
+| 228-4 | Both survive a reload | same | 06 | f4ae2fd6d; red `229-06-red-analytics-default-standalone`, `229-06-red-research-<n>`, n = 3; green `229-06-analytics-default-standalone`, `229-06-contestant-identity-provider-matrix` |
+| 228-5 | Unknown condition, malformed id | same | 06 | f4ae2fd6d; red `229-06-red-analytics-default-standalone`, `229-06-red-research-<n>`, n = 2, 8; green `229-06-analytics-default-standalone`, `229-06-contestant-identity-provider-matrix` |
+| 228-6 | Survey link | same | 06 | f4ae2fd6d; red `229-06-red-analytics-default-standalone`, `229-06-red-research-<n>`, n = 2; green `229-06-analytics-default-standalone`, `229-06-contestant-identity-provider-matrix` |
+| 228-7 | Privacy page and axe | same | 06 | f4ae2fd6d; red `229-06-red-analytics-default-standalone`, `229-06-red-research-<n>`, n = 2; green `229-06-analytics-default-standalone`, `229-06-contestant-identity-provider-matrix` |
+| 228-8 | Preview events | same | 06 | f4ae2fd6d; red `229-06-red-analytics-default-standalone`, `229-06-red-research-<n>`, n = 2, 3; green `229-06-analytics-default-standalone`, `229-06-contestant-identity-provider-matrix` |
+| 228-free-1 | Sensitive event: tracking id, no visit id | `voter-research-hooks-free.spec.ts`, project `analytics-consent-free` | 06 | f4ae2fd6d; red `229-06-red-analytics-consent-free`, `229-06-red-research-<n>`, n = 5, 6, 7; green `229-06-analytics-consent-free` |
+| 228-free-2 | Non-sensitive event: both | same | 06 | f4ae2fd6d; red `229-06-red-analytics-consent-free`, `229-06-red-research-<n>`, n = 5; green `229-06-analytics-consent-free` |
+| 228-free-3 | Pageview-only: neither | same | 06 | f4ae2fd6d; red `229-06-red-research-<n>`, n = 5; green `229-06-analytics-consent-free` |
+| 228-free-4 | Preview entity event: tracking id, no visit id | same | 06 | f4ae2fd6d; red `229-06-red-analytics-consent-free`, `229-06-red-research-<n>`, n = 6; green `229-06-analytics-consent-free` |
 
 Sum: 6 + 7 + 11 + 2 + 8 + 8 + 4 = 46.
 
