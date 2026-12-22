@@ -520,7 +520,19 @@ Plans:
   1. One complete full E2E run is green and judged against the last full run with the summed per-phase deltas, and screenshot baselines are regenerated only in the visual container
   2. The front page, top bar, content pages, video, weights and live results pass an accessibility sign-off in both colour schemes and at 320 px
   3. The docs site and the project skills describe branding, the video player, weights, live results and the new settings
-**Plans**: TBD
+**Plans**: 11 plans
+
+- [x] 229-01: merge the review base, renumber our migrations to 00038-00040
+- [ ] 229-02: election name and info as text, share event, condition map test
+- [ ] 229-03: the slow contestant page load (needs 229-D08-SLOW-LOAD.md)
+- [ ] 229-04: adopt the content-page and weight tests
+- [ ] 229-05: adopt the live-result tests
+- [ ] 229-06: adopt the small-port and research-hook tests
+- [ ] 229-07: accessibility tests and fixes, large branding upload
+- [ ] 229-08: docs, skills, CI limit, early evidence push
+- [ ] 229-09: device-walk checklist for Kalle
+- [ ] 229-10: complete gates, visual baselines, projects not run since the merge
+- [ ] 229-11: final evidence, full run, records
 **UI hint**: yes
 
 ## Progress
@@ -541,4 +553,4 @@ Plans:
 | 226. Live Top Results | v2.20 | 8/8 | Complete | 2026-12-20 |
 | 227. Small Ports and Settings | v2.20 | 11/11 | Complete | 2026-12-21 |
 | 228. Analytics and Research Hooks | v2.20 | 13/13 | Complete | 2026-12-21 |
-| 229. Milestone Close | v2.20 | 0/TBD | Not started | - |
+| 229. Milestone Close | v2.20 | 1/11 | In Progress | - |
