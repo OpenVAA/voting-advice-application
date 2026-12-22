@@ -1,4 +1,4 @@
-# Requirements: v2.22 Multi-Tenant Foundations
+# Requirements: v2.23 Multi-Tenant Foundations
 
 **Workstream:** `multi-tenant` · **Branch:** `feat/multi-tenant-foundations` (cut from `feat/admin-content-editing` at `ee1234fa1`, plus the audit commits) · **Defined:** 2026-12-13 · **Core value:** A reliable, well-tested VAA framework that developers can confidently extend, customize, and deploy for real elections.
 

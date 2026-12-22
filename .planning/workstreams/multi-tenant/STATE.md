@@ -1,6 +1,6 @@
 ---
 gsd_state_version: 1.0
-milestone: v2.22
+milestone: v2.23
 milestone_name: Multi-Tenant Foundations
 status: executing
 stopped_at: "Phase 274 verified human_needed (4/4, no gaps; operator items in 274-HUMAN-UAT.md); next: the milestone close with Known Gaps"
@@ -18,7 +18,7 @@ progress:
 
 ## Project Reference
 
-See: .planning/PROJECT.md (section "Current Milestone (workstream `multi-tenant`): v2.22 …", updated 2026-12-13) and `.planning/workstreams/multi-tenant/ROADMAP.md`
+See: .planning/PROJECT.md (section "Current Milestone (workstream `multi-tenant`): v2.23 …", updated 2026-12-13) and `.planning/workstreams/multi-tenant/ROADMAP.md`
 
 **Core value:** A reliable, well-tested VAA framework that developers can confidently extend, customize, and deploy for real elections.
 **Current focus:** Phase 274 (Multi-Tenant Sign-off, Upgrade Proof and Docs) complete (7/7, 2026-12-22), verified human_needed (4/4); next: the milestone close with Known Gaps. Phase 273 (Two-Project Isolation Proof) complete (6/6, closed on scoped runs, 2026-12-21); verified human_needed (3/3); next: Phase 274 (canonical suite, the full run, sign-off). Phase 272 (Central Bank-ID Callback and Multi-Host Probes) complete (16/16, closed on scoped runs, 2026-12-21); verified human_needed (6/6); next: Phase 273, and 274 (canonical suite and the full run). Phase 271 (Downstream Contract and Seams) complete and verified (12/12, 2026-12-20; three human items deferred). Phase 270.1 (Support Tickets) complete (14/14, closed on `270.1-full-4` 1199/1199); next: its verification, then the next wave-C phase (271, 272 or 273). Phase 270 complete. Phase 269 round 1 complete (STATIC-02/03/06); STATIC-04/05 wait for v2.20 BRAND-01/02

@@ -14,7 +14,7 @@ A reliable, well-tested VAA framework that developers can confidently extend, cu
 
 **Delivered:** An admin edits a project's questions and categories in the Admin App (list with filters and answer counts, create, edit every question type in every locale, reorder by keyboard and drag, publish with readiness refusals, delete with stated consequences) and moves them in and out as JSON, CSV or XLSX keyed by external ids, through a browser-built preview and one all-or-nothing commit. Questions and categories carry a `draft` flag that hides them from voters, candidates and organization editors on every read path. The Admin App's pages share one accessible kit (no external library), scanned by axe in light and dark.
 
-**Owed:** native translation review of the new Admin strings (deferred by the operator); the kit under v2.20 branding (UAT 6, after v2.20 merges); 246 review WR-06. At merge, the operator decides the order against v2.22 (PR #960), keeps v2.20's Branding NavItem in `AdminNav.svelte`, decides which `Layout.svelte` wins at the v2.20 merge, and sequences multi-tenant-foundations (v2.21 is squashed into its base. The open collision is with v2.20: its `00033_public_branding`, `00034_account_mail_branding` and `00035_public_posters` share numbers with the base's `00033`–`00035`, and both lines re-issue `get_public_app_settings` and `account_access_mail_settings` and change pgTAP 38 and 63; whichever lands second renumbers and merges).
+**Owed:** native translation review of the new Admin strings (deferred by the operator); the kit under v2.20 branding (UAT 6, after v2.20 merges); 246 review WR-06. At merge, the operator decides the order against v2.23 (PR #960), keeps v2.20's Branding NavItem in `AdminNav.svelte`, decides which `Layout.svelte` wins at the v2.20 merge, and sequences multi-tenant-foundations (v2.21 is squashed into its base. The open collision is with v2.20: its `00033_public_branding`, `00034_account_mail_branding` and `00035_public_posters` share numbers with the base's `00033`–`00035`, and both lines re-issue `get_public_app_settings` and `account_access_mail_settings` and change pgTAP 38 and 63; whichever lands second renumbers and merges).
 
 ## Last Shipped (workstream `test-speed-debt`): v2.22.2 Operator Rulings Follow-ups
 
@@ -48,7 +48,7 @@ A reliable, well-tested VAA framework that developers can confidently extend, cu
 
 **Known deferred item:** INPUT-05's VoiceOver (macOS, iOS) and touch walk is deferred to the pending todo `.planning/todos/pending/2026-12-11-automate-the-ranking-question-voiceover-and-touch-walk.md`, which automates it; its axe and seven-locale halves are met. INPUT-05 stays unchecked.
 
-## Current Milestone (workstream `multi-tenant`): v2.22 Multi-Tenant Foundations
+## Current Milestone (workstream `multi-tenant`): v2.23 Multi-Tenant Foundations
 
 **Goal:** This repository can run one deployment that serves many projects at once on `*.<tenant zone>` subdomains. The project is resolved per request; settings and locales are per project; the authority and lifecycle RPCs exist; the infrastructure covers wildcard subdomains and auth callbacks; and documented seams let the private `OpenVAA/vaa-saas` repository build every multi-project UI downstream.
 

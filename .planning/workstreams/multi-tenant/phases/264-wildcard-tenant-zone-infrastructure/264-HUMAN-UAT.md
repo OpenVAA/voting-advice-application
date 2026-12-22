@@ -32,6 +32,8 @@ The steps are those of `infra/README.md` § Tenant zone § Applying a tenant zon
       Observed: ____
 - [ ] **5. Supabase root, by hand.** The same `tenant_zone` in `infra/envs/<key>/supabase/terraform.tfvars`; the plan shows one change, `uri_allow_list`; apply; `infra/scripts/probe-hosted.mjs` green.
       Observed: ____
+- [ ] **5b. Set the default Reply-To.** In the same root, `mail_reply_to` takes the address that mail of a project with no contact of its own is answered at (operator ruling, 2026-12-22; the address is the operator's to give at this step). Apply, then send one mail from such a project.
+      Address: ____ Observed Reply-To: ____
 - [ ] **6. Observe the redirect.** See § Criterion 4.
       Observed: ____
 - [ ] **7. Commit the three variable-file changes together.** `yarn test:unit:infra tenantZone` green.
