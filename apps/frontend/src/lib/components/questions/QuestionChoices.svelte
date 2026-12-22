@@ -177,6 +177,9 @@ The same component can also be used to display the answers of the voter and anot
         : 'row-start-2 auto-rows-max grid-flow-row justify-items-center'
     )
   );
+  // At rest the outline has the background's colour and hides the line that joins the choices beside the input. Under keyboard focus it is the focus ring, so it takes the text colour.
+  const INPUT_OUTLINE = 'outline-4 outline-(--radio-bg) focus-visible:outline-2 focus-visible:outline-neutral';
+
   // On the narrowest phones five horizontal choices leave each label some 56 px: the text is smaller and in lower case there, and a word that still does not fit breaks instead of running into the next label.
   let optionLabelClass = $derived(
     vertical
@@ -416,7 +419,8 @@ The same component can also be used to display the answers of the voter and anot
         <input
           type="checkbox"
           class={cn(
-            'checkbox-primary checkbox border-lg relative h-32 w-32 outline-4 outline-(--radio-bg) disabled:opacity-100',
+            'checkbox-primary checkbox border-lg relative h-32 w-32 disabled:opacity-100',
+            INPUT_OUTLINE,
             unpicked && UNPICKED_CHECKBOX,
             entitySelected && ENTITY_PICKED
           )}
@@ -466,7 +470,8 @@ The same component can also be used to display the answers of the voter and anot
         <input
           type="radio"
           class={cn(
-            'radio-primary radio border-lg bg-base-100 relative h-32 w-32 outline-4 outline-(--radio-bg) disabled:opacity-100',
+            'radio-primary radio border-lg bg-base-100 relative h-32 w-32 disabled:opacity-100',
+            INPUT_OUTLINE,
             unpicked && UNPICKED_RADIO,
             otherSelected == id && ENTITY_PICKED
           )}
