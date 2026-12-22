@@ -371,7 +371,12 @@ const PERM_CHAIN: Array<Omit<DataTriadOptions, 'after'>> = [
   // Voter questions-flow info matrix: popup-modal mode (interactiveInfo.enabled=true, shipped default) vs the static-expander mode (per-question re-seed), plus customData.infoSections and per-type arguments (Likert/Boolean/Categorical). Unauthenticated voter slice → no storage state.
   { name: 'perm-interactive-info' },
   // Voter results-flow organization-match matrix: matching.organizationMatching none / answersOnly / impute, re-seeded per mode. PRIMARY: exact per-mode org match scores (none → no score; answersOnly → org's own answers only, blanks penalised polar-opposite; impute → member-imputed, differs from answersOnly). SECONDARY: About-page org-matching disclosure per mode. Unauthenticated voter slice → no storage state (the results path answers in-test).
-  { name: 'perm-org-matching' },
+  // `perm-results-preview.spec.ts`, the live top results on the question pages, runs on the same dataset. Both files write the settings row, so they run one at a time.
+  {
+    name: 'perm-org-matching',
+    specMatch: /[\\/](perm-org-matching|perm-results-preview)\.spec\.ts$/,
+    workers: 1
+  },
   // The page heroes and trimmed sections of About, Info, Intro and the results; each test writes the customization or the settings and restores both. Its setup uploads two poster pairs and its teardown empties the customization.
   { name: 'perm-content-pages' },
   // Question weights and the keyboard model of the answer choices; each test that writes the settings restores them. Its expected scores depend on this dataset's neutral candidate answers.

@@ -538,6 +538,17 @@ export const testIds = {
       answerInput: 'voter-questions-input',
       // The importance control above the answer options, rendered while `matching.questionWeights` offers options.
       weight: 'voter-questions-weight',
+      // The live top results above the question (ResultsPreview.svelte), rendered while `questions.resultsPreview` is on. The toggle is always there; the list and its items while the preview is open and enough questions are answered, the placeholder while it is open and too few are.
+      preview: 'voter-questions-preview',
+      previewToggle: 'voter-questions-preview-toggle',
+      previewList: 'voter-questions-preview-list',
+      // One row of the list: rank, avatar, chip and score.
+      previewItem: 'voter-questions-preview-item',
+      // The row's button, which opens the entity's details.
+      previewChip: 'voter-questions-preview-chip',
+      previewPlaceholder: 'voter-questions-preview-placeholder',
+      // The unrouted entity drawer a chip opens, named by the questions layout so it differs from `voter.results.drawer`.
+      previewDrawer: 'voter-questions-preview-drawer',
       nextButton: 'question-next',
       previousButton: 'question-previous',
       // Question-input locators, used by the answerNumberScale / answerMultiChoice fixtures, the MultipleText round-trip and the voter-journey answer walk. Values match the component-side data-testid strings:
