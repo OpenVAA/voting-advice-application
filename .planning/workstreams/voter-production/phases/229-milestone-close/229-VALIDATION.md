@@ -9,7 +9,7 @@ created: 2026-12-22
 
 # Phase 229: Validation Strategy
 
-> The shared contract of plans 229-02 to 229-09: how to run, which gates each plan owes, the expected test counts, where each parked test goes, and the accessibility matrix. Every plan reads this file first. Sources: 229-CONTEXT D-01..D-14 (override the research), 229-RESEARCH, 229-PATTERNS (corrects the research).
+> The shared contract of plans 229-02 to 229-11: how to run, which gates each plan owes, the expected test counts, where each parked test goes, and the accessibility matrix. Every plan reads this file first. Sources: 229-CONTEXT D-01..D-14 (override the research), 229-RESEARCH, 229-PATTERNS (corrects the research).
 
 Short names used in all plans: `$PH` = `.planning/workstreams/voter-production/phases/229-milestone-close`, `$CHECK` = `.planning/workstreams/voter-production/phases/227-small-ports-and-settings/scripts/e2e_check.py`, `$BASE` = `tests/e2e-runs/229-01-admin-access-4` (1101 tests, green).
 
@@ -32,16 +32,16 @@ Short names used in all plans: `$PH` = `.planning/workstreams/voter-production/p
 
 1. Build what the server and the seed read (`yarn build --filter=@openvaa/dev-seed --filter=@openvaa/app-shared`) after changing either.
 2. Start one server in the background and keep it for the whole session: `PUBLIC_PROJECT_ID=00000000-0000-0000-0000-0000000000e2 yarn workspace @openvaa/frontend dev`.
-3. For project `<p>`, three commands in this order, each ending in `--no-deps`: `--project=data-setup-<p>`, `--project=<p>`, `--project=data-teardown-<p>`. The form is `PLAYWRIGHT_JSON_OUTPUT_NAME=$PWD/tests/e2e-runs/<run>/results.json npx --no-install playwright test -c tests/playwright.config.ts --project=<p> --no-deps --reporter=list,json`. Run the teardown even after a red run.
+3. For project `<p>`, three commands in this order, each with `--no-deps`: `--project=data-setup-<p>`, `--project=<p>`, `--project=data-teardown-<p>`. The form is `PLAYWRIGHT_JSON_OUTPUT_NAME=$PWD/tests/e2e-runs/<run>/results.json npx --no-install playwright test -c tests/playwright.config.ts --project=<p> --no-deps --reporter=list,json` for the spec; the setup and the teardown use `--reporter=list` alone and no output name, or they would overwrite the spec's `results.json`. Run the teardown even after a red run.
 4. Stop the server you started, by its process id, before any wrapper run.
 
 An isolated run gives the red proof and the first green. It never replaces R3.
 
-**R3. Runs of record.** `flock -o "$HOME/.openvaa-e2e-v2.lock" tests/scripts/e2e-run.sh --run-dir tests/e2e-runs/<run> --no-db-reset --no-watch --project <p>`, once per project (the wrapper keeps only its last `--project`). Start long ones in the background with a timeout of 7200000 ms and wait for the exit; do not poll. Exit 8 or `VOID-host-suspend.txt`: void, repeat under a new directory. Any other non-zero exit is a failure under the E2E Hard Rule: diagnose it, fix the cause, never retry until green, never skip or weaken a test.
+**R3. Runs of record.** `flock -o "$HOME/.openvaa-e2e-v2.lock" tests/scripts/e2e-run.sh --run-dir tests/e2e-runs/<run> --no-db-reset --no-watch --project <p>`, once per project (the wrapper keeps only its last `--project`). Start long ones in the background with a timeout of 7200000 ms and wait for the exit; do not poll. The full run is started detached (plan 11). Exit 8 or `VOID-host-suspend.txt`: void, repeat under a new directory. Any other non-zero exit is a failure under the E2E Hard Rule: diagnose it, fix the cause, never retry until green, never skip or weaken a test.
 
 **R4. Judging.** Green: `python3 $CHECK green <run> $BASE '<overrides>'`. Red: `python3 $CHECK red <run> '<json list of failing titles>'`, whose set must match exactly. `green` does not notice a project missing from the run, so also compare the total with the one the plan states. If a count here turns out wrong, find out why first; then correct this file in the same commit as the code and name the reason in the SUMMARY.
 
-**R5. Red proof.** One named product edit per mutation, in the working tree only, never committed or staged. All mutations of a spec may be in place at once, so one red run per spec is enough. Undo each with an edit or `git restore --worktree -- <file>`, then `git diff --quiet -- apps packages` must hold before the green run. A test that stays green because it asserts an absence or a default is a control, and the SUMMARY names it.
+**R5. Red proof.** One named product edit per mutation, in the working tree only, never committed or staged. Mutations may be in place together only when each failing test can fail for its own reason alone; where one edit would hide another, run them apart, with `--grep` on the titles concerned to keep it short. The SUMMARY names for every failing test the edit **and the assertion that failed** (line and message), not only the title: a test that fails in its preparation has proven nothing. Undo each with an edit or `git restore --worktree -- <file>`, then `git diff --quiet -- apps packages` must hold before the green run. A test that stays green because it asserts an absence or a default is a control, and the SUMMARY names it.
 
 **R6. Commits.** Small, conventional (`test(229-04): ...`), nothing pushed. Trailer, exactly:
 
@@ -50,7 +50,22 @@ Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_011oCVHX7M8xWqzMjcRMZokv
 ```
 
+Only plans 08 and 11 push, and only by R7.
+
 Stage files by name. Comments under `apps/`, `packages/`, `tests/` carry no history, plan numbers or decision ids.
+
+**R7. Evidence push** (plans 08 and 11 only). A branch with the full history starts no CI run, because `.planning/` exceeds the path limit. So:
+
+1. `git fetch origin main`; the tree outside `.planning/` is clean.
+2. With a temporary `GIT_INDEX_FILE`: `git read-tree HEAD`, `git rm -r -q --cached .planning`, `git write-tree`; then `git commit-tree` with `origin/main` as the only parent and the trailer of R6.
+3. Checks on that commit, all before the push:
+   - `git ls-tree <c> .planning` is empty, and `git diff --quiet <c> HEAD -- . ':(exclude).planning'` holds.
+   - Key files are an allowlist. `git ls-tree -r --name-only <c>`, filtered by `(^|/)\.env($|\.)|\.(pem|key|p12|pfx)$`, gives exactly `.env.example`, `apps/frontend/.env.example`, `apps/supabase/supabase/functions/.env.example`, `tests/tests/support/mock-oidc-cert.pem` and `tests/tests/support/mock-oidc-key.pem`. Any other match stops the push.
+   - No value of a local `.env` is in the lines the commit adds to `origin/main`. Compare in a script that prints **variable names only**, never a value, for each value of 12 or more characters that `.env.example` does not hold. Four names match on 2026-12-22 because the values are committed test constants or the CLI's public local key: `PUBLIC_IDENTITY_PROVIDER_TYPE`, `IDENTITY_PROVIDER_TYPE`, `PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `IDENTITY_PROVIDER_CLIENT_SECRET`. For these, `git grep -lF` must still find only test files. Any other name stops the push.
+4. Push to the plan's `refs/heads/ci-evidence/229-*` name, never forced. A repeat gets a new number.
+5. Read the runs of that SHA over GitHub's public REST API (`gh` is not signed in here). If none starts within ten minutes, find out why.
+
+**After a product or test change that comes later than the final run**, for example from Kalle's walk: CLOSE-01 is open again and owes a new full run and a new evidence branch.
 
 ---
 
@@ -62,14 +77,16 @@ Stage files by name. Comments under `apps/`, `packages/`, `tests/` carry no hist
 |------|-------|------------------------------|
 | 02 | scoped | `perm-missing-nominations`; `voter-results-redraw`; `a11y-smoke`; `analytics-default-standalone` |
 | 03 | scoped | contestant projects, by branch (see the plan) |
-| 04 | scoped, dev-seed tests, `assert:a11y-scan-wiring`, `assert:e2e-coverage-tags` | `perm-question-weights` (its chain holds `perm-org-matching` and `perm-content-pages`) |
-| 05 | as 04 | `contestant-identity-provider-matrix` (its chain holds `perm-small-ports`, `voter-research-hooks` and the identity-provider projects not run since the merge); `analytics-default-standalone`; `analytics-consent-free` |
-| 06 | as 04, `assert:video-webkit-wiring` | `perm-small-ports` (its chain holds every perm project the plan changes); `voter-nominations`; plus `voter-results-redraw` and `a11y-smoke` when product code changed |
-| 07 | scoped, `lint:workflows`, docs generation, format and links, the repository-gate tests | none: no app or spec change |
-| 08 | **the complete set** | the nine short projects not run since the merge; the visual container |
-| 09 | none new | the full run; CI on the evidence branch |
+| 04 | scoped, dev-seed tests, `assert:a11y-scan-wiring`, `assert:e2e-coverage-tags` | `perm-question-weights` (its chain holds `perm-content-pages`) |
+| 05 | scoped, the two asserts of 04 | `perm-org-matching` |
+| 06 | as 04, `yarn test:unit:tests` | `contestant-identity-provider-matrix` (its chain holds `perm-small-ports`, `voter-research-hooks` and the identity-provider projects not run since the merge); `analytics-default-standalone`; `analytics-consent-free` |
+| 07 | as 04, `assert:video-webkit-wiring` | `perm-small-ports` (its chain holds every perm project the plan changes); `voter-nominations`; plus `voter-results-redraw` and `a11y-smoke` when product code changed |
+| 08 | scoped, `lint:workflows`, docs generation, format and links, the repository-gate tests | none: no app or spec change. Early CI evidence |
+| 09 | scoped | none: no app or spec change |
+| 10 | **the complete set** | the ten projects not run since the merge; the visual container |
+| 11 | none new | the full run; CI on the final evidence branch |
 
-The complete set (plan 08 only): `yarn build`, `yarn lint:check`, `yarn format:check`, `yarn test:unit`, `yarn workspace @openvaa/frontend check`, `yarn lint:workflows`, docs links and generation, and the database gates plan 08 lists. If turbo drops `DENO_CERT` for the supabase workspace, run its lint and typecheck by hand with `DENO_CERT=/root/.ccr/ca-bundle.crt`, as in 223-15.
+The complete set (plan 10 only): `yarn build`, `yarn lint:check`, `yarn format:check`, `yarn test:unit`, `yarn workspace @openvaa/frontend check`, `yarn lint:workflows`, docs links and generation, and the database gates plan 10 lists. If turbo drops `DENO_CERT` for the supabase workspace, run its lint and typecheck by hand with `DENO_CERT=/root/.ccr/ca-bundle.crt`, as in 223-15.
 
 ---
 
@@ -85,13 +102,16 @@ Default run, without `@probe`. The last full run is `223-close-perm-closed-proje
 | Base v2.21 and 229-01 | `admin-questions` +101, `admin-a11y-scan` +22, `perm-question-drafts` 7+2, `admin-access` +2, `admin-contestants` +2, `admin-nomination-review` +1 | +137 | 1265 (listed 2026-12-22) |
 | 229-02 | `perm-missing-nominations` 2 to 4 | +2 | 1267 |
 | 229-03 | none planned; a test it adds is recorded and added here | 0 | 1267 |
-| 229-04 | `perm-content-pages` 6+2, `perm-question-weights` 7+2, `perm-org-matching` 3 to 15 | +29 | 1296 |
-| 229-05 | `perm-small-ports` 8+2, `voter-research-hooks` 8 | +18 | 1314 |
-| 229-06 | `perm-content-pages` 6 to 16, `perm-question-weights` 7 to 10, `perm-org-matching` 15 to 16, `perm-small-ports` 8 to 9, `perm-missing-nominations` 4 to 5, `perm-front-page` 12 to 14, `perm-question-video` 37 to 39, `perm-branding-editor` 15 to 16, `voter-nominations` 1 to 2 | +22 | **1336** |
+| 229-04 | `perm-content-pages` 6+2, `perm-question-weights` 7+2 | +17 | 1284 |
+| 229-05 | `perm-org-matching` 3 to 15 | +12 | 1296 |
+| 229-06 | `perm-small-ports` 8+2, `voter-research-hooks` 8 | +18 | 1314 |
+| 229-07 | `perm-content-pages` 6 to 16, `perm-question-weights` 7 to 10, `perm-org-matching` 15 to 17, `perm-small-ports` 8 to 9, `perm-missing-nominations` 4 to 5, `perm-front-page` 12 to 14, `perm-question-video` 37 to 39, `perm-branding-editor` 15 to 16, `voter-nominations` 1 to 2 | +23 | **1337** |
+
+Totals of the chain runs: 02 `perm-missing-nominations` 629; 04 `perm-question-weights` 739; 05 `perm-org-matching` 734; 06 `contestant-identity-provider-matrix` 1179; 07 `perm-small-ports` 783.
 
 "6+2" means six tests and one setup and one teardown.
 
-`229-expected-overrides.json` holds the final count of every project that `$BASE` lacks or whose count changes. With `$BASE` it sums to 1336 over 166 projects.
+`229-expected-overrides.json` holds the final count of every project that `$BASE` lacks or whose count changes. With `$BASE` it sums to 1337 over 166 projects.
 
 Outside the default run: `analytics-consent-free` 5 to 9 (run total 11), `analytics-default-standalone` 26 to 34 (run total 36), `perm-question-video-webkit` 37 to 39 (CI only).
 
@@ -116,39 +136,39 @@ The plan that adopts a test fills "Status" with the commit and the red and green
 | 225-5 | Delete and clear reset weights | same | 04 | |
 | 225-6 | A tampered weight is the default | same | 04 | |
 | 225-7 | `autoAdvance: true` with weights on | same | 04 | |
-| 226-1 | Off by default | `perm-results-preview.spec.ts`, project `perm-org-matching` | 04 | |
-| 226-2 | `numResults: 0` stays off | same | 04 | |
-| 226-3 | Latched opening, contents, no live region, re-rank | same | 04 | |
-| 226-4 | A weight change re-ranks | same | 04 | |
-| 226-5 | `contents: []` | same | 04 | |
-| 226-6 | Closed by default, lasting choice, clear | same | 04 | |
-| 226-7 | Candidate drawer without fetch or remount | same | 04 | |
-| 226-8 | Organization drawer, no members tab | same | 04 | |
-| 226-9 | View transitions | same | 04 | |
-| 226-10 | Re-rank animation and reduced motion | same | 04 | |
-| 226-11 | Axe, light and dark | same, **split into two tests** (light, dark) | 04 | |
+| 226-1 | Off by default | `perm-results-preview.spec.ts`, project `perm-org-matching` | 05 | |
+| 226-2 | `numResults: 0` stays off | same | 05 | |
+| 226-3 | Latched opening, contents, no live region, re-rank | same | 05 | |
+| 226-4 | A weight change re-ranks | same | 05 | |
+| 226-5 | `contents: []` | same | 05 | |
+| 226-6 | Closed by default, lasting choice, clear | same | 05 | |
+| 226-7 | Candidate drawer without fetch or remount | same | 05 | |
+| 226-8 | Organization drawer, no members tab | same | 05 | |
+| 226-9 | View transitions | same | 05 | |
+| 226-10 | Re-rank animation and reduced motion | same | 05 | |
+| 226-11 | Axe, light and dark | same, **split into two tests** (light, dark) | 05 | |
 | 227-el-1 | One election nominated: picker skipped; gains the election's name and info (D-06) | `perm-missing-nominations.spec.ts` | 02 | |
 | 227-el-2 | Few-candidates note on the picker, with its axe scan | same | 02 | |
-| 227-sp-1 | Nothing changes by default | `perm-small-ports.spec.ts` | 05 | |
-| 227-sp-2 | Euclidean score | same | 05 | |
-| 227-sp-3 | `directional` falls back to Manhattan | same | 05 | |
-| 227-sp-4 | Results warn on the candidate tab only | same | 05 | |
-| 227-sp-5 | Constituency picker announces few candidates | same | 05 | |
-| 227-sp-6 | Question number after the tag | same | 05 | |
-| 227-sp-7 | Pros and cons in the basic info | same | 05 | |
-| 227-sp-8 | Range labels | same | 05 | |
-| 228-1 | No parameters: nothing stored or sent | `voter-research-hooks.spec.ts` (also in `analytics-default-standalone`) | 05 | |
-| 228-2 | A condition applies and goes on event batches | same | 05 | |
-| 228-3 | Tracking id on event batches only | same | 05 | |
-| 228-4 | Both survive a reload | same | 05 | |
-| 228-5 | Unknown condition, malformed id | same | 05 | |
-| 228-6 | Survey link | same | 05 | |
-| 228-7 | Privacy page and axe | same | 05 | |
-| 228-8 | Preview events | same | 05 | |
-| 228-free-1 | Sensitive event: tracking id, no visit id | `voter-research-hooks-free.spec.ts`, project `analytics-consent-free` | 05 | |
-| 228-free-2 | Non-sensitive event: both | same | 05 | |
-| 228-free-3 | Pageview-only: neither | same | 05 | |
-| 228-free-4 | Preview entity event: tracking id, no visit id | same | 05 | |
+| 227-sp-1 | Nothing changes by default | `perm-small-ports.spec.ts` | 06 | |
+| 227-sp-2 | Euclidean score | same | 06 | |
+| 227-sp-3 | `directional` falls back to Manhattan | same | 06 | |
+| 227-sp-4 | Results warn on the candidate tab only | same | 06 | |
+| 227-sp-5 | Constituency picker announces few candidates | same | 06 | |
+| 227-sp-6 | Question number after the tag | same | 06 | |
+| 227-sp-7 | Pros and cons in the basic info | same | 06 | |
+| 227-sp-8 | Range labels | same | 06 | |
+| 228-1 | No parameters: nothing stored or sent | `voter-research-hooks.spec.ts` (also in `analytics-default-standalone`) | 06 | |
+| 228-2 | A condition applies and goes on event batches | same | 06 | |
+| 228-3 | Tracking id on event batches only | same | 06 | |
+| 228-4 | Both survive a reload | same | 06 | |
+| 228-5 | Unknown condition, malformed id | same | 06 | |
+| 228-6 | Survey link | same | 06 | |
+| 228-7 | Privacy page and axe | same | 06 | |
+| 228-8 | Preview events | same | 06 | |
+| 228-free-1 | Sensitive event: tracking id, no visit id | `voter-research-hooks-free.spec.ts`, project `analytics-consent-free` | 06 | |
+| 228-free-2 | Non-sensitive event: both | same | 06 | |
+| 228-free-3 | Pageview-only: neither | same | 06 | |
+| 228-free-4 | Preview entity event: tracking id, no visit id | same | 06 | |
 
 Sum: 6 + 7 + 11 + 2 + 8 + 8 + 4 = 46.
 
@@ -156,18 +176,18 @@ Sum: 6 + 7 + 11 + 2 + 8 + 8 + 4 = 46.
 
 ## Accessibility matrix (D-04, CLOSE-02)
 
-"have" = canonical before this phase. "adopted" = through D-02. **Bold** = added by plan 06, with the cell's test. Layout width does not depend on the colour scheme, so 320 px is asserted once unless a row says otherwise.
+"have" = canonical before this phase. "adopted" = through D-02. **Bold** = added by plan 07, with the cell's test. Layout width does not depend on the colour scheme, so 320 px is asserted once unless a row says otherwise.
 
 | Flow | Axe light | Axe dark | 320 px | Keyboard |
 |------|-----------|----------|--------|----------|
 | Front page | have (`a11y-smoke`, `perm-front-page`) | have | **front-page 320** | **front-page keyboard** |
 | Top bar | have, as part of each page | have | have with a video; **front-page 320** with a wide logo | **front-page keyboard** (walks the bar, presses Share, reads the status) |
 | About, Info, Intro | **3 scans** | **3 scans** | **content 320** | **content keyboard** |
-| Results with hero and ingress | **1 scan** | **1 scan** | **content 320** | have (`voter-journey`) |
+| Results with hero and ingress | **1 scan** | **1 scan** | **content 320** | **content keyboard** (switches a results tab and opens a card by key) |
 | Results with one election's name | adopted (el-1) asserts text; **elections dark 320** scans it | **elections dark 320** | **elections dark 320** | nothing to operate |
 | Video | have | **video dark** | have; **captions 200 %** | have |
 | Weights | **1 scan** | **1 scan** | **weights 320**, entity line included | adopted (225-1, 225-2) |
-| Live results | adopted (226-11) | adopted (226-11) | **preview 320**, drawer included | adopted (226-7) |
+| Live results | adopted (226-11) | adopted (226-11) | **preview 320**, drawer included | **preview keyboard**; adopted 226-7 opens the chip by click and covers only Escape and the returned focus |
 | Few-candidates notes, range labels | adopted | **small-ports dark 320**, **elections dark 320** | the same two | nothing to operate |
 | All nominations (shares `EntityCard`) | have | have | **nominations 320** | have |
 
@@ -179,12 +199,12 @@ Screenshots: every bold test attaches one, and the executor opens each and looks
 
 | Requirement | Behaviour | Type | Command | Plan |
 |-------------|-----------|------|---------|------|
-| CLOSE-01 | Whole suite green at the counts above | E2E | full run, `$CHECK green ... "$(cat $PH/229-expected-overrides.json)"`, total 1336 | 09 |
-| CLOSE-01 | Baselines from the pinned container | visual | `tests/scripts/visual-container.sh`; CI job `e2e-visual` | 08, 09 |
-| CLOSE-01 | 46 parked tests adopted | E2E | table above; no `throwaway/*.spec.ts` left | 02, 04, 05 |
-| CLOSE-02 | Matrix above | E2E | projects of plan 06 | 06 |
-| CLOSE-02 | iPhone and macOS Safari with VoiceOver | manual | `229-WALK.md`, **Kalle only** | 07 prepares |
-| CLOSE-03 | Settings, D-06 and D-07 documented; skills | document, unit | `eventCatalogue.test.ts`, docs generation leaves no diff, links | 02, 07 |
+| CLOSE-01 | Whole suite green at the counts above | E2E | full run, `$CHECK green ... "$(cat $PH/229-expected-overrides.json)"`, total 1337, bound to the final commit | 11 |
+| CLOSE-01 | Baselines from the pinned container | visual | `tests/scripts/visual-container.sh`; CI job `e2e-visual` | 10, 11 |
+| CLOSE-01 | 46 parked tests adopted | E2E | table above; no `throwaway/*.spec.ts` left | 02, 04, 05, 06 |
+| CLOSE-02 | Matrix above | E2E | projects of plan 07 | 07 |
+| CLOSE-02 | iPhone and macOS Safari with VoiceOver | manual | `229-WALK.md`, **Kalle only** | 09 prepares |
+| CLOSE-03 | Settings, D-06 and D-07 documented; skills | document, unit | `eventCatalogue.test.ts`, docs generation leaves no diff, links | 02, 08 |
 | D-06 | Name and info | unit, E2E | `layout.svelte.test.ts`; `perm-missing-nominations` | 02 |
 | D-07 | Outcomes and refusals | unit | `ShareAction.svelte.test.ts`, `src/lib/analytics` | 02 |
 | D-11 | A variant's `servedEntityTypes` replaces the stored map | unit | `settings.test.ts` | 02 |
@@ -196,7 +216,7 @@ Nothing to scaffold first. New datasets, fixtures and test ids are made by the p
 
 ## Manual only
 
-Everything in `229-WALK.md`. Android with TalkBack and Windows screen readers are not covered (D-12). Translations are machine-written and not reviewed (D-10).
+Everything in `229-WALK.md`, which goes to Kalle as soon as plan 09 is done, while plans 10 and 11 run. A product or test change that comes out of the walk reopens CLOSE-01 (see R7). The iPhone's share sheet needs a secure address and is checked after deployment. Android with TalkBack and Windows screen readers are not covered (D-12). Translations are machine-written and not reviewed (D-10).
 
 ## Validation sign-off
 
