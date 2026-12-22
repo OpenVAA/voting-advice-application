@@ -1713,7 +1713,6 @@ export type Database = {
         };
         Returns: string;
       };
-      create_test_data: { Args: Record<PropertyKey, never>; Returns: undefined };
       custom_access_token_hook: { Args: { p_event: Json }; Returns: Json };
       delete_storage_object: { Args: { p_bucket: string; p_file_path: string }; Returns: undefined };
       dismiss_contestant_notice: { Args: { p_project_id: string; p_request_id: string }; Returns: undefined };
@@ -1862,8 +1861,6 @@ export type Database = {
       invitation_code_status: { Args: { p_code: string; p_project_id: string }; Returns: string };
       invitation_link_release: { Args: { p_code?: string; p_email: string; p_project_id: string }; Returns: undefined };
       invitation_link_request: { Args: { p_code?: string; p_email?: string; p_project_id: string }; Returns: string };
-      invitation_link_witness: { Args: { p_id: string; p_outcome?: string }; Returns: string };
-      invitation_link_witness_open: { Args: Record<PropertyKey, never>; Returns: string };
       is_image: { Args: { p_val: Json }; Returns: boolean };
       is_localized_string: { Args: { p_val: Json }; Returns: boolean };
       is_valid_choice_id: { Args: { p_valid_choices: Json; p_value: Json }; Returns: boolean };
@@ -1904,7 +1901,6 @@ export type Database = {
         };
         Returns: Json;
       };
-      reset_role: { Args: Record<PropertyKey, never>; Returns: undefined };
       resolve_email_variables: {
         Args: { p_project_id: string; p_template_body?: string; p_template_subject?: string; p_user_ids: string[] };
         Returns: {
@@ -1936,9 +1932,6 @@ export type Database = {
         Args: { p_project_id: string; p_status: Database['public']['Enums']['project_status'] };
         Returns: undefined;
       };
-      set_test_grants: { Args: { p_user_id: string }; Returns: undefined };
-      set_test_retired_claim: { Args: { p_user_id: string; p_user_roles: Json }; Returns: undefined };
-      set_test_user: { Args: { p_role: string; p_user_grants?: Json; p_user_id?: string }; Returns: undefined };
       storage_path_can: {
         Args: {
           p_id: string;
@@ -1953,32 +1946,6 @@ export type Database = {
       support_ticket_claim_notification: { Args: { p_ticket_id: string }; Returns: Json };
       support_ticket_notification_failed: { Args: { p_ticket_id: string }; Returns: undefined };
       support_ticket_notification_sent: { Args: { p_ticket_id: string }; Returns: undefined };
-      test_backdate_version: { Args: { p_ids: string[]; p_table: string }; Returns: undefined };
-      test_entity_version: {
-        Args: { p_entity_id: string; p_entity_type: Database['public']['Enums']['entity_type'] };
-        Returns: string;
-      };
-      test_grants_claim: { Args: { p_user_id: string }; Returns: Json };
-      test_id: { Args: { entity_name: string }; Returns: string };
-      test_identity_registrations: {
-        Args: { p_user_ids: string[] };
-        Returns: {
-          entity_id: string;
-          entity_type: Database['public']['Enums']['entity_type'];
-        }[];
-      };
-      test_rls_digest: {
-        Args: Record<PropertyKey, never>;
-        Returns: {
-          digest: string;
-          tbl: string;
-        }[];
-      };
-      test_seed_fixture_grants: { Args: Record<PropertyKey, never>; Returns: number };
-      test_seed_identity_grants: { Args: { p_user_name: string }; Returns: number };
-      test_sqlstate_as: { Args: { p_sql: string; p_user: string }; Returns: string };
-      test_user_grants: { Args: { user_name: string }; Returns: Json };
-      test_user_id: { Args: { user_name: string }; Returns: string };
       update_entity_properties: {
         Args: {
           p_entity_id: string;
