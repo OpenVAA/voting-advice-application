@@ -1,0 +1,14 @@
+# id	branch	subject	pathspec...   (measured from the rename commit, slice 01)
+02	shared-packages	feat: the shared packages — per-project settings, locales, support categories and locale helpers	packages	:(exclude)packages/dev-seed	:(exclude)packages/supabase-types
+03	database	feat[db]: the tenancy schema — projects, domains, authority, settings, support tickets, pgTAP and generated types	apps/supabase/supabase/migrations	apps/supabase/supabase/migrations.manifest.json	apps/supabase/supabase/schema	apps/supabase/supabase/tests	packages/supabase-types	packages/dev-seed/src
+04	edge-functions	feat[db]: the Edge Functions — mail per project, central recovery and support notices	apps/supabase	:(exclude)apps/supabase/supabase/migrations	:(exclude)apps/supabase/supabase/migrations.manifest.json	:(exclude)apps/supabase/supabase/schema	:(exclude)apps/supabase/supabase/tests
+05	frontend-foundations	feat: the frontend's foundations — project resolution, adapters, sign-in, locales and analytics	apps/frontend/src/lib/server	apps/frontend/src/lib/api	apps/frontend/src/lib/auth	apps/frontend/src/lib/i18n	apps/frontend/src/lib/routes	apps/frontend/src/lib/analytics	apps/frontend/src/lib/clientErrors	apps/frontend/src/lib/utils	apps/frontend/src/lib/types	apps/frontend/src/lib/testing	apps/frontend/src/lib/_guards
+06	frontend-ui	feat: contexts, components, the support form and the downstream import surface	apps/frontend/src/lib	:(exclude)apps/frontend/src/lib/server	:(exclude)apps/frontend/src/lib/api	:(exclude)apps/frontend/src/lib/auth	:(exclude)apps/frontend/src/lib/i18n	:(exclude)apps/frontend/src/lib/routes	:(exclude)apps/frontend/src/lib/analytics	:(exclude)apps/frontend/src/lib/clientErrors	:(exclude)apps/frontend/src/lib/utils	:(exclude)apps/frontend/src/lib/types	:(exclude)apps/frontend/src/lib/testing	:(exclude)apps/frontend/src/lib/_guards
+07	frontend-routes	feat: the frontend routes — project-aware Admin pages, support, sign-in and the central bank-ID callback	apps/frontend/src/routes
+08	frontend-shell	chore: the frontend shell — hooks, build config, environment and messages	apps/frontend	:(exclude)apps/frontend/src/lib	:(exclude)apps/frontend/src/routes
+09	e2e-tests	test: the end-to-end suite — host mode, project isolation, support and the downstream fixture	tests
+10	docs	docs: the documentation site	apps/docs
+11	infra	feat: infrastructure — the wildcard tenant zone, bootstrap scripts, probes and the instance overlay guide	infra	instance
+12	root-config	chore: root tooling — CI, contract and scope checks, their tests and dependencies	.github	scripts	package.json	yarn.lock	.env.example	.prettierignore	packages/dev-seed/tests
+13	planning	docs[planning]: the v2.23 planning record and agent configuration	.planning	.claude	.agents	CLAUDE.md
+99	catch-all	CATCH-ALL must be empty	.
