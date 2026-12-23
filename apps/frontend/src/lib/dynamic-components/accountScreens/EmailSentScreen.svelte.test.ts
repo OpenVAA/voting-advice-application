@@ -16,7 +16,7 @@ vi.mock('#lib/contexts/component/index.ts', () => ({
   getComponentContext: () => ({ t: fakes.t, darkMode: false })
 }));
 
-// The app context is the Admin App's, so a support link the screen renders leads to an email.
+// The app context is the Admin App's, so the support control the screen renders opens the support form.
 vi.mock('#lib/contexts/app/index.ts', () => ({
   getAppContext: () => ({
     t: fakes.t,

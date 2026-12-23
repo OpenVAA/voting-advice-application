@@ -1,5 +1,5 @@
 import { staticSettings } from '@openvaa/app-shared';
-import { getDefaultLocale } from '#lib/i18n/index.ts';
+import { getDefaultLocale, getProjectLocales } from '#lib/i18n/index.ts';
 
 /**
  * The names of languages in the UI locale, as `localeName` gives them.
@@ -12,13 +12,13 @@ export function localeNames(codes: ReadonlyArray<string>, uiLocale: string): Rec
 }
 
 /**
- * The project's locales, the default first, which readiness requires every name to be written in.
- * @returns The locale codes of `staticSettings.supportedLocales`, the project's default locale (`getDefaultLocale()`) first.
+ * The locales the project offers, the project's default first and the others in pool order: the locales readiness requires every name to be written in and the question and category forms show.
+ * Read per call, so on a server it answers the requesting project's list.
+ * @returns The offered locale codes, the project's default first.
  */
 export function projectLocales(): Array<string> {
-  const codes = staticSettings.supportedLocales.map(({ code }) => code);
-  const defaultCode = getDefaultLocale();
-  return codes.includes(defaultCode) ? [defaultCode, ...codes.filter((code) => code !== defaultCode)] : codes;
+  const defaultLocale = getDefaultLocale();
+  return [defaultLocale, ...getProjectLocales().filter((locale) => locale !== defaultLocale)];
 }
 
 /**

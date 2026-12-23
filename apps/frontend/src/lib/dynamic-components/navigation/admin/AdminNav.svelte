@@ -3,7 +3,9 @@
 
 ### Dynamic component
 
-- Accesses the `AdminContext` in the future.
+- Accesses the `AdminContext`, `page.data.disabledFeatures`, `page.data.projectChoices` and `page.data.projectId`.
+- Leaves out the pages of a feature the project has disabled.
+- Draws a downstream's navigation entries and project selection from `virtual:openvaa/admin-extension-nav`, never from the pages module, so no downstream page is in the bundle of a page that shows the navigation. An entry's label, a key of the downstream's `ext.` namespace, is translated by `$extension`'s `t`.
 
 ### Properties
 
@@ -19,10 +21,15 @@
 -->
 
 <script lang="ts">
-  import { ADMIN_FEATURE_PAGES } from '#lib/admin/features.ts';
+  import { nav, ProjectSelection } from 'virtual:openvaa/admin-extension-nav';
+  import { getOfferedFeaturePages } from '#lib/admin/features.ts';
   import { getAdminContext } from '#lib/contexts/admin/index.ts';
   import { getLayoutContext } from '#lib/contexts/layout/index.ts';
+  import { pageProjectIdOrNull } from '#lib/contexts/utils/pageProject.ts';
   import { NavGroup, Navigation, NavItem } from '#lib/dynamic-components/navigation/index.ts';
+  import { t as translateExtension } from '#lib/extension/translate.ts';
+  import { ADMIN } from '#lib/routes/index.ts';
+  import { page } from '$app/state';
   import { LanguageSelection } from '../languages';
   import type { AdminNavProps } from './AdminNav.type';
 
@@ -34,16 +41,40 @@
   const { t, getRoute } = ctx;
   // `isAuthenticated` is a reactive accessor (CLAUDE.md Context Destructuring Rule); it MUST be read via ctx.X aliased through $derived, never destructured.
   const isAuthenticated = $derived(ctx.isAuthenticated);
+
+  // The protected load's choices, present only while a project selection is registered, and the request's project from the root load.
+  const projectChoices = $derived(page.data.projectChoices);
+  const currentProjectId = $derived(pageProjectIdOrNull());
+  // The URL names the project on the central host only; with a pinned project the Admin App's URLs carry none.
+  const urlNamesProject = $derived(page.params.project !== undefined);
+
+  /**
+   * The Admin home of a project, unprefixed by any locale: the link reloads the document, and the target project's locales may differ from this one's.
+   */
+  function hrefFor(projectId: string): string {
+    return urlNamesProject ? `${ADMIN}/${projectId}` : ADMIN;
+  }
 </script>
 
 <Navigation {onKeyboardFocusOut} {...restProps}>
   <NavItem onclick={navigation.close} icon="close" text={t('common.closeMenu')} class="pt-16" id="drawerCloseButton" />
 
   {#if isAuthenticated}
+    {#if ProjectSelection && projectChoices && currentProjectId}
+      <div class="pt-md px-16">
+        <ProjectSelection projects={projectChoices} {currentProjectId} {hrefFor} />
+      </div>
+    {/if}
     <NavGroup>
       <NavItem href={getRoute.current('AdminAppHome')} icon="home" text={t('adminApp.common.home')} />
-      {#each ADMIN_FEATURE_PAGES as feature (feature.route)}
+      {#each getOfferedFeaturePages(page.data.disabledFeatures) as feature (feature.route)}
         <NavItem href={getRoute.current(feature.route)} icon={feature.icon} text={t(feature.titleKey)} />
+      {/each}
+      {#each nav as entry (entry.page)}
+        <NavItem
+          href={getRoute.current({ route: 'AdminAppExtension', extPage: entry.page, extRest: '' })}
+          icon={entry.icon}
+          text={translateExtension(entry.label)} />
       {/each}
     </NavGroup>
   {:else}

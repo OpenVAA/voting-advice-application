@@ -4,7 +4,7 @@
  * The multi-text input is a part of `Input`, and it has a multilingual kind. Those are two different concerns and this file separates them:
  *
  *  - Cases 1-5 describe the value semantics of the row list — empty rows dropped, duplicates kept, order preserved, an absent value emitting an empty collection rather than a collection holding one empty string, and a single row behaving exactly like many. They pin behaviour, not implementation, so these five assertions must not be "adapted" to whatever a new implementation happens to do.
- *  - Cases 6-7 describe multilingual multi-text: one editable field per supported locale for each row, and rows that keep their order, empty entries included, across a locale switch.
+ *  - Cases 6-7 describe multilingual multi-text: one editable field per offered locale for each row, and rows that keep their order, empty entries included, across a locale switch.
  *
  * `mountSubject` below is the ONLY seam that names the component. Every `it()` body is independent of which component implements the multi-text kind — that is the whole point of routing the mount through one helper.
  *
@@ -164,7 +164,7 @@ describe('multi-text value semantics', () => {
 });
 
 describe('multi-text multilingual', () => {
-  it('renders one editable field per supported locale for each row and emits a per-locale value', () => {
+  it('renders one editable field per offered locale for each row and emits a per-locale value', () => {
     const emitted: Array<unknown> = [];
     mountSubject({
       label: 'Languages',

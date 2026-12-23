@@ -1,7 +1,7 @@
 <!--
 @component The banner an administrator sees on every page of an entity they act as: whose data they edit, the lock that holds for the entity's own users, where names and confirmation are edited, and the link back to the entity's page in the Admin App.
 
-The lock is read from `actAs.contestantLock`, never from the context's effective locks, which are lifted while an administrator acts as the entity. The banner offers no logout and changes no top-bar setting: Exit keeps the administrator's session.
+The lock is read from `actAs.contestantLock`, never from the context's effective locks, which are lifted while an administrator acts as the entity. The banner offers no logout and changes no top-bar setting: Exit keeps the administrator's session, and when the Admin App is on another host the banner says so, because signing out there does not end the session here.
 
 Render it only while `contestantCtx.actAs` is set.
 
@@ -70,7 +70,10 @@ Accesses `ContestantContext`.
   const exitHref = $derived.by(() => {
     const actAs = contestantCtx.actAs;
     if (!actAs) return undefined;
-    return getRoute.current({ route: 'AdminAppContestant', entityType: actAs.entityType, entityId: actAs.entityId });
+    const { entityType, entityId, adminApp } = actAs;
+    const route = { route: 'AdminAppContestant', entityType, entityId } as const;
+    if (!adminApp) return getRoute.current(route);
+    return `${adminApp.origin}${getRoute.current({ ...route, project: adminApp.project })}`;
   });
 </script>
 
@@ -83,6 +86,9 @@ Accesses `ContestantContext`.
     <p data-testid="contestant-act-as-lock" data-lock={lock}>{t(LOCK_MESSAGE[lock])}</p>
   {/if}
   <p>{t('contestantApp.actAs.names')}</p>
+  {#if contestantCtx.actAs?.adminApp}
+    <p data-testid="contestant-act-as-stays-signed-in">{t('contestantApp.actAs.staysSignedIn')}</p>
+  {/if}
   <Button
     href={exitHref}
     text={t('contestantApp.actAs.exit')}

@@ -25,7 +25,7 @@
 - Escape closes only the topmost open modal, the one shown last, whether it is opened inside another modal, beside it or above a drawer of `DrawerHost`: that one takes the Escape first, and the one under it closes on the next. The modal that takes an Escape cancels the key's default action, so the browser does not close the dialog under it as well.
 - A close the platform makes, such as a phone's back gesture, counts as a close, and `onClose` runs.
 - While `holdOpen` is up, Escape, a click on the backdrop and the dialog's `cancel` event close nothing, the close controls are `aria-disabled` so they read as unavailable, and a close the platform forces anyway opens the dialog again at once, with no callback. `closeModal` still closes it. Hold a modal only while something the user asked for in it runs, such as a sign-out, and lift the hold when that settles.
-- When opened, either the element defined by `autofocusId` or the first focusable descendant will be focused on. Note that if the contents of the moadl are long, it's recommended to use the `autofocusId` property and select an element that appears at the start of the dialog to focus. If this is not an interactive element, set `tabindex="-1"` for it.
+- When opened, either the element defined by `autofocusId` or the first focusable descendant will be focused on, unless the user has already moved focus inside the dialog. Note that if the contents of the modal are long, it's recommended to use the `autofocusId` property and select an element that appears at the start of the dialog to focus. If this is not an interactive element, set `tabindex="-1"` for it.
 - For more accessibility information, see [ARIA Dialog Pattern](https://www.w3.org/WAI/ARIA/apg/patterns/dialog-modal/#keyboardinteraction)
 
 ### Usage
@@ -124,6 +124,7 @@
   function handleClose(noCallbacks?: boolean) {
     modalContainer?.close();
     removeOpenDialog(modalContainer);
+    clearTimeout(initialFocusTimer);
     inTransition = true;
     isOpen = false;
     if (!noCallbacks) onClose?.();
@@ -139,6 +140,11 @@
     } else handleClose();
   }
 
+  /** The pending initial focus of an open, cleared when the modal closes or is destroyed. */
+  let initialFocusTimer: ReturnType<typeof setTimeout> | undefined;
+
+  $effect(() => () => clearTimeout(initialFocusTimer));
+
   function handleOpen(noCallbacks?: boolean) {
     if (modalContainer) {
       modalContainer.showModal();
@@ -147,8 +153,13 @@
     inTransition = false;
     isOpen = true;
     if (!noCallbacks) onOpen?.();
-    setTimeout(() => {
+    const focusedOnOpen = document.activeElement;
+    clearTimeout(initialFocusTimer);
+    initialFocusTimer = setTimeout(() => {
       if (!isOpen) return;
+      // Keep a focus the user has already moved inside the dialog.
+      const focused = document.activeElement;
+      if (focused !== focusedOnOpen && focused !== modalContainer && modalContainer?.contains(focused)) return;
       if (modalContainer) {
         if (autofocusId) {
           const el = modalContainer.querySelector(`#${autofocusId}`);

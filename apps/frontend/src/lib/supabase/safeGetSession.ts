@@ -24,7 +24,7 @@ export type SafeGetSessionHandle = {
 /**
  * Build `locals.safeGetSession` for one request: read the session with `getSession()`, then verify its access token with `getUser()`.
  *
- * `getSession()` runs on every call, so a session created later in the same request, as by a password login, is seen. The verification is memoised per access token until `endRequest` is called, so the hook's gate and the route's loader share one `getUser()` round trip. A verification that errors or throws is dropped from the memo, never reused as a success.
+ * `getSession()` runs on every call, so a session created later in the same request, as by a password login, is seen. The verification is memoised per access token until `endRequest` is called, so the hook's gate and the route's loader share one `getUser()` round trip. A verification that errors is kept, so that no two checks of a request disagree on whether the caller is signed in, and one that throws is dropped.
  *
  * `getUser()` takes no token, so auth-js holds its storage lock, stops warning about the session's unverified user and removes a revoked session. Called that way it verifies the token storage holds at that moment, and refreshes a token inside the expiry margin first. So the session is read again after the verification, and a user is paired only with a token storage held both before and after it. When a refresh replaced the token, the call verifies the new session instead.
  *
@@ -66,7 +66,7 @@ export function createSafeGetSession(supabase: SupabaseClient<SupabaseDatabase>)
     verifiedUsers.set(accessToken, verification);
     verification.then(
       (user) => {
-        if (!user || user === REPLACED) verifiedUsers.delete(accessToken);
+        if (user === REPLACED) verifiedUsers.delete(accessToken);
       },
       () => verifiedUsers.delete(accessToken)
     );

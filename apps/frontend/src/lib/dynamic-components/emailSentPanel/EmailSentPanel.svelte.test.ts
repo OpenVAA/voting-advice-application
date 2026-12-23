@@ -8,7 +8,7 @@
  * 1. **The count** — computed from the settlement time and the clock, right after a jump of the clock, started again by a new settlement.
  * 2. **The count's status** — nothing at first, `requested` on a press, `ready` when the count ends, and no change in between.
  * 3. **The body's sentences** — one first sentence per wording, naming the address in bold only when one was given, the address kept as text, and the sentence for a request asked again.
- * 3a. **Support and Send again** — the support sentence with its link after the hints, then the `resend` snippet when one is given.
+ * 3a. **Support and Send again** — the support sentence with its control after the hints, then the `resend` snippet when one is given.
  * 4. **The body's status region** — polite, empty at first, and holding one of two messages.
  *
  * `EmailSentResend` has a file of its own, `EmailSentResend.svelte.test.ts`.
@@ -18,6 +18,8 @@ import { createRawSnippet, flushSync, mount, unmount } from 'svelte';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { RESEND_WAIT_SECONDS } from '#lib/auth/entryFlow/index.ts';
 import type { Component } from 'svelte';
+
+const { openSupportModal } = vi.hoisted(() => ({ openSupportModal: { calls: new Array<unknown>() } }));
 
 const { fakeT } = vi.hoisted(() => {
   /** The first sentences that name an address, as the fake `t` writes them: their key, then the address in bold, as their translations hold it. */
@@ -42,10 +44,11 @@ vi.mock('#lib/contexts/component/index.ts', () => ({
   getComponentContext: () => ({ t: fakeT, darkMode: false })
 }));
 
-// The support sentence the body holds reads the app context for its link.
+// The support sentence the body holds reads the app context for its control.
 vi.mock('#lib/contexts/app/index.ts', () => ({
   getAppContext: () => ({
     appType: { current: 'contestant' },
+    openSupportModal: { current: (input: unknown) => openSupportModal.calls.push(input) },
     t: fakeT,
     getRoute: { current: (route: string) => `/route/${route}` },
     appSettings: {
@@ -399,7 +402,8 @@ describe('EmailSentPanel — the sentences', () => {
 });
 
 describe('EmailSentPanel — support and Send again', () => {
-  it('holds the support sentence after the hints, with the link to the support section of the Help page inside it', () => {
+  it('holds the support sentence after the hints, with a control inside it that opens the support form with the email-sent failure', () => {
+    openSupportModal.calls = [];
     const target = render(EmailSentPanel, { wording: 'signIn', email: 'someone@example.org', askedAgain: true });
 
     const sentence = target.querySelector<HTMLElement>(SUPPORT_SENTENCE);
@@ -407,9 +411,12 @@ describe('EmailSentPanel — support and Send again', () => {
     expect(sentence?.textContent?.trim()).toBe(
       'common.account.emailSent.support contestantApp.common.contactSupportLink'
     );
-    const links = sentence?.querySelectorAll('a');
-    expect(links).toHaveLength(1);
-    expect(links?.[0].getAttribute('href')).toBe('/route/ContestantAppHelp#support');
+    expect(sentence?.querySelectorAll('a')).toHaveLength(0);
+    const controls = sentence?.querySelectorAll<HTMLButtonElement>('button') ?? [];
+    expect(controls).toHaveLength(1);
+    expect(controls[0].getAttribute('type')).toBe('button');
+    controls[0].click();
+    expect(openSupportModal.calls).toEqual([{ failure: 'email-sent' }]);
     expect(follows(target.querySelector(ASKED_AGAIN), sentence)).toBe(true);
     expect(target.querySelector('[data-testid="contestant-contact-support"]')).toBeNull();
   });
@@ -432,7 +439,8 @@ describe('EmailSentPanel — support and Send again', () => {
     const target = render(EmailSentPanel, { wording: 'signIn', email: 'someone@example.org' });
 
     expect(target.querySelector(GIVEN_RESEND)).toBeNull();
-    expect(target.querySelector('button')).toBeNull();
+    // The support sentence's own control is the one button.
+    expect([...target.querySelectorAll('button')].filter((button) => !button.closest(SUPPORT_SENTENCE))).toEqual([]);
   });
 });
 

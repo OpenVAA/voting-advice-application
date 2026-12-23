@@ -57,6 +57,7 @@ export class AdminContextProvider implements AdminContext {
   readonly appSettings!: AppContext['appSettings'];
   readonly appCustomization!: AppContext['appCustomization'];
   readonly openFeedbackModal!: AppContext['openFeedbackModal'];
+  readonly openSupportModal!: AppContext['openSupportModal'];
   readonly locale!: AppContext['locale'];
   readonly locales!: AppContext['locales'];
   readonly darkMode!: AppContext['darkMode'];
@@ -153,6 +154,7 @@ export class AdminContextProvider implements AdminContext {
   ////////////////////////////////////////////////////////////////////
   // Wrappers for writer methods NB. Authentication is carried by the Supabase session cookie, not by these wrappers. They are arrow fields so they survive detach from the instance.
   // `updateQuestion` builds an admin writer for the single call it makes; the rest build a DataWriter the same way, and neither kind outlives the call it was built for.
+  // `abortJob` and `abortAllJobs` address the job endpoints under the page's `project` route param, read at the call, so in `single` mode, where the URL names no project, their URLs carry none.
   ////////////////////////////////////////////////////////////////////
 
   updateQuestion = (
@@ -161,24 +163,12 @@ export class AdminContextProvider implements AdminContext {
     return prepareAdminWriter().updateQuestion(opts);
   };
 
-  getActiveJobs = (opts: Parameters<DataWriter['getActiveJobs']>[0]): ReturnType<DataWriter['getActiveJobs']> => {
-    return prepareDataWriter().getActiveJobs(opts);
-  };
-
-  getPastJobs = (opts: Parameters<DataWriter['getPastJobs']>[0]): ReturnType<DataWriter['getPastJobs']> => {
-    return prepareDataWriter().getPastJobs(opts);
-  };
-
-  getJobProgress = (opts: Parameters<DataWriter['getJobProgress']>[0]): ReturnType<DataWriter['getJobProgress']> => {
-    return prepareDataWriter().getJobProgress(opts);
-  };
-
   abortJob = (opts: Parameters<DataWriter['abortJob']>[0]): ReturnType<DataWriter['abortJob']> => {
-    return prepareDataWriter().abortJob(opts);
+    return prepareDataWriter().abortJob({ ...opts, project: page.params.project });
   };
 
   abortAllJobs = (): ReturnType<DataWriter['abortAllJobs']> => {
-    return prepareDataWriter().abortAllJobs();
+    return prepareDataWriter().abortAllJobs({ project: page.params.project });
   };
 
   constructor() {

@@ -13,13 +13,18 @@ import type { RequestEvent } from '@sveltejs/kit';
  * 2. **The filter forwards ONLY those cookies.** A bare `sb-` prefix match would sweep in any future application cookie whose name happens to start with those three characters; the second group asserts the prefix is the whole storage key the client actually uses.
  */
 
+/** Serialize a cookie as its name and value alone. */
+function serialize(name: string, value: string): string {
+  return `${name}=${value}`;
+}
+
 /**
  * A minimal `RequestEvent` exposing only the cookie jar the adapter touches.
  * @returns The stub event and the `set` spy every assertion reads.
  */
 function eventWithCookieSpy() {
   const set = vi.fn();
-  const event = { cookies: { getAll: vi.fn(() => []), set } } as unknown as RequestEvent;
+  const event = { cookies: { getAll: vi.fn(() => []), set, serialize } } as unknown as RequestEvent;
   return { event, set };
 }
 
@@ -62,7 +67,7 @@ describe('createSupabaseCookieAdapter — the payload safety property is pinned,
 function eventWithCookieAndHeaderSpies() {
   const set = vi.fn();
   const setHeaders = vi.fn();
-  const event = { cookies: { getAll: vi.fn(() => []), set }, setHeaders } as unknown as RequestEvent;
+  const event = { cookies: { getAll: vi.fn(() => []), set, serialize }, setHeaders } as unknown as RequestEvent;
   return { event, set, setHeaders };
 }
 
@@ -106,6 +111,32 @@ describe('createSupabaseCookieAdapter — the cache headers that come with auth 
 
     expect(set).toHaveBeenCalledTimes(2);
     expect(setHeaders).not.toHaveBeenCalled();
+  });
+});
+
+describe('createSupabaseCookieAdapter — the written cookies reach a response SvelteKit did not make', () => {
+  it('appends the last write of each cookie and marks the response uncacheable', () => {
+    const { event } = eventWithCookieAndHeaderSpies();
+    const adapter = createSupabaseCookieAdapter(event);
+    adapter.setAll([
+      { name: 'sb-127-auth-token.0', value: 'first', options: {} },
+      { name: 'sb-127-auth-token.1', value: 'chunk-1', options: {} }
+    ]);
+    adapter.setAll([{ name: 'sb-127-auth-token.0', value: 'second', options: {} }]);
+
+    const response = new Response(null, { status: 404 });
+    adapter.appendWrittenCookies(response);
+
+    expect(response.headers.getSetCookie()).toEqual(['sb-127-auth-token.0=second', 'sb-127-auth-token.1=chunk-1']);
+    expect(response.headers.get('cache-control')).toBe('private, no-store');
+  });
+
+  it('leaves the response alone when no cookie was written', () => {
+    const response = new Response(null, { headers: { 'cache-control': 'public' } });
+    createSupabaseCookieAdapter(eventWithCookieAndHeaderSpies().event).appendWrittenCookies(response);
+
+    expect(response.headers.getSetCookie()).toEqual([]);
+    expect(response.headers.get('cache-control')).toBe('public');
   });
 });
 

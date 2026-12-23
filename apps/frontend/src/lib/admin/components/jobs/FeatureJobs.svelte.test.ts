@@ -78,6 +78,9 @@ class FakeJobStates {
 
 let jobs!: FakeJobStates;
 
+const pageState = vi.hoisted(() => ({ data: {} as Record<string, unknown> }));
+vi.mock('$app/state', () => ({ page: pageState }));
+
 const abortJob = vi.fn(async () => undefined);
 const abortAllJobs = vi.fn(async () => undefined);
 
@@ -108,6 +111,7 @@ let teardown: Array<() => void> = [];
 afterEach(() => {
   for (const fn of teardown.reverse()) fn();
   teardown = [];
+  pageState.data = {};
 });
 
 /**
@@ -161,5 +165,15 @@ describe('FeatureJobs.svelte link to the feature', () => {
     const link = target.querySelector<HTMLAnchorElement>('a[href="/admin/argument-condensation"]');
     expect(link?.textContent?.replace(/\s+/g, ' ').trim()).toBe('adminApp.jobs.goToFeature');
     await expectNoAxeViolations(target);
+  });
+
+  it('leaves the link out for a disabled feature, and keeps its past jobs', () => {
+    pageState.data = { disabledFeatures: ['llm'] };
+    const target = render(true);
+    jobs.add(job('past-1', 'completed'));
+    flushSync();
+
+    expect(target.querySelector('a')).toBeNull();
+    expect(target.querySelector('.badge')?.textContent?.trim()).toBe('1');
   });
 });

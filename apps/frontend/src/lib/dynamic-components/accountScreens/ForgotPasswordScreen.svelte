@@ -5,6 +5,7 @@
 - With a usable address the screen asks for a password-recovery link with the trimmed address, and opens the app's "email sent" page when the request has settled, whatever it settled as. Nothing about the address is looked up, and nothing of the request's answer is read: the screen shows the same to every visitor, whether or not the address has an account.
 - The one exception is a request the function refused because the caller has made more requests than its limit admits: the screen then stays, and the field shows a sentence naming the wait, in whole minutes rounded up, and takes focus. The refusal comes before the address is read, so it says nothing about the address.
 - The form is declared as a post although no server action answers it, so that a submit the screen's script did not catch could not write an address into the address bar. The main button needs the script, so it is natively disabled until the screen has mounted.
+- Below the form, a support button opens the support form with the password-reset failure.
 - The page's `email` search parameter fills the field once, when the screen is created, as the login screens' links pass the address typed there. Nothing is asked for until the main button is pressed.
 
 ### Properties
@@ -35,6 +36,7 @@
   import { EmailField } from '#lib/components/emailField/index.ts';
   import { HeadingGroup, PreHeading } from '#lib/components/headingGroup/index.ts';
   import { getComponentContext } from '#lib/contexts/component/index.ts';
+  import { ContactSupport } from '#lib/dynamic-components/contactSupport/index.ts';
   import { goto } from '$app/navigation';
   import { page } from '$app/state';
   import type { ForgotPasswordScreenProps } from './ForgotPasswordScreen.type';
@@ -105,6 +107,8 @@
       data-testid="forgot-password-email"
       errorTestId="forgot-password-email-error" />
   </form>
+
+  <ContactSupport action="form" failure="password-reset" variant="normal" class="mt-lg" />
 
   {#snippet primaryActions()}
     <Button

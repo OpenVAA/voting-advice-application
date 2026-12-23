@@ -1,7 +1,8 @@
 import type { FeedbackWriter } from '#lib/api/base/feedbackWriter.type.ts';
+import type { SupportOpenInput } from '#lib/support/supportOpenInput.ts';
 import type { ComponentContext } from '../component';
 import type { DataContext } from '../data';
-import type { ReactiveHandle } from '../utils/reactiveHandle.type';
+import type { ReactiveHandle, WritableHandle } from '../utils/reactiveHandle.type';
 import type { AppCustomization } from './appCustomization.type';
 import type { RouteBuilder } from './getRoute.svelte';
 import type { PopupState } from './popup';
@@ -25,10 +26,7 @@ export type AppContext = ComponentContext &
     /**
      * The application type we're using. Set this to the current type in the layout containing the app.
      */
-    appType: {
-      readonly current: AppType;
-      set(v: AppType): void;
-    };
+    appType: WritableHandle<AppType>;
     /**
      * App customization from `DataProvider`, exposed as a read-only rune handle. Read via `.current`.
      */
@@ -61,10 +59,11 @@ export type AppContext = ComponentContext &
     /**
      * Holds the function for opening the feedback modal, exposed as a writable rune handle.
      */
-    openFeedbackModal: {
-      readonly current: (() => void) | undefined;
-      set(v: (() => void) | undefined): void;
-    };
+    openFeedbackModal: WritableHandle<(() => void) | undefined>;
+    /**
+     * Holds the function for opening the support modal, exposed as a writable rune handle. The `SupportModal` the root layout mounts sets it on mount and clears it on unmount, so it is `undefined` where no dialog is mounted. Call it as `ctx.openSupportModal.current?.(input)`, passing the failure the user asks about, the entity the request is about and an address to prefill.
+     */
+    openSupportModal: WritableHandle<((input?: SupportOpenInput) => void) | undefined>;
     /**
      * Send feedback using the `FeedbackWriter` api.
      */

@@ -1,3 +1,4 @@
+import type { FeatureKeyword } from '@openvaa/app-shared';
 import type { IconName } from '#lib/components/icon/index.ts';
 import type { Route } from '#lib/routes/index.ts';
 import type { TranslationKey } from '#types/index.ts';
@@ -31,14 +32,40 @@ export const ADMIN_FEATURE: Record<AdminFeature, { route: Route }> = {
  */
 export const ADMIN_FEATURES = Object.keys(ADMIN_FEATURE) as ReadonlyArray<AdminFeature>;
 
+/** A page of one of the Admin App's features. */
+export type AdminFeaturePage = {
+  route: Route;
+  titleKey: TranslationKey;
+  icon: IconName;
+  /** The project feature the page needs. Unset for a page every project has. */
+  feature?: FeatureKeyword;
+};
+
 /**
  * The pages of the Admin App's features, in the order the navigation menu and the landing page list them.
  */
-export const ADMIN_FEATURE_PAGES: ReadonlyArray<{ route: Route; titleKey: TranslationKey; icon: IconName }> = [
+export const ADMIN_FEATURE_PAGES: ReadonlyArray<AdminFeaturePage> = [
   { route: 'AdminAppContestants', titleKey: 'adminApp.contestants.title', icon: 'list' },
   { route: 'AdminAppPendingTasks', titleKey: 'adminApp.pendingTasks.title', icon: 'list' },
+  { route: 'AdminAppSupport', titleKey: 'adminApp.support.title', icon: 'feedback' },
   { route: 'AdminAppQuestions', titleKey: 'adminApp.questions.title', icon: 'list' },
   { route: 'AdminAppJobs', titleKey: 'adminApp.jobs.title', icon: 'list' },
-  { route: 'AdminAppQuestionInfoGeneration', titleKey: 'adminApp.questionInfo.title', icon: 'create' },
-  { route: 'AdminAppArgumentCondensation', titleKey: 'adminApp.argumentCondensation.title', icon: 'create' }
+  { route: 'AdminAppQuestionInfoGeneration', titleKey: 'adminApp.questionInfo.title', icon: 'create', feature: 'llm' },
+  {
+    route: 'AdminAppArgumentCondensation',
+    titleKey: 'adminApp.argumentCondensation.title',
+    icon: 'create',
+    feature: 'llm'
+  }
 ];
+
+/**
+ * The entries of `ADMIN_FEATURE_PAGES` a project offers.
+ * @param disabledFeatures - The protected load's `disabledFeatures`: the feature keywords known to be disabled for the project. A keyword whose state could not be read is not among them, so its pages stay listed.
+ * @returns The pages that need no disabled feature, in the same order.
+ */
+export function getOfferedFeaturePages(
+  disabledFeatures: ReadonlyArray<FeatureKeyword> | undefined
+): ReadonlyArray<AdminFeaturePage> {
+  return ADMIN_FEATURE_PAGES.filter(({ feature }) => !feature || !disabledFeatures?.includes(feature));
+}

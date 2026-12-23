@@ -13,6 +13,8 @@ export type InvitationListProps = SvelteHTMLElements['div'] & {
   inviteInputId: string;
   /** The id of the read-only field that shows an issued registration code, so the page can move focus to it. */
   issuedCodeInputId: string;
+  /** The id of the visible sentence that says why no sign-in link can be made; while it is set, the buttons that send or copy one are disabled and described by it. */
+  noLinkReasonId?: string;
   /** The enhance callback of every form of the list. */
   submit: SubmitFunction;
 };

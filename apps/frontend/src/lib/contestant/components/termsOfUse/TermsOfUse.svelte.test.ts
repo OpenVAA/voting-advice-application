@@ -3,7 +3,7 @@
  *
  * What this file holds:
  *
- * 1. **Whether the section is shown** — the usage-data section is rendered when `trackEvents` is on and a provider is configured, and not when either is off. The visitor's own Global Privacy Control signal does not hide it, because the terms are the same statement to every user. The four cases are each other's controls.
+ * 1. **Whether the section is shown** — the usage-data section is rendered when `trackEvents` is on and analytics is active, and not when either is off. The visitor's own Global Privacy Control signal does not hide it, because the terms are the same statement to every user. The four cases are each other's controls.
  * 2. **Which text it shows** — the consent-gated text, which names the opt-out box, in mode `gated`, and the consent-free text, which names none, in mode `free`. The two cases are each other's controls.
  */
 

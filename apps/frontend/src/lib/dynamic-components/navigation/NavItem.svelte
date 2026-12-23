@@ -78,7 +78,7 @@ Accesses `LayoutContext`.
   );
 
   /**
-   * Handle a click: an item closed with a reason shows or hides it; any other item calls `onclick` and closes the menu when `autoCloseNav` is set.
+   * Handle a click: an item closed with a reason shows or hides it; any other item closes the menu when `autoCloseNav` is set, then calls `onclick`. The menu closes first so that its button holds focus when `onclick` opens a dialog, which returns focus there when it closes (WCAG 2.4.3).
    * @param event - The click.
    */
   function handleClick(event: MouseEvent): void {
@@ -86,8 +86,8 @@ Accesses `LayoutContext`.
       reasonShown = !reasonShown;
       return;
     }
-    if (onclick) onclick(event);
     if (autoCloseNav && navigation.close) navigation.close();
+    if (onclick) onclick(event);
   }
 </script>
 

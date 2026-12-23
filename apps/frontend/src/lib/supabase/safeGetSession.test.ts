@@ -189,19 +189,37 @@ describe('createSafeGetSession', () => {
     expect(getSession).toHaveBeenCalledTimes(4);
   });
 
-  it('returns nulls when verification errors, and verifies again on the next call', async () => {
+  it('returns nulls on every call of the request once verification errors, and verifies again after the request has ended', async () => {
     const session = sessionWith('token-a');
     const { supabase, getSession, getUser } = fakeClient(session);
     getUser
       .mockResolvedValueOnce({ data: { user: null }, error: new Error('invalid JWT') })
       .mockResolvedValueOnce(VERIFIED);
+    const { safeGetSession, endRequest } = createSafeGetSession(supabase);
+
+    expect(await safeGetSession()).toEqual({ session: null, user: null });
+    expect(await safeGetSession()).toEqual({ session: null, user: null });
+    expect(getUser).toHaveBeenCalledTimes(1);
+    // A failed verification returns before reading the session again.
+    expect(getSession).toHaveBeenCalledTimes(2);
+
+    endRequest();
+    expect(await safeGetSession()).toEqual({ session, user: USER });
+    expect(getUser).toHaveBeenCalledTimes(2);
+  });
+
+  it('verifies a new token in storage after the verification of the first one errored', async () => {
+    const { supabase, storage, getUser } = fakeClient(sessionWith('token-a'));
+    getUser
+      .mockResolvedValueOnce({ data: { user: null }, error: new Error('service unavailable') })
+      .mockResolvedValueOnce(VERIFIED);
     const { safeGetSession } = createSafeGetSession(supabase);
 
     expect(await safeGetSession()).toEqual({ session: null, user: null });
-    expect(await safeGetSession()).toEqual({ session, user: USER });
+    const signedIn = sessionWith('token-b');
+    storage.session = signedIn;
+    expect(await safeGetSession()).toEqual({ session: signedIn, user: USER });
     expect(getUser).toHaveBeenCalledTimes(2);
-    // A failed verification returns before reading the session again.
-    expect(getSession).toHaveBeenCalledTimes(3);
   });
 
   it('propagates a thrown verification and does not cache it', async () => {

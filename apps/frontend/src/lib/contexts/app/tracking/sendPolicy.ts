@@ -1,7 +1,7 @@
 /**
  * The browser's analytics send policy: which sends are allowed and which prompts are shown.
  *
- * Every rule is a pure function of its input. Nothing here reads a global; the caller passes in the projection the server sent, the Global Privacy Control signal, the `trackEvents` setting and the visitor's stored consent choice.
+ * Every rule is a pure function of its input. Nothing here reads a global; the caller passes in the projection that applies to the project, the Global Privacy Control signal, the `trackEvents` setting and the visitor's stored consent choice.
  */
 import { appOfRoute } from '#lib/analytics/appOfRoute.ts';
 import type { AnalyticsProjection } from '#lib/analytics/modes.ts';
@@ -18,7 +18,7 @@ export function consentPreferenceKey(routeId: string | null | undefined): Consen
 
 /** Everything the send policy decides on. */
 export type SendPolicyInput = {
-  /** What the server tells the browser about analytics. */
+  /** The projection the server sent, with the project's stored settings applied by `effectiveProjection`. */
   projection: AnalyticsProjection;
   /** Whether the browser sends the Global Privacy Control signal. */
   globalPrivacyControl: boolean;
@@ -39,7 +39,7 @@ export function isGlobalPrivacyControlSet(nav?: object): boolean {
   return nav !== undefined && 'globalPrivacyControl' in nav && nav.globalPrivacyControl === true;
 }
 
-/** The relay is usable when a provider is configured and the visitor has not sent Global Privacy Control. */
+/** The relay is usable when analytics is active (`projection.active`) and the visitor has not sent Global Privacy Control. */
 export function relayUsable(input: Pick<SendPolicyInput, 'projection' | 'globalPrivacyControl'>): boolean {
   return input.projection.active && !input.globalPrivacyControl;
 }

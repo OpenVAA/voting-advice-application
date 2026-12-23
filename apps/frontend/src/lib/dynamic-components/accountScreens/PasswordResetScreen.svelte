@@ -4,9 +4,9 @@
 - It asks for no current password. Whether it is shown at all is the page's server load's decision.
 - The address of the account is shown as text and handed to the password form, where a password manager reads it beside the new password.
 - The main button stands outside the form and submits it, so Enter in a field does the same as a press. It can always be pressed once the screen's script has loaded: a press with a password the form does not accept saves nothing, and the field says why.
-- A saved password leaves the user signed in and leads to the app's home, with the loads rerun. A failed save is reported as an alert, and the form stays with what was typed.
+- A saved password leaves the user signed in and leads to the app's home, with the loads rerun; a page with no project is left by a full load of the home's address. A failed save is reported as an alert, and the form stays with what was typed.
 - The form, the address and the save are the shared `PasswordSaveForm`.
-- Beside the main button, the app's support link: the Contestant App's Help page, an email in any other app.
+- Beside the main button, a support button that opens the support form with the password-reset code.
 
 ### Properties
 
@@ -30,10 +30,12 @@
 
 <script lang="ts">
   import { HeadingGroup, PreHeading } from '#lib/components/headingGroup/index.ts';
+  import { leaveByFullLoad } from '#lib/components/preventNavigation/navigationGuards.ts';
   import { getComponentContext } from '#lib/contexts/component/index.ts';
   import { ContactSupport } from '#lib/dynamic-components/contactSupport/index.ts';
   import { PasswordSaveForm } from '#lib/dynamic-components/passwordSaveForm/index.ts';
   import { goto } from '$app/navigation';
+  import { page } from '$app/state';
   import type { PasswordResetScreenProps } from './PasswordResetScreen.type';
 
   let { appName, email, setPassword, homeHref, testId }: PasswordResetScreenProps = $props();
@@ -41,7 +43,9 @@
   const { t } = getComponentContext();
 
   // The session is the one the password was saved on, and the loads of the page it leads to are run again over it.
+  // A page with no project is left by a full load: the i18n context takes the offered locales once, when the document starts, and those of such a page are the whole pool.
   function afterSave(): Promise<void> {
+    if (page.data.projectId === null) return leaveByFullLoad(homeHref);
     return goto(homeHref, { refreshAll: true });
   }
 </script>
@@ -63,6 +67,6 @@
   {/snippet}
 
   {#snippet secondaryAction()}
-    <ContactSupport variant="normal" />
+    <ContactSupport action="form" failure="password-reset" variant="normal" />
   {/snippet}
 </PasswordSaveForm>

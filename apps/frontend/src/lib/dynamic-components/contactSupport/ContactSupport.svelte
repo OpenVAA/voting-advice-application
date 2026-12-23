@@ -1,27 +1,28 @@
 <!--
-@component A block that leads the user to support: an optional lead-in and one button, or a sentence whose own words are the link. The button or the link leads to the support section of the Help page or opens an email to the support address.
+@component A block that leads the user to support: an optional lead-in and one button, or a sentence whose own words are the control. The button or the control leads to the support section of the Help page or opens the support form.
 
-The block builds no route into the pages of an entity, so it can be rendered on a page whose URL names none. Outside the Contestant App there is no Help page, so the block always leads to an email there.
+The block builds no route into the pages of an entity, so it can be rendered on a page whose URL names none. In the Contestant App, on a page whose route names an entity, the block hands that entity to the support form, and its link to the Help page carries it as `?entityType=&entityId=`. Outside the Contestant App there is no Help page, so the block always opens the support form there.
 
 ### Dynamic component
 
-Accesses `AppContext`. The app it is rendered in decides the Help page's link and the app named in the email's subject.
+Accesses `AppContext`. The app it is rendered in decides whether the Help page can be linked to and whether the route's entity is handed over.
 
 ### Properties
 
 - `children`: Optional lead-in rendered above the button, e.g. a sentence saying when to contact support. Not rendered with `sentence`.
-- `sentence`: The translation key of a sentence holding the placeholder `{contactSupportLink}`. With it the block is that sentence, one paragraph, with the link in place of the placeholder, and no button. The link’s words are `contestantApp.common.contactSupportLink`.
-- `action`: Where the button or the link leads in the Contestant App. Outside it the block always leads to an email. Default: `'help'`
+- `sentence`: The translation key of a sentence holding the placeholder `{contactSupportLink}`. With it the block is that sentence, one paragraph, with the control in place of the placeholder, and no button. The control's words are `contestantApp.common.contactSupportLink`.
+- `action`: Where the button or the control leads in the Contestant App. Outside it the block always opens the support form. Default: `'help'`
   - `'help'`: A link to the support section of the Help page.
-  - `'email'`: An email to the support address. The button opens it in a new tab.
+  - `'form'`: Opens the support form in its dialog.
+- `failure`: The code of the screen the form was opened from, sent in the support request's context.
 - `variant`: The variant of the button. Default: `'prominent'`
-- `icon`: The icon of the button, or `null` for a button with no icon. Default: `'help'` for the `'help'` action, `'feedback'` for the `'email'` action
+- `icon`: The icon of the button, or `null` for a button with no icon. Default: `'help'` for the `'help'` action, `'feedback'` for the `'form'` action
 - `iconPos`: The position of the icon in the button. Passed to the `Button`. Default: the `Button`’s own default for its variant
 - Any valid attributes of a `<div>` element, given to the paragraph with `sentence`.
 
 ### Settings
 
-- `admin.email`: The address the `'email'` action writes to.
+None of its own: the support form it opens writes to `admin.email` only in its fallback.
 
 ### Usage
 
@@ -30,19 +31,19 @@ Accesses `AppContext`. The app it is rendered in decides the Help page's link an
 <ContactSupport variant="main" icon={null}>
   <p>Contact support if you cannot find your profile.</p>
 </ContactSupport>
-<ContactSupport action="email" id={SUPPORT_ANCHOR} />
-<ContactSupport sentence="contestantApp.identityProvider.error.retry.support" />
+<ContactSupport action="form" failure="read-failure" variant="normal" />
+<ContactSupport sentence="contestantApp.identityProvider.error.retry.support" action="form" failure="identity-provider" />
 ```
 -->
 
 <script lang="ts">
-  import { getContestantAppName } from '#contestant/utils/contestantAppName.ts';
   import { Button } from '#lib/components/button/index.ts';
   import { getAppContext } from '#lib/contexts/app/index.ts';
+  import { supportEntityOf } from '#lib/support/supportOpenInput.ts';
   import { concatClass } from '#lib/utils/components.ts';
-  import { getEmailUrl } from '#lib/utils/email.ts';
   import { sanitizeHtml } from '#lib/utils/sanitize.ts';
   import { escapeHtml } from '#lib/utils/text/escapeHtml.ts';
+  import { page } from '$app/state';
   import { SUPPORT_ANCHOR } from './ContactSupport.type';
   import type { ContactSupportProps } from './ContactSupport.type';
 
@@ -50,11 +51,15 @@ Accesses `AppContext`. The app it is rendered in decides the Help page's link an
     children,
     sentence,
     action = 'help',
+    failure,
     variant = 'prominent',
     icon,
     iconPos,
     ...restProps
   }: ContactSupportProps = $props();
+
+  /** The attribute that marks the sentence's control, which the sanitiser keeps. */
+  const OPEN_ATTRIBUTE = 'data-support-open';
 
   // Spread onto the button, so that a caller that gives no position leaves the button its own default.
   const iconPosProps = $derived(iconPos === undefined ? {} : { iconPos });
@@ -68,49 +73,74 @@ Accesses `AppContext`. The app it is rendered in decides the Help page's link an
 
   // appType is a rune handle: its current value is read inside the derived.
   const inContestantApp = $derived(ctx.appType.current === 'contestant');
-  // There is no Help page outside the Contestant App, so the block leads to an email there.
-  const effectiveAction = $derived(inContestantApp ? action : 'email');
+  // There is no Help page outside the Contestant App, so the block opens the form there.
+  const effectiveAction = $derived(inContestantApp ? action : 'form');
+
+  // The route params are a hint the server checks: it keeps the entity only for an editor of it.
+  const entity = $derived(inContestantApp ? supportEntityOf(page.params.entityType, page.params.entityId) : undefined);
 
   ////////////////////////////////////////////////////////////////////
-  // Build the link
+  // The actions
   ////////////////////////////////////////////////////////////////////
 
-  // appSettings is a reactive accessor: read via ctx.appSettings inside the derived, never destructured.
-  const supportMailto = $derived(
-    getEmailUrl({
-      subject: t('contestantApp.help.supportEmailSubject', {
-        appName: inContestantApp
-          ? getContestantAppName({ appSettings: ctx.appSettings, t })
-          : t('adminApp.login.appSubtitle')
-      }),
-      to: ctx.appSettings.admin.email
-    })
-  );
+  const helpLink = $derived.by(() => {
+    if (!inContestantApp) return '';
+    const [path, search] = getRoute.current('ContestantAppHelp').split('?', 2);
+    const query = new URLSearchParams(search);
+    if (entity) {
+      query.set('entityType', entity.type);
+      query.set('entityId', entity.id);
+    }
+    const queryString = query.toString();
+    return `${path}${queryString ? `?${queryString}` : ''}#${SUPPORT_ANCHOR}`;
+  });
 
-  const helpLink = $derived(inContestantApp ? `${getRoute.current('ContestantAppHelp')}#${SUPPORT_ANCHOR}` : '');
+  /**
+   * Open the support form with the screen's code and the route's entity.
+   */
+  function openForm(): void {
+    ctx.openSupportModal.current?.({ failure, entity });
+  }
+
+  /**
+   * Open the support form on a press of the sentence's control. The sanitiser keeps no event handler, so the press is caught on the paragraph.
+   */
+  function openFromSentence(element: HTMLElement): () => void {
+    function onclick(event: MouseEvent): void {
+      if (!(event.target instanceof Element) || !event.target.closest(`button[${OPEN_ATTRIBUTE}]`)) return;
+      openForm();
+    }
+    element.addEventListener('click', onclick);
+    return () => element.removeEventListener('click', onclick);
+  }
 
   // A caller that gives no icon gets the action's own; `null` is a button with none.
-  const buttonIcon = $derived(icon === undefined ? (effectiveAction === 'email' ? 'feedback' : 'help') : icon);
+  const buttonIcon = $derived(icon === undefined ? (effectiveAction === 'form' ? 'feedback' : 'help') : icon);
 
-  // The link given to the sentence in place of its placeholder. The whole sentence is sanitised when rendered.
-  const contactSupportLink = $derived(
-    `<a href="${escapeHtml(effectiveAction === 'email' ? supportMailto : helpLink)}" class="underline">${escapeHtml(t('contestantApp.common.contactSupportLink'))}</a>`
-  );
+  // The control given to the sentence in place of its placeholder. The whole sentence is sanitised when rendered.
+  const contactSupportLink = $derived.by(() => {
+    const words = escapeHtml(t('contestantApp.common.contactSupportLink'));
+    return effectiveAction === 'form'
+      ? `<button type="button" class="underline" ${OPEN_ATTRIBUTE}="">${words}</button>`
+      : `<a href="${escapeHtml(helpLink)}" class="underline">${words}</a>`;
+  });
 </script>
 
 {#if sentence}
-  <p {...concatClass(restProps, 'text-center')}>{@html sanitizeHtml(t(sentence, { contactSupportLink }))}</p>
+  <p {...concatClass(restProps, 'text-center')} {@attach openFromSentence}>
+    {@html sanitizeHtml(t(sentence, { contactSupportLink }))}
+  </p>
 {:else}
   <div {...concatClass(restProps, 'flex w-full flex-col items-center gap-md')}>
     {@render children?.()}
-    {#if effectiveAction === 'email'}
+    {#if effectiveAction === 'form'}
       <Button
-        href={supportMailto}
+        type="button"
+        onclick={openForm}
         {variant}
-        target="_blank"
         icon={buttonIcon}
         {...iconPosProps}
-        text={t('contestantApp.common.contactSupport')}
+        text={t('support.contactSupport')}
         data-testid="contestant-contact-support" />
     {:else}
       <Button
@@ -118,7 +148,7 @@ Accesses `AppContext`. The app it is rendered in decides the Help page's link an
         {variant}
         icon={buttonIcon}
         {...iconPosProps}
-        text={t('contestantApp.common.contactSupport')}
+        text={t('support.contactSupport')}
         data-testid="contestant-contact-support" />
     {/if}
   </div>

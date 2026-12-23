@@ -90,6 +90,10 @@ type ButtonBaseElementProps = HTMLAttributes<HTMLElement> & {
   download?: unknown;
   /** Button-specific: the id of the form the button submits when it stands outside that form. */
   form?: string | null;
+  /** Button-specific: the name of the field a submit button adds to its form's data when it is pressed. */
+  name?: string | null;
+  /** Button-specific: the value of the field `name` names. */
+  value?: string | null;
   /** Button-specific: form action URL. */
   formaction?: string | null;
   /** Button-specific: skip form validation. */

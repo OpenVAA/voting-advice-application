@@ -1,5 +1,5 @@
 <!--
-@component Show a popup asking for user feedback.
+@component Show a popup asking for user feedback. The popup is named by the question it asks, with the app's name. After the feedback was sent or sending failed, its button closes it.
 
 ### Properties
 
@@ -30,6 +30,8 @@
     if (closeTimeout) clearTimeout(closeTimeout);
   });
 
+  const popupTitle = $derived(t('feedback.popupTitle', { appName: t('dynamic.appName') }));
+
   let canSubmit = $state(false);
   let status = $state<SendingStatus>('default');
   let alertRef: Alert;
@@ -41,6 +43,9 @@
       feedbackRef?.reset();
     }, CLOSE_DELAY);
   }
+  function close(): void {
+    alertRef?.closeAlert();
+  }
   function onSubmit(): void {
     if (canSubmit) {
       feedbackRef?.submit();
@@ -51,12 +56,13 @@
 </script>
 
 <!-- bind: keep — alertRef is plain let Alert; single ref read in onSent/onSubmit -->
-<Alert bind:this={alertRef} title={t('privacy.title')} data-testid="feedback-popup" {...restProps}>
+<Alert bind:this={alertRef} title={popupTitle} data-testid="feedback-popup" {...restProps}>
   <div class="justify-self-stretch">
-    <h3 class="mb-lg mt-0 text-center">{t('feedback.popupTitle')}</h3>
+    <h3 class="mb-lg mt-0 text-center">{popupTitle}</h3>
     <!-- bind: keep — Feedback.canSubmit/status are $bindable; bind:this single ref to feedbackRef -->
     <Feedback
       {onSent}
+      onCancel={close}
       bind:canSubmit
       bind:status
       bind:this={feedbackRef}
@@ -74,9 +80,11 @@
           ? t('feedback.sending')
           : status === 'sent'
             ? t('feedback.thanks')
-            : canSubmit
-              ? t('feedback.send')
-              : t('common.close')}
+            : status === 'error'
+              ? t('common.close')
+              : canSubmit
+                ? t('feedback.send')
+                : t('common.close')}
         class="min-w-full sm:min-w-[12rem]" />
     </div>
   {/snippet}

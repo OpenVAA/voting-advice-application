@@ -1,3 +1,4 @@
+import type { SupportTicketFailure } from '@openvaa/app-shared';
 import type { Snippet } from 'svelte';
 import type { SvelteHTMLElements } from 'svelte/elements';
 import type { ButtonProps } from '#lib/components/button/index.ts';
@@ -15,19 +16,23 @@ export type ContactSupportProps = SvelteHTMLElements['div'] & {
    */
   children?: Snippet;
   /**
-   * The translation key of a sentence holding the placeholder `{contactSupportLink}`. With it the block is that sentence, one paragraph carrying the other attributes, with the link to support in place of the placeholder, and no button.
+   * The translation key of a sentence holding the placeholder `{contactSupportLink}`. With it the block is that sentence, one paragraph carrying the other attributes, with the control that leads to support in place of the placeholder, and no button.
    */
   sentence?: TranslationKey;
   /**
-   * Where the button or the link leads in the Contestant App: `'help'` to the support section of the Help page, `'email'` to an email to the support address. Outside the Contestant App there is no Help page, and the block always leads to an email. @default 'help'
+   * Where the button or the control leads in the Contestant App: `'help'` to the support section of the Help page, `'form'` to the support form, opened in its dialog. Outside the Contestant App there is no Help page, and the block always opens the support form. @default 'help'
    */
-  action?: 'help' | 'email';
+  action?: 'help' | 'form';
+  /**
+   * The code of the screen the form was opened from, sent in the support request's context.
+   */
+  failure?: SupportTicketFailure;
   /**
    * The variant of the button. @default 'prominent'
    */
   variant?: ButtonProps['variant'];
   /**
-   * The icon of the button, or `null` for a button with no icon. @default 'help' for the `'help'` action, 'feedback' for the `'email'` action
+   * The icon of the button, or `null` for a button with no icon. @default 'help' for the `'help'` action, 'feedback' for the `'form'` action
    */
   icon?: IconName | null;
   /**
