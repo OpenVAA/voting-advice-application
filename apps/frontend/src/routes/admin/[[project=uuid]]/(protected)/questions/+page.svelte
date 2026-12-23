@@ -48,13 +48,14 @@ The project's question categories in stored order, each with its questions, thei
   import { ReorderSession } from '#lib/admin/questions/reorderSession.svelte.ts';
   import { scopeChoicesOf } from '#lib/admin/questions/scopeChoices.ts';
   import { projectLocaleNames, projectLocales } from '#lib/admin/utils/localeNames.ts';
+  import { postAction } from '#lib/admin/utils/postAction.ts';
   import { listHref } from '#lib/admin/utils/urlList.ts';
   import { Button } from '#lib/components/button/index.ts';
   import { createLiveAnnouncer } from '#lib/components/input/liveAnnouncer.svelte.ts';
   import { holdUnsavedNavigation } from '#lib/components/preventNavigation/index.ts';
   import { getAdminContext } from '#lib/contexts/admin/index.ts';
   import { getDefaultLocale, translate } from '#lib/i18n/index.ts';
-  import { applyAction, deserialize, enhance } from '$app/forms';
+  import { applyAction, enhance } from '$app/forms';
   import { goto, refreshAll } from '$app/navigation';
   import { page } from '$app/state';
   import type { AdminQuestionCategoryRow, AdminQuestionRow } from '@openvaa/app-shared';
@@ -66,7 +67,7 @@ The project's question categories in stored order, each with its questions, thei
   import type { AnswerTotal } from '#lib/api/adminWriter.ts';
   import type { HeldLeave } from '#lib/components/preventNavigation/index.ts';
   import type { TranslationKey } from '#types/index.ts';
-  import type { SubmitFunction } from '$app/forms';
+  import type { ActionResult, SubmitFunction } from '$app/forms';
   import type { PageData } from './$types';
 
   let { data }: { data: PageData } = $props();
@@ -157,9 +158,6 @@ The project's question categories in stored order, each with its questions, thei
     publishedHidden: 'adminApp.questions.publish.questionDoneHidden',
     unpublished: 'adminApp.questions.unpublish.questionDone'
   };
-
-  /** A form action's answer, as `deserialize` and `enhance` give it. */
-  type ActionResult = ReturnType<typeof deserialize>;
 
   /** The latest outcome, as the page banner or, for a refusal, the alert banner shows it; `stale` adds Reload questions to the alert. */
   let status = $state<{ text: string; error: boolean; stale?: boolean } | null>(null);
@@ -333,20 +331,8 @@ The project's question categories in stored order, each with its questions, thei
   async function confirmCategory(publish: boolean): Promise<string | void> {
     const pending = pendingCategory;
     if (!pending) return;
-    const body = new FormData();
-    body.set('id', pending.id);
-    body.set('draft', publish ? 'false' : 'true');
-    let result: ActionResult;
-    try {
-      const response = await fetch('?/setCategoryDraft', {
-        method: 'POST',
-        body,
-        headers: { 'x-sveltekit-action': 'true' }
-      });
-      result = deserialize(await response.text());
-    } catch {
-      return t('adminApp.questions.errors.writeFailed');
-    }
+    const result = await postAction('setCategoryDraft', { id: pending.id, draft: publish ? 'false' : 'true' });
+    if (!result) return t('adminApp.questions.errors.writeFailed');
     if (result.type !== 'success' || result.data?.type !== 'done') return refusalOf(result, pending.name);
     const count = Number(result.data.count);
     await refreshAll();
@@ -357,18 +343,6 @@ The project's question categories in stored order, each with its questions, thei
       : t('adminApp.questions.unpublish.categoryDone', { category: pending.name });
     status = { text: outcomeText(text, left), error: false };
     focusAfterDialog = left ? totalLine : undefined;
-  }
-
-  /** Post a form action through `fetch`, answering null when the request itself failed. */
-  async function postAction(action: string, fields: Record<string, string>): Promise<ActionResult | null> {
-    const body = new FormData();
-    for (const [key, value] of Object.entries(fields)) body.set(key, value);
-    try {
-      const response = await fetch(`?/${action}`, { method: 'POST', body, headers: { 'x-sveltekit-action': 'true' } });
-      return deserialize(await response.text());
-    } catch {
-      return null;
-    }
   }
 
   /** The heading of a category when it is listed, else the total line. */

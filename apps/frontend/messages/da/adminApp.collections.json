@@ -1,0 +1,114 @@
+{
+  "adminApp.collections": {
+    "list": {
+      "add": "Tilføj",
+      "import": "Importér",
+      "export": "Eksportér",
+      "searchPlaceholder": "Navn eller eksternt id",
+      "total": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=0": "Ingen rækker",
+            "count=1": "1 række",
+            "count=*": "{total} rækker"
+          }
+        }
+      ],
+      "empty": "Her er intet endnu.",
+      "noResults": "Intet matcher søgningen og filtrene.",
+      "loadFailed": "Listen kunne ikke indlæses. Genindlæs siden for at prøve igen.",
+      "imported": "Importen er gemt: {created} oprettet, {updated} opdateret.",
+      "exported": "Eksporterede {fileName}.",
+      "created": "Rækken er tilføjet.",
+      "deleted": "Rækken er slettet."
+    },
+    "editor": {
+      "save": "Gem",
+      "saveAgain": "Gem igen",
+      "saved": "Ændringerne er gemt.",
+      "delete": "Slet",
+      "deleteTitle": "Slet {name}?",
+      "writeFailed": "Ændringen kunne ikke gemmes. Genindlæs siden, og prøv igen.",
+      "inUse": "Den kan ikke slettes, så længe noget andet i projektet bruger den.",
+      "notFound": "Den findes ikke længere. Nogen kan have slettet den.",
+      "externalId": "Eksternt id",
+      "externalIdHint": "Bruges ved import og eksport. Det kan ikke ændres.",
+      "externalIdNewHint": "Bruges ved import og eksport og kan ikke ændres senere. Lad feltet være tomt for at få et lavet.",
+      "yes": "Ja",
+      "no": "Nej",
+      "notSet": "Ikke angivet",
+      "refusedValue": "En værdi blev afvist af databasen. Kontrollér felterne, og gem igen."
+    },
+    "errors": {
+      "missing": "Udfyld dette felt.",
+      "missingLanguage": "Skriv teksten på sproget: {language}.",
+      "tooLong": "Gør teksten kortere: højst {max} tegn.",
+      "invalid": "Værdien har ikke den rette form.",
+      "unknownReference": "Nogle af valgene hører ikke til dette projekt. Genindlæs siden, og vælg igen.",
+      "duplicateExternalId": "En anden række i projektet har allerede dette eksterne id."
+    },
+    "transfer": {
+      "exportTitle": "Eksportér til en fil",
+      "exportScope": "Filen indeholder alle projektets rækker, uanset hvad filtrene viser.",
+      "importTitle": "Importér fra en fil",
+      "importIntro": "Rækkerne matches med de gemte via eksternt id. En række med et nyt eksternt id oprettes; en matchende række opdateres. Tomme celler lader gemte værdier være uændrede, og intet slettes.",
+      "checking": "Filen sammenlignes med de gemte rækker…",
+      "checkFailed": "Filen kunne ikke kontrolleres mod de gemte rækker, og intet blev importeret. Prøv igen.",
+      "absent": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=0": "Alle gemte rækker er i filen.",
+            "count=1": "1 gemt række er ikke i filen. Den lades uændret: en import sletter aldrig.",
+            "count=*": "{count} gemte rækker er ikke i filen. De lades uændrede: en import sletter aldrig."
+          }
+        }
+      ],
+      "noChanges": "Filen svarer til de gemte rækker: en import af den ville ikke ændre noget.",
+      "serverCheckPending": "Filen kontrolleres mod de gemte rækker, når disse fejl er rettet.",
+      "reasonNothing": "Der er intet at importere: filen svarer til de gemte rækker.",
+      "stale": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=0": "Intet blev importeret: de gemte rækker ændrede sig efter kontrollen. Kontrollér filen igen for at se de aktuelle ændringer.",
+            "count=1": "Intet blev importeret: 1 af disse rækker ændrede sig efter kontrollen. Kontrollér filen igen for at se de aktuelle ændringer.",
+            "count=*": "Intet blev importeret: {count} af disse rækker ændrede sig efter kontrollen. Kontrollér filen igen for at se de aktuelle ændringer."
+          }
+        }
+      ],
+      "refusedInvalid": "Intet blev importeret: databasen afviste en værdi. Kontrollér filen igen for at se hvilke rækker.",
+      "refusedForbidden": "Intet blev importeret: du har ikke længere tilladelse til at redigere disse rækker.",
+      "created": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=0": "Ingen rækker oprettet",
+            "count=1": "1 række oprettet",
+            "count=*": "{count} rækker oprettet"
+          }
+        }
+      ],
+      "storedUnservedLocales": "De gemte rækker har også tekst på {languages}, som dette projekt ikke bruger. Den vises ikke her, og importen lader den være uændret.",
+      "notAnObject": "Filen er ikke en eksport fra denne app: indholdet er ikke et JSON-objekt.",
+      "unsupportedFormat": "Filen er ikke en eksport af disse rækker.",
+      "unknownKind": "Kolonnen kind angiver ikke en rækketype, som denne import tager imod.",
+      "cellNotAllowed": "En række af typen {kind} kan ikke have en værdi i denne kolonne.",
+      "refused": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "1 række",
+            "count=*": "{count} rækker"
+          }
+        }
+      ]
+    }
+  }
+}

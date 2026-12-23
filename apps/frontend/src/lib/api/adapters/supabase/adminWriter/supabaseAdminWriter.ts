@@ -37,8 +37,15 @@ import {
 import { z } from 'zod';
 import { generateCategoryExternalId, generateQuestionExternalId } from '#lib/admin/questions/externalId.ts';
 import { constants } from '#lib/utils/constants.ts';
-import { reportAnswerFailure, reportRpcFailure, rpcRefusalOf } from './adminRpcOutcome';
-import { pageOffset, PENDING_TASKS_PAGE_SIZE, SupabaseProjectAdminWriter } from './supabaseProjectAdminWriter';
+import {
+  isInvalidValue,
+  reportAnswerFailure,
+  reportRpcFailure,
+  rpcRefusalOf,
+  versionedWriteOutcome
+} from './adminRpcOutcome';
+import { SupabaseCollectionAdminWriter } from './supabaseCollectionAdminWriter';
+import { pageOffset, PENDING_TASKS_PAGE_SIZE } from './supabaseProjectAdminWriter';
 import { SUPABASE_PAGE_SIZE } from '../pageSize';
 import { removeUploadedEntityImages, uploadEntityImage as uploadEntityImageFile } from '../utils/entityImageUpload';
 import { mapRowToDb } from '../utils/mapRow';
@@ -91,7 +98,13 @@ import type { JobInfo, JobMessage, JobMessageParams, JobStatus } from '#lib/serv
 import type { TranslationKey } from '#lib/types/generated/translationKey.ts';
 import type { EntityImageTable } from '../utils/entityImageUpload';
 import type { ParseSource } from '../utils/parseOutcome.type';
-import type { AdminRpcRefusal, OutcomeRefusalKey, RefusalType } from './adminRpcOutcome';
+import type {
+  AdminRpcRefusal,
+  DeleteOutcome,
+  OutcomeRefusalKey,
+  RefusalType,
+  VersionedWriteOutcome
+} from './adminRpcOutcome';
 
 /**
  * The event name a malformed or absent `send-email` result is reported under.
@@ -170,10 +183,6 @@ export type AdminEntityChanges = {
   image?: StoredImage | null;
   confirmed?: boolean;
 };
-
-/** The outcome of a version-guarded write: saved with the row's new version, refused because the row changed since it was read, refused for the caller, or failed. */
-export type VersionedWriteOutcome =
-  { type: 'saved'; version: string } | { type: 'changed' } | { type: 'forbidden' } | { type: 'failure' };
 
 /** The outcome of an admin entity write, a {@link VersionedWriteOutcome}. */
 export type AdminEntityUpdateOutcome = VersionedWriteOutcome;
@@ -295,9 +304,6 @@ export type QuestionCategoryFields = AdminQuestionCategoryFields;
 /** The outcome of creating a question category: its id, or a refusal for the caller, or a failure. */
 export type CreateCategoryOutcome = { type: 'created'; id: string } | { type: 'forbidden' } | { type: 'failure' };
 
-/** The outcome of deleting a row. `not-found`: no such row is visible to the caller in this project. */
-export type DeleteOutcome = { type: 'deleted' } | { type: 'not-found' } | { type: 'forbidden' } | { type: 'failure' };
-
 /** The outcome of deleting a question category. `notEmpty`: questions still belong to it. */
 export type DeleteCategoryOutcome = DeleteOutcome | { type: 'notEmpty' };
 
@@ -400,9 +406,6 @@ export const QUESTION_FIELD_KEYS = [
   'sort_order'
 ] as const satisfies ReadonlyArray<keyof AdminQuestionFields>;
 
-/** The SQLSTATEs of a question value the database does not take: a trigger's own check (P0001), a check constraint (23514) and an argument check (22023). */
-const INVALID_QUESTION_CODES: ReadonlyArray<string> = ['P0001', '23514', '22023'];
-
 /** Every category row of a read, parsed as a whole. */
 const AdminQuestionCategoryRowsSchema = AdminQuestionCategoryRowSchema.array();
 
@@ -433,11 +436,11 @@ const ProjectNameRowSchema = z.strictObject({ name: z.string() });
  * - Question management: the draft-inclusive category and question reads, the answer counts, the version-guarded draft and category writes, category creation and the question and category deletes, and the reorder, which writes only the order keys of the rows that move; and for export and import, the full-column reads of every category and question, the external ids of the elections and constituencies, the project's name, the read-only answer-fit check and the one-transaction import
  * - The question editor: the question read with the editor's columns, the category list, the order key that places a new row last, question creation and the version-guarded question save
  *
- * The methods that administer projects and the support queue are inherited from {@link SupabaseProjectAdminWriter}.
+ * The methods over the rows of a described collection are inherited from {@link SupabaseCollectionAdminWriter}, and those that administer projects and the support queue from the class that one extends.
  *
  * TODO: Rename to something more descriptive (future requirement).
  */
-export class SupabaseAdminWriter extends SupabaseProjectAdminWriter {
+export class SupabaseAdminWriter extends SupabaseCollectionAdminWriter {
   /**
    * Whether the caller holds `permission` on this adapter's configured project, as the database's `user_can` answers it.
    *
@@ -1790,30 +1793,6 @@ function withoutImage<TRow extends { image: unknown }>({ image: _image, ...row }
 }
 
 /**
- * The outcome of a version-guarded table update: the version the row now holds, or the refusal its SQLSTATE names.
- * @param call - The table and operation, for the failure record.
- * @param error - The update's error.
- * @param data - The updated row's `updated_at`, or null when no row was updated.
- * @returns `saved`, `changed`, `forbidden` or a failure.
- */
-function versionedWriteOutcome(
-  call: string,
-  error: { code?: string } | null,
-  data: { updated_at: string } | null
-): VersionedWriteOutcome {
-  if (error) {
-    const refusal = rpcRefusalOf(error, ['rowChanged', 'forbidden']);
-    if (refusal.type !== 'changed') reportRpcFailure(call, error.code);
-    return refusal;
-  }
-  if (data == null) {
-    reportRpcFailure(call, 'no-row');
-    return { type: 'failure' };
-  }
-  return { type: 'saved', version: data.updated_at };
-}
-
-/**
  * The editable columns of a write, the keys present among `keys` alone.
  * @param keys - The columns the write may set.
  * @param fields - The columns given.
@@ -1845,18 +1824,13 @@ function questionColumns(fields: AdminQuestionFields): Omit<TablesUpdate<'questi
   };
 }
 
-/** Whether a question write was refused for a value the database does not take, told by its SQLSTATE alone. */
-function isInvalidQuestionWrite(error: { code?: string }): boolean {
-  return error.code !== undefined && INVALID_QUESTION_CODES.includes(error.code);
-}
-
 /** {@link rpcRefusalOf} for a question write, which answers `invalid` for a value the database does not take. */
 function questionWriteRefusalOf<TKey extends OutcomeRefusalKey>(
   error: { code?: string },
   accepted: ReadonlyArray<TKey>
 ): { type: RefusalType<TKey> } | { type: 'invalid' } | { type: 'failure' } {
   const refusal = rpcRefusalOf(error, accepted);
-  return refusal.type === 'failure' && isInvalidQuestionWrite(error) ? { type: 'invalid' } : refusal;
+  return refusal.type === 'failure' && isInvalidValue(error) ? { type: 'invalid' } : refusal;
 }
 
 /** The fields a candidate and an organization row share, as the admin page edits them. */

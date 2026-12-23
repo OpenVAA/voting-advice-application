@@ -1,0 +1,114 @@
+{
+  "adminApp.collections": {
+    "list": {
+      "add": "Add",
+      "import": "Import",
+      "export": "Export",
+      "searchPlaceholder": "Name or external id",
+      "total": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=0": "No rows",
+            "count=1": "1 row",
+            "count=*": "{total} rows"
+          }
+        }
+      ],
+      "empty": "There is nothing here yet.",
+      "noResults": "Nothing matches the search and filters.",
+      "loadFailed": "The list could not be loaded. Reload the page to try again.",
+      "imported": "Import saved: {created} created, {updated} updated.",
+      "exported": "Exported {fileName}.",
+      "created": "The row was added.",
+      "deleted": "The row was deleted."
+    },
+    "editor": {
+      "save": "Save",
+      "saveAgain": "Save again",
+      "saved": "Changes saved.",
+      "delete": "Delete",
+      "deleteTitle": "Delete {name}?",
+      "writeFailed": "The change could not be saved. Reload the page and try again.",
+      "inUse": "It cannot be deleted while something else in the project uses it.",
+      "notFound": "It no longer exists. Someone may have deleted it.",
+      "externalId": "External id",
+      "externalIdHint": "Used by imports and exports. It cannot be changed.",
+      "externalIdNewHint": "Used by imports and exports, and cannot be changed later. Leave it empty to have one made.",
+      "yes": "Yes",
+      "no": "No",
+      "notSet": "Not set",
+      "refusedValue": "The database refused a value. Check the fields and save again."
+    },
+    "errors": {
+      "missing": "Fill in this field.",
+      "missingLanguage": "Write the text in {language}.",
+      "tooLong": "Shorten the text: at most {max} characters.",
+      "invalid": "The value is not in the right form.",
+      "unknownReference": "Some of the choices are not in this project. Reload the page and choose again.",
+      "duplicateExternalId": "Another row of the project already has this external id."
+    },
+    "transfer": {
+      "exportTitle": "Export to a file",
+      "exportScope": "The file holds every row of the project, whatever the filters show.",
+      "importTitle": "Import from a file",
+      "importIntro": "Rows are matched to the stored ones by external id. A row with a new external id is created; a matching row is updated. Empty cells leave stored values unchanged, and nothing is deleted.",
+      "checking": "Comparing the file with the stored rows…",
+      "checkFailed": "The file could not be checked against the stored rows, and nothing was imported. Try again.",
+      "absent": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=0": "Every stored row is in the file.",
+            "count=1": "1 stored row is not in the file. It is left unchanged: an import never deletes.",
+            "count=*": "{count} stored rows are not in the file. They are left unchanged: an import never deletes."
+          }
+        }
+      ],
+      "noChanges": "The file matches the stored rows: importing it would change nothing.",
+      "serverCheckPending": "The file is checked against the stored rows once these errors are fixed.",
+      "reasonNothing": "There is nothing to import: the file matches the stored rows.",
+      "stale": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=0": "Nothing was imported: the stored rows changed after the check. Check the file again to see the current changes.",
+            "count=1": "Nothing was imported: 1 of these rows changed after the check. Check the file again to see the current changes.",
+            "count=*": "Nothing was imported: {count} of these rows changed after the check. Check the file again to see the current changes."
+          }
+        }
+      ],
+      "refusedInvalid": "Nothing was imported: the database refused a value. Check the file again to see which rows.",
+      "refusedForbidden": "Nothing was imported: you no longer have permission to edit these rows.",
+      "created": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=0": "No rows created",
+            "count=1": "1 row created",
+            "count=*": "{count} rows created"
+          }
+        }
+      ],
+      "storedUnservedLocales": "The stored rows also have text in {languages}, which this project does not use. It is not shown here, and importing keeps it unchanged.",
+      "notAnObject": "The file is not an export of this app: its content is not a JSON object.",
+      "unsupportedFormat": "The file is not an export of these rows.",
+      "unknownKind": "The kind column does not name a kind of row this import takes.",
+      "cellNotAllowed": "A row of the kind {kind} cannot have a value in this column.",
+      "refused": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "1 row",
+            "count=*": "{count} rows"
+          }
+        }
+      ]
+    }
+  }
+}

@@ -43,7 +43,7 @@ export const ConfirmedIdsSchema = z.array(z.string()).max(IMPORT_MAX_ITEMS);
  * The stored rows that keep an export from being written, once each per code. An omitted image is not one of them.
  * @param format - The interchange format.
  * @param issues - The issues of reading the stored rows into a document.
- * @param rows - The stored rows by the document key of their collection, in the order they were read.
+ * @param rows - The stored rows by the name of their collection, in the order they were read.
  * @returns The rows, each named by its id.
  */
 export function refusedRowsOf(
@@ -51,14 +51,14 @@ export function refusedRowsOf(
   issues: ReadonlyArray<InterchangeIssue>,
   rows: Readonly<Record<string, ReadonlyArray<{ id: string }>>>
 ): Array<RefusedRow> {
-  const kinds = new Map(collectionsOf(format).map(([, { key, kind }]) => [key, kind]));
+  const kinds = new Map<string, string>(collectionsOf(format).map(([name, { kind }]) => [name, kind]));
   const items = new Map<string, RefusedRow>();
   for (const { code, path } of issues) {
     if (code === 'image_omitted') continue;
-    const [key, index] = path;
-    if (typeof key !== 'string' || typeof index !== 'number') continue;
-    const kind = kinds.get(key);
-    const id = rows[key]?.[index]?.id;
+    const [name, index] = path;
+    if (typeof name !== 'string' || typeof index !== 'number') continue;
+    const kind = kinds.get(name);
+    const id = rows[name]?.[index]?.id;
     if (kind && id) items.set(`${kind}:${id}:${code}`, { kind, id, code });
   }
   return [...items.values()];

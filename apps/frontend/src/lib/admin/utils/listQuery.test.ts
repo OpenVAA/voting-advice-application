@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { choiceKey, defineListQuery, flagKey, pageKey, searchKey, uuidKey } from './listQuery';
+import { choiceKey, defineListQuery, flagKey, pageKey, searchKey, sortKey, uuidKey } from './listQuery';
 
 const ID = '0189a1f0-0000-7000-8000-00000000000a';
 
@@ -33,5 +33,20 @@ describe('defineListQuery', () => {
     expect(QUERY.serialize({ tab: 'one', state: null, q: '', page: 1 })).toBe('?');
     expect(QUERY.href('/admin/list', { page: 1 })).toBe('/admin/list');
     expect(QUERY.href('/admin/list', { page: 2 })).toBe('/admin/list?page=2');
+  });
+});
+
+describe('sortKey', () => {
+  const query = defineListQuery({ sort: sortKey(['name', 'seats']) });
+
+  it('reads a column in either direction, and writes it back', () => {
+    expect(query.parse(new URLSearchParams('sort=name'))).toEqual({ sort: { column: 'name', direction: 'ascending' } });
+    const descending = { sort: { column: 'seats', direction: 'descending' } } as const;
+    expect(query.parse(new URLSearchParams('sort=-seats'))).toEqual(descending);
+    expect(query.serialize(descending)).toBe('?sort=-seats');
+  });
+
+  it('drops a column the list cannot be sorted by', () => {
+    expect(query.parse(new URLSearchParams('sort=id'))).toEqual({});
   });
 });

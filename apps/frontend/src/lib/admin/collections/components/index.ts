@@ -1,0 +1,4 @@
+export { default as CollectionEditor } from './CollectionEditor.svelte';
+export * from './CollectionEditor.type';
+export { default as CollectionPage } from './CollectionPage.svelte';
+export * from './CollectionPage.type';

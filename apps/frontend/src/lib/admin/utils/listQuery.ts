@@ -161,6 +161,26 @@ export function searchKey(): ListKey<string> {
   return { default: undefined, parse: searchParam, format: (value) => value };
 }
 
+/** The order of a list: the column it is sorted by, and the direction. */
+export type ListSort<TColumn extends string = string> = { column: TColumn; direction: 'ascending' | 'descending' };
+
+/**
+ * A key of the order of a list, written as the column alone, or after a `-` when descending; not set for the list's own order.
+ * @param columns - The columns the list can be sorted by.
+ * @returns The key.
+ */
+export function sortKey<TColumn extends string>(columns: ReadonlyArray<TColumn>): ListKey<ListSort<TColumn>> {
+  return {
+    default: undefined,
+    parse(value) {
+      const descending = value.startsWith('-');
+      const column = columns.find((candidate) => candidate === (descending ? value.slice(1) : value));
+      return column && { column, direction: descending ? 'descending' : 'ascending' };
+    },
+    format: ({ column, direction }) => (direction === 'descending' ? `-${column}` : column)
+  };
+}
+
 /**
  * A key of a page number, from 1 up to the highest the server reads.
  * @returns The key.

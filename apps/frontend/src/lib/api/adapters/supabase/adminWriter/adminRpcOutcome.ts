@@ -13,6 +13,16 @@ const ADMIN_RPC_FAILURE_MESSAGE = 'An admin contestant write did not complete.';
 /** The refusals every admin write RPC can answer besides its own. */
 export type AdminRpcRefusal = { type: 'forbidden' } | { type: 'invalid' } | { type: 'failure' };
 
+/** The outcome of a version-guarded write: saved with the row's new version, refused because the row changed since it was read, refused for the caller, or failed. */
+export type VersionedWriteOutcome =
+  { type: 'saved'; version: string } | { type: 'changed' } | { type: 'forbidden' } | { type: 'failure' };
+
+/** The outcome of deleting a row. `not-found`: no such row is visible to the caller in this project. */
+export type DeleteOutcome = { type: 'deleted' } | { type: 'not-found' } | { type: 'forbidden' } | { type: 'failure' };
+
+/** The SQLSTATEs of a value the database does not take: a trigger's own check (P0001), a check constraint (23514) and an argument check (22023). */
+const INVALID_VALUE_CODES: ReadonlyArray<string> = ['P0001', '23514', '22023'];
+
 /** The outcome type each database refusal an admin write tells apart is answered with. */
 const REFUSAL_OUTCOMES = {
   rowChanged: 'changed',
@@ -60,4 +70,33 @@ export function reportRpcFailure(call: string, code: string | undefined): void {
  */
 export function reportAnswerFailure(call: string, error: z.ZodError): { type: 'failure' } {
   return reportAnswerMismatch(ADMIN_ANSWER_PARSE_FAILURE_MESSAGE, call, error);
+}
+
+/**
+ * The outcome of a version-guarded table update: the version the row now holds, or the refusal its SQLSTATE names.
+ * @param call - The table and operation, for the failure record.
+ * @param error - The update's error.
+ * @param data - The updated row's `updated_at`, or null when no row was updated.
+ * @returns `saved`, `changed`, `forbidden` or a failure.
+ */
+export function versionedWriteOutcome(
+  call: string,
+  error: { code?: string } | null,
+  data: { updated_at: string } | null
+): VersionedWriteOutcome {
+  if (error) {
+    const refusal = rpcRefusalOf(error, ['rowChanged', 'forbidden']);
+    if (refusal.type !== 'changed') reportRpcFailure(call, error.code);
+    return refusal;
+  }
+  if (data == null) {
+    reportRpcFailure(call, 'no-row');
+    return { type: 'failure' };
+  }
+  return { type: 'saved', version: data.updated_at };
+}
+
+/** Whether a write was refused for a value the database does not take, told by its SQLSTATE alone. */
+export function isInvalidValue(error: { code?: string }): boolean {
+  return error.code !== undefined && INVALID_VALUE_CODES.includes(error.code);
 }

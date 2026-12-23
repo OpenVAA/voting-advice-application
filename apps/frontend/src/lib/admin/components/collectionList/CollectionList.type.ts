@@ -4,7 +4,7 @@ import type { FilterBarProps } from '../filterBar';
 import type { AdminTableProps } from '../table';
 
 export type CollectionListProps<TRow> = Omit<SvelteHTMLElements['div'], 'children'> &
-  Pick<AdminTableProps<TRow>, 'rowId' | 'columns' | 'caption' | 'regionLabel' | 'selection'> & {
+  Pick<AdminTableProps<TRow>, 'rowId' | 'columns' | 'caption' | 'regionLabel' | 'selection' | 'sort'> & {
     /**
      * The start of the `data-testid`s of the list's parts.
      */

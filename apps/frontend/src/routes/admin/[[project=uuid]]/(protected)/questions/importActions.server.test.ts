@@ -243,6 +243,15 @@ describe('exportQuestions', () => {
     expect(await post('exportQuestions')).toMatchObject({ type: 'exported', projectName: null });
   });
 
+  it('names a category that refuses the export', async () => {
+    const category = { ...CATEGORY, election_ids: ['x'] };
+    mocks.writer.listQuestionInterchangeRows.mockResolvedValue(rowsRead(QUESTIONS, [category as typeof CATEGORY]));
+    expect(await post('exportQuestions')).toMatchObject({
+      status: 422,
+      data: { type: 'refusedRows', items: [{ kind: 'category', id: CATEGORY_ID, code: 'unresolved_reference' }] }
+    });
+  });
+
   it('refuses the whole export, naming the rows, when a row has no external id or an unmapped scope id', async () => {
     mocks.writer.listQuestionInterchangeRows.mockResolvedValue(
       rowsRead([TEXT, { ...LIKERT, external_id: null }, { ...DRAFT, constituency_ids: ['x'] }])

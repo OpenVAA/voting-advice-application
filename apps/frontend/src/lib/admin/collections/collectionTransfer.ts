@@ -1,0 +1,108 @@
+import { planImport } from './import/planImport';
+import type { InterchangeFormat } from '@openvaa/app-shared';
+import type { TranslationKey } from '#types/index.ts';
+import type { AdminCollection } from './collectionDescription';
+import type { TransferDescription, TransferTexts } from './import/importDescription.type';
+import type { CheckedReply } from './import/importPlan.type';
+import type { ImportRules } from './import/planImport';
+
+/** What the export and import of described collections is made from. */
+export type CollectionTransferInput = {
+  format: InterchangeFormat;
+  /** The description of every collection of the format. */
+  collections: ReadonlyArray<AdminCollection>;
+  /** What the file's name says it holds, in lower-case ASCII. */
+  fileSlug: string;
+  /** The rules the collections add to the planner's. */
+  rules?: ImportRules;
+  /** The words that differ from the generic ones, such as those of the rules' own issues. */
+  texts?: Partial<Omit<TransferTexts, 'sentences' | 'kinds' | 'fieldLabel'>>;
+};
+
+/** The description of the export and import of described collections, with what the server needs to serve it. */
+export type CollectionTransfer = TransferDescription<Pick<CheckedReply, 'stored'>> & {
+  collections: ReadonlyArray<AdminCollection>;
+};
+
+/** The labels of the fields every collection has. */
+const SHARED_FIELDS: Readonly<Record<string, TranslationKey>> = {
+  external_id: 'adminApp.collections.editor.externalId',
+  sort_order: 'adminApp.import.changes.fields.sortOrder',
+  color: 'adminApp.import.changes.fields.color',
+  custom_data: 'adminApp.import.changes.fields.customData'
+};
+
+/** The generic sentences of the dialogs. */
+const SENTENCES: TransferTexts['sentences'] = {
+  exportTitle: 'adminApp.collections.transfer.exportTitle',
+  exportScope: 'adminApp.collections.transfer.exportScope',
+  importTitle: 'adminApp.collections.transfer.importTitle',
+  importIntro: 'adminApp.collections.transfer.importIntro',
+  checking: 'adminApp.collections.transfer.checking',
+  checkFailed: 'adminApp.collections.transfer.checkFailed',
+  absent: 'adminApp.collections.transfer.absent',
+  noChanges: 'adminApp.collections.transfer.noChanges',
+  serverCheckPending: 'adminApp.collections.transfer.serverCheckPending',
+  reasonNothing: 'adminApp.collections.transfer.reasonNothing',
+  stale: 'adminApp.collections.transfer.stale',
+  refusedInvalid: 'adminApp.collections.transfer.refusedInvalid',
+  refusedForbidden: 'adminApp.collections.transfer.refusedForbidden',
+  created: 'adminApp.collections.transfer.created',
+  storedUnservedLocales: 'adminApp.collections.transfer.storedUnservedLocales',
+  not_an_object: 'adminApp.collections.transfer.notAnObject',
+  unsupported_format: 'adminApp.collections.transfer.unsupportedFormat',
+  unknown_kind: 'adminApp.collections.transfer.unknownKind',
+  cell_not_allowed_for_kind: 'adminApp.collections.transfer.cellNotAllowed'
+};
+
+/**
+ * Describe the export and import of the collections of a format. Every collection of the format must be described; a missing one is a mistake in the code and throws.
+ * @param input - See {@link CollectionTransferInput}.
+ * @returns The description that the shared dialogs and the server's functions take.
+ */
+export function defineCollectionTransfer({
+  format,
+  collections,
+  fileSlug,
+  rules,
+  texts
+}: CollectionTransferInput): CollectionTransfer {
+  const byName = new Map<string, AdminCollection>(collections.map((collection) => [collection.name, collection]));
+  const missing = Object.keys(format.collections).filter((name) => !byName.has(name));
+  if (missing.length > 0) throw new Error(`The transfer ${fileSlug} has no description of ${missing.join(', ')}.`);
+  const byKind = new Map(collections.map((collection) => [collection.interchange.kind, collection]));
+
+  return {
+    format,
+    collections,
+    actions: { export: 'exportRows', check: 'checkImport', commit: 'commitImport' },
+    fileSlug,
+    plan: ({ patch, checked, locales, defaultLocale }) =>
+      planImport({ format, patch, stored: checked.stored, locales, defaultLocale, rules }),
+    texts: {
+      ...texts,
+      sentences: SENTENCES,
+      kinds: Object.fromEntries(
+        collections.map(({ interchange, texts: { kind, title } }) => [
+          interchange.kind,
+          { name: kind, collection: title, refused: 'adminApp.collections.transfer.refused' }
+        ])
+      ),
+      fieldLabel: (field, kind) => byKind.get(kind)?.fields[field]?.label ?? SHARED_FIELDS[field],
+      valueLabel: (ref, value) => texts?.valueLabel?.(ref, value) ?? optionLabel(collections, ref, value)
+    }
+  };
+}
+
+/** The words of a choice that the change table shows. A value two collections word differently is shown as the first words it. */
+function optionLabel(
+  collections: ReadonlyArray<AdminCollection>,
+  ref: Parameters<NonNullable<TransferTexts['valueLabel']>>[0],
+  value: unknown
+): TranslationKey | undefined {
+  if (ref.at !== 'field' || typeof value !== 'string') return undefined;
+  for (const { fields } of collections) {
+    const label = fields[ref.field]?.options?.[value];
+    if (label) return label;
+  }
+}

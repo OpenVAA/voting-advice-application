@@ -30,8 +30,8 @@ Every prop is in the component's type file beside it and in its `@component` doc
 | `DateField` | `apps/frontend/src/lib/admin/components/dateField/index.ts` | `label`, bindable `value` (`YYYY-MM-DD` or empty), `name`, `min`, `max`, `hint`, `error`, `required` | `bits-ui` DatePicker, in the interface's locale |
 | `FilterBar` | `apps/frontend/src/lib/admin/components/filterBar/index.ts` | `fields` (`search`, or `select` with options or a function of the values chosen), `kept`, `href(params)`, `testIdPrefix` | the search and filters of a list with the filters in use as removable links; a select above 20 options is a `Picker` |
 | `SelectionBar`, `createRowSelection` | `apps/frontend/src/lib/admin/components/selection/index.ts` | `label`, `count`, `children`; `rows`, `ids`, `table` (the `selection` of the table), `clear` | the actions on the selected rows |
-| `CollectionList` | `apps/frontend/src/lib/admin/components/collectionList/index.ts` | `testIdPrefix`, `filters`, `rows`, `total`, `columns`, `loadError`, `emptyText`, `noResultsText`, `pagination`, `selection`, `bulk`, `emptyAction` | the shell of every list page: `FilterBar`, total, bulk actions, `AdminTable`, and what to say when it is empty, narrowed to nothing, past its last page or unread |
-| `EditorForm` | `apps/frontend/src/lib/admin/components/editorForm/index.ts` | `testIdPrefix`, `submitLabel`, `cancelHref`, `version`, `conflict`, `errors`, `refusal`, `reply`, `status`, `check`, `children` | the shell of every editor: `expectedVersion`, unsaved-changes guard, conflict and Reload, error summary, refusal, `FormActions` |
+| `CollectionList` | `apps/frontend/src/lib/admin/components/collectionList/index.ts` | `testIdPrefix`, `filters`, `rows`, `total`, `columns`, `loadError`, `emptyText`, `noResultsText`, `pagination`, `sort`, `selection`, `bulk`, `emptyAction` | the shell of every list page: `FilterBar`, total, sortable headers (`sort`, with `sortKey` of `defineListQuery`), bulk actions, `AdminTable`, and what to say when it is empty, narrowed to nothing, past its last page or unread |
+| `EditorForm` | `apps/frontend/src/lib/admin/components/editorForm/index.ts` | `testIdPrefix`, `submitLabel`, `cancelHref`, `version`, `conflict`, `errors`, `refusal`, `reply`, `status`, `check`, `children` | the shell of every editor: `expectedVersion`, unsaved-changes guard, conflict and Reload, error summary, refusal, `FormActions`; `leave(href)` goes on without asking, as after a delete |
 
 `apps/frontend/src/lib/admin/components/jobs` (`FeatureJobs`, `JobDetails`, `WithPolling`) and
 `apps/frontend/src/lib/admin/components/languageFeatures` (`LanguageSelector`) live in the same directory but are feature components built on the kit, not part of it.
@@ -75,6 +75,29 @@ texts), and `lib/admin/questions/import/` binds the questions' own (`QUESTION_TR
 | `ImportRow` | one plan row: title, meta line, errors and notices, and its change table (`compact` for an unchanged row without notices) |
 | `ImportChangeTable` | the field-level changes of one row, values alone for a create, now and after for an update |
 
+### A described collection
+
+`apps/frontend/src/lib/admin/collections/` makes the pages of a collection from one description. To add one, describe it;
+write page code only for what is particular to it.
+
+1. Its interchange collection and format in `@openvaa/app-shared` (`defineInterchangeCollection`, `defineInterchangeFormat`)
+   say what each field holds, whether it can be empty and what it refers to.
+2. `defineAdminCollection({ format, name, testId, permission, texts, fields, columns, editor })` adds the words, the list's
+   columns and the editor's fields. It throws at load for a field without a control, a cell or words for a choice. The
+   collection's name is its table; a referenced collection must have a localized `name`.
+3. `defineCollectionTransfer({ format, collections, fileSlug, rules, texts })` makes the `TransferDescription` of the dialogs
+   with the generic words of `adminApp.collections.transfer`. `rules` are the planner's `ImportRules`.
+4. The routes render `CollectionPage` and `CollectionEditor` (`collections/components/index.ts`). Their loads and actions call
+   `#lib/server/admin/collectionPages.ts`: `loadCollectionList`, `loadCollectionEditor`, `createRow`, `saveRow`, `deleteRow`,
+   `exportRows`, `checkImport` and `commitImport`, which takes the function that writes the commit. The actions are named
+   `save`, `delete`, `exportRows`, `checkImport` and `commitImport`, each in an `adminFormAction`; after a create, redirect to
+   the list with `?created`. None of the functions takes a request.
+5. The page gets an entry in `ADMIN_FEATURE_PAGES` with the same permission.
+
+The list reads every row and searches, sorts and pages them on the server, so it suits collections of up to some thousands.
+Not covered yet: an image field, row selection, filters besides the search, and checks across fields.
+`collections/fixtures/sampleCollection.ts` is a whole example, used by the tests.
+
 Conventions:
 
 - **Error-summary id base.** `QuestionForm` and `CategoryForm` take one `$props.id()` and build every
@@ -90,8 +113,8 @@ Conventions:
   (open the page's Leave without saving dialog), `keep` and `discard`, and follow an agreed navigation
   with the returned `follow`. It registers the guard Log out reads, so none of them writes its own
   `beforeNavigate` or `beforeunload`.
-- **The dialogs post with `postAction` and read replies with `deserialize`.** The questions page passes
-  a `postAction(action, fields)` (an `ImportPostAction`) that `fetch`es `?/<action>` with the
+- **The dialogs post with `postAction` and read replies with `deserialize`.** The pages pass
+  `postAction` from `#lib/admin/utils/postAction.ts` (an `ImportPostAction`), which `fetch`es `?/<action>` with the
   `x-sveltekit-action: true` header and returns `deserialize(await response.text())`, or `null` when
   the request itself failed. The dialogs never call `fetch` or `enhance` themselves, which keeps them
   testable with a stub.

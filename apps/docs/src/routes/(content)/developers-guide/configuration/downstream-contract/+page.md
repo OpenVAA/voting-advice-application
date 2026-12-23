@@ -315,6 +315,7 @@ props AdminTableProps.rowId: (row: TRow) => string
 props AdminTableProps.rowTestId?: string | undefined
 props AdminTableProps.rows: readonly TRow[]
 props AdminTableProps.selection?: AdminTableSelection<TRow> | undefined
+props AdminTableProps.sort?: AdminTableSort | undefined
 props AdminTableProps.tableTestId?: string | undefined
 props ButtonProps inherits: AriaAttributes, DOMAttributes, HTMLAttributes
 props ButtonProps.badge?: Snippet<[]> | undefined

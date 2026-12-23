@@ -6,7 +6,11 @@ import type { SupabaseDatabase } from './adapters/supabase/supabaseAdapter.type'
 import type { UserProjectsOutcome } from './adapters/supabase/utils/userProjects';
 import type { AdapterSource } from './dataProvider';
 
-export type { AdminRpcRefusal } from './adapters/supabase/adminWriter/adminRpcOutcome';
+export type {
+  AdminRpcRefusal,
+  DeleteOutcome,
+  VersionedWriteOutcome
+} from './adapters/supabase/adminWriter/adminRpcOutcome';
 export type {
   AdminContestantEntity,
   AdminEntityChanges,
@@ -21,7 +25,6 @@ export type {
   CreateCategoryOutcome,
   CreateQuestionOutcome,
   DeleteCategoryOutcome,
-  DeleteOutcome,
   ImportQuestionsOutcome,
   NextSortOrderOutcome,
   NominationActionsOutcome,
@@ -36,9 +39,17 @@ export type {
   QuestionsAndCategoriesOutcome,
   SaveQuestionOutcome,
   ScopeExternalIdRow,
-  ScopeExternalIdsOutcome,
-  VersionedWriteOutcome
+  ScopeExternalIdsOutcome
 } from './adapters/supabase/adminWriter/supabaseAdminWriter';
+export type {
+  CollectionRow,
+  CollectionRowOutcome,
+  CollectionRowsOutcome,
+  CollectionTable,
+  CreateCollectionRowOutcome,
+  DeleteCollectionRowOutcome,
+  SaveCollectionRowOutcome
+} from './adapters/supabase/adminWriter/supabaseCollectionAdminWriter';
 export type {
   DeleteSupportTicketsOutcome,
   PendingTasksAcrossOutcome,

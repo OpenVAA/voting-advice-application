@@ -25,6 +25,7 @@ The form in which one row of a collection is created or edited in the Admin App,
 
 - `submitConfirmed()`: save, past the editor's own question.
 - `focusSave()`: move focus to the save button.
+- `leave(href)`: go to another page without asking about unsaved changes, as after the row was deleted.
 - `refresh()`: compare the fields again, after a change that no `input` or `change` event told of, such as a removed row.
 
 ### Usage
@@ -144,6 +145,10 @@ The form in which one row of a collection is created or edited in the Admin App,
     saveElement()?.focus();
   }
 
+  export function leave(href: string): void {
+    leaveGuard.follow({ url: new URL(href, window.location.href) });
+  }
+
   export async function refresh(): Promise<void> {
     edited = true;
     current = serialized();
@@ -199,10 +204,6 @@ The form in which one row of a collection is created or edited in the Admin App,
     focusSave();
   }
 
-  function cancel(): void {
-    leaveGuard.follow({ url: new URL(cancelHref, window.location.href) });
-  }
-
   async function reload(): Promise<void> {
     await refreshAll();
     onReload?.();
@@ -241,7 +242,7 @@ The form in which one row of a collection is created or edited in the Admin App,
     pending={saving}
     submitDisabled={idle}
     submitDisabledReason={t('adminApp.components.formActions.unchanged')}
-    onCancel={cancel}
+    onCancel={() => leave(cancelHref)}
     {status}
     statusLive={false}
     submitTestId="{testIdPrefix}-save"

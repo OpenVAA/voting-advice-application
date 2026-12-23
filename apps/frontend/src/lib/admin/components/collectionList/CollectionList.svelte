@@ -14,7 +14,7 @@ The list of one collection in the Admin App: the filter bar, the total, the acti
 - `filters`: the `fields`, `kept` and `href` of the `FilterBar`.
 - `rows`, `total`, `totalText`: the rows of the page shown, how many there are on every page, and the sentence that says so.
 - `loadError`: what to say when the list could not be read.
-- `rowId`, `columns`, `caption`, `regionLabel`, `selection`: the properties of the `AdminTable`. Make the selection with `createRowSelection`.
+- `rowId`, `columns`, `caption`, `regionLabel`, `selection`, `sort`: the properties of the `AdminTable`. Make the selection with `createRowSelection`.
 - `pagination`: `{ page, pageCount, href }`.
 - `bulk`: the `SelectionBar`, shown while there are rows.
 - `emptyText`, `noResultsText`, `emptyAction`: the texts of an empty list, and an action offered with the first.
@@ -63,6 +63,7 @@ The list of one collection in the Admin App: the filter bar, the total, the acti
     caption,
     regionLabel,
     selection,
+    sort,
     pagination,
     bulk,
     emptyAction,
@@ -93,6 +94,7 @@ The list of one collection in the Admin App: the filter bar, the total, the acti
       {caption}
       {regionLabel}
       {selection}
+      {sort}
       regionTestId="{testIdPrefix}-scroll-region"
       tableTestId="{testIdPrefix}-table"
       rowTestId="{testIdPrefix}-row"
