@@ -127,6 +127,21 @@ export const ADMIN_ACROSS_HOSTS_ADDRESS_PREFIX = 'admin-across-hosts-';
 /** The local-part prefix of every address the opt-in two-project-isolation spec invents: the admins and reporters of its two projects. */
 export const TWO_PROJECT_ISOLATION_ADDRESS_PREFIX = 'e2e-273-';
 
+/** The local-part prefix of every address the opt-in edge-host-mode spec writes: the admins, candidates' editors and public contact of its projects. */
+export const EDGE_HOST_MODE_ADDRESS_PREFIX = 'edge-host-mode-';
+
+/** The local-part prefix of every address the support-fallback spec writes: its admin and its typed reply address. */
+export const SUPPORT_FALLBACK_ADDRESS_PREFIX = 'e2e-support-fallback-';
+
+/** The local-part prefix of every address the support-tickets spec writes: its admins and its contestant. */
+export const SUPPORT_TICKETS_ADDRESS_PREFIX = 'e2e-support-tickets-';
+
+/** The local-part prefix of every address the support-notify spec writes: its admins, its reporter and its typed reply address. */
+export const SUPPORT_NOTIFY_ADDRESS_PREFIX = 'e2e-support-notify-';
+
+/** The local-part prefix of the address of the admin the locale-subset spec registers. */
+export const PERM_LOCALE_SUBSET_ADDRESS_PREFIX = 'e2e-perm-locale-subset-admin-';
+
 /**
  * Every address prefix of this module, one per spec or setup.
  *
@@ -152,7 +167,12 @@ export const INVITATION_ADDRESS_PREFIXES: ReadonlyArray<string> = Object.freeze(
   DOWNSTREAM_FIXTURE_ADDRESS_PREFIX,
   CENTRAL_RECOVERY_ADDRESS_PREFIX,
   ADMIN_ACROSS_HOSTS_ADDRESS_PREFIX,
-  TWO_PROJECT_ISOLATION_ADDRESS_PREFIX
+  TWO_PROJECT_ISOLATION_ADDRESS_PREFIX,
+  EDGE_HOST_MODE_ADDRESS_PREFIX,
+  SUPPORT_FALLBACK_ADDRESS_PREFIX,
+  SUPPORT_TICKETS_ADDRESS_PREFIX,
+  SUPPORT_NOTIFY_ADDRESS_PREFIX,
+  PERM_LOCALE_SUBSET_ADDRESS_PREFIX
 ]);
 
 /**

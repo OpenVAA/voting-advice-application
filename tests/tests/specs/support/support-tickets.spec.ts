@@ -10,17 +10,16 @@ import { expectNoAddressIn, expectNoAddressInPage } from '../../fixtures/support
 import {
   createSupportPage,
   deleteTicketsAs,
-  rpcAs,
   setContactOptIn,
   ticketByReference,
   ticketsByMarker
 } from '../../fixtures/support/supportQueue.fixture';
 import { createVoterNav } from '../../fixtures/voter/voterNavFixture.fixture';
 import { TIMEOUTS, waitForNavigationFocusReset } from '../../helpers';
-import { signInWithPassword } from '../../utils/authApi';
+import { rpcAs, signInWithPassword } from '../../utils/authApi';
 import { assertAxeScan } from '../../utils/axeScan';
 import { buildRoute } from '../../utils/buildRoute';
-import { freshPassword } from '../../utils/invitationConstants';
+import { freshPassword, SUPPORT_TICKETS_ADDRESS_PREFIX as ADDRESS_PREFIX } from '../../utils/invitationConstants';
 import { messageOf } from '../../utils/messages';
 import { resolveE2eProjectId, SupabaseAdminClient } from '../../utils/supabaseAdminClient';
 import { supabasePublishableKey } from '../../utils/supabasePublishableKey';
@@ -64,9 +63,6 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 
 test.use({ storageState: { cookies: [], origins: [] } });
 test.describe.configure({ mode: 'serial' });
-
-/** The beginning of every address the spec writes. */
-const ADDRESS_PREFIX = 'e2e-support-tickets-';
 
 /** Text every message and feedback the spec sends holds, which its cleanup finds them by. */
 const MARKER = 'e2e-support-tickets';

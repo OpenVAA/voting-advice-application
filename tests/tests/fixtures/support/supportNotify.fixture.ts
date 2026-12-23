@@ -16,33 +16,14 @@
  */
 
 import { expect } from '@playwright/test';
-import { rpcAs } from './supportQueue.fixture';
 import { serverAnswersTimeout } from '../../helpers';
+import { rpcAs } from '../../utils/authApi';
+import { messageHeaders, readMessage, searchMessages } from '../../utils/mailpit';
 import type { SupabaseClient } from '@supabase/supabase-js';
-
-/** The Mailpit REST API, resolved as the shared mail fixture resolves it. */
-const MAILPIT_URL = process.env.MAILPIT_URL ?? 'http://localhost:54324';
+import type { MailpitAddress, MailpitMessage } from '../../utils/mailpit';
 
 /** How long a notification may take to be claimed and sent after a filing: the trigger's request, the claim, the mails and the report. */
 export const NOTIFY_TIMEOUT = serverAnswersTimeout(4);
-
-/** One address of a Mailpit message. */
-interface MailpitAddress {
-  Name: string;
-  Address: string;
-}
-
-/** A message as Mailpit's message API answers it, in the fields the spec reads. */
-export interface Notice {
-  ID: string;
-  Subject: string;
-  From: MailpitAddress;
-  To: Array<MailpitAddress>;
-  Cc: Array<MailpitAddress> | null;
-  Bcc: Array<MailpitAddress> | null;
-  ReplyTo: Array<MailpitAddress> | null;
-  Text: string;
-}
 
 /** What a filing carries. */
 export interface TicketInput {
@@ -115,26 +96,12 @@ export async function expectNotifyState(service: SupabaseClient, ticketId: strin
 }
 
 /**
- * Search Mailpit and answer the summaries, or throw when it cannot be read.
- *
- * @param query - The search.
- */
-async function search(query: string): Promise<Array<{ ID: string; Subject: string }>> {
-  const response = await fetch(`${MAILPIT_URL}/api/v1/search?query=${encodeURIComponent(query)}&limit=200`);
-  if (!response.ok) throw new Error(`the mail catcher answered status ${response.status} to a search`);
-  const data = (await response.json()) as { messages?: Array<{ ID: string; Subject: string }> };
-  return data.messages ?? [];
-}
-
-/**
  * Read one message whole by its id. The text body's line ends are the CRLF of the mail as sent, and are answered as `\n`.
  *
  * @param id - The message's id.
  */
-async function readNotice(id: string): Promise<Notice> {
-  const response = await fetch(`${MAILPIT_URL}/api/v1/message/${id}`);
-  if (!response.ok) throw new Error(`the mail catcher answered status ${response.status} to a message read`);
-  const notice = (await response.json()) as Notice;
+async function readNotice(id: string): Promise<MailpitMessage> {
+  const notice = await readMessage(id);
   return { ...notice, Text: notice.Text.replace(/\r\n/g, '\n') };
 }
 
@@ -144,8 +111,8 @@ async function readNotice(id: string): Promise<Notice> {
  * @param recipient - The recipient's address.
  * @param reference - The ticket's reference.
  */
-export async function noticesFor(recipient: string, reference: string): Promise<Array<Notice>> {
-  const kept = (await search(`to:${recipient}`)).filter((summary) => summary.Subject.includes(reference));
+export async function noticesFor(recipient: string, reference: string): Promise<Array<MailpitMessage>> {
+  const kept = (await searchMessages(`to:${recipient}`)).filter((summary) => summary.Subject.includes(reference));
   return Promise.all(kept.map((summary) => readNotice(summary.ID)));
 }
 
@@ -154,8 +121,8 @@ export async function noticesFor(recipient: string, reference: string): Promise<
  *
  * @param reference - The ticket's reference.
  */
-export async function noticesWithReference(reference: string): Promise<Array<Notice>> {
-  const kept = (await search(`subject:${reference}`)).filter((summary) => summary.Subject.includes(reference));
+export async function noticesWithReference(reference: string): Promise<Array<MailpitMessage>> {
+  const kept = (await searchMessages(`subject:${reference}`)).filter((summary) => summary.Subject.includes(reference));
   return Promise.all(kept.map((summary) => readNotice(summary.ID)));
 }
 
@@ -165,10 +132,9 @@ export async function noticesWithReference(reference: string): Promise<Array<Not
  * @param id - The message's id.
  */
 export async function headerValues(id: string): Promise<Array<string>> {
-  const response = await fetch(`${MAILPIT_URL}/api/v1/message/${id}/headers`);
-  if (!response.ok) throw new Error(`the mail catcher answered status ${response.status} to a header read`);
-  const headers = (await response.json()) as Record<string, Array<string>>;
-  return Object.entries(headers).flatMap(([name, values]) => values.map((value) => `${name}: ${value}`));
+  return Object.entries(await messageHeaders(id)).flatMap(([name, values]) =>
+    values.map((value) => `${name}: ${value}`)
+  );
 }
 
 /**

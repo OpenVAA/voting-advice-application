@@ -3,11 +3,10 @@ import { staticSettings } from '@openvaa/app-shared';
 import path from 'path';
 import { assertServedApp } from './tests/support/preflight';
 import { assertServedProject, assertServedProjectByHost } from './tests/support/servedProject';
+import { projectForHost } from './tests/utils/authApi';
 import { centralOriginFromEnv, frontendHostMode, runOriginFromEnv } from './tests/utils/runOrigin';
 import { awaitServedLocales } from './tests/utils/servedLocales';
 import { resolveE2eProjectId, SupabaseAdminClient } from './tests/utils/supabaseAdminClient';
-import { supabasePublishableKey } from './tests/utils/supabasePublishableKey';
-import { supabaseUrl } from './tests/utils/supabaseUrl';
 import { TESTS_DIR } from './tests/utils/testsDir';
 import type { FullConfig } from '@playwright/test';
 
@@ -66,22 +65,4 @@ export default async function globalSetup(config: FullConfig): Promise<void> {
     read: async () => (await fetch(baseURL, { redirect: 'follow' })).text(),
     expected: { defaultLocale: 'en', locales: staticSettings.supportedLocales.map(({ code }) => code) }
   });
-}
-
-/**
- * The database's project for a host, read as an anonymous caller through `project_for_host`.
- *
- * @param host - The host to look up.
- * @returns The project id, or `null` when the database maps no project to the host.
- * @throws Error naming the status when the database does not answer 2xx, so a failed read is never taken for an unmapped host.
- */
-async function projectForHost(host: string): Promise<string | null> {
-  const key = supabasePublishableKey();
-  const res = await fetch(`${supabaseUrl()}/rest/v1/rpc/project_for_host`, {
-    method: 'POST',
-    headers: { apikey: key, Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ p_host: host })
-  });
-  if (!res.ok) throw new Error(`project_for_host(${host}) answered ${res.status}: ${await res.text()}`);
-  return (await res.json()) as string | null;
 }

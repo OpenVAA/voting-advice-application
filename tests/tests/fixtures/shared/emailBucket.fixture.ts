@@ -1,7 +1,7 @@
 /**
  * @file emailBucket fixture.
  *
- * Self-contained Mailpit access for E2E tests. Talks directly to the Mailpit REST API (`MAILPIT_URL`, default port 54324, started by `supabase start`) — it owns its own HTTP plumbing and does not depend on any other email module. Sibling to the other candidate fixtures (contestantLoginPage.fixture.ts, etc.); composed in `contestant-journey.ts`.
+ * One recipient's mail in Mailpit, read through `utils/mailpit`. Sibling to the other candidate fixtures (contestantLoginPage.fixture.ts, etc.); composed in `contestant-journey.ts`.
  *
  * Surface:
  *  - expectEmail(subject)              → polls Mailpit until a message with
@@ -21,12 +21,9 @@
 
 import { expect } from '@playwright/test';
 import { linksInHtml } from '../../utils/linksInHtml';
+import { MailpitStatusError, readMessage, searchMessages } from '../../utils/mailpit';
 import type { Page } from '@playwright/test';
-
-/**
- * URL of the Mailpit REST API, started by `supabase start` from the `[local_smtp]` section of `config.toml`. Overridden by the `MAILPIT_URL` environment variable.
- */
-const MAILPIT_URL = process.env.MAILPIT_URL ?? 'http://localhost:54324';
+import type { MailpitMessage, MailpitMessageSummary } from '../../utils/mailpit';
 
 /**
  * Polling timeout (ms) for expectEmail / getEmail / getLinksInEmail.
@@ -37,28 +34,6 @@ const POLL_TIMEOUT = 15_000;
  * Polling intervals (ms).
  */
 const POLL_INTERVALS = [1000, 2000, 3000];
-
-/**
- * Shape of a Mailpit message summary (from /api/v1/search).
- */
-interface MailpitMessageSummary {
-  ID: string;
-  MessageID: string;
-  From: { Name: string; Address: string };
-  To: Array<{ Name: string; Address: string }>;
-  Subject: string;
-  Created: string;
-  Size: number;
-  Read: boolean;
-}
-
-/**
- * Shape of a full Mailpit message (from /api/v1/message/<id>).
- */
-interface MailpitMessage extends MailpitMessageSummary {
-  HTML: string;
-  Text: string;
-}
 
 /**
  * Test-facing record returned by getEmail. Exposes the canonical Mailpit fields plus the HTML body for downstream parsing.
@@ -73,35 +48,23 @@ export interface EmailRecord {
   created: string;
 }
 
-async function fetchEmailsForRecipient(recipientEmail: string): Promise<Array<MailpitMessageSummary>> {
-  const response = await fetch(`${MAILPIT_URL}/api/v1/search?query=to:${encodeURIComponent(recipientEmail)}`);
-  if (!response.ok) return [];
-  const data = (await response.json()) as { total: number; messages: Array<MailpitMessageSummary> };
-  return data.messages ?? [];
-}
-
 /**
- * The recipient's messages as Mailpit holds them right now, or an error.
+ * The recipient's messages as Mailpit holds them right now, newest first.
  *
- * The strict counterpart of {@link fetchEmailsForRecipient}, for a caller that concludes something from a mail's ABSENCE: that helper answers a failed read with an empty list, which would let "no mail" pass while the catcher is unreachable.
- *
- * @throws Error naming the status when Mailpit does not answer the search.
+ * @throws Error when Mailpit does not answer the search.
  */
-async function fetchEmailsForRecipientOrThrow(recipientEmail: string): Promise<Array<MailpitMessageSummary>> {
-  const response = await fetch(`${MAILPIT_URL}/api/v1/search?query=to:${encodeURIComponent(recipientEmail)}`);
-  if (!response.ok) {
-    throw new Error(
-      `emailBucket: the mail catcher answered status ${response.status} to a search for ${recipientEmail}`
-    );
-  }
-  const data = (await response.json()) as { messages?: Array<MailpitMessageSummary> };
-  return data.messages ?? [];
+function messagesFor(recipientEmail: string): Promise<Array<MailpitMessageSummary>> {
+  return searchMessages(`to:${recipientEmail}`);
 }
 
-async function fetchFullMessage(id: string): Promise<MailpitMessage | undefined> {
-  const response = await fetch(`${MAILPIT_URL}/api/v1/message/${id}`);
-  if (!response.ok) return undefined;
-  return (await response.json()) as MailpitMessage;
+/** {@link messagesFor} for a poll: a search Mailpit answers with a failure status finds nothing yet, so the poll goes on. */
+async function messagesForPoll(recipientEmail: string): Promise<Array<MailpitMessageSummary>> {
+  try {
+    return await messagesFor(recipientEmail);
+  } catch (error) {
+    if (error instanceof MailpitStatusError) return [];
+    throw error;
+  }
 }
 
 /**
@@ -142,7 +105,7 @@ export function createEmailBucket(_page: Page | null, recipientEmail: string) {
      * @throws Error when Mailpit cannot be read: an unreadable catcher is never taken for an empty one.
      */
     async listSubjects(): Promise<Array<string>> {
-      return (await fetchEmailsForRecipientOrThrow(recipientEmail)).map((message) => message.Subject);
+      return (await messagesFor(recipientEmail)).map((message) => message.Subject);
     },
 
     /**
@@ -152,7 +115,7 @@ export function createEmailBucket(_page: Page | null, recipientEmail: string) {
       await expect
         .poll(
           async () => {
-            const emails = await fetchEmailsForRecipient(recipientEmail);
+            const emails = await messagesForPoll(recipientEmail);
             return emails.some((e) => matchSubject(e, subject));
           },
           {
@@ -176,7 +139,7 @@ export function createEmailBucket(_page: Page | null, recipientEmail: string) {
       await expect
         .poll(
           async () => {
-            const emails = await fetchEmailsForRecipient(recipientEmail);
+            const emails = await messagesForPoll(recipientEmail);
             if (typeof subjectOrNth === 'number') {
               chosen = emails[subjectOrNth];
             } else {
@@ -195,9 +158,7 @@ export function createEmailBucket(_page: Page | null, recipientEmail: string) {
         .toBe(true);
       // chosen is guaranteed defined by the poll above.
       const summary = chosen as MailpitMessageSummary;
-      const full = await fetchFullMessage(summary.ID);
-      expect(full, `Failed to fetch full message body for ${summary.ID}`).toBeDefined();
-      return toEmailRecord(full as MailpitMessage);
+      return toEmailRecord(await readMessage(summary.ID));
     },
 
     /**

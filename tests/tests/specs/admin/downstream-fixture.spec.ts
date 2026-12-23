@@ -1,4 +1,3 @@
-import { randomUUID } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -6,15 +5,15 @@ import { expect, test } from '@playwright/test';
 import { accessTokenOf, signInToAdminApp } from '../../fixtures/admin/adminContestants.fixture';
 import { createNavMenu } from '../../fixtures/shared/navMenu.fixture';
 import { TIMEOUTS } from '../../helpers';
+import { rpcAs } from '../../utils/authApi';
 import { assertAxeScan } from '../../utils/axeScan';
 import {
   DOWNSTREAM_FIXTURE_ADDRESS_PREFIX as ADDRESS_PREFIX,
-  freshInvitationAddress
+  freshInvitationAddress,
+  freshPassword
 } from '../../utils/invitationConstants';
 import { localePath } from '../../utils/localePath';
 import { resolveE2eProjectId, SupabaseAdminClient } from '../../utils/supabaseAdminClient';
-import { supabasePublishableKey } from '../../utils/supabasePublishableKey';
-import { supabaseUrl } from '../../utils/supabaseUrl';
 import { toScanEntry } from '../../utils/themedAxeScans';
 import type { APIRequestContext, Page } from '@playwright/test';
 import type { Persona } from '../../fixtures/admin/adminContestants.fixture';
@@ -57,7 +56,7 @@ let accessToken = '';
 
 test.beforeAll(async () => {
   await svc.removeUsersByEmailPrefix(ADDRESS_PREFIX);
-  persona = { email: freshInvitationAddress(ADDRESS_PREFIX), password: `Adm1n!Fx-${randomUUID().slice(0, 12)}` };
+  persona = { email: freshInvitationAddress(ADDRESS_PREFIX), password: freshPassword() };
   await svc.forceRegisterAdmin(persona.email, persona.password);
   accessToken = await accessTokenOf(persona);
 });
@@ -87,26 +86,6 @@ function flatten(value: unknown, prefix = ''): Record<string, unknown> {
     (flat, [key, child]) => ({ ...flat, ...flatten(child, prefix ? `${prefix}.${key}` : key) }),
     {}
   );
-}
-
-/**
- * Call an RPC as the admin, with the admin's own access token.
- *
- * @param name - The function.
- * @param body - Its arguments.
- */
-async function rpcAsAdmin(name: string, body: Record<string, unknown>): Promise<unknown> {
-  const response = await fetch(`${supabaseUrl()}/rest/v1/rpc/${name}`, {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      apikey: supabasePublishableKey(),
-      Authorization: `Bearer ${accessToken}`
-    },
-    body: JSON.stringify(body)
-  });
-  expect(response.status, name).toBe(200);
-  return response.json();
 }
 
 /**
@@ -186,7 +165,9 @@ test('downstream fixture: the navigation entry is shown with its label and opens
 });
 
 test("downstream fixture: the page lists the caller's projects as get_user_projects answers them", async ({ page }) => {
-  const projects = (await rpcAsAdmin('get_user_projects', {})) as Array<{ project_id: string; name: string }>;
+  const answer = await rpcAs('get_user_projects', {}, accessToken);
+  expect(answer.status, 'get_user_projects').toBe(200);
+  const projects = answer.body as Array<{ project_id: string; name: string }>;
   expect(projects.length).toBeGreaterThan(0);
   await openOverview(page);
   await expect(page.getByTestId('fixture-project-row')).toHaveCount(projects.length);
@@ -200,13 +181,13 @@ test("downstream fixture: the page lists the caller's projects as get_user_proje
 });
 
 test('downstream fixture: the page shows the total and first rows of admin_pending_tasks_across', async ({ page }) => {
-  const across = (await rpcAsAdmin('admin_pending_tasks_across', {
-    p_project_ids: null,
-    p_kind: null,
-    p_search: null,
-    p_offset: 0,
-    p_limit: PENDING_TASKS_PAGE_SIZE
-  })) as { total: number; rows: Array<{ project_id: string; task: { kind: string } }> };
+  const answer = await rpcAs(
+    'admin_pending_tasks_across',
+    { p_project_ids: null, p_kind: null, p_search: null, p_offset: 0, p_limit: PENDING_TASKS_PAGE_SIZE },
+    accessToken
+  );
+  expect(answer.status, 'admin_pending_tasks_across').toBe(200);
+  const across = answer.body as { total: number; rows: Array<{ project_id: string; task: { kind: string } }> };
   const first = across.rows.slice(0, FIRST_ROWS);
   await openOverview(page);
   await expect(page.getByTestId('fixture-queue-total')).toHaveAttribute('data-total', String(across.total));

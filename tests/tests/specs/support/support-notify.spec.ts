@@ -1,6 +1,3 @@
-import fs from 'node:fs';
-import path from 'node:path';
-import { fileURLToPath } from 'node:url';
 import { createServiceRoleClient, E2E_ACCOUNT_ID } from '@openvaa/dev-seed';
 import { expect, test } from '@playwright/test';
 import {
@@ -19,13 +16,14 @@ import {
   ticketsByMarker
 } from '../../fixtures/support/supportQueue.fixture';
 import { signInWithPassword } from '../../utils/authApi';
-import { freshPassword } from '../../utils/invitationConstants';
+import { functionsTemplateValue } from '../../utils/functionsTemplate';
+import { freshPassword, SUPPORT_NOTIFY_ADDRESS_PREFIX as ADDRESS_PREFIX } from '../../utils/invitationConstants';
 import { messageOf } from '../../utils/messages';
 import { resolveE2eProjectId, SupabaseAdminClient } from '../../utils/supabaseAdminClient';
 import { supabaseSecretKey } from '../../utils/supabaseSecretKey';
 import { supabaseUrl } from '../../utils/supabaseUrl';
 import type { SupabaseClient } from '@supabase/supabase-js';
-import type { Notice } from '../../fixtures/support/supportNotify.fixture';
+import type { MailpitMessage } from '../../utils/mailpit';
 
 /**
  * # A filed ticket mails each opted-in admin once, and nobody else
@@ -51,20 +49,8 @@ import type { Notice } from '../../fixtures/support/supportNotify.fixture';
 
 test.describe.configure({ mode: 'serial' });
 
-const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../../..');
-
 /** The deployment's sending address in this run, the functions' template's. */
-const SMTP_FROM = (() => {
-  const line = fs
-    .readFileSync(path.join(REPO_ROOT, 'apps/supabase/supabase/functions/.env.example'), 'utf8')
-    .split('\n')
-    .find((entry) => entry.startsWith('SMTP_FROM='));
-  if (!line) throw new Error('the functions template has no SMTP_FROM');
-  return line.slice('SMTP_FROM='.length).trim();
-})();
-
-/** The beginning of every address the spec writes. */
-const ADDRESS_PREFIX = 'e2e-support-notify-';
+const SMTP_FROM = functionsTemplateValue('SMTP_FROM');
 
 /** Text every message the spec files holds, which its cleanup finds the tickets by. */
 const MARKER = 'e2e-support-notify';
@@ -101,7 +87,7 @@ const CONTEXT = { app: 'voter', route_id: '/(voters)', locale: 'en', build: 'e2e
 let service: SupabaseClient;
 const tickets = { a: { reference: '', id: '' }, b: { reference: '', id: '' } };
 /** Every notice the spec kept, with the recipient it was sent to. */
-const kept: Array<{ recipient: string; notice: Notice }> = [];
+const kept: Array<{ recipient: string; notice: MailpitMessage }> = [];
 
 /**
  * A message of the spec: its marker, this run's tag and the test's words.
@@ -149,8 +135,8 @@ async function deleteEverything(): Promise<void> {
  * Wait until each opted-in admin has the ticket's notice, and answer the notices, one per admin.
  * @param reference - The ticket's reference.
  */
-async function noticesOfOptedIn(reference: string): Promise<Array<{ recipient: string; notice: Notice }>> {
-  const found: Array<{ recipient: string; notice: Notice }> = [];
+async function noticesOfOptedIn(reference: string): Promise<Array<{ recipient: string; notice: MailpitMessage }>> {
+  const found: Array<{ recipient: string; notice: MailpitMessage }> = [];
   for (const user of optedIn) {
     await expect
       .poll(async () => (await noticesFor(user.email, reference)).length, {

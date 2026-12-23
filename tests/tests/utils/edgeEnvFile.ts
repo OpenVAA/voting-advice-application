@@ -25,9 +25,12 @@ export interface EdgeEnvInput {
 /**
  * The template's own line for a name, trimmed.
  *
+ * @param template - The template's lines
+ * @param name - The variable's name
+ * @returns The line, `<name>=<value>`
  * @throws Error when the template sets no value for the name
  */
-function fromTemplate(template: ReadonlyArray<string>, name: string): string {
+export function fromTemplate(template: ReadonlyArray<string>, name: string): string {
   const line = template.find((l) => l.startsWith(`${name}=`));
   if (!line || line.trim().length === name.length + 1) {
     throw new Error(`the tracked functions template sets no ${name}`);

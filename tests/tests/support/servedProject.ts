@@ -55,17 +55,13 @@ export async function assertServedProject(args: { baseURL: string; expectedProje
   const res = await fetch(baseURL, { redirect: 'follow' });
   const html = await res.text();
   const reading = describeServedProject(html);
-  const served =
-    reading.kind === 'served' ? reading.projectId : reading.kind === 'placeholder' ? SERVED_PROJECT_PLACEHOLDER : null;
 
   const reason =
-    reading.kind === 'absent'
-      ? `the served document carries no ${SERVED_PROJECT_ATTRIBUTE} attribute, so the project it queries cannot be established`
-      : reading.kind === 'placeholder'
-        ? `the served document still carries the literal ${SERVED_PROJECT_PLACEHOLDER} placeholder, so the server never substituted its configured project id`
-        : reading.projectId === expectedProjectId
-          ? null
-          : 'the served application queries a different project than this suite seeds';
+    reading.kind !== 'served'
+      ? unservedReason(reading)
+      : reading.projectId === expectedProjectId
+        ? null
+        : 'the served application queries a different project than this suite seeds';
 
   if (reason === null) {
     console.log(`E2E SERVED PROJECT OK ${expectedProjectId}`);
@@ -77,7 +73,7 @@ export async function assertServedProject(args: { baseURL: string; expectedProje
     [
       `${FAILURE_HEADLINE} — the server on port ${port} serves a different project than this suite seeds.`,
       `  reason:            ${reason}`,
-      `  observed project:  ${served ?? '(attribute absent)'}`,
+      `  observed project:  ${servedLabel(reading)}`,
       `  expected project:  ${expectedProjectId}`,
       `  expected port:     ${port} (${baseURL})`,
       '  remedies:',
@@ -160,11 +156,9 @@ export async function assertServedProjectByHost(args: {
       check: 'served-project',
       reason: !tenantServed
         ? `${tenantHost} answers ${tenant.status}: the server serves no project there`
-        : reading.kind === 'absent'
-          ? `the served document carries no ${SERVED_PROJECT_ATTRIBUTE} attribute, so the project it queries cannot be established`
-          : reading.kind === 'placeholder'
-            ? `the served document still carries the literal ${SERVED_PROJECT_PLACEHOLDER} placeholder, so the server never substituted the project`
-            : `${tenantHost} serves a different project than the database maps it to`,
+        : reading.kind !== 'served'
+          ? unservedReason(reading)
+          : `${tenantHost} serves a different project than the database maps it to`,
       host: tenantHost,
       observed: !tenantServed ? `(status ${tenant.status})` : servedLabel(reading),
       expected: expectedProjectId
@@ -195,6 +189,14 @@ export async function assertServedProjectByHost(args: {
   console.log(`E2E SERVED PROJECT OK ${expectedProjectId} (host ${tenantHost})`);
 }
 
+/** Why a document that publishes no project id leaves the served project unknown. */
+function unservedReason(reading: Exclude<ServedProjectReading, { kind: 'served' }>): string {
+  return reading.kind === 'absent'
+    ? `the served document carries no ${SERVED_PROJECT_ATTRIBUTE} attribute, so the project it queries cannot be established`
+    : `the served document still carries the literal ${SERVED_PROJECT_PLACEHOLDER} placeholder, so the server never substituted its configured project id`;
+}
+
+/** The observed project as an abort message shows it. */
 function servedLabel(reading: ServedProjectReading): string {
   return reading.kind === 'served'
     ? reading.projectId

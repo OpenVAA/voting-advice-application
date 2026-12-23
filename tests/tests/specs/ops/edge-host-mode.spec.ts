@@ -1,17 +1,19 @@
 import fs from 'node:fs';
-import path from 'node:path';
-import { fileURLToPath } from 'node:url';
 import { createServiceRoleClient } from '@openvaa/dev-seed';
 import { expect, test } from '@playwright/test';
 import { createEmailBucket } from '../../fixtures/shared/emailBucket.fixture';
 import { serverAnswersTimeout } from '../../helpers';
 import { checkCode, requestRecovery } from '../../utils/accountAccessClient';
 import { signInWithPassword } from '../../utils/authApi';
+import { functionsTemplateValue } from '../../utils/functionsTemplate';
+import { EDGE_HOST_MODE_ADDRESS_PREFIX as ADDRESS_PREFIX, freshPassword } from '../../utils/invitationConstants';
+import { readMessage } from '../../utils/mailpit';
+import { sendEmailAs } from '../../utils/sendEmailClient';
 import { resolveE2eProjectId, SupabaseAdminClient } from '../../utils/supabaseAdminClient';
-import { supabasePublishableKey } from '../../utils/supabasePublishableKey';
 import { supabaseSecretKey } from '../../utils/supabaseSecretKey';
 import { supabaseUrl } from '../../utils/supabaseUrl';
 import type { SupabaseClient } from '@supabase/supabase-js';
+import type { SendEmailAnswer } from '../../utils/sendEmailClient';
 
 /**
  * # The Edge Functions in host mode, for two projects
@@ -35,26 +37,9 @@ import type { SupabaseClient } from '@supabase/supabase-js';
  * Rigidity contract: hard assertions only, none soft, none inside a try-catch or a swallowed promise. No token, key or password is logged.
  */
 
-const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../../..');
-
-/** The functions' template, from which the run's Edge file copies `SMTP_FROM` and `MAIL_REPLY_TO`. */
-const FUNCTIONS_TEMPLATE = fs
-  .readFileSync(path.join(REPO_ROOT, 'apps/supabase/supabase/functions/.env.example'), 'utf8')
-  .split('\n');
-
-/** The value of a template line. */
-function templateValue(name: string): string {
-  const line = FUNCTIONS_TEMPLATE.find((l) => l.startsWith(`${name}=`));
-  if (!line) throw new Error(`the functions template has no ${name}`);
-  return line.slice(name.length + 1).trim();
-}
-
-/** The deployment's sending address and default contact in this run. */
-const SMTP_FROM = templateValue('SMTP_FROM');
-const MAIL_REPLY_TO = templateValue('MAIL_REPLY_TO');
-
-/** The Mailpit REST API, resolved as the shared mail fixture resolves it. */
-const MAILPIT_URL = process.env.MAILPIT_URL ?? 'http://localhost:54324';
+/** The deployment's sending address and default contact in this run, which the wrapper copies from the functions' template. */
+const SMTP_FROM = functionsTemplateValue('SMTP_FROM');
+const MAIL_REPLY_TO = functionsTemplateValue('MAIL_REPLY_TO');
 
 /** The account every project of the spec belongs to. */
 const DEFAULT_ACCOUNT_ID = '00000000-0000-0000-0000-000000000001';
@@ -79,9 +64,6 @@ const ADMIN_ORIGIN = `http://admin.localhost:${PORT}`;
 /** A's display name. */
 const SENDER_NAME_A = 'Edge Host A';
 
-/** The beginning of every address the spec writes, which the cleanup finds them by. */
-const ADDRESS_PREFIX = 'edge-host-mode-';
-
 /** This run's tag, in every address. */
 const RUN_TAG = crypto.randomUUID().slice(0, 8);
 
@@ -89,7 +71,7 @@ const RUN_TAG = crypto.randomUUID().slice(0, 8);
 const CONTACT_A = `${ADDRESS_PREFIX}contact-a@test.openvaa.local`;
 
 /** The password of every user the spec creates. */
-const PASSWORD = `Edge-host-${crypto.randomUUID()}`;
+const PASSWORD = freshPassword();
 
 /** The address of a project's admin or candidate editor in this run. */
 function addressOf(project: ProjectKey, role: 'admin' | 'candidate'): string {
@@ -108,12 +90,7 @@ interface MailHeaders {
 
 /** The sender and Reply-To of one Mailpit message, read from its message API by id. */
 async function mailHeaders(id: string): Promise<MailHeaders> {
-  const response = await fetch(`${MAILPIT_URL}/api/v1/message/${id}`);
-  expect(response.status, `Mailpit answered the message read of ${id}`).toBe(200);
-  const message = (await response.json()) as {
-    From: { Name: string; Address: string };
-    ReplyTo?: Array<{ Name: string; Address: string }> | null;
-  };
+  const message = await readMessage(id);
   return {
     fromName: message.From.Name,
     fromAddress: message.From.Address,
@@ -195,21 +172,12 @@ test.describe('the Edge Functions in host mode, for two projects', () => {
   }
 
   /** One `send-email` call by a project's admin. */
-  async function sendEmail(project: ProjectKey, recipients: Array<string>): Promise<{ status: number; body: unknown }> {
-    const response = await fetch(`${supabaseUrl()}/functions/v1/send-email`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: `Bearer ${await adminToken(project)}`,
-        apikey: supabasePublishableKey()
-      },
-      body: JSON.stringify({
-        templates: { en: { subject: `${RUN_TAG} bulk ${project}`, body: 'Hello {{ candidate.first_name }}' } },
-        recipient_user_ids: recipients,
-        project_id: PROJECT[project]
-      })
+  async function sendEmail(project: ProjectKey, recipients: Array<string>): Promise<SendEmailAnswer> {
+    return sendEmailAs(await adminToken(project), {
+      projectId: PROJECT[project],
+      recipientUserIds: recipients,
+      templates: { en: { subject: `${RUN_TAG} bulk ${project}`, body: 'Hello {{ candidate.first_name }}' } }
     });
-    return { status: response.status, body: await response.json() };
   }
 
   test.beforeAll(async () => {

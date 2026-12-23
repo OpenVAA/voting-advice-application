@@ -4,7 +4,6 @@
  * The support specs' access to the tickets they file and to the Admin App's Support page.
  *
  * Surface:
- *  - rpcAs(name, args, accessToken?)          — one PostgREST RPC with the publishable key, as the user whose token is given or as anon.
  *  - SupportTicketRow / ticketsByMarker(...)  — the suite project's tickets whose message carries a marker, read through the service role, which may only read the table.
  *  - ticketByReference(...)                   — one ticket by its reference.
  *  - deleteTicketsAs(...)                     — delete tickets through `admin_delete_support_tickets` as an admin of the project, the only way a ticket is deleted.
@@ -18,50 +17,12 @@
 
 import { expect } from '@playwright/test';
 import { TIMEOUTS } from '../../helpers';
+import { rpcAs } from '../../utils/authApi';
 import { buildRoute } from '../../utils/buildRoute';
 import { fillMessage, messageOf } from '../../utils/messages';
-import { supabasePublishableKey } from '../../utils/supabasePublishableKey';
-import { supabaseUrl } from '../../utils/supabaseUrl';
 import { testIds } from '../../utils/testIds';
 import type { Locator, Page } from '@playwright/test';
 import type { SupabaseClient } from '@supabase/supabase-js';
-
-/** The answer of a PostgREST call: its status and its JSON body, as received. */
-export interface RpcAnswer {
-  status: number;
-  body: unknown;
-}
-
-/**
- * Call one RPC with the publishable key, as the user whose access token is given, or as anon without one.
- *
- * @param name - The function's name in the `public` schema.
- * @param args - Its named arguments.
- * @param accessToken - A user's access token. The token is a credential: it goes into no log, title or assertion.
- * @param headers - Further request headers, e.g. a `cf-connecting-ip` that gives a filing its own bucket.
- */
-export async function rpcAs(
-  name: string,
-  args: Record<string, unknown>,
-  accessToken?: string,
-  headers: Record<string, string> = {}
-): Promise<RpcAnswer> {
-  const key = supabasePublishableKey();
-  const response = await fetch(`${supabaseUrl()}/rest/v1/rpc/${name}`, {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      apikey: key,
-      Authorization: `Bearer ${accessToken ?? key}`,
-      ...headers
-    },
-    body: JSON.stringify(args)
-  });
-  const text = await response.text();
-  let body: unknown = null;
-  if (text !== '') body = JSON.parse(text);
-  return { status: response.status, body };
-}
 
 /** The columns of a ticket the specs read. */
 export interface SupportTicketRow {

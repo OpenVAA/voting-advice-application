@@ -12,15 +12,15 @@ import { createAdminLoginPage } from '../../fixtures/admin/adminLoginPage.fixtur
 import { createNavMenu } from '../../fixtures/shared/navMenu.fixture';
 import { createSupportForm, routeSupportFilings } from '../../fixtures/support/supportForm.fixture';
 import { expectNotifyState, noticesFor, NOTIFY_TIMEOUT } from '../../fixtures/support/supportNotify.fixture';
-import { rpcAs, setContactOptIn, ticketsByMarker } from '../../fixtures/support/supportQueue.fixture';
+import { setContactOptIn, ticketsByMarker } from '../../fixtures/support/supportQueue.fixture';
 import { createVoterNav } from '../../fixtures/voter/voterNavFixture.fixture';
 import { TIMEOUTS, waitForNavigationFocusReset } from '../../helpers';
 import { extractServedProjectId } from '../../support/servedProject';
-import { signInWithPassword } from '../../utils/authApi';
+import { projectForHost, rpcAs, signInWithPassword } from '../../utils/authApi';
 import { freshPassword, TWO_PROJECT_ISOLATION_ADDRESS_PREFIX as ADDRESS_PREFIX } from '../../utils/invitationConstants';
 import { messageOf } from '../../utils/messages';
 import { centralOriginFromEnv, runOriginFromEnv } from '../../utils/runOrigin';
-import { readServedLocales } from '../../utils/servedLocales';
+import { readRootAttribute, readServedLocales } from '../../utils/servedLocales';
 import { SupabaseAdminClient } from '../../utils/supabaseAdminClient';
 import { supabasePublishableKey } from '../../utils/supabasePublishableKey';
 import { supabaseSecretKey } from '../../utils/supabaseSecretKey';
@@ -285,24 +285,6 @@ async function projectlessAccountAccess(body: Record<string, string>): Promise<{
   return { status: response.status, body: await response.json() };
 }
 
-/**
- * The project the database maps a host to, asked anonymously, as the frontend server asks.
- *
- * @param host - The host asked.
- * @returns The project's id, or `null` when no project holds the host.
- */
-async function projectForHost(host: string): Promise<string | null> {
-  const key = supabasePublishableKey();
-  const response = await fetch(`${supabaseUrl()}/rest/v1/rpc/project_for_host`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', apikey: key, Authorization: `Bearer ${key}` },
-    body: JSON.stringify({ p_host: host })
-  });
-  if (!response.ok) throw new Error(`project_for_host(${host}): HTTP ${response.status} ${await response.text()}`);
-  const project: unknown = await response.json();
-  return project === null ? null : String(project);
-}
-
 test('two-project isolation: both projects are served on their own hosts, and the functions in host mode', async () => {
   expect(
     new URL(runOrigin).hostname,
@@ -472,23 +454,13 @@ function titleOf(html: string): string {
 }
 
 /**
- * The `lang` attribute of a document's HTML root, or the empty string.
- *
- * @param html - The document.
- */
-function langOf(html: string): string {
-  const root = /<html\b[^>]*>/.exec(html)?.[0] ?? '';
-  return /\slang="([^"]*)"/.exec(root)?.[1] ?? '';
-}
-
-/**
  * The reasons a document is not served in a locale.
  *
  * @param html - The document.
  * @param locale - The locale.
  */
 function servedInLocale(html: string, locale: string): Array<string> {
-  const lang = langOf(html);
+  const lang = readRootAttribute(html, 'lang');
   return lang === locale ? [] : [`lang "${lang}", not "${locale}"`];
 }
 

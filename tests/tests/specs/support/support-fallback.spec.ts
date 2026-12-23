@@ -2,16 +2,11 @@ import { staticSettings } from '@openvaa/app-shared';
 import { createServiceRoleClient } from '@openvaa/dev-seed';
 import { expect, test } from '@playwright/test';
 import { createSupportForm, routeSupportFilings } from '../../fixtures/support/supportForm.fixture';
-import {
-  deleteTicketsAs,
-  rpcAs,
-  ticketByReference,
-  ticketsByMarker
-} from '../../fixtures/support/supportQueue.fixture';
+import { deleteTicketsAs, ticketByReference, ticketsByMarker } from '../../fixtures/support/supportQueue.fixture';
 import { serverAnswersTimeout, TIMEOUTS, waitForNavigationFocusReset } from '../../helpers';
-import { signInWithPassword } from '../../utils/authApi';
+import { rpcAs, signInWithPassword } from '../../utils/authApi';
 import { buildRoute } from '../../utils/buildRoute';
-import { freshPassword } from '../../utils/invitationConstants';
+import { freshPassword, SUPPORT_FALLBACK_ADDRESS_PREFIX as ADDRESS_PREFIX } from '../../utils/invitationConstants';
 import { messageOf } from '../../utils/messages';
 import { resolveE2eProjectId, SupabaseAdminClient } from '../../utils/supabaseAdminClient';
 import { supabaseSecretKey } from '../../utils/supabaseSecretKey';
@@ -37,9 +32,6 @@ import type { SupportFormFixture, SupportRouteControl } from '../../fixtures/sup
  */
 
 test.use({ storageState: { cookies: [], origins: [] } });
-
-/** The beginning of every address the spec writes. */
-const ADDRESS_PREFIX = 'e2e-support-fallback-';
 
 /** Text every message the spec files holds, which its cleanup finds the tickets by. */
 const MARKER = 'e2e-support-fallback';

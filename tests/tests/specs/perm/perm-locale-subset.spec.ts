@@ -37,9 +37,11 @@ import { runTeardownAsserted } from '../../setup/shared/assertTeardown';
 import { setupFromTemplate } from '../../setup/shared/setupFromTemplate';
 import { signInWithPassword } from '../../utils/authApi';
 import { buildRoute } from '../../utils/buildRoute';
+import { PERM_LOCALE_SUBSET_ADDRESS_PREFIX as ADMIN_ADDRESS_PREFIX } from '../../utils/invitationConstants';
 import { messageOf } from '../../utils/messages';
+import { sendEmailAs } from '../../utils/sendEmailClient';
+import { readRootAttribute } from '../../utils/servedLocales';
 import { resolveE2eProjectId, SupabaseAdminClient } from '../../utils/supabaseAdminClient';
-import { supabasePublishableKey } from '../../utils/supabasePublishableKey';
 import { supabaseSecretKey } from '../../utils/supabaseSecretKey';
 import { supabaseUrl } from '../../utils/supabaseUrl';
 import { TEST_PASSWORD } from '../../utils/testCredentials';
@@ -57,7 +59,6 @@ const CANDIDATE_EXTERNAL_ID = `${PREFIX}cand-1`;
 const CANDIDATE_EMAIL = `${CANDIDATE_EXTERNAL_ID}@test.openvaa.local`;
 
 /** The project admin the spec registers, under an address prefix of its own. */
-const ADMIN_ADDRESS_PREFIX = `${PREFIX}admin-`;
 const ADMIN_EMAIL = `${ADMIN_ADDRESS_PREFIX}${RUN_TAG}@test.openvaa.local`;
 
 /** The deployment's pool, in the order the application lists offered locales. */
@@ -99,12 +100,10 @@ function listed(locales: ReadonlyArray<string>): string {
 async function servedRouting(request: APIRequestContext, path = '/'): Promise<ServedRouting> {
   const response = await request.get(path, { maxRedirects: 0 });
   const html = await response.text();
-  const root = /<html\b[^>]*>/.exec(html)?.[0] ?? '';
-  const attribute = (name: string) => new RegExp(`\\s${name}="([^"]*)"`).exec(root)?.[1] ?? '';
   return {
-    lang: attribute('lang'),
-    defaultLocale: attribute('data-default-locale'),
-    locales: attribute('data-locales')
+    lang: readRootAttribute(html, 'lang'),
+    defaultLocale: readRootAttribute(html, 'data-default-locale'),
+    locales: readRootAttribute(html, 'data-locales')
   };
 }
 
@@ -242,17 +241,9 @@ test.describe('a project that offers a subset of the locales', () => {
     const templates = Object.fromEntries(
       POOL.map((locale) => [locale, { subject: `${RUN_TAG} ${locale}`, body: `(${locale}) {{ ${placeholder} }}` }])
     );
-    const response = await fetch(`${supabaseUrl()}/functions/v1/send-email`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: `Bearer ${accessToken}`,
-        apikey: supabasePublishableKey()
-      },
-      body: JSON.stringify({ templates, recipient_user_ids: [userId], project_id: projectId, dry_run: dryRun })
-    });
-    expect(response.status).toBe(200);
-    return (await response.json()) as { sent?: number; results: Array<Record<string, unknown>> };
+    const answer = await sendEmailAs(accessToken, { projectId, recipientUserIds: [userId], templates, dryRun });
+    expect(answer.status).toBe(200);
+    return answer.body as { sent?: number; results: Array<Record<string, unknown>> };
   }
 
   test.beforeAll(async () => {
