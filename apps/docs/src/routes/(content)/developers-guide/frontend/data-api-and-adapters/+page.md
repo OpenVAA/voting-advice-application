@@ -2,9 +2,9 @@
 
 The Data API in [`#lib/api`](https://github.com/OpenVAA/voting-advice-application/tree/main/apps/frontend/src/lib/api) is how the frontend reads and writes data. Layouts, pages, contexts and server routes never query Supabase themselves; they ask the Data API for an adapter and call its methods.
 
-## The four entry points
+## The five entry points
 
-Four modules at the root of `#lib/api` are the only way in. Each exports a factory:
+Five modules at the root of `#lib/api` are the only way in. Each exports a factory:
 
 | Module              | Factory                | Returns                  | Used for                                                                                                                                                      |
 | ------------------- | ---------------------- | ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -12,6 +12,7 @@ Four modules at the root of `#lib/api` are the only way in. Each exports a facto
 | `dataWriter.ts`     | `createDataWriter`     | `SupabaseDataWriter`     | Contestant authentication, registration, address confirmation and passwords; reading and writing the signed-in user's entities; the Admin App's job endpoints |
 | `adminWriter.ts`    | `createAdminWriter`    | `SupabaseAdminWriter`    | Admin App writes: question updates, job results and email                                                                                                     |
 | `feedbackWriter.ts` | `createFeedbackWriter` | `SupabaseFeedbackWriter` | Feedback from the Voter App and the Contestant App                                                                                                            |
+| `supportWriter.ts`  | `createSupportWriter`  | `SupabaseSupportWriter`  | Support requests from the support form                                                                                                                        |
 
 Every call returns a new adapter for one request, or one Admin App job. No adapter is shared between requests: an ESLint rule bans constructing an adapter at module scope, and `src/lib/_guards/eslint-adapter-singleton-guard.test.ts` checks that the rule still fires.
 
@@ -50,7 +51,7 @@ A `locals` source whose request names no project builds no adapter. Only `create
 
 ### The Admin App on the central host
 
-In `host` mode the Admin App is served on the deployment's central host, which serves no project of its own, so the project is named in the path: `/admin/<project>/…`. The named-project handle in `hooks.server.ts`, the only place a project the client names becomes `locals.projectId`, admits it only when the signed-in caller's grants on that project, read from the database, include an admin grant, and answers 404 otherwise, as for a project that does not exist. A visit to a protected Admin App page with no project named lands on the caller's first admin project, by name. A caller with no admin project is signed out with `userNotAuthorized`, and so is one whose project list could not be read at that moment (a transient outage of `get_user_projects`; signing in again recovers). In `single` mode the Admin App keeps `/admin/…`, and a path naming any project but the pinned one answers 404. The protected layout's own admission and the database's policies stay the second line.
+In `host` mode the Admin App is served on the deployment's central host, which serves no project of its own, so the project is named in the path: `/admin/<project>/…`. The named-project handle in `hooks.server.ts`, the only place a project the client names becomes `locals.projectId`, admits it only when the signed-in caller's grants on that project, read from the database, include an admin grant, and answers a signed-in caller with no such grant 404, as for a project that does not exist. A visit to a protected Admin App page with no project named lands on the caller's first admin project, by name. A caller with no admin project is signed out with `userNotAuthorized`. When the caller's project list, or their grants on the named project, cannot be read, the request is answered with a bare 503 and nobody is signed out; a reload recovers. A request for a protected page with no session goes to the Admin App's login page. In `single` mode the Admin App keeps `/admin/…`, and a path naming any project but the pinned one answers 404. The protected layout's own admission and the database's policies stay the second line.
 
 ## Reading data
 
@@ -67,7 +68,8 @@ In `host` mode the Admin App is served on the deployment's central host, which s
 - **`SupabaseDataWriter`** extends `UniversalDataWriter`. It uses Supabase Auth through `this.supabase.auth`, with the session kept in cookies. A few methods call the app's own server routes instead of Supabase: `logout` and the Admin App's job methods (`abortJob`, `abortAllJobs`). Their URLs are in `UNIVERSAL_API_ROUTES`.
 - **`SupabaseAdminWriter`** handles the Admin App's own writes: `updateQuestion`, `updateQuestionLocale`, the `admin_jobs` methods (`startJobRecord`, `updateJobRecord`, `listJobRecords`, `getJobRecord` and `requestJobAbort`) and `sendEmail`, and `callerMayOnProject`, which checks the caller's grant. The long-running job features in `#lib/server/admin/features` build it with a job client, so every write runs as the admin who started the job.
   Among its project-administration methods, `setProjectLocales(projectId, locales, defaultLocale)` writes the offered locales and the default of the project it names through `set_project_locales`. A holder of `project.edit_project_settings` on that project may call it: its admins, its account's admins and a global admin. A `null` list offers every supported locale. A locale outside `supportedLocales`, an empty list, a repeat or a default outside the list is answered `invalid` before any request is made. `createProject` checks the locales of the project it creates in the same way, with the same helper, and answers `invalid-locales` before any request for a locale outside `supportedLocales`. No Admin App page calls `setProjectLocales` yet. A server that calls it through `setProjectLocalesAndRefresh` (`#lib/server/i18n/setProjectLocales.ts`) serves the change from its next request of that project, and other server processes pick it up within the locale memo's 10-second window.
-- **`SupabaseFeedbackWriter`** inserts into `public.feedback`, with the project id of the adapter, filling in a missing date and, in the browser, the page's route id and the user agent. The `anon_insert_feedback` policy and a rate-limit trigger gate the insert.
+- **`SupabaseFeedbackWriter`** inserts into `public.feedback`, with the project id of the adapter, filling in a missing date and, in the browser, the page's route id and the user agent, which it cuts to 512 characters. The `anon_insert_feedback` policy, or `authenticated_insert_feedback` for a signed-in user, and a rate-limit trigger gate the insert. The database also refuses feedback for an archived project (`OV105`), a rating outside 1 to 5, a description over 4,000 characters, a `url` (the route id) over 256 and a user agent over 512. When the client's date is more than a day off, it stores the time of the insert instead.
+- **`SupabaseSupportWriter`** files a support request in the adapter's project through `file_support_ticket`, and answers an outcome rather than throwing. `SupportForm` builds it itself, with the `browser` arm.
 
 In components, the writers are reached through the contexts: `ContestantContext` and `AuthContext` wrap the data writer, `AdminContext` wraps the data and admin writers, and `AppContext.sendFeedback` posts feedback. These wrappers build their writers with the `browser` arm.
 
@@ -86,7 +88,7 @@ The signed-in candidate's own data is not in the `DataRoot`. It is in the `userD
 ## Folder structure
 
 - [`src/lib/api/`](https://github.com/OpenVAA/voting-advice-application/tree/main/apps/frontend/src/lib/api)
-  - `dataProvider.ts`, `dataWriter.ts`, `adminWriter.ts`, `feedbackWriter.ts`: the four factories. `dataProvider.ts` also defines `AdapterSource` and re-exports the client factories that routes may use.
+  - `dataProvider.ts`, `dataWriter.ts`, `adminWriter.ts`, `feedbackWriter.ts`, `supportWriter.ts`: the five factories. `dataProvider.ts` also defines `AdapterSource` and re-exports the client factories that routes may use.
   - `base/`: the interfaces (`DataProvider`, `DataWriter`, `FeedbackWriter`), `UniversalAdapter`, `UniversalDataWriter` and `UNIVERSAL_API_ROUTES`.
   - `adapters/supabase/`: the Supabase adapters and `supabaseAdapterMixin`.
   - `utils/`: helpers for parsing and translating data and for the OIDC exchange.
@@ -126,10 +128,12 @@ UniversalAdapter <|-- UniversalDataWriter
 UniversalAdapter <|-- SupabaseDataProvider
 UniversalDataWriter <|-- SupabaseDataWriter
 UniversalAdapter <|-- SupabaseFeedbackWriter
+UniversalAdapter <|-- SupabaseSupportWriter
 UniversalAdapter <|-- SupabaseAdminWriter
 SupabaseAdapter <|-- SupabaseDataProvider : mixin
 SupabaseAdapter <|-- SupabaseDataWriter : mixin
 SupabaseAdapter <|-- SupabaseFeedbackWriter : mixin
+SupabaseAdapter <|-- SupabaseSupportWriter : mixin
 SupabaseAdapter <|-- SupabaseAdminWriter : mixin
 
 classDef abstract fill:#aaf

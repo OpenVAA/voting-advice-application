@@ -25,6 +25,8 @@ A project's default locale is served without a prefix, and every other locale th
 
 The query is kept in the redirect, and any run of leading slashes in the remaining path is collapsed, so the target is never another host. Only GET and HEAD requests are redirected. A form posted to a prefixed address is served where it was sent, in the project's default locale. The redirect is a 307, not a permanent one, because a project's locales can change while the server runs and a browser must not cache the old answer.
 
+No prefix is redirected while the project's locales are unknown, that is until the server process has read them for the first time. The request is then served with the deployment's default locale and all of `supportedLocales`, and that default may not be the project's. A prefixed address is served in the locale it names when that is one of `supportedLocales`, and in the deployment's default otherwise.
+
 A change to a project's offered locales or default reaches a server process within the locale memo's window of 10 seconds. No rebuild or restart is needed.
 
 ## No locale route segment
