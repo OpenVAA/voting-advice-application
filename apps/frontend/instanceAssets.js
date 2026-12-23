@@ -6,6 +6,8 @@
  * Each merged copy lives in its own directory, `static-<fingerprint>`, named after the inputs it was built from. A finished directory is never changed, replaced or renamed, so a path handed to one loader stays readable while another loader builds a copy from newer inputs. Copies built from other inputs, and leftover temporary directories, are removed once they are more than a day old. A running dev server keeps the copy it serves from ageing past that by refreshing its modification time every hour (`keepAssetsDirFresh`).
  *
  * The layer is present only when `instance/static/` holds at least one regular file; the tracked `instance/README.md` alone does not make it present.
+ *
+ * `instance/` here is the overlay directory `instanceDir` resolves: the repository's `instance/` unless `OPENVAA_INSTANCE_DIR` names another.
  */
 import { createHash } from 'node:crypto';
 import {
@@ -21,14 +23,10 @@ import {
   utimesSync
 } from 'node:fs';
 import { basename, dirname, join, relative, resolve, sep } from 'node:path';
+import { instanceDir } from './instanceDir.js';
+import { walk } from './overlayFiles.js';
 
-/**
- * @typedef {object} FileEntry
- * @property {string} rel The path relative to the walked directory, with `/` separators.
- * @property {string} abs The absolute path.
- * @property {number} size The size in bytes.
- * @property {number} mtimeMs The modification time.
- */
+/** @typedef {import('./overlayFiles.js').FileEntry} FileEntry */
 
 /**
  * Resolve the assets directory SvelteKit should use.
@@ -39,12 +37,14 @@ import { basename, dirname, join, relative, resolve, sep } from 'node:path';
  *
  * A dir that already exists for the fingerprint is reused untouched apart from its own modification time, which is refreshed so that pruning counts it as recently handed out. Otherwise the merged copy is built in a fresh temporary sibling and renamed to the fingerprint path; when a loader running at the same time (`svelte-kit sync`, vite, svelte-check) placed the dir first, that one is kept and the temporary build removed. Either way no loader ever sees a partly copied dir, and no dir a loader received is replaced. Finally, the other merged dirs and temporary leftovers in `.instance/` are removed when they are more than a day old.
  *
- * @param {{ repoRoot: string, frontendDir: string }} options The repository root holding `instance/`, and the frontend workspace holding `static/`.
+ * @param {{ repoRoot: string, frontendDir: string, env?: Record<string, string | undefined> }} options The repository root, the frontend workspace holding `static/`, and the environment `instanceDir` reads the overlay directory from (the process's by default).
  * @returns {string} `'static'`, or the absolute path of the merged dir.
  */
-export function instanceAssetsDir({ repoRoot, frontendDir }) {
-  const instanceStatic = join(repoRoot, 'instance', 'static');
-  const instanceFiles = existsSync(instanceStatic) ? walk(instanceStatic, 'instance/static') : [];
+export function instanceAssetsDir({ repoRoot, frontendDir, env }) {
+  const instanceStatic = join(instanceDir({ repoRoot, env }), 'static');
+  const instanceFiles = existsSync(instanceStatic)
+    ? walk(instanceStatic, relative(repoRoot, instanceStatic).split(sep).join('/'))
+    : [];
   if (instanceFiles.length === 0) return 'static';
 
   const baseStatic = join(frontendDir, 'static');
@@ -92,49 +92,6 @@ export function keepAssetsDirFresh(dir, intervalMs = KEEP_FRESH_INTERVAL_MS) {
 
 /** The name of a merged dir. */
 const MERGED_DIR = /^static-[0-9a-f]+$/;
-
-/**
- * Collect the regular files under `dir`, refusing symbolic links and special files.
- *
- * @param {string} dir The directory to walk; it must exist.
- * @param {string} label The directory's repo-relative name, used in error messages.
- * @returns {Array<FileEntry>} The regular files, sorted by relative path.
- */
-function walk(dir, label) {
-  /** @type {Array<FileEntry>} */
-  const files = [];
-  const rootStat = lstat(dir);
-  if (rootStat.isSymbolicLink())
-    throw new Error(`${label} is a symbolic link; symbolic links are not allowed in ${label}`);
-  if (!rootStat.isDirectory()) throw new Error(`${label} is not a directory`);
-
-  /**
-   * @param {string} abs The absolute directory path.
-   * @param {string} rel Its path relative to `dir`, empty for `dir` itself.
-   * @returns {void}
-   */
-  function visit(abs, rel) {
-    for (const name of readdirSync(abs).sort()) {
-      const childAbs = join(abs, name);
-      const childRel = rel === '' ? name : `${rel}/${name}`;
-      const stats = lstat(childAbs);
-      if (stats.isSymbolicLink()) {
-        throw new Error(`${label}/${childRel} is a symbolic link; symbolic links are not allowed in ${label}`);
-      } else if (stats.isDirectory()) {
-        visit(childAbs, childRel);
-      } else if (stats.isFile()) {
-        files.push({ rel: childRel, abs: childAbs, size: stats.size, mtimeMs: stats.mtimeMs });
-      } else {
-        throw new Error(
-          `${label}/${childRel} is neither a regular file nor a directory; only those are allowed in ${label}`
-        );
-      }
-    }
-  }
-
-  visit(dir, '');
-  return files;
-}
 
 /**
  * Hash the path, size and modification time of every file of both layers.

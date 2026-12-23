@@ -2,6 +2,7 @@
   "contestantApp.privacy": {
     "acceptTermsFirst": "Hyväksy käyttöehdot jatkaaksesi.",
     "shortTitle": "Tietosuoja",
+    "supportTickets": "Kun otat yhteyttä tukeen, viestisi tallennetaan yhdessä antamasi vastausosoitteen ja sen tiedon kanssa, onko se tilisi osoite, lomakkeessa lueteltujen tietojen, selaimesi tunnisteen, tilisi (jos olet kirjautunut sisään) sekä muokkaamasi ehdokkaan tai puolueen kanssa. Sovelluksen ylläpitäjät ja toimittajat lukevat sen. Kopio viestistä ja vastausosoitteestasi voidaan lähettää sähköpostitse myös ylläpitäjille ja sovelluksen yhteysosoitteeseen. Viestin yhteydessä tallennetut henkilötiedot poistetaan 180 päivän kuluttua siitä, kun viesti on käsitelty; sähköpostitse lähetettyjä kopioita ei poisteta automaattisesti.",
     "title": "Tietosuoja ja käyttöehdot"
   }
 }

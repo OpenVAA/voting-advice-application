@@ -150,6 +150,13 @@
       "noMatchingOptions": "Ei hakuasi vastaavia vaihtoehtoja",
       "placeholder": "Valitse vaihtoehto alta"
     },
+    "sendFallback": {
+      "copied": "Kopioitu leikepöydälle.",
+      "copy": "Kopioi teksti",
+      "copyFailed": "Tekstiä ei voitu kopioida. Se on nyt valittuna, joten voit kopioida sen itse.",
+      "messageLabel": "Viestisi",
+      "truncated": "Viestisi oli liian pitkä sähköpostilinkkiin, joten sähköpostissa on vain sen alku. Kopioi yllä oleva teksti ja liitä se sähköpostiin."
+    },
     "timedModal": {
       "timeLeft": [
         {

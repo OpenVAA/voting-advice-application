@@ -150,6 +150,13 @@
       "noMatchingOptions": "Keng entspriechend Optiounen fonnt",
       "placeholder": "Wielt hei ënnen eng Optioun aus"
     },
+    "sendFallback": {
+      "copied": "An d’Zwëschenoflag kopéiert.",
+      "copy": "Text kopéieren",
+      "copyFailed": "Den Text konnt net kopéiert ginn. En ass elo ausgewielt, sou datt Dir e selwer kopéiere kënnt.",
+      "messageLabel": "Äre Message",
+      "truncated": "Äre Message war ze laang fir en E-Mail-Link, dofir enthält d’E-Mail nëmmen den Ufank. Kopéiert den Text hei uewen a fügt en an d’E-Mail an."
+    },
     "timedModal": {
       "timeLeft": [
         {

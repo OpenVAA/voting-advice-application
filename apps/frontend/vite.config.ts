@@ -1,6 +1,6 @@
 import { fileURLToPath } from 'node:url';
 import { paraglideVitePlugin } from '@inlang/paraglide-js';
-import { staticSettings } from '@openvaa/app-shared';
+import { defaultLocaleCode, staticSettings } from '@openvaa/app-shared';
 import { sveltekit } from '@sveltejs/kit/vite';
 import tailwindcss from '@tailwindcss/vite';
 import { defineConfig, loadEnv } from 'vite';
@@ -8,6 +8,8 @@ import { keepAssetsDirFresh } from './instanceAssets.js';
 import kitConfig from './kit.config.js';
 import { PARAGLIDE_OPTIONS } from './paraglide.options.ts';
 import { assertCompiledMessages } from './scripts/i18n/assertCompiledMessages.ts';
+import { adminExtension } from './vite.adminExtension.ts';
+import { extensionAliases } from './vite.extensionAliases.ts';
 import { ignoreUnchangedGenerated } from './vite.ignoreUnchangedGenerated.ts';
 import { resolveProjectIdEnv } from './vite.projectIdEnv.ts';
 import { restartOnRootEnv } from './vite.restartOnRootEnv.ts';
@@ -15,6 +17,7 @@ import { settingsTheme } from './vite.settingsTheme.ts';
 
 // The root `.env` lives two levels above `apps/frontend`. `apps/frontend/package.json` declares `type: module`, so `__dirname` is unavailable here — derive the repo root from `import.meta.url`.
 const repoRoot = fileURLToPath(new URL('../../', import.meta.url));
+const appCssPath = fileURLToPath(new URL('./src/app.css', import.meta.url));
 
 export default defineConfig(({ mode }) => {
   // The prefix is the literal variable name: `FRONTEND_PORT` carries no `VITE_` prefix, so Vite's default prefix would match nothing, and the empty-string prefix would pull in every entry of a secrets file. `loadEnv` overlays `process.env` AFTER the parsed file, so a one-off shell prefix (`FRONTEND_PORT=5273 yarn dev`) still overrides a persistent value in the root `.env`.
@@ -30,7 +33,14 @@ export default defineConfig(({ mode }) => {
         fileURLToPath(new URL(`./${kitConfig.outDir ?? '.svelte-kit'}/generated/`, import.meta.url))
       ),
       // Must precede Tailwind so the DaisyUI themes compile from the settings' colours and font.
-      settingsTheme({ appCssPath: fileURLToPath(new URL('./src/app.css', import.meta.url)), settings: staticSettings }),
+      settingsTheme({ appCssPath, settings: staticSettings }),
+      // A downstream's Admin App pages, navigation and project selection from the overlay's `admin/`; before Tailwind, which must see the `@source` line it adds to `app.css`.
+      adminExtension({
+        repoRoot,
+        frontendDir: fileURLToPath(new URL('./', import.meta.url)),
+        defaultLocale: defaultLocaleCode(staticSettings.supportedLocales),
+        appCssPath
+      }),
       tailwindcss(),
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       paraglideVitePlugin(PARAGLIDE_OPTIONS) as any,
@@ -58,6 +68,8 @@ export default defineConfig(({ mode }) => {
       }
     ],
     resolve: {
+      // `$extension` and `$extension-server`, the downstream contract's two public import modules, which a downstream's overlay files import from outside the frontend workspace
+      alias: extensionAliases(fileURLToPath(new URL('./', import.meta.url))),
       preserveSymlinks: true
     },
     server: {

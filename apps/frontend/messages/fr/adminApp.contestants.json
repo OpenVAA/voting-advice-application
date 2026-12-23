@@ -257,6 +257,7 @@
     "page": {
       "back": "Retour aux candidats",
       "loadFailed": "Le candidat n’a pas pu être chargé. Veuillez réessayer.",
+      "noContestantAppHost": "Aucune adresse n’a été trouvée pour l’application des candidats de ce projet : elle ne peut pas être ouverte d’ici. Si le projet en a une, rechargez la page.",
       "openInContestantApp": "Ouvrir dans l’application des candidats"
     },
     "pager": {

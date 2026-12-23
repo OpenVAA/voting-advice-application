@@ -257,6 +257,7 @@
     "page": {
       "back": "Zréck bei d'Kandidaten",
       "loadFailed": "De Kandidat konnt net geluede ginn. Probéiert w.e.g. nach eng Kéier.",
+      "noContestantAppHost": "Fir d’Kandidaten-App vun dësem Projet gouf keng Adress fonnt, dofir kann se net vun hei aus opgemaach ginn. Wann de Projet eng huet, luet d’Säit nei.",
       "openInContestantApp": "An der Kandidaten-App opmaachen"
     },
     "pager": {

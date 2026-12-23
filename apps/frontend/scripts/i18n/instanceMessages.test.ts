@@ -3,7 +3,12 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, test } from 'vitest';
-import { assertSupportedLocalesCompiled, instanceInlangProject, validateInstanceMessages } from './instanceMessages';
+import {
+  assertSupportedLocalesCompiled,
+  extensionMessageKeys,
+  instanceInlangProject,
+  readInstanceMessages
+} from './instanceMessages';
 
 const FRONTEND_SETTINGS = {
   baseLocale: 'en',
@@ -140,10 +145,10 @@ describe('instanceInlangProject with instance messages', () => {
     });
   });
 
-  test('validateInstanceMessages returns the overrides of each locale that has an instance file', () => {
+  test('readInstanceMessages returns the overrides of each locale that has an instance file', () => {
     writeInstanceFile('fi.json', { common: { hello: 'Moi {name}' } });
     writeInstanceFile('en.json', { about: { title: 'About us' } });
-    expect([...validateInstanceMessages({ frontendDir, repoRoot }).keys()].sort()).toEqual(['en', 'fi']);
+    expect([...readInstanceMessages({ frontendDir, repoRoot }).overrides.keys()].sort()).toEqual(['en', 'fi']);
   });
 
   test('accepts nested and variant overrides that keep the frontend signature', () => {
@@ -151,7 +156,26 @@ describe('instanceInlangProject with instance messages', () => {
       about: { body: '<p>Please <strong>read</strong></p>' },
       common: { count: [{ declarations: ['input n'], selectors: ['n'], match: { 'n=*': '{n} things' } }] }
     });
-    expect([...validateInstanceMessages({ frontendDir, repoRoot }).keys()]).toEqual(['en']);
+    expect([...readInstanceMessages({ frontendDir, repoRoot }).overrides.keys()]).toEqual(['en']);
+  });
+});
+
+describe('instanceInlangProject with another overlay directory', () => {
+  test('reads the messages of the directory OPENVAA_INSTANCE_DIR names, and the error names that directory', () => {
+    const overlay = path.join(repoRoot, 'tests', 'fixture', 'instance', 'messages');
+    fs.mkdirSync(overlay, { recursive: true });
+    fs.writeFileSync(path.join(overlay, 'fi.json'), JSON.stringify({ common: { hello: 'Moi {name}' } }));
+    const env = { OPENVAA_INSTANCE_DIR: 'tests/fixture/instance' };
+    expect(instanceInlangProject({ frontendDir, repoRoot, env })).toBe('./.instance/project.inlang');
+    expect((readMergedFile('fi', 'common.json').common as Record<string, unknown>).hello).toBe('Moi {name}');
+    writeInstanceFile('fi.json', { common: { hello: 'Ignored {name}' } });
+    expect(readInstanceMessages({ frontendDir, repoRoot, env }).overrides.get('fi')).toEqual({
+      'common.hello': 'Moi {name}'
+    });
+    fs.writeFileSync(path.join(overlay, 'fi.json'), JSON.stringify({ common: { nope: 'x' } }));
+    expect(() => readInstanceMessages({ frontendDir, repoRoot, env })).toThrow(
+      /^tests\/fixture\/instance\/messages\/fi\.json: 'common\.nope'/
+    );
   });
 });
 
@@ -199,38 +223,38 @@ describe('instanceInlangProject with a default locale', () => {
   });
 });
 
-describe('validateInstanceMessages failures', () => {
+describe('readInstanceMessages failures', () => {
   test('a key that is not in the frontend catalogue', () => {
     writeInstanceFile('fi.json', { common: { nope: 'x' } });
-    expect(() => validateInstanceMessages({ frontendDir, repoRoot })).toThrow(
+    expect(() => readInstanceMessages({ frontendDir, repoRoot })).toThrow(
       /instance\/messages\/fi\.json.*common\.nope/s
     );
   });
 
   test('a placeholder set that differs from the frontend message', () => {
     writeInstanceFile('fi.json', { common: { hello: 'Moi {nimi}' } });
-    expect(() => validateInstanceMessages({ frontendDir, repoRoot })).toThrow(
+    expect(() => readInstanceMessages({ frontendDir, repoRoot })).toThrow(
       /instance\/messages\/fi\.json.*common\.hello.*\{name\}.*\{nimi\}/s
     );
   });
 
   test('an HTML tag set that differs from the frontend message', () => {
     writeInstanceFile('fi.json', { about: { title: '<script>x</script>' } });
-    expect(() => validateInstanceMessages({ frontendDir, repoRoot })).toThrow(
+    expect(() => readInstanceMessages({ frontendDir, repoRoot })).toThrow(
       /instance\/messages\/fi\.json.*about\.title/s
     );
   });
 
   test.each(['fi-FI.json', 'xx.json'])('a file name that is not a compiled locale: %s', (filename) => {
     writeInstanceFile(filename, { common: { hello: 'Moi {name}' } });
-    expect(() => validateInstanceMessages({ frontendDir, repoRoot })).toThrow(
+    expect(() => readInstanceMessages({ frontendDir, repoRoot })).toThrow(
       new RegExp(`instance/messages/${filename.replace('.', '\\.')}.*en, fi`, 's')
     );
   });
 
   test('invalid JSON', () => {
     writeInstanceFile('fi.json', '{ "common": ');
-    expect(() => validateInstanceMessages({ frontendDir, repoRoot })).toThrow(/instance\/messages\/fi\.json/);
+    expect(() => readInstanceMessages({ frontendDir, repoRoot })).toThrow(/instance\/messages\/fi\.json/);
   });
 
   test.each([
@@ -239,7 +263,7 @@ describe('validateInstanceMessages failures', () => {
     ['null', 'null']
   ])('a top level that is %s rather than an object', (_label, content) => {
     writeInstanceFile('fi.json', content);
-    expect(() => validateInstanceMessages({ frontendDir, repoRoot })).toThrow(/instance\/messages\/fi\.json/);
+    expect(() => readInstanceMessages({ frontendDir, repoRoot })).toThrow(/instance\/messages\/fi\.json/);
   });
 
   test('a symlinked message file', () => {
@@ -247,7 +271,7 @@ describe('validateInstanceMessages failures', () => {
     fs.writeFileSync(target, JSON.stringify({ common: { hello: 'Moi {name}' } }));
     fs.mkdirSync(instanceDir, { recursive: true });
     fs.symlinkSync(target, path.join(instanceDir, 'fi.json'));
-    expect(() => validateInstanceMessages({ frontendDir, repoRoot })).toThrow(
+    expect(() => readInstanceMessages({ frontendDir, repoRoot })).toThrow(
       /instance\/messages\/fi\.json.*symbolic link/s
     );
     expect(fs.existsSync(path.join(frontendDir, '.instance'))).toBe(false);
@@ -309,5 +333,165 @@ describe('instanceInlangProject with local plugin modules', () => {
     expect(rebased.map((entry) => path.resolve(generatedRoot, entry))).toEqual(
       LOCAL_MODULES.map((entry) => path.resolve(frontendDir, entry))
     );
+  });
+});
+
+describe('downstream message namespaces', () => {
+  const FIXTURE_EN = { title: 'Overview', greeting: 'Hello {name}', nested: { label: 'Projects' } };
+  const FIXTURE_FI = { title: 'Yleiskatsaus', greeting: 'Hei {name}', nested: { label: 'Projektit' } };
+
+  function readGeneratedSettings(): { 'plugin.inlang.messageFormat': { pathPattern: Array<string> } } {
+    return JSON.parse(fs.readFileSync(generatedSettingsPath(), 'utf8'));
+  }
+
+  function readExtensionFile(locale: string, namespace = 'ext.fixture'): string {
+    return fs.readFileSync(path.join(frontendDir, '.instance', 'messages', locale, `${namespace}.json`), 'utf8');
+  }
+
+  test('a namespace only in the default locale is generated for every compiled locale with its texts', () => {
+    writeInstanceFile('en.json', { 'ext.fixture': FIXTURE_EN });
+    expect(instanceInlangProject({ frontendDir, repoRoot })).toBe('./.instance/project.inlang');
+    expect(readGeneratedSettings()['plugin.inlang.messageFormat'].pathPattern).toEqual([
+      '../messages/{locale}/about.json',
+      '../messages/{locale}/common.json',
+      './messages/{locale}/ext.fixture.json'
+    ]);
+    for (const locale of ['en', 'fi'])
+      expect(JSON.parse(readExtensionFile(locale))).toEqual({ 'ext.fixture': FIXTURE_EN });
+  });
+
+  test('nested, namespace-dotted and fully dotted spellings generate byte-equal files', () => {
+    const spellings = [
+      { ext: { fixture: FIXTURE_EN } },
+      { 'ext.fixture': FIXTURE_EN },
+      {
+        'ext.fixture.title': FIXTURE_EN.title,
+        'ext.fixture.greeting': FIXTURE_EN.greeting,
+        'ext.fixture.nested.label': FIXTURE_EN.nested.label
+      }
+    ];
+    const outputs = spellings.map((spelling) => {
+      writeInstanceFile('en.json', spelling);
+      instanceInlangProject({ frontendDir, repoRoot });
+      return [readExtensionFile('en'), readExtensionFile('fi'), fs.readFileSync(generatedSettingsPath(), 'utf8')];
+    });
+    expect(outputs[1]).toEqual(outputs[0]);
+    expect(outputs[2]).toEqual(outputs[0]);
+  });
+
+  test('a locale with the namespace keeps its own texts', () => {
+    writeInstanceFile('en.json', { ext: { fixture: FIXTURE_EN } });
+    writeInstanceFile('fi.json', { ext: { fixture: FIXTURE_FI } });
+    instanceInlangProject({ frontendDir, repoRoot });
+    expect(JSON.parse(readExtensionFile('fi'))).toEqual({ 'ext.fixture': FIXTURE_FI });
+    expect(JSON.parse(readExtensionFile('en'))).toEqual({ 'ext.fixture': FIXTURE_EN });
+  });
+
+  test('a locale missing a key of the namespace is refused, naming the file and the key', () => {
+    writeInstanceFile('en.json', { ext: { fixture: FIXTURE_EN } });
+    writeInstanceFile('fi.json', { ext: { fixture: { title: 'Yleiskatsaus', greeting: 'Hei {name}' } } });
+    expect(() => instanceInlangProject({ frontendDir, repoRoot })).toThrow(
+      /instance\/messages\/fi\.json.*'ext\.fixture\.nested\.label'/
+    );
+  });
+
+  test('a locale with a key the default locale lacks is refused, naming the file and the key', () => {
+    writeInstanceFile('en.json', { ext: { fixture: FIXTURE_EN } });
+    writeInstanceFile('fi.json', { ext: { fixture: { ...FIXTURE_FI, extra: 'Lisä' } } });
+    expect(() => instanceInlangProject({ frontendDir, repoRoot })).toThrow(
+      /instance\/messages\/fi\.json.*'ext\.fixture\.extra'/
+    );
+  });
+
+  test('a locale with another placeholder set is refused, naming the file and the key', () => {
+    writeInstanceFile('en.json', { ext: { fixture: FIXTURE_EN } });
+    writeInstanceFile('fi.json', { ext: { fixture: { ...FIXTURE_FI, greeting: 'Hei {nimi}' } } });
+    expect(() => instanceInlangProject({ frontendDir, repoRoot })).toThrow(
+      /instance\/messages\/fi\.json.*'ext\.fixture\.greeting'.*\{name\}/
+    );
+  });
+
+  test('a namespace absent from the static default locale is refused', () => {
+    writeInstanceFile('fi.json', { ext: { fixture: FIXTURE_FI } });
+    expect(() => instanceInlangProject({ frontendDir, repoRoot })).toThrow(
+      /instance\/messages\/fi\.json.*'ext\.fixture'.*en\.json/
+    );
+  });
+
+  test('the default locale given is the one a namespace must be in', () => {
+    writeInstanceFile('fi.json', { ext: { fixture: FIXTURE_FI } });
+    instanceInlangProject({ frontendDir, repoRoot, defaultLocale: 'fi' });
+    expect(JSON.parse(readExtensionFile('en'))).toEqual({ 'ext.fixture': FIXTURE_FI });
+  });
+
+  test.each([
+    ['a bare ext', { ext: 'x' }, "'ext'"],
+    ['a namespace leaf', { 'ext.fixture': 'x' }, "'ext.fixture'"],
+    ['a nested namespace leaf', { ext: { fixture: 'x' } }, "'ext.fixture'"]
+  ])('%s is refused with the namespace rule', (_name, content, key) => {
+    writeInstanceFile('en.json', content);
+    expect(() => instanceInlangProject({ frontendDir, repoRoot })).toThrow(
+      new RegExp(`instance/messages/en\\.json: ${key.replace(/\./g, '\\.')}.*ext\\.<namespace>\\.<key>`)
+    );
+  });
+
+  test('a key outside the ext. prefix is an override, refused as unknown as before', () => {
+    writeInstanceFile('en.json', { extension: { x: 'y' } });
+    expect(() => instanceInlangProject({ frontendDir, repoRoot })).toThrow(
+      /'extension\.x' is not a message of the frontend catalogue/
+    );
+  });
+
+  test('a key given twice by two spellings is refused, naming both', () => {
+    writeInstanceFile('en.json', { 'ext.fixture.title': 'A', ext: { fixture: { title: 'B' } } });
+    expect(() => instanceInlangProject({ frontendDir, repoRoot })).toThrow(
+      /'ext\.fixture\.title'.*twice.*ext\.fixture\.title.*ext > fixture > title/
+    );
+  });
+
+  test('a key that is both a message and a prefix of another is refused, naming both', () => {
+    writeInstanceFile('en.json', { 'ext.a.b': 'x', ext: { a: { b: { c: 'y' } } } });
+    expect(() => instanceInlangProject({ frontendDir, repoRoot })).toThrow(/'ext\.a\.b'.*'ext\.a\.b\.c'/);
+  });
+
+  test('an override and a namespace in one file are both applied', () => {
+    writeInstanceFile('en.json', { common: { hello: 'Hi {name}' }, ext: { fixture: FIXTURE_EN } });
+    instanceInlangProject({ frontendDir, repoRoot });
+    expect((readMergedFile('en', 'common.json').common as Record<string, unknown>).hello).toBe('Hi {name}');
+    expect(JSON.parse(readExtensionFile('fi'))).toEqual({ 'ext.fixture': FIXTURE_EN });
+    expect(readGeneratedSettings()['plugin.inlang.messageFormat'].pathPattern).toEqual([
+      '../messages/{locale}/about.json',
+      './messages/{locale}/common.json',
+      './messages/{locale}/ext.fixture.json'
+    ]);
+  });
+
+  test('readInstanceMessages keeps downstream messages out of the overrides', () => {
+    writeInstanceFile('en.json', { common: { hello: 'Hi {name}' }, ext: { fixture: FIXTURE_EN } });
+    expect(readInstanceMessages({ frontendDir, repoRoot }).overrides.get('en')).toEqual({
+      'common.hello': 'Hi {name}'
+    });
+  });
+
+  test('extensionMessageKeys lists every flattened key of the namespaces', () => {
+    writeInstanceFile('en.json', { ext: { fixture: FIXTURE_EN }, 'ext.other.x': 'X' });
+    expect([...extensionMessageKeys({ frontendDir, repoRoot })].sort()).toEqual([
+      'ext.fixture.greeting',
+      'ext.fixture.nested.label',
+      'ext.fixture.title',
+      'ext.other.x'
+    ]);
+  });
+
+  test('extensionMessageKeys is empty without an overlay', () => {
+    expect(extensionMessageKeys({ frontendDir, repoRoot }).size).toBe(0);
+  });
+
+  test('a namespace removed from the overlay leaves no generated file behind', () => {
+    writeInstanceFile('en.json', { common: { hello: 'Hi {name}' }, ext: { fixture: FIXTURE_EN } });
+    instanceInlangProject({ frontendDir, repoRoot });
+    writeInstanceFile('en.json', { common: { hello: 'Hi {name}' } });
+    instanceInlangProject({ frontendDir, repoRoot });
+    expect(fs.existsSync(path.join(frontendDir, '.instance', 'messages', 'en', 'ext.fixture.json'))).toBe(false);
   });
 });

@@ -10,15 +10,18 @@ key set in every locale.
 
 ## Which locales exist, and which are offered
 
-Two different lists, and confusing them is the usual mistake:
+Three different lists, and confusing them is the usual mistake:
 
 - **`../project.inlang/settings.json` → `locales`** decides which catalogues are compiled. That is the
   authority for what must exist in this directory. Currently seven: `en` (the base locale), `fi`, `sv`,
   `da`, `et`, `fr`, `lb`.
-- **`packages/app-shared/src/settings/staticSettings.ts` → `supportedLocales`** decides which locales a
-  _deployment_ offers its users. It is a subset, and it is meant to be edited per instance.
+- **`packages/app-shared/src/settings/staticSettings.ts` → `supportedLocales`** is the pool every
+  project's locales are drawn from. It is a subset of the compiled locales, and it is meant to be
+  edited per instance.
+- **`projects.locales`** in the database decides which locales of the pool a _project_ offers its
+  users; `NULL` offers the whole pool.
 
-A locale directory must be complete even if no current deployment offers it.
+A locale directory must be complete even if no project offers it.
 
 ## The rules a translator has to keep
 
@@ -57,13 +60,19 @@ A deployment overrides messages without editing these catalogues, in `instance/m
 at the repository root: one file per locale, holding only the keys it changes, nested as here
 (`{ "common": { "closeDialog": "…" } }` is the key `common.closeDialog`). The build validates every
 file before compiling and fails naming the file and the key when the locale is not one of
-`project.inlang` `locales`, a key is not in the frontend catalogue, or a message's `{placeholder}`
-set or HTML tag set differs from the frontend message's. Runtime `translationOverrides` from the backend still
-win over both. See [`instance/README.md`](../../../instance/README.md).
+`project.inlang` `locales`, a key that does not begin `ext.` is not in the frontend catalogue, or a
+message's `{placeholder}` set or HTML tag set differs from the frontend message's. Runtime
+`translationOverrides` from the backend still win over both. See
+[`instance/README.md`](../../../instance/README.md).
+
+A key beginning `ext.` overrides nothing: it opens a downstream namespace, whose messages are the
+deployment's own. Its rules are on the
+[downstream contract page](<../../../apps/docs/src/routes/(content)/developers-guide/configuration/downstream-contract/+page.md>).
 
 The same generated project carries an instance's default locale as its `baseLocale` when that
-default is not `en`, so the default is served at `/`. The overrides are still validated against
-`en`.
+default is not `en`. The base locale is the messages' fallback and the locale outside a request;
+each project's own default locale is served at `/`, decided at run time by the `custom-project`
+strategy. The overrides are still validated against `en`.
 
 ## Messages that name the identity provider
 
