@@ -6,6 +6,8 @@ The buttons are rendered as `<input type="radio">` elements contained inside a `
 
 The buttons for ordinal questions are by default displayed horizontally and with a line connecting them, while categorical ones are displayed vertically using a larger text size and without a line. These can be overridden by setting the relevant properties. The vertical layout should always be used for choices with long labels.
 
+A horizontal scale of more than five choices is a vertical list on screens narrower than 576 px, where a label would be narrower than its longest word. Setting `variant` turns this off.
+
 In answer mode, the radio buttons form a radiogroup named by the question. Their behaviour is as follows when using a pointer or touch device:
 
 1. Selecting an option triggers the `onChange` callback and then `onConfirm`
@@ -35,7 +37,7 @@ The same component can also be used to display the answers of the voter and anot
 - `showLine`: Whether to show a line connecting the choices. @default `true` for ordinal questions, and `false` for categorical questions
 - `onShadedBg`: Set to `true` if using the component on a dark (`base-300`) background. @default `false`
 - `warnUnmetConstraint`: Whether the sentence stating how many choices a multiple-choice question takes is drawn in the warning colour while the number chosen is outside it. @default `false`
-- `variant`: Defines the layout variant of the buttons. The `vertical` variant can be used for questions with longer labels. @default `'horizontal'` for ordinal questions, and `'vertical'` for categorical questions.
+- `variant`: Defines the layout variant of the buttons. The `vertical` variant can be used for questions with longer labels. Applies at every screen width. @default `'horizontal'` for ordinal questions, on narrow screens only up to five choices, and `'vertical'` for categorical questions.
 - Any valid attributes of a `<fieldset>` element
 
 ### Accessibility

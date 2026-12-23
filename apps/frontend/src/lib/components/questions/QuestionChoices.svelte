@@ -5,6 +5,8 @@ The buttons are rendered as `<input type="radio">` elements contained inside a `
 
 The buttons for ordinal questions are by default displayed horizontally and with a line connecting them, while categorical ones are displayed vertically using a larger text size and without a line. These can be overridden by setting the relevant properties. The vertical layout should always be used for choices with long labels.
 
+A horizontal scale of more than five choices is a vertical list on screens narrower than 576 px, where a label would be narrower than its longest word. Setting `variant` turns this off.
+
 In answer mode, the radio buttons form a radiogroup named by the question. Their behaviour is as follows when using a pointer or touch device:
 
 1. Selecting an option triggers the `onChange` callback and then `onConfirm`
@@ -34,7 +36,7 @@ The same component can also be used to display the answers of the voter and anot
 - `showLine`:  Whether to show a line connecting the choices. @default `true` for ordinal questions, and `false` for categorical questions
 - `onShadedBg`: Set to `true` if using the component on a dark (`base-300`) background. @default `false`
 - `warnUnmetConstraint`: Whether the sentence stating how many choices a multiple-choice question takes is drawn in the warning colour while the number chosen is outside it. @default `false`
-- `variant`: Defines the layout variant of the buttons. The `vertical` variant can be used for questions with longer labels. @default `'horizontal'` for ordinal questions, and `'vertical'` for categorical questions.
+- `variant`: Defines the layout variant of the buttons. The `vertical` variant can be used for questions with longer labels. Applies at every screen width. @default `'horizontal'` for ordinal questions, on narrow screens only up to five choices, and `'vertical'` for categorical questions.
 - Any valid attributes of a `<fieldset>` element
 
 ### Accessibility
@@ -152,50 +154,69 @@ The same component can also be used to display the answers of the voter and anot
       isObjectType(question, OBJECT_TYPE.BooleanQuestion)
     );
   });
+  /** The most choices a default horizontal scale keeps side by side on a phone. */
+  const MAX_CHOICES_IN_PHONE_ROW = 5;
+
   // The default layout for ordinal questions is horizontal, and vertical for categorical ones (both single- and multi-choice categorical).
-  let vertical = $derived.by(() => {
-    if (variant) return variant === 'vertical';
-    return (
+  // `responsive` is a horizontal scale with too many choices for a phone: a vertical list below the `match-w-xl` breakpoint. There a seventh of the page is 76 px, which holds 'JOKSEENKIN' (72 px), the longest usual word. The breakpoint is in the classes, so the server's page has the right layout before hydration.
+  let layout: 'horizontal' | 'vertical' | 'responsive' = $derived.by(() => {
+    if (variant) return variant;
+    if (
       isObjectType(question, OBJECT_TYPE.SingleChoiceCategoricalQuestion) ||
       isObjectType(question, OBJECT_TYPE.MultipleChoiceCategoricalQuestion) ||
       !!getCustomData(question).vertical
-    );
+    )
+      return 'vertical';
+    return (choices?.length ?? 0) > MAX_CHOICES_IN_PHONE_ROW ? 'responsive' : 'horizontal';
   });
 
-  // Vertical: the display labels in column 1 and the choices in column 2, one row each. Horizontal: the display labels in row 1 and the choices in row 2, one column each.
-  let fieldsetClass = $derived(
-    cn(
-      'relative grid w-full grid-flow-row',
-      vertical ? 'gap-md auto-rows-fr' : 'auto-cols-fr grid-rows-[auto_max-content] gap-0'
-    )
-  );
-  let labelClass = $derived(
-    cn(
-      'gap-md grid',
-      vertical
-        ? 'col-start-2 min-w-[8rem] auto-cols-fr grid-flow-col grid-cols-[auto] items-center justify-items-start'
-        : 'row-start-2 auto-rows-max grid-flow-row justify-items-center'
-    )
-  );
+  // Vertical: the display labels in column 1 and the choices in column 2, one row each. Horizontal: the display labels in row 1 and the choices in row 2, one column each. `--choice` is the number of the choice a display label belongs to.
+  const FIELDSET_CLASS = {
+    vertical: 'gap-md auto-rows-fr',
+    horizontal: 'auto-cols-fr grid-rows-[auto_max-content] gap-0',
+    responsive:
+      'gap-md auto-rows-fr match-w-xl:auto-cols-fr match-w-xl:auto-rows-auto match-w-xl:grid-rows-[auto_max-content] match-w-xl:gap-0'
+  };
+  const LABEL_CLASS = {
+    vertical: 'col-start-2 min-w-[8rem] auto-cols-fr grid-flow-col grid-cols-[auto] items-center justify-items-start',
+    horizontal: 'row-start-2 auto-rows-max grid-flow-row justify-items-center',
+    responsive:
+      'col-start-2 min-w-[8rem] auto-cols-fr grid-flow-col grid-cols-[auto] items-center justify-items-start match-w-xl:col-start-auto match-w-xl:row-start-2 match-w-xl:min-w-0 match-w-xl:auto-cols-auto match-w-xl:auto-rows-max match-w-xl:grid-flow-row match-w-xl:grid-cols-none match-w-xl:items-stretch match-w-xl:justify-items-center'
+  };
+  const DISPLAY_LABEL_CLASS = {
+    vertical: 'col-start-1 row-start-(--choice) self-center pe-6 text-end',
+    horizontal: 'col-start-(--choice) row-start-1 self-end pb-6 text-center',
+    responsive:
+      'col-start-1 row-start-(--choice) self-center pe-6 text-end match-w-xl:col-start-(--choice) match-w-xl:row-start-1 match-w-xl:self-end match-w-xl:pe-0 match-w-xl:pb-6 match-w-xl:text-center'
+  };
+  // The line joins the middles of the first and the last choice. `--line-gap` is the gap between the choices.
+  const LINE_CLASS = {
+    vertical:
+      '[--line-gap:var(--spacing-md)] col-start-2 left-16 top-(--line-start) h-(--line-length) w-4 -translate-x-1/2',
+    horizontal: '[--line-gap:0px] row-start-2 left-(--line-start) top-16 h-4 w-(--line-length) -translate-y-1/2',
+    responsive:
+      '[--line-gap:var(--spacing-md)] match-w-xl:[--line-gap:0px] col-start-2 left-16 top-(--line-start) h-(--line-length) w-4 -translate-x-1/2 match-w-xl:col-start-auto match-w-xl:row-start-2 match-w-xl:left-(--line-start) match-w-xl:top-16 match-w-xl:h-4 match-w-xl:w-(--line-length) match-w-xl:translate-x-0 match-w-xl:-translate-y-1/2'
+  };
+  let fieldsetClass = $derived(cn('relative grid w-full grid-flow-row', FIELDSET_CLASS[layout]));
+  let labelClass = $derived(cn('gap-md grid', LABEL_CLASS[layout]));
+  let displayLabelClass = $derived(cn('text-secondary text-xs font-normal uppercase', DISPLAY_LABEL_CLASS[layout]));
   // At rest the outline has the background's colour and hides the line that joins the choices beside the input. Under keyboard focus it is the focus ring, so it takes the text colour.
   const INPUT_OUTLINE = 'outline-4 outline-(--radio-bg) focus-visible:outline-2 focus-visible:outline-neutral';
 
-  // Horizontal choices share the width, so on a phone a label may be narrower than its longest word. There the text is smaller and in lower case, and a word that still does not fit breaks instead of running into the next label. A five-point scale needs this up to the widths where 'SOMEWHAT' (68 px) and 'JOKSEENKIN' (72 px) fit a fifth of the page; other scales only on the narrowest phones.
+  // Horizontal choices share the width, so on a phone a label may be narrower than its longest word. There the text is smaller and in lower case, and a word that still does not fit breaks instead of running into the next label. A five-point scale needs this up to the widths where 'SOMEWHAT' (68 px) and 'JOKSEENKIN' (72 px) fit a fifth of the page; a shorter scale, or a longer one that `variant` keeps horizontal, only on the narrowest phones.
+  // A responsive scale has the vertical list's text on a phone, and the utilities of `small-label` from the breakpoint up.
   let optionLabelClass = $derived(
-    vertical
-      ? 'text-start'
-      : cn(
-          'small-label text-center wrap-anywhere',
-          choices?.length === 5
-            ? 'max-[410px]:text-[0.6875rem] max-[410px]:normal-case'
-            : 'max-[360px]:text-[0.6875rem] max-[360px]:normal-case'
-        )
-  );
-  let displayLabelClass = $derived(
-    cn(
-      'text-secondary text-xs font-normal uppercase',
-      vertical ? 'col-start-1 self-center pe-6 text-end' : 'row-start-1 self-end pb-6 text-center'
-    )
+    {
+      vertical: 'text-start',
+      horizontal: cn(
+        'small-label text-center wrap-anywhere',
+        choices?.length === 5
+          ? 'max-[410px]:text-[0.6875rem] max-[410px]:normal-case'
+          : 'max-[360px]:text-[0.6875rem] max-[360px]:normal-case'
+      ),
+      responsive:
+        'text-start match-w-xl:text-center match-w-xl:text-xs match-w-xl:font-normal match-w-xl:text-secondary match-w-xl:uppercase match-w-xl:wrap-anywhere'
+    }[layout]
   );
 
   ////////////////////////////////////////////////////////////////////
@@ -376,19 +397,13 @@ The same component can also be used to display the answers of the voter and anot
 
   <!-- The line behind the choices -->
   {#if doShowLine}
-    {#if vertical}
-      <div
-        aria-hidden="true"
-        class="absolute left-16 w-4 -translate-x-1/2 bg-(--line-bg)"
-        style="grid-column: 2; height: calc(100% / var(--num-choices) * (var(--num-choices) - 1)); top: calc(50% / var(--num-choices))">
-      </div>
-    {:else}
-      <div
-        aria-hidden="true"
-        class="absolute top-16 h-4 -translate-y-1/2 bg-(--line-bg)"
-        style="grid-row: 2; width: calc(100% / var(--num-choices) * (var(--num-choices) - 1)); left: calc(50% / var(--num-choices))">
-      </div>
-    {/if}
+    <div
+      aria-hidden="true"
+      class={cn('absolute bg-(--line-bg)', LINE_CLASS[layout])}
+      style:--line-start="calc((100% - var(--line-gap) * (var(--num-choices) - 1)) / var(--num-choices) / 2)"
+      style:--line-length="calc(100% - 2 * var(--line-start))"
+      data-testid="question-choices-line">
+    </div>
   {/if}
 
   <!-- The choice buttons -->
@@ -405,15 +420,17 @@ The same component can also be used to display the answers of the voter and anot
 
       <!-- The voter's and entity's answers in `display` mode -->
       {#if mode === 'display'}
-        {@const style = `grid-${vertical ? 'row' : 'column'}: ${i + 1};`}
+        {@const style = `--choice: ${i + 1};`}
         {#if voterSelected && entitySelected}
-          <div class={displayLabelClass} {style}>
+          <div class={displayLabelClass} {style} data-testid="question-choice-answerer">
             {t('questions.answers.yourAndOtherAnswer', { other: otherLabel })}
           </div>
         {:else if voterSelected}
-          <div class={displayLabelClass} {style}>{t('questions.answers.yourAnswer')}</div>
+          <div class={displayLabelClass} {style} data-testid="question-choice-answerer">
+            {t('questions.answers.yourAnswer')}
+          </div>
         {:else if entitySelected}
-          <div class={displayLabelClass} {style}>{otherLabel}</div>
+          <div class={displayLabelClass} {style} data-testid="question-choice-answerer">{otherLabel}</div>
         {/if}
       {/if}
 
@@ -455,15 +472,17 @@ The same component can also be used to display the answers of the voter and anot
 
       <!-- The voter's and entity's answers in `display` mode -->
       {#if mode === 'display'}
-        {@const style = `grid-${vertical ? 'row' : 'column'}: ${i + 1};`}
+        {@const style = `--choice: ${i + 1};`}
         {#if selectedId == id && otherSelected == id}
-          <div class={displayLabelClass} {style}>
+          <div class={displayLabelClass} {style} data-testid="question-choice-answerer">
             {t('questions.answers.yourAndOtherAnswer', { other: otherLabel })}
           </div>
         {:else if selectedId == id}
-          <div class={displayLabelClass} {style}>{t('questions.answers.yourAnswer')}</div>
+          <div class={displayLabelClass} {style} data-testid="question-choice-answerer">
+            {t('questions.answers.yourAnswer')}
+          </div>
         {:else if otherSelected == id}
-          <div class={displayLabelClass} {style}>{otherLabel}</div>
+          <div class={displayLabelClass} {style} data-testid="question-choice-answerer">{otherLabel}</div>
         {/if}
       {/if}
 

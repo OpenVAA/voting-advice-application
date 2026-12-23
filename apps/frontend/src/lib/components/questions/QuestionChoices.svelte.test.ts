@@ -237,6 +237,42 @@ describe('QuestionChoices — the constraint of a multiple-choice question', () 
   });
 });
 
+describe('QuestionChoices — the layout of a scale', () => {
+  /** An ordinal question with `count` choices. */
+  function scale(count: number): QuestionChoicesProps['question'] {
+    const choices = Array.from({ length: count }, (_, index) => ({
+      id: String(index + 1),
+      label: `Choice ${index + 1}`
+    }));
+    return { ...question(OBJECT_TYPE.SingleChoiceOrdinalQuestion), choices } as QuestionChoicesProps['question'];
+  }
+
+  /** The layout the fieldset's classes give: below the breakpoint, and from it up. */
+  function layoutOf(): { phone: string; wide: string } {
+    const classes = [...target.querySelector('fieldset')!.classList];
+    const phone = classes.includes('auto-rows-fr') ? 'column' : 'row';
+    return { phone, wide: classes.includes('match-w-xl:auto-cols-fr') ? 'row' : phone };
+  }
+
+  it.each(['answer', 'display'] as const)('is a row at every width up to five choices in %s mode', (mode) => {
+    mountSubject({ question: scale(5), mode });
+    expect(layoutOf()).toEqual({ phone: 'row', wide: 'row' });
+  });
+
+  it.each(['answer', 'display'] as const)('is a column on a phone above five choices in %s mode', (mode) => {
+    mountSubject({ question: scale(6), mode });
+    expect(layoutOf()).toEqual({ phone: 'column', wide: 'row' });
+    expect(target.querySelectorAll('input')).toHaveLength(6);
+  });
+
+  it('follows an explicit variant at every width', () => {
+    mountSubject({ question: scale(7), variant: 'horizontal' });
+    expect(layoutOf()).toEqual({ phone: 'row', wide: 'row' });
+    mountSubject({ question: scale(7), variant: 'vertical' });
+    expect(layoutOf()).toEqual({ phone: 'column', wide: 'column' });
+  });
+});
+
 describe('QuestionChoices — the radiogroup and its callbacks', () => {
   /** A four-choice ordinal question. */
   function fourChoices(): QuestionChoicesProps['question'] {
