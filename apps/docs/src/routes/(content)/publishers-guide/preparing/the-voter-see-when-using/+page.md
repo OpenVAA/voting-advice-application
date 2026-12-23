@@ -31,7 +31,7 @@ When voters use the VAA, the process they go through includes the steps below, s
       - optional: see real-time results for the top candidates or parties when answering
 3. Results
    1. Optional introductory content at the start of the results page
-   2. Selection of the election for which to show results if the VAA has multiple elections
+   2. Selection of the election for which to show results if the VAA has multiple elections and more than one of the voter’s elections has nominations. If only one of them does, its name and, if you have written one, its info text are shown instead.
    3. Selection between candidates and parties if both are available (for the selected election)
    4. Apply filters to the results if available
 4. Details of a single candidate or party

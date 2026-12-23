@@ -642,4 +642,4 @@ It lists every component with such a docstring in `apps/frontend/src/lib/compone
 
 ---
 
-Total: 132 components
+Total: 157 components
