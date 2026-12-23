@@ -46,7 +46,7 @@ export async function handleClientErrorRequest(
       forward: (record) => {
         if (analyticsConfig.provider !== 'posthog') return;
         const stamp = requestStamp(projectId, origin);
-        if (stamp.project === '') return;
+        if (!stamp) return;
         const event = toExceptionEvent(record, stamp);
         if (event) void enqueueWhenAnalyticsOn(event, stamp.project);
       }

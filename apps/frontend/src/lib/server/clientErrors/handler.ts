@@ -38,7 +38,7 @@ export type ClientErrorInput = {
   request: Request;
   /** The server's own origin, against which the request's origin is checked. */
   origin: string;
-  /** The request's project, named on every line written for it; none for a request with no project. */
+  /** The request's project, named on the report's line; none for a request with no project. */
   projectId?: string;
 };
 
@@ -82,7 +82,7 @@ export async function handleClientError(
   const time = now();
   const lines = new Array<LogRecord>();
   const dropped = limiter.takeDropped();
-  if (dropped > 0) lines.push(droppedRecord(dropped, time, projectId));
+  if (dropped > 0) lines.push(droppedRecord(dropped, time));
   const record = reportRecord(parsed.report, build, time, projectId);
   lines.push(record);
 
@@ -142,19 +142,18 @@ function reportRecord(
 }
 
 /**
- * The line that counts the reports the rate limit refused.
+ * The line that counts the reports the rate limit refused. The count covers every project the process serves, so the line names none.
  *
  * @param dropped - How many were refused since the last such line.
  * @param time - The receive time of the report that follows it.
- * @param projectId - The project of the request that report came with, when it has one.
  */
-function droppedRecord(dropped: number, time: number, projectId: string | undefined): LogRecord {
+function droppedRecord(dropped: number, time: number): LogRecord {
   return {
     level: 40,
     severityText: 'WARN',
     time,
     msg: CLIENT_ERROR_DROPPED_LOG_MESSAGE,
-    attributes: { dropped, ...projectAttribute(projectId) }
+    attributes: { dropped }
   };
 }
 

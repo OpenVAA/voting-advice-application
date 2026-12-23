@@ -235,10 +235,7 @@ describe("handleClientErrorRequest: the project's analytics switch", () => {
 
 describe("handleClientErrorRequest: the request's project", () => {
   it('with no project, writes the line, queues nothing and reads no settings', async () => {
-    requestStamp.mockImplementation((projectId: string | undefined, origin: string) => ({
-      project: projectId ?? '',
-      host: new URL(origin).host
-    }));
+    requestStamp.mockReturnValue(undefined);
     const { handleClientErrorRequest } = await import('./runtime');
     expect(await handleClientErrorRequest(report(), ORIGIN, undefined)).toBe(204);
     await settle();

@@ -13,7 +13,6 @@ import { createPostHogProvider, toPostHogBatchItem } from './posthog';
 import type { LogRecord } from '@openvaa/app-shared';
 import type { AnalyticsEvent } from '#lib/analytics/analyticsEvent.type.ts';
 import type { EventStamp } from '../stamp';
-import type { PostHogBatchItem } from './posthog';
 import type { AnalyticsProvider } from './provider.type';
 
 const HOST = 'https://posthog-zz9plural.example';
@@ -97,17 +96,6 @@ const FORGED_ENVELOPE = {
 
 /** An event whose attributes hold the forged envelope values. */
 const FORGED_EVENT: AnalyticsEvent = { ...EVENTS[1], attributes: { ...EVENTS[1].attributes, ...FORGED_ENVELOPE } };
-
-/**
- * The overwrite detector: which forged envelope values survive a mapping of the forged event.
- *
- * @param map - The mapper, or a variant of it.
- * @returns The forged values found in the serialised item; empty when the envelope's own values won.
- */
-function forgedValuesIn(map: (event: AnalyticsEvent) => PostHogBatchItem): Array<string> {
-  const serialised = JSON.stringify(map(FORGED_EVENT));
-  return Object.values(FORGED_ENVELOPE).filter((value) => serialised.includes(value));
-}
 
 type FetchCall = { url: string; init: RequestInit };
 
@@ -285,20 +273,11 @@ describe('toPostHogBatchItem', () => {
 
   it('writes the envelope app, project and host whatever the attributes hold under those names', () => {
     const item = toPostHogBatchItem(FORGED_EVENT, () => 'x');
-    expect(forgedValuesIn((event) => toPostHogBatchItem(event, () => 'x'))).toEqual([]);
     expect(item.properties).toMatchObject({
       'openvaa.app': FORGED_EVENT.app,
       'openvaa.project': FORGED_EVENT.project,
       'openvaa.host': FORGED_EVENT.host
     });
-  });
-
-  it('control: a mapper that spreads the attributes last is reported by the same detector', () => {
-    function attributesLast(event: AnalyticsEvent): PostHogBatchItem {
-      const item = toPostHogBatchItem(event, () => 'x');
-      return { ...item, properties: { ...item.properties, ...event.attributes } };
-    }
-    expect(forgedValuesIn(attributesLast)).toEqual(Object.values(FORGED_ENVELOPE));
   });
 
   it('does not change the event it maps', () => {

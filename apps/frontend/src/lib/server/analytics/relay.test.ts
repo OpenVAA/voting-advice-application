@@ -29,6 +29,7 @@ import type { EventName } from '#lib/analytics/events.schema.ts';
 import type { AnalyticsConfig } from './config';
 import type { AnalyticsProvider } from './providers';
 import type { RelayDeps, RelayInput, RelayStatus } from './relay';
+import type { EventStamp } from './stamp';
 
 vi.mock('#lib/utils/publicEnv.ts', () => ({
   env: {
@@ -41,7 +42,7 @@ vi.mock('#lib/utils/publicEnv.ts', () => ({
 const ORIGIN = 'https://vaa.example.org';
 
 /** The project and host the route's caller hands the relay in every case that does not give its own. */
-const STAMP: Stamp = { project: '00000000-0000-0000-0000-0000000000c1', host: 'vaa.example.org' };
+const STAMP: EventStamp = { project: '00000000-0000-0000-0000-0000000000c1', host: 'vaa.example.org' };
 
 /** The relay's clock in every case. */
 const NOW = 1_792_400_000_000;
@@ -153,9 +154,6 @@ type Outcome = { status: RelayStatus; calls: Array<Array<AnalyticsEvent>>; queue
 /** The relay under test, or a test-local variant of it with the same signature. */
 type Relay = (input: RelayInput, deps: RelayDeps) => Promise<RelayStatus>;
 
-/** The project and host of one relay input. */
-type Stamp = Pick<RelayInput, 'project' | 'host'>;
-
 /**
  * Run a relay with a recording `enqueue` and the fixed clock.
  *
@@ -169,12 +167,12 @@ async function call(
   request: Request,
   config: AnalyticsConfig = LOG_CONFIG,
   run: Relay = relay,
-  stamp: Stamp = STAMP,
+  stamp: EventStamp = STAMP,
   settingsFor: RelayDeps['settingsFor'] = nothingStored
 ): Promise<Outcome> {
   const calls: Array<Array<AnalyticsEvent>> = [];
   const status = await run(
-    { request, origin: ORIGIN, ...stamp },
+    { request, origin: ORIGIN, stamp },
     {
       config,
       settingsFor,
@@ -250,7 +248,7 @@ async function answersBeforeProviderResolves(makeRelay: (provider: AnalyticsProv
   const provider: AnalyticsProvider = { name: 'log', capture: vi.fn(() => held.promise) };
   const queue = createQueue({ provider, flushIntervalMs: 60_000 });
   const answered = makeRelay(provider)(
-    { request: validRequest(), origin: ORIGIN, ...STAMP },
+    { request: validRequest(), origin: ORIGIN, stamp: STAMP },
     {
       config: LOG_CONFIG,
       settingsFor: nothingStored,
@@ -291,7 +289,7 @@ describe('relay: provider none', () => {
     ) as unknown as Request;
     const enqueue = vi.fn(() => 0);
     const status = await relay(
-      { request: untouchable, origin: ORIGIN, ...STAMP },
+      { request: untouchable, origin: ORIGIN, stamp: STAMP },
       { config: { ...LOG_CONFIG, provider: 'none' }, settingsFor: nothingStored, enqueue, now: () => NOW }
     );
     expect(status).toBe(204);
@@ -384,7 +382,7 @@ describe("relay: the project's analytics switch", () => {
     const { request, read } = watchedRequest();
     const enqueue = vi.fn(() => 0);
     const status = await relay(
-      { request, origin: ORIGIN, ...STAMP },
+      { request, origin: ORIGIN, stamp: STAMP },
       { config: LOG_CONFIG, settingsFor: storing({ enabled: false }), enqueue, now: () => NOW }
     );
     expect(status).toBe(204);
@@ -418,7 +416,7 @@ describe("relay: the project's analytics switch", () => {
     const { request, read } = watchedRequest();
     const enqueue = vi.fn(() => 0);
     await relay(
-      { request, origin: ORIGIN, ...STAMP },
+      { request, origin: ORIGIN, stamp: STAMP },
       { config: LOG_CONFIG, settingsFor: storing({ enabled: true }), enqueue, now: () => NOW }
     ).catch(() => undefined);
     expect(read).toContain('headers');
@@ -429,7 +427,7 @@ describe("relay: the project's analytics switch", () => {
     const { request, read } = watchedRequest();
     const enqueue = vi.fn(() => 0);
     const status = await relay(
-      { request, origin: ORIGIN, ...STAMP },
+      { request, origin: ORIGIN, stamp: STAMP },
       { config: LOG_CONFIG, settingsFor: storing(undefined), enqueue, now: () => NOW }
     );
     expect(status).toBe(204);
@@ -442,7 +440,7 @@ describe("relay: the project's analytics switch", () => {
     const enqueue = vi.fn(() => 0);
     const settingsFor = vi.fn(storing({ enabled: true }));
     const status = await relay(
-      { request, origin: ORIGIN, project: '', host: STAMP.host },
+      { request, origin: ORIGIN, stamp: undefined },
       { config: LOG_CONFIG, settingsFor, enqueue, now: () => NOW }
     );
     expect(status).toBe(204);
@@ -453,22 +451,11 @@ describe("relay: the project's analytics switch", () => {
 
   it('runs the Sec-GPC and same-origin checks before the project check', async () => {
     const settingsFor = vi.fn(storing({ enabled: true }));
-    const crossOrigin = await call(
-      validRequest({ 'sec-fetch-site': 'cross-site', origin: 'https://evil.example' }),
-      LOG_CONFIG,
-      relay,
-      { project: '', host: STAMP.host },
-      settingsFor
-    );
-    expect(crossOrigin.status).toBe(403);
-    const gpc = await call(
-      validRequest({ 'sec-gpc': '1' }),
-      LOG_CONFIG,
-      relay,
-      { project: '', host: STAMP.host },
-      settingsFor
-    );
-    expect(gpc.status).toBe(204);
+    const deps: RelayDeps = { config: LOG_CONFIG, settingsFor, enqueue: vi.fn(() => 0), now: () => NOW };
+    const crossOrigin = validRequest({ 'sec-fetch-site': 'cross-site', origin: 'https://evil.example' });
+    expect(await relay({ request: crossOrigin, origin: ORIGIN, stamp: undefined }, deps)).toBe(403);
+    const gpc = validRequest({ 'sec-gpc': '1' });
+    expect(await relay({ request: gpc, origin: ORIGIN, stamp: undefined }, deps)).toBe(204);
     expect(settingsFor).not.toHaveBeenCalled();
   });
 
@@ -501,7 +488,7 @@ describe("relay: the project's analytics switch", () => {
         TENANT
       );
       const status = await relay(
-        { request, origin: TENANT, project: 'P', host: 't1.vaalit.example' },
+        { request, origin: TENANT, stamp: { project: 'P', host: 't1.vaalit.example' } },
         { config: LOG_CONFIG, settingsFor, enqueue: vi.fn(() => 0), now: () => NOW }
       );
       return { status, asked: settingsFor.mock.calls.length > 0 };
@@ -710,7 +697,7 @@ describe('relay: the events it builds', () => {
   });
 
   it('gives the events of each call the project and host of that call', async () => {
-    const other: Stamp = { project: '00000000-0000-0000-0000-0000000000c2', host: 'other.example.org' };
+    const other: EventStamp = { project: '00000000-0000-0000-0000-0000000000c2', host: 'other.example.org' };
     const first = await call(validRequest());
     const second = await call(validRequest(), LOG_CONFIG, relay, other);
     expect(first.queued.length).toBeGreaterThan(0);
@@ -1027,7 +1014,7 @@ describe('relay: the stamp across requests that share one batch', () => {
     for (const { project, origin } of REQUESTS) {
       const request = post(batch(EVENTS_PER_REQUEST), { 'sec-fetch-site': undefined, origin }, origin);
       const status = await run(
-        { request, origin, project, host: new URL(origin).host },
+        { request, origin, stamp: { project, host: new URL(origin).host } },
         { config: LOG_CONFIG, settingsFor: nothingStored, now: () => NOW, enqueue: queue.enqueue }
       );
       expect(status).toBe(204);

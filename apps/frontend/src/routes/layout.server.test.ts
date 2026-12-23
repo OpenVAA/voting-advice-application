@@ -27,12 +27,12 @@ const LOCALS_PROJECT = '00000000-0000-0000-0000-000000000001';
  * Import the root server load against the given private environment and call it with one Supabase cookie and one unrelated cookie.
  *
  * @param privateEnv - The private environment the load's configuration is resolved from.
- * @param locals - The project the resolution handle put on `locals`.
+ * @param locals - The project and the host class the resolution handle put on `locals`.
  * @returns What the load returned.
  */
 async function runLoad(
   privateEnv: Record<string, string>,
-  locals: { projectId: string | undefined } = { projectId: LOCALS_PROJECT },
+  locals: { projectId: string | undefined; hostClass?: App.Locals['hostClass'] } = { projectId: LOCALS_PROJECT },
   extra: { params?: Record<string, string>; url?: URL } = {}
 ) {
   vi.resetModules();
@@ -42,7 +42,12 @@ async function runLoad(
   return load({
     params: extra.params ?? {},
     url: extra.url ?? new URL('http://localhost/'),
-    locals: { defaultLocale: LOCALS_DEFAULT_LOCALE, locales: LOCALS_LOCALES, projectId: locals.projectId },
+    locals: {
+      defaultLocale: LOCALS_DEFAULT_LOCALE,
+      locales: LOCALS_LOCALES,
+      projectId: locals.projectId,
+      hostClass: locals.hostClass ?? 'single'
+    },
     cookies: {
       getAll: () => [
         { name: 'sb-test-auth-token', value: 'cookie-value' },
@@ -67,6 +72,21 @@ describe('root server load', () => {
     expect(serialised).not.toContain('posthog');
     expect(serialised).not.toContain(PLANTED_KEY);
   });
+
+  it.each([
+    ['names a project', LOCALS_PROJECT],
+    ['names none', undefined]
+  ])(
+    'returns the inactive projection on the deployment host with a configured provider, when the request %s',
+    async (_, projectId) => {
+      const result = await runLoad(
+        { ANALYTICS_PROVIDER: 'posthog', ANALYTICS_POSTHOG_KEY: PLANTED_KEY },
+        { projectId, hostClass: 'deployment' }
+      );
+
+      expect(result.analytics).toEqual(INACTIVE_PROJECTION);
+    }
+  );
 
   it('returns the inactive projection with an empty private environment', async () => {
     const result = await runLoad({});

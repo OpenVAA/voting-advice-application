@@ -240,7 +240,7 @@ describe('a burst', () => {
 describe("the request's project", () => {
   const PROJECT = '00000000-0000-0000-0000-0000000000c1';
 
-  it('names the project on the report line and on the drop-count line', async () => {
+  it('names the project on the report line and not on the drop-count line', async () => {
     let dropped = 1;
     const limiter: TokenBucket = { take: () => true, takeDropped: () => dropped-- };
     const lines = new Array<string>();
@@ -250,7 +250,7 @@ describe("the request's project", () => {
     );
     expect(status).toBe(204);
     const [dropLine, reportLine] = lines.map((line) => JSON.parse(line));
-    expect(dropLine.attributes).toEqual({ dropped: 1, project: PROJECT });
+    expect(dropLine.attributes).toEqual({ dropped: 1 });
     expect(reportLine.attributes).toMatchObject({ project: PROJECT, build: BUILD });
   });
 

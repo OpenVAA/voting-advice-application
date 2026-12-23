@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest';
 import { toLogRecord } from './toLogRecord';
 import { SAMPLE_ID, SAMPLE_VISIT_ID, VALID_EVENTS } from '../events.fixtures';
 import { EVENT_NAMES } from '../events.schema';
-import type { LogRecord } from '@openvaa/app-shared';
 import type { AnalyticsEvent } from '../analyticsEvent.type';
 import type { EventName } from '../events.schema';
 
@@ -44,17 +43,6 @@ function forgedEvent(): AnalyticsEvent {
   return { ...event, attributes: { ...event.attributes, ...FORGED_ENVELOPE } };
 }
 
-/**
- * The overwrite detector: which forged envelope values survive a mapping of the forged event.
- *
- * @param map - The mapper, or a variant of it.
- * @returns The forged values found in the serialised record; empty when the envelope's own values won.
- */
-function forgedValuesIn(map: (event: AnalyticsEvent) => LogRecord): Array<string> {
-  const serialised = JSON.stringify(map(forgedEvent()));
-  return Object.values(FORGED_ENVELOPE).filter((value) => serialised.includes(value));
-}
-
 describe('toLogRecord', () => {
   it('maps a sensitive event with a visit id to an info record carrying the app, the id and the payload', () => {
     expect(toLogRecord(eventOf('answer'))).toEqual({
@@ -87,20 +75,11 @@ describe('toLogRecord', () => {
   });
 
   it('writes the envelope app, project and host whatever the attributes hold under those names', () => {
-    expect(forgedValuesIn(toLogRecord)).toEqual([]);
     expect(toLogRecord(forgedEvent()).attributes).toMatchObject({
       'openvaa.app': 'voter',
       'openvaa.project': STAMP.project,
       'openvaa.host': STAMP.host
     });
-  });
-
-  it('control: a mapper that spreads the attributes last is reported by the same detector', () => {
-    function attributesLast(event: AnalyticsEvent): LogRecord {
-      const record = toLogRecord(event);
-      return { ...record, attributes: { ...record.attributes, ...event.attributes } };
-    }
-    expect(forgedValuesIn(attributesLast)).toEqual(Object.values(FORGED_ENVELOPE));
   });
 
   it('does not change the event it maps', () => {

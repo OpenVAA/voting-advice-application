@@ -21,7 +21,7 @@
  *
  * ## The analytics projection
  *
- * `analytics` says only whether a relay is active and in which consent and visit-id modes. The provider's name and its key stay on the server, for the reason given above for the session: everything a server load returns is serialised into the hydration payload. This load reads no request URL, so it runs once per document, or again only when the named project changes, and one document sees one mode.
+ * `analytics` says only whether a relay is active and in which consent and visit-id modes. The provider's name and its key stay on the server, for the reason given above for the session: everything a server load returns is serialised into the hydration payload. This load reads no request URL, so it runs once per document, or again only when the named project changes, and one document sees one mode. On the deployment's own host it is the inactive projection whatever the configuration: usage events are recorded on project hosts only, so the Admin App on the central host sends none.
  *
  * ## The project's locales
  *
@@ -36,6 +36,7 @@
  * `routes/+layout.ts` EXISTS, so it shadows this file: a missing layout module behaves as `({ data }) => data`, but a present one forwards only what it explicitly returns. Anything a descendant needs from here must appear in that file's return object. Its symptom when forgotten is an app that works on client-side navigation and 403s on refresh.
  */
 
+import { INACTIVE_PROJECTION } from '#lib/analytics/modes.ts';
 import { SUPABASE_COOKIE_PREFIX } from '#lib/api/dataProvider.ts';
 import { analyticsProjection } from '#lib/server/analytics/env.ts';
 import type { UniversalCookie } from '#lib/api/dataProvider.ts';
@@ -52,7 +53,7 @@ export function load({ cookies, locals, params }) {
 
   return {
     supabaseCookies,
-    analytics: analyticsProjection,
+    analytics: locals.hostClass === 'deployment' ? INACTIVE_PROJECTION : analyticsProjection,
     defaultLocale: locals.defaultLocale,
     locales: locals.locales,
     projectId: locals.projectId ?? null

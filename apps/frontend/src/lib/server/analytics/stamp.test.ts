@@ -15,7 +15,7 @@ const PROJECT_B = '00000000-0000-0000-0000-00000000000b';
 
 describe('requestStamp', () => {
   it("returns the request's project trimmed and lower-cased", () => {
-    expect(requestStamp(`  ${PROJECT_A.toUpperCase()}\n`, 'https://a.example').project).toBe(PROJECT_A);
+    expect(requestStamp(`  ${PROJECT_A.toUpperCase()}\n`, 'https://a.example')?.project).toBe(PROJECT_A);
     expect(requestStamp('P', 'https://a.example')).toEqual({ project: 'p', host: 'a.example' });
   });
 
@@ -27,12 +27,12 @@ describe('requestStamp', () => {
     expect(requestStamp(PROJECT_A, origin)).toEqual({ project: PROJECT_A, host });
   });
 
-  it('returns an empty project, and the host, for a request with no project', () => {
-    expect(requestStamp(undefined, 'https://vaa.example.org')).toEqual({ project: '', host: 'vaa.example.org' });
+  it('returns no stamp for a request with no project', () => {
+    expect(requestStamp(undefined, 'https://vaa.example.org')).toBeUndefined();
   });
 
   it('stamps each request with its own project', () => {
-    expect(requestStamp(PROJECT_A, 'https://vaa.example.org').project).toBe(PROJECT_A);
-    expect(requestStamp(PROJECT_B, 'https://vaa.example.org').project).toBe(PROJECT_B);
+    expect(requestStamp(PROJECT_A, 'https://vaa.example.org')?.project).toBe(PROJECT_A);
+    expect(requestStamp(PROJECT_B, 'https://vaa.example.org')?.project).toBe(PROJECT_B);
   });
 });

@@ -34,6 +34,7 @@ import type { ProjectAnalyticsSettings } from '#lib/analytics/effectiveProjectio
 import type { WireEvent } from '#lib/analytics/events.schema.ts';
 import type { AnalyticsApp } from '#lib/analytics/modes.ts';
 import type { AnalyticsConfig } from './config';
+import type { EventStamp } from './stamp';
 
 /** What the route hands the relay. */
 export type RelayInput = {
@@ -41,10 +42,8 @@ export type RelayInput = {
   request: Request;
   /** The server's own origin, e.g. `https://vaa.example.org`, against which the request's origin is checked. */
   origin: string;
-  /** The id of the request's project, which every event of the request is stamped with; empty when the request has none, which the relay drops. */
-  project: string;
-  /** The host the server serves the request on, which every event of the request is stamped with. */
-  host: string;
+  /** The project and host every event of the request is stamped with; `undefined` when the request has no project, which the relay drops. */
+  stamp: EventStamp | undefined;
 };
 
 /** What the relay may use from its surroundings. */
@@ -70,12 +69,12 @@ export type RelayStatus = 204 | 400 | 403 | 413 | 415;
  *
  * The steps run in order and each returns as soon as it decides: provider `none`, `Sec-GPC`, same origin, a request with no project, the project's analytics switch, media type and size, the batch, the rebuilt events, the queue. The two header checks come before the switch because they read no body and no project state, so a request they refuse waits on no settings read.
  *
- * @param input - The request, the server's own origin, and the project and host to stamp the events with.
+ * @param input - The request, the server's own origin, and the stamp of its events.
  * @param deps - The configuration, the queue's `enqueue`, the project's stored analytics settings and an optional clock.
  * @returns The status to answer with. It never throws for anything a client sends.
  */
 export async function relay(
-  { request, origin, project, host }: RelayInput,
+  { request, origin, stamp }: RelayInput,
   { config, enqueue, settingsFor, now = Date.now }: RelayDeps
 ): Promise<RelayStatus> {
   // Nothing is kept, so nothing of the request is read.
@@ -86,10 +85,10 @@ export async function relay(
   if (!isSameOriginRequest(headers, origin)) return 403;
 
   // A request served for no project has no project to stamp or settings to read, so nothing more of it is read.
-  if (project === '') return 204;
+  if (!stamp) return 204;
 
   // A project with analytics off, or whose settings are not known, keeps nothing, so nothing more of the request is read.
-  const projectSettings = await settingsFor(project);
+  const projectSettings = await settingsFor(stamp.project);
   if (projectSettings === undefined || projectSettings.enabled === false) return 204;
 
   const body = await readSameOriginJson(request, origin, MAX_BODY_BYTES);
@@ -108,8 +107,7 @@ export async function relay(
   const context: BuildContext = {
     config: { ...config, ...effectiveModes(config, projectSettings) },
     app,
-    project,
-    host,
+    ...stamp,
     routeId: batch.routeId,
     locale: batch.locale,
     receivedAt

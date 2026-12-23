@@ -98,7 +98,7 @@ describe('handleUsageRequest', () => {
       [STAMP_A.project, ORIGIN],
       [STAMP_B.project, ORIGIN]
     ]);
-    expect(relay.mock.calls.map(([{ project, host }]) => ({ project, host }))).toEqual([STAMP_A, STAMP_B]);
+    expect(relay.mock.calls.map(([{ stamp }]) => stamp)).toEqual([STAMP_A, STAMP_B]);
   });
 
   it("hands the relay the process's memo of each project's analytics settings", async () => {

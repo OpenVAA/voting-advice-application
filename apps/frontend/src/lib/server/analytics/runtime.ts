@@ -57,7 +57,7 @@ export async function handleUsageRequest(
   projectId: string | undefined
 ): Promise<number> {
   return relay(
-    { request, origin, ...requestStamp(projectId, origin) },
+    { request, origin, stamp: requestStamp(projectId, origin) },
     { config: analyticsConfig, enqueue, settingsFor: projectAnalytics.settingsFor }
   );
 }

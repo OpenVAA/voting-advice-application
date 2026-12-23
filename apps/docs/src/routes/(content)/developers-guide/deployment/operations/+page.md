@@ -96,7 +96,7 @@ Limits:
 - The browser sends at most 10 reports per page load and the same error once, in a body of at most 2048 bytes.
 - What the window raises in the second after `beforeunload` is not reported: leaving a page cancels its pending loads, which is no error of the app.
 - The server reads at most 4096 bytes of a body, and refuses a request from another origin (403), one that is not JSON (415), one that is too large (413) or one outside the record's vocabulary (400).
-- Each task admits a burst of 60 reports and then 1 a second. A report over that is answered 429 and only counted; the count is written before the next accepted report as one line with `msg` `Client error reports dropped` and `attributes.dropped`. With N tasks the service admits N times that rate.
+- Each task admits a burst of 60 reports and then 1 a second. A report over that is answered 429 and only counted; the count is written before the next accepted report as one line with `msg` `Client error reports dropped` and `attributes.dropped`. The limit is shared by every project the task serves, so the count line names no project. With N tasks the service admits N times that rate.
 - No per-address limit is applied at the edge: the optional WAF rate rule covers `/api/usage` only.
 
 ### Consent
@@ -155,7 +155,7 @@ order by
 
 The same shape with `"event":"call"` counts calls, and grouping also by `json_value(…, '$.fn')` or `'$.mail'` splits them by function or by kind of mail. The line is read from its first `{`, because a function server may write a timestamp and a level before it.
 
-**The frontend server's lines.** Every line the server writes while it serves a request that has a project is one JSON line with the project in `attributes.project`, the client error lines of [Client errors](#client-errors) included. In CloudWatch Logs Insights, on the service's log group, this query counts each project's lines per day:
+**The frontend server's lines.** Every line the server writes while it serves a request that has a project is one JSON line with the project in `attributes.project`, the client error lines of [Client errors](#client-errors) included. The exception is the line that counts dropped client error reports, which covers every project the task serves and names none. In CloudWatch Logs Insights, on the service's log group, this query counts each project's lines per day:
 
 ```
 fields @timestamp, attributes.project
