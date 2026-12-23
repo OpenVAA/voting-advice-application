@@ -4,7 +4,7 @@ This file is the roadmap of the `multi-tenant` workstream (branch `feat/multi-te
 
 ## v2.23 Multi-Tenant Foundations
 
-**Phases 260 to 274, planned, in four parallel waves (A to D).**
+**Phases 260 to 275. 260 to 274 ran in four parallel waves (A to D); 275 closes the gaps of the milestone audit.**
 
 **Milestone goal:** this repository (the public upstream) can run one deployment that serves many projects at once on `*.<tenant zone>` subdomains: the project is resolved per request, settings and locales are per project, the authority and lifecycle RPCs a multi-project operator needs exist, the infrastructure covers wildcard subdomains and auth callbacks, and documented seams let the private `OpenVAA/vaa-saas` repository build every multi-project UI downstream. The milestone has 57 requirements (RES 6, EDGE 3, TEN 6, ACC 7, CFG 5, STATIC 6, ANL 1, INFRA 5, SEAM 3, IDP 1, OBS 1, SUP 10, CLOSE 3) in 16 phases.
 
@@ -68,6 +68,7 @@ This file is the roadmap of the `multi-tenant` workstream (branch `feat/multi-te
 - [x] **Phase 272: Central Bank-ID Callback and Multi-Host Probes** - Bank-ID sign-in on any tenant host goes through one registered callback with no open redirect; probes, smoke and load check take a host list (INFRA-04, INFRA-05)
 - [x] **Phase 273: Two-Project Isolation Proof** - A `host`-mode E2E spec with two projects under concurrent requests proves nothing crosses between them, seen failing against a planted leak (RES-05)
 - [x] **Phase 274: Multi-Tenant Sign-off, Upgrade Proof and Docs** - The deployment guide and skills describe the milestone, the full suite is green in `single` mode with the two-project spec green, and a v2.21 single-project deployment upgrades with no change (CLOSE-01, CLOSE-02, CLOSE-03)
+- [ ] **Phase 275: Admin Flows Across Hosts** - In host mode an administrator can act as a contestant and return, and an invited administrator can claim a first grant (gaps B1 and B2 of `v2.23-MILESTONE-AUDIT.md`)
 
 ## Parallel waves
 
@@ -80,6 +81,7 @@ A wave's phases have no dependency on each other and can run at the same time. A
 | C | 269, 270, 271, 272, 273 | 269 is `StaticSettings` and its readers; 270 the Edge Functions' `_shared/`; 271 the Admin route and navigation registries and a test fixture; 272 the OIDC authorize/callback routes and `infra/scripts`; 273 an E2E spec and the preflight. | 269's STATIC-04/05 wait on v2.20 BRAND-01/02; its other three requirements do not. 270 and 268's mail locale choice meet in `_shared/`; 270 owns the origin and sender only. 272 and 273 both touch E2E harness configuration for `host` mode; 273 owns the preflight. |
 | C′ | 270.1 | After 270 (its database, queue and form waves can start once 265 to 267 are done). | 270.1's notification sender is written on 270's per-project `_shared/` mailer; 273's spec gains its two-project ticket assertion. |
 | D | 274 | Needs every phase. | — |
+| E | 275 | Added after the milestone audit of 2026-12-23. | — |
 
 ## Phase Details
 
@@ -409,6 +411,17 @@ Plans:
 - [x] 274-06-PLAN.md — the full single-mode run on the upgraded database, judged against `E2E-EXPECTED.json` (1199) and the tip's titles (orchestrator)
 - [x] 274-07-PLAN.md — six opt-in runs, plants P1–P4 on the renamed spec, SC4 re-check, records (orchestrator)
 
+### Phase 275: Admin Flows Across Hosts
+**Goal**: In host mode, the Admin App's flows that cross hosts work as they do in single mode.
+**Depends on**: Phase 265, Phase 270, Phase 272, Phase 274
+**Requirements**: RES-07, ACC-08
+**Success Criteria** (what must be TRUE):
+  1. In host mode, an administrator opens a contestant from the Admin App, edits as that contestant on the project's host, and exits to the same contestant's page in the Admin App. No link or redirect between the two apps answers 404.
+  2. In host mode, a person whose only way in is an open project admin or project editor invitation signs in on the central host and holds the grant.
+  3. Single mode behaves as before.
+  4. Both flows have a host-mode E2E test that was seen failing first, and one full E2E run is green on the final code.
+**Plans**: TBD (`275-DISCUSSION-POINTS.md` awaits the operator)
+
 ## Coverage
 
 | Category | Requirements | Phase |
@@ -429,8 +442,9 @@ Plans:
 | SUP | SUP-01 to SUP-10 | 270.1 |
 | RES | RES-05 | 273 |
 | CLOSE | CLOSE-01, CLOSE-02, CLOSE-03 | 274 |
+| RES, ACC | RES-07, ACC-08 | 275 |
 
-57 of 57 v1 requirements mapped, each to exactly one phase.
+59 of 59 v1 requirements mapped, each to exactly one phase (RES-07 and ACC-08 added 2026-12-23).
 
 ## Research flags for planning
 
@@ -465,3 +479,4 @@ Plans:
 | 272. Central Bank-ID Callback and Multi-Host Probes | v2.23 | 16/16 | Complete | 2026-12-21 |
 | 273. Two-Project Isolation Proof | v2.23 | 6/6 | Complete | 2026-12-21 |
 | 274. Multi-Tenant Sign-off, Upgrade Proof and Docs | v2.23 | 7/7 | Complete | 2026-12-22 |
+| 275. Admin Flows Across Hosts | v2.23 | 0/TBD | Awaiting the discussion points | - |

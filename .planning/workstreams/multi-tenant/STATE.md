@@ -3,15 +3,15 @@ gsd_state_version: 1.0
 milestone: v2.23
 milestone_name: Multi-Tenant Foundations
 status: executing
-stopped_at: "Phase 274 verified human_needed (4/4, no gaps; operator items in 274-HUMAN-UAT.md); next: the milestone close with Known Gaps"
-last_updated: "2026-12-22T12:00:00.000Z"
-last_activity: 2026-12-22
+stopped_at: "Phase 275 added after the milestone audit (host-mode gaps B1, B2); 275-DISCUSSION-POINTS.md awaits the operator; then plan and execute 275, then the milestone close"
+last_updated: "2026-12-23T08:00:00.000Z"
+last_activity: 2026-12-23
 progress:
-  total_phases: 16
+  total_phases: 17
   completed_phases: 14
   total_plans: 126
   completed_plans: 126
-  percent: 88
+  percent: 82
 ---
 
 # Project State
