@@ -6,6 +6,7 @@ import type { SupabaseDatabase } from './adapters/supabase/supabaseAdapter.type'
 import type { UserProjectsOutcome } from './adapters/supabase/utils/userProjects';
 import type { AdapterSource } from './dataProvider';
 
+export type { AdminRpcRefusal } from './adapters/supabase/adminWriter/adminRpcOutcome';
 export type {
   AdminContestantEntity,
   AdminEntityChanges,

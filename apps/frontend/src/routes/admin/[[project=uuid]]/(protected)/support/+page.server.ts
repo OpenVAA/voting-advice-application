@@ -18,7 +18,8 @@ import { SUPPORT_TICKET_STATUSES } from '@openvaa/app-shared';
 import { z } from 'zod';
 import { parseSupportQuery } from '#lib/admin/support/listQuery.ts';
 import { createAdminWriter, SUPPORT_TICKETS_PAGE_SIZE } from '#lib/api/adminWriter.ts';
-import { badInput, forbidden, internalError } from '#lib/server/admin/actionFailures.ts';
+import { adminRpcFailure, badInput } from '#lib/server/admin/actionFailures.ts';
+import { jsonFieldOf } from '#lib/server/admin/formFields.ts';
 import { adminFormAction } from '#lib/server/admin/requireAdminAction.ts';
 import { CANONICAL_UUID } from '#lib/utils/uuid.ts';
 import type { Actions } from './$types';
@@ -56,41 +57,24 @@ export async function load({ fetch, locals, parent, url }) {
 
 export const actions = {
   resolve: adminFormAction(async (_event, form, writer) => {
-    const items = ResolveItemsSchema.safeParse(jsonField(form, 'items'));
+    const items = jsonFieldOf(form.get('items'), ResolveItemsSchema, MAX_FIELD_LENGTH);
     const status = SUPPORT_TICKET_STATUSES.find((candidate) => candidate === form.get('status'));
     const noteField = form.get('note') ?? '';
-    if (!items.success || !status || typeof noteField !== 'string' || noteField.length > NOTE_MAX_LENGTH)
-      return badInput();
+    if (!items || !status || typeof noteField !== 'string' || noteField.length > NOTE_MAX_LENGTH) return badInput();
     const note = noteField.trim() || undefined;
 
-    const outcome = await writer.resolveSupportTickets(items.data, status, note);
-    switch (outcome.type) {
-      case 'success':
-        return { type: 'done' as const, results: outcome.results };
-      case 'forbidden':
-        return forbidden();
-      case 'invalid':
-        return badInput();
-      case 'failure':
-        return internalError(LOG_PREFIX, 'resolveSupportTickets');
-    }
+    const outcome = await writer.resolveSupportTickets(items, status, note);
+    if (outcome.type !== 'success') return adminRpcFailure(outcome, LOG_PREFIX, 'resolveSupportTickets');
+    return { type: 'done' as const, results: outcome.results };
   }),
 
   remove: adminFormAction(async (_event, form, writer) => {
-    const ids = DeleteIdsSchema.safeParse(jsonField(form, 'ids'));
-    if (!ids.success) return badInput();
+    const ids = jsonFieldOf(form.get('ids'), DeleteIdsSchema, MAX_FIELD_LENGTH);
+    if (!ids) return badInput();
 
-    const outcome = await writer.deleteSupportTickets(ids.data);
-    switch (outcome.type) {
-      case 'success':
-        return { type: 'done' as const, deleted: outcome.deleted };
-      case 'forbidden':
-        return forbidden();
-      case 'invalid':
-        return badInput();
-      case 'failure':
-        return internalError(LOG_PREFIX, 'deleteSupportTickets');
-    }
+    const outcome = await writer.deleteSupportTickets(ids);
+    if (outcome.type !== 'success') return adminRpcFailure(outcome, LOG_PREFIX, 'deleteSupportTickets');
+    return { type: 'done' as const, deleted: outcome.deleted };
   }),
 
   optIn: adminFormAction(async (_event, form, writer) => {
@@ -99,26 +83,7 @@ export const actions = {
     const optedIn = field === 'true';
 
     const outcome = await writer.setAdminContactOptIn(optedIn);
-    switch (outcome.type) {
-      case 'success':
-        return { type: 'done' as const, optedIn };
-      case 'forbidden':
-        return forbidden();
-      case 'invalid':
-        return badInput();
-      case 'failure':
-        return internalError(LOG_PREFIX, 'setAdminContactOptIn');
-    }
+    if (outcome.type !== 'success') return adminRpcFailure(outcome, LOG_PREFIX, 'setAdminContactOptIn');
+    return { type: 'done' as const, optedIn };
   })
 } satisfies Actions;
-
-/** The parsed JSON of a form field, or undefined when it is absent, too long or not JSON. */
-function jsonField(form: FormData, name: string): unknown {
-  const text = form.get(name);
-  if (typeof text !== 'string' || text.length > MAX_FIELD_LENGTH) return undefined;
-  try {
-    return JSON.parse(text);
-  } catch {
-    return undefined;
-  }
-}

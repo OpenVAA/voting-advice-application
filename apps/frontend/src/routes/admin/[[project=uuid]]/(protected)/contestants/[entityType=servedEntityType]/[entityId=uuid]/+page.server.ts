@@ -22,8 +22,8 @@ import { isAcceptedImage } from '#lib/admin/imageUpload.ts';
 import { createAdminWriter } from '#lib/api/adminWriter.ts';
 import { getProjectLocales, t } from '#lib/i18n/index.ts';
 import { match as isServedEntityType } from '#lib/routes/matchers/servedEntityType.ts';
-import { badInput, forbidden, internalError } from '#lib/server/admin/actionFailures.ts';
-import { versionOf } from '#lib/server/admin/formFields.ts';
+import { adminRpcFailure, badInput, forbidden, internalError } from '#lib/server/admin/actionFailures.ts';
+import { jsonFieldOf, versionOf } from '#lib/server/admin/formFields.ts';
 import { mailNominationOutcome } from '#lib/server/admin/mailNominationOutcome.ts';
 import { adminFormAction } from '#lib/server/admin/requireAdminAction.ts';
 import { contestantAppOrigin } from '#lib/server/project/appOrigins.ts';
@@ -286,9 +286,7 @@ async function nominationWriteAnswer(
   id: string,
   notice: 'nominationConfirmed' | 'nominationUnconfirmed' | 'symbolSaved' | 'nominationsConfirmed'
 ) {
-  if (outcome.type === 'forbidden') return forbidden();
-  if (outcome.type === 'invalid') return badInput();
-  if (outcome.type === 'failure') return internalError(LOG_PREFIX, 'nominationActions');
+  if (outcome.type !== 'success') return adminRpcFailure(outcome, LOG_PREFIX, 'nominationActions');
 
   if (outcome.batchId !== null) await mailNominationOutcome(writer, outcome.batchId, LOG_PREFIX);
   const { results } = outcome;
@@ -378,19 +376,8 @@ function symbolOf(value: FormDataEntryValue | null): string | null | undefined {
  * @returns The entries, or null for anything else.
  */
 function confirmAllEntriesOf(value: FormDataEntryValue | null): Array<{ id: string; version: string }> | null {
-  if (typeof value !== 'string' || value.length > MAX_CONFIRM_ALL_LENGTH) return null;
-  const parsed = VersionedIdsSchema.safeParse(jsonOf(value));
-  return parsed.success && parsed.data.every(({ id, version }) => isCanonicalUuid(id) && version.trim() !== '')
-    ? parsed.data
-    : null;
-}
-
-function jsonOf(text: string): unknown {
-  try {
-    return JSON.parse(text);
-  } catch {
-    return undefined;
-  }
+  const entries = jsonFieldOf(value, VersionedIdsSchema, MAX_CONFIRM_ALL_LENGTH);
+  return entries?.every(({ id, version }) => isCanonicalUuid(id) && version.trim() !== '') ? entries : null;
 }
 
 /** Whether a submitted person name is blank: a text that is empty after trimming. An absent field is not blank but malformed. */

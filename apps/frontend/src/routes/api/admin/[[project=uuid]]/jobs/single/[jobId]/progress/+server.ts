@@ -1,40 +1,35 @@
 /**
- * GET /api/admin/jobs/[id]/progress Get progress and status for a specific job
+ * GET /api/admin/[<project>/]jobs/single/[jobId]/progress Get progress and status for a specific job
  */
 
-import { log } from '@openvaa/app-shared';
 import { json } from '@sveltejs/kit';
-import { createAdminWriter } from '#lib/api/adminWriter.ts';
-import { requireVerifiedAdmin } from '#lib/server/admin/requireVerifiedAdmin.ts';
+import { adminJobEndpoint } from '#lib/server/admin/requireVerifiedAdmin.ts';
 import type { JobInfo } from '#lib/server/admin/jobs/jobInfo.type.ts';
+import type { RequestHandler } from './$types';
 
 type JobProgressResponse = JobInfo | { error: string };
 
-export async function GET({ fetch, locals, params }) {
-  const denied = await requireVerifiedAdmin({ fetch, locals });
-  if (denied) return denied;
-
-  try {
+export const GET: RequestHandler = adminJobEndpoint(
+  'single/progress',
+  'Failed to get job progress',
+  async ({ params }, writer) => {
     const { jobId } = params;
 
     if (!jobId) {
       return json({ error: 'Job ID is required' } as JobProgressResponse, { status: 400 });
     }
 
-    const job = await createAdminWriter({ fetch, locals }).getJobRecord(jobId);
+    const job = await writer.getJobRecord(jobId);
 
     if (!job) {
       return json({ error: 'Job not found' } as JobProgressResponse, { status: 404 });
     }
 
     return json(job as JobProgressResponse);
-  } catch (error) {
-    log.error('Admin job request failed', { route: 'single/progress', err: error });
-    return json({ error: 'Failed to get job progress' } as JobProgressResponse, { status: 500 });
   }
-}
+);
 
 /**
- * The result returned by /api/admin/jobs/[id]/progress
+ * The result returned by /api/admin/[<project>/]jobs/single/[jobId]/progress
  */
 export type JobProgressResult = JobProgressResponse;

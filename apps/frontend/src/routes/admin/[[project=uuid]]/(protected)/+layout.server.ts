@@ -34,6 +34,7 @@ import { getLocale } from '#lib/paraglide/runtime.js';
 import { buildRoute } from '#lib/routes/index.ts';
 import { featureEnabled } from '#lib/server/admin/requireFeature.ts';
 import { storePreferredLocale } from '#lib/server/auth/storePreferredLocale.ts';
+import { acceptedProjects } from '#lib/server/project/acceptedProjects.ts';
 import { projectResolution } from '#lib/server/project/resolution.ts';
 import type { FeatureKeyword } from '@openvaa/app-shared';
 import type { ProjectChoice } from '#lib/extension/types.ts';
@@ -133,18 +134,12 @@ async function projectChoicesFor(locals: App.Locals): Promise<Array<ProjectChoic
   }
   const current = locals.projectId;
   const servesEvery = projectResolution().mode === 'host';
-  return outcome.projects
-    .filter((project) => hasAnyGrant([{ ...project.role, target_type: null, target_id: null }], ADMIN_GRANTS))
+  return acceptedProjects(outcome.projects, ADMIN_GRANTS)
     .filter((project) => servesEvery || project.project_id === current)
-    .sort((a, b) => compare(a.name, b.name) || compare(a.project_id, b.project_id))
     .map((project) => ({
       id: project.project_id,
       name: project.name,
       status: project.status,
       current: project.project_id === current
     }));
-}
-
-function compare(a: string, b: string): number {
-  return a < b ? -1 : a > b ? 1 : 0;
 }

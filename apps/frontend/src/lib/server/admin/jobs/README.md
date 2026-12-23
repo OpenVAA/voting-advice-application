@@ -65,11 +65,11 @@ Every path that ends the run without throwing calls `recordCompletion`; otherwis
 
 Each endpoint is gated by `requireVerifiedAdmin` and reaches the table through an admin writer over the request's own client.
 
-- `GET /api/admin/jobs/active` — the project's live jobs (`?jobType=`)
-- `GET /api/admin/jobs/past` — the project's ended jobs, newest first (`?jobType=`, `?statuses[]=`, and `?startFrom=` for the jobs written since)
-- `GET /api/admin/jobs/single/[jobId]/progress` — one job
-- `POST /api/admin/jobs/single/[jobId]/abort` — ask a running job to stop; `404` when the project has no running job with the id
-- `POST /api/admin/jobs/abort-all` — ask every running job of the project to stop
+- `GET /api/admin/[<project>/]jobs/active` — the project's live jobs (`?jobType=`)
+- `GET /api/admin/[<project>/]jobs/past` — the project's ended jobs, newest first (`?jobType=`, `?statuses[]=`, and `?startFrom=` for the jobs written since)
+- `GET /api/admin/[<project>/]jobs/single/[jobId]/progress` — one job
+- `POST /api/admin/[<project>/]jobs/single/[jobId]/abort` — ask a running job to stop; `404` when the project has no running job with the id
+- `POST /api/admin/[<project>/]jobs/abort-all` — ask every running job of the project to stop
 
 Each answers jobs as `JobInfo` (`jobInfo.type.ts`). Jobs are started by the features' form actions, not through these endpoints.
 

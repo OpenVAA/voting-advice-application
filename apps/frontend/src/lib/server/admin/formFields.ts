@@ -15,13 +15,15 @@ export function versionOf(form: FormData, field = 'expectedVersion'): string | n
  * A form field parsed as JSON and checked with a schema.
  * @param value - The field's value.
  * @param schema - The schema the parsed value must pass.
- * @returns The parsed value, or null when the field is missing, not text, not JSON or refused by the schema.
+ * @param maxLength - The longest text parsed, in characters; no limit when absent.
+ * @returns The parsed value, or null when the field is missing, not text, too long, not JSON or refused by the schema.
  */
 export function jsonFieldOf<TSchema extends z.ZodType>(
   value: FormDataEntryValue | null,
-  schema: TSchema
+  schema: TSchema,
+  maxLength?: number
 ): z.infer<TSchema> | null {
-  if (typeof value !== 'string') return null;
+  if (typeof value !== 'string' || (maxLength !== undefined && value.length > maxLength)) return null;
   let parsed: unknown;
   try {
     parsed = JSON.parse(value);

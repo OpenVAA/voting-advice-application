@@ -13,6 +13,7 @@ import { isProtectedRoute, routeHosts, safeRedirectTarget } from '#lib/routes/in
 import { refuse } from '#lib/server/http/refuse.ts';
 import { normaliseProjectId } from '#lib/utils/projectId.ts';
 import { isCanonicalUuid } from '#lib/utils/uuid.ts';
+import { acceptedProjects } from './acceptedProjects';
 import { listNamedProjectCallerProjects, readNamedProjectGrants } from './namedProjectGrants';
 import { projectResolution } from './resolution';
 import type { UserProject } from '@openvaa/app-shared';
@@ -98,19 +99,8 @@ function firstAcceptedProject(
   projects: ReadonlyArray<UserProject>,
   accepted: ReadonlyArray<GrantShape>
 ): string | undefined {
-  const [first] = projects
-    .filter((project) => hasAnyGrant([{ ...project.role, target_type: null, target_id: null }], accepted))
-    .sort(
-      (a, b) =>
-        Number(a.status === 'archived') - Number(b.status === 'archived') ||
-        compare(a.name, b.name) ||
-        compare(a.project_id, b.project_id)
-    );
-  return first?.project_id;
-}
-
-function compare(a: string, b: string): number {
-  return a < b ? -1 : a > b ? 1 : 0;
+  const candidates = acceptedProjects(projects, accepted);
+  return (candidates.find((project) => project.status !== 'archived') ?? candidates[0])?.project_id;
 }
 
 /**
