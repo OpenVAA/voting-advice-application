@@ -1,5 +1,6 @@
 import { getDefaultLocale, getProjectLocales } from '#lib/i18n/index.ts';
 import { normaliseProjectId, projectIdProblem } from '#lib/utils/projectId.ts';
+import type { PickLocalizedOptions } from '@openvaa/core';
 import type { Database } from '@openvaa/supabase-types';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { UniversalAdapter } from '#lib/api/base/universalAdapter.ts';
@@ -83,6 +84,15 @@ export function supabaseAdapterMixin<TBase extends Constructor>(base: TBase): Co
      */
     get locales(): ReadonlyArray<string> {
       return this.#locales;
+    }
+
+    /**
+     * The options every localized read of this adapter resolves with.
+     * @param locale - The requested locale. Default: the adapter's own.
+     * @returns The requested locale with the adapter's default locale and offered locales.
+     */
+    localeOptions(locale = this.locale): Required<PickLocalizedOptions> {
+      return { locale, defaultLocale: this.defaultLocale, locales: this.locales };
     }
 
     /**

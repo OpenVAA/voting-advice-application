@@ -254,4 +254,12 @@ describe("the adapter's offered locales", () => {
       expect(build().adapter.locales).toEqual(locales);
     });
   });
+
+  it("are carried by the options of every localized read, with the adapter's locale unless another is asked for", () => {
+    runInI18nScope({ overrides: {}, defaultLocale: 'en', locales: ['en', 'fi'] }, () => {
+      const { adapter } = build({ locale: 'fi' });
+      expect(adapter.localeOptions()).toEqual({ locale: 'fi', defaultLocale: 'en', locales: ['en', 'fi'] });
+      expect(adapter.localeOptions('en')).toEqual({ locale: 'en', defaultLocale: 'en', locales: ['en', 'fi'] });
+    });
+  });
 });

@@ -358,7 +358,7 @@ export class SupabaseDataProvider extends supabaseAdapterMixin(UniversalAdapter)
     );
     if (analytics) settings.analytics = analytics;
     if (appliedLock) settings.access = { ...stored.access, ...appliedLock };
-    const locale = options?.locale ?? this.locale;
+    const localeOptions = this.localeOptions(options?.locale);
 
     // Localize notification titles and contents.
     // `notifications` is optional in the schema, so this guard is still needed after the parse.
@@ -369,8 +369,8 @@ export class SupabaseDataProvider extends supabaseAdapterMixin(UniversalAdapter)
         if (notif && typeof notif === 'object') {
           notifications[key] = {
             ...notif,
-            title: getLocalized(notif.title, locale, this.defaultLocale, this.locales),
-            content: getLocalized(notif.content, locale, this.defaultLocale, this.locales)
+            title: getLocalized(notif.title, localeOptions),
+            content: getLocalized(notif.content, localeOptions)
           };
         }
       }
@@ -465,14 +465,14 @@ export class SupabaseDataProvider extends supabaseAdapterMixin(UniversalAdapter)
   protected resolveCustomization(raw: unknown, options?: GetAppCustomizationOptions): DPDataType['appCustomization'] {
     // The raw value is passed unchanged, so a `null` column parses as absent and emits no failure record.
     const stored = parseStoredCustomization(data ? data.customization : await this.#readPublicBranding());
-    const locale = options?.locale ?? this.locale;
-    const context = { supabaseUrl: constants.PUBLIC_SUPABASE_URL, locale, defaultLocale: this.defaultLocale };
+    const localeOptions = this.localeOptions(options?.locale);
+    const supabaseUrl = constants.PUBLIC_SUPABASE_URL;
 
     const result: AppCustomization = {};
 
     // Localize string fields
     if (stored.publisherName) {
-      result.publisherName = getLocalized(stored.publisherName, locale, this.defaultLocale, this.locales) ?? undefined;
+      result.publisherName = getLocalized(stored.publisherName, localeOptions) ?? undefined;
     }
 
     // Convert image storage paths to URLs and localize the posters' and partner logos' alt. The images are already validated members of the parsed value, so each parser receives its declared type with no cast.
@@ -491,7 +491,7 @@ export class SupabaseDataProvider extends supabaseAdapterMixin(UniversalAdapter)
     if (stored.translationOverrides) {
       const localized: Record<string, string> = {};
       for (const [key, val] of Object.entries(stored.translationOverrides)) {
-        const resolved = getLocalized(val, locale, this.defaultLocale, this.locales);
+        const resolved = getLocalized(val, localeOptions);
         if (resolved != null) localized[key] = resolved;
       }
       // reason: `TranslationKey` is a generated frontend union while the stored keys are arbitrary strings, so this narrowing cannot be decided here and no schema can validate it.
@@ -501,8 +501,8 @@ export class SupabaseDataProvider extends supabaseAdapterMixin(UniversalAdapter)
     // Localize FAQ entries
     if (stored.contestantAppFAQ) {
       result.contestantAppFAQ = stored.contestantAppFAQ.map((faq) => ({
-        question: getLocalized(faq.question, locale, this.defaultLocale, this.locales) ?? '',
-        answer: getLocalized(faq.answer, locale, this.defaultLocale, this.locales) ?? ''
+        question: getLocalized(faq.question, localeOptions) ?? '',
+        answer: getLocalized(faq.answer, localeOptions) ?? ''
       }));
     }
 
@@ -543,11 +543,11 @@ export class SupabaseDataProvider extends supabaseAdapterMixin(UniversalAdapter)
       { pageSize: SUPABASE_PAGE_SIZE, label: 'getElectionData' }
     );
 
-    const locale = options?.locale ?? this.locale;
+    const localeOptions = this.localeOptions(options?.locale);
     const supabaseUrl = constants.PUBLIC_SUPABASE_URL;
 
     return data.map((row) => {
-      const obj = toDataObject(row as Record<string, unknown>, locale, this.defaultLocale, [], this.locales);
+      const obj = toDataObject(row as Record<string, unknown>, localeOptions);
       return {
         ...obj,
         date: row.election_date ? String(row.election_date) : undefined,
@@ -600,7 +600,7 @@ export class SupabaseDataProvider extends supabaseAdapterMixin(UniversalAdapter)
    * Keywords are localized and split by comma into string arrays.
    */
   protected async _getConstituencyData(options?: GetConstituenciesOptions): Promise<DPDataType['constituencies']> {
-    const locale = options?.locale ?? this.locale;
+    const localeOptions = this.localeOptions(options?.locale);
     const supabaseUrl = constants.PUBLIC_SUPABASE_URL;
 
     // 1. Fetch constituency groups with their constituency join rows
@@ -619,7 +619,7 @@ export class SupabaseDataProvider extends supabaseAdapterMixin(UniversalAdapter)
     );
 
     const groups = groupData.map((row) => {
-      const obj = toDataObject(row as Record<string, unknown>, locale, this.defaultLocale, [], this.locales);
+      const obj = toDataObject(row as Record<string, unknown>, localeOptions);
       return {
         ...obj,
         image: imageOf(parseImageColumn(row.image, supabaseUrl, { column: 'constituency_groups.image', id: row.id })),
@@ -636,11 +636,11 @@ export class SupabaseDataProvider extends supabaseAdapterMixin(UniversalAdapter)
     );
 
     const constituencies = constData.map((row) => {
-      const obj = toDataObject(row as Record<string, unknown>, locale, this.defaultLocale, [], this.locales);
+      const obj = toDataObject(row as Record<string, unknown>, localeOptions);
       // Keywords: localize then split by comma+optional whitespace.
       // reason: `constituencies.keywords` is a bare locale object with no stored schema, so it is asserted rather than validated.
       const rawKeywords = row.keywords as Record<string, string> | null;
-      const localizedKeywords = getLocalized(rawKeywords, locale, this.defaultLocale, this.locales);
+      const localizedKeywords = getLocalized(rawKeywords, localeOptions);
       const keywords = localizedKeywords ? localizedKeywords.split(/,\s*/).filter(Boolean) : undefined;
       return {
         ...obj,
@@ -657,7 +657,7 @@ export class SupabaseDataProvider extends supabaseAdapterMixin(UniversalAdapter)
    * Candidate entities include `firstName` and `lastName` but no `organizationId`: a candidate's organization is stated only by the `parent_nomination_id` edge, which the reverse fill in this method walks.
    */
   protected async _getNominationData(options?: GetNominationsOptions): Promise<DPDataType['nominations']> {
-    const locale = options?.locale ?? this.locale;
+    const localeOptions = this.localeOptions(options?.locale);
     const supabaseUrl = constants.PUBLIC_SUPABASE_URL;
     const resolveImage = answerImageResolver(supabaseUrl);
 
@@ -727,7 +727,7 @@ export class SupabaseDataProvider extends supabaseAdapterMixin(UniversalAdapter)
         election_symbol: row.election_symbol,
         parent_nomination_id: parentNominationId ?? null
       };
-      const nomObj = toDataObject(nomRow, locale, this.defaultLocale, [], this.locales);
+      const nomObj = toDataObject(nomRow, localeOptions);
 
       // Enforce the `Nomination` invariant that `parentNominationId` and `parentNominationType` are both set or both absent.
       // `mapRow` has no column for `parentNominationType`, so it is set here from the in-memory lookup. A parent outside this fan-out's result (for example a cross-constituency parent the RPC filtered out) cannot be resolved, so its id is dropped and the constructor does not throw.
@@ -759,7 +759,7 @@ export class SupabaseDataProvider extends supabaseAdapterMixin(UniversalAdapter)
           subtype: row.entity_subtype,
           custom_data: row.entity_custom_data
         };
-        const entityObj = toDataObject(entityRow, locale, this.defaultLocale, [], this.locales);
+        const entityObj = toDataObject(entityRow, localeOptions);
         const entityType = row.entity_type;
 
         // The shared DataObject fields, typed explicitly, plus the JSONB runtime guards for image and answers. Building a variant-specific object below lets the discriminated `AnyEntityVariantData` union resolve structurally, with no cast.
@@ -782,7 +782,7 @@ export class SupabaseDataProvider extends supabaseAdapterMixin(UniversalAdapter)
             answersOf(
               parseAnswersColumn(row.entity_answers, { column: 'get_nominations.entity_answers', id: entityId })
             ) ?? null,
-            locale,
+            localeOptions.locale,
             { resolveImage }
           )
         };
@@ -852,7 +852,7 @@ export class SupabaseDataProvider extends supabaseAdapterMixin(UniversalAdapter)
    * Sets the `type` field based on entity table, processes answers through parseAnswers, and converts storage image paths to absolute URLs.
    */
   protected async _getEntityData(options?: GetEntitiesOptions): Promise<DPDataType['entities']> {
-    const locale = options?.locale ?? this.locale;
+    const localeOptions = this.localeOptions(options?.locale);
     const supabaseUrl = constants.PUBLIC_SUPABASE_URL;
     const resolveImage = answerImageResolver(supabaseUrl);
 
@@ -880,14 +880,14 @@ export class SupabaseDataProvider extends supabaseAdapterMixin(UniversalAdapter)
       );
 
       for (const row of data) {
-        const obj = toDataObject(row as Record<string, unknown>, locale, this.defaultLocale, [], this.locales);
+        const obj = toDataObject(row as Record<string, unknown>, localeOptions);
         results.push({
           ...obj,
           type: entityType,
           image: imageOf(parseImageColumn(row.image, supabaseUrl, { column: `${table}.image`, id: row.id })),
           answers: parseAnswers(
             answersOf(parseAnswersColumn(row.answers, { column: `${table}.answers`, id: row.id })) ?? null,
-            locale,
+            localeOptions.locale,
             { resolveImage }
           )
         } as AnyEntityVariantData);
@@ -901,7 +901,7 @@ export class SupabaseDataProvider extends supabaseAdapterMixin(UniversalAdapter)
    * Fetch question categories and questions via the `get_questions` RPC, which returns both result sets in one jsonb payload already filtered by election, constituency and election round in SQL. Localizes choice labels for choice-type questions and maps `category_type` to `type` on categories.
    */
   protected async _getQuestionData(options?: GetQuestionsOptions): Promise<DPDataType['questions']> {
-    const locale = options?.locale ?? this.locale;
+    const localeOptions = this.localeOptions(options?.locale);
     const supabaseUrl = constants.PUBLIC_SUPABASE_URL;
 
     // The `get_questions` RPC accepts a single uuid per election and constituency, so arrays from the caller fan out into one call per (election, constituency) pair and the payloads are merged. Arrays do reach this read: `contestant/(protected)/[entityType=servedEntityType]/[entityId=uuid]/+layout.server.ts` derives `electionId` from the candidate's own nominations, which span two elections for a candidate nominated in both, and `(voters)/(located)/+layout.ts` threads the URL's multi-valued `electionId` through. Reading only the first id would drop the other election's scoped questions.
@@ -939,7 +939,7 @@ export class SupabaseDataProvider extends supabaseAdapterMixin(UniversalAdapter)
     }
 
     const categories = [...categoryRows.values()].sort(bySortOrderThenId).map((row) => {
-      const obj = toDataObject(row, locale, this.defaultLocale, [], this.locales);
+      const obj = toDataObject(row, localeOptions);
       return {
         ...obj,
         // QuestionCategoryData uses 'type' not 'categoryType'
@@ -953,7 +953,7 @@ export class SupabaseDataProvider extends supabaseAdapterMixin(UniversalAdapter)
       .filter((row) => categoryRows.has(row.category_id))
       .sort(bySortOrderThenId)
       .map((row) => {
-        const obj = toDataObject(row, locale, this.defaultLocale, [], this.locales);
+        const obj = toDataObject(row, localeOptions);
         // Localize choice labels for choice-type questions.
         // reason: `choices` has no stored schema, so the published `LocalizedChoice` shape is asserted; the `Array.isArray` guard is the runtime check.
         let choices = row.choices as Array<LocalizedChoice> | null;
@@ -962,7 +962,7 @@ export class SupabaseDataProvider extends supabaseAdapterMixin(UniversalAdapter)
             ...choice,
             label:
               typeof choice.label === 'object' && choice.label !== null
-                ? (getLocalized(choice.label, locale, this.defaultLocale, this.locales) ?? '')
+                ? (getLocalized(choice.label, localeOptions) ?? '')
                 : choice.label
           }));
         }
@@ -977,12 +977,7 @@ export class SupabaseDataProvider extends supabaseAdapterMixin(UniversalAdapter)
         );
         const customData: { allowOpen: boolean } & Record<string, unknown> = {
           allowOpen: (row.allow_open as boolean | null) ?? true,
-          ...localizeCustomDataLists(
-            (obj.customData as Record<string, unknown> | undefined) ?? {},
-            locale,
-            this.defaultLocale,
-            this.locales
-          )
+          ...localizeCustomDataLists((obj.customData as Record<string, unknown> | undefined) ?? {}, localeOptions)
         };
 
         // The bounds have no column: a number question's value range is authored in `custom_data.{ min, max }`, and the fewest and most choices a multiple-choice answer selects or ranks in `custom_data.{ minSelections, maxSelections }`. The `NumberQuestion` getters read the range, which gates `isMatchable`, and the `MultipleChoiceQuestion` getters read the selection bounds. They are lifted to top-level fields for number and multiple-choice rows only, and only when they are numbers, so the zero-range check never fires on an absent key and a ranking question with neither bound requires a complete ranking.

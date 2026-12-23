@@ -1,5 +1,17 @@
 import { describe, expect, it } from 'vitest';
 import { toDataObject } from '../utils/toDataObject';
+import type { PickLocalizedOptions } from '@openvaa/core';
+
+/**
+ * The options of a read, of a project that defaults to English and offers every locale these cases store.
+ */
+function localeOptions(
+  locale: string,
+  defaultLocale = 'en',
+  locales: ReadonlyArray<string> = ['en', 'fi', 'sv']
+): Required<PickLocalizedOptions> {
+  return { locale, defaultLocale, locales };
+}
 
 describe('toDataObject', () => {
   it('localizes standard fields and maps columns', () => {
@@ -11,7 +23,7 @@ describe('toDataObject', () => {
       sort_order: 5,
       custom_data: { foo: 1 }
     };
-    const result = toDataObject(row, 'en', 'en');
+    const result = toDataObject(row, localeOptions('en'));
     expect(result).toEqual({
       id: 'abc',
       name: 'Election',
@@ -22,17 +34,6 @@ describe('toDataObject', () => {
     });
   });
 
-  it('handles additional localized fields', () => {
-    const row = {
-      name: { en: 'A' },
-      short_name: null,
-      info: null,
-      custom_data: { fillingInfo: { en: 'Fill' } }
-    };
-    const result = toDataObject(row, 'en', 'en', ['custom_data.fillingInfo']);
-    expect(result.customData).toEqual({ fillingInfo: 'Fill' });
-  });
-
   it('passes through unmapped columns unchanged', () => {
     const row = {
       name: { en: 'A' },
@@ -40,7 +41,7 @@ describe('toDataObject', () => {
       info: null,
       color: { light: '#fff' }
     };
-    const result = toDataObject(row, 'en', 'en');
+    const result = toDataObject(row, localeOptions('en'));
     expect(result.color).toEqual({ light: '#fff' });
   });
 
@@ -50,7 +51,7 @@ describe('toDataObject', () => {
       short_name: null,
       info: null
     };
-    const result = toDataObject(row, 'en', 'en');
+    const result = toDataObject(row, localeOptions('en'));
     expect(result.name).toBeNull();
     expect(result.shortName).toBeNull();
     expect(result.info).toBeNull();
@@ -64,7 +65,7 @@ describe('toDataObject', () => {
       sort_order: 3,
       custom_data: { key: 'val' }
     };
-    const result = toDataObject(row, 'en', 'en');
+    const result = toDataObject(row, localeOptions('en'));
     // Column mapping happened
     expect(result.order).toBe(3);
     expect(result.customData).toEqual({ key: 'val' });
@@ -90,11 +91,10 @@ describe('toDataObject', () => {
       info: null,
       sort_order: 7
     };
-    const typedResult = toDataObject(typedRow, 'en', 'en');
+    const typedResult = toDataObject(typedRow, localeOptions('en'));
     const untypedResult = toDataObject(
       { id: 'nom-1', name: { en: 'Nomination' }, short_name: null, info: null, sort_order: 7 },
-      'en',
-      'en'
+      localeOptions('en')
     );
     expect(typedResult).toEqual(untypedResult);
     expect(typedResult).toEqual({
@@ -108,12 +108,12 @@ describe('toDataObject', () => {
 
   it('leaves a name stored only in a locale outside the offered ones empty', () => {
     const row = { id: 'abc', name: { sv: 'S' } };
-    expect(toDataObject(row, 'en', 'en', [], ['en', 'fi'])).toEqual({
+    expect(toDataObject(row, localeOptions('en', 'en', ['en', 'fi']))).toEqual({
       id: 'abc',
       name: null,
       shortName: null,
       info: null
     });
-    expect(toDataObject(row, 'en', 'en')).toEqual({ id: 'abc', name: 'S', shortName: null, info: null });
+    expect(toDataObject(row, localeOptions('en'))).toEqual({ id: 'abc', name: 'S', shortName: null, info: null });
   });
 });

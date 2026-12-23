@@ -22,7 +22,7 @@ The data adapters pick the translation. The Supabase data provider reads the loc
 4. the first key that holds a string;
 5. `null`.
 
-An empty string counts as no translation in every tier. The adapters and `translate` pass the project's offered locales, `getProjectLocales()`, as `locales`, so a key that is neither one of them nor of the same language family as one of them (`fi-FI` for an offered `fi`, `es` for an offered `es-CO`) is never picked in any tier, the last one included. Called without `locales`, as the packages and the seed tool call them, `pickLocalized` and `getLocalized` consider every key.
+An empty string counts as no translation in every tier. The adapters and `translate` pass the project's offered locales, `getProjectLocales()`, as `locales`, so a key that is neither one of them nor of the same language family as one of them (`fi-FI` for an offered `fi`, `es` for an offered `es-CO`) is never picked in any tier, the last one included. `getLocalized` requires `locales`; `pickLocalized` called without them considers every key.
 
 The root `routes/+layout.ts` builds its data provider with the current locale, so the voter-facing data arrives in the language of the page. See [Data API and adapters](/developers-guide/frontend/data-api-and-adapters).
 

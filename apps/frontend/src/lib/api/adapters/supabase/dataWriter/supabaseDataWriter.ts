@@ -54,6 +54,7 @@ import { parseSetEntityNominationsAnswer } from '../utils/setEntityNominationsAn
 import { toDataObject } from '../utils/toDataObject';
 import { parseCallerAccountState, parseRegisteredOrganization, parseUserEntities } from '../utils/userEntities';
 import type { EntityNotices, LocalizedString, ServedEntityType } from '@openvaa/app-shared';
+import type { PickLocalizedOptions } from '@openvaa/core';
 import type { Colors, EntityType } from '@openvaa/data';
 import type { Json } from '@openvaa/supabase-types';
 import type { Session, User } from '@supabase/supabase-js';
@@ -534,10 +535,10 @@ export class SupabaseDataWriter extends supabaseAdapterMixin(UniversalDataWriter
     });
     if (error) throw new Error(`Failed to list the user's entities: ${error.message}`);
 
-    const effectiveLocale = locale ?? this.defaultLocale;
+    const localeOptions = this.localeOptions(locale ?? this.defaultLocale);
     // A malformed answer throws inside the narrowing, so it is a failed read and never an empty list.
     return parseUserEntities(listed).map((entry) => {
-      const localized = localizeRow(entry, ['name', 'short_name'], effectiveLocale, this.defaultLocale, this.locales);
+      const localized = localizeRow(entry, ['name', 'short_name'], localeOptions);
       const table = ENTITY_TABLES[entry.entity_type];
       // The listed colour is painted by the entity list, so it is handed on as the public data's colours are: parsed, adjusted for contrast, and left out when it is not a colour.
       const color = shownColorsOf(entry.color, { column: `${table}.color`, id: entry.id });
@@ -589,10 +590,10 @@ export class SupabaseDataWriter extends supabaseAdapterMixin(UniversalDataWriter
     if (typeof version !== 'string' || version === '')
       throw new Error('getEntityUserData: the entity row holds no version, so no write of it could be made');
 
-    const effectiveLocale = locale ?? this.defaultLocale;
+    const localeOptions = this.localeOptions(locale ?? this.defaultLocale);
     // The four columns the RPC may answer null for are read here at their declared type rather than through the untyped mapping, and given the column map's property names. `first_name` and `last_name` are null only in the organization branch: the candidate branch selects them from `candidates`, where both are NOT NULL.
     const { first_name: firstName, last_name: lastName, subtype, sort_order: order, ...mappable } = entityRow;
-    const mapped = toDataObject(mappable, effectiveLocale, this.defaultLocale, [], this.locales);
+    const mapped = toDataObject(mappable, localeOptions);
 
     const entity = {
       ...mapped,
@@ -641,7 +642,7 @@ export class SupabaseDataWriter extends supabaseAdapterMixin(UniversalDataWriter
       const rows = parseEntityNominations(listed);
       // A refused nominations read and a missing entity row are one outcome: the backend holds no such entity for this user. An empty list would say instead that the user's own entity has no nomination.
       if (rows === null) return undefined;
-      nominations = rows.map((row) => entityNominationOf(row, effectiveLocale, this.defaultLocale, this.locales));
+      nominations = rows.map((row) => entityNominationOf(row, localeOptions));
     }
 
     return { entity, ...(localizedNames && { localizedNames }), nominations, version } as EntityUserData<TNominations>;
@@ -786,7 +787,7 @@ export class SupabaseDataWriter extends supabaseAdapterMixin(UniversalDataWriter
     if (typeof version !== 'string' || version === '')
       throw new Error('updateEntityProperties: the reply holds no version of the stored row');
 
-    const effectiveLocale = locale ?? this.defaultLocale;
+    const localeOptions = this.localeOptions(locale ?? this.defaultLocale);
     const saved: AnySavedProps = {};
     const localizedNames: Partial<LocalizedEntityNames> = {};
     for (const [property, column] of columns) {
@@ -798,11 +799,11 @@ export class SupabaseDataWriter extends supabaseAdapterMixin(UniversalDataWriter
           break;
         case 'name':
           localizedNames.name = localizedStringOf(parseLocalizedStringColumn(stored, source));
-          saved.name = getLocalized(localizedNames.name, effectiveLocale, this.defaultLocale, this.locales) ?? '';
+          saved.name = getLocalized(localizedNames.name, localeOptions) ?? '';
           break;
         case 'shortName':
           localizedNames.shortName = localizedStringOf(parseLocalizedStringColumn(stored, source));
-          saved.shortName = getLocalized(localizedNames.shortName, effectiveLocale, this.defaultLocale, this.locales);
+          saved.shortName = getLocalized(localizedNames.shortName, localeOptions);
           break;
         case 'color':
           saved.color = colorOf(parseColorColumn(stored, source));
@@ -875,7 +876,8 @@ export class SupabaseDataWriter extends supabaseAdapterMixin(UniversalDataWriter
     const rows = parseNominationParentOptions(data);
     // A refused read is not an empty list: an empty list says that the project lists nothing the entity may be nominated under.
     if (rows === null) return undefined;
-    return rows.map((row) => nominationParentOptionOf(row, locale, this.defaultLocale, this.locales));
+    const localeOptions = this.localeOptions(locale);
+    return rows.map((row) => nominationParentOptionOf(row, localeOptions));
   }
 
   ////////////////////////////////////////////////////////////////////
@@ -984,21 +986,12 @@ function servedEntityType(type: EntityType): ServedEntityType {
 /**
  * One nomination of an entity in the form its editor is shown it, from the row the nominations read states it in.
  * @param row - The narrowed row.
- * @param locale - The locale the election's, the constituency's and the parent's names are translated to.
- * @param defaultLocale - The locale a name is read in when it has no entry for `locale`.
- * @param locales - The locales a name may be read in, the project's offered locales.
+ * @param localeOptions - The locale the election's, the constituency's and the parent's names are translated to, the default one and the ones a name may be read in: the adapter's `localeOptions`.
  * @returns The nomination. A name no locale holds is empty, a round that is not stored is 1, a symbol that is not stored is empty, and custom data that is not an object is `null`.
  */
-function entityNominationOf(
-  row: EntityNominationRow,
-  locale: string,
-  defaultLocale: string,
-  locales: ReadonlyArray<string>
-): EntityNomination {
-  const names = localizeRow(row, ['election_name', 'constituency_name'], locale, defaultLocale, locales);
-  const parentNames = row.parent
-    ? localizeRow(row.parent, ['name', 'short_name'], locale, defaultLocale, locales)
-    : undefined;
+function entityNominationOf(row: EntityNominationRow, localeOptions: Required<PickLocalizedOptions>): EntityNomination {
+  const names = localizeRow(row, ['election_name', 'constituency_name'], localeOptions);
+  const parentNames = row.parent ? localizeRow(row.parent, ['name', 'short_name'], localeOptions) : undefined;
   const customData = row.custom_data;
   return {
     id: row.id,
@@ -1132,18 +1125,14 @@ function parentArgumentOf(parent: NominationParentChoice): Record<string, string
 /**
  * One entity a nomination may be placed under, as the entity data a `DataRoot` is given, from the row the options read states it in.
  * @param row - The narrowed row.
- * @param locale - The locale the entity's names are translated to.
- * @param defaultLocale - The locale a name is read in when it has no entry for `locale`.
- * @param locales - The locales a name may be read in, the project's offered locales.
+ * @param localeOptions - The locale the entity's names are translated to, the default one and the ones a name may be read in: the adapter's `localeOptions`.
  * @returns The option. A name no locale holds is empty, and a short name, a colour and an image that are not stored are left out.
  */
 function nominationParentOptionOf(
   row: NominationParentOptionRow,
-  locale: string,
-  defaultLocale: string,
-  locales: ReadonlyArray<string>
+  localeOptions: Required<PickLocalizedOptions>
 ): NominationParentOption {
-  const names = localizeRow(row, ['name', 'short_name'], locale, defaultLocale, locales);
+  const names = localizeRow(row, ['name', 'short_name'], localeOptions);
   const image = imageOf(
     parseImageColumn(row.image, constants.PUBLIC_SUPABASE_URL, {
       column: 'get_nomination_parent_options.image',

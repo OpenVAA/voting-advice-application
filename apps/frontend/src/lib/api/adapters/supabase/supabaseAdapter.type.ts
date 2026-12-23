@@ -1,3 +1,4 @@
+import type { PickLocalizedOptions } from '@openvaa/core';
 import type { Database, TablesInsert, TablesUpdate } from '@openvaa/supabase-types';
 import type { Session, SupabaseClient, User } from '@supabase/supabase-js';
 import type { AdapterConfig } from '#lib/api/base/universalAdapter.type.ts';
@@ -94,6 +95,8 @@ export interface SupabaseAdapter {
   readonly defaultLocale: string;
   /** The locales the project offers, the only ones a localized column is resolved among. */
   readonly locales: ReadonlyArray<string>;
+  /** The three values a localized column is resolved with: the given locale, by default the adapter's own, with `defaultLocale` and `locales`. */
+  localeOptions: (locale?: string) => Required<PickLocalizedOptions>;
   /** The project every query of this adapter is scoped to, resolved once at construction and read when a method needs it. Throws `No project for this page` on a data writer built without one, see {@link DataWriterConfig}. */
   readonly projectId: string;
   /** Whether this adapter has a project: `false` only for a data writer built without one, see {@link DataWriterConfig}. Read without throwing, so a method can choose a request that names no project before it reads `projectId`. */

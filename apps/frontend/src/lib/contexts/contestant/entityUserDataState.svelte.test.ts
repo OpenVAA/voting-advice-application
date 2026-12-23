@@ -122,17 +122,17 @@ type AnyEditableProps = CandidateEditableProps & OrganizationEditableProps;
  * What the real property writer resolves to for a write the backend stores: each given property in the form an entity read gives it, and each given name as stored by locale. A name is translated as the real writer translates it: to the locale asked for, else the default one, else the first one stored.
  */
 function savedResultOf(properties: AnyEditableProps, locale = 'en', version = 'v-saved'): UpdateEntityPropertiesResult {
-  const defaultLocale = 'en';
+  const localeOptions = { locale, defaultLocale: 'en', locales: ['en', 'fi', 'sv'] };
   const saved: SavedCandidateProps & SavedOrganizationProps = {};
   const localizedNames: Partial<LocalizedEntityNames> = {};
   if (properties.image !== undefined) saved.image = properties.image;
   if (properties.name !== undefined) {
     localizedNames.name = properties.name;
-    saved.name = getLocalized(properties.name, locale, defaultLocale) ?? '';
+    saved.name = getLocalized(properties.name, localeOptions) ?? '';
   }
   if (properties.shortName !== undefined) {
     localizedNames.shortName = properties.shortName;
-    saved.shortName = getLocalized(properties.shortName, locale, defaultLocale);
+    saved.shortName = getLocalized(properties.shortName, localeOptions);
   }
   if (properties.color !== undefined) saved.color = properties.color;
   if (properties.firstName !== undefined) saved.firstName = properties.firstName;
