@@ -1,5 +1,5 @@
 /**
- * The Support page's load: admission, the parsed query passed to the writer, and a refused or failed read. Its three actions, `resolve`, `remove` and `optIn`: the admin gate before the form is read, the bounds of each posted field checked before any call, and the writer's refusals.
+ * The Support page's load: admission, the parsed query passed to the writer, and a refused or failed read. Its three actions, `resolve`, `deleteTickets` and `optIn`: the admin gate before the form is read, the bounds of each posted field checked before any call, and the writer's refusals.
  *
  * @vitest-environment node
  */
@@ -128,7 +128,7 @@ describe('the Support load', () => {
 
 const VALID: Record<ActionName, Record<string, string>> = {
   resolve: { items: JSON.stringify([{ id: TICKET, version: VERSION }]), status: 'resolved', note: '' },
-  remove: { ids: JSON.stringify([TICKET]) },
+  deleteTickets: { ids: JSON.stringify([TICKET]) },
   optIn: { optIn: 'true' }
 };
 
@@ -194,7 +194,7 @@ describe('the resolve action', () => {
   });
 });
 
-describe('the remove action', () => {
+describe('the deleteTickets action', () => {
   it.each([
     ['a missing ids field', {}],
     ['ids that are not JSON', { ids: '[' }],
@@ -202,13 +202,13 @@ describe('the remove action', () => {
     ['an id that is not a uuid', { ids: JSON.stringify(['x']) }],
     ['more than 50 ids', { ids: JSON.stringify(Array.from({ length: 51 }, () => TICKET)) }]
   ])('answers 400 for %s and makes no call', async (_, fields) => {
-    expect(await post('remove', fields)).toMatchObject({ status: 400, data: { type: 'error' } });
+    expect(await post('deleteTickets', fields)).toMatchObject({ status: 400, data: { type: 'error' } });
     expect(mocks.deleteSupportTickets).not.toHaveBeenCalled();
   });
 
   it('deletes the tickets posted and answers how many', async () => {
     mocks.deleteSupportTickets.mockResolvedValue({ type: 'success', deleted: 2 });
-    expect(await post('remove', { ids: JSON.stringify([TICKET, OTHER]) })).toEqual({ type: 'done', deleted: 2 });
+    expect(await post('deleteTickets', { ids: JSON.stringify([TICKET, OTHER]) })).toEqual({ type: 'done', deleted: 2 });
     expect(mocks.deleteSupportTickets).toHaveBeenCalledWith([TICKET, OTHER]);
   });
 
@@ -218,7 +218,7 @@ describe('the remove action', () => {
     ['failure', 500]
   ])('answers %s from the writer with %i', async (type, status) => {
     mocks.deleteSupportTickets.mockResolvedValue({ type });
-    expect(await post('remove', VALID.remove)).toMatchObject({ status, data: { type: 'error' } });
+    expect(await post('deleteTickets', VALID.deleteTickets)).toMatchObject({ status, data: { type: 'error' } });
   });
 });
 

@@ -6,6 +6,7 @@ import { flushSync, mount, tick, unmount } from 'svelte';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { polyfillDialogs } from '#lib/components/modal/dialogPlatform.testUtils.ts';
 import { expectNoAxeViolations } from '#lib/testing/axe.ts';
+import { focusNavigationTarget } from '#lib/utils/focusNavigationTarget.ts';
 import type { SupportTicketRow, SupportTicketsPage } from '@openvaa/app-shared';
 import type { Component } from 'svelte';
 import type { SupportQuery } from '#lib/admin/support/listQuery.ts';
@@ -24,7 +25,8 @@ const context = {
 
 const mocks = vi.hoisted(() => ({
   goto: vi.fn(),
-  refreshAll: vi.fn(async () => undefined),
+  refreshAll: vi.fn(async (): Promise<void> => undefined),
+  afterNavigate: vi.fn(),
   applyAction: vi.fn(),
   /** The enhance callback of each enhanced form, and the form. */
   enhanced: [] as Array<{ form: HTMLFormElement; submit: (input: unknown) => unknown }>
@@ -36,7 +38,11 @@ vi.mock('#lib/contexts/component/index.ts', () => ({ getComponentContext: () => 
 vi.mock('#layouts/main/index.ts', () => ({
   MainContent: (anchor: unknown, props: { children?: (anchor: unknown) => void }) => props.children?.(anchor)
 }));
-vi.mock('$app/navigation', () => ({ goto: mocks.goto, refreshAll: mocks.refreshAll }));
+vi.mock('$app/navigation', () => ({
+  afterNavigate: mocks.afterNavigate,
+  goto: mocks.goto,
+  refreshAll: mocks.refreshAll
+}));
 vi.mock('$app/state', () => ({ page: { url: new URL('http://localhost/admin/support') } }));
 vi.mock('$app/forms', () => ({
   applyAction: mocks.applyAction,
@@ -60,6 +66,7 @@ afterAll(() => restoreDialogs());
 beforeEach(() => {
   mocks.goto.mockClear();
   mocks.refreshAll.mockClear();
+  mocks.afterNavigate.mockClear();
 });
 
 afterEach(() => {
@@ -106,6 +113,16 @@ interface RenderOptions {
   query?: Partial<SupportQuery>;
 }
 
+/** The page's props of the latest render, which a reload replaces. */
+let pageProps: { data: { page: SupportTicketsPage } };
+
+/** Have the next `refreshAll` answer the queue with the given changes. */
+function reloadWith(changes: Partial<SupportTicketsPage>): void {
+  mocks.refreshAll.mockImplementationOnce(async () => {
+    pageProps.data = { ...pageProps.data, page: { ...pageProps.data.page, ...changes } };
+  });
+}
+
 function render({
   rows = [ticket(), ticket()],
   total,
@@ -123,10 +140,9 @@ function render({
     default_locale: 'en'
   };
   const target = document.body.appendChild(document.createElement('div'));
-  const mounted = mount(Page as Component<never>, {
-    target,
-    props: { data: { query: { status: 'open', page: 1, ...query }, page: queuePage, error: false } } as never
-  });
+  const props = $state({ data: { query: { status: 'open', page: 1, ...query }, page: queuePage, error: false } });
+  pageProps = props;
+  const mounted = mount(Page as Component<never>, { target, props: props as never });
   flushSync();
   teardown.push(() => {
     unmount(mounted);
@@ -143,12 +159,49 @@ function allByTestId(root: ParentNode, testId: string): Array<HTMLElement> {
   return [...root.querySelectorAll<HTMLElement>(`[data-testid="${testId}"]`)];
 }
 
-/** The enhance callback of the form posting to `action`. */
+/** Run the enhance callback of the form posting to `action`, as a submission does. `callback` is undefined when it cancelled. */
 async function submitOf(target: HTMLElement, action: string) {
   const form = target.querySelector<HTMLFormElement>(`form[action="?/${action}"]`);
   if (!form) throw new Error(`No ${action} form`);
   const { submit } = mocks.enhanced.find((entry) => entry.form === form) ?? {};
-  return { form, callback: (await submit?.({})) as (input: unknown) => Promise<void> };
+  const cancel = vi.fn();
+  const callback = (await submit?.({ cancel })) as (input: unknown) => Promise<void>;
+  return { form, cancel, callback };
+}
+
+/** Focus and press a button of the bulk bar, and answer the fields its form submits, or undefined when it submits none. */
+function pressBulk(target: HTMLElement, action: string): Record<string, string> | undefined {
+  const button = byTestId(target, `admin-support-bulk-${action}`) as HTMLButtonElement;
+  let fields: Record<string, string> | undefined;
+  function onSubmit(event: SubmitEvent): void {
+    event.preventDefault();
+    const formData = new FormData(event.target as HTMLFormElement, event.submitter);
+    fields = Object.fromEntries([...formData].map(([key, value]) => [key, String(value)]));
+  }
+  target.addEventListener('submit', onSubmit, { once: true });
+  button.focus();
+  button.click();
+  target.removeEventListener('submit', onSubmit);
+  return fields;
+}
+
+/** Type a resolution note into the bulk bar. */
+function typeNote(target: HTMLElement, text: string): void {
+  const note = byTestId(target, 'admin-support-bulk-note') as HTMLTextAreaElement;
+  note.value = text;
+  note.dispatchEvent(new Event('input', { bubbles: true }));
+  flushSync();
+}
+
+/** The result of a resolve that updated every given ticket. */
+function resolved(rows: Array<SupportTicketRow>) {
+  return {
+    result: {
+      type: 'success',
+      status: 200,
+      data: { type: 'done', results: rows.map(({ id }) => ({ id, outcome: 'done' })) }
+    }
+  };
 }
 
 /** Select every ticket on the page through the header's checkbox. */
@@ -269,51 +322,30 @@ describe('the Support page', () => {
     expect(target.querySelector('[data-testid="admin-support-row"] button')).toBeNull();
   });
 
-  it('posts the selected tickets with their versions, the status and the note', async () => {
+  it('posts the selected tickets with their versions, the status and the note', () => {
     const rows = [ticket(), ticket()];
     const target = render({ rows });
     selectAll(target);
-    const note = byTestId(target, 'admin-support-bulk-note') as HTMLTextAreaElement;
-    note.value = 'Answered by mail.';
-    note.dispatchEvent(new Event('input', { bubbles: true }));
-    flushSync();
-    const form = target.querySelector<HTMLFormElement>('form[action="?/resolve"]');
-    if (!form) throw new Error('No resolve form');
-    const posted = new Promise<Record<string, string>>((resolve) => {
-      form.requestSubmit = () =>
-        resolve(Object.fromEntries([...new FormData(form)].map(([key, value]) => [key, String(value)])));
-    });
-    byTestId(target, 'admin-support-bulk-resolve')?.click();
-    const fields = await posted;
-    expect(JSON.parse(fields.items)).toEqual(rows.map(({ id, version }) => ({ id, version })));
-    expect(fields.status).toBe('resolved');
-    expect(fields.note).toBe('Answered by mail.');
+    typeNote(target, 'Answered by mail.');
+    const fields = pressBulk(target, 'resolve');
+    expect(JSON.parse(fields?.items ?? '')).toEqual(rows.map(({ id, version }) => ({ id, version })));
+    expect(fields?.status).toBe('resolved');
+    expect(fields?.note).toBe('Answered by mail.');
   });
 
   it.each([
     ['reopen', 'open'],
     ['spam', 'spam']
-  ])('posts %s as the status %s', async (action, status) => {
+  ])('posts %s as the status %s', (action, status) => {
     const target = render();
     selectAll(target);
-    const form = target.querySelector<HTMLFormElement>('form[action="?/resolve"]');
-    if (!form) throw new Error('No resolve form');
-    const posted = new Promise<string>((resolve) => {
-      form.requestSubmit = () => resolve(String(new FormData(form).get('status')));
-    });
-    byTestId(target, `admin-support-bulk-${action}`)?.click();
-    expect(await posted).toBe(status);
+    expect(pressBulk(target, action)?.status).toBe(status);
   });
 
   it('reports the tickets that changed or went since the page was loaded by their references', async () => {
-    const rows = [ticket(), ticket(), ticket()];
+    const rows = [ticket(), ticket(), ticket(), ticket()];
     const target = render({ rows });
     selectAll(target);
-    const form = target.querySelector<HTMLFormElement>('form[action="?/resolve"]');
-    if (!form) throw new Error('No resolve form');
-    form.requestSubmit = () => undefined;
-    byTestId(target, 'admin-support-bulk-resolve')?.click();
-    await tick();
     const { callback } = await submitOf(target, 'resolve');
     await callback({
       result: {
@@ -324,7 +356,8 @@ describe('the Support page', () => {
           results: [
             { id: rows[0].id, outcome: 'done' },
             { id: rows[1].id, outcome: 'changed' },
-            { id: rows[2].id, outcome: 'not-found' }
+            { id: rows[2].id, outcome: 'not-found' },
+            { id: rows[3].id, outcome: 'changed' }
           ]
         }
       }
@@ -332,7 +365,9 @@ describe('the Support page', () => {
     flushSync();
     const banner = byTestId(target, 'admin-support-status');
     expect(banner?.textContent).toContain('adminApp.support.result.done{"count":1}');
-    expect(banner?.textContent).toContain(`adminApp.support.result.changed{"references":"${rows[1].reference}"}`);
+    expect(banner?.textContent).toContain(
+      `adminApp.support.result.changed{"references":"${rows[1].reference} and ${rows[3].reference}"}`
+    );
     expect(banner?.textContent).toContain(`adminApp.support.result.notFound{"references":"${rows[2].reference}"}`);
     expect(banner?.querySelector('[role="status"]') ?? banner?.closest('[role="status"]')).not.toBeNull();
     expect(mocks.refreshAll).toHaveBeenCalledTimes(1);
@@ -342,15 +377,8 @@ describe('the Support page', () => {
     const rows = [ticket()];
     const target = render({ rows });
     selectAll(target);
-    const form = target.querySelector<HTMLFormElement>('form[action="?/resolve"]');
-    if (!form) throw new Error('No resolve form');
-    form.requestSubmit = () => undefined;
-    byTestId(target, 'admin-support-bulk-resolve')?.click();
-    await tick();
     const { callback } = await submitOf(target, 'resolve');
-    await callback({
-      result: { type: 'success', status: 200, data: { type: 'done', results: [{ id: rows[0].id, outcome: 'done' }] } }
-    });
+    await callback(resolved(rows));
     flushSync();
     expect(byTestId(target, 'admin-support-status')?.textContent).toContain('adminApp.support.result.done{"count":1}');
     expect(byTestId(target, 'admin-support-status')?.textContent).not.toContain('changed');
@@ -372,12 +400,106 @@ describe('the Support page', () => {
     );
   });
 
+  it.each([
+    [400, 'invalid'],
+    [500, 'failed']
+  ])('reports a failure with the status %s as %s', async (status, key) => {
+    const target = render();
+    selectAll(target);
+    const { callback } = await submitOf(target, 'resolve');
+    await callback({ result: { type: 'failure', status, data: { type: 'error', error: 'x' } } });
+    flushSync();
+    expect(byTestId(target, 'admin-support-status')?.textContent).toContain(`adminApp.support.result.${key}`);
+  });
+
+  it('keeps the note of a refused resolve, and clears it after one that was done', async () => {
+    const rows = [ticket(), ticket()];
+    const target = render({ rows });
+    const note = byTestId(target, 'admin-support-bulk-note') as HTMLTextAreaElement;
+    selectAll(target);
+    typeNote(target, 'Answered by mail.');
+
+    const refused = await submitOf(target, 'resolve');
+    await refused.callback({ result: { type: 'failure', status: 500, data: { type: 'error', error: 'x' } } });
+    flushSync();
+    expect(note.value).toBe('Answered by mail.');
+
+    const done = await submitOf(target, 'resolve');
+    await done.callback(resolved(rows));
+    flushSync();
+    expect(note.value).toBe('');
+
+    selectAll(target);
+    expect(pressBulk(target, 'resolve')?.note).toBe('');
+  });
+
+  it('keeps the bulk buttons in the Tab order with nothing selected, described by the count, and posts nothing', async () => {
+    const target = render();
+    for (const action of ['resolve', 'reopen', 'spam', 'delete']) {
+      const button = byTestId(target, `admin-support-bulk-${action}`) as HTMLButtonElement;
+      expect(button.disabled).toBe(false);
+      expect(button.getAttribute('aria-disabled')).toBe('true');
+      expect(button.getAttribute('aria-describedby')).toBe('admin-support-bulk-count');
+      expect(pressBulk(target, action)).toBeUndefined();
+    }
+    flushSync();
+    expect(target.querySelector('dialog[open]')).toBeNull();
+    const { cancel, callback } = await submitOf(target, 'resolve');
+    expect(cancel).toHaveBeenCalledTimes(1);
+    expect(callback).toBeUndefined();
+  });
+
+  it('cancels a second action and opens no delete dialog while one runs', async () => {
+    const rows = [ticket()];
+    const target = render({ rows });
+    selectAll(target);
+    const first = await submitOf(target, 'resolve');
+    expect(first.cancel).not.toHaveBeenCalled();
+    expect((await submitOf(target, 'resolve')).cancel).toHaveBeenCalledTimes(1);
+    byTestId(target, 'admin-support-bulk-delete')?.click();
+    flushSync();
+    expect(target.querySelector('dialog[open]')).toBeNull();
+    await first.callback(resolved(rows));
+    selectAll(target);
+    expect((await submitOf(target, 'resolve')).cancel).not.toHaveBeenCalled();
+  });
+
+  it('keeps focus on the pressed button through an action', async () => {
+    const rows = [ticket(), ticket()];
+    const target = render({ rows });
+    selectAll(target);
+    pressBulk(target, 'resolve');
+    const button = byTestId(target, 'admin-support-bulk-resolve');
+    const { callback } = await submitOf(target, 'resolve');
+    flushSync();
+    expect(document.activeElement).toBe(button);
+    await callback(resolved(rows));
+    flushSync();
+    expect(button?.getAttribute('aria-disabled')).toBe('true');
+    expect(document.activeElement).toBe(button);
+  });
+
+  it('moves focus to the page’s heading when the reload removes the bar', async () => {
+    const heading = document.body.appendChild(document.createElement('h1'));
+    heading.tabIndex = -1;
+    teardown.push(() => heading.remove());
+    const rows = [ticket()];
+    const target = render({ rows });
+    selectAll(target);
+    pressBulk(target, 'resolve');
+    const { callback } = await submitOf(target, 'resolve');
+    reloadWith({ rows: [], total: 0 });
+    await callback(resolved(rows));
+    expect(byTestId(target, 'admin-support-bulk')).toBeNull();
+    expect(document.activeElement).toBe(heading);
+  });
+
   it('deletes the selected tickets after a confirmation and reports how many', async () => {
     const rows = [ticket(), ticket()];
     const target = render({ rows });
     selectAll(target);
-    const form = target.querySelector<HTMLFormElement>('form[action="?/remove"]');
-    if (!form) throw new Error('No remove form');
+    const form = target.querySelector<HTMLFormElement>('form[action="?/deleteTickets"]');
+    if (!form) throw new Error('No delete form');
     const posted = new Promise<string>((resolve) => {
       form.requestSubmit = () => resolve(String(new FormData(form).get('ids')));
     });
@@ -386,7 +508,7 @@ describe('the Support page', () => {
     byTestId(target, 'admin-support-bulk-delete-confirm')?.click();
     expect(JSON.parse(await posted)).toEqual(rows.map(({ id }) => id));
 
-    const { callback } = await submitOf(target, 'remove');
+    const { callback } = await submitOf(target, 'deleteTickets');
     await callback({ result: { type: 'success', status: 200, data: { type: 'done', deleted: 2 } } });
     flushSync();
     expect(byTestId(target, 'admin-support-status')?.textContent).toContain(
@@ -418,6 +540,41 @@ describe('the Support page', () => {
     flushSync();
     expect(byTestId(target, 'admin-support-status')?.textContent).toContain('adminApp.support.optIn.off');
     expect(mocks.refreshAll).toHaveBeenCalledTimes(1);
+  });
+
+  it('puts a refused switch back to its stored state', async () => {
+    const target = render({ mayOptIn: true, optedIn: true });
+    const toggle = byTestId(target, 'admin-support-opt-in') as HTMLInputElement;
+    const { callback } = await submitOf(target, 'optIn');
+    toggle.checked = false;
+    toggle.dispatchEvent(new Event('change', { bubbles: true }));
+    flushSync();
+    await callback({ result: { type: 'failure', status: 500, data: { type: 'error', error: 'x' } } });
+    flushSync();
+    expect(toggle.checked).toBe(true);
+  });
+
+  it('keeps the switch focused and in its state when it is pressed while its change is saved', async () => {
+    const target = render({ mayOptIn: true, optedIn: false });
+    const toggle = byTestId(target, 'admin-support-opt-in') as HTMLInputElement;
+    const form = target.querySelector<HTMLFormElement>('form[action="?/optIn"]');
+    if (!form) throw new Error('No optIn form');
+    form.requestSubmit = vi.fn();
+    toggle.focus();
+    toggle.click();
+    await tick();
+    const { callback } = await submitOf(target, 'optIn');
+    flushSync();
+    expect(document.activeElement).toBe(toggle);
+    toggle.click();
+    await tick();
+    expect(toggle.checked).toBe(true);
+    expect(form.requestSubmit).toHaveBeenCalledTimes(1);
+    reloadWith({ opted_in: true });
+    await callback({ result: { type: 'success', status: 200, data: { type: 'done', optedIn: true } } });
+    flushSync();
+    expect(toggle.checked).toBe(true);
+    expect(document.activeElement).toBe(toggle);
   });
 
   it('shows the switch unchecked for an admin who has not opted in', () => {
@@ -484,14 +641,20 @@ describe('the Support page', () => {
     expect(empty?.querySelector('a')?.getAttribute('href')).toBe('/admin/support?status=spam&q=x');
   });
 
-  it('opens and focuses the ticket the address names', async () => {
+  it('opens the ticket the address names, as the target of the navigation’s focus reset, and scrolls to it', () => {
     const rows = [ticket(), ticket()];
     const target = render({ rows, query: { ticket: rows[1].id, q: rows[1].id } });
-    await tick();
     const [first, second] = allByTestId(target, 'admin-support-details') as Array<HTMLDetailsElement>;
     expect(first.open).toBe(false);
     expect(second.open).toBe(true);
-    expect(document.activeElement).toBe(second.querySelector('summary'));
+    const summary = second.querySelector('summary') as HTMLElement;
+    expect([...target.querySelectorAll('[data-focus-on-nav]')]).toEqual([summary]);
+    focusNavigationTarget({ schedule: (callback) => callback() });
+    expect(document.activeElement).toBe(summary);
+
+    summary.scrollIntoView = vi.fn();
+    mocks.afterNavigate.mock.calls[0][0]();
+    expect(summary.scrollIntoView).toHaveBeenCalledWith({ block: 'center' });
   });
 
   it('has no axe violation with the actions, the switch, an opened ticket and the page links', async () => {

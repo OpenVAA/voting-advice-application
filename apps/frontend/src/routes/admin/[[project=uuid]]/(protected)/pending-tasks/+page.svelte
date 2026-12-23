@@ -39,6 +39,7 @@ The tasks that wait for an administrator, oldest first, in one table: groups of 
   } from '#lib/admin/pendingTasks/listQuery.ts';
   import { mayResolveAny, mayResolveRow } from '#lib/admin/pendingTasks/resolveRights.ts';
   import { namesText, nameText, rowSubject } from '#lib/admin/pendingTasks/subject.ts';
+  import { actionRefusal } from '#lib/admin/utils/actionRefusal.ts';
   import { listHref, searchParamsOf } from '#lib/admin/utils/urlList.ts';
   import { Button } from '#lib/components/button/index.ts';
   import { getAdminContext } from '#lib/contexts/admin/index.ts';
@@ -56,6 +57,7 @@ The tasks that wait for an administrator, oldest first, in one table: groups of 
   import type { AdminColumn, AdminTableSelection } from '#lib/admin/components/table/index.ts';
   import type { BulkPlan } from '#lib/admin/pendingTasks/bulkPlan.ts';
   import type { RequestGroupRow } from '#lib/admin/pendingTasks/components/index.ts';
+  import type { ActionRefusal } from '#lib/admin/utils/actionRefusal.ts';
   import type { PendingTasksQuery } from '#lib/api/adminWriter.ts';
   import type { TranslationKey } from '#types/index.ts';
   import type { SubmitFunction } from '$app/forms';
@@ -66,6 +68,13 @@ The tasks that wait for an administrator, oldest first, in one table: groups of 
   // `t` and `getRoute` are stable references; `locale` is a reactive accessor and is read as `ctx.locale`.
   const ctx = getAdminContext();
   const { t, getRoute } = ctx;
+
+  /** The message of each way the apply action is refused. */
+  const REFUSAL_KEYS = {
+    forbidden: 'adminApp.pendingTasks.result.forbidden',
+    invalid: 'adminApp.pendingTasks.result.invalid',
+    failed: 'adminApp.pendingTasks.result.failed'
+  } as const satisfies Record<ActionRefusal, TranslationKey>;
 
   type GroupRow = Extract<PendingTask, { kind: 'requested-party' | 'requested-alliance' }>;
   type ProvisionalRow = Extract<PendingTask, { kind: 'provisional' }>;
@@ -284,12 +293,8 @@ The tasks that wait for an administrator, oldest first, in one table: groups of 
           };
           selected.clear();
           await refreshAll();
-        } else if (result.type === 'failure' && (result.status === 401 || result.status === 403)) {
-          status = 'adminApp.pendingTasks.result.forbidden';
-        } else if (result.type === 'failure' && result.status === 400) {
-          status = 'adminApp.pendingTasks.result.invalid';
         } else {
-          status = 'adminApp.pendingTasks.result.failed';
+          status = REFUSAL_KEYS[actionRefusal(result)];
         }
       } finally {
         applying = false;

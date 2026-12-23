@@ -8,13 +8,13 @@
  * Every action opens with the admin gate, before the form is read; each field is then validated and bounded, and the database decides each ticket on its own:
  *
  * - `resolve` takes `items`, a JSON list of 1 to 50 `{ id, version }`, a `status` and an optional `note` of at most 2,000 characters, and answers `{ type: 'done', results }`, one result per item;
- * - `remove` takes `ids`, a JSON list of 1 to 50 ticket ids, and answers `{ type: 'done', deleted }`;
+ * - `deleteTickets` takes `ids`, a JSON list of 1 to 50 ticket ids, and answers `{ type: 'done', deleted }`;
  * - `optIn` takes `optIn`, `true` or `false`, and answers `{ type: 'done', optedIn }`.
  *
  * Each answers `fail(400 | 401 | 403 | 500, { type: 'error', error })` with a fixed text otherwise.
  */
 
-import { SUPPORT_TICKET_STATUSES } from '@openvaa/app-shared';
+import { SUPPORT_RESOLUTION_NOTE_MAX_LENGTH, SUPPORT_TICKET_STATUSES } from '@openvaa/app-shared';
 import { z } from 'zod';
 import { parseSupportQuery } from '#lib/admin/support/listQuery.ts';
 import { createAdminWriter, SUPPORT_TICKETS_PAGE_SIZE } from '#lib/api/adminWriter.ts';
@@ -26,9 +26,6 @@ import type { Actions } from './$types';
 
 /** The prefix of every record this page logs. */
 const LOG_PREFIX = '[Admin App support]';
-
-/** The longest resolution note the action passes on, in characters, the database's own cap. */
-const NOTE_MAX_LENGTH = 2000;
 
 /** The longest JSON field the actions read, in characters: far above a page's worth of items, far below what would strain the parse. */
 const MAX_FIELD_LENGTH = 64 * 1024;
@@ -60,7 +57,8 @@ export const actions = {
     const items = jsonFieldOf(form.get('items'), ResolveItemsSchema, MAX_FIELD_LENGTH);
     const status = SUPPORT_TICKET_STATUSES.find((candidate) => candidate === form.get('status'));
     const noteField = form.get('note') ?? '';
-    if (!items || !status || typeof noteField !== 'string' || noteField.length > NOTE_MAX_LENGTH) return badInput();
+    if (!items || !status || typeof noteField !== 'string' || noteField.length > SUPPORT_RESOLUTION_NOTE_MAX_LENGTH)
+      return badInput();
     const note = noteField.trim() || undefined;
 
     const outcome = await writer.resolveSupportTickets(items, status, note);
@@ -68,7 +66,7 @@ export const actions = {
     return { type: 'done' as const, results: outcome.results };
   }),
 
-  remove: adminFormAction(async (_event, form, writer) => {
+  deleteTickets: adminFormAction(async (_event, form, writer) => {
     const ids = jsonFieldOf(form.get('ids'), DeleteIdsSchema, MAX_FIELD_LENGTH);
     if (!ids) return badInput();
 

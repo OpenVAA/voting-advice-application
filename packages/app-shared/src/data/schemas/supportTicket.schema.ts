@@ -59,6 +59,9 @@ export const SUPPORT_TICKET_APPS = ['voter', 'contestant', 'admin'] as const;
 /** The longest message, in characters. */
 export const SUPPORT_MESSAGE_MAX_LENGTH = 4000;
 
+/** The longest resolution note, in characters. */
+export const SUPPORT_RESOLUTION_NOTE_MAX_LENGTH = 2000;
+
 /** The most bytes a context may take in PostgreSQL's `jsonb::text` form. */
 export const SUPPORT_CONTEXT_MAX_BYTES = 4096;
 

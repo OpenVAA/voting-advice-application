@@ -6,16 +6,16 @@ The project's support tickets, oldest first, in one table: each ticket's referen
 
 - The URL holds the state, the category, the search, the page and an opened ticket, so a view can be reloaded, bookmarked and shared, and every change is a navigation the server load answers. The state shown by default is open.
 - The filters and the search are one GET form, which works without JavaScript; with it, it navigates without reloading and keeps focus where it is. A new search or filter starts at the first page and closes an opened ticket.
-- `?ticket=<id>` opens that ticket's details and moves focus to them; the link in a notification email opens it.
+- `?ticket=<id>` opens that ticket's details, moves focus to them and scrolls them into view; the link in a notification email opens it.
 - A message is shown as plain text, line breaks kept. A reply address the sender did not confirm by signing in is marked unverified. A purged ticket says that its personal details were erased.
-- A user who may resolve tickets selects rows with their checkboxes, or every row of the page with the header's, and resolves, reopens, marks as spam or deletes them from the bar above the table, with an optional resolution note. Delete asks first. A ticket that changed since the page was loaded is left as it is and named in the report, which the polite status region announces; the queue then reloads.
+- A user who may resolve tickets selects rows with their checkboxes, or every row of the page with the header's, and resolves, reopens, marks as spam or deletes them from the bar above the table, with an optional resolution note. With no row selected the bar's buttons stay in the Tab order and are described by the count of selected tickets. Delete asks first. A ticket that changed since the page was loaded is left as it is and named in the report, which the polite status region announces; the queue then reloads.
 - A user who may read the tickets but not resolve them sees no checkbox, no bar and no action.
 - An administrator with a direct grant on the project has a switch that asks for an email about each new ticket.
 - Below the table, a link per page carries the query; the current page is marked. A page past the last says it has no tickets and links to the first page.
 -->
 
 <script lang="ts">
-  import { SUPPORT_TICKET_CATEGORIES } from '@openvaa/app-shared';
+  import { SUPPORT_RESOLUTION_NOTE_MAX_LENGTH, SUPPORT_TICKET_CATEGORIES } from '@openvaa/app-shared';
   import { tick, untrack } from 'svelte';
   import { SvelteSet } from 'svelte/reactivity';
   import { ConfirmDialog } from '#lib/admin/components/dialog/index.ts';
@@ -34,18 +34,22 @@ The project's support tickets, oldest first, in one table: each ticket's referen
     supportPageLinks,
     supportQueryParams
   } from '#lib/admin/support/listQuery.ts';
+  import { actionRefusal } from '#lib/admin/utils/actionRefusal.ts';
   import { listHref, searchParamsOf } from '#lib/admin/utils/urlList.ts';
   import { Button } from '#lib/components/button/index.ts';
   import { getAdminContext } from '#lib/contexts/admin/index.ts';
   import { match as isServedEntityType } from '#lib/routes/matchers/servedEntityType.ts';
   import { CATEGORY_KEYS } from '#lib/support/labels.ts';
+  import { FOCUS_ON_NAV_SELECTOR } from '#lib/utils/focusNavigationTarget.ts';
   import { applyAction, enhance } from '$app/forms';
-  import { goto, refreshAll } from '$app/navigation';
+  import { afterNavigate, goto, refreshAll } from '$app/navigation';
   import { page } from '$app/state';
-  import type { SupportResolveResult, SupportTicketRow, SupportTicketStatus } from '@openvaa/app-shared';
+  import type { SupportResolveResult, SupportTicketRow } from '@openvaa/app-shared';
   import type { StatusBannerTone } from '#lib/admin/components/statusBanner/index.ts';
   import type { AdminColumn, AdminTableSelection } from '#lib/admin/components/table/index.ts';
   import type { SupportQuery } from '#lib/admin/support/listQuery.ts';
+  import type { ActionRefusal } from '#lib/admin/utils/actionRefusal.ts';
+  import type { TranslationKey } from '#types/index.ts';
   import type { SubmitFunction } from '$app/forms';
   import type { PageData } from './$types';
 
@@ -55,8 +59,12 @@ The project's support tickets, oldest first, in one table: each ticket's referen
   const ctx = getAdminContext();
   const { t, getRoute } = ctx;
 
-  /** The longest resolution note the database keeps. */
-  const NOTE_MAX_LENGTH = 2000;
+  /** The message of each way an action is refused. */
+  const REFUSAL_KEYS = {
+    forbidden: 'adminApp.support.result.forbidden',
+    invalid: 'adminApp.support.result.invalid',
+    failed: 'adminApp.support.result.failed'
+  } as const satisfies Record<ActionRefusal, TranslationKey>;
 
   const queuePage = $derived(data.page);
   const mayResolve = $derived(!!queuePage?.may_resolve);
@@ -98,6 +106,8 @@ The project's support tickets, oldest first, in one table: each ticket's referen
   });
 
   const selectedRows = $derived((queuePage?.rows ?? []).filter((row) => selected.has(row.id)));
+  /** The selected rows as the resolve action takes them. */
+  const selectedItems = $derived(JSON.stringify(selectedRows.map(({ id, version }) => ({ id, version }))));
 
   const selection: AdminTableSelection<SupportTicketRow> | undefined = $derived(
     mayResolve
@@ -119,16 +129,15 @@ The project's support tickets, oldest first, in one table: each ticket's referen
     | { type: 'done'; deleted: number }
     | { type: 'done'; optedIn: boolean };
 
-  type ActionName = 'resolve' | 'remove' | 'optIn';
+  type ActionName = 'resolve' | 'deleteTickets' | 'optIn';
 
-  let resolveForm = $state<HTMLFormElement | undefined>();
-  let removeForm = $state<HTMLFormElement | undefined>();
+  let deleteForm = $state<HTMLFormElement | undefined>();
   let optInForm = $state<HTMLFormElement | undefined>();
-  let itemsField = $state('');
-  let statusField = $state<SupportTicketStatus>('resolved');
   let note = $state('');
   let idsField = $state('');
   let optInField = $state('');
+  /** The opt-in switch's state: what the queue last answered, until the switch is pressed. */
+  let optedIn = $derived(!!queuePage?.opted_in);
   let pending = $state(false);
 
   /** The references of the rows an action was posted for, by id, which name them in its report. */
@@ -139,29 +148,22 @@ The project's support tickets, oldest first, in one table: each ticket's referen
 
   let deleteDialog = $state<ConfirmDialog | undefined>();
 
-  /** Post the selected rows with a status through the resolve form. */
-  async function resolveSelected(status: SupportTicketStatus): Promise<void> {
-    if (pending || !resolveForm || selectedRows.length === 0) return;
-    sentReferences = new Map(selectedRows.map((row) => [row.id, row.reference]));
-    itemsField = JSON.stringify(selectedRows.map(({ id, version }) => ({ id, version })));
-    statusField = status;
-    await tick();
-    resolveForm.requestSubmit();
-  }
-
-  /** Post the selected rows through the remove form, once the dialog was confirmed. */
-  async function removeSelected(): Promise<void> {
-    if (pending || !removeForm || selectedRows.length === 0) return;
+  /** Post the selected rows through the delete form, once the dialog was confirmed. */
+  async function deleteSelected(): Promise<void> {
+    if (pending || !deleteForm || selectedRows.length === 0) return;
     idsField = JSON.stringify(selectedRows.map(({ id }) => id));
     await tick();
-    removeForm.requestSubmit();
+    deleteForm.requestSubmit();
   }
 
-  /** Post the opt-in switch's new state. */
-  async function toggleOptIn(event: Event): Promise<void> {
-    const control = event.currentTarget as HTMLInputElement;
+  /** Post the opt-in switch's new state. While an action runs, the switch goes back to its previous state instead. */
+  async function toggleOptIn(): Promise<void> {
+    if (pending) {
+      optedIn = !optedIn;
+      return;
+    }
     if (!optInForm) return;
-    optInField = String(control.checked);
+    optInField = String(optedIn);
     await tick();
     optInForm.requestSubmit();
   }
@@ -174,10 +176,10 @@ The project's support tickets, oldest first, in one table: each ticket's referen
   /** The report of a resolve: how many were updated, and which were left as they were and why. */
   function resolveReport(results: Array<SupportResolveResult>): { message: string; tone: StatusBannerTone } {
     function referencesOf(outcome: SupportResolveResult['outcome']): string {
-      return results
+      const references = results
         .filter((result) => result.outcome === outcome)
-        .map(({ id }) => sentReferences.get(id) ?? id)
-        .join(', ');
+        .map(({ id }) => sentReferences.get(id) ?? id);
+      return new Intl.ListFormat(ctx.locale, { type: 'conjunction' }).format(references);
     }
     const done = results.filter((result) => result.outcome === 'done').length;
     const changed = referencesOf('changed');
@@ -188,11 +190,13 @@ The project's support tickets, oldest first, in one table: each ticket's referen
     return { message: sentences.join(' '), tone: changed || notFound ? 'warning' : 'success' };
   }
 
-  /** The enhance callback of the action named. */
+  /** The enhance callback of the action named. It cancels a submission made while an action runs, and a resolve with no row selected. */
   function submitAction(action: ActionName): SubmitFunction<ActionDone> {
-    return () => {
+    return ({ cancel }) => {
+      if (pending || (action === 'resolve' && selectedRows.length === 0)) return cancel();
+      if (action === 'resolve') sentReferences = new Map(selectedRows.map((row) => [row.id, row.reference]));
       pending = true;
-      return async ({ result, formElement }) => {
+      return async ({ result }) => {
         try {
           if (result.type === 'redirect') return applyAction(result);
           if (result.type === 'success' && result.data?.type === 'done') {
@@ -201,6 +205,7 @@ The project's support tickets, oldest first, in one table: each ticket's referen
               const { message, tone } = resolveReport(answer.results);
               show(message, tone);
               selected.clear();
+              note = '';
             } else if ('deleted' in answer) {
               show(t('adminApp.support.result.deleted', { count: answer.deleted }), 'success');
               selected.clear();
@@ -208,14 +213,13 @@ The project's support tickets, oldest first, in one table: each ticket's referen
               show(t(answer.optedIn ? 'adminApp.support.optIn.on' : 'adminApp.support.optIn.off'), 'success');
             }
             await refreshAll();
+            await tick();
+            // The reload can remove the control that was pressed, such as the bar with the last ticket of the view.
+            if (document.activeElement === document.body) document.querySelector<HTMLElement>('h1')?.focus();
             return;
           }
-          if (action === 'optIn') resetOptIn(formElement);
-          if (result.type === 'failure' && (result.status === 401 || result.status === 403))
-            show(t('adminApp.support.result.forbidden'), 'error');
-          else if (result.type === 'failure' && result.status === 400)
-            show(t('adminApp.support.result.invalid'), 'error');
-          else show(t('adminApp.support.result.failed'), 'error');
+          if (action === 'optIn') optedIn = !!queuePage?.opted_in;
+          show(t(REFUSAL_KEYS[actionRefusal(result)]), 'error');
         } finally {
           pending = false;
         }
@@ -223,23 +227,13 @@ The project's support tickets, oldest first, in one table: each ticket's referen
     };
   }
 
-  /** Put the opt-in switch back to the state the queue last answered, after a refused toggle. */
-  function resetOptIn(form: HTMLFormElement | undefined): void {
-    const control = form?.ownerDocument.querySelector<HTMLInputElement>('[data-testid="admin-support-opt-in"]');
-    if (control) control.checked = !!queuePage?.opted_in;
-  }
-
   ////////////////////////////////////////////////////////////////////
   // The opened ticket
   ////////////////////////////////////////////////////////////////////
 
-  $effect(() => {
-    const id = data.query.ticket;
-    if (!id || !queuePage) return;
-    untrack(() => {
-      const summary = document.querySelector<HTMLElement>(`[data-ticket-id="${id}"] summary`);
-      summary?.focus();
-    });
+  // The root layout's focus reset lands on the opened ticket's summary without scrolling to it.
+  afterNavigate(() => {
+    document.querySelector(FOCUS_ON_NAV_SELECTOR)?.scrollIntoView({ block: 'center' });
   });
 
   ////////////////////////////////////////////////////////////////////
@@ -291,7 +285,8 @@ The project's support tickets, oldest first, in one table: each ticket's referen
 
 {#snippet detailsCell(row: SupportTicketRow)}
   <details data-testid="admin-support-details" data-ticket-id={row.id} open={row.id === data.query.ticket}>
-    <summary class="cursor-pointer">{t('adminApp.support.details.show')}</summary>
+    <summary class="cursor-pointer" data-focus-on-nav={row.id === data.query.ticket ? '' : undefined}
+      >{t('adminApp.support.details.show')}</summary>
     <div class="gap-sm pt-sm flex flex-col">
       {#if row.purged}
         <p data-testid="admin-support-purged">{t('adminApp.support.details.purged')}</p>
@@ -375,21 +370,19 @@ The project's support tickets, oldest first, in one table: each ticket's referen
         role="switch"
         label={t('adminApp.support.optIn.label')}
         hint={t('adminApp.support.optIn.hint')}
-        checked={queuePage.opted_in}
-        disabled={pending}
+        bind:checked={optedIn}
         onchange={toggleOptIn}
         data-testid="admin-support-opt-in" />
     {/if}
 
     {#if mayResolve}
-      <!-- bind: keep — resolveForm is a $state single ref; submitted from the bar -->
-      <form method="POST" action="?/resolve" hidden bind:this={resolveForm} use:enhance={submitAction('resolve')}>
-        <input type="hidden" name="items" value={itemsField} />
-        <input type="hidden" name="status" value={statusField} />
-        <input type="hidden" name="note" value={note} />
-      </form>
-      <!-- bind: keep — removeForm is a $state single ref; submitted after the delete dialog -->
-      <form method="POST" action="?/remove" hidden bind:this={removeForm} use:enhance={submitAction('remove')}>
+      <!-- bind: keep — deleteForm is a $state single ref; submitted after the delete dialog -->
+      <form
+        method="POST"
+        action="?/deleteTickets"
+        hidden
+        bind:this={deleteForm}
+        use:enhance={submitAction('deleteTickets')}>
         <input type="hidden" name="ids" value={idsField} />
       </form>
       <!-- bind: keep — deleteDialog is a $state single ref; opened from the bar -->
@@ -398,7 +391,7 @@ The project's support tickets, oldest first, in one table: each ticket's referen
         destructive
         title={t('adminApp.support.bulk.deleteTitle')}
         confirmLabel={t('adminApp.support.bulk.deleteConfirm')}
-        onConfirm={() => void removeSelected()}
+        onConfirm={() => void deleteSelected()}
         confirmTestId="admin-support-bulk-delete-confirm"
         cancelTestId="admin-support-bulk-delete-cancel"
         data-testid="admin-support-bulk-delete-dialog">
@@ -462,52 +455,65 @@ The project's support tickets, oldest first, in one table: each ticket's referen
         {t('adminApp.support.total', { total: queuePage.total })}
       </p>
       {#if mayResolve && queuePage.rows.length > 0}
-        <div
-          class="gap-sm flex flex-wrap items-end"
-          role="group"
-          aria-label={t('adminApp.support.bulk.label')}
-          data-testid="admin-support-bulk">
-          <p aria-live="polite" class="w-full" data-testid="admin-support-bulk-count">
-            {t('adminApp.support.bulk.selected', { count: selectedRows.length })}
-          </p>
-          <FormField
-            type="textarea"
-            label={t('adminApp.support.bulk.note')}
-            hint={t('adminApp.support.bulk.noteHint')}
-            maxlength={NOTE_MAX_LENGTH}
-            bind:value={note}
-            containerProps={{ class: 'w-full' }}
-            data-testid="admin-support-bulk-note" />
-          <Button
-            type="button"
-            class="w-auto"
-            text={t('adminApp.support.bulk.resolve')}
-            disabled={pending || selectedRows.length === 0}
-            onclick={() => void resolveSelected('resolved')}
-            data-testid="admin-support-bulk-resolve" />
-          <Button
-            type="button"
-            class="w-auto"
-            text={t('adminApp.support.bulk.reopen')}
-            disabled={pending || selectedRows.length === 0}
-            onclick={() => void resolveSelected('open')}
-            data-testid="admin-support-bulk-reopen" />
-          <Button
-            type="button"
-            class="w-auto"
-            text={t('adminApp.support.bulk.spam')}
-            disabled={pending || selectedRows.length === 0}
-            onclick={() => void resolveSelected('spam')}
-            data-testid="admin-support-bulk-spam" />
-          <Button
-            type="button"
-            color="warning"
-            class="w-auto"
-            text={t('adminApp.support.bulk.delete')}
-            disabled={pending || selectedRows.length === 0}
-            onclick={() => deleteDialog?.openModal()}
-            data-testid="admin-support-bulk-delete" />
-        </div>
+        <form method="POST" action="?/resolve" use:enhance={submitAction('resolve')}>
+          <input type="hidden" name="items" value={selectedItems} />
+          <div
+            class="gap-sm flex flex-wrap items-end"
+            role="group"
+            aria-label={t('adminApp.support.bulk.label')}
+            data-testid="admin-support-bulk">
+            <p id="admin-support-bulk-count" aria-live="polite" class="w-full" data-testid="admin-support-bulk-count">
+              {t('adminApp.support.bulk.selected', { count: selectedRows.length })}
+            </p>
+            <FormField
+              type="textarea"
+              label={t('adminApp.support.bulk.note')}
+              hint={t('adminApp.support.bulk.noteHint')}
+              name="note"
+              maxlength={SUPPORT_RESOLUTION_NOTE_MAX_LENGTH}
+              bind:value={note}
+              containerProps={{ class: 'w-full' }}
+              data-testid="admin-support-bulk-note" />
+            <Button
+              type="submit"
+              name="status"
+              value="resolved"
+              class="w-auto"
+              text={t('adminApp.support.bulk.resolve')}
+              disabled={selectedRows.length === 0}
+              disabledReasonId="admin-support-bulk-count"
+              data-testid="admin-support-bulk-resolve" />
+            <Button
+              type="submit"
+              name="status"
+              value="open"
+              class="w-auto"
+              text={t('adminApp.support.bulk.reopen')}
+              disabled={selectedRows.length === 0}
+              disabledReasonId="admin-support-bulk-count"
+              data-testid="admin-support-bulk-reopen" />
+            <Button
+              type="submit"
+              name="status"
+              value="spam"
+              class="w-auto"
+              text={t('adminApp.support.bulk.spam')}
+              disabled={selectedRows.length === 0}
+              disabledReasonId="admin-support-bulk-count"
+              data-testid="admin-support-bulk-spam" />
+            <Button
+              type="button"
+              color="warning"
+              class="w-auto"
+              text={t('adminApp.support.bulk.delete')}
+              disabled={selectedRows.length === 0}
+              disabledReasonId="admin-support-bulk-count"
+              onclick={() => {
+                if (!pending) deleteDialog?.openModal();
+              }}
+              data-testid="admin-support-bulk-delete" />
+          </div>
+        </form>
       {/if}
       <AdminTable
         rows={queuePage.rows}

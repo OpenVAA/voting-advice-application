@@ -32,12 +32,14 @@ Every form is enhanced: a write that landed reloads the page's data, and its res
   import { parentName } from '#lib/admin/contestants/nominationParent.ts';
   import { ACCEPTED_IMAGE_TYPES } from '#lib/admin/imageUpload.ts';
   import { serializePendingTasksQuery } from '#lib/admin/pendingTasks/listQuery.ts';
+  import { actionRefusal } from '#lib/admin/utils/actionRefusal.ts';
   import { Button } from '#lib/components/button/index.ts';
   import { getAdminContext } from '#lib/contexts/admin/index.ts';
   import { ROUTE } from '#lib/routes/index.ts';
   import { applyAction, enhance } from '$app/forms';
   import { afterNavigate, refreshAll } from '$app/navigation';
   import type { NominationPanelElement } from '@openvaa/app-shared';
+  import type { ActionRefusal } from '#lib/admin/utils/actionRefusal.ts';
   import type { TranslationKey } from '#types/index.ts';
   import type { SubmitFunction } from '$app/forms';
   import type { PageData } from './$types';
@@ -65,6 +67,13 @@ Every form is enhanced: a write that landed reloads the page's data, and its res
     symbolSaved: 'adminApp.contestants.nominations.notices.symbolSaved',
     nominationsConfirmed: 'adminApp.contestants.nominations.notices.nominationsConfirmed'
   } as const satisfies Record<string, TranslationKey>;
+
+  /** The message of each way an action is refused with no reason of its own. */
+  const REFUSAL_KEYS = {
+    forbidden: 'adminApp.contestants.refusals.forbidden',
+    invalid: 'adminApp.contestants.refusals.invalid',
+    failed: 'adminApp.contestants.refusals.failure'
+  } as const satisfies Record<ActionRefusal, TranslationKey>;
 
   const contestant = $derived(data.contestant);
   const contestantName = $derived.by(() => {
@@ -204,12 +213,8 @@ Every form is enhanced: a write that landed reloads the page's data, and its res
         );
       } else if (body?.type === 'refused') {
         say(refusalKey(body.reason), true);
-      } else if (result.status === 401 || result.status === 403) {
-        say('adminApp.contestants.refusals.forbidden', true);
-      } else if (result.status === 400) {
-        say('adminApp.contestants.refusals.invalid', true);
       } else {
-        say('adminApp.contestants.refusals.failure', true);
+        say(REFUSAL_KEYS[actionRefusal(result)], true);
       }
     };
   }
