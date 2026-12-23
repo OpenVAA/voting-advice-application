@@ -509,6 +509,7 @@ const GUARDED_SOURCES = [
   `${ADAPTER_DIR}/utils/setEntityNominationsAnswer.ts`,
   `${ADAPTER_DIR}/utils/storageUrl.ts`,
   `${ADAPTER_DIR}/utils/toDataObject.ts`,
+  `${ADAPTER_DIR}/utils/userAgent.ts`,
   `${ADAPTER_DIR}/utils/userEntities.ts`,
   `${ADAPTER_DIR}/utils/userProjects.ts`
 ];
