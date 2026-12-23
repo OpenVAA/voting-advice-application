@@ -8,7 +8,7 @@ function encodeRecipient(to: string): string {
 }
 
 /**
- * The default number of characters a whole mailto link may take. Mail clients and browsers refuse or cut longer links; see https://stackoverflow.com/questions/13317429/mailto-max-length-of-each-internet-browsers/33041454#33041454
+ * The number of characters a whole mailto link may take. Mail clients and browsers refuse or cut longer links; see https://stackoverflow.com/questions/13317429/mailto-max-length-of-each-internet-browsers/33041454#33041454
  */
 export const EMAIL_URL_BUDGET = 1900;
 
@@ -18,7 +18,7 @@ export const EMAIL_URL_BUDGET = 1900;
 export interface EmailUrlResult {
   /** The `mailto:` link. */
   href: string;
-  /** Whether the message had to be cut to fit the link's budget. */
+  /** Whether the message had to be cut to fit {@link EMAIL_URL_BUDGET}. */
   truncated: boolean;
 }
 
@@ -39,26 +39,23 @@ function fitEncoded(text: string, room: number): { encoded: string; cut: boolean
 }
 
 /**
- * Construct a `mailto:` link that always fits its budget. The message comes first, with its newlines and indentation kept, and is cut at a code point only when it does not fit; the context lines follow it only while they fit, so they are dropped before the message is cut; when the recipient and the subject alone exceed the budget, the subject is cut. Every loop is bounded by the length of its input.
+ * Construct a `mailto:` link that always fits {@link EMAIL_URL_BUDGET}. The message comes first, with its newlines and indentation kept, and is cut at a code point only when it does not fit; the context lines follow it only while they fit, so they are dropped before the message is cut; when the recipient and the subject alone exceed the budget, the subject is cut. Every loop is bounded by the length of its input.
  * @param options.subject - The subject of the mail.
  * @param options.to - The recipient. Characters that would end the address in the link are percent-encoded.
  * @param options.body - The message, put first in the mail's body.
  * @param options.context - Compact context lines appended after the message as `key: value`; an undefined value is skipped.
- * @param options.budget - The number of characters the whole link may take. Default: {@link EMAIL_URL_BUDGET}
  * @returns The link and whether the message was cut.
  */
 export function getEmailUrl({
   subject,
   to,
   body = '',
-  context,
-  budget = EMAIL_URL_BUDGET
+  context
 }: {
   subject: string;
   to: string;
   body?: string;
   context?: Record<string, string | undefined>;
-  budget?: number;
 }): EmailUrlResult {
   const recipient = `mailto:${encodeRecipient(to)}?subject=`;
   const bodyParameter = '&body=';
@@ -67,12 +64,12 @@ export function getEmailUrl({
     .map(([key, value]) => `${key}: ${value}`);
   const hasBody = body !== '' || contextLines.length > 0;
 
-  const subjectRoom = Math.max(0, budget - recipient.length - (hasBody ? bodyParameter.length : 0));
+  const subjectRoom = Math.max(0, EMAIL_URL_BUDGET - recipient.length - (hasBody ? bodyParameter.length : 0));
   const { encoded: encodedSubject } = fitEncoded(subject, subjectRoom);
   const start = `${recipient}${encodedSubject}`;
   if (!hasBody) return { href: start, truncated: false };
 
-  let room = Math.max(0, budget - start.length - bodyParameter.length);
+  let room = Math.max(0, EMAIL_URL_BUDGET - start.length - bodyParameter.length);
   const { encoded: encodedBody, cut } = fitEncoded(body, room);
   let href = `${start}${bodyParameter}${encodedBody}`;
   if (cut) return { href, truncated: true };
