@@ -121,7 +121,7 @@ When the active entity type cannot be resolved — no nominations for the active
   <div {...panel}>
     <!-- A sibling before the list, never a wrapper around it, so that its appearing and disappearing never remount the list. -->
     {#if fewNominationsType}
-      <Warning class="mb-lg" data-testid="voter-results-few-nominations-warning">
+      <Warning class="mt-md mb-lg" data-testid="voter-results-few-nominations-warning">
         {t(`results.fewNominations.${fewNominationsType}`)}
       </Warning>
     {/if}

@@ -3,7 +3,8 @@
     "controls": {
       "noFilterResults": "Filtritega ei leitud ühtegi tulemust. Proovi neid muuta.",
       "noSearchResults": "Otsinguga ei leitud ühtegi tulemust. Proovi seda muuta.",
-      "searchPlaceholder": "Otsi nime järgi",
+      "searchLabel": "Otsi nime järgi",
+      "searchPlaceholder": "Otsi",
       "showingNumResults": [
         {
           "declarations": ["input numShown"],

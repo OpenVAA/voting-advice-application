@@ -106,7 +106,7 @@ TODO: Consider moving the tracking events away from the component and just addin
     {#if searchFilter}
       <TextEntityFilter
         filter={searchFilter}
-        label={t('entityList.controls.searchPlaceholder')}
+        label={t('entityList.controls.searchLabel')}
         placeholder={t('entityList.controls.searchPlaceholder')}
         variant="discrete"
         class="grow"

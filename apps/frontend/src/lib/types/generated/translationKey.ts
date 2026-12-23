@@ -1812,6 +1812,7 @@ export type TranslationKey =
   | 'entityFilters.unselectAll'
   | 'entityList.controls.noFilterResults'
   | 'entityList.controls.noSearchResults'
+  | 'entityList.controls.searchLabel'
   | 'entityList.controls.searchPlaceholder'
   | 'entityList.controls.showingNumResults'
   | 'entityList.showMore'

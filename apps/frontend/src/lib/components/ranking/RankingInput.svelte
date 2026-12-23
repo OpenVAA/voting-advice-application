@@ -288,7 +288,7 @@ See `RankingInput.type.ts`. Any valid attributes of a `<div>` element are passed
             <li class={RANK_ROW_CLASS}>
               <RankNumber rank={index + 1} max={rankCount} />
               <div
-                class={cn(RANK_CARD_CLASS, 'gap-x-sm relative flex min-h-32 grow flex-wrap items-center')}
+                class={cn(RANK_CARD_CLASS, 'gap-x-sm relative flex min-h-32 grow items-center')}
                 class:opacity-40={sortable.draggingId === choice.id}
                 data-ranked-item
                 data-drag-source
@@ -306,12 +306,15 @@ See `RankingInput.type.ts`. Any valid attributes of a `<div>` element are passed
                   data-testid="ranking-drag-handle"
                   data-item-id={choice.id}
                   {@attach dragHandle}><Icon name="dragHandle" /></span>
-                <!-- The buttons go below a label that would have less than its basis beside them, as on a phone. -->
-                <span class="shrink grow basis-[8rem] wrap-anywhere" data-testid="ranked-label">{choice.label}</span>
-                <div class="gap-sm ms-auto flex">
+                <!-- The label wraps in the width the buttons leave it, and the row keeps all of them on its middle line. Only a long word is hyphenated: a short one goes to the next line whole. -->
+                <span
+                  class="min-w-0 grow wrap-anywhere hyphens-auto [-webkit-hyphenate-limit-after:4] [-webkit-hyphenate-limit-before:4] [hyphenate-limit-chars:8_4_4]"
+                  data-testid="ranked-label">{choice.label}</span>
+                <div class="ms-auto flex shrink-0 items-center">
                   <Button
                     type="button"
                     variant="icon"
+                    class="w-touch justify-center px-0"
                     icon="moveUp"
                     text={rowName(t('components.ranking.moveOptionUp', { option: choice.label }), index)}
                     disabled={disabled || index === 0}
@@ -321,6 +324,7 @@ See `RankingInput.type.ts`. Any valid attributes of a `<div>` element are passed
                   <Button
                     type="button"
                     variant="icon"
+                    class="w-touch justify-center px-0"
                     icon="moveDown"
                     text={rowName(t('components.ranking.moveOptionDown', { option: choice.label }), index)}
                     disabled={disabled || index === selection.selected.length - 1}
@@ -331,6 +335,7 @@ See `RankingInput.type.ts`. Any valid attributes of a `<div>` element are passed
                     <Button
                       type="button"
                       variant="icon"
+                      class="w-touch justify-center px-0"
                       icon="close"
                       text={rowName(t('components.ranking.removeOption', { option: choice.label }), index)}
                       {disabled}
