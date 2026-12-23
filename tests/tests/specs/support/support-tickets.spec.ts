@@ -27,9 +27,9 @@ import { supabasePublishableKey } from '../../utils/supabasePublishableKey';
 import { supabaseSecretKey } from '../../utils/supabaseSecretKey';
 import { supabaseUrl } from '../../utils/supabaseUrl';
 import { testIds } from '../../utils/testIds';
-import type { Browser, Page } from '@playwright/test';
+import { declareLightAndDarkScans } from '../../utils/themedAxeScans';
+import type { Browser, Locator, Page } from '@playwright/test';
 import type { SupabaseClient } from '@supabase/supabase-js';
-import type { Route } from '../../../../apps/frontend/src/lib/routes/route';
 
 /**
  * # Support tickets: filed, queued, resolved, and never leaking an opted-in address
@@ -39,8 +39,19 @@ import type { Route } from '../../../../apps/frontend/src/lib/routes/route';
  * 3. The admin resolves both tickets at once with the versions the page listed, and each resolve leaves an audit row that holds no address.
  * 4. A contestant gets no Support page, and the RPC refuses their session.
  * 5. The error page, both sign-in screens, both forgot-password screens and the email-sent screen each open the support form.
- * 6. The form passes the axe gate in its default, sent and error states, and sending feedback keeps the page's address.
+ * 6. Sending feedback keeps the page's address.
  * 7. With two admins of the project opted in to the ticket notifications, neither address is in the settings, the form's answer, the HTML of the Voter App's front page, the contestant login, the Help page or the error page, or any `mailto:` link, read signed out and as the reporter. It runs last, so that a failure of it skips nothing after it.
+ *
+ * ## The axe scans
+ *
+ * Six surfaces are scanned in the light theme and in a browser context created dark, declared through `declareLightAndDarkScans`:
+ *
+ * - `support-queue-ticket-open`: the Support page with the contestant's ticket found and opened, under the bar of bulk actions. It stands between the test that lists both tickets and the one that resolves them, because it needs an open ticket.
+ * - `error-page-support-form`: the root error page with its support disclosure opened.
+ * - `support-form-default` and `support-form-error`: the support dialog as it opens from the Voter App's menu, and after an aborted filing.
+ * - `feedback-form-default` and `feedback-form-error`: the feedback dialog as it opens from the same menu, and after an aborted request.
+ *
+ * The support form's sent state is scanned in the voter's test, in the light theme alone, so that no further ticket is filed. No other scan files a ticket or stores a feedback row.
  *
  * ## What it writes, and its budget
  *
@@ -65,6 +76,9 @@ const RUN_TAG = crypto.randomUUID().slice(0, 8);
 
 /** A path no route serves, which renders the root error page as a 404. */
 const MISSING_PATH = '/e2e-support-no-such-page';
+
+/** The test id of the feedback form. */
+const FEEDBACK_FORM = 'feedback-form';
 
 const projectId = resolveE2eProjectId();
 
@@ -128,21 +142,55 @@ async function removeUsers(): Promise<void> {
 }
 
 /**
- * Open the Voter App's front page, route its filings, and open the support dialog from the menu.
+ * Open the Voter App's front page and press an item of its menu.
+ * @param page - A page.
+ * @param name - The item's text.
+ */
+async function pressVoterMenuItem(page: Page, name: string): Promise<void> {
+  await page.goto(buildRoute({ route: 'Home', locale: 'en' }), { waitUntil: 'domcontentloaded' });
+  await waitForNavigationFocusReset(page);
+  await createVoterNav(page).open();
+  await page.getByTestId(testIds.shared.navigation.menu).getByRole('button', { name, exact: true }).click();
+}
+
+/**
+ * Route the page's filings and open the support dialog from the Voter App's menu.
  * @param page - A page.
  */
 async function openVoterSupport(page: Page) {
   const filings = await routeSupportFilings(page);
-  await page.goto(buildRoute({ route: 'Home', locale: 'en' }), { waitUntil: 'domcontentloaded' });
-  await waitForNavigationFocusReset(page);
-  await createVoterNav(page).open();
-  await page
-    .getByTestId(testIds.shared.navigation.menu)
-    .getByRole('button', { name: messageOf('support', 'contactSupport'), exact: true })
-    .click();
+  await pressVoterMenuItem(page, messageOf('support', 'contactSupport'));
   const form = createSupportForm(supportDialog(page));
   await form.expectShown();
   return { form, filings };
+}
+
+/**
+ * Open the feedback dialog from the Voter App's menu.
+ * @param page - A page.
+ */
+async function openVoterFeedback(page: Page) {
+  await pressVoterMenuItem(page, messageOf('feedback', 'send'));
+  const feedback = createFeedbackDialog(page);
+  await feedback.expectVisible();
+  return feedback;
+}
+
+/**
+ * Open a path no route serves and the support disclosure of the error page it renders.
+ * @param page - A page.
+ * @returns The opened disclosure.
+ */
+async function openErrorPageSupport(page: Page): Promise<Locator> {
+  const response = await page.goto(MISSING_PATH, { waitUntil: 'domcontentloaded' });
+  expect(response?.status()).toBe(404);
+  const disclosure = page.getByTestId(testIds.shared.support.errorPage);
+  await expect(disclosure).toBeVisible({ timeout: TIMEOUTS.slowPage });
+  // A disclosure opened before hydration is closed again by its bound state.
+  await waitForNavigationFocusReset(page);
+  await disclosure.click();
+  await expect(disclosure).toHaveAttribute('open', '');
+  return disclosure;
 }
 
 /**
@@ -182,17 +230,6 @@ async function restText(path: string, accessToken?: string): Promise<string> {
   });
   expect(response.status, `the read of ${path.split('?')[0]}`).toBe(200);
   return response.text();
-}
-
-/**
- * Scan the page through the shared axe gate once the test id is shown.
- * @param page - The page.
- * @param name - The scan's name.
- * @param contentTestId - The test id of the state scanned.
- * @param routeId - The route the page belongs to.
- */
-async function assertFormScan(page: Page, name: string, contentTestId: string, routeId: Route): Promise<void> {
-  await assertAxeScan(page, { name, fixture: 'raw', routeId, contentTestId }, test.info(), name);
 }
 
 /**
@@ -239,7 +276,12 @@ test('voter: files a ticket from the navigation, is shown its reference, and the
   await form.send();
   references.voter = await form.expectSent();
   expect(page.url(), 'sending kept the page’s address').toBe(address);
-  await assertFormScan(page, 'support-form-sent', testIds.shared.support.reference, 'Home');
+  await assertAxeScan(
+    page,
+    { name: 'support-form-sent', fixture: 'raw', routeId: 'Home', contentTestId: testIds.shared.support.reference },
+    test.info(),
+    'support-form-sent'
+  );
 
   const ticket = await ticketByReference(service, projectId, references.voter);
   expect(ticket.project_id).toBe(projectId);
@@ -339,6 +381,29 @@ test('admin: the Support page lists and searches both tickets with their context
   await expect(support.row(references.contestant)).toBeVisible();
 });
 
+declareLightAndDarkScans({
+  name: 'support-queue-ticket-open',
+  routeId: 'AdminAppSupport',
+  contentTestId: testIds.admin.support.message,
+  open: async (page) => {
+    await signInToAdminApp(page, admin);
+    await createSupportPage(page).open();
+  },
+  reach: async (page) => {
+    const support = createSupportPage(page);
+    await support.search(references.contestant);
+    await support.expectTotal(1);
+    await support.openDetails(references.contestant);
+  },
+  proveReach: async (page, label) => {
+    await expect(
+      page.getByTestId(testIds.admin.support.message),
+      `"${label}" shows the ticket's message`
+    ).toBeVisible();
+    await expect(page.getByTestId(testIds.admin.support.bulk), `"${label}" shows the bulk bar`).toBeVisible();
+  }
+});
+
 test('admin: bulk-resolves two tickets and each leaves an audit row without an address', async ({ page }) => {
   await signInToAdminApp(page, admin);
   const support = createSupportPage(page);
@@ -385,14 +450,7 @@ test('refusal: a user without feedback.read gets no Support page and no ticket',
 test('entry points: the error page, both sign-in screens, both forgot-password screens and the email-sent screen open the support form', async ({
   page
 }) => {
-  const response = await page.goto(MISSING_PATH, { waitUntil: 'domcontentloaded' });
-  expect(response?.status()).toBe(404);
-  const disclosure = page.getByTestId(testIds.shared.support.errorPage);
-  await expect(disclosure).toBeVisible({ timeout: TIMEOUTS.slowPage });
-  // A disclosure opened before hydration is closed again by its bound state.
-  await waitForNavigationFocusReset(page);
-  await disclosure.click();
-  await expect(disclosure).toHaveAttribute('open', '');
+  const disclosure = await openErrorPageSupport(page);
   await expect(disclosure.getByTestId(testIds.shared.support.form), 'the error page opens the form').toBeVisible();
 
   await page.goto(buildRoute({ route: 'ContestantAppLogin', locale: 'en' }), { waitUntil: 'domcontentloaded' });
@@ -425,28 +483,91 @@ test('entry points: the error page, both sign-in screens, both forgot-password s
   ).toBeVisible();
 });
 
-test('a11y: the support form passes axe in its default and error states', async ({ page }) => {
-  const { form, filings } = await openVoterSupport(page);
-  await assertFormScan(page, 'support-form-default', testIds.shared.support.form, 'Home');
-  filings.set('abort');
-  await form.fillMessage(messageFor('axe'));
-  await form.send();
-  await form.expectError();
-  await assertFormScan(page, 'support-form-error', testIds.shared.support.error, 'Home');
-  expect(filings.passed).toBe(0);
+declareLightAndDarkScans({
+  name: 'error-page-support-form',
+  // The path belongs to no route, and the scan opens the page itself: the front page stands in for it.
+  routeId: 'Home',
+  contentTestId: testIds.shared.support.form,
+  reach: async (page) => {
+    await openErrorPageSupport(page);
+  },
+  proveReach: async (page, label) => {
+    const disclosure = page.getByTestId(testIds.shared.support.errorPage);
+    await expect(disclosure.getByTestId(testIds.shared.support.form), `"${label}" shows the form`).toBeVisible();
+  },
+  // The root error page has no header.
+  layoutChrome: false
+});
+
+declareLightAndDarkScans({
+  name: 'support-form-default',
+  routeId: 'Home',
+  contentTestId: testIds.shared.support.form,
+  reach: async (page) => {
+    await openVoterSupport(page);
+  },
+  proveReach: async (page, label) => {
+    const dialog = supportDialog(page);
+    await expect(dialog.getByTestId(testIds.shared.support.form), `"${label}" shows the form`).toBeVisible();
+    await expect(dialog.getByTestId(testIds.shared.support.submit), `"${label}" offers Send`).toBeVisible();
+  }
+});
+
+declareLightAndDarkScans({
+  name: 'support-form-error',
+  routeId: 'Home',
+  contentTestId: testIds.shared.support.error,
+  reach: async (page) => {
+    const { form, filings } = await openVoterSupport(page);
+    filings.set('abort');
+    await form.fillMessage(messageFor('axe'));
+    await form.send();
+    await form.expectError();
+    expect(filings.passed, 'no ticket was filed').toBe(0);
+  },
+  proveReach: async (page, label) => {
+    await expect(
+      supportDialog(page).getByTestId(testIds.shared.support.error),
+      `"${label}" shows the error state`
+    ).toBeVisible();
+  }
+});
+
+declareLightAndDarkScans({
+  name: 'feedback-form-default',
+  routeId: 'Home',
+  contentTestId: FEEDBACK_FORM,
+  reach: async (page) => {
+    await openVoterFeedback(page);
+  },
+  proveReach: async (page) => {
+    const feedback = createFeedbackDialog(page);
+    await feedback.expectVisible();
+    await feedback.expectSendDisabled();
+  }
+});
+
+declareLightAndDarkScans({
+  name: 'feedback-form-error',
+  routeId: 'Home',
+  contentTestId: testIds.shared.support.fallback,
+  reach: async (page) => {
+    await page.route('**/rest/v1/feedback', (route) => route.abort('failed'));
+    const feedback = await openVoterFeedback(page);
+    await feedback.setRating(2);
+    await feedback.setComment(messageFor('axe'));
+    await feedback.submit();
+  },
+  proveReach: async (page, label) => {
+    const fallback = createFeedbackDialog(page).dialog.getByTestId(testIds.shared.support.fallback);
+    await expect(fallback, `"${label}" shows the error state`).toBeVisible({ timeout: TIMEOUTS.slowPage });
+    await expect(fallback.getByRole('alert')).toBeFocused();
+  }
 });
 
 test('feedback: sending feedback keeps the page’s URL', async ({ page }) => {
   await isolateFeedbackRateLimit(page);
-  await page.goto(buildRoute({ route: 'Home', locale: 'en' }), { waitUntil: 'domcontentloaded' });
-  await waitForNavigationFocusReset(page);
-  await createVoterNav(page).open();
-  await page
-    .getByTestId(testIds.shared.navigation.menu)
-    .getByRole('button', { name: messageOf('feedback', 'send'), exact: true })
-    .click();
-  const feedback = createFeedbackDialog(page);
-  await feedback.expectVisible();
+  const feedback = await openVoterFeedback(page);
   const address = page.url();
   await feedback.setRating(4);
   await feedback.setComment(messageFor('feedback'));

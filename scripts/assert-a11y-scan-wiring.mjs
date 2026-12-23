@@ -123,6 +123,10 @@ const GATED_FILES = [
   {
     file: 'tests/tests/specs/contestant/contestant-identity-provider.spec.ts',
     ...fromSpec('contestantAxeScan', 'declareScans')
+  },
+  {
+    file: 'tests/tests/specs/support/support-tickets.spec.ts',
+    ...fromSpec('themedAxeScans', 'declareLightAndDarkScans')
   }
 ];
 
