@@ -8,6 +8,12 @@ OpenVAA is an open-source framework for building Voting Advice Applications (VAA
 
 A reliable, well-tested VAA framework that developers can confidently extend, customize, and deploy for real elections.
 
+## Current Milestone (workstream `admin-content`): v2.24 Admin App — Complete
+
+**Goal:** an administrator sets up and runs a whole election project in the Admin App: editors, import and export for every collection, app and project settings, translation overrides, predefined nominations and invitations, contestant account tools, mass mail, and matching against the official nomination list.
+
+**Status:** started 2026-12-23. Phases 280-292, 56 requirements. Based on v2.23. See `.planning/workstreams/admin-content/ROADMAP.md`.
+
 ## Last Shipped (workstream `admin-content`): v2.21 Admin App — Component Harmonisation & Question Editing
 
 **Status:** ✅ SHIPPED 2026-12-18. 9 phases (240-248), 90 plans (10 of them UAT gap closure). **36/36 requirements satisfied.** Milestone-close gate: full E2E `tests/e2e-runs/248-gaps-full-4` **1169/1169** at `3d47ac6e3` and the operator's `248-tooltip-full-2` 1169/1169 at `9ea36761f`; operator UAT re-check of the editor and the import preview passed 2026-12-18; audit `tech_debt`, no gaps. Archives: `.planning/milestones/v2.21-ROADMAP.md`, `v2.21-REQUIREMENTS.md`, `v2.21-MILESTONE-AUDIT.md`, `v2.21-phases/`. Branch `feat/admin-content-editing` (draft PR #959), on `akita-ship-wip` `77965c408`; not merged, no tag.
@@ -785,3 +791,5 @@ _Last updated: 2026-12-15 after the v2.22.1 milestone (Milestone Code Debt and P
 _Last updated: 2026-12-15 after the v2.22.2 milestone (Operator Rulings Follow-ups; workstream `test-speed-debt`) — milestone completed and archived: a Last Shipped section added and the v2.22.1 section relabelled Previous. Other workstreams' sections untouched._
 
 _Last updated: 2026-12-18 after the v2.21 milestone (Admin App — Component Harmonisation & Question Editing; workstream `admin-content`) — milestone completed and archived: the Current Milestone section replaced by a Last Shipped section, KIT, MODEL, MANAGE, EDIT, IO and CLOSE requirements moved to Validated, the Active entry and Future Requirements updated, seven v2.21 Key Decisions added. Other workstreams' sections untouched._
+
+_Last updated: 2026-12-23 at the start of milestone v2.24 (Admin App — Complete; workstream `admin-content`) — a Current Milestone section added. Other workstreams' sections untouched._

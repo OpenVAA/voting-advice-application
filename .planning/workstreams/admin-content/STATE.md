@@ -1,45 +1,45 @@
 ---
 gsd_state_version: 1.0
-milestone: v2.21
-milestone_name: Admin App — Component Harmonisation & Question Editing
-current_plan: None (milestone complete)
-status: milestone_complete
-stopped_at: Milestone v2.21 completed and archived
-last_updated: "2026-12-18T14:30:00.000Z"
-last_activity: 2026-12-18 — Milestone v2.21 completed and archived
+milestone: v2.24
+milestone_name: Admin App — Complete
+current_phase: 280
+current_plan: None (phase 280 has its context, no plans yet)
+status: planning
+stopped_at: v2.24 requirements and roadmap written; Phase 280 ready to plan
+last_updated: "2026-12-23T21:00:00.000Z"
+last_activity: 2026-12-23 — Milestone v2.24 started
 progress:
-  total_phases: 9
-  completed_phases: 9
-  total_plans: 90
-  completed_plans: 90
-  percent: 100
+  total_phases: 13
+  completed_phases: 0
+  total_plans: 0
+  completed_plans: 0
+  percent: 0
 ---
 
 # Project State
 
 ## Project Reference
 
-See: `.planning/PROJECT.md` (updated 2026-12-18 after v2.21). The milestone is archived: `.planning/milestones/v2.21-ROADMAP.md`, `v2.21-REQUIREMENTS.md`, `v2.21-MILESTONE-AUDIT.md` and `v2.21-phases/`; the `MILESTONES.md` entry is at the top of `.planning/MILESTONES.md`. This workstream's `REQUIREMENTS.md` is removed for the next milestone. Paths below of the form `phases/…` resolve under `.planning/milestones/v2.21-phases/`.
+See `REQUIREMENTS.md` (rulings R1–R4, assumptions A1–A8), `ROADMAP.md` § v2.24 and `DEPLOYMENT-READINESS-FIXES.md` beside this file.
 
 **Core value:** A reliable, well-tested VAA framework that developers can confidently extend, customize, and deploy for real elections.
-**Current focus:** v2.21 shipped; the branch awaits the operator's merge decisions (see § Coordination items for the operator). No next milestone started in this workstream.
+**Current focus:** Phase 280, Admin Kit on bits-ui.
 
 ## Current Position
 
-Phase: Milestone v2.21 complete (phases 240–248, 90 plans)
-Plan: —
-Status: Milestone complete; audit `tech_debt` with no gaps. No git tag (the operator decides tags at merge).
-Last activity: 2026-12-18 — Milestone v2.21 completed and archived
-
-Progress: [██████████] 100%
+Phase: 280 of 280–292
+Plan: not planned
+Status: Ready to plan (`/gsd-plan-phase 280 --ws admin-content`); context in `phases/280-admin-kit-on-bits-ui/280-CONTEXT.md`
+Branch: `claude/project-thread-qscwke`, cut from `ship/v2.23-13-planning` at `05604c81f`
 
 ## Progress
 
-**Phases Complete:** 9 of 9 (archived to `.planning/milestones/v2.21-phases/`)
-**Current Plan:** None (milestone complete)
-**Last full run on record:** `tests/e2e-runs/248-gaps-full-4`, 1169/1169 (0 failed, 0 flaky, 0 did not run, not void) at `3d47ac6e3`, 144 projects; then the operator's `248-tooltip-full-2`, 1169/1169 at `9ea36761f` (36.6 min, not void, every project equal to `phases/248-…/evidence/248-gaps-expected.json`). `f9c701697` changes only whitespace in `Button.svelte` (the full frontend unit suite passed on it). This is the baseline the next closing run is judged against. Earlier runs of the milestone: `248-full` 1152, `247-full` 1140, `246-full` 1114, `245-full` 1088, `restack-full` 1044, `241-full-r3`/`244-full`/`243-full`/`242-full`/`240-full` 1028–1042; see each phase's evidence.
+**Phases Complete:** 0 of 13
+**Last full run on record (the base's):** CI run 51303701576 on the tree of `7987581bf7`, 1199 passed in `e2e-tests`. The base has later commits.
 
 ## Accumulated Context
+
+Everything below down to § Session Continuity is v2.21's record.
 
 ### Decisions
 
@@ -201,11 +201,10 @@ Items acknowledged and deferred at milestone close on 2026-12-18 (pre-close arti
 
 ## Session Continuity
 
-**Stopped At:** Milestone v2.21 completed and archived (audit `tech_debt`, no gaps)
-**Resume File:** None
+**Stopped At:** v2.24 started; Phase 280 ready to plan
+**Resume File:** `phases/280-admin-kit-on-bits-ui/280-CONTEXT.md`
 
 ## Operator Next Steps
 
-- Decide the merge order against v2.22 (PR #960) and v2.20, and the Layout at the v2.20 merge (§ Coordination items for the operator).
-- Tag at merge if wanted (no tag was created).
-- Start the workstream's next milestone with `/gsd-new-milestone --ws admin-content` when there is one.
+- Overrule any of A1–A8 in `REQUIREMENTS.md`.
+- Merge order of v2.23 (#970–#982), v2.20 (#961) and the deployment-readiness branch (#920).
