@@ -168,7 +168,7 @@ Sign in with the test admin's address and password from `apps/supabase/supabase/
 
 | No. | Open | Do | Expect | OK | What happened |
 | --- | --- | --- | --- | --- | --- |
-| M12 | `/en/admin/branding` | Type `#7a1f5c` as Primary colour, press Save colours | "The colours were saved", and buttons turn purple. The boxes where you add pictures still have blue links. That is a fault we found while preparing this walk; no need to write it down | [ ] | |
+| M12 | `/en/admin/branding` | Type `#7a1f5c` as Primary colour, press Save colours | "The colours were saved", and buttons turn purple | [ ] | |
 | M13 | | Under Content pages, add any photo as the About page hero and save it | Easy to find and understand, and `/en/about` then shows your photo | [ ] | |
 | M14 | `/en/admin/questions` | Press Import questions, choose `walk-import.json` from the Desktop, press Check file | A red heading "Needs confirmation (1)" with a warning sign. All buttons look alike in style and are purple | [ ] | |
 | M15 | | Press Cancel, look over the page | Buttons, menus and table look like one set, in the purple you chose | [ ] | |
@@ -177,7 +177,7 @@ Sign in with the test admin's address and password from `apps/supabase/supabase/
 
 Questions of taste, not faults to find. Write your choice after each.
 
-1. **Answer scales split words on phones.** With seven answers, words break on every iPhone, for example "STRONG/LY" and "DISAGRE/E". With five, "SOMEWHA/T" breaks on phones 375 points wide: iPhone SE (2nd and 3rd generation), 12 mini, 13 mini, X, XS and 11 Pro. On ordinary iPhones, 390 points and wider, the five answers fit. The narrowest screens, 320 points, use small letters: five answers fit there, seven break. That is the first iPhone SE, or most newer iPhones with Display Zoom set to Larger Text. To see it: `seed question`, both questions. Choose: (a) small letters on all phones, which mends the five but not the seven; (b) labels at the two ends only; (c) answers in a vertical list on phones; (d) leave it. Your choice:
+1. **A scale of seven answers splits words on phones.** Words break on every iPhone, for example "STRONG/LY" and "DISAGRE/E". Five answers fit on every iPhone, on most of them in small letters. To see it: `seed question`, the second question. Choose: (a) small letters for the seven too, which mends those two words but still breaks "Somewhat" on all but the largest iPhones; (b) labels at the two ends only; (c) answers in a vertical list on phones; (d) leave it. Your choice:
 2. **The explanation of an importance choice covers the word "Importance"** while it shows. See it at P14: tap 2×. Choose: (a) leave it; (b) show it below the choices; (c) a fixed line of text instead. Your choice:
 3. **Tight spacing.** The steps stand close under the text on `/en/intro` (any data), and close above the links on the front page (P1). The warning about few candidates stands close under the tabs: `seed constituency`, `/en/constituencies`, choose Region A, answer to the results. Choose: (a) leave it; (b) add space in all three. Your choice:
 4. **Ranking on phones:** the arrows stand on a second line under each ranked option, which makes the list taller. See it on the second question of `seed constituency`. Choose: (a) leave it; (b) smaller arrows on the same line. Your choice:
