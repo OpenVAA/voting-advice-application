@@ -24,7 +24,7 @@ The frontend, the seed tool and the test harness all read this one file. Never c
 
 Two groups of values matter for a first run:
 
-- **`PUBLIC_PROJECT_ID`** is already set to `00000000-0000-0000-0000-000000000001`, the default project that `apps/supabase/supabase/seed.sql` creates. Keep it. There is no fallback: if the value is empty or is not a UUID, the Supabase adapter throws when it is constructed, and the error message names the variable and this value.
+- **`PUBLIC_PROJECT_ID`** is already set to `00000000-0000-0000-0000-000000000001`, the default project that `apps/supabase/supabase/seed.sql` creates. Keep it. There is no fallback: if the value is empty or is not a UUID, the dev server fails every request but the health check, and logs one error that names the variable and this value.
 - **The Supabase keys** are placeholders. Start the local stack and print its settings:
 
   ```bash
