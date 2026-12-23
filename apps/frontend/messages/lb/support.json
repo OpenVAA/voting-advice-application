@@ -37,7 +37,7 @@
     },
     "emailSubject": "Support-Ufro: {appName}",
     "error": {
-      "closed": "Dëse Service hëlt elo keng Support-Messagen un. Dir kënnt Äre Message per E-Mail schécken.",
+      "archived": "Dëse Service hëlt elo keng Support-Messagen un. Dir kënnt Äre Message per E-Mail schécken.",
       "failure": "Äre Message konnt net geschéckt ginn. Probéiert nach eng Kéier oder schéckt en per E-Mail.",
       "noProject": "Vun dëser Säit aus kënne keng Messagen geschéckt ginn. Dir kënnt Äre Message per E-Mail schécken.",
       "throttled": "Vun hei aus goufen ze vill Messagen geschéckt. Probéiert w.e.g. méi spéit nach eng Kéier oder schéckt Äre Message per E-Mail.",

@@ -218,7 +218,7 @@ The category is a radio group named by its legend; the message has a visible lab
       return;
     }
     errorReason =
-      outcome.type === 'throttled' || outcome.type === 'closed' || outcome.type === 'timeout'
+      outcome.type === 'throttled' || outcome.type === 'archived' || outcome.type === 'timeout'
         ? outcome.type
         : 'failure';
     status = 'error';

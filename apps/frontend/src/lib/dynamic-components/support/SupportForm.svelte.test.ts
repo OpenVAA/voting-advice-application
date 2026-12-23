@@ -214,7 +214,7 @@ describe('SupportForm', () => {
 
   it.each([
     ['throttled', 'support.error.throttled'],
-    ['closed', 'support.error.closed'],
+    ['archived', 'support.error.archived'],
     ['failure', 'support.error.failure'],
     ['invalid', 'support.error.failure'],
     ['timeout', 'support.error.timeout']

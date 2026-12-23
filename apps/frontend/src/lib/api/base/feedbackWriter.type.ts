@@ -45,7 +45,7 @@ export type FeedbackData = (
   /**
    * The route id of the page the feedback was sent from, e.g. `/(voters)/(located)/results`; never the page's address.
    */
-  url?: string;
+  routeId?: string;
   /**
    * Client `userAgent` string.
    */

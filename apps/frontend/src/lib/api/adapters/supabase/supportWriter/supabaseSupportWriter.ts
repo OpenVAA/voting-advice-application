@@ -10,12 +10,12 @@ import type { z } from 'zod';
 import type { SupabaseAdapterConfig } from '../supabaseAdapter.type';
 
 /**
- * What filing a ticket resolves to: `filed` with the reference the reporter is shown; `throttled` when the caller or the project is past its limit (OV107); `closed` when the project takes no tickets (OV105); `invalid` for an argument or context the database refused (22023); `timeout` when the call was aborted at its deadline; `failure` otherwise.
+ * What filing a ticket resolves to: `filed` with the reference the reporter is shown; `throttled` when the caller or the project is past its limit (OV107); `archived` when the project is archived or unknown (OV105); `invalid` for an argument or context the database refused (22023); `timeout` when the call was aborted at its deadline; `failure` otherwise.
  */
 export type FileTicketOutcome =
   | { type: 'filed'; reference: string }
   | { type: 'throttled' }
-  | { type: 'closed' }
+  | { type: 'archived' }
   | { type: 'invalid' }
   | { type: 'timeout' }
   | { type: 'failure' };
@@ -76,12 +76,7 @@ export class SupabaseSupportWriter extends supabaseAdapterMixin(UniversalAdapter
    * @returns The outcome; never throws.
    */
   async #file(input: FileTicketInput, context: SupportTicketContext): Promise<FileTicketOutcome> {
-    const controller = new AbortController();
-    let timedOut = false;
-    const timer = setTimeout(() => {
-      timedOut = true;
-      controller.abort();
-    }, input.timeoutMs);
+    const signal = AbortSignal.timeout(input.timeoutMs);
     try {
       const { data, error } = await this.supabase
         .rpc('file_support_ticket', {
@@ -97,11 +92,11 @@ export class SupabaseSupportWriter extends supabaseAdapterMixin(UniversalAdapter
           p_trap: input.trap,
           p_fill_ms: Math.round(input.fillMs)
         })
-        .abortSignal(controller.signal);
-      if (timedOut) return failed('timeout', 'timeout');
+        .abortSignal(signal);
+      if (signal.aborted) return failed('timeout', 'timeout');
       if (error) {
         if (isRefusal(error, 'supportThrottled')) return failed('throttled', error.code);
-        if (isRefusal(error, 'projectArchived')) return failed('closed', error.code);
+        if (isRefusal(error, 'projectArchived')) return failed('archived', error.code);
         if (isRefusal(error, 'invalid')) return failed('invalid', error.code);
         return failed('failure', error.code);
       }
@@ -109,9 +104,7 @@ export class SupabaseSupportWriter extends supabaseAdapterMixin(UniversalAdapter
       if (!reply.success) return replyFailure(reply.error);
       return { type: 'filed', reference: reply.data.reference };
     } catch {
-      return timedOut ? failed('timeout', 'timeout') : failed('failure', 'transport');
-    } finally {
-      clearTimeout(timer);
+      return signal.aborted ? failed('timeout', 'timeout') : failed('failure', 'transport');
     }
   }
 }

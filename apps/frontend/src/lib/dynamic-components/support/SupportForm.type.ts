@@ -26,4 +26,4 @@ export type SupportFormProps = SvelteHTMLElements['form'] &
 export type SupportFormStatus = 'default' | 'sending' | 'sent' | 'error';
 
 /** Why the form shows its error state. */
-export type SupportFormErrorReason = 'throttled' | 'closed' | 'failure' | 'timeout' | 'noProject';
+export type SupportFormErrorReason = 'throttled' | 'archived' | 'failure' | 'timeout' | 'noProject';

@@ -7,7 +7,5 @@ import { browser } from '$app/env';
  */
 export function userAgent(): string | null {
   if (!browser) return null;
-  const agent = typeof navigator === 'undefined' ? undefined : navigator.userAgent;
-  if (!agent) return null;
-  return Array.from(agent).slice(0, USER_AGENT_MAX_LENGTH).join('');
+  return Array.from(navigator.userAgent).slice(0, USER_AGENT_MAX_LENGTH).join('') || null;
 }

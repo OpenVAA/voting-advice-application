@@ -2038,7 +2038,7 @@ export type TranslationKey =
   | 'support.details.no'
   | 'support.details.yes'
   | 'support.emailSubject'
-  | 'support.error.closed'
+  | 'support.error.archived'
   | 'support.error.failure'
   | 'support.error.noProject'
   | 'support.error.throttled'

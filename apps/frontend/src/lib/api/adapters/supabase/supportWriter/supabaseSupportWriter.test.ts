@@ -80,7 +80,6 @@ describe('SupabaseSupportWriter.fileTicket', () => {
   });
 
   afterEach(() => {
-    vi.useRealTimers();
     vi.unstubAllGlobals();
     vi.restoreAllMocks();
   });
@@ -119,7 +118,7 @@ describe('SupabaseSupportWriter.fileTicket', () => {
 
   it.each([
     ['OV107', 'throttled'],
-    ['OV105', 'closed'],
+    ['OV105', 'archived'],
     ['22023', 'invalid'],
     ['XX000', 'failure'],
     ['42501', 'failure']
@@ -139,14 +138,14 @@ describe('SupabaseSupportWriter.fileTicket', () => {
   });
 
   it('aborts a call that outlives the deadline and answers timeout', async () => {
-    vi.useFakeTimers();
+    const deadline = new AbortController();
+    const timeout = vi.spyOn(AbortSignal, 'timeout').mockReturnValue(deadline.signal);
     const { writer, calls } = build(['hang']);
     const outcome = writer.fileTicket(input({ timeoutMs: 8000 }));
-    await vi.advanceTimersByTimeAsync(7999);
-    expect(calls[0].signal?.aborted).toBe(false);
-    await vi.advanceTimersByTimeAsync(1);
+    expect(timeout).toHaveBeenCalledExactlyOnceWith(8000);
+    expect(calls[0].signal).toBe(deadline.signal);
+    deadline.abort();
     await expect(outcome).resolves.toEqual({ type: 'timeout' });
-    expect(calls[0].signal?.aborted).toBe(true);
   });
 
   it('retries a 22023 once without client_errors, with the same client token, and answers the retry', async () => {

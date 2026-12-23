@@ -257,7 +257,7 @@
     "page": {
       "back": "Tagasi kandidaatide juurde",
       "loadFailed": "Kandidaati ei õnnestunud laadida. Proovi uuesti.",
-      "noContestantAppHost": "Projektil ei ole veel oma aadressi, seega ei saa selle kandidaatide rakendust siit avada.",
+      "noContestantAppHost": "Selle projekti kandidaatide rakendusele ei leitud aadressi, seega ei saa seda siit avada. Kui projektil on aadress, laadi leht uuesti.",
       "openInContestantApp": "Ava kandidaatide rakenduses"
     },
     "pager": {

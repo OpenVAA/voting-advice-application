@@ -37,7 +37,7 @@
     },
     "emailSubject": "Support request: {appName}",
     "error": {
-      "closed": "This service does not take support messages right now. You can send your message by email.",
+      "archived": "This service does not take support messages right now. You can send your message by email.",
       "failure": "Your message could not be sent. Please try again, or send it by email.",
       "noProject": "Messages cannot be sent from this page. You can send your message by email.",
       "throttled": "Too many messages have been sent from here. Please try again later, or send your message by email.",
