@@ -1,0 +1,12 @@
+{
+  "constituencies": {
+    "fewNominations": {
+      "candidate": "{election} : peu de candidat·es se présentent dans la circonscription {constituency}.",
+      "organization": "{election} : peu de partis se présentent dans la circonscription {constituency}."
+    },
+    "multipleGroupsInfo": "Il existe plusieurs groupes de circonscriptions pour ces élections. Veuillez sélectionner votre circonscription dans l’un des groupes.",
+    "noElectionHeld": "Aucune des élections n’a lieu dans la circonscription sélectionnée. Sélectionnez-en une autre pour continuer.",
+    "selectionRequired": "Sélectionnez votre circonscription pour continuer.",
+    "title": "Sélectionnez votre circonscription"
+  }
+}

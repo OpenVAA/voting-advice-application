@@ -1,0 +1,31 @@
+{
+  "note": "The .js files in this directory are verbatim third-party builds, the dist/index.js of each package below, which project.inlang/settings.json loads as its inlang plugin modules; each .LICENSE file is the package's LICENSE, verbatim. Do not edit them. Replace one only by re-vendoring the package at a new version, as the developers' guide describes under Localization, Translations and overrides, Upgrading the inlang plugins.",
+  "bundles": [
+    {
+      "file": "plugin-message-format.js",
+      "package": "@inlang/plugin-message-format",
+      "version": "4.6.4",
+      "license": "MIT",
+      "license_file": "plugin-message-format.LICENSE",
+      "jsdelivr": "https://cdn.jsdelivr.net/npm/@inlang/plugin-message-format@4.6.4/dist/index.js",
+      "tarball": "https://registry.npmjs.org/@inlang/plugin-message-format/-/plugin-message-format-4.6.4.tgz",
+      "path_in_tarball": "package/dist/index.js",
+      "bytes": 170540,
+      "sha256": "e075989468c5ce0820ac0030044a645a3c979987348b1657b8af6d716b6ad704",
+      "verified_against": ["jsdelivr", "npm tarball"]
+    },
+    {
+      "file": "plugin-m-function-matcher.js",
+      "package": "@inlang/plugin-m-function-matcher",
+      "version": "2.4.6",
+      "license": "MIT",
+      "license_file": "plugin-m-function-matcher.LICENSE",
+      "jsdelivr": "https://cdn.jsdelivr.net/npm/@inlang/plugin-m-function-matcher@2.4.6/dist/index.js",
+      "tarball": "https://registry.npmjs.org/@inlang/plugin-m-function-matcher/-/plugin-m-function-matcher-2.4.6.tgz",
+      "path_in_tarball": "package/dist/index.js",
+      "bytes": 846090,
+      "sha256": "0c15be7f8f267e645bc82d2f81cd0371efabd2908cb5a04140da6345f06a2d65",
+      "verified_against": ["jsdelivr", "npm tarball"]
+    }
+  ]
+}

@@ -8,6 +8,7 @@ test('isEmptyValue', () => {
   expect(isEmptyValue([]), 'empty array').toBe(true);
   expect(isEmptyValue({}), 'empty object').toBe(true);
   expect(isEmptyValue({ a: '', b: null, c: [], d: {} }), 'object with only empty properties').toBe(true);
+  expect(isEmptyValue(''), 'empty string').toBe(true);
   expect(isEmptyValue('   '), 'string with only spaces').toBe(true);
   expect(isEmptyValue('a'), 'not empty').toBe(false);
   expect(isEmptyValue('1'), 'not empty').toBe(false);

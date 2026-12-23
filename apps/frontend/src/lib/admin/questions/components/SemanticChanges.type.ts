@@ -1,0 +1,18 @@
+import type { SvelteHTMLElements } from 'svelte/elements';
+import type { AnswerTotal } from '#lib/api/adminWriter.ts';
+import type { SemanticChange } from '../semanticDiff';
+
+export type SemanticChangesProps = SvelteHTMLElements['ul'] & {
+  /**
+   * The changes that alter what a question's stored answers mean, in the order they are listed.
+   */
+  changes: ReadonlyArray<SemanticChange>;
+  /**
+   * The question's answer counts, stated in a paragraph before the list; `null` when they could not be read. Without it no paragraph is shown.
+   */
+  counts?: AnswerTotal | null;
+  /**
+   * The sentence that introduces the list, shown after the counts paragraph. Without it no paragraph is shown.
+   */
+  intro?: string;
+};

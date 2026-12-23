@@ -1,13 +1,5 @@
 import type { Answer, AnswerValue, Choice, Image } from '@openvaa/data';
-import type {
-  Argument,
-  Emoji,
-  HeroContent,
-  QuestionArguments,
-  QuestionInfoSection,
-  TermDefinition,
-  VideoContent
-} from './customData.type';
+import type { Emoji, HeroContent, QuestionArguments, QuestionInfoSection, TermDefinition } from './customData.type';
 
 /**
  * Mapping between localized types and translated versions.
@@ -22,17 +14,7 @@ export type TranslatedMap<TType extends Localized> = TType extends LocalizedStri
         ? Answer<TValue>
         : TType extends LocalizedHeroContent
           ? HeroContent
-          : TType extends LocalizedQuestionArguments
-            ? QuestionArguments
-            : TType extends LocalizedArgument
-              ? Argument
-              : TType extends LocalizedQuestionInfoSection
-                ? QuestionInfoSection
-                : TType extends LocalizedTermDefinition
-                  ? TermDefinition
-                  : TType extends LocalizedVideoContent
-                    ? VideoContent
-                    : never;
+          : never;
 
 /**
  * Any localized type.
@@ -43,11 +25,9 @@ export type Localized =
   | LocalizedChoice
   | LocalizedAnswer
   | LocalizedQuestionArguments
-  | LocalizedArgument
-  | LocalizedQuestionInfoSection
-  | LocalizedTermDefinition
-  | LocalizedHeroContent
-  | LocalizedVideoContent;
+  | LocalizedQuestionInfoSections
+  | LocalizedTermDefinitions
+  | LocalizedHeroContent;
 
 /**
  * A string translated into different languages.
@@ -81,37 +61,17 @@ export type LocalizedAnswer<TValue extends AnswerValue | unknown = unknown> = Om
 export type LocalizedHeroContent = LocalizedObject<Emoji> | LocalizedObject<Image>;
 
 /**
- * A localized `QuestionArguments` object.
+ * The stored `customData.arguments` of a question: its argument groups for each locale, each locale's list written whole. The data provider resolves the list of the requested locale.
+ * @example { fi: [{ type: 'likertPros', arguments: [{ content: 'Perustelu' }] }], sv: [...] }
  */
-export type LocalizedQuestionArguments = Omit<QuestionArguments, 'arguments'> & {
-  arguments: Array<LocalizedArgument>;
-};
+export type LocalizedQuestionArguments = LocalizedObject<Array<QuestionArguments>>;
 
 /**
- * A localized `Arguments` object.
+ * The stored `customData.infoSections` of a question: its info sections for each locale, each locale's list written whole. The data provider resolves the list of the requested locale.
  */
-export type LocalizedArgument = Omit<Argument, 'content'> & {
-  content: LocalizedString;
-};
+export type LocalizedQuestionInfoSections = LocalizedObject<Array<QuestionInfoSection>>;
 
 /**
- * A localized `QuestionInfoSection` object.
+ * The stored `customData.terms` of a question: its term definitions for each locale, each locale's list written whole. The data provider resolves the list of the requested locale.
  */
-export type LocalizedQuestionInfoSection = Omit<QuestionInfoSection, 'content' | 'title'> & {
-  content: LocalizedString;
-  title: LocalizedString;
-};
-
-/**
- * A localized `TermDefinition` object.
- */
-export type LocalizedTermDefinition = Omit<TermDefinition, 'triggers' | 'content' | 'title'> & {
-  triggers: LocalizedObject<Array<string>>;
-  title?: LocalizedString;
-  content: LocalizedString;
-};
-
-/**
- * A localized `VideoContent` object.
- */
-export type LocalizedVideoContent = LocalizedObject<VideoContent>;
+export type LocalizedTermDefinitions = LocalizedObject<Array<TermDefinition>>;

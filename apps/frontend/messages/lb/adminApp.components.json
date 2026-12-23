@@ -1,0 +1,29 @@
+{
+  "adminApp.components": {
+    "pagination": {
+      "label": "Säiten",
+      "previous": "Vireg Säit",
+      "next": "Nächst Säit",
+      "pageOf": "Säit {page} vun {pages}"
+    },
+    "localizedField": {
+      "inputLabel": "{field} ({language})"
+    },
+    "errorSummary": {
+      "heading": "Verbessert dës Felder, fir weiderzefueren"
+    },
+    "confirmDialog": {
+      "typeToConfirm": {
+        "label": "Fir ze confirméieren, tippt {phrase}",
+        "reason": "De Knäppchen gëtt aktivéiert, soubal den Text genee iwwereneestëmmt."
+      }
+    },
+    "statusBanner": {
+      "dismiss": "Message zoumaachen"
+    },
+    "formActions": {
+      "label": "Späicheraktiounen",
+      "unchanged": "Keng Ännerungen ze späicheren."
+    }
+  }
+}

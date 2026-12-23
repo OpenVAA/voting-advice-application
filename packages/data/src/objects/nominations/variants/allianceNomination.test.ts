@@ -6,7 +6,7 @@ import type { Alliance, AllianceNomination, PublicAllianceNominationData } from 
 const root = getTestDataRoot();
 const data = getTestData();
 const nominationData = parseNominationTree(data.nominations).filter((d) => d.entityType === ENTITY_TYPE.Alliance);
-const implicitObjs = root.alliances!.filter((a) => a.isGenerated);
+const implicitObjs = root.alliances.filter((a) => a.isGenerated);
 
 test('Should have nomination objects and alliance entities for all alliance nominations', () => {
   nominationData.forEach((objData) => {
@@ -15,7 +15,7 @@ test('Should have nomination objects and alliance entities for all alliance nomi
       expect(!!root.getEntity(ENTITY_TYPE.Alliance, objData.entityId), 'To find explicit alliance').toBe(true);
     } else {
       expect(
-        findNominations(root.allianceNominations ?? [], objData).length,
+        findNominations(root.allianceNominations, objData).length,
         'To find one and only one alliance nomination'
       ).toBe(1);
       expect(findEntities(implicitObjs, objData).length, 'To find one and only one implicit alliance').toBe(1);
@@ -25,10 +25,11 @@ test('Should have nomination objects and alliance entities for all alliance nomi
 
 test('Should have nested nominations', () => {
   nominationData.forEach((objData) => {
-    const obj = findNominations(root.allianceNominations ?? [], objData)[0];
+    const obj = findNominations(root.allianceNominations, objData)[0];
+    if (!objData.organizations) throw new Error('Test setup error: alliance nomination data must list organizations');
     expect(
       contentsMatch(
-        obj!.lists.map((o) => o.entity.id),
+        obj!.organizationNominations.map((o) => o.entity.id),
         objData.organizations.map((o) => o.entityId)
       )
     ).toBe(true);
@@ -51,7 +52,7 @@ function findEntities(entities: Array<Alliance>, nominationData: PublicAllianceN
         n.constituency.id === nominationData.constituencyId &&
         contentsMatch(
           n.organizationNominations.map((o) => o.entity.id),
-          nominationData.organizations.map((o) => o.entityId)
+          nominationData.organizations!.map((o) => o.entityId)
         )
       )
         found.push(obj);
@@ -79,7 +80,7 @@ function findNominations(
       obj.constituency.id === nominationData.constituencyId &&
       contentsMatch(
         obj.organizationNominations.map((o) => o.entity.id),
-        nominationData.organizations.map((o) => o.entityId)
+        nominationData.organizations!.map((o) => o.entityId)
       )
     )
       found.push(obj);

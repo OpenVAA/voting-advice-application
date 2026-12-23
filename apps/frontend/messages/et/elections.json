@@ -1,0 +1,14 @@
+{
+  "elections": {
+    "fewNominations": {
+      "candidate": "Kandideerib vaid mõni kandidaat.",
+      "organization": "Kandideerib vaid mõni erakond."
+    },
+    "noNominations": {
+      "candidate": "Kandidaate veel pole",
+      "organization": "Erakondi veel pole"
+    },
+    "selectionRequired": "Jätkamiseks vali vähemalt ühed valimised.",
+    "title": "Vali valimised"
+  }
+}
