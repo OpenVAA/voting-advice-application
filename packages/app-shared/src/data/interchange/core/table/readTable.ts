@@ -1,62 +1,35 @@
-import {
-  decimalComma,
-  decodeCell,
-  DOTTED_KINDS,
-  INTEGER_PATTERN,
-  isItemColumn,
-  ITEM_COLUMNS,
-  LOCALIZED_COLUMN_PATTERN,
-  REQUIRED_COLUMNS
-} from './columns';
+import { decimalComma, decodeCell, INTEGER_PATTERN, itemColumn, namedColumn, REQUIRED_COLUMNS } from './columns';
 import { conflict, foldPaths } from './foldPaths';
-import { supportedLocaleCodes } from '../../../settings/supportedLocaleCodes';
-import { isPlainObject } from '../../utils/isPlainObject';
-import {
-  isClearToken,
-  isNearClearToken,
-  QUESTION_INTERCHANGE_CLEAR_TOKEN,
-  restoreCell
-} from '../questionInterchangeClear';
-import { isSafePathKey, parseDottedColumn } from '../questionInterchangePaths';
-import type { CsvDelimiter } from '../../../utils/csv';
-import type { InterchangeIssue } from '../questionInterchangeErrors';
-import type { QuestionTableDottedColumn, QuestionTablePathValue } from '../questionInterchangePaths';
-import type {
-  Decoded,
-  ItemColumn,
-  LocalizedField,
-  QuestionTableKind,
-  QuestionTableNotice,
-  QuestionTableRowsOptions
-} from './columns';
+import { supportedLocaleCodes } from '../../../../settings/supportedLocaleCodes';
+import { isPlainObject } from '../../../utils/isPlainObject';
+import { INTERCHANGE_CLEAR_TOKEN, isClearToken, isNearClearToken, restoreCell } from '../clear';
+import { isSafePathKey } from '../paths';
+import type { CsvDelimiter } from '../../../../utils/csv';
+import type { InterchangeIssue } from '../errors';
+import type { InterchangeDottedColumn, InterchangePathValue } from '../paths';
+import type { Decoded, NamedColumn, TableLayout, TableNotice, TableRowsOptions } from './columns';
 
 /**
  * The header and row reader of the table form: every check that needs no folding, in both modes.
  */
 
 /** A column of a read header; `dropped` is a localized or choice-label column of an unserved locale in patch mode. */
-type HeaderColumn =
-  | { kind: 'version' }
-  | { kind: 'kind' }
-  | { kind: 'item'; column: ItemColumn }
-  | { kind: 'localized'; field: LocalizedField; locale: string }
-  | { kind: 'path'; dotted: QuestionTableDottedColumn }
-  | { kind: 'dropped' };
+type HeaderColumn = NamedColumn | { kind: 'version' } | { kind: 'kind' } | { kind: 'dropped' };
 
 /** How a table is read: its mode and its file's delimiter. */
 export type ReadContext = {
   mode: 'document' | 'patch';
   delimiter: CsvDelimiter | undefined;
-  rowIssues?: QuestionTableRowsOptions['rowIssues'];
+  rowIssues?: TableRowsOptions['rowIssues'];
 };
 
 /** One data row read: the item from its own cells, the values of its dotted columns apart, and the column of each key path. */
 type RowRead = {
-  kind: QuestionTableKind;
+  kind: string;
   row: number;
   item: Record<string, unknown>;
   columns: Map<string, string>;
-  paths: Array<QuestionTablePathValue>;
+  paths: Array<InterchangePathValue>;
   empty: Array<string>;
 };
 
@@ -66,22 +39,23 @@ type TableRead =
       success: true;
       rows: Array<RowRead>;
       version: number;
-      notices: Array<QuestionTableNotice>;
+      notices: Array<TableNotice>;
       issues: Array<InterchangeIssue>;
     }
   | { success: false; issues: Array<InterchangeIssue> };
 
-/** Read the header and every data row, with the checks of both modes that need no folding. */
+/** Read the header and every data row of a format's table, with the checks of both modes that need no folding. */
 export function readTable(
+  layout: TableLayout,
   rows: ReadonlyArray<ReadonlyArray<string>>,
   locales: ReadonlyArray<string>,
   context: ReadContext
 ): TableRead {
   const [headerRow = [], ...dataRows] = rows;
-  const header = readHeader(headerRow, locales, context.mode);
+  const header = readHeader(layout, headerRow, locales, context.mode);
   if (!header.success) return { success: false, issues: header.issues };
 
-  const notices: Array<QuestionTableNotice> = [];
+  const notices: Array<TableNotice> = [];
   if (header.unserved.length) notices.push({ code: 'unservedLocales', params: { languages: header.unserved } });
   const issues: Array<InterchangeIssue> = [];
   const versions = new Map<number, number>();
@@ -100,11 +74,11 @@ export function readTable(
       return;
     }
     const kindCell = cells[header.kindIndex];
-    if (kindCell !== 'category' && kindCell !== 'question') {
+    if (!layout.kinds.includes(kindCell)) {
       issues.push({ code: 'unknown_kind', path: [], row, column: 'kind', params: { kind: kindCell } });
       return;
     }
-    const decoded = decodeRow(cells, header.columns, headerRow, kindCell, row, context);
+    const decoded = decodeRow(layout, cells, header.columns, headerRow, kindCell, row, context);
     issues.push(...decoded.issues);
     notices.push(...decoded.notices);
     if (decoded.version !== undefined) versions.set(decoded.version, versions.get(decoded.version) ?? row);
@@ -138,6 +112,7 @@ export function readTable(
 
 /** The checked header: what each column holds, where `kind` is and the unserved locales it drops, or the issues that refuse it. */
 function readHeader(
+  layout: TableLayout,
   headerRow: ReadonlyArray<string>,
   locales: ReadonlyArray<string>,
   mode: ReadContext['mode']
@@ -152,12 +127,12 @@ function readHeader(
   for (const text of headerRow) {
     if (seen.has(text)) issues.push({ code: 'duplicate_column', path: [], column: text });
     seen.add(text);
-    const column = headerColumn(text);
+    const column = headerColumn(layout, text);
     if (!column) {
       issues.push({ code: 'unknown_column', path: [], column: text });
       continue;
     }
-    if (column.kind === 'path' && 'path' in column.dotted && !column.dotted.path.every(isSafePathKey)) {
+    if (column.kind === 'path' && column.dotted.choiceId === undefined && !column.dotted.path.every(isSafePathKey)) {
       issues.push({ code: 'invalid_value', path: [], column: text });
       continue;
     }
@@ -181,21 +156,16 @@ function readHeader(
 /** The locale a localized or choice-label column names, if any. */
 function columnLocale(column: HeaderColumn): string | undefined {
   if (column.kind === 'localized') return column.locale;
-  if (column.kind === 'path' && column.dotted.root === 'choices' && column.dotted.key === 'label')
+  if (column.kind === 'path' && column.dotted.choiceId !== undefined && column.dotted.key === 'label')
     return column.dotted.locale;
   return undefined;
 }
 
 /** What a header text names, or `undefined` for a column the table does not know. */
-function headerColumn(text: string): HeaderColumn | undefined {
+function headerColumn(layout: TableLayout, text: string): HeaderColumn | undefined {
   if (text === 'format_version') return { kind: 'version' };
   if (text === 'kind') return { kind: 'kind' };
-  if (isItemColumn(text)) return { kind: 'item', column: text };
-  const match = LOCALIZED_COLUMN_PATTERN.exec(text);
-  if (match) return { kind: 'localized', field: match[1] as LocalizedField, locale: match[2] };
-  const dotted = parseDottedColumn(text);
-  if (dotted) return { kind: 'path', dotted };
-  return undefined;
+  return namedColumn(layout, text);
 }
 
 /**
@@ -204,28 +174,29 @@ function headerColumn(text: string): HeaderColumn | undefined {
  * A text, localized or choice-label cell is restored first. A cell that is exactly the clear token, unescaped, is the token in patch mode in an item, localized or choice-label column, also in a JSON column, where it is checked before the JSON parse, and `clear_not_allowed` in document mode and in any other dotted column; a near miss of it is `near_clear_token` in patch mode. A localized cell is merged into the item's localized value, which a JSON column of the field may also give.
  */
 function decodeRow(
+  layout: TableLayout,
   cells: ReadonlyArray<string>,
   columns: ReadonlyArray<HeaderColumn>,
   headerRow: ReadonlyArray<string>,
-  kind: QuestionTableKind,
+  kind: string,
   row: number,
   context: ReadContext
 ): {
   item: Record<string, unknown>;
   version: number | undefined;
   issues: Array<InterchangeIssue>;
-  notices: Array<QuestionTableNotice>;
+  notices: Array<TableNotice>;
   columns: Map<string, string>;
-  paths: Array<QuestionTablePathValue>;
+  paths: Array<InterchangePathValue>;
   empty: Array<string>;
 } {
   const item: Record<string, unknown> = {};
   const emptyCells: Array<{ text: string; choiceId?: string }> = [];
   const keyColumns = new Map<string, string>();
   const issues: Array<InterchangeIssue> = [];
-  const notices: Array<QuestionTableNotice> = [];
-  const localized: Array<{ field: LocalizedField; locale: string; value: string; column: string }> = [];
-  const paths: Array<QuestionTablePathValue> = [];
+  const notices: Array<TableNotice> = [];
+  const localized: Array<{ field: string; locale: string; value: string; column: string }> = [];
+  const paths: Array<InterchangePathValue> = [];
   let version: number | undefined;
 
   /** The issue refusing a cell that is the clear token or a near miss of it, or `undefined` when the cell is neither or the token is read. */
@@ -235,7 +206,7 @@ function decodeRow(
         ? { code: 'clear_not_allowed', path: [], row, column }
         : undefined;
     if (context.mode === 'patch' && isNearClearToken(cell))
-      return { code: 'near_clear_token', path: [], row, column, params: { token: QUESTION_INTERCHANGE_CLEAR_TOKEN } };
+      return { code: 'near_clear_token', path: [], row, column, params: { token: INTERCHANGE_CLEAR_TOKEN } };
     return undefined;
   }
 
@@ -251,7 +222,7 @@ function decodeRow(
     const cell = cells[index];
     const text = headerRow[index];
     if (cell === '') {
-      const empty = emptyCell(column, text, kind);
+      const empty = emptyCell(layout, column, text, kind);
       if (empty) emptyCells.push(empty);
       return;
     }
@@ -262,6 +233,10 @@ function decodeRow(
       return;
     }
     if (column.kind === 'localized') {
+      if (!itemColumn(layout, column.field).kinds.includes(kind)) {
+        issues.push({ code: 'cell_not_allowed_for_kind', path: [], row, column: text, params: { kind } });
+        return;
+      }
       const refusal = tokenIssue(cell, text, true);
       if (refusal) issues.push(refusal);
       else localized.push({ field: column.field, locale: column.locale, value: restoreCell(cell), column: text });
@@ -269,26 +244,27 @@ function decodeRow(
     }
     if (column.kind === 'path') {
       const { dotted } = column;
-      if (!DOTTED_KINDS[dotted.root].includes(kind)) {
+      if (!itemColumn(layout, dotted.root).kinds.includes(kind)) {
         issues.push({ code: 'cell_not_allowed_for_kind', path: [], row, column: text, params: { kind } });
         return;
       }
-      const isLabel = dotted.root === 'choices' && dotted.key === 'label';
+      const isChoice = dotted.choiceId !== undefined;
+      const isLabel = isChoice && dotted.key === 'label';
       const refusal = tokenIssue(cell, text, isLabel);
       if (refusal) {
         issues.push(refusal);
         return;
       }
       const decoded: Decoded = isLabel
-        ? { value: isClearToken(cell) ? QUESTION_INTERCHANGE_CLEAR_TOKEN : restoreCell(cell) }
-        : dotted.root === 'choices'
+        ? { value: isClearToken(cell) ? INTERCHANGE_CLEAR_TOKEN : restoreCell(cell) }
+        : isChoice
           ? numberCell(cell, text)
           : decodeCell(cell, 'json');
       if ('code' in decoded) issues.push({ code: decoded.code, path: [], row, column: text });
       else paths.push(pathValue(dotted, decoded.value, text));
       return;
     }
-    const { codec, kinds } = ITEM_COLUMNS[column.column];
+    const { codec, kinds } = itemColumn(layout, column.column);
     if (!kinds.includes(kind)) {
       issues.push({ code: 'cell_not_allowed_for_kind', path: [], row, column: text, params: { kind } });
       return;
@@ -299,7 +275,7 @@ function decodeRow(
       return;
     }
     const decoded: Decoded = isClearToken(cell)
-      ? { value: QUESTION_INTERCHANGE_CLEAR_TOKEN }
+      ? { value: INTERCHANGE_CLEAR_TOKEN }
       : codec === 'number'
         ? numberCell(cell, text)
         : decodeCell(codec === 'text' ? restoreCell(cell) : cell, codec);
@@ -331,28 +307,31 @@ function decodeRow(
 
 /** The entry of an empty cell in a row's `empty` list, or `undefined` for a column the list never names or the row's kind does not admit. */
 function emptyCell(
+  layout: TableLayout,
   column: HeaderColumn,
   text: string,
-  kind: QuestionTableKind
+  kind: string
 ): { text: string; choiceId?: string } | undefined {
   switch (column.kind) {
     case 'item':
-      return column.column !== 'external_id' && ITEM_COLUMNS[column.column].kinds.includes(kind)
+      return column.column !== 'external_id' && itemColumn(layout, column.column).kinds.includes(kind)
         ? { text: column.column }
         : undefined;
     case 'localized':
-      return { text: `${column.field}.${column.locale}` };
+      return itemColumn(layout, column.field).kinds.includes(kind)
+        ? { text: `${column.field}.${column.locale}` }
+        : undefined;
     case 'path':
-      if (!DOTTED_KINDS[column.dotted.root].includes(kind)) return undefined;
-      return column.dotted.root === 'choices' ? { text, choiceId: column.dotted.choiceId } : { text };
+      if (!itemColumn(layout, column.dotted.root).kinds.includes(kind)) return undefined;
+      return { text, choiceId: column.dotted.choiceId };
     default:
       return undefined;
   }
 }
 
 /** The value of a dotted cell, with what its column names. */
-function pathValue(dotted: QuestionTableDottedColumn, value: unknown, column: string): QuestionTablePathValue {
-  if (dotted.root !== 'choices') return { root: dotted.root, path: dotted.path, value, column };
+function pathValue(dotted: InterchangeDottedColumn, value: unknown, column: string): InterchangePathValue {
+  if (dotted.choiceId === undefined) return { root: dotted.root, path: dotted.path, value, column };
   if (dotted.key === 'label')
     return {
       root: 'choices',

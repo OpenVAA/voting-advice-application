@@ -1,15 +1,26 @@
 /**
- * The question interchange format: its schema, error codes, parse and mappers. The fixture is test data and not exported.
+ * The interchange formats: the core that every format is made with, and the question format.
  */
 
-export * from './fromStoredRows';
-export * from './parseQuestionImport';
-export * from './parseQuestionInterchange';
-export * from './questionImportPatch.schema';
+export * from './core/bulkItems';
+export * from './core/clear';
+export * from './core/errors';
+export type {
+  InterchangeChoice,
+  InterchangeCodec,
+  InterchangeField,
+  InterchangeFieldType,
+  InterchangeLocalizedString
+} from './core/fields';
+export * as interchangeFields from './core/fields';
+export * from './core/format';
+export * from './core/fromStoredRows';
+export * from './core/localizedValues';
+export * from './core/parse';
+export * from './core/parseImport';
+export * from './core/patch.schema';
+export * from './core/paths';
+export * from './core/table';
+export * from './core/unservedText';
+export * from './questionInterchange';
 export * from './questionInterchange.schema';
-export * from './questionInterchangeClear';
-export * from './questionInterchangeErrors';
-export * from './questionInterchangePaths';
-export * from './table';
-export * from './toBulkImportItems';
-export * from './unservedText';

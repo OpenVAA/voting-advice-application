@@ -6,10 +6,12 @@
 
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { questionInterchangeFromStoredRows } from './fromStoredRows';
-import { parseQuestionInterchange } from './parseQuestionInterchange';
-import { withStoredUnservedText } from './unservedText';
-import type { StoredQuestionCategoryRow, StoredQuestionRow } from './fromStoredRows';
+import {
+  parseQuestionInterchange,
+  questionInterchangeFromStoredRows,
+  withStoredUnservedText
+} from './questionInterchange';
+import type { StoredQuestionCategoryRow, StoredQuestionRow } from './questionInterchange';
 import type { InterchangeCategory, InterchangeQuestion, QuestionInterchange } from './questionInterchange.schema';
 
 const fixture = JSON.parse(

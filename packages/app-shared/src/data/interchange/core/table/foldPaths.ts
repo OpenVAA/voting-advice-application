@@ -1,7 +1,7 @@
-import { isPlainObject } from '../../utils/isPlainObject';
-import { getPath, isEqualJson, setPath } from '../questionInterchangePaths';
-import type { InterchangeIssue } from '../questionInterchangeErrors';
-import type { QuestionTablePathValue } from '../questionInterchangePaths';
+import { isPlainObject } from '../../../utils/isPlainObject';
+import { getPath, isEqualJson, setPath } from '../paths';
+import type { InterchangeIssue } from '../errors';
+import type { InterchangePathValue } from '../paths';
 import type { ReadContext } from './readTable';
 
 /** The `conflicting_value` issue of a column giving a value its JSON cell, or an earlier column, gives differently. */
@@ -17,7 +17,7 @@ export function conflict(row: number, column: string, cell: string): Interchange
  */
 export function foldPaths(
   item: Record<string, unknown>,
-  paths: ReadonlyArray<QuestionTablePathValue>,
+  paths: ReadonlyArray<InterchangePathValue>,
   row: number,
   mode: ReadContext['mode'] = 'document'
 ): { item: Record<string, unknown>; issues: Array<InterchangeIssue>; columns: Map<string, string> } {
@@ -64,7 +64,7 @@ export function foldPaths(
 }
 
 /** Write a choice value into a choice, answering `false` when the choice already holds it differently. */
-function foldChoice(choice: Record<string, unknown>, value: QuestionTablePathValue): boolean {
+function foldChoice(choice: Record<string, unknown>, value: InterchangePathValue): boolean {
   if (value.key === 'normalizableValue') {
     if (choice.normalizableValue !== undefined && choice.normalizableValue !== value.value) return false;
     choice.normalizableValue = value.value;

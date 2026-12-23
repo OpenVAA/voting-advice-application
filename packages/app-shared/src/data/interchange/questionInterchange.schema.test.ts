@@ -7,14 +7,10 @@
 import { readFileSync } from 'node:fs';
 import { QUESTION_CATEGORY_TYPE, QUESTION_TYPE } from '@openvaa/data';
 import { describe, expect, it } from 'vitest';
-import {
-  INTERCHANGE_FORBIDDEN_KEYS,
-  QUESTION_INTERCHANGE_FORMAT,
-  QuestionInterchangeSchema
-} from './questionInterchange.schema';
-import { INTERCHANGE_ERROR_CODES, issuesFromZod } from './questionInterchangeErrors';
+import { INTERCHANGE_ERROR_CODES, issuesFromZod } from './core/errors';
+import { QUESTION_FORMAT, QUESTION_INTERCHANGE_FORMAT } from './questionInterchange.schema';
 import type { z } from 'zod';
-import type { InterchangeIssue } from './questionInterchangeErrors';
+import type { InterchangeIssue } from './core/errors';
 
 const fixture = JSON.parse(
   readFileSync(new URL('./fixtures/allQuestionTypes.v1.json', import.meta.url), 'utf8')
@@ -27,8 +23,8 @@ const ISSUE_KEYS = new Set(['code', 'path', 'row', 'column', 'params']);
 
 /** The interchange issues of a schema parse, empty on success. */
 function schemaIssues(input: unknown): Array<InterchangeIssue> {
-  const result = QuestionInterchangeSchema.safeParse(input, { reportInput: true });
-  return result.success ? [] : issuesFromZod(result.error.issues, INTERCHANGE_FORBIDDEN_KEYS);
+  const result = QUESTION_FORMAT.documentSchema.safeParse(input, { reportInput: true });
+  return result.success ? [] : issuesFromZod(result.error.issues, QUESTION_FORMAT.forbiddenKeys);
 }
 
 /** A document of one category and the given question. */
@@ -237,7 +233,7 @@ describe('QuestionInterchangeSchema', () => {
   });
 
   describe('keys', () => {
-    for (const key of INTERCHANGE_FORBIDDEN_KEYS) {
+    for (const key of QUESTION_FORMAT.forbiddenKeys) {
       it(`answers forbidden_key for ${key} on a question and on a category`, () => {
         const onQuestion = schemaIssues(docWithQuestion({ type: 'text', [key]: 'x' }));
         expect(onQuestion).toEqual([{ code: 'forbidden_key', path: ['questions', 0, key], params: { key } }]);
@@ -410,7 +406,7 @@ describe('issuesFromZod', () => {
 
   for (const { issue, expected } of cases) {
     it(`maps ${issue.code}${'input' in issue ? ' with a null input' : ''}${issue.code === 'custom' ? ` (${JSON.stringify(issue.params ?? {})})` : ''}`, () => {
-      const issues = issuesFromZod([issue], INTERCHANGE_FORBIDDEN_KEYS);
+      const issues = issuesFromZod([issue], QUESTION_FORMAT.forbiddenKeys);
       expect(issues).toEqual(expected);
       expectCodedOnly(issues);
       for (const { code } of issues) expect(INTERCHANGE_ERROR_CODES).toContain(code);

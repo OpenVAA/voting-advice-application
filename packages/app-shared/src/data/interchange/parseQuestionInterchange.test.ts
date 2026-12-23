@@ -6,9 +6,9 @@
 
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { parseQuestionInterchange } from './parseQuestionInterchange';
-import type { QuestionInterchangeParseResult } from './parseQuestionInterchange';
-import type { InterchangeIssue } from './questionInterchangeErrors';
+import { parseQuestionInterchange } from './questionInterchange';
+import type { InterchangeIssue } from './core/errors';
+import type { QuestionInterchangeParseResult } from './questionInterchange';
 
 const fixture = JSON.parse(
   readFileSync(new URL('./fixtures/allQuestionTypes.v1.json', import.meta.url), 'utf8')

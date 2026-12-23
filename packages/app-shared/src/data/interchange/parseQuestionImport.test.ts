@@ -4,14 +4,12 @@
 
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { parseQuestionImportJson, parseQuestionImportTable } from './parseQuestionImport';
-import { QuestionImportPatchSchema } from './questionImportPatch.schema';
-import { QUESTION_INTERCHANGE_CLEAR_TOKEN } from './questionInterchangeClear';
-import { flattenQuestionTable } from './table';
+import { INTERCHANGE_CLEAR_TOKEN } from './core/clear';
+import { flattenQuestionTable, parseQuestionImportJson, parseQuestionImportTable } from './questionInterchange';
+import { QUESTION_FORMAT } from './questionInterchange.schema';
 import { readCsv } from '../../utils/csv';
-import type { QuestionImportParseResult } from './parseQuestionImport';
-import type { QuestionImportPatch } from './questionImportPatch.schema';
-import type { InterchangeIssue } from './questionInterchangeErrors';
+import type { InterchangeIssue } from './core/errors';
+import type { QuestionImportParseResult, QuestionImportPatch } from './questionInterchange';
 
 const UUID = '0b6f1c1e-6a3d-4a8e-9c1e-2f4b5d6e7f80';
 const LOCALES = ['en', 'fi', 'sv'];
@@ -26,7 +24,7 @@ const fixture = JSON.parse(
 /** The patch of a parse that must succeed, checked against the posted-patch schema. */
 function patchOf(result: QuestionImportParseResult): QuestionImportPatch {
   if (!result.success) throw new Error(`Expected success, got ${JSON.stringify(result.issues)}`);
-  expect(QuestionImportPatchSchema.parse(result.patch)).toEqual(result.patch);
+  expect(QUESTION_FORMAT.importSchema.parse(result.patch)).toEqual(result.patch);
   return result.patch;
 }
 
@@ -266,7 +264,7 @@ describe('parseQuestionImportTable', () => {
   it('lists an empty cell of a present column in source.empty and reads the clear token', () => {
     const { rows } = csv('format_version,kind,external_id,info.fi,info.sv\r\n1,question,q1,,#CLEAR\r\n');
     const [{ item, source }] = patchOf(parseQuestionImportTable(rows, { locales: LOCALES })).questions;
-    expect(item).toEqual({ external_id: 'q1', info: { sv: QUESTION_INTERCHANGE_CLEAR_TOKEN } });
+    expect(item).toEqual({ external_id: 'q1', info: { sv: INTERCHANGE_CLEAR_TOKEN } });
     expect(source.empty).toEqual(['info.fi']);
   });
 
@@ -312,7 +310,7 @@ describe('parseQuestionImportTable', () => {
           path: [],
           row: 2,
           column: 'info.en',
-          params: { token: QUESTION_INTERCHANGE_CLEAR_TOKEN }
+          params: { token: INTERCHANGE_CLEAR_TOKEN }
         }
       ]);
       const patch = patchOf(result);

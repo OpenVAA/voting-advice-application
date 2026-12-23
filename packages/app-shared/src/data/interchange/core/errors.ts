@@ -1,7 +1,7 @@
 import type { z } from 'zod';
 
 /**
- * The error vocabulary of the question interchange format: every code its parse, its table form and the CSV reader can answer, and the mapping of zod's own issues onto it.
+ * The error vocabulary of the interchange formats: every code its parse, its table form and the CSV reader can answer, and the mapping of zod's own issues onto it.
  *
  * An issue carries a code, a path and, where they help, parameters; it never carries an English message, so each consumer renders the codes in its user's language.
  */

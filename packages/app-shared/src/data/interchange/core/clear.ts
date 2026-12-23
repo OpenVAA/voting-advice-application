@@ -7,10 +7,10 @@
  */
 
 /** The value that clears a stored value in an import. */
-export const QUESTION_INTERCHANGE_CLEAR_TOKEN = '#CLEAR' as const;
+export const INTERCHANGE_CLEAR_TOKEN = '#CLEAR' as const;
 
-/** The type of {@link QUESTION_INTERCHANGE_CLEAR_TOKEN}. */
-export type ClearToken = typeof QUESTION_INTERCHANGE_CLEAR_TOKEN;
+/** The type of {@link INTERCHANGE_CLEAR_TOKEN}. */
+export type ClearToken = typeof INTERCHANGE_CLEAR_TOKEN;
 
 /** A text the writer prefixes with one apostrophe. */
 const NEEDS_ESCAPE = /^'*(?:[=+\-@\t\r]|#CLEAR$)/;
@@ -23,7 +23,7 @@ const ESCAPED = /^'+(?:[=+\-@\t\r]|#CLEAR$)/;
  * @param value - Any value.
  */
 export function isClearToken(value: unknown): value is ClearToken {
-  return value === QUESTION_INTERCHANGE_CLEAR_TOKEN;
+  return value === INTERCHANGE_CLEAR_TOKEN;
 }
 
 /**
@@ -31,7 +31,7 @@ export function isClearToken(value: unknown): value is ClearToken {
  * @param value - A cell or string value.
  */
 export function isNearClearToken(value: string): boolean {
-  return value !== QUESTION_INTERCHANGE_CLEAR_TOKEN && value.trim().toUpperCase() === QUESTION_INTERCHANGE_CLEAR_TOKEN;
+  return value !== INTERCHANGE_CLEAR_TOKEN && value.trim().toUpperCase() === INTERCHANGE_CLEAR_TOKEN;
 }
 
 /**

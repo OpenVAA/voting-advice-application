@@ -6,8 +6,7 @@
 
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { parseQuestionInterchange } from './parseQuestionInterchange';
-import { toBulkImportItems } from './toBulkImportItems';
+import { parseQuestionInterchange, toBulkImportItems } from './questionInterchange';
 import type { QuestionInterchange } from './questionInterchange.schema';
 
 const parsed = parseQuestionInterchange(

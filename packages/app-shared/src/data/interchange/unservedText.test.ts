@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { withStoredUnservedText } from './unservedText';
-import type { StoredUnservedText } from './unservedText';
+import { withStoredUnservedText } from './questionInterchange';
+import type { StoredUnservedText } from './core/unservedText';
 
 type Item = { external_id: string } & Record<string, unknown>;
 

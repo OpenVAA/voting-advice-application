@@ -3,17 +3,11 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import {
-  isClearToken,
-  isNearClearToken,
-  neutraliseCell,
-  QUESTION_INTERCHANGE_CLEAR_TOKEN,
-  restoreCell
-} from './questionInterchangeClear';
+import { INTERCHANGE_CLEAR_TOKEN, isClearToken, isNearClearToken, neutraliseCell, restoreCell } from './clear';
 
 describe('isClearToken', () => {
   it('accepts exactly the token', () => {
-    expect(QUESTION_INTERCHANGE_CLEAR_TOKEN).toBe('#CLEAR');
+    expect(INTERCHANGE_CLEAR_TOKEN).toBe('#CLEAR');
     expect(isClearToken('#CLEAR')).toBe(true);
   });
 

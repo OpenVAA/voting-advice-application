@@ -3,17 +3,11 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import {
-  CategoryPatchSchema,
-  QUESTION_IMPORT_CLEARABLE_KEYS,
-  QUESTION_IMPORT_MAX_ITEMS,
-  QuestionImportPatchSchema,
-  QuestionPatchSchema
-} from './questionImportPatch.schema';
-import { INTERCHANGE_FORBIDDEN_KEYS, InterchangeQuestionObjectSchema } from './questionInterchange.schema';
-import { issuesFromZod } from './questionInterchangeErrors';
+import { issuesFromZod } from './core/errors';
+import { IMPORT_MAX_ITEMS } from './core/patch.schema';
+import { QUESTION_CATEGORY_COLLECTION, QUESTION_COLLECTION, QUESTION_FORMAT } from './questionInterchange.schema';
 import type { z } from 'zod';
-import type { InterchangeIssue } from './questionInterchangeErrors';
+import type { InterchangeIssue } from './core/errors';
 
 const TOKEN = '#CLEAR';
 const UUID = '0b6f1c1e-6a3d-4a8e-9c1e-2f4b5d6e7f80';
@@ -21,17 +15,23 @@ const UUID = '0b6f1c1e-6a3d-4a8e-9c1e-2f4b5d6e7f80';
 /** The interchange issues of a parse with a schema, empty on success. */
 function issues(schema: z.ZodType, input: unknown): Array<InterchangeIssue> {
   const result = schema.safeParse(input, { reportInput: true });
-  return result.success ? [] : issuesFromZod(result.error.issues, INTERCHANGE_FORBIDDEN_KEYS);
+  return result.success ? [] : issuesFromZod(result.error.issues, QUESTION_FORMAT.forbiddenKeys);
 }
 
 /** The codes and paths of a question patch's issues. */
 function questionIssues(input: Record<string, unknown>): Array<{ code: string; path: ReadonlyArray<string | number> }> {
-  return issues(QuestionPatchSchema, { external_id: 'q1', ...input }).map(({ code, path }) => ({ code, path }));
+  return issues(QUESTION_COLLECTION.patchSchema, { external_id: 'q1', ...input }).map(({ code, path }) => ({
+    code,
+    path
+  }));
 }
 
 /** The codes and paths of a category patch's issues. */
 function categoryIssues(input: Record<string, unknown>): Array<{ code: string; path: ReadonlyArray<string | number> }> {
-  return issues(CategoryPatchSchema, { external_id: 'c1', ...input }).map(({ code, path }) => ({ code, path }));
+  return issues(QUESTION_CATEGORY_COLLECTION.patchSchema, { external_id: 'c1', ...input }).map(({ code, path }) => ({
+    code,
+    path
+  }));
 }
 
 /** A posted patch with the given numbers of category and question items. */
@@ -55,13 +55,13 @@ function patch(categories: number, questions: number): Record<string, unknown> {
   };
 }
 
-describe('QuestionPatchSchema', () => {
+describe('QUESTION_COLLECTION.patchSchema', () => {
   it('accepts a patch naming one locale of the name', () => {
-    expect(QuestionPatchSchema.safeParse({ external_id: 'q1', name: { sv: 'x' } }).success).toBe(true);
+    expect(QUESTION_COLLECTION.patchSchema.safeParse({ external_id: 'q1', name: { sv: 'x' } }).success).toBe(true);
   });
 
   it('requires external_id', () => {
-    expect(issues(QuestionPatchSchema, { name: { sv: 'x' } })).toEqual([
+    expect(issues(QUESTION_COLLECTION.patchSchema, { name: { sv: 'x' } })).toEqual([
       { code: 'invalid_type', path: ['external_id'], params: { expected: 'string' } }
     ]);
   });
@@ -92,10 +92,10 @@ describe('QuestionPatchSchema', () => {
   });
 
   it('accepts the clear token as a whole value on exactly the clearable keys', () => {
-    const accepting = Object.keys(InterchangeQuestionObjectSchema.shape).filter(
+    const accepting = Object.keys(QUESTION_COLLECTION.objectSchema.shape).filter(
       (key) => questionIssues({ [key]: TOKEN }).length === 0
     );
-    expect(accepting.sort()).toEqual([...QUESTION_IMPORT_CLEARABLE_KEYS].sort());
+    expect(accepting.sort()).toEqual([...QUESTION_COLLECTION.clearableKeys].sort());
   });
 
   describe('refuses the clear token on a value that cannot be empty with clear_required', () => {
@@ -168,7 +168,7 @@ describe('QuestionPatchSchema', () => {
 
   it('refuses a __proto__ key at any depth with invalid_value, before it can reach a prototype', () => {
     const input = JSON.parse('{"external_id":"q1","custom_data":{"a":{"__proto__":{"polluted":true}}}}') as unknown;
-    expect(issues(QuestionPatchSchema, input)).toEqual([
+    expect(issues(QUESTION_COLLECTION.patchSchema, input)).toEqual([
       { code: 'invalid_value', path: ['custom_data', 'a', '__proto__'] }
     ]);
     expect(({} as Record<string, unknown>).polluted).toBeUndefined();
@@ -176,13 +176,13 @@ describe('QuestionPatchSchema', () => {
 
   it('parses into fresh objects', () => {
     const input = { external_id: 'q1', name: { sv: 'x' } };
-    const result = QuestionPatchSchema.parse(input);
+    const result = QUESTION_COLLECTION.patchSchema.parse(input);
     expect(result).toEqual(input);
     expect(result.name).not.toBe(input.name);
   });
 });
 
-describe('CategoryPatchSchema', () => {
+describe('QUESTION_CATEGORY_COLLECTION.patchSchema', () => {
   it('accepts a patch naming one locale of the name', () => {
     expect(categoryIssues({ name: { fi: 'x' } })).toEqual([]);
   });
@@ -206,16 +206,16 @@ describe('CategoryPatchSchema', () => {
   });
 });
 
-describe('QuestionImportPatchSchema', () => {
-  it(`accepts ${QUESTION_IMPORT_MAX_ITEMS} items and refuses one more with out_of_range`, () => {
-    expect(issues(QuestionImportPatchSchema, patch(1, QUESTION_IMPORT_MAX_ITEMS - 1))).toEqual([]);
-    expect(issues(QuestionImportPatchSchema, patch(1, QUESTION_IMPORT_MAX_ITEMS))).toEqual([
-      { code: 'out_of_range', path: [], params: { maximum: QUESTION_IMPORT_MAX_ITEMS } }
+describe('QUESTION_FORMAT.importSchema', () => {
+  it(`accepts ${IMPORT_MAX_ITEMS} items and refuses one more with out_of_range`, () => {
+    expect(issues(QUESTION_FORMAT.importSchema, patch(1, IMPORT_MAX_ITEMS - 1))).toEqual([]);
+    expect(issues(QUESTION_FORMAT.importSchema, patch(1, IMPORT_MAX_ITEMS))).toEqual([
+      { code: 'out_of_range', path: [], params: { maximum: IMPORT_MAX_ITEMS } }
     ]);
   });
 
   it('refuses unknown top-level keys', () => {
-    expect(issues(QuestionImportPatchSchema, { ...patch(0, 1), extra: true })).toEqual([
+    expect(issues(QUESTION_FORMAT.importSchema, { ...patch(0, 1), extra: true })).toEqual([
       { code: 'unknown_key', path: ['extra'], params: { key: 'extra' } }
     ]);
   });
@@ -223,7 +223,7 @@ describe('QuestionImportPatchSchema', () => {
   it('validates the items with the patch schemas', () => {
     const posted = patch(0, 1) as { questions: Array<{ item: Record<string, unknown> }> };
     posted.questions[0].item.project_id = UUID;
-    expect(issues(QuestionImportPatchSchema, posted)).toEqual([
+    expect(issues(QUESTION_FORMAT.importSchema, posted)).toEqual([
       { code: 'forbidden_key', path: ['questions', 0, 'item', 'project_id'], params: { key: 'project_id' } }
     ]);
   });
@@ -247,13 +247,13 @@ describe('QuestionImportPatchSchema', () => {
       { code: 'unservedLocales', params: { languages: ['sv'] } },
       { code: 'scientificId', row: 2, column: 'external_id', params: { external_id: '1.23E+15' } }
     ];
-    expect(issues(QuestionImportPatchSchema, posted)).toEqual([]);
+    expect(issues(QUESTION_FORMAT.importSchema, posted)).toEqual([]);
   });
 
   it('refuses a source row below 1 and a negative position', () => {
     const posted = patch(0, 1) as { questions: Array<Record<string, unknown>> };
     posted.questions[0].source = { row: 0, position: -1, columns: {}, empty: [] };
-    expect(issues(QuestionImportPatchSchema, posted).map(({ code, path }) => ({ code, path }))).toEqual([
+    expect(issues(QUESTION_FORMAT.importSchema, posted).map(({ code, path }) => ({ code, path }))).toEqual([
       { code: 'out_of_range', path: ['questions', 0, 'source', 'row'] },
       { code: 'out_of_range', path: ['questions', 0, 'source', 'position'] }
     ]);
@@ -265,7 +265,7 @@ describe('QuestionImportPatchSchema', () => {
       { root: 'custom_data', path: ['a'], value: TOKEN, column: 'custom_data.a' },
       { root: 'settings', path: ['__proto__', 'x'], value: 1, column: 'settings.__proto__.x' }
     ];
-    expect(issues(QuestionImportPatchSchema, posted).map(({ code, path }) => ({ code, path }))).toEqual([
+    expect(issues(QUESTION_FORMAT.importSchema, posted).map(({ code, path }) => ({ code, path }))).toEqual([
       { code: 'clear_not_allowed', path: ['questions', 0, 'paths', 0, 'value'] },
       { code: 'invalid_value', path: ['questions', 0, 'paths', 1, 'path', 0] }
     ]);
@@ -274,7 +274,7 @@ describe('QuestionImportPatchSchema', () => {
   it('refuses a choice or settings path on a category item', () => {
     const posted = patch(1, 0) as { categories: Array<Record<string, unknown>> };
     posted.categories[0].paths = [{ root: 'settings', path: ['min'], value: 1, column: 'settings.min' }];
-    expect(issues(QuestionImportPatchSchema, posted).map(({ code, path }) => ({ code, path }))).toEqual([
+    expect(issues(QUESTION_FORMAT.importSchema, posted).map(({ code, path }) => ({ code, path }))).toEqual([
       { code: 'cell_not_allowed_for_kind', path: ['categories', 0, 'paths', 0, 'root'] }
     ]);
   });

@@ -3,18 +3,13 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import {
-  expandObjectPaths,
-  getPath,
-  isEqualJson,
-  isSafePathKey,
-  parseDottedColumn,
-  setPath
-} from './questionInterchangePaths';
+import { expandObjectPaths, getPath, isEqualJson, isSafePathKey, parsePathColumn, setPath } from './paths';
 
-describe('parseDottedColumn', () => {
+const ROOTS = ['choices', 'custom_data', 'settings', 'color'];
+
+describe('parsePathColumn', () => {
   it('parses a choice label column from the right, so a choice id may hold dots', () => {
-    expect(parseDottedColumn('choices.a.b.label.fi')).toEqual({
+    expect(parsePathColumn('choices.a.b.label.fi', ROOTS)).toEqual({
       root: 'choices',
       choiceId: 'a.b',
       key: 'label',
@@ -23,7 +18,7 @@ describe('parseDottedColumn', () => {
   });
 
   it('parses a choice normalizableValue column', () => {
-    expect(parseDottedColumn('choices.1.normalizableValue')).toEqual({
+    expect(parsePathColumn('choices.1.normalizableValue', ROOTS)).toEqual({
       root: 'choices',
       choiceId: '1',
       key: 'normalizableValue'
@@ -31,16 +26,16 @@ describe('parseDottedColumn', () => {
   });
 
   it('parses custom_data, settings and color paths', () => {
-    expect(parseDottedColumn('custom_data.infoSections')).toEqual({ root: 'custom_data', path: ['infoSections'] });
-    expect(parseDottedColumn('custom_data.video.url')).toEqual({ root: 'custom_data', path: ['video', 'url'] });
-    expect(parseDottedColumn('settings.min')).toEqual({ root: 'settings', path: ['min'] });
-    expect(parseDottedColumn('color.dark')).toEqual({ root: 'color', path: ['dark'] });
+    expect(parsePathColumn('custom_data.infoSections', ROOTS)).toEqual({ root: 'custom_data', path: ['infoSections'] });
+    expect(parsePathColumn('custom_data.video.url', ROOTS)).toEqual({ root: 'custom_data', path: ['video', 'url'] });
+    expect(parsePathColumn('settings.min', ROOTS)).toEqual({ root: 'settings', path: ['min'] });
+    expect(parsePathColumn('color.dark', ROOTS)).toEqual({ root: 'color', path: ['dark'] });
   });
 
   it.each(['name.fi', 'choices', 'custom_data', 'custom_data.', 'custom_data.a..b', 'choices.1.id', 'image.x', 'id.a'])(
     'answers undefined for %j',
     (text) => {
-      expect(parseDottedColumn(text)).toBeUndefined();
+      expect(parsePathColumn(text, ROOTS)).toBeUndefined();
     }
   );
 });

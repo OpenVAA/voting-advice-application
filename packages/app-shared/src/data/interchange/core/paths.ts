@@ -1,24 +1,21 @@
-import { isPlainObject } from '../utils/isPlainObject';
+import { isPlainObject } from '../../utils/isPlainObject';
 
 /**
- * The dotted-path columns of the table form of the question interchange format.
+ * The dotted-path columns of the table form of an interchange format.
  *
- * A dotted column names one value inside an item's JSON column: `choices.<id>.label.<locale>` and `choices.<id>.normalizableValue` a key of the choice whose `String(id)` is `<id>`, and `custom_data.<key>[.<key>…]`, `settings.<key>[.<key>…]` and `color.<key>` a key path of that object. A choice column is parsed from the right, because a choice id may contain `.` while a locale never does. An object path is split on every `.`, so an object key containing `.`, an empty key and an unsafe key (`__proto__`, `constructor`, `prototype`) are never expanded into a column: they stay in the JSON cell. Arrays are never expanded.
+ * A dotted column names one value inside an item's JSON column: `choices.<id>.label.<locale>` and `choices.<id>.normalizableValue` a key of the choice whose `String(id)` is `<id>`, and `<field>.<key>[.<key>…]`, such as `custom_data.a.b` or `color.dark`, a key path of a JSON object field. A choice column is parsed from the right, because a choice id may contain `.` while a locale never does. An object path is split on every `.`, so an object key containing `.`, an empty key and an unsafe key (`__proto__`, `constructor`, `prototype`) are never expanded into a column: they stay in the JSON cell. Arrays are never expanded.
  */
 
-/** The JSON column a dotted column belongs to. */
-export type QuestionTablePathRoot = 'choices' | 'custom_data' | 'settings' | 'color';
-
 /** A parsed dotted column header. */
-export type QuestionTableDottedColumn =
+export type InterchangeDottedColumn =
   | { root: 'choices'; choiceId: string; key: 'label'; locale: string }
   | { root: 'choices'; choiceId: string; key: 'normalizableValue' }
-  | { root: 'custom_data' | 'settings' | 'color'; path: Array<string> };
+  | { root: string; choiceId?: undefined; path: Array<string> };
 
 /** One value read from a dotted column of a row. */
-export type QuestionTablePathValue = {
+export type InterchangePathValue = {
   /** The JSON column the value belongs to. */
-  root: QuestionTablePathRoot;
+  root: string;
   /** For a choice column, the `String(id)` of the choice. */
   choiceId?: string;
   /** For a choice column, the choice key. */
@@ -35,7 +32,7 @@ export type QuestionTablePathValue = {
 
 const CHOICE_LABEL_COLUMN = /^choices\.(.+)\.label\.([^.]+)$/;
 const CHOICE_VALUE_COLUMN = /^choices\.(.+)\.normalizableValue$/;
-const OBJECT_PATH_COLUMN = /^(custom_data|settings|color)\.(.+)$/;
+const OBJECT_PATH_COLUMN = /^([^.]+)\.(.+)$/;
 
 /** The object keys a path never writes, since writing them would reach an object's prototype. */
 const UNSAFE_KEYS: ReadonlyArray<string> = ['__proto__', 'constructor', 'prototype'];
@@ -56,18 +53,21 @@ function isExpandableKey(key: string): boolean {
 /**
  * Parse a dotted column header.
  * @param text - A header text.
+ * @param roots - The fields a dotted column may name: `choices` for the choice columns, and the JSON objects.
  * @returns What the column names, or `undefined` when the text is not a dotted column, such as a localized column `name.fi` or a JSON column `choices`.
  */
-export function parseDottedColumn(text: string): QuestionTableDottedColumn | undefined {
-  const label = CHOICE_LABEL_COLUMN.exec(text);
-  if (label) return { root: 'choices', choiceId: label[1], key: 'label', locale: label[2] };
-  const value = CHOICE_VALUE_COLUMN.exec(text);
-  if (value) return { root: 'choices', choiceId: value[1], key: 'normalizableValue' };
+export function parsePathColumn(text: string, roots: ReadonlyArray<string>): InterchangeDottedColumn | undefined {
+  if (roots.includes('choices')) {
+    const label = CHOICE_LABEL_COLUMN.exec(text);
+    if (label) return { root: 'choices', choiceId: label[1], key: 'label', locale: label[2] };
+    const value = CHOICE_VALUE_COLUMN.exec(text);
+    if (value) return { root: 'choices', choiceId: value[1], key: 'normalizableValue' };
+  }
   const object = OBJECT_PATH_COLUMN.exec(text);
-  if (!object) return undefined;
+  if (!object || object[1] === 'choices' || !roots.includes(object[1])) return undefined;
   const path = object[2].split('.');
   if (path.some((segment) => segment === '')) return undefined;
-  return { root: object[1] as 'custom_data' | 'settings' | 'color', path };
+  return { root: object[1], path };
 }
 
 /**

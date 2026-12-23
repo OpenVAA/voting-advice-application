@@ -4,26 +4,19 @@
 
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { parseQuestionInterchange } from './parseQuestionInterchange';
-import { QUESTION_INTERCHANGE_CLEAR_TOKEN } from './questionInterchangeClear';
+import { INTERCHANGE_CLEAR_TOKEN } from './core/clear';
 import {
   flattenQuestionTable,
-  QUESTION_TABLE_LEADING_COLUMNS,
-  QUESTION_TABLE_TRAILING_COLUMNS,
+  parseQuestionInterchange,
   readQuestionTableRows,
   unflattenQuestionTable
-} from './table';
+} from './questionInterchange';
+import { QUESTION_FORMAT } from './questionInterchange.schema';
 import { readCsv, writeCsv } from '../../utils/csv';
-import type { QuestionInterchangeParseResult } from './parseQuestionInterchange';
+import type { InterchangeIssue } from './core/errors';
+import type { TableExpansion, TableNotice, TableRowRead, TableRowsResult } from './core/table';
+import type { QuestionInterchangeParseResult, QuestionTableParseResult } from './questionInterchange';
 import type { InterchangeCategory, InterchangeQuestion, QuestionInterchange } from './questionInterchange.schema';
-import type { InterchangeIssue } from './questionInterchangeErrors';
-import type {
-  QuestionTableExpansion,
-  QuestionTableNotice,
-  QuestionTableParseResult,
-  QuestionTableRowRead,
-  QuestionTableRowsResult
-} from './table';
 
 const fixtureInput = JSON.parse(
   readFileSync(new URL('./fixtures/allQuestionTypes.v1.json', import.meta.url), 'utf8')
@@ -36,19 +29,19 @@ function dataOf(result: QuestionInterchangeParseResult): QuestionInterchange {
 }
 
 /** The notices of a table read that must succeed. */
-function noticesOf(result: QuestionTableParseResult): Array<QuestionTableNotice> {
+function noticesOf(result: QuestionTableParseResult): Array<TableNotice> {
   if (!result.success) throw new Error(`Expected success, got ${JSON.stringify(result.issues)}`);
   return result.notices;
 }
 
 /** The row reads of a patch read that must succeed. */
-function readsOf(result: QuestionTableRowsResult): Array<QuestionTableRowRead> {
+function readsOf(result: TableRowsResult): Array<TableRowRead> {
   if (!result.success) throw new Error(`Expected success, got ${JSON.stringify(result.issues)}`);
   return result.rows;
 }
 
 /** The issues of a row read that must fail. */
-function readIssuesOf(result: QuestionTableRowsResult): Array<InterchangeIssue> {
+function readIssuesOf(result: TableRowsResult): Array<InterchangeIssue> {
   if (result.success) throw new Error('Expected the table to be refused');
   return result.issues;
 }
@@ -89,7 +82,7 @@ function semicolonLfCsv(rows: ReadonlyArray<ReadonlyArray<string>>): Uint8Array 
 }
 
 /** Document to table to CSV bytes to table to document, under an expansion. */
-function roundTrip(document: QuestionInterchange, expansion?: QuestionTableExpansion): QuestionInterchange {
+function roundTrip(document: QuestionInterchange, expansion?: TableExpansion): QuestionInterchange {
   return dataOf(unflattenQuestionTable(rowsOf(writeCsv(flattenQuestionTable(document, { expansion })))));
 }
 
@@ -124,11 +117,9 @@ describe('flattenQuestionTable', () => {
   it('Default layout: writes the fixed columns in order around one column per localized field and locale, choice labels after choices, categories first', () => {
     const rows = flattenQuestionTable(fixture);
     const header = rows[0];
-    expect(header.slice(0, 8)).toEqual(QUESTION_TABLE_LEADING_COLUMNS);
+    expect(header.slice(0, 8)).toEqual(QUESTION_FORMAT.table.leading);
     expect(header.slice(8, 14)).toEqual(['name.en', 'name.fi', 'short_name.en', 'short_name.fi', 'info.en', 'info.fi']);
-    expect(header.slice(14).filter((column) => !column.startsWith('choices.'))).toEqual(
-      QUESTION_TABLE_TRAILING_COLUMNS
-    );
+    expect(header.slice(14).filter((column) => !column.startsWith('choices.'))).toEqual(QUESTION_FORMAT.table.trailing);
     const choices = header.indexOf('choices');
     const labelColumns = header.filter((column) => column.startsWith('choices.'));
     expect(header.slice(choices + 1, choices + 1 + labelColumns.length)).toEqual(labelColumns);
@@ -501,12 +492,12 @@ describe('formula neutralisation', () => {
   });
 
   it('exports a stored text equal to the clear token escaped and reads it back as text in both modes', () => {
-    const stored = doc([{ ...SMALL.question_categories[0], info: { en: QUESTION_INTERCHANGE_CLEAR_TOKEN } }]);
+    const stored = doc([{ ...SMALL.question_categories[0], info: { en: INTERCHANGE_CLEAR_TOKEN } }]);
     const rows = flattenQuestionTable(stored);
     expect(rows[1][rows[0].indexOf('info.en')]).toBe("'#CLEAR");
     expect(dataOf(unflattenQuestionTable(rows))).toEqual(stored);
     expect(readsOf(readQuestionTableRows(rows, { mode: 'patch' }))[0].item.info).toEqual({
-      en: QUESTION_INTERCHANGE_CLEAR_TOKEN
+      en: INTERCHANGE_CLEAR_TOKEN
     });
   });
 });
@@ -521,12 +512,12 @@ describe('the clear token in a cell', () => {
 
   it('reads the token as the value of its key in patch mode', () => {
     const reads = readsOf(readQuestionTableRows(withSvCell(1, 'info.sv', '#CLEAR'), { mode: 'patch' }));
-    expect(reads[0].item.info).toEqual({ sv: QUESTION_INTERCHANGE_CLEAR_TOKEN });
+    expect(reads[0].item.info).toEqual({ sv: INTERCHANGE_CLEAR_TOKEN });
   });
 
   it('reads the token in a JSON column before parsing the cell as JSON in patch mode', () => {
     const reads = readsOf(readQuestionTableRows(withSvCell(1, 'color', '#CLEAR'), { mode: 'patch' }));
-    expect(reads[0].item.color).toBe(QUESTION_INTERCHANGE_CLEAR_TOKEN);
+    expect(reads[0].item.color).toBe(INTERCHANGE_CLEAR_TOKEN);
     expect(reads[0].columns.color).toBe('color');
   });
 
@@ -536,7 +527,7 @@ describe('the clear token in a cell', () => {
       path: [],
       row: 1,
       column: 'info.sv',
-      params: { token: QUESTION_INTERCHANGE_CLEAR_TOKEN }
+      params: { token: INTERCHANGE_CLEAR_TOKEN }
     });
   });
 
@@ -634,7 +625,7 @@ describe('the spreadsheet pitfalls fixture', () => {
         path: [],
         row: 2,
         column: 'info.en',
-        params: { token: QUESTION_INTERCHANGE_CLEAR_TOKEN }
+        params: { token: INTERCHANGE_CLEAR_TOKEN }
       }
     ]);
   });
@@ -894,7 +885,7 @@ describe('readQuestionTableRows', () => {
     rows[2][rows[0].indexOf('choices.a.label.en')] = '#CLEAR';
     const [, question] = readsOf(readQuestionTableRows(rows, { mode: 'patch' }));
     expect(question.paths).toContainEqual(
-      expect.objectContaining({ column: 'choices.a.label.en', value: QUESTION_INTERCHANGE_CLEAR_TOKEN })
+      expect.objectContaining({ column: 'choices.a.label.en', value: INTERCHANGE_CLEAR_TOKEN })
     );
     for (const column of ['custom_data.a', 'settings.min', 'color.normal', 'choices.a.normalizableValue']) {
       const withToken = rows.map((row, index) => [...row, index === 0 ? column : index === 2 ? '#CLEAR' : '']);

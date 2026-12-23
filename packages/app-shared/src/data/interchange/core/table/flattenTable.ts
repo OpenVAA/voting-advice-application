@@ -1,65 +1,56 @@
-import {
-  encodeCell,
-  ITEM_COLUMNS,
-  LEADING_ITEM_COLUMNS,
-  QUESTION_TABLE_LEADING_COLUMNS,
-  QUESTION_TABLE_LOCALIZED_FIELDS,
-  QUESTION_TABLE_TRAILING_COLUMNS
-} from './columns';
-import { supportedLocaleCodes } from '../../../settings/supportedLocaleCodes';
-import { isPlainObject } from '../../utils/isPlainObject';
+import { encodeCell, itemColumn } from './columns';
+import { supportedLocaleCodes } from '../../../../settings/supportedLocaleCodes';
+import { isPlainObject } from '../../../utils/isPlainObject';
+import { neutraliseCell } from '../clear';
+import { collectionsOf } from '../format';
 import { forEachLocalizedValue } from '../localizedValues';
-import { neutraliseCell } from '../questionInterchangeClear';
-import { expandObjectPaths } from '../questionInterchangePaths';
-import type { QuestionInterchange } from '../questionInterchange.schema';
-import type { QuestionTableExpansion, QuestionTableKind, QuestionTableOptions } from './columns';
+import { expandObjectPaths } from '../paths';
+import type { AnyInterchangeItem, InterchangeCollection, InterchangeFormat } from '../format';
+import type { TableExpansion, TableOptions } from './columns';
 
 /**
- * Flatten a question interchange document into the table form.
+ * Flatten an interchange document into the table form.
  *
- * The leading fixed columns come first; then, under `default` and `all`, one column `<field>.<locale>` per localized field and locale, present even where every cell is empty, or under `none` the JSON columns `name`, `short_name` and `info`; then the trailing fixed columns, each followed by its dotted columns. The choice-label columns are the union of every question's choice ids, in first-seen order, one per locale. A choice whose label is plain text, and every choice of a question two of whose ids share a `String()` form, keeps its label and `normalizableValue` in the `choices` cell. Under `all`, an object key the dotted vocabulary cannot name stays in its JSON cell, which is empty when nothing stays there and the object had keys.
- * @param doc - A canonical document, as `parseQuestionInterchange` returns it.
+ * The leading fixed columns come first; then, under `default` and `all`, one column `<field>.<locale>` per localized field and locale, present even where every cell is empty, or under `none` one JSON column per localized field; then the trailing fixed columns, each followed by its dotted columns. The choice-label columns are the union of every item's choice ids, in first-seen order, one per locale. A choice whose label is plain text, and every choice of an item two of whose ids share a `String()` form, keeps its label and `normalizableValue` in the `choices` cell. Under `all`, an object key the dotted vocabulary cannot name stays in its JSON cell, which is empty when nothing stays there and the object had keys.
+ * @param format - The format.
+ * @param doc - A canonical document, as `parseInterchange` returns it.
  * @param options - The locales of the localized columns and the expansion.
- * @returns The header row, then one row per category, then one per question.
+ * @returns The header row, then one row per item, collection by collection.
  */
-export function flattenQuestionTable(
-  doc: QuestionInterchange,
-  options: QuestionTableOptions = {}
-): Array<Array<string>> {
+export function flattenTable(format: InterchangeFormat, doc: object, options: TableOptions = {}): Array<Array<string>> {
   const expansion = options.expansion ?? 'default';
-  const items: Array<{ kind: QuestionTableKind; item: Record<string, unknown> }> = [
-    ...doc.question_categories.map((item) => ({ kind: 'category' as const, item })),
-    ...doc.questions.map((item) => ({ kind: 'question' as const, item }))
-  ];
-  const locales = flattenLocales(
-    items.map(({ item }) => item),
-    options.locales
+  const { table } = format;
+  const collections = doc as Record<string, Array<AnyInterchangeItem>>;
+  const items = collectionsOf(format).flatMap(([name, collection]) =>
+    collections[name].map((item) => ({ collection, item }))
   );
+  const locales = flattenLocales(items, options.locales);
   const localizedColumns =
-    expansion === 'none'
-      ? []
-      : QUESTION_TABLE_LOCALIZED_FIELDS.flatMap((field) => locales.map((locale) => ({ field, locale })));
-  const layouts = items.map(({ item }) => itemLayout(item, expansion));
-  const dotted = dottedHeader(layouts, locales);
+    expansion === 'none' ? [] : table.localized.flatMap((field) => locales.map((locale) => ({ field, locale })));
+  const objectRoots = table.pathRoots.filter((root) => root !== 'choices');
+  const layouts = items.map(({ item }) => itemLayout(item, objectRoots, expansion));
+  const dotted = dottedHeader(layouts, objectRoots, locales);
   const header = [
-    ...QUESTION_TABLE_LEADING_COLUMNS,
-    ...(expansion === 'none'
-      ? QUESTION_TABLE_LOCALIZED_FIELDS
-      : localizedColumns.map(({ field, locale }) => `${field}.${locale}`)),
-    ...QUESTION_TABLE_TRAILING_COLUMNS.flatMap((column) => [column, ...(dotted.get(column) ?? [])])
+    ...table.leading,
+    ...(expansion === 'none' ? table.localized : localizedColumns.map(({ field, locale }) => `${field}.${locale}`)),
+    ...table.trailing.flatMap((column) => [column, ...(dotted.get(column) ?? [])])
   ];
-  const version = String(doc.version);
-  const rows = items.map(({ kind, item }, index) => {
+  const version = String((doc as { version: number }).version);
+  const rows = items.map(({ collection, item }, index) => {
     const { cells, dotted: values } = layouts[index];
     return [
-      version,
-      kind,
-      ...LEADING_ITEM_COLUMNS.map((column) => encodeCell(item[column], ITEM_COLUMNS[column].codec)),
+      ...table.leading.map((column) =>
+        column === 'format_version'
+          ? version
+          : column === 'kind'
+            ? collection.kind
+            : encodeCell(item[column], itemColumn(table, column).codec)
+      ),
       ...(expansion === 'none'
-        ? QUESTION_TABLE_LOCALIZED_FIELDS.map((field) => encodeCell(item[field], 'json'))
+        ? table.localized.map((field) => encodeCell(item[field], 'json'))
         : localizedColumns.map(({ field, locale }) => localizedText(item[field], locale))),
-      ...QUESTION_TABLE_TRAILING_COLUMNS.flatMap((column) => [
-        cells.has(column) ? (cells.get(column) as string) : encodeCell(item[column], ITEM_COLUMNS[column].codec),
+      ...table.trailing.flatMap((column) => [
+        cells.has(column) ? (cells.get(column) as string) : encodeCell(item[column], itemColumn(table, column).codec),
         ...(dotted.get(column) ?? []).map((text) => values.get(text) ?? '')
       ])
     ];
@@ -72,14 +63,15 @@ type ItemLayout = {
   cells: Map<string, string>;
   dotted: Map<string, string>;
   choiceColumns: Array<{ id: string; label: boolean; value: boolean }>;
-  objectColumns: Array<{ root: 'custom_data' | 'settings' | 'color'; text: string }>;
+  objectColumns: Array<{ root: string; text: string }>;
 };
 
-/** The JSON columns whose object keys `all` expands. */
-const EXPANDED_OBJECT_ROOTS = ['custom_data', 'settings', 'color'] as const;
-
 /** How one item is written under an expansion. */
-function itemLayout(item: Record<string, unknown>, expansion: QuestionTableExpansion): ItemLayout {
+function itemLayout(
+  item: Record<string, unknown>,
+  objectRoots: ReadonlyArray<string>,
+  expansion: TableExpansion
+): ItemLayout {
   const layout: ItemLayout = { cells: new Map(), dotted: new Map(), choiceColumns: [], objectColumns: [] };
   if (expansion === 'none') return layout;
   const choices = item.choices;
@@ -102,7 +94,7 @@ function itemLayout(item: Record<string, unknown>, expansion: QuestionTableExpan
     layout.cells.set('choices', JSON.stringify(cell));
   }
   if (expansion === 'all')
-    for (const root of EXPANDED_OBJECT_ROOTS) {
+    for (const root of objectRoots) {
       const value = item[root];
       if (!isPlainObject(value)) continue;
       const { leaves, residue } = expandObjectPaths(value);
@@ -116,15 +108,19 @@ function itemLayout(item: Record<string, unknown>, expansion: QuestionTableExpan
   return layout;
 }
 
-/** Whether two choices of a question share the `String()` form of their ids, such as `1` and `"1"`. */
+/** Whether two choices of an item share the `String()` form of their ids, such as `1` and `"1"`. */
 function hasCollidingIds(choices: ReadonlyArray<Record<string, unknown>>): boolean {
   return new Set(choices.map(({ id }) => String(id))).size !== choices.length;
 }
 
 /** The dotted columns following each JSON column: the union over items in first-seen order, with one choice-label column per locale. */
-function dottedHeader(layouts: ReadonlyArray<ItemLayout>, locales: ReadonlyArray<string>): Map<string, Array<string>> {
+function dottedHeader(
+  layouts: ReadonlyArray<ItemLayout>,
+  objectRoots: ReadonlyArray<string>,
+  locales: ReadonlyArray<string>
+): Map<string, Array<string>> {
   const choiceIds = new Map<string, { label: boolean; value: boolean }>();
-  const objects = new Map<string, Set<string>>(EXPANDED_OBJECT_ROOTS.map((root) => [root, new Set()]));
+  const objects = new Map<string, Set<string>>(objectRoots.map((root) => [root, new Set()]));
   for (const layout of layouts) {
     for (const { id, label, value } of layout.choiceColumns) {
       const seen = choiceIds.get(id) ?? { label: false, value: false };
@@ -147,12 +143,12 @@ function dottedHeader(layouts: ReadonlyArray<ItemLayout>, locales: ReadonlyArray
 
 /** The locales of the localized columns of a flatten, choice labels included. */
 function flattenLocales(
-  items: ReadonlyArray<Record<string, unknown>>,
+  items: ReadonlyArray<{ collection: InterchangeCollection; item: AnyInterchangeItem }>,
   given: ReadonlyArray<string> | undefined
 ): Array<string> {
   const present = new Set<string>();
-  for (const item of items)
-    forEachLocalizedValue(item, (value) => {
+  for (const { collection, item } of items)
+    forEachLocalizedValue(collection, item, (value) => {
       for (const locale of Object.keys(value)) present.add(locale);
     });
   const order = given ?? supportedLocaleCodes();
