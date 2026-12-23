@@ -169,7 +169,7 @@ run "environment_split" {
       sort([for e in jsondecode(aws_ecs_task_definition.app.container_definitions)[0].environment : e.name])
       == sort([
         for v in jsondecode(file("${path.module}/task-environment.json")).variables : v.name
-        if v.source == "value" && try(v.identity_providers, null) == null && !contains(["PROJECT_RESOLUTION", "DEPLOYMENT_HOSTS", "HOST_HEADER"], v.name)
+        if v.source == "value" && try(v.identity_providers, null) == null && try(v.project_resolution, null) != "host"
       ])
     )
     error_message = "With no identity provider and no tenant zone, the container's environment must hold exactly the list's value entries that name no identity provider, less the three host-mode entries."
@@ -205,7 +205,7 @@ run "environment_split" {
   }
 
   assert {
-    condition     = length(output.task_environment_names) == length([for v in jsondecode(file("${path.module}/task-environment.json")).variables : v.name if !can(v.identity_providers) && !contains(["PROJECT_RESOLUTION", "DEPLOYMENT_HOSTS", "HOST_HEADER"], v.name)])
+    condition     = length(output.task_environment_names) == length([for v in jsondecode(file("${path.module}/task-environment.json")).variables : v.name if !can(v.identity_providers) && try(v.project_resolution, null) != "host"])
     error_message = "With nothing omitted and no tenant zone, the task must receive every entry of the list but the three host-mode ones."
   }
 }
@@ -241,7 +241,7 @@ run "identity_provider_idura" {
   }
 
   assert {
-    condition     = length(output.task_environment_names) == length([for v in jsondecode(file("${path.module}/task-environment.json")).variables : v.name if !can(v.identity_providers) && !contains(["PROJECT_RESOLUTION", "DEPLOYMENT_HOSTS", "HOST_HEADER"], v.name)]) + length([for v in jsondecode(file("${path.module}/task-environment.json")).variables : v.name if contains(try(v.identity_providers, []), "idura-ftn")])
+    condition     = length(output.task_environment_names) == length([for v in jsondecode(file("${path.module}/task-environment.json")).variables : v.name if !can(v.identity_providers) && try(v.project_resolution, null) != "host"]) + length([for v in jsondecode(file("${path.module}/task-environment.json")).variables : v.name if contains(try(v.identity_providers, []), "idura-ftn")])
     error_message = "With Idura and no tenant zone, the task must also receive every entry that names it."
   }
 }
@@ -319,7 +319,7 @@ run "omit_removes_an_entry" {
   }
 
   assert {
-    condition     = !contains(output.task_environment_names, "ORIGIN") && length(output.task_environment_names) == length([for v in jsondecode(file("${path.module}/task-environment.json")).variables : v.name if !can(v.identity_providers) && !contains(["PROJECT_RESOLUTION", "DEPLOYMENT_HOSTS", "HOST_HEADER"], v.name)]) - 1
+    condition     = !contains(output.task_environment_names, "ORIGIN") && length(output.task_environment_names) == length([for v in jsondecode(file("${path.module}/task-environment.json")).variables : v.name if !can(v.identity_providers) && try(v.project_resolution, null) != "host"]) - 1
     error_message = "An omitted name must be the only one missing from the task's names."
   }
 }
@@ -482,7 +482,13 @@ run "host_mode_from_the_tenant_zone" {
   }
 
   assert {
-    condition     = length(output.task_environment_names) == 18 - 2 + 3
+    condition = (
+      sort(output.task_environment_names)
+      == sort([
+        for v in jsondecode(file("${path.module}/task-environment.json")).variables : v.name
+        if !can(v.identity_providers) && !contains(["ORIGIN", "PUBLIC_PROJECT_ID"], v.name)
+      ])
+    )
     error_message = "With tenant_zone set the task must receive the list less ORIGIN and PUBLIC_PROJECT_ID, plus the three host-mode entries."
   }
 }
@@ -499,6 +505,7 @@ run "host_mode_value_given_by_the_root_fails" {
       XFF_DEPTH                   = "2"
       KEEP_ALIVE_TIMEOUT          = "65"
       HEADERS_TIMEOUT             = "66"
+      BODY_SIZE_LIMIT             = "16M"
       SHUTDOWN_TIMEOUT            = "25"
       PUBLIC_LOG_LEVEL            = "warn"
       ANALYTICS_PROVIDER          = "none"

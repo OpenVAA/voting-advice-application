@@ -833,10 +833,13 @@ hold its grants before the pipeline needs them. `<key>` is the deployment's key 
    and the distribution updated in place. The new certificate is created and validated before the
    old one is deleted, so "1 to add, 1 to destroy" on it is expected and is not an outage by
    design. Its issue waits on DNS validation and the distribution's update on CloudFront's own
-   rollout, each a matter of minutes as far as is known. Apply through the pipeline, by a push to
-   the deploy branch, or by hand from the root's runbook. If the pipeline's apply is denied, the
-   message names the action: widen the deploy role's statement, apply the bootstrap root again
-   and run the pipeline again.
+   rollout, each a matter of minutes as far as is known. The same apply replaces the task
+   definition, and the service moves to the host-mode tasks last, once the distribution has
+   deployed with the function that names each request's host. Until then, and if the certificate
+   or the distribution fails, the running tasks stay in single mode. Apply through the pipeline,
+   by a push to the deploy branch, or by hand from the root's runbook. If the pipeline's apply is
+   denied, the message names the action: widen the deploy role's statement, apply the bootstrap
+   root again and run the pipeline again.
 5. **Observe the header.** With `DEPLOYMENT_DIAGNOSTICS` set to `true` for the observation,
    request `https://anything.<zone>/api/diagnostics` sending `x-forwarded-host: evil.example`.
    The route reports the forwarding headers the server received, and its `x-forwarded-host` must
@@ -874,7 +877,10 @@ Observed for the first time by this apply:
 - **How long the certificate's replacement and the distribution's update take** (step 4).
 
 To roll back, unset the input in the Supabase root, then in the AWS root, then in the bootstrap
-entry, applying each.
+entry, applying each. The AWS root's apply takes the function off the distribution before it
+replaces the host-mode tasks, so every page answers 404, the deployment's own domain included,
+from the function's removal until the rollout of the single-mode tasks ends. Roll back in a quiet
+hour.
 
 ## Example environment
 

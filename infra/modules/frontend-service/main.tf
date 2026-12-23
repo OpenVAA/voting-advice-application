@@ -18,19 +18,21 @@ terraform {
 #
 # An entry with an `identity_providers` list belongs to bank authentication and is part of the task only when identity_provider_type is one of the providers it lists; with identity_provider_type null, no such entry is, so the task needs neither its value nor its parameter. PUBLIC_IDENTITY_PROVIDER_TYPE is set from identity_provider_type itself.
 #
+# An entry with a `project_resolution` belongs to one way of choosing a request's project: "host" is part of the task only when tenant_zone is set, and its value comes from host_mode_entries below, never from the root; "single" is part of the task only when tenant_zone is null, and a value the root still gives it with a tenant zone is ignored. An entry without the field is part of the task either way.
+#
 # The lists are filtered entry by entry with `for` expressions, never with a conditional whose other branch is empty, so that every element keeps the same object type.
 locals {
   task_environment = jsondecode(file("${path.module}/task-environment.json")).variables
 
-  # Host mode: with a tenant zone the server resolves each request's project from its host, which it reads from x-forwarded-host. Only the distribution's viewer-request function writes that header, and that function exists only when a tenant zone does, so without one no entry below reaches the task. ORIGIN and PUBLIC_PROJECT_ID would pin every host to one origin and one project, so a host-mode task receives neither. No protocol header is set: every request reaches the task over HTTPS, which is the server's default.
+  # Host mode: with a tenant zone the server resolves each request's project from its host, which it reads from x-forwarded-host. Only the distribution's viewer-request function writes that header, and that function exists only when a tenant zone does, so without one no "host" entry reaches the task. The "single" entries, ORIGIN and PUBLIC_PROJECT_ID, would pin every host to one origin and one project, so a host-mode task receives neither. No protocol header is set: every request reaches the task over HTTPS, which is the server's default.
   host_mode_entries = {
     PROJECT_RESOLUTION = "host"
     DEPLOYMENT_HOSTS   = "${var.central_host_label}.${coalesce(var.tenant_zone, "-")}"
     HOST_HEADER        = "x-forwarded-host"
   }
-  host_mode_names   = keys(local.host_mode_entries)
+  host_mode_names   = [for v in local.task_environment : v.name if try(v.project_resolution, null) == "host"]
   host_mode_values  = { for name, value in local.host_mode_entries : name => value if var.tenant_zone != null }
-  host_mode_omitted = [for n in ["ORIGIN", "PUBLIC_PROJECT_ID"] : n if var.tenant_zone != null]
+  host_mode_omitted = [for v in local.task_environment : v.name if try(v.project_resolution, null) == "single" && var.tenant_zone != null]
 
   provider_active = [
     for v in local.task_environment : v
@@ -53,7 +55,7 @@ locals {
   # The SHUTDOWN_TIMEOUT the server runs with: adapter-node's default of 30 when the task does not receive one.
   shutdown_timeout = contains(var.omit_environment, "SHUTDOWN_TIMEOUT") ? "30" : lookup(local.environment_values, "SHUTDOWN_TIMEOUT", "30")
 
-  # The entries the task receives: every active entry except those named in omit_environment and, in host mode, ORIGIN and PUBLIC_PROJECT_ID.
+  # The entries the task receives: every active entry except those named in omit_environment and, in host mode, the "single" ones.
   omitted = concat(var.omit_environment, local.host_mode_omitted)
   kept    = [for v in local.active : v if !contains(local.omitted, v.name)]
 

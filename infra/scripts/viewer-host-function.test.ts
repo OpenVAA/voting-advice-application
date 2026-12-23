@@ -2,8 +2,6 @@
  * The viewer-request function of the frontend-service module, `infra/modules/frontend-service/viewer-host.js`, run under Node on events of the CloudFront Functions viewer-request shape.
  *
  * The module deploys that file's bytes as the function's code, so the handler tested here is the one the distribution runs. The function has no module syntax: CloudFront calls its top-level `handler`, and {@link loadHandler} reaches the same function by evaluating the source.
- *
- * The control cases run a planted variant that writes the header only when the viewer sent none, and show that the assertions on the real function tell the two apart.
  */
 
 import { readFileSync } from 'node:fs';
@@ -44,20 +42,10 @@ function loadHandler(code: string): Handler {
   return build();
 }
 
-/** A variant that keeps whatever `x-forwarded-host` the viewer sent, which is the fault the function must not have. */
-const SET_ONLY_IF_ABSENT = `
-function handler(event) {
-  var request = event.request;
-  var host = request.headers.host;
-  if (!request.headers['x-forwarded-host'] && host && host.value) {
-    request.headers['x-forwarded-host'] = { value: host.value };
-  }
-  return request;
-}
-`;
+/** The module's file that declares the ECS service. */
+const SERVICE_FILE = join(HERE, '../modules/frontend-service/service.tf');
 
 const handler = loadHandler(readFileSync(FUNCTION_FILE, 'utf8'));
-const plantedVariant = loadHandler(SET_ONLY_IF_ABSENT);
 
 function event(headers: Record<string, HeaderEntry>): ViewerRequestEvent {
   return { request: { method: 'GET', uri: '/', headers } };
@@ -127,21 +115,10 @@ describe('viewer-host.js', () => {
   });
 });
 
-describe('control: a variant that sets the header only when it is absent', () => {
-  it('keeps a viewer-sent x-forwarded-host, so the assertion above fails on it', () => {
-    const request = plantedVariant(spoofedEvent());
-    expect(request.headers['x-forwarded-host']).not.toStrictEqual({ value: 'tenant.example' });
-    expect(request.headers['x-forwarded-host'].value).toBe('evil.example');
-  });
-
-  it('keeps a viewer-sent multiValue list, so the assertion above fails on it', () => {
-    const request = plantedVariant(spoofedMultiValueEvent());
-    expect(request.headers['x-forwarded-host']).not.toStrictEqual({ value: 'tenant.example' });
-    expect(JSON.stringify(request.headers)).toContain('other.example');
-  });
-
-  it('still adds the header to a request that has none, so it differs only for a viewer-sent value', () => {
-    const request = plantedVariant(event({ host: { value: 'tenant.example' } }));
-    expect(request.headers['x-forwarded-host']).toStrictEqual({ value: 'tenant.example' });
+describe('the service that reads the header', () => {
+  it('is updated only after the distribution, which carries the function, has deployed', () => {
+    const service = /^resource "aws_ecs_service" "app" \{\n[\s\S]*?^\}/m.exec(readFileSync(SERVICE_FILE, 'utf8'))?.[0];
+    const dependsOn = /^ {2}depends_on = \[([^\]]*)\]/m.exec(service ?? '')?.[1];
+    expect(dependsOn).toContain('aws_cloudfront_distribution.this');
   });
 });
