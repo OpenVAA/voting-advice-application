@@ -21,6 +21,7 @@
 -- - user_can(grant_scope_type, uuid, grant_permission, entity_type) - may the caller do this verb to this object; the one predicate the RLS policies delegate their authority decision to
 -- - user_has_account_grant(uuid) - whether the caller holds any role on an account or on one of its projects
 -- - private.project_contestant_editing(uuid) - how far an entity's own editor may edit the entity in a project: open, nominationsLocked or locked
+-- - effective_contestant_editing(uuid) - the answer of private.project_contestant_editing, readable by anon and authenticated
 -- - private.project_contestant_app_closed(uuid) - whether a project's Contestant App is switched off; executable by no API role
 -- - private.nomination_exists_in_contest(entity_type, uuid, uuid, uuid, integer) - whether an entity is already nominated at a contest
 -- - private.nomination_id_in_contest(entity_type, uuid, uuid, uuid, integer) - the id of an entity's nomination at a contest
@@ -745,6 +746,24 @@ SET
     'locked'
   );
 $$;
+
+--------------------------------------------------------------------------------
+-- effective_contestant_editing: which contestant editing does the database apply in this project?
+--
+-- Answers private.project_contestant_editing, which PostgREST does not expose. The stored `access.contestantEditing` alone does not say it: a project whose lifecycle status is not `active` is locked whatever it stores. The Contestant App reads this answer to show its forms read-only and to offer no registration where the database would refuse the write.
+--
+-- A project that does not exist reads as 'locked', like a suspended one. SECURITY DEFINER as every definer reader of the setting here is, so the answer does not depend on what the caller may read.
+--------------------------------------------------------------------------------
+CREATE OR REPLACE FUNCTION public.effective_contestant_editing (p_project_id uuid) RETURNS text LANGUAGE sql STABLE SECURITY DEFINER
+SET
+  search_path = '' AS $$
+  SELECT private.project_contestant_editing(p_project_id);
+$$;
+
+-- The frontend adapter calls this function over PostgREST with every settings read, as anon and as authenticated, so the grant is declared here rather than inherited from default privileges. 07-rpc-security.test.sql pins both rights.
+GRANT
+EXECUTE ON FUNCTION public.effective_contestant_editing (uuid) TO anon,
+authenticated;
 
 --------------------------------------------------------------------------------
 -- project_contestant_app_closed: is this project's Contestant App switched off?

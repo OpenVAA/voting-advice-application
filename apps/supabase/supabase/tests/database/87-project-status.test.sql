@@ -1,6 +1,6 @@
 -- 87-project-status.test.sql: what a project's lifecycle status closes, and who may change it
 --
--- A project whose `status` is not `active` is closed to voters and locked to contestants whatever `open_for_voters` and its settings say: `project_open_for_voters` answers false, so anon reads none of its rows and none of its stored files; `private.project_contestant_editing` answers `locked`, so the entity's own editor is refused by `upsert_answers`, `update_entity_properties`, `set_entity_nominations` and `request_entity_name_change` (OV002), by the self-update policy and by the entity-scope storage write; and `private.project_contestant_app_closed` answers true, so no invitation is honoured and the identity provider registers no one. A project admin and a project editor still write. Setting the status back to `active` restores each, and `open_for_voters` is never written by a status change.
+-- A project whose `status` is not `active` is closed to voters and locked to contestants whatever `open_for_voters` and its settings say: `project_open_for_voters` answers false, so anon reads none of its rows and none of its stored files; `private.project_contestant_editing` answers `locked`, and `effective_contestant_editing` says so to the API roles, so the entity's own editor is refused by `upsert_answers`, `update_entity_properties`, `set_entity_nominations` and `request_entity_name_change` (OV002), by the self-update policy and by the entity-scope storage write; and `private.project_contestant_app_closed` answers true, so no invitation is honoured and the identity provider registers no one. A project admin and a project editor still write. Setting the status back to `active` restores each, and `open_for_voters` is never written by a status change.
 --
 -- Section 2 asserts `public.set_project_status`: an account admin of the project's account and a global admin change the status, every other caller is refused with 42501 and changes nothing, a project that does not exist is P0002 for a global admin and 42501 for anyone else, and the function is the only writer of the column.
 --
@@ -9,7 +9,7 @@
 -- Depends on:
 -- - 00-helpers.test.sql (create_test_data, test_id, test_user_id, test_user_grants, set_test_user, reset_role)
 -- - 100-tenancy.sql (public.projects.status)
--- - 301-auth-functions.sql (project_open_for_voters, private.project_contestant_editing, private.project_contestant_app_closed, identity_provider_entity_types)
+-- - 301-auth-functions.sql (project_open_for_voters, private.project_contestant_editing, effective_contestant_editing, private.project_contestant_app_closed, identity_provider_entity_types)
 -- - 400-storage.sql (storage_path_can, storage_path_is_public)
 -- - 510-tenancy-rpcs.sql (set_project_status)
 -- - 503-entity-rpcs.sql, 506-invitation-rpcs.sql, 509-admin-nomination-review-rpcs.sql (the contestant writes and private.invitation_mode_allowed)
@@ -23,7 +23,7 @@ SET
 DROP TABLE IF EXISTS __tcache__;
 
 SELECT
-  plan (83);
+  plan (91);
 
 SELECT
   create_test_data ();
@@ -125,6 +125,12 @@ BEGIN
     format('PROJECT-STATUS: %s, anon is answered that project A is open for voters', p_when)
   );
 
+  RETURN NEXT is(
+    public.effective_contestant_editing(v_a),
+    'open',
+    format('PROJECT-STATUS: %s, anon is answered that contestant editing is open', p_when)
+  );
+
   RETURN NEXT ok(
     (SELECT count(*) FROM public.app_settings WHERE project_id = v_a) = 1
       AND EXISTS (SELECT 1 FROM public.elections WHERE project_id = v_a)
@@ -221,6 +227,12 @@ BEGIN
   );
 
   RETURN NEXT is(
+    public.effective_contestant_editing(v_a),
+    'locked',
+    format('PROJECT-STATUS: %s: anon is answered that contestant editing is locked', p_status)
+  );
+
+  RETURN NEXT is(
     pg_temp.visible_rows(),
     'app_settings=0 elections=0 question_categories=0 questions=0 constituencies=0 nominations=0 candidates=0 organizations=0',
     format('PROJECT-STATUS: %s: anon reads no row of project A''s settings, structure, nominations or entities', p_status)
@@ -245,6 +257,12 @@ BEGIN
   );
 
   PERFORM public.set_test_user('authenticated', public.test_user_id('candidate_a'), public.test_user_grants('candidate_a'));
+
+  RETURN NEXT is(
+    public.effective_contestant_editing(v_a),
+    'locked',
+    format('PROJECT-STATUS: %s: the candidate''s own editor is answered that contestant editing is locked, though the settings row it reads stores no lock', p_status)
+  );
 
   RETURN NEXT throws_ok(
     format(
@@ -462,6 +480,27 @@ SELECT
     pg_temp.helper_answers (gen_random_uuid()),
     'f locked t',
     'PROJECT-STATUS: a project that does not exist is not open for voters, reads locked and reads closed'
+  );
+
+SELECT
+  is (
+    effective_contestant_editing (gen_random_uuid()),
+    'locked',
+    'PROJECT-STATUS: effective_contestant_editing answers locked for a project that does not exist'
+  );
+
+-- Project B is active, so the word it stores is the one applied.
+UPDATE public.app_settings
+SET
+  settings = settings || '{"access": {"contestantEditing": "nominationsLocked"}}'::jsonb
+WHERE
+  project_id = test_id ('project_b');
+
+SELECT
+  is (
+    effective_contestant_editing (test_id ('project_b')),
+    'nominationsLocked',
+    'PROJECT-STATUS: effective_contestant_editing answers the word an active project stores'
   );
 
 -- =====================================================================

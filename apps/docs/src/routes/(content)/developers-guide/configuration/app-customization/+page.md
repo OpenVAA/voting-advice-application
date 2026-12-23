@@ -26,6 +26,8 @@ The stored shape is `StoredCustomizationSchema` in [`storedCustomization.schema.
 
 The Supabase data provider reads the column for the configured project, validates it against the schema and keeps only the members that pass. It then picks each localized string in the current locale and turns each image path into a public URL in the `public-assets` bucket. The result has the frontend type `AppCustomization` ([`appCustomization.type.ts`](https://github.com/OpenVAA/voting-advice-application/blob/main/apps/frontend/src/lib/contexts/app/appCustomization.type.ts)).
 
+An anonymous visitor cannot read the settings row of a project that is closed for voters. For a caller who can read no row, the provider reads the publisher's name and logo alone, through the database function `get_public_app_branding`, so the Contestant App's sign-in and registration pages show the project's logo while the project is closed.
+
 The root layout loads the customization before anything else, because its translation overrides replace the matching built-in translations. [Translations and overrides](/developers-guide/localization/translations-and-overrides) covers the overrides.
 
 Every message is overridable per project through `customization.translationOverrides`: the app looks a message up in the project's overrides first and in the built-in translations second, and the deployment's own message layer only changes the built-in translations. The account mails, sent by the `account-access` Edge Function, read their texts from the same place. They take the app name (`dynamic.appName`) and every override whose key starts with `accountAccess.` from the project's `translationOverrides`, through the database function `account_access_mail_settings`.

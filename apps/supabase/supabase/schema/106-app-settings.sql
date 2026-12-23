@@ -164,3 +164,27 @@ $$;
 GRANT
 EXECUTE ON FUNCTION public.get_public_app_settings (uuid) TO anon,
 authenticated;
+
+--------------------------------------------------------------------------------
+-- get_public_app_branding: what may any visitor know about a project's publisher?
+--
+-- The header of the Contestant App's sign-in and registration pages shows the project's logo before anyone has signed in, also while the project is closed for voters and the caller can read no settings row of it. SECURITY DEFINER is what lets it read past the row-level security of public.app_settings.
+--
+-- Returns one object with exactly two members of `customization`, `publisherName` and `publisherLogo`, each as stored, null where unset. No other member, the posters, the translation overrides and the FAQ included, is reachable through it. Both members are content the project publishes, so neither is checked here: the caller validates them as it validates a readable row's.
+--
+-- It is no existence oracle: a project with no settings row, a project that stores neither member and an id that names no project all answer the same object of two nulls.
+--------------------------------------------------------------------------------
+CREATE OR REPLACE FUNCTION public.get_public_app_branding (p_project_id uuid) RETURNS jsonb LANGUAGE sql STABLE SECURITY DEFINER
+SET
+  search_path = '' AS $$
+  SELECT jsonb_build_object(
+    'publisherName', v.customization -> 'publisherName',
+    'publisherLogo', v.customization -> 'publisherLogo'
+  )
+  FROM (SELECT (SELECT s.customization FROM public.app_settings s WHERE s.project_id = p_project_id) AS customization) v;
+$$;
+
+-- The frontend adapter calls this function over PostgREST, as anon and as authenticated, when the caller can read no settings row, so the grant is declared here rather than inherited from default privileges. 38-get-public-app-settings.test.sql asserts both rights.
+GRANT
+EXECUTE ON FUNCTION public.get_public_app_branding (uuid) TO anon,
+authenticated;

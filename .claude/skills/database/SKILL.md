@@ -455,9 +455,10 @@ Full inventory: `.claude/skills/database/rls-policy-map.md`, derived from the ap
      refuses the caller. `private` is not an exposed schema; `anon`/`authenticated` keep USAGE + EXECUTE so
      policies (which run as the caller) can still call them. Always call them qualified (`private.x(...)`).
      `07-rpc-security.test.sql` § 8c holds three censuses of the definer functions left in `public`:
-     ten that `anon` can execute (`get_public_app_settings`, `project_admin_contact`, `project_default_locale`,
+     thirteen that `anon` can execute (`effective_contestant_editing`, `file_support_ticket`,
+     `get_public_app_branding`, `get_public_app_settings`, `project_admin_contact`, `project_default_locale`,
      `project_for_host`, `project_locale_settings`, `project_open_for_voters`, `storage_path_can`, `storage_path_is_public`, `user_can`,
-     `user_has_account_grant`); for `authenticated`, the same ten plus `admin_detach_entity_editor`,
+     `user_has_account_grant`); for `authenticated`, the same thirteen plus `admin_detach_entity_editor`,
      `admin_get_nomination_panel`, `admin_pending_tasks`, `admin_pending_tasks_across`, `admin_project_host`,
      `admin_project_people`, `admin_revoke_grant`, `claim_admin_invitations`, `claim_invitations`, `create_project`, `dismiss_contestant_notice`,
      `get_entity_basic_data`, `get_entity_nominations`, `get_nomination_parent_options`,
@@ -513,19 +514,16 @@ Full inventory: `.claude/skills/database/rls-policy-map.md`, derived from the ap
    - `get_public_app_settings(project_id)` (`106-app-settings.sql`) is the one of them **no policy
      reaches**. The frontend adapter calls it when the caller can read no `app_settings` row of a
      project that is closed for voters, which is the normal state while contestants register. It
-     answers one `jsonb` object holding exactly four settings values, `access.contestantApp`,
-     `access.contestantEditing`, `contestantApp.servedEntityTypes` and `analytics.trackEvents`, each as
-     stored when its shape is one the frontend's parse accepts and otherwise the string `"invalid"`; and a
-     `customization` object holding exactly the nine branding members of the `customization` column,
-     `theme`, `font`, `favicon`, `publisherLogo`, `publisherName`, `poster`, `contestantPoster`,
-     `adminPoster` and `shareImage`, each as stored when it is an object (the six images also when it is
-     a JSON null) and otherwise `"invalid"`, so the entry screens of a closed project can be branded and
-     a link to it previews with its share image (migration 00040). The translation overrides, the FAQ and
-     the partner logos stay out: they may hold unpublished content. It answers the same all-null object for a project with no row, a project
-     that declares nothing and an id that names no project.
-     `anon_select_app_settings` is not widened by it. A later anon-readable value is added as a member
-     of that object, at its storage path, never as a second function.
-     `38-get-public-app-settings.test.sql` pins the surface, the key set at every level included.
+     answers one `jsonb` object holding exactly `access.contestantApp`, `access.contestantEditing`,
+     `contestantApp.servedEntityTypes` and `analytics.trackEvents`, each as stored when its shape is one
+     the frontend's parse accepts and otherwise the string `"invalid"`, and the same all-null object for a
+     project with no row, a project that declares nothing and an id that names no project.
+     `anon_select_app_settings` is not widened by it. A later anon-readable value of `settings` is
+     added as a member of that object, at its storage path, never as a second function.
+     `get_public_app_branding(project_id)` beside it answers `publisherName` and `publisherLogo` of
+     `customization`, as stored, and `effective_contestant_editing(project_id)` (301) answers
+     `private.project_contestant_editing`, the word the database applies whatever is stored.
+     `38-get-public-app-settings.test.sql` pins the first two, `87-project-status.test.sql` the third.
 
 5. **Standard 5-policy pattern** for project-scoped content tables:
    - `anon_select_{table}` -- USING (`project_open_for_voters(project_id)`) TO anon

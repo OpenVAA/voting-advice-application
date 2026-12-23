@@ -1719,6 +1719,7 @@ export type Database = {
       custom_access_token_hook: { Args: { p_event: Json }; Returns: Json };
       delete_storage_object: { Args: { p_bucket: string; p_file_path: string }; Returns: undefined };
       dismiss_contestant_notice: { Args: { p_project_id: string; p_request_id: string }; Returns: undefined };
+      effective_contestant_editing: { Args: { p_project_id: string }; Returns: string };
       effective_selection_bounds: {
         Args: { p_choices: Json; p_custom_data: Json; p_default_max: number; p_default_min: number };
         Returns: Record<string, unknown>;
@@ -1831,6 +1832,7 @@ export type Database = {
           subtype: string;
         }[];
       };
+      get_public_app_branding: { Args: { p_project_id: string }; Returns: Json };
       get_public_app_settings: { Args: { p_project_id: string }; Returns: Json };
       get_questions: {
         Args: { p_constituency_id?: string; p_election_id?: string; p_election_round?: number; p_project_id: string };

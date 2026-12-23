@@ -232,6 +232,14 @@ const NON_PROJECT_SCOPED_TABLES = {
  * the project is not open for voters, and the server's analytics memo asks it for the project a
  * request was stamped with. It takes the project as a required argument, so it is held to check 4.
  *
+ * `get_public_app_branding` returns the publisher name and logo one project stores and never a row.
+ * The adapter asks it when the caller can read no `app_settings` row. It takes the project as a
+ * required argument, so it is held to check 4.
+ *
+ * `effective_contestant_editing` returns one word, how far contestants may edit in the project as
+ * the database applies it. The adapter asks it with every settings read. It takes the project as a
+ * required argument, so it is held to check 4.
+ *
  * `project_admin_contact` is callable anonymously and returns only the project's explicit published
  * contact address, or nothing. It takes the project as a required argument, so it is held to check 4.
  *
@@ -431,6 +439,8 @@ const PROJECT_SCOPED_RPCS = {
   project_default_locale: 'requires p_project_id',
   project_locale_settings: 'requires p_project_id',
   get_public_app_settings: 'requires p_project_id',
+  get_public_app_branding: 'requires p_project_id',
+  effective_contestant_editing: 'requires p_project_id',
   project_admin_contact: 'requires p_project_id',
   project_for_host: 'scoped-by-identity: the host it is given; answers one project id or NULL and no row',
   file_support_ticket: 'requires p_project_id',

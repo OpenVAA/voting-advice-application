@@ -1,7 +1,6 @@
 import {
   bySortOrderThenId,
-  deriveTheme,
-  discardedSettingsPaths,
+  CONTESTANT_EDITING,
   dynamicSettings,
   fetchAllRows,
   getCustomDataBounds,
@@ -46,6 +45,7 @@ import type {
   Image,
   QuestionCategoryData
 } from '@openvaa/data';
+import type { Json } from '@openvaa/supabase-types';
 import type { DataProvider, DPReturnType } from '#lib/api/base/dataProvider.type.ts';
 import type { DPDataType } from '#lib/api/base/dataTypes.ts';
 import type {
@@ -252,9 +252,16 @@ export class SupabaseDataProvider extends supabaseAdapterMixin(UniversalAdapter)
    * Notification titles and contents are localized before return.
    *
    * The admin contact is the project's explicit published contact. A readable row holds it as its own `admin.email`, kept as stored, and an open project with no row has none. Only a closed project's answer asks `project_admin_contact`, in parallel with `get_public_app_settings`, and `admin` is then `{ email }`, that address alone. With no contact no `admin` member is added, so the static `admin.email` stays in force. A project admin's address is never placed here: the function answers only the explicit contact. A failed contact read, or an answer that is not an object with a string `email` that `StoredSettingsSchema`'s address schema accepts, is reported once, without the address, and leaves `admin` unset; it affects no other setting.
+   *
+   * `access.contestantEditing` is the one the database applies, not only the one stored: `effective_contestant_editing` is asked in parallel with the row, and when it answers `locked`, which it does for every project whose lifecycle status is not `active`, a readable row's answer and a closed project's both say `locked`, their other `access` members kept. A failed read is logged and leaves the stored value.
    */
   protected async _getAppSettings(options?: GetDataOptionsBase): Promise<DPDataType['appSettings']> {
-    const { data, error } = await this.scopedFrom('app_settings').select('settings').maybeSingle();
+    const [{ data, error }, editingLocked] = await Promise.all([
+      this.scopedFrom('app_settings').select('settings').maybeSingle(),
+      this.#readContestantEditingLocked()
+    ]);
+    // Laid over the stored `access` members of either answer below.
+    const appliedLock = editingLocked ? { contestantEditing: CONTESTANT_EDITING.Locked } : undefined;
 
     if (error) throw new Error(`getAppSettings: ${error.message}`);
 
@@ -288,7 +295,7 @@ export class SupabaseDataProvider extends supabaseAdapterMixin(UniversalAdapter)
         return {
           projectClosed: true,
           // The whole `access` object over the shipped defaults, so that every gate is stated in this answer itself.
-          access: { ...dynamicSettings.access, ...declared.access },
+          access: { ...dynamicSettings.access, ...declared.access, ...appliedLock },
           // The whole root over the shipped defaults for the same reason as `access`, with the two switches and the two modes the function answers.
           analytics: { ...dynamicSettings.analytics, ...holdAnalyticsSwitch(answered.analytics, declared.analytics) },
           // The whole root for the same reason as `access`. `questions` is the shipped one: the stored one is not read for this caller. A stored `servedEntityTypes` replaces the shipped one as a whole.
@@ -350,6 +357,7 @@ export class SupabaseDataProvider extends supabaseAdapterMixin(UniversalAdapter)
       stored.analytics
     );
     if (analytics) settings.analytics = analytics;
+    if (appliedLock) settings.access = { ...stored.access, ...appliedLock };
     const locale = options?.locale ?? this.locale;
 
     // Localize notification titles and contents.
@@ -371,6 +379,27 @@ export class SupabaseDataProvider extends supabaseAdapterMixin(UniversalAdapter)
 
     // reason: the declared type is wrong in two ways. `Partial<DynamicSettings>` is a shallow partial while the column is a deep partial merged over the shipped defaults, and the localisation above turns `notifications.*.title` and `.content` into plain strings where `NotificationData` declares `LocalizedString`. Aligning it would change a published app-wide contract, so the cast bridges the difference.
     return settings as DPDataType['appSettings'];
+  }
+
+  /**
+   * Read through `effective_contestant_editing` whether the database refuses this provider's project every contestant edit.
+   *
+   * Never rejects: a failed read is logged once, so it costs only the lock the stored settings do not state.
+   * @returns `true` when the database answers `locked`, `false` for any other answer and for a failed read.
+   */
+  async #readContestantEditingLocked(): Promise<boolean> {
+    try {
+      const { data, error } = await this.supabase.rpc('effective_contestant_editing', {
+        p_project_id: this.projectId
+      });
+      if (error) throw new Error(error.message);
+      return data === CONTESTANT_EDITING.Locked;
+    } catch (e) {
+      log.error('getAppSettings: the applied contestant editing could not be read', {
+        reason: e instanceof Error ? e.message : String(e)
+      });
+      return false;
+    }
   }
 
   /**
@@ -407,7 +436,9 @@ export class SupabaseDataProvider extends supabaseAdapterMixin(UniversalAdapter)
   /**
    * Fetch application customization from the `app_settings.customization` JSONB column.
    *
-   * The row is read with `maybeSingle`. A readable row is resolved by {@link resolveCustomization}. Zero rows asks `project_open_for_voters`, as {@link _getAppSettings} does: `true` returns `{}`; `false` reads the subset `get_public_app_settings` answers (the {@link PUBLIC_CUSTOMIZATION_KEYS}, nothing else) and resolves it the same way, so a caller who can read no settings row of a closed project, such as anon on its contestant and admin entry screens, still sees its branding and posters, and its link preview its share image. An RPC error, an answer that is not an object or a non-boolean openness throws. That path asks `project_open_for_voters` a second time per request, beside `_getAppSettings`; it serves only the entry screens of a closed project, so the call is not shared.
+   * The column is validated by {@link parseStoredCustomization}, which drops only the members the schema rejects. The application shape is then derived from the validated value: string fields, translation overrides and FAQ entries are localized, and storage image paths become absolute URLs.
+   *
+   * A caller who can read no settings row, such as an anonymous visitor of a closed project, gets the publisher name and logo alone, read through `get_public_app_branding` and derived the same way.
    */
   protected async _getAppCustomization(options?: GetAppCustomizationOptions): Promise<DPDataType['appCustomization']> {
     const { data, error } = await this.scopedFrom('app_settings').select('customization').maybeSingle();
@@ -433,7 +464,7 @@ export class SupabaseDataProvider extends supabaseAdapterMixin(UniversalAdapter)
    */
   protected resolveCustomization(raw: unknown, options?: GetAppCustomizationOptions): DPDataType['appCustomization'] {
     // The raw value is passed unchanged, so a `null` column parses as absent and emits no failure record.
-    const stored = parseStoredCustomization(raw);
+    const stored = parseStoredCustomization(data ? data.customization : await this.#readPublicBranding());
     const locale = options?.locale ?? this.locale;
     const context = { supabaseUrl: constants.PUBLIC_SUPABASE_URL, locale, defaultLocale: this.defaultLocale };
 
@@ -476,6 +507,21 @@ export class SupabaseDataProvider extends supabaseAdapterMixin(UniversalAdapter)
     }
 
     return result;
+  }
+
+  /**
+   * Read the publisher name and logo of this provider's project through `get_public_app_branding`, for a caller who cannot read the settings row.
+   * @returns The two members as stored, unvalidated, each left out when the project stores none.
+   * @throws When the RPC fails or answers something that is not an object.
+   */
+  async #readPublicBranding(): Promise<{ [key: string]: Json | undefined }> {
+    const { data, error } = await this.supabase.rpc('get_public_app_branding', { p_project_id: this.projectId });
+    if (error) throw new Error(`getAppCustomization: ${error.message}`);
+    if (!isPlainObject(data)) {
+      throw new Error('getAppCustomization: get_public_app_branding returned a non-object');
+    }
+    const { publisherName, publisherLogo } = data as { [key: string]: Json | undefined };
+    return { publisherName: publisherName ?? undefined, publisherLogo: publisherLogo ?? undefined };
   }
 
   /**

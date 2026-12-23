@@ -519,7 +519,7 @@ describe('SupabaseDataProvider', () => {
       const result = await provider.getAppSettings();
 
       expect(result).toEqual({});
-      expect(rpcNamesCalled()).toEqual(['project_open_for_voters']);
+      expect(rpcNamesCalled()).toEqual(['effective_contestant_editing', 'project_open_for_voters']);
     });
 
     describe('a closed project the caller can read no settings row of', () => {
@@ -528,8 +528,9 @@ describe('SupabaseDataProvider', () => {
 
         await provider.getAppSettings();
 
-        expect(mockSupabase.rpc).toHaveBeenCalledTimes(3);
+        expect(mockSupabase.rpc).toHaveBeenCalledTimes(4);
         expect(rpcNamesCalled()).toEqual([
+          'effective_contestant_editing',
           'project_open_for_voters',
           'get_public_app_settings',
           'project_admin_contact'
@@ -873,7 +874,89 @@ describe('SupabaseDataProvider', () => {
       const result = await provider.getAppSettings();
 
       expect(result).toEqual({ access: { contestantApp: true } });
-      expect(mockSupabase.rpc).not.toHaveBeenCalled();
+      expect(rpcNamesCalled()).toEqual(['effective_contestant_editing']);
+    });
+
+    describe('the contestant editing the database applies', () => {
+      /** Mock a readable settings row that stores `access.contestantEditing: 'open'` beside another gate. */
+      function mockReadableRow(): void {
+        mockSupabase._mockResponses['app_settings'] = {
+          data: {
+            settings: { access: { contestantApp: true, contestantEditing: 'open' }, matching: { minimumAnswers: 1 } }
+          },
+          error: null
+        };
+      }
+
+      /**
+       * Mock the answer of `effective_contestant_editing`.
+       * @param data - What the function answers.
+       * @param error - The RPC error, if any.
+       */
+      function mockApplied(data: unknown, error: unknown = null): void {
+        mockSupabase._mockRpcResponses['effective_contestant_editing'] = { data, error };
+      }
+
+      it("asks for the provider's own project", async () => {
+        mockReadableRow();
+
+        await provider.getAppSettings();
+
+        expect(mockSupabase.rpc).toHaveBeenCalledWith('effective_contestant_editing', {
+          p_project_id: TEST_PROJECT_ID
+        });
+      });
+
+      it('locks a readable row that stores `open`, and keeps its other members', async () => {
+        mockReadableRow();
+        mockApplied('locked');
+
+        await expect(provider.getAppSettings()).resolves.toEqual({
+          access: { contestantApp: true, contestantEditing: 'locked' },
+          matching: { minimumAnswers: 1 }
+        });
+      });
+
+      it('locks a readable row that stores no access member', async () => {
+        mockSupabase._mockResponses['app_settings'] = { data: { settings: {} }, error: null };
+        mockApplied('locked');
+
+        await expect(provider.getAppSettings()).resolves.toEqual({ access: { contestantEditing: 'locked' } });
+      });
+
+      it('locks the answer of a closed project over a stored `open`, and keeps the stored gate', async () => {
+        mockClosedProject({ ...NOTHING_DECLARED, access: { contestantApp: false, contestantEditing: 'open' } });
+        mockApplied('locked');
+
+        const result = await provider.getAppSettings();
+
+        expect(result.projectClosed).toBe(true);
+        expect(result.access).toEqual({
+          ...dynamicSettings.access,
+          contestantApp: false,
+          contestantEditing: 'locked'
+        });
+      });
+
+      it('leaves the stored value where the database answers another word', async () => {
+        mockReadableRow();
+        mockApplied('open');
+
+        const result = await provider.getAppSettings();
+
+        expect(result.access).toEqual({ contestantApp: true, contestantEditing: 'open' });
+      });
+
+      it('reports a failed read once and leaves the stored value', async () => {
+        mockReadableRow();
+        mockApplied(null, { message: 'editing-boom' });
+
+        const { result, records } = await withCapturedLogs(() => provider.getAppSettings());
+
+        expect(result.access).toEqual({ contestantApp: true, contestantEditing: 'open' });
+        expect(records).toHaveLength(1);
+        expect(records[0].severityText).toBe('ERROR');
+      });
     });
 
     it('returns a stored contestant editing of a readable row, with nothing reported', async () => {
@@ -1496,14 +1579,63 @@ describe('SupabaseDataProvider', () => {
       expect(result.contestantAppFAQ?.[0].answer).toBe('Nain');
     });
 
-    it('returns an empty customization for an open project with no readable row, asking no second RPC', async () => {
-      mockSupabase._mockResponses['app_settings'] = { data: null, error: null };
-      mockSupabase._mockRpcResponses['project_open_for_voters'] = { data: true, error: null };
+    describe('when the caller can read no settings row', () => {
+      /**
+       * Mock zero settings rows and the answer of `get_public_app_branding`.
+       * @param data - What the function answers.
+       * @param error - The RPC error, if any.
+       */
+      function mockBranding(data: unknown, error: unknown = null): void {
+        mockSupabase._mockResponses['app_settings'] = { data: null, error: null };
+        mockSupabase._mockRpcResponses['get_public_app_branding'] = { data, error };
+      }
 
-      const result = await provider.getAppCustomization();
+      it("answers the publisher name and logo of the provider's own project, localized and with public URLs", async () => {
+        mockBranding({
+          publisherName: { en: 'Publisher EN', fi: 'Publisher FI' },
+          publisherLogo: { path: 'proj/logo.png', pathDark: 'proj/logo-dark.png' }
+        });
 
-      expect(result).toEqual({});
-      expect(rpcNamesCalled()).toEqual(['project_open_for_voters']);
+        const result = await provider.getAppCustomization({ locale: 'fi' });
+
+        expect(result.publisherName).toBe('Publisher FI');
+        expect(result.publisherLogo?.url).toBe(
+          'http://localhost:54321/storage/v1/object/public/public-assets/proj/logo.png'
+        );
+        expect(result.publisherLogo?.urlDark).toBe(
+          'http://localhost:54321/storage/v1/object/public/public-assets/proj/logo-dark.png'
+        );
+        expect(mockSupabase.rpc.mock.calls).toEqual([['get_public_app_branding', { p_project_id: TEST_PROJECT_ID }]]);
+      });
+
+      it('answers an empty customization, with nothing reported, when the project stores neither', async () => {
+        mockBranding({ publisherName: null, publisherLogo: null });
+
+        const { result, records } = await withCapturedLogs(() => provider.getAppCustomization());
+
+        expect(result).toEqual({});
+        expect(records).toHaveLength(0);
+      });
+
+      it('throws a getAppCustomization error when the branding RPC fails', async () => {
+        mockBranding(null, { message: 'branding-boom' });
+
+        await expect(provider.getAppCustomization()).rejects.toThrow('getAppCustomization: branding-boom');
+      });
+
+      it('throws when the branding RPC answers something that is not an object', async () => {
+        mockBranding(null);
+
+        await expect(provider.getAppCustomization()).rejects.toThrow('non-object');
+      });
+    });
+
+    it('asks no branding when the caller can read the settings row', async () => {
+      mockSupabase._mockResponses['app_settings'] = { data: { customization: {} }, error: null };
+
+      await provider.getAppCustomization();
+
+      expect(mockSupabase.rpc).not.toHaveBeenCalled();
     });
 
     it('returns empty object if customization column is empty/null', async () => {

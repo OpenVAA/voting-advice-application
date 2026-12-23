@@ -1,10 +1,10 @@
--- 38-get-public-app-settings.test.sql: what get_public_app_settings answers, to whom, and what it never returns
+-- 38-get-public-app-settings.test.sql: what get_public_app_settings and get_public_app_branding answer, to whom, and what they never return
 --
--- WHAT IS PINNED. The function is an anon-executable SECURITY DEFINER endpoint that reads public.app_settings past row-level security, so this file pins its whole surface: the two EXECUTE rights the frontend adapter depends on, the definer shape with an empty search_path, that no API role can execute the validity helper it asks, the seven stored values, each returned as stored when its shape is one the frontend accepts, the exact key set at every level of its answer, the one all-null answer it gives when there is nothing to tell, that a value of a shape the frontend refuses is answered without its content, and that the table itself stays unreadable to anon while the function answers.
+-- WHAT IS PINNED. The function is an anon-executable SECURITY DEFINER endpoint that reads public.app_settings past row-level security, so this file pins its whole surface: the two EXECUTE rights the frontend adapter depends on, the definer shape with an empty search_path, that no API role can execute the validity helper it asks, the seven stored values, each returned as stored when its shape is one the frontend accepts, the exact key set at every level of its answer, the one all-null answer it gives when there is nothing to tell, that a value of a shape the frontend refuses is answered without its content, and that the table itself stays unreadable to anon while the function answers. Section 7 pins get_public_app_branding, the publisher name and logo of `customization`, in the same way.
 --
 -- WHY EVERY ASSERTION BELOW IS NON-VACUOUS. The closed project B's row is written here with two more `access` gates, a `contestantApp.questions` member, `analytics.platform` and `analytics.provider` members and an unrelated root beside the seven values, so each key-set assertion has something to leak and fails if the function copies a member it must not. The stored served entity types are out of canonical order and a list of modes carries a repeat, so an answer equal to them proves the values are returned as stored and not normalised. The zero count of app_settings rows is measured on the same row the function has just answered from, so the row exists and only the policy hides it. The three all-null answers are compared with one literal after the function has returned non-null values for the same project, so the literal is not what every call returns.
 --
--- Depends on: 00-helpers.test.sql (create_test_data, test_id, set_test_user, reset_role, test_seed_fixture_grants); schema/106-app-settings.sql (get_public_app_settings, its explicit GRANT and private.contestant_app_served_entity_types_valid).
+-- Depends on: 00-helpers.test.sql (create_test_data, test_id, set_test_user, reset_role, test_seed_fixture_grants); schema/106-app-settings.sql (get_public_app_settings, get_public_app_branding, their explicit GRANTs and private.contestant_app_served_entity_types_valid).
 BEGIN;
 
 SET
@@ -15,7 +15,7 @@ SET
 DROP TABLE IF EXISTS __tcache__;
 
 SELECT
-  plan (35);
+  plan (42);
 
 SELECT
   create_test_data ();
@@ -773,6 +773,118 @@ SELECT
     get_public_app_settings ('0badc0de-0000-4000-8000-000000000038'::uuid),
     '{"access": {"contestantApp": null, "contestantEditing": null}, "analytics": {"trackEvents": null, "enabled": null, "consentMode": null, "visitIdMode": null}, "contestantApp": {"servedEntityTypes": null}}'::jsonb,
     'an id that names no project answers the same all-null object as a project with no settings row'
+  );
+
+-- =====================================================================
+-- Section 7: get_public_app_branding, the publisher name and logo
+-- =====================================================================
+-- Project B has no settings row here, so the null answers below are compared with the stored ones of the same project.
+SELECT
+  is (
+    get_public_app_branding (test_id ('project_b')),
+    '{"publisherName": null, "publisherLogo": null}'::jsonb,
+    'BRANDING: a project with no settings row answers two nulls'
+  );
+
+SELECT
+  reset_role ();
+
+SELECT
+  ok (
+    has_function_privilege(
+      'anon',
+      'public.get_public_app_branding(uuid)',
+      'EXECUTE'
+    )
+    AND has_function_privilege(
+      'authenticated',
+      'public.get_public_app_branding(uuid)',
+      'EXECUTE'
+    ),
+    'BRANDING: anon and authenticated can EXECUTE get_public_app_branding'
+  );
+
+SELECT
+  ok (
+    (
+      SELECT
+        p.prosecdef
+        AND p.proconfig = ARRAY['search_path=""']
+      FROM
+        pg_proc p
+      WHERE
+        p.oid = 'public.get_public_app_branding(uuid)'::regprocedure
+    ),
+    'BRANDING: get_public_app_branding is SECURITY DEFINER with an empty search_path and no other setting'
+  );
+
+INSERT INTO
+  app_settings (project_id, settings, customization)
+VALUES
+  (
+    test_id ('project_b'),
+    '{"theme": "dark"}'::jsonb,
+    '{
+      "publisherName": {"en": "Publisher B", "fi": "Julkaisija B"},
+      "publisherLogo": {"path": "brand/logo.png", "pathDark": "brand/logo-dark.png", "alt": "Logo B"},
+      "poster": {"path": "brand/poster.png"},
+      "contestantPoster": {"path": "brand/contestant-poster.png"},
+      "translationOverrides": {"dynamic.appName": {"en": "App B"}},
+      "contestantAppFAQ": [{"question": {"en": "Q"}, "answer": {"en": "A"}}]
+    }'::jsonb
+  );
+
+SELECT
+  set_test_user ('anon');
+
+SELECT
+  is (
+    get_public_app_branding (test_id ('project_b')),
+    '{"publisherName": {"en": "Publisher B", "fi": "Julkaisija B"}, "publisherLogo": {"path": "brand/logo.png", "pathDark": "brand/logo-dark.png", "alt": "Logo B"}}'::jsonb,
+    'BRANDING: anon reads the publisher name and logo of the closed project B as stored, and no other member of its customization'
+  );
+
+SELECT
+  is (
+    get_public_app_branding ('0badc0de-0000-4000-8000-000000000038'::uuid),
+    '{"publisherName": null, "publisherLogo": null}'::jsonb,
+    'BRANDING: an id that names no project answers the two nulls of a project with no settings row'
+  );
+
+SELECT
+  reset_role ();
+
+SELECT
+  set_test_user (
+    'authenticated',
+    'cccccccc-cccc-cccc-cccc-0000000000e1',
+    '[]'::jsonb
+  );
+
+SELECT
+  is (
+    get_public_app_branding (test_id ('project_b')) #>> '{publisherLogo,path}',
+    'brand/logo.png',
+    'BRANDING: a signed-in caller with no grants reads the logo of the closed project B'
+  );
+
+SELECT
+  reset_role ();
+
+UPDATE app_settings
+SET
+  customization = '{"poster": {"path": "brand/poster.png"}}'::jsonb
+WHERE
+  project_id = test_id ('project_b');
+
+SELECT
+  set_test_user ('anon');
+
+SELECT
+  is (
+    get_public_app_branding (test_id ('project_b')),
+    '{"publisherName": null, "publisherLogo": null}'::jsonb,
+    'BRANDING: a project that stores neither member answers the same two nulls'
   );
 
 SELECT
