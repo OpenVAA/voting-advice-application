@@ -1,4 +1,5 @@
 import type { HTMLFieldsetAttributes } from 'svelte/elements';
+import type { FormStatus } from '#lib/admin/components/formActions/index.ts';
 import type { SubmitFunction } from '$app/forms';
 import type { BrandingPartnerLogoSummary } from '../brandingAction.type';
 
@@ -23,6 +24,10 @@ export type PartnerLogoFormProps = HTMLFieldsetAttributes & {
    * The id of the visible box that says why the partner logos cannot be saved. While given, Save is blocked and described by that box.
    */
   blockedReasonId?: string;
+  /**
+   * The outcome of the latest save or image removal, shown above Save. The caller announces it from a live region of its own.
+   */
+  status?: FormStatus;
   /**
    * The enhance callback of the form's save and removal forms.
    */

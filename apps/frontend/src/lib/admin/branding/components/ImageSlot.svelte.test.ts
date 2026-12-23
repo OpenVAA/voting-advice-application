@@ -95,6 +95,15 @@ function saveForm(action = '?/saveImage'): HTMLFormElement {
   return form;
 }
 
+/** The Save of the slot, which stands outside its form and submits it. */
+function saveButton(): HTMLButtonElement {
+  const [save] = [...saveForm().elements].filter(
+    (element): element is HTMLButtonElement => element instanceof HTMLButtonElement && element.type === 'submit'
+  );
+  if (!save) throw new Error('The save form has no Save');
+  return save;
+}
+
 function posted(action = '?/saveImage'): Record<string, string> {
   return Object.fromEntries(
     [...new FormData(saveForm(action))]
@@ -275,9 +284,20 @@ describe('the logo slot', () => {
 });
 
 describe('Save', () => {
+  it('shows the outcome of the latest save in the sticky row that ends the slot, not as a live region', () => {
+    render('favicon', EMPTY, { status: { message: 'Saved.' } });
+    const row = saveButton().closest('[role="group"]')!;
+    expect(row).toBe(target.querySelector('fieldset')!.lastElementChild);
+    expect(row.classList).toContain('sticky');
+    const status = target.querySelector('[data-testid="branding-image-status-favicon"]')!;
+    expect(row.contains(status)).toBe(true);
+    expect(textOf(status)).toContain('Saved.');
+    expect(status.hasAttribute('aria-live')).toBe(false);
+  });
+
   it('names the slot and is blocked by a given reason', () => {
     render('favicon', EMPTY, { blockedReasonId: 'invalid-stored' });
-    const save = saveForm().querySelector<HTMLButtonElement>('button[type="submit"]')!;
+    const save = saveButton();
     expect(textOf(save)).toContain(`${KEY}.save`);
     expect(save.getAttribute('aria-disabled')).toBe('true');
     expect(save.getAttribute('aria-describedby')).toContain('invalid-stored');

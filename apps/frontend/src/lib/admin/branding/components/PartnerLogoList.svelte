@@ -16,6 +16,7 @@ The branding editor's partner logos, in their order: each entry with its light a
 - `submitting`: the form being submitted, as the page names it.
 - `blockedReasonId`: the id of the box saying why the partner logos cannot be saved.
 - `submit`: the enhance callback of every form.
+- `statusOf`: the outcome of the latest save or action of a partner logo, by its id or `new`, shown in its open form or under its buttons. The caller announces it.
 - `max`: the most partner logos a project may have.
 - Any valid attributes of a `<div>` element.
 
@@ -28,6 +29,7 @@ The branding editor's partner logos, in their order: each entry with its light a
 
 <script lang="ts">
   import { tick } from 'svelte';
+  import { StatusBanner } from '#lib/admin/components/statusBanner/index.ts';
   import { Button } from '#lib/components/button/index.ts';
   import { ButtonWithConfirmation } from '#lib/components/buttonWithConfirmation/index.ts';
   import { getAppContext } from '#lib/contexts/app/index.ts';
@@ -39,7 +41,8 @@ The branding editor's partner logos, in their order: each entry with its light a
   /** The new entry's key among the open forms. */
   const NEW = 'new';
 
-  let { entries, version, submitting, blockedReasonId, submit, max, ...restProps }: PartnerLogoListProps = $props();
+  let { entries, version, submitting, blockedReasonId, submit, statusOf, max, ...restProps }: PartnerLogoListProps =
+    $props();
 
   // `t` is a stable reference; `locale` is a reactive accessor and is read as `ctx.locale`.
   const ctx = getAppContext();
@@ -116,6 +119,7 @@ The branding editor's partner logos, in their order: each entry with its light a
       {#each entries as entry, index (entry.id)}
         {@const position = index + 1}
         {@const alt = altOf(entry.alt)}
+        {@const status = statusOf?.(entry.id)}
         <li class="gap-md flex flex-col" data-testid="branding-partner-logo" data-partner-id={entry.id}>
           {#if editing === entry.id}
             <PartnerLogoForm
@@ -125,6 +129,7 @@ The branding editor's partner logos, in their order: each entry with its light a
               pending={submitting === `savePartnerLogo:${entry.id}`}
               {blockedReasonId}
               {submit}
+              {status}
               onCancel={close}
               tabindex={-1}
               data-partner-form={entry.id} />
@@ -183,6 +188,19 @@ The branding editor's partner logos, in their order: each entry with its light a
                 <input type="hidden" name="expectedVersion" value={version ?? ''} />
               </form>
             </div>
+            {#if status}
+              <StatusBanner
+                mode="static"
+                dismissible
+                tone={status.tone ?? 'success'}
+                message={status.message}
+                dismissKey={status.key ?? status}
+                focusAfterDismiss={() =>
+                  root?.querySelector<HTMLElement>(
+                    `[data-partner-id="${entry.id}"] [data-testid="branding-partner-logo-edit"]`
+                  )}
+                data-testid="branding-partner-logo-status" />
+            {/if}
           {/if}
         </li>
       {/each}
@@ -195,6 +213,7 @@ The branding editor's partner logos, in their order: each entry with its light a
       pending={submitting === `savePartnerLogo:${NEW}`}
       {blockedReasonId}
       {submit}
+      status={statusOf?.(NEW)}
       onCancel={close}
       tabindex={-1}
       data-partner-form={NEW} />

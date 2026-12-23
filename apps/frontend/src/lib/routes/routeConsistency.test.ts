@@ -440,27 +440,22 @@ describe('C5 — every gated application subtree has a row in the gate table (D1
     }
   );
 
-  it('the admin row bounces with the same error message the admin protected layout redirects with', () => {
+  it('the admin row bounces to the same address as the admin protected layout: the login page, with no error message', () => {
     const adminGate = APP_GATES.find((gate) => gate.whenUnauthenticatedInProtectedGroup.route === 'AdminAppLogin');
     expect(
       adminGate,
       'No row of APP_GATES names the admin login route, so the admin application has no gate row at all and the check below has nothing to compare.'
     ).toBeDefined();
     if (!adminGate) return;
-    const { errorMessage } = adminGate.whenUnauthenticatedInProtectedGroup.params({ redirectTo: '' });
     expect(
-      errorMessage,
-      'The admin gate row emits no error message. The admin login page renders a specific error state for an unauthenticated bounce, and a bounce without the value renders a different page than the one this application has always shown.'
-    ).toBeTruthy();
+      adminGate.whenUnauthenticatedInProtectedGroup.params({ redirectTo: '' }),
+      'The admin gate row puts a parameter on the login address. A visitor who has not tried to sign in is shown no error.'
+    ).toEqual({});
 
     const layoutSource = fs.readFileSync(ADMIN_PROTECTED_LAYOUT_FILE, 'utf8');
     expect(
-      layoutSource.includes('AdminAppLogin'),
-      `${ADMIN_PROTECTED_LAYOUT_FILE} does not mention AdminAppLogin, so it is not the file this check believes it is reading and the assertion below would pass or fail for the wrong reason. This is the non-vacuity half: the layout is expected to build its own bounce from that route key.`
-    ).toBe(true);
-    expect(
-      layoutSource.includes(`errorMessage: '${errorMessage}'`),
-      `The admin gate row bounces an unauthenticated caller to the admin login page with errorMessage '${errorMessage}', and ${ADMIN_PROTECTED_LAYOUT_FILE} does not redirect with that value. The hook now bounces one layer earlier than the layout does, so the two must agree or an unauthenticated admin request starts rendering a different login page state than it rendered before the hook gained this row. Change one to match the other, deliberately.`
+      layoutSource.includes("return redirect(307, buildRoute({ route: 'AdminAppLogin', locale: lang }));"),
+      `${ADMIN_PROTECTED_LAYOUT_FILE} does not bounce a request without a session to the bare login address. The hook bounces one layer earlier than the layout does, so the two must agree. Change one to match the other, deliberately.`
     ).toBe(true);
   });
 });

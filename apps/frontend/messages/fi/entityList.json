@@ -3,7 +3,8 @@
     "controls": {
       "noFilterResults": "Suodattimilla ei löytynyt yhtään tulosta. Koeta muuttaa niitä.",
       "noSearchResults": "Haulla ei löytynyt yhtään tulosta. Koeta muuttaa sitä.",
-      "searchPlaceholder": "Etsi nimellä",
+      "searchLabel": "Etsi nimellä",
+      "searchPlaceholder": "Etsi",
       "showingNumResults": [
         {
           "declarations": ["input numShown"],

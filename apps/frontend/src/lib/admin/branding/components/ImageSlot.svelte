@@ -7,6 +7,7 @@ One image slot of the branding editor (the logo, the favicon, one of the three a
 - The inputs belong to the save form through their `form` attribute, so the removal controls, which are not part of it, sit beside them without submitting it.
 - The dark input is disabled until the slot has a light image, stored or chosen.
 - Removing the light image removes the dark one too, and its confirmation says so.
+- The slot ends in the kit's save row, `FormActions`: Save and the outcome of the slot's latest save or removal stay in view at the bottom of the window while the slot is on screen.
 - Save stays in the Tab order while `blockedReasonId` is given, described by that box; pressing it then moves focus to the box.
 
 ### Properties
@@ -17,6 +18,7 @@ One image slot of the branding editor (the logo, the favicon, one of the three a
 - `version`: the settings row's version, posted as `expectedVersion`.
 - `blockedReasonId`: the id of the box saying why this group cannot be saved.
 - `submit`: the enhance callback of the slot's forms.
+- `status`: the outcome of the latest save or removal, shown above Save, as `FormActions` takes it. The caller announces it.
 - `note`: a note shown before the inputs and describing the slot. Default: `undefined`
 - Any valid attributes of a `<fieldset>` element.
 
@@ -34,7 +36,7 @@ One image slot of the branding editor (the logo, the favicon, one of the three a
 
 <script lang="ts">
   import { staticSettings } from '@openvaa/app-shared';
-  import { Button } from '#lib/components/button/index.ts';
+  import { FormActions } from '#lib/admin/components/formActions/index.ts';
   import { ButtonWithConfirmation } from '#lib/components/buttonWithConfirmation/index.ts';
   import { Input } from '#lib/components/input/index.ts';
   import { getAppContext } from '#lib/contexts/app/index.ts';
@@ -47,7 +49,8 @@ One image slot of the branding editor (the logo, the favicon, one of the three a
 
   type Variant = 'light' | 'dark';
 
-  let { imageSlot, current, pending, version, blockedReasonId, submit, note, ...restProps }: ImageSlotProps = $props();
+  let { imageSlot, current, pending, version, blockedReasonId, submit, note, status, ...restProps }: ImageSlotProps =
+    $props();
 
   // `t` is a stable reference; `locale` is a reactive accessor and is read as `ctx.locale`.
   const ctx = getAppContext();
@@ -186,20 +189,10 @@ One image slot of the branding editor (the logo, the favicon, one of the three a
     enctype="multipart/form-data"
     use:enhance={submit}
     aria-busy={pending || undefined}
+    class="hidden"
     data-testid="branding-image-form-{imageSlot}">
     <input type="hidden" name="slot" value={imageSlot} />
     <input type="hidden" name="expectedVersion" value={version ?? ''} />
-    <Button
-      type="submit"
-      variant="main"
-      color="primary"
-      icon={null}
-      text={t('adminApp.branding.images.save', { slot: slotName })}
-      loading={pending}
-      disabled={!!blockedReasonId}
-      disabledReasonId={blockedReasonId}
-      onDisabledPress={handleBlockedSave}
-      data-testid="branding-image-save-{imageSlot}" />
   </form>
 
   {#each ['light', 'dark'] as const as variant (variant)}
@@ -210,4 +203,16 @@ One image slot of the branding editor (the logo, the favicon, one of the three a
       <input type="hidden" name="expectedVersion" value={version ?? ''} />
     </form>
   {/each}
+
+  <FormActions
+    submitLabel={t('adminApp.branding.images.save', { slot: slotName })}
+    form={formId}
+    {pending}
+    submitDisabled={!!blockedReasonId}
+    submitDisabledReasonId={blockedReasonId}
+    onDisabledPress={handleBlockedSave}
+    {status}
+    statusLive={false}
+    submitTestId="branding-image-save-{imageSlot}"
+    statusTestId="branding-image-status-{imageSlot}" />
 </fieldset>

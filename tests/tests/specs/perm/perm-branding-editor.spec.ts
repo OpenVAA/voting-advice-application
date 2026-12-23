@@ -304,7 +304,7 @@ async function signInAndOpenEditor(page: Page, persona: Persona): Promise<void> 
   await openEditor(page);
 }
 
-/** The editor's status line. */
+/** The editor's live region, which announces each save's notice or refusal. */
 function statusLine(page: Page): Locator {
   return page.getByTestId(testIds.admin.branding.status);
 }
@@ -649,7 +649,7 @@ async function arrangeOnePartnerLogo(others: StoredCustomization = {}): Promise<
 async function scanOpenPartnerForm(page: Page, testInfo: TestInfo, label: string): Promise<void> {
   await openEditor(page);
   await page.getByTestId(PARTNER_IDS.edit).click();
-  await expect(page.getByTestId(PARTNER_IDS.form)).toBeVisible();
+  await expect(page.getByTestId(PARTNER_IDS.save)).toBeVisible();
   await assertAxeScan(page, EDITOR_SCAN, testInfo, label);
 }
 

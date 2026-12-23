@@ -68,7 +68,7 @@ The frontpage of the app for voters. Below the links to Info and About it lists 
   </p>
 
   {#if voterCtx.appSettings.frontPage.showSteps}
-    <IntroSteps class="mt-lg mx-auto" data-testid="voter-home-steps" />
+    <IntroSteps class="my-lg mx-auto" data-testid="voter-home-steps" />
   {/if}
 
   <a href={getRoute.current('Info')} class="btn btn-ghost w-full max-w-md" data-testid="voter-home-info-link"

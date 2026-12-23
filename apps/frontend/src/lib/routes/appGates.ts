@@ -126,7 +126,7 @@ const CONTESTANT_GATE: AppGate = Object.freeze({
 /**
  * The Admin App's gate, whose redirect pair is the admin protected layout's own unauthenticated bounce.
  *
- * The layout's bounce is `redirect(307, buildRoute({ route: 'AdminAppLogin', locale, errorMessage: 'loginFailed' }))`. This row is that pair, so an unauthenticated admin request stops at the hook and lands on the login page state the layout's bounce leads to.
+ * The layout's bounce is `redirect(307, buildRoute({ route: 'AdminAppLogin', locale }))`. This row is that pair, so an unauthenticated admin request stops at the hook and lands on the login page, which shows no error: nobody has tried to sign in.
  */
 const ADMIN_GATE: AppGate = Object.freeze({
   name: 'Admin App',
@@ -140,7 +140,7 @@ const ADMIN_GATE: AppGate = Object.freeze({
   whenUnauthenticatedInProtectedGroup: Object.freeze({
     status: 307,
     route: 'AdminAppLogin',
-    params: () => ({ errorMessage: 'loginFailed' })
+    params: () => ({})
   })
 });
 

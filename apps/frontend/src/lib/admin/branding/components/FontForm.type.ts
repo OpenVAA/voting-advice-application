@@ -1,4 +1,5 @@
 import type { SvelteHTMLElements } from 'svelte/elements';
+import type { FormStatus } from '#lib/admin/components/formActions/index.ts';
 import type { SubmitFunction } from '$app/forms';
 import type { BrandingFontSummary } from '../brandingAction.type';
 
@@ -19,6 +20,10 @@ export type FontFormProps = SvelteHTMLElements['form'] & {
    * The id of the visible box that says why this group cannot be saved. While given, Save is blocked and described by that box.
    */
   blockedReasonId?: string;
+  /**
+   * The outcome of the latest save, shown above Save. The caller announces it from a live region of its own.
+   */
+  status?: FormStatus;
   /**
    * The enhance callback of the form.
    */

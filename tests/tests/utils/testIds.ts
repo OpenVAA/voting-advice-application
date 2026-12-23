@@ -421,7 +421,7 @@ export const testIds = {
       container: 'admin-set-password-gate'
     },
     branding: {
-      // The branding page's polite status banner, which announces each save's notice or refusal.
+      // The branding page's polite live region, visually hidden, which announces each save's notice or refusal. A visible copy stands above the Save it concerns.
       status: 'branding-status',
       // The Colours group's section, rendered once the editor's data has loaded.
       colours: 'branding-colours',
@@ -455,7 +455,7 @@ export const testIds = {
         removeConfirm: 'branding-partner-logo-remove-confirm',
         // Add a partner logo, below the list; disabled at the limit.
         add: 'branding-partner-logo-add',
-        // The open form's save `<form>` and its Save and Cancel buttons.
+        // The open form's save `<form>`, which is not visible, and its Save and Cancel buttons.
         form: 'branding-partner-logo-form',
         save: 'branding-partner-logo-save',
         cancel: 'branding-partner-logo-cancel',

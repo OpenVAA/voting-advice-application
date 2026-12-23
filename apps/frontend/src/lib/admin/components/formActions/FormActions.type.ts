@@ -25,6 +25,10 @@ export type FormActionsProps = SvelteHTMLElements['div'] &
      */
     submitId?: string;
     /**
+     * The id of an element describing Save in every state, such as a summary of what is checked before the save. The reason Save is disabled is named before it.
+     */
+    submitDescribedBy?: string;
+    /**
      * Whether the save is running: Save shows loading and Cancel is disabled. @default false
      */
     pending?: boolean;
