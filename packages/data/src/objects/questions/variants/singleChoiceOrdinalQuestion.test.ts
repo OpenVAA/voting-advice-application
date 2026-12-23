@@ -1,6 +1,12 @@
 import crypto from 'crypto';
 import { expect, test } from 'vitest';
-import { COORDINATE, MISSING_VALUE, QUESTION_TYPE, SingleChoiceOrdinalQuestion } from '../../../internal';
+import {
+  COORDINATE,
+  MISSING_VALUE,
+  ordinalScaleIssues,
+  QUESTION_TYPE,
+  SingleChoiceOrdinalQuestion
+} from '../../../internal';
 import { getTestData, getTestDataRoot, LIKERT_5_CHOICES } from '../../../testUtils';
 
 const root = getTestDataRoot();
@@ -46,4 +52,9 @@ test('Should throw if value range is invalid', () => {
     }))
   };
   expect(() => new SingleChoiceOrdinalQuestion({ data, root }), 'Choices with zero range').toThrow();
+});
+
+test('ordinalScaleIssues refuses a scale whose values are all the same', () => {
+  expect(ordinalScaleIssues([2, 2, 2])).toEqual([{ code: 'zeroRange' }]);
+  expect(ordinalScaleIssues([1, 2, 2])).toEqual([]);
 });

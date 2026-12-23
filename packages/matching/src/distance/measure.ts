@@ -20,7 +20,7 @@ export function measureDistance(params: {
  * Measure the distance between to positions in a `MatchingSpace` and possible subspaces. The process follows these steps:
  * 1. Impute values for missing values if necessary.
  * 2. Measure the distances using the provided distance metric in the global space and all subspaces.
- * NB. The reference position `reference` is treated differently from `target` when dealing with missing values. Thus, switching them will in general yield a different result.
+ * NB. The reference position `reference` is treated differently from `target` when dealing with missing values. Thus, switching them will in general yield a different result. A missing coordinate in `reference` throws an error, because only `target`'s missing values are imputed.
  * @param reference - The reference position to measure against.
  * @param target - The other position
  * @param options - See the `DistanceMeasurementOptions` type
@@ -58,7 +58,7 @@ export function measureDistance({
   const global = options.metric({
     a: reference,
     b: imputed,
-    allowMissing: options.allowMissingReference
+    allowMissing: false
   });
   if (!subspaces) return global;
   return {
@@ -68,7 +68,7 @@ export function measureDistance({
         a: reference,
         b: imputed,
         space: s,
-        allowMissing: options.allowMissingReference
+        allowMissing: false
       })
     )
   };

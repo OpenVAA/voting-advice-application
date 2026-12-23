@@ -1,0 +1,14 @@
+# Data API
+
+> See also the online doc [Data API and adapters](https://openvaa.org/developers-guide/frontend/data-api-and-adapters) (or [locally](</apps/docs/src/routes/(content)/developers-guide/frontend/data-api-and-adapters/+page.md>))
+
+This directory contains the Data API implementation for the OpenVAA frontend, including:
+
+- Data providers for reading public data
+- Feedback writers for submitting feedback
+- Data writers for authenticated data operations
+- The Supabase adapter, in `adapters/supabase/`, for all data access
+
+The four modules at the root of this directory -- `dataProvider.ts`, `dataWriter.ts`, `adminWriter.ts` and `feedbackWriter.ts` -- are the only supported way in. Each exports a FACTORY (`createDataProvider`, `createDataWriter`, `createAdminWriter`, `createFeedbackWriter`) that takes a named `AdapterSource` and returns a fresh adapter for ONE request. There is no module-scope adapter instance to reach for.
+
+See the documentation for detailed information on how the Data API works and how to use it.
