@@ -87,11 +87,11 @@ const inFlightHandle: Handle = async ({ event, resolve }) => {
 /**
  * Supabase session handler.
  * Creates a per-request server client and attaches it, with `safeGetSession`, to `event.locals`. `safeGetSession` verifies each access token once per request, so the gate below and the route loaders can all call it. Its memo is dropped once the response is resolved, so a caller that holds `locals` longer verifies afresh.
- * Reads the session from the request's cookies before resolving. A session whose `expires_at` has passed is refreshed by that read, and the refresh writes its cookies before the response is generated, whatever the route and whether or not its loads read the session. A request with no session cookie makes no auth request. The read is `getSession()`, not `safeGetSession`, so no request pays for a verification here. A read that fails is logged at `warn` and the request continues signed out.
+ * Reads the session from the request's cookies before resolving. A session whose `expires_at` has passed is refreshed by that read, and the refresh writes its cookies before the response is generated, whatever the route and whether or not its loads read the session. A response a later handler returns without resolving the request, such as a bare refusal, is given those cookies here. A request with no session cookie makes no auth request. The read is `getSession()`, not `safeGetSession`, so no request pays for a verification here. A read that fails is logged at `warn` and the request continues signed out.
  * Runs before the other application handlers so every later handler can use `event.locals.supabase`.
  */
 export const supabaseHandle: Handle = async ({ event, resolve }) => {
-  const supabase = createSupabaseServerClient(event);
+  const { client: supabase, appendWrittenCookies } = createSupabaseServerClient(event);
 
   const { safeGetSession, endRequest } = createSafeGetSession(supabase);
   event.locals.supabase = supabase;
@@ -104,11 +104,13 @@ export const supabaseHandle: Handle = async ({ event, resolve }) => {
   }
 
   try {
-    return await resolve(event, {
+    const response = await resolve(event, {
       filterSerializedResponseHeaders(name) {
         return name === 'content-range' || name === 'x-supabase-api-version';
       }
     });
+    appendWrittenCookies(response);
+    return response;
   } finally {
     endRequest();
   }

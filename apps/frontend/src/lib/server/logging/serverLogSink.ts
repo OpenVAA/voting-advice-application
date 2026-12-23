@@ -8,7 +8,7 @@ import type { LogRecord } from '@openvaa/app-shared';
  * A logger sink that writes one JSON line per record, with `attributes.project` set to the project of the request being served, when there is one. A record that already names a project keeps it.
  *
  * @param deps.write - Writes one line, given with its trailing newline, and the record's level (the process's error stream for warn and above, its output stream otherwise).
- * @param deps.projectOf - The project of the request in scope, or undefined outside a request or for a request with none. A throw is read as undefined.
+ * @param deps.projectOf - The project of the request in scope, or undefined outside a request or for a request with none. It must not throw.
  * @returns The sink.
  */
 export function createServerLogSink(deps: {
@@ -17,7 +17,7 @@ export function createServerLogSink(deps: {
 }): (record: LogRecord) => void {
   const { write, projectOf } = deps;
   return (record) => {
-    const project = safeProject(projectOf);
+    const project = projectOf();
     const named =
       project === undefined || record.attributes?.project !== undefined
         ? record
@@ -35,19 +35,6 @@ export function requestProject(): string | undefined {
   try {
     const projectId = getRequestEvent().locals.projectId;
     return typeof projectId === 'string' ? projectId : undefined;
-  } catch {
-    return undefined;
-  }
-}
-
-/**
- * Read the project, answering undefined when the reader throws.
- *
- * @param projectOf - The reader.
- */
-function safeProject(projectOf: () => string | undefined): string | undefined {
-  try {
-    return projectOf();
   } catch {
     return undefined;
   }

@@ -8,7 +8,8 @@
  */
 
 import { env as privateEnv } from '#lib/server/privateEnv.ts';
-import { normaliseHost } from '#lib/server/project/hostName.ts';
+import { isBareHost, normaliseHost } from '#lib/server/project/hostName.ts';
+import { isUnset } from '#lib/server/startup/isUnset.ts';
 import { normaliseProjectId, projectIdProblem } from '#lib/utils/projectId.ts';
 import { env as publicEnv } from '#lib/utils/publicEnv.ts';
 import type { StartupEnv } from '#lib/server/startup/requiredEnv.ts';
@@ -39,8 +40,8 @@ const DEPLOYMENT_HOSTS_MESSAGE =
   'DEPLOYMENT_HOSTS is required when PROJECT_RESOLUTION is `host`: set it to the comma-separated host names that belong to no project, ' +
   'each a bare host name with no scheme, path, wildcard, whitespace or IPv6 literal.';
 
-/** Characters a deployment host never contains: a path or scheme separator, a wildcard, an IPv6 literal's brackets or whitespace. */
-const MALFORMED_HOST_CHARACTERS = /[/*[\]\s]/;
+/** The shape of a `DEPLOYMENT_HOSTS` entry: a host with at most a port. */
+const HOST_WITH_OPTIONAL_PORT = /^[^:]+(:\d+)?$/;
 
 /**
  * Read the project-resolution configuration from an environment. It reads nothing but its argument and never throws.
@@ -92,21 +93,18 @@ export function centralHostOf(config: Extract<ProjectResolutionConfig, { mode: '
  * @returns The names of the variables at fault, never a value.
  */
 export function projectResolutionStartupProblems(env: StartupEnv): Array<string> {
+  const resolution = readProjectResolution(env);
+  const faults = resolution.mode === 'unusable' ? [...resolution.variables] : [];
   const mode = readMode(env);
-  if (mode === 'single') {
-    return [
-      ...(projectIdProblem(env.PUBLIC_PROJECT_ID) ? ['PUBLIC_PROJECT_ID'] : []),
-      ...(isUnset(env.ORIGIN) ? ['ORIGIN'] : [])
-    ];
-  }
+  if (mode === 'single') return [...faults, ...(isUnset(env.ORIGIN) ? ['ORIGIN'] : [])];
   if (mode === 'host') {
     return [
       ...(isUnset(env.HOST_HEADER) ? ['HOST_HEADER'] : []),
       ...(isUnset(env.ORIGIN) ? [] : ['ORIGIN']),
-      ...(readDeploymentHosts(env.DEPLOYMENT_HOSTS) ? [] : ['DEPLOYMENT_HOSTS'])
+      ...faults
     ];
   }
-  return ['PROJECT_RESOLUTION'];
+  return faults;
 }
 
 /**
@@ -134,9 +132,8 @@ function readDeploymentHosts(raw: unknown): ReadonlySet<string> | undefined {
   if (entries.length === 0) return undefined;
   const hosts = new Set<string>();
   for (const entry of entries) {
-    if (MALFORMED_HOST_CHARACTERS.test(entry)) return undefined;
     const host = normaliseHost(entry);
-    if (host === '') return undefined;
+    if (!HOST_WITH_OPTIONAL_PORT.test(entry) || !isBareHost(host)) return undefined;
     hosts.add(host);
   }
   return hosts;
@@ -150,13 +147,4 @@ function readDeploymentHosts(raw: unknown): ReadonlySet<string> | undefined {
  */
 function unusable(variable: string, message: string): ProjectResolutionUnusable {
   return { mode: 'unusable', variables: [variable], message };
-}
-
-/**
- * Whether a raw environment value counts as unset: not a string, or nothing but whitespace.
- * @param raw - The raw value.
- * @returns `true` when unset.
- */
-function isUnset(raw: unknown): boolean {
-  return typeof raw !== 'string' || raw.trim() === '';
 }

@@ -4,11 +4,12 @@
  * @vitest-environment node
  */
 
+import { isRedirect } from '@sveltejs/kit';
 import { describe, expect, it, vi } from 'vitest';
 import { ADMIN_GRANTS, CONTESTANT_GRANTS } from '#lib/auth/index.ts';
 import { createNamedProjectHandle, landingPath } from './namedProjectHandle';
 import type { UserProject } from '@openvaa/app-shared';
-import type { RequestEvent } from '@sveltejs/kit';
+import type { Redirect, RequestEvent } from '@sveltejs/kit';
 import type { GrantClaim } from '#lib/auth/index.ts';
 import type { HostClass } from './projectResolutionHandle';
 import type { ProjectResolutionConfig } from './resolution';
@@ -68,7 +69,7 @@ type Request = {
   acceptedGrants?: Parameters<typeof createNamedProjectHandle>[0]['acceptedGrants'];
 };
 
-/** Run the handle on one request, recording the reads and what `resolve` saw. */
+/** Run the handle on one request, recording the reads, what `resolve` saw and the redirect it threw, if any. */
 async function run({
   config = HOST,
   routeId = PROTECTED_ROUTE,
@@ -103,8 +104,23 @@ async function run({
     seenProjectId = e.locals.projectId;
     return new Response('page');
   });
-  const response = await handle({ event, resolve });
-  return { response, resolve, readGrants, listCallerProjects, safeGetSession, seenProjectId: () => seenProjectId };
+  let response = new Response();
+  let redirected: Redirect | undefined;
+  try {
+    response = await handle({ event, resolve });
+  } catch (error) {
+    if (!isRedirect(error)) throw error;
+    redirected = error;
+  }
+  return {
+    response,
+    redirected,
+    resolve,
+    readGrants,
+    listCallerProjects,
+    safeGetSession,
+    seenProjectId: () => seenProjectId
+  };
 }
 
 describe('the named-project handle in host mode', () => {
@@ -150,16 +166,15 @@ describe('the named-project handle in host mode', () => {
       project(PROJECT_A, 'Alpha', 'project', 'admin'),
       project(PROJECT_E, 'Aardvark', 'entity', 'editor')
     ];
-    const { response, resolve } = await run({ projects });
-    expect(response.status).toBe(303);
-    expect(response.headers.get('location')).toBe(`/admin/${PROJECT_A}/questions`);
+    const { redirected, resolve } = await run({ projects });
+    expect(redirected).toMatchObject({ status: 303, location: `/admin/${PROJECT_A}/questions` });
     expect(resolve).not.toHaveBeenCalled();
   });
 
   it('keeps the requested page and search string when it lands', async () => {
     const projects = [project(PROJECT_A, 'Alpha', 'project', 'admin')];
-    const { response } = await run({ projects, pathname: '/admin/ext/overview', search: '?x=1' });
-    expect(response.headers.get('location')).toBe(`/admin/${PROJECT_A}/ext/overview?x=1`);
+    const { redirected } = await run({ projects, pathname: '/admin/ext/overview', search: '?x=1' });
+    expect(redirected?.location).toBe(`/admin/${PROJECT_A}/ext/overview?x=1`);
   });
 
   it('prefers a project that is not archived', async () => {
@@ -167,8 +182,8 @@ describe('the named-project handle in host mode', () => {
       project(PROJECT_A, 'Alpha', 'project', 'admin', 'archived'),
       project(PROJECT_B, 'Beta', 'project', 'admin')
     ];
-    const { response } = await run({ projects });
-    expect(response.headers.get('location')).toBe(`/admin/${PROJECT_B}/questions`);
+    const { redirected } = await run({ projects });
+    expect(redirected?.location).toBe(`/admin/${PROJECT_B}/questions`);
   });
 
   it('lands on an archived project when no other is admitted', async () => {
@@ -176,19 +191,19 @@ describe('the named-project handle in host mode', () => {
       project(PROJECT_A, 'Alpha', 'project', 'admin', 'archived'),
       project(PROJECT_B, 'Beta', 'entity', 'editor')
     ];
-    const { response } = await run({ projects });
-    expect(response.headers.get('location')).toBe(`/admin/${PROJECT_A}/questions`);
+    const { redirected } = await run({ projects });
+    expect(redirected?.location).toBe(`/admin/${PROJECT_A}/questions`);
   });
 
   it('orders projects of the same name by id', async () => {
     const projects = [project(PROJECT_B, 'Same', 'project', 'admin'), project(PROJECT_A, 'Same', 'global', 'admin')];
-    const { response } = await run({ projects });
-    expect(response.headers.get('location')).toBe(`/admin/${PROJECT_A}/questions`);
+    const { redirected } = await run({ projects });
+    expect(redirected?.location).toBe(`/admin/${PROJECT_A}/questions`);
   });
 
   it('does not loop: the landing target, naming a project the caller administers, resolves', async () => {
     const first = await run({ projects: [project(PROJECT_A, 'Alpha', 'project', 'admin')] });
-    const location = first.response.headers.get('location')!;
+    const location = first.redirected!.location;
     const second = await run({ pathname: location, project: location.split('/')[2] });
     expect(second.resolve).toHaveBeenCalledTimes(1);
     expect(second.seenProjectId()).toBe(PROJECT_A);

@@ -8,3 +8,12 @@
 export function normaliseHost(raw: string): string {
   return raw.trim().toLowerCase().split(':', 1)[0].replace(/\.+$/, '');
 }
+
+/**
+ * Whether a value is a host name and nothing else, so that an origin built on it has that host.
+ * @param host - The value.
+ * @returns `true` for a normalised host name with no port, path, user or scheme.
+ */
+export function isBareHost(host: string): boolean {
+  return /^[a-z0-9.-]+$/.test(host) && normaliseHost(host) === host;
+}

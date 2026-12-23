@@ -6,6 +6,7 @@
  * It runs after the session handler, so `locals.safeGetSession` exists, and before `projectLocalesHandle` and the Paraglide handle, so the locales follow the named project.
  */
 
+import { redirect } from '@sveltejs/kit';
 import { ADMIN_GRANTS, hasAnyGrant } from '#lib/auth/index.ts';
 import { localePrefixOf } from '#lib/i18n/routing.ts';
 import { isProtectedRoute, routeHosts, safeRedirectTarget } from '#lib/routes/index.ts';
@@ -41,7 +42,7 @@ export type NamedProjectHandleDeps = {
  * In `host` mode, on a deployment host and for a route whose hosts have an `acceptedGrants` entry:
  * - a named project with no session is left unset, so the app gate redirects to the login page;
  * - a named project whose grant read fails answers 503, and one the caller's grants do not reach answers a bare 404, as a project that does not exist does;
- * - a protected route naming no project redirects (303) a signed-in caller to the same page of their first accepted project, by name and then id, preferring one that is not archived; with none the request continues and the protected layout refuses it.
+ * - a protected route naming no project redirects (303) a signed-in caller to the same page of their first accepted project, by name and then id, preferring one that is not archived; with none the request continues and the protected layout refuses it. The redirect is thrown, so that SvelteKit adds the session cookies refreshed earlier in the request.
  *
  * @param deps - The configuration, the accepted grants and the two reads.
  * @returns The handle.
@@ -83,10 +84,7 @@ export function createNamedProjectHandle({
     if (!projects) return refuse(503);
     const landing = firstAcceptedProject(projects, accepted);
     if (!landing) return resolve(event);
-    return new Response(null, {
-      status: 303,
-      headers: { location: landingPath(event.url.pathname, event.url.search, landing) }
-    });
+    redirect(303, landingPath(event.url.pathname, event.url.search, landing));
   };
 }
 

@@ -88,7 +88,9 @@ describe('readProjectResolution', () => {
     ['a wildcard', '*.x'],
     ['whitespace inside an entry', 'admin vaalit'],
     ['an IPv6 literal', '[::1]'],
-    ['nothing before a port', ':443']
+    ['nothing before a port', ':443'],
+    ['a user before the host', 'user@admin.x'],
+    ['a query after the host', 'admin.x?y']
   ])('answers unusable naming DEPLOYMENT_HOSTS in host mode when it is %s', (_label, hosts) => {
     const resolution = readProjectResolution({ PROJECT_RESOLUTION: 'host', DEPLOYMENT_HOSTS: hosts });
     expect(resolution).toMatchObject({ mode: 'unusable', variables: ['DEPLOYMENT_HOSTS'] });

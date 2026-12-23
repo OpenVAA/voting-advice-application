@@ -73,14 +73,6 @@ describe('createServerLogSink', () => {
     expect(JSON.parse(lines[0].line).err).toEqual({ type: 'Error', message: 'boom', stack: 'at x' });
   });
 
-  it('writes the line without a project when the project cannot be read', () => {
-    const { sink, lines } = recordingSink(() => {
-      throw new Error('no request');
-    });
-    sink(record(50, { route: 'active' }));
-    expect(JSON.parse(lines[0].line).attributes).toEqual({ route: 'active' });
-  });
-
   it('names each of two interleaved requests with its own project', async () => {
     const scope = new AsyncLocalStorage<string>();
     const { sink, lines } = recordingSink(() => scope.getStore());

@@ -7,7 +7,7 @@
 import { log } from '@openvaa/app-shared';
 import { redirect } from '@sveltejs/kit';
 import { buildRoute } from '#lib/routes/index.ts';
-import { normaliseHost } from '#lib/server/project/hostName.ts';
+import { isBareHost } from '#lib/server/project/hostName.ts';
 import { centralHostOf, projectResolution } from '#lib/server/project/resolution.ts';
 import type { AdminAppHost } from '#lib/auth/index.ts';
 import type { RouteOptions } from '#lib/routes/index.ts';
@@ -79,13 +79,4 @@ export async function contestantAppOrigin(
     return null;
   }
   return untrack(() => siblingOrigin(url, host));
-}
-
-/**
- * Whether a value is a host name and nothing else, so that an origin built on it has that host.
- * @param host - The value.
- * @returns `true` for a normalised host name with no port, path, user or scheme.
- */
-function isBareHost(host: string): boolean {
-  return /^[a-z0-9.-]+$/.test(host) && normaliseHost(host) === host;
 }

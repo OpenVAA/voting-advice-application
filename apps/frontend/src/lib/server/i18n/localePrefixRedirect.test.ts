@@ -4,9 +4,10 @@
  * @vitest-environment node
  */
 
+import { isRedirect } from '@sveltejs/kit';
 import { describe, expect, it, vi } from 'vitest';
 import { localePrefixRedirectHandle } from './localePrefixRedirect';
-import type { RequestEvent } from '@sveltejs/kit';
+import type { Redirect, RequestEvent } from '@sveltejs/kit';
 
 function eventFor(
   path: string,
@@ -21,12 +22,26 @@ function eventFor(
   } as unknown as RequestEvent;
 }
 
-async function locationOf(event: RequestEvent): Promise<string | null | undefined> {
-  const resolve = vi.fn().mockResolvedValue(new Response('ok'));
-  const response = await localePrefixRedirectHandle({ event, resolve });
-  if (resolve.mock.calls.length) return undefined;
-  expect(response.status).toBe(307);
-  return response.headers.get('Location');
+/** The redirect the handle throws, or `undefined` when it resolves the request. */
+async function redirectOf(
+  event: RequestEvent,
+  resolve = vi.fn().mockResolvedValue(new Response('ok'))
+): Promise<Redirect | undefined> {
+  try {
+    await localePrefixRedirectHandle({ event, resolve });
+  } catch (error) {
+    if (!isRedirect(error)) throw error;
+    expect(resolve).not.toHaveBeenCalled();
+    return error;
+  }
+  expect(resolve).toHaveBeenCalledTimes(1);
+  return undefined;
+}
+
+async function locationOf(event: RequestEvent): Promise<string | undefined> {
+  const thrown = await redirectOf(event);
+  if (thrown) expect(thrown.status).toBe(307);
+  return thrown?.location;
 }
 
 describe('localePrefixRedirectHandle under a Finnish default offering fi and en', () => {
@@ -46,7 +61,8 @@ describe('localePrefixRedirectHandle under a Finnish default offering fi and en'
     ['GET', '/'],
     ['GET', '/finland'],
     ['POST', '/sv/x'],
-    ['POST', '/fi/contestant/login']
+    ['POST', '/fi/contestant/login'],
+    ['GET', '/fi/%ZZ']
   ])('resolves %s %s', async (method, path) => {
     expect(await locationOf(eventFor(path, method))).toBeUndefined();
   });
@@ -62,9 +78,8 @@ describe('localePrefixRedirectHandle under an English default offering every loc
 
   it('answers 307 to the unprefixed address without resolving the request', async () => {
     const resolve = vi.fn();
-    const response = await localePrefixRedirectHandle({ event: eventFor('/en/x?y=1', 'GET', english), resolve });
-    expect(response.status).toBe(307);
-    expect(response.headers.get('Location')).toBe('/x?y=1');
+    const thrown = await redirectOf(eventFor('/en/x?y=1', 'GET', english), resolve);
+    expect(thrown).toMatchObject({ status: 307, location: '/x?y=1' });
     expect(resolve).not.toHaveBeenCalled();
   });
 

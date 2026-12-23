@@ -1,5 +1,6 @@
 import { analyticsStartupProblems } from '#lib/server/analytics/config.ts';
 import { projectResolutionStartupProblems } from '#lib/server/project/resolution.ts';
+import { isUnset } from '#lib/server/startup/isUnset.ts';
 import { isPrivilegedKey } from '#lib/utils/privilegedKey.ts';
 
 /** The environment a start-up rule reads: variable names mapped to their raw values. */
@@ -66,15 +67,4 @@ export function publishableKeyStartupProblems(env: StartupEnv): Array<string> {
 export function identityProviderStartupProblems(env: StartupEnv): Array<string> {
   if (isUnset(env.PUBLIC_IDENTITY_PROVIDER_CLIENT_ID)) return [];
   return isUnset(env.IDENTITY_CALLBACK_SERVER_SECRET) ? ['IDENTITY_CALLBACK_SERVER_SECRET'] : [];
-}
-
-/**
- * Whether a raw environment value counts as unset. An empty or whitespace-only value does, because the application's own readers turn an unset variable into `''`.
- *
- * @param raw - The raw value, typed `unknown` because the process environment can hand over a non-string.
- * @returns `true` when the value is not a string or holds nothing but whitespace.
- */
-function isUnset(raw: unknown): boolean {
-  // `typeof`, not a nullish check: a non-string reaching `.trim()` would throw.
-  return typeof raw !== 'string' || raw.trim() === '';
 }
