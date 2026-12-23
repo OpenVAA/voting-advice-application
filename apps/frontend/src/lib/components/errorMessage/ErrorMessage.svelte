@@ -35,6 +35,6 @@
 
 <StatusMessage kind="error" data-testid="error-message" {...restProps} {inline} message={effectiveMessage}>
   {#snippet content()}
-    <div class="text-center">{@html sanitizeHtml(t('error.content'))}</div>
+    <div class="text-center [&_a]:underline">{@html sanitizeHtml(t('error.content'))}</div>
   {/snippet}
 </StatusMessage>

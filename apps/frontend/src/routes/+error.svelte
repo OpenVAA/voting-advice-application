@@ -32,7 +32,7 @@
       </figure>
     {/snippet}
 
-    <div class="text-center">{@html sanitizeHtml(description)}</div>
+    <div class="text-center [&_a]:underline">{@html sanitizeHtml(description)}</div>
 
     <details bind:open={supportOpen} class="mt-lg w-full" data-testid="error-support">
       <summary class="cursor-pointer text-center font-bold">{t('support.contactSupport')}</summary>

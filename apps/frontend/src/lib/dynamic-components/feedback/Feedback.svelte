@@ -254,7 +254,8 @@ The description has a visible label, a limit of 4,000 characters and a counter o
     {#if variant !== 'compact' && appSettings.admin.email}
       <p class="text-center">
         {t('feedback.emailIntro')}
-        <a href={getEmailUrl({ subject: emailSubject, to: appSettings.admin.email }).href}>{appSettings.admin.email}</a
+        <a href={getEmailUrl({ subject: emailSubject, to: appSettings.admin.email }).href} class="underline"
+          >{appSettings.admin.email}</a
         >.
       </p>
     {/if}
