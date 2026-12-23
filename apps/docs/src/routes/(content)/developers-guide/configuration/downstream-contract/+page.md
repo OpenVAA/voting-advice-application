@@ -91,7 +91,7 @@ New files go under `instance/static/ext/` and are served at `/ext/…`, beside e
 A downstream imports upstream code from two modules only:
 
 - **`$extension`** (client-safe): `t`; the types `AdminExtensionPageProps`, `ProjectSelectionProps`, `ProjectChoice`, `AdminNavEntry`, `ExtensionMessageKey`, `AdminColumn` and `IconName`; and the components `AdminPage`, `AdminTable`, `Pagination`, `StatusBanner`, `EmptyState`, `FormField`, `AdminDialog`, `ConfirmDialog`, `Button`, `Input`, `Select`, `Icon` and `Loading`, each with its `*Props` type.
-- **`$extension-server`** (server-only, by its place under `lib/server/`): `createAdminWriter` and the `AdminWriter` it returns, `listCallerProjects`, `adminFormAction`, `badInput`, `forbidden` and `internalError`, and the outcome types `UserProjectsOutcome`, `PendingTasksAcrossOutcome`, `PendingTasksAcrossQuery` and `AdminActionFailure`.
+- **`$extension-server`** (server-only, by its place under `lib/server/`): `createAdminWriter` and the `AdminWriter` it returns, `listCallerProjects`, `setProjectLocalesAndRefresh`, `adminFormAction`, `badInput`, `forbidden` and `internalError`, and the outcome types `UserProjectsOutcome`, `SetProjectLocalesOutcome`, `PendingTasksAcrossOutcome`, `PendingTasksAcrossQuery` and `AdminActionFailure`.
 
 Besides those two, a downstream file may import only the framework: `svelte`, `svelte/*`, `$app/*` and `@sveltejs/kit`. No other upstream module is a supported import. A downstream cannot add a package, because it cannot edit `package.json`.
 
@@ -265,10 +265,12 @@ module $extension-server export createAdminWriter: (source: AdapterSource) => Su
 module $extension-server export forbidden: () => ActionFailure<{ type: "error"; error: string; }>
 module $extension-server export internalError: (logPrefix: string, call: string) => ActionFailure<{ type: "error"; error: string; }>
 module $extension-server export listCallerProjects: (source: { locals: { supabase: SupabaseClient<SupabaseDatabase>; }; }) => Promise<UserProjectsOutcome>
+module $extension-server export setProjectLocalesAndRefresh: (writer: Pick<ReturnType<typeof createAdminWriter>, "setProjectLocales">, projectId: string, locales: ReadonlyArray<string> | null, defaultLocale: string, source?: Pick<ProjectLocalesSource, "forget">) => Promise<SetProjectLocalesOutcome>
 module $extension-server export type AdminActionFailure: AdminActionFailure
 module $extension-server export type AdminWriter: SupabaseAdminWriter
 module $extension-server export type PendingTasksAcrossOutcome: PendingTasksAcrossOutcome
 module $extension-server export type PendingTasksAcrossQuery: PendingTasksAcrossQuery
+module $extension-server export type SetProjectLocalesOutcome: SetProjectLocalesOutcome
 module $extension-server export type UserProjectsOutcome: UserProjectsOutcome
 props AdminDialogProps inherits: AriaAttributes, DOMAttributes, HTMLAttributes, HTMLDialogAttributes
 props AdminDialogProps.actions?: Snippet<[]> | undefined

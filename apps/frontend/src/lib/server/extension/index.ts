@@ -9,8 +9,11 @@ export {
   listCallerProjects,
   type PendingTasksAcrossOutcome,
   type PendingTasksAcrossQuery,
+  type SetProjectLocalesOutcome,
   type UserProjectsOutcome
 } from '#lib/api/adminWriter.ts';
+/** The write of a project's offered locales that this server's next request already reads. */
+export { setProjectLocalesAndRefresh } from '#lib/server/i18n/setProjectLocales.ts';
 /** The gated Admin App form action and its refusal body. */
 export { type AdminActionFailure, adminFormAction } from '#lib/server/admin/requireAdminAction.ts';
 /** The failures an Admin App form action answers. */
