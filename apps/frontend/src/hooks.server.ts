@@ -17,7 +17,7 @@ import {
 import { analyticsConfigProblems } from '#lib/server/analytics/env.ts';
 import { bodySizeHandle } from '#lib/server/http/bodySizeHandle.ts';
 import { localePrefixRedirectHandle } from '#lib/server/i18n/localePrefixRedirect.ts';
-import { createProjectLocalesReader, projectLocales, projectLocalesHandle } from '#lib/server/i18n/projectLocales.ts';
+import { projectLocales, projectLocalesHandle } from '#lib/server/i18n/projectLocales.ts';
 import { registerServerProjectStrategy } from '#lib/server/i18n/serverStrategy.ts';
 import { createServerLogSink, requestProject } from '#lib/server/logging/serverLogSink.ts';
 import { env as privateEnv } from '#lib/server/privateEnv.ts';
@@ -246,5 +246,5 @@ export const init: ServerInit = async () => {
   registerShutdownExit();
   const resolution = projectResolution();
   if (resolution.mode !== 'single') return;
-  await projectLocales.resolve(createProjectLocalesReader(resolution.pinnedProjectId));
+  await projectLocales.resolve(resolution.pinnedProjectId);
 };

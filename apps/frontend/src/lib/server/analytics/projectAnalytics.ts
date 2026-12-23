@@ -1,13 +1,11 @@
 /**
  * The server's memo of each project's stored analytics settings: the project's switch and its consent and visit-id modes, as `get_public_app_settings` answers them.
  *
- * One process may serve requests of several projects, so every piece of the memo's state is held per project, keyed by the project each request was stamped with: one project's value, age or pending read is never answered to another.
- *
- * A project's settings are read at most once per window. The first call for a project waits for its first read up to a bound, later calls answer the cached value at once and refresh it in the background, and a failed refresh keeps the last good value. Each read is itself bounded and aborted when it overruns, and after a failed read the project is not read again until a short backoff has passed.
+ * The entries, the background refresh and the bounds are those of `createProjectMemo`; this module gives it the read and the windows.
  */
-import { log } from '@openvaa/app-shared';
 import { createDataProvider, createSupabaseAnonClient, reportPublicAnalyticsRefusal } from '#lib/api/dataProvider.ts';
 import { withSignal } from '#lib/server/http/withSignal.ts';
+import { createProjectMemo } from '#lib/server/memo/projectMemo.ts';
 import type { ProjectAnalyticsSettings } from '#lib/analytics/effectiveProjection.ts';
 import type { ParseIssue } from '#lib/api/dataProvider.ts';
 
@@ -52,20 +50,6 @@ export interface ProjectAnalyticsSourceOptions {
   retryBackoffMs?: number;
 }
 
-/** The memo's state of one project. */
-interface Entry {
-  /** The last value read for the project. */
-  value?: ProjectAnalyticsSettings;
-  /** When the last successful read settled. */
-  fetchedAt: number;
-  /** The project's pending read, shared by every caller that asks while it runs. */
-  inFlight?: Promise<void>;
-  /** Whether the last read failed, so a run of failures is logged once. */
-  failing: boolean;
-  /** When the last failed read settled. */
-  failedAt: number;
-}
-
 /**
  * Create a project-keyed memo of the projects' stored analytics settings.
  * @param options - The read, the clock, the window and the first read's bound.
@@ -79,78 +63,16 @@ export function createProjectAnalyticsSource({
   readTimeoutMs = DEFAULT_READ_TIMEOUT_MS,
   retryBackoffMs = DEFAULT_RETRY_BACKOFF_MS
 }: ProjectAnalyticsSourceOptions): ProjectAnalyticsSource {
-  const entries = new Map<string, Entry>();
-
-  function entryOf(project: string): Entry {
-    let entry = entries.get(project);
-    if (!entry) {
-      entry = { fetchedAt: Number.NEGATIVE_INFINITY, failing: false, failedAt: Number.NEGATIVE_INFINITY };
-      entries.set(project, entry);
-    }
-    return entry;
-  }
-
-  /**
-   * Read one project's settings, rejecting once the read has run for `readTimeoutMs` and aborting its signal then.
-   * @param project - The project to read.
-   * @returns The read's answer.
-   */
-  function boundedRead(project: string): Promise<ProjectAnalyticsSettings> {
-    const controller = new AbortController();
-    let timer: ReturnType<typeof setTimeout> | undefined;
-    const overrun = new Promise<never>((_resolve, reject) => {
-      timer = setTimeout(() => {
-        controller.abort();
-        reject(new Error(`the read did not settle within ${readTimeoutMs} ms`));
-      }, readTimeoutMs);
-    });
-    return Promise.race([Promise.resolve().then(() => read(project, controller.signal)), overrun]).finally(() =>
-      clearTimeout(timer)
-    );
-  }
-
-  function refresh(project: string, entry: Entry): Promise<void> {
-    entry.inFlight ??= boundedRead(project)
-      .then((value) => {
-        entry.value = value;
-        entry.fetchedAt = now();
-        entry.failing = false;
-      })
-      .catch((e: unknown) => {
-        if (!entry.failing)
-          log.warn(`Reading the analytics settings of project ${project} failed; keeping the last known value`, {
-            err: e
-          });
-        entry.failing = true;
-        entry.failedAt = now();
-      })
-      .finally(() => {
-        entry.inFlight = undefined;
-      });
-    return entry.inFlight;
-  }
-
-  async function firstRead(project: string, entry: Entry): Promise<void> {
-    let timer: ReturnType<typeof setTimeout> | undefined;
-    const timeout = new Promise<void>((resolve) => {
-      timer = setTimeout(resolve, firstReadTimeoutMs);
-    });
-    try {
-      await Promise.race([refresh(project, entry), timeout]);
-    } finally {
-      clearTimeout(timer);
-    }
-  }
-
-  return {
-    async settingsFor(project) {
-      const entry = entryOf(project);
-      if (entry.failing && now() - entry.failedAt < retryBackoffMs) return entry.value;
-      if (entry.fetchedAt === Number.NEGATIVE_INFINITY) await firstRead(project, entry);
-      else if (now() - entry.fetchedAt >= maxAgeMs) void refresh(project, entry);
-      return entry.value;
-    }
-  };
+  const memo = createProjectMemo({
+    read,
+    now,
+    maxAgeMs,
+    firstReadTimeoutMs,
+    readTimeoutMs,
+    retryBackoffMs,
+    failureMessage: 'Reading the analytics settings of a project failed; keeping the last known value'
+  });
+  return { settingsFor: (project) => memo.get(project) };
 }
 
 /**

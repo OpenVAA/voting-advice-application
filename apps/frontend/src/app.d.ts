@@ -22,6 +22,8 @@ declare global {
       defaultLocale: string;
       /** The locales the request's project offers, in pool order, set by the locale handle; the whole pool while they are unknown. */
       locales: ReadonlyArray<string>;
+      /** Whether `defaultLocale` and `locales` are the request's own routing, set by the locale handle; `false` while the project's locales could not be read and the fallback stands in for them. */
+      localesKnown: boolean;
       /** The project this request is served for, set by the project-resolution handle; `undefined` on a deployment host until a project is named, and on a hostless route in host mode. */
       projectId: string | undefined;
       /** How the request's host was classified. */

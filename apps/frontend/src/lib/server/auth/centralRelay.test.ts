@@ -13,6 +13,10 @@ import type { OidcStateClaims } from './oidcState';
 
 const PROJECT = '0b4f6a1e-2c3d-4e5f-8a9b-0c1d2e3f4a5b';
 const OTHER_PROJECT = '7c8d9e0f-1a2b-4c3d-8e4f-5a6b7c8d9e0f';
+/** The lookup's answer for a host that serves {@link PROJECT}. */
+const SERVES_PROJECT: HostProjectAnswer = { type: 'project', projectId: PROJECT };
+/** The lookup's answer for a host that serves {@link OTHER_PROJECT}. */
+const SERVES_OTHER: HostProjectAnswer = { type: 'project', projectId: OTHER_PROJECT };
 const CENTRAL = 'https://admin.zone';
 const DEPLOYMENT_HOSTS: ReadonlySet<string> = new Set(['admin.zone']);
 const STATE = 'the-state';
@@ -26,7 +30,7 @@ function claims(origin: string, projectId = PROJECT): OidcStateClaims {
 function input({
   query = `code=C&state=${STATE}`,
   verified = { ok: true, claims: claims('https://t1.zone'), expired: false },
-  answer = PROJECT,
+  answer = SERVES_PROJECT,
   requestOrigin = CENTRAL
 }: {
   query?: string;
@@ -108,7 +112,7 @@ describe('decideCentralRelay', () => {
     );
 
     it('an unreadable host lookup, 503 host-lookup', async () => {
-      expect(await decideCentralRelay(input({ answer: 'unavailable' }))).toEqual({
+      expect(await decideCentralRelay(input({ answer: { type: 'unavailable' } }))).toEqual({
         kind: 'refuse',
         status: 503,
         reason: 'host-lookup',
@@ -118,7 +122,7 @@ describe('decideCentralRelay', () => {
     });
 
     it('a host that serves no project, 400 host-project', async () => {
-      expect(await decideCentralRelay(input({ answer: null }))).toEqual({
+      expect(await decideCentralRelay(input({ answer: { type: 'none' } }))).toEqual({
         kind: 'refuse',
         status: 400,
         reason: 'host-project',
@@ -128,7 +132,7 @@ describe('decideCentralRelay', () => {
     });
 
     it('a host that serves another project, 400 host-project', async () => {
-      expect(await decideCentralRelay(input({ answer: OTHER_PROJECT }))).toMatchObject({
+      expect(await decideCentralRelay(input({ answer: SERVES_OTHER }))).toMatchObject({
         kind: 'refuse',
         status: 400,
         reason: 'host-project'
@@ -222,8 +226,8 @@ describe('decideCentralRelay', () => {
     });
 
     it.each<[string, HostProjectAnswer]>([
-      ['another project', OTHER_PROJECT],
-      ['no project', null]
+      ['another project', SERVES_OTHER],
+      ['no project', { type: 'none' }]
     ])('host-project off: a host that serves %s relays', async (_label, answer) => {
       const relayInput = input({ answer });
       expect(await decideCentralRelay(relayInput)).toMatchObject({ kind: 'refuse', reason: 'host-project' });
@@ -234,7 +238,7 @@ describe('decideCentralRelay', () => {
     });
 
     it('host-lookup off: an unreadable lookup is refused 400 by host-project instead of 503, so the redirect stays closed', async () => {
-      const relayInput = input({ answer: 'unavailable' });
+      const relayInput = input({ answer: { type: 'unavailable' } });
       expect(await decideCentralRelay(relayInput)).toMatchObject({
         kind: 'refuse',
         status: 503,

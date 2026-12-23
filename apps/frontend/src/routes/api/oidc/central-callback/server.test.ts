@@ -39,6 +39,8 @@ vi.mock('#lib/server/auth/oidcState.ts', async (importOriginal) => {
 
 const SECRET = 'test-server-secret';
 const PROJECT = '0b4f6a1e-2c3d-4e5f-8a9b-0c1d2e3f4a5b';
+/** The lookup's answer for a host that serves {@link PROJECT}. */
+const SERVES_PROJECT: HostProjectAnswer = { type: 'project', projectId: PROJECT };
 const HOST_MODE: ProjectResolutionConfig = { mode: 'host', deploymentHosts: new Set(['admin.zone']) };
 const SINGLE_MODE: ProjectResolutionConfig = { mode: 'single', pinnedProjectId: PROJECT };
 
@@ -75,7 +77,7 @@ beforeEach(() => {
   resolution.current = HOST_MODE;
   mockServerConstants.IDENTITY_CALLBACK_SERVER_SECRET = SECRET;
   resolve.mockReset();
-  resolve.mockImplementation(async (): Promise<HostProjectAnswer> => PROJECT);
+  resolve.mockImplementation(async (): Promise<HostProjectAnswer> => SERVES_PROJECT);
   vi.mocked(verifyOidcState).mockClear();
   info = vi.spyOn(log, 'info').mockImplementation(() => undefined);
   warn = vi.spyOn(log, 'warn').mockImplementation(() => undefined);
@@ -158,18 +160,18 @@ describe('GET /api/oidc/central-callback', () => {
         400,
         'signature',
         () => stateFor('https://t1.zone', 'another-secret'),
-        PROJECT
+        SERVES_PROJECT
       ],
-      ['an origin on another port', 400, 'origin-shape', () => stateFor('https://t1.zone:8443'), PROJECT],
+      ['an origin on another port', 400, 'origin-shape', () => stateFor('https://t1.zone:8443'), SERVES_PROJECT],
       [
         'the deployment host as the return host',
         400,
         'not-deployment-host',
         () => stateFor('https://admin.zone'),
-        PROJECT
+        SERVES_PROJECT
       ],
-      ['an unreadable host lookup', 503, 'host-lookup', () => stateFor(), 'unavailable'],
-      ['a host that serves no project', 400, 'host-project', () => stateFor(), null]
+      ['an unreadable host lookup', 503, 'host-lookup', () => stateFor(), { type: 'unavailable' }],
+      ['a host that serves no project', 400, 'host-project', () => stateFor(), { type: 'none' }]
     ])('refuses %s with a bare, uncached %i (%s) and logs it', async (_label, status, reason, makeState, answer) => {
       resolve.mockImplementation(async () => answer);
       const response = await run(createEvent(`code=C&state=${await makeState()}`));

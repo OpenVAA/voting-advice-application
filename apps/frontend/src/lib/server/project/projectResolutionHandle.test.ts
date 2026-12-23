@@ -11,6 +11,7 @@ import { createHostProjectSource } from './hostProjectMemo';
 import { createProjectResolutionHandle } from './projectResolutionHandle';
 import type { RequestEvent } from '@sveltejs/kit';
 import type { Handle } from '@sveltejs/kit/hooks';
+import type { HostProjectAnswer } from './hostProjectMemo';
 import type { ProjectResolutionConfig, ProjectResolutionUnusable } from './resolution';
 
 const PINNED = '00000000-0000-0000-0000-000000000001';
@@ -25,12 +26,12 @@ const UNUSABLE: ProjectResolutionUnusable = {
   message: 'PUBLIC_PROJECT_ID is required but not set. Set PUBLIC_PROJECT_ID in the repo-root `.env`.'
 };
 
-const LOOKUP: Record<string, string | null | 'unavailable'> = {
-  'a.z.test': PROJECT_A,
-  'b.z.test': PROJECT_B,
-  'unverified.z.test': null,
-  'archived.z.test': null,
-  'down.z.test': 'unavailable'
+const LOOKUP: Record<string, HostProjectAnswer> = {
+  'a.z.test': { type: 'project', projectId: PROJECT_A },
+  'b.z.test': { type: 'project', projectId: PROJECT_B },
+  'unverified.z.test': { type: 'none' },
+  'archived.z.test': { type: 'none' },
+  'down.z.test': { type: 'unavailable' }
 };
 
 /** The members of `locals` the handle sets. */
@@ -63,7 +64,7 @@ function makeEvent(host: string, routeId: string | null): { event: RequestEvent;
 
 /** A handle over a fixed configuration and the fake lookup, with spies on both. */
 function makeHandle(config: ProjectResolutionConfig | ProjectResolutionUnusable) {
-  const hostProject = vi.fn(async (host: string) => LOOKUP[host] ?? null);
+  const hostProject = vi.fn(async (host: string): Promise<HostProjectAnswer> => LOOKUP[host] ?? { type: 'none' });
   const handle = createProjectResolutionHandle({ config: () => config, hostProject, routeHostClass });
   return { handle, hostProject };
 }

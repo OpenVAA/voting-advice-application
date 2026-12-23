@@ -11,12 +11,13 @@ import type { RequestEvent } from '@sveltejs/kit';
 function eventFor(
   path: string,
   method = 'GET',
-  routing: { defaultLocale: string; locales: ReadonlyArray<string> } = { defaultLocale: 'fi', locales: ['fi', 'en'] }
+  routing: { defaultLocale: string; locales: ReadonlyArray<string> } = { defaultLocale: 'fi', locales: ['fi', 'en'] },
+  localesKnown = true
 ): RequestEvent {
   return {
     url: new URL(path, 'http://localhost'),
     request: new Request(new URL(path, 'http://localhost'), { method }),
-    locals: { defaultLocale: routing.defaultLocale, locales: routing.locales }
+    locals: { defaultLocale: routing.defaultLocale, locales: routing.locales, localesKnown }
   } as unknown as RequestEvent;
 }
 
@@ -65,6 +66,10 @@ describe('localePrefixRedirectHandle under an English default offering every loc
     expect(response.status).toBe(307);
     expect(response.headers.get('Location')).toBe('/x?y=1');
     expect(resolve).not.toHaveBeenCalled();
+  });
+
+  it('resolves a request for the fallback default while the project locales are not known', async () => {
+    expect(await locationOf(eventFor('/en/results', 'GET', english, false))).toBeUndefined();
   });
 
   it('resolves any other request once', async () => {

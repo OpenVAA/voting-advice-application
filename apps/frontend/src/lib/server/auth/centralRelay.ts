@@ -39,7 +39,7 @@ export type CentralRelayInput = {
   deploymentHosts: ReadonlySet<string>;
   /** Verify a state; an expired but authentic state answers `ok: true`. */
   verify: (state: string) => Promise<OidcStateVerification>;
-  /** The project a normalised host serves, `null` for none, `'unavailable'` when it could not be read. */
+  /** The project a normalised host serves. */
   resolveHost: (host: string) => Promise<HostProjectAnswer>;
 };
 
@@ -82,9 +82,9 @@ export async function decideCentralRelay(
     return { kind: 'refuse', status: 400, reason: 'not-deployment-host', host, ...verifiedProject };
 
   const served = await resolveHost(host);
-  if (enabled.has('host-lookup') && served === 'unavailable')
+  if (enabled.has('host-lookup') && served.type === 'unavailable')
     return { kind: 'refuse', status: 503, reason: 'host-lookup', host, ...verifiedProject };
-  if (enabled.has('host-project') && served !== claims.projectId)
+  if (enabled.has('host-project') && (served.type !== 'project' || served.projectId !== claims.projectId))
     return { kind: 'refuse', status: 400, reason: 'host-project', host, ...verifiedProject };
 
   const port = target.port ? `:${target.port}` : '';

@@ -30,7 +30,7 @@ export type HostClass = 'single' | 'tenant' | 'deployment' | 'unresolved';
 export type ProjectResolutionHandleDeps = {
   /** The deployment's project-resolution configuration, read on every request. */
   config: () => ProjectResolutionConfig | ProjectResolutionUnusable;
-  /** The project a host serves, `null` for none, `'unavailable'` when it could not be read. Never rejects. */
+  /** The project a host serves. Never rejects. */
   hostProject: (host: string) => Promise<HostProjectAnswer>;
   /** The host class of a route id. */
   routeHostClass: (routeId: string | null) => HostRouteClass | undefined;
@@ -74,10 +74,10 @@ export function createProjectResolutionHandle({
       return resolve(event);
     }
 
-    const project = await hostProject(host);
-    if (project === 'unavailable') return refuse(503);
-    if (project === null || (routeClass !== 'tenant' && routeClass !== 'any')) return refuse(404);
-    event.locals.projectId = project;
+    const answer = await hostProject(host);
+    if (answer.type === 'unavailable') return refuse(503);
+    if (answer.type === 'none' || (routeClass !== 'tenant' && routeClass !== 'any')) return refuse(404);
+    event.locals.projectId = answer.projectId;
     event.locals.hostClass = 'tenant';
     return resolve(event);
   };

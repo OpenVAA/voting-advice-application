@@ -1,7 +1,7 @@
 /**
  * The production server's start-up `init`: in `single` mode it warms the pinned project's entry in the locale memo, whatever default the project names; in `host` mode it reads nothing.
  *
- * The start-up rule, the shutdown listeners and the project-resolution configuration are replaced, and so are the locale memo and its reader factory, so no read leaves the test.
+ * The start-up rule, the shutdown listeners and the project-resolution configuration are replaced, and so is the locale memo, so no read leaves the test.
  *
  * @vitest-environment node
  */
@@ -11,14 +11,10 @@ import { init } from './hooks.server';
 import type * as ProjectLocalesModule from '#lib/server/i18n/projectLocales.ts';
 import type * as ShutdownLogModule from '#lib/server/shutdown/shutdownLog.ts';
 
-const { config, createProjectLocalesReader, memo } = vi.hoisted(() => ({
+const { config, memo } = vi.hoisted(() => ({
   config: { value: undefined as unknown },
-  createProjectLocalesReader: vi.fn((projectId: string) => ({
-    projectId,
-    getProjectLocaleSettings: async () => null
-  })),
   memo: {
-    resolve: vi.fn(async () => ({ defaultLocale: 'fi', locales: ['fi'] })),
+    resolve: vi.fn(async () => ({ defaultLocale: 'fi', locales: ['fi'], known: true })),
     forget: vi.fn()
   }
 }));
@@ -33,14 +29,12 @@ vi.mock('#lib/server/shutdown/shutdownLog.ts', async (importOriginal) => ({
 vi.mock('#lib/server/project/resolution.ts', () => ({ projectResolution: () => config.value }));
 vi.mock('#lib/server/i18n/projectLocales.ts', async (importOriginal) => ({
   ...(await importOriginal<typeof ProjectLocalesModule>()),
-  createProjectLocalesReader,
   projectLocales: memo
 }));
 
 const PINNED = '00000000-0000-0000-0000-000000000001';
 
 afterEach(() => {
-  createProjectLocalesReader.mockClear();
   memo.resolve.mockClear();
 });
 
@@ -50,9 +44,7 @@ describe('init', () => {
 
     await expect(init()).resolves.toBeUndefined();
 
-    expect(createProjectLocalesReader.mock.calls).toEqual([[PINNED]]);
-    expect(memo.resolve).toHaveBeenCalledTimes(1);
-    expect(memo.resolve.mock.calls[0]).toEqual([expect.objectContaining({ projectId: PINNED })]);
+    expect(memo.resolve.mock.calls).toEqual([[PINNED]]);
   });
 
   it('reads no locales in host mode', async () => {
@@ -60,7 +52,6 @@ describe('init', () => {
 
     await init();
 
-    expect(createProjectLocalesReader).not.toHaveBeenCalled();
     expect(memo.resolve).not.toHaveBeenCalled();
   });
 });

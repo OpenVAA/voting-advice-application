@@ -9,7 +9,13 @@ import { projectLocales } from './projectLocales';
 import { setProjectLocalesAndRefresh } from './setProjectLocales';
 import type { SetProjectLocalesOutcome } from '#lib/api/adminWriter.ts';
 import type { StoredProjectLocales } from '#lib/i18n/projectLocales.ts';
-import type { ProjectLocalesReader } from './projectLocales';
+
+// The memo's provider is replaced, so a case decides what the project's columns hold.
+const { getProjectLocaleSettings } = vi.hoisted(() => ({ getProjectLocaleSettings: vi.fn() }));
+vi.mock('#lib/api/dataProvider.ts', () => ({
+  createDataProvider: () => ({ getProjectLocaleSettings }),
+  createSupabaseAnonClient: () => ({ marker: 'anonymous client' })
+}));
 
 const PROJECT = '77777777-7777-4777-8777-777777777777';
 
@@ -65,13 +71,13 @@ describe('setProjectLocalesAndRefresh', () => {
 
   it("makes this process's memo answer the new subset at the project's next request", async () => {
     let stored: StoredProjectLocales = { defaultLocale: 'en', locales: ['en', 'fi'] };
-    const reader: ProjectLocalesReader = {
-      projectId: PROJECT,
-      getProjectLocaleSettings: vi.fn(async () => stored)
-    };
+    getProjectLocaleSettings.mockImplementation(async () => stored);
 
-    await expect(projectLocales.resolve(reader)).resolves.toEqual({ defaultLocale: 'en', locales: ['en', 'fi'] });
-    expect(reader.getProjectLocaleSettings).toHaveBeenCalledTimes(1);
+    await expect(projectLocales.resolve(PROJECT)).resolves.toMatchObject({
+      defaultLocale: 'en',
+      locales: ['en', 'fi']
+    });
+    expect(getProjectLocaleSettings).toHaveBeenCalledTimes(1);
 
     const writer = {
       setProjectLocales: vi.fn(async (): Promise<SetProjectLocalesOutcome> => {
@@ -81,7 +87,7 @@ describe('setProjectLocalesAndRefresh', () => {
     };
     await expect(setProjectLocalesAndRefresh(writer, PROJECT, ['sv'], 'sv')).resolves.toEqual({ type: 'ok' });
 
-    await expect(projectLocales.resolve(reader)).resolves.toEqual({ defaultLocale: 'sv', locales: ['sv'] });
-    expect(reader.getProjectLocaleSettings).toHaveBeenCalledTimes(2);
+    await expect(projectLocales.resolve(PROJECT)).resolves.toMatchObject({ defaultLocale: 'sv', locales: ['sv'] });
+    expect(getProjectLocaleSettings).toHaveBeenCalledTimes(2);
   });
 });

@@ -4,9 +4,12 @@ import type { Handle } from '@sveltejs/kit/hooks';
 /**
  * Redirects a request for a prefix the request's project does not serve to the same path without it: the project's default locale, which is served without a prefix, and a compiled locale the project does not offer. The query is kept, and only GET and HEAD requests are redirected (see `localePrefixRedirectTarget`).
  *
+ * While the project's locales are not known nothing is redirected, because the fallback's default may not be the project's: the address is served in the locale it names.
+ *
  * Runs after the locale handle, which puts the project's routing on `event.locals`. Answers 307 rather than a permanent redirect, because a project's default and offered locales change at run time and a browser must not keep a cached redirect.
  */
 export function localePrefixRedirectHandle({ event, resolve }: Parameters<Handle>[0]): ReturnType<Handle> {
+  if (!event.locals.localesKnown) return resolve(event);
   // The app is served at the root: `kit.config.js` sets no base path.
   const target = localePrefixRedirectTarget(event.url, event.request.method, {
     defaultLocale: event.locals.defaultLocale,

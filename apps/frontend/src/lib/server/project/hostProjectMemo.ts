@@ -3,22 +3,22 @@
  *
  * It maps hosts to project ids and holds no project data. Every piece of its state is held per host, keyed by the host normalised as the database normalises it, so one host's answer, age or pending read is never answered to another.
  *
- * A host that serves a project is kept 60 s; after that the old answer is served at once while one background read refreshes it, and a failed refresh keeps the last good answer. A host that serves no project is kept 10 s and then read again before it is answered, so a host just verified is served within 10 s. A host turned unverified, or whose project was archived, stops being served within 60 s of the next successful read. Every read is bounded at 2 s and its signal aborted when it overruns; a host whose first read fails or overruns is answered `'unavailable'` and nothing is kept for it. At most 1024 hosts are held, the oldest dropped first, and one read per host runs at a time.
+ * A host that serves a project is kept 60 s; after that the old answer is served at once while one background read refreshes it. An answer 120 s old is read again before it is used, so a request waits for that read. A failed read keeps the last good answer. A host that serves no project is kept 10 s and then read again before it is answered, so a host just verified is served within 10 s. A host turned unverified, or whose project was archived, stops being served within 120 s while the database can be read. Every read is bounded at 2 s and its signal aborted when it overruns; a host whose first read fails or overruns is answered `unavailable` and nothing is kept for it. At most 1024 hosts are held; beyond that the oldest host that serves no project is dropped first, so requests for made-up hosts do not push out the hosts of real projects while any other host is held. One read per host runs at a time.
  */
 import { log } from '@openvaa/app-shared';
 import { createSupabaseAnonClient, readProjectForHost } from '#lib/api/dataProvider.ts';
-import { withSignal } from '#lib/server/http/withSignal.ts';
+import { boundedRead } from '#lib/server/memo/boundedRead.ts';
 import { normaliseHost } from './hostName';
 
-/** What the memo answers for a host: the project it serves, `null` for none, or `'unavailable'` when the host's first read failed. */
-export type HostProjectAnswer = string | null | 'unavailable';
+/** What the memo answers for a host: the project it serves, `none` when it serves no project, or `unavailable` when no answer could be read for it. */
+export type HostProjectAnswer = { type: 'project'; projectId: string } | { type: 'none' } | { type: 'unavailable' };
 
 /** A source of the project each host serves. */
 export type HostProjectSource = {
   /**
    * The project a host serves. Never rejects.
    * @param host - The host as the request carries it, possibly with a port.
-   * @returns The project's id, `null` when the host serves no project, or `'unavailable'` when no answer could be read for it.
+   * @returns The project, `none` when the host serves no project, or `unavailable` when no answer could be read for it.
    */
   resolve(host: string): Promise<HostProjectAnswer>;
 };
@@ -31,12 +31,14 @@ export type HostProjectSourceOptions = {
   now?: () => number;
   /** How long a host that serves a project is answered before it is refreshed. Default: 60 s. */
   positiveMaxAgeMs?: number;
+  /** How old the answer of a host that serves a project may be before a request waits for a new read. Default: 120 s. */
+  staleMaxAgeMs?: number;
   /** How long a host that serves no project is answered before it is read again. Default: 10 s. */
   negativeMaxAgeMs?: number;
   /** How many hosts are held at most. Default: 1024. */
   maxEntries?: number;
-  /** How long one read may run, the first read of a host included, before it is abandoned. Default: 2 s. */
-  firstReadTimeoutMs?: number;
+  /** How long one read may run before it is abandoned. Default: 2 s. */
+  readTimeoutMs?: number;
 };
 
 /** The memo's state of one host. */
@@ -50,6 +52,16 @@ type Entry = {
 };
 
 /**
+ * The answer for an entry's value.
+ * @param value - The last answer read for the host.
+ * @returns The answer.
+ */
+function answerOf(value: Entry['value']): HostProjectAnswer {
+  if (value === undefined) return { type: 'unavailable' };
+  return value === null ? { type: 'none' } : { type: 'project', projectId: value };
+}
+
+/**
  * Create a host-keyed, bounded memo of the project each host serves.
  * @param options - The read, the clock, the windows, the cap and the read's bound.
  * @returns The source whose `resolve(host)` answers that host's project.
@@ -58,42 +70,34 @@ export function createHostProjectSource({
   read,
   now = Date.now,
   positiveMaxAgeMs = 60_000,
+  staleMaxAgeMs = 120_000,
   negativeMaxAgeMs = 10_000,
   maxEntries = 1024,
-  firstReadTimeoutMs = 2_000
+  readTimeoutMs = 2_000
 }: HostProjectSourceOptions): HostProjectSource {
   const entries = new Map<string, Entry>();
   let failing = false;
 
-  /** Hold `entry` under `key` as the newest entry, dropping the oldest beyond the cap. */
+  /** Hold `entry` under `key` as the newest entry, dropping one entry for each beyond the cap. */
   function hold(key: string, entry: Entry): void {
     entries.delete(key);
     entries.set(key, entry);
     while (entries.size > maxEntries) {
-      const oldest = entries.keys().next().value;
-      if (oldest === undefined) break;
-      entries.delete(oldest);
+      const dropped = keyToDrop(key);
+      if (dropped === undefined) break;
+      entries.delete(dropped);
     }
   }
 
-  /** Read one host's project, rejecting once the read has run for `firstReadTimeoutMs` and aborting its signal then. */
-  function boundedRead(host: string): Promise<string | null> {
-    const controller = new AbortController();
-    let timer: ReturnType<typeof setTimeout> | undefined;
-    const overrun = new Promise<never>((_resolve, reject) => {
-      timer = setTimeout(() => {
-        controller.abort();
-        reject(new Error(`the read did not settle within ${firstReadTimeoutMs} ms`));
-      }, firstReadTimeoutMs);
-    });
-    return Promise.race([Promise.resolve().then(() => read(host, controller.signal)), overrun]).finally(() =>
-      clearTimeout(timer)
-    );
+  /** The oldest entry other than `held` that holds no project, or the oldest entry of all when every other one holds a project. */
+  function keyToDrop(held: string): string | undefined {
+    for (const [key, { value }] of entries) if (key !== held && typeof value !== 'string') return key;
+    return entries.keys().next().value;
   }
 
   /** Start the host's read unless one is running, and settle it into the entry. */
   function refresh(key: string, entry: Entry): Promise<void> {
-    entry.inFlight ??= boundedRead(key)
+    entry.inFlight ??= boundedRead((signal) => read(key, signal), readTimeoutMs)
       .then((value) => {
         entry.value = value;
         entry.fetchedAt = now();
@@ -121,15 +125,15 @@ export function createHostProjectSource({
         hold(key, entry);
       }
       const age = now() - entry.fetchedAt;
-      if (entry.value === undefined || (entry.value === null && age >= negativeMaxAgeMs)) await refresh(key, entry);
+      const waitAgeMs = entry.value === null ? negativeMaxAgeMs : staleMaxAgeMs;
+      if (entry.value === undefined || age >= waitAgeMs) await refresh(key, entry);
       else if (entry.value !== null && age >= positiveMaxAgeMs) void refresh(key, entry);
-      return entry.value === undefined ? 'unavailable' : entry.value;
+      return answerOf(entry.value);
     }
   };
 }
 
 /** This server's memo of the project each host serves, read through the anonymous client. */
 export const hostProjects: HostProjectSource = createHostProjectSource({
-  read: (host, signal) =>
-    readProjectForHost(createSupabaseAnonClient({ fetch: withSignal(fetch, signal) }), host, signal)
+  read: (host, signal) => readProjectForHost(createSupabaseAnonClient({ fetch }), host, signal)
 });

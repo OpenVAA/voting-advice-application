@@ -1,7 +1,7 @@
 /**
  * The project's locale columns are the one source of the runtime default and offered locales: inside a request, the i18n default, the offered list, the adapters' fallback and the name rule follow the columns of the request's project, whatever locale the default names. Nothing is kept per process: a write outside a request changes nothing, and two requests running at once each read their own locales and translation overrides.
  *
- * Only the read of the column is faked; `#lib/i18n/index.ts`, the adapter factories and the name rule are the real modules.
+ * Only the read of the columns is faked; `#lib/i18n/index.ts`, the adapter factories and the name rule are the real modules.
  *
  * @vitest-environment node
  */
@@ -25,9 +25,9 @@ import { getOverride } from '#lib/i18n/overrides.ts';
 import { getLocale } from '#lib/paraglide/runtime.js';
 import { createProjectLocalesHandle, createProjectLocalesSource } from './projectLocales';
 import type { RequestEvent } from '@sveltejs/kit';
-import type { StoredProjectLocales } from '#lib/i18n/projectLocales.ts';
+import type { EffectiveProjectLocales } from '#lib/i18n/projectLocales.ts';
 import type { TranslationKey } from '#lib/types/generated/translationKey.ts';
-import type { ProjectLocalesReader, ProjectLocalesSource } from './projectLocales';
+import type { ProjectLocalesSource } from './projectLocales';
 
 const fallback = getDefaultLocale();
 const [a, b] = locales.filter((locale) => locale !== fallback);
@@ -107,14 +107,13 @@ async function request<TResult>(
 }
 
 it("follows the project's locale columns after the window, whatever locale the default names", async () => {
-  let columns: StoredProjectLocales | null = { defaultLocale: a, locales: [a, fallback] };
-  const source = createProjectLocalesSource({ now: () => clock });
-  const reader: ProjectLocalesReader = { projectId: PROJECT, getProjectLocaleSettings: async () => columns };
-  const handle = createProjectLocalesHandle(source, () => reader);
+  let stored: EffectiveProjectLocales = { defaultLocale: a, locales: inPoolOrder(a, fallback) };
+  const source = createProjectLocalesSource({ read: async () => stored, now: () => clock });
+  const handle = createProjectLocalesHandle(source);
 
   expect(await request(handle, readers)).toEqual(allEqual(a, inPoolOrder(a, fallback)));
 
-  columns = { defaultLocale: b, locales: [b, a] };
+  stored = { defaultLocale: b, locales: inPoolOrder(a, b) };
   clock = 11_000;
   await request(handle, () => undefined);
   for (let i = 0; i < 5; i++) await Promise.resolve();
@@ -123,11 +122,11 @@ it("follows the project's locale columns after the window, whatever locale the d
 });
 
 it('keeps nothing per process: a write outside a request changes no request, and the locales revert outside one', async () => {
-  const source = createProjectLocalesSource({ now: () => clock });
-  const handle = createProjectLocalesHandle(source, () => ({
-    projectId: PROJECT,
-    getProjectLocaleSettings: async () => ({ defaultLocale: a, locales: [a] })
-  }));
+  const source = createProjectLocalesSource({
+    read: async () => ({ defaultLocale: a, locales: [a] }),
+    now: () => clock
+  });
+  const handle = createProjectLocalesHandle(source);
 
   expect(await request(handle, readers)).toEqual(allEqual(a, [a]));
   expect(getDefaultLocale()).toBe(fallback);
@@ -148,13 +147,10 @@ it('gives two interleaved requests of two projects their own locales and transla
     [OTHER_PROJECT]: { defaultLocale: b, locales: [b] }
   };
   const source: ProjectLocalesSource = {
-    resolve: async (reader) => values[reader.projectId],
+    resolve: async (projectId) => ({ ...values[projectId], known: true }),
     forget: () => undefined
   };
-  const handle = createProjectLocalesHandle(source, (event) => ({
-    projectId: event.locals.projectId!,
-    getProjectLocaleSettings: async () => null
-  }));
+  const handle = createProjectLocalesHandle(source);
 
   // Each request writes its overrides, then waits until the other has written its own before it reads.
   let releaseFirst!: () => void;
