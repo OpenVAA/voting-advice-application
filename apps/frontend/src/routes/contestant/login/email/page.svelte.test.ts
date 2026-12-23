@@ -335,6 +335,15 @@ describe('the form', () => {
     expect(one<HTMLInputElement>(target, 'input[name="redirectTo"]').value).toBe('');
   });
 
+  it.each([
+    ['?redirectTo=contestant%2Fhelp', 'contestant/help'],
+    ['', null]
+  ])('passes the address bar’s redirectTo back to the login page by Return (%j)', (search, expected) => {
+    setAddress(`http://localhost/en/contestant/login/email${search}`);
+    const href = new URL(one<HTMLAnchorElement>(render(), RETURN).getAttribute('href')!, 'http://localhost');
+    expect(href.searchParams.get('redirectTo')).toBe(expected);
+  });
+
   it("has its submit button outside it, among the page's actions, tied to it by its id", () => {
     const target = render();
     const form = one<HTMLFormElement>(target, 'form');
