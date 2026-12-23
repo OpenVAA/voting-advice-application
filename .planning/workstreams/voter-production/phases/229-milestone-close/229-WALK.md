@@ -212,3 +212,5 @@ The last command prints only this file, with your notes. The demo data and the p
 - The ranking rows with VoiceOver, since they became one line.
 - The vertical list of seven answers on the phone: the report does not mention it.
 - The questions table in Safari after a1b2a352be, which stops "Visible to voters" breaking inside a word.
+
+The automated scans leave one thing open too: they do not judge the contrast of button and select labels.

@@ -236,5 +236,6 @@ Everything in `229-WALK.md`, which goes to Kalle as soon as plan 09 is done, whi
 | --- | --- |
 | Full run `229-close-full`, 2026-12-23, head bf3a0b44a7, 85 minutes | 1342 of 1342; 166 projects at their expected counts; none skipped or flaky; wrapper exit 0; no void marker |
 | CI run 51370768365, `ci-evidence/229-milestone-close` (f83a942591) | 12 of 12 jobs green; `e2e-tests` 65 of its 125 minutes; `e2e-visual` confirms the baselines |
+| `229-close-consent-free`, outside the default run | 11 of 11 here, and 11 of 11 in the same CI run |
 
 The run's head, the evidence commit and the branch are the same outside `.planning/`. CI: https://github.com/OpenVAA/voting-advice-application/actions/runs/51370768365

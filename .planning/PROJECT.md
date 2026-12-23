@@ -64,11 +64,13 @@ A reliable, well-tested VAA framework that developers can confidently extend, cu
 
 **Constraints:** WCAG 2.1 AA throughout, brand colour contrast and captions above all; every user-facing string localised.
 
-**State (2026-12-23):** all 13 phases are executed; not merged and not marked shipped (draft PR #961 onto `akita-ship-wip`). Delivered: per-project branding with an Admin editor and branded account mail, a settings-driven top bar, front and content pages, the reworked video player with app-rendered captions, question weights, live top results, the small ports, and the analytics and research hooks. Proof on the final code: full E2E run 1342 of 1342, and all 12 CI jobs green.
+**State (2026-12-23):** all 13 phases are complete; not merged and not marked shipped (draft PR #961 onto `akita-ship-wip`). Delivered: per-project branding with an Admin editor and branded account mail, a settings-driven top bar, front and content pages, the reworked video player with app-rendered captions, question weights, live top results, the small ports, and the analytics and research hooks. Proof on the final code: full E2E run 1342 of 1342, and all 12 CI jobs green.
 
 **Owed:**
 - The da, et, fr and lb texts are machine-written and ship without a native speaker's review (operator's decision).
 - Not checked by hand in the device walk: phase 229's `229-WALK.md`, section 8. Android with TalkBack and screen readers on Windows were not covered.
+- The accessibility scans do not judge the contrast of button and select labels: axe leaves them undecided. See the pending todo `2026-12-23-axe-leaves-button-and-select-contrast-undecided`.
+- The question import checks neither video content nor the locales of range labels (pending todo `2026-12-23-question-import-video-and-range-label-locales`).
 - After deployment: the share menu on an iPhone, videos and captions from the hosted storage, link previews in social networks.
 - The localized publisher logo is not here; it exists on PR #920.
 - At merge: migrations 00038 to 00040 collide with PR #960's 00039 to 00046. Whoever merges second renumbers.
