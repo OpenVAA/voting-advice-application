@@ -4,7 +4,9 @@ For Kalle. These are the checks only a person can make: how the voter app looks,
 
 Tick a row when you see what it says. If you see something else, write it in the last column in your own words; you need not find out why. Rows you skip stay unticked.
 
-**Result: CLOSE-02: awaiting the walk** (only Kalle changes this line)
+**Result: CLOSE-02: walk finished.** Kalle's word, 2026-12-23: "Walk is finished".
+
+The notes in the tables were filled in afterwards, from the report of the Claude session that ran the walk with Kalle on the Mac. "Kalle" means that report says Kalle did the row. What nobody checked by hand is listed in section 8.
 
 ## 1. Prepare the Mac
 
@@ -90,28 +92,28 @@ Use a new private tab each time "Data" changes. An empty "Data" or "Open" cell m
 
 | No. | Data | Open | Do | Expect | OK | What happened |
 | --- | --- | --- | --- | --- | --- | --- |
-| P1 | `seed front` | `/en` | Scroll from top to bottom | Picture, title, button, three numbered steps, two small partner logos. Nothing cut off or overlapping | [ ] | |
-| P2 | | | Turn on Dark Mode in Settings, come back | Dark page, all text easy to read. One partner logo has a white box; that is the test picture. Turn Dark Mode off | [ ] | |
-| P3 | `seed pages` | `/en/about` | Look at the top | The whole picture above the title | [ ] | |
-| P4 | | `/en/questions` | Answer both questions | The results open with a video on top, playing, with captions "Cue 1", "Cue 2" and so on | [ ] | |
-| P5 | | | Press play if it has stopped, then tap Parties and Candidates | The video plays on without starting over | [ ] | |
-| P6 | | | Tap the camera icon at the top, then tap it again | The video gives way to "This is the text version of the page video.", then comes back | [ ] | |
-| P7 | `seed video` | `/en/questions` | Tap Continue, look at the video's buttons | Each icon sits in the middle of its round button | [ ] | |
-| P8 | | | Tap the cogwheel, drag Caption size to 200%, close | Captions twice as big, and no button hidden by them. The two captions may touch: see question 8 under Decide | [ ] | |
-| P9 | | | Cogwheel again, drag Playback speed to 2×, close, play | The slider follows your finger in steps, and the video runs faster | [ ] | |
-| P10 | | | VoiceOver on. Cogwheel, go to each slider, swipe down once | You hear the slider's name and its new value | [ ] | |
-| P11 | | | Close the settings | VoiceOver is back on the Video settings button. VoiceOver off | [ ] | |
-| P12 | `seed question` | `/en/questions` | VoiceOver on. Swipe through the five answers | Each is spoken with its text and as a radio button | [ ] | |
-| P13 | | | Double-tap Fully agree | You hear that it is selected, and the page stays on this question | [ ] | |
-| P14 | | | Swipe back to 2× and double-tap | You hear "Importance", "2×", and that the question counts 2 times as much. VoiceOver off | [ ] | |
-| P15 | | | Go to the next question, answer it, tap Results, open the first candidate, tap Opinions | "Your importance: 2×" stands under the first question and not under the second | [ ] | |
-| P16 | `seed ranking` | `/en/questions` | VoiceOver on. Choose Fully agree, then Next question | The new question is spoken. The list of top matches above it opens without being read out by itself | [ ] | |
-| P17 | | | Swipe left from the question | You reach the two candidates, each with place, name and match percentage | [ ] | |
-| P18 | | | Double-tap the first candidate, then close | The candidate's page is spoken. After closing you are back on the same candidate in the list. VoiceOver off | [ ] | |
-| P19 | | | Choose Fully agree, Next question, Fully disagree | The two candidates glide past each other and change places | [ ] | |
-| P20 | | | Turn on Settings > Accessibility > Motion > Reduce Motion, come back, choose Fully agree | They change places at once, without gliding. Turn Reduce Motion off | [ ] | |
-| P21 | `seed elections` | `/en/elections` | VoiceOver on. Untick Election 3, continue, answer the question, read the results from the top | After the introduction you hear "Election 1" and "About election 1.", and no menu for choosing an election. VoiceOver off | [ ] | |
-| P22 | | | Settings > General > About | Write the iPhone model and iOS version here | [ ] | |
+| P1 | `seed front` | `/en` | Scroll from top to bottom | Picture, title, button, three numbered steps, two small partner logos. Nothing cut off or overlapping | [x] | Kalle |
+| P2 | | | Turn on Dark Mode in Settings, come back | Dark page, all text easy to read. One partner logo has a white box; that is the test picture. Turn Dark Mode off | [x] | Kalle |
+| P3 | `seed pages` | `/en/about` | Look at the top | The whole picture above the title | [x] | Kalle |
+| P4 | | `/en/questions` | Answer both questions | The results open with a video on top, playing, with captions "Cue 1", "Cue 2" and so on | [x] | Kalle |
+| P5 | | | Press play if it has stopped, then tap Parties and Candidates | The video plays on without starting over | [x] | Kalle |
+| P6 | | | Tap the camera icon at the top, then tap it again | The video gives way to "This is the text version of the page video.", then comes back | [x] | Kalle |
+| P7 | `seed video` | `/en/questions` | Tap Continue, look at the video's buttons | Each icon sits in the middle of its round button | [x] | Kalle |
+| P8 | | | Tap the cogwheel, drag Caption size to 200%, close | Captions twice as big, and no button hidden by them. The two captions may touch: see question 8 under Decide | [x] | Kalle |
+| P9 | | | Cogwheel again, drag Playback speed to 2×, close, play | The slider follows your finger in steps, and the video runs faster | [x] | Kalle |
+| P10 | | | VoiceOver on. Cogwheel, go to each slider, swipe down once | You hear the slider's name and its new value | [x] | Kalle |
+| P11 | | | Close the settings | VoiceOver is back on the Video settings button. VoiceOver off | [x] | Kalle |
+| P12 | `seed question` | `/en/questions` | VoiceOver on. Swipe through the five answers | Each is spoken with its text and as a radio button | [x] | Kalle |
+| P13 | | | Double-tap Fully agree | You hear that it is selected, and the page stays on this question | [ ] | Kalle: defect, the VoiceOver double-tap did not save the answer. Fixed in 7d8f19d680. No recheck on the phone is reported |
+| P14 | | | Swipe back to 2× and double-tap | You hear "Importance", "2×", and that the question counts 2 times as much. VoiceOver off | [x] | Kalle |
+| P15 | | | Go to the next question, answer it, tap Results, open the first candidate, tap Opinions | "Your importance: 2×" stands under the first question and not under the second | [x] | Kalle |
+| P16 | `seed ranking` | `/en/questions` | VoiceOver on. Choose Fully agree, then Next question | The new question is spoken. The list of top matches above it opens without being read out by itself | [x] | Kalle: defect, the new question was not spoken. Fixed in ac279560c8, then confirmed by Kalle |
+| P17 | | | Swipe left from the question | You reach the two candidates, each with place, name and match percentage | [x] | Kalle |
+| P18 | | | Double-tap the first candidate, then close | The candidate's page is spoken. After closing you are back on the same candidate in the list. VoiceOver off | [x] | Kalle |
+| P19 | | | Choose Fully agree, Next question, Fully disagree | The two candidates glide past each other and change places | [x] | Kalle |
+| P20 | | | Turn on Settings > Accessibility > Motion > Reduce Motion, come back, choose Fully agree | They change places at once, without gliding. Turn Reduce Motion off | [x] | Kalle |
+| P21 | `seed elections` | `/en/elections` | VoiceOver on. Untick Election 3, continue, answer the question, read the results from the top | After the introduction you hear "Election 1" and "About election 1.", and no menu for choosing an election. VoiceOver off | [x] | Kalle |
+| P22 | | | Settings > General > About | Write the iPhone model and iOS version here | [x] | iPhone 15 Pro, iOS 27.2.1 |
 
 Press Control-C in window B when done.
 
@@ -129,17 +131,17 @@ scripts/stack-slot.sh exec bash -c '
 
 | No. | Data | Open | Do | Expect | OK | What happened |
 | --- | --- | --- | --- | --- | --- | --- |
-| M1 | `seed front` | `/en` | Look at the page in a wide window | As P1, well placed on a wide screen | [ ] | |
-| M2 | | | Press Share (top right), choose Copy or Notes | The share menu opens and closes, and no message follows. If there is no menu, "Link copied" shows under the button for about four seconds; then skip M3 | [ ] | |
-| M3 | | | Copy any word, press Share, then Escape. Paste somewhere | The menu closes with no message, and the paste gives your word, not the link | [ ] | |
-| M4 | `seed question` | `/en/questions` | VoiceOver on. Move through Importance and the answers | You hear "Importance" and its three choices, then each answer as a radio button | [ ] | |
-| M5 | | | Choose an answer, then press the Right or Left arrow key | The next answer is chosen and spoken, and the page stays | [ ] | |
-| M6 | `seed ranking` | `/en/questions` | Choose Fully agree, then Next question | The new question is spoken, not the list above it | [ ] | |
-| M7 | | | Move back to the first candidate, press it, then Escape | The candidate's page is spoken; afterwards you are back on that candidate | [ ] | |
-| M8 | `seed elections` | `/en/elections` | Move to Election 2 | You hear that it is dimmed, and "No candidates yet" | [ ] | |
-| M9 | `seed constituency` | `/en/constituencies` | Choose Region A | A note that only a few candidates are standing in Region A is spoken by itself, once | [ ] | |
-| M10 | `seed research` | `/en?testCondition=B&trackingId=walk_1` | If asked about usage data, decline. Then open `/en/privacy` in the same tab and read Analytics | You hear that the visit is part of a study, and that this tab holds a research identifier. VoiceOver off | [ ] | |
-| M11 | | `/en` | Same tab: open it, then reload twice | Just after the page appears, three numbered steps are added once and stay. Is that jump acceptable? | [ ] | |
+| M1 | `seed front` | `/en` | Look at the page in a wide window | As P1, well placed on a wide screen | [x] | Kalle |
+| M2 | | | Press Share (top right), choose Copy or Notes | The share menu opens and closes, and no message follows. If there is no menu, "Link copied" shows under the button for about four seconds; then skip M3 | [x] | Kalle: no "Link copied" after Copy in the share menu, as designed |
+| M3 | | | Copy any word, press Share, then Escape. Paste somewhere | The menu closes with no message, and the paste gives your word, not the link | [x] | Kalle |
+| M4 | `seed question` | `/en/questions` | VoiceOver on. Move through Importance and the answers | You hear "Importance" and its three choices, then each answer as a radio button | [x] | Kalle |
+| M5 | | | Choose an answer, then press the Right or Left arrow key | The next answer is chosen and spoken, and the page stays | [x] | Kalle |
+| M6 | `seed ranking` | `/en/questions` | Choose Fully agree, then Next question | The new question is spoken, not the list above it | [x] | Kalle |
+| M7 | | | Move back to the first candidate, press it, then Escape | The candidate's page is spoken; afterwards you are back on that candidate | [x] | Kalle |
+| M8 | `seed elections` | `/en/elections` | Move to Election 2 | You hear that it is dimmed, and "No candidates yet" | [x] | Kalle |
+| M9 | `seed constituency` | `/en/constituencies` | Choose Region A | A note that only a few candidates are standing in Region A is spoken by itself, once | [x] | Kalle |
+| M10 | `seed research` | `/en?testCondition=B&trackingId=walk_1` | If asked about usage data, decline. Then open `/en/privacy` in the same tab and read Analytics | You hear that the visit is part of a study, and that this tab holds a research identifier. VoiceOver off | [x] | Kalle |
+| M11 | | `/en` | Same tab: open it, then reload twice | Just after the page appears, three numbered steps are added once and stay. Is that jump acceptable? | [x] | Kalle: "acceptable" |
 
 Now the Admin App. Press Control-C in window B. Then load the demo data in window A, which also makes a small file on your Desktop:
 
@@ -168,24 +170,23 @@ Sign in with the test admin's address and password from `apps/supabase/supabase/
 
 | No. | Open | Do | Expect | OK | What happened |
 | --- | --- | --- | --- | --- | --- |
-| M12 | `/en/admin/branding` | Type `#7a1f5c` as Primary colour, press Save colours | "The colours were saved", and buttons turn purple | [ ] | |
-| M13 | | Under Content pages, add any photo as the About page hero and save it | Easy to find and understand, and `/en/about` then shows your photo | [ ] | |
-| M14 | `/en/admin/questions` | Press Import questions, choose `walk-import.json` from the Desktop, press Check file | A red heading "Needs confirmation (1)" with a warning sign. All buttons look alike in style and are purple | [ ] | |
-| M15 | | Press Cancel, look over the page | Buttons, menus and table look like one set, in the purple you chose | [ ] | |
+| M12 | `/en/admin/branding` | Type `#7a1f5c` as Primary colour, press Save colours | "The colours were saved", and buttons turn purple | [x] | Run by the other session in WebKit, not by hand in Safari |
+| M13 | | Under Content pages, add any photo as the About page hero and save it | Easy to find and understand, and `/en/about` then shows your photo | [x] | Run by the other session in WebKit. It worked, but the save message was out of view. Fixed in bb7dfb4a50 |
+| M14 | `/en/admin/questions` | Press Import questions, choose `walk-import.json` from the Desktop, press Check file | A red heading "Needs confirmation (1)" with a warning sign. All buttons look alike in style and are purple | [x] | Run by the other session in WebKit, not by hand in Safari |
+| M15 | | Press Cancel, look over the page | Buttons, menus and table look like one set, in the purple you chose | [x] | Run by the other session in WebKit. Kalle on the screenshots: "okay for now" |
 
 ## 5. Decide
 
 Questions of taste, not faults to find. Write your choice after each.
 
 1. **Settled on 2026-12-23: (c).** A scale of more than five answers is a vertical list on phones, each answer with its full text; wider screens keep the row. To see it: `seed question`, the second question.
-2. **The explanation of an importance choice covers the word "Importance"** while it shows. See it at P14: tap 2×. Choose: (a) leave it; (b) show it below the choices; (c) a fixed line of text instead. Your choice:
-3. **Tight spacing.** The steps stand close above the links on the front page (P1). The warning about few candidates stands close under the tabs: `seed constituency`, `/en/constituencies`, choose Region A, answer to the results. Choose: (a) leave it; (b) add space in both. Your choice:
-4. **Ranking on phones:** the arrows stand on a second line under each ranked option, which makes the list taller. See it on the second question of `seed constituency`. Choose: (a) leave it; (b) smaller arrows on the same line. Your choice:
-5. **"Search by name" loses its last letter** beside Filter, on 320-point screens only. Choose: (a) leave it; (b) a shorter text, "Search". Your choice:
-6. **The frame around a page title** has a small bump in its upper edge. It shows when you move between pages, for example on `/en/about`. Choose: (a) leave it; (b) a plain rectangle; (c) no frame. Your choice:
-7. **The top matches stand above the question,** so VoiceOver and keyboard users start below them and must go back (P17). Choose: (a) leave it, the question comes first; (b) move the list below the answers. Your choice:
-8. **Two captions at once can touch at 200%** on a phone, as in P8. You asked about this in the December 18 walk and were told it follows from where the video's author placed them; nothing was changed. Real videos seldom show two at once. Choose: (a) leave it; (b) let the upper caption shrink when they would touch. Your choice:
-
+2. **The explanation of an importance choice covers the word "Importance"** while it shows. See it at P14: tap 2×. Choose: (a) leave it; (b) show it below the choices; (c) a fixed line of text instead. Your choice: (a), leave it.
+3. **Tight spacing.** The steps stand close above the links on the front page (P1). The warning about few candidates stands close under the tabs: `seed constituency`, `/en/constituencies`, choose Region A, answer to the results. Choose: (a) leave it; (b) add space in both. Your choice: (b), add space in both. Built in 4834f7e825.
+4. **Ranking on phones:** the arrows stand on a second line under each ranked option, which makes the list taller. See it on the second question of `seed constituency`. Choose: (a) leave it; (b) smaller arrows on the same line. Your choice: neither as written: everything on one line, vertically centred, and the text may wrap. Built in 4834f7e825.
+5. **"Search by name" loses its last letter** beside Filter, on 320-point screens only. Choose: (a) leave it; (b) a shorter text, "Search". Your choice: (b), "Search". Built in 4834f7e825.
+6. **The frame around a page title** has a small bump in its upper edge. It shows when you move between pages, for example on `/en/about`. Choose: (a) leave it; (b) a plain rectangle; (c) no frame. Your choice: (a), leave it.
+7. **The top matches stand above the question,** so VoiceOver and keyboard users start below them and must go back (P17). Choose: (a) leave it, the question comes first; (b) move the list below the answers. Your choice: (a), leave it.
+8. **Two captions at once can touch at 200%** on a phone, as in P8. You asked about this in the December 18 walk and were told it follows from where the video's author placed them; nothing was changed. Real videos seldom show two at once. Choose: (a) leave it; (b) let the upper caption shrink when they would touch. Your choice: (a), leave it.
 ## 6. Finish
 
 Press Control-C in window B. Then, in window A:
@@ -203,3 +204,11 @@ The last command prints only this file, with your notes. The demo data and the p
 
 - **Not covered:** Android with TalkBack, screen readers on Windows, and a native speaker's review of the translations.
 - **After deployment:** the share menu on an iPhone, videos and captions loading from the hosted storage, and link previews in social networks.
+
+## 8. Not checked by hand
+
+- P13 on the phone after its fix.
+- M12 to M15 in Safari itself.
+- The ranking rows with VoiceOver, since they became one line.
+- The vertical list of seven answers on the phone: the report does not mention it.
+- The questions table in Safari after a1b2a352be, which stops "Visible to voters" breaking inside a word.
