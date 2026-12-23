@@ -1,16 +1,16 @@
 import { fail, redirect } from '@sveltejs/kit';
 import { createDataWriter } from '#lib/api/dataWriter.ts';
-import { passwordLogin, readSessionGrants } from '#lib/auth/index.ts';
+import { parseGrantClaims, passwordLogin, readSessionGrants } from '#lib/auth/index.ts';
 import { localizeHref } from '#lib/i18n/routing.ts';
 import { buildRoute, safeRedirectTarget } from '#lib/routes/index.ts';
 import { withdrawLogoutDeadline } from '#lib/server/auth/logoutDeadline.ts';
 import type { RequestEvent } from '@sveltejs/kit';
-import type { ADMIN_GRANTS, CONTESTANT_GRANTS, PasswordLoginContext } from '#lib/auth/index.ts';
+import type { ADMIN_GRANTS, CONTESTANT_GRANTS, GrantClaim, PasswordLoginContext } from '#lib/auth/index.ts';
 
 /**
  * Build the `default` form action of an app's password sign-in page: sign a user in with the posted email address and password, and redirect.
  *
- * The action calls the shared password sign-in helper once and does nothing else before that call. The helper signs in, then claims the user's invitations and refreshes the session when a grant was written, and only then reads the session and applies its grant gate to the grants that reach this project, so a grant the claim wrote counts and a grant in another project does not. On a request with no project the helper claims nothing and applies the gate to the verified session's grants in every project; the named-project handle then admits the caller only to a project their grants reach. The helper is handed this request's own auth surface, which is what puts the session cookies on this action's response; a nested API route's `Set-Cookie` headers do not propagate back to the browser, and the redirect to the app's protected home does not work without them. The claim and the read of the grants run on one data writer built for this request, on the first call that needs it.
+ * The action calls the shared password sign-in helper once and does nothing else before that call. The helper signs in, then claims the user's invitations and refreshes the session when a grant was written, and only then reads the session and applies its grant gate to the grants that reach this project, so a grant the claim wrote counts and a grant in another project does not. On a request with no project the helper claims the user's invitations to administer a project, in every project, and applies the gate to the verified session's grants in every project and to those the claim wrote; the named-project handle then admits the caller only to a project their grants reach. The helper is handed this request's own auth surface, which is what puts the session cookies on this action's response; a nested API route's `Set-Cookie` headers do not propagate back to the browser, and the redirect to the app's protected home does not work without them. The claim and the read of the grants run on one data writer built for this request, on the first call that needs it.
  *
  * Once the helper has admitted the session, and before the redirect, the action withdraws every count of the logout modal the request carries, so that no count a closed tab left can end the session it has signed in. A refusal keeps the count: a refused sign-in leaves a session the request already held as it was, and the request hook ends that session at the browser's next request once the count has run out.
  *
@@ -52,7 +52,7 @@ export function passwordLoginAction({
         auth: locals.supabase.auth,
         getSession: locals.safeGetSession,
         ...(locals.projectId === undefined
-          ? projectlessAdmission(locals)
+          ? projectlessAdmission(event)
           : {
               claimInvitations: () => requestWriter().claimInvitations(),
               getProjectGrants: () => requestWriter().getProjectGrants()
@@ -90,16 +90,28 @@ function localizedAppPath(redirectTo: string, locale: string): string | undefine
 }
 
 /**
- * The claim and the grant read of a sign-in on a request with no project (the central host before a project is named): no invitation is claimed, and admission is decided from the verified session's grant claim alone, which reads no project data.
- * @param locals - The request's locals.
+ * The claim and the grant read of a sign-in on a request with no project (the central host before a project is named): the user's invitations to administer a project are claimed, in every project, and admission is decided from the verified session's grant claim and the grants the claim answered with, which reads no project data. The claimed grants are counted by themselves, so a session whose refresh failed does not refuse the administrator it was written for.
+ * @param event - The request's `locals` and `fetch`.
  * @returns The two members of the admission context.
  */
-function projectlessAdmission(locals: App.Locals): Pick<PasswordLoginContext, 'claimInvitations' | 'getProjectGrants'> {
+function projectlessAdmission({
+  locals,
+  fetch
+}: Pick<RequestEvent, 'locals' | 'fetch'>): Pick<PasswordLoginContext, 'claimInvitations' | 'getProjectGrants'> {
+  let claimed: Array<GrantClaim> = [];
   return {
-    claimInvitations: async () => ({ claimed: [], skipped: [] }),
+    claimInvitations: async () => {
+      const claim = await createDataWriter({
+        fetch,
+        client: locals.supabase,
+        projectId: null
+      }).claimAdminInvitations();
+      claimed = parseGrantClaims(claim.claimed);
+      return claim;
+    },
     getProjectGrants: async () => {
       const { session } = await locals.safeGetSession();
-      return session ? readSessionGrants(session) : [];
+      return session ? [...readSessionGrants(session), ...claimed] : [];
     }
   };
 }

@@ -145,8 +145,9 @@ function requestWith({
     calls.push('safeGetSession');
     return { session: heldSession, user: null };
   }
+  const client = { auth };
   const locals = {
-    supabase: { auth },
+    supabase: client,
     safeGetSession,
     currentLocale: LOCALE,
     projectId: projectless ? undefined : 'proj-1'
@@ -172,6 +173,7 @@ function requestWith({
     request,
     url,
     locals,
+    client,
     fetch,
     args: {
       tokenHash: link.tokenHash ?? null,
@@ -459,10 +461,9 @@ describe('verifyMailedLink', () => {
     expect(error).toHaveBeenCalledTimes(1);
   });
 
-  it('on a request with no project, builds no writer, claims nothing and lands a link where its next names', async () => {
-    writerMocks.createDataWriter.mockImplementation(() => {
-      throw new Error('No project for this request: the request names no project, so no adapter is built for it.');
-    });
+  it('on a request with no project, claims the administrator invitations on a writer that names none, refreshes, and lands where next names', async () => {
+    const claimAdminInvitations = vi.fn(async () => ({ claimed: [editorGrant], skipped: [] }));
+    writerMocks.createDataWriter.mockImplementation(() => ({ claimAdminInvitations }));
     const signIn = requestWith({ link: { tokenHash: 'hash-1', type: 'magiclink', next: '/admin' }, projectless: true });
     const recovery = requestWith({
       link: { tokenHash: 'hash-1', type: 'recovery', next: '/admin' },
@@ -473,9 +474,31 @@ describe('verifyMailedLink', () => {
     expect((await redirectOf(recovery.args)).location).toBe(
       buildRoute({ route: 'AdminAppResetPassword', locale: LOCALE })
     );
-    expect(signIn.calls).toEqual(['verifyOtp']);
-    expect(recovery.calls).toEqual(['verifyOtp']);
-    expect(writerMocks.createDataWriter).not.toHaveBeenCalled();
+    expect(signIn.calls).toEqual(['verifyOtp', 'refreshSession']);
+    expect(recovery.calls).toEqual(['verifyOtp', 'refreshSession']);
+    expect(claimAdminInvitations).toHaveBeenCalledTimes(2);
+    expect(writerMocks.createDataWriter.mock.calls).toEqual([
+      [{ fetch: signIn.fetch, client: signIn.client, projectId: null }],
+      [{ fetch: recovery.fetch, client: recovery.client, projectId: null }]
+    ]);
+  });
+
+  it('on a request with no project, a sign-in link whose claim fails signs out and lands on the Admin App login with the auth error', async () => {
+    vi.spyOn(log, 'error').mockImplementation(() => undefined);
+    writerMocks.createDataWriter.mockImplementation(() => ({
+      claimAdminInvitations: async () => {
+        throw new Error('the database is unreachable');
+      }
+    }));
+    const { args, calls } = requestWith({
+      link: { tokenHash: 'hash-1', type: 'magiclink', next: '/admin' },
+      projectless: true
+    });
+
+    expect((await redirectOf(args)).location).toBe(
+      buildRoute({ route: 'AdminAppLogin', locale: LOCALE, errorMessage: 'authError' })
+    );
+    expect(calls).toEqual(['verifyOtp', 'signOut']);
   });
 
   it('lands a link that names no app in the Contestant App whatever the grants, without reading them', async () => {

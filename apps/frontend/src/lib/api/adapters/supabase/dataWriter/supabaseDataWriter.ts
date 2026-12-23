@@ -381,6 +381,13 @@ export class SupabaseDataWriter extends supabaseAdapterMixin(UniversalDataWriter
     return parseInvitationClaim(data);
   }
 
+  protected async _claimAdminInvitations(): DWReturnType<InvitationClaimResult> {
+    // No argument, and so no read of `this.projectId`, which throws on the writer of a request with no project.
+    const { data, error } = await this.supabase.rpc('claim_admin_invitations');
+    if (error) throw new Error(`claimAdminInvitations: ${error.message}`);
+    return parseInvitationClaim(data);
+  }
+
   ////////////////////////////////////////////////////////////////////
   // USER DATA METHODS
   ////////////////////////////////////////////////////////////////////

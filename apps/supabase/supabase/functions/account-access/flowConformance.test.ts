@@ -178,8 +178,11 @@ describe('account-access flow conformance', () => {
         expect(LINK_ISSUE_CODE, effect).not.toContain(`deps.${effect}`);
         expect(CENTRAL_RECOVERY_CODE, effect).not.toContain(`deps.${effect}`);
       }
-      expect(CENTRAL_RECOVERY_CODE).toContain("mail: 'recovery'");
-      expect(CENTRAL_RECOVERY_CODE).not.toContain("'sign-in'");
+      // Which mail a request that names no project earns, and so whether an account is created, is the database's answer alone.
+      expect(CENTRAL_RECOVERY_CODE).toContain('const { address, mail } = answer;');
+      expect(CENTRAL_RECOVERY_CODE).toContain("mintAccountLink(deps, { origin, address, mail, locale, app: 'admin' })");
+      expect(CENTRAL_RECOVERY_CODE).not.toMatch(/\bmail: '/);
+      expect(CENTRAL_RECOVERY_CODE).not.toMatch(/\bmail = /);
       expect(CODE).toContain('...linkMinter(admin),');
     });
 
@@ -783,7 +786,8 @@ describe('account-access flow conformance', () => {
     });
 
     it('cannot carry a value inside the recovery that names no project either', () => {
-      const mailLine = /^'mail', \{ event: 'mail', mail: MAIL_KIND, locale, outcome: '(sent|failed)' \}$/;
+      const mailLine = /^'mail', \{ event: 'mail', mail: kind, locale, outcome: '(sent|failed)' \}$/;
+      expect(CENTRAL_RECOVERY_CODE).toContain('const kind = MAIL_KIND[mail];');
       const calls = Array.from(CENTRAL_RECOVERY_CODE.matchAll(/\bsay\(deps, (.*)\);$/gm)).map((match) => match[1]);
       expect(calls.length).toBeGreaterThan(0);
       expect(calls.filter((args) => mailLine.test(args))).toHaveLength(2);

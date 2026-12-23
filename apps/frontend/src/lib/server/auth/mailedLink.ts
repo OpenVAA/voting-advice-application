@@ -9,7 +9,7 @@ import { withdrawLogoutDeadline } from '#lib/server/auth/logoutDeadline.ts';
 import type { AuthError, EmailOtpType } from '@supabase/supabase-js';
 import type { Cookies, RequestEvent } from '@sveltejs/kit';
 import type { ContestantLoginError } from '#contestant/utils/loginError.ts';
-import type { DataWriter, InvitationClaimResult } from '#lib/api/base/dataWriter.type.ts';
+import type { DataWriter } from '#lib/api/base/dataWriter.type.ts';
 import type { Route } from '#lib/routes/index.ts';
 
 /**
@@ -89,13 +89,10 @@ const REGISTERED_COOKIE_OPTIONS = {
 /** The value of {@link COOKIE.registered}. Its presence is what is read; the value says nothing of an account. */
 const REGISTERED_COOKIE_VALUE = '1';
 
-/** The answer of a claim that found no invitation, given on a request with no project, where no claim is made. */
-const NOTHING_CLAIMED: InvitationClaimResult = Object.freeze({ claimed: [], skipped: [] });
-
 /**
  * Verify the token of a mailed link, claim the user's invitations and land the user: the one place a mailed link is spent. The confirm page, which the mails name, is its one caller, from its action when its form is posted; the auth callback only hands a link that names it to that page.
  *
- * The order is verify, claim, refresh, land. A verified token is a session. The claim turns the user's open invitations into grants, and the session is refreshed when a grant was written, because an access token lists only the grants its user held when it was issued. Only then is the landing chosen. No arm gates on the grants or asks whether the user has a password: a landing page's own load decides what the user may open, and the Contestant App's protected layout asks a user with no password to set one before it shows any page. The grants choose only between the two apps' landings, as the arms below say.
+ * The order is verify, claim, refresh, land. A verified token is a session. The claim turns the user's open invitations into grants, those in the request's project or, on a request with no project, those to administer a project in every one, and the session is refreshed when a grant was written, because an access token lists only the grants its user held when it was issued. Only then is the landing chosen. No arm gates on the grants or asks whether the user has a password: a landing page's own load decides what the user may open, and the Contestant App's protected layout asks a user with no password to set one before it shows any page. The grants choose only between the two apps' landings, as the arms below say.
  *
  * The arms, by the type of the verified token:
  * - `recovery`: the password reset page of the app the link's `next` names, through {@link mailedLinkLanding}: the Admin App's for `/admin`, and the Contestant App's for any other value and for none.
@@ -163,17 +160,18 @@ export async function verifyMailedLink({
     if (!error) {
       if (otpType === 'magiclink' || otpType === 'email_change')
         cookies.set(COOKIE.registered, REGISTERED_COOKIE_VALUE, REGISTERED_COOKIE_OPTIONS);
-      // A request with no project (the central host before a project is named) claims no invitations and reads no grants.
+      // A request with no project (the central host before a project is named) claims the user's invitations to administer a project, in every project, and reads no project's grants.
       const dataWriter = locals.projectId === undefined ? undefined : createDataWriter({ fetch, locals });
-      const claim = dataWriter
-        ? await claimAndRefresh({
-            context: {
-              auth: locals.supabase.auth,
-              claimInvitations: () => dataWriter.claimInvitations()
-            },
-            logLabel: 'Mailed link'
-          })
-        : NOTHING_CLAIMED;
+      const claim = await claimAndRefresh({
+        context: {
+          auth: locals.supabase.auth,
+          claimInvitations: () =>
+            dataWriter
+              ? dataWriter.claimInvitations()
+              : createDataWriter({ fetch, client: locals.supabase, projectId: null }).claimAdminInvitations()
+        },
+        logLabel: 'Mailed link'
+      });
       switch (otpType) {
         case 'recovery':
           throw redirect(

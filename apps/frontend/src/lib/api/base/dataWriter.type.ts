@@ -88,6 +88,12 @@ export interface DataWriter {
    * @throws An error if the claim fails or its answer does not have the expected shape. A failed claim is never reported as an empty one.
    */
   claimInvitations: () => DWReturnType<InvitationClaimResult>;
+  /**
+   * Turn the signed-in user’s open invitations to administer a project into grants, in every project of the deployment. For a request that names no project, so it is available on a writer with none. An invitation to a candidate or an organization stays open. The backend decides whose invitations they are from the session alone, and a grant written here is not in the session’s access token until the session is refreshed.
+   * @returns A `Promise` resolving to the grants written and the promises left open.
+   * @throws An error if the claim fails or its answer does not have the expected shape.
+   */
+  claimAdminInvitations: () => DWReturnType<InvitationClaimResult>;
 
   ////////////////////////////////////////////////////////////////////
   // Logging in and out

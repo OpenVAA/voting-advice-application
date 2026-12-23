@@ -6,7 +6,7 @@
 
 import { describe, expect, it } from 'vitest';
 import { deploymentLog, issueCentralRecoveryLink } from './centralRecovery.ts';
-import { renderRecoveryMail } from '../_shared/mailTemplates.ts';
+import { renderRecoveryMail, renderSignInMail } from '../_shared/mailTemplates.ts';
 import type { LogFields } from '../_shared/failureDetail.ts';
 import type { LinkEligibility } from '../_shared/linkEligibility.ts';
 import type { OutgoingMail } from '../_shared/mailer.ts';
@@ -192,18 +192,53 @@ describe('issueCentralRecoveryLink: an eligible address', () => {
   });
 });
 
+describe('issueCentralRecoveryLink: an address that is only invited', () => {
+  const invited: Behaviour = { eligibility: async () => ({ address: ADDRESS, mail: 'sign-in' }) };
+
+  it('creates the account it may lack, mints a sign-in token and mails one sign-in mail, in that order', async () => {
+    const { deps, recorded } = harness(invited);
+    await expect(issueCentralRecoveryLink(request(), deps)).resolves.toBe('sent');
+    expect(steps(recorded)).toEqual([
+      'signUpClosed',
+      'redirectAdmitted',
+      'eligibility',
+      'createPasswordlessUser',
+      'mintMagicLink',
+      'sendMail'
+    ]);
+  });
+
+  it('mails a link on the Admin App origin that lands on the Admin App, with no project settings', async () => {
+    const { deps, recorded } = harness(invited);
+    await issueCentralRecoveryLink(request({ locale: 'fi' }), deps);
+    const link = `${ADMIN_ORIGIN}/fi/auth/confirm?token_hash=magichash&type=magiclink&next=%2Fadmin`;
+    expect(recorded.mails).toEqual([{ to: ADDRESS, ...renderSignInMail('fi', link) }]);
+    expect(recorded.sendArity).toEqual([1]);
+  });
+
+  it('names the mail adminSignIn in its line, and no address', async () => {
+    const { deps, recorded } = harness(invited);
+    await issueCentralRecoveryLink(request(), deps);
+    expect(recorded.lines).toEqual([
+      { message: 'mail', fields: { event: 'mail', mail: 'adminSignIn', locale: 'en', outcome: 'sent' } }
+    ]);
+    expect(allLines(recorded)).not.toContain(ADDRESS);
+  });
+
+  it('gives the slot back when the mail is not handed over', async () => {
+    const { deps, recorded } = harness({ ...invited, failAt: 'sendMail' });
+    await expect(issueCentralRecoveryLink(request(), deps)).resolves.toBe('not-sent');
+    expect(steps(recorded).at(-1)).toBe('release');
+    expect(allLines(recorded)).not.toContain(ADDRESS);
+  });
+});
+
 describe('issueCentralRecoveryLink: nothing to send', () => {
   it('mints, sends and gives back nothing for an address the database does not admit', async () => {
     const { deps, recorded } = harness({ eligibility: async () => null });
     await expect(issueCentralRecoveryLink(request(), deps)).resolves.toBe('not-sent');
     expect(steps(recorded)).toEqual(['signUpClosed', 'redirectAdmitted', 'eligibility']);
     expect(recorded.lines).toEqual([]);
-  });
-
-  it('acts on a recovery answer only', async () => {
-    const { deps, recorded } = harness({ eligibility: async () => ({ address: ADDRESS, mail: 'sign-in' }) });
-    await expect(issueCentralRecoveryLink(request(), deps)).resolves.toBe('not-sent');
-    expect(steps(recorded)).toEqual(['signUpClosed', 'redirectAdmitted', 'eligibility']);
   });
 
   it.each([

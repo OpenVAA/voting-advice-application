@@ -1,7 +1,7 @@
 /**
  * The Admin App recovery that names no project: a recovery the deployment serves, asked on the central host, where a page names no project.
  *
- * The order is that of a recovery request for a project (`linkIssue.ts`): the sign-up check, the locale and the redirect check, the eligibility question, the recovery token, the mail, the release of a slot nothing was mailed for, and the completion witness. It differs in what a project would decide. The database answers whether the address holds an Admin App grant anywhere the deployment serves; the link starts with the Admin App's origin and lands in the Admin App; the mail is the deployment's: the shipped texts in the request's locale, else `en`, sent with no project's settings, so from `SMTP_FROM` with the deployment's default contact as its Reply-To and no project's name.
+ * The order is that of a recovery request for a project (`linkIssue.ts`): the sign-up check, the locale and the redirect check, the eligibility question, the token, the mail, the release of a slot nothing was mailed for, and the completion witness. It differs in what a project would decide. The database answers whether the address holds an Admin App grant anywhere the deployment serves, which earns the recovery mail, or is only invited to one, which earns the sign-in mail; the link starts with the Admin App's origin and lands in the Admin App; the mail is the deployment's: the shipped texts in the request's locale, else `en`, sent with no project's settings, so from `SMTP_FROM` with the deployment's default contact as its Reply-To and no project's name.
  *
  * Every effect is a dependency passed in, so each path through the order is a unit test. The module has no Deno imports, no URL imports, no reference to the Deno global and no client.
  *
@@ -9,7 +9,7 @@
  */
 
 import { describeFailure, say } from '../_shared/failureDetail.ts';
-import { renderRecoveryMail, resolveMailLocale } from '../_shared/mailTemplates.ts';
+import { renderRecoveryMail, renderSignInMail, resolveMailLocale } from '../_shared/mailTemplates.ts';
 import { confirmPageUrl, mintAccountLink } from '../_shared/signInLink.ts';
 import type { Log, LogFields } from '../_shared/failureDetail.ts';
 import type { LinkEligibility } from '../_shared/linkEligibility.ts';
@@ -26,7 +26,7 @@ export interface CentralRecoveryDeps extends LinkMinter {
   signUpClosed(): Promise<boolean>;
   /** Whether the auth service admits the confirm page URL as a redirect target. */
   redirectAdmitted(confirmPageUrl: string): Promise<boolean>;
-  /** The address a recovery mail may go to, or null for "do nothing". A non-null answer has taken the address's slots. */
+  /** The address a mail may go to and which mail it earns, or null for "do nothing". A non-null answer has taken the address's slots. */
   eligibility(email: string): Promise<LinkEligibility | null>;
   /** Give back the slot the eligibility answer took. */
   release(email: string): Promise<void>;
@@ -38,13 +38,16 @@ export interface CentralRecoveryDeps extends LinkMinter {
   log: Log;
 }
 
-/** The mail a `mail` line names: the recovery mail of the Admin App, as a recovery for a project names it. */
-const MAIL_KIND = 'adminRecovery';
+/** The mail a `mail` line names, by the mail the address earned. */
+const MAIL_KIND = { recovery: 'adminRecovery', 'sign-in': 'adminSignIn' } as const;
+
+/** The shipped text of each mail. */
+const RENDER = { recovery: renderRecoveryMail, 'sign-in': renderSignInMail } as const;
 
 /**
- * Issue the recovery mail a deployment-scope request earns, if the deployment and the database both allow it.
+ * Issue the mail a deployment-scope request earns, if the deployment and the database both allow it.
  *
- * The order: (a) the sign-up check, (b) the locale, the confirm page URL on the Admin App's origin and the redirect check, (c) the eligibility question, whose null answer, or any answer but the recovery mail, ends the work silently, (d) the recovery token, the link, the mail, (e) on any failure in (d) the release of the slot, (f) on every path the completion of the request's witness, when it names one. No account is created.
+ * The order: (a) the sign-up check, (b) the locale, the confirm page URL on the Admin App's origin and the redirect check, (c) the eligibility question, whose null answer ends the work silently, (d) the token, the link, the mail: the recovery mail for a holder of an Admin App grant, the sign-in mail for an invited address, (e) on any failure in (d) the release of the slot, (f) on every path the completion of the request's witness, when it names one. The sign-in mail creates the account of an invited address that has none, as it does for a project.
  *
  * @param request - The parsed deployment-scope recovery request
  * @param deps - Every effect, injected
@@ -86,19 +89,20 @@ async function attempt(request: DeploymentRecoveryRequest, deps: CentralRecovery
   }
 
   const answer = await deps.eligibility(request.email);
-  if (answer === null || answer.mail !== 'recovery') return 'not-sent';
-  const { address } = answer;
+  if (answer === null) return 'not-sent';
+  const { address, mail } = answer;
+  const kind = MAIL_KIND[mail];
 
   try {
-    const link = await mintAccountLink(deps, { origin, address, mail: 'recovery', locale, app: 'admin' });
-    const rendered = renderRecoveryMail(locale, link);
+    const link = await mintAccountLink(deps, { origin, address, mail, locale, app: 'admin' });
+    const rendered = RENDER[mail](locale, link);
     try {
       await deps.sendMail({ to: address, ...rendered });
     } catch (error) {
-      say(deps, 'mail', { event: 'mail', mail: MAIL_KIND, locale, outcome: 'failed' });
+      say(deps, 'mail', { event: 'mail', mail: kind, locale, outcome: 'failed' });
       throw error;
     }
-    say(deps, 'mail', { event: 'mail', mail: MAIL_KIND, locale, outcome: 'sent' });
+    say(deps, 'mail', { event: 'mail', mail: kind, locale, outcome: 'sent' });
     return 'sent';
   } catch (error) {
     say(deps, 'a link could not be issued or mailed; its slot is given back', describeFailure(error));

@@ -92,6 +92,10 @@ export abstract class UniversalDataWriter extends UniversalAdapter implements Da
     return this._claimInvitations();
   }
 
+  claimAdminInvitations(): DWReturnType<InvitationClaimResult> {
+    return this._claimAdminInvitations();
+  }
+
   login(opts: { username: string; password: string }): DWReturnType<DataApiActionResult> {
     return this._login(opts);
   }
@@ -261,6 +265,7 @@ export abstract class UniversalDataWriter extends UniversalAdapter implements Da
     password: string;
   }): DWReturnType<DataApiActionResult>;
   protected abstract _claimInvitations(): DWReturnType<InvitationClaimResult>;
+  protected abstract _claimAdminInvitations(): DWReturnType<InvitationClaimResult>;
   protected abstract _login(opts: { username: string; password: string }): DWReturnType<DataApiActionResult>;
   protected abstract _logout(): DWReturnType<DataApiActionResult>;
   protected abstract _getBasicUserData(): DWReturnType<BasicUserData>;

@@ -20,6 +20,7 @@ import { runInI18nScope } from '#lib/server/i18n/requestScope.ts';
 import { passwordLoginAction } from './passwordLoginAction';
 
 const {
+  claimAdminInvitations,
   claimInvitations,
   createDataWriter,
   getProjectGrants,
@@ -27,6 +28,7 @@ const {
   safeRedirectTarget,
   withdrawLogoutDeadline
 } = vi.hoisted(() => ({
+  claimAdminInvitations: vi.fn(),
   claimInvitations: vi.fn(),
   createDataWriter: vi.fn(),
   getProjectGrants: vi.fn(),
@@ -130,7 +132,8 @@ function handedOver(): {
 beforeEach(() => {
   safeRedirectTarget.mockImplementation(validateRedirectTarget);
   passwordLogin.mockResolvedValue({ ok: true });
-  createDataWriter.mockReturnValue({ claimInvitations, getProjectGrants });
+  createDataWriter.mockReturnValue({ claimAdminInvitations, claimInvitations, getProjectGrants });
+  claimAdminInvitations.mockResolvedValue({ claimed: [], skipped: [] });
   claimInvitations.mockResolvedValue({ claimed: [], skipped: [] });
   getProjectGrants.mockResolvedValue([]);
 });
@@ -199,20 +202,46 @@ describe.each([
       expect(getProjectGrants).toHaveBeenCalledTimes(1);
     });
 
-    it("on a request with no project, claims nothing and reads the verified session's grant claim, building no writer", async () => {
-      const event = makeEvent({ projectless: true });
-      const grants = [{ scope: 'project', role: 'admin', target_type: null, target_id: 'p' }];
-      event.locals.safeGetSession.mockResolvedValue({ session: { access_token: tokenWithGrants(grants) }, user: {} });
-      createDataWriter.mockImplementation(() => {
-        throw new Error('No project for this request: the request names no project, so no adapter is built for it.');
+    describe('on a request with no project', () => {
+      const held = [{ scope: 'account', role: 'admin', target_type: null, target_id: 'a' }];
+      const invited = { scope: 'project', role: 'editor', target_type: null, target_id: 'p' };
+
+      async function projectlessContext(grants: Array<Record<string, unknown>>) {
+        const event = makeEvent({ projectless: true });
+        event.locals.safeGetSession.mockResolvedValue({ session: { access_token: tokenWithGrants(grants) }, user: {} });
+        await signIn(event).catch(() => undefined);
+        return { event, context: handedOver().context };
+      }
+
+      it("claims the administrator invitations on a writer that names no project, over this request's own client", async () => {
+        const { event, context } = await projectlessContext([]);
+        await context.claimInvitations();
+        expect(createDataWriter).toHaveBeenCalledExactlyOnceWith({
+          fetch: event.fetch,
+          client: { auth: requestAuth },
+          projectId: null
+        });
+        expect(claimAdminInvitations).toHaveBeenCalledTimes(1);
+        expect(claimInvitations).not.toHaveBeenCalled();
       });
-      await signIn(event).catch(() => undefined);
-      const { context } = handedOver();
-      await expect(context.claimInvitations()).resolves.toEqual({ claimed: [], skipped: [] });
-      await expect(context.getProjectGrants()).resolves.toEqual(grants);
-      expect(createDataWriter).not.toHaveBeenCalled();
-      event.locals.safeGetSession.mockResolvedValue({ session: null, user: null });
-      await expect(context.getProjectGrants()).resolves.toEqual([]);
+
+      it("reads the verified session's grants and those just claimed, so a token issued before the claim refuses nobody", async () => {
+        claimAdminInvitations.mockResolvedValue({ claimed: [invited], skipped: [] });
+        const { context } = await projectlessContext(held);
+        await expect(context.getProjectGrants()).resolves.toEqual(held);
+        await context.claimInvitations();
+        await expect(context.getProjectGrants()).resolves.toEqual([...held, invited]);
+        expect(getProjectGrants).not.toHaveBeenCalled();
+      });
+
+      it('reads the held grants when the claim fails, and none with no session', async () => {
+        claimAdminInvitations.mockRejectedValue(new Error('unreachable'));
+        const { event, context } = await projectlessContext(held);
+        await expect(context.claimInvitations()).rejects.toThrow('unreachable');
+        await expect(context.getProjectGrants()).resolves.toEqual(held);
+        event.locals.safeGetSession.mockResolvedValue({ session: null, user: null });
+        await expect(context.getProjectGrants()).resolves.toEqual([]);
+      });
     });
 
     it('is made before anything else is asked of the request', async () => {
