@@ -1,6 +1,6 @@
 # The downstream fixture
 
-`instance/` here is a minimal downstream overlay: a stand-in for the `instance/` directory a downstream repository adds on top of this one. It follows the [downstream contract](<../../apps/docs/src/routes/(content)/developers-guide/configuration/downstream-contract/+page.md>) and uses each of its seams once:
+`instance/` here is a minimal downstream overlay: a stand-in for the `instance/` directory a downstream repository adds on top of this one. It follows the [downstream contract](<../../apps/docs/src/routes/(content)/developers-guide/configuration/downstream-contract/+page.md>) and uses each of its file seams once:
 
 | Seam                                                | File                                                          |
 | --------------------------------------------------- | ------------------------------------------------------------- |
@@ -12,7 +12,7 @@
 | A message namespace, `ext.fixture`, in every locale | `instance/messages/<locale>.json`                             |
 | A static asset, served at `/ext/fixture-mark.svg`   | `instance/static/ext/fixture-mark.svg`                        |
 
-The page reads the caller's projects (`listCallerProjects`) and, through the shared helper, the first page of the pending tasks across them (`listPendingTasksAcross` of the admin writer), both from `$extension-server`. Its files import only `$extension`, `$extension-server`, the allowed framework modules and each other. The message files spell their keys three ways, nested (`en`, `da`, `et`), dotted (`fi`, `lb`) and under an `ext.fixture` key (`sv`, `fr`), because a downstream may write them in any of them. There is no `staticSettings.json`: the settings overlay is read only from the repository's own `instance/`.
+The page reads the caller's projects (`listCallerProjects`) and, through the shared helper, the first page of the pending tasks across them (`listPendingTasksAcross` of the admin writer), both from `$extension-server`. Its files import only `$extension`, `$extension-server`, the allowed framework modules and each other. The message files spell their keys three ways, nested (`en`, `da`, `et`), dotted (`fi`, `lb`) and under an `ext.fixture` key (`sv`, `fr`), because a downstream may write them in any of them. There is no `staticSettings.json`: the settings overlay is read only from the repository's own `instance/`. The contract's one seam that is not a file, the `ext` member of a project's stored settings, is not used here.
 
 This is test data. Nothing here is served unless the overlay variable names it.
 
@@ -20,10 +20,10 @@ This is test data. Nothing here is served unless the overlay variable names it.
 
 ```bash
 # The scanner, the message validator and the import rule accept the fixture
-cd apps/frontend && yarn vitest run scripts/extension/fixture
+(cd apps/frontend && yarn vitest run scripts/extension/fixture)
 
 # Type check the fixture against the two public modules
-cd apps/frontend && npx svelte-check --tsconfig ../../tests/downstream-fixture/tsconfig.json
+(cd apps/frontend && npx svelte-check --tsconfig ../../tests/downstream-fixture/tsconfig.json)
 
 # Build the frontend with the fixture as its overlay (directly, not through Turborepo)
 OPENVAA_INSTANCE_DIR="$PWD/tests/downstream-fixture/instance" yarn workspace @openvaa/frontend build

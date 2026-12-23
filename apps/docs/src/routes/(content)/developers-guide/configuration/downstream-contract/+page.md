@@ -78,7 +78,9 @@ Translate with `t` from `$extension`. It takes an upstream `TranslationKey` or a
 
 ## Settings
 
-A project's stored settings carry one member a downstream owns, `ext`: an object of arbitrary JSON values. A page reads it as `appSettings.ext`. Upstream never reads or writes it and passes it through unchanged. The settings are as public as the rest of the project's settings, which voters read, so `ext` must never hold a secret.
+A project's stored settings carry one member a downstream owns, `ext`: an object of arbitrary JSON values. Upstream never reads or writes it and passes it through unchanged. The settings are as public as the rest of the project's settings, which voters read, so `ext` must never hold a secret.
+
+A page reads it from SvelteKit's page data: `page.data.appSettingsData`, with `page` from `$app/state`, holds the stored settings, and `ext` is a member of it. The value can also be an `Error`, when the settings could not be read, so check for that first. Its declared type is a promise although a page receives the resolved value, so cast it: `page.data.appSettingsData as { ext?: Record<string, unknown> } | Error | undefined`.
 
 A downstream writes it by updating `app_settings.settings` through the signed-in caller's own client under RLS. RLS allows the update to a holder of `project.edit_app_settings`, which project editors also hold. Read the row's `settings` and `updated_at`, replace only the `ext` member of the value read, and update with a filter on the `updated_at` read, so that a concurrent write of another member is never overwritten. Zero updated rows means the row changed in the meantime: read it again and retry, or report the conflict.
 
@@ -94,6 +96,8 @@ A downstream imports upstream code from two modules only:
 - **`$extension-server`** (server-only, by its place under `lib/server/`): `createAdminWriter` and the `AdminWriter` it returns, `listCallerProjects`, `setProjectLocalesAndRefresh`, `adminFormAction`, `badInput`, `forbidden` and `internalError`, and the outcome types `UserProjectsOutcome`, `SetProjectLocalesOutcome`, `PendingTasksAcrossOutcome`, `PendingTasksAcrossQuery` and `AdminActionFailure`.
 
 Besides those two, a downstream file may import only the framework: `svelte`, `svelte/*`, `$app/*` and `@sveltejs/kit`. No other upstream module is a supported import. A downstream cannot add a package, because it cannot edit `package.json`.
+
+The repository's own `yarn typecheck` does not check the overlay's files. To check them, copy `tests/downstream-fixture/tsconfig.json` to `instance/tsconfig.json`, change each `../../` in it to `../`, and change the `include` entries `instance/**/*.ts` and `instance/**/*.svelte` to `**/*.ts` and `**/*.svelte`. Then run both commands from `apps/frontend`: `yarn typecheck`, which generates the types the configuration extends, and `npx svelte-check --tsconfig ../../instance/tsconfig.json`.
 
 The guarded depth: the exported names and printed types of both modules; every member of each exported `*Props` and `*Query` type and of `ProjectChoice` and `AdminNavEntry`, with the DOM attributes a component passes through summarised by the framework types that declare them; and, of the writer, `listPendingTasksAcross`. The writer's other methods are usable, but this version of the contract does not hold them stable.
 
@@ -112,7 +116,7 @@ Nor does it use the reserved names: no Admin route segment `ext` other than the 
 
 ## A worked example
 
-[`tests/downstream-fixture/instance/`](https://github.com/OpenVAA/voting-advice-application/tree/main/tests/downstream-fixture) is a minimal downstream overlay kept in this repository. It uses every surface above once, and its [README](https://github.com/OpenVAA/voting-advice-application/blob/main/tests/downstream-fixture/README.md) lists which file uses which:
+[`tests/downstream-fixture/instance/`](https://github.com/OpenVAA/voting-advice-application/tree/main/tests/downstream-fixture) is a minimal downstream overlay kept in this repository. It uses every file surface above once. The one surface that is not a file, the `ext` member of a project's stored settings, is not used there. Its [README](https://github.com/OpenVAA/voting-advice-application/blob/main/tests/downstream-fixture/README.md) lists which file uses which:
 
 ```text
 tests/downstream-fixture/instance/
@@ -145,10 +149,7 @@ import type { RequestEvent } from '@sveltejs/kit';
 
 export async function load(event: RequestEvent) {
   const writer = createAdminWriter({ fetch: event.fetch, locals: event.locals });
-  const [projects, queue] = await Promise.all([
-    listCallerProjects({ locals: event.locals }),
-    readQueueSummary(writer)
-  ]);
+  const [projects, queue] = await Promise.all([listCallerProjects({ locals: event.locals }), readQueueSummary(writer)]);
   // … maps both outcomes to what Page.svelte renders
 }
 
@@ -180,8 +181,8 @@ export const actions = {
 To check the fixture and build the frontend with it as the overlay, directly rather than through Turborepo:
 
 ```bash
-cd apps/frontend && yarn vitest run scripts/extension/fixture
-cd apps/frontend && npx svelte-check --tsconfig ../../tests/downstream-fixture/tsconfig.json
+(cd apps/frontend && yarn vitest run scripts/extension/fixture)
+(cd apps/frontend && npx svelte-check --tsconfig ../../tests/downstream-fixture/tsconfig.json)
 OPENVAA_INSTANCE_DIR="$PWD/tests/downstream-fixture/instance" yarn workspace @openvaa/frontend build
 ```
 

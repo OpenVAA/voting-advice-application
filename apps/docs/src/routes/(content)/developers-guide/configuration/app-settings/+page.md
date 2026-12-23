@@ -112,7 +112,7 @@ The table lists every key path of `DynamicSettings` with its default in `dynamic
 | `mail.senderName`                                          | none (`mail` is `{}`)                      | string checked by `isMailSenderName`; see [Stored settings](#stored-settings)          |
 | `admin.email`                                              | none (the static `admin.email` applies)    | email address, public; the project's explicit contact                                  |
 
-`ext` is not in the table: it has no default and upstream never reads it. It is the one member a downstream owns, an object of arbitrary JSON values that `StoredSettingsSchema` accepts at any depth and the provider passes through unchanged, readable in a downstream page as `appSettings.ext`. It is as public as the rest of the row, which voters read, so it must never hold a secret. How a downstream writes it without overwriting a concurrent change is in [Downstream contract](/developers-guide/configuration/downstream-contract#settings).
+`ext` is not in the table: it has no default and upstream never reads it. It is the one member a downstream owns, an object of arbitrary JSON values that `StoredSettingsSchema` accepts at any depth and the provider passes through unchanged, readable in a downstream page from `page.data.appSettingsData`. It is as public as the rest of the row, which voters read, so it must never hold a secret. How a downstream writes it without overwriting a concurrent change is in [Downstream contract](/developers-guide/configuration/downstream-contract#settings).
 
 A question object in `results.cardContents` has `question` (the question's id), an optional `hideLabel` and an optional `format`: `default` or `tag`.
 
