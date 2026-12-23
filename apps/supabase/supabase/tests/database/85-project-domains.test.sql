@@ -2,7 +2,7 @@
 --
 -- Section 3 asserts public.project_for_host: its properties and rights, that it normalises its argument (case, port, trailing dot, surrounding spaces), and that an unknown host, an unverified host and an archived project all answer NULL while a suspended project still resolves.
 --
--- Section 2 asserts public.project_domains: its privileges and four policies, who reads and who writes, the label, zone and reserved-label refusals (OV101, OV102, OV103) and the one-primary rules (OV104).
+-- Section 2 asserts public.project_domains: its privileges and four policies, who reads and who writes, the label, zone and reserved-label refusals (OV101, OV102, OV103) and the one-primary rules (OV104), the move of a primary host to another project among them.
 --
 -- Section 1 asserts the two enum types, `projects.status`, and the three `private.deployment_settings` columns the host rules read: their defaults, their checks and that no API role holds a privilege on them.
 --
@@ -24,7 +24,7 @@ SET
 DROP TABLE IF EXISTS __tcache__;
 
 SELECT
-  plan (91);
+  plan (94);
 
 SELECT
   create_test_data ();
@@ -1001,6 +1001,78 @@ SELECT
     0::bigint,
     'PROJECT-DOMAINS: project A holds no host after the three deletes'
   );
+
+-- A primary host moved to another project: project A holds two hosts and project B one. Only the owner can move a host.
+INSERT INTO
+  public.project_domains (host, project_id, kind)
+VALUES
+  (
+    'moving.vaa.example.org',
+    test_id ('project_a'),
+    'subdomain'
+  ),
+  (
+    'staying.vaa.example.org',
+    test_id ('project_a'),
+    'subdomain'
+  ),
+  (
+    'present.vaa.example.org',
+    test_id ('project_b'),
+    'subdomain'
+  );
+
+SELECT
+  throws_ok (
+    format(
+      $$UPDATE public.project_domains SET project_id = %L WHERE host = 'moving.vaa.example.org'$$,
+      test_id ('project_b')
+    ),
+    'OV104',
+    NULL,
+    'PROJECT-DOMAINS: the primary host cannot move to another project while its project has another host'
+  );
+
+DELETE FROM public.project_domains
+WHERE
+  host = 'staying.vaa.example.org';
+
+SELECT
+  lives_ok (
+    format(
+      $$UPDATE public.project_domains SET project_id = %L WHERE host = 'moving.vaa.example.org'$$,
+      test_id ('project_b')
+    ),
+    'PROJECT-DOMAINS: the primary host moves to another project once it is its project''s only host'
+  );
+
+SELECT
+  is (
+    (
+      SELECT
+        string_agg(
+          d.host,
+          ','
+          ORDER BY
+            d.host
+        )
+      FROM
+        public.project_domains d
+      WHERE
+        d.project_id = test_id ('project_b')
+        AND d.is_primary
+    ),
+    'moving.vaa.example.org',
+    'PROJECT-DOMAINS: the primary host that arrives is the only primary of the project it moved to'
+  );
+
+DELETE FROM public.project_domains
+WHERE
+  host = 'present.vaa.example.org';
+
+DELETE FROM public.project_domains
+WHERE
+  host = 'moving.vaa.example.org';
 
 INSERT INTO
   public.project_domains (host, project_id, kind)

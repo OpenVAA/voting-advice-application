@@ -4,13 +4,13 @@
 --
 -- Section 2 asserts public.admin_support_tickets_across: its `ticket` objects equal to the per-project rows for one project; a project outside the working set contributes nothing and raises nothing; the `projects` list.
 --
--- Section 3 asserts the two projects: a ticket of project A is in no answer an admin of project B gets, and the reverse.
+-- Section 3 asserts the two projects: a ticket of project A is in no answer an admin of project B gets, and the reverse; and that a global admin asking for both reads one queue, ordered by age, counted and paged across the two.
 --
 -- Section 4 asserts the page size's upper clamp.
 --
 -- Section 5 asserts public.admin_resolve_support_tickets: resolve, reopen and spam with each row's version compared (`changed` for a stale one, nothing written; `not-found` for another project's ticket), a ticket already closed keeping its resolution time and resolver, one address-free `support.update` audit row per changed ticket, and the refusals (22023 for a malformed argument, 42501 for a caller without `feedback.manage`).
 --
--- Section 6 asserts public.admin_delete_support_tickets: a project's own tickets only, one `support.delete` audit row per ticket, 42501 without `feedback.manage`.
+-- Section 6 asserts public.admin_delete_support_tickets: a project's own tickets only, one `support.delete` audit row per ticket, 42501 without `feedback.manage` on the project, an admin of another project included, and 22023 for more than 50 ids.
 --
 -- Section 7 asserts the retention purge: public.purge_support_tickets erases the personal fields of the tickets resolved or marked as spam more than 180 days ago, the reporter's account, the entity and the resolution note among them, and keeps an open ticket and a younger resolution; a note added to a purged ticket is erased by the next purge, and the first purge time stays; the queue shows a purged ticket as purged.
 --
@@ -35,7 +35,7 @@ SET
 DROP TABLE IF EXISTS __tcache__;
 
 SELECT
-  plan (90);
+  plan (95);
 
 SELECT
   create_test_data ();
@@ -581,6 +581,82 @@ SELECT
     'SUPPORT-QUEUE: an admin of project B is refused project A''s queue'
   );
 
+SELECT
+  set_test_user ('authenticated', test_user_id ('super_admin'));
+
+SELECT
+  is (
+    (
+      SELECT
+        pg_temp.ids (r.reply) || ' of ' || (r.reply ->> 'total')
+      FROM
+        (
+          SELECT
+            public.admin_support_tickets_across (
+              ARRAY[test_id ('project_a'), test_id ('project_b')],
+              NULL,
+              NULL,
+              NULL,
+              0,
+              50
+            ) AS reply
+        ) AS r
+    ),
+    '5,1,2,3,4 of 5',
+    'SUPPORT-QUEUE: a global admin reads the tickets of both projects oldest first, whichever project they are of, with their total'
+  );
+
+SELECT
+  is (
+    pg_temp.ids (
+      public.admin_support_tickets_across (
+        ARRAY[test_id ('project_a'), test_id ('project_b')],
+        NULL,
+        NULL,
+        NULL,
+        0,
+        2
+      )
+    ),
+    '5,1',
+    'SUPPORT-QUEUE: a page of two holds the two oldest tickets of the two projects together'
+  );
+
+SELECT
+  is (
+    public.admin_support_tickets_across (
+      ARRAY[test_id ('project_a'), test_id ('project_b')],
+      NULL,
+      NULL,
+      NULL,
+      0,
+      50
+    ) -> 'projects',
+    jsonb_build_array(
+      jsonb_build_object(
+        'id',
+        test_id ('project_a'),
+        'name',
+        'Project A',
+        'default_locale',
+        public.project_default_locale (test_id ('project_a')),
+        'may_resolve',
+        true
+      ),
+      jsonb_build_object(
+        'id',
+        test_id ('project_b'),
+        'name',
+        'Project B',
+        'default_locale',
+        public.project_default_locale (test_id ('project_b')),
+        'may_resolve',
+        true
+      )
+    ),
+    'SUPPORT-QUEUE: the projects list of a global admin holds both projects by name, each with may_resolve'
+  );
+
 -- =====================================================================
 -- Section 4: the page size's upper clamp
 -- =====================================================================
@@ -1051,6 +1127,35 @@ SELECT
     '42501',
     NULL,
     'SUPPORT-QUEUE: a user without feedback.manage cannot delete'
+  );
+
+SELECT
+  set_test_user ('authenticated', test_user_id ('admin_b'));
+
+SELECT
+  throws_ok (
+    format(
+      $$SELECT public.admin_delete_support_tickets (%L, ARRAY[%L::uuid])$$,
+      test_id ('project_a'),
+      pg_temp.tid (2)
+    ),
+    '42501',
+    NULL,
+    'SUPPORT-QUEUE: an admin of project B cannot delete project A''s tickets'
+  );
+
+SELECT
+  set_test_user ('authenticated', test_user_id ('admin_a'));
+
+SELECT
+  throws_ok (
+    format(
+      $$SELECT public.admin_delete_support_tickets (%L, (SELECT array_agg(gen_random_uuid()) FROM generate_series(1, 51)))$$,
+      test_id ('project_a')
+    ),
+    '22023',
+    NULL,
+    'SUPPORT-QUEUE: fifty-one ids are refused'
   );
 
 -- =====================================================================

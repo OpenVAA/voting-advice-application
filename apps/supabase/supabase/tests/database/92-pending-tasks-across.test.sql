@@ -1,8 +1,8 @@
 -- 92-pending-tasks-across.test.sql: admin_pending_tasks_across, one page of pending tasks over many projects
 --
--- Asserts who reads which project's tasks (a project where the caller lacks `project.edit_entities` contributes nothing and raises nothing, listed or not), the `projects` list and its `may_resolve_nominations` and `may_resolve_names`, the order across projects and the paging, that the call asked for one project answers the same task rows, in the same order and with the same total, as admin_pending_tasks for every kind, a search term and two offsets, and that the call asked for both projects at once answers, for every kind with and without the search term, each project's own queue in order and the sum of their totals.
+-- Asserts who reads which project's tasks (a project where the caller lacks `project.edit_entities` contributes nothing and raises nothing, listed or not), the `projects` list and its `may_resolve_nominations` and `may_resolve_names`, the order across projects and the paging, that the call asked for one project answers the same task rows, in the same order and with the same total, as admin_pending_tasks for every kind, a search term and two offsets, and that the call asked for both projects at once answers, for every kind with and without the search term, each project's own queue in order and the sum of their totals. Asserts too that a requested party or alliance is matched by name against those of the row's own project alone, and that two requests for one party are one task.
 --
--- The fixture adds sixty tasks, six of each kind in each of projects A and B, with explicit `created_at` an hour apart and alternating between the two projects, so the oldest rows of a page interleave A, B, A, B. The first ten carry the search term `zebrafind`.
+-- The fixture adds sixty tasks, six of each kind in each of projects A and B, with explicit `created_at` an hour apart and alternating between the two projects, so the oldest rows of a page interleave A, B, A, B. The first ten carry the search term `zebrafind`. Five more nominations, added after the paging assertions, request a party and an alliance whose names exist in project A alone.
 --
 -- Every assertion's description begins with `PENDING-ACROSS: `.
 --
@@ -19,7 +19,7 @@ SET
 DROP TABLE IF EXISTS __tcache__;
 
 SELECT
-  plan (48);
+  plan (52);
 
 SELECT
   create_test_data ();
@@ -603,6 +603,179 @@ SELECT
       ARRAY[test_id ('project_a'), test_id ('project_b')]
     ),
     'PENDING-ACROSS: a negative offset behaves as 0'
+  );
+
+-- The accept effect's project scope. One party and two alliances of one name exist in project A. Two candidates of A and one of B request the party, and one organization of each project requests the alliance.
+INSERT INTO
+  public.organizations (id, project_id, name, confirmed)
+VALUES
+  (
+    pg_temp.x (2, 61),
+    test_id ('project_a'),
+    '{"en": "Yhteinen Puolue"}',
+    true
+  ),
+  (
+    pg_temp.x (2, 62),
+    test_id ('project_a'),
+    '{"en": "Liittoa hakeva A"}',
+    true
+  ),
+  (
+    pg_temp.x (2, 63),
+    test_id ('project_b'),
+    '{"en": "Liittoa hakeva B"}',
+    true
+  );
+
+INSERT INTO
+  public.alliances (id, project_id, name)
+VALUES
+  (
+    pg_temp.x (5, 61),
+    test_id ('project_a'),
+    '{"en": "Yhteinen Liitto"}'
+  ),
+  (
+    pg_temp.x (5, 62),
+    test_id ('project_a'),
+    '{"en": "Yhteinen Liitto"}'
+  );
+
+INSERT INTO
+  public.candidates (id, project_id, first_name, last_name)
+VALUES
+  (
+    pg_temp.x (1, 61),
+    test_id ('project_a'),
+    'Cand',
+    'Same party 1'
+  ),
+  (
+    pg_temp.x (1, 62),
+    test_id ('project_a'),
+    'Cand',
+    'Same party 2'
+  ),
+  (
+    pg_temp.x (1, 63),
+    test_id ('project_b'),
+    'Cand',
+    'Same party 3'
+  );
+
+INSERT INTO
+  public.nominations (
+    id,
+    project_id,
+    candidate_id,
+    organization_id,
+    election_id,
+    constituency_id,
+    election_round,
+    custom_data,
+    confirmed,
+    created_at
+  )
+SELECT
+  pg_temp.x (3, v.i),
+  test_id ('project_' || v.p),
+  v.candidate_id,
+  v.organization_id,
+  test_id ('election_' || v.p),
+  test_id ('constituency_' || v.p),
+  1,
+  jsonb_build_object('requestedParentOrganization', v.requested),
+  false,
+  now() - interval '20 days' + v.i * interval '1 hour'
+FROM
+  (
+    VALUES
+      (
+        61,
+        'a',
+        pg_temp.x (1, 61),
+        NULL::uuid,
+        'Yhteinen Puolue'
+      ),
+      (
+        62,
+        'a',
+        pg_temp.x (1, 62),
+        NULL,
+        'Yhteinen Puolue'
+      ),
+      (
+        63,
+        'b',
+        pg_temp.x (1, 63),
+        NULL,
+        'Yhteinen Puolue'
+      ),
+      (
+        64,
+        'a',
+        NULL,
+        pg_temp.x (2, 62),
+        'Yhteinen Liitto'
+      ),
+      (
+        65,
+        'b',
+        NULL,
+        pg_temp.x (2, 63),
+        'Yhteinen Liitto'
+      )
+  ) AS v (i, p, candidate_id, organization_id, requested);
+
+-- The groups of one kind and project that request a shared name, out of the reply for both projects: each one's accept effect, without the name it links to, and the number of its members.
+CREATE FUNCTION pg_temp.requested (p_kind text, p_project uuid) RETURNS jsonb LANGUAGE sql AS $fn$
+  SELECT jsonb_agg(
+    jsonb_build_object(
+      'effect', (r -> 'task' -> 'accept_effect') - 'name',
+      'members', jsonb_array_length(r -> 'task' -> 'members')
+    )
+  )
+  FROM jsonb_array_elements(
+    pg_temp.across ('super_admin', ARRAY[test_id ('project_a'), test_id ('project_b')], p_kind) -> 'rows'
+  ) AS r
+  WHERE (r ->> 'project_id')::uuid = p_project
+    AND r -> 'task' ->> 'requested_name' LIKE 'Yhteinen %';
+$fn$;
+
+SELECT
+  is (
+    pg_temp.requested ('requested-party', test_id ('project_a')),
+    jsonb_build_array(
+      jsonb_build_object(
+        'effect',
+        jsonb_build_object('type', 'link', 'entity_id', pg_temp.x (2, 61)),
+        'members',
+        2
+      )
+    ),
+    'PENDING-ACROSS: two requests for a party that exists in their project are one task of two members, answering link with its id'
+  );
+
+SELECT
+  is (
+    pg_temp.requested ('requested-party', test_id ('project_b')),
+    '[{"effect": {"type": "create"}, "members": 1}]'::jsonb,
+    'PENDING-ACROSS: a request for a party that exists in another project alone answers create'
+  );
+
+SELECT
+  is (
+    pg_temp.requested ('requested-alliance', test_id ('project_a')),
+    '[{"effect": {"type": "ambiguous"}, "members": 1}]'::jsonb,
+    'PENDING-ACROSS: a request for an alliance whose name two alliances of its project share answers ambiguous'
+  );
+
+SELECT
+  is (
+    pg_temp.requested ('requested-alliance', test_id ('project_b')),
+    '[{"effect": {"type": "create"}, "members": 1}]'::jsonb,
+    'PENDING-ACROSS: a request for an alliance whose name only another project''s alliances have answers create'
   );
 
 -- ===== Equality with admin_pending_tasks =====

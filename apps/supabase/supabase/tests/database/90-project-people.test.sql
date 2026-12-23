@@ -93,7 +93,7 @@ VALUES
     'admin'
   );
 
--- Invitations of project A, written as the owner: three open email invitations, one claimed, one expired, and an open code invitation with a pending address.
+-- Invitations of project A, written as the owner: three open email invitations, one claimed, one expired, and an open code invitation with a pending address. The two open invitations of project B are the cross-project control: no exact list below may hold them.
 INSERT INTO
   public.invitations (
     project_id,
@@ -184,6 +184,32 @@ VALUES
     repeat('a', 64),
     'pending_secret@test.com',
     now(),
+    NULL,
+    NULL
+  ),
+  (
+    test_id ('project_b'),
+    'entity',
+    'candidate',
+    test_id ('candidate_b'),
+    'editor',
+    'other_candidate@test.com',
+    NULL,
+    NULL,
+    NULL,
+    NULL,
+    NULL
+  ),
+  (
+    test_id ('project_b'),
+    'project',
+    NULL,
+    test_id ('project_b'),
+    'editor',
+    'other_editor@test.com',
+    NULL,
+    NULL,
+    NULL,
     NULL,
     NULL
   );

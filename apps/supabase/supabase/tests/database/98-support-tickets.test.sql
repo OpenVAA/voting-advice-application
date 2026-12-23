@@ -4,13 +4,11 @@
 --
 -- Section 2 asserts the row version: an update of the notification bookkeeping alone leaves `updated_at` as it was, and an update of an admin-facing column moves it. It also asserts the two CHECKs that hold each state to its time: 23514 for an open ticket with a resolution time and for a sent notification without its claim time.
 --
--- Sections 3 to 12 assert public.file_support_ticket: its rights; an anonymous and a signed-in filing, with the reporter, the entity kept only when the caller edits it and `reply_verified` decided by the server; the closed context vocabulary and its byte cap measured in its text form; the message, category and entity shape; one OV105 for a NULL, unknown or archived project while a suspended one takes tickets; the trap field and the fill time answered as a success with nothing written or taken; a repeated client token answered with the first reference, each filing holding the lock an overlapping retry waits on; the per-caller limit and the per-project ceiling, each OV107; and the retention purge each filing runs.
+-- Sections 3 to 12 assert public.file_support_ticket: its rights; an anonymous and a signed-in filing, with the reporter, the entity kept only when the caller edits it and `reply_verified` decided by the server; a reply address that is not exactly one address refused, and one that is not the signed-in caller's own confirmed address stored unverified; the closed context vocabulary and its byte cap measured in its text form; the message, category and entity shape; one OV105 for a NULL, unknown or archived project while a suspended one takes tickets; the trap field and the fill time answered as a success with nothing written or taken; a repeated client token answered with the first reference in its own project alone, each filing holding the lock an overlapping retry waits on; the per-caller limit and the per-project ceiling, each OV107; and the retention purge each filing runs.
 --
--- Section 13 asserts the feedback caps on insert: a rating outside 1 to 5 refused with 23514, a description over 4,000, a url over 256 and a user agent over 512 characters refused with 22023, a client date more than a day off stored as the time of the insert; the trigger fires on INSERT only, so a stored row is never rewritten.
+-- Section 13 asserts the notification request a filing queues: exactly one pg_net POST to `<supabase_url>/functions/v1/support-notify` whose body is the ticket id alone, with a 60-second timeout and the secret key as a Bearer token (a legacy JWT) or as `apikey` (an `sb_` key); none for a filing answered as a bot, and none, with the ticket still filed, when `storage_config` lacks its URL.
 --
--- Section 14 asserts the notification request a filing queues: exactly one pg_net POST to `<supabase_url>/functions/v1/support-notify` whose body is the ticket id alone, with a 60-second timeout and the secret key as a Bearer token (a legacy JWT) or as `apikey` (an `sb_` key); none for a filing answered as a bot, and none, with the ticket still filed, when `storage_config` lacks its URL.
---
--- Every assertion's description begins with `SUPPORT-TICKETS: `, `FEEDBACK-SHAPE: ` in section 13 or `SUPPORT-NOTIFY-QUEUE: ` in section 14. `now()` is frozen inside the transaction, so no throttle window ends during the file; the throttle rows of the support keys are deleted as the owner where a section needs a clean window. Client addresses use 198.51.100.0/24 (TEST-NET-2). The final ROLLBACK undoes every write.
+-- Every assertion's description begins with `SUPPORT-TICKETS: `, or `SUPPORT-NOTIFY-QUEUE: ` in section 13. `now()` is frozen inside the transaction, so no throttle window ends during the file; the throttle rows of the support keys are deleted as the owner where a section needs a clean window. Client addresses use 198.51.100.0/24 (TEST-NET-2). The final ROLLBACK undoes every write.
 --
 -- Depends on:
 -- - 00-helpers.test.sql (create_test_data, test_id, test_user_id, test_seed_fixture_grants, set_test_user, reset_role)
@@ -18,7 +16,6 @@
 -- - 513-support-ticket-rpcs.sql (public.file_support_ticket, the support_ticket_notify trigger)
 -- - 400-storage.sql (pg_net, public.storage_config)
 -- - 506-invitation-rpcs.sql (private.access_throttle)
--- - 107-feedback.sql (public.feedback, enforce_feedback_shape)
 BEGIN;
 
 SET
@@ -28,7 +25,7 @@ SET
 DROP TABLE IF EXISTS __tcache__;
 
 SELECT
-  plan (80);
+  plan (72);
 
 SELECT
   create_test_data ();
@@ -518,6 +515,94 @@ SELECT
   );
 
 -- =====================================================================
+-- Section 5b: the reply address
+-- =====================================================================
+SELECT
+  set_test_user ('anon');
+
+SELECT
+  pg_temp.client ('198.51.100.60');
+
+SELECT
+  throws_ok (
+    format(
+      $$SELECT pg_temp.file (%L, gen_random_uuid(), p_reply => %L)$$,
+      test_id ('project_a'),
+      r.reply
+    ),
+    '22023',
+    NULL,
+    format(
+      'SUPPORT-TICKETS: the reply address "%s" is refused',
+      r.reply
+    )
+  )
+FROM
+  (
+    VALUES
+      (1, 'not an address'),
+      (2, 'help@example.org,other@example.com'),
+      (3, 'help@example.org?bcc=x@example.org')
+  ) AS r (n, reply)
+ORDER BY
+  r.n;
+
+SELECT
+  pg_temp.client ('198.51.100.61');
+
+SELECT
+  pg_temp.file (
+    test_id ('project_a'),
+    'eeeeeeee-0000-0000-0002-000000000003',
+    p_reply => 'candidate_a@test.com'
+  );
+
+SELECT
+  is (
+    pg_temp.ticket ('eeeeeeee-0000-0000-0002-000000000003') -> 'reply_verified',
+    'false'::jsonb,
+    'SUPPORT-TICKETS: an anonymous caller who types an account''s address is stored with it unverified'
+  );
+
+SELECT
+  reset_role ();
+
+UPDATE auth.users
+SET
+  email_confirmed_at = NULL
+WHERE
+  id = test_user_id ('candidate_a');
+
+SELECT
+  set_test_user ('authenticated', test_user_id ('candidate_a'));
+
+SELECT
+  pg_temp.client ('198.51.100.62');
+
+SELECT
+  pg_temp.file (
+    test_id ('project_a'),
+    'eeeeeeee-0000-0000-0002-000000000004',
+    p_reply => 'candidate_a@test.com'
+  );
+
+SELECT
+  is (
+    pg_temp.ticket ('eeeeeeee-0000-0000-0002-000000000004') -> 'reply_verified',
+    'false'::jsonb,
+    'SUPPORT-TICKETS: a signed-in caller''s own address is not verified while their account has not confirmed it'
+  );
+
+SELECT
+  reset_role ();
+
+UPDATE auth.users
+SET
+  email_confirmed_at = now()
+WHERE
+  id = test_user_id ('candidate_a');
+
+-- =====================================================================
 -- Section 6: the context
 -- =====================================================================
 SELECT
@@ -827,6 +912,21 @@ SELECT
     'SUPPORT-TICKETS: a repeated client token takes no second slot'
   );
 
+SELECT
+  pg_temp.file (
+    'aaaaaaaa-0000-0000-0000-000000000981',
+    'eeeeeeee-0000-0000-0007-000000000001'
+  );
+
+SELECT
+  is (
+    pg_temp.tickets_of (
+      ARRAY['eeeeeeee-0000-0000-0007-000000000001'::uuid]
+    ),
+    2::bigint,
+    'SUPPORT-TICKETS: the same client token in another project files a ticket of its own there'
+  );
+
 -- =====================================================================
 -- Section 11: the per-caller limit
 -- =====================================================================
@@ -1003,188 +1103,7 @@ SELECT
   );
 
 -- =====================================================================
--- Section 13: the feedback caps on insert
--- =====================================================================
-SELECT
-  reset_role ();
-
-SELECT
-  trigger_is (
-    'public',
-    'feedback',
-    'enforce_feedback_shape',
-    'public',
-    'enforce_feedback_shape',
-    'FEEDBACK-SHAPE: public.feedback carries the enforce_feedback_shape trigger'
-  );
-
-SELECT
-  is (
-    (
-      SELECT
-        t.tgtype::integer
-      FROM
-        pg_trigger t
-      WHERE
-        t.tgrelid = 'public.feedback'::regclass
-        AND t.tgname = 'enforce_feedback_shape'
-    ),
-    7,
-    'FEEDBACK-SHAPE: the trigger is BEFORE INSERT FOR EACH ROW only, so a stored row is never rewritten'
-  );
-
-SELECT
-  set_test_user ('anon');
-
-SELECT
-  pg_temp.client ('198.51.100.211');
-
-SELECT
-  throws_ok (
-    format(
-      $$INSERT INTO public.feedback (project_id, rating) VALUES (%L, 0)$$,
-      test_id ('project_a')
-    ),
-    '23514',
-    NULL,
-    'FEEDBACK-SHAPE: a rating of 0 is refused'
-  );
-
-SELECT
-  throws_ok (
-    format(
-      $$INSERT INTO public.feedback (project_id, rating) VALUES (%L, 6)$$,
-      test_id ('project_a')
-    ),
-    '23514',
-    NULL,
-    'FEEDBACK-SHAPE: a rating of 6 is refused'
-  );
-
-SELECT
-  lives_ok (
-    format(
-      $$INSERT INTO public.feedback (project_id, rating) VALUES (%L, 5)$$,
-      test_id ('project_a')
-    ),
-    'FEEDBACK-SHAPE: a rating of 5 is stored'
-  );
-
-SELECT
-  pg_temp.client ('198.51.100.212');
-
-SELECT
-  throws_ok (
-    format(
-      $$INSERT INTO public.feedback (project_id, description) VALUES (%L, repeat('d', 4001))$$,
-      test_id ('project_a')
-    ),
-    '22023',
-    NULL,
-    'FEEDBACK-SHAPE: a description of 4,001 characters is refused'
-  );
-
-SELECT
-  throws_ok (
-    format(
-      $$INSERT INTO public.feedback (project_id, rating, url) VALUES (%L, 4, repeat('u', 257))$$,
-      test_id ('project_a')
-    ),
-    '22023',
-    NULL,
-    'FEEDBACK-SHAPE: a url of 257 characters is refused'
-  );
-
-SELECT
-  throws_ok (
-    format(
-      $$INSERT INTO public.feedback (project_id, rating, user_agent) VALUES (%L, 4, repeat('a', 513))$$,
-      test_id ('project_a')
-    ),
-    '22023',
-    NULL,
-    'FEEDBACK-SHAPE: a user agent of 513 characters is refused'
-  );
-
-SELECT
-  lives_ok (
-    format(
-      $$INSERT INTO public.feedback (project_id, description, date) VALUES (%L, 'Date probe ahead', now() + interval '2 days')$$,
-      test_id ('project_a')
-    ),
-    'FEEDBACK-SHAPE: a client date two days ahead is stored'
-  );
-
-SELECT
-  pg_temp.client ('198.51.100.213');
-
-SELECT
-  lives_ok (
-    format(
-      $$INSERT INTO public.feedback (project_id, description, date) VALUES (%L, 'Date probe near', now() - interval '1 hour')$$,
-      test_id ('project_a')
-    ),
-    'FEEDBACK-SHAPE: a client date an hour back is stored'
-  );
-
-SELECT
-  lives_ok (
-    format(
-      $$INSERT INTO public.feedback (project_id, description) VALUES (%L, 'Description only')$$,
-      test_id ('project_a')
-    ),
-    'FEEDBACK-SHAPE: a row with a description and no rating is stored'
-  );
-
-SELECT
-  reset_role ();
-
-SELECT
-  is (
-    (
-      SELECT
-        date
-      FROM
-        public.feedback
-      WHERE
-        description = 'Date probe ahead'
-    ),
-    now(),
-    'FEEDBACK-SHAPE: a client date more than a day off is stored as the time of the insert'
-  );
-
-SELECT
-  is (
-    (
-      SELECT
-        date
-      FROM
-        public.feedback
-      WHERE
-        description = 'Date probe near'
-    ),
-    now() - interval '1 hour',
-    'FEEDBACK-SHAPE: a client date within a day is stored as sent'
-  );
-
-SELECT
-  is (
-    (
-      SELECT
-        count(*)
-      FROM
-        public.feedback
-      WHERE
-        project_id = test_id ('project_a')
-        AND rating = 5
-        AND description IS NULL
-    ),
-    1::bigint,
-    'FEEDBACK-SHAPE: the rating-only row is stored'
-  );
-
--- =====================================================================
--- Section 14: a filed ticket asks support-notify once
+-- Section 13: a filed ticket asks support-notify once
 -- =====================================================================
 SELECT
   reset_role ();

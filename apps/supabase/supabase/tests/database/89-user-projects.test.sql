@@ -1,6 +1,6 @@
 -- 89-user-projects.test.sql: get_user_projects, the projects a signed-in user reaches
 --
--- Asserts who may call it, which projects each identity receives, the widest grant it reports as the role, and that the permissions it reports for each project are exactly the verbs `user_can('project', <id>, <verb>)` answers true for, asked as the same identity. That equality is asserted once per identity over every project in its reply, an entity admin's grant, whose own matrix row is empty, included.
+-- Asserts who may call it, which projects each identity receives, the widest grant it reports as the role, by scope before role, and that the permissions it reports for each project are exactly the verbs `user_can('project', <id>, <verb>)` answers true for, asked as the same identity. That equality is asserted once per identity over every project in its reply, an entity admin's grant, whose own matrix row is empty, included.
 --
 -- Every assertion's description begins with `USER-PROJECTS: `.
 --
@@ -17,7 +17,7 @@ SET
 DROP TABLE IF EXISTS __tcache__;
 
 SELECT
-  plan (21);
+  plan (26);
 
 SELECT
   create_test_data ();
@@ -25,7 +25,7 @@ SELECT
 SELECT
   test_seed_fixture_grants ();
 
--- Identities the fixture lacks: a project editor of project A, a second project admin of A, an admin of account B, a user with no grant, an entity admin on candidate_a, and a user holding both an editor and an admin grant on A.
+-- Identities the fixture lacks: a project editor of project A, a second project admin of A, an admin of account B, a user with no grant, an entity admin on candidate_a, a user holding both an editor and an admin grant on A, a user holding an entity admin's grant on candidate_a and a project editor's on A, and a user holding a project admin's grant on A and an account admin's on account A.
 CREATE FUNCTION pg_temp.uid (p_name text) RETURNS uuid LANGUAGE sql IMMUTABLE AS $fn$
   SELECT CASE p_name
     WHEN 'project_editor_a' THEN 'cccccccc-cccc-cccc-cccc-000000000841'::uuid
@@ -34,6 +34,8 @@ CREATE FUNCTION pg_temp.uid (p_name text) RETURNS uuid LANGUAGE sql IMMUTABLE AS
     WHEN 'no_grant' THEN 'cccccccc-cccc-cccc-cccc-000000000844'::uuid
     WHEN 'entity_admin_a' THEN 'cccccccc-cccc-cccc-cccc-000000000845'::uuid
     WHEN 'admin_editor_a' THEN 'cccccccc-cccc-cccc-cccc-000000000846'::uuid
+    WHEN 'entity_admin_editor_a' THEN 'cccccccc-cccc-cccc-cccc-000000000847'::uuid
+    WHEN 'admin_account_admin_a' THEN 'cccccccc-cccc-cccc-cccc-000000000848'::uuid
     ELSE test_user_id (p_name)
   END;
 $fn$;
@@ -48,7 +50,9 @@ FROM
       'account_admin_b',
       'no_grant',
       'entity_admin_a',
-      'admin_editor_a'
+      'admin_editor_a',
+      'entity_admin_editor_a',
+      'admin_account_admin_a'
     ]
   ) AS n;
 
@@ -95,6 +99,34 @@ VALUES
     'project',
     NULL,
     test_id ('project_a'),
+    'admin'
+  ),
+  (
+    pg_temp.uid ('entity_admin_editor_a'),
+    'entity',
+    'candidate',
+    test_id ('candidate_a'),
+    'admin'
+  ),
+  (
+    pg_temp.uid ('entity_admin_editor_a'),
+    'project',
+    NULL,
+    test_id ('project_a'),
+    'editor'
+  ),
+  (
+    pg_temp.uid ('admin_account_admin_a'),
+    'project',
+    NULL,
+    test_id ('project_a'),
+    'admin'
+  ),
+  (
+    pg_temp.uid ('admin_account_admin_a'),
+    'account',
+    NULL,
+    test_id ('account_a'),
     'admin'
   );
 
@@ -367,6 +399,38 @@ SELECT
     'USER-PROJECTS: a user holding a project editor''s and a project admin''s grant is reported as the project admin'
   );
 
+SELECT
+  is (
+    (
+      SELECT
+        jsonb_agg(e -> 'role')
+      FROM
+        jsonb_array_elements(pg_temp.projects_of ('entity_admin_editor_a')) e
+      WHERE
+        (e ->> 'project_id')::uuid = test_id ('project_a')
+    ),
+    jsonb_build_array(
+      jsonb_build_object('scope', 'project', 'role', 'editor')
+    ),
+    'USER-PROJECTS: a user holding an entity admin''s and a project editor''s grant is reported as the project editor, the wider scope'
+  );
+
+SELECT
+  is (
+    (
+      SELECT
+        jsonb_agg(e -> 'role')
+      FROM
+        jsonb_array_elements(pg_temp.projects_of ('admin_account_admin_a')) e
+      WHERE
+        (e ->> 'project_id')::uuid = test_id ('project_a')
+    ),
+    jsonb_build_array(
+      jsonb_build_object('scope', 'account', 'role', 'admin')
+    ),
+    'USER-PROJECTS: a user holding a project admin''s and an account admin''s grant is reported as the account admin'
+  );
+
 -- =====================================================================
 -- The permissions are the ones user_can answers
 -- =====================================================================
@@ -389,7 +453,10 @@ FROM
       'project_editor_a',
       'candidate_a',
       'organization_a',
-      'entity_admin_a'
+      'entity_admin_a',
+      'admin_editor_a',
+      'entity_admin_editor_a',
+      'admin_account_admin_a'
     ]
   ) WITH ORDINALITY AS i (n, k)
 ORDER BY

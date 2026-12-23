@@ -21,7 +21,7 @@ SET
 DROP TABLE IF EXISTS __tcache__;
 
 SELECT
-  plan (39);
+  plan (40);
 
 SELECT
   create_test_data ();
@@ -277,6 +277,15 @@ SELECT
     pg_temp.gid ('project_editor_a2', 'project', 'editor'),
     'P0002',
     'another project''s admin naming their own project and a grant of project A'
+  );
+
+SELECT
+  pg_temp.refused (
+    'admin_a',
+    test_id ('project_a'),
+    pg_temp.gid ('candidate_b', 'entity', 'editor'),
+    'P0002',
+    'a project admin naming their own project and a candidate''s grant of project B'
   );
 
 SELECT
