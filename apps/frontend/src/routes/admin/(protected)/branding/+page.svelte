@@ -6,7 +6,8 @@ The project's colours, font, images, content page heroes and partner logos, in f
 
 - A caller without the permission sees the forbidden notice and no form; a load that failed says so and shows no group.
 - A stored member that does not validate is named in an alert above the groups, and every Save of a group it lies outside of is blocked and described by that alert: saving such a group would write the invalid member back. Saving the group that holds it replaces it.
-- Every form is enhanced: its result is announced in the page's polite status banner, and a write that landed reloads the page's data while focus stays where it was. When the focused control is gone, such as a Reset that hid its button or a Remove that removed its image, focus moves to the group's heading.
+- Every form is enhanced: its result is announced in the page's one polite live region and shown where the user is. The result of a save stands above its Save, in the kit's sticky save row (`FormActions`), as does that of an image slot's Remove; that of a Reset, and of a partner logo's save or removal that landed, in the group's head; and that of a partner logo's move, or refused removal, under its buttons.
+- A write that landed reloads the page's data while focus stays where it was. When nothing holds the focus after a write or a refusal, such as when a Remove removed its image, focus moves to the Save of the same form or slot, or to the group's heading where there is none, such as after a Reset that hid its button.
 - A content page hero slot whose stored hero is an emoji, a video or none (set by import) says so in a note; saving an image replaces it.
 - A partner logo is saved, moved and removed one entry at a time. After a move, focus stays on the moved entry's same move button, or on its other one when the entry reached an end of the list; a refused partner file is named by its chosen name or its input's label, with the partner logo's types and size limits.
 - A refusal over a newer row reloads the data first, so every form then shows the current row and carries its version, and only then shows the changed alert and moves focus to it.
@@ -47,6 +48,7 @@ The project's colours, font, images, content page heroes and partner logos, in f
     BrandingPageHeroSummary
   } from '#lib/admin/branding/brandingAction.type.ts';
   import type { BrandingGroup, ImageSlot as ImageSlotName } from '#lib/admin/branding/brandingGroups.ts';
+  import type { FormStatus } from '#lib/admin/components/formActions/index.ts';
   import type { TranslationKey } from '#types/index.ts';
   import type { SubmitFunction } from '$app/forms';
   import type { PageData } from './$types';
@@ -146,8 +148,8 @@ The project's colours, font, images, content page heroes and partner logos, in f
   /** The editor's data, or `undefined` while the page shows the forbidden or load-failed state. */
   const editor = $derived(data.mayEdit && !data.loadFailed ? data : undefined);
 
-  /** The latest result, as the status line announces it. */
-  let status = $state<{ text: string; error: boolean } | null>(null);
+  /** The latest result: announced by the page's one live region and shown at its `place`. Raw, so each result is told from the last by identity. */
+  let status = $state.raw<(FormStatus & { place?: string }) | null>(null);
   /** Whether the last refusal was over a newer row; cleared by the next save that lands. */
   let changed = $state(false);
   /** The form being submitted: its action, and an image save's slot or a partner logo's id (`new` for a new one). */
@@ -199,8 +201,55 @@ The project's colours, font, images, content page heroes and partner logos, in f
     return `${uid}-${group}`;
   }
 
-  function announce(key: TranslationKey, error = false, params?: Record<string, unknown>): void {
-    status = { text: params ? t(key, params) : t(key), error };
+  /** The place of the results of a group's Reset, in the group's head. */
+  function headPlace(group: BrandingGroup): string {
+    return `head:${group}`;
+  }
+
+  /** The place of the results of an image slot's save and removals. */
+  function imagePlace(slot: unknown): string {
+    return `image:${slot}`;
+  }
+
+  /** The place of the results of a partner logo's save and actions, by its id or `new`. */
+  function partnerPlace(id: unknown): string {
+    return `partner:${typeof id === 'string' && id ? id : 'new'}`;
+  }
+
+  /** Where the results of a submitted form are shown. */
+  function placeOf(action: string, group: BrandingGroup | undefined, formData: FormData): string {
+    if (PARTNER_ACTIONS.includes(action)) return partnerPlace(formData.get('id'));
+    if (action === 'reset' && group) return headPlace(group);
+    return group === 'images' || group === 'pages' ? imagePlace(formData.get('slot')) : action;
+  }
+
+  /** The latest result, if it is shown at `place`. */
+  function statusAt(place: string): FormStatus | undefined {
+    return status?.place === place ? status : undefined;
+  }
+
+  /** Announce a result and show it at `place`, or only announce it when none is given. */
+  function announce(message: string, { error = false, place }: { error?: boolean; place?: string } = {}): void {
+    status = { message, tone: error ? 'error' : 'success', place };
+  }
+
+  /** Whether nothing on the page holds the focus, as after its element was disabled or removed. */
+  function focusIsLost(): boolean {
+    const focused = document.activeElement;
+    return !focused || focused === document.body || !focused.isConnected;
+  }
+
+  /** The Save of the form, or of the image slot or partner logo, that a submitted form belongs to. */
+  function saveButtonOf(form: HTMLFormElement): HTMLElement | null {
+    if (!form.isConnected) return null;
+    return (form.closest('fieldset') ?? form).querySelector<HTMLElement>('button[type="submit"]');
+  }
+
+  /** Announce a refusal, show it at `place`, and give a lost focus to the Save of the form's place. */
+  async function refuse(message: string, place: string, form: HTMLFormElement): Promise<void> {
+    announce(message, { error: true, place });
+    await tick();
+    if (focusIsLost()) saveButtonOf(form)?.focus();
   }
 
   /** The group a submitted form saves. */
@@ -253,34 +302,34 @@ The project's colours, font, images, content page heroes and partner logos, in f
     return posted instanceof File && (posted.type === 'image/svg+xml' || /\.svg$/i.test(posted.name));
   }
 
-  /** Announce a refused action. */
-  function announceRefusal(
+  /** The sentence saying why an action was refused. */
+  function refusalText(
     body: BrandingActionFailure | undefined,
     status: number,
     formData: FormData,
     action: string
-  ): void {
+  ): string {
     switch (body?.type) {
       case 'forbidden':
-        return announce('adminApp.branding.refusals.forbidden', true);
+        return t('adminApp.branding.refusals.forbidden');
       case 'invalid':
-        return announce('adminApp.branding.refusals.invalid', true);
+        return t('adminApp.branding.refusals.invalid');
       case 'contrast':
-        return announce('adminApp.branding.refusals.contrast', true);
+        return t('adminApp.branding.refusals.contrast');
       case 'invalidStored':
-        return announce('adminApp.branding.refusals.invalidStored', true);
+        return t('adminApp.branding.refusals.invalidStored');
       case 'file': {
         const file = fileName(body.file, formData, action);
         const slot = isImageSlot(body.slot) || isPageHeroSlot(body.slot) ? body.slot : undefined;
         const partner = PARTNER_ACTIONS.includes(action);
         switch (body.reason) {
           case 'fileType':
-            return announce('adminApp.branding.refusals.fileType', true, {
+            return t('adminApp.branding.refusals.fileType', {
               file,
               types: partner ? partnerLogoTypesText(ctx.locale) : slot ? imageTypesText(slot, ctx.locale) : 'WOFF2'
             });
           case 'fileSize':
-            return announce('adminApp.branding.refusals.fileSize', true, {
+            return t('adminApp.branding.refusals.fileSize', {
               file,
               size: partner
                 ? partnerLogoMaxSizeText(ctx.locale, isSvgFile(body.file, formData))
@@ -289,20 +338,20 @@ The project's colours, font, images, content page heroes and partner logos, in f
                   : formatSize(FONT_MAX_SIZE, ctx.locale)
             });
           case 'svgUnsafe':
-            return announce('adminApp.branding.refusals.svgUnsafe', true, { file });
+            return t('adminApp.branding.refusals.svgUnsafe', { file });
           case 'fontFile':
-            return announce('adminApp.branding.refusals.fontFile', true, { file });
+            return t('adminApp.branding.refusals.fontFile', { file });
           case 'fontWeights':
-            return announce('adminApp.branding.refusals.fontWeights', true);
+            return t('adminApp.branding.refusals.fontWeights');
           case 'stylesheetUrl':
-            return announce('adminApp.branding.refusals.stylesheetUrl', true);
+            return t('adminApp.branding.refusals.stylesheetUrl');
         }
-        return announce('adminApp.branding.refusals.invalid', true);
+        return t('adminApp.branding.refusals.invalid');
       }
     }
-    if (status === 401 || status === 403) return announce('adminApp.branding.refusals.forbidden', true);
-    if (status === 400) return announce('adminApp.branding.refusals.invalid', true);
-    announce('adminApp.branding.refusals.failure', true);
+    if (status === 401 || status === 403) return t('adminApp.branding.refusals.forbidden');
+    if (status === 400) return t('adminApp.branding.refusals.invalid');
+    return t('adminApp.branding.refusals.failure');
   }
 
   /** Empty a saved form's file inputs, including those tied to it by its id, and with `notify` tell each of the change. An image `Input` is not told, because it reads an empty change as an invalid file; the reloaded data gives it the stored image. */
@@ -322,6 +371,7 @@ The project's colours, font, images, content page heroes and partner logos, in f
     const group = groupOf(name, formData);
     const slot = formData.get('slot');
     const partnerId = formData.get('id');
+    const place = placeOf(name, group, formData);
     submitting =
       name === 'saveImage' || name === 'savePageHero'
         ? `${name}:${slot}`
@@ -337,8 +387,8 @@ The project's colours, font, images, content page heroes and partner logos, in f
     return async ({ result, formElement }) => {
       submitting = null;
       if (result.type === 'redirect') return applyAction(result);
-      if (result.status === 413) return announce('adminApp.branding.refusals.tooLarge', true);
-      if (result.type === 'error') return announce('adminApp.branding.refusals.failure', true);
+      if (result.status === 413) return refuse(t('adminApp.branding.refusals.tooLarge'), place, formElement);
+      if (result.type === 'error') return refuse(t('adminApp.branding.refusals.failure'), place, formElement);
 
       if (result.type === 'success') {
         changed = false;
@@ -348,20 +398,18 @@ The project's colours, font, images, content page heroes and partner logos, in f
         if ((name === 'reset' || name === 'savePartnerLogo') && group) generations[group]++;
         const notice = result.data?.notice as BrandingNotice | undefined;
         const noticeKey = notice && Object.hasOwn(NOTICE_KEYS, notice) ? NOTICE_KEYS[notice] : undefined;
-        if (noticeKey)
-          announce(
-            noticeKey,
-            false,
+        if (noticeKey) {
+          const namesSlot =
             (notice === 'imageSaved' && isImageSlot(slot)) ||
-              ((notice === 'pageHeroSaved' || notice === 'pageHeroRemoved') && isPageHeroSlot(slot))
-              ? { slot: t(SLOT_LABELS[slot].name) }
-              : undefined
-          );
+            ((notice === 'pageHeroSaved' || notice === 'pageHeroRemoved') && isPageHeroSlot(slot));
+          announce(namesSlot ? t(noticeKey, { slot: t(SLOT_LABELS[slot].name) }) : t(noticeKey), {
+            // The saved form has closed and the removed entry is gone, so their result is shown in the group's head, where focus goes.
+            place: name === 'savePartnerLogo' || name === 'removePartnerLogo' ? headPlace('partnerLogos') : place
+          });
+        }
         await tick();
         if (moved) focusMoved(moved.id, moved.direction);
-        const focused = document.activeElement;
-        if (group && (!focused || focused === document.body || !focused.isConnected))
-          document.getElementById(headingId(group))?.focus();
+        if (group && focusIsLost()) (saveButtonOf(formElement) ?? document.getElementById(headingId(group)))?.focus();
         return;
       }
 
@@ -373,13 +421,13 @@ The project's colours, font, images, content page heroes and partner logos, in f
         } finally {
           for (const each of GROUPS) generations[each]++;
           changed = true;
-          announce('adminApp.branding.changed', true);
+          announce(t('adminApp.branding.changed'), { error: true });
           await tick();
           document.getElementById(changedId)?.focus();
         }
         return;
       }
-      announceRefusal(body, result.status, formData, name);
+      return refuse(refusalText(body, result.status, formData, name), place, formElement);
     };
   }
 
@@ -422,6 +470,17 @@ The project's colours, font, images, content page heroes and partner logos, in f
         onConfirm={() => resetForms[group]?.requestSubmit()} />
     {/if}
   </div>
+  {@const headStatus = statusAt(headPlace(group))}
+  {#if headStatus}
+    <StatusBanner
+      mode="static"
+      dismissible
+      tone={headStatus.tone}
+      message={headStatus.message}
+      dismissKey={headStatus}
+      focusAfterDismiss={() => document.getElementById(headingId(group))}
+      data-testid="branding-{group}-head-status" />
+  {/if}
 {/snippet}
 
 <AdminPage title={t('adminApp.branding.title')}>
@@ -429,7 +488,10 @@ The project's colours, font, images, content page heroes and partner logos, in f
     <p>{t('adminApp.branding.intro')}</p>
   {/snippet}
 
-  <StatusBanner tone={status?.error ? 'error' : 'success'} message={status?.text ?? ''} data-testid="branding-status" />
+  <!-- Outside every `{#key}`, so a result is announced also when its form is drawn afresh. The copy at the result's place is not a live region. -->
+  <div class="sr-only" role="status" aria-live="polite" aria-atomic="true" data-testid="branding-status">
+    {status?.message ?? ''}
+  </div>
 
   {#if !data.mayEdit}
     <StatusBanner
@@ -490,6 +552,7 @@ The project's colours, font, images, content page heroes and partner logos, in f
             pending={submitting === 'saveColours'}
             version={editor.version}
             blockedReasonId={blockedReasonOf('colours')}
+            status={statusAt('saveColours')}
             method="POST"
             action="?/saveColours"
             {@attach (form) => enhance(form, submit).destroy} />
@@ -504,6 +567,7 @@ The project's colours, font, images, content page heroes and partner logos, in f
             pending={submitting === 'saveFont'}
             version={editor.version}
             blockedReasonId={blockedReasonOf('font')}
+            status={statusAt('saveFont')}
             {submit} />
         {/key}
       </section>
@@ -526,6 +590,7 @@ The project's colours, font, images, content page heroes and partner logos, in f
               pending={submitting === `saveImage:${imageSlot}`}
               version={editor.version}
               blockedReasonId={blockedReasonOf('images')}
+              status={statusAt(imagePlace(imageSlot))}
               {submit} />
           {/each}
         {/key}
@@ -551,6 +616,7 @@ The project's colours, font, images, content page heroes and partner logos, in f
               pending={submitting === `savePageHero:${heroSlot}`}
               version={editor.version}
               blockedReasonId={blockedReasonOf('pages')}
+              status={statusAt(imagePlace(heroSlot))}
               {submit} />
           {/each}
         {/key}
@@ -574,6 +640,7 @@ The project's colours, font, images, content page heroes and partner logos, in f
             version={editor.version}
             {submitting}
             blockedReasonId={blockedReasonOf('partnerLogos')}
+            statusOf={(id) => statusAt(partnerPlace(id))}
             {submit}
             max={PARTNER_LOGOS_MAX} />
         {/key}

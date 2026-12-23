@@ -134,8 +134,17 @@ function textOf(element: Element | null | undefined): string {
 }
 
 function saveOf(target: HTMLElement, action: string): HTMLButtonElement {
-  const button = target.querySelector<HTMLButtonElement>(`form[action="${action}"] button[type="submit"]`);
-  if (!button) throw new Error(`No Save in ${action}`);
+  const form = target.querySelector<HTMLFormElement>(`form[action="${action}"]`);
+  if (!form) throw new Error(`No form posts to ${action}`);
+  return saveOfForm(form);
+}
+
+/** The Save that submits a form, inside it or tied to it by its id. */
+function saveOfForm(form: HTMLFormElement): HTMLButtonElement {
+  const button = [...form.elements].find(
+    (element): element is HTMLButtonElement => element instanceof HTMLButtonElement && element.type === 'submit'
+  );
+  if (!button) throw new Error('No Save submits the form');
   return button;
 }
 
@@ -248,7 +257,7 @@ describe('the page states', () => {
     );
     const blocked = [
       saveOf(target, '?/saveColours'),
-      ...target.querySelectorAll<HTMLButtonElement>('form[action="?/saveImage"] button[type="submit"]')
+      ...[...target.querySelectorAll<HTMLFormElement>('form[action="?/saveImage"]')].map(saveOfForm)
     ];
     for (const button of blocked) {
       expect(button.getAttribute('aria-disabled')).toBe('true');
@@ -259,7 +268,7 @@ describe('the page states', () => {
 });
 
 describe('the action results', () => {
-  it('announces a save in the status line, reloads the data and leaves focus where it was', async () => {
+  it('announces a save, shows it above the same Save, reloads the data and leaves focus where it was', async () => {
     const { target } = render(editorData());
     const save = saveOf(target, '?/saveColours');
     save.focus();
@@ -269,11 +278,44 @@ describe('the action results', () => {
       data: { type: 'saved', notice: 'coloursSaved', version: 'v2' }
     });
     expect(mocks.invalidateAll).toHaveBeenCalledTimes(1);
-    const status = byTestId(target, 'branding-status')!;
-    expect(textOf(status)).toBe(`${KEY}.notices.coloursSaved`);
-    expect(status.querySelector('.border-success')).not.toBeNull();
-    expect(status.querySelector('.border-error')).toBeNull();
+    expect(textOf(byTestId(target, 'branding-status'))).toBe(`${KEY}.notices.coloursSaved`);
+    const shown = byTestId(target, 'branding-colours-save-status')!;
+    expect(textOf(shown)).toContain(`${KEY}.notices.coloursSaved`);
+    expect(save.closest('[role="group"]')!.contains(shown)).toBe(true);
+    expect(shown.querySelector('.border-success')).not.toBeNull();
+    expect(shown.querySelector('.border-error')).toBeNull();
     expect(document.activeElement).toBe(save);
+  });
+
+  it('shows the result of a page hero save at its own slot alone, and gives a lost focus to its Save', async () => {
+    const { target } = render(editorData());
+    const form = byTestId(target, 'branding-image-form-resultsHero') as HTMLFormElement;
+    (document.activeElement as HTMLElement | null)?.blur();
+    await deliver(form, {
+      type: 'success',
+      status: 200,
+      data: { type: 'saved', notice: 'pageHeroSaved', version: 'v2' }
+    });
+    const notice = `${KEY}.notices.pageHeroSaved{"slot":"${KEY}.pages.slots.resultsHero"}`;
+    const showing = [...target.querySelectorAll<HTMLElement>('[data-testid^="branding-image-status-"]')].filter(
+      (each) => textOf(each) !== ''
+    );
+    expect(showing.map((each) => each.dataset.testid)).toEqual(['branding-image-status-resultsHero']);
+    expect(textOf(showing[0])).toContain(notice);
+    expect(document.activeElement).toBe(saveOfForm(form));
+  });
+
+  it('shows the result of an image removal at its slot, and gives the focus to its Save when the Remove is gone', async () => {
+    const { target } = render(editorData());
+    const slot = byTestId(target, 'branding-image-slot-favicon')!;
+    (document.activeElement as HTMLElement | null)?.blur();
+    await deliver(slot.querySelector<HTMLFormElement>('form[action="?/removeImage"]')!, {
+      type: 'success',
+      status: 200,
+      data: { type: 'saved', notice: 'imageRemoved', version: 'v2' }
+    });
+    expect(textOf(byTestId(target, 'branding-image-status-favicon'))).toContain(`${KEY}.notices.imageRemoved`);
+    expect(document.activeElement).toBe(saveOfForm(byTestId(target, 'branding-image-form-favicon') as HTMLFormElement));
   });
 
   it('names the slot of a saved image', async () => {
@@ -328,12 +370,14 @@ describe('the action results', () => {
     [{ type: 'failure', status: 500, data: { type: 'error' } }, `${KEY}.refusals.failure`],
     [{ type: 'error', status: 413, error: new Error('Payload too large') }, `${KEY}.refusals.tooLarge`],
     [{ type: 'error', status: 500, error: new Error('Down') }, `${KEY}.refusals.failure`]
-  ])('shows the refusal %j in the status line as an error', async (result, text) => {
+  ])('announces the refusal %j and shows it above the same Save as an error', async (result, text) => {
     const { target } = render(editorData());
     await deliver('form[action="?/saveFont"]', result);
-    const status = byTestId(target, 'branding-status')!;
-    expect(textOf(status)).toBe(text);
-    expect(status.querySelector('.border-error')).not.toBeNull();
+    expect(textOf(byTestId(target, 'branding-status'))).toBe(text);
+    const shown = byTestId(target, 'branding-font-save-status')!;
+    expect(textOf(shown)).toContain(text);
+    expect(shown.querySelector('.border-error')).not.toBeNull();
+    expect(document.activeElement).toBe(saveOf(target, '?/saveFont'));
     expect(mocks.invalidateAll).not.toHaveBeenCalled();
   });
 
@@ -385,6 +429,7 @@ describe('the action results', () => {
     });
     expect(byTestId(target, 'branding-reset-colours')).toBeNull();
     expect(textOf(byTestId(target, 'branding-status'))).toBe(`${KEY}.notices.resetColours`);
+    expect(textOf(byTestId(target, 'branding-colours-head-status'))).toContain(`${KEY}.notices.resetColours`);
     expect(document.activeElement).toBe(target.querySelector('h2'));
   });
 });
@@ -563,6 +608,19 @@ describe('the partner logos group', () => {
     await deliver(form, { type: 'success', status: 200, data: { type: 'saved', notice, version: 'v2' } });
     expect(mocks.invalidateAll).toHaveBeenCalledTimes(1);
     expect(textOf(byTestId(target, 'branding-status'))).toBe(`${KEY}.notices.${notice}`);
+    const shown =
+      action === 'movePartnerLogo'
+        ? byTestId(partnerItem(target, 'b'), 'branding-partner-logo-status')
+        : byTestId(target, 'branding-partnerLogos-head-status');
+    expect(textOf(shown)).toContain(`${KEY}.notices.${notice}`);
+  });
+
+  it('shows a refused save above the Save of the open form', async () => {
+    const { target } = render(withPartners(PARTNERS));
+    const form = openAddForm(target);
+    await deliver(form, { type: 'failure', status: 400, data: { type: 'invalid' } });
+    expect(textOf(byTestId(target, 'branding-partner-logo-save-status'))).toContain(`${KEY}.refusals.invalid`);
+    expect(byTestId(target, 'branding-partnerLogos-head-status')).toBeNull();
   });
 
   it('closes the open form once a save lands', async () => {
@@ -682,7 +740,8 @@ describe('the partner logos group', () => {
     const up = partnerItem(target, 'b').querySelector('[data-testid="branding-partner-logo-up"]')!;
     expect(up.getAttribute('aria-disabled')).toBe('true');
     expect(up.getAttribute('aria-describedby')).toContain(alert.id);
-    const save = openAddForm(target).querySelector('[data-testid="branding-partner-logo-save"]')!;
+    openAddForm(target);
+    const save = byTestId(target, 'branding-partner-logo-save')!;
     expect(save.getAttribute('aria-disabled')).toBe('true');
   });
 

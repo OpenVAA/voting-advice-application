@@ -1,4 +1,5 @@
 import type { SvelteHTMLElements } from 'svelte/elements';
+import type { FormStatus } from '#lib/admin/components/formActions/index.ts';
 import type { ThemeFormValues } from '../themeForm';
 
 export type ColourFormProps = SvelteHTMLElements['form'] & {
@@ -22,4 +23,8 @@ export type ColourFormProps = SvelteHTMLElements['form'] & {
    * The id of the visible box that says why this group cannot be saved, such as an invalid member of the stored settings outside it. While given, Save is blocked and described by that box.
    */
   blockedReasonId?: string;
+  /**
+   * The outcome of the latest save, shown above Save. The caller announces it from a live region of its own.
+   */
+  status?: FormStatus;
 };

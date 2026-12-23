@@ -17,6 +17,7 @@ The colours group of the branding editor: the six brand colours and the tint of 
 - `pending`: whether a submit is in progress.
 - `version`: the settings row's version, posted as `expectedVersion`.
 - `blockedReasonId`: the id of the box saying why this group cannot be saved.
+- `status`: the outcome of the latest save, shown above Save, as `FormActions` takes it. The caller announces it.
 - Any valid attributes of a `<form>` element.
 
 ### Usage
@@ -36,7 +37,7 @@ The colours group of the branding editor: the six brand colours and the tint of 
 <script lang="ts">
   import { DERIVED_KEYS, evaluateTheme, THEME_INPUT_KEYS } from '@openvaa/app-shared';
   import { untrack } from 'svelte';
-  import { Button } from '#lib/components/button/index.ts';
+  import { FormActions } from '#lib/admin/components/formActions/index.ts';
   import { Expander } from '#lib/components/expander/index.ts';
   import { Input, RadioGroup } from '#lib/components/input/index.ts';
   import { getAppContext } from '#lib/contexts/app/index.ts';
@@ -48,7 +49,8 @@ The colours group of the branding editor: the six brand colours and the tint of 
   import type { DarkMode, ThemeFieldError } from '../themeForm';
   import type { ColourFormProps } from './ColourForm.type';
 
-  let { values, hasStoredOverrides, pending, version, blockedReasonId, ...restProps }: ColourFormProps = $props();
+  let { values, hasStoredOverrides, pending, version, blockedReasonId, status, ...restProps }: ColourFormProps =
+    $props();
 
   const { t } = getAppContext();
 
@@ -243,15 +245,14 @@ The colours group of the branding editor: the six brand colours and the tint of 
 
   <ContrastCheck {evaluation} {summaryId} />
 
-  <Button
-    type="submit"
-    variant="main"
-    color="primary"
-    icon={null}
-    text={t('adminApp.branding.colours.save')}
-    loading={pending}
-    disabled={blocked}
-    disabledReasonId={reasonId}
+  <FormActions
+    submitLabel={t('adminApp.branding.colours.save')}
+    {pending}
+    submitDisabled={blocked}
+    submitDisabledReasonId={reasonId}
+    submitDescribedBy={saveDescribedBy}
     onDisabledPress={handleBlockedSave}
-    aria-describedby={saveDescribedBy} />
+    {status}
+    statusLive={false}
+    statusTestId="branding-colours-save-status" />
 </form>

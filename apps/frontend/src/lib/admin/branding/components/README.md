@@ -11,4 +11,6 @@ The components of the Admin App's branding page (`routes/admin/(protected)/brand
 | `PartnerLogoList` | The partner logos in their order, each with its previews, alt text and link, and Edit, Move up, Move down and Remove; Add opens an empty form, disabled at the limit with the reason shown.                                         |
 | `PartnerLogoForm` | One partner logo's form: the light and dark logo, a disclosure with a light and dark replacement per locale (each stored one removable), the alt text and the link, posted to `savePartnerLogo`. All fields are the shared `Input`. |
 
+Every form ends in the Admin kit's sticky save row, `FormActions`, which shows the outcome of the form's latest save above Save. The page announces it.
+
 `imageSlotInfo.ts` holds what the editor states about each slot's and the partner logos' file types and size limits; they mirror the server's rules.

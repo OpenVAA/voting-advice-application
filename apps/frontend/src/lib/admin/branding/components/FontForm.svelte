@@ -14,6 +14,7 @@ The font group of the branding editor: the font's name, its style, and where it 
 - `pending`: whether a submit is in progress.
 - `version`: the settings row's version, posted as `expectedVersion`.
 - `blockedReasonId`: the id of the box saying why this group cannot be saved.
+- `status`: the outcome of the latest save, shown above Save, as `FormActions` takes it. The caller announces it.
 - `submit`: the enhance callback of the form.
 - Any valid attributes of a `<form>` element.
 
@@ -26,8 +27,8 @@ The font group of the branding editor: the font's name, its style, and where it 
 
 <script lang="ts">
   import { untrack } from 'svelte';
+  import { FormActions } from '#lib/admin/components/formActions/index.ts';
   import { FormField } from '#lib/admin/components/formField/index.ts';
-  import { Button } from '#lib/components/button/index.ts';
   import { RadioGroup } from '#lib/components/input/index.ts';
   import { getAppContext } from '#lib/contexts/app/index.ts';
   import { concatClass } from '#lib/utils/components.ts';
@@ -39,7 +40,7 @@ The font group of the branding editor: the font's name, its style, and where it 
   type FontStyle = 'sans' | 'serif';
   type FontFile = 'regular' | 'bold' | 'italic' | 'boldItalic';
 
-  let { font, pending, version, blockedReasonId, submit, ...restProps }: FontFormProps = $props();
+  let { font, pending, version, blockedReasonId, submit, status, ...restProps }: FontFormProps = $props();
 
   // `t` is a stable reference.
   const { t } = getAppContext();
@@ -148,15 +149,14 @@ The font group of the branding editor: the font's name, its style, and where it 
     ]}
     option={sourceFields} />
 
-  <Button
-    type="submit"
-    variant="main"
-    color="primary"
-    icon={null}
-    text={t('adminApp.branding.font.save')}
-    loading={pending}
-    disabled={!!blockedReasonId}
-    disabledReasonId={blockedReasonId}
+  <FormActions
+    submitLabel={t('adminApp.branding.font.save')}
+    {pending}
+    submitDisabled={!!blockedReasonId}
+    submitDisabledReasonId={blockedReasonId}
     onDisabledPress={handleBlockedSave}
-    data-testid="branding-font-save" />
+    {status}
+    statusLive={false}
+    submitTestId="branding-font-save"
+    statusTestId="branding-font-save-status" />
 </form>

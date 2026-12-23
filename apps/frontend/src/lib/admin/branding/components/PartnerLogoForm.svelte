@@ -16,6 +16,7 @@ The form of one partner logo of the branding editor, new or stored: image inputs
 - `version`: the settings row's version, posted as `expectedVersion`.
 - `pending`: whether a save of the entry is in progress.
 - `blockedReasonId`: the id of the box saying why the partner logos cannot be saved.
+- `status`: the outcome of the latest save or image removal, shown above Save, as `FormActions` takes it. The caller announces it.
 - `submit`: the enhance callback of the forms.
 - `onCancel`: called when Cancel is pressed.
 - Any valid attributes of a `<fieldset>` element.
@@ -29,7 +30,7 @@ The form of one partner logo of the branding editor, new or stored: image inputs
 
 <script lang="ts">
   import { staticSettings } from '@openvaa/app-shared';
-  import { Button } from '#lib/components/button/index.ts';
+  import { FormActions } from '#lib/admin/components/formActions/index.ts';
   import { ButtonWithConfirmation } from '#lib/components/buttonWithConfirmation/index.ts';
   import { Input } from '#lib/components/input/index.ts';
   import { getAppContext } from '#lib/contexts/app/index.ts';
@@ -48,8 +49,17 @@ The form of one partner logo of the branding editor, new or stored: image inputs
     needsLight?: string;
   };
 
-  let { entry, position, version, pending, blockedReasonId, submit, onCancel, ...restProps }: PartnerLogoFormProps =
-    $props();
+  let {
+    entry,
+    position,
+    version,
+    pending,
+    blockedReasonId,
+    submit,
+    status,
+    onCancel,
+    ...restProps
+  }: PartnerLogoFormProps = $props();
 
   // `t` is a stable reference.
   const { t } = getAppContext();
@@ -207,31 +217,11 @@ The form of one partner logo of the branding editor, new or stored: image inputs
     enctype="multipart/form-data"
     use:enhance={submit}
     aria-busy={pending || undefined}
-    class="gap-sm flex flex-wrap"
+    class="hidden"
     data-testid="branding-partner-logo-form">
     <input type="hidden" name="expectedVersion" value={version ?? ''} />
     {#if entry}
       <input type="hidden" name="id" value={entry.id} />
-    {/if}
-    <Button
-      type="submit"
-      variant="main"
-      color="primary"
-      icon={null}
-      text={t('adminApp.branding.partnerLogos.save')}
-      loading={pending}
-      disabled={!!blockedReasonId}
-      disabledReasonId={blockedReasonId}
-      onDisabledPress={handleBlockedSave}
-      data-testid="branding-partner-logo-save" />
-    {#if onCancel}
-      <Button
-        type="button"
-        variant="secondary"
-        icon={null}
-        text={t('adminApp.branding.partnerLogos.cancel')}
-        onclick={onCancel}
-        data-testid="branding-partner-logo-cancel" />
     {/if}
   </form>
 
@@ -252,4 +242,19 @@ The form of one partner logo of the branding editor, new or stored: image inputs
       {/if}
     {/each}
   {/if}
+
+  <FormActions
+    submitLabel={t('adminApp.branding.partnerLogos.save')}
+    form={formId}
+    {pending}
+    submitDisabled={!!blockedReasonId}
+    submitDisabledReasonId={blockedReasonId}
+    onDisabledPress={handleBlockedSave}
+    cancelLabel={t('adminApp.branding.partnerLogos.cancel')}
+    {onCancel}
+    {status}
+    statusLive={false}
+    submitTestId="branding-partner-logo-save"
+    cancelTestId="branding-partner-logo-cancel"
+    statusTestId="branding-partner-logo-save-status" />
 </fieldset>
