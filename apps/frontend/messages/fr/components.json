@@ -153,6 +153,7 @@
     "sendFallback": {
       "copied": "Copié dans le presse-papiers.",
       "copy": "Copier le texte",
+      "copyFailed": "Le texte n’a pas pu être copié. Il est maintenant sélectionné : vous pouvez le copier vous-même.",
       "messageLabel": "Votre message",
       "truncated": "Votre message était trop long pour un lien e-mail : l’e-mail n’en contient que le début. Copiez le texte ci-dessus et collez-le dans l’e-mail."
     },

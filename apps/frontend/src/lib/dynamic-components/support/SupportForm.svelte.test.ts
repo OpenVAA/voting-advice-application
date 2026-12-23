@@ -14,6 +14,7 @@ const OTHER_PROJECT = '00000000-0000-4000-8000-0000000000dd';
 const BODY_PROJECT = '00000000-0000-4000-8000-0000000000bb';
 const SUPPORT_EMAIL = 'help@example.org';
 const ENTITY_ID = '00000000-0000-4000-8000-0000000000cc';
+const ELECTION_ID = '00000000-0000-4000-8000-0000000000ee';
 
 const { app, track, writer } = vi.hoisted(() => ({
   app: { withSettings: true },
@@ -78,6 +79,7 @@ beforeEach(() => {
   track.mockClear();
   page.data = { projectId: PROJECT };
   page.route.id = null;
+  page.url = new URL('http://localhost/') as typeof page.url;
   delete document.body.dataset.projectId;
 });
 
@@ -252,6 +254,22 @@ describe('SupportForm', () => {
     const sent = (fileTicket.mock.calls[0][0] as unknown as FileTicketInput).context;
     expect(listed.sort()).toEqual(Object.keys(sent).sort());
     expect(sent).toMatchObject({ error_status: 500, failure: 'read-failure' });
+  });
+
+  it('keeps what the address carries out of the request and of the fallback email', async () => {
+    const inputs = answerFilings({ type: 'failure' });
+    page.url = new URL(
+      `http://localhost/results?electionId=${ELECTION_ID}&token_hash=hash-secret&code=code-secret&state=state-secret#fragment-secret`
+    ) as typeof page.url;
+    const { target } = render();
+    fill(target);
+
+    await send(target);
+
+    expect(inputs[0].context.election_ids).toEqual([ELECTION_ID]);
+    const sent = JSON.stringify(inputs[0].context);
+    const email = decodeURIComponent(byTestId<HTMLAnchorElement>(target, 'send-fallback-mailto').getAttribute('href')!);
+    for (const text of [sent, email]) expect(text).not.toMatch(/secret|token_hash/);
   });
 
   it.each([
@@ -540,11 +558,9 @@ describe('SupportForm', () => {
     expect(event.defaultPrevented).toBe(true);
   });
 
-  it('draws the visible edge of its message and reply fields', () => {
+  it('draws the visible edge of its message field', () => {
     const { target } = render();
-    for (const testId of ['support-message', 'support-reply-email']) {
-      expect(target.querySelector(`[data-testid="${testId}"]`)?.classList).toContain('vaa-control-edge');
-    }
+    expect(byTestId(target, 'support-message').classList).toContain('vaa-control-edge');
   });
 
   it('has no axe violation by default, when sent and in error', async () => {

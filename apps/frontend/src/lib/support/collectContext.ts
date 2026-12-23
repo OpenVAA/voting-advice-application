@@ -1,7 +1,7 @@
 /**
  * The closed context of a support request: what the page knows about where and in what state the form was opened, reduced to the vocabulary `public.file_support_ticket` admits.
  *
- * It is built from the values a caller hands over, never from the page's address, so no query, fragment or token can reach it. Each value passes its rule of `SupportTicketContextSchema` or is left out, and the client error reports are the reporter's own, already scrubbed, without its `forward` flag. The result always fits the database's cap with a margin: see {@link fitSupportContext}.
+ * It is built from the values a caller hands over, never from the page's address, so no query, fragment or token can reach it. Each value passes its rule of `SupportTicketContextSchema` or is left out, and the client error reports are the reporter's own, already scrubbed, without its `forward` flag. The result always fits the database's cap with a margin: the oldest reports are dropped while it is over, and no other key is dropped for size.
  */
 import {
   SUPPORT_CONTEXT_MAX_BYTES,
@@ -13,9 +13,6 @@ import { safeBuild, safeRouteId } from '#lib/clientErrors/scrub.ts';
 import type { SupportClientError, SupportTicketContext, SupportTicketFailure } from '@openvaa/app-shared';
 import type { WireReport } from '#lib/clientErrors/clientErrorReport.ts';
 
-/** The margin kept under the database's cap, so that a rounding of the two measures never refuses a context. */
-export const SUPPORT_CONTEXT_MARGIN_BYTES = 64;
-
 /** What the opener of the form says about the failure the user asks about. */
 export interface SupportContextInput {
   /** The status of the error page the form was opened on. */
@@ -26,7 +23,7 @@ export interface SupportContextInput {
 
 /** What the page knows, handed over by the form. */
 export interface SupportContextSources {
-  appType: 'voter' | 'contestant' | 'admin' | undefined;
+  appType: SupportTicketContext['app'];
   routeId: string | null;
   locale: string | undefined;
   build: string;
@@ -39,8 +36,6 @@ export interface SupportContextSources {
   hasPassword: boolean | undefined;
   clientErrors: ReadonlyArray<WireReport>;
 }
-
-const SHAPE = SupportTicketContextSchema.shape;
 
 /**
  * Build the closed context of the current page.
@@ -70,30 +65,18 @@ export function collectSupportContext(
   keep(context, 'signed_in', sources.signedIn);
   keep(context, 'has_password', sources.hasPassword);
   const reports = sources.clientErrors.slice(-SUPPORT_CONTEXT_MAX_ITEMS).map(clientError).filter(isDefined);
+  while (
+    reports.length &&
+    supportContextBytes({ ...context, client_errors: reports }) >
+      SUPPORT_CONTEXT_MAX_BYTES - SUPPORT_CONTEXT_MARGIN_BYTES
+  )
+    reports.shift();
   if (reports.length) context.client_errors = reports;
-  return fitSupportContext(context, SUPPORT_CONTEXT_MAX_BYTES - SUPPORT_CONTEXT_MARGIN_BYTES);
+  return context;
 }
 
-/**
- * Fit a context into a byte budget measured as `supportContextBytes` measures it, by its client error reports alone: while it is over, the oldest report is dropped; with one report left and still over, its frames are dropped from the last, then its message, then the reports altogether. No other key is dropped for size.
- * @param context - The context; it is not changed.
- * @param budget - The bytes the context may take.
- * @returns A new context within the budget, unless its other keys alone exceed it.
- */
-export function fitSupportContext(context: SupportTicketContext, budget: number): SupportTicketContext {
-  if (!context.client_errors?.length || supportContextBytes(context) <= budget) return context;
-  const reports = context.client_errors.map((report) => ({
-    ...report,
-    error: { ...report.error, frames: [...report.error.frames] }
-  }));
-  const fitted: SupportTicketContext = { ...context, client_errors: reports };
-  while (reports.length > 1 && supportContextBytes(fitted) > budget) reports.shift();
-  const last = reports[0];
-  while (last.error.frames.length > 0 && supportContextBytes(fitted) > budget) last.error.frames.pop();
-  if (supportContextBytes(fitted) > budget) delete last.error.message;
-  if (supportContextBytes(fitted) > budget) delete fitted.client_errors;
-  return fitted;
-}
+/** The margin kept under the database's cap, so that a rounding of the two measures never refuses a context. */
+export const SUPPORT_CONTEXT_MARGIN_BYTES = 64;
 
 /**
  * Set a key of the context when its value passes the key's rule.
@@ -106,6 +89,8 @@ function keep<TKey extends keyof SupportTicketContext>(context: SupportTicketCon
   const parsed = SHAPE[key].safeParse(value);
   if (parsed.success && parsed.data !== undefined) context[key] = parsed.data as SupportTicketContext[TKey];
 }
+
+const SHAPE = SupportTicketContextSchema.shape;
 
 /**
  * The uuids of a list, at most {@link SUPPORT_CONTEXT_MAX_ITEMS}; an entry that is not one is dropped.

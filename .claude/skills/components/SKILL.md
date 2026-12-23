@@ -156,6 +156,11 @@ Two dynamic components show the served project, not the deployment:
      selects one per election): a checkbox `<fieldset>` per constituency group, `selected` as
      `Record<electionId, Array<constituencyId>>` kept per election even where two elections share a
      constituency, and with `useSingleGroup` one list whose selection applies to every election.
+   - **A long free text with a limit is `CountedTextarea`**
+     (`apps/frontend/src/lib/components/input`): a visible label, a `maxlength` and a counter of the
+     characters left that describes the field. Its bindable `value` follows every keystroke, unlike
+     that of `Input`'s `textarea` kind, which reports on commit or after a pause; `element` binds the
+     textarea. The support form's message and the feedback form's description use it.
    - **A button disabled for something the user can fix says why and stays reachable.** A natively
      `disabled` button leaves the Tab order, so its reason is never heard. Pass `Button` a
      `disabledReasonId` naming the visible sentence that says why, beside the button: while
@@ -288,7 +293,7 @@ second form or a `mailto:` link:
 
 - **`SupportForm`** (`#lib/dynamic-components/support`): the one support form. It files a ticket
   through `createSupportWriter(...).fileTicket` (`file_support_ticket`) with the category, the
-  message (visible label, `maxlength` 4,000 and a counter), an optional reply address (prefilled from
+  message (a `CountedTextarea` of 4,000 characters), an optional reply address (prefilled from
   the opener or the page data's signed-in user), a honeypot and the fill time, and lists under "Details sent with
   your message" exactly the context it sends (`collectSupportContext`, `apps/frontend/src/lib/support/collectContext.ts`:
   the closed vocabulary, never a URL). Its `SupportFormState` goes `default` -> `sending` (announced in a hidden

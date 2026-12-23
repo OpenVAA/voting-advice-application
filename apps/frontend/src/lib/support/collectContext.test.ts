@@ -1,8 +1,8 @@
 import { SUPPORT_CONTEXT_MAX_BYTES, supportContextBytes, SupportTicketContextSchema } from '@openvaa/app-shared';
-import { afterEach, describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { MAX_CLIENT_ERROR_REPORT_BYTES } from '#lib/clientErrors/clientErrorReport.ts';
 import { ROUTE } from '#lib/routes/index.ts';
-import { collectSupportContext, fitSupportContext } from './collectContext';
+import { collectSupportContext } from './collectContext';
 import type { WireReport } from '#lib/clientErrors/clientErrorReport.ts';
 
 /**
@@ -160,51 +160,5 @@ describe('collectSupportContext', () => {
     expect(kept.at(-1)!.error.message).toContain('report-4');
     expect(kept.every((report) => !report.error.message?.includes('report-0'))).toBe(true);
     expect(context.election_ids).toHaveLength(5);
-  });
-
-  it('shortens the last report, its frames and then its message, then drops the reports, and no other key', () => {
-    const withoutReports = collectSupportContext({}, maximalSources([]));
-    const reports = [largeReport(0), largeReport(1)].map(({ forward: _forward, ...report }) => report);
-    const context = { ...withoutReports, client_errors: reports };
-    const base = supportContextBytes(withoutReports);
-
-    const fewerFrames = fitSupportContext(context, base + 1200);
-    expect(fewerFrames.client_errors).toHaveLength(1);
-    expect(fewerFrames.client_errors![0].error.message).toContain('report-1');
-    expect(fewerFrames.client_errors![0].error.frames.length).toBeLessThan(5);
-    expect(supportContextBytes(fewerFrames)).toBeLessThanOrEqual(base + 1200);
-
-    const noMessage = fitSupportContext(context, base + 300);
-    expect(noMessage.client_errors![0].error.frames).toEqual([]);
-    expect('message' in noMessage.client_errors![0].error).toBe(false);
-
-    const none = fitSupportContext(context, base);
-    expect('client_errors' in none).toBe(false);
-    expect(Object.keys(none).sort()).toEqual(Object.keys(withoutReports).sort());
-    expect(context.client_errors).toHaveLength(2);
-  });
-
-  describe('takes no address of the page', () => {
-    const originalPath = window.location.pathname;
-
-    afterEach(() => {
-      window.history.replaceState(null, '', originalPath);
-    });
-
-    it('holds none of fifty random addresses carrying tokens', () => {
-      for (let i = 0; i < 50; i++) {
-        const secret = Math.random().toString(36).slice(2, 12) + i;
-        window.history.replaceState(
-          null,
-          '',
-          `/results?token_hash=th${secret}&code=co${secret}&state=st${secret}#x${secret}`
-        );
-
-        const text = JSON.stringify(collectSupportContext({ errorStatus: 500 }, fullSources()));
-
-        expect(text).not.toContain(secret);
-        expect(text).not.toContain('token_hash');
-      }
-    });
   });
 });

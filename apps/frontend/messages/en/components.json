@@ -153,6 +153,7 @@
     "sendFallback": {
       "copied": "Copied to the clipboard.",
       "copy": "Copy text",
+      "copyFailed": "The text could not be copied. It is now selected, so you can copy it yourself.",
       "messageLabel": "Your message",
       "truncated": "Your message was too long for an email link, so the email holds only its beginning. Copy the text above and paste it into the email."
     },

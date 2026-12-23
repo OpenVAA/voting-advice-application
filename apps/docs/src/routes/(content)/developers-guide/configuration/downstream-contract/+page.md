@@ -90,7 +90,7 @@ New files go under `instance/static/ext/` and are served at `/ext/…`, beside e
 
 A downstream imports upstream code from two modules only:
 
-- **`$extension`** (client-safe): `t`; the types `AdminExtensionPageProps`, `ProjectSelectionProps`, `ProjectChoice`, `AdminNavEntry`, `ExtensionMessageKey`, `AdminColumn` and `IconName`; and the components `AdminPage`, `AdminTable`, `Pagination`, `StatusBanner`, `EmptyState`, `FormField`, `AdminDialog`, `ConfirmDialog`, `Button`, `Input`, `Select`, `Icon` and `Loading`, each with its `*Props` type.
+- **`$extension`** (client-safe): `t`; the types `AdminExtensionPageProps`, `ProjectSelectionProps`, `ProjectChoice`, `AdminNavEntry`, `ExtensionMessageKey`, `AdminColumn` and `IconName`; and the components `AdminPage`, `AdminTable`, `Pagination`, `StatusBanner`, `EmptyState`, `FormField`, `AdminDialog`, `ConfirmDialog`, `Button`, `Input`, `Select`, `Icon` and `Loading`, each with its `*Props` type. `Input` passes `maxlength` and `readonly` to its control, as it does `autocomplete` and `name`.
 - **`$extension-server`** (server-only, by its place under `lib/server/`): `createAdminWriter` and the `AdminWriter` it returns, `listCallerProjects`, `setProjectLocalesAndRefresh`, `adminFormAction`, `badInput`, `forbidden` and `internalError`, and the outcome types `UserProjectsOutcome`, `SetProjectLocalesOutcome`, `PendingTasksAcrossOutcome`, `PendingTasksAcrossQuery` and `AdminActionFailure`.
 
 Besides those two, a downstream file may import only the framework: `svelte`, `svelte/*`, `$app/*` and `@sveltejs/kit`. No other upstream module is a supported import. A downstream cannot add a package, because it cannot edit `package.json`.
@@ -394,6 +394,7 @@ props InputProps.label: string
 props InputProps.locked?: boolean | undefined
 props InputProps.maxFilesize?: number | undefined
 props InputProps.maxItems?: number | undefined
+props InputProps.maxlength?: null | number | undefined
 props InputProps.minItems?: number | undefined
 props InputProps.multilingualInfo?: string | undefined
 props InputProps.name?: null | string | undefined
@@ -401,6 +402,7 @@ props InputProps.onChange?: ((value: unknown) => void) | undefined
 props InputProps.onShadedBg?: boolean | undefined
 props InputProps.options?: AnyChoice[] | undefined
 props InputProps.ordered?: boolean | undefined
+props InputProps.readonly?: boolean | null | undefined
 props InputProps.required?: boolean | undefined
 props InputProps.requiredLocale?: string | undefined
 props InputProps.type: "boolean" | "color" | "date" | "email" | "image" | "multiple-text" | "multiple-text-multilingual" | "number" | "password" | "ranking" | "select" | "select-multiple" | "text" | "text-multilingual" | "textarea" | "textarea-multilingual" | "url"

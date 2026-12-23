@@ -24,21 +24,6 @@ export interface SupportDraft {
 }
 
 /**
- * An empty draft begun now, with a new client token.
- */
-export function newSupportDraft(): SupportDraft {
-  return { message: '', replyEmail: '', clientToken: crypto.randomUUID(), startedAt: Date.now() };
-}
-
-/**
- * The storage key of a project's draft.
- * @param projectId - The project.
- */
-export function supportDraftKey(projectId: string): string {
-  return `openvaa:support-draft:${projectId}`;
-}
-
-/**
  * Read a project's draft.
  * @param projectId - The project.
  * @returns The stored draft, begun now if its message is blank or its start is not a past time, or a new one when none is stored, it is malformed or storage is refused.
@@ -70,6 +55,21 @@ export function clearSupportDraft(projectId: string): void {
   } catch {
     // Nothing was stored that could be removed.
   }
+}
+
+/**
+ * The storage key of a project's draft.
+ * @param projectId - The project.
+ */
+export function supportDraftKey(projectId: string): string {
+  return `openvaa:support-draft:${projectId}`;
+}
+
+/**
+ * An empty draft begun now, with a new client token.
+ */
+export function newSupportDraft(): SupportDraft {
+  return { message: '', replyEmail: '', clientToken: crypto.randomUUID(), startedAt: Date.now() };
 }
 
 /**

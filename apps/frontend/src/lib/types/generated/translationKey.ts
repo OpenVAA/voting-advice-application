@@ -1439,6 +1439,7 @@ export type TranslationKey =
   | 'components.select.placeholder'
   | 'components.sendFallback.copied'
   | 'components.sendFallback.copy'
+  | 'components.sendFallback.copyFailed'
   | 'components.sendFallback.messageLabel'
   | 'components.sendFallback.truncated'
   | 'components.timedModal.timeLeft'

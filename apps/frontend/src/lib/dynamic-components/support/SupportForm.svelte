@@ -44,11 +44,12 @@ The category is a radio group named by its legend; the message has a visible lab
   import { createSupportWriter } from '#lib/api/supportWriter.ts';
   import { recentClientErrors } from '#lib/clientErrors/reporter.ts';
   import { Button } from '#lib/components/button/index.ts';
-  import { RadioGroup } from '#lib/components/input/index.ts';
+  import { CountedTextarea, Input, RadioGroup } from '#lib/components/input/index.ts';
   import { getAppContext } from '#lib/contexts/app/index.ts';
   import { SendFallback } from '#lib/dynamic-components/sendFallback/index.ts';
   import { parseParams } from '#lib/routes/parseParams.ts';
   import { collectSupportContext } from '#lib/support/collectContext.ts';
+  import { CATEGORY_KEYS, CONTEXT_KEYS } from '#lib/support/labels.ts';
   import {
     clearSupportDraft,
     newSupportDraft,
@@ -62,7 +63,6 @@ The category is a radio group named by its legend; the message has a visible lab
   import type { SupportTicketCategory, SupportTicketContext } from '@openvaa/app-shared';
   import type { FileTicketOutcome } from '#lib/api/supportWriter.ts';
   import type { SupportDraft } from '#lib/support/supportDraft.ts';
-  import type { TranslationKey } from '#types/index.ts';
   import type { SupportFormProps, SupportFormState } from './SupportForm.type';
 
   let {
@@ -77,18 +77,6 @@ The category is a radio group named by its legend; the message has a visible lab
 
   /** The milliseconds a filing may take before the writer aborts it. */
   const FILE_TIMEOUT_MS = 8000;
-
-  /** The translation key of each category's label. */
-  const CATEGORY_LABELS: Record<SupportTicketCategory, TranslationKey> = {
-    'sign-in': 'support.category.signIn',
-    registration: 'support.category.registration',
-    profile: 'support.category.profile',
-    nominations: 'support.category.nominations',
-    results: 'support.category.results',
-    'technical-error': 'support.category.technicalError',
-    accessibility: 'support.category.accessibility',
-    other: 'support.category.other'
-  };
 
   ////////////////////////////////////////////////////////////////////
   // Get contexts
@@ -282,14 +270,6 @@ The category is a radio group named by its legend; the message has a visible lab
   }
 
   /**
-   * The translation key of a context key's label.
-   * @param key - The context key, in snake case.
-   */
-  function keyLabel(key: string): TranslationKey {
-    return `support.details.key.${key.replace(/_([a-z])/g, (_, letter: string) => letter.toUpperCase())}` as TranslationKey;
-  }
-
-  /**
    * The project written on the document's body, when it is a canonical uuid.
    */
   function bodyProjectId(): string | null {
@@ -318,52 +298,45 @@ The category is a radio group named by its legend; the message has a visible lab
     <RadioGroup
       legend={t('support.category.legend')}
       name="{id}-category"
-      options={SUPPORT_TICKET_CATEGORIES.map((value) => ({ value, label: t(CATEGORY_LABELS[value]) }))}
+      options={SUPPORT_TICKET_CATEGORIES.map((value) => ({ value, label: t(CATEGORY_KEYS[value]) }))}
       bind:selected={category}
       radioProps={(value) => ({ 'data-testid': `support-category-${value}` })} />
 
-    <div class="gap-sm grid">
-      <label for="{id}-message" class="font-bold">{t('support.message.label')}</label>
-      <textarea
-        bind:this={messageElement}
-        bind:value={message}
-        id="{id}-message"
-        readonly={formState.status === 'sending'}
-        maxlength={SUPPORT_MESSAGE_MAX_LENGTH}
-        aria-describedby="{id}-counter"
-        data-testid="support-message"
-        class="textarea vaa-control-edge min-h-[8rem] w-full resize-y"></textarea>
-      <p id="{id}-counter" class="text-secondary small-label mb-0 text-end">
-        {t('support.message.counter', { remaining: SUPPORT_MESSAGE_MAX_LENGTH - message.length })}
-      </p>
-    </div>
+    <CountedTextarea
+      bind:element={messageElement}
+      bind:value={message}
+      id="{id}-message"
+      label={t('support.message.label')}
+      maxlength={SUPPORT_MESSAGE_MAX_LENGTH}
+      counterText={(remaining) => t('support.message.counter', { remaining })}
+      readonly={formState.status === 'sending'}
+      data-testid="support-message"
+      class="min-h-[8rem] resize-y" />
 
-    <div class="gap-sm grid">
-      <label for="{id}-reply" class="font-bold">{t('support.replyEmail.label')}</label>
-      <input
-        bind:value={replyEmail}
-        id="{id}-reply"
-        type="email"
-        autocomplete="email"
-        readonly={formState.status === 'sending'}
-        maxlength={SUPPORT_REPLY_EMAIL_MAX_LENGTH}
-        aria-describedby="{id}-reply-hint"
-        data-testid="support-reply-email"
-        class="input vaa-control-edge w-full" />
-      <p id="{id}-reply-hint" class="text-secondary small-label mb-0">{t('support.replyEmail.hint')}</p>
-    </div>
+    <Input
+      type="email"
+      validate={false}
+      commitOn="input"
+      bind:value={replyEmail}
+      id="{id}-reply"
+      label={t('support.replyEmail.label')}
+      info={t('support.replyEmail.hint')}
+      autocomplete="email"
+      maxlength={SUPPORT_REPLY_EMAIL_MAX_LENGTH}
+      readonly={formState.status === 'sending'}
+      data-testid="support-reply-email" />
 
-    <div aria-hidden="true" class="pointer-events-none absolute -left-[10000px] h-px w-px overflow-hidden">
+    <div aria-hidden="true" class="pointer-events-none sr-only">
       <input bind:value={trap} name="website" type="text" tabindex="-1" autocomplete="off" />
     </div>
 
     <details data-testid="support-details" class="bg-base-200 px-md py-sm rounded-md">
       <summary class="cursor-pointer font-bold">{t('support.details.heading')}</summary>
-      <p class="small-label mt-sm">{t('support.details.intro')}</p>
-      <dl class="gap-x-md gap-y-xs grid grid-cols-[auto_1fr] break-all">
-        {#each Object.entries(context) as [key, value] (key)}
-          <dt class="font-bold">{t(keyLabel(key))}</dt>
-          <dd class="m-0" data-context-key={key}>{formatValue(value)}</dd>
+      <p class="small-info mt-sm">{t('support.details.intro')}</p>
+      <dl class="gap-x-md gap-y-xs grid grid-cols-[auto_1fr]">
+        {#each Object.entries(context) as Array<[keyof SupportTicketContext, unknown]> as [key, value] (key)}
+          <dt class="font-bold">{t(CONTEXT_KEYS[key])}</dt>
+          <dd class="m-0 wrap-anywhere" data-context-key={key}>{formatValue(value)}</dd>
         {/each}
       </dl>
     </details>
@@ -389,7 +362,7 @@ The category is a radio group named by its legend; the message has a visible lab
 
     <div class="flex w-full flex-col items-center">
       {#if blank && projectId}
-        <p id="{id}-required" class="small-label mb-sm">{t('support.message.required')}</p>
+        <p id="{id}-required" class="small-info mb-sm">{t('support.message.required')}</p>
       {/if}
       <Button
         type="submit"

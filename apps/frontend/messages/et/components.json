@@ -153,6 +153,7 @@
     "sendFallback": {
       "copied": "Kopeeritud lõikelauale.",
       "copy": "Kopeeri tekst",
+      "copyFailed": "Teksti ei saanud kopeerida. See on nüüd valitud, nii et saad selle ise kopeerida.",
       "messageLabel": "Sinu sõnum",
       "truncated": "Sinu sõnum oli e-kirja lingi jaoks liiga pikk, seega sisaldab e-kiri ainult selle algust. Kopeeri ülal olev tekst ja kleebi see e-kirja."
     },

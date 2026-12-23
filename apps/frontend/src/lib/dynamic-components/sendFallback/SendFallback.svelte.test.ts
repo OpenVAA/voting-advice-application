@@ -75,7 +75,7 @@ describe('SendFallback', () => {
     expect(target.querySelector('[role="status"]')!.textContent).toContain('components.sendFallback.copied');
   });
 
-  it('selects the text when the clipboard is refused', async () => {
+  it('selects the text and says it was not copied when the clipboard is refused', async () => {
     stubClipboard(() => Promise.reject(new Error('Denied')));
     const target = render({ text: 'Select me' });
 
@@ -86,7 +86,7 @@ describe('SendFallback', () => {
     expect(document.activeElement).toBe(field);
     expect(field.selectionStart).toBe(0);
     expect(field.selectionEnd).toBe('Select me'.length);
-    expect(target.querySelector('[role="status"]')!.textContent).toBe('');
+    expect(target.querySelector('[role="status"]')!.textContent).toBe('components.sendFallback.copyFailed');
   });
 
   it('says when the email holds only the beginning of a long text', () => {

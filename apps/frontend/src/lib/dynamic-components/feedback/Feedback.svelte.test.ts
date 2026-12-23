@@ -142,6 +142,43 @@ describe('Feedback', () => {
     expect(send).toHaveBeenCalledTimes(1);
   });
 
+  it('sends the kept rating and text again on Try again, and Close after that does not', async () => {
+    const send = vi.fn((_data: unknown) => Promise.resolve({ type: 'failure' } as DataApiActionResult));
+    app.sendFeedback = send as typeof app.sendFeedback;
+    const { target, onCancel } = render();
+    target.querySelector<HTMLInputElement>('[data-testid="feedback-rating-4"]')!.click();
+    typeMessage(target, 'Nice app');
+    pressSubmit(target);
+    await settle();
+
+    const retry = target.querySelector<HTMLButtonElement>('[data-testid="feedback-retry"]')!;
+    expect(retry.getAttribute('type')).toBe('button');
+    retry.click();
+    flushSync();
+    expect(document.activeElement).toBe(target.querySelector('[data-testid="feedback-status"]'));
+    await settle();
+
+    expect(send.mock.calls).toEqual(Array(2).fill([{ description: 'Nice app', rating: 4 }]));
+    expect(document.activeElement).toBe(target.querySelector('[role="alert"]'));
+
+    pressSubmit(target);
+    await settle();
+    expect(onCancel).toHaveBeenCalledTimes(1);
+    expect(send).toHaveBeenCalledTimes(2);
+  });
+
+  it('is sent once Try again succeeds', async () => {
+    const { target, onSent } = render();
+    await failSending(target);
+    app.sendFeedback = () => Promise.resolve({ type: 'success' });
+
+    target.querySelector<HTMLButtonElement>('[data-testid="feedback-retry"]')!.click();
+    await settle();
+
+    expect(target.querySelector('[data-testid="feedback-submit"]')!.getAttribute('data-status')).toBe('sent');
+    expect(onSent).toHaveBeenCalledTimes(1);
+  });
+
   it('shows a rejected send at once in a focused alert and reports it once', async () => {
     const { target, onError } = render();
 

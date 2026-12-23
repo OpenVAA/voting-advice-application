@@ -26,7 +26,7 @@ The project's support tickets, oldest first, in one table: each ticket's referen
   import { AdminTable } from '#lib/admin/components/table/index.ts';
   import { nameText } from '#lib/admin/pendingTasks/subject.ts';
   import { SUPPORT_COLUMNS } from '#lib/admin/support/columns.ts';
-  import { CATEGORY_KEYS, contextKeyLabel, notifyStateKey, STATUS_KEYS } from '#lib/admin/support/labels.ts';
+  import { contextKeyLabel, notifyStateKey, STATUS_KEYS } from '#lib/admin/support/labels.ts';
   import {
     parseSupportQuery,
     SUPPORT_STATUS_FILTERS,
@@ -38,6 +38,7 @@ The project's support tickets, oldest first, in one table: each ticket's referen
   import { Button } from '#lib/components/button/index.ts';
   import { getAdminContext } from '#lib/contexts/admin/index.ts';
   import { match as isServedEntityType } from '#lib/routes/matchers/servedEntityType.ts';
+  import { CATEGORY_KEYS } from '#lib/support/labels.ts';
   import { applyAction, enhance } from '$app/forms';
   import { goto, refreshAll } from '$app/navigation';
   import { page } from '$app/state';

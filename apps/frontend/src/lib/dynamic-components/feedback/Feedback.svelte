@@ -26,7 +26,7 @@ Accesses the `AppContext` and the `FeedbackWriter` api.
 
 ### Accessibility
 
-The description has a visible label, a limit of 4,000 characters and a counter of the characters left that describes it. Sending and sent are announced in a polite status region. When sending fails or does not finish within five seconds, the form shows a `SendFallback` at once: an alert that takes focus, the text in a readonly field, a Copy button and an email link whose body begins with the rating and the text. A submission of the form never navigates.
+The description has a visible label, a limit of 4,000 characters and a counter of the characters left that describes it. Sending and sent are announced in a polite status region. When sending fails or does not finish within five seconds, the form shows a `SendFallback` at once: an alert that takes focus, the text in a readonly field, a Copy button and an email link whose body begins with the rating and the text. Try again below it sends the kept rating and text once more and moves focus to the status region; since feedback carries no retry token, a retry after a timeout may store the feedback twice. A submission of the form never navigates.
 
 ### Tracking events
 
@@ -50,6 +50,7 @@ The description has a visible label, a limit of 4,000 characters and a counter o
 <script lang="ts">
   import { onDestroy } from 'svelte';
   import { Button } from '#lib/components/button/index.ts';
+  import { CountedTextarea } from '#lib/components/input/index.ts';
   import { getAppContext } from '#lib/contexts/app/index.ts';
   import { SendFallback } from '#lib/dynamic-components/sendFallback/index.ts';
   import { concatClass } from '#lib/utils/components.ts';
@@ -89,8 +90,6 @@ The description has a visible label, a limit of 4,000 characters and a counter o
   // appSettings is a reactive accessor — read via ctx.X, never destructure.
   const appSettings = $derived(ctx.appSettings);
 
-  const id = $props.id();
-
   ////////////////////////////////////////////////////////////////////
   // Handle feedback submission
   ////////////////////////////////////////////////////////////////////
@@ -101,6 +100,7 @@ The description has a visible label, a limit of 4,000 characters and a counter o
   // svelte-ignore state_referenced_locally
   let textareaExpanded = $state(variant === 'default');
   let zeroInput: HTMLInputElement | undefined = $state();
+  let statusElement: HTMLParagraphElement | undefined = $state();
   /** Counts the sends, so that the settlement of a send the form no longer waits for changes nothing. */
   let attempt = 0;
   let errorTimeout: ReturnType<typeof setTimeout> | undefined;
@@ -125,6 +125,13 @@ The description has a visible label, a limit of 4,000 characters and a counter o
     if (status === 'sending') return;
     // Set the user preference so that we won't ask for feedback again.
     setFeedbackStatus('received');
+    await send();
+  }
+
+  /**
+   * Send the rating and the text. Feedback carries no retry token, so a retry after a timeout may store it twice.
+   */
+  async function send(): Promise<void> {
     status = 'sending';
     const current = ++attempt;
     const timedOut = new Promise<'timeout'>((resolve) => {
@@ -149,6 +156,15 @@ The description has a visible label, a limit of 4,000 characters and a counter o
       status = 'error';
       onError?.();
     }
+  }
+
+  /**
+   * Send the kept rating and text again.
+   */
+  function retry(): void {
+    // The pressed button is removed while sending, which would drop the focus.
+    statusElement?.focus();
+    send();
   }
 
   /**
@@ -222,25 +238,17 @@ The description has a visible label, a limit of 4,000 characters and a counter o
 
   {#if status !== 'error'}
     <!-- Description textarea -->
-    <div class="gap-sm grid">
-      <label for="{id}-description">{t('feedback.description.label')}</label>
-      <!-- bind: keep — two-way DOM textarea bind:value={description}; description is $state('') -->
-      <textarea
-        bind:value={description}
-        id="{id}-description"
-        onfocus={() => (textareaExpanded = true)}
-        readonly={status !== 'default'}
-        maxlength={DESCRIPTION_MAX}
-        aria-describedby="{id}-counter"
-        data-testid="feedback-description"
-        class="textarea vaa-control-edge h-[1rem] w-full resize-none"
-        class:resize-y={textareaExpanded}
-        class:min-h-[6rem]={textareaExpanded}
-        placeholder={t('feedback.description.placeholder')}></textarea>
-      <p id="{id}-counter" class="text-secondary small-label mb-0 text-end">
-        {t('feedback.description.counter', { remaining: DESCRIPTION_MAX - description.length })}
-      </p>
-    </div>
+    <!-- bind: keep — CountedTextarea.value is $bindable; description is $state('') -->
+    <CountedTextarea
+      bind:value={description}
+      label={t('feedback.description.label')}
+      maxlength={DESCRIPTION_MAX}
+      counterText={(remaining) => t('feedback.description.counter', { remaining })}
+      onfocus={() => (textareaExpanded = true)}
+      readonly={status !== 'default'}
+      placeholder={t('feedback.description.placeholder')}
+      data-testid="feedback-description"
+      class={textareaExpanded ? 'h-[1rem] min-h-[6rem] resize-y' : 'h-[1rem] resize-none'} />
 
     <!-- Email info -->
     {#if variant !== 'compact' && appSettings.admin.email}
@@ -260,9 +268,12 @@ The description has a visible label, a limit of 4,000 characters and a counter o
       to={appSettings.admin.email}
       subject={emailSubject}
       messageLabel={t('feedback.description.label')} />
+    <Button type="button" onclick={retry} text={t('support.retry')} data-testid="feedback-retry" />
   {/if}
 
-  <p role="status" class="sr-only" data-testid="feedback-status">{statusText}</p>
+  <p bind:this={statusElement} role="status" tabindex="-1" class="sr-only" data-testid="feedback-status">
+    {statusText}
+  </p>
 
   <!-- Actions -->
   {#if showActions}
