@@ -3,7 +3,7 @@
  *
  * What this file holds:
  *
- * 1. **No session in the page data** redirects to the login page with `loginFailed`, before anything is read.
+ * 1. **No session in the page data** redirects to the login page with no error, before anything is read.
  * 2. **A read in the browser that answers nothing, with a session in the page data,** asks the writer whether the load's client still holds a session. When it holds none, the session ended elsewhere and the load redirects to the login page with `loginFailed`. When one is left, or the client cannot tell, it is an error in the reader's language: no redirect and no sign-out. The gate sends a live session straight back from the login page, so a redirect there would never end.
  * 3. **An admitted user** gets the user data and the gate the server load decided: during server rendering the server load's user data, with nothing read; in the browser the user data read with the tab's own client.
  * 4. **A user the server load did not admit** is signed out, with nothing read, and redirected to the login page with `userNotAuthorized` when the sign-out works. When it fails, the failure is logged. In the browser the writer is then asked whether a session is left: none redirects to the login page with `userNotAuthorized`, and one left, or no answer, throws a 503 in the reader's language, with no redirect, for the same reason as in 2. On the server it is not asked and the load throws the 503: the client there writes no cookies, so after its own failed sign-out it answers no session while the browser still holds one.
@@ -132,12 +132,12 @@ afterEach(() => {
 });
 
 describe("the Admin App's protected load", () => {
-  it('redirects to the login page with loginFailed when the page data holds no session, and reads nothing', async () => {
+  it('redirects to the login page with no error when the page data holds no session, and reads nothing', async () => {
     const redirected = await redirectFrom(makeEvent(null));
 
     expect(redirected).toEqual({
       status: 307,
-      location: buildRoute({ route: 'AdminAppLogin', locale: 'en', errorMessage: 'loginFailed' })
+      location: buildRoute({ route: 'AdminAppLogin', locale: 'en' })
     });
     expect(getUserData).not.toHaveBeenCalled();
   });

@@ -3,7 +3,7 @@
  *
  * The load decides in four steps: the session, the admission, the user-level data, the gate. What this file holds:
  *
- * 1. **No session** redirects to the login page with `loginFailed`, and nothing is read.
+ * 1. **No session** redirects to the login page with no error, and nothing is read.
  * 2. **Admission is a match of the grants that reach this project against the Admin App's grant shapes.** A session whose token holds neither an admin nor a contestant grant is answered `{ admitted: false }` with no read and no gate, and the project's grants are not asked for. One whose token holds an admin grant is admitted only when the writer's read of the grants that reach this project holds one: an admin of another project only is answered `{ admitted: false }`, and an admin grant beside an editor grant is admitted, and so is a project editor of this project. A read of those grants that fails is answered as a failed read of the user-level data is (5).
  * 3. **A refused user at home in the Contestant App alone** is answered `{ admitted: false, home: 'contestant' }`, with no user-level data read: a candidate editor here, and an admin of another project whose only grant here is a candidate editor grant. A contestant token whose grants here open neither app, and one whose read of those grants fails, which is logged, are answered `{ admitted: false }`.
  * 4. **The gate.** An admitted user whose account has no password, on a proved address, gets the set-password gate; one with a password gets none. Either way the answer holds the user-level data and no part of the session.
@@ -140,12 +140,12 @@ afterEach(() => {
 });
 
 describe("the Admin App's protected server load", () => {
-  it('redirects to the login page with loginFailed when the request has no session, and reads nothing', async () => {
+  it('redirects to the login page with no error when the request has no session, and reads nothing', async () => {
     const thrown = await thrownBy(makeEvent(null));
 
     expect(isRedirect(thrown) && { status: thrown.status, location: thrown.location }).toEqual({
       status: 307,
-      location: LOGIN_FAILED_ROUTE
+      location: buildRoute({ route: 'AdminAppLogin', locale: 'en' })
     });
     expect(getBasicUserData).not.toHaveBeenCalled();
   });

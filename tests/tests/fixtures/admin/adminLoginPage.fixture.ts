@@ -27,7 +27,7 @@
  *  - expectErrorPageSays(key, locale) — the error page's title is that key's text in that locale, and the login form is not there.
  *  - expectNoLoginPageRequest() — no data request for the login page has been sent since the fixture was created.
  *  - expectLoginFormStandsWithNoMessage() — the login form is visible and holds no message that the login failed.
- *  - expectLoginAddressSaysLoginFailed() — the address is the login page's and carries the code of that message.
+ *  - expectLoginAddressGivesNoReason() — the address is the login page's and carries the code of no message.
  *  - expectLoginAddressSaysNotAuthorized() — the address is the login page's and carries the code of the message that the user is not authorized.
  *  - expectSaysWhy(reason)   — the login page's notice holds the sentence of a sign-out the user did not make on the page, and its focused heading has that sentence as its description.
  *  - expectSaysLinkFailed()  — the address is the login page's, and its notice holds the sentence of a mailed link that could not be used.
@@ -36,6 +36,7 @@
  *  - writeRunOutCount()      — write a count whose deadline the browser has already dropped, as a tab closed during the Contestant App's logout modal leaves it.
  *  - reload()                — reload the page.
  *  - followLinkInsideTheApp(address) — follow a link to that address, as the application's router takes it.
+ *  - followLinkBackToLoginForm(address) — follow a link from the login form to a protected page, and wait until the server has answered it.
  *
  * **Rigidity contract:** NO `expect.soft`, NO `try/catch` wrapping `expect(...)`, NO `.catch(() => null)` on assertion-bearing locator interactions.
  */
@@ -337,12 +338,10 @@ export function createAdminLoginPage(page: Page) {
     },
 
     /**
-     * Assert that the address is the login page's and carries the code of the message that the login failed.
-     *
-     * The address is what settles a link here, because the form does not change.
+     * Assert that the address is the login page's and carries the code of no message, as for a visitor who has not tried to sign in.
      */
-    async expectLoginAddressSaysLoginFailed(): Promise<void> {
-      await expectAddress(new RegExp(`${adminLogin}\\?.*errorMessage=loginFailed`));
+    async expectLoginAddressGivesNoReason(): Promise<void> {
+      await expectAddress((url) => url.pathname.endsWith(adminLogin) && !url.searchParams.has('errorMessage'));
     },
 
     /**
@@ -423,6 +422,22 @@ export function createAdminLoginPage(page: Page) {
      */
     async followLinkInsideTheApp(address: string): Promise<void> {
       await followLinkInsideTheApp(page, address);
+    },
+
+    /**
+     * Follow a link from the login form to a protected page that sends the visitor back to the form, and wait until the server has answered the page's data request.
+     *
+     * The answer is what settles the link, because neither the form nor its address changes.
+     *
+     * @param address - The address of the protected page.
+     */
+    async followLinkBackToLoginForm(address: string): Promise<void> {
+      const answered = page.waitForResponse(
+        (response) => new URL(response.url()).pathname.endsWith(`${address}/__data.json`),
+        { timeout: ADMIN_LOGIN_REDIRECT_TIMEOUT }
+      );
+      await followLinkInsideTheApp(page, address);
+      await answered;
     }
   };
 }
