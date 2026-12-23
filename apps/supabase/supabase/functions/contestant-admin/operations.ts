@@ -7,11 +7,11 @@
  */
 
 import { CONTESTANT_ADMIN_REFUSALS, NOTICE_CLAIM_LIMIT, PAGE_SIZE } from './contract.ts';
-import { describeFailure, say } from '../_shared/failureDetail.ts';
+import { describeFailure, say, sendLogged } from '../_shared/failureDetail.ts';
 import { isPlainObject } from '../_shared/guards.ts';
 import { readLinkEligibility } from '../_shared/linkEligibility.ts';
+import { mailSettingsOrEmpty } from '../_shared/mailSettings.ts';
 import {
-  EMPTY_MAIL_SETTINGS,
   renderAddressChangeNotice,
   renderAdminRecoveryMail,
   renderAdminSignInMail,
@@ -19,10 +19,11 @@ import {
   resolveMailLocale
 } from '../_shared/mailTemplates.ts';
 import { confirmPageUrl, mintAccountLink } from '../_shared/signInLink.ts';
-import type { LogDetail } from '../_shared/failureDetail.ts';
+import type { Log } from '../_shared/failureDetail.ts';
 import type { IdentityMaskSpec } from '../_shared/identityMask.ts';
 import type { OutgoingMail } from '../_shared/mailer.ts';
 import type { MailSettings, RequestOutcomeNotice } from '../_shared/mailTemplates.ts';
+import type { MailSender } from '../_shared/mailTransport.ts';
 import type { LinkMinter } from '../_shared/signInLink.ts';
 import type {
   AccountRequest,
@@ -49,8 +50,8 @@ export type ContestantAdminRpc =
 
 /** Every effect an operation has: the minting effects of {@link LinkMinter} and the rest. */
 export interface ContestantAdminDeps extends LinkMinter {
-  /** The configured site origin every link points at. */
-  siteUrl: string;
+  /** The project's own origin, where every link, a Contestant App link, starts, or null when the project has none, and no link is issued. */
+  origin: string | null;
   /** How identifiers are masked in the list and the account summary. */
   mask: IdentityMaskSpec;
   /** Call a service-role SQL function with its named arguments. Rejects with the database's error. */
@@ -63,14 +64,14 @@ export interface ContestantAdminDeps extends LinkMinter {
   signUpClosed(): Promise<boolean>;
   /** Whether the auth service admits the confirm page URL as a redirect target. */
   redirectAdmitted(confirmPageUrl: string): Promise<boolean>;
-  /** Hand one mail to the transport. Resolves once the transport has accepted it. */
-  sendMail(mail: OutgoingMail): Promise<void>;
+  /** Hand one mail to the transport, sent as the given sender. Resolves once the transport has accepted it. */
+  sendMail(mail: OutgoingMail, sender: MailSender): Promise<void>;
   /** Give back the link slots a link request took for the address. */
   release(slot: { projectId: string; address: string }): Promise<void>;
-  /** The project's default locale and mail overrides. Rejects when they cannot be read. */
+  /** The project's mail settings. Rejects when they cannot be read. */
   mailSettings(projectId: string): Promise<MailSettings>;
-  /** Write one log line. It never receives an address, a link, a token hash, an identifier or a request. */
-  log(message: string, detail?: LogDetail): void;
+  /** Write one log line. It never receives an address, a link, a token hash, an identifier or a request; only a `mail` line names the mail's locale. */
+  log: Log;
 }
 
 /** What an operation answers: its result or a refusal with status 200, or the internal error. */
@@ -196,17 +197,17 @@ async function changeAddress(
     p_fields: ['email']
   }));
 
-  const settings = await readMailSettings(request.projectId, deps);
-  const notice = renderAddressChangeNotice({
-    locale: resolveMailLocale(check.preferred_locale, settings.defaultLocale),
-    settings
-  });
+  const settings = await mailSettingsOrEmpty(deps, () => deps.mailSettings(request.projectId));
+  const noticeLocale = resolveMailLocale(check.preferred_locale, settings);
+  const notice = renderAddressChangeNotice({ locale: noticeLocale, settings });
   const recipients =
     oldEmail === null || oldEmail.toLowerCase() === request.email ? [request.email] : [oldEmail, request.email];
   let noticeFailed = false;
   for (const to of recipients) {
     try {
-      await deps.sendMail({ to, ...notice });
+      await sendLogged(deps, { mail: 'addressChangeNotice', locale: noticeLocale }, () =>
+        deps.sendMail({ to, ...notice }, settings)
+      );
     } catch (error) {
       noticeFailed = true;
       say(deps, 'an address-change notice could not be mailed; the change stands', describeFailure(error));
@@ -216,17 +217,22 @@ async function changeAddress(
 }
 
 async function link(request: LinkRequest, actorId: string, deps: ContestantAdminDeps): Promise<ContestantAdminOutcome> {
+  const { origin } = deps;
+  if (origin === null) {
+    say(deps, 'the project has no verified primary host; no link issued');
+    return { ...INTERNAL };
+  }
   // Both deployment checks come before the database is asked, so a deployment that must not issue links takes no slot.
   if ((await deps.signUpClosed()) !== true) {
     say(deps, 'public sign-up is not disabled on this deployment; no link issued');
     return { ...INTERNAL };
   }
-  const settings = await readMailSettings(request.projectId, deps);
+  const settings = await mailSettingsOrEmpty(deps, () => deps.mailSettings(request.projectId));
   const preferred =
     request.target.kind === 'account' ? await deps.accountLocale(request.target.userId).catch(() => null) : null;
-  const locale = resolveMailLocale(preferred, settings.defaultLocale);
-  if ((await deps.redirectAdmitted(confirmPageUrl({ siteUrl: deps.siteUrl, locale }))) !== true) {
-    say(deps, 'SITE_URL is not admitted by the auth redirect allowlist; no link issued');
+  const locale = resolveMailLocale(preferred, settings);
+  if ((await deps.redirectAdmitted(confirmPageUrl({ origin, locale }))) !== true) {
+    say(deps, 'the project origin is not admitted by the auth redirect allowlist; no link issued');
     return { ...INTERNAL };
   }
 
@@ -255,13 +261,15 @@ async function link(request: LinkRequest, actorId: string, deps: ContestantAdmin
 
   let url: string;
   try {
-    url = await mintAccountLink(deps, { siteUrl: deps.siteUrl, address, mail, locale, app: 'contestant' });
+    url = await mintAccountLink(deps, { origin, address, mail, locale, app: 'contestant' });
     if (request.operation === 'send-link') {
       const rendered =
         mail === 'recovery'
           ? renderAdminRecoveryMail(locale, url, settings)
           : renderAdminSignInMail(locale, url, settings);
-      await deps.sendMail({ to: address, ...rendered });
+      await sendLogged(deps, { mail: mail === 'recovery' ? 'adminRecovery' : 'adminSignIn', locale }, () =>
+        deps.sendMail({ to: address, ...rendered }, settings)
+      );
     }
   } catch (error) {
     say(deps, 'a link could not be issued or mailed; its slot is given back', describeFailure(error));
@@ -302,7 +310,7 @@ async function notify(
   if (contestants.every(({ recipients }) => recipients.length === 0))
     return { ok: true, result: { mailed: 0, failed: 0, more } };
 
-  const settings = await readMailSettings(request.projectId, deps);
+  const settings = await mailSettingsOrEmpty(deps, () => deps.mailSettings(request.projectId));
   let mailed = 0;
   let failed = 0;
   for (const { recipients, notices } of contestants) {
@@ -312,12 +320,15 @@ async function notify(
       if (sent.has(address)) continue;
       sent.add(address);
       const notice = renderRequestOutcomeNotice({
-        locale: resolveMailLocale(preferredLocale, settings.defaultLocale),
+        locale: resolveMailLocale(preferredLocale, settings),
         notices,
         settings
       });
+      const { locale } = notice;
       try {
-        await deps.sendMail({ to: email, ...notice });
+        await sendLogged(deps, { mail: 'requestOutcomeNotice', locale }, () =>
+          deps.sendMail({ to: email, ...notice }, settings)
+        );
         mailed += 1;
       } catch (error) {
         failed += 1;
@@ -422,16 +433,6 @@ async function recordCompleted(
     }
   }
   return false;
-}
-
-/** The project's mail settings, or the empty settings when they cannot be read: a failed read sends the shipped texts. */
-async function readMailSettings(projectId: string, deps: ContestantAdminDeps): Promise<MailSettings> {
-  try {
-    return await deps.mailSettings(projectId);
-  } catch (error) {
-    say(deps, 'the mail settings could not be read; the shipped texts are used', describeFailure(error));
-    return EMPTY_MAIL_SETTINGS;
-  }
 }
 
 /**

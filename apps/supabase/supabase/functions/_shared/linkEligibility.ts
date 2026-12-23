@@ -3,7 +3,7 @@
  *
  * Pure functions with no Deno imports, no URL imports and no reference to the Deno global, so the module can be imported by both the Edge Functions and vitest.
  *
- * SHARED. `account-access` reads `recovery_link_request`'s answer with it and `contestant-admin` reads `admin_link_request`'s, so the two functions cannot disagree on what an eligible answer is.
+ * SHARED. `account-access` reads the answers of `recovery_link_request` and `admin_recovery_link_request` with it and `contestant-admin` reads `admin_link_request`'s, so the two functions cannot disagree on what an eligible answer is.
  */
 
 /** Which of the two mails an address earns: the recovery mail for an account, the sign-in mail for an invitation. */
@@ -31,7 +31,7 @@ export function eligibility(address: unknown, mail: unknown): LinkEligibility | 
 /**
  * Read the database's answer to a link request.
  *
- * @param answer - What `recovery_link_request` or `admin_link_request` returned, of any shape
+ * @param answer - What `recovery_link_request`, `admin_recovery_link_request` or `admin_link_request` returned, of any shape
  * @returns The address and the kind of mail when the answer is an object whose `email` is a non-empty string and whose `mail` is exactly `recovery` or `sign-in`, and null for anything else
  */
 export function readLinkEligibility(answer: unknown): LinkEligibility | null {

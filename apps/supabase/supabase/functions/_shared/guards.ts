@@ -1,5 +1,5 @@
 /**
- * Type guards for values read from a request body, a database answer or stored metadata.
+ * Type guards and small readers for values read from a request, a database answer, stored metadata or the configuration.
  *
  * Pure functions with no Deno imports, no URL imports and no reference to the Deno global, so the module can be imported by both the Edge Functions and vitest.
  *
@@ -73,4 +73,46 @@ export function normalizedEmail(value: unknown): string | null {
   const parts = email.split('@');
   if (parts.length !== 2 || parts[0] === '' || parts[1] === '') return null;
   return email;
+}
+
+/**
+ * Whether a value is one address with nothing around it: one `@` with text on each side, and no white space, angle bracket, quote or comma, so neither a display name nor a list. It does not validate the address.
+ *
+ * @param value - The value, of any type
+ * @returns True only for a string of that shape
+ */
+export function isBareAddress(value: unknown): value is string {
+  return typeof value === 'string' && /^[^\s@<>",]+@[^\s@<>",]+$/.test(value);
+}
+
+/**
+ * The URL of a bare `http:` or `https:` origin.
+ *
+ * @param value - The configured value
+ * @returns The parsed URL, or null when the value is not a URL, is of another scheme, or carries credentials, a path other than `/`, a query or a fragment
+ */
+export function parseBareOrigin(value: string): URL | null {
+  let url: URL;
+  try {
+    url = new URL(value);
+  } catch {
+    return null;
+  }
+  if (url.protocol !== 'http:' && url.protocol !== 'https:') return null;
+  if (url.username !== '' || url.password !== '') return null;
+  if (url.pathname !== '/' || url.search !== '' || url.hash !== '') return null;
+  return url;
+}
+
+const BEARER = /^Bearer ([^\s]+)$/i;
+
+/**
+ * The token of an `Authorization` header.
+ *
+ * @param header - The header's value, or null when the request carried none
+ * @returns The token of a `Bearer` header with exactly one token, and null for anything else
+ */
+export function bearerToken(header: string | null | undefined): string | null {
+  if (typeof header !== 'string') return null;
+  return BEARER.exec(header)?.[1] ?? null;
 }

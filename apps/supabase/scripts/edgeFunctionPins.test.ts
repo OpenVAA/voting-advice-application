@@ -6,25 +6,26 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it } from 'vitest';
 import { readDenoNpmPins } from '../../../scripts/lib/deno-npm-pins.mjs';
 
 const FUNCTIONS_DIR = fileURLToPath(new URL('../supabase/functions', import.meta.url));
 
-let pinsCache: Map<string, Array<{ fn: string; version: string; direct: boolean }>> | undefined;
+/**
+ * Generous limit for the one read: it runs `deno info` once per function, and under a parallel `yarn test:unit` those subprocesses compete for the CPU with every other package's suite.
+ */
+const READ_TIMEOUT_MS = 60_000;
 
 /**
  * Every npm release every function loads, by package name, with `fn` the function directory that loads it and `direct` true when that function imports the release itself rather than through another package.
  */
-function pinsByPackage(): Map<string, Array<{ fn: string; version: string; direct: boolean }>> {
-  if (pinsCache) return pinsCache;
+function readPinsByPackage(): Map<string, Array<{ fn: string; version: string; direct: boolean }>> {
   const read = readDenoNpmPins(FUNCTIONS_DIR);
   if (read.kind !== 'pins') throw new Error(`the npm pins could not be read: ${read.reason}`);
   const pins = new Map<string, Array<{ fn: string; version: string; direct: boolean }>>();
   for (const { name, version, file, direct } of read.pins) {
     pins.set(name, [...(pins.get(name) ?? []), { fn: file.split('/')[0], version, direct }]);
   }
-  pinsCache = pins;
   return pins;
 }
 
@@ -41,6 +42,12 @@ function installedVersion(name: string): string | undefined {
 }
 
 describe('the npm pins of the Edge Functions', () => {
+  let pinsByPackage: Map<string, Array<{ fn: string; version: string; direct: boolean }>>;
+
+  beforeAll(() => {
+    pinsByPackage = readPinsByPackage();
+  }, READ_TIMEOUT_MS);
+
   it('pin supabase-js in every function', () => {
     const functions = readdirSync(FUNCTIONS_DIR, { withFileTypes: true })
       .filter((entry) => entry.isDirectory())
@@ -54,20 +61,20 @@ describe('the npm pins of the Edge Functions', () => {
         }
       });
 
-    const pinnedIn = new Set((pinsByPackage().get('@supabase/supabase-js') ?? []).map((pin) => pin.fn));
+    const pinnedIn = new Set((pinsByPackage.get('@supabase/supabase-js') ?? []).map((pin) => pin.fn));
 
     expect(functions.length).toBeGreaterThan(0);
     expect([...pinnedIn].filter((fn) => functions.includes(fn)).sort()).toEqual(functions.sort());
   });
 
   it('pin one version of each package across the functions', () => {
-    for (const [name, pins] of pinsByPackage()) {
+    for (const [name, pins] of pinsByPackage) {
       expect(new Set(pins.map((pin) => pin.version)), name).toHaveProperty('size', 1);
     }
   });
 
   it('pin the version this workspace installs, for each package a function imports and the workspace installs', () => {
-    const checked = [...pinsByPackage()]
+    const checked = [...pinsByPackage]
       .map(([name, pins]) => [name, pins.filter((pin) => pin.direct)] as const)
       .filter(([name, pins]) => pins.length > 0 && installedVersion(name) !== undefined);
 

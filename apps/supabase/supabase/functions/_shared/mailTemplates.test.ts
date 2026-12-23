@@ -299,7 +299,7 @@ describe('the forgot-password control', () => {
 describe('resolveMailLocale', () => {
   it.each(MAIL_LOCALES.map((locale) => [locale]))('returns %s for itself', (locale) => {
     expect(resolveMailLocale(locale)).toBe(locale);
-    expect(resolveMailLocale(locale, 'fi')).toBe(locale);
+    expect(resolveMailLocale(locale, { defaultLocale: 'fi', locales: null })).toBe(locale);
   });
 
   it.each([
@@ -316,9 +316,10 @@ describe('resolveMailLocale', () => {
     ['undefined', undefined],
     ['an array holding a known code', ['fi']],
     ['an object', { locale: 'fi' }]
-  ])('returns the default for %s with no fallback, and the fallback when it is in the set', (_label, input) => {
+  ])('returns the default for %s with no settings, and the project default when it is in the set', (_label, input) => {
     expect(resolveMailLocale(input)).toBe(DEFAULT_MAIL_LOCALE);
-    expect(resolveMailLocale(input, 'sv')).toBe('sv');
+    expect(resolveMailLocale(input, { defaultLocale: 'sv', locales: null })).toBe('sv');
+    expect(resolveMailLocale(input, { defaultLocale: 'sv', locales: ['sv', 'fi'] })).toBe('sv');
   });
 
   it.each([
@@ -327,8 +328,32 @@ describe('resolveMailLocale', () => {
     ['an inherited method name', 'toString'],
     ['a number', 7],
     ['null', null]
-  ])('returns the default for a request with no locale and a fallback that is %s', (_label, fallback) => {
-    expect(resolveMailLocale(undefined, fallback)).toBe(DEFAULT_MAIL_LOCALE);
+  ])('returns the default for a request with no locale and a project default that is %s', (_label, fallback) => {
+    expect(resolveMailLocale(undefined, { defaultLocale: fallback as string | null, locales: null })).toBe(
+      DEFAULT_MAIL_LOCALE
+    );
+  });
+
+  it('returns a requested locale outside the project subset as the project default', () => {
+    expect(resolveMailLocale('sv', { defaultLocale: 'fi', locales: ['fi', 'en'] })).toBe('fi');
+  });
+
+  it('returns a requested locale inside the project subset as itself', () => {
+    expect(resolveMailLocale('en', { defaultLocale: 'fi', locales: ['fi', 'en'] })).toBe('en');
+  });
+
+  it('returns any locale of the set as itself when the project stores no subset', () => {
+    expect(resolveMailLocale('sv', { defaultLocale: 'fi', locales: null })).toBe('sv');
+    expect(resolveMailLocale('xx', { defaultLocale: 'fi', locales: null })).toBe('fi');
+  });
+
+  it('returns the shipped default when the project default is outside the set', () => {
+    expect(resolveMailLocale('sv', { defaultLocale: 'xx', locales: ['fi'] })).toBe(DEFAULT_MAIL_LOCALE);
+  });
+
+  it('never resolves a property name every object inherits as itself, under a subset', () => {
+    expect(resolveMailLocale('constructor', { defaultLocale: 'fi', locales: ['fi', 'en'] })).toBe('fi');
+    expect(resolveMailLocale('constructor')).toBe(DEFAULT_MAIL_LOCALE);
   });
 });
 
@@ -344,6 +369,19 @@ describe('parseMailSettings', () => {
     expect(parseMailSettings(raw)).toEqual({ ...EMPTY_MAIL_SETTINGS, defaultLocale: null });
   });
 
+  it.each<[string, unknown, ReadonlyArray<MailLocale> | null]>([
+    ['a list of mail locales', ['fi', 'en'], ['fi', 'en']],
+    ['null', null, null],
+    ['an absent member', undefined, null],
+    ['a string', 'fi', null],
+    ['a list keeping no mail locale', ['xx'], null],
+    ['a list with an unknown code and a duplicate', ['fi', 'xx', 'fi'], ['fi']]
+  ])('reads the offered locales from %s', (_label, locales, expected) => {
+    const raw =
+      locales === undefined ? { defaultLocale: 'fi', overrides: {} } : { defaultLocale: 'fi', locales, overrides: {} };
+    expect(parseMailSettings(raw).locales).toEqual(expected);
+  });
+
   it('drops unknown keys, unknown locales and non-string members', () => {
     const parsed = parseMailSettings({
       defaultLocale: 'fi',
@@ -355,7 +393,14 @@ describe('parseMailSettings', () => {
         'accountAccess.recovery.intro': 'not an object'
       }
     });
-    expect(parsed).toEqual({ defaultLocale: 'fi', appNames: { fi: 'Nimi' }, sentences: {} });
+    expect(parsed).toEqual({
+      defaultLocale: 'fi',
+      locales: null,
+      appNames: { fi: 'Nimi' },
+      sentences: {},
+      senderName: null,
+      adminContact: null
+    });
   });
 
   it('keeps the sentences of the admin mails and the two notices, and drops a part a mail does not have', () => {
@@ -403,12 +448,66 @@ describe('parseMailSettings', () => {
     });
     expect(parsed).toEqual({
       defaultLocale: 'sv',
+      locales: null,
       appNames: { fi: 'Nimi', sv: 'Namn' },
       sentences: {
         'accountAccess.recovery.intro': { sv: 'Hej' },
         'accountAccess.signIn.subject': { fi: '{appName} – linkki' }
-      }
+      },
+      senderName: null,
+      adminContact: null
     });
+  });
+
+  it('keeps a display name that meets the rule', () => {
+    expect(parseMailSettings({ defaultLocale: 'fi', senderName: 'Vaalikone 2027' }).senderName).toBe('Vaalikone 2027');
+    expect(parseMailSettings({ senderName: 'n'.repeat(64) }).senderName).toBe('n'.repeat(64));
+    expect(parseMailSettings({ senderName: 'Ääni 😀' }).senderName).toBe('Ääni 😀');
+  });
+
+  it.each<[string, unknown]>([
+    ['an empty string', ''],
+    ['white space alone', '   '],
+    ['no-break spaces alone', '\u00a0\u3000'],
+    ['65 characters', 'n'.repeat(65)],
+    ['a <', 'a<b'],
+    ['a >', 'a>b'],
+    ['a double quote', 'a"b'],
+    ['a backslash', 'a\\b'],
+    ['a line feed', 'a\nb'],
+    ['a carriage return', 'a\rb'],
+    ['a tab', 'a\tb'],
+    ['a DEL', 'a\u007fb'],
+    ['a C1 control', 'a\u0085b'],
+    ['a number', 7],
+    ['null', null],
+    ['an absent member', undefined]
+  ])('drops a display name that is %s', (_label, senderName) => {
+    const raw = senderName === undefined ? { defaultLocale: 'fi' } : { defaultLocale: 'fi', senderName };
+    expect(parseMailSettings(raw).senderName).toBeNull();
+  });
+
+  it('keeps an explicit contact that is a bare address', () => {
+    expect(parseMailSettings({ adminContact: { email: 'contact@example.org' } }).adminContact).toBe(
+      'contact@example.org'
+    );
+  });
+
+  it.each<[string, unknown]>([
+    ['null', null],
+    ['an empty object', {}],
+    ['an empty address', { email: '' }],
+    ['an address with a space', { email: 'a b@c' }],
+    ['an address with a display name', { email: 'Name <a@b.c>' }],
+    ['an address with two @', { email: 'a@b@c' }],
+    ['two addresses with a comma', { email: 'a@b.c,d' }],
+    ['no @', { email: 'contact.example.org' }],
+    ['a non-string address', { email: 7 }],
+    ['a string', 'contact@example.org'],
+    ['an absent member', undefined]
+  ])('drops an explicit contact that is %s', (_label, adminContact) => {
+    const raw = adminContact === undefined ? { defaultLocale: 'fi' } : { defaultLocale: 'fi', adminContact };
+    expect(parseMailSettings(raw).adminContact).toBeNull();
   });
 });
 
@@ -606,12 +705,35 @@ describe('the request-outcome notice', () => {
   const HOSTILE = "<script>&\"'$&$'{appName}{party}{requested}{reason}";
   const ESCAPED_HOSTILE = '&lt;script&gt;&amp;&quot;&#39;$&amp;$&#39;{appName}{party}{requested}{reason}';
 
+  /** A party's name, the same in every mail locale. */
+  function inEveryLocale(name: string): Record<string, string> {
+    return Object.fromEntries(MAIL_LOCALES.map((locale) => [locale, name]));
+  }
+
   /** Every outcome a notice can carry, each with values that appear nowhere in the shipped sentences. */
   const OUTCOMES: ReadonlyArray<RequestOutcomeNotice> = [
-    { kind: 'parent', outcome: 'linked', requested: 'Asked Party', parentName: { en: 'Linked Party' }, reason: null },
-    { kind: 'parent', outcome: 'created', requested: 'Asked Party', parentName: { en: 'New Party' }, reason: null },
+    {
+      kind: 'parent',
+      outcome: 'linked',
+      requested: 'Asked Party',
+      parentName: inEveryLocale('Linked Party'),
+      reason: null
+    },
+    {
+      kind: 'parent',
+      outcome: 'created',
+      requested: 'Asked Party',
+      parentName: inEveryLocale('New Party'),
+      reason: null
+    },
     { kind: 'parent', outcome: 'rejected', requested: 'Asked Party', parentName: null, reason: 'Not registered' },
-    { kind: 'parent', outcome: 'removed', requested: null, parentName: { en: 'Gone Party' }, reason: 'Duplicate' },
+    {
+      kind: 'parent',
+      outcome: 'removed',
+      requested: null,
+      parentName: inEveryLocale('Gone Party'),
+      reason: 'Duplicate'
+    },
     { kind: 'name', outcome: 'approved', requested: null, parentName: null, reason: null },
     { kind: 'name', outcome: 'rejected', requested: null, parentName: null, reason: 'Misspelt' }
   ];
@@ -737,19 +859,63 @@ describe('the request-outcome notice', () => {
     expect(mail.text).not.toContain(`Use ${DEFAULT_APP_NAMES.en}`);
   });
 
-  it("reads the party's name in the recipient's locale, then the project default, then any locale", () => {
-    const parentName = { sv: 'Svenska partiet', fi: 'Suomen puolue', de: 'Deutsche Partei' };
-    function render(locale: MailLocale, defaultLocale: string | null, name: Record<string, string>): string {
-      return renderRequestOutcomeNotice({
-        locale,
-        settings: settingsWith({}, defaultLocale),
-        notices: [{ kind: 'parent', outcome: 'linked', requested: 'X', parentName: name, reason: null }]
-      }).text;
+  describe('is written in one language', () => {
+    const SETTINGS = settingsWith({ 'dynamic.appName': { fi: 'Nuorten vaalikone', sv: 'Ungas valkompass' } }, 'fi');
+
+    function render(locale: MailLocale, names: ReadonlyArray<Record<string, string>>, settings = SETTINGS) {
+      const notices = names.map((parentName): RequestOutcomeNotice => ({
+        kind: 'parent',
+        outcome: 'linked',
+        requested: 'Asked',
+        parentName,
+        reason: null
+      }));
+      return renderRequestOutcomeNotice({ locale, notices, settings });
     }
-    expect(render('sv', 'fi', parentName)).toContain('Svenska partiet');
-    expect(render('en', 'fi', parentName)).toContain('Suomen puolue');
-    expect(render('en', 'fr', { de: 'Deutsche Partei' })).toContain('Deutsche Partei');
-    expect(render('en', null, { sv: '  ', de: 'Deutsche Partei' })).toContain('Deutsche Partei');
+
+    /** Expect every part of a mail to be the given locale's: the locale it answers, its app name, sentences and `lang`. */
+    function expectWholly(mail: ReturnType<typeof render>, locale: MailLocale, parties: ReadonlyArray<string>): void {
+      const sentences = REQUEST_OUTCOME_NOTICE_MAIL_TEMPLATES[locale];
+      const appName = SETTINGS.appNames[locale] ?? DEFAULT_APP_NAMES[locale];
+      expect(mail.locale).toBe(locale);
+      expect(mail.subject).toBe(sentences.subject.replace('{appName}', appName));
+      expect(mail.html.startsWith(`<div lang="${locale}">`)).toBe(true);
+      expect(mail.text).toBe(
+        `${[
+          ...parties.map((party) => sentences.parentLinked.replace('{requested}', 'Asked').replace('{party}', party)),
+          sentences.closing.replace('{appName}', appName)
+        ].join('\n\n')}\n`
+      );
+    }
+
+    it("the reader's when every party has a name in it", () => {
+      expectWholly(render('sv', [{ sv: 'Svenska partiet', fi: 'Suomen puolue' }]), 'sv', ['Svenska partiet']);
+    });
+
+    it("the project's default, whole, when a party has no name in the reader's", () => {
+      expectWholly(render('sv', [{ sv: '  ', fi: 'Suomen puolue' }]), 'fi', ['Suomen puolue']);
+    });
+
+    it("the project's default when one party of two has no name in the reader's", () => {
+      const names = [{ sv: 'Svenska partiet', fi: 'Suomen puolue' }, { fi: 'Toinen puolue' }];
+      expectWholly(render('sv', names), 'fi', ['Suomen puolue', 'Toinen puolue']);
+    });
+
+    it("the reader's, each name as it is found, when no locale holds them all", () => {
+      const names = [{ sv: 'Svenska partiet' }, { fi: 'Suomen puolue' }, { de: 'Deutsche Partei' }];
+      expectWholly(render('sv', names), 'sv', ['Svenska partiet', 'Suomen puolue', 'Deutsche Partei']);
+    });
+
+    it("the reader's when the project's default is no mail locale or unknown", () => {
+      for (const defaultLocale of ['de', null]) {
+        const settings = { ...SETTINGS, defaultLocale };
+        expectWholly(render('sv', [{ de: 'Deutsche Partei' }], settings), 'sv', ['Deutsche Partei']);
+      }
+    });
+
+    it("the reader's when the only party without a name in it has none at all", () => {
+      expectWholly(render('sv', [{ sv: 'Svenska partiet' }, { fi: ' ' }]), 'sv', ['Svenska partiet', 'Asked']);
+    });
   });
 
   it('renders one sentence per notice, in the order given, before the closing', () => {

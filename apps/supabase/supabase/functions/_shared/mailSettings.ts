@@ -1,11 +1,13 @@
 /**
- * The one read of a project's mail settings, for every function that sends mail.
+ * The one read of a project's mail settings, and the one fallback when it fails, for every function that sends mail.
  *
  * SHARED. Kept apart from `mailTemplates.ts`, which the frontend's translation-review scripts typecheck: this module names the Supabase client type, and through it the Deno-only `clients.ts`.
  */
 
-import { parseMailSettings } from './mailTemplates.ts';
+import { describeFailure, say } from './failureDetail.ts';
+import { EMPTY_MAIL_SETTINGS, parseMailSettings } from './mailTemplates.ts';
 import type { SupabaseClient } from './clients.ts';
+import type { Log } from './failureDetail.ts';
 import type { MailSettings } from './mailTemplates.ts';
 
 /**
@@ -21,4 +23,23 @@ export async function fetchMailSettings(client: Pick<SupabaseClient, 'rpc'>, pro
   const { data, error } = await client.rpc('account_access_mail_settings', { p_project_id: projectId });
   if (error) throw error;
   return parseMailSettings(data);
+}
+
+/**
+ * A project's mail settings, or the empty settings when they cannot be read: an unreadable customisation never stops a mail, which is then sent in the shipped texts as the deployment.
+ *
+ * @param deps - Whatever holds the logger
+ * @param read - Reads the settings
+ * @returns The settings read, or {@link EMPTY_MAIL_SETTINGS} after a line naming the failure. Never rejects.
+ */
+export async function mailSettingsOrEmpty(
+  deps: { log: Log },
+  read: () => Promise<MailSettings>
+): Promise<MailSettings> {
+  try {
+    return await read();
+  } catch (error) {
+    say(deps, 'the mail settings could not be read; the defaults are used', describeFailure(error));
+    return EMPTY_MAIL_SETTINGS;
+  }
 }

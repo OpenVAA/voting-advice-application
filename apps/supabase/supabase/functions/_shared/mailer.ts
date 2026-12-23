@@ -1,13 +1,15 @@
 /**
- * The sender of the rendered account mails (`sendMail`), and the one reader of the five `SMTP_*` variables (`smtpEnv`). `send-email` sends its templated batch over a transport of its own, made from the same `smtpEnv` and `smtpTransportConfig`.
+ * The sender of the rendered account mails (`sendMail`), and the one reader of the five `SMTP_*` variables (`smtpEnv`) and of `MAIL_REPLY_TO` (`defaultReplyTo`). `send-email` sends its templated batch over a transport of its own, made from the same `smtpEnv` and `smtpTransportConfig`.
  *
- * SHARED. The module lives in `functions/_shared/`, the directory for modules more than one function uses. Each function imports it by relative path (`../_shared/mailer.ts`). It imports `nodemailer` through an `npm:` specifier and reads the Deno global, so only Deno loads it: a module vitest reads imports `OutgoingMail` from here as a type alone. The transport options and the sender are the pure `mailTransport.ts`'s.
+ * `MAIL_REPLY_TO` is optional: the deployment's default contact, set to the static `admin.email`, which a mail of a project with no explicit contact gives as its Reply-To. Unset or empty, such a mail has no Reply-To.
+ *
+ * SHARED. The module lives in `functions/_shared/`, the directory for modules more than one function uses. Each function imports it by relative path (`../_shared/mailer.ts`). It imports `nodemailer` through an `npm:` specifier and reads the Deno global, so only Deno loads it: a module vitest reads imports `OutgoingMail` from here as a type alone. The transport options, the sender and the message are the pure `mailTransport.ts`'s.
  */
 
 import nodemailer from 'npm:nodemailer@10.6.1';
-import { configuredSender, smtpTransportConfig } from './mailTransport.ts';
+import { composeMessage, configuredSender, mailIdentity, smtpTransportConfig } from './mailTransport.ts';
 import type { RenderedMail } from './mailTemplates.ts';
-import type { SmtpEnv } from './mailTransport.ts';
+import type { MailSender, SmtpEnv } from './mailTransport.ts';
 
 /** A rendered mail and its one recipient, ready for the transport. */
 export interface OutgoingMail extends RenderedMail {
@@ -42,21 +44,27 @@ export function requireSmtpTransport(): { config: Record<string, unknown>; from:
 }
 
 /**
- * Hand one mail to the configured transport, from the configured sender, with its locale as its `Content-Language`.
+ * The deployment's default contact, the Reply-To of a mail whose project names no explicit contact.
+ *
+ * @returns `MAIL_REPLY_TO` as read; undefined when it is unset or empty
+ */
+export function defaultReplyTo(): string | undefined {
+  const value = Deno.env.get('MAIL_REPLY_TO');
+  if (value === '') return undefined;
+  return value;
+}
+
+/**
+ * Hand one mail to the configured transport, from the configured sender's address.
  *
  * @param mail - The rendered mail and its recipient
+ * @param sender - Who the mail is sent as: a project's mail settings, or the empty settings for a mail of the deployment
  * @returns Resolves once the transport has accepted the mail
  * @throws {Error & { code: string; variable: string }} `ERR_ENV_UNCONFIGURED` when `SMTP_HOST`, `SMTP_PORT` or `SMTP_FROM` is unset; and whatever the transport rejects with
  */
-export async function sendMail({ to, locale, subject, text, html }: OutgoingMail): Promise<void> {
+export async function sendMail(mail: OutgoingMail, sender: MailSender): Promise<void> {
   const { config, from } = requireSmtpTransport();
+  const identity = mailIdentity({ smtpFrom: from, sender, defaultReplyTo: defaultReplyTo() });
   const transport = nodemailer.createTransport(config);
-  await transport.sendMail({
-    from,
-    to,
-    subject,
-    text,
-    html,
-    headers: { 'Content-Language': locale }
-  });
+  await transport.sendMail(composeMessage(mail, identity));
 }

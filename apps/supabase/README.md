@@ -1,7 +1,7 @@
 # @openvaa/supabase
 
 The OpenVAA backend: a PostgreSQL schema managed by Supabase, its row-level security
-policies, its database functions and RPCs, four Edge Functions, and a pgTAP test suite.
+policies, its database functions and RPCs, five Edge Functions, and a pgTAP test suite.
 
 Run every command below from the repository root unless stated otherwise.
 
@@ -18,10 +18,9 @@ database is built from, and its files are never edited. Read this before changin
 `supabase/migrations.manifest.json` lists every migration in version order with the sha256 of its
 bytes; the baseline's entry is the first. Its `baseline.commit` names the commit whose `schema/` the
 baseline was generated from, and that commit carries the tag `schema-baseline-00001`, so the source
-of the baseline stays reachable whatever branch it was made on. The baseline is the only migration:
-the next schema change is `00002`. A listed migration is never edited: `supabase db push`
-skips every version a database has already recorded, so an edit made after a migration was applied
-never reaches that database, and nothing says so.
+of the baseline stays reachable whatever branch it was made on. A listed migration is never edited:
+`supabase db push` skips every version a database has already recorded, so an edit made after a
+migration was applied never reaches that database, and nothing says so.
 
 **A schema change is one commit with three parts.**
 
@@ -63,15 +62,15 @@ migration.
 
 `schema/` files are numbered by concern, not by date:
 
-| Range       | Contents                                                                                                           |
-| ----------- | ------------------------------------------------------------------------------------------------------------------ |
-| `000`–`011` | enum types, utility functions, validation functions                                                                |
-| `100`–`108` | content tables — tenancy, elections, entities, questions, nominations, answers, app settings, feedback, admin jobs |
-| `200`       | indexes                                                                                                            |
-| `300`–`305` | auth tables, auth functions, RLS policies, column grants, terms-of-use acceptances, invitations                    |
-| `400`       | storage buckets, storage RLS, storage cleanup triggers                                                             |
-| `500`–`506` | external-id handling, bulk operations, email helpers, entity RPCs, admin RPCs, question RPCs, invitation RPCs      |
-| `900`       | pgTAP test helpers                                                                                                 |
+| Range       | Contents                                                                                                                                                                                                                                                              |
+| ----------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `000`–`011` | enum types, utility functions, validation functions                                                                                                                                                                                                                   |
+| `100`–`113` | content tables — tenancy, elections, entities, questions, nominations, answers, app settings, feedback, admin jobs, deployment settings, the admin audit log, contestant requests, admin contact opt-ins, support tickets                                             |
+| `200`       | indexes                                                                                                                                                                                                                                                               |
+| `300`–`307` | auth tables, auth functions, RLS policies, column grants, terms-of-use acceptances, invitations, project domains, audit triggers and the audit log's writer for rows without an entity                                                                                |
+| `400`       | storage buckets, storage RLS, storage cleanup triggers                                                                                                                                                                                                                |
+| `500`–`513` | external-id handling, bulk operations, email helpers, entity RPCs, admin RPCs, question RPCs, invitation RPCs, admin contestant RPCs and their service-role RPCs, admin nomination review RPCs, tenancy RPCs, access RPCs, project settings RPCs, support ticket RPCs |
+| `900`       | pgTAP test helpers                                                                                                                                                                                                                                                    |
 
 ## What the database holds true of an entity and a question
 
@@ -98,7 +97,10 @@ A fourth rule is a stored setting. What an entity's own users may still edit is 
 `access.contestantEditing` in the project's row of `app_settings`: `'open'` (the default),
 `'nominationsLocked'` or `'locked'`. `private.project_contestant_editing(project_id)` in
 `schema/301-auth-functions.sql` reads it, answering `'open'` for a project without a settings row,
-without the key or with any other value, and `'locked'` for an id that names no project. The four
+without the key or with any other value, and `'locked'` for an id that names no project. A project
+whose lifecycle status (`projects.status`) is not `active` reads `'locked'` whatever the setting
+says, and is closed to voters whatever `open_for_voters` says: `project_open_for_voters` answers
+false for it. The four
 `entity_*` nomination policies (the two inserts, the update and the delete) admit a write only
 while it answers `'open'`; the four entity self-update policies, `upsert_answers` and the
 entity-scope storage write refuse under `'locked'`; and `set_entity_nominations` refuses an
@@ -336,7 +338,7 @@ automated gate** and is checked by review.
 
 ## Edge Functions
 
-Four functions under `supabase/functions/`:
+Five functions under `supabase/functions/`:
 
 - **`account-access`** — **anonymous** for four operations. The endpoint of the invitation model:
   it answers whether an invitation code can be used (`check-code`), mails a sign-in link to an
@@ -345,20 +347,25 @@ Four functions under `supabase/functions/`:
   the project or one of its entities, or the sign-in mail to an address that has only an
   invitation (`request-recovery`, decided by `recovery_link_request`), and signs in the user who
   claimed a code (`code-sign-in`). The two mail requests answer before any work and share one mail
-  slot per address. `confirm-address`, with the caller's own access token, proves an address for
+  slot per address. In host mode a `request-recovery` with `app: 'admin'` may omit `project_id`: it
+  is then decided by `admin_recovery_link_request` and mailed as the deployment, the recovery link
+  to a holder of an Admin App grant or the sign-in link to an address only invited to administer a
+  project. `confirm-address`, with the caller's own access token, proves an address for
   an account an identity provider created: it takes the account's and the address's slot, answers
-  `sent`, `in-use` or `refused`, and mails a `type=email_change` link. It serves the
-  project `PUBLIC_PROJECT_ID` names and refuses a request for another; `email_confirmation_request`
+  `sent`, `in-use`, `invited` or `refused`, and mails a `type=email_change` link. It serves the
+  projects of its mode (see below) and refuses a request for another; `email_confirmation_request`
   refuses a project the account registered no entity in, and neither slot is per project. Reads
-  `PUBLIC_PROJECT_ID`, `SITE_URL`, `SMTP_HOST`, `SMTP_PORT` and `SMTP_FROM`.
+  the mode variables, `SITE_URL`, `SMTP_HOST`, `SMTP_PORT`, `SMTP_FROM` and the optional
+  `MAIL_REPLY_TO`.
 - **`contestant-admin`** — admin-gated. The one privileged path the Admin App uses for contestant
   accounts, their auth users and the private identity values. It asks `public.user_can` for the
   caller's `project.edit_entities` on the named project through `callerAuthority.ts` before it
-  makes the `service_role` client, and serves only the project `PUBLIC_PROJECT_ID` names. Seven
+  makes the `service_role` client, and serves only the projects of its mode. Seven
   operations: `list`, `account`, `reveal`, `change-address`, `send-link`, `copy-link` and
   `notify`. `send-link` and `copy-link` both first make the two deployment checks; a deployment
-  that fails either takes no slot and is answered 500 `internal`. Reads `PUBLIC_PROJECT_ID`,
-  `SITE_URL`, `SMTP_HOST`, `SMTP_PORT`, `SMTP_FROM` and the optional `IDENTITY_MATCH_MASK`.
+  that fails either takes no slot and is answered 500 `internal`. Reads the mode variables,
+  `SITE_URL`, `SMTP_HOST`, `SMTP_PORT`, `SMTP_FROM` and the optional `MAIL_REPLY_TO` and
+  `IDENTITY_MATCH_MASK`.
 - **`identity-callback`** — **server-only**. Refuses every caller without the frontend server's
   `x-identity-callback-secret`; accepts a bank-authentication `id_token` with the request's
   `project_id` and entity type, verifies it against the provider's JWKS, chooses the type among those
@@ -366,12 +373,53 @@ Four functions under `supabase/functions/`:
   password), its candidate or party and the editor grant between them. Reads the
   `IDENTITY_PROVIDER_*` variables and `IDENTITY_CALLBACK_SERVER_SECRET`.
 - **`send-email`** — admin-gated. Resolves per-recipient template variables via the
-  `resolve_email_variables` RPC and sends through SMTP. Reads `PUBLIC_PROJECT_ID`, `SMTP_HOST`,
-  `SMTP_PORT` and `SMTP_FROM`.
+  `resolve_email_variables` RPC and sends through SMTP, after it has decided it serves the named
+  project. Reads the mode variables, `SITE_URL`, `SMTP_HOST`, `SMTP_PORT`, `SMTP_FROM` and the
+  optional `MAIL_REPLY_TO`.
+- **`support-notify`** — **database-only**. Mails a project's recipients once about each new
+  support ticket, for at most ten tickets an hour per project. Its only caller is the database: the `AFTER INSERT` trigger
+  `support_ticket_notify` on `public.support_tickets` queues, through
+  `private.support_notify_enqueue`, one `pg_net` request carrying `{"ticket_id": <uuid>}` and
+  nothing else, sent with the `secret_key` row of `storage_config` (as `apikey` for an `sb_` key,
+  as a Bearer token otherwise). The function refuses with 401, before reading the body, any request
+  that presents neither the configured secret key nor the legacy `SUPABASE_SERVICE_ROLE_KEY`
+  (`apiKeys.ts#serviceRoleKeys`, compared in constant time). It then claims the ticket through the
+  service-role-only `support_ticket_claim_notification`, which alone hands out the recipients (the
+  opted-in project admins of `private.project_contact_recipients` and the explicit contact), checks
+  that it serves the ticket's project, and mails each recipient alone, with the reporter's address as
+  Reply-To only when it is verified; `support_ticket_notification_sent` or
+  `support_ticket_notification_failed` records the outcome. Reads the mode variables, `SITE_URL`,
+  `SMTP_HOST`, `SMTP_PORT` and `SMTP_FROM`.
+
+**`support-notify` and `verify_jwt`.** `config.toml` sets `[functions.support-notify] verify_jwt =
+false`, as for `identity-callback`: the key the trigger presents is whatever `storage_config` holds,
+an `sb_secret_` key on a deployment, which is not a JWT, so the gateway's JWT check would refuse it.
+The function makes its own check instead. `supabase functions deploy` reads the setting, so a deploy
+needs no flag. Locally `storage_config.supabase_url` is `http://kong:8000`, so the trigger's
+request goes from the database container through `pg_net` to the Kong gateway inside the Docker
+network and on to the edge runtime, and the seed's `secret_key` is the legacy service-role JWT,
+sent as a Bearer token. `net._http_response` holds each request's answer, `{"status": "sent"}` and
+the like; the notices land in Mailpit.
+
+**The functions' two modes.** `account-access`, `send-email`, `contestant-admin` and
+`support-notify` read
+`PROJECT_RESOLUTION` (the mode variables are it, `PUBLIC_PROJECT_ID` and `ADMIN_ORIGIN`). Unset,
+empty or `single`, they serve the one project `PUBLIC_PROJECT_ID` names and build every link on
+`SITE_URL`; the local stack runs this way. `host`, they serve every non-archived project with a
+verified primary host, read through `public.project_primary_host` (`schema/306-project-domains.sql`), build its
+Contestant App links on that host under `SITE_URL`'s scheme and port and its Admin App links on
+`ADMIN_ORIGIN`, and refuse every other project with their bad-request answer (`support-notify` releases the
+claim of another project's ticket and sends nothing; `contestant-admin` still serves a project that
+only lacks a verified primary host, for the operations that build no link). Each mail is sent from `SMTP_FROM`'s address
+under the project's display name, with the project's contact, else `MAIL_REPLY_TO`, as Reply-To
+(a support notice: the reporter's verified address, or none), and every line of a request served
+for a project is one JSON object carrying that `project`; the docs site's Edge Functions page,
+§ Logs, lists the lines that differ. The same page describes both modes.
 
 `send-email` and `contestant-admin` both verify the caller before creating a `service_role`
 client: first `auth.getUser()` against the caller's token, then `public.user_can` asked through
 the caller's own token (`callerAuthority.ts`). `identity-callback` checks the server's credential;
+`support-notify` checks that the caller presents a service-role key, before it reads the body;
 `account-access` has no caller check by design except for `confirm-address`.
 `identity-callback` is reached only through the frontend server, and its trust anchor is the
 server's credential together with the JWKS signature check with the audience and the issuer

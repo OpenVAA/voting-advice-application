@@ -3,9 +3,10 @@
  *
  * Pure functions with no Deno imports, no URL imports and no reference to the Deno global, so the module can be imported by both the Edge Function and vitest.
  *
- * The link's origin is the function's configured site origin and nothing a request carries. A link built from a request header would let a caller have a sign-in token mailed inside a link to a site of their choosing.
+ * The link's origin is the one the function chooses for the project it serves and the app the link lands in (`./servedProject.ts`), and nothing a request carries. A link built from a request header would let a caller have a sign-in token mailed inside a link to a site of their choosing.
  */
 
+import { parseBareOrigin } from './guards.ts';
 import { MAIL_LOCALES } from './mailTemplates.ts';
 import type { MailKind } from './linkEligibility.ts';
 import type { MailLocale } from './mailTemplates.ts';
@@ -29,44 +30,35 @@ export const LINK_TYPES = ['magiclink', 'recovery', 'email_change'] as const;
 export type LinkType = (typeof LINK_TYPES)[number];
 
 /**
- * The origin of a configured site URL.
+ * The origin a link starts with.
  *
- * @throws {Error} When the value is not an `http:` or `https:` URL, or carries credentials, a path other than `/`, a query or a fragment
+ * @throws {Error} When the value is not a bare `http:` or `https:` origin
  */
-function siteOrigin(siteUrl: string): string {
-  let url: URL;
-  try {
-    url = new URL(siteUrl);
-  } catch {
-    throw new Error('SITE_URL is not a URL.');
-  }
-  if (url.protocol !== 'http:' && url.protocol !== 'https:') throw new Error('SITE_URL is not an http or https URL.');
-  if (url.username !== '' || url.password !== '') throw new Error('SITE_URL carries credentials.');
-  if (url.pathname !== '/' || url.search !== '' || url.hash !== '') {
-    throw new Error('SITE_URL carries a path, a query or a fragment; it must be an origin.');
-  }
+function assertOrigin(origin: string): string {
+  const url = parseBareOrigin(origin);
+  if (url === null) throw new Error('The link origin is not a bare http or https origin.');
   return url.origin;
 }
 
 /**
  * The confirm page URL of a locale: where a mailed link points, and the redirect target the auth service is asked to admit.
  *
- * @param siteUrl - The configured site origin
+ * @param origin - The origin the link starts with: the project's, or the Admin App's for an Admin App link
  * @param locale - One of the locales the sign-in mail exists in
  * @returns `<origin>/<locale>/auth/confirm`
- * @throws {Error} When `siteUrl` is not a bare `http:` or `https:` origin, or `locale` is not one of the set
+ * @throws {Error} When `origin` is not a bare `http:` or `https:` origin, or `locale` is not one of the set
  */
-export function confirmPageUrl({ siteUrl, locale }: { siteUrl: string; locale: MailLocale }): string {
+export function confirmPageUrl({ origin, locale }: { origin: string; locale: MailLocale }): string {
   if (!(MAIL_LOCALES as ReadonlyArray<string>).includes(locale)) {
     throw new Error('The locale is not one the sign-in mail exists in.');
   }
-  return `${siteOrigin(siteUrl)}/${locale}${LINK_PATH}`;
+  return `${assertOrigin(origin)}/${locale}${LINK_PATH}`;
 }
 
 /**
  * The link that is mailed.
  *
- * @param siteUrl - The configured site origin
+ * @param origin - The origin the link starts with: the project's, or the Admin App's for an Admin App link
  * @param locale - One of the locales the sign-in mail exists in
  * @param tokenHash - The token hash the auth service issued
  * @param type - Which of the three types the link names
@@ -75,13 +67,13 @@ export function confirmPageUrl({ siteUrl, locale }: { siteUrl: string; locale: M
  * @throws {Error} As {@link confirmPageUrl} does, and when `type` is not one of the three
  */
 export function buildSignInLink({
-  siteUrl,
+  origin,
   locale,
   tokenHash,
   type,
   app
 }: {
-  siteUrl: string;
+  origin: string;
   locale: MailLocale;
   tokenHash: string;
   type: LinkType;
@@ -90,7 +82,7 @@ export function buildSignInLink({
   if (!(LINK_TYPES as ReadonlyArray<string>).includes(type)) {
     throw new Error('The link type is not one a mailed link names.');
   }
-  const url = new URL(confirmPageUrl({ siteUrl, locale }));
+  const url = new URL(confirmPageUrl({ origin, locale }));
   url.searchParams.set('token_hash', tokenHash);
   url.searchParams.set('type', type);
   const next = APP_NEXT[app];
@@ -114,7 +106,7 @@ export interface LinkMinter {
  * For a recovery link the token is minted for the account that exists, and no user is created. For a sign-in link the user is created without a password first, so nobody is given a password they did not choose, and a sign-in token is minted.
  *
  * @param minter - The auth service's effects
- * @param siteUrl - The configured site origin
+ * @param origin - The origin the link starts with: the project's, or the Admin App's for an Admin App link
  * @param address - The address the database named
  * @param mail - Which of the two mails the address earns
  * @param locale - One of the locales the mail exists in
@@ -125,12 +117,12 @@ export interface LinkMinter {
 export async function mintAccountLink(
   minter: LinkMinter,
   {
-    siteUrl,
+    origin,
     address,
     mail,
     locale,
     app
-  }: { siteUrl: string; address: string; mail: MailKind; locale: MailLocale; app: LinkApp }
+  }: { origin: string; address: string; mail: MailKind; locale: MailLocale; app: LinkApp }
 ): Promise<string> {
   let tokenHash: string;
   if (mail === 'recovery') {
@@ -140,7 +132,7 @@ export async function mintAccountLink(
     tokenHash = await minter.mintMagicLink(address);
   }
   if (typeof tokenHash !== 'string' || tokenHash === '') throw new Error('The auth service issued no token hash.');
-  return buildSignInLink({ siteUrl, locale, tokenHash, type: mail === 'recovery' ? 'recovery' : 'magiclink', app });
+  return buildSignInLink({ origin, locale, tokenHash, type: mail === 'recovery' ? 'recovery' : 'magiclink', app });
 }
 
 /**
@@ -148,9 +140,11 @@ export async function mintAccountLink(
  *
  * Asked a verification with an invalid token and a `redirect_to`, the auth service answers a redirect either to the requested URL, when its allowlist admits it, or to its own site URL, when it does not. The query and the fragment of the `Location` carry the service's error text and are not compared.
  *
+ * The service matches its allowlist against the text of the URL, where a wildcard host entry also covers `<host>?<text>.<listed host>/<listed path>`, a URL on another host. A requested URL is therefore admitted only when it is written as a parser reads it: its origin and its path and nothing else.
+ *
  * @param requested - The confirm page URL the service was asked to redirect to
  * @param location - The `Location` header of its answer, or null when there was none
- * @returns True only when the `Location` has the requested URL's origin and the requested URL's path
+ * @returns True only when the requested URL is exactly its own origin and path, and the `Location` has that origin and that path
  */
 export function isRedirectAdmitted({
   requested,
@@ -168,5 +162,6 @@ export function isRedirectAdmitted({
   } catch {
     return false;
   }
+  if (`${asked.origin}${asked.pathname}` !== requested) return false;
   return answered.origin === asked.origin && answered.pathname === asked.pathname;
 }
