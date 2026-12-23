@@ -68,7 +68,7 @@ This file is the roadmap of the `multi-tenant` workstream (branch `feat/multi-te
 - [x] **Phase 272: Central Bank-ID Callback and Multi-Host Probes** - Bank-ID sign-in on any tenant host goes through one registered callback with no open redirect; probes, smoke and load check take a host list (INFRA-04, INFRA-05)
 - [x] **Phase 273: Two-Project Isolation Proof** - A `host`-mode E2E spec with two projects under concurrent requests proves nothing crosses between them, seen failing against a planted leak (RES-05)
 - [x] **Phase 274: Multi-Tenant Sign-off, Upgrade Proof and Docs** - The deployment guide and skills describe the milestone, the full suite is green in `single` mode with the two-project spec green, and a v2.21 single-project deployment upgrades with no change (CLOSE-01, CLOSE-02, CLOSE-03)
-- [ ] **Phase 275: Admin Flows Across Hosts** - In host mode an administrator can act as a contestant and return, and an invited administrator can claim a first grant (gaps B1 and B2 of `v2.23-MILESTONE-AUDIT.md`)
+- [x] **Phase 275: Admin Flows Across Hosts** - In host mode an administrator can act as a contestant and return, and an invited administrator can claim a first grant (gaps B1 and B2 of `v2.23-MILESTONE-AUDIT.md`)
 
 ## Parallel waves
 
@@ -420,7 +420,12 @@ Plans:
   2. In host mode, a person whose only way in is an open project admin or project editor invitation signs in on the central host and holds the grant.
   3. Single mode behaves as before.
   4. Both flows have a host-mode E2E test that was seen failing first, and one full E2E run is green on the final code.
-**Plans**: TBD (`275-DISCUSSION-POINTS.md` awaits the operator)
+**Plans**: 5 plans (`275-DISCUSSION-POINTS.md` D1 to D9 answered as recommended, 2026-12-23)
+- [x] 275-01-PLAN.md — the host-mode E2E project, seen failing
+- [x] 275-02-PLAN.md — migration `00047`: the claim, the recovery request and the project's host
+- [x] 275-03-PLAN.md — an invited administrator gets in on the central host
+- [x] 275-04-PLAN.md — links and redirects across hosts
+- [x] 275-05-PLAN.md — docs, CI and the final proof
 
 ## Coverage
 
@@ -479,4 +484,4 @@ Plans:
 | 272. Central Bank-ID Callback and Multi-Host Probes | v2.23 | 16/16 | Complete | 2026-12-21 |
 | 273. Two-Project Isolation Proof | v2.23 | 6/6 | Complete | 2026-12-21 |
 | 274. Multi-Tenant Sign-off, Upgrade Proof and Docs | v2.23 | 7/7 | Complete | 2026-12-22 |
-| 275. Admin Flows Across Hosts | v2.23 | 0/TBD | Awaiting the discussion points | - |
+| 275. Admin Flows Across Hosts | v2.23 | 5/5 | Complete | 2026-12-23 |

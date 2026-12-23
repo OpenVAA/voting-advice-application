@@ -66,7 +66,7 @@ Every user interface for these affordances is built downstream, in the private `
   - Upstream ships the resolution and one default way to name the project; a project switcher is downstream (SEAM-02).
   - The resolution is written so that a contestant route could later use it too (IDP-01's follow-up).
   - In `single` mode the Admin App stays on the deployment's one host, as today.
-- [ ] **RES-07**: In `host` mode, every link and redirect between the Admin App and the Contestant App leads to the host that serves its target, and an administrator can act as a contestant on the project's host and return.
+- [x] **RES-07**: In `host` mode, every link and redirect between the Admin App and the Contestant App leads to the host that serves its target, and an administrator can act as a contestant on the project's host and return.
 - [x] **RES-05**: The E2E preflight holds in both modes.
   - A two-project spec in `host` mode, under concurrent requests, proves that data, settings, translation overrides, the default locale, the locale subset and the admin gates never cross between the projects.
   - The spec is seen failing against a planted leak.
@@ -152,7 +152,7 @@ These are database and adapter work only; the UI is downstream.
   Account- and global-scope actions that have no project are recorded too.
 - [x] **ACC-06**: Every RPC added in TEN and ACC has a typed method on the admin writer, with unit tests. The adapter returns a typed refusal for each `OV` code the RPCs raise.
 - [x] **ACC-07**: The admin writer has typed methods to invite a project editor or project admin (through the existing `create_invitations`) and to delete an open invitation, each under today's authority and with unit tests. Today the adapter can only invite an entity's editor.
-- [ ] **ACC-08**: In `host` mode, a person whose only way in is an open project admin or project editor invitation can sign in on the central host, where the invitation becomes their grant.
+- [x] **ACC-08**: In `host` mode, a person whose only way in is an open project admin or project editor invitation can sign in on the central host, where the invitation becomes their grant.
 
 ### Per-project configuration (CFG)
 
@@ -413,7 +413,7 @@ Filled in by the roadmap (2026-12-13), and extended by the verification review o
 | RES-03 | Phase 265 | Complete |
 | RES-04 | Phase 265 | Complete |
 | RES-06 | Phase 265 | Complete |
-| RES-07 | Phase 275 | Pending |
+| RES-07 | Phase 275 | Complete |
 | RES-05 | Phase 273 | Complete |
 | EDGE-01 | Phase 270 | Complete |
 | EDGE-02 | Phase 270 | Complete |
@@ -432,7 +432,7 @@ Filled in by the roadmap (2026-12-13), and extended by the verification review o
 | ACC-05 | Phase 266 | Complete |
 | ACC-06 | Phase 266 | Complete |
 | ACC-07 | Phase 266 | Complete |
-| ACC-08 | Phase 275 | Pending |
+| ACC-08 | Phase 275 | Complete |
 | CFG-01 | Phase 260 | Complete |
 | CFG-02 | Phase 267 | Complete |
 | CFG-03 | Phase 267 | Complete |
