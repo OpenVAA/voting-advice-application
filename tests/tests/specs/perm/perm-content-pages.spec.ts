@@ -90,6 +90,13 @@ async function expectAdvancing(video: Locator, after: number): Promise<void> {
   await expect.poll(() => currentTimeOf(video), { timeout: 10_000 }).toBeGreaterThan(after);
 }
 
+/** The vertical distance in px from the bottom of `above` to the top of `below`. */
+async function gapBetween(above: Locator, below: Locator): Promise<number> {
+  const [aboveBox, belowBox] = [await above.boundingBox(), await below.boundingBox()];
+  if (!aboveBox || !belowBox) throw new Error('gapBetween: an element has no box');
+  return belowBox.y - (aboveBox.y + aboveBox.height);
+}
+
 test.describe('perm-content-pages: page heroes and trimmed sections', () => {
   let client: SupabaseAdminClient;
   let stored: Record<string, unknown>;
@@ -230,6 +237,10 @@ test.describe('perm-content-pages: page heroes and trimmed sections', () => {
       await expect(page.getByTestId(testIds.voter.intro.steps)).toBeVisible();
       // eslint-disable-next-line playwright/no-restricted-locators, playwright/no-raw-locators
       expect(await page.getByTestId(testIds.voter.intro.steps).locator('li').count()).toBeGreaterThan(0);
+      expect(
+        await gapBetween(page.getByTestId(testIds.voter.intro.ingress), page.getByTestId(testIds.voter.intro.steps)),
+        'the steps stand a paragraph gap below the intro text'
+      ).toBeGreaterThanOrEqual(16);
 
       await client.updateAppSettings({ intro: { showSteps: false } });
       await page.goto(buildRoute({ route: 'Intro', locale: 'en' }));

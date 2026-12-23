@@ -153,7 +153,7 @@ Sibling tracking concerns:
     hero={pageHeroInFigure(voterCtx.appCustomization.current.pages?.results?.hero) ? pageHero : undefined}>
     <div class="mb-xl text-center" data-testid="voter-results-ingress">
       {#if voterCtx.resultsAvailable}
-        <Markdown text={t('dynamic.results.ingress.results')} />
+        <Markdown text={t('dynamic.results.ingress.results')} class="not-last:mb-16" />
       {:else}
         <Markdown
           text={t('dynamic.results.ingress.browse', {
@@ -161,7 +161,8 @@ Sibling tracking concerns:
               t('results.ingress.questionsLinkText', { numQuestions: appSettings.matching.minimumAnswers }),
               getRoute.current('Questions')
             )
-          })} />
+          })}
+          class="not-last:mb-16" />
       {/if}
       {#if electionsWithNominations.length > 1}
         <p>{t('dynamic.results.multipleElections')}</p>

@@ -43,7 +43,7 @@ Shown after the front page in the voter app, unless `frontPage.skipIntro` sends 
   title={t('dynamic.intro.title')}
   hero={pageHeroInFigure(voterCtx.appCustomization.current.pages?.intro?.hero) ? pageHero : undefined}
   data-testid="voter-intro">
-  <Markdown text={t('dynamic.intro.ingress')} class="text-center" />
+  <Markdown text={t('dynamic.intro.ingress')} class="text-center not-last:mb-16" data-testid="voter-intro-ingress" />
   {#if voterCtx.appSettings.intro.showSteps}
     <IntroSteps data-testid="voter-intro-steps" />
   {/if}

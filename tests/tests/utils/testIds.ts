@@ -532,7 +532,9 @@ export const testIds = {
       // The `<ol>` of the steps on /intro (IntroSteps), the same list the front page shows.
       steps: 'voter-intro-steps',
       // The hero in the page's hero figure (PageHero), which carries data-hero-type. Absent for a video hero, which plays in the layout's player, and for none.
-      hero: 'voter-intro-hero'
+      hero: 'voter-intro-hero',
+      // The intro text, rendered as Markdown above the steps.
+      ingress: 'voter-intro-ingress'
     },
     questions: {
       answerOption: 'question-choice',
