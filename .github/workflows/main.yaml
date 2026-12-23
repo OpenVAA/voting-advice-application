@@ -559,8 +559,8 @@ jobs:
 
   e2e-tests:
     runs-on: ubuntu-latest
-    # Slowest observed CI run 73 min 42 s, with 1199 tests. The suite now has 1337, which makes that run
-    # about 82 min, and the limit is 1.5 times that.
+    # Slowest observed CI run 73 min 42 s, with 1199 tests. The suite now has 1346, which makes that run
+    # about 83 min, and the limit is 1.5 times that.
     timeout-minutes: 125
 
     steps:
