@@ -1,13 +1,11 @@
 import path from 'path';
+import { hostGateFailureMessage, runHostGates, smokeHostsFor } from './tests/utils/deployedHosts';
 import {
   DEPLOYED_GATE_HEADLINE,
   gateFailureMessage,
   gateTargetLine,
-  hostGateFailureMessage,
   readSmokeDeployment,
-  runDeployedGate,
-  runHostGates,
-  smokeHostsFor
+  runDeployedGate
 } from './tests/utils/deployedTarget';
 import { TESTS_DIR } from './tests/utils/testsDir';
 import type { FullConfig } from '@playwright/test';

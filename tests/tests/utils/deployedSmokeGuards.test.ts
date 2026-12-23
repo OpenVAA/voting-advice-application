@@ -82,12 +82,13 @@ function listFiles(dir: string): Array<string> {
     .sort();
 }
 
-/** The deployed config, its global setup, the gate module and every file under `tests/tests/deployed/`. */
+/** The deployed config, its global setup, the two gate modules and every file under `tests/tests/deployed/`. */
 function smokeEntryFiles(): Array<string> {
   return [
     path.join(TESTS_ROOT, 'playwright.deployed.config.ts'),
     path.join(TESTS_ROOT, 'deployed-global-setup.ts'),
     path.join(TESTS_ROOT, 'tests', 'utils', 'deployedTarget.ts'),
+    path.join(TESTS_ROOT, 'tests', 'utils', 'deployedHosts.ts'),
     ...listFiles(DEPLOYED_DIR)
   ];
 }

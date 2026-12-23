@@ -101,6 +101,7 @@ export default [
     files: [
       'tests/deployed/**/*.ts',
       'tests/utils/deployedTarget.ts',
+      'tests/utils/deployedHosts.ts',
       'tests/utils/callerLimitProbe.ts',
       'deployed-global-setup.ts'
     ],

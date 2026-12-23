@@ -9,7 +9,7 @@ export { extractServedProjectId } from '../support/servedProject';
 /**
  * The deployed-target gate: the identity checks a smoke run against a deployed application must pass before any spec runs.
  *
- * The module is pure. It reads no process environment of its own and has no top-level side effect: the caller passes the environment, the target address and the repository root in. The deployment is chosen by its key, `SMOKE_DEPLOYMENT`, which defaults to `staging`. The expected Supabase ref and project id, the one origin the contestant's credentials may be sent to, and the target when `SMOKE_BASE_URL` is unset, are read only from the committed Supabase tfvars of that deployment, so no input can name a target its tfvars does not. The further hosts `SMOKE_HOSTS` may list are admitted only when the deployment's committed files already name them: the host of its `public_origin`, or one label under the `tenant_zone` of its entry in the deployment map.
+ * The module is pure. It reads no process environment of its own and has no top-level side effect: the caller passes the environment, the target address and the repository root in. The deployment is chosen by its key, `SMOKE_DEPLOYMENT`, which defaults to `staging`. The expected Supabase ref and project id, the one origin the contestant's credentials may be sent to, and the target when `SMOKE_BASE_URL` is unset, are read only from the committed Supabase tfvars of that deployment, so no input can name a target its tfvars does not. The further hosts `SMOKE_HOSTS` lists are admitted and checked by `deployedHosts.ts`.
  */
 
 /**
@@ -109,13 +109,26 @@ function privilegedCredentialsCheck(env: GateEnv): GateCheck {
   };
 }
 
-function originCheck(target: TargetReading, health: FetchedDocument, page: FetchedDocument): GateCheck {
+/**
+ * Checks that the target answers `/api/health` and `/` itself.
+ *
+ * A failed request counts against the target as an answer from another origin does. A target that was never requested reports the refusal of its base URL alone.
+ *
+ * @param target - The target's reading.
+ * @param health - The fetched health answer.
+ * @param page - The fetched page.
+ * @returns The `origin` check.
+ */
+export function originCheck(target: TargetReading, health: FetchedDocument, page: FetchedDocument): GateCheck {
   const strays = (
     [
       ['/api/health', health],
       ['/', page]
     ] as const
   ).flatMap(([requested, document]) => {
+    if ('error' in document) {
+      return target.url === null ? [] : [`request to ${requested} failed: ${document.error}`];
+    }
     const answered = foreignOrigin(document, target);
     return answered === null ? [] : [`${requested} answered from ${answered}`];
   });
@@ -128,7 +141,14 @@ function originCheck(target: TargetReading, health: FetchedDocument, page: Fetch
   };
 }
 
-function shaCheck(env: GateEnv, health: FetchedDocument): GateCheck {
+/**
+ * Checks that the served build is the commit `SMOKE_EXPECTED_SHA` names.
+ *
+ * @param env - The environment to read.
+ * @param health - The fetched health answer, as {@link fromTarget} gives it.
+ * @returns The `sha` check.
+ */
+export function shaCheck(env: GateEnv, health: FetchedDocument): GateCheck {
   const expectedSha = env.SMOKE_EXPECTED_SHA;
   const expectedValid = typeof expectedSha === 'string' && SHA_PATTERN.test(expectedSha);
   const { build, observed } = servedBuild(health);
@@ -149,7 +169,14 @@ function refCheck(page: FetchedDocument, dedicated: DedicatedTarget): GateCheck 
   return { name: 'ref', pass: ref !== null && ref === dedicated.projectRef, observed, expected };
 }
 
-function projectIdCheck(page: FetchedDocument, dedicated: DedicatedTarget): GateCheck {
+/**
+ * Checks that the page carries the committed project's id.
+ *
+ * @param page - The fetched page, as {@link fromTarget} gives it.
+ * @param dedicated - The committed identity.
+ * @returns The `project-id` check.
+ */
+export function projectIdCheck(page: FetchedDocument, dedicated: DedicatedTarget): GateCheck {
   const expected = dedicated.publicProjectId;
   if ('error' in page) {
     return { name: 'project-id', pass: false, observed: `(request to / failed: ${page.error})`, expected };
@@ -180,13 +207,25 @@ export function formatGateLine(check: GateCheck): string {
  * Writes the message a failed gate run throws.
  *
  * @param result - The gate run.
- * @returns The headline with the failure count, each FAIL line indented by two spaces, and a pointer to the runbook.
+ * @returns The message, as {@link failedChecksMessage} writes it.
  */
 export function gateFailureMessage(result: GateResult): string {
-  const failLines = result.checks.filter((check) => !check.pass).map((check) => `  ${formatGateLine(check)}`);
+  const failLines = result.checks.filter((check) => !check.pass).map(formatGateLine);
+  return failedChecksMessage(failLines, result.checks.length, 'checks');
+}
+
+/**
+ * Writes the message of a gate run with failed checks.
+ *
+ * @param failLines - The line of each failed check.
+ * @param total - The number of checks evaluated.
+ * @param noun - What the checks are called in the headline.
+ * @returns The headline with the failure count, each FAIL line indented by two spaces, and a pointer to the runbook.
+ */
+export function failedChecksMessage(failLines: ReadonlyArray<string>, total: number, noun: string): string {
   return [
-    `${DEPLOYED_GATE_HEADLINE} — ${result.failed} of ${result.checks.length} checks failed`,
-    ...failLines,
+    `${DEPLOYED_GATE_HEADLINE} — ${failLines.length} of ${total} ${noun} failed`,
+    ...failLines.map((line) => `  ${line}`),
     'See tests/README.md § Deployed smoke run.'
   ].join('\n');
 }
@@ -197,8 +236,8 @@ export const GATE_CHECK_ORDER = ['privileged-credentials-absent', 'origin', 'sha
 /** The environment the gate reads, passed in by the caller. */
 export type GateEnv = Readonly<Record<string, string | undefined>>;
 
-/** The name of one gate check. */
-export type GateCheckName = (typeof GATE_CHECK_ORDER)[number];
+/** The name of one gate check: one of the base gate's, or `voter-404`, which only the per-host gate of `deployedHosts.ts` runs. */
+export type GateCheckName = (typeof GATE_CHECK_ORDER)[number] | 'voter-404';
 
 /** One evaluated check: whether it passed, what was observed and what was expected. */
 export type GateCheck = {
@@ -511,406 +550,6 @@ export function readSmokeAccessCallerMax(env: GateEnv): number {
   return Number(value);
 }
 
-/** The hosts a deployment's committed files let `SMOKE_HOSTS` name. */
-export type SmokeHostAllowance = {
-  /** The `tenant_zone` of the deployment's entry in the deployment map, or `null` when it commits none. */
-  tenantZone: string | null;
-  /** The host of the `public_origin` of the deployment's Supabase tfvars. */
-  publicOriginHost: string;
-  /** The label of the central host under the tenant zone. */
-  centralLabel: string;
-};
-
-/** What a listed host is: a tenant host under the zone, the central host under the zone, or the host of `public_origin`. */
-export type SmokeHostKind = 'tenant' | 'central' | 'public';
-
-/** One host `SMOKE_HOSTS` lists, normalised, and what it is. */
-export type SmokeHost = { host: string; kind: SmokeHostKind };
-
-/** The central host's label under the tenant zone when the deployment's AWS root assigns none, the frontend-service module's default. */
-export const DEFAULT_CENTRAL_HOST_LABEL = 'admin';
-
-/** The deployment map, relative to the repository root. */
-const DEPLOYMENT_MAP = 'infra/bootstrap/deployments.auto.tfvars.json';
-
-/**
- * Reads the hosts a smoke run checks besides its base URL, `SMOKE_HOSTS`, a comma list of bare hosts.
- *
- * Each entry is trimmed, lower-cased and stripped of one trailing dot. It is admitted only as the host of `public_origin` (`public`), as the central label under the committed tenant zone (`central`) or as any other single label under it (`tenant`), so the list can name no target the deployment's committed files do not.
- *
- * @param env - The environment to read.
- * @param allowed - What the deployment's committed files allow, as {@link readSmokeHostAllowance} reads it.
- * @returns The hosts in the order listed, empty when the variable is unset or blank.
- * @throws `SMOKE INPUT INVALID: …` for an empty entry, an entry that is not a bare host (a scheme, port, path or user info included) and a host listed twice; `SMOKE TARGET REFUSED: …`, naming the host, for a host the committed files do not name. Every refusal comes before any request.
- */
-export function readSmokeHosts(env: GateEnv, allowed: SmokeHostAllowance): Array<SmokeHost> {
-  const value = env.SMOKE_HOSTS ?? '';
-  if (value.trim() === '') return [];
-  const hosts: Array<SmokeHost> = [];
-  for (const entry of value.split(',')) {
-    const trimmed = entry.trim();
-    if (trimmed === '') throw new Error('SMOKE INPUT INVALID: SMOKE_HOSTS holds an empty entry');
-    const host = trimmed.toLowerCase().replace(/\.$/, '');
-    if (!isDnsName(host)) {
-      throw new Error(
-        `SMOKE INPUT INVALID: SMOKE_HOSTS entry ${JSON.stringify(trimmed)} is not a bare host: one or more lower-case DNS labels joined by dots, with no scheme, port, path or user info`
-      );
-    }
-    if (hosts.some((listed) => listed.host === host)) {
-      throw new Error(`SMOKE INPUT INVALID: SMOKE_HOSTS names ${host} more than once`);
-    }
-    hosts.push({ host, kind: admitSmokeHost(host, allowed) });
-  }
-  return hosts;
-}
-
-function admitSmokeHost(
-  host: string,
-  { tenantZone, publicOriginHost, centralLabel }: SmokeHostAllowance
-): SmokeHostKind {
-  if (host === publicOriginHost) return 'public';
-  if (tenantZone === null) {
-    throw new Error(
-      `SMOKE TARGET REFUSED: SMOKE_HOSTS names ${host}, which is not ${publicOriginHost}, the host of public_origin, and no tenant_zone is committed for the deployment in ${DEPLOYMENT_MAP}`
-    );
-  }
-  const label = host.endsWith(`.${tenantZone}`) ? host.slice(0, -tenantZone.length - 1) : null;
-  if (label === null || !DNS_LABEL_PATTERN.test(label)) {
-    throw new Error(
-      `SMOKE TARGET REFUSED: SMOKE_HOSTS names ${host}, which is neither a one-label subdomain of the committed tenant_zone ${tenantZone} nor ${publicOriginHost}, the host of public_origin`
-    );
-  }
-  return label === centralLabel ? 'central' : 'tenant';
-}
-
-/**
- * Reads what `SMOKE_HOSTS` may name for a deployment from its committed files.
- *
- * @param repoRoot - The repository root.
- * @param deployment - The deployment key, as {@link readSmokeDeployment} returns it.
- * @returns The `tenant_zone` of the deployment's entry in the deployment map, the host of the `public_origin` of its Supabase tfvars, and the `central_host_label` of its AWS root's tfvars, else {@link DEFAULT_CENTRAL_HOST_LABEL}.
- * @throws When the Supabase tfvars or the deployment map cannot be read, or when a value they hold is malformed.
- */
-export function readSmokeHostAllowance(repoRoot: string, deployment: string): SmokeHostAllowance {
-  const supabaseTfvars = dedicatedSupabaseTfvars(deployment);
-  const publicOrigin = readPublicOrigin(readDeploymentTfvars(repoRoot, supabaseTfvars), supabaseTfvars);
-  const awsTfvars = `infra/envs/${deployment}/aws/terraform.tfvars`;
-  const awsPath = path.join(repoRoot, awsTfvars);
-  return {
-    tenantZone: readCommittedTenantZone(
-      readDeploymentTfvars(repoRoot, DEPLOYMENT_MAP, 'the deployment map'),
-      DEPLOYMENT_MAP,
-      deployment
-    ),
-    publicOriginHost: new URL(publicOrigin).hostname,
-    centralLabel: readCentralHostLabel(fs.existsSync(awsPath) ? fs.readFileSync(awsPath, 'utf8') : null, awsTfvars)
-  };
-}
-
-/**
- * The hosts a smoke run checks besides its base URL.
- *
- * @param env - The environment to read.
- * @param repoRoot - The repository root.
- * @param deployment - The deployment key, as {@link readSmokeDeployment} returns it.
- * @returns The hosts {@link readSmokeHosts} admits against {@link readSmokeHostAllowance}; empty, with no file read, when `SMOKE_HOSTS` is unset or blank.
- * @throws As {@link readSmokeHosts} and {@link readSmokeHostAllowance} do.
- */
-export function smokeHostsFor(env: GateEnv, repoRoot: string, deployment: string): Array<SmokeHost> {
-  if ((env.SMOKE_HOSTS ?? '').trim() === '') return [];
-  return readSmokeHosts(env, readSmokeHostAllowance(repoRoot, deployment));
-}
-
-/**
- * Reads a deployment's committed tenant zone from the text of the deployment map.
- *
- * @param mapText - The text of `infra/bootstrap/deployments.auto.tfvars.json`.
- * @param mapPath - The file's path relative to the repository root, named in every error.
- * @param deployment - The deployment key.
- * @returns The entry's `tenant_zone`, or `null` when the entry sets none or the map has no entry for the key.
- * @throws When the text is not a deployment map, or when the zone is not a lower-case DNS name of two labels or more.
- */
-export function readCommittedTenantZone(mapText: string, mapPath: string, deployment: string): string | null {
-  let map: unknown;
-  try {
-    map = JSON.parse(mapText);
-  } catch {
-    map = null;
-  }
-  const deployments = isRecord(map) ? map.deployments : undefined;
-  if (!isRecord(deployments)) throw new Error(`${mapPath} is not a deployment map: no deployments object`);
-  const entry = Object.hasOwn(deployments, deployment) ? deployments[deployment] : undefined;
-  const zone = isRecord(entry) ? entry.tenant_zone : undefined;
-  if (zone === undefined || zone === null) return null;
-  if (typeof zone !== 'string' || !isDnsName(zone) || !zone.includes('.')) {
-    throw new Error(
-      `tenant_zone of ${deployment} in ${mapPath} is not a lower-case DNS name of two labels or more: ${JSON.stringify(zone)}`
-    );
-  }
-  return zone;
-}
-
-/**
- * Reads the central host's label from the text of a deployment's AWS root tfvars.
- *
- * @param tfvarsText - The text of the tfvars file, or `null` when the deployment commits none.
- * @param tfvarsPath - The file's path relative to the repository root, named in every error.
- * @returns `central_host_label`, or {@link DEFAULT_CENTRAL_HOST_LABEL} when there is no file or no assignment.
- * @throws When the assignment is repeated or unreadable, or its value is not one lower-case DNS label.
- */
-export function readCentralHostLabel(tfvarsText: string | null, tfvarsPath: string): string {
-  if (tfvarsText === null) return DEFAULT_CENTRAL_HOST_LABEL;
-  const read = readTfvarsString(tfvarsText, 'central_host_label');
-  if (!read.ok)
-    throw new Error(`central_host_label must occur at most once in ${tfvarsPath} as a quoted string: ${read.what}`);
-  if (read.value === null) return DEFAULT_CENTRAL_HOST_LABEL;
-  if (!DNS_LABEL_PATTERN.test(read.value)) {
-    throw new Error(
-      `central_host_label in ${tfvarsPath} is not one lower-case DNS label: ${JSON.stringify(read.value)}`
-    );
-  }
-  return read.value;
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
-}
-
-/** Whether `value` is one or more lower-case DNS labels joined by dots. */
-function isDnsName(value: string): boolean {
-  return value.length <= 253 && value.split('.').every((label) => label.length <= 63 && DNS_LABEL_PATTERN.test(label));
-}
-
-/**
- * Runs the per-host gate over the hosts {@link readSmokeHosts} admitted.
- *
- * Every host is requested over https. A tenant host is checked for its origin, its build and its project: the `data-project-id` of its `/` must equal what `project_for_host(<host>)` answers when asked anonymously, with the publishable key the page publishes, of the Supabase project the committed tfvars names, never of a URL the page names. The host of `public_origin` is checked the same way against the tfvars' `public_project_id`, as the base gate checks it. The central host is checked for its origin, its build and a 404 on `/`, where it serves no voter route. A refused connection or a timed-out request fails each check that needed it. No request carries a credential but the publishable key, and that only to the committed ref.
- *
- * @param options - `env`, the environment to read; `hosts`, the hosts to check; `repoRoot`, the repository root; `deployment`, the deployment key, by default the one `SMOKE_DEPLOYMENT` of `env` names; `fetchImpl`, the fetch to use; `timeoutMs`, the timeout of each request.
- * @returns The checks in host order, their lines and the number of failures.
- * @throws When the deployment key is invalid, or when its tfvars cannot be read or does not name a valid identity.
- */
-export async function runHostGates({
-  env,
-  hosts,
-  repoRoot,
-  deployment = readSmokeDeployment(env),
-  fetchImpl = globalThis.fetch,
-  timeoutMs = 30_000
-}: {
-  env: GateEnv;
-  hosts: ReadonlyArray<SmokeHost>;
-  repoRoot: string;
-  deployment?: string;
-  fetchImpl?: typeof fetch;
-  timeoutMs?: number;
-}): Promise<HostGateResult> {
-  const tfvarsPath = dedicatedSupabaseTfvars(deployment);
-  const dedicated = readDedicatedTarget(readDeploymentTfvars(repoRoot, tfvarsPath), tfvarsPath);
-  const checks: Array<HostGateCheck> = [];
-  for (const host of hosts) {
-    checks.push(...(await checkHost({ env, host, dedicated, fetchImpl, timeoutMs })));
-  }
-  return { checks, lines: checks.map(formatHostGateLine), failed: checks.filter((check) => !check.pass).length };
-}
-
-/** The outcome of one per-host gate run. */
-export type HostGateResult = {
-  /** Every check, host by host in the order listed. */
-  checks: Array<HostGateCheck>;
-  /** One line per check, as {@link formatHostGateLine} writes it. */
-  lines: Array<string>;
-  /** The number of failed checks. */
-  failed: number;
-};
-
-/** One evaluated check of one listed host. */
-export type HostGateCheck = {
-  host: string;
-  name: 'origin' | 'sha' | 'project' | 'voter-404';
-  pass: boolean;
-  observed: string;
-  expected: string;
-};
-
-/**
- * Writes one host check as a line.
- *
- * @param check - The evaluated check.
- * @returns `host=<host> <name> PASS` or `host=<host> <name> FAIL: observed <observed>, expected <expected>`.
- */
-export function formatHostGateLine(check: HostGateCheck): string {
-  const head = `host=${check.host} ${check.name}`;
-  return check.pass ? `${head} PASS` : `${head} FAIL: observed ${check.observed}, expected ${check.expected}`;
-}
-
-/**
- * Writes the message a failed per-host gate run throws.
- *
- * @param result - The per-host gate run.
- * @returns The headline with the failure count, each FAIL line indented by two spaces, and a pointer to the runbook.
- */
-export function hostGateFailureMessage(result: HostGateResult): string {
-  const failLines = result.checks.filter((check) => !check.pass).map((check) => `  ${formatHostGateLine(check)}`);
-  return [
-    `${DEPLOYED_GATE_HEADLINE} — ${result.failed} of ${result.checks.length} host checks failed`,
-    ...failLines,
-    'See tests/README.md § Deployed smoke run.'
-  ].join('\n');
-}
-
-async function checkHost({
-  env,
-  host,
-  dedicated,
-  fetchImpl,
-  timeoutMs
-}: {
-  env: GateEnv;
-  host: SmokeHost;
-  dedicated: DedicatedTarget;
-  fetchImpl: typeof fetch;
-  timeoutMs: number;
-}): Promise<Array<HostGateCheck>> {
-  const url = new URL(`https://${host.host}`);
-  const target: TargetReading = { url, refusal: null };
-  const [health, page] = await Promise.all([
-    fetchDocument(fetchImpl, new URL('/api/health', url), timeoutMs),
-    fetchDocument(fetchImpl, new URL('/', url), timeoutMs)
-  ]);
-  const targetPage = fromTarget(page, target);
-  const named = (check: Omit<HostGateCheck, 'host'>): HostGateCheck => ({ host: host.host, ...check });
-  const sha = shaCheck(env, fromTarget(health, target));
-  return [
-    named(hostOriginCheck(target, health, page)),
-    named({ ...sha, name: 'sha' }),
-    named(
-      host.kind === 'central'
-        ? voterNotServedCheck(targetPage)
-        : host.kind === 'public'
-          ? committedProjectCheck(targetPage, dedicated)
-          : await resolvedProjectCheck({ host: host.host, page: targetPage, dedicated, fetchImpl, timeoutMs })
-    )
-  ];
-}
-
-function hostOriginCheck(
-  target: TargetReading,
-  health: FetchedDocument,
-  page: FetchedDocument
-): Omit<HostGateCheck, 'host'> {
-  const strays = (
-    [
-      ['/api/health', health],
-      ['/', page]
-    ] as const
-  ).flatMap(([requested, document]) => {
-    if ('error' in document) return [`request to ${requested} failed: ${document.error}`];
-    const answered = foreignOrigin(document, target);
-    return answered === null ? [] : [`${requested} answered from ${answered}`];
-  });
-  return {
-    name: 'origin',
-    pass: strays.length === 0,
-    observed: [target.url?.origin ?? '(no URL)', ...strays].join('; '),
-    expected: 'the host answers /api/health and / itself'
-  };
-}
-
-function voterNotServedCheck(page: FetchedDocument): Omit<HostGateCheck, 'host'> {
-  const expected = 'status 404, the central host serves no voter route';
-  if ('error' in page)
-    return { name: 'voter-404', pass: false, observed: `(request to / failed: ${page.error})`, expected };
-  return { name: 'voter-404', pass: page.status === 404, observed: `status ${page.status}`, expected };
-}
-
-function committedProjectCheck(page: FetchedDocument, dedicated: DedicatedTarget): Omit<HostGateCheck, 'host'> {
-  const { name: _name, ...check } = projectIdCheck(page, dedicated);
-  return { name: 'project', ...check };
-}
-
-async function resolvedProjectCheck({
-  host,
-  page,
-  dedicated,
-  fetchImpl,
-  timeoutMs
-}: {
-  host: string;
-  page: FetchedDocument;
-  dedicated: DedicatedTarget;
-  fetchImpl: typeof fetch;
-  timeoutMs: number;
-}): Promise<Omit<HostGateCheck, 'host'>> {
-  const supabaseOrigin = `https://${dedicated.projectRef}${SUPABASE_HOST_SUFFIX}`;
-  const asked = `project_for_host(${host}) at ${supabaseOrigin}`;
-  const fail = (observed: string, expected = `the project ${asked} answers`): Omit<HostGateCheck, 'host'> => ({
-    name: 'project',
-    pass: false,
-    observed,
-    expected
-  });
-  if ('error' in page) return fail(`(request to / failed: ${page.error})`);
-  const reading = describeServedProject(page.body);
-  if (reading.kind === 'absent') return fail('(attribute absent)');
-  if (reading.kind === 'placeholder') return fail(`(unsubstituted ${SERVED_PROJECT_PLACEHOLDER} placeholder)`);
-  const key = extractServedEnv(page.body)?.PUBLIC_SUPABASE_PUBLISHABLE_KEY;
-  if (typeof key !== 'string' || !PUBLISHABLE_KEY_PATTERN.test(key)) {
-    return fail('(the page publishes no usable PUBLIC_SUPABASE_PUBLISHABLE_KEY)');
-  }
-  const answer = await askProjectForHost({ fetchImpl, supabaseOrigin, key, host, timeoutMs });
-  if ('error' in answer) return fail(`(project_for_host ${answer.error})`);
-  if (answer.projectId === null) return fail(reading.projectId, `a project, but ${asked} answers no project`);
-  return {
-    name: 'project',
-    pass: reading.projectId.toLowerCase() === answer.projectId,
-    observed: reading.projectId,
-    expected: `${answer.projectId} (${asked})`
-  };
-}
-
-/** Asks `project_for_host` over the public API with the publishable key alone, following no redirect. */
-async function askProjectForHost({
-  fetchImpl,
-  supabaseOrigin,
-  key,
-  host,
-  timeoutMs
-}: {
-  fetchImpl: typeof fetch;
-  supabaseOrigin: string;
-  key: string;
-  host: string;
-  timeoutMs: number;
-}): Promise<{ projectId: string | null } | { error: string }> {
-  let response: Response;
-  let body: string;
-  try {
-    response = await fetchImpl(new URL('/rest/v1/rpc/project_for_host', supabaseOrigin), {
-      method: 'POST',
-      redirect: 'error',
-      headers: { apikey: key, 'content-type': 'application/json', accept: 'application/json' },
-      body: JSON.stringify({ p_host: host }),
-      signal: AbortSignal.timeout(timeoutMs)
-    });
-    body = await response.text();
-  } catch (error) {
-    return { error: `failed: ${describeRequestError(error)}` };
-  }
-  if (response.status !== 200) return { error: `answered status ${response.status}` };
-  let parsed: unknown;
-  try {
-    parsed = JSON.parse(body);
-  } catch {
-    return { error: 'answered a body that is not JSON' };
-  }
-  if (parsed === null) return { projectId: null };
-  if (typeof parsed === 'string' && CANONICAL_UUID_PATTERN.test(parsed.toLowerCase())) {
-    return { projectId: parsed.toLowerCase() };
-  }
-  return { error: 'answered neither a project id nor null' };
-}
-
 /** The single double-quoted value of `key` in the tfvars text, read by `scripts/lib/tfvars.mjs`, or a thrown Error naming the key and the file. */
 function readTfvarsOnce(tfvarsText: string, key: string, tfvarsPath: string): string {
   const read = readTfvarsString(tfvarsText, key);
@@ -919,8 +558,20 @@ function readTfvarsOnce(tfvarsText: string, key: string, tfvarsPath: string): st
   return read.value;
 }
 
-/** The text of a committed file under `repoRoot`, by default a deployment's Supabase tfvars, or a thrown Error naming what it is and its path. */
-function readDeploymentTfvars(repoRoot: string, tfvarsPath: string, what = "the deployment's Supabase tfvars"): string {
+/**
+ * Reads a committed file of a deployment.
+ *
+ * @param repoRoot - The repository root.
+ * @param tfvarsPath - The file's path relative to the repository root.
+ * @param what - What the file is, named in the error.
+ * @returns The file's text.
+ * @throws When the file cannot be read, naming what it is and its path.
+ */
+export function readDeploymentTfvars(
+  repoRoot: string,
+  tfvarsPath: string,
+  what = "the deployment's Supabase tfvars"
+): string {
   try {
     return fs.readFileSync(path.join(repoRoot, tfvarsPath), 'utf8');
   } catch (error) {
@@ -940,7 +591,7 @@ function parseURL(value: string): URL | null {
 }
 
 /** The base URL as the gate reads it: the parsed URL when requests may be made to it, and why the origin check refuses it, if it does. */
-type TargetReading = { url: URL | null; refusal: string | null };
+export type TargetReading = { url: URL | null; refusal: string | null };
 
 function readTarget(baseURL: string): TargetReading {
   const url = parseURL(baseURL);
@@ -961,14 +612,25 @@ function foreignOrigin(document: FetchedDocument, target: TargetReading): string
   return answered === target.url.origin ? null : answered;
 }
 
-/** The document a check reads: the fetched one, or a failed request when it was answered from another origin. */
-function fromTarget(document: FetchedDocument, target: TargetReading): FetchedDocument {
+/**
+ * Reads a fetched document as the target's own.
+ *
+ * @param document - The fetched document.
+ * @param target - The target's reading.
+ * @returns The document, or a failed request when it was answered from another origin than the target's.
+ */
+export function fromTarget(document: FetchedDocument, target: TargetReading): FetchedDocument {
   const answered = foreignOrigin(document, target);
   return answered === null ? document : { error: `answered from another origin, ${answered}` };
 }
 
-/** The reason a request failed, with the underlying system error code when there is one. */
-function describeRequestError(error: unknown): string {
+/**
+ * Describes why a request or a file read failed.
+ *
+ * @param error - The thrown value.
+ * @returns The error's message, with the underlying system error code when there is one.
+ */
+export function describeRequestError(error: unknown): string {
   if (!(error instanceof Error)) return String(error);
   const cause = (error as Error & { cause?: unknown }).cause;
   const code =
@@ -978,7 +640,15 @@ function describeRequestError(error: unknown): string {
   return code === null ? error.message : `${error.message} (${code})`;
 }
 
-async function fetchDocument(fetchImpl: typeof fetch, url: URL, timeoutMs: number): Promise<FetchedDocument> {
+/**
+ * Requests one document, following redirects.
+ *
+ * @param fetchImpl - The fetch to use.
+ * @param url - The document's address.
+ * @param timeoutMs - The timeout of the request.
+ * @returns The document, or the reason the request failed; it never throws.
+ */
+export async function fetchDocument(fetchImpl: typeof fetch, url: URL, timeoutMs: number): Promise<FetchedDocument> {
   try {
     const response = await fetchImpl(url, { redirect: 'follow', signal: AbortSignal.timeout(timeoutMs) });
     if (response.url === '') return { error: 'the response names no URL' };
@@ -992,9 +662,12 @@ const SHA_PATTERN = /^[0-9a-f]{40}$/;
 const DEPLOYMENT_KEY_PATTERN = /^[a-z][a-z0-9-]*$/;
 const DEPLOYMENT_KEY_MAX_LENGTH = 15;
 const PROJECT_REF_PATTERN = /^[a-z]{20}$/;
-const CANONICAL_UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
-const DNS_LABEL_PATTERN = /^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?$/;
-const SUPABASE_HOST_SUFFIX = '.supabase.co';
+/** A canonical lower-case uuid. */
+export const CANONICAL_UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+/** One lower-case DNS label; its length is not checked. */
+export const DNS_LABEL_PATTERN = /^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?$/;
+/** What follows the project ref in the host of a hosted Supabase project. */
+export const SUPABASE_HOST_SUFFIX = '.supabase.co';
 const ENV_LINE_PATTERN = /^[ \t]*env: (.*\})[ \t]*,?[ \t\r]*$/m;
 const EMPTY_OBJECT_PATTERN = /^\{\s*\}$/;
 const JSON_STRING_SOURCE = /"(?:[^"\\]|\\.)*"/.source;
@@ -1008,7 +681,6 @@ const ENV_KEYWORD_VALUES = new Map<string, unknown>([
   ['true', true],
   ['false', false]
 ]);
-const PUBLISHABLE_KEY_PATTERN = /^[A-Za-z0-9._-]+$/;
 const LOOPBACK_HOSTS = new Set(['localhost', '127.0.0.1', '[::1]']);
 const PUBLIC_ORIGIN_PATTERN = /^https:\/\/[^/?#\s]+$/;
 const ORIGIN_EXPECTED =

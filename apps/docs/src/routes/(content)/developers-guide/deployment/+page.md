@@ -352,7 +352,7 @@ A deployment that serves one project, whose database ends at migration `00037`, 
 2. **Deploy the functions**, all five with one `supabase functions deploy`. `support-notify` is new, and is deployed without JWT verification, as its block of `config.toml` sets.
 3. **Deploy the image** of the new commit.
 
-A run of [the deploy pipeline](#the-deploy-pipeline) takes the three steps in that order. Nothing is set: no Terraform input, function secret, task variable, `.env` key, deployment setting or `project_domains` row, and the bootstrap is not run again. The new inputs `tenant_zone`, `central_host_label` and `mail_reply_to` are optional, and while `tenant_zone` is unset the task's environment and the function secrets are what they were. The deployment stays in `single` mode on its `PUBLIC_PROJECT_ID`; do not add a host to the project as part of the upgrade.
+A run of [the deploy pipeline](#the-deploy-pipeline) takes the three steps in that order. Nothing is set: no Terraform input, function secret, task variable, `.env` key, deployment setting or `project_domains` row, and the bootstrap is not run again. The new inputs `tenant_zone` and `mail_reply_to` are optional, and while `tenant_zone` is unset the task's environment and the function secrets are what they were. The deployment stays in `single` mode on its `PUBLIC_PROJECT_ID`; do not add a host to the project as part of the upgrade.
 
 **The one file a deployment may have to edit.** An `instance/staticSettings.json` that sets `dataAdapter` or `publisherLogo` fails the build with an error naming the key, because neither is a static setting: the page size is the frontend's `SUPABASE_PAGE_SIZE`, and the logo is the project's `publisherLogo`, stored per project ([App customization](/developers-guide/configuration/app-customization)). Remove the key, and set the project's logo in its settings.
 
@@ -388,15 +388,15 @@ In `host` mode the server chooses each request's project from the host the viewe
 
 **What the module sets.** The AWS root's `frontend-service` module turns a set `tenant_zone` into a host-mode task, and a root sets none of these names itself (the plan fails if it does):
 
-| Variable             | Value in the task                    |
-| -------------------- | ------------------------------------ |
-| `PROJECT_RESOLUTION` | `host`                               |
-| `DEPLOYMENT_HOSTS`   | `<central_host_label>.<tenant_zone>` |
-| `HOST_HEADER`        | `x-forwarded-host`                   |
+| Variable             | Value in the task     |
+| -------------------- | --------------------- |
+| `PROJECT_RESOLUTION` | `host`                |
+| `DEPLOYMENT_HOSTS`   | `admin.<tenant_zone>` |
+| `HOST_HEADER`        | `x-forwarded-host`    |
 
-The module input `central_host_label`, `admin` by default, is the label of the central host under the zone, and must be one lower-case DNS label. The deployment's own `domain` is not a deployment host: in `host` mode it resolves through the project domains like any other host. A host-mode task receives neither `ORIGIN` nor `PUBLIC_PROJECT_ID`, and the module asks no value for them: a fixed `ORIGIN` would give every host one origin, and the server refuses to start with it set in `host` mode. The project id is unread there. [Environmental variables](/developers-guide/configuration/environmental-variables) describes each variable.
+The central host is `admin.<tenant_zone>`. The label is an input of the two modules, `central_host_label`, which no root sets. The deployment's own `domain` is not a deployment host: in `host` mode it resolves through the project domains like any other host. A host-mode task receives neither `ORIGIN` nor `PUBLIC_PROJECT_ID`, and the module asks no value for them: a fixed `ORIGIN` would give every host one origin, and the server refuses to start with it set in `host` mode. The project id is unread there. [Environmental variables](/developers-guide/configuration/environmental-variables) describes each variable.
 
-**The Edge Functions follow the same zone.** The Supabase module sends the functions `PROJECT_RESOLUTION=host` and `ADMIN_ORIGIN=https://<central_host_label>.<tenant_zone>` exactly when the Supabase root sets `tenant_zone`, the rule the AWS root's module applies to the task, so the functions and the server cannot disagree on the mode. The Supabase module's `central_host_label` must equal the AWS root's: both default to `admin`, and a root that sets another label on one sets the same on the other. In host mode the functions serve every project with a verified primary host, mail its Contestant App links on that host and its Admin App links on the central host, and refuse every other project; see [Edge Functions § The served project](/developers-guide/backend/edge-functions#the-served-project).
+**The Edge Functions follow the same zone.** The Supabase module sends the functions `PROJECT_RESOLUTION=host` and `ADMIN_ORIGIN=https://admin.<tenant_zone>` exactly when the Supabase root sets `tenant_zone`, the rule the AWS root's module applies to the task, so the functions and the server cannot disagree on the mode. In host mode the functions serve every project with a verified primary host, mail its Contestant App links on that host and its Admin App links on the central host, and refuse every other project; see [Edge Functions § The served project](/developers-guide/backend/edge-functions#the-served-project).
 
 **The order.** Give each project a verified primary host before you apply the Supabase root with `tenant_zone` set: from that apply on, the functions refuse a project that has none, and its sign-in, recovery and bulk mails stop. A subdomain host under the zone is verified when it is written.
 
@@ -442,14 +442,14 @@ A global or account admin can create the project from an admin UI instead, with 
 In host mode every tenant host sends the identity provider one and the same `redirect_uri`, the central callback on the central host:
 
 ```
-https://<central_host_label>.<tenant_zone>/api/oidc/central-callback
+https://admin.<tenant_zone>/api/oidc/central-callback
 ```
 
 So the provider holds one registration for every project of the deployment, and a new tenant needs no change at the provider and no change in Supabase. The central host checks the signed `state` and sends the browser on to the tenant host the state names, where the code is exchanged and the session is set on the tenant's own origin. [Bank authentication § Host mode](/developers-guide/contestant-app/bank-authentication#host-mode) describes the flow and its refusals.
 
-**The one-time registration.** At the provider, add that URI, exactly as written and with your zone and label put in, as a redirect URI of the client, beside the single-domain URI of [Identity provider settings](#identity-provider-settings), step 2. The provider compares redirect URIs by exact match, so a trailing slash, another scheme or a port makes a different URI. Keep both registered for as long as both are used: the single-domain URI serves the deployment until its `tenant_zone` is applied, and the central URI from then on.
+**The one-time registration.** At the provider, add that URI, exactly as written and with your zone put in, as a redirect URI of the client, beside the single-domain URI of [Identity provider settings](#identity-provider-settings), step 2. The provider compares redirect URIs by exact match, so a trailing slash, another scheme or a port makes a different URI. Keep both registered for as long as both are used: the single-domain URI serves the deployment until its `tenant_zone` is applied, and the central URI from then on.
 
-**The central host.** The central host is the first entry of `DEPLOYMENT_HOSTS`, which the module sets to `<central_host_label>.<tenant_zone>` (`admin` by default). No other variable names it, and the scheme and port of the request are kept. Its label must be reserved, so that no project can take it as its subdomain: `admin` is one of the built-in reserved labels, and a deployment that sets another `central_host_label` lists that label first in `BOOTSTRAP_RESERVED_SUBDOMAINS` ([The Supabase project](#the-supabase-project)). The central host signs nobody in itself: its Contestant App routes answer 404. In `single` mode the central callback answers 404 on every host.
+**The central host.** The central host is the first entry of `DEPLOYMENT_HOSTS`, which the module sets to `admin.<tenant_zone>`. No other variable names it, and the scheme and port of the request are kept. Its label must be reserved, so that no project can take it as its subdomain: `admin` is one of the built-in reserved labels. The central host signs nobody in itself: its Contestant App routes answer 404. In `single` mode the central callback answers 404 on every host.
 
 **No new resource.** The wildcard certificate, the distribution alias and the DNS record of [Serving a tenant zone](#serving-a-tenant-zone) already cover the central host, and the state's key is derived from `IDENTITY_CALLBACK_SERVER_SECRET`, which every deployment with bank authentication already holds. No Terraform input, secret or variable is added.
 
