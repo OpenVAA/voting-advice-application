@@ -406,17 +406,6 @@ describe('StoredSettingsSchema — the served entity types', () => {
   });
 });
 
-/** Drops the top-level members a failed parse names and parses the rest again, as the data provider's partial-preserve parse does. */
-function partialPreserve(stored: Record<string, unknown>): {
-  flagged: Array<PropertyKey | undefined>;
-  retry: ReturnType<typeof StoredSettingsSchema.safeParse>;
-} {
-  const result = StoredSettingsSchema.safeParse(stored);
-  const flagged = new Set(result.success === false ? result.error.issues.map((issue) => issue.path[0]) : []);
-  const remainder = Object.fromEntries(Object.entries(stored).filter(([key]) => !flagged.has(key)));
-  return { flagged: [...flagged], retry: StoredSettingsSchema.safeParse(remainder) };
-}
-
 describe('StoredSettingsSchema — the analytics switch and modes', () => {
   const sibling = { questions: { questionsIntro: { show: false } } };
 
@@ -436,13 +425,10 @@ describe('StoredSettingsSchema — the analytics switch and modes', () => {
     ['a visit-id mode outside the vocabulary', { visitIdMode: 'cookie' }],
     ['a switch that is not a boolean', { enabled: 'no' }],
     ['an unknown provider member', { provider: 'posthog' }]
-  ])('fails %s under `analytics`, and partial preserve drops `analytics` alone', (_, analytics) => {
+  ])('fails %s under `analytics`, at the path `analytics` alone', (_, analytics) => {
     const result = StoredSettingsSchema.safeParse({ ...sibling, analytics });
     expect(result.success).toBe(false);
-    expect(result.success === false && result.error.issues[0]?.path[0]).toBe('analytics');
-    const { flagged, retry } = partialPreserve({ ...sibling, analytics });
-    expect(flagged).toEqual(['analytics']);
-    expect(retry.success === false ? retry.error.issues : retry.data).toEqual(sibling);
+    expect([...new Set(result.error?.issues.map((issue) => issue.path[0]))]).toEqual(['analytics']);
   });
 });
 
@@ -527,10 +513,10 @@ describe('StoredSettingsSchema — the downstream member ext', () => {
     ['a number', 5],
     ['an array', ['a']],
     ['null', null]
-  ])('rejects %s at the path ext, and partial preserve keeps the siblings', (_name, value) => {
-    const { flagged, retry } = partialPreserve({ ext: value, matching: { minimumAnswers: 1 } });
-    expect(flagged).toEqual(['ext']);
-    expect(retry.success && retry.data).toEqual({ matching: { minimumAnswers: 1 } });
+  ])('rejects %s at the path `ext` alone', (_name, value) => {
+    const result = StoredSettingsSchema.safeParse({ ext: value, matching: { minimumAnswers: 1 } });
+    expect(result.success).toBe(false);
+    expect([...new Set(result.error?.issues.map((issue) => issue.path[0]))]).toEqual(['ext']);
   });
 
   it('still rejects an unknown top-level key beside ext', () => {

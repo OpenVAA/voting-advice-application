@@ -126,6 +126,19 @@ describe('ProjectPeoplePageSchema', () => {
     expect(ProjectPeoplePageSchema.safeParse(people([{ ...GRANT_ROW, scope: 'account' }], [])).success).toBe(false);
   });
 
+  it('refuses a project row with a target type and an entity row without one', () => {
+    const entityGrant = { ...GRANT_ROW, scope: 'entity', target_type: 'candidate', target_id: 'c1' };
+    const projectInvitation = { ...INVITATION_ROW, scope: 'project', target_type: null, target_id: 'p1' };
+    expect(ProjectPeoplePageSchema.safeParse(people([entityGrant], [projectInvitation])).success).toBe(true);
+    for (const [grants, invitations] of [
+      [[{ ...GRANT_ROW, target_type: 'candidate' }], []],
+      [[{ ...entityGrant, target_type: null }], []],
+      [[], [{ ...projectInvitation, target_type: 'candidate' }]],
+      [[], [{ ...INVITATION_ROW, target_type: null }]]
+    ])
+      expect(ProjectPeoplePageSchema.safeParse(people(grants, invitations)).success).toBe(false);
+  });
+
   it('accepts an expired invitation and refuses one without the expired flag', () => {
     expect(
       ProjectPeoplePageSchema.safeParse(people([], [{ ...INVITATION_ROW, expires_at: TIME, expired: true }])).success

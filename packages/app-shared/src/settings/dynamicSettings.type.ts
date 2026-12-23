@@ -419,7 +419,7 @@ export type DynamicSettings = {
    */
   mail: {
     /**
-     * The display name the project's mail is to be sent under, checked by `isMailSenderName`. A project stores it in its settings, `account_access_mail_settings` answers it to the mail functions, and they set it on the From header of every account and bulk mail of the project, with the deployment's one address; absent, the sender is that address alone.
+     * The display name the project's mail is sent under, checked by `isMailSenderName`. A project stores it in its settings, `account_access_mail_settings` answers it to the mail functions, and they set it on the From header of every account mail, bulk mail and support notice of the project, with the deployment's one address; absent, the mail is sent from `SMTP_FROM` as written.
      */
     senderName?: string;
   };

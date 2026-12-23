@@ -1,7 +1,7 @@
 /**
  * `resolveStaticSettings` — an instance overlay merged over the shipped static settings and validated.
  *
- * Covers the empty overlay, the merge semantics an overlay relies on (objects merged, arrays replaced whole), the inputs rejected before the merge (including the removed keys, each named with its replacement), a schema failure labelled with the overlay's file, and a `__proto__` key that must not reach `Object.prototype`.
+ * Covers the empty overlay, the merge semantics an overlay relies on (objects merged, arrays replaced whole), the inputs rejected before the merge (including the refused keys, each named with its replacement), a schema failure labelled with the overlay's file, and a `__proto__` key that must not reach `Object.prototype`.
  */
 
 import { describe, expect, it } from 'vitest';

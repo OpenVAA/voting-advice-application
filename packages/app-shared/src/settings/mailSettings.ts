@@ -7,7 +7,7 @@ export const MAIL_SENDER_NAME_MAX_LENGTH = 64;
 const UNSAFE_CHARACTER = /[\p{Cc}<>"\\]/u;
 
 /**
- * Whether `value` is a display name that is safe in a From header: 1 to {@link MAIL_SENDER_NAME_MAX_LENGTH} characters (code points), no control character (so no CR, LF or tab), none of `<`, `>`, `"` and backslash, and not blank. The SQL readers of the stored name apply the same rule.
+ * Whether `value` is a display name that is safe in a From header: 1 to {@link MAIL_SENDER_NAME_MAX_LENGTH} characters (code points), no control character (so no CR, LF or tab), none of `<`, `>`, `"` and backslash, and not blank. The same rule is written in `public.account_access_mail_settings` and in the Edge Functions' `_shared/mailTemplates.ts`; `mailSenderNameRule.test.ts` beside the latter holds the three equal.
  * @param value - The display name to check.
  * @returns `true` when the name may be stored and sent.
  */

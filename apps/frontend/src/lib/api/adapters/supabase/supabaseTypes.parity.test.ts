@@ -1,6 +1,7 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { dirname, join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { PROJECT_STATUSES } from '@openvaa/app-shared';
 import { ENTITY_TYPE } from '@openvaa/data';
 import { Constants } from '@openvaa/supabase-types';
 import { describe, expect, expectTypeOf, it } from 'vitest';
@@ -10,7 +11,7 @@ import type { Enums } from '@openvaa/supabase-types';
 import type { GrantRole, GrantScope, GrantShape } from '#lib/auth/roles.ts';
 
 /**
- * The frontend defines its grant and entity vocabulary itself, so it does not depend on the generated database types. These tests fail when that vocabulary and the database's enums disagree, in either direction.
+ * The frontend and the shared packages define their grant, project and entity vocabulary themselves, so they do not depend on the generated database types. These tests fail when that vocabulary and the database's enums disagree, in either direction.
  */
 describe('frontend vocabulary matches the database enums', () => {
   const { Enums: databaseEnums } = Constants.public;
@@ -23,6 +24,10 @@ describe('frontend vocabulary matches the database enums', () => {
   it('has the same grant roles', () => {
     expect([...GRANT_ROLES].sort()).toEqual([...databaseEnums.grant_role_type].sort());
     expectTypeOf<GrantRole>().toEqualTypeOf<Enums<'grant_role_type'>>();
+  });
+
+  it('has the same project statuses', () => {
+    expect([...PROJECT_STATUSES].sort()).toEqual([...databaseEnums.project_status].sort());
   });
 
   it('has the same entity types', () => {

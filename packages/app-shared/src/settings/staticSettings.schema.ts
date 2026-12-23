@@ -18,7 +18,7 @@ const LocaleSchema = z
      */
     name: z.string().min(1),
     /**
-     * Whether the language is the default language for the application. Only mark one language as the default language for the application.
+     * Whether the locale is the fallback default, used until a project's own default locale is applied, and the build's base locale. Mark at most one.
      */
     isDefault: z.boolean().optional()
   })
@@ -37,7 +37,7 @@ export const StaticSettingsSchema = z
     admin: z
       .strictObject({
         /**
-         * The admin email of the application. When errors occur, users may be asked to contact this address.
+         * The deployment's default contact address, used for a project that stores no `admin.email` of its own. When errors occur, users may be asked to contact it.
          */
         email: z.email()
       })
@@ -85,7 +85,7 @@ export const StaticSettingsSchema = z
       })
       .readonly(),
     /**
-     * A list of the locales supported by the application, at least one and at most one of them the default.
+     * The pool of locales the deployment supports, from which each project's offered locales are drawn: at least one, with at most one marked as the default.
      */
     supportedLocales: z
       .array(LocaleSchema)

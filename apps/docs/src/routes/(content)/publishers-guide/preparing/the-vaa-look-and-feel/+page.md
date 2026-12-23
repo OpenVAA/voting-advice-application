@@ -14,8 +14,6 @@ On the visual side this includes:
 
 In addition any text shown in the application can be changed.
 
-You set the colours, the font, the logo and the images yourself on the Admin App's Branding page; see [Branding](/publishers-guide/app-settings#branding).
-
-On a deployment that has its own repository, the default logo, colours and font can be supplied by the developers as files and settings under the `instance/` directory: the logo file under `instance/static/`, and the logo's address, the colours and the font in `instance/staticSettings.json`. What you save on the Branding page overrides these defaults. Both the Branding page and the build refuse colours whose text would be hard to read, in the light and the dark theme. The developers' details are in [Static settings](/developers-guide/configuration/static-settings#instance-overlay).
+The main logo is the publisher logo of the project's app customization; without one, the OpenVAA logo is shown. On a deployment that has its own repository, the developers can supply the colours and the font under the `instance/` directory, in `instance/staticSettings.json`. The build checks the format of each colour and warns, without failing, about each text colour below the WCAG 2.1 AA contrast ratio of 4.5:1 against the colour it is drawn on; the deployment must still make each text colour meet 4.5:1 against its colour in both the light and the dark theme. The developers' details are in [Static settings](/developers-guide/configuration/static-settings#instance-overlay).
 
 Furthermore, the application’s source code can be modified to make any edits not listed above.

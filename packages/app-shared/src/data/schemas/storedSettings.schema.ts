@@ -98,7 +98,7 @@ function buildSettingsBaseSchema(invalidTolerant: 'absent' | 'fails') {
     })
     .optional(),
   /**
-   * `mail.senderName` is the display name the project's mail is to be sent under, checked by `isMailSenderName`. It is stored, answered to the mail functions by `account_access_mail_settings`, and set on the From header of every account and bulk mail of the project, with the deployment's one address; absent, the sender is that address alone.
+   * `mail.senderName` is the display name the project's mail is sent under, checked by `isMailSenderName`. It is stored, answered to the mail functions by `account_access_mail_settings`, and set on the From header of every account mail, bulk mail and support notice of the project, with the deployment's one address; absent, the mail is sent from `SMTP_FROM` as written.
    */
   mail: z
     .strictObject({

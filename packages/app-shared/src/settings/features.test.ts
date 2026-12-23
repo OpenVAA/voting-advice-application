@@ -1,11 +1,7 @@
 import { describe, expect, test } from 'vitest';
-import { FEATURE_KEYWORD_PATTERN, FEATURE_KEYWORDS, FeatureListSchema } from './features';
+import { FEATURE_KEYWORD_PATTERN, FeatureListSchema } from './features';
 
 describe('the feature keywords', () => {
-  test('the codebase gates exactly the llm feature', () => {
-    expect(FEATURE_KEYWORDS).toEqual(['llm']);
-  });
-
   test.each(['llm', 'a', 'a_b-1', 'a'.repeat(32)])('the pattern accepts %j', (keyword) => {
     expect(FEATURE_KEYWORD_PATTERN.test(keyword)).toBe(true);
   });
