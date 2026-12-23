@@ -8,8 +8,8 @@
  *                                        matching Subject arrives (15s timeout, [1000, 2000, 3000] retry intervals).
  *  - getEmail(subjectOrNth)            → string → the whole Subject; RegExp → a pattern over it;
  *                                        number → 0-indexed nth latest email.
- *  - getLinksInEmail(subjectOrNth)     → array of href values (cheerio-parsed
- *                                        anchors from the email HTML).
+ *  - getLinksInEmail(subjectOrNth)     → array of the href values of the anchors in the
+ *                                        email HTML.
  *  - listSubjects()                    → the subject of every mail the recipient has right now, read once; throws when Mailpit cannot be read.
  *
  * A link the `account-access` function mails, for a sign-in or for a password recovery, is already the application's callback URL. A spec opens it as received, through `utils/mailedLink`; nothing here builds or rewrites a link.
@@ -20,7 +20,7 @@
  */
 
 import { expect } from '@playwright/test';
-import { load } from 'cheerio';
+import { linksInHtml } from '../../utils/linksInHtml';
 import type { Page } from '@playwright/test';
 
 /**
@@ -205,13 +205,7 @@ export function createEmailBucket(_page: Page | null, recipientEmail: string) {
      */
     async getLinksInEmail(subjectOrNth: string | RegExp | number): Promise<Array<string>> {
       const email = await this.getEmail(subjectOrNth);
-      const $ = load(email.html);
-      const hrefs: Array<string> = [];
-      $('a').each((_, el) => {
-        const href = $(el).attr('href');
-        if (href) hrefs.push(href);
-      });
-      return hrefs;
+      return linksInHtml(email.html);
     }
   };
 }

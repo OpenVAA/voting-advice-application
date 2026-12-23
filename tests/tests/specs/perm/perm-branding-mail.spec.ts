@@ -28,10 +28,10 @@ import {
   PERM_BRANDING_THEME
 } from '@openvaa/dev-seed';
 import { expect, test } from '@playwright/test';
-import { load } from 'cheerio';
 import { createEmailBucket } from '../../fixtures/shared/emailBucket.fixture';
 import { requestRecovery } from '../../utils/accountAccessClient';
 import { browserSupabaseUrl, publicAssetUrl } from '../../utils/branding';
+import { attributeOf, bodyElements, childElements, descendants, textOf } from '../../utils/htmlElements';
 import { BRANDING_MAIL_ADDRESS_PREFIX, freshInvitationAddress } from '../../utils/invitationConstants';
 import { resolveE2eProjectId, SupabaseAdminClient } from '../../utils/supabaseAdminClient';
 import { supabaseSecretKey } from '../../utils/supabaseSecretKey';
@@ -40,6 +40,7 @@ import { TESTS_DIR } from '../../utils/testsDir';
 import type { StoredCustomization } from '@openvaa/app-shared';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { EmailRecord } from '../../fixtures/shared/emailBucket.fixture';
+import type { HtmlElement } from '../../utils/htmlElements';
 
 /** This run's tag, in the names of the candidates the spec creates. */
 const RUN_TAG = crypto.randomUUID().slice(0, 8);
@@ -77,6 +78,26 @@ function appNameOf(locale: Locale): string {
 type ExpectedHeader = { logoUrl: string } | { appName: string };
 
 /**
+ * Assert that a mail's html is one `div` whose `lang` is the locale, and return that element.
+ */
+function localizedRootOf(html: string, locale: Locale): HtmlElement {
+  const elements = bodyElements(html);
+  expect(elements.map(({ tagName }) => tagName)).toEqual(['div']);
+  expect(attributeOf(elements[0], 'lang')).toBe(locale);
+  return elements[0];
+}
+
+/** The elements of a tag name inside an element, at any depth. */
+function namedIn(element: HtmlElement, tagName: string): Array<HtmlElement> {
+  return descendants(element).filter((descendant) => descendant.tagName === tagName);
+}
+
+/** The anchors with an address inside an element, at any depth. */
+function linksIn(element: HtmlElement): Array<HtmlElement> {
+  return namedIn(element, 'a').filter((link) => attributeOf(link, 'href') !== undefined);
+}
+
+/**
  * Assert that an account-access mail's html is the branded shape: one element whose `lang` is the mail's locale, headed by the logo or by the app name in text, with the one link the text part carries as a button in the light primary and its content colour.
  *
  * @param mail - The mail as the mail catcher holds it
@@ -85,35 +106,30 @@ type ExpectedHeader = { logoUrl: string } | { appName: string };
  */
 function expectBrandedHtml(mail: EmailRecord, locale: Locale, header: ExpectedHeader): void {
   expect(mail.text).not.toContain('<');
-  const $ = load(mail.html);
-  const root = $('body').children();
-  expect(root).toHaveLength(1);
-  expect(root.is(`div[lang="${locale}"]`)).toBe(true);
+  const root = localizedRootOf(mail.html, locale);
 
-  const first = root.children().first();
-  expect(first.is('p')).toBe(true);
+  const [first] = childElements(root);
+  expect(first?.tagName).toBe('p');
   if ('logoUrl' in header) {
-    const image = first.children();
-    expect(image).toHaveLength(1);
-    expect(image.is('img')).toBe(true);
-    expect(image.attr('src')).toBe(header.logoUrl);
-    expect(image.attr('alt')).toBe(appNameOf(locale));
-    expect(image.attr('height')).toBe('48');
+    const images = childElements(first);
+    expect(images.map(({ tagName }) => tagName)).toEqual(['img']);
+    expect(attributeOf(images[0], 'src')).toBe(header.logoUrl);
+    expect(attributeOf(images[0], 'alt')).toBe(appNameOf(locale));
+    expect(attributeOf(images[0], 'height')).toBe('48');
   } else {
-    expect(root.find('img')).toHaveLength(0);
-    expect(first.text()).toBe(header.appName);
+    expect(namedIn(root, 'img')).toHaveLength(0);
+    expect(textOf(first)).toBe(header.appName);
   }
 
-  const cells = root.find('td[bgcolor]');
+  const cells = namedIn(root, 'td').filter((cell) => attributeOf(cell, 'bgcolor') !== undefined);
   expect(cells).toHaveLength(1);
-  expect(cells.attr('bgcolor')).toBe(PRIMARY);
-  const links = root.find('a[href]');
-  expect(links).toHaveLength(1);
-  const button = cells.children('a');
-  expect(button).toHaveLength(1);
-  expect(button.attr('href')).toBe(mail.text.split(/\r?\n/)[1]);
-  expect(button.attr('style')).toContain(`background:${PRIMARY}`);
-  expect(button.attr('style')).toContain(`color:${PRIMARY_CONTENT}`);
+  expect(attributeOf(cells[0], 'bgcolor')).toBe(PRIMARY);
+  expect(linksIn(root)).toHaveLength(1);
+  const buttons = childElements(cells[0]).filter(({ tagName }) => tagName === 'a');
+  expect(buttons).toHaveLength(1);
+  expect(attributeOf(buttons[0], 'href')).toBe(mail.text.split(/\r?\n/)[1]);
+  expect(attributeOf(buttons[0], 'style')).toContain(`background:${PRIMARY}`);
+  expect(attributeOf(buttons[0], 'style')).toContain(`color:${PRIMARY_CONTENT}`);
 }
 
 /**
@@ -123,20 +139,19 @@ function expectBrandedHtml(mail: EmailRecord, locale: Locale, header: ExpectedHe
  * @param locale - The locale the mail was requested in
  */
 function expectPlainHtml(mail: EmailRecord, locale: Locale): void {
-  const $ = load(mail.html);
-  const root = $('body').children();
-  expect(root).toHaveLength(1);
-  expect(root.is(`div[lang="${locale}"]`)).toBe(true);
-  expect(root.find('img')).toHaveLength(0);
-  expect(root.find('[bgcolor]')).toHaveLength(0);
-  expect(root.find('table')).toHaveLength(0);
-  const paragraphs = root.children();
-  expect(paragraphs.toArray().map((element) => element.tagName)).toEqual(['p', 'p', 'p', 'p']);
-  expect(root.find('a[href]')).toHaveLength(1);
-  const link = paragraphs.eq(1).children();
-  expect(link).toHaveLength(1);
-  expect(link.is('a[href]')).toBe(true);
-  expect(link.attr('href')).toBe(mail.text.split(/\r?\n/)[1]);
+  const root = localizedRootOf(mail.html, locale);
+  expect(namedIn(root, 'img')).toHaveLength(0);
+  expect([root, ...descendants(root)].filter((element) => attributeOf(element, 'bgcolor') !== undefined)).toHaveLength(
+    0
+  );
+  expect(namedIn(root, 'table')).toHaveLength(0);
+  const paragraphs = childElements(root);
+  expect(paragraphs.map(({ tagName }) => tagName)).toEqual(['p', 'p', 'p', 'p']);
+  expect(linksIn(root)).toHaveLength(1);
+  const links = childElements(paragraphs[1]);
+  expect(links.map(({ tagName }) => tagName)).toEqual(['a']);
+  expect(attributeOf(links[0], 'href')).toBeDefined();
+  expect(attributeOf(links[0], 'href')).toBe(mail.text.split(/\r?\n/)[1]);
 }
 
 test.describe('perm-branding-mail: the account mails in the project’s brand', () => {

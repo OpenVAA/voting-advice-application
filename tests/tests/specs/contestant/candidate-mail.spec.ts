@@ -1,12 +1,12 @@
 import { createServiceRoleClient } from '@openvaa/dev-seed';
 import { expect, test } from '@playwright/test';
-import { load } from 'cheerio';
 import { createContestantLoginPage } from '../../fixtures/contestant/contestantLoginPage.fixture';
 import { createEmailBucket } from '../../fixtures/shared/emailBucket.fixture';
 import { serverAnswersTimeout, SIGN_IN_TO_TARGET_TIMEOUT } from '../../helpers';
 import { requestRecovery } from '../../utils/accountAccessClient';
 import { signInWithPassword } from '../../utils/authApi';
 import { buildRoute } from '../../utils/buildRoute';
+import { attributeOf, bodyElements, childElements } from '../../utils/htmlElements';
 import { CANDIDATE_MAIL_ADDRESS_PREFIX } from '../../utils/invitationConstants';
 import { resolveE2eProjectId, SupabaseAdminClient } from '../../utils/supabaseAdminClient';
 import { supabasePublishableKey } from '../../utils/supabasePublishableKey';
@@ -80,16 +80,16 @@ function expectPlainHtml(mail: EmailRecord, locale: string): void {
   expect(mail.html).not.toContain('<table');
   expect(mail.html).not.toContain('bgcolor');
   expect(mail.html.startsWith(`<div lang="${locale}"><p>`)).toBe(true);
-  const $ = load(mail.html);
-  const root = $('body').children();
-  expect(root).toHaveLength(1);
-  expect(root.attr('lang')).toBe(locale);
-  const paragraphs = root.children();
-  expect(paragraphs.toArray().map((element) => element.tagName)).toEqual(['p', 'p', 'p', 'p']);
-  const link = paragraphs.eq(1).children();
-  expect(link).toHaveLength(1);
-  expect(link.is('a[href]')).toBe(true);
-  expect(link.attr('href')).toBe(mail.text.split(/\r?\n/)[1]);
+  const elements = bodyElements(mail.html);
+  expect(elements).toHaveLength(1);
+  const [root] = elements;
+  expect(attributeOf(root, 'lang')).toBe(locale);
+  const paragraphs = childElements(root);
+  expect(paragraphs.map(({ tagName }) => tagName)).toEqual(['p', 'p', 'p', 'p']);
+  const links = childElements(paragraphs[1]);
+  expect(links.map(({ tagName }) => tagName)).toEqual(['a']);
+  expect(attributeOf(links[0], 'href')).toBeDefined();
+  expect(attributeOf(links[0], 'href')).toBe(mail.text.split(/\r?\n/)[1]);
 }
 
 test.describe('candidate mail in the candidate’s language and the project’s name', () => {
