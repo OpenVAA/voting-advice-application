@@ -108,7 +108,7 @@
       errorTestId="forgot-password-email-error" />
   </form>
 
-  <ContactSupport action="email" failure="password-reset" variant="normal" class="mt-lg" />
+  <ContactSupport action="form" failure="password-reset" variant="normal" class="mt-lg" />
 
   {#snippet primaryActions()}
     <Button

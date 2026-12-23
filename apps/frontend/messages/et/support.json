@@ -27,7 +27,7 @@
         "electionIds": "Valimised",
         "constituencyIds": "Valimisringkonnad",
         "errorStatus": "Veakood",
-        "failure": "Kus viga tekkis",
+        "failure": "Kust vorm avati",
         "clientErrors": "Veateated",
         "signedIn": "Sisse logitud",
         "hasPassword": "Parool määratud"

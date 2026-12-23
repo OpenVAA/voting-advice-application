@@ -20,7 +20,7 @@ import { page } from '$app/state';
 import type { OidcErrorClass } from '#lib/contestant/utils/oidcError.ts';
 import type { RouteOptions } from '#lib/routes/index.ts';
 
-const { openSupport } = vi.hoisted(() => ({ openSupport: vi.fn() }));
+const { openSupportModal } = vi.hoisted(() => ({ openSupportModal: vi.fn() }));
 
 const { context } = fakeContestantContext(
   {
@@ -33,7 +33,7 @@ const { context } = fakeContestantContext(
     // A key translates to itself, followed by the values of its parameters, so a link given to a sentence is rendered with it.
     t: (key: string, params: Record<string, unknown> = {}) => [key, ...Object.values(params)].join(' '),
     getRoute: { current: (options: RouteOptions) => buildRoute(options, { params: {} }) },
-    openSupport: { current: openSupport }
+    openSupportModal: { current: openSupportModal }
   })
 );
 
@@ -100,7 +100,7 @@ let teardown: Array<() => void> = [];
 afterEach(() => {
   for (const fn of teardown.reverse()) fn();
   teardown = [];
-  openSupport.mockReset();
+  openSupportModal.mockReset();
   page.url = new URL('http://localhost/') as typeof page.url;
 });
 
@@ -166,8 +166,8 @@ describe('the actions', () => {
     expect(support.tagName).toBe('BUTTON');
     expect(support.hasAttribute('href')).toBe(false);
     support.click();
-    expect(openSupport).toHaveBeenCalledOnce();
-    expect(openSupport).toHaveBeenCalledWith({ failure: 'identity-provider' });
+    expect(openSupportModal).toHaveBeenCalledOnce();
+    expect(openSupportModal).toHaveBeenCalledWith({ failure: 'identity-provider' });
   });
 
   it.each<OidcErrorClass>(['cancelled', 'retry'])(
@@ -182,8 +182,8 @@ describe('the actions', () => {
       expect(controls[0].textContent).toBe('contestantApp.common.contactSupportLink');
       expect(target.querySelectorAll(SUPPORT)).toHaveLength(0);
       controls[0].click();
-      expect(openSupport).toHaveBeenCalledOnce();
-      expect(openSupport).toHaveBeenCalledWith({ failure: 'identity-provider' });
+      expect(openSupportModal).toHaveBeenCalledOnce();
+      expect(openSupportModal).toHaveBeenCalledWith({ failure: 'identity-provider' });
     }
   );
 

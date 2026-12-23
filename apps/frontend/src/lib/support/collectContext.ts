@@ -17,7 +17,7 @@ import type { WireReport } from '#lib/clientErrors/clientErrorReport.ts';
 export interface SupportContextInput {
   /** The status of the error page the form was opened on. */
   errorStatus?: number;
-  /** The failing screen the form was opened from. */
+  /** The screen the form was opened from. */
   failure?: SupportTicketFailure;
 }
 
@@ -64,7 +64,10 @@ export function collectSupportContext(
   keep(context, 'failure', input.failure);
   keep(context, 'signed_in', sources.signedIn);
   keep(context, 'has_password', sources.hasPassword);
-  const reports = sources.clientErrors.slice(-SUPPORT_CONTEXT_MAX_ITEMS).map(clientError).filter(isDefined);
+  const reports = sources.clientErrors
+    .slice(-SUPPORT_CONTEXT_MAX_ITEMS)
+    .map(clientError)
+    .filter((report) => report !== undefined);
   while (
     reports.length &&
     supportContextBytes({ ...context, client_errors: reports }) >
@@ -111,12 +114,4 @@ function clientError(report: WireReport): SupportClientError | undefined {
   const { forward: _forward, ...rest } = report;
   const parsed = SHAPE.client_errors.safeParse([rest]);
   return parsed.success ? parsed.data?.[0] : undefined;
-}
-
-/**
- * Whether a value is defined.
- * @param value - Any value.
- */
-function isDefined<TValue>(value: TValue | undefined): value is TValue {
-  return value !== undefined;
 }

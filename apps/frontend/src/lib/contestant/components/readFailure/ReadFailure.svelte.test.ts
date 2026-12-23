@@ -9,10 +9,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { buildRoute } from '#lib/routes/index.ts';
 import type { RouteOptions } from '#lib/routes/index.ts';
 
-const { refreshAll, logout, openSupport, actAsHolder } = vi.hoisted(() => ({
+const { refreshAll, logout, openSupportModal, actAsHolder } = vi.hoisted(() => ({
   refreshAll: vi.fn(),
   logout: vi.fn(),
-  openSupport: vi.fn(),
+  openSupportModal: vi.fn(),
   actAsHolder: { current: undefined as unknown }
 }));
 
@@ -23,7 +23,7 @@ vi.mock('#lib/contexts/contestant/index.ts', () => ({
     t: (key: string) => key,
     getRoute: { current: (options: RouteOptions) => buildRoute(options, { params: {} }) },
     logout,
-    openSupport: { current: openSupport },
+    openSupportModal: { current: openSupportModal },
     get actAs() {
       return actAsHolder.current;
     },
@@ -162,8 +162,8 @@ describe('ReadFailure — what it shows', () => {
     expect(support[0].tagName).toBe('BUTTON');
     expect(support[0].hasAttribute('href')).toBe(false);
     support[0].click();
-    expect(openSupport).toHaveBeenCalledOnce();
-    expect(openSupport).toHaveBeenCalledWith({ failure: 'read-failure' });
+    expect(openSupportModal).toHaveBeenCalledOnce();
+    expect(openSupportModal).toHaveBeenCalledWith({ failure: 'read-failure' });
 
     const logoutButton = find<HTMLElement>(target, LOGOUT);
     expect(logoutButton.tagName).toBe('BUTTON');

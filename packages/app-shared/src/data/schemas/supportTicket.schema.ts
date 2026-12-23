@@ -29,7 +29,7 @@ export const SUPPORT_TICKET_CATEGORIES = [
 /** A ticket's category. */
 export type SupportTicketCategory = (typeof SUPPORT_TICKET_CATEGORIES)[number];
 
-/** The failing screens a ticket can be filed from, as the context's `failure` names them. */
+/** The screens the support form can be opened from, as the context's `failure` names them. */
 export const SUPPORT_TICKET_FAILURES = [
   'read-failure',
   'identity-provider',
@@ -38,7 +38,7 @@ export const SUPPORT_TICKET_FAILURES = [
   'password-reset'
 ] as const;
 
-/** The failing screen a ticket was filed from. */
+/** The screen the form was opened from. */
 export type SupportTicketFailure = (typeof SUPPORT_TICKET_FAILURES)[number];
 
 /** The statuses of a ticket. */

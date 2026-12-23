@@ -7,8 +7,8 @@
 import { flushSync, mount, unmount } from 'svelte';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-const { openSupport, closeNavigation } = vi.hoisted(() => ({
-  openSupport: { fn: undefined as ((input?: unknown) => void) | undefined },
+const { openSupportModal, closeNavigation } = vi.hoisted(() => ({
+  openSupportModal: { fn: undefined as ((input?: unknown) => void) | undefined },
   closeNavigation: vi.fn()
 }));
 
@@ -17,9 +17,9 @@ vi.mock('#lib/contexts/voter/index.ts', () => ({
     t: (key: string) => key,
     getRoute: { current: (route: string) => `/route/${route}` },
     openFeedbackModal: { current: undefined },
-    openSupport: {
+    openSupportModal: {
       get current() {
-        return openSupport.fn;
+        return openSupportModal.fn;
       }
     },
     resetVoterData: () => undefined,
@@ -51,7 +51,7 @@ let teardown: Array<() => void> = [];
 afterEach(() => {
   for (const fn of teardown.reverse()) fn();
   teardown = [];
-  openSupport.fn = undefined;
+  openSupportModal.fn = undefined;
   closeNavigation.mockReset();
 });
 
@@ -74,7 +74,7 @@ function item(target: HTMLElement, text: string): HTMLElement | undefined {
 describe('VoterNav', () => {
   it('offers Contact support, which opens the support form once and closes the menu', () => {
     const open = vi.fn();
-    openSupport.fn = open;
+    openSupportModal.fn = open;
     const target = render();
 
     const support = item(target, 'support.contactSupport');

@@ -1,5 +1,5 @@
 /**
- * `SupportModal`, mounted for real against a fake app context holding a real `openSupport` handle: the modal registers its opener while mounted, opens the support form with what the opener passed, and a closed form keeps its draft.
+ * `SupportModal`, mounted for real against a fake app context holding a real `openSupportModal` handle: the modal registers its opener while mounted, opens the support form with what the opener passed, and a closed form keeps its draft.
  */
 
 import { flushSync, mount, tick, unmount } from 'svelte';
@@ -7,7 +7,7 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vite
 import { polyfillDialogs } from '#lib/components/modal/dialogPlatform.testUtils.ts';
 import { page } from '$app/state';
 import type { FileTicketInput, FileTicketOutcome } from '#lib/api/supportWriter.ts';
-import type { SupportOpenInput } from '#lib/support/openSupport.ts';
+import type { SupportOpenInput } from '#lib/support/supportOpenInput.ts';
 
 const PROJECT = '00000000-0000-4000-8000-0000000000aa';
 const ENTITY_ID = '00000000-0000-4000-8000-0000000000cc';
@@ -42,7 +42,7 @@ vi.mock('#lib/contexts/app/index.ts', () => ({
     locale: 'en',
     appType: { current: 'contestant' },
     appSettings: { admin: { email: 'help@example.org' } },
-    openSupport: handle
+    openSupportModal: handle
   })
 }));
 

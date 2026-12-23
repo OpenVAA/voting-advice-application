@@ -20,11 +20,11 @@ export type ContactSupportProps = SvelteHTMLElements['div'] & {
    */
   sentence?: TranslationKey;
   /**
-   * Where the button or the control leads in the Contestant App: `'help'` to the support section of the Help page, `'email'` to the support form, opened in its dialog. Outside the Contestant App there is no Help page, and the block always opens the support form. @default 'help'
+   * Where the button or the control leads in the Contestant App: `'help'` to the support section of the Help page, `'form'` to the support form, opened in its dialog. Outside the Contestant App there is no Help page, and the block always opens the support form. @default 'help'
    */
-  action?: 'help' | 'email';
+  action?: 'help' | 'form';
   /**
-   * The failing screen's code, sent in the support request's context.
+   * The code of the screen the form was opened from, sent in the support request's context.
    */
   failure?: SupportTicketFailure;
   /**
@@ -32,7 +32,7 @@ export type ContactSupportProps = SvelteHTMLElements['div'] & {
    */
   variant?: ButtonProps['variant'];
   /**
-   * The icon of the button, or `null` for a button with no icon. @default 'help' for the `'help'` action, 'feedback' for the `'email'` action
+   * The icon of the button, or `null` for a button with no icon. @default 'help' for the `'help'` action, 'feedback' for the `'form'` action
    */
   icon?: IconName | null;
   /**

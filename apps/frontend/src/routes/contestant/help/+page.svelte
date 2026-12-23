@@ -18,7 +18,7 @@ Shows a FAQ and the support section, which holds the support form inline and car
   import { getContestantContext } from '#lib/contexts/contestant/index.ts';
   import { SUPPORT_ANCHOR } from '#lib/dynamic-components/contactSupport/index.ts';
   import { SupportForm } from '#lib/dynamic-components/support/index.ts';
-  import { supportEntityOf } from '#lib/support/openSupport.ts';
+  import { supportEntityOf } from '#lib/support/supportOpenInput.ts';
   import { page } from '$app/state';
 
   ////////////////////////////////////////////////////////////////////

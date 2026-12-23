@@ -27,7 +27,7 @@
         "electionIds": "Vaalit",
         "constituencyIds": "Vaalipiirit",
         "errorStatus": "Virhekoodi",
-        "failure": "Missä virhe tapahtui",
+        "failure": "Mistä lomake avattiin",
         "clientErrors": "Virheraportit",
         "signedIn": "Kirjautunut",
         "hasPassword": "Salasana asetettu"

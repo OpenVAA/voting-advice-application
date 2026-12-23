@@ -114,7 +114,7 @@ Accesses `AppContext` through the support sentence.
   {/if}
   <ContactSupport
     sentence="common.account.emailSent.support"
-    action="email"
+    action="form"
     failure="email-sent"
     class="mt-lg"
     data-testid="email-sent-support" />

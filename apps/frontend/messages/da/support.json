@@ -27,7 +27,7 @@
         "electionIds": "Valg",
         "constituencyIds": "Valgkredse",
         "errorStatus": "Fejlkode",
-        "failure": "Hvor det gik galt",
+        "failure": "Åbnet fra",
         "clientErrors": "Fejlrapporter",
         "signedIn": "Logget ind",
         "hasPassword": "Adgangskode oprettet"

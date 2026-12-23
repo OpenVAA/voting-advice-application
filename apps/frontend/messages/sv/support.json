@@ -27,7 +27,7 @@
         "electionIds": "Val",
         "constituencyIds": "Valkretsar",
         "errorStatus": "Felkod",
-        "failure": "Var det gick fel",
+        "failure": "Öppnat från",
         "clientErrors": "Felrapporter",
         "signedIn": "Inloggad",
         "hasPassword": "Lösenord angivet"

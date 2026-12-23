@@ -8,7 +8,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 // The fake `t` returns the key, followed by its parameters when there are any. Hoisted, since the mock factories are.
 const fakes = vi.hoisted(() => ({
   t: (key: string, params?: Record<string, unknown>): string => (params ? `${key} ${JSON.stringify(params)}` : key),
-  openSupport: vi.fn(),
+  openSupportModal: vi.fn(),
   appType: 'admin' as 'admin' | 'contestant'
 }));
 
@@ -25,7 +25,7 @@ vi.mock('#lib/contexts/app/index.ts', () => ({
         return fakes.appType;
       }
     },
-    openSupport: { current: fakes.openSupport },
+    openSupportModal: { current: fakes.openSupportModal },
     appSettings: { admin: { email: 'support@example.test' } },
     getRoute: { current: (route: string) => `/route/${route}` }
   })
@@ -70,7 +70,7 @@ afterEach(() => {
   for (const fn of teardown) fn();
   teardown = [];
   goto.mockReset();
-  fakes.openSupport.mockReset();
+  fakes.openSupportModal.mockReset();
   fakes.appType = 'admin';
   document.body.innerHTML = '';
 });
@@ -179,8 +179,8 @@ describe('ForgotPasswordScreen', () => {
       const field = target.querySelector('[data-testid="forgot-password-email"]')!;
       expect(field.compareDocumentPosition(support[0]) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
       support[0].click();
-      expect(fakes.openSupport).toHaveBeenCalledOnce();
-      expect(fakes.openSupport).toHaveBeenCalledWith({ failure: 'password-reset' });
+      expect(fakes.openSupportModal).toHaveBeenCalledOnce();
+      expect(fakes.openSupportModal).toHaveBeenCalledWith({ failure: 'password-reset' });
       expect(goto).not.toHaveBeenCalled();
     }
   );

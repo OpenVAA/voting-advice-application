@@ -467,7 +467,7 @@ Which fields a profile has, and every text that differs between the two entity t
     {#if nameSentence?.member === 'locked'}
       <ContactSupport
         sentence={nameSentence.key}
-        action="email"
+        action="form"
         id={NAME_NOTE_ID}
         class="mx-md text-start"
         data-testid="contestant-profile-name-note" />

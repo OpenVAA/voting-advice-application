@@ -27,7 +27,7 @@
         "electionIds": "Élections",
         "constituencyIds": "Circonscriptions",
         "errorStatus": "Code d’erreur",
-        "failure": "Où l’erreur s’est produite",
+        "failure": "Ouvert depuis",
         "clientErrors": "Rapports d’erreur",
         "signedIn": "Connecté",
         "hasPassword": "Mot de passe défini"

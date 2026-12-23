@@ -13,10 +13,10 @@ Accesses `AppContext`. The app it is rendered in decides whether the Help page c
 - `sentence`: The translation key of a sentence holding the placeholder `{contactSupportLink}`. With it the block is that sentence, one paragraph, with the control in place of the placeholder, and no button. The control's words are `contestantApp.common.contactSupportLink`.
 - `action`: Where the button or the control leads in the Contestant App. Outside it the block always opens the support form. Default: `'help'`
   - `'help'`: A link to the support section of the Help page.
-  - `'email'`: Opens the support form in its dialog.
-- `failure`: The failing screen's code, sent in the support request's context.
+  - `'form'`: Opens the support form in its dialog.
+- `failure`: The code of the screen the form was opened from, sent in the support request's context.
 - `variant`: The variant of the button. Default: `'prominent'`
-- `icon`: The icon of the button, or `null` for a button with no icon. Default: `'help'` for the `'help'` action, `'feedback'` for the `'email'` action
+- `icon`: The icon of the button, or `null` for a button with no icon. Default: `'help'` for the `'help'` action, `'feedback'` for the `'form'` action
 - `iconPos`: The position of the icon in the button. Passed to the `Button`. Default: the `Button`’s own default for its variant
 - Any valid attributes of a `<div>` element, given to the paragraph with `sentence`.
 
@@ -31,21 +31,20 @@ None of its own: the support form it opens writes to `admin.email` only in its f
 <ContactSupport variant="main" icon={null}>
   <p>Contact support if you cannot find your profile.</p>
 </ContactSupport>
-<ContactSupport action="email" failure="read-failure" variant="normal" />
-<ContactSupport sentence="contestantApp.identityProvider.error.retry.support" action="email" failure="identity-provider" />
+<ContactSupport action="form" failure="read-failure" variant="normal" />
+<ContactSupport sentence="contestantApp.identityProvider.error.retry.support" action="form" failure="identity-provider" />
 ```
 -->
 
 <script lang="ts">
   import { Button } from '#lib/components/button/index.ts';
   import { getAppContext } from '#lib/contexts/app/index.ts';
-  import { supportEntityOf } from '#lib/support/openSupport.ts';
+  import { supportEntityOf } from '#lib/support/supportOpenInput.ts';
   import { concatClass } from '#lib/utils/components.ts';
   import { sanitizeHtml } from '#lib/utils/sanitize.ts';
   import { escapeHtml } from '#lib/utils/text/escapeHtml.ts';
   import { page } from '$app/state';
   import { SUPPORT_ANCHOR } from './ContactSupport.type';
-  import type { SupportOpenInput } from '#lib/support/openSupport.ts';
   import type { ContactSupportProps } from './ContactSupport.type';
 
   let {
@@ -75,7 +74,7 @@ None of its own: the support form it opens writes to `admin.email` only in its f
   // appType is a rune handle: its current value is read inside the derived.
   const inContestantApp = $derived(ctx.appType.current === 'contestant');
   // There is no Help page outside the Contestant App, so the block opens the form there.
-  const effectiveAction = $derived(inContestantApp ? action : 'email');
+  const effectiveAction = $derived(inContestantApp ? action : 'form');
 
   // The route params are a hint the server checks: it keeps the entity only for an editor of it.
   const entity = $derived(inContestantApp ? supportEntityOf(page.params.entityType, page.params.entityId) : undefined);
@@ -97,13 +96,10 @@ None of its own: the support form it opens writes to `admin.email` only in its f
   });
 
   /**
-   * Open the support form with the failure and the route's entity.
+   * Open the support form with the screen's code and the route's entity.
    */
   function openForm(): void {
-    const input: SupportOpenInput = {};
-    if (failure) input.failure = failure;
-    if (entity) input.entity = entity;
-    ctx.openSupport.current?.(input);
+    ctx.openSupportModal.current?.({ failure, entity });
   }
 
   /**
@@ -119,12 +115,12 @@ None of its own: the support form it opens writes to `admin.email` only in its f
   }
 
   // A caller that gives no icon gets the action's own; `null` is a button with none.
-  const buttonIcon = $derived(icon === undefined ? (effectiveAction === 'email' ? 'feedback' : 'help') : icon);
+  const buttonIcon = $derived(icon === undefined ? (effectiveAction === 'form' ? 'feedback' : 'help') : icon);
 
   // The control given to the sentence in place of its placeholder. The whole sentence is sanitised when rendered.
   const contactSupportLink = $derived.by(() => {
     const words = escapeHtml(t('contestantApp.common.contactSupportLink'));
-    return effectiveAction === 'email'
+    return effectiveAction === 'form'
       ? `<button type="button" class="underline" ${OPEN_ATTRIBUTE}="">${words}</button>`
       : `<a href="${escapeHtml(helpLink)}" class="underline">${words}</a>`;
   });
@@ -137,14 +133,14 @@ None of its own: the support form it opens writes to `admin.email` only in its f
 {:else}
   <div {...concatClass(restProps, 'flex w-full flex-col items-center gap-md')}>
     {@render children?.()}
-    {#if effectiveAction === 'email'}
+    {#if effectiveAction === 'form'}
       <Button
         type="button"
         onclick={openForm}
         {variant}
         icon={buttonIcon}
         {...iconPosProps}
-        text={t('contestantApp.common.contactSupport')}
+        text={t('support.contactSupport')}
         data-testid="contestant-contact-support" />
     {:else}
       <Button
@@ -152,7 +148,7 @@ None of its own: the support form it opens writes to `admin.email` only in its f
         {variant}
         icon={buttonIcon}
         {...iconPosProps}
-        text={t('contestantApp.common.contactSupport')}
+        text={t('support.contactSupport')}
         data-testid="contestant-contact-support" />
     {/if}
   </div>

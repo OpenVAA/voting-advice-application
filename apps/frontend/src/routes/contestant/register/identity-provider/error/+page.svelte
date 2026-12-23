@@ -90,7 +90,7 @@ Shown when identification through the identity provider fails. It says which of 
 
   {#snippet primaryActions()}
     {#if data.errorClass === 'noRetry'}
-      <ContactSupport action="email" failure="identity-provider" variant="main" icon={null} />
+      <ContactSupport action="form" failure="identity-provider" variant="main" icon={null} />
       {#if data.providerOffered}
         <Button
           href={tryAgainHref}
@@ -112,7 +112,7 @@ Shown when identification through the identity provider fails. It says which of 
       {#if words.support}
         <ContactSupport
           sentence={words.support}
-          action="email"
+          action="form"
           failure="identity-provider"
           class="mt-lg"
           data-testid="contestant-identity-provider-error-support" />

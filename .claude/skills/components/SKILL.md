@@ -312,9 +312,9 @@ second form or a `mailto:` link:
 - **`SupportModal`** (same directory): the dialog the root layout mounts once, outside its error,
   loading and maintenance branches. On mount it registers its opener on the app context and withdraws
   it on unmount; each opening mounts a fresh form.
-- **`openSupport`** on the app context (and the voter, contestant and admin contexts that inherit it):
-  a writable rune handle, called `ctx.openSupport.current?.(input)` with a `SupportOpenInput`
-  (`apps/frontend/src/lib/support/openSupport.ts`: `failure`, `errorStatus`, `entity`, `replyEmail`). It is a stable
+- **`openSupportModal`** on the app context (and the voter, contestant and admin contexts that inherit it):
+  a writable rune handle, called `ctx.openSupportModal.current?.(input)` with a `SupportOpenInput`
+  (`apps/frontend/src/lib/support/supportOpenInput.ts`: `failure`, `errorStatus`, `entity`, `replyEmail`). It is a stable
   reference. `supportEntityOf(type, id)` in the same file turns route params or a query into the
   entity shape (served type and canonical uuid, else none); in the Contestant App the entity comes
   from the route's `entityType`/`entityId` or the Help page's query, never
@@ -326,8 +326,8 @@ second form or a `mailto:` link:
   a notice when the text was shortened. `textField` lets a caller keep its own editable field;
   `focusOnMount` (default `true`) is off where the block shows with the page.
 
-**No entry point builds a `mailto:` link.** `ContactSupport`'s email action, in both button and
-sentence mode, opens the support form (`openSupport`) with its `failure`; a sentence's control is a
+**No entry point builds a `mailto:` link.** `ContactSupport`'s `'form'` action, in both button and
+sentence mode, opens the support form (`openSupportModal`) with its `failure`, the code of the screen it was opened from; a sentence's control is a
 `<button type="button" data-support-open>` inside the sanitised sentence, caught by an attachment on
 the paragraph. The sign-in, forgot-password, password-reset, email-sent, read-failure and
 identity-provider error screens and the Voter App's menu open the form the same way. The only
@@ -441,7 +441,7 @@ narrows the `onNavigate` mock of `LogoutButton.svelte.test.ts` in the dynamic li
 no argument. It is a test-only change: no component, convention or count in this skill moves.
 
 **Reviewed 2026-12-18** (support tickets). Added § Support and feedback forms for the new
-`SupportForm`, `SupportModal` and `SendFallback` and the app context's `openSupport`. The other
+`SupportForm`, `SupportModal` and `SendFallback` and the app context's `openSupportModal`. The other
 components support touched (`ContactSupport`, `Feedback`, `FeedbackPopup`, `VoterNav`,
 `ForgotPasswordScreen`, `PasswordResetScreen`, `EmailSentPanel`, `ReadFailure`) changed behaviour,
 not their conventions; their entry points are listed in that section. Convention counts were not
@@ -466,3 +466,9 @@ back to the bundled OpenVAA logo, and `resolveStaticSettings` refuses `publisher
 `locales`, which `contexts/i18n/i18nContext.ts` takes from `getProjectLocales()`. Added the two lines
 under § Library Purpose. Both are behaviour changes, not convention changes: no convention or count
 in this file or in `context-reactivity.md` moved, and convention counts were not re-measured.
+
+**Reviewed 2026-12-23** (support opener names). § Support and feedback forms follows the tree: the app
+context's handle is `openSupportModal`, `ContactSupport`'s action that opens the form is `'form'`, and
+`SupportOpenInput` and `supportEntityOf` are in `apps/frontend/src/lib/support/supportOpenInput.ts`.
+`SupportFormProps` is built on `SupportOpenInput`. No convention or count in this file or in
+`context-reactivity.md` moved.

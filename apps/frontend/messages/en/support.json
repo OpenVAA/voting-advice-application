@@ -27,7 +27,7 @@
         "electionIds": "Elections",
         "constituencyIds": "Constituencies",
         "errorStatus": "Error code",
-        "failure": "Where it failed",
+        "failure": "Opened from",
         "clientErrors": "Error reports",
         "signedIn": "Signed in",
         "hasPassword": "Password set"

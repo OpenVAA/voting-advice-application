@@ -13,15 +13,14 @@ import type { RouteOptions } from '#lib/routes/index.ts';
 const SUPPORT_EMAIL = 'support@example.org';
 const ENTITY_ID = '00000000-0000-4000-8000-0000000000cc';
 
-const { app, openSupport } = vi.hoisted(() => ({
+const { app, openSupportModal } = vi.hoisted(() => ({
   app: { type: 'contestant' as 'contestant' | 'admin' },
-  openSupport: { fn: (() => undefined) as (input?: unknown) => void }
+  openSupportModal: { fn: (() => undefined) as (input?: unknown) => void }
 }));
 
 vi.mock('#lib/contexts/app/index.ts', () => {
   // The sentences the cases render, each with the placeholder the block fills. Every other key translates to itself.
   const sentences: Record<string, string> = {
-    'contestantApp.help.supportEmailSubject': 'Support Request: {appName}',
     'test.sentence': 'If the problem persists, {contactSupportLink}.',
     'test.hostile': '<img src="x" onerror="alert(1)">Ask {contactSupportLink}<script>alert(2)</script>'
   };
@@ -37,9 +36,9 @@ vi.mock('#lib/contexts/app/index.ts', () => {
           name in params ? String(params[name]) : match
         ),
       getRoute: { current: (options: RouteOptions) => buildRoute(options, { params: {} }) },
-      openSupport: {
+      openSupportModal: {
         get current() {
-          return openSupport.fn;
+          return openSupportModal.fn;
         }
       },
       appSettings: {
@@ -72,7 +71,7 @@ afterEach(() => {
 /** Replace the opener of the support dialog with a spy. */
 function spyOpen() {
   const spy = vi.fn();
-  openSupport.fn = spy;
+  openSupportModal.fn = spy;
   return spy;
 }
 
@@ -100,12 +99,12 @@ describe('ContactSupport', () => {
     expect(SUPPORT_ANCHOR).toBe('support');
     expect(button.getAttribute('href')).toBe('/contestant/help#support');
     expect(button.hasAttribute('target')).toBe(false);
-    expect(button.textContent).toContain('contestantApp.common.contactSupport');
+    expect(button.textContent).toContain('support.contactSupport');
   });
 
   it('opens the support form with the given failure when asked, and builds no email link', () => {
     const open = spyOpen();
-    const target = render({ action: 'email', failure: 'read-failure' });
+    const target = render({ action: 'form', failure: 'read-failure' });
 
     const buttons = target.querySelectorAll<HTMLElement>(BUTTON);
     expect(buttons).toHaveLength(1);
@@ -121,7 +120,7 @@ describe('ContactSupport', () => {
   it('hands over the entity the route names', () => {
     const open = spyOpen();
     page.params = { entityType: 'candidate', entityId: ENTITY_ID };
-    const target = render({ action: 'email' });
+    const target = render({ action: 'form' });
 
     target.querySelector<HTMLElement>(BUTTON)!.click();
     expect(open).toHaveBeenCalledWith({ entity: { type: 'candidate', id: ENTITY_ID } });
@@ -135,11 +134,11 @@ describe('ContactSupport', () => {
     const open = spyOpen();
     // An address the route matcher refuses is set here as the stub allows, to show the block checks it too.
     page.params = params as typeof page.params;
-    const target = render({ action: 'email' });
+    const target = render({ action: 'form' });
 
     target.querySelector<HTMLElement>(BUTTON)!.click();
     expect(open).toHaveBeenCalledOnce();
-    expect(open.mock.calls[0][0]).not.toHaveProperty('entity');
+    expect(open.mock.calls[0][0].entity).toBeUndefined();
   });
 
   it('carries the entity the route names into the link to the Help page', () => {
@@ -173,7 +172,7 @@ describe('ContactSupport', () => {
       expect(root.classList, cls).toContain(cls);
   });
 
-  it.each(['help', 'email'] as const)(
+  it.each(['help', 'form'] as const)(
     'leaves the icon where the button puts it when no position is given (%s)',
     (action) => {
       const target = render({ action });
@@ -184,7 +183,7 @@ describe('ContactSupport', () => {
     }
   );
 
-  it.each(['help', 'email'] as const)('puts the icon of its button where the caller asks (%s)', (action) => {
+  it.each(['help', 'form'] as const)('puts the icon of its button where the caller asks (%s)', (action) => {
     const target = render({ action, iconPos: 'left' });
 
     const buttons = target.querySelectorAll<HTMLElement>(BUTTON);
@@ -194,18 +193,18 @@ describe('ContactSupport', () => {
     expect(target.firstElementChild!.hasAttribute('iconpos')).toBe(false);
   });
 
-  it.each(['help', 'email'] as const)('gives its button its default icon when no icon is given (%s)', (action) => {
+  it.each(['help', 'form'] as const)('gives its button its default icon when no icon is given (%s)', (action) => {
     const target = render({ action });
 
     expect(target.querySelector(BUTTON)!.querySelectorAll('svg')).toHaveLength(1);
   });
 
-  it.each(['help', 'email'] as const)('gives its button no icon when the icon is null (%s)', (action) => {
+  it.each(['help', 'form'] as const)('gives its button no icon when the icon is null (%s)', (action) => {
     const target = render({ action, icon: null });
 
     const button = target.querySelector<HTMLElement>(BUTTON)!;
     expect(button.querySelectorAll('svg')).toHaveLength(0);
-    expect(button.textContent).toContain('contestantApp.common.contactSupport');
+    expect(button.textContent).toContain('support.contactSupport');
     expect(target.firstElementChild!.hasAttribute('icon')).toBe(false);
   });
 
@@ -227,7 +226,7 @@ describe('ContactSupport', () => {
       const open = spyOpen();
       const target = render({
         sentence: 'test.sentence',
-        action: 'email',
+        action: 'form',
         failure: 'email-sent',
         'data-testid': 'support-sentence'
       });
@@ -248,7 +247,7 @@ describe('ContactSupport', () => {
 
     it('opens nothing on a press of the sentence’s other words', () => {
       const open = spyOpen();
-      const target = render({ sentence: 'test.sentence', action: 'email', 'data-testid': 'support-sentence' });
+      const target = render({ sentence: 'test.sentence', action: 'form', 'data-testid': 'support-sentence' });
 
       one(target, SENTENCE).click();
       expect(open).not.toHaveBeenCalled();
@@ -276,7 +275,7 @@ describe('ContactSupport', () => {
 });
 
 describe('ContactSupport in the Admin App', () => {
-  it.each(['help', 'email'] as const)(
+  it.each(['help', 'form'] as const)(
     'opens the support form, with no entity even when the route names one, whatever the action (%s)',
     (action) => {
       app.type = 'admin';
@@ -290,7 +289,7 @@ describe('ContactSupport in the Admin App', () => {
       expect(target.querySelector('[href^="mailto:"]')).toBeNull();
       buttons[0].click();
       expect(open).toHaveBeenCalledWith({ failure: 'sign-in' });
-      expect(open.mock.calls[0][0]).not.toHaveProperty('entity');
+      expect(open.mock.calls[0][0].entity).toBeUndefined();
     }
   );
 

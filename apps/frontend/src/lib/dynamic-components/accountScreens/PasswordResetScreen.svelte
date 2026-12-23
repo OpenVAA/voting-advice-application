@@ -63,6 +63,6 @@
   {/snippet}
 
   {#snippet secondaryAction()}
-    <ContactSupport action="email" failure="password-reset" variant="normal" />
+    <ContactSupport action="form" failure="password-reset" variant="normal" />
   {/snippet}
 </PasswordSaveForm>

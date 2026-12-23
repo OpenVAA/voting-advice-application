@@ -24,10 +24,10 @@ import { page } from '$app/state';
 import type { AppCustomization } from '#lib/contexts/app/appCustomization.type.ts';
 import type { RouteOptions } from '#lib/routes/index.ts';
 
-const { goto, leaveByFullLoad, openSupport } = vi.hoisted(() => ({
+const { goto, leaveByFullLoad, openSupportModal } = vi.hoisted(() => ({
   goto: vi.fn(),
   leaveByFullLoad: vi.fn(),
-  openSupport: vi.fn()
+  openSupportModal: vi.fn()
 }));
 
 // The other members stay the resolvable stubs: components the page reaches import them too.
@@ -80,7 +80,7 @@ vi.mock('#lib/contexts/app/index.ts', () => ({
     appCustomization: { current: {} },
     appType: { current: 'contestant' },
     getRoute: { current: (options: RouteOptions) => buildRoute(options, { params: {} }) },
-    openSupport: { current: openSupport }
+    openSupportModal: { current: openSupportModal }
   })
 }));
 
@@ -676,8 +676,8 @@ describe('contact support', () => {
     expect(one(target, HELP).compareDocumentPosition(support) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
 
     support.click();
-    expect(openSupport).toHaveBeenCalledOnce();
-    expect(openSupport).toHaveBeenCalledWith({ failure: 'sign-in' });
+    expect(openSupportModal).toHaveBeenCalledOnce();
+    expect(openSupportModal).toHaveBeenCalledWith({ failure: 'sign-in' });
     expect(goto).not.toHaveBeenCalled();
   });
 });

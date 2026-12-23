@@ -1417,7 +1417,7 @@ describe('profile page — the note while answers are locked', () => {
     const text = note!.textContent ?? '';
     expect(text.indexOf(LOCKED_SENTENCE)).toBeGreaterThanOrEqual(0);
     expect(text.indexOf(LOCKED_SENTENCE)).toBeLessThan(text.indexOf(HIDDEN_SENTENCE));
-    expect(text.indexOf(HIDDEN_SENTENCE)).toBeLessThan(text.indexOf('contestantApp.common.contactSupport'));
+    expect(text.indexOf(HIDDEN_SENTENCE)).toBeLessThan(text.indexOf('support.contactSupport'));
     expect(target.querySelectorAll(SUPPORT_BUTTON)).toHaveLength(1);
   });
 

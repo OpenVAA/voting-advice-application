@@ -206,7 +206,7 @@ The Contestant App's entry screen. It offers the ways into the app and holds no 
           data-testid="login-voter-app-link" />
       {/if}
     </div>
-    <ContactSupport action="email" failure="sign-in" variant="normal" class="mt-md" />
+    <ContactSupport action="form" failure="sign-in" variant="normal" class="mt-md" />
     <Footer />
   {/snippet}
 </MainContent>

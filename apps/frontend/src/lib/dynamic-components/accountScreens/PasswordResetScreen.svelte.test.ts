@@ -10,7 +10,7 @@ import type { DataApiActionResult } from '#lib/api/base/actionResult.type.ts';
 const fakes = vi.hoisted(() => ({
   t: (key: string): string => key,
   goto: vi.fn(),
-  openSupport: vi.fn(),
+  openSupportModal: vi.fn(),
   appType: 'admin' as 'admin' | 'contestant'
 }));
 
@@ -29,7 +29,7 @@ vi.mock('#lib/contexts/app/index.ts', () => ({
         return fakes.appType;
       }
     },
-    openSupport: { current: fakes.openSupport },
+    openSupportModal: { current: fakes.openSupportModal },
     appSettings: { admin: { email: 'support@example.test' } },
     getRoute: { current: (route: string) => `/route/${route}` }
   })
@@ -72,7 +72,7 @@ afterEach(() => {
   for (const fn of teardown) fn();
   teardown = [];
   fakes.goto.mockReset();
-  fakes.openSupport.mockReset();
+  fakes.openSupportModal.mockReset();
   fakes.appType = 'admin';
   document.body.innerHTML = '';
 });
@@ -149,8 +149,8 @@ describe('PasswordResetScreen', () => {
       expect(support[0].hasAttribute('href')).toBe(false);
       expect(target.querySelector('[href^="mailto:"], [href*="#support"]')).toBeNull();
       support[0].click();
-      expect(fakes.openSupport).toHaveBeenCalledOnce();
-      expect(fakes.openSupport).toHaveBeenCalledWith({ failure: 'password-reset' });
+      expect(fakes.openSupportModal).toHaveBeenCalledOnce();
+      expect(fakes.openSupportModal).toHaveBeenCalledWith({ failure: 'password-reset' });
     }
   );
 });

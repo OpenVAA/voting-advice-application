@@ -88,7 +88,7 @@ Accesses `ContestantContext`.
     icon={null}
     text={t('contestantApp.error.readFailed.tryAgain')}
     data-testid="contestant-read-failure-try-again" />
-  <ContactSupport action="email" failure="read-failure" variant="normal" />
+  <ContactSupport action="form" failure="read-failure" variant="normal" />
   {#if !contestantCtx.actAs}
     <LogoutButton {logout} warning={logoutWarning} data-testid="contestant-read-failure-logout" />
   {/if}

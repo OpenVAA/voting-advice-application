@@ -40,8 +40,8 @@ The Contact support item opens the support dialog, and is shown while the root l
 
   // The reactive context getters (constituenciesSelectable, electionsSelectable, resultsAvailable, selectedElections, selectedConstituencies) are read via voterCtx.X.
   const voterCtx = getVoterContext();
-  // `appSettings` is a bare reactive accessor — read via voterCtx.X / $derived, never destructure (destructuring captures the mount-time snapshot and freezes when mergeAppSettings returns a new object). Stable members (getRoute, openFeedbackModal, openSupport, resetVoterData, surveyLink, t) destructure safely.
-  const { getRoute, openFeedbackModal, openSupport, resetVoterData, surveyLink, t } = voterCtx;
+  // `appSettings` is a bare reactive accessor — read via voterCtx.X / $derived, never destructure (destructuring captures the mount-time snapshot and freezes when mergeAppSettings returns a new object). Stable members (getRoute, openFeedbackModal, openSupportModal, resetVoterData, surveyLink, t) destructure safely.
+  const { getRoute, openFeedbackModal, openSupportModal, resetVoterData, surveyLink, t } = voterCtx;
   const appSettings = $derived(voterCtx.appSettings);
   const elections = $derived(voterCtx.selectedElections);
   const constituencies = $derived(voterCtx.selectedConstituencies);
@@ -96,7 +96,7 @@ The Contact support item opens the support dialog, and is shown while the root l
     {/if}
     <NavItem href={getRoute.current('Privacy')} icon="privacy" text={t('privacy.title')} />
   </NavGroup>
-  {#if appSettings.survey?.showIn?.includes('navigation') || openFeedbackModal.current || openSupport.current}
+  {#if appSettings.survey?.showIn?.includes('navigation') || openFeedbackModal.current || openSupportModal.current}
     <NavGroup>
       {#if appSettings.survey?.showIn?.includes('navigation')}
         <NavItem href={surveyLink.current} target="_blank" icon="research" text={t('dynamic.survey.button')} />
@@ -104,8 +104,8 @@ The Contact support item opens the support dialog, and is shown while the root l
       {#if openFeedbackModal.current}
         <NavItem onclick={openFeedbackModal.current} icon="feedback" text={t('feedback.send')} />
       {/if}
-      {#if openSupport.current}
-        <NavItem onclick={() => openSupport.current?.()} icon="help" text={t('support.contactSupport')} />
+      {#if openSupportModal.current}
+        <NavItem onclick={() => openSupportModal.current?.()} icon="help" text={t('support.contactSupport')} />
       {/if}
     </NavGroup>
   {/if}

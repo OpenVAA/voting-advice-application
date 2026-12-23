@@ -19,7 +19,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { RESEND_WAIT_SECONDS } from '#lib/auth/entryFlow/index.ts';
 import type { Component } from 'svelte';
 
-const { openSupport } = vi.hoisted(() => ({ openSupport: { calls: new Array<unknown>() } }));
+const { openSupportModal } = vi.hoisted(() => ({ openSupportModal: { calls: new Array<unknown>() } }));
 
 const { fakeT } = vi.hoisted(() => {
   /** The first sentences that name an address, as the fake `t` writes them: their key, then the address in bold, as their translations hold it. */
@@ -48,7 +48,7 @@ vi.mock('#lib/contexts/component/index.ts', () => ({
 vi.mock('#lib/contexts/app/index.ts', () => ({
   getAppContext: () => ({
     appType: { current: 'contestant' },
-    openSupport: { current: (input: unknown) => openSupport.calls.push(input) },
+    openSupportModal: { current: (input: unknown) => openSupportModal.calls.push(input) },
     t: fakeT,
     getRoute: { current: (route: string) => `/route/${route}` },
     appSettings: {
@@ -403,7 +403,7 @@ describe('EmailSentPanel — the sentences', () => {
 
 describe('EmailSentPanel — support and Send again', () => {
   it('holds the support sentence after the hints, with a control inside it that opens the support form with the email-sent failure', () => {
-    openSupport.calls = [];
+    openSupportModal.calls = [];
     const target = render(EmailSentPanel, { wording: 'signIn', email: 'someone@example.org', askedAgain: true });
 
     const sentence = target.querySelector<HTMLElement>(SUPPORT_SENTENCE);
@@ -416,7 +416,7 @@ describe('EmailSentPanel — support and Send again', () => {
     expect(controls).toHaveLength(1);
     expect(controls[0].getAttribute('type')).toBe('button');
     controls[0].click();
-    expect(openSupport.calls).toEqual([{ failure: 'email-sent' }]);
+    expect(openSupportModal.calls).toEqual([{ failure: 'email-sent' }]);
     expect(follows(target.querySelector(ASKED_AGAIN), sentence)).toBe(true);
     expect(target.querySelector('[data-testid="contestant-contact-support"]')).toBeNull();
   });

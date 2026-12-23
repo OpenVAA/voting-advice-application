@@ -16,7 +16,7 @@ function t(key: string, params?: Record<string, unknown>): string {
 }
 
 /** The opener of the support dialog, a writable handle as the app context holds it. */
-const openSupport = {
+const openSupportModal = {
   value: undefined as ((input?: unknown) => void) | undefined,
   get current() {
     return this.value;
@@ -29,7 +29,7 @@ const openSupport = {
 const context = {
   t,
   appType: { current: 'admin' },
-  openSupport,
+  openSupportModal,
   getRoute: { current: () => '/admin/login' },
   appSettings: { projectClosed: false },
   darkMode: false,
@@ -101,7 +101,7 @@ afterEach(() => {
   for (const fn of teardown.reverse()) fn();
   teardown = [];
   mocks.submit = undefined;
-  openSupport.value = undefined;
+  openSupportModal.value = undefined;
   delete document.body.dataset.projectId;
   sessionStorage.clear();
 });
@@ -180,7 +180,7 @@ describe('the admin login page message', () => {
 describe('the admin login page’s support', () => {
   it('offers a button below the form that opens the support form with the sign-in failure', () => {
     const open = vi.fn();
-    openSupport.value = open;
+    openSupportModal.value = open;
     const target = render();
 
     const support = target.querySelector<HTMLElement>('[data-testid="contestant-contact-support"]')!;

@@ -3,7 +3,7 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import { supportEntityOf } from './openSupport';
+import { supportEntityOf } from './supportOpenInput';
 
 const ID = '00000000-0000-4000-8000-0000000000cc';
 

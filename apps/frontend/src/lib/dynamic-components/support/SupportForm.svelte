@@ -10,7 +10,7 @@ Accesses `AppContext` (the app, the locale, the contact) and the support writer.
 ### Properties
 
 - `errorStatus`: The status of the error page the form is on. Sent in the context.
-- `failure`: The failing screen the form was opened from. Sent in the context.
+- `failure`: The screen the form was opened from. Sent in the context.
 - `entity`: The entity the request is about, sent as given. Default: none
 - `replyEmail`: An address to prefill the reply field with. Default: the signed-in user's address, when the page knows it
 - `onClose`: Called when the user presses Close in the dialog variant.

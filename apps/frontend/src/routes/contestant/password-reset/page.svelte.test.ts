@@ -221,7 +221,7 @@ describe('the frame', () => {
     const target = render();
     const support = one(target, SUPPORT);
     expect(support.closest('section')?.getAttribute('aria-label')).toBe('common.primaryActions');
-    expect(support.textContent?.trim()).toBe('contestantApp.common.contactSupport');
+    expect(support.textContent?.trim()).toBe('support.contactSupport');
     expect(support.className).not.toContain('btn-base-300');
   });
 });
