@@ -317,16 +317,18 @@ export function createContestantEntityPages(page: Page, admin: SupabaseAdminClie
     },
 
     /**
-     * Click the home's profile entry, as `clickHomeProfileEntry` does, and wait until the refresh of the entity's data that follows the move to another section has been answered.
+     * Click the home's profile entry, as `clickHomeProfileEntry` does, and wait until the server has answered the refresh of the entity's data that follows the move to another section.
      *
      * A step that ends the session on the server needs this: a refresh the server answers after the session has ended leads the page to the login screen.
+     *
+     * The wait ends when the response arrives and not when its body has: the loads the refresh runs return no promise, so the server has decided the whole answer before it sends the headers. `Response.finished()` is no substitute, because it never settles, not even with an error, for a request that fails after its headers have arrived.
      */
     async clickHomeProfileEntryAndSettle(): Promise<void> {
       const refreshed = page.waitForResponse((response) => isProfileRefresh(response.url()), {
         timeout: TIMEOUTS.slowPage
       });
       await this.clickHomeProfileEntry();
-      await (await refreshed).finished();
+      await refreshed;
     },
 
     /**
