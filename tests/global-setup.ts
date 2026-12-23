@@ -3,7 +3,7 @@ import { staticSettings } from '@openvaa/app-shared';
 import path from 'path';
 import { assertServedApp } from './tests/support/preflight';
 import { assertServedProject, assertServedProjectByHost } from './tests/support/servedProject';
-import { centralOriginFromEnv, runOriginFromEnv } from './tests/utils/runOrigin';
+import { centralOriginFromEnv, frontendHostMode, runOriginFromEnv } from './tests/utils/runOrigin';
 import { awaitServedLocales } from './tests/utils/servedLocales';
 import { resolveE2eProjectId, SupabaseAdminClient } from './tests/utils/supabaseAdminClient';
 import { supabasePublishableKey } from './tests/utils/supabasePublishableKey';
@@ -20,7 +20,7 @@ import type { FullConfig } from '@playwright/test';
  *
  * There is no bypass here by design: no environment variable skips the gate and there is no CI early return. `FRONTEND_PORT` is the legitimate escape hatch — it points the suite at the operator's OWN server on another port, which the gate then verifies rather than trusts.
  *
- * In a run that serves the frontend in host mode (`E2E_FRONTEND_HOST_MODE`), the served-project gate is `assertServedProjectByHost`, which also proves that the host decides the project; this file supplies its reads of the server and the database.
+ * In a run that serves the frontend in host mode (`PLAYWRIGHT_FRONTEND_HOST_MODE`), the served-project gate is `assertServedProjectByHost`, which also proves that the host decides the project; this file supplies its reads of the server and the database.
  */
 export default async function globalSetup(config: FullConfig): Promise<void> {
   // READ the target; never recompute it. A second copy of the `use.baseURL` expression in playwright.config.ts is a second thing that can drift, and drift is the bug class this gate exists to eliminate. The fallback is the same `runOriginFromEnv()` call only so the preflight can never probe the literal string `undefined`; today all projects inherit the single top-level `baseURL`.
@@ -33,8 +33,8 @@ export default async function globalSetup(config: FullConfig): Promise<void> {
   // 120s in CI is exactly the budget the CI wait loop already granted (60 x 2s), so replacing that loop with this gate is strictly an improvement rather than a tolerance change smuggled into an integrity gate. It is NOT derived from observed CI step timings: the newest workflow run available when this was written was over two weeks stale, and per-step timings that old are not a sound basis for a ceiling. 30s locally is ~6x the measured 5.2s cold start.
   const deadlineMs = process.env.CI ? 120_000 : 30_000;
 
-  if (process.env.E2E_FRONTEND_HOST_MODE) {
-    // The host-mode gate reads the database's mapping of the tenant host first, then runs the served-checkout check, then the project checks: a correct host-mode server answers 404 on a tenant host the database does not map, which the checkout check alone would report as a foreign server.
+  if (frontendHostMode()) {
+    // The frontend host-mode gate reads the database's mapping of the tenant host first, then runs the served-checkout check, then the project checks: a correct host-mode server answers 404 on a tenant host the database does not map, which the checkout check alone would report as a foreign server.
     await assertServedProjectByHost({
       baseURL,
       centralOrigin: centralOriginFromEnv(),

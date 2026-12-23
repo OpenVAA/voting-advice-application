@@ -1,7 +1,7 @@
 /**
  * The origin the run serves the application on: the one the Playwright configuration's `use.baseURL` names.
  *
- * In a run that serves the frontend in host mode (`E2E_FRONTEND_HOST_MODE`, which `tests/scripts/e2e-run.sh` sets under `PLAYWRIGHT_FRONTEND_HOST_MODE`), the application is served on the suite project's tenant host, `e2e.localhost`; otherwise on `localhost`.
+ * In a run that serves the frontend in host mode ({@link frontendHostMode}), the application is served on the suite project's tenant host, `e2e.localhost`; otherwise on `localhost`.
  *
  * @returns `http://<host>:<FRONTEND_PORT>` when `FRONTEND_PORT` is set and non-empty; otherwise `http://<host>:<5173 + 10 × N>`, where N is the checkout's stack slot from `OPENVAA_STACK_SLOT` (0 when unset or empty), the port the frontend dev server takes in that slot.
  */
@@ -18,8 +18,11 @@ export function centralOriginFromEnv(): string {
   return frontendHostMode() ? `http://admin.localhost:${frontendPort()}` : runOriginFromEnv();
 }
 
-function frontendHostMode(): boolean {
-  return !!process.env.E2E_FRONTEND_HOST_MODE;
+/**
+ * Whether the run serves the frontend in host mode: `PLAYWRIGHT_FRONTEND_HOST_MODE` is set to a non-empty value, as `tests/scripts/e2e-run.sh` reads it.
+ */
+export function frontendHostMode(): boolean {
+  return !!process.env.PLAYWRIGHT_FRONTEND_HOST_MODE;
 }
 
 function frontendPort(): string {

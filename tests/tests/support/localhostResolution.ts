@@ -7,7 +7,7 @@
  *
  * Node bundles its own copy of undici, and an `Agent` from the repository's hoisted `undici` package (another major version) is refused by Node's `fetch` (`invalid onRequestStart method`), so nothing here imports `undici`: the replacement dispatcher only delegates.
  *
- * WHO INSTALLS IT: `tests/playwright.config.ts`, at module load and only in a host-mode run (`PLAYWRIGHT_FRONTEND_HOST_MODE` or `E2E_FRONTEND_HOST_MODE`), so it runs in the runner and in every worker. Any other run leaves the global dispatcher alone.
+ * WHO INSTALLS IT: `tests/playwright.config.ts`, at module load and only in a frontend host-mode run (`PLAYWRIGHT_FRONTEND_HOST_MODE`), so it runs in the runner and in every worker. Any other run leaves the global dispatcher alone.
  *
  * Plain `http` (the dev server's scheme) is all it serves: a TLS request would name `localhost` as its server name.
  */

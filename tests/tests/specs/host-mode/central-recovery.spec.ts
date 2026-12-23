@@ -134,7 +134,7 @@ async function expectAdminHomeOnCentralHost(page: Page): Promise<void> {
 test('central recovery: the central host and the functions are served in host mode', async ({ page }) => {
   expect(
     new URL(runOriginFromEnv()).hostname,
-    'the runner names no tenant host: E2E_FRONTEND_HOST_MODE is unset, so the wrapper did not run with PLAYWRIGHT_FRONTEND_HOST_MODE'
+    'the runner names no tenant host: PLAYWRIGHT_FRONTEND_HOST_MODE is unset, so the frontend is not served in host mode'
   ).toBe('e2e.localhost');
   expect(new URL(centralOrigin).hostname, 'the runner names no central host').toBe('admin.localhost');
 

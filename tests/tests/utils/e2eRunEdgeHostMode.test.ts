@@ -1,7 +1,7 @@
 /**
  * Unit tests for the `PLAYWRIGHT_EDGE_HOST_MODE` opt-in of `tests/scripts/e2e-run.sh`.
  *
- * The opt-in run mails links on `http://<label>.localhost:5173` and `http://admin.localhost:5173`, which the local redirect entries of `config.toml` admit on port 5173 only. On any other frontend port the wrapper refuses the run as a usage error before it touches anything: no run directory, no stack, no dev server. The refusal of the opt-in without `--project` is the Playwright config's.
+ * The opt-in run mails links on `http://<label>.localhost:5173` and `http://admin.localhost:5173`, which the local redirect entries of `config.toml` admit on port 5173 only. On any other frontend port the wrapper refuses the run as a usage error before it touches anything: no run directory, no stack, no dev server. The refusal of the opt-in without `--project` is tested in `e2eRunOptInProject.test.ts`.
  *
  * Run: yarn test:unit:tests e2eRunEdgeHostMode
  */

@@ -9,7 +9,7 @@
 #   - tests/scripts/e2e-run.sh --run-dir tests/e2e-runs/run-01 --project perm-locale-subset --no-deps
 #   - FRONTEND_PORT=5273 tests/scripts/e2e-run.sh --run-dir tests/e2e-runs/run-01
 #   - FRONTEND_PORT=5173 PLAYWRIGHT_EDGE_HOST_MODE=1 tests/scripts/e2e-run.sh --run-dir tests/e2e-runs/run-01 --no-db-reset --no-watch --project edge-host-mode
-#   - FRONTEND_PORT=5173 PLAYWRIGHT_FRONTEND_HOST_MODE=1 tests/scripts/e2e-run.sh --run-dir tests/e2e-runs/run-01 --no-db-reset --no-watch --project <a host-mode project>
+#   - FRONTEND_PORT=5173 PLAYWRIGHT_FRONTEND_HOST_MODE=1 tests/scripts/e2e-run.sh --run-dir tests/e2e-runs/run-01 --no-db-reset --no-watch --project central-bank-id
 #   - tests/scripts/e2e-run.sh --self-test
 #
 #   --run-dir <path>   REQUIRED. Where every artifact for this run lands. A relative path is resolved against the REPO ROOT, never against $PWD, so the script behaves identically from any working directory.
@@ -21,13 +21,13 @@
 #   --grep <pattern>   OPTIONAL. Passed to Playwright as --grep <pattern>, to run only the tests whose title matches. Recorded in env-posture.txt as grep.
 #   --no-restore       OPTIONAL. Skip the closing restore of the checkout's stack (`yarn db:stop`, then `yarn db:start`) that puts back the edge runtime the identity provider's function server replaced. Meant only for a run followed by stopping the stack, which discards the restore. The stack is left without its edge-runtime container, and a later wrapper run refuses such a stack with status 9 while preparing the identity provider, so before any other use of it run `yarn db:stop && yarn db:start`. restore.txt says the restore was skipped. Recorded in env-posture.txt as restore=skipped (restore=on without the flag).
 #   --workers <n>      OPTIONAL. A positive whole number, passed to Playwright as --workers=<n>, overriding the config's worker count. Recorded in env-posture.txt as workers_override.
-#   --no-deps          OPTIONAL, and only together with --project. Passed to Playwright as --no-deps, so the named project runs without the projects it depends on. For iterating on one terminal-node spec that seeds its own data; not evidence of a green suite, and never a plan's targeted run. Recorded in env-posture.txt as no_deps=1.
+#   --no-deps          OPTIONAL, and only together with --project. Passed to Playwright as --no-deps, so the named project runs without the projects it depends on. For iterating on one terminal-node spec that seeds its own data; not evidence of a green suite. Recorded in env-posture.txt as no_deps=1.
 #
-# PLAYWRIGHT_EDGE_HOST_MODE (environment, OPT-IN). Set, the run serves the Edge Functions in host mode: the Edge file also carries PROJECT_RESOLUTION=host, ADMIN_ORIGIN=http://admin.localhost:$FRONTEND_PORT and the template's MAIL_REPLY_TO line, and the Playwright config collects the `edge-host-mode` project, which it refuses to run without --project. The links of such a run start with http://<label>.localhost:5173 and http://admin.localhost:5173, which the local redirect entries admit on port 5173 only, so the wrapper refuses the variable with any other FRONTEND_PORT as a usage error, before anything is created or started. The opt-in run installs the test-only definer helper public.test_project_primary_host_set from apps/supabase/supabase/tests/fixtures/edge-host-mode.psql. The helpers of both host modes, this one and the frontend's below, are dropped together at the start of every run, in case an interrupted opt-in run left one, and in an opt-in run's teardown, before the stack is restored. Installs and drops write their output to host-mode-helpers.log. Recorded in env-posture.txt as edge_mode=host (edge_mode=single without the variable). The specs of every run receive the function server's log path in E2E_EDGE_LOG.
+# PLAYWRIGHT_EDGE_HOST_MODE (environment, OPT-IN). Set, the run serves the Edge Functions in host mode: the Edge file also carries PROJECT_RESOLUTION=host, ADMIN_ORIGIN=http://admin.localhost:$FRONTEND_PORT and the template's MAIL_REPLY_TO line, and the Playwright config collects the `edge-host-mode` project. `central-recovery`, `admin-across-hosts` and `two-project-isolation` need this variable together with PLAYWRIGHT_FRONTEND_HOST_MODE. The wrapper refuses the variable without --project as a usage error, before anything is created or started, and the config refuses it with a project that needs another set of variables. The links of such a run start with http://<label>.localhost:5173 and http://admin.localhost:5173, which the local redirect entries admit on port 5173 only, so the wrapper refuses the variable with any other FRONTEND_PORT as a usage error, before anything is created or started. The opt-in run installs the test-only definer helper public.test_project_primary_host_set from apps/supabase/supabase/tests/fixtures/edge-host-mode.psql. The helpers of both host modes, this one and the frontend's below, are dropped together at the start of every run, in case an interrupted opt-in run left one, and in an opt-in run's teardown, before the stack is restored. Installs and drops write their output to host-mode-helpers.log. Recorded in env-posture.txt as edge_mode=host (edge_mode=single without the variable). The specs of every run receive the function server's log path in E2E_EDGE_LOG.
 #
-# PLAYWRIGHT_DOWNSTREAM_FIXTURE (environment, OPT-IN). Set, the dev server is started with OPENVAA_INSTANCE_DIR naming tests/downstream-fixture/instance, so the app serves the in-repository downstream fixture as its overlay (its Admin page, navigation entry, project selection, messages and asset), and the Playwright config collects the opt-in project `downstream-fixture`, which it refuses to run without --project. Only the dev server's process gets the variable; without PLAYWRIGHT_DOWNSTREAM_FIXTURE the dev server is started with OPENVAA_INSTANCE_DIR unset, so it serves the repository's own instance/. Refused together with PLAYWRIGHT_EDGE_HOST_MODE as a usage error, before anything is created or started. Recorded in env-posture.txt as instance=fixture (instance=repo without the variable).
+# PLAYWRIGHT_DOWNSTREAM_FIXTURE (environment, OPT-IN). Set, the dev server is started with OPENVAA_INSTANCE_DIR naming tests/downstream-fixture/instance, so the app serves the in-repository downstream fixture as its overlay (its Admin page, navigation entry, project selection, messages and asset), and the Playwright config collects the opt-in project `downstream-fixture`. The wrapper refuses the variable without --project as a usage error, before anything is created or started, and the config refuses it with any other project. Only the dev server's process gets the variable; without PLAYWRIGHT_DOWNSTREAM_FIXTURE the dev server is started with OPENVAA_INSTANCE_DIR unset, so it serves the repository's own instance/. Refused together with either host-mode variable as a usage error, before anything is created or started. Recorded in env-posture.txt as instance=fixture (instance=repo without the variable).
 #
-# PLAYWRIGHT_FRONTEND_HOST_MODE (environment, OPT-IN). Set, the run serves the frontend in host mode on *.localhost:5173: the dev server is started with PROJECT_RESOLUTION=host and DEPLOYMENT_HOSTS=admin.localhost, so http://admin.localhost:5173 is the central host, and the mock issuer with MOCK_OIDC_REDIRECT_URIS=http://admin.localhost:5173/api/oidc/central-callback, the one callback it then accepts; without the variable the dev server is started with PROJECT_RESOLUTION and DEPLOYMENT_HOSTS unset. Before Playwright starts, and so before its preflight, the run installs the test-only definer helper public.test_project_subdomain_set from apps/supabase/supabase/tests/fixtures/frontend-host-mode.psql, records the deployment's tenant_zone in tenant-zone-before.txt (the literal NULL when it has none), sets it to localhost, ensures the suite project and maps e2e.localhost to it as its verified primary subdomain host. Playwright is started with E2E_FRONTEND_HOST_MODE=1 and with .localhost added to NO_PROXY and no_proxy. The teardown, before the stack is restored, deletes every subdomain host under localhost (the non-primary ones first, which the one-primary rule requires; a primary still refused because its project keeps a host of another kind is a warning naming the host and the project), puts the recorded tenant_zone back and drops the helper. Every run that finds tenant_zone = 'localhost' or a subdomain host under localhost at its start, left by an interrupted opt-in run, deletes those hosts and puts tenant_zone back to NULL, logging it. The steps on the hosts and the tenant_zone write their output to frontend-host-mode.log, the helper's to host-mode-helpers.log, and a failed step before Playwright ends the run with status 3. Refused as a usage error, before anything is created or started, with any FRONTEND_PORT other than 5173 and together with PLAYWRIGHT_DOWNSTREAM_FIXTURE; it may be combined with PLAYWRIGHT_EDGE_HOST_MODE. Recorded in env-posture.txt as frontend_mode=host (frontend_mode=single without the variable).
+# PLAYWRIGHT_FRONTEND_HOST_MODE (environment, OPT-IN). Set, the run serves the frontend in host mode on *.localhost:5173, for the opt-in projects `central-bank-id`, which needs this variable alone, and `central-recovery`, `admin-across-hosts` and `two-project-isolation`, which need PLAYWRIGHT_EDGE_HOST_MODE too: the dev server is started with PROJECT_RESOLUTION=host and DEPLOYMENT_HOSTS=admin.localhost, so http://admin.localhost:5173 is the central host, and the mock issuer with MOCK_OIDC_REDIRECT_URIS=http://admin.localhost:5173/api/oidc/central-callback, the one callback it then accepts; without the variable the dev server is started with PROJECT_RESOLUTION and DEPLOYMENT_HOSTS unset. Before Playwright starts, and so before its preflight, the run installs the test-only definer helper public.test_project_subdomain_set from apps/supabase/supabase/tests/fixtures/frontend-host-mode.psql, records the deployment's tenant_zone in tenant-zone-before.txt (the literal NULL when it has none), sets it to localhost, ensures the suite project and maps e2e.localhost to it as its verified primary subdomain host. Playwright is started with .localhost added to NO_PROXY and no_proxy. The teardown, before the stack is restored, deletes every subdomain host under localhost (the non-primary ones first, which the one-primary rule requires; a primary still refused because its project keeps a host of another kind is a warning naming the host and the project), puts the recorded tenant_zone back and drops the helper. Every run that finds tenant_zone = 'localhost' or a subdomain host under localhost at its start, left by an interrupted opt-in run, deletes those hosts and puts tenant_zone back to NULL, logging it. The steps on the hosts and the tenant_zone write their output to frontend-host-mode.log, the helper's to host-mode-helpers.log, and a failed step before Playwright ends the run with status 3. Refused as a usage error, before anything is created or started, without --project, with any FRONTEND_PORT other than 5173 and together with PLAYWRIGHT_DOWNSTREAM_FIXTURE; the config refuses it with a project that needs another set of variables; it may be combined with PLAYWRIGHT_EDGE_HOST_MODE. Recorded in env-posture.txt as frontend_mode=host (frontend_mode=single without the variable).
 #
 #   --self-test        Instead of an E2E run, exercise the host-suspend heartbeat on its own, in a scratch directory: it must stay silent on an awake host under CPU load, and under a hold shorter than its threshold, and it must end the run as void when it is held with SIGSTOP for longer than the threshold. Then the key server's bind decision: the loopback on macOS, the address a stubbed lookup answers on Linux, and a refusal on Linux when the lookup answers no address or the unspecified one. Needs no database, no dev server and no --run-dir. HEARTBEAT_SELF_TEST_AWAKE_S (default 15) is the length of the loaded leg and HEARTBEAT_SELF_TEST_BUSY_LOOPS (default: one per CPU) the number of busy loops it runs; the leg prints the distribution of the wake-up lateness it observed, which is the measurement the threshold rests on.
 #
@@ -63,7 +63,7 @@
 #   0    the run completed and Playwright reported success; under --self-test, every case passed.
 #   1    Playwright reported failures; under --self-test, a case failed.
 #   2    usage error.
-#   3    database preparation failed -- `yarn db:reset`, or `yarn db:start` under --no-db-reset, or clearing the support throttle windows, or installing the link-request witness, or dropping or installing the host-mode helpers.
+#   3    database preparation failed -- `yarn db:reset`, or `yarn db:start` under --no-db-reset, or, in any run, clearing the support throttle windows, installing the link-request witness, dropping the host-mode helpers, or reading or restoring the deployment's tenant_zone, or, in an opt-in host-mode run, installing its helper or (the frontend host mode) mapping e2e.localhost. The failing step's log in the run directory holds its output.
 #   4    the readiness poll timed out (or the secret key it needs, SUPABASE_SECRET_KEY, is unavailable).
 #   5    the dev server never started listening, or the port was already occupied before the spawn (this wrapper SPAWNS AND OWNS its server; adopting a foreign one is not evidence).
 #   6    the run produced one or more preflight failures, or produced no preflight SUCCESS line at all (an unconfirmed run is not evidence either way).
@@ -823,15 +823,28 @@ if [ "$NO_DEPS" = true ] && [ -z "$PROJECT" ]; then
   exit 2
 fi
 
-# The opt-in run's links are admitted by the local redirect entries on port 5173 only; refused before anything is created or started.
+# A mode variable makes the run serve what only its own opt-in projects expect; refused before anything is created or started.
+if [ -z "$PROJECT" ]; then
+  modes_set=""
+  if [ "$EDGE_HOST_MODE" = true ]; then modes_set="$modes_set PLAYWRIGHT_EDGE_HOST_MODE"; fi
+  if [ "$FRONTEND_HOST_MODE" = true ]; then modes_set="$modes_set PLAYWRIGHT_FRONTEND_HOST_MODE"; fi
+  if [ "$DOWNSTREAM_FIXTURE" = true ]; then modes_set="$modes_set PLAYWRIGHT_DOWNSTREAM_FIXTURE"; fi
+  if [ -n "$modes_set" ]; then
+    echo "e2e-run.sh: --project <name> is needed with the opt-in variables set:$modes_set" >&2
+    usage >&2
+    exit 2
+  fi
+fi
+
+# The Edge host-mode run's links are admitted by the local redirect entries on port 5173 only; refused before anything is created or started.
 if [ "$EDGE_HOST_MODE" = true ] && [ "$FRONTEND_PORT" != 5173 ]; then
   echo "e2e-run.sh: PLAYWRIGHT_EDGE_HOST_MODE needs FRONTEND_PORT=5173, not FRONTEND_PORT=$FRONTEND_PORT: the host-mode links start with http://<label>.localhost:5173, which the local redirect entries admit on port 5173 only" >&2
   exit 2
 fi
 
-# The two opt-in runs are each a single-project run of their own and are never combined; refused before anything is created or started.
+# The downstream fixture's run is a single-project run of its own and is never combined with the Edge Functions in host mode; refused before anything is created or started.
 if [ "$DOWNSTREAM_FIXTURE" = true ] && [ "$EDGE_HOST_MODE" = true ]; then
-  echo "e2e-run.sh: PLAYWRIGHT_DOWNSTREAM_FIXTURE and PLAYWRIGHT_EDGE_HOST_MODE cannot be set together: each opt-in run is its own single-project run" >&2
+  echo "e2e-run.sh: PLAYWRIGHT_DOWNSTREAM_FIXTURE and PLAYWRIGHT_EDGE_HOST_MODE cannot be set together: the downstream fixture's run is its own single-project run" >&2
   exit 2
 fi
 
@@ -1062,7 +1075,7 @@ Server((options.bind, options.port), functools.partial(Handler, directory=option
   set -m
   (
     cd "$REPO_ROOT" || exit 1
-    # The host-mode run's provider registers the central callback alone, so a tenant's own callback is refused at authorize.
+    # The frontend host-mode run's provider registers the central callback alone, so a tenant's own callback is refused at authorize.
     if [ "$FRONTEND_HOST_MODE" = true ]; then
       export MOCK_OIDC_REDIRECT_URIS="http://admin.localhost:$FRONTEND_PORT/api/oidc/central-callback"
     else
@@ -1579,10 +1592,10 @@ leftover="$(database_psql -At -c "SELECT (s.tenant_zone IS NOT DISTINCT FROM 'lo
 if [ "$leftover" = t ]; then
   echo "leftover at start: $(date -u +%FT%TZ)" >> "$FRONTEND_LOG"
   if ! frontend_hosts_delete || ! database_psql -c "UPDATE private.deployment_settings SET tenant_zone = NULL WHERE tenant_zone = 'localhost'" >> "$FRONTEND_LOG" 2>&1; then
-    echo "e2e-run.sh: FATAL -- restoring a tenant_zone left by an earlier host-mode run failed; see $FRONTEND_LOG" >&2
+    echo "e2e-run.sh: FATAL -- restoring a tenant_zone left by an earlier frontend host-mode run failed; see $FRONTEND_LOG" >&2
     exit 3
   fi
-  echo "e2e-run.sh: restored a tenant_zone left by an earlier host-mode run" | tee -a "$FRONTEND_LOG"
+  echo "e2e-run.sh: restored a tenant_zone left by an earlier frontend host-mode run" | tee -a "$FRONTEND_LOG"
 fi
 
 # --- 5. readiness poll (NOT a status check) -------------------------------------------
@@ -1777,10 +1790,7 @@ set -m
   . "$IDP_DIR/playwright.env"
   # Under the frontend host mode the suite's own requests to *.localhost must not go through a proxy.
   if [ "$FRONTEND_HOST_MODE" = true ]; then
-    export E2E_FRONTEND_HOST_MODE=1
     export NO_PROXY="${NO_PROXY:+$NO_PROXY,}.localhost" no_proxy="${no_proxy:+$no_proxy,}.localhost"
-  else
-    unset E2E_FRONTEND_HOST_MODE
   fi
   cd "$REPO_ROOT" &&
     PLAYWRIGHT_JSON_OUTPUT_FILE="$RUN_DIR/results.json" \

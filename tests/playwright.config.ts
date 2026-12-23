@@ -9,7 +9,7 @@ import { installLocalhostResolution } from './tests/support/localhostResolution'
 import { MULTI_ENTITY_STORAGE_STATE, TERMS_PENDING_STORAGE_STATE } from './tests/utils/testCredentials';
 // The runner loads this configuration before it starts a worker, so the run tag this import writes to the environment is the one every worker inherits.
 import './tests/utils/runAddressTag';
-import { runOriginFromEnv } from './tests/utils/runOrigin';
+import { frontendHostMode, runOriginFromEnv } from './tests/utils/runOrigin';
 import { TESTS_DIR } from './tests/utils/testsDir';
 
 dotenv.config();
@@ -1245,129 +1245,111 @@ if (process.env.PLAYWRIGHT_ANALYTICS_STANDALONE && process.env.TEST_WORKER_INDEX
   }
 }
 
+/** The variables that put the wrapper's run into a mode of its own, which the default run's projects do not expect. */
+const MODE_VARIABLES = [
+  'PLAYWRIGHT_EDGE_HOST_MODE',
+  'PLAYWRIGHT_DOWNSTREAM_FIXTURE',
+  'PLAYWRIGHT_FRONTEND_HOST_MODE'
+] as const;
+
 /**
- * EDGE-HOST-MODE GUARD.
- *
- * `PLAYWRIGHT_EDGE_HOST_MODE` makes the wrapper serve the Edge Functions in host mode, where they refuse the project every other spec drives. So when it is set, the command line must name its projects, and none of them by a wildcard; otherwise the run stops here, before any spec, by name. In the runner only, as for the guard above.
+ * The opt-in projects that need a mode, each with the exact list of mode variables it needs. A project is collected, and may be named, only when the variables set are its own list.
  */
-if (process.env.PLAYWRIGHT_EDGE_HOST_MODE && process.env.TEST_WORKER_INDEX === undefined) {
+const OPT_IN_PROJECT_MODES: Record<string, ReadonlyArray<(typeof MODE_VARIABLES)[number]>> = {
+  'edge-host-mode': ['PLAYWRIGHT_EDGE_HOST_MODE'],
+  'downstream-fixture': ['PLAYWRIGHT_DOWNSTREAM_FIXTURE'],
+  'central-bank-id': ['PLAYWRIGHT_FRONTEND_HOST_MODE'],
+  'central-recovery': ['PLAYWRIGHT_EDGE_HOST_MODE', 'PLAYWRIGHT_FRONTEND_HOST_MODE'],
+  'admin-across-hosts': ['PLAYWRIGHT_EDGE_HOST_MODE', 'PLAYWRIGHT_FRONTEND_HOST_MODE'],
+  'two-project-isolation': ['PLAYWRIGHT_EDGE_HOST_MODE', 'PLAYWRIGHT_FRONTEND_HOST_MODE']
+};
+
+const MODES_SET = MODE_VARIABLES.filter((variable) => process.env[variable]);
+
+/**
+ * Whether a project is an opt-in one whose list of mode variables equals the variables set.
+ */
+function needsModesSet(name: string): boolean {
+  const needed = OPT_IN_PROJECT_MODES[name];
+  return needed?.length === MODES_SET.length && MODES_SET.every((variable) => needed.includes(variable));
+}
+
+/**
+ * OPT-IN MODE GUARD.
+ *
+ * Each mode variable makes the wrapper serve something no project of the default run expects: the Edge Functions in host mode, where they refuse the project every other spec drives; the in-repository downstream fixture as the app's overlay; or the frontend in host mode on `*.localhost`. So when one is set, the command line must name its projects, and each must need exactly the variables set; otherwise the run stops here, before any spec, by name. In the runner only, as for the guard above.
+ */
+if (MODES_SET.length > 0 && process.env.TEST_WORKER_INDEX === undefined) {
   const projects = projectArguments(process.argv);
-  if (projects.length === 0 || projects.some((name) => name.includes('*'))) {
+  const refusals = projects
+    .filter((name) => !needsModesSet(name))
+    .map((name) => `\`${name}\` needs ${OPT_IN_PROJECT_MODES[name]?.join(' and ') ?? 'none of the mode variables'}`);
+  if (projects.length === 0) refusals.push('the command line names no --project');
+  if (refusals.length > 0) {
+    const allowed = Object.keys(OPT_IN_PROJECT_MODES).filter(needsModesSet);
     throw new Error(
-      'PLAYWRIGHT_EDGE_HOST_MODE is set, but the command line does not name its projects ' +
-        `(--project: [${projects.join(', ')}]). With it the Edge Functions run in host mode and refuse the ` +
-        'project every other spec drives, so it may run only as `--project edge-host-mode`, `--project central-recovery`, ' +
-        '`--project admin-across-hosts` or `--project two-project-isolation`. Unset the variable for any other run.'
+      `${MODES_SET.join(' and ')} set, but ${refusals.join('; ')}. ` +
+        (allowed.length > 0
+          ? `With exactly these variables only these projects may run, named with --project: ${allowed.join(', ')}. `
+          : 'No project needs exactly these variables. ') +
+        'Unset the variables for any other run.'
     );
   }
 }
 
-// edge-host-mode — OPT-IN (PLAYWRIGHT_EDGE_HOST_MODE), and refused without `--project` by the guard above. API-only, no dependency, no stored session. It needs the Edge Functions in host mode, which the wrapper serves only under the same variable and which no other project of any run expects. Its first test checks the mode by the functions' own answers and fails by name without it.
-const EDGE_HOST_MODE_PROJECTS: Array<Project> = process.env.PLAYWRIGHT_EDGE_HOST_MODE
-  ? [
-      {
-        name: 'edge-host-mode',
-        testDir: './tests/specs/ops',
-        testMatch: /edge-host-mode\.spec\.ts$/,
-        fullyParallel: false
-      }
-    ]
-  : [];
+// edge-host-mode — OPT-IN (PLAYWRIGHT_EDGE_HOST_MODE). API-only, no dependency, no stored session. It needs the Edge Functions in host mode, which the wrapper serves only under the same variable and which no project of the default run expects. Its first test checks the mode by the functions' own answers and fails by name without it.
+const EDGE_HOST_MODE_PROJECT: Project = {
+  name: 'edge-host-mode',
+  testDir: './tests/specs/ops',
+  testMatch: /edge-host-mode\.spec\.ts$/,
+  fullyParallel: false
+};
+
+// downstream-fixture — OPT-IN (PLAYWRIGHT_DOWNSTREAM_FIXTURE). A canonical project the default run never collects, since the overlay it needs is served only under the same variable; it has a row in the tests README's Opt-in table. It drives the downstream fixture's Admin page as an admin of its own, so it depends on `data-setup-base` alone and starts with an empty stored session. Its first test fails by name when the served app does not carry the fixture.
+const DOWNSTREAM_FIXTURE_PROJECT: Project = {
+  name: 'downstream-fixture',
+  testDir: './tests/specs/admin',
+  testMatch: /downstream-fixture\.spec\.ts$/,
+  fullyParallel: false,
+  use: { ...devices['Desktop Chrome'], storageState: { cookies: [], origins: [] } },
+  dependencies: ['data-setup-base']
+};
+
+// In a frontend host-mode run Node's fetch must reach `e2e.localhost` and `admin.localhost` as the browser does: the preflight in global setup and the setup projects call them. This file loads in the runner and in every worker, so each process installs it.
+if (frontendHostMode()) installLocalhostResolution();
 
 /**
- * DOWNSTREAM-FIXTURE GUARD.
- *
- * `PLAYWRIGHT_DOWNSTREAM_FIXTURE` makes the wrapper serve the in-repository downstream fixture as the app's overlay, which adds an Admin navigation entry, a project selection and messages no other spec expects. So when it is set, the command line must name its projects, and none of them by a wildcard; otherwise the run stops here, before any spec, by name. In the runner only, as for the guards above.
+ * A project of the frontend in host mode: the spec of the same name under `specs/host-mode`, run by one worker with an empty stored session.
  */
-if (process.env.PLAYWRIGHT_DOWNSTREAM_FIXTURE && process.env.TEST_WORKER_INDEX === undefined) {
-  const projects = projectArguments(process.argv);
-  if (projects.length === 0 || projects.some((name) => name.includes('*'))) {
-    throw new Error(
-      'PLAYWRIGHT_DOWNSTREAM_FIXTURE is set, but the command line does not name its projects ' +
-        `(--project: [${projects.join(', ')}]). With it the app serves the downstream fixture as its overlay, ` +
-        'which no other spec expects, so it may run only as `--project downstream-fixture`. Unset the variable for any other run.'
-    );
-  }
+function hostModeProject(
+  name: string,
+  { ignoreHTTPSErrors = false, dependencies = ['data-setup-base'] } = {}
+): Project {
+  return {
+    name,
+    testDir: './tests/specs/host-mode',
+    testMatch: fileMatch(`${name}.spec.ts`),
+    fullyParallel: false,
+    workers: 1,
+    use: { ...devices['Desktop Chrome'], storageState: { cookies: [], origins: [] }, ignoreHTTPSErrors },
+    dependencies
+  };
 }
 
-// downstream-fixture — OPT-IN (PLAYWRIGHT_DOWNSTREAM_FIXTURE), and refused without `--project` by the guard above. A canonical project the default run never collects, since the overlay it needs is served only under the same variable; it has a row in the tests README's Opt-in table and no key in the expected-count file. It drives the downstream fixture's Admin page as an admin of its own, so it depends on `data-setup-base` alone and starts with an empty stored session. Its first test fails by name when the served app does not carry the fixture.
-const DOWNSTREAM_FIXTURE_PROJECTS: Array<Project> = process.env.PLAYWRIGHT_DOWNSTREAM_FIXTURE
-  ? [
-      {
-        name: 'downstream-fixture',
-        testDir: './tests/specs/admin',
-        testMatch: /downstream-fixture\.spec\.ts$/,
-        fullyParallel: false,
-        use: { ...devices['Desktop Chrome'], storageState: { cookies: [], origins: [] } },
-        dependencies: ['data-setup-base']
-      }
-    ]
-  : [];
+// central-bank-id, central-recovery, admin-across-hosts, two-project-isolation — OPT-IN (PLAYWRIGHT_FRONTEND_HOST_MODE, and PLAYWRIGHT_EDGE_HOST_MODE too for all but the first). Canonical projects the default run never collects, since the frontend in host mode they need is served only under the same variable; each has a row in the tests README's Opt-in table. All but the two-project one depend on `data-setup-base` alone, so a scoped run seeds only the base dataset; the bank-ID spec seeds its own identity-provider settings in its hooks. The two-project spec creates the two projects it reads, with their data, settings, hosts and admins, in its own hooks and removes them, so it depends on nothing. Each spec's first test fails by name when the frontend is not served in host mode.
+const FRONTEND_HOST_MODE_PROJECTS: Array<Project> = [
+  hostModeProject('central-bank-id', { ignoreHTTPSErrors: true }),
+  hostModeProject('central-recovery'),
+  hostModeProject('admin-across-hosts'),
+  hostModeProject('two-project-isolation', { dependencies: [] })
+];
 
-/**
- * FRONTEND-HOST-MODE GUARD.
- *
- * `PLAYWRIGHT_FRONTEND_HOST_MODE` makes the wrapper serve the frontend in host mode on `*.localhost`, where the suite project is served on its tenant host `e2e.localhost` and the Admin App only on the central host `admin.localhost`, which no other spec expects. So when it is set, the command line must name its projects, and none of them by a wildcard; otherwise the run stops here, before any spec, by name. In the runner only, as for the guards above.
- */
-if (process.env.PLAYWRIGHT_FRONTEND_HOST_MODE && process.env.TEST_WORKER_INDEX === undefined) {
-  const projects = projectArguments(process.argv);
-  if (projects.length === 0 || projects.some((name) => name.includes('*'))) {
-    throw new Error(
-      'PLAYWRIGHT_FRONTEND_HOST_MODE is set, but the command line does not name its projects ' +
-        `(--project: [${projects.join(', ')}]). With it the frontend runs in host mode, which no other spec expects, ` +
-        'so it may run only as `--project central-bank-id`, `--project central-recovery`, ' +
-        '`--project admin-across-hosts` or `--project two-project-isolation`. Unset the variable for any other run.'
-    );
-  }
-}
-
-// In a host-mode run Node's fetch must reach `e2e.localhost` and `admin.localhost` as the browser does: the preflight in global setup and the setup projects call them. This file loads in the runner and in every worker, so each process installs it.
-if (process.env.PLAYWRIGHT_FRONTEND_HOST_MODE || process.env.E2E_FRONTEND_HOST_MODE) installLocalhostResolution();
-
-// central-bank-id, central-recovery, admin-across-hosts, two-project-isolation — OPT-IN (PLAYWRIGHT_FRONTEND_HOST_MODE), and refused without `--project` by the guard above. Canonical projects the default run never collects, since the frontend in host mode they need is served only under the same variable; each has a row in the tests README's Opt-in table and no key in the expected-count file. Each starts with an empty stored session. All but the two-project one depend on `data-setup-base` alone, so a scoped run seeds only the base dataset; the bank-ID spec seeds its own identity-provider settings in its hooks, and the recovery and cross-host specs also need `PLAYWRIGHT_EDGE_HOST_MODE`. The two-project spec creates the two projects it reads, with their data, settings, hosts and admins, in its own hooks and removes them, so it depends on nothing; it also needs `PLAYWRIGHT_EDGE_HOST_MODE`. Each spec's first test fails by name when the frontend is not served in host mode.
-const FRONTEND_HOST_MODE_PROJECTS: Array<Project> = process.env.PLAYWRIGHT_FRONTEND_HOST_MODE
-  ? [
-      {
-        name: 'central-bank-id',
-        testDir: './tests/specs/host-mode',
-        testMatch: /central-bank-id\.spec\.ts$/,
-        fullyParallel: false,
-        workers: 1,
-        use: {
-          ...devices['Desktop Chrome'],
-          storageState: { cookies: [], origins: [] },
-          ignoreHTTPSErrors: true
-        },
-        dependencies: ['data-setup-base']
-      },
-      {
-        name: 'central-recovery',
-        testDir: './tests/specs/host-mode',
-        testMatch: /central-recovery\.spec\.ts$/,
-        fullyParallel: false,
-        workers: 1,
-        use: { ...devices['Desktop Chrome'], storageState: { cookies: [], origins: [] } },
-        dependencies: ['data-setup-base']
-      },
-      {
-        name: 'admin-across-hosts',
-        testDir: './tests/specs/host-mode',
-        testMatch: /admin-across-hosts\.spec\.ts$/,
-        fullyParallel: false,
-        workers: 1,
-        use: { ...devices['Desktop Chrome'], storageState: { cookies: [], origins: [] } },
-        dependencies: ['data-setup-base']
-      },
-      {
-        name: 'two-project-isolation',
-        testDir: './tests/specs/host-mode',
-        testMatch: /two-project-isolation\.spec\.ts$/,
-        fullyParallel: false,
-        workers: 1,
-        use: { ...devices['Desktop Chrome'], storageState: { cookies: [], origins: [] } }
-      }
-    ]
-  : [];
+// The opt-in projects of the modes that are set; none in the default run.
+const MODE_PROJECTS: Array<Project> = [
+  EDGE_HOST_MODE_PROJECT,
+  DOWNSTREAM_FIXTURE_PROJECT,
+  ...FRONTEND_HOST_MODE_PROJECTS
+].filter(({ name }) => name !== undefined && needsModesSet(name));
 
 // Standalone analytics — OPT-IN (PLAYWRIGHT_ANALYTICS_STANDALONE), and refused without `--project` by the guard above.
 //
@@ -1534,12 +1516,14 @@ const WEBKIT_PROJECTS: Array<Project> = process.env.PLAYWRIGHT_WEBKIT
  *       · voiceover-warmup, voiceover, voiceover-video-setup, voiceover-video-teardown, voiceover-video (PLAYWRIGHT_VOICEOVER) — the ranking question (`yarn test:e2e:voiceover`) and the video player (`yarn test:e2e:voiceover:video`) walked with the real VoiceOver in a headed WebKit, on a Mac set up with `yarn test:e2e:voiceover:setup`; the config refuses them in a run that does not name exactly one project.
  *       · data-setup-perm-question-video-webkit, data-teardown-perm-question-video-webkit, perm-question-video-webkit (PLAYWRIGHT_WEBKIT) — WebKit evidence for the video player: the `perm-question-video` spec in Desktop Safari, on a dataset seeded without the perm chain. CI only, because WebKit cannot be installed in every development environment; the `e2e-video-webkit` job in .github/workflows/main.yaml runs it with `--project perm-question-video-webkit`, and it blocks. The config refuses them in a run that does not name exactly one project.
  *       · data-setup-analytics-standalone, data-teardown-analytics-standalone, analytics-default-standalone (PLAYWRIGHT_ANALYTICS_STANDALONE) — a short stand-alone form of the tail of the perm chain, for runs that must be repeated quickly and for runs in another consent mode; the config refuses them in a run that does not name its projects.
- *       · edge-host-mode (PLAYWRIGHT_EDGE_HOST_MODE) — the Edge Functions in host mode for two projects of the spec's own, checked in Mailpit and in the edge log; run alone with the functions in host mode, which the wrapper serves from the same variable: `FRONTEND_PORT=5173 PLAYWRIGHT_EDGE_HOST_MODE=1 tests/scripts/e2e-run.sh --run-dir tests/e2e-runs/<new run name> --no-db-reset --no-watch --project edge-host-mode`. The config refuses it in a run that does not name its projects.
- *       · central-bank-id, central-recovery, admin-across-hosts, two-project-isolation (PLAYWRIGHT_FRONTEND_HOST_MODE) — the specs of the frontend in host mode, the suite project on `e2e.localhost`, the central host `admin.localhost` and, for the two-project spec, two projects of its own on `e2e-273-a.localhost` and `e2e-273-b.localhost`; run one alone with the frontend in host mode, which the wrapper serves from the same variable: `FRONTEND_PORT=5173 PLAYWRIGHT_FRONTEND_HOST_MODE=1 tests/scripts/e2e-run.sh --run-dir tests/e2e-runs/<new run name> --no-db-reset --no-watch --project central-bank-id` (the other three with `PLAYWRIGHT_EDGE_HOST_MODE=1` too). The config refuses them in a run that does not name its projects.
+ *       · edge-host-mode (PLAYWRIGHT_EDGE_HOST_MODE) — the Edge Functions in host mode for two projects of the spec's own, checked in Mailpit and in the edge log; run alone with the functions in host mode, which the wrapper serves from the same variable: `FRONTEND_PORT=5173 PLAYWRIGHT_EDGE_HOST_MODE=1 tests/scripts/e2e-run.sh --run-dir tests/e2e-runs/<new run name> --no-db-reset --no-watch --project edge-host-mode`. The config refuses the variable in a run that names any other project, or none.
+ *       · downstream-fixture (PLAYWRIGHT_DOWNSTREAM_FIXTURE) — the in-repository downstream fixture served as the app's overlay, driven as an admin; see the comment at the project's definition.
+ *       · central-bank-id, central-recovery, admin-across-hosts, two-project-isolation (PLAYWRIGHT_FRONTEND_HOST_MODE) — the specs of the frontend in host mode, the suite project on `e2e.localhost`, the central host `admin.localhost` and, for the two-project spec, two projects of its own on `e2e-273-a.localhost` and `e2e-273-b.localhost`; run one alone with the frontend in host mode, which the wrapper serves from the same variable: `FRONTEND_PORT=5173 PLAYWRIGHT_FRONTEND_HOST_MODE=1 tests/scripts/e2e-run.sh --run-dir tests/e2e-runs/<new run name> --no-db-reset --no-watch --project central-bank-id` (the other three with `PLAYWRIGHT_EDGE_HOST_MODE=1` too). The config refuses the variables in a run that names a project needing another set of them, or names none.
  *       · analytics-consent-free (PLAYWRIGHT_ANALYTICS_STANDALONE) — the consent-free spec, run alone with the dev server in consent-free mode, which the wrapper starts from the same environment: `PLAYWRIGHT_ANALYTICS_STANDALONE=1 ANALYTICS_PROVIDER=log ANALYTICS_CONSENT_MODE=free tests/scripts/e2e-run.sh --run-dir tests/e2e-runs/<new run name> --project analytics-consent-free`. The wrapper resets the database first, as it does by default.
  *   - the identity-provider projects, in the default run: bank-auth (depending on `data-setup-base`) calls `identity-callback` directly; data-setup-identity-provider -> contestant-identity-provider (with data-teardown-identity-provider) walks the browser through the mock OIDC issuer, at the tail of the perm chain. `tests/scripts/e2e-run.sh` starts that issuer, serves `identity-callback` with the identity provider's test environment, gives the dev server the same environment and restores the shared stack afterwards; a server started without that environment fails these specs.
  *   - auth-service-contract: an API-only project in the default run, with no dependency and no stored session. It observes the running auth service refuse to create a user for an unauthenticated caller. It also observes the service's redirect check for a tenant subdomain.
  *   - invitation-contract: an API-only project in the default run, depending on `data-setup-base` and with no stored session. It observes the server contract of invitations on the two rows the base dataset reserves for it.
+ *   - support-fallback, then support-tickets, then support-notify: a chain in the default run on `data-setup-base`; see the comments at the projects' definitions.
  *   - candidate-mail: a browser project in the default run, depending on `data-setup-base` and with no stored session. It shows in the mail catcher that a candidate's language is stored and used by `send-email`, and that the account-access mails carry the project's app name and overrides; it creates and removes its own users and candidates, restores the override keys it wrote, and finishes before the first perm setup starts.
  *   - invitation-landing: a browser project in the default run, depending on `data-setup-base` and with no stored session. It shows where a claimed project-scope invitation lands its user, creates and removes its own users, and writes on no row of the dataset.
  *   - contestant-email-registration: a browser project in the default run, depending on `data-setup-base` and with no stored session. It follows an invited candidate from the sign-in screen through a mailed link, the set-password view and the terms of use to the candidate's home, writes on the one candidate the base dataset reserves for it, removes what it wrote, and finishes before the first perm setup starts.
@@ -1626,8 +1610,6 @@ export default defineConfig({
     ...CLOSED_PROJECT_TRIO,
     LOCALE_SUBSET_PROJECT,
     ...ANALYTICS_STANDALONE_PROJECTS,
-    ...EDGE_HOST_MODE_PROJECTS,
-    ...DOWNSTREAM_FIXTURE_PROJECTS,
-    ...FRONTEND_HOST_MODE_PROJECTS
+    ...MODE_PROJECTS
   ]
 });
