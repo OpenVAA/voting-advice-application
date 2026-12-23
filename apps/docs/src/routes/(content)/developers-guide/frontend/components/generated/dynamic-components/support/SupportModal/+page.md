@@ -1,6 +1,6 @@
 # SupportModal
 
-The support dialog, mounted once in the root layout. While mounted it registers its opener on the app context as `openSupport`, and withdraws it when unmounted; an opener passes the failure the user asks about, the entity and an address to prefill. Each opening shows a new `SupportForm`, which restores the draft a closed one left.
+The support dialog, mounted once in the root layout. While mounted it registers its opener on the app context as `openSupportModal`, and withdraws it when unmounted; an opener passes the failure the user asks about, the entity and an address to prefill. Each opening shows a new `SupportForm`, which restores the draft a closed one left.
 
 ### Properties
 
@@ -11,7 +11,7 @@ The support dialog, mounted once in the root layout. While mounted it registers 
 
 ```tsx
 <SupportModal />
-<Button onclick={() => ctx.openSupport.current?.({ failure: 'read-failure' })} text="Contact support" />
+<Button onclick={() => ctx.openSupportModal.current?.({ failure: 'read-failure' })} text="Contact support" />
 ```
 
 ## Source

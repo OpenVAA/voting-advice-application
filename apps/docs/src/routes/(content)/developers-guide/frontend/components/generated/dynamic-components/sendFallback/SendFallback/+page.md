@@ -1,6 +1,6 @@
 # SendFallback
 
-The block a form shows when it could not send: an alert saying so, which takes focus when the block appears, the user's message in a readonly field they can select, a Copy button and an email link to the published contact whose body begins with the message. When the message does not fit the email link, the link carries a shortened message and a sentence says so and asks the user to paste the copied text instead.
+The block a form shows when it could not send: an alert saying so, which takes focus when the block appears, the user's message in a readonly field they can select, a Copy button and an email link to the published contact whose body begins with the message. When the clipboard is refused, Copy selects the text and a sentence says that it was not copied. When the message does not fit the email link, the link carries a shortened message and a sentence says so and asks the user to paste the copied text instead.
 
 ### Properties
 

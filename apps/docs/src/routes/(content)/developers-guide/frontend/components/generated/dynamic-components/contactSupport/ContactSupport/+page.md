@@ -14,10 +14,10 @@ Accesses `AppContext`. The app it is rendered in decides whether the Help page c
 - `sentence`: The translation key of a sentence holding the placeholder `{contactSupportLink}`. With it the block is that sentence, one paragraph, with the control in place of the placeholder, and no button. The control's words are `contestantApp.common.contactSupportLink`.
 - `action`: Where the button or the control leads in the Contestant App. Outside it the block always opens the support form. Default: `'help'`
   - `'help'`: A link to the support section of the Help page.
-  - `'email'`: Opens the support form in its dialog.
-- `failure`: The failing screen's code, sent in the support request's context.
+  - `'form'`: Opens the support form in its dialog.
+- `failure`: The code of the screen the form was opened from, sent in the support request's context.
 - `variant`: The variant of the button. Default: `'prominent'`
-- `icon`: The icon of the button, or `null` for a button with no icon. Default: `'help'` for the `'help'` action, `'feedback'` for the `'email'` action
+- `icon`: The icon of the button, or `null` for a button with no icon. Default: `'help'` for the `'help'` action, `'feedback'` for the `'form'` action
 - `iconPos`: The position of the icon in the button. Passed to the `Button`. Default: the `Button`’s own default for its variant
 - Any valid attributes of a `<div>` element, given to the paragraph with `sentence`.
 
@@ -32,8 +32,8 @@ None of its own: the support form it opens writes to `admin.email` only in its f
 <ContactSupport variant="main" icon={null}>
   <p>Contact support if you cannot find your profile.</p>
 </ContactSupport>
-<ContactSupport action="email" failure="read-failure" variant="normal" />
-<ContactSupport sentence="contestantApp.identityProvider.error.retry.support" action="email" failure="identity-provider" />
+<ContactSupport action="form" failure="read-failure" variant="normal" />
+<ContactSupport sentence="contestantApp.identityProvider.error.retry.support" action="form" failure="identity-provider" />
 ```
 
 ## Source

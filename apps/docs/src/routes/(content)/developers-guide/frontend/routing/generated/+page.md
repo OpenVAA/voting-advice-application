@@ -33,6 +33,9 @@ This is an automatically generated map of the route directories under `apps/fron
     │           ├── contestants/
     │           │   └── [entityType=servedEntityType]/
     │           │       └── [entityId=uuid]/
+    │           ├── ext/
+    │           │   └── [extPage=extPage]/
+    │           │       └── [...extRest]/
     │           ├── jobs/
     │           ├── pending-tasks/
     │           ├── question-info/
@@ -64,7 +67,8 @@ This is an automatically generated map of the route directories under `apps/fron
     │   ├── health/
     │   ├── oidc/
     │   │   ├── authorize/
-    │   │   └── callback/
+    │   │   ├── callback/
+    │   │   └── central-callback/
     │   └── usage/
     ├── auth/
     │   └── confirm/
@@ -83,7 +87,6 @@ This is an automatically generated map of the route directories under `apps/fron
         │               └── (edit)/
         │                   ├── constituencies/
         │                   ├── details/
-        │                   │   └── __tests__/
         │                   └── elections/
         ├── email-sent/
         ├── forgot-password/
