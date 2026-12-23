@@ -42,6 +42,8 @@ const DEFAULT_NAMES = [
   'FUNCTIONS_PUBLISHABLE_KEY_NAME'
 ];
 
+const HOST_MODE = { adminOrigin: 'http://admin.localhost:5173' };
+
 const DECRYPTION_JWKS = [{ kty: 'RSA', kid: 'test-enc' }];
 
 function input(overrides: Partial<EdgeEnvInput> = {}): EdgeEnvInput {
@@ -52,8 +54,6 @@ function input(overrides: Partial<EdgeEnvInput> = {}): EdgeEnvInput {
     jwksUri: 'http://host.docker.internal:8777/jwks',
     serverSecret: 'secret-for-the-test',
     provider: { decryptionJwks: DECRYPTION_JWKS, clientId: 'mock-client', issuer: 'https://localhost:9443' },
-    edgeHostMode: false,
-    adminOrigin: 'http://admin.localhost:5173',
     ...overrides
   };
 }
@@ -87,7 +87,7 @@ describe('edgeEnvLines', () => {
   });
 
   it('appends the mode, the Admin App origin and the default contact in host mode', () => {
-    const lines = edgeEnvLines(input({ edgeHostMode: true }));
+    const lines = edgeEnvLines(input({ hostMode: HOST_MODE }));
     expect(lines.slice(0, DEFAULT_NAMES.length)).toEqual(edgeEnvLines(input()));
     expect(lines.slice(DEFAULT_NAMES.length)).toEqual([
       'PROJECT_RESOLUTION=host',
@@ -99,7 +99,7 @@ describe('edgeEnvLines', () => {
   it('refuses a template without MAIL_REPLY_TO in host mode only', () => {
     const template = TEMPLATE.filter((line) => !line.startsWith('MAIL_REPLY_TO='));
     expect(namesOf(edgeEnvLines(input({ template })))).toEqual(DEFAULT_NAMES);
-    expect(() => edgeEnvLines(input({ template, edgeHostMode: true }))).toThrow(/MAIL_REPLY_TO/);
+    expect(() => edgeEnvLines(input({ template, hostMode: HOST_MODE }))).toThrow(/MAIL_REPLY_TO/);
   });
 
   it('refuses a template without one of the copied lines', () => {

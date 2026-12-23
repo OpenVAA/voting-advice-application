@@ -4,6 +4,7 @@
  * Run: yarn vitest run --config tests/vitest.config.ts invitationConstants
  */
 import { describe, expect, it } from 'vitest';
+import * as invitationConstants from './invitationConstants';
 import { freshInvitationAddress, freshPassword, INVITATION_ADDRESS_PREFIXES } from './invitationConstants';
 
 describe('INVITATION_ADDRESS_PREFIXES', () => {
@@ -18,10 +19,13 @@ describe('INVITATION_ADDRESS_PREFIXES', () => {
     expect(clashes).toEqual([]);
   });
 
-  it('holds the prefixes of the opt-in downstream-fixture, central-recovery, admin-across-hosts and two-project-isolation specs', () => {
-    expect(INVITATION_ADDRESS_PREFIXES).toEqual(
-      expect.arrayContaining(['downstream-fixture-', 'central-recovery-', 'admin-across-hosts-', 'e2e-273-'])
-    );
+  it('holds the value of every exported `_ADDRESS_PREFIX` constant', () => {
+    const prefixes = Object.entries(invitationConstants).filter(([name]) => name.endsWith('_ADDRESS_PREFIX'));
+    expect(prefixes.length).toBeGreaterThan(1);
+    const missing = prefixes
+      .filter(([, value]) => !INVITATION_ADDRESS_PREFIXES.includes(String(value)))
+      .map(([name]) => name);
+    expect(missing).toEqual([]);
   });
 });
 

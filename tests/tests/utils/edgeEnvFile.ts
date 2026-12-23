@@ -18,10 +18,8 @@ export interface EdgeEnvInput {
   serverSecret: string;
   /** The mock identity provider's constants. */
   provider: { decryptionJwks: unknown; clientId: string; issuer: string };
-  /** Whether the functions run in host mode, set by `PLAYWRIGHT_EDGE_HOST_MODE`. */
-  edgeHostMode: boolean;
-  /** The Admin App's origin in host mode. */
-  adminOrigin: string;
+  /** Given when the functions run in host mode (`PLAYWRIGHT_EDGE_HOST_MODE`): the Admin App's origin. */
+  hostMode?: { adminOrigin: string };
 }
 
 /**
@@ -45,7 +43,7 @@ function fromTemplate(template: ReadonlyArray<string>, name: string): string {
  * @throws Error when the template lacks a line the list copies
  */
 export function edgeEnvLines(input: EdgeEnvInput): Array<string> {
-  const { template, provider } = input;
+  const { template, provider, hostMode } = input;
   const lines = [
     'IDENTITY_PROVIDER_TYPE=idura-ftn',
     `IDENTITY_PROVIDER_DECRYPTION_JWKS=${JSON.stringify(provider.decryptionJwks)}`,
@@ -61,11 +59,11 @@ export function edgeEnvLines(input: EdgeEnvInput): Array<string> {
     fromTemplate(template, 'FUNCTIONS_SECRET_KEY_NAME'),
     fromTemplate(template, 'FUNCTIONS_PUBLISHABLE_KEY_NAME')
   ];
-  if (!input.edgeHostMode) return lines;
+  if (!hostMode) return lines;
   return [
     ...lines,
     'PROJECT_RESOLUTION=host',
-    `ADMIN_ORIGIN=${input.adminOrigin}`,
+    `ADMIN_ORIGIN=${hostMode.adminOrigin}`,
     fromTemplate(template, 'MAIL_REPLY_TO')
   ];
 }

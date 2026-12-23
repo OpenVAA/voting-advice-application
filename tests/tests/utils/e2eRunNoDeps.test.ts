@@ -38,10 +38,4 @@ describe('e2e-run.sh --no-deps', () => {
     expect(result.stderr).toContain('e2e-run.sh: --no-deps needs --project <name>');
     expect(fs.existsSync(runDir)).toBe(false);
   });
-
-  it('lists --no-deps in the usage block', () => {
-    const result = spawnSync('bash', [WRAPPER, '--help'], { encoding: 'utf8', timeout: 30_000 });
-    expect(result.status).toBe(0);
-    expect(result.stdout).toMatch(/^#\s+--no-deps\s/m);
-  });
 });

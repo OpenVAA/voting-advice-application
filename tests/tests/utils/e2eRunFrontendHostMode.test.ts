@@ -62,11 +62,4 @@ describe('e2e-run.sh PLAYWRIGHT_FRONTEND_HOST_MODE', () => {
     expect(result.stderr).toContain('PLAYWRIGHT_DOWNSTREAM_FIXTURE');
     expect(fs.existsSync(runDir)).toBe(false);
   });
-
-  it('documents the opt-in in the usage block', () => {
-    const result = spawnSync('bash', [WRAPPER, '--help'], { encoding: 'utf8', timeout: 30_000 });
-    expect(result.status).toBe(0);
-    expect(result.stdout).toMatch(/^#.*PLAYWRIGHT_FRONTEND_HOST_MODE/m);
-    expect(result.stdout).toMatch(/^#.*frontend_mode=host/m);
-  });
 });

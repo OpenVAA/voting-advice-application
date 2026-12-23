@@ -23,11 +23,11 @@
 #   --workers <n>      OPTIONAL. A positive whole number, passed to Playwright as --workers=<n>, overriding the config's worker count. Recorded in env-posture.txt as workers_override.
 #   --no-deps          OPTIONAL, and only together with --project. Passed to Playwright as --no-deps, so the named project runs without the projects it depends on. For iterating on one terminal-node spec that seeds its own data; not evidence of a green suite, and never a plan's targeted run. Recorded in env-posture.txt as no_deps=1.
 #
-# PLAYWRIGHT_EDGE_HOST_MODE (environment, OPT-IN). Set, the run serves the Edge Functions in host mode: the Edge file also carries PROJECT_RESOLUTION=host, ADMIN_ORIGIN=http://admin.localhost:$FRONTEND_PORT and the template's MAIL_REPLY_TO line, and the Playwright config collects the `edge-host-mode` project, which it refuses to run without --project. The links of such a run start with http://<label>.localhost:5173 and http://admin.localhost:5173, which the local redirect entries admit on port 5173 only, so the wrapper refuses the variable with any other FRONTEND_PORT as a usage error, before anything is created or started. The opt-in run installs the test-only definer helper public.test_project_primary_host_set from apps/supabase/supabase/tests/fixtures/edge-host-mode.psql after the link-request witness and drops it in its teardown, before the stack is restored; every other run drops it after the witness, in case an earlier opt-in run left it. Both write their output to edge-host-mode.log. Recorded in env-posture.txt as edge_mode=host (edge_mode=single without the variable). The specs of every run receive the function server's log path in E2E_EDGE_LOG.
+# PLAYWRIGHT_EDGE_HOST_MODE (environment, OPT-IN). Set, the run serves the Edge Functions in host mode: the Edge file also carries PROJECT_RESOLUTION=host, ADMIN_ORIGIN=http://admin.localhost:$FRONTEND_PORT and the template's MAIL_REPLY_TO line, and the Playwright config collects the `edge-host-mode` project, which it refuses to run without --project. The links of such a run start with http://<label>.localhost:5173 and http://admin.localhost:5173, which the local redirect entries admit on port 5173 only, so the wrapper refuses the variable with any other FRONTEND_PORT as a usage error, before anything is created or started. The opt-in run installs the test-only definer helper public.test_project_primary_host_set from apps/supabase/supabase/tests/fixtures/edge-host-mode.psql. The helpers of both host modes, this one and the frontend's below, are dropped together at the start of every run, in case an interrupted opt-in run left one, and in an opt-in run's teardown, before the stack is restored. Installs and drops write their output to host-mode-helpers.log. Recorded in env-posture.txt as edge_mode=host (edge_mode=single without the variable). The specs of every run receive the function server's log path in E2E_EDGE_LOG.
 #
 # PLAYWRIGHT_DOWNSTREAM_FIXTURE (environment, OPT-IN). Set, the dev server is started with OPENVAA_INSTANCE_DIR naming tests/downstream-fixture/instance, so the app serves the in-repository downstream fixture as its overlay (its Admin page, navigation entry, project selection, messages and asset), and the Playwright config collects the opt-in project `downstream-fixture`, which it refuses to run without --project. Only the dev server's process gets the variable; without PLAYWRIGHT_DOWNSTREAM_FIXTURE the dev server is started with OPENVAA_INSTANCE_DIR unset, so it serves the repository's own instance/. Refused together with PLAYWRIGHT_EDGE_HOST_MODE as a usage error, before anything is created or started. Recorded in env-posture.txt as instance=fixture (instance=repo without the variable).
 #
-# PLAYWRIGHT_FRONTEND_HOST_MODE (environment, OPT-IN). Set, the run serves the frontend in host mode on *.localhost:5173: the dev server is started with PROJECT_RESOLUTION=host and DEPLOYMENT_HOSTS=admin.localhost, so http://admin.localhost:5173 is the central host, and the mock issuer with MOCK_OIDC_REDIRECT_URIS=http://admin.localhost:5173/api/oidc/central-callback, the one callback it then accepts; without the variable the dev server is started with PROJECT_RESOLUTION and DEPLOYMENT_HOSTS unset. Before Playwright starts, and so before its preflight, the run installs the test-only definer helper public.test_project_subdomain_set from apps/supabase/supabase/tests/fixtures/frontend-host-mode.psql, records the deployment's tenant_zone in tenant-zone-before.txt (the literal NULL when it has none), sets it to localhost, ensures the suite project and maps e2e.localhost to it as its verified primary subdomain host. Playwright is started with E2E_FRONTEND_HOST_MODE=1 and with .localhost added to NO_PROXY and no_proxy. The teardown, before the stack is restored, deletes every subdomain host under localhost (the non-primary ones first, which the one-primary rule requires; a primary still refused because its project keeps a host of another kind is a warning naming the host and the project), puts the recorded tenant_zone back and drops the helper. Every run without the variable drops the helper at its start, and every run that finds tenant_zone = 'localhost' or a subdomain host under localhost at its start, left by an interrupted opt-in run, deletes those hosts and puts tenant_zone back to NULL, logging it. All of it writes its output to frontend-host-mode.log, and a failed step before Playwright ends the run with status 3. Refused as a usage error, before anything is created or started, with any FRONTEND_PORT other than 5173 and together with PLAYWRIGHT_DOWNSTREAM_FIXTURE; it may be combined with PLAYWRIGHT_EDGE_HOST_MODE. Recorded in env-posture.txt as frontend_mode=host (frontend_mode=single without the variable).
+# PLAYWRIGHT_FRONTEND_HOST_MODE (environment, OPT-IN). Set, the run serves the frontend in host mode on *.localhost:5173: the dev server is started with PROJECT_RESOLUTION=host and DEPLOYMENT_HOSTS=admin.localhost, so http://admin.localhost:5173 is the central host, and the mock issuer with MOCK_OIDC_REDIRECT_URIS=http://admin.localhost:5173/api/oidc/central-callback, the one callback it then accepts; without the variable the dev server is started with PROJECT_RESOLUTION and DEPLOYMENT_HOSTS unset. Before Playwright starts, and so before its preflight, the run installs the test-only definer helper public.test_project_subdomain_set from apps/supabase/supabase/tests/fixtures/frontend-host-mode.psql, records the deployment's tenant_zone in tenant-zone-before.txt (the literal NULL when it has none), sets it to localhost, ensures the suite project and maps e2e.localhost to it as its verified primary subdomain host. Playwright is started with E2E_FRONTEND_HOST_MODE=1 and with .localhost added to NO_PROXY and no_proxy. The teardown, before the stack is restored, deletes every subdomain host under localhost (the non-primary ones first, which the one-primary rule requires; a primary still refused because its project keeps a host of another kind is a warning naming the host and the project), puts the recorded tenant_zone back and drops the helper. Every run that finds tenant_zone = 'localhost' or a subdomain host under localhost at its start, left by an interrupted opt-in run, deletes those hosts and puts tenant_zone back to NULL, logging it. The steps on the hosts and the tenant_zone write their output to frontend-host-mode.log, the helper's to host-mode-helpers.log, and a failed step before Playwright ends the run with status 3. Refused as a usage error, before anything is created or started, with any FRONTEND_PORT other than 5173 and together with PLAYWRIGHT_DOWNSTREAM_FIXTURE; it may be combined with PLAYWRIGHT_EDGE_HOST_MODE. Recorded in env-posture.txt as frontend_mode=host (frontend_mode=single without the variable).
 #
 #   --self-test        Instead of an E2E run, exercise the host-suspend heartbeat on its own, in a scratch directory: it must stay silent on an awake host under CPU load, and under a hold shorter than its threshold, and it must end the run as void when it is held with SIGSTOP for longer than the threshold. Then the key server's bind decision: the loopback on macOS, the address a stubbed lookup answers on Linux, and a refusal on Linux when the lookup answers no address or the unspecified one. Needs no database, no dev server and no --run-dir. HEARTBEAT_SELF_TEST_AWAKE_S (default 15) is the length of the loaded leg and HEARTBEAT_SELF_TEST_BUSY_LOOPS (default: one per CPU) the number of busy loops it runs; the leg prints the distribution of the wake-up lateness it observed, which is the measurement the threshold rests on.
 #
@@ -41,7 +41,7 @@
 #   1. Neutralises the environment -- unsets the three EPERM07_ forcing knobs and CI -- and records the resulting retry/worker posture as evidence
 #   2. Records provenance: UTC start timestamp, git HEAD, working-tree cleanliness
 #   3. Holds a sleep assertion for the life of the run where `caffeinate` exists (macOS), so that an idle host is not put to sleep under the suite, and records in env-posture.txt whether it does. Then starts the host-suspend heartbeat: a background loop that sleeps a fixed interval and compares the wall-clock time that passed with that interval. A process that is not scheduled does not see time pass, so a gap far beyond the interval means the wrapper was not scheduled for that long, a suspended host (a laptop asleep, a paused virtual machine) being the usual cause, and every deadline Playwright measures on the wall clock has been running through it. On such a gap the run ends as VOID: the marker file VOID-host-suspend.txt is written into the run directory, Playwright is stopped through the teardown of step 9, and the wrapper exits 8. Every beat is recorded in heartbeat.log, one line each: the wall clock in epoch milliseconds, then the milliseconds by which the beat was late. The host's load averages and the processes using the most CPU are recorded in env-posture.txt at the start of the run and again at the start of teardown, and copied into the void marker beside the macOS sleep log of the gap; they decide nothing. Beside the heartbeat a host sampler writes host-state.log, one line of key=value fields every HOST_STATE_INTERVAL_S seconds (default 5) from before the database preparation to the end of teardown: load averages, available memory, used swap, Linux pressure stall information and the executables using the most CPU; it decides nothing either
-#   4. Refuses a root .env that still assigns a retired Supabase key variable, or whose SUPABASE_SECRET_KEY holds the legacy service-role JWT (scripts/assert-env-names-current.mjs, whose lines name each one and what to set), then prepares the database: `yarn db:reset` (which starts Supabase first) -- unless --no-db-reset is given, in which case it only runs `yarn db:start` and leaves the existing data in place. The command's output lands in the run directory as db-reset.log or db-start.log, without the stack's status and so without its keys. Then installs the link-request completion witness, which no migration creates, from apps/supabase/supabase/tests/fixtures/invitation-link-witness.psql (idempotent; a reset removes it), with the host's `psql` when there is one and otherwise with `psql` inside the stack's database container; its output lands in witness.log
+#   4. Refuses a root .env that still assigns a retired Supabase key variable, or whose SUPABASE_SECRET_KEY holds the legacy service-role JWT (scripts/assert-env-names-current.mjs, whose lines name each one and what to set), then prepares the database: `yarn db:reset` (which starts Supabase first) -- unless --no-db-reset is given, in which case it only runs `yarn db:start` and leaves the existing data in place. The command's output lands in the run directory as db-reset.log or db-start.log, without the stack's status and so without its keys. Then clears the support throttle windows of the projects the specs file tickets into (tests/scripts/fixtures/support-throttle-clear.psql; output in support-throttle-clear.log), so that no run finds a ceiling spent by the one before. Then installs the link-request completion witness, which no migration creates, from apps/supabase/supabase/tests/fixtures/invitation-link-witness.psql (idempotent; a reset removes it); its output lands in witness.log. Every SQL step runs with the host's `psql` when there is one and otherwise with `psql` inside the stack's database container
 #   5. POLLS REST + Storage for readiness and asserts the `public-assets` bucket is listed -- `db:status` passing is NOT readiness -- then prepares the identity provider's test environment, starts the mock OIDC issuer and serves `identity-callback` with that environment (see "The identity provider's environment" below)
 #   6. ASSERTS $FRONTEND_PORT has no listener, then spawns the frontend dev server -- root `yarn dev` without its `yarn db:start`, so the stack's status and keys are never printed into the log -- with its stdout+stderr redirected into the run directory as devserver.log, and waits for the port to accept connections. It refuses to adopt a foreign listener, and at teardown it kills only processes in its own spawned process group. The dev server is given the identity provider's test environment and trusts the mock issuer's committed certificate through NODE_EXTRA_CA_CERTS
 #   7. Runs Playwright, in a process group of its own, with per-run JSON and HTML reporter output; the specs receive the dev server log's path in E2E_DEVSERVER_LOG and the function server's in E2E_EDGE_LOG
@@ -63,7 +63,7 @@
 #   0    the run completed and Playwright reported success; under --self-test, every case passed.
 #   1    Playwright reported failures; under --self-test, a case failed.
 #   2    usage error.
-#   3    database preparation failed -- `yarn db:reset`, or `yarn db:start` under --no-db-reset, or installing the link-request witness.
+#   3    database preparation failed -- `yarn db:reset`, or `yarn db:start` under --no-db-reset, or clearing the support throttle windows, or installing the link-request witness, or dropping or installing the host-mode helpers.
 #   4    the readiness poll timed out (or the secret key it needs, SUPABASE_SECRET_KEY, is unavailable).
 #   5    the dev server never started listening, or the port was already occupied before the spawn (this wrapper SPAWNS AND OWNS its server; adopting a foreign one is not evidence).
 #   6    the run produced one or more preflight failures, or produced no preflight SUCCESS line at all (an unconfirmed run is not evidence either way).
@@ -124,18 +124,18 @@ DB_RESET=true
 WATCH=true
 RESTORE=true
 SELF_TEST=false
-# Whether the Edge Functions run in host mode for this run (PLAYWRIGHT_EDGE_HOST_MODE), and whether the test-only helper of that mode was installed.
+# Whether the Edge Functions run in host mode for this run (PLAYWRIGHT_EDGE_HOST_MODE).
 EDGE_HOST_MODE=false
 if [ -n "${PLAYWRIGHT_EDGE_HOST_MODE:-}" ]; then EDGE_HOST_MODE=true; fi
-EDGE_HELPER_INSTALLED=false
 # Whether the dev server serves the downstream fixture as its overlay (PLAYWRIGHT_DOWNSTREAM_FIXTURE).
 DOWNSTREAM_FIXTURE=false
 if [ -n "${PLAYWRIGHT_DOWNSTREAM_FIXTURE:-}" ]; then DOWNSTREAM_FIXTURE=true; fi
-# Whether the frontend runs in host mode for this run (PLAYWRIGHT_FRONTEND_HOST_MODE), whether its test-only helper was installed, and whether the deployment's tenant_zone was recorded, after which the teardown puts it back.
+# Whether the frontend runs in host mode for this run (PLAYWRIGHT_FRONTEND_HOST_MODE), and whether the deployment's tenant_zone was recorded, after which the teardown puts it back.
 FRONTEND_HOST_MODE=false
 if [ -n "${PLAYWRIGHT_FRONTEND_HOST_MODE:-}" ]; then FRONTEND_HOST_MODE=true; fi
-FRONTEND_HELPER_INSTALLED=false
 FRONTEND_ZONE_RECORDED=false
+# Whether a host mode's test-only helper may be installed, after which the teardown drops both.
+HOST_MODE_HELPER_INSTALLED=false
 DEV_PID=""
 HEARTBEAT_PID=""
 HOST_STATE_PID=""
@@ -957,8 +957,7 @@ writeFileSync(
     jwksUri: process.env.IDP_JWKS_URI,
     serverSecret,
     provider: { decryptionJwks, clientId: MOCK_AUDIENCE, issuer: MOCK_ISSUER },
-    edgeHostMode: process.env.IDP_EDGE_HOST_MODE === "1",
-    adminOrigin: process.env.IDP_ADMIN_ORIGIN
+    hostMode: process.env.IDP_EDGE_HOST_MODE === "1" ? { adminOrigin: process.env.IDP_ADMIN_ORIGIN } : undefined
   }).join("\n") + "\n",
   { mode: 0o600 }
 );
@@ -1284,6 +1283,7 @@ cleanup() {
     echo "e2e-run.sh: WARNING -- port $FRONTEND_PORT still has a listener after teardown: $holders" >&2
   fi
   # The identity provider's servers, then the checkout's stack. Interrupts are ignored from here, by this shell and by the commands it starts, so that a second Ctrl-C cannot leave the stack without its edge runtime.
+  trap '' INT TERM
   if [ -n "$IDP_FN_PID" ]; then
     stop_group "$IDP_FN_PID"
     IDP_FN_PID=""
@@ -1297,16 +1297,7 @@ cleanup() {
     MOCK_ISSUER_PID=""
   fi
   remove_identity_provider_files
-  # The opt-in run's helper is dropped while the stack is still up, so no later run finds it installed.
-  if [ "$EDGE_HELPER_INSTALLED" = true ]; then
-    echo "drop at teardown: $(date -u +%FT%TZ)" >> "$RUN_DIR/edge-host-mode.log"
-    if printf '%s\n' "$EDGE_HELPER_DROP" | database_psql >> "$RUN_DIR/edge-host-mode.log" 2>&1; then
-      EDGE_HELPER_INSTALLED=false
-    else
-      echo "e2e-run.sh: WARNING -- dropping the host-mode helper failed; see $RUN_DIR/edge-host-mode.log. The next run without PLAYWRIGHT_EDGE_HOST_MODE drops it." >&2
-    fi
-  fi
-  # The frontend host mode's hosts and zone are put back, and its helper dropped, while the stack is still up; what fails here the next run's start retries.
+  # The frontend host mode's hosts and zone are put back while the stack is still up; what fails here the next run's start retries.
   if [ "$FRONTEND_ZONE_RECORDED" = true ]; then
     echo "restore at teardown: $(date -u +%FT%TZ)" >> "$FRONTEND_LOG"
     if ! frontend_hosts_delete; then
@@ -1320,16 +1311,10 @@ SQL
       echo "e2e-run.sh: WARNING -- restoring the recorded tenant_zone failed; see $FRONTEND_LOG. The next run's start puts a tenant_zone of localhost back to NULL." >&2
     fi
   fi
-  if [ "$FRONTEND_HELPER_INSTALLED" = true ]; then
-    echo "drop at teardown: $(date -u +%FT%TZ)" >> "$FRONTEND_LOG"
-    if printf '%s\n' "$FRONTEND_HELPER_DROP" | database_psql >> "$FRONTEND_LOG" 2>&1; then
-      FRONTEND_HELPER_INSTALLED=false
-    else
-      echo "e2e-run.sh: WARNING -- dropping the frontend host-mode helper failed; see $FRONTEND_LOG. The next run without PLAYWRIGHT_FRONTEND_HOST_MODE drops it." >&2
-    fi
+  if [ "$HOST_MODE_HELPER_INSTALLED" = true ] && ! drop_host_mode_helpers; then
+    echo "e2e-run.sh: WARNING -- dropping the host-mode helpers failed; see $RUN_DIR/host-mode-helpers.log. The next run's start drops them." >&2
   fi
   if [ "$(restore_wanted)" = yes ]; then
-    trap '' INT TERM
     echo "e2e-run.sh: restoring the checkout's stack's edge runtime: yarn db:stop, then yarn db:start ..."
     if ! restore_stack; then
       echo "e2e-run.sh: FATAL -- the checkout's stack was not restored; see $RUN_DIR/restore.txt" >&2
@@ -1498,47 +1483,63 @@ else
   fi
 fi
 
-# The link-request completion witness is a test instrument that no migration creates, so it is installed into the database after every start and reset, before any spec runs. The file is idempotent and ends by telling PostgREST to reload its schema, so the two functions are served at once. The host may have no psql; the stack's database container always does.
-WITNESS_FIXTURE="$REPO_ROOT/apps/supabase/supabase/tests/fixtures/invitation-link-witness.psql"
+# Runs psql on the stack's database as its owner, with the SQL on stdin or in the arguments. The host may have no psql; the stack's database container always does.
 DB_CONTAINER="supabase_db_$STACK_PROJECT_ID"
-echo "e2e-run.sh: installing the link-request witness ..."
-if command -v psql > /dev/null 2>&1; then
-  witness_installed() { psql "postgresql://postgres:postgres@127.0.0.1:${SUPABASE_DB_PORT:-54322}/postgres" -v ON_ERROR_STOP=1 -f "$WITNESS_FIXTURE"; }
-else
-  witness_installed() { docker exec -i "$DB_CONTAINER" psql -U postgres -v ON_ERROR_STOP=1 < "$WITNESS_FIXTURE"; }
-fi
-if ! witness_installed > "$RUN_DIR/witness.log" 2>&1; then
-  echo "e2e-run.sh: FATAL -- installing the link-request witness failed; see $RUN_DIR/witness.log" >&2
-  exit 3
-fi
-
-# The host-mode helper writes a verified primary host, which no API role can: installed for the opt-in run alone, and dropped by every other run in case an earlier opt-in run left it.
-EDGE_HELPER_FIXTURE="$REPO_ROOT/apps/supabase/supabase/tests/fixtures/edge-host-mode.psql"
-EDGE_HELPER_DROP='DROP FUNCTION IF EXISTS public.test_project_primary_host_set (uuid, text); NOTIFY pgrst, '"'"'reload schema'"'"';'
 if command -v psql > /dev/null 2>&1; then
   database_psql() { psql "postgresql://postgres:postgres@127.0.0.1:${SUPABASE_DB_PORT:-54322}/postgres" -v ON_ERROR_STOP=1 "$@"; }
 else
   database_psql() { docker exec -i "$DB_CONTAINER" psql -U postgres -v ON_ERROR_STOP=1 "$@"; }
 fi
+
+# The support specs file tickets into projects whose ids are fixed, and the hourly throttle windows those tickets take from outlive a run, so every run starts with them cleared.
+if ! database_psql < "$REPO_ROOT/tests/scripts/fixtures/support-throttle-clear.psql" > "$RUN_DIR/support-throttle-clear.log" 2>&1; then
+  echo "e2e-run.sh: FATAL -- clearing the support throttle windows failed; see $RUN_DIR/support-throttle-clear.log" >&2
+  exit 3
+fi
+
+# The link-request completion witness is a test instrument that no migration creates, so it is installed into the database after every start and reset, before any spec runs. The file is idempotent and ends by telling PostgREST to reload its schema, so the two functions are served at once.
+WITNESS_FIXTURE="$REPO_ROOT/apps/supabase/supabase/tests/fixtures/invitation-link-witness.psql"
+echo "e2e-run.sh: installing the link-request witness ..."
+if ! database_psql < "$WITNESS_FIXTURE" > "$RUN_DIR/witness.log" 2>&1; then
+  echo "e2e-run.sh: FATAL -- installing the link-request witness failed; see $RUN_DIR/witness.log" >&2
+  exit 3
+fi
+
+# Each host mode has one test-only helper that writes a verified host, which no API role can: a primary custom host for the Edge host mode, a subdomain host for the frontend's. A helper is installed for an opt-in run alone.
+drop_host_mode_helpers() {
+  echo "drop: $(date -u +%FT%TZ)" >> "$RUN_DIR/host-mode-helpers.log"
+  database_psql >> "$RUN_DIR/host-mode-helpers.log" 2>&1 << 'SQL'
+DROP FUNCTION IF EXISTS public.test_project_primary_host_set (uuid, text);
+DROP FUNCTION IF EXISTS public.test_project_subdomain_set (uuid, text);
+NOTIFY pgrst, 'reload schema';
+SQL
+}
+# Installs the helper in the fixture file $1.
+install_host_mode_helper() {
+  echo "install $(basename "$1"): $(date -u +%FT%TZ)" >> "$RUN_DIR/host-mode-helpers.log"
+  database_psql < "$1" >> "$RUN_DIR/host-mode-helpers.log" 2>&1
+}
+if ! drop_host_mode_helpers; then
+  echo "e2e-run.sh: FATAL -- dropping the host-mode helpers failed; see $RUN_DIR/host-mode-helpers.log" >&2
+  exit 3
+fi
+if [ "$EDGE_HOST_MODE" = true ] || [ "$FRONTEND_HOST_MODE" = true ]; then HOST_MODE_HELPER_INSTALLED=true; fi
 if [ "$EDGE_HOST_MODE" = true ]; then
-  echo "e2e-run.sh: installing the host-mode helper ..."
-  echo "install: $(date -u +%FT%TZ)" >> "$RUN_DIR/edge-host-mode.log"
-  if ! database_psql < "$EDGE_HELPER_FIXTURE" >> "$RUN_DIR/edge-host-mode.log" 2>&1; then
-    echo "e2e-run.sh: FATAL -- installing the host-mode helper failed; see $RUN_DIR/edge-host-mode.log" >&2
+  echo "e2e-run.sh: installing the Edge host-mode helper ..."
+  if ! install_host_mode_helper "$REPO_ROOT/apps/supabase/supabase/tests/fixtures/edge-host-mode.psql"; then
+    echo "e2e-run.sh: FATAL -- installing the Edge host-mode helper failed; see $RUN_DIR/host-mode-helpers.log" >&2
     exit 3
   fi
-  EDGE_HELPER_INSTALLED=true
-else
-  echo "drop at start: $(date -u +%FT%TZ)" >> "$RUN_DIR/edge-host-mode.log"
-  if ! printf '%s\n' "$EDGE_HELPER_DROP" | database_psql >> "$RUN_DIR/edge-host-mode.log" 2>&1; then
-    echo "e2e-run.sh: FATAL -- dropping the host-mode helper failed; see $RUN_DIR/edge-host-mode.log" >&2
+fi
+if [ "$FRONTEND_HOST_MODE" = true ]; then
+  echo "e2e-run.sh: installing the frontend host-mode helper ..."
+  if ! install_host_mode_helper "$REPO_ROOT/apps/supabase/supabase/tests/fixtures/frontend-host-mode.psql"; then
+    echo "e2e-run.sh: FATAL -- installing the frontend host-mode helper failed; see $RUN_DIR/host-mode-helpers.log" >&2
     exit 3
   fi
 fi
 
-# The frontend host-mode helper writes a verified subdomain host under a run-local tenant zone: installed for the opt-in run alone, and dropped by every other run. A tenant zone of localhost, or a subdomain host under it, found at the start of any run was left by an interrupted opt-in run and is put back first, so no recorded zone is ever localhost.
-FRONTEND_HELPER_FIXTURE="$REPO_ROOT/apps/supabase/supabase/tests/fixtures/frontend-host-mode.psql"
-FRONTEND_HELPER_DROP='DROP FUNCTION IF EXISTS public.test_project_subdomain_set (uuid, text); NOTIFY pgrst, '"'"'reload schema'"'"';'
+# A tenant zone of localhost, or a subdomain host under it, found at the start of any run was left by an interrupted opt-in run and is put back first, so no recorded zone is ever localhost.
 FRONTEND_LOG="$RUN_DIR/frontend-host-mode.log"
 # Deletes every subdomain host under localhost: the non-primary ones in one statement, then each primary on its own, since a primary whose project keeps a host of another kind is refused with OV104 and is reported as a WARNING line naming the host and the project.
 frontend_hosts_delete_sql() {
@@ -1582,21 +1583,6 @@ if [ "$leftover" = t ]; then
     exit 3
   fi
   echo "e2e-run.sh: restored a tenant_zone left by an earlier host-mode run" | tee -a "$FRONTEND_LOG"
-fi
-if [ "$FRONTEND_HOST_MODE" = true ]; then
-  echo "e2e-run.sh: installing the frontend host-mode helper ..."
-  echo "install: $(date -u +%FT%TZ)" >> "$FRONTEND_LOG"
-  if ! database_psql < "$FRONTEND_HELPER_FIXTURE" >> "$FRONTEND_LOG" 2>&1; then
-    echo "e2e-run.sh: FATAL -- installing the frontend host-mode helper failed; see $FRONTEND_LOG" >&2
-    exit 3
-  fi
-  FRONTEND_HELPER_INSTALLED=true
-else
-  echo "drop at start: $(date -u +%FT%TZ)" >> "$FRONTEND_LOG"
-  if ! printf '%s\n' "$FRONTEND_HELPER_DROP" | database_psql >> "$FRONTEND_LOG" 2>&1; then
-    echo "e2e-run.sh: FATAL -- dropping the frontend host-mode helper failed; see $FRONTEND_LOG" >&2
-    exit 3
-  fi
 fi
 
 # --- 5. readiness poll (NOT a status check) -------------------------------------------

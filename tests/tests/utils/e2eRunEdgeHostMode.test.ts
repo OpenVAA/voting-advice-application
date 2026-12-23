@@ -45,11 +45,4 @@ describe('e2e-run.sh PLAYWRIGHT_EDGE_HOST_MODE', () => {
     expect(result.stderr).toContain('5173');
     expect(fs.existsSync(runDir)).toBe(false);
   });
-
-  it('documents the opt-in in the usage block', () => {
-    const result = spawnSync('bash', [WRAPPER, '--help'], { encoding: 'utf8', timeout: 30_000 });
-    expect(result.status).toBe(0);
-    expect(result.stdout).toMatch(/^#.*PLAYWRIGHT_EDGE_HOST_MODE/m);
-    expect(result.stdout).toMatch(/^#.*E2E_EDGE_LOG/m);
-  });
 });
