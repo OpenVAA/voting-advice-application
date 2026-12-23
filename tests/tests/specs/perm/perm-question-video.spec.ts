@@ -42,7 +42,7 @@ import { createContestantQuestionsOverviewPage } from '../../fixtures/contestant
 import { createVideoReader, serveVideoMedia } from '../../fixtures/shared/video.fixture';
 import { walkUntilQuestionsIntro } from '../../fixtures/voter/voter-journey.fixture';
 import { waitForNavigationFocusReset } from '../../helpers';
-import { assertAxeScan, assertDarkThemeApplied, assertModalContrast } from '../../utils/axeScan';
+import { assertAxeScan, assertDarkThemeApplied } from '../../utils/axeScan';
 import { buildRoute } from '../../utils/buildRoute';
 import { messageOf } from '../../utils/messages';
 import { attachFullPage } from '../../utils/pageScreenshot';
@@ -1276,7 +1276,6 @@ async function assertCaptionsAndSettingsScan(
     testInfo,
     `video-settings${suffix}`
   );
-  await assertModalContrast(page, testIds.shared.videoSettings);
 }
 
 // Each test walks its own fresh page, so the stored preferences start from the defaults in every test and a failure in one does not skip the others.

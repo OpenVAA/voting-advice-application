@@ -123,33 +123,38 @@ export async function assertAxeGates(
   expect(Array.isArray(results.violations)).toBe(true);
 }
 
-/**
- * Assert the text contrast inside an open modal dialog, which a scan of the page leaves undecided.
- *
- * The modal's backdrop is a transparent close button laid over the whole dialog, and axe does not judge the contrast of text under another element: it reports every text of the dialog as `incomplete`, which {@link assertAxeGates} does not read. This check hides that layer while axe reads the colours, and then shows it again. It asserts that no text fails, and that at least one was judged.
- *
- * It adds to {@link assertAxeScan} and does not replace it.
- *
- * @param page - The page with the dialog open and settled.
- * @param dialogTestId - The test id of the `<dialog>` element.
- */
-export async function assertModalContrast(page: Page, dialogTestId: string): Promise<void> {
-  const backdrop = await page.addStyleTag({
-    content: `[data-testid="${dialogTestId}"] .modal-backdrop { visibility: hidden !important; }`
-  });
-  const results = await new AxeBuilder({ page })
-    .include(`[data-testid="${dialogTestId}"]`)
-    .withRules(['color-contrast'])
-    .analyze();
-  await backdrop.evaluate((element: Element) => element.remove());
+/** An open dialog whose backdrop lies over its contents. */
+const COVERED_DIALOG = 'dialog[open]:has(> .modal-backdrop)';
 
+/**
+ * Judge the text contrast inside the open modal dialogs, which a scan of the page leaves undecided.
+ *
+ * The modal's backdrop is a transparent close button laid over the whole dialog, and axe does not judge the contrast of text under another element: it reports every text of the dialog as `incomplete`, which {@link assertAxeGates} does not read. This hides that layer while axe reads the colours, and then shows it again.
+ *
+ * @param page - The settled page.
+ * @returns The result of the contrast rule inside the dialogs, or `undefined` when no such dialog is open.
+ */
+async function scanCoveredDialogs(page: Page): Promise<Awaited<ReturnType<AxeBuilder['analyze']>> | undefined> {
+  // reason: which dialog is open is the page's affair, and the selector names a structure, not a surface with a test id or a name.
+  // eslint-disable-next-line playwright/no-restricted-locators
+  if ((await page.locator(COVERED_DIALOG).count()) === 0) return undefined;
+  const uncovered = await page.addStyleTag({
+    content: 'dialog[open] > .modal-backdrop { visibility: hidden !important; }'
+  });
+  const results = await new AxeBuilder({ page }).include(COVERED_DIALOG).withRules(['color-contrast']).analyze();
+  await uncovered.evaluate((element: Element) => element.remove());
+  return results;
+}
+
+/** Assert that no text in the dialogs {@link scanCoveredDialogs} read has too little contrast, and that at least one was judged. */
+function assertCoveredDialogContrast(results: Awaited<ReturnType<AxeBuilder['analyze']>>): void {
   const failing = results.violations.flatMap(({ nodes }) =>
     nodes.map(({ html, failureSummary }) => ({ html, failureSummary }))
   );
-  expect(failing, 'text in the dialog with too little contrast').toEqual([]);
+  expect(failing, 'text in the open dialog with too little contrast').toEqual([]);
   expect(
     results.passes.flatMap(({ nodes }) => nodes).length,
-    'texts of the dialog whose contrast was judged'
+    'texts of the open dialog whose contrast was judged'
   ).toBeGreaterThan(0);
 }
 
@@ -216,7 +221,7 @@ export async function assertDarkThemeApplied(
 }
 
 /**
- * The one scan body every entry shares, whatever supplied the page: reach-the-target settle → data-driven content anchor → animations settle → scan → gates. The content anchor is deliberately the LAST wait before the settle, so a `+page.ts` loader redirect or an unmounted data surface cannot be scanned unnoticed.
+ * The one scan body every entry shares, whatever supplied the page: reach-the-target settle → data-driven content anchor → animations settle → scan, with the contrast inside an open modal dialog judged apart → gates. The content anchor is deliberately the LAST wait before the settle, so a `+page.ts` loader redirect or an unmounted data surface cannot be scanned unnoticed.
  *
  * Lives at module scope so the shared body is not duplicated per loop and so no branch sits inside a `test()` body (playwright/no-conditional-in-test).
  * Named `assert…` because it terminates in `assertAxeGates` — that also makes it a recognised assertion helper under the repo's `playwright/expect-expect` `assertFunctionPatterns` config (tests/eslint.config.mjs), so the gates stay enforced rather than the rule being disabled at the call sites.
@@ -233,6 +238,7 @@ export async function assertAxeScan(page: Page, route: AxeRoute, testInfo: TestI
   const rawKeys = await collectRawI18nKeyFindings(page, label);
 
   const results = await new AxeBuilder({ page }).withTags(WCAG_TAGS).analyze();
+  const dialogResults = await scanCoveredDialogs(page);
 
   // BOTH verdicts are computed before EITHER is reported, and the raw-key one is reported softly: compute both verdicts in one body, report both, neither short-circuiting the other.
   //
@@ -247,4 +253,5 @@ export async function assertAxeScan(page: Page, route: AxeRoute, testInfo: TestI
   expect.soft(rawKeys.findings, rawKeys.message).toEqual([]);
 
   await assertAxeGates(results, testInfo, label);
+  if (dialogResults) assertCoveredDialogContrast(dialogResults);
 }

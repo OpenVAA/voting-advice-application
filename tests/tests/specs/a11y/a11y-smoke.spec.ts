@@ -343,7 +343,12 @@ voterJourneyTest('navigation-a11y — focus lands on heading after Q→Q nav', a
   // Walk to the /questions intro, then enter the first question.
   await walkUntilQuestionsIntro(page);
   await page.getByTestId(testIds.voter.questions.startButton).click();
-  // Clicking start lands on the first category's intro before the first question (categoryIntros.show is on for the base dataset) — advance through it so we settle on an actual question route with the per-question heading.
+  // Clicking start lands on the first category's intro before the first question (categoryIntros.show is on for the base dataset). Its heading is the page's own and takes the focus too.
+  await page
+    .getByTestId(testIds.voter.questions.categoryStart)
+    .waitFor({ state: 'visible', timeout: TIMEOUTS.slowPage });
+  await assertFocusOnHeading(page);
+  // Advance through it so we settle on an actual question route with the per-question heading.
   await advancePastCategoryIntro(page);
   await page.getByTestId(testIds.voter.questions.heading).waitFor({ state: 'visible', timeout: TIMEOUTS.slowPage });
 
