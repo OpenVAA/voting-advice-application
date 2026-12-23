@@ -22,19 +22,19 @@ The SQL lives in two directories under `apps/supabase/supabase/`. `schema/` is t
 | `schema/`     | The current view of the schema. Hand-edited SQL files, numbered by concern. The Supabase CLI never reads this directory, because `config.toml` sets `schema_paths = []`.                                                                                                                                                         |
 | `migrations/` | What a database is built from: the frozen baseline `00001_initial_schema.sql`, then one appended migration per schema change, named by the next five-digit version, an underscore and a name, such as `00002_add_example.sql`. `supabase db reset` applies them in version order. A migration is never edited once it is listed. |
 
-Beside them, `migrations.manifest.json` lists every migration in version order with the sha256 of its bytes. Its `baseline.commit` names the commit whose `schema/` the baseline was generated from; that commit carries the tag `schema-baseline-00001`. The baseline is the only migration so far, so the next schema change is `00002`.
+Beside them, `migrations.manifest.json` lists every migration in version order with the sha256 of its bytes. Its `baseline.commit` names the commit whose `schema/` the baseline was generated from; that commit carries the tag `schema-baseline-00001`.
 
 The [`schema/`](https://github.com/OpenVAA/voting-advice-application/tree/main/apps/supabase/supabase/schema) files are grouped by their number:
 
-| Files       | Contents                                                                                                                     |
-| ----------- | ---------------------------------------------------------------------------------------------------------------------------- |
-| `000`–`011` | enum types, role settings, utility functions and validation functions                                                        |
-| `100`–`108` | content tables: tenancy, elections, entities, questions, nominations, answers, app settings, feedback and admin jobs         |
-| `200`       | indexes                                                                                                                      |
-| `300`–`305` | auth tables, auth functions, RLS policies, column grants, terms-of-use acceptances and invitations                           |
-| `400`       | storage buckets, storage policies and storage cleanup                                                                        |
-| `500`–`506` | external ids, bulk operations, email helpers, entity functions, admin functions, question functions and invitation functions |
-| `900`       | helper functions for the pgTAP tests                                                                                         |
+| Files       | Contents                                                                                                                                                                                                                                          |
+| ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `000`–`011` | enum types, role settings, utility functions and validation functions                                                                                                                                                                             |
+| `100`–`113` | content tables: tenancy, elections, entities, questions, nominations, answers, app settings, feedback, admin jobs, deployment settings, the admin audit log, contestant requests, support requests and administrators' opt-ins to support notices |
+| `200`       | indexes                                                                                                                                                                                                                                           |
+| `300`–`307` | auth tables, auth functions, RLS policies, column grants, terms-of-use acceptances, invitations, project domains and the audit triggers                                                                                                           |
+| `400`       | storage buckets, storage policies and storage cleanup                                                                                                                                                                                             |
+| `500`–`513` | external ids, bulk operations, email helpers, entity functions, admin functions, question functions, invitation functions, and the contestant administration, nomination review, tenancy, access, project settings and support request functions  |
+| `900`       | helper functions for the pgTAP tests                                                                                                                                                                                                              |
 
 A schema change is one commit with three parts:
 
@@ -50,9 +50,9 @@ The two storage buckets are created by the migration. A deployment's own rows, s
 
 ## Project scoping
 
-[`100-tenancy.sql`](https://github.com/OpenVAA/voting-advice-application/blob/main/apps/supabase/supabase/schema/100-tenancy.sql) defines two tables, `public.accounts` and `public.projects`. Every content table references a project through its `project_id` column. A project is hidden from voters until its `open_for_voters` column is `true`; the column defaults to `false`.
+[`100-tenancy.sql`](https://github.com/OpenVAA/voting-advice-application/blob/main/apps/supabase/supabase/schema/100-tenancy.sql) defines two tables, `public.accounts` and `public.projects`. Every content table references a project through its `project_id` column. A project is shown to voters only while its `open_for_voters` column is `true` and its `status` is `active`; `open_for_voters` defaults to `false`.
 
-A frontend deployment serves exactly one project, named by `PUBLIC_PROJECT_ID` in the repo-root `.env`. The baseline [`seed.sql`](https://github.com/OpenVAA/voting-advice-application/blob/main/apps/supabase/supabase/seed.sql) creates a default account and a default project, open for voters, whose id is the value `.env.example` gives:
+By default, a frontend deployment serves one project, named by `PUBLIC_PROJECT_ID` in the repo-root `.env`; in host mode it serves several, each on its own host (see [Serving several projects](/developers-guide/deployment#serving-several-projects-host-mode)). The baseline [`seed.sql`](https://github.com/OpenVAA/voting-advice-application/blob/main/apps/supabase/supabase/seed.sql) creates a default account and a default project, open for voters, whose id is the value `.env.example` gives:
 
 ```bash
 PUBLIC_PROJECT_ID=00000000-0000-0000-0000-000000000001

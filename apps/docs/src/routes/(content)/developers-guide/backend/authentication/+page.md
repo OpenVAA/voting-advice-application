@@ -23,7 +23,7 @@ The token is spent only when the person presses Continue, which posts the form. 
 
 1. When the request holds a session, it signs that session out. It does so only for a post it will verify: a post with no token, or of a type the page does not accept, goes to the login page with the auth error and leaves the session signed in.
 2. It passes the posted `token_hash` and `type` to `verifyOtp`, which creates the session on the server and stores it in cookies.
-3. It claims the user's invitations, with the data writer's `claimInvitations()` on the request's own client (see [Invitations](#invitations)).
+3. It claims the user's invitations, with the data writer's `claimInvitations()`, or `claimAdminInvitations()` on the central host, on the request's own client (see [Invitations](#invitations)).
 4. When the claim wrote a grant, it refreshes the session, so that the access token lists the grant for the app-entry gates, which read the token's `grants` claim as a pre-filter.
 5. It redirects by link type. A `recovery` link goes to the password reset page. A `magiclink` link, the type of every sign-in link, goes to the `next` path when it is a safe relative app path and to the Contestant App otherwise, whether or not the user has a password: the Contestant App's protected layout then asks a user with none to set one (see [The set-password gate](/developers-guide/contestant-app/registration#the-set-password-gate)). An `email_change` link goes to the Contestant App.
 
@@ -80,7 +80,7 @@ Each row of `public.grants` gives one user one role on one target:
 | `target_id`   | the account, project or entity; null for a global grant                                                    |
 | `role`        | `admin` or `editor`                                                                                        |
 
-A grant is deleted when its target is deleted. The `anon` and `authenticated` roles have no access to the table at all; `user_can` and `user_has_account_grant` read the caller's own rows, as `SECURITY DEFINER` functions keyed on `auth.uid()`, so revoking a grant takes effect on the user's next read or write, without waiting for the user's token to be refreshed. Grants are written by `seed.sql`, by `identity_entity_find_or_create`, which the `identity-callback` Edge Function calls with the service role, by `claim_invitations` for the caller's own invitations (see [Invitations](#invitations)) and, in the E2E suite, by the test harness.
+A grant is deleted when its target is deleted. The `anon` and `authenticated` roles have no access to the table at all; `user_can` and `user_has_account_grant` read the caller's own rows, as `SECURITY DEFINER` functions keyed on `auth.uid()`, so revoking a grant takes effect on the user's next read or write, without waiting for the user's token to be refreshed. Grants are written by `seed.sql`, by `identity_entity_find_or_create`, which the `identity-callback` Edge Function calls with the service role, by `claim_invitations` and `claim_admin_invitations` for the caller's own invitations (see [Invitations](#invitations)) and, in the E2E suite, by the test harness.
 
 `grant_role_permissions(scope, role, target_type)` is the role and permission matrix, and the only place it is written down. The permissions are the members of the `public.grant_permission` enum, such as `project.edit_entities` or `entity.edit_answers`.
 
@@ -131,6 +131,8 @@ The RLS policies delegate their authority decisions to `user_can`; the one excep
 An invitation is a row of `public.invitations` that promises one grant, stated in the four columns of `public.grants`. Creating an invitation creates no account and writes no grant: neither exists until the invited person asks for a sign-in link and signs in.
 
 `public.claim_invitations(p_project_id)` then writes the promised grants. It reads the caller's own confirmed address from `auth.users` and takes no address, user id or invitation id, so a caller can claim only the invitations addressed to them. It relies on the meaning of a confirmed address described under [Who can create an account](#who-can-create-an-account): an address counts as proven only when `auth.users.email_confirmed_at` is set, and that is sound only while the auth service refuses public sign-up and confirms an address by a mailed link alone.
+
+`public.claim_admin_invitations()` does the same for a request that names no project, which is a mailed link or a password sign-in on the central host. It takes no argument and claims the caller's open invitations to administer a project, in every project that is not archived; an invitation for a candidate or an organization stays open.
 
 An open invitation for a candidate or an organization is honoured only under a registration mode the project allows for that type; the database judges it (see [The registration modes](/developers-guide/contestant-app/invitation#the-registration-modes)).
 
