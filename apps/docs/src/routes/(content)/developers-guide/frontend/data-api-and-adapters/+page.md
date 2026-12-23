@@ -2,9 +2,9 @@
 
 The Data API in [`#lib/api`](https://github.com/OpenVAA/voting-advice-application/tree/main/apps/frontend/src/lib/api) is how the frontend reads and writes data. Layouts, pages, contexts and server routes never query Supabase themselves; they ask the Data API for an adapter and call its methods.
 
-## The four entry points
+## The five entry points
 
-Four modules at the root of `#lib/api` are the only way in. Each exports a factory:
+Five modules at the root of `#lib/api` are the only way in. Each exports a factory:
 
 | Module              | Factory                | Returns                  | Used for                                                                                                                                                      |
 | ------------------- | ---------------------- | ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -12,6 +12,7 @@ Four modules at the root of `#lib/api` are the only way in. Each exports a facto
 | `dataWriter.ts`     | `createDataWriter`     | `SupabaseDataWriter`     | Contestant authentication, registration, address confirmation and passwords; reading and writing the signed-in user's entities; the Admin App's job endpoints |
 | `adminWriter.ts`    | `createAdminWriter`    | `SupabaseAdminWriter`    | Admin App writes: question updates, job results and email                                                                                                     |
 | `feedbackWriter.ts` | `createFeedbackWriter` | `SupabaseFeedbackWriter` | Feedback from the Voter App and the Contestant App                                                                                                            |
+| `supportWriter.ts`  | `createSupportWriter`  | `SupabaseSupportWriter`  | Support requests from the support form                                                                                                                        |
 
 Every call returns a new adapter for one request, or one Admin App job. No adapter is shared between requests: an ESLint rule bans constructing an adapter at module scope, and `src/lib/_guards/eslint-adapter-singleton-guard.test.ts` checks that the rule still fires.
 
@@ -19,9 +20,9 @@ Every call returns a new adapter for one request, or one Admin App job. No adapt
 
 Every factory takes an `AdapterSource`, which names where the adapter's Supabase client comes from. There are three arms, and each one names a client, so a caller that supplies none does not compile:
 
-- **`{ fetch, locals }`**: a server load, form action or endpoint. The adapter uses the per-request client that `hooks.server.ts` put on `event.locals`.
-- **`{ fetch, client }`**: a caller that already holds a client. A universal load builds one with `createSupabaseUniversalClient` from the Supabase auth cookies that `routes/+layout.server.ts` passes down. An Admin App job passes the client from `createSupabaseJobClient`. A route that must run without a session passes `createSupabaseAnonClient({ fetch })`.
-- **`{ fetch, browser: true }`**: browser-only code. The adapter uses the tab's single client from `#lib/supabase/browser.ts`.
+- **`{ fetch, locals }`**: a server load, form action or endpoint. The adapter uses the per-request client that `hooks.server.ts` put on `event.locals`, and the request's project, `locals.projectId`.
+- **`{ fetch, client, projectId }`**: a caller that already holds a client. A universal load builds one with `createSupabaseUniversalClient` from the Supabase auth cookies that `routes/+layout.server.ts` passes down, and takes the project from the root data beside it. An Admin App job passes the client from `createSupabaseJobClient` and the project of the request that started it. A route that must run without a session passes `createSupabaseAnonClient({ fetch })`.
+- **`{ fetch, browser: true, projectId }`**: browser-only code. The adapter uses the tab's single client from `#lib/supabase/browser.ts`, and the page's project, `page.data.projectId`.
 
 Every arm also accepts `locale` and `defaultLocale`, the locales the adapter extracts localized values in. A method's own `locale` option overrides them.
 
@@ -34,7 +35,7 @@ import { getLocale } from '#lib/paraglide/runtime.js';
 export async function load({ data, fetch }) {
   const lang = getLocale();
   const supabaseClient = createSupabaseUniversalClient({ fetch, cookies: data.supabaseCookies });
-  const dataProvider = createDataProvider({ fetch, client: supabaseClient, locale: lang });
+  const dataProvider = createDataProvider({ fetch, client: supabaseClient, projectId: data.projectId, locale: lang });
   const appSettingsData = await dataProvider.getAppSettings({ locale: lang }).catch((e) => e);
   // …
 }
@@ -42,21 +43,33 @@ export async function load({ data, fetch }) {
 
 Outside `#lib/api` and `#lib/supabase`, code may not read a Supabase client off `locals` or an adapter: an ESLint adapter-boundary rule bans it, with an annotated allowlist in `apps/frontend/eslint.config.mjs`.
 
+## The project
+
+Every adapter is built for one project, the project of the request it serves. The project-resolution handle in `hooks.server.ts` decides it per request and puts it on `locals.projectId`; the root layout passes it to the page as `page.data.projectId`. Every `AdapterSource` arm requires it, and there is no environment fallback: an adapter never reads `PUBLIC_PROJECT_ID`. That variable is read only by `#lib/server/project/resolution.ts`, in `single` mode, to pin the one project the deployment serves.
+
+A `locals` source whose request names no project builds no adapter. Only `createDataWriter` takes a source without one: its `DataWriterSource` also accepts `projectId: null` on the `client` and `browser` arms, for a projectless page such as the central host's login and password pages. The sign-out, logout and set-password methods of that writer, `claimAdminInvitations` and the Admin App's password recovery work, and every project-scoped method throws `No project for this page` before it sends a request.
+
+### The Admin App on the central host
+
+In `host` mode the Admin App is served on the deployment's central host, which serves no project of its own, so the project is named in the path: `/admin/<project>/…`. The named-project handle in `hooks.server.ts`, the only place a project the client names becomes `locals.projectId`, admits it only when the signed-in caller's grants on that project, read from the database, include an admin grant, and answers a signed-in caller with no such grant 404, as for a project that does not exist. A visit to a protected Admin App page with no project named lands on the caller's first admin project, by name. A caller with no admin project is signed out with `userNotAuthorized`. When the caller's project list, or their grants on the named project, cannot be read, the request is answered with a bare 503 and nobody is signed out; a reload recovers. A request for a protected page with no session goes to the Admin App's login page. In `single` mode the Admin App keeps `/admin/…`, and a path naming any project but the pinned one answers 404. The protected layout's own admission and the database's policies stay the second line.
+
 ## Reading data
 
 `SupabaseDataProvider` extends `UniversalAdapter` through the `supabaseAdapterMixin`.
 
-- **Project scope.** The mixin resolves the project id once, from the configuration or from `PUBLIC_PROJECT_ID`, and throws when it is unset or not a UUID. There is no fallback project. Every read and write on a project-scoped table goes through `scopedFrom(table)`, which appends the project filter to reads, updates and deletes and supplies the project column on inserts. See [Project scoping](/developers-guide/backend/intro#project-scoping).
+- **Project scope.** The mixin takes the project id from its configuration, once, and throws when it is empty or not a UUID. There is no fallback project. Every read and write on a project-scoped table goes through `scopedFrom(table)`, which appends the project filter to reads, updates and deletes and supplies the project column on inserts. See [Project scoping](/developers-guide/backend/intro#project-scoping).
 - **Row-level security.** Every client the frontend builds uses the publishable key, which acts as the `anon` role, and, when there is one, the user's session. Row-level security therefore decides what each read and write may touch. The secret key is never read under `apps/frontend/src`. See [Row-level security and column grants](/developers-guide/backend/authentication#row-level-security-and-column-grants).
-- **Paging.** Large reads are fetched page by page, `staticSettings.dataAdapter.pageSize` rows at a time. The page size must equal PostgREST's `max_rows`.
+- **Paging.** Large reads are fetched page by page, `SUPABASE_PAGE_SIZE` rows at a time, a constant in `apps/frontend/src/lib/api/adapters/supabase/pageSize.ts`. The page size must equal PostgREST's `max_rows`: a unit test holds it equal to `max_rows` in `apps/supabase/supabase/config.toml` and in `infra/modules/supabase/hosted-settings.json`, and the hosted-settings parity guard, run by `yarn lint:check`, compares the three as well.
 - **Localization.** Localized JSONB columns are extracted in the adapter's locale with `getLocalized`, falling back to `defaultLocale`. See [Multi-locale data](/developers-guide/localization/storing-multi-locale-data).
 - **Processing.** Each public `getFoo` method of `SupabaseDataProvider` processes the raw data before it reaches the `DataRoot`, for example by checking the contrast of the colors of elections, entities and question categories. The colour of each of these reaches the `DataRoot` as a hex colour or the empty string, never as the stored text.
 
 ## Writing data
 
-- **`SupabaseDataWriter`** extends `UniversalDataWriter`. It uses Supabase Auth through `this.supabase.auth`, with the session kept in cookies. A few methods call the app's own server routes instead of Supabase: `logout` and the Admin App's job methods (`getActiveJobs`, `getPastJobs`, `getJobProgress`, `abortJob`, `abortAllJobs`). Their URLs are in `UNIVERSAL_API_ROUTES`.
+- **`SupabaseDataWriter`** extends `UniversalDataWriter`. It uses Supabase Auth through `this.supabase.auth`, with the session kept in cookies. A few methods call the app's own server routes instead of Supabase: `logout` and the Admin App's job methods (`abortJob`, `abortAllJobs`). Their URLs are in `UNIVERSAL_API_ROUTES`.
 - **`SupabaseAdminWriter`** handles the Admin App's own writes: `updateQuestion`, `updateQuestionLocale`, the `admin_jobs` methods (`startJobRecord`, `updateJobRecord`, `listJobRecords`, `getJobRecord` and `requestJobAbort`) and `sendEmail`, and `callerMayOnProject`, which checks the caller's grant. The long-running job features in `#lib/server/admin/features` build it with a job client, so every write runs as the admin who started the job.
-- **`SupabaseFeedbackWriter`** inserts into `public.feedback`, with the project id of the adapter, filling in a missing date and, in the browser, the page's URL and user agent. The `anon_insert_feedback` policy and a rate-limit trigger gate the insert.
+  Among its project-administration methods, `setProjectLocales(projectId, locales, defaultLocale)` writes the offered locales and the default of the project it names through `set_project_locales`. A holder of `project.edit_project_settings` on that project may call it: its admins, its account's admins and a global admin. A `null` list offers every supported locale. A locale outside `supportedLocales`, an empty list, a repeat or a default outside the list is answered `invalid` before any request is made. `createProject` checks the locales of the project it creates in the same way, with the same helper, and answers `invalid-locales` before any request for a locale outside `supportedLocales`. No Admin App page calls `setProjectLocales` yet. A server that calls it through `setProjectLocalesAndRefresh` (`#lib/server/i18n/setProjectLocales.ts`) serves the change from its next request of that project, and another server process picks it up on the project's first request at least 10 seconds after its last read, and serves it from the requests after that read has finished ([Locale resolution](/developers-guide/localization/locale-resolution#one-address-per-locale)).
+- **`SupabaseFeedbackWriter`** inserts into `public.feedback`, with the project id of the adapter, filling in a missing date and, in the browser, the page's route id and the user agent, which it cuts to 512 characters. The `anon_insert_feedback` policy, or `authenticated_insert_feedback` for a signed-in user, and a rate-limit trigger gate the insert. The database also refuses feedback for an archived project (`OV105`), a rating outside 1 to 5, a description over 4,000 characters, a `url` (the route id) over 256 and a user agent over 512. When the client's date is more than a day off, it stores the time of the insert instead.
+- **`SupabaseSupportWriter`** files a support request in the adapter's project through `file_support_ticket`, and answers an outcome rather than throwing. `SupportForm` builds it itself, with the `browser` arm.
 
 In components, the writers are reached through the contexts: `ContestantContext` and `AuthContext` wrap the data writer, `AdminContext` wraps the data and admin writers, and `AppContext.sendFeedback` posts feedback. These wrappers build their writers with the `browser` arm.
 
@@ -75,11 +88,11 @@ The signed-in candidate's own data is not in the `DataRoot`. It is in the `userD
 ## Folder structure
 
 - [`src/lib/api/`](https://github.com/OpenVAA/voting-advice-application/tree/main/apps/frontend/src/lib/api)
-  - `dataProvider.ts`, `dataWriter.ts`, `adminWriter.ts`, `feedbackWriter.ts`: the four factories. `dataProvider.ts` also defines `AdapterSource` and re-exports the client factories that routes may use.
+  - `dataProvider.ts`, `dataWriter.ts`, `adminWriter.ts`, `feedbackWriter.ts`, `supportWriter.ts`: the five factories. `dataProvider.ts` also defines `AdapterSource` and re-exports the client factories that routes may use.
   - `base/`: the interfaces (`DataProvider`, `DataWriter`, `FeedbackWriter`), `UniversalAdapter`, `UniversalDataWriter` and `UNIVERSAL_API_ROUTES`.
   - `adapters/supabase/`: the Supabase adapters and `supabaseAdapterMixin`.
   - `utils/`: helpers for parsing and translating data and for the OIDC exchange.
-- `src/routes/api/`: the server routes, including `auth/logout`, `auth/callback`, `contestant/identity-provider`, `oidc/*` and `admin/jobs/*`.
+- `src/routes/api/`: the server routes, including `auth/logout`, `auth/callback`, `contestant/identity-provider`, `oidc/*` and `admin/[[project=uuid]]/jobs/*`.
 
 ## Classes
 
@@ -115,10 +128,12 @@ UniversalAdapter <|-- UniversalDataWriter
 UniversalAdapter <|-- SupabaseDataProvider
 UniversalDataWriter <|-- SupabaseDataWriter
 UniversalAdapter <|-- SupabaseFeedbackWriter
+UniversalAdapter <|-- SupabaseSupportWriter
 UniversalAdapter <|-- SupabaseAdminWriter
 SupabaseAdapter <|-- SupabaseDataProvider : mixin
 SupabaseAdapter <|-- SupabaseDataWriter : mixin
 SupabaseAdapter <|-- SupabaseFeedbackWriter : mixin
+SupabaseAdapter <|-- SupabaseSupportWriter : mixin
 SupabaseAdapter <|-- SupabaseAdminWriter : mixin
 
 classDef abstract fill:#aaf

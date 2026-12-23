@@ -109,6 +109,10 @@ export const navigation: Navigation = [
           {
             title: 'Analytics',
             route: '/developers-guide/configuration/analytics'
+          },
+          {
+            title: 'Downstream contract',
+            route: '/developers-guide/configuration/downstream-contract'
           }
         ]
       },

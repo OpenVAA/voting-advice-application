@@ -48,8 +48,10 @@ async function buildRouteTree(): Promise<RouteNode> {
   };
 
   // Every directory that holds a route file
-  const files = await glob(`${ROUTES_DIR}/**/*.{svelte,ts,js}`, {
-    ignore: ['**/node_modules/**']
+  const files = await glob('**/*.{svelte,ts,js}', {
+    cwd: ROUTES_DIR,
+    absolute: true,
+    ignore: ['**/node_modules/**', '**/__tests__/**']
   });
   const dirs = Array.from(new Set(files.map((file) => path.dirname(file)))).sort();
 

@@ -16,6 +16,8 @@ A template part that outputs the navigation menu for the Voter App for use in `L
 - `elections.startFromConstituencyGroup`: Affects the order of the items shown and under which conditions they are disabled.
 - `entities.showAllNominations`: Affects whether the 'All nominations' route is shown.
 
+The Contact support item opens the support dialog, and is shown while the root layout's dialog is mounted.
+
 ### Usage
 
 ```tsx

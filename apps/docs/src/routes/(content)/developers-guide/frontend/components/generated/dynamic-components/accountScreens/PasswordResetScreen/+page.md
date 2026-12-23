@@ -5,9 +5,9 @@ The password-reset screen both apps render: it lets a signed-in user set a new p
 - It asks for no current password. Whether it is shown at all is the page's server load's decision.
 - The address of the account is shown as text and handed to the password form, where a password manager reads it beside the new password.
 - The main button stands outside the form and submits it, so Enter in a field does the same as a press. It can always be pressed once the screen's script has loaded: a press with a password the form does not accept saves nothing, and the field says why.
-- A saved password leaves the user signed in and leads to the app's home, with the loads rerun. A failed save is reported as an alert, and the form stays with what was typed.
+- A saved password leaves the user signed in and leads to the app's home, with the loads rerun; a page with no project is left by a full load of the home's address. A failed save is reported as an alert, and the form stays with what was typed.
 - The form, the address and the save are the shared `PasswordSaveForm`.
-- Beside the main button, the app's support link: the Contestant App's Help page, an email in any other app.
+- Beside the main button, a support button that opens the support form with the password-reset code.
 
 ### Properties
 

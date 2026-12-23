@@ -35,6 +35,8 @@ The login screen holds no field. "Sign in with email" leads to the sign-in scree
 - `email` and `code` are listed when any entity type the project serves allows them, because the invitation they redeem names its own entity.
 - While `access.contestantEditing` is `'locked'`, nothing is listed: the login screen shows the locked sentence and no "Register". The database's rule allows no mode then either.
 
+The setting is stored per project, in the `settings` of the project's `app_settings` row, so each project chooses its own modes. Bank authentication needs no setting of its own: a project enables it by putting `identity_provider` in the `registrationModes` of a type it serves, and the server refuses a registration through the provider for a type whose modes do not hold it. Removing the mode stops new registrations, not the sign-in of an identity that already has an account, and a project that enables it on a deployment with no identity provider configured offers a flow that fails. See [Bank authentication (OIDC)](/developers-guide/contestant-app/bank-authentication#per-project).
+
 The database applies the same matrix to the invitation itself: an open invitation for a candidate or an organization is honoured only under a mode its project allows for that type (see [Invitation](/developers-guide/contestant-app/invitation#the-registration-modes)).
 
 ## The guard of the registration routes
@@ -78,7 +80,7 @@ The code is in no address: it is held in memory, and the code sign-in sends it i
 
 ## The "email sent" screen
 
-The screen shows the one link request the entry flow holds, in wording that follows the screen the request was made on: its first sentence names the address the user typed in bold, which is HTML-escaped before it is written into the sentence and sanitised with it. A request made with a code alone names no address. Below the sentences, a support sentence carries its own link to the support section of the Help page, and "Send again" follows it. Nothing of a request's answer is read, so the screen is the same whatever became of the request.
+The screen shows the one link request the entry flow holds, in wording that follows the screen the request was made on: its first sentence names the address the user typed in bold, which is HTML-escaped before it is written into the sentence and sanitised with it. A request made with a code alone names no address. Below the sentences, the words "contact support" in a support sentence open the support form with the `email-sent` code, and "Send again" follows it. Nothing of a request's answer is read, so the screen is the same whatever became of the request.
 
 - "Send again" repeats the held request. It becomes available 65 seconds after the request settled, counted on the tab's own clock: the server sends one mail to an address in 60 seconds and takes the address's slot after it has answered, and the five seconds are the margin. While the count runs the button stays a tab stop, and its label ends with how long is left, "Send again (in 12s)".
 - A request that repeats the held one inside the count, for the same address or with the same code, is made all the same, and the screen says that no new mail may come yet. It is judged on the tab's own clock from the two requests alone.

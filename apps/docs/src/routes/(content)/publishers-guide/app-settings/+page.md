@@ -192,4 +192,33 @@ What the login page offers follows the `registrationModes` of the served types:
 
 Settings related to collecting data about how voters use the app. See [What data should be collected from voters’ use of the VAA?](/publishers-guide/preparing/what-data-should-be-collected).
 
-- `trackEvents`: Whether usage events other than the anonymous page-view count are collected. By default, voters are asked for their consent first, and their events are collected only if they grant it. The analytics provider is chosen by the server configuration, not by this setting, and without a provider nothing is collected. Default: `false`.
+- `trackEvents`: Whether usage events other than the anonymous page-view count are collected. Whether voters are asked for their consent first depends on `consentMode`. The analytics provider is chosen by the server configuration, not by this setting, and without a provider nothing is collected. Default: `false`.
+- `enabled`: Whether anything about the project's use is collected. `false` sends nothing of the project, the page-view count included. Default: `true`.
+- `consentMode`: Whether voters are asked before their usage events are collected. Default: the deployment's choice.
+  - `gated`: voters are asked for their consent first, and their events are collected only if they grant it.
+  - `free`: events are collected without asking.
+- `visitIdMode`: Whether the usage events of one visit are tied together. Default: the deployment's choice.
+  - `memory`: events sent before the page is reloaded or closed share one random id, which is held in the browser's memory only.
+  - `none`: no event carries such an id.
+
+The developers' details are in [Per-project settings](/developers-guide/configuration/analytics#per-project-settings).
+
+### `mail`
+
+Settings related to the mail sent for the project.
+
+- `senderName`: The name recipients see as the sender of the project's mail. It is 1 to 64 characters, not blank, with no control character and none of `<`, `>`, `"` and `\`. The sending address stays the deployment's. Not defined by default, so the deployment's sender is used as it is.
+
+### `admin`
+
+The project's contact address, shown to voters, candidates and parties as the address to write to with feedback and for support.
+
+- `email`: The project's explicit contact address. It is shown in the feedback form, and in the support form when a request cannot be sent, and any visitor can read it, so store only an address you are ready to publish. Without it, the deployment's address in the static settings (`admin.email`) is shown. Not defined by default.
+
+Support requests that voters, candidates and administrators send with the apps' support form are stored for the project and listed on the Admin App's Support page. Who is mailed about a new one:
+
+- **The `email` above**, when it is set, receives a notice of every new support request.
+- **Project administrators who opt in.** Someone who was made an administrator of this project itself can switch on "Email me about new requests" on the Support page, and from then on receives the notices of new support requests, until they switch it off or stop being its administrator. Editors do not see the switch, and neither does someone who administers only the whole account or deployment: to receive notices they must also be made an administrator of this project. Opting in never publishes the administrator's address: it is never shown to visitors or sent to a browser, and the contact shown is still the `email` above or the deployment's address.
+- **Nobody else.** A project with neither an `email` nor an opted-in administrator receives no notice, and its support requests wait on the Support page, marked as having no recipient. Notices are sent for at most ten support requests per project per hour, however many recipients there are; the requests beyond them wait on the Support page, and the next notice says how many are waiting.
+
+Each recipient gets a notice of their own, in the project's default language, with a link to the request. A reply to the notice goes to the sender only when the sender was signed in and gave their own account address; otherwise the notice shows the address the sender typed, marked as not verified, and a reply must be written to it by hand. See [User support](/publishers-guide/after-publishing-the-vaa/user-support) for what a support request stores.

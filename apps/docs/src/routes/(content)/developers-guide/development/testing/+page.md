@@ -68,6 +68,6 @@ yarn test:e2e
 
 `yarn test:e2e` excludes the isolation probes; `yarn test:e2e:probes` runs them.
 
-**Every run starts with a preflight.** Before the first spec, Playwright's global setup checks that the server on the target port is this checkout's own dev server, and that the project it serves is the project the suite seeds. If either check fails, the run stops and the message names the cause and the fix.
+**Every run starts with a preflight.** Before the first spec, Playwright's global setup checks that the server on the target port is this checkout's own dev server, and that the project it serves is the project the suite seeds. If either check fails, the run stops and the message names the cause and the fix. In a run that serves the frontend in host mode, the second check also proves that the host decides the project: the database maps the run's tenant host to the suite's project, the server serves that project there, and a host no project holds and the central host's `/` answer 404.
 
 Do not run `yarn db:reset` while the suite is running: it deletes the data the suite is using. [`tests/README.md`](https://github.com/OpenVAA/voting-advice-application/blob/main/tests/README.md) covers the preflight, the Playwright projects, the datasets and the common pitfalls in detail.

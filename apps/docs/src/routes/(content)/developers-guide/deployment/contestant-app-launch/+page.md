@@ -51,7 +51,7 @@ When a change reaches whom:
 
 Three more things the command does not change:
 
-- The project's `open_for_voters` is not a setting. It is a column of the project's row of `public.projects`: while it is false, an anonymous visitor reads none of the project's content and only four of its settings values, and the Voter App shows its maintenance page. The command prints `open_for_voters` and does not write it.
+- The project's `open_for_voters` is not a setting. It is a column of the project's row of `public.projects`: while it is false, an anonymous visitor reads none of the project's content and only seven of its settings values, beside its published contact and its publisher's name and logo, and the Voter App shows its maintenance page. The command prints `open_for_voters` and does not write it.
 - A project made by `infra/scripts/bootstrap.sql` holds no `access` member, so until the first write it serves an open Contestant App with editing `open`. Closing it is the first step [before launch](#before-launch).
 - The Contestant App's notification, `notifications.contestantApp`, is optional and is not a key of the command, because its value is a translated object rather than a word. It is set in Supabase Studio's table editor, as [App settings § notifications](/publishers-guide/app-settings#notifications) describes.
 
@@ -123,7 +123,7 @@ export PUBLIC_PROJECT_ID=<project id>
    SQL
    ```
 
-   Expected: the deployment's default locale, the base locale its build is made with. Exit 3 with `invalid input syntax for type uuid` means the id is not exported in this shell; export it as at the head of this section.
+   Expected: the locale the project is to be served in at `/`, its default locale. Exit 3 with `invalid input syntax for type uuid` means the id is not exported in this shell; export it as at the head of this section.
 
 5. **The app name's translation override:**
 
@@ -140,14 +140,13 @@ export PUBLIC_PROJECT_ID=<project id>
 
    Expected: `t`. The key holds a dot, so the path is written as an array.
 
-6. **The frontend's start-up log.** In CloudWatch Logs Insights, on the deployment's log group (`terraform output -raw log_group_name` of its AWS root, `/openvaa/<deployment>/frontend`), over the time since the running task started:
+6. **The locale served at `/`:**
 
-   ```
-   filter @message like "but this build's base locale is"
-   | stats count() as n
+   ```bash
+   curl -sL "https://<site>/" | grep -o '<html[^>]*>'
    ```
 
-   Expected: no row, or `n` 0. A line means the build's base locale and `projects.default_locale` disagree, and the line names the fix.
+   Expected: `lang` and `data-default-locale` both the default locale check 4 printed, and `data-locales` the locales the project offers, in the order of `supportedLocales`. The server reads the project's locales at run time and serves the static default until its first read of the project succeeds, so repeat the request after 10 seconds before reading another locale as a finding. A mismatch that persists means the server cannot read the project, or its `default_locale` is not a locale of `supportedLocales`; fix it before launch.
 
 7. **The launch state**, the settings command's read:
 
@@ -157,7 +156,7 @@ export PUBLIC_PROJECT_ID=<project id>
 
    Expected: exit 0, `contestant_app=false source=stored` once the closing step has run, and the other four lines as the launch is planned. The five lines are recorded as the launch state.
 
-On a deployment's production project, on 2026-12-11, the seven checks were made in read-only sessions, and nothing was written. A session through the session pooler is made read-only by its own first statement, `set default_transaction_read_only = on`, because the pooler does not pass `PGOPTIONS` on to the database.
+On a deployment's production project, on 2026-12-11, the seven checks were made in read-only sessions, and nothing was written; check 6 then had an earlier form, which read the frontend's start-up log. A session through the session pooler is made read-only by its own first statement, `set default_transaction_read_only = on`, because the pooler does not pass `PGOPTIONS` on to the database.
 
 ### Checks made off production
 
@@ -238,7 +237,7 @@ On staging, on 2026-12-11, `underMaintenance=true` was set with the command, and
 Its limits:
 
 - It needs the frontend and the database to answer, because the page is drawn from the settings the frontend reads.
-- An anonymous visitor of a project closed to voters reads only four settings values, and `underMaintenance` is not one of them, so the Contestant App's sign-in and registration pages do not show the maintenance page while `open_for_voters` is false. During candidate registration, set `contestantEditing=locked` beside it as well, which the database enforces on every contestant write at once, and back to `open` afterwards.
+- An anonymous visitor of a project closed to voters reads only seven settings values, and `underMaintenance` is not one of them, so the Contestant App's sign-in and registration pages do not show the maintenance page while `open_for_voters` is false. During candidate registration, set `contestantEditing=locked` beside it as well, which the database enforces on every contestant write at once, and back to `open` afterwards.
 - It hides the interface and refuses no write. When writes must stop, lock editing too.
 - When the frontend itself is down, the page cannot be drawn. The ECS circuit breaker keeps the old task serving while a release fails to start, and when no task answers, the CDN passes its own error answer through.
 - The page does not reload itself when maintenance ends, so support asks visitors to reload.
@@ -342,6 +341,7 @@ On staging, on 2026-12-11, the second layer was rehearsed with the newest image 
 - **Accounts and contestants.** The Admin App's contestant list, `/admin/contestants`, finds a candidate by name, address or external id, and the contestant page fixes the account: it changes an address, mails or copies a sign-in link, and invites a new address. See [Admin app § Contestants](/developers-guide/admin-app#contestants).
 - **Editing for a candidate.** The contestant page's **Open in Contestant App** acts as the candidate, and the administrator edits the profile, the answers and the nominations, also while editing is locked. See [Admin app § Acting as a contestant](/developers-guide/admin-app#acting-as-a-contestant).
 - **What waits for an administrator.** The pending-tasks queue, `/admin/pending-tasks`, lists what waits for review, oldest first. See [Admin app § Pending tasks](/developers-guide/admin-app#pending-tasks).
+- **Support requests.** The Support page, `/admin/support`, lists the support requests candidates, voters and administrators filed from the apps, oldest first, with their messages, reply addresses and the details the form sent; an administrator who switches on "Email me about new requests" there is mailed about each new one. See [Admin app § Support](/developers-guide/admin-app#support).
 - **Errors in the browser.** The client error records are read with the Logs Insights query of [Operations § Client errors](/developers-guide/deployment/operations#reading-them), on the deployment's log group `/openvaa/<deployment>/frontend`. Where the deployment forwards to PostHog, the records of visitors whose usage events may be sent (see [Operations § PostHog](/developers-guide/deployment/operations#posthog)) are also `$exception` events, counted for one build with:
 
   ```bash
