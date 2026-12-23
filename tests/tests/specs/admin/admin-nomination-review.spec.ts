@@ -110,9 +110,10 @@ function mailsTo(persona: ReviewPersona): Promise<Array<string>> {
   return createEmailBucket(null, persona.email).listSubjects();
 }
 
-/** Wait until the address holds `count` mails, then answer the plain text of the newest one with the subject. */
+/** Wait until the address holds `count` mails, then answer the plain text of the newest one, which must have the subject. */
 async function newestMail(persona: ReviewPersona, count: number, subject: RegExp): Promise<string> {
   await expect.poll(async () => (await mailsTo(persona)).length, { timeout: TIMEOUTS.slowPage * 3 }).toBe(count);
+  expect((await mailsTo(persona))[0]).toMatch(subject);
   return (await createEmailBucket(null, persona.email).getEmail(subject)).text;
 }
 
@@ -440,8 +441,9 @@ test.describe("the Admin App's Pending tasks queue", () => {
     await queue.expectAllDone(1);
     expect(await reviewRows('nominations', 'id', [removed.nominationId])).toEqual([]);
 
-    const mail = await newestMail(personas.editors.a, mailsOfA + 1, OUTCOME_MAIL_SUBJECT.fi);
-    expect(mail).toContain(`Perustelu: ${REASON}`);
+    const mail = await newestMail(personas.editors.a, mailsOfA + 1, OUTCOME_MAIL_SUBJECT.en);
+    expect(mail).toContain(`The election administrators removed “${removed.name}”`);
+    expect(mail).toContain(`Their reason: ${REASON}`);
     const pageOfA = await nominationsPageOf(browser, personas.editors.a, 'a');
     await expect(await createReviewedNominationsPage(pageOfA).notice()).toContainText(PARENT_NOTICE_COPY.removed, {
       timeout: TIMEOUTS.slowPage
