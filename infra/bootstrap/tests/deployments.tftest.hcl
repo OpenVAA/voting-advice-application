@@ -258,6 +258,78 @@ run "second_entry_is_apart" {
   }
 }
 
+run "a_tenant_zone_reaches_its_own_entry_only" {
+  command = plan
+
+  variables {
+    deployments = {
+      staging = {
+        github_repository_id       = "546467466"
+        github_repository_owner_id = "115159211"
+        subject_prefix             = "repo:OpenVAA/voting-advice-application"
+        deploy_branches            = ["deploy/staging", "deploy-evidence/*"]
+        hosted_zone_id             = "Z02494181MAM7OCUAIPKC"
+        domain                     = "staging.openvaa.org"
+        github_environment         = "staging"
+        github_destroy_environment = "staging-destroy"
+        registry_name              = "openvaa-frontend"
+        iam_name_prefix            = "openvaa"
+      }
+      "nuorten-2027" = {
+        github_repository_id       = "7654321"
+        github_repository_owner_id = "1234567"
+        subject_prefix             = "repo:EXAMPLE-ORG@1234567/EXAMPLE-REPO@7654321"
+        deploy_branches            = ["deploy/nuorten-2027"]
+        hosted_zone_id             = "Z00000000000000000000"
+        domain                     = "vaa.example.org"
+        tenant_zone                = "tenants.vaa.example.org"
+      }
+    }
+  }
+
+  assert {
+    condition     = module.pipeline_roles["nuorten-2027"].tenant_zone == "tenants.vaa.example.org"
+    error_message = "The deploy role of an entry that names a tenant zone must be granted that zone."
+  }
+
+  assert {
+    condition     = module.pipeline_roles["staging"].tenant_zone == null
+    error_message = "The deploy role of an entry that names no tenant zone must be granted none."
+  }
+}
+
+run "refuses_a_tenant_zone_outside_its_domain" {
+  command = plan
+
+  variables {
+    deployments = {
+      staging = {
+        github_repository_id       = "546467466"
+        github_repository_owner_id = "115159211"
+        subject_prefix             = "repo:OpenVAA/voting-advice-application"
+        deploy_branches            = ["deploy/staging", "deploy-evidence/*"]
+        hosted_zone_id             = "Z02494181MAM7OCUAIPKC"
+        domain                     = "staging.openvaa.org"
+        github_environment         = "staging"
+        github_destroy_environment = "staging-destroy"
+        registry_name              = "openvaa-frontend"
+        iam_name_prefix            = "openvaa"
+      }
+      "nuorten-2027" = {
+        github_repository_id       = "7654321"
+        github_repository_owner_id = "1234567"
+        subject_prefix             = "repo:EXAMPLE-ORG@1234567/EXAMPLE-REPO@7654321"
+        deploy_branches            = ["deploy/nuorten-2027"]
+        hosted_zone_id             = "Z00000000000000000000"
+        domain                     = "vaa.example.org"
+        tenant_zone                = "tenants.staging.openvaa.org"
+      }
+    }
+  }
+
+  expect_failures = [var.deployments]
+}
+
 run "refuses_a_key_over_fifteen_characters" {
   command = plan
 
@@ -503,6 +575,146 @@ run "refuses_an_environment_without_destroy_environment" {
         hosted_zone_id             = "Z00000000000000000000"
         domain                     = "vaa.example.org"
         github_environment         = "nuorten-2027"
+      }
+    }
+  }
+
+  expect_failures = [var.deployments]
+}
+
+run "a_smoke_host_list_is_admitted" {
+  command = plan
+
+  variables {
+    deployments = {
+      staging = {
+        github_repository_id       = "546467466"
+        github_repository_owner_id = "115159211"
+        subject_prefix             = "repo:OpenVAA/voting-advice-application"
+        deploy_branches            = ["deploy/staging", "deploy-evidence/*"]
+        hosted_zone_id             = "Z02494181MAM7OCUAIPKC"
+        domain                     = "staging.openvaa.org"
+        github_environment         = "staging"
+        github_destroy_environment = "staging-destroy"
+        registry_name              = "openvaa-frontend"
+        iam_name_prefix            = "openvaa"
+      }
+      "nuorten-2027" = {
+        github_repository_id       = "7654321"
+        github_repository_owner_id = "1234567"
+        subject_prefix             = "repo:EXAMPLE-ORG@1234567/EXAMPLE-REPO@7654321"
+        deploy_branches            = ["deploy/nuorten-2027"]
+        hosted_zone_id             = "Z00000000000000000000"
+        domain                     = "vaa.example.org"
+        tenant_zone                = "t.vaa.example.org"
+        smoke_hosts                = ["t1.t.vaa.example.org"]
+      }
+    }
+  }
+
+  assert {
+    condition     = var.deployments["nuorten-2027"].smoke_hosts == tolist(["t1.t.vaa.example.org"])
+    error_message = "An entry's smoke_hosts must reach the root as listed."
+  }
+
+  assert {
+    condition     = length(var.deployments["staging"].smoke_hosts) == 0
+    error_message = "An entry without smoke_hosts must list no host."
+  }
+}
+
+run "refuses_a_smoke_host_with_a_scheme" {
+  command = plan
+
+  variables {
+    deployments = {
+      staging = {
+        github_repository_id       = "546467466"
+        github_repository_owner_id = "115159211"
+        subject_prefix             = "repo:OpenVAA/voting-advice-application"
+        deploy_branches            = ["deploy/staging", "deploy-evidence/*"]
+        hosted_zone_id             = "Z02494181MAM7OCUAIPKC"
+        domain                     = "staging.openvaa.org"
+        github_environment         = "staging"
+        github_destroy_environment = "staging-destroy"
+        registry_name              = "openvaa-frontend"
+        iam_name_prefix            = "openvaa"
+      }
+      "nuorten-2027" = {
+        github_repository_id       = "7654321"
+        github_repository_owner_id = "1234567"
+        subject_prefix             = "repo:EXAMPLE-ORG@1234567/EXAMPLE-REPO@7654321"
+        deploy_branches            = ["deploy/nuorten-2027"]
+        hosted_zone_id             = "Z00000000000000000000"
+        domain                     = "vaa.example.org"
+        tenant_zone                = "t.vaa.example.org"
+        smoke_hosts                = ["https://t1.t.vaa.example.org"]
+      }
+    }
+  }
+
+  expect_failures = [var.deployments]
+}
+
+run "refuses_an_upper_case_smoke_host" {
+  command = plan
+
+  variables {
+    deployments = {
+      staging = {
+        github_repository_id       = "546467466"
+        github_repository_owner_id = "115159211"
+        subject_prefix             = "repo:OpenVAA/voting-advice-application"
+        deploy_branches            = ["deploy/staging", "deploy-evidence/*"]
+        hosted_zone_id             = "Z02494181MAM7OCUAIPKC"
+        domain                     = "staging.openvaa.org"
+        github_environment         = "staging"
+        github_destroy_environment = "staging-destroy"
+        registry_name              = "openvaa-frontend"
+        iam_name_prefix            = "openvaa"
+      }
+      "nuorten-2027" = {
+        github_repository_id       = "7654321"
+        github_repository_owner_id = "1234567"
+        subject_prefix             = "repo:EXAMPLE-ORG@1234567/EXAMPLE-REPO@7654321"
+        deploy_branches            = ["deploy/nuorten-2027"]
+        hosted_zone_id             = "Z00000000000000000000"
+        domain                     = "vaa.example.org"
+        tenant_zone                = "t.vaa.example.org"
+        smoke_hosts                = ["T1.t.vaa.example.org"]
+      }
+    }
+  }
+
+  expect_failures = [var.deployments]
+}
+
+run "refuses_a_smoke_host_with_an_empty_label" {
+  command = plan
+
+  variables {
+    deployments = {
+      staging = {
+        github_repository_id       = "546467466"
+        github_repository_owner_id = "115159211"
+        subject_prefix             = "repo:OpenVAA/voting-advice-application"
+        deploy_branches            = ["deploy/staging", "deploy-evidence/*"]
+        hosted_zone_id             = "Z02494181MAM7OCUAIPKC"
+        domain                     = "staging.openvaa.org"
+        github_environment         = "staging"
+        github_destroy_environment = "staging-destroy"
+        registry_name              = "openvaa-frontend"
+        iam_name_prefix            = "openvaa"
+      }
+      "nuorten-2027" = {
+        github_repository_id       = "7654321"
+        github_repository_owner_id = "1234567"
+        subject_prefix             = "repo:EXAMPLE-ORG@1234567/EXAMPLE-REPO@7654321"
+        deploy_branches            = ["deploy/nuorten-2027"]
+        hosted_zone_id             = "Z00000000000000000000"
+        domain                     = "vaa.example.org"
+        tenant_zone                = "t.vaa.example.org"
+        smoke_hosts                = ["t1..vaa.example.org"]
       }
     }
   }

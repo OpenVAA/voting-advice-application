@@ -26,6 +26,7 @@ const RESOLVE_OUTPUTS = [
   'github_destroy_environment',
   'domain',
   'smoke',
+  'smoke_hosts',
   'aws_account_id',
   'aws_region',
   'state_bucket',
@@ -74,9 +75,11 @@ const WORKSPACE_PREFIX = '${{ github.workspace }}/';
 /** The ids of the steps that connect to the database through the session pooler. */
 const DATABASE_STEPS = ['migrations', 'settings'];
 
-/** The exact environment of the settings check: the session pooler connection verifying the server against the committed root, and the database password alone. */
+/** The exact environment of the settings check: the resolved AWS root and domain, the session pooler connection verifying the server against the committed root, and the database password alone. */
 const SETTINGS_ENV = {
   REF: '${{ steps.link.outputs.ref }}',
+  AWS_ROOT: '${{ needs.resolve.outputs.aws_root }}',
+  DOMAIN: '${{ needs.resolve.outputs.domain }}',
   PGHOST: '${{ vars.SUPABASE_POOLER_HOST }}',
   PGPORT: '5432',
   PGDATABASE: 'postgres',
@@ -86,7 +89,7 @@ const SETTINGS_ENV = {
   PGPASSWORD: '${{ secrets.SUPABASE_DB_PASSWORD }}'
 };
 
-/** The exact environment of the migrations push: the settings check's connection, plus the link outputs, the deploy environment and the CLI's two secrets. */
+/** The exact environment of the migrations push: the settings check's connection and password, plus the link outputs, the deploy environment and the CLI's two secrets. */
 const MIGRATIONS_ENV = {
   REF: '${{ steps.link.outputs.ref }}',
   WORKDIR: '${{ steps.link.outputs.workdir }}',
@@ -780,7 +783,8 @@ describe('the stages of the plan and deploy jobs', () => {
       SMOKE_EXPECTED_SHA: '${{ github.sha }}',
       SMOKE_CONTESTANT_EMAIL: '${{ secrets.SMOKE_CONTESTANT_EMAIL }}',
       SMOKE_CONTESTANT_PASSWORD: '${{ secrets.SMOKE_CONTESTANT_PASSWORD }}',
-      SMOKE_ACCESS_CALLER_MAX: '${{ steps.settings.outputs.access_caller_max }}'
+      SMOKE_ACCESS_CALLER_MAX: '${{ steps.settings.outputs.access_caller_max }}',
+      SMOKE_HOSTS: '${{ needs.resolve.outputs.smoke_hosts }}'
     });
     expect(Object.keys(env).filter((key) => key.startsWith('SUPABASE_') || key.startsWith('PG'))).toEqual([]);
     const script = runOf(smoke);
@@ -803,10 +807,29 @@ describe('the stages of the plan and deploy jobs', () => {
 
   it("fails after the smoke run when the resolved domain's /api/health no longer serves the commit", () => {
     const served = stepWithId(steps, 'served-build');
-    expect(envOf(served)).toEqual({ DOMAIN: '${{ needs.resolve.outputs.domain }}' });
+    expect(envOf(served)).toEqual({
+      DOMAIN: '${{ needs.resolve.outputs.domain }}',
+      SMOKE_HOSTS: '${{ needs.resolve.outputs.smoke_hosts }}'
+    });
     const script = runOf(served);
-    expect(script).toContain('curl -fsS --max-time 20 -o "$RUNNER_TEMP/health.json" "https://$DOMAIN/api/health"');
+    expect(script.match(/^ *curl .*$/gm)?.map((line) => line.trim())).toEqual([
+      'curl -fsS --max-time 20 -o "$RUNNER_TEMP/health.json" "https://$1/api/health" || curl_exit=$?'
+    ]);
     expect(script).toContain('[ "$served" != "$GITHUB_SHA" ]');
+    expect(script).toContain('read_served_build "$DOMAIN" "served_build_after_smoke="');
+    expect(script).toContain('read_served_build "$host" "served_build_after_smoke_host=$host "');
+  });
+
+  it('reads the host list only from the resolve job, through the environment of the two steps that use it', () => {
+    const holders = jobSteps(jobOf(doc, 'deploy'))
+      .filter((step) => Object.values(envOf(step)).includes('${{ needs.resolve.outputs.smoke_hosts }}'))
+      .map((step) => step.id);
+    expect(holders).toEqual(['smoke', 'served-build']);
+    expect(text.match(/smoke_hosts \}\}/g)?.length).toBe(3);
+    for (const step of jobSteps(jobOf(doc, 'deploy'))) {
+      if (typeof step.run === 'string') expect(step.run).not.toMatch(/\$\{\{[^}]*smoke_hosts/i);
+    }
+    expect(text).not.toMatch(/vars\.SMOKE_HOSTS/);
   });
 
   it.each([
@@ -905,11 +928,14 @@ describe('the migrations and the functions of the deploy job', () => {
     for (const line of [
       'export PGUSER="postgres.$REF"',
       'unset PGHOSTADDR PGSERVICE',
+      '. scripts/lib/cli.sh',
+      'zone=$(tfvar_value "$AWS_ROOT/terraform.tfvars" tenant_zone) || zone=""',
       'settings_exit=0',
       'psql -X -f infra/scripts/check-deployment-settings.sql > "$RUNNER_TEMP/settings.txt" || settings_exit=$?'
     ]) {
       expect(script).toContain(line);
     }
+    expect(script).toMatch(/^if \[ -n "\$zone" \]; then\n +export EXPECTED_HOST="\$DOMAIN"\nfi$/m);
     expect(settingsFailsRun(text)).toBe(true);
   });
 
@@ -1485,7 +1511,7 @@ describe('the deployment deploy.yml names', () => {
     ],
     [
       'a literal URL',
-      (source: string) => mutate(source, '"https://$DOMAIN/api/health"', 'https://staging.openvaa.org/api/health')
+      (source: string) => mutate(source, '"https://$1/api/health"', 'https://staging.openvaa.org/api/health')
     ],
     [
       'the workflow named for staging',

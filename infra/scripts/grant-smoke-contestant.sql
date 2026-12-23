@@ -30,22 +30,13 @@
 -- A statement that fails is logged with its text. This keeps its bound parameters out of that log entry whatever the server's default is.
 SET log_parameter_max_length_on_error = 0;
 
--- Each value is read into a psql variable of the script's own. `\unset` comes first, so a variable given from outside is never used. A variable the environment does not define becomes the empty value, which the test below treats as not set.
+-- Each value is read into a psql variable of the script's own. The variable is set to the empty value first, so one given from outside is never used, and `\getenv` leaves it empty when the environment does not define the name. The test below treats an empty value as not set.
 \unset missing
 
-\unset contestant_email
+\set contestant_email ''
 \getenv contestant_email SMOKE_CONTESTANT_EMAIL
-\if :{?contestant_email}
-\else
-  \set contestant_email ''
-\endif
-
-\unset project_id
+\set project_id ''
 \getenv project_id PUBLIC_PROJECT_ID
-\if :{?project_id}
-\else
-  \set project_id ''
-\endif
 
 -- The address is tested by itself, as a bound parameter, so that it is in no statement's text.
 SELECT btrim(:'project_id') = '' AS project_id_missing \gset

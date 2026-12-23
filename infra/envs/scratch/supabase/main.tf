@@ -30,12 +30,14 @@ module "supabase" {
   region                   = var.region
   database_password        = var.database_password
   public_origin            = var.public_origin
+  tenant_zone              = var.tenant_zone
   enable_access_token_hook = var.enable_access_token_hook
   enable_send_email_hook   = var.enable_send_email_hook
   auth_rate_limits         = var.auth_rate_limits
   smtp                     = var.smtp
   smtp_user                = var.smtp_user
   smtp_password            = var.smtp_password
+  mail_reply_to            = var.mail_reply_to
   public_project_id        = var.public_project_id
 
   identity_provider                 = var.identity_provider

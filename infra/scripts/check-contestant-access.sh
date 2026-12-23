@@ -16,7 +16,7 @@
 #   9. A second `underMaintenance=true` right after the first prints `changed=no` and leaves the row byte-identical with the same `updated_at`.
 #  10. With `"closed"` planted at `access.contestantEditing` and `false` at `access.underMaintenance`, the read form prints `contestant_editing="closed" source=invalid`, and `underMaintenance=true`, which writes before the database's readers refuse the row, exits 3, says why on standard error in a message that begins `contestant-access:` and leaves the row byte-identical with the same `updated_at`. The row is then restored.
 #
-# How it connects. Every PG* variable is unset when the check starts, and every statement runs through `docker exec` in the database container of the instance this check started, so no other database can be reached. Each value a script reads is passed to the container by name with `docker exec -e NAME`, never on a command line, and each script is read from standard input.
+# How it connects. Every PG* variable is unset when the check starts, and every statement runs through `docker exec` in the database container of the instance this check started, so no other database can be reached. Each value a script reads is passed to the container by name with `docker exec -e NAME`, never on a command line, contestant-access.sql is read from standard input, and the bootstrap scripts are copied into the container and run there.
 #
 # Usage:
 #   ```sh
@@ -52,6 +52,10 @@ REPO_ROOT="$(cd "$SCRIPT_DIR/../.." && pwd -P)"
 . "$REPO_ROOT/apps/supabase/scripts/lib/isolated-client.sh"
 MIGRATIONS_DIR="$REPO_ROOT/apps/supabase/supabase/migrations"
 SEED_SCRIPT="$REPO_ROOT/infra/scripts/bootstrap.sql"
+# The two steps bootstrap.sql includes by a path relative to its own.
+SEED_STEPS=("bootstrap-deployment.sql" "bootstrap-project.sql")
+# Where the bootstrap scripts are copied to in the database container.
+CONTAINER_SCRIPTS_DIR="/tmp/contestant-access-check-scripts"
 
 INSTANCE="contestant-access-check"
 PORT_BASE_CONTESTANT_ACCESS=55700
@@ -97,6 +101,9 @@ main() {
   if [ ! -f "$SEED_SCRIPT" ]; then
     fatal "the bootstrap script is not at $SEED_SCRIPT" 2
   fi
+  for name in "${SEED_STEPS[@]}"; do
+    [ -f "$(dirname "$SEED_SCRIPT")/$name" ] || fatal "the bootstrap step is not at $(dirname "$SEED_SCRIPT")/$name" 2
+  done
   if [ ! -f "$ISO_HARNESS" ]; then
     fatal "the instance harness is not at $ISO_HARNESS" 2
   fi
@@ -189,8 +196,8 @@ run_bootstrap() {
     BOOTSTRAP_BEHIND_CLOUDFLARE=true \
     BOOTSTRAP_CANDIDATE_REGISTRATION_MODES="$SEED_MODES" \
     SUPABASE_SECRET_KEY="sb_secret_$(od -An -N24 -tx1 /dev/urandom | tr -d ' \n')" \
-    docker exec -i -e PUBLIC_PROJECT_ID -e BOOTSTRAP_STORAGE_URL -e BOOTSTRAP_BEHIND_CLOUDFLARE -e BOOTSTRAP_CANDIDATE_REGISTRATION_MODES -e SUPABASE_SECRET_KEY \
-    "$ISO_DB_CONTAINER" psql -X -q -U "$DB_ROLE" -d "$DB_NAME" -f - <"$SEED_SCRIPT" >"$WORK_DIR/bootstrap.out" 2>"$WORK_DIR/bootstrap.err" || RUN_EXIT=$?
+    docker exec -e PUBLIC_PROJECT_ID -e BOOTSTRAP_STORAGE_URL -e BOOTSTRAP_BEHIND_CLOUDFLARE -e BOOTSTRAP_CANDIDATE_REGISTRATION_MODES -e SUPABASE_SECRET_KEY \
+    "$ISO_DB_CONTAINER" psql -X -q -U "$DB_ROLE" -d "$DB_NAME" -f "$CONTAINER_SCRIPTS_DIR/$(basename "$SEED_SCRIPT")" >"$WORK_DIR/bootstrap.out" 2>"$WORK_DIR/bootstrap.err" || RUN_EXIT=$?
   if [ -s "$WORK_DIR/bootstrap.err" ]; then
     sed "s/^/check-contestant-access.sh: bootstrap: /" "$WORK_DIR/bootstrap.err" >&2 || true
   fi
@@ -234,6 +241,7 @@ check_runs() {
   PROJECT_ID="$VALUE"
 
   # 1. The production-shaped row.
+  copy_into_instance "$CONTAINER_SCRIPTS_DIR" "$SEED_SCRIPT" "${SEED_STEPS[@]/#/$(dirname "$SEED_SCRIPT")/}"
   run_bootstrap
   expect 1 bootstrap_exit "$RUN_EXIT" 0
   value_of "SELECT settings ? 'access' FROM public.app_settings WHERE project_id = '$PROJECT_ID';"

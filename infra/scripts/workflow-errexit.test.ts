@@ -1167,3 +1167,149 @@ describe('the stable step of deploy.yml under bash -e', () => {
     expect(run.status).toBe(1);
   });
 });
+
+describe('the settings step of deploy.yml under bash -e', () => {
+  const { step, script } = pipelineStep('deploy.yml', 'deploy', 'Check the deployment settings');
+  const domain = 'vaa.example.org';
+  const psql = 'echo "expected_host=${EXPECTED_HOST-unset}"\necho "access_caller_max=30"';
+
+  function run(tfvarsLines: Array<string>, psqlStub = psql): RunnerShellResult {
+    return runUnderRunnerShell(script, {
+      stubs: { psql: psqlStub },
+      files: { [`${HARNESS_AWS_ROOT}/terraform.tfvars`]: { content: `${tfvarsLines.join('\n')}\n` } },
+      env: { ...standInEnv(step, script), AWS_ROOT: HARNESS_AWS_ROOT, DOMAIN: domain }
+    });
+  }
+
+  it('gives the check the domain as EXPECTED_HOST when the AWS root sets a tenant_zone', () => {
+    const result = run([`domain = "${domain}"`, `tenant_zone = "t.${domain}"`]);
+    expect(lines(result.stdout)).toContain(`expected_host=${domain}`);
+    expect(result.githubOutput).toBe('access_caller_max=30\n');
+    expect(result.status).toBe(0);
+  });
+
+  it.each([
+    ['sets no tenant_zone', []],
+    ['holds the tenant_zone in a comment only', [`# tenant_zone = "t.${domain}"`]]
+  ])('leaves EXPECTED_HOST unset when the AWS root %s', (_label, extra) => {
+    const result = run([`domain = "${domain}"`, ...extra]);
+    expect(lines(result.stdout)).toContain('expected_host=unset');
+    expect(result.status).toBe(0);
+  });
+
+  it('fails the run on a finding', () => {
+    const result = run([`tenant_zone = "t.${domain}"`], 'exit 3');
+    expect(lines(result.stdout)).toContain('settings_exit=3');
+    expect(result.githubOutput).toBe('');
+    expect(result.status).toBe(1);
+  });
+});
+
+describe('the served-build step of deploy.yml under bash -e', () => {
+  const { script } = pipelineStep('deploy.yml', 'deploy', 'Read the served build again');
+  const sha = 'a'.repeat(40);
+  const other = 'b'.repeat(40);
+  const domain = 'staging.openvaa.org';
+
+  /**
+   * A `curl` stub that writes `{"build": …}` to its `-o` file for the host of its URL, as `builds` gives it, and exits 7 for a host whose build is `unreachable`. Each call prints `stub curl <url>` to standard error.
+   */
+  function curlStub(builds: Record<string, string>): string {
+    return [
+      'out=',
+      'url=',
+      'while [ "$#" -gt 0 ]; do',
+      '  case "$1" in',
+      '    -o) out="$2"; shift ;;',
+      '    https://*) url="$1" ;;',
+      '  esac',
+      '  shift',
+      'done',
+      'echo "stub curl $url" >&2',
+      'host="${url#https://}"',
+      'host="${host%%/*}"',
+      'case "$host" in',
+      ...Object.entries(builds).map(([host, build]) =>
+        build === 'unreachable'
+          ? `  '${host}') exit 7 ;;`
+          : `  '${host}') printf '{"build":"%s"}' '${build}' > "$out" ;;`
+      ),
+      '  *) exit 6 ;;',
+      'esac'
+    ].join('\n');
+  }
+
+  function run(smokeHosts: string, builds: Record<string, string>): RunnerShellResult {
+    return runUnderRunnerShell(script, {
+      stubs: { curl: curlStub(builds) },
+      env: { DOMAIN: domain, SMOKE_HOSTS: smokeHosts, GITHUB_SHA: sha }
+    });
+  }
+
+  /** The URLs the step asked for, in order. */
+  function requested(result: RunnerShellResult): Array<string> {
+    return lines(result.stderr)
+      .filter((line) => line.startsWith('stub curl '))
+      .map((line) => line.slice('stub curl '.length));
+  }
+
+  it('reads the domain alone and prints only its line when no host is listed', () => {
+    const result = run('', { [domain]: sha });
+    expect(result.stdout).toBe(`served_build_after_smoke=${sha}\n`);
+    expect(requested(result)).toEqual([`https://${domain}/api/health`]);
+    expect(result.status).toBe(0);
+  });
+
+  it('reads the domain and then each listed host, printing one line per host', () => {
+    const result = run('t1.vaa.example.org,t2.vaa.example.org', {
+      [domain]: sha,
+      't1.vaa.example.org': sha,
+      't2.vaa.example.org': sha
+    });
+    expect(result.stdout).toBe(
+      [
+        `served_build_after_smoke=${sha}`,
+        `served_build_after_smoke_host=t1.vaa.example.org ${sha}`,
+        `served_build_after_smoke_host=t2.vaa.example.org ${sha}`,
+        ''
+      ].join('\n')
+    );
+    expect(requested(result)).toEqual([
+      `https://${domain}/api/health`,
+      'https://t1.vaa.example.org/api/health',
+      'https://t2.vaa.example.org/api/health'
+    ]);
+    expect(result.status).toBe(0);
+  });
+
+  it('fails on the first host whose build is not the commit, naming it, and reads no host after it', () => {
+    const result = run('t1.vaa.example.org,t2.vaa.example.org,t3.vaa.example.org', {
+      [domain]: sha,
+      't1.vaa.example.org': sha,
+      't2.vaa.example.org': other,
+      't3.vaa.example.org': sha
+    });
+    expect(lines(result.stdout)).toContain(`served_build_after_smoke_host=t2.vaa.example.org ${other}`);
+    expect(lines(result.stdout)).toContain(
+      `::error::t2.vaa.example.org serves build '${other}' at /api/health, not ${sha}.`
+    );
+    expect(requested(result)).not.toContain('https://t3.vaa.example.org/api/health');
+    expect(result.status).toBe(1);
+  });
+
+  it('fails naming a listed host it cannot read', () => {
+    const result = run('t1.vaa.example.org', { [domain]: sha, 't1.vaa.example.org': 'unreachable' });
+    expect(lines(result.stdout)).toContain('served_build_after_smoke_host=t1.vaa.example.org');
+    expect(lines(result.stdout)).toContain('::error::Reading /api/health on t1.vaa.example.org exited 7.');
+    expect(result.status).toBe(1);
+  });
+
+  it('fails on the domain, naming it, without reading any listed host', () => {
+    const result = run('t1.vaa.example.org', { [domain]: other, 't1.vaa.example.org': sha });
+    expect(result.stdout).toBe(
+      `served_build_after_smoke=${other}\n::error::${domain} serves build '${other}' at /api/health, not ${sha}.\n`
+    );
+    expect(requested(result)).toEqual([`https://${domain}/api/health`]);
+    expect(result.status).toBe(1);
+  });
+});

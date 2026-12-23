@@ -13,6 +13,34 @@ variable "domain" {
   type        = string
 }
 
+variable "tenant_zone" {
+  description = "The zone whose every subdomain the distribution also serves: a name under domain, in the same hosted zone. Null for a deployment that serves domain alone."
+  type        = string
+  default     = null
+
+  validation {
+    condition     = var.tenant_zone == null || can(regex("^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$", var.tenant_zone))
+    error_message = "tenant_zone must be a bare lower-case DNS name: labels of a-z, 0-9 and hyphens joined by dots, with no scheme, no wildcard and no trailing dot."
+  }
+
+  # A wildcard at domain itself would cover origin.<domain> and share the domain's own validation record.
+  validation {
+    condition     = var.tenant_zone == null || endswith(coalesce(var.tenant_zone, "-"), ".${var.domain}")
+    error_message = "tenant_zone must be a name strictly under domain, such as vaa.<domain>, so that its records are in the hosted zone of domain and its wildcard covers neither domain nor origin.<domain>."
+  }
+}
+
+variable "central_host_label" {
+  description = "The label under tenant_zone of the deployment host that serves the Admin App, <central_host_label>.<tenant_zone>. Read only when tenant_zone is set."
+  type        = string
+  default     = "admin"
+
+  validation {
+    condition     = can(regex("^[a-z0-9]([a-z0-9-]*[a-z0-9])?$", var.central_host_label))
+    error_message = "central_host_label must be one lower-case DNS label: a-z, 0-9 and hyphens, with no dot and no hyphen at either end."
+  }
+}
+
 variable "aws_account_id" {
   description = "The AWS account of the resources, used to build the ARNs of the parameters the task reads."
   type        = string

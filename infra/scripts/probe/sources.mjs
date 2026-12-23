@@ -16,10 +16,11 @@
  *   - `POST /functions/v1/account-access`, a `check-code` of a random code: the status and the kind of body.
  *   - `GET /functions/v1/send-email`: the status and the kind of body.
  *   - `GET` and `POST {}` of `/functions/v1/identity-callback`, with no `apikey` and no `Authorization`, as the identity provider's browser redirect arrives: the status and the kind of body of each.
+ *   - For each host it is given, in order: `POST /rest/v1/rpc/project_for_host` with `{ "p_host": <host> }`, of whose answer only whether it is a project id, `null` or neither is kept, and, when it is a project id, the nominations read above for that project. A lookup or a read of one host that does not answer, or answers something else, is recorded for that host as not read with its reason, never thrown, so one host never stops the others. The project id is used for the one read and then dropped: nothing keeps or prints it.
  *
  *   A kind of body is one of the two fixed bodies the functions write, a JSON object with a `status` member, other JSON, or not JSON (`bodyKind`); no body of this source is kept. Neither POST writes: a `check-code` reads, and `identity-callback` without a provider configured refuses before it reads its body. The base address is `PROBE_PROJECT_URL` when set (a test seam) and `https://<ref>.supabase.co` otherwise.
  *
- * - `catalog`: the database over psql (`PROBE_PSQL` when set, a test seam, else `psql`), with the connection in the PG* variables only: no argument carries an address, and the `SUPABASE_*` variables are not passed on. Before psql is called the connection must name the root's project: PGHOST `db.<ref>.supabase.co`, or a session pooler host with PGUSER ending in `.<ref>`; PGPORT not 6543; PGHOSTADDR and PGSERVICE unset. Preflight: one query (`-X -A -t -v ON_ERROR_STOP=1 -c`) answers a JSON object of the server's major version, the `rolconfig` of `anon`, whether each hook function resolves with `to_regprocedure`, the names of the policies on `storage.objects` (from `pg_policies`, names only: no policy expression is read), the current role and its `rolbypassrls`; a role that does not bypass row-level security is refused, because the seed check would read no rows under it. Read: `psql -X -f infra/scripts/check-seed.sql`, whose status is the verdict: 0 clean, 3 a finding, of whose message only the class words `seed user`, `local address`, `demo key` and `cleanup key` are kept, and any other status could not run.
+ * - `catalog`: the database over psql (`PROBE_PSQL` when set, a test seam, else `psql`), with the connection in the PG* variables only: no argument carries an address, and the `SUPABASE_*` variables are not passed on. Before psql is called the connection must name the root's project: PGHOST `db.<ref>.supabase.co`, or a session pooler host with PGUSER ending in `.<ref>`; PGPORT not 6543; PGHOSTADDR and PGSERVICE unset. Preflight: one query (`-X -A -t -v ON_ERROR_STOP=1 -c`) answers a JSON object of the server's major version, the `rolconfig` of `anon`, whether each hook function resolves with `to_regprocedure`, the names of the policies on `storage.objects` (from `pg_policies`, names only: no policy expression is read), the tenant zone stored in `private.deployment_settings`, the current role and its `rolbypassrls`; a role that does not bypass row-level security is refused, because the seed check would read no rows under it. Read: `psql -X -f infra/scripts/check-seed.sql`, whose status is the verdict: 0 clean, 3 a finding, of whose message only the class words `seed user`, `local address`, `demo key` and `cleanup key` are kept, and any other status could not run.
  *
  * A response body can hold secrets next to the compared fields: the PostgREST settings hold the JWT secret, the auth settings hold the SMTP credentials, and the key list holds the keys themselves. Each body is parsed, the named fields are copied out and the body is dropped at once; nothing keeps or prints a whole body. A `SourceError` reason names the endpoint path and the status, never a body or a header.
  *
@@ -37,17 +38,18 @@ import { privilegedKeyProblem } from '../../../scripts/lib/privileged-key.mjs';
  * @param options.sources - The names of the sources to read, as the registered checks name them.
  * @param options.expected - The expected values; `expected.ref` names the project.
  * @param options.env - The environment the token and the test seams are read from.
+ * @param options.hosts - The hosts the public source asks `project_for_host` about; none by default, and then the public source reads nothing for hosts and returns no `hosts`.
  * @param options.fetchImpl - The `fetch` to use. Defaults to the global one.
- * @returns `{ management: { postgrest, auth, functions, buckets, keys }, public: { settings, rows, functions },
- *   catalog: { major, anonConfig, hooks, storagePolicies, role, bypassrls, seed } }`, holding only the sources asked for.
+ * @returns `{ management: { postgrest, auth, functions, buckets, keys }, public: { settings, rows, functions, hosts? },
+ *   catalog: { major, anonConfig, hooks, storagePolicies, tenantZone, role, bypassrls, seed } }`, holding only the sources asked for.
  * @throws SourceError for the first source that is not configured, fails its preflight or fails a read.
  */
-export async function collect({ sources, expected, env = process.env, fetchImpl = globalThis.fetch }) {
+export async function collect({ sources, expected, env = process.env, hosts = [], fetchImpl = globalThis.fetch }) {
   const prepared = [];
   for (const name of sources) {
     const source = SOURCES[name];
     if (source === undefined) throw new SourceError(name, 'is not a source the probe can read');
-    prepared.push({ name, source, context: source.setup({ expected, env }) });
+    prepared.push({ name, source, context: source.setup({ expected, env, hosts }) });
   }
   for (const { source, context } of prepared) await source.preflight(context, fetchImpl);
   const responses = {};
@@ -103,7 +105,7 @@ const SOURCES = {
     }
   },
   public: {
-    setup({ expected, env }) {
+    setup({ expected, env, hosts }) {
       const key = publishableKey(env);
       if (expected.publicProjectId === null)
         throw new SourceError(
@@ -111,13 +113,13 @@ const SOURCES = {
           "the root's terraform.tfvars sets no public_project_id, so the rows read names no project"
         );
       const base = (env.PROBE_PROJECT_URL || expected.projectUrl).replace(/\/+$/, '');
-      return { base, key, projectId: expected.publicProjectId };
+      return { base, key, projectId: expected.publicProjectId, hosts };
     },
     async preflight({ base, key }, fetchImpl) {
       const headers = { apikey: key, Accept: 'application/json' };
       await getJson({ source: 'public', base, endpoint: '/auth/v1/settings', headers, fetchImpl });
     },
-    async read({ base, key, projectId }, fetchImpl) {
+    async read({ base, key, projectId, hosts }, fetchImpl) {
       // A publishable key in `apikey` passes the gateway's JWT check, so the identity-callback calls carry no key.
       const unverified = { Accept: 'application/json' };
       const headers = { apikey: key, Accept: 'application/json', Authorization: `Bearer ${key}` };
@@ -166,11 +168,13 @@ const SOURCES = {
         },
         fetchImpl
       );
-      return {
+      const served = {
         settings,
         rows,
         functions: { accountAccess, sendEmail, identityCallbackGet, identityCallbackPost }
       };
+      if (hosts.length > 0) served.hosts = await readHosts(base, { ...headers, ...json }, headers, hosts, fetchImpl);
+      return served;
     }
   },
   catalog: {
@@ -213,10 +217,11 @@ const SOURCES = {
         anon_config: anonConfig,
         hooks,
         storage_policies: storagePolicies,
+        tenant_zone: tenantZone,
         role,
         bypassrls
       } = context.answer;
-      return { major, anonConfig, hooks, storagePolicies, role, bypassrls, seed };
+      return { major, anonConfig, hooks, storagePolicies, tenantZone, role, bypassrls, seed };
     }
   }
 };
@@ -436,6 +441,73 @@ async function readRows(base, headers, projectId, fetchImpl) {
   return kept;
 }
 
+const PROJECT_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+
+/**
+ * Each host's lookup through `project_for_host` and, for a host that answers a project, the nominations read of that project.
+ *
+ * @returns `[{ host, answer, reason?, rows? }]` in the order of `hosts`: `answer` is `project`, `none` or `not-read`, with `reason` for `not-read`; `rows` is present for `project`, as `readRows` returns it or `{ error }` when that read did not answer. No project id is kept.
+ */
+async function readHosts(base, rpcHeaders, headers, hosts, fetchImpl) {
+  const read = [];
+  for (const host of hosts) {
+    const lookup = await askProjectForHost(base, rpcHeaders, host, fetchImpl);
+    if (lookup.reason !== undefined) {
+      read.push({ host, answer: 'not-read', reason: lookup.reason });
+      continue;
+    }
+    if (lookup.projectId === null) {
+      read.push({ host, answer: 'none' });
+      continue;
+    }
+    let rows;
+    try {
+      rows = await readRows(base, headers, lookup.projectId, fetchImpl);
+    } catch (error) {
+      if (!(error instanceof SourceError)) throw error;
+      rows = { error: error.reason };
+    }
+    read.push({ host, answer: 'project', rows });
+  }
+  return read;
+}
+
+/**
+ * One `project_for_host` lookup, which never throws for an answer it cannot use.
+ *
+ * @returns `{ projectId }`, a lower-case uuid or `null`, or `{ reason }` naming the endpoint and what it answered.
+ */
+async function askProjectForHost(base, headers, host, fetchImpl) {
+  const endpoint = '/rest/v1/rpc/project_for_host';
+  let response;
+  let text;
+  try {
+    response = await send(
+      'public',
+      base,
+      { method: 'POST', endpoint, headers, body: JSON.stringify({ p_host: host }) },
+      fetchImpl
+    );
+    if (response.status !== 200) {
+      await response.body?.cancel();
+      return { reason: `POST ${endpoint} answered ${response.status}` };
+    }
+    text = await response.text();
+  } catch (error) {
+    if (error instanceof SourceError) return { reason: error.reason };
+    return { reason: `POST ${endpoint} did not answer (${failureName(error)})` };
+  }
+  let body;
+  try {
+    body = JSON.parse(text);
+  } catch {
+    return { reason: `POST ${endpoint} answered 200 with a body that is not JSON` };
+  }
+  if (body === null) return { projectId: null };
+  if (typeof body === 'string' && PROJECT_ID.test(body)) return { projectId: body };
+  return { reason: `POST ${endpoint} answered 200 with neither a project id nor null` };
+}
+
 /** One request whose failure to answer is a `SourceError`; the caller reads the response. */
 async function send(source, base, { method, endpoint, query = '', headers, body }, fetchImpl) {
   try {
@@ -536,7 +608,7 @@ function assertCatalogTarget(env, ref) {
 const SIGNATURE = /^[a-z_][a-z0-9_]*\.[a-z_][a-z0-9_]*\(jsonb\)$/;
 
 /**
- * The one catalog query: a JSON object of the server's major version, the `rolconfig` of `anon`, whether each hook signature resolves, the names of the policies on `storage.objects` in name order, the current role and whether it bypasses row-level security (a superuser does too). Of each policy only its name is read, so no policy expression can reach the output.
+ * The one catalog query: a JSON object of the server's major version, the `rolconfig` of `anon`, whether each hook signature resolves, the names of the policies on `storage.objects` in name order, the stored tenant zone (null when none is stored), the current role and whether it bypasses row-level security (a superuser does too). Of each policy only its name is read, so no policy expression can reach the output.
  */
 function catalogQuery(signatures) {
   for (const signature of signatures)
@@ -548,6 +620,7 @@ function catalogQuery(signatures) {
     "  'anon_config', (SELECT rolconfig FROM pg_roles WHERE rolname = 'anon'),",
     `  'hooks', json_build_object(${hooks}),`,
     "  'storage_policies', (SELECT coalesce(json_agg(policyname ORDER BY policyname), '[]'::json) FROM pg_policies WHERE schemaname = 'storage' AND tablename = 'objects'),",
+    "  'tenant_zone', (SELECT to_jsonb(s) ->> 'tenant_zone' FROM private.deployment_settings s),",
     "  'role', current_user,",
     "  'bypassrls', (SELECT rolsuper OR rolbypassrls FROM pg_roles WHERE rolname = current_user)",
     ')'
@@ -601,6 +674,7 @@ function isCatalogAnswer(value) {
     Object.values(value.hooks).every((v) => typeof v === 'boolean') &&
     Array.isArray(value.storage_policies) &&
     value.storage_policies.every((name) => typeof name === 'string') &&
+    (value.tenant_zone === null || typeof value.tenant_zone === 'string') &&
     typeof value.role === 'string' &&
     typeof value.bypassrls === 'boolean'
   );

@@ -23,6 +23,12 @@ variable "domain" {
   type        = string
 }
 
+variable "tenant_zone" {
+  description = "The zone whose every subdomain the deployment also serves, a name strictly under domain; the frontend-service module holds its rule. Null for a deployment that serves domain alone. The deployment's Supabase root and its entry in the bootstrap root's deployment map take the same value."
+  type        = string
+  default     = null
+}
+
 variable "registry_url" {
   description = "URL of the image repository the bootstrap root creates, without a tag."
   type        = string
