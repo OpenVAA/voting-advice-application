@@ -1,5 +1,5 @@
 /**
- * The Deno wiring of the served-project decision: the one reader of `PROJECT_RESOLUTION`, `PUBLIC_PROJECT_ID`, `ADMIN_ORIGIN` and, for the decision, `SITE_URL`, the primary-host lookup through `public.project_primary_host`, and the lookup of a project with no such host (`hostlessProject`).
+ * The Deno wiring of the served-project decision: the one reader of `PROJECT_RESOLUTION`, `PUBLIC_PROJECT_ID`, `ADMIN_ORIGIN` and, for the decision, `SITE_URL`, the primary-host lookup through `public.project_primary_host`, and the status lookup of a project with no such host (`hostlessProject`).
  *
  * - PROJECT_RESOLUTION: the mode (optional; unset, empty or `single` is single mode, `host` is host mode, any other value is unusable)
  * - PUBLIC_PROJECT_ID: the one project single mode serves (required in single mode, not read in host mode)
@@ -12,8 +12,7 @@
  */
 
 import { requireEnv } from './envConfig.ts';
-import { isUuid } from './guards.ts';
-import { readProjectResolution, resolveServedProject } from './servedProject.ts';
+import { readProjectResolution, resolveHostlessProject, resolveServedProject } from './servedProject.ts';
 import type { SupabaseClient } from './clients.ts';
 import type { ProjectResolution, ServedProjectDecision } from './servedProject.ts';
 
@@ -69,17 +68,19 @@ export async function servedProject(
  *
  * @param projectId - The project the request names, of any type
  * @param client - A client that reads every row of `public.projects`, the service-role client in every caller
- * @returns The project's canonical lower-case uuid with a null origin; null outside host mode, for a value that is no uuid, for an unknown project and for an archived one
+ * @returns The decision of {@link resolveHostlessProject}
  * @throws The client's error when the project cannot be read
  */
 export async function hostlessProject(
   projectId: unknown,
   client: Pick<SupabaseClient, 'from'>
 ): Promise<{ projectId: string; origin: null } | null> {
-  if (projectResolution().mode !== 'host') return null;
-  const canonical = typeof projectId === 'string' ? projectId.trim().toLowerCase() : null;
-  if (!isUuid(canonical)) return null;
-  const { data, error } = await client.from('projects').select('status').eq('id', canonical).maybeSingle();
-  if (error) throw error;
-  return data === null || data.status === 'archived' ? null : { projectId: canonical, origin: null };
+  return resolveHostlessProject(projectId, {
+    mode: projectResolution(),
+    async projectStatus(id) {
+      const { data, error } = await client.from('projects').select('status').eq('id', id).maybeSingle();
+      if (error) throw error;
+      return data === null ? null : data.status;
+    }
+  });
 }

@@ -6,7 +6,7 @@
  *
  * No request value reaches an origin: the inputs are the deployment's configuration and the host the database stores, which is checked against the host shape again before use.
  *
- * Pure functions with no Deno imports, no URL imports and no reference to the Deno global; the primary-host lookup is injected, so the module can be imported by both the Edge Functions and vitest.
+ * Pure functions with no Deno imports, no URL imports and no reference to the Deno global; the primary-host and status lookups are injected, so the module can be imported by both the Edge Functions and vitest.
  *
  * SHARED. The module lives in `functions/_shared/`, the directory for modules more than one function uses. `account-access`, `send-email` and `contestant-admin` decide which project they serve by it and import it by relative path (`../_shared/servedProject.ts`).
  */
@@ -122,6 +122,32 @@ export async function resolveServedProject(
     origin: projectOrigin({ siteUrl, primaryHost: host }),
     adminOrigin: mode.adminOrigin
   };
+}
+
+/**
+ * Decide whether a request names a project a function in host mode serves without an origin, for an operation that builds no link: one {@link resolveServedProject} does not serve for want of a verified primary host.
+ *
+ * Only host mode has such projects, and an archived one is not among them. The lookup is called in host mode alone, and for a uuid alone.
+ *
+ * @param projectId - The project the request names, of any type
+ * @param options.mode - The function's mode, an unusable one included
+ * @param options.projectStatus - The lookup of a project's status, answering null when there is no such project
+ * @returns The project's canonical lower-case uuid with a null origin; null outside host mode, for a value that is no uuid, for an unknown project and for an archived one
+ * @throws {Error} When the lookup rejects
+ */
+export async function resolveHostlessProject(
+  projectId: unknown,
+  options: {
+    mode: ProjectResolution;
+    projectStatus: (projectId: string) => Promise<string | null>;
+  }
+): Promise<{ projectId: string; origin: null } | null> {
+  const { mode, projectStatus } = options;
+  if (mode.mode !== 'host') return null;
+  const canonical = typeof projectId === 'string' ? projectId.trim().toLowerCase() : null;
+  if (!isUuid(canonical)) return null;
+  const status = await projectStatus(canonical);
+  return status === null || status === 'archived' ? null : { projectId: canonical, origin: null };
 }
 
 /**

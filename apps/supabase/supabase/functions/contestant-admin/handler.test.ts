@@ -3,6 +3,7 @@
  */
 
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+import { handleRequest } from './handler.ts';
 
 const PROJECT = '11111111-1111-1111-1111-111111111111';
 const ENTITY = '22222222-2222-2222-2222-222222222222';
@@ -38,17 +39,9 @@ const ENVIRONMENT: Record<string, string> = {
   SITE_URL: 'https://example.org'
 };
 
-let handle: (req: Request) => Promise<Response>;
-
-beforeAll(async () => {
-  vi.stubGlobal('Deno', {
-    env: { get: (name: string) => ENVIRONMENT[name] },
-    serve(handler: typeof handle) {
-      handle = handler;
-    }
-  });
+beforeAll(() => {
+  vi.stubGlobal('Deno', { env: { get: (name: string) => ENVIRONMENT[name] } });
   vi.spyOn(console, 'error').mockImplementation(() => undefined);
-  await import('./index.ts');
 });
 
 afterAll(() => {
@@ -59,7 +52,7 @@ afterAll(() => {
 /** Ask the function for one operation on the project's candidate, as an authorised caller. */
 async function ask(operation: string, fields: Record<string, unknown> = {}): Promise<Response> {
   database.asked = [];
-  return handle(
+  return handleRequest(
     new Request('http://functions.test/contestant-admin', {
       method: 'POST',
       headers: { Authorization: 'Bearer token' },

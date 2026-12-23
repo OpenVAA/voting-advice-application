@@ -2,8 +2,15 @@
  * Which project an Edge Function serves in each mode, and the origins its links start with.
  */
 
+import { readFileSync } from 'node:fs';
 import { describe, expect, it, vi } from 'vitest';
-import { linkOrigin, projectOrigin, readProjectResolution, resolveServedProject } from './servedProject.ts';
+import {
+  linkOrigin,
+  projectOrigin,
+  readProjectResolution,
+  resolveHostlessProject,
+  resolveServedProject
+} from './servedProject.ts';
 
 const PROJECT = 'abcdef00-0000-0000-0000-000000000001';
 const OTHER = 'abcdef00-0000-0000-0000-000000000002';
@@ -184,6 +191,81 @@ describe('resolveServedProject in host mode', () => {
       ).rejects.toThrow();
     }
   );
+});
+
+describe('resolveHostlessProject', () => {
+  const mode = { mode: 'host', adminOrigin: ADMIN } as const;
+
+  it.each([['active'], ['suspended']])('answers a project of the status %s with no origin', async (status) => {
+    const projectStatus = vi.fn(async () => status);
+    await expect(resolveHostlessProject(` ${PROJECT.toUpperCase()} `, { mode, projectStatus })).resolves.toEqual({
+      projectId: PROJECT,
+      origin: null
+    });
+    expect(projectStatus).toHaveBeenCalledExactlyOnceWith(PROJECT);
+  });
+
+  it.each([
+    ['an archived project', 'archived'],
+    ['an unknown project', null]
+  ])('answers null for %s', async (_label, status) => {
+    await expect(resolveHostlessProject(PROJECT, { mode, projectStatus: async () => status })).resolves.toBeNull();
+  });
+
+  it.each([['not-a-uuid'], [undefined], [7]])('answers null for %j without a read', async (projectId) => {
+    const projectStatus = vi.fn(async () => 'active');
+    await expect(resolveHostlessProject(projectId, { mode, projectStatus })).resolves.toBeNull();
+    expect(projectStatus).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['single mode', { projectResolution: undefined, publicProjectId: PROJECT, adminOrigin: undefined }, 'single'],
+    ['an unusable mode', { projectResolution: 'host', publicProjectId: undefined, adminOrigin: undefined }, 'unusable']
+  ])('answers null in %s without a read', async (_label, environment, expected) => {
+    const resolution = readProjectResolution(environment);
+    expect(resolution.mode).toBe(expected);
+    const projectStatus = vi.fn(async () => 'active');
+    await expect(resolveHostlessProject(PROJECT, { mode: resolution, projectStatus })).resolves.toBeNull();
+    expect(projectStatus).not.toHaveBeenCalled();
+  });
+
+  it('rejects with the error of the lookup', async () => {
+    const error = new Error('denied');
+    await expect(
+      resolveHostlessProject(PROJECT, {
+        mode,
+        async projectStatus() {
+          throw error;
+        }
+      })
+    ).rejects.toBe(error);
+  });
+});
+
+describe('hostlessProject in servedProjectEnv.ts', () => {
+  // The module reads the Deno global, so its wiring is asserted on its source, with the comments removed.
+  const code = readFileSync(new URL('./servedProjectEnv.ts', import.meta.url), 'utf8')
+    .replace(/\/\*[\s\S]*?\*\//g, '')
+    .replace(/^\s*\/\/.*$/gm, '');
+  const body = code.slice(code.indexOf('export async function hostlessProject('));
+
+  it("hands the decision the environment's mode", () => {
+    expect(body).toMatch(/return resolveHostlessProject\(projectId, \{\s*mode: projectResolution\(\),/);
+    for (const [key, variable] of [
+      ['projectResolution', 'PROJECT_RESOLUTION'],
+      ['publicProjectId', 'PUBLIC_PROJECT_ID'],
+      ['adminOrigin', 'ADMIN_ORIGIN']
+    ]) {
+      expect(code).toContain(`${key}: Deno.env.get('${variable}')`);
+    }
+  });
+
+  it("reads the status of the one row of projects with the project's id, and throws the client's error", () => {
+    expect(body.split('client.').length - 1).toBe(1);
+    expect(body).toMatch(
+      /async projectStatus\(id\) \{\s*const \{ data, error \} = await client\.from\('projects'\)\.select\('status'\)\.eq\('id', id\)\.maybeSingle\(\);\s*if \(error\) throw error;\s*return data === null \? null : data\.status;/
+    );
+  });
 });
 
 describe('linkOrigin', () => {

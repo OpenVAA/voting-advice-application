@@ -1397,7 +1397,8 @@ Full inventory: `.claude/skills/database/rls-policy-map.md`, derived from the ap
    - `send-email`: gated as above; then refuses a project it does not serve (`servedProject`, after
      the authority gate), resolves per-recipient email variables in the served project and sends via
      SMTP (nodemailer).
-   - `contestant-admin`: gated as above on `project.edit_entities` (`callerMayOnProject`), and only
+   - `contestant-admin` (`index.ts` only serves `handler.ts`'s `handleRequest`, which `handler.test.ts`
+     runs): gated as above on `project.edit_entities` (`callerMayOnProject`), and only
      then decides whether it serves the named project (`servedProject`, asked after the authority gate
      so an unauthenticated caller cannot learn which projects are served).
      The one privileged path the Admin App uses for contestant accounts, their auth users and the
@@ -1595,7 +1596,9 @@ p_template_subject)` is SECURITY DEFINER (reads auth.users). For each user: look
      `servedProject.ts` (`readFunctionMode`, `resolveServedProject`, `projectOrigin`, `linkOrigin`: the
      pure rule for which project a request is served for and which origins its links start with),
      `servedProjectEnv.ts` (`functionMode`, `servedProject`: that rule wired to the environment and to
-     `public.project_primary_host`; no test of its own), `deploymentProject.ts` (`isDeploymentProject`,
+     `public.project_primary_host`, and `hostlessProject`, `servedProject.ts`'s `resolveHostlessProject`
+     wired to `public.projects`; no test of its own, since it reads the Deno global: `servedProject.test.ts`
+     asserts the `hostlessProject` wiring on its source), `deploymentProject.ts` (`isDeploymentProject`,
      single mode's comparison, imported by `servedProject.ts` alone), `placeholderEmail.ts` (`placeholderEmailFor`, `isPlaceholderEmail`; the frontend's
      `identityProviderAccount.ts` keeps its own copy of the placeholder domain, and
      `_shared/placeholderEmail.test.ts` holds the two equal), `guards.ts` (`isUuid`, `isPlainObject`,
