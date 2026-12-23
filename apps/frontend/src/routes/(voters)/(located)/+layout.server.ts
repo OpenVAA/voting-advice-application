@@ -15,12 +15,13 @@
 import { SUPABASE_COOKIE_PREFIX } from '#lib/api/dataProvider.ts';
 import type { UniversalCookie } from '#lib/api/dataProvider.ts';
 
-export async function load({ cookies }) {
+export async function load({ cookies, locals }) {
   // ⚠ THE FILTER BELOW IS A DATA-PROTECTION BOUNDARY, NOT A TIDINESS MEASURE, and the reasoning is the same one written out at `routes/+layout.server.ts`. Everything a server load returns is serialised into the HTML and is readable by client JavaScript. The unfiltered read on the next line also yields the OIDC `oidc_state` and `oidc_nonce` replay/CSRF guards, the `oidc_entity_type` selector, the `oidc_locale` flow locale and the `identity_provider_arrival` marker — all set `httpOnly: true` — and serialising any of them would defeat that flag outright. `requestCookies` is a LOCAL and never a return value; only `supabaseCookies` leaves this function.
   const requestCookies = cookies.getAll();
   const supabaseCookies: Array<UniversalCookie> = requestCookies
     .filter(({ name }) => name.startsWith(SUPABASE_COOKIE_PREFIX))
     .map(({ name, value }) => ({ name, value }));
 
-  return { supabaseCookies };
+  // The request's project, a public id; `null` when the request names none, and the universal load then answers 404.
+  return { supabaseCookies, projectId: locals.projectId ?? null };
 }

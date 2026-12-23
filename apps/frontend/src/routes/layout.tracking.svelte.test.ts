@@ -11,6 +11,10 @@
  * 1. The page a document opens on starts a view, so its pageview goes out at the first hidden flush, together with an event buffered on it.
  * 2. The pageview of that first page goes out at the flush of the client navigation that leaves it.
  * 3. A client navigation starts the view of the page it lands on, with the parameters the pageview list allows.
+ *
+ * It also holds that a navigation from a page with no project into a project is made a full load in the page's locale, and no other navigation is.
+ *
+ * It also holds that the error screen, shown in place of the page when the app's data could not be read, offers the support form.
  */
 import { createRawSnippet, flushSync, mount, unmount } from 'svelte';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -21,7 +25,9 @@ import type { AnalyticsProjection } from '#lib/analytics/modes.ts';
 import type { UserPreferences } from '#lib/contexts/app/userPreferences.type.ts';
 import type { AfterNavigate, OnNavigate } from '$app/navigation';
 
-const { afterNavigateCallbacks, onNavigateCallbacks, page, appContextHolder } = vi.hoisted(() => ({
+const { afterNavigateCallbacks, onNavigateCallbacks, page, appContextHolder, replaceByFullLoad } = vi.hoisted(() => ({
+  /** Stands in for the full load the layout makes in `onNavigate`. */
+  replaceByFullLoad: vi.fn((_address: string) => new Promise<void>(() => undefined)),
   /** The callbacks the layout registers with `afterNavigate`, in registration order. */
   afterNavigateCallbacks: [] as Array<(navigation: AfterNavigate) => void>,
   /** The callbacks the layout registers with `onNavigate`, in registration order. */
@@ -48,11 +54,18 @@ vi.mock('$app/navigation', () => ({
 }));
 vi.mock('$app/state', () => ({ page, updated: { current: false } }));
 
-vi.mock('#lib/contexts/app/index.ts', () => ({ initAppContext: () => appContextHolder.current }));
+vi.mock('#lib/contexts/app/index.ts', () => ({
+  initAppContext: () => appContextHolder.current,
+  getAppContext: () => appContextHolder.current
+}));
 vi.mock('#lib/contexts/auth/index.ts', () => ({ initAuthContext: () => ({}) }));
-vi.mock('#lib/contexts/component/index.ts', () => ({ initComponentContext: () => ({}) }));
+vi.mock('#lib/contexts/component/index.ts', () => ({
+  initComponentContext: () => ({}),
+  getComponentContext: () => ({ t: (key: string) => key })
+}));
 vi.mock('#lib/contexts/data/index.ts', () => ({ initDataContext: () => ({}) }));
-vi.mock('#lib/contexts/i18n/index.ts', () => ({ initI18nContext: () => ({}) }));
+vi.mock('#lib/contexts/i18n/index.ts', () => ({ initI18nContext: () => ({ locale: 'en' }) }));
+vi.mock('#lib/components/preventNavigation/navigationGuards.ts', () => ({ replaceByFullLoad }));
 vi.mock('#lib/contexts/layout/index.ts', () => ({ initLayoutContext: () => ({ routeTitle: { current: '' } }) }));
 
 // The components the layout renders around its page, none of which these cases look at. Each stand-in renders nothing.
@@ -60,6 +73,7 @@ vi.mock('#layouts/main/index.ts', () => ({ MaintenancePage: () => undefined }));
 vi.mock('#lib/components/errorMessage/index.ts', () => ({ ErrorMessage: () => undefined }));
 vi.mock('#lib/components/loading/index.ts', () => ({ Loading: () => undefined }));
 vi.mock('#lib/dynamic-components/feedback/modal/index.ts', () => ({ FeedbackModal: () => undefined }));
+vi.mock('#lib/dynamic-components/support/index.ts', () => ({ SupportModal: () => undefined }));
 vi.mock('#lib/utils/focusNavigationTarget.ts', () => ({ focusNavigationTarget: () => () => undefined }));
 
 const { trackingService } = await import('#lib/contexts/app/tracking/index.ts');
@@ -85,6 +99,7 @@ type RelayFetch = (input: string, init?: RequestInit) => Promise<undefined>;
 
 let fetchSpy: Mock<RelayFetch>;
 let service: ReturnType<typeof trackingService>;
+let openSupportModal: Mock<(input?: unknown) => void>;
 let teardown: (() => void) | undefined;
 
 /** The bodies of the requests made to the relay, in order. */
@@ -146,6 +161,7 @@ function hide(): void {
 beforeEach(() => {
   afterNavigateCallbacks.length = 0;
   onNavigateCallbacks.length = 0;
+  replaceByFullLoad.mockClear();
   page.data = {};
   fetchSpy = vi.fn<RelayFetch>(() => Promise.resolve(undefined));
   vi.stubGlobal('fetch', fetchSpy);
@@ -156,7 +172,11 @@ beforeEach(() => {
     projection: { current: PROJECTION },
     locale: () => 'en'
   });
+  openSupportModal = vi.fn();
   appContextHolder.current = {
+    appType: { current: 'voter' },
+    getRoute: { current: (route: string) => `/route/${route}` },
+    openSupportModal: { current: openSupportModal },
     appSettings: { projectClosed: true, access: {} },
     t: (key: string) => key,
     setDataRoot: () => undefined,
@@ -170,16 +190,24 @@ beforeEach(() => {
     analyticsPolicy: service.analyticsPolicy
   };
 
+  teardown = mountLayout(LAYOUT_DATA).teardown;
+});
+
+/** Mount the layout with the given loader data around a page. */
+function mountLayout(data: Record<string, unknown>): { target: HTMLElement; teardown: () => void } {
   const target = document.createElement('div');
   document.body.appendChild(target);
   const children = createRawSnippet(() => ({ render: () => '<div data-testid="page"></div>' }));
-  const component = mount(RootLayout, { target, props: { data: LAYOUT_DATA as never, children } });
+  const component = mount(RootLayout, { target, props: { data: data as never, children } });
   flushSync();
-  teardown = () => {
-    void unmount(component);
-    target.remove();
+  return {
+    target,
+    teardown: () => {
+      void unmount(component);
+      target.remove();
+    }
   };
-});
+}
 
 afterEach(() => {
   teardown?.();
@@ -225,5 +253,50 @@ describe('the root layout starts a view after every navigation', () => {
     const [body] = relayBodies();
     expect(body?.routeId).toBe(ROUTE.Question);
     expect(body?.events[0]).toMatchObject({ name: 'pageview', attributes: { params: { questionId: 'question-1' } } });
+  });
+});
+
+describe('a navigation from a page with no project', () => {
+  const PROJECT_ID = '11111111-1111-4111-8111-111111111111';
+  const SUPPORT = `/admin/${PROJECT_ID}/support?ticket=1`;
+
+  /** Mount the layout with the given project in its data, on the forgot-password page. */
+  function mountWithProject(projectId: string | null): void {
+    teardown?.();
+    onNavigateCallbacks.length = 0;
+    teardown = mountLayout({ ...LAYOUT_DATA, projectId }).teardown;
+    setPage('/admin/forgot-password', {}, '/admin/forgot-password');
+  }
+
+  it('into a project is a full load of the target in the locale of the page', () => {
+    mountWithProject(null);
+    navigate(ROUTE.AdminAppSupport, { project: PROJECT_ID }, SUPPORT);
+    expect(replaceByFullLoad).toHaveBeenCalledExactlyOnceWith(`/en${SUPPORT}`);
+  });
+
+  it('to another page with no project stays a client-side navigation', () => {
+    mountWithProject(null);
+    navigate('/admin/login', {}, '/admin/login');
+    expect(replaceByFullLoad).not.toHaveBeenCalled();
+  });
+
+  it('is told by the data of the page being left: one from a page with a project stays a client-side navigation', () => {
+    mountWithProject(PROJECT_ID);
+    navigate(ROUTE.AdminAppSupport, { project: PROJECT_ID }, SUPPORT);
+    expect(replaceByFullLoad).not.toHaveBeenCalled();
+  });
+});
+
+describe('the error screen', () => {
+  it('takes the place of the page and offers a button that opens the support form with the read failure', () => {
+    teardown?.();
+    const mounted = mountLayout({ ...LAYOUT_DATA, appSettingsData: new Error('down') });
+    teardown = mounted.teardown;
+
+    expect(mounted.target.querySelector('[data-testid="page"]')).toBeNull();
+    const support = mounted.target.querySelector<HTMLElement>('[data-testid="contestant-contact-support"]');
+    expect(support?.tagName).toBe('BUTTON');
+    support!.click();
+    expect(openSupportModal).toHaveBeenCalledExactlyOnceWith({ failure: 'read-failure', entity: undefined });
   });
 });

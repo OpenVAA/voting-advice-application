@@ -4,7 +4,7 @@
 
 Shows the basic information of the entity the user edits, a candidate or an organization, some of which is editable.
 
-- The identity section holds the entity's name fields: a candidate's first and last name, or an organization's name and short name by locale. They are editable while the entity is unconfirmed and answers are not locked, and locked otherwise; the section says which, and the sentence of a locked name links to an email to support. The locked info questions follow them.
+- The identity section holds the entity's name fields: a candidate's first and last name, or an organization's name and short name by locale. They are editable while the entity is unconfirmed and answers are not locked, and locked otherwise; the section says which, and the words about support in the sentence of a locked name open the support form. The locked info questions follow them.
 - Under the name fields, `NameChangeRequest` shows the entity's pending name change request and the administrators' decisions, and offers a request while the names are locked because the entity is confirmed. A request goes to the administrators and never through Save. While an administrator acts as the entity, both are shown read-only.
 - The editable section holds the image, an organization's colour and the editable info questions. They are locked only while answers are locked. The editable info questions are grouped under their categories' headings when they span more than one category. Beside the thumbnail of an image that is shown, in the same row, a Trash icon button stages its removal, which a save stores; it is not shown while answers are locked.
 - A long-text info answer is stored as it is typed, once typing pauses and when its field is left, with a status line under the field that says whether it is being saved, is saved or could not be saved yet. The question about unsaved changes and Cancel leave such an answer alone only while its draft is what the autosave is storing; a text that could not be saved stays drafted and is stored by the next change or by Save.
@@ -467,7 +467,7 @@ Which fields a profile has, and every text that differs between the two entity t
     {#if nameSentence?.member === 'locked'}
       <ContactSupport
         sentence={nameSentence.key}
-        action="email"
+        action="form"
         id={NAME_NOTE_ID}
         class="mx-md text-start"
         data-testid="contestant-profile-name-note" />

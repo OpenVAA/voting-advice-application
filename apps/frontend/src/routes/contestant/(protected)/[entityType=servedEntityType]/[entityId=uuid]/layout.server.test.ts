@@ -445,6 +445,22 @@ describe('routes/contestant/(protected)/[entityType]/[entityId]/+layout.server.t
     expect(signOut).not.toHaveBeenCalled();
   });
 
+  it("redirects to the contestant list on the Admin App's own host when the parent names one", async () => {
+    getEntityUserData.mockResolvedValue(undefined);
+    const project = '00000000-0000-4000-8000-00000000000a';
+    const parent = actingAs(CANDIDATE);
+    const adminApp = { origin: 'https://admin.zone.example', project };
+
+    const redirected = await redirectOf(
+      runLoad(makeEvent(paramsOf(CANDIDATE), { ...parent, actAs: { ...parent.actAs, adminApp } }))
+    );
+
+    expect(redirected).toMatchObject({
+      status: 307,
+      location: `https://admin.zone.example/admin/${project}/contestants`
+    });
+  });
+
   it("answers a failed read of the admin's as a failed read, and redirects nowhere", async () => {
     vi.spyOn(log, 'error').mockImplementation(() => undefined);
     getEntityUserData.mockRejectedValue(new TypeError('fetch failed'));

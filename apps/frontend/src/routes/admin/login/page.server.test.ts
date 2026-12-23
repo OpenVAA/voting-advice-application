@@ -6,8 +6,8 @@
 
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ADMIN_GRANTS } from '#lib/auth/index.ts';
+import { LOGOUT_DEADLINE_SETTLED } from '#lib/auth/logoutDeadline.ts';
 import { buildRoute } from '#lib/routes/index.ts';
-import { signedOutReasonLoad } from '#lib/server/auth/accountLoads.ts';
 import * as server from './+page.server';
 
 const { passwordLogin, withdrawLogoutDeadline } = vi.hoisted(() => ({
@@ -29,7 +29,12 @@ afterEach(() => {
 type FakeActionEvent = {
   request: { formData: () => Promise<FormData> };
   fetch: typeof fetch;
-  locals: { currentLocale: string; safeGetSession: () => Promise<unknown>; supabase: { auth: object } };
+  locals: {
+    currentLocale: string;
+    projectId: string;
+    safeGetSession: () => Promise<unknown>;
+    supabase: { auth: object };
+  };
 };
 const signIn = server.actions.default as unknown as (event: FakeActionEvent) => Promise<unknown>;
 
@@ -41,12 +46,20 @@ function postedLogin(): FakeActionEvent {
   return {
     request: { formData: async () => data },
     fetch: vi.fn() as unknown as typeof fetch,
-    locals: { currentLocale: 'en', safeGetSession: vi.fn(), supabase: { auth: {} } }
+    locals: { currentLocale: 'en', projectId: 'p-1', safeGetSession: vi.fn(), supabase: { auth: {} } }
   };
 }
 
-it('loads with the apps’ shared login load', () => {
-  expect(server.load).toBe(signedOutReasonLoad);
+describe('the load', () => {
+  function loaded(settled = false) {
+    const cookies = { get: () => (settled ? LOGOUT_DEADLINE_SETTLED : undefined) };
+    return server.load({ cookies } as never);
+  }
+
+  it('answers why the visitor was sent here, as the apps’ shared login load does', () => {
+    expect(loaded(true)).toEqual({ signedOutReason: 'loggedOutAutomatically' });
+    expect(loaded()).toEqual({});
+  });
 });
 
 describe('the sign-in action', () => {

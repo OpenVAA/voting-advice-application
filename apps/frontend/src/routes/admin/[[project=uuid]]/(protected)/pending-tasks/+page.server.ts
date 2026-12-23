@@ -21,7 +21,7 @@ import { isAcceptedImage } from '#lib/admin/imageUpload.ts';
 import { parsePendingTasksQuery } from '#lib/admin/pendingTasks/listQuery.ts';
 import { NO_RESOLVE_RIGHTS, resolveRightsOf } from '#lib/admin/pendingTasks/resolveRights.ts';
 import { createAdminWriter } from '#lib/api/adminWriter.ts';
-import { badInput, forbidden, internalError } from '#lib/server/admin/actionFailures.ts';
+import { adminRpcFailure, badInput, forbidden, internalError } from '#lib/server/admin/actionFailures.ts';
 import { jsonFieldOf, versionOf } from '#lib/server/admin/formFields.ts';
 import { mailNominationOutcome } from '#lib/server/admin/mailNominationOutcome.ts';
 import { adminFormAction } from '#lib/server/admin/requireAdminAction.ts';
@@ -48,26 +48,15 @@ export async function load({ fetch, locals, parent, url }) {
 
 export const actions = {
   apply: adminFormAction(async (_event, form, writer) => {
-    const field = form.get('actions');
-    if (typeof field !== 'string' || field.length > MAX_ACTIONS_LENGTH) return badInput();
-    const actions = jsonFieldOf(field, NominationActionsSchema);
+    const actions = jsonFieldOf(form.get('actions'), NominationActionsSchema, MAX_ACTIONS_LENGTH);
     if (!actions) return badInput();
 
     const outcome = await writer.nominationActions(actions);
-    switch (outcome.type) {
-      case 'forbidden':
-        return forbidden();
-      case 'invalid':
-        return badInput();
-      case 'failure':
-        return internalError(LOG_PREFIX, 'nominationActions');
-      case 'success': {
-        const noticeFailed =
-          outcome.batchId === null ? false : !(await mailNominationOutcome(writer, outcome.batchId, LOG_PREFIX));
-        const results: Array<NominationActionResult> = outcome.results;
-        return { type: 'done' as const, results, noticeFailed };
-      }
-    }
+    if (outcome.type !== 'success') return adminRpcFailure(outcome, LOG_PREFIX, 'nominationActions');
+    const noticeFailed =
+      outcome.batchId === null ? false : !(await mailNominationOutcome(writer, outcome.batchId, LOG_PREFIX));
+    const results: Array<NominationActionResult> = outcome.results;
+    return { type: 'done' as const, results, noticeFailed };
   }),
 
   uploadPartyImage: adminFormAction(async (_event, form, writer) => {

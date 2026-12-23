@@ -13,35 +13,47 @@
 import { log } from '@openvaa/app-shared';
 import * as jose from 'jose';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { iduraProvider } from '#lib/api/utils/auth/providers/idura.ts';
 import { identityProviderEntityType } from '#lib/contestant/utils/registrationOffer.ts';
 import { COOKIE } from '#lib/cookies/index.ts';
+import { verifyOidcState } from '#lib/server/auth/oidcState.ts';
 import { POST } from './+server';
 import type { RegistrationMode } from '@openvaa/app-shared';
 import type * as RegistrationOfferModule from '#lib/contestant/utils/registrationOffer.ts';
+import type * as ResolutionModule from '#lib/server/project/resolution.ts';
+import type { ProjectResolutionConfig } from '#lib/server/project/resolution.ts';
 
 // Use vi.hoisted for dynamic mock state (signing keys injected in beforeAll)
-const { mockServerConstants, mockPublicConstants, createDataProvider, createSupabaseAnonClient, getAppSettings } =
-  vi.hoisted(() => ({
-    mockServerConstants: {
-      IDURA_SIGNING_JWKS: '[]',
-      IDURA_SIGNING_KEY_KID: 'test-signing-kid',
-      IDURA_DOMAIN: 'test.idura.broker',
-      IDENTITY_PROVIDER_DECRYPTION_JWKS: '[]',
-      IDENTITY_PROVIDER_JWKS_URI: 'https://test.idura.broker/.well-known/jwks',
-      IDENTITY_PROVIDER_ISSUER: 'https://test.idura.broker',
-      LLM_OPENAI_API_KEY: ''
-    },
-    mockPublicConstants: {
-      PUBLIC_IDENTITY_PROVIDER_CLIENT_ID: 'test-client-id',
-      PUBLIC_IDENTITY_PROVIDER_TYPE: 'idura-ftn',
-      PUBLIC_DEBUG: false,
-      PUBLIC_SUPABASE_URL: 'http://localhost:54321',
-      PUBLIC_SUPABASE_PUBLISHABLE_KEY: 'test-publishable-key'
-    },
-    createDataProvider: vi.fn(),
-    createSupabaseAnonClient: vi.fn(),
-    getAppSettings: vi.fn()
-  }));
+const {
+  mockServerConstants,
+  mockPublicConstants,
+  resolution,
+  createDataProvider,
+  createSupabaseAnonClient,
+  getAppSettings
+} = vi.hoisted(() => ({
+  mockServerConstants: {
+    IDENTITY_CALLBACK_SERVER_SECRET: 'test-server-secret',
+    IDURA_SIGNING_JWKS: '[]',
+    IDURA_SIGNING_KEY_KID: 'test-signing-kid',
+    IDURA_DOMAIN: 'test.idura.broker',
+    IDENTITY_PROVIDER_DECRYPTION_JWKS: '[]',
+    IDENTITY_PROVIDER_JWKS_URI: 'https://test.idura.broker/.well-known/jwks',
+    IDENTITY_PROVIDER_ISSUER: 'https://test.idura.broker',
+    LLM_OPENAI_API_KEY: ''
+  },
+  mockPublicConstants: {
+    PUBLIC_IDENTITY_PROVIDER_CLIENT_ID: 'test-client-id',
+    PUBLIC_IDENTITY_PROVIDER_TYPE: 'idura-ftn',
+    PUBLIC_DEBUG: false,
+    PUBLIC_SUPABASE_URL: 'http://localhost:54321',
+    PUBLIC_SUPABASE_PUBLISHABLE_KEY: 'test-publishable-key'
+  },
+  resolution: { current: undefined as unknown },
+  createDataProvider: vi.fn(),
+  createSupabaseAnonClient: vi.fn(),
+  getAppSettings: vi.fn()
+}));
 
 // Mock env modules before importing modules that depend on them
 vi.mock('#lib/utils/publicEnv.ts', () => ({ env: {} }));
@@ -62,6 +74,11 @@ vi.mock('#lib/utils/constants.ts', () => ({
 
 vi.mock('#lib/api/dataProvider.ts', () => ({ createDataProvider, createSupabaseAnonClient }));
 
+vi.mock('#lib/server/project/resolution.ts', async (importOriginal) => {
+  const actual = await importOriginal<typeof ResolutionModule>();
+  return { ...actual, projectResolution: () => resolution.current };
+});
+
 vi.mock('#lib/contestant/utils/registrationOffer.ts', async (importOriginal) => {
   const actual = await importOriginal<typeof RegistrationOfferModule>();
   return { ...actual, identityProviderEntityType: vi.fn(actual.identityProviderEntityType) };
@@ -69,6 +86,21 @@ vi.mock('#lib/contestant/utils/registrationOffer.ts', async (importOriginal) => 
 
 /** The origin every request of this file is made on. */
 const ORIGIN = 'http://localhost:5173';
+
+/** The project every request of this file names unless a case says otherwise. */
+const PROJECT_ID = '00000000-0000-0000-0000-000000000001';
+
+/** The server secret the state is signed with. */
+const SECRET = 'test-server-secret';
+
+/** A `single`-mode deployment serving this file's project. */
+const SINGLE_MODE: ProjectResolutionConfig = { mode: 'single', pinnedProjectId: PROJECT_ID };
+
+/** A `host`-mode deployment whose central host is `admin.zone`. */
+const HOST_MODE: ProjectResolutionConfig = { mode: 'host', deploymentHosts: new Set(['admin.zone', 'other.zone']) };
+
+/** A tenant's project in `host` mode. */
+const TENANT_PROJECT_ID = '0b4f6a1e-2c3d-4e5f-8a9b-0c1d2e3f4a5b';
 
 /** The redirect the endpoint must give the provider: its own origin and the callback's path. */
 const CALLBACK = `${ORIGIN}/api/oidc/callback`;
@@ -103,13 +135,19 @@ type MockEvent = Parameters<typeof POST>[0] & {
  * Build a mock RequestEvent for the POST handler.
  * @param body - The JSON body, or a raw string sent as it is.
  * @param currentLocale - The locale the request was resolved to.
+ * @param options.origin - The origin the request was made on.
+ * @param options.projectId - The request's project, `null` for a request that names none.
  */
-function createMockRequestEvent(body: Record<string, unknown> | string, currentLocale = 'en'): MockEvent {
+function createMockRequestEvent(
+  body: Record<string, unknown> | string,
+  currentLocale = 'en',
+  { origin = ORIGIN, projectId = PROJECT_ID }: { origin?: string; projectId?: string | null } = {}
+): MockEvent {
   return {
-    locals: { currentLocale },
-    url: new URL(`${ORIGIN}/api/oidc/authorize`),
+    locals: { currentLocale, projectId: projectId ?? undefined },
+    url: new URL(`${origin}/api/oidc/authorize`),
     fetch: vi.fn(),
-    request: new Request(`${ORIGIN}/api/oidc/authorize`, {
+    request: new Request(`${origin}/api/oidc/authorize`, {
       method: 'POST',
       body: typeof body === 'string' ? body : JSON.stringify(body),
       headers: { 'Content-Type': 'application/json' }
@@ -135,6 +173,11 @@ function jarRedirectUri(authorizeUrl: string): unknown {
   return jose.decodeJwt(new URL(authorizeUrl).searchParams.get('request')!).redirect_uri;
 }
 
+/** The state the JAR of an Idura authorize URL carries. */
+function jarState(authorizeUrl: string): unknown {
+  return jose.decodeJwt(new URL(authorizeUrl).searchParams.get('request')!).state;
+}
+
 describe('POST /api/oidc/authorize', () => {
   let signingPublicKey: CryptoKey;
 
@@ -154,6 +197,8 @@ describe('POST /api/oidc/authorize', () => {
   beforeEach(() => {
     mockPublicConstants.PUBLIC_IDENTITY_PROVIDER_TYPE = 'idura-ftn';
     mockServerConstants.IDURA_DOMAIN = 'test.idura.broker';
+    mockServerConstants.IDENTITY_CALLBACK_SERVER_SECRET = SECRET;
+    resolution.current = SINGLE_MODE;
     createSupabaseAnonClient.mockReturnValue({ marker: 'anonymous client' });
     createDataProvider.mockReturnValue({ getAppSettings });
     getAppSettings.mockResolvedValue(CANDIDATES_ONLY);
@@ -243,6 +288,31 @@ describe('POST /api/oidc/authorize', () => {
       const { authorizeUrl } = await response.json();
       expect(jarRedirectUri(authorizeUrl)).toBe(CALLBACK);
     });
+
+    it('gives the provider the callback on the origin the request was made on, and reads the request’s project', async () => {
+      const event = createMockRequestEvent({ entityType: 'candidate' }, 'en', {
+        origin: 'https://t1.vaalit.example',
+        projectId: TENANT_PROJECT_ID
+      });
+      const { authorizeUrl } = await (await POST(event)).json();
+
+      expect(jarRedirectUri(authorizeUrl)).toBe('https://t1.vaalit.example/api/oidc/callback');
+      expect(createDataProvider).toHaveBeenCalledWith(expect.objectContaining({ projectId: TENANT_PROJECT_ID }));
+    });
+
+    it.each([
+      ['a registration', { entityType: 'candidate' }],
+      ['a sign-in', { intent: 'sign_in' }]
+    ])(
+      'answers 404 for %s on a request that names no project, building no adapter and setting no cookie',
+      async (_kind, body) => {
+        const event = createMockRequestEvent(body, 'en', { projectId: null });
+
+        await expect(POST(event)).rejects.toMatchObject({ status: 404 });
+        expect(createDataProvider).not.toHaveBeenCalled();
+        expect(event.cookies.set).not.toHaveBeenCalled();
+      }
+    );
 
     it('asks the provider for the locale the request was resolved to, as ui_locales in the JAR', async () => {
       const response = await POST(createMockRequestEvent({ entityType: 'candidate' }, 'fi'));
@@ -344,7 +414,11 @@ describe('POST /api/oidc/authorize', () => {
       const event = createMockRequestEvent({ entityType: 'candidate' });
       await POST(event);
       expect(createSupabaseAnonClient).toHaveBeenCalledWith({ fetch: event.fetch });
-      expect(createDataProvider).toHaveBeenCalledWith({ fetch: event.fetch, client: { marker: 'anonymous client' } });
+      expect(createDataProvider).toHaveBeenCalledWith({
+        fetch: event.fetch,
+        client: { marker: 'anonymous client' },
+        projectId: PROJECT_ID
+      });
     });
 
     it('returns 400 for a body that is not JSON, and sets no cookie', async () => {
@@ -412,6 +486,101 @@ describe('POST /api/oidc/authorize', () => {
         expect(event.cookies.set).not.toHaveBeenCalled();
       }
     );
+  });
+
+  describe('the signed state', () => {
+    it('stores the JAR’s state in the state cookie, with the flow attributes and no domain', async () => {
+      const event = createMockRequestEvent({ entityType: 'candidate' });
+      const { authorizeUrl } = await (await POST(event)).json();
+
+      const state = cookieSet(event, COOKIE.oidcState);
+      expect(state).toEqual(expect.any(String));
+      expect(jarState(authorizeUrl)).toBe(state);
+      const [, , options] = event.cookies.set.mock.calls.find(([name]) => name === COOKIE.oidcState)!;
+      expect(options).toEqual(FLOW_COOKIE_OPTIONS);
+      expect(options).not.toHaveProperty('domain');
+    });
+
+    it('signs the state with the server secret for the request’s origin and project', async () => {
+      const event = createMockRequestEvent({ entityType: 'candidate' });
+      await POST(event);
+
+      const verified = await verifyOidcState(SECRET, cookieSet(event, COOKIE.oidcState)!);
+      expect(verified).toMatchObject({ ok: true, claims: { origin: ORIGIN, projectId: PROJECT_ID } });
+      expect(await verifyOidcState('another-secret', cookieSet(event, COOKIE.oidcState)!)).toEqual({ ok: false });
+    });
+
+    it('signs a sign-in’s state the same way', async () => {
+      const event = createMockRequestEvent({ intent: 'sign_in' });
+      await POST(event);
+
+      expect(await verifyOidcState(SECRET, cookieSet(event, COOKIE.oidcState)!)).toMatchObject({
+        ok: true,
+        claims: { origin: ORIGIN, projectId: PROJECT_ID }
+      });
+    });
+
+    it('starts two requests with two different states', async () => {
+      const first = createMockRequestEvent({ entityType: 'candidate' });
+      const second = createMockRequestEvent({ entityType: 'candidate' });
+      await POST(first);
+      await POST(second);
+
+      expect(cookieSet(first, COOKIE.oidcState)).not.toBe(cookieSet(second, COOKIE.oidcState));
+    });
+
+    it.each([
+      ['empty', ''],
+      ['whitespace', '   ']
+    ])('answers 500 with a %s server secret, setting no cookie and building no URL', async (_name, secret) => {
+      mockServerConstants.IDENTITY_CALLBACK_SERVER_SECRET = secret;
+      const getAuthorizeUrl = vi.spyOn(iduraProvider, 'getAuthorizeUrl');
+      const event = createMockRequestEvent({ entityType: 'candidate' });
+
+      await expect(POST(event)).rejects.toMatchObject({ status: 500 });
+      expect(event.cookies.set).not.toHaveBeenCalled();
+      expect(getAuthorizeUrl).not.toHaveBeenCalled();
+    });
+
+    it('answers 500 and sets no cookie when the project-resolution configuration is unusable', async () => {
+      resolution.current = { mode: 'unusable', variables: ['PROJECT_RESOLUTION'], message: 'unusable' };
+      const event = createMockRequestEvent({ entityType: 'candidate' });
+
+      await expect(POST(event)).rejects.toMatchObject({ status: 500 });
+      expect(event.cookies.set).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('host mode', () => {
+    beforeEach(() => {
+      resolution.current = HOST_MODE;
+    });
+
+    it('names the central host’s callback as the redirect, and signs the tenant’s own origin and project', async () => {
+      const event = createMockRequestEvent({ entityType: 'candidate' }, 'en', {
+        origin: 'https://t1.zone',
+        projectId: TENANT_PROJECT_ID
+      });
+      const { authorizeUrl } = await (await POST(event)).json();
+
+      expect(jarRedirectUri(authorizeUrl)).toBe('https://admin.zone/api/oidc/central-callback');
+      const state = cookieSet(event, COOKIE.oidcState)!;
+      expect(jarState(authorizeUrl)).toBe(state);
+      expect(await verifyOidcState(SECRET, state)).toMatchObject({
+        ok: true,
+        claims: { origin: 'https://t1.zone', projectId: TENANT_PROJECT_ID }
+      });
+    });
+
+    it('keeps the state cookie host-only, with the flow attributes', async () => {
+      const event = createMockRequestEvent({ entityType: 'candidate' }, 'en', {
+        origin: 'https://t1.zone',
+        projectId: TENANT_PROJECT_ID
+      });
+      await POST(event);
+
+      expect(event.cookies.set).toHaveBeenCalledWith(COOKIE.oidcState, expect.any(String), FLOW_COOKIE_OPTIONS);
+    });
   });
 
   it('answers 500 and sets no cookie when the provider cannot build the URL', async () => {

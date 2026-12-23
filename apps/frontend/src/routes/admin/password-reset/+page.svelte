@@ -5,7 +5,7 @@
 Lets a signed-in user set a new password, through the shared `PasswordResetScreen`. A mailed password-recovery link the Admin App asked for lands its user here.
 
 - The page's server load decides whether it is shown: a visitor with no session is redirected to the Admin App's login page before any of it is rendered. It asks for no current password.
-- A saved password leaves the user signed in and leads to the Admin home, with the loads rerun, where the Admin App's own gate decides whether the user may use it. A failed save is reported as an alert, and the form stays with what was typed.
+- A saved password leaves the user signed in and leads to the Admin home, with the loads rerun, where the Admin App's own gate decides whether the user may use it. On a page with no project the home's address names the page's language, so the project it leads into opens in it. A failed save is reported as an alert, and the form stays with what was typed.
 
 ## Data
 
@@ -17,19 +17,25 @@ Lets a signed-in user set a new password, through the shared `PasswordResetScree
   import { getAdminContext } from '#lib/contexts/admin/index.ts';
   import { getLayoutContext } from '#lib/contexts/layout/index.ts';
   import { PasswordResetScreen } from '#lib/dynamic-components/accountScreens/index.ts';
+  import { prefixedHref } from '#lib/i18n/routing.ts';
+  import { page } from '$app/state';
   import type { PageData } from './$types';
 
   let { data }: { data: PageData } = $props();
 
-  const { getRoute, setPassword, t } = getAdminContext();
+  const adminCtx = getAdminContext();
+  const { getRoute, setPassword, t } = adminCtx;
   const { pageStyles } = getLayoutContext();
 
   pageStyles.use({ drawer: { background: 'bg-base-300' } });
+
+  const adminHome = $derived(getRoute.current('AdminAppHome'));
+  const homeHref = $derived(page.data.projectId === null ? prefixedHref(adminHome, adminCtx.locale) : adminHome);
 </script>
 
 <PasswordResetScreen
   appName={t('adminApp.login.appSubtitle')}
   email={data.email}
   {setPassword}
-  homeHref={getRoute.current('AdminAppHome')}
+  {homeHref}
   testId="admin-password-reset" />

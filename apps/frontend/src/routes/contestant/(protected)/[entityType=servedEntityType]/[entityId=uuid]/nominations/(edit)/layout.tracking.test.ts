@@ -16,8 +16,8 @@
  */
 
 import { describe, expect, it } from 'vitest';
+import { recordingEvent } from '#lib/testing/loadTracking.testUtils.ts';
 import { load } from './+layout';
-import { recordingEvent } from '../../../../loadTracking.testUtils';
 import type { NominationScope } from '../nominationScope';
 
 const CANDIDATE_ID = '11111111-1111-4111-8111-111111111111';

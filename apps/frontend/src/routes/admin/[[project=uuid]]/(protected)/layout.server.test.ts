@@ -8,10 +8,13 @@
  * 3. **A refused user at home in the Contestant App alone** is answered `{ admitted: false, home: 'contestant' }`, with no user-level data read: a candidate editor here, and an admin of another project whose only grant here is a candidate editor grant. A contestant token whose grants here open neither app, and one whose read of those grants fails, which is logged, are answered `{ admitted: false }`.
  * 4. **The gate.** An admitted user whose account has no password, on a proved address, gets the set-password gate; one with a password gets none. Either way the answer holds the user-level data and no part of the session.
  * 5. **A failed read signs nobody out.** A read that answers nothing, or user-level data that does not say as a boolean whether the account has a password, asks the request's client whether a session is left: none redirects to the login page with `loginFailed`; one left ends on a 503 in the reader's language.
- * 6. **The preferred locale.** An admitted user whose stored preferred locale differs from the request's is stored the request's, before the gate; one whose stored locale is the request's is written nothing.
- * 7. **The load reads no `url`, `route` or `params`.** The event's getters for them throw in every case.
+ * 6. **The preferred locale.** An admitted user whose stored preferred locale differs from the request's is stored the request's, before the gate; one whose stored locale is the request's is written nothing, and nobody is while the project's locales are not known.
+ * 7. **The load reads `params.project` and no other part of the URL.** It reads the param first, so SvelteKit reruns it when the URL names another project and not on a navigation within one; the event's getters for `url` and `route`, and for any other param, throw in every case.
+ * 8. **The project choices.** Only with a project selection registered, and only for an admitted caller, the caller's projects are read and answered as `projectChoices`: those whose role is an admin shape, in `single` mode only the request's project and in `host` mode every one, archived ones with their status, ordered by name then id, the request's project marked `current`. A failed read answers `null` and logs one line. With no selection registered nothing is read and the answer has no `projectChoices`.
+ * 9. **Three admins of two projects in `host` mode** each see only their own Admin App projects: an admin of A who is a candidate editor in B is offered A alone, an admin of B is offered B alone, and an admin of both is offered both, the request's project marked `current` whichever it is.
+ * 10. **The disabled features.** An admitted answer names each feature keyword answered `disabled` for the project, and none that is enabled or whose state could not be read. A refused caller's are not asked for.
  *
- * `#lib/api/dataWriter` is replaced, so no Supabase client is built; the session check is the writer's. The grant reading is the real one, running on the fake event's session.
+ * `#lib/api/dataWriter`, `listCallerProjects`, `featureEnabled`, `projectResolution` and the admin-extension server registry are replaced, so no Supabase client is built; the session check is the writer's. The grant reading is the real one, running on the fake event's session.
  */
 
 import { log } from '@openvaa/app-shared';
@@ -22,16 +25,40 @@ import { load } from './+layout.server';
 import type { BasicUserData } from '#lib/api/base/dataWriter.type.ts';
 import type { GrantClaim, GrantShape } from '#lib/auth/index.ts';
 
-const { createDataWriter, getBasicUserData, getProjectGrants, isSessionGone, updateUserSettings } = vi.hoisted(() => ({
+const {
+  createDataWriter,
+  getBasicUserData,
+  getProjectGrants,
+  isSessionGone,
+  updateUserSettings,
+  listCallerProjects,
+  projectResolution,
+  registry,
+  featureEnabled
+} = vi.hoisted(() => ({
   createDataWriter: vi.fn(),
   getBasicUserData: vi.fn(),
   getProjectGrants: vi.fn(),
   isSessionGone: vi.fn(),
-  updateUserSettings: vi.fn()
+  updateUserSettings: vi.fn(),
+  listCallerProjects: vi.fn(),
+  projectResolution: vi.fn(),
+  registry: { hasProjectSelection: false },
+  featureEnabled: vi.fn()
 }));
 
 // Hoisted because `vi.mock`'s factory is lifted above every import and cannot close over an ordinary module-scope binding.
 vi.mock('#lib/api/dataWriter.ts', () => ({ createDataWriter }));
+vi.mock('#lib/api/adminWriter.ts', () => ({ listCallerProjects }));
+vi.mock('#lib/server/admin/requireFeature.ts', () => ({ featureEnabled }));
+vi.mock('#lib/server/project/resolution.ts', () => ({ projectResolution }));
+vi.mock('virtual:openvaa/admin-extension-server', () => ({
+  pages: Object.freeze(Object.create(null)),
+  actionNames: Object.freeze([]),
+  get hasProjectSelection() {
+    return registry.hasProjectSelection;
+  }
+}));
 
 const LOGIN_FAILED_ROUTE = buildRoute({ route: 'AdminAppLogin', locale: 'en', errorMessage: 'loginFailed' });
 
@@ -67,32 +94,53 @@ type FakeEvent = {
   fetch: typeof fetch;
   locals: {
     safeGetSession: () => Promise<{ session: unknown; user: unknown }>;
+    projectId: string | undefined;
+    localesKnown: boolean;
   };
+  params: { project?: string };
 };
+
+/** The names of the params the last event made was read for, in order. */
+let paramReads: Array<string> = [];
 const runLoad = load as unknown as (event: FakeEvent) => Promise<unknown>;
 
 /**
- * A request context exposing only what the load may touch, whose `url`, `route` and `params` throw when read. The writer's read of the grants that reach this project answers `projectGrants`, and its store of the preferred locale answers the settings it was given.
+ * A request context exposing only what the load may touch, whose `url` and `route` throw when read, and whose `params` answer `project` alone, recording each read, and throw for any other param. The writer's read of the grants that reach this project answers `projectGrants`, and its store of the preferred locale answers the settings it was given.
  * @param grants - The grant shapes of the session's token, or `null` for a request with no session.
  * @param projectGrants - The grant shapes that reach this project. The token's by default.
+ * @param projectless - Whether the request has no project, as on the central host before one is named.
+ * @param projectId - The request's project, both the URL's `project` param and `locals.projectId`.
  * @returns The fake event.
  */
 function makeEvent(
   grants: ReadonlyArray<GrantShape> | null,
-  projectGrants: ReadonlyArray<GrantShape> = grants ?? []
+  projectGrants: ReadonlyArray<GrantShape> = grants ?? [],
+  projectless = false,
+  projectId = 'proj-1'
 ): FakeEvent {
   getProjectGrants.mockResolvedValue(claimsFor(projectGrants));
   updateUserSettings.mockImplementation(async ({ settings }) => settings);
+  paramReads = [];
+  const params = new Proxy({} as { project?: string }, {
+    get(_target, name) {
+      if (name !== 'project') throw new Error(`The load read event.params.${String(name)}`);
+      paramReads.push(name);
+      return projectless ? undefined : projectId;
+    }
+  });
   const event: FakeEvent = {
     fetch: vi.fn() as unknown as typeof fetch,
     locals: {
       safeGetSession: async () =>
         grants === null
           ? { session: null, user: null }
-          : { session: { access_token: accessTokenFor(grants), expires_at: 1893456000 }, user: { id: 'admin-1' } }
-    }
+          : { session: { access_token: accessTokenFor(grants), expires_at: 1893456000 }, user: { id: 'admin-1' } },
+      projectId: projectless ? undefined : projectId,
+      localesKnown: true
+    },
+    params
   };
-  for (const name of ['url', 'route', 'params']) {
+  for (const name of ['url', 'route']) {
     Object.defineProperty(event, name, {
       get: () => {
         throw new Error(`The load read event.${name}`);
@@ -137,6 +185,7 @@ async function thrownBy(event: FakeEvent): Promise<unknown> {
 afterEach(() => {
   vi.restoreAllMocks();
   vi.resetAllMocks();
+  registry.hasProjectSelection = false;
 });
 
 describe("the Admin App's protected server load", () => {
@@ -148,6 +197,22 @@ describe("the Admin App's protected server load", () => {
       location: LOGIN_FAILED_ROUTE
     });
     expect(getBasicUserData).not.toHaveBeenCalled();
+  });
+
+  it('answers a signed-in caller on a request with no project with admitted false, and builds no writer', async () => {
+    createDataWriter.mockImplementation(() => {
+      throw new Error('No project for this request: the request names no project, so no adapter is built for it.');
+    });
+
+    await expect(runLoad(makeEvent([ADMIN_GRANT], undefined, true))).resolves.toEqual({ admitted: false });
+    expect(createDataWriter).not.toHaveBeenCalled();
+  });
+
+  it('redirects a request with no project and no session to the login page', async () => {
+    const thrown = await thrownBy(makeEvent(null, undefined, true));
+
+    expect(isRedirect(thrown) && thrown.location).toBe(LOGIN_FAILED_ROUTE);
+    expect(createDataWriter).not.toHaveBeenCalled();
   });
 
   it("sends a candidate editor of this project to the Contestant App's home, and reads no user-level data", async () => {
@@ -245,7 +310,8 @@ describe("the Admin App's protected server load", () => {
     await expect(runLoad(makeEvent([CANDIDATE_EDITOR_GRANT, ADMIN_GRANT]))).resolves.toEqual({
       admitted: true,
       gate: null,
-      user: adminWith(true)
+      user: adminWith(true),
+      disabledFeatures: []
     });
   });
 
@@ -256,7 +322,8 @@ describe("the Admin App's protected server load", () => {
     await expect(runLoad(makeEvent([PROJECT_EDITOR_GRANT]))).resolves.toEqual({
       admitted: true,
       gate: null,
-      user: adminWith(true)
+      user: adminWith(true),
+      disabledFeatures: []
     });
   });
 
@@ -267,7 +334,8 @@ describe("the Admin App's protected server load", () => {
     await expect(runLoad(makeEvent([ADMIN_GRANT]))).resolves.toEqual({
       admitted: true,
       gate: 'setPassword',
-      user: adminWith(false)
+      user: adminWith(false),
+      disabledFeatures: []
     });
   });
 
@@ -277,7 +345,7 @@ describe("the Admin App's protected server load", () => {
 
     const data = await runLoad(makeEvent([ADMIN_GRANT]));
 
-    expect(data).toEqual({ admitted: true, gate: null, user: adminWith(true) });
+    expect(data).toEqual({ admitted: true, gate: null, user: adminWith(true), disabledFeatures: [] });
     expect(JSON.stringify(data)).not.toContain('access_token');
     expect(JSON.stringify(data)).not.toContain('header.');
   });
@@ -293,6 +361,19 @@ describe("the Admin App's protected server load", () => {
     getBasicUserData.mockResolvedValue({ ...adminWith(true), settings: { preferredLocale: 'en' } });
     await runLoad(makeEvent([ADMIN_GRANT]));
     expect(updateUserSettings).not.toHaveBeenCalled();
+  });
+
+  it("stores nothing while the project's locales are not known, and answers as before", async () => {
+    createDataWriter.mockReturnValue({ getBasicUserData, getProjectGrants, isSessionGone, updateUserSettings });
+    const user = { ...adminWith(true), settings: { preferredLocale: 'fi' } };
+    getBasicUserData.mockResolvedValue(user);
+    const event = makeEvent([ADMIN_GRANT]);
+    event.locals.localesKnown = false;
+
+    const data = await runLoad(event);
+
+    expect(updateUserSettings).not.toHaveBeenCalled();
+    expect(data).toEqual({ admitted: true, gate: null, user, disabledFeatures: [] });
   });
 
   it('answers a failed read with a session left with a 503 in the reader’s language, and signs nobody out', async () => {
@@ -335,10 +416,231 @@ describe("the Admin App's protected server load", () => {
     expect(isHttpError(thrown) && thrown.status).toBe(503);
   });
 
-  it('reaches its end with no read of url, route or params', async () => {
+  it('reaches its end with no read of url, route or any param but project', async () => {
     createDataWriter.mockReturnValue({ getBasicUserData, getProjectGrants, isSessionGone, updateUserSettings });
     getBasicUserData.mockResolvedValue(adminWith(false));
 
     await expect(runLoad(makeEvent([ADMIN_GRANT]))).resolves.toHaveProperty('gate', 'setPassword');
   });
+
+  it('reads params.project before anything else, so a change of project reruns it', async () => {
+    const event = makeEvent(null);
+    let readsAtSession: Array<string> = [];
+    event.locals.safeGetSession = async () => {
+      readsAtSession = [...paramReads];
+      return { session: null, user: null };
+    };
+
+    await thrownBy(event);
+    expect(readsAtSession).toEqual(['project']);
+  });
+
+  it('reads params.project on a refused path too, and on a request that names no project', async () => {
+    createDataWriter.mockReturnValue({ getBasicUserData, getProjectGrants, isSessionGone, updateUserSettings });
+    await runLoad(makeEvent([]));
+    expect(paramReads).toEqual(['project']);
+    await runLoad(makeEvent([ADMIN_GRANT], undefined, true));
+    expect(paramReads).toEqual(['project']);
+  });
+});
+
+describe("the Admin App's protected server load: the disabled features", () => {
+  it.each([
+    ['disabled', ['llm']],
+    ['enabled', []],
+    ['unknown', []]
+  ])('answers for a feature that is %s the list %j', async (verdict, disabledFeatures) => {
+    createDataWriter.mockReturnValue({ getBasicUserData, getProjectGrants, isSessionGone, updateUserSettings });
+    getBasicUserData.mockResolvedValue(adminWith(true));
+    featureEnabled.mockResolvedValue(verdict);
+    const event = makeEvent([ADMIN_GRANT]);
+
+    await expect(runLoad(event)).resolves.toHaveProperty('disabledFeatures', disabledFeatures);
+    expect(featureEnabled).toHaveBeenCalledExactlyOnceWith({ fetch: event.fetch, locals: event.locals }, 'llm');
+  });
+
+  it('asks for none for a refused caller', async () => {
+    createDataWriter.mockReturnValue({ getBasicUserData, getProjectGrants, isSessionGone, updateUserSettings });
+
+    await expect(runLoad(makeEvent([ADMIN_GRANT], []))).resolves.toEqual({ admitted: false });
+    expect(featureEnabled).not.toHaveBeenCalled();
+  });
+});
+
+describe("the Admin App's protected server load: the project choices", () => {
+  const PROJECTS = [
+    project('proj-2', 'Beta', 'archived', 'project', 'admin'),
+    project('proj-1', 'Alpha', 'active', 'project', 'admin'),
+    project('proj-4', 'Alpha', 'active', 'account', 'admin'),
+    project('proj-3', 'Gamma', 'active', 'entity', 'editor'),
+    project('proj-5', 'Delta', 'active', 'project', 'editor'),
+    project('proj-6', 'Epsilon', 'suspended', 'global', 'admin'),
+    project('proj-7', 'Zeta', 'active', 'entity', 'editor')
+  ];
+
+  function project(
+    id: string,
+    name: string,
+    status: 'active' | 'suspended' | 'archived',
+    scope: 'global' | 'account' | 'project' | 'entity',
+    role: 'admin' | 'editor'
+  ) {
+    return {
+      project_id: id,
+      account_id: 'acc-1',
+      name,
+      status,
+      default_locale: 'en',
+      role: { scope, role },
+      permissions: []
+    };
+  }
+
+  function admitted() {
+    createDataWriter.mockReturnValue({ getBasicUserData, getProjectGrants, isSessionGone, updateUserSettings });
+    getBasicUserData.mockResolvedValue(adminWith(true));
+  }
+
+  it('reads nothing and answers no projectChoices with no project selection registered', async () => {
+    admitted();
+    const data = await runLoad(makeEvent([ADMIN_GRANT]));
+    expect(data).toEqual({ admitted: true, gate: null, user: adminWith(true), disabledFeatures: [] });
+    expect(listCallerProjects).not.toHaveBeenCalled();
+  });
+
+  it("answers in host mode every admin-shaped project, archived ones marked, by name then id, the request's current", async () => {
+    registry.hasProjectSelection = true;
+    projectResolution.mockReturnValue({ mode: 'host', deploymentHosts: new Set(['central.example']) });
+    listCallerProjects.mockResolvedValue({ type: 'success', projects: PROJECTS });
+    admitted();
+
+    const data = await runLoad(makeEvent([ADMIN_GRANT]));
+
+    expect(data).toEqual({
+      admitted: true,
+      gate: null,
+      user: adminWith(true),
+      disabledFeatures: [],
+      projectChoices: [
+        { id: 'proj-1', name: 'Alpha', status: 'active', current: true },
+        { id: 'proj-4', name: 'Alpha', status: 'active', current: false },
+        { id: 'proj-2', name: 'Beta', status: 'archived', current: false },
+        { id: 'proj-5', name: 'Delta', status: 'active', current: false },
+        { id: 'proj-6', name: 'Epsilon', status: 'suspended', current: false }
+      ]
+    });
+    expect(listCallerProjects).toHaveBeenCalledTimes(1);
+    expect(listCallerProjects).toHaveBeenCalledWith({ locals: expect.objectContaining({ projectId: 'proj-1' }) });
+  });
+
+  it("answers in single mode only the request's project", async () => {
+    registry.hasProjectSelection = true;
+    projectResolution.mockReturnValue({ mode: 'single', pinnedProjectId: 'proj-1' });
+    listCallerProjects.mockResolvedValue({ type: 'success', projects: PROJECTS });
+    admitted();
+
+    await expect(runLoad(makeEvent([ADMIN_GRANT]))).resolves.toHaveProperty('projectChoices', [
+      { id: 'proj-1', name: 'Alpha', status: 'active', current: true }
+    ]);
+  });
+
+  it.each([
+    ['a failed read', () => listCallerProjects.mockResolvedValue({ type: 'failure' })],
+    ['a read that throws', () => listCallerProjects.mockRejectedValue(new Error('The read failed.'))]
+  ])('answers null and logs one line for %s', async (_label, arrange) => {
+    const logged = vi.spyOn(log, 'error').mockImplementation(() => undefined);
+    registry.hasProjectSelection = true;
+    projectResolution.mockReturnValue({ mode: 'host', deploymentHosts: new Set(['central.example']) });
+    arrange();
+    admitted();
+
+    await expect(runLoad(makeEvent([ADMIN_GRANT]))).resolves.toHaveProperty('projectChoices', null);
+    expect(logged).toHaveBeenCalledTimes(1);
+  });
+
+  it('reads nothing for a refused caller or a request that names no project', async () => {
+    registry.hasProjectSelection = true;
+    createDataWriter.mockReturnValue({ getBasicUserData, getProjectGrants, isSessionGone, updateUserSettings });
+
+    await expect(runLoad(makeEvent([ADMIN_GRANT], []))).resolves.toEqual({ admitted: false });
+    await expect(runLoad(makeEvent([ADMIN_GRANT], undefined, true))).resolves.toEqual({ admitted: false });
+    await expect(runLoad(makeEvent([CANDIDATE_EDITOR_GRANT]))).resolves.toEqual({
+      admitted: false,
+      home: 'contestant'
+    });
+    expect(listCallerProjects).not.toHaveBeenCalled();
+  });
+});
+
+describe("the Admin App's protected server load: the project choices of three admins in host mode", () => {
+  const A = { id: 'proj-a', name: 'Project A' };
+  const B = { id: 'proj-b', name: 'Project B' };
+
+  function row(of: { id: string; name: string }, scope: 'project' | 'entity', role: 'admin' | 'editor') {
+    return {
+      project_id: of.id,
+      account_id: `acc-${of.id}`,
+      name: of.name,
+      status: 'active' as const,
+      default_locale: 'en',
+      role: { scope, role },
+      permissions: []
+    };
+  }
+
+  /**
+   * Run the load in host mode, with a project selection registered, for a caller whose projects are `rows`, on a request for `projectId`.
+   * @param rows - The caller's projects, as `listCallerProjects` answers them.
+   * @param tokenGrants - The grant shapes of the caller's token.
+   * @param projectId - The request's project.
+   * @returns The `projectChoices` of the answer.
+   */
+  async function choicesOf(
+    rows: Array<ReturnType<typeof row>>,
+    tokenGrants: ReadonlyArray<GrantShape>,
+    projectId: string
+  ): Promise<unknown> {
+    registry.hasProjectSelection = true;
+    projectResolution.mockReturnValue({ mode: 'host', deploymentHosts: new Set(['central.example']) });
+    listCallerProjects.mockReset();
+    listCallerProjects.mockResolvedValue({ type: 'success', projects: rows });
+    createDataWriter.mockReturnValue({ getBasicUserData, getProjectGrants, isSessionGone, updateUserSettings });
+    getBasicUserData.mockResolvedValue(adminWith(true));
+
+    const data = await runLoad(makeEvent(tokenGrants, [ADMIN_GRANT], false, projectId));
+
+    expect(data).toHaveProperty('admitted', true);
+    expect(listCallerProjects).toHaveBeenCalledTimes(1);
+    expect(listCallerProjects).toHaveBeenCalledWith({ locals: expect.objectContaining({ projectId }) });
+    return (data as { projectChoices?: unknown }).projectChoices;
+  }
+
+  it('offers an admin of A who is a candidate editor in B project A alone', async () => {
+    const rows = [row(B, 'entity', 'editor'), row(A, 'project', 'admin')];
+
+    await expect(choicesOf(rows, [ADMIN_GRANT, CANDIDATE_EDITOR_GRANT], A.id)).resolves.toEqual([
+      { ...A, status: 'active', current: true }
+    ]);
+  });
+
+  it('offers an admin of B project B alone', async () => {
+    const rows = [row(B, 'project', 'admin')];
+
+    await expect(choicesOf(rows, [ADMIN_GRANT], B.id)).resolves.toEqual([{ ...B, status: 'active', current: true }]);
+  });
+
+  it.each([
+    ['A', A.id, true, false],
+    ['B', B.id, false, true]
+  ])(
+    'offers an admin of both projects both, by name, on a request for %s marking it current',
+    async (_label, projectId, currentA, currentB) => {
+      const rows = [row(B, 'project', 'admin'), row(A, 'project', 'admin')];
+
+      await expect(choicesOf(rows, [ADMIN_GRANT], projectId)).resolves.toEqual([
+        { ...A, status: 'active', current: currentA },
+        { ...B, status: 'active', current: currentB }
+      ]);
+    }
+  );
 });

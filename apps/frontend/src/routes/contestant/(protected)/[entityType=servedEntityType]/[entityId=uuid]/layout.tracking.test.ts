@@ -17,8 +17,8 @@
 
 import { describe, expect, it, vi } from 'vitest';
 import { CONTESTANT_ENTITY_DEPENDENCY } from '#lib/contestant/utils/entityDependency.ts';
+import { recordingEvent } from '#lib/testing/loadTracking.testUtils.ts';
 import { load } from './+layout.server';
-import { recordingEvent } from '../../loadTracking.testUtils';
 
 const { createDataProvider, createDataWriter } = vi.hoisted(() => ({
   createDataProvider: vi.fn(),

@@ -5,7 +5,7 @@
 The tasks that wait for an administrator, oldest first, in one table: groups of nominations that ask for a party or an alliance not yet in the project, unconfirmed parties, unconfirmed nominations and name changes.
 
 - The URL holds the kind, the election, the search and the page, so a view can be reloaded, bookmarked and shared, and every change is a navigation the server load answers.
-- The filters and the search are one GET form, which works without JavaScript; with it, it navigates without reloading and keeps focus where it is. A new search or filter starts at the first page.
+- The filters and the search are one GET form, which works without JavaScript; with it, it navigates without reloading or scrolling, and focus moves to the page's heading, as after every navigation. A new search or filter starts at the first page.
 - A requested-parent group names the requested party, the election and how many ask for it, lists them with their constituencies and says what accepting would do.
 - A user who may resolve tasks selects rows with their checkboxes, or every row of the page with the header's, and accepts or rejects them together from the bar above the table, which says what each will do before it is done. The page then reports what became of each row, moves focus to the report and reloads the queue. Dismiss message removes the report and moves focus to the queue's table, or to the page's heading when no table is shown. The selection is dropped when the kind, the election, the search or the page changes.
 - The same user resolves a row on its own from its Actions cell: a group in the resolve dialog, which links it to a chosen party, creates one or rejects it; an unconfirmed party by confirming, merging or removing it; a nomination by confirming it; a name change by approving or rejecting it. One row's action is posted through the same form and reported in the same way.
@@ -39,6 +39,7 @@ The tasks that wait for an administrator, oldest first, in one table: groups of 
   } from '#lib/admin/pendingTasks/listQuery.ts';
   import { mayResolveAny, mayResolveRow } from '#lib/admin/pendingTasks/resolveRights.ts';
   import { namesText, nameText, rowSubject } from '#lib/admin/pendingTasks/subject.ts';
+  import { actionRefusal } from '#lib/admin/utils/actionRefusal.ts';
   import { listHref, searchParamsOf } from '#lib/admin/utils/urlList.ts';
   import { Button } from '#lib/components/button/index.ts';
   import { getAdminContext } from '#lib/contexts/admin/index.ts';
@@ -56,6 +57,7 @@ The tasks that wait for an administrator, oldest first, in one table: groups of 
   import type { AdminColumn, AdminTableSelection } from '#lib/admin/components/table/index.ts';
   import type { BulkPlan } from '#lib/admin/pendingTasks/bulkPlan.ts';
   import type { RequestGroupRow } from '#lib/admin/pendingTasks/components/index.ts';
+  import type { ActionRefusal } from '#lib/admin/utils/actionRefusal.ts';
   import type { PendingTasksQuery } from '#lib/api/adminWriter.ts';
   import type { TranslationKey } from '#types/index.ts';
   import type { SubmitFunction } from '$app/forms';
@@ -66,6 +68,13 @@ The tasks that wait for an administrator, oldest first, in one table: groups of 
   // `t` and `getRoute` are stable references; `locale` is a reactive accessor and is read as `ctx.locale`.
   const ctx = getAdminContext();
   const { t, getRoute } = ctx;
+
+  /** The message of each way the apply action is refused. */
+  const REFUSAL_KEYS = {
+    forbidden: 'adminApp.pendingTasks.result.forbidden',
+    invalid: 'adminApp.pendingTasks.result.invalid',
+    failed: 'adminApp.pendingTasks.result.failed'
+  } as const satisfies Record<ActionRefusal, TranslationKey>;
 
   type GroupRow = Extract<PendingTask, { kind: 'requested-party' | 'requested-alliance' }>;
   type ProvisionalRow = Extract<PendingTask, { kind: 'provisional' }>;
@@ -284,12 +293,8 @@ The tasks that wait for an administrator, oldest first, in one table: groups of 
           };
           selected.clear();
           await refreshAll();
-        } else if (result.type === 'failure' && (result.status === 401 || result.status === 403)) {
-          status = 'adminApp.pendingTasks.result.forbidden';
-        } else if (result.type === 'failure' && result.status === 400) {
-          status = 'adminApp.pendingTasks.result.invalid';
         } else {
-          status = 'adminApp.pendingTasks.result.failed';
+          status = REFUSAL_KEYS[actionRefusal(result)];
         }
       } finally {
         applying = false;

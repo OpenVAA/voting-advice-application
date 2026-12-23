@@ -9,7 +9,7 @@
  * 2. **The frame** — the screen's marker, its three state attributes, a heading that can take focus and the envelope.
  * 3. **The address and the way back to it** — shown only for an address the user typed, with a link to the screen it was typed on.
  * 4. **Asking again** — unavailable while the count runs; a press when it has ended repeats the held request once.
- * 5. **The panel and the actions** — support as a link inside the panel's sentence and Send again after it, in the panel; no support button and no filled button; another address and the way back to the login screen among the actions.
+ * 5. **The panel and the actions** — support as a control inside the panel's sentence and Send again after it, in the panel; no support button and no filled button; another address and the way back to the login screen among the actions.
  */
 
 import { log } from '@openvaa/app-shared';
@@ -427,13 +427,14 @@ describe('asking again', () => {
 });
 
 describe('the panel and the actions', () => {
-  it('gives support as a link inside the panel’s sentence, to the support section of the Help page, and by no button', () => {
+  it('gives support as a control inside the panel’s sentence that opens the support form, and by no button', () => {
     const target = render(requestWith());
     const sentence = one(one(target, PANEL), SUPPORT_SENTENCE);
     expect(sentence.textContent).toContain('common.account.emailSent.support');
-    const links = sentence.querySelectorAll('a');
-    expect(links).toHaveLength(1);
-    expect(links[0].getAttribute('href')).toBe(`${routeOf('ContestantAppHelp')}#support`);
+    expect(sentence.querySelectorAll('a')).toHaveLength(0);
+    const controls = sentence.querySelectorAll('button');
+    expect(controls).toHaveLength(1);
+    expect(controls[0].getAttribute('type')).toBe('button');
     expect(target.querySelector(SUPPORT)).toBeNull();
   });
 

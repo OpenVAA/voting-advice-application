@@ -18,8 +18,8 @@
  */
 
 import { describe, expect, it, vi } from 'vitest';
+import { recordingEvent } from '#lib/testing/loadTracking.testUtils.ts';
 import { load } from './+page.server';
-import { recordingEvent } from './loadTracking.testUtils';
 
 const USER = {
   id: 'user-1',

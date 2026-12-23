@@ -11,7 +11,7 @@ Signs a user in with an email address and a password, and leads a user who has n
 
 ## Params
 
-- `redirectTo`: The path to redirect to after a sign-in. It is passed on to the server action in a hidden field and validated there.
+- `redirectTo`: The path to redirect to after a sign-in. It is passed on to the server action in a hidden field and validated there, and back to the login page by Return.
 
 ## Settings
 
@@ -175,6 +175,9 @@ Signs a user in with an email address and a password, and leads a user who has n
       text={t('common.login')}
       loading={outcome.state === 'submitting'}
       data-testid="login-submit" />
-    <Button href={getRoute.current('ContestantAppLogin')} text={t('common.return')} data-testid="login-return" />
+    <Button
+      href={getRoute.current(redirectTo ? { route: 'ContestantAppLogin', redirectTo } : 'ContestantAppLogin')}
+      text={t('common.return')}
+      data-testid="login-return" />
   {/snippet}
 </MainContent>

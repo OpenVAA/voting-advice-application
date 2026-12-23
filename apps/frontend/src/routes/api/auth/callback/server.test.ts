@@ -45,7 +45,7 @@ function eventWith(search: string) {
     calls.push('safeGetSession');
     return { session: null, user: null };
   }
-  const locals = { supabase: { auth }, safeGetSession, currentLocale: LOCALE };
+  const locals = { supabase: { auth }, safeGetSession, currentLocale: LOCALE, projectId: 'proj-1' };
   return {
     calls,
     event: {

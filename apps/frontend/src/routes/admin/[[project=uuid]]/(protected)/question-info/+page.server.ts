@@ -4,8 +4,16 @@ import { fail } from '@sveltejs/kit';
 import { createAdminWriter } from '#lib/api/adminWriter.ts';
 import { getLocale } from '#lib/paraglide/runtime.js';
 import { generateQuestionInfo } from '#lib/server/admin/features/generateQuestionInfo.ts';
-import { requireAdminAction } from '#lib/server/admin/requireAdminAction.ts';
+import { requireAdminFeatureAction, requireFeaturePage } from '#lib/server/admin/requireFeature.ts';
 import type { Actions } from '@sveltejs/kit';
+
+/**
+ * Answer 404 when the project's enabled features lack `llm`, so the page is not offered.
+ */
+export async function load({ fetch, locals, parent }) {
+  await requireFeaturePage({ fetch, locals, parent }, 'llm');
+  return {};
+}
 
 /**
  * Handle form submit from the UI to start question info generation.
@@ -13,8 +21,8 @@ import type { Actions } from '@sveltejs/kit';
 export const actions: Actions = {
   default: async ({ fetch, request, locals }) => {
     try {
-      // THE ADMIN GATE, AND IT IS FIRST — before the form body is read, before the job is started. Order is the property here, not presence: a gate placed after the writer call would let exactly the same work happen and would only change what is reported afterwards. Byte-identical to the two lines its sibling `argument-condensation/+page.server.ts` opens with, because two spellings of one authorization decision is the drift this phase exists to remove.
-      const denied = await requireAdminAction({ fetch, locals });
+      // First, before the form body is read and before any writer or job is built.
+      const denied = await requireAdminFeatureAction({ fetch, locals }, 'llm');
       if (denied) return denied;
 
       const formData = await request.formData();

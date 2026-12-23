@@ -2,7 +2,7 @@
 
 # Admin contestant page
 
-One candidate or party, where an admin resolves a support case. Back returns to the contestant list as it was left, its search, filters and page included, when the page was opened from it, and to the list's first page otherwise. Open in Contestant App, beside the title, is a link to the entity's home in the Contestant App, where the admin acts as the entity in the same tab; Edit nominations beside it opens the entity's nominations there.
+One candidate or party, where an admin resolves a support case. Back returns to the contestant list as it was left, its search, filters and page included, when the page was opened from it, and to the list's first page otherwise. Open in Contestant App, beside the title, is a link to the entity's home in the Contestant App, where the admin acts as the entity in the same tab; Edit nominations beside it opens the entity's nominations there. Both are disabled, as are the buttons that send or copy a sign-in link, and a sentence beside the two links says why, when no address was found for the project's Contestant App.
 
 - **Details**: the names, edited per locale for a localized name; the portrait; and whether the contestant is confirmed, set and cleared behind a dialog that says what voters will see. Every write carries the version the page was loaded with, and one over a newer row is refused: the page then says so and reloads, so every form shows the current row and carries its version.
 - **Nominations**: each nomination with its parent's status, symbol and confirmation; a nomination whose parent is requested links to the Pending tasks queue narrowed to that request. A holder of `nomination.confirm` saves a symbol, confirms or unconfirms one nomination, or confirms all that can be; a project editor sees them read-only. A write over a newer nomination is refused, and the panel says so and shows the nominations as they now are.
@@ -32,12 +32,14 @@ Every form is enhanced: a write that landed reloads the page's data, and its res
   import { parentName } from '#lib/admin/contestants/nominationParent.ts';
   import { ACCEPTED_IMAGE_TYPES } from '#lib/admin/imageUpload.ts';
   import { serializePendingTasksQuery } from '#lib/admin/pendingTasks/listQuery.ts';
+  import { actionRefusal } from '#lib/admin/utils/actionRefusal.ts';
   import { Button } from '#lib/components/button/index.ts';
   import { getAdminContext } from '#lib/contexts/admin/index.ts';
   import { ROUTE } from '#lib/routes/index.ts';
   import { applyAction, enhance } from '$app/forms';
   import { afterNavigate, refreshAll } from '$app/navigation';
   import type { NominationPanelElement } from '@openvaa/app-shared';
+  import type { ActionRefusal } from '#lib/admin/utils/actionRefusal.ts';
   import type { TranslationKey } from '#types/index.ts';
   import type { SubmitFunction } from '$app/forms';
   import type { PageData } from './$types';
@@ -65,6 +67,13 @@ Every form is enhanced: a write that landed reloads the page's data, and its res
     symbolSaved: 'adminApp.contestants.nominations.notices.symbolSaved',
     nominationsConfirmed: 'adminApp.contestants.nominations.notices.nominationsConfirmed'
   } as const satisfies Record<string, TranslationKey>;
+
+  /** The message of each way an action is refused with no reason of its own. */
+  const REFUSAL_KEYS = {
+    forbidden: 'adminApp.contestants.refusals.forbidden',
+    invalid: 'adminApp.contestants.refusals.invalid',
+    failed: 'adminApp.contestants.refusals.failure'
+  } as const satisfies Record<ActionRefusal, TranslationKey>;
 
   const contestant = $derived(data.contestant);
   const contestantName = $derived.by(() => {
@@ -204,14 +213,29 @@ Every form is enhanced: a write that landed reloads the page's data, and its res
         );
       } else if (body?.type === 'refused') {
         say(refusalKey(body.reason), true);
-      } else if (result.status === 401 || result.status === 403) {
-        say('adminApp.contestants.refusals.forbidden', true);
-      } else if (result.status === 400) {
-        say('adminApp.contestants.refusals.invalid', true);
       } else {
-        say('adminApp.contestants.refusals.failure', true);
+        say(REFUSAL_KEYS[actionRefusal(result)], true);
       }
     };
+  }
+
+  ////////////////////////////////////////////////////////////////////
+  // The links into the Contestant App
+  ////////////////////////////////////////////////////////////////////
+
+  const NO_CONTESTANT_APP_ID = 'admin-contestant-no-contestant-app';
+
+  /** Whether the project's Contestant App has no address to link to. */
+  const noContestantApp = $derived(data.contestantAppOrigin === null);
+
+  /**
+   * The address of one of the contestant's pages in the Contestant App, on the host that serves it.
+   * @param route - The page.
+   */
+  function contestantAppHref(route: 'ContestantAppNominations' | 'ContestantAppEntityHome'): string | undefined {
+    if (!contestant || noContestantApp) return undefined;
+    const { entityType, id: entityId } = contestant.entity;
+    return `${data.contestantAppOrigin ?? ''}${getRoute.current({ route, entityType, entityId })}`;
   }
 </script>
 
@@ -222,26 +246,27 @@ Every form is enhanced: a write that landed reloads the page's data, and its res
       <div class="gap-sm flex min-h-12 min-w-12 flex-wrap" data-testid="admin-contestant-title-actions">
         {#if contestant}
           <Button
-            href={getRoute.current({
-              route: 'ContestantAppNominations',
-              entityType: contestant.entity.entityType,
-              entityId: contestant.entity.id
-            })}
+            href={contestantAppHref('ContestantAppNominations')}
+            disabled={noContestantApp}
+            disabledReasonId={noContestantApp ? NO_CONTESTANT_APP_ID : undefined}
             text={t('adminApp.contestants.nominations.editNominations')}
             class="w-auto"
             data-testid="admin-contestant-edit-nominations" />
           <Button
-            href={getRoute.current({
-              route: 'ContestantAppEntityHome',
-              entityType: contestant.entity.entityType,
-              entityId: contestant.entity.id
-            })}
+            href={contestantAppHref('ContestantAppEntityHome')}
+            disabled={noContestantApp}
+            disabledReasonId={noContestantApp ? NO_CONTESTANT_APP_ID : undefined}
             variant="prominent"
             text={t('adminApp.contestants.page.openInContestantApp')}
             class="w-auto"
             data-testid="admin-contestant-open-in-contestant-app" />
         {/if}
       </div>
+      {#if contestant && noContestantApp}
+        <p id={NO_CONTESTANT_APP_ID} class="w-full" data-testid={NO_CONTESTANT_APP_ID}>
+          {t('adminApp.contestants.page.noContestantAppHost')}
+        </p>
+      {/if}
     </div>
   {/snippet}
 
@@ -381,6 +406,7 @@ Every form is enhanced: a write that landed reloads the page's data, and its res
               {account}
               {contestantName}
               revealed={revealed[account.user_id]}
+              noLinkReasonId={noContestantApp ? NO_CONTESTANT_APP_ID : undefined}
               {submit}
               data-testid="admin-contestant-account" />
           {/each}
@@ -398,6 +424,7 @@ Every form is enhanced: a write that landed reloads the page's data, and its res
           {contestantName}
           {inviteInputId}
           {issuedCodeInputId}
+          noLinkReasonId={noContestantApp ? NO_CONTESTANT_APP_ID : undefined}
           {submit} />
       </section>
 

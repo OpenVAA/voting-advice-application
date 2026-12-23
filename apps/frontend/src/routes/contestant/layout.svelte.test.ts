@@ -33,7 +33,11 @@ const ENTRY_ROUTES = APP_GATES.find((gate) => gate.name === 'Contestant App')?.e
 const MESSAGE = 'common.logoutFailed';
 
 /** The page's route and data, rune state behind getters of the stubbed page. */
-const state = $state({ routeId: PROTECTED_ROUTE as string | null, data: {} as { actAs?: ActAsState } });
+const state = $state({
+  routeId: PROTECTED_ROUTE as string | null,
+  data: {} as { actAs?: ActAsState; adminsSignInHere?: boolean },
+  search: ''
+});
 
 /** What the page data holds while an administrator acts as a candidate. */
 const ACT_AS: ActAsState = {
@@ -87,6 +91,9 @@ vi.mock('$app/state', () => ({
     },
     get data() {
       return state.data;
+    },
+    get url() {
+      return new URL(`http://localhost/contestant${state.search}`);
     }
   }
 }));
@@ -258,6 +265,38 @@ describe('the contestant layout while the Contestant App is closed', () => {
 
     expect(rendered.maintenance).toHaveBeenCalled();
     expect(rendered.layout).not.toHaveBeenCalled();
+  });
+
+  describe('the sign-in pages', () => {
+    const CONTESTANT = 'contestant/candidate/11111111-1111-4111-8111-111111111111';
+    afterEach(() => {
+      state.routeId = PROTECTED_ROUTE;
+      state.data = {};
+      state.search = '';
+    });
+
+    it.each([
+      ['a link to a contestant, on the sign-in page', ROUTE.ContestantAppLoginEmail, CONTESTANT, true, true],
+      [
+        'a link to a contestant’s own page, on the login page',
+        ROUTE.ContestantAppLogin,
+        `${CONTESTANT}/nominations`,
+        true,
+        true
+      ],
+      ['such a link where one host serves both apps', ROUTE.ContestantAppLoginEmail, CONTESTANT, false, false],
+      ['a link to the app’s root', ROUTE.ContestantAppLoginEmail, 'contestant', true, false],
+      ['no link', ROUTE.ContestantAppLogin, '', true, false],
+      ['such a link on another page', ROUTE.ContestantAppSettings, CONTESTANT, true, false]
+    ])('for %s', (_, routeId, redirectTo, adminsSignInHere, shown) => {
+      settings.access.contestantApp = false;
+      state.routeId = routeId;
+      state.data = { adminsSignInHere };
+      state.search = redirectTo ? `?redirectTo=${encodeURIComponent(redirectTo)}` : '';
+      mountLayout();
+      expect(rendered.layout.mock.calls.length > 0).toBe(shown);
+      expect(rendered.maintenance.mock.calls.length > 0).toBe(!shown);
+    });
   });
 
   it('renders the app and not the maintenance page for a request in which an administrator acts as an entity', () => {

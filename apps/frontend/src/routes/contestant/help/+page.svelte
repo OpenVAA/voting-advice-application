@@ -2,11 +2,11 @@
 
 # Contestant app help page
 
-Shows a FAQ and the support block, whose button opens an email to the support address. The block carries the anchor the support links of other pages lead to.
+Shows a FAQ and the support section, which holds the support form inline and carries the anchor the support links of other pages lead to. The form files with the entity the page's query names as `?entityType=&entityId=` (a served entity type and a canonical uuid, else none; the server keeps it only for an editor of that entity), and prefills the reply field with the signed-in user's address.
 
 ### Settings
 
-- `admin.email`: The address the support block writes to.
+- `admin.email`: The address the support form's fallback email writes to.
 - `contestantApp.servedEntityTypes`: The entity types the project serves, which decide the app's name in the ingress.
 -->
 
@@ -16,7 +16,10 @@ Shows a FAQ and the support block, whose button opens an email to the support ad
   import { Button } from '#lib/components/button/index.ts';
   import { Expander } from '#lib/components/expander/index.ts';
   import { getContestantContext } from '#lib/contexts/contestant/index.ts';
-  import { ContactSupport, SUPPORT_ANCHOR } from '#lib/dynamic-components/contactSupport/index.ts';
+  import { SUPPORT_ANCHOR } from '#lib/dynamic-components/contactSupport/index.ts';
+  import { SupportForm } from '#lib/dynamic-components/support/index.ts';
+  import { supportEntityOf } from '#lib/support/supportOpenInput.ts';
+  import { page } from '$app/state';
 
   ////////////////////////////////////////////////////////////////////
   // Get contexts
@@ -26,6 +29,12 @@ Shows a FAQ and the support block, whose button opens an email to the support ad
   const { appCustomization, getRoute, t } = ctx;
   // appSettings is a reactive accessor — read via ctx.appSettings inside $derived, never destructure.
   const contestantAppName = $derived(getContestantAppName({ appSettings: ctx.appSettings, t }));
+
+  const entity = $derived(
+    supportEntityOf(page.url.searchParams.get('entityType'), page.url.searchParams.get('entityId'))
+  );
+  // user is a reactive accessor: read via ctx.user inside $derived, never destructure. Outside the protected tree it is unset, so the page's own load supplies the signed-in user's address.
+  const replyEmail = $derived(ctx.user?.email || page.data.replyEmail || undefined);
 </script>
 
 <MainContent title={t('contestantApp.help.title')}>
@@ -43,7 +52,10 @@ Shows a FAQ and the support block, whose button opens an email to the support ad
     </p>
   {/each}
 
-  <ContactSupport action="email" id={SUPPORT_ANCHOR} class="mt-lg" />
+  <section id={SUPPORT_ANCHOR} aria-labelledby="{SUPPORT_ANCHOR}-heading" class="mt-lg w-full">
+    <h2 id="{SUPPORT_ANCHOR}-heading" class="mb-md text-center">{t('support.title')}</h2>
+    <SupportForm variant="inline" {entity} {replyEmail} />
+  </section>
 
   {#snippet primaryActions()}
     <Button

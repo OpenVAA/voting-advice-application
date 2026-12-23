@@ -6,7 +6,7 @@
 - Sets top bar settings: Log out is shown, except while an administrator acts as an entity
 - Render the `Layout` component for the Contestant App
 - Queues the possible Contestant App notification
-- Shows a maintenance page if the Contestant App is not accessible yet, except to an administrator acting as an entity
+- Shows a maintenance page if the Contestant App is not accessible yet, except to an administrator acting as an entity, and except for the sign-in pages an administrator's link to a contestant leads through where the Admin App is served on another host
 - Shows the message that a sign-out could not be confirmed, while the context holds a failed one, and withdraws it on an entry route or when the session reads as gone
 
 ### Settings
@@ -24,7 +24,7 @@
   import { initContestantContext } from '#lib/contexts/contestant/index.ts';
   import { getLayoutContext } from '#lib/contexts/layout/index.ts';
   import { ContestantNav } from '#lib/dynamic-components/navigation/contestant/index.ts';
-  import { isEntryRoute } from '#lib/routes/index.ts';
+  import { isEntryRoute, namesContestantPage, ROUTE } from '#lib/routes/index.ts';
   import { page } from '$app/state';
   import type { Snippet } from 'svelte';
 
@@ -88,11 +88,18 @@
     });
   });
 
+  /** Whether this is a sign-in page reached from a link to one contestant's page, on a host where administrators sign in to act as a contestant. Anyone else who signs in this way meets the maintenance page after it. */
+  const isAdminSignIn = $derived(
+    !!page.data.adminsSignInHere &&
+      (page.route.id === ROUTE.ContestantAppLogin || page.route.id === ROUTE.ContestantAppLoginEmail) &&
+      namesContestantPage(page.url.searchParams.get('redirectTo'))
+  );
+
   const menuId = 'contestant-app-menu';
   let isDrawerOpen = $state(false);
 </script>
 
-{#if !appSettings.access.contestantApp && !page.data.actAs}
+{#if !appSettings.access.contestantApp && !page.data.actAs && !isAdminSignIn}
   <MaintenancePage
     title={t('dynamic.contestantAppNotAccessible.title', { contestantAppName })}
     content={t('dynamic.contestantAppNotAccessible.content', { contestantAppName })} />

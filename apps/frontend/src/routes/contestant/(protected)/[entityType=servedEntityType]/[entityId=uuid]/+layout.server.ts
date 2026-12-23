@@ -24,6 +24,7 @@ import { hasNomination } from '#lib/contestant/tasks/index.ts';
 import { CONTESTANT_ENTITY_DEPENDENCY } from '#lib/contestant/utils/entityDependency.ts';
 import { getLocale } from '#lib/paraglide/runtime.js';
 import { buildRoute } from '#lib/routes/index.ts';
+import { redirectToAdminApp } from '#lib/server/project/appOrigins.ts';
 
 export async function load({ depends, fetch, locals, params, parent }) {
   depends(CONTESTANT_ENTITY_DEPENDENCY);
@@ -60,7 +61,10 @@ export async function load({ depends, fetch, locals, params, parent }) {
     });
   if (read.failed) return { entityReadFailed: true as const };
   const userData = read.value;
-  if (!userData) redirect(307, actAs ? buildRoute({ route: 'AdminAppContestants', locale: lang }) : appRoot);
+  if (!userData) {
+    if (actAs) redirectToAdminApp(307, actAs.adminApp, { route: 'AdminAppContestants', locale: lang });
+    redirect(307, appRoot);
+  }
 
   // Stage 4: the questions. An entity with no nomination has no election to scope a question read by, so none is made and no question of the project is served to it.
   const { nominations } = userData;

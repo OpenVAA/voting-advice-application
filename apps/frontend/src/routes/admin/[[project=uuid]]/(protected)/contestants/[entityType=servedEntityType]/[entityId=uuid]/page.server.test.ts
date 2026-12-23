@@ -14,6 +14,7 @@ const mocks = vi.hoisted(() => {
   const notifyOutcome = vi.fn();
   const requireAdminIdentity = vi.fn();
   const updateEntity = vi.fn();
+  const getPrimaryHost = vi.fn();
   return {
     getContestantEntity,
     getContestantAccount,
@@ -23,6 +24,7 @@ const mocks = vi.hoisted(() => {
     notifyOutcome,
     requireAdminIdentity,
     updateEntity,
+    getPrimaryHost,
     createAdminWriter: vi.fn(() => ({
       getContestantEntity,
       getContestantAccount,
@@ -30,16 +32,24 @@ const mocks = vi.hoisted(() => {
       callerMayOnProject,
       nominationActions,
       notifyOutcome,
-      updateEntity
+      updateEntity,
+      getPrimaryHost
     }))
   };
 });
 
+/** The deployment's project resolution, `single` unless a case sets host mode. */
+const { resolution } = vi.hoisted(() => ({ resolution: { current: { mode: 'single' } as unknown } }));
+vi.mock('#lib/server/project/resolution.ts', async (importOriginal) => ({
+  ...(await importOriginal<object>()),
+  projectResolution: () => resolution.current
+}));
 vi.mock('#lib/api/adminWriter.ts', () => ({ createAdminWriter: mocks.createAdminWriter }));
 vi.mock('#lib/server/admin/requireAdminIdentity.ts', () => ({ requireAdminIdentity: mocks.requireAdminIdentity }));
 
 const { actions, load } = await import('./+page.server');
 const { t } = await import('#lib/i18n/index.ts');
+const { inProject } = await import('#lib/server/i18n/requestScope.testUtils.ts');
 
 const ENTITY_ID = '11111111-1111-4111-8111-111111111111';
 const NOMINATION = '22222222-2222-4222-8222-222222222222';
@@ -56,7 +66,14 @@ const REREAD = [{ id: NOMINATION, updated_at: OTHER_VERSION, confirmed: true }];
 const params = { entityType: 'candidate', entityId: ENTITY_ID };
 
 function runLoad(admitted = true) {
-  const event = { fetch, locals: {}, params, parent: async () => ({ admitted }) };
+  const event = {
+    fetch,
+    locals: {},
+    params,
+    parent: async () => ({ admitted }),
+    url: new URL('https://admin.zone.example/admin'),
+    untrack: <TValue>(fn: () => TValue) => fn()
+  };
   return load(event as unknown as Parameters<typeof load>[0]);
 }
 
@@ -94,9 +111,11 @@ beforeEach(() => {
     mocks.nominationActions,
     mocks.notifyOutcome,
     mocks.requireAdminIdentity,
-    mocks.updateEntity
+    mocks.updateEntity,
+    mocks.getPrimaryHost
   ])
     mock.mockReset();
+  resolution.current = { mode: 'single' };
   mocks.createAdminWriter.mockClear();
   mocks.getContestantEntity.mockResolvedValue({ type: 'success', entity: ENTITY });
   mocks.getContestantAccount.mockResolvedValue({ type: 'success', summary: SUMMARY });
@@ -108,11 +127,22 @@ beforeEach(() => {
 describe('the contestant page load', () => {
   it('answers the contestant, the nominations and mayConfirm from the database', async () => {
     const data = await runLoad();
-    expect(Object.keys(data).sort()).toEqual(['contestant', 'mayConfirm', 'nominations']);
-    expect(data).toMatchObject({ nominations: PANEL, mayConfirm: true });
+    expect(Object.keys(data).sort()).toEqual(['contestant', 'contestantAppOrigin', 'mayConfirm', 'nominations']);
+    expect(data).toMatchObject({ nominations: PANEL, mayConfirm: true, contestantAppOrigin: '' });
+    expect(mocks.getPrimaryHost, 'one host serves both apps').not.toHaveBeenCalled();
     expect(mocks.getContestantAccount).toHaveBeenCalledWith('candidate', ENTITY_ID);
     expect(mocks.getNominationPanel).toHaveBeenCalledWith('candidate', ENTITY_ID);
     expect(mocks.callerMayOnProject).toHaveBeenCalledWith('nomination.confirm');
+  });
+
+  it.each([
+    ["the project host's origin", { type: 'success', host: 't1.zone.example' }, 'https://t1.zone.example'],
+    ['null for a project with no host', { type: 'success', host: null }, null],
+    ['null for a failed read', { type: 'failure' }, null]
+  ])('answers %s in host mode', async (_, read, expected) => {
+    resolution.current = { mode: 'host', deploymentHosts: new Set(['admin.zone.example']) };
+    mocks.getPrimaryHost.mockResolvedValue(read);
+    expect(await runLoad()).toMatchObject({ contestantAppOrigin: expected });
   });
 
   it('answers mayConfirm false for a project editor without nomination.confirm', async () => {
@@ -186,6 +216,43 @@ describe('the fields save', () => {
     });
     expect(answer).toMatchObject(NAME_MISSING);
     expect(mocks.updateEntity).not.toHaveBeenCalled();
+  });
+
+  describe("in the requesting project's locales", () => {
+    const STORED = { ...ORGANIZATION, name: { fi: 'Puolue', en: 'Party', sv: 'S' } };
+    const POSTED = { expectedVersion: VERSION, 'name.fi': 'Uusi', 'name.en': 'New', 'name.sv': 'Ny' };
+    const organization = { entityType: 'organization', entityId: ENTITY_ID };
+
+    beforeEach(() => {
+      mocks.getContestantEntity.mockResolvedValue({ type: 'success', entity: STORED });
+      mocks.updateEntity.mockResolvedValue({ type: 'failure' });
+    });
+
+    it("reads only the offered locales' fields and keeps a stored name outside them", async () => {
+      await inProject('fi', ['fi', 'en'], () => post('saveFields', POSTED, [], organization));
+      const [[, , changes]] = mocks.updateEntity.mock.calls;
+      expect(changes.name).toEqual({ fi: 'Uusi', en: 'New', sv: 'S' });
+    });
+
+    it("reads every pool locale's field when the project offers the whole pool", async () => {
+      await inProject('en', null, () => post('saveFields', POSTED, [], organization));
+      const [[, , changes]] = mocks.updateEntity.mock.calls;
+      expect(changes.name).toEqual({ fi: 'Uusi', en: 'New', sv: 'Ny' });
+    });
+
+    it('reads each request in its own scope', async () => {
+      await Promise.all([
+        inProject('fi', ['fi', 'en'], () => post('saveFields', POSTED, [], organization)),
+        inProject('sv', ['sv'], () => post('saveFields', POSTED, [], organization))
+      ]);
+      const names = mocks.updateEntity.mock.calls.map(([, , changes]) => changes.name);
+      expect(names).toEqual(
+        expect.arrayContaining([
+          { fi: 'Uusi', en: 'New', sv: 'S' },
+          { fi: 'Puolue', en: 'Party', sv: 'Ny' }
+        ])
+      );
+    });
   });
 });
 

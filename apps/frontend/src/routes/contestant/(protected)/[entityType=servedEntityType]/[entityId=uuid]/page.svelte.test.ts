@@ -923,7 +923,7 @@ describe('the contestant home page — the locks, for an entity that has a nomin
     const text = notes[0].textContent ?? '';
     expect(text.indexOf(LOCKED_SENTENCE)).toBeGreaterThanOrEqual(0);
     expect(text.indexOf(LOCKED_SENTENCE)).toBeLessThan(text.indexOf(HIDDEN_SENTENCE));
-    expect(text.indexOf(HIDDEN_SENTENCE)).toBeLessThan(text.indexOf('contestantApp.common.contactSupport'));
+    expect(text.indexOf(HIDDEN_SENTENCE)).toBeLessThan(text.indexOf('support.contactSupport'));
     expect(notes[0].querySelectorAll(SUPPORT_BUTTON)).toHaveLength(1);
     expect(target.querySelectorAll(SUPPORT_BUTTON)).toHaveLength(1);
     expect(shown(target, PROFILE_BUTTON).textContent).toContain('contestantApp.home.basicInfo.view');

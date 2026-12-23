@@ -34,6 +34,7 @@ vi.mock('#lib/paraglide/runtime.js', async (importOriginal) => ({
 
 const { actions, load } = await import('./+page.server');
 const { t } = await import('#lib/i18n/index.ts');
+const { inProject } = await import('#lib/server/i18n/requestScope.testUtils.ts');
 
 const CATEGORY_ID = '11111111-1111-4111-8111-111111111111';
 const QUESTION_ID = '22222222-2222-4222-8222-222222222222';
@@ -235,6 +236,14 @@ describe('category save', () => {
       },
       VERSION
     );
+  });
+
+  it("edits exactly the requesting project's locales and keeps a stored name outside them", async () => {
+    await inProject('fi', ['fi', 'en'], () => save(formFields({ 'name.fi': 'Talous ja verot', 'name.sv': '' })));
+    await inProject('en', null, () => save(formFields({ 'name.fi': 'Talous ja verot', 'name.sv': '' })));
+    const [[, subset], [, pool]] = mocks.updateQuestionCategory.mock.calls;
+    expect(subset.name).toEqual({ en: 'Economy', fi: 'Talous ja verot', sv: 'Ekonomi', da: 'Økonomi' });
+    expect(pool.name).toEqual({ en: 'Economy', fi: 'Talous ja verot', da: 'Økonomi' });
   });
 
   it('a type change of a category with answers, not confirmed → 409 confirm with the total read at save, and no write', async () => {

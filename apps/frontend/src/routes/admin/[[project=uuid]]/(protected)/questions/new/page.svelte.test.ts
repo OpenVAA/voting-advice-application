@@ -41,7 +41,7 @@ vi.mock('$app/navigation', () => ({
 }));
 vi.mock('$app/forms', () => ({ enhance: () => ({ destroy: () => undefined }) }));
 
-const LOCALES = ['en', 'fi', 'sv'];
+const POOL_LOCALES = ['en', 'fi', 'sv'];
 
 vi.mock('@openvaa/app-shared', async (importOriginal) => {
   const original = await importOriginal<typeof AppShared>();
@@ -49,7 +49,7 @@ vi.mock('@openvaa/app-shared', async (importOriginal) => {
     ...original,
     staticSettings: {
       ...original.staticSettings,
-      supportedLocales: LOCALES.map((code) => ({ code, name: `Lang-${code}`, isDefault: code === 'en' }))
+      supportedLocales: POOL_LOCALES.map((code) => ({ code, name: `Lang-${code}`, isDefault: code === 'en' }))
     }
   };
 });
