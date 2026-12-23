@@ -127,8 +127,7 @@ async function deleteEverything(): Promise<void> {
       marked.map((ticket) => ticket.id)
     );
   }
-  const { error } = await service.from('projects').delete().eq('id', PROJECT_N);
-  if (error) throw new Error(`deleteEverything: projects delete failed: ${error.code ?? 'unknown'}`);
+  await new SupabaseAdminClient().removeProjects([PROJECT_N]);
 }
 
 /**

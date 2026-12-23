@@ -1,16 +1,9 @@
 import { createHmac, hkdfSync, randomBytes, randomUUID } from 'node:crypto';
-import {
-  BUILT_IN_OVERRIDES,
-  BUILT_IN_TEMPLATES,
-  createServiceRoleClient,
-  fanOutLocales,
-  runPipeline,
-  Writer
-} from '@openvaa/dev-seed';
 import { expect, test } from '@playwright/test';
 import { createContestantIdentityProviderErrorPage } from '../../fixtures/contestant/contestantIdentityProviderError.fixture';
 import { createContestantIdentityProviderGate } from '../../fixtures/contestant/contestantIdentityProviderGate.fixture';
 import { createContestantTermsOfUsePage } from '../../fixtures/contestant/contestantTermsOfUsePage.fixture';
+import { expectHostModeRun, mapSubdomain } from '../../fixtures/host-mode/hostMode.fixture';
 import {
   createIdentityProviderFlow,
   removeIdentityProviderUsersAndEntities
@@ -21,10 +14,8 @@ import { setupFromTemplate } from '../../setup/shared/setupFromTemplate';
 import { encodeMockScenario, IDURA_CLAIMS, MOCK_ISSUER, MOCK_SCENARIO_COOKIE } from '../../support/mockOidcIssuer';
 import { extractServedProjectId } from '../../support/servedProject';
 import { routeUntilEnded } from '../../utils/endableRoute';
-import { centralOriginFromEnv, runOriginFromEnv } from '../../utils/runOrigin';
+import { centralOriginFromEnv, runOriginFromEnv, tenantOrigin } from '../../utils/runOrigin';
 import { resolveE2eProjectId, SupabaseAdminClient } from '../../utils/supabaseAdminClient';
-import { supabaseSecretKey } from '../../utils/supabaseSecretKey';
-import { supabaseUrl } from '../../utils/supabaseUrl';
 import type { Browser, BrowserContext, Page } from '@playwright/test';
 
 /**
@@ -49,12 +40,17 @@ import type { Browser, BrowserContext, Page } from '@playwright/test';
  *
  * What the `data-setup-identity-provider` project seeds in the canonical suite, which this project does not depend on: the `perm-identity-provider` dataset under the `e2e-bankauth-idp-` prefix, with the candidates' registration modes stated in full, which replaces the stored settings row whole. `beforeAll` first removes the users and entities an earlier run left; `afterAll` removes the dataset, asserting the rows are gone, and those users and entities again. Both are idempotent, so a worker restarted after a failed test seeds again safely. In a scoped run nothing else writes the settings row.
  *
- * The flows make accounts and candidates under the minted identities' prefix, which the same removal reaches. The third project's test makes a project of a fixed id under the default account, with the same dataset, a copy of the suite project's settings row and a subdomain host, and removes it with every row in it at its end; `beforeAll` and `afterAll` remove it too, whatever run left it, and the wrapper's teardown removes every subdomain host under `localhost`.
+ * The flows make accounts and candidates under the minted identities' prefix, which the same removal reaches. The third project's test makes a project of a fixed id under the default account, with the same dataset and settings and a subdomain host, and removes it with every row in it at its end; `beforeAll` and `afterAll` remove it too, whatever run left it, and the wrapper's teardown removes every subdomain host under `localhost`.
  */
 
 const DATASET_TEMPLATE = 'perm-identity-provider';
 
 const DATASET_PREFIX = 'e2e-bankauth-idp-';
+
+/** The settings laid over the dataset's own, which let candidates register with the provider, in the suite project and the third project alike. */
+const SETTINGS_OVERRIDE = {
+  contestantApp: { servedEntityTypes: { candidate: { registrationModes: ['identity_provider', 'email', 'code'] } } }
+};
 
 /** The flow cookie the authorize step sets; its value is the signed state. */
 const STATE_COOKIE = 'oidc_state';
@@ -85,53 +81,21 @@ const MOCK_ISSUER_HOST = '127.0.0.1';
 
 const identityProviderFlow = createIdentityProviderFlow();
 
-/** A service-role client, for the rows no project-scoped helper reaches. */
-function serviceClient() {
-  return createServiceRoleClient(supabaseUrl(), supabaseSecretKey());
-}
-
 /** Remove the third project with every row in it; a no-op when it does not exist. */
 async function removeThirdProject(): Promise<void> {
-  const { error } = await serviceClient().from('projects').delete().eq('id', THIRD_PROJECT_ID);
-  if (error) throw new Error(`removeThirdProject: ${error.message}`);
+  await new SupabaseAdminClient().removeProjects([THIRD_PROJECT_ID]);
 }
 
 /**
- * Create the third project: the dataset the suite project holds, which the Contestant App needs an election of, a copy of the suite project's settings row, which lets candidates register with the provider, and a verified subdomain host under the run's `tenant_zone`.
+ * Create the third project: the dataset the suite project holds, which the Contestant App needs an election of, the same settings and a verified subdomain host under the run's `tenant_zone`.
  *
  * @param thirdClient - The admin client of the third project.
  * @returns The host the database wrote.
  */
 async function createThirdProject(thirdClient: SupabaseAdminClient): Promise<string> {
-  const service = serviceClient();
   await thirdClient.ensureProject();
-  const template = BUILT_IN_TEMPLATES[DATASET_TEMPLATE];
-  if (!template) throw new Error(`createThirdProject: no template ${DATASET_TEMPLATE}`);
-  const rows = runPipeline({ ...template, projectId: THIRD_PROJECT_ID }, BUILT_IN_OVERRIDES[DATASET_TEMPLATE] ?? {});
-  fanOutLocales(rows, template, template.seed ?? 42);
-  await new Writer({ projectId: THIRD_PROJECT_ID }).write(rows, DATASET_PREFIX, {
-    openForVoters: template.openForVoters,
-    portraits: template.portraits,
-    templateName: DATASET_TEMPLATE
-  });
-  const { data: suiteSettings, error: readError } = await service
-    .from('app_settings')
-    .select('settings')
-    .eq('project_id', resolveE2eProjectId())
-    .single();
-  if (readError)
-    throw new Error(`createThirdProject: reading the suite project's settings failed: ${readError.message}`);
-  const { error: writeError } = await service
-    .from('app_settings')
-    .update({ settings: suiteSettings.settings })
-    .eq('project_id', THIRD_PROJECT_ID);
-  if (writeError) throw new Error(`createThirdProject: writing the settings failed: ${writeError.message}`);
-  const { data: host, error: hostError } = await service.rpc('test_project_subdomain_set', {
-    p_project_id: THIRD_PROJECT_ID,
-    p_label: THIRD_PROJECT_LABEL
-  });
-  if (hostError) throw new Error(`createThirdProject: test_project_subdomain_set failed: ${hostError.message}`);
-  return String(host);
+  await setupFromTemplate(DATASET_TEMPLATE, { projectId: THIRD_PROJECT_ID, appSettingsOverride: SETTINGS_OVERRIDE });
+  return mapSubdomain(THIRD_PROJECT_ID, THIRD_PROJECT_LABEL);
 }
 
 /**
@@ -328,11 +292,7 @@ async function captureProviderReturn(page: Page, body: Record<string, string>): 
 
 test.beforeAll(async () => {
   await removeThirdProject();
-  await setupFromTemplate(DATASET_TEMPLATE, {
-    appSettingsOverride: {
-      contestantApp: { servedEntityTypes: { candidate: { registrationModes: ['identity_provider', 'email', 'code'] } } }
-    }
-  });
+  await setupFromTemplate(DATASET_TEMPLATE, { appSettingsOverride: SETTINGS_OVERRIDE });
   await removeIdentityProviderUsersAndEntities(new SupabaseAdminClient());
 });
 
@@ -348,11 +308,7 @@ test('central bank-id: host mode is served', async ({ page, context }) => {
   const central = centralOriginFromEnv();
   const bare = `http://localhost:${new URL(tenant).port}`;
 
-  expect(
-    new URL(tenant).hostname,
-    'the runner names no tenant host: PLAYWRIGHT_FRONTEND_HOST_MODE is unset, so the frontend is not served in host mode'
-  ).toBe('e2e.localhost');
-  expect(new URL(central).hostname, 'the runner names no central host').toBe('admin.localhost');
+  await expectHostModeRun();
 
   const tenantRoot = await page.goto(`${tenant}/`);
   expect(tenantRoot?.status(), 'the tenant host e2e.localhost is not served: it is not mapped to a project').toBe(200);
@@ -360,12 +316,6 @@ test('central bank-id: host mode is served', async ({ page, context }) => {
     extractServedProjectId((await tenantRoot?.text()) ?? ''),
     'the tenant host e2e.localhost serves another project than the suite seeds'
   ).toBe(resolveE2eProjectId());
-
-  const centralRoot = await page.goto(`${central}/`);
-  expect(
-    centralRoot?.status(),
-    'the central host admin.localhost serves a voter page: the frontend runs in single mode, not host mode'
-  ).toBe(404);
 
   const centralLogin = await page.goto(`${central}/admin/login`);
   expect(centralLogin?.status(), 'the central host admin.localhost does not serve the Admin App login').toBe(200);
@@ -459,7 +409,7 @@ test('central bank-id: an identity that registered signs in through the central 
 test('central bank-id: a project given a subdomain during the run registers on its own host with no change to the provider', async ({
   browser
 }) => {
-  const third = `http://${THIRD_PROJECT_LABEL}.localhost:${new URL(runOriginFromEnv()).port}`;
+  const third = tenantOrigin(THIRD_PROJECT_LABEL);
   const thirdClient = new SupabaseAdminClient(undefined, undefined, THIRD_PROJECT_ID);
 
   const host = await createThirdProject(thirdClient);

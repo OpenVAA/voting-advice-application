@@ -1,20 +1,18 @@
 import { expect, test } from '@playwright/test';
 import { createAdminForgotPasswordPage, createAdminPasswordResetPage } from '../../fixtures/admin/admin-account-flows';
 import { createAdminLoginPage } from '../../fixtures/admin/adminLoginPage.fixture';
-import { createEmailBucket } from '../../fixtures/shared/emailBucket.fixture';
+import { expectHostModeRun, theOneCentralLink } from '../../fixtures/host-mode/hostMode.fixture';
 import { createInvitationFlow } from '../../fixtures/shared/invitationFlow.fixture';
-import { TIMEOUTS } from '../../helpers';
+import { requestLink, requestRecovery } from '../../utils/accountAccessClient';
 import {
   CENTRAL_RECOVERY_ADDRESS_PREFIX as ADDRESS_PREFIX,
   freshPassword,
   RECOVERY_CANDIDATE_EXTERNAL_ID,
   RECOVERY_LINK_EMAIL_SUBJECT
 } from '../../utils/invitationConstants';
-import { assertSignInLinkShape, openMailedLink } from '../../utils/mailedLink';
-import { centralOriginFromEnv, runOriginFromEnv } from '../../utils/runOrigin';
+import { openMailedLink } from '../../utils/mailedLink';
+import { centralOriginFromEnv } from '../../utils/runOrigin';
 import { resolveE2eProjectId, SupabaseAdminClient } from '../../utils/supabaseAdminClient';
-import { supabasePublishableKey } from '../../utils/supabasePublishableKey';
-import { supabaseUrl } from '../../utils/supabaseUrl';
 import type { Page } from '@playwright/test';
 
 /**
@@ -65,22 +63,6 @@ test.afterAll(async () => {
   });
 });
 
-/**
- * One `POST` to `account-access` as an anonymous visitor, with a body that names no project.
- *
- * @param body - The body, which carries no `project_id`.
- * @returns The status and the parsed body.
- */
-async function projectlessAccountAccess(body: Record<string, string>): Promise<{ status: number; body: unknown }> {
-  const key = supabasePublishableKey();
-  const response = await fetch(`${supabaseUrl()}/functions/v1/account-access`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', apikey: key, Authorization: `Bearer ${key}` },
-    body: JSON.stringify(body)
-  });
-  return { status: response.status, body: await response.json() };
-}
-
 /** A project admin of the suite project with a password, under the spec's prefix. */
 async function freshAdmin(): Promise<{ email: string; password: string }> {
   const admin = { email: flow.freshAddress(), password: freshPassword() };
@@ -107,56 +89,25 @@ async function requestOnCentralHost(page: Page, email: string): Promise<'sent' |
 }
 
 /**
- * The one recovery mail of an address: asserted to be the only mail the address holds, its one link of the confirm page's recovery shape for the Admin App, on the central origin. Returned exactly as received.
+ * The one recovery link of an address, for the Admin App.
  *
  * @param email - The recipient.
- * @returns The link, which holds a token and goes to `openMailedLink` alone.
  */
-async function theOneRecoveryLink(email: string): Promise<string> {
-  const mailbox = createEmailBucket(null, email);
-  const links = await mailbox.getLinksInEmail(RECOVERY_LINK_EMAIL_SUBJECT);
-  expect(await mailbox.listSubjects(), 'the mails the address holds').toEqual([RECOVERY_LINK_EMAIL_SUBJECT]);
-  expect(links, 'the recovery mail holds exactly one link').toHaveLength(1);
-  assertSignInLinkShape(links[0], { locale: LOCALE, type: 'recovery', next: ADMIN_NEXT });
-  expect(new URL(links[0]).origin, 'the origin of the mailed link').toBe(centralOrigin);
-  return links[0];
-}
-
-/** Assert that the browser is in the Admin App of the suite project, on the central host. */
-async function expectAdminHomeOnCentralHost(page: Page): Promise<void> {
-  const home = new RegExp(`^${centralOrigin.replace(/\./g, '\\.')}(/[a-z]{2})?/admin/${resolveE2eProjectId()}/?$`);
-  await expect(page, "the Admin App's home of the admin's project, on the central host").toHaveURL(home, {
-    timeout: TIMEOUTS.slowPage
-  });
-  await expect(page.getByRole('link', { name: 'Jobs Monitoring' })).toBeVisible({ timeout: TIMEOUTS.slowPage });
+function theOneRecoveryLink(email: string): Promise<string> {
+  return theOneCentralLink(email, RECOVERY_LINK_EMAIL_SUBJECT, { locale: LOCALE, type: 'recovery', next: ADMIN_NEXT });
 }
 
 test('central recovery: the central host and the functions are served in host mode', async ({ page }) => {
-  expect(
-    new URL(runOriginFromEnv()).hostname,
-    'the runner names no tenant host: PLAYWRIGHT_FRONTEND_HOST_MODE is unset, so the frontend is not served in host mode'
-  ).toBe('e2e.localhost');
-  expect(new URL(centralOrigin).hostname, 'the runner names no central host').toBe('admin.localhost');
-
-  const centralRoot = await page.goto(`${centralOrigin}/`);
-  expect(
-    centralRoot?.status(),
-    'the central host admin.localhost serves a voter page: the frontend runs in single mode, not host mode'
-  ).toBe(404);
+  await expectHostModeRun();
   const forgotPassword = await page.goto(`${centralOrigin}/admin/forgot-password`);
   expect(forgotPassword?.status(), "the central host does not serve the Admin App's forgot-password page").toBe(200);
 
-  const linkRequest = await projectlessAccountAccess({ operation: 'request-link', email: flow.freshAddress() });
+  const linkRequest = await requestLink({ email: flow.freshAddress() });
   expect(linkRequest, 'account-access is not up: a request-link that names no project').toEqual({
     status: 400,
     body: { error: 'bad-request' }
   });
-  const recovery = await projectlessAccountAccess({
-    operation: 'request-recovery',
-    email: flow.freshAddress(),
-    locale: LOCALE,
-    app: 'admin'
-  });
+  const recovery = await requestRecovery({ email: flow.freshAddress(), locale: LOCALE, app: 'admin' });
   expect(
     recovery,
     'account-access refuses an Admin App recovery that names no project: the functions run in single mode, not host mode'
@@ -186,16 +137,17 @@ test('central recovery: the mailed link resets the password on the central host 
   await passwordResetPage.expectAddress(email);
   const newPassword = freshPassword();
   await passwordResetPage.setPassword(newPassword);
-  await expectAdminHomeOnCentralHost(page);
+  const loginPage = createAdminLoginPage(page);
+  const home = { origin: centralOrigin, projectId: resolveE2eProjectId() };
+  await loginPage.expectProjectHome(home);
 
   await page.context().clearCookies();
-  const loginPage = createAdminLoginPage(page);
   await loginPage.goToPage(LOCALE);
   await loginPage.login(email, password);
   await loginPage.expectSignInRefused();
   await loginPage.goToPage(LOCALE);
   await loginPage.login(email, newPassword);
-  await expectAdminHomeOnCentralHost(page);
+  await loginPage.expectProjectHome(home);
 });
 
 test('central recovery: an address holding only a candidate grant is shown the same page and mailed nothing', async ({

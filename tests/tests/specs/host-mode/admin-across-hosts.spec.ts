@@ -3,10 +3,11 @@ import { expect, test } from '@playwright/test';
 import { createAdminForgotPasswordPage } from '../../fixtures/admin/admin-account-flows';
 import { createAdminContestantPage } from '../../fixtures/admin/adminContestants.fixture';
 import { createAdminLoginPage } from '../../fixtures/admin/adminLoginPage.fixture';
+import { createNominationsPanel } from '../../fixtures/admin/adminNominationsPanel.fixture';
 import { createAdminSetPasswordGate } from '../../fixtures/admin/adminSetPasswordGate.fixture';
 import { createContestantActAsBanner } from '../../fixtures/contestant/contestantActAsBanner.fixture';
 import { createContestantLoginPage } from '../../fixtures/contestant/contestantLoginPage.fixture';
-import { createEmailBucket } from '../../fixtures/shared/emailBucket.fixture';
+import { expectHostModeRun, theOneCentralLink } from '../../fixtures/host-mode/hostMode.fixture';
 import { createInvitationFlow } from '../../fixtures/shared/invitationFlow.fixture';
 import { TIMEOUTS } from '../../helpers';
 import {
@@ -15,9 +16,11 @@ import {
   RECOVERY_CANDIDATE_EXTERNAL_ID,
   SIGN_IN_LINK_EMAIL_SUBJECT
 } from '../../utils/invitationConstants';
-import { assertSignInLinkShape, openMailedLink } from '../../utils/mailedLink';
+import { openMailedLink } from '../../utils/mailedLink';
+import { messageOf } from '../../utils/messages';
 import { centralOriginFromEnv, runOriginFromEnv } from '../../utils/runOrigin';
 import { resolveE2eProjectId, SupabaseAdminClient } from '../../utils/supabaseAdminClient';
+import { testIds } from '../../utils/testIds';
 import type { Page } from '@playwright/test';
 
 /**
@@ -25,7 +28,7 @@ import type { Page } from '@playwright/test';
  *
  * It runs only in the opt-in project `admin-across-hosts`, under both `PLAYWRIGHT_FRONTEND_HOST_MODE` and `PLAYWRIGHT_EDGE_HOST_MODE`: the Admin App is served on the central host `admin.localhost` alone, the Voter and Contestant Apps on the suite project's host `e2e.localhost` alone, and a session belongs to the host it was made on.
  *
- * 0. The central host serves the Admin App's sign-in page, with no link to a Voter App, and the project host does not serve it.
+ * 0. The central host serves the Admin App's sign-in page, with no link to a Voter App, and answers 404 at its `/`; the project host does not serve the Admin App.
  * 1. An administrator opens a contestant on the central host, follows "Open in Contestant App", signs in once on the project host, acts as that contestant and exits to the contestant's page on the central host.
  * 2. The administrator's "Edit nominations" leads to that contestant's nominations on the project host.
  * 3. An administrator who signs in on the project host with no contestant to act as is led to the central host's contestants.
@@ -90,11 +93,8 @@ async function expectAt(page: Page, origin: string, path: string, what: string):
   );
 }
 
-/** Assert that the browser is in the Admin App of the suite project, on the central host. */
-async function expectAdminHome(page: Page): Promise<void> {
-  await expectAt(page, centralOrigin, `/admin/${resolveE2eProjectId()}`, "the Admin App's home on the central host");
-  await expect(page.getByRole('link', { name: 'Jobs Monitoring' })).toBeVisible({ timeout: TIMEOUTS.slowPage });
-}
+/** The home of the suite project's Admin App, as `expectProjectHome` takes it. */
+const ADMIN_HOME = { origin: centralOrigin, projectId: resolveE2eProjectId() };
 
 /** Sign a fresh project admin in on the central host and open the candidate's page. */
 async function adminOnCandidatePage(page: Page): Promise<{ email: string; password: string; candidateId: string }> {
@@ -103,7 +103,7 @@ async function adminOnCandidatePage(page: Page): Promise<{ email: string; passwo
   const loginPage = createAdminLoginPage(page);
   await loginPage.goToPage(LOCALE);
   await loginPage.login(admin.email, admin.password);
-  await expectAdminHome(page);
+  await loginPage.expectProjectHome(ADMIN_HOME);
 
   const { id: candidateId } = await flow.readDedicatedRow('candidate');
   await page.goto(adminContestantPath(candidateId));
@@ -126,13 +126,14 @@ async function signInOnProjectHost(
 test('admin across hosts: each host serves its own apps, and the central sign-in page offers no Voter App', async ({
   page
 }) => {
-  expect(new URL(projectOrigin).hostname, 'the runner names no project host').toBe('e2e.localhost');
-  expect(new URL(centralOrigin).hostname, 'the runner names no central host').toBe('admin.localhost');
+  await expectHostModeRun();
   expect((await page.goto(`${projectOrigin}/admin/login`))?.status(), 'the project host serves the Admin App').toBe(
     404
   );
   await createAdminLoginPage(page).goToPage(LOCALE);
-  await expect(page.getByRole('button', { name: 'Election Compass for voters' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: messageOf('contestantApp.common', 'voterApp', LOCALE) })).toHaveCount(
+    0
+  );
 });
 
 test('admin across hosts: an administrator acts as a contestant on the project host and exits to the central host', async ({
@@ -154,7 +155,7 @@ test('admin across hosts: Edit nominations leads to the contestant’s nominatio
   page
 }) => {
   const admin = await adminOnCandidatePage(page);
-  await page.getByTestId('admin-contestant-edit-nominations').click();
+  await createNominationsPanel(page).editNominations();
   await signInOnProjectHost(page, admin);
   await expectAt(
     page,
@@ -185,26 +186,23 @@ test('admin across hosts: an invited administrator with no account gets in by a 
   const email = flow.freshAddress();
   await flow.seedProjectInvitation('admin', email, { confirmEntity: false });
 
-  await createAdminLoginPage(page).goToPage(LOCALE);
-  await createAdminLoginPage(page).openNoPasswordYet();
+  const loginPage = createAdminLoginPage(page);
+  await loginPage.goToPage(LOCALE);
+  await loginPage.openNoPasswordYet();
   const forgotPasswordPage = createAdminForgotPasswordPage(page);
   const outcome = await flow.witnessPageRequest(page, () => forgotPasswordPage.submit(email));
   expect(outcome, 'the request handed a mail over').toBe('sent');
   await forgotPasswordPage.expectLedToEmailSent(email);
 
-  const mailbox = createEmailBucket(null, email);
-  const links = await mailbox.getLinksInEmail(SIGN_IN_LINK_EMAIL_SUBJECT);
-  expect(await mailbox.listSubjects(), 'the mails the address holds').toEqual([SIGN_IN_LINK_EMAIL_SUBJECT]);
-  expect(links, 'the mail holds exactly one link').toHaveLength(1);
-  assertSignInLinkShape(links[0], { locale: LOCALE, next: ADMIN_NEXT });
-  expect(new URL(links[0]).origin, 'the origin of the mailed link').toBe(centralOrigin);
-
-  await openMailedLink(page, links[0]);
+  await openMailedLink(
+    page,
+    await theOneCentralLink(email, SIGN_IN_LINK_EMAIL_SUBJECT, { locale: LOCALE, next: ADMIN_NEXT })
+  );
   const gate = createAdminSetPasswordGate(page);
   await gate.expectShown();
   await gate.expectEmail(email);
   await gate.setPassword(freshPassword());
-  await expectAdminHome(page);
+  await loginPage.expectProjectHome(ADMIN_HOME);
   expect(await flow.grantRowsOf(email)).toEqual([flow.projectGrant('admin')]);
 });
 
@@ -218,7 +216,7 @@ test('admin across hosts: an invited project editor with an account is admitted 
   const loginPage = createAdminLoginPage(page);
   await loginPage.goToPage(LOCALE);
   await loginPage.login(email, password);
-  await expectAdminHome(page);
+  await loginPage.expectProjectHome(ADMIN_HOME);
   expect(await flow.grantRowsOf(email)).toEqual([flow.projectGrant('editor')]);
 });
 
@@ -247,7 +245,7 @@ test.describe('admin across hosts: the Contestant App is closed', () => {
     page
   }) => {
     await page.goto(`${projectOrigin}/contestant/login`);
-    await expect(page.getByRole('heading', { level: 1 })).toBeVisible({ timeout: TIMEOUTS.slowPage });
+    await expect(page.getByTestId(testIds.shared.maintenancePage)).toBeVisible({ timeout: TIMEOUTS.slowPage });
     await createContestantLoginPage(page).expectEntryNotShown();
 
     const admin = await adminOnCandidatePage(page);

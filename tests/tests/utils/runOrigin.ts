@@ -19,6 +19,16 @@ export function centralOriginFromEnv(): string {
 }
 
 /**
+ * The origin of a tenant host under the run's tenant zone, `localhost`.
+ *
+ * @param label - The tenant label.
+ * @returns `http://<label>.localhost:<port>`, on the port {@link runOriginFromEnv} uses.
+ */
+export function tenantOrigin(label: string): string {
+  return `http://${label}.localhost:${frontendPort()}`;
+}
+
+/**
  * Whether the run serves the frontend in host mode: `PLAYWRIGHT_FRONTEND_HOST_MODE` is set to a non-empty value, as `tests/scripts/e2e-run.sh` reads it.
  */
 export function frontendHostMode(): boolean {

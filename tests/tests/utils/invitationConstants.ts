@@ -125,7 +125,7 @@ export const CENTRAL_RECOVERY_ADDRESS_PREFIX = 'central-recovery-';
 export const ADMIN_ACROSS_HOSTS_ADDRESS_PREFIX = 'admin-across-hosts-';
 
 /** The local-part prefix of every address the opt-in two-project-isolation spec invents: the admins and reporters of its two projects. */
-export const TWO_PROJECT_ISOLATION_ADDRESS_PREFIX = 'e2e-273-';
+export const TWO_PROJECT_ISOLATION_ADDRESS_PREFIX = 'two-project-isolation-';
 
 /** The local-part prefix of every address the opt-in edge-host-mode spec writes: the admins, candidates' editors and public contact of its projects. */
 export const EDGE_HOST_MODE_ADDRESS_PREFIX = 'edge-host-mode-';

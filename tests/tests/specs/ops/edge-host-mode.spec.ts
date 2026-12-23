@@ -7,6 +7,7 @@ import { checkCode, requestRecovery } from '../../utils/accountAccessClient';
 import { signInWithPassword } from '../../utils/authApi';
 import { functionsTemplateValue } from '../../utils/functionsTemplate';
 import { EDGE_HOST_MODE_ADDRESS_PREFIX as ADDRESS_PREFIX, freshPassword } from '../../utils/invitationConstants';
+import { linksInHtml } from '../../utils/linksInHtml';
 import { readMessage } from '../../utils/mailpit';
 import { sendEmailAs } from '../../utils/sendEmailClient';
 import { resolveE2eProjectId, SupabaseAdminClient } from '../../utils/supabaseAdminClient';
@@ -40,9 +41,6 @@ import type { SendEmailAnswer } from '../../utils/sendEmailClient';
 /** The deployment's sending address and default contact in this run, which the wrapper copies from the functions' template. */
 const SMTP_FROM = functionsTemplateValue('SMTP_FROM');
 const MAIL_REPLY_TO = functionsTemplateValue('MAIL_REPLY_TO');
-
-/** The account every project of the spec belongs to. */
-const DEFAULT_ACCOUNT_ID = '00000000-0000-0000-0000-000000000001';
 
 /** The spec's projects: A with a host, a display name and a contact; B with a host only; C with nothing. */
 const PROJECT = {
@@ -100,8 +98,7 @@ async function mailHeaders(id: string): Promise<MailHeaders> {
 
 /** The confirm-page link of a mail's HTML. */
 function confirmLinkOf(html: string): string {
-  const links = [...html.matchAll(/href="([^"]+)"/g)].map((match) => match[1].replace(/&amp;/g, '&'));
-  const confirm = links.filter((link) => link.includes('/auth/confirm?'));
+  const confirm = linksInHtml(html).filter((link) => link.includes('/auth/confirm?'));
   expect(confirm, 'the mail holds one confirm-page link').toHaveLength(1);
   return confirm[0];
 }
@@ -151,9 +148,9 @@ test.describe('the Edge Functions in host mode, for two projects', () => {
 
   /** Remove every user under the prefix, whatever run made them, then the three projects with every row in them. */
   async function removeEverything(): Promise<void> {
-    await new SupabaseAdminClient().removeUsersByEmailPrefix(ADDRESS_PREFIX);
-    const { error } = await service.from('projects').delete().in('id', Object.values(PROJECT));
-    if (error) throw new Error(`removeEverything: projects delete failed: ${error.message}`);
+    const client = new SupabaseAdminClient();
+    await client.removeUsersByEmailPrefix(ADDRESS_PREFIX);
+    await client.removeProjects(Object.values(PROJECT));
   }
 
   /** How many of the spec's projects exist. */
@@ -191,14 +188,9 @@ test.describe('the Edge Functions in host mode, for two projects', () => {
     };
     for (const project of ['a', 'b', 'c'] as const) {
       const id = PROJECT[project];
-      const { error: projectError } = await service
-        .from('projects')
-        .insert({ id, account_id: DEFAULT_ACCOUNT_ID, name: `Edge host ${project}`, default_locale: 'en' });
-      if (projectError) throw new Error(`beforeAll: projects insert failed: ${projectError.message}`);
-      const { error: settingsError } = await service
-        .from('app_settings')
-        .insert({ project_id: id, settings: settings[project] });
-      if (settingsError) throw new Error(`beforeAll: app_settings insert failed: ${settingsError.message}`);
+      const dataset = new SupabaseAdminClient(undefined, undefined, id);
+      await dataset.ensureProject();
+      await dataset.updateAppSettings(settings[project]);
       if (project !== 'c') {
         const { error: hostError } = await service.rpc('test_project_primary_host_set', {
           p_project_id: id,
@@ -206,7 +198,6 @@ test.describe('the Edge Functions in host mode, for two projects', () => {
         });
         if (hostError) throw new Error(`beforeAll: test_project_primary_host_set failed: ${hostError.message}`);
       }
-      const dataset = new SupabaseAdminClient(undefined, undefined, id);
       await dataset.forceRegisterAdmin(addressOf(project, 'admin'), PASSWORD);
       await dataset.forceRegisterUser(addressOf(project, 'candidate'), PASSWORD, { acceptTermsOfUse: false });
       const user = await dataset.getAuthUserByEmail(addressOf(project, 'candidate'));

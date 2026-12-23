@@ -12,6 +12,7 @@
  *  - fillAwaitingScript(email, password) — fill the form and wait until the page's script has enabled its submit button.
  *  - submit()                — press the submit button.
  *  - expectAdminHome()       — the address is the Admin App's home and its post-gate content is visible.
+ *  - expectProjectHome({ origin, projectId }) — the address is a project's home in the Admin App on that origin, and its post-gate content is visible.
  *  - expectOnLoginPage()     — the address is the login page's and its email field is visible.
  *  - expectEmailFieldLabelled() — the email field is named by its label, whose text is visible.
  *  - expectPasswordFieldInRow() — the password's label is in the same row as its control.
@@ -175,6 +176,23 @@ export function createAdminLoginPage(page: Page) {
     async expectAdminHome(): Promise<void> {
       await expectAddress(new RegExp(`${adminHome}$`));
       await expect(page).not.toHaveURL(new RegExp(`${adminLogin}(\\?|$)`));
+      await expect(page.getByRole('link', { name: 'Jobs Monitoring' })).toBeVisible({ timeout: TIMEOUTS.slowPage });
+    },
+
+    /**
+     * Assert that the browser is in the Admin App of a named project on one origin: the address is `/admin/<projectId>` there, with or without a locale prefix, and the content behind the gate is visible.
+     *
+     * @param origin - The origin the Admin App is served on.
+     * @param projectId - The project the address names.
+     */
+    async expectProjectHome({ origin, projectId }: { origin: string; projectId: string }): Promise<void> {
+      await expect(page, `the Admin App's home of ${projectId} on ${origin}`).toHaveURL(
+        (url) =>
+          url.origin === origin &&
+          url.pathname.replace(/^\/[a-z]{2}(?=\/)/, '') === `/admin/${projectId}` &&
+          url.search === '',
+        { timeout: TIMEOUTS.slowPage }
+      );
       await expect(page.getByRole('link', { name: 'Jobs Monitoring' })).toBeVisible({ timeout: TIMEOUTS.slowPage });
     },
 

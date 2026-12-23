@@ -49,7 +49,7 @@ yarn test:e2e                 # Run Playwright E2E tests; EXCLUDES the @probe sp
 yarn test:e2e:deployed        # Read-mostly smoke of a deployed URL; needs SMOKE_EXPECTED_SHA. See tests/README.md § Deployed smoke run
 ```
 
-`PLAYWRIGHT_FRONTEND_HOST_MODE=1` (with `FRONTEND_PORT=5173` and a named `--project`) makes the wrapper serve the frontend in host mode on `*.localhost:5173` — the suite project on `e2e.localhost`, the central host `admin.localhost`, under a run-local `tenant_zone = 'localhost'` it restores — for the opt-in projects `central-bank-id`, `central-recovery` (with `PLAYWRIGHT_EDGE_HOST_MODE=1` too) `admin-across-hosts` (both flags) and `two-project-isolation` (both flags, its own two projects on `e2e-273-a.localhost` and `e2e-273-b.localhost`); `env-posture.txt` records `frontend_mode=`. See `tests/README.md` § The frontend in host mode.
+`PLAYWRIGHT_FRONTEND_HOST_MODE=1` (with `FRONTEND_PORT=5173` and a named `--project`) makes the wrapper serve the frontend in host mode on `*.localhost:5173` — the suite project on `e2e.localhost`, the central host `admin.localhost`, under a run-local `tenant_zone = 'localhost'` it restores — for the opt-in projects `central-bank-id`, `central-recovery` (with `PLAYWRIGHT_EDGE_HOST_MODE=1` too), `admin-across-hosts` (both flags) and `two-project-isolation` (both flags, its own two projects on `two-project-a.localhost` and `two-project-b.localhost`); `env-posture.txt` records `frontend_mode=`. See `tests/README.md` § The frontend in host mode.
 
 #### E2E Hard Rule (cardinal failure)
 

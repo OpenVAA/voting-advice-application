@@ -1,28 +1,23 @@
 import { staticSettings } from '@openvaa/app-shared';
-import {
-  BUILT_IN_OVERRIDES,
-  BUILT_IN_TEMPLATES,
-  createServiceRoleClient,
-  fanOutLocales,
-  runPipeline,
-  Writer
-} from '@openvaa/dev-seed';
+import { createServiceRoleClient } from '@openvaa/dev-seed';
 import { expect, test } from '@playwright/test';
 import { createAdminLoginPage } from '../../fixtures/admin/adminLoginPage.fixture';
+import { expectHostModeRun, mapSubdomain } from '../../fixtures/host-mode/hostMode.fixture';
 import { createNavMenu } from '../../fixtures/shared/navMenu.fixture';
 import { createSupportForm, routeSupportFilings } from '../../fixtures/support/supportForm.fixture';
 import { expectNotifyState, noticesFor, NOTIFY_TIMEOUT } from '../../fixtures/support/supportNotify.fixture';
 import { setContactOptIn, ticketsByMarker } from '../../fixtures/support/supportQueue.fixture';
 import { createVoterNav } from '../../fixtures/voter/voterNavFixture.fixture';
 import { TIMEOUTS, waitForNavigationFocusReset } from '../../helpers';
+import { setupFromTemplate } from '../../setup/shared/setupFromTemplate';
 import { extractServedProjectId } from '../../support/servedProject';
+import { requestRecovery } from '../../utils/accountAccessClient';
 import { projectForHost, rpcAs, signInWithPassword } from '../../utils/authApi';
 import { freshPassword, TWO_PROJECT_ISOLATION_ADDRESS_PREFIX as ADDRESS_PREFIX } from '../../utils/invitationConstants';
 import { messageOf } from '../../utils/messages';
-import { centralOriginFromEnv, runOriginFromEnv } from '../../utils/runOrigin';
+import { centralOriginFromEnv, tenantOrigin } from '../../utils/runOrigin';
 import { readRootAttribute, readServedLocales } from '../../utils/servedLocales';
 import { SupabaseAdminClient } from '../../utils/supabaseAdminClient';
-import { supabasePublishableKey } from '../../utils/supabasePublishableKey';
 import { supabaseSecretKey } from '../../utils/supabaseSecretKey';
 import { supabaseUrl } from '../../utils/supabaseUrl';
 import { testIds } from '../../utils/testIds';
@@ -42,7 +37,7 @@ import type { Browser, BrowserContext, Page } from '@playwright/test';
  * 4. Under bursts, each project publishes its own offered locales, a prefix it does not serve answers 307 to the unprefixed path, and a prefix it offers is served in that locale.
  * 5. Two browser contexts opening the two hosts at once each show their own title, language and language switcher.
  * 6. On the central host, α, β and γ signed in in contexts of their own each land in their own first project, γ reaches both, and a project the admin holds no Admin App grant in answers a bare 404, its page and its API alike; a tenant host's `/admin` answers 404.
- * 7. A support ticket filed through the form on each tenant host, in two contexts at once, lands in its own project, is listed in its own admin's queue and not the other's, and is mailed to its own opted-in admin alone, with a link to the ticket in the Admin App on the central host.
+ * 7. A support ticket filed through the form on each tenant host, in two contexts at once, lands in its own project, is listed in its own admin's queue and not the other's, and is mailed to its own opted-in admin and never to the other project's, with a link to the ticket in the Admin App on the central host.
  *
  * A burst is one sequential request per host, to warm the server, and then rounds of requests all made at once; every answer is checked on its own, and a failure says how many of how many answers crossed.
  *
@@ -50,7 +45,7 @@ import type { Browser, BrowserContext, Page } from '@playwright/test';
  *
  * ## What it writes
  *
- * Two projects of fixed ids under the default account, each with the `perm-1e1cg1co` dataset and its settings row, made distinct by three tokens, each read by the checks of its own kind alone: a data tag in each election's name in every locale, a contact token in the project's published contact, and an override token in its `dynamic.appName` translation override per offered locale. A is offered in `en` and `fi` with `en` its default, B in `fi` and `sv` with `fi` its default. Three admins under the address prefix `e2e-273-`: α of A, β of B and γ of both, through two project-scope admin grants and no account or global grant, since both projects share the default account with the default project. α opts in to A's ticket notifications and β to B's, each with their own session. Each tenant host is mapped last, so nothing reaches a tenant host before every value it serves is written, and nothing writes a served value afterwards. Test (7) files one ticket in each project, marked with this run's tag, and mails each project's opted-in admin and its published contact; the tickets and the opt-ins go with the projects.
+ * Two projects of fixed ids under the default account, each with the `perm-1e1cg1co` dataset and its settings row, made distinct by three tokens, each read by the checks of its own kind alone: a data tag in each election's name in every locale, a contact token in the project's published contact, and an override token in its `dynamic.appName` translation override per offered locale. A is offered in `en` and `fi` with `en` its default, B in `fi` and `sv` with `fi` its default. Three admins under the address prefix `two-project-isolation-`: α of A, β of B and γ of both, through two project-scope admin grants and no account or global grant, since both projects share the default account with the default project. α opts in to A's ticket notifications and β to B's, each with their own session. Each tenant host is mapped last, so nothing reaches a tenant host before every value it serves is written, and nothing writes a served value afterwards. Test (7) files one ticket in each project, marked with this run's tag, and mails each project's opted-in admin and its published contact; the tickets and the opt-ins go with the projects.
  *
  * `beforeAll` first removes both projects, with every row in them, and every user under the prefix, whatever run left them; `afterAll` removes them again and asserts that nothing is left. The wrapper's teardown removes every subdomain host under `localhost`.
  */
@@ -62,7 +57,7 @@ const PROJECT_A = '00000000-0000-0000-0000-000000273a01';
 const PROJECT_B = '00000000-0000-0000-0000-000000273b01';
 
 /** Each project's tenant label under the run's `tenant_zone`. */
-const LABEL = { a: 'e2e-273-a', b: 'e2e-273-b' } as const;
+const LABEL = { a: 'two-project-a', b: 'two-project-b' } as const;
 
 /** The dataset each project holds: one election, one constituency group, one constituency. */
 const DATASET_TEMPLATE = 'perm-1e1cg1co';
@@ -84,9 +79,9 @@ interface OwnProject {
 const A: OwnProject = {
   id: PROJECT_A,
   label: LABEL.a,
-  dataTag: 'TWOPROJ-A-273',
-  contactToken: 'contact-a-273',
-  appNameToken: 'APPNAME-A-273',
+  dataTag: 'TWOPROJ-A',
+  contactToken: 'two-project-contact-a',
+  appNameToken: 'APPNAME-A',
   defaultLocale: 'en',
   locales: ['en', 'fi']
 };
@@ -94,9 +89,9 @@ const A: OwnProject = {
 const B: OwnProject = {
   id: PROJECT_B,
   label: LABEL.b,
-  dataTag: 'TWOPROJ-B-273',
-  contactToken: 'contact-b-273',
-  appNameToken: 'APPNAME-B-273',
+  dataTag: 'TWOPROJ-B',
+  contactToken: 'two-project-contact-b',
+  appNameToken: 'APPNAME-B',
   defaultLocale: 'fi',
   locales: ['fi', 'sv']
 };
@@ -114,19 +109,7 @@ const POOL_LOCALES = staticSettings.supportedLocales.map(({ code }) => code);
 /** Time for `beforeAll` and `afterAll`, which write and remove two datasets. */
 const HOOK_TIMEOUT = 300_000;
 
-const runOrigin = runOriginFromEnv();
 const centralOrigin = centralOriginFromEnv();
-
-/**
- * A tenant host's origin: the run's origin with its hostname replaced by `<label>.localhost`.
- *
- * @param label - The tenant label.
- */
-function tenantOrigin(label: string): string {
-  const url = new URL(runOrigin);
-  url.hostname = `${label}.localhost`;
-  return url.origin;
-}
 
 /** A service-role client, for the rows no project-scoped helper reaches. */
 function serviceClient() {
@@ -149,9 +132,9 @@ function contactOf(project: OwnProject): string {
 
 /** Remove both projects with every row in them, and every user under the address prefix with the user's grants. */
 async function removeEverything(): Promise<void> {
-  await adminClientOf(PROJECT_A).removeUsersByEmailPrefix(ADDRESS_PREFIX);
-  const { error } = await serviceClient().from('projects').delete().in('id', [PROJECT_A, PROJECT_B]);
-  if (error) throw new Error(`removeEverything: deleting the projects failed: ${error.message}`);
+  const client = adminClientOf(PROJECT_A);
+  await client.removeUsersByEmailPrefix(ADDRESS_PREFIX);
+  await client.removeProjects([PROJECT_A, PROJECT_B]);
 }
 
 /**
@@ -163,16 +146,7 @@ async function createProject(project: OwnProject): Promise<void> {
   const service = serviceClient();
   const client = adminClientOf(project.id);
   await client.ensureProject();
-
-  const template = BUILT_IN_TEMPLATES[DATASET_TEMPLATE];
-  if (!template) throw new Error(`createProject: no template ${DATASET_TEMPLATE}`);
-  const rows = runPipeline({ ...template, projectId: project.id }, BUILT_IN_OVERRIDES[DATASET_TEMPLATE] ?? {});
-  fanOutLocales(rows, template, template.seed ?? 42);
-  await new Writer({ projectId: project.id }).write(rows, template.externalIdPrefix ?? '', {
-    openForVoters: template.openForVoters,
-    portraits: template.portraits,
-    templateName: DATASET_TEMPLATE
-  });
+  await setupFromTemplate(DATASET_TEMPLATE, { projectId: project.id });
 
   const { data: elections, error: electionsError } = await service
     .from('elections')
@@ -210,14 +184,10 @@ async function createProject(project: OwnProject): Promise<void> {
  * @param project - The project.
  */
 async function mapHost(project: OwnProject): Promise<void> {
-  const { data: host, error } = await serviceClient().rpc('test_project_subdomain_set', {
-    p_project_id: project.id,
-    p_label: project.label
-  });
-  if (error) throw new Error(`mapHost: test_project_subdomain_set failed for ${project.label}: ${error.message}`);
-  expect(String(host), `the host test_project_subdomain_set wrote for ${project.id}`).toBe(
-    `${project.label}.localhost`
-  );
+  expect(
+    await mapSubdomain(project.id, project.label),
+    `the host test_project_subdomain_set wrote for ${project.id}`
+  ).toBe(`${project.label}.localhost`);
 }
 
 /** Make α admin of A, β admin of B and γ admin of both, each through project-scope admin grants alone. */
@@ -269,37 +239,10 @@ test.afterAll(async () => {
   ).toBe(0);
 });
 
-/**
- * One `POST` to `account-access` as an anonymous visitor, with a body that names no project.
- *
- * @param body - The body, which carries no `project_id`.
- * @returns The status and the parsed body.
- */
-async function projectlessAccountAccess(body: Record<string, string>): Promise<{ status: number; body: unknown }> {
-  const key = supabasePublishableKey();
-  const response = await fetch(`${supabaseUrl()}/functions/v1/account-access`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', apikey: key, Authorization: `Bearer ${key}` },
-    body: JSON.stringify(body)
-  });
-  return { status: response.status, body: await response.json() };
-}
-
 test('two-project isolation: both projects are served on their own hosts, and the functions in host mode', async () => {
-  expect(
-    new URL(runOrigin).hostname,
-    'the runner names no tenant host: PLAYWRIGHT_FRONTEND_HOST_MODE is unset, so the frontend is not served in host mode'
-  ).toBe('e2e.localhost');
-  expect(new URL(centralOrigin).hostname, 'the runner names no central host').toBe('admin.localhost');
+  await expectHostModeRun();
 
-  const centralRoot = await fetch(`${centralOrigin}/`, { redirect: 'manual' });
-  expect(
-    centralRoot.status,
-    'the central host admin.localhost serves a page at /: the frontend runs in single mode, not host mode'
-  ).toBe(404);
-
-  const recovery = await projectlessAccountAccess({
-    operation: 'request-recovery',
+  const recovery = await requestRecovery({
     email: `${ADDRESS_PREFIX}nobody-${Date.now()}@example.org`,
     locale: 'en',
     app: 'admin'
@@ -789,7 +732,7 @@ test('two-project isolation: the Admin App admits each admin to their own projec
 const RUN_TAG = crypto.randomUUID().slice(0, 8);
 
 /** The text both tickets of this run hold, which a queue search finds them by. */
-const TICKET_TAG = `273-${RUN_TAG}`;
+const TICKET_TAG = `two-project-${RUN_TAG}`;
 
 /** A project's ticket of this run: its project, the admin opted in to its notifications and the marker its message holds. */
 interface OwnTicket {

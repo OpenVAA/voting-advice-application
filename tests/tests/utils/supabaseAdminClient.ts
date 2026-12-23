@@ -1050,6 +1050,24 @@ export class SupabaseAdminClient extends DevSeedAdminClient {
   }
 
   /**
+   * Delete projects with every row in them. An id no project has is passed over.
+   *
+   * For the projects a spec creates for itself; the suite's own project is refused.
+   *
+   * @param ids - The projects' ids.
+   * @throws Error if an id is the suite's own project, or if the delete fails.
+   */
+  async removeProjects(ids: ReadonlyArray<string>): Promise<void> {
+    if (ids.includes(resolveE2eProjectId()))
+      throw new Error("removeProjects: refusing to delete the suite's own project");
+    const { error } = await this.client
+      .from('projects')
+      .delete()
+      .in('id', [...ids]);
+    if (error) throw new Error(`removeProjects: delete failed: ${error.message}`);
+  }
+
+  /**
    * Set the E2E project's offered locales and default through the service role; null locales = every supported locale.
    *
    * Both columns are written in one update, so the table's CHECK sees the default inside the new list. A server reads the change within its locale memo's window, so a caller that drives pages afterwards waits until a fresh page load shows the new routing.
