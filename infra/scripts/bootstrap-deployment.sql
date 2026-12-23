@@ -3,7 +3,7 @@
 -- A migration is the same text for every deployment, and these rows hold a deployment's own address, key and settings. This script writes them in one transaction:
 --   - the account `00000000-0000-0000-0000-000000000001`. A row that already exists is left exactly as it is.
 --   - the two rows of public.storage_config, `supabase_url` and `secret_key`, and `behind_cloudflare` in the row of private.deployment_settings. These are overwritten on every run, so a rotated key or a corrected address is applied by running the script again.
---   - four more columns of private.deployment_settings, each written only when its variable is set and otherwise left at its current value: `access_caller_max` (30 on a new database), `tenant_zone` (none), `reserved_subdomains` (empty) and the `candidate` member of `default_served_entity_types` (candidates with no registration mode). On a database that does not have one of the last three columns yet, a value given for it is not written, with a warning on standard error.
+--   - four more columns of private.deployment_settings, each written only when its variable is set and otherwise left at its current value: `access_caller_max` (30 on a new database), `tenant_zone` (none), `reserved_subdomains` (empty) and the `candidate` member of `default_served_entity_types` (candidates with no registration mode).
 --
 -- It writes no project: that is infra/scripts/bootstrap-project.sql. infra/scripts/bootstrap.sql runs this step and that one in one transaction.
 --
@@ -30,10 +30,10 @@
 --     BOOTSTRAP_TENANT_ZONE:       the current value of `tenant_zone`
 --                                  The host under which each project of a multi-project deployment gets a subdomain: lower-case DNS labels joined by dots, with no trailing dot. A deployment with one project needs none.
 --     BOOTSTRAP_RESERVED_SUBDOMAINS:  the current value of `reserved_subdomains`
---                                  A comma-separated list of the labels under the tenant zone that no project may take, each kept once in the order given. It must name the label of every deployment host inside the tenant zone, the central host's first. `www`, `admin`, `auth`, `api`, `origin` and `mail` are reserved in every deployment and need not be listed.
+--                                  A comma-separated list of the labels under the tenant zone that no project may take, each kept once in the order given. It must name the label of every deployment host inside the tenant zone unless that label is one of `www`, `admin`, `auth`, `api`, `origin` and `mail`, which are reserved in every deployment.
 --
 -- Exit status, which is psql's own:
---   0:  every row is in place. With a tenant zone stored and no reserved label, a warning on standard error says that no deployment host is reserved inside the zone.
+--   0:  every row is in place. With a tenant zone stored, a warning on standard error counts the projects' subdomain hosts that are not under the zone or whose label is in `reserved_subdomains`: they stay in place, break the stored settings and must be replaced.
 --   2:  the connection was refused or lost
 --   3:  a required variable is not set, SUPABASE_SECRET_KEY is neither a secret key nor a service-role JWT, BOOTSTRAP_CANDIDATE_REGISTRATION_MODES names an unknown mode, BOOTSTRAP_ACCESS_CALLER_MAX is not a whole number from 1 to 999999999, BOOTSTRAP_TENANT_ZONE is not a host name or BOOTSTRAP_RESERVED_SUBDOMAINS holds an entry that is not one DNS label, each named on standard error, or another value is malformed. Nothing has been written.
 --
@@ -214,89 +214,63 @@ UPDATE private.deployment_settings
 SET access_caller_max = NULLIF(btrim(:'access_caller_max'), '')::integer
 WHERE btrim(:'access_caller_max') <> '';
 
--- The three settings below are columns a database that is behind in migrations does not have. A value given for a column that is absent is not written, and the run still succeeds, so that such a database can have its key rotated.
-SELECT
-  EXISTS (
-    SELECT 1 FROM information_schema.columns
-    WHERE table_schema = 'private' AND table_name = 'deployment_settings' AND column_name = 'tenant_zone'
-  ) AS has_tenant_zone,
-  EXISTS (
-    SELECT 1 FROM information_schema.columns
-    WHERE table_schema = 'private' AND table_name = 'deployment_settings' AND column_name = 'reserved_subdomains'
-  ) AS has_reserved_subdomains,
-  EXISTS (
-    SELECT 1 FROM information_schema.columns
-    WHERE table_schema = 'private' AND table_name = 'deployment_settings' AND column_name = 'default_served_entity_types'
-  ) AS has_default_served_entity_types
-\gset
-
 \if :tenant_zone_given
-  \if :has_tenant_zone
-    UPDATE private.deployment_settings SET tenant_zone = btrim(:'tenant_zone');
-  \else
-    \warn 'bootstrap-deployment: private.deployment_settings has no tenant_zone column yet, so BOOTSTRAP_TENANT_ZONE was not written; run this script again after the migrations are pushed'
-  \endif
+  UPDATE private.deployment_settings SET tenant_zone = btrim(:'tenant_zone');
 \endif
 
 -- Each label is kept once, in the order given.
 \if :reserved_subdomains_given
-  \if :has_reserved_subdomains
-    UPDATE private.deployment_settings
-    SET reserved_subdomains = COALESCE(
-      (
-        SELECT array_agg(u.label ORDER BY u.first_position)
-        FROM (
-          SELECT btrim(l) AS label, min(position) AS first_position
-          FROM unnest(string_to_array(:'reserved_subdomains', ',')) WITH ORDINALITY AS t (l, position)
-          WHERE btrim(l) <> ''
-          GROUP BY btrim(l)
-        ) u
-      ),
-      '{}'
-    );
-  \else
-    \warn 'bootstrap-deployment: private.deployment_settings has no reserved_subdomains column yet, so BOOTSTRAP_RESERVED_SUBDOMAINS was not written; run this script again after the migrations are pushed'
-  \endif
+  UPDATE private.deployment_settings
+  SET reserved_subdomains = COALESCE(
+    (
+      SELECT array_agg(u.label ORDER BY u.first_position)
+      FROM (
+        SELECT btrim(l) AS label, min(position) AS first_position
+        FROM unnest(string_to_array(:'reserved_subdomains', ',')) WITH ORDINALITY AS t (l, position)
+        WHERE btrim(l) <> ''
+        GROUP BY btrim(l)
+      ) u
+    ),
+    '{}'
+  );
 \endif
 
 -- A stored `servedEntityTypes` replaces the shipped map whole in a project's settings, so only the `candidate` member is written here and any other member of the default is kept. Each mode is kept once, in the order given.
 \if :candidate_registration_modes_given
-  \if :has_default_served_entity_types
-    UPDATE private.deployment_settings
-    SET default_served_entity_types = default_served_entity_types || jsonb_build_object(
-      'candidate',
-      jsonb_build_object(
-        'registrationModes',
-        COALESCE(
-          (
-            SELECT jsonb_agg(u.mode ORDER BY u.first_position)
-            FROM (
-              SELECT btrim(m) AS mode, min(position) AS first_position
-              FROM unnest(string_to_array(:'candidate_registration_modes', ',')) WITH ORDINALITY AS t (m, position)
-              WHERE btrim(m) <> ''
-              GROUP BY btrim(m)
-            ) u
-          ),
-          '[]'::jsonb
-        )
+  UPDATE private.deployment_settings
+  SET default_served_entity_types = default_served_entity_types || jsonb_build_object(
+    'candidate',
+    jsonb_build_object(
+      'registrationModes',
+      COALESCE(
+        (
+          SELECT jsonb_agg(u.mode ORDER BY u.first_position)
+          FROM (
+            SELECT btrim(m) AS mode, min(position) AS first_position
+            FROM unnest(string_to_array(:'candidate_registration_modes', ',')) WITH ORDINALITY AS t (m, position)
+            WHERE btrim(m) <> ''
+            GROUP BY btrim(m)
+          ) u
+        ),
+        '[]'::jsonb
       )
-    );
-  \else
-    \warn 'bootstrap-deployment: private.deployment_settings has no default_served_entity_types column yet, so BOOTSTRAP_CANDIDATE_REGISTRATION_MODES was not written; run this script again after the migrations are pushed'
-  \endif
+    )
+  );
 \endif
 
--- A tenant zone with no reserved label leaves every deployment host inside the zone open to a project, apart from the six labels reserved everywhere.
-\if :has_tenant_zone
-  \if :has_reserved_subdomains
-    SELECT EXISTS (
-      SELECT 1 FROM private.deployment_settings
-      WHERE tenant_zone IS NOT NULL AND cardinality(reserved_subdomains) = 0
-    ) AS zone_without_reserved \gset
-    \if :zone_without_reserved
-      \warn 'bootstrap-deployment: a tenant zone is stored and no deployment host is reserved inside the tenant zone; list the label of the central host, and of every other deployment host inside the zone, in BOOTSTRAP_RESERVED_SUBDOMAINS unless it is one of www, admin, auth, api, origin and mail'
-    \endif
-  \endif
+-- public.project_domains checks a host against the zone and the reserved labels only when the host is written, so a change of either setting leaves the hosts that break it in place. They are counted here and the run still succeeds, so that the key and the address are written.
+SELECT count(*) AS breaking_hosts, count(*) > 0 AS has_breaking_hosts
+FROM public.project_domains d
+CROSS JOIN private.deployment_settings s
+WHERE d.kind = 'subdomain'
+  AND s.tenant_zone IS NOT NULL
+  AND (
+    right(d.host, length(s.tenant_zone) + 1) <> '.' || s.tenant_zone
+    OR split_part(d.host, '.', 1) = ANY (s.reserved_subdomains)
+  )
+\gset
+\if :has_breaking_hosts
+  \warn 'bootstrap-deployment: subdomain hosts that break the stored tenant zone or reserved labels and must be replaced:' :breaking_hosts
 \endif
 
 \if :{?bootstrap_one_transaction}

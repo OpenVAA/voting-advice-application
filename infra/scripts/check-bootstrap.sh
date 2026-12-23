@@ -14,8 +14,8 @@
 #   6. The deployment step with PUBLIC_PROJECT_ID not set exits 0, adds no row and keeps the account, project, settings and host rows exactly as they were.
 #   7. The project step with a second project id exits 0, adds one project row and one settings row and keeps the first project's rows exactly as they were; a second identical run adds nothing; and a run with PUBLIC_PROJECT_ID not set exits 3 and writes nothing.
 # The settings of a deployment with a tenant zone:
-#   8. The deployment step with only BOOTSTRAP_TENANT_ZONE set stores the zone, exits 0 and warns on standard error that no host is reserved inside it. With the zone, BOOTSTRAP_RESERVED_SUBDOMAINS and BOOTSTRAP_CANDIDATE_REGISTRATION_MODES set it stores all three, each list entry once in the order given, and does not warn. A run with the three not set keeps all three. A run with a malformed zone exits 3 and changes nothing.
-#   9. The project step with a third project id, BOOTSTRAP_PROJECT_SUBDOMAIN and BOOTSTRAP_PROJECT_LOCALES writes the project with that locale subset, a settings row holding the deployment's registration modes, and the subdomain under the tenant zone as the project's verified primary host. The settings of the first two projects are unchanged.
+#   8. The deployment step with only BOOTSTRAP_TENANT_ZONE set stores the zone and exits 0. With the zone, BOOTSTRAP_RESERVED_SUBDOMAINS and BOOTSTRAP_CANDIDATE_REGISTRATION_MODES set it stores all three, each list entry once in the order given. A run with the three not set keeps all three. A run with a malformed zone exits 3 and changes nothing.
+#   9. The project step with a third project id, BOOTSTRAP_PROJECT_SUBDOMAIN and BOOTSTRAP_PROJECT_LOCALES writes the project with that locale subset, a settings row holding the deployment's registration modes, and the subdomain under the tenant zone as the project's verified primary host. The settings of the first two projects are unchanged. A second run with another label exits 0, warns that the subdomain was not written and leaves every host as it was. The deployment step with that project's label among the reserved ones exits 0 and warns of one host that breaks the stored settings. The project step with the first project's id, which has no host, exits 0 and warns that host mode answers 404 for it; with BOOTSTRAP_PROJECT_DOMAIN set it exits 0 without that warning and public.project_for_host answers the project for that host; a second run changes no row; and a run with the same host for the second project, with a host under the tenant zone or with a malformed host exits 3 and changes no row.
 #  10. The project step with a fourth project id and a reserved label as its subdomain exits 3 and leaves no row that names that id.
 # The first global admin:
 #  11. grant-global-admin.sql, with ADMIN_EMAIL naming a user the check created in another letter case, exits 0, prints the one line `global_admin_grants=1` and leaves that user exactly one grant, `global` and `admin` with no target; a second run exits 0 and adds nothing; a run with an address no user holds, a run with ADMIN_EMAIL not set and a run with an address two users hold in different letter cases each exit 3 and leave public.grants as it was. The first run also writes one `grant.assign` row in public.admin_audit_log with that user as its subject and no actor, project or account, and the four runs after it add none. No output of the five runs holds the address.
@@ -67,7 +67,7 @@ DB_NAME="postgres"
 # The account every project of a deployment belongs to; bootstrap.sql writes it under this id.
 ACCOUNT_ID="00000000-0000-0000-0000-000000000001"
 # The variables the scripts read that this check sets, passed by name to each run that sets them.
-PASSED_VARIABLES="PUBLIC_PROJECT_ID BOOTSTRAP_STORAGE_URL SUPABASE_SECRET_KEY BOOTSTRAP_BEHIND_CLOUDFLARE BOOTSTRAP_ACCESS_CALLER_MAX BOOTSTRAP_CANDIDATE_REGISTRATION_MODES BOOTSTRAP_TENANT_ZONE BOOTSTRAP_RESERVED_SUBDOMAINS BOOTSTRAP_PROJECT_LOCALES BOOTSTRAP_PROJECT_SUBDOMAIN ADMIN_EMAIL"
+PASSED_VARIABLES="PUBLIC_PROJECT_ID BOOTSTRAP_STORAGE_URL SUPABASE_SECRET_KEY BOOTSTRAP_BEHIND_CLOUDFLARE BOOTSTRAP_ACCESS_CALLER_MAX BOOTSTRAP_CANDIDATE_REGISTRATION_MODES BOOTSTRAP_TENANT_ZONE BOOTSTRAP_RESERVED_SUBDOMAINS BOOTSTRAP_PROJECT_LOCALES BOOTSTRAP_PROJECT_SUBDOMAIN BOOTSTRAP_PROJECT_DOMAIN ADMIN_EMAIL"
 # The two steps the one command includes, by the names it includes them under.
 DEPLOYMENT_STEP="bootstrap-deployment.sql"
 PROJECT_STEP="bootstrap-project.sql"
@@ -291,7 +291,9 @@ value_of() {
 check_runs() {
   local project_id second_project_id third_project_id fourth_project_id secret_digest first_url second_url counts_before
   local admin_email admin_id run project_admin_email project_admin_id global_user_id project_user_id
-  local reserved_warning="no deployment host is reserved inside the tenant zone"
+  local kept_host_warning="the subdomain of BOOTSTRAP_PROJECT_SUBDOMAIN was not written"
+  local breaking_hosts_warning="break the stored tenant zone or reserved labels and must be replaced: 1"
+  local unserved_warning="host mode answers 404 for this project"
   local empty_modes='{"contestantApp": {"servedEntityTypes": {"candidate": {"registrationModes": []}}}}'
 
   value_of 'SELECT gen_random_uuid();'
@@ -418,14 +420,12 @@ check_runs() {
   export BOOTSTRAP_TENANT_ZONE=vaa.example.org
   run_bootstrap zone-only "$DEPLOYMENT_STEP"
   expect 8 zone_only_exit "$RUN_EXIT" 0
-  expect 8 zone_only_warned "$(run_warned zone-only "$reserved_warning")" true
   value_of 'SELECT tenant_zone FROM private.deployment_settings;'
   expect 8 tenant_zone_after_zone_only_run "$VALUE" vaa.example.org
   export BOOTSTRAP_RESERVED_SUBDOMAINS="central, admin2 ,central"
   export BOOTSTRAP_CANDIDATE_REGISTRATION_MODES="email,code,email"
   run_bootstrap zone-settings "$DEPLOYMENT_STEP"
   expect 8 zone_settings_exit "$RUN_EXIT" 0
-  expect 8 zone_settings_warned "$(run_warned zone-settings "$reserved_warning")" false
   value_of "SELECT format('%s %s %s', tenant_zone, reserved_subdomains, default_served_entity_types) FROM private.deployment_settings;"
   expect 8 zone_settings "$VALUE" 'vaa.example.org {central,admin2} {"candidate": {"registrationModes": ["email", "code"]}}'
   unset BOOTSTRAP_TENANT_ZONE BOOTSTRAP_RESERVED_SUBDOMAINS BOOTSTRAP_CANDIDATE_REGISTRATION_MODES
@@ -455,6 +455,47 @@ check_runs() {
   expect 9 third_project_host "$VALUE" "demo.vaa.example.org subdomain primary=t verified=t"
   value_of "SELECT count(*) FROM public.app_settings WHERE project_id IN ('$project_id', '$second_project_id') AND settings::text = '$empty_modes';"
   expect 9 earlier_projects_settings_unchanged "$VALUE" 2
+  snapshot "$WORK_DIR/hosts-before.rows" public.project_domains
+  export BOOTSTRAP_PROJECT_SUBDOMAIN=other
+  run_bootstrap project-other-label "$PROJECT_STEP"
+  expect 9 project_other_label_exit "$RUN_EXIT" 0
+  expect 9 project_other_label_warned "$(run_warned project-other-label "$kept_host_warning")" true
+  snapshot "$WORK_DIR/hosts-other-label.rows" public.project_domains
+  expect 9 project_other_label_hosts_unchanged "$(same_file "$WORK_DIR/hosts-before.rows" "$WORK_DIR/hosts-other-label.rows")" true
+  unset BOOTSTRAP_PROJECT_SUBDOMAIN BOOTSTRAP_PROJECT_LOCALES
+  # `central` stays reserved for assertion 10.
+  export BOOTSTRAP_RESERVED_SUBDOMAINS="central,admin2,demo"
+  run_bootstrap reserved-taken-label "$DEPLOYMENT_STEP"
+  expect 9 reserved_taken_label_exit "$RUN_EXIT" 0
+  expect 9 reserved_taken_label_warned "$(run_warned reserved-taken-label "$breaking_hosts_warning")" true
+  unset BOOTSTRAP_RESERVED_SUBDOMAINS
+  export PUBLIC_PROJECT_ID="$project_id"
+  run_bootstrap project-without-host "$PROJECT_STEP"
+  expect 9 project_without_host_exit "$RUN_EXIT" 0
+  expect 9 project_without_host_warned "$(run_warned project-without-host "$unserved_warning")" true
+  export BOOTSTRAP_PROJECT_DOMAIN=example.org
+  run_bootstrap project-domain "$PROJECT_STEP"
+  expect 9 project_domain_exit "$RUN_EXIT" 0
+  expect 9 project_domain_warned "$(run_warned project-domain "$unserved_warning")" false
+  value_of "SELECT public.project_for_host('example.org');"
+  expect 9 project_for_domain "$VALUE" "$project_id"
+  snapshot "$WORK_DIR/domain-before.rows" $ALL_TABLES
+  run_bootstrap project-domain-again "$PROJECT_STEP"
+  expect 9 project_domain_second_run_exit "$RUN_EXIT" 0
+  snapshot "$WORK_DIR/domain-again.rows" $ALL_TABLES
+  expect 9 project_domain_second_run_rows_unchanged "$(same_file "$WORK_DIR/domain-before.rows" "$WORK_DIR/domain-again.rows")" true
+  export PUBLIC_PROJECT_ID="$second_project_id"
+  run_bootstrap domain-taken "$PROJECT_STEP"
+  expect 9 domain_taken_exit "$RUN_EXIT" 3
+  export BOOTSTRAP_PROJECT_DOMAIN=second.vaa.example.org
+  run_bootstrap domain-in-zone "$PROJECT_STEP"
+  expect 9 domain_in_zone_exit "$RUN_EXIT" 3
+  export BOOTSTRAP_PROJECT_DOMAIN=Not.A.Host
+  run_bootstrap domain-malformed "$PROJECT_STEP"
+  expect 9 domain_malformed_exit "$RUN_EXIT" 3
+  snapshot "$WORK_DIR/domain-refused.rows" $ALL_TABLES
+  expect 9 domain_refused_rows_unchanged "$(same_file "$WORK_DIR/domain-before.rows" "$WORK_DIR/domain-refused.rows")" true
+  unset BOOTSTRAP_PROJECT_DOMAIN
 
   # 10. A reserved label is refused and leaves nothing behind.
   export PUBLIC_PROJECT_ID="$fourth_project_id"
