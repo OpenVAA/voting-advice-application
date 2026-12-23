@@ -1,4 +1,5 @@
 import type { SvelteHTMLElements } from 'svelte/elements';
+import type { TransferDescription } from '../importDescription.type';
 import type { ImportPlanRow } from '../importPlan.type';
 
 export type ImportRowProps = SvelteHTMLElements['li'] & {
@@ -11,7 +12,11 @@ export type ImportRowProps = SvelteHTMLElements['li'] & {
    */
   compact?: boolean;
   /**
-   * The display name of an updated question's category, added to its meta line; by default the category's external id.
+   * The display name of the row an updated row refers to, added to its meta line; by default that row's external id.
    */
-  categoryName?: string;
+  referenceName?: string;
+  /**
+   * The import.
+   */
+  description: TransferDescription;
 };

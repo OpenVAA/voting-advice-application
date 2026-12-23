@@ -1,7 +1,12 @@
+import { QUESTION_FORMAT } from '@openvaa/app-shared';
 import { describe, expect, it } from 'vitest';
-import { fieldChanges, isUnchanged } from './fieldChanges';
+import * as changes from '#lib/admin/collections/import/fieldChanges.ts';
+import { QUESTION_CHANGE_ORDER } from './planQuestionImport';
 import type { InterchangeQuestion } from '@openvaa/app-shared';
 
+const SHAPE = changes.changeShape(QUESTION_FORMAT, QUESTION_CHANGE_ORDER);
+const fieldChanges = changes.fieldChanges.bind(null, SHAPE);
+const isUnchanged = changes.isUnchanged.bind(null, SHAPE);
 const OPTIONS = { locales: ['fi', 'en', 'sv'], defaultLocale: 'fi' };
 
 function question(fields: Partial<InterchangeQuestion> = {}): InterchangeQuestion {

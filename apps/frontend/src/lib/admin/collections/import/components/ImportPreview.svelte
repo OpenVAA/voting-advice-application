@@ -2,12 +2,12 @@
 
 # Import preview
 
-The body of the question import's preview: what the file would change, row by row, and the confirmation of the answered questions' changes.
+The body of an import's preview: what the file would change, row by row, and the confirmation of the changes that need one.
 
 - The file line names the file, its format and its size; the file's own notices follow it once.
 - The summary band counts what the import would do.
 - The rows are in a region of their own that scrolls and takes focus. In a dialog it gives up height first, down to 10rem, so the summary, the confirmation and the dialog's actions stay in view; it is never taller than its rows. Its sections come in a fixed order — Errors, Needs confirmation, Create, Update, Unchanged — each shown only when it has rows, the Needs confirmation heading in the error colour with a warning icon; a row is in exactly one of them, in file order. Unchanged is an expander, closed by default, and its rows are one line each unless they carry notices.
-- The confirmation checkbox shows only when an answered question's change alters what its answers mean; one tick covers every listed row.
+- The confirmation checkbox shows only when a row needs confirmation; one tick covers every listed row.
 
 ### Properties
 
@@ -15,7 +15,8 @@ The body of the question import's preview: what the file would change, row by ro
 - `read`: the parsed file's name, format and size.
 - `confirmed`: whether the confirmation is ticked. @default false
 - `serverCheckPending`: whether the server check waits for the errors to be fixed. @default false
-- `categoryNames`: the display name of each category by its external id.
+- `referenceNames`: the display names of the rows the plan's rows refer to, by external id.
+- `description`: the import.
 - Any valid attributes of a `<div>` element.
 
 ### Callbacks
@@ -26,6 +27,7 @@ The body of the question import's preview: what the file would change, row by ro
 
 ```tsx
 <ImportPreview
+  {description}
   plan={session.plan}
   read={session.read}
   confirmed={session.confirmed}
@@ -54,7 +56,8 @@ The body of the question import's preview: what the file would change, row by ro
     confirmed = false,
     onConfirm,
     serverCheckPending = false,
-    categoryNames = {},
+    referenceNames = {},
+    description,
     ...restProps
   }: ImportPreviewProps = $props();
 
@@ -75,12 +78,12 @@ The body of the question import's preview: what the file would change, row by ro
   /** The sections shown as lists, in their order; Unchanged follows as a closed disclosure. */
   type ListedSection = 'errors' | 'confirm' | 'create' | 'update';
   const LISTED: ReadonlyArray<ListedSection> = ['errors', 'confirm', 'create', 'update'];
-  const INTROS: Partial<Record<ListedSection, TranslationKey>> = {
+  const intros: Partial<Record<ListedSection, TranslationKey>> = $derived({
     errors: 'adminApp.import.sections.errorsIntro',
-    confirm: 'adminApp.import.sections.confirmIntro'
-  };
+    confirm: description.texts.confirm?.intro
+  });
 
-  const messageContext: ImportMessageContext = $derived({ t, locale: ctx.locale, localeNames });
+  const messageContext: ImportMessageContext = $derived({ t, locale: ctx.locale, localeNames, description });
 
   const sections = $derived.by(() => {
     const grouped: Record<ListedSection | 'unchanged', Array<ImportPlanRow>> = {
@@ -100,8 +103,9 @@ The body of the question import's preview: what the file would change, row by ro
     return grouped;
   });
 
-  function categoryNameOf(row: ImportPlanRow): string | undefined {
-    return row.categoryExternalId ? categoryNames[row.categoryExternalId] : undefined;
+  function referenceNameOf(row: ImportPlanRow): string | undefined {
+    const reference = description.rowReference?.of(row);
+    return reference ? referenceNames[reference] : undefined;
   }
 
   function handleConfirm(event: Event): void {
@@ -124,7 +128,7 @@ The body of the question import's preview: what the file would change, row by ro
     </ul>
   {/if}
 
-  <ImportSummary summary={plan.summary} absentCount={plan.absentCount} {serverCheckPending} />
+  <ImportSummary texts={description.texts} summary={plan.summary} absentCount={plan.absentCount} {serverCheckPending} />
 
   <!-- svelte-warning: accepted — a region that scrolls must take focus so a keyboard user can scroll it (WCAG 2.1.1, axe scrollable-region-focusable). -->
   <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
@@ -140,6 +144,7 @@ The body of the question import's preview: what the file would change, row by ro
     <div class="gap-lg py-md flex flex-col" bind:clientHeight={rowsHeight}>
       {#each LISTED as key (key)}
         {@const rows = sections[key]}
+        {@const intro = intros[key]}
         {#if rows.length}
           <section
             class="gap-sm flex flex-col"
@@ -155,12 +160,12 @@ The body of the question import's preview: what the file would change, row by ro
                 {t(`adminApp.import.sections.${key}`, { count: rows.length })}
               </h4>
             {/if}
-            {#if INTROS[key]}
-              <p class="small-info">{t(INTROS[key])}</p>
+            {#if intro}
+              <p class="small-info">{t(intro)}</p>
             {/if}
             <ul class="gap-md flex flex-col">
               {#each rows as row (row)}
-                <ImportRow {row} categoryName={categoryNameOf(row)} />
+                <ImportRow {row} referenceName={referenceNameOf(row)} {description} />
               {/each}
             </ul>
           </section>
@@ -173,7 +178,7 @@ The body of the question import's preview: what the file would change, row by ro
           data-testid="admin-import-section-unchanged">
           <ul class="gap-md flex flex-col">
             {#each sections.unchanged as row (row)}
-              <ImportRow {row} compact={row.notices.length === 0} categoryName={categoryNameOf(row)} />
+              <ImportRow {row} compact={row.notices.length === 0} referenceName={referenceNameOf(row)} {description} />
             {/each}
           </ul>
         </Expander>
@@ -181,12 +186,12 @@ The body of the question import's preview: what the file would change, row by ro
     </div>
   </div>
 
-  {#if plan.confirmSet.length}
+  {#if plan.confirmSet.length && description.texts.confirm}
     <FormField
       type="checkbox"
       id="{uid}-confirm"
-      label={t('adminApp.import.confirm.label', { count: plan.confirmSet.length })}
-      hint={t('adminApp.import.confirm.hint')}
+      label={t(description.texts.confirm.label, { count: plan.confirmSet.length })}
+      hint={t(description.texts.confirm.hint)}
       checked={confirmed}
       onchange={handleConfirm}
       data-testid="admin-import-confirm" />

@@ -4,21 +4,22 @@
 
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { INTERCHANGE_ERROR_CODES, QUESTION_INTERCHANGE_CLEAR_TOKEN } from '@openvaa/app-shared';
+import { INTERCHANGE_CLEAR_TOKEN, INTERCHANGE_ERROR_CODES } from '@openvaa/app-shared';
 import { describe, expect, it } from 'vitest';
 import {
   changeLabel,
-  commitRefusalKey,
+  commitRefusalKey as refusalKey,
   fileLine,
   issueMessage,
   languageList,
   noticeMessage,
   refusedRowsMessage,
   sourceLocation
-} from './importMessages';
+} from '#lib/admin/collections/import/importMessages.ts';
 import { IMPORT_NOTICE_CODES, IMPORT_PLAN_ISSUE_CODES } from './importPlan.type';
+import { QUESTION_TRANSFER } from './questionTransfer';
 import type { InterchangeIssue } from '@openvaa/app-shared';
-import type { ImportMessageContext } from './importMessages';
+import type { ImportMessageContext } from '#lib/admin/collections/import/importMessages.ts';
 import type { ImportIssue, ImportNotice } from './importPlan.type';
 
 const CATALOGUE = JSON.parse(
@@ -33,7 +34,16 @@ function t(key: string, params?: Record<string, unknown>): string {
   return params ? `${key}${JSON.stringify(params)}` : key;
 }
 
-const CTX: ImportMessageContext = { t, locale: 'en', localeNames: { en: 'English', fi: 'Suomi', sv: 'Svenska' } };
+const CTX: ImportMessageContext = {
+  t,
+  locale: 'en',
+  localeNames: { en: 'English', fi: 'Suomi', sv: 'Svenska' },
+  description: QUESTION_TRANSFER
+};
+
+function commitRefusalKey(type: string): string {
+  return refusalKey(type, QUESTION_TRANSFER.texts);
+}
 
 const I = 'adminApp.import.issues';
 const N = 'adminApp.import.notices';
@@ -145,7 +155,7 @@ describe('issueMessage parameters', () => {
 
   it('gives the clear token as data', () => {
     expect(issueMessage(issue({ code: 'near_clear_token', params: {} }), CTX)).toBe(
-      `${I}.near_clear_token{"token":"${QUESTION_INTERCHANGE_CLEAR_TOKEN}"}`
+      `${I}.near_clear_token{"token":"${INTERCHANGE_CLEAR_TOKEN}"}`
     );
     expect(
       noticeMessage({ code: 'emptyOverStored', params: { ref: { at: 'locale', field: 'info', locale: 'fi' } } }, CTX)
@@ -328,7 +338,6 @@ describe('commitRefusalKey', () => {
   });
 
   it('refuses a reply code it does not know', () => {
-    // @ts-expect-error -- not a commit refusal
     expect(() => commitRefusalKey('nothing')).toThrow();
   });
 });

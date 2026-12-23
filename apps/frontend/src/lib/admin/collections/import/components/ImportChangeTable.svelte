@@ -2,11 +2,11 @@
 
 # Import change table
 
-The field-level changes of one row of the question import's preview.
+The field-level changes of one row of an import's preview.
 
 - A visually hidden caption names the row; each change is one row whose header is the field's label, a localized value one row per locale.
 - An update has the columns Field, Now and After import; a create has Field and Value and lists every value it sets.
-- Text is shown verbatim and keeps its line breaks, a localized text marked with its language; numbers are written in the UI locale; booleans as Yes and No, and the status as Draft or Visible to voters; lists and objects as code.
+- Text is shown verbatim and keeps its line breaks, a localized text marked with its language; numbers are written in the UI locale; booleans as Yes and No, and a value the description names, such as a status, by its name; lists and objects as code.
 - An empty stored value and a cleared value are marked in words.
 
 ### Properties
@@ -14,13 +14,14 @@ The field-level changes of one row of the question import's preview.
 - `changes`: the row's changes.
 - `mode`: `create` or `update`.
 - `name`: the row's name, for the caption.
-- `kind`: `category` or `question`, which names the `name` field.
+- `kind`: the row's kind, which its fields are labelled for.
+- `description`: the import.
 - Any valid attributes of a `<table>` element.
 
 ### Usage
 
 ```tsx
-<ImportChangeTable changes={row.changes} mode="update" name="Taxes" kind="question" />
+<ImportChangeTable changes={row.changes} mode="update" name="Taxes" kind="question" {description} />
 ```
 -->
 
@@ -32,7 +33,7 @@ The field-level changes of one row of the question import's preview.
   import type { FieldChange } from '../fieldChanges';
   import type { ImportChangeTableProps } from './ImportChangeTable.type';
 
-  let { changes, mode, name, kind, ...restProps }: ImportChangeTableProps = $props();
+  let { changes, mode, name, kind, description, ...restProps }: ImportChangeTableProps = $props();
 
   // `t` is a stable reference; `locale` is a reactive accessor and is read as `ctx.locale`.
   const ctx = getAppContext();
@@ -47,7 +48,7 @@ The field-level changes of one row of the question import's preview.
 
   /** A field's label. */
   function label(change: FieldChange): string {
-    return changeLabel(change, { t, locale: ctx.locale, localeNames, kind });
+    return changeLabel(change, { t, locale: ctx.locale, localeNames, description, kind });
   }
 
   /** A value with nothing in it. */
@@ -59,8 +60,8 @@ The field-level changes of one row of the question import's preview.
   function shown(change: FieldChange, value: unknown, after: boolean): Shown {
     if (after && change.cleared) return { as: 'marker', text: t('adminApp.import.changes.cleared') };
     if (isEmpty(value)) return { as: 'marker', text: t('adminApp.import.changes.empty') };
-    if (change.ref.at === 'field' && change.ref.field === 'draft' && typeof value === 'boolean')
-      return { as: 'text', text: t(value ? 'adminApp.questions.status.draft' : 'adminApp.questions.status.visible') };
+    const named = description.texts.valueLabel?.(change.ref, value);
+    if (named) return { as: 'text', text: t(named) };
     if (typeof value === 'boolean')
       return { as: 'text', text: t(value ? 'adminApp.import.changes.true' : 'adminApp.import.changes.false') };
     if (typeof value === 'number') return { as: 'text', text: numberFormat.format(value) };

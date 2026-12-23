@@ -27,7 +27,7 @@ import { expectNoAxeViolations } from '#lib/testing/axe.ts';
 import { installResizeObserver } from '#lib/testing/resizeObserver.ts';
 import type { AdminQuestionCategoryRow, AdminQuestionRow } from '@openvaa/app-shared';
 import type { Component } from 'svelte';
-import type * as WriteExportFile from '#lib/admin/questions/import/writeExportFile.ts';
+import type * as WriteExportFile from '#lib/admin/collections/import/writeExportFile.ts';
 import type { QuestionListQuery } from '#lib/admin/questions/listQuery.ts';
 
 function t(key: string, params?: Record<string, unknown>): string {
@@ -88,7 +88,7 @@ vi.mock('$app/forms', () => ({
   }
 }));
 
-vi.mock('#lib/admin/questions/import/writeExportFile.ts', async (importOriginal) => ({
+vi.mock('#lib/admin/collections/import/writeExportFile.ts', async (importOriginal) => ({
   ...(await importOriginal<typeof WriteExportFile>()),
   downloadBlob: mocks.downloadBlob
 }));

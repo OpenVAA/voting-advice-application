@@ -1,23 +1,16 @@
-import { planQuestionImport } from '#lib/admin/questions/import/planQuestionImport.ts';
-import { readImportFile } from '#lib/admin/questions/import/readImportFile.ts';
+import { collectionsOf } from '@openvaa/app-shared';
+import { readImportFile } from './readImportFile';
 import type { InterchangeIssue } from '@openvaa/app-shared';
-import type { ImportCommitRefusal } from '#lib/admin/questions/import/importMessages.ts';
-import type {
-  CheckedReply,
-  ImportedReply,
-  ImportPlan,
-  ImportPlanRow,
-  ImportStoredSnapshot,
-  RefusedRow
-} from '#lib/admin/questions/import/importPlan.type.ts';
-import type { ImportFileRead } from '#lib/admin/questions/import/readImportFile.ts';
 import type { ActionResult } from '$app/forms';
+import type { TransferDescription } from './importDescription.type';
+import type { ImportPlan, ImportPlanRow, RefusedRow } from './importPlan.type';
+import type { ImportFileRead } from './readImportFile';
 
 /**
  * The import dialog's steps as state, apart from the DOM: the file is read and parsed in the browser, a clean parse is checked by the server and planned over its snapshot, the preview's commit is enabled or disabled with a reason, and the commit is one request whose reply becomes the result, a stale banner or a refusal banner. The module posts through the `postAction` it is given and imports no `$app` module.
  */
 
-/** Post a form action of the questions page, answering `null` when the request itself failed. */
+/** Post a form action of the page, answering `null` when the request itself failed. */
 export type ImportPostAction = (action: string, fields: Record<string, string>) => Promise<ActionResult | null>;
 
 /** The step the dialog shows. */
@@ -30,10 +23,10 @@ export type ImportFileError = Exclude<ImportFileRead, { type: 'parsed' }>;
 export type ImportParsedFile = Extract<ImportFileRead, { type: 'parsed' }>;
 
 /** The banner a refused commit shows over the preview. */
-export type ImportBanner = { kind: 'stale'; count: number } | { kind: Exclude<ImportCommitRefusal, 'stale'> };
+export type ImportBanner = { kind: string; count?: number };
 
-/** The counts of a saved import. */
-export type ImportResult = Omit<ImportedReply, 'type'>;
+/** The counts of a saved import: the rows created and updated, and the counts the description's result adds. */
+export type ImportResult = { created: number; updated: number } & Record<string, number>;
 
 /** Why the server check did not answer a snapshot: the request failed, the admin may not import, or stored rows the format cannot carry. */
 export type ImportCheckRefusal =
@@ -45,7 +38,9 @@ export type ImportCommitReason =
 
 /** What a session needs. */
 export type ImportSessionOptions = {
-  /** Posts a form action of the questions page. */
+  /** The import. */
+  description: TransferDescription;
+  /** Posts a form action of the page. */
   postAction: ImportPostAction;
   /** The project's locales, default first. */
   locales: ReadonlyArray<string>;
@@ -55,9 +50,6 @@ export type ImportSessionOptions = {
   onImported?: (result: ImportResult) => void;
 };
 
-/** The collections of an interchange document. */
-const COLLECTIONS = ['question_categories', 'questions'] as const;
-
 /** The step state of one import dialog. */
 export class ImportSession {
   /** The step the dialog shows. */
@@ -66,15 +58,15 @@ export class ImportSession {
   fileError = $state.raw<ImportFileError | null>(null);
   /** The parsed file. */
   read = $state.raw<ImportParsedFile | null>(null);
-  /** The stored rows the server check answered. */
-  stored = $state.raw<ImportStoredSnapshot | null>(null);
+  /** The data the server check answered. */
+  checked = $state.raw<object | null>(null);
   /** The plan the preview shows. */
   plan = $state.raw<ImportPlan | null>(null);
   /** Whether the server check waits for the file's parse errors to be fixed. */
   serverCheckPending = $state(false);
   /** Why the last server check answered no snapshot, or `null`. */
   checkRefusal = $state.raw<ImportCheckRefusal | null>(null);
-  /** Whether the admin ticked the confirmation of the answered questions' changes. */
+  /** Whether the admin ticked the confirmation of the changes that need one. */
   confirmed = $state(false);
   /** The banner of a refused commit. */
   banner = $state.raw<ImportBanner | null>(null);
@@ -97,6 +89,11 @@ export class ImportSession {
   /** Counts the runs, so a reply that answers after a newer run or a reset is dropped. */
   #run = 0;
 
+  /** The names of the format's collections. */
+  get #names(): ReadonlyArray<string> {
+    return Object.keys(this.#options.description.format.collections);
+  }
+
   constructor(options: ImportSessionOptions) {
     this.#options = options;
   }
@@ -109,14 +106,17 @@ export class ImportSession {
     const run = this.#start();
     this.#file = file;
     this.pending = true;
-    const read = await readImportFile(file, { locales: this.#options.locales });
+    const read = await readImportFile(file, {
+      format: this.#options.description.format,
+      locales: this.#options.locales
+    });
     if (run !== this.#run) return;
     if (read.type !== 'parsed') return this.#refuse(read);
-    const fileIssues = read.result.issues.filter((issue) => !itemOf(issue));
+    const fileIssues = read.result.issues.filter((issue) => !itemOf(issue, this.#names));
     if (fileIssues.length) return this.#refuse({ type: 'fileIssues', issues: fileIssues });
     this.read = read;
     if (read.result.issues.length) {
-      this.plan = parseErrorPlan(read);
+      this.plan = parseErrorPlan(read, this.#options.description);
       this.serverCheckPending = true;
       this.pending = false;
       this.step = 'preview';
@@ -126,7 +126,7 @@ export class ImportSession {
   }
 
   /**
-   * Tick or untick the confirmation of the answered questions' changes.
+   * Tick or untick the confirmation of the changes.
    * @param value - Whether it is ticked.
    */
   setConfirmed(value: boolean): void {
@@ -141,7 +141,7 @@ export class ImportSession {
     const run = this.#run;
     this.pending = true;
     this.banner = null;
-    const reply = await this.#options.postAction('commitImport', {
+    const reply = await this.#options.postAction(this.#options.description.actions.commit, {
       payload: JSON.stringify({
         patch: read.result.patch,
         versions: plan.commit.versions,
@@ -150,9 +150,9 @@ export class ImportSession {
     });
     if (run !== this.#run) return;
     this.pending = false;
-    const result = importedOf(reply);
+    const result = importedOf(reply, this.#options.description);
     if (!result) {
-      this.banner = bannerOf(reply);
+      this.banner = bannerOf(reply, this.#options.description);
       return;
     }
     this.result = result;
@@ -178,7 +178,7 @@ export class ImportSession {
     this.#run += 1;
     this.read = null;
     this.fileError = null;
-    this.stored = null;
+    this.checked = null;
     this.plan = null;
     this.serverCheckPending = false;
     this.checkRefusal = null;
@@ -202,7 +202,7 @@ export class ImportSession {
     this.step = 'checking';
     this.checkRefusal = null;
     this.pending = true;
-    const reply = await this.#options.postAction('checkImport', {
+    const reply = await this.#options.postAction(this.#options.description.actions.check, {
       payload: JSON.stringify({ patch: read.result.patch })
     });
     if (run !== this.#run) return;
@@ -212,12 +212,10 @@ export class ImportSession {
       this.checkRefusal = checkRefusalOf(reply);
       return;
     }
-    this.stored = checked.stored;
-    this.plan = planQuestionImport({
+    this.checked = checked;
+    this.plan = this.#options.description.plan({
       patch: read.result.patch,
-      stored: checked.stored,
-      counts: checked.counts,
-      answersFit: checked.answersFit,
+      checked,
       locales: this.#options.locales,
       defaultLocale: this.#options.defaultLocale
     });
@@ -235,11 +233,11 @@ export function createImportSession(options: ImportSessionOptions): ImportSessio
   return new ImportSession(options);
 }
 
-/** The reply of a successful check, or `null` for any other reply. */
-function checkedOf(reply: ActionResult | null): CheckedReply | null {
+/** The data of a successful check, or `null` for any other reply. */
+function checkedOf(reply: ActionResult | null): object | null {
   if (reply?.type !== 'success' || reply.data?.type !== 'checked') return null;
-  const { stored, counts, answersFit } = reply.data;
-  return { type: 'checked', stored, counts, answersFit };
+  const { type: _type, ...checked } = reply.data;
+  return checked;
 }
 
 /** Why a check answered no snapshot, chosen by the reply's type and status alone. */
@@ -252,25 +250,26 @@ function checkRefusalOf(reply: ActionResult | null): ImportCheckRefusal {
 }
 
 /** The counts of a saved commit, or `null` for any other reply. */
-function importedOf(reply: ActionResult | null): ImportResult | null {
+function importedOf(reply: ActionResult | null, { texts }: TransferDescription): ImportResult | null {
   if (reply?.type !== 'success' || reply.data?.type !== 'imported') return null;
-  const { created, updated, autoCategories, drafts } = reply.data;
-  return { created, updated, autoCategories, drafts };
+  const { created, updated } = reply.data;
+  const added = Object.keys(texts.result ?? {}).map((key) => [key, reply.data?.[key]]);
+  return { created, updated, ...Object.fromEntries(added) };
 }
 
 /**
  * The banner of a refused commit, chosen by the reply's type and status alone. A plan the server finds errors in or nothing to commit for means the stored rows moved, worded as the database's refusal and as stale.
  */
-function bannerOf(reply: ActionResult | null): ImportBanner {
+function bannerOf(reply: ActionResult | null, { texts }: TransferDescription): ImportBanner {
   if (reply?.type !== 'failure') return { kind: 'failed' };
   if (reply.status === 403) return { kind: 'forbidden' };
-  switch (reply.data?.type) {
+  const type: unknown = reply.data?.type;
+  if (typeof type === 'string' && Object.hasOwn(texts.refusals ?? {}, type)) return { kind: type };
+  switch (type) {
     case 'stale':
-      return { kind: 'stale', count: Number(reply.data.count) || 0 };
+      return { kind: 'stale', count: Number(reply.data?.count) || 0 };
     case 'nothing':
       return { kind: 'stale', count: 0 };
-    case 'refusedAnswers':
-      return { kind: 'refusedAnswers' };
     case 'refusedInvalid':
     case 'invalid':
     case 'refusedRows':
@@ -282,11 +281,12 @@ function bannerOf(reply: ActionResult | null): ImportBanner {
 
 /** The item of the file an issue concerns: its collection and position, or its table row; `null` for an issue of the file as a whole. */
 function itemOf(
-  issue: InterchangeIssue
-): { collection?: (typeof COLLECTIONS)[number]; position?: number; row?: number } | null {
+  issue: InterchangeIssue,
+  names: ReadonlyArray<string>
+): { collection?: string; position?: number; row?: number } | null {
   const [collection, position] = issue.path;
-  if ((COLLECTIONS as ReadonlyArray<unknown>).includes(collection) && typeof position === 'number')
-    return { collection: collection as (typeof COLLECTIONS)[number], position, row: issue.row };
+  if (typeof collection === 'string' && names.includes(collection) && typeof position === 'number')
+    return { collection, position, row: issue.row };
   if (issue.row !== undefined) return { row: issue.row };
   return null;
 }
@@ -294,17 +294,20 @@ function itemOf(
 /**
  * The plan of a file whose parse refused some items: one error row per refused item, in file order, with its issues; the file's notices; no commit. The rows the parse accepted are planned only once the server check runs.
  */
-function parseErrorPlan(read: ImportParsedFile): ImportPlan {
+function parseErrorPlan(read: ImportParsedFile, { format, texts }: TransferDescription): ImportPlan {
+  const collections = new Map(collectionsOf(format));
+  const names = [...collections.keys()];
+  const defaultKind = collections.get(names.at(-1)!)!.kind;
   const rows = new Map<string, ImportPlanRow & { order: [number, number] }>();
   for (const issue of read.result.issues) {
-    const item = itemOf(issue);
+    const item = itemOf(issue, names);
     if (!item) continue;
     const key = item.row !== undefined ? `row:${item.row}` : `${item.collection}:${item.position}`;
     let row = rows.get(key);
     if (!row) {
       const externalId = issue.params?.external_id;
       row = {
-        kind: item.collection === 'question_categories' ? 'category' : 'question',
+        kind: (item.collection && collections.get(item.collection)?.kind) ?? defaultKind,
         externalId: typeof externalId === 'string' ? externalId : '',
         source: { row: item.row, position: item.position ?? 0, columns: {}, empty: [] },
         outcome: 'error',
@@ -312,7 +315,7 @@ function parseErrorPlan(read: ImportParsedFile): ImportPlan {
         issues: [],
         notices: [],
         names: {},
-        order: [item.row ?? COLLECTIONS.indexOf(item.collection!), item.position ?? 0]
+        order: [item.row ?? names.indexOf(item.collection!), item.position ?? 0]
       };
       rows.set(key, row);
     }
@@ -334,8 +337,8 @@ function parseErrorPlan(read: ImportParsedFile): ImportPlan {
       confirm: 0,
       unchanged: 0,
       errors: ordered.length,
-      autoCategories: 0,
-      notices: fileNotices.length
+      notices: fileNotices.length,
+      ...Object.fromEntries(Object.keys(texts.summary ?? {}).map((key) => [key, 0]))
     },
     confirmSet: [],
     commit: null

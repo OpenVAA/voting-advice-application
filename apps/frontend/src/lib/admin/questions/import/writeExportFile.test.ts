@@ -2,12 +2,19 @@
  * Writing an export file in the browser: its name, its content in either format, and the download.
  */
 
-import { readCsv } from '@openvaa/app-shared';
+import { QUESTION_FORMAT, readCsv } from '@openvaa/app-shared';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import * as exportFile from '#lib/admin/collections/import/writeExportFile.ts';
+import { readXlsxRows, XLSX_MIME_TYPE } from '#lib/admin/collections/import/xlsx.ts';
 import { allQuestionTypesDocument } from './fixtures/storedSnapshot';
-import { downloadBlob, exportBlob, exportFileName } from './writeExportFile';
-import { readXlsxRows, XLSX_MIME_TYPE } from './xlsx';
 import type { QuestionInterchange } from '@openvaa/app-shared';
+
+const { downloadBlob } = exportFile;
+const exportBlob = exportFile.exportBlob.bind(null, QUESTION_FORMAT);
+
+function exportFileName(project: string | null, ext: 'json' | 'csv' | 'xlsx', now: Date, timeZone?: string): string {
+  return exportFile.exportFileName(project, 'questions', ext, now, timeZone);
+}
 
 const NOW = new Date('2026-12-15T23:30:00Z');
 

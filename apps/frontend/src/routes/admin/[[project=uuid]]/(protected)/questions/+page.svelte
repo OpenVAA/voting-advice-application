@@ -58,9 +58,9 @@ The project's question categories in stored order, each with its questions, thei
   import { goto, refreshAll } from '$app/navigation';
   import { page } from '$app/state';
   import type { AdminQuestionCategoryRow, AdminQuestionRow } from '@openvaa/app-shared';
+  import type { ImportResult } from '#lib/admin/collections/import/importSession.svelte.ts';
   import type { FilterField } from '#lib/admin/components/filterBar/index.ts';
   import type { ExportOutcome } from '#lib/admin/questions/import/components/index.ts';
-  import type { ImportResult } from '#lib/admin/questions/import/importSession.svelte.ts';
   import type { QuestionListQuery, QuestionListStatus } from '#lib/admin/questions/listQuery.ts';
   import type { ReadinessReason } from '#lib/admin/questions/readiness.ts';
   import type { AnswerTotal } from '#lib/api/adminWriter.ts';

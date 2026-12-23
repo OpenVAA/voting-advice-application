@@ -4,9 +4,16 @@
 
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { QUESTION_FORMAT } from '@openvaa/app-shared';
 import { describe, expect, it } from 'vitest';
-import { MAX_IMPORT_BYTES, MAX_IMPORT_ROWS, readImportFile } from './readImportFile';
-import { writeXlsxBlob, XLSX_MIME_TYPE } from './xlsx';
+import {
+  MAX_IMPORT_BYTES,
+  MAX_IMPORT_ROWS,
+  readImportFile as readFile
+} from '#lib/admin/collections/import/readImportFile.ts';
+import { writeXlsxBlob, XLSX_MIME_TYPE } from '#lib/admin/collections/import/xlsx.ts';
+import type { QuestionImportPatch } from '@openvaa/app-shared';
+import type { ImportFileRead } from '#lib/admin/collections/import/readImportFile.ts';
 
 const FIXTURES = join(
   __dirname,
@@ -20,6 +27,14 @@ const FIXTURES = join(
   'packages/app-shared/src/data/interchange/fixtures'
 );
 const LOCALES = ['en', 'fi'];
+
+type QuestionFileRead =
+  | Exclude<ImportFileRead, { type: 'parsed' }>
+  | (Extract<ImportFileRead, { type: 'parsed' }> & { result: { patch: QuestionImportPatch } });
+
+function readImportFile(file: File | undefined, { locales }: { locales: Array<string> }) {
+  return readFile(file, { format: QUESTION_FORMAT, locales }) as Promise<QuestionFileRead>;
+}
 
 function file(content: BlobPart | Array<BlobPart>, name: string, type = ''): File {
   return new File(Array.isArray(content) ? content : [content], name, { type });

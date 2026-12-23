@@ -15,7 +15,7 @@ import type {
   ImportSource,
   QuestionImportPatch,
   QuestionPatch,
-  QuestionTableExpansion
+  TableExpansion
 } from '@openvaa/app-shared';
 import type { ImportStoredSnapshot, PlanQuestionImportInput } from './importPlan.type';
 
@@ -58,7 +58,7 @@ function patchOf(
   return { format_version: 1, categories, questions, notices };
 }
 
-function csvPatch(doc: ReturnType<typeof fixture>['exported'], expansion: QuestionTableExpansion): QuestionImportPatch {
+function csvPatch(doc: ReturnType<typeof fixture>['exported'], expansion: TableExpansion): QuestionImportPatch {
   const read = readCsv(writeCsv(flattenQuestionTable(doc, { locales: LOCALES, expansion })));
   if (!read.success) throw new Error(read.code);
   const parsed = parseQuestionImportTable(read.rows, { locales: LOCALES, delimiter: read.delimiter });

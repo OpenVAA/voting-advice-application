@@ -21,9 +21,9 @@ import {
   renameFirst,
   unknownElection
 } from '../fixtures/importFiles';
+import type { ImportPostAction } from '#lib/admin/collections/import/importSession.svelte.ts';
 import type { ActionResult } from '$app/forms';
 import type { EditableDocument } from '../fixtures/importFiles';
-import type { ImportPostAction } from '../importSession.svelte';
 import type { ImportDialogProps } from './ImportDialog.type';
 
 function t(key: string, params?: Record<string, unknown>): string {

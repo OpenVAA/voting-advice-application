@@ -1,6 +1,19 @@
-import { decodeUtf8Text, parseQuestionImportJson, parseQuestionImportTable, readCsv } from '@openvaa/app-shared';
+import {
+  collectionsOf,
+  decodeUtf8Text,
+  isPlainObject,
+  parseImportJson,
+  parseImportTable,
+  readCsv
+} from '@openvaa/app-shared';
 import { readXlsxRows, XLSX_MIME_TYPE } from './xlsx';
-import type { CsvDelimiter, InterchangeIssue, QuestionImportParseResult } from '@openvaa/app-shared';
+import type {
+  CsvDelimiter,
+  ImportParseResult,
+  ImportPatch,
+  InterchangeFormat,
+  InterchangeIssue
+} from '@openvaa/app-shared';
 import type { TranslationKey } from '#types/index.ts';
 
 /**
@@ -45,11 +58,13 @@ export type ImportFileRead =
       version?: number;
       separator?: ImportSeparator;
       rows: number;
-      result: Extract<QuestionImportParseResult, { success: true }>;
+      result: Extract<ImportParseResult<ImportPatch>, { success: true }>;
     };
 
 /** What a read needs besides the file. */
 export type ReadImportFileOptions = {
+  /** The format the file is read as. */
+  format: InterchangeFormat;
   /** The locales the project serves. */
   locales: ReadonlyArray<string>;
 };
@@ -65,19 +80,19 @@ const SEPARATORS: Readonly<Record<CsvDelimiter, ImportSeparator>> = {
  *
  * In order: a missing file, a type other than JSON, CSV or XLSX (by extension, or by MIME type when the name has no known extension), a file over {@link MAX_IMPORT_BYTES} and an empty file are refused with a `file.*` key; then the bytes are decoded (`not_utf8`, `unclosed_quote`, `not_an_object` for text that is not JSON, `unsupported_format` for bytes that are no workbook and `invalid_value` for a date cell of a workbook answer file issues; a workbook's cells are read as text, untrimmed); a file of more than {@link MAX_IMPORT_ROWS} data rows is refused; and the content is parsed into a patch, whose document-level refusal answers file issues.
  * @param file - The chosen file, or `undefined` when none is chosen.
- * @param options - The project's locales.
+ * @param options - The format and the project's locales.
  * @returns The refusal, the file issues, or the parsed patch with the facts of the file line.
  */
 export async function readImportFile(file: File | undefined, options: ReadImportFileOptions): Promise<ImportFileRead> {
   if (!file) return { type: 'refused', key: 'adminApp.import.file.missing' };
-  const format = formatOf(file);
-  if (!format) return { type: 'refused', key: 'adminApp.import.file.wrongType' };
+  const fileFormat = formatOf(file);
+  if (!fileFormat) return { type: 'refused', key: 'adminApp.import.file.wrongType' };
   if (file.size > MAX_IMPORT_BYTES)
     return { type: 'refused', key: 'adminApp.import.file.tooLarge', params: { maxMb: MAX_IMPORT_BYTES / 1024 / 1024 } };
   const bytes = new Uint8Array(await file.arrayBuffer());
   if (bytes.length === 0) return empty();
-  if (format === 'xlsx') return readWorkbook(file.name, bytes, options);
-  return format === 'csv' ? readTable(file.name, bytes, options) : readJson(file.name, bytes, options);
+  if (fileFormat === 'xlsx') return readWorkbook(file.name, bytes, options);
+  return fileFormat === 'csv' ? readTable(file.name, bytes, options) : readJson(file.name, bytes, options);
 }
 
 /** The format of a file: by its extension, else by its MIME type; `undefined` for any other file. */
@@ -104,14 +119,14 @@ function fileIssues(issues: Array<InterchangeIssue>): ImportFileRead {
 }
 
 /** Read a CSV file. */
-function readTable(fileName: string, bytes: Uint8Array, { locales }: ReadImportFileOptions): ImportFileRead {
+function readTable(fileName: string, bytes: Uint8Array, { format, locales }: ReadImportFileOptions): ImportFileRead {
   const read = readCsv(bytes);
   if (!read.success) return fileIssues([{ code: read.code, path: [] }]);
   const rows = read.rows.filter((row) => row.some((cell) => cell.trim() !== ''));
   if (rows.length === 0) return empty();
   const dataRows = rows.length - 1;
   if (dataRows > MAX_IMPORT_ROWS) return tooManyRows();
-  const result = parseQuestionImportTable(rows, { locales, delimiter: read.delimiter });
+  const result = parseImportTable(format, rows, { locales, delimiter: read.delimiter });
   if (!result.success) return fileIssues(result.issues);
   return { type: 'parsed', fileName, format: 'csv', separator: SEPARATORS[read.delimiter], rows: dataRows, result };
 }
@@ -120,19 +135,19 @@ function readTable(fileName: string, bytes: Uint8Array, { locales }: ReadImportF
 async function readWorkbook(
   fileName: string,
   bytes: Uint8Array<ArrayBuffer>,
-  { locales }: ReadImportFileOptions
+  { format, locales }: ReadImportFileOptions
 ): Promise<ImportFileRead> {
   const read = await readXlsxRows(new Blob([bytes]));
   if (!read.success) return fileIssues(read.issues);
   if (read.header.length === 0) return empty();
   if (read.rows.length > MAX_IMPORT_ROWS) return tooManyRows();
-  const result = parseQuestionImportTable([read.header, ...read.rows], { locales });
+  const result = parseImportTable(format, [read.header, ...read.rows], { locales });
   if (!result.success) return fileIssues(result.issues);
   return { type: 'parsed', fileName, format: 'xlsx', rows: read.rows.length, result };
 }
 
 /** Read a JSON file. */
-function readJson(fileName: string, bytes: Uint8Array, { locales }: ReadImportFileOptions): ImportFileRead {
+function readJson(fileName: string, bytes: Uint8Array, { format, locales }: ReadImportFileOptions): ImportFileRead {
   const text = decodeUtf8Text(bytes);
   if (text === undefined) return fileIssues([{ code: 'not_utf8', path: [] }]);
   if (text.trim() === '') return empty();
@@ -142,19 +157,18 @@ function readJson(fileName: string, bytes: Uint8Array, { locales }: ReadImportFi
   } catch {
     return fileIssues([{ code: 'not_an_object', path: [] }]);
   }
-  const items = itemCount(input);
+  const items = itemCount(format, input);
   if (items > MAX_IMPORT_ROWS) return tooManyRows();
-  const result = parseQuestionImportJson(input, { locales });
+  const result = parseImportJson(format, input, { locales });
   if (!result.success) return fileIssues(result.issues);
   return { type: 'parsed', fileName, format: 'json', version: result.patch.format_version, rows: items, result };
 }
 
-/** The number of items in a JSON file's two collections, counting only lists. */
-function itemCount(input: unknown): number {
-  if (typeof input !== 'object' || input === null) return 0;
-  const { question_categories, questions } = input as Record<string, unknown>;
-  return (
-    (Array.isArray(question_categories) ? question_categories.length : 0) +
-    (Array.isArray(questions) ? questions.length : 0)
-  );
+/** The number of items in a JSON file's collections, counting only lists. */
+function itemCount(format: InterchangeFormat, input: unknown): number {
+  if (!isPlainObject(input)) return 0;
+  return collectionsOf(format).reduce((sum, [name]) => {
+    const items = input[name];
+    return sum + (Array.isArray(items) ? items.length : 0);
+  }, 0);
 }

@@ -1,4 +1,5 @@
 import type { SvelteHTMLElements } from 'svelte/elements';
+import type { TransferDescription } from '../importDescription.type';
 import type { ImportPlan } from '../importPlan.type';
 import type { ImportParsedFile } from '../importSession.svelte';
 
@@ -15,7 +16,7 @@ export type ImportPreviewProps = SvelteHTMLElements['div'] & {
    */
   read: ImportPreviewFile;
   /**
-   * Whether the confirmation of the answered questions' changes is ticked. @default false
+   * Whether the confirmation is ticked. @default false
    */
   confirmed?: boolean;
   /**
@@ -23,11 +24,15 @@ export type ImportPreviewProps = SvelteHTMLElements['div'] & {
    */
   onConfirm?: (checked: boolean) => void;
   /**
-   * Whether the file is compared with the stored questions only once its errors are fixed. @default false
+   * Whether the file is compared with the stored rows only once its errors are fixed. @default false
    */
   serverCheckPending?: boolean;
   /**
-   * The display name of each category by its external id, for an updated question's meta line.
+   * The display names of the rows the plan's rows refer to, by external id, for an updated row's meta line.
    */
-  categoryNames?: Readonly<Record<string, string>>;
+  referenceNames?: Readonly<Record<string, string>>;
+  /**
+   * The import.
+   */
+  description: TransferDescription;
 };

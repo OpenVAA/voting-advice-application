@@ -5,14 +5,14 @@
 import { flattenQuestionTable } from '@openvaa/app-shared';
 import { flushSync, mount, tick, unmount } from 'svelte';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { exportFileName } from '#lib/admin/collections/import/writeExportFile.ts';
+import { readXlsxRows, XLSX_MIME_TYPE } from '#lib/admin/collections/import/xlsx.ts';
 import { polyfillDialogs } from '#lib/components/modal/dialogPlatform.testUtils.ts';
 import { expectNoAxeViolations } from '#lib/testing/axe.ts';
 import { failureReply, IMPORT_LOCALES, importFixture } from '../fixtures/importFiles';
-import { exportFileName } from '../writeExportFile';
-import { readXlsxRows, XLSX_MIME_TYPE } from '../xlsx';
+import type { ImportPostAction } from '#lib/admin/collections/import/importSession.svelte.ts';
+import type * as WriteExportFile from '#lib/admin/collections/import/writeExportFile.ts';
 import type { ActionResult } from '$app/forms';
-import type { ImportPostAction } from '../importSession.svelte';
-import type * as WriteExportFile from '../writeExportFile';
 import type { ExportDialogProps } from './ExportDialog.type';
 
 function t(key: string, params?: Record<string, unknown>): string {
@@ -39,7 +39,7 @@ vi.mock('#lib/contexts/component/index.ts', () => ({
   getComponentContext: () => ({ t, darkMode: false })
 }));
 
-vi.mock('../writeExportFile', async (importOriginal) => {
+vi.mock('#lib/admin/collections/import/writeExportFile.ts', async (importOriginal) => {
   const original = await importOriginal<typeof WriteExportFile>();
   return {
     ...original,
@@ -243,7 +243,7 @@ describe('ExportDialog', () => {
     await download(target);
     await vi.waitFor(() => expect(mocks.downloadBlob).toHaveBeenCalledTimes(1));
     await settle();
-    const fileName = exportFileName(PROJECT, 'xlsx', NOW);
+    const fileName = exportFileName(PROJECT, 'questions', 'xlsx', NOW);
     const [blob, name] = mocks.downloadBlob.mock.calls[0] as [Blob, string];
     expect(name).toBe(fileName);
     expect(blob.type).toBe(XLSX_MIME_TYPE);
@@ -276,7 +276,7 @@ describe('ExportDialog', () => {
     const { target, onExported, opener } = await open();
     await choose(target, 'csv');
     await download(target);
-    const fileName = exportFileName(PROJECT, 'csv', NOW);
+    const fileName = exportFileName(PROJECT, 'questions', 'csv', NOW);
     expect(mocks.downloadBlob).toHaveBeenCalledTimes(1);
     const [blob, name] = mocks.downloadBlob.mock.calls[0] as [Blob, string];
     expect(name).toBe(fileName);
@@ -292,7 +292,7 @@ describe('ExportDialog', () => {
     await choose(target, 'json');
     await download(target);
     const [blob, name] = mocks.downloadBlob.mock.calls[0] as [Blob, string];
-    expect(name).toBe(exportFileName(PROJECT, 'json', NOW));
+    expect(name).toBe(exportFileName(PROJECT, 'questions', 'json', NOW));
     expect(blob.type).toBe('application/json');
     expect(mocks.track.mock.calls).toEqual([['adminQuestions_exported', { format: 'json' }]]);
   });

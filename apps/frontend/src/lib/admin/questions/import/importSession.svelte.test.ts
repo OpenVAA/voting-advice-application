@@ -3,6 +3,7 @@
  */
 
 import { describe, expect, it, vi } from 'vitest';
+import { createImportSession } from '#lib/admin/collections/import/importSession.svelte.ts';
 import {
   addQuestion,
   ANSWERED_QUESTION,
@@ -18,9 +19,9 @@ import {
   unknownElection,
   unknownType
 } from './fixtures/importFiles';
-import { createImportSession } from './importSession.svelte';
+import { QUESTION_TRANSFER } from './questionTransfer';
+import type { ImportPostAction } from '#lib/admin/collections/import/importSession.svelte.ts';
 import type { ActionResult } from '$app/forms';
-import type { ImportPostAction } from './importSession.svelte';
 
 type Reply = ActionResult | null;
 
@@ -31,7 +32,13 @@ function fakePost(...replies: Array<Reply>) {
 }
 
 function session(post: ReturnType<typeof fakePost>, onImported = vi.fn()) {
-  return createImportSession({ postAction: post, locales: IMPORT_LOCALES, defaultLocale: 'en', onImported });
+  return createImportSession({
+    description: QUESTION_TRANSFER,
+    postAction: post,
+    locales: IMPORT_LOCALES,
+    defaultLocale: 'en',
+    onImported
+  });
 }
 
 function payloadOf(post: ReturnType<typeof fakePost>, call: number): Record<string, unknown> {
@@ -110,7 +117,7 @@ describe('createImportSession: choosing a file', () => {
     expect(s.step).toBe('preview');
     expect(s.pending).toBe(false);
     expect(s.serverCheckPending).toBe(false);
-    expect(s.stored).toEqual(fixture.snapshot);
+    expect(s.checked).toMatchObject({ stored: fixture.snapshot });
     expect(s.plan?.summary).toMatchObject({ update: 1, errors: 0 });
     expect(
       s.plan?.rows.find(({ externalId }) => externalId === fixture.exported.questions[0].external_id)?.outcome

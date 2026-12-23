@@ -5,7 +5,8 @@
 import { flushSync, mount, unmount } from 'svelte';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { expectNoAxeViolations } from '#lib/testing/axe.ts';
-import type { ImportSummaryProps } from './ImportSummary.type';
+import { QUESTION_TRANSFER_TEXTS } from '../questionTransfer';
+import type { ImportSummaryProps } from '#lib/admin/collections/import/components/ImportSummary.type.ts';
 
 function t(key: string, params?: Record<string, unknown>): string {
   return params ? `${key}${JSON.stringify(params)}` : key;
@@ -24,7 +25,7 @@ vi.mock('#lib/contexts/component/index.ts', () => ({
   getComponentContext: () => ({ t, darkMode: false })
 }));
 
-const { default: ImportSummary } = await import('./ImportSummary.svelte');
+const { default: ImportSummary } = await import('#lib/admin/collections/import/components/ImportSummary.svelte');
 
 let teardown: Array<() => void> = [];
 
@@ -33,10 +34,10 @@ afterEach(() => {
   teardown = [];
 });
 
-function render(props: ImportSummaryProps): HTMLElement {
+function render(props: Omit<ImportSummaryProps, 'texts'>): HTMLElement {
   const target = document.createElement('div');
   document.body.append(target);
-  const component = mount(ImportSummary, { target, props });
+  const component = mount(ImportSummary, { target, props: { ...props, texts: QUESTION_TRANSFER_TEXTS } });
   flushSync();
   teardown.push(() => {
     unmount(component);

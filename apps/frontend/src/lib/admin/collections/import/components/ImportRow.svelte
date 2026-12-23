@@ -2,12 +2,12 @@
 
 # Import row
 
-One row of the question import's preview, as a card in a list.
+One row of an import's preview, as a card in a list.
 
 - The title is the file's name in the UI locale as the project's locales resolve it, else its text in any locale, else the stored name likewise, else the external id, else, for an item the parse refused before its external id was read, its place in the file. A title that is a name is marked with the language it is in.
-- The meta line names the row's kind, its external id and where it is in the file: its row in a table file, its item and collection in a JSON file. An updated question adds its category. A category the import creates has no place in the file.
+- The meta line names the row's kind, its external id and where it is in the file: its row in a table file, its item and collection in a JSON file. An updated row adds the row it refers to, where the description names one, such as a question's category. A row the import creates by itself has no place in the file.
 - Each error has a warning icon and a visually hidden "Error:" prefix, each notice an info icon and a visually hidden "Notice:" prefix, so neither is told by colour alone.
-- A row whose changes alter what a question's stored answers mean shows the answer counts and those changes, worded as the question editor's confirmation words them.
+- A row that needs confirmation shows what it is about, with the description's row details.
 - A created or updated row shows its changes in a table.
 - The compact variant shows the title and the meta line only, without the card.
 
@@ -15,20 +15,20 @@ One row of the question import's preview, as a card in a list.
 
 - `row`: the plan row.
 - `compact`: whether to show the title and the meta line only. @default false
-- `categoryName`: the display name of an updated question's category; by default its external id.
+- `referenceName`: the display name of the row an updated row refers to; by default its external id.
+- `description`: the import.
 - Any valid attributes of an `<li>` element.
 
 ### Usage
 
 ```tsx
 <ul>
-  <ImportRow row={plan.rows[0]} categoryName="Economy" />
+  <ImportRow row={plan.rows[0]} {description} />
 </ul>
 ```
 -->
 
 <script lang="ts">
-  import { SemanticChanges } from '#lib/admin/questions/components/index.ts';
   import { projectLocaleNames } from '#lib/admin/utils/localeNames.ts';
   import { Icon } from '#lib/components/icon/index.ts';
   import { getAppContext } from '#lib/contexts/app/index.ts';
@@ -38,12 +38,10 @@ One row of the question import's preview, as a card in a list.
   import ImportChangeTable from './ImportChangeTable.svelte';
   import { issueMessage, noticeMessage, sourceLocation } from '../importMessages';
   import type { LocalizedString } from '@openvaa/app-shared';
-  import type { TranslationKey } from '#types/index.ts';
   import type { ImportMessageContext } from '../importMessages';
-  import type { ImportPlanRowKind } from '../importPlan.type';
   import type { ImportRowProps } from './ImportRow.type';
 
-  let { row, compact = false, categoryName, ...restProps }: ImportRowProps = $props();
+  let { row, compact = false, referenceName, description, ...restProps }: ImportRowProps = $props();
 
   // `t` is a stable reference; `locale` is a reactive accessor and is read as `ctx.locale`.
   const ctx = getAppContext();
@@ -53,22 +51,17 @@ One row of the question import's preview, as a card in a list.
 
   const SEPARATOR = ' · ';
 
-  const KIND_KEYS: Readonly<Record<ImportPlanRowKind, TranslationKey>> = {
-    question: 'adminApp.import.row.kindQuestion',
-    category: 'adminApp.import.row.kindCategory',
-    autoCategory: 'adminApp.import.row.kindAutoCategory'
-  };
-
-  const itemKind = $derived(row.kind === 'question' ? 'question' : 'category');
+  const kindName = $derived(t(description.texts.kinds[row.kind].name));
 
   const messageContext: ImportMessageContext = $derived({
     t,
     locale: ctx.locale,
     localeNames,
-    kind: itemKind
+    description,
+    kind: row.kind
   });
 
-  const location = $derived(row.source ? sourceLocation(row.source, itemKind, messageContext) : undefined);
+  const location = $derived(row.source ? sourceLocation(row.source, row.kind, messageContext) : undefined);
 
   /** The row's title; `lang` names its language when it is a localized name. */
   type Title = { text: string; lang?: string };
@@ -87,21 +80,21 @@ One row of the question import's preview, as a card in a list.
   }
 
   const title: Title = $derived(
-    nameText(row.names.file) ??
-      nameText(row.names.stored) ?? { text: row.externalId || location || t(KIND_KEYS[row.kind]) }
+    nameText(row.names.file) ?? nameText(row.names.stored) ?? { text: row.externalId || location || kindName }
   );
 
   const meta = $derived.by(() => {
-    const kind = t(KIND_KEYS[row.kind]);
     const base =
       location === undefined
-        ? [kind, row.externalId].join(SEPARATOR)
+        ? [kindName, row.externalId].join(SEPARATOR)
         : row.externalId
-          ? t('adminApp.import.row.meta', { kind, externalId: row.externalId, location })
-          : [kind, location].join(SEPARATOR);
-    const category = categoryName ?? row.categoryExternalId;
-    if (row.kind !== 'question' || row.outcome !== 'update' || !category) return base;
-    return [base, t('adminApp.import.row.inCategory', { category })].join(SEPARATOR);
+          ? t('adminApp.import.row.meta', { kind: kindName, externalId: row.externalId, location })
+          : [kindName, location].join(SEPARATOR);
+    const { rowReference } = description;
+    const reference = rowReference?.of(row);
+    if (!rowReference || !reference || row.outcome !== 'update') return base;
+    const { key, params } = rowReference.text(referenceName ?? reference);
+    return [base, t(key, params)].join(SEPARATOR);
   });
 
   const changesMode = $derived(row.outcome === 'create' ? 'create' : row.outcome === 'update' ? 'update' : undefined);
@@ -148,11 +141,11 @@ One row of the question import's preview, as a card in a list.
         {/each}
       </ul>
     {/if}
-    {#if row.confirm}
-      <SemanticChanges changes={row.confirm.changes} counts={row.confirm.counts} data-testid="admin-import-semantic" />
+    {#if row.confirm && description.RowDetails}
+      <description.RowDetails {row} />
     {/if}
     {#if changesMode && row.changes.length}
-      <ImportChangeTable changes={row.changes} mode={changesMode} name={title.text} kind={itemKind} />
+      <ImportChangeTable changes={row.changes} mode={changesMode} name={title.text} kind={row.kind} {description} />
     {/if}
   </li>
 {/if}

@@ -1,23 +1,13 @@
 <!--@component
 
-# Export dialog
+# Question export dialog
 
-The dialog that exports every category and question of the project as one file, built in the browser and saved through its download.
-
-- The export is read from the server when the dialog opens, so the number of images the file leaves out shows before the download.
-- Stored text in languages the project does not serve is left out of the file; those languages are named in an info notice before the download.
-- The scope sentence states that the file holds the whole project, drafts included, whatever the list's filters show.
-- The format is chosen with radios, Excel (XLSX) first and chosen; the Columns select shows for XLSX and CSV.
-- Download file builds the file, starts the download, reports the outcome and closes the dialog, focus returning to the opener. While the file is built (an XLSX export loads its writer then) the dialog holds open with Download loading.
-- A failed read or a stored row the format cannot carry is shown in the dialog's error banner, and nothing is downloaded; Download file reads the export again.
-- The dialog never navigates, so no View Transition runs while it is open.
+The dialog that exports every category and question of the project as one file: the shared `ExportDialog` over the question description.
 
 ### Properties
 
-- `postAction`: posts a form action of the questions page.
-- `locales`: the project's locales, default first.
+- The properties of the shared `ExportDialog`, apart from `description`.
 - `counts`: the project's numbers of categories and questions.
-- Any valid attributes of the `AdminDialog`, `data-testid` included.
 
 ### Callbacks
 
@@ -45,154 +35,31 @@ The dialog that exports every category and question of the project as one file, 
 -->
 
 <script lang="ts">
-  import { AdminDialog } from '#lib/admin/components/dialog/index.ts';
-  import { FormField } from '#lib/admin/components/formField/index.ts';
-  import { StatusBanner } from '#lib/admin/components/statusBanner/index.ts';
-  import { projectLocaleNames } from '#lib/admin/utils/localeNames.ts';
-  import { RadioGroup } from '#lib/components/input/index.ts';
+  import { ExportDialog } from '#lib/admin/collections/import/components/index.ts';
   import { getAppContext } from '#lib/contexts/app/index.ts';
-  import { languageList, refusedRowsMessage } from '../importMessages';
-  import { downloadBlob, exportBlob, exportFileName } from '../writeExportFile';
-  import type { QuestionTableExpansion } from '@openvaa/app-shared';
-  import type { RadioGroupOption } from '#lib/components/input/index.ts';
-  import type { TranslationKey } from '#types/index.ts';
-  import type { ActionResult } from '$app/forms';
-  import type { ExportedReply, RefusedRow } from '../importPlan.type';
-  import type { ExportDialogProps, ExportFormat } from './ExportDialog.type';
+  import { QUESTION_TRANSFER } from '../questionTransfer';
+  import type { ExportOutcome } from '#lib/admin/collections/import/components/index.ts';
+  import type { ExportedReply } from '../importPlan.type';
+  import type { ExportDialogProps } from './ExportDialog.type';
 
-  let { postAction, locales, counts, onExported, ...restProps }: ExportDialogProps = $props();
+  let { onExported, ...restProps }: ExportDialogProps = $props();
 
-  // `t` and `track` are stable references; `locale` is a reactive accessor and is read as `ctx.locale`.
-  const ctx = getAppContext();
-  const { t, track } = ctx;
-  const uid = $props.id();
+  // `track` is a stable reference.
+  const { track } = getAppContext();
 
-  const FORMAT_ID = `${uid}-format`;
-  const FORMATS: ReadonlyArray<ExportFormat> = ['xlsx', 'csv', 'json'];
-  const FORMAT_HINTS: Readonly<Record<ExportFormat, TranslationKey>> = {
-    xlsx: 'adminApp.import.export.format.xlsxHint',
-    csv: 'adminApp.import.export.format.csvHint',
-    json: 'adminApp.import.export.format.jsonHint'
-  };
-  const EXPANSIONS: ReadonlyArray<QuestionTableExpansion> = ['default', 'all', 'none'];
+  let dialog: ExportDialog | undefined = $state();
 
-  /** An export read from the server: the exported data, the rows the format cannot carry, or a failure. */
-  type ExportRead = ExportedReply | { type: 'refusedRows'; items: Array<RefusedRow> } | { type: 'failed' };
-
-  let dialog: AdminDialog | undefined = $state();
-  let format = $state<ExportFormat>('xlsx');
-  let expansion = $state<QuestionTableExpansion>('default');
-  let exported = $state.raw<ExportedReply | null>(null);
-  let reading: Promise<ExportRead> | null = null;
-  let readCount = 0;
-
-  const formatOptions: Array<RadioGroupOption<ExportFormat>> = $derived(
-    FORMATS.map((value) => ({ value, label: t(`adminApp.import.export.format.${value}`) }))
-  );
-
-  /** Read the export and open the dialog with XLSX chosen. */
+  /** Read the export and open the dialog. */
   export function openModal(): void {
-    format = 'xlsx';
-    expansion = 'default';
-    exported = null;
-    reading = readExport();
     dialog?.openModal();
   }
 
-  /** Post the export, keeping its data when it is the newest read. */
-  async function readExport(): Promise<ExportRead> {
-    const count = ++readCount;
-    const read = exportReadOf(await postAction('exportQuestions', {}));
-    if (count === readCount && read.type === 'exported') exported = read;
-    return read;
-  }
-
-  function exportReadOf(reply: ActionResult | null): ExportRead {
-    if (reply?.type === 'success' && reply.data?.type === 'exported') {
-      const { document, imageCount, unservedLocales, projectName, categories, questions } = reply.data;
-      return { type: 'exported', document, imageCount, unservedLocales, projectName, categories, questions };
-    }
-    if (reply?.type === 'failure' && reply.data?.type === 'refusedRows' && Array.isArray(reply.data.items))
-      return { type: 'refusedRows', items: reply.data.items };
-    return { type: 'failed' };
-  }
-
-  /** Build and download the file; a refusal is returned, which keeps the dialog open and shows it. */
-  async function download(): Promise<string | void> {
-    let read = await (reading ?? readExport());
-    if (read.type !== 'exported') {
-      reading = readExport();
-      read = await reading;
-    }
-    if (read.type === 'refusedRows')
-      return refusedRowsMessage(read.items, { t, locale: ctx.locale, localeNames: projectLocaleNames(ctx.locale) });
-    if (read.type !== 'exported') return t('adminApp.import.export.failed');
-    let fileName: string;
-    try {
-      const blob = await exportBlob(read.document, format, format === 'json' ? undefined : { locales, expansion });
-      fileName = exportFileName(read.projectName, format, new Date());
-      downloadBlob(blob, fileName);
-    } catch {
-      return t('adminApp.import.export.failed');
-    }
+  function handleExported({ fileName, format, reply }: ExportOutcome): void {
     track('adminQuestions_exported', { format });
-    onExported?.({ fileName, categories: read.categories, questions: read.questions, imageCount: read.imageCount });
+    const { categories, questions, imageCount } = reply as ExportedReply;
+    onExported?.({ fileName, categories, questions, imageCount });
   }
 </script>
 
-<!-- bind: keep — dialog is a $state single ref; openModal reads the export, then opens it -->
-<AdminDialog
-  bind:this={dialog}
-  {...restProps}
-  title={t('adminApp.import.export.title')}
-  confirmLabel={t('adminApp.import.export.download')}
-  confirmTestId="admin-export-download"
-  autofocusId="{FORMAT_ID}-xlsx"
-  onConfirm={download}>
-  <p>{t('adminApp.import.export.scope', { categories: counts.categories, questions: counts.questions })}</p>
-  <RadioGroup
-    id={FORMAT_ID}
-    legend={t('adminApp.import.export.format.legend')}
-    name="{uid}-format"
-    options={formatOptions}
-    bind:selected={format}
-    aria-describedby="{FORMAT_ID}-hint"
-    radioProps={(value) => ({ id: `${FORMAT_ID}-${value}` })}
-    data-testid="admin-export-format">
-    {#snippet option(value)}
-      <p id="{FORMAT_ID}-hint" class="small-info">{t(FORMAT_HINTS[value])}</p>
-    {/snippet}
-  </RadioGroup>
-  {#if format !== 'json'}
-    <FormField
-      type="select"
-      id="{uid}-expansion"
-      label={t('adminApp.import.export.expansion.label')}
-      hint={t('adminApp.import.export.expansion.hint')}
-      bind:value={expansion}
-      data-testid="admin-export-expansion">
-      {#each EXPANSIONS as value (value)}
-        <option {value}>{t(`adminApp.import.export.expansion.${value}`)}</option>
-      {/each}
-    </FormField>
-  {/if}
-  {#if exported && exported.imageCount > 0}
-    <StatusBanner
-      mode="static"
-      tone="info"
-      message={t('adminApp.import.export.imagesOmitted', { count: exported.imageCount })}
-      data-testid="admin-export-images-omitted" />
-  {/if}
-  {#if exported && exported.unservedLocales?.length}
-    <StatusBanner
-      mode="static"
-      tone="info"
-      message={t('adminApp.import.export.unservedLocales', {
-        languages: languageList(exported.unservedLocales, {
-          locale: ctx.locale,
-          localeNames: projectLocaleNames(ctx.locale)
-        })
-      })}
-      data-testid="admin-export-unserved-locales" />
-  {/if}
-</AdminDialog>
+<!-- bind: keep — dialog is a $state single ref; openModal opens it imperatively -->
+<ExportDialog {...restProps} bind:this={dialog} description={QUESTION_TRANSFER} onExported={handleExported} />

@@ -1,5 +1,6 @@
 import type { SvelteHTMLElements } from 'svelte/elements';
 import type { FieldChange } from '../fieldChanges';
+import type { TransferDescription } from '../importDescription.type';
 
 export type ImportChangeTableProps = SvelteHTMLElements['table'] & {
   /**
@@ -15,7 +16,11 @@ export type ImportChangeTableProps = SvelteHTMLElements['table'] & {
    */
   name: string;
   /**
-   * The kind of item the row is, which names its `name` field.
+   * The row's kind, which its fields are labelled for.
    */
-  kind: 'category' | 'question';
+  kind: string;
+  /**
+   * The import.
+   */
+  description: TransferDescription;
 };

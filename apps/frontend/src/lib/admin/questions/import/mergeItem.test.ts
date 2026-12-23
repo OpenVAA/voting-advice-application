@@ -1,12 +1,36 @@
+import { QUESTION_CATEGORY_COLLECTION, QUESTION_COLLECTION } from '@openvaa/app-shared';
 import { describe, expect, it } from 'vitest';
-import { mergeCategory, mergeQuestion } from './mergeItem';
+import { mergeItem } from '#lib/admin/collections/import/mergeItem.ts';
+import { QUESTION_PLANNER_KEYS } from './planQuestionImport';
 import type {
   CategoryPatch,
+  ImportPathValue,
   InterchangeCategory,
+  InterchangeCollection,
   InterchangeQuestion,
-  QuestionPatch,
-  QuestionTablePathValue
+  QuestionPatch
 } from '@openvaa/app-shared';
+
+/** The merge of one collection, its planner keys left as stored. */
+function mergeOf<TItem extends InterchangeCategory | InterchangeQuestion>(collection: InterchangeCollection) {
+  return (
+    stored: TItem | undefined,
+    item: CategoryPatch | QuestionPatch,
+    paths: ReadonlyArray<ImportPathValue>,
+    columns: Record<string, string>,
+    options: { defaultLocale: string }
+  ) => {
+    const { merged, ...rest } = mergeItem(
+      collection,
+      stored,
+      { item, paths, source: { columns } },
+      { ...options, plannerKeys: QUESTION_PLANNER_KEYS }
+    );
+    return { merged: merged as Partial<TItem>, ...rest };
+  };
+}
+const mergeCategory = mergeOf<InterchangeCategory>(QUESTION_CATEGORY_COLLECTION);
+const mergeQuestion = mergeOf<InterchangeQuestion>(QUESTION_COLLECTION);
 
 const OPTIONS = { defaultLocale: 'fi' };
 
@@ -18,7 +42,7 @@ function patch(fields: Omit<QuestionPatch, 'external_id'> = {}): QuestionPatch {
   return { external_id: 'q1', ...fields };
 }
 
-function labelPath(choiceId: string, locale: string, value: string, column?: string): QuestionTablePathValue {
+function labelPath(choiceId: string, locale: string, value: string, column?: string): ImportPathValue {
   return {
     root: 'choices',
     choiceId,
@@ -33,8 +57,8 @@ function labelPath(choiceId: string, locale: string, value: string, column?: str
 function objectPath(
   root: 'custom_data' | 'settings' | 'color',
   path: Array<string>,
-  value: unknown
-): QuestionTablePathValue {
+  value: ImportPathValue['value']
+): ImportPathValue {
   return { root, path, value, column: [root, ...path].join('.') };
 }
 
@@ -181,7 +205,7 @@ describe('mergeQuestion: choices', () => {
   });
 
   it('sets a value from a dotted path', () => {
-    const value: QuestionTablePathValue = {
+    const value: ImportPathValue = {
       root: 'choices',
       choiceId: '2',
       key: 'normalizableValue',

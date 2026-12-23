@@ -342,7 +342,7 @@ row `FormActions`, the `bits-ui` controls `Picker`, `ActionsMenu`, `Popover` and
 shells `FilterBar`, `SelectionBar`, `CollectionList` and `EditorForm`; `admin-kit.md` gives each one's import path and props and the rules the markup guard,
 the `admin-a11y-scan` project and the page, save-row and message-placement conventions hold them to. Read it before adding an Admin control or any UI library.
 It also lists the question-management components (`apps/frontend/src/lib/admin/questions/components/`
-and `apps/frontend/src/lib/admin/questions/import/components/`) with the error-summary id-base convention and the import and
+and `apps/frontend/src/lib/admin/collections/import/components/`) with the error-summary id-base convention and the import and
 export dialogs' `postAction` + `deserialize` pattern.
 
 ## Downstream seams in the Admin App (phase 271)

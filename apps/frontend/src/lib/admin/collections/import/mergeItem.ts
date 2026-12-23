@@ -1,41 +1,28 @@
-import {
-  defineKey,
-  isClearToken,
-  isPlainObject,
-  isSafePathKey,
-  QUESTION_TABLE_LOCALIZED_FIELDS,
-  setPath
-} from '@openvaa/app-shared';
-import { isEmptyValue } from '#lib/admin/questions/import/importValues.ts';
+import { defineKey, isClearToken, isPlainObject, isSafePathKey, setPath } from '@openvaa/app-shared';
+import { isEmptyValue } from './importValues';
 import type {
-  CategoryPatch,
-  InterchangeCategory,
+  ImportPathValue,
+  ImportSource,
   InterchangeChoice,
-  InterchangeIssue,
-  InterchangeQuestion,
-  QuestionPatch,
-  QuestionTablePathValue
+  InterchangeCollection,
+  InterchangeIssue
 } from '@openvaa/app-shared';
-import type { FieldRef } from '#lib/admin/questions/import/fieldChanges.ts';
-import type { ImportItem } from '#lib/admin/questions/import/importValues.ts';
+import type { FieldRef } from './fieldChanges';
+import type { ImportItem } from './importValues';
 
 /**
- * The question import's merge of one patch item with the item as stored, the same in the browser and on the server. It applies the semantics that `QuestionImportPatchSchema` documents.
+ * The merge of one item of an import with the item as stored, the same in the browser and on the server. It applies the semantics that `importPatchSchema` documents.
  *
  * - An absent key, an empty text, an empty list and an empty object never change a stored value.
  * - The clear token removes a value, or one locale of a localized value or of a choice label.
- * - `name`, `short_name` and `info` merge per locale.
- * - `custom_data` and `settings` merge key by key, so keys the file does not carry, such as the admin app's job keys, survive.
+ * - A localized field merges per locale.
+ * - A JSON object merges key by key, so keys the file does not carry, such as the admin app's job keys, survive.
  * - A `choices` cell gives the structure: the ids, their order and the values. Each choice keeps the label of the stored choice with the same id, with the cell's label merged into it per locale.
- * - A dotted value sets one nested value: a choice's label locale or value, matched by its id, or one key path of `custom_data`, `settings` or `color`.
- * - Every other key is replaced. `draft` and `sort_order` are left as stored, because the import's planner decides them.
+ * - A dotted value sets one nested value: a choice's label locale or value, matched by its id, or one key path of an object or a colour.
+ * - Every other key is replaced, apart from the keys the collection's import rules decide, which are left as stored.
  *
- * The merged item is not validated here; the planner runs it through the document schemas.
+ * The merged item is not validated here; the planner runs it through the collection's schema.
  */
-
-/** A merged question. A create may still lack its type or category, which the document schema then refuses. */
-export type MergedQuestion = Omit<InterchangeQuestion, 'type' | 'category'> &
-  Partial<Pick<InterchangeQuestion, 'type' | 'category'>>;
 
 /** A clear the planner may turn into a notice: the token cleared a value or locale that was already empty. */
 export type MergeNoticeCandidate = {
@@ -53,8 +40,8 @@ export type MergeNoticeCandidate = {
  * - `issues`: dotted values that could not be applied.
  * - `noticeCandidates`: clears of values that were already empty.
  */
-export type MergeResult<TItem> = {
-  merged: TItem;
+export type MergeResult = {
+  merged: ImportItem;
   cleared: Array<string>;
   issues: Array<InterchangeIssue>;
   noticeCandidates: Array<MergeNoticeCandidate>;
@@ -64,66 +51,35 @@ export type MergeResult<TItem> = {
 export type MergeOptions = {
   /** The locale a plain-text stored choice label is read in. */
   defaultLocale: string;
+  /** The keys left as stored, because the collection's import rules decide them. */
+  plannerKeys?: ReadonlyArray<string>;
 };
 
-/** The objects merged key by key. */
-const MERGED_OBJECT_KEYS: ReadonlyArray<string> = ['custom_data', 'settings'];
-
-/** The keys the planner decides, which the merge leaves as stored. */
-const PLANNER_KEYS: ReadonlyArray<string> = ['external_id', 'draft', 'sort_order'];
-
-/** The dotted roots a category has no value for. */
-const QUESTION_ONLY_ROOTS: ReadonlyArray<string> = ['choices', 'settings'];
-
-/**
- * Merge a category patch with the stored category.
- * @param stored - The stored category in its interchange form, or `undefined` for a create, which merges onto an empty base.
- * @param patch - The patch item.
- * @param paths - The item's dotted values.
- * @param sourceColumns - The header text of the column of each key and localized key the item came from (`ImportSource.columns`).
- * @param options - The default locale.
- * @returns The merged category, what was cleared, the issues and the notice candidates.
- */
-export function mergeCategory(
-  stored: InterchangeCategory | undefined,
-  patch: CategoryPatch,
-  paths: ReadonlyArray<QuestionTablePathValue>,
-  sourceColumns: Readonly<Record<string, string>>,
-  options: MergeOptions
-): MergeResult<InterchangeCategory> {
-  return mergeItem(stored, patch, paths, sourceColumns, options, 'category') as MergeResult<InterchangeCategory>;
-}
+/** What a merge reads of the import's entry. */
+export type MergeEntry = {
+  item: ImportItem;
+  /** The item's dotted values. */
+  paths: ReadonlyArray<ImportPathValue>;
+  source: Pick<ImportSource, 'columns'>;
+};
 
 /**
- * Merge a question patch with the stored question.
- * @param stored - The stored question in its interchange form, or `undefined` for a create, which merges onto an empty base.
- * @param patch - The patch item.
- * @param paths - The item's dotted values.
- * @param sourceColumns - The header text of the column of each key and localized key the item came from (`ImportSource.columns`).
- * @param options - The default locale.
- * @returns The merged question, what was cleared, the issues and the notice candidates.
+ * Merge an item of an import with the stored item.
+ * @param collection - The item's collection.
+ * @param stored - The stored item in its interchange form, or `undefined` for a create, which merges onto an empty base.
+ * @param entry - The item with its dotted values and the header text of the column of each key and localized key it came from.
+ * @param options - The default locale and the keys left as stored.
+ * @returns The merged item, what was cleared, the issues and the notice candidates.
  */
-export function mergeQuestion(
-  stored: InterchangeQuestion | undefined,
-  patch: QuestionPatch,
-  paths: ReadonlyArray<QuestionTablePathValue>,
-  sourceColumns: Readonly<Record<string, string>>,
+export function mergeItem(
+  collection: InterchangeCollection,
+  stored: Readonly<ImportItem> | undefined,
+  { item: patch, paths, source: { columns: sourceColumns } }: MergeEntry,
   options: MergeOptions
-): MergeResult<MergedQuestion> {
-  return mergeItem(stored, patch, paths, sourceColumns, options, 'question') as MergeResult<MergedQuestion>;
-}
-
-/** The merge of either kind. */
-function mergeItem(
-  stored: ImportItem | undefined,
-  patch: ImportItem,
-  paths: ReadonlyArray<QuestionTablePathValue>,
-  sourceColumns: Readonly<Record<string, string>>,
-  options: MergeOptions,
-  kind: 'category' | 'question'
-): MergeResult<ImportItem> {
+): MergeResult {
+  const { fields, kind, localizedKeys, pathRoots } = collection;
   const merged: ImportItem = stored ? structuredClone(stored) : { external_id: patch.external_id };
-  const result: MergeResult<ImportItem> = { merged, cleared: [], issues: [], noticeCandidates: [] };
+  const result: MergeResult = { merged, cleared: [], issues: [], noticeCandidates: [] };
 
   function clearValue(
     target: ImportItem,
@@ -177,9 +133,10 @@ function mergeItem(
   }
 
   for (const [key, value] of Object.entries(patch)) {
-    if (value === undefined || PLANNER_KEYS.includes(key) || key === 'choices') continue;
+    if (value === undefined || key === 'external_id' || options.plannerKeys?.includes(key) || key === 'choices')
+      continue;
     if (isClearToken(value)) clearValue(merged, key, key, { at: 'field', field: key });
-    else if ((QUESTION_TABLE_LOCALIZED_FIELDS as ReadonlyArray<string>).includes(key) && isPlainObject(value)) {
+    else if (localizedKeys.includes(key) && isPlainObject(value)) {
       const next = mergeLocales(isPlainObject(merged[key]) ? merged[key] : {}, value, key, (locale) => ({
         at: 'locale',
         field: key,
@@ -187,7 +144,7 @@ function mergeItem(
       }));
       if (Object.keys(next).length > 0) merged[key] = next;
       else delete merged[key];
-    } else if (MERGED_OBJECT_KEYS.includes(key) && isPlainObject(value)) {
+    } else if (fields[key]?.type === 'object' && isPlainObject(value)) {
       if (Object.keys(value).length > 0) merged[key] = { ...(isPlainObject(merged[key]) ? merged[key] : {}), ...value };
     } else if (!isEmptyValue(value)) defineKey(merged, key, structuredClone(value));
   }
@@ -217,12 +174,12 @@ function mergeItem(
       result.issues.push({ code: 'invalid_value', path: issuePath, column: entry.column });
       continue;
     }
-    if (kind === 'category' && QUESTION_ONLY_ROOTS.includes(entry.root)) {
+    if (!pathRoots.includes(entry.root)) {
       result.issues.push({
         code: 'cell_not_allowed_for_kind',
         path: issuePath,
         column: entry.column,
-        params: { kind: 'category' }
+        params: { kind }
       });
       continue;
     }

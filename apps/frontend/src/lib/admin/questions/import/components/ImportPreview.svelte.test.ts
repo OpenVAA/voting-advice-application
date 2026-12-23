@@ -17,10 +17,11 @@ import {
   unknownElection
 } from '../fixtures/importFiles';
 import { planQuestionImport } from '../planQuestionImport';
+import { QUESTION_TRANSFER } from '../questionTransfer';
+import type { ImportPreviewProps } from '#lib/admin/collections/import/components/ImportPreview.type.ts';
 import type { AnswerTotal } from '#lib/api/adminWriter.ts';
 import type { EditableDocument } from '../fixtures/importFiles';
 import type { ImportPlan } from '../importPlan.type';
-import type { ImportPreviewProps } from './ImportPreview.type';
 
 function t(key: string, params?: Record<string, unknown>): string {
   return params ? `${key}${JSON.stringify(params)}` : key;
@@ -41,7 +42,7 @@ vi.mock('#lib/contexts/component/index.ts', () => ({
   getComponentContext: () => ({ t, darkMode: false })
 }));
 
-const { default: ImportPreview } = await import('./ImportPreview.svelte');
+const { default: ImportPreview } = await import('#lib/admin/collections/import/components/ImportPreview.svelte');
 
 const I = 'adminApp.import';
 const FILE = { fileName: 'questions.json', format: 'json' as const, version: 1, rows: 13 };
@@ -88,7 +89,7 @@ function render(props: Partial<ImportPreviewProps> & Pick<ImportPreviewProps, 'p
   const target = document.body.appendChild(document.createElement('div'));
   const component = mount(ImportPreview, {
     target,
-    props: { read: FILE, ...props }
+    props: { read: FILE, description: QUESTION_TRANSFER, ...props }
   });
   flushSync();
   teardown.push(() => {
@@ -271,7 +272,7 @@ describe('ImportPreview', () => {
     const target = render({
       plan,
       serverCheckPending: true,
-      categoryNames: { [plan.rows.find(({ outcome }) => outcome === 'update')!.categoryExternalId!]: 'Economy' }
+      referenceNames: { [plan.rows.find(({ outcome }) => outcome === 'update')!.categoryExternalId!]: 'Economy' }
     });
     expect(target.textContent).toContain(`${I}.summary.serverCheckPending`);
     expect(byTestId(target, 'admin-import-section-update')!.textContent).toContain(

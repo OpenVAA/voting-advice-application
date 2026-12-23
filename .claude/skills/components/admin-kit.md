@@ -61,12 +61,15 @@ beside it with every prop, and a `.svelte.test.ts`. <!-- skill-link-allow: .type
 | `ScopeFields` | the scope groups both forms share: elections (hidden inputs while there is one), constituencies and who answers, an `unknownScope` error on the first group shown; bindable selections, `id` base as below |
 | `DeleteQuestionBody` | the delete dialog's body: the answer counts the delete removes and Unpublish instead |
 
-`apps/frontend/src/lib/admin/questions/import/components/` (barrel `index.ts`):
+`apps/frontend/src/lib/admin/collections/import/components/` (barrel `index.ts`) holds the import and export of any
+collection. Each dialog takes a `description` (`TransferDescription`: the format, the action names, the planner, the
+texts), and `lib/admin/questions/import/` binds the questions' own (`QUESTION_TRANSFER`) in thin `ImportDialog` and
+`ExportDialog` wrappers that also send the analytics events:
 
 | Component | Purpose |
 |---|---|
-| `ImportDialog` | the import flow in an `AdminDialog`: choose a file, the check, the preview, the result; posts `checkImport` and `commitImport` |
-| `ExportDialog` | the export in an `AdminDialog`: XLSX (the default), CSV or JSON; posts `exportQuestions` when it opens |
+| `ImportDialog` | the import flow in an `AdminDialog`: choose a file, the check, the preview, the result; posts the description's check and commit actions |
+| `ExportDialog` | the export in an `AdminDialog`: XLSX (the default), CSV or JSON; posts the description's export action when it opens |
 | `ImportPreview` | the preview region: the file line, the summary, the rows by section, the confirmation of answered questions' changes |
 | `ImportSummary` | the preview's summary band, seven counts in a fixed order, zeros included |
 | `ImportRow` | one plan row: title, meta line, errors and notices, and its change table (`compact` for an unchanged row without notices) |
@@ -92,7 +95,7 @@ Conventions:
   `x-sveltekit-action: true` header and returns `deserialize(await response.text())`, or `null` when
   the request itself failed. The dialogs never call `fetch` or `enhance` themselves, which keeps them
   testable with a stub.
-- **XLSX is browser-only.** `apps/frontend/src/lib/admin/questions/import/xlsx.ts` imports
+- **XLSX is browser-only.** `apps/frontend/src/lib/admin/collections/import/xlsx.ts` imports
   `read-excel-file/browser` and `write-excel-file/browser` dynamically, so neither reaches the server <!-- skill-link-allow: read-excel-file/browser --> <!-- skill-link-allow: write-excel-file/browser -->
   or the voter closure; the table form itself is `@openvaa/app-shared`'s.
 

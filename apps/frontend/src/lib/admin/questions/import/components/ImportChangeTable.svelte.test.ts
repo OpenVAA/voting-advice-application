@@ -5,9 +5,10 @@
 import { flushSync, mount, unmount } from 'svelte';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { expectNoAxeViolations } from '#lib/testing/axe.ts';
+import { QUESTION_TRANSFER } from '../questionTransfer';
 import type * as AppShared from '@openvaa/app-shared';
-import type { FieldChange } from '../fieldChanges';
-import type { ImportChangeTableProps } from './ImportChangeTable.type';
+import type { ImportChangeTableProps } from '#lib/admin/collections/import/components/ImportChangeTable.type.ts';
+import type { FieldChange } from '#lib/admin/collections/import/fieldChanges.ts';
 
 /** A language's name in the fake context's UI locale, as `Intl.DisplayNames` gives it. */
 function lang(code: string): string {
@@ -45,7 +46,8 @@ vi.mock('@openvaa/app-shared', async (importOriginal) => {
   };
 });
 
-const { default: ImportChangeTable } = await import('./ImportChangeTable.svelte');
+const { default: ImportChangeTable } =
+  await import('#lib/admin/collections/import/components/ImportChangeTable.svelte');
 
 let teardown: Array<() => void> = [];
 
@@ -54,10 +56,10 @@ afterEach(() => {
   teardown = [];
 });
 
-function render(props: ImportChangeTableProps): HTMLElement {
+function render(props: Omit<ImportChangeTableProps, 'description'>): HTMLElement {
   const target = document.createElement('div');
   document.body.append(target);
-  const component = mount(ImportChangeTable, { target, props });
+  const component = mount(ImportChangeTable, { target, props: { ...props, description: QUESTION_TRANSFER } });
   flushSync();
   teardown.push(() => {
     unmount(component);

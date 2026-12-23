@@ -1,6 +1,6 @@
-import { isEqualJson, isPlainObject, QUESTION_TABLE_LOCALIZED_FIELDS } from '@openvaa/app-shared';
-import type { InterchangeChoice } from '@openvaa/app-shared';
-import type { ImportItem } from '#lib/admin/questions/import/importValues.ts';
+import { isEqualJson, isPlainObject } from '@openvaa/app-shared';
+import type { InterchangeChoice, InterchangeFormat } from '@openvaa/app-shared';
+import type { ImportItem } from './importValues';
 
 /**
  * The field-level changes an import makes to one item: only the paths whose value changes, each with its value before and after.
@@ -12,7 +12,7 @@ import type { ImportItem } from '#lib/admin/questions/import/importValues.ts';
  * Where in an item a value is, as changes, issues and notices name it.
  * - `field`: an item key as a whole.
  * - `locale`: one locale of a localized field.
- * - `path`: one key path of `custom_data`, `settings` or `color`.
+ * - `path`: one key path of an object or a colour.
  * - `choiceLabel`, `choiceValue`: one locale of a choice's label, or its value, by the choice's id.
  * - `choiceOrder`: the list of choice ids, whose `before` and `after` are those ids.
  */
@@ -44,42 +44,42 @@ export type FieldChangesOptions = {
   defaultLocale: string;
 };
 
-/** The item keys in the order their changes are listed; any other key follows alphabetically. */
-const FIELD_ORDER: ReadonlyArray<string> = [
-  'type',
-  'category',
-  'category_type',
-  'name',
-  'short_name',
-  'info',
-  'color',
-  'subtype',
-  'custom_data',
-  'choices',
-  'settings',
-  'allow_open',
-  'required',
-  'draft',
-  'sort_order',
-  'elections',
-  'constituencies',
-  'election_rounds',
-  'entity_type'
-];
+/** Which keys of a format's items are compared in parts, and the order changes are listed in. */
+export type ChangeShape = {
+  /** The localized fields, compared per locale. */
+  localizedKeys: ReadonlyArray<string>;
+  /** The objects compared per key path. */
+  objectKeys: ReadonlyArray<string>;
+  /** The item keys in the order their changes are listed; any other key follows alphabetically. */
+  order: ReadonlyArray<string>;
+};
 
-/** The objects compared per key path. */
-const OBJECT_KEYS: ReadonlyArray<string> = ['color', 'custom_data', 'settings'];
+/**
+ * The shape of a format's items. A key holds the same type of value in every collection of a format.
+ * @param format - The format.
+ * @param order - The order changes are listed in. @defaultValue the order of the collections' fields
+ */
+export function changeShape({ collections }: Pick<InterchangeFormat, 'collections'>, order?: ReadonlyArray<string>) {
+  const all = Object.values(collections);
+  return {
+    localizedKeys: [...new Set(all.flatMap(({ localizedKeys }) => localizedKeys))],
+    objectKeys: [...new Set(all.flatMap(({ pathRoots }) => pathRoots))].filter((key) => key !== 'choices'),
+    order: order ?? [...new Set(all.flatMap(({ fields }) => Object.keys(fields)))]
+  } satisfies ChangeShape;
+}
 
 /**
  * The changes from a stored item to its merge.
  *
  * Localized fields and choice labels are listed per locale, objects per leaf key path, choices per label locale and value with one `order` entry when the list of ids changes (an added or removed choice included), and any other key as a whole. `external_id` is never listed. A choice that is added lists its labels and value; a removed one shows only in `order`.
+ * @param shape - The shape of the format's items.
  * @param stored - The stored item in its interchange form, or `undefined` for a create, whose every set value is listed with `before` undefined.
  * @param merged - The merged item.
  * @param options - The project's locales and default locale.
  * @returns The changes, in field order; empty when nothing changes.
  */
 export function fieldChanges(
+  shape: ChangeShape,
   stored: Readonly<ImportItem> | undefined,
   merged: Readonly<ImportItem>,
   options: FieldChangesOptions
@@ -88,14 +88,14 @@ export function fieldChanges(
   const changes: Array<FieldChange> = [];
   const keys = [...new Set([...Object.keys(before), ...Object.keys(merged)])]
     .filter((key) => key !== 'external_id')
-    .sort((a, b) => rank(a) - rank(b) || a.localeCompare(b));
+    .sort((a, b) => rank(a, shape.order) - rank(b, shape.order) || a.localeCompare(b));
 
   for (const field of keys) {
-    if ((QUESTION_TABLE_LOCALIZED_FIELDS as ReadonlyArray<string>).includes(field))
+    if (shape.localizedKeys.includes(field))
       changes.push(
         ...localeChanges(before[field], merged[field], options, (locale) => ({ at: 'locale', field, locale }))
       );
-    else if (OBJECT_KEYS.includes(field))
+    else if (shape.objectKeys.includes(field))
       changes.push(...objectChanges(field, canonical(before[field]), canonical(merged[field]), []));
     else if (field === 'choices') changes.push(...choiceChanges(before.choices, merged.choices, options));
     else {
@@ -109,23 +109,25 @@ export function fieldChanges(
 
 /**
  * Whether a merge changes nothing.
+ * @param shape - The shape of the format's items.
  * @param stored - The stored item in its interchange form, or `undefined` for a create.
  * @param merged - The merged item.
  * @param options - The project's locales and default locale.
  * @returns `true` when {@link fieldChanges} lists nothing.
  */
 export function isUnchanged(
+  shape: ChangeShape,
   stored: Readonly<ImportItem> | undefined,
   merged: Readonly<ImportItem>,
   options: FieldChangesOptions
 ): boolean {
-  return fieldChanges(stored, merged, options).length === 0;
+  return fieldChanges(shape, stored, merged, options).length === 0;
 }
 
-/** The position of an item key in {@link FIELD_ORDER}, past its end for any other key. */
-function rank(field: string): number {
-  const index = FIELD_ORDER.indexOf(field);
-  return index < 0 ? FIELD_ORDER.length : index;
+/** The position of a value in an order, past its end for any other value. */
+function rank(value: string, order: ReadonlyArray<string>): number {
+  const index = order.indexOf(value);
+  return index < 0 ? order.length : index;
 }
 
 /** A change with its `cleared` flag when the value is removed. */
@@ -144,17 +146,11 @@ function localeChanges(
   const from = translations(before, defaultLocale);
   const to = translations(after, defaultLocale);
   const locales = [...new Set([...Object.keys(from), ...Object.keys(to)])].sort(
-    (a, b) => localeRank(a, options) - localeRank(b, options) || a.localeCompare(b)
+    (a, b) => rank(a, options.locales) - rank(b, options.locales) || a.localeCompare(b)
   );
   return locales
     .filter((locale) => from[locale] !== to[locale])
     .map((locale) => change(refOf(locale), from[locale], to[locale]));
-}
-
-/** The position of a locale in the project's locales, past their end for any other locale. */
-function localeRank(locale: string, options: FieldChangesOptions): number {
-  const index = options.locales.indexOf(locale);
-  return index < 0 ? options.locales.length : index;
 }
 
 /** The non-empty texts of a localized value by locale; a plain text is read in `defaultLocale` when one is given. */

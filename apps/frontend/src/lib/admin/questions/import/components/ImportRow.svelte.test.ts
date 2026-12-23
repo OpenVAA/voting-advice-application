@@ -5,9 +5,10 @@
 import { flushSync, mount, unmount } from 'svelte';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { expectNoAxeViolations } from '#lib/testing/axe.ts';
+import { QUESTION_TRANSFER } from '../questionTransfer';
 import type * as AppShared from '@openvaa/app-shared';
+import type { ImportRowProps } from '#lib/admin/collections/import/components/ImportRow.type.ts';
 import type { ImportPlanRow } from '../importPlan.type';
-import type { ImportRowProps } from './ImportRow.type';
 
 function t(key: string, params?: Record<string, unknown>): string {
   return params ? `${key}${JSON.stringify(params)}` : key;
@@ -40,7 +41,7 @@ vi.mock('@openvaa/app-shared', async (importOriginal) => {
   };
 });
 
-const { default: ImportRow } = await import('./ImportRow.svelte');
+const { default: ImportRow } = await import('#lib/admin/collections/import/components/ImportRow.svelte');
 
 let teardown: Array<() => void> = [];
 
@@ -50,10 +51,10 @@ afterEach(() => {
 });
 
 /** Renders the row inside a list, as the preview does. */
-function render(props: ImportRowProps): HTMLElement {
+function render(props: Omit<ImportRowProps, 'description'>): HTMLElement {
   const target = document.createElement('ul');
   document.body.append(target);
-  const component = mount(ImportRow, { target, props });
+  const component = mount(ImportRow, { target, props: { ...props, description: QUESTION_TRANSFER } });
   flushSync();
   teardown.push(() => {
     unmount(component);
@@ -201,7 +202,7 @@ describe('ImportRow', () => {
         categoryExternalId: 'c-economy',
         changes: [{ ref: { at: 'locale', field: 'name', locale: 'fi' }, before: 'Verot', after: 'Verotus' }]
       }),
-      categoryName: 'Talous'
+      referenceName: 'Talous'
     });
     expect(target.querySelector('p.small-info')?.textContent?.trim()).toBe(
       `${meta(`${R}.kindQuestion`, 'q-taxes', TABLE_LOCATION)} · ${R}.inCategory${JSON.stringify({ category: 'Talous' })}`
