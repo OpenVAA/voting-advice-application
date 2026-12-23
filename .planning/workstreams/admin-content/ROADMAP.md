@@ -63,7 +63,7 @@ Full details: `.planning/milestones/v2.21-ROADMAP.md` · requirements: `.plannin
   2. The kit has a searchable single and multiple picker that takes 5 000 options, an actions menu, a popover, a date field, a filter bar, a selection-aware bulk action bar and a collection list and editor shell, each with unit tests, an axe check and a keyboard test.
   3. The questions, contestants, pending-tasks and support pages use them, their near-copies are deleted, and their targeted E2E specs pass.
   4. Navigation and front page show grouped pages, and hide those the caller has no permission for.
-**Plans**: TBD
+**Plans**: 7
 **UI hint**: yes
 
 ### Phase 281: Shared Collection Tooling
@@ -223,7 +223,7 @@ Full details: `.planning/milestones/v2.21-ROADMAP.md` · requirements: `.plannin
 | 246. Question Editor | v2.21 | 18/18 | Complete | 2026-12-15 |
 | 247. Question Import and Export | v2.21 | 17/17 | Complete | 2026-12-16 |
 | 248. Question Management End to End — Sign-off and Docs | v2.21 | 17/17 | Complete | 2026-12-18 |
-| 280. Admin Kit on bits-ui | v2.24 | 0/TBD | Not started | - |
+| 280. Admin Kit on bits-ui | v2.24 | 7/7 | Complete | 2026-12-23 |
 | 281. Shared Collection Tooling | v2.24 | 0/TBD | Not started | - |
 | 282. Elections, Constituency Groups and Constituencies | v2.24 | 0/TBD | Not started | - |
 | 283. Organizations, Candidates, Alliances and Factions | v2.24 | 0/TBD | Not started | - |

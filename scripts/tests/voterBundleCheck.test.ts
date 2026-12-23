@@ -9,7 +9,7 @@ import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 const SCRIPT = path.resolve(__dirname, '../check-voter-bundle.mjs');
-const LIBRARY = 'throw Error("bits-ui");';
+const LIBRARY = 'const id=(e,t)=>`bits-${e}-${t}`;';
 
 let app: string;
 
@@ -57,6 +57,16 @@ describe('check-voter-bundle', () => {
     const { status, stderr } = run();
     expect(status).toBe(1);
     expect(stderr).toContain(name);
+  });
+
+  it.each(['var(--bits-floating-anchor-width)', '"data-bits-day"'])('sees the library in %s', (text) => {
+    writeBuild({ voter: text });
+    expect(run().status).toBe(1);
+  });
+
+  it("takes no other word that ends in 'bits' for the library", () => {
+    writeBuild({ voter: 'orbits-1 two-bits-3' });
+    expect(run().status).toBe(0);
   });
 
   it('fails when no file holds the marker', () => {

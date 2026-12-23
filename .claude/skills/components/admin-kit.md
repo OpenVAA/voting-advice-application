@@ -5,7 +5,7 @@ Condensed from the Phase 240 audit
 which lists every Admin control as `file:line` with its replacement. Read the audit for the
 inventory; read this for the decisions that outlive it.
 
-## Kit components (delivered in Phase 241, under `apps/frontend/src/lib/admin/components/`)
+## Kit components (under `apps/frontend/src/lib/admin/components/`)
 
 Import each from its directory's barrel, as `#lib/admin/components/<directory>/index.ts`.
 Every prop is in the component's type file beside it and in its `@component` docstring; the essentials:
@@ -24,9 +24,22 @@ Every prop is in the component's type file beside it and in its `@component` doc
 | `EmptyState` | `apps/frontend/src/lib/admin/components/emptyState/index.ts` | `message`, `icon`, `action` snippet | the lists' and panels' empty / no-result paragraphs |
 | `AdminTable` | `apps/frontend/src/lib/admin/components/table/index.ts` | `rows`, `rowId`, `columns` (`AdminColumn`: `id`, `header`, `cell`, `rowHeader`, `sticky`, test ids, `cellClass`), `caption`, `regionLabel`, `selection`, `pagination` (`PaginationProps`), `empty` snippet | the one admin table; renders `Pagination` below itself |
 | `Pagination` | `apps/frontend/src/lib/admin/components/table/index.ts` | `page` (from 1), `pageCount`, `href(page)` (Previous and Next are links), test ids | a labelled `<nav>` of Previous, "Page X of Y", Next; replaces the two hand-rolled pagers |
+| `Picker` | `apps/frontend/src/lib/admin/components/picker/index.ts` | `label`, `options` (`{ value, label, description?, disabled? }`; thousands are fine), `type` (`single` / `multiple`), bindable `value`, `name`, `hint`, `error`, `required`, `onChange` | `bits-ui` Combobox; a searchable choice of one or several |
+| `ActionsMenu` | `apps/frontend/src/lib/admin/components/actionsMenu/index.ts` | `label`, `items` (`{ id, label, icon?, href?, onSelect?, destructive?, disabledReason? }`) | `bits-ui` DropdownMenu; a row's secondary actions. A primary action, such as Publish, stays a button |
+| `Popover` | `apps/frontend/src/lib/admin/components/popover/index.ts` | `text`, `label`, bindable `isOpen`, `children(close)` | `bits-ui` Popover |
+| `DateField` | `apps/frontend/src/lib/admin/components/dateField/index.ts` | `label`, bindable `value` (`YYYY-MM-DD` or empty), `name`, `min`, `max`, `hint`, `error`, `required` | `bits-ui` DatePicker, in the interface's locale |
+| `FilterBar` | `apps/frontend/src/lib/admin/components/filterBar/index.ts` | `fields` (`search`, or `select` with options or a function of the values chosen), `kept`, `href(params)`, `testIdPrefix` | the search and filters of a list with the filters in use as removable links; a select above 20 options is a `Picker` |
+| `SelectionBar`, `createRowSelection` | `apps/frontend/src/lib/admin/components/selection/index.ts` | `label`, `count`, `children`; `rows`, `ids`, `table` (the `selection` of the table), `clear` | the actions on the selected rows |
+| `CollectionList` | `apps/frontend/src/lib/admin/components/collectionList/index.ts` | `testIdPrefix`, `filters`, `rows`, `total`, `columns`, `loadError`, `emptyText`, `noResultsText`, `pagination`, `selection`, `bulk`, `emptyAction` | the shell of every list page: `FilterBar`, total, bulk actions, `AdminTable`, and what to say when it is empty, narrowed to nothing, past its last page or unread |
+| `EditorForm` | `apps/frontend/src/lib/admin/components/editorForm/index.ts` | `testIdPrefix`, `submitLabel`, `cancelHref`, `version`, `conflict`, `errors`, `refusal`, `reply`, `status`, `check`, `children` | the shell of every editor: `expectedVersion`, unsaved-changes guard, conflict and Reload, error summary, refusal, `FormActions` |
 
 `apps/frontend/src/lib/admin/components/jobs` (`FeatureJobs`, `JobDetails`, `WithPolling`) and
 `apps/frontend/src/lib/admin/components/languageFeatures` (`LanguageSelector`) live in the same directory but are feature components built on the kit, not part of it.
+`apps/frontend/src/lib/admin/components/popup` holds what the popups share: where they are rendered, Escape and their look.
+
+A list page declares its address with `defineListQuery` (`apps/frontend/src/lib/admin/utils/listQuery.ts`):
+one `choiceKey`, `flagKey`, `uuidKey`, `searchKey` or `pageKey` per parameter gives the parser, the
+serializer and the link builder. The server load, `FilterBar.href` and the pagination share it.
 
 ## Question management components (Phases 245–247)
 
@@ -89,9 +102,9 @@ Conventions:
   `yarn lint:check`. In `routes/admin/**`, `lib/admin/**` and `AdminNav.svelte` it refuses `btn` classes,
   raw `<button>`, `<select>`, `<textarea>`, non-hidden `<input>`, `<dialog>`, `<Modal>`-family instances,
   `alert(` calls and non-semantic
-  colours (`non-semantic-colour`: Tailwind palette colours, arbitrary colours, hex literals). The seven
+  colours (`non-semantic-colour`: Tailwind palette colours, arbitrary colours, hex literals). The nine
   kit directories (`formField`, `localizedField`, `errorSummary`, `dialog`, `statusBanner`,
-  `emptyState`, `table`) are its only exemption; the `page`, `formActions`, `jobs` and `languageFeatures` directories are checked like pages.
+  `emptyState`, `table`, `picker`, `dateField`) are its only exemption; the `page`, `formActions`, `jobs` and `languageFeatures` directories are checked like pages.
   A hidden input (the login page's `redirectTo`) passes.
 - **Semantic colours only** (`primary`, `error`, `base-*`, …), so v2.20's runtime branding applies.
 - **T-shirt spacing** (`xs`, `sm`, `md`, `lg`, `xl`, `touch`). Numeric steps exist but are pixel-named in
@@ -104,8 +117,10 @@ Conventions:
   the window. The entry pages (login, forgot-password, password-reset, email-sent) are not on it.
 - **One list of the Admin features.** The navigation menu (`AdminNav.svelte`) and the landing page
   render `ADMIN_FEATURE_PAGES` from `apps/frontend/src/lib/admin/features.ts` (route, title key, icon,
-  optional `feature`) through `getOfferedFeaturePages(page.data.disabledFeatures)`; a new Admin page is
-  added there once, with the feature keyword it needs, if any.
+  `group`, `permission`, optional `feature`) under their groups' headings, through
+  `getOfferedPageGroups(page.data)`; a new Admin page is added there once. A page is left out when the
+  project has its feature disabled or the protected load's `permissions` lack its permission. When either
+  could not be read nothing is left out: the database decides the access.
 - **A form or section whose save may be off-screen ends in `FormActions`,** as its last child, with no
   `overflow` ancestor between it and the viewport, or the sticky row cannot stick.
 - **Where messages go.** A form's save outcome, its error summary and its refusals sit in the
@@ -133,22 +148,24 @@ Kept as they are, because the voter and Contestant Apps use them: `Button`, `Mod
 `ButtonWithConfirmation`, `ErrorMessage`, `Loading`, `Tabs`, `Select`, `Input`, `Alert`,
 the account screens and gates, `EntityProfileFields`, `Navigation`/`NavItem`.
 
-## The `bits-ui` decision: none
+## The `bits-ui` decision
 
-- Rule: a headless-library primitive is adopted only for a control with no accessible native-HTML,
-  DaisyUI or in-repo form, counting today's ad-hoc implementations and the known needs of the
-  question-management phases.
-- Today: zero ad-hoc popovers, menus or comboboxes, and no hand-written `<dialog>` in the Admin App.
-- Searchable pickers: the shared `Select` in `autocomplete` mode is already a tested WAI-ARIA combobox.
-  Multi-selects: a checkbox group in a `<fieldset>`, or `Input` `select-multiple`. Reordering:
-  `apps/frontend/src/lib/components/ranking/sortable.svelte.ts` plus move buttons. Row actions: visible buttons, or a
-  disclosure (`<details>` / the `popover` attribute) of buttons, not an ARIA `menu`.
-- Dialogs are never a library's: a portalled `div[role=dialog]` escapes `viewTransition.ts`'s
-  `dialog[open]` check and `openDialogs.ts`. Use `Modal` (native `<dialog>`, `showModal()`).
-- So: no dependency, no ESLint import boundary. A later phase that adopts a library on new evidence
-  adds the `no-restricted-imports` boundary (importable only from `lib/admin/components/**`, its
-  Dialog/AlertDialog banned) with a negative control, and re-measures. If a row menu ever needs roving
-  focus and type-ahead, `bits-ui` `DropdownMenu` is the one primitive to re-evaluate.
+Phase 240 found no control that needed a library. The operator chose `bits-ui` for v2.24, for the
+controls native HTML has no accessible form of.
+
+- **What it draws:** `Picker`, `ActionsMenu`, `Popover`, `DateField`. A native control stays the first
+  choice: a `<select>` up to 20 options, a `<fieldset>` of checkboxes, visible buttons for primary actions.
+- **Import boundary:** `bits-ui` and `@internationalized/date` are importable only from
+  `lib/admin/components/**`, and its `Dialog` and `AlertDialog` nowhere (`apps/frontend/eslint.config.mjs`,
+  guarded by `apps/frontend/src/lib/_guards/eslint-component-library-guard.test.ts`). Dialogs are the native
+  `<dialog>`'s: a portalled `div[role=dialog]` escapes `viewTransition.ts`'s `dialog[open]` check and
+  `openDialogs.ts`.
+- **Popups in a dialog:** a popup is rendered into the open `<dialog>` that holds its trigger
+  (`popupTarget`) and takes Escape before the dialog does (`closeOnEscape`).
+- **Voter bundle:** `yarn check:voter-bundle` reads the production build and fails when a file the voter's
+  pages load holds the library. CI runs it after the build.
+- **Known residue:** the date field's screen-reader announcement of a cleared part is the library's own
+  English "Empty".
 
 ## Baseline (production build at `8a68b5fa6`, 2026-12-12)
 
@@ -174,8 +191,18 @@ three builds and the attribution of every CSS selector added and removed are in
 `.planning/milestones/v2.21-phases/241-admin-kit-and-existing-pages-migrated/evidence/241-09-bundle.md`,
 and its two scripts beside it in `scripts/` (`measure.mjs`, `bundle-compare.mjs`).
 
-No client file contains `bits-ui`, before or after Phase 241. The script and the method are in the
+The script and the method are in the
 audit's § Measurement; re-run it after any change that could reach the voter closure or `app.css`.
+
+## Measured after Phase 280 (2026-12-23)
+
+| Measure | Pre-phase tree (`05604c81f`) raw / gzip | After Phase 280 raw / gzip | Delta |
+|---|---|---|---|
+| `app.css` | 188,741 / 30,851 | 190,448 / 31,191 | +1,707 / +340 |
+| Voter JS closure (83 files) | 2,458,573 / 716,308 | 2,461,645 / 716,775 | +3,072 / +467 |
+| Admin-only JS (58 files) | 477,690 / 154,828 | 585,137 / 188,547 | +107,447 / +33,719 |
+
+The library is a chunk of the Admin App's own.
 
 ## Rules that follow
 

@@ -246,8 +246,9 @@ App, so neither app grows a second copy:
   rows), a labelled native checkbox per row, a page select-all with `indeterminate` and disabled on an
   empty page, and `onChange(nextSet)`; an optional `isSelectable(row)` leaves a row with no checkbox
   and out of the select-all, which counts and toggles only the selectable rows. `pagination` renders the kit's `Pagination` below it, and the
-  `empty` snippet replaces the body when `rows` is empty. The contestant list (`ContestantList`) and the Pending tasks
-  queue both render through it; a new admin list does too, rather than writing `<table>`.
+  `empty` snippet replaces the body when `rows` is empty. A list page renders it through
+  `CollectionList`, which adds the filter bar, the bulk actions and the empty and unread states, and an
+  editor page renders `EditorForm`; a new collection does too, rather than writing `<table>` or a save flow.
 - **`EntityProfileFields`** (`#lib/dynamic-components/entityProfileFields`): a candidate's or
   organization's name, image and colour fields, prop-driven, reading **no** context (its test mocks
   `getContestantContext` to throw). `type`, `values`, `nameEditable`, `requiredLocale`, `nameNoteId`,
@@ -336,8 +337,9 @@ The Admin App's own kit (`apps/frontend/src/lib/admin/components/`), what each k
 the decision not to adopt `bits-ui` and the bundle and CSS baseline it was made against are in
 [admin-kit.md](admin-kit.md). The delivered kit is `FormField`, `CheckboxGroup`, `LocalizedField`,
 `ErrorSummary`, `AdminDialog`, `ConfirmDialog`, `StatusBanner` (success and error banners
-dismissible), `EmptyState`, `AdminTable`, `Pagination`, the page frame `AdminPage` and the sticky save
-row `FormActions`; `admin-kit.md` gives each one's import path and props and the rules the markup guard,
+dismissible), `EmptyState`, `AdminTable`, `Pagination`, the page frame `AdminPage`, the sticky save
+row `FormActions`, the `bits-ui` controls `Picker`, `ActionsMenu`, `Popover` and `DateField`, and the
+shells `FilterBar`, `SelectionBar`, `CollectionList` and `EditorForm`; `admin-kit.md` gives each one's import path and props and the rules the markup guard,
 the `admin-a11y-scan` project and the page, save-row and message-placement conventions hold them to. Read it before adding an Admin control or any UI library.
 It also lists the question-management components (`apps/frontend/src/lib/admin/questions/components/`
 and `apps/frontend/src/lib/admin/questions/import/components/`) with the error-summary id-base convention and the import and

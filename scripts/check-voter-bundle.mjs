@@ -17,8 +17,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 const SELF = 'scripts/check-voter-bundle.mjs';
-/** A text the library keeps in its own shared code, which survives minification. */
-const MARKER = 'bits-ui';
+/** What the library's own ids, attributes and CSS variables start with, which survives minification: `bits-`, `data-bits-` and `--bits-`. */
+const MARKER = /(?<![\w-])(?:data-|--)?bits-/;
 
 const build = path.join(process.argv[2] ?? 'apps/frontend', 'build');
 
@@ -56,7 +56,7 @@ if (!startFiles?.length || voter.length <= 2 || !admin.length)
   fail(2, `the build in ${build} does not list its start files, voter pages and Admin App pages as expected`);
 
 function holdsMarker(file) {
-  return fs.readFileSync(path.join(build, 'client', file), 'utf8').includes(MARKER);
+  return MARKER.test(fs.readFileSync(path.join(build, 'client', file), 'utf8'));
 }
 const voterFiles = new Set([...startFiles, ...voter.flatMap(({ files }) => files)]);
 const adminFiles = new Set(admin.flatMap(({ files }) => files));
@@ -65,9 +65,9 @@ const leaked = [...voterFiles].filter(holdsMarker);
 if (leaked.length)
   fail(
     1,
-    `${leaked.length} of the ${voterFiles.size} files the voter's pages load hold '${MARKER}':\n${leaked.join('\n')}`
+    `${leaked.length} of the ${voterFiles.size} files the voter's pages load hold ${MARKER}:\n${leaked.join('\n')}`
   );
 if (![...adminFiles].some(holdsMarker))
-  fail(1, `no Admin App file holds '${MARKER}', so this check cannot see the library. Update its marker.`);
+  fail(1, `no Admin App file holds ${MARKER}, so this check cannot see the library. Update its marker.`);
 
-console.info(`${SELF}: none of the ${voterFiles.size} files the voter's pages load hold '${MARKER}'.`);
+console.info(`${SELF}: none of the ${voterFiles.size} files the voter's pages load hold ${MARKER}.`);
