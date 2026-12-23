@@ -376,13 +376,7 @@ A write refused because the entity was changed elsewhere since it was read says 
       {/snippet}
 
       {#snippet heading()}
-        <QuestionHeading
-          {question}
-          {questionBlocks}
-          onShadedBg
-          data-focus-on-nav
-          tabindex={-1}
-          style="view-transition-name: question-heading" />
+        <QuestionHeading {question} {questionBlocks} onShadedBg style="view-transition-name: question-heading" />
       {/snippet}
 
       {#if !(appSettings.contestantApp.questions.hideVideo && customData.video) && info && info !== ''}

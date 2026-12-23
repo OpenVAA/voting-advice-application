@@ -12,6 +12,7 @@ import { flushSync, mount, unmount } from 'svelte';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { toQuestionBlocks } from '#lib/contexts/utils/questionBlocks.ts';
 import { expectNoAxeViolations } from '#lib/testing/axe.ts';
+import { FOCUS_ON_NAV_SELECTOR } from '#lib/utils/focusNavigationTarget.ts';
 import type { AnyQuestionVariant } from '@openvaa/data';
 
 /** The settings the faked app context answers with; replaced per test. */
@@ -146,5 +147,17 @@ describe('QuestionHeading question number', () => {
     between.setEndBefore(number);
     expect(between.toString().trim()).toBe('common.question');
     await expectNoAxeViolations(target);
+  });
+});
+
+describe('QuestionHeading focus target', () => {
+  it('nominates the heading with the question text alone, and not the group with the number', () => {
+    mountHeading({ tags: false, number: false });
+    const targets = target.querySelectorAll<HTMLElement>(FOCUS_ON_NAV_SELECTOR);
+    expect(targets).toHaveLength(1);
+    expect(targets[0].tagName).toBe('H1');
+    expect(targets[0].textContent?.trim()).toBe(SUBJECT.text);
+    targets[0].focus();
+    expect(document.activeElement).toBe(targets[0]);
   });
 });

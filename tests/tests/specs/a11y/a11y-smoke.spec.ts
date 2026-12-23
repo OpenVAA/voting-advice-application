@@ -304,7 +304,7 @@ async function assertRouteDerivedAnnouncer(page: Page): Promise<void> {
 }
 
 /**
- * Assert focus landed on the question heading after a Q→Q navigation: the active element carries `data-focus-on-nav` (the QuestionHeading callsite marker) or is the first `<h1>` fallback. Module-scope helper so the `expect()` is not an inline test-block expect.
+ * Assert focus landed on the question heading after a Q→Q navigation: the active element carries `data-focus-on-nav` (the `<h1>` inside `QuestionHeading`) or is the first `<h1>` fallback. Module-scope helper so the `expect()` is not an inline test-block expect.
  */
 async function assertFocusOnHeading(page: Page): Promise<void> {
   // Poll via expect.poll so the assertion is web-first rather than a one-shot snapshot. The root layout applies the focus reset inside a `requestAnimationFrame` callback scheduled from `afterNavigate`, so "the heading is visible" and "focus has been moved onto it" are two distinct events with no ordering guarantee — on a loaded machine the rAF callback lands after a single `page.evaluate` and the sample reads the pre-focus `document.activeElement`. Polling asserts the settled state; a heading that never receives focus still fails here, on timeout, so this does not mask the defect the assertion exists to catch.
@@ -336,7 +336,7 @@ voterJourneyTest('navigation-a11y — route announcer is route-derived', async (
 });
 
 /**
- * Focus lands on the question heading after a Q→Q navigation. The root-layout `afterNavigate` rAF focus reset targets `[data-focus-on-nav]` (fallback first `<h1>`), placed on the QuestionHeading callsite.
+ * Focus lands on the question heading after a Q→Q navigation. The root-layout `afterNavigate` rAF focus reset targets `[data-focus-on-nav]` (fallback first `<h1>`), which `QuestionHeading` places on the `<h1>` with the question's text.
  * The Q→Q hop is driven with `?notr=1` so the cross-fade is disabled and `document.activeElement` is asserted against the settled DOM, not the `::view-transition` pseudo-tree (determinism).
  */
 voterJourneyTest('navigation-a11y — focus lands on heading after Q→Q nav', async ({ page }) => {

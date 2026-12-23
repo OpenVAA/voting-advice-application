@@ -12,6 +12,10 @@ This is a dynamic component, because it accesses the settings via `AppContext` a
 - `onShadedBg`: Set to `true` if using the component on a dark (`base-300`) background. @default false
 - Any valid properties of a `HeadingGroup` component.
 
+### Accessibility
+
+- The `<h1>` with the question's text is the page's focus target after a navigation (see `focusNavigationTarget`), so a screen reader reads the question first. The metadata stands before it.
+
 ### Settings
 
 - `questions.showCategoryTags`: Whether to show the category tags.
@@ -98,7 +102,8 @@ This is a dynamic component, because it accesses the settings via `AppContext` a
         >{blockWithStats.index + 1}/{numQuestions}</span>
     {/if}
   </PreHeading>
-  <h1>
+  <!-- The question's text takes the focus after a navigation, and not the group around it: VoiceOver on iOS enters a focused group at its first text, which is the question's number. -->
+  <h1 data-focus-on-nav tabindex="-1">
     {#each titleParts as { text, explanation, title }}
       {#if explanation}<Term definition={title ? `${title}: ${explanation}` : explanation}>{text}</Term
         >{:else}{text}{/if}
