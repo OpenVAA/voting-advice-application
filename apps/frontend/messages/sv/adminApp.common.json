@@ -8,13 +8,22 @@
       "title": "Förlåt, administrationsvyn är inte tillgänglig"
     },
     "search": {
-      "label": "Sök",
-      "submit": "Sök"
+      "label": "Sök"
     },
     "filters": {
       "label": "Filter",
       "clear": "Rensa filter",
-      "election": "Val"
+      "election": "Val",
+      "any": "Alla",
+      "apply": "Tillämpa",
+      "constituency": "Valkrets",
+      "active": "Filter som används",
+      "remove": "Ta bort filter: {filter}"
+    },
+    "groups": {
+      "people": "Personer och meddelanden",
+      "content": "Innehåll",
+      "tools": "Verktyg"
     }
   }
 }

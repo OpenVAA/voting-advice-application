@@ -43,14 +43,15 @@ A button that opens a small panel beside it for controls or help that need not b
 </script>
 
 <Popover.Root bind:open={isOpen}>
-  <Popover.Trigger {id} bind:ref={trigger}>
+  <Popover.Trigger id={id ?? undefined} bind:ref={trigger}>
     {#snippet child({ props })}
       <Button type="button" {...restProps} {...props} {text} />
     {/snippet}
   </Popover.Trigger>
   <Popover.Portal to={popupTarget(trigger)}>
     <Popover.Content
-      class={cn(POPUP_CLASS, 'p-lg max-h-[var(--bits-popover-content-available-height)] overflow-y-auto')}
+      class={cn(POPUP_CLASS, 'p-lg overflow-y-auto')}
+      style="max-height: var(--bits-popover-content-available-height)"
       sideOffset={4}
       collisionPadding={8}
       preventScroll={false}

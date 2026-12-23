@@ -67,8 +67,8 @@ describe('parseContestantListQuery', () => {
     expect(parse(`state=${name}&confirmed=${name}&tab=${name}`)).toEqual({ tab: 'candidate', page: 1, filters: {} });
   });
 
-  it('reads the first of a repeated key', () => {
-    expect(parse('tab=organization&tab=candidate').tab).toBe('organization');
+  it('drops a repeated key to its default', () => {
+    expect(parse('tab=organization&tab=organization').tab).toBe('candidate');
   });
 });
 

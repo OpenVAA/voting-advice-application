@@ -37,8 +37,6 @@
     },
     "empty": "Et gëtt keng oppe Supportufroen.",
     "filters": {
-      "allCategories": "All Kategorien",
-      "apply": "Ufroe weisen",
       "category": "Kategorie",
       "status": "Zoustand"
     },
@@ -58,10 +56,6 @@
       "label": "Schéckt mir eng E-Mail iwwer nei Ufroen",
       "off": "Dir kritt keng E-Mail méi iwwer nei Ufroen.",
       "on": "Dir kritt elo eng E-Mail iwwer nei Ufroen."
-    },
-    "pageOutOfRange": "Op dëser Säit gëtt et keng Ufroen.",
-    "pager": {
-      "firstPage": "Op déi éischt Säit goen"
     },
     "regionLabel": "Supportufroen",
     "result": {

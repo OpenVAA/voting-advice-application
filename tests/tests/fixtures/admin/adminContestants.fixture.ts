@@ -496,7 +496,7 @@ export function createAdminContestantsList(page: Page) {
     /** Search for the text and wait until the address holds it. */
     async search(text: string): Promise<void> {
       await page.getByTestId(LIST_TEST_IDS.searchInput).fill(text);
-      await page.getByTestId(LIST_TEST_IDS.searchSubmit).click();
+      await page.getByTestId(LIST_TEST_IDS.filtersApply).click();
       await this.expectUrl({ q: text.trim() });
     },
 

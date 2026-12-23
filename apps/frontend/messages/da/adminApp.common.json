@@ -8,13 +8,22 @@
       "title": "Beklager, admin-appen er ikke tilgængelig"
     },
     "search": {
-      "label": "Søg",
-      "submit": "Søg"
+      "label": "Søg"
     },
     "filters": {
       "label": "Filtre",
       "clear": "Ryd filtre",
-      "election": "Valg"
+      "election": "Valg",
+      "any": "Alle",
+      "apply": "Anvend",
+      "constituency": "Valgkreds",
+      "active": "Filtre i brug",
+      "remove": "Fjern filter: {filter}"
+    },
+    "groups": {
+      "people": "Personer og beskeder",
+      "content": "Indhold",
+      "tools": "Værktøjer"
     }
   }
 }

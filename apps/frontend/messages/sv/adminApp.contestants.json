@@ -95,10 +95,7 @@
       "noImage": "Ingen bild"
     },
     "filters": {
-      "any": "Alla",
-      "apply": "Använd filter",
       "confirmed": "Bekräftelse",
-      "constituency": "Valkrets",
       "state": "Konto"
     },
     "history": {

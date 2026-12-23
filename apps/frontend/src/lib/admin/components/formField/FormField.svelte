@@ -40,7 +40,7 @@ One labelled control of an Admin form: the label, the control, an optional hint 
   data-testid="admin-contestant-email" />
 
 <FormField type="select" label={t('adminApp.common.filters.election')} name="election" bind:value={election}>
-  <option value="">{t('adminApp.contestants.filters.any')}</option>
+  <option value="">{t('adminApp.common.filters.any')}</option>
 </FormField>
 ```
 -->

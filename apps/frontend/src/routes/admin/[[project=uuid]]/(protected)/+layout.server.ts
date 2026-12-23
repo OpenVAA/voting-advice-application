@@ -6,9 +6,9 @@
  * 3. **User-level data.** `getBasicUserData()`, which carries whether the account has a password and the state of its address. A read that answers nothing, or that does not say as a boolean whether the account has a password, signs nobody out: the request's client is asked whether a session is left, and none redirects to the login page with `loginFailed`, while one left ends on the error page, because the gate sends a live session straight back from the login page. When the request's locale is one of the supported locales and differs from the preferred locale stored with the account, it is stored as the account's preferred locale, the locale the account's mail is sent in, through `storePreferredLocale`, as the Contestant App's protected load does; nothing is stored while the project's locales are not known, because the request's locale is then a guess; a failed store is logged and changes nothing else.
  * 4. **Gate.** `firstNeededGate` over `ADMIN_GATES` decides whether the user must pass a gate before any protected page is shown.
  *
- * The load returns `{ admitted: false }`, `{ admitted: false, home: 'contestant' }` or `{ admitted: true, gate, user, disabledFeatures }`, where `gate` is the id of the first needed gate or `null`, and `disabledFeatures` holds the feature keywords known to be disabled for the project, whose pages the Admin App does not link to. A keyword whose state cannot be read is not among them. Neither holds any part of the session.
+ * The load returns `{ admitted: false }`, `{ admitted: false, home: 'contestant' }` or `{ admitted: true, gate, user, disabledFeatures, permissions }`, where `gate` is the id of the first needed gate or `null`, and `disabledFeatures` holds the feature keywords known to be disabled for the project, whose pages the Admin App does not link to. A keyword whose state cannot be read is not among them. `permissions` holds the caller's permissions on the project, whose lack hides a page's link, or `null` when they cannot be read, which is logged and hides nothing. None of the answers holds any part of the session.
  *
- * When a downstream registers a project selection (the overlay's `admin/ProjectSelection.svelte`), an admitted answer also holds `projectChoices`: the caller's projects whose role is an Admin App grant shape and which this deployment serves, the request's project alone in `single` mode and every one in `host` mode, each `{ id, name, status, current }`, ordered by name then id. A read of them that fails answers `null`, and is logged. With no selection registered they are not read.
+ * When a downstream registers a project selection (the overlay's `admin/ProjectSelection.svelte`), an admitted answer also holds `projectChoices`: the caller's projects whose role is an Admin App grant shape and which this deployment serves, the request's project alone in `single` mode and every one in `host` mode, each `{ id, name, status, current }`, ordered by name then id. They come from the same read as `permissions`, and are `null` when it fails.
  *
  * It reads `params.project` first and no `url`, `route` or other param, so a client-side change of project reruns it, deciding the admission, the gate and the choices again, while a navigation between one project's pages does not; a rerun of every load, as after a password is saved, does.
  *
@@ -36,7 +36,7 @@ import { featureEnabled } from '#lib/server/admin/requireFeature.ts';
 import { storePreferredLocale } from '#lib/server/auth/storePreferredLocale.ts';
 import { acceptedProjects } from '#lib/server/project/acceptedProjects.ts';
 import { projectResolution } from '#lib/server/project/resolution.ts';
-import type { FeatureKeyword } from '@openvaa/app-shared';
+import type { FeatureKeyword, UserProject } from '@openvaa/app-shared';
 import type { ProjectChoice } from '#lib/extension/types.ts';
 
 /** The prefix of every record this load logs. */
@@ -85,10 +85,15 @@ export async function load({ fetch, locals, params }) {
 
   // The gate.
   const gate = firstNeededGate({ user }, ADMIN_GATES);
-  const disabledFeatures = await disabledFeaturesOf({ fetch, locals });
-  const admitted = { admitted: true as const, gate, user, disabledFeatures };
+  const { projectId } = locals;
+  const [disabledFeatures, projects] = await Promise.all([
+    disabledFeaturesOf({ fetch, locals }),
+    callerProjectsOf(locals)
+  ]);
+  const permissions = projects?.find((project) => project.project_id === projectId)?.permissions ?? null;
+  const admitted = { admitted: true as const, gate, user, disabledFeatures, permissions };
   if (!hasProjectSelection) return admitted;
-  return { ...admitted, projectChoices: await projectChoicesFor(locals) };
+  return { ...admitted, projectChoices: projects && projectChoicesOf(projects, projectId) };
 
   /**
    * Answer a user the Admin App does not admit: one at home in the Contestant App alone is sent there by the universal load, and anyone else is signed out by it.
@@ -118,23 +123,32 @@ async function disabledFeaturesOf(source: Parameters<typeof featureEnabled>[0]):
 }
 
 /**
- * The projects a downstream's project selection offers: the caller's projects whose role is an Admin App grant shape and which this deployment serves, ordered by name then id, the request's project marked `current`.
+ * The projects the caller's grants reach, with the caller's permissions in each.
  * @param locals - The request's `locals`.
- * @returns The choices, or `null` when the caller's projects could not be read, which is logged.
+ * @returns The projects, or `null` when they could not be read, which is logged.
  */
-async function projectChoicesFor(locals: App.Locals): Promise<Array<ProjectChoice> | null> {
+async function callerProjectsOf(locals: App.Locals): Promise<ReadonlyArray<UserProject> | null> {
   const outcome = await listCallerProjects({ locals }).catch((e) => {
     log.error(`${LOG_PREFIX} Reading the caller's projects threw: ${e?.message ?? 'No error message'}`, { err: e });
     return null;
   });
   if (!outcome) return null;
   if (outcome.type !== 'success') {
-    log.error(`${LOG_PREFIX} The caller's projects could not be read for the project selection.`);
+    log.error(`${LOG_PREFIX} The caller's projects could not be read.`);
     return null;
   }
-  const current = locals.projectId;
+  return outcome.projects;
+}
+
+/**
+ * The projects a downstream's project selection offers: those whose role is an Admin App grant shape and which this deployment serves, ordered by name then id, the request's project marked `current`.
+ * @param projects - The caller's projects.
+ * @param current - The request's project.
+ * @returns The choices.
+ */
+function projectChoicesOf(projects: ReadonlyArray<UserProject>, current: string): Array<ProjectChoice> {
   const servesEvery = projectResolution().mode === 'host';
-  return acceptedProjects(outcome.projects, ADMIN_GRANTS)
+  return acceptedProjects(projects, ADMIN_GRANTS)
     .filter((project) => servesEvery || project.project_id === current)
     .map((project) => ({
       id: project.project_id,

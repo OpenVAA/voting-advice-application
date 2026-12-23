@@ -41,6 +41,19 @@
       "empty": "Eidel",
       "previousMonth": "Virege Mount",
       "nextMonth": "Nächste Mount"
+    },
+    "collectionList": {
+      "outOfRange": "Dës Säit vun der Lëscht ass eidel.",
+      "firstPage": "Op déi éischt Säit goen"
+    },
+    "editorForm": {
+      "conflict": "Dëst gouf geännert, nodeems Dir et opgemaach hutt, vun engem aneren Administrateur oder vun enger Hannergrondaufgab. Luet nei, fir déi aktuell Versioun ze gesinn, wat Är Ännerunge verwerft, oder späichert nach eng Kéier, fir se ze ersetzen.",
+      "reload": "Nei lueden",
+      "leave": {
+        "title": "Ouni Späicheren erausgoen?",
+        "body": "Är Ännerungen sinn net gespäichert. Wann Dir erausgitt, gi se verluer.",
+        "confirm": "Ouni Späicheren erausgoen"
+      }
     }
   }
 }

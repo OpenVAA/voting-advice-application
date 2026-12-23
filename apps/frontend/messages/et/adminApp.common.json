@@ -8,13 +8,22 @@
       "title": "Vabandust, haldusvaade ei ole saadaval"
     },
     "search": {
-      "label": "Otsing",
-      "submit": "Otsi"
+      "label": "Otsing"
     },
     "filters": {
       "label": "Filtrid",
       "clear": "Tühjenda filtrid",
-      "election": "Valimised"
+      "election": "Valimised",
+      "any": "Kõik",
+      "apply": "Rakenda",
+      "constituency": "Valimisringkond",
+      "active": "Kasutusel filtrid",
+      "remove": "Eemalda filter: {filter}"
+    },
+    "groups": {
+      "people": "Inimesed ja sõnumid",
+      "content": "Sisu",
+      "tools": "Tööriistad"
     }
   }
 }

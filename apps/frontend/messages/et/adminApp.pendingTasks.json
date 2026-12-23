@@ -80,8 +80,6 @@
     "description": "Administraatorit ootavad taotlused ja kandideerimised, vanimad eespool.",
     "empty": "Ootel ülesandeid ei ole.",
     "filters": {
-      "all": "Kõik",
-      "apply": "Rakenda",
       "kind": "Liik"
     },
     "group": {

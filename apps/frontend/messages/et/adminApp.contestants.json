@@ -95,10 +95,7 @@
       "noImage": "Pilt puudub"
     },
     "filters": {
-      "any": "Kõik",
-      "apply": "Rakenda filtrid",
       "confirmed": "Kinnitus",
-      "constituency": "Valimisringkond",
       "state": "Konto"
     },
     "history": {

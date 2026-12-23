@@ -1,6 +1,6 @@
 import { SERVED_ENTITY_TYPES } from '@openvaa/app-shared';
 import { QUESTION_CATEGORY_TYPE } from '@openvaa/data';
-import { isCanonicalUuid } from '#lib/utils/uuid.ts';
+import { choiceKey, defineListQuery, uuidKey } from '#lib/admin/utils/listQuery.ts';
 import type { ServedEntityType } from '@openvaa/app-shared';
 import type { QuestionCategoryType } from '@openvaa/data';
 
@@ -23,13 +23,24 @@ export interface QuestionListQuery {
 }
 
 /** The category types the list filters by. */
-export const QUESTION_LIST_CATEGORY_TYPES: ReadonlyArray<QuestionCategoryType> = Object.values(QUESTION_CATEGORY_TYPE);
+export const QUESTION_LIST_CATEGORY_TYPES: ReadonlyArray<QuestionCategoryType> = [
+  QUESTION_CATEGORY_TYPE.Opinion,
+  QUESTION_CATEGORY_TYPE.Info
+];
 
 /** The statuses the list filters by. `hidden` covers a draft question and a question hidden by its draft category. */
 export const QUESTION_LIST_STATUSES = ['visible', 'hidden', 'draft'] as const;
 
 /** A status the list filters by. */
 export type QuestionListStatus = (typeof QUESTION_LIST_STATUSES)[number];
+
+const QUERY = defineListQuery({
+  election: uuidKey(),
+  constituency: uuidKey(),
+  entityType: choiceKey<ServedEntityType>(SERVED_ENTITY_TYPES),
+  categoryType: choiceKey(QUESTION_LIST_CATEGORY_TYPES),
+  status: choiceKey(QUESTION_LIST_STATUSES)
+});
 
 /** The query with no filter set. */
 export const EMPTY_QUESTION_LIST_QUERY: Readonly<QuestionListQuery> = Object.freeze({
@@ -48,13 +59,7 @@ export const EMPTY_QUESTION_LIST_QUERY: Readonly<QuestionListQuery> = Object.fre
  * @returns The query.
  */
 export function parseQuestionListQuery(params: URLSearchParams): QuestionListQuery {
-  return {
-    election: uuidOf(single(params, 'election')),
-    constituency: uuidOf(single(params, 'constituency')),
-    entityType: oneOf(SERVED_ENTITY_TYPES, single(params, 'entityType')),
-    categoryType: oneOf(QUESTION_LIST_CATEGORY_TYPES, single(params, 'categoryType')),
-    status: oneOf(QUESTION_LIST_STATUSES, single(params, 'status'))
-  };
+  return { ...EMPTY_QUESTION_LIST_QUERY, ...QUERY.parse(params) };
 }
 
 /**
@@ -62,17 +67,10 @@ export function parseQuestionListQuery(params: URLSearchParams): QuestionListQue
  *
  * {@link parseQuestionListQuery} reads the result back to the same query.
  * @param query - The query.
- * @returns The search part with its leading `?`, or `''` when no filter is set.
+ * @returns The search part with its leading `?`, which is `?` alone when no filter is set.
  */
 export function serializeQuestionListQuery(query: QuestionListQuery): string {
-  const params = new URLSearchParams();
-  if (query.election) params.set('election', query.election);
-  if (query.constituency) params.set('constituency', query.constituency);
-  if (query.entityType) params.set('entityType', query.entityType);
-  if (query.categoryType) params.set('categoryType', query.categoryType);
-  if (query.status) params.set('status', query.status);
-  const search = params.toString();
-  return search ? `?${search}` : '';
+  return QUERY.serialize(query);
 }
 
 /**
@@ -81,28 +79,5 @@ export function serializeQuestionListQuery(query: QuestionListQuery): string {
  * @returns `true` when at least one filter is set.
  */
 export function hasActiveFilter(query: QuestionListQuery): boolean {
-  return (
-    query.election !== null ||
-    query.constituency !== null ||
-    query.entityType !== null ||
-    query.categoryType !== null ||
-    query.status !== null
-  );
-}
-
-/** The parameter's value when it is given exactly once, else null. */
-function single(params: URLSearchParams, key: string): string | null {
-  const values = params.getAll(key);
-  return values.length === 1 ? values[0] : null;
-}
-
-/** The value when it is one of `values`, else null. */
-function oneOf<TValue extends string>(values: ReadonlyArray<TValue>, value: string | null): TValue | null {
-  return values.find((candidate) => candidate === value) ?? null;
-}
-
-/** A uuid in lower case, or null when the value is not one. */
-function uuidOf(value: string | null): string | null {
-  const lowered = value?.toLowerCase();
-  return isCanonicalUuid(lowered) ? lowered : null;
+  return Object.values(query).some((value) => value !== null);
 }

@@ -80,8 +80,6 @@
     "description": "Ylläpitäjää odottavat pyynnöt ja ehdokkuudet, vanhimmat ensin.",
     "empty": "Odottavia tehtäviä ei ole.",
     "filters": {
-      "all": "Kaikki",
-      "apply": "Käytä",
       "kind": "Laji"
     },
     "group": {

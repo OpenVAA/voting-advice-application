@@ -80,8 +80,6 @@
     "description": "Requests and nominations that wait for an administrator, oldest first.",
     "empty": "There are no pending tasks.",
     "filters": {
-      "all": "Any",
-      "apply": "Apply",
       "kind": "Kind"
     },
     "group": {

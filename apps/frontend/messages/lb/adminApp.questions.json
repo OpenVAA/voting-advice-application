@@ -36,15 +36,12 @@
       "reorder": "Froen nei sortéieren"
     },
     "filters": {
-      "any": "All",
-      "constituency": "Wahlbezierk",
       "entityType": "Beäntwert vun",
       "categoryType": "Kategorietyp",
       "status": "Publikatiounsstatus",
       "statusVisible": "Fir d’Wieler siichtbar",
       "statusHidden": "Fir d’Wieler verstoppt",
-      "statusDraft": "Entworf",
-      "apply": "Filteren uwenden"
+      "statusDraft": "Entworf"
     },
     "entityTypes": {
       "candidate": "Kandidaten",
@@ -103,11 +100,6 @@
       "questionsNotReady": "Froen, déi net prett sinn: {questions}"
     },
     "category": {
-      "leave": {
-        "title": "Ouni Späicheren erausgoen?",
-        "body": "Är Ännerungen un dëser Kategorie sinn net gespäichert. Wann Dir erausgitt, gi se verluer.",
-        "confirm": "Ouni Späicheren erausgoen"
-      },
       "untitled": "Kategorie ouni Titel",
       "meta": [
         {
@@ -136,9 +128,7 @@
       "saveAgain": "Kategorie nach eng Kéier späicheren",
       "created": "D’Kategorie {category} gouf als Entworf bäigefüügt.",
       "saved": "D’Kategorie {category} gouf gespäichert.",
-      "conflict": "Een huet dës Kategorie geännert, nodeems Dir se opgemaach hutt. Luet nei, fir seng Versioun ze gesinn, oder späichert nach eng Kéier, fir se ze ersetzen.",
       "notReady": "Net gespäichert: eng publizéiert Kategorie an hir publizéiert Froe musse komplett bleiwen: {reasons}.",
-      "reload": "Kategorie nei lueden",
       "typeChangeTitle": "Den Typ vun {category} änneren?",
       "typeChangeBody": [
         {
@@ -404,8 +394,6 @@
       "created": "D’Fro {question} gouf als Entworf derbäigesat. Fëllt aus, wat feelt, a publizéiert se dann aus der Lëscht vun de Froen.",
       "saved": "D’Fro {question} ass gespäichert.",
       "movedCategory": "Si ass elo déi lescht an {category}.",
-      "conflict": "Dës Fro gouf geännert, nodeems Dir se opgemaach hutt, vun engem aneren Administrateur oder vun enger Hannergrondaufgab. Luet nei, fir déi aktuell Versioun ze gesinn, wat Är Ännerunge verwerft, oder späichert nach eng Kéier, fir se ze ersetzen.",
-      "reload": "Fro nei lueden",
       "reloaded": "Déi aktuell Versioun ass gelueden.",
       "confirm": {
         "title": "Ännere wat déi gespäichert Äntwerte bedeiten?",
@@ -453,11 +441,6 @@
         "scopeElections": "Walen",
         "scopeConstituencies": "Wahlbezierker",
         "scopeEntityTypes": "wien drop äntwert"
-      },
-      "leave": {
-        "title": "Ouni Späicheren erausgoen?",
-        "body": "Är Ännerungen un dëser Fro sinn net gespäichert. Wann Dir erausgitt, gi se verluer.",
-        "confirm": "Ouni Späicheren erausgoen"
       },
       "refused": {
         "answers": "D’Ännerung gouf net gespäichert: e puer Äntwerten, déi scho ginn goufen, wiere net méi gëlteg. Behaalt d’Wielméiglechkeeten, op déi geäntwert gouf, setzt Grenzen, an déi d’Äntwerte passen, oder behaalt den Typ, a späichert dann nach eng Kéier.",

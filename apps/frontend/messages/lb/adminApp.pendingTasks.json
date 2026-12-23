@@ -80,8 +80,6 @@
     "description": "Ufroen an Nominatiounen, déi op en Administrateur waarden, déi eelst als éischt.",
     "empty": "Et gëtt keng oppen Aufgaben.",
     "filters": {
-      "all": "All",
-      "apply": "Uwenden",
       "kind": "Typ"
     },
     "group": {

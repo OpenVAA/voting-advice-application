@@ -41,6 +41,19 @@
       "empty": "Vide",
       "previousMonth": "Mois précédent",
       "nextMonth": "Mois suivant"
+    },
+    "collectionList": {
+      "outOfRange": "Cette page de la liste est vide.",
+      "firstPage": "Aller à la première page"
+    },
+    "editorForm": {
+      "conflict": "Ce contenu a été modifié après que vous l’avez ouvert, par un autre administrateur ou par une tâche en arrière-plan. Rechargez pour voir la version actuelle, ce qui abandonne vos modifications, ou enregistrez à nouveau pour la remplacer.",
+      "reload": "Recharger",
+      "leave": {
+        "title": "Quitter sans enregistrer ?",
+        "body": "Vos modifications n’ont pas été enregistrées. Si vous quittez, elles sont perdues.",
+        "confirm": "Quitter sans enregistrer"
+      }
     }
   }
 }

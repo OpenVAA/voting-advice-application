@@ -362,9 +362,11 @@ describe('the questions list page', () => {
     ] as const) {
       const select = byTestId(target, id) as HTMLSelectElement;
       expect([...select.options].map((option) => option.value)).toEqual(values);
-      expect(select.options[0].textContent?.trim()).toBe(`${Q}.filters.any`);
+      expect(select.options[0].textContent?.trim()).toBe('adminApp.common.filters.any');
     }
-    expect(byTestId(target, 'admin-questions-filters-apply')?.textContent?.trim()).toBe(`${Q}.filters.apply`);
+    expect(byTestId(target, 'admin-questions-filters-apply')?.textContent?.trim()).toBe(
+      'adminApp.common.filters.apply'
+    );
     expect(clearLinks(target)).toEqual([]);
   });
 

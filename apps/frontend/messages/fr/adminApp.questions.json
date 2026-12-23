@@ -36,15 +36,12 @@
       "reorder": "Réordonner les questions"
     },
     "filters": {
-      "any": "Toutes",
-      "constituency": "Circonscription",
       "entityType": "Répondants",
       "categoryType": "Type de catégorie",
       "status": "Statut",
       "statusVisible": "Visible par les électeurs",
       "statusHidden": "Masquée pour les électeurs",
-      "statusDraft": "Brouillon",
-      "apply": "Appliquer les filtres"
+      "statusDraft": "Brouillon"
     },
     "entityTypes": {
       "candidate": "Candidats",
@@ -103,11 +100,6 @@
       "questionsNotReady": "questions pas prêtes : {questions}"
     },
     "category": {
-      "leave": {
-        "title": "Quitter sans enregistrer ?",
-        "body": "Vos modifications de cette catégorie n’ont pas été enregistrées. Si vous quittez, elles sont perdues.",
-        "confirm": "Quitter sans enregistrer"
-      },
       "untitled": "Catégorie sans titre",
       "meta": [
         {
@@ -136,9 +128,7 @@
       "saveAgain": "Enregistrer à nouveau la catégorie",
       "created": "Catégorie {category} ajoutée comme brouillon.",
       "saved": "Catégorie {category} enregistrée.",
-      "conflict": "Quelqu’un a modifié cette catégorie après que vous l’avez ouverte. Rechargez pour voir sa version, ou enregistrez à nouveau pour la remplacer.",
       "notReady": "Non enregistrée : une catégorie publiée et ses questions publiées doivent rester complètes : {reasons}.",
-      "reload": "Recharger la catégorie",
       "typeChangeTitle": "Changer le type de {category} ?",
       "typeChangeBody": [
         {
@@ -404,8 +394,6 @@
       "created": "Question {question} ajoutée comme brouillon. Complétez ce qui manque, puis publiez-la depuis la liste des questions.",
       "saved": "Question {question} enregistrée.",
       "movedCategory": "Elle est maintenant la dernière de {category}.",
-      "conflict": "Cette question a été modifiée après que vous l’avez ouverte, par un autre administrateur ou par une tâche en arrière-plan. Rechargez pour voir la version actuelle, ce qui abandonne vos modifications, ou enregistrez à nouveau pour la remplacer.",
-      "reload": "Recharger la question",
       "reloaded": "La version actuelle est chargée.",
       "confirm": {
         "title": "Changer le sens des réponses enregistrées ?",
@@ -453,11 +441,6 @@
         "scopeElections": "élections",
         "scopeConstituencies": "circonscriptions",
         "scopeEntityTypes": "qui y répond"
-      },
-      "leave": {
-        "title": "Quitter sans enregistrer ?",
-        "body": "Vos modifications de cette question n’ont pas été enregistrées. Si vous quittez, elles sont perdues.",
-        "confirm": "Quitter sans enregistrer"
       },
       "refused": {
         "answers": "La modification n’a pas été enregistrée : certaines réponses déjà données ne seraient plus valides. Conservez les choix qui ont des réponses, fixez des limites que les réponses respectent ou gardez le type, puis enregistrez à nouveau.",

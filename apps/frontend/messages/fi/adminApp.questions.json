@@ -36,15 +36,12 @@
       "reorder": "Järjestä kysymyksiä"
     },
     "filters": {
-      "any": "Kaikki",
-      "constituency": "Vaalipiiri",
       "entityType": "Vastaajat",
       "categoryType": "Kategorian tyyppi",
       "status": "Tila",
       "statusVisible": "Näkyy äänestäjille",
       "statusHidden": "Piilotettu äänestäjiltä",
-      "statusDraft": "Luonnos",
-      "apply": "Käytä suodattimia"
+      "statusDraft": "Luonnos"
     },
     "entityTypes": {
       "candidate": "Ehdokkaat",
@@ -103,11 +100,6 @@
       "questionsNotReady": "keskeneräiset kysymykset: {questions}"
     },
     "category": {
-      "leave": {
-        "title": "Poistutaanko tallentamatta?",
-        "body": "Tähän kategoriaan tekemiäsi muutoksia ei ole tallennettu. Jos poistut, ne menetetään.",
-        "confirm": "Poistu tallentamatta"
-      },
       "untitled": "Nimetön kategoria",
       "meta": [
         {
@@ -136,9 +128,7 @@
       "saveAgain": "Tallenna kategoria uudelleen",
       "created": "Kategoria {category} lisättiin luonnoksena.",
       "saved": "Kategoria {category} tallennettiin.",
-      "conflict": "Joku muutti tätä kategoriaa sen jälkeen, kun avasit sen. Lataa sivu uudelleen nähdäksesi hänen versionsa, tai tallenna uudelleen korvataksesi sen.",
       "notReady": "Ei tallennettu: julkaistun kategorian ja sen julkaistujen kysymysten on pysyttävä valmiina: {reasons}.",
-      "reload": "Lataa kategoria uudelleen",
       "typeChangeTitle": "Muutetaanko kategorian {category} tyyppi?",
       "typeChangeBody": [
         {
@@ -404,8 +394,6 @@
       "created": "Kysymys {question} lisätty luonnoksena. Täydennä puuttuvat tiedot ja julkaise se sitten kysymysluettelosta.",
       "saved": "Kysymys {question} tallennettu.",
       "movedCategory": "Se on nyt viimeisenä kategoriassa {category}.",
-      "conflict": "Tätä kysymystä muutettiin sen jälkeen, kun avasit sen, joko toisen ylläpitäjän tai taustatyön toimesta. Lataa nykyinen versio, jolloin muutoksesi hylätään, tai tallenna uudelleen korvataksesi sen.",
-      "reload": "Lataa kysymys uudelleen",
       "reloaded": "Nykyinen versio on ladattu.",
       "confirm": {
         "title": "Muutetaanko tallennettujen vastausten merkitystä?",
@@ -453,11 +441,6 @@
         "scopeElections": "vaalit",
         "scopeConstituencies": "vaalipiirit",
         "scopeEntityTypes": "ketkä siihen vastaavat"
-      },
-      "leave": {
-        "title": "Poistutaanko tallentamatta?",
-        "body": "Tähän kysymykseen tekemiäsi muutoksia ei ole tallennettu. Jos poistut, ne menetetään.",
-        "confirm": "Poistu tallentamatta"
       },
       "refused": {
         "answers": "Muutosta ei tallennettu: osa jo annetuista vastauksista ei olisi enää kelvollisia. Säilytä vaihtoehdot, joihin on vastattu, aseta rajat, joihin vastaukset mahtuvat, tai pidä tyyppi ennallaan ja tallenna sitten uudelleen.",

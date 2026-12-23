@@ -95,10 +95,7 @@
       "noImage": "Ei kuvaa"
     },
     "filters": {
-      "any": "Kaikki",
-      "apply": "Käytä suodattimia",
       "confirmed": "Vahvistus",
-      "constituency": "Vaalipiiri",
       "state": "Tili"
     },
     "history": {

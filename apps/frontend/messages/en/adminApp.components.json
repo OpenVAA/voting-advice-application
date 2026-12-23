@@ -41,6 +41,19 @@
       "empty": "Empty",
       "previousMonth": "Previous month",
       "nextMonth": "Next month"
+    },
+    "collectionList": {
+      "outOfRange": "This page of the list is empty.",
+      "firstPage": "Go to the first page"
+    },
+    "editorForm": {
+      "conflict": "This was changed after you opened it, by another admin or by a background job. Reload to see the current version, which discards your changes, or save again to replace it.",
+      "reload": "Reload",
+      "leave": {
+        "title": "Leave without saving?",
+        "body": "Your changes have not been saved. If you leave, they are lost.",
+        "confirm": "Leave without saving"
+      }
     }
   }
 }

@@ -8,13 +8,22 @@
       "title": "Pahoittelut, ylläpitonäkymä ei ole käytettävissä"
     },
     "search": {
-      "label": "Haku",
-      "submit": "Hae"
+      "label": "Haku"
     },
     "filters": {
       "label": "Suodattimet",
       "clear": "Tyhjennä suodattimet",
-      "election": "Vaali"
+      "election": "Vaali",
+      "any": "Kaikki",
+      "apply": "Käytä",
+      "constituency": "Vaalipiiri",
+      "active": "Käytössä olevat suodattimet",
+      "remove": "Poista suodatin: {filter}"
+    },
+    "groups": {
+      "people": "Ihmiset ja viestit",
+      "content": "Sisältö",
+      "tools": "Työkalut"
     }
   }
 }

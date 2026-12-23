@@ -1,8 +1,8 @@
 /**
- * `ContestantTable.svelte` and `NominationCell.svelte`: the contestant list's table, with a caption, column headers, one row per contestant linking to that contestant's page, the columns in a labelled, focusable scroll region, and a nomination cell per election.
+ * `ContestantList.svelte` and `NominationCell.svelte`: the contestant list's table, with a caption, column headers, one row per contestant linking to that contestant's page, the columns in a labelled, focusable scroll region, and a nomination cell per election.
  */
 
-import { createRawSnippet, flushSync, mount, unmount } from 'svelte';
+import { flushSync, mount, unmount } from 'svelte';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { contestantColumns } from '../columns';
 import type { ContestantListNomination, ContestantListRow, ServedEntityType } from '@openvaa/app-shared';
@@ -24,7 +24,7 @@ vi.mock('#lib/contexts/component/index.ts', () => ({
   getComponentContext: () => ({ t: (key: string) => key })
 }));
 
-const { ContestantTable } = await import('./index');
+const { ContestantList } = await import('./index');
 
 const EL_REG = '00000000-0000-4000-8000-0000000000e1';
 const EL_MUN = '00000000-0000-4000-8000-0000000000e2';
@@ -81,7 +81,7 @@ function render(
     electionFilter: undefined,
     anyExternalId: rows.some((r) => r.external_id)
   });
-  component = mount(ContestantTable, {
+  component = mount(ContestantList, {
     target,
     props: { type, rows, columns, caption: 'The contestants', ...extra }
   });
@@ -94,7 +94,7 @@ function cells(target: HTMLElement, rowIndex: number): Array<HTMLElement> {
   return Array.from(tr.querySelectorAll<HTMLElement>('th, td'));
 }
 
-describe('ContestantTable', () => {
+describe('ContestantList', () => {
   it('renders a captioned table with a column header per column and a row per contestant', () => {
     const target = render('candidate', [row({}), row({ id: '00000000-0000-4000-8000-000000000002', first_name: 'B' })]);
     const table = target.querySelector('table')!;
@@ -199,22 +199,17 @@ describe('ContestantTable', () => {
     expect(cells(target, 0)[5].textContent?.trim()).toBe('ext-1');
   });
 
-  it('passes the pagination and the empty snippet to the table', () => {
-    const empty = createRawSnippet(() => ({ render: () => '<p data-testid="the-empty">Nothing</p>' }));
-    const pagination = {
-      page: 2,
-      pageCount: 3,
-      href: (page: number) => `/list?page=${page}`,
-      navTestId: 'the-pager',
-      previousTestId: 'the-previous',
-      nextTestId: 'the-next'
-    };
-    const target = render('candidate', [], { pagination, empty });
+  it('passes the pagination and the texts of an empty list', () => {
+    const pagination = { page: 2, pageCount: 3, href: (page: number) => `/list?page=${page}` };
+    const target = render('candidate', [], { pagination, total: 60 });
     expect(target.querySelector('table')).toBeNull();
-    expect(target.querySelector('[data-testid="the-empty"]')?.textContent).toBe('Nothing');
-    expect(target.querySelector('[data-testid="the-pager"]')).not.toBeNull();
-    expect(target.querySelector('[data-testid="the-previous"]')?.getAttribute('href')).toBe('/list?page=1');
-    expect(target.querySelector('[data-testid="the-next"]')?.getAttribute('href')).toBe('/list?page=3');
+    expect(target.querySelector('[data-testid="admin-contestants-no-result"]')?.textContent).toContain(
+      'adminApp.contestants.noResults'
+    );
+    expect(target.querySelector('[data-testid="admin-contestants-previous"]')?.getAttribute('href')).toBe(
+      '/list?page=1'
+    );
+    expect(target.querySelector('[data-testid="admin-contestants-next"]')?.getAttribute('href')).toBe('/list?page=3');
   });
 });
 

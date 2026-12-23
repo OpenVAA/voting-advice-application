@@ -80,8 +80,6 @@
     "description": "Anmodninger og nomineringer, der venter på en administrator, ældste først.",
     "empty": "Der er ingen ventende opgaver.",
     "filters": {
-      "all": "Alle",
-      "apply": "Anvend",
       "kind": "Type"
     },
     "group": {

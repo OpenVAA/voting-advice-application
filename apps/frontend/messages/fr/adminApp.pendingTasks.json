@@ -80,8 +80,6 @@
     "description": "Demandes et candidatures en attente d’un administrateur, les plus anciennes d’abord.",
     "empty": "Il n’y a aucune tâche en attente.",
     "filters": {
-      "all": "Tous",
-      "apply": "Appliquer",
       "kind": "Type"
     },
     "group": {

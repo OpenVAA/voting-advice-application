@@ -95,10 +95,7 @@
       "noImage": "No image"
     },
     "filters": {
-      "any": "Any",
-      "apply": "Apply filters",
       "confirmed": "Confirmation",
-      "constituency": "Constituency",
       "state": "Account"
     },
     "history": {

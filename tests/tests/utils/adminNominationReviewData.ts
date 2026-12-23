@@ -134,7 +134,7 @@ export const QUEUE_TEST_IDS = Object.freeze({
   acceptEffect: 'admin-pending-tasks-accept-effect',
   filterKind: 'admin-pending-tasks-filter-kind',
   searchInput: 'admin-pending-tasks-search-input',
-  apply: 'admin-pending-tasks-apply',
+  apply: 'admin-pending-tasks-filters-apply',
   noResult: 'admin-pending-tasks-no-result',
   readOnly: 'admin-pending-tasks-read-only',
   bulk: 'admin-pending-tasks-bulk',

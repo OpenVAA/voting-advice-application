@@ -72,9 +72,16 @@ type ServerData =
       gate: 'setPassword' | null;
       user: unknown;
       disabledFeatures: Array<string>;
+      permissions: Array<string> | null;
       projectChoices?: unknown;
     };
-const ADMITTED: ServerData = { admitted: true, gate: null, user: SERVER_ADMIN, disabledFeatures: ['llm'] };
+const ADMITTED: ServerData = {
+  admitted: true,
+  gate: null,
+  user: SERVER_ADMIN,
+  disabledFeatures: ['llm'],
+  permissions: ['project.edit_questions']
+};
 const NOT_ADMITTED: ServerData = { admitted: false };
 const CONTESTANT_ONLY: ServerData = { admitted: false, home: 'contestant' };
 
@@ -194,13 +201,25 @@ describe("the Admin App's protected load", () => {
     await expect(runLoad(makeEvent(SESSION))).resolves.toEqual({
       userData: SERVER_ADMIN,
       gate: null,
-      disabledFeatures: ['llm']
+      disabledFeatures: ['llm'],
+      permissions: ['project.edit_questions']
     });
     await expect(
       runLoad(
-        makeEvent(SESSION, { admitted: true, gate: 'setPassword', user: SERVER_ADMIN, disabledFeatures: ['llm'] })
+        makeEvent(SESSION, {
+          admitted: true,
+          gate: 'setPassword',
+          user: SERVER_ADMIN,
+          disabledFeatures: ['llm'],
+          permissions: ['project.edit_questions']
+        })
       )
-    ).resolves.toEqual({ userData: SERVER_ADMIN, gate: 'setPassword', disabledFeatures: ['llm'] });
+    ).resolves.toEqual({
+      userData: SERVER_ADMIN,
+      gate: 'setPassword',
+      disabledFeatures: ['llm'],
+      permissions: ['project.edit_questions']
+    });
     expect(getUserData).not.toHaveBeenCalled();
     expect(createDataWriter).not.toHaveBeenCalled();
   });
@@ -214,10 +233,17 @@ describe("the Admin App's protected load", () => {
           gate: null,
           user: SERVER_ADMIN,
           disabledFeatures: ['llm'],
+          permissions: ['project.edit_questions'],
           projectChoices: choices
         })
       )
-    ).resolves.toEqual({ userData: SERVER_ADMIN, gate: null, disabledFeatures: ['llm'], projectChoices: choices });
+    ).resolves.toEqual({
+      userData: SERVER_ADMIN,
+      gate: null,
+      disabledFeatures: ['llm'],
+      permissions: ['project.edit_questions'],
+      projectChoices: choices
+    });
     await expect(
       runLoad(
         makeEvent(SESSION, {
@@ -225,10 +251,17 @@ describe("the Admin App's protected load", () => {
           gate: null,
           user: SERVER_ADMIN,
           disabledFeatures: ['llm'],
+          permissions: ['project.edit_questions'],
           projectChoices: null
         })
       )
-    ).resolves.toEqual({ userData: SERVER_ADMIN, gate: null, disabledFeatures: ['llm'], projectChoices: null });
+    ).resolves.toEqual({
+      userData: SERVER_ADMIN,
+      gate: null,
+      disabledFeatures: ['llm'],
+      permissions: ['project.edit_questions'],
+      projectChoices: null
+    });
     environment.browser = true;
     getUserData.mockResolvedValue(ADMIN);
     await expect(
@@ -238,10 +271,17 @@ describe("the Admin App's protected load", () => {
           gate: null,
           user: SERVER_ADMIN,
           disabledFeatures: ['llm'],
+          permissions: ['project.edit_questions'],
           projectChoices: choices
         })
       )
-    ).resolves.toEqual({ userData: ADMIN, gate: null, disabledFeatures: ['llm'], projectChoices: choices });
+    ).resolves.toEqual({
+      userData: ADMIN,
+      gate: null,
+      disabledFeatures: ['llm'],
+      permissions: ['project.edit_questions'],
+      projectChoices: choices
+    });
   });
 
   it("in the browser, returns the user data read with the tab's client, and passes the server load's gate on", async () => {
@@ -250,9 +290,20 @@ describe("the Admin App's protected load", () => {
 
     await expect(
       runLoad(
-        makeEvent(SESSION, { admitted: true, gate: 'setPassword', user: SERVER_ADMIN, disabledFeatures: ['llm'] })
+        makeEvent(SESSION, {
+          admitted: true,
+          gate: 'setPassword',
+          user: SERVER_ADMIN,
+          disabledFeatures: ['llm'],
+          permissions: ['project.edit_questions']
+        })
       )
-    ).resolves.toEqual({ userData: ADMIN, gate: 'setPassword', disabledFeatures: ['llm'] });
+    ).resolves.toEqual({
+      userData: ADMIN,
+      gate: 'setPassword',
+      disabledFeatures: ['llm'],
+      permissions: ['project.edit_questions']
+    });
     expect(getUserData).toHaveBeenCalledTimes(1);
     expect(createDataWriter).not.toHaveBeenCalled();
   });

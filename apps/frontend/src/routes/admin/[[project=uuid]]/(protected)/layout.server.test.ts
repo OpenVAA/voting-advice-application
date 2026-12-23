@@ -10,7 +10,7 @@
  * 5. **A failed read signs nobody out.** A read that answers nothing, or user-level data that does not say as a boolean whether the account has a password, asks the request's client whether a session is left: none redirects to the login page with `loginFailed`; one left ends on a 503 in the reader's language.
  * 6. **The preferred locale.** An admitted user whose stored preferred locale differs from the request's is stored the request's, before the gate; one whose stored locale is the request's is written nothing, and nobody is while the project's locales are not known.
  * 7. **The load reads `params.project` and no other part of the URL.** It reads the param first, so SvelteKit reruns it when the URL names another project and not on a navigation within one; the event's getters for `url` and `route`, and for any other param, throw in every case.
- * 8. **The project choices.** Only with a project selection registered, and only for an admitted caller, the caller's projects are read and answered as `projectChoices`: those whose role is an admin shape, in `single` mode only the request's project and in `host` mode every one, archived ones with their status, ordered by name then id, the request's project marked `current`. A failed read answers `null` and logs one line. With no selection registered nothing is read and the answer has no `projectChoices`.
+ * 8. **The project choices.** The caller's projects are read for an admitted caller alone: the permissions on the request's project are answered as `permissions`, `null` when the read failed. Only with a project selection registered are the projects answered as `projectChoices`: those whose role is an admin shape, in `single` mode only the request's project and in `host` mode every one, archived ones with their status, ordered by name then id, the request's project marked `current`. A failed read answers `null` and logs one line. With no selection registered the answer has no `projectChoices`.
  * 9. **Three admins of two projects in `host` mode** each see only their own Admin App projects: an admin of A who is a candidate editor in B is offered A alone, an admin of B is offered B alone, and an admin of both is offered both, the request's project marked `current` whichever it is.
  * 10. **The disabled features.** An admitted answer names each feature keyword answered `disabled` for the project, and none that is enabled or whose state could not be read. A refused caller's are not asked for.
  *
@@ -19,7 +19,7 @@
 
 import { log } from '@openvaa/app-shared';
 import { isHttpError, isRedirect } from '@sveltejs/kit';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { buildRoute } from '#lib/routes/index.ts';
 import { load } from './+layout.server';
 import type { BasicUserData } from '#lib/api/base/dataWriter.type.ts';
@@ -182,6 +182,10 @@ async function thrownBy(event: FakeEvent): Promise<unknown> {
   );
 }
 
+beforeEach(() => {
+  listCallerProjects.mockResolvedValue({ type: 'success', projects: [] });
+});
+
 afterEach(() => {
   vi.restoreAllMocks();
   vi.resetAllMocks();
@@ -311,7 +315,8 @@ describe("the Admin App's protected server load", () => {
       admitted: true,
       gate: null,
       user: adminWith(true),
-      disabledFeatures: []
+      disabledFeatures: [],
+      permissions: null
     });
   });
 
@@ -323,7 +328,8 @@ describe("the Admin App's protected server load", () => {
       admitted: true,
       gate: null,
       user: adminWith(true),
-      disabledFeatures: []
+      disabledFeatures: [],
+      permissions: null
     });
   });
 
@@ -335,7 +341,8 @@ describe("the Admin App's protected server load", () => {
       admitted: true,
       gate: 'setPassword',
       user: adminWith(false),
-      disabledFeatures: []
+      disabledFeatures: [],
+      permissions: null
     });
   });
 
@@ -345,7 +352,13 @@ describe("the Admin App's protected server load", () => {
 
     const data = await runLoad(makeEvent([ADMIN_GRANT]));
 
-    expect(data).toEqual({ admitted: true, gate: null, user: adminWith(true), disabledFeatures: [] });
+    expect(data).toEqual({
+      admitted: true,
+      gate: null,
+      user: adminWith(true),
+      disabledFeatures: [],
+      permissions: null
+    });
     expect(JSON.stringify(data)).not.toContain('access_token');
     expect(JSON.stringify(data)).not.toContain('header.');
   });
@@ -373,7 +386,7 @@ describe("the Admin App's protected server load", () => {
     const data = await runLoad(event);
 
     expect(updateUserSettings).not.toHaveBeenCalled();
-    expect(data).toEqual({ admitted: true, gate: null, user, disabledFeatures: [] });
+    expect(data).toEqual({ admitted: true, gate: null, user, disabledFeatures: [], permissions: null });
   });
 
   it('answers a failed read with a session left with a 503 in the reader’s language, and signs nobody out', async () => {
@@ -467,6 +480,39 @@ describe("the Admin App's protected server load: the disabled features", () => {
   });
 });
 
+describe("the Admin App's protected server load: the permissions", () => {
+  const PERMISSIONS = ['project.edit_questions', 'project.edit_entities'];
+
+  function admitted() {
+    createDataWriter.mockReturnValue({ getBasicUserData, getProjectGrants, isSessionGone, updateUserSettings });
+    getBasicUserData.mockResolvedValue(adminWith(true));
+  }
+
+  it("answers the caller's permissions on the request's project, not on another", async () => {
+    admitted();
+    listCallerProjects.mockResolvedValue({
+      type: 'success',
+      projects: [
+        { project_id: 'proj-2', permissions: ['feedback.read'] },
+        { project_id: 'proj-1', permissions: PERMISSIONS }
+      ]
+    });
+    await expect(runLoad(makeEvent([ADMIN_GRANT]))).resolves.toHaveProperty('permissions', PERMISSIONS);
+  });
+
+  it.each([
+    ['fails', () => listCallerProjects.mockResolvedValue({ type: 'failure' })],
+    ['throws', () => listCallerProjects.mockRejectedValue(new Error('The read failed.'))]
+  ])('answers null, admits the caller and logs one line when the read %s', async (_label, arrange) => {
+    const logged = vi.spyOn(log, 'error').mockImplementation(() => undefined);
+    arrange();
+    admitted();
+    const data = await runLoad(makeEvent([ADMIN_GRANT]));
+    expect(data).toMatchObject({ admitted: true, permissions: null });
+    expect(logged).toHaveBeenCalledTimes(1);
+  });
+});
+
 describe("the Admin App's protected server load: the project choices", () => {
   const PROJECTS = [
     project('proj-2', 'Beta', 'archived', 'project', 'admin'),
@@ -501,11 +547,16 @@ describe("the Admin App's protected server load: the project choices", () => {
     getBasicUserData.mockResolvedValue(adminWith(true));
   }
 
-  it('reads nothing and answers no projectChoices with no project selection registered', async () => {
+  it('answers no projectChoices with no project selection registered', async () => {
     admitted();
     const data = await runLoad(makeEvent([ADMIN_GRANT]));
-    expect(data).toEqual({ admitted: true, gate: null, user: adminWith(true), disabledFeatures: [] });
-    expect(listCallerProjects).not.toHaveBeenCalled();
+    expect(data).toEqual({
+      admitted: true,
+      gate: null,
+      user: adminWith(true),
+      disabledFeatures: [],
+      permissions: null
+    });
   });
 
   it("answers in host mode every admin-shaped project, archived ones marked, by name then id, the request's current", async () => {
@@ -521,6 +572,7 @@ describe("the Admin App's protected server load: the project choices", () => {
       gate: null,
       user: adminWith(true),
       disabledFeatures: [],
+      permissions: [],
       projectChoices: [
         { id: 'proj-1', name: 'Alpha', status: 'active', current: true },
         { id: 'proj-4', name: 'Alpha', status: 'active', current: false },

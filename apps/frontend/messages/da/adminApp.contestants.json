@@ -95,10 +95,7 @@
       "noImage": "Intet billede"
     },
     "filters": {
-      "any": "Alle",
-      "apply": "Anvend filtre",
       "confirmed": "Bekræftelse",
-      "constituency": "Valgkreds",
       "state": "Konto"
     },
     "history": {

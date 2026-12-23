@@ -95,10 +95,7 @@
       "noImage": "Aucune image"
     },
     "filters": {
-      "any": "Tous",
-      "apply": "Appliquer les filtres",
       "confirmed": "État de confirmation",
-      "constituency": "Circonscription",
       "state": "Compte"
     },
     "history": {

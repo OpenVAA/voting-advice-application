@@ -1,32 +1,28 @@
 <!--@component
 
-# Contestant table
+# Contestant list
 
-One page of the Admin App's contestant list as a table: a caption, a column header per column, and a row per contestant whose name links to that contestant's page. A contestant without a name, such as a party an identity provider registered before it was named, is linked with its short name or with a text that says it has no name, so no link is left without text.
+One page of the Admin App's contestant list as a `CollectionList`, with a row per contestant whose name links to that contestant's page. A contestant without a name, such as a party an identity provider registered before it was named, is linked with its short name or with a text that says it has no name, so no link is left without text.
 
-- The table sits in one region with an accessible name that can take focus, so a keyboard user can scroll it sideways when the nomination columns, one per election, make it wider than the page. The name column stays in view while it scrolls.
+- The name column stays in view while the table scrolls sideways, which the nomination columns, one per election, can make it do.
 - The email column shows the first address the contestant's accounts have and how many accounts more; an address an identity provider made is never delivered, so such an account shows none.
 - The identifier column shows the first masked identifier of the accounts.
 
 ### Properties
 
 - `type`: the entity type of the rows.
-- `rows`: the rows of the page.
 - `columns`: the columns, as `contestantColumns` makes them.
-- `caption`: the table's caption.
-- `pagination`: the properties of the pager below the table.
-- `empty`: rendered in place of the table when there are no rows.
-- Any valid attributes of a `<div>` element, given to the region.
+- Any other property of a `CollectionList`.
 
 ### Usage
 
 ```tsx
-<ContestantTable type="candidate" rows={page.rows} {columns} caption={t('adminApp.contestants.tabs.candidate')} />
+<ContestantList type="candidate" rows={page.rows} {columns} caption={t('adminApp.contestants.tabs.candidate')} />
 ```
 -->
 
 <script lang="ts">
-  import { AdminTable } from '#lib/admin/components/table/index.ts';
+  import { CollectionList } from '#lib/admin/components/collectionList/index.ts';
   import { contestantDisplayName } from '#lib/admin/contestants/contestantDisplayName.ts';
   import { ACCOUNT_STATE_KEYS } from '#lib/admin/contestants/labels.ts';
   import { getAppContext } from '#lib/contexts/app/index.ts';
@@ -35,9 +31,9 @@ One page of the Admin App's contestant list as a table: a caption, a column head
   import type { ContestantListRow } from '@openvaa/app-shared';
   import type { AdminColumn } from '#lib/admin/components/table/index.ts';
   import type { ContestantColumn } from '../columns';
-  import type { ContestantTableProps } from './ContestantTable.type';
+  import type { ContestantListProps } from './ContestantList.type';
 
-  let { type, rows, columns, caption, pagination, empty, ...restProps }: ContestantTableProps = $props();
+  let { type, columns, ...restProps }: ContestantListProps = $props();
 
   // `t` and `getRoute` are stable references; `locale` is a reactive accessor and is read as `ctx.locale`.
   const ctx = getAppContext();
@@ -147,15 +143,11 @@ One page of the Admin App's contestant list as a table: a caption, a column head
 
 {#snippet externalIdCell(row: ContestantListRow)}{row.external_id ?? ''}{/snippet}
 
-<AdminTable
+<CollectionList
   {...restProps}
-  {rows}
+  testIdPrefix="admin-contestants"
   rowId={(row) => row.id}
   columns={tableColumns}
-  {caption}
-  {pagination}
-  {empty}
   regionLabel={t('adminApp.contestants.columns.nominationsRegion')}
-  regionTestId="admin-contestants-scroll-region"
-  tableTestId="admin-contestants-table"
-  rowTestId="admin-contestants-row" />
+  emptyText={t('adminApp.contestants.empty')}
+  noResultsText={t('adminApp.contestants.noResults')} />

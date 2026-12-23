@@ -61,7 +61,7 @@ A button that opens a menu of what can be done to one item: a row of a list, or 
 
 {#if items.length}
   <DropdownMenu.Root bind:open>
-    <DropdownMenu.Trigger {id} bind:ref={trigger}>
+    <DropdownMenu.Trigger id={id ?? undefined} bind:ref={trigger}>
       {#snippet child({ props })}
         <Button type="button" {...restProps} {...props} {variant} {icon} text={label} />
       {/snippet}

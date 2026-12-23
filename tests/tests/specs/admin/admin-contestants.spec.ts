@@ -383,10 +383,10 @@ test.describe('the contestant list', () => {
     await list.expectUrl({ q: CANDIDATE_A.lastName, confirmed: 'yes', election: UUID });
     await expect(page.getByTestId(LIST_TEST_IDS.noResult)).toBeVisible();
 
-    // The page is in the address: a page past the last shows nothing, and its previous-page link keeps the search and the filters.
+    // The page is in the address: a page past the last says so, and its previous-page link keeps the search and the filters.
     await list.open({ q: CANDIDATE_A.lastName, state: 'none', page: '2' });
     await list.expectLoaded();
-    await expect(page.getByTestId(LIST_TEST_IDS.noResult)).toBeVisible();
+    await expect(page.getByTestId(LIST_TEST_IDS.outOfRange)).toBeVisible();
     await expect(page.getByTestId(LIST_TEST_IDS.pager)).toBeVisible();
     await list.previousPage();
     await list.expectUrl({ q: CANDIDATE_A.lastName, state: 'none', page: null });

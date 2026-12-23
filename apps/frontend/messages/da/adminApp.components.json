@@ -41,6 +41,19 @@
       "empty": "Tom",
       "previousMonth": "Forrige måned",
       "nextMonth": "Næste måned"
+    },
+    "collectionList": {
+      "outOfRange": "Denne side af listen er tom.",
+      "firstPage": "Gå til første side"
+    },
+    "editorForm": {
+      "conflict": "Dette blev ændret, efter du åbnede det, af en anden administrator eller af et baggrundsjob. Genindlæs for at se den aktuelle version, hvilket kasserer dine ændringer, eller gem igen for at erstatte den.",
+      "reload": "Genindlæs",
+      "leave": {
+        "title": "Forlad uden at gemme?",
+        "body": "Dine ændringer er ikke gemt. Hvis du forlader siden, går de tabt.",
+        "confirm": "Forlad uden at gemme"
+      }
     }
   }
 }

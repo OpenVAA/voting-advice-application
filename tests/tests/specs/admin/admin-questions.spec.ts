@@ -1191,9 +1191,11 @@ test.describe("the Admin App's question list", () => {
     await form.save();
 
     const conflict = form.conflictBanner();
-    await expect(conflict).toContainText(messageOf(MESSAGES, 'category.conflict'), { timeout: TIMEOUTS.page });
+    await expect(conflict).toContainText(messageOf('adminApp.components', 'editorForm.conflict'), {
+      timeout: TIMEOUTS.page
+    });
     await expect(conflict).toHaveAttribute('role', 'alert');
-    await expect(form.reloadButton()).toHaveAccessibleName(messageOf(MESSAGES, 'category.reload'));
+    await expect(form.reloadButton()).toHaveAccessibleName(messageOf('adminApp.components', 'editorForm.reload'));
     await expect(form.saveButton()).toHaveAccessibleName(messageOf(MESSAGES, 'category.saveAgain'));
     await expect(form.input('name', 'en')).toHaveValue(enName);
     expect((await adminQuestions.categoryRow(id)).updated_at).toBe(bumped.updated_at);
@@ -1918,9 +1920,11 @@ test.describe("the Admin App's question list", () => {
     await editor.save();
 
     const conflict = editor.conflictBanner();
-    await expect(conflict).toContainText(messageOf(MESSAGES, 'editor.conflict'), { timeout: TIMEOUTS.page });
+    await expect(conflict).toContainText(messageOf('adminApp.components', 'editorForm.conflict'), {
+      timeout: TIMEOUTS.page
+    });
     await expect(conflict).toHaveAttribute('role', 'alert');
-    await expect(editor.reloadButton()).toHaveAccessibleName(messageOf(MESSAGES, 'editor.reload'));
+    await expect(editor.reloadButton()).toHaveAccessibleName(messageOf('adminApp.components', 'editorForm.reload'));
     await expect(editor.saveButton()).toHaveAccessibleName(messageOf(MESSAGES, 'editor.saveAgain'));
     await expect(editor.field('name', 'en')).toHaveValue(enName);
     expect((await adminQuestions.readQuestion(id)).updated_at).toBe(bumped.updated_at);
@@ -1956,7 +1960,7 @@ test.describe("the Admin App's question list", () => {
     await editor.fill('name', { en: enName });
     await editor.save();
 
-    await expect(editor.conflictBanner()).toContainText(messageOf(MESSAGES, 'editor.conflict'), {
+    await expect(editor.conflictBanner()).toContainText(messageOf('adminApp.components', 'editorForm.conflict'), {
       timeout: TIMEOUTS.page
     });
     await editor.saveAgain();
@@ -2122,9 +2126,9 @@ test.describe("the Admin App's question list", () => {
 
     const dialog = editor.leaveDialog();
     await expect(dialog).toBeVisible({ timeout: TIMEOUTS.page });
-    await expect(dialog).toContainText(messageOf(MESSAGES, 'editor.leave.body'));
+    await expect(dialog).toContainText(messageOf('adminApp.components', 'editorForm.leave.body'));
     const leave = dialog.getByTestId(EDITOR_TEST_IDS.leaveConfirm);
-    await expect(leave).toHaveAccessibleName(messageOf(MESSAGES, 'editor.leave.confirm'));
+    await expect(leave).toHaveAccessibleName(messageOf('adminApp.components', 'editorForm.leave.confirm'));
 
     await editor.cancelDialog(dialog);
     await expect(editor.saveButton()).toBeFocused();
@@ -2399,7 +2403,7 @@ test.describe("the Admin App's question list", () => {
       },
       proveReach: async (page) => {
         await expect(createAdminQuestionEditorPage(page).conflictBanner()).toContainText(
-          messageOf(MESSAGES, 'editor.conflict'),
+          messageOf('adminApp.components', 'editorForm.conflict'),
           { timeout: TIMEOUTS.page }
         );
       }
@@ -2467,7 +2471,7 @@ test.describe("the Admin App's question list", () => {
       },
       proveReach: async (page) => {
         await expect(createAdminQuestionEditorPage(page).leaveDialog()).toContainText(
-          messageOf(MESSAGES, 'editor.leave.body'),
+          messageOf('adminApp.components', 'editorForm.leave.body'),
           { timeout: TIMEOUTS.page }
         );
       }

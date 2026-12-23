@@ -80,8 +80,6 @@
     "description": "Förfrågningar och nomineringar som väntar på en administratör, äldst först.",
     "empty": "Det finns inga väntande uppgifter.",
     "filters": {
-      "all": "Alla",
-      "apply": "Tillämpa",
       "kind": "Typ"
     },
     "group": {

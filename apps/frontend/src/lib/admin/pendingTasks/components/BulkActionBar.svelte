@@ -11,9 +11,7 @@ The bar above the pending-tasks queue that accepts or rejects the selected rows 
 
 ### Properties
 
-- `rows`: the rows of the page.
-- `selected`: the ids of the selected rows; an id of a row not on the page is ignored.
-- `mayResolve`: which kinds of row the user may resolve; a selected row of another kind is left out, as if it were not selected.
+- `rows`: the selected rows.
 - `onApply`: called with the plan the admin confirmed.
 - `pending`: whether an earlier plan is still being applied. @default false
 - Any valid attributes of a `<div>` element.
@@ -23,24 +21,23 @@ The bar carries the test id `admin-pending-tasks-bulk`, its parts `-count`, `-ac
 ### Usage
 
 ```tsx
-<BulkActionBar rows={page.rows} {selected} mayResolve={rights} onApply={apply} pending={applying} />
+<BulkActionBar rows={selection.rows} onApply={apply} pending={applying} />
 ```
 -->
 
 <script lang="ts">
   import { ConfirmDialog } from '#lib/admin/components/dialog/index.ts';
   import { FormField } from '#lib/admin/components/formField/index.ts';
+  import { SelectionBar } from '#lib/admin/components/selection/index.ts';
   import { Button } from '#lib/components/button/index.ts';
   import { getAppContext } from '#lib/contexts/app/index.ts';
-  import { concatClass } from '#lib/utils/components.ts';
   import { planBulk } from '../bulkPlan';
   import { BULK_COUNT_KEYS, isAllianceRow, skipReasonKey } from '../labels';
-  import { mayResolveRow } from '../resolveRights';
   import { rowSubject } from '../subject';
   import type { BulkCounts, BulkIntent, BulkSkipReason } from '../bulkPlan';
   import type { BulkActionBarProps } from './BulkActionBar.type';
 
-  let { rows, selected, mayResolve, onApply, pending = false, ...restProps }: BulkActionBarProps = $props();
+  let { rows, onApply, pending = false, ...restProps }: BulkActionBarProps = $props();
 
   // `t` is a stable reference; `locale` is a reactive accessor and is read as `ctx.locale`.
   const ctx = getAppContext();
@@ -53,9 +50,8 @@ The bar carries the test id `admin-pending-tasks-bulk`, its parts `-count`, `-ac
   const uid = $props.id();
   const reasonId = `${uid}-reason`;
 
-  const selectedRows = $derived(rows.filter((row) => selected.has(row.id) && mayResolveRow(row, mayResolve)));
-  const acceptPlan = $derived(planBulk(selectedRows, 'accept'));
-  const rejectPlan = $derived(planBulk(selectedRows, 'reject'));
+  const acceptPlan = $derived(planBulk(rows, 'accept'));
+  const rejectPlan = $derived(planBulk(rows, 'reject'));
 
   let dialogRef = $state<ConfirmDialog | undefined>();
   let intent = $state<BulkIntent>('accept');
@@ -86,19 +82,16 @@ The bar carries the test id `admin-pending-tasks-bulk`, its parts `-count`, `-ac
   }
 
   function confirm(): void {
-    const confirmed = planBulk(selectedRows, intent, intent === 'reject' ? reason : undefined);
+    const confirmed = planBulk(rows, intent, intent === 'reject' ? reason : undefined);
     if (confirmed.actions.length > 0) onApply(confirmed);
   }
 </script>
 
-<div
-  {...concatClass(restProps, 'gap-sm flex flex-wrap items-center')}
-  role="group"
-  aria-label={t('adminApp.pendingTasks.bulk.label')}
-  data-testid={TEST_ID}>
-  <p aria-live="polite" class="me-auto" data-testid="{TEST_ID}-count">
-    {t('adminApp.pendingTasks.bulk.selected', { count: selectedRows.length })}
-  </p>
+<SelectionBar
+  {...restProps}
+  label={t('adminApp.pendingTasks.bulk.label')}
+  count={t('adminApp.pendingTasks.bulk.selected', { count: rows.length })}
+  testId={TEST_ID}>
   <Button
     type="button"
     text={t('adminApp.pendingTasks.bulk.accept', { count: acceptPlan.actions.length })}
@@ -112,7 +105,7 @@ The bar carries the test id `admin-pending-tasks-bulk`, its parts `-count`, `-ac
     disabled={pending || rejectPlan.actions.length === 0}
     onclick={() => open('reject')}
     data-testid="{TEST_ID}-reject" />
-</div>
+</SelectionBar>
 
 <!-- bind: keep — dialogRef is a $state single ref; read in event handlers -->
 <ConfirmDialog

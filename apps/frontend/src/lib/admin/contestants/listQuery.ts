@@ -1,6 +1,6 @@
 import { CONTESTANT_ACCOUNT_STATES, SERVED_ENTITY_TYPES } from '@openvaa/app-shared';
-import { pageCount, pageParam, searchParam } from '#lib/admin/utils/urlList.ts';
-import { isCanonicalUuid } from '#lib/utils/uuid.ts';
+import { choiceKey, defineListQuery, flagKey, pageKey, searchKey, uuidKey } from '#lib/admin/utils/listQuery.ts';
+import { pageCount } from '#lib/admin/utils/urlList.ts';
 import type { ContestantAccountState, ServedEntityType } from '@openvaa/app-shared';
 
 /**
@@ -26,14 +26,15 @@ export interface ContestantListQuery {
   };
 }
 
-/** The tab shown when the address names none. */
-const DEFAULT_TAB: ServedEntityType = 'candidate';
-
-/** The address-bar values of the confirmation filter. */
-const CONFIRMED_KEYS = ['yes', 'no'] as const;
-
-/** The confirmation each address-bar value filters by. */
-const CONFIRMED_VALUES: Record<(typeof CONFIRMED_KEYS)[number], boolean> = { yes: true, no: false };
+const QUERY = defineListQuery({
+  tab: choiceKey<ServedEntityType>(SERVED_ENTITY_TYPES, 'candidate'),
+  q: searchKey(),
+  state: choiceKey<ContestantAccountState>(CONTESTANT_ACCOUNT_STATES),
+  confirmed: flagKey(),
+  election: uuidKey(),
+  constituency: uuidKey(),
+  page: pageKey()
+});
 
 /**
  * Read the list query from the address bar.
@@ -43,23 +44,8 @@ const CONFIRMED_VALUES: Record<(typeof CONFIRMED_KEYS)[number], boolean> = { yes
  * @returns The query, with absent keys for the filters and the search it does not set.
  */
 export function parseContestantListQuery(params: URLSearchParams): ContestantListQuery {
-  const query: ContestantListQuery = {
-    tab: oneOf(SERVED_ENTITY_TYPES, params.get('tab')) ?? DEFAULT_TAB,
-    page: pageParam(params.get('page')),
-    filters: {}
-  };
-  const q = searchParam(params.get('q'));
-  if (q) query.q = q;
-
-  const state = oneOf<ContestantAccountState>(CONTESTANT_ACCOUNT_STATES, params.get('state'));
-  if (state) query.filters.state = state;
-  const confirmed = oneOf(CONFIRMED_KEYS, params.get('confirmed'));
-  if (confirmed) query.filters.confirmed = CONFIRMED_VALUES[confirmed];
-  const election = uuidOf(params.get('election'));
-  if (election) query.filters.election = election;
-  const constituency = uuidOf(params.get('constituency'));
-  if (constituency) query.filters.constituency = constituency;
-  return query;
+  const { tab, q, page, ...filters } = QUERY.parse(params);
+  return { tab, page, filters, ...(q && { q }) };
 }
 
 /**
@@ -69,16 +55,8 @@ export function parseContestantListQuery(params: URLSearchParams): ContestantLis
  * @param query - The query.
  * @returns The search part with its leading `?`, which is `?` alone when every key is at its default.
  */
-export function serializeContestantListQuery({ tab, q, page, filters }: ContestantListQuery): string {
-  const params = new URLSearchParams();
-  if (tab !== DEFAULT_TAB) params.set('tab', tab);
-  if (q) params.set('q', q);
-  if (filters.state) params.set('state', filters.state);
-  if (filters.confirmed !== undefined) params.set('confirmed', filters.confirmed ? 'yes' : 'no');
-  if (filters.election) params.set('election', filters.election);
-  if (filters.constituency) params.set('constituency', filters.constituency);
-  if (page > 1) params.set('page', String(page));
-  return `?${params.toString()}`;
+export function serializeContestantListQuery({ filters, ...query }: ContestantListQuery): string {
+  return QUERY.serialize({ ...query, ...filters });
 }
 
 /** The rows on one page of the list: the `contestant-admin` Edge Function's page size, which an agreement test pins. */
@@ -91,15 +69,4 @@ export const CONTESTANT_LIST_PAGE_SIZE = 50;
  */
 export function contestantListPageCount(total: number): number {
   return pageCount(total, CONTESTANT_LIST_PAGE_SIZE);
-}
-
-/** The value when it is one of `values`, else undefined. */
-function oneOf<TValue extends string>(values: ReadonlyArray<TValue>, value: string | null): TValue | undefined {
-  return values.find((candidate) => candidate === value);
-}
-
-/** A uuid in lower case, or undefined when the value is not one. */
-function uuidOf(value: string | null): string | undefined {
-  const lowered = value?.toLowerCase();
-  return isCanonicalUuid(lowered) ? lowered : undefined;
 }

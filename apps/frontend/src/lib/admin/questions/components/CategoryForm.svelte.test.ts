@@ -156,14 +156,17 @@ async function settle(): Promise<void> {
 }
 
 /** Submit the form through its enhance callback; answers whether it was cancelled, and the callback it returned. */
-async function submit(): Promise<{ cancelled: boolean; after?: (input: { update: () => Promise<void> }) => unknown }> {
+async function submit(): Promise<{
+  cancelled: boolean;
+  after?: (input: { update: () => Promise<void>; result: { type: string } }) => unknown;
+}> {
   const entry = mocks.enhanced.at(-1)!;
   let cancelled = false;
   const after = (await entry.submit({
     cancel: () => (cancelled = true),
     formElement: entry.form,
     formData: new FormData(entry.form)
-  })) as ((input: { update: () => Promise<void> }) => unknown) | undefined;
+  })) as ((input: { update: () => Promise<void>; result: { type: string } }) => unknown) | undefined;
   return { cancelled, after };
 }
 
@@ -308,12 +311,12 @@ describe('CategoryForm', () => {
     const target = render({ mode: 'edit', category: CATEGORY, answerTotal: 0, form: { type: 'changed', current } });
     const banner = byTestId(target, 'admin-question-category-conflict')!;
     expect(banner.getAttribute('role')).toBe('alert');
-    expect(banner.textContent).toContain(`${Q}.category.conflict`);
+    expect(banner.textContent).toContain('adminApp.components.editorForm.conflict');
     expect(byTestId(target, 'admin-question-category-save')?.textContent?.trim()).toBe(`${Q}.category.saveAgain`);
     expect((target.querySelector('input[name="expectedVersion"]') as HTMLInputElement).value).toBe(NEWER);
     expect(input(target, 'admin-question-category-name-en').value).toBe('Economy');
     const reload = byTestId(banner, 'admin-question-category-reload')!;
-    expect(reload.textContent?.trim()).toBe(`${Q}.category.reload`);
+    expect(reload.textContent?.trim()).toBe('adminApp.components.editorForm.reload');
     await expectNoAxeViolations(target);
     reload.click();
     expect(mocks.refreshAll).toHaveBeenCalledTimes(1);
@@ -341,7 +344,7 @@ describe('CategoryForm', () => {
     const update = vi.fn(async () => undefined);
     const { cancelled, after } = await submit();
     expect(cancelled).toBe(false);
-    await after?.({ update });
+    await after?.({ update, result: { type: 'failure' } });
     expect(update).toHaveBeenCalledWith({ reset: false });
   });
 
@@ -405,14 +408,13 @@ describe('CategoryForm', () => {
         questionNames: { q1: { en: 'Taxes' } }
       }
     });
-    const alert = byTestId(target, 'admin-question-category-not-ready');
+    const alert = byTestId(target, 'admin-question-category-refused');
     expect(alert?.getAttribute('role')).toBe('alert');
     const reasons = new Intl.ListFormat('en', { type: 'conjunction' }).format([
       t(`${Q}.readiness.nameMissing`, { languages: lang('sv') }),
       t(`${Q}.readiness.questionsNotReady`, { questions: 'Taxes' })
     ]);
     expect(alert?.textContent).toContain(t(`${Q}.category.notReady`, { reasons }));
-    expect(byTestId(target, 'admin-question-category-refused')).toBeNull();
     await expectNoAxeViolations(target);
   });
 
@@ -542,7 +544,7 @@ describe('CategoryForm — save row', () => {
 });
 
 describe('CategoryForm — leave guard', () => {
-  const L = `${Q}.category.leave`;
+  const L = 'adminApp.components.editorForm.leave';
 
   function cancelOf(dialog: HTMLDialogElement): HTMLButtonElement {
     return [...dialog.querySelectorAll('button')].find((button) => button.textContent?.trim() === 'common.cancel')!;

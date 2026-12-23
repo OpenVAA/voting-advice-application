@@ -41,6 +41,19 @@
       "empty": "Tom",
       "previousMonth": "Föregående månad",
       "nextMonth": "Nästa månad"
+    },
+    "collectionList": {
+      "outOfRange": "Den här sidan i listan är tom.",
+      "firstPage": "Gå till första sidan"
+    },
+    "editorForm": {
+      "conflict": "Det här ändrades efter att du öppnade det, av en annan administratör eller av ett bakgrundsjobb. Ladda om för att se den aktuella versionen, vilket kastar dina ändringar, eller spara igen för att ersätta den.",
+      "reload": "Ladda om",
+      "leave": {
+        "title": "Lämna utan att spara?",
+        "body": "Dina ändringar har inte sparats. Om du lämnar går de förlorade.",
+        "confirm": "Lämna utan att spara"
+      }
     }
   }
 }

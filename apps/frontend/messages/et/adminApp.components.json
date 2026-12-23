@@ -41,6 +41,19 @@
       "empty": "Tühi",
       "previousMonth": "Eelmine kuu",
       "nextMonth": "Järgmine kuu"
+    },
+    "collectionList": {
+      "outOfRange": "See loendi leht on tühi.",
+      "firstPage": "Mine esimesele lehele"
+    },
+    "editorForm": {
+      "conflict": "Seda muudeti pärast seda, kui sa selle avasid – kas mõni teine administraator või taustatöö. Laadi uuesti, et näha praegust versiooni, mis tühistab sinu muudatused, või salvesta uuesti, et see asendada.",
+      "reload": "Laadi uuesti",
+      "leave": {
+        "title": "Kas lahkuda salvestamata?",
+        "body": "Sinu muudatusi ei ole salvestatud. Kui lahkud, lähevad need kaotsi.",
+        "confirm": "Lahku salvestamata"
+      }
     }
   }
 }

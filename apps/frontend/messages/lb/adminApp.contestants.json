@@ -95,10 +95,7 @@
       "noImage": "Kee Bild"
     },
     "filters": {
-      "any": "All",
-      "apply": "Filteren uwenden",
       "confirmed": "Bestätegung",
-      "constituency": "Walbezierk",
       "state": "Kont"
     },
     "history": {

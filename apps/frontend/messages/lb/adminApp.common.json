@@ -8,13 +8,22 @@
       "title": "Entschëllegt, d’Administratiouns-Applikatioun ass net verfügbar"
     },
     "search": {
-      "label": "Sich",
-      "submit": "Sichen"
+      "label": "Sich"
     },
     "filters": {
       "label": "Filteren",
       "clear": "Filteren eidel maachen",
-      "election": "Wal"
+      "election": "Wal",
+      "any": "All",
+      "apply": "Uwenden",
+      "constituency": "Wahlbezierk",
+      "active": "Aktiv Filteren",
+      "remove": "Filter ewechhuelen: {filter}"
+    },
+    "groups": {
+      "people": "Persounen a Messagen",
+      "content": "Inhalt",
+      "tools": "Tools"
     }
   }
 }

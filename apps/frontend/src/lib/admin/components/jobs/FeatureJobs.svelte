@@ -1,7 +1,7 @@
 <!--
 @component Displays jobs for a specific admin feature, showing active and past job details.
 
-The link to the feature's page is left out when the project has the feature disabled (`page.data.disabledFeatures`); its jobs are shown either way.
+The link to the feature's page is left out when the project has the feature disabled or the admin lacks its permission (`page.data`); its jobs are shown either way.
 
 ### Properties
 
@@ -42,9 +42,7 @@ The link to the feature's page is left out when the project has the feature disa
   ////////////////////////////////////////////////////////////////////////
 
   const featureRoute = $derived(ADMIN_FEATURE[feature].route);
-  const isOffered = $derived(
-    getOfferedFeaturePages(page.data.disabledFeatures).some(({ route }) => route === featureRoute)
-  );
+  const isOffered = $derived(getOfferedFeaturePages(page.data).some(({ route }) => route === featureRoute));
 
   ////////////////////////////////////////////////////////////////////////
   // Get jobs for feature

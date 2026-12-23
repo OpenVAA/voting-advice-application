@@ -1,10 +1,17 @@
 import { PENDING_TASK_KINDS } from '@openvaa/app-shared';
-import { pageCount, pageParam, searchParam } from '#lib/admin/utils/urlList.ts';
+import { choiceKey, defineListQuery, pageKey, searchKey, uuidKey } from '#lib/admin/utils/listQuery.ts';
+import { pageCount } from '#lib/admin/utils/urlList.ts';
 import { PENDING_TASKS_PAGE_SIZE } from '#lib/api/adminWriter.ts';
-import { isCanonicalUuid } from '#lib/utils/uuid.ts';
 import type { PendingTasksQuery } from '#lib/api/adminWriter.ts';
 
 export { PENDING_TASKS_PAGE_SIZE };
+
+const QUERY = defineListQuery({
+  kind: choiceKey(PENDING_TASK_KINDS),
+  election: uuidKey(),
+  q: searchKey(),
+  page: pageKey()
+});
 
 /**
  * Read the pending-tasks queue's query from the address bar, so a view of the queue can be bookmarked, shared and reloaded.
@@ -14,14 +21,7 @@ export { PENDING_TASKS_PAGE_SIZE };
  * @returns The query, with absent keys for the filters and the search it does not set.
  */
 export function parsePendingTasksQuery(params: URLSearchParams): PendingTasksQuery {
-  const query: PendingTasksQuery = { page: pageParam(params.get('page')) };
-  const kind = PENDING_TASK_KINDS.find((candidate) => candidate === params.get('kind'));
-  if (kind) query.kind = kind;
-  const election = params.get('election')?.toLowerCase();
-  if (isCanonicalUuid(election)) query.election = election;
-  const q = searchParam(params.get('q'));
-  if (q) query.q = q;
-  return query;
+  return QUERY.parse(params);
 }
 
 /**
@@ -31,13 +31,8 @@ export function parsePendingTasksQuery(params: URLSearchParams): PendingTasksQue
  * @param query - The query.
  * @returns The search part with its leading `?`, which is `?` alone when every key is at its default.
  */
-export function serializePendingTasksQuery({ kind, election, q, page }: PendingTasksQuery): string {
-  const params = new URLSearchParams();
-  if (kind) params.set('kind', kind);
-  if (election) params.set('election', election);
-  if (q) params.set('q', q);
-  if (page > 1) params.set('page', String(page));
-  return `?${params.toString()}`;
+export function serializePendingTasksQuery(query: PendingTasksQuery): string {
+  return QUERY.serialize(query);
 }
 
 /**

@@ -5,7 +5,7 @@
  * - A user the server load did not admit, and found at home in the Contestant App alone, is redirected to the Contestant App's home, still signed in
  * - Any other user the server load did not admit is signed out and redirected to the login page, before anything is read. Admission is the server load's match of the verified session's grants against `ADMIN_GRANTS`. When the sign-out fails it ends on the error page, unless, in the browser, no session is left, which redirects as a sign-out that worked does. In the browser, the sign-out is announced to the browser's other tabs, `start` before it and `end` once it has settled, worked or failed, so that the tabs it signs out name another tab as the cause; and a sign-out that ended the session removes the Contestant App's drafts before the redirect
  * - The user data is the server load's during server rendering. In the browser it is read again with the tab's own client, so that a read that fails there is answered as above
- * - The gate the server load decided is passed on to the layout, which renders its view in place of the page, and so are the project's disabled features, whose pages the Admin App does not link to, and the project selection's choices when the server load answered them, which the Admin navigation reads from the page data
+ * - The gate the server load decided is passed on to the layout, which renders its view in place of the page, and so are the project's disabled features and the user's permissions on it, by which the Admin App leaves out links to pages, and the project selection's choices when the server load answered them, which the Admin navigation reads from the page data
  */
 
 import { log } from '@openvaa/app-shared';
@@ -64,6 +64,7 @@ export async function load({ data, fetch, parent }) {
     userData,
     gate: data.gate,
     disabledFeatures: data.disabledFeatures,
+    permissions: data.permissions,
     ...('projectChoices' in data ? { projectChoices: data.projectChoices } : {})
   };
 
