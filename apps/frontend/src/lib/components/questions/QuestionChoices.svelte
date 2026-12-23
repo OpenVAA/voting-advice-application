@@ -180,11 +180,16 @@ The same component can also be used to display the answers of the voter and anot
   // At rest the outline has the background's colour and hides the line that joins the choices beside the input. Under keyboard focus it is the focus ring, so it takes the text colour.
   const INPUT_OUTLINE = 'outline-4 outline-(--radio-bg) focus-visible:outline-2 focus-visible:outline-neutral';
 
-  // On the narrowest phones five horizontal choices leave each label some 56 px: the text is smaller and in lower case there, and a word that still does not fit breaks instead of running into the next label.
+  // Horizontal choices share the width, so on a phone a label may be narrower than its longest word. There the text is smaller and in lower case, and a word that still does not fit breaks instead of running into the next label. A five-point scale needs this up to the widths where 'SOMEWHAT' (68 px) and 'JOKSEENKIN' (72 px) fit a fifth of the page; other scales only on the narrowest phones.
   let optionLabelClass = $derived(
     vertical
       ? 'text-start'
-      : 'small-label text-center wrap-anywhere max-[360px]:text-[0.6875rem] max-[360px]:normal-case'
+      : cn(
+          'small-label text-center wrap-anywhere',
+          choices?.length === 5
+            ? 'max-[410px]:text-[0.6875rem] max-[410px]:normal-case'
+            : 'max-[360px]:text-[0.6875rem] max-[360px]:normal-case'
+        )
   );
   let displayLabelClass = $derived(
     cn(
