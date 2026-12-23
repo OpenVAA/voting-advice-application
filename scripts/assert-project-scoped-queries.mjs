@@ -349,7 +349,7 @@ const NON_PROJECT_SCOPED_TABLES = {
  * `project.edit_entities`. Each is dispositioned by identity.
  *
  * `project_features` reads the enabled features of one project for a caller who holds
- * `project.read_structure` on it, and `set_admin_contact_opt_in` records the caller's own opt-in on
+ * `project.read_entities` on it, and `set_admin_contact_opt_in` records the caller's own opt-in on
  * one project for a holder of a direct admin grant there. Each takes the project as a required
  * argument, and the admin writer passes its own, so each is held to check 4. `set_project_features`
  * takes the project the caller names, not the adapter's, and asks `account.manage_projects` on that

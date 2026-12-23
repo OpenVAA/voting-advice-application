@@ -336,6 +336,12 @@ Full inventory: `.claude/skills/database/rls-policy-map.md`, derived from the ap
      lower-cases its argument and strips the port and trailing dots itself. NULL alike for an unknown
      host, an unverified host and a host of an archived project; a suspended project still resolves.
      No policy calls it. `85-project-domains.test.sql`.
+   - `private.require_project_permission(function, project_id, permission, on_account)`
+     (`510-tenancy-rpcs.sql`, executable by no API role): the one statement of "authority before
+     existence" for a definer function that acts on a named project. `42501` without the permission on the
+     project (on its account with `on_account`), `P0002` for a missing project only to a global holder.
+     `set_project_status`, `set_project_features`, `set_project_locales`, `project_features` and
+     `admin_project_people` ask it; a new project function asks it instead of writing the check.
    - `set_project_status(project_id, status)` (`510-tenancy-rpcs.sql`): the one writer of
      `projects.status` for an API role, since the column is outside every column grant. `42501`
      unless the caller holds `account.manage_projects` on the project's account; a project that does
@@ -347,7 +353,7 @@ Full inventory: `.claude/skills/database/rls-policy-map.md`, derived from the ap
      (`account.manage_projects` on the project's account, so not a project admin; `P0002` only to a
      global holder; `22023` for a NULL project id); a NULL list resets to the deployment default, a
      malformed list is `23514`. `project_features(project_id)` answers the stored list, else
-     `deployment_settings.default_features`, else `{llm}`, to a holder of `project.read_structure`.
+     `deployment_settings.default_features`, to a holder of `project.read_entities` (not an entity editor).
      Each executable by `authenticated` alone. `93-project-features.test.sql`.
    - `set_project_locales(project_id, locales, default_locale)` (`512-project-settings-rpcs.sql`): the
      only writer of `projects.locales` after a project's creation, since the column is outside every
@@ -414,7 +420,8 @@ Full inventory: `.claude/skills/database/rls-policy-map.md`, derived from the ap
      `account.manage_admins` on the account) and `42501` for everyone else;
      `22023` for a NULL argument. `OV106` when the caller's own revoked grant was what authorised the
      call. Writes one `grant.revoke` audit row (actor, project, holder as subject, the grant's four
-     columns as details). Executable by `authenticated` alone. `91-revoke-grant.test.sql`.
+     columns as details), and for an entity grant also the `editor.detach` row on the entity that
+     `admin_detach_entity_editor` writes. Executable by `authenticated` alone. `91-revoke-grant.test.sql`.
    - `admin_pending_tasks_across(project_ids, kind, search, offset, limit)` (`511-access-rpcs.sql`):
      one page of pending tasks over every project (`project_ids` NULL) or a list, computed by one
      query; the working set is the projects asked for where the caller holds `project.edit_entities`,

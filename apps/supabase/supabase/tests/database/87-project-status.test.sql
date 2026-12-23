@@ -536,6 +536,13 @@ SELECT
         ),
         'EXECUTE'
       )
+      AND NOT has_function_privilege(
+        'service_role',
+        to_regprocedure(
+          'public.set_project_status(uuid, public.project_status)'
+        ),
+        'EXECUTE'
+      )
       AND has_function_privilege(
         'authenticated',
         to_regprocedure(
@@ -545,7 +552,7 @@ SELECT
       ),
       false
     ),
-    'PROJECT-STATUS: anon cannot EXECUTE set_project_status and authenticated can'
+    'PROJECT-STATUS: neither anon nor the service role can EXECUTE set_project_status, and authenticated can'
   );
 
 -- The fixture's grant rows are written by the first set_test_user call that is handed an identity's grants.

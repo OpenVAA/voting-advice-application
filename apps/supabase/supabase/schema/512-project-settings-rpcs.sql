@@ -18,10 +18,9 @@
 -- - 112-admin-contact-opt-ins.sql (private.admin_contact_opt_ins)
 -- - 106-app-settings.sql (public.app_settings)
 -- - 300-auth-tables.sql (public.grants)
--- - 301-auth-functions.sql (public.user_can)
--- - 305-invitations.sql (private.project_account_id)
 -- - 307-audit-triggers.sql (record_project_audit, which records each change of the feature list and of the locales; private.audit_append)
 -- - 507-admin-contestant-rpcs.sql (private.is_placeholder_email)
+-- - 510-tenancy-rpcs.sql (private.require_project_permission)
 --------------------------------------------------------------------------------
 -- set_project_features: set or reset a project's feature list
 --
@@ -32,31 +31,13 @@
 CREATE OR REPLACE FUNCTION public.set_project_features (p_project_id uuid, p_features text[]) RETURNS void LANGUAGE plpgsql VOLATILE SECURITY DEFINER
 SET
   search_path = '' AS $$
-DECLARE
-  v_account_id uuid;
 BEGIN
   IF p_project_id IS NULL THEN
     RAISE EXCEPTION 'set_project_features: p_project_id must be stated'
       USING ERRCODE = '22023';
   END IF;
 
-  v_account_id := private.project_account_id(p_project_id);
-
-  -- user_can denies a NULL target at account scope for every caller, so a missing project is asked at global scope.
-  IF v_account_id IS NULL THEN
-    IF COALESCE(public.user_can('global', NULL, 'account.manage_projects'), false) THEN
-      RAISE EXCEPTION 'set_project_features: the project does not exist'
-        USING ERRCODE = 'P0002';
-    END IF;
-
-    RAISE EXCEPTION 'set_project_features: the caller does not hold account.manage_projects on the project''s account'
-      USING ERRCODE = '42501';
-  END IF;
-
-  IF NOT COALESCE(public.user_can('account', v_account_id, 'account.manage_projects'), false) THEN
-    RAISE EXCEPTION 'set_project_features: the caller does not hold account.manage_projects on the project''s account'
-      USING ERRCODE = '42501';
-  END IF;
+  PERFORM private.require_project_permission('set_project_features', p_project_id, 'account.manage_projects', true);
 
   UPDATE public.projects SET features = p_features WHERE id = p_project_id;
 END;
@@ -76,40 +57,27 @@ EXECUTE ON FUNCTION public.set_project_features (uuid, text[]) TO authenticated;
 --------------------------------------------------------------------------------
 -- project_features: the feature keywords a project has enabled
 --
--- The project's own list when it has one, else the deployment's `default_features`, else `{llm}`, the column's default, when the deployment has no settings row. The keywords are not checked against a known set: which ones the application acts on is decided outside the database.
+-- The project's own list when it has one, else the deployment's `default_features`. The keywords are not checked against a known set: which ones the application acts on is decided outside the database.
 --
--- The caller must hold `project.read_structure` on the project, which its admins and editors, its account's admins and a global admin do; any other caller is refused with 42501. Authority is asked before existence, so only a global holder, whose grant reaches every project id, is told with P0002 that a project does not exist. A NULL project id is refused with 22023.
+-- The caller must hold `project.read_entities` on the project, which its admins and editors, its account's admins and a global admin do; any other caller is refused with 42501. Authority is asked before existence, so only a global holder, whose grant reaches every project id, is told with P0002 that a project does not exist. A NULL project id is refused with 22023.
 --
 -- SECURITY DEFINER because it reads private.deployment_settings, which no API role reads.
 --------------------------------------------------------------------------------
 CREATE OR REPLACE FUNCTION public.project_features (p_project_id uuid) RETURNS text[] LANGUAGE plpgsql STABLE SECURITY DEFINER
 SET
   search_path = '' AS $$
-DECLARE
-  v_features text[];
-  v_found boolean;
 BEGIN
   IF p_project_id IS NULL THEN
     RAISE EXCEPTION 'project_features: p_project_id must be stated'
       USING ERRCODE = '22023';
   END IF;
 
-  IF NOT COALESCE(public.user_can('project', p_project_id, 'project.read_structure'), false) THEN
-    RAISE EXCEPTION 'project_features: the caller does not hold project.read_structure on the project'
-      USING ERRCODE = '42501';
-  END IF;
+  PERFORM private.require_project_permission('project_features', p_project_id, 'project.read_entities');
 
-  SELECT p.features, true INTO v_features, v_found FROM public.projects p WHERE p.id = p_project_id;
-
-  IF v_found IS NULL THEN
-    RAISE EXCEPTION 'project_features: the project does not exist'
-      USING ERRCODE = 'P0002';
-  END IF;
-
-  RETURN COALESCE(
-    v_features,
-    (SELECT ds.default_features FROM private.deployment_settings ds),
-    '{llm}'::text[]
+  RETURN (
+    SELECT COALESCE(p.features, (SELECT ds.default_features FROM private.deployment_settings ds))
+    FROM public.projects p
+    WHERE p.id = p_project_id
   );
 END;
 $$;
@@ -352,18 +320,9 @@ BEGIN
       USING ERRCODE = '22023';
   END IF;
 
-  IF NOT COALESCE(public.user_can('project', p_project_id, 'project.edit_project_settings'), false) THEN
-    RAISE EXCEPTION 'set_project_locales: the caller does not hold project.edit_project_settings on the project'
-      USING ERRCODE = '42501';
-  END IF;
+  PERFORM private.require_project_permission('set_project_locales', p_project_id, 'project.edit_project_settings');
 
   UPDATE public.projects SET locales = p_locales, default_locale = p_default_locale WHERE id = p_project_id;
-
-  -- A grant that reaches a project id naming no project is a global one.
-  IF NOT FOUND THEN
-    RAISE EXCEPTION 'set_project_locales: the project does not exist'
-      USING ERRCODE = 'P0002';
-  END IF;
 END;
 $$;
 

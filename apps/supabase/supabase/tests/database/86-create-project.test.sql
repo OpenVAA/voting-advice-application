@@ -703,6 +703,13 @@ SELECT
         ),
         'EXECUTE'
       )
+      AND NOT has_function_privilege(
+        'service_role',
+        to_regprocedure(
+          'public.create_project(uuid, text, text, text[], text)'
+        ),
+        'EXECUTE'
+      )
       AND has_function_privilege(
         'authenticated',
         to_regprocedure(
@@ -712,7 +719,7 @@ SELECT
       ),
       false
     ),
-    'CREATE-PROJECT: anon cannot EXECUTE create_project and authenticated can'
+    'CREATE-PROJECT: neither anon nor the service role can EXECUTE create_project, and authenticated can'
   );
 
 -- Authority: only a holder of account.manage_projects on the account creates a project in it.

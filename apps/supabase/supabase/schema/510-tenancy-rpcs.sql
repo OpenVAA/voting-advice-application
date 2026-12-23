@@ -1,9 +1,59 @@
 -- Tenancy RPC functions: how an account admin or a global admin manages projects
 --
 -- Functions:
+-- - private.require_project_permission() - refuse a caller without a permission on a project, before saying whether the project exists
 -- - set_project_status() - change a project's lifecycle status
 -- - private.project_create() - write the rows a usable project needs
 -- - create_project() - create a usable project in an account
+--------------------------------------------------------------------------------
+-- require_project_permission: refuse a caller without a permission on a project, before saying whether the project exists
+--
+-- The gate of the SECURITY DEFINER functions that act on one named project. The caller must hold p_permission on the project, or on the project's account when p_on_account is true; any other caller is refused with 42501. Authority is asked before existence: a project that does not exist is reported, with P0002, only to a caller who holds the permission at global scope, and refused with the same 42501 and message to everyone else, so no caller learns which project ids exist.
+--
+-- p_function is the calling function's name, which begins each message. The caller refuses a NULL project id itself, first. Only the owner can execute it, so it is called from a function that runs as the owner.
+--------------------------------------------------------------------------------
+CREATE OR REPLACE FUNCTION private.require_project_permission (
+  p_function text,
+  p_project_id uuid,
+  p_permission public.grant_permission,
+  p_on_account boolean DEFAULT false
+) RETURNS void LANGUAGE plpgsql STABLE
+SET
+  search_path = '' AS $$
+DECLARE
+  v_account_id uuid := private.project_account_id(p_project_id);
+  v_allowed boolean;
+BEGIN
+  -- Only a global grant reaches a project id that names no project.
+  IF v_account_id IS NULL THEN
+    v_allowed := public.user_can('global', NULL, p_permission);
+  ELSIF p_on_account THEN
+    v_allowed := public.user_can('account', v_account_id, p_permission);
+  ELSE
+    v_allowed := public.user_can('project', p_project_id, p_permission);
+  END IF;
+
+  IF v_allowed IS NOT TRUE THEN
+    RAISE EXCEPTION '%: the caller does not hold % on the project%',
+      p_function, p_permission, CASE WHEN p_on_account THEN '''s account' ELSE '' END
+      USING ERRCODE = '42501';
+  END IF;
+
+  IF v_account_id IS NULL THEN
+    RAISE EXCEPTION '%: the project does not exist', p_function
+      USING ERRCODE = 'P0002';
+  END IF;
+END;
+$$;
+
+REVOKE
+EXECUTE ON FUNCTION private.require_project_permission (text, uuid, public.grant_permission, boolean)
+FROM
+  PUBLIC,
+  anon,
+  authenticated,
+  service_role;
+
 --------------------------------------------------------------------------------
 -- set_project_status: change a project's lifecycle status
 --
@@ -14,31 +64,13 @@
 CREATE OR REPLACE FUNCTION public.set_project_status (p_project_id uuid, p_status public.project_status) RETURNS void LANGUAGE plpgsql SECURITY DEFINER
 SET
   search_path = '' AS $$
-DECLARE
-  v_account_id uuid;
 BEGIN
   IF p_project_id IS NULL OR p_status IS NULL THEN
     RAISE EXCEPTION 'set_project_status: p_project_id and p_status must each be stated'
       USING ERRCODE = '22023';
   END IF;
 
-  v_account_id := private.project_account_id(p_project_id);
-
-  -- user_can denies a NULL target at account scope for every caller, so a missing project is asked at global scope.
-  IF v_account_id IS NULL THEN
-    IF COALESCE(public.user_can('global', NULL, 'account.manage_projects'), false) THEN
-      RAISE EXCEPTION 'set_project_status: the project does not exist'
-        USING ERRCODE = 'P0002';
-    END IF;
-
-    RAISE EXCEPTION 'set_project_status: the caller does not hold account.manage_projects on the project''s account'
-      USING ERRCODE = '42501';
-  END IF;
-
-  IF NOT COALESCE(public.user_can('account', v_account_id, 'account.manage_projects'), false) THEN
-    RAISE EXCEPTION 'set_project_status: the caller does not hold account.manage_projects on the project''s account'
-      USING ERRCODE = '42501';
-  END IF;
+  PERFORM private.require_project_permission('set_project_status', p_project_id, 'account.manage_projects', true);
 
   UPDATE public.projects SET status = p_status WHERE id = p_project_id;
 END;
@@ -49,7 +81,8 @@ REVOKE
 EXECUTE ON FUNCTION public.set_project_status (uuid, public.project_status)
 FROM
   PUBLIC,
-  anon;
+  anon,
+  service_role;
 
 GRANT
 EXECUTE ON FUNCTION public.set_project_status (uuid, public.project_status) TO authenticated;
@@ -166,7 +199,8 @@ REVOKE
 EXECUTE ON FUNCTION public.create_project (uuid, text, text, text[], text)
 FROM
   PUBLIC,
-  anon;
+  anon,
+  service_role;
 
 GRANT
 EXECUTE ON FUNCTION public.create_project (uuid, text, text, text[], text) TO authenticated;
@@ -174,24 +208,15 @@ EXECUTE ON FUNCTION public.create_project (uuid, text, text, text[], text) TO au
 --------------------------------------------------------------------------------
 -- admin_project_host RPC: the host a project's own apps are served at, for one of its administrators
 --
--- The Admin App is served on the deployment's central host and links to a project's Contestant App, which its own host alone serves. Answers public.project_primary_host for a caller holding an Admin App grant that reaches the project: a `global` or `account` admin grant, or a `project` admin or editor grant (the frontend's `ADMIN_GRANTS`). NULL for every other caller, an entity editor included, and where that function answers NULL: an unverified primary host, a project with none and an archived project.
+-- The Admin App is served on the deployment's central host and links to a project's Contestant App, which its own host alone serves. Answers public.project_primary_host for a caller who holds `project.read_entities` on the project, which its admins and editors, its account's admins and a global admin do. NULL for every other caller, an entity editor included, and where that function answers NULL: an unverified primary host, a project with none and an archived project.
 --
--- SECURITY DEFINER because public.grants is revoked from every API role and row-level security shows a project's domains to its project admins alone, not to its editors. It reads the caller's own grants, keyed on (SELECT auth.uid()), never the token's claim. `authenticated` alone holds EXECUTE.
+-- SECURITY DEFINER because row-level security shows a project's domains to its project admins alone, not to its editors. `authenticated` alone holds EXECUTE.
 --------------------------------------------------------------------------------
 CREATE OR REPLACE FUNCTION public.admin_project_host (p_project_id uuid) RETURNS text LANGUAGE sql STABLE SECURITY DEFINER
 SET
   search_path = '' AS $$
   SELECT public.project_primary_host(p_project_id)
-  WHERE EXISTS (
-    SELECT 1
-    FROM public.grants g
-    WHERE g.user_id = (SELECT auth.uid())
-      AND (
-        (g.scope IN ('global', 'account') AND g.role = 'admin')
-        OR (g.scope = 'project' AND g.role IN ('admin', 'editor'))
-      )
-      AND private.grant_reaches_project(g.scope, g.target_type, g.target_id, p_project_id)
-  );
+  WHERE public.user_can('project', p_project_id, 'project.read_entities');
 $$;
 
 REVOKE

@@ -8,12 +8,14 @@
 --
 -- Depends on:
 -- - 100-tenancy.sql (public.projects)
+-- - 102-entities.sql (the four entity tables)
 -- - 300-auth-tables.sql (public.grants)
 -- - 301-auth-functions.sql (public.user_can, public.grant_role_permissions, private.grant_reaches_project, private.entity_project_id)
 -- - 305-invitations.sql (public.invitations, private.project_account_id)
 -- - 307-audit-triggers.sql (private.audit_append)
--- - 507-admin-contestant-rpcs.sql (private.is_placeholder_email)
+-- - 507-admin-contestant-rpcs.sql (private.shown_email, private.audit_record)
 -- - 509-admin-nomination-review-rpcs.sql (private.requested_name_key, private.nomination_is_provisional)
+-- - 510-tenancy-rpcs.sql (private.require_project_permission)
 --------------------------------------------------------------------------------
 -- get_user_projects: the projects the caller reaches, with the widest grant and the permissions in each
 --
@@ -127,20 +129,7 @@ BEGIN
       USING ERRCODE = '22023';
   END IF;
 
-  IF private.project_account_id(p_project_id) IS NULL THEN
-    IF COALESCE(public.user_can('global', NULL, 'project.manage_editors'), false) THEN
-      RAISE EXCEPTION 'admin_project_people: the project does not exist'
-        USING ERRCODE = 'P0002';
-    END IF;
-
-    RAISE EXCEPTION 'admin_project_people: the caller does not hold project.manage_editors on the project'
-      USING ERRCODE = '42501';
-  END IF;
-
-  IF NOT COALESCE(public.user_can('project', p_project_id, 'project.manage_editors'), false) THEN
-    RAISE EXCEPTION 'admin_project_people: the caller does not hold project.manage_editors on the project'
-      USING ERRCODE = '42501';
-  END IF;
+  PERFORM private.require_project_permission('admin_project_people', p_project_id, 'project.manage_editors');
 
   v_reads_entities := COALESCE(public.user_can('project', p_project_id, 'project.read_entities'), false);
   v_manages_admins := COALESCE(
@@ -148,52 +137,52 @@ BEGIN
     false
   );
 
-  WITH listed AS (
+  WITH entities AS (
+    SELECT 'candidate'::public.entity_type AS entity_type, c.id FROM public.candidates c WHERE c.project_id = p_project_id
+    UNION ALL
+    SELECT 'organization', o.id FROM public.organizations o WHERE o.project_id = p_project_id
+    UNION ALL
+    SELECT 'faction', f.id FROM public.factions f WHERE f.project_id = p_project_id
+    UNION ALL
+    SELECT 'alliance', a.id FROM public.alliances a WHERE a.project_id = p_project_id
+  ),
+  own AS (
+    SELECT g.*
+    FROM public.grants g
+    WHERE g.scope = 'project' AND g.target_type IS NULL AND g.target_id = p_project_id
+    UNION ALL
+    SELECT g.*
+    FROM entities e
+    JOIN public.grants g
+      ON g.scope = 'entity' AND g.role = 'editor' AND g.target_type = e.entity_type AND g.target_id = e.id
+  ),
+  listed AS (
     SELECT
-      g.id,
-      g.user_id,
-      CASE WHEN private.is_placeholder_email(u.email) THEN NULL ELSE u.email END AS email,
       g.scope,
       g.role,
-      g.target_type,
-      g.target_id,
       g.created_at,
-      CASE g.scope WHEN 'project' THEN 0 ELSE 1 END AS scope_rank,
-      CASE g.role WHEN 'admin' THEN 0 ELSE 1 END AS role_rank
-    FROM public.grants g
+      g.id,
+      jsonb_build_object(
+        'grant_id', g.id,
+        'user_id', g.user_id,
+        'email', private.shown_email(u.email),
+        'scope', g.scope,
+        'role', g.role,
+        'target_type', g.target_type,
+        'target_id', g.target_id,
+        'created_at', g.created_at
+      ) AS item
+    FROM own g
     LEFT JOIN auth.users u ON u.id = g.user_id
-    WHERE (
-        (g.scope = 'project' AND g.target_id = p_project_id)
-        OR (
-          g.scope = 'entity'
-          AND g.role = 'editor'
-          AND private.entity_project_id(g.target_type, g.target_id) = p_project_id
-        )
-      )
-      AND (p_scope IS NULL OR g.scope = p_scope)
+    WHERE p_scope IS NULL OR g.scope = p_scope
   )
   SELECT jsonb_build_object(
     'rows', (
-      SELECT COALESCE(
-        jsonb_agg(
-          jsonb_build_object(
-            'grant_id', pg.id,
-            'user_id', pg.user_id,
-            'email', pg.email,
-            'scope', pg.scope,
-            'role', pg.role,
-            'target_type', pg.target_type,
-            'target_id', pg.target_id,
-            'created_at', pg.created_at
-          )
-          ORDER BY pg.scope_rank, pg.role_rank, pg.created_at, pg.id
-        ),
-        '[]'::jsonb
-      )
+      SELECT COALESCE(jsonb_agg(pg.item ORDER BY pg.scope, pg.role, pg.created_at, pg.id), '[]'::jsonb)
       FROM (
         SELECT l.*
         FROM listed l
-        ORDER BY l.scope_rank, l.role_rank, l.created_at, l.id
+        ORDER BY l.scope, l.role, l.created_at, l.id
         OFFSET v_offset
         LIMIT v_limit
       ) pg
@@ -204,15 +193,19 @@ BEGIN
 
   WITH listed AS (
     SELECT
+      i.created_at,
       i.id,
-      i.scope,
-      i.role,
-      i.target_type,
-      i.target_id,
-      i.email,
-      i.expires_at,
-      (i.expires_at IS NOT NULL AND i.expires_at <= now()) AS expired,
-      i.created_at
+      jsonb_build_object(
+        'id', i.id,
+        'scope', i.scope,
+        'role', i.role,
+        'target_type', i.target_type,
+        'target_id', i.target_id,
+        'email', i.email,
+        'expires_at', i.expires_at,
+        'expired', i.expires_at IS NOT NULL AND i.expires_at <= now(),
+        'created_at', i.created_at
+      ) AS item
     FROM public.invitations i
     WHERE i.project_id = p_project_id
       AND i.claimed_at IS NULL
@@ -230,23 +223,7 @@ BEGIN
   )
   SELECT jsonb_build_object(
     'rows', (
-      SELECT COALESCE(
-        jsonb_agg(
-          jsonb_build_object(
-            'id', pi.id,
-            'scope', pi.scope,
-            'role', pi.role,
-            'target_type', pi.target_type,
-            'target_id', pi.target_id,
-            'email', pi.email,
-            'expires_at', pi.expires_at,
-            'expired', pi.expired,
-            'created_at', pi.created_at
-          )
-          ORDER BY pi.created_at, pi.id
-        ),
-        '[]'::jsonb
-      )
+      SELECT COALESCE(jsonb_agg(pi.item ORDER BY pi.created_at, pi.id), '[]'::jsonb)
       FROM (
         SELECT l.*
         FROM listed l
@@ -284,7 +261,7 @@ EXECUTE ON FUNCTION public.admin_project_people (uuid, public.grant_scope_type, 
 --
 -- No caller revokes the grant that authorises the call. When the grant is the caller's own, the arm's question is asked again after the delete, and OV106 is raised when it is now false; the raise undoes the delete. Asking after the delete holds whatever the matrix says: a caller who also holds a wider grant keeps the authority and may drop the narrower one.
 --
--- Each revocation writes one `grant.revoke` audit row through private.audit_append, with the caller as actor, the project, the grant's holder as subject, and the grant's scope, role, target type and target id as details. Every policy reads public.grants, so the holder's next statement is refused at once; the `grants` claim of their token stays as it was until the token is refreshed, which affects only the frontend's app-entry gates.
+-- Each revocation writes one `grant.revoke` audit row through private.audit_append, with the caller as actor, the project, the grant's holder as subject, and the grant's scope, role, target type and target id as details. The revocation of an entity's grant also writes an `editor.detach` row on the entity through private.audit_record, as admin_detach_entity_editor does, so the entity's history shows it. Every policy reads public.grants, so the holder's next statement is refused at once; the `grants` claim of their token stays as it was until the token is refreshed, which affects only the frontend's app-entry gates.
 --
 -- SECURITY DEFINER because no API role may write public.grants; the in-body user_can checks are the authority gate. `authenticated` alone holds EXECUTE: anon and the service role have no caller.
 --------------------------------------------------------------------------------
@@ -353,6 +330,10 @@ BEGIN
      AND NOT COALESCE(public.user_can(v_ask_scope, v_ask_target, v_ask_permission), false) THEN
     RAISE EXCEPTION 'admin_revoke_grant: the grant is what authorises the caller to revoke it'
       USING ERRCODE = 'OV106';
+  END IF;
+
+  IF v_grant.scope = 'entity' THEN
+    PERFORM private.audit_record(p_project_id, v_grant.target_type, v_grant.target_id, 'editor.detach', '{}');
   END IF;
 
   PERFORM private.audit_append(

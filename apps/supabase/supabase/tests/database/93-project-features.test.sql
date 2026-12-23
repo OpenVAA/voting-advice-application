@@ -4,7 +4,7 @@
 --
 -- Section 2 asserts the writer, `public.set_project_features`: an admin of the project's account and a global admin write the list, a NULL list resets it to the default, a project admin, a project editor, another account's admin and anon are refused with 42501 and change nothing, a NULL project is 22023, a project that does not exist is P0002 for a global admin and 42501 for anyone else, and a malformed list is 23514.
 --
--- Section 3 asserts the reader, `public.project_features`: a project admin and a project editor read the stored list, else the deployment's `default_features`, else `{llm}` when the deployment has no settings row; a user with no grant on the project and anon are refused with 42501, a NULL project is 22023, and a project that does not exist is P0002 for a global admin and 42501 for anyone else.
+-- Section 3 asserts the reader, `public.project_features`: a project admin and a project editor read the stored list, else the deployment's `default_features`; a candidate's editor in the project, an admin of another account and anon are refused with 42501, a NULL project is 22023, and a project that does not exist is P0002 for a global admin and 42501 for anyone else.
 --
 -- Section 4 asserts the audit row: each change of the list writes one `project.features` row with the old and the new list, a write of the same list writes none, and a write that changes the status too writes both rows.
 --
@@ -611,18 +611,17 @@ SELECT
   );
 
 SELECT
-  reset_role ();
-
-DELETE FROM private.deployment_settings;
+  set_test_user ('authenticated', test_user_id ('candidate_a'));
 
 SELECT
-  set_test_user ('authenticated', test_user_id ('admin_a'));
-
-SELECT
-  is (
-    public.project_features (test_id ('project_a')),
-    '{llm}'::text[],
-    'FEATURES: with no deployment settings row, project A answers {llm}'
+  throws_ok (
+    format(
+      $$SELECT public.project_features (%L)$$,
+      test_id ('project_a')
+    ),
+    '42501',
+    NULL,
+    'FEATURES: the editor of a candidate of project A cannot read its list'
   );
 
 SELECT

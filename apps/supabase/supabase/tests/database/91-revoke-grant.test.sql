@@ -1,6 +1,6 @@
 -- 91-revoke-grant.test.sql: admin_revoke_grant, taking a project's grant away
 --
--- Asserts the map the function mirrors, the invitation insert map of 305-invitations.sql: an entity editor's grant is revoked with `project.edit_entities` on the project, a project editor's with `project.manage_editors`, a project admin's with `account.manage_admins` on the project's account, and any other shape of the project by nobody. Asserts that an account or global grant and a grant of another project are not revocable through it, that authority is asked before existence, the audit row of every revocation, and the self rule: no caller revokes the grant that authorises the call, while a caller who also holds a wider grant may drop the narrower one.
+-- Asserts the map the function mirrors, the invitation insert map of 305-invitations.sql: an entity editor's grant is revoked with `project.edit_entities` on the project, a project editor's with `project.manage_editors`, a project admin's with `account.manage_admins` on the project's account, and any other shape of the project by nobody. Asserts that an account or global grant and a grant of another project are not revocable through it, that authority is asked before existence, the audit row of every revocation, the `editor.detach` row an entity grant's revocation also leaves on the entity, and the self rule: no caller revokes the grant that authorises the call, while a caller who also holds a wider grant may drop the narrower one.
 --
 -- The self rule cannot be reached with the matrix as it is, because no role may revoke its own level. Its last section therefore replaces public.grant_role_permissions inside this file's transaction, which the ROLLBACK at the end undoes.
 --
@@ -10,6 +10,7 @@
 -- - 00-helpers.test.sql (create_test_data, test_id, test_user_id, test_seed_fixture_grants, set_test_user, reset_role)
 -- - 301-auth-functions.sql (public.grant_role_permissions, public.user_can)
 -- - 307-audit-triggers.sql (private.audit_append)
+-- - 507-admin-contestant-rpcs.sql (private.audit_record)
 -- - 511-access-rpcs.sql (public.admin_revoke_grant)
 BEGIN;
 
@@ -20,7 +21,7 @@ SET
 DROP TABLE IF EXISTS __tcache__;
 
 SELECT
-  plan (49);
+  plan (51);
 
 SELECT
   create_test_data ();
@@ -382,6 +383,20 @@ SELECT
   );
 
 SELECT
+  is (
+    (
+      SELECT
+        count(*)
+      FROM
+        public.admin_audit_log l
+      WHERE
+        l.action = 'editor.detach'
+    ),
+    0::bigint,
+    'REVOKE-GRANT: the revocation of a project grant writes no editor.detach row'
+  );
+
+SELECT
   set_test_user ('authenticated', pg_temp.uid ('project_editor_a'));
 
 SELECT
@@ -403,6 +418,25 @@ SELECT
     test_id ('project_a'),
     pg_temp.gid ('candidate_a', 'entity', 'editor'),
     'a project admin revokes a candidate''s editor grant'
+  );
+
+SELECT
+  is (
+    (
+      SELECT
+        count(*)
+      FROM
+        public.admin_audit_log l
+      WHERE
+        l.action = 'editor.detach'
+        AND l.actor_id = pg_temp.uid ('admin_a')
+        AND l.project_id = test_id ('project_a')
+        AND l.entity_type = 'candidate'
+        AND l.entity_id = test_id ('candidate_a')
+        AND l.fields = '{}'
+    ),
+    1::bigint,
+    'REVOKE-GRANT: the revocation of a candidate''s editor grant also writes one editor.detach row on the candidate'
   );
 
 INSERT INTO
