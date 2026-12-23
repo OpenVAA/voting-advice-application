@@ -50,7 +50,7 @@ Runs are under `tests/e2e-runs/`. Runs named "red", "iso", "delayed" and "natura
 
 The CI job `frontend-and-shared-module-validation`: every command after `dedupe` passes here (`build`, `format:check`, `typecheck`, `lint:check`, `validate:links --check`, `test:unit`, frontend `check` and `build`, `check:shutdown-exit`).
 
-**Counts.** `contestant-entity-selection` 48 to 50, total 1337 to 1339; `229-VALIDATION.md` and `229-expected-overrides.json` changed with the tests. `229-11-PLAN.md` still says 1337.
+**Counts.** `contestant-entity-selection` 48 to 50, total 1337 to 1339; `229-VALIDATION.md` and `229-expected-overrides.json` changed with the tests. `229-11-PLAN.md` was corrected after it.
 
 **Runs of record.** On 410bd74f08, the last code commit; `$CHECK green` exits 0 for both.
 
