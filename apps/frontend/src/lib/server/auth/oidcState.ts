@@ -19,20 +19,6 @@ export type OidcStateClaims = {
 /** The answer of {@link verifyOidcState}. */
 export type OidcStateVerification = { ok: true; claims: OidcStateClaims } | { ok: false };
 
-/** How long a state is valid, equal to the flow cookies' lifetime. */
-const STATE_LIFETIME_SECONDS = 600;
-
-/** The HKDF salt and info that separate the state's key from every other use of the secret. */
-const KEY_SALT = 'openvaa';
-const KEY_INFO = 'oidc-state/v1';
-
-const ALGORITHM = 'HS256';
-
-/** A flow id: 16 random bytes in unpadded base64url. */
-const FLOW_ID = /^[A-Za-z0-9_-]{22}$/;
-
-const REQUIRED_CLAIMS = ['v', 'o', 'p', 'f', 'iat', 'exp'];
-
 /**
  * Sign a state for a flow starting on a tenant host.
  *
@@ -85,23 +71,12 @@ export async function verifyOidcState(
 }
 
 /**
- * The HMAC key for a secret.
- * @param secret - The non-empty secret.
- * @returns A 32-byte HKDF-SHA256 subkey.
+ * Whether a secret can key the state.
+ * @param secret - The configured secret.
+ * @returns `false` for a non-string, an empty string or whitespace only.
  */
-function stateKey(secret: string): Uint8Array {
-  return new Uint8Array(hkdfSync('sha256', secret, KEY_SALT, KEY_INFO, 32));
-}
-
-/**
- * Read and check the claims of a verified payload.
- * @param payload - The payload whose signature has been verified.
- * @returns The claims, or `undefined` when any is missing or malformed.
- */
-function readClaims(payload: jose.JWTPayload): OidcStateClaims | undefined {
-  const { v, o, p, f } = payload;
-  if (v !== 1 || !isBareOrigin(o) || !isCanonicalUuid(p) || typeof f !== 'string' || !FLOW_ID.test(f)) return undefined;
-  return { origin: o, projectId: p };
+function isUsableSecret(secret: unknown): secret is string {
+  return typeof secret === 'string' && secret.trim() !== '';
 }
 
 /**
@@ -120,11 +95,36 @@ export function isBareOrigin(value: unknown): value is string {
   return (url.protocol === 'https:' || url.protocol === 'http:') && url.origin === value;
 }
 
+const ALGORITHM = 'HS256';
+
+/** How long a state is valid, equal to the flow cookies' lifetime. */
+const STATE_LIFETIME_SECONDS = 600;
+
 /**
- * Whether a secret can key the state.
- * @param secret - The configured secret.
- * @returns `false` for a non-string, an empty string or whitespace only.
+ * The HMAC key for a secret.
+ * @param secret - The non-empty secret.
+ * @returns A 32-byte HKDF-SHA256 subkey.
  */
-function isUsableSecret(secret: unknown): secret is string {
-  return typeof secret === 'string' && secret.trim() !== '';
+function stateKey(secret: string): Uint8Array {
+  return new Uint8Array(hkdfSync('sha256', secret, KEY_SALT, KEY_INFO, 32));
 }
+
+/** The HKDF salt and info that separate the state's key from every other use of the secret. */
+const KEY_SALT = 'openvaa';
+const KEY_INFO = 'oidc-state/v1';
+
+const REQUIRED_CLAIMS = ['v', 'o', 'p', 'f', 'iat', 'exp'];
+
+/**
+ * Read and check the claims of a verified payload.
+ * @param payload - The payload whose signature has been verified.
+ * @returns The claims, or `undefined` when any is missing or malformed.
+ */
+function readClaims(payload: jose.JWTPayload): OidcStateClaims | undefined {
+  const { v, o, p, f } = payload;
+  if (v !== 1 || !isBareOrigin(o) || !isCanonicalUuid(p) || typeof f !== 'string' || !FLOW_ID.test(f)) return undefined;
+  return { origin: o, projectId: p };
+}
+
+/** A flow id: 16 random bytes in unpadded base64url. */
+const FLOW_ID = /^[A-Za-z0-9_-]{22}$/;

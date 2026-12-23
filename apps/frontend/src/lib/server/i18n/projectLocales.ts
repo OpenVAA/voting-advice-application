@@ -51,11 +51,32 @@ export interface ProjectLocalesSourceOptions {
 }
 
 /**
- * The locales served while a project's columns are not known: the static default and the whole pool.
- * @returns A fresh value.
+ * Create a memo of each project's effective locales.
+ * @param options - The read, the clock, the window and the bounds.
+ * @returns The source whose `resolve()` answers a project's locales.
  */
-function fallbackLocales(): EffectiveProjectLocales {
-  return effectiveProjectLocales(null, locales, getFallbackDefaultLocale()).value;
+export function createProjectLocalesSource({
+  read = createProjectLocalesRead(),
+  now = Date.now,
+  maxAgeMs = 10_000,
+  firstReadTimeoutMs = 2_000,
+  readTimeoutMs = 5_000
+}: ProjectLocalesSourceOptions = {}): ProjectLocalesSource {
+  const memo = createProjectMemo({
+    read,
+    now,
+    maxAgeMs,
+    firstReadTimeoutMs,
+    readTimeoutMs,
+    failureMessage: 'Reading the project locales failed; keeping the last known value'
+  });
+  return {
+    async resolve(projectId) {
+      const value = await memo.get(projectId);
+      return { ...(value ?? fallbackLocales()), known: value !== undefined };
+    },
+    forget: (projectId) => memo.forget(projectId)
+  };
 }
 
 /**
@@ -102,32 +123,11 @@ function createProjectLocalesRead(): NonNullable<ProjectLocalesSourceOptions['re
 }
 
 /**
- * Create a memo of each project's effective locales.
- * @param options - The read, the clock, the window and the bounds.
- * @returns The source whose `resolve()` answers a project's locales.
+ * The locales served while a project's columns are not known: the static default and the whole pool.
+ * @returns A fresh value.
  */
-export function createProjectLocalesSource({
-  read = createProjectLocalesRead(),
-  now = Date.now,
-  maxAgeMs = 10_000,
-  firstReadTimeoutMs = 2_000,
-  readTimeoutMs = 5_000
-}: ProjectLocalesSourceOptions = {}): ProjectLocalesSource {
-  const memo = createProjectMemo({
-    read,
-    now,
-    maxAgeMs,
-    firstReadTimeoutMs,
-    readTimeoutMs,
-    failureMessage: 'Reading the project locales failed; keeping the last known value'
-  });
-  return {
-    async resolve(projectId) {
-      const value = await memo.get(projectId);
-      return { ...(value ?? fallbackLocales()), known: value !== undefined };
-    },
-    forget: (projectId) => memo.forget(projectId)
-  };
+function fallbackLocales(): EffectiveProjectLocales {
+  return effectiveProjectLocales(null, locales, getFallbackDefaultLocale()).value;
 }
 
 /**

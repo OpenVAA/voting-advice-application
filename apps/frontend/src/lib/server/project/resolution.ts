@@ -21,27 +21,16 @@ export type ProjectResolutionConfig =
 /** A configuration that cannot be used. The message names the variables and the remedy, never a value. */
 export type ProjectResolutionUnusable = { mode: 'unusable'; variables: ReadonlyArray<string>; message: string };
 
-/** The project id created by `apps/supabase/supabase/seed.sql`, quoted in the messages so an operator knows what to set. It is a message ingredient only, never used as a value. */
-const DOCUMENTED_DEFAULT_PROJECT_ID = '00000000-0000-0000-0000-000000000001';
+let memo: ProjectResolutionConfig | ProjectResolutionUnusable | undefined;
 
-/** The remedy every project-id message ends with. */
-const PROJECT_ID_REMEDY =
-  'Set PUBLIC_PROJECT_ID in the repo-root `.env`, copied from `.env.example`. ' +
-  `For a normal local stack the value is ${DOCUMENTED_DEFAULT_PROJECT_ID}.`;
-
-const PROJECT_ID_MISSING_MESSAGE = `PUBLIC_PROJECT_ID is required but not set. ${PROJECT_ID_REMEDY}`;
-
-const PROJECT_ID_INVALID_MESSAGE = `PUBLIC_PROJECT_ID must be a canonical 8-4-4-4-12 hexadecimal uuid. ${PROJECT_ID_REMEDY}`;
-
-const UNKNOWN_MODE_MESSAGE =
-  'PROJECT_RESOLUTION must be `single` or `host`; leave it unset for `single`, which serves the one project PUBLIC_PROJECT_ID names.';
-
-const DEPLOYMENT_HOSTS_MESSAGE =
-  'DEPLOYMENT_HOSTS is required when PROJECT_RESOLUTION is `host`: set it to the comma-separated host names that belong to no project, ' +
-  'each a bare host name with no scheme, path, wildcard, whitespace or IPv6 literal.';
-
-/** The shape of a `DEPLOYMENT_HOSTS` entry: a host with at most a port. */
-const HOST_WITH_OPTIONAL_PORT = /^[^:]+(:\d+)?$/;
+/**
+ * This server's configuration, read from `#lib/server/privateEnv.ts` and `#lib/utils/publicEnv.ts` on the first call and kept for the life of the process.
+ * @returns The same value on every call.
+ */
+export function projectResolution(): ProjectResolutionConfig | ProjectResolutionUnusable {
+  memo ??= readProjectResolution({ ...privateEnv, ...publicEnv });
+  return memo;
+}
 
 /**
  * Read the project-resolution configuration from an environment. It reads nothing but its argument and never throws.
@@ -64,17 +53,6 @@ export function readProjectResolution(env: StartupEnv): ProjectResolutionConfig 
     return { mode: 'host', deploymentHosts };
   }
   return unusable('PROJECT_RESOLUTION', UNKNOWN_MODE_MESSAGE);
-}
-
-let memo: ProjectResolutionConfig | ProjectResolutionUnusable | undefined;
-
-/**
- * This server's configuration, read from `#lib/server/privateEnv.ts` and `#lib/utils/publicEnv.ts` on the first call and kept for the life of the process.
- * @returns The same value on every call.
- */
-export function projectResolution(): ProjectResolutionConfig | ProjectResolutionUnusable {
-  memo ??= readProjectResolution({ ...privateEnv, ...publicEnv });
-  return memo;
 }
 
 /**
@@ -119,6 +97,16 @@ function readMode(env: StartupEnv): string {
 }
 
 /**
+ * Build an `unusable` answer for one variable.
+ * @param variable - The variable at fault.
+ * @param message - The message naming it and the remedy.
+ * @returns The answer.
+ */
+function unusable(variable: string, message: string): ProjectResolutionUnusable {
+  return { mode: 'unusable', variables: [variable], message };
+}
+
+/**
  * Parse `DEPLOYMENT_HOSTS`: comma-separated host names, each normalised as the database normalises a host.
  * @param raw - The raw value.
  * @returns The normalised hosts, or `undefined` when the value is unset, lists no host or lists a malformed one.
@@ -139,12 +127,24 @@ function readDeploymentHosts(raw: unknown): ReadonlySet<string> | undefined {
   return hosts;
 }
 
-/**
- * Build an `unusable` answer for one variable.
- * @param variable - The variable at fault.
- * @param message - The message naming it and the remedy.
- * @returns The answer.
- */
-function unusable(variable: string, message: string): ProjectResolutionUnusable {
-  return { mode: 'unusable', variables: [variable], message };
-}
+/** The shape of a `DEPLOYMENT_HOSTS` entry: a host with at most a port. */
+const HOST_WITH_OPTIONAL_PORT = /^[^:]+(:\d+)?$/;
+
+/** The project id created by `apps/supabase/supabase/seed.sql`, quoted in the messages so an operator knows what to set. It is a message ingredient only, never used as a value. */
+const DOCUMENTED_DEFAULT_PROJECT_ID = '00000000-0000-0000-0000-000000000001';
+
+/** The remedy every project-id message ends with. */
+const PROJECT_ID_REMEDY =
+  'Set PUBLIC_PROJECT_ID in the repo-root `.env`, copied from `.env.example`. ' +
+  `For a normal local stack the value is ${DOCUMENTED_DEFAULT_PROJECT_ID}.`;
+
+const PROJECT_ID_MISSING_MESSAGE = `PUBLIC_PROJECT_ID is required but not set. ${PROJECT_ID_REMEDY}`;
+
+const PROJECT_ID_INVALID_MESSAGE = `PUBLIC_PROJECT_ID must be a canonical 8-4-4-4-12 hexadecimal uuid. ${PROJECT_ID_REMEDY}`;
+
+const UNKNOWN_MODE_MESSAGE =
+  'PROJECT_RESOLUTION must be `single` or `host`; leave it unset for `single`, which serves the one project PUBLIC_PROJECT_ID names.';
+
+const DEPLOYMENT_HOSTS_MESSAGE =
+  'DEPLOYMENT_HOSTS is required when PROJECT_RESOLUTION is `host`: set it to the comma-separated host names that belong to no project, ' +
+  'each a bare host name with no scheme, path, wildcard, whitespace or IPv6 literal.';

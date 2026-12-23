@@ -20,6 +20,18 @@ type HostRouteEntry = {
   readonly servedOn: RouteHosts;
 };
 
+/**
+ * The hosts a route is served on, matched segment-exact: an entry covers its own route id and, when it covers the routes below it, an id that continues after a `/`.
+ * @param routeId - A SvelteKit route id, e.g. `event.route.id`; `null` when no route matched.
+ * @returns The hosts, `'any'` for `null` (SvelteKit's own not-found page), or `undefined` for a route id no entry covers.
+ */
+export function routeHosts(routeId: string | null): RouteHosts | undefined {
+  if (routeId === null) return 'any';
+  return HOST_ROUTES.find(
+    (entry) => routeId === entry.routeId || (entry.below && routeId.startsWith(`${entry.routeId}/`))
+  )?.servedOn;
+}
+
 /** The table. A new route root is served on no host until it is listed here. */
 const HOST_ROUTES: ReadonlyArray<HostRouteEntry> = Object.freeze([
   { routeId: VOTER, below: true, servedOn: 'tenant' },
@@ -37,15 +49,3 @@ const HOST_ROUTES: ReadonlyArray<HostRouteEntry> = Object.freeze([
   { routeId: `${API_ROOT}/diagnostics`, below: false, servedOn: 'any' },
   { routeId: `${API_ROOT}/health`, below: false, servedOn: 'hostless' }
 ] as const);
-
-/**
- * The hosts a route is served on, matched segment-exact: an entry covers its own route id and, when it covers the routes below it, an id that continues after a `/`.
- * @param routeId - A SvelteKit route id, e.g. `event.route.id`; `null` when no route matched.
- * @returns The hosts, `'any'` for `null` (SvelteKit's own not-found page), or `undefined` for a route id no entry covers.
- */
-export function routeHosts(routeId: string | null): RouteHosts | undefined {
-  if (routeId === null) return 'any';
-  return HOST_ROUTES.find(
-    (entry) => routeId === entry.routeId || (entry.below && routeId.startsWith(`${entry.routeId}/`))
-  )?.servedOn;
-}

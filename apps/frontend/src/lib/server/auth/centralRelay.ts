@@ -40,9 +40,6 @@ export type CentralRelayDecision =
   | { kind: 'relay'; location: string; host: string; projectId: string }
   | { kind: 'refuse'; status: 400 | 503; reason: CentralRelayCheckName; host?: string; projectId?: string };
 
-/** The only parameters of the provider's return that travel to the tenant. A provider's `error_description` is free text it chose, so it is never relayed. */
-const RELAYED_PARAMETERS = ['code', 'state', 'error'] as const;
-
 /**
  * Decide the central relay of one request.
  * @param input - The request URL, the deployment's hosts, the state verifier and the host lookup.
@@ -79,3 +76,6 @@ export async function decideCentralRelay({
   }
   return { kind: 'relay', location: location.href, host, projectId };
 }
+
+/** The only parameters of the provider's return that travel to the tenant. A provider's `error_description` is free text it chose, so it is never relayed. */
+const RELAYED_PARAMETERS = ['code', 'state', 'error'] as const;

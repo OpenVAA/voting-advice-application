@@ -1,18 +1,4 @@
 /**
- * Percent-encode every character of a mailto recipient but those an address is written with, so that a recipient can add no query parameter, second recipient or fragment to the link.
- * @param to - The recipient address.
- * @returns The address with `?`, `&`, `=`, `#`, `%`, `,`, `;`, whitespace and every other character outside letters, digits and `@._'+!$*~-` percent-encoded.
- */
-function encodeRecipient(to: string): string {
-  return to.replace(/[^A-Za-z0-9@._'+!$*~-]/gu, (character) => encodeURIComponent(character));
-}
-
-/**
- * The number of characters a whole mailto link may take. Mail clients and browsers refuse or cut longer links; see https://stackoverflow.com/questions/13317429/mailto-max-length-of-each-internet-browsers/33041454#33041454
- */
-export const EMAIL_URL_BUDGET = 1900;
-
-/**
  * The result of fitting the parts of a mail into one `mailto:` link.
  */
 export interface EmailUrlResult {
@@ -20,22 +6,6 @@ export interface EmailUrlResult {
   href: string;
   /** Whether the message had to be cut to fit {@link EMAIL_URL_BUDGET}. */
   truncated: boolean;
-}
-
-/**
- * The longest prefix of `text`, cut at a code point, whose encoded length is at most `room`.
- * @param text - The text to cut.
- * @param room - The encoded length the prefix may take.
- * @returns The encoded prefix and whether it is shorter than the text.
- */
-function fitEncoded(text: string, room: number): { encoded: string; cut: boolean } {
-  let encoded = '';
-  for (const codePoint of text) {
-    const next = encodeURIComponent(codePoint);
-    if (encoded.length + next.length > room) return { encoded, cut: true };
-    encoded += next;
-  }
-  return { encoded, cut: false };
 }
 
 /**
@@ -84,4 +54,34 @@ export function getEmailUrl({
     separator = '\n';
   }
   return { href, truncated: false };
+}
+
+/**
+ * Percent-encode every character of a mailto recipient but those an address is written with, so that a recipient can add no query parameter, second recipient or fragment to the link.
+ * @param to - The recipient address.
+ * @returns The address with `?`, `&`, `=`, `#`, `%`, `,`, `;`, whitespace and every other character outside letters, digits and `@._'+!$*~-` percent-encoded.
+ */
+function encodeRecipient(to: string): string {
+  return to.replace(/[^A-Za-z0-9@._'+!$*~-]/gu, (character) => encodeURIComponent(character));
+}
+
+/**
+ * The number of characters a whole mailto link may take. Mail clients and browsers refuse or cut longer links; see https://stackoverflow.com/questions/13317429/mailto-max-length-of-each-internet-browsers/33041454#33041454
+ */
+export const EMAIL_URL_BUDGET = 1900;
+
+/**
+ * The longest prefix of `text`, cut at a code point, whose encoded length is at most `room`.
+ * @param text - The text to cut.
+ * @param room - The encoded length the prefix may take.
+ * @returns The encoded prefix and whether it is shorter than the text.
+ */
+function fitEncoded(text: string, room: number): { encoded: string; cut: boolean } {
+  let encoded = '';
+  for (const codePoint of text) {
+    const next = encodeURIComponent(codePoint);
+    if (encoded.length + next.length > room) return { encoded, cut: true };
+    encoded += next;
+  }
+  return { encoded, cut: false };
 }
