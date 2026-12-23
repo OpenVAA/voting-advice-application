@@ -21,14 +21,6 @@ export function load(): Record<string, never> {
   return {};
 }
 
-/**
- * The grant shapes this page signs in: the Contestant App's, and when the Admin App is served on another host its own too. A session belongs to one host, so an administrator who opens a contestant in the Contestant App signs in here, on the project's host. The shapes are matched against the grants that reach this project, so an administrator of another project is refused.
- * @returns The grant shapes.
- */
-function signInGrants() {
-  return projectResolution().mode === 'host' ? [...CONTESTANT_GRANTS, ...ADMIN_GRANTS] : CONTESTANT_GRANTS;
-}
-
 export const actions = {
   default: passwordLoginAction({
     allowedGrants: signInGrants,
@@ -36,3 +28,11 @@ export const actions = {
     logLabel: 'Contestant sign-in'
   })
 };
+
+/**
+ * The grant shapes this page signs in: the Contestant App's, and when the Admin App is served on another host its own too. A session belongs to one host, so an administrator who opens a contestant in the Contestant App signs in here, on the project's host. The shapes are matched against the grants that reach this project, so an administrator of another project is refused.
+ * @returns The grant shapes.
+ */
+function signInGrants() {
+  return projectResolution().mode === 'host' ? [...CONTESTANT_GRANTS, ...ADMIN_GRANTS] : CONTESTANT_GRANTS;
+}

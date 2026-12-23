@@ -705,6 +705,7 @@ export type TranslationKey =
   | 'adminApp.languageFeatures.generate.loadingQuestionsFailed'
   | 'adminApp.languageFeatures.generate.questionScope'
   | 'adminApp.languageFeatures.generate.reasons.noElection'
+  | 'adminApp.languageFeatures.generate.reasons.noLanguage'
   | 'adminApp.languageFeatures.generate.reasons.noQuestions'
   | 'adminApp.languageFeatures.targetLanguage.help'
   | 'adminApp.languageFeatures.targetLanguage.label'

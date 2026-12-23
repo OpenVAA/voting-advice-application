@@ -1,6 +1,8 @@
 import { log } from '@openvaa/app-shared';
-import { fail } from '@sveltejs/kit';
+import { error, fail } from '@sveltejs/kit';
 import { createAdminWriter } from '#lib/api/adminWriter.ts';
+import { t } from '#lib/i18n/index.ts';
+import { requireAdminAction } from './requireAdminAction';
 import type { FeatureKeyword } from '@openvaa/app-shared';
 import type { ActionFailure } from '@sveltejs/kit';
 
@@ -37,9 +39,9 @@ export async function featureEnabled(
 }
 
 /**
- * The form-action gate of a feature keyword. Call it directly after the admin gate, before the form body is read and before any writer or job is built.
+ * The form-action gate of a feature keyword alone. It follows the admin gate: an action calls {@link requireAdminFeatureAction}, which runs both in that order.
  *
- * An `unknown` verdict refuses the action: the work it guards spends the deployment's model key, so a list that cannot be read closes it. A page load treats `unknown` otherwise and leaves the page to the admin layout's gate.
+ * An `unknown` verdict refuses the action: the work it guards spends the deployment's model key, so a list that cannot be read closes it. {@link requireFeaturePage} treats `unknown` otherwise and leaves the page to the admin layout's gate.
  * @param source - The action's request-scoped `fetch` and `event.locals`.
  * @param keyword - The feature keyword.
  * @returns A 403 failure when the keyword is not enabled, a 503 failure when the list cannot be read, or `undefined` when the action may proceed.
@@ -56,4 +58,38 @@ export async function requireFeatureAction(
     case 'unknown':
       return fail(503, { type: 'error', error: 'Feature check failed' });
   }
+}
+
+/**
+ * The whole gate of an Admin App form action that belongs to a feature: the admin gate, then the feature gate. A caller the admin gate refuses is answered with no feature read.
+ *
+ * Call this FIRST in the action, before the form body is read and before any writer or job is built. Order is the property, not presence: a gate placed after the writer call would let exactly the same work happen and would only change what is reported afterwards.
+ * @param source - The action's request-scoped `fetch` and `event.locals`.
+ * @param keyword - The feature keyword.
+ * @returns The refusal of {@link requireAdminAction} or else of {@link requireFeatureAction}, or `undefined` when the action may proceed.
+ */
+export async function requireAdminFeatureAction(
+  source: { fetch: Fetch; locals: App.Locals },
+  keyword: FeatureKeyword
+): Promise<ActionFailure<FeatureActionFailure> | undefined> {
+  return (await requireAdminAction(source)) ?? (await requireFeatureAction(source, keyword));
+}
+
+/**
+ * The page-load gate of a feature keyword: a page of a feature the project does not have enabled answers 404.
+ *
+ * It awaits the parent first: SvelteKit runs a page's server load in parallel with its layouts' loads unless it awaits the parent, and awaiting it puts the `(protected)` layout's admin gate before the feature read. A caller that layout does not admit is answered with nothing read. A list that cannot be read leaves the page to that gate; the page's action still refuses.
+ * @param event - The load event's `fetch`, `locals` and `parent`.
+ * @param keyword - The feature keyword.
+ * @returns Whether the layout admitted the caller; when `false`, the load returns no data of its own.
+ * @throws A 404 error when the keyword is not enabled for the project.
+ */
+export async function requireFeaturePage(
+  { fetch, locals, parent }: { fetch: Fetch; locals: App.Locals; parent: () => Promise<{ admitted: boolean }> },
+  keyword: FeatureKeyword
+): Promise<boolean> {
+  const { admitted } = await parent();
+  if (!admitted) return false;
+  if ((await featureEnabled({ fetch, locals }, keyword)) === 'disabled') error(404, t('error.404'));
+  return true;
 }

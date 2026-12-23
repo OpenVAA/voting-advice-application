@@ -3,7 +3,7 @@
 
 Page for controlling the argument condensation feature.
 
-The generate form ends in the kit's save row, `FormActions`, with Generate as its primary button. Whenever Generate is disabled and not busy, a visible reason above it says why and describes it: no election chosen, no question ticked under "selected questions", or a job already running. A start that fails is reported in the save row's status.
+The generate form ends in the kit's save row, `FormActions`, with Generate as its primary button. Whenever Generate is disabled and not busy, a visible reason above it says why and describes it: a job already running, no project language the tool supports (the language select is then left out), no election chosen, or no question ticked under "selected questions". A start that fails is reported in the save row's status.
 -->
 
 <script lang="ts">
@@ -72,6 +72,7 @@ The generate form ends in the kit's save row, `FormActions`, with Generate as it
   /** The first condition that keeps Generate disabled, as the sentence Generate is described by. */
   const blocker = $derived.by<TranslationKey | undefined>(() => {
     if (argumentCondensationJob) return 'adminApp.jobs.alreadyRunning';
+    if (data.languages.length === 0) return 'adminApp.languageFeatures.generate.reasons.noLanguage';
     if (!selectedElectionId) return 'adminApp.languageFeatures.generate.reasons.noElection';
     if (selectedOption === 'selectedQuestions' && selectedQuestionIds.length === 0)
       return 'adminApp.languageFeatures.generate.reasons.noQuestions';
@@ -194,7 +195,9 @@ The generate form ends in the kit's save row, `FormActions`, with Generate as it
         {/if}
       {/if}
 
-      <LanguageSelector name="language" languages={data.languages} />
+      {#if data.languages.length > 0}
+        <LanguageSelector name="language" languages={data.languages} />
+      {/if}
     {/if}
 
     <FormActions

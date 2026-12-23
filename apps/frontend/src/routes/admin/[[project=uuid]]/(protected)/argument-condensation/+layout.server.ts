@@ -21,7 +21,10 @@
 import { SUPABASE_COOKIE_PREFIX } from '#lib/api/dataProvider.ts';
 import type { UniversalCookie } from '#lib/api/dataProvider.ts';
 
-export async function load({ cookies, locals }) {
+export async function load({ cookies, locals, params }) {
+  // Tracked, so that SvelteKit reruns this load when the URL names another project.
+  void params.project;
+
   // ⚠ THE FILTER BELOW IS A DATA-PROTECTION BOUNDARY, NOT A TIDINESS MEASURE, and the reasoning is the same one written out at `routes/+layout.server.ts`. Everything a server load returns is serialised into the HTML and is readable by client JavaScript. The unfiltered read on the next line also yields the OIDC state and nonce replay/CSRF guards, the entity-type selector and the identity provider's arrival marker — all set `httpOnly: true` — and serialising any of them would defeat that flag outright. `requestCookies` is a LOCAL and never a return value; only `supabaseCookies` leaves this function. The prefix is imported and NEVER spelled: an inline literal would match nothing after a storage-key rename while continuing to compile, lint and run, the array would go empty, the rebuilt client would find no session, and the server-rendered pass would silently become anonymous — no throw, no log, no failing test.
   const requestCookies = cookies.getAll();
   const supabaseCookies: Array<UniversalCookie> = requestCookies

@@ -3,7 +3,7 @@
  *
  * ## ⚠ ONE FILE, TWO HOMES
  *
- * This is one copy of a BYTE-IDENTICAL PAIR under `routes/admin/[[project=uuid]]/(protected)/`, one per feature subtree. It names neither feature on purpose — the directory it sits in already does — so a plain `diff` between the two copies is empty and an edit to one is mechanically an edit to both, so the two cannot drift apart.
+ * This is one copy of a BYTE-IDENTICAL PAIR under `routes/admin/[[project=uuid]]/(protected)/`, one per feature subtree. It names neither feature on purpose — the directory it sits in already does — so a plain `diff` between the two copies is empty. Nothing checks that: make every edit in both.
  *
  * ## ⚠ The client comes from THIS route's own `data`, and must not go back to `await parent()`
  *

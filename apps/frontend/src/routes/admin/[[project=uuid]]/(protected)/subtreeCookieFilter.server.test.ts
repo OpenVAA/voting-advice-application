@@ -54,7 +54,11 @@ vi.mock('#lib/api/dataProvider.ts', () => ({
 type RequestCookie = { name: string; value: string; path: string };
 
 /** The shape either load is driven with. The two loads' generated event types are typed against DIFFERENT route ids, so neither is assignable to the other; this is the surface they genuinely share. */
-type FakeEvent = { cookies: { getAll: () => Array<RequestCookie> }; locals: { projectId: string | undefined } };
+type FakeEvent = {
+  cookies: { getAll: () => Array<RequestCookie> };
+  locals: { projectId: string | undefined };
+  params: { project?: string };
+};
 type LoadFn = (
   event: FakeEvent
 ) => Promise<{ supabaseCookies: Array<{ name: string; value: string }>; projectId: string | null }>;
@@ -100,7 +104,7 @@ function eventWithJar(
   jar: Array<RequestCookie>,
   locals: { projectId: string | undefined } = { projectId: PROJECT }
 ): FakeEvent {
-  return { cookies: { getAll: () => jar }, locals };
+  return { cookies: { getAll: () => jar }, locals, params: {} };
 }
 
 /**
@@ -211,6 +215,21 @@ describe.each(LOADS)("%s subtree server load — the request's project", (_featu
 
   it('returns a `null` project for a request that names none', async () => {
     expect((await load(eventWithJar([SENTINEL], { projectId: undefined }))).projectId).toBeNull();
+  });
+
+  it('reads the `project` param, so that SvelteKit reruns it when the URL names another project', async () => {
+    const reads: Array<string | symbol> = [];
+    const params = new Proxy<FakeEvent['params']>(
+      {},
+      {
+        get(target, key, receiver) {
+          reads.push(key);
+          return Reflect.get(target, key, receiver);
+        }
+      }
+    );
+    await load({ ...eventWithJar([SENTINEL]), params });
+    expect(reads).toEqual(['project']);
   });
 });
 

@@ -8,6 +8,7 @@
       "questionScope": "Question Selection",
       "loadingQuestionsFailed": "The election’s questions could not be loaded. Reload the page to try again.",
       "reasons": {
+        "noLanguage": "None of the project’s languages is supported by this tool.",
         "noElection": "Select an election first.",
         "noQuestions": "Select at least one question."
       }

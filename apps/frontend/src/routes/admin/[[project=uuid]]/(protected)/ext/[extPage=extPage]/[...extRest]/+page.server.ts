@@ -15,17 +15,19 @@ import { requireAdminAction } from '#lib/server/admin/requireAdminAction.ts';
 import type { Action, RequestEvent } from '@sveltejs/kit';
 import type { PageServerLoad } from './$types';
 
-/** The registered page of that name, or `undefined`. */
-function pageFor(name: string) {
-  return Object.hasOwn(pages, name) ? pages[name] : undefined;
-}
-
 export async function load(event: Parameters<PageServerLoad>[0]) {
   const { admitted } = await event.parent();
   const page = pageFor(event.params.extPage);
   if (!page) error(404, t('error.404'));
   if (!admitted) return { ext: null };
   return { ext: ((await page.load?.(event)) ?? {}) as Record<string, unknown> };
+}
+
+export const actions: Record<string, Action> = Object.fromEntries(actionNames.map((name) => [name, gated(name)]));
+
+/** The registered page of that name, or `undefined`. */
+function pageFor(name: string) {
+  return Object.hasOwn(pages, name) ? pages[name] : undefined;
 }
 
 /**
@@ -42,5 +44,3 @@ function gated(name: string): Action {
     return action ? action(event) : fail(404, { type: 'error' as const, error: 'Not found' });
   };
 }
-
-export const actions: Record<string, Action> = Object.fromEntries(actionNames.map((name) => [name, gated(name)]));
