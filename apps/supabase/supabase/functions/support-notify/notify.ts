@@ -6,16 +6,18 @@
  * The flow, in order: the caller must present a service-role key, compared in constant time, before the body is read; the body names one ticket; the claim decides whether a mail goes out and, for a ticket that exists, names its project, to which every later log line is bound; a project the function does not serve releases the claim; each recipient gets one mail with that recipient alone in `To`, in the project's default locale, with the reporter's address as its Reply-To only when it is verified; at least one accepted mail marks the ticket sent, and none releases the claim. Every answer is `{ status }` with one of {@link NOTIFY_ANSWER_STATUSES}, so no answer names a recipient.
  */
 
+import { renderSupportTicketNotice } from './ticketNotice.ts';
 import { constantTimeEqual } from '../_shared/constantTimeEqual.ts';
 import { bindLog, describeFailure, say, sendLogged } from '../_shared/failureDetail.ts';
 import { bearerToken, isPlainObject, isUuid } from '../_shared/guards.ts';
 import { mailSettingsOrEmpty } from '../_shared/mailSettings.ts';
-import { DEFAULT_APP_NAMES, renderSupportTicketNotice, resolveMailLocale } from '../_shared/mailTemplates.ts';
+import { DEFAULT_APP_NAMES, resolveMailLocale } from '../_shared/mailTemplates.ts';
 import type { Log } from '../_shared/failureDetail.ts';
 import type { OutgoingMail } from '../_shared/mailer.ts';
-import type { MailSettings, SupportTicketNoticeTicket } from '../_shared/mailTemplates.ts';
+import type { MailSettings } from '../_shared/mailTemplates.ts';
 import type { MailSender } from '../_shared/mailTransport.ts';
 import type { ServedProjectDecision } from '../_shared/servedProject.ts';
+import type { SupportTicketNoticeTicket } from './ticketNotice.ts';
 
 /** Every status an answer carries. */
 export const NOTIFY_ANSWER_STATUSES = [
@@ -162,17 +164,21 @@ export async function handleNotify(readBody: () => Promise<unknown>, deps: Notif
   const replyTo = claim.ticket.reply_verified && claim.ticket.reply_email ? claim.ticket.reply_email : null;
   const sender: MailSender = { senderName: settings.senderName, adminContact: null, replyTo };
 
-  let accepted = 0;
-  for (const recipient of claim.recipients) {
-    try {
-      await sendLogged({ log }, { mail: MAIL_NAME, locale: mail.locale }, () =>
-        deps.send({ ...mail, to: recipient }, sender)
-      );
-      accepted += 1;
-    } catch {
-      // Its `mail` line names the failure; the next recipient is still mailed.
-    }
-  }
+  // The mails go out side by side, so the outcome is recorded after about the slowest one, within the time the caller waits.
+  const outcomes = await Promise.all(
+    claim.recipients.map(async (recipient) => {
+      try {
+        await sendLogged({ log }, { mail: MAIL_NAME, locale: mail.locale }, () =>
+          deps.send({ ...mail, to: recipient }, sender)
+        );
+        return true;
+      } catch {
+        // Its `mail` line names the failure; the other recipients are still mailed.
+        return false;
+      }
+    })
+  );
+  const accepted = outcomes.filter(Boolean).length;
 
   if (accepted === 0) {
     await release(ticketId, deps, log);

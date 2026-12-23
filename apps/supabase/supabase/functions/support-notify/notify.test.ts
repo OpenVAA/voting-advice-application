@@ -298,6 +298,17 @@ describe('a claim that sends', () => {
     expect(linesOf(recorded).mails[0].fields).toMatchObject({ name: 'Error', code: 'EENVELOPE' });
   });
 
+  it('starts every mail without waiting for another to finish', async () => {
+    const recorded = fakes();
+    const allStarted = Promise.withResolvers<void>();
+    recorded.deps.send.mockImplementation(async () => {
+      if (recorded.deps.send.mock.calls.length === RECIPIENTS.length) allStarted.resolve();
+      await allStarted.promise;
+    });
+    expect(await handleNotify(readTicketBody, recorded.deps)).toEqual({ status: 200, body: { status: 'sent' } });
+    expect(recorded.deps.send).toHaveBeenCalledTimes(RECIPIENTS.length);
+  });
+
   it('releases the claim when every mail fails', async () => {
     const recorded = fakes();
     recorded.deps.send.mockRejectedValue(Object.assign(new Error('refused'), { code: 'ECONNECTION' }));
