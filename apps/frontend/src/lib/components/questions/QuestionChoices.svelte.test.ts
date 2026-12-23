@@ -405,6 +405,62 @@ describe('QuestionChoices — the radiogroup and its callbacks', () => {
     expect(calls).toEqual(['reselect:A', 'confirm:A']);
   });
 
+  /** A click as assistive technology sends it, with no pointer and no key behind it. Like a browser's, it checks the radio. */
+  function assistiveClick(node: HTMLElement): void {
+    node.click();
+    flushSync();
+  }
+
+  /** Wait for the task after the current one. */
+  function nextTask(): Promise<void> {
+    return new Promise((resolve) => setTimeout(resolve, 0));
+  }
+
+  it('changes and confirms once on a click from assistive technology, on the radio or on its label', async () => {
+    const { calls } = mountWithSpies({ selectedId: 'A' });
+    assistiveClick(input('D'));
+    expect(calls).toEqual(['change:D', 'confirm:D']);
+    await nextTask();
+    calls.length = 0;
+    assistiveClick(input('C').closest('label')!);
+    expect(calls).toEqual(['change:C', 'confirm:C']);
+    await nextTask();
+    calls.length = 0;
+    assistiveClick(input('A'));
+    expect(calls).toEqual(['reselect:A', 'confirm:A']);
+  });
+
+  it('confirms once when a pointer clicks the label, whose click the browser repeats on the radio', () => {
+    const { calls } = mountWithSpies({ selectedId: 'A' });
+    const label = input('D').closest('label')!;
+    label.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, detail: 1 }));
+    flushSync();
+    expect(input('D').checked).toBe(true);
+    expect(calls).toEqual(['change:D', 'confirm:D']);
+  });
+
+  it.each(['before', 'after'])('confirms once with Space when the browser clicks %s the keyup', async (order) => {
+    const { calls } = mountWithSpies({ selectedId: 'A' });
+    input('C').focus();
+    key(input('C'), 'keydown', ' ');
+    if (order === 'before') assistiveClick(input('C'));
+    key(input('C'), 'keyup', ' ');
+    if (order === 'after') assistiveClick(input('C'));
+    expect(calls).toEqual(['change:C', 'confirm:C']);
+    await nextTask();
+    assistiveClick(input('D'));
+    expect(calls).toEqual(['change:C', 'confirm:C', 'change:D', 'confirm:D']);
+  });
+
+  it('answers a click VoiceOver sends while its Control and Option keys are held', () => {
+    const { calls } = mountWithSpies({ selectedId: 'A' });
+    input('A').focus();
+    key(input('A'), 'keydown', 'Control');
+    key(input('A'), 'keydown', 'Alt');
+    assistiveClick(input('D'));
+    expect(calls).toEqual(['change:D', 'confirm:D']);
+  });
+
   it('calls nothing more when the keyboard focus leaves the group after an arrow move', async () => {
     const { calls } = mountWithSpies({ selectedId: 'A' });
     input('A').focus();

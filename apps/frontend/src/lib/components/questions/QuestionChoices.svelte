@@ -7,7 +7,7 @@ The buttons for ordinal questions are by default displayed horizontally and with
 
 A horizontal scale of more than five choices is a vertical list on screens narrower than 576 px, where a label would be narrower than its longest word. Setting `variant` turns this off.
 
-In answer mode, the radio buttons form a radiogroup named by the question. Their behaviour is as follows when using a pointer or touch device:
+In answer mode, the radio buttons form a radiogroup named by the question. Their behaviour is as follows when using a pointer or touch device, or assistive technology such as VoiceOver:
 
 1. Selecting an option triggers the `onChange` callback and then `onConfirm`
 2. Clicking on the selected radio button triggers the `onReselect` callback and then `onConfirm`
@@ -47,7 +47,7 @@ The same component can also be used to display the answers of the voter and anot
 
 - `onReselect`: Triggered when user has clicked on the same radio button that was initially selected.
 - `onChange`: Triggered when the user has clicked on a different radio button than which was initially selected or there was no selected value initially.
-- `onConfirm`: Triggered after a pointer selection and when `Space` or `Enter` is pressed on a choice. The arrow keys select without confirming.
+- `onConfirm`: Triggered after a selection with a pointer or assistive technology and when `Space` or `Enter` is pressed on a choice. The arrow keys select without confirming.
 
 ### Usage
 
@@ -307,15 +307,27 @@ The same component can also be used to display the answers of the voter and anot
   //
   // 1. Listen to `keydown` on the `<fieldset>`: the arrow keys, `Home` and `End` move to a radio and select it through `handleRadioGroupKeydown`, which dispatches `change`/`reselect` but not `confirm`; `Enter` selects the focused radio the same way
   // 2. Listen to `click` events of the `<label>`
-  //    - If the source is keyboard, do nothing, because the `keyup` handler covers it
-  //    - If the source is mouse/touch, dispatch `change`/`reselect` using the value passed to the event handler, because the radio group's value is not yet updated, and then `confirm`
+  //    - If the click belongs to a press of `Space`, do nothing, because the `keyup` handler covers it
+  //    - Otherwise dispatch `change`/`reselect` using the value passed to the event handler, because the radio group's value is not yet updated, and then `confirm`. The source is then a mouse, touch or assistive technology: VoiceOver and other tools send a bare click, with no pointer type, a zero `detail` and no key events, so none of these may be required of a click
+  //    - A click on the label's text is followed by a second one on the radio in the same task, which is ignored
   // 3. Listen to `keyup` events of the `<input>` elements: on `Space` or `Enter`, dispatch `change`/`reselect` unless the value was already dispatched, and then `confirm`
+
+  /** Whether `Space` is being pressed on a radio, which makes the browser click it. */
+  let spacePressed = false;
+  /** The option whose click was already handled in the current task. */
+  let clickedId: Id | undefined = undefined;
+
+  /** Whether the key is `Space`, under either of its names. Control-Option-Space is not: it is VoiceOver's own command, which ends in a click. */
+  function isSpace({ key, ctrlKey, altKey }: KeyboardEvent): boolean {
+    return (key === ' ' || key === 'Spacebar') && !(ctrlKey && altKey);
+  }
 
   /**
    * Select a radio chosen with the keyboard and dispatch the change.
    */
   function handleKeydown(event: KeyboardEvent): void {
     if (disabled || !isRadioGroup) return;
+    if (isSpace(event)) spacePressed = true;
     handleRadioGroupKeydown(event, radioName, (radio) => {
       selected = radio.value;
       radio.checked = true;
@@ -324,30 +336,24 @@ The same component can also be used to display the answers of the voter and anot
   }
 
   /**
-   * Used to check for pointer selections of the radio buttons. Clicks the keyboard causes are left to the key handlers.
+   * Select and confirm the option on a click, whether from a pointer or from assistive technology. The click of a `Space` press is left to the key handlers.
    */
-  function handleClick(event: MouseEvent, value: Id) {
-    if (disabled) return;
-    let keyboard: boolean;
-    if ('pointerType' in event) {
-      // `pointerType` is the main way of finding out whether the user is using a keyboard
-      keyboard = event.pointerType !== 'mouse' && event.pointerType !== 'pen' && event.pointerType !== 'touch';
-    } else {
-      // Safari and Firefox, however, use the old `MouseEvent` type instead, which does not include `pointerType`. In them, we have to check the `detail` property.
-      keyboard = event.detail === 0;
-    }
-    if (!keyboard) {
-      triggerCallback(value);
-      onConfirm?.({ question, value });
-    }
+  function handleClick(value: Id): void {
+    if (disabled || spacePressed || clickedId === value) return;
+    clickedId = value;
+    setTimeout(() => (clickedId = undefined));
+    triggerCallback(value);
+    onConfirm?.({ question, value });
   }
 
   /**
    * Select the option, if it is not yet selected, and confirm it when the user presses the space or enter key in the radio group.
    */
   function handleKeyUp(event: KeyboardEvent, value: Id) {
+    // The browser's click may follow the `keyup`, in the same task.
+    if (isSpace(event)) setTimeout(() => (spacePressed = false));
     if (disabled) return;
-    if (event.key === ' ' || event.key === 'Spacebar' || event.key === 'Enter') {
+    if (isSpace(event) || event.key === 'Enter') {
       selected = value;
       if (value != selectedId && value !== lastDispatched) triggerCallback(value);
       onConfirm?.({ question, value });
@@ -384,6 +390,7 @@ The same component can also be used to display the answers of the voter and anot
 <!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
 <fieldset
   onkeydown={handleKeydown}
+  onfocusout={() => (spacePressed = false)}
   role={isRadioGroup ? 'radiogroup' : undefined}
   aria-labelledby={isRadioGroup ? legendId : undefined}
   style:--radio-bg={onShadedBg ? 'var(--color-base-200)' : 'var(--color-base-100)'}
@@ -489,7 +496,7 @@ The same component can also be used to display the answers of the voter and anot
       <!-- The button -->
       <!-- svelte-warning: accepted — the label wraps the interactive radio, and its click listener only widens the click target to the whole label. -->
       <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_noninteractive_element_interactions -->
-      <label class={labelClass} onclick={(e) => handleClick(e, id)}>
+      <label class={labelClass} onclick={() => handleClick(id)}>
         <!-- bind: keep — $state target for bind:this; inputs is $state({}) per the declaration above; two-way DOM radio group bind:group={selected}, selected is $state. Directive order is immaterial for these shapes under Svelte 5 semantics. -->
         <input
           type="radio"
