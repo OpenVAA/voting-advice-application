@@ -133,6 +133,18 @@ Every screenshot of the new tests was opened. The changed components were also l
 - **Contrast in dialogs is not judged.** The modal's backdrop is an invisible button over the whole dialog, and axe then reports every text in it as undecided, which the suite does not read. In the video settings that was 25 of 25 texts. The new `assertModalContrast` covers the video settings only. By name, 19 other scanned surfaces are dialogs or drawers (admin questions, nomination review and contestants, the logout dialogs, the entity and filter drawers); how many use this backdrop was not checked one by one. They need the same check, and it may find real defects.
 - **Two more headings cannot take focus:** `questions/category/[categoryId]` in the voter app and the Admin App's contestant page. Same cause as finding 1, not fixed.
 
+Both are closed by the follow-up below.
+
+## Follow-up after the plan (3e7bb610dd, 9735bf5ae8)
+
+- **Dialog contrast.** `assertAxeScan` now judges the contrast inside every open dialog that `.modal-backdrop` covers, so each scan of such a dialog has the check, and `assertModalContrast` is gone. A dialog of which no text could be judged fails. Measured over 411 scans in seven projects: 94 had a dialog open and 10 a covered one (filter drawer, contestant menu, video settings). No contrast violation. The Admin App's dialogs and `DrawerHost` have no covering layer, so their earlier scans were valid. The consent prompt is covered too.
+- **Headings.** `focusNavigationTarget` gives a target that cannot take focus `tabindex="-1"`, which covers the category intro, the Admin App's contestant page and any later page. Unit test red first; the Q→Q focus test of `a11y-smoke` now also checks the category intro.
+- **Red** (`229-07b-<name>`): `red-a11y-smoke`, without the heading fix, only the focus test failed; `red2-analytics-default-standalone`, the consent text `#999`, only the light consent scan failed, 2.84.
+- **Green:** `final-a11y-smoke` 28, `final2-analytics-default-standalone` 36, `iso-perm-question-video` 39. The seven `measure-*` runs, made with the same check plus temporary logging, were green: a11y-smoke 28, admin-questions 103, admin-nomination-review 50, admin-contestants 50, admin-a11y-scan 24, admin-account-flows 27, contestant-entry-scan 47.
+- **Not evidence:** `measure-voter-prefs-tracking`, cut off by a container restart, and two runs that ended with exit 6 because `PLAYWRIGHT_ANALYTICS_STANDALONE` was not set.
+- axe still leaves some text undecided outside dialogs, mostly button labels, because daisyUI's buttons have a background image, and native selects. The suite does not read those.
+- No test was added: 1337.
+
 ## Deviations from Plan
 
 - **Seven fixes, six of them outside `EntityCard.svelte`.** Each is contained, with a red test first.
