@@ -103,7 +103,7 @@ import type {
 } from '#lib/api/base/dataWriter.type.ts';
 import type { GrantClaim } from '#lib/auth/roles.ts';
 import type { AddressState } from '#lib/contestant/utils/identityProviderAccount.ts';
-import type { SupabaseAdapterConfig } from '../supabaseAdapter.type';
+import type { DataWriterConfig } from '../supabaseAdapter.type';
 import type { EntityNominationRow } from '../utils/entityNominations';
 import type { NominationParentOptionRow } from '../utils/nominationParentOptions';
 import type { ParseSource } from '../utils/parseOutcome.type';
@@ -181,13 +181,13 @@ export class SupabaseDataWriter extends supabaseAdapterMixin(UniversalDataWriter
    *
    * Declared explicitly rather than inherited: the mixin's construct signature erases its parameter types, so without this signature an adapter built from any argument at all would typecheck.
    */
-  constructor(config: SupabaseAdapterConfig) {
+  constructor(config: DataWriterConfig) {
     super(config);
     this.#verifySession = config.verifySession;
   }
 
   /** The request's own verification, when the writer was built over one; see `_getBasicUserData`. */
-  readonly #verifySession: SupabaseAdapterConfig['verifySession'];
+  readonly #verifySession: DataWriterConfig['verifySession'];
 
   ////////////////////////////////////////////////////////////////////
   // AUTH METHODS
@@ -332,7 +332,7 @@ export class SupabaseDataWriter extends supabaseAdapterMixin(UniversalDataWriter
   /**
    * Ask for a password-recovery mail. A writer with a project names it, for either app.
    *
-   * A projectless writer, the one a page on a deployment host that names no project builds, makes this one request and no other: an Admin App recovery that names no project, which the function serves as the deployment in `host` mode and refuses in `single` mode. Its Contestant App recovery still throws `No project for this page` before any request.
+   * A writer without a project (see {@link DataWriterConfig}) sends an Admin App recovery that names no project, which the function serves as the deployment in `host` mode and refuses in `single` mode. Its Contestant App recovery still throws `No project for this page` before any request.
    */
   protected async _requestPasswordRecovery({ email, locale, app }: RequestPasswordRecoveryOptions) {
     const scope = !this.hasProject && app === 'admin' ? 'deployment' : 'project';

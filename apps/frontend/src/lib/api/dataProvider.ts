@@ -1,7 +1,11 @@
 import { createSupabaseBrowserClient } from '#lib/supabase/browser.ts';
 import { SupabaseDataProvider } from './adapters/supabase/dataProvider/supabaseDataProvider';
 import type { SupabaseClient } from '@supabase/supabase-js';
-import type { SupabaseAdapterConfig, SupabaseDatabase } from './adapters/supabase/supabaseAdapter.type';
+import type {
+  DataWriterConfig,
+  SupabaseAdapterConfig,
+  SupabaseDatabase
+} from './adapters/supabase/supabaseAdapter.type';
 
 // Routes may not import `#lib/supabase/universal` (the adapter-boundary lint rule bans it outside its allowlist), so the root `+layout.server.ts` and `+layout.ts` reach the cookie prefix and the universal client factory through these re-exports.
 export type { UniversalCookie } from '#lib/supabase/universal.ts';
@@ -29,7 +33,7 @@ export { createSupabaseJobClient } from '#lib/supabase/job.ts';
  * - **`client`**: a caller that holds a finished client. A universal load has no `event`, so it receives one from `await parent()`, built per pass with `createSupabaseUniversalClient`. A long-running admin job builds its own with `createSupabaseJobClient`, because the request's client stops being the right authority once the job outlives the response. The arms name where a client came from, not how long it lives, so a job needs no arm of its own.
  * - **`browser`**: a browser-only context. The client is the tab's singleton from `#lib/supabase/browser`: one client per tab means one auth listener and one cookie sync, while the adapters around it stay per call. The browser arm of `createSupabaseUniversalClient` returns the same singleton.
  *
- * Every arm also names the request's project, which comes from the project-resolution handle (`locals.projectId`), from the root data (`projectId` beside `client` in a universal load), from the page (`browser`) or from the caller's own question (memo readers, jobs). A `locals` source whose request names no project builds no adapter. A `null` project on the `client` or `browser` arm names a projectless page's session-only writer, used for sign-out, logout and session checks.
+ * Every arm also names the request's project, which comes from the project-resolution handle (`locals.projectId`), from the root data (`projectId` beside `client` in a universal load), from the page (`browser`) or from the caller's own question (memo readers, jobs). A `locals` source whose request names no project builds no adapter. Only a data writer may be built without a project, from a {@link DataWriterSource}.
  */
 export type AdapterSource =
   | ({
@@ -40,6 +44,14 @@ export type AdapterSource =
         projectId: App.Locals['projectId'];
       };
     } & AdapterLocales)
+  | ({ fetch: Fetch; client: SupabaseClient<SupabaseDatabase>; projectId: string } & AdapterLocales)
+  | ({ fetch: Fetch; browser: true; projectId: string } & AdapterLocales);
+
+/**
+ * The places a data writer's client can come from: every arm of {@link AdapterSource}, and the `client` and `browser` arms with a `null` project, for a page or request that names none. What such a writer serves is stated on `projectId` of {@link DataWriterConfig}.
+ */
+export type DataWriterSource =
+  | AdapterSource
   | ({ fetch: Fetch; client: SupabaseClient<SupabaseDatabase>; projectId: string | null } & AdapterLocales)
   | ({ fetch: Fetch; browser: true; projectId: string | null } & AdapterLocales);
 
@@ -60,12 +72,14 @@ type AdapterLocales = {
  *
  * It lives in this module, and the other selectors import it, because it must both import `@supabase/supabase-js` types and read `.supabase`, and the adapter-boundary lint rule allows both only in the selector modules.
  *
- * {@link SupabaseAdapterConfig} requires both members it returns, so every arm is a total answer: no configuration can be built without a client, and there is nothing for a fallback to fall back to.
+ * {@link SupabaseAdapterConfig} requires the fetch, the client and the project, so every arm is a total answer: no configuration can be built without a client, and there is nothing for a fallback to fall back to.
  * @param source - The named client source.
- * @returns The configuration carrying that request's own fetch, its own client and its project.
+ * @returns The configuration carrying that request's own fetch, its own client and its project, which is `null` only for a {@link DataWriterSource} that names none.
  * @throws When a `locals` source's request names no project.
  */
-export function resolveAdapterConfig(source: AdapterSource): SupabaseAdapterConfig {
+export function resolveAdapterConfig(source: AdapterSource): SupabaseAdapterConfig;
+export function resolveAdapterConfig(source: DataWriterSource): DataWriterConfig;
+export function resolveAdapterConfig(source: DataWriterSource): DataWriterConfig {
   // Every arm forwards the same locales.
   const locales = { locale: source.locale, defaultLocale: source.defaultLocale };
   if ('locals' in source) {
@@ -79,7 +93,6 @@ export function resolveAdapterConfig(source: AdapterSource): SupabaseAdapterConf
       projectId: source.locals.projectId
     };
   }
-  // A `null` project names a projectless page's session-only writer, whose project-scoped methods throw.
   const projectId = source.projectId;
   if ('client' in source) return { ...locales, fetch: source.fetch, client: source.client, projectId };
   // The browser arm is matched explicitly rather than reached by `else`. A source that names no client (through an `as AdapterSource` cast, a JS caller, a spread that dropped an `undefined` `client`, or a new arm without a branch here) would otherwise get the process-lifetime browser client and, on the server, share one session across requests. It reaches the throw instead.

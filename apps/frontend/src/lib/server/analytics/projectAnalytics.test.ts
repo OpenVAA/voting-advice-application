@@ -206,6 +206,5 @@ describe('projectAnalytics', () => {
     await projectAnalytics.settingsFor('project-B');
 
     expect(createDataProvider.mock.calls.map(([source]) => source.projectId)).toEqual(['project-A', 'project-B']);
-    expect(getPublicAnalyticsSettings.mock.calls.map(([project]) => project)).toEqual(['project-A', 'project-B']);
   });
 });

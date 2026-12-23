@@ -111,6 +111,6 @@ export const projectAnalytics = createProjectAnalyticsSource({
       fetch: boundedFetch,
       client: createSupabaseAnonClient({ fetch: boundedFetch }),
       projectId: project
-    }).getPublicAnalyticsSettings(project);
+    }).getPublicAnalyticsSettings();
   })
 });

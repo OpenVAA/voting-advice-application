@@ -2753,16 +2753,6 @@ describe('SupabaseDataWriter', () => {
         );
         expect(mockSupabase.functions.invoke).not.toHaveBeenCalled();
       });
-
-      it('keeps the project of a writer that has one last in the body of an Admin App recovery', async () => {
-        mockSupabase.functions.invoke.mockResolvedValue({ data: { accepted: true }, error: null });
-
-        await writer.requestPasswordRecovery({ email: 'user@example.com', locale: 'fi', app: 'admin' });
-
-        const body = invokedBody();
-        expect(Object.keys(body).at(-1)).toBe('project_id');
-        expect(body.project_id).toBe(TEST_PROJECT_ID);
-      });
     });
 
     describe('requestAddressConfirmation', () => {

@@ -11,6 +11,7 @@ import {
   StoredSettingsSchema
 } from '@openvaa/app-shared';
 import { ENTITY_TYPE } from '@openvaa/data';
+import { z } from 'zod';
 import { UniversalAdapter } from '#lib/api/base/universalAdapter.ts';
 import { parseAnswers } from '#lib/api/utils/parseAnswers.ts';
 import { contrastBackgroundsOf, ensureColors } from '#lib/utils/color/ensureColors.ts';
@@ -29,8 +30,8 @@ import {
 import { answersOf, imageOf, parseAnswersColumn, parseImageColumn } from '../utils/parseJsonbColumn';
 import { parseWithPartialPreserve, reportParseFailure } from '../utils/parseOutcome';
 import { parseStoredCustomization } from '../utils/parseStoredCustomization';
-import { parseStoredPartnerLogos } from '../utils/parseStoredPartnerLogos';
-import { parseStoredFont, parseStoredImage, parseStoredImageWithAlt } from '../utils/storageUrl';
+import { parseRpcAnswer } from '../utils/rpcAnswer';
+import { parseStoredImage } from '../utils/storageUrl';
 import { toDataObject } from '../utils/toDataObject';
 import type { LocalizedChoice, StoredImage, StoredSettings, ThemeInput } from '@openvaa/app-shared';
 import type {
@@ -66,6 +67,12 @@ import type {
   QuestionCategoryRow,
   QuestionRow
 } from './supabaseDataProvider.type';
+
+/** The answer of `project_locale_settings` for a project that has a row. */
+const ProjectLocaleSettingsSchema = z.object({
+  defaultLocale: z.string().nullable(),
+  locales: z.array(z.string()).nullable()
+});
 
 /**
  * Place the seven values `get_public_app_settings` answers at their storage paths, as a value for `StoredSettingsSchema` to validate.
@@ -190,34 +197,30 @@ export class SupabaseDataProvider extends supabaseAdapterMixin(UniversalAdapter)
   /////////////////////////////////////////////////////////////////////
 
   /**
-   * The project's locale columns, `projects.default_locale` and `projects.locales`, as stored, or `null` when the database holds no row for the project or answers anything of another shape.
+   * The project's locale columns, `projects.default_locale` and `projects.locales`, as stored, or `null` when the database holds no row for the project.
    * A method of the Supabase provider alone, not of the `DataProvider` interface: the value is two settings read by the server's locale memo, not a data collection.
-   * @throws When the RPC fails.
+   * @throws When the RPC fails or answers something of another shape.
    */
   async getProjectLocaleSettings(): Promise<StoredProjectLocales | null> {
     const { data, error } = await this.supabase.rpc('project_locale_settings', { p_project_id: this.projectId });
     if (error) throw new Error(`getProjectLocaleSettings: ${error.message}`);
-    if (data == null || typeof data !== 'object' || Array.isArray(data)) return null;
-    const { defaultLocale, locales } = data as Record<string, unknown>;
-    if (defaultLocale !== null && typeof defaultLocale !== 'string') return null;
-    if (locales !== null && !(Array.isArray(locales) && locales.every((locale) => typeof locale === 'string')))
-      return null;
-    return { defaultLocale, locales };
+    if (data == null) return null;
+    return parseRpcAnswer(ProjectLocaleSettingsSchema, data, 'project_locale_settings');
   }
 
   /**
-   * The analytics settings the named project stores, as `get_public_app_settings` answers them and validated by `StoredSettingsSchema` with the same parse a closed project's settings get. A member the project does not store is absent, and a refused member leaves the settings `{}`, so the deployment's values apply, except that a stored switch that is not on still answers `enabled: false` (see {@link holdAnalyticsSwitch}).
-   * A method of the Supabase provider alone, read by the server's analytics memo. It reads the project the caller names rather than this provider's own, because the memo is keyed by the project each request was stamped with.
+   * The analytics settings this provider's project stores, as `get_public_app_settings` answers them and validated by `StoredSettingsSchema` with the same parse a closed project's settings get. A member the project does not store is absent, and a refused member leaves the settings `{}`, so the deployment's values apply, except that a stored switch that is not on still answers `enabled: false` (see {@link holdAnalyticsSwitch}).
+   * A method of the Supabase provider alone, read by the server's analytics memo.
    *
    * A refusal is not reported here: the memo reads each project once a minute for the life of the process, so it reports the returned `issues` itself, once for each change.
-   * @param projectId - The project to read.
    * @returns The settings, and the issues of what the parse refused, empty when nothing was.
    * @throws When the RPC fails or answers something that is not an object.
    */
-  async getPublicAnalyticsSettings(
-    projectId: string
-  ): Promise<{ settings: NonNullable<StoredSettings['analytics']>; issues: Array<ParseIssue> }> {
-    const { data, error } = await this.supabase.rpc('get_public_app_settings', { p_project_id: projectId });
+  async getPublicAnalyticsSettings(): Promise<{
+    settings: NonNullable<StoredSettings['analytics']>;
+    issues: Array<ParseIssue>;
+  }> {
+    const { data, error } = await this.supabase.rpc('get_public_app_settings', { p_project_id: this.projectId });
     if (error) throw new Error(`getPublicAnalyticsSettings: ${error.message}`);
     if (!isPlainObject(data)) {
       throw new Error('getPublicAnalyticsSettings: get_public_app_settings returned a non-object');
@@ -248,47 +251,9 @@ export class SupabaseDataProvider extends supabaseAdapterMixin(UniversalAdapter)
    *
    * Notification titles and contents are localized before return.
    *
-   * The admin contact is the project's explicit published contact, which `project_admin_contact` answers for this provider's project; it is read in parallel with the row on every branch. When the function answers one, `admin` is `{ email }`, that address alone and nothing else of the answer, placed over everything else, so it replaces the static `admin.email` in the settings merge. When the project has none, no `admin` member is added and the static address stays in force (a readable row's own explicit `admin.email` is kept as stored). A project admin's address is never placed here: the function answers only the explicit contact. A failed contact read, or an answer that is not an object with a string `email` that `StoredSettingsSchema`'s address schema accepts, is reported once, without the address, and leaves `admin` unset; it affects no other setting.
+   * The admin contact is the project's explicit published contact. A readable row holds it as its own `admin.email`, kept as stored, and an open project with no row has none. Only a closed project's answer asks `project_admin_contact`, in parallel with `get_public_app_settings`, and `admin` is then `{ email }`, that address alone. With no contact no `admin` member is added, so the static `admin.email` stays in force. A project admin's address is never placed here: the function answers only the explicit contact. A failed contact read, or an answer that is not an object with a string `email` that `StoredSettingsSchema`'s address schema accepts, is reported once, without the address, and leaves `admin` unset; it affects no other setting.
    */
   protected async _getAppSettings(options?: GetDataOptionsBase): Promise<DPDataType['appSettings']> {
-    // Started before the row read and never rejects, so a failure costs only the contact.
-    const contactRead: Promise<{ email: string } | undefined> = Promise.resolve(
-      this.supabase.rpc('project_admin_contact', { p_project_id: this.projectId })
-    ).then(
-      ({ data: contact, error: contactError }) => {
-        if (contactError) {
-          log.error('getAppSettings: the project contact could not be read', { reason: contactError.message });
-          return undefined;
-        }
-        if (contact === null) return undefined;
-        // The same address schema the settings row's own `admin.email` passes, so an answer the row's parse would refuse is not placed over it.
-        if (
-          isPlainObject(contact) &&
-          typeof contact.email === 'string' &&
-          StoredSettingsSchema.shape.admin.safeParse({ email: contact.email }).success
-        ) {
-          return { email: contact.email };
-        }
-        log.error('getAppSettings: project_admin_contact answered something that is not a contact');
-        return undefined;
-      },
-      (reason: unknown) => {
-        log.error('getAppSettings: the project contact could not be read', {
-          reason: reason instanceof Error ? reason.message : String(reason)
-        });
-        return undefined;
-      }
-    );
-    /**
-     * Place the project's public contact on a settings answer, when there is one.
-     * @param answer - The settings answer of this read.
-     * @returns The same answer, with `admin` replaced by the contact when the project has one.
-     */
-    async function withContact<TAnswer extends object>(answer: TAnswer): Promise<TAnswer> {
-      const contact = await contactRead;
-      return contact ? { ...answer, admin: contact } : answer;
-    }
-
     const { data, error } = await this.scopedFrom('app_settings').select('settings').maybeSingle();
 
     if (error) throw new Error(`getAppSettings: ${error.message}`);
@@ -298,11 +263,12 @@ export class SupabaseDataProvider extends supabaseAdapterMixin(UniversalAdapter)
         p_project_id: this.projectId
       });
       if (rpcError) throw new Error(`getAppSettings: ${rpcError.message}`);
-      if (open === true) return withContact({});
+      if (open === true) return {};
       if (open === false) {
-        const { data: publicSettings, error: settingsError } = await this.supabase.rpc('get_public_app_settings', {
-          p_project_id: this.projectId
-        });
+        const [{ data: publicSettings, error: settingsError }, contact] = await Promise.all([
+          this.supabase.rpc('get_public_app_settings', { p_project_id: this.projectId }),
+          this.#readPublicContact()
+        ]);
         if (settingsError) throw new Error(`getAppSettings: ${settingsError.message}`);
         if (!isPlainObject(publicSettings)) {
           throw new Error('getAppSettings: get_public_app_settings returned a non-object');
@@ -319,7 +285,7 @@ export class SupabaseDataProvider extends supabaseAdapterMixin(UniversalAdapter)
         const declared: StoredSettings = closedOutcome.value ?? {};
         const shipped = dynamicSettings.contestantApp;
 
-        return withContact({
+        return {
           projectClosed: true,
           // The whole `access` object over the shipped defaults, so that every gate is stated in this answer itself.
           access: { ...dynamicSettings.access, ...declared.access },
@@ -329,8 +295,9 @@ export class SupabaseDataProvider extends supabaseAdapterMixin(UniversalAdapter)
           contestantApp: {
             ...shipped,
             servedEntityTypes: declared.contestantApp?.servedEntityTypes ?? shipped.servedEntityTypes
-          }
-        });
+          },
+          ...(contact ? { admin: contact } : {})
+        };
       }
       throw new Error('getAppSettings: project_open_for_voters returned a non-boolean');
     }
@@ -403,7 +370,38 @@ export class SupabaseDataProvider extends supabaseAdapterMixin(UniversalAdapter)
     }
 
     // reason: the declared type is wrong in two ways. `Partial<DynamicSettings>` is a shallow partial while the column is a deep partial merged over the shipped defaults, and the localisation above turns `notifications.*.title` and `.content` into plain strings where `NotificationData` declares `LocalizedString`. Aligning it would change a published app-wide contract, so the cast bridges the difference.
-    return withContact(settings as DPDataType['appSettings']);
+    return settings as DPDataType['appSettings'];
+  }
+
+  /**
+   * Read the published contact of this provider's project through `project_admin_contact`, for a caller who cannot read the settings row.
+   *
+   * Never rejects: a failed read, or an answer that is not a contact, is logged once without the address, so it costs only the contact.
+   * @returns The contact's address alone, or `undefined` when the project publishes none or it could not be read.
+   */
+  async #readPublicContact(): Promise<{ email: string } | undefined> {
+    let contact: unknown;
+    try {
+      const { data, error } = await this.supabase.rpc('project_admin_contact', { p_project_id: this.projectId });
+      if (error) throw new Error(error.message);
+      contact = data;
+    } catch (e) {
+      log.error('getAppSettings: the project contact could not be read', {
+        reason: e instanceof Error ? e.message : String(e)
+      });
+      return undefined;
+    }
+    if (contact === null) return undefined;
+    // The same address schema a readable row's own `admin.email` passes.
+    if (
+      isPlainObject(contact) &&
+      typeof contact.email === 'string' &&
+      StoredSettingsSchema.shape.admin.safeParse({ email: contact.email }).success
+    ) {
+      return { email: contact.email };
+    }
+    log.error('getAppSettings: project_admin_contact answered something that is not a contact');
+    return undefined;
   }
 
   /**

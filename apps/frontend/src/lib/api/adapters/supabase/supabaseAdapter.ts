@@ -3,19 +3,14 @@ import { normaliseProjectId, projectIdProblem } from '#lib/utils/projectId.ts';
 import type { Database } from '@openvaa/supabase-types';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { UniversalAdapter } from '#lib/api/base/universalAdapter.ts';
-import type {
-  ProjectScopedTable,
-  ScopedTableAccess,
-  SupabaseAdapter,
-  SupabaseAdapterConfig
-} from './supabaseAdapter.type';
+import type { DataWriterConfig, ProjectScopedTable, ScopedTableAccess, SupabaseAdapter } from './supabaseAdapter.type';
 
 /**
  * Resolve the project this adapter is scoped to, from the constructor config alone.
  *
  * There is deliberately NO fallback value: an empty or malformed project throws here rather than quietly resolving to some other project, because a silently-defaulted id produces queries that succeed while reading somebody else's rows. Every adapter is built for the request's project, and none reads one from the environment.
- * @param configured - The `projectId` the caller passed; `null` for a projectless page's session-only writer.
- * @returns The trimmed, lower-cased project id, or `null` for the projectless form.
+ * @param configured - The `projectId` the caller passed; `null` only for a data writer built without one, see {@link DataWriterConfig}.
+ * @returns The trimmed, lower-cased project id, or `null` when there is none.
  */
 function resolveProjectId(configured: string | null): string | null {
   if (configured === null) return null;
@@ -60,10 +55,10 @@ export function supabaseAdapterMixin<TBase extends Constructor>(base: TBase): Co
     readonly #defaultLocale: string;
     readonly #locales: ReadonlyArray<string>;
 
-    // reason: TS2545 requires a mixin class to declare exactly one rest parameter of type `any[]`, so this signature cannot name its own parameter; the `any` is exempted by `ignoreRestArgs: true` for the reason given on `Constructor` above. It is what makes the explicit `constructor(config: SupabaseAdapterConfig)` on each of the four concrete adapter classes load-bearing rather than decorative — a subclass's own signature is what every caller is checked against.
+    // reason: TS2545 requires a mixin class to declare exactly one rest parameter of type `any[]`, so this signature cannot name its own parameter; the `any` is exempted by `ignoreRestArgs: true` for the reason given on `Constructor` above. It is what makes the explicit `constructor(config: …)` on each concrete adapter class load-bearing rather than decorative — a subclass's own signature is what every caller is checked against.
     constructor(...args: Array<any>) {
       super(...args);
-      const config = args[0] as SupabaseAdapterConfig;
+      const config = args[0] as DataWriterConfig;
       this.#supabase = config.client;
       this.#projectId = resolveProjectId(config.projectId);
       if (config.locale) this.#locale = config.locale;
@@ -92,7 +87,7 @@ export function supabaseAdapterMixin<TBase extends Constructor>(base: TBase): Co
 
     /**
      * The project every query of this adapter is scoped to, read when a method needs it.
-     * @throws When the adapter was built for a projectless page, so a project-scoped method fails before any request.
+     * @throws When the adapter is a data writer built without a project, so a project-scoped method fails before any request.
      */
     get projectId(): string {
       if (this.#projectId === null) throw new Error('No project for this page');
@@ -100,7 +95,7 @@ export function supabaseAdapterMixin<TBase extends Constructor>(base: TBase): Co
     }
 
     /**
-     * Whether this adapter has a project, read without throwing: `false` only for a projectless page's session-only writer.
+     * Whether this adapter has a project, read without throwing: `false` only for a data writer built without one, see {@link DataWriterConfig}.
      */
     get hasProject(): boolean {
       return this.#projectId !== null;

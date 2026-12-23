@@ -46,7 +46,7 @@ Outside `#lib/api` and `#lib/supabase`, code may not read a Supabase client off 
 
 Every adapter is built for one project, the project of the request it serves. The project-resolution handle in `hooks.server.ts` decides it per request and puts it on `locals.projectId`; the root layout passes it to the page as `page.data.projectId`. Every `AdapterSource` arm requires it, and there is no environment fallback: an adapter never reads `PUBLIC_PROJECT_ID`. That variable is read only by `#lib/server/project/resolution.ts`, in `single` mode, to pin the one project the deployment serves.
 
-A `locals` source whose request names no project builds no adapter. On the `client` and `browser` arms, `projectId: null` builds the session-only writer of a projectless page, such as the central host's login and password pages: its sign-out, logout and set-password methods work, and every project-scoped method throws `No project for this page` before it sends a request.
+A `locals` source whose request names no project builds no adapter. Only `createDataWriter` takes a source without one: its `DataWriterSource` also accepts `projectId: null` on the `client` and `browser` arms, for a projectless page such as the central host's login and password pages. The sign-out, logout and set-password methods of that writer work, and every project-scoped method throws `No project for this page` before it sends a request.
 
 ### The Admin App on the central host
 

@@ -307,16 +307,21 @@ describe('SupabaseDataProvider', () => {
       await expect(provider.getProjectLocaleSettings()).resolves.toEqual({ defaultLocale: 'fi', locales: null });
     });
 
+    it('answers null for no row', async () => {
+      mockSupabase._mockRpcResponses['project_locale_settings'] = { data: null, error: null };
+
+      await expect(provider.getProjectLocaleSettings()).resolves.toBeNull();
+    });
+
     it.each([
-      ['no row', null],
       ['a string', 'fi'],
       ['a list that is not an array', { defaultLocale: 'fi', locales: 'fi' }],
       ['a list holding a non-string', { defaultLocale: 'fi', locales: ['fi', 1] }],
       ['a default that is not a string', { defaultLocale: 1, locales: null }]
-    ])('answers null for %s', async (_, data) => {
+    ])('throws for %s, naming the function', async (_, data) => {
       mockSupabase._mockRpcResponses['project_locale_settings'] = { data, error: null };
 
-      await expect(provider.getProjectLocaleSettings()).resolves.toBeNull();
+      await expect(provider.getProjectLocaleSettings()).rejects.toThrow('project_locale_settings');
     });
 
     it('throws on an RPC error, naming the method', async () => {
@@ -327,7 +332,7 @@ describe('SupabaseDataProvider', () => {
   });
 
   describe('getPublicAnalyticsSettings', () => {
-    it('asks the public settings function for the project it is given, not its own, and answers the analytics member', async () => {
+    it('asks the public settings function for its own project and answers the analytics member', async () => {
       mockSupabase._mockRpcResponses['get_public_app_settings'] = {
         data: {
           access: { contestantApp: false, contestantEditing: null },
@@ -337,12 +342,12 @@ describe('SupabaseDataProvider', () => {
         error: null
       };
 
-      await expect(provider.getPublicAnalyticsSettings('p-2')).resolves.toEqual({
+      await expect(provider.getPublicAnalyticsSettings()).resolves.toEqual({
         settings: { trackEvents: true, enabled: false, consentMode: 'free' },
         issues: []
       });
       expect(mockSupabase.rpc).toHaveBeenCalledTimes(1);
-      expect(mockSupabase.rpc).toHaveBeenCalledWith('get_public_app_settings', { p_project_id: 'p-2' });
+      expect(mockSupabase.rpc).toHaveBeenCalledWith('get_public_app_settings', { p_project_id: TEST_PROJECT_ID });
     });
 
     it('answers {} when the project stores none of the analytics members', async () => {
@@ -351,7 +356,7 @@ describe('SupabaseDataProvider', () => {
         error: null
       };
 
-      await expect(provider.getPublicAnalyticsSettings('p-2')).resolves.toEqual({ settings: {}, issues: [] });
+      await expect(provider.getPublicAnalyticsSettings()).resolves.toEqual({ settings: {}, issues: [] });
     });
 
     it('answers {} when a member is answered "invalid" beside a switch that is on', async () => {
@@ -360,7 +365,7 @@ describe('SupabaseDataProvider', () => {
         error: null
       };
 
-      const { result, records } = await withCapturedLogs(() => provider.getPublicAnalyticsSettings('p-2'));
+      const { result, records } = await withCapturedLogs(() => provider.getPublicAnalyticsSettings());
 
       expect(result).toEqual({ settings: {}, issues: [{ path: 'analytics.visitIdMode' }] });
       // The refusal is answered to the caller, which decides when to report it.
@@ -373,7 +378,7 @@ describe('SupabaseDataProvider', () => {
     ])('keeps a stored switch that is off when %s beside it is answered "invalid"', async (_label, analytics) => {
       mockSupabase._mockRpcResponses['get_public_app_settings'] = { data: { analytics }, error: null };
 
-      const { result } = await withCapturedLogs(() => provider.getPublicAnalyticsSettings('p-2'));
+      const { result } = await withCapturedLogs(() => provider.getPublicAnalyticsSettings());
 
       expect(result.settings).toEqual({ enabled: false });
     });
@@ -384,7 +389,7 @@ describe('SupabaseDataProvider', () => {
         error: null
       };
 
-      const { result } = await withCapturedLogs(() => provider.getPublicAnalyticsSettings('p-2'));
+      const { result } = await withCapturedLogs(() => provider.getPublicAnalyticsSettings());
 
       expect(result.settings).toEqual({ enabled: false });
     });
@@ -392,7 +397,7 @@ describe('SupabaseDataProvider', () => {
     it('throws on an RPC error, naming the method', async () => {
       mockSupabase._mockRpcResponses['get_public_app_settings'] = { data: null, error: { message: 'rpc-boom' } };
 
-      await expect(provider.getPublicAnalyticsSettings('p-2')).rejects.toThrow(/^getPublicAnalyticsSettings: rpc-boom/);
+      await expect(provider.getPublicAnalyticsSettings()).rejects.toThrow(/^getPublicAnalyticsSettings: rpc-boom/);
     });
 
     it.each([
@@ -402,7 +407,7 @@ describe('SupabaseDataProvider', () => {
     ])('throws when the function answers %s', async (_label, answer) => {
       mockSupabase._mockRpcResponses['get_public_app_settings'] = { data: answer, error: null };
 
-      await expect(provider.getPublicAnalyticsSettings('p-2')).rejects.toThrow(
+      await expect(provider.getPublicAnalyticsSettings()).rejects.toThrow(
         'getPublicAnalyticsSettings: get_public_app_settings returned a non-object'
       );
     });
@@ -514,7 +519,7 @@ describe('SupabaseDataProvider', () => {
       const result = await provider.getAppSettings();
 
       expect(result).toEqual({});
-      expect(rpcNamesCalled()).toEqual(['project_admin_contact', 'project_open_for_voters']);
+      expect(rpcNamesCalled()).toEqual(['project_open_for_voters']);
     });
 
     describe('a closed project the caller can read no settings row of', () => {
@@ -525,9 +530,9 @@ describe('SupabaseDataProvider', () => {
 
         expect(mockSupabase.rpc).toHaveBeenCalledTimes(3);
         expect(rpcNamesCalled()).toEqual([
-          'project_admin_contact',
           'project_open_for_voters',
-          'get_public_app_settings'
+          'get_public_app_settings',
+          'project_admin_contact'
         ]);
         expect(mockSupabase.rpc).toHaveBeenCalledWith('get_public_app_settings', {
           p_project_id: '00000000-0000-0000-0000-000000000001'
@@ -859,7 +864,7 @@ describe('SupabaseDataProvider', () => {
       await expect(provider.getAppSettings()).rejects.toThrow('non-boolean');
     });
 
-    it('asks only for the public contact, neither the openness nor the public settings, when the caller can read the settings row', async () => {
+    it('asks for neither the openness, the public settings nor the public contact when the caller can read the settings row', async () => {
       mockSupabase._mockResponses['app_settings'] = {
         data: { settings: { access: { contestantApp: true } } },
         error: null
@@ -868,7 +873,7 @@ describe('SupabaseDataProvider', () => {
       const result = await provider.getAppSettings();
 
       expect(result).toEqual({ access: { contestantApp: true } });
-      expect(rpcNamesCalled()).toEqual(['project_admin_contact']);
+      expect(mockSupabase.rpc).not.toHaveBeenCalled();
     });
 
     it('returns a stored contestant editing of a readable row, with nothing reported', async () => {
@@ -1051,14 +1056,6 @@ describe('SupabaseDataProvider', () => {
     });
 
     describe("the project's public contact", () => {
-      const PROJECT_ID = '00000000-0000-0000-0000-000000000001';
-      const STORED = {
-        access: { contestantApp: false },
-        analytics: { trackEvents: true },
-        matching: { minimumAnswers: 2 },
-        header: { showFeedback: true }
-      };
-
       /**
        * Mock the answer of `project_admin_contact`.
        * @param data - What the function answers.
@@ -1068,204 +1065,167 @@ describe('SupabaseDataProvider', () => {
         mockSupabase._mockRpcResponses['project_admin_contact'] = { data, error };
       }
 
-      /**
-       * Mock a project whose settings row the caller can read.
-       * @param settings - The stored `settings` column.
-       */
-      function mockOpenProject(settings: unknown): void {
-        mockSupabase._mockResponses['app_settings'] = { data: { settings }, error: null };
-      }
-
-      /**
-       * Mock a project that is open for voters and has no settings row.
-       */
-      function mockOpenProjectWithoutRow(): void {
-        mockSupabase._mockResponses['app_settings'] = { data: null, error: null };
-        mockSupabase._mockRpcResponses['project_open_for_voters'] = { data: true, error: null };
-      }
-
-      const branches: Array<[string, () => void]> = [
-        ['an open project with a readable row', () => mockOpenProject(STORED)],
-        ['an open project with no row', mockOpenProjectWithoutRow],
-        ['a closed project', () => mockClosedProject(NOTHING_DECLARED)]
-      ];
-
-      it.each(branches)(
-        "places the contact on the settings of %s and asks for the provider's own project",
-        async (_label, arrange) => {
-          arrange();
-          mockContact({ email: 'a@x.fi' });
-
-          const result = await provider.getAppSettings();
-
-          expect(result.admin).toEqual({ email: 'a@x.fi' });
-          expect(mockSupabase.rpc).toHaveBeenCalledWith('project_admin_contact', { p_project_id: PROJECT_ID });
-          expect(rpcNamesCalled().filter((name) => name === 'project_admin_contact')).toHaveLength(1);
-        }
-      );
-
-      it.each(branches)('answers no admin member for %s when the function answers null', async (_label, arrange) => {
-        arrange();
-        mockContact(null);
-
-        const { result, records } = await withCapturedLogs(() => provider.getAppSettings());
-
-        expect(result).not.toHaveProperty('admin');
-        expect(records).toHaveLength(0);
-      });
-
-      it('keeps the explicit contact a readable row stores when the function answers null', async () => {
-        mockOpenProject({ ...STORED, admin: { email: 'explicit@x.fi' } });
-        mockContact(null);
+      it('keeps the explicit contact a readable row stores and asks for no contact', async () => {
+        mockSupabase._mockResponses['app_settings'] = {
+          data: { settings: { admin: { email: 'explicit@x.fi' } } },
+          error: null
+        };
+        mockContact({ email: 'a@x.fi' });
 
         const result = await provider.getAppSettings();
 
         expect(result.admin).toEqual({ email: 'explicit@x.fi' });
+        expect(rpcNamesCalled()).not.toContain('project_admin_contact');
       });
 
-      it("places the function's answer over the address a readable row stores", async () => {
-        mockOpenProject({ ...STORED, admin: { email: 'explicit@x.fi' } });
+      it('answers no admin member for an open project with no row and asks for no contact', async () => {
+        mockSupabase._mockResponses['app_settings'] = { data: null, error: null };
+        mockSupabase._mockRpcResponses['project_open_for_voters'] = { data: true, error: null };
         mockContact({ email: 'a@x.fi' });
 
-        const result = await provider.getAppSettings();
-
-        expect(result.admin).toEqual({ email: 'a@x.fi' });
+        await expect(provider.getAppSettings()).resolves.toEqual({});
+        expect(rpcNamesCalled()).not.toContain('project_admin_contact');
       });
 
-      it.each(branches)('copies only the address of an answer with another member, for %s', async (_label, arrange) => {
-        arrange();
-        mockContact({ email: 'a@x.fi', copyTo: ['b@x.fi'] });
+      describe('of a closed project', () => {
+        /** What the provider answers for a closed project that declares nothing and publishes no contact. */
+        const WITHOUT_CONTACT = {
+          projectClosed: true,
+          access: dynamicSettings.access,
+          analytics: dynamicSettings.analytics,
+          contestantApp: dynamicSettings.contestantApp
+        };
 
-        const result = await provider.getAppSettings();
+        beforeEach(() => {
+          mockClosedProject(NOTHING_DECLARED);
+        });
 
-        expect(result.admin).toEqual({ email: 'a@x.fi' });
-        expect(JSON.stringify(result)).not.toContain('b@x.fi');
-      });
+        it("places the contact on the settings and asks once, for the provider's own project", async () => {
+          mockContact({ email: 'a@x.fi' });
 
-      it.each(branches)(
-        'reports a failed contact read once and leaves every other setting as it is, for %s',
-        async (_label, arrange) => {
-          arrange();
+          const result = await provider.getAppSettings();
+
+          expect(result).toEqual({ ...WITHOUT_CONTACT, admin: { email: 'a@x.fi' } });
+          expect(mockSupabase.rpc).toHaveBeenCalledWith('project_admin_contact', { p_project_id: TEST_PROJECT_ID });
+          expect(rpcNamesCalled().filter((name) => name === 'project_admin_contact')).toHaveLength(1);
+        });
+
+        it('answers no admin member when the function answers null', async () => {
           mockContact(null);
-          const withoutFailure = await provider.getAppSettings();
 
-          mockContact(null, { message: 'contact-boom' });
           const { result, records } = await withCapturedLogs(() => provider.getAppSettings());
 
           expect(result).not.toHaveProperty('admin');
-          expect(result).toEqual(withoutFailure);
+          expect(records).toHaveLength(0);
+        });
+
+        it('copies only the address of an answer with another member', async () => {
+          mockContact({ email: 'a@x.fi', copyTo: ['b@x.fi'] });
+
+          const result = await provider.getAppSettings();
+
+          expect(result.admin).toEqual({ email: 'a@x.fi' });
+          expect(JSON.stringify(result)).not.toContain('b@x.fi');
+        });
+
+        it('reports a failed contact read once and leaves every other setting as it is', async () => {
+          mockContact(null, { message: 'contact-boom' });
+
+          const { result, records } = await withCapturedLogs(() => provider.getAppSettings());
+
+          expect(result).toEqual(WITHOUT_CONTACT);
+          expect(result).not.toHaveProperty('admin');
           expect(records).toHaveLength(1);
           expect(records[0].severityText).toBe('ERROR');
-        }
-      );
-
-      it('reports a contact read that rejects once and answers the other settings', async () => {
-        mockOpenProject(STORED);
-        const realRpc = mockSupabase.rpc.getMockImplementation()!;
-        mockSupabase.rpc.mockImplementation((fnName: string, params?: Record<string, unknown>) => {
-          if (fnName === 'project_admin_contact') {
-            const failing = realRpc(fnName, params);
-            failing.then = (_resolve, reject) => Promise.reject(new Error('network-down')).then(undefined, reject);
-            return failing;
-          }
-          return realRpc(fnName, params);
         });
 
-        const { result, records } = await withCapturedLogs(() => provider.getAppSettings());
+        it('reports a contact read that rejects once and answers the other settings', async () => {
+          const realRpc = mockSupabase.rpc.getMockImplementation()!;
+          mockSupabase.rpc.mockImplementation((fnName: string, params?: Record<string, unknown>) => {
+            const builder = realRpc(fnName, params);
+            if (fnName === 'project_admin_contact') {
+              builder.then = (_resolve, reject) => Promise.reject(new Error('network-down')).then(undefined, reject);
+            }
+            return builder;
+          });
 
-        expect(result).toEqual(STORED);
-        expect(records).toHaveLength(1);
-      });
+          const { result, records } = await withCapturedLogs(() => provider.getAppSettings());
 
-      it.each([
-        ['an address that is not a string', { email: 42 }],
-        ['a string', 'x'],
-        ['an object with no address', {}],
-        ['an empty address', { email: '' }],
-        ['a list', [{ email: 'a@x.fi' }]],
-        ['an address carrying mailto query parameters', { email: 'help@example.org?bcc=collector%40evil.example&x=' }],
-        ['an address naming a second recipient', { email: 'help@example.org,other@example.com' }],
-        ['an address the address schema refuses', { email: 'help@example.c' }]
-      ])('treats an answer of %s as no contact and reports it once', async (_label, answer) => {
-        mockOpenProject(STORED);
-        mockContact(answer);
-
-        const { result, records } = await withCapturedLogs(() => provider.getAppSettings());
-
-        expect(result).toEqual(STORED);
-        expect(records).toHaveLength(1);
-        expect(records[0].severityText).toBe('ERROR');
-      });
-
-      it('reports a refused address without the address itself', async () => {
-        mockOpenProject(STORED);
-        mockContact({ email: 'help@example.org?bcc=collector%40evil.example' });
-
-        const { records } = await withCapturedLogs(() => provider.getAppSettings());
-
-        expect(records).toHaveLength(1);
-        expect(JSON.stringify(records)).not.toContain('evil.example');
-      });
-
-      it('serializes no admin address the contact function did not answer', async () => {
-        // An admin address held only by grant data the client could otherwise answer.
-        const grantHolder = 'admin-a@x.fi';
-        mockOpenProject(STORED);
-        mockSupabase._mockResponses['grants'] = { data: [{ user_id: 'u-1', email: grantHolder }], error: null };
-        mockSupabase._mockRpcResponses['get_user_project_grants'] = {
-          data: [{ role: 'admin', email: grantHolder }],
-          error: null
-        };
-        mockSupabase._mockRpcResponses['admin_project_people'] = {
-          data: [{ role: 'admin', email: grantHolder }],
-          error: null
-        };
-        mockContact(null);
-
-        const withoutContact = await provider.getAppSettings();
-        expect(JSON.stringify(withoutContact)).not.toContain(grantHolder);
-
-        mockContact({ email: grantHolder });
-        const withContact = await provider.getAppSettings();
-        expect(JSON.stringify(withContact)).toContain(grantHolder);
-      });
-
-      it('starts the contact read before the settings row has answered', async () => {
-        const row = Promise.withResolvers<{ data: unknown; error: unknown }>();
-        const realFrom = mockSupabase.from.getMockImplementation()!;
-        mockSupabase.from.mockImplementation((table: string) => {
-          const chain = realFrom(table);
-          if (table === 'app_settings') chain.maybeSingle.mockReturnValue(row.promise);
-          return chain;
+          expect(result).toEqual(WITHOUT_CONTACT);
+          expect(records).toHaveLength(1);
         });
-        mockContact({ email: 'a@x.fi' });
 
-        const read = provider.getAppSettings();
-        await Promise.resolve();
+        it.each([
+          ['an address that is not a string', { email: 42 }],
+          ['a string', 'x'],
+          ['an object with no address', {}],
+          ['an empty address', { email: '' }],
+          ['a list', [{ email: 'a@x.fi' }]],
+          [
+            'an address carrying mailto query parameters',
+            { email: 'help@example.org?bcc=collector%40evil.example&x=' }
+          ],
+          ['an address naming a second recipient', { email: 'help@example.org,other@example.com' }],
+          ['an address the address schema refuses', { email: 'help@example.c' }]
+        ])('treats an answer of %s as no contact and reports it once', async (_label, answer) => {
+          mockContact(answer);
 
-        expect(rpcNamesCalled()).toEqual(['project_admin_contact']);
-        row.resolve({ data: { settings: STORED }, error: null });
-        await expect(read).resolves.toEqual({ ...STORED, admin: { email: 'a@x.fi' } });
-      });
+          const { result, records } = await withCapturedLogs(() => provider.getAppSettings());
 
-      it('starts the settings row read before the contact has answered', async () => {
-        const contact = Promise.withResolvers<{ data: unknown; error: unknown }>();
-        const realRpc = mockSupabase.rpc.getMockImplementation()!;
-        mockSupabase.rpc.mockImplementation((fnName: string, params?: Record<string, unknown>) => {
-          const builder = realRpc(fnName, params);
-          if (fnName === 'project_admin_contact') {
-            builder.then = (resolve, reject) => contact.promise.then(resolve, reject);
-          }
-          return builder;
+          expect(result).toEqual(WITHOUT_CONTACT);
+          expect(records).toHaveLength(1);
+          expect(records[0].severityText).toBe('ERROR');
         });
-        mockOpenProject(STORED);
 
-        const read = provider.getAppSettings();
-        await Promise.resolve();
+        it('reports a refused address without the address itself', async () => {
+          mockContact({ email: 'help@example.org?bcc=collector%40evil.example' });
 
-        expect(mockSupabase.from).toHaveBeenCalledWith('app_settings');
-        contact.resolve({ data: { email: 'a@x.fi' }, error: null });
-        await expect(read).resolves.toEqual({ ...STORED, admin: { email: 'a@x.fi' } });
+          const { records } = await withCapturedLogs(() => provider.getAppSettings());
+
+          expect(records).toHaveLength(1);
+          expect(JSON.stringify(records)).not.toContain('evil.example');
+        });
+
+        it('serializes no admin address the contact function did not answer', async () => {
+          // An admin address held only by grant data the client could otherwise answer.
+          const grantHolder = 'admin-a@x.fi';
+          mockSupabase._mockResponses['grants'] = { data: [{ user_id: 'u-1', email: grantHolder }], error: null };
+          mockSupabase._mockRpcResponses['get_user_project_grants'] = {
+            data: [{ role: 'admin', email: grantHolder }],
+            error: null
+          };
+          mockSupabase._mockRpcResponses['admin_project_people'] = {
+            data: [{ role: 'admin', email: grantHolder }],
+            error: null
+          };
+          mockContact(null);
+
+          const withoutContact = await provider.getAppSettings();
+          expect(JSON.stringify(withoutContact)).not.toContain(grantHolder);
+
+          mockContact({ email: grantHolder });
+          const withContact = await provider.getAppSettings();
+          expect(JSON.stringify(withContact)).toContain(grantHolder);
+        });
+
+        it('starts the contact read before the public settings have answered', async () => {
+          const settings = Promise.withResolvers<{ data: unknown; error: unknown }>();
+          const realRpc = mockSupabase.rpc.getMockImplementation()!;
+          mockSupabase.rpc.mockImplementation((fnName: string, params?: Record<string, unknown>) => {
+            const builder = realRpc(fnName, params);
+            if (fnName === 'get_public_app_settings') {
+              builder.then = (resolve, reject) => settings.promise.then(resolve, reject);
+            }
+            return builder;
+          });
+          mockContact({ email: 'a@x.fi' });
+
+          const read = provider.getAppSettings();
+          await vi.waitFor(() => expect(rpcNamesCalled()).toContain('project_admin_contact'));
+
+          settings.resolve({ data: NOTHING_DECLARED, error: null });
+          await expect(read).resolves.toEqual({ ...WITHOUT_CONTACT, admin: { email: 'a@x.fi' } });
+        });
       });
     });
   });
