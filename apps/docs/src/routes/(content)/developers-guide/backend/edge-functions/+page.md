@@ -207,9 +207,9 @@ Every answer is one closed `result`: `created`, `found`, `no_entity` and `signed
 Sends one templated message to a list of users. The request body carries `templates` (a subject and body per locale), `recipient_user_ids`, `project_id` and, optionally, `from` and `dry_run`. In the frontend it is invoked by the Supabase admin writer's `sendEmail` method.
 
 1. The caller must send their own access token. The function verifies it with Supabase Auth, then asks `user_can` through the caller's token whether they hold `project.edit_entities` on `project_id`; if not, it answers HTTP 403. In addition, `project_id` must name a project the function serves ([The served project](#the-served-project)), else it answers HTTP 400 with `Invalid project_id`, and a `from` address is accepted only when it is the configured `SMTP_FROM`, as written or as its bare address.
-2. With the service role, it calls the `resolve_email_variables` database function, which returns each recipient's email address, preferred locale and template variables.
-3. It picks the template for each recipient's locale, falling back to the first one, and fills in its `{{ key }}` placeholders. Values are HTML-escaped in the HTML part.
-4. With `dry_run: true` it returns the rendered messages without sending them. Otherwise it sends them over SMTP, from the project's sender and with its Reply-To ([The served project](#the-served-project)), and returns a result per recipient.
+2. With the service role, it calls the `resolve_email_variables` database function, which returns each recipient's email address, preferred locale, the project's default locale and the template variables, the localized names by locale. A failure is logged by its name and code and answered HTTP 500 without its message.
+3. It writes each recipient's mail in one language: their preferred locale when its template and every name it uses exist in it, else the project's default locale. A recipient with a complete mail in neither is sent nothing and reported as `failed`. Values are HTML-escaped in the HTML part.
+4. With `dry_run: true` it returns the rendered messages, and the recipients it could render none for, without sending anything. Otherwise it sends them over SMTP, from the project's sender and with its Reply-To ([The served project](#the-served-project)), and returns a result per recipient.
 
 See [Email](/developers-guide/backend/email) for the template variables and for SMTP.
 

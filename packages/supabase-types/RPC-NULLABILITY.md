@@ -36,7 +36,7 @@ at the consumer.
 <!-- BEGIN DERIVED: node scripts/assert-rpc-return-nullability.mjs --write -->
 
 ```text
-apps/supabase/supabase/schema/502-email-helpers.sql:29  resolve_email_variables  (RETURNS TABLE at :34, 5 columns)
+apps/supabase/supabase/schema/502-email-helpers.sql:65  resolve_email_variables  (RETURNS TABLE at :70, 5 columns)
    1. user_id           uuid
    2. email             text
    3. preferred_locale  text
@@ -93,12 +93,12 @@ apps/supabase/supabase/schema/503-entity-rpcs.sql:324  get_entity_user_data  (RE
   14. updated_at   timestamptz
   15. confirmed    boolean
 
-apps/supabase/supabase/schema/505-question-rpcs.sql:98  admin_question_answer_counts  (RETURNS TABLE at :98, 3 columns)
+apps/supabase/supabase/schema/505-question-rpcs.sql:97  admin_question_answer_counts  (RETURNS TABLE at :97, 3 columns)
    1. question_id         uuid
    2. candidate_count     integer
    3. organization_count  integer
 
-apps/supabase/supabase/schema/505-question-rpcs.sql:375  admin_question_answers_fit  (RETURNS TABLE at :375, 2 columns)
+apps/supabase/supabase/schema/505-question-rpcs.sql:363  admin_question_answers_fit  (RETURNS TABLE at :363, 2 columns)
    1. external_id  text
    2. fits         boolean
 ```

@@ -9,6 +9,7 @@
  * - a description stored only in Swedish is not shown on its voter question page and the admin question form has no Swedish input; with `sv` added back the description is shown through the fallback, `/sv/…` is served in Swedish and the form's Swedish input holds the stored text; the stored value is the same throughout;
  * - a question named and labelled in Finnish and English only is ready to publish while `sv` is outside the subset;
  * - a candidate whose stored preferred locale is `sv` is sent a `send-email` mail in the project's default, `fi`, and a page asked for under `/sv/` lands unprefixed in Finnish;
+ * - a `send-email` mail is in one language throughout: an election name missing in the recipient's `en` puts the whole mail in the default `fi`, and one missing in both reports the recipient as failed;
  * - a signed-in candidate's profile offers only the subset: the switcher lists Suomi and English, and the translatable input has fields for `fi` and `en` only.
  *
  * Each test starts by polling a fresh load of the front page until the HTML root shows the routing the test expects: the server keeps the subset it read for its memo window (10 s), so a change is seen within that window plus one request, never at once.
@@ -201,6 +202,18 @@ test.describe('a project that offers a subset of the locales', () => {
     return (data ?? []).map((row) => String(row.external_id)).sort();
   }
 
+  /** The template's election, with its stored name. */
+  async function templateElection(): Promise<{ id: string; name: unknown }> {
+    const { data, error } = await service
+      .from('elections')
+      .select('id, name')
+      .eq('project_id', projectId)
+      .eq('external_id', `${PREFIX}el-1`)
+      .single();
+    if (error || !data) throw new Error(`templateElection: ${error?.message ?? 'no election'}`);
+    return { id: String(data.id), name: data.name };
+  }
+
   /** The id of an auth user, by address. */
   async function authUserId(email: string): Promise<string> {
     const user = await client.getAuthUserByEmail(email);
@@ -213,6 +226,33 @@ test.describe('a project that offers a subset of the locales', () => {
     const { data, error } = await service.from('questions').select('name, info').eq('id', id).single();
     if (error || !data) throw new Error(`storedTexts: ${error?.message ?? `no question ${id}`}`);
     return JSON.stringify(data);
+  }
+
+  /** Mail one user through `send-email` as the project admin, with a template in every locale of the pool whose body names its locale and one placeholder. */
+  async function sendBulkMail({
+    userId,
+    placeholder,
+    dryRun
+  }: {
+    userId: string;
+    placeholder: string;
+    dryRun?: boolean;
+  }): Promise<{ sent?: number; results: Array<Record<string, unknown>> }> {
+    const { accessToken } = await signInWithPassword({ email: ADMIN_EMAIL, password: TEST_PASSWORD });
+    const templates = Object.fromEntries(
+      POOL.map((locale) => [locale, { subject: `${RUN_TAG} ${locale}`, body: `(${locale}) {{ ${placeholder} }}` }])
+    );
+    const response = await fetch(`${supabaseUrl()}/functions/v1/send-email`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${accessToken}`,
+        apikey: supabasePublishableKey()
+      },
+      body: JSON.stringify({ templates, recipient_user_ids: [userId], project_id: projectId, dry_run: dryRun })
+    });
+    expect(response.status).toBe(200);
+    return (await response.json()) as { sent?: number; results: Array<Record<string, unknown>> };
   }
 
   test.beforeAll(async () => {
@@ -377,25 +417,9 @@ test.describe('a project that offers a subset of the locales', () => {
     });
     expect(updateError).toBeNull();
 
-    // `send-email` picks each recipient's template by the locale `resolve_email_variables` answers, which admits a stored preferred locale only inside the project's subset.
-    const { accessToken } = await signInWithPassword({ email: ADMIN_EMAIL, password: TEST_PASSWORD });
-    const templates = Object.fromEntries(
-      POOL.map((locale) => [
-        locale,
-        { subject: `${RUN_TAG} ${locale}`, body: `(${locale}) {{ candidate.first_name }}` }
-      ])
-    );
-    const response = await fetch(`${supabaseUrl()}/functions/v1/send-email`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: `Bearer ${accessToken}`,
-        apikey: supabasePublishableKey()
-      },
-      body: JSON.stringify({ templates, recipient_user_ids: [candidateId], project_id: projectId })
-    });
-    expect(response.status).toBe(200);
-    expect(((await response.json()) as { sent?: number }).sent).toBe(1);
+    // `send-email` writes each recipient's mail in the locale `resolve_email_variables` answers, which admits a stored preferred locale only inside the project's subset.
+    const answer = await sendBulkMail({ userId: candidateId, placeholder: 'candidate.first_name' });
+    expect(answer.sent).toBe(1);
     const mail = await createEmailBucket(null, CANDIDATE_EMAIL).getEmail(new RegExp(`^${RUN_TAG} `));
     expect(mail.subject).toBe(`${RUN_TAG} ${DEFAULT_LOCALE}`);
     expect(mail.text).toContain(`(${DEFAULT_LOCALE}) `);
@@ -406,6 +430,44 @@ test.describe('a project that offers a subset of the locales', () => {
     expect(landed?.request().redirectedFrom()).not.toBeNull();
     expect(settledPath(page)).toBe(forgotPassword);
     await expectLang(page, DEFAULT_LOCALE);
+  });
+
+  test('a bulk mail is written in one language throughout, or not at all', async () => {
+    const candidateId = await authUserId(CANDIDATE_EMAIL);
+    const { error: updateError } = await service.auth.admin.updateUserById(candidateId, {
+      user_metadata: { preferred_locale: 'en' }
+    });
+    expect(updateError).toBeNull();
+    const stored = await templateElection();
+
+    /** The one result of a dry run naming the election, with the election's name replaced. */
+    const resultFor = async (name: Record<string, string>) => {
+      const { error } = await service.from('elections').update({ name }).eq('id', stored.id);
+      expect(error).toBeNull();
+      const answer = await sendBulkMail({
+        userId: candidateId,
+        placeholder: 'nomination.election.name',
+        dryRun: true
+      });
+      expect(answer.results).toHaveLength(1);
+      return answer.results[0];
+    };
+
+    try {
+      expect(await resultFor({ en: 'Election', fi: 'Vaalit' })).toMatchObject({
+        subject: `${RUN_TAG} en`,
+        body: '(en) Election'
+      });
+      expect(await resultFor({ fi: 'Vaalit', sv: 'Valet' })).toMatchObject({
+        subject: `${RUN_TAG} fi`,
+        body: '(fi) Vaalit'
+      });
+      const failed = await resultFor({ sv: 'Valet' });
+      expect(failed).toMatchObject({ status: 'failed', error: expect.any(String) });
+      expect(failed).not.toHaveProperty('body');
+    } finally {
+      await service.from('elections').update({ name: stored.name }).eq('id', stored.id);
+    }
   });
 
   test('a signed-in candidate meets only the subset on the profile page', async ({ page, request }) => {

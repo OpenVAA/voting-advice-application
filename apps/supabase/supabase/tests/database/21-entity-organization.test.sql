@@ -329,7 +329,7 @@ SELECT
   is (
     (
       SELECT
-        variables ->> 'organization.name'
+        variables -> 'organization.name'
       FROM
         public.resolve_email_variables (
           test_id ('project_a'),
@@ -338,7 +338,7 @@ SELECT
           ''
         )
     ),
-    'Org A',
+    '{"en": "Org A"}'::jsonb,
     'TEST C positive: a candidate nominated under an organization nomination resolves its organization name off the parent edge'
   );
 

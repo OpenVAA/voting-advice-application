@@ -3,13 +3,13 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import { sendBulk } from './bulkSend.ts';
+import { dryRunResults, INCOMPLETE_MAIL_ERROR, sendBulk } from './bulkSend.ts';
 import { bindLog } from '../_shared/failureDetail.ts';
 import { EMPTY_MAIL_SETTINGS } from '../_shared/mailTemplates.ts';
 import type { Log, LogFields } from '../_shared/failureDetail.ts';
 import type { MailSettings } from '../_shared/mailTemplates.ts';
 import type { MailMessage } from '../_shared/mailTransport.ts';
-import type { BulkMail, BulkSendDeps } from './bulkSend.ts';
+import type { BulkMail, BulkSendDeps, IncompleteMail } from './bulkSend.ts';
 
 const P2 = '33333333-4444-5555-6666-777777777777';
 const SMTP_FROM = 'OpenVAA <noreply@openvaa.org>';
@@ -19,6 +19,9 @@ const MAILS: Array<BulkMail> = [
   { email: 'first@example.org', locale: 'fi', subject: 'Hei', text: 'Teksti', html: '<p>Teksti</p>' },
   { email: 'second@example.org', locale: 'en', subject: 'Hello', text: 'Text', html: '<p>Text</p>' }
 ];
+
+/** A recipient no complete message could be rendered for. */
+const INCOMPLETE: IncompleteMail = { email: 'third@example.org', error: INCOMPLETE_MAIL_ERROR };
 
 interface Behaviour {
   settings?: () => Promise<MailSettings>;
@@ -60,7 +63,7 @@ describe('sendBulk: the identity', () => {
     expect(sent.map((message) => message.to)).toEqual(['first@example.org', 'second@example.org']);
   });
 
-  it('hands the transport each rendered message with its own locale as the Content-Language', async () => {
+  it('hands the transport each rendered message with its own locale as the Content-Language and the language of its HTML', async () => {
     const { deps, sent } = harness();
     await sendBulk(MAILS, deps);
     expect(sent).toEqual(
@@ -69,7 +72,7 @@ describe('sendBulk: the identity', () => {
         to: email,
         subject,
         text,
-        html,
+        html: `<div lang="${locale}">${html}</div>`,
         headers: { 'Content-Language': locale }
       }))
     );
@@ -94,6 +97,35 @@ describe('sendBulk: the identity', () => {
     expect(lines[0]).toEqual([
       'the mail settings could not be read; the defaults are used',
       { name: 'Error', code: 'PGRST301' }
+    ]);
+  });
+});
+
+describe('sendBulk: a recipient without a complete message', () => {
+  it('sends them nothing, answers them as failed in their place, and writes one failed mail line', async () => {
+    const { deps, sent, lines } = harness();
+    await expect(sendBulk([MAILS[0], INCOMPLETE, MAILS[1]], deps)).resolves.toEqual([
+      { outcome: 'sent' },
+      { outcome: 'failed', error: INCOMPLETE_MAIL_ERROR },
+      { outcome: 'sent' }
+    ]);
+    expect(sent.map((message) => message.to)).toEqual(['first@example.org', 'second@example.org']);
+    expect(lines).toHaveLength(3);
+    expect(lines[1]).toEqual(['mail', { event: 'mail', mail: 'bulk', outcome: 'failed', code: 'ERR_MAIL_INCOMPLETE' }]);
+    expect(JSON.stringify(lines)).not.toContain('@');
+  });
+});
+
+describe('dryRunResults', () => {
+  it('answers each rendered message, and a recipient without a complete one as failed with the same error', () => {
+    expect(
+      dryRunResults([
+        { ...MAILS[0], user_id: 'u1' },
+        { ...INCOMPLETE, user_id: 'u3' }
+      ])
+    ).toEqual([
+      { user_id: 'u1', email: 'first@example.org', subject: 'Hei', body: 'Teksti' },
+      { user_id: 'u3', email: 'third@example.org', status: 'failed', error: INCOMPLETE_MAIL_ERROR }
     ]);
   });
 });

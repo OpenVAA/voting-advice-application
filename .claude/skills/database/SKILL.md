@@ -84,9 +84,9 @@ matches. The two storage buckets are created by the migration; a deployment's ow
    - `get_localized(val, locale, default_locale)` provides 3-tier fallback: requested locale
      -> project default locale -> first available key -> NULL. Marked IMMUTABLE for query
      planner optimization. Source: `apps/supabase/supabase/schema/010-utility-functions.sql`.
-   - `get_localized()` is used only in email helpers (`resolve_email_variables` in
-     `502-email-helpers.sql`), NOT for API responses -- client-side locale selection per v2.0
-     decision.
+   - `get_localized()` is used only by `admin_contestant_page` (`508-admin-contestant-service-rpcs.sql`)
+     to sort organizations, NOT for API responses -- client-side locale selection per v2.0 decision.
+     `resolve_email_variables` answers names by locale, without a fallback.
    - Cross-reference: the TypeScript type of a stored localized value is `LocalizedString` in `@openvaa/app-shared`; the data model holds no localization.
 
 3. **Answer storage as JSONB**: Candidates and organizations store answers in a JSONB column:
@@ -1514,11 +1514,16 @@ Full inventory: `.claude/skills/database/rls-policy-map.md`, derived from the ap
      residue left before 162.1 (no sweep) are recorded above `delete_storage_object`.
    - Source: `apps/supabase/supabase/schema/400-storage.sql`.
 
-5. **Email variable resolution**: `resolve_email_variables(p_user_ids, p_template_body,
+5. **Email variable resolution**: `resolve_email_variables(p_project_id, p_user_ids, p_template_body,
 p_template_subject)` is SECURITY DEFINER (reads auth.users). For each user: looks up role via
    `public.grants`, resolves candidate fields (first_name, last_name, organization.name), nomination
-   context (constituency.name, election.name). Returns user_id, email, preferred_locale,
-   variables as flat JSONB. Source: `apps/supabase/supabase/schema/502-email-helpers.sql`.
+   context (constituency.name, election.name), all in the given project. Returns user_id, email,
+   preferred_locale, default_locale and variables as flat JSONB, a localized name as its object of
+   locale to text. Source: `apps/supabase/supabase/schema/502-email-helpers.sql`.
+   - **One mail, one language.** `renderInOneLanguage` (`functions/send-email/templateVars.ts`) writes the
+     template and every name in the recipient's preferred locale, else all of it in the project's default
+     locale, else nothing: the recipient is reported `failed`, in a dry run too. A key absent from
+     `variables` means the recipient has no such entity, and its placeholder stays as written.
    - **The `p_` prefix is load-bearing when calling from JS.** PostgREST resolves function
      overloads by **named** argument, so `supabaseAdmin.rpc('resolve_email_variables', { user_ids,
 ... })` does not resolve to this function at all -- it fails at the call, not at compile time.

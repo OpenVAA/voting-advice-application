@@ -1,6 +1,6 @@
 -- 63-candidate-mail-locale.test.sql: the locale a candidate's mail is written in, and the settings the account-access mails read
 --
--- `resolve_email_variables` answers a recipient's stored `preferred_locale` only when it is a well-formed locale code (`^[a-z]{2,3}(-[A-Z]{2})?$`): any signed-in user can write their own user metadata through the auth API, so the stored value is not trusted. When none is stored, the stored value is empty or it is malformed, the project's `default_locale` is answered instead, never a hard-coded `en`. The project's default locale is also returned as a column of its own, and every localized name falls back to it. To tell the project default apart from `en`, project A's default locale is set to `fi` and the candidate's constituency and election names are given `en` and `fi` entries only.
+-- `resolve_email_variables` answers a recipient's stored `preferred_locale` only when it is a well-formed locale code (`^[a-z]{2,3}(-[A-Z]{2})?$`): any signed-in user can write their own user metadata through the auth API, so the stored value is not trusted. When none is stored, the stored value is empty or it is malformed, the project's `default_locale` is answered instead, never a hard-coded `en`. The project's default locale is also returned as a column of its own. A localized name is answered by locale with no fallback between locales, whatever the recipient's own, because the sender of the mail chooses its one language. To tell the project default apart from `en`, project A's default locale is set to `fi` and the candidate's constituency and election names are given `en` and `fi` entries only.
 --
 -- `account_access_mail_settings` answers a project's default locale, its stored locale subset and only the translation overrides the account-access mails read (`dynamic.appName` and the keys starting `accountAccess.`), each an object of locale to text with non-string members dropped, an emptied object dropped, and nothing else of the customisation. It answers NULL for an unknown project and an empty `overrides` object for a project with no settings row or no overrides.
 --
@@ -8,7 +8,6 @@
 --
 -- Depends on:
 -- - 00-helpers.test.sql (create_test_data, test_id, test_user_id, test_seed_fixture_grants, reset_role)
--- - 010-utility-functions.sql (get_localized)
 -- - 100-tenancy.sql (projects.default_locale)
 -- - 106-app-settings.sql (app_settings.customization)
 -- - 502-email-helpers.sql (resolve_email_variables, account_access_mail_settings)
@@ -55,7 +54,7 @@ WHERE
   id = test_id ('election_a');
 
 -- =====================================================================
--- Section I: the recipient's locale and the names' fallback
+-- Section I: the recipient's locale, and the names by locale
 -- =====================================================================
 UPDATE auth.users
 SET
@@ -84,7 +83,7 @@ SELECT
   is (
     (
       SELECT
-        variables ->> 'nomination.constituency.name'
+        variables -> 'nomination.constituency.name'
       FROM
         public.resolve_email_variables (
           test_id ('project_a'),
@@ -93,15 +92,15 @@ SELECT
           ''
         )
     ),
-    'Vaalipiiri A',
-    'CANDIDATE-MAIL: a constituency name lacking the recipient''s locale falls back to the project''s default locale'
+    '{"en": "Constituency A", "fi": "Vaalipiiri A"}'::jsonb,
+    'CANDIDATE-MAIL: a constituency name lacking the recipient''s locale is answered by locale, with no text in another language put in its place'
   );
 
 SELECT
   is (
     (
       SELECT
-        variables ->> 'nomination.election.name'
+        variables -> 'nomination.election.name'
       FROM
         public.resolve_email_variables (
           test_id ('project_a'),
@@ -110,8 +109,8 @@ SELECT
           ''
         )
     ),
-    'Vaali A',
-    'CANDIDATE-MAIL: an election name lacking the recipient''s locale falls back to the project''s default locale'
+    '{"en": "Election A", "fi": "Vaali A"}'::jsonb,
+    'CANDIDATE-MAIL: an election name lacking the recipient''s locale is answered by locale, with no text in another language put in its place'
   );
 
 UPDATE auth.users
@@ -164,7 +163,7 @@ SELECT
   is (
     (
       SELECT
-        variables ->> 'nomination.constituency.name'
+        variables -> 'nomination.constituency.name'
       FROM
         public.resolve_email_variables (
           test_id ('project_a'),
@@ -173,8 +172,8 @@ SELECT
           ''
         )
     ),
-    'Vaalipiiri A',
-    'CANDIDATE-MAIL: with no preferred_locale stored, names are in the project''s default locale'
+    '{"en": "Constituency A", "fi": "Vaalipiiri A"}'::jsonb,
+    'CANDIDATE-MAIL: with no preferred_locale stored, a name is answered by locale all the same'
   );
 
 UPDATE auth.users

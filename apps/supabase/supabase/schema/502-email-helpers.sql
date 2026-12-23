@@ -1,7 +1,6 @@
 -- Email helper functions for transactional email template variable resolution
 --
 -- Depends on:
--- - 010-utility-functions.sql (get_localized)
 -- - 100-tenancy.sql (projects)
 -- - 101-elections.sql (elections, constituencies)
 -- - 102-entities.sql (candidates, organizations)
@@ -18,7 +17,7 @@
 --------------------------------------------------------------------------------
 -- localized_in_locales: a localized value narrowed to a project's locale subset
 --
--- Answers the value unchanged for a NULL subset, which offers every supported locale, and for a value that is not a JSON object. Otherwise it answers the object with only the keys of the subset's language families: a key is kept when its language subtag, compared without case, is that of a code in the subset, so `fi-FI` is kept for an offered `fi` and `es` for an offered `es-CO`, as the frontend's offered-locales filter keeps them. An object left with no key is `{}`, which public.get_localized answers as NULL.
+-- Answers the value unchanged for a NULL subset, which offers every supported locale, and for a value that is not a JSON object. Otherwise it answers the object with only the keys of the subset's language families: a key is kept when its language subtag, compared without case, is that of a code in the subset, so `fi-FI` is kept for an offered `fi` and `es` for an offered `es-CO`, as the frontend's offered-locales filter keeps them. An object left with no key is `{}`.
 --
 -- Only public.resolve_email_variables calls it, as its SECURITY DEFINER owner, so no API role executes it.
 --------------------------------------------------------------------------------
@@ -51,11 +50,13 @@ FROM
 --------------------------------------------------------------------------------
 -- resolve_email_variables: resolve template variables for a set of users
 --
--- For each user_id, looks up their entity context in the grant map and resolves template variable paths like "candidate.first_name", "organization.name", "nomination.constituency.name", "nomination.election.name".
+-- For each user_id, looks up their entity context in the grant map and resolves the template variables "candidate.first_name", "candidate.last_name", "organization.name", "nomination.constituency.name" and "nomination.election.name".
 --
 -- Returns a row per user with their email, preferred_locale, the project's default_locale, and a flat JSONB object of resolved variables.
 --
--- preferred_locale is the user's stored `preferred_locale` metadata when it is a well-formed locale code (`^[a-z]{2,3}(-[A-Z]{2})?$`) and one the project offers, that is, the project stores no locale subset or the code is in it; else the project's default locale: any signed-in user can write their own user metadata through the auth API, so the stored value is checked before use. Every localized name falls back to the project's default locale too, and is read only in the locales the project offers (private.localized_in_locales), so a name stored only in a locale outside the subset is not resolved.
+-- A key is present exactly when the recipient has the candidate, organization or nomination it names. A candidate's name is a string, which belongs to every language. The three localized names are answered as stored, an object of locale to text with only the locales the project offers (private.localized_in_locales), or null for a row with no name: the function picks no language and falls back to none, because a mail is written in one language throughout and its sender chooses that language (`renderInOneLanguage` of the send-email Edge Function). So a name with no text in a language is told apart from an entity the recipient does not have.
+--
+-- preferred_locale is the user's stored `preferred_locale` metadata when it is a well-formed locale code (`^[a-z]{2,3}(-[A-Z]{2})?$`) and one the project offers, that is, the project stores no locale subset or the code is in it; else the project's default locale: any signed-in user can write their own user metadata through the auth API, so the stored value is checked before use.
 --
 -- p_project_id is required and carries no DEFAULT: every entity lookup below is qualified by it, so a caller that omits it gets an undefined_function error rather than another project's names rendered into an email.
 --
@@ -85,14 +86,7 @@ DECLARE
   u_entity_kind public.entity_type;
   u_scope_id uuid;
   vars jsonb;
-  -- Candidate fields
-  c_first_name text;
-  c_last_name text;
-  -- Organization fields
-  org_name text;
-  -- Nomination fields
-  nom_constituency_name text;
-  nom_election_name text;
+  nomination_vars jsonb;
 BEGIN
   -- p_template_body and p_template_subject are part of the published four-argument signature: PostgREST resolves overloads by named argument, the send-email Edge Function passes all four by name, and the grants below name the four-argument form. They do not narrow the resolved variables: the only caller passes empty strings, so filtering by template text would return no variables for any recipient. This PERFORM reads them so plpgsql_check does not report them unused.
   PERFORM p_template_body, p_template_subject;
@@ -140,17 +134,18 @@ BEGIN
     -- Initialize empty variables
     vars := '{}'::jsonb;
 
-    -- The user's first candidate or organization entity grant. public.grants has no project_id column, so the project predicate is applied to the entity rows target_id points at.
+    -- The user's first candidate or organization entity grant in the project. public.grants has no project_id column, so the project is the one of the entity the grant names: a user may edit entities of several projects, and a grant of another project is never picked.
     --
     -- Only candidate and organization grants are resolved. The grant map also admits faction and alliance grants; this function ignores them, so their holders get no entity variables.
     --
-    -- A user holding both kinds gets the candidate's variables. The grant map permits both rows for one user, but neither the seed nor the pgTAP fixture creates such a user, so no test pins this order.
+    -- A user holding both kinds in the project gets the candidate's variables.
     SELECT g.target_type, g.target_id
     INTO u_entity_kind, u_scope_id
     FROM public.grants g
     WHERE g.user_id = uid
       AND g.scope = 'entity'
       AND g.target_type IN ('candidate', 'organization')
+      AND private.entity_project_id (g.target_type, g.target_id) = p_project_id
     ORDER BY
       CASE g.target_type
         WHEN 'candidate' THEN 1
@@ -158,29 +153,27 @@ BEGIN
       END
     LIMIT 1;
 
-    IF u_entity_kind = 'candidate' AND u_scope_id IS NOT NULL THEN
-      -- Candidate fields. The project predicate is an unconditional equality rather than an `IS NULL OR` shape: there is no every-project case.
-      SELECT c.first_name, c.last_name
-      INTO c_first_name, c_last_name
+    IF u_entity_kind = 'candidate' THEN
+      SELECT jsonb_build_object(
+        'candidate.first_name', c.first_name,
+        'candidate.last_name', c.last_name
+      )
+      INTO vars
       FROM public.candidates c
-      WHERE c.id = u_scope_id
-        AND c.project_id = p_project_id;
-
-      IF c_first_name IS NOT NULL THEN
-        vars := vars || jsonb_build_object(
-          'candidate.first_name', c_first_name,
-          'candidate.last_name', c_last_name
-        );
-      END IF;
+      WHERE c.id = u_scope_id;
 
       -- The nomination context (constituency, election and nominating organization), from the first nomination found for this candidate. The project predicate is on the nomination: the constituency and election are reached through it, and validate_nomination keeps them in the nomination's project. Which nomination supplies the names is whichever one LIMIT 1 returns; the pick is not deterministic.
       --
-      -- The organization is the one on the parent nomination. Both parent joins are LEFT joins: a candidate nomination with no parent is legal, and an inner join would drop the constituency and election names along with the organization. A candidate with no nomination emits no organization key.
+      -- The organization is the one on the parent nomination. Both parent joins are LEFT joins: a candidate nomination with no parent is legal, and an inner join would drop the constituency and election names along with the organization. A candidate with no nomination, or with one under no organization, emits no organization key.
       SELECT
-        public.get_localized(private.localized_in_locales(con.name, v_locales), u_locale, v_default_locale),
-        public.get_localized(private.localized_in_locales(el.name, v_locales), u_locale, v_default_locale),
-        public.get_localized(private.localized_in_locales(parent_org.name, v_locales), u_locale, v_default_locale)
-      INTO nom_constituency_name, nom_election_name, org_name
+        jsonb_build_object(
+          'nomination.constituency.name', private.localized_in_locales(con.name, v_locales),
+          'nomination.election.name', private.localized_in_locales(el.name, v_locales)
+        ) || CASE
+          WHEN parent_org.id IS NULL THEN '{}'::jsonb
+          ELSE jsonb_build_object('organization.name', private.localized_in_locales(parent_org.name, v_locales))
+        END
+      INTO nomination_vars
       FROM public.nominations n
       JOIN public.constituencies con ON con.id = n.constituency_id
       JOIN public.elections el ON el.id = n.election_id
@@ -191,29 +184,13 @@ BEGIN
         AND n.project_id = p_project_id
       LIMIT 1;
 
-      IF nom_constituency_name IS NOT NULL THEN
-        vars := vars || jsonb_build_object('nomination.constituency.name', nom_constituency_name);
-      END IF;
+      vars := vars || COALESCE(nomination_vars, '{}'::jsonb);
 
-      IF nom_election_name IS NOT NULL THEN
-        vars := vars || jsonb_build_object('nomination.election.name', nom_election_name);
-      END IF;
-
-      IF org_name IS NOT NULL THEN
-        vars := vars || jsonb_build_object('organization.name', org_name);
-      END IF;
-
-    ELSIF u_entity_kind = 'organization' AND u_scope_id IS NOT NULL THEN
-      -- Resolve organization fields for the organization-scoped grantee
-      SELECT public.get_localized(private.localized_in_locales(o.name, v_locales), u_locale, v_default_locale)
-      INTO org_name
+    ELSIF u_entity_kind = 'organization' THEN
+      SELECT jsonb_build_object('organization.name', private.localized_in_locales(o.name, v_locales))
+      INTO vars
       FROM public.organizations o
-      WHERE o.id = u_scope_id
-        AND o.project_id = p_project_id;
-
-      IF org_name IS NOT NULL THEN
-        vars := vars || jsonb_build_object('organization.name', org_name);
-      END IF;
+      WHERE o.id = u_scope_id;
     END IF;
 
     -- Return row for this user

@@ -7,7 +7,7 @@
 -- - resolve_email_variables is executable by service_role only (anon and authenticated refused)
 -- - account_access_mail_settings is executable by service_role only (anon and authenticated refused); it runs with its caller's rights, so it is outside the SECURITY DEFINER censuses
 -- - project_primary_host is executable by service_role only (anon and authenticated refused); it runs with its caller's rights, so it is outside the SECURITY DEFINER censuses
--- - resolve_email_variables resolves entity variables only for the project it was asked for, and refuses the call outright when the project is omitted
+-- - resolve_email_variables resolves entity variables only for the project it was asked for, also for a user who edits entities of two projects, and refuses the call outright when the project is omitted
 -- - the SECURITY DEFINER functions in `public` that anon and authenticated can execute are pinned by census, and so are those the service role alone can execute
 -- - the auth service's hooks are pinned by census, and the mail hook is executable by supabase_auth_admin and by no API role
 -- - get_nominations partitions its result by the required p_project_id rather than merely filtering it, including when two projects share an external_id, and refuses the call outright when the project is omitted
@@ -26,7 +26,7 @@ SET
 DROP TABLE IF EXISTS __tcache__;
 
 SELECT
-  plan (58);
+  plan (62);
 
 -- Create test fixture data
 SELECT
@@ -384,6 +384,119 @@ SELECT
     0,
     'resolve_email_variables asked for project B resolves no entity variable for a user whose candidate row belongs to project A'
   );
+
+-- One user may edit entities of several projects. candidate_a is given an editor grant on a candidate of project B, then one on project B's organization in its place, so its candidate grant of project A must be passed over in project B whichever kind stands beside it. The rows are written as the owner and taken away again, and the section's role is put back.
+SELECT
+  reset_role ();
+
+INSERT INTO
+  public.candidates (id, project_id, first_name, last_name)
+VALUES
+  (
+    '07070707-0707-0707-0707-0000000000b1'::uuid,
+    test_id ('project_b'),
+    'Alicia',
+    'InB'
+  );
+
+INSERT INTO
+  public.grants (user_id, scope, target_type, target_id, role)
+VALUES
+  (
+    test_user_id ('candidate_a'),
+    'entity',
+    'candidate',
+    '07070707-0707-0707-0707-0000000000b1'::uuid,
+    'editor'
+  );
+
+SELECT
+  is (
+    (
+      SELECT
+        r.variables ->> 'candidate.first_name'
+      FROM
+        resolve_email_variables (
+          test_id ('project_a'),
+          ARRAY[test_user_id ('candidate_a')]
+        ) r
+    ),
+    'Alice',
+    'resolve_email_variables answers project A''s candidate for a user who edits a candidate in each of two projects'
+  );
+
+SELECT
+  is (
+    (
+      SELECT
+        r.variables ->> 'candidate.first_name'
+      FROM
+        resolve_email_variables (
+          test_id ('project_b'),
+          ARRAY[test_user_id ('candidate_a')]
+        ) r
+    ),
+    'Alicia',
+    'resolve_email_variables answers project B''s candidate for a user who edits a candidate in each of two projects'
+  );
+
+DELETE FROM public.grants
+WHERE
+  user_id = test_user_id ('candidate_a')
+  AND target_id = '07070707-0707-0707-0707-0000000000b1'::uuid;
+
+DELETE FROM public.candidates
+WHERE
+  id = '07070707-0707-0707-0707-0000000000b1'::uuid;
+
+INSERT INTO
+  public.grants (user_id, scope, target_type, target_id, role)
+VALUES
+  (
+    test_user_id ('candidate_a'),
+    'entity',
+    'organization',
+    test_id ('org_b'),
+    'editor'
+  );
+
+SELECT
+  is (
+    (
+      SELECT
+        r.variables
+      FROM
+        resolve_email_variables (
+          test_id ('project_b'),
+          ARRAY[test_user_id ('candidate_a')]
+        ) r
+    ),
+    '{"organization.name": {"en": "Org B"}}'::jsonb,
+    'resolve_email_variables answers project B''s organization, and nothing of project A''s candidate, for a user who edits one of each'
+  );
+
+SELECT
+  is (
+    (
+      SELECT
+        r.variables ->> 'candidate.first_name'
+      FROM
+        resolve_email_variables (
+          test_id ('project_a'),
+          ARRAY[test_user_id ('candidate_a')]
+        ) r
+    ),
+    'Alice',
+    'resolve_email_variables answers project A''s candidate for a user who also edits an organization of project B'
+  );
+
+DELETE FROM public.grants
+WHERE
+  user_id = test_user_id ('candidate_a')
+  AND target_id = test_id ('org_b');
+
+SELECT
+  set_config('role', 'service_role', true);
 
 -- The parameter is genuinely required, not defaulted: with the user-id array alone there is no such function to call.
 SELECT

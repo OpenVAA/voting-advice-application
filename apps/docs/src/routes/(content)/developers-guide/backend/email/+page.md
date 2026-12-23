@@ -111,9 +111,9 @@ When a [support ticket](/developers-guide/backend/authentication#support-tickets
 [`send-email`](/developers-guide/backend/edge-functions#send-email) renders one message per recipient from templates the caller sends, and sends it over SMTP. The `resolve_email_variables` database function, in [`502-email-helpers.sql`](https://github.com/OpenVAA/voting-advice-application/blob/main/apps/supabase/supabase/schema/502-email-helpers.sql), returns each recipient's email address, preferred locale, the project's default locale and variables. Only the service role may call it, because it reads `auth.users`.
 
 - A recipient is included only when they hold a grant in the project (on the project, on its account, or on an entity in it); other user ids are skipped.
-- The preferred locale comes from the user's `preferred_locale` metadata, which the Contestant App stores as the language a candidate uses. When none is stored, or the stored value is not a locale code, the project's default locale is used. Localized names (constituency, election, organization) fall back to the project's default locale too.
-- Each recipient is sent the template in their preferred locale when the caller sent one for it, else the template in the project's default locale when the caller sent one for that, else the first template the caller sent.
-- The variables come from the recipient's candidate or organization grant. For a candidate with several nominations, one of them is used:
+- The preferred locale comes from the user's `preferred_locale` metadata, which the Contestant App stores as the language a candidate uses. When none is stored, the stored value is not a locale code, or the project does not offer it, the project's default locale is used.
+- Each mail is written in one language throughout, the template and the names in it alike. It is the recipient's preferred locale when the caller sent a template in it and every name the template uses exists in it, else the project's default locale for the whole mail. When the default locale lacks the template or a used name too, nothing is sent to that recipient: the result lists them with `status` `failed` and a fixed `error`, in a dry run too. So send a template in the project's default locale, and keep the constituency, election and organization names filled in in it.
+- The variables come from the recipient's candidate or organization grant in the project. For a candidate with several nominations, one of them is used:
 
 | Placeholder                          | Value                                                                          |
 | ------------------------------------ | ------------------------------------------------------------------------------ |
@@ -123,7 +123,9 @@ When a [support ticket](/developers-guide/backend/authentication#support-tickets
 | `{{ nomination.constituency.name }}` | the constituency of the candidate's nomination in the project                  |
 | `{{ nomination.election.name }}`     | the election of the candidate's nomination in the project                      |
 
-A placeholder with no value for a recipient is left in the message as written.
+A candidate's name is the same in every language. A placeholder whose candidate, organization or nomination the recipient does not have, as for an administrator, is left in the message as written, and so is one the table does not list.
+
+Each message states its language, as the `lang` of its HTML and in its `Content-Language` header.
 
 `send-email`, `account-access`, `contestant-admin` and `support-notify` read their SMTP settings from the function environment (see [Edge Functions](/developers-guide/backend/edge-functions#configuration)):
 

@@ -12,7 +12,7 @@
 --
 -- Section 6 asserts the two mail readers on two projects with different subsets: `account_access_mail_settings` answers each project's subset beside its default, and `resolve_email_variables` answers a recipient's stored preferred locale only when it is one the project offers, else the project's default.
 --
--- Section 7 asserts the localized names `resolve_email_variables` interpolates: under project A's subset a name stored only in a locale the project does not offer is not resolved, a name is resolved through a key of an offered locale or of its language family, and project B, which stores no subset, still resolves a name in any locale.
+-- Section 7 asserts the localized names `resolve_email_variables` interpolates: each is answered by locale, under project A's subset with only the keys of an offered locale or of its language family and with no text when none is left, and in project B, which stores no subset, with every key.
 --
 -- Every assertion's description begins with `LOCALES: `.
 --
@@ -32,7 +32,7 @@ SET
 DROP TABLE IF EXISTS __tcache__;
 
 SELECT
-  plan (51);
+  plan (52);
 
 SELECT
   create_test_data ();
@@ -756,8 +756,8 @@ SELECT
 -- Project A still offers {fi,en} with the default fi, project B no subset with the default en. organization_a's user holds the entity grant on org_a, candidate_a's user reaches org_a, constituency_a and election_a through its nomination, and candidate_b's user reaches org_b through its own; none stores a preferred locale.
 -- =====================================================================
 -- One variable resolve_email_variables answers for a user in a project.
-CREATE FUNCTION pg_temp.mail_variable (p_project_id uuid, p_user_id uuid, p_key text) RETURNS text LANGUAGE sql AS $fn$
-  SELECT r.variables ->> p_key
+CREATE FUNCTION pg_temp.mail_variable (p_project_id uuid, p_user_id uuid, p_key text) RETURNS jsonb LANGUAGE sql AS $fn$
+  SELECT r.variables -> p_key
   FROM public.resolve_email_variables(p_project_id, ARRAY[p_user_id], '', '') r;
 $fn$;
 
@@ -786,8 +786,8 @@ SELECT
       test_user_id ('organization_a'),
       'organization.name'
     ),
-    NULL,
-    'LOCALES: an organization name stored only in sv, outside the subset of project A, is not resolved for its organization user'
+    '{}'::jsonb,
+    'LOCALES: an organization name stored only in sv, outside the subset of project A, is answered with no text for its organization user'
   );
 
 SELECT
@@ -797,8 +797,8 @@ SELECT
       test_user_id ('candidate_a'),
       'organization.name'
     ),
-    NULL,
-    'LOCALES: the nominating organization''s name stored only in sv is not resolved for a candidate of project A'
+    '{}'::jsonb,
+    'LOCALES: the nominating organization''s name stored only in sv is answered with no text for a candidate of project A'
   );
 
 SELECT
@@ -808,8 +808,8 @@ SELECT
       test_user_id ('candidate_a'),
       'nomination.constituency.name'
     ),
-    NULL,
-    'LOCALES: a constituency name stored only in sv is not resolved in project A'
+    '{}'::jsonb,
+    'LOCALES: a constituency name stored only in sv is answered with no text in project A'
   );
 
 SELECT
@@ -819,8 +819,8 @@ SELECT
       test_user_id ('candidate_b'),
       'organization.name'
     ),
-    'Partiet B',
-    'LOCALES: an organization name stored only in sv is still resolved in project B, which stores no subset'
+    '{"sv": "Partiet B"}'::jsonb,
+    'LOCALES: an organization name stored only in sv is answered in sv in project B, which stores no subset'
   );
 
 UPDATE public.organizations
@@ -836,8 +836,8 @@ SELECT
       test_user_id ('organization_a'),
       'organization.name'
     ),
-    'The Party',
-    'LOCALES: with neither the recipient''s locale nor the default stored, the name falls back to an offered locale, never to sv'
+    '{"en": "The Party"}'::jsonb,
+    'LOCALES: a name keeps its offered locales alone, and no text stands in for the missing default'
   );
 
 UPDATE public.organizations
@@ -853,8 +853,8 @@ SELECT
       test_user_id ('organization_a'),
       'organization.name'
     ),
-    'Puolue',
-    'LOCALES: a name stored under a regional key of an offered locale''s language family is resolved'
+    '{"fi-FI": "Puolue"}'::jsonb,
+    'LOCALES: a name stored under a regional key of an offered locale''s language family is kept'
   );
 
 UPDATE public.elections
@@ -870,8 +870,25 @@ SELECT
       test_user_id ('candidate_a'),
       'nomination.election.name'
     ),
-    'Vaalit',
-    'LOCALES: an election name stored in the default fi is resolved in fi in project A'
+    '{"fi": "Vaalit"}'::jsonb,
+    'LOCALES: an election name loses its sv text in project A and keeps its fi text'
+  );
+
+UPDATE public.organizations
+SET
+  name = NULL
+WHERE
+  id = test_id ('org_a');
+
+SELECT
+  is (
+    pg_temp.mail_variable (
+      test_id ('project_a'),
+      test_user_id ('organization_a'),
+      'organization.name'
+    ),
+    'null'::jsonb,
+    'LOCALES: an organization with no name is answered with a null name, so it is told apart from no organization'
   );
 
 SELECT

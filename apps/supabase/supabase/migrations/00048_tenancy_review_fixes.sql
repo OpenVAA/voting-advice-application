@@ -1,5 +1,5 @@
 --------------------------------------------------------------------------------
--- Project audit, column grants, reserved labels, the authority of the project functions, the rate limits, the pending tasks and the support tickets
+-- Project audit, column grants, reserved labels, the authority of the project functions, the rate limits, the pending tasks, the support tickets and the bulk mail's names
 --
 -- WHAT IT ADDS. private.require_project_permission(), the one gate of the functions that act on a named project. private.access_throttle_take_swept(), one take of a rate limit followed by the sweep of its key form; private.access_caller_take_in(), the one body of the two per-caller limits; private.pending_tasks_page(), the one query of the two pending-task lists; private.platform_request(), the base URL and key header of a request the database sends; private.is_direct_project_admin(); private.is_mail_address(); and private.support_ticket_categories(), the closed category list; no API role executes any of the seven. public.effective_contestant_editing(), the contestant editing the database applies in a project, and public.get_public_app_branding(), the publisher name and logo a project stores; both are executable by anon and authenticated. Two CHECKs of public.support_tickets, which hold `status` to `resolved_at` and `notify_state` to the claim time. Two actions of the audit log's rows without an entity: `project.delete`, one row of the account when a project is deleted, and `project.open`, one row when `open_for_voters` changes.
 --
@@ -20,6 +20,7 @@
 -- - public.file_support_ticket() takes its reference from private.generate_invitation_code() and waits, on an advisory lock, for an earlier filing of the same client token.
 -- - public.admin_resolve_support_tickets() keeps the resolution time and resolver of a ticket already closed, answers `not-found` where it answered `missing`, and records `support.update` where it recorded `support.resolve`; the stored audit rows are renamed with it.
 -- - public.delete_storage_object() and private.support_notify_enqueue() build their request through private.platform_request(); private.project_contact_recipients(), public.end_admin_contact_opt_in() and public.admin_support_tickets() ask private.is_direct_project_admin(); public.project_admin_contact() and public.file_support_ticket() ask private.is_mail_address(); public.file_support_ticket(), public.admin_support_tickets() and public.admin_support_tickets_across() read private.support_ticket_categories(); each with the answers it had.
+-- - public.resolve_email_variables() picks the recipient's entity among those of the project asked for, and answers the organization, constituency and election names by locale, in the locales the project offers, where it answered one text chosen with a fallback; a key is present whenever the recipient has the row it names. Its signature and grants stay.
 -- - The service role loses EXECUTE on public.set_project_status() and public.create_project().
 --
 -- WHAT IT LEAVES. Every other audit row already written; every policy and the UPDATE column grant of public.projects; which labels are reserved; every other function and trigger.
@@ -1944,3 +1945,145 @@ $$;
 GRANT
 EXECUTE ON FUNCTION public.get_public_app_branding (uuid) TO anon,
 authenticated;
+
+CREATE OR REPLACE FUNCTION public.resolve_email_variables (
+  p_project_id uuid,
+  p_user_ids uuid[],
+  p_template_body text DEFAULT '',
+  p_template_subject text DEFAULT ''
+) RETURNS TABLE (
+  user_id uuid,
+  email text,
+  preferred_locale text,
+  default_locale text,
+  variables jsonb
+) LANGUAGE plpgsql SECURITY DEFINER
+SET
+  search_path = '' AS $$
+DECLARE
+  uid uuid;
+  u_email text;
+  u_locale text;
+  u_stored_locale text;
+  v_default_locale text;
+  v_locales text[];
+  u_entity_kind public.entity_type;
+  u_scope_id uuid;
+  vars jsonb;
+  nomination_vars jsonb;
+BEGIN
+  -- p_template_body and p_template_subject are part of the published four-argument signature: PostgREST resolves overloads by named argument, the send-email Edge Function passes all four by name, and the grants below name the four-argument form. They do not narrow the resolved variables: the only caller passes empty strings, so filtering by template text would return no variables for any recipient. This PERFORM reads them so plpgsql_check does not report them unused.
+  PERFORM p_template_body, p_template_subject;
+
+  SELECT pr.default_locale, pr.locales
+  INTO v_default_locale, v_locales
+  FROM public.projects pr
+  WHERE pr.id = p_project_id;
+
+  FOREACH uid IN ARRAY p_user_ids
+  LOOP
+    -- The user's email and preferred locale. auth.users has no project column; the grant test below bounds recipients to the project.
+    SELECT
+      au.email,
+      au.raw_user_meta_data->>'preferred_locale'
+    INTO u_email, u_stored_locale
+    FROM auth.users au
+    WHERE au.id = uid;
+
+    u_locale := CASE
+      WHEN u_stored_locale ~ '^[a-z]{2,3}(-[A-Z]{2})?$'
+        AND (v_locales IS NULL OR u_stored_locale = ANY (v_locales)) THEN u_stored_locale
+      ELSE v_default_locale
+    END;
+
+    IF u_email IS NULL THEN
+      -- User not found, skip
+      CONTINUE;
+    END IF;
+
+    -- Recipients are bounded to the project: a user id is returned only when that user holds a grant whose target resolves to p_project_id (the project itself, the account that owns it, or an entity in it). Without this, a send-email caller, who supplies the id list, could mail or, with `dry_run`, read back the address of any user in the instance. A global grant targets no project and does not qualify. An id that fails the test is skipped like an unknown id, so the result does not distinguish the two.
+    IF NOT EXISTS (
+      SELECT 1
+      FROM public.grants g
+      WHERE g.user_id = uid
+        AND (
+          (g.scope = 'project' AND g.target_id = p_project_id)
+          OR (g.scope = 'account' AND g.target_id = (SELECT pr.account_id FROM public.projects pr WHERE pr.id = p_project_id))
+          OR (g.scope = 'entity' AND private.entity_project_id (g.target_type, g.target_id) = p_project_id)
+        )
+    ) THEN
+      CONTINUE;
+    END IF;
+
+    -- Initialize empty variables
+    vars := '{}'::jsonb;
+
+    -- The user's first candidate or organization entity grant in the project. public.grants has no project_id column, so the project is the one of the entity the grant names: a user may edit entities of several projects, and a grant of another project is never picked.
+    --
+    -- Only candidate and organization grants are resolved. The grant map also admits faction and alliance grants; this function ignores them, so their holders get no entity variables.
+    --
+    -- A user holding both kinds in the project gets the candidate's variables.
+    SELECT g.target_type, g.target_id
+    INTO u_entity_kind, u_scope_id
+    FROM public.grants g
+    WHERE g.user_id = uid
+      AND g.scope = 'entity'
+      AND g.target_type IN ('candidate', 'organization')
+      AND private.entity_project_id (g.target_type, g.target_id) = p_project_id
+    ORDER BY
+      CASE g.target_type
+        WHEN 'candidate' THEN 1
+        WHEN 'organization' THEN 2
+      END
+    LIMIT 1;
+
+    IF u_entity_kind = 'candidate' THEN
+      SELECT jsonb_build_object(
+        'candidate.first_name', c.first_name,
+        'candidate.last_name', c.last_name
+      )
+      INTO vars
+      FROM public.candidates c
+      WHERE c.id = u_scope_id;
+
+      -- The nomination context (constituency, election and nominating organization), from the first nomination found for this candidate. The project predicate is on the nomination: the constituency and election are reached through it, and validate_nomination keeps them in the nomination's project. Which nomination supplies the names is whichever one LIMIT 1 returns; the pick is not deterministic.
+      --
+      -- The organization is the one on the parent nomination. Both parent joins are LEFT joins: a candidate nomination with no parent is legal, and an inner join would drop the constituency and election names along with the organization. A candidate with no nomination, or with one under no organization, emits no organization key.
+      SELECT
+        jsonb_build_object(
+          'nomination.constituency.name', private.localized_in_locales(con.name, v_locales),
+          'nomination.election.name', private.localized_in_locales(el.name, v_locales)
+        ) || CASE
+          WHEN parent_org.id IS NULL THEN '{}'::jsonb
+          ELSE jsonb_build_object('organization.name', private.localized_in_locales(parent_org.name, v_locales))
+        END
+      INTO nomination_vars
+      FROM public.nominations n
+      JOIN public.constituencies con ON con.id = n.constituency_id
+      JOIN public.elections el ON el.id = n.election_id
+      LEFT JOIN public.nominations parent_nom ON parent_nom.id = n.parent_nomination_id
+      LEFT JOIN public.organizations parent_org ON parent_org.id = parent_nom.organization_id
+        AND parent_org.project_id = p_project_id
+      WHERE n.candidate_id = u_scope_id
+        AND n.project_id = p_project_id
+      LIMIT 1;
+
+      vars := vars || COALESCE(nomination_vars, '{}'::jsonb);
+
+    ELSIF u_entity_kind = 'organization' THEN
+      SELECT jsonb_build_object('organization.name', private.localized_in_locales(o.name, v_locales))
+      INTO vars
+      FROM public.organizations o
+      WHERE o.id = u_scope_id;
+    END IF;
+
+    -- Return row for this user
+    user_id := uid;
+    email := u_email;
+    preferred_locale := u_locale;
+    default_locale := v_default_locale;
+    variables := vars;
+    RETURN NEXT;
+  END LOOP;
+END;
+$$;

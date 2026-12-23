@@ -19,6 +19,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
 
 const INDEX_SOURCE = readFileSync(new URL('./index.ts', import.meta.url), 'utf8');
 const BULK_SOURCE = readFileSync(new URL('./bulkSend.ts', import.meta.url), 'utf8');
+const TEMPLATE_SOURCE = readFileSync(new URL('./templateVars.ts', import.meta.url), 'utf8');
 const ENUM_SOURCE = readFileSync(new URL('../../schema/000-enums.sql', import.meta.url), 'utf8');
 
 /** The 23 permission verbs, derived from the declarative enum declaration at run time. */
@@ -194,8 +195,21 @@ describe('send-email flow conformance', () => {
     expect(BULK_CODE).not.toContain('console.');
     for (const call of CODE_ONLY.matchAll(/(?<![\w.])(?:log|requestLog)\((.*)\);$/gm)) {
       if (call[1] === CALL_LINE) continue;
-      expect(call[1]).toMatch(/^'[^'$]*', describeFailure\((error|err)\)$/);
+      expect(call[1]).toMatch(/^'[^'$]*', describeFailure\((error|err|rpcError)\)$/);
     }
+  });
+
+  it('logs a failure to resolve the variables and answers it without the database’s message', () => {
+    expect(CODE_ONLY).toMatch(
+      /if \(rpcError\) \{\s*requestLog\('the template variables could not be resolved', describeFailure\(rpcError\)\);\s*return jsonAnswer\(\{ error: 'Failed to resolve template variables' \}, 500\);/
+    );
+    expect(CODE_ONLY).not.toContain('rpcError.message');
+  });
+
+  it('renders each recipient in one language or not at all, and answers a dry run from the same batch it would send', () => {
+    expect(CODE_ONLY).toContain('...(mail ?? { error: INCOMPLETE_MAIL_ERROR })');
+    expect(CODE_ONLY).toContain('results: dryRunResults(renderedEmails)');
+    expect(CODE_ONLY).toContain('await sendBulk(renderedEmails, {');
   });
 
   it('asks the gate through the CALLER client, before the service-role client exists', () => {
@@ -219,12 +233,13 @@ describe('send-email flow conformance', () => {
   });
 
   it('sends the HTML part with escaped variables and never as a caller-chosen sender (162-REVIEW WR-02)', () => {
-    expect(INDEX_SOURCE).toContain('renderTemplateHtml(template.body, vars)');
+    expect(TEMPLATE_SOURCE).toContain('html: renderTemplateHtml(body, vars)');
+    expect(CODE_ONLY).toContain('renderInOneLanguage({');
     expect(INDEX_SOURCE).toContain("jsonAnswer({ error: 'Invalid from' }, 400)");
     // THE SENDER ACTUALLY USED, POSITIVELY: the envelope sender is the identity composed on the configured sender at the one send site.
     // It sits inside `sendLogged`, which writes the mail's one line.
     expect(BULK_CODE).toMatch(
-      /await sendLogged\(deps, \{ mail: 'bulk', locale: mail\.locale \}, \(\) =>\s*deps\.transport\.sendMail\(composeMessage\(\{ \.\.\.mail, to: mail\.email \}, identity\)\)\s*\);/
+      /await sendLogged\(deps, \{ mail: 'bulk', locale: mail\.locale \}, \(\) =>\s*deps\.transport\.sendMail\(composeMessage\(\{ \.\.\.mail, html, to: mail\.email \}, identity\)\)\s*\);/
     );
     expect(BULK_CODE.split('.sendMail(').length - 1).toBe(1);
     // No `from:` in executable code of either module, so a caller-chosen sender added beside the identity reddens.

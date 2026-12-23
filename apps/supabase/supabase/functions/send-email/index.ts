@@ -15,8 +15,8 @@
  */
 
 import nodemailer from 'npm:nodemailer@10.6.1';
-import { sendBulk } from './bulkSend.ts';
-import { pickTemplateLocale, renderTemplate, renderTemplateHtml } from './templateVars.ts';
+import { dryRunResults, INCOMPLETE_MAIL_ERROR, sendBulk } from './bulkSend.ts';
+import { renderInOneLanguage } from './templateVars.ts';
 import { callerMayOnProject } from '../_shared/callerAuthority.ts';
 import { publishableClient, secretClient } from '../_shared/clients.ts';
 import { BASE_CORS_HEADERS, jsonAnswer } from '../_shared/cors.ts';
@@ -28,24 +28,16 @@ import { servedProject } from '../_shared/servedProjectEnv.ts';
 import type { SupabaseClient } from '../_shared/clients.ts';
 import type { Log } from '../_shared/failureDetail.ts';
 import type { ServedProjectDecision } from '../_shared/servedProject.ts';
-import type { BulkMail } from './bulkSend.ts';
+import type { BulkMail, IncompleteMail, RecipientResult } from './bulkSend.ts';
+import type { MailTemplate } from './templateVars.ts';
 
 interface SendEmailRequest {
-  templates: Record<string, { subject: string; body: string }>;
+  templates: Record<string, MailTemplate>;
   recipient_user_ids: Array<string>;
   /** The project whose candidate, organization and nomination names may be rendered into these messages. Required, and honoured only when the function serves it. */
   project_id: string;
   from?: string;
   dry_run?: boolean;
-}
-
-interface RecipientResult {
-  user_id: string;
-  email: string;
-  status?: string;
-  error?: string;
-  subject?: string;
-  body?: string;
 }
 
 /** The function's logger. Only the lines before the served decision are written through it; a served request writes through it bound to its project. */
@@ -183,7 +175,8 @@ async function sendForProject(
     });
 
     if (rpcError) {
-      return jsonAnswer({ error: 'Failed to resolve template variables', details: rpcError.message }, 500);
+      requestLog('the template variables could not be resolved', describeFailure(rpcError));
+      return jsonAnswer({ error: 'Failed to resolve template variables' }, 500);
     }
 
     if (!recipients || recipients.length === 0) {
@@ -193,30 +186,19 @@ async function sendForProject(
     // -------------------------------------------------------------------------
     // 4. Render templates per recipient
     // -------------------------------------------------------------------------
-    const availableLocales = Object.keys(templates);
-
-    const renderedEmails: Array<BulkMail & { user_id: string }> = [];
-
+    // Each recipient's mail is in one language throughout: the preferred locale when its template and every name it uses exist in it, else the project's default locale. A recipient with neither is reported as failed, on a dry run too.
+    const renderedEmails: Array<(BulkMail | IncompleteMail) & { user_id: string }> = [];
     for (const recipient of recipients) {
-      // The recipient's locale, else the project's default locale, else the first template sent.
-      const locale = pickTemplateLocale({
+      const mail = renderInOneLanguage({
         preferred: recipient.preferred_locale,
         projectDefault: recipient.default_locale,
-        available: availableLocales
+        templates,
+        variables: recipient.variables ?? {}
       });
-
-      const template = templates[locale];
-      const vars: Record<string, string> = recipient.variables || {};
-
-      // Render this recipient's subject and body, substituting `{{ key }}` placeholders with the variables the RPC resolved above; surrounding spaces are tolerated. The key-lookup contract, including why a dotted key is a flat key rather than a path, lives with the pattern in `templateVars.ts`.
       renderedEmails.push({
         user_id: recipient.user_id,
         email: recipient.email,
-        locale,
-        subject: renderTemplate(template.subject, vars),
-        text: renderTemplate(template.body, vars),
-        // The HTML part escapes every substituted value; the template markup itself is the operator's and is left as written.
-        html: renderTemplateHtml(template.body, vars)
+        ...(mail ?? { error: INCOMPLETE_MAIL_ERROR })
       });
     }
 
@@ -224,18 +206,11 @@ async function sendForProject(
     // 5. Dry-run: return rendered content without sending
     // -------------------------------------------------------------------------
     if (dry_run === true) {
-      const dryResults: Array<RecipientResult> = renderedEmails.map((r) => ({
-        user_id: r.user_id,
-        email: r.email,
-        subject: r.subject,
-        body: r.text
-      }));
-
       return jsonAnswer(
         {
           success: true,
           dry_run: true,
-          results: dryResults
+          results: dryRunResults(renderedEmails)
         },
         200
       );
