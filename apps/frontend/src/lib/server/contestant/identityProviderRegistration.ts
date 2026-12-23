@@ -79,7 +79,7 @@ export interface IdentityProviderRegistrationDeps {
   defaultLocale: string;
   /** The locale a confirmation mail is written in. */
   locale: string;
-  /** The locales a name may have text in. */
+  /** The locales a name may have text in: the project's offered locales. */
   supportedLocales: ReadonlyArray<string>;
   /** The verified user, or `null` when no one is signed in. */
   getVerifiedUser: () => Promise<VerifiedRegistrationUser | null>;
@@ -171,9 +171,9 @@ function reply(status: IdentityProviderRegistrationReply['status'], result: Iden
 }
 
 /**
- * Read the request's intent. Anything else, including a member of the wrong type, a name in a locale the application does not support or longer than a name may be, or a save that carries nothing, is no intent.
+ * Read the request's intent. Anything else, including a member of the wrong type, a name in a locale the project does not offer or longer than a name may be, or a save that carries nothing, is no intent.
  * @param body - The parsed body.
- * @param supportedLocales - The locales a name may have text in.
+ * @param supportedLocales - The locales a name may have text in: the project's offered locales.
  * @returns The intent, or `null`.
  */
 function parseIntent(body: unknown, supportedLocales: ReadonlyArray<string>): RegistrationIntent | null {
@@ -201,9 +201,9 @@ function parseIntent(body: unknown, supportedLocales: ReadonlyArray<string>): Re
 }
 
 /**
- * Whether a value is a name the endpoint passes on: an object of texts, each in a supported locale and no longer than {@link MAX_NAME_LENGTH}.
+ * Whether a value is a name the endpoint passes on: an object of texts, each in a locale the project offers and no longer than {@link MAX_NAME_LENGTH}.
  * @param value - The value.
- * @param supportedLocales - The locales a text may be in.
+ * @param supportedLocales - The locales a text may be in: the project's offered locales.
  * @returns `true` when it is.
  */
 function isBoundedName(value: unknown, supportedLocales: ReadonlyArray<string>): value is LocalizedString {

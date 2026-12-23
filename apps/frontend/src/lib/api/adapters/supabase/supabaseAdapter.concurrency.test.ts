@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { createDataProvider } from '#lib/api/dataProvider.ts';
 import { createDataWriter } from '#lib/api/dataWriter.ts';
+import { TEST_PROJECT_ID } from '#lib/testing/testProject.ts';
 import type { Database } from '@openvaa/supabase-types';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { SupabaseDataProvider } from './dataProvider/supabaseDataProvider';
@@ -11,8 +12,7 @@ import type { SupabaseAdapterConfig } from './supabaseAdapter.type';
 vi.mock('#lib/utils/publicEnv.ts', () => ({
   env: {
     PUBLIC_SUPABASE_URL: 'http://localhost:54321',
-    PUBLIC_SUPABASE_PUBLISHABLE_KEY: 'test-publishable-key',
-    PUBLIC_PROJECT_ID: '00000000-0000-0000-0000-000000000001'
+    PUBLIC_SUPABASE_PUBLISHABLE_KEY: 'test-publishable-key'
   }
 }));
 
@@ -36,6 +36,10 @@ vi.mock('#lib/utils/publicEnv.ts', () => ({
  * A fake resolving `{ data: { settings: { tag } }, error: null }` and an assertion on `.tag` would not work: `StoredSettingsSchema` is a `z.strictObject`, so a bare `tag` key is an unrecognised top-level member, `parseWithPartialPreserve` refuses it and preserves nothing, and `.tag` comes back undefined for BOTH requests — which would make the GREEN pass vacuously and the RED fail ambiguously. The tag therefore rides on `survey.linkTemplate`, a real optional string member of the schema that reaches `getAppSettings`'s caller unchanged. The apparatus exposes the same identity at three points: the client's own `tag` field, the `tables` array recording every `from()` it served, and the payload it resolves.
  */
 
+/** The projects of the two logical requests of {@link driveTwoRequests}. */
+const PROJECT_A = '00000000-0000-0000-0000-00000000000a';
+const PROJECT_B = '00000000-0000-0000-0000-00000000000b';
+
 /** The two adapter kinds the two vectors exercise. The provider carries `#supabase`; the writer carries `#fetch` through its inherited, un-overridden `abortAllJobs`. */
 type AdapterKind = 'provider' | 'writer';
 
@@ -49,13 +53,21 @@ type AdapterFor<TKind extends AdapterKind> = TKind extends 'provider' ? Supabase
  *
  * Restoring a module singleton here reproduces the RED exactly, which is the cheapest way to re-measure it.
  * @param kind - Which adapter the logical request needs.
- * @param config - The request's own fetch and its own Supabase client.
+ * @param config - The request's own fetch, its own Supabase client and its own project.
  * @returns An adapter constructed for that request.
  */
 function obtain<TKind extends AdapterKind>(kind: TKind, config: SupabaseAdapterConfig): AdapterFor<TKind> {
   return (kind === 'provider'
-    ? createDataProvider({ fetch: config.fetch, client: config.client })
-    : createDataWriter({ fetch: config.fetch, client: config.client })) as unknown as AdapterFor<TKind>;
+    ? createDataProvider({
+        fetch: config.fetch,
+        client: config.client,
+        projectId: config.projectId
+      })
+    : createDataWriter({
+        fetch: config.fetch,
+        client: config.client,
+        projectId: config.projectId
+      })) as unknown as AdapterFor<TKind>;
 }
 
 /**
@@ -76,31 +88,47 @@ type TaggedClient = {
   tag: string;
   /** Every table this client was asked for, in order. It stays empty on a client whose request never reached it, which is the observation the `#supabase` vector reads. */
   tables: Array<string>;
+  /** The arguments of every `eq()` made on a table this client served, in order. */
+  filters: Array<[column: string, value: unknown]>;
+  /** The name and arguments of every `rpc()` made on this client, in order. */
+  rpcs: Array<[name: string, args: unknown]>;
   from: (table: string) => unknown;
+  rpc: (name: string, args: unknown) => Promise<{ data: null; error: null }>;
 };
 
 /**
  * Build a fake Supabase client that reports its own identity through the data it returns.
  *
- * It needs only the chain `.from().select().eq().maybeSingle()`, which is what `_getAppSettings` issues through the adapter's project-scoped table access, plus `.single()` for the direct client read below. The tag rides on `survey.linkTemplate` because `StoredSettingsSchema` is strict and would refuse a bare `tag` key; see the file docstring.
+ * It needs the chain `.from().select().eq().maybeSingle()`, which is what `_getAppSettings` issues through the adapter's project-scoped table access, and `.single()` for the direct client read below. Its `rpc` answers nothing, which `_getAppSettings` reads as no applied editing lock. The tag rides on `survey.linkTemplate` because `StoredSettingsSchema` is strict and would refuse a bare `tag` key; see the file docstring.
  * @param tag - The logical request's identity.
  * @returns The tagged fake.
  */
 function taggedClient(tag: string): TaggedClient {
   const tables: Array<string> = [];
+  const filters: TaggedClient['filters'] = [];
+  const rpcs: TaggedClient['rpcs'] = [];
   const chain = {
     select: vi.fn().mockReturnThis(),
     limit: vi.fn().mockReturnThis(),
-    eq: vi.fn().mockReturnThis(),
+    eq: vi.fn(function (this: unknown, column: string, value: unknown) {
+      filters.push([column, value]);
+      return this;
+    }),
     single: vi.fn(() => Promise.resolve({ data: { settings: { survey: { linkTemplate: tag } } }, error: null })),
     maybeSingle: vi.fn(() => Promise.resolve({ data: { settings: { survey: { linkTemplate: tag } } }, error: null }))
   };
   return {
     tag,
     tables,
+    filters,
+    rpcs,
     from: vi.fn((table: string) => {
       tables.push(table);
       return chain;
+    }),
+    rpc: vi.fn((name: string, args: unknown) => {
+      rpcs.push([name, args]);
+      return Promise.resolve({ data: null, error: null });
     })
   };
 }
@@ -168,6 +196,7 @@ async function driveTwoRequests<TKind extends AdapterKind, TResult>(
     const adapter = obtain(kind, {
       fetch: fetchA,
       client: asServerClient(clientA),
+      projectId: PROJECT_A,
       locale: 'en',
       defaultLocale: 'en'
     });
@@ -181,6 +210,7 @@ async function driveTwoRequests<TKind extends AdapterKind, TResult>(
     const adapter = obtain(kind, {
       fetch: fetchB,
       client: asServerClient(clientB),
+      projectId: PROJECT_B,
       locale: 'en',
       defaultLocale: 'en'
     });
@@ -210,6 +240,7 @@ describe('supabase adapter concurrency — criteria C1 and C2, D11', () => {
       const provider = obtain('provider', {
         fetch: fetchSpy,
         client: asServerClient(client),
+        projectId: TEST_PROJECT_ID,
         locale: 'en',
         defaultLocale: 'en'
       });
@@ -260,6 +291,15 @@ describe('supabase adapter concurrency — criteria C1 and C2, D11', () => {
       expect(run.resultA.survey?.linkTemplate).toBe('A');
       // The same identity, observed at the client rather than at the payload: on the singleton A's client is never asked for a table at all and B's is asked twice.
       expect([run.clientA.tables, run.clientB.tables]).toEqual([['app_settings'], ['app_settings']]);
+    });
+
+    it('asserts each request’s client is filtered by that request’s own project only', async () => {
+      const run = await driveTwoRequests('provider', (adapter) => adapter.getAppSettings());
+
+      expect(run.clientA.filters).toEqual([['project_id', PROJECT_A]]);
+      expect(run.clientB.filters).toEqual([['project_id', PROJECT_B]]);
+      expect(run.clientA.rpcs).toEqual([['effective_contestant_editing', { p_project_id: PROJECT_A }]]);
+      expect(run.clientB.rpcs).toEqual([['effective_contestant_editing', { p_project_id: PROJECT_B }]]);
     });
   });
 

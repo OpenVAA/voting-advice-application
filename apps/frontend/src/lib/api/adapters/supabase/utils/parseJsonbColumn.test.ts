@@ -1,5 +1,7 @@
 import { configureLogger } from '@openvaa/app-shared';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { parseAnswers } from '#lib/api/utils/parseAnswers.ts';
+import { setDefaultLocale, setProjectLocales } from '#lib/i18n/index.ts';
 import { parseAnswersColumn, parseColorColumn, parseImageColumn } from './parseJsonbColumn';
 import type { LogRecord } from '@openvaa/app-shared';
 
@@ -26,6 +28,8 @@ beforeEach(() => {
 
 afterEach(() => {
   configureLogger({ level: 'silent', sink: undefined });
+  setDefaultLocale(null);
+  setProjectLocales(null);
 });
 
 describe('parseImageColumn', () => {
@@ -103,6 +107,15 @@ describe('parseAnswersColumn', () => {
   it('yields `absent` and emits no record for an absent column', () => {
     expect(parseAnswersColumn(null, { column: 'candidates.answers' })).toEqual({ status: 'absent' });
     expect(records).toHaveLength(0);
+  });
+
+  it('keeps a plain-text open answer readable in a project that does not offer the default locale of the pool', () => {
+    setDefaultLocale('fi');
+    setProjectLocales(['fi']);
+
+    const result = parseAnswersColumn({ q1: { value: 3, info: 'Because' } }, { column: 'candidates.answers' });
+
+    expect(parseAnswers(result.value, 'fi')?.q1?.info).toBe('Because');
   });
 
   it('keeps the acceptable question ids and drops only the one carrying an unknown key', () => {

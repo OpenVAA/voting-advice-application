@@ -1,10 +1,11 @@
 import { log } from '@openvaa/app-shared';
 import { redirect } from '@sveltejs/kit';
-import { createDataWriter } from '#lib/api/dataWriter.ts';
 import { isContestantOnly } from '#lib/auth/homeApp.ts';
 import { claimAndRefresh } from '#lib/auth/sessionAdmission.ts';
 import { COOKIE } from '#lib/cookies/index.ts';
+import { prefixedHref } from '#lib/i18n/routing.ts';
 import { buildRoute } from '#lib/routes/index.ts';
+import { invitationClaimOf } from '#lib/server/auth/invitationClaim.ts';
 import { withdrawLogoutDeadline } from '#lib/server/auth/logoutDeadline.ts';
 import type { AuthError, EmailOtpType } from '@supabase/supabase-js';
 import type { Cookies, RequestEvent } from '@sveltejs/kit';
@@ -61,10 +62,14 @@ export const MAILED_LINK_LANDINGS: Readonly<Record<string, MailedLinkLanding>> =
  * The landing a link's `next` names: the entry of {@link MAILED_LINK_LANDINGS} whose key is exactly the value, and the Contestant App's for any other value and for none.
  *
  * The value is looked up as an own key of the table and never used as a path, so no `next` can lead anywhere the table does not name, and a key of the object prototype, such as `constructor`, names the Contestant App's.
+ *
+ * On a request with no project the landing is the Admin App's whatever the value, because only a deployment host serves these routes with no project, and it serves the Admin App alone.
  * @param next - The link's `next`, if any.
+ * @param projectId - The request's project, `undefined` on a request with none.
  * @returns The landing.
  */
-export function mailedLinkLanding(next: string | null | undefined): MailedLinkLanding {
+export function mailedLinkLanding(next: string | null | undefined, projectId: string | undefined): MailedLinkLanding {
+  if (projectId === undefined) return MAILED_LINK_LANDINGS['/admin'];
   return next != null && Object.hasOwn(MAILED_LINK_LANDINGS, next)
     ? MAILED_LINK_LANDINGS[next]
     : CONTESTANT_APP_LANDING;
@@ -92,11 +97,12 @@ const REGISTERED_COOKIE_VALUE = '1';
 /**
  * Verify the token of a mailed link, claim the user's invitations and land the user: the one place a mailed link is spent. The confirm page, which the mails name, is its one caller, from its action when its form is posted; the auth callback only hands a link that names it to that page.
  *
- * The order is verify, claim, refresh, land. A verified token is a session. The claim turns the user's open invitations into grants, and the session is refreshed when a grant was written, because an access token lists only the grants its user held when it was issued. Only then is the landing chosen. No arm gates on the grants or asks whether the user has a password: a landing page's own load decides what the user may open, and the Contestant App's protected layout asks a user with no password to set one before it shows any page. The grants choose only between the two apps' landings, as the arms below say.
+ * The order is verify, claim, refresh, land. A verified token is a session. The claim turns the user's open invitations into grants, those in the request's project or, on a request with no project, those to administer a project in every one, and the session is refreshed when a grant was written, because an access token lists only the grants its user held when it was issued. Only then is the landing chosen. No arm gates on the grants or asks whether the user has a password: a landing page's own load decides what the user may open, and the Contestant App's protected layout asks a user with no password to set one before it shows any page. The grants choose only between the two apps' landings, as the arms below say.
  *
  * The arms, by the type of the verified token:
  * - `recovery`: the password reset page of the app the link's `next` names, through {@link mailedLinkLanding}: the Admin App's for `/admin`, and the Contestant App's for any other value and for none.
  * - `magiclink`: the sign-in link the `account-access` function mails, to a first-time and to a returning user alike, so the type does not say which. Every user goes to the home of the app the link's `next` names, through {@link mailedLinkLanding}: the Admin App's for `/admin`, and the Contestant App's root for any other value and for none.
+ * - On both arms, a request with no project lands in the Admin App whatever `next` says.
  * - On both arms, a link that names the Admin App lands a user whose grants in this project, read after the claim, open the Contestant App and not the Admin App on the Contestant App's page instead, so that the link is not spent on an app that would sign the user out.
  * - `email_change`: the link the `account-access` function mails to confirm the address an account the identity provider made gave. Opened, it makes that address the account's sign-in address and answers with a session, and the user goes to the Contestant App's root, as for any other type. A verification that answers no session confirmed nothing, because the auth service still waits for the account's current address, so it is a failure and claims nothing. A failure lands where it can say what happened: a browser that holds a session goes to the Contestant App's root, whose protected layout reads the account's own pending address and, when another account now holds it, asks for another; a browser with no session goes to the login page with the notice that the address is now used by another account when the verification failed as a taken address does, and with the auth error otherwise. Nothing of the failure itself reaches the landing.
  *
@@ -112,7 +118,7 @@ const REGISTERED_COOKIE_VALUE = '1';
  *
  * Uses `locals.supabase`, the per-request server client the request hook attaches, so session cookies are set automatically by the Supabase SSR package. A client constructed here instead would verify the token and then drop the session, because only the hook's client carries the `setAll` callback that writes the httpOnly cookies back onto the response. The claim runs on that same client, as the user the token signed in.
  *
- * Locale. Every target below is emitted through the route builder carrying the locale Paraglide resolved for the request, so a recipient who opened a mail link in a non-base locale is returned to that locale's pages.
+ * Locale. Every target below is emitted through the route builder carrying the locale Paraglide resolved for the request, so a recipient who opened a mail link in a non-base locale is returned to that locale's pages. On a request with no project, a verified sign-in link's home names the locale even when it is the deployment's default, because the project the home leads into may have another default.
  *
  * Every redirect names its target by route key and lets the builder assemble the URL, so a route that moves stays reachable from here without a second edit. Search-side values are passed RAW: the builder percent-encodes them, and a value encoded first would arrive encoded twice.
  *
@@ -149,7 +155,7 @@ export async function verifyMailedLink({
   url: RequestEvent['url'];
 }): Promise<never> {
   const locale = locals.currentLocale;
-  const landing = mailedLinkLanding(next);
+  const landing = mailedLinkLanding(next, locals.projectId);
 
   if (tokenHash && isMailedLinkType(type)) {
     const otpType: EmailOtpType = type;
@@ -160,12 +166,12 @@ export async function verifyMailedLink({
     if (!error) {
       if (otpType === 'magiclink' || otpType === 'email_change')
         cookies.set(COOKIE.registered, REGISTERED_COOKIE_VALUE, REGISTERED_COOKIE_OPTIONS);
-      const dataWriter = createDataWriter({ fetch, locals });
+      const { writer, claimInvitations } = invitationClaimOf({ fetch, locals, client: locals.supabase });
+      const projectless = locals.projectId === undefined;
+      // A request with no project (the central host before a project is named) reads no project's grants.
+      const dataWriter = projectless ? undefined : writer();
       const claim = await claimAndRefresh({
-        context: {
-          auth: locals.supabase.auth,
-          claimInvitations: () => dataWriter.claimInvitations()
-        },
+        context: { auth: locals.supabase.auth, claimInvitations },
         logLabel: 'Mailed link'
       });
       switch (otpType) {
@@ -174,7 +180,7 @@ export async function verifyMailedLink({
             303,
             buildRoute({ route: (await landingForGrants(landing, dataWriter)).resetPassword, locale })
           );
-        case 'magiclink':
+        case 'magiclink': {
           if (!claim) {
             await locals.supabase.auth
               .signOut({ scope: 'local' })
@@ -183,7 +189,9 @@ export async function verifyMailedLink({
               );
             throw redirect(303, buildRoute({ route: landing.login, locale, errorMessage: 'authError' }));
           }
-          throw redirect(303, buildRoute({ route: (await landingForGrants(landing, dataWriter)).home, locale }));
+          const home = buildRoute({ route: (await landingForGrants(landing, dataWriter)).home, locale });
+          throw redirect(303, projectless ? prefixedHref(home, locale) : home);
+        }
         default:
           throw redirect(303, buildRoute({ route: 'ContestantAppHome', locale }));
       }
@@ -197,14 +205,14 @@ export async function verifyMailedLink({
 /**
  * The landing of a verified link once the user's grants are known: the Contestant App's in place of another app's for a user whose grants in this project open the Contestant App and not that app, as `isContestantOnly` reads them, so that such a user is not signed out by an app that does not admit them. Any other user, a user with no grant that opens either app among them, keeps the landing `next` named, and so does every user when the grants cannot be read, which is logged.
  * @param landing - The landing the link's `next` names.
- * @param dataWriter - The request's writer, whose `getProjectGrants` reads the grants that reach this project.
+ * @param dataWriter - The request's writer, whose `getProjectGrants` reads the grants that reach this project; `undefined` on a request with no project, which keeps the landing.
  * @returns The landing.
  */
 async function landingForGrants(
   landing: MailedLinkLanding,
-  dataWriter: Pick<DataWriter, 'getProjectGrants'>
+  dataWriter: Pick<DataWriter, 'getProjectGrants'> | undefined
 ): Promise<MailedLinkLanding> {
-  if (landing === CONTESTANT_APP_LANDING) return landing;
+  if (landing === CONTESTANT_APP_LANDING || !dataWriter) return landing;
   const grants = await dataWriter.getProjectGrants().catch((e: Error | undefined) => {
     log.error(`Mailed link: reading the grants that reach this project failed: ${e?.message ?? '-'}`);
     return undefined;

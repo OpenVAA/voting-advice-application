@@ -87,6 +87,7 @@ type Link = { tokenHash?: string | null; type?: string | null; next?: string | n
  * @param options.heldSession - The session the request's cookies already hold; none unless a test says otherwise.
  * @param options.claim - What the claim resolves to, or the error it rejects with.
  * @param options.refreshError - What the refresh returns as its error.
+ * @param options.locale - The request's locale.
  * @param options.projectGrants - What the read of the grants that reach the project resolves to, or the error it rejects with. No grant unless a test says otherwise.
  * @returns The arguments, the ordered call names, the recorded arguments, the cookies written, and the request and address handed over.
  */
@@ -97,7 +98,9 @@ function requestWith({
   heldSession = null,
   claim = NOTHING_CLAIMED,
   refreshError = null,
-  projectGrants = []
+  projectGrants = [],
+  projectless = false,
+  locale = LOCALE
 }: {
   link: Link;
   verifyError?: { message: string; status?: number; code?: string } | null;
@@ -106,6 +109,9 @@ function requestWith({
   claim?: InvitationClaimResult | Error;
   refreshError?: { message: string } | null;
   projectGrants?: Array<GrantClaim> | Error;
+  /** Whether the request has no project, as on the central host before one is named. */
+  projectless?: boolean;
+  locale?: string;
 }) {
   const calls = new Array<string>();
   const verifyArguments = new Array<unknown>();
@@ -142,7 +148,13 @@ function requestWith({
     calls.push('safeGetSession');
     return { session: heldSession, user: null };
   }
-  const locals = { supabase: { auth }, safeGetSession, currentLocale: LOCALE };
+  const client = { auth };
+  const locals = {
+    supabase: client,
+    safeGetSession,
+    currentLocale: locale,
+    projectId: projectless ? undefined : 'proj-1'
+  };
   const fetch = vi.fn();
   const request = new Request(`http://localhost/${LOCALE}/auth/confirm`, { method: 'POST' });
   const url = new URL(`http://localhost/${LOCALE}/auth/confirm`);
@@ -164,6 +176,7 @@ function requestWith({
     request,
     url,
     locals,
+    client,
     fetch,
     args: {
       tokenHash: link.tokenHash ?? null,
@@ -236,7 +249,7 @@ const CONTESTANT_APP_LANDING = {
 
 describe('the landing a link’s next names', () => {
   it('answers the Admin App’s home, password-reset page and login for /admin', () => {
-    expect(mailedLinkLanding('/admin')).toStrictEqual({
+    expect(mailedLinkLanding('/admin', 'proj-1')).toStrictEqual({
       home: 'AdminAppHome',
       resetPassword: 'AdminAppResetPassword',
       login: 'AdminAppLogin'
@@ -254,11 +267,18 @@ describe('the landing a link’s next names', () => {
     ['constructor'],
     ['__proto__']
   ])('answers the Contestant App’s three for %j', (next) => {
-    expect(mailedLinkLanding(next)).toStrictEqual(CONTESTANT_APP_LANDING);
+    expect(mailedLinkLanding(next, 'proj-1')).toStrictEqual(CONTESTANT_APP_LANDING);
   });
 
+  it.each([[null], [''], ['/admin'], ['/contestant/help']])(
+    'answers the Admin App’s three for %j on a request with no project',
+    (next) => {
+      expect(mailedLinkLanding(next, undefined)).toStrictEqual(MAILED_LINK_LANDINGS['/admin']);
+    }
+  );
+
   it('names a route key in every entry and in the default', () => {
-    for (const landing of [...Object.values(MAILED_LINK_LANDINGS), mailedLinkLanding(null)]) {
+    for (const landing of [...Object.values(MAILED_LINK_LANDINGS), mailedLinkLanding(null, 'proj-1')]) {
       for (const route of Object.values(landing)) expect(Object.hasOwn(ROUTE, route)).toBe(true);
     }
   });
@@ -449,6 +469,70 @@ describe('verifyMailedLink', () => {
 
     expect((await redirectOf(args)).location).toBe(buildRoute({ route: 'AdminAppHome', locale: LOCALE }));
     expect(error).toHaveBeenCalledTimes(1);
+  });
+
+  it('on a request with no project, claims the administrator invitations on a writer that names none, refreshes, and lands where next names', async () => {
+    const claimAdminInvitations = vi.fn(async () => ({ claimed: [editorGrant], skipped: [] }));
+    writerMocks.createDataWriter.mockImplementation(() => ({ claimAdminInvitations }));
+    const signIn = requestWith({ link: { tokenHash: 'hash-1', type: 'magiclink', next: '/admin' }, projectless: true });
+    const recovery = requestWith({
+      link: { tokenHash: 'hash-1', type: 'recovery', next: '/admin' },
+      projectless: true
+    });
+
+    expect((await redirectOf(signIn.args)).location).toBe(buildRoute({ route: 'AdminAppHome', locale: LOCALE }));
+    expect((await redirectOf(recovery.args)).location).toBe(
+      buildRoute({ route: 'AdminAppResetPassword', locale: LOCALE })
+    );
+    expect(signIn.calls).toEqual(['verifyOtp', 'refreshSession']);
+    expect(recovery.calls).toEqual(['verifyOtp', 'refreshSession']);
+    expect(claimAdminInvitations).toHaveBeenCalledTimes(2);
+    expect(writerMocks.createDataWriter.mock.calls).toEqual([
+      [{ fetch: signIn.fetch, client: signIn.client, projectId: null }],
+      [{ fetch: recovery.fetch, client: recovery.client, projectId: null }]
+    ]);
+  });
+
+  it('names the default locale in the home a sign-in link lands on when the request has no project, and not when it has one', async () => {
+    writerMocks.createDataWriter.mockImplementation(() => ({
+      claimAdminInvitations: async () => NOTHING_CLAIMED,
+      claimInvitations: async () => NOTHING_CLAIMED,
+      getProjectGrants: async () => []
+    }));
+    const link = { tokenHash: 'hash-1', type: 'magiclink', next: '/admin' };
+
+    expect((await redirectOf(requestWith({ link, locale: 'en', projectless: true }).args)).location).toBe('/en/admin');
+    expect((await redirectOf(requestWith({ link, locale: 'en' }).args)).location).toBe('/admin');
+  });
+
+  it('on a request with no project, a link that names no next and fails lands on the Admin App login with the auth error', async () => {
+    const { args } = requestWith({
+      link: { tokenHash: 'hash-1', type: 'magiclink' },
+      verifyError: LINK_EXPIRED,
+      projectless: true
+    });
+
+    expect((await redirectOf(args)).location).toBe(
+      buildRoute({ route: 'AdminAppLogin', locale: LOCALE, errorMessage: 'authError' })
+    );
+  });
+
+  it('on a request with no project, a sign-in link whose claim fails signs out and lands on the Admin App login with the auth error', async () => {
+    vi.spyOn(log, 'error').mockImplementation(() => undefined);
+    writerMocks.createDataWriter.mockImplementation(() => ({
+      claimAdminInvitations: async () => {
+        throw new Error('the database is unreachable');
+      }
+    }));
+    const { args, calls } = requestWith({
+      link: { tokenHash: 'hash-1', type: 'magiclink', next: '/admin' },
+      projectless: true
+    });
+
+    expect((await redirectOf(args)).location).toBe(
+      buildRoute({ route: 'AdminAppLogin', locale: LOCALE, errorMessage: 'authError' })
+    );
+    expect(calls).toEqual(['verifyOtp', 'signOut']);
   });
 
   it('lands a link that names no app in the Contestant App whatever the grants, without reading them', async () => {

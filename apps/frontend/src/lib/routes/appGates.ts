@@ -20,8 +20,8 @@ import type { Route } from './route';
  *
  * The two applications bounce an unauthenticated caller differently:
  *
- * - The **candidate** row bounces with **303** to the candidate login page, carrying the path the visitor was trying to reach as `redirectTo`, which is validated through `safeRedirectTarget` where it is consumed.
- * - The **admin** row bounces with **307** to the admin login page, carrying the `errorMessage` value the admin protected layout redirects with, so the login page renders the same state for both. Nothing in the app produces a `redirectTo` for the admin login page, so the admin row deliberately carries none.
+ * - The **candidate** row bounces with **303** to the candidate login page, carrying the path and query the visitor was trying to reach as `redirectTo`, which is validated through `safeRedirectTarget` where it is consumed.
+ * - The **admin** row bounces with **307** to the admin login page, carrying the `errorMessage` value the admin protected layout redirects with, so the login page renders the same state for both, and the requested path and query as `redirectTo`, as the candidate row does.
  *
  * The status code therefore lives in the row rather than in the handler, so the difference is declared rather than branched on.
  *
@@ -33,10 +33,10 @@ import type { Route } from './route';
 /**
  * The per-request values a redirect descriptor's parameters may be built from.
  *
- * Only the redirect target is per-request. It exists because the candidate bounce carries the path the visitor was trying to reach, which cannot be declared ahead of time; rows that need no per-request value ignore it.
+ * Only the redirect target is per-request. It exists because the bounces to a login page carry the path the visitor was trying to reach, which cannot be declared ahead of time; descriptors that need no per-request value ignore it.
  */
 export type GateRedirectContext = {
-  /** The in-app path the visitor was trying to reach, with the locale prefix and the leading separator removed. */
+  /** The in-app path the visitor was trying to reach, with its query and without the locale prefix and the leading separator. */
   readonly redirectTo: string;
 };
 
@@ -124,9 +124,9 @@ const CONTESTANT_GATE: AppGate = Object.freeze({
 });
 
 /**
- * The Admin App's gate, whose redirect pair is the admin protected layout's own unauthenticated bounce.
+ * The Admin App's gate, whose status, route and error message are those of the admin protected layout's own unauthenticated bounce.
  *
- * The layout's bounce is `redirect(307, buildRoute({ route: 'AdminAppLogin', locale, errorMessage: 'loginFailed' }))`. This row is that pair, so an unauthenticated admin request stops at the hook and lands on the login page state the layout's bounce leads to.
+ * The layout's bounce is `redirect(307, buildRoute({ route: 'AdminAppLogin', locale, errorMessage: 'loginFailed' }))`. This row adds the requested path to it, so an unauthenticated admin request stops at the hook and lands on the login page state the layout's bounce leads to, and a sign-in there returns the admin to the page they asked for.
  */
 const ADMIN_GATE: AppGate = Object.freeze({
   name: 'Admin App',
@@ -140,7 +140,7 @@ const ADMIN_GATE: AppGate = Object.freeze({
   whenUnauthenticatedInProtectedGroup: Object.freeze({
     status: 307,
     route: 'AdminAppLogin',
-    params: () => ({ errorMessage: 'loginFailed' })
+    params: ({ redirectTo }: GateRedirectContext) => ({ errorMessage: 'loginFailed', redirectTo })
   })
 });
 

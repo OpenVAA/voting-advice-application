@@ -1,9 +1,12 @@
 /**
  * The closed vocabulary of a client error report: the path the browser sends it to, its wire shape, its limits and the patterns every field must pass.
  *
- * The browser and the server share this module, so a report is reduced to the same vocabulary on both sides. It imports nothing server-only and nothing browser-only.
+ * The browser and the server share this module, so a report is reduced to the same vocabulary on both sides. It imports nothing server-only and nothing browser-only. The kinds, and the limits of a kept message and its frames, are defined in `@openvaa/app-shared`, since a support ticket's context carries reports too.
  */
 import { API_ROOT } from '../api/base/universalApiRoutes';
+import type { ClientErrorKind } from '@openvaa/app-shared';
+
+export { CLIENT_ERROR_KINDS, type ClientErrorKind } from '@openvaa/app-shared';
 
 /** The same-origin path the browser sends client error reports to. */
 export const CLIENT_ERROR_PATH = `${API_ROOT}/client-error`;
@@ -14,15 +17,6 @@ export const MAX_CLIENT_ERROR_BODY_BYTES = 4096;
 /** The most bytes the browser puts in one report. */
 export const MAX_CLIENT_ERROR_REPORT_BYTES = 2048;
 
-/** The longest error message kept, after redaction. */
-export const MAX_MESSAGE_LENGTH = 300;
-
-/** The most stack frames kept. */
-export const MAX_FRAMES = 5;
-
-/** The longest stack frame kept; a longer one is dropped. */
-export const MAX_FRAME_LENGTH = 256;
-
 /** How many reports the server's bucket admits in a burst. */
 export const CLIENT_ERROR_BUCKET_CAPACITY = 60;
 
@@ -31,12 +25,6 @@ export const CLIENT_ERROR_REFILL_PER_SECOND = 1;
 
 /** The most reports one page load sends. */
 export const MAX_REPORTS_PER_PAGE = 10;
-
-/** What raised the report: an uncaught error, an unhandled promise rejection, or an unexpected error while navigating or rendering. */
-export const CLIENT_ERROR_KINDS = ['error', 'rejection', 'navigation'] as const;
-
-/** One of {@link CLIENT_ERROR_KINDS}. */
-export type ClientErrorKind = (typeof CLIENT_ERROR_KINDS)[number];
 
 /**
  * The error classes whose message is kept. The JavaScript engine composes their messages from code; any other class's message is composed by application code, which may interpolate user data, so it is dropped.

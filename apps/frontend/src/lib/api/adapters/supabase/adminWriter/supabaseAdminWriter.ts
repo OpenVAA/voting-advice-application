@@ -32,14 +32,14 @@ import {
   QuestionAnswerCountsSchema,
   QuestionAnswersFitSchema,
   QuestionImportResultSchema,
-  SendEmailResultSchema,
-  staticSettings
+  SendEmailResultSchema
 } from '@openvaa/app-shared';
 import { z } from 'zod';
 import { generateCategoryExternalId, generateQuestionExternalId } from '#lib/admin/questions/externalId.ts';
-import { UniversalAdapter } from '#lib/api/base/universalAdapter.ts';
 import { constants } from '#lib/utils/constants.ts';
-import { supabaseAdapterMixin } from '../supabaseAdapter';
+import { reportAnswerFailure, reportRpcFailure, rpcRefusalOf } from './adminRpcOutcome';
+import { pageOffset, PENDING_TASKS_PAGE_SIZE, SupabaseProjectAdminWriter } from './supabaseProjectAdminWriter';
+import { SUPABASE_PAGE_SIZE } from '../pageSize';
 import { removeUploadedEntityImages, uploadEntityImage as uploadEntityImageFile } from '../utils/entityImageUpload';
 import { mapRowToDb } from '../utils/mapRow';
 import { parseWithPartialPreserve, reportParseFailure } from '../utils/parseOutcome';
@@ -89,10 +89,9 @@ import type {
 } from '#lib/api/base/dataWriter.type.ts';
 import type { JobInfo, JobMessage, JobMessageParams, JobStatus } from '#lib/server/admin/jobs/jobInfo.type.ts';
 import type { TranslationKey } from '#lib/types/generated/translationKey.ts';
-import type { SupabaseAdapterConfig } from '../supabaseAdapter.type';
 import type { EntityImageTable } from '../utils/entityImageUpload';
 import type { ParseSource } from '../utils/parseOutcome.type';
-import type { RefusalKey } from '../utils/refusalCodes';
+import type { AdminRpcRefusal, OutcomeRefusalKey, RefusalType } from './adminRpcOutcome';
 
 /**
  * The event name a malformed or absent `send-email` result is reported under.
@@ -119,12 +118,6 @@ export type SendEmailOutcome =
 
 /** The event name of a `contestant-admin` call that answered with no usable result. A constant, so a sink keys on it; the operation and the status go in the attributes. */
 const CONTESTANT_ADMIN_FAILURE_MESSAGE = 'A contestant-admin call did not answer with a usable result.';
-
-/** The event name of a `contestant-admin` answer or an admin RPC reply that did not match its schema. The call goes in the record's `column`. */
-const ADMIN_ANSWER_PARSE_FAILURE_MESSAGE = 'An admin contestant answer did not match its schema.';
-
-/** The event name of an admin write RPC that failed or replied out of shape. The RPC and the SQLSTATE go in the attributes. */
-const ADMIN_RPC_FAILURE_MESSAGE = 'An admin contestant write did not complete.';
 
 /** The table of each entity type the admin pages serve, which is also the folder segment of its image uploads. */
 const ADMIN_ENTITY_TABLES = {
@@ -206,9 +199,6 @@ interface AdminEntityFields {
 export type AdminContestantEntityOutcome =
   { type: 'success'; entity: AdminContestantEntity } | { type: 'not-found' } | { type: 'failure' };
 
-/** The refusals every admin write RPC can answer besides its own. */
-type AdminRpcRefusal = { type: 'forbidden' } | { type: 'invalid' } | { type: 'failure' };
-
 /** The outcome of detaching an editor. `not-found`: the user is no editor of the entity. */
 export type AdminDetachOutcome = { type: 'success' } | { type: 'not-found' } | AdminRpcRefusal;
 
@@ -216,12 +206,9 @@ export type AdminDetachOutcome = { type: 'success' } | { type: 'not-found' } | A
 export type AdminReplaceInvitationOutcome =
   { type: 'success'; invitationId: string; code: string | null } | AdminRpcRefusal;
 
-/** The outcome of creating an invitation. `duplicate`: the address already holds an open invitation to the entity. */
+/** The outcome of creating an invitation. `duplicate`: the address already holds an unclaimed invitation to the entity, expired or not. */
 export type AdminCreateInvitationOutcome =
   { type: 'success'; invitationId: string } | { type: 'duplicate' } | AdminRpcRefusal;
-
-/** The rows of one page of the pending-tasks queue, as `admin_pending_tasks` clamps it. */
-export const PENDING_TASKS_PAGE_SIZE = 50;
 
 /** The columns of an `admin_jobs` row a `JobInfo` is read from. */
 const JOB_RECORD_COLUMNS =
@@ -446,18 +433,11 @@ const ProjectNameRowSchema = z.strictObject({ name: z.string() });
  * - Question management: the draft-inclusive category and question reads, the answer counts, the version-guarded draft and category writes, category creation and the question and category deletes, and the reorder, which writes only the order keys of the rows that move; and for export and import, the full-column reads of every category and question, the external ids of the elections and constituencies, the project's name, the read-only answer-fit check and the one-transaction import
  * - The question editor: the question read with the editor's columns, the category list, the order key that places a new row last, question creation and the version-guarded question save
  *
+ * The methods that administer projects and the support queue are inherited from {@link SupabaseProjectAdminWriter}.
+ *
  * TODO: Rename to something more descriptive (future requirement).
  */
-export class SupabaseAdminWriter extends supabaseAdapterMixin(UniversalAdapter) {
-  /**
-   * @param config - This request's own client, its `fetch` and the locales it extracts JSONB in.
-   *
-   * Declared explicitly rather than inherited: the mixin's construct signature erases its parameter types, so without this signature an adapter built from any argument at all would typecheck.
-   */
-  constructor(config: SupabaseAdapterConfig) {
-    super(config);
-  }
-
+export class SupabaseAdminWriter extends SupabaseProjectAdminWriter {
   /**
    * Whether the caller holds `permission` on this adapter's configured project, as the database's `user_can` answers it.
    *
@@ -912,8 +892,7 @@ export class SupabaseAdminWriter extends supabaseAdapterMixin(UniversalAdapter) 
     });
     if (!error) return { type: 'success' };
     reportRpcFailure('admin_detach_entity_editor', error.code);
-    if (isRefusal(error, 'notFound')) return { type: 'not-found' };
-    return rpcRefusalOf(error, ['forbidden', 'invalid']);
+    return rpcRefusalOf(error, ['notFound', 'forbidden', 'invalid']);
   }
 
   /**
@@ -954,7 +933,7 @@ export class SupabaseAdminWriter extends supabaseAdapterMixin(UniversalAdapter) 
    * @param id - The entity.
    * @param email - The address.
    * @param expiresAt - When the invitation expires; never when absent.
-   * @returns The invitation, `duplicate` when the address holds an open invitation to the entity, `invalid` for an address no invitation can go to, `forbidden`, or a failure.
+   * @returns The invitation, `duplicate` when the address holds an unclaimed invitation to the entity, expired or not, `invalid` for an address no invitation can go to, `forbidden`, or a failure.
    */
   async createInvitation(
     type: ServedEntityType,
@@ -970,8 +949,7 @@ export class SupabaseAdminWriter extends supabaseAdapterMixin(UniversalAdapter) 
     });
     if (error) {
       reportRpcFailure('admin_create_invitation', error.code);
-      if (isRefusal(error, 'duplicate')) return { type: 'duplicate' };
-      return rpcRefusalOf(error, ['forbidden', 'invalid']);
+      return rpcRefusalOf(error, ['duplicate', 'forbidden', 'invalid']);
     }
     const reply = AdminInvitationReplySchema.safeParse(data);
     if (!reply.success) return reportAnswerFailure('admin_create_invitation', reply.error);
@@ -986,13 +964,10 @@ export class SupabaseAdminWriter extends supabaseAdapterMixin(UniversalAdapter) 
   async listPendingTasks({ kind, election, q, page }: PendingTasksQuery): Promise<PendingTasksOutcome> {
     const { data, error } = await this.supabase.rpc('admin_pending_tasks', {
       p_project_id: this.projectId,
-      // reason: the generator types every argument non-null, and NULL is how the function is told not to filter by kind, election or text.
-      p_kind: (kind ?? null) as string,
-      // reason: as above.
-      p_election_id: (election ?? null) as string,
-      // reason: as above.
-      p_search: (q ?? null) as string,
-      p_offset: (Math.max(1, Math.trunc(page)) - 1) * PENDING_TASKS_PAGE_SIZE,
+      p_kind: kind ?? null,
+      p_election_id: election ?? null,
+      p_search: q ?? null,
+      p_offset: pageOffset(page, PENDING_TASKS_PAGE_SIZE),
       p_limit: PENDING_TASKS_PAGE_SIZE
     });
     if (error || data === null) {
@@ -1183,11 +1158,11 @@ export class SupabaseAdminWriter extends supabaseAdapterMixin(UniversalAdapter) 
       [electionRows, constituencyRows] = await Promise.all([
         fetchAllRows<unknown>(
           (from, to) => this.scopedFrom('elections').select('id, external_id').order('id').range(from, to),
-          { pageSize: staticSettings.dataAdapter.pageSize, label: 'listScopeExternalIds' }
+          { pageSize: SUPABASE_PAGE_SIZE, label: 'listScopeExternalIds' }
         ),
         fetchAllRows<unknown>(
           (from, to) => this.scopedFrom('constituencies').select('id, external_id').order('id').range(from, to),
-          { pageSize: staticSettings.dataAdapter.pageSize, label: 'listScopeExternalIds' }
+          { pageSize: SUPABASE_PAGE_SIZE, label: 'listScopeExternalIds' }
         )
       ]);
     } catch {
@@ -1670,7 +1645,7 @@ export class SupabaseAdminWriter extends supabaseAdapterMixin(UniversalAdapter) 
           error: { message: string } | null;
         }>;
       },
-      { pageSize: staticSettings.dataAdapter.pageSize, label }
+      { pageSize: SUPABASE_PAGE_SIZE, label }
     );
   }
 
@@ -1749,22 +1724,6 @@ export class SupabaseAdminWriter extends supabaseAdapterMixin(UniversalAdapter) 
   }
 }
 
-/**
- * Record an answer that did not match its schema, by the call and the refused paths alone, and answer the failure.
- * @param call - The `contestant-admin` operation or the RPC the answer came from.
- * @param error - The zod error.
- * @returns The failure arm.
- */
-function reportAnswerFailure(call: string, error: z.ZodError): { type: 'failure' } {
-  reportParseFailure(
-    ADMIN_ANSWER_PARSE_FAILURE_MESSAGE,
-    { column: call },
-    error.issues.map((issue) => ({ path: issue.path.join('.') })),
-    false
-  );
-  return { type: 'failure' };
-}
-
 /** The body fields of a link operation: exactly one of the account and the invitation. */
 function linkBody(type: ServedEntityType, id: string, target: ContestantLinkTarget): Record<string, unknown> {
   return 'userId' in target
@@ -1830,11 +1789,6 @@ function withoutImage<TRow extends { image: unknown }>({ image: _image, ...row }
   return row;
 }
 
-/** Log a failed admin write by the call and the SQLSTATE alone, never a value it carried. */
-function reportRpcFailure(call: string, code: string | undefined): void {
-  log.warn(ADMIN_RPC_FAILURE_MESSAGE, { call, code });
-}
-
 /**
  * The outcome of a version-guarded table update: the version the row now holds, or the refusal its SQLSTATE names.
  * @param call - The table and operation, for the failure record.
@@ -1894,36 +1848,6 @@ function questionColumns(fields: AdminQuestionFields): Omit<TablesUpdate<'questi
 /** Whether a question write was refused for a value the database does not take, told by its SQLSTATE alone. */
 function isInvalidQuestionWrite(error: { code?: string }): boolean {
   return error.code !== undefined && INVALID_QUESTION_CODES.includes(error.code);
-}
-
-/** The outcome type each database refusal an admin write tells apart is answered with. */
-const REFUSAL_OUTCOMES = {
-  rowChanged: 'changed',
-  answersInvalidated: 'answersInvalidated',
-  questionSetChanged: 'stale',
-  referenced: 'notEmpty',
-  forbidden: 'forbidden',
-  invalid: 'invalid'
-} as const satisfies Partial<Record<RefusalKey, string>>;
-
-/** A refusal an admin write can answer with an outcome of its own. */
-type OutcomeRefusalKey = keyof typeof REFUSAL_OUTCOMES;
-
-/** The outcome type a refusal is answered with. */
-type RefusalType<TKey extends OutcomeRefusalKey> = (typeof REFUSAL_OUTCOMES)[TKey];
-
-/**
- * The outcome a failed admin write's SQLSTATE means, among the refusals the write accepts.
- * @param error - The write's error.
- * @param accepted - The refusals the write answers with an outcome of their own.
- * @returns The outcome of the accepted refusal the code names, or a failure for any other code.
- */
-function rpcRefusalOf<TKey extends OutcomeRefusalKey>(
-  error: { code?: string },
-  accepted: ReadonlyArray<TKey>
-): { type: RefusalType<TKey> } | { type: 'failure' } {
-  const refusal = accepted.find((key) => isRefusal(error, key));
-  return refusal === undefined ? { type: 'failure' } : { type: REFUSAL_OUTCOMES[refusal] };
 }
 
 /** {@link rpcRefusalOf} for a question write, which answers `invalid` for a value the database does not take. */

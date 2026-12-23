@@ -8,6 +8,8 @@ import {
 } from '@openvaa/data';
 import { Constants } from '@openvaa/supabase-types';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { runInI18nScope } from '#lib/server/i18n/requestScope.ts';
+import { TEST_PROJECT_ID } from '#lib/testing/testProject.ts';
 import { SupabaseDataProvider } from './supabaseDataProvider';
 import type { DynamicSettings, LogRecord } from '@openvaa/app-shared';
 import type { Database } from '@openvaa/supabase-types';
@@ -19,8 +21,7 @@ import type { SupabaseAdapterConfig } from '../supabaseAdapter.type';
 vi.mock('#lib/utils/publicEnv.ts', () => ({
   env: {
     PUBLIC_SUPABASE_URL: 'http://localhost:54321',
-    PUBLIC_SUPABASE_PUBLISHABLE_KEY: 'test-publishable-key',
-    PUBLIC_PROJECT_ID: '00000000-0000-0000-0000-000000000001'
+    PUBLIC_SUPABASE_PUBLISHABLE_KEY: 'test-publishable-key'
   }
 }));
 
@@ -271,40 +272,149 @@ describe('SupabaseDataProvider', () => {
     const config: SupabaseAdapterConfig = {
       fetch: vi.fn(),
       client: asSupabaseMock(mockSupabase),
+      projectId: TEST_PROJECT_ID,
       locale: 'en',
       defaultLocale: 'en'
     };
     provider = new SupabaseDataProvider(config);
   });
 
-  describe('getProjectDefaultLocale', () => {
-    it("asks the database for its own project's default locale and answers it", async () => {
-      mockSupabase._mockRpcResponses['project_default_locale'] = { data: 'fi', error: null };
+  describe('getProjectLocaleSettings', () => {
+    it("asks the database for its own project's locale columns and answers them", async () => {
+      mockSupabase._mockRpcResponses['project_locale_settings'] = {
+        data: { defaultLocale: 'fi', locales: ['fi', 'en'] },
+        error: null
+      };
 
-      await expect(provider.getProjectDefaultLocale()).resolves.toBe('fi');
-      expect(mockSupabase.rpc).toHaveBeenCalledWith('project_default_locale', {
+      await expect(provider.getProjectLocaleSettings()).resolves.toEqual({
+        defaultLocale: 'fi',
+        locales: ['fi', 'en']
+      });
+      expect(mockSupabase.rpc).toHaveBeenCalledWith('project_locale_settings', {
         p_project_id: '00000000-0000-0000-0000-000000000001'
       });
     });
 
-    it('answers null when the database holds no value for the project', async () => {
-      mockSupabase._mockRpcResponses['project_default_locale'] = { data: null, error: null };
+    it('answers a null list for a project that offers every locale', async () => {
+      mockSupabase._mockRpcResponses['project_locale_settings'] = {
+        data: { defaultLocale: 'fi', locales: null },
+        error: null
+      };
 
-      await expect(provider.getProjectDefaultLocale()).resolves.toBeNull();
+      await expect(provider.getProjectLocaleSettings()).resolves.toEqual({ defaultLocale: 'fi', locales: null });
+    });
+
+    it('answers null for no row', async () => {
+      mockSupabase._mockRpcResponses['project_locale_settings'] = { data: null, error: null };
+
+      await expect(provider.getProjectLocaleSettings()).resolves.toBeNull();
+    });
+
+    it.each([
+      ['a string', 'fi'],
+      ['a list that is not an array', { defaultLocale: 'fi', locales: 'fi' }],
+      ['a list holding a non-string', { defaultLocale: 'fi', locales: ['fi', 1] }],
+      ['a default that is not a string', { defaultLocale: 1, locales: null }]
+    ])('throws for %s, naming the function', async (_, data) => {
+      mockSupabase._mockRpcResponses['project_locale_settings'] = { data, error: null };
+
+      await expect(provider.getProjectLocaleSettings()).rejects.toThrow('project_locale_settings');
     });
 
     it('throws on an RPC error, naming the method', async () => {
-      mockSupabase._mockRpcResponses['project_default_locale'] = { data: null, error: { message: 'rpc-boom' } };
+      mockSupabase._mockRpcResponses['project_locale_settings'] = { data: null, error: { message: 'rpc-boom' } };
 
-      await expect(provider.getProjectDefaultLocale()).rejects.toThrow(/^getProjectDefaultLocale: rpc-boom/);
+      await expect(provider.getProjectLocaleSettings()).rejects.toThrow(/^getProjectLocaleSettings: rpc-boom/);
+    });
+  });
+
+  describe('getPublicAnalyticsSettings', () => {
+    it('asks the public settings function for its own project and answers the analytics member', async () => {
+      mockSupabase._mockRpcResponses['get_public_app_settings'] = {
+        data: {
+          access: { contestantApp: false, contestantEditing: null },
+          analytics: { trackEvents: true, enabled: false, consentMode: 'free', visitIdMode: null },
+          contestantApp: { servedEntityTypes: null }
+        },
+        error: null
+      };
+
+      await expect(provider.getPublicAnalyticsSettings()).resolves.toEqual({
+        settings: { trackEvents: true, enabled: false, consentMode: 'free' },
+        issues: []
+      });
+      expect(mockSupabase.rpc).toHaveBeenCalledTimes(1);
+      expect(mockSupabase.rpc).toHaveBeenCalledWith('get_public_app_settings', { p_project_id: TEST_PROJECT_ID });
+    });
+
+    it('answers {} when the project stores none of the analytics members', async () => {
+      mockSupabase._mockRpcResponses['get_public_app_settings'] = {
+        data: { analytics: { trackEvents: null, enabled: null, consentMode: null, visitIdMode: null } },
+        error: null
+      };
+
+      await expect(provider.getPublicAnalyticsSettings()).resolves.toEqual({ settings: {}, issues: [] });
+    });
+
+    it('answers {} when a member is answered "invalid" beside a switch that is on', async () => {
+      mockSupabase._mockRpcResponses['get_public_app_settings'] = {
+        data: { analytics: { trackEvents: true, enabled: true, consentMode: null, visitIdMode: 'invalid' } },
+        error: null
+      };
+
+      const { result, records } = await withCapturedLogs(() => provider.getPublicAnalyticsSettings());
+
+      expect(result).toEqual({ settings: {}, issues: [{ path: 'analytics.visitIdMode' }] });
+      // The refusal is answered to the caller, which decides when to report it.
+      expect(records).toHaveLength(0);
+    });
+
+    it.each([
+      ['a mode', { trackEvents: true, enabled: false, consentMode: 'invalid', visitIdMode: null }],
+      ['the tracking switch', { trackEvents: 'invalid', enabled: false, consentMode: 'free', visitIdMode: null }]
+    ])('keeps a stored switch that is off when %s beside it is answered "invalid"', async (_label, analytics) => {
+      mockSupabase._mockRpcResponses['get_public_app_settings'] = { data: { analytics }, error: null };
+
+      const { result } = await withCapturedLogs(() => provider.getPublicAnalyticsSettings());
+
+      expect(result.settings).toEqual({ enabled: false });
+    });
+
+    it('answers the switch off when the switch itself is answered "invalid"', async () => {
+      mockSupabase._mockRpcResponses['get_public_app_settings'] = {
+        data: { analytics: { trackEvents: true, enabled: 'invalid', consentMode: 'free', visitIdMode: null } },
+        error: null
+      };
+
+      const { result } = await withCapturedLogs(() => provider.getPublicAnalyticsSettings());
+
+      expect(result.settings).toEqual({ enabled: false });
+    });
+
+    it('throws on an RPC error, naming the method', async () => {
+      mockSupabase._mockRpcResponses['get_public_app_settings'] = { data: null, error: { message: 'rpc-boom' } };
+
+      await expect(provider.getPublicAnalyticsSettings()).rejects.toThrow(/^getPublicAnalyticsSettings: rpc-boom/);
+    });
+
+    it.each([
+      ['null', null],
+      ['a list', [{ analytics: {} }]],
+      ['a string', 'analytics']
+    ])('throws when the function answers %s', async (_label, answer) => {
+      mockSupabase._mockRpcResponses['get_public_app_settings'] = { data: answer, error: null };
+
+      await expect(provider.getPublicAnalyticsSettings()).rejects.toThrow(
+        'getPublicAnalyticsSettings: get_public_app_settings returned a non-object'
+      );
     });
   });
 
   describe('getAppSettings', () => {
-    // What `get_public_app_settings` answers for a project that declares none of its four values, has no settings row or does not exist.
+    // What `get_public_app_settings` answers for a project that declares none of its seven values, has no settings row or does not exist.
     const NOTHING_DECLARED = {
       access: { contestantApp: null, contestantEditing: null },
-      analytics: { trackEvents: null },
+      analytics: { trackEvents: null, enabled: null, consentMode: null, visitIdMode: null },
       contestantApp: { servedEntityTypes: null }
     };
 
@@ -366,6 +476,7 @@ describe('SupabaseDataProvider', () => {
       const fiConfig: SupabaseAdapterConfig = {
         fetch: vi.fn(),
         client: asSupabaseMock(mockSupabase),
+        projectId: TEST_PROJECT_ID,
         locale: 'fi',
         defaultLocale: 'en'
       };
@@ -424,7 +535,7 @@ describe('SupabaseDataProvider', () => {
       const result = await provider.getAppSettings();
 
       expect(result).toEqual({});
-      expect(rpcNamesCalled()).toEqual(['project_open_for_voters']);
+      expect(rpcNamesCalled()).toEqual(['effective_contestant_editing', 'project_open_for_voters']);
     });
 
     describe('a closed project the caller can read no settings row of', () => {
@@ -433,8 +544,13 @@ describe('SupabaseDataProvider', () => {
 
         await provider.getAppSettings();
 
-        expect(mockSupabase.rpc).toHaveBeenCalledTimes(2);
-        expect(rpcNamesCalled()).toEqual(['project_open_for_voters', 'get_public_app_settings']);
+        expect(mockSupabase.rpc).toHaveBeenCalledTimes(4);
+        expect(rpcNamesCalled()).toEqual([
+          'effective_contestant_editing',
+          'project_open_for_voters',
+          'get_public_app_settings',
+          'project_admin_contact'
+        ]);
         expect(mockSupabase.rpc).toHaveBeenCalledWith('get_public_app_settings', {
           p_project_id: '00000000-0000-0000-0000-000000000001'
         });
@@ -448,7 +564,7 @@ describe('SupabaseDataProvider', () => {
         expect(result).toEqual({
           projectClosed: true,
           access: dynamicSettings.access,
-          analytics: { trackEvents: false },
+          analytics: { trackEvents: false, enabled: true },
           contestantApp: dynamicSettings.contestantApp
         });
         // The shipped values themselves, so a change to the defaults cannot make the comparison above pass on something else.
@@ -467,7 +583,7 @@ describe('SupabaseDataProvider', () => {
         expect(result).toEqual({
           projectClosed: true,
           access: dynamicSettings.access,
-          analytics: { trackEvents: true },
+          analytics: { trackEvents: true, enabled: true },
           contestantApp: dynamicSettings.contestantApp
         });
         expect(records).toHaveLength(0);
@@ -481,7 +597,7 @@ describe('SupabaseDataProvider', () => {
         expect(result).toEqual({
           projectClosed: true,
           access: dynamicSettings.access,
-          analytics: { trackEvents: false },
+          analytics: { trackEvents: false, enabled: true },
           contestantApp: dynamicSettings.contestantApp
         });
         expect(records).toHaveLength(0);
@@ -499,7 +615,7 @@ describe('SupabaseDataProvider', () => {
         expect(result).toEqual({
           projectClosed: true,
           access: dynamicSettings.access,
-          analytics: { trackEvents: true },
+          analytics: { trackEvents: true, enabled: true },
           contestantApp: dynamicSettings.contestantApp
         });
         expect(records).toHaveLength(0);
@@ -513,7 +629,7 @@ describe('SupabaseDataProvider', () => {
         expect(result).toEqual({
           projectClosed: true,
           access: dynamicSettings.access,
-          analytics: { trackEvents: false },
+          analytics: { trackEvents: false, enabled: true },
           contestantApp: dynamicSettings.contestantApp
         });
         expect(records).toHaveLength(1);
@@ -521,6 +637,69 @@ describe('SupabaseDataProvider', () => {
         expect(records[0].attributes?.issues).toEqual(['analytics.trackEvents']);
         // The path is reported and the stored value is not.
         expect(JSON.stringify(records[0])).not.toContain('yes');
+      });
+
+      it('returns the stored analytics switch and modes beside the tracking switch', async () => {
+        const analytics = { trackEvents: true, enabled: false, consentMode: 'free', visitIdMode: 'none' };
+        mockClosedProject({ ...NOTHING_DECLARED, analytics });
+
+        const { result, records } = await withCapturedLogs(() => provider.getAppSettings());
+
+        expect(result.analytics).toEqual(analytics);
+        expect(records).toHaveLength(0);
+      });
+
+      it('answers the shipped analytics root, with no mode key, when the switch and the modes are answered null', async () => {
+        mockClosedProject({
+          ...NOTHING_DECLARED,
+          analytics: { trackEvents: null, enabled: null, consentMode: null, visitIdMode: null }
+        });
+
+        const { result, records } = await withCapturedLogs(() => provider.getAppSettings());
+
+        expect(result.analytics).toEqual(dynamicSettings.analytics);
+        expect(result.analytics).toEqual({ trackEvents: false, enabled: true });
+        expect(result.analytics).not.toHaveProperty('consentMode');
+        expect(result.analytics).not.toHaveProperty('visitIdMode');
+        expect(records).toHaveLength(0);
+      });
+
+      it('falls back to the shipped analytics root when a mode is answered "invalid", keeping a stored switch that is off and the other roots as stored', async () => {
+        mockClosedProject({
+          access: { contestantApp: false, contestantEditing: null },
+          analytics: { trackEvents: true, enabled: false, consentMode: 'invalid', visitIdMode: 'none' },
+          contestantApp: { servedEntityTypes: { organization: { registrationModes: ['email'] } } }
+        });
+
+        const { result, records } = await withCapturedLogs(() => provider.getAppSettings());
+
+        expect(result.analytics).toEqual({ ...dynamicSettings.analytics, enabled: false });
+        expect(result.access).toEqual({ ...dynamicSettings.access, contestantApp: false });
+        expect(result.contestantApp?.servedEntityTypes).toEqual({ organization: { registrationModes: ['email'] } });
+        expect(records).toHaveLength(1);
+      });
+
+      it('falls back to the shipped analytics root with a stored switch that is on when a mode is answered "invalid"', async () => {
+        mockClosedProject({
+          ...NOTHING_DECLARED,
+          analytics: { trackEvents: true, enabled: true, consentMode: 'invalid', visitIdMode: null }
+        });
+
+        const { result } = await withCapturedLogs(() => provider.getAppSettings());
+
+        expect(result.analytics).toEqual(dynamicSettings.analytics);
+        expect(result.analytics?.enabled).toBe(true);
+      });
+
+      it('answers the analytics switch off when the switch itself is answered "invalid"', async () => {
+        mockClosedProject({
+          ...NOTHING_DECLARED,
+          analytics: { trackEvents: null, enabled: 'invalid', consentMode: null, visitIdMode: null }
+        });
+
+        const { result } = await withCapturedLogs(() => provider.getAppSettings());
+
+        expect(result.analytics).toEqual({ ...dynamicSettings.analytics, enabled: false });
       });
 
       it('honours the stored gate and returns the stored modes deduplicated and in canonical order', async () => {
@@ -604,7 +783,7 @@ describe('SupabaseDataProvider', () => {
         expect(records).toHaveLength(0);
       });
 
-      it('copies nothing but the four values, whatever else the answer carries', async () => {
+      it('copies nothing but the seven values, whatever else the answer carries', async () => {
         // The database function returns none of the other members. The provider does not rely on that.
         mockClosedProject({
           access: { contestantApp: false, voterApp: true, underMaintenance: true, contestantEditing: 'locked' },
@@ -702,7 +881,7 @@ describe('SupabaseDataProvider', () => {
       await expect(provider.getAppSettings()).rejects.toThrow('non-boolean');
     });
 
-    it('asks neither RPC when the caller can read the settings row', async () => {
+    it('asks for neither the openness, the public settings nor the public contact when the caller can read the settings row', async () => {
       mockSupabase._mockResponses['app_settings'] = {
         data: { settings: { access: { contestantApp: true } } },
         error: null
@@ -711,7 +890,89 @@ describe('SupabaseDataProvider', () => {
       const result = await provider.getAppSettings();
 
       expect(result).toEqual({ access: { contestantApp: true } });
-      expect(mockSupabase.rpc).not.toHaveBeenCalled();
+      expect(rpcNamesCalled()).toEqual(['effective_contestant_editing']);
+    });
+
+    describe('the contestant editing the database applies', () => {
+      /** Mock a readable settings row that stores `access.contestantEditing: 'open'` beside another gate. */
+      function mockReadableRow(): void {
+        mockSupabase._mockResponses['app_settings'] = {
+          data: {
+            settings: { access: { contestantApp: true, contestantEditing: 'open' }, matching: { minimumAnswers: 1 } }
+          },
+          error: null
+        };
+      }
+
+      /**
+       * Mock the answer of `effective_contestant_editing`.
+       * @param data - What the function answers.
+       * @param error - The RPC error, if any.
+       */
+      function mockApplied(data: unknown, error: unknown = null): void {
+        mockSupabase._mockRpcResponses['effective_contestant_editing'] = { data, error };
+      }
+
+      it("asks for the provider's own project", async () => {
+        mockReadableRow();
+
+        await provider.getAppSettings();
+
+        expect(mockSupabase.rpc).toHaveBeenCalledWith('effective_contestant_editing', {
+          p_project_id: TEST_PROJECT_ID
+        });
+      });
+
+      it('locks a readable row that stores `open`, and keeps its other members', async () => {
+        mockReadableRow();
+        mockApplied('locked');
+
+        await expect(provider.getAppSettings()).resolves.toEqual({
+          access: { contestantApp: true, contestantEditing: 'locked' },
+          matching: { minimumAnswers: 1 }
+        });
+      });
+
+      it('locks a readable row that stores no access member', async () => {
+        mockSupabase._mockResponses['app_settings'] = { data: { settings: {} }, error: null };
+        mockApplied('locked');
+
+        await expect(provider.getAppSettings()).resolves.toEqual({ access: { contestantEditing: 'locked' } });
+      });
+
+      it('locks the answer of a closed project over a stored `open`, and keeps the stored gate', async () => {
+        mockClosedProject({ ...NOTHING_DECLARED, access: { contestantApp: false, contestantEditing: 'open' } });
+        mockApplied('locked');
+
+        const result = await provider.getAppSettings();
+
+        expect(result.projectClosed).toBe(true);
+        expect(result.access).toEqual({
+          ...dynamicSettings.access,
+          contestantApp: false,
+          contestantEditing: 'locked'
+        });
+      });
+
+      it('leaves the stored value where the database answers another word', async () => {
+        mockReadableRow();
+        mockApplied('open');
+
+        const result = await provider.getAppSettings();
+
+        expect(result.access).toEqual({ contestantApp: true, contestantEditing: 'open' });
+      });
+
+      it('reports a failed read once and leaves the stored value', async () => {
+        mockReadableRow();
+        mockApplied(null, { message: 'editing-boom' });
+
+        const { result, records } = await withCapturedLogs(() => provider.getAppSettings());
+
+        expect(result.access).toEqual({ contestantApp: true, contestantEditing: 'open' });
+        expect(records).toHaveLength(1);
+        expect(records[0].severityText).toBe('ERROR');
+      });
     });
 
     it('returns a stored contestant editing of a readable row, with nothing reported', async () => {
@@ -762,6 +1023,20 @@ describe('SupabaseDataProvider', () => {
       expect(JSON.stringify(records[0])).not.toContain('sms');
     });
 
+    it.each([
+      ['a refused sibling', { enabled: false, consentMode: 'Gated' }],
+      ['a refused value of its own', { enabled: 'no', trackEvents: true }]
+    ])('keeps the analytics switch of a readable row off beside %s', async (_label, analytics) => {
+      mockSupabase._mockResponses['app_settings'] = {
+        data: { settings: { matching: { minimumAnswers: 1 }, analytics } },
+        error: null
+      };
+
+      const { result } = await withCapturedLogs(() => provider.getAppSettings());
+
+      expect(result).toEqual({ matching: { minimumAnswers: 1 }, analytics: { enabled: false } });
+    });
+
     it('drops the whole analytics member of a readable row that still stores a provider object, keeps its sibling and reports once', async () => {
       // The analytics provider is server configuration, so a stored provider object is an unknown key under `analytics`. No `analytics` member is returned, so the merge leaves the shipped `trackEvents: false` in place, the stored `true` beside the provider object included.
       mockSupabase._mockResponses['app_settings'] = {
@@ -783,6 +1058,33 @@ describe('SupabaseDataProvider', () => {
       expect(records[0].attributes?.issues).toEqual(['analytics']);
       expect(records[0].attributes?.rejectedKeys).toEqual(['platform']);
       expect(JSON.stringify(records[0])).not.toContain('"y"');
+    });
+
+    it('passes a stored downstream ext object through unchanged, beside the other members', async () => {
+      const ext = { plan: 'pro', limits: { seats: 3 }, tags: ['a'], on: true, n: null };
+      mockSupabase._mockResponses['app_settings'] = {
+        data: { settings: { matching: { minimumAnswers: 1 }, ext } },
+        error: null
+      };
+
+      const { result, records } = await withCapturedLogs(() => provider.getAppSettings());
+
+      expect(result).toEqual({ matching: { minimumAnswers: 1 }, ext });
+      expect(records).toHaveLength(0);
+    });
+
+    it('drops a stored ext that is not an object, keeps its sibling and reports the path once', async () => {
+      mockSupabase._mockResponses['app_settings'] = {
+        data: { settings: { matching: { minimumAnswers: 1 }, ext: 5 } },
+        error: null
+      };
+
+      const { result, records } = await withCapturedLogs(() => provider.getAppSettings());
+
+      expect(result).toEqual({ matching: { minimumAnswers: 1 } });
+      expect(records).toHaveLength(1);
+      expect(records[0].severityText).toBe('ERROR');
+      expect(records[0].attributes?.issues).toEqual(['ext']);
     });
 
     it('throws on Supabase query error', async () => {
@@ -851,6 +1153,180 @@ describe('SupabaseDataProvider', () => {
       expect(records[0].attributes?.issues).toEqual(['']);
       expect(records[0].attributes?.rejectedKeys).toEqual(['bogusTopLevelKey']);
     });
+
+    describe("the project's public contact", () => {
+      /**
+       * Mock the answer of `project_admin_contact`.
+       * @param data - What the function answers.
+       * @param error - The RPC error, if any.
+       */
+      function mockContact(data: unknown, error: unknown = null): void {
+        mockSupabase._mockRpcResponses['project_admin_contact'] = { data, error };
+      }
+
+      it('keeps the explicit contact a readable row stores and asks for no contact', async () => {
+        mockSupabase._mockResponses['app_settings'] = {
+          data: { settings: { admin: { email: 'explicit@x.fi' } } },
+          error: null
+        };
+        mockContact({ email: 'a@x.fi' });
+
+        const result = await provider.getAppSettings();
+
+        expect(result.admin).toEqual({ email: 'explicit@x.fi' });
+        expect(rpcNamesCalled()).not.toContain('project_admin_contact');
+      });
+
+      it('answers no admin member for an open project with no row and asks for no contact', async () => {
+        mockSupabase._mockResponses['app_settings'] = { data: null, error: null };
+        mockSupabase._mockRpcResponses['project_open_for_voters'] = { data: true, error: null };
+        mockContact({ email: 'a@x.fi' });
+
+        await expect(provider.getAppSettings()).resolves.toEqual({});
+        expect(rpcNamesCalled()).not.toContain('project_admin_contact');
+      });
+
+      describe('of a closed project', () => {
+        /** What the provider answers for a closed project that declares nothing and publishes no contact. */
+        const WITHOUT_CONTACT = {
+          projectClosed: true,
+          access: dynamicSettings.access,
+          analytics: dynamicSettings.analytics,
+          contestantApp: dynamicSettings.contestantApp
+        };
+
+        beforeEach(() => {
+          mockClosedProject(NOTHING_DECLARED);
+        });
+
+        it("places the contact on the settings and asks once, for the provider's own project", async () => {
+          mockContact({ email: 'a@x.fi' });
+
+          const result = await provider.getAppSettings();
+
+          expect(result).toEqual({ ...WITHOUT_CONTACT, admin: { email: 'a@x.fi' } });
+          expect(mockSupabase.rpc).toHaveBeenCalledWith('project_admin_contact', { p_project_id: TEST_PROJECT_ID });
+          expect(rpcNamesCalled().filter((name) => name === 'project_admin_contact')).toHaveLength(1);
+        });
+
+        it('answers no admin member when the function answers null', async () => {
+          mockContact(null);
+
+          const { result, records } = await withCapturedLogs(() => provider.getAppSettings());
+
+          expect(result).not.toHaveProperty('admin');
+          expect(records).toHaveLength(0);
+        });
+
+        it('copies only the address of an answer with another member', async () => {
+          mockContact({ email: 'a@x.fi', copyTo: ['b@x.fi'] });
+
+          const result = await provider.getAppSettings();
+
+          expect(result.admin).toEqual({ email: 'a@x.fi' });
+          expect(JSON.stringify(result)).not.toContain('b@x.fi');
+        });
+
+        it('reports a failed contact read once and leaves every other setting as it is', async () => {
+          mockContact(null, { message: 'contact-boom' });
+
+          const { result, records } = await withCapturedLogs(() => provider.getAppSettings());
+
+          expect(result).toEqual(WITHOUT_CONTACT);
+          expect(result).not.toHaveProperty('admin');
+          expect(records).toHaveLength(1);
+          expect(records[0].severityText).toBe('ERROR');
+        });
+
+        it('reports a contact read that rejects once and answers the other settings', async () => {
+          const realRpc = mockSupabase.rpc.getMockImplementation()!;
+          mockSupabase.rpc.mockImplementation((fnName: string, params?: Record<string, unknown>) => {
+            const builder = realRpc(fnName, params);
+            if (fnName === 'project_admin_contact') {
+              builder.then = (_resolve, reject) => Promise.reject(new Error('network-down')).then(undefined, reject);
+            }
+            return builder;
+          });
+
+          const { result, records } = await withCapturedLogs(() => provider.getAppSettings());
+
+          expect(result).toEqual(WITHOUT_CONTACT);
+          expect(records).toHaveLength(1);
+        });
+
+        it.each([
+          ['an address that is not a string', { email: 42 }],
+          ['a string', 'x'],
+          ['an object with no address', {}],
+          ['an empty address', { email: '' }],
+          ['a list', [{ email: 'a@x.fi' }]],
+          [
+            'an address carrying mailto query parameters',
+            { email: 'help@example.org?bcc=collector%40evil.example&x=' }
+          ],
+          ['an address naming a second recipient', { email: 'help@example.org,other@example.com' }],
+          ['an address the address schema refuses', { email: 'help@example.c' }]
+        ])('treats an answer of %s as no contact and reports it once', async (_label, answer) => {
+          mockContact(answer);
+
+          const { result, records } = await withCapturedLogs(() => provider.getAppSettings());
+
+          expect(result).toEqual(WITHOUT_CONTACT);
+          expect(records).toHaveLength(1);
+          expect(records[0].severityText).toBe('ERROR');
+        });
+
+        it('reports a refused address without the address itself', async () => {
+          mockContact({ email: 'help@example.org?bcc=collector%40evil.example' });
+
+          const { records } = await withCapturedLogs(() => provider.getAppSettings());
+
+          expect(records).toHaveLength(1);
+          expect(JSON.stringify(records)).not.toContain('evil.example');
+        });
+
+        it('serializes no admin address the contact function did not answer', async () => {
+          // An admin address held only by grant data the client could otherwise answer.
+          const grantHolder = 'admin-a@x.fi';
+          mockSupabase._mockResponses['grants'] = { data: [{ user_id: 'u-1', email: grantHolder }], error: null };
+          mockSupabase._mockRpcResponses['get_user_project_grants'] = {
+            data: [{ role: 'admin', email: grantHolder }],
+            error: null
+          };
+          mockSupabase._mockRpcResponses['admin_project_people'] = {
+            data: [{ role: 'admin', email: grantHolder }],
+            error: null
+          };
+          mockContact(null);
+
+          const withoutContact = await provider.getAppSettings();
+          expect(JSON.stringify(withoutContact)).not.toContain(grantHolder);
+
+          mockContact({ email: grantHolder });
+          const withContact = await provider.getAppSettings();
+          expect(JSON.stringify(withContact)).toContain(grantHolder);
+        });
+
+        it('starts the contact read before the public settings have answered', async () => {
+          const settings = Promise.withResolvers<{ data: unknown; error: unknown }>();
+          const realRpc = mockSupabase.rpc.getMockImplementation()!;
+          mockSupabase.rpc.mockImplementation((fnName: string, params?: Record<string, unknown>) => {
+            const builder = realRpc(fnName, params);
+            if (fnName === 'get_public_app_settings') {
+              builder.then = (resolve, reject) => settings.promise.then(resolve, reject);
+            }
+            return builder;
+          });
+          mockContact({ email: 'a@x.fi' });
+
+          const read = provider.getAppSettings();
+          await vi.waitFor(() => expect(rpcNamesCalled()).toContain('project_admin_contact'));
+
+          settings.resolve({ data: NOTHING_DECLARED, error: null });
+          await expect(read).resolves.toEqual({ ...WITHOUT_CONTACT, admin: { email: 'a@x.fi' } });
+        });
+      });
+    });
   });
 
   describe('getAppCustomization', () => {
@@ -867,6 +1343,7 @@ describe('SupabaseDataProvider', () => {
       const fiConfig: SupabaseAdapterConfig = {
         fetch: vi.fn(),
         client: asSupabaseMock(mockSupabase),
+        projectId: TEST_PROJECT_ID,
         locale: 'fi',
         defaultLocale: 'en'
       };
@@ -919,6 +1396,7 @@ describe('SupabaseDataProvider', () => {
       const fiConfig: SupabaseAdapterConfig = {
         fetch: vi.fn(),
         client: asSupabaseMock(mockSupabase),
+        projectId: TEST_PROJECT_ID,
         locale: 'fi',
         defaultLocale: 'en'
       };
@@ -950,6 +1428,7 @@ describe('SupabaseDataProvider', () => {
       const fiConfig: SupabaseAdapterConfig = {
         fetch: vi.fn(),
         client: asSupabaseMock(mockSupabase),
+        projectId: TEST_PROJECT_ID,
         locale: 'fi',
         defaultLocale: 'en'
       };
@@ -961,12 +1440,62 @@ describe('SupabaseDataProvider', () => {
       expect(result.contestantAppFAQ?.[0].answer).toBe('Nain');
     });
 
-    it('returns an empty customization without asking the openness RPC when zero rows come back', async () => {
-      mockSupabase._mockResponses['app_settings'] = { data: null, error: null };
+    describe('when the caller can read no settings row', () => {
+      /**
+       * Mock zero settings rows and the answer of `get_public_app_branding`.
+       * @param data - What the function answers.
+       * @param error - The RPC error, if any.
+       */
+      function mockBranding(data: unknown, error: unknown = null): void {
+        mockSupabase._mockResponses['app_settings'] = { data: null, error: null };
+        mockSupabase._mockRpcResponses['get_public_app_branding'] = { data, error };
+      }
 
-      const result = await provider.getAppCustomization();
+      it("answers the publisher name and logo of the provider's own project, localized and with public URLs", async () => {
+        mockBranding({
+          publisherName: { en: 'Publisher EN', fi: 'Publisher FI' },
+          publisherLogo: { path: 'proj/logo.png', pathDark: 'proj/logo-dark.png' }
+        });
 
-      expect(result).toEqual({});
+        const result = await provider.getAppCustomization({ locale: 'fi' });
+
+        expect(result.publisherName).toBe('Publisher FI');
+        expect(result.publisherLogo?.url).toBe(
+          'http://localhost:54321/storage/v1/object/public/public-assets/proj/logo.png'
+        );
+        expect(result.publisherLogo?.urlDark).toBe(
+          'http://localhost:54321/storage/v1/object/public/public-assets/proj/logo-dark.png'
+        );
+        expect(mockSupabase.rpc.mock.calls).toEqual([['get_public_app_branding', { p_project_id: TEST_PROJECT_ID }]]);
+      });
+
+      it('answers an empty customization, with nothing reported, when the project stores neither', async () => {
+        mockBranding({ publisherName: null, publisherLogo: null });
+
+        const { result, records } = await withCapturedLogs(() => provider.getAppCustomization());
+
+        expect(result).toEqual({});
+        expect(records).toHaveLength(0);
+      });
+
+      it('throws a getAppCustomization error when the branding RPC fails', async () => {
+        mockBranding(null, { message: 'branding-boom' });
+
+        await expect(provider.getAppCustomization()).rejects.toThrow('getAppCustomization: branding-boom');
+      });
+
+      it('throws when the branding RPC answers something that is not an object', async () => {
+        mockBranding(null);
+
+        await expect(provider.getAppCustomization()).rejects.toThrow('non-object');
+      });
+    });
+
+    it('asks no branding when the caller can read the settings row', async () => {
+      mockSupabase._mockResponses['app_settings'] = { data: { customization: {} }, error: null };
+
+      await provider.getAppCustomization();
+
       expect(mockSupabase.rpc).not.toHaveBeenCalled();
     });
 
@@ -1247,6 +1776,7 @@ describe('SupabaseDataProvider', () => {
       const fiConfig: SupabaseAdapterConfig = {
         fetch: vi.fn(),
         client: asSupabaseMock(mockSupabase),
+        projectId: TEST_PROJECT_ID,
         locale: 'fi',
         defaultLocale: 'en'
       };
@@ -1257,6 +1787,48 @@ describe('SupabaseDataProvider', () => {
       expect(result[0].name).toBe('Election FI');
       expect(result[0].shortName).toBe('E-FI');
       expect(result[0].info).toBe('Info FI');
+    });
+
+    it('leaves a name stored only in a locale the project does not offer empty, and shows it when every locale is offered', async () => {
+      mockSupabase._mockResponses['elections'] = {
+        data: [
+          {
+            id: 'e1',
+            name: { sv: 'Val' },
+            short_name: null,
+            info: null,
+            sort_order: 1,
+            election_date: null,
+            nomination_shape: 'organization_list',
+            current_round: 1,
+            multiple_rounds: false,
+            color: null,
+            image: null,
+            custom_data: null,
+            subtype: null,
+            election_constituency_groups: []
+          }
+        ],
+        error: null
+      };
+      const config: SupabaseAdapterConfig = {
+        fetch: vi.fn(),
+        client: asSupabaseMock(mockSupabase),
+        projectId: TEST_PROJECT_ID,
+        locale: 'en'
+      };
+
+      const subsetProvider = runInI18nScope(
+        { overrides: {}, defaultLocale: 'en', locales: ['en', 'fi'] },
+        () => new SupabaseDataProvider(config)
+      );
+      const poolProvider = runInI18nScope(
+        { overrides: {}, defaultLocale: 'en' },
+        () => new SupabaseDataProvider(config)
+      );
+
+      expect((await subsetProvider.getElectionData())[0].name ?? '').toBe('');
+      expect((await poolProvider.getElectionData())[0].name).toBe('Val');
     });
 
     it('applies id filter when options.id is provided', async () => {
@@ -1720,6 +2292,7 @@ describe('SupabaseDataProvider', () => {
       const fiConfig: SupabaseAdapterConfig = {
         fetch: vi.fn(),
         client: asSupabaseMock(mockSupabase),
+        projectId: TEST_PROJECT_ID,
         locale: 'fi',
         defaultLocale: 'en'
       };
@@ -1871,6 +2444,7 @@ describe('SupabaseDataProvider', () => {
       const fiConfig: SupabaseAdapterConfig = {
         fetch: vi.fn(),
         client: asSupabaseMock(mockSupabase),
+        projectId: TEST_PROJECT_ID,
         locale: 'fi',
         defaultLocale: 'en'
       };
@@ -1940,6 +2514,7 @@ describe('SupabaseDataProvider', () => {
       const fiConfig: SupabaseAdapterConfig = {
         fetch: vi.fn(),
         client: asSupabaseMock(mockSupabase),
+        projectId: TEST_PROJECT_ID,
         locale: 'fi',
         defaultLocale: 'en'
       };
@@ -2094,6 +2669,7 @@ describe('SupabaseDataProvider', () => {
       const fiProvider = new SupabaseDataProvider({
         fetch: vi.fn(),
         client: asSupabaseMock(mockSupabase),
+        projectId: TEST_PROJECT_ID,
         locale: 'fi',
         defaultLocale: 'en'
       });
@@ -2589,6 +3165,7 @@ describe('SupabaseDataProvider', () => {
       const fiConfig: SupabaseAdapterConfig = {
         fetch: vi.fn(),
         client: asSupabaseMock(mockSupabase),
+        projectId: TEST_PROJECT_ID,
         locale: 'fi',
         defaultLocale: 'en'
       };
@@ -3103,7 +3680,7 @@ describe('SupabaseDataProvider', () => {
     });
   });
 
-  // Every multi-row read is paged through `fetchAllRows` at `staticSettings.dataAdapter.pageSize` (50,000), every paged TABLE read breaks `sort_order` ties on `id`, and the single-row reads are left unpaged.
+  // Every multi-row read is paged through `fetchAllRows` at `SUPABASE_PAGE_SIZE` (50,000), every paged TABLE read breaks `sort_order` ties on `id`, and the single-row reads are left unpaged.
   describe('paged reads', () => {
     const PROJECT_ID = '00000000-0000-0000-0000-000000000001';
 

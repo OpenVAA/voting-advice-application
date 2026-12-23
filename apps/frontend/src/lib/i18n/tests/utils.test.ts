@@ -1,18 +1,21 @@
 import { expect, test } from 'vitest';
-import { getDefaultLocale, translate } from '../';
+import { getDefaultLocale, locales, translate } from '../';
 
 test('translate', () => {
   const defLocale = getDefaultLocale();
+  const [other, empty] = locales.filter((locale) => locale !== defLocale);
   const strings: LocalizedString = {
     [defLocale]: 'Default',
-    'foo-bar': 'Foo',
-    bar: 'Bar',
-    empty: ''
+    [other]: 'Other',
+    [empty]: ''
   };
-  expect(translate(strings, 'bar'), 'Exact locale match').toEqual(strings.bar);
-  expect(translate(strings, 'foo'), 'Soft locale match').toEqual(strings['foo-bar']);
+  expect(translate(strings, other), 'Exact locale match').toEqual(strings[other]);
+  expect(translate(strings, `${other}-XX`), 'Soft locale match').toEqual(strings[other]);
   expect(translate(strings, 'MISSING'), 'Default match').toEqual(strings[defLocale]);
-  expect(translate(strings, 'empty'), 'Default match when target locale value is empty string').toEqual(
+  expect(translate(strings, empty), 'Default match when target locale value is empty string').toEqual(
+    strings[defLocale]
+  );
+  expect(translate({ [defLocale]: 'Default', 'not-offered': 'Hidden' }, 'not-offered'), 'Not offered').toEqual(
     strings[defLocale]
   );
   expect(translate({}, 'foo'), 'Empty string').toEqual('');

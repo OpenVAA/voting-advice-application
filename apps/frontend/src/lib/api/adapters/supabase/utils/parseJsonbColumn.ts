@@ -1,5 +1,6 @@
-import { StoredAnswersSchema, StoredImageSchema } from '@openvaa/app-shared';
+import { createStoredAnswersSchema, StoredImageSchema } from '@openvaa/app-shared';
 import { z } from 'zod';
+import { getDefaultLocale } from '#lib/i18n/index.ts';
 import { parseAbsent, parseMalformed, parseOk, parseWithPartialPreserve } from './parseOutcome';
 import { parseStoredImage } from './storageUrl';
 import type { LocalizedString, StoredAnswers, StoredImage } from '@openvaa/app-shared';
@@ -32,6 +33,11 @@ const LOCALIZED_STRING_PARSE_FAILURE_MESSAGE = 'A stored localized string did no
  * The event name a colour parse failure is reported under. A constant, never an interpolation, under the same contract as {@link IMAGE_PARSE_FAILURE_MESSAGE}.
  */
 const COLOR_PARSE_FAILURE_MESSAGE = 'A stored colour did not match its schema.';
+
+/**
+ * The stored shape of an `answers` column. An open answer stored as plain text is read as a text in the current project's default locale.
+ */
+const StoredAnswersSchema = createStoredAnswersSchema(() => getDefaultLocale());
 
 /**
  * The stored shape of a localized string: an object holding one text for each locale.

@@ -17,6 +17,10 @@ export type AnalyticsEvent<
   time: number;
   /** The app the event belongs to, derived from the route id of the view it belongs to. */
   app: AnalyticsApp;
+  /** The id of the project the server serves. Set by the server, never taken from the browser. */
+  project: string;
+  /** The host the server served the request on. Set by the server, never taken from the browser. */
+  host: string;
   /** The visit id, present only when the event may carry it. */
   visitId?: string;
   /** The event's attributes, as its vocabulary entry admits them. */

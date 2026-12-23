@@ -466,6 +466,34 @@ const REJECTED_TWINS: Record<EventName, Array<{ why: string; input: unknown; pat
       path: 'attributes.entityType'
     }
   ],
+  support_error: [
+    { why: 'no reason', input: withoutAttribute('support_error', 'reason'), path: 'attributes.reason' },
+    {
+      why: 'a reason outside the set',
+      input: withAttributes('support_error', { reason: 'noProject' }),
+      path: 'attributes.reason'
+    },
+    {
+      why: 'the category of the request',
+      input: withAttributes('support_error', { category: 'results' }),
+      path: 'attributes.category'
+    },
+    {
+      why: "the visitor's typed message",
+      input: withAttributes('support_error', { message: 'I cannot sign in' }),
+      path: 'attributes.message'
+    },
+    {
+      why: 'the reply address',
+      input: withAttributes('support_error', { replyEmail: 'a@example.org' }),
+      path: 'attributes.replyEmail'
+    },
+    {
+      why: "a ticket's reference",
+      input: withAttributes('support_error', { reference: 'ABCD2345' }),
+      path: 'attributes.reference'
+    }
+  ],
   survey_opened: [
     {
       why: 'an attribute',
@@ -705,6 +733,10 @@ describe('SENSITIVE_EVENTS', () => {
       expect(isSensitiveEvent(name)).toBe(false);
     }
   );
+
+  it('does not hold support_error, which says only why a support request could not be filed', () => {
+    expect(isSensitiveEvent('support_error')).toBe(false);
+  });
 
   it('never holds the pageview', () => {
     expect(SENSITIVE_EVENTS.has('pageview')).toBe(false);

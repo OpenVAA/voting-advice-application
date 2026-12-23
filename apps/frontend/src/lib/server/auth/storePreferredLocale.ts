@@ -1,5 +1,5 @@
 import { log } from '@openvaa/app-shared';
-import { isOfferedLocale } from '#lib/i18n/index.ts';
+import { isPoolLocale } from '#lib/i18n/index.ts';
 import type { DataWriter, WithUserSettings } from '#lib/api/base/dataWriter.type.ts';
 
 /**
@@ -18,7 +18,7 @@ export async function storePreferredLocale(
   user: WithUserSettings,
   lang: string
 ): Promise<void> {
-  if (!isOfferedLocale(lang) || user.settings.preferredLocale === lang) return;
+  if (!isPoolLocale(lang) || user.settings.preferredLocale === lang) return;
   await dataWriter.updateUserSettings({ settings: { preferredLocale: lang } }).catch((e: Error | undefined) => {
     log.error(`Storing the preferred locale failed: ${e?.message ?? '-'}`, { err: e });
   });

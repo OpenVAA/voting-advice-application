@@ -9,6 +9,11 @@ import type { GrantClaim } from './roles';
 export type ContestantLock = ContestantEditing | 'closed';
 
 /**
+ * The host the Admin App is served on when it is not the Contestant App's own, and the project its paths name.
+ */
+export type AdminAppHost = { origin: string; project: string };
+
+/**
  * What a Contestant App page knows of an admin acting as an entity: the entity named by the route and the lock that holds for the entity's own users.
  */
 export type ActAsState = {
@@ -24,6 +29,10 @@ export type ActAsState = {
    * The lock that holds for the entity's own users, as {@link contestantLockOf} answers it.
    */
   contestantLock: ContestantLock;
+  /**
+   * Where the Admin App is served, absent when it is on this same host.
+   */
+  adminApp?: AdminAppHost;
 };
 
 /**

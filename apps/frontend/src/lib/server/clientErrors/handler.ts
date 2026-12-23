@@ -38,6 +38,8 @@ export type ClientErrorInput = {
   request: Request;
   /** The server's own origin, against which the request's origin is checked. */
   origin: string;
+  /** The request's project, named on the report's line; none for a request with no project. */
+  projectId?: string;
 };
 
 /** What the handler may use from its surroundings. */
@@ -62,12 +64,12 @@ export type ClientErrorStatus = 204 | 400 | 403 | 413 | 415 | 429;
  *
  * The steps run in order and each returns as soon as it decides: same origin, media type, size, the body, the vocabulary, the rate limit, the line, the forward.
  *
- * @param input - The request and the server's own origin.
+ * @param input - The request, the server's own origin and the request's project.
  * @param deps - The limiter, the writer, the server's build id, an optional clock and the optional forward.
  * @returns The status to answer with. It never throws for anything a client sends.
  */
 export async function handleClientError(
-  { request, origin }: ClientErrorInput,
+  { request, origin, projectId }: ClientErrorInput,
   { limiter, write, build, now = Date.now, forward }: ClientErrorDeps
 ): Promise<ClientErrorStatus> {
   const body = await readSameOriginJson(request, origin, MAX_CLIENT_ERROR_BODY_BYTES);
@@ -81,7 +83,7 @@ export async function handleClientError(
   const lines = new Array<LogRecord>();
   const dropped = limiter.takeDropped();
   if (dropped > 0) lines.push(droppedRecord(dropped, time));
-  const record = reportRecord(parsed.report, build, time);
+  const record = reportRecord(parsed.report, build, time, projectId);
   lines.push(record);
 
   let failed = 0;
@@ -111,11 +113,13 @@ export async function handleClientError(
  * @param report - A report that passed the vocabulary.
  * @param build - The server's own build id.
  * @param time - The receive time.
+ * @param projectId - The request's project, when it has one.
  */
 function reportRecord(
   { kind, routeId, build: clientBuild, status, error }: ScrubbedReport,
   build: string,
-  time: number
+  time: number,
+  projectId: string | undefined
 ): LogRecord {
   const err: NonNullable<LogRecord['err']> = { type: error.type, message: error.message ?? '' };
   if (error.frames.length > 0) err.stack = error.frames.join('\n');
@@ -131,17 +135,33 @@ function reportRecord(
       routeId,
       ...(status === undefined ? {} : { status }),
       build,
-      clientBuild
+      clientBuild,
+      ...projectAttribute(projectId)
     }
   };
 }
 
 /**
- * The line that counts the reports the rate limit refused.
+ * The line that counts the reports the rate limit refused. The count covers every project the process serves, so the line names none.
  *
  * @param dropped - How many were refused since the last such line.
  * @param time - The receive time of the report that follows it.
  */
 function droppedRecord(dropped: number, time: number): LogRecord {
-  return { level: 40, severityText: 'WARN', time, msg: CLIENT_ERROR_DROPPED_LOG_MESSAGE, attributes: { dropped } };
+  return {
+    level: 40,
+    severityText: 'WARN',
+    time,
+    msg: CLIENT_ERROR_DROPPED_LOG_MESSAGE,
+    attributes: { dropped }
+  };
+}
+
+/**
+ * The `project` attribute of a line, empty for a request with no project.
+ *
+ * @param projectId - The request's project.
+ */
+function projectAttribute(projectId: string | undefined): { project?: string } {
+  return typeof projectId === 'string' ? { project: projectId } : {};
 }

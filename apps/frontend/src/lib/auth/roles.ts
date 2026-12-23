@@ -1,6 +1,10 @@
 import { SERVED_ENTITY_TYPES } from '@openvaa/app-shared';
 import { decodeJwtPayload } from '#lib/utils/jwtPayload.ts';
+import type { GrantRole, GrantScope } from '@openvaa/app-shared';
 import type { EntityType } from '@openvaa/data';
+
+export type { GrantRole, GrantScope } from '@openvaa/app-shared';
+export { GRANT_ROLES, GRANT_SCOPES } from '@openvaa/app-shared';
 
 /**
  * Whether any of the claimed grants has one of the shapes that open an entry point.
@@ -98,28 +102,6 @@ export type GrantClaim = {
  * A `(scope, role)` pair an app-entry gate matches on, optionally narrowed to one entity type.
  */
 export type GrantShape = { scope: GrantScope; role: GrantRole; target_type?: EntityType };
-
-/**
- * The grant scopes.
- *
- * The database's `grant_scope_type` enum is the source of truth. The frontend keeps its own copy so that it does not depend on the generated database types, and `supabaseTypes.parity.test.ts`, next to the Supabase adapter, fails when the two disagree. The same holds for `GRANT_ROLES` and the entity types.
- */
-export const GRANT_SCOPES = ['global', 'account', 'project', 'entity'] as const;
-
-/**
- * A grant scope.
- */
-export type GrantScope = (typeof GRANT_SCOPES)[number];
-
-/**
- * The grant role levels, mirroring the database's `grant_role_type` enum.
- */
-export const GRANT_ROLES = ['admin', 'editor'] as const;
-
-/**
- * A grant role level.
- */
-export type GrantRole = (typeof GRANT_ROLES)[number];
 
 /**
  * Whether one entry of a decoded `grants` claim has the shape this module reads.

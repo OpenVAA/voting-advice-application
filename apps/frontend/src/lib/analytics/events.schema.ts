@@ -298,6 +298,12 @@ export const EventSchema = z.discriminatedUnion('name', [
       score: z.number().int().min(0).max(100)
     })
   }),
+  /** A support request that could not be filed. It carries no category, text, address or reference; a filed request sends no event. */
+  z.strictObject({
+    name: z.literal('support_error'),
+    ...COMMON,
+    attributes: z.strictObject({ reason: z.enum(['throttled', 'archived', 'timeout', 'failure']) })
+  }),
   z.strictObject({ name: z.literal('survey_opened'), ...COMMON, attributes: NO_ATTRIBUTES }),
   z.strictObject({ name: z.literal('video'), ...COMMON, attributes: VideoAttributesSchema })
 ]);
@@ -322,7 +328,7 @@ export const EVENT_NAMES: ReadonlyArray<EventName> = Object.freeze(
 /**
  * The events that reveal a visitor's answer or political leaning.
  *
- * An event in this set is sensitive: it says how the visitor answered, which answer they removed or skipped, which entity they looked at in the results and how well it matched them, or that they narrowed the results by filters. A deployment that collects without consent never links such an event to the visit; the pageview is never in this set. The events of signing up, signing in and logging out (`registration_modeChosen`, `emailSent_resend`, `logout_warned`) say how an account was reached or left and nothing of an opinion, so they are not in it. Nor are the contestant's own edits (`contestantAnswer_saved`, `nameChange_requested`, `notice_dismissed`), which say where an answer was stored or that a request or dismissal happened, and carry no answer, name or reason. Nor are the administrator's question export and import (`adminQuestions_exported`, `adminQuestions_imported`), which carry a file format or two counts and no question text, answer or user id.
+ * An event in this set is sensitive: it says how the visitor answered, which answer they removed or skipped, which entity they looked at in the results and how well it matched them, or that they narrowed the results by filters. A deployment that collects without consent never links such an event to the visit; the pageview is never in this set. The events of signing up, signing in and logging out (`registration_modeChosen`, `emailSent_resend`, `logout_warned`) say how an account was reached or left and nothing of an opinion, so they are not in it. Nor are the contestant's own edits (`contestantAnswer_saved`, `nameChange_requested`, `notice_dismissed`), which say where an answer was stored or that a request or dismissal happened, and carry no answer, name or reason. Nor are the administrator's question export and import (`adminQuestions_exported`, `adminQuestions_imported`), which carry a file format or two counts and no question text, answer or user id. Nor is the support form's `support_error`, which says only why a request could not be filed and carries no category, text, address or reference.
  */
 export const SENSITIVE_EVENTS: ReadonlySet<EventName> = new Set<EventName>([
   'answer',

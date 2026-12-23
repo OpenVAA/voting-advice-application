@@ -1,7 +1,7 @@
 /**
- * The project-dependent i18n state: the project's default locale and its translation overrides.
+ * The project-dependent i18n state: the project's default locale, its offered locales and its translation overrides.
  *
- * On a server one process can serve many requests, and later many projects, at once, so the state belongs to the request: the server installs an `AsyncLocalStorage` with {@link overwriteServerI18nScopeStorage}, the hooks run each request inside its own scope, and every read and write below reaches that request's scope. Outside a request a server has no scope: reads answer the static fallbacks and writes are dropped.
+ * On a server one process can serve many requests, of many projects, at once, so the state belongs to the request: the server installs an `AsyncLocalStorage` with {@link overwriteServerI18nScopeStorage}, the hooks run each request inside its own scope, and every read and write below reaches that request's scope. Outside a request a server has no scope: reads answer the static fallbacks and writes are dropped.
  *
  * A runtime without a server storage, the browser, serves one project per tab and keeps one scope in this module, which each root layout load replaces.
  */
@@ -10,6 +10,8 @@
 export interface I18nScope {
   /** The project's default locale, or `undefined` for the static fallback. */
   defaultLocale?: string;
+  /** The project's offered locales, drawn from the pool, or `undefined` for every locale of the pool. */
+  locales?: ReadonlyArray<string>;
   /** The translation overrides by locale, each a map of flat dot-notation key to ICU template. */
   overrides: Record<string, Record<string, string>>;
 }

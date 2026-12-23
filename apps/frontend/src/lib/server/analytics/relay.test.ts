@@ -17,17 +17,32 @@ import {
 import { SAMPLE_ID, SAMPLE_OTHER_ID, VALID_EVENTS } from '#lib/analytics/events.fixtures.ts';
 import { isSensitiveEvent } from '#lib/analytics/events.schema.ts';
 import { uuidv7 } from '#lib/analytics/uuidv7.ts';
+import { createDataProvider } from '#lib/api/dataProvider.ts';
 import { ROUTE } from '#lib/routes/route.ts';
+import { createLogProvider } from './providers/log';
+import { createPostHogProvider } from './providers/posthog';
 import { createQueue } from './queue';
 import { relay } from './relay';
 import type { AnalyticsEvent } from '#lib/analytics/analyticsEvent.type.ts';
+import type { ProjectAnalyticsSettings } from '#lib/analytics/effectiveProjection.ts';
 import type { EventName } from '#lib/analytics/events.schema.ts';
 import type { AnalyticsConfig } from './config';
 import type { AnalyticsProvider } from './providers';
 import type { RelayDeps, RelayInput, RelayStatus } from './relay';
+import type { EventStamp } from './stamp';
+
+vi.mock('#lib/utils/publicEnv.ts', () => ({
+  env: {
+    PUBLIC_SUPABASE_URL: 'http://localhost:54321',
+    PUBLIC_SUPABASE_PUBLISHABLE_KEY: 'test-publishable-key'
+  }
+}));
 
 /** The server's own origin, as the route passes it in. */
 const ORIGIN = 'https://vaa.example.org';
+
+/** The project and host the route's caller hands the relay in every case that does not give its own. */
+const STAMP: EventStamp = { project: '00000000-0000-0000-0000-0000000000c1', host: 'vaa.example.org' };
 
 /** The relay's clock in every case. */
 const NOW = 1_792_400_000_000;
@@ -45,6 +60,11 @@ const LOG_CONFIG: AnalyticsConfig = {
   visitIdMode: 'memory',
   flushIntervalMs: 2000
 };
+
+/** The project settings of every case that does not give its own: a project that stores no analytics setting. */
+async function nothingStored(): Promise<ProjectAnalyticsSettings | undefined> {
+  return {};
+}
 
 /** A value placed in a rejected event, so that its absence from the log can be checked. */
 const REJECTED_MARKER = 'zz9plural-rejected-value';
@@ -103,8 +123,9 @@ function batch(events: Array<unknown>, routeId: string = VOTER_ROUTE): Record<st
  *
  * @param body - A value sent as JSON, or a string sent as it is.
  * @param headers - Headers added to, or removed from, the defaults.
+ * @param origin - The origin the request is posted to.
  */
-function post(body: unknown, headers: Record<string, string | undefined> = {}): Request {
+function post(body: unknown, headers: Record<string, string | undefined> = {}, origin: string = ORIGIN): Request {
   const merged = new Headers();
   const all: Record<string, string | undefined> = {
     'content-type': 'application/json',
@@ -112,7 +133,7 @@ function post(body: unknown, headers: Record<string, string | undefined> = {}): 
     ...headers
   };
   for (const [name, value] of Object.entries(all)) if (value !== undefined) merged.set(name, value);
-  return new Request(`${ORIGIN}${RELAY_PATH}`, {
+  return new Request(`${origin}${RELAY_PATH}`, {
     method: 'POST',
     headers: merged,
     body: typeof body === 'string' ? body : JSON.stringify(body)
@@ -139,13 +160,22 @@ type Relay = (input: RelayInput, deps: RelayDeps) => Promise<RelayStatus>;
  * @param request - The request.
  * @param config - The configuration; provider `log` in the default modes unless given.
  * @param run - The relay or a variant of it.
+ * @param stamp - The project and host handed to the relay.
+ * @param settingsFor - The project's stored analytics settings; nothing stored unless given.
  */
-async function call(request: Request, config: AnalyticsConfig = LOG_CONFIG, run: Relay = relay): Promise<Outcome> {
+async function call(
+  request: Request,
+  config: AnalyticsConfig = LOG_CONFIG,
+  run: Relay = relay,
+  stamp: EventStamp = STAMP,
+  settingsFor: RelayDeps['settingsFor'] = nothingStored
+): Promise<Outcome> {
   const calls: Array<Array<AnalyticsEvent>> = [];
   const status = await run(
-    { request, origin: ORIGIN },
+    { request, origin: ORIGIN, stamp },
     {
       config,
+      settingsFor,
       now: () => NOW,
       enqueue: (events) => {
         calls.push([...events]);
@@ -218,9 +248,10 @@ async function answersBeforeProviderResolves(makeRelay: (provider: AnalyticsProv
   const provider: AnalyticsProvider = { name: 'log', capture: vi.fn(() => held.promise) };
   const queue = createQueue({ provider, flushIntervalMs: 60_000 });
   const answered = makeRelay(provider)(
-    { request: validRequest(), origin: ORIGIN },
+    { request: validRequest(), origin: ORIGIN, stamp: STAMP },
     {
       config: LOG_CONFIG,
+      settingsFor: nothingStored,
       now: () => NOW,
       enqueue: (events) => {
         const kept = queue.enqueue(events);
@@ -258,8 +289,8 @@ describe('relay: provider none', () => {
     ) as unknown as Request;
     const enqueue = vi.fn(() => 0);
     const status = await relay(
-      { request: untouchable, origin: ORIGIN },
-      { config: { ...LOG_CONFIG, provider: 'none' }, enqueue, now: () => NOW }
+      { request: untouchable, origin: ORIGIN, stamp: STAMP },
+      { config: { ...LOG_CONFIG, provider: 'none' }, settingsFor: nothingStored, enqueue, now: () => NOW }
     );
     expect(status).toBe(204);
     expect(enqueue).not.toHaveBeenCalled();
@@ -286,6 +317,323 @@ describe('relay: provider none', () => {
   it('keeps nothing with provider none; control: the same request with provider log is kept', async () => {
     expect(await reachesQueue(validRequest(), { ...LOG_CONFIG, provider: 'none' })).toBe(false);
     expect(await reachesQueue(validRequest(), LOG_CONFIG)).toBe(true);
+  });
+});
+
+describe("relay: the project's analytics switch", () => {
+  /** The members of a `Request` that read its body. */
+  const BODY_MEMBERS = ['body', 'text', 'arrayBuffer', 'json', 'blob', 'formData', 'bytes', 'clone'];
+
+  /**
+   * A valid request wrapped so that every member read of it is recorded, and reading its body throws.
+   *
+   * @returns The wrapped request and the names of the members read of it.
+   */
+  function watchedRequest(): { request: Request; read: Array<string> } {
+    const real = validRequest();
+    const read = new Array<string>();
+    const request = new Proxy(real, {
+      get(target, name) {
+        read.push(String(name));
+        if (BODY_MEMBERS.includes(String(name))) throw new Error('the body was read');
+        const value: unknown = Reflect.get(target, name, target);
+        return typeof value === 'function' ? value.bind(target) : value;
+      }
+    });
+    return { request, read };
+  }
+
+  /**
+   * Answer the given settings for every project.
+   *
+   * @param settings - The project's stored analytics settings, or `undefined` when none was ever read.
+   */
+  function storing(settings: ProjectAnalyticsSettings | undefined): RelayDeps['settingsFor'] {
+    return async () => settings;
+  }
+
+  /** The fields of a queued event the switch and the modes decide, with the pageview's attributes. */
+  function summary(queued: Array<AnalyticsEvent>): Array<Record<string, unknown>> {
+    return queued.map(({ name, time, app, project, host, visitId, attributes }) => ({
+      name,
+      time,
+      app,
+      project,
+      host,
+      visitId,
+      attributes
+    }));
+  }
+
+  it('queues the pageview and the event with the switch on, and nothing with it off, answering 204 both times', async () => {
+    function request(): Request {
+      return post(batch([VALID_EVENTS.pageview, withVisitId(VALID_EVENTS.menu_open)]));
+    }
+    const on = await call(request(), LOG_CONFIG, relay, STAMP, storing({ enabled: true }));
+    expect(on.status).toBe(204);
+    expect(on.queued.map(({ name }) => name)).toEqual(['pageview', 'menu_open']);
+
+    const off = await call(request(), LOG_CONFIG, relay, STAMP, storing({ enabled: false }));
+    expect(off.status).toBe(204);
+    expect(off.calls).toEqual([]);
+  });
+
+  it('with the switch off, answers 204 and reads only the headers of the request, never its body', async () => {
+    const { request, read } = watchedRequest();
+    const enqueue = vi.fn(() => 0);
+    const status = await relay(
+      { request, origin: ORIGIN, stamp: STAMP },
+      { config: LOG_CONFIG, settingsFor: storing({ enabled: false }), enqueue, now: () => NOW }
+    );
+    expect(status).toBe(204);
+    expect(enqueue).not.toHaveBeenCalled();
+    expect(read).toEqual(['headers']);
+  });
+
+  it('answers 403 to a cross-origin request whatever the project stores, without asking for its settings', async () => {
+    const settingsFor = vi.fn(storing({ enabled: false }));
+    const { status, calls } = await call(
+      validRequest({ 'sec-fetch-site': 'cross-site', origin: 'https://evil.example' }),
+      LOG_CONFIG,
+      relay,
+      STAMP,
+      settingsFor
+    );
+    expect(status).toBe(403);
+    expect(calls).toEqual([]);
+    expect(settingsFor).not.toHaveBeenCalled();
+  });
+
+  it('answers a request that carries Sec-GPC without asking for the project settings', async () => {
+    const settingsFor = vi.fn(storing({ enabled: true }));
+    const { status, calls } = await call(validRequest({ 'sec-gpc': '1' }), LOG_CONFIG, relay, STAMP, settingsFor);
+    expect(status).toBe(204);
+    expect(calls).toEqual([]);
+    expect(settingsFor).not.toHaveBeenCalled();
+  });
+
+  it('control: the same watched request with the switch on is read and queued', async () => {
+    const { request, read } = watchedRequest();
+    const enqueue = vi.fn(() => 0);
+    await relay(
+      { request, origin: ORIGIN, stamp: STAMP },
+      { config: LOG_CONFIG, settingsFor: storing({ enabled: true }), enqueue, now: () => NOW }
+    ).catch(() => undefined);
+    expect(read).toContain('headers');
+    expect(read.some((name) => BODY_MEMBERS.includes(name))).toBe(true);
+  });
+
+  it('treats a project whose settings were never read as off: 204, nothing queued, nothing but the headers read', async () => {
+    const { request, read } = watchedRequest();
+    const enqueue = vi.fn(() => 0);
+    const status = await relay(
+      { request, origin: ORIGIN, stamp: STAMP },
+      { config: LOG_CONFIG, settingsFor: storing(undefined), enqueue, now: () => NOW }
+    );
+    expect(status).toBe(204);
+    expect(enqueue).not.toHaveBeenCalled();
+    expect(read).toEqual(['headers']);
+  });
+
+  it('drops a request with no project with 204, reading neither its settings nor its body', async () => {
+    const { request, read } = watchedRequest();
+    const enqueue = vi.fn(() => 0);
+    const settingsFor = vi.fn(storing({ enabled: true }));
+    const status = await relay(
+      { request, origin: ORIGIN, stamp: undefined },
+      { config: LOG_CONFIG, settingsFor, enqueue, now: () => NOW }
+    );
+    expect(status).toBe(204);
+    expect(settingsFor).not.toHaveBeenCalled();
+    expect(enqueue).not.toHaveBeenCalled();
+    expect(read).toEqual(['headers']);
+  });
+
+  it('runs the Sec-GPC and same-origin checks before the project check', async () => {
+    const settingsFor = vi.fn(storing({ enabled: true }));
+    const deps: RelayDeps = { config: LOG_CONFIG, settingsFor, enqueue: vi.fn(() => 0), now: () => NOW };
+    const crossOrigin = validRequest({ 'sec-fetch-site': 'cross-site', origin: 'https://evil.example' });
+    expect(await relay({ request: crossOrigin, origin: ORIGIN, stamp: undefined }, deps)).toBe(403);
+    const gpc = validRequest({ 'sec-gpc': '1' });
+    expect(await relay({ request: gpc, origin: ORIGIN, stamp: undefined }, deps)).toBe(204);
+    expect(settingsFor).not.toHaveBeenCalled();
+  });
+
+  it('stamps the events of two requests of two projects each with its own project', async () => {
+    const a = await call(validRequest(), LOG_CONFIG, relay, {
+      project: '00000000-0000-0000-0000-00000000000a',
+      host: STAMP.host
+    });
+    const b = await call(validRequest(), LOG_CONFIG, relay, {
+      project: '00000000-0000-0000-0000-00000000000b',
+      host: STAMP.host
+    });
+    expect(new Set(a.queued.map(({ project }) => project))).toEqual(new Set(['00000000-0000-0000-0000-00000000000a']));
+    expect(new Set(b.queued.map(({ project }) => project))).toEqual(new Set(['00000000-0000-0000-0000-00000000000b']));
+  });
+
+  describe("the request's own host", () => {
+    const TENANT = 'https://t1.vaalit.example';
+
+    /**
+     * Relay a request that names its origin only by the `Origin` header, to a server serving the first tenant's host.
+     * @param requestOrigin - The `Origin` header the browser sends.
+     * @returns The status and whether the project's settings were asked for.
+     */
+    async function fromOrigin(requestOrigin: string): Promise<{ status: RelayStatus; asked: boolean }> {
+      const settingsFor = vi.fn(storing({ enabled: true }));
+      const request = post(
+        batch([VALID_EVENTS.pageview]),
+        { 'sec-fetch-site': undefined, origin: requestOrigin },
+        TENANT
+      );
+      const status = await relay(
+        { request, origin: TENANT, stamp: { project: 'P', host: 't1.vaalit.example' } },
+        { config: LOG_CONFIG, settingsFor, enqueue: vi.fn(() => 0), now: () => NOW }
+      );
+      return { status, asked: settingsFor.mock.calls.length > 0 };
+    }
+
+    it('accepts a request from its own host', async () => {
+      expect(await fromOrigin(TENANT)).toEqual({ status: 204, asked: true });
+    });
+
+    it.each(['https://t2.vaalit.example', 'http://localhost:5173'])('refuses a request from %s', async (origin) => {
+      expect(await fromOrigin(origin)).toEqual({ status: 403, asked: false });
+    });
+  });
+
+  it('asks for the settings of the project it was handed, and asks nothing when the provider is none', async () => {
+    const settingsFor = vi.fn<RelayDeps['settingsFor']>(async () => ({}));
+    await call(validRequest(), LOG_CONFIG, relay, STAMP, settingsFor);
+    expect(settingsFor.mock.calls).toEqual([[STAMP.project]]);
+
+    settingsFor.mockClear();
+    await call(validRequest(), { ...LOG_CONFIG, provider: 'none' }, relay, STAMP, settingsFor);
+    expect(settingsFor).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['nothing', {}],
+    ['only the tracking switch', { trackEvents: false }]
+  ])('a project storing %s is relayed exactly as the deployment default', async (_, settings) => {
+    const { queued } = await call(validRequest(), LOG_CONFIG, relay, STAMP, storing(settings));
+    expect(summary(queued)).toEqual([
+      {
+        name: 'pageview',
+        time: NOW - VALID_EVENTS.pageview.ago,
+        app: 'voter',
+        ...STAMP,
+        visitId: undefined,
+        attributes: queued[0].attributes
+      },
+      {
+        name: 'answer',
+        time: NOW - VALID_EVENTS.answer.ago,
+        app: 'voter',
+        ...STAMP,
+        visitId: VISIT_ID,
+        attributes: { ...VALID_EVENTS.answer.attributes }
+      },
+      {
+        name: 'menu_open',
+        time: NOW - VALID_EVENTS.menu_open.ago,
+        app: 'voter',
+        ...STAMP,
+        visitId: VISIT_ID,
+        attributes: { ...VALID_EVENTS.menu_open.attributes }
+      }
+    ]);
+    const deploymentDefault = await call(validRequest());
+    expect(queued).toEqual(deploymentDefault.queued);
+  });
+
+  describe('as the provider reads the stored settings', () => {
+    /**
+     * The project's settings as the server's memo reads them: through the data provider, from what `get_public_app_settings` answers.
+     *
+     * @param analytics - The `analytics` member the function answers.
+     */
+    function answering(analytics: Record<string, unknown>): RelayDeps['settingsFor'] {
+      const client = { rpc: vi.fn(async () => ({ data: { analytics }, error: null })) };
+      const provider = createDataProvider({
+        fetch: vi.fn(),
+        // reason: the provider's settings read calls `rpc` alone, so a client with only that member stands in for the whole one.
+        client: client as unknown as Extract<Parameters<typeof createDataProvider>[0], { client: unknown }>['client'],
+        projectId: '00000000-0000-0000-0000-000000000001',
+        locale: 'en',
+        defaultLocale: 'en'
+      });
+      return async () => (await provider.getPublicAnalyticsSettings()).settings;
+    }
+
+    it.each([
+      [
+        'a mode answered "invalid" beside it',
+        { trackEvents: true, enabled: false, consentMode: 'invalid', visitIdMode: null }
+      ],
+      [
+        'the switch itself answered "invalid"',
+        { trackEvents: true, enabled: 'invalid', consentMode: null, visitIdMode: null }
+      ]
+    ])('keeps nothing for a project whose stored switch is off, with %s', async (_label, analytics) => {
+      const { status, calls } = await call(validRequest(), LOG_CONFIG, relay, STAMP, answering(analytics));
+
+      expect(status).toBe(204);
+      expect(calls).toEqual([]);
+    });
+
+    it('keeps the events of a project whose stored switch is on, with a mode answered "invalid" beside it (control)', async () => {
+      const { queued } = await call(
+        validRequest(),
+        LOG_CONFIG,
+        relay,
+        STAMP,
+        answering({ trackEvents: true, enabled: true, consentMode: 'invalid', visitIdMode: null })
+      );
+
+      expect(queued.map(({ name }) => name)).toEqual(['pageview', 'answer', 'menu_open']);
+    });
+  });
+
+  describe('the modes', () => {
+    /** The visit id each queued event kept, by name. */
+    async function visitIds(
+      config: AnalyticsConfig,
+      settings: ProjectAnalyticsSettings
+    ): Promise<Record<string, string | undefined>> {
+      const request = post(batch([withVisitId(VALID_EVENTS.answer), withVisitId(VALID_EVENTS.menu_open)]));
+      const { queued } = await call(request, config, relay, STAMP, storing(settings));
+      expect(queued).toHaveLength(2);
+      return Object.fromEntries(queued.map(({ name, visitId }) => [name, visitId]));
+    }
+
+    it('memory and gated, nothing stored: both events keep the visit id', async () => {
+      expect(await visitIds(LOG_CONFIG, {})).toEqual({ answer: VISIT_ID, menu_open: VISIT_ID });
+    });
+
+    it("the project's visit-id mode none removes the visit id from every event", async () => {
+      expect(await visitIds(LOG_CONFIG, { visitIdMode: 'none' })).toEqual({
+        answer: undefined,
+        menu_open: undefined
+      });
+    });
+
+    it("the project's consent mode free removes the visit id from the sensitive event only", async () => {
+      expect(isSensitiveEvent('answer')).toBe(true);
+      expect(isSensitiveEvent('menu_open')).toBe(false);
+      expect(await visitIds(LOG_CONFIG, { consentMode: 'free' })).toEqual({
+        answer: undefined,
+        menu_open: VISIT_ID
+      });
+    });
+
+    it("the project's visit-id mode memory keeps the visit id where the deployment's is none", async () => {
+      expect(await visitIds({ ...LOG_CONFIG, visitIdMode: 'none' }, { visitIdMode: 'memory' })).toEqual({
+        answer: VISIT_ID,
+        menu_open: VISIT_ID
+      });
+    });
   });
 });
 
@@ -330,15 +678,32 @@ describe('relay: the body', () => {
 });
 
 describe('relay: the events it builds', () => {
-  it('answers 204 and calls enqueue once, stamping each event with the clock minus its age and the app of the route', async () => {
+  it('answers 204 and calls enqueue once, stamping each event with the clock minus its age, the app of the route and the project and host it was handed', async () => {
     const { status, calls, queued } = await call(validRequest());
     expect(status).toBe(204);
     expect(calls).toHaveLength(1);
-    expect(queued.map(({ name, time, app }) => ({ name, time, app }))).toEqual([
-      { name: 'pageview', time: NOW - VALID_EVENTS.pageview.ago, app: 'voter' },
-      { name: 'answer', time: NOW - VALID_EVENTS.answer.ago, app: 'voter' },
-      { name: 'menu_open', time: NOW - VALID_EVENTS.menu_open.ago, app: 'voter' }
+    expect(queued.map(({ name, time, app, project, host }) => ({ name, time, app, project, host }))).toEqual([
+      { name: 'pageview', time: NOW - VALID_EVENTS.pageview.ago, app: 'voter', ...STAMP },
+      { name: 'answer', time: NOW - VALID_EVENTS.answer.ago, app: 'voter', ...STAMP },
+      { name: 'menu_open', time: NOW - VALID_EVENTS.menu_open.ago, app: 'voter', ...STAMP }
     ]);
+  });
+
+  it('gives every event of the vocabulary the project and host it was handed', async () => {
+    const samples = Object.values(VALID_EVENTS).map((event) => ('visitId' in event ? withVisitId(event) : event));
+    const { queued } = await call(post(batch(samples)));
+    expect(queued.map(({ name }) => name)).toEqual(samples.map(({ name }) => name));
+    for (const { project, host } of queued) expect({ project, host }).toEqual(STAMP);
+  });
+
+  it('gives the events of each call the project and host of that call', async () => {
+    const other: EventStamp = { project: '00000000-0000-0000-0000-0000000000c2', host: 'other.example.org' };
+    const first = await call(validRequest());
+    const second = await call(validRequest(), LOG_CONFIG, relay, other);
+    expect(first.queued.length).toBeGreaterThan(0);
+    expect(second.queued).toHaveLength(first.queued.length);
+    for (const { project, host } of first.queued) expect({ project, host }).toEqual(STAMP);
+    for (const { project, host } of second.queued) expect({ project, host }).toEqual(other);
   });
 
   it('derives the app from the envelope route id', async () => {
@@ -505,6 +870,216 @@ describe('relay: nothing of the request but the validated events crosses', () =>
   it('control: a relay that copies the user agent is reported by the same detector', async () => {
     const { queued } = await call(plantedRequest(), LOG_CONFIG, leakyRelay);
     expect(plantedValuesIn(`${JSON.stringify(queued)}\n${loggedText()}`)).toContain(PLANTED_HEADERS['user-agent']);
+  });
+});
+
+describe('relay: the stamp across requests that share one batch', () => {
+  /** Two projects, each served on its own origin. */
+  const PROJECT_A = { project: '00000000-0000-0000-0000-00000000000a', origin: 'https://a.vaa.example.org' };
+  const PROJECT_B = { project: '00000000-0000-0000-0000-00000000000b', origin: 'https://b.vaa.example.org' };
+
+  /** The requests of one run, interleaved so that a batch-wide value cannot match every item. */
+  const REQUESTS = [PROJECT_A, PROJECT_B, PROJECT_A];
+
+  /** The events each request carries: a pageview and one other event. */
+  const EVENTS_PER_REQUEST = [VALID_EVENTS.pageview, withVisitId(VALID_EVENTS.menu_open)];
+
+  /** The project and host a destination received for one event. */
+  type Received = { project: unknown; host: unknown };
+
+  /** The stamp of each event of the run, in the order the requests were made. */
+  const OWN_STAMPS: Array<Received> = REQUESTS.flatMap(({ project, origin }) =>
+    EVENTS_PER_REQUEST.map(() => ({ project, host: new URL(origin).host }))
+  );
+
+  /** A provider with a recording output, and what that output received for each event. */
+  type Destination = { provider: AnalyticsProvider; received: () => Array<Received> };
+
+  /**
+   * Read the stamp out of what a provider wrote for one event.
+   *
+   * @param written - The properties of a PostHog item or the attributes of a log record.
+   */
+  function stampOf(written: Record<string, unknown>): Received {
+    return { project: written['openvaa.project'], host: written['openvaa.host'] };
+  }
+
+  /** The PostHog provider in front of a recording `fetch`. Its output must be one request, so the events shared a batch. */
+  function postHogDestination(): Destination {
+    const fetch = vi.fn<typeof globalThis.fetch>(async () => new Response(null, { status: 200 }));
+    let ids = 0;
+    const provider = createPostHogProvider({
+      host: 'https://posthog.example',
+      key: 'phc_test',
+      fetch,
+      randomId: () => `random-${++ids}`
+    });
+    return {
+      provider,
+      received: () => {
+        expect(fetch).toHaveBeenCalledTimes(1);
+        const body: { batch: Array<{ properties: Record<string, unknown> }> } = JSON.parse(
+          String(fetch.mock.calls[0][1]?.body)
+        );
+        return body.batch.map(({ properties }) => stampOf(properties));
+      }
+    };
+  }
+
+  /** The log provider in front of a recording `write`. */
+  function logDestination(): Destination {
+    const write = vi.fn<(line: string) => void>();
+    return {
+      provider: createLogProvider({ write }),
+      received: () =>
+        write.mock.calls.map(([line]) =>
+          stampOf((JSON.parse(line) as { attributes: Record<string, unknown> }).attributes)
+        )
+    };
+  }
+
+  /**
+   * The two-project detector: run a relay for each request in turn, each with its own project and origin, flush the one queue once, and report what the destination received for each event.
+   *
+   * @param run - The relay or a variant of it.
+   * @param destination - The provider the queue flushes to, and its recorded output.
+   * @param wrap - Wraps the provider in a variant of it.
+   * @returns The project and host received for each event, in order.
+   */
+  async function stampsReceived(
+    run: Relay,
+    { provider, received }: Destination,
+    wrap: (provider: AnalyticsProvider) => AnalyticsProvider = (inner) => inner
+  ): Promise<Array<Received>> {
+    const capture = vi.spyOn(provider, 'capture');
+    const queue = createQueue({ provider: wrap(provider), flushIntervalMs: 60_000 });
+    for (const { project, origin } of REQUESTS) {
+      const request = post(batch(EVENTS_PER_REQUEST), { 'sec-fetch-site': undefined, origin }, origin);
+      const status = await run(
+        { request, origin, stamp: { project, host: new URL(origin).host } },
+        { config: LOG_CONFIG, settingsFor: nothingStored, now: () => NOW, enqueue: queue.enqueue }
+      );
+      expect(status).toBe(204);
+    }
+    await queue.flush();
+    queue.stop();
+    expect(capture).toHaveBeenCalledTimes(1);
+    return received();
+  }
+
+  /**
+   * A relay that queues its events with the project and host blanked.
+   *
+   * @param input - The relay's input.
+   * @param deps - The relay's dependencies.
+   */
+  function unstampedRelay(input: RelayInput, deps: RelayDeps): Promise<RelayStatus> {
+    return relay(input, {
+      ...deps,
+      enqueue: (events) => deps.enqueue(events.map((event) => ({ ...event, project: '', host: '' })))
+    });
+  }
+
+  /**
+   * A provider that writes the project and host of the last event of a batch on every event of it.
+   *
+   * @param provider - The provider it hands the batch to.
+   */
+  function stampingPerBatch(provider: AnalyticsProvider): AnalyticsProvider {
+    return {
+      name: provider.name,
+      capture: (events) => {
+        const { project, host } = events[events.length - 1];
+        return provider.capture(events.map((event) => ({ ...event, project, host })));
+      }
+    };
+  }
+
+  describe.each([
+    ['the PostHog provider', postHogDestination],
+    ['the log provider', logDestination]
+  ])('through %s', (_, destination) => {
+    it('every event arrives with the project and host of its own request', async () => {
+      expect(await stampsReceived(relay, destination())).toEqual(OWN_STAMPS);
+    });
+
+    it('control: a relay that queues events without the stamp is reported by the same detector', async () => {
+      expect(await stampsReceived(unstampedRelay, destination())).toEqual(
+        OWN_STAMPS.map(() => ({ project: '', host: '' }))
+      );
+    });
+
+    it('control: a provider that stamps a batch with one value is reported by the same detector', async () => {
+      const [last] = OWN_STAMPS.slice(-1);
+      expect(new Set(OWN_STAMPS.map(({ project }) => project)).size).toBeGreaterThan(1);
+      expect(await stampsReceived(relay, destination(), stampingPerBatch)).toEqual(OWN_STAMPS.map(() => last));
+    });
+  });
+});
+
+describe('relay: a project or host the browser sends', () => {
+  /** Values a browser could send under the names of the stamp. */
+  const FORGED = { 'openvaa.project': 'zz9plural-forged-project', 'openvaa.host': 'zz9plural-forged-host' };
+
+  /**
+   * The forged-value detector: post one valid event and one whose attributes carry the forged values, and report where those values went.
+   *
+   * @param run - The relay or a variant of it.
+   * @returns The status, the queued events, and the forged values found in the queued events or in any logger or console call.
+   */
+  async function forgedValueOutcome(
+    run: Relay
+  ): Promise<Pick<Outcome, 'status' | 'queued'> & { found: Array<string> }> {
+    const valid = withVisitId(VALID_EVENTS.menu_open);
+    const forged = { ...valid, attributes: { ...valid.attributes, ...FORGED } };
+    const { status, queued } = await call(post(batch([valid, forged])), LOG_CONFIG, run);
+    const text = `${JSON.stringify(queued)}\n${loggedText()}`;
+    return { status, queued, found: Object.values(FORGED).filter((value) => text.includes(value)) };
+  }
+
+  /**
+   * A relay that queues every event with the forged values as its project and host.
+   *
+   * @param input - The relay's input.
+   * @param deps - The relay's dependencies.
+   */
+  function forgingRelay(input: RelayInput, deps: RelayDeps): Promise<RelayStatus> {
+    return relay(input, {
+      ...deps,
+      enqueue: (events) =>
+        deps.enqueue(
+          events.map((event) => ({ ...event, project: FORGED['openvaa.project'], host: FORGED['openvaa.host'] }))
+        )
+    });
+  }
+
+  it('drops the event that carries them as attributes and queues the valid one with the stamp it was handed', async () => {
+    const { status, queued, found } = await forgedValueOutcome(relay);
+    expect(status).toBe(204);
+    expect(queued.map(({ name, project, host }) => ({ name, project, host }))).toEqual([
+      { name: 'menu_open', ...STAMP }
+    ]);
+    expect(found).toEqual([]);
+  });
+
+  it('control: a relay that stamps events with the forged values is reported by the same detector', async () => {
+    const { found } = await forgedValueOutcome(forgingRelay);
+    expect(found).toEqual(Object.values(FORGED));
+  });
+
+  it.each(Object.entries(FORGED))(
+    'answers 400 and queues nothing for an envelope with the member %s',
+    async (name, value) => {
+      const { status, calls } = await call(post({ ...batch([VALID_EVENTS.pageview]), [name]: value }));
+      expect(status).toBe(400);
+      expect(calls).toEqual([]);
+    }
+  );
+
+  it('control: the same envelope without such a member is queued', async () => {
+    const { status, queued } = await call(post(batch([VALID_EVENTS.pageview])));
+    expect(status).toBe(204);
+    expect(queued.map(({ name }) => name)).toEqual(['pageview']);
   });
 });
 

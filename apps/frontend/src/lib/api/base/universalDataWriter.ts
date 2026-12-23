@@ -4,10 +4,10 @@ import { UniversalAdapter } from './universalAdapter';
 import { UNIVERSAL_API_ROUTES } from './universalApiRoutes';
 import type { EntityNotices } from '@openvaa/app-shared';
 import type { GrantClaim } from '#lib/auth/roles.ts';
-import type { JobInfo } from '#lib/server/admin/jobs/jobInfo.type.ts';
 import type { IdentityProviderRegistrationResult } from '#lib/server/contestant/identityProviderRegistration.ts';
 import type { DataApiActionResult } from './actionResult.type';
 import type {
+  AbortAllJobsOptions,
   AbortJobOptions,
   AddressConfirmationResult,
   BasicUserData,
@@ -15,12 +15,9 @@ import type {
   DismissNoticeResult,
   DWReturnType,
   EntityUserData,
-  GetActiveJobsOptions,
   GetEntityUserDataOptions,
-  GetJobProgressOptions,
   GetNominationParentOptionsOptions,
   GetNoticesOptions,
-  GetPastJobsOptions,
   GetUserEntitiesOptions,
   InvitationClaimResult,
   InvitationCodeStatus,
@@ -89,6 +86,10 @@ export abstract class UniversalDataWriter extends UniversalAdapter implements Da
 
   claimInvitations(): DWReturnType<InvitationClaimResult> {
     return this._claimInvitations();
+  }
+
+  claimAdminInvitations(): DWReturnType<InvitationClaimResult> {
+    return this._claimAdminInvitations();
   }
 
   login(opts: { username: string; password: string }): DWReturnType<DataApiActionResult> {
@@ -213,28 +214,14 @@ export abstract class UniversalDataWriter extends UniversalAdapter implements Da
   // Universal job management methods for the Admin App
   /////////////////////////////////////////////////////////////////////
 
-  async getActiveJobs(opts: GetActiveJobsOptions): Promise<Array<JobInfo>> {
-    const params = buildGetJobParams(opts);
-
-    return (await this.get({ url: UNIVERSAL_API_ROUTES.jobsActive, params })) as Array<JobInfo>;
+  async abortJob({ jobId, project }: AbortJobOptions): Promise<DataApiActionResult> {
+    return (await this.post({
+      url: resolve(UNIVERSAL_API_ROUTES.jobAbort, { jobId, project })
+    })) as DataApiActionResult;
   }
 
-  async getPastJobs(opts: GetPastJobsOptions): Promise<Array<JobInfo>> {
-    const params = buildGetJobParams(opts);
-
-    return (await this.get({ url: UNIVERSAL_API_ROUTES.jobsPast, params })) as Array<JobInfo>;
-  }
-
-  async getJobProgress({ jobId }: GetJobProgressOptions): Promise<JobInfo> {
-    return (await this.get({ url: resolve(UNIVERSAL_API_ROUTES.jobProgress, { jobId }) })) as JobInfo;
-  }
-
-  async abortJob({ jobId }: AbortJobOptions): Promise<DataApiActionResult> {
-    return (await this.post({ url: resolve(UNIVERSAL_API_ROUTES.jobAbort, { jobId }) })) as DataApiActionResult;
-  }
-
-  async abortAllJobs(): Promise<DataApiActionResult> {
-    return (await this.post({ url: UNIVERSAL_API_ROUTES.jobAbortAll })) as DataApiActionResult;
+  async abortAllJobs({ project }: AbortAllJobsOptions = {}): Promise<DataApiActionResult> {
+    return (await this.post({ url: resolve(UNIVERSAL_API_ROUTES.jobAbortAll, { project }) })) as DataApiActionResult;
   }
 
   /////////////////////////////////////////////////////////////////////
@@ -252,6 +239,7 @@ export abstract class UniversalDataWriter extends UniversalAdapter implements Da
     password: string;
   }): DWReturnType<DataApiActionResult>;
   protected abstract _claimInvitations(): DWReturnType<InvitationClaimResult>;
+  protected abstract _claimAdminInvitations(): DWReturnType<InvitationClaimResult>;
   protected abstract _login(opts: { username: string; password: string }): DWReturnType<DataApiActionResult>;
   protected abstract _logout(): DWReturnType<DataApiActionResult>;
   protected abstract _getBasicUserData(): DWReturnType<BasicUserData>;
@@ -277,24 +265,4 @@ export abstract class UniversalDataWriter extends UniversalAdapter implements Da
   protected abstract _requestNameChange(opts: RequestNameChangeOptions): DWReturnType<RequestNameChangeResult>;
   protected abstract _getNotices(opts: GetNoticesOptions): DWReturnType<EntityNotices>;
   protected abstract _dismissNotice(requestId: string): DWReturnType<DismissNoticeResult>;
-}
-
-/**
- * Build query string from job options for API requests.
- *
- * Handles the different parameter sets between active and past job queries:
- * - Active jobs: jobType only
- * - Past jobs: jobType, statuses array, and startFrom date
- *
- * @param opts - Job query options
- * @returns URL-encoded query string, empty string if no valid params
- */
-function buildGetJobParams(opts: GetActiveJobsOptions | GetPastJobsOptions): Record<string, unknown> {
-  const params: Record<string, unknown> = {};
-  // Both active and past jobs
-  if (opts.jobType) params.jobType = opts.jobType;
-  // Past jobs only (expect statuses as an array)
-  if ('statuses' in opts && Array.isArray(opts.statuses) && opts.statuses.length) params.statuses = opts.statuses;
-  if ('startFrom' in opts && opts.startFrom) params.startFrom = opts.startFrom.toISOString();
-  return params;
 }

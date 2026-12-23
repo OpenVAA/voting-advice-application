@@ -1,10 +1,9 @@
 import { generateQuestionInfo as generateQuestionInfoAPI } from '@openvaa/question-info';
 import { loadElectionData } from '#lib/admin/utils/loadElectionData.ts';
 import { createAdminWriter } from '#lib/api/adminWriter.ts';
-import { createSupabaseJobClient } from '#lib/api/dataProvider.ts';
 import { getLLMProvider } from '../../llm/llmProvider';
-import { assertValidJobId } from '../jobs/assertValidJobId';
 import { createJobRecorder } from '../jobs/jobRecord';
+import { createJobSource } from '../jobs/jobSource';
 import { LiveJob } from '../jobs/liveJob';
 import { PipelineController } from '../jobs/pipelineController';
 import type { Id, Serializable } from '@openvaa/core';
@@ -12,7 +11,6 @@ import type { AnyQuestionVariant } from '@openvaa/data';
 import type { QuestionInfoOperation, QuestionInfoResult } from '@openvaa/question-info';
 import type { DataApiActionResult } from '#lib/api/base/actionResult.type.ts';
 import type { QuestionLocaleCustomData } from '#lib/api/base/dataWriter.type.ts';
-import type { AdapterSource } from '#lib/api/dataProvider.ts';
 
 /**
  * Generate question info (terms and/or info sections) for selected or all opinion questions.
@@ -52,17 +50,7 @@ export async function generateQuestionInfo({
   customInstructions?: string;
   questionContext?: string;
 }): Promise<DataApiActionResult> {
-  // THE IDENTIFIER GUARD, AND IT IS FIRST — ahead of the live job and its controller, ahead of the job recorder, and ahead of the writer construction below, so an invalid start does no credential work and makes no outbound call.
-  assertValidJobId(jobId);
-
-  // THIS JOB'S OWN CREDENTIAL, RESOLVED ONCE AND FIXED FOR THE WHOLE RUN — after the guard above and ahead of everything else, so an invalid start still does no credential work. `locals.safeGetSession` is this application's ONE verification path: it calls `getSession()` and then the `getUser()` round-trip that checks the token against Supabase Auth, and hands back nothing when that fails. Reading a jar or a header here instead would be a second verification path and a second thing to get wrong. Nothing below resolves it again: resolving mid-run would put the job back on the request's clock.
-  const { session } = await source.locals.safeGetSession();
-
-  // The job's own source, and it names a CLIENT rather than the request's `locals`. `createSupabaseJobClient` raises if the lookup above found no session, so a job that nobody authorised does not proceed anonymously. The transport is the plain global `fetch` rather than `source.fetch`: the request's `fetch` is scoped to a response this job outlives, and nothing the job does may depend on that response still being there.
-  const jobSource: AdapterSource = {
-    fetch: globalThis.fetch,
-    client: createSupabaseJobClient({ accessToken: session?.access_token })
-  };
+  const jobSource = await createJobSource({ jobId, source });
 
   // This job's own writer, over this job's own credential, constructed here and held for the whole run, so neither a second admin's job nor the initiating request's lifetime can reach it. The job's client renews no session and has no cookie adapter, so it never emits a `Set-Cookie`: a gateway that times the connection out before the job ends cannot lose a renewed session, and a write after the response has been generated, such as the job's last write after an abort, cannot meet the `cookies.set` that `@sveltejs/kit` makes throw at that point.
   // When the initiating admin's session expires partway through the run, the row's writes fail; once they have failed for longer than `JOB_STALE_AFTER_MS`, the live job asks to stop and the controller ends the run at its next abort check, so no further results are saved.

@@ -1,3 +1,4 @@
+import type { PickLocalizedOptions } from '@openvaa/core';
 import type { Database, TablesInsert, TablesUpdate } from '@openvaa/supabase-types';
 import type { Session, SupabaseClient, User } from '@supabase/supabase-js';
 import type { AdapterConfig } from '#lib/api/base/universalAdapter.type.ts';
@@ -23,6 +24,7 @@ export type ProjectScopedTable =
   | 'elections'
   | 'factions'
   | 'feedback'
+  | 'invitations'
   | 'nominations'
   | 'organizations'
   | 'question_categories'
@@ -67,11 +69,19 @@ export interface SupabaseAdapterConfig extends AdapterConfig {
   locale?: string;
   /** The locale a JSONB column falls back to when it carries no entry for `locale`. Forwarded from `AdapterSource` by `resolveAdapterConfig`; when it is absent, the mixin falls back to `getDefaultLocale()` from `#lib/i18n/index.ts`, the project's default locale. */
   defaultLocale?: string;
-  /** Overrides the configured project id; for tests. An empty string is treated as absent and falls back to `constants.PUBLIC_PROJECT_ID`. */
-  projectId?: string;
+  /** The request's or the page's project; required, never read from the environment. */
+  projectId: string;
   /** The request's own verification, `locals.safeGetSession` on the server. When set, user-level reads take their session and user from it instead of verifying the token again. */
   verifySession?: () => Promise<{ session: Session | null; user: User | null }>;
 }
+
+/**
+ * What a data writer is constructed from: a {@link SupabaseAdapterConfig} whose project may be missing.
+ */
+export type DataWriterConfig = Omit<SupabaseAdapterConfig, 'projectId'> & {
+  /** The request's or the page's project, or `null` where none is named, as on the central host's login and password pages. A writer with a `null` project serves the session methods and the two requests that name no project, the claim of admin invitations and the Admin App password recovery; its project-scoped methods throw. */
+  projectId: string | null;
+};
 
 /**
  * Interface provided by supabaseAdapterMixin to all Supabase adapter classes.
@@ -83,8 +93,14 @@ export interface SupabaseAdapter {
   readonly locale: string;
   /** The default locale for fallback. */
   readonly defaultLocale: string;
-  /** The project every query of this adapter is scoped to, resolved once at construction. */
+  /** The locales the project offers, the only ones a localized column is resolved among. */
+  readonly locales: ReadonlyArray<string>;
+  /** The three values a localized column is resolved with: the given locale, by default the adapter's own, with `defaultLocale` and `locales`. */
+  localeOptions: (locale?: string) => Required<PickLocalizedOptions>;
+  /** The project every query of this adapter is scoped to, resolved once at construction and read when a method needs it. Throws `No project for this page` on a data writer built without one, see {@link DataWriterConfig}. */
   readonly projectId: string;
+  /** Whether this adapter has a project: `false` only for a data writer built without one, see {@link DataWriterConfig}. Read without throwing, so a method can choose a request that names no project before it reads `projectId`. */
+  readonly hasProject: boolean;
   /** The project-scoped entry point to a table. Every read and write against a table carrying a `project_id` foreign key to `public.projects` goes through here, so the project is applied by construction rather than by each call site remembering it. */
   scopedFrom: <TTable extends ProjectScopedTable>(table: TTable) => ScopedTableAccess<TTable>;
 }

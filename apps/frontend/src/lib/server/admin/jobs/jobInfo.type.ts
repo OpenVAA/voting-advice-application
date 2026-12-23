@@ -41,14 +41,3 @@ export type JobStatus = 'running' | 'completed' | 'failed' | 'aborted' | 'aborti
 export type PastJobStatus = Exclude<JobStatus, 'running' | 'aborting'>;
 
 export type ActiveJobStatus = Exclude<JobStatus, 'completed' | 'failed' | 'aborted'>;
-
-type JobQueryParamsBase = {
-  jobType?: JobInfo['jobType'];
-};
-
-export type ActiveJobQueryParams = JobQueryParamsBase;
-
-export type PastJobQueryParams = JobQueryParamsBase & {
-  statuses?: ReadonlyArray<JobStatus>;
-  startFrom?: Date;
-};
