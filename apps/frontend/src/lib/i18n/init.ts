@@ -20,18 +20,18 @@ export const locales: Array<ParaglideLocale> = [];
 
 if (!supportedLocales?.length) error(500, 'Could not load supported locales from settings');
 
-// NB. Locale *display names* are no longer sourced from settings — they live in the Paraglide message catalog (`messages/{locale}/lang.json`, keyed `lang.<code>`) and are resolved via `t()` in `initI18nContext()`. `supportedLocales` remains the source for which locales are *offered* (the `locales` array + the default).
+// `supportedLocales` is the pool every project's offered locales are drawn from; `getProjectLocales` answers the ones the current project offers. The display names are in the message catalogue (`messages/{locale}/lang.json`, keyed `lang.<code>`).
 for (const { code } of supportedLocales) {
   if (code == undefined || typeof code !== 'string' || !isParaglideLocale(code))
     error(500, `Invalid locale code in supported locales settings: ${code}`);
   locales.push(code);
 }
 
-/** The fallback default: the static `isDefault` locale, else the first offered one. It is also the build's base locale. */
+/** The fallback default: the static `isDefault` locale, else the first of the pool. It is also the build's base locale. */
 const FALLBACK_DEFAULT_LOCALE = defaultLocaleCode(supportedLocales);
 
 /**
- * The static fallback of the default locale: the `isDefault` locale of the static settings, else the first offered one.
+ * The static fallback of the default locale: the `isDefault` locale of the static settings, else the first of the pool.
  * @returns The locale code.
  */
 export function getFallbackDefaultLocale(): string {

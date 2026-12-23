@@ -27,11 +27,11 @@ export type MultilingualTextPartProps = {
    */
   disabled?: boolean;
   /**
-   * Whether every supported locale's field is rendered. When `false` only the displayed locale and the `requiredLocale` render; the per-locale language labels are held at zero opacity while a single field is on screen. @default false
+   * Whether every offered locale's field is rendered. When `false` only the displayed locale and the `requiredLocale` render; the per-locale language labels are held at zero opacity while a single field is on screen. @default false
    */
   isTranslationsVisible?: boolean;
   /**
-   * The locale whose field is the required one: it is rendered even while the translations are hidden, placed directly after the displayed locale's field, and marked `aria-required`. `Input` passes it only for a `required` input whose `requiredLocale` is a supported locale. @default undefined
+   * The locale whose field is the required one: it is rendered even while the translations are hidden, placed directly after the displayed locale's field, and marked `aria-required`. `Input` passes it only for a `required` input whose `requiredLocale` is an offered locale. @default undefined
    */
   requiredLocale?: string;
   /**

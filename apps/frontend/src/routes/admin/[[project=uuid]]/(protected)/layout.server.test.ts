@@ -8,7 +8,7 @@
  * 3. **A refused user at home in the Contestant App alone** is answered `{ admitted: false, home: 'contestant' }`, with no user-level data read: a candidate editor here, and an admin of another project whose only grant here is a candidate editor grant. A contestant token whose grants here open neither app, and one whose read of those grants fails, which is logged, are answered `{ admitted: false }`.
  * 4. **The gate.** An admitted user whose account has no password, on a proved address, gets the set-password gate; one with a password gets none. Either way the answer holds the user-level data and no part of the session.
  * 5. **A failed read signs nobody out.** A read that answers nothing, or user-level data that does not say as a boolean whether the account has a password, asks the request's client whether a session is left: none redirects to the login page with `loginFailed`; one left ends on a 503 in the reader's language.
- * 6. **The preferred locale.** An admitted user whose stored preferred locale differs from the request's is stored the request's, before the gate; one whose stored locale is the request's is written nothing.
+ * 6. **The preferred locale.** An admitted user whose stored preferred locale differs from the request's is stored the request's, before the gate; one whose stored locale is the request's is written nothing, and nobody is while the project's locales are not known.
  * 7. **The load reads `params.project` and no other part of the URL.** It reads the param first, so SvelteKit reruns it when the URL names another project and not on a navigation within one; the event's getters for `url` and `route`, and for any other param, throw in every case.
  * 8. **The project choices.** Only with a project selection registered, and only for an admitted caller, the caller's projects are read and answered as `projectChoices`: those whose role is an admin shape, in `single` mode only the request's project and in `host` mode every one, archived ones with their status, ordered by name then id, the request's project marked `current`. A failed read answers `null` and logs one line. With no selection registered nothing is read and the answer has no `projectChoices`.
  * 9. **Three admins of two projects in `host` mode** each see only their own Admin App projects: an admin of A who is a candidate editor in B is offered A alone, an admin of B is offered B alone, and an admin of both is offered both, the request's project marked `current` whichever it is.
@@ -95,6 +95,7 @@ type FakeEvent = {
   locals: {
     safeGetSession: () => Promise<{ session: unknown; user: unknown }>;
     projectId: string | undefined;
+    localesKnown: boolean;
   };
   params: { project?: string };
 };
@@ -134,7 +135,8 @@ function makeEvent(
         grants === null
           ? { session: null, user: null }
           : { session: { access_token: accessTokenFor(grants), expires_at: 1893456000 }, user: { id: 'admin-1' } },
-      projectId: projectless ? undefined : projectId
+      projectId: projectless ? undefined : projectId,
+      localesKnown: true
     },
     params
   };
@@ -359,6 +361,19 @@ describe("the Admin App's protected server load", () => {
     getBasicUserData.mockResolvedValue({ ...adminWith(true), settings: { preferredLocale: 'en' } });
     await runLoad(makeEvent([ADMIN_GRANT]));
     expect(updateUserSettings).not.toHaveBeenCalled();
+  });
+
+  it("stores nothing while the project's locales are not known, and answers as before", async () => {
+    createDataWriter.mockReturnValue({ getBasicUserData, getProjectGrants, isSessionGone, updateUserSettings });
+    const user = { ...adminWith(true), settings: { preferredLocale: 'fi' } };
+    getBasicUserData.mockResolvedValue(user);
+    const event = makeEvent([ADMIN_GRANT]);
+    event.locals.localesKnown = false;
+
+    const data = await runLoad(event);
+
+    expect(updateUserSettings).not.toHaveBeenCalled();
+    expect(data).toEqual({ admitted: true, gate: null, user, disabledFeatures: [] });
   });
 
   it('answers a failed read with a session left with a 503 in the reader’s language, and signs nobody out', async () => {

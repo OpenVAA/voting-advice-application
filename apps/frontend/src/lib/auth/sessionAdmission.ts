@@ -11,9 +11,9 @@ import type { GrantClaim, GrantShape } from './roles';
  * 1. `claimInvitations()` turns the user's open invitations into grants.
  * 2. `refreshSession()` runs when the claim wrote at least one grant.
  * 3. `getSession()` reads the session.
- * 4. The grant-shape gate reads the grants that reach this project. They are read from the database, which knows which project an account and an entity belong to, and not from the access token, which lists the user's grants in every project; a read that fails refuses the session and signs it out.
+ * 4. The grant-shape gate reads the grants the context's `getProjectGrants` answers. On a request with a project they are the grants that reach it, read from the database, which knows which project an account and an entity belong to, and not from the access token, which lists the user's grants in every project. On a request with no project they are the verified session's grants in every project and those the claim wrote. A read that fails refuses the session and signs it out.
  *
- * The gate reads the grants table, so a gate that ran before the claim would refuse a first-time invitee whose only grant is the one the claim writes. An access token lists the grants its user held when it was issued, so a grant the claim writes is in no token until the session is refreshed, and the session the caller goes on with is refreshed first. The refresh is skipped when nothing was claimed: the token was issued by this same request and already lists every grant the user holds.
+ * A gate that ran before the claim would refuse a first-time invitee whose only grant is the one the claim writes. An access token lists the grants its user held when it was issued, so a grant the claim writes is in no token until the session is refreshed, and the session the caller goes on with is refreshed first. The refresh is skipped when nothing was claimed: the token was issued by this same request and already lists every grant the user holds.
  *
  * ## A claim that fails admits on the grants the user already holds
  *
@@ -115,7 +115,7 @@ export type SessionAdmissionContext = {
    */
   claimInvitations(): Promise<InvitationClaimResult>;
   /**
-   * Read the signed-in user's grants that reach this project, on this request's own client. The gate reads these, never the token's, which lists the user's grants in every project. Called after the session read.
+   * Read the grants the gate decides on: on a request with a project, the signed-in user's grants that reach it, read on this request's own client and never from the token; on a request with no project, the verified session's grants in every project and those the claim wrote. Called after the session read.
    * @returns The grants. May throw.
    */
   getProjectGrants(): Promise<Array<GrantClaim>>;

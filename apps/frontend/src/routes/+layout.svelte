@@ -8,6 +8,7 @@
 - Shows an error message with a button that opens the support form when the app's data could not be read.
 - Starts a page view on every navigation, and flushes analytics on navigation, on the tab becoming hidden and on page hide.
 - Settles the logout modal's count when a document loads or comes back from the back-forward cache, and after every navigation: on the value the server writes once it has signed the browser out, the Contestant App's drafts and both cookies of the count are removed; a fresh document of the tab that held the modal also removes a count still running, which a page of another tab and a restored page still counting leave.
+- Turns a client-side navigation from a page with no project into a project into a full load, in the language of the page, so that the contexts start with that project's locales.
 - Sends analytics only to the application's own relay; it mounts no third-party script.
 - Puts the project's branding into the page head: its theme and font through `ProjectTheme`, the `theme-color` of the header bar in each scheme, and its favicon, each falling back to the static one.
 
@@ -25,6 +26,7 @@
   import { settleLogoutDeadline } from '#lib/auth/logoutDeadline.ts';
   import { ErrorMessage } from '#lib/components/errorMessage/index.ts';
   import { Loading } from '#lib/components/loading/index.ts';
+  import { replaceByFullLoad } from '#lib/components/preventNavigation/navigationGuards.ts';
   import { initAppContext } from '#lib/contexts/app/index.ts';
   import { initAuthContext } from '#lib/contexts/auth/index.ts';
   import { initComponentContext } from '#lib/contexts/component/index.ts';
@@ -35,6 +37,7 @@
   import { ContactSupport } from '#lib/dynamic-components/contactSupport/index.ts';
   import { FeedbackModal } from '#lib/dynamic-components/feedback/modal/index.ts';
   import { SupportModal } from '#lib/dynamic-components/support/index.ts';
+  import { prefixedHref } from '#lib/i18n/routing.ts';
   import { focusNavigationTarget } from '#lib/utils/focusNavigationTarget.ts';
   import { isOverlayNavigation, shouldAnimate, startViewTransition } from '#lib/utils/viewTransition.ts';
   import { afterNavigate, beforeNavigate, onNavigate } from '$app/navigation';
@@ -50,7 +53,7 @@
   // Initialize globally used contexts
   ////////////////////////////////////////////////////////////////////
 
-  initI18nContext();
+  const { locale } = initI18nContext();
   initComponentContext();
   initDataContext();
   const appCtx = initAppContext();
@@ -157,16 +160,21 @@
 
   // A view is started by its route id and route parameters, never by its URL, and its pageview is sent at the first flush: the next client navigation, the tab becoming hidden, or page hide. The events go to the application's own relay. The pageview code stays here and in the tracking service, never in a load.
 
-  // Whether a provider is configured. Read through `appCtx.analyticsPolicy.current`, never a destructured copy, so a change of the send-policy input reaches the lifecycle effect below.
+  // Whether analytics is active for the project. Read through `appCtx.analyticsPolicy.current`, never a destructured copy, so a change of the send-policy input reaches the lifecycle effect below.
   const analyticsActive = $derived(appCtx.analyticsPolicy.current.projection.active);
 
   // Check if the app has been updated and if so, reload the app. The version is checked based on `version.pollInterval` in apps/frontend/kit.config.js
   beforeNavigate((navigation) => {
     if (updated.current && !navigation.willUnload && navigation.to?.url) location.href = navigation.to.url.href;
   });
-  // One hook flushes analytics and then starts the view transition, which fixes their order and avoids the two-promise ambiguity of two separate hooks.
+  // One hook flushes analytics and then either leaves by a full load or starts the view transition, which fixes their order and avoids the two-promise ambiguity of two separate hooks.
   onNavigate((navigation) => {
     submitAllEvents(); // flush pending analytics events
+    // The i18n context takes the locale and the offered locales once, when the document starts, and those of a page with no project are the deployment's. So a project is entered from one by a full load, with the page's locale named; the server drops a prefix the project does not serve. `data` is still that of the page being left, and unlike `beforeNavigate` this hook gets the final target of a redirect.
+    if (data.projectId === null && navigation.to?.params?.project) {
+      const { pathname, search, hash } = navigation.to.url;
+      return replaceByFullLoad(prefixedHref(`${pathname}${search}${hash}`, locale));
+    }
     // Read `navigation.to?.url`, not `page.url`, which is the source URL during onNavigate. `shouldAnimate` also gates reduced motion and ?notr=1.
     if (!shouldAnimate(navigation.to?.url)) return;
     // Opening / closing a modal overlay (the results entity drawer) gets no document VT: named groups would be painted above the top-layer dialog. The overlay's own motion is the transition. See `#lib/utils/viewTransition.ts`.
@@ -195,7 +203,7 @@
   });
   onDestroy(() => cancelPendingFocus?.());
 
-  // The page lifecycle's flush points, registered only while a provider is configured. The tab becoming hidden pauses the view's visible time and flushes; page hide flushes when no hidden event came first; a page restored from the back/forward cache starts a new view.
+  // The page lifecycle's flush points, registered only while analytics is active. The tab becoming hidden pauses the view's visible time and flushes; page hide flushes when no hidden event came first; a page restored from the back/forward cache starts a new view.
   $effect(() => {
     if (!analyticsActive) return;
     function onVisibilityChange() {

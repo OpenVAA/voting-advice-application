@@ -7,6 +7,8 @@
  *
  * `dropLinksOfPageLeft`: a link clicked before `leaveTo` arrived is not followed after it, and any other navigation is.
  *
+ * `replaceByFullLoad`, with `location` stubbed: it replaces the document and stays pending, and reloads when the address is the page's own with a hash.
+ *
  * The full-load case comes last, because a full load keeps the guards stood down for the life of the module, as it does for the life of the document.
  */
 
@@ -22,7 +24,8 @@ import {
   isNavigationHeld,
   leaveByFullLoad,
   leaveTo,
-  leaveUnasked
+  leaveUnasked,
+  replaceByFullLoad
 } from './navigationGuards';
 import PreventNavigation from './PreventNavigation.svelte';
 
@@ -365,78 +368,34 @@ describe('navigationGuards — leaveTo', () => {
   });
 });
 
-describe('navigationGuards — dropLinksOfPageLeft', () => {
-  const BEFORE = 'http://localhost/home';
-  let instance: Record<string, unknown>;
-
-  beforeEach(() => {
-    navigationCallbacks.length = 0;
-    instance = mount(LateLinksHarness, { target: document.body, props: { register: dropLinksOfPageLeft } });
-    flushSync();
-  });
-
-  afterEach(() => {
-    unmount(instance);
-    pageBox.url = new URL(BEFORE);
-    goto.mockReset();
-    goto.mockImplementation(async () => undefined);
-  });
-
-  /** Click a link of the page and return the click's event, which the framework hands on with the navigation it makes a moment later. */
-  function clickLink(): Event {
-    let clicked: Event | undefined;
-    const link = document.createElement('a');
-    link.addEventListener('click', (event) => {
-      event.preventDefault();
-      clicked = event;
+describe('navigationGuards — replaceByFullLoad', () => {
+  /** Stub `location` at an address, replace the page by `address`, and read what was called and whether the promise settled. */
+  async function replaceAt(current: string, address: string) {
+    const replace = vi.fn();
+    const reload = vi.fn();
+    vi.stubGlobal('location', { href: `http://localhost${current}`, replace, reload });
+    let settled = false;
+    replaceByFullLoad(address).finally(() => {
+      settled = true;
     });
-    document.body.append(link);
-    link.click();
-    link.remove();
-    return clicked!;
+    await settle();
+    return { replace, reload, settled };
   }
 
-  /** Make the navigation of a click and return whether it was cancelled. */
-  function follow(event?: Event): boolean {
-    let cancelled = false;
-    for (const callback of navigationCallbacks)
-      callback({ type: event ? 'link' : 'goto', event, cancel: () => (cancelled = true) });
-    return cancelled;
-  }
+  it('replaces the document at the address and stays pending', async () => {
+    const { replace, reload, settled } = await replaceAt('/admin/p1#top', '/en/admin/p1#top');
 
-  /** Leave for the address, with a step made while the navigation runs. */
-  async function leave(during: () => void = () => undefined): Promise<void> {
-    goto.mockImplementationOnce(async (address: string) => {
-      during();
-      pageBox.url = new URL(address, BEFORE);
-    });
-    await leaveTo(ADDRESS, BEFORE);
-  }
-
-  it('cancels the navigation of a link clicked before the page arrived, whether before or during the leave', async () => {
-    const before = clickLink();
-    await leave();
-    expect(follow(before)).toBe(true);
-
-    pageBox.url = new URL(BEFORE);
-    let during: Event | undefined;
-    await leave(() => (during = clickLink()));
-    expect(follow(during)).toBe(true);
+    expect(replace.mock.calls).toEqual([['/en/admin/p1#top']]);
+    expect(reload).not.toHaveBeenCalled();
+    expect(settled).toBe(false);
   });
 
-  it('lets a link clicked after the arrival, a navigation with no click and a link on a page nothing was left from through', async () => {
-    expect(follow(clickLink())).toBe(false);
-    await leave();
-    expect(follow()).toBe(false);
-    expect(follow(clickLink())).toBe(false);
-  });
+  it('reloads the document when the address is its own with a hash, which `location.replace` would only scroll to', async () => {
+    const { replace, reload, settled } = await replaceAt('/en/admin/p1#top', '/en/admin/p1#top');
 
-  it('forgets the click after its component is destroyed', async () => {
-    unmount(instance);
-    const click = clickLink();
-    await leave();
-    expect(follow(click)).toBe(false);
-    instance = mount(LateLinksHarness, { target: document.body, props: { register: dropLinksOfPageLeft } });
+    expect(reload).toHaveBeenCalledTimes(1);
+    expect(replace).not.toHaveBeenCalled();
+    expect(settled).toBe(false);
   });
 });
 

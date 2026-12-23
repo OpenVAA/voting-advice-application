@@ -15,7 +15,7 @@ export type MultipleTextPartProps = {
    */
   value?: Array<string> | Array<LocalizedString> | null;
   /**
-   * Whether every row renders one field per supported locale rather than a single plain field.
+   * Whether every row renders one field per offered locale rather than a single plain field.
    * @default false
    */
   multilingual?: boolean;

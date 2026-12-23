@@ -56,6 +56,8 @@ Build in-app links from route keys with `buildRoute` or `getRoute`. See [Routing
 
 On the central host, the Admin App's sign-in, confirm and password-reset pages name no project, so they are served in the deployment's routing: its default locale has no prefix. The project an administrator then enters can have another default, and there a path without a prefix would open in that one. The redirect after a sign-in on a request with no project therefore always names the locale of the page, the default's included. `prefixedHref` in `routing.ts` builds it: `/en/admin`, where `localizeHref` would answer `/admin`. This covers the password sign-in, a mailed sign-in link and a saved new password.
 
+Any other client-side navigation from a page with no project into a project, such as a link of the Admin menu or Cancel on the confirm page, is turned into a full page load by the root layout. Its address names the language of the page in the same way.
+
 The prefix is kept when the request is sent on to the administrator's project, and the project's own routing then decides:
 
 - a project that offers the locale opens in it;
@@ -66,7 +68,7 @@ The prefix is kept when the request is sent on to the administrator's project, a
 
 The language menu, `LanguageSelection` in `#lib/dynamic-components/navigation/languages/index.ts`, lists the project's offered locales when there is more than one. Each item links to the current path localized with the app's `localizeHref`, and the link has `data-sveltekit-reload`, so switching the locale reloads the page. The `locale` in the contexts therefore stays the same for the life of a page.
 
-The `locales` of the i18n context are the project's offered locales, taken once when the context is created. On the central host, where the Admin App serves several projects, a client-side navigation from one project's page to another's keeps the first project's list until the next full page load. The language menu always reloads, so it is not affected.
+The `locales` of the i18n context are the project's offered locales, taken once when the context is created. On the central host, where the Admin App serves several projects, a client-side navigation from one project's page to another's keeps the first project's list until the next full page load. The language menu is built from the same list, so until then it can offer a locale the project does not, or be missing when the first project offers only one. Choosing a language in it reloads the document.
 
 ## Where a message's text comes from
 

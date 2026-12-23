@@ -14,7 +14,7 @@
  * 4b. **The logout count a request carries** is withdrawn in the response only after a sign-out that worked, and kept when the sign-out fails with a session left and the load ends on the error page.
  * 5. **No session** redirects to the login page before anything is read.
  * 6. **For a user who holds no admin grant, the entity the URL names decides nothing here.** The load resolves the same data with and without the entity params.
- * 7. **The request's locale is stored as the account's preferred locale** when it is a supported locale and differs from the stored one, once, after the user-level read and before the gates. A failed store is logged and changes nothing else.
+ * 7. **The request's locale is stored as the account's preferred locale** when it is a supported locale and differs from the stored one, once, after the user-level read and before the gates. Nothing is stored while the project's locales are not known. A failed store is logged and changes nothing else.
  *
  * `#lib/api/dataWriter` and `#lib/api/dataProvider` are replaced, so no Supabase client is built. The sign-out helper and the withdrawal of the logout count are the real ones, running on the fake event.
  */
@@ -119,6 +119,7 @@ type FakeEvent = {
         signOut: (options: { scope: string }) => Promise<{ error: Error | null }>;
       };
     };
+    localesKnown: boolean;
   };
   params: Record<string, string>;
   request: Request;
@@ -163,7 +164,8 @@ function makeEvent({
         signedIn
           ? { session: { access_token: accessTokenFor(grants), expires_at: 1893456000 }, user: { id: 'user-1' } }
           : { session: null, user: null },
-      supabase: { auth: { getSession, signOut } }
+      supabase: { auth: { getSession, signOut } },
+      localesKnown: true
     },
     params,
     request: new Request('http://localhost/contestant', { headers: cookieHeader(cookies) }),
@@ -997,6 +999,19 @@ describe("routes/contestant/(protected)/+layout.server.ts — the request's loca
 
     expect(updateUserSettings).toHaveBeenCalledTimes(1);
     expect(updateUserSettings).toHaveBeenCalledWith({ settings: { preferredLocale: 'en' } });
+  });
+
+  it("stores nothing while the project's locales are not known, and resolves as before", async () => {
+    const user = userSpeaking('fi');
+    getBasicUserData.mockResolvedValue(user);
+    getUserEntities.mockResolvedValue([CANDIDATE]);
+    const event = makeEvent();
+    event.locals.localesKnown = false;
+
+    const data = await runLoad(event);
+
+    expect(updateUserSettings).not.toHaveBeenCalled();
+    expect(data).toEqual({ gate: null, user, entities: [CANDIDATE] });
   });
 
   it('logs a failed store and serves the page as before, signing nobody out', async () => {

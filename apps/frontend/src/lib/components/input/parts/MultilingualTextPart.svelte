@@ -1,5 +1,5 @@
 <!--
-@component The per-locale field stack `Input` renders for its multilingual text kinds. One field per supported locale, in the order displayed locale, required locale, the rest: the displayed locale and the `requiredLocale` are always shown, the others appear when translations are revealed. A language label is visible whenever more than one field is, also on the field that has focus.
+@component The per-locale field stack `Input` renders for its multilingual text kinds. One field per offered locale, in the order displayed locale, required locale, the rest: the displayed locale and the `requiredLocale` are always shown, the others appear when translations are revealed. A language label is visible whenever more than one field is, also on the field that has focus.
 
 Each field and its language label carry `lang` set to their locale. Every field names `describedBy` in its `aria-describedby`, the displayed locale's field also `translationInfoId` when it is given, and every field is marked `aria-invalid` while `invalid`; the `requiredLocale`'s field is marked `aria-required`.
 
@@ -62,7 +62,7 @@ See `MultilingualTextPart.type.ts`.
   // Which fields are rendered
   ////////////////////////////////////////////////////////////////////
 
-  /** The supported locales in field order: the displayed one, the required one, the rest. */
+  /** The offered locales in field order: the displayed one, the required one, the rest. */
   const orderedLocales = $derived([
     ...new Set([currentLocale, ...(requiredLocale ? [requiredLocale] : []), ...locales])
   ]);
