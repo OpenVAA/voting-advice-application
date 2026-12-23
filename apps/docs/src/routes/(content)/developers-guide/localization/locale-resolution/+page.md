@@ -27,7 +27,7 @@ The query is kept in the redirect, and any run of leading slashes in the remaini
 
 No prefix is redirected while the project's locales are unknown, that is until the server process has read them for the first time. The request is then served with the deployment's default locale and all of `supportedLocales`, and that default may not be the project's. A prefixed address is served in the locale it names when that is one of `supportedLocales`, and in the deployment's default otherwise.
 
-A change to a project's offered locales or default reaches a server process within the locale memo's window of 10 seconds. No rebuild or restart is needed.
+A change to a project's offered locales or default is picked up by a server process on the project's first request at least 10 seconds after its last read. That request is still answered with the old value, because the read runs in the background; the requests after the read has finished get the new one. No rebuild or restart is needed.
 
 ## No locale route segment
 
