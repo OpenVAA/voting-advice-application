@@ -9,7 +9,7 @@
  *
  * Setup. No API role can write this fixture: the service role only reads `project_domains`, no role may set `verified_at` or `projects.status`, and a `subdomain` host needs a tenant zone the stock stack does not have. The rows are therefore written as the local Postgres superuser through `psql`. Every value interpolated into the SQL is a run-generated uuid or a host built from it, never outside input. The teardown deletes the run's account, and the cascade removes its projects and their hosts.
  *
- * Gating: `describe.skipIf(!process.env.SUPABASE_URL)`. The file skips where no local Supabase is declared, which includes the default unit run. The CI job `dev-seed-integration` in `.github/workflows/main.yaml` runs it against the stack it starts. A run that is meant to execute it sets `PROJECT_FOR_HOST_INTEGRATION_REQUIRED=1`, which makes the file throw at import when `SUPABASE_URL` is unset, so it cannot skip silently.
+ * Gating: the file runs only when `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY` are both set, and skips otherwise, which includes the default unit run: a checkout with a stack slot sets the address there, but no key. The CI job `dev-seed-integration` in `.github/workflows/main.yaml` runs it against the stack it starts. A run that is meant to execute it sets `PROJECT_FOR_HOST_INTEGRATION_REQUIRED=1`, which makes the file throw at import when any of them is unset, so it cannot skip silently.
  *
  * To run it, with the local stack up: `SUPABASE_URL=… SUPABASE_PUBLISHABLE_KEY=… PROJECT_FOR_HOST_INTEGRATION_REQUIRED=1 yarn workspace @openvaa/frontend vitest run projectForHost.integration`. `DATABASE_URL` defaults to the local stack's Postgres.
  */
@@ -24,11 +24,11 @@ import type { SupabaseDatabase } from '../supabaseAdapter.type';
 const SUPABASE_URL = process.env.SUPABASE_URL ?? '';
 const PUBLISHABLE_KEY = process.env.SUPABASE_PUBLISHABLE_KEY ?? '';
 const DATABASE_URL = process.env.DATABASE_URL ?? 'postgresql://postgres:postgres@127.0.0.1:54322/postgres';
-const hasSupabase = Boolean(process.env.SUPABASE_URL);
+const hasSupabase = Boolean(SUPABASE_URL && PUBLISHABLE_KEY);
 
 if (process.env.PROJECT_FOR_HOST_INTEGRATION_REQUIRED === '1' && !hasSupabase) {
   throw new Error(
-    'PROJECT_FOR_HOST_INTEGRATION_REQUIRED=1 but SUPABASE_URL is unset. This file is required to EXECUTE in this run; ' +
+    'PROJECT_FOR_HOST_INTEGRATION_REQUIRED=1 but SUPABASE_URL or SUPABASE_PUBLISHABLE_KEY is unset. This file is required to EXECUTE in this run; ' +
       'skipping it would silently drop the proof that the host lookup and the database agree. ' +
       'Start Supabase and export SUPABASE_URL and SUPABASE_PUBLISHABLE_KEY, or unset the variable.'
   );

@@ -20,7 +20,7 @@
  *
  * Refusals an API session cannot provoke on a stock local stack, and where they are proven instead: `invalid-label` (OV101) and `reserved-label` (OV102) need a tenant zone, which only the database owner writes, so they are observed here only when the stack has one, and are proven by pgTAP file 85 and the writer's unit tests. `own-authority` (OV106) cannot arise under the permission matrix as it stands, because no grant of a project is what authorises its own holder to revoke it; it is proven by pgTAP file 90, under a matrix replaced inside the test transaction, and by the unit tests.
  *
- * Gating: `describe.skipIf(!process.env.SUPABASE_URL)`. The file skips where no local Supabase is declared, which includes the default unit run. The CI job `dev-seed-integration` in `.github/workflows/main.yaml` runs it against the stack it starts. A run that is meant to execute it sets `ADMIN_WRITER_INTEGRATION_REQUIRED=1`, which makes the file throw at import when `SUPABASE_URL` is unset, so it cannot skip silently.
+ * Gating: the file runs only when `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY` and `SUPABASE_SECRET_KEY` are all set, and skips otherwise, which includes the default unit run: a checkout with a stack slot sets the address there, but no key. The CI job `dev-seed-integration` in `.github/workflows/main.yaml` runs it against the stack it starts. A run that is meant to execute it sets `ADMIN_WRITER_INTEGRATION_REQUIRED=1`, which makes the file throw at import when any of them is unset, so it cannot skip silently.
  *
  * To run it, with the local stack up: `SUPABASE_URL=… SUPABASE_PUBLISHABLE_KEY=… SUPABASE_SECRET_KEY=… ADMIN_WRITER_INTEGRATION_REQUIRED=1 yarn workspace @openvaa/frontend vitest run supabaseAdminWriter.integration`.
  *
@@ -39,11 +39,11 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 const SUPABASE_URL = process.env.SUPABASE_URL ?? '';
 const PUBLISHABLE_KEY = process.env.SUPABASE_PUBLISHABLE_KEY ?? '';
 const SECRET_KEY = process.env.SUPABASE_SECRET_KEY ?? '';
-const hasSupabase = Boolean(process.env.SUPABASE_URL);
+const hasSupabase = Boolean(SUPABASE_URL && PUBLISHABLE_KEY && SECRET_KEY);
 
 if (process.env.ADMIN_WRITER_INTEGRATION_REQUIRED === '1' && !hasSupabase) {
   throw new Error(
-    'ADMIN_WRITER_INTEGRATION_REQUIRED=1 but SUPABASE_URL is unset. This file is required to EXECUTE in this run; ' +
+    'ADMIN_WRITER_INTEGRATION_REQUIRED=1 but SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY or SUPABASE_SECRET_KEY is unset. This file is required to EXECUTE in this run; ' +
       'skipping it would silently drop the proof that the admin writer and the database agree on names, arguments and refusals. ' +
       'Start Supabase and export SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY and SUPABASE_SECRET_KEY, or unset the variable.'
   );
