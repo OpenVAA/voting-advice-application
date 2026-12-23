@@ -177,9 +177,9 @@ Sign in with the test admin's address and password from `apps/supabase/supabase/
 
 Questions of taste, not faults to find. Write your choice after each.
 
-1. **A scale of seven answers splits words on phones.** Words break on every iPhone, for example "STRONG/LY" and "DISAGRE/E". Five answers fit on every iPhone, on most of them in small letters. To see it: `seed question`, the second question. Choose: (a) small letters for the seven too, which mends those two words but still breaks "Somewhat" on all but the largest iPhones; (b) labels at the two ends only; (c) answers in a vertical list on phones; (d) leave it. Your choice:
+1. **Settled on 2026-12-23: (c).** A scale of more than five answers is a vertical list on phones, each answer with its full text; wider screens keep the row. To see it: `seed question`, the second question.
 2. **The explanation of an importance choice covers the word "Importance"** while it shows. See it at P14: tap 2×. Choose: (a) leave it; (b) show it below the choices; (c) a fixed line of text instead. Your choice:
-3. **Tight spacing.** The steps stand close under the text on `/en/intro` (any data), and close above the links on the front page (P1). The warning about few candidates stands close under the tabs: `seed constituency`, `/en/constituencies`, choose Region A, answer to the results. Choose: (a) leave it; (b) add space in all three. Your choice:
+3. **Tight spacing.** The steps stand close above the links on the front page (P1). The warning about few candidates stands close under the tabs: `seed constituency`, `/en/constituencies`, choose Region A, answer to the results. Choose: (a) leave it; (b) add space in both. Your choice:
 4. **Ranking on phones:** the arrows stand on a second line under each ranked option, which makes the list taller. See it on the second question of `seed constituency`. Choose: (a) leave it; (b) smaller arrows on the same line. Your choice:
 5. **"Search by name" loses its last letter** beside Filter, on 320-point screens only. Choose: (a) leave it; (b) a shorter text, "Search". Your choice:
 6. **The frame around a page title** has a small bump in its upper edge. It shows when you move between pages, for example on `/en/about`. Choose: (a) leave it; (b) a plain rectangle; (c) no frame. Your choice:

@@ -56,7 +56,7 @@ const PAGE_VIDEO = {
 /** The results preview, shown from the first answer on. */
 const RESULTS_PREVIEW = { enabled: true, minAnswers: 1 };
 
-/** A 7-point scale, the widest one the answer choices are drawn for. */
+/** A 7-point scale, which is a vertical list on a phone. */
 const SEVEN_POINT_CHOICES = [
   'Strongly disagree',
   'Disagree',

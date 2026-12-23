@@ -538,6 +538,11 @@ export const testIds = {
     },
     questions: {
       answerOption: 'question-choice',
+      // The group of the choices where answers are shown; where a question is answered the group is `answerInput`.
+      answerChoices: 'question-choices',
+      // The line that joins the choices of a scale, and, where answers are shown, the words that say whose answer a choice is.
+      answerLine: 'question-choices-line',
+      answererLabel: 'question-choice-answerer',
       heading: 'voter-questions-heading',
       // The question's number among all questions, in the heading; beside a category tag only while `questions.showQuestionNumber` is on.
       headingNumber: 'question-heading-number',

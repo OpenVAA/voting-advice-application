@@ -13,6 +13,7 @@
  * - With `questions.autoAdvance: true` a click on a choice advances even with weights on.
  * - axe finds no WCAG 2.1 AA violation on a question with a weight chosen, in light and in dark.
  * - At 320 px neither the question with the weight control nor the entity's opinions with the weight line scrolls sideways or cuts a text, and each weight's tooltip stays on screen. At every phone width no word of the five answer labels is split.
+ * - A scale of seven answers is a column at every phone width and a row from 576 px up, on the question and in the entity's opinions, with whole words, the line through the choices and each display label at its choice. In the column the arrow keys check and save the next choice, and axe finds no violation.
  *
  * Restore: a test that writes the settings puts back, in `finally`, the whole row `beforeAll` read. `beforeAll` writes nothing, so a worker started after a failure reads the same state. Each test has a fresh browser context, so its `localStorage` starts empty.
  *
@@ -21,6 +22,7 @@
  * Every test is declared through one test type, so the tests run in the order they are declared, in one worker until a test fails.
  */
 
+import { PERM_QUESTION_WEIGHTS_PREFIX } from '@openvaa/dev-seed';
 import { expect, test } from '@playwright/test';
 import { createNavMenu } from '../../fixtures/shared/navMenu.fixture';
 import { createPageGeometry } from '../../fixtures/shared/pageGeometry.fixture';
@@ -46,6 +48,28 @@ const Q1_NAME = /\[QU-OPIN-L5-1\]/;
 const Q2_NAME = /\[QU-OPIN-L5-2\]/;
 const WEIGHTS_STEP = 'You can also say how important each question is to you';
 const WEIGHTS_ON = { matching: { questionWeights: 'half-normal-double' } };
+/** The narrowest screen on which a scale of seven answers stands in a row. */
+const ROW_WIDTH = 576;
+
+/** Seven answers with the longest words such a scale usually has: the English ones, and the Finnish 'Jokseenkin'. The ids of the first five are those of the dataset's own scale. */
+const SEVEN_CHOICES = [
+  'Strongly disagree',
+  'Disagree',
+  'Somewhat disagree',
+  'Neutral',
+  'Jokseenkin samaa',
+  'Agree',
+  'Strongly agree'
+].map((label, index) => ({ id: String(index + 1), label: { en: label }, normalizableValue: index + 1 }));
+
+/** A question whose seven answers are a column, one of them chosen. */
+const SEVEN_ANSWERS_SCAN: RawAxeRoute = {
+  name: 'question-seven-answers',
+  fixture: 'raw',
+  routeId: 'Question',
+  contentTestId: testIds.voter.questions.answerInput
+};
+
 const TRANSPARENT = 'rgba(0, 0, 0, 0)';
 
 /** The question page as it stands, with a weight chosen and the pointer on it. */
@@ -450,6 +474,146 @@ test.describe('perm-question-weights: question weights and answering by keyboard
           page.getByTestId(testIds.voter.results.entityDetails),
           "the entity's details"
         );
+      });
+    });
+  });
+
+  test.describe('with seven answers to the second question', () => {
+    let question: { id: string; choices: unknown };
+
+    test.beforeAll(async () => {
+      const externalId = `${PERM_QUESTION_WEIGHTS_PREFIX}qu-opin-l5-2`;
+      const row = (await client.findData('questions', { external_id: { $eq: externalId } })).data?.[0];
+      if (!row) throw new Error(`perm-question-weights: the question ${externalId} was not found`);
+      question = { id: String(row.id), choices: row.choices };
+    });
+
+    test.beforeEach(async () => {
+      await client.updateAppSettings(WEIGHTS_ON);
+      await client.update('questions', question.id, { choices: SEVEN_CHOICES });
+    });
+
+    test.afterEach(async () => {
+      await client.update('questions', question.id, { choices: question.choices });
+      await restore();
+    });
+
+    /** Assert the layout of the seven answers in the group `container`, and that its words are whole. */
+    async function expectSevenAnswers(
+      page: Page,
+      container: Locator,
+      direction: 'column' | 'row',
+      what: string
+    ): Promise<void> {
+      const geometry = createPageGeometry(page);
+      const answers = container.getByTestId(testIds.voter.questions.answerOption);
+      await expect(answers).toHaveCount(SEVEN_CHOICES.length);
+      await geometry.expectLinedUp(
+        answers,
+        container.getByTestId(testIds.voter.questions.answerLine),
+        direction,
+        `the seven answers ${what}`
+      );
+      await geometry.expectWordsUnbroken(container, `the seven answers ${what}`);
+      await geometry.expectNoHorizontalOverflow();
+    }
+
+    /** Open the first candidate's opinions and return the choices shown for the second question. */
+    async function openSecondOpinion(page: Page): Promise<Locator> {
+      await createResultsPage(page).selectEntityTab('cands');
+      await createResultsPage(page).openEntityDetailsForCard(() => 0);
+      const details = createEntityDetails(page);
+      await details.selectTab('opinions');
+      await details.expectQuestionDisplay(Q2_NAME, { voterAnswer: 'Jokseenkin samaa', numSelected: 2 });
+      return details
+        .getQuestionDisplays()
+        .filter({ hasText: Q2_NAME })
+        .getByTestId(testIds.voter.questions.answerChoices);
+    }
+
+    /**
+     * Assert that the two display labels, the entity's at the third answer and the voter's at the fifth, stand level with their answers in a column and above them in a row.
+     */
+    async function expectAnswererLabels(display: Locator, direction: 'column' | 'row'): Promise<void> {
+      const labels = display.getByTestId(testIds.voter.questions.answererLabel);
+      await expect(labels).toHaveCount(2);
+      const answers = display.getByTestId(testIds.voter.questions.answerOption);
+      for (const [index, answer] of [answers.nth(2), answers.nth(4)].entries()) {
+        const labelBox = await labels.nth(index).boundingBox();
+        const answerBox = await answer.boundingBox();
+        if (!labelBox || !answerBox) throw new Error('perm-question-weights: a display label or its answer has no box');
+        const [labelCentre, answerCentre] =
+          direction === 'column'
+            ? [labelBox.y + labelBox.height / 2, answerBox.y + answerBox.height / 2]
+            : [labelBox.x + labelBox.width / 2, answerBox.x + answerBox.width / 2];
+        expect(Math.abs(labelCentre - answerCentre), `display label ${index + 1} is at its answer`).toBeLessThanOrEqual(
+          1
+        );
+        const [labelEnd, answerStart] =
+          direction === 'column'
+            ? [labelBox.x + labelBox.width, answerBox.x]
+            : [labelBox.y + labelBox.height, answerBox.y];
+        expect(labelEnd, `display label ${index + 1} is clear of its answer`).toBeLessThanOrEqual(answerStart);
+      }
+    }
+
+    test('seven answers stand in a row from 576 px up, on the question and in the opinions', async ({
+      page
+    }, testInfo) => {
+      const input = page.getByTestId(testIds.voter.questions.answerInput);
+      await answerToResults(page, async () => {
+        await expectSevenAnswers(page, input, 'row', 'at 1280 px');
+        await attachFullPage(page, testInfo, 'seven-answers-question-1280');
+        await page.setViewportSize({ width: ROW_WIDTH, height: 720 });
+        await expectSevenAnswers(page, input, 'row', `at ${ROW_WIDTH} px`);
+        await page.setViewportSize({ width: ROW_WIDTH - 1, height: 720 });
+        await expectSevenAnswers(page, input, 'column', `at ${ROW_WIDTH - 1} px`);
+        await page.setViewportSize({ width: 1280, height: 720 });
+      });
+      const display = await openSecondOpinion(page);
+      await expectSevenAnswers(page, display, 'row', 'in the opinions at 1280 px');
+      await expectAnswererLabels(display, 'row');
+      await attachFullPage(page, testInfo, 'seven-answers-opinions-1280');
+      await page.setViewportSize({ width: ROW_WIDTH, height: 720 });
+      await expectSevenAnswers(page, display, 'row', `in the opinions at ${ROW_WIDTH} px`);
+      await expectAnswererLabels(display, 'row');
+    });
+
+    test.describe('on a phone', () => {
+      test.use(phoneUse(NARROW_PHONE));
+
+      test('seven answers are a column on every phone, answered with the arrow keys', async ({ page }, testInfo) => {
+        const input = page.getByTestId(testIds.voter.questions.answerInput);
+        await answerToResults(page, async () => {
+          for (const width of PHONE_WIDTHS) {
+            await page.setViewportSize({ width, height: NARROW_PHONE.height });
+            await expectSevenAnswers(page, input, 'column', `at ${width} px`);
+          }
+          await page.setViewportSize(NARROW_PHONE);
+          await createPageGeometry(page).expectNothingClipped();
+
+          const url = page.url();
+          await choices(page).nth(0).focus();
+          await page.keyboard.press('ArrowDown');
+          await expect(choices(page).nth(1)).toBeChecked();
+          await expect(choices(page).nth(1)).toBeFocused();
+          await expectFocusOutline(choices(page).nth(1), 'the focused answer');
+          await expect.poll(async () => (await storedAnswers(page))[questionIdOf(url)]?.value).toBe('2');
+          await page.keyboard.press('ArrowUp');
+          await expect(choices(page).nth(0)).toBeChecked();
+          await expectStillOn(page, url);
+
+          await assertAxeScan(page, SEVEN_ANSWERS_SCAN, testInfo, SEVEN_ANSWERS_SCAN.name);
+          await attachFullPage(page, testInfo, 'seven-answers-question-320');
+        });
+        const display = await openSecondOpinion(page);
+        for (const width of PHONE_WIDTHS) {
+          await page.setViewportSize({ width, height: NARROW_PHONE.height });
+          await expectSevenAnswers(page, display, 'column', `in the opinions at ${width} px`);
+          await expectAnswererLabels(display, 'column');
+        }
+        await display.scrollIntoViewIfNeeded();
+        await attachFullPage(page, testInfo, 'seven-answers-opinions-430');
       });
     });
   });

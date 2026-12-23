@@ -12,6 +12,7 @@
  *  - expectWordsUnbroken(target)           — no word of `target` is split over two lines.
  *  - expectInside(inner, outer)            — the whole box of `inner` lies inside the box of `outer`.
  *  - expectNoOverlap(a, b)                 — the boxes of `a` and `b` do not intersect.
+ *  - expectLinedUp(targets, line, direction) — `targets` stand in one column or row, and `line` joins the first to the last.
  *  - expectAtLeast(target, width, height)  — the box of `target` is at least that wide and that high, in CSS pixels.
  *
  * **Rigidity contract:** NO `expect.soft`, NO `try/catch` wrapping `expect(...)`, NO `.catch(() => null)` on assertion-bearing locator interactions.
@@ -319,6 +320,48 @@ export function createPageGeometry(page: Page) {
         apartHorizontally || apartVertically,
         `${what}: the boxes ${JSON.stringify(boxA)} and ${JSON.stringify(boxB)} must not intersect`
       ).toBe(true);
+    },
+
+    /**
+     * Assert that the centres of `targets` stand in one column, or in one row, in document order, and that `line` runs from the centre of the first to that of the last.
+     * @param targets - The elements, two or more.
+     * @param line - The line that joins them.
+     * @param direction - Whether they stand below or beside each other.
+     * @param what - What the elements are, for the failure message.
+     */
+    async expectLinedUp(targets: Locator, line: Locator, direction: 'column' | 'row', what: string): Promise<void> {
+      const centresOf = (elements: Locator): Promise<Array<{ x: number; y: number }>> =>
+        elements.evaluateAll((all) =>
+          all.map((element) => {
+            const { left, top, width, height } = element.getBoundingClientRect();
+            return { x: left + width / 2, y: top + height / 2 };
+          })
+        );
+      const [along, across] = direction === 'column' ? (['y', 'x'] as const) : (['x', 'y'] as const);
+      const centres = await centresOf(targets);
+      expect(centres.length, `${what}: more than one`).toBeGreaterThan(1);
+      for (const [index, centre] of centres.entries()) {
+        expect(
+          Math.abs(centre[across] - centres[0][across]),
+          `${what}: number ${index + 1} is in the ${direction}`
+        ).toBeLessThanOrEqual(EDGE_TOLERANCE);
+        if (index > 0)
+          expect(centre[along], `${what}: number ${index + 1} follows in the ${direction}`).toBeGreaterThan(
+            centres[index - 1][along]
+          );
+      }
+      const lineBox = await boxOf(line, `${what}: the line`);
+      const [start, length] = direction === 'column' ? [lineBox.y, lineBox.height] : [lineBox.x, lineBox.width];
+      expect(Math.abs(start - centres[0][along]), `${what}: the line starts at the first`).toBeLessThanOrEqual(1);
+      expect(
+        Math.abs(start + length - centres[centres.length - 1][along]),
+        `${what}: the line ends at the last`
+      ).toBeLessThanOrEqual(1);
+      const [lineCentre] = await centresOf(line);
+      expect(
+        Math.abs(lineCentre[across] - centres[0][across]),
+        `${what}: the line runs through the middle`
+      ).toBeLessThanOrEqual(1);
     },
 
     /**
