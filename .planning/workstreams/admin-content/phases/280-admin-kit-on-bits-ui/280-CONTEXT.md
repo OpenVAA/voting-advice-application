@@ -71,3 +71,18 @@ Component names and props, the order of migration, whether `Command` serves the 
 - Moving the Voter or Contestant App onto the library
 - Replacing `Tabs`, `Expander` or `Tooltip`
 </deferred>
+
+## D-08 measured (2026-12-23, Chromium, bits-ui 2.24.1)
+
+A menu, a popover and a combobox were opened by keyboard inside a native `showModal()` dialog.
+
+| Where the popup is rendered | Visible on top | Escape closes the popup only | Focus returns |
+|---|---|---|---|
+| Portal to `body` | no, covered by the dialog | yes | yes (it never entered a menu or popover) |
+| Inside the dialog | yes | yes | yes |
+
+- **D-12** Kit popups are portalled into the nearest open `<dialog>`, else into `body`. The `<dialog>` element covers the viewport and does not scroll, so its box and a table's scroll region cannot clip them.
+- **D-13** `ModalContainer` listens for Escape on `document` from mount, before the library's own listener, and would close the dialog under an open popup. Kit popups take Escape in the capture phase while open.
+- **D-14** A choice in a filter bar is a native `<select>` up to 20 options and a picker above that.
+- **D-15** The permissions come from `get_user_projects`. A read that fails hides nothing, as with `disabledFeatures`: hiding a link is a convenience, and the database decides access.
+- **D-16** `EntityFieldsForm` moves to the editor form in Phase 283, with the entity editors. Inline row confirmations in Pending tasks stay, as the v2.21 review decided.

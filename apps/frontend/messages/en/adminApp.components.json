@@ -24,6 +24,23 @@
     "formActions": {
       "label": "Save actions",
       "unchanged": "No changes to save."
+    },
+    "picker": {
+      "placeholder": "Type to search",
+      "open": "Show the options: {field}",
+      "clear": "Clear: {field}",
+      "noMatches": "Nothing matches your search.",
+      "matchCount": "Options found: {count}",
+      "chosen": "Chosen: {field}",
+      "remove": "Remove {label}",
+      "more": "and {count} more"
+    },
+    "dateField": {
+      "open": "Open the calendar: {field}",
+      "clear": "Clear: {field}",
+      "empty": "Empty",
+      "previousMonth": "Previous month",
+      "nextMonth": "Next month"
     }
   }
 }

@@ -24,6 +24,23 @@
     "formActions": {
       "label": "Salvestamise toimingud",
       "unchanged": "Salvestamiseks pole muudatusi."
+    },
+    "picker": {
+      "placeholder": "Otsimiseks kirjuta",
+      "open": "Näita valikuid: {field}",
+      "clear": "Tühjenda: {field}",
+      "noMatches": "Otsingule ei vasta midagi.",
+      "matchCount": "Leitud valikuid: {count}",
+      "chosen": "Valitud: {field}",
+      "remove": "Eemalda {label}",
+      "more": "ja veel {count}"
+    },
+    "dateField": {
+      "open": "Ava kalender: {field}",
+      "clear": "Tühjenda: {field}",
+      "empty": "Tühi",
+      "previousMonth": "Eelmine kuu",
+      "nextMonth": "Järgmine kuu"
     }
   }
 }

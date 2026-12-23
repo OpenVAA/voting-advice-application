@@ -24,6 +24,23 @@
     "formActions": {
       "label": "Gem-handlinger",
       "unchanged": "Ingen ændringer at gemme."
+    },
+    "picker": {
+      "placeholder": "Skriv for at søge",
+      "open": "Vis mulighederne: {field}",
+      "clear": "Ryd: {field}",
+      "noMatches": "Intet matcher din søgning.",
+      "matchCount": "Fundne muligheder: {count}",
+      "chosen": "Valgte: {field}",
+      "remove": "Fjern {label}",
+      "more": "og {count} mere"
+    },
+    "dateField": {
+      "open": "Åbn kalenderen: {field}",
+      "clear": "Ryd: {field}",
+      "empty": "Tom",
+      "previousMonth": "Forrige måned",
+      "nextMonth": "Næste måned"
     }
   }
 }

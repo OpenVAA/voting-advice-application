@@ -24,6 +24,23 @@
     "formActions": {
       "label": "Spara-åtgärder",
       "unchanged": "Inga ändringar att spara."
+    },
+    "picker": {
+      "placeholder": "Skriv för att söka",
+      "open": "Visa alternativen: {field}",
+      "clear": "Rensa: {field}",
+      "noMatches": "Inget matchar din sökning.",
+      "matchCount": "Alternativ som hittades: {count}",
+      "chosen": "Valda: {field}",
+      "remove": "Ta bort {label}",
+      "more": "och {count} till"
+    },
+    "dateField": {
+      "open": "Öppna kalendern: {field}",
+      "clear": "Rensa: {field}",
+      "empty": "Tom",
+      "previousMonth": "Föregående månad",
+      "nextMonth": "Nästa månad"
     }
   }
 }

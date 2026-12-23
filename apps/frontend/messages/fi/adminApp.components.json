@@ -24,6 +24,23 @@
     "formActions": {
       "label": "Tallennustoiminnot",
       "unchanged": "Ei tallennettavia muutoksia."
+    },
+    "picker": {
+      "placeholder": "Hae kirjoittamalla",
+      "open": "Näytä vaihtoehdot: {field}",
+      "clear": "Tyhjennä: {field}",
+      "noMatches": "Haku ei tuottanut tuloksia.",
+      "matchCount": "Vaihtoehtoja löytyi: {count}",
+      "chosen": "Valitut: {field}",
+      "remove": "Poista {label}",
+      "more": "ja {count} muuta"
+    },
+    "dateField": {
+      "open": "Avaa kalenteri: {field}",
+      "clear": "Tyhjennä: {field}",
+      "empty": "Tyhjä",
+      "previousMonth": "Edellinen kuukausi",
+      "nextMonth": "Seuraava kuukausi"
     }
   }
 }

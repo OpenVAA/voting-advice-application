@@ -24,6 +24,23 @@
     "formActions": {
       "label": "Späicheraktiounen",
       "unchanged": "Keng Ännerungen ze späicheren."
+    },
+    "picker": {
+      "placeholder": "Tippt fir ze sichen",
+      "open": "Optioune weisen: {field}",
+      "clear": "Läschen: {field}",
+      "noMatches": "Näischt entsprécht Ärer Sich.",
+      "matchCount": "Fonnt Optiounen: {count}",
+      "chosen": "Ausgewielt: {field}",
+      "remove": "{label} ewechhuelen",
+      "more": "an {count} méi"
+    },
+    "dateField": {
+      "open": "Kalenner opmaachen: {field}",
+      "clear": "Läschen: {field}",
+      "empty": "Eidel",
+      "previousMonth": "Virege Mount",
+      "nextMonth": "Nächste Mount"
     }
   }
 }

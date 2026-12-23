@@ -24,6 +24,23 @@
     "formActions": {
       "label": "Actions d'enregistrement",
       "unchanged": "Aucune modification à enregistrer."
+    },
+    "picker": {
+      "placeholder": "Saisissez pour rechercher",
+      "open": "Afficher les options : {field}",
+      "clear": "Effacer : {field}",
+      "noMatches": "Aucun résultat pour votre recherche.",
+      "matchCount": "Options trouvées : {count}",
+      "chosen": "Sélection : {field}",
+      "remove": "Retirer {label}",
+      "more": "et {count} de plus"
+    },
+    "dateField": {
+      "open": "Ouvrir le calendrier : {field}",
+      "clear": "Effacer : {field}",
+      "empty": "Vide",
+      "previousMonth": "Mois précédent",
+      "nextMonth": "Mois suivant"
     }
   }
 }
