@@ -4,7 +4,8 @@
  * scan-and-self-test run of a guard that reads each file whole.
  *
  * Every path taken or returned is relative to the repository root, which is read from this module's own location, so a
- * guard copied into another repository together with this module scans that repository.
+ * guard copied into another repository together with this module scans that repository. `trackedFiles` alone can be given
+ * another checkout's root.
  *
  * Node built-ins only, no build step: the guards that import it run before anything is built.
  */
@@ -19,12 +20,12 @@ const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..
 /**
  * The files `git ls-files` lists under the given trees, minus those `skip` rejects. A git failure is thrown.
  *
- * @param options - `trees`, the pathspecs to list (all of the repository when omitted), and `skip`, which returns true for a file to leave out.
- * @returns The tracked files, repository-relative, in git's order.
+ * @param options - `trees`, the pathspecs to list (all of the repository when omitted); `skip`, which returns true for a file to leave out; and `repoRoot`, the checkout to list (this module's own repository when omitted).
+ * @returns The tracked files, relative to `repoRoot`, in git's order.
  */
-export function trackedFiles({ trees = [], skip = () => false } = {}) {
+export function trackedFiles({ trees = [], skip = () => false, repoRoot = REPO_ROOT } = {}) {
   return execFileSync('git', ['ls-files', '-z', '--', ...trees], {
-    cwd: REPO_ROOT,
+    cwd: repoRoot,
     encoding: 'utf8',
     maxBuffer: 1 << 28
   })

@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// KEEP-GUARD: a frontend module that reads PUBLIC_PROJECT_ID instead of the request's project, which serves one project's data on every host.
 
 /**
  * PROJECT-ID-READS GUARD.
@@ -10,7 +11,7 @@
  * instead would serve that one pinned project on every host, whatever the request resolved to, and
  * nothing else in the tree would object: no type error, no failing test.
  *
- * FOUR checks, the vacuity precondition first:
+ * THREE checks, the vacuity precondition first:
  *
  *   Check 0 — the corpus is real. `apps/frontend/src` is walked for `.ts`, `.svelte`, `.js` and
  *     `.mjs` files, excluding test files (`*.test.*`, `*.spec.*`), `__mocks__` directories,
@@ -18,16 +19,13 @@
  *     CORPUS_FLOOR files and every file of ANCHOR_FILES, or no zero below means anything.
  *   Check 1 — every line of a corpus file other than ALLOWED_FILES on which the token
  *     `PUBLIC_PROJECT_ID` appears in CODE: identifiers, property accesses and string or template
- *     literal contents all count. Comment text is masked first through the shared classifier in
- *     `scripts/lib/comment-spans.mjs` (line, block and JSDoc comments, and `<!-- -->` in `.svelte`),
- *     so a docstring explaining the rule is not a violation.
+ *     literal contents all count. A match inside a comment is skipped, so a docstring explaining the
+ *     rule is not a violation; the shared classifier in `scripts/lib/comment-spans.mjs` finds the
+ *     comments (line, block and JSDoc comments, and `<!-- -->` in `.svelte`).
  *   Check 2 — the self-test. The same scanner reads `scripts/fixtures/assert-project-id-reads.input.ts`
  *     on every invocation and its flagged `path:line` list must equal the committed
  *     `.expected.ts.violations` sibling. It is not behind a flag: a clean zero is reported only in a
  *     run where the scanner has been seen to flag something.
- *   Check 3 — chain membership. The root manifest defines `assert:project-id-reads` and the
- *     `lint:check` chain, split on `&&`, contains `yarn assert:project-id-reads`. Membership, never
- *     position: guards are appended to the chain freely.
  *
  * WHAT THIS GUARD DOES NOT SEE, stated so its green is not read as more than it is:
  *
@@ -47,22 +45,22 @@
  *   node scripts/assert-project-id-reads.mjs
  *
  * Exit codes:
- *   0 - the corpus is real and clean, the fixture was flagged exactly as committed, and the guard is
- *       in the `lint:check` chain
+ *   0 - the corpus is real and clean, and the fixture was flagged exactly as committed
  *   1 - at least one violation, or a named precondition failure
  */
 
 import { readFileSync, readdirSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { commentSpans, familyFor } from './lib/comment-spans.mjs';
+import { commentMapOf, familyFor, inSpans, lineNumberOf } from './lib/comment-spans.mjs';
+import { compareWithExpected } from './lib/text-guard.mjs';
 
 const SELF = 'scripts/assert-project-id-reads.mjs';
 const REPO_ROOT = path.resolve(fileURLToPath(import.meta.url), '..', '..');
 
 /** The guarded token. */
 const TOKEN = 'PUBLIC_PROJECT_ID';
-const TOKEN_PATTERN = new RegExp(`(?<![\\w$])${TOKEN}(?![\\w$])`);
+const TOKEN_PATTERN = new RegExp(`(?<![\\w$])${TOKEN}(?![\\w$])`, 'g');
 
 /** The frontend's source tree, the guard's whole corpus. */
 const SRC_DIR_REL = path.join('apps', 'frontend', 'src');
@@ -94,10 +92,6 @@ const FIXTURE_DIR_REL = path.join('scripts', 'fixtures');
 const FIXTURE_INPUT_REL = path.join(FIXTURE_DIR_REL, 'assert-project-id-reads.input.ts');
 const FIXTURE_EXPECTED_REL = path.join(FIXTURE_DIR_REL, 'assert-project-id-reads.expected.ts.violations');
 
-const ROOT_MANIFEST_REL = 'package.json';
-const SCRIPT_NAME = 'assert:project-id-reads';
-const CHAIN_LINK = `yarn ${SCRIPT_NAME}`;
-
 const RULE =
   'Read the project from the request: `event.locals.projectId`, `page.data.projectId` or the ' +
   "adapter's own `projectId`. Only `apps/frontend/src/env.ts` and " +
@@ -114,78 +108,6 @@ class GuardFailure extends Error {
 }
 
 let violations = 0;
-
-function violate(message) {
-  violations += 1;
-  console.error(`[ERROR] ${SELF}: ${message}`);
-}
-
-function readSource(relPath) {
-  try {
-    return readFileSync(path.resolve(REPO_ROOT, relPath), 'utf8');
-  } catch (error) {
-    throw new GuardFailure(`could not read '${relPath}' (${error.message}). This fails closed.`);
-  }
-}
-
-/** Every scanned file under `relDir`, relative to the repository root, in a deterministic order. */
-function collectSources(relDir) {
-  let entries;
-  try {
-    entries = readdirSync(path.resolve(REPO_ROOT, relDir), { withFileTypes: true });
-  } catch (error) {
-    throw new GuardFailure(`could not read directory '${relDir}' (${error.message}). This fails closed.`);
-  }
-  entries.sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
-  const found = [];
-  for (const entry of entries) {
-    const relPath = path.join(relDir, entry.name);
-    if (entry.isDirectory()) {
-      if (EXCLUDED_DIR_NAMES.has(entry.name)) continue;
-      if (EXCLUDED_DIRS_REL.includes(path.relative(SRC_DIR_REL, relPath))) continue;
-      found.push(...collectSources(relPath));
-      continue;
-    }
-    if (!entry.isFile()) continue;
-    if (!SCANNED_EXTENSIONS.has(path.extname(entry.name))) continue;
-    if (TEST_FILE_PATTERN.test(entry.name)) continue;
-    found.push(relPath);
-  }
-  return found;
-}
-
-/** Blank out comment text, keeping every line break, so a finding's line is the line the reader opens. */
-function maskComments(source, relPath) {
-  const family = familyFor(relPath);
-  if (!family) return source;
-  const state = { inBlockC: false, inBlockHtml: false, inTemplate: false, lineIndex: 0 };
-  return source
-    .split('\n')
-    .map((line, index) => {
-      state.lineIndex = index;
-      const spans = commentSpans(line, family, state);
-      if (spans.length === 0) return line;
-      const chars = [...line];
-      for (const [start, end] of spans) {
-        for (let i = start; i < end && i < chars.length; i++) chars[i] = ' ';
-      }
-      return chars.join('');
-    })
-    .join('\n');
-}
-
-/**
- * The 1-based lines of `rawSource` that name the token in code. The same function scans the corpus and the fixture, so the self-test proves the scanner that runs.
- */
-function scanFile(relPath, rawSource) {
-  const lines = [];
-  maskComments(rawSource, relPath)
-    .split('\n')
-    .forEach((line, index) => {
-      if (TOKEN_PATTERN.test(line)) lines.push(index + 1);
-    });
-  return lines;
-}
 
 function main() {
   // Check 0: the corpus is real.
@@ -234,41 +156,14 @@ function main() {
   const observed = scanFile(FIXTURE_INPUT_REL, readSource(FIXTURE_INPUT_REL)).map(
     (line) => `${FIXTURE_INPUT_REL}:${line}`
   );
-  const expected = readSource(FIXTURE_EXPECTED_REL)
-    .split('\n')
-    .map((line) => line.trim())
-    .filter((line) => line.length > 0 && !line.startsWith('#'));
-  const selfTestMatched = observed.length > 0 && observed.join('\n') === expected.join('\n');
+  const selfTestMatched = compareWithExpected('Project-id-reads guard', observed, FIXTURE_EXPECTED_REL, {
+    extraOk: observed.length > 0
+  });
   if (!selfTestMatched) {
     violate(
-      `the fixture's flagged lines do not match '${FIXTURE_EXPECTED_REL}', so the scanner cannot be shown ` +
-        `to work and the clean result above means nothing.\n` +
-        `    expected: ${expected.join(', ') || '(none)'}\n` +
-        `    observed: ${observed.join(', ') || '(none)'}`
+      `the self-test on '${FIXTURE_INPUT_REL}' did not match its committed expectation, so the scanner cannot ` +
+        `be shown to work and a clean result above means nothing.`
     );
-  }
-
-  // Check 3: chain membership, as a set operation.
-  let manifest = null;
-  try {
-    manifest = JSON.parse(readSource(ROOT_MANIFEST_REL));
-  } catch (error) {
-    if (error instanceof GuardFailure) throw error;
-    violate(`the root 'package.json' is not valid JSON (${error.message}). This fails closed.`);
-  }
-  if (manifest) {
-    const scripts = manifest.scripts ?? {};
-    if (typeof scripts[SCRIPT_NAME] !== 'string') {
-      violate(`the root 'package.json' no longer defines '${SCRIPT_NAME}'. Restore "${SCRIPT_NAME}": "node ${SELF}".`);
-    }
-    const lintCheck = scripts['lint:check'];
-    const links = typeof lintCheck === 'string' ? lintCheck.split('&&').map((link) => link.trim()) : [];
-    if (!links.includes(CHAIN_LINK)) {
-      violate(
-        `'${CHAIN_LINK}' is not one of the '&&' links of the root 'lint:check' chain, so this guard runs ` +
-          `nowhere. Append it back; its position in the chain does not matter.`
-      );
-    }
   }
 
   console.log(
@@ -277,6 +172,57 @@ function main() {
       `(${selfTestMatched ? 'matching' : 'NOT matching'} the committed expectation); ${violations} violation(s) in total.`
   );
   process.exitCode = violations > 0 ? 1 : 0;
+}
+
+/** Every scanned file under `relDir`, relative to the repository root, in a deterministic order. */
+function collectSources(relDir) {
+  let entries;
+  try {
+    entries = readdirSync(path.resolve(REPO_ROOT, relDir), { withFileTypes: true });
+  } catch (error) {
+    throw new GuardFailure(`could not read directory '${relDir}' (${error.message}). This fails closed.`);
+  }
+  entries.sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
+  const found = [];
+  for (const entry of entries) {
+    const relPath = path.join(relDir, entry.name);
+    if (entry.isDirectory()) {
+      if (EXCLUDED_DIR_NAMES.has(entry.name)) continue;
+      if (EXCLUDED_DIRS_REL.includes(path.relative(SRC_DIR_REL, relPath))) continue;
+      found.push(...collectSources(relPath));
+      continue;
+    }
+    if (!entry.isFile()) continue;
+    if (!SCANNED_EXTENSIONS.has(path.extname(entry.name))) continue;
+    if (TEST_FILE_PATTERN.test(entry.name)) continue;
+    found.push(relPath);
+  }
+  return found;
+}
+
+function violate(message) {
+  violations += 1;
+  console.error(`[ERROR] ${SELF}: ${message}`);
+}
+
+function readSource(relPath) {
+  try {
+    return readFileSync(path.resolve(REPO_ROOT, relPath), 'utf8');
+  } catch (error) {
+    throw new GuardFailure(`could not read '${relPath}' (${error.message}). This fails closed.`);
+  }
+}
+
+/**
+ * The 1-based lines of `rawSource` that name the token in code. The same function scans the corpus and the fixture, so the self-test proves the scanner that runs.
+ */
+function scanFile(relPath, rawSource) {
+  const map = commentMapOf(rawSource, familyFor(relPath));
+  const lines = new Set();
+  for (const match of rawSource.matchAll(TOKEN_PATTERN)) {
+    if (!inSpans(match.index, map.spans)) lines.add(lineNumberOf(map.lineStarts, match.index));
+  }
+  return [...lines];
 }
 
 try {

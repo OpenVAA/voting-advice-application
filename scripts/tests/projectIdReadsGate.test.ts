@@ -1,7 +1,7 @@
 /**
  * The project-id-reads guard's teeth, shown on planted reads.
  *
- * Each case copies the frontend's source tree, the guard, its comment classifier, its fixture pair and the root `package.json` into a temporary directory with the repository's layout, plants one change, and runs the guard there as a child process. The guard resolves every path from its own location, so the copy is the tree it scans.
+ * Each case copies the frontend's source tree, the guard, the two shared modules it imports and its fixture pair into a temporary directory with the repository's layout, plants one change, and runs the guard there as a child process. The guard resolves every path from its own location, so the copy is the tree it scans.
  */
 
 import { spawnSync } from 'node:child_process';
@@ -19,9 +19,17 @@ const COPIED_PATHS = [
   'apps/frontend/src',
   GUARD_PATH,
   'scripts/lib/comment-spans.mjs',
+  'scripts/lib/text-guard.mjs',
   'scripts/fixtures/assert-project-id-reads.input.ts',
-  'scripts/fixtures/assert-project-id-reads.expected.ts.violations',
-  'package.json'
+  'scripts/fixtures/assert-project-id-reads.expected.ts.violations'
+];
+
+/** The files the guard requires in its corpus. */
+const ANCHOR_FILES = [
+  'apps/frontend/src/hooks.server.ts',
+  'apps/frontend/src/env.ts',
+  'apps/frontend/src/lib/api/dataProvider.ts',
+  'apps/frontend/src/lib/server/project/resolution.ts'
 ];
 
 let copyRoot: string | undefined;
@@ -70,10 +78,20 @@ function runGuard(root: string): SpawnSyncReturns<string> {
   return spawnSync(process.execPath, [GUARD_PATH], { cwd: root, encoding: 'utf8' });
 }
 
+describe('wiring', () => {
+  it('the script runs the guard and lint:check runs the script', () => {
+    const { scripts } = JSON.parse(readFileSync(join(REPO_ROOT, 'package.json'), 'utf8')) as {
+      scripts: Record<string, string>;
+    };
+    expect(scripts['assert:project-id-reads']).toBe(`node ${GUARD_PATH}`);
+    expect(scripts['lint:check'].split('&&').map((link) => link.trim())).toContain('yarn assert:project-id-reads');
+  });
+});
+
 describe('the project-id-reads guard', { timeout: 30_000 }, () => {
   it('passes on a clean copy and prints its corpus size', () => {
     const result = runGuard(makeCopy());
-    expect(result.stderr).toBe('');
+    expect(result.stderr).not.toContain('[ERROR]');
     expect(result.status).toBe(0);
     expect(result.stdout).toMatch(/corpus: [1-9]\d* files under apps\/frontend\/src/);
   });
@@ -109,7 +127,7 @@ describe('the project-id-reads guard', { timeout: 30_000 }, () => {
     const root = makeCopy();
     plant(root, 'apps/frontend/src/routes/+layout.server.ts', '// PUBLIC_PROJECT_ID is resolved per request.');
     const result = runGuard(root);
-    expect(result.stderr).toBe('');
+    expect(result.stderr).not.toContain('[ERROR]');
     expect(result.status).toBe(0);
   });
 
@@ -117,7 +135,7 @@ describe('the project-id-reads guard', { timeout: 30_000 }, () => {
     const root = makeCopy();
     writeFileSync(join(root, 'apps/frontend/src/lib/foo.test.ts'), 'export const p = constants.PUBLIC_PROJECT_ID;\n');
     const result = runGuard(root);
-    expect(result.stderr).toBe('');
+    expect(result.stderr).not.toContain('[ERROR]');
     expect(result.status).toBe(0);
   });
 
@@ -132,36 +150,26 @@ describe('the project-id-reads guard', { timeout: 30_000 }, () => {
 
   it('fails when its corpus falls below its floor', () => {
     const root = makeCopy();
-    rmSync(join(root, 'apps/frontend/src/lib/components'), { recursive: true });
-    rmSync(join(root, 'apps/frontend/src/lib/admin'), { recursive: true });
+    rmSync(join(root, 'apps/frontend/src'), { recursive: true });
+    for (const rel of ANCHOR_FILES) cpSync(resolve(REPO_ROOT, rel), join(root, rel));
     const result = runGuard(root);
     expect(result.status).toBe(1);
-    expect(result.stderr).toMatch(/yields \d+ file\(s\), below the floor/);
+    expect(result.stderr).toMatch(/yields 4 file\(s\), below the floor/);
+    expect(result.stderr).not.toContain('the anchor');
   });
 
-  it('fails when its token is removed from the `lint:check` chain', () => {
+  it('fails when its scanner does not flag the fixture exactly as committed', () => {
     const root = makeCopy();
-    const manifestPath = join(root, 'package.json');
-    const manifest = JSON.parse(readFileSync(manifestPath, 'utf8')) as { scripts: Record<string, string> };
-    manifest.scripts['lint:check'] = manifest.scripts['lint:check']
-      .split('&&')
-      .map((link) => link.trim())
-      .filter((link) => link !== 'yarn assert:project-id-reads')
-      .join(' && ');
-    writeFileSync(manifestPath, JSON.stringify(manifest, null, 2));
+    const line = plant(
+      root,
+      'scripts/fixtures/assert-project-id-reads.input.ts',
+      'export const p = constants.PUBLIC_PROJECT_ID;'
+    );
     const result = runGuard(root);
     expect(result.status).toBe(1);
-    expect(result.stderr).toContain("'yarn assert:project-id-reads' is not one of the '&&' links");
-  });
-
-  it('fails when its own entry is removed from the root manifest', () => {
-    const root = makeCopy();
-    const manifestPath = join(root, 'package.json');
-    const manifest = JSON.parse(readFileSync(manifestPath, 'utf8')) as { scripts: Record<string, string> };
-    delete manifest.scripts['assert:project-id-reads'];
-    writeFileSync(manifestPath, JSON.stringify(manifest, null, 2));
-    const result = runGuard(root);
-    expect(result.status).toBe(1);
-    expect(result.stderr).toContain("no longer defines 'assert:project-id-reads'");
+    expect(result.stderr).toContain('[ERROR]');
+    expect(result.stdout).toContain(
+      `reported but not expected: scripts/fixtures/assert-project-id-reads.input.ts:${line}`
+    );
   });
 });

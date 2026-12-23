@@ -9,10 +9,10 @@
  *   checkout tracks exactly those paths, so it is recognised by its own marker and skipped.
  */
 
-import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import path from 'node:path';
+import { trackedFiles } from './text-guard.mjs';
 
 /** The contract page, relative to the repository root. */
 export const CONTRACT_PAGE =
@@ -38,30 +38,70 @@ const NAMED_WRITER_METHODS = ['listPendingTasksAcross'];
 /** The exported object types whose members are guarded besides every `*Props` and `*Query` type. */
 const NAMED_MEMBER_TYPES = ['ProjectChoice', 'AdminNavEntry'];
 
+/** The exact paths of a downstream's own files, which upstream never tracks. */
+const RESERVED_EXACT = [
+  '.github/README.md',
+  DOWNSTREAM_MARKER,
+  'scripts/sync-upstream.sh',
+  'scripts/check-downstream-paths.sh'
+];
+/** The path patterns of a downstream's own files, which upstream never tracks. */
+const RESERVED_PATTERNS = [
+  { pattern: /^scripts\/tests\/downstream[^/]*\.ts$/, rule: 'scripts/tests/downstream*.ts' },
+  { pattern: /^\.claude\/rules\/[^/]+\.md$/, rule: '.claude/rules/*.md' },
+  { pattern: /^\.github\/workflows\/downstream-[^/]+\.yml$/, rule: '.github/workflows/downstream-*.yml' }
+];
+
 /**
  * @typedef {(absolutePath: string) => string | undefined} ReadOverride
  * Answers the text of a file for a read the generator makes, or `undefined` to read it from disk.
  */
 
 /**
- * The read of one file, through the override when it answers.
- * @param {string} absolutePath
- * @param {ReadOverride | undefined} readFile
- * @returns {string}
+ * Run both halves of the guard.
+ * @param {{
+ *   repoRoot: string,
+ *   surfaceRoot?: string,
+ *   readFile?: ReadOverride,
+ *   shapeLines?: ReadonlyArray<string>
+ * }} options - `repoRoot` is the checkout whose reservations are checked; `surfaceRoot` (default `repoRoot`) the one
+ *   whose code and contract page are compared; `shapeLines` replaces the generated lines when the caller has them.
+ * @returns {Promise<{ code: 0 | 1, out: Array<string> }>}
  */
-function read(absolutePath, readFile) {
-  return readFile?.(absolutePath) ?? readFileSync(absolutePath, 'utf8');
-}
-
-/**
- * The reserved names of `extensionContract.js`, evaluated from its text (it imports nothing).
- * @param {string} repoRoot
- * @param {ReadOverride | undefined} readFile
- * @returns {Promise<Record<string, unknown>>}
- */
-async function contractConstants(repoRoot, readFile) {
-  const text = read(path.join(repoRoot, CONTRACT_MODULE), readFile);
-  return import(`data:text/javascript;base64,${Buffer.from(text).toString('base64')}`);
+export async function runGuard({ repoRoot, surfaceRoot = repoRoot, readFile, shapeLines }) {
+  const out = [];
+  let generated;
+  let documented;
+  try {
+    generated = shapeLines ?? (await contractShapeLines({ repoRoot: surfaceRoot, readFile }));
+    const page = path.join(surfaceRoot, CONTRACT_PAGE);
+    documented = readDocumentedLines(read(page, readFile));
+  } catch (e) {
+    return { code: 1, out: [`downstream_contract: ${e instanceof Error ? e.message : String(e)}`] };
+  }
+  const findings = surfaceFindings(generated, documented);
+  const surfaceChanged = findings.length > 0;
+  const tracked = trackedFiles({ repoRoot });
+  if (isDownstreamCheckout(tracked)) out.push(RESERVATIONS_SKIPPED);
+  else
+    findings.push(
+      ...reservationFindings({
+        repoRoot,
+        trackedFiles: tracked,
+        constants: await contractConstants(surfaceRoot, readFile)
+      })
+    );
+  out.push(...findings.map((finding) => `downstream_contract: ${finding}`));
+  if (findings.length > 0) {
+    out.push(
+      surfaceChanged
+        ? `downstream_contract: ${findings.length} finding(s). A changed surface is a documented change: update ${CONTRACT_PAGE} (\`node scripts/assert-downstream-contract.mjs --print\` prints the block).`
+        : `downstream_contract: ${findings.length} finding(s). Upstream keeps these names free for a downstream; see ${CONTRACT_PAGE}.`
+    );
+    return { code: 1, out };
+  }
+  out.push(`downstream_contract: ${generated.length} surface line(s) match ${CONTRACT_PAGE}.`);
+  return { code: 0, out };
 }
 
 /**
@@ -188,6 +228,27 @@ export async function contractShapeLines({ repoRoot, readFile }) {
 }
 
 /**
+ * The reserved names of `extensionContract.js`, evaluated from its text (it imports nothing).
+ * @param {string} repoRoot
+ * @param {ReadOverride | undefined} readFile
+ * @returns {Promise<Record<string, unknown>>}
+ */
+async function contractConstants(repoRoot, readFile) {
+  const text = read(path.join(repoRoot, CONTRACT_MODULE), readFile);
+  return import(`data:text/javascript;base64,${Buffer.from(text).toString('base64')}`);
+}
+
+/**
+ * The read of one file, through the override when it answers.
+ * @param {string} absolutePath
+ * @param {ReadOverride | undefined} readFile
+ * @returns {string}
+ */
+function read(absolutePath, readFile) {
+  return readFile?.(absolutePath) ?? readFileSync(absolutePath, 'utf8');
+}
+
+/**
  * The member lines of one guarded object type. A member declared only by the framework's own types (the DOM
  * attributes a component passes through) is summarised by the name of the type declaring it, on one `inherits` line.
  * @param {typeof import('typescript')} ts
@@ -222,15 +283,6 @@ function memberLines(ts, checker, print, source, kind, name, type) {
   }
   if (inherited.size > 0) lines.push(`${kind} ${name} inherits: ${[...inherited].sort().join(', ')}`);
   return lines;
-}
-
-/**
- * The block the contract page carries, as `--print` prints it.
- * @param {ReadonlyArray<string>} lines
- * @returns {string}
- */
-export function renderBlock(lines) {
-  return [BLOCK_BEGIN, '', '```text', ...lines, '```', '', BLOCK_END].join('\n');
 }
 
 /**
@@ -290,31 +342,6 @@ export function isDownstreamCheckout(trackedFiles) {
 }
 
 /**
- * The tracked files of a checkout.
- * @param {string} repoRoot
- * @returns {Array<string>}
- */
-export function listTrackedFiles(repoRoot) {
-  return execFileSync('git', ['ls-files', '-z'], { cwd: repoRoot, encoding: 'utf8', maxBuffer: 1 << 28 })
-    .split('\0')
-    .filter((file) => file !== '');
-}
-
-/** The exact paths of a downstream's own files, which upstream never tracks. */
-const RESERVED_EXACT = [
-  '.github/README.md',
-  DOWNSTREAM_MARKER,
-  'scripts/sync-upstream.sh',
-  'scripts/check-downstream-paths.sh'
-];
-/** The path patterns of a downstream's own files, which upstream never tracks. */
-const RESERVED_PATTERNS = [
-  { pattern: /^scripts\/tests\/downstream[^/]*\.ts$/, rule: 'scripts/tests/downstream*.ts' },
-  { pattern: /^\.claude\/rules\/[^/]+\.md$/, rule: '.claude/rules/*.md' },
-  { pattern: /^\.github\/workflows\/downstream-[^/]+\.yml$/, rule: '.github/workflows/downstream-*.yml' }
-];
-
-/**
  * The names upstream occupies that the contract keeps for a downstream, each as a finding naming the path and rule.
  * @param {{ repoRoot: string, trackedFiles: ReadonlyArray<string>, constants: Record<string, unknown> }} options
  * @returns {Array<string>}
@@ -371,50 +398,10 @@ export function reservationFindings({ repoRoot, trackedFiles, constants }) {
 }
 
 /**
- * Run both halves of the guard.
- * @param {{
- *   repoRoot: string,
- *   surfaceRoot?: string,
- *   readFile?: ReadOverride,
- *   shapeLines?: ReadonlyArray<string>,
- *   trackedFiles?: ReadonlyArray<string>
- * }} options - `repoRoot` is the checkout whose reservations are checked; `surfaceRoot` (default `repoRoot`) the one
- *   whose code and contract page are compared; `shapeLines` replaces the generated lines when the caller has them.
- * @returns {Promise<{ code: 0 | 1, out: Array<string> }>}
+ * The block the contract page carries, as `--print` prints it.
+ * @param {ReadonlyArray<string>} lines
+ * @returns {string}
  */
-export async function runGuard({ repoRoot, surfaceRoot = repoRoot, readFile, shapeLines, trackedFiles }) {
-  const out = [];
-  let generated;
-  let documented;
-  try {
-    generated = shapeLines ?? (await contractShapeLines({ repoRoot: surfaceRoot, readFile }));
-    const page = path.join(surfaceRoot, CONTRACT_PAGE);
-    if (!readFile?.(page) && !existsSync(page)) throw new Error(`the contract page ${CONTRACT_PAGE} is missing.`);
-    documented = readDocumentedLines(read(page, readFile));
-  } catch (e) {
-    return { code: 1, out: [`downstream_contract: ${e instanceof Error ? e.message : String(e)}`] };
-  }
-  const findings = surfaceFindings(generated, documented);
-  const surfaceChanged = findings.length > 0;
-  const tracked = trackedFiles ?? listTrackedFiles(repoRoot);
-  if (isDownstreamCheckout(tracked)) out.push(RESERVATIONS_SKIPPED);
-  else
-    findings.push(
-      ...reservationFindings({
-        repoRoot,
-        trackedFiles: tracked,
-        constants: await contractConstants(surfaceRoot, readFile)
-      })
-    );
-  out.push(...findings.map((finding) => `downstream_contract: ${finding}`));
-  if (findings.length > 0) {
-    out.push(
-      surfaceChanged
-        ? `downstream_contract: ${findings.length} finding(s). A changed surface is a documented change: update ${CONTRACT_PAGE} (\`node scripts/assert-downstream-contract.mjs --print\` prints the block).`
-        : `downstream_contract: ${findings.length} finding(s). Upstream keeps these names free for a downstream; see ${CONTRACT_PAGE}.`
-    );
-    return { code: 1, out };
-  }
-  out.push(`downstream_contract: ${generated.length} surface line(s) match ${CONTRACT_PAGE}.`);
-  return { code: 0, out };
+export function renderBlock(lines) {
+  return [BLOCK_BEGIN, '', '```text', ...lines, '```', '', BLOCK_END].join('\n');
 }

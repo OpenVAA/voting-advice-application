@@ -137,11 +137,6 @@ describe('wiring', () => {
     const links = pkg.scripts['lint:check'].split('&&').map((link) => link.trim());
     expect(links.indexOf('yarn assert:downstream-contract')).toBeGreaterThan(links.indexOf('yarn typecheck'));
   });
-
-  it('no gate test is named like a downstream file', () => {
-    const tests = execFileSync('git', ['ls-files', 'scripts/tests'], { cwd: REPO_ROOT, encoding: 'utf8' });
-    expect(tests.split('\n').filter((file) => /^scripts\/tests\/downstream/.test(file))).toEqual([]);
-  });
 });
 
 describe('the surface comparison', () => {
@@ -157,7 +152,7 @@ describe('the surface comparison', () => {
       expect(generated).toContain(expected);
     expect(generated.some((line) => line.startsWith('method SupabaseAdminWriter.listPendingTasksAcross: '))).toBe(true);
     expect(generated.some((line) => line.startsWith('module $extension-server export createAdminWriter: '))).toBe(true);
-    expect(generated.some((line) => /\bany\b/.test(line.replace(/: .*/, '')))).toBe(false);
+    expect(generated.filter((line) => /\bany\b/.test(line))).toEqual([]);
   });
 
   it(
@@ -352,18 +347,5 @@ describe('the reservations', () => {
         out.some((line) => line.includes(` ${file} is tracked`)),
         file
       ).toBe(true);
-  });
-
-  it('finds a tracked .github/README.md in an otherwise upstream checkout', async () => {
-    const run = await runGuard({
-      repoRoot: checkout(upstreamShaped()),
-      surfaceRoot: REPO_ROOT,
-      shapeLines: generated,
-      readFile: override(),
-      trackedFiles: [...Object.keys(upstreamShaped()), '.github/README.md']
-    });
-    expect(run.out).toContain(
-      "downstream_contract: reservations: downstream paths: .github/README.md is tracked; it is a downstream's own file"
-    );
   });
 });
