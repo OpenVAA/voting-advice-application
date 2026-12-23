@@ -595,6 +595,7 @@ test.describe("the Admin App's layout", () => {
       await page.setViewportSize({ width: viewport.width, height: viewport.height });
       for (const { route, ready } of LAYOUT_PAGES) {
         await page.goto(buildRoute({ route, locale: 'en' }));
+        // Each page is a new document whose content appears once the client and its data have loaded, a cold-start wait.
         await expect(ready(page)).toBeVisible({ timeout: TIMEOUTS.slowPage });
         const measured = await measureAdminPageLayout(page);
         const where = `${route} on a ${viewport.name}`;
@@ -618,6 +619,7 @@ test.describe("the Admin App's layout", () => {
     await page.setViewportSize({ width: 1280, height: 800 });
     for (const { route, ready } of LAYOUT_PAGES.filter(({ route }) => route !== 'AdminAppHome')) {
       await page.goto(buildRoute({ route, locale: 'en' }));
+      // A new document, as above: a cold-start wait.
       await expect(ready(page)).toBeVisible({ timeout: TIMEOUTS.slowPage });
       await expect(page.getByTestId(ADMIN_PAGE_TEST_IDS.content)).toBeVisible();
       await expect(page.getByTestId(ADMIN_PAGE_TEST_IDS.ingress)).toBeVisible();

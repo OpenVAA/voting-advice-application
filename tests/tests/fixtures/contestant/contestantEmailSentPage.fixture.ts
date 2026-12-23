@@ -14,7 +14,7 @@
  *  - reload()                      — load the page again at its own address.
  *  - expectShown({ wording, address }) — the screen is shown in this wording, with this address or with none.
  *  - expectAddressInFirstSentence(address, wording) — the first sentence names the address in bold, and no list shows it apart.
- *  - expectSupportThenResendInBody(locale?) — below the sentences, the body holds the sentence whose words lead to support, then "Send again", and the actions hold neither.
+ *  - expectSupportThenResendInBody(locale?) — below the sentences, the body holds the sentence whose words open the support form, then "Send again", and the actions hold neither.
  *  - expectAskedAgain(shown)       — the sentence for a request made again too soon is there or is not.
  *  - shape(address)                — what the screen shows, as data to compare with another visit to it.
  *  - expectResendWaiting()         — the control is unavailable, can still be focused, and carries the count of the wait in its label and its accessible name alone.
@@ -42,6 +42,7 @@ import { expectCountInName } from '../../utils/resendCountdown';
 import { testIds } from '../../utils/testIds';
 import { createPageGeometry } from '../shared/pageGeometry.fixture';
 import { readScreenShape } from '../shared/screenShape.fixture';
+import { expectOpensSupportForm } from '../support/supportForm.fixture';
 import type { Page } from '@playwright/test';
 import type { EntryWording } from '../../../../apps/frontend/src/lib/auth/entryFlow/entryFlow';
 import type { Route } from '../../../../apps/frontend/src/lib/routes/route';
@@ -68,9 +69,6 @@ const INTRO_WITH_ADDRESS: Readonly<Record<'signIn' | 'recovery', string>> = Obje
   signIn: String((EMAIL_SENT_MESSAGES.intro as Record<string, unknown>).signInTo),
   recovery: String((EMAIL_SENT_MESSAGES.intro as Record<string, unknown>).recoveryTo)
 });
-
-/** The fragment of the support section on the Help page. */
-const SUPPORT_SECTION = '#support';
 
 /** How far two edges may differ and still count as one: a box's edges are fractions of a pixel once a layout rounds. */
 const EDGE_TOLERANCE = 1;
@@ -183,9 +181,9 @@ export function createContestantEmailSentPage(
     },
 
     /**
-     * Assert the end of the screen's body, below its sentences: the sentence whose own words lead to support, then "Send again".
+     * Assert the end of the screen's body, below its sentences: the sentence whose own words open the support form, then "Send again".
      *
-     * The support sentence is the message source's, its one link has the link words and leads to the support section of the Help page, and the screen holds no Contact support button. "Send again" stands in the body below that sentence, and the screen's actions hold neither.
+     * The support sentence is the message source's, its one control is a button with the link words that opens the support dialog holding the form, which Escape closes again, and the screen holds no Contact support button. "Send again" stands in the body below that sentence, and the screen's actions hold neither.
      *
      * @param locale - The locale the screen is shown in, English by default.
      */
@@ -200,12 +198,10 @@ export function createContestantEmailSentPage(
 
       const words = messageOf('contestantApp.common', 'contactSupportLink', locale);
       await expect(sentence).toHaveText(String(emailSentMessages.support).replace('{contactSupportLink}', words));
-      const link = sentence.getByRole('link');
-      await expect(link).toHaveCount(1);
-      await expect(link).toHaveText(words);
-      const target = new URL((await link.getAttribute('href')) ?? '', page.url());
-      expect(target.pathname).toBe(localePath(locale) + buildRoute({ route: 'ContestantAppHelp', locale }));
-      expect(target.hash).toBe(SUPPORT_SECTION);
+      await expect(sentence.getByRole('link')).toHaveCount(0);
+      const control = sentence.getByRole('button');
+      await expect(control).toHaveCount(1);
+      await expect(control).toHaveText(words);
       await expect(page.getByTestId(testIds.contestant.common.contactSupport)).toHaveCount(0);
 
       const [introBox, sentenceBox, resendBox] = [
@@ -228,6 +224,8 @@ export function createContestantEmailSentPage(
       await expect(actions, "the screen's actions").toBeVisible();
       await expect(actions.getByTestId(ids.resend), '"Send again" among the actions').toHaveCount(0);
       await expect(actions.getByTestId(ids.support), 'the support sentence among the actions').toHaveCount(0);
+
+      await expectOpensSupportForm(page, control, locale);
     },
 
     /**

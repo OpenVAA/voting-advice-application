@@ -23,6 +23,7 @@ import { expect, test } from '@playwright/test';
 import * as jose from 'jose';
 import { userEntities, verifyTokenHash } from '../../utils/authApi';
 import { buildTestIdToken } from '../../utils/buildTestIdToken';
+import { SupabaseAdminClient } from '../../utils/supabaseAdminClient';
 import { supabasePublishableKey } from '../../utils/supabasePublishableKey';
 import { supabaseSecretKey } from '../../utils/supabaseSecretKey';
 import { supabaseUrl } from '../../utils/supabaseUrl';
@@ -249,8 +250,7 @@ test.describe('candidate bank authentication', { tag: ['@bank-auth'] }, () => {
       const { error: userError } = await adminClient.auth.admin.deleteUser(account.id);
       if (userError) throw new Error(`deleteUser failed: ${userError.message}`);
     }
-    const { error } = await adminClient.from('projects').delete().in('id', [OPEN_PROJECT_ID, CLOSED_PROJECT_ID]);
-    if (error) throw new Error(`projects delete failed: ${error.message}`);
+    await new SupabaseAdminClient().removeProjects([OPEN_PROJECT_ID, CLOSED_PROJECT_ID]);
   }
 
   test.beforeAll(async () => {

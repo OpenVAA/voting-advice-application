@@ -72,7 +72,7 @@ import type { ReviewCandidateKey } from '../../utils/adminNominationReviewData';
  *
  * - `dataset:` the reserved candidates, the reserved party and the candidates' nominations are seeded as the tests expect them: unconfirmed, with no parent, A and B asking for the reserved party and C for a party no row is named.
  * - `queue:` the kind filter and a search by the requested name find the group of A and B, which names the election and both candidates with their constituencies and says that accepting links them to the reserved party; the address holds the kind and the search.
- * - `queue:` resolving the group with B deselected links A to the reserved party: A's editor is mailed in the stored language, sees on the nominations page that the request was linked and dismisses it, and B is still waiting.
+ * - `queue:` resolving the group with B deselected links A to the reserved party: A's editor, whose stored language is Finnish, is mailed wholly in English, the project's default and the only language the party is named in, sees on the nominations page that the request was linked and dismisses it, and B is still waiting.
  * - `queue:` creating the party C asks for, with an edited name and a logo chosen in the same dialog, creates it confirmed with the logo stored; C sees that it was added, and the party's nomination waits unconfirmed.
  * - `queue:` rejecting A's request with a reason leaves the nomination with no parent and unconfirmed; A sees the reason as text and is mailed it.
  * - `queue:` a bulk Accept over both groups says it links one and creates one before it does, then reports both; a bulk Reject with one reason reports each group.
@@ -110,9 +110,10 @@ function mailsTo(persona: ReviewPersona): Promise<Array<string>> {
   return createEmailBucket(null, persona.email).listSubjects();
 }
 
-/** Wait until the address holds `count` mails, then answer the plain text of the newest one with the subject. */
+/** Wait until the address holds `count` mails, then answer the plain text of the newest one, which must have the subject. */
 async function newestMail(persona: ReviewPersona, count: number, subject: RegExp): Promise<string> {
   await expect.poll(async () => (await mailsTo(persona)).length, { timeout: TIMEOUTS.slowPage * 3 }).toBe(count);
+  expect((await mailsTo(persona))[0]).toMatch(subject);
   return (await createEmailBucket(null, persona.email).getEmail(subject)).text;
 }
 
@@ -260,7 +261,7 @@ test.describe("the Admin App's Pending tasks queue", () => {
     await expect(queue.acceptEffect(GROUP)).toHaveText(PENDING_TASKS_COPY.acceptLinks(REVIEW_PARTY_NAME));
   });
 
-  test('queue: linking the group with one member deselected links the other, which is mailed in its language and sees the notice until dismissed, and the deselected one still waits', async ({
+  test("queue: linking the group with one member deselected links the other, which is mailed in the project's default language, the only one the party is named in, and sees the notice until dismissed, and the deselected one still waits", async ({
     browser,
     page
   }) => {
@@ -280,8 +281,10 @@ test.describe("the Admin App's Pending tasks queue", () => {
     expect(await nominationOf('a')).toMatchObject({ parent_nomination_id: partyNomination.id, confirmed: false });
     expect((await nominationOf('b')).custom_data).toEqual({ requestedParentOrganization: REVIEW_PARTY_NAME });
 
-    const mail = await newestMail(personas.editors.a, mailsOfA + 1, OUTCOME_MAIL_SUBJECT.fi);
-    expect(mail).toContain(`”${REVIEW_PARTY_NAME}”: ehdokkuutesi on nyt liitetty kohteeseen ”${REVIEW_PARTY_NAME}”.`);
+    const mail = await newestMail(personas.editors.a, mailsOfA + 1, OUTCOME_MAIL_SUBJECT.en);
+    expect(mail).toContain(
+      `The election administrators accepted the party or alliance you requested, “${REVIEW_PARTY_NAME}”: your nomination is now linked to “${REVIEW_PARTY_NAME}”.`
+    );
     expect(await mailsTo(personas.editors.b)).toHaveLength(mailsOfB);
 
     const pageOfA = await nominationsPageOf(browser, personas.editors.a, 'a');
@@ -438,8 +441,9 @@ test.describe("the Admin App's Pending tasks queue", () => {
     await queue.expectAllDone(1);
     expect(await reviewRows('nominations', 'id', [removed.nominationId])).toEqual([]);
 
-    const mail = await newestMail(personas.editors.a, mailsOfA + 1, OUTCOME_MAIL_SUBJECT.fi);
-    expect(mail).toContain(`Perustelu: ${REASON}`);
+    const mail = await newestMail(personas.editors.a, mailsOfA + 1, OUTCOME_MAIL_SUBJECT.en);
+    expect(mail).toContain(`The election administrators removed “${removed.name}”`);
+    expect(mail).toContain(`Their reason: ${REASON}`);
     const pageOfA = await nominationsPageOf(browser, personas.editors.a, 'a');
     await expect(await createReviewedNominationsPage(pageOfA).notice()).toContainText(PARENT_NOTICE_COPY.removed, {
       timeout: TIMEOUTS.slowPage

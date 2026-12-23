@@ -72,7 +72,7 @@ export function checkCode({ projectId, code }: { projectId: string; code: string
  *
  * The answer says nothing about whether a mail is sent. A test that asserts on the mail, or on its absence, passes a `witness` it opened with the service role and waits for that witness to finish; such a request is sent with the secret key as its bearer, without which the function ignores the witness.
  *
- * @param params.projectId - The project the request is made in.
+ * @param params.projectId - The project the request is made in. Absent, the request names no project.
  * @param params.email - The address typed.
  * @param params.code - The code typed.
  * @param params.locale - The locale of the mail and of the link's path.
@@ -87,7 +87,7 @@ export function requestLink({
   witness,
   headers
 }: {
-  projectId: string;
+  projectId?: string;
   email?: string;
   code?: string;
   locale?: string;
@@ -107,7 +107,7 @@ export function requestLink({
  *
  * The answer says nothing about whether a mail is sent, as for {@link requestLink}; a `witness` is passed and sent the same way.
  *
- * @param params.projectId - The project the request is made in.
+ * @param params.projectId - The project the request is made in. Absent, the request names no project.
  * @param params.email - The address typed.
  * @param params.locale - The locale of the mail and of the link's path.
  * @param params.app - The app the request is made in, when it is not the Contestant App.
@@ -122,7 +122,7 @@ export function requestRecovery({
   witness,
   headers
 }: {
-  projectId: string;
+  projectId?: string;
   email: string;
   locale?: string;
   app?: 'admin';

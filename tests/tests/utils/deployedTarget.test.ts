@@ -1,7 +1,6 @@
 import fs from 'fs';
 import { createServer } from 'http';
 import path from 'path';
-import { fileURLToPath } from 'url';
 import { afterEach, describe, expect, it } from 'vitest';
 import {
   assertSmokeProjects,
@@ -22,9 +21,19 @@ import {
   servedSupabaseRef,
   smokeBaseUrl
 } from './deployedTarget';
+import {
+  DEDICATED,
+  DEDICATED_URL,
+  kitEnvLiteral,
+  OTHER_SHA,
+  REPO_ROOT,
+  servedPage,
+  SHA,
+  STAGING_TFVARS
+} from './deployedTargetFixtures';
 import type { IncomingMessage, Server, ServerResponse } from 'http';
 import type { AddressInfo } from 'net';
-import type { DedicatedTarget, FetchedDocument, GateCheckName, GateEnv, GateResult } from './deployedTarget';
+import type { FetchedDocument, GateCheckName, GateEnv, GateResult } from './deployedTarget';
 
 /**
  * Unit tests for the deployed-target gate.
@@ -32,20 +41,10 @@ import type { DedicatedTarget, FetchedDocument, GateCheckName, GateEnv, GateResu
  * The gate takes its target, its environment and its repository root as arguments, so every check runs here against a stub HTTP server on the loopback and the committed tfvars, with no network beyond it.
  */
 
-const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..', '..');
-/** The tfvars of the default deployment, staging, relative to the repository root. */
-const STAGING_TFVARS = 'infra/envs/staging/supabase/terraform.tfvars';
 /** The public_origin of the staging tfvars. */
 const STAGING_ORIGIN = 'https://staging.openvaa.org';
-const DEDICATED: DedicatedTarget = readDedicatedTarget(
-  fs.readFileSync(path.join(REPO_ROOT, STAGING_TFVARS), 'utf8'),
-  STAGING_TFVARS
-);
-const DEDICATED_URL = `https://${DEDICATED.projectRef}.supabase.co`;
 /** A tfvars path no deployment has, so an error naming it can only have come from the argument. */
 const OTHER_TFVARS = 'infra/envs/other/supabase/terraform.tfvars';
-const SHA = '712947a1bd44a735f66ee8f51610f4748d76cd30';
-const OTHER_SHA = 'ffffffffffffffffffffffffffffffffffffffff';
 const MADE_UP_KEY_VALUE = 'made-up-secret-key-value';
 
 /**
@@ -63,61 +62,6 @@ function httpsWithUserInfo(userInfo: string, rest: string): string {
 type StubAnswer = { status: number; body: string } | 'hang';
 
 let server: Server | null = null;
-
-/**
- * Writes a flat environment the way SvelteKit 3 inlines it, through devalue's `uneval`: identifier keys bare, strings double-quoted with `<` escaped, `undefined` as `void 0`.
- *
- * @param env - The environment to write.
- * @returns The object literal.
- */
-function kitEnvLiteral(env: Record<string, unknown>): string {
-  const entries = Object.entries(env).map(([key, value]) => {
-    const literal =
-      typeof value === 'string'
-        ? JSON.stringify(value).replaceAll('<', '\\u003C')
-        : value === undefined
-          ? 'void 0'
-          : String(value);
-    return `${/^[_$a-zA-Z][_$a-zA-Z0-9]*$/.test(key) ? key : JSON.stringify(key)}:${literal}`;
-  });
-  return `{${entries.join(',')}}`;
-}
-
-/** The document SvelteKit renders, with the env line written the way its renderer writes it. */
-function servedPage({
-  projectId = DEDICATED.publicProjectId,
-  supabaseUrl = DEDICATED_URL,
-  envLine
-}: {
-  projectId?: string | null;
-  supabaseUrl?: unknown;
-  envLine?: string;
-} = {}): string {
-  const env = {
-    PUBLIC_DEBUG: undefined,
-    PUBLIC_PROJECT_ID: projectId ?? undefined,
-    PUBLIC_SUPABASE_PUBLISHABLE_KEY: 'not-a-key',
-    PUBLIC_SUPABASE_URL: supabaseUrl
-  };
-  const line = envLine ?? `\t\t\t\t\t\tenv: ${kitEnvLiteral(env)}`;
-  const attribute = projectId === null ? '' : ` data-project-id="${projectId}"`;
-  return [
-    '<!doctype html>',
-    '<html lang="en">',
-    `<body${attribute}>`,
-    '\t\t<script>',
-    '\t\t\t{',
-    '\t\t\t\t__sveltekit_x8y83y = {',
-    '\t\t\t\t\t\tbase: new URL(".", location).pathname.slice(0, -1),',
-    line,
-    '\t\t\t\t\t};',
-    '\t\t\t}',
-    '\t\t</script>',
-    '</body>',
-    '</html>'
-  ].join('\n');
-}
-
 /** A 200 health answer naming the given build. */
 function healthAnswer(build: unknown = SHA): StubAnswer {
   return { status: 200, body: JSON.stringify({ status: 'ok', build }) };
@@ -566,26 +510,30 @@ describe('every check is evaluated', () => {
       page: { error: 'refused' },
       dedicated: DEDICATED
     });
-    expect(checks.map((check) => check.pass)).toEqual([true, true, true, false, false]);
+    expect(checks.map((check) => check.pass)).toEqual([true, false, true, false, false]);
+    expect(observedOf(checks, 'origin')).toBe(`${STAGING_ORIGIN}; request to / failed: refused`);
     expect(observedOf(checks, 'ref')).toBe('(request to / failed: refused)');
   });
 });
 
 describe('an unreachable target', () => {
-  it('fails the three checks that need the target when nothing listens', async () => {
+  it('fails the four checks that need the target when nothing listens', async () => {
     const probe = createServer();
     const port = await new Promise<number>((resolve) =>
       probe.listen(0, '127.0.0.1', () => resolve((probe.address() as AddressInfo).port))
     );
     await new Promise<void>((resolve) => probe.close(() => resolve()));
     const result = await gate(`http://127.0.0.1:${port}`);
-    expect(failedNames(result)).toEqual(['sha', 'ref', 'project-id']);
+    expect(failedNames(result)).toEqual(['origin', 'sha', 'ref', 'project-id']);
+    expect(observedOf(result.checks, 'origin')).toMatch(
+      /^http:\/\/127\.0\.0\.1:\d+; request to \/api\/health failed: .+; request to \/ failed: /
+    );
     expect(observedOf(result.checks, 'sha')).toContain('request to /api/health failed');
   });
 
-  it('fails the page checks when the page never answers', async () => {
+  it('fails the origin and page checks when the page never answers', async () => {
     const result = await gate(await startStub({ page: 'hang' }), { SMOKE_EXPECTED_SHA: SHA }, 200);
-    expect(failedNames(result)).toEqual(['ref', 'project-id']);
+    expect(failedNames(result)).toEqual(['origin', 'ref', 'project-id']);
     expect(observedOf(result.checks, 'ref')).toContain('failed');
     expect(observedOf(result.checks, 'project-id')).toContain('failed');
   });

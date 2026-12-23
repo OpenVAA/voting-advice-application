@@ -7,8 +7,8 @@ import { requestRecovery } from '../../utils/accountAccessClient';
 import { signInWithPassword } from '../../utils/authApi';
 import { buildRoute } from '../../utils/buildRoute';
 import { CANDIDATE_MAIL_ADDRESS_PREFIX } from '../../utils/invitationConstants';
+import { sendEmailAs } from '../../utils/sendEmailClient';
 import { resolveE2eProjectId, SupabaseAdminClient } from '../../utils/supabaseAdminClient';
-import { supabasePublishableKey } from '../../utils/supabasePublishableKey';
 import { supabaseSecretKey } from '../../utils/supabaseSecretKey';
 import { supabaseUrl } from '../../utils/supabaseUrl';
 import type { SupabaseClient, User } from '@supabase/supabase-js';
@@ -234,21 +234,13 @@ test.describe('candidate mail in the candidate’s language and the project’s 
     for (const locale of ['fi', 'en', 'sv']) {
       templates[locale] = { subject: `${RUN_TAG} ${locale}`, body: `(${locale}) {{ candidate.first_name }}` };
     }
-    const response = await fetch(`${supabaseUrl()}/functions/v1/send-email`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: `Bearer ${accessToken}`,
-        apikey: supabasePublishableKey()
-      },
-      body: JSON.stringify({
-        templates,
-        recipient_user_ids: ROLES.map((role) => userIds[role]),
-        project_id: projectId
-      })
+    const answer = await sendEmailAs(accessToken, {
+      projectId,
+      recipientUserIds: ROLES.map((role) => userIds[role]),
+      templates
     });
-    expect(response.status).toBe(200);
-    expect(((await response.json()) as { sent?: number }).sent).toBe(4);
+    expect(answer.status).toBe(200);
+    expect((answer.body as { sent?: number }).sent).toBe(4);
 
     const expected: Record<Role, string> = { a: 'fi', b: 'sv', c: defaultLocale, d: defaultLocale };
     for (const role of ROLES) {

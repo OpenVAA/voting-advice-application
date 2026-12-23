@@ -9,7 +9,7 @@ export { extractServedProjectId } from '../support/servedProject';
 /**
  * The deployed-target gate: the identity checks a smoke run against a deployed application must pass before any spec runs.
  *
- * The module is pure. It reads no process environment of its own and has no top-level side effect: the caller passes the environment, the target address and the repository root in. The deployment is chosen by its key, `SMOKE_DEPLOYMENT`, which defaults to `staging`. The expected Supabase ref and project id, the one origin the contestant's credentials may be sent to, and the target when `SMOKE_BASE_URL` is unset, are read only from the committed Supabase tfvars of that deployment, so no input can name a target its tfvars does not.
+ * The module is pure. It reads no process environment of its own and has no top-level side effect: the caller passes the environment, the target address and the repository root in. The deployment is chosen by its key, `SMOKE_DEPLOYMENT`, which defaults to `staging`. The expected Supabase ref and project id, the one origin the contestant's credentials may be sent to, and the target when `SMOKE_BASE_URL` is unset, are read only from the committed Supabase tfvars of that deployment, so no input can name a target its tfvars does not. The further hosts `SMOKE_HOSTS` lists are admitted and checked by `deployedHosts.ts`.
  */
 
 /**
@@ -109,13 +109,26 @@ function privilegedCredentialsCheck(env: GateEnv): GateCheck {
   };
 }
 
-function originCheck(target: TargetReading, health: FetchedDocument, page: FetchedDocument): GateCheck {
+/**
+ * Checks that the target answers `/api/health` and `/` itself.
+ *
+ * A failed request counts against the target as an answer from another origin does. A target that was never requested reports the refusal of its base URL alone.
+ *
+ * @param target - The target's reading.
+ * @param health - The fetched health answer.
+ * @param page - The fetched page.
+ * @returns The `origin` check.
+ */
+export function originCheck(target: TargetReading, health: FetchedDocument, page: FetchedDocument): GateCheck {
   const strays = (
     [
       ['/api/health', health],
       ['/', page]
     ] as const
   ).flatMap(([requested, document]) => {
+    if ('error' in document) {
+      return target.url === null ? [] : [`request to ${requested} failed: ${document.error}`];
+    }
     const answered = foreignOrigin(document, target);
     return answered === null ? [] : [`${requested} answered from ${answered}`];
   });
@@ -128,7 +141,14 @@ function originCheck(target: TargetReading, health: FetchedDocument, page: Fetch
   };
 }
 
-function shaCheck(env: GateEnv, health: FetchedDocument): GateCheck {
+/**
+ * Checks that the served build is the commit `SMOKE_EXPECTED_SHA` names.
+ *
+ * @param env - The environment to read.
+ * @param health - The fetched health answer, as {@link fromTarget} gives it.
+ * @returns The `sha` check.
+ */
+export function shaCheck(env: GateEnv, health: FetchedDocument): GateCheck {
   const expectedSha = env.SMOKE_EXPECTED_SHA;
   const expectedValid = typeof expectedSha === 'string' && SHA_PATTERN.test(expectedSha);
   const { build, observed } = servedBuild(health);
@@ -149,7 +169,14 @@ function refCheck(page: FetchedDocument, dedicated: DedicatedTarget): GateCheck 
   return { name: 'ref', pass: ref !== null && ref === dedicated.projectRef, observed, expected };
 }
 
-function projectIdCheck(page: FetchedDocument, dedicated: DedicatedTarget): GateCheck {
+/**
+ * Checks that the page carries the committed project's id.
+ *
+ * @param page - The fetched page, as {@link fromTarget} gives it.
+ * @param dedicated - The committed identity.
+ * @returns The `project-id` check.
+ */
+export function projectIdCheck(page: FetchedDocument, dedicated: DedicatedTarget): GateCheck {
   const expected = dedicated.publicProjectId;
   if ('error' in page) {
     return { name: 'project-id', pass: false, observed: `(request to / failed: ${page.error})`, expected };
@@ -180,13 +207,25 @@ export function formatGateLine(check: GateCheck): string {
  * Writes the message a failed gate run throws.
  *
  * @param result - The gate run.
- * @returns The headline with the failure count, each FAIL line indented by two spaces, and a pointer to the runbook.
+ * @returns The message, as {@link failedChecksMessage} writes it.
  */
 export function gateFailureMessage(result: GateResult): string {
-  const failLines = result.checks.filter((check) => !check.pass).map((check) => `  ${formatGateLine(check)}`);
+  const failLines = result.checks.filter((check) => !check.pass).map(formatGateLine);
+  return failedChecksMessage(failLines, result.checks.length, 'checks');
+}
+
+/**
+ * Writes the message of a gate run with failed checks.
+ *
+ * @param failLines - The line of each failed check.
+ * @param total - The number of checks evaluated.
+ * @param noun - What the checks are called in the headline.
+ * @returns The headline with the failure count, each FAIL line indented by two spaces, and a pointer to the runbook.
+ */
+export function failedChecksMessage(failLines: ReadonlyArray<string>, total: number, noun: string): string {
   return [
-    `${DEPLOYED_GATE_HEADLINE} — ${result.failed} of ${result.checks.length} checks failed`,
-    ...failLines,
+    `${DEPLOYED_GATE_HEADLINE} — ${failLines.length} of ${total} ${noun} failed`,
+    ...failLines.map((line) => `  ${line}`),
     'See tests/README.md § Deployed smoke run.'
   ].join('\n');
 }
@@ -197,8 +236,8 @@ export const GATE_CHECK_ORDER = ['privileged-credentials-absent', 'origin', 'sha
 /** The environment the gate reads, passed in by the caller. */
 export type GateEnv = Readonly<Record<string, string | undefined>>;
 
-/** The name of one gate check. */
-export type GateCheckName = (typeof GATE_CHECK_ORDER)[number];
+/** The name of one gate check: one of the base gate's, or `voter-404`, which only the per-host gate of `deployedHosts.ts` runs. */
+export type GateCheckName = (typeof GATE_CHECK_ORDER)[number] | 'voter-404';
 
 /** One evaluated check: whether it passed, what was observed and what was expected. */
 export type GateCheck = {
@@ -519,12 +558,24 @@ function readTfvarsOnce(tfvarsText: string, key: string, tfvarsPath: string): st
   return read.value;
 }
 
-/** The text of a deployment's tfvars under `repoRoot`, or a thrown Error naming its path. */
-function readDeploymentTfvars(repoRoot: string, tfvarsPath: string): string {
+/**
+ * Reads a committed file of a deployment.
+ *
+ * @param repoRoot - The repository root.
+ * @param tfvarsPath - The file's path relative to the repository root.
+ * @param what - What the file is, named in the error.
+ * @returns The file's text.
+ * @throws When the file cannot be read, naming what it is and its path.
+ */
+export function readDeploymentTfvars(
+  repoRoot: string,
+  tfvarsPath: string,
+  what = "the deployment's Supabase tfvars"
+): string {
   try {
     return fs.readFileSync(path.join(repoRoot, tfvarsPath), 'utf8');
   } catch (error) {
-    throw new Error(`the deployment's Supabase tfvars ${tfvarsPath} cannot be read: ${describeRequestError(error)}`, {
+    throw new Error(`${what} ${tfvarsPath} cannot be read: ${describeRequestError(error)}`, {
       cause: error
     });
   }
@@ -540,7 +591,7 @@ function parseURL(value: string): URL | null {
 }
 
 /** The base URL as the gate reads it: the parsed URL when requests may be made to it, and why the origin check refuses it, if it does. */
-type TargetReading = { url: URL | null; refusal: string | null };
+export type TargetReading = { url: URL | null; refusal: string | null };
 
 function readTarget(baseURL: string): TargetReading {
   const url = parseURL(baseURL);
@@ -561,14 +612,25 @@ function foreignOrigin(document: FetchedDocument, target: TargetReading): string
   return answered === target.url.origin ? null : answered;
 }
 
-/** The document a check reads: the fetched one, or a failed request when it was answered from another origin. */
-function fromTarget(document: FetchedDocument, target: TargetReading): FetchedDocument {
+/**
+ * Reads a fetched document as the target's own.
+ *
+ * @param document - The fetched document.
+ * @param target - The target's reading.
+ * @returns The document, or a failed request when it was answered from another origin than the target's.
+ */
+export function fromTarget(document: FetchedDocument, target: TargetReading): FetchedDocument {
   const answered = foreignOrigin(document, target);
   return answered === null ? document : { error: `answered from another origin, ${answered}` };
 }
 
-/** The reason a request failed, with the underlying system error code when there is one. */
-function describeRequestError(error: unknown): string {
+/**
+ * Describes why a request or a file read failed.
+ *
+ * @param error - The thrown value.
+ * @returns The error's message, with the underlying system error code when there is one.
+ */
+export function describeRequestError(error: unknown): string {
   if (!(error instanceof Error)) return String(error);
   const cause = (error as Error & { cause?: unknown }).cause;
   const code =
@@ -578,7 +640,15 @@ function describeRequestError(error: unknown): string {
   return code === null ? error.message : `${error.message} (${code})`;
 }
 
-async function fetchDocument(fetchImpl: typeof fetch, url: URL, timeoutMs: number): Promise<FetchedDocument> {
+/**
+ * Requests one document, following redirects.
+ *
+ * @param fetchImpl - The fetch to use.
+ * @param url - The document's address.
+ * @param timeoutMs - The timeout of the request.
+ * @returns The document, or the reason the request failed; it never throws.
+ */
+export async function fetchDocument(fetchImpl: typeof fetch, url: URL, timeoutMs: number): Promise<FetchedDocument> {
   try {
     const response = await fetchImpl(url, { redirect: 'follow', signal: AbortSignal.timeout(timeoutMs) });
     if (response.url === '') return { error: 'the response names no URL' };
@@ -592,9 +662,12 @@ const SHA_PATTERN = /^[0-9a-f]{40}$/;
 const DEPLOYMENT_KEY_PATTERN = /^[a-z][a-z0-9-]*$/;
 const DEPLOYMENT_KEY_MAX_LENGTH = 15;
 const PROJECT_REF_PATTERN = /^[a-z]{20}$/;
-const CANONICAL_UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
-const DNS_LABEL_PATTERN = /^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?$/;
-const SUPABASE_HOST_SUFFIX = '.supabase.co';
+/** A canonical lower-case uuid. */
+export const CANONICAL_UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+/** One lower-case DNS label; its length is not checked. */
+export const DNS_LABEL_PATTERN = /^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?$/;
+/** What follows the project ref in the host of a hosted Supabase project. */
+export const SUPABASE_HOST_SUFFIX = '.supabase.co';
 const ENV_LINE_PATTERN = /^[ \t]*env: (.*\})[ \t]*,?[ \t\r]*$/m;
 const EMPTY_OBJECT_PATTERN = /^\{\s*\}$/;
 const JSON_STRING_SOURCE = /"(?:[^"\\]|\\.)*"/.source;
