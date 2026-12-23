@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Serve the E2E video fixtures to a real device: copy them into the frontend's static folder under the names the `perm-question-video` dataset requests (`/e2e-placeholder/<name>`), or remove them again.
 #
-# The names are those of `serveVideoMedia` in tests/tests/fixtures/shared/video.fixture.ts. q1 and q3 get the eight-second clip, as the VoiceOver walk serves q1, so there is time to walk a playing video by hand.
+# The names are those of `serveVideoMedia` in tests/tests/fixtures/shared/video.fixture.ts. q1 and q3 get the eight-second clip, as the VoiceOver walk serves q1, so there is time to walk a playing video by hand. `page-en.vtt` is the caption file of the page video that tests/tests/utils/deviceWalkStates.ts puts on the results.
 # The target folder is gitignored.
 #
 # Usage, from the repository root:
@@ -49,6 +49,7 @@ PAIRS=(
   "q5.vtt one-cue.vtt"
   "q1-en.vtt q1-en.vtt"
   "q1-fi.srt q1-fi.srt"
+  "page-en.vtt eight-cues.vtt"
   "q1-poster.jpg poster.jpg"
   "q3-poster.jpg poster.jpg"
   "q5-poster.jpg poster.jpg"

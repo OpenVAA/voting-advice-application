@@ -38,6 +38,8 @@ describe('DEVICE_WALK_STATES', () => {
     const { template, settings = {} } = DEVICE_WALK_STATES[name];
     const parsed = StoredSettingsSchema.safeParse(mergeSettings(templateSettings(template), settings));
     expect(parsed.error?.issues ?? []).toEqual([]);
+    // The schema drops some members it refuses instead of failing, so each written value must also come through the parse.
+    expect(parsed.data).toMatchObject(settings);
   });
 
   it.each(DEVICE_WALK_STATE_NAMES)("%s's customization is valid over the stored one", (name) => {
