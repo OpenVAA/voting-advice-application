@@ -52,13 +52,13 @@ The two storage buckets are created by the migration. A deployment's own rows, s
 
 [`100-tenancy.sql`](https://github.com/OpenVAA/voting-advice-application/blob/main/apps/supabase/supabase/schema/100-tenancy.sql) defines two tables, `public.accounts` and `public.projects`. Every content table references a project through its `project_id` column. A project is shown to voters only while its `open_for_voters` column is `true` and its `status` is `active`; `open_for_voters` defaults to `false`.
 
-By default, a frontend deployment serves one project, named by `PUBLIC_PROJECT_ID` in the repo-root `.env`; in host mode it serves several, each on its own host (see [Serving several projects](/developers-guide/deployment#serving-several-projects-host-mode)). The baseline [`seed.sql`](https://github.com/OpenVAA/voting-advice-application/blob/main/apps/supabase/supabase/seed.sql) creates a default account and a default project, open for voters, whose id is the value `.env.example` gives:
+In `single` mode, the default, a frontend deployment serves one project, named by `PUBLIC_PROJECT_ID` in the repo-root `.env`; in `host` mode it serves the project each request's host belongs to (see [Project resolution](/developers-guide/configuration/environmental-variables#project-resolution)). The baseline [`seed.sql`](https://github.com/OpenVAA/voting-advice-application/blob/main/apps/supabase/supabase/seed.sql) creates a default account and a default project, open for voters, whose id is the value `.env.example` gives:
 
 ```bash
 PUBLIC_PROJECT_ID=00000000-0000-0000-0000-000000000001
 ```
 
-The Supabase adapter in the frontend has no fallback for this variable. If it is unset, or is not a canonical uuid, the adapter throws when it is constructed instead of reading some other project's rows. Of the Edge Functions, `account-access`, `send-email`, `contestant-admin` and `support-notify` read it in single mode and serve that project alone; `identity-callback` takes the project from the request.
+The variable has no fallback. In `single` mode, when it is unset or is not a canonical UUID, a production server refuses to start and a dev server fails every request but the health check, instead of serving some other project. The Supabase adapter takes the request's project and does not read the variable. Of the Edge Functions, `account-access`, `send-email`, `contestant-admin` and `support-notify` read it in single mode and serve that project alone; `identity-callback` takes the project from the request.
 
 ## Tests and SQL lint
 

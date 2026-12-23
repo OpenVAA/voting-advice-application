@@ -73,7 +73,7 @@ The `state` is signed in both modes. It is a compact JWS, HS256, of the tenant's
 
 ### Host mode
 
-In `host` mode every tenant host names one `redirect_uri` to the provider, the central callback on the deployment's central host, the first entry of `DEPLOYMENT_HOSTS`, with the request's own scheme and port: `https://<central host>/api/oidc/central-callback`. The provider therefore needs one registration for every project ([Deployment § Bank authentication in host mode](/developers-guide/deployment#bank-authentication-in-host-mode)). The code is still exchanged on the tenant host:
+In `host` mode every [tenant host](/developers-guide/configuration/environmental-variables#project-resolution) names one `redirect_uri` to the provider, the central callback on the deployment's [central host](/developers-guide/configuration/environmental-variables#project-resolution), the first entry of `DEPLOYMENT_HOSTS`, with the request's own scheme and port: `https://<central host>/api/oidc/central-callback`. The provider therefore needs one registration for every project ([Deployment § Bank authentication in host mode](/developers-guide/deployment#bank-authentication-in-host-mode)). The code is still exchanged on the tenant host:
 
 1. The tenant's `/api/oidc/authorize` signs the state for its own origin and project and keeps it in its own host-only cookie.
 2. The provider sends the browser to the central callback. The central host holds no flow cookie and exchanges nothing: it decides from the state alone, in this order ([`centralRelay.ts`](https://github.com/OpenVAA/voting-advice-application/blob/main/apps/frontend/src/lib/server/auth/centralRelay.ts)):

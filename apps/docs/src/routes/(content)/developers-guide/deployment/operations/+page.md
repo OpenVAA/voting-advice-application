@@ -134,26 +134,31 @@ A record whose `attributes.clientBuild` differs from `attributes.build` comes fr
 
 ```sql
 select
-  timestamp_trunc (timestamp, day) as day,
-  json_value (
-    regexp_extract (event_message, r '\{.*\}'),
-    '$.project'
+  toDate (timestamp) as day,
+  JSONExtractString (
+    substring(event_message, position(event_message, '{')),
+    'project'
   ) as project,
-  count(*) as mails
+  count() as mails
 from
-  function_logs
+  logs
 where
-  regexp_contains (event_message, r '"event":"mail"')
-  and regexp_contains (event_message, r '"outcome":"sent"')
+  source = 'function_logs'
+  and event_message like '%"event":"mail"%'
+  and event_message like '%"outcome":"sent"%'
 group by
   day,
   project
 order by
   day desc,
   mails desc
+limit
+  1000
 ```
 
-The same shape with `"event":"call"` counts calls, and grouping also by `json_value(…, '$.fn')` or `'$.mail'` splits them by function or by kind of mail. The line is read from its first `{`, because a function server may write a timestamp and a level before it.
+The query is written from [Supabase's guide to querying logs with SQL](https://supabase.com/docs/guides/telemetry/advanced-log-filtering), read on 2026-12-23, which describes ClickHouse SQL over one `logs` table. It has not been run on a hosted project yet. It counts within the time range chosen in the Logs Explorer.
+
+The same shape with `"event":"call"` counts calls, and grouping also by the same `JSONExtractString` call with `'fn'` or `'mail'` in place of `'project'` splits them by function or by kind of mail. The line is read from its first `{`, because a function server may write a timestamp and a level before it.
 
 **The frontend server's lines.** Every line the server writes while it serves a request that has a project is one JSON line with the project in `attributes.project`, the client error lines of [Client errors](#client-errors) included. The exception is the line that counts dropped client error reports, which covers every project the task serves and names none. In CloudWatch Logs Insights, on the service's log group, this query counts each project's lines per day:
 
@@ -169,7 +174,7 @@ These are the server's lines only. What a browser writes to its own console is n
 
 **The analytics relay's events.** Each usage event the relay forwards carries the project the server served as `openvaa.project` ([Analytics](/developers-guide/configuration/analytics)), so a provider's own reports split by that property. The logs above need no analytics provider and cover what the events do not, mail among it; the events cover what visitors do, which the logs do not.
 
-**Lines with no project.** In host mode an Admin App password recovery asked on the central host names no project and is served as the deployment ([Deployment § Serving several projects](/developers-guide/deployment#serving-several-projects-host-mode)). Its `call` line and its `mail` line, `"mail":"adminAppRecovery"` or, for an invited administrator, `"mail":"adminAppSignIn"`, carry `"scope":"deployment"` and no `project`, so the queries above, which group by `project`, count them in a group whose project is null. To count them alone, filter on `regexp_contains (event_message, r '"scope":"deployment"')`. A line of such a request that reports a failure carries the same scope.
+**Lines with no project.** In host mode an Admin App password recovery asked on the [central host](/developers-guide/configuration/environmental-variables#project-resolution) names no project and is served as the deployment ([Deployment § Serving several projects](/developers-guide/deployment#serving-several-projects-host-mode)). Its `call` line and its `mail` line, `"mail":"adminAppRecovery"` or, for an invited administrator, `"mail":"adminAppSignIn"`, carry `"scope":"deployment"` and no `project`, so the query above, which groups by `project`, counts them in a group whose project is empty. To count them alone, filter on `event_message like '%"scope":"deployment"%'`. A line of such a request that reports a failure carries the same scope.
 
 ## Several hosts
 
@@ -177,11 +182,11 @@ These are the server's lines only. What a browser writes to its own console is n
 
 **The deployed smoke run.** `SMOKE_HOSTS` lists bare lower-case hosts, separated by commas. Each must be the host of the deployment's `public_origin` or one label under its committed `tenant_zone`; an entry without a `tenant_zone` can list only the `public_origin` host. Any other host is refused by name, `SMOKE TARGET REFUSED: SMOKE_HOSTS names <host>, …`, before any request. After the base gate's lines, the gate prints three lines per host, `host=<host> <check> PASS` or `host=<host> <check> FAIL: observed …, expected …`, and runs no spec when any fails:
 
-| Host                        | Checks                                                                                                                                                                         |
-| --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| a tenant host               | `origin`, `sha` and `project-id`: its `data-project-id` equals what `project_for_host(<host>)` answers, asked anonymously of the Supabase project the deployment's tfvars name |
-| the central host            | `origin`, `sha` and `voter-404`: `/` answers 404, because the central host serves no voter route                                                                               |
-| the host of `public_origin` | `origin`, `sha` and `project-id`: its `data-project-id` equals the tfvars' `public_project_id`                                                                                 |
+| Host                                                                                        | Checks                                                                                                                                                                         |
+| ------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| a [tenant host](/developers-guide/configuration/environmental-variables#project-resolution) | `origin`, `sha` and `project-id`: its `data-project-id` equals what `project_for_host(<host>)` answers, asked anonymously of the Supabase project the deployment's tfvars name |
+| the central host                                                                            | `origin`, `sha` and `voter-404`: `/` answers 404, because the central host serves no voter route                                                                               |
+| the host of `public_origin`                                                                 | `origin`, `sha` and `project-id`: its `data-project-id` equals the tfvars' `public_project_id`                                                                                 |
 
 The voter and contestant specs still run against the base URL alone. In the pipeline, the deployment's entry in `infra/bootstrap/deployments.auto.tfvars.json` lists the hosts as `smoke_hosts`, an array, and `deploy.yml` passes them as `SMOKE_HOSTS` to the smoke run when the entry sets `smoke`. Its re-read of `/api/health` after the smoke run, which runs whether or not `smoke` is set, reads every listed host after the domain and prints `served_build_after_smoke_host=<host> <build>` for each, failing on any host that does not serve the deployed commit. Adding `smoke_hosts` to an entry needs no apply of the bootstrap root, which does not use the field; see [`infra/README.md` § Adding a deployment](https://github.com/OpenVAA/voting-advice-application/blob/main/infra/README.md#adding-a-deployment).
 
@@ -391,7 +396,7 @@ The replacement deletes the old key before it creates the new one, and the modul
 
 ### The function secrets
 
-The Edge Functions' secrets set by Terraform are `PUBLIC_PROJECT_ID`, `SITE_URL`, `PROJECT_RESOLUTION` and `ADMIN_ORIGIN` (with `tenant_zone` set), `MAIL_REPLY_TO` (with `mail_reply_to` set), `FUNCTIONS_SECRET_KEY_NAME`, `FUNCTIONS_PUBLISHABLE_KEY_NAME`, `SMTP_HOST`, `SMTP_PORT`, `SMTP_FROM`, `SMTP_USER` and `SMTP_PASS`, and, with bank authentication on, the six identity-provider secrets of `identity-callback`, written by `supabase_edge_function_secrets.this` in `infra/modules/supabase/function-secrets.tf` from the Supabase root's inputs: `public_project_id`, `public_origin`, `tenant_zone`, `mail_reply_to`, `functions_secret_key_name`, `functions_publishable_key_name`, the `smtp` object, the two SMTP variables, the `identity_provider` object and its two secret variables. That resource is their only writer, and the values are kept in the root's state in clear text, which is why the state is in the encrypted bucket. Most of them are configuration. Four are secrets, and each protects something of its own: `SMTP_USER` and `SMTP_PASS` let a function send mail through SES as the stack ([§ The SES SMTP key](#the-ses-smtp-key)); `IDENTITY_CALLBACK_SERVER_SECRET` admits the frontend server's calls to `identity-callback` ([§ The identity-callback server secret](#the-identity-callback-server-secret)); and `IDENTITY_PROVIDER_DECRYPTION_JWKS` is the private half of the encryption pair with which the frontend server and `identity-callback` decrypt the provider's ID tokens. The frontend task holds the last two as parameters too, and the provider holds the public half of the encryption pair, so these change on every side that holds them ([§ Identity provider settings](/developers-guide/deployment#identity-provider-settings) of the guide). To change one, change its input and plan and apply the Supabase root as the guide does. [Supabase documents](https://supabase.com/docs/guides/functions/secrets) that functions read a new secret at once, with no new deploy, so one apply leaves no window but the SMTP one above and that of a value the frontend task holds too, which lasts until its new tasks serve. Expected: a second plan reads `No changes`, and the read-back of [Step 18 of the Supabase runbook](https://github.com/OpenVAA/voting-advice-application/blob/main/infra/envs/staging/supabase/README.md#step-18-the-settings-and-the-function-secrets) lists the secrets by name, never by value. [Hosted Supabase settings](/developers-guide/deployment/hosted-settings) lists each.
+`supabase_edge_function_secrets.this` in `infra/modules/supabase/function-secrets.tf` writes the Edge Functions' secrets from the Supabase root's inputs. The Function secrets rows of [Hosted Supabase settings](/developers-guide/deployment/hosted-settings#the-settings) list each with its input. That resource is their only writer, and the values are kept in the root's state in clear text, which is why the state is in the encrypted bucket. Most of them are configuration. Four are secrets, and each protects something of its own: `SMTP_USER` and `SMTP_PASS` let a function send mail through SES as the stack ([§ The SES SMTP key](#the-ses-smtp-key)); `IDENTITY_CALLBACK_SERVER_SECRET` admits the frontend server's calls to `identity-callback` ([§ The identity-callback server secret](#the-identity-callback-server-secret)); and `IDENTITY_PROVIDER_DECRYPTION_JWKS` is the private half of the encryption pair with which the frontend server and `identity-callback` decrypt the provider's ID tokens. The frontend task holds the last two as parameters too, and the provider holds the public half of the encryption pair, so these change on every side that holds them ([§ Identity provider settings](/developers-guide/deployment#identity-provider-settings) of the guide). To change one, change its input and plan and apply the Supabase root as the guide does. [Supabase documents](https://supabase.com/docs/guides/functions/secrets) that functions read a new secret at once, with no new deploy, so one apply leaves no window but the SMTP one above and that of a value the frontend task holds too, which lasts until its new tasks serve. Expected: a second plan reads `No changes`, and the read-back of [Step 18 of the Supabase runbook](https://github.com/OpenVAA/voting-advice-application/blob/main/infra/envs/staging/supabase/README.md#step-18-the-settings-and-the-function-secrets) lists the secrets by name, never by value.
 
 ### The identity-callback server secret
 

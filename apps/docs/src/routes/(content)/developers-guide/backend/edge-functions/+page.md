@@ -52,7 +52,7 @@ The functions start with the local stack (`yarn db:start`) and are served under 
 
 ## The served project
 
-`account-access`, `send-email`, `contestant-admin` and `support-notify` serve one or more projects, decided by `PROJECT_RESOLUTION` in their environment, the same variable and the same two modes as the frontend server's ([Environmental variables](/developers-guide/configuration/environmental-variables#project-resolution)):
+`account-access`, `send-email`, `contestant-admin` and `support-notify` serve one or more projects, decided by `PROJECT_RESOLUTION` in their environment, the same variable and the same two modes as the frontend server's ([Environment variables](/developers-guide/configuration/environmental-variables#project-resolution)):
 
 - **Single mode**, `PROJECT_RESOLUTION` unset, empty or `single`: they serve the one project `PUBLIC_PROJECT_ID` names, whatever domains that project has.
 - **Host mode**, `PROJECT_RESOLUTION=host`: they serve every project that has a verified primary host in `project_domains` and is not archived, which they ask the service-role-only database function `project_primary_host` for. `PUBLIC_PROJECT_ID` is not read. A suspended project is served.
@@ -63,11 +63,11 @@ There is one exception. In host mode `contestant-admin` still serves a project t
 
 **The origin of a link.** Nothing the request carries reaches a link's origin.
 
-| Link                                                       | Single mode         | Host mode                                                                                                                                                |
-| ---------------------------------------------------------- | ------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| A Contestant App link, mailed or copied                    | `SITE_URL`'s origin | the project's verified primary host, with `SITE_URL`'s scheme and port: `https://<host>` on a hosted deployment, `http://<label>.localhost:5173` locally |
-| An Admin App link (`request-recovery` with `app: "admin"`) | `SITE_URL`'s origin | `ADMIN_ORIGIN`, the origin of the central host the Admin App is served on, with `next=/admin`                                                            |
-| The ticket link of a support notice                        | `SITE_URL`'s origin | `ADMIN_ORIGIN`, as `<origin>/admin/<project id>/support?ticket=<ticket id>`                                                                              |
+| Link                                                       | Single mode         | Host mode                                                                                                                                                                   |
+| ---------------------------------------------------------- | ------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| A Contestant App link, mailed or copied                    | `SITE_URL`'s origin | the project's verified primary host, with `SITE_URL`'s scheme and port: `https://<host>` on a hosted deployment, `http://<label>.localhost:5173` locally                    |
+| An Admin App link (`request-recovery` with `app: "admin"`) | `SITE_URL`'s origin | `ADMIN_ORIGIN`, the origin of the [central host](/developers-guide/configuration/environmental-variables#project-resolution) the Admin App is served on, with `next=/admin` |
+| The ticket link of a support notice                        | `SITE_URL`'s origin | `ADMIN_ORIGIN`, as `<origin>/admin/<project id>/support?ticket=<ticket id>`                                                                                                 |
 
 An Admin App link lands on `/admin`, which takes a signed-in administrator to their first admin project, not necessarily the project that sent the mail. An Admin App recovery asked from the central host itself names no project. In host mode `account-access` serves it as the deployment: it mails a recovery link to a confirmed address that holds an Admin App grant anywhere the deployment serves, a sign-in link to an address that holds none but is invited to administer a project, and nothing to any other, as `admin_recovery_link_request` answers. Either link starts with `ADMIN_ORIGIN`, and the mail is in the shipped texts of the request's locale, from `SMTP_FROM` with `MAIL_REPLY_TO` as its Reply-To when set. The request is counted under the per-caller limit's own central bucket; in single mode it is the bad-request answer. Before any link is issued the function still asks the auth service whether the confirm page on that origin is an admitted redirect target ([The two deployment checks](#the-two-deployment-checks)).
 

@@ -20,7 +20,7 @@ To change the port permanently, set `FRONTEND_PORT` in the root `.env`. See [Por
 
 ## `PUBLIC_PROJECT_ID is required but not set`
 
-The Supabase adapter throws this when `PUBLIC_PROJECT_ID` is empty, and a similar error when the value is not a canonical UUID. Set it in the repo-root `.env`. For the local stack the value is `00000000-0000-0000-0000-000000000001`, the default project that `seed.sql` creates. The frontend reads only the root `.env`; an `apps/frontend/.env` is ignored. See [Environment variables](/developers-guide/configuration/environmental-variables#public_project_id).
+In `single` mode the dev server fails every request but the health check, and logs this error, when `PUBLIC_PROJECT_ID` is empty. It logs a similar one when the value is not a canonical UUID. Set it in the repo-root `.env`. For the local stack the value is `00000000-0000-0000-0000-000000000001`, the default project that `seed.sql` creates. The frontend reads only the root `.env`; an `apps/frontend/.env` is ignored. See [Environment variables](/developers-guide/configuration/environmental-variables#public_project_id).
 
 ## The app is empty
 
@@ -50,7 +50,7 @@ FUNCTIONS_SECRET_KEY_NAME=default
 FUNCTIONS_PUBLISHABLE_KEY_NAME=default
 ```
 
-Restart the stack after changing it (`yarn db:stop && yarn db:start`): a running Edge runtime keeps the environment it started with. Without the two lines, the Edge Functions answer with an error: every one of them without `FUNCTIONS_SECRET_KEY_NAME`, and `account-access` and `send-email` without `FUNCTIONS_PUBLISHABLE_KEY_NAME`.
+Restart the stack after changing it (`yarn db:stop && yarn db:start`): a running Edge runtime keeps the environment it started with. Without the two lines, the Edge Functions answer with an error: every one of them without `FUNCTIONS_SECRET_KEY_NAME`, and `account-access`, `contestant-admin` and `send-email` without `FUNCTIONS_PUBLISHABLE_KEY_NAME`.
 
 ## `PUBLIC_SUPABASE_PUBLISHABLE_KEY is required but not set`
 

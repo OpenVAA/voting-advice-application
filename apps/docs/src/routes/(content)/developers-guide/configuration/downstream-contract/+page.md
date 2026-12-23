@@ -39,7 +39,7 @@ instance/admin/
 - **Server-only modules.** Any overlay module whose name matches `*.server.*`, or that lies under a directory named `server/`, is refused in the client build, naming the module and its importer. Import server code only from `page.server.ts` or another server-only module.
 - **Unknown names.** An unknown page answers 404, and so does a name such as `constructor`. An action the current page lacks answers `fail(404)` in the Admin App's refusal shape.
 - **Styling.** The whole `admin/` tree is a Tailwind source, so the classes of every page and shared module compile.
-- **The central host.** In host mode, a signed-in request that names no project, such as `/admin/ext/overview?x=1`, lands on the same page of the caller's first admin project: `/admin/<project>/ext/overview?x=1`. A project that is not archived is chosen first. The rest of the path and the search string are kept only when they are plain: no `.` in a segment, and no query characters other than letters, digits, `-`, `_`, `~`, `.`, `=`, `&`, `%`, `[` and `]`. Otherwise the request lands on the project's home.
+- **The central host.** In host mode, a signed-in request on the [central host](/developers-guide/configuration/environmental-variables#project-resolution) that names no project, such as `/admin/ext/overview?x=1`, lands on the same page of the caller's first admin project: `/admin/<project>/ext/overview?x=1`. A project that is not archived is chosen first. The rest of the path and the search string are kept only when they are plain: no `.` in a segment, and no query characters other than letters, digits, `-`, `_`, `~`, `.`, `=`, `&`, `%`, `[` and `]`. Otherwise the request lands on the project's home.
 
 ## Navigation entries
 
