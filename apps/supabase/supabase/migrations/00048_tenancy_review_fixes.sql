@@ -1,17 +1,17 @@
 --------------------------------------------------------------------------------
 -- Project audit, column grants, reserved labels, the authority of the project functions, the rate limits, the pending tasks, the support tickets and the bulk mail's names
 --
--- WHAT IT ADDS. private.require_project_permission(), the one gate of the functions that act on a named project. private.access_throttle_take_swept(), one take of a rate limit followed by the sweep of its key form; private.access_caller_take_in(), the one body of the two per-caller limits; private.pending_tasks_page(), the one query of the two pending-task lists; private.platform_request(), the base URL and key header of a request the database sends; private.is_direct_project_admin(); private.is_mail_address(); and private.support_ticket_categories(), the closed category list; no API role executes any of the seven. public.effective_contestant_editing(), the contestant editing the database applies in a project, and public.get_public_app_branding(), the publisher name and logo a project stores; both are executable by anon and authenticated. Two CHECKs of public.support_tickets, which hold `status` to `resolved_at` and `notify_state` to the claim time. Two actions of the audit log's rows without an entity: `project.delete`, one row of the account when a project is deleted, and `project.open`, one row when `open_for_voters` changes.
+-- WHAT IT ADDS. private.require_project_permission(), the one gate of the functions that act on a named project. private.access_throttle_take_swept(), one take of a rate limit followed by the sweep of its key form; private.access_caller_take_in(), the one body of the two per-caller limits; private.pending_tasks_page(), the one query of the two pending-task lists; private.platform_request(), the base URL and key header of a request the database sends; private.is_direct_project_admin(); private.is_mail_address(); and private.support_ticket_categories(), the closed category list; no API role executes any of the eight. public.effective_contestant_editing(), the contestant editing the database applies in a project, and public.get_public_app_branding(), the publisher name and logo a project stores; both are executable by anon and authenticated. Two CHECKs of public.support_tickets, which hold `status` to `resolved_at` and `notify_state` to the claim time. Two actions of the audit log's rows without an entity: `project.delete`, one row of the account when a project is deleted, and `project.open`, one row when `open_for_voters` changes.
 --
 -- WHAT IT CHANGES.
 -- - public.record_project_audit() writes both, its trigger fires on DELETE and on an UPDATE of `open_for_voters` too, and a `project.locales` row names the default `default_locale` in `details`, as in `fields`.
 -- - `authenticated` inserts only `id`, `account_id`, `name`, `default_locale` and `open_for_voters` of public.projects.
--- - public.validate_project_domain() holds the six labels reserved in every deployment itself, and private.project_domain_reserved_labels() is dropped.
+-- - public.validate_project_domain() holds the six labels reserved in every deployment itself, and private.project_domain_reserved_labels() is dropped; it also locks one host the project already has when another arrives, so that a delete of the primary host at the same moment cannot leave the project without one.
 -- - public.set_project_status(), public.set_project_features(), public.set_project_locales(), public.project_features() and public.admin_project_people() ask that gate, with the refusals they had.
 -- - public.project_features() asks `project.read_entities`, so an entity editor is refused, and answers no list of its own for a deployment without a settings row.
 -- - public.admin_project_host() asks `project.read_entities` through public.user_can.
 -- - public.admin_project_people() finds the entity grants from the project's entities and shows an address as private.shown_email does.
--- - public.admin_revoke_grant() also records `editor.detach` on the entity whose grant it revokes.
+-- - public.admin_revoke_grant() also records `editor.detach` on the entity whose grant it revokes, and refuses a grant whose entity is gone as one that is not of the project.
 -- - public.check_feedback_rate_limit(), public.file_support_ticket() and public.support_ticket_claim_notification() take and sweep their limits through private.access_throttle_take_swept(), with the keys, limits and windows they had.
 -- - public.access_caller_take() and public.access_caller_take_central() answer through private.access_caller_take_in(), as before.
 -- - private.email_link_slot_key() answers the `link-central:` key for a null project, where it answered null; public.admin_recovery_link_request() and public.admin_recovery_link_release() take and give back their slots through the shared helpers, under the same keys and limits.
@@ -22,6 +22,7 @@
 -- - public.admin_resolve_support_tickets() keeps the resolution time and resolver of a ticket already closed, answers `not-found` where it answered `missing`, and records `support.update` where it recorded `support.resolve`; the stored audit rows are renamed with it.
 -- - public.delete_storage_object() and private.support_notify_enqueue() build their request through private.platform_request(); private.project_contact_recipients(), public.end_admin_contact_opt_in() and public.admin_support_tickets() ask private.is_direct_project_admin(); public.project_admin_contact() and public.file_support_ticket() ask private.is_mail_address(); public.file_support_ticket(), public.admin_support_tickets() and public.admin_support_tickets_across() read private.support_ticket_categories(); each with the answers it had.
 -- - public.resolve_email_variables() picks the recipient's entity among those of the project asked for, and answers the organization, constituency and election names by locale, in the locales the project offers, where it answered one text chosen with a fallback; a key is present whenever the recipient has the row it names. Its signature and grants stay.
+-- - public.jsonb_recursive_merge() answers an empty object for two empty objects, nested ones included, where it answered null.
 -- - The service role loses EXECUTE on public.set_project_status() and public.create_project().
 --
 -- WHAT IT LEAVES. Every other audit row already written; every policy and the UPDATE column grant of public.projects; which labels are reserved; every other function and trigger.
@@ -185,6 +186,7 @@ DECLARE
   v_reserved text[];
   v_label text;
   v_arrives boolean;
+  v_first boolean := false;
 BEGIN
   IF TG_OP = 'UPDATE' AND pg_trigger_depth() > 1 AND OLD.is_primary AND NOT NEW.is_primary THEN
     RETURN NEW;
@@ -239,10 +241,18 @@ BEGIN
     END IF;
   END IF;
 
-  IF v_arrives AND NOT EXISTS (
-    SELECT 1 FROM public.project_domains d
+  -- The lock makes a delete of that host wait for this transaction, and this statement wait for a delete already in flight, so a project never loses its last other host while this one arrives as not primary.
+  IF v_arrives THEN
+    PERFORM 1
+    FROM public.project_domains d
     WHERE d.project_id = NEW.project_id AND (TG_OP = 'INSERT' OR d.host <> OLD.host)
-  ) THEN
+    LIMIT 1
+    FOR KEY SHARE;
+
+    v_first := NOT FOUND;
+  END IF;
+
+  IF v_first THEN
     NEW.is_primary := true;
   ELSIF NEW.is_primary AND (v_arrives OR NOT OLD.is_primary) THEN
     UPDATE public.project_domains d
@@ -486,10 +496,11 @@ BEGIN
 
   SELECT g.* INTO v_grant FROM public.grants g WHERE g.id = p_grant_id FOR UPDATE;
 
-  IF v_grant.id IS NULL OR NOT (
+  -- IS NOT TRUE, because the condition is NULL for a grant that does not exist and for one whose entity is gone.
+  IF (
     (v_grant.scope = 'project' AND v_grant.target_id = p_project_id)
     OR (v_grant.scope = 'entity' AND private.entity_project_id(v_grant.target_type, v_grant.target_id) = p_project_id)
-  ) THEN
+  ) IS NOT TRUE THEN
     IF COALESCE(public.user_can('project', p_project_id, 'project.edit_entities'), false)
        OR COALESCE(public.user_can('project', p_project_id, 'project.manage_editors'), false)
        OR COALESCE(public.user_can('account', private.project_account_id(p_project_id), 'account.manage_admins'), false) THEN
@@ -2121,4 +2132,27 @@ BEGIN
     RETURN NEXT;
   END LOOP;
 END;
+$$;
+
+CREATE OR REPLACE FUNCTION public.jsonb_recursive_merge (p_base jsonb, p_patch jsonb) RETURNS jsonb LANGUAGE sql IMMUTABLE
+SET
+  search_path = '' AS $$
+  SELECT CASE
+    WHEN jsonb_typeof(p_base) = 'object' AND jsonb_typeof(p_patch) = 'object' THEN
+      -- The aggregate is NULL when neither object has a key.
+      COALESCE((SELECT jsonb_object_agg(
+        COALESCE(k, pk),
+        CASE
+          WHEN k IS NOT NULL AND pk IS NOT NULL THEN public.jsonb_recursive_merge(p_base -> k, p_patch -> pk)
+          WHEN pk IS NOT NULL THEN p_patch -> pk
+          ELSE p_base -> k
+        END
+      )
+      FROM (
+        SELECT DISTINCT COALESCE(k, pk) AS key, k, pk
+        FROM jsonb_object_keys(p_base) k
+        FULL OUTER JOIN jsonb_object_keys(p_patch) pk ON k = pk
+      ) keys), '{}'::jsonb)
+    ELSE p_patch
+  END;
 $$;

@@ -10,11 +10,12 @@
 --
 -- Provides:
 -- - the pg_net extension, for async HTTP from triggers
--- - storage_config - the Storage API URL and the secret key the cleanup triggers use
+-- - storage_config - the platform's URL and the secret key of the requests the database sends
 -- - the storage.buckets row public-assets - the public bucket
 -- - the storage.buckets row private-assets - the private bucket
 -- - storage_path_can() - may this caller do this verb to this path; the storage layer's authority decision, delegated to user_can
 -- - storage_path_is_public() - whether the object at a path is anon-readable; the tables' visibility rule, asked of a path
+-- - private.platform_request() - the base URL and the key header of a request the database sends to the platform's own API
 -- - delete_storage_object() - delete one whitelisted object via the Storage API (pg_net)
 -- - referenced_storage_paths() - the object paths a row still references
 -- - cleanup_entity_storage_files() - AFTER DELETE trigger for entity tables
@@ -29,7 +30,7 @@ WITH
   SCHEMA extensions;
 
 --------------------------------------------------------------------------------
--- storage_config: configuration table for storage cleanup triggers
+-- storage_config: the platform's URL and the secret key of the requests the database sends
 --
 -- One row per setting: `key` names it, `supabase_url` or `secret_key`, and `value` holds it. private.platform_request reads both, for the pg_net cleanup triggers, which call the Storage API, and for private.support_notify_enqueue (513-support-ticket-rpcs.sql), which calls the support-notify Edge Function. `secret_key` holds a key with the service role's access: a secret key (`sb_secret_...`) or a legacy service-role JWT. seed.sql writes the local stack's two rows, with the local legacy service-role JWT. A deployment's are written by the bootstrap script `infra/scripts/bootstrap.sql`, with the project's own Supabase URL and secret key.
 --------------------------------------------------------------------------------

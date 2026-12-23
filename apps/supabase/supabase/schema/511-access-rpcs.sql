@@ -287,10 +287,11 @@ BEGIN
 
   SELECT g.* INTO v_grant FROM public.grants g WHERE g.id = p_grant_id FOR UPDATE;
 
-  IF v_grant.id IS NULL OR NOT (
+  -- IS NOT TRUE, because the condition is NULL for a grant that does not exist and for one whose entity is gone.
+  IF (
     (v_grant.scope = 'project' AND v_grant.target_id = p_project_id)
     OR (v_grant.scope = 'entity' AND private.entity_project_id(v_grant.target_type, v_grant.target_id) = p_project_id)
-  ) THEN
+  ) IS NOT TRUE THEN
     IF COALESCE(public.user_can('project', p_project_id, 'project.edit_entities'), false)
        OR COALESCE(public.user_can('project', p_project_id, 'project.manage_editors'), false)
        OR COALESCE(public.user_can('account', private.project_account_id(p_project_id), 'account.manage_admins'), false) THEN

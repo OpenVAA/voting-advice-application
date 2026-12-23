@@ -40,7 +40,7 @@ EXECUTE FUNCTION public.update_updated_at ();
 --
 -- On insert `verified_at` is set to now() for a subdomain host, which the zone's wildcard record already reaches, and to NULL for a custom host, whatever the statement said. An update leaves it as given.
 --
--- Primary rules. A project's first host is primary whatever the statement said. A host written as primary demotes the project's current primary first. Changing `is_primary` from true to false directly is refused with OV104, and so is moving the primary host to another project while its project has other hosts.
+-- Primary rules. A project's first host is primary whatever the statement said. A host that arrives in a project with hosts locks one of them until its transaction ends, so that host cannot be deleted before the new one is visible to enforce_project_domain_primary. A host written as primary demotes the project's current primary first. Changing `is_primary` from true to false directly is refused with OV104, and so is moving the primary host to another project while its project has other hosts.
 --
 -- The demotion is an UPDATE of this table, so it fires this trigger one level down. It is told apart from a client's own demotion by pg_trigger_depth(), which counts the triggers on the stack and which no statement can set.
 --
@@ -55,6 +55,7 @@ DECLARE
   v_reserved text[];
   v_label text;
   v_arrives boolean;
+  v_first boolean := false;
 BEGIN
   IF TG_OP = 'UPDATE' AND pg_trigger_depth() > 1 AND OLD.is_primary AND NOT NEW.is_primary THEN
     RETURN NEW;
@@ -109,10 +110,18 @@ BEGIN
     END IF;
   END IF;
 
-  IF v_arrives AND NOT EXISTS (
-    SELECT 1 FROM public.project_domains d
+  -- The lock makes a delete of that host wait for this transaction, and this statement wait for a delete already in flight, so a project never loses its last other host while this one arrives as not primary.
+  IF v_arrives THEN
+    PERFORM 1
+    FROM public.project_domains d
     WHERE d.project_id = NEW.project_id AND (TG_OP = 'INSERT' OR d.host <> OLD.host)
-  ) THEN
+    LIMIT 1
+    FOR KEY SHARE;
+
+    v_first := NOT FOUND;
+  END IF;
+
+  IF v_first THEN
     NEW.is_primary := true;
   ELSIF NEW.is_primary AND (v_arrives OR NOT OLD.is_primary) THEN
     UPDATE public.project_domains d

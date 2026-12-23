@@ -21,7 +21,7 @@ SET
 DROP TABLE IF EXISTS __tcache__;
 
 SELECT
-  plan (40);
+  plan (41);
 
 SELECT
   create_test_data ();
@@ -29,7 +29,7 @@ SELECT
 SELECT
   test_seed_fixture_grants ();
 
--- Identities the fixture lacks: two project editors of project A, two more project admins of A, an admin of account B, a user with no grant, an entity admin on candidate_a, and a user holding both a project admin's and a project editor's grant on A.
+-- Identities the fixture lacks: two project editors of project A, two more project admins of A, an admin of account B, a user with no grant, an entity admin on candidate_a, and a user holding both a project admin's and a project editor's grant on A, and an editor of an organization that does not exist.
 CREATE FUNCTION pg_temp.uid (p_name text) RETURNS uuid LANGUAGE sql IMMUTABLE AS $fn$
   SELECT CASE p_name
     WHEN 'project_editor_a' THEN 'cccccccc-cccc-cccc-cccc-000000000861'::uuid
@@ -40,6 +40,7 @@ CREATE FUNCTION pg_temp.uid (p_name text) RETURNS uuid LANGUAGE sql IMMUTABLE AS
     WHEN 'admin_a_editor' THEN 'cccccccc-cccc-cccc-cccc-000000000866'::uuid
     WHEN 'project_editor_a2' THEN 'cccccccc-cccc-cccc-cccc-000000000867'::uuid
     WHEN 'admin_a3' THEN 'cccccccc-cccc-cccc-cccc-000000000868'::uuid
+    WHEN 'orphan_editor' THEN 'cccccccc-cccc-cccc-cccc-000000000869'::uuid
     ELSE test_user_id (p_name)
   END;
 $fn$;
@@ -56,7 +57,8 @@ FROM
       'entity_admin_a',
       'admin_a_editor',
       'project_editor_a2',
-      'admin_a3'
+      'admin_a3',
+      'orphan_editor'
     ]
   ) AS n;
 
@@ -117,6 +119,13 @@ VALUES
     'project',
     NULL,
     test_id ('project_a'),
+    'editor'
+  ),
+  (
+    pg_temp.uid ('orphan_editor'),
+    'entity',
+    'organization',
+    'dddddddd-0000-0000-0000-000000000911',
     'editor'
   );
 
@@ -286,6 +295,15 @@ SELECT
     pg_temp.gid ('candidate_b', 'entity', 'editor'),
     'P0002',
     'a project admin naming their own project and a candidate''s grant of project B'
+  );
+
+SELECT
+  pg_temp.refused (
+    'admin_b',
+    test_id ('project_b'),
+    pg_temp.gid ('orphan_editor', 'entity', 'editor'),
+    'P0002',
+    'a grant whose entity is gone, asked by a project admin,'
   );
 
 SELECT

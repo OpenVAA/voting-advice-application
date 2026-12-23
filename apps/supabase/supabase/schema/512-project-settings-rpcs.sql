@@ -124,7 +124,7 @@ EXECUTE ON FUNCTION public.project_features (uuid) TO authenticated;
 --
 -- With true, the caller asks to be notified of the support requests filed in the project; with false, they stop. It writes only the caller's own row of private.admin_contact_opt_ins and stores no address: the notification goes to the caller's own address, read when it is sent. A repeated opt-in keeps the first opt-in time, and an opt-out of a caller who is not opted in changes nothing.
 --
--- The caller must hold a direct project-admin grant on the project. An admin of its account or a global admin reaches the project too, but is not one of its admins to notify, so they are refused with 42501 like every other caller, a project that does not exist included. A NULL argument is refused with 22023. The grant row is locked FOR KEY SHARE until the caller's transaction ends, so an opt-in never outlives a grant deleted while it was written: consent is given per grant.
+-- The caller must hold a direct project-admin grant on the project. An admin of its account or a global admin reaches the project too, but is not one of its admins to notify, so they are refused with 42501 like every other caller, a project that does not exist included. A NULL argument is refused with 22023. The grant row is locked FOR KEY SHARE until the caller's transaction ends, so an opt-in never outlives a grant deleted while it was written: consent is given per grant. The condition is the one private.is_direct_project_admin asks; it is written out here because the row must be locked, so a change to one is a change to both.
 --
 -- Each call that changes the state writes one `contact.opt_in` row of the audit log, naming the caller as actor and subject, with `{opted_in}` in its details.
 --
