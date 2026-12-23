@@ -428,7 +428,7 @@ email address or a code. It is not a content table: no `name`, no `external_id`,
 
 - id: uuid PK DEFAULT gen_random_uuid(); project_id: uuid NOT NULL FK -> projects ON DELETE CASCADE (a project's tickets go with it)
 - reference: text NOT NULL, CHECK `^[0-9A-HJKMNP-TV-Z]{8}$` (eight random Crockford base32 characters, the receipt the reporter is shown), UNIQUE (project_id, reference)
-- client_token: uuid NOT NULL, UNIQUE (project_id, client_token) -- the form's draft token; a repeated filing answers the first ticket's reference and writes nothing
+- client_token: uuid NOT NULL, UNIQUE (project_id, client_token) -- the token the form gives a request; a repeated filing with it answers the first ticket's reference and writes nothing
 - created_at, updated_at: timestamptz NOT NULL DEFAULT now(). `updated_at` is the row version `admin_resolve_support_tickets` compares (as `to_jsonb(updated_at)`): the trigger `set_updated_at` (BEFORE UPDATE, `update_updated_at()`) carries a WHEN clause over `status`, `category`, `message`, `resolution_note`, `resolved_at`, `resolved_by` only, so the notification bookkeeping never moves it
 - status: text NOT NULL DEFAULT 'open', `open` | `resolved` | `spam`
 - category: text NOT NULL, `sign-in` | `registration` | `profile` | `nominations` | `results` | `technical-error` | `accessibility` | `other`

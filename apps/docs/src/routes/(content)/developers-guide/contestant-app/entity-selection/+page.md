@@ -91,8 +91,8 @@ The home, the nominations view, the profile, the questions pages and the preview
 
 | Part of the profile | Candidate                                | Organization                                                           |
 | ------------------- | ---------------------------------------- | ---------------------------------------------------------------------- |
-| Name fields         | First name and last name, one text each. | Name and short name, each with one value per supported locale.         |
-| Required            | Both names, while they are editable.     | The name in the frontend's default locale, while the name is editable. |
+| Name fields         | First name and last name, one text each. | Name and short name, each with one value per locale the project offers.         |
+| Required            | Both names, while they are editable.     | The name in the project's default locale, while the name is editable. |
 | Image               | Portrait.                                | Logo.                                                                  |
 | Colour              | Not offered.                             | A hex colour, typed or chosen with the colour picker.                  |
 

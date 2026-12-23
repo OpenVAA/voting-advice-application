@@ -1,5 +1,5 @@
 /**
- * `SupportForm`, mounted for real against a fake app context and a stubbed support writer: it files with the draft's token and the closed context it shows, survives every failure with the text intact, works with no settings and no page project, keeps its draft across a remount and swaps it when the page's project changes, and announces a filing in progress.
+ * `SupportForm`, mounted for real against a fake app context and a stubbed support writer: it files with a client token of its own and the closed context it shows, survives every failure with the text intact, works with no settings and no page project, keeps its draft across a remount and swaps it when the page's project changes, and announces a filing in progress.
  */
 
 import { staticSettings } from '@openvaa/app-shared';
