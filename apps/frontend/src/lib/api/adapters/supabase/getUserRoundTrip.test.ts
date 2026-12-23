@@ -127,6 +127,7 @@ async function runProtectedRequest(
     supabase,
     safeGetSession,
     currentLocale: getDefaultLocale(),
+    localesKnown: true,
     projectId: TEST_PROJECT_ID
   } as unknown as App.Locals;
   try {
