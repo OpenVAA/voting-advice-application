@@ -116,10 +116,12 @@ export const DEVICE_WALK_STATES: Record<DeviceWalkStateName, DeviceWalkState> = 
     settings: { elections: { fewNominationsWarning: { thresholds: { candidate: 2 }, showIn: ['picker'] } } },
     path: '/en/elections'
   },
-  /** The few-candidates line of the constituency page, and a ranking question with labels at both ends. */
+  /** The few-candidates line of the constituency page and of the results, and a ranking question with labels at both ends. */
   constituency: {
     template: 'perm-small-ports',
-    settings: { elections: { fewNominationsWarning: { thresholds: { candidate: 1000 }, showIn: ['picker'] } } },
+    settings: {
+      elections: { fewNominationsWarning: { thresholds: { candidate: 1000 }, showIn: ['picker', 'results'] } }
+    },
     questions: {
       'qu-opin-ranking': {
         customData: { rangeLabels: { top: { en: 'Most important' }, bottom: { en: 'Least important' } } }
