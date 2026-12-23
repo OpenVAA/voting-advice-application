@@ -119,7 +119,7 @@ go under `static/ext/`, and a project's own settings under the `ext` member of i
 settings. The rules of each surface, the public modules and the names upstream keeps free are in the
 developer guide's [Downstream contract](<https://github.com/OpenVAA/voting-advice-application/blob/main/apps/docs/src/routes/(content)/developers-guide/configuration/downstream-contract/+page.md>)
 page; `yarn lint:check` holds that page to the code. Restart `yarn dev` after adding or removing a
-page or editing `nav.json`.
+page, a `lib/` module or `ProjectSelection.svelte`, or editing `nav.json`.
 
 ## Precedence
 
@@ -148,7 +148,15 @@ The build checks the overlay and fails, naming the file and the offending key, w
 - a locale in `supportedLocales`, the default included, has no compiled message catalogue;
 - a message file is for a locale the frontend does not compile, overrides a key the frontend catalogue
   does not have (an `ext.` key excepted), or changes a message's `{placeholder}` set or HTML tag set;
+- an `ext.` namespace is missing from the default locale's file, or its keys or their placeholders
+  differ between the files that hold it;
+- `admin/` breaks a rule of its layout: an unknown entry, a page without `Page.svelte`, an invalid
+  `nav.json` entry or a symbolic link;
 - `instance/static/`, anything under it, `instance/messages/` or a message file is a symbolic link.
+
+The full rules of `admin/` and the `ext.` namespaces are on the developer guide's
+[Downstream contract](<https://github.com/OpenVAA/voting-advice-application/blob/main/apps/docs/src/routes/(content)/developers-guide/configuration/downstream-contract/+page.md>)
+page.
 
 An `https:` URL on another host passes, but it makes every voter's browser send its IP address and
 user agent to that host on every page load, before any consent is asked. Prefer a file under
@@ -169,17 +177,18 @@ user agent to that host on every page load, before any consent is asked. Prefer 
 
 ## Working with the overlay
 
-- **Development.** Restart `yarn dev` after changing anything under `instance/`: the merged static
-  directory and the generated message project are built when the Vite configuration loads. Restart
-  it as well after editing a frontend catalogue file (`apps/frontend/messages/<locale>/<file>.json`)
+- **Development.** Restart `yarn dev` after changing `staticSettings.json` or anything under
+  `static/` or `messages/`: the merged static directory and the generated message project are built
+  when the Vite configuration loads. For `admin/`, see [Admin App extensions](#admin-app-extensions).
+  Restart it as well after editing a frontend catalogue file (`apps/frontend/messages/<locale>/<file>.json`)
   that holds a key `instance/messages` overrides: the generated project compiles a merged copy of
   that file, written to `apps/frontend/.instance/messages/` when the configuration loads, not the
   file itself.
 - **Building.** `yarn build` rebuilds `@openvaa/app-shared` and the frontend when an overlay file
-  changes; Turborepo hashes `instance/staticSettings.json`, `instance/static/**` and
-  `instance/messages/**`. A cache hit writes its outputs over `apps/frontend/build/` without
-  removing files that are no longer outputs, so after deleting an overlay file remove
-  `apps/frontend/build/` before you inspect it.
+  changes; Turborepo hashes `instance/staticSettings.json`, `instance/static/**`,
+  `instance/messages/**` and `instance/admin/**`. A cache hit writes its outputs over
+  `apps/frontend/build/` without removing files that are no longer outputs, so after deleting an
+  overlay file remove `apps/frontend/build/` before you inspect it.
 - **The image.** The production image copies `instance/`. A deployment pipeline that builds from
   `git archive` of a commit sends only tracked files, so commit every overlay file.
 - **Generated files.** The build writes the merged static directory and the generated message

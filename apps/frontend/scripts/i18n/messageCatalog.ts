@@ -201,3 +201,35 @@ export function getPlaceholders(value: string): Array<string> {
 export function getHtmlTags(value: string): Array<string> {
   return [...new Set([...value.matchAll(/<\/?([a-zA-Z][\w-]*)/g)].map((match) => match[1].toLowerCase()))].sort();
 }
+
+/**
+ * Sets the value at a property path of a message tree, creating the branches the path lacks.
+ * @param content - The tree, changed in place.
+ * @param at - The property path, as {@link messageKeyPaths} gives it.
+ * @param value - The message to set.
+ */
+export function setAtPath(content: Record<string, unknown>, at: ReadonlyArray<string>, value: unknown): void {
+  let node = content;
+  for (const segment of at.slice(0, -1)) {
+    if (!isMessageBranch(node[segment])) node[segment] = {};
+    node = node[segment] as Record<string, unknown>;
+  }
+  node[at[at.length - 1]] = value;
+}
+
+/**
+ * The placeholder set and HTML tag set of every string of a message, each written as one comparable string.
+ * @param message - A message node.
+ * @returns The two sets, `none` for an empty one.
+ */
+export function describeSignature(message: unknown): { placeholders: string; tags: string } {
+  const strings: Array<[string, string]> = [];
+  collectStrings(message, '', strings);
+  const texts = strings.map(([, text]) => text);
+  const placeholders = [...new Set(texts.flatMap(getPlaceholders))].sort();
+  const tags = [...new Set(texts.flatMap(getHtmlTags))].sort();
+  return {
+    placeholders: `{${placeholders.join('}, {')}}`.replace(/^\{\}$/, 'none'),
+    tags: tags.length ? tags.map((tag) => `<${tag}>`).join(', ') : 'none'
+  };
+}

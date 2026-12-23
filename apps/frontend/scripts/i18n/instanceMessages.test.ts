@@ -7,7 +7,7 @@ import {
   assertSupportedLocalesCompiled,
   extensionMessageKeys,
   instanceInlangProject,
-  validateInstanceMessages
+  readInstanceMessages
 } from './instanceMessages';
 
 const FRONTEND_SETTINGS = {
@@ -145,10 +145,10 @@ describe('instanceInlangProject with instance messages', () => {
     });
   });
 
-  test('validateInstanceMessages returns the overrides of each locale that has an instance file', () => {
+  test('readInstanceMessages returns the overrides of each locale that has an instance file', () => {
     writeInstanceFile('fi.json', { common: { hello: 'Moi {name}' } });
     writeInstanceFile('en.json', { about: { title: 'About us' } });
-    expect([...validateInstanceMessages({ frontendDir, repoRoot }).keys()].sort()).toEqual(['en', 'fi']);
+    expect([...readInstanceMessages({ frontendDir, repoRoot }).overrides.keys()].sort()).toEqual(['en', 'fi']);
   });
 
   test('accepts nested and variant overrides that keep the frontend signature', () => {
@@ -156,7 +156,7 @@ describe('instanceInlangProject with instance messages', () => {
       about: { body: '<p>Please <strong>read</strong></p>' },
       common: { count: [{ declarations: ['input n'], selectors: ['n'], match: { 'n=*': '{n} things' } }] }
     });
-    expect([...validateInstanceMessages({ frontendDir, repoRoot }).keys()]).toEqual(['en']);
+    expect([...readInstanceMessages({ frontendDir, repoRoot }).overrides.keys()]).toEqual(['en']);
   });
 });
 
@@ -169,11 +169,11 @@ describe('instanceInlangProject with another overlay directory', () => {
     expect(instanceInlangProject({ frontendDir, repoRoot, env })).toBe('./.instance/project.inlang');
     expect((readMergedFile('fi', 'common.json').common as Record<string, unknown>).hello).toBe('Moi {name}');
     writeInstanceFile('fi.json', { common: { hello: 'Ignored {name}' } });
-    expect(validateInstanceMessages({ frontendDir, repoRoot, env }).get('fi')).toEqual({
+    expect(readInstanceMessages({ frontendDir, repoRoot, env }).overrides.get('fi')).toEqual({
       'common.hello': 'Moi {name}'
     });
     fs.writeFileSync(path.join(overlay, 'fi.json'), JSON.stringify({ common: { nope: 'x' } }));
-    expect(() => validateInstanceMessages({ frontendDir, repoRoot, env })).toThrow(
+    expect(() => readInstanceMessages({ frontendDir, repoRoot, env })).toThrow(
       /^tests\/fixture\/instance\/messages\/fi\.json: 'common\.nope'/
     );
   });
@@ -223,38 +223,38 @@ describe('instanceInlangProject with a default locale', () => {
   });
 });
 
-describe('validateInstanceMessages failures', () => {
+describe('readInstanceMessages failures', () => {
   test('a key that is not in the frontend catalogue', () => {
     writeInstanceFile('fi.json', { common: { nope: 'x' } });
-    expect(() => validateInstanceMessages({ frontendDir, repoRoot })).toThrow(
+    expect(() => readInstanceMessages({ frontendDir, repoRoot })).toThrow(
       /instance\/messages\/fi\.json.*common\.nope/s
     );
   });
 
   test('a placeholder set that differs from the frontend message', () => {
     writeInstanceFile('fi.json', { common: { hello: 'Moi {nimi}' } });
-    expect(() => validateInstanceMessages({ frontendDir, repoRoot })).toThrow(
+    expect(() => readInstanceMessages({ frontendDir, repoRoot })).toThrow(
       /instance\/messages\/fi\.json.*common\.hello.*\{name\}.*\{nimi\}/s
     );
   });
 
   test('an HTML tag set that differs from the frontend message', () => {
     writeInstanceFile('fi.json', { about: { title: '<script>x</script>' } });
-    expect(() => validateInstanceMessages({ frontendDir, repoRoot })).toThrow(
+    expect(() => readInstanceMessages({ frontendDir, repoRoot })).toThrow(
       /instance\/messages\/fi\.json.*about\.title/s
     );
   });
 
   test.each(['fi-FI.json', 'xx.json'])('a file name that is not a compiled locale: %s', (filename) => {
     writeInstanceFile(filename, { common: { hello: 'Moi {name}' } });
-    expect(() => validateInstanceMessages({ frontendDir, repoRoot })).toThrow(
+    expect(() => readInstanceMessages({ frontendDir, repoRoot })).toThrow(
       new RegExp(`instance/messages/${filename.replace('.', '\\.')}.*en, fi`, 's')
     );
   });
 
   test('invalid JSON', () => {
     writeInstanceFile('fi.json', '{ "common": ');
-    expect(() => validateInstanceMessages({ frontendDir, repoRoot })).toThrow(/instance\/messages\/fi\.json/);
+    expect(() => readInstanceMessages({ frontendDir, repoRoot })).toThrow(/instance\/messages\/fi\.json/);
   });
 
   test.each([
@@ -263,7 +263,7 @@ describe('validateInstanceMessages failures', () => {
     ['null', 'null']
   ])('a top level that is %s rather than an object', (_label, content) => {
     writeInstanceFile('fi.json', content);
-    expect(() => validateInstanceMessages({ frontendDir, repoRoot })).toThrow(/instance\/messages\/fi\.json/);
+    expect(() => readInstanceMessages({ frontendDir, repoRoot })).toThrow(/instance\/messages\/fi\.json/);
   });
 
   test('a symlinked message file', () => {
@@ -271,7 +271,7 @@ describe('validateInstanceMessages failures', () => {
     fs.writeFileSync(target, JSON.stringify({ common: { hello: 'Moi {name}' } }));
     fs.mkdirSync(instanceDir, { recursive: true });
     fs.symlinkSync(target, path.join(instanceDir, 'fi.json'));
-    expect(() => validateInstanceMessages({ frontendDir, repoRoot })).toThrow(
+    expect(() => readInstanceMessages({ frontendDir, repoRoot })).toThrow(
       /instance\/messages\/fi\.json.*symbolic link/s
     );
     expect(fs.existsSync(path.join(frontendDir, '.instance'))).toBe(false);
@@ -466,9 +466,11 @@ describe('downstream message namespaces', () => {
     ]);
   });
 
-  test('validateInstanceMessages returns the overrides only', () => {
+  test('readInstanceMessages keeps downstream messages out of the overrides', () => {
     writeInstanceFile('en.json', { common: { hello: 'Hi {name}' }, ext: { fixture: FIXTURE_EN } });
-    expect(validateInstanceMessages({ frontendDir, repoRoot }).get('en')).toEqual({ 'common.hello': 'Hi {name}' });
+    expect(readInstanceMessages({ frontendDir, repoRoot }).overrides.get('en')).toEqual({
+      'common.hello': 'Hi {name}'
+    });
   });
 
   test('extensionMessageKeys lists every flattened key of the namespaces', () => {
