@@ -296,7 +296,7 @@ Settings related to the mail sent for the project.
 
 The project's contact address, shown to voters, candidates and parties as the address to write to with feedback and for support.
 
-- `email`: The project's explicit contact address. It is shown in the feedback form and in the contact support links of the Voter, Contestant and Admin Apps, and any visitor can read it, so store only an address you are ready to publish. Without it, the deployment's address in the static settings (`admin.email`) is shown. Not defined by default.
+- `email`: The project's explicit contact address. It is shown in the feedback form, and in the support form when a request cannot be sent, and any visitor can read it, so store only an address you are ready to publish. Without it, the deployment's address in the static settings (`admin.email`) is shown. Not defined by default.
 
 Support requests that voters, candidates and administrators send with the apps' support form are stored for the project and listed on the Admin App's Support page. Who is mailed about a new one:
 

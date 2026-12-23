@@ -182,7 +182,7 @@ Both generation tools run as jobs. Starting one records a job, runs it on the se
 
 ### Argument condensation
 
-`/admin/argument-condensation` condenses the comments candidates wrote with their answers to a question into short lists of arguments, such as the arguments for and against. The admin chooses an election, the questions or all opinion questions applicable to the election, and the language the arguments are written and stored in, which starts on the interface's language. Only the supported languages condensation has prompts for, English and Finnish, are offered. The work is done by the [`@openvaa/argument-condensation`](https://github.com/OpenVAA/voting-advice-application/tree/main/packages/argument-condensation) package.
+`/admin/argument-condensation` condenses the comments candidates wrote with their answers to a question into short lists of arguments, such as the arguments for and against. The admin chooses an election, the questions or all opinion questions applicable to the election, and the language the arguments are written and stored in, which starts on the interface's language. The languages offered are the project's offered locales that condensation has prompts for; it has them for English and Finnish. The work is done by the [`@openvaa/argument-condensation`](https://github.com/OpenVAA/voting-advice-application/tree/main/packages/argument-condensation) package.
 
 ### Question info
 

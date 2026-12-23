@@ -172,12 +172,14 @@ Every path that can sign an invited person in runs the same four steps in the sa
 
 The order matters because a grant reaches the access token only when a token is issued, and the entry gates read the token. A token issued before the claim does not list the claimed grant, so the login gate would refuse a first-time invitee whose token carried no grant. Row-level security reads the grant table and not the token, so the entity a claimed grant opens is listed and writable at once (see [Which entity a user is](/developers-guide/backend/authentication#which-entity-a-user-is)). Nothing reads or writes entity data between the claim and the refresh.
 
-| Entry point                                         | Step 1                                       | Steps 2 to 4                                                         |
-| --------------------------------------------------- | -------------------------------------------- | -------------------------------------------------------------------- |
-| the confirm page's action, `/<locale>/auth/confirm` | `verifyOtp` on the posted `token_hash`       | claims, refreshes, then lands the user by link type                  |
-| the Contestant App's sign-in action                 | `signInWithPassword`                         | `admitSession`: claims, refreshes, then gates on `CONTESTANT_GRANTS` |
-| the Admin App's login action                        | `signInWithPassword`                         | `admitSession`: claims, refreshes, then gates on `ADMIN_GRANTS`      |
-| the Contestant App's code sign-in action            | the data writer's `signInWithInvitationCode` | `admitSession` through `invitationCodeLogin`, on `CONTESTANT_GRANTS` |
+| Entry point                                         | Step 1                                       | Steps 2 to 4                                                                                                       |
+| --------------------------------------------------- | -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| the confirm page's action, `/<locale>/auth/confirm` | `verifyOtp` on the posted `token_hash`       | claims, refreshes, then lands the user by link type                                                                |
+| the Contestant App's sign-in action                 | `signInWithPassword`                         | `admitSession`: claims, refreshes, then gates on `CONTESTANT_GRANTS`, and in `host` mode admits `ADMIN_GRANTS` too |
+| the Admin App's login action                        | `signInWithPassword`                         | `admitSession`: claims, refreshes, then gates on `ADMIN_GRANTS`                                                    |
+| the Contestant App's code sign-in action            | the data writer's `signInWithInvitationCode` | `admitSession` through `invitationCodeLogin`, on `CONTESTANT_GRANTS`                                               |
+
+The Contestant App's sign-in action admits `ADMIN_GRANTS` in `host` mode because an administrator who opens a contestant signs in on the project's host; see [Deployment § Serving several projects](/developers-guide/deployment#serving-several-projects-host-mode).
 
 `admitSession`, and `claimAndRefresh` for an entry point that lands the user without a grant gate, are in [`#lib/auth/sessionAdmission.ts`](https://github.com/OpenVAA/voting-advice-application/blob/main/apps/frontend/src/lib/auth/sessionAdmission.ts); the callback calls `claimAndRefresh`. [Login and password reset](/developers-guide/contestant-app/login-and-password-reset) describes the login action and where the callback lands each link type.
 
