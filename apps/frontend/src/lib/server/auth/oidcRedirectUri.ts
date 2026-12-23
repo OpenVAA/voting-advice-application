@@ -3,6 +3,7 @@
  */
 
 import { ROUTE } from '#lib/routes/route.ts';
+import { siblingOrigin } from '#lib/server/project/appOrigins.ts';
 import { centralHostOf } from '#lib/server/project/resolution.ts';
 import type { ProjectResolutionConfig } from '#lib/server/project/resolution.ts';
 
@@ -15,9 +16,6 @@ import type { ProjectResolutionConfig } from '#lib/server/project/resolution.ts'
  */
 export function oidcRedirectUri({ resolution, url }: { resolution: ProjectResolutionConfig; url: URL }): string {
   if (resolution.mode === 'single') return new URL(ROUTE.ContestantAppIdentityProviderCallback, url.origin).href;
-  const port = url.port ? `:${url.port}` : '';
-  return new URL(
-    ROUTE.ContestantAppIdentityProviderCentralCallback,
-    `${url.protocol}//${centralHostOf(resolution)}${port}`
-  ).href;
+  return new URL(ROUTE.ContestantAppIdentityProviderCentralCallback, siblingOrigin(url, centralHostOf(resolution)))
+    .href;
 }

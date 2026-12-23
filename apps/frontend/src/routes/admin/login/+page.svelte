@@ -229,7 +229,7 @@
     </div>
 
     <div class="mt-lg">
-      {#if !appSettings.projectClosed}
+      {#if data.servesVoterApp && !appSettings.projectClosed}
         <Button
           onclick={() => goto(getRoute.current('Home'), { refreshAll: true })}
           text={t('contestantApp.common.voterApp')} />

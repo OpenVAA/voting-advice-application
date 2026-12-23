@@ -650,6 +650,19 @@ export class SupabaseAdminWriter extends supabaseAdapterMixin(UniversalAdapter) 
   }
 
   /**
+   * The verified primary host of this adapter's project, which its Contestant App is served on when the deployment serves several hosts.
+   * @returns `ok` with the bare host name, or with `null` when the project has no such host or no Admin App grant of the caller reaches it; or a failure, logged with its code.
+   */
+  async getPrimaryHost(): Promise<{ type: 'ok'; host: string | null } | { type: 'failure' }> {
+    const { data, error } = await this.supabase.rpc('admin_project_host', { p_project_id: this.projectId });
+    if (error) {
+      reportRpcFailure('admin_project_host', error.code);
+      return { type: 'failure' };
+    }
+    return { type: 'ok', host: data ?? null };
+  }
+
+  /**
    * Update a question's custom data by merging new data into the existing JSONB.
    * Uses the `merge_question_custom_data` RPC function.
    */

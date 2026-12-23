@@ -257,6 +257,7 @@
     "page": {
       "back": "Back to contestants",
       "loadFailed": "The contestant could not be loaded. Please try again.",
+      "noContestantAppHost": "This project has no address of its own yet, so its Contestant App cannot be opened from here.",
       "openInContestantApp": "Open in Contestant App"
     },
     "pager": {

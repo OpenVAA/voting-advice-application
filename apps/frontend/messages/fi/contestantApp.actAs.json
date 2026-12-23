@@ -7,6 +7,7 @@
       "nominationsLocked": "Ehdokkuudet on lukittu tältä ehdokkaalta."
     },
     "names": "Nimiä ja vahvistusta muokataan ehdokkaan sivulla ylläpitonäkymässä.",
+    "staysSignedIn": "Kun palaat ylläpitonäkymään, pysyt kirjautuneena ylläpitäjänä tällä sivustolla. Uloskirjautuminen ylläpitonäkymästä ei kirjaa sinua ulos täältä.",
     "title": "Muokkaat ylläpitäjänä: {name}"
   }
 }

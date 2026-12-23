@@ -6,8 +6,8 @@
 
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ADMIN_GRANTS } from '#lib/auth/index.ts';
+import { LOGOUT_DEADLINE_SETTLED } from '#lib/auth/logoutDeadline.ts';
 import { buildRoute } from '#lib/routes/index.ts';
-import { signedOutReasonLoad } from '#lib/server/auth/accountLoads.ts';
 import * as server from './+page.server';
 
 const { passwordLogin, withdrawLogoutDeadline } = vi.hoisted(() => ({
@@ -45,8 +45,20 @@ function postedLogin(): FakeActionEvent {
   };
 }
 
-it('loads with the apps’ shared login load', () => {
-  expect(server.load).toBe(signedOutReasonLoad);
+describe('the load', () => {
+  function loaded(projectId: string | undefined, settled = false) {
+    const cookies = { get: () => (settled ? LOGOUT_DEADLINE_SETTLED : undefined) };
+    return server.load({ cookies, locals: { projectId } } as never);
+  }
+
+  it('says that a request with a project has a Voter App to lead to, and one with none has not', () => {
+    expect(loaded('p-1')).toEqual({ servesVoterApp: true });
+    expect(loaded(undefined)).toEqual({ servesVoterApp: false });
+  });
+
+  it('answers why the visitor was sent here, as the apps’ shared login load does', () => {
+    expect(loaded('p-1', true)).toEqual({ servesVoterApp: true, signedOutReason: 'loggedOutAutomatically' });
+  });
 });
 
 describe('the sign-in action', () => {

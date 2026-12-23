@@ -36,7 +36,13 @@ vi.mock('#lib/contexts/component/index.ts', () => ({
   })
 }));
 vi.mock('#layouts/main/index.ts', () => ({
-  MainContent: (anchor: unknown, props: { children?: (anchor: unknown) => void }) => props.children?.(anchor)
+  MainContent: (
+    anchor: unknown,
+    props: { heading?: (anchor: unknown) => void; children?: (anchor: unknown) => void }
+  ) => {
+    props.heading?.(anchor);
+    props.children?.(anchor);
+  }
 }));
 vi.mock('$app/navigation', () => ({ afterNavigate: vi.fn(), refreshAll: vi.fn(async () => undefined) }));
 vi.mock('$app/forms', () => ({
@@ -101,7 +107,8 @@ function pageData(version = '2026-12-01T10:00:00.123456+00:00') {
       }
     },
     nominations: [],
-    mayConfirm: false
+    mayConfirm: false,
+    contestantAppOrigin: '' as string | null
   };
 }
 
@@ -226,5 +233,35 @@ describe('the contestant page', () => {
       flushSync();
       expect(banner.textContent?.trim()).toBe('');
     });
+  });
+});
+
+describe('the links into the Contestant App', () => {
+  const LINKS = ['admin-contestant-edit-nominations', 'admin-contestant-open-in-contestant-app'];
+  const REASON = 'admin-contestant-no-contestant-app';
+
+  it('are prefixed with the origin the load answers, and paths when it is empty', () => {
+    const { target, props } = render();
+    const paths = LINKS.map((id) => byTestId(target, id)!.getAttribute('href'));
+    expect(paths.every((path) => path?.startsWith('/'))).toBe(true);
+    props.data = { ...props.data, contestantAppOrigin: 'https://t1.zone.example' };
+    flushSync();
+    expect(LINKS.map((id) => byTestId(target, id)!.getAttribute('href'))).toEqual(
+      paths.map((path) => `https://t1.zone.example${path}`)
+    );
+    expect(byTestId(target, REASON)).toBeNull();
+  });
+
+  it('are disabled, and described by a visible reason, when the project has no address', () => {
+    const { target, props } = render();
+    props.data = { ...props.data, contestantAppOrigin: null };
+    flushSync();
+    expect(byTestId(target, REASON)?.textContent).toContain('adminApp.contestants.page.noContestantAppHost');
+    for (const id of LINKS) {
+      const button = byTestId(target, id)!;
+      expect(button.hasAttribute('href')).toBe(false);
+      expect(button.getAttribute('aria-disabled')).toBe('true');
+      expect(button.getAttribute('aria-describedby')).toContain(REASON);
+    }
   });
 });

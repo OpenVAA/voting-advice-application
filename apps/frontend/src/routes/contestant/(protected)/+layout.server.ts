@@ -11,7 +11,7 @@
  *
  * The load returns one of three shapes: `{ gate, user, arrival }` for a gated user, `{ gate: null, user, entities }` for a user past the gates, where `entities` is the list of the user's entities of the served types, or `null` when that list could not be read, and `{ gate: null, user, entities: [], actAs }` for an admin acting as an entity. None holds any part of the session. Which entity the user edits is read one level down, by the entity-level load, which awaits this one.
  *
- * The load reads the `entityType` and `entityId` route params, which decide whether an admin acts as an entity, and reads them for every user: reading them makes it rerun whenever the selected entity changes, including between the app root and an entity. Every decision made below it, the root's and the entity-level load's, is therefore made on a list read in the same request chain, so the two cannot disagree about what the user edits. It reads no other param, no `url` property and no `route`, so a navigation between the pages of one entity does not rerun it. The arrival marker comes from a cookie, never from the URL, and a cookie read is not a dependency SvelteKit tracks.
+ * The load reads the `entityType` and `entityId` route params, which decide whether an admin acts as an entity, and reads them for every user: reading them makes it rerun whenever the selected entity changes, including between the app root and an entity. Every decision made below it, the root's and the entity-level load's, is therefore made on a list read in the same request chain, so the two cannot disagree about what the user edits. It reads no other param, no `url` property tracked and no `route`, so a navigation between the pages of one entity does not rerun it. The arrival marker comes from a cookie, never from the URL, and a cookie read is not a dependency SvelteKit tracks.
  *
  * Acting as an entity is an app-entry decision, not the authorisation boundary: every read and write the admin makes runs on the admin's own rights, which the database decides.
  *
@@ -31,6 +31,7 @@ import { getLocale } from '#lib/paraglide/runtime.js';
 import { buildRoute } from '#lib/routes/index.ts';
 import { storePreferredLocale } from '#lib/server/auth/storePreferredLocale.ts';
 import { signOutToLogin } from '#lib/server/contestant/signOutToLogin.ts';
+import { adminAppHost, redirectToAdminApp } from '#lib/server/project/appOrigins.ts';
 import type { ServedEntityType } from '@openvaa/app-shared';
 import type { Cookies } from '@sveltejs/kit';
 import type { IdentityProviderArrival } from '#contestant/gates/gates.ts';
@@ -68,7 +69,7 @@ export async function load(event) {
   if (projectGrants && entityType && entityId && isActAs(projectGrants, entityType, entityId))
     return await actAsData(entityType, entityId);
   if (projectGrants && isAdminOnly(projectGrants))
-    return redirect(303, buildRoute({ route: 'AdminAppContestants', locale: lang }));
+    return redirectToAdminApp(303, adminAppHost(event), { route: 'AdminAppContestants', locale: lang });
 
   // Stage 3: the user-level data, which the gates are decided on with two facts of the request.
   const user = await readUser();
@@ -136,22 +137,20 @@ export async function load(event) {
    * The data of an admin acting as the entity the route names. Every refusal leads to that entity's page in the Admin App, which says why when it can: the admin's own gate or an entity type the project does not serve.
    */
   async function actAsData(type: string, id: string) {
-    const adminContestantPage = buildRoute({
-      route: 'AdminAppContestant',
-      locale: lang,
-      entityType: type,
-      entityId: id
-    });
+    const adminApp = adminAppHost(event);
+    const adminContestantPage = { route: 'AdminAppContestant', locale: lang, entityType: type, entityId: id } as const;
     const admin = await readUser();
     if (!admin) return await signOutToLogin(event, lang, 'loginFailed');
-    if (firstNeededGate({ user: admin }, ADMIN_GATES) !== null) return redirect(303, adminContestantPage);
+    if (firstNeededGate({ user: admin }, ADMIN_GATES) !== null)
+      return redirectToAdminApp(303, adminApp, adminContestantPage);
     const appSettings = await readAppSettings();
     if (!getServedEntityTypes(appSettings).includes(type as ServedEntityType))
-      return redirect(303, adminContestantPage);
+      return redirectToAdminApp(303, adminApp, adminContestantPage);
     const actAs: ActAsState = {
       entityType: type as ServedEntityType,
       entityId: id,
-      contestantLock: contestantLockOf(appSettings)
+      contestantLock: contestantLockOf(appSettings),
+      ...(adminApp && { adminApp })
     };
     return { gate: null, user: admin, entities: [] as Array<UserEntity>, actAs };
   }

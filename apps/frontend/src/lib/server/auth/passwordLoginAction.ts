@@ -5,7 +5,7 @@ import { localizeHref } from '#lib/i18n/routing.ts';
 import { buildRoute, safeRedirectTarget } from '#lib/routes/index.ts';
 import { withdrawLogoutDeadline } from '#lib/server/auth/logoutDeadline.ts';
 import type { RequestEvent } from '@sveltejs/kit';
-import type { ADMIN_GRANTS, CONTESTANT_GRANTS, GrantClaim, PasswordLoginContext } from '#lib/auth/index.ts';
+import type { GrantClaim, GrantShape, PasswordLoginContext } from '#lib/auth/index.ts';
 
 /**
  * Build the `default` form action of an app's password sign-in page: sign a user in with the posted email address and password, and redirect.
@@ -20,7 +20,7 @@ import type { ADMIN_GRANTS, CONTESTANT_GRANTS, GrantClaim, PasswordLoginContext 
  *
  * Tested in `passwordLoginAction.test.ts`.
  *
- * @param options.allowedGrants - The grant shapes that open the app.
+ * @param options.allowedGrants - The grant shapes that open the app, or a function that answers them for a request.
  * @param options.home - The app's home, where a sign-in lands without a valid `redirectTo`.
  * @param options.logLabel - Names the entry point in the helper's log lines.
  * @returns The form action.
@@ -30,7 +30,7 @@ export function passwordLoginAction({
   home,
   logLabel
 }: {
-  allowedGrants: typeof ADMIN_GRANTS | typeof CONTESTANT_GRANTS;
+  allowedGrants: ReadonlyArray<GrantShape> | (() => ReadonlyArray<GrantShape>);
   home: 'AdminAppHome' | 'ContestantAppHome';
   logLabel: string;
 }) {
@@ -60,7 +60,7 @@ export function passwordLoginAction({
       },
       email: data.get('email') as string,
       password: data.get('password') as string,
-      allowedGrants,
+      allowedGrants: typeof allowedGrants === 'function' ? allowedGrants() : allowedGrants,
       logLabel
     });
     if (!outcome.ok) return fail(outcome.status, { status: outcome.status });

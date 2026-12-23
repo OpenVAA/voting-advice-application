@@ -52,10 +52,11 @@ afterEach(() => {
 function render(
   contestantLock: ActAsState['contestantLock'],
   props: Record<string, unknown> = {},
-  entity: unknown = ADA
+  entity: unknown = ADA,
+  adminApp?: ActAsState['adminApp']
 ): HTMLElement {
   box.set({
-    actAs: { entityType: 'candidate', entityId: ENTITY_ID, contestantLock },
+    actAs: { entityType: 'candidate', entityId: ENTITY_ID, contestantLock, adminApp },
     selectedEntity: (entity ?? undefined) as never,
     dataRoot: DATA_ROOT as never
   });
@@ -85,6 +86,20 @@ describe('ActAsBanner', () => {
     expect(root.contains(heading)).toBe(true);
     expect(heading!.textContent).toContain('contestantApp.actAs.title');
     expect(heading!.textContent).toContain('Ada Lovelace');
+  });
+
+  it('leads to the host of the Admin App, and says that the session stays, when that is another host', () => {
+    const project = '00000000-0000-4000-8000-00000000000a';
+    const root = render('open', {}, ADA, { origin: 'https://admin.zone.example', project });
+
+    expect(root.querySelector(EXIT)?.getAttribute('href')).toBe(
+      `https://admin.zone.example/admin/${project}/contestants/candidate/${ENTITY_ID}`
+    );
+    expect(root.textContent).toContain('contestantApp.actAs.staysSignedIn');
+  });
+
+  it('says nothing of a session that stays when one host serves both apps', () => {
+    expect(render('open').textContent).not.toContain('contestantApp.actAs.staysSignedIn');
   });
 
   it('states no lock when none holds for the contestant', () => {

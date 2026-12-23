@@ -257,6 +257,7 @@
     "page": {
       "back": "Tilbage til kandidaterne",
       "loadFailed": "Kandidaten kunne ikke indlæses. Prøv igen.",
+      "noContestantAppHost": "Projektet har endnu ikke sin egen adresse, så kandidatmodulet kan ikke åbnes herfra.",
       "openInContestantApp": "Åbn i kandidatmodulet"
     },
     "pager": {

@@ -213,6 +213,25 @@ Every form is enhanced: a write that landed reloads the page's data, and its res
       }
     };
   }
+
+  ////////////////////////////////////////////////////////////////////
+  // The links into the Contestant App
+  ////////////////////////////////////////////////////////////////////
+
+  const NO_CONTESTANT_APP_ID = 'admin-contestant-no-contestant-app';
+
+  /** Whether the project's Contestant App has no address to link to. */
+  const noContestantApp = $derived(data.contestantAppOrigin === null);
+
+  /**
+   * The address of one of the contestant's pages in the Contestant App, on the host that serves it.
+   * @param route - The page.
+   */
+  function contestantAppHref(route: 'ContestantAppNominations' | 'ContestantAppEntityHome'): string | undefined {
+    if (!contestant || noContestantApp) return undefined;
+    const { entityType, id: entityId } = contestant.entity;
+    return `${data.contestantAppOrigin ?? ''}${getRoute.current({ route, entityType, entityId })}`;
+  }
 </script>
 
 <AdminPage title={contestant ? contestantName : t('adminApp.contestants.title')}>
@@ -222,26 +241,27 @@ Every form is enhanced: a write that landed reloads the page's data, and its res
       <div class="gap-sm flex min-h-12 min-w-12 flex-wrap" data-testid="admin-contestant-title-actions">
         {#if contestant}
           <Button
-            href={getRoute.current({
-              route: 'ContestantAppNominations',
-              entityType: contestant.entity.entityType,
-              entityId: contestant.entity.id
-            })}
+            href={contestantAppHref('ContestantAppNominations')}
+            disabled={noContestantApp}
+            disabledReasonId={noContestantApp ? NO_CONTESTANT_APP_ID : undefined}
             text={t('adminApp.contestants.nominations.editNominations')}
             class="w-auto"
             data-testid="admin-contestant-edit-nominations" />
           <Button
-            href={getRoute.current({
-              route: 'ContestantAppEntityHome',
-              entityType: contestant.entity.entityType,
-              entityId: contestant.entity.id
-            })}
+            href={contestantAppHref('ContestantAppEntityHome')}
+            disabled={noContestantApp}
+            disabledReasonId={noContestantApp ? NO_CONTESTANT_APP_ID : undefined}
             variant="prominent"
             text={t('adminApp.contestants.page.openInContestantApp')}
             class="w-auto"
             data-testid="admin-contestant-open-in-contestant-app" />
         {/if}
       </div>
+      {#if contestant && noContestantApp}
+        <p id={NO_CONTESTANT_APP_ID} class="w-full" data-testid={NO_CONTESTANT_APP_ID}>
+          {t('adminApp.contestants.page.noContestantAppHost')}
+        </p>
+      {/if}
     </div>
   {/snippet}
 

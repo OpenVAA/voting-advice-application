@@ -61,6 +61,12 @@ vi.mock('#lib/paraglide/runtime.js', async (importOriginal) => {
 });
 
 // Hoisted because `vi.mock`'s factory is lifted above every import and cannot close over an ordinary module-scope binding.
+/** The deployment's project resolution, `single` unless a case sets host mode. */
+const { resolution } = vi.hoisted(() => ({ resolution: { current: { mode: 'single' } as unknown } }));
+vi.mock('#lib/server/project/resolution.ts', async (importOriginal) => ({
+  ...(await importOriginal<object>()),
+  projectResolution: () => resolution.current
+}));
 vi.mock('#lib/api/dataWriter.ts', () => ({ createDataWriter }));
 vi.mock('#lib/api/dataProvider.ts', () => ({ createDataProvider }));
 
@@ -1044,5 +1050,56 @@ describe("routes/contestant/(protected)/+layout.server.ts — the request's loca
     expect(updateUserSettings).not.toHaveBeenCalled();
     expect(error).not.toHaveBeenCalled();
     expect(warn).not.toHaveBeenCalled();
+  });
+});
+
+describe('routes/contestant/(protected)/+layout.server.ts — the Admin App on another host', () => {
+  const PROJECT_ID = '00000000-0000-4000-8000-00000000000a';
+  const ADMIN_ORIGIN = 'https://admin.zone.example';
+  const ENTITY_ID = '11111111-1111-4111-8111-111111111111';
+  const ENTITY_PARAMS = { entityType: 'candidate', entityId: ENTITY_ID };
+  const CONTESTANT_PAGE = `${ADMIN_ORIGIN}/admin/${PROJECT_ID}/contestants/candidate/${ENTITY_ID}`;
+
+  beforeEach(() => {
+    resolution.current = { mode: 'host', deploymentHosts: new Set(['admin.zone.example']) };
+  });
+  afterEach(() => {
+    resolution.current = { mode: 'single' };
+  });
+
+  function hostEvent(params: Record<string, string> = {}): FakeEvent {
+    const event = makeEvent({ grants: [PROJECT_ADMIN], params });
+    return {
+      ...event,
+      locals: { ...event.locals, projectId: PROJECT_ID },
+      url: new URL('https://t1.zone.example/contestant'),
+      untrack: <TValue>(fn: () => TValue) => fn()
+    } as FakeEvent;
+  }
+
+  it("leads an admin with no contestant to the central host's contestant list, the project named in the path", async () => {
+    expect(await redirectOf(hostEvent())).toMatchObject({
+      status: 303,
+      location: `${ADMIN_ORIGIN}/admin/${PROJECT_ID}/contestants`
+    });
+  });
+
+  it("leads an admin who must pass a gate of their own to the contestant's page on the central host", async () => {
+    getBasicUserData.mockResolvedValue({ ...userWith(ACCEPTED_AT), passwordSet: false });
+    expect(await redirectOf(hostEvent(ENTITY_PARAMS))).toMatchObject({ status: 303, location: CONTESTANT_PAGE });
+  });
+
+  it("leads an admin to the contestant's page on the central host for a type the project does not serve", async () => {
+    getBasicUserData.mockResolvedValue(userWith(ACCEPTED_AT));
+    getAppSettings.mockResolvedValue(settingsServing(['organization']));
+    expect(await redirectOf(hostEvent(ENTITY_PARAMS))).toMatchObject({ status: 303, location: CONTESTANT_PAGE });
+  });
+
+  it('tells an admin who acts as a contestant where the Admin App is', async () => {
+    getBasicUserData.mockResolvedValue(userWith(ACCEPTED_AT));
+    getAppSettings.mockResolvedValue(settingsServing(['candidate']));
+    expect(await runLoad(hostEvent(ENTITY_PARAMS))).toMatchObject({
+      actAs: { entityId: ENTITY_ID, adminApp: { origin: ADMIN_ORIGIN, project: PROJECT_ID } }
+    });
   });
 });

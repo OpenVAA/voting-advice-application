@@ -251,6 +251,21 @@ describe('SupabaseAdminWriter', () => {
     });
   });
 
+  describe('getPrimaryHost', () => {
+    it("asks about the adapter's own project and answers the host, or null for none", async () => {
+      mockSupabase.rpc.mockResolvedValueOnce({ data: 't1.zone.example', error: null });
+      await expect(writer.getPrimaryHost()).resolves.toEqual({ type: 'ok', host: 't1.zone.example' });
+      expect(mockSupabase.rpc).toHaveBeenCalledWith('admin_project_host', { p_project_id: PROJECT_ID });
+      mockSupabase.rpc.mockResolvedValueOnce({ data: null, error: null });
+      await expect(writer.getPrimaryHost()).resolves.toEqual({ type: 'ok', host: null });
+    });
+
+    it('answers a failure for an RPC error', async () => {
+      mockSupabase.rpc.mockResolvedValueOnce({ data: null, error: { code: 'XX000', message: 'boom' } });
+      await expect(writer.getPrimaryHost()).resolves.toEqual({ type: 'failure' });
+    });
+  });
+
   describe('updateQuestion', () => {
     it('calls merge_question_custom_data RPC and returns success', async () => {
       mockSupabase.rpc.mockResolvedValue({ data: null, error: null });

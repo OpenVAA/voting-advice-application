@@ -257,6 +257,7 @@
     "page": {
       "back": "Tillbaka till kandidaterna",
       "loadFailed": "Kandidaten kunde inte laddas. Försök igen.",
+      "noContestantAppHost": "Projektet har ännu ingen egen adress, så dess kandidatapp kan inte öppnas härifrån.",
       "openInContestantApp": "Öppna i kandidatappen"
     },
     "pager": {

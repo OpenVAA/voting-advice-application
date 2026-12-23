@@ -257,6 +257,7 @@
     "page": {
       "back": "Takaisin ehdokkaisiin",
       "loadFailed": "Ehdokasta ei voitu ladata. Yritä uudelleen.",
+      "noContestantAppHost": "Projektilla ei ole vielä omaa osoitetta, joten sen ehdokassovellusta ei voi avata täältä.",
       "openInContestantApp": "Avaa ehdokassovelluksessa"
     },
     "pager": {

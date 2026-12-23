@@ -118,11 +118,11 @@ function mountInto(component: Component<never>, props: Record<string, unknown>):
   return target;
 }
 
-function render(signedOutReason?: string): HTMLElement {
+function render(signedOutReason?: string, servesVoterApp = true): HTMLElement {
   const target = document.body.appendChild(document.createElement('div'));
   const mounted = mount(Page as Component<never>, {
     target,
-    props: { data: { signedOutReason }, form: null } as never
+    props: { data: { signedOutReason, servesVoterApp }, form: null } as never
   });
   flushSync();
   teardown.push(() => {
@@ -206,5 +206,13 @@ describe('the admin login page’s support', () => {
     const mailtos = [...dialog.querySelectorAll<HTMLAnchorElement>('[href^="mailto:"]')];
     expect(mailtos).toHaveLength(1);
     expect(mailtos[0].getAttribute('href')!.startsWith(`mailto:${staticSettings.admin.email}?`)).toBe(true);
+  });
+});
+
+describe('the Voter App button', () => {
+  it.each([true, false])('is offered only on a host that serves the Voter App (%s)', (servesVoterApp) => {
+    expect(render(undefined, servesVoterApp).textContent?.includes('contestantApp.common.voterApp')).toBe(
+      servesVoterApp
+    );
   });
 });

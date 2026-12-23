@@ -372,6 +372,10 @@ const NON_PROJECT_SCOPED_TABLES = {
  * 4. `admin_support_tickets_across` takes a list of projects, or none for every project, and keeps
  * only those where `user_can` grants the caller `feedback.read`, so it is dispositioned by identity,
  * as `admin_pending_tasks_across` is.
+ *
+ * `admin_project_host` answers the verified primary host of one project to a caller whose Admin App
+ * grant reaches it. It takes the project as a required argument, and the admin writer passes its
+ * own, so it is held to check 4.
  */
 const PROJECT_SCOPED_RPCS = {
   admin_create_invitation: 'scoped-by-identity: entity type + entity id + RLS',
@@ -401,6 +405,7 @@ const PROJECT_SCOPED_RPCS = {
   set_project_status:
     "scoped-by-identity: a project id argument, authorised in the body by user_can (account.manage_projects) on the project's account",
   get_user_projects: "scoped-by-identity: auth.uid() alone; lists the projects the caller's own grants reach",
+  admin_project_host: 'requires p_project_id',
   project_features: 'requires p_project_id',
   set_admin_contact_opt_in: 'requires p_project_id',
   set_project_features:

@@ -21,6 +21,12 @@ import { actions, load } from './+page.server';
 import type { InvitationClaimResult } from '#lib/api/base/dataWriter.type.ts';
 
 const writerMocks = vi.hoisted(() => ({ createDataWriter: vi.fn() }));
+/** The deployment's project resolution, `single` unless a case sets host mode. */
+const { resolution } = vi.hoisted(() => ({ resolution: { current: { mode: 'single' } as unknown } }));
+vi.mock('#lib/server/project/resolution.ts', async (importOriginal) => ({
+  ...(await importOriginal<object>()),
+  projectResolution: () => resolution.current
+}));
 vi.mock('#lib/api/dataWriter.ts', () => ({ createDataWriter: writerMocks.createDataWriter }));
 
 const { withdrawLogoutDeadline } = vi.hoisted(() => ({ withdrawLogoutDeadline: vi.fn() }));
@@ -170,7 +176,11 @@ function postOf(fields: Record<string, string>): { formData: () => Promise<FormD
   return { formData: async () => form };
 }
 
-type LoadEvent = { url: URL; locals: ReturnType<typeof requestWith>['locals'] };
+type LoadEvent = {
+  untrack?: <TValue>(fn: () => TValue) => TValue;
+  url: URL;
+  locals: ReturnType<typeof requestWith>['locals'];
+};
 type ActionEvent = LoadEvent & { request: { formData: () => Promise<FormData> }; fetch: typeof fetch };
 /** A cookie the action wrote on the request's cookies. */
 type CookieWrite = { name: string; value: string; options: unknown };
@@ -217,6 +227,7 @@ const APP_ROOT = buildRoute({ route: 'ContestantAppHome', locale: LOCALE });
 const ADMIN_ROOT = buildRoute({ route: 'AdminAppHome', locale: LOCALE });
 
 beforeEach(() => {
+  resolution.current = { mode: 'single' };
   cookieWrites = [];
   configureLogger({ level: 'silent' });
   writerMocks.createDataWriter.mockImplementation((source: { locals: object }) => ({
@@ -470,6 +481,22 @@ describe('the confirm page in a browser that is signed in', () => {
     expect(data.signedIn).toBe(true);
     expect(data.cancelRoute).toBe(home);
     expect(calls).toEqual([]);
+  });
+
+  it('leads Cancel of an administrator to the central host where the Admin App is served there', async () => {
+    resolution.current = { mode: 'host', deploymentHosts: new Set(['admin.zone.example']) };
+    const project = '00000000-0000-4000-8000-00000000000a';
+    async function cancelRouteFor(grants: Array<Record<string, unknown>>) {
+      const { locals } = requestWith({ heldSession: heldSessionWith(grants) });
+      locals.projectId = project;
+      const url = new URL('https://t1.zone.example/auth/confirm?token_hash=hash-1&type=magiclink');
+      return (await runLoad({ url, locals, untrack: <TValue>(fn: () => TValue) => fn() })).cancelRoute;
+    }
+
+    expect(await cancelRouteFor([ADMIN_GRANT])).toBe(
+      `https://admin.zone.example${buildRoute({ route: 'AdminAppHome', locale: LOCALE, project })}`
+    );
+    expect(await cancelRouteFor([CANDIDATE_EDITOR_GRANT])).toBe(APP_ROOT);
   });
 
   it('on a request with no project, reads no grants and leads Cancel to the Admin App home', async () => {

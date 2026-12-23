@@ -5,7 +5,7 @@
  */
 
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { CONTESTANT_GRANTS } from '#lib/auth/index.ts';
+import { ADMIN_GRANTS, CONTESTANT_GRANTS } from '#lib/auth/index.ts';
 import { buildRoute } from '#lib/routes/index.ts';
 import { actions, load } from './+page.server';
 
@@ -16,6 +16,12 @@ const { passwordLogin, withdrawLogoutDeadline } = vi.hoisted(() => ({
 
 // Hoisted because `vi.mock`'s factory is lifted above every import and cannot close over an ordinary module-scope binding.
 vi.mock('#lib/auth/index.ts', async (importOriginal) => ({ ...(await importOriginal<object>()), passwordLogin }));
+/** The deployment's project resolution, `single` unless a case sets host mode. */
+const { resolution } = vi.hoisted(() => ({ resolution: { current: { mode: 'single' } as unknown } }));
+vi.mock('#lib/server/project/resolution.ts', async (importOriginal) => ({
+  ...(await importOriginal<object>()),
+  projectResolution: () => resolution.current
+}));
 vi.mock('#lib/server/auth/logoutDeadline.ts', () => ({ withdrawLogoutDeadline }));
 // The action builds a data writer only inside the calls it hands the helper, which the replaced helper never makes.
 vi.mock('#lib/api/dataWriter.ts', () => ({ createDataWriter: vi.fn() }));
@@ -57,6 +63,14 @@ describe('the sign-in action', () => {
       allowedGrants: CONTESTANT_GRANTS,
       logLabel: 'Contestant sign-in'
     });
+  });
+
+  it('admits the Admin App’s grants too where the Admin App is served on another host', async () => {
+    resolution.current = { mode: 'host', deploymentHosts: new Set(['admin.zone.example']) };
+    passwordLogin.mockResolvedValue({ ok: true });
+    await signIn(postedSignIn()).catch(() => undefined);
+    resolution.current = { mode: 'single' };
+    expect(passwordLogin.mock.calls[0][0].allowedGrants).toEqual([...CONTESTANT_GRANTS, ...ADMIN_GRANTS]);
   });
 
   it.each(['en', 'fi'])("redirects a sign-in to the Contestant App's home in the locale %s", async (locale) => {

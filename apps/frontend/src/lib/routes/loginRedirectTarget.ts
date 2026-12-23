@@ -12,6 +12,8 @@
  */
 
 import { deLocalizeUrl } from '#lib/paraglide/runtime.js';
+import { isCanonicalUuid } from '#lib/utils/uuid.ts';
+import { match as isServedEntityType } from './matchers/servedEntityType';
 
 /**
  * The `redirectTo` value for a visitor bounced to a login page from `url`: the in-app path with the locale prefix and the leading separator removed, which is the form `safeRedirectTarget` accepts and the login action roots at `/` and localizes.
@@ -27,6 +29,20 @@ export function loginRedirectTargetOf(url: URL): string {
  * Relative app path only: one or more `segment/` groups made of unreserved URL characters, optionally followed by a query string. No leading slash (the caller roots the value at `/` before localizing it), no scheme, no authority, no backslash, and no `.` segment — so `..`, `//host`, `https://host` and `\\host` are all rejected.
  */
 const RELATIVE_APP_PATH = /^[A-Za-z0-9\-_~]+(?:\/[A-Za-z0-9\-_~]+)*\/?(?:\?[A-Za-z0-9\-_~.=&%[\]]*)?$/;
+
+/** The first segments of a page of one contestant in the Contestant App. */
+const CONTESTANT_PAGE = /^contestant\/([^/?]+)\/([^/?]+)(?:[/?]|$)/;
+
+/**
+ * Whether a post-login `redirectTo` value names a page of one contestant, as an administrator's link into the Contestant App does.
+ *
+ * @param redirectTo - The raw value, which may be absent or attacker-supplied.
+ * @returns `true` for a valid relative path under a contestant's own pages.
+ */
+export function namesContestantPage(redirectTo: string | null | undefined): boolean {
+  const [, entityType, entityId] = CONTESTANT_PAGE.exec(safeRedirectTarget(redirectTo) ?? '') ?? [];
+  return !!entityType && isServedEntityType(entityType) && isCanonicalUuid(entityId);
+}
 
 /**
  * Validate a post-login `redirectTo` value.

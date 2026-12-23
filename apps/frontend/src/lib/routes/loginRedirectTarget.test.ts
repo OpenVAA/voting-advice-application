@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { loginRedirectTargetOf, safeRedirectTarget } from './loginRedirectTarget';
+import { loginRedirectTargetOf, namesContestantPage, safeRedirectTarget } from './loginRedirectTarget';
 
 // Paraglide's `url` strategy: a non-base locale is the first path segment, the base locale has none.
 vi.mock('#lib/paraglide/runtime.js', () => ({
@@ -30,6 +30,29 @@ describe('loginRedirectTargetOf', () => {
       'contestant/settings'
     );
   });
+});
+
+describe('namesContestantPage', () => {
+  const ID = '11111111-1111-4111-8111-111111111111';
+
+  it.each([
+    `contestant/candidate/${ID}`,
+    `contestant/organization/${ID}/nominations`,
+    `contestant/candidate/${ID}?a=b`
+  ])('is true for %s', (value) => expect(namesContestantPage(value)).toBe(true));
+
+  it.each([
+    undefined,
+    null,
+    '',
+    'contestant',
+    'contestant/profile',
+    `contestant/alliance/${ID}`,
+    'contestant/candidate/not-an-id',
+    `admin/contestants/candidate/${ID}`,
+    `/contestant/candidate/${ID}`,
+    `https://evil.example/contestant/candidate/${ID}`
+  ])('is false for %s', (value) => expect(namesContestantPage(value)).toBe(false));
 });
 
 describe('safeRedirectTarget on the protected paths of the Contestant App', () => {
