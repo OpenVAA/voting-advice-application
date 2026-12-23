@@ -13,7 +13,7 @@
 -- Functions:
 -- - private.localized_in_locales: a localized value narrowed to a project's locale subset
 -- - resolve_email_variables: the recipients, locales and template variables of a send-email request
--- - account_access_mail_settings: the default locale, locale subset, mail translation overrides, display name and public contact the account-access mails read
+-- - account_access_mail_settings: the default locale, locale subset, mail translation overrides, display name and public contact a project's mails read
 --------------------------------------------------------------------------------
 -- localized_in_locales: a localized value narrowed to a project's locale subset
 --
@@ -216,7 +216,7 @@ GRANT
 EXECUTE ON FUNCTION public.resolve_email_variables (uuid, uuid[], text, text) TO service_role;
 
 --------------------------------------------------------------------------------
--- account_access_mail_settings: the settings the account-access mails read
+-- account_access_mail_settings: the settings the mails of a project read
 --
 -- Answers `{"defaultLocale": <projects.default_locale>, "locales": <projects.locales>, "overrides": {<key>: {<locale>: <text>}}, "senderName": <text or null>, "adminContact": {"email": <address>} or null}` for a project, or NULL for an unknown project. `locales` is the project's stored locale subset, a JSON null when it stores none and so offers every supported locale; a mail is written in a locale inside it.
 --
@@ -224,7 +224,7 @@ EXECUTE ON FUNCTION public.resolve_email_variables (uuid, uuid[], text, text) TO
 --
 -- `senderName` and `adminContact` are what a mail of the project may carry as its sender's display name and its reply-to address; the sending address is the deployment's own. `senderName` is the stored `mail.senderName` when it is a JSON string of 1 to 64 characters, holding no control character (U+0001 to U+001F, U+007F to U+009F, so no CR, LF or tab) and none of `<`, `>`, `"` and backslash, and not made of white space alone: the rule `isMailSenderName` in @openvaa/app-shared applies to the same value. Both character sets are written as code points rather than as a locale's classes, so the rule does not change with the database's locale: the control characters are Unicode's `Cc`, and the white space is what JavaScript's `trim` removes, less the control characters already refused. Any other value is answered null, so a stored value that could break out of a From header never reaches one. `adminContact` is the answer of public.project_admin_contact: the project's explicit public contact, else null, on which the sender falls back to the deployment's static `admin.email`. It is never a project admin who opted in to support-request notifications: that function reads no address of a user.
 --
--- Its one caller is the account-access Edge Function's service-role client, which reads it in the background work of an anonymous request. No API role needs it, so EXECUTE is the service role's alone, and the service role executes public.project_admin_contact; it runs with its caller's rights, which read both tables past row-level security.
+-- The Edge Functions that send mail read it with a service-role client. No client needs it, so EXECUTE is the service role's alone, and the service role executes public.project_admin_contact; it runs with its caller's rights, which read both tables past row-level security.
 --
 -- PL/pgSQL rather than SQL because public.project_admin_contact is defined in 512-project-settings-rpcs.sql, after this file: a PL/pgSQL body resolves the call when it runs, where a SQL body would need the function to exist when this one is created.
 --------------------------------------------------------------------------------

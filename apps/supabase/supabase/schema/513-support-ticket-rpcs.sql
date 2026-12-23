@@ -1,13 +1,14 @@
 -- Support ticket RPCs: filing a ticket, the admin queue, and the ticket's notification
 --
--- The functions of public.support_tickets (113-support-tickets.sql); each public one is SECURITY DEFINER because no API role holds a privilege on the table:
--- - public.file_support_ticket files one ticket in a project, as whoever calls, anonymous or signed in; it is the table's only writer an API role can reach.
+-- The functions of public.support_tickets (113-support-tickets.sql); each public one but the trigger function is SECURITY DEFINER because no API role holds a privilege on the table:
+-- - public.file_support_ticket files one ticket in a project, as whoever calls, anonymous or signed in; a ticket is created only through it.
+-- - private.support_ticket_categories is the closed list of categories the filing and the queue check against.
 -- - public.admin_support_tickets and public.admin_support_tickets_across answer one page of the queue, of one project or of many, to a holder of `feedback.read`; private.support_ticket_row builds the row both answer.
 -- - public.admin_resolve_support_tickets and public.admin_delete_support_tickets resolve, reopen, mark as spam and delete tickets for a holder of `feedback.manage`, each changed or deleted ticket audited without an address.
 -- - private.purge_support_tickets erases the personal fields of the tickets resolved more than 180 days ago; file_support_ticket runs it on each filing and public.purge_support_tickets for the service role.
 -- - the support_ticket_notify trigger asks the support-notify Edge Function, through private.support_notify_enqueue, to notify the project of each new ticket; public.support_ticket_claim_notification hands that function the recipients, to the service role alone, and public.support_ticket_notification_sent and public.support_ticket_notification_failed record how the sending went.
 --
--- The file sorts after 301-auth-functions.sql, so the blanket EXECUTE grant on the `private` schema there does not reach a private function defined here; each function's REVOKE names the roles it is taken from.
+-- The file sorts after 301-auth-functions.sql, so the blanket EXECUTE grant on the `private` schema there does not reach a private function defined here. PostgreSQL gives PUBLIC EXECUTE on every new function, and Supabase's default privileges give it to every API role on a new `public` one, so each function's REVOKE names the roles it is taken from.
 --
 -- Depends on:
 -- - 107-feedback.sql (private.feedback_client_ip)
@@ -33,7 +34,6 @@ SET
   SELECT ARRAY['sign-in', 'registration', 'profile', 'nominations', 'results', 'technical-error', 'accessibility', 'other']; -- parity: support-categories
 $$;
 
--- PostgreSQL gives PUBLIC EXECUTE on every new function, and the blanket grant on the `private` schema in 301-auth-functions.sql does not reach a function defined after it, so the REVOKE names every role.
 REVOKE
 EXECUTE ON FUNCTION private.support_ticket_categories ()
 FROM
@@ -73,7 +73,6 @@ BEGIN
 END;
 $$;
 
--- PostgreSQL gives PUBLIC EXECUTE on every new function, and the blanket grant on the `private` schema in 301-auth-functions.sql does not reach a function defined after it, so the REVOKE names every role.
 REVOKE
 EXECUTE ON FUNCTION private.purge_support_tickets ()
 FROM
@@ -303,7 +302,7 @@ BEGIN
 END;
 $$;
 
--- Anonymous and signed-in callers file tickets; the service role, which has no caller to record, does not. Supabase's default privileges grant EXECUTE on a new public function to every API role, so the REVOKE names the service role as well as PUBLIC.
+-- Anonymous and signed-in callers file tickets; the service role, which has no caller to record, does not.
 REVOKE
 EXECUTE ON FUNCTION public.file_support_ticket (
   uuid,
@@ -380,7 +379,6 @@ SET
     'purged', t.purged_at IS NOT NULL);
 $$;
 
--- PostgreSQL gives PUBLIC EXECUTE on every new function, and the blanket grant on the `private` schema in 301-auth-functions.sql does not reach a function defined after it, so the REVOKE names every role.
 REVOKE
 EXECUTE ON FUNCTION private.support_ticket_row (public.support_tickets)
 FROM
@@ -460,7 +458,6 @@ BEGIN
 END;
 $$;
 
--- Supabase's default privileges grant EXECUTE on a new public function to every API role, so the REVOKE names anon and the service role as well as PUBLIC.
 REVOKE
 EXECUTE ON FUNCTION public.admin_support_tickets (uuid, text, text, text, integer, integer)
 FROM
@@ -770,7 +767,7 @@ EXECUTE ON FUNCTION public.purge_support_tickets () TO service_role;
 --------------------------------------------------------------------------------
 -- private.support_notify_enqueue: ask support-notify to notify the project of one ticket
 --
--- Queues one pg_net request, `POST <storage_config.supabase_url>/functions/v1/support-notify` with the body `{"ticket_id": <id>}` and nothing else, so no personal data travels in the request or sits in pg_net's queue. The key header is private.platform_request's. The timeout is 60 seconds, room for a few recipients at the mailer's 10-second SMTP timeout each; a request cut off past it leaves the ticket `sending`, which a later claim takes again after ten minutes.
+-- Queues one pg_net request, `POST <storage_config.supabase_url>/functions/v1/support-notify` with the body `{"ticket_id": <id>}` and nothing else, so no personal data travels in the request or sits in pg_net's queue. The key header is private.platform_request's. The timeout is 60 seconds, room for a few recipients at the mailer's 10-second SMTP timeout each; a request cut off past it leaves the ticket `sending`, which a later request may claim again after ten minutes.
 --
 -- pg_net queues the request in the filing's transaction, so a filing rolled back sends nothing. A missing `supabase_url` or `secret_key` row, or any pg_net error, raises a WARNING and queues nothing, and the ticket is filed all the same: it waits in the queue unnotified.
 --
@@ -802,7 +799,6 @@ EXCEPTION
 END;
 $$;
 
--- PostgreSQL gives PUBLIC EXECUTE on every new function, and the blanket grant on the `private` schema in 301-auth-functions.sql does not reach a function defined after it, so the REVOKE names every role.
 REVOKE
 EXECUTE ON FUNCTION private.support_notify_enqueue (uuid)
 FROM
@@ -852,7 +848,7 @@ EXECUTE FUNCTION public.support_ticket_notify ();
 --
 -- The ceiling is the take `support-mail:<project>` of private.access_throttle, ten per hour, made only on the send path and followed by the sweep of its key form.
 --
--- A `sending` ticket whose claim is more than ten minutes old is claimed again: the sender was cut off before it reported, so the state is never a dead end. The sender reports with support_ticket_notification_sent or support_ticket_notification_failed.
+-- A `sending` ticket whose claim is more than ten minutes old may be claimed again: the sender was cut off before it reported. Nothing makes that second claim by itself: the support_ticket_notify trigger asks once, when the ticket is filed, so it takes a new request to support-notify that names the ticket and carries the service role's key. The sender reports with support_ticket_notification_sent or support_ticket_notification_failed.
 --
 -- It writes only `notify_claimed_at` and `notify_state`, so the row version does not move and no admin's listed version becomes stale.
 --------------------------------------------------------------------------------
@@ -946,7 +942,7 @@ BEGIN
 END;
 $$;
 
--- The addresses go to the sending function and to no client, so the service role alone holds EXECUTE. Supabase's default privileges grant EXECUTE on a new public function to every API role, so the REVOKE names anon and authenticated as well as PUBLIC.
+-- The addresses go to the sending function and to no client, so the service role alone holds EXECUTE.
 REVOKE
 EXECUTE ON FUNCTION public.support_ticket_claim_notification (uuid)
 FROM

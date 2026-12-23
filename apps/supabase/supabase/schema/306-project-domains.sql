@@ -264,7 +264,7 @@ SELECT
 --------------------------------------------------------------------------------
 -- project_for_host: the project a host serves
 --
--- The one lookup from a request's host to its project. The frontend server calls it with the anon key and the Edge Functions call it too. `anon` cannot read public.project_domains, so SECURITY DEFINER is what lets a caller learn this one column.
+-- The one lookup from a request's host to its project. The frontend server calls it with the anon key. `anon` cannot read public.project_domains, so SECURITY DEFINER is what lets a caller learn this one column.
 --
 -- It normalises the host itself, so its callers cannot disagree: the argument is trimmed, lower-cased, cut at the first colon and stripped of trailing dots before it is compared with the stored host.
 --

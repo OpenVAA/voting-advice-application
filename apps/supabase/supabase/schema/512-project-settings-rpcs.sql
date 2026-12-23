@@ -12,7 +12,7 @@
 -- - project_locale_settings() - a project's default locale and its stored locale subset
 -- - set_project_locales() - set a project's locale subset and its default locale in one write
 --
--- This file sorts after 301-auth-functions.sql, so the blanket EXECUTE grant on the private schema there does not reach the functions defined here.
+-- This file sorts after 301-auth-functions.sql, so the blanket EXECUTE grant on the private schema there does not reach the functions defined here. PostgreSQL gives PUBLIC EXECUTE on every new function, and Supabase's default privileges give it to every API role on a new `public` one, so each function's REVOKE names the roles it is taken from.
 --
 -- Depends on:
 -- - 100-tenancy.sql (public.projects.features, private.feature_keywords_valid, public.projects.locales, projects_locales_check)
@@ -41,7 +41,6 @@ SET
   );
 $$;
 
--- PostgreSQL gives PUBLIC EXECUTE on every new function, so every right is taken away by name.
 REVOKE
 EXECUTE ON FUNCTION private.is_direct_project_admin (uuid, uuid)
 FROM
@@ -72,7 +71,6 @@ BEGIN
 END;
 $$;
 
--- Default privileges make a new `public` function executable by every API role, so the right is taken from anon and the service role and stated for authenticated.
 REVOKE
 EXECUTE ON FUNCTION public.set_project_features (uuid, text[])
 FROM
@@ -111,7 +109,6 @@ BEGIN
 END;
 $$;
 
--- Default privileges make a new `public` function executable by every API role, so the right is taken from anon and the service role and stated for authenticated.
 REVOKE
 EXECUTE ON FUNCTION public.project_features (uuid)
 FROM
@@ -184,7 +181,6 @@ BEGIN
 END;
 $$;
 
--- Default privileges make a new `public` function executable by every API role, so the right is taken from anon and the service role and stated for authenticated.
 REVOKE
 EXECUTE ON FUNCTION public.set_admin_contact_opt_in (uuid, boolean)
 FROM
@@ -215,7 +211,6 @@ SET
     AND private.is_direct_project_admin(o.user_id, o.project_id);
 $$;
 
--- PostgreSQL gives PUBLIC EXECUTE on every new function, so every right is taken away by name.
 REVOKE
 EXECUTE ON FUNCTION private.project_contact_recipients (uuid)
 FROM
@@ -240,7 +235,6 @@ SET
     AND p_value ~ '^([A-Za-z0-9_''+-]+\.)*[A-Za-z0-9_''+-]*[A-Za-z0-9_+-]@([A-Za-z0-9][A-Za-z0-9-]*\.)+[A-Za-z]{2,}$';
 $$;
 
--- PostgreSQL gives PUBLIC EXECUTE on every new function, so every right is taken away by name.
 REVOKE
 EXECUTE ON FUNCTION private.is_mail_address (text)
 FROM
@@ -363,7 +357,6 @@ BEGIN
 END;
 $$;
 
--- Default privileges make a new `public` function executable by every API role, so the right is taken from anon and the service role and stated for authenticated.
 REVOKE
 EXECUTE ON FUNCTION public.set_project_locales (uuid, text[], text)
 FROM

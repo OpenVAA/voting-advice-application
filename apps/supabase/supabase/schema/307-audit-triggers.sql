@@ -9,7 +9,7 @@
 --
 -- This file sorts after 301-auth-functions.sql, so the blanket EXECUTE grant on the private schema there does not reach the functions defined here.
 --
--- The triggers record every write of what they audit, whichever path it takes: an RPC, a direct table write under row-level security, the service role or the owner. Each trigger's own comment names the writes it records and the ones it leaves out. Each takes its actor from the session's user, which is NULL for the service role and the owner. Each builds `details` from named columns, and none copies a row whole, so no address enters the log.
+-- The triggers record every write of what they audit, whichever path it takes: an RPC, a direct table write under row-level security, the service role or the owner. Each trigger's own comment names the writes it records and the ones it leaves out. Each takes its actor from the session's user, which is NULL for the service role and the owner. Each builds `details` from named columns, and none copies a row whole, so no address enters the log. Each is SECURITY DEFINER because it calls private.audit_append, which no API role can execute, and its own EXECUTE is revoked from every API role because a trigger fires without it.
 --
 -- Depends on:
 -- - 100-tenancy.sql (public.accounts, public.projects)
@@ -20,7 +20,7 @@
 --------------------------------------------------------------------------------
 -- private.audit_append: write one row of public.admin_audit_log that names no entity
 --
--- One INSERT of its arguments: the actor, the project, the account, the action, the names of what changed, the details and the user whose grant the row concerns. A NULL `p_fields` or `p_details` is stored as an empty array or an empty object, and an actor who is no user is stored as NULL, so a session that outlives its user never has its write refused by the log's foreign key. The table's checks hold the row to an action of rows without an entity and to details that are a JSON object; the caller builds the details from named columns and never puts an address in them.
+-- One INSERT of its arguments: the actor, the project, the account, the action, the names of what changed, the details and the user the row concerns. A NULL `p_fields` or `p_details` is stored as an empty array or an empty object, and an actor who is no user is stored as NULL, so a session that outlives its user never has its write refused by the log's foreign key. The table's checks hold the row to an action of rows without an entity and to details that are a JSON object; the caller builds the details from named columns and never puts an address in them.
 --------------------------------------------------------------------------------
 CREATE OR REPLACE FUNCTION private.audit_append (
   p_actor uuid,
@@ -57,9 +57,7 @@ FROM
 --------------------------------------------------------------------------------
 -- record_project_audit: record a project's creation, its deletion and the changes of its status, its openness to voters, its feature list and its locales
 --
--- After an INSERT, two `project.create` rows: one of the project, naming the project and its account, which goes with the project, and one of the account alone, with the project's id in `details`, which the account's admins read and which outlives the project. After a DELETE, one `project.delete` row of the account alone, with the project's id in `details`; an account's delete, whose cascade deletes its projects, writes none. After an UPDATE that changed `status`, one `project.status` row with `fields` `{status}` and the old and the new status in `details`. After an UPDATE that changed `open_for_voters`, one `project.open` row with `fields` `{open_for_voters}` and the old and the new value in `details`. After an UPDATE that changed `features`, one `project.features` row with `fields` `{features}` and the old and the new list in `details`, NULL standing for the deployment's default. After an UPDATE that changed `locales` or `default_locale`, one `project.locales` row whose `fields` name the changed columns of the two and whose `details` hold the old and the new `locales` and `default_locale`, a NULL list standing for every supported locale. An UPDATE that changed several of these writes one row for each. The actor is the session's user, NULL for the service role and the owner.
---
--- SECURITY DEFINER because it calls private.audit_append, which no API role can execute.
+-- After an INSERT, two `project.create` rows: one of the project, naming the project and its account, which goes with the project, and one of the account alone, with the project's id in `details`, which the account's admins read and which outlives the project. After a DELETE, one `project.delete` row of the account alone, with the project's id in `details`; an account's delete, whose cascade deletes its projects, writes none. After an UPDATE that changed `status`, one `project.status` row with `fields` `{status}` and the old and the new status in `details`. After an UPDATE that changed `open_for_voters`, one `project.open` row with `fields` `{open_for_voters}` and the old and the new value in `details`. After an UPDATE that changed `features`, one `project.features` row with `fields` `{features}` and the old and the new list in `details`, NULL standing for the deployment's default. After an UPDATE that changed `locales` or `default_locale`, one `project.locales` row whose `fields` name the changed columns of the two and whose `details` hold the old and the new `locales` and `default_locale`, a NULL list standing for every supported locale. An UPDATE that changed several of these writes one row for each.
 --------------------------------------------------------------------------------
 CREATE OR REPLACE FUNCTION public.record_project_audit () RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER
 SET
@@ -152,7 +150,6 @@ BEGIN
 END;
 $$;
 
--- Not an RPC. A trigger fires whatever EXECUTE its function carries, so nothing is lost by revoking it from every API role by name.
 REVOKE
 EXECUTE ON FUNCTION public.record_project_audit ()
 FROM
@@ -172,9 +169,7 @@ EXECUTE FUNCTION public.record_project_audit ();
 --------------------------------------------------------------------------------
 -- record_project_domain_audit: record a host inserted, moved, verified, unverified, promoted to primary or deleted
 --
--- One `domain.insert` row after an INSERT and one `domain.delete` row after a DELETE. An UPDATE that changes the host's project, the host or its kind is recorded as the old row deleted and the new one inserted: a `domain.delete` row on the old project and a `domain.insert` row on the new one, so each project's log, read under its own arm of the read policy, shows the host leaving or arriving. Any other UPDATE writes one `domain.verify` row when `verified_at` turned from NULL to a time, which is when the host starts to resolve to the project, one `domain.unverify` row when it turned back to NULL, and one `domain.primary` row when `is_primary` turned from false to true, in that order; it writes nothing when none of these changed. Each row has the host, its kind and whether it is primary in `details`. The demotion of the old primary, which validate_project_domain writes when another host is promoted, is not a row, and neither is a change of one verification time to another. The actor is the session's user, NULL for the service role and the owner.
---
--- SECURITY DEFINER because it calls private.audit_append, which no API role can execute.
+-- One `domain.insert` row after an INSERT and one `domain.delete` row after a DELETE. An UPDATE that changes the host's project, the host or its kind is recorded as the old row deleted and the new one inserted: a `domain.delete` row on the old project and a `domain.insert` row on the new one, so each project's log, read under its own arm of the read policy, shows the host leaving or arriving. Any other UPDATE writes one `domain.verify` row when `verified_at` turned from NULL to a time, which is when the host starts to resolve to the project, one `domain.unverify` row when it turned back to NULL, and one `domain.primary` row when `is_primary` turned from false to true, in that order; it writes nothing when none of these changed. Each row has the host, its kind and whether it is primary in `details`. The demotion of the old primary, which validate_project_domain writes when another host is promoted, is not a row, and neither is a change of one verification time to another.
 --------------------------------------------------------------------------------
 CREATE OR REPLACE FUNCTION public.record_project_domain_audit () RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER
 SET
@@ -230,7 +225,6 @@ BEGIN
 END;
 $$;
 
--- Not an RPC. A trigger fires whatever EXECUTE its function carries, so nothing is lost by revoking it from every API role by name.
 REVOKE
 EXECUTE ON FUNCTION public.record_project_domain_audit ()
 FROM
@@ -246,9 +240,7 @@ EXECUTE FUNCTION public.record_project_domain_audit ();
 --------------------------------------------------------------------------------
 -- record_invitation_audit: record an invitation created or deleted
 --
--- One `invitation.insert` row after an INSERT and one `invitation.delete` row after a DELETE. `details` holds exactly the invitation's id and the grant it promises: `invitation_id`, `scope`, `role`, `target_type` and `target_id`. The invited address and the code are never read. The actor is the session's user, NULL for the service role and the owner.
---
--- SECURITY DEFINER because it calls private.audit_append, which no API role can execute.
+-- One `invitation.insert` row after an INSERT and one `invitation.delete` row after a DELETE. `details` holds exactly the invitation's id and the grant it promises: `invitation_id`, `scope`, `role`, `target_type` and `target_id`. The invited address and the code are never read.
 --------------------------------------------------------------------------------
 CREATE OR REPLACE FUNCTION public.record_invitation_audit () RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER
 SET
@@ -287,7 +279,6 @@ BEGIN
 END;
 $$;
 
--- Not an RPC. A trigger fires whatever EXECUTE its function carries, so nothing is lost by revoking it from every API role by name.
 REVOKE
 EXECUTE ON FUNCTION public.record_invitation_audit ()
 FROM
@@ -303,9 +294,7 @@ EXECUTE FUNCTION public.record_invitation_audit ();
 --------------------------------------------------------------------------------
 -- record_app_settings_audit: record a write of a project's settings or customization
 --
--- After an UPDATE, one `settings.write` row when `settings` changed and one `customization.write` row when `customization` changed. `fields` holds the sorted top-level keys whose values differ, a key present on one side only included; a value that is not a JSON object counts as an empty one, and no row is written when no key differs. After an INSERT, one row for each of the two columns whose value is neither NULL nor an empty object, with its top-level keys. The keys are the writer's own key names, never values. `details` is empty. The actor is the session's user, NULL for the service role and the owner.
---
--- SECURITY DEFINER because it calls private.audit_append, which no API role can execute.
+-- After an UPDATE, one `settings.write` row when `settings` changed and one `customization.write` row when `customization` changed. `fields` holds the sorted top-level keys whose values differ, a key present on one side only included; a value that is not a JSON object counts as an empty one, and no row is written when no key differs. After an INSERT, one row for each of the two columns whose value is neither NULL nor an empty object, with its top-level keys. The keys are the writer's own key names, never values. `details` is empty.
 --------------------------------------------------------------------------------
 CREATE OR REPLACE FUNCTION public.record_app_settings_audit () RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER
 SET
@@ -364,7 +353,6 @@ BEGIN
 END;
 $$;
 
--- Not an RPC. A trigger fires whatever EXECUTE its function carries, so nothing is lost by revoking it from every API role by name.
 REVOKE
 EXECUTE ON FUNCTION public.record_app_settings_audit ()
 FROM

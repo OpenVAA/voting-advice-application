@@ -5,6 +5,9 @@
 -- - set_project_status() - change a project's lifecycle status
 -- - private.project_create() - write the rows a usable project needs
 -- - create_project() - create a usable project in an account
+-- - admin_project_host() - the host a project's own apps are served at, for one of its administrators
+--
+-- PostgreSQL gives PUBLIC EXECUTE on every new function, and Supabase's default privileges give it to every API role on a new `public` one, so each function's REVOKE names the roles it is taken from. The file sorts after 301-auth-functions.sql, so the blanket EXECUTE grant on the `private` schema there does not reach a private function defined here.
 --------------------------------------------------------------------------------
 -- require_project_permission: refuse a caller without a permission on a project, before saying whether the project exists
 --
@@ -76,7 +79,6 @@ BEGIN
 END;
 $$;
 
--- Default privileges make a new `public` function executable by every API role, so the right is taken from anon and stated for authenticated.
 REVOKE
 EXECUTE ON FUNCTION public.set_project_status (uuid, public.project_status)
 FROM
@@ -150,7 +152,6 @@ BEGIN
 END;
 $$;
 
--- The blanket grant on the `private` schema in 301-auth-functions.sql does not reach a function defined after it, and PostgreSQL gives PUBLIC EXECUTE on every new function, so every right is taken away by name.
 REVOKE
 EXECUTE ON FUNCTION private.project_create (uuid, uuid, text, text, text[], boolean, text)
 FROM
@@ -194,7 +195,6 @@ BEGIN
 END;
 $$;
 
--- Default privileges make a new `public` function executable by every API role, so the right is taken from anon and stated for authenticated.
 REVOKE
 EXECUTE ON FUNCTION public.create_project (uuid, text, text, text[], text)
 FROM

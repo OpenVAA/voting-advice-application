@@ -95,7 +95,7 @@ CREATE TABLE public.projects (
   open_for_voters boolean NOT NULL DEFAULT false,
   created_at timestamptz NOT NULL DEFAULT now(),
   updated_at timestamptz NOT NULL DEFAULT now(),
-  -- The lifecycle state the deployment's operator sets, separate from `open_for_voters`, which stays the project admin's switch. No API role writes it through the table: it is outside both the UPDATE and the INSERT column grant.
+  -- The lifecycle state, which an admin of the project's account or a global admin sets through public.set_project_status, separate from `open_for_voters`, which stays the project admin's switch. No API role writes it through the table: it is outside both the UPDATE and the INSERT column grant.
   status public.project_status NOT NULL DEFAULT 'active',
   -- The locales the project offers, out of those the application supports. NULL stores no subset, and every supported locale is offered. A stored list always holds `default_locale`. No API role writes it through the table: it is outside both the UPDATE and the INSERT column grant.
   locales text[],

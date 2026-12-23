@@ -21,7 +21,7 @@ CREATE TABLE public.admin_audit_log (
   created_at timestamptz NOT NULL DEFAULT now(),
   -- The account an account's row belongs to, on a project's creation the project's account, on the project's row and on the account's own row that outlives the project, and on a project's deletion the account the project belonged to.
   account_id uuid REFERENCES public.accounts (id) ON DELETE CASCADE,
-  -- The user whose grant was claimed, revoked or assigned; set to null when the account is deleted, so the history stays.
+  -- The user the row concerns: whose grant was claimed, revoked or assigned, or who opted in to or out of the support notifications; set to null when the account is deleted, so the history stays.
   subject_user_id uuid REFERENCES auth.users (id) ON DELETE SET NULL,
   -- What the action concerned, built from named columns and never holding an address.
   details jsonb NOT NULL DEFAULT '{}',

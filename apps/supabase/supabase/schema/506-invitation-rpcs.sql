@@ -14,6 +14,8 @@
 -- - invitation_link_request() - the address a sign-in mail may go to, or null
 -- - invitation_link_release() - give back what a link request took when no mail went out
 -- - recovery_link_request() - which mail a recovery request for an address earns, or null
+-- - admin_recovery_link_request() - which mail an Admin App recovery that names no project earns for an address, or null
+-- - admin_recovery_link_release() - give back the minute slot of such a recovery when no mail went out
 -- - email_confirmation_request() - whether one confirmation mail may go to an address for a signed-in account, under the address's and the account's limits
 -- - email_confirmation_release() - give back the address's slot of a confirmation that mailed nothing
 -- - email_invitation_hold() - which hold an open invitation of a project has on an address: one the project would honour, one it would not, or none
@@ -24,10 +26,11 @@
 -- - identity_entity_find_or_create() - the entity an identity provider's user registered in a project, found or created
 -- - private.access_caller_take_in() - count one anonymous account-access operation against the limit of the address it came from
 -- - access_caller_take(), access_caller_take_central() - that count for a request in one project, and for one that names no project
+-- - private.claim_open_invitations() - turn the caller's open invitations into grants, in one project or in every project that is not archived
 -- - claim_invitations() - turn the caller's open invitations in one project into grants
--- - claim_admin_invitations() - turn the caller's open project-scope invitations in every project into grants
+-- - claim_admin_invitations() - turn the caller's open project-scope invitations in every project that is not archived into grants
 --
--- The four `invitation_*` functions, access_caller_take, recovery_link_request, the two `email_confirmation_*` functions, email_invitation_hold and the two `identity_*` functions are the service role's: an Edge Function calls them with values a visitor typed or an identity provider asserted, and no API role can execute them. claim_invitations and claim_admin_invitations are the signed-in user's and nobody else's.
+-- The four `invitation_*` functions, access_caller_take, access_caller_take_central, recovery_link_request, admin_recovery_link_request, admin_recovery_link_release, the two `email_confirmation_*` functions, email_invitation_hold and the two `identity_*` functions are the service role's: an Edge Function calls them with values a visitor typed or an identity provider asserted, and no API role can execute them. claim_invitations and claim_admin_invitations are the signed-in user's and nobody else's.
 --
 -- Depends on:
 -- - 102-entities.sql (the four entity tables)
@@ -2009,7 +2012,7 @@ GRANT
 EXECUTE ON FUNCTION public.claim_invitations (uuid) TO authenticated;
 
 --------------------------------------------------------------------------------
--- claim_admin_invitations RPC: turn the caller's open project-scope invitations in every project into grants
+-- claim_admin_invitations RPC: turn the caller's open project-scope invitations in every project that is not archived into grants
 --
 -- For a sign-in on the central host, a page that names no project: the Admin App is served there alone, so an invited administrator's first sign-in is one. private.claim_open_invitations over every project that is not archived, for the invitations that promise a project role alone: what it trusts, matches, writes and returns is stated there. An invitation to a candidate or an organization stays open, and is claimed on its project's own host.
 --
