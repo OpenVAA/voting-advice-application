@@ -1256,8 +1256,8 @@ if (process.env.PLAYWRIGHT_EDGE_HOST_MODE && process.env.TEST_WORKER_INDEX === u
     throw new Error(
       'PLAYWRIGHT_EDGE_HOST_MODE is set, but the command line does not name its projects ' +
         `(--project: [${projects.join(', ')}]). With it the Edge Functions run in host mode and refuse the ` +
-        'project every other spec drives, so it may run only as `--project edge-host-mode`, `--project central-recovery` ' +
-        'or `--project two-project-isolation`. Unset the variable for any other run.'
+        'project every other spec drives, so it may run only as `--project edge-host-mode`, `--project central-recovery`, ' +
+        '`--project admin-across-hosts` or `--project two-project-isolation`. Unset the variable for any other run.'
     );
   }
 }
@@ -1315,8 +1315,8 @@ if (process.env.PLAYWRIGHT_FRONTEND_HOST_MODE && process.env.TEST_WORKER_INDEX =
     throw new Error(
       'PLAYWRIGHT_FRONTEND_HOST_MODE is set, but the command line does not name its projects ' +
         `(--project: [${projects.join(', ')}]). With it the frontend runs in host mode, which no other spec expects, ` +
-        'so it may run only as `--project central-bank-id`, `--project central-recovery` or ' +
-        '`--project two-project-isolation`. Unset the variable for any other run.'
+        'so it may run only as `--project central-bank-id`, `--project central-recovery`, ' +
+        '`--project admin-across-hosts` or `--project two-project-isolation`. Unset the variable for any other run.'
     );
   }
 }
@@ -1324,7 +1324,7 @@ if (process.env.PLAYWRIGHT_FRONTEND_HOST_MODE && process.env.TEST_WORKER_INDEX =
 // In a host-mode run Node's fetch must reach `e2e.localhost` and `admin.localhost` as the browser does: the preflight in global setup and the setup projects call them. This file loads in the runner and in every worker, so each process installs it.
 if (process.env.PLAYWRIGHT_FRONTEND_HOST_MODE || process.env.E2E_FRONTEND_HOST_MODE) installLocalhostResolution();
 
-// central-bank-id, central-recovery, two-project-isolation — OPT-IN (PLAYWRIGHT_FRONTEND_HOST_MODE), and refused without `--project` by the guard above. Canonical projects the default run never collects, since the frontend in host mode they need is served only under the same variable; each has a row in the tests README's Opt-in table and no key in the expected-count file. Each starts with an empty stored session. The first two depend on `data-setup-base` alone, so a scoped run seeds only the base dataset; the bank-ID spec seeds its own identity-provider settings in its hooks, and the recovery spec also needs `PLAYWRIGHT_EDGE_HOST_MODE`. The two-project spec creates the two projects it reads, with their data, settings, hosts and admins, in its own hooks and removes them, so it depends on nothing; it also needs `PLAYWRIGHT_EDGE_HOST_MODE`. Each spec's first test fails by name when the frontend is not served in host mode.
+// central-bank-id, central-recovery, admin-across-hosts, two-project-isolation — OPT-IN (PLAYWRIGHT_FRONTEND_HOST_MODE), and refused without `--project` by the guard above. Canonical projects the default run never collects, since the frontend in host mode they need is served only under the same variable; each has a row in the tests README's Opt-in table and no key in the expected-count file. Each starts with an empty stored session. All but the two-project one depend on `data-setup-base` alone, so a scoped run seeds only the base dataset; the bank-ID spec seeds its own identity-provider settings in its hooks, and the recovery and cross-host specs also need `PLAYWRIGHT_EDGE_HOST_MODE`. The two-project spec creates the two projects it reads, with their data, settings, hosts and admins, in its own hooks and removes them, so it depends on nothing; it also needs `PLAYWRIGHT_EDGE_HOST_MODE`. Each spec's first test fails by name when the frontend is not served in host mode.
 const FRONTEND_HOST_MODE_PROJECTS: Array<Project> = process.env.PLAYWRIGHT_FRONTEND_HOST_MODE
   ? [
       {
@@ -1344,6 +1344,15 @@ const FRONTEND_HOST_MODE_PROJECTS: Array<Project> = process.env.PLAYWRIGHT_FRONT
         name: 'central-recovery',
         testDir: './tests/specs/host-mode',
         testMatch: /central-recovery\.spec\.ts$/,
+        fullyParallel: false,
+        workers: 1,
+        use: { ...devices['Desktop Chrome'], storageState: { cookies: [], origins: [] } },
+        dependencies: ['data-setup-base']
+      },
+      {
+        name: 'admin-across-hosts',
+        testDir: './tests/specs/host-mode',
+        testMatch: /admin-across-hosts\.spec\.ts$/,
         fullyParallel: false,
         workers: 1,
         use: { ...devices['Desktop Chrome'], storageState: { cookies: [], origins: [] } },
@@ -1526,7 +1535,7 @@ const WEBKIT_PROJECTS: Array<Project> = process.env.PLAYWRIGHT_WEBKIT
  *       · data-setup-perm-question-video-webkit, data-teardown-perm-question-video-webkit, perm-question-video-webkit (PLAYWRIGHT_WEBKIT) — WebKit evidence for the video player: the `perm-question-video` spec in Desktop Safari, on a dataset seeded without the perm chain. CI only, because WebKit cannot be installed in every development environment; the `e2e-video-webkit` job in .github/workflows/main.yaml runs it with `--project perm-question-video-webkit`, and it blocks. The config refuses them in a run that does not name exactly one project.
  *       · data-setup-analytics-standalone, data-teardown-analytics-standalone, analytics-default-standalone (PLAYWRIGHT_ANALYTICS_STANDALONE) — a short stand-alone form of the tail of the perm chain, for runs that must be repeated quickly and for runs in another consent mode; the config refuses them in a run that does not name its projects.
  *       · edge-host-mode (PLAYWRIGHT_EDGE_HOST_MODE) — the Edge Functions in host mode for two projects of the spec's own, checked in Mailpit and in the edge log; run alone with the functions in host mode, which the wrapper serves from the same variable: `FRONTEND_PORT=5173 PLAYWRIGHT_EDGE_HOST_MODE=1 tests/scripts/e2e-run.sh --run-dir tests/e2e-runs/<new run name> --no-db-reset --no-watch --project edge-host-mode`. The config refuses it in a run that does not name its projects.
- *       · central-bank-id, central-recovery, two-project-isolation (PLAYWRIGHT_FRONTEND_HOST_MODE) — the specs of the frontend in host mode, the suite project on `e2e.localhost`, the central host `admin.localhost` and, for the two-project spec, two projects of its own on `e2e-273-a.localhost` and `e2e-273-b.localhost`; run one alone with the frontend in host mode, which the wrapper serves from the same variable: `FRONTEND_PORT=5173 PLAYWRIGHT_FRONTEND_HOST_MODE=1 tests/scripts/e2e-run.sh --run-dir tests/e2e-runs/<new run name> --no-db-reset --no-watch --project central-bank-id` (the recovery and two-project ones with `PLAYWRIGHT_EDGE_HOST_MODE=1` too). The config refuses them in a run that does not name its projects.
+ *       · central-bank-id, central-recovery, admin-across-hosts, two-project-isolation (PLAYWRIGHT_FRONTEND_HOST_MODE) — the specs of the frontend in host mode, the suite project on `e2e.localhost`, the central host `admin.localhost` and, for the two-project spec, two projects of its own on `e2e-273-a.localhost` and `e2e-273-b.localhost`; run one alone with the frontend in host mode, which the wrapper serves from the same variable: `FRONTEND_PORT=5173 PLAYWRIGHT_FRONTEND_HOST_MODE=1 tests/scripts/e2e-run.sh --run-dir tests/e2e-runs/<new run name> --no-db-reset --no-watch --project central-bank-id` (the other three with `PLAYWRIGHT_EDGE_HOST_MODE=1` too). The config refuses them in a run that does not name its projects.
  *       · analytics-consent-free (PLAYWRIGHT_ANALYTICS_STANDALONE) — the consent-free spec, run alone with the dev server in consent-free mode, which the wrapper starts from the same environment: `PLAYWRIGHT_ANALYTICS_STANDALONE=1 ANALYTICS_PROVIDER=log ANALYTICS_CONSENT_MODE=free tests/scripts/e2e-run.sh --run-dir tests/e2e-runs/<new run name> --project analytics-consent-free`. The wrapper resets the database first, as it does by default.
  *   - the identity-provider projects, in the default run: bank-auth (depending on `data-setup-base`) calls `identity-callback` directly; data-setup-identity-provider -> contestant-identity-provider (with data-teardown-identity-provider) walks the browser through the mock OIDC issuer, at the tail of the perm chain. `tests/scripts/e2e-run.sh` starts that issuer, serves `identity-callback` with the identity provider's test environment, gives the dev server the same environment and restores the shared stack afterwards; a server started without that environment fails these specs.
  *   - auth-service-contract: an API-only project in the default run, with no dependency and no stored session. It observes the running auth service refuse to create a user for an unauthenticated caller. It also observes the service's redirect check for a tenant subdomain.

@@ -18,9 +18,9 @@ describe('INVITATION_ADDRESS_PREFIXES', () => {
     expect(clashes).toEqual([]);
   });
 
-  it('holds the prefixes of the opt-in downstream-fixture, central-recovery and two-project-isolation specs', () => {
+  it('holds the prefixes of the opt-in downstream-fixture, central-recovery, admin-across-hosts and two-project-isolation specs', () => {
     expect(INVITATION_ADDRESS_PREFIXES).toEqual(
-      expect.arrayContaining(['downstream-fixture-', 'central-recovery-', 'e2e-273-'])
+      expect.arrayContaining(['downstream-fixture-', 'central-recovery-', 'admin-across-hosts-', 'e2e-273-'])
     );
   });
 });
