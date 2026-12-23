@@ -68,7 +68,8 @@ import {
   PASSWORD_RESET_REDIRECT_TIMEOUT,
   PROFILE_SAVE_TIMEOUT,
   SIGN_IN_REDIRECT_TIMEOUT,
-  TIMEOUTS
+  TIMEOUTS,
+  waitForNavigationFocusReset
 } from '../../helpers';
 import {
   contestantAppRootUrlRe,
@@ -815,6 +816,8 @@ test.describe('contestant journey', { tag: ['@contestant-journey'] }, () => {
       const pool = rankingPoolButtons(input);
       await expect(pool).toHaveCount(3, { timeout: TIMEOUTS.page });
       await expect(input.getByRole('button', { name: /^Remove / })).toHaveCount(0);
+      // The navigation's focus reset would take a key press that comes before it.
+      await waitForNavigationFocusReset(page, { timeout: TIMEOUTS.page });
 
       await pool.filter({ hasText: 'Ranked info A' }).press('Enter');
       await pool.filter({ hasText: 'Ranked info B' }).press('Enter');
@@ -1051,6 +1054,8 @@ test.describe('contestant journey', { tag: ['@contestant-journey'] }, () => {
       await expect(input.getByRole('checkbox')).toHaveCount(0);
       await expect(input.getByRole('radio')).toHaveCount(0);
       await contestantQuestionPage.expectContinueDisabled();
+      // The navigation's focus reset would take a key press that comes before it.
+      await waitForNavigationFocusReset(page, { timeout: TIMEOUTS.page });
 
       // One ranked choice is below the minimum of 2: Save stays disabled.
       await pool.filter({ hasText: 'Rank option B' }).press('Enter');
