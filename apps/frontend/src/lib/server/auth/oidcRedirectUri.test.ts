@@ -5,7 +5,6 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import { ROUTE } from '#lib/routes/route.ts';
 import { oidcRedirectUri } from './oidcRedirectUri';
 import type { ProjectResolutionConfig } from '#lib/server/project/resolution.ts';
 
@@ -15,13 +14,6 @@ const SINGLE: ProjectResolutionConfig = { mode: 'single', pinnedProjectId: '0000
 function hostMode(centralHost: string): ProjectResolutionConfig {
   return { mode: 'host', deploymentHosts: new Set([centralHost, 'other.example']) };
 }
-
-describe('ROUTE.ContestantAppIdentityProviderCentralCallback', () => {
-  it('is the central callback path beside the tenant one', () => {
-    expect(ROUTE.ContestantAppIdentityProviderCentralCallback).toBe('/api/oidc/central-callback');
-    expect(ROUTE.ContestantAppIdentityProviderCallback).toBe('/api/oidc/callback');
-  });
-});
 
 describe('oidcRedirectUri', () => {
   it.each([

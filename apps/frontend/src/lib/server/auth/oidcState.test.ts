@@ -41,13 +41,12 @@ afterEach(() => {
 });
 
 describe('signOidcState and verifyOidcState', () => {
-  it('round-trips the origin and the project with a fresh 22-character flow id', async () => {
+  it('round-trips the origin and the project', async () => {
     const state = await signOidcState(SECRET, CLAIMS);
     const result = await verifyOidcState(SECRET, state);
     expect(result).toEqual({
       ok: true,
-      claims: { origin: ORIGIN, projectId: PROJECT_ID, flowId: expect.stringMatching(/^[A-Za-z0-9_-]{22}$/) },
-      expired: false
+      claims: { origin: ORIGIN, projectId: PROJECT_ID }
     });
   });
 
@@ -56,7 +55,12 @@ describe('signOidcState and verifyOidcState', () => {
     expect(jose.decodeProtectedHeader(state)).toEqual({ alg: 'HS256' });
     const claims = jose.decodeJwt(state);
     expect(Object.keys(claims).sort()).toEqual(['exp', 'f', 'iat', 'o', 'p', 'v']);
-    expect(claims).toMatchObject({ v: 1, o: ORIGIN, p: PROJECT_ID });
+    expect(claims).toMatchObject({
+      v: 1,
+      o: ORIGIN,
+      p: PROJECT_ID,
+      f: expect.stringMatching(/^[A-Za-z0-9_-]{22}$/)
+    });
     expect((claims.exp ?? 0) - (claims.iat ?? 0)).toBe(600);
   });
 
@@ -68,7 +72,7 @@ describe('signOidcState and verifyOidcState', () => {
 
   it('accepts a token the test signs itself with the derived key, so the key derivation is the documented one', async () => {
     const state = await signWith(payload(), derivedKey(SECRET));
-    expect(await verifyOidcState(SECRET, state)).toMatchObject({ ok: true, expired: false });
+    expect(await verifyOidcState(SECRET, state)).toMatchObject({ ok: true });
   });
 });
 
@@ -161,19 +165,18 @@ describe('expiry', () => {
     vi.useFakeTimers({ now: new Date('2026-12-20T12:00:00Z') });
     const state = await signOidcState(SECRET, CLAIMS);
     vi.setSystemTime(new Date('2026-12-20T12:09:59Z'));
-    expect(await verifyOidcState(SECRET, state)).toMatchObject({ ok: true, expired: false });
+    expect(await verifyOidcState(SECRET, state)).toMatchObject({ ok: true });
     vi.setSystemTime(new Date('2026-12-20T12:10:01Z'));
     expect(await verifyOidcState(SECRET, state)).toEqual({ ok: false });
   });
 
-  it('answers an expired, authentic state as expired, with its claims, when expired states are allowed', async () => {
+  it('answers an expired, authentic state with its claims when expired states are allowed', async () => {
     vi.useFakeTimers({ now: new Date('2026-12-20T12:00:00Z') });
     const state = await signOidcState(SECRET, CLAIMS);
     vi.setSystemTime(new Date('2026-12-20T12:10:01Z'));
     expect(await verifyOidcState(SECRET, state, { allowExpired: true })).toEqual({
       ok: true,
-      claims: { origin: ORIGIN, projectId: PROJECT_ID, flowId: expect.stringMatching(/^[A-Za-z0-9_-]{22}$/) },
-      expired: true
+      claims: { origin: ORIGIN, projectId: PROJECT_ID }
     });
   });
 

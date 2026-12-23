@@ -100,7 +100,7 @@ export const iduraProvider: IdentityProvider = {
       `?client_id=${encodeURIComponent(clientId)}` +
       `&request=${requestObject}`;
 
-    return { authorizeUrl, clientSideRedirect: false, state, nonce };
+    return { authorizeUrl, clientSideRedirect: false, nonce };
   },
 
   async exchangeCodeForToken({ authorizationCode, redirectUri }: TokenExchangeParams): Promise<TokenExchangeResult> {

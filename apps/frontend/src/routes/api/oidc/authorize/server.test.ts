@@ -506,7 +506,7 @@ describe('POST /api/oidc/authorize', () => {
       await POST(event);
 
       const verified = await verifyOidcState(SECRET, cookieSet(event, COOKIE.oidcState)!);
-      expect(verified).toMatchObject({ ok: true, expired: false, claims: { origin: ORIGIN, projectId: PROJECT_ID } });
+      expect(verified).toMatchObject({ ok: true, claims: { origin: ORIGIN, projectId: PROJECT_ID } });
       expect(await verifyOidcState('another-secret', cookieSet(event, COOKIE.oidcState)!)).toEqual({ ok: false });
     });
 

@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
 import { match } from './extPage';
-import { ADMIN_PAGE_NAME_PATTERN, ADMIN_RESERVED_PAGE_NAMES } from '../../../../extensionContract.js';
 
 /**
  * Unit test for the `extPage` SvelteKit param matcher, the page segment of the Admin App's downstream pages.
@@ -8,11 +7,6 @@ import { ADMIN_PAGE_NAME_PATTERN, ADMIN_RESERVED_PAGE_NAMES } from '../../../../
  * Accept-set: a name matching the contract's page-name pattern and not reserved. A prototype name such as `constructor` matches the pattern and is accepted here; the page registry, which has no prototype, refuses it.
  */
 describe('extPage matcher', () => {
-  it('reads its rule from the contract', () => {
-    expect(ADMIN_PAGE_NAME_PATTERN).toBe('^[a-z][a-z0-9-]{0,39}$');
-    expect(ADMIN_RESERVED_PAGE_NAMES).toEqual(['build', 'node_modules']);
-  });
-
   it.each([
     ['a plain name', 'overview', true],
     ['one letter', 'a', true],

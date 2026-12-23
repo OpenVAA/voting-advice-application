@@ -92,13 +92,6 @@ export interface AuthorizeResult {
   clientSideRedirect: boolean;
 
   /**
-   * The `state` the caller passed, returned as it is. The caller stores it in a cookie and compares it with the callback's `state`.
-   *
-   * For Idura it is included in the JAR.
-   */
-  state: string;
-
-  /**
    * Replay protection nonce (Idura only).
    *
    * For Idura: included in the JAR and stored in a cookie, which the callback clears. The id_token's `nonce` claim is not compared with it.

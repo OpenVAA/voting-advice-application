@@ -14,12 +14,10 @@ export type OidcStateClaims = {
   origin: string;
   /** The project the tenant host served, a canonical lower-case uuid. */
   projectId: string;
-  /** A random 128-bit value in base64url, unique to the flow. */
-  flowId: string;
 };
 
 /** The answer of {@link verifyOidcState}. */
-export type OidcStateVerification = { ok: true; claims: OidcStateClaims; expired: boolean } | { ok: false };
+export type OidcStateVerification = { ok: true; claims: OidcStateClaims } | { ok: false };
 
 /** How long a state is valid, equal to the flow cookies' lifetime. */
 const STATE_LIFETIME_SECONDS = 600;
@@ -38,7 +36,7 @@ const REQUIRED_CLAIMS = ['v', 'o', 'p', 'f', 'iat', 'exp'];
 /**
  * Sign a state for a flow starting on a tenant host.
  *
- * The payload is `{ v: 1, o: origin, p: projectId, f: flowId }` with `iat` and an `exp` 600 seconds later, signed HS256. The key is an HKDF-SHA256 subkey of the secret (salt `openvaa`, info `oidc-state/v1`), never the secret itself, so a value signed here can never stand in for the secret where the secret is the `identity-callback` function's credential, and the reverse.
+ * The payload is `{ v: 1, o: origin, p: projectId, f: flowId }`, the flow id a random 128-bit value in base64url, with `iat` and an `exp` 600 seconds later, signed HS256. The key is an HKDF-SHA256 subkey of the secret (salt `openvaa`, info `oidc-state/v1`), never the secret itself, so a value signed here can never stand in for the secret where the secret is the `identity-callback` function's credential, and the reverse.
  * @param secret - `IDENTITY_CALLBACK_SERVER_SECRET`.
  * @param claims - The tenant's bare origin and its project's canonical uuid.
  * @returns The compact JWS.
@@ -62,8 +60,8 @@ export async function signOidcState(secret: string, claims: { origin: string; pr
  * Only HS256 under the derived key is accepted; every claim must be present and well formed: `v` is 1, `o` a bare http(s) origin without credentials, path, query or fragment, `p` a canonical lower-case uuid and `f` a flow id. An empty or whitespace-only secret verifies nothing, because a key derived from the empty string is public.
  * @param secret - `IDENTITY_CALLBACK_SERVER_SECRET`.
  * @param state - The state as the request carries it.
- * @param options - `allowExpired` answers an authentic, well-formed state past its expiry as `{ ok: true, expired: true }` instead of refusing it.
- * @returns The claims and whether the state has expired, or `{ ok: false }`.
+ * @param options - `allowExpired` answers an authentic, well-formed state past its expiry like a current one instead of refusing it.
+ * @returns The claims, or `{ ok: false }`.
  */
 export async function verifyOidcState(
   secret: string,
@@ -71,26 +69,19 @@ export async function verifyOidcState(
   options: { allowExpired?: boolean } = {}
 ): Promise<OidcStateVerification> {
   if (!isUsableSecret(secret) || typeof state !== 'string' || state === '') return { ok: false };
-  const key = stateKey(secret);
-  const verifyOptions: jose.JWTVerifyOptions = { algorithms: ['HS256'], requiredClaims: REQUIRED_CLAIMS };
   let payload: jose.JWTPayload;
-  let expired = false;
   try {
-    ({ payload } = await jose.jwtVerify(state, key, verifyOptions));
+    ({ payload } = await jose.jwtVerify(state, stateKey(secret), {
+      algorithms: [ALGORITHM],
+      requiredClaims: REQUIRED_CLAIMS
+    }));
   } catch (error) {
     if (!(options.allowExpired && error instanceof jose.errors.JWTExpired)) return { ok: false };
-    // The signature is verified again, at the moment the state was issued, so an expired state is answered only when it is authentic.
-    const issuedAt = error.payload.iat;
-    if (typeof issuedAt !== 'number') return { ok: false };
-    try {
-      ({ payload } = await jose.jwtVerify(state, key, { ...verifyOptions, currentDate: new Date(issuedAt * 1000) }));
-    } catch {
-      return { ok: false };
-    }
-    expired = true;
+    // `jose` checks the expiry only after the signature and the required claims, so the payload of this error is authentic.
+    payload = error.payload;
   }
   const claims = readClaims(payload);
-  return claims ? { ok: true, claims, expired } : { ok: false };
+  return claims ? { ok: true, claims } : { ok: false };
 }
 
 /**
@@ -110,7 +101,7 @@ function stateKey(secret: string): Uint8Array {
 function readClaims(payload: jose.JWTPayload): OidcStateClaims | undefined {
   const { v, o, p, f } = payload;
   if (v !== 1 || !isBareOrigin(o) || !isCanonicalUuid(p) || typeof f !== 'string' || !FLOW_ID.test(f)) return undefined;
-  return { origin: o, projectId: p, flowId: f };
+  return { origin: o, projectId: p };
 }
 
 /**
@@ -118,7 +109,7 @@ function readClaims(payload: jose.JWTPayload): OidcStateClaims | undefined {
  * @param value - The value, of any type.
  * @returns `true` when the value equals the origin the URL parser derives from it.
  */
-function isBareOrigin(value: unknown): value is string {
+export function isBareOrigin(value: unknown): value is string {
   if (typeof value !== 'string') return false;
   let url: URL;
   try {

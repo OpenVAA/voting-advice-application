@@ -154,14 +154,13 @@ describe('Idura provider', () => {
       expect(result.clientSideRedirect).toBe(false);
     });
 
-    it('puts the state its caller passes in the JAR and returns that same state', async () => {
+    it('puts the state its caller passes in the JAR', async () => {
       const result = await iduraProvider.getAuthorizeUrl({
         redirectUri: 'http://localhost:5173/callback',
         state: STATE
       });
 
       expect(jose.decodeJwt(new URL(result.authorizeUrl).searchParams.get('request')!).state).toBe(STATE);
-      expect(result.state).toBe(STATE);
     });
 
     it('produces no state of its own: two calls with one state carry that state, and only the nonce differs', async () => {
@@ -178,7 +177,6 @@ describe('Idura provider', () => {
         jose.decodeJwt(new URL(authorizeUrl).searchParams.get('request')!)
       );
       expect(payloads.map(({ state }) => state)).toEqual([STATE, STATE]);
-      expect([first.state, second.state]).toEqual([STATE, STATE]);
       expect(payloads[0].nonce).not.toBe(payloads[1].nonce);
     });
 
@@ -249,7 +247,7 @@ describe('Idura provider', () => {
       expect(payload.redirect_uri).toBe('http://localhost:5173/callback');
       expect(payload.response_type).toBe('code');
       expect(payload.scope).toBe('openid profile');
-      expect(payload.state).toBe(result.state);
+      expect(payload.state).toBe(STATE);
       expect(payload.nonce).toBe(result.nonce);
     });
 

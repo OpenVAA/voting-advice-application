@@ -68,7 +68,7 @@ export async function POST({ cookies, fetch, locals, request, url }: RequestEven
     const provider = getActiveProvider();
     const result = await provider.getAuthorizeUrl({ redirectUri, state, locale: locals.currentLocale });
 
-    cookies.set(COOKIE.oidcState, result.state, OIDC_FLOW_COOKIE_OPTIONS);
+    cookies.set(COOKIE.oidcState, state, OIDC_FLOW_COOKIE_OPTIONS);
     if (result.nonce) cookies.set(COOKIE.oidcNonce, result.nonce, OIDC_FLOW_COOKIE_OPTIONS);
     if (entityType) {
       cookies.set(COOKIE.oidcEntityType, entityType, OIDC_FLOW_COOKIE_OPTIONS);
