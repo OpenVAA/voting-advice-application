@@ -6,7 +6,7 @@
  * 3. **User-level data.** `getBasicUserData()`, which carries whether the account has a password and the state of its address. A read that answers nothing, or that does not say as a boolean whether the account has a password, signs nobody out: the request's client is asked whether a session is left, and none redirects to the login page with `loginFailed`, while one left ends on the error page, because the gate sends a live session straight back from the login page. When the request's locale is one of the supported locales and differs from the preferred locale stored with the account, it is stored as the account's preferred locale, the locale the account's mail is sent in, through `storePreferredLocale`, as the Contestant App's protected load does; a failed store is logged and changes nothing else.
  * 4. **Gate.** `firstNeededGate` over `ADMIN_GATES` decides whether the user must pass a gate before any protected page is shown.
  *
- * The load returns `{ admitted: false }`, `{ admitted: false, home: 'contestant' }` or `{ admitted: true, gate, user }`, where `gate` is the id of the first needed gate or `null`. Neither holds any part of the session.
+ * The load returns `{ admitted: false }`, `{ admitted: false, home: 'contestant' }` or `{ admitted: true, gate, user, disabledFeatures }`, where `gate` is the id of the first needed gate or `null`, and `disabledFeatures` holds the feature keywords known to be disabled for the project, whose pages the Admin App does not link to. A keyword whose state cannot be read is not among them. Neither holds any part of the session.
  *
  * When a downstream registers a project selection (the overlay's `admin/ProjectSelection.svelte`), an admitted answer also holds `projectChoices`: the caller's projects whose role is an Admin App grant shape and which this deployment serves, the request's project alone in `single` mode and every one in `host` mode, each `{ id, name, status, current }`, ordered by name then id. A read of them that fails answers `null`, and is logged. With no selection registered they are not read.
  *
@@ -15,7 +15,7 @@
  * Every authenticated call runs on `event.locals.supabase`, the server client built over this request's session cookies.
  */
 
-import { log } from '@openvaa/app-shared';
+import { FEATURE_KEYWORDS, log } from '@openvaa/app-shared';
 import { error, redirect } from '@sveltejs/kit';
 import { hasProjectSelection } from 'virtual:openvaa/admin-extension-server';
 import { ADMIN_GATES } from '#lib/admin/gates/adminGates.ts';
@@ -32,8 +32,10 @@ import {
 import { t } from '#lib/i18n/index.ts';
 import { getLocale } from '#lib/paraglide/runtime.js';
 import { buildRoute } from '#lib/routes/index.ts';
+import { featureEnabled } from '#lib/server/admin/requireFeature.ts';
 import { storePreferredLocale } from '#lib/server/auth/storePreferredLocale.ts';
 import { projectResolution } from '#lib/server/project/resolution.ts';
+import type { FeatureKeyword } from '@openvaa/app-shared';
 import type { ProjectChoice } from '#lib/extension/types.ts';
 
 /** The prefix of every record this load logs. */
@@ -82,8 +84,10 @@ export async function load({ fetch, locals, params }) {
 
   // The gate.
   const gate = firstNeededGate({ user }, ADMIN_GATES);
-  if (!hasProjectSelection) return { admitted: true as const, gate, user };
-  return { admitted: true as const, gate, user, projectChoices: await projectChoicesFor(locals) };
+  const disabledFeatures = await disabledFeaturesOf({ fetch, locals });
+  const admitted = { admitted: true as const, gate, user, disabledFeatures };
+  if (!hasProjectSelection) return admitted;
+  return { ...admitted, projectChoices: await projectChoicesFor(locals) };
 
   /**
    * Answer a user the Admin App does not admit: one at home in the Contestant App alone is sent there by the universal load, and anyone else is signed out by it.
@@ -100,6 +104,16 @@ export async function load({ fetch, locals, params }) {
       redirect(307, buildRoute({ route: 'AdminAppLogin', locale: lang, errorMessage: 'loginFailed' }));
     error(503, t('error.default'));
   }
+}
+
+/**
+ * The feature keywords the request's project has disabled.
+ * @param source - The request's `fetch` and `locals`.
+ * @returns The keywords answered `disabled`; one whose state cannot be read is left out.
+ */
+async function disabledFeaturesOf(source: Parameters<typeof featureEnabled>[0]): Promise<Array<FeatureKeyword>> {
+  const verdicts = await Promise.all(FEATURE_KEYWORDS.map((keyword) => featureEnabled(source, keyword)));
+  return FEATURE_KEYWORDS.filter((_, i) => verdicts[i] === 'disabled');
 }
 
 /**

@@ -1,6 +1,8 @@
 <!--
 @component Displays jobs for a specific admin feature, showing active and past job details.
 
+The link to the feature's page is left out when the project has the feature disabled (`page.data.disabledFeatures`); its jobs are shown either way.
+
 ### Properties
 
 - `feature`: The admin feature to display jobs for.
@@ -15,11 +17,12 @@
 -->
 
 <script lang="ts">
-  import { ADMIN_FEATURE } from '#lib/admin/features.ts';
+  import { ADMIN_FEATURE, getOfferedFeaturePages } from '#lib/admin/features.ts';
   import { Button } from '#lib/components/button/index.ts';
   import { getAdminContext } from '#lib/contexts/admin/index.ts';
   import { concatClass } from '#lib/utils/components.ts';
   import { compareDates } from '#lib/utils/sorting.ts';
+  import { page } from '$app/state';
   import JobDetails from './JobDetails.svelte';
   import type { JobInfo } from '#lib/server/admin/jobs/jobInfo.type.ts';
   import type { FeatureJobsProps } from './FeatureJobs.type';
@@ -33,6 +36,15 @@
   const ctx = getAdminContext();
   // Stable members: safe to destructure. The job projections are NOT — see below.
   const { getRoute, t } = ctx;
+
+  ////////////////////////////////////////////////////////////////////////
+  // Link to the feature's page
+  ////////////////////////////////////////////////////////////////////////
+
+  const featureRoute = $derived(ADMIN_FEATURE[feature].route);
+  const isOffered = $derived(
+    getOfferedFeaturePages(page.data.disabledFeatures).some(({ route }) => route === featureRoute)
+  );
 
   ////////////////////////////////////////////////////////////////////////
   // Get jobs for feature
@@ -65,12 +77,12 @@
       <h2 class="card-title text-primary flex-1">
         {t(`adminApp.jobs.features.${feature}.title`)}
       </h2>
-      {#if showFeatureLink}
+      {#if showFeatureLink && isOffered}
         <div class="flex-shrink-0">
           <Button
             text={t('adminApp.jobs.goToFeature')}
             variant="secondary"
-            href={getRoute.current(ADMIN_FEATURE[feature].route)}
+            href={getRoute.current(featureRoute)}
             icon="create"
             iconPos="right" />
         </div>

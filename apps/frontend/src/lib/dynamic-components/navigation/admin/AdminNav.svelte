@@ -3,7 +3,8 @@
 
 ### Dynamic component
 
-- Accesses the `AdminContext`, `page.data.projectChoices` and `page.data.projectId`.
+- Accesses the `AdminContext`, `page.data.disabledFeatures`, `page.data.projectChoices` and `page.data.projectId`.
+- Leaves out the pages of a feature the project has disabled.
 - Draws a downstream's navigation entries and project selection from `virtual:openvaa/admin-extension-nav`, never from the pages module, so no downstream page is in the bundle of a page that shows the navigation. An entry's label, a key of the downstream's `ext.` namespace, is translated by `$extension`'s `t`.
 
 ### Properties
@@ -21,7 +22,7 @@
 
 <script lang="ts">
   import { nav, ProjectSelection } from 'virtual:openvaa/admin-extension-nav';
-  import { ADMIN_FEATURE_PAGES } from '#lib/admin/features.ts';
+  import { getOfferedFeaturePages } from '#lib/admin/features.ts';
   import { getAdminContext } from '#lib/contexts/admin/index.ts';
   import { getLayoutContext } from '#lib/contexts/layout/index.ts';
   import { NavGroup, Navigation, NavItem } from '#lib/dynamic-components/navigation/index.ts';
@@ -66,7 +67,7 @@
     {/if}
     <NavGroup>
       <NavItem href={getRoute.current('AdminAppHome')} icon="home" text={t('adminApp.common.home')} />
-      {#each ADMIN_FEATURE_PAGES as feature (feature.route)}
+      {#each getOfferedFeaturePages(page.data.disabledFeatures) as feature (feature.route)}
         <NavItem href={getRoute.current(feature.route)} icon={feature.icon} text={t(feature.titleKey)} />
       {/each}
       {#each nav as entry (entry.page)}

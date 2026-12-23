@@ -1,7 +1,7 @@
 /**
  * `AdminNav`, mounted for real against fake contexts, a fake `page` and a stand-in navigation registry.
  *
- * What this file holds: with no registry the item list is the upstream one, unchanged. A downstream's navigation entries are drawn after upstream's last item and before the language selection, in the signed-in group only, with their label translated by `$extension`'s `t` and their icon and an href to the dispatcher that keeps the current project and drops the current page's rest of path. A registered project selection is drawn at the top of the signed-in group with the protected load's `projectChoices`, the request's project and `hrefFor`, which answers the project's Admin home (`/admin/<id>` on the central host, `/admin` with a pinned project); it is not drawn when the choices are `null` or no component is registered. The component imports the navigation module and never the pages module.
+ * What this file holds: with no registry the item list is the upstream one, unchanged. The pages of a feature the protected load answers as disabled are left out. A downstream's navigation entries are drawn after upstream's last item and before the language selection, in the signed-in group only, with their label translated by `$extension`'s `t` and their icon and an href to the dispatcher that keeps the current project and drops the current page's rest of path. A registered project selection is drawn at the top of the signed-in group with the protected load's `projectChoices`, the request's project and `hrefFor`, which answers the project's Admin home (`/admin/<id>` on the central host, `/admin` with a pinned project); it is not drawn when the choices are `null` or no component is registered. The component imports the navigation module and never the pages module.
  */
 
 import { readFileSync } from 'node:fs';
@@ -147,6 +147,22 @@ describe('AdminNav: with no downstream registry', () => {
     render();
     expect(items()).toEqual(UPSTREAM_ITEMS);
     expect(selection()).toBeNull();
+  });
+});
+
+describe('AdminNav: a feature the project has disabled', () => {
+  it('leaves its pages out and keeps the others', () => {
+    fake.data = { disabledFeatures: ['llm'] };
+    render();
+    expect(items()).toEqual(
+      UPSTREAM_ITEMS.filter(([href]) => !['/admin/question-info', '/admin/argument-condensation'].includes(href))
+    );
+  });
+
+  it('draws every page when none is disabled', () => {
+    fake.data = { disabledFeatures: [] };
+    render();
+    expect(items()).toEqual(UPSTREAM_ITEMS);
   });
 });
 

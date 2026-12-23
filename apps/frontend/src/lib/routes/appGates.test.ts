@@ -26,7 +26,7 @@ const CONTESTANT_SIBLING_PREFIX_ROUTE_IDS = ['/contestant-portal', '/contestants
 /**
  * The descriptor parameters, resolved with a representative redirect target.
  *
- * A descriptor's parameters are a function of the request, because the candidate bounce carries the path the visitor was trying to reach and that value cannot be declared ahead of time. Calling it here is what turns "the row declares a parameter" into an assertion about a value.
+ * A descriptor's parameters are a function of the request, because the bounces carry the path the visitor was trying to reach and that value cannot be declared ahead of time. Calling it here is what turns "the row declares a parameter" into an assertion about a value.
  *
  * @param gate - The row whose unauthenticated-in-protected descriptor is being read.
  * @param redirectTo - The redirect target the hook would supply for this request.
@@ -206,7 +206,7 @@ describe('the two rows carry their genuinely different redirect shapes as data (
     ).toEqual({ redirectTo: 'contestant/profile' });
   });
 
-  it('bounces an unauthenticated admin with 307 to the admin login page, carrying no error message', () => {
+  it('bounces an unauthenticated admin with 307 to the admin login page, carrying the error message and the requested path', () => {
     const admin = APP_GATES[1];
     expect(
       admin.whenUnauthenticatedInProtectedGroup.status,
@@ -215,8 +215,8 @@ describe('the two rows carry their genuinely different redirect shapes as data (
     expect(admin.whenUnauthenticatedInProtectedGroup.route).toBe('AdminAppLogin');
     expect(
       protectedBounceParams(admin, 'admin/jobs'),
-      'The admin row must carry nothing, as the admin protected layout does: a visitor who has not tried to sign in is shown no error, and nothing in the app produces a redirect target for the admin login page.'
-    ).toEqual({});
+      'The admin row must reproduce the error-message value the admin protected layout redirects with, and carry the path the visitor was trying to reach, so that a sign-in returns them to it.'
+    ).toEqual({ errorMessage: 'loginFailed', redirectTo: 'admin/jobs' });
   });
 
   it('sends an authenticated caller away from each app login page to that app home', () => {

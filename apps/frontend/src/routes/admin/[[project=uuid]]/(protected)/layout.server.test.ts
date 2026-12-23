@@ -12,8 +12,9 @@
  * 7. **The load reads `params.project` and no other part of the URL.** It reads the param first, so SvelteKit reruns it when the URL names another project and not on a navigation within one; the event's getters for `url` and `route`, and for any other param, throw in every case.
  * 8. **The project choices.** Only with a project selection registered, and only for an admitted caller, the caller's projects are read and answered as `projectChoices`: those whose role is an admin shape, in `single` mode only the request's project and in `host` mode every one, archived ones with their status, ordered by name then id, the request's project marked `current`. A failed read answers `null` and logs one line. With no selection registered nothing is read and the answer has no `projectChoices`.
  * 9. **Three admins of two projects in `host` mode** each see only their own Admin App projects: an admin of A who is a candidate editor in B is offered A alone, an admin of B is offered B alone, and an admin of both is offered both, the request's project marked `current` whichever it is.
+ * 10. **The disabled features.** An admitted answer names each feature keyword answered `disabled` for the project, and none that is enabled or whose state could not be read. A refused caller's are not asked for.
  *
- * `#lib/api/dataWriter`, `listCallerProjects`, `projectResolution` and the admin-extension server registry are replaced, so no Supabase client is built; the session check is the writer's. The grant reading is the real one, running on the fake event's session.
+ * `#lib/api/dataWriter`, `listCallerProjects`, `featureEnabled`, `projectResolution` and the admin-extension server registry are replaced, so no Supabase client is built; the session check is the writer's. The grant reading is the real one, running on the fake event's session.
  */
 
 import { log } from '@openvaa/app-shared';
@@ -32,7 +33,8 @@ const {
   updateUserSettings,
   listCallerProjects,
   projectResolution,
-  registry
+  registry,
+  featureEnabled
 } = vi.hoisted(() => ({
   createDataWriter: vi.fn(),
   getBasicUserData: vi.fn(),
@@ -41,12 +43,14 @@ const {
   updateUserSettings: vi.fn(),
   listCallerProjects: vi.fn(),
   projectResolution: vi.fn(),
-  registry: { hasProjectSelection: false }
+  registry: { hasProjectSelection: false },
+  featureEnabled: vi.fn()
 }));
 
 // Hoisted because `vi.mock`'s factory is lifted above every import and cannot close over an ordinary module-scope binding.
 vi.mock('#lib/api/dataWriter.ts', () => ({ createDataWriter }));
 vi.mock('#lib/api/adminWriter.ts', () => ({ listCallerProjects }));
+vi.mock('#lib/server/admin/requireFeature.ts', () => ({ featureEnabled }));
 vi.mock('#lib/server/project/resolution.ts', () => ({ projectResolution }));
 vi.mock('virtual:openvaa/admin-extension-server', () => ({
   pages: Object.freeze(Object.create(null)),
@@ -304,7 +308,8 @@ describe("the Admin App's protected server load", () => {
     await expect(runLoad(makeEvent([CANDIDATE_EDITOR_GRANT, ADMIN_GRANT]))).resolves.toEqual({
       admitted: true,
       gate: null,
-      user: adminWith(true)
+      user: adminWith(true),
+      disabledFeatures: []
     });
   });
 
@@ -315,7 +320,8 @@ describe("the Admin App's protected server load", () => {
     await expect(runLoad(makeEvent([PROJECT_EDITOR_GRANT]))).resolves.toEqual({
       admitted: true,
       gate: null,
-      user: adminWith(true)
+      user: adminWith(true),
+      disabledFeatures: []
     });
   });
 
@@ -326,7 +332,8 @@ describe("the Admin App's protected server load", () => {
     await expect(runLoad(makeEvent([ADMIN_GRANT]))).resolves.toEqual({
       admitted: true,
       gate: 'setPassword',
-      user: adminWith(false)
+      user: adminWith(false),
+      disabledFeatures: []
     });
   });
 
@@ -336,7 +343,7 @@ describe("the Admin App's protected server load", () => {
 
     const data = await runLoad(makeEvent([ADMIN_GRANT]));
 
-    expect(data).toEqual({ admitted: true, gate: null, user: adminWith(true) });
+    expect(data).toEqual({ admitted: true, gate: null, user: adminWith(true), disabledFeatures: [] });
     expect(JSON.stringify(data)).not.toContain('access_token');
     expect(JSON.stringify(data)).not.toContain('header.');
   });
@@ -422,6 +429,29 @@ describe("the Admin App's protected server load", () => {
   });
 });
 
+describe("the Admin App's protected server load: the disabled features", () => {
+  it.each([
+    ['disabled', ['llm']],
+    ['enabled', []],
+    ['unknown', []]
+  ])('answers for a feature that is %s the list %j', async (verdict, disabledFeatures) => {
+    createDataWriter.mockReturnValue({ getBasicUserData, getProjectGrants, isSessionGone, updateUserSettings });
+    getBasicUserData.mockResolvedValue(adminWith(true));
+    featureEnabled.mockResolvedValue(verdict);
+    const event = makeEvent([ADMIN_GRANT]);
+
+    await expect(runLoad(event)).resolves.toHaveProperty('disabledFeatures', disabledFeatures);
+    expect(featureEnabled).toHaveBeenCalledExactlyOnceWith({ fetch: event.fetch, locals: event.locals }, 'llm');
+  });
+
+  it('asks for none for a refused caller', async () => {
+    createDataWriter.mockReturnValue({ getBasicUserData, getProjectGrants, isSessionGone, updateUserSettings });
+
+    await expect(runLoad(makeEvent([ADMIN_GRANT], []))).resolves.toEqual({ admitted: false });
+    expect(featureEnabled).not.toHaveBeenCalled();
+  });
+});
+
 describe("the Admin App's protected server load: the project choices", () => {
   const PROJECTS = [
     project('proj-2', 'Beta', 'archived', 'project', 'admin'),
@@ -459,7 +489,7 @@ describe("the Admin App's protected server load: the project choices", () => {
   it('reads nothing and answers no projectChoices with no project selection registered', async () => {
     admitted();
     const data = await runLoad(makeEvent([ADMIN_GRANT]));
-    expect(data).toEqual({ admitted: true, gate: null, user: adminWith(true) });
+    expect(data).toEqual({ admitted: true, gate: null, user: adminWith(true), disabledFeatures: [] });
     expect(listCallerProjects).not.toHaveBeenCalled();
   });
 
@@ -475,6 +505,7 @@ describe("the Admin App's protected server load: the project choices", () => {
       admitted: true,
       gate: null,
       user: adminWith(true),
+      disabledFeatures: [],
       projectChoices: [
         { id: 'proj-1', name: 'Alpha', status: 'active', current: true },
         { id: 'proj-4', name: 'Alpha', status: 'active', current: false },

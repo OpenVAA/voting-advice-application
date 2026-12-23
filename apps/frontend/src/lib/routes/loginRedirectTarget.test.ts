@@ -30,6 +30,19 @@ describe('loginRedirectTargetOf', () => {
       'contestant/settings'
     );
   });
+
+  const SUPPORT = 'admin/11111111-1111-4111-8111-111111111111/support';
+  const TICKET = 'ticket=22222222-2222-4222-8222-222222222222';
+
+  it.each(['', '/fi'])('keeps the query of a linked support request (%j)', (prefix) => {
+    const target = loginRedirectTargetOf(new URL(`http://localhost${prefix}/${SUPPORT}?${TICKET}`));
+    expect(target).toBe(`${SUPPORT}?${TICKET}`);
+    expect(safeRedirectTarget(target)).toBe(target);
+  });
+
+  it('keeps the path alone when the validator refuses the query', () => {
+    expect(loginRedirectTargetOf(new URL(`http://localhost/${SUPPORT}?next=https://evil.example`))).toBe(SUPPORT);
+  });
 });
 
 describe('namesContestantPage', () => {
