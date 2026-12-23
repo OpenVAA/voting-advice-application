@@ -5,7 +5,7 @@
  *
  * Every effect is a dependency passed in, so each path through the order is a unit test. The module has no Deno imports, no URL imports, no reference to the Deno global and no client.
  *
- * THE ORDER IS THE CONTRACT. Both deployment checks come before the database is asked about the address, so a deployment that must not issue links takes no slot. The project's mail settings are read after the sign-up check and before the redirect check, because they decide the locale of the confirm page when the request names none; a read that fails leaves the shipped texts and never stops the mail. For a sign-in mail the user is created without a password before the token is minted, so nobody is given a password they did not choose. For a recovery mail no user is created at all: the token is minted for the account the database named. A slot that was taken and then mailed nothing is given back, so the address is not locked out for its interval with no mail.
+ * THE ORDER IS THE CONTRACT. Both deployment checks come before the database is asked about the address, so a deployment that must not issue links takes no slot. The project's mail settings are read after the sign-up check and before the redirect check, because they decide the locale of the confirm page when the request names none the project offers; a read that fails leaves the shipped texts and never stops the mail. For a sign-in mail the user is created without a password before the token is minted, so nobody is given a password they did not choose. For a recovery mail no user is created at all: the token is minted for the account the database named. A slot that was taken and then mailed nothing is given back, so the address is not locked out for its interval with no mail.
  */
 
 import { describeFailure, say, sendLogged } from '../_shared/failureDetail.ts';
@@ -45,7 +45,7 @@ export interface LinkIssueDeps extends LinkIssueCore {
   origin: string;
   /** The origin the Admin App is served on, where an Admin App link starts. */
   adminOrigin: string;
-  /** The project's default locale and mail overrides. Rejects when they cannot be read. */
+  /** The project's mail settings. Rejects when they cannot be read. */
   mailSettings(projectId: string): Promise<MailSettings>;
   /** The address a sign-in mail may go to, or null for "do nothing". A non-null answer has taken the address's slot. */
   requestEligibility(request: { projectId: string; email: string | null; code: string | null }): Promise<string | null>;

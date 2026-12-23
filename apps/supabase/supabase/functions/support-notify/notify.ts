@@ -21,14 +21,23 @@ import type { SupportTicketNoticeTicket } from './ticketNotice.ts';
 
 /** Every status an answer carries. */
 export const NOTIFY_ANSWER_STATUSES = [
+  // The request presents no service-role key.
   'unauthorized',
+  // The body names no ticket.
   'bad-request',
+  // The keys or the served project could not be read, or the claim failed or answered out of shape.
   'internal',
+  // The ticket is unknown, no longer open, already notified, or claimed less than ten minutes ago.
   'done',
+  // The project has neither an opted-in admin nor an explicit contact; the ticket waits.
   'no-recipient',
+  // The project's ten tickets an hour with notices are spent; the ticket waits and the next notice counts it.
   'deferred',
+  // The function does not serve the ticket's project; the claim is released.
   'not-served',
+  // At least one recipient's mail was accepted.
   'sent',
+  // No recipient's mail was accepted; the claim is released.
   'failed'
 ] as const;
 
@@ -72,18 +81,6 @@ interface SendClaim {
   recipients: Array<string>;
   waiting: number;
   ticket: SupportTicketNoticeTicket;
-}
-
-/**
- * The values a request presents as keys: its `apikey` header, and the token of an `Authorization: Bearer` header.
- *
- * @param headers - The two headers, each null when absent
- * @returns The non-empty values, the `apikey` first
- */
-export function presentedKeysOf(headers: { apikey: string | null; authorization: string | null }): Array<string> {
-  return [headers.apikey, bearerToken(headers.authorization)].filter(
-    (key): key is string => key !== null && key !== ''
-  );
 }
 
 /**
@@ -204,6 +201,18 @@ function presentsServiceRoleKey(presented: ReadonlyArray<string>, keys: Readonly
     }
   }
   return match;
+}
+
+/**
+ * The values a request presents as keys: its `apikey` header, and the token of an `Authorization: Bearer` header.
+ *
+ * @param headers - The two headers, each null when absent
+ * @returns The non-empty values, the `apikey` first
+ */
+export function presentedKeysOf(headers: { apikey: string | null; authorization: string | null }): Array<string> {
+  return [headers.apikey, bearerToken(headers.authorization)].filter(
+    (key): key is string => key !== null && key !== ''
+  );
 }
 
 /** Hand the ticket back unnotified; a failure is logged, never thrown. */

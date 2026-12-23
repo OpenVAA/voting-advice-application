@@ -119,13 +119,13 @@ const PASSWORD_MAX_LENGTH = 1024;
 /** The one answer of `request-link` and of `request-recovery`, whatever the request asked for and whatever became of it. */
 export const ACCEPTED_BODY = Object.freeze({ accepted: true } as const);
 
-/** The answer to a body that is not a well-formed request. */
+/** The answer to a body that is not a well-formed request, and to a request for something the function does not serve in its mode. */
 export const BAD_REQUEST_BODY = Object.freeze({ error: 'bad-request' } as const);
 
 /** The answer to a method other than `POST` and `OPTIONS`. */
 export const METHOD_NOT_ALLOWED_BODY = Object.freeze({ error: 'method-not-allowed' } as const);
 
-/** The answer when a dependency of the function failed during a code check. */
+/** The answer when the mode, the served project, the caller limit or a code check could not be decided. */
 export const INTERNAL_ERROR_BODY = Object.freeze({ error: 'internal' } as const);
 
 /** The one answer to every failed code sign-in: an unknown code, a wrong password, a claimant with no password, a spent attempt budget. */

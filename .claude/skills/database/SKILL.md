@@ -1,6 +1,6 @@
 ---
 name: database
-description: 'Domain expert for the OpenVAA Supabase backend: 30-table PostgreSQL schema with JSONB localization, 116 RLS policies over a single grant model (four scopes, two role levels, a 23-member permission enum and one user_can predicate), JWT claims via Access Token Hook, invitations that promise a grant ahead of time, nominations held to their election's nomination shape, written by an entity's editor through one function or stated by an admin's invitation, 5 Edge Functions, bulk import/delete RPCs with external_id-based idempotent upsert, a pgTAP estate of 108 files planning 5147 assertions, storage bucket configuration, and a frozen baseline migration, after which a schema change is an appended numbered migration listed in a manifest. Activate when working in apps/supabase/ or packages/supabase-types/, writing migrations, RLS policies, database functions, pgTAP tests, or understanding the Supabase auth and service layer.'
+description: 'Domain expert for the OpenVAA Supabase backend: 30-table PostgreSQL schema with JSONB localization, 116 RLS policies over a single grant model (four scopes, two role levels, a 23-member permission enum and one user_can predicate), JWT claims via Access Token Hook, invitations that promise a grant ahead of time, nominations held to their election's nomination shape, written by an entity's editor through one function or stated by an admin's invitation, 5 Edge Functions, bulk import/delete RPCs with external_id-based idempotent upsert, a pgTAP estate of 110 files planning 5181 assertions, storage bucket configuration, and a frozen baseline migration, after which a schema change is an appended numbered migration listed in a manifest. Activate when working in apps/supabase/ or packages/supabase-types/, writing migrations, RLS policies, database functions, pgTAP tests, or understanding the Supabase auth and service layer.'
 targets:
   - apps/supabase/
   - packages/supabase-types/
@@ -17,7 +17,7 @@ indexed for `identity_account_find`); the project adds no index to an `auth` tab
 Supabase refuses.
 All content tables reference `projects` via `project_id` FK with `ON DELETE CASCADE`.
 
-Every count in this section was measured on 2026-12-21; § _Freshness Record_ names the command behind
+Every count in this section was measured on 2026-12-21, the pgTAP counts on 2026-12-23; § _Freshness Record_ names the command behind
 each. A count is a snapshot: re-run its command before relying on it.
 
 - JSONB localization for all user-facing text (name, short_name, info) using locale-keyed objects
@@ -34,8 +34,8 @@ each. A count is a snapshot: re-run its command before relying on it.
   its project allows for that type (RLS and Auth Patterns § 10)
 - 5 Edge Functions: `account-access`, `contestant-admin`, `identity-callback`, `send-email`, `support-notify`
 - Bulk import/delete RPCs with external_id-based idempotent upsert
-- 109 pgTAP files: 108 declare plans summing to 5180, and `00-helpers.test.sql` runs its smoke tests
-  under `no_plan()` (103,219 lines in all; a run on a freshly reset database reads `Files=109, Tests=5189`)
+- 110 pgTAP files: 109 declare plans summing to 5181, and `00-helpers.test.sql` runs its 9 smoke tests
+  under `no_plan()` (103,579 lines in all; a run on a freshly reset database reads `Files=110, Tests=5190`)
 - Schema files: `apps/supabase/supabase/schema/` (43 SQL files, `000-enums.sql` through
   `900-test-helpers.sql`, numbered by **concern**: `0xx` types and functions, `1xx` content tables,
   `200` indexes, `3xx` auth, RLS and the audit triggers, `400` storage, `5xx` RPCs, `900` test helpers)
@@ -43,7 +43,7 @@ each. A count is a snapshot: re-run its command before relying on it.
 **The migrations are frozen: a schema change is appended, never edited in.** `supabase/schema/` is the
 hand-edited current view of the schema, organised by concern; `config.toml` sets
 `[db.migrations] schema_paths = []`, so the CLI **never** reads it. `supabase/migrations/` is what a
-database is built from: the frozen baseline `00001_initial_schema.sql` (today the only file; the
+database is built from: the frozen baseline `00001_initial_schema.sql` (the
 manifest's `baseline.commit` names the commit whose `schema/` it was generated from, tagged
 `schema-baseline-00001`) and, after it, appended migrations named by the next five-digit version, an underscore and a name (for example
 `00002_add_example.sql`); `supabase db reset` and `supabase db push` apply them in version order. Each
@@ -458,9 +458,10 @@ Full inventory: `.claude/skills/database/rls-policy-map.md`, derived from the ap
      thirteen that `anon` can execute (`effective_contestant_editing`, `file_support_ticket`,
      `get_public_app_branding`, `get_public_app_settings`, `project_admin_contact`, `project_default_locale`,
      `project_for_host`, `project_locale_settings`, `project_open_for_voters`, `storage_path_can`, `storage_path_is_public`, `user_can`,
-     `user_has_account_grant`); for `authenticated`, the same thirteen plus `admin_detach_entity_editor`,
+     `user_has_account_grant`); for `authenticated`, the same thirteen plus `admin_delete_support_tickets`, `admin_detach_entity_editor`,
      `admin_get_nomination_panel`, `admin_pending_tasks`, `admin_pending_tasks_across`, `admin_project_host`,
-     `admin_project_people`, `admin_revoke_grant`, `claim_admin_invitations`, `claim_invitations`, `create_project`, `dismiss_contestant_notice`,
+     `admin_project_people`, `admin_resolve_support_tickets`, `admin_revoke_grant`, `admin_support_tickets`,
+     `admin_support_tickets_across`, `claim_admin_invitations`, `claim_invitations`, `create_project`, `dismiss_contestant_notice`,
      `get_entity_basic_data`, `get_entity_nominations`, `get_nomination_parent_options`,
      `get_user_project_grants`, `get_user_projects`, `project_features`, `request_entity_name_change`,
      `set_admin_contact_opt_in`, `set_project_features`, `set_project_locales` and `set_project_status`; and thirty that `service_role` can
@@ -1400,7 +1401,9 @@ Full inventory: `.claude/skills/database/rls-policy-map.md`, derived from the ap
    - `contestant-admin` (`index.ts` only serves `handler.ts`'s `handleRequest`, which `handler.test.ts`
      runs): gated as above on `project.edit_entities` (`callerMayOnProject`), and only
      then decides whether it serves the named project (`servedProject`, asked after the authority gate
-     so an unauthenticated caller cannot learn which projects are served).
+     so an unauthenticated caller cannot learn which projects are served). The one exception to that
+     decision: in host mode a project that is not archived but has no verified primary host is served
+     every operation that builds no link, all but `send-link` and `copy-link` (`hostlessProject`, § 7).
      The one privileged path the Admin App uses for contestant accounts, their auth users and the
      private identity values. One `POST` endpoint with the caller's own access token; the body is
      one of seven operations (`contract.ts`): `list`, `account`, `reveal`, `change-address`,
@@ -1428,12 +1431,12 @@ Full inventory: `.claude/skills/database/rls-policy-map.md`, derived from the ap
      recipients, ticket and `waiting`), log bound to the claim's `project_id`, the served gate
      (`servedProject`; not served -> `support_ticket_notification_failed`, 200 `not-served`), one
      mail per recipient (`renderSupportTicketNotice`, the project's default locale, `To` that
-     recipient alone, `sendMail(mail, identity, { replyTo })` with the reporter's address only when
-     `reply_verified`, else `null`, which removes the identity's Reply-To), then
+     recipient alone, `sendMail(mail, sender)` with the sender's `replyTo` the reporter's address only when
+     `reply_verified`, else `null`, which sends the mail with no Reply-To), then
      `support_ticket_notification_sent` when one mail was accepted, else
      `support_ticket_notification_failed`. Answers `{ status }` with one word of
      `NOTIFY_ANSWER_STATUSES`; one `call` line (its `operation` the word) and one `mail` line per
-     recipient (`mail: "support-ticket"`), never an address, the message or the reference.
+     recipient (`mail: "supportTicketNotice"`), never an address, the message or the reference.
 
 2. **Bulk import RPC**: `bulk_import(data jsonb)` processes collections in dependency order:
    elections -> constituency_groups -> constituencies -> organizations -> alliances -> factions
@@ -1572,7 +1575,7 @@ p_template_subject)` is SECURITY DEFINER (reads auth.users). For each user: look
      mailed. The four mailing functions -- `SITE_URL`, `SMTP_HOST`, `SMTP_PORT` and `SMTP_FROM`
      (always the sender's address; `send-email` refuses a request `from` unless it equals it --
      162-REVIEW WR-02). They also read the three mode variables, with a plain environment read,
-     because which is required depends on the mode (`readFunctionMode`, `apps/supabase/supabase/functions/_shared/servedProject.ts`):
+     because which is required depends on the mode (`readProjectResolution`, `apps/supabase/supabase/functions/_shared/servedProject.ts`):
      `PROJECT_RESOLUTION` (unset, empty or `single`; `host`; any other value is unusable),
      `PUBLIC_PROJECT_ID` (required in single mode, not read in host mode) and `ADMIN_ORIGIN` (where
      Admin App links start; required in host mode, not read in single mode). In host mode `SITE_URL`
@@ -1593,22 +1596,26 @@ p_template_subject)` is SECURITY DEFINER (reads auth.users). For each user: look
      the bundler includes it in every function whose entry point does. `_shared/` holds no
      `index.ts`, so it is never served or deployed as a function. Its test is
      `apps/supabase/supabase/functions/_shared/envConfig.test.ts`. Beside it, each with its test:
-     `servedProject.ts` (`readFunctionMode`, `resolveServedProject`, `projectOrigin`, `linkOrigin`: the
-     pure rule for which project a request is served for and which origins its links start with),
-     `servedProjectEnv.ts` (`functionMode`, `servedProject`: that rule wired to the environment and to
-     `public.project_primary_host`, and `hostlessProject`, `servedProject.ts`'s `resolveHostlessProject`
-     wired to `public.projects`; no test of its own, since it reads the Deno global: `servedProject.test.ts`
-     asserts the `hostlessProject` wiring on its source), `deploymentProject.ts` (`isDeploymentProject`,
-     single mode's comparison, imported by `servedProject.ts` alone), `placeholderEmail.ts` (`placeholderEmailFor`, `isPlaceholderEmail`; the frontend's
+     `servedProject.ts` (`resolveServedProject`, `projectOrigin`, `resolveHostlessProject`,
+     `readProjectResolution`, `linkOrigin`: the pure rule for which project a request is served for and
+     which origins its links start with), `servedProjectEnv.ts` (`servedProject`, `projectResolution`:
+     that rule wired to the environment and to `public.project_primary_host`, and `hostlessProject`,
+     which wires `resolveHostlessProject` to `public.projects` and answers a non-archived project of
+     host mode with a null origin, for an operation that builds no link; no test of its own, since it
+     reads the Deno global: `servedProject.test.ts` asserts the `hostlessProject` wiring on its
+     source), `placeholderEmail.ts` (`placeholderEmailFor`, `isPlaceholderEmail`; the frontend's
      `identityProviderAccount.ts` keeps its own copy of the placeholder domain, and
      `_shared/placeholderEmail.test.ts` holds the two equal), `guards.ts` (`isUuid`, `isPlainObject`,
      the request-parsing helpers `MALFORMED`, `optional` and `isAbsent`, and `normalizedEmail` with
      `EMAIL_MAX_LENGTH`), `callerAuthority.ts` (§ 1), `constantTimeEqual.ts`, `actionLink.ts`
      (`actionLinkToken`), `failureDetail.ts` (what a log line may say about a failure), `identityMask.ts`
-     (`resolveIdentityMask`), `mailTemplates.ts` (every mail the functions write themselves),
+     (`resolveIdentityMask`), `mailTemplates.ts` (every mail the functions write themselves but the support
+     request notice, which is in `apps/supabase/supabase/functions/support-notify/ticketNotice.ts`),
      `mailSettings.ts` (`fetchMailSettings`, the one read of a project's mail settings),
-     `mailTransport.ts` (`smtpTransportConfig`, `configuredSender`), `mailer.ts` (`sendMail`, the sender
-     of the rendered account mails, and `smtpEnv`, the one reader of the `SMTP_*` variables; no test of its own, since it imports
+     `mailTransport.ts` (`smtpTransportConfig`, `configuredSender`, `mailIdentity`), `mailer.ts`
+     (`sendMail(mail, sender)`, the sender of the rendered mails: `sender` is a `MailSender`, the
+     project's mail settings or the empty settings for a mail of the deployment, whose optional
+     `replyTo` replaces the contact and `MAIL_REPLY_TO`; and `smtpEnv`, the one reader of the `SMTP_*` variables; no test of its own, since it imports
      `nodemailer`), `signInLink.ts` (`confirmPageUrl`, `mintAccountLink`, `isRedirectAdmitted`: the
      confirm-page link every mailed or copied link is), `linkMinter.ts` (`linkMinter`, the auth admin
      calls a link is minted with; no test of its own), `linkEligibility.ts` (`readLinkEligibility`, the
@@ -1642,16 +1649,16 @@ p_template_subject)` is SECURITY DEFINER (reads auth.users). For each user: look
 
 ## pgTAP Testing Conventions
 
-1. **Test infrastructure**: pgTAP extension loaded in `00-helpers.test.sql`. **109** files in
-   `apps/supabase/supabase/tests/database/` (`00` to `99`, two files each numbered `59`, `60` and `61`, with `00z`, the five `39a` to `39e`, `99a` and `99b`;
+1. **Test infrastructure**: pgTAP extension loaded in `00-helpers.test.sql`. **110** files in
+   `apps/supabase/supabase/tests/database/` (`00` to `99`, two files each numbered `59`, `60` and `61`, with `00z`, `35a`, the five `39a` to `39e`, `99a` and `99b`;
    there is no file `13` and no `39`), in byte order of their names: `00-helpers` is the
    persistent-helper phase and runs its own smoke tests under `no_plan()`, `00z-invitation-link-witness`
    applies the test-only fixture `../fixtures/invitation-link-witness.psql` outside a transaction (so
    every later file finds `private.invitation_link_witness` and its two functions; the file is listed
-   in `.prettierignore` because it holds a psql `\ir`), and the other **108** declare plans summing to
-   **5180**, `00z` included (measured 2026-12-23). A run reports those plus `00-helpers`' `no_plan()` assertions. Run with
+   in `.prettierignore` because it holds a psql `\ir`), and the other **109** declare plans summing to
+   **5181**, `00z` included (measured 2026-12-23). A run reports 5190: those plus the 9 `no_plan()` assertions of `00-helpers`. Run with
    `supabase db reset` to reload helpers, then `supabase test db`. The largest file is
-   `23-nominations-write.test.sql`, `plan (141)`; `07-rpc-security.test.sql` is `plan (57)`.
+   `23-nominations-write.test.sql`, `plan (141)`; `07-rpc-security.test.sql` is `plan (62)`.
    - `39c-invitations-service-helpers.test.sql` counts only the `private.invitation_link_witness`
      records it opens, so the rows an E2E run leaves there (no teardown removes them) do not redden
      it. For the per-file plans, read them from the files:
@@ -1762,8 +1769,8 @@ scalar-subquery form, or the common-column set. Those are review items, not gate
 
 ## Key Source Locations
 
-- Schema files (the hand-edited source): `apps/supabase/supabase/schema/000-enums.sql` through `900-test-helpers.sql` (29 files)
-- Migrations (what `db reset` and `db push` apply, never edited once listed): `apps/supabase/supabase/migrations/` (1 file, the frozen baseline `00001_initial_schema.sql`), listed with their sha256 in `apps/supabase/supabase/migrations.manifest.json`, whose `baseline.commit` is tagged `schema-baseline-00001`
+- Schema files (the hand-edited source): `apps/supabase/supabase/schema/000-enums.sql` through `900-test-helpers.sql`
+- Migrations (what `db reset` and `db push` apply, never edited once listed): `apps/supabase/supabase/migrations/` (the frozen baseline `00001_initial_schema.sql` and the appended migrations), listed with their sha256 in `apps/supabase/supabase/migrations.manifest.json`, whose `baseline.commit` is tagged `schema-baseline-00001`
 - Invitations: `apps/supabase/supabase/schema/305-invitations.sql` (table, policies, code functions), `506-invitation-rpcs.sql` (seeding with the stated confirmation and nominations, the claim, the `service_role` helpers, `private.access_throttle` and `private.identity_registrations`); the test-only witness: `apps/supabase/supabase/tests/fixtures/invitation-link-witness.psql`
 - Schema linter: `apps/supabase/scripts/lint-schema.mjs` (`yarn db:lint:sql`)
 - RLS policies: `apps/supabase/supabase/schema/302-rls.sql` (main), `303-column-grants.sql` (column restrictions), `400-storage.sql` (storage policies)
@@ -1772,7 +1779,7 @@ scalar-subquery form, or the common-column set. Those are review items, not gate
 - Edge Functions: `apps/supabase/supabase/functions/account-access/`, `apps/supabase/supabase/functions/contestant-admin/`, `identity-callback/`, `send-email/`, `apps/supabase/supabase/functions/support-notify/`
 - Support tickets: `apps/supabase/supabase/schema/113-support-tickets.sql` (the table), `513-support-ticket-rpcs.sql` (filing, queue, resolve, delete, purge, the notification trigger and claim); pgTAP `98-support-tickets.test.sql`, `99-support-queue.test.sql`
 - Bulk RPCs: `apps/supabase/supabase/schema/501-bulk-operations.sql`
-- pgTAP tests: `apps/supabase/supabase/tests/database/` (69 files, `00-helpers` through `63-candidate-mail-locale`)
+- pgTAP tests: `apps/supabase/supabase/tests/database/` (`00-helpers` through `99b-admin-flows-across-hosts`)
 - Nominations: `apps/supabase/supabase/schema/104-nominations.sql` (table, triggers, the constraint trigger), `011-validation-functions.sql` (the matrix and the trigger functions), `301-auth-functions.sql` (the `private` guards), `302-rls.sql` (the policies), `503-entity-rpcs.sql` (`get_entity_nominations`, `get_nomination_parent_options`, `set_entity_nominations`, `private.nomination_writable`, and the six private write rules `nomination_list_checked`, `nomination_versions_checked`, `nomination_object_checked`, `parent_nomination_resolved`, `nomination_parent_target` and `nomination_change_raised`)
 - Supabase config: `apps/supabase/supabase/config.toml`
 - Generated types: `packages/supabase-types/src/database.ts`
@@ -2133,6 +2140,21 @@ updated. Measured on this date (the new file counted on disk before it was stage
 | planned pgTAP assertions | 3110 | `grep -h -E "^  plan \(" apps/supabase/supabase/tests/database/*.test.sql`, summed |
 | lines of the pgTAP files | 64,882 | `cat apps/supabase/supabase/tests/database/*.test.sql \| wc -l` |
 | schema files, migration files | 30, 8 | `ls apps/supabase/supabase/schema \| wc -l`; the same over `migrations/*.sql` |
+
+**Updated 2026-12-23** (tenancy review fixes): Service Patterns § 1 and § 7 name
+`readProjectResolution`, `projectResolution`, `sendMail(mail, sender)`, `hostlessProject` and the
+projects without a primary host that `contestant-admin` serves, `ticketNotice.ts` and the log word
+`supportTicketNotice`; RLS and Auth Patterns § 4 names the four support ticket functions of the
+`authenticated` census; the Key Source Locations carry no file counts. Measured on this date:
+
+| Statement | Value | Command |
+|---|---|---|
+| pgTAP files | 110, 109 of them with a plan (`00-helpers` has none) | `git ls-files 'apps/supabase/supabase/tests/database/*.test.sql' \| wc -l`; `git grep -L -E "^  plan \(" -- 'apps/supabase/supabase/tests/database/*.test.sql'` |
+| planned pgTAP assertions | 5181 | `git grep -h -E "^  plan \(" -- 'apps/supabase/supabase/tests/database/*.test.sql'`, summed |
+| pgTAP run | `Files=110, Tests=5190`, PASS: the 5181 planned and the 9 of `00-helpers` | the closing line of the last full run on this tree, made before this entry |
+| lines of the pgTAP files | 103,579 | `git ls-files 'apps/supabase/supabase/tests/database/*.test.sql' \| xargs cat \| wc -l` |
+
+No other count was re-measured.
 
 **Updated 2026-12-22** (Phase 274, after its verification): the Edge Function text of Service
 Patterns names the served-project decision (`servedProject`) in both modes, the variables each function

@@ -68,7 +68,7 @@ export interface ContestantAdminDeps extends LinkMinter {
   sendMail(mail: OutgoingMail, sender: MailSender): Promise<void>;
   /** Give back the link slots a link request took for the address. */
   release(slot: { projectId: string; address: string }): Promise<void>;
-  /** The project's default locale and mail overrides. Rejects when they cannot be read. */
+  /** The project's mail settings. Rejects when they cannot be read. */
   mailSettings(projectId: string): Promise<MailSettings>;
   /** Write one log line. It never receives an address, a link, a token hash, an identifier or a request; only a `mail` line names the mail's locale. */
   log: Log;

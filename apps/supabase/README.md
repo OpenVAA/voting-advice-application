@@ -18,10 +18,9 @@ database is built from, and its files are never edited. Read this before changin
 `supabase/migrations.manifest.json` lists every migration in version order with the sha256 of its
 bytes; the baseline's entry is the first. Its `baseline.commit` names the commit whose `schema/` the
 baseline was generated from, and that commit carries the tag `schema-baseline-00001`, so the source
-of the baseline stays reachable whatever branch it was made on. The baseline is the only migration:
-the next schema change is `00002`. A listed migration is never edited: `supabase db push`
-skips every version a database has already recorded, so an edit made after a migration was applied
-never reaches that database, and nothing says so.
+of the baseline stays reachable whatever branch it was made on. A listed migration is never edited:
+`supabase db push` skips every version a database has already recorded, so an edit made after a
+migration was applied never reaches that database, and nothing says so.
 
 **A schema change is one commit with three parts.**
 
@@ -63,15 +62,15 @@ migration.
 
 `schema/` files are numbered by concern, not by date:
 
-| Range       | Contents                                                                                                                                                                                                                  |
-| ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `000`–`011` | enum types, utility functions, validation functions                                                                                                                                                                       |
-| `100`–`108` | content tables — tenancy, elections, entities, questions, nominations, answers, app settings, feedback, admin jobs                                                                                                        |
-| `200`       | indexes                                                                                                                                                                                                                   |
-| `300`–`307` | auth tables, auth functions, RLS policies, column grants, terms-of-use acceptances, invitations, project domains, audit triggers and the audit log's writer for rows without an entity                                    |
-| `400`       | storage buckets, storage RLS, storage cleanup triggers                                                                                                                                                                    |
-| `500`–`511` | external-id handling, bulk operations, email helpers, entity RPCs, admin RPCs, question RPCs, invitation RPCs, admin contestant RPCs and their service-role RPCs, admin nomination review RPCs, tenancy RPCs, access RPCs |
-| `900`       | pgTAP test helpers                                                                                                                                                                                                        |
+| Range       | Contents                                                                                                                                                                                                                                                              |
+| ----------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `000`–`011` | enum types, utility functions, validation functions                                                                                                                                                                                                                   |
+| `100`–`113` | content tables — tenancy, elections, entities, questions, nominations, answers, app settings, feedback, admin jobs, deployment settings, the admin audit log, contestant requests, admin contact opt-ins, support tickets                                             |
+| `200`       | indexes                                                                                                                                                                                                                                                               |
+| `300`–`307` | auth tables, auth functions, RLS policies, column grants, terms-of-use acceptances, invitations, project domains, audit triggers and the audit log's writer for rows without an entity                                                                                |
+| `400`       | storage buckets, storage RLS, storage cleanup triggers                                                                                                                                                                                                                |
+| `500`–`513` | external-id handling, bulk operations, email helpers, entity RPCs, admin RPCs, question RPCs, invitation RPCs, admin contestant RPCs and their service-role RPCs, admin nomination review RPCs, tenancy RPCs, access RPCs, project settings RPCs, support ticket RPCs |
+| `900`       | pgTAP test helpers                                                                                                                                                                                                                                                    |
 
 ## What the database holds true of an entity and a question
 
@@ -350,9 +349,12 @@ Five functions under `supabase/functions/`:
   the project or one of its entities, or the sign-in mail to an address that has only an
   invitation (`request-recovery`, decided by `recovery_link_request`), and signs in the user who
   claimed a code (`code-sign-in`). The two mail requests answer before any work and share one mail
-  slot per address. `confirm-address`, with the caller's own access token, proves an address for
+  slot per address. In host mode a `request-recovery` with `app: 'admin'` may omit `project_id`: it
+  is then decided by `admin_recovery_link_request` and mailed as the deployment, the recovery link
+  to a holder of an Admin App grant or the sign-in link to an address only invited to administer a
+  project. `confirm-address`, with the caller's own access token, proves an address for
   an account an identity provider created: it takes the account's and the address's slot, answers
-  `sent`, `in-use` or `refused`, and mails a `type=email_change` link. It serves the
+  `sent`, `in-use`, `invited` or `refused`, and mails a `type=email_change` link. It serves the
   projects of its mode (see below) and refuses a request for another; `email_confirmation_request`
   refuses a project the account registered no entity in, and neither slot is per project. Reads
   the mode variables, `SITE_URL`, `SMTP_HOST`, `SMTP_PORT`, `SMTP_FROM` and the optional
@@ -377,7 +379,7 @@ Five functions under `supabase/functions/`:
   project. Reads the mode variables, `SITE_URL`, `SMTP_HOST`, `SMTP_PORT`, `SMTP_FROM` and the
   optional `MAIL_REPLY_TO`.
 - **`support-notify`** — **database-only**. Mails a project's recipients once about each new
-  support ticket. Its only caller is the database: the `AFTER INSERT` trigger
+  support ticket, for at most ten tickets an hour per project. Its only caller is the database: the `AFTER INSERT` trigger
   `support_ticket_notify` on `public.support_tickets` queues, through
   `private.support_notify_enqueue`, one `pg_net` request carrying `{"ticket_id": <uuid>}` and
   nothing else, sent with the `secret_key` row of `storage_config` (as `apikey` for an `sb_` key,
@@ -406,17 +408,20 @@ the like; the notices land in Mailpit.
 `PROJECT_RESOLUTION` (the mode variables are it, `PUBLIC_PROJECT_ID` and `ADMIN_ORIGIN`). Unset,
 empty or `single`, they serve the one project `PUBLIC_PROJECT_ID` names and build every link on
 `SITE_URL`; the local stack runs this way. `host`, they serve every non-archived project with a
-verified primary host, read through `public.project_primary_host` (migration `00044`), build its
+verified primary host, read through `public.project_primary_host` (`schema/306-project-domains.sql`), build its
 Contestant App links on that host under `SITE_URL`'s scheme and port and its Admin App links on
 `ADMIN_ORIGIN`, and refuse every other project with their bad-request answer (`support-notify` releases the
-claim of another project's ticket and sends nothing). Each mail is sent from `SMTP_FROM`'s address
+claim of another project's ticket and sends nothing; `contestant-admin` still serves a project that
+only lacks a verified primary host, for the operations that build no link). Each mail is sent from `SMTP_FROM`'s address
 under the project's display name, with the project's contact, else `MAIL_REPLY_TO`, as Reply-To
-(a support notice: the reporter's verified address, or none), and every log line is one JSON object carrying the served `project`.
-The docs site's Edge Functions page describes both modes.
+(a support notice: the reporter's verified address, or none), and every line of a request served
+for a project is one JSON object carrying that `project`; the docs site's Edge Functions page,
+§ Logs, lists the lines that differ. The same page describes both modes.
 
 `send-email` and `contestant-admin` both verify the caller before creating a `service_role`
 client: first `auth.getUser()` against the caller's token, then `public.user_can` asked through
 the caller's own token (`callerAuthority.ts`). `identity-callback` checks the server's credential;
+`support-notify` checks that the caller presents a service-role key, before it reads the body;
 `account-access` has no caller check by design except for `confirm-address`.
 `identity-callback` is reached only through the frontend server, and its trust anchor is the
 server's credential together with the JWKS signature check with the audience and the issuer

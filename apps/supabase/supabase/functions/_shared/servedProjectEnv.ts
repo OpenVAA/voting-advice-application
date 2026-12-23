@@ -17,19 +17,6 @@ import type { SupabaseClient } from './clients.ts';
 import type { ProjectResolution, ServedProjectDecision } from './servedProject.ts';
 
 /**
- * The function's mode, read from its environment.
- *
- * @returns The mode, or the variable that makes the configuration unusable
- */
-export function projectResolution(): ProjectResolution {
-  return readProjectResolution({
-    projectResolution: Deno.env.get('PROJECT_RESOLUTION'),
-    publicProjectId: Deno.env.get('PUBLIC_PROJECT_ID'),
-    adminOrigin: Deno.env.get('ADMIN_ORIGIN')
-  });
-}
-
-/**
  * Decide whether the function serves the project a request names, and with which origins.
  *
  * @param projectId - The project the request names, of any type
@@ -60,6 +47,19 @@ export async function servedProject(
       if (error) throw error;
       return typeof data === 'string' && data !== '' ? data : null;
     }
+  });
+}
+
+/**
+ * The function's mode, read from its environment.
+ *
+ * @returns The mode, or the variable that makes the configuration unusable
+ */
+export function projectResolution(): ProjectResolution {
+  return readProjectResolution({
+    projectResolution: Deno.env.get('PROJECT_RESOLUTION'),
+    publicProjectId: Deno.env.get('PUBLIC_PROJECT_ID'),
+    adminOrigin: Deno.env.get('ADMIN_ORIGIN')
   });
 }
 

@@ -8,7 +8,7 @@
  *
  * Pure functions with no Deno imports, no URL imports and no reference to the Deno global; the primary-host and status lookups are injected, so the module can be imported by both the Edge Functions and vitest.
  *
- * SHARED. The module lives in `functions/_shared/`, the directory for modules more than one function uses. `account-access`, `send-email` and `contestant-admin` decide which project they serve by it and import it by relative path (`../_shared/servedProject.ts`).
+ * SHARED. The module lives in `functions/_shared/`, the directory for modules more than one function uses. `account-access`, `send-email`, `contestant-admin` and `support-notify` decide which project they serve by it and import it by relative path (`../_shared/servedProject.ts`).
  */
 
 import { isUuid, parseBareOrigin } from './guards.ts';
@@ -33,56 +33,6 @@ export interface ServedProject {
 
 /** The decision for one request: the served project, or that the function does not serve it. */
 export type ServedProjectDecision = ServedProject | { served: false };
-
-/** The host shape `public.project_domains` admits (`project_domains_host_shape_check`): lower-case DNS labels joined by dots, with no port and no trailing dot. */
-const PROJECT_DOMAINS_HOST_SHAPE = /^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?(\.[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?)*$/;
-
-/** The longest host `project_domains_host_shape_check` admits. */
-const PROJECT_DOMAINS_HOST_MAX_LENGTH = 253;
-
-/**
- * Read the mode a function serves requests in.
- *
- * Every value is trimmed. An unset or blank `PROJECT_RESOLUTION`, or `single`, is single mode, where `PUBLIC_PROJECT_ID` must be a uuid and `ADMIN_ORIGIN` is not read. `host` is host mode, where `ADMIN_ORIGIN` must be a bare `http:` or `https:` origin and `PUBLIC_PROJECT_ID` is not read. Any other value is unusable.
- *
- * @param env - The three variables as the function's environment holds them
- * @returns The mode, or the variable that makes the configuration unusable
- */
-export function readProjectResolution(env: {
-  projectResolution: string | undefined;
-  publicProjectId: string | undefined;
-  adminOrigin: string | undefined;
-}): ProjectResolution {
-  const resolution = typeof env.projectResolution === 'string' ? env.projectResolution.trim() : '';
-  if (resolution === '' || resolution === 'single') {
-    const pinned = typeof env.publicProjectId === 'string' ? env.publicProjectId.trim() : '';
-    if (!isUuid(pinned)) return { mode: 'unusable', variable: 'PUBLIC_PROJECT_ID' };
-    return { mode: 'single', pinnedProjectId: pinned.toLowerCase() };
-  }
-  if (resolution === 'host') {
-    const admin = parseBareOrigin(typeof env.adminOrigin === 'string' ? env.adminOrigin.trim() : '');
-    if (admin === null) return { mode: 'unusable', variable: 'ADMIN_ORIGIN' };
-    return { mode: 'host', adminOrigin: admin.origin };
-  }
-  return { mode: 'unusable', variable: 'PROJECT_RESOLUTION' };
-}
-
-/**
- * The origin of a project's own host: `SITE_URL`'s scheme, the stored primary host and `SITE_URL`'s port.
- *
- * @param siteUrl - The deployment's `SITE_URL`
- * @param primaryHost - The project's verified primary host, as the database stores it
- * @returns `<scheme>://<primaryHost>[:<port>]`
- * @throws {Error} When `siteUrl` is not a bare `http:` or `https:` origin, or `primaryHost` is not of the `project_domains` host shape
- */
-export function projectOrigin({ siteUrl, primaryHost }: { siteUrl: string; primaryHost: string }): string {
-  const site = parseBareOrigin(siteUrl);
-  if (site === null) throw new Error('SITE_URL is not a bare http or https origin.');
-  if (primaryHost.length > PROJECT_DOMAINS_HOST_MAX_LENGTH || !PROJECT_DOMAINS_HOST_SHAPE.test(primaryHost)) {
-    throw new Error('The primary host is not of the project_domains host shape.');
-  }
-  return `${site.protocol}//${primaryHost}${site.port === '' ? '' : `:${site.port}`}`;
-}
 
 /**
  * Decide whether a function serves the project a request names, and with which origins.
@@ -125,6 +75,29 @@ export async function resolveServedProject(
 }
 
 /**
+ * The origin of a project's own host: `SITE_URL`'s scheme, the stored primary host and `SITE_URL`'s port.
+ *
+ * @param siteUrl - The deployment's `SITE_URL`
+ * @param primaryHost - The project's verified primary host, as the database stores it
+ * @returns `<scheme>://<primaryHost>[:<port>]`
+ * @throws {Error} When `siteUrl` is not a bare `http:` or `https:` origin, or `primaryHost` is not of the `project_domains` host shape
+ */
+export function projectOrigin({ siteUrl, primaryHost }: { siteUrl: string; primaryHost: string }): string {
+  const site = parseBareOrigin(siteUrl);
+  if (site === null) throw new Error('SITE_URL is not a bare http or https origin.');
+  if (primaryHost.length > PROJECT_DOMAINS_HOST_MAX_LENGTH || !PROJECT_DOMAINS_HOST_SHAPE.test(primaryHost)) {
+    throw new Error('The primary host is not of the project_domains host shape.');
+  }
+  return `${site.protocol}//${primaryHost}${site.port === '' ? '' : `:${site.port}`}`;
+}
+
+/** The host shape `public.project_domains` admits (`project_domains_host_shape_check`): lower-case DNS labels joined by dots, with no port and no trailing dot. */
+const PROJECT_DOMAINS_HOST_SHAPE = /^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?(\.[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?)*$/;
+
+/** The longest host `project_domains_host_shape_check` admits. */
+const PROJECT_DOMAINS_HOST_MAX_LENGTH = 253;
+
+/**
  * Decide whether a request names a project a function in host mode serves without an origin, for an operation that builds no link: one {@link resolveServedProject} does not serve for want of a verified primary host.
  *
  * Only host mode has such projects, and an archived one is not among them. The lookup is called in host mode alone, and for a uuid alone.
@@ -148,6 +121,33 @@ export async function resolveHostlessProject(
   if (!isUuid(canonical)) return null;
   const status = await projectStatus(canonical);
   return status === null || status === 'archived' ? null : { projectId: canonical, origin: null };
+}
+
+/**
+ * Read the mode a function serves requests in.
+ *
+ * Every value is trimmed. An unset or blank `PROJECT_RESOLUTION`, or `single`, is single mode, where `PUBLIC_PROJECT_ID` must be a uuid and `ADMIN_ORIGIN` is not read. `host` is host mode, where `ADMIN_ORIGIN` must be a bare `http:` or `https:` origin and `PUBLIC_PROJECT_ID` is not read. Any other value is unusable.
+ *
+ * @param env - The three variables as the function's environment holds them
+ * @returns The mode, or the variable that makes the configuration unusable
+ */
+export function readProjectResolution(env: {
+  projectResolution: string | undefined;
+  publicProjectId: string | undefined;
+  adminOrigin: string | undefined;
+}): ProjectResolution {
+  const resolution = typeof env.projectResolution === 'string' ? env.projectResolution.trim() : '';
+  if (resolution === '' || resolution === 'single') {
+    const pinned = typeof env.publicProjectId === 'string' ? env.publicProjectId.trim() : '';
+    if (!isUuid(pinned)) return { mode: 'unusable', variable: 'PUBLIC_PROJECT_ID' };
+    return { mode: 'single', pinnedProjectId: pinned.toLowerCase() };
+  }
+  if (resolution === 'host') {
+    const admin = parseBareOrigin(typeof env.adminOrigin === 'string' ? env.adminOrigin.trim() : '');
+    if (admin === null) return { mode: 'unusable', variable: 'ADMIN_ORIGIN' };
+    return { mode: 'host', adminOrigin: admin.origin };
+  }
+  return { mode: 'unusable', variable: 'PROJECT_RESOLUTION' };
 }
 
 /**

@@ -5,7 +5,7 @@
  *
  * The order: the body validated, the caller verified, the caller's `project.edit_entities` on the named project asked of the database, then the service-role client and the served-project decision of `_shared/servedProjectEnv.ts` (single mode: the deployment's one project, PUBLIC_PROJECT_ID; host mode: every project with a verified primary host). An unserved project is answered `Invalid project_id`, after the authority check, so an unauthenticated caller learns nothing about which projects are served. Recipients are resolved in the served project only.
  *
- * Every message is sent from SMTP_FROM's address under the project's display name, when it has one, with the project's explicit contact, else MAIL_REPLY_TO, as its Reply-To. Every line the function writes is one JSON object; every line of a served request carries its project, each served request writes one `call` line and each recipient's send one `mail` line, and no line names an address.
+ * Every message is sent from SMTP_FROM's address under the project's display name, when it has one, with the project's explicit contact, else MAIL_REPLY_TO, as its Reply-To. Every line the function writes is one JSON object, but for the `[api-keys]` line of `_shared/apiKeys.ts`; every JSON line of a served request carries its project, each served request writes one `call` line and each recipient's send one `mail` line, and no line names an address.
  *
  * Environment variables:
  * - PROJECT_RESOLUTION, PUBLIC_PROJECT_ID, ADMIN_ORIGIN, SITE_URL: read by the served-project decision (`_shared/servedProjectEnv.ts`); a mode it cannot read, or an unset SITE_URL, answers every authorised call with the internal error
