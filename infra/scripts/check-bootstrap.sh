@@ -15,7 +15,7 @@
 #   7. The project step with a second project id exits 0, adds one project row and one settings row and keeps the first project's rows exactly as they were; a second identical run adds nothing; and a run with PUBLIC_PROJECT_ID not set exits 3 and writes nothing.
 # The settings of a deployment with a tenant zone:
 #   8. The deployment step with only BOOTSTRAP_TENANT_ZONE set stores the zone and exits 0. With the zone, BOOTSTRAP_RESERVED_SUBDOMAINS and BOOTSTRAP_CANDIDATE_REGISTRATION_MODES set it stores all three, each list entry once in the order given. A run with the three not set keeps all three. A run with a malformed zone exits 3 and changes nothing.
-#   9. The project step with a third project id, BOOTSTRAP_PROJECT_SUBDOMAIN and BOOTSTRAP_PROJECT_LOCALES writes the project with that locale subset, a settings row holding the deployment's registration modes, and the subdomain under the tenant zone as the project's verified primary host. The settings of the first two projects are unchanged. A second run with another label exits 0, warns that the subdomain was not written and leaves every host as it was. The deployment step with that project's label among the reserved ones exits 0 and warns of one host that breaks the stored settings. The project step with the first project's id, which has no host, exits 0 and warns that host mode answers 404 for it; with BOOTSTRAP_PROJECT_DOMAIN set it exits 0 without that warning and public.project_for_host answers the project for that host; a second run changes no row; and a run with the same host for the second project, with a host under the tenant zone or with a malformed host exits 3 and changes no row.
+#   9. The project step with a third project id, BOOTSTRAP_PROJECT_SUBDOMAIN and BOOTSTRAP_PROJECT_LOCALES writes the project with that locale subset, a settings row holding the deployment's registration modes, and the subdomain under the tenant zone as the project's verified primary host. The settings of the first two projects are unchanged. A second run with another label exits 0, warns that the subdomain was not written and leaves every host as it was. The deployment step with that project's label among the reserved ones exits 0 and warns of one host that breaks the stored settings. The project step with the first project's id, which has no host, exits 0 and warns that host mode answers 404 for it; with BOOTSTRAP_PROJECT_DOMAIN set it exits 0 without that warning and public.project_for_host answers the project for that host; a second run changes no row; and a run with the same host for the second project, with a host under the tenant zone or with a malformed host exits 3 and changes no row. check-deployment-settings.sql then exits 0 with EXPECTED_HOST not set, blank or naming that host, and 3 naming the finding for a host with no row.
 #  10. The project step with a fourth project id and a reserved label as its subdomain exits 3 and leaves no row that names that id.
 # The first global admin:
 #  11. grant-global-admin.sql, with ADMIN_EMAIL naming a user the check created in another letter case, exits 0, prints the one line `global_admin_grants=1` and leaves that user exactly one grant, `global` and `admin` with no target; a second run exits 0 and adds nothing; a run with an address no user holds, a run with ADMIN_EMAIL not set, a run with an address two users hold in different letter cases and a run with an address that is not confirmed each exit 3 and leave public.grants as it was. The first run also writes one `grant.assign` row in public.admin_audit_log with that user as its subject and no actor, project or account, and the later runs add none. No output of a run holds the address it was given.
@@ -32,7 +32,7 @@
 #   infra/scripts/check-bootstrap.sh --script <path>
 #   ```
 #
-#   --script <path>   OPTIONAL. The one-command script to run. Default: infra/scripts/bootstrap.sql. The two step scripts and the two grant scripts are taken from the same directory. A relative path is resolved against the REPO ROOT, never against $PWD.
+#   --script <path>   OPTIONAL. The one-command script to run. Default: infra/scripts/bootstrap.sql. The two step scripts, the two grant scripts and check-deployment-settings.sql are taken from the same directory. A relative path is resolved against the REPO ROOT, never against $PWD.
 #   -h, --help        Print this header and exit 0.
 #
 # Output: on standard output, one `name=value` line for each measurement and a last line `bootstrap_check=pass` or `bootstrap_check=fail`. A failed assertion is named on standard error, with its number from the list above. Progress and the harness's output go to standard error.
@@ -67,13 +67,14 @@ DB_NAME="postgres"
 # The account every project of a deployment belongs to; bootstrap.sql writes it under this id.
 ACCOUNT_ID="00000000-0000-0000-0000-000000000001"
 # The variables the scripts read that this check sets, passed by name to each run that sets them.
-PASSED_VARIABLES="PUBLIC_PROJECT_ID BOOTSTRAP_STORAGE_URL SUPABASE_SECRET_KEY BOOTSTRAP_BEHIND_CLOUDFLARE BOOTSTRAP_ACCESS_CALLER_MAX BOOTSTRAP_CANDIDATE_REGISTRATION_MODES BOOTSTRAP_TENANT_ZONE BOOTSTRAP_RESERVED_SUBDOMAINS BOOTSTRAP_PROJECT_LOCALES BOOTSTRAP_PROJECT_SUBDOMAIN BOOTSTRAP_PROJECT_DOMAIN ADMIN_EMAIL"
+PASSED_VARIABLES="PUBLIC_PROJECT_ID BOOTSTRAP_STORAGE_URL SUPABASE_SECRET_KEY BOOTSTRAP_BEHIND_CLOUDFLARE BOOTSTRAP_ACCESS_CALLER_MAX BOOTSTRAP_CANDIDATE_REGISTRATION_MODES BOOTSTRAP_TENANT_ZONE BOOTSTRAP_RESERVED_SUBDOMAINS BOOTSTRAP_PROJECT_LOCALES BOOTSTRAP_PROJECT_SUBDOMAIN BOOTSTRAP_PROJECT_DOMAIN EXPECTED_HOST ADMIN_EMAIL"
 # The two steps the one command includes, by the names it includes them under.
 DEPLOYMENT_STEP="bootstrap-deployment.sql"
 PROJECT_STEP="bootstrap-project.sql"
 # The scripts that make the first global admin and a project's administrator, taken from the same directory.
 GRANT_SCRIPT="grant-global-admin.sql"
 PROJECT_GRANT_SCRIPT="grant-project-admin.sql"
+SETTINGS_CHECK="check-deployment-settings.sql"
 # Where the scripts are copied to in the database container.
 CONTAINER_SCRIPTS_DIR="/tmp/bootstrap-check-scripts"
 
@@ -86,7 +87,7 @@ RUN_EXIT=0
 
 main() {
   local name
-  for name in $(compgen -v PG || true) $(compgen -v BOOTSTRAP_ || true) PUBLIC_PROJECT_ID SUPABASE_SECRET_KEY SUPABASE_SERVICE_ROLE_KEY; do
+  for name in $(compgen -v PG || true) $(compgen -v BOOTSTRAP_ || true) PUBLIC_PROJECT_ID SUPABASE_SECRET_KEY SUPABASE_SERVICE_ROLE_KEY EXPECTED_HOST; do
     unset "$name"
   done
 
@@ -112,7 +113,7 @@ main() {
   fi
   SCRIPTS_DIR="$(dirname "$SCRIPT_UNDER_TEST")"
   ONE_COMMAND="$(basename "$SCRIPT_UNDER_TEST")"
-  for name in "$DEPLOYMENT_STEP" "$PROJECT_STEP" "$GRANT_SCRIPT" "$PROJECT_GRANT_SCRIPT"; do
+  for name in "$DEPLOYMENT_STEP" "$PROJECT_STEP" "$GRANT_SCRIPT" "$PROJECT_GRANT_SCRIPT" "$SETTINGS_CHECK"; do
     if [ ! -f "$SCRIPTS_DIR/$name" ]; then
       fatal "the script is not a file: $SCRIPTS_DIR/$name" 2
     fi
@@ -131,7 +132,7 @@ main() {
   WORK_DIR="$(mktemp -d "${tmp_base%/}/openvaa-bootstrap-check.XXXXXX")" || fatal "could not create a working directory under $tmp_base" 2
 
   start_owned_instance "$INSTANCE" "$PORT_BASE_BOOTSTRAP" "$MIGRATIONS_DIR"
-  copy_into_instance "$CONTAINER_SCRIPTS_DIR" "$SCRIPTS_DIR/$ONE_COMMAND" "$SCRIPTS_DIR/$DEPLOYMENT_STEP" "$SCRIPTS_DIR/$PROJECT_STEP" "$SCRIPTS_DIR/$GRANT_SCRIPT" "$SCRIPTS_DIR/$PROJECT_GRANT_SCRIPT"
+  copy_into_instance "$CONTAINER_SCRIPTS_DIR" "$SCRIPTS_DIR/$ONE_COMMAND" "$SCRIPTS_DIR/$DEPLOYMENT_STEP" "$SCRIPTS_DIR/$PROJECT_STEP" "$SCRIPTS_DIR/$GRANT_SCRIPT" "$SCRIPTS_DIR/$PROJECT_GRANT_SCRIPT" "$SCRIPTS_DIR/$SETTINGS_CHECK"
   check_runs
 
   echo "bootstrap_check_seconds=$SECONDS"
@@ -488,6 +489,19 @@ check_runs() {
   snapshot "$WORK_DIR/domain-refused.rows" $ALL_TABLES
   expect 9 domain_refused_rows_unchanged "$(same_file "$WORK_DIR/domain-before.rows" "$WORK_DIR/domain-refused.rows")" true
   unset BOOTSTRAP_PROJECT_DOMAIN
+  run_bootstrap settings-no-host "$SETTINGS_CHECK"
+  expect 9 settings_no_host_exit "$RUN_EXIT" 0
+  export EXPECTED_HOST=" "
+  run_bootstrap settings-blank-host "$SETTINGS_CHECK"
+  expect 9 settings_blank_host_exit "$RUN_EXIT" 0
+  export EXPECTED_HOST=example.org
+  run_bootstrap settings-served-host "$SETTINGS_CHECK"
+  expect 9 settings_served_host_exit "$RUN_EXIT" 0
+  export EXPECTED_HOST=unregistered.example.org
+  run_bootstrap settings-unserved-host "$SETTINGS_CHECK"
+  expect 9 settings_unserved_host_exit "$RUN_EXIT" 3
+  expect 9 settings_unserved_host_named "$(run_warned settings-unserved-host "check-deployment-settings: the deployment's own domain")" true
+  unset EXPECTED_HOST
 
   # 10. A reserved label is refused and leaves nothing behind.
   export PUBLIC_PROJECT_ID="$fourth_project_id"
