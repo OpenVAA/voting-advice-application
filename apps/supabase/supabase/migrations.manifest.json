@@ -188,6 +188,10 @@
     {
       "file": "00046_central_admin_recovery.sql",
       "sha256": "7480ade39d144a875611f48e6e73e45760ad5947b190e037244f80e63a1c48ea"
+    },
+    {
+      "file": "00047_admin_flows_across_hosts.sql",
+      "sha256": "a8cb02b771f3c9ab9c7f68ad1ee36c27a95f9b95405dff89d5283fa3b308f1f4"
     }
   ]
 }

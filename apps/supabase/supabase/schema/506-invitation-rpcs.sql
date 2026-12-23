@@ -22,9 +22,10 @@
 -- - identity_account_find() - the account an identity provider's identity resolves to, by its match value or its placeholder address
 -- - identity_entity_find_or_create() - the entity an identity provider's user registered in a project, found or created
 -- - access_caller_take() - count one anonymous account-access operation against the limit of the address it came from
--- - claim_invitations() - turn the caller's open invitations into grants
+-- - claim_invitations() - turn the caller's open invitations in one project into grants
+-- - claim_admin_invitations() - turn the caller's open project-scope invitations in every project into grants
 --
--- The four `invitation_*` functions, access_caller_take, recovery_link_request, the two `email_confirmation_*` functions, email_invitation_hold and the two `identity_*` functions are the service role's: an Edge Function calls them with values a visitor typed or an identity provider asserted, and no API role can execute them. claim_invitations is the signed-in user's and nobody else's.
+-- The four `invitation_*` functions, access_caller_take, recovery_link_request, the two `email_confirmation_*` functions, email_invitation_hold and the two `identity_*` functions are the service role's: an Edge Function calls them with values a visitor typed or an identity provider asserted, and no API role can execute them. claim_invitations and claim_admin_invitations are the signed-in user's and nobody else's.
 --
 -- Depends on:
 -- - 102-entities.sql (the four entity tables)
@@ -922,7 +923,7 @@ FROM
 --------------------------------------------------------------------------------
 -- invitation_mode_allowed: does the project allow the registration mode of this invitation?
 --
--- The registration-mode condition, stated once for the functions that read an open invitation: invitation_code_status, invitation_link_request and recovery_link_request (through email_holds_allowed_invitation), email_invitation_hold and claim_invitations. Each treats a row this function refuses as absent.
+-- The registration-mode condition, stated once for the functions that read an open invitation: invitation_code_status, invitation_link_request and recovery_link_request (through email_holds_allowed_invitation), email_invitation_hold and claim_open_invitations. Each treats a row this function refuses as absent.
 --
 -- WHICH ROWS ARE NOT JUDGED. A project-scope promise is a project editor or admin grant, used in the Admin App, so it is allowed whatever the Contestant App's settings say.
 --
@@ -954,7 +955,7 @@ $$;
 --------------------------------------------------------------------------------
 -- invitation_is_open: is this invitation unclaimed and unexpired?
 --
--- Open is `claimed_at IS NULL` and no `expires_at`, or one still in the future. Stated once for the functions that read open rows: invitation_link_release, email_holds_allowed_invitation, email_invitation_hold and claim_invitations. invitation_code_status tells the closed states apart by itself, because it answers them differently.
+-- Open is `claimed_at IS NULL` and no `expires_at`, or one still in the future. Stated once for the functions that read open rows: invitation_link_release, email_holds_allowed_invitation, email_invitation_hold and claim_open_invitations. invitation_code_status tells the closed states apart by itself, because it answers them differently.
 --
 -- It runs as its caller. The callers are definer functions, so no API role holds EXECUTE.
 --------------------------------------------------------------------------------
@@ -1241,12 +1242,11 @@ $$;
 --------------------------------------------------------------------------------
 -- admin_recovery_link_request: may a deployment-scope Admin App recovery be mailed to an address
 --
--- For an Admin App recovery asked on the central host, a page that names no project. Returns `{"email": <the address, trimmed and lower-cased>, "mail": "recovery"}`, or null for "do nothing". The caller sends exactly one recovery mail to a non-null answer, or gives its slot back through admin_recovery_link_release.
+-- For an Admin App recovery asked on the central host, a page that names no project. Returns `{"email": <the address, trimmed and lower-cased>, "mail": "recovery" | "sign-in"}`, or null for "do nothing". The caller sends exactly one mail of the kind `mail` names to a non-null answer, or gives its slot back through admin_recovery_link_release.
 --
 -- - `recovery` when a user with that confirmed address holds an Admin App grant shape: a `global` admin grant, an `account` admin grant, or a `project` admin or editor grant on a project whose status is not `archived`. These are the shapes that open the Admin App (the frontend's `ADMIN_GRANTS`). A mail that names no project goes only to someone the Admin App admits somewhere, so an entity editor (a candidate or an organization) is not mailed, and neither is the holder of a project grant on an archived project only, which no host serves.
--- - null for everything else: an address with no account, an unconfirmed address, an account holding no such grant, a null and a blank address, and a request inside a slot already taken.
---
--- It never answers `sign-in`: an invitation belongs to a project, and recovery_link_request answers an invited address in the project that invited it.
+-- - `sign-in` when no such user exists and a project that is not archived holds an open, unexpired project-scope invitation for the address. Such an address has no password to recover, or one that opens nothing yet, so it is sent the mail that signs it in, and the sign-in claims the invitation (claim_admin_invitations).
+-- - null for everything else: an address holding neither, an address whose one invitation names a candidate or an organization, an unconfirmed address with no such invitation, a null and a blank address, and a request inside a slot already taken.
 --
 -- A non-null candidate then takes two slots, and the answer is null when either is taken: `link-central:<email_hash>`, one per address per 60 seconds, and then the address's `link-address:<email_hash>`, twenty a day, the key the project sign-in and recovery mails take, so the central and the project mails to one address share one day. The minute slot is taken first, so a request inside the minute spends nothing of the day. No slot is taken for an address no mail would go to.
 --
@@ -1259,12 +1259,13 @@ SET
   search_path = '' AS $$
 DECLARE
   v_email text := NULLIF(lower(btrim(p_email)), '');
+  v_mail text;
 BEGIN
   IF v_email IS NULL THEN
     RETURN NULL;
   END IF;
 
-  IF NOT EXISTS (
+  IF EXISTS (
     SELECT 1
     FROM auth.users u
     WHERE u.id IN (SELECT private.account_ids_with_email(v_email))
@@ -1288,6 +1289,18 @@ BEGIN
           )
       )
   ) THEN
+    v_mail := 'recovery';
+  ELSIF EXISTS (
+    SELECT 1
+    FROM public.invitations i
+    JOIN public.projects p ON p.id = i.project_id
+    WHERE i.scope = 'project'
+      AND i.email = v_email
+      AND p.status <> 'archived'
+      AND private.invitation_is_open(i)
+  ) THEN
+    v_mail := 'sign-in';
+  ELSE
     RETURN NULL;
   END IF;
 
@@ -1299,7 +1312,7 @@ BEGIN
     RETURN NULL;
   END IF;
 
-  RETURN jsonb_build_object('email', v_email, 'mail', 'recovery');
+  RETURN jsonb_build_object('email', v_email, 'mail', v_mail);
 END;
 $$;
 
@@ -1815,15 +1828,17 @@ public.identity_entity_find_or_create (uuid, uuid, public.entity_type, text, tex
 public.email_invitation_hold (uuid, text) TO service_role;
 
 --------------------------------------------------------------------------------
--- claim_invitations RPC: turn the caller's open invitations into grants
+-- claim_open_invitations: turn the caller's open invitations into grants
+--
+-- The one body of the two claims below: claim_invitations, which claims in one project, and claim_admin_invitations, which claims the project-scope invitations of every project.
 --
 -- WHAT IT TRUSTS. One thing: the caller's own confirmed address, read from the caller's row of auth.users, which is the row `auth.uid()` names. A user whose `email_confirmed_at` is null, or whose address is blank, claims nothing. An account whose app metadata names an identity provider claims nothing either, whatever its address: such an account was created by an identity provider, and its address is not what decides who the person is.
 --
--- WHAT IT IGNORES. It takes no address, no user id and no invitation id, so it cannot be pointed at another person's invitation, and it never reads the token's `email` claim, which can be older than the row. p_project_id only chooses which of the caller's own invitations are looked at.
+-- WHAT IT IGNORES. It takes no address, no user id and no invitation id, so it cannot be pointed at another person's invitation, and it never reads the token's `email` claim, which can be older than the row. Its two arguments only choose which of the caller's own invitations are looked at: those of p_project_id, or, when that is null, those of every project that is not archived; and the project-scope ones alone when p_project_scope_only is true. A null project without that flag claims nothing, so an entity invitation is claimed only where its project is named.
 --
 -- WHAT IT CANNOT KNOW. The database sees that an address is confirmed and not how it came to be. This function therefore depends on the auth service refusing public sign-up and requiring confirmation by mail: where a visitor can create an account for an address without opening a mail sent to it, that visitor can claim the address's invitations. Nothing here guards against that configuration.
 --
--- WHAT IT MATCHES. The rows of p_project_id that are open (private.invitation_is_open) and whose `email` is the caller's address, plus the code rows whose pending address is. A code row with no pending address, or with another one, is claimed by nobody. A row whose registration mode is switched off (private.invitation_mode_allowed) is not matched either: it is neither claimed nor skipped, and it stays open.
+-- WHAT IT MATCHES. The rows of the chosen projects that are open (private.invitation_is_open) and whose `email` is the caller's address, plus the code rows whose pending address is. A code row with no pending address, or with another one, is claimed by nobody. A row whose registration mode is switched off (private.invitation_mode_allowed) is not matched either: it is neither claimed nor skipped, and it stays open.
 --
 -- WHAT IT WRITES. One row of public.grants per claimed invitation, copying the invitation's four columns, and on the invitation `claimed_by`, `claimed_at` and a cleared pending address. It also writes one row of public.admin_audit_log per grant it writes, `grant.claim`, naming the claimer as actor and subject, with the promised grant's four columns, the invitation's id and the new grant's id in `details` and no address, through the audit writer of 511-access-rpcs.sql; a claimed invitation whose grant the caller already held writes no grant and so no row. It confirms no entity and creates nothing else. Whether the invitation's creator still holds the authority to promise the grant is not asked: a row that exists is honoured, and a promise is withdrawn by deleting its row.
 --
@@ -1838,9 +1853,9 @@ public.email_invitation_hold (uuid, text) TO service_role;
 --
 -- A grant reaches a token only when one is issued, so a caller refreshes its session after a claim that returned a non-empty `claimed` and before it reads anything the grant opens.
 --
--- SECURITY DEFINER because it reads auth.users, writes public.grants and updates public.invitations, none of which the caller can. It answers for `auth.uid()`, which neither `anon` nor the service role has, so `authenticated` alone holds EXECUTE.
+-- It runs as its caller. The two callers are definer functions, so no API role holds EXECUTE.
 --------------------------------------------------------------------------------
-CREATE OR REPLACE FUNCTION public.claim_invitations (p_project_id uuid) RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER
+CREATE OR REPLACE FUNCTION private.claim_open_invitations (p_project_id uuid, p_project_scope_only boolean) RETURNS jsonb LANGUAGE plpgsql
 SET
   search_path = '' AS $$
 DECLARE
@@ -1863,14 +1878,26 @@ BEGIN
       AND NULLIF(btrim(u.email), '') IS NOT NULL;
   END IF;
 
-  IF v_email IS NULL OR p_project_id IS NULL THEN
+  IF v_email IS NULL OR (p_project_id IS NULL AND p_project_scope_only IS NOT TRUE) THEN
     RETURN jsonb_build_object('claimed', v_claimed, 'skipped', v_skipped);
   END IF;
 
   FOR v_row IN
     SELECT i.*
     FROM public.invitations i
-    WHERE i.project_id = p_project_id
+    WHERE (
+        i.project_id = p_project_id
+        OR (
+          p_project_id IS NULL
+          AND EXISTS (
+            SELECT 1
+            FROM public.projects p
+            WHERE p.id = i.project_id
+              AND p.status <> 'archived'
+          )
+        )
+      )
+      AND (i.scope = 'project' OR p_project_scope_only IS NOT TRUE)
       AND private.invitation_is_open(i)
       AND (i.email = v_email OR (i.code_hash IS NOT NULL AND i.pending_email = v_email))
       AND private.invitation_mode_allowed(i)
@@ -1932,6 +1959,27 @@ END;
 $$;
 
 REVOKE
+EXECUTE ON FUNCTION private.claim_open_invitations (uuid, boolean)
+FROM
+  PUBLIC,
+  anon,
+  authenticated,
+  service_role;
+
+--------------------------------------------------------------------------------
+-- claim_invitations RPC: turn the caller's open invitations in one project into grants
+--
+-- private.claim_open_invitations for p_project_id, in either scope: what it trusts, matches, writes and returns is stated there. A null project claims nothing.
+--
+-- SECURITY DEFINER because the claim reads auth.users, writes public.grants and updates public.invitations, none of which the caller can. It answers for `auth.uid()`, which neither `anon` nor the service role has, so `authenticated` alone holds EXECUTE.
+--------------------------------------------------------------------------------
+CREATE OR REPLACE FUNCTION public.claim_invitations (p_project_id uuid) RETURNS jsonb LANGUAGE sql SECURITY DEFINER
+SET
+  search_path = '' AS $$
+  SELECT private.claim_open_invitations(p_project_id, false);
+$$;
+
+REVOKE
 EXECUTE ON FUNCTION public.claim_invitations (uuid)
 FROM
   PUBLIC,
@@ -1940,3 +1988,26 @@ FROM
 
 GRANT
 EXECUTE ON FUNCTION public.claim_invitations (uuid) TO authenticated;
+
+--------------------------------------------------------------------------------
+-- claim_admin_invitations RPC: turn the caller's open project-scope invitations in every project into grants
+--
+-- For a sign-in on the central host, a page that names no project: the Admin App is served there alone, so an invited administrator's first sign-in is one. private.claim_open_invitations over every project that is not archived, for the invitations that promise a project role alone: what it trusts, matches, writes and returns is stated there. An invitation to a candidate or an organization stays open, and is claimed on its project's own host.
+--
+-- It takes no argument, so a caller names no project. SECURITY DEFINER and executable by `authenticated` alone, as claim_invitations is.
+--------------------------------------------------------------------------------
+CREATE OR REPLACE FUNCTION public.claim_admin_invitations () RETURNS jsonb LANGUAGE sql SECURITY DEFINER
+SET
+  search_path = '' AS $$
+  SELECT private.claim_open_invitations(NULL::uuid, true);
+$$;
+
+REVOKE
+EXECUTE ON FUNCTION public.claim_admin_invitations ()
+FROM
+  PUBLIC,
+  anon,
+  service_role;
+
+GRANT
+EXECUTE ON FUNCTION public.claim_admin_invitations () TO authenticated;

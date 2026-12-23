@@ -321,8 +321,8 @@ literals out of the policy text; a helper holding the map would hide them from b
   nothing.
 - **The map is asked when the row is written and not again.** `claim_invitations` honours a row whose
   creator has since lost the authority; a promise is withdrawn by deleting the unclaimed row.
-- **`claim_invitations` is the one function that writes `public.grants` for a user.** It is SECURITY
-  DEFINER, executable by `authenticated` only, and trusts the caller's own confirmed address in the
+- **`claim_invitations` and `claim_admin_invitations` are the functions that write `public.grants` for a
+  user.** Each is SECURITY DEFINER, executable by `authenticated` only, and trusts the caller's own confirmed address in the
   auth schema's users table and nothing the caller passes. It reads no address for an account whose
   `raw_app_meta_data ->> 'identity_provider'` is set, so an account the identity provider created
   claims nothing.

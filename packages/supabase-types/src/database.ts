@@ -1624,6 +1624,7 @@ export type Database = {
         Args: { p_kind: string; p_limit: number; p_offset: number; p_project_ids: string[]; p_search: string };
         Returns: Json;
       };
+      admin_project_host: { Args: { p_project_id: string }; Returns: string };
       admin_project_people: {
         Args: {
           p_limit?: number;
@@ -1698,6 +1699,7 @@ export type Database = {
       };
       bulk_delete: { Args: { p_data: Json }; Returns: Json };
       bulk_import: { Args: { p_data: Json }; Returns: Json };
+      claim_admin_invitations: { Args: Record<PropertyKey, never>; Returns: Json };
       claim_invitations: { Args: { p_project_id: string }; Returns: Json };
       create_invitations: {
         Args: { p_confirm_entity: boolean; p_invitations: Json; p_project_id: string };

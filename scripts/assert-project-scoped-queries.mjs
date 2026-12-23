@@ -411,6 +411,8 @@ const PROJECT_SCOPED_RPCS = {
   get_entity_notices: 'requires p_project_id',
   request_entity_name_change: 'requires p_project_id',
   claim_invitations: 'requires p_project_id',
+  claim_admin_invitations:
+    "scoped-by-identity: auth.uid() alone; claims the caller's own project-scope invitations in every project that is not archived",
   get_user_project_grants: 'requires p_project_id',
   upsert_answers: 'scoped-by-identity: entity type + entity id + RLS',
   update_entity_properties: 'scoped-by-identity: entity type + entity id + RLS',

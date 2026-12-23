@@ -170,3 +170,36 @@ FROM
 
 GRANT
 EXECUTE ON FUNCTION public.create_project (uuid, text, text, text[], text) TO authenticated;
+
+--------------------------------------------------------------------------------
+-- admin_project_host RPC: the host a project's own apps are served at, for one of its administrators
+--
+-- The Admin App is served on the deployment's central host and links to a project's Contestant App, which its own host alone serves. Answers public.project_primary_host for a caller holding an Admin App grant that reaches the project: a `global` or `account` admin grant, or a `project` admin or editor grant (the frontend's `ADMIN_GRANTS`). NULL for every other caller, an entity editor included, and where that function answers NULL: an unverified primary host, a project with none and an archived project.
+--
+-- SECURITY DEFINER because public.grants is revoked from every API role and row-level security shows a project's domains to its project admins alone, not to its editors. It reads the caller's own grants, keyed on (SELECT auth.uid()), never the token's claim. `authenticated` alone holds EXECUTE.
+--------------------------------------------------------------------------------
+CREATE OR REPLACE FUNCTION public.admin_project_host (p_project_id uuid) RETURNS text LANGUAGE sql STABLE SECURITY DEFINER
+SET
+  search_path = '' AS $$
+  SELECT public.project_primary_host(p_project_id)
+  WHERE EXISTS (
+    SELECT 1
+    FROM public.grants g
+    WHERE g.user_id = (SELECT auth.uid())
+      AND (
+        (g.scope IN ('global', 'account') AND g.role = 'admin')
+        OR (g.scope = 'project' AND g.role IN ('admin', 'editor'))
+      )
+      AND private.grant_reaches_project(g.scope, g.target_type, g.target_id, p_project_id)
+  );
+$$;
+
+REVOKE
+EXECUTE ON FUNCTION public.admin_project_host (uuid)
+FROM
+  PUBLIC,
+  anon,
+  service_role;
+
+GRANT
+EXECUTE ON FUNCTION public.admin_project_host (uuid) TO authenticated;

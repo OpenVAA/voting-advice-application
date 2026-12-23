@@ -449,9 +449,9 @@ Full inventory: `.claude/skills/database/rls-policy-map.md`, derived from the ap
      `07-rpc-security.test.sql` § 8c holds three censuses of the definer functions left in `public`:
      ten that `anon` can execute (`get_public_app_settings`, `project_admin_contact`, `project_default_locale`,
      `project_for_host`, `project_locale_settings`, `project_open_for_voters`, `storage_path_can`, `storage_path_is_public`, `user_can`,
-     `user_has_account_grant`); for `authenticated`, thirty: the same ten plus `admin_detach_entity_editor`,
-     `admin_get_nomination_panel`, `admin_pending_tasks`, `admin_pending_tasks_across`, `admin_project_people`,
-     `admin_revoke_grant`, `claim_invitations`, `create_project`, `dismiss_contestant_notice`,
+     `user_has_account_grant`); for `authenticated`, the same ten plus `admin_detach_entity_editor`,
+     `admin_get_nomination_panel`, `admin_pending_tasks`, `admin_pending_tasks_across`, `admin_project_host`,
+     `admin_project_people`, `admin_revoke_grant`, `claim_admin_invitations`, `claim_invitations`, `create_project`, `dismiss_contestant_notice`,
      `get_entity_basic_data`, `get_entity_nominations`, `get_nomination_parent_options`,
      `get_user_project_grants`, `get_user_projects`, `project_features`, `request_entity_name_change`,
      `set_admin_contact_opt_in`, `set_project_features`, `set_project_locales` and `set_project_status`; and thirty that `service_role` can
@@ -897,8 +897,12 @@ Full inventory: `.claude/skills/database/rls-policy-map.md`, derived from the ap
       project whatever the role (`invitations_email_target_key`, NULLS NOT DISTINCT, `WHERE email IS
       NOT NULL AND claimed_at IS NULL`: a claimed row admits a new invitation), and one row per code
       hash per project, claimed or not (`invitations_code_hash_key`).
-    - **`claim_invitations(p_project_id)` is the one definer function that writes `grants` for a
-      user.** `authenticated` alone may execute it. It trusts the caller's own CONFIRMED address in
+    - **`claim_invitations(p_project_id)` and `claim_admin_invitations()` are the two definer functions
+      that write `grants` for a user.** `authenticated` alone may execute them, and both call the one body
+      `private.claim_open_invitations(p_project_id, p_project_scope_only)`, which no API role may. The
+      second names no project, for a sign-in on the central host: it claims the caller's project-scope
+      invitations in every project not `archived` and leaves an entity invitation open
+      (`99b-admin-flows-across-hosts.test.sql`). The body trusts the caller's own CONFIRMED address in
       the auth schema's users table (`auth.uid()`'s row), never the token's `email` claim, and takes no address, user
       id or invitation id. An account whose `raw_app_meta_data` names an `identity_provider` claims
       nothing, whatever its confirmed address: the identity provider created it, and its address does
@@ -964,7 +968,8 @@ Full inventory: `.claude/skills/database/rls-policy-map.md`, derived from the ap
     - **`admin_recovery_link_request(p_email)`** is the deployment-scope Admin App recovery, asked on
       the central host with no project: `{email, mail: 'recovery'}` for a confirmed address holding an
       Admin App grant shape (a `global` or `account` admin grant, or a `project` admin or editor grant
-      on a project not `archived`), null otherwise and never `sign-in`. A non-null answer takes
+      on a project not `archived`), `{email, mail: 'sign-in'}` for an address with none and an open
+      project-scope invitation in a project not `archived`, null otherwise. A non-null answer takes
       `link-central:<email_hash>` (one per 60 s) and the shared `link-address:` day slot;
       `admin_recovery_link_release(p_email)` deletes the `link-central:` slot of an address no mail went
       to. `access_caller_take_central(p_address)` is `access_caller_take` for a project-less request,
@@ -1285,7 +1290,7 @@ Full inventory: `.claude/skills/database/rls-policy-map.md`, derived from the ap
      database. One `POST` endpoint, every body carrying `operation` and `project_id`, but one: a
      `request-recovery` with `app: 'admin'` may omit `project_id`, and in host mode alone is then
      served as the deployment (`account-access/centralRecovery.ts`: the `access_caller_take_central`
-     slot, `{ accepted: true }` before any work, `admin_recovery_link_request`, a recovery link on
+     slot, `{ accepted: true }` before any work, `admin_recovery_link_request`, a recovery or sign-in link on
      `ADMIN_ORIGIN` in the shipped texts from `SMTP_FROM` with `MAIL_REPLY_TO`, and
      `admin_recovery_link_release` on a failed issue; its lines carry `scope: "deployment"` and no
      `project`); single mode answers it bad request, an unusable mode the internal error. It serves the

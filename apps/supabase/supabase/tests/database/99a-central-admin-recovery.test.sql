@@ -1,7 +1,7 @@
 -- 99a-central-admin-recovery.test.sql: the deployment-scope Admin App recovery
 --
 -- An Admin App recovery asked on the central host names no project. Three service-role functions serve it:
--- - `admin_recovery_link_request (p_email)` answers `{"email": <trimmed, lower-cased>, "mail": "recovery"}` for a confirmed address whose account holds an Admin App grant shape (a `global` or `account` admin grant, or a `project` admin or editor grant on a project that is not archived), after taking the address's `link-central:` slot (one per 60 seconds) and its `link-address:` slot (twenty a day, shared with the project mails); null for everything else, and never `sign-in`.
+-- - `admin_recovery_link_request (p_email)` answers `{"email": <trimmed, lower-cased>, "mail": "recovery"}` for a confirmed address whose account holds an Admin App grant shape (a `global` or `account` admin grant, or a `project` admin or editor grant on a project that is not archived), after taking the address's `link-central:` slot (one per 60 seconds) and its `link-address:` slot (twenty a day, shared with the project mails); `sign-in` for an address with an open project-scope invitation instead (99b-admin-flows-across-hosts.test.sql); null for everything else.
 -- - `admin_recovery_link_release (p_email)` deletes the address's `link-central:` slot.
 -- - `access_caller_take_central (p_address)` is the per-caller limit of a project-less request, keyed `caller:central:<caller>`, with `access_caller_take`'s maximum, window and trust rule.
 --
@@ -328,8 +328,8 @@ SELECT
 SELECT
   is (
     public.admin_recovery_link_request ('car_invited@test.com'),
-    NULL::jsonb,
-    'CAR: an address with only an open invitation is answered null, never sign-in'
+    '{"email": "car_invited@test.com", "mail": "sign-in"}'::jsonb,
+    'CAR: an address with only an open project invitation is answered sign-in'
   );
 
 SELECT
@@ -374,7 +374,6 @@ SELECT
           'link-central:' || private.email_hash ('car_unconfirmed_root@test.com'),
           'link-central:' || private.email_hash ('car_no_grant@test.com'),
           'link-central:' || private.email_hash ('nobody@test.com'),
-          'link-central:' || private.email_hash ('car_invited@test.com'),
           'link-address:' || private.email_hash ('candidate_a@test.com'),
           'link-address:' || private.email_hash ('admin_b@test.com'),
           'link-address:' || private.email_hash ('car_unconfirmed_root@test.com'),
