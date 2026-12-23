@@ -19,16 +19,16 @@
 #   ```text
 #   host=<host[:port]> step=<i> rate_per_min=<r> page_p95_ms=<x> error_rate=<e>
 #   ```
-# With one journey and one base URL the run is the single-journey run, whatever weight it was given.
+# One journey is a list of one: it runs at each step's full rate, whatever weight it was given, and no host line is printed.
 #
 # What it refuses, each with exit 2 before anything is run:
 #   - a base URL that is neither an https origin, `https://<host>[:<port>]` with a lowercase host and no user info, path, query or fragment, one trailing `/` dropped, nor http://host.docker.internal:<port>, nor a local tenant base http://<label>.localhost:<port> of one lower-case label;
 #   - an https base URL without --confirm-target, or with a --confirm-target that does not repeat --base-url character for character; with several base URLs, the n-th https base URL without an n-th --confirm-target that repeats it, or more --confirm-target than https base URLs;
 #   - a base URL given twice;
 #   - a --journey weight that is not a positive whole number;
-#   - with several journeys or base URLs, a journey whose base is not one of the base URLs, or journeys that ask two Supabase hosts between them;
+#   - a journey whose base is not one of the base URLs, without a trailing `/`, or journeys that ask two Supabase hosts between them;
 #   - steps that do not rise strictly, or a step above --max-rate;
-#   - a journey whose base is not the base URL without its trailing `/`, or that holds a request to any host but the base host and one Supabase host, a page or asset request off the base host, a data request off the Supabase host, or a request to /auth/v1/, /functions/v1/, /api/usage or /_app/immutable/;
+#   - a journey that holds a request to any host but the base host and one Supabase host, a page or asset request off the base host, a data request off the Supabase host, or a request to /auth/v1/, /functions/v1/, /api/usage or /_app/immutable/;
 #   - a journey whose Supabase host is not the one admitted for its base: for the staging base only https://<STAGING_SUPABASE_REF>.supabase.co, the staging project pinned in `load-check/common.sh`; for a local base or a local tenant base only http://host.docker.internal:54321, the local Supabase API, and no other local port; for any other https origin one <ref>.supabase.co host;
 #   - a journey with a data request when SUPABASE_PUBLISHABLE_KEY is empty;
 #   - a shell that sets the retired SUPABASE_ANON_KEY and leaves SUPABASE_PUBLISHABLE_KEY empty, with a message naming the replacement;
@@ -37,7 +37,7 @@
 #
 # k6 runs with the host name host.docker.internal mapped to the Docker host's gateway, so a local run reaches the host from a Linux Docker as from Docker Desktop, and with `--add-host <label>.localhost:host-gateway` for each local tenant base, since inside the container a name under localhost is otherwise the container's own loopback. A local tenant base is a tenant of a host-mode dev server on this machine; the server must listen on 0.0.0.0, as for any local run on Linux. With --no-relay the journey posts no relay batch: its relay p95 prints as none, no step is met, the figure and its step print as none, and the run is read for its egress lines alone.
 #
-# What it does not record: the publishable key, or a legacy anon JWT, reaches k6 through the environment, `-e SUPABASE_PUBLISHABLE_KEY` with no value on the command line, and is never printed or written. Several journeys reach k6 as files mounted at /journey/<n>.json and as JOURNEYS, a JSON array of their container paths, weights, hosts, bases and admitted Supabase origins; no journey's content is on the command line. No response body and no header is written anywhere.
+# What it does not record: the publishable key, or a legacy anon JWT, reaches k6 through the environment, `-e SUPABASE_PUBLISHABLE_KEY` with no value on the command line, and is never printed or written. The journeys reach k6 as files mounted at /journey/<n>.json and as JOURNEYS, a JSON array of their container paths, weights, hosts, bases and admitted Supabase origins; no journey's content is on the command line. No response body and no header is written anywhere.
 #
 # Usage:
 #   ```sh
@@ -87,7 +87,7 @@ K6_DIR="$SCRIPT_DIR/load-check"
 . "$SCRIPT_DIR/load-check/common.sh"
 
 # A local base of this script: the host as seen from the k6 container, or one tenant label under localhost, each on any port.
-LOCAL_RUN_BASE_RE='^http://(host\.docker\.internal|[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.localhost):[1-9][0-9]{0,4}$'
+LOCAL_RUN_BASE_RE="($LOCAL_BASE_RE|$LOCAL_TENANT_BASE_RE)"
 LOCAL_RUN_BASE_WORDS='http://host.docker.internal:<port> or http://<label>.localhost:<port>'
 
 # Each repeated flag, in the order given.
@@ -99,11 +99,9 @@ STEP_SECONDS="300"
 MAX_RATE=""
 OUT=""
 RELAY="on"
-# Set by check_arguments. For one journey and one base URL: the base, the journey file and the one Supabase origin the journey may ask, or empty for any one <ref>.supabase.co host.
+# The base admitted_supabase_origin reads, set for each base URL in turn.
 BASE_URL=""
-JOURNEY=""
-SUPABASE_ORIGIN=""
-# Set by check_arguments for several journeys or base URLs: the base URLs without their trailing `/`, the Supabase origin admitted for each, the journey files in their order, the tenant labels to map to the Docker host's gateway, and the journeys as k6 reads them.
+# Set by check_arguments: the base URLs without their trailing `/`, the Supabase origin admitted for each, the journey files in their order with their weights, the tenant labels to map to the Docker host's gateway, and the journeys as k6 reads them.
 BASES=()
 BASE_SUPABASE_ORIGINS=()
 JOURNEY_FILES=()
@@ -111,24 +109,9 @@ JOURNEY_WEIGHTS=()
 TENANT_LABELS=()
 JOURNEYS_JSON=""
 
-# Checks the steps and the journey file with the rules of load-check/journey.js, the module k6 applies them with again.
-# Prints nothing on success and one reason on failure, exit 1. The journey reaches node as a path, never as text on the command line.
+# Checks the steps and the journey files with the rules of load-check/journey.js, the module k6 applies them with again: each journey's base is one of the base URLs, each journey passes journeyProblem for its base, and the journeys ask one Supabase host between them. The journeys reach node as paths, never as text on the command line.
+# Prints the journeys as k6 reads them, a JSON array of { file, weight, host, base, supabaseOrigin }, the file being its path in the container; on a refusal prints one reason, on standard output too, exit 1.
 PLAN_CHECK_JS='
-import { readFileSync } from "node:fs";
-import { pathToFileURL } from "node:url";
-const [rules, file, steps, maxRate, baseUrl, keyPresent, supabaseOrigin] = process.argv.slice(1);
-const { journeyProblem, parseSteps } = await import(pathToFileURL(rules).href);
-function stop(reason) { process.stderr.write(reason + "\n"); process.exit(1); }
-try { parseSteps(steps, Number(maxRate)); } catch (error) { stop(error.message); }
-let journey;
-try { journey = JSON.parse(readFileSync(file, "utf8")); } catch { stop("journey refused: the journey is not readable JSON"); }
-const problem = journeyProblem(journey, baseUrl, keyPresent === "yes", supabaseOrigin === "" ? null : supabaseOrigin);
-if (problem !== null) stop(`journey refused: ${problem}`);
-'
-
-# The same rules for several journeys: each journey's base is one of the base URLs, each journey passes journeyProblem for its base, and the journeys ask one Supabase host between them.
-# Prints the journeys as k6 reads them, a JSON array of { file, weight, host, base, supabaseOrigin }, the file being its path in the container; on a refusal prints one reason, exit 1.
-MULTI_PLAN_CHECK_JS='
 import { readFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
 const [rules, steps, maxRate, keyPresent, baseCount, ...rest] = process.argv.slice(1);
@@ -160,7 +143,7 @@ for (let index = 0; index * 3 < groups.length; index++) {
 process.stdout.write(JSON.stringify(journeys) + "\n");
 '
 
-# Checks every base URL and pairs each https one with its --confirm-target: with one base URL, the one --confirm-target as before; with several, the n-th --confirm-target with the n-th https base URL.
+# Checks every base URL and pairs each https one with its --confirm-target: with one base URL, an https one needs the one --confirm-target to repeat it; with several, the n-th --confirm-target with the n-th https base URL.
 check_base_urls() {
   local index base confirm label https_count=0 known
 
@@ -198,8 +181,6 @@ check_base_urls() {
       esac
     fi
   done
-  BASE_URL="${BASES[0]}"
-  SUPABASE_ORIGIN="${BASE_SUPABASE_ORIGINS[0]}"
 }
 
 # Splits each --journey into its file and its weight, `<file>` or `<file>@<weight>`; a file whose own name holds `@` is taken whole.
@@ -219,16 +200,10 @@ split_journeys() {
     JOURNEY_FILES+=("$file")
     JOURNEY_WEIGHTS+=("$weight")
   done
-  JOURNEY="${JOURNEY_FILES[0]}"
-}
-
-# Whether the run has one journey on one base URL, the form whose k6 invocation names the journey alone.
-single_journey() {
-  [ "${#BASES[@]}" -eq 1 ] && [ "${#JOURNEY_FILES[@]}" -eq 1 ]
 }
 
 check_arguments() {
-  local rate_re='^[1-9][0-9]*$' reason key_present=no index
+  local rate_re='^[1-9][0-9]*$' key_present=no index
   local -a groups=()
 
   check_base_urls
@@ -251,16 +226,11 @@ check_arguments() {
     key_present=yes
     check_publishable_key
   fi
-  if single_journey; then
-    reason="$(node --input-type=module -e "$PLAN_CHECK_JS" "$K6_DIR/journey.js" "$JOURNEY" "$STEPS" "$MAX_RATE" "$BASE_URL" "$key_present" "$SUPABASE_ORIGIN" 2>&1)" ||
-      usage_error "$reason"
-    return 0
-  fi
   for index in "${!BASES[@]}"; do groups+=("${BASES[$index]}" "${BASE_SUPABASE_ORIGINS[$index]}"); done
   for index in "${!JOURNEY_FILES[@]}"; do
     groups+=("${JOURNEY_SPECS[$index]%@*}" "${JOURNEY_FILES[$index]}" "${JOURNEY_WEIGHTS[$index]}")
   done
-  JOURNEYS_JSON="$(node --input-type=module -e "$MULTI_PLAN_CHECK_JS" "$K6_DIR/journey.js" "$STEPS" "$MAX_RATE" "$key_present" "${#BASES[@]}" "${groups[@]}" 2>&1)" ||
+  JOURNEYS_JSON="$(node --input-type=module -e "$PLAN_CHECK_JS" "$K6_DIR/journey.js" "$STEPS" "$MAX_RATE" "$key_present" "${#BASES[@]}" "${groups[@]}")" ||
     usage_error "$JOURNEYS_JSON"
 }
 
@@ -278,31 +248,17 @@ run_check() {
     docker_args+=(--add-host "$label.localhost:host-gateway")
   done
   docker_args+=(-v "$K6_DIR:/scripts:ro")
-  if single_journey; then
-    file_abs="$(cd "$(dirname "$JOURNEY")" && pwd -P)/$(basename "$JOURNEY")"
-    docker_args+=(
-      -v "$file_abs:/journey/journey.json:ro"
-      -v "$out_abs:/out"
-      -e STEPS="$STEPS"
-      -e STEP_SECONDS="$STEP_SECONDS"
-      -e BASE_URL="$BASE_URL"
-      -e JOURNEY=/journey/journey.json
-      -e RELAY="$RELAY"
-      -e SUPABASE_ORIGIN="$SUPABASE_ORIGIN"
-    )
-  else
-    for index in "${!JOURNEY_FILES[@]}"; do
-      file_abs="$(cd "$(dirname "${JOURNEY_FILES[$index]}")" && pwd -P)/$(basename "${JOURNEY_FILES[$index]}")"
-      docker_args+=(-v "$file_abs:/journey/$((index + 1)).json:ro")
-    done
-    docker_args+=(
-      -v "$out_abs:/out"
-      -e STEPS="$STEPS"
-      -e STEP_SECONDS="$STEP_SECONDS"
-      -e JOURNEYS="$JOURNEYS_JSON"
-      -e RELAY="$RELAY"
-    )
-  fi
+  for index in "${!JOURNEY_FILES[@]}"; do
+    file_abs="$(cd "$(dirname "${JOURNEY_FILES[$index]}")" && pwd -P)/$(basename "${JOURNEY_FILES[$index]}")"
+    docker_args+=(-v "$file_abs:/journey/$((index + 1)).json:ro")
+  done
+  docker_args+=(
+    -v "$out_abs:/out"
+    -e STEPS="$STEPS"
+    -e STEP_SECONDS="$STEP_SECONDS"
+    -e JOURNEYS="$JOURNEYS_JSON"
+    -e RELAY="$RELAY"
+  )
   # The key is named without a value, so docker reads it from this environment and it never appears in a process list.
   docker_args+=(-e SUPABASE_PUBLISHABLE_KEY -e K6_NO_USAGE_REPORT=true "$K6_IMAGE" run /scripts/voter-journey.js)
   SUPABASE_PUBLISHABLE_KEY="${SUPABASE_PUBLISHABLE_KEY:-}" docker "${docker_args[@]}" < /dev/null || k6_exit=$?
@@ -333,6 +289,12 @@ st_journey() {
     done
     printf '] }\n'
   } > "$file"
+}
+
+# Whether the last run gave k6 one journey: its base, its weight and its admitted Supabase origin as JSON, `null` for any one <ref>.supabase.co host.
+st_one_journey_passed() {
+  grep -qxF "JOURNEYS=[{\"file\":\"/journey/1.json\",\"weight\":$2,\"host\":\"${1#*://}\",\"base\":\"$1\",\"supabaseOrigin\":$3}]" \
+    "$ST/docker-args" 2> /dev/null
 }
 
 self_test() {
@@ -425,7 +387,7 @@ STUB
     --steps 1 --max-rate 5 --out "$ST/runs/e2"
   st_refused "loopback-base-url-is-refused" "--base-url must be" \
     --base-url "http://127.0.0.1:5275" --journey "$ST/local.json" --steps 1 --max-rate 5 --out "$ST/runs/f"
-  st_refused "journey-base-that-differs-is-refused" "the journey base is not the base URL" \
+  st_refused "journey-base-that-differs-is-refused" "the journey base is not one of the base URLs" \
     --base-url "http://host.docker.internal:5276" --journey "$ST/local.json" --steps 1 --max-rate 5 --out "$ST/runs/g"
   SUPABASE_PUBLISHABLE_KEY=st-fake-key st_refused "auth-path-in-journey-is-refused" "asks a refused path" \
     --base-url "$local_url" --journey "$ST/auth.json" --steps 1 --max-rate 5 --out "$ST/runs/h"
@@ -463,7 +425,7 @@ STUB
   else
     st_result "staging-pinned-supabase-ref-admitted" fail
   fi
-  if grep -qxF "SUPABASE_ORIGIN=https://$STAGING_SUPABASE_REF.supabase.co" "$ST/docker-args" 2> /dev/null; then
+  if st_one_journey_passed "$STAGING_URL" 1 "\"https://$STAGING_SUPABASE_REF.supabase.co\""; then
     st_result "staging-supabase-origin-passed-to-k6" pass
   else
     st_result "staging-supabase-origin-passed-to-k6" fail
@@ -492,7 +454,7 @@ STUB
     st_result "add-host-passed-to-docker" fail
   fi
   if grep -qxF 'RELAY=on' "$ST/docker-args" 2> /dev/null; then st_result "relay-on-by-default" pass; else st_result "relay-on-by-default" fail; fi
-  if grep -qxF "SUPABASE_ORIGIN=$local_supabase" "$ST/docker-args" 2> /dev/null; then
+  if st_one_journey_passed "$local_url" 1 "\"$local_supabase\""; then
     st_result "local-supabase-origin-passed-to-k6" pass
   else
     st_result "local-supabase-origin-passed-to-k6" fail
@@ -518,14 +480,14 @@ STUB
   else
     st_result "https-origin-with-confirm-target-runs" fail
   fi
-  if grep -qxF "BASE_URL=$https_url" "$ST/docker-args" 2> /dev/null; then
+  if st_one_journey_passed "$https_url" 1 null; then
     st_result "https-origin-reaches-k6-without-trailing-slash" pass
   else
     st_result "https-origin-reaches-k6-without-trailing-slash" fail
   fi
   SUPABASE_PUBLISHABLE_KEY=st-fake-key st_run --base-url "$https_url" --confirm-target "$https_url" \
     --journey "$ST/https-data.json" --steps 1 --max-rate 5 --out "$ST/runs/https-data"
-  if [ "$ST_STATUS" -eq 0 ] && [ "$ST_CALLED" = "yes" ] && grep -qxF 'SUPABASE_ORIGIN=' "$ST/docker-args" 2> /dev/null; then
+  if [ "$ST_STATUS" -eq 0 ] && [ "$ST_CALLED" = "yes" ] && st_one_journey_passed "$https_url" 1 null; then
     st_result "https-origin-admits-one-supabase-ref" pass
   else
     st_result "https-origin-admits-one-supabase-ref" fail
@@ -542,7 +504,7 @@ STUB
 multi_self_test() {
   local tenant_a="http://t-a.localhost:5173" tenant_b="http://t-b.localhost:5173" https_url="https://deploy.example.org"
   local https_other="https://other.example.org" local_url="http://host.docker.internal:5275" local_supabase="http://host.docker.internal:54321"
-  local args
+  local args st_abs
 
   st_journey "$ST/tenant-a.json" "$tenant_a" \
     "{ \"method\": \"GET\", \"url\": \"$tenant_a/\", \"kind\": \"page\" }" \
@@ -621,10 +583,12 @@ multi_self_test() {
     st_result "multi-journeys-and-weights-passed-to-k6" fail
   fi
   case "$args" in
-    *'"requests"'* | *st-fake-key-value* | *JOURNEY=* | *BASE_URL=*) st_result "multi-command-line-holds-no-journey-text-or-key" fail ;;
+    *'"requests"'* | *st-fake-key-value*) st_result "multi-command-line-holds-no-journey-text-or-key" fail ;;
     *) st_result "multi-command-line-holds-no-journey-text-or-key" pass ;;
   esac
-  if grep -qxF "$ST/tenant-a.json:/journey/1.json:ro" "$ST/docker-args" && grep -qxF "$ST/tenant-b.json:/journey/2.json:ro" "$ST/docker-args"; then
+  # The journeys are mounted by their physical paths, and the temporary directory may be reached through a symlink.
+  st_abs="$(cd "$ST" && pwd -P)"
+  if grep -qxF "$st_abs/tenant-a.json:/journey/1.json:ro" "$ST/docker-args" && grep -qxF "$st_abs/tenant-b.json:/journey/2.json:ro" "$ST/docker-args"; then
     st_result "multi-journeys-mounted-in-order" pass
   else
     st_result "multi-journeys-mounted-in-order" fail
@@ -640,7 +604,7 @@ multi_self_test() {
 
   SUPABASE_PUBLISHABLE_KEY=st-fake-key st_run --base-url "$tenant_a" --journey "$ST/tenant-a.json" \
     --steps 2 --max-rate 5 --out "$ST/runs/m-single-tenant"
-  if [ "$ST_STATUS" -eq 0 ] && grep -qxF "BASE_URL=$tenant_a" "$ST/docker-args" && grep -qxF 't-a.localhost:host-gateway' "$ST/docker-args"; then
+  if [ "$ST_STATUS" -eq 0 ] && st_one_journey_passed "$tenant_a" 1 "\"$local_supabase\"" && grep -qxF 't-a.localhost:host-gateway' "$ST/docker-args"; then
     st_result "single-localhost-base-runs-with-its-add-host" pass
   else
     st_result "single-localhost-base-runs-with-its-add-host" fail
@@ -656,10 +620,10 @@ multi_self_test() {
   fi
 
   st_run --base-url "$local_url" --journey "$ST/local-page.json@2" --steps 2 --max-rate 5 --out "$ST/runs/m-single-weight"
-  if [ "$ST_STATUS" -eq 0 ] && grep -qxF 'JOURNEY=/journey/journey.json' "$ST/docker-args" && ! grep -q '^JOURNEYS=' "$ST/docker-args"; then
-    st_result "single-weighted-journey-runs-as-today" pass
+  if [ "$ST_STATUS" -eq 0 ] && st_one_journey_passed "$local_url" 2 "\"$local_supabase\""; then
+    st_result "single-weighted-journey-runs-as-single" pass
   else
-    st_result "single-weighted-journey-runs-as-today" fail
+    st_result "single-weighted-journey-runs-as-single" fail
   fi
 }
 

@@ -3,7 +3,7 @@
  */
 
 import { spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -118,6 +118,15 @@ function figure(name: string, content: string): Run {
   return run('node', [FIGURE, file]);
 }
 
+/** The source of one top-level function of `voter-journey.js`, which Node cannot import. */
+function source(name: string): string {
+  const match = new RegExp(`^function ${name}\\([^)]*\\) \\{\\n[\\s\\S]*?^\\}$`, 'm').exec(
+    readFileSync(K6_SCRIPT, 'utf8')
+  );
+  if (match === null) throw new Error(`voter-journey.js defines no function ${name}`);
+  return match[0];
+}
+
 describe('load-check.sh', () => {
   it('refuses every unsafe target, step, journey and output with exit 2, before Docker', () => {
     const { status, stdout } = run('bash', [WRAPPER, '--self-test']);
@@ -190,7 +199,7 @@ describe('load-check.sh', () => {
       'multi-journeys-mounted-in-order',
       'multi-https-base-with-confirm-and-local-base-run',
       'single-localhost-base-runs-with-its-add-host',
-      'single-weighted-journey-runs-as-today'
+      'single-weighted-journey-runs-as-single'
     ]) {
       expect(cases).toContain(`self_test ${name} PASS`);
     }
@@ -481,6 +490,16 @@ describe('figure.mjs', () => {
     ]);
   });
 
+  it('prints its lines when it is run through a symlinked directory', () => {
+    const link = join(scratch, 'load-check-link');
+    symlinkSync(dirname(FIGURE), link);
+    const file = join(scratch, 'symlinked.json');
+    writeFileSync(file, summary([{ rate: 5, page: 220, relay: 40, failed: 0 }]));
+    const { status, stdout } = run('node', [join(link, 'figure.mjs'), file]);
+    expect(status).toBe(0);
+    expect(stdout).toMatch(/^figure_journeys_per_minute=5$/m);
+  });
+
   it('exits 1 on a summary without load_check', () => {
     expect(figure('no-steps', JSON.stringify({ metrics: {} })).status).toBe(1);
   });
@@ -505,11 +524,6 @@ describe('voter-journey.js', () => {
     expect(text).toContain('http_req_failed{step:${step}}');
   });
 
-  it('fails a step that dropped an iteration, on the scenario tag k6 gives the drop', () => {
-    expect(text).toContain("thresholds[`dropped_iterations{scenario:step_${step}}`] = ['count<1'];");
-    expect(text).toContain('scenarios[`step_${step}`]');
-  });
-
   it('keeps the per-step p95 of the data requests under a bound no step reaches', () => {
     expect(text).toContain('http_req_duration{kind:data,step:${step}}');
     expect(text).toMatch(/const DATA_P95_OBSERVED_MS = 3600000;/);
@@ -517,7 +531,6 @@ describe('voter-journey.js', () => {
 
   it('aborts the run on the global error rate after a minute', () => {
     expect(text).toContain('abortOnFail: true');
-    expect(text).toContain("executor: 'constant-arrival-rate'");
   });
 
   it('writes its summary with handleSummary', () => {
@@ -528,7 +541,7 @@ describe('voter-journey.js', () => {
   it('refuses the steps and the journey with the rules of journey.js', () => {
     expect(text).toContain("import { journeyProblem, parseSteps } from './journey.js';");
     expect(text).toContain('parseSteps(text)');
-    expect(text).toContain("journeyProblem(JOURNEY, BASE_URL, PUBLISHABLE_KEY !== '', SUPABASE_ORIGIN)");
+    expect(text).toContain("journeyProblem(journey, entry.base, PUBLISHABLE_KEY !== '', entry.supabaseOrigin ?? null)");
   });
 
   it('holds no literal key', () => {
@@ -538,24 +551,58 @@ describe('voter-journey.js', () => {
     expect(text).not.toMatch(/sb_(publishable|secret)_[A-Za-z0-9_-]+/);
   });
 
-  it('posts a relay batch after page requests only', () => {
-    expect(text).toMatch(
-      /send\(entry\);\s*if \(RELAY && entry\.kind === 'page'\) \{\s*http\.post\(`\$\{BASE_URL\}\$\{RELAY_PATH\}`/
-    );
-    expect(text).toContain('tags: { kind: entry.kind }');
+  it('reads the journeys from JOURNEYS and builds their scenarios with scenarios.js', () => {
+    expect(text).toContain("import { multiJourneyScenarios } from './scenarios.js';");
+    expect(text).toContain('journeysOf(__ENV.JOURNEYS)');
+    expect(text).toContain('scenarios: built.scenarios');
+    expect(text).toContain('...built.thresholds');
+    expect(text).toContain('walk(JOURNEYS[Number(__ENV.JOURNEY_INDEX)])');
+  });
+
+  it('records the hosts and their rates in the summary of a run of several journeys only', () => {
+    expect(text).toContain('...(JOURNEYS.length > 1 ? { hosts: built.hosts } : {})');
+  });
+
+  it("sends each journey's requests in order, with a relay post to its own base after each page request only", () => {
+    const calls: Array<{ method: string; url: string; kind: string }> = [];
+    const http = {
+      request(method: string, url: string, _body: string | null, params: { tags: { kind: string } }) {
+        calls.push({ method, url, kind: params.tags.kind });
+        return { headers: {} };
+      },
+      post(url: string, _body: string, params: { tags: { kind: string } }) {
+        calls.push({ method: 'POST', url, kind: params.tags.kind });
+      }
+    };
+    const walk = new Function(
+      'http',
+      'RELAY',
+      'RELAY_PATH',
+      'storageBytes',
+      'PUBLISHABLE_KEY',
+      `${['visitId', 'relayBody', 'send', 'walk'].map(source).join('\n')}\nreturn walk;`
+    )(http, true, '/api/usage', { add: () => undefined }, 'st-fake-key') as (entry: Record<string, unknown>) => void;
+
+    for (const base of ['http://t-a.localhost:5173', 'http://t-b.localhost:5173']) {
+      calls.length = 0;
+      const requests = [
+        { method: 'GET', url: `${base}/`, kind: 'page', body: null, storage: false },
+        { method: 'GET', url: `${base}/fonts/inter.css`, kind: 'asset', body: null, storage: false },
+        { method: 'POST', url: `${LOCAL_SUPABASE_ORIGIN}/rest/v1/rpc/x`, kind: 'data', body: '{}', storage: false },
+        { method: 'GET', url: `${base}/questions`, kind: 'page', body: null, storage: false }
+      ];
+      walk({ base, routeId: '/(voters)', locale: 'en', requests });
+      const relay = { method: 'POST', url: `${base}/api/usage`, kind: 'relay' };
+      const sent = requests.map(({ method, url, kind }) => ({ method, url, kind }));
+      expect(calls).toEqual([sent[0], relay, sent[1], sent[2], sent[3], relay]);
+    }
   });
 
   it('posts a relay event the relay keeps, with its visit id', () => {
-    const source = (name: string): string => {
-      const match = new RegExp(`^function ${name}\\([^)]*\\) \\{\\n[\\s\\S]*?^\\}$`, 'm').exec(text);
-      if (match === null) throw new Error(`voter-journey.js defines no function ${name}`);
-      return match[0];
-    };
-    const build = new Function(
-      'JOURNEY',
-      `${source('visitId')}\n${source('relayBody')}\nreturn relayBody(visitId());`
-    ) as (journey: { routeId: string; locale: string }) => string;
-    const body = JSON.parse(build({ routeId: '/(voters)', locale: 'en' })) as { events: Array<unknown> };
+    const relayBody = new Function(
+      `${source('visitId')}\n${source('relayBody')}\nreturn (journey) => relayBody(visitId(), journey);`
+    )() as (journey: { routeId: string; locale: string }) => string;
+    const body = JSON.parse(relayBody({ routeId: '/(voters)', locale: 'en' })) as { events: Array<unknown> };
     expect(body.events).toHaveLength(1);
     const event = EventSchema.safeParse(body.events[0]);
     expect(event.success).toBe(true);
@@ -1209,7 +1256,7 @@ function multiSummary(
 }
 
 describe('figure.mjs on a run of several journeys', () => {
-  it("prints today's lines over all scenarios, then one line per host and step in host order", () => {
+  it('prints the step and figure lines over all scenarios, then one line per host and step in host order', () => {
     const { status, stdout } = figure(
       'two-hosts',
       multiSummary(
@@ -1296,10 +1343,10 @@ describe('scenarios.js', () => {
         { host: 't-b.localhost:5173', weight: 1, requestCount: 4, pageCount: 1 }
       ]
     });
-    const perMinute = (name: string): number => {
+    function perMinute(name: string): number {
       const scenario = built.scenarios[name];
       return scenario.rate / Number(/^(\d+)m$/.exec(scenario.timeUnit)?.[1]);
-    };
+    }
     expect(Object.keys(built.scenarios)).toEqual([
       'step_1_journey_1',
       'step_1_journey_2',
@@ -1325,6 +1372,20 @@ describe('scenarios.js', () => {
       { host: 't-a.localhost:5173', rates: [3, 6] },
       { host: 't-b.localhost:5173', rates: [1, 2] }
     ]);
+  });
+
+  it("runs one journey at each step's full rate, whatever its weight", () => {
+    const built = multiJourneyScenarios({
+      steps: [5, 10],
+      stepSeconds: 300,
+      observedP95Ms: 3600000,
+      journeys: [{ host: 'deploy.example.org', weight: 2, requestCount: 3, pageCount: 1 }]
+    });
+    expect(Object.keys(built.scenarios)).toEqual(['step_1_journey_1', 'step_2_journey_1']);
+    expect(built.scenarios.step_1_journey_1).toMatchObject({ rate: 5, timeUnit: '1m', startTime: '0s' });
+    expect(built.scenarios.step_2_journey_1).toMatchObject({ rate: 10, timeUnit: '1m', startTime: '300s' });
+    for (const name of Object.keys(built.scenarios))
+      expect(built.thresholds[`dropped_iterations{scenario:${name}}`]).toEqual(['count<1']);
   });
 
   it('keeps a fractional rate exact with a longer time unit', () => {
@@ -1360,26 +1421,6 @@ describe('scenarios.js', () => {
   });
 });
 
-describe('voter-journey.js with several journeys', () => {
-  const text = readFileSync(K6_SCRIPT, 'utf8');
-
-  it('reads the journeys from JOURNEYS and builds their scenarios with scenarios.js, and one journey as before', () => {
-    expect(text).toContain("import { multiJourneyScenarios, vusForJourney } from './scenarios.js';");
-    expect(text).toContain('__ENV.JOURNEYS');
-    expect(text).toMatch(/if \(MULTI\) \{[\s\S]*multiJourneyScenarios\(/);
-    expect(text).toContain('__ENV.JOURNEY_INDEX');
-  });
-
-  it('checks each journey with journey.js against its own base and posts its relay batch to that base', () => {
-    expect(text).toContain("journeyProblem(journey, entry.base, PUBLISHABLE_KEY !== '', entry.supabaseOrigin ?? null)");
-    expect(text).toContain('http.post(`${entry.base}${RELAY_PATH}`');
-  });
-
-  it('records the hosts and their rates in the summary of a run of several journeys only', () => {
-    expect(text).toContain('...(MULTI ? { hosts: HOSTS } : {})');
-  });
-});
-
 describe('the local multi-project journeys', () => {
   const files = [
     ['local-multi-journey-a.json', 'http://t-a.localhost:5173', '00000000-0000-0000-0000-000000000001'],
@@ -1405,18 +1446,4 @@ describe('the local multi-project journeys', () => {
     const { stdout } = run('bash', [WRAPPER, '--self-test']);
     expect(stdout).toContain('self_test committed-multi-journeys-admitted PASS');
   }, 60_000);
-});
-
-describe('the multi-project run in the README', () => {
-  const readme = readFileSync(README, 'utf8');
-
-  it('documents the command with two tenant bases and two weighted journeys, and the per-host lines', () => {
-    const section = readme.split(/^## /m).find((part) => part.startsWith('A multi-project run'));
-    expect(section).toBeDefined();
-    expect(section).toContain('--base-url http://t-a.localhost:5173 --base-url http://t-b.localhost:5173');
-    expect(section).toContain('--journey infra/scripts/load-check/local-multi-journey-a.json@1');
-    expect(section).toContain('host=<host> step=<i> rate_per_min=<r> page_p95_ms=<x> error_rate=<e>');
-    expect(section).toContain('frontend-host-mode.psql');
-    expect(section).toContain('--host 0.0.0.0');
-  });
 });

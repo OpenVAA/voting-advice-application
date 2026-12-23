@@ -1,31 +1,28 @@
 /**
  * The voter-journey load script, for k6 2.4.0. It is run by `infra/scripts/load-check.sh`, never by Node: `k6/http` resolves only inside k6.
  *
- * One iteration is one journey: every request of the journey file in its order, and after each page request, a document navigation, one relay post of a valid batch. An asset request (a font, a stylesheet, an `/api/` read) is sent with no relay post and counts toward no page threshold. The run is a series of steps, one `constant-arrival-rate` scenario each, started one after the other and tagged `step: <index from 1>`, so every request carries the step it was made in and the thresholds below can be read per step. The method, and how the figure is read from the summary, are in `README.md` beside this file.
+ * One iteration is one journey: every request of its journey file in its order, and after each page request, a document navigation, one relay post of a valid batch to the journey's own base. An asset request (a font, a stylesheet, an `/api/` read) is sent with no relay post and counts toward no page threshold. The run is a series of steps, started one after the other, each sharing its rate among the journeys by weight: one `constant-arrival-rate` scenario per journey and step (`scenarios.js`), tagged `step: <index from 1>` and with its journey's host, so every request carries the step it was made in and the thresholds below can be read per step. The method, and how the figure is read from the summary, are in `README.md` beside this file.
  *
  * Inputs, from the environment only:
  *   STEPS              Comma-separated arrival rates, in journeys per minute, one per step, rising strictly, e.g.
  *                      `5,10,20`.
  *   STEP_SECONDS       The length of every step, in seconds.
- *   BASE_URL           The origin the pages and the relay posts are requested from.
- *   JOURNEY            The path of the journey file inside the container.
- *   SUPABASE_PUBLISHABLE_KEY  The publishable key, or a legacy anon JWT, sent as `apikey` and `Authorization: Bearer` to the journey's Supabase host only.
- *                             Required only when the journey holds a data request.
- *   SUPABASE_ORIGIN    The one Supabase origin a data request may have, set by `load-check.sh` for the base: https://<staging ref>.supabase.co for the staging base, http://host.docker.internal:54321 for a local base. Empty admits any one `<ref>.supabase.co` host.
+ *   SUPABASE_PUBLISHABLE_KEY  The publishable key, or a legacy anon JWT, sent as `apikey` and `Authorization: Bearer` to the journeys' Supabase host only.
+ *                             Required only when a journey holds a data request.
  *   RELAY              `off` sends no relay post; anything else, or nothing, sends one after every page request.
- *   JOURNEYS           Set instead of BASE_URL, JOURNEY and SUPABASE_ORIGIN for a run of several journeys: a JSON array of `{ file, weight, host, base, supabaseOrigin }`, each journey's path inside the container, its weight, the host its requests are tagged with, its base and the Supabase origin admitted for it, or `null` for any one `<ref>.supabase.co` host.
+ *   JOURNEYS           A JSON array of `{ file, weight, host, base, supabaseOrigin }`, one per journey: its path inside the container, its weight, the host its requests are tagged with, the origin its pages and relay posts are requested from and the one Supabase origin a data request may have, set by `load-check.sh` for the base, or `null` for any one `<ref>.supabase.co` host.
  *
- * A run of several journeys, the multi-project scenario, shares each step's rate among the journeys by weight and runs one scenario per journey and step, each tagged with its step and its journey's host (`scenarios.js`). Every journey is checked against its own base and the Supabase origin admitted for it, and each posts its relay batches to its own base. The per-step thresholds are the same as for one journey, over every journey's requests.
+ * Every journey is checked against its own base and the Supabase origin admitted for it. The per-step thresholds are over every journey's requests.
  *
  * Every response whose path starts with `/storage/v1/` adds its `Content-Length` to the `storage_bytes` counter; no header and no body is kept or logged.
  *
- * The summary is written to `/out/summary.json`: k6's own summary data with one added member, `load_check`, which holds its kind, `voter`, the step rates, the step length the figure is computed with, whether relay batches were posted and, for a run of several journeys, each host with its rate per step.
+ * The summary is written to `/out/summary.json`: k6's own summary data with one added member, `load_check`, which holds its kind, `voter`, the step rates, the step length the figure is computed with, whether relay batches were posted and, for a run of more than one journey, each host with its rate per step.
  */
 
 import http from 'k6/http';
 import { Counter } from 'k6/metrics';
 import { journeyProblem, parseSteps } from './journey.js';
-import { multiJourneyScenarios, vusForJourney } from './scenarios.js';
+import { multiJourneyScenarios } from './scenarios.js';
 import { PAGE_P95_MS, RELAY_P95_MS, STEP_ERROR_RATE } from './thresholds.js';
 
 /** The error rate over the whole run that aborts it, once it has held for `ABORT_DELAY`. */
@@ -55,14 +52,11 @@ function stepsOf(text) {
   }
 }
 
-const MULTI = String(__ENV.JOURNEYS ?? '') !== '';
 const STEPS = stepsOf(__ENV.STEPS);
 const STEP_SECONDS = Number(__ENV.STEP_SECONDS);
 if (!Number.isInteger(STEP_SECONDS) || STEP_SECONDS < 1) fail('STEP_SECONDS is not a positive whole number');
-const BASE_URL = String(__ENV.BASE_URL ?? '').replace(/\/$/, '');
 const PUBLISHABLE_KEY = __ENV.SUPABASE_PUBLISHABLE_KEY ?? '';
 const RELAY = __ENV.RELAY !== 'off';
-const SUPABASE_ORIGIN = String(__ENV.SUPABASE_ORIGIN ?? '') || null;
 const storageBytes = new Counter('storage_bytes');
 
 /** The requests of an accepted journey, in its order. */
@@ -103,69 +97,36 @@ function journeysOf(text) {
   });
 }
 
-const JOURNEY = MULTI ? null : JSON.parse(open(__ENV.JOURNEY));
-if (!MULTI) {
-  const problem = journeyProblem(JOURNEY, BASE_URL, PUBLISHABLE_KEY !== '', SUPABASE_ORIGIN);
-  if (problem !== null) fail(problem);
-}
-const JOURNEYS = MULTI ? journeysOf(__ENV.JOURNEYS) : [];
+const JOURNEYS = journeysOf(__ENV.JOURNEYS);
+const built = multiJourneyScenarios({
+  steps: STEPS,
+  stepSeconds: STEP_SECONDS,
+  observedP95Ms: DATA_P95_OBSERVED_MS,
+  journeys: JOURNEYS.map((journey) => ({
+    host: journey.host,
+    weight: journey.weight,
+    requestCount: journey.requests.length,
+    pageCount: journey.pageCount
+  }))
+});
 
-const REQUESTS = MULTI ? [] : requestsOf(JOURNEY);
-const PAGE_COUNT = REQUESTS.filter((entry) => entry.kind === 'page').length;
-
-/** Enough virtual users for each step's rate, by the rule of `scenarios.js`. */
-function vusFor(rate) {
-  return vusForJourney(rate, REQUESTS.length, PAGE_COUNT);
-}
-
-let HOSTS = [];
-const scenarios = {};
 const thresholds = {
-  http_req_failed: [{ threshold: `rate<${ABORT_ERROR_RATE}`, abortOnFail: true, delayAbortEval: ABORT_DELAY }]
+  http_req_failed: [{ threshold: `rate<${ABORT_ERROR_RATE}`, abortOnFail: true, delayAbortEval: ABORT_DELAY }],
+  ...built.thresholds
 };
-STEPS.forEach((rate, index) => {
+STEPS.forEach((_rate, index) => {
   const step = index + 1;
-  if (!MULTI) {
-    scenarios[`step_${step}`] = {
-      executor: 'constant-arrival-rate',
-      rate,
-      timeUnit: '1m',
-      duration: `${STEP_SECONDS}s`,
-      startTime: `${index * STEP_SECONDS}s`,
-      gracefulStop: '10s',
-      tags: { step: String(step) },
-      ...vusFor(rate)
-    };
-    // k6 tags a dropped iteration with its scenario, not with the scenario's own tags.
-    thresholds[`dropped_iterations{scenario:step_${step}}`] = ['count<1'];
-  }
   thresholds[`http_req_duration{kind:page,step:${step}}`] = [`p(95)<${PAGE_P95_MS}`];
   if (RELAY) thresholds[`http_req_duration{kind:relay,step:${step}}`] = [`p(95)<${RELAY_P95_MS}`];
   thresholds[`http_req_failed{step:${step}}`] = [`rate<${STEP_ERROR_RATE}`];
   thresholds[`http_req_duration{kind:data,step:${step}}`] = [`p(95)<${DATA_P95_OBSERVED_MS}`];
 });
-if (MULTI) {
-  const built = multiJourneyScenarios({
-    steps: STEPS,
-    stepSeconds: STEP_SECONDS,
-    observedP95Ms: DATA_P95_OBSERVED_MS,
-    journeys: JOURNEYS.map((journey) => ({
-      host: journey.host,
-      weight: journey.weight,
-      requestCount: journey.requests.length,
-      pageCount: journey.pageCount
-    }))
-  });
-  Object.assign(scenarios, built.scenarios);
-  Object.assign(thresholds, built.thresholds);
-  HOSTS = built.hosts;
-}
 
 export const options = {
   discardResponseBodies: true,
   // A single client reaches few of the edge's addresses; a random pick per lookup spreads the requests over them.
   dns: { ttl: '1m', select: 'random', policy: 'preferIPv4' },
-  scenarios,
+  scenarios: built.scenarios,
   thresholds
 };
 
@@ -184,7 +145,7 @@ function visitId() {
   return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
 }
 
-function relayBody(id, journey = JOURNEY) {
+function relayBody(id, journey) {
   return JSON.stringify({
     routeId: journey.routeId,
     locale: journey.locale,
@@ -206,7 +167,7 @@ function send(entry) {
   }
 }
 
-/** One journey of a run of several journeys: its requests, and its relay posts to its own base. */
+/** One iteration of a journey: its requests, and its relay posts to its own base. */
 function walk(entry) {
   const id = visitId();
   for (const request of entry.requests) {
@@ -221,17 +182,7 @@ function walk(entry) {
 }
 
 export default function () {
-  if (MULTI) return walk(JOURNEYS[Number(__ENV.JOURNEY_INDEX)]);
-  const id = visitId();
-  for (const entry of REQUESTS) {
-    send(entry);
-    if (RELAY && entry.kind === 'page') {
-      http.post(`${BASE_URL}${RELAY_PATH}`, relayBody(id), {
-        headers: { 'Content-Type': 'application/json', 'Sec-Fetch-Site': 'same-origin' },
-        tags: { kind: 'relay' }
-      });
-    }
-  }
+  walk(JOURNEYS[Number(__ENV.JOURNEY_INDEX)]);
 }
 
 export function handleSummary(data) {
@@ -242,7 +193,7 @@ export function handleSummary(data) {
       steps: STEPS,
       step_seconds: STEP_SECONDS,
       relay: RELAY,
-      ...(MULTI ? { hosts: HOSTS } : {})
+      ...(JOURNEYS.length > 1 ? { hosts: built.hosts } : {})
     }
   };
   return { '/out/summary.json': JSON.stringify(summary, null, 2) };

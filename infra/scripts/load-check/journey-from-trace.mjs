@@ -26,7 +26,7 @@
  * Exit codes: 0 when the journey was written; 1 when the trace yields no request (`journey_requests=0`) or an RPC body could not be read (`journey_bodies_missing=<n>`); 2 on a usage error.
  */
 
-import { readFileSync } from 'node:fs';
+import { readFileSync, realpathSync } from 'node:fs';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { REFUSED_PATHS } from './journey.js';
@@ -182,5 +182,5 @@ function main(args) {
   process.stdout.write(`${JSON.stringify(output, null, 2)}\n`);
 }
 
-if (process.argv[1] !== undefined && import.meta.url === pathToFileURL(process.argv[1]).href)
+if (process.argv[1] !== undefined && import.meta.url === pathToFileURL(realpathSync(process.argv[1])).href)
   main(process.argv.slice(2));

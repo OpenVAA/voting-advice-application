@@ -8,12 +8,17 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterEach, describe, expect, it } from 'vitest';
 import { tenantZoneFindings } from './tenantZone';
+import type { TenantZoneFinding } from './tenantZone';
 
 const INFRA = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 
 const KEY = 'demo';
 const DOMAIN = 'vaa.example.org';
 const ZONE = 'tenants.vaa.example.org';
+
+const MAP_FILE = 'bootstrap/deployments.auto.tfvars.json';
+const AWS_FILE = `envs/${KEY}/aws/terraform.tfvars`;
+const SUPABASE_FILE = `envs/${KEY}/supabase/terraform.tfvars`;
 
 /** What one fixture tree says of its one deployment. `undefined` leaves a value, or a root, out. */
 interface FixtureTree {
@@ -76,6 +81,11 @@ function kinds(tree: FixtureTree): Array<string> {
   return tenantZoneFindings(infraTree(tree)).map((finding) => finding.kind);
 }
 
+/** Checks that a finding's message names the deployment and each given text. */
+function expectMessage({ message }: TenantZoneFinding, ...texts: Array<string>): void {
+  for (const text of [KEY, ...texts]) expect(message).toContain(text);
+}
+
 describe('a deployment whose three values agree', () => {
   it('has no finding when none of the three is set', () => {
     expect(tenantZoneFindings(infraTree({}))).toEqual([]);
@@ -95,9 +105,8 @@ describe('the two roots', () => {
     const findings = tenantZoneFindings(infraTree({ entryZone: ZONE, awsZone: ZONE }));
 
     expect(findings).toHaveLength(1);
-    expect(findings[0]).toMatchObject({ deployment: KEY, kind: 'roots-disagree', values: [ZONE, null] });
-    expect(findings[0].files).toEqual([`envs/${KEY}/aws/terraform.tfvars`, `envs/${KEY}/supabase/terraform.tfvars`]);
-    expect(findings[0].message).toContain(KEY);
+    expect(findings[0].kind).toBe('roots-disagree');
+    expectMessage(findings[0], AWS_FILE, SUPABASE_FILE, ZONE, 'unset');
   });
 
   it('disagree when they name different zones', () => {
@@ -105,14 +114,16 @@ describe('the two roots', () => {
     const findings = tenantZoneFindings(infraTree({ entryZone: ZONE, awsZone: ZONE, supabaseZone: other }));
 
     expect(findings).toHaveLength(1);
-    expect(findings[0]).toMatchObject({ deployment: KEY, kind: 'roots-disagree', values: [ZONE, other] });
+    expect(findings[0].kind).toBe('roots-disagree');
+    expectMessage(findings[0], ZONE, other);
   });
 
   it('disagree when the Supabase root is set and the AWS root is not', () => {
     const findings = tenantZoneFindings(infraTree({ entryZone: ZONE, supabaseZone: ZONE }));
 
     expect(findings).toHaveLength(1);
-    expect(findings[0]).toMatchObject({ deployment: KEY, kind: 'roots-disagree', values: [null, ZONE] });
+    expect(findings[0].kind).toBe('roots-disagree');
+    expectMessage(findings[0], 'unset', ZONE);
   });
 });
 
@@ -121,9 +132,8 @@ describe('the map entry', () => {
     const findings = tenantZoneFindings(infraTree({ awsZone: ZONE, supabaseZone: ZONE }));
 
     expect(findings).toHaveLength(1);
-    expect(findings[0]).toMatchObject({ deployment: KEY, kind: 'entry-lacks-zone', values: [null, ZONE] });
-    expect(findings[0].files).toEqual(['bootstrap/deployments.auto.tfvars.json', `envs/${KEY}/aws/terraform.tfvars`]);
-    expect(findings[0].message).toContain('deploy role');
+    expect(findings[0].kind).toBe('entry-lacks-zone');
+    expectMessage(findings[0], MAP_FILE, AWS_FILE, 'unset', ZONE, 'deploy role');
   });
 
   it('disagrees when it names another zone than the roots', () => {
@@ -131,7 +141,8 @@ describe('the map entry', () => {
     const findings = tenantZoneFindings(infraTree({ entryZone: other, awsZone: ZONE, supabaseZone: ZONE }));
 
     expect(findings).toHaveLength(1);
-    expect(findings[0]).toMatchObject({ deployment: KEY, kind: 'entry-disagrees', values: [other, ZONE] });
+    expect(findings[0].kind).toBe('entry-disagrees');
+    expectMessage(findings[0], other, ZONE);
   });
 });
 
@@ -144,12 +155,7 @@ describe('a zone outside the deployment domain', () => {
     const findings = tenantZoneFindings(infraTree({ entryZone: zone, awsZone: zone, supabaseZone: zone }));
 
     expect(findings.map((finding) => finding.kind)).toEqual(['outside-domain', 'outside-domain', 'outside-domain']);
-    expect(findings.map((finding) => finding.files)).toEqual([
-      ['bootstrap/deployments.auto.tfvars.json'],
-      [`envs/${KEY}/aws/terraform.tfvars`],
-      [`envs/${KEY}/supabase/terraform.tfvars`]
-    ]);
-    for (const finding of findings) expect(finding).toMatchObject({ deployment: KEY, values: [zone, DOMAIN] });
+    [MAP_FILE, AWS_FILE, SUPABASE_FILE].forEach((file, index) => expectMessage(findings[index], file, zone, DOMAIN));
   });
 
   it('is a finding when only the map entry is set', () => {
@@ -169,11 +175,8 @@ describe("the Supabase root's public origin", () => {
     );
 
     expect(findings).toHaveLength(1);
-    expect(findings[0]).toMatchObject({
-      deployment: KEY,
-      kind: 'origin-not-domain',
-      values: ['https://app.example.org', DOMAIN]
-    });
+    expect(findings[0].kind).toBe('origin-not-domain');
+    expectMessage(findings[0], 'https://app.example.org', DOMAIN);
   });
 });
 

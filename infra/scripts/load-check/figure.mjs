@@ -25,7 +25,7 @@
  *   storage_bytes_per_journey=<n, or none>
  *   ```
  *
- * A summary of a run of several journeys, the multi-project scenario, holds `load_check.hosts`, each host with its rate per step. Its lines above are read over every journey's requests, a step's dropped count being the sum over that step's scenarios, `dropped_iterations{scenario:step_<i>_journey_<n>}`, and after them it prints one line per host, in the order of `load_check.hosts`, and step:
+ * A summary of a run of several journeys, the multi-project scenario, holds `load_check.hosts`, each host with its rate per step. Its lines above are read over every journey's requests, and after them it prints one line per host, in the order of `load_check.hosts`, and step:
  *
  *   ```text
  *   host=<host> step=<i> rate_per_min=<r> page_p95_ms=<x> error_rate=<e>
@@ -41,10 +41,10 @@
  *   metrics["http_req_duration{kind:page,step:<i>}"].values["p(95)"]
  *   metrics["http_req_duration{kind:relay,step:<i>}"].values["p(95)"]
  *   metrics["http_req_failed{step:<i>}"].values.rate
- *   metrics["dropped_iterations{scenario:step_<i>}"].values.count
+ *   metrics["dropped_iterations{scenario:step_<i>_journey_<n>}"].values.count
  *   ```
  *
- * and the step rates from `load_check.steps`, which must rise strictly.
+ * the dropped count being the sum over the step's scenarios, one per journey, or that of a scenario named `step_<i>` alone, and the step rates from `load_check.steps`, which must rise strictly.
  *
  * A candidate summary prints one line per step:
  *
@@ -69,7 +69,7 @@
  * Exit codes: 0 when the lines were printed; 1 when the summary is unreadable, is of no known kind, holds no step or holds steps that do not rise strictly; 2 on a usage error.
  */
 
-import { readFileSync } from 'node:fs';
+import { readFileSync, realpathSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 import {
   PAGE_P95_MS,
@@ -145,7 +145,7 @@ export function computeFigure(summary) {
 }
 
 /**
- * The journeys a step dropped: the count of its one scenario, `step_<i>`, or the sum over its scenarios of a run of several journeys, `step_<i>_journey_<n>`.
+ * The journeys a step dropped: the sum over its scenarios, one per journey, `step_<i>_journey_<n>`. A recorded summary may name a step's one scenario `step_<i>`, which is read too.
  *
  * @param {Record<string, unknown>} metrics - The summary's `metrics`.
  * @param {number} step - The step, from 1.
@@ -365,5 +365,5 @@ function main(args) {
   process.stdout.write(`${lines.join('\n')}\n`);
 }
 
-if (process.argv[1] !== undefined && import.meta.url === pathToFileURL(process.argv[1]).href)
+if (process.argv[1] !== undefined && import.meta.url === pathToFileURL(realpathSync(process.argv[1])).href)
   main(process.argv.slice(2));

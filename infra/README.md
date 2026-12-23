@@ -796,7 +796,7 @@ things:
 - one statement for the function `<name_prefix>-<key>-viewer-host`: its create, change, publish,
   read and delete calls.
 
-An entry without the field renders the same policies as before. **The bootstrap root is applied,
+An entry without the field renders policies with none of these grants. **The bootstrap root is applied,
 by hand, before the deployment's AWS root sets the input.** In the other order the pipeline's
 apply is denied part-way, after it has changed other resources. The bootstrap plan of this change
 updates the deploy role's edge and DNS policies in place and deletes or replaces nothing, which
