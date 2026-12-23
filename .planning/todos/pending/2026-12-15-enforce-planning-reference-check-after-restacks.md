@@ -25,6 +25,9 @@ triage:
   worked_on_elsewhere: "none"
   re_check_trigger: "feat/voter-production-readiness (v2.20), feat/admin-content-editing (v2.21) and feat/multi-tenant-foundations have restacked onto phase 255 and swept their own references, each shown by `yarn report:planning-refs` at 0 findings on its tip"
   note: "Report-only today so the parallel branches are not reddened over inherited references"
+audit_acknowledged:
+  milestone: v2.23
+  at: 2026-12-23
 ---
 
 # Make rule 3 enforcing

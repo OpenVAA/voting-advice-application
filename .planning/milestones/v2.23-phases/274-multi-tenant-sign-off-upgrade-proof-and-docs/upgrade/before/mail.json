@@ -1,0 +1,11 @@
+{
+  "from_name": "",
+  "link_origin": "http://localhost:5173",
+  "link_params": "token_hash,type,next",
+  "link_path": "/en/auth/confirm",
+  "messages": 1,
+  "reply_to_domain": "",
+  "reply_to_present": false,
+  "request_status": "200",
+  "to_sha256": "01d60b2c99a8de371a6f241e534934fe1d0d7ad883a7b6a669ed0c10f1cc909c"
+}

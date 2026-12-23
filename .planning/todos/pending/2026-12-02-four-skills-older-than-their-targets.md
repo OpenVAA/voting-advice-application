@@ -25,6 +25,9 @@ triage:
   possibly_stale: no
   worked_on_elsewhere: "none"
   note: "audit-skill-drift.sh exits 1; review the four skills against the listed commits"
+audit_acknowledged:
+  milestone: v2.23
+  at: 2026-12-23
 ---
 
 ## Problem

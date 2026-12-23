@@ -21,6 +21,9 @@ triage:
   possibly_stale: maybe
   worked_on_elsewhere: "none"
   note: "Closes on its own with the next main.yaml run and the next deploy/staging push; nothing to build"
+audit_acknowledged:
+  milestone: v2.23
+  at: 2026-12-23
 ---
 
 ## Problem

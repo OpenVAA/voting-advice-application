@@ -103,8 +103,9 @@ Conventions:
   title and the `ingress`) keeps a reading width. The Admin shell (`apps/frontend/src/routes/admin/+layout.svelte`) fills
   the window. The entry pages (login, forgot-password, password-reset, email-sent) are not on it.
 - **One list of the Admin features.** The navigation menu (`AdminNav.svelte`) and the landing page
-  render `ADMIN_FEATURE_PAGES` from `apps/frontend/src/lib/admin/features.ts` (route, title key, icon); a
-  new Admin page is added there once.
+  render `ADMIN_FEATURE_PAGES` from `apps/frontend/src/lib/admin/features.ts` (route, title key, icon,
+  optional `feature`) through `getOfferedFeaturePages(page.data.disabledFeatures)`; a new Admin page is
+  added there once, with the feature keyword it needs, if any.
 - **A form or section whose save may be off-screen ends in `FormActions`,** as its last child, with no
   `overflow` ancestor between it and the viewport, or the sticky row cannot stick.
 - **Where messages go.** A form's save outcome, its error summary and its refusals sit in the

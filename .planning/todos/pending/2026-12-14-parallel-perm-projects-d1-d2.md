@@ -25,6 +25,9 @@ triage:
   re_check_trigger: "the multi-tenant milestone on feat/multi-tenant-foundations (phases 260-267) has completed"
   worked_on_elsewhere: "feat/multi-tenant-foundations decides how projects are created and isolated"
   note: "Deferred by the operator on 2026-12-14 (phase 254 CONTEXT D-04): evaluate after the multi-tenant milestone completes, not before"
+audit_acknowledged:
+  milestone: v2.23
+  at: 2026-12-23
 ---
 
 ## Where this comes from

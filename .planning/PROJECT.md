@@ -14,7 +14,7 @@ A reliable, well-tested VAA framework that developers can confidently extend, cu
 
 **Delivered:** An admin edits a project's questions and categories in the Admin App (list with filters and answer counts, create, edit every question type in every locale, reorder by keyboard and drag, publish with readiness refusals, delete with stated consequences) and moves them in and out as JSON, CSV or XLSX keyed by external ids, through a browser-built preview and one all-or-nothing commit. Questions and categories carry a `draft` flag that hides them from voters, candidates and organization editors on every read path. The Admin App's pages share one accessible kit (no external library), scanned by axe in light and dark.
 
-**Owed:** native translation review of the new Admin strings (deferred by the operator); the kit under v2.20 branding (UAT 6, after v2.20 merges); 246 review WR-06. At merge, the operator decides the order against v2.22 (PR #960), keeps v2.20's Branding NavItem in `AdminNav.svelte`, decides which `Layout.svelte` wins at the v2.20 merge, and sequences multi-tenant-foundations (migration collision 00038, 00039, pgTAP 84).
+**Owed:** native translation review of the new Admin strings (deferred by the operator); the kit under v2.20 branding (UAT 6, after v2.20 merges); 246 review WR-06. At merge, the operator decides the order against v2.23 (PR #960), keeps v2.20's Branding NavItem in `AdminNav.svelte`, decides which `Layout.svelte` wins at the v2.20 merge, and sequences multi-tenant-foundations (v2.21 is squashed into its base. The open collision is with v2.20: its `00033_public_branding`, `00034_account_mail_branding` and `00035_public_posters` share numbers with the base's `00033`–`00035`, and both lines re-issue `get_public_app_settings` and `account_access_mail_settings` and change pgTAP 38 and 63; whichever lands second renumbers and merges).
 
 ## Last Shipped (workstream `test-speed-debt`): v2.22.2 Operator Rulings Follow-ups
 
@@ -47,6 +47,31 @@ A reliable, well-tested VAA framework that developers can confidently extend, cu
 **Delivered:** A question can ask for a ranking of its choices (`QUESTION_TYPE.PreferenceOrder`, GitHub issue #98). Candidates answer it in the Contestant App, voters answer it in the question flow, it counts in matching when it is an opinion question (pairwise subdimensions: normalised Kendall tau for complete rankings, penalty-½ for partial ones, no change to the matching package's distance, space or weights), parties without their own ranking are matched on a Borda count of their candidates', and voters see a candidate's ranking and its comparison with their own on the entity's page. One accessible `RankingInput`, on an `OrderedSelection` class shared with the ordered multiple-choice input, serves both apps; the database validates ranking questions and answers; the demo template and the base E2E dataset carry ranking questions.
 
 **Known deferred item:** INPUT-05's VoiceOver (macOS, iOS) and touch walk is deferred to the pending todo `.planning/todos/pending/2026-12-11-automate-the-ranking-question-voiceover-and-touch-walk.md`, which automates it; its axe and seven-locale halves are met. INPUT-05 stays unchecked.
+
+## Last Shipped (workstream `multi-tenant`): v2.23 Multi-Tenant Foundations
+
+**Status:** ✅ SHIPPED 2026-12-23 with Known Gaps. 17 phases (260-275, 270.1 inserted), 131 plans, 54/59 requirements; audit `tech_debt`. Archives: `.planning/milestones/v2.23-ROADMAP.md`, `v2.23-REQUIREMENTS.md`, `v2.23-MILESTONE-AUDIT.md`, `v2.23-phases/`. Branch `feat/multi-tenant-foundations` (PR #960); not merged, no tag.
+
+**Owed:** STATIC-04/05 (after v2.20's BRAND-01/02), the hosted applies of INFRA-01 to 03, the hosted checks and a native review of the support texts (`.planning/MILESTONES.md`, v2.23 § Known Gaps).
+
+**Goal:** This repository can run one deployment that serves many projects at once on `*.<tenant zone>` subdomains. The project is resolved per request; settings and locales are per project; the authority and lifecycle RPCs exist; the infrastructure covers wildcard subdomains and auth callbacks; and documented seams let the private `OpenVAA/vaa-saas` repository build every multi-project UI downstream.
+
+**Branch and base:** `feat/multi-tenant-foundations`, cut from `feat/admin-content-editing` (`ee1234fa1`) with the audit commits. It follows v2.21 (phases 240–248) and runs beside v2.20 (217–229). Phases 260 and up are reserved for this workstream.
+
+**Target features:**
+- Two project-resolution modes: `single` (the default; unchanged behaviour) and `host` (project from the request host through `project_domains`)
+- Edge Functions, mailed links and the mail sender per project
+- Data model: `project_domains`, a create-project RPC, a project lifecycle, the bootstrap split, per-project locale subsets
+- Authority RPCs (database and adapter only): projects I reach, a project's people, revoke, a cross-project pending-task page, wider auditing
+- Per-project configuration (a CONFIG-01 audit, then the move, consent modes included) and StaticSettings pruned to five keys
+- Analytics events stamped with project and host
+- Terraform for a wildcard tenant zone, host forwarding, a wildcard auth redirect entry and one central bank-ID callback
+- Upstream/downstream contract and seams, proven by an in-repo downstream fixture
+- An audit of global contestant users across projects (IDP-01), with no implementation
+
+**Constraints:** no multi-project UI ships upstream; single-project deployments upgrade with no changes; XC-4, SRV-1 and XC-56 (`akita-ship-wip`) are prerequisites, not redone here. `deploy-nuortenvaalikone` is not a model for this milestone; it may pin its upstream at v2.21.
+
+**Sources:** `.planning/research/multi-tenant/AUDIT.md`; requirements and roadmap in `.planning/milestones/v2.23-REQUIREMENTS.md` and `v2.23-ROADMAP.md`.
 
 ## Current Milestone (workstream `contestant-production`): v2.18 Contestant App — Production Readiness for Nuorten vaalikone 2027
 

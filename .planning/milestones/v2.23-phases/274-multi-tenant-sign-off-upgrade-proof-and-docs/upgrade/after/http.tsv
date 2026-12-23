@@ -1,0 +1,13 @@
+path	host	status	location	data_project_id	lang	data_default_locale	data_locales	title	mailto	contact_support	support_form
+/	origin	200		92c0f83b-03a3-461d-8476-ac2d56bc39ab	en	en	en,fi,sv	Election Compass – Election Compass	1	0	0
+/elections	origin	307	/constituencies?electionId=5feb7de4-534e-4f22-b080-5606203958b4						0	0	0
+/about	origin	200		92c0f83b-03a3-461d-8476-ac2d56bc39ab	en	en	en,fi,sv	How Does This App Work? – Election Compass	1	0	0
+/info	origin	200		92c0f83b-03a3-461d-8476-ac2d56bc39ab	en	en	en,fi,sv	Information About the Elections – Election Compass	1	0	0
+/privacy	origin	200		92c0f83b-03a3-461d-8476-ac2d56bc39ab	en	en	en,fi,sv	Privacy – Election Compass	1	0	0
+/contestant/login	origin	200		92c0f83b-03a3-461d-8476-ac2d56bc39ab	en	en	en,fi,sv	Candidate and party app – Election Compass	1	1	0
+/contestant/help	origin	200		92c0f83b-03a3-461d-8476-ac2d56bc39ab	en	en	en,fi,sv	Support – Election Compass	1	0	1
+/admin/login	origin	200		92c0f83b-03a3-461d-8476-ac2d56bc39ab	en	en	en,fi,sv	Admin Login – Election Compass	1	1	0
+/api/health	origin	200							0	0	0
+/en/	origin	308	../en						0	0	0
+/fi/	origin	308	../fi						0	0	0
+/	anything.localhost	200		92c0f83b-03a3-461d-8476-ac2d56bc39ab	en	en	en,fi,sv	Election Compass – Election Compass	1	0	0

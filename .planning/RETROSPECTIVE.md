@@ -806,6 +806,35 @@ A ranking (preference-order) question type through every layer: `PreferenceOrder
 
 ---
 
+## Milestone: v2.23 — Multi-Tenant Foundations
+
+**Shipped:** 2026-12-23 (workstream `multi-tenant`, with Known Gaps)
+**Phases:** 17 (260-275, 270.1 inserted) | **Plans:** 131 | **Commits:** 611 to the final code | **Gate:** CI run 51303701576, 12 of 12 jobs, 1199/1199
+
+### What Was Built
+One deployment that serves many projects on their own subdomains, with settings, languages, mail and analytics per project; support tickets; a documented contract for downstream additions; and sign-in flows that cross hosts.
+
+### What Worked
+- **The milestone audit read the flows between phases.** Every phase had passed its own verification, yet two host-mode flows were broken where phases met: links between the Admin App and the Contestant App, and an invited administrator's first sign-in.
+- **Planted leaks.** The isolation proof was seen failing against each kind of leak before its green run counted.
+- **One checkbox document per decision round** let whole phases run without interruption.
+
+### What Was Inefficient
+- **A handed-over point was lost.** Phase 265 passed the claim on the central host to Phase 270, which kept the old behaviour and dropped the pointer. It surfaced only in the audit.
+- **Host-mode E2E ran by hand until the close**, so no automatic check covered the mode the milestone was about.
+- **A known test race had been fixed in one place only.** The wait for the navigation's focus reset existed for the number slider, but the ranking steps lacked it, and the final CI run failed on that.
+
+### Patterns Established
+- Opt-in E2E projects that need host mode run in CI's `e2e-opt-in` job.
+- A race is reproduced by forcing its exact order before the fix counts as proven.
+
+### Key Lessons
+1. Give each hand-over between phases an entry the receiving phase must close.
+2. Trace each user flow end to end in every deployment mode before the sign-off phase.
+3. When a timing defect in a test is fixed, look for the same pattern in the rest of the suite.
+
+---
+
 ## Cross-Milestone Trends
 
 *Note: Parallel branch milestones (sb-v2.0, sb-v3.0) are documented above but not included in cumulative quality metrics — those milestones will be re-executed on this branch during v2.0 integration.*
@@ -826,6 +855,7 @@ A ranking (preference-order) question type through every layer: `PreferenceOrder
 | v2.11     | ~135    | 7      | 22    | ~12min   | Spikes-as-research migration — strict 4-wave rune chain + atomic ~278-site codemod + View Transitions; all live gates deferred to a terminal green-gate phase (concentrated regression discovery) |
 | v2.18     | ~1460   | 16     | 124   | —        | Workstream milestone in five parallel waves; targeted E2E per plan, one full run per phase; operator sittings as checked scripts |
 | v2.19     | 178     | 6      | 17    | ~85min   | Workstream milestone — one new question type through every layer in four waves; spikes and research settled UI and math before planning |
+| v2.23     | 611     | 17     | 131   | —        | Workstream milestone in four waves, plus a phase that closed the audit's gaps; the closing full run made in CI |
 
 ### Cumulative Quality
 
@@ -842,6 +872,7 @@ A ranking (preference-order) question type through every layer: `PreferenceOrder
 | v2.7      | 8/8         | 100%     | 9     | 3 (alliance card render UI; 95 pre-existing frontend lint errors per Option C; @openvaa/supabase lint-script bug) |
 | v2.18     | 39/41       | 95%      | 124   | 2 waived (I18N-10, A11Y-13) + A11Y-08 C.16-C.19 to v2.19; 285 artifacts acknowledged |
 | v2.19     | 24/25       | 96%      | 17    | 1 (INPUT-05 VoiceOver/touch walk, operator-deferred to an automation todo) |
+| v2.23     | 54/59       | 92%      | 131   | 5 (STATIC-04/05, INFRA-01 to 03) |
 
 ### Top Lessons (Verified Across Milestones)
 

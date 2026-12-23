@@ -60,6 +60,7 @@ _Apply when changes touch `apps/frontend/src/lib/api/adapters/supabase/`._
 - [ ] Adapter classes use the supabaseAdapterMixin with `init({ fetch })` for SSR compatibility.
 - [ ] Row mapping uses COLUMN_MAP/PROPERTY_MAP from `@openvaa/supabase-types` for snake_case to camelCase conversion.
 - [ ] Auth operations use `safeGetSession()` (not `getSession()`) for route guards.
+- [ ] Frontend code reads the project from the request (`event.locals.projectId`, `page.data.projectId` or the data adapter's `projectId`), never from `PUBLIC_PROJECT_ID`. This includes a computed variable name, which `yarn assert:project-id-reads` cannot see.
 
 ### Edge Functions
 

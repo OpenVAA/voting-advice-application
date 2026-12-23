@@ -25,6 +25,9 @@ triage:
   possibly_stale: no
   worked_on_elsewhere: "none"
   note: "Finished one-off sitting scripts; only matters if one is re-run"
+audit_acknowledged:
+  milestone: v2.23
+  at: 2026-12-23
 ---
 
 ## Problem

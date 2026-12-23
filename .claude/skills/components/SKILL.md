@@ -24,6 +24,16 @@ Three component libraries, all Svelte 5 with `runes: true` forced in
 The split is a dependency rule, not a filing convention: a base component that reaches for a
 `DataRoot` belongs in `dynamic-components`.
 
+Two dynamic components show the served project, not the deployment:
+
+- **`AppLogo`** (`dynamic-components/appLogo`) shows the project's stored app-customization
+  `publisherLogo` (its dark file on a dark background when it has one), else the bundled OpenVAA logo.
+  The logo is a per-project setting: `instance/staticSettings.json` may not set `publisherLogo`, and
+  the build refuses one that does.
+- **`LanguageSelection`** (`dynamic-components/navigation/languages`), the language switcher, offers
+  only the project's locales, the app context's `locales` (`getProjectLocales()` taken at context
+  init), each linked with `localizeHref`, and is not shown when the project offers one locale.
+
 ## Conventions
 
 1. **Runes only. NEVER `export let`, NEVER `$$Props`, NEVER `<slot>`.** Props are a single
@@ -142,6 +152,11 @@ The split is a dependency rule, not a filing convention: a base component that r
      selects one per election): a checkbox `<fieldset>` per constituency group, `selected` as
      `Record<electionId, Array<constituencyId>>` kept per election even where two elections share a
      constituency, and with `useSingleGroup` one list whose selection applies to every election.
+   - **A long free text with a limit is `CountedTextarea`**
+     (`apps/frontend/src/lib/components/input`): a visible label, a `maxlength` and a counter of the
+     characters left that describes the field. Its bindable `value` follows every keystroke, unlike
+     that of `Input`'s `textarea` kind, which reports on commit or after a pause; `element` binds the
+     textarea. The support form's message and the feedback form's description use it.
    - **A button disabled for something the user can fix says why and stays reachable.** A natively
      `disabled` button leaves the Tab order, so its reason is never heard. Pass `Button` a
      `disabledReasonId` naming the visible sentence that says why, beside the button: while
@@ -172,6 +187,14 @@ The split is a dependency rule, not a filing convention: a base component that r
    constant, and never a literal `'en'`; code outside the frontend reads it with
    `defaultLocaleCode(staticSettings.supportedLocales)` from `@openvaa/app-shared`. See
    `.agents/code-review-checklist.md`.
+   - **The offered locales are the project's, not the pool.** Each project offers a subset of
+     `staticSettings.supportedLocales`. A list of locales a component shows, validates or loops over
+     is `getProjectLocales()` (test one with `isProjectLocale()`), both from `#lib/i18n/index.ts`, or
+     the `locales` of the i18n/app context, which is that list taken once at context init: a plain
+     array, safe to destructure. A localized href is built with `localizeHref` from
+     `#lib/i18n/routing.ts` (or `buildRoute`/`getRoute`), never with Paraglide's URL functions, which
+     answer against the compile-time base locale; `apps/frontend/src/lib/i18n/routingImports.test.ts` fails on an
+     import of them.
 
 ## Context reactivity — read this before wiring any data into a component
 
@@ -259,6 +282,54 @@ App, so neither app grows a second copy:
   picks a nomination's newest parent notice, and `parentNoticeSentence` its message key and values
   for the nominations page's card.
 
+## Support and feedback forms
+
+Three components and one context handle make up the support path; reuse them rather than writing a
+second form or a `mailto:` link:
+
+- **`SupportForm`** (`#lib/dynamic-components/support`): the one support form. It files a ticket
+  through `createSupportWriter(...).fileTicket` (`file_support_ticket`) with the category, the
+  message (a `CountedTextarea` of 4,000 characters), an optional reply address (prefilled from
+  the opener or the page data's signed-in user), a honeypot and the fill time, and lists under "Details sent with
+  your message" exactly the context it sends (`collectSupportContext`, `apps/frontend/src/lib/support/collectContext.ts`:
+  the closed vocabulary, never a URL). Its `SupportFormState` goes `default` -> `sending` (announced in a hidden
+  status region that takes focus, the text fields read-only) -> `sent` (the reference, in a focused status
+  region) | `error` (an alert that takes focus, the message kept editable, Retry and `SendFallback`; it
+  sends the `support_error` event with the reason, while a filed request sends none). A retry keeps
+  the draft's client token while the request is unchanged and takes a new one once it is edited. The draft
+  lives in `sessionStorage` under `openvaa:support-draft:<projectId>` until filed; it keeps no prefilled
+  reply address, and the fill time counts from when it was begun. Its project is `page.data.projectId`,
+  or `<body data-project-id>` when the page's data does not say; with `null` there or neither (the
+  Admin App's login on the central host in host mode) it says it cannot file and shows the email fallback at once without taking focus. Its contact is
+  the app settings' `admin.email`, else the static settings' `admin.email` <!-- skill-link-allow: admin.email -->, so it works on the error page and
+  when the app's data failed. `variant="inline"` (no Close, no heading of its own) is used on
+  `+error.svelte` (inside a closed disclosure, mounted when opened) and the Contestant App's Help page.
+  Props: `entity`, `replyEmail`, `failure`, `errorStatus`, `onClose`, `variant`.
+- **`SupportModal`** (same directory): the dialog the root layout mounts once, outside its error,
+  loading and maintenance branches. On mount it registers its opener on the app context and withdraws
+  it on unmount; each opening mounts a fresh form.
+- **`openSupportModal`** on the app context (and the voter, contestant and admin contexts that inherit it):
+  a writable rune handle, called `ctx.openSupportModal.current?.(input)` with a `SupportOpenInput`
+  (`apps/frontend/src/lib/support/supportOpenInput.ts`: `failure`, `errorStatus`, `entity`, `replyEmail`). It is a stable
+  reference. `supportEntityOf(type, id)` in the same file turns route params or a query into the
+  entity shape (served type and canonical uuid, else none); in the Contestant App the entity comes
+  from the route's `entityType`/`entityId` or the Help page's query, never
+  `contestantCtx.selectedEntity`.
+- **`SendFallback`** (`#lib/dynamic-components/sendFallback`): the shared error-state block of the
+  support and feedback forms: a focused alert (`message`), Copy, and a `mailto:` built by
+  `getEmailUrl` (`apps/frontend/src/lib/utils/email.ts`, which always returns `{ href, truncated }` within a
+  1,900-character budget, the message first, never the page address) to the published contact, with
+  a notice when the text was shortened. `textField` lets a caller keep its own editable field;
+  `focusOnMount` (default `true`) is off where the block shows with the page.
+
+**No entry point builds a `mailto:` link.** `ContactSupport`'s `'form'` action, in both button and
+sentence mode, opens the support form (`openSupportModal`) with its `failure`, the code of the screen it was opened from; a sentence's control is a
+`<button type="button" data-support-open>` inside the sanitised sentence, caught by an attachment on
+the paragraph. The sign-in, forgot-password, password-reset, email-sent, read-failure and
+identity-provider error screens and the Voter App's menu open the form the same way. The only
+`mailto:` links left in components are `SendFallback`'s and the feedback form's contact paragraph,
+both to the published contact (the app settings' `admin.email`), never an opted-in administrator's address.
+
 ## Admin kit
 
 The Admin App's own kit (`apps/frontend/src/lib/admin/components/`), what each kit component replaces,
@@ -271,6 +342,41 @@ the `admin-a11y-scan` project and the page, save-row and message-placement conve
 It also lists the question-management components (`apps/frontend/src/lib/admin/questions/components/`
 and `apps/frontend/src/lib/admin/questions/import/components/`) with the error-summary id-base convention and the import and
 export dialogs' `postAction` + `deserialize` pattern.
+
+## Downstream seams in the Admin App (phase 271)
+
+A downstream adds Admin pages, navigation entries and a project selection as files under its overlay
+(`instance/admin/`), never by editing upstream. <!-- skill-link-allow: instance/admin/ --> The contract is
+`apps/docs/src/routes/(content)/developers-guide/configuration/downstream-contract/+page.md`; the
+fixture that uses every file seam is `tests/downstream-fixture/instance/`. Three upstream places render them:
+
+- **`AdminNav`** (`apps/frontend/src/lib/dynamic-components/navigation/admin/AdminNav.svelte`) draws the
+  downstream entries and the `ProjectSelection` slot from `virtual:openvaa/admin-extension-nav` — the
+  only registry module it may import, <!-- skill-link-allow: virtual:openvaa/admin-extension-nav --> so no downstream page lands in the navigation's bundle. The
+  entries and the component are **module imports, not context values**: NEVER move them into a
+  context, and NEVER destructure them (or the `projectChoices` beside them) out of one. The project
+  list is `page.data.projectChoices`, which the protected layout's server load answers only when a
+  `ProjectSelection` is registered; read it through `$derived(page.data.…)`. An entry's label is an
+  `ext.` key, translated with `#lib/extension/translate.ts`'s `t` (the same function `$extension`
+  re-exports). Every link a downstream selection draws must carry `data-sveltekit-reload`.
+- **The dispatcher page**,
+  `apps/frontend/src/routes/admin/[[project=uuid]]/(protected)/ext/[extPage=extPage]/[...extRest]/+page.svelte`,
+  takes the page from `virtual:openvaa/admin-extension` (`pages`, <!-- skill-link-allow: virtual:openvaa/admin-extension --> a frozen null-prototype registry,
+  looked up with `Object.hasOwn`) and renders it with `data.ext`, `form` and `rest`. <!-- skill-link-allow: data.ext --> Its server module
+  reads `virtual:openvaa/admin-extension-server`. <!-- skill-link-allow: virtual:openvaa/admin-extension-server --> Nothing else imports the pages module.
+- **The two public modules** a downstream imports, `$extension`
+  (`apps/frontend/src/lib/extension/index.ts`) and `$extension-server`
+  (`apps/frontend/src/lib/server/extension/index.ts`), re-export only. Upstream code imports neither alias.
+
+**An upstream edit here is a contract change.** `$extension` re-exports the admin kit (`AdminPage`,
+`AdminTable`, `Pagination`, `StatusBanner`, `EmptyState`, `FormField`, `AdminDialog`, `ConfirmDialog`)
+and `Button`, `Input`, `Select`, `Icon`, `Loading`, each with its `*Props` type. Renaming, removing or
+retyping one of those exports or a member of its `*Props` — or of `AdminExtensionPageProps`,
+`ProjectSelectionProps`, `ProjectChoice`, `AdminNavEntry` — fails `yarn assert:downstream-contract`
+(in `lint:check`). Run `node scripts/assert-downstream-contract.mjs --print`, replace the contract
+page's marked block with it and describe the change in that page's prose, in the same commit. Vitest
+resolves the three virtual modules to the stubs under `apps/frontend/src/lib/testing/__mocks__/`
+(`admin-extension*.ts`); a new registry export needs its stub and `virtual.d.ts` entry too.
 
 ## The component listing — linked, never copied
 
@@ -330,9 +436,35 @@ Re-measured on this date: convention 1's 122 `$props()` files and 122 `*.type.ts
 narrows the `onNavigate` mock of `LogoutButton.svelte.test.ts` in the dynamic library to a callback with
 no argument. It is a test-only change: no component, convention or count in this skill moves.
 
+**Reviewed 2026-12-18** (support tickets). Added § Support and feedback forms for the new
+`SupportForm`, `SupportModal` and `SendFallback` and the app context's `openSupportModal`. The other
+components support touched (`ContactSupport`, `Feedback`, `FeedbackPopup`, `VoterNav`,
+`ForgotPasswordScreen`, `PasswordResetScreen`, `EmailSentPanel`, `ReadFailure`) changed behaviour,
+not their conventions; their entry points are listed in that section. Convention counts were not
+re-measured.
+
 **Reviewed 2026-12-17** (Admin UAT gap closure). Re-checked the Admin kit section and `admin-kit.md`
 against `apps/frontend/src/lib/admin/components/`: `AdminPage` and `FormActions` added to the kit
 list and table; `StatusBanner`'s `dismissible`, `dismissKey`, `onDismiss`, `focusAfterDismiss` and
 `messageId`; `AdminDialog`'s column layout and `boxClass`; the rules for `AdminPage`, the save row, where
 messages go and language names in the UI locale. The markup guard's seven exempt kit directories are
 unchanged. No count in this file or in `context-reactivity.md` moved.
+
+**Reviewed 2026-12-20** (downstream seams). Added § Downstream seams in the Admin App for the
+registry-fed entries and `ProjectSelection` slot in `AdminNav`, the `ext` dispatcher page and the two
+public modules `$extension` and `$extension-server`. No convention or count in this file or in
+`context-reactivity.md` moved.
+
+**Reviewed 2026-12-21** (multi-project sign-off). Checked against the tree:
+`dynamic-components/appLogo/AppLogo.svelte` reads `appCustomization.current.publisherLogo` and falls
+back to the bundled OpenVAA logo, and `resolveStaticSettings` refuses `publisherLogo` in the overlay;
+`dynamic-components/navigation/languages/LanguageSelection.svelte` loops over the app context's
+`locales`, which `contexts/i18n/i18nContext.ts` takes from `getProjectLocales()`. Added the two lines
+under § Library Purpose. Both are behaviour changes, not convention changes: no convention or count
+in this file or in `context-reactivity.md` moved, and convention counts were not re-measured.
+
+**Reviewed 2026-12-23** (support opener names). § Support and feedback forms follows the tree: the app
+context's handle is `openSupportModal`, `ContactSupport`'s action that opens the form is `'form'`, and
+`SupportOpenInput` and `supportEntityOf` are in `apps/frontend/src/lib/support/supportOpenInput.ts`.
+`SupportFormProps` is built on `SupportOpenInput`. No convention or count in this file or in
+`context-reactivity.md` moved.

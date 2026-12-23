@@ -26,6 +26,9 @@ triage:
   possibly_stale: no
   worked_on_elsewhere: "none"
   note: "INPUT-05 half deferred from Phase 216; automation of a screen-reader walk is partial at best"
+audit_acknowledged:
+  milestone: v2.23
+  at: 2026-12-23
 ---
 
 # Automate the ranking question's VoiceOver and touch walk

@@ -1,0 +1,13 @@
+diff --git a/apps/frontend/src/lib/server/i18n/projectLocales.ts b/apps/frontend/src/lib/server/i18n/projectLocales.ts
+index efc1c9d1f..02edb6bc9 100644
+--- a/apps/frontend/src/lib/server/i18n/projectLocales.ts
++++ b/apps/frontend/src/lib/server/i18n/projectLocales.ts
+@@ -81,7 +81,7 @@ export function createProjectLocalesSource({
+ 
+   return {
+     async resolve(reader) {
+-      const entry = entryOf(reader.projectId);
++      const entry = entryOf("");
+       if (entry.fetchedAt() === Number.NEGATIVE_INFINITY) await entry.firstRead(reader);
+       else if (now() - entry.fetchedAt() >= maxAgeMs) void entry.refresh(reader);
+       return entry.value() ?? fallbackLocales();

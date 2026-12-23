@@ -1,5 +1,41 @@
 # Milestones
 
+## v2.23 Multi-Tenant Foundations (Shipped: 2026-12-23)
+
+**Workstream:** `multi-tenant` (branch `feat/multi-tenant-foundations`, PR #960)
+**Phases completed:** 17 phases (260-275, 270.1 inserted), 131 plans; 264 and 269 close with the Known Gaps below
+**Requirements:** 54/59 satisfied; 5 open as Known Gaps
+**Milestone audit:** `tech_debt` — `.planning/milestones/v2.23-MILESTONE-AUDIT.md`. Its first pass found two broken host-mode flows, fixed in Phase 275
+**Milestone-close gate:** CI run 51303701576 on the tree of `7987581bf7` (without `.planning/`): 12 of 12 jobs, `e2e-tests` **1199/1199**, the consent-free run 7/7, the opt-in projects 51/51 (setup tests included). The run before it, 51289682939, was red on a test that pressed a key before the navigation's focus reset; fixed in the tests (`4b20025d73`)
+**Git range:** `6cbb848b95` (2026-12-13) → `7987581bf7` (2026-12-23), then planning records only; 611 commits on top of `akita-ship-wip` `1fe3f8ec2f` up to there, no merges; 876 files changed outside `.planning/` (+76,670 / −4,453)
+**Archives:** `.planning/milestones/v2.23-ROADMAP.md`, `v2.23-REQUIREMENTS.md`, `v2.23-MILESTONE-AUDIT.md`, `v2.23-phases/`. No git tag: the operator decides tags at merge
+
+**Delivered:** One deployment can serve many projects at once, each on its own subdomain. The project is resolved per request, and settings, languages, mail and analytics belong to the project. A deployment with one project behaves as before and upgrades from v2.21 with no setting change. The multi-project interface itself is built downstream, through documented seams.
+
+**Key accomplishments:**
+
+- **Audits (260, 261)** — every configuration input classified, and the question of contestant users shared by several projects answered, with no implementation.
+- **Data model and lifecycle (262)** — `project_domains`, one create-project RPC, a lifecycle status and a split bootstrap.
+- **Project per request (265, 263)** — `single` and `host` modes; analytics events stamped with project and host on the server.
+- **Authority (266)** — RPCs for the projects a user reaches, a project's people, revoking, a pending-task page across projects, and wider auditing.
+- **Per-project settings and languages (267, 268, 269)** — prioritised settings, the admin contact and a locale subset per project; `StaticSettings` pruned.
+- **Mail and Edge Functions (270)** — every served project from one deployment, with its own origin and sender.
+- **Support tickets (270.1)** — an in-app form whose tickets admins work like pending tasks, with notices to admins who opted in and erasure after 180 days.
+- **Downstream contract (271)** — Admin pages, navigation, messages and project selection added under `instance/` alone, guarded and proven by an in-repo fixture.
+- **Sign-in across hosts (272, 275)** — one central bank-ID callback, admin recovery on the central host, a first grant claimed there, and acting as a contestant across hosts.
+- **Proof (273, 274)** — two projects under concurrent requests with nothing crossing, seen failing against planted leaks; a local upgrade from v2.21.
+
+### Known Gaps
+
+- **STATIC-04, STATIC-05** (Phase 269): colours, font and logo per project wait for v2.20's BRAND-01/02 on this branch's base.
+- **INFRA-01, INFRA-02, INFRA-03** (Phase 264): the wildcard tenant zone is built and tested, and its hosted applies are pending (`264-HUMAN-UAT.md`).
+- **Hosted checks:** bank-ID sign-in through the central callback, the hosted smoke and the load run (`272-HUMAN-UAT.md` 1 to 3); the v2.21 upgrade on staging (`274-HUMAN-UAT.md` 1); the log queries (`270-VERIFICATION.md`); a support notice on a hosted deployment and in a real mail client (`270.1-VERIFICATION.md`).
+- **Translations:** no native speaker is recorded as having reviewed the Danish, Estonian, French, Luxembourgish or Swedish support texts.
+
+Known deferred items at close: 27 (the workstream's STATE.md § Deferred Items). Known limits of Phase 275, host mode only, are in the audit.
+
+---
+
 ## v2.21 Admin App — Component Harmonisation & Question Editing (Shipped: 2026-12-18)
 
 **Workstream:** `admin-content` (branch `feat/admin-content-editing`, draft PR #959)
