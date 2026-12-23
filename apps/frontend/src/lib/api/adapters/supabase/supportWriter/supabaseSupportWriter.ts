@@ -89,14 +89,10 @@ export class SupabaseSupportWriter extends supabaseAdapterMixin(UniversalAdapter
           p_client_token: input.clientToken,
           p_category: input.category,
           p_message: input.message,
-          // reason: the generator types every argument non-null, and NULL is how the function is told there is no reply address.
-          p_reply_email: (input.replyEmail ?? null) as string,
-          // reason: as above, NULL being how the function is told the ticket names no entity.
-          p_entity_type: (input.entity?.type ?? null) as EntityType,
-          // reason: as above.
-          p_entity_id: (input.entity?.id ?? null) as string,
-          // reason: as above, NULL outside the browser.
-          p_user_agent: userAgent() as string,
+          p_reply_email: input.replyEmail ?? null,
+          p_entity_type: input.entity?.type ?? null,
+          p_entity_id: input.entity?.id ?? null,
+          p_user_agent: userAgent(),
           p_context: context as Json,
           p_trap: input.trap,
           p_fill_ms: Math.round(input.fillMs)

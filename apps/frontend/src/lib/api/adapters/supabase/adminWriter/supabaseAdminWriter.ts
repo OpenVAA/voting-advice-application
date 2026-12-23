@@ -45,6 +45,7 @@ import {
 import { z } from 'zod';
 import { generateCategoryExternalId, generateQuestionExternalId } from '#lib/admin/questions/externalId.ts';
 import { UniversalAdapter } from '#lib/api/base/universalAdapter.ts';
+import { isPlaceholderAddress } from '#lib/contestant/utils/identityProviderAccount.ts';
 import { isPoolLocale } from '#lib/i18n/index.ts';
 import { constants } from '#lib/utils/constants.ts';
 import { SUPABASE_PAGE_SIZE } from '../pageSize';
@@ -56,10 +57,9 @@ import {
   uploadEntityImage as uploadEntityImageFile
 } from '../utils/entityImageUpload';
 import { mapRowToDb } from '../utils/mapRow';
-import { parseWithPartialPreserve, reportParseFailure } from '../utils/parseOutcome';
+import { parseWithPartialPreserve, reportAnswerMismatch, reportParseFailure } from '../utils/parseOutcome';
 import { isRefusal, REFUSAL_CODES } from '../utils/refusalCodes';
 import { parseStoredImage } from '../utils/storageUrl';
-import { readUserProjects } from '../utils/userProjects';
 import type {
   AdminCandidateRow,
   AdminOrganizationRow,
@@ -115,7 +115,6 @@ import type { SupabaseAdapterConfig } from '../supabaseAdapter.type';
 import type { EntityImageTable } from '../utils/entityImageUpload';
 import type { ParseSource } from '../utils/parseOutcome.type';
 import type { RefusalKey } from '../utils/refusalCodes';
-import type { UserProjectsOutcome } from '../utils/userProjects';
 
 /**
  * The event name a malformed or absent `send-email` result is reported under.
@@ -483,12 +482,12 @@ export interface CreateProjectOptions {
 }
 
 /**
- * The outcome of creating a project: `ok` with the new project's id, or a refusal.
+ * The outcome of creating a project: `success` with the new project's id, or a refusal.
  *
  * `forbidden`: the caller does not hold `account.manage_projects` on the account. `not-found`: the account does not exist, told only to a caller whose authority reaches every account. `invalid`: an argument the function does not take, or a row a CHECK constraint other than the locales check refuses. `invalid-label`, `reserved-label`, `no-tenant-zone` and `host-taken` refuse the subdomain: no DNS label, one the deployment reserves, a deployment without a tenant zone, a host another project holds. `invalid-locales`: the default or a listed locale is outside this deployment's pool, `supportedLocales`, or the list is empty, repeats a code or leaves out the default; a locale outside the pool is refused before any request.
  */
 export type CreateProjectOutcome =
-  | { type: 'ok'; projectId: string }
+  | { type: 'success'; projectId: string }
   | { type: 'forbidden' }
   | { type: 'not-found' }
   | { type: 'invalid' }
@@ -503,10 +502,7 @@ export type CreateProjectOutcome =
 export type ProjectStatus = Enums<'project_status'>;
 
 /** The outcome of changing a project's status. `not-found`: no such project, told only to a caller whose authority reaches every account. */
-export type SetProjectStatusOutcome =
-  { type: 'ok' } | { type: 'forbidden' } | { type: 'not-found' } | { type: 'invalid' } | { type: 'failure' };
-
-export type { UserProjectsOutcome } from '../utils/userProjects';
+export type SetProjectStatusOutcome = { type: 'success' } | { type: 'not-found' } | AdminRpcRefusal;
 
 /** The grants and the unclaimed invitations of one page of a project's people, as `admin_project_people` takes its limit. */
 export const PROJECT_PEOPLE_PAGE_SIZE = 50;
@@ -519,53 +515,53 @@ export interface ProjectPeopleQuery {
 }
 
 /** The outcome of reading one page of a project's people. `forbidden`: the caller does not hold `project.manage_editors` on the project. */
-export type ProjectPeopleOutcome = { type: 'ok'; people: ProjectPeoplePage } | AdminRpcRefusal;
+export type ProjectPeopleOutcome = { type: 'success'; people: ProjectPeoplePage } | AdminRpcRefusal;
 
 /**
  * The outcome of revoking a grant. `not-found`: the grant is not one of the project's, or is already gone, told only to a caller who may revoke some grant of the project, a project editor included. `own-authority`: the grant is what authorises the caller to revoke it, and it is kept.
  */
-export type RevokeGrantOutcome = { type: 'ok' } | { type: 'not-found' } | { type: 'own-authority' } | AdminRpcRefusal;
+export type RevokeGrantOutcome =
+  { type: 'success' } | { type: 'not-found' } | { type: 'own-authority' } | AdminRpcRefusal;
 
 /** What one page of the combined pending-tasks queue is asked with. An absent filter does not narrow the queue; absent `projectIds` reads every project the caller reaches. */
 export interface PendingTasksAcrossQuery {
   projectIds?: Array<string>;
   kind?: PendingTaskKind;
   /** The search text. */
-  search?: string;
+  q?: string;
   /** The page, from 1. */
   page: number;
 }
 
 /** The outcome of reading one page of the combined pending-tasks queue. `invalid`: a kind the queue does not have. */
 export type PendingTasksAcrossOutcome =
-  { type: 'ok'; page: PendingTasksAcrossPage } | { type: 'invalid' } | { type: 'failure' };
+  { type: 'success'; page: PendingTasksAcrossPage } | { type: 'invalid' } | { type: 'failure' };
 
 /**
  * The outcome of inviting a project editor or admin. `duplicate`: the address already holds an unclaimed project invitation of the project, whatever its role, expired or not; an expired one is listed by `listProjectPeople` with `expired` set, and `deleteInvitation` removes it. `forbidden`: the caller may not promise that role. `invalid`: an address no invitation can go to, or an argument the function does not take.
  */
-export type InviteProjectMemberOutcome = { type: 'ok'; invitationId: string } | { type: 'duplicate' } | AdminRpcRefusal;
+export type InviteProjectMemberOutcome =
+  { type: 'success'; invitationId: string } | { type: 'duplicate' } | AdminRpcRefusal;
 
 /** The outcome of deleting an unclaimed invitation. */
-export type DeleteInvitationOutcome = { type: 'ok' } | { type: 'not-deleted' } | { type: 'failure' };
+export type DeleteInvitationOutcome = { type: 'success' } | { type: 'not-deleted' } | { type: 'failure' };
 
 /**
  * The outcome of writing a project's enabled features. `forbidden`: the caller does not hold `account.manage_projects` on the project's account. `not-found`: no such project, told only to a caller whose authority reaches every account. `invalid`: a malformed or repeated keyword, or an argument the function does not take.
  */
-export type SetProjectFeaturesOutcome =
-  { type: 'ok' } | { type: 'not-found' } | { type: 'invalid' } | { type: 'forbidden' } | { type: 'failure' };
+export type SetProjectFeaturesOutcome = { type: 'success' } | { type: 'not-found' } | AdminRpcRefusal;
 
 /**
  * The outcome of {@link SupabaseAdminWriter.setProjectLocales}. `forbidden`: the caller does not hold `project.edit_project_settings` on the project. `not-found`: no such project, told only to a caller whose authority reaches every project. `invalid`: a locale outside `supportedLocales`, an empty list, a repeat, a default outside the list, or a value the database refuses.
  */
-export type SetProjectLocalesOutcome =
-  { type: 'ok' } | { type: 'forbidden' } | { type: 'not-found' } | { type: 'invalid' } | { type: 'failure' };
+export type SetProjectLocalesOutcome = { type: 'success' } | { type: 'not-found' } | AdminRpcRefusal;
 
-/** The outcome of reading the project's enabled features. `forbidden`: the caller may not read the project's structure. */
+/** The outcome of reading the project's enabled features. `forbidden`: the caller does not hold `project.read_entities` on the project. */
 export type EnabledFeaturesOutcome =
-  { type: 'ok'; features: Array<string> } | { type: 'forbidden' } | { type: 'failure' };
+  { type: 'success'; features: Array<string> } | { type: 'forbidden' } | { type: 'failure' };
 
 /** The outcome of recording the caller's contact opt-in. `forbidden`: the caller holds no direct admin grant on the project. */
-export type ContactOptInOutcome = { type: 'ok' } | AdminRpcRefusal;
+export type ContactOptInOutcome = { type: 'success' } | AdminRpcRefusal;
 
 /** The rows of one page of the support queue, as `admin_support_tickets` clamps it. */
 export const SUPPORT_TICKETS_PAGE_SIZE = 50;
@@ -651,15 +647,15 @@ export class SupabaseAdminWriter extends supabaseAdapterMixin(UniversalAdapter) 
 
   /**
    * The verified primary host of this adapter's project, which its Contestant App is served on when the deployment serves several hosts.
-   * @returns `ok` with the bare host name, or with `null` when the project has no such host or no Admin App grant of the caller reaches it; or a failure, logged with its code.
+   * @returns `success` with the bare host name, or with `null` when the project has no such host or no Admin App grant of the caller reaches it; or a failure, logged with its code.
    */
-  async getPrimaryHost(): Promise<{ type: 'ok'; host: string | null } | { type: 'failure' }> {
+  async getPrimaryHost(): Promise<{ type: 'success'; host: string | null } | { type: 'failure' }> {
     const { data, error } = await this.supabase.rpc('admin_project_host', { p_project_id: this.projectId });
     if (error) {
       reportRpcFailure('admin_project_host', error.code);
       return { type: 'failure' };
     }
-    return { type: 'ok', host: data ?? null };
+    return { type: 'success', host: data ?? null };
   }
 
   /**
@@ -1100,8 +1096,7 @@ export class SupabaseAdminWriter extends supabaseAdapterMixin(UniversalAdapter) 
     });
     if (!error) return { type: 'success' };
     reportRpcFailure('admin_detach_entity_editor', error.code);
-    if (isRefusal(error, 'notFound')) return { type: 'not-found' };
-    return rpcRefusalOf(error, ['forbidden', 'invalid']);
+    return rpcRefusalOf(error, ['notFound', 'forbidden', 'invalid']);
   }
 
   /**
@@ -1158,8 +1153,7 @@ export class SupabaseAdminWriter extends supabaseAdapterMixin(UniversalAdapter) 
     });
     if (error) {
       reportRpcFailure('admin_create_invitation', error.code);
-      if (isRefusal(error, 'duplicate')) return { type: 'duplicate' };
-      return rpcRefusalOf(error, ['forbidden', 'invalid']);
+      return rpcRefusalOf(error, ['duplicate', 'forbidden', 'invalid']);
     }
     const reply = AdminInvitationReplySchema.safeParse(data);
     if (!reply.success) return reportAnswerFailure('admin_create_invitation', reply.error);
@@ -1174,13 +1168,10 @@ export class SupabaseAdminWriter extends supabaseAdapterMixin(UniversalAdapter) 
   async listPendingTasks({ kind, election, q, page }: PendingTasksQuery): Promise<PendingTasksOutcome> {
     const { data, error } = await this.supabase.rpc('admin_pending_tasks', {
       p_project_id: this.projectId,
-      // reason: the generator types every argument non-null, and NULL is how the function is told not to filter by kind, election or text.
-      p_kind: (kind ?? null) as string,
-      // reason: as above.
-      p_election_id: (election ?? null) as string,
-      // reason: as above.
-      p_search: (q ?? null) as string,
-      p_offset: (Math.max(1, Math.trunc(page)) - 1) * PENDING_TASKS_PAGE_SIZE,
+      p_kind: kind ?? null,
+      p_election_id: election ?? null,
+      p_search: q ?? null,
+      p_offset: pageOffset(page, PENDING_TASKS_PAGE_SIZE),
       p_limit: PENDING_TASKS_PAGE_SIZE
     });
     if (error || data === null) {
@@ -2050,7 +2041,7 @@ export class SupabaseAdminWriter extends supabaseAdapterMixin(UniversalAdapter) 
    *
    * The locales are checked against this deployment's pool, `supportedLocales`, before any request: the database checks only the shape of a code.
    * @param options - The account, the name, the locales and the subdomain.
-   * @returns `ok` with the new project's id, `forbidden`, `not-found`, `invalid`, `invalid-label`, `reserved-label`, `no-tenant-zone`, `host-taken`, `invalid-locales` or a failure.
+   * @returns `success` with the new project's id, `forbidden`, `not-found`, `invalid`, `invalid-label`, `reserved-label`, `no-tenant-zone`, `host-taken`, `invalid-locales` or a failure.
    */
   async createProject({
     accountId,
@@ -2090,41 +2081,32 @@ export class SupabaseAdminWriter extends supabaseAdapterMixin(UniversalAdapter) 
       reportRpcFailure('create_project', 'reply');
       return { type: 'failure' };
     }
-    return { type: 'ok', projectId: data };
+    return { type: 'success', projectId: data };
   }
 
   /**
    * Change the lifecycle status of the project named, which need not be this adapter's.
    * @param projectId - The project.
    * @param status - The new status.
-   * @returns `ok`, `forbidden`, `not-found`, `invalid` or a failure.
+   * @returns `success`, `forbidden`, `not-found`, `invalid` or a failure.
    */
   async setProjectStatus(projectId: string, status: ProjectStatus): Promise<SetProjectStatusOutcome> {
     const { error } = await this.supabase.rpc('set_project_status', { p_project_id: projectId, p_status: status });
-    if (!error) return { type: 'ok' };
+    if (!error) return { type: 'success' };
     reportRpcFailure('set_project_status', error.code);
-    if (isRefusal(error, 'notFound')) return { type: 'not-found' };
-    return rpcRefusalOf(error, ['forbidden', 'invalid']);
-  }
-
-  /**
-   * Every project the caller's own grants reach, in every account and whatever its status, each with the widest grant that reaches it and the permissions the caller holds there. Asks about no particular project.
-   * @returns `ok` with the projects, or a failure.
-   */
-  async listMyProjects(): Promise<UserProjectsOutcome> {
-    return readUserProjects(this.supabase);
+    return rpcRefusalOf(error, ['notFound', 'forbidden', 'invalid']);
   }
 
   /**
    * One page of this adapter's project's own grants and of its unclaimed invitations, an expired one flagged `expired`. Grants that reach the project from its account or from above are not listed.
    * @param query - The scope and the page.
-   * @returns `ok` with the page, `forbidden`, `invalid` or a failure.
+   * @returns `success` with the page, `forbidden`, `invalid` or a failure.
    */
   async listProjectPeople({ scope, page }: ProjectPeopleQuery): Promise<ProjectPeopleOutcome> {
     const { data, error } = await this.supabase.rpc('admin_project_people', {
       p_project_id: this.projectId,
       ...(scope === undefined ? {} : { p_scope: scope }),
-      p_offset: (Math.max(1, Math.trunc(page)) - 1) * PROJECT_PEOPLE_PAGE_SIZE,
+      p_offset: pageOffset(page, PROJECT_PEOPLE_PAGE_SIZE),
       p_limit: PROJECT_PEOPLE_PAGE_SIZE
     });
     if (error) {
@@ -2133,55 +2115,49 @@ export class SupabaseAdminWriter extends supabaseAdapterMixin(UniversalAdapter) 
     }
     const parsed = ProjectPeoplePageSchema.safeParse(data);
     if (!parsed.success) return reportAnswerFailure('admin_project_people', parsed.error);
-    return { type: 'ok', people: parsed.data };
+    return { type: 'success', people: parsed.data };
   }
 
   /**
    * Revoke one grant of this adapter's project. Which grants the caller may revoke is the database's to decide.
    * @param grantId - The grant.
-   * @returns `ok`, `forbidden`, `not-found`, `invalid`, `own-authority` or a failure.
+   * @returns `success`, `forbidden`, `not-found`, `invalid`, `own-authority` or a failure.
    */
   async revokeGrant(grantId: string): Promise<RevokeGrantOutcome> {
     const { error } = await this.supabase.rpc('admin_revoke_grant', {
       p_project_id: this.projectId,
       p_grant_id: grantId
     });
-    if (!error) return { type: 'ok' };
+    if (!error) return { type: 'success' };
     reportRpcFailure('admin_revoke_grant', error.code);
-    if (isRefusal(error, 'notFound')) return { type: 'not-found' };
-    if (isRefusal(error, 'ownAuthority')) return { type: 'own-authority' };
-    return rpcRefusalOf(error, ['forbidden', 'invalid']);
+    return rpcRefusalOf(error, ['notFound', 'ownAuthority', 'forbidden', 'invalid']);
   }
 
   /**
    * One page of the pending tasks of many projects, oldest first: the projects named, or every project the caller reaches. A project where the caller may not edit entities contributes nothing. Never asks about this adapter's project unless it is named.
    * @param query - The projects, the filters and the page.
-   * @returns `ok` with the page, `invalid` or a failure.
+   * @returns `success` with the page, `invalid` or a failure.
    */
   async listPendingTasksAcross({
     projectIds,
     kind,
-    search,
+    q,
     page
   }: PendingTasksAcrossQuery): Promise<PendingTasksAcrossOutcome> {
     const { data, error } = await this.supabase.rpc('admin_pending_tasks_across', {
-      // reason: the generator types every argument non-null, and NULL is how the function is told to read every project the caller reaches.
-      p_project_ids: (projectIds ?? null) as Array<string>,
-      // reason: as above, NULL being how the function is told not to filter by kind.
-      p_kind: (kind ?? null) as string,
-      // reason: as above, NULL being how the function is told not to filter by text.
-      p_search: (search ?? null) as string,
-      p_offset: (Math.max(1, Math.trunc(page)) - 1) * PENDING_TASKS_PAGE_SIZE,
+      p_project_ids: projectIds ?? null,
+      p_kind: kind ?? null,
+      p_search: q ?? null,
+      p_offset: pageOffset(page, PENDING_TASKS_PAGE_SIZE),
       p_limit: PENDING_TASKS_PAGE_SIZE
     });
     if (error) {
       reportRpcFailure('admin_pending_tasks_across', error.code);
-      if (isRefusal(error, 'invalid')) return { type: 'invalid' };
-      return { type: 'failure' };
+      return rpcRefusalOf(error, ['invalid']);
     }
     const parsed = PendingTasksAcrossPageSchema.safeParse(data);
     if (!parsed.success) return reportAnswerFailure('admin_pending_tasks_across', parsed.error);
-    return { type: 'ok', page: parsed.data };
+    return { type: 'success', page: parsed.data };
   }
 
   /**
@@ -2191,7 +2167,7 @@ export class SupabaseAdminWriter extends supabaseAdapterMixin(UniversalAdapter) 
    * @param role - The role promised.
    * @param email - The address.
    * @param expiresAt - When the invitation expires; never when absent.
-   * @returns `ok` with the invitation, `duplicate`, `forbidden`, `invalid` (an address refused before any call included) or a failure.
+   * @returns `success` with the invitation, `duplicate`, `forbidden`, `invalid` (an address refused before any call included) or a failure.
    */
   async inviteProjectMember(
     role: 'editor' | 'admin',
@@ -2209,12 +2185,11 @@ export class SupabaseAdminWriter extends supabaseAdapterMixin(UniversalAdapter) 
     });
     if (error) {
       reportRpcFailure('create_invitations', error.code);
-      if (isRefusal(error, 'duplicate')) return { type: 'duplicate' };
-      return rpcRefusalOf(error, ['forbidden', 'invalid']);
+      return rpcRefusalOf(error, ['duplicate', 'forbidden', 'invalid']);
     }
     const reply = ProjectInvitationReplySchema.safeParse(data);
     if (!reply.success) return reportAnswerFailure('create_invitations', reply.error);
-    return { type: 'ok', invitationId: reply.data[0].id };
+    return { type: 'success', invitationId: reply.data[0].id };
   }
 
   /**
@@ -2222,7 +2197,7 @@ export class SupabaseAdminWriter extends supabaseAdapterMixin(UniversalAdapter) 
    *
    * `not-deleted` covers an invitation that does not exist, is claimed, is another project's or is not the caller's to delete: row-level security does not tell them apart.
    * @param invitationId - The invitation.
-   * @returns `ok` for one deleted invitation, `not-deleted` for none, or a failure.
+   * @returns `success` for one deleted invitation, `not-deleted` for none, or a failure.
    */
   async deleteInvitation(invitationId: string): Promise<DeleteInvitationOutcome> {
     const { data, error } = await this.scopedFrom('invitations')
@@ -2234,14 +2209,14 @@ export class SupabaseAdminWriter extends supabaseAdapterMixin(UniversalAdapter) 
       reportRpcFailure('invitations.delete', error.code);
       return { type: 'failure' };
     }
-    return data.length === 1 ? { type: 'ok' } : { type: 'not-deleted' };
+    return data.length === 1 ? { type: 'success' } : { type: 'not-deleted' };
   }
 
   /**
    * Write the enabled features of the project named, which need not be this adapter's, through `set_project_features`. Only an account admin of the project's account and a global admin may; a project admin may not.
    * @param projectId - The project.
    * @param features - The keywords, or null to reset the project to the deployment's default list.
-   * @returns `ok`; `forbidden` for a caller without `account.manage_projects` on the project's account; `not-found` for a missing project, told only to a global admin; `invalid` for a malformed or repeated keyword; or a failure.
+   * @returns `success`; `forbidden` for a caller without `account.manage_projects` on the project's account; `not-found` for a missing project, told only to a global admin; `invalid` for a malformed or repeated keyword; or a failure.
    */
   async setProjectFeatures(
     projectId: string,
@@ -2249,14 +2224,11 @@ export class SupabaseAdminWriter extends supabaseAdapterMixin(UniversalAdapter) 
   ): Promise<SetProjectFeaturesOutcome> {
     const { error } = await this.supabase.rpc('set_project_features', {
       p_project_id: projectId,
-      // reason: the generator types the list non-null, and NULL is how the function is told to reset the project to the deployment's default.
-      p_features: (features === null ? null : [...features]) as Array<string>
+      p_features: features === null ? null : [...features]
     });
-    if (!error) return { type: 'ok' };
+    if (!error) return { type: 'success' };
     reportRpcFailure('set_project_features', error.code);
-    if (isRefusal(error, 'notFound')) return { type: 'not-found' };
-    if (isRefusal(error, 'checkViolation') || isRefusal(error, 'invalid')) return { type: 'invalid' };
-    return rpcRefusalOf(error, ['forbidden', 'invalid']);
+    return rpcRefusalOf(error, ['notFound', 'checkViolation', 'forbidden', 'invalid']);
   }
 
   /**
@@ -2266,7 +2238,7 @@ export class SupabaseAdminWriter extends supabaseAdapterMixin(UniversalAdapter) 
    * @param projectId - The project.
    * @param locales - The offered locales, in order, or null to offer every supported locale.
    * @param defaultLocale - The default locale, one of `locales` when a list is given.
-   * @returns `ok`; `forbidden` for a caller without `project.edit_project_settings` on the project; `not-found` for a missing project, told only to a global admin; `invalid` for a value outside the pool, an empty list, a repeat, a default outside the list or a value the database refuses; or a failure.
+   * @returns `success`; `forbidden` for a caller without `project.edit_project_settings` on the project; `not-found` for a missing project, told only to a global admin; `invalid` for a value outside the pool, an empty list, a repeat, a default outside the list or a value the database refuses; or a failure.
    */
   async setProjectLocales(
     projectId: string,
@@ -2276,43 +2248,40 @@ export class SupabaseAdminWriter extends supabaseAdapterMixin(UniversalAdapter) 
     if (!isValidLocaleSubset(locales, defaultLocale)) return { type: 'invalid' };
     const { error } = await this.supabase.rpc('set_project_locales', {
       p_project_id: projectId,
-      // reason: the generator types the list non-null, and NULL is how the function is told to offer every supported locale.
-      p_locales: (locales === null ? null : [...locales]) as Array<string>,
+      p_locales: locales === null ? null : [...locales],
       p_default_locale: defaultLocale
     });
-    if (!error) return { type: 'ok' };
+    if (!error) return { type: 'success' };
     reportRpcFailure('set_project_locales', error.code);
-    if (isRefusal(error, 'notFound')) return { type: 'not-found' };
-    if (isRefusal(error, 'checkViolation') || isRefusal(error, 'invalid')) return { type: 'invalid' };
-    return rpcRefusalOf(error, ['forbidden', 'invalid']);
+    return rpcRefusalOf(error, ['notFound', 'checkViolation', 'forbidden', 'invalid']);
   }
 
   /**
-   * The enabled features of this adapter's project, through `project_features`: the project's own list, or the deployment's default when it has none. Any holder of `project.read_structure` on the project may read it.
-   * @returns `ok` with the keywords; `forbidden` for a caller who may not read the project's structure; or a failure for any other error or an answer out of shape.
+   * The enabled features of this adapter's project, through `project_features`: the project's own list, or the deployment's default when it has none. Any holder of `project.read_entities` on the project may read it.
+   * @returns `success` with the keywords; `forbidden` for a caller who does not hold it; or a failure for any other error or an answer out of shape.
    */
   async getEnabledFeatures(): Promise<EnabledFeaturesOutcome> {
     const { data, error } = await this.supabase.rpc('project_features', { p_project_id: this.projectId });
     if (error) {
       reportRpcFailure('project_features', error.code);
-      return isRefusal(error, 'forbidden') ? { type: 'forbidden' } : { type: 'failure' };
+      return rpcRefusalOf(error, ['forbidden']);
     }
     const parsed = FeatureListSchema.safeParse(data);
     if (!parsed.success) return reportAnswerFailure('project_features', parsed.error);
-    return { type: 'ok', features: parsed.data };
+    return { type: 'success', features: parsed.data };
   }
 
   /**
    * Record whether the caller receives this adapter's project's support-ticket notifications, through `set_admin_contact_opt_in`. Only a holder of a direct admin grant on the project may opt in. The opt-in never publishes the caller's address: it is not the project's public contact and is never sent to a client.
    * @param optIn - True to receive the notifications, false to stop.
-   * @returns `ok`; `forbidden` for a caller without a direct admin grant on the project, a missing project included; `invalid` for an argument the function does not take; or a failure.
+   * @returns `success`; `forbidden` for a caller without a direct admin grant on the project, a missing project included; `invalid` for an argument the function does not take; or a failure.
    */
   async setAdminContactOptIn(optIn: boolean): Promise<ContactOptInOutcome> {
     const { error } = await this.supabase.rpc('set_admin_contact_opt_in', {
       p_project_id: this.projectId,
       p_opt_in: optIn
     });
-    if (!error) return { type: 'ok' };
+    if (!error) return { type: 'success' };
     reportRpcFailure('set_admin_contact_opt_in', error.code);
     return rpcRefusalOf(error, ['forbidden', 'invalid']);
   }
@@ -2325,13 +2294,10 @@ export class SupabaseAdminWriter extends supabaseAdapterMixin(UniversalAdapter) 
   async listSupportTickets({ status, category, q, page }: SupportTicketsQuery): Promise<SupportTicketsOutcome> {
     const { data, error } = await this.supabase.rpc('admin_support_tickets', {
       p_project_id: this.projectId,
-      // reason: the generator types every argument non-null, and NULL is how the function is told not to filter by status, category or text.
-      p_status: (status === 'all' ? null : (status ?? null)) as string,
-      // reason: as above.
-      p_category: (category ?? null) as string,
-      // reason: as above.
-      p_search: (q ?? null) as string,
-      p_offset: supportTicketsOffset(page),
+      p_status: status === 'all' ? null : (status ?? null),
+      p_category: category ?? null,
+      p_search: q ?? null,
+      p_offset: pageOffset(page, SUPPORT_TICKETS_PAGE_SIZE),
       p_limit: SUPPORT_TICKETS_PAGE_SIZE
     });
     if (error) {
@@ -2356,21 +2322,16 @@ export class SupabaseAdminWriter extends supabaseAdapterMixin(UniversalAdapter) 
     page
   }: SupportTicketsAcrossQuery): Promise<SupportTicketsAcrossOutcome> {
     const { data, error } = await this.supabase.rpc('admin_support_tickets_across', {
-      // reason: the generator types every argument non-null, and NULL is how the function is told to read every project the caller reaches.
-      p_project_ids: (projectIds ?? null) as Array<string>,
-      // reason: as above, NULL being how the function is told not to filter by status, category or text.
-      p_status: (status === 'all' ? null : (status ?? null)) as string,
-      // reason: as above.
-      p_category: (category ?? null) as string,
-      // reason: as above.
-      p_search: (q ?? null) as string,
-      p_offset: supportTicketsOffset(page),
+      p_project_ids: projectIds ?? null,
+      p_status: status === 'all' ? null : (status ?? null),
+      p_category: category ?? null,
+      p_search: q ?? null,
+      p_offset: pageOffset(page, SUPPORT_TICKETS_PAGE_SIZE),
       p_limit: SUPPORT_TICKETS_PAGE_SIZE
     });
     if (error) {
       reportRpcFailure('admin_support_tickets_across', error.code);
-      if (isRefusal(error, 'invalid')) return { type: 'invalid' };
-      return { type: 'failure' };
+      return rpcRefusalOf(error, ['invalid']);
     }
     const parsed = SupportTicketsAcrossPageSchema.safeParse(data);
     if (!parsed.success) return reportAnswerFailure('admin_support_tickets_across', parsed.error);
@@ -2394,8 +2355,7 @@ export class SupabaseAdminWriter extends supabaseAdapterMixin(UniversalAdapter) 
       p_project_id: this.projectId,
       p_items: items.map(({ id, version }) => ({ id, version })),
       p_status: status,
-      // reason: the generator types every argument non-null, and NULL is how the function is told to keep the stored note.
-      p_note: (note ?? null) as string
+      p_note: note ?? null
     });
     if (error) {
       reportRpcFailure('admin_resolve_support_tickets', error.code);
@@ -2428,12 +2388,13 @@ export class SupabaseAdminWriter extends supabaseAdapterMixin(UniversalAdapter) 
 }
 
 /**
- * The offset of a page of the support queue.
+ * The offset of a page of a list.
  * @param page - The page, from 1; anything below is the first.
+ * @param pageSize - The rows of one page.
  * @returns The offset.
  */
-function supportTicketsOffset(page: number): number {
-  return (Math.max(1, Math.trunc(page)) - 1) * SUPPORT_TICKETS_PAGE_SIZE;
+function pageOffset(page: number, pageSize: number): number {
+  return (Math.max(1, Math.trunc(page)) - 1) * pageSize;
 }
 
 /**
@@ -2446,19 +2407,13 @@ function namesConstraint(error: { message?: string; details?: string | null }, c
 }
 
 /**
- * Record an answer that did not match its schema, by the call and the refused paths alone, and answer the failure.
+ * Record an answer that did not match its schema, by the call, the refused paths and the names of unrecognised keys alone, and answer the failure.
  * @param call - The `contestant-admin` operation or the RPC the answer came from.
  * @param error - The zod error.
  * @returns The failure arm.
  */
 function reportAnswerFailure(call: string, error: z.ZodError): { type: 'failure' } {
-  reportParseFailure(
-    ADMIN_ANSWER_PARSE_FAILURE_MESSAGE,
-    { column: call },
-    error.issues.map((issue) => ({ path: issue.path.join('.') })),
-    false
-  );
-  return { type: 'failure' };
+  return reportAnswerMismatch(ADMIN_ANSWER_PARSE_FAILURE_MESSAGE, call, error);
 }
 
 /** The body fields of a link operation: exactly one of the account and the invitation. */
@@ -2526,11 +2481,9 @@ function withoutImage<TRow extends { image: unknown }>({ image: _image, ...row }
   return row;
 }
 
-/** An address an invitation can go to: one `@`, no whitespace and a dot after the `@`, as `admin_create_invitation` requires, and not a bank-authenticated account's placeholder, as `private.is_placeholder_email` defines it (both in `507-admin-contestant-rpcs.sql`). */
+/** An address an invitation can go to: one `@`, no whitespace and a dot after the `@`, as `admin_create_invitation` in `507-admin-contestant-rpcs.sql` requires, and not a bank-authenticated account's placeholder, as {@link isPlaceholderAddress} tells it. */
 function isInvitableAddress(address: string): boolean {
-  const placeholderSuffix = '@bank-auth.placeholder';
-  if (address.length > placeholderSuffix.length && address.endsWith(placeholderSuffix)) return false;
-  return /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(address);
+  return !isPlaceholderAddress(address) && /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(address);
 }
 
 /** A locale subset `createProject` and `setProjectLocales` may send to `create_project` or `set_project_locales`: a default of the pool and, when a list is given, a non-empty list of pool locales without a repeat that holds the default. */
@@ -2621,8 +2574,12 @@ const REFUSAL_OUTCOMES = {
   answersInvalidated: 'answersInvalidated',
   questionSetChanged: 'stale',
   referenced: 'notEmpty',
+  notFound: 'not-found',
+  ownAuthority: 'own-authority',
+  duplicate: 'duplicate',
   forbidden: 'forbidden',
-  invalid: 'invalid'
+  invalid: 'invalid',
+  checkViolation: 'invalid'
 } as const satisfies Partial<Record<RefusalKey, string>>;
 
 /** A refusal an admin write can answer with an outcome of its own. */

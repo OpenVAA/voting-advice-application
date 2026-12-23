@@ -36,5 +36,5 @@ export async function listNamedProjectCallerProjects(
   event: RequestEvent
 ): Promise<ReadonlyArray<UserProject> | undefined> {
   const outcome = await listCallerProjects({ locals: event.locals });
-  return outcome.type === 'ok' ? outcome.projects : undefined;
+  return outcome.type === 'success' ? outcome.projects : undefined;
 }

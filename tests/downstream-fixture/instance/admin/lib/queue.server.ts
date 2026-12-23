@@ -26,7 +26,7 @@ export type QueueSummary =
  */
 export async function readQueueSummary(writer: AdminWriter): Promise<QueueSummary> {
   const outcome = await writer.listPendingTasksAcross({ page: 1 });
-  if (outcome.type !== 'ok') return { type: 'failure' };
+  if (outcome.type !== 'success') return { type: 'failure' };
   const names = new Map(outcome.page.projects.map(({ id, name }) => [id, name]));
   return {
     type: 'ok',

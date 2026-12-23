@@ -4,8 +4,10 @@
  * @vitest-environment node
  */
 
-import { describe, expect, it, vi } from 'vitest';
+import { configureLogger } from '@openvaa/app-shared';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { readUserProjects } from './userProjects';
+import type { LogRecord } from '@openvaa/app-shared';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { SupabaseDatabase } from '../supabaseAdapter.type';
 
@@ -24,10 +26,12 @@ function fakeClient(answer: { data: unknown; error: unknown }) {
   return { client: { rpc } as unknown as SupabaseClient<SupabaseDatabase>, rpc };
 }
 
+afterEach(() => configureLogger({ level: 'silent', sink: undefined }));
+
 describe('readUserProjects', () => {
   it('asks get_user_projects with no argument and answers the parsed projects', async () => {
     const { client, rpc } = fakeClient({ data: [PROJECT], error: null });
-    await expect(readUserProjects(client)).resolves.toEqual({ type: 'ok', projects: [PROJECT] });
+    await expect(readUserProjects(client)).resolves.toEqual({ type: 'success', projects: [PROJECT] });
     expect(rpc).toHaveBeenCalledWith('get_user_projects');
   });
 
@@ -41,5 +45,21 @@ describe('readUserProjects', () => {
     await expect(readUserProjects(client)).resolves.toEqual({ type: 'failure' });
     const { client: notAnArray } = fakeClient({ data: { project_id: 'x' }, error: null });
     await expect(readUserProjects(notAnArray)).resolves.toEqual({ type: 'failure' });
+  });
+
+  it('logs a refused answer by the call, the path and the unrecognised key, never a value', async () => {
+    const records: Array<LogRecord> = [];
+    configureLogger({ level: 'warn', sink: (record) => records.push(record) });
+    const { client } = fakeClient({ data: [{ ...PROJECT, code_hash: 'hidden-hash-value' }], error: null });
+    await expect(readUserProjects(client)).resolves.toEqual({ type: 'failure' });
+    expect(records).toHaveLength(1);
+    expect(records[0].attributes).toMatchObject({
+      column: 'get_user_projects',
+      issues: ['0'],
+      rejectedKeys: ['code_hash']
+    });
+    const logged = JSON.stringify(records);
+    expect(logged).not.toContain('hidden-hash-value');
+    expect(logged).not.toContain('Alpha');
   });
 });

@@ -12,7 +12,7 @@
 | A message namespace, `ext.fixture`, in every locale | `instance/messages/<locale>.json`                             |
 | A static asset, served at `/ext/fixture-mark.svg`   | `instance/static/ext/fixture-mark.svg`                        |
 
-The page reads the caller's projects (`listMyProjects`) and, through the shared helper, the first page of the pending tasks across them (`listPendingTasksAcross`), both through `$extension-server`'s admin writer. Its files import only `$extension`, `$extension-server`, the allowed framework modules and each other. The message files spell their keys three ways, nested (`en`, `da`, `et`), dotted (`fi`, `lb`) and under an `ext.fixture` key (`sv`, `fr`), because a downstream may write them in any of them. There is no `staticSettings.json`: the settings overlay is read only from the repository's own `instance/`.
+The page reads the caller's projects (`listCallerProjects`) and, through the shared helper, the first page of the pending tasks across them (`listPendingTasksAcross` of the admin writer), both from `$extension-server`. Its files import only `$extension`, `$extension-server`, the allowed framework modules and each other. The message files spell their keys three ways, nested (`en`, `da`, `et`), dotted (`fi`, `lb`) and under an `ext.fixture` key (`sv`, `fr`), because a downstream may write them in any of them. There is no `staticSettings.json`: the settings overlay is read only from the repository's own `instance/`.
 
 This is test data. Nothing here is served unless the overlay variable names it.
 

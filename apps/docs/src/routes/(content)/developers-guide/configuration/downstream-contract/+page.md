@@ -95,7 +95,7 @@ A downstream imports upstream code from two modules only:
 
 Besides those two, a downstream file may import only the framework: `svelte`, `svelte/*`, `$app/*` and `@sveltejs/kit`. No other upstream module is a supported import. A downstream cannot add a package, because it cannot edit `package.json`.
 
-The guarded depth: the exported names and printed types of both modules; every member of each exported `*Props` and `*Query` type and of `ProjectChoice` and `AdminNavEntry`, with the DOM attributes a component passes through summarised by the framework types that declare them; and, of the writer, `listMyProjects` and `listPendingTasksAcross`. The writer's other methods are usable, but this version of the contract does not hold them stable.
+The guarded depth: the exported names and printed types of both modules; every member of each exported `*Props` and `*Query` type and of `ProjectChoice` and `AdminNavEntry`, with the DOM attributes a component passes through summarised by the framework types that declare them; and, of the writer, `listPendingTasksAcross`. The writer's other methods are usable, but this version of the contract does not hold them stable.
 
 ## Names upstream never adds
 
@@ -136,16 +136,19 @@ The navigation entry names the page, a label of the page's own namespace and an 
 [{ "page": "overview", "label": "ext.fixture.nav", "icon": "list" }]
 ```
 
-The page's `load` reads through the request's admin writer from `$extension-server`. The shared helper is reached by a relative path, as every module of the overlay is:
+The page's `load` reads the caller's projects with `listCallerProjects` and the pending tasks through the request's admin writer, both from `$extension-server`. The shared helper is reached by a relative path, as every module of the overlay is:
 
 ```ts
-import { createAdminWriter } from '$extension-server';
+import { createAdminWriter, listCallerProjects } from '$extension-server';
 import { readQueueSummary } from '../../lib/queue.server';
 import type { RequestEvent } from '@sveltejs/kit';
 
 export async function load(event: RequestEvent) {
   const writer = createAdminWriter({ fetch: event.fetch, locals: event.locals });
-  const [projects, queue] = await Promise.all([writer.listMyProjects(), readQueueSummary(writer)]);
+  const [projects, queue] = await Promise.all([
+    listCallerProjects({ locals: event.locals }),
+    readQueueSummary(writer)
+  ]);
   // … maps both outcomes to what Page.svelte renders
 }
 
@@ -223,8 +226,7 @@ constant PUBLIC_MODULE_FILES = {"client":"src/lib/extension/index.ts","server":"
 constant SETTINGS_MEMBER = "ext"
 constant STATIC_PREFIX = "ext"
 constant VIRTUAL_MODULES = {"nav":"virtual:openvaa/admin-extension-nav","pages":"virtual:openvaa/admin-extension","server":"virtual:openvaa/admin-extension-server"}
-method SupabaseAdminWriter.listMyProjects: () => Promise<UserProjectsOutcome>
-method SupabaseAdminWriter.listPendingTasksAcross: ({ projectIds, kind, search, page }: PendingTasksAcrossQuery) => Promise<PendingTasksAcrossOutcome>
+method SupabaseAdminWriter.listPendingTasksAcross: ({ projectIds, kind, q, page }: PendingTasksAcrossQuery) => Promise<PendingTasksAcrossOutcome>
 module $extension export AdminDialog: LegacyComponentType
 module $extension export AdminPage: LegacyComponentType
 module $extension export AdminTable: LegacyComponentType
@@ -445,7 +447,7 @@ type AdminNavEntry.page: string
 type PendingTasksAcrossQuery.kind?: "name-change" | "provisional" | "requested-alliance" | "requested-party" | "unconfirmed" | undefined
 type PendingTasksAcrossQuery.page: number
 type PendingTasksAcrossQuery.projectIds?: string[] | undefined
-type PendingTasksAcrossQuery.search?: string | undefined
+type PendingTasksAcrossQuery.q?: string | undefined
 type ProjectChoice.current: boolean
 type ProjectChoice.id: string
 type ProjectChoice.name: string

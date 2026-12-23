@@ -1,5 +1,5 @@
 /**
- * The server helper that changes a project's locale subset and, after an `ok`, drops this process's memo entry of that project.
+ * The server helper that changes a project's locale subset and, after a `success`, drops this process's memo entry of that project.
  *
  * @vitest-environment node
  */
@@ -33,7 +33,7 @@ describe('setProjectLocalesAndRefresh', () => {
     const writer = {
       setProjectLocales: vi.fn(async (): Promise<SetProjectLocalesOutcome> => {
         order.push('write');
-        return { type: 'ok' };
+        return { type: 'success' };
       })
     };
     const forget = vi.fn(() => {
@@ -41,7 +41,7 @@ describe('setProjectLocalesAndRefresh', () => {
     });
 
     await expect(setProjectLocalesAndRefresh(writer, PROJECT, ['fi', 'en'], 'fi', { forget })).resolves.toEqual({
-      type: 'ok'
+      type: 'success'
     });
     expect(writer.setProjectLocales).toHaveBeenCalledWith(PROJECT, ['fi', 'en'], 'fi');
     expect(forget).toHaveBeenCalledTimes(1);
@@ -82,10 +82,10 @@ describe('setProjectLocalesAndRefresh', () => {
     const writer = {
       setProjectLocales: vi.fn(async (): Promise<SetProjectLocalesOutcome> => {
         stored = { defaultLocale: 'sv', locales: ['sv'] };
-        return { type: 'ok' };
+        return { type: 'success' };
       })
     };
-    await expect(setProjectLocalesAndRefresh(writer, PROJECT, ['sv'], 'sv')).resolves.toEqual({ type: 'ok' });
+    await expect(setProjectLocalesAndRefresh(writer, PROJECT, ['sv'], 'sv')).resolves.toEqual({ type: 'success' });
 
     await expect(projectLocales.resolve(PROJECT)).resolves.toMatchObject({ defaultLocale: 'sv', locales: ['sv'] });
     expect(getProjectLocaleSettings).toHaveBeenCalledTimes(2);

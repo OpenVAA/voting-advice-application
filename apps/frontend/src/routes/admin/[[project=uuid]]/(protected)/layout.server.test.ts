@@ -496,7 +496,7 @@ describe("the Admin App's protected server load: the project choices", () => {
   it("answers in host mode every admin-shaped project, archived ones marked, by name then id, the request's current", async () => {
     registry.hasProjectSelection = true;
     projectResolution.mockReturnValue({ mode: 'host', deploymentHosts: new Set(['central.example']) });
-    listCallerProjects.mockResolvedValue({ type: 'ok', projects: PROJECTS });
+    listCallerProjects.mockResolvedValue({ type: 'success', projects: PROJECTS });
     admitted();
 
     const data = await runLoad(makeEvent([ADMIN_GRANT]));
@@ -521,7 +521,7 @@ describe("the Admin App's protected server load: the project choices", () => {
   it("answers in single mode only the request's project", async () => {
     registry.hasProjectSelection = true;
     projectResolution.mockReturnValue({ mode: 'single', pinnedProjectId: 'proj-1' });
-    listCallerProjects.mockResolvedValue({ type: 'ok', projects: PROJECTS });
+    listCallerProjects.mockResolvedValue({ type: 'success', projects: PROJECTS });
     admitted();
 
     await expect(runLoad(makeEvent([ADMIN_GRANT]))).resolves.toHaveProperty('projectChoices', [
@@ -588,7 +588,7 @@ describe("the Admin App's protected server load: the project choices of three ad
     registry.hasProjectSelection = true;
     projectResolution.mockReturnValue({ mode: 'host', deploymentHosts: new Set(['central.example']) });
     listCallerProjects.mockReset();
-    listCallerProjects.mockResolvedValue({ type: 'ok', projects: rows });
+    listCallerProjects.mockResolvedValue({ type: 'success', projects: rows });
     createDataWriter.mockReturnValue({ getBasicUserData, getProjectGrants, isSessionGone, updateUserSettings });
     getBasicUserData.mockResolvedValue(adminWith(true));
 

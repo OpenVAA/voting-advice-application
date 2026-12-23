@@ -68,11 +68,11 @@ export function redirectToAdminApp(status: 303 | 307, host: AdminAppHost | undef
  */
 export async function contestantAppOrigin(
   { url, untrack }: Pick<OriginEvent, 'url' | 'untrack'>,
-  readHost: () => Promise<{ type: 'ok'; host: string | null } | { type: 'failure' }>
+  readHost: () => Promise<{ type: 'success'; host: string | null } | { type: 'failure' }>
 ): Promise<string | null> {
   if (projectResolution().mode !== 'host') return '';
   const read = await readHost();
-  if (read.type !== 'ok' || read.host === null) return null;
+  if (read.type !== 'success' || read.host === null) return null;
   const { host } = read;
   if (!isBareHost(host)) {
     log.error("[project hosts] The project's primary host is not a bare host name.");

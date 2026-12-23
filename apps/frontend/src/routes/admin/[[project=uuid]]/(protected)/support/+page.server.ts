@@ -100,7 +100,7 @@ export const actions = {
 
     const outcome = await writer.setAdminContactOptIn(optedIn);
     switch (outcome.type) {
-      case 'ok':
+      case 'success':
         return { type: 'done' as const, optedIn };
       case 'forbidden':
         return forbidden();

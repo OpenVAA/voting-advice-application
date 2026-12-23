@@ -118,6 +118,18 @@ export function reportParseFailure(
 }
 
 /**
+ * Report a database or Edge Function answer that did not match its schema, by the call, the refused paths and the names of unrecognised keys alone, and answer the failure.
+ * @param message - A constant event name. Never interpolated.
+ * @param call - The call the answer came from.
+ * @param error - The zod error from the failed `safeParse`.
+ * @returns The failure arm.
+ */
+export function reportAnswerMismatch(message: string, call: string, error: z.ZodError): { type: 'failure' } {
+  reportParseFailure(message, { column: call }, toIssues(error), false);
+  return { type: 'failure' };
+}
+
+/**
  * Validate a JSONB value, preserving the top-level members zod accepts when one of the others is malformed.
  *
  * A plain whole-object `safeParse` would discard a publisher name over one bad image path, which is a visible regression for a column that is pure presentation, so the top-level members zod flagged are dropped and the remainder is re-parsed. Every read path that calls this helper gets that behaviour.

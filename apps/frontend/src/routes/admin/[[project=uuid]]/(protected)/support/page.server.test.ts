@@ -235,7 +235,7 @@ describe('the optIn action', () => {
     ['true', true],
     ['false', false]
   ])('records %s and answers it', async (field, optedIn) => {
-    mocks.setAdminContactOptIn.mockResolvedValue({ type: 'ok' });
+    mocks.setAdminContactOptIn.mockResolvedValue({ type: 'success' });
     expect(await post('optIn', { optIn: field })).toEqual({ type: 'done', optedIn });
     expect(mocks.setAdminContactOptIn).toHaveBeenCalledWith(optedIn);
   });

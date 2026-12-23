@@ -6,16 +6,16 @@
  *
  * What it proves, with `G` a global admin, `PA` and `PA2` admins and `PE` an editor of a project `P` the file creates:
  *
- * 1. **A global admin creates a project.** `createProject` answers `ok` with the new project's id; the project's admins and editor are granted on it.
+ * 1. **A global admin creates a project.** `createProject` answers `success` with the new project's id; the project's admins and editor are granted on it.
  * 2. **Project creation answers each refusal with its own outcome.** A subdomain on a stack with no tenant zone is `no-tenant-zone`; on a stack that has one, a label with a dot is `invalid-label` and a reserved label `reserved-label`. A project admin is `forbidden`, an unknown account `not-found`, a default locale outside the locales `invalid-locales`, refused by the writer before any request, and a blank name `invalid`.
- * 3. **Only an account or global admin sets a project's status.** Suspending and reactivating `P` are `ok` for `G`; `PA` is `forbidden`; an unknown project is `not-found` for `G`.
- * 4. **A user lists the projects their grants reach.** `PA` reads `P` with the project admin role and `project.manage_editors`; `PE` reads it without that permission.
- * 5. **A project admin invites editors and not admins.** `PA` invites an editor (`ok`), the same address again is `duplicate`, an admin is `forbidden` and a malformed address `invalid`; `G` invites an admin (`ok`).
+ * 3. **Only an account or global admin sets a project's status.** Suspending and reactivating `P` are `success` for `G`; `PA` is `forbidden`; an unknown project is `not-found` for `G`.
+ * 4. **A user lists the projects their grants reach**, through `readUserProjects`. `PA` reads `P` with the project admin role and `project.manage_editors`; `PE` reads it without that permission.
+ * 5. **A project admin invites editors and not admins.** `PA` invites an editor (`success`), the same address again is `duplicate`, an admin is `forbidden` and a malformed address `invalid`; `G` invites an admin (`success`).
  * 6. **A project admin reads the project's people.** `PA` reads the three project grants with their addresses, not `G`'s global grant, and the open editor invitation but not the admin one; `PE` is `forbidden`.
- * 7. **The audit log records the project's writes, and no address.** `G`, reading through the read policy, finds one `project.create`, two `project.status` and two `invitation.insert` rows; `PA` deletes the editor invitation (`ok`), a second delete is `not-deleted`, `PE` deleting the admin invitation is `not-deleted`, and one `invitation.delete` row follows. No row's `details` or `fields` holds an `@`.
- * 8. **A project admin revokes an editor's grant and not another admin's.** `PA` revoking `PE`'s grant is `ok` and writes one `grant.revoke` row naming `PE`; revoking `PA2`'s grant is `forbidden` and an unknown grant `not-found`.
+ * 7. **The audit log records the project's writes, and no address.** `G`, reading through the read policy, finds one `project.create`, two `project.status` and two `invitation.insert` rows; `PA` deletes the editor invitation (`success`), a second delete is `not-deleted`, `PE` deleting the admin invitation is `not-deleted`, and one `invitation.delete` row follows. No row's `details` or `fields` holds an `@`.
+ * 8. **A project admin revokes an editor's grant and not another admin's.** `PA` revoking `PE`'s grant is `success` and writes one `grant.revoke` row naming `PE`; revoking `PA2`'s grant is `forbidden` and an unknown grant `not-found`.
  * 9. **The combined pending-task queue reads only where the caller has authority.** `G` asking for `P` reads an empty page that lists `P`; a project editor of `P` asking for the default project reads an empty page that lists no project, without a refusal.
- * 10. **Only an account or global admin writes a project's enabled features, and only a project admin opts in to its support-ticket notifications.** An account admin `AA` of the account sets `['x']` on `P` and reads `['x']` back through a writer of `P`; resetting with `null` reads the deployment default `['llm']`; `PA` writing the list is `forbidden`. `PA` opting in and out is `ok` both times; an editor of `P` opting in is `forbidden`.
+ * 10. **Only an account or global admin writes a project's enabled features, and only a project admin opts in to its support-ticket notifications.** An account admin `AA` of the account sets `['x']` on `P` and reads `['x']` back through a writer of `P`; resetting with `null` reads the deployment default `['llm']`; `PA` writing the list is `forbidden`. `PA` opting in and out is `success` both times; an editor of `P` opting in is `forbidden`.
  * 11. **A project admin writes a project's offered locales, and an editor may not.** `PA` sets `['en', 'fi']` with the default `fi`, and an anonymous `project_locale_settings` answers them; an editor of `P` writing a list is `forbidden` and changes nothing; `PA` restoring with `null` and `en` reads back no stored subset.
  *
  * Refusals an API session cannot provoke on a stock local stack, and where they are proven instead: `invalid-label` (OV101) and `reserved-label` (OV102) need a tenant zone, which only the database owner writes, so they are observed here only when the stack has one, and are proven by pgTAP file 85 and the writer's unit tests. `own-authority` (OV106) cannot arise under the permission matrix as it stands, because no grant of a project is what authorises its own holder to revoke it; it is proven by pgTAP file 90, under a matrix replaced inside the test transaction, and by the unit tests.
@@ -32,6 +32,7 @@
 import { createClient } from '@supabase/supabase-js';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { SupabaseAdminWriter } from './supabaseAdminWriter';
+import { readUserProjects } from '../utils/userProjects';
 import type { Database, Enums } from '@openvaa/supabase-types';
 import type { SupabaseClient } from '@supabase/supabase-js';
 
@@ -182,9 +183,9 @@ describe.skipIf(!hasSupabase)('SupabaseAdminWriter project administration agains
         name: `Admin writer integration ${RUN_ID}`,
         defaultLocale: 'en'
       });
-      if (outcome.type === 'ok') projectIds.push(outcome.projectId);
-      expect(outcome.type).toBe('ok');
-      if (outcome.type !== 'ok') return;
+      if (outcome.type === 'success') projectIds.push(outcome.projectId);
+      expect(outcome.type).toBe('success');
+      if (outcome.type !== 'success') return;
       expect(outcome.projectId).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/);
       P = outcome.projectId;
 
@@ -203,13 +204,13 @@ describe.skipIf(!hasSupabase)('SupabaseAdminWriter project administration agains
 
       // No API role can read the tenant zone, so the outcome itself tells which stack this is.
       const withSubdomain = await writer.createProject({ ...base, subdomain: 'one' });
-      if (withSubdomain.type === 'ok') {
+      if (withSubdomain.type === 'success') {
         projectIds.push(withSubdomain.projectId);
         const dotted = await writer.createProject({ ...base, subdomain: 'a.b' });
-        if (dotted.type === 'ok') projectIds.push(dotted.projectId);
+        if (dotted.type === 'success') projectIds.push(dotted.projectId);
         expect(dotted.type).toBe('invalid-label');
         const reserved = await writer.createProject({ ...base, subdomain: 'admin' });
-        if (reserved.type === 'ok') projectIds.push(reserved.projectId);
+        if (reserved.type === 'success') projectIds.push(reserved.projectId);
         expect(reserved.type).toBe('reserved-label');
       } else {
         expect(withSubdomain.type).toBe('no-tenant-zone');
@@ -230,8 +231,8 @@ describe.skipIf(!hasSupabase)('SupabaseAdminWriter project administration agains
     '3. only an account or global admin sets a project status',
     async () => {
       const writer = writerOf(G, DEFAULT_PROJECT_ID);
-      expect(await writer.setProjectStatus(P, 'suspended')).toEqual({ type: 'ok' });
-      expect(await writer.setProjectStatus(P, 'active')).toEqual({ type: 'ok' });
+      expect(await writer.setProjectStatus(P, 'suspended')).toEqual({ type: 'success' });
+      expect(await writer.setProjectStatus(P, 'active')).toEqual({ type: 'success' });
       expect(await writerOf(PA, P).setProjectStatus(P, 'archived')).toEqual({ type: 'forbidden' });
       expect(await writer.setProjectStatus(crypto.randomUUID(), 'active')).toEqual({ type: 'not-found' });
 
@@ -244,16 +245,16 @@ describe.skipIf(!hasSupabase)('SupabaseAdminWriter project administration agains
   it(
     '4. a user lists the projects their grants reach, with the permissions held there',
     async () => {
-      const admin = await writerOf(PA, P).listMyProjects();
-      expect(admin.type).toBe('ok');
-      if (admin.type !== 'ok') return;
+      const admin = await readUserProjects(PA.client);
+      expect(admin.type).toBe('success');
+      if (admin.type !== 'success') return;
       const adminEntry = admin.projects.find((project) => project.project_id === P);
       expect(adminEntry?.role).toEqual({ scope: 'project', role: 'admin' });
       expect(adminEntry?.permissions).toContain('project.manage_editors');
 
-      const editor = await writerOf(PE, P).listMyProjects();
-      expect(editor.type).toBe('ok');
-      if (editor.type !== 'ok') return;
+      const editor = await readUserProjects(PE.client);
+      expect(editor.type).toBe('success');
+      if (editor.type !== 'success') return;
       const editorEntry = editor.projects.find((project) => project.project_id === P);
       expect(editorEntry?.role).toEqual({ scope: 'project', role: 'editor' });
       expect(editorEntry?.permissions).not.toContain('project.manage_editors');
@@ -267,8 +268,8 @@ describe.skipIf(!hasSupabase)('SupabaseAdminWriter project administration agains
       const writer = writerOf(PA, P);
       const editorAddress = addressOf('invited-editor');
       const invited = await writer.inviteProjectMember('editor', editorAddress);
-      expect(invited.type).toBe('ok');
-      if (invited.type !== 'ok') return;
+      expect(invited.type).toBe('success');
+      if (invited.type !== 'success') return;
       editorInvitationId = invited.invitationId;
 
       expect(await writer.inviteProjectMember('editor', editorAddress)).toEqual({ type: 'duplicate' });
@@ -276,8 +277,8 @@ describe.skipIf(!hasSupabase)('SupabaseAdminWriter project administration agains
       expect(await writer.inviteProjectMember('editor', 'not an address')).toEqual({ type: 'invalid' });
 
       const admin = await writerOf(G, P).inviteProjectMember('admin', addressOf('invited-admin'));
-      expect(admin.type).toBe('ok');
-      if (admin.type !== 'ok') return;
+      expect(admin.type).toBe('success');
+      if (admin.type !== 'success') return;
       adminInvitationId = admin.invitationId;
     },
     HANG_GUARD_MS
@@ -287,8 +288,8 @@ describe.skipIf(!hasSupabase)('SupabaseAdminWriter project administration agains
     "6. a project admin reads the project's own grants and the invitations they could make",
     async () => {
       const outcome = await writerOf(PA, P).listProjectPeople({ page: 1 });
-      expect(outcome.type).toBe('ok');
-      if (outcome.type !== 'ok') return;
+      expect(outcome.type).toBe('success');
+      if (outcome.type !== 'success') return;
       const { grants, invitations } = outcome.people;
 
       const holders = grants.rows.map((row) => ({ user_id: row.user_id, email: row.email, role: row.role }));
@@ -322,7 +323,7 @@ describe.skipIf(!hasSupabase)('SupabaseAdminWriter project administration agains
       expect(countOf(before, 'invitation.delete')).toBe(0);
 
       const writer = writerOf(PA, P);
-      expect(await writer.deleteInvitation(editorInvitationId)).toEqual({ type: 'ok' });
+      expect(await writer.deleteInvitation(editorInvitationId)).toEqual({ type: 'success' });
       expect(await writer.deleteInvitation(editorInvitationId)).toEqual({ type: 'not-deleted' });
       expect(await writerOf(PE, P).deleteInvitation(adminInvitationId)).toEqual({ type: 'not-deleted' });
 
@@ -343,7 +344,7 @@ describe.skipIf(!hasSupabase)('SupabaseAdminWriter project administration agains
       const editorGrantId = await projectGrantIdOf(PE);
       const otherAdminGrantId = await projectGrantIdOf(PA2);
 
-      expect(await writer.revokeGrant(editorGrantId)).toEqual({ type: 'ok' });
+      expect(await writer.revokeGrant(editorGrantId)).toEqual({ type: 'success' });
       const revoked = (await auditRowsOfP()).filter((row) => row.action === 'grant.revoke');
       expect(revoked).toHaveLength(1);
       expect(revoked[0].subject_user_id).toBe(PE.userId);
@@ -364,15 +365,15 @@ describe.skipIf(!hasSupabase)('SupabaseAdminWriter project administration agains
     '9. the combined pending-task queue reads only the projects where the caller has authority',
     async () => {
       const global = await writerOf(G, DEFAULT_PROJECT_ID).listPendingTasksAcross({ projectIds: [P], page: 1 });
-      expect(global.type).toBe('ok');
-      if (global.type !== 'ok') return;
+      expect(global.type).toBe('success');
+      if (global.type !== 'success') return;
       expect(global.page.rows).toEqual([]);
       expect(global.page.total).toBe(0);
       expect(global.page.projects.map((project) => project.id)).toEqual([P]);
 
       const PE2 = await createActor('project-editor-2', { scope: 'project', role: 'editor', targetId: P });
       const elsewhere = await writerOf(PE2, P).listPendingTasksAcross({ projectIds: [DEFAULT_PROJECT_ID], page: 1 });
-      expect(elsewhere).toEqual({ type: 'ok', page: { rows: [], total: 0, projects: [] } });
+      expect(elsewhere).toEqual({ type: 'success', page: { rows: [], total: 0, projects: [] } });
     },
     HANG_GUARD_MS
   );
@@ -383,18 +384,18 @@ describe.skipIf(!hasSupabase)('SupabaseAdminWriter project administration agains
       const AA = await createActor('account-admin', { scope: 'account', role: 'admin', targetId: accountId });
       const accountAdmin = writerOf(AA, P);
 
-      expect(await accountAdmin.setProjectFeatures(P, ['x'])).toEqual({ type: 'ok' });
-      expect(await accountAdmin.getEnabledFeatures()).toEqual({ type: 'ok', features: ['x'] });
-      expect(await writerOf(PA, P).getEnabledFeatures()).toEqual({ type: 'ok', features: ['x'] });
+      expect(await accountAdmin.setProjectFeatures(P, ['x'])).toEqual({ type: 'success' });
+      expect(await accountAdmin.getEnabledFeatures()).toEqual({ type: 'success', features: ['x'] });
+      expect(await writerOf(PA, P).getEnabledFeatures()).toEqual({ type: 'success', features: ['x'] });
 
-      expect(await accountAdmin.setProjectFeatures(P, null)).toEqual({ type: 'ok' });
-      expect(await accountAdmin.getEnabledFeatures()).toEqual({ type: 'ok', features: ['llm'] });
+      expect(await accountAdmin.setProjectFeatures(P, null)).toEqual({ type: 'success' });
+      expect(await accountAdmin.getEnabledFeatures()).toEqual({ type: 'success', features: ['llm'] });
 
       expect(await writerOf(PA, P).setProjectFeatures(P, [])).toEqual({ type: 'forbidden' });
-      expect(await accountAdmin.getEnabledFeatures()).toEqual({ type: 'ok', features: ['llm'] });
+      expect(await accountAdmin.getEnabledFeatures()).toEqual({ type: 'success', features: ['llm'] });
 
-      expect(await writerOf(PA, P).setAdminContactOptIn(true)).toEqual({ type: 'ok' });
-      expect(await writerOf(PA, P).setAdminContactOptIn(false)).toEqual({ type: 'ok' });
+      expect(await writerOf(PA, P).setAdminContactOptIn(true)).toEqual({ type: 'success' });
+      expect(await writerOf(PA, P).setAdminContactOptIn(false)).toEqual({ type: 'success' });
 
       const PE3 = await createActor('project-editor-3', { scope: 'project', role: 'editor', targetId: P });
       expect(await writerOf(PE3, P).setAdminContactOptIn(true)).toEqual({ type: 'forbidden' });
@@ -415,14 +416,14 @@ describe.skipIf(!hasSupabase)('SupabaseAdminWriter project administration agains
       }
 
       const projectAdmin = writerOf(PA, P);
-      expect(await projectAdmin.setProjectLocales(P, ['en', 'fi'], 'fi')).toEqual({ type: 'ok' });
+      expect(await projectAdmin.setProjectLocales(P, ['en', 'fi'], 'fi')).toEqual({ type: 'success' });
       expect(await localeSettingsOfP()).toEqual({ defaultLocale: 'fi', locales: ['en', 'fi'] });
 
       const PE4 = await createActor('project-editor-4', { scope: 'project', role: 'editor', targetId: P });
       expect(await writerOf(PE4, P).setProjectLocales(P, ['en'], 'en')).toEqual({ type: 'forbidden' });
       expect(await localeSettingsOfP()).toEqual({ defaultLocale: 'fi', locales: ['en', 'fi'] });
 
-      expect(await projectAdmin.setProjectLocales(P, null, 'en')).toEqual({ type: 'ok' });
+      expect(await projectAdmin.setProjectLocales(P, null, 'en')).toEqual({ type: 'success' });
       expect(await localeSettingsOfP()).toEqual({ defaultLocale: 'en', locales: null });
     },
     HANG_GUARD_MS

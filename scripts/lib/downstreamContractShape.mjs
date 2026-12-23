@@ -34,7 +34,7 @@ const CONTRACT_MODULE = `${FRONTEND}/extensionContract.js`;
 export const GENERATED_TSCONFIG = `${FRONTEND}/node_modules/$app/tsconfig.json`;
 
 /** The writer methods the contract holds stable. */
-const NAMED_WRITER_METHODS = ['listMyProjects', 'listPendingTasksAcross'];
+const NAMED_WRITER_METHODS = ['listPendingTasksAcross'];
 /** The exported object types whose members are guarded besides every `*Props` and `*Query` type. */
 const NAMED_MEMBER_TYPES = ['ProjectChoice', 'AdminNavEntry'];
 

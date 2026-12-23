@@ -112,13 +112,13 @@ describe('contestantAppOrigin', () => {
 
   it("is the project host's origin in host mode", async () => {
     mocks.resolution = HOST_MODE;
-    await expect(contestantAppOrigin(event, async () => ({ type: 'ok', host: 't1.zone.example' }))).resolves.toBe(
+    await expect(contestantAppOrigin(event, async () => ({ type: 'success', host: 't1.zone.example' }))).resolves.toBe(
       'http://t1.zone.example:5173'
     );
   });
 
   it.each([
-    ['the project has no host', { type: 'ok', host: null }],
+    ['the project has no host', { type: 'success', host: null }],
     ['the read failed', { type: 'failure' }]
   ] as const)('is null when %s', async (_, read) => {
     mocks.resolution = HOST_MODE;
@@ -130,7 +130,7 @@ describe('contestantAppOrigin', () => {
     async (host) => {
       mocks.resolution = HOST_MODE;
       const error = vi.spyOn(log, 'error').mockImplementation(() => undefined);
-      await expect(contestantAppOrigin(event, async () => ({ type: 'ok', host }))).resolves.toBeNull();
+      await expect(contestantAppOrigin(event, async () => ({ type: 'success', host }))).resolves.toBeNull();
       expect(error).toHaveBeenCalledTimes(1);
       error.mockRestore();
     }

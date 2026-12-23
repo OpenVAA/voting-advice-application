@@ -136,8 +136,8 @@ describe('the contestant page load', () => {
   });
 
   it.each([
-    ["the project host's origin", { type: 'ok', host: 't1.zone.example' }, 'https://t1.zone.example'],
-    ['null for a project with no host', { type: 'ok', host: null }, null],
+    ["the project host's origin", { type: 'success', host: 't1.zone.example' }, 'https://t1.zone.example'],
+    ['null for a project with no host', { type: 'success', host: null }, null],
     ['null for a failed read', { type: 'failure' }, null]
   ])('answers %s in host mode', async (_, read, expected) => {
     resolution.current = { mode: 'host', deploymentHosts: new Set(['admin.zone.example']) };

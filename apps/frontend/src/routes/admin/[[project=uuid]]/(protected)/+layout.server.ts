@@ -127,7 +127,7 @@ async function projectChoicesFor(locals: App.Locals): Promise<Array<ProjectChoic
     return null;
   });
   if (!outcome) return null;
-  if (outcome.type !== 'ok') {
+  if (outcome.type !== 'success') {
     log.error(`${LOG_PREFIX} The caller's projects could not be read for the project selection.`);
     return null;
   }

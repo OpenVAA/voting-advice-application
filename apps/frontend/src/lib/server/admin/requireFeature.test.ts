@@ -32,10 +32,10 @@ afterEach(() => {
 
 describe('featureEnabled', () => {
   it.each<[EnabledFeaturesOutcome, string]>([
-    [{ type: 'ok', features: ['llm'] }, 'enabled'],
-    [{ type: 'ok', features: ['x', 'llm'] }, 'enabled'],
-    [{ type: 'ok', features: [] }, 'disabled'],
-    [{ type: 'ok', features: ['x'] }, 'disabled'],
+    [{ type: 'success', features: ['llm'] }, 'enabled'],
+    [{ type: 'success', features: ['x', 'llm'] }, 'enabled'],
+    [{ type: 'success', features: [] }, 'disabled'],
+    [{ type: 'success', features: ['x'] }, 'disabled'],
     [{ type: 'forbidden' }, 'unknown'],
     [{ type: 'failure' }, 'unknown']
   ])('answers %j as %s', async (outcome, verdict) => {
@@ -53,7 +53,7 @@ describe('featureEnabled', () => {
 
   it('logs nothing when the list is read', async () => {
     const error = vi.spyOn(log, 'error').mockImplementation(() => undefined);
-    writerMocks.getEnabledFeatures.mockResolvedValue({ type: 'ok', features: [] });
+    writerMocks.getEnabledFeatures.mockResolvedValue({ type: 'success', features: [] });
     await featureEnabled(SOURCE, 'llm');
     expect(error).not.toHaveBeenCalled();
   });
@@ -61,12 +61,12 @@ describe('featureEnabled', () => {
 
 describe('requireFeatureAction', () => {
   it('admits an enabled keyword', async () => {
-    writerMocks.getEnabledFeatures.mockResolvedValue({ type: 'ok', features: ['llm'] });
+    writerMocks.getEnabledFeatures.mockResolvedValue({ type: 'success', features: ['llm'] });
     await expect(requireFeatureAction(SOURCE, 'llm')).resolves.toBeUndefined();
   });
 
   it('refuses a disabled keyword with 403', async () => {
-    writerMocks.getEnabledFeatures.mockResolvedValue({ type: 'ok', features: [] });
+    writerMocks.getEnabledFeatures.mockResolvedValue({ type: 'success', features: [] });
     const denied = await requireFeatureAction(SOURCE, 'llm');
     expect(denied?.status).toBe(403);
     expect(denied?.data).toEqual({ type: 'error', error: 'Feature not enabled' });

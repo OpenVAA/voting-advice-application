@@ -254,10 +254,10 @@ describe('SupabaseAdminWriter', () => {
   describe('getPrimaryHost', () => {
     it("asks about the adapter's own project and answers the host, or null for none", async () => {
       mockSupabase.rpc.mockResolvedValueOnce({ data: 't1.zone.example', error: null });
-      await expect(writer.getPrimaryHost()).resolves.toEqual({ type: 'ok', host: 't1.zone.example' });
+      await expect(writer.getPrimaryHost()).resolves.toEqual({ type: 'success', host: 't1.zone.example' });
       expect(mockSupabase.rpc).toHaveBeenCalledWith('admin_project_host', { p_project_id: PROJECT_ID });
       mockSupabase.rpc.mockResolvedValueOnce({ data: null, error: null });
-      await expect(writer.getPrimaryHost()).resolves.toEqual({ type: 'ok', host: null });
+      await expect(writer.getPrimaryHost()).resolves.toEqual({ type: 'success', host: null });
     });
 
     it('answers a failure for an RPC error', async () => {
@@ -2755,15 +2755,6 @@ describe('SupabaseAdminWriter', () => {
     const NEW_PROJECT = '77777777-7777-4777-8777-777777777777';
     const GRANT = '88888888-8888-4888-8888-888888888888';
     const TIME = '2026-12-01T10:00:00.123456+00:00';
-    const USER_PROJECT = {
-      project_id: OTHER_PROJECT,
-      account_id: ACCOUNT,
-      name: 'Municipal election',
-      status: 'active',
-      default_locale: 'en',
-      role: { scope: 'account', role: 'admin' },
-      permissions: ['project.read_structure']
-    };
     const PEOPLE = {
       grants: {
         rows: [
@@ -2806,7 +2797,7 @@ describe('SupabaseAdminWriter', () => {
         mockSupabase.rpc.mockResolvedValue({ data: NEW_PROJECT, error: null });
         await expect(
           writer.createProject({ accountId: ACCOUNT, name: 'Regional election', defaultLocale: 'fi' })
-        ).resolves.toEqual({ type: 'ok', projectId: NEW_PROJECT });
+        ).resolves.toEqual({ type: 'success', projectId: NEW_PROJECT });
         expect(mockSupabase.rpc).toHaveBeenLastCalledWith('create_project', {
           p_account_id: ACCOUNT,
           p_name: 'Regional election',
@@ -2853,7 +2844,7 @@ describe('SupabaseAdminWriter', () => {
             defaultLocale: 'fi',
             locales: ['fi', 'en']
           })
-        ).resolves.toEqual({ type: 'ok', projectId: NEW_PROJECT });
+        ).resolves.toEqual({ type: 'success', projectId: NEW_PROJECT });
         expect(mockSupabase.rpc).toHaveBeenLastCalledWith('create_project', {
           p_account_id: ACCOUNT,
           p_name: 'Regional election',
@@ -2930,7 +2921,7 @@ describe('SupabaseAdminWriter', () => {
     describe('setProjectStatus', () => {
       it('sets the status of the named project, not the adapter project', async () => {
         mockSupabase.rpc.mockResolvedValue({ data: null, error: null });
-        await expect(writer.setProjectStatus(OTHER_PROJECT, 'suspended')).resolves.toEqual({ type: 'ok' });
+        await expect(writer.setProjectStatus(OTHER_PROJECT, 'suspended')).resolves.toEqual({ type: 'success' });
         expect(mockSupabase.rpc).toHaveBeenLastCalledWith('set_project_status', {
           p_project_id: OTHER_PROJECT,
           p_status: 'suspended'
@@ -2949,34 +2940,10 @@ describe('SupabaseAdminWriter', () => {
       });
     });
 
-    describe('listMyProjects', () => {
-      it('asks with no argument and answers the parsed projects', async () => {
-        mockSupabase.rpc.mockResolvedValue({ data: [USER_PROJECT], error: null });
-        await expect(writer.listMyProjects()).resolves.toEqual({ type: 'ok', projects: [USER_PROJECT] });
-        expect(mockSupabase.rpc).toHaveBeenLastCalledWith('get_user_projects');
-        expect(lastRpcArguments()).not.toContain(PROJECT_ID);
-      });
-
-      it('answers failure for an error and for an entry with an extra key, logging the refused path and not the value', async () => {
-        mockSupabase.rpc.mockResolvedValueOnce({ data: null, error: { code: '42501', message: 'x' } });
-        await expect(writer.listMyProjects()).resolves.toEqual({ type: 'failure' });
-        mockSupabase.rpc.mockResolvedValueOnce({
-          data: [{ ...USER_PROJECT, code_hash: 'hidden-hash-value' }],
-          error: null
-        });
-        const { result, records } = await withCapturedLogs(() => writer.listMyProjects());
-        expect(result).toEqual({ type: 'failure' });
-        const logged = JSON.stringify(records);
-        expect(logged).toContain('get_user_projects');
-        expect(logged).not.toContain('hidden-hash-value');
-        expect(logged).not.toContain('Municipal election');
-      });
-    });
-
     describe('listProjectPeople', () => {
       it("asks for one page of the adapter's project, and sends the scope only when given", async () => {
         mockSupabase.rpc.mockResolvedValue({ data: PEOPLE, error: null });
-        await expect(writer.listProjectPeople({ page: 1 })).resolves.toEqual({ type: 'ok', people: PEOPLE });
+        await expect(writer.listProjectPeople({ page: 1 })).resolves.toEqual({ type: 'success', people: PEOPLE });
         expect(mockSupabase.rpc).toHaveBeenLastCalledWith('admin_project_people', {
           p_project_id: PROJECT_ID,
           p_offset: 0,
@@ -3016,7 +2983,7 @@ describe('SupabaseAdminWriter', () => {
     describe('revokeGrant', () => {
       it("revokes the grant in the adapter's project", async () => {
         mockSupabase.rpc.mockResolvedValue({ data: null, error: null });
-        await expect(writer.revokeGrant(GRANT)).resolves.toEqual({ type: 'ok' });
+        await expect(writer.revokeGrant(GRANT)).resolves.toEqual({ type: 'success' });
         expect(mockSupabase.rpc).toHaveBeenLastCalledWith('admin_revoke_grant', {
           p_project_id: PROJECT_ID,
           p_grant_id: GRANT
@@ -3038,7 +3005,10 @@ describe('SupabaseAdminWriter', () => {
     describe('listPendingTasksAcross', () => {
       it('asks for every reachable project, kind and text with null, and never sends the adapter project', async () => {
         mockSupabase.rpc.mockResolvedValue({ data: ACROSS_PAGE, error: null });
-        await expect(writer.listPendingTasksAcross({ page: 1 })).resolves.toEqual({ type: 'ok', page: ACROSS_PAGE });
+        await expect(writer.listPendingTasksAcross({ page: 1 })).resolves.toEqual({
+          type: 'success',
+          page: ACROSS_PAGE
+        });
         expect(mockSupabase.rpc).toHaveBeenLastCalledWith('admin_pending_tasks_across', {
           p_project_ids: null,
           p_kind: null,
@@ -3050,7 +3020,7 @@ describe('SupabaseAdminWriter', () => {
         await writer.listPendingTasksAcross({
           projectIds: [OTHER_PROJECT],
           kind: 'unconfirmed',
-          search: 'green',
+          q: 'green',
           page: 3
         });
         expect(mockSupabase.rpc).toHaveBeenLastCalledWith('admin_pending_tasks_across', {
@@ -3100,7 +3070,7 @@ describe('SupabaseAdminWriter', () => {
       it("invites the checked address to the adapter's project and answers the invitation", async () => {
         mockSupabase.rpc.mockResolvedValue({ data: [ITEM], error: null });
         await expect(writer.inviteProjectMember('editor', ' Person@Example.org ')).resolves.toEqual({
-          type: 'ok',
+          type: 'success',
           invitationId: INVITATION
         });
         expect(mockSupabase.rpc).toHaveBeenLastCalledWith('create_invitations', {
@@ -3113,7 +3083,7 @@ describe('SupabaseAdminWriter', () => {
       it('sends the expiry on the item when given', async () => {
         mockSupabase.rpc.mockResolvedValue({ data: [{ ...ITEM, role: 'admin', expires_at: EXPIRES }], error: null });
         await expect(writer.inviteProjectMember('admin', 'person@example.org', EXPIRES)).resolves.toEqual({
-          type: 'ok',
+          type: 'success',
           invitationId: INVITATION
         });
         expect(mockSupabase.rpc).toHaveBeenLastCalledWith('create_invitations', {
@@ -3158,7 +3128,7 @@ describe('SupabaseAdminWriter', () => {
     describe('deleteInvitation', () => {
       it("deletes one open invitation of the adapter's project through the scoped table", async () => {
         mockSupabase._mockResponses.invitations = { data: [{ id: INVITATION }], error: null };
-        await expect(writer.deleteInvitation(INVITATION)).resolves.toEqual({ type: 'ok' });
+        await expect(writer.deleteInvitation(INVITATION)).resolves.toEqual({ type: 'success' });
         expect(tablesReached(mockSupabase)).toEqual(['invitations']);
         const [{ chain }] = mockSupabase._chains;
         expect(chain.delete).toHaveBeenCalledTimes(1);
@@ -3188,7 +3158,7 @@ describe('SupabaseAdminWriter', () => {
     describe('setProjectFeatures', () => {
       it('writes the list of the named project, not the adapter project', async () => {
         mockSupabase.rpc.mockResolvedValue({ data: null, error: null });
-        await expect(writer.setProjectFeatures(OTHER_PROJECT, ['llm'])).resolves.toEqual({ type: 'ok' });
+        await expect(writer.setProjectFeatures(OTHER_PROJECT, ['llm'])).resolves.toEqual({ type: 'success' });
         expect(mockSupabase.rpc).toHaveBeenLastCalledWith('set_project_features', {
           p_project_id: OTHER_PROJECT,
           p_features: ['llm']
@@ -3198,7 +3168,7 @@ describe('SupabaseAdminWriter', () => {
 
       it('passes a NULL list to reset the project to the deployment default', async () => {
         mockSupabase.rpc.mockResolvedValue({ data: null, error: null });
-        await expect(writer.setProjectFeatures(OTHER_PROJECT, null)).resolves.toEqual({ type: 'ok' });
+        await expect(writer.setProjectFeatures(OTHER_PROJECT, null)).resolves.toEqual({ type: 'success' });
         expect(mockSupabase.rpc).toHaveBeenLastCalledWith('set_project_features', {
           p_project_id: OTHER_PROJECT,
           p_features: null
@@ -3229,7 +3199,7 @@ describe('SupabaseAdminWriter', () => {
     describe('setProjectLocales', () => {
       it('writes the subset and the default of the named project, not the adapter project', async () => {
         mockSupabase.rpc.mockResolvedValue({ data: null, error: null });
-        await expect(writer.setProjectLocales(OTHER_PROJECT, ['fi', 'en'], 'fi')).resolves.toEqual({ type: 'ok' });
+        await expect(writer.setProjectLocales(OTHER_PROJECT, ['fi', 'en'], 'fi')).resolves.toEqual({ type: 'success' });
         expect(mockSupabase.rpc).toHaveBeenLastCalledWith('set_project_locales', {
           p_project_id: OTHER_PROJECT,
           p_locales: ['fi', 'en'],
@@ -3240,7 +3210,7 @@ describe('SupabaseAdminWriter', () => {
 
       it('passes a NULL list to offer every supported locale', async () => {
         mockSupabase.rpc.mockResolvedValue({ data: null, error: null });
-        await expect(writer.setProjectLocales(OTHER_PROJECT, null, 'en')).resolves.toEqual({ type: 'ok' });
+        await expect(writer.setProjectLocales(OTHER_PROJECT, null, 'en')).resolves.toEqual({ type: 'success' });
         expect(mockSupabase.rpc).toHaveBeenLastCalledWith('set_project_locales', {
           p_project_id: OTHER_PROJECT,
           p_locales: null,
@@ -3285,13 +3255,13 @@ describe('SupabaseAdminWriter', () => {
     describe('getEnabledFeatures', () => {
       it("reads the adapter's project and answers the parsed list", async () => {
         mockSupabase.rpc.mockResolvedValue({ data: ['llm'], error: null });
-        await expect(writer.getEnabledFeatures()).resolves.toEqual({ type: 'ok', features: ['llm'] });
+        await expect(writer.getEnabledFeatures()).resolves.toEqual({ type: 'success', features: ['llm'] });
         expect(mockSupabase.rpc).toHaveBeenLastCalledWith('project_features', { p_project_id: PROJECT_ID });
       });
 
-      it('answers an empty list as ok', async () => {
+      it('answers an empty list as success', async () => {
         mockSupabase.rpc.mockResolvedValue({ data: [], error: null });
-        await expect(writer.getEnabledFeatures()).resolves.toEqual({ type: 'ok', features: [] });
+        await expect(writer.getEnabledFeatures()).resolves.toEqual({ type: 'success', features: [] });
       });
 
       it.each([[['LLM']], ['llm'], [['llm', 'llm']], [null]])('answers %j as failure', async (data) => {
@@ -3312,7 +3282,7 @@ describe('SupabaseAdminWriter', () => {
     describe('setAdminContactOptIn', () => {
       it.each([true, false])("records the caller's opt-in %s on the adapter's project", async (optIn) => {
         mockSupabase.rpc.mockResolvedValue({ data: null, error: null });
-        await expect(writer.setAdminContactOptIn(optIn)).resolves.toEqual({ type: 'ok' });
+        await expect(writer.setAdminContactOptIn(optIn)).resolves.toEqual({ type: 'success' });
         expect(mockSupabase.rpc).toHaveBeenLastCalledWith('set_admin_contact_opt_in', {
           p_project_id: PROJECT_ID,
           p_opt_in: optIn

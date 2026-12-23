@@ -47,13 +47,13 @@ export type {
   SupportTicketsAcrossQuery,
   SupportTicketsOutcome,
   SupportTicketsQuery,
-  UserProjectsOutcome,
   VersionedWriteOutcome
 } from './adapters/supabase/adminWriter/supabaseAdminWriter';
 export {
   PENDING_TASKS_PAGE_SIZE,
   SUPPORT_TICKETS_PAGE_SIZE
 } from './adapters/supabase/adminWriter/supabaseAdminWriter';
+export type { UserProjectsOutcome } from './adapters/supabase/utils/userProjects';
 
 /** The admin writer {@link createAdminWriter} returns. */
 export type AdminWriter = SupabaseAdminWriter;
@@ -72,9 +72,9 @@ export function createAdminWriter(source: AdapterSource): SupabaseAdminWriter {
 }
 
 /**
- * The projects the signed-in caller reaches, read through the request's own client with no project; `get_user_projects` is scoped by identity.
+ * Every project the signed-in caller's grants reach, in every account and whatever its status, each with the widest grant that reaches it and the permissions the caller holds there. Read through the request's own client and with no project, so it works before one is chosen.
  * @param source - The request's `locals`, whose client is the request's own.
- * @returns `ok` with the projects, or a failure.
+ * @returns `success` with the projects, or a failure.
  */
 export function listCallerProjects(source: {
   locals: { supabase: SupabaseClient<SupabaseDatabase> };

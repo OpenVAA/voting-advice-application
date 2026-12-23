@@ -25,7 +25,7 @@ export async function featureEnabled(
 ): Promise<FeatureVerdict> {
   try {
     const outcome = await createAdminWriter({ fetch, locals }).getEnabledFeatures();
-    if (outcome.type !== 'ok') return 'unknown';
+    if (outcome.type !== 'success') return 'unknown';
     return outcome.features.includes(keyword) ? 'enabled' : 'disabled';
   } catch (e) {
     // The message alone: the read carries no address, and the thrown value is not logged whole.
