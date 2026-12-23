@@ -90,7 +90,7 @@ function localizedAppPath(redirectTo: string, locale: string): string | undefine
 }
 
 /**
- * The claim and the grant read of a sign-in on a request with no project (the central host before a project is named): the user's invitations to administer a project are claimed, in every project, and admission is decided from the verified session's grant claim and the grants the claim answered with, which reads no project data. The claimed grants are counted by themselves, so a session whose refresh failed does not refuse the administrator it was written for.
+ * The claim and the grant read of a sign-in on a request with no project (the central host before a project is named): the user's invitations to administer a project are claimed, in every project, and admission is decided from the verified session's grant claim and the grants the claim answered with, which reads no project data. The claimed grants are counted beside the token's, so a session whose refresh failed is not refused here; the Admin App's own load reads the token, and admits such a user from the next sign-in on.
  * @param event - The request's `locals` and `fetch`.
  * @returns The two members of the admission context.
  */

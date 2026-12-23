@@ -34,8 +34,8 @@ each. A count is a snapshot: re-run its command before relying on it.
   its project allows for that type (RLS and Auth Patterns § 10)
 - 5 Edge Functions: `account-access`, `contestant-admin`, `identity-callback`, `send-email`, `support-notify`
 - Bulk import/delete RPCs with external_id-based idempotent upsert
-- 108 pgTAP files: 107 declare plans summing to 5147, and `00-helpers.test.sql` runs its smoke tests
-  under `no_plan()` (102,432 lines in all; a run on a freshly reset database reads `Files=108, Tests=5156`)
+- 109 pgTAP files: 108 declare plans summing to 5180, and `00-helpers.test.sql` runs its smoke tests
+  under `no_plan()` (103,219 lines in all; a run on a freshly reset database reads `Files=109, Tests=5189`)
 - Schema files: `apps/supabase/supabase/schema/` (42 SQL files, `000-enums.sql` through
   `900-test-helpers.sql`, numbered by **concern**: `0xx` types and functions, `1xx` content tables,
   `200` indexes, `3xx` auth and RLS, `400` storage, `5xx` RPCs, `900` test helpers)
@@ -1625,14 +1625,14 @@ p_template_subject)` is SECURITY DEFINER (reads auth.users). For each user: look
 
 ## pgTAP Testing Conventions
 
-1. **Test infrastructure**: pgTAP extension loaded in `00-helpers.test.sql`. **108** files in
-   `apps/supabase/supabase/tests/database/` (`00` to `99`, two files each numbered `59`, `60` and `61`, with `00z`, the five `39a` to `39e` and `99a`;
+1. **Test infrastructure**: pgTAP extension loaded in `00-helpers.test.sql`. **109** files in
+   `apps/supabase/supabase/tests/database/` (`00` to `99`, two files each numbered `59`, `60` and `61`, with `00z`, the five `39a` to `39e`, `99a` and `99b`;
    there is no file `13` and no `39`), in byte order of their names: `00-helpers` is the
    persistent-helper phase and runs its own smoke tests under `no_plan()`, `00z-invitation-link-witness`
    applies the test-only fixture `../fixtures/invitation-link-witness.psql` outside a transaction (so
    every later file finds `private.invitation_link_witness` and its two functions; the file is listed
-   in `.prettierignore` because it holds a psql `\ir`), and the other **107** declare plans summing to
-   **5147**, `00z` included (measured 2026-12-22). A run reports those plus `00-helpers`' `no_plan()` assertions. Run with
+   in `.prettierignore` because it holds a psql `\ir`), and the other **108** declare plans summing to
+   **5180**, `00z` included (measured 2026-12-23). A run reports those plus `00-helpers`' `no_plan()` assertions. Run with
    `supabase db reset` to reload helpers, then `supabase test db`. The largest file is
    `23-nominations-write.test.sql`, `plan (141)`; `07-rpc-security.test.sql` is `plan (56)`.
    - `39c-invitations-service-helpers.test.sql` counts only the `private.invitation_link_witness`
