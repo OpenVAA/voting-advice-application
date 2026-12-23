@@ -30,9 +30,9 @@ The split is a dependency rule, not a filing convention: a base component that r
    destructuring of `$props()` typed by a co-located type file (`Button.type.ts` beside
    `Button.svelte`); children and named regions are `Snippet` props rendered with `{@render …}`.
    Measured on the three target directories
-   2026-12-10: `export let` 0 files, `$$Props` 0 files, `<slot` 0 files, against 133 files calling
-   `$props()` (three of them test-only harnesses, which type their props inline) and
-   130 co-located `*.type.ts` files (`git grep -l -F '$props()'` over the directories'
+   2026-12-23: `export let` 0 files, `$$Props` 0 files, `<slot` 0 files, against 149 files calling
+   `$props()` (four of them test-only harnesses, which type their props inline) and
+   147 co-located `*.type.ts` files (`git grep -l -F '$props()'` over the directories'
    `*.svelte` files; `git ls-files` of the directories filtered to `*.type.ts`). The tree has no pre-runes component left, so a
    new one written in the old dialect is a lone regression rather than a local convention.
 
@@ -45,8 +45,8 @@ The split is a dependency rule, not a filing convention: a base component that r
 3. **Forward `class` with `concatClass`, NEVER by overwriting it.** Spread the rest props through
    `concatClass(restProps, classes)` from `apps/frontend/src/lib/utils/components.ts` so a caller's
    `class` is combined with the component's own Tailwind/DaisyUI classes instead of replacing them.
-   75 files in the three directories above depend on this, and 80 across all of
-   `apps/frontend/src` (re-derived 2026-11-21: `git grep -l -F concatClass`, less `components.ts`
+   96 files in the three directories above depend on this, and 141 across all of
+   `apps/frontend/src` (re-derived 2026-12-23: `git grep -l -F concatClass`, less `components.ts`
    itself and its test); a component that writes `class={classes}` directly silently
    drops every caller-supplied utility class.
 
@@ -259,6 +259,41 @@ App, so neither app grows a second copy:
   picks a nomination's newest parent notice, and `parentNoticeSentence` its message key and values
   for the nominations page's card.
 
+## Voter components a project turns on
+
+Four components of the Voter App, each with the setting that controls it and the rule it keeps. The
+settings are described in the developers' guide,
+`apps/docs/src/routes/(content)/developers-guide/configuration/app-settings/+page.md`.
+
+- **`Video`** (`apps/frontend/src/lib/components/video/Video.svelte`): one instance, mounted by the main
+  `Layout`, which passes it `video.waitingLoop` and `video.startMode`; a page loads its video through
+  the layout context's `video` controller, never by mounting a second player. The app draws the captions
+  itself in an `aria-hidden` layer that is never a live region: the transcript is the text path to the
+  same words, so a new video feature keeps both. Cue text is rendered as text with only `<i>`, `<b>` and
+  `<u>` built as elements, never as HTML. The main video starts through the player's `load`, never through
+  an `autoplay` attribute, and under reduced motion or data saving no waiting loop plays.
+- **`PageHero`** (`apps/frontend/src/lib/dynamic-components/pageHero`): the hero of About, Info, Privacy,
+  the intro and the results, from `appCustomization.current.pages.<page>.hero`, a customization and not an
+  app setting. Render it only when `pageHeroInFigure(hero)` is true, which holds for an absent, `emoji` or
+  `image` hero. A `video` hero plays in the layout's player: call `loadPageHeroVideo(() => hero)` during
+  initialisation, with `retainWithin` where the video must survive navigations inside a route group, as
+  the results layout does. An image without alt text is decorative, and the figure is then presentational.
+- **`QuestionWeightInput`** (`apps/frontend/src/lib/components/questions`): how much a question matters to
+  the voter, shown while `matching.questionWeights` offers options. It is a `<fieldset>` of native radios
+  whose keys go through `handleRadioGroupKeydown`, and it stores nothing: read and write through
+  `voterCtx.questionWeights` (`apps/frontend/src/lib/contexts/voter/questionWeightState.svelte.ts`), which
+  drops a stored weight the current options do not offer. `btn-ghost` belongs to the unchosen options
+  alone; together with `btn-primary` it takes the chosen one's fill away. `mode="display"` is the line on
+  an entity's page, rendered only for a weight other than the default.
+- **`ResultsPreview`** (`apps/frontend/src/lib/dynamic-components/resultsPreview`): the live top results on
+  the question pages, off unless `questions.resultsPreview.enabled`. It has no live region, so a re-rank is
+  not announced. It opens by itself only as a question appears, never under the pointer while the voter
+  answers, and the voter's own choice then wins. It reads the matches only while it is open, so that a
+  closed preview costs nothing; keep any new read behind `open`. The accessors and functions it reads are in
+  [context-reactivity.md](context-reactivity.md). Its chip opens the entity drawer without a route change,
+  so the prohibition on named View Transitions under an open modal applies to it (`CLAUDE.md` § Results
+  Navigation Invariants).
+
 ## Admin kit
 
 The Admin App's own kit (`apps/frontend/src/lib/admin/components/`), what each kit component replaces,
@@ -336,3 +371,10 @@ list and table; `StatusBanner`'s `dismissible`, `dismissKey`, `onDismiss`, `focu
 `messageId`; `AdminDialog`'s column layout and `boxClass`; the rules for `AdminPage`, the save row, where
 messages go and language names in the UI locale. The markup guard's seven exempt kit directories are
 unchanged. No count in this file or in `context-reactivity.md` moved.
+
+**Reviewed 2026-12-23.** The audit reported `DRIFT 8 commits, 7 files`. The section on the voter components
+a project turns on is new; `QuestionWeightInput`'s chosen option keeps its fill (`357198e41`), which that
+section states as a rule. `ShareAction` sends a `share` event (`b49f6eb58`), recorded in its docstring and the
+event catalogue. The other six commits are layout and focus-ring fixes at 320 px in `QuestionChoices`,
+`RankingInput`, `EntityCard`, `Tabs` and the weight tooltips, and move no convention here. Convention 1's
+and convention 3's counts were re-measured.

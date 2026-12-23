@@ -97,8 +97,8 @@ walkthrough.
 - Compressed range: when both sides rank only a top `k` of `n`, the largest distance is below 1
   (`n = 5`: 0.400 / 0.700 / 0.900 for `k` = 1 / 2 / 3; `n = 10`: 0.200 / 0.378 / 0.533). For `k = 1`
   it is `2/n`, exactly like a categorical question. Not renormalised per question; the remedy is
-  `questionWeights` on `MatchingAlgorithm.match`, about `n/2` for `k = 1`. The frontend passes no
-  per-question weights.
+  `questionWeights` on `MatchingAlgorithm.match`, about `n/2` for `k = 1`. The frontend passes only
+  the voter's own weights, when a project sets `matching.questionWeights`, and no such correction.
 - The reference filter drops a voter answer that normalises to any missing coordinate (an empty
   ranking, stale ids) before distance measurement. A party with no ranking gets one from its candidates by a
   bucket-average Borda count (`apps/frontend/src/lib/utils/matching/borda.ts`) when
