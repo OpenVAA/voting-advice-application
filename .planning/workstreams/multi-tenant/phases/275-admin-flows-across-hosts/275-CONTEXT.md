@@ -25,3 +25,16 @@
 - Comments follow `CLAUDE.md` § Comment Hygiene. User-facing text goes through `t()` in every locale.
 - `SupportForm.svelte` is not touched, and both sign-in pages change as little as possible (see the merge notes in the discussion points).
 - Commits are atomic, `<type>(275-NN)`, with `[db]` or `[package]` where they apply.
+
+## Plan check (2026-12-23)
+
+An independent check found two blockers and five warnings. Those that change the code were confirmed in the source and are in the plans:
+
+- **The closed Contestant App (plan 04, test 7).** Its maintenance page also hides the sign-in form, so an administrator could not act as a contestant on a project host while it is closed; single mode allows that. In host mode the form is shown to a visitor whose `redirectTo` names a contestant's page. The narrower condition is ours: the check proposed showing the form to everyone.
+- **F4 was incomplete (plan 04, test 8).** The entity layout's not-found redirect and the confirm page's Cancel also lead to an Admin App path.
+- **SvelteKit refuses a cross-origin redirect** without an `external` list (plan 04).
+- **The project is named only in host mode** (plan 04), so single mode's paths stay.
+- **The banner's line (D4)** says that the session on this site remains after Exit, since Log out is hidden while acting.
+- **The projectless writer** needs the `client` form (plan 03).
+
+It found no hole in the claim, the mails, the admission of administrators on a project host or the exposed primary host.
