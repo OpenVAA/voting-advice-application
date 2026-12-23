@@ -1,0 +1,40 @@
+/**
+ * The Admin App's new-category page's `save` action. The page has no load of its own: the elections and constituencies the new category's scope is chosen from are the root layout's.
+ *
+ * `save` is an `adminFormAction`, which runs the admin gate before the form is read and before a writer is built. It reads the elections and constituencies the posted scope is checked against. The category is created through the admin's own row-level security as a draft, after every stored category, with an external id the writer generates; the form names none of these. It answers:
+ *
+ * - a 303 redirect to the question list with `?created=<id>`, which the list reads to name the new category;
+ * - `fail(422, { type: 'invalid', errors, values })` with the field codes and the posted values when the form is refused, and nothing is written;
+ * - `fail(401 | 403 | 500, { type: 'error', error })` with a fixed text otherwise.
+ */
+
+import { fail, redirect } from '@sveltejs/kit';
+import { newCategoryFields, parseCategoryForm } from '#lib/admin/questions/categoryForm.ts';
+import { projectLocales } from '#lib/admin/utils/localeNames.ts';
+import { getLocale } from '#lib/paraglide/runtime.js';
+import { buildRoute } from '#lib/routes/index.ts';
+import { forbidden, internalError } from '#lib/server/admin/actionFailures.ts';
+import { adminFormAction } from '#lib/server/admin/requireAdminAction.ts';
+import { readScopeChoices } from '../../scopeChoices.server';
+import type { Actions } from './$types';
+
+/** The prefix of every record this page logs. */
+const LOG_PREFIX = '[Admin App new question category]';
+
+export const actions = {
+  save: adminFormAction(async ({ fetch, locals }, form, writer) => {
+    const scope = await readScopeChoices({ fetch, locals });
+    if (!scope) return internalError(LOG_PREFIX, 'save.scopeChoices');
+
+    const locales = projectLocales();
+    const parsed = parseCategoryForm(form, { locales, scope });
+    if (parsed.type === 'invalid')
+      return fail(422, { type: 'invalid' as const, errors: parsed.errors, values: parsed.values });
+
+    const outcome = await writer.createQuestionCategory(newCategoryFields(parsed.fields, locales));
+    if (outcome.type === 'forbidden') return forbidden();
+    if (outcome.type === 'failure') return internalError(LOG_PREFIX, 'save.create');
+    const list = buildRoute({ route: 'AdminAppQuestions', locale: getLocale() });
+    redirect(303, `${list}?created=${encodeURIComponent(outcome.id)}`);
+  })
+} satisfies Actions;

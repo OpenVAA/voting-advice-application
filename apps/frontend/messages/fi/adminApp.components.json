@@ -1,0 +1,29 @@
+{
+  "adminApp.components": {
+    "pagination": {
+      "label": "Sivut",
+      "previous": "Edellinen sivu",
+      "next": "Seuraava sivu",
+      "pageOf": "Sivu {page}/{pages}"
+    },
+    "localizedField": {
+      "inputLabel": "{field} ({language})"
+    },
+    "errorSummary": {
+      "heading": "Korjaa nämä kentät jatkaaksesi"
+    },
+    "confirmDialog": {
+      "typeToConfirm": {
+        "label": "Vahvista kirjoittamalla {phrase}",
+        "reason": "Painike otetaan käyttöön, kun teksti vastaa täsmälleen."
+      }
+    },
+    "statusBanner": {
+      "dismiss": "Sulje viesti"
+    },
+    "formActions": {
+      "label": "Tallennustoiminnot",
+      "unchanged": "Ei tallennettavia muutoksia."
+    }
+  }
+}

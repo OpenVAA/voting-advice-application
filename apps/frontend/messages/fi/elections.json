@@ -1,0 +1,14 @@
+{
+  "elections": {
+    "fewNominations": {
+      "candidate": "Ehdolla on vain muutama ehdokas.",
+      "organization": "Ehdolla on vain muutama puolue."
+    },
+    "noNominations": {
+      "candidate": "Ei vielä ehdokkaita",
+      "organization": "Ei vielä puolueita"
+    },
+    "selectionRequired": "Valitse ainakin yhdet vaalit jatkaaksesi.",
+    "title": "Valitse vaalit"
+  }
+}
