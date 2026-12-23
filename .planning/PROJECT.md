@@ -64,6 +64,17 @@ A reliable, well-tested VAA framework that developers can confidently extend, cu
 
 **Constraints:** WCAG 2.1 AA throughout, brand colour contrast and captions above all; every user-facing string localised.
 
+**State (2026-12-23):** all 13 phases are executed; not merged and not marked shipped (draft PR #961 onto `akita-ship-wip`). Delivered: per-project branding with an Admin editor and branded account mail, a settings-driven top bar, front and content pages, the reworked video player with app-rendered captions, question weights, live top results, the small ports, and the analytics and research hooks. Proof on the final code: full E2E run 1342 of 1342, and all 12 CI jobs green.
+
+**Owed:**
+- The da, et, fr and lb texts are machine-written and ship without a native speaker's review (operator's decision).
+- Not checked by hand in the device walk: phase 229's `229-WALK.md`, section 8. Android with TalkBack and screen readers on Windows were not covered.
+- After deployment: the share menu on an iPhone, videos and captions from the hosted storage, link previews in social networks.
+- The localized publisher logo is not here; it exists on PR #920.
+- At merge: migrations 00038 to 00040 collide with PR #960's 00039 to 00046. Whoever merges second renumbers.
+- Pending todos found at the close, both also on the base branch: the admin login on an open project without elections, and the contestant profile lost when its background refresh fails.
+- Any product or test change before the merge reopens CLOSE-01: it owes a new full run and a new evidence branch.
+
 ## Current Milestone (workstream `contestant-production`): v2.18 Contestant App — Production Readiness for Nuorten vaalikone 2027
 
 **Goal:** The Contestant App is ready for its first real deployment — Nuorten vaalikone 2027 (`OpenVAA/deploy-nuortenvaalikone`, `https://nuortenvaalikone.openvaa.org`) — where candidates of the 2027 parliamentary election register themselves with bank ID, define their own nomination, and fill in their profile and answers in Finnish, Swedish or English.

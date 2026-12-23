@@ -106,9 +106,9 @@
 
 ### Milestone close (CLOSE)
 
-- [ ] **CLOSE-01**: One full E2E run is green and judged against the last full run with the summed per-phase deltas. Screenshot baselines are regenerated only in the visual container.
-- [ ] **CLOSE-02**: The Voter App's changed flows pass an accessibility sign-off in both colour schemes and at 320 px: front page, top bar, content pages, video, weights and live results.
-- [ ] **CLOSE-03**: The docs site and the project skills describe branding, the video player, weights, live results and the new settings.
+- [x] **CLOSE-01**: One full E2E run is green and judged against the last full run with the summed per-phase deltas. Screenshot baselines are regenerated only in the visual container.
+- [x] **CLOSE-02**: The Voter App's changed flows pass an accessibility sign-off in both colour schemes and at 320 px: front page, top bar, content pages, video, weights and live results.
+- [x] **CLOSE-03**: The docs site and the project skills describe branding, the video player, weights, live results and the new settings.
 
 ## Future Requirements
 
@@ -186,8 +186,8 @@
 | ANLT-01 | Phase 228 | Complete |
 | ANLT-02 | Phase 228 | Complete |
 | ANLT-03 | Phase 228 | Complete |
-| CLOSE-01 | Phase 229 | Pending |
-| CLOSE-02 | Phase 229 | Pending |
-| CLOSE-03 | Phase 229 | Pending |
+| CLOSE-01 | Phase 229 | Complete |
+| CLOSE-02 | Phase 229 | Complete |
+| CLOSE-03 | Phase 229 | Complete |
 
 **Coverage:** 54 v1 requirements, 54 mapped to a phase, 0 unmapped.

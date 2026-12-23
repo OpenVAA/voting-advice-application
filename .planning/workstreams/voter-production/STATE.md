@@ -4,15 +4,15 @@ milestone: v2.20
 milestone_name: Voter App — Readiness for Production Release
 current_plan: 13
 status: ready_to_plan
-stopped_at: Phase 229 executing; 229-01 to 229-10 done, next 229-11 (evidence branch, full run, records)
+stopped_at: Phase 229 executed; all 11 plans done, next verify phase 229
 last_updated: "2026-12-23T10:22:48Z"
 last_activity: 2026-12-23
 progress:
   total_phases: 13
   completed_phases: 12
   total_plans: 141
-  completed_plans: 140
-  percent: 99
+  completed_plans: 141
+  percent: 100
 ---
 
 # Project State
@@ -22,9 +22,12 @@ progress:
 See: .planning/PROJECT.md (section "Current Milestone (workstream `voter-production`)")
 
 **Core value:** A reliable, well-tested VAA framework that developers can confidently extend, customize, and deploy for real elections.
-**Current focus:** Phase 229 (milestone close), executing
+**Current focus:** Phase 229 (milestone close), executed; to be verified
 
 ## Current Position
+
+Phase: 229 (Milestone Close) — executed, 11 of 11 plans. Final code a1b2a352be. Full run `tests/e2e-runs/229-close-full` at bf3a0b44a7: 1342 of 1342, none skipped or flaky. CI on the same tree without `.planning/`, branch `ci-evidence/229-milestone-close`: 12 of 12 jobs green, https://github.com/OpenVAA/voting-advice-application/actions/runs/51370768365. CLOSE-02 closed on Kalle's word "Walk is finished" (2026-12-23); 229-WALK.md section 8 lists what nobody checked by hand. A later product or test change reopens CLOSE-01. The milestone is not marked shipped. Open: see Owed in `.planning/PROJECT.md`, § v2.20.
+Last activity: 2026-12-23
 
 Phase: 228 (Analytics and Research Hooks) — COMPLETE (228-VERIFICATION human_needed: 13/13, ANLT-01..03 evidenced, no gaps; human items: da/et/fr/lb privacy copy review, screen-reader pass of the two privacy lines, the one-time default to stored-condition switch on reload, optional visit-id mode none log check). Plan: 13 of 13 done. 228-01: privacy review approved inline written down, trackingId exception named in the analytics lens (2ca0c7d1a). 228-03: app-shared testConditions module, DynamicSettings member, strict stored member (54d99b806, 4e45ad1f4, 3d24a676b, b9bafc5fa). 228-02: resultsPreview_open/_close/_shown/_entity in the vocabulary, _entity sensitive, catalogue and posthog-read list (9fb475f16, 8a63aee18). 228-04: testCondition/trackingId envelope fields, relay stamps them on every kept non-pageview event, openvaa.testCondition/openvaa.trackingId in log and PostHog (ddef50a59, 70b262f33). 228-06: write-on-demand sessionStorage, researchSession, condition-aware mergeInitialAppSettings, per-variant notification localisation (e168cf484, d02e1aa47). 228-05: research fields in the browser batch under maySendEvents (ecb231e1e, bb3f86abf). 228-08: ResultsPreview sends the four events with page-life latches (9e8105669, d2069e71b). 228-07: app context research surface, SSR variant from the URL, survey {trackingId}, root layout afterNavigate applyResearchParams (e8e789d13, bf20f4f2f). 228-09: privacy lines for a test condition and a held trackingId, seven catalogues (620481340, 941131236). 228-10: docs and reactivity skill (d9ceded7c, 1dfc87fec). 228-11: hygiene, checklist, analytics lens, all local gates green, no fix (5c145b5ef). 228-12: throwaways red (228-throwaway-red-3, 228-throwaway-free-red) then green (228-throwaway 36, 228-throwaway-free 11) and parked (0de1255ac). 228-13: eight targeted runs green at their 227-close baselines (analytics-default-standalone 26, analytics-consent-free 5, a11y-smoke 26, voter-results-redraw 5, cold-entry-dataroot 5, voter-journey-mobile 1, voter-nominations 1, perm-show-feedback-survey chain 515/515), canonical delta 0; ANLT-01/ANLT-03 reworded per D-02/D-09, ANLT-01..03 complete; pushed. Human items: da/et/fr/lb privacy texts native review, screen-reader pass of the privacy lines, reload switch to the stored condition.
 Last activity: 2026-12-21
@@ -68,7 +71,7 @@ Progress: [██████████] 100%
 ## Progress
 
 **Phases Complete:** 2 of 13
-**Current Plan:** 229-11 (229-01 to 229-10 executed); Phases 219-228 complete
+**Current Plan:** none (229-01 to 229-11 executed); Phases 217-228 complete
 
 ## Performance Metrics
 
@@ -227,4 +230,5 @@ The 2026-12-17 restack replayed the branch with `git rebase --onto`; the ranking
 **2026-12-20 (225-10):** 225-10 done: phase close; gates green with no fix, throwaway green in 225-throwaway-2 (413/413) and parked, five targeted runs green at 223-full counts, delta 0; WEIGHT-01..07 marked complete; pushed. Next: verify Phase 225, then Phase 226.
 **2026-12-21 (227-11):** 227-11 done: phase 227 executed; no product fix needed. Throwaway on voter-alliance red (227-throwaway-red-2) then green (227-throwaway-2) and parked; nine targeted projects green at their baselines, chain 878/878; PORT-01..06 complete; pushed. Verified 0790997b8 (human_needed 9/9). Next: Phase 228 discussion with Kalle.
 **2026-12-21 (228-13):** 228-13 done: phase 228 executed; no product fix needed. Eight targeted projects green at their 227-close baselines (chain 515/515), canonical delta 0; throwaways parked for Phase 229; ANLT-01..03 complete; pushed. Next: verify Phase 228.
+**2026-12-23 (229-11):** 229-11 done, phase 229 executed: full run 1342/1342 and CI 12/12 on the final code; walk finished. Next: verify phase 229.
 **Resume File:** .planning/workstreams/voter-production/phases/229-milestone-close/229-CONTEXT.md
