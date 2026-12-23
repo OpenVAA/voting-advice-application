@@ -170,15 +170,16 @@ JWKS.
   (`apps/frontend/src/lib/routes/route.ts` maps
   `ContestantAppIdentityProviderCallback` here). In single mode, the local
   default, the authorize endpoint builds the redirect URI from the origin it is
-  reached on and that path; nothing the browser sends changes it.
+  reached on and that path; nothing the browser sends changes it. ⚠️ Use one host
+  consistently — `localhost` vs `127.0.0.1` must match what you browse with (state
+  cookie + redirect-URI check).
 - **Host mode** (`PROJECT_RESOLUTION=host`): every tenant host names the one
   central callback instead, `<scheme>://<central host><:port>/api/oidc/central-callback`
   (`ContestantAppIdentityProviderCentralCallback`), the central host being the
   first `DEPLOYMENT_HOSTS` entry: locally `http://admin.localhost:5173/api/oidc/central-callback`,
   on a hosted deployment `https://<central_host_label>.<tenant_zone>/api/oidc/central-callback`.
   Register it, exact match, beside the single-mode URI for as long as both are used. A new
-  tenant then needs no change here. See the guide's Deployment § Bank-ID sign-in in host mode. ⚠️ Use one host consistently — `localhost` vs
-  `127.0.0.1` must match what you browse with (state cookie + redirect-URI check).
+  tenant then needs no change here. See the guide's Deployment § Bank authentication in host mode.
 - Ensure the application URN matches `PUBLIC_IDENTITY_PROVIDER_CLIENT_ID`.
 
 ## Step 5 — Run the stack

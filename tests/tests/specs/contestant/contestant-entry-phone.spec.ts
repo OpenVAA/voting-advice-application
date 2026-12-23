@@ -9,7 +9,7 @@
  *
  * Each test reaches its screen in page-object steps, which assert the screen's own frame, then asserts that the document is no wider than its viewport, and last that no text on the screen is wider than its box or cut by the viewport or a clipping ancestor. On the two screens that show an address, the "email sent" screen and the set-password view, the address is also asserted to lie inside the screen's frame and to show its whole text in its box; the sign-in screen's link for a user without a password, the "email sent" screen's link back to the address, and the set-password view's error each show their whole text in their box.
  *
- * Two checks of the layout the entry screens share with the Admin App's login page, each at the one width where it was seen to fail: at 390 pixels, the email and password labels of the sign-in screen and of the Admin App's login page are each drawn on one line, the password's beside the toggle that shows what was typed, with the password label replaced in the page by the multi-word French `Mot de passe` (the locale itself is served only where a project offers it); and at 320 pixels wide, at two heights, the illustration the header paints on the Admin App's login page leaves the header's logo clear, counted in the page as the image's opaque pixels under the logo's box.
+ * Two checks of the layout the entry screens share with the Admin App's login page, each at one width: at 390 pixels, the email and password labels of the sign-in screen and of the Admin App's login page are each drawn on one line, the password's beside the toggle that shows what was typed, with the password label replaced in the page by the multi-word French `Mot de passe` (the locale itself is served only where a project offers it); and at 320 pixels wide, at two heights, the illustration the header paints on the Admin App's login page leaves the header's logo clear, counted in the page as the image's opaque pixels under the logo's box.
  *
  * ## The sessions
  *
@@ -65,7 +65,7 @@ const LONGEST_OPINION_QUESTION_LABEL = /\[qu-opin-base-8-multichoice-exact\]/;
 /** A password of seven lowercase letters: one character shorter than the rules ask for. */
 const PASSWORD_FAILING_THE_RULES = 'abcdefg';
 
-/** A password label of several words, the French catalogue's, which the row once laid out on two lines beside the reveal toggle. */
+/** A password label of several words, the French catalogue's, long enough to wrap beside the reveal toggle if the row lets it. */
 const MULTI_WORD_PASSWORD_LABEL = 'Mot de passe';
 
 /** The languages measured beside English. */

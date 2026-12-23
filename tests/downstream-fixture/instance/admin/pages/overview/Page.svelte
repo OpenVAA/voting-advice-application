@@ -59,7 +59,12 @@ The downstream fixture's Admin page: the caller's projects, the pending tasks ac
   {/snippet}
 
   {#if failed}
-    <StatusBanner mode="static" tone="error" message={t('ext.fixture.failure')} data-testid="fixture-failure" />
+    <StatusBanner
+      mode="alert"
+      tone="error"
+      dismissible={false}
+      message={t('ext.fixture.failure')}
+      data-testid="fixture-failure" />
   {/if}
 
   <section aria-labelledby="fixture-projects-heading" class="flex flex-col gap-md">

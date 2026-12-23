@@ -7,6 +7,7 @@ import { createNavMenu } from '../../fixtures/shared/navMenu.fixture';
 import { TIMEOUTS } from '../../helpers';
 import { rpcAs } from '../../utils/authApi';
 import { assertAxeScan } from '../../utils/axeScan';
+import { buildRoute } from '../../utils/buildRoute';
 import {
   DOWNSTREAM_FIXTURE_ADDRESS_PREFIX as ADDRESS_PREFIX,
   freshInvitationAddress,
@@ -24,7 +25,7 @@ import type { ThemedScanEntry } from '../../utils/themedAxeScans';
  *
  * It runs only in the opt-in project `downstream-fixture`, under `PLAYWRIGHT_DOWNSTREAM_FIXTURE`, with the dev server serving `tests/downstream-fixture/instance/` as its overlay: the overlay adds a navigation entry, messages and a project selection that no default run serves.
  *
- * As an admin of the suite's project, it checks the fixture's navigation entry and page, the page's reads of the caller's projects and of the pending tasks across them against the same RPCs called with the admin's own session, the Finnish texts, the project selection, the `ping` action and its refusal of a signed-out caller, an unknown page, the asset and axe in light and dark. The first test fails by name when the served app does not carry the fixture.
+ * As an admin of the suite's project, it checks the fixture's navigation entry and page, the page's reads of the caller's projects and of the pending tasks across them against the same RPCs called with the admin's own session, the Finnish texts, the project selection, the `ping` action and the redirect of a signed-out caller to the login page, an unknown page, the asset, and axe on the page and on the open menu in light and dark. The first test fails by name when the served app does not carry the fixture.
  *
  * ## What it writes
  *
@@ -107,25 +108,32 @@ async function attributesOf(page: Page, testId: string, attribute: string): Prom
     .evaluateAll((elements, name) => elements.map((element) => element.getAttribute(name)), attribute);
 }
 
+/** The answer to a posted `ping` action. */
+interface PingAnswer {
+  outcome: 'redirect' | 'refused' | 'answered';
+  body: string;
+  /** The path a redirect leads to, without its query. */
+  redirectPath?: string;
+}
+
 /**
- * Post the `ping` action with no session, as a browser posting the page's form from the app's own origin would, and classify the answer: `redirect` for a redirect, `refused` for a failure, `answered` when the action's answer came back.
+ * Post the `ping` action, as a browser posting the page's form from the app's own origin would, and classify the answer: `redirect` for a redirect, `refused` for a failure, `answered` when the action's answer came back.
  *
- * @param request - A request context with no session.
+ * @param request - The request context of the caller, with or without a session.
  * @param baseURL - The app's origin.
  */
-async function signedOutPing(
-  request: APIRequestContext,
-  baseURL: string
-): Promise<{ outcome: 'redirect' | 'refused' | 'answered'; body: string }> {
+async function postPing(request: APIRequestContext, baseURL: string): Promise<PingAnswer> {
   const response = await request.post(`${OVERVIEW_ROUTE}?/ping`, {
     headers: { origin: new URL(baseURL).origin, accept: 'application/json', 'x-sveltekit-action': 'true' },
     form: { probe: '1' },
     maxRedirects: 0
   });
   const body = await response.text();
-  if (response.status() >= 300 && response.status() < 400) return { outcome: 'redirect', body };
-  const parsed = safeJson(body) as { type?: string } | null;
-  if (parsed?.type === 'redirect') return { outcome: 'redirect', body };
+  const pathOf = (target?: string): string | undefined => (target ? new URL(target, baseURL).pathname : undefined);
+  if (response.status() >= 300 && response.status() < 400)
+    return { outcome: 'redirect', body, redirectPath: pathOf(response.headers()['location']) };
+  const parsed = safeJson(body) as { type?: string; location?: string } | null;
+  if (parsed?.type === 'redirect') return { outcome: 'redirect', body, redirectPath: pathOf(parsed.location) };
   if (response.status() >= 400 || parsed?.type === 'failure' || parsed?.type === 'error')
     return { outcome: 'refused', body };
   return { outcome: 'answered', body };
@@ -147,6 +155,22 @@ const SCAN_ENTRY: ThemedScanEntry = {
   reach: (page) => openOverview(page),
   proveReach: async (page) => {
     await expect(page.getByRole('heading', { level: 1, name: fixtureMessage('title') })).toBeVisible();
+  }
+};
+
+/** The scan entry of the Admin App's open menu, which holds the fixture's project selection and navigation entry. */
+const MENU_SCAN_ENTRY: ThemedScanEntry = {
+  name: 'downstream-fixture-menu',
+  routeId: 'AdminAppExtension',
+  contentTestId: 'fixture-project-selection',
+  reach: async (page) => {
+    await openOverview(page);
+    await createNavMenu(page).openMobileNav();
+  },
+  proveReach: async (page) => {
+    const links = page.getByTestId('fixture-project-link');
+    await expect(links).toHaveCount(1);
+    await expect(links).toBeVisible();
   }
 };
 
@@ -189,6 +213,7 @@ test('downstream fixture: the page shows the total and first rows of admin_pendi
   expect(answer.status, 'admin_pending_tasks_across').toBe(200);
   const across = answer.body as { total: number; rows: Array<{ project_id: string; task: { kind: string } }> };
   const first = across.rows.slice(0, FIRST_ROWS);
+  expect(first.length, 'the base dataset has pending tasks').toBeGreaterThan(0);
   await openOverview(page);
   await expect(page.getByTestId('fixture-queue-total')).toHaveAttribute('data-total', String(across.total));
   await expect(page.getByTestId('fixture-queue-row')).toHaveCount(first.length);
@@ -229,11 +254,17 @@ test('downstream fixture: the ping action answers on the page, and a signed-out 
   await page.getByTestId('fixture-ping-submit').click();
   await expect(page.getByTestId('fixture-ping-answer')).toContainText(fixtureMessage('ping.answer'));
 
+  // The same post under the admin's session is answered, so the signed-out answer below is due to the missing session.
+  const signedIn = await postPing(page.request, baseURL!);
+  expect(signedIn.outcome).toBe('answered');
+  expect(signedIn.body).toContain('pong');
+
   const anonymous = await playwright.request.newContext({ baseURL, storageState: { cookies: [], origins: [] } });
-  const answer = await signedOutPing(anonymous, baseURL!);
+  const signedOut = await postPing(anonymous, baseURL!);
   await anonymous.dispose();
-  expect(answer.body).not.toContain('pong');
-  expect(answer.outcome).toMatch(/^(redirect|refused)$/);
+  expect(signedOut.outcome).toBe('redirect');
+  expect(signedOut.redirectPath).toBe(buildRoute({ route: 'AdminAppLogin', locale: 'en' }));
+  expect(signedOut.body).not.toContain('pong');
 });
 
 test('downstream fixture: an unknown page answers 404, and the /ext/ asset is served as SVG', async ({
@@ -252,11 +283,20 @@ test('downstream fixture: axe reports no violation on the page (light)', async (
   await assertAxeScan(page, toScanEntry(SCAN_ENTRY, SCAN_ENTRY.name, false), testInfo, SCAN_ENTRY.name);
 });
 
+test('downstream fixture: axe reports no violation on the open menu (light)', async ({ page }, testInfo) => {
+  await assertAxeScan(page, toScanEntry(MENU_SCAN_ENTRY, MENU_SCAN_ENTRY.name, false), testInfo, MENU_SCAN_ENTRY.name);
+});
+
 test.describe(() => {
   test.use({ colorScheme: 'dark' });
 
   test('downstream fixture: axe reports no violation on the page (dark)', async ({ page }, testInfo) => {
     const label = `${SCAN_ENTRY.name}-dark`;
     await assertAxeScan(page, toScanEntry(SCAN_ENTRY, label, true), testInfo, label);
+  });
+
+  test('downstream fixture: axe reports no violation on the open menu (dark)', async ({ page }, testInfo) => {
+    const label = `${MENU_SCAN_ENTRY.name}-dark`;
+    await assertAxeScan(page, toScanEntry(MENU_SCAN_ENTRY, label, true), testInfo, label);
   });
 });
