@@ -48,13 +48,13 @@ const SUBJECT_EXTERNAL_ID = 'test-e2e-base-ca-ba-1';
 /** External id of the base-dataset question whose editor is scanned. */
 const QUESTION_SUBJECT_EXTERNAL_ID = 'test-e2e-base-qu-info-singleChoiceCategorical';
 
-const svc = new SupabaseAdminClient();
-
+let svc: SupabaseAdminClient;
 let persona: Persona;
 let subjectId = '';
 let questionSubjectId = '';
 
 test.beforeAll(async () => {
+  svc = new SupabaseAdminClient();
   await svc.removeUsersByEmailPrefix(ADMIN_A11Y_SCAN_ADDRESS_PREFIX);
   persona = {
     email: freshInvitationAddress(ADMIN_A11Y_SCAN_ADDRESS_PREFIX),
