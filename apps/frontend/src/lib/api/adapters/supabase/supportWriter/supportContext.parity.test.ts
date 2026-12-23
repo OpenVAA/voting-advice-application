@@ -18,7 +18,7 @@ import {
 import { describe, expect, it } from 'vitest';
 
 /**
- * The support ticket vocabulary is written twice, in `@openvaa/app-shared` and in `public.file_support_ticket`, so these tests hold the two equal: the context keys, the categories and the failure codes. The SQL lists are the one-line `text[]` constants marked `-- parity: <name>`; this test reads them and never edits the file. The statuses, the notify states and the caps are restated in the CHECK constraints of `support_tickets`, and the tests hold those equal too.
+ * The support ticket vocabulary is written twice, in `@openvaa/app-shared` and in `513-support-ticket-rpcs.sql`, so these tests hold the two equal: the context keys and the failure codes of `public.file_support_ticket`, and the categories of `private.support_ticket_categories`. The SQL lists are the one-line `ARRAY` literals marked `-- parity: <name>`; this test reads them and never edits the file. The statuses, the notify states and the caps are restated in the CHECK constraints of `support_tickets`, and the tests hold those equal too.
  */
 const SQL = readSchema('513-support-ticket-rpcs.sql');
 

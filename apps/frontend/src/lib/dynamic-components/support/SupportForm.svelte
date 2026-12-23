@@ -1,5 +1,5 @@
 <!--
-@component The support form: a category, a message, an optional reply address and the details sent with them, filed as a support ticket of the page's project. It answers with the ticket's reference, and it never loses what the user wrote: the draft is kept per project in the tab's session storage until a ticket is filed, and when filing fails, times out or is refused the text stays editable, Retry files again, and a `SendFallback` offers Copy and an email to the published contact. An unchanged request is filed again with the same client token, so it files one ticket; a changed one gets a new token, so the change is never dropped. The draft keeps a reply address only when the user typed it, never the prefilled one.
+@component The support form: a category, a message, an optional reply address and the details sent with them, filed as a support ticket of the page's project. It answers with the ticket's reference, and it never loses what the user wrote: the draft is kept per project in the tab's session storage until a ticket is filed, and when filing fails, times out or is refused the text stays editable, Retry files again, and a `SendFallback` offers Copy and an email to the published contact. An unchanged request is filed again with the same client token, so it files one ticket; a changed one gets a new token, so the change is never dropped. The draft keeps the reply address only when the user changed or removed it, never the prefilled one.
 
 It needs no app settings and no data: without settings it writes to the static `admin.email`, and when the page's data does not say which project the page has, it files for the project the server wrote on `<body data-project-id>`. A `projectId` of `null` in the page's data means the page has no project, whatever the body says. With no project it says it cannot file and offers the email at once.
 
@@ -118,14 +118,17 @@ The category is a radio group named by its legend; the message has a visible lab
     const project = projectId;
     untrack(() => {
       if (project === draftProject) return;
+      // On the first run the fields hold what was typed before the page's script ran.
+      const typed = draftProject === undefined ? { category, message, replyEmail } : undefined;
       draftProject = project;
       const draft = project ? readSupportDraft(project) : newSupportDraft();
-      category = draft.category;
-      message = draft.message;
+      category = draft.category ?? typed?.category;
+      message = draft.message || typed?.message || '';
       prefilledReplyEmail = replyEmailPrefill || page.data?.user?.email || '';
-      replyEmail = draft.replyEmail || prefilledReplyEmail;
+      replyEmail = draft.replyEmail ?? (typed?.replyEmail || prefilledReplyEmail);
       clientToken = draft.clientToken;
-      startedAt = draft.startedAt;
+      // Text typed before the script ran was begun no earlier than the page; counting from now would let a quick send pass for a bot's.
+      startedAt = !draft.message && typed?.message ? Math.round(performance.timeOrigin) : draft.startedAt;
       attempted = draft.attempted;
     });
   });
@@ -134,7 +137,7 @@ The category is a radio group named by its legend; the message has a visible lab
     const draft = {
       category,
       message,
-      replyEmail: replyEmail === prefilledReplyEmail ? '' : replyEmail,
+      replyEmail: replyEmail === prefilledReplyEmail ? undefined : replyEmail,
       clientToken,
       startedAt,
       attempted
@@ -192,7 +195,7 @@ The category is a radio group named by its legend; the message has a visible lab
   const emailSubject = $derived(t('support.emailSubject', { appName: t('dynamic.appName') }));
 
   /**
-   * File the ticket with the draft's client token. An unchanged retry keeps the token, so it files at most one ticket; a request changed since it was last sent gets a new one, because the server answers a known token with the first ticket.
+   * File the ticket. The first filing of a request, and one changed since it was last sent, gets a new client token, because the server answers a known token with the first ticket. An unchanged retry keeps the token, so it files at most one ticket.
    */
   async function file(): Promise<void> {
     const project = projectId;
@@ -203,10 +206,10 @@ The category is a radio group named by its legend; the message has a visible lab
       replyEmail: replyEmail.trim()
     };
     if (
-      attempted &&
-      (attempted.category !== request.category ||
-        attempted.message !== request.message ||
-        attempted.replyEmail !== request.replyEmail)
+      !attempted ||
+      attempted.category !== request.category ||
+      attempted.message !== request.message ||
+      attempted.replyEmail !== request.replyEmail
     )
       clientToken = crypto.randomUUID();
     attempted = request;

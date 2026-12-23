@@ -1,4 +1,4 @@
--- 98-support-tickets.test.sql: the support ticket table and its one writer
+-- 98-support-tickets.test.sql: the support ticket table and the function that files a ticket
 --
 -- Section 1 asserts the table: row-level security on with no policy, anon and authenticated refused both insert and select, the service role holding SELECT and no write; the category CHECK accepting every entry of private.support_ticket_categories.
 --

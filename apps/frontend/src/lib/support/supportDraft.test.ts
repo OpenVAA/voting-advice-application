@@ -31,6 +31,17 @@ describe('the support draft', () => {
     expect(sessionStorage.getItem(`openvaa:support-draft:${PROJECT_A}`)).not.toBeNull();
   });
 
+  it('tells a removed reply address from an untouched one', () => {
+    const untouched = { ...newSupportDraft(), message: 'Hello' };
+    const removed = { ...untouched, replyEmail: '' };
+
+    writeSupportDraft(PROJECT_A, untouched);
+    writeSupportDraft(PROJECT_B, removed);
+
+    expect(readSupportDraft(PROJECT_A)).toStrictEqual(untouched);
+    expect(readSupportDraft(PROJECT_B)).toStrictEqual(removed);
+  });
+
   it('keeps two projects apart', () => {
     writeSupportDraft(PROJECT_A, { ...newSupportDraft(), message: 'A' });
     writeSupportDraft(PROJECT_B, { ...newSupportDraft(), message: 'B' });
@@ -41,7 +52,7 @@ describe('the support draft', () => {
 
   it('starts empty with a new client token, and a cleared draft gets another', () => {
     const first = readSupportDraft(PROJECT_A);
-    expect(first).toMatchObject({ message: '', replyEmail: '' });
+    expect(first).toMatchObject({ message: '' });
     expect(first.clientToken).toMatch(UUID);
 
     writeSupportDraft(PROJECT_A, { ...first, message: 'Hello' });
@@ -97,7 +108,7 @@ describe('the support draft', () => {
     });
 
     const draft = readSupportDraft(PROJECT_A);
-    expect(draft).toMatchObject({ message: '', replyEmail: '' });
+    expect(draft).toMatchObject({ message: '' });
     expect(draft.clientToken).toMatch(UUID);
     expect(() => writeSupportDraft(PROJECT_A, { ...draft, message: 'x' })).not.toThrow();
     expect(() => clearSupportDraft(PROJECT_A)).not.toThrow();

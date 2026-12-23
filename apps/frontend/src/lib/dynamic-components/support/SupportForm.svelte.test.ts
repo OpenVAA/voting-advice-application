@@ -176,7 +176,7 @@ function mailBody(href: string): string {
 }
 
 describe('SupportForm', () => {
-  it('files an anonymous request once with the draft token, the context, the trap and the fill time', async () => {
+  it('files an anonymous request once with the context, the trap and the fill time', async () => {
     const fileTicket = vi.fn(
       async (_input: FileTicketInput) => ({ type: 'filed', reference: 'ABCD2345' }) as FileTicketOutcome
     );
@@ -184,7 +184,6 @@ describe('SupportForm', () => {
     const now = vi.spyOn(Date, 'now').mockReturnValue(1_000_000);
     const { target } = render();
     fill(target);
-    const token = storedDraft()!.clientToken;
     now.mockReturnValue(1_004_500);
 
     await send(target);
@@ -192,7 +191,6 @@ describe('SupportForm', () => {
     expect(fileTicket).toHaveBeenCalledTimes(1);
     const input = fileTicket.mock.calls[0][0] as unknown as FileTicketInput;
     expect(input).toMatchObject({
-      clientToken: token,
       category: 'results',
       message: 'The results page is empty.',
       trap: '',
@@ -362,6 +360,23 @@ describe('SupportForm', () => {
     expect(inputs[2].clientToken).not.toBe(inputs[0].clientToken);
   });
 
+  it('gives two copies of an unsent draft different tokens', async () => {
+    const inputs = answerFilings({ type: 'filed', reference: 'ABCD2345' });
+    const copy = JSON.stringify({ message: 'Half written', clientToken: crypto.randomUUID(), startedAt: 0 });
+    sessionStorage.setItem(`openvaa:support-draft:${PROJECT}`, copy);
+    const first = render();
+    await send(first.target);
+    first.destroy();
+
+    sessionStorage.setItem(`openvaa:support-draft:${PROJECT}`, copy);
+    const second = render();
+    type(byTestId<HTMLTextAreaElement>(second.target, 'support-message'), 'Half written, then finished');
+    await send(second.target);
+
+    expect(inputs.map((input) => input.message)).toEqual(['Half written', 'Half written, then finished']);
+    expect(inputs[1].clientToken).not.toBe(inputs[0].clientToken);
+  });
+
   it('announces a retry in progress, keeps the focus in the form and the fields read-only until the answer', async () => {
     answerFilings({ type: 'failure' });
     const { target } = render();
@@ -460,7 +475,7 @@ describe('SupportForm', () => {
     signIn('a@example.org');
     const first = render();
     fill(first.target, 'Half written');
-    expect(storedDraft()!.replyEmail).toBe('');
+    expect(storedDraft()!.replyEmail).toBeUndefined();
     first.destroy();
 
     signIn('b@example.org');
@@ -479,6 +494,53 @@ describe('SupportForm', () => {
     const second = render();
 
     expect(byTestId<HTMLInputElement>(second.target, 'support-reply-email').value).toBe('typed@example.org');
+  });
+
+  it('keeps a removed reply address removed over a remount', async () => {
+    signIn('a@example.org');
+    const inputs = answerFilings({ type: 'timeout' });
+    const first = render();
+    fill(first.target);
+    type(byTestId<HTMLInputElement>(first.target, 'support-reply-email'), '');
+    await send(first.target);
+    first.destroy();
+
+    const second = render();
+    expect(byTestId<HTMLInputElement>(second.target, 'support-reply-email').value).toBe('');
+    await send(second.target);
+
+    expect(inputs.map((input) => input.replyEmail)).toEqual([undefined, undefined]);
+    expect(inputs[1].clientToken).toBe(inputs[0].clientToken);
+  });
+
+  it('keeps what was typed before its script ran', () => {
+    signIn('a@example.org');
+    const target = document.createElement('div');
+    document.body.appendChild(target);
+    const component = mount(SupportForm, { target, props: {} });
+    teardown.push(() => {
+      unmount(component);
+      target.remove();
+    });
+    const message = byTestId<HTMLTextAreaElement>(target, 'support-message');
+    const reply = byTestId<HTMLInputElement>(target, 'support-reply-email');
+    for (const [field, text] of [
+      [message, 'Typed early'],
+      [reply, 'early@example.org']
+    ] as const) {
+      field.value = text;
+      field.dispatchEvent(new Event('input', { bubbles: true }));
+    }
+
+    flushSync();
+
+    expect(message.value).toBe('Typed early');
+    expect(reply.value).toBe('early@example.org');
+    expect(storedDraft()).toMatchObject({
+      message: 'Typed early',
+      replyEmail: 'early@example.org',
+      startedAt: Math.round(performance.timeOrigin)
+    });
   });
 
   it('counts the fill time of a restored message from the first opening', async () => {

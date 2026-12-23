@@ -26,7 +26,7 @@ Accesses the `AppContext` and the `FeedbackWriter` api.
 
 ### Accessibility
 
-The description has a visible label, a limit of 4,000 characters and a counter of the characters left that describes it. Sending and sent are announced in a polite status region. When sending fails or does not finish within five seconds, the form shows a `SendFallback` at once: an alert that takes focus, the text in a readonly field, a Copy button and an email link whose body begins with the rating and the text. Try again below it sends the kept rating and text once more and moves focus to the status region; since feedback carries no retry token, a retry after a timeout may store the feedback twice. A submission of the form never navigates.
+The description has a visible label, a limit of 4,000 characters and a counter of the characters left that describes it. Sending and sent are announced in a polite status region, which takes focus when the form is submitted, because the pressed button is disabled while sending. When sending fails or does not finish within five seconds, the form shows a `SendFallback` at once: an alert that takes focus, the text in a readonly field, a Copy button and an email link whose body begins with the rating and the text. Try again below it sends the kept rating and text once more and moves focus to the status region; since feedback carries no retry token, a retry after a timeout may store the feedback twice. A submission of the form never navigates.
 
 ### Tracking events
 
@@ -192,7 +192,10 @@ The description has a visible label, a limit of 4,000 characters and a counter o
    */
   function onsubmit(event: SubmitEvent): void {
     event.preventDefault();
-    if (canSubmit) submit();
+    if (!canSubmit) return;
+    // The pressed button is natively disabled while sending, which would drop the focus.
+    if (status === 'default') statusElement?.focus();
+    submit();
   }
 
   const emailSubject = $derived(t('feedback.error.emailSubject', { appName: t('dynamic.appName') }));

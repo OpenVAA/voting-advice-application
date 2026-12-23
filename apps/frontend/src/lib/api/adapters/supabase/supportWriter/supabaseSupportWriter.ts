@@ -22,7 +22,7 @@ export type FileTicketOutcome =
 
 /** One ticket as the support form files it. */
 export interface FileTicketInput {
-  /** The draft's own token: a retry of one draft files at most one ticket. */
+  /** The token of this request: a retry with the same token files at most one ticket. */
   clientToken: string;
   category: SupportTicketCategory;
   message: string;
@@ -33,7 +33,7 @@ export interface FileTicketInput {
   context: SupportTicketContext;
   /** The value of the form's hidden trap field. */
   trap: string;
-  /** The milliseconds since the form was shown. */
+  /** The milliseconds since the draft was begun. */
   fillMs: number;
   /** The milliseconds after which the call is aborted. */
   timeoutMs: number;
@@ -42,10 +42,13 @@ export interface FileTicketInput {
 /** The event name of a filing that did not answer a reference. A constant, so a sink keys on it; the code goes in the attributes and nothing the reporter typed does. */
 const FILE_FAILURE_MESSAGE = 'A support ticket was not filed.';
 
+/** The largest fill time sent: the maximum of a PostgreSQL integer, the type of `p_fill_ms`. */
+const MAX_FILL_MS = 2_147_483_647;
+
 /**
  * The browser's writer of support tickets, for the project of the page it was built for.
  *
- * It calls `public.file_support_ticket`, the one writer of `public.support_tickets` an API role can reach, as whoever is signed in or as anon. It never throws: every outcome is a {@link FileTicketOutcome}, and nothing the reporter typed is logged.
+ * It calls `public.file_support_ticket`, the only function that creates a row of `public.support_tickets`, as whoever is signed in or as anon. It never throws: every outcome is a {@link FileTicketOutcome}, and nothing the reporter typed is logged.
  */
 export class SupabaseSupportWriter extends supabaseAdapterMixin(UniversalAdapter) {
   /**
@@ -90,7 +93,7 @@ export class SupabaseSupportWriter extends supabaseAdapterMixin(UniversalAdapter
           p_user_agent: userAgent(),
           p_context: context as Json,
           p_trap: input.trap,
-          p_fill_ms: Math.round(input.fillMs)
+          p_fill_ms: Math.min(Math.round(input.fillMs), MAX_FILL_MS)
         })
         .abortSignal(signal);
       if (signal.aborted) return failed('timeout', 'timeout');

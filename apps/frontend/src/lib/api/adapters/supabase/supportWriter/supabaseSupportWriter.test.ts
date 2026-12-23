@@ -111,6 +111,12 @@ describe('SupabaseSupportWriter.fileTicket', () => {
     expect(calls[0].args).toMatchObject({ p_reply_email: null, p_entity_type: null, p_entity_id: null });
   });
 
+  it('caps the fill time at the largest database integer', async () => {
+    const { writer, calls } = build([FILED]);
+    await writer.fileTicket(input({ fillMs: 30 * 24 * 60 * 60 * 1000 }));
+    expect(calls[0].args.p_fill_ms).toBe(2_147_483_647);
+  });
+
   it('answers filed with the reference', async () => {
     const { writer } = build([FILED]);
     await expect(writer.fileTicket(input())).resolves.toEqual({ type: 'filed', reference: 'AB12CD34' });

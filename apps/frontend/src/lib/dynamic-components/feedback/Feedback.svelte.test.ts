@@ -274,6 +274,26 @@ describe('Feedback', () => {
     await settle();
     expect(status.textContent).toContain('feedback.thanks');
   });
+
+  it('keeps the focus in the form while sending and once sent', async () => {
+    const { promise, resolve } = Promise.withResolvers<DataApiActionResult>();
+    app.sendFeedback = () => promise;
+    const { target } = render();
+    const status = target.querySelector<HTMLElement>('[data-testid="feedback-status"]')!;
+    typeMessage(target, 'Hello');
+    target.querySelector<HTMLButtonElement>('[data-testid="feedback-submit"]')!.focus();
+
+    pressSubmit(target);
+
+    expect(document.activeElement).toBe(status);
+    expect(status.textContent).toContain('feedback.sending');
+
+    resolve({ type: 'success' });
+    await settle();
+
+    expect(document.activeElement).toBe(status);
+    expect(status.textContent).toContain('feedback.thanks');
+  });
 });
 
 describe('FeedbackPopup', () => {

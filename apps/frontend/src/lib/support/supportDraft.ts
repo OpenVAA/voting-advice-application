@@ -1,5 +1,5 @@
 /**
- * The support form's draft: the category, the message, the reply address, the client token of the ticket it will file, when it was begun and what was last sent, kept per project in the tab's `sessionStorage` until a ticket is filed.
+ * The support form's draft: the category, the message, the reply address, the client token, when it was begun and what was last sent, kept per project in the tab's `sessionStorage` until a ticket is filed.
  *
  * Every storage access is guarded, so a browser that refuses storage keeps the form working in memory alone.
  */
@@ -13,9 +13,9 @@ export interface SupportDraft {
   category?: SupportTicketCategory;
   /** The message typed so far. */
   message: string;
-  /** The reply address typed so far; empty while the field holds the address it was prefilled with. */
-  replyEmail: string;
-  /** The token every filing of this draft carries until the draft is changed, so a retried filing files one ticket. */
+  /** The reply address as the user left it, empty when they removed it. Absent while the field holds the address it was prefilled with. */
+  replyEmail?: string;
+  /** The token of what was last sent. An unchanged retry carries it again, so it files one ticket; anything else sent gets a new one. */
   clientToken: string;
   /** When the draft was begun, in milliseconds since the epoch. The fill time of a filing counts from it. */
   startedAt: number;
@@ -69,7 +69,7 @@ export function supportDraftKey(projectId: string): string {
  * An empty draft begun now, with a new client token.
  */
 export function newSupportDraft(): SupportDraft {
-  return { message: '', replyEmail: '', clientToken: crypto.randomUUID(), startedAt: Date.now() };
+  return { message: '', clientToken: crypto.randomUUID(), startedAt: Date.now() };
 }
 
 /**
@@ -96,17 +96,17 @@ function parse(text: string | null): SupportDraft | undefined {
     const value = JSON.parse(text) as Record<string, unknown>;
     if (typeof value !== 'object' || value === null) return undefined;
     const { category, message, replyEmail, clientToken, startedAt, attempted } = value;
-    if (typeof message !== 'string' || typeof replyEmail !== 'string' || !isCanonicalUuid(clientToken))
-      return undefined;
+    if (typeof message !== 'string' || !isCanonicalUuid(clientToken)) return undefined;
+    if (replyEmail !== undefined && typeof replyEmail !== 'string') return undefined;
     const now = Date.now();
     const keepsStart = message.trim() !== '' && Number.isFinite(startedAt) && (startedAt as number) <= now;
     const draft: SupportDraft = {
       message,
-      replyEmail,
       clientToken,
       startedAt: keepsStart ? (startedAt as number) : now
     };
     if (isCategory(category)) draft.category = category;
+    if (typeof replyEmail === 'string') draft.replyEmail = replyEmail;
     const sent = parseAttempted(attempted);
     if (sent) draft.attempted = sent;
     return draft;

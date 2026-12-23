@@ -11,10 +11,10 @@ import {
 /**
  * The support ticket vocabulary shared by the browser, the Admin App and the database: the categories, the failure codes and the context keys `public.file_support_ticket` takes, the caps it enforces, and the answers of the admin queue functions.
  *
- * The categories, the failure codes and the keys of {@link SupportTicketContextSchema} are restated in SQL as one-line constants of `file_support_ticket`, each marked `-- parity:`, and a frontend unit test holds them equal to the ones here. The statuses, the notify states and the caps on the message, the reply address, the user agent and the context are restated in the CHECK constraints of `support_tickets`, and the same test holds them equal.
+ * The failure codes and the keys of {@link SupportTicketContextSchema} are restated in SQL as one-line lists in `file_support_ticket`, and the categories as one in `private.support_ticket_categories`, each marked `-- parity:`, and a frontend unit test holds them equal to the ones here. The statuses, the notify states and the caps on the message, the reply address, the user agent, the resolution note and the context are restated in the CHECK constraints of `support_tickets`, and the same test holds them equal.
  */
 
-/** The categories a ticket is filed under, in the order of `file_support_ticket`. */
+/** The categories a ticket is filed under, in the order of `private.support_ticket_categories`. */
 export const SUPPORT_TICKET_CATEGORIES = [
   'sign-in',
   'registration',
