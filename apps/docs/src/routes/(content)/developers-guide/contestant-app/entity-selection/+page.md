@@ -89,12 +89,12 @@ The home, the nominations view, the profile, the questions pages and the preview
 
 ### The profile
 
-| Part of the profile | Candidate                                | Organization                                                           |
-| ------------------- | ---------------------------------------- | ---------------------------------------------------------------------- |
-| Name fields         | First name and last name, one text each. | Name and short name, each with one value per locale the project offers.         |
-| Required            | Both names, while they are editable.     | The name in the project's default locale, while the name is editable. |
-| Image               | Portrait.                                | Logo.                                                                  |
-| Colour              | Not offered.                             | A hex colour, typed or chosen with the colour picker.                  |
+| Part of the profile | Candidate                                | Organization                                                            |
+| ------------------- | ---------------------------------------- | ----------------------------------------------------------------------- |
+| Name fields         | First name and last name, one text each. | Name and short name, each with one value per locale the project offers. |
+| Required            | Both names, while they are editable.     | The name in the project's default locale, while the name is editable.   |
+| Image               | Portrait.                                | Logo.                                                                   |
+| Colour              | Not offered.                             | A hex colour, typed or chosen with the colour picker.                   |
 
 **When a name is editable** is one rule for every name field of both types, `nameState` in [`nameRule.ts`](https://github.com/OpenVAA/voting-advice-application/blob/main/apps/frontend/src/lib/contestant/utils/nameRule.ts): the fields are editable while the entity is unconfirmed and `access.contestantEditing` is not `'locked'`, and read-only otherwise. A confirmed entity's names are read-only whether or not answers are locked, and the nominations lock plays no part. The database holds the same line by itself: once an entity is confirmed it refuses a changed name or short name from the entity's own editor; see [Row-level security and column grants](/developers-guide/backend/authentication#row-level-security-and-column-grants).
 
