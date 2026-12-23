@@ -4,8 +4,8 @@
  * It is built from the values a caller hands over, never from the page's address, so no query, fragment or token can reach it. Each value passes its rule of `SupportTicketContextSchema` or is left out, and the client error reports are the reporter's own, already scrubbed, without its `forward` flag. The result always fits the database's cap with a margin: see {@link fitSupportContext}.
  */
 import {
-  SUPPORT_CONTEXT_LIST_MAX,
   SUPPORT_CONTEXT_MAX_BYTES,
+  SUPPORT_CONTEXT_MAX_ITEMS,
   supportContextBytes,
   SupportTicketContextSchema
 } from '@openvaa/app-shared';
@@ -69,7 +69,7 @@ export function collectSupportContext(
   keep(context, 'failure', input.failure);
   keep(context, 'signed_in', sources.signedIn);
   keep(context, 'has_password', sources.hasPassword);
-  const reports = sources.clientErrors.slice(-SUPPORT_CONTEXT_LIST_MAX).map(clientError).filter(isDefined);
+  const reports = sources.clientErrors.slice(-SUPPORT_CONTEXT_MAX_ITEMS).map(clientError).filter(isDefined);
   if (reports.length) context.client_errors = reports;
   return fitSupportContext(context, SUPPORT_CONTEXT_MAX_BYTES - SUPPORT_CONTEXT_MARGIN_BYTES);
 }
@@ -108,13 +108,13 @@ function keep<TKey extends keyof SupportTicketContext>(context: SupportTicketCon
 }
 
 /**
- * The uuids of a list, at most {@link SUPPORT_CONTEXT_LIST_MAX}; an entry that is not one is dropped.
+ * The uuids of a list, at most {@link SUPPORT_CONTEXT_MAX_ITEMS}; an entry that is not one is dropped.
  * @param values - The ids.
  */
 function ids(values: Array<string>): Array<string> | undefined {
   const kept = values
     .filter((value) => SHAPE.election_ids.safeParse([value]).success)
-    .slice(0, SUPPORT_CONTEXT_LIST_MAX);
+    .slice(0, SUPPORT_CONTEXT_MAX_ITEMS);
   return kept.length ? kept : undefined;
 }
 

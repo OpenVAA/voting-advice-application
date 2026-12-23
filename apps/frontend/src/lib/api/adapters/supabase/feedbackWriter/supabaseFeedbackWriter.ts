@@ -3,6 +3,7 @@ import { safeRouteId } from '#lib/clientErrors/scrub.ts';
 import { browser } from '$app/env';
 import { page } from '$app/state';
 import { supabaseAdapterMixin } from '../supabaseAdapter';
+import { userAgent } from '../utils/userAgent';
 import type { DataApiActionResult } from '#lib/api/base/actionResult.type.ts';
 import type { FeedbackData, FeedbackWriter } from '#lib/api/base/feedbackWriter.type.ts';
 import type { SupabaseAdapterConfig } from '../supabaseAdapter.type';
@@ -23,7 +24,7 @@ export class SupabaseFeedbackWriter extends supabaseAdapterMixin(UniversalAdapte
   }
 
   /**
-   * Insert one feedback item. A missing `date` is set to now, and in the browser a missing `userAgent` is read from the browser and a missing `url` is the page's route id (`page.route.id`) when it is a page route, never the page's address, which can carry a token.
+   * Insert one feedback item. A missing `date` is set to now, and in the browser a missing `userAgent` is read from the browser, cut to the length the database stores, and a missing `url` is the page's route id (`page.route.id`) when it is a page route, never the page's address, which can carry a token.
    * @param data - The feedback to store.
    * @returns A `Promise` resolving to a success.
    * @throws When the insert fails.
@@ -32,7 +33,7 @@ export class SupabaseFeedbackWriter extends supabaseAdapterMixin(UniversalAdapte
     data.date ??= new Date().toJSON();
     if (browser) {
       data.url ??= safeRouteId(page.route.id) ?? undefined;
-      data.userAgent ??= navigator?.userAgent;
+      data.userAgent ??= userAgent() ?? undefined;
     }
     const { error } = await this.scopedFrom('feedback').insert({
       rating: data.rating ?? null,

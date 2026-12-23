@@ -1,9 +1,4 @@
-import {
-  SUPPORT_CONTEXT_MAX_BYTES,
-  SUPPORT_TICKET_CONTEXT_KEYS,
-  supportContextBytes,
-  SupportTicketContextSchema
-} from '@openvaa/app-shared';
+import { SUPPORT_CONTEXT_MAX_BYTES, supportContextBytes, SupportTicketContextSchema } from '@openvaa/app-shared';
 import { afterEach, describe, expect, it } from 'vitest';
 import { MAX_CLIENT_ERROR_REPORT_BYTES } from '#lib/clientErrors/clientErrorReport.ts';
 import { ROUTE } from '#lib/routes/index.ts';
@@ -133,7 +128,7 @@ describe('collectSupportContext', () => {
   it('never holds a key outside the vocabulary, and strips the reporter forward flag', () => {
     const context = collectSupportContext({}, maximalSources([largeReport(0)]));
 
-    for (const key of Object.keys(context)) expect(SUPPORT_TICKET_CONTEXT_KEYS).toContain(key);
+    for (const key of Object.keys(context)) expect(Object.keys(SupportTicketContextSchema.shape)).toContain(key);
     expect(context.client_errors).toHaveLength(1);
     expect('forward' in context.client_errors![0]).toBe(false);
   });

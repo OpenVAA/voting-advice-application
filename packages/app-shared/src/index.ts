@@ -1,4 +1,5 @@
 export * from './data/argumentType';
+export * from './data/clientError';
 export * from './data/customData.type';
 export * from './data/customDataBounds';
 export * from './data/extendedData.type';

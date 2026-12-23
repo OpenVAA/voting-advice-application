@@ -1,11 +1,17 @@
 import { ENTITY_TYPE } from '@openvaa/data';
 import { z } from 'zod';
-import { LocalizedStringSchema } from './localizedString.schema';
+import { ContestantNameSchema, VersionSchema } from './rowFragments.schema';
+import {
+  CLIENT_ERROR_FRAME_MAX_LENGTH,
+  CLIENT_ERROR_KINDS,
+  CLIENT_ERROR_MAX_FRAMES,
+  CLIENT_ERROR_MESSAGE_MAX_LENGTH
+} from '../clientError';
 
 /**
  * The support ticket vocabulary shared by the browser, the Admin App and the database: the categories, the failure codes and the context keys `public.file_support_ticket` takes, the caps it enforces, and the answers of the admin queue functions.
  *
- * The three closed lists are restated in SQL as one-line constants of `file_support_ticket`, each marked `-- parity:`, and a frontend unit test holds them equal to the lists here.
+ * The categories, the failure codes and the keys of {@link SupportTicketContextSchema} are restated in SQL as one-line constants of `file_support_ticket`, each marked `-- parity:`, and a frontend unit test holds them equal to the ones here. The statuses, the notify states and the caps on the message, the reply address, the user agent and the context are restated in the CHECK constraints of `support_tickets`, and the same test holds them equal.
  */
 
 /** The categories a ticket is filed under, in the order of `file_support_ticket`. */
@@ -35,24 +41,6 @@ export const SUPPORT_TICKET_FAILURES = [
 /** The failing screen a ticket was filed from. */
 export type SupportTicketFailure = (typeof SUPPORT_TICKET_FAILURES)[number];
 
-/** The keys a ticket's context may hold, in the order of `file_support_ticket`. */
-export const SUPPORT_TICKET_CONTEXT_KEYS = [
-  'app',
-  'route_id',
-  'locale',
-  'build',
-  'app_version',
-  'viewport',
-  'client_time',
-  'election_ids',
-  'constituency_ids',
-  'error_status',
-  'failure',
-  'client_errors',
-  'signed_in',
-  'has_password'
-] as const;
-
 /** The statuses of a ticket. */
 export const SUPPORT_TICKET_STATUSES = ['open', 'resolved', 'spam'] as const;
 
@@ -69,22 +57,19 @@ export type SupportTicketNotifyState = (typeof SUPPORT_TICKET_NOTIFY_STATES)[num
 export const SUPPORT_TICKET_APPS = ['voter', 'contestant', 'admin'] as const;
 
 /** The longest message, in characters. */
-export const SUPPORT_MESSAGE_MAX = 4000;
+export const SUPPORT_MESSAGE_MAX_LENGTH = 4000;
 
 /** The most bytes a context may take in PostgreSQL's `jsonb::text` form. */
 export const SUPPORT_CONTEXT_MAX_BYTES = 4096;
 
 /** The longest reply address, in characters. */
-export const SUPPORT_REPLY_EMAIL_MAX = 254;
+export const SUPPORT_REPLY_EMAIL_MAX_LENGTH = 254;
 
-/** The longest user agent, in characters. */
-export const SUPPORT_USER_AGENT_MAX = 512;
+/** The longest user agent a support ticket or a feedback item is stored with, in characters. */
+export const USER_AGENT_MAX_LENGTH = 512;
 
 /** The most election or constituency ids, and the most client error reports, a context holds. */
-export const SUPPORT_CONTEXT_LIST_MAX = 5;
-
-/** The kinds of a client error report, as the client error reporter names them. */
-export const SUPPORT_CLIENT_ERROR_KINDS = ['error', 'rejection', 'navigation'] as const;
+export const SUPPORT_CONTEXT_MAX_ITEMS = 5;
 
 /** A uuid in any case, as the database's own check reads one. */
 const IdSchema = z.guid();
@@ -93,19 +78,19 @@ const IdSchema = z.guid();
  * One client error report as the client error reporter sent it: its kind, route id, build, the status of a navigation error and the scrubbed error. The limits are the reporter's own.
  */
 const SupportClientErrorSchema = z.strictObject({
-  kind: z.enum(SUPPORT_CLIENT_ERROR_KINDS),
+  kind: z.enum(CLIENT_ERROR_KINDS),
   routeId: z.string().max(200).nullable(),
   build: z.string().max(64),
   status: z.number().int().min(500).max(599).optional(),
   error: z.strictObject({
     type: z.string().max(64),
-    message: z.string().max(300).optional(),
-    frames: z.array(z.string().max(256)).max(5)
+    message: z.string().max(CLIENT_ERROR_MESSAGE_MAX_LENGTH).optional(),
+    frames: z.array(z.string().max(CLIENT_ERROR_FRAME_MAX_LENGTH)).max(CLIENT_ERROR_MAX_FRAMES)
   })
 });
 
 /**
- * The context a ticket is filed with: every key optional, no other key admitted. It names where and in what state the form was opened, never a full URL, a query, a token, an answer or a match.
+ * The context a ticket is filed with: every key optional, no other key admitted, the keys in the order of `file_support_ticket`. It names where and in what state the form was opened, never a full URL, a query, a token, an answer or a match.
  */
 export const SupportTicketContextSchema = z.strictObject({
   app: z.enum(SUPPORT_TICKET_APPS).optional(),
@@ -118,11 +103,11 @@ export const SupportTicketContextSchema = z.strictObject({
     .regex(/^\d{1,5}x\d{1,5}$/)
     .optional(),
   client_time: z.iso.datetime().optional(),
-  election_ids: z.array(IdSchema).max(SUPPORT_CONTEXT_LIST_MAX).optional(),
-  constituency_ids: z.array(IdSchema).max(SUPPORT_CONTEXT_LIST_MAX).optional(),
+  election_ids: z.array(IdSchema).max(SUPPORT_CONTEXT_MAX_ITEMS).optional(),
+  constituency_ids: z.array(IdSchema).max(SUPPORT_CONTEXT_MAX_ITEMS).optional(),
   error_status: z.number().int().min(400).max(599).optional(),
   failure: z.enum(SUPPORT_TICKET_FAILURES).optional(),
-  client_errors: z.array(SupportClientErrorSchema).max(SUPPORT_CONTEXT_LIST_MAX).optional(),
+  client_errors: z.array(SupportClientErrorSchema).max(SUPPORT_CONTEXT_MAX_ITEMS).optional(),
   signed_in: z.boolean().optional(),
   has_password: z.boolean().optional()
 });
@@ -161,14 +146,11 @@ function jsonbText(value: unknown): string {
   return JSON.stringify(value) ?? 'null';
 }
 
-/** A version: an `updated_at` string as PostgREST delivered it. */
-const VersionSchema = z.string().min(1);
-
 /** An entity a ticket names: its type, id and name, a candidate's as one string and another entity's localized, null when the entity is gone. */
 const SupportTicketEntitySchema = z.strictObject({
   type: z.enum(ENTITY_TYPE),
   id: z.string(),
-  name: z.union([z.string(), LocalizedStringSchema]).nullable()
+  name: ContestantNameSchema
 });
 
 /**

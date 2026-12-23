@@ -1,8 +1,8 @@
-import { FileSupportTicketReplySchema, log, SUPPORT_USER_AGENT_MAX } from '@openvaa/app-shared';
+import { FileSupportTicketReplySchema, log } from '@openvaa/app-shared';
 import { UniversalAdapter } from '#lib/api/base/universalAdapter.ts';
-import { browser } from '$app/env';
 import { supabaseAdapterMixin } from '../supabaseAdapter';
 import { isRefusal } from '../utils/refusalCodes';
+import { userAgent } from '../utils/userAgent';
 import type { SupportTicketCategory, SupportTicketContext } from '@openvaa/app-shared';
 import type { EntityType } from '@openvaa/data';
 import type { Json } from '@openvaa/supabase-types';
@@ -146,15 +146,4 @@ function replyFailure(error: z.ZodError): { type: 'failure' } {
     paths: error.issues.map((issue) => issue.path.join('.'))
   });
   return { type: 'failure' };
-}
-
-/**
- * The browser's user agent, cut to the most characters the database stores, or NULL outside the browser.
- * @returns The user agent or null.
- */
-function userAgent(): string | null {
-  if (!browser) return null;
-  const agent = typeof navigator === 'undefined' ? undefined : navigator.userAgent;
-  if (!agent) return null;
-  return Array.from(agent).slice(0, SUPPORT_USER_AGENT_MAX).join('');
 }

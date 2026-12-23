@@ -125,5 +125,13 @@ describe('SupabaseFeedbackWriter', () => {
       await writer.postFeedback({ rating: 3 });
       expect((calls[0].payload as { url: string | null }).url).toBeNull();
     });
+
+    it('cuts a long user agent to 512 characters', async () => {
+      enterBrowser(ROUTE.Questions);
+      vi.stubGlobal('navigator', { userAgent: 'a'.repeat(600) });
+      const { writer, calls } = build();
+      await writer.postFeedback({ rating: 3 });
+      expect((calls[0].payload as { user_agent: string | null }).user_agent).toBe('a'.repeat(512));
+    });
   });
 });

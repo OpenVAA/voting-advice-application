@@ -32,8 +32,8 @@ The category is a radio group named by its legend; the message has a visible lab
 <script lang="ts">
   import {
     staticSettings,
-    SUPPORT_MESSAGE_MAX,
-    SUPPORT_REPLY_EMAIL_MAX,
+    SUPPORT_MESSAGE_MAX_LENGTH,
+    SUPPORT_REPLY_EMAIL_MAX_LENGTH,
     SUPPORT_TICKET_CATEGORIES
   } from '@openvaa/app-shared';
   import { tick, untrack } from 'svelte';
@@ -294,12 +294,12 @@ The category is a radio group named by its legend; the message has a visible lab
         bind:this={messageElement}
         bind:value={message}
         id="{id}-message"
-        maxlength={SUPPORT_MESSAGE_MAX}
+        maxlength={SUPPORT_MESSAGE_MAX_LENGTH}
         aria-describedby="{id}-counter"
         data-testid="support-message"
         class="textarea vaa-control-edge min-h-[8rem] w-full resize-y"></textarea>
       <p id="{id}-counter" class="text-secondary small-label mb-0 text-end">
-        {t('support.message.counter', { remaining: SUPPORT_MESSAGE_MAX - message.length })}
+        {t('support.message.counter', { remaining: SUPPORT_MESSAGE_MAX_LENGTH - message.length })}
       </p>
     </div>
 
@@ -310,7 +310,7 @@ The category is a radio group named by its legend; the message has a visible lab
         id="{id}-reply"
         type="email"
         autocomplete="email"
-        maxlength={SUPPORT_REPLY_EMAIL_MAX}
+        maxlength={SUPPORT_REPLY_EMAIL_MAX_LENGTH}
         aria-describedby="{id}-reply-hint"
         data-testid="support-reply-email"
         class="input vaa-control-edge w-full" />

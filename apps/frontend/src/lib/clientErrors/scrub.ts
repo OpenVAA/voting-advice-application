@@ -15,8 +15,13 @@
  * 6. runs of 20 or more of `[A-Za-z0-9+/=_-]` → `[token]`;
  * 7. runs of four or more digits → `[number]`.
  *
- * UUIDs are replaced before the generic run, which would otherwise swallow them. The result is cut to {@link MAX_MESSAGE_LENGTH} characters.
+ * UUIDs are replaced before the generic run, which would otherwise swallow them. The result is cut to {@link CLIENT_ERROR_MESSAGE_MAX_LENGTH} characters.
  */
+import {
+  CLIENT_ERROR_FRAME_MAX_LENGTH,
+  CLIENT_ERROR_MAX_FRAMES,
+  CLIENT_ERROR_MESSAGE_MAX_LENGTH
+} from '@openvaa/app-shared';
 import { z } from 'zod';
 import { isPageviewRoute } from '#lib/analytics/pageviewRoutes.ts';
 import {
@@ -24,10 +29,7 @@ import {
   CLIENT_ERROR_KINDS,
   ENGINE_ERROR_TYPES,
   ERROR_TYPE_PATTERN,
-  FRAME_PATTERN,
-  MAX_FRAME_LENGTH,
-  MAX_FRAMES,
-  MAX_MESSAGE_LENGTH
+  FRAME_PATTERN
 } from './clientErrorReport';
 import type { ClientErrorKind, WireError } from './clientErrorReport';
 
@@ -127,7 +129,7 @@ export function keptMessage(type: string, message: unknown): string | undefined 
 }
 
 /**
- * Redact an error message and cut it to {@link MAX_MESSAGE_LENGTH} characters.
+ * Redact an error message and cut it to {@link CLIENT_ERROR_MESSAGE_MAX_LENGTH} characters.
  *
  * @param message - The message; a value that is not a string is treated as empty.
  * @returns The redacted message.
@@ -136,7 +138,7 @@ export function redactMessage(message: string): string {
   if (typeof message !== 'string') return '';
   let redacted = message.slice(0, MAX_REDACTED_INPUT_LENGTH);
   for (const [pattern, placeholder] of REDACTIONS) redacted = redacted.replace(pattern, placeholder);
-  return redacted.slice(0, MAX_MESSAGE_LENGTH);
+  return redacted.slice(0, CLIENT_ERROR_MESSAGE_MAX_LENGTH);
 }
 
 const JWT_REDACTION: readonly [RegExp, string] = [/eyJ[A-Za-z0-9_-]*\.[A-Za-z0-9_-]*\.[A-Za-z0-9_-]*/g, '[token]'];
@@ -179,7 +181,7 @@ export function safeBuild(build: unknown): string | null {
 }
 
 /**
- * The stack frames a report may keep: at most {@link MAX_FRAMES}, each at most {@link MAX_FRAME_LENGTH} characters and of the form of {@link FRAME_PATTERN}, so only frames of script files. An email, a JWT or a UUID in a kept frame's path is replaced with its placeholder; the result is again of that form, so scrubbing it once more changes nothing.
+ * The stack frames a report may keep: at most {@link CLIENT_ERROR_MAX_FRAMES}, each at most {@link CLIENT_ERROR_FRAME_MAX_LENGTH} characters and of the form of {@link FRAME_PATTERN}, so only frames of script files. An email, a JWT or a UUID in a kept frame's path is replaced with its placeholder; the result is again of that form, so scrubbing it once more changes nothing.
  *
  * @param frames - The frames, of any type.
  * @returns The kept frames in their order; empty for a value that is not an array.
@@ -189,9 +191,9 @@ export function safeFrames(frames: unknown): Array<string> {
   return frames
     .filter(
       (frame): frame is string =>
-        typeof frame === 'string' && frame.length <= MAX_FRAME_LENGTH && FRAME_PATTERN.test(frame)
+        typeof frame === 'string' && frame.length <= CLIENT_ERROR_FRAME_MAX_LENGTH && FRAME_PATTERN.test(frame)
     )
-    .slice(0, MAX_FRAMES)
+    .slice(0, CLIENT_ERROR_MAX_FRAMES)
     .map(redactFramePath);
 }
 
