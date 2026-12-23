@@ -1,4 +1,4 @@
-import { SERVED_ENTITY_TYPES } from '@openvaa/app-shared';
+import { match as isServedEntityType } from '#lib/routes/matchers/servedEntityType.ts';
 import { isCanonicalUuid } from '#lib/utils/uuid.ts';
 import type { ServedEntityType } from '@openvaa/app-shared';
 import type { EntityType } from '@openvaa/data';
@@ -24,8 +24,5 @@ export function supportEntityOf(
   type: string | null | undefined,
   id: string | null | undefined
 ): { type: ServedEntityType; id: string } | undefined {
-  if (!type || !id || !isCanonicalUuid(id)) return undefined;
-  return (SERVED_ENTITY_TYPES as ReadonlyArray<string>).includes(type)
-    ? { type: type as ServedEntityType, id }
-    : undefined;
+  return type && id && isServedEntityType(type) && isCanonicalUuid(id) ? { type, id } : undefined;
 }

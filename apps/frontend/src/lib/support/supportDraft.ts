@@ -1,9 +1,10 @@
 /**
- * The support form's draft: the category, the message, the reply address and the client token of the ticket it will file, kept per project in the tab's `sessionStorage` until a ticket is filed.
+ * The support form's draft: the category, the message, the reply address, the client token of the ticket it will file, when it was begun and what was last sent, kept per project in the tab's `sessionStorage` until a ticket is filed.
  *
  * Every storage access is guarded, so a browser that refuses storage keeps the form working in memory alone.
  */
 import { SUPPORT_TICKET_CATEGORIES } from '@openvaa/app-shared';
+import { isCanonicalUuid } from '#lib/utils/uuid.ts';
 import type { SupportTicketCategory } from '@openvaa/app-shared';
 
 /** What the support form keeps of an unfiled request. */
@@ -12,10 +13,21 @@ export interface SupportDraft {
   category?: SupportTicketCategory;
   /** The message typed so far. */
   message: string;
-  /** The reply address typed so far. */
+  /** The reply address typed so far; empty while the field holds the address it was prefilled with. */
   replyEmail: string;
-  /** The token every filing of this draft carries, so a retried filing files one ticket. */
+  /** The token every filing of this draft carries until the draft is changed, so a retried filing files one ticket. */
   clientToken: string;
+  /** When the draft was begun, in milliseconds since the epoch. The fill time of a filing counts from it. */
+  startedAt: number;
+  /** What was last sent with `clientToken`, the reply address included even where it was prefilled. Absent when nothing was. */
+  attempted?: { category: SupportTicketCategory; message: string; replyEmail: string };
+}
+
+/**
+ * An empty draft begun now, with a new client token.
+ */
+export function newSupportDraft(): SupportDraft {
+  return { message: '', replyEmail: '', clientToken: crypto.randomUUID(), startedAt: Date.now() };
 }
 
 /**
@@ -29,11 +41,10 @@ export function supportDraftKey(projectId: string): string {
 /**
  * Read a project's draft.
  * @param projectId - The project.
- * @returns The stored draft, or an empty one with a new client token when none is stored, it is malformed or storage is refused.
+ * @returns The stored draft, begun now if its message is blank or its start is not a past time, or a new one when none is stored, it is malformed or storage is refused.
  */
 export function readSupportDraft(projectId: string): SupportDraft {
-  const stored = parse(getItem(supportDraftKey(projectId)));
-  return stored ?? { message: '', replyEmail: '', clientToken: crypto.randomUUID() };
+  return parse(getItem(supportDraftKey(projectId))) ?? newSupportDraft();
 }
 
 /**
@@ -84,15 +95,42 @@ function parse(text: string | null): SupportDraft | undefined {
   try {
     const value = JSON.parse(text) as Record<string, unknown>;
     if (typeof value !== 'object' || value === null) return undefined;
-    const { category, message, replyEmail, clientToken } = value;
-    if (typeof message !== 'string' || typeof replyEmail !== 'string' || typeof clientToken !== 'string')
+    const { category, message, replyEmail, clientToken, startedAt, attempted } = value;
+    if (typeof message !== 'string' || typeof replyEmail !== 'string' || !isCanonicalUuid(clientToken))
       return undefined;
-    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(clientToken)) return undefined;
-    const draft: SupportDraft = { message, replyEmail, clientToken };
-    if (SUPPORT_TICKET_CATEGORIES.includes(category as SupportTicketCategory))
-      draft.category = category as SupportTicketCategory;
+    const now = Date.now();
+    const keepsStart = message.trim() !== '' && Number.isFinite(startedAt) && (startedAt as number) <= now;
+    const draft: SupportDraft = {
+      message,
+      replyEmail,
+      clientToken,
+      startedAt: keepsStart ? (startedAt as number) : now
+    };
+    if (isCategory(category)) draft.category = category;
+    const sent = parseAttempted(attempted);
+    if (sent) draft.attempted = sent;
     return draft;
   } catch {
     return undefined;
   }
+}
+
+/**
+ * What a stored draft says was last sent, checked field by field.
+ * @param value - The stored `attempted` member.
+ * @returns The fields, or `undefined` when the value does not hold all of them.
+ */
+function parseAttempted(value: unknown): SupportDraft['attempted'] {
+  if (typeof value !== 'object' || value === null) return undefined;
+  const { category, message, replyEmail } = value as Record<string, unknown>;
+  if (!isCategory(category) || typeof message !== 'string' || typeof replyEmail !== 'string') return undefined;
+  return { category, message, replyEmail };
+}
+
+/**
+ * Whether a stored value is a ticket category.
+ * @param value - The value.
+ */
+function isCategory(value: unknown): value is SupportTicketCategory {
+  return SUPPORT_TICKET_CATEGORIES.includes(value as SupportTicketCategory);
 }

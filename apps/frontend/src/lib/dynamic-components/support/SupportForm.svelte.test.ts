@@ -1,5 +1,5 @@
 /**
- * `SupportForm`, mounted for real against a fake app context and a stubbed support writer: it files with the draft's token and the closed context it shows, survives every failure with the text intact, works with no settings and no page project, and keeps its draft across a remount.
+ * `SupportForm`, mounted for real against a fake app context and a stubbed support writer: it files with the draft's token and the closed context it shows, survives every failure with the text intact, works with no settings and no page project, keeps its draft across a remount and swaps it when the page's project changes, and announces a filing in progress.
  */
 
 import { staticSettings } from '@openvaa/app-shared';
@@ -10,17 +10,35 @@ import { page } from '$app/state';
 import type { FileTicketInput, FileTicketOutcome } from '#lib/api/supportWriter.ts';
 
 const PROJECT = '00000000-0000-4000-8000-0000000000aa';
+const OTHER_PROJECT = '00000000-0000-4000-8000-0000000000dd';
 const BODY_PROJECT = '00000000-0000-4000-8000-0000000000bb';
 const SUPPORT_EMAIL = 'help@example.org';
 const ENTITY_ID = '00000000-0000-4000-8000-0000000000cc';
 
-const { app, writer } = vi.hoisted(() => ({
+const { app, track, writer } = vi.hoisted(() => ({
   app: { withSettings: true },
+  track: vi.fn(),
   writer: {
     fileTicket: (async () => ({ type: 'filed', reference: 'ABCD2345' })) as (
       input: FileTicketInput
     ) => Promise<FileTicketOutcome>,
     sources: new Array<{ projectId: string | null }>()
+  }
+}));
+
+/** The page's data, reactive as the real module's is: a case replaces it whole through `page.data`. */
+let pageData = $state.raw<Record<string, unknown>>({});
+
+vi.mock('$app/state', () => ({
+  page: {
+    get data() {
+      return pageData;
+    },
+    set data(value: Record<string, unknown>) {
+      pageData = value;
+    },
+    route: { id: null },
+    url: new URL('http://localhost/')
   }
 }));
 
@@ -32,6 +50,7 @@ function translate(key: string, params?: Record<string, unknown>): string {
 vi.mock('#lib/contexts/app/index.ts', () => ({
   getAppContext: () => ({
     t: translate,
+    track,
     locale: 'en',
     appType: { current: 'voter' },
     ...(app.withSettings ? { appSettings: { admin: { email: SUPPORT_EMAIL } } } : {})
@@ -56,6 +75,7 @@ let teardown: Array<() => void> = [];
 beforeEach(() => {
   app.withSettings = true;
   writer.sources = [];
+  track.mockClear();
   page.data = { projectId: PROJECT };
   page.route.id = null;
   delete document.body.dataset.projectId;
@@ -115,9 +135,30 @@ function fill(target: HTMLElement, message = 'The results page is empty.'): void
   type(byTestId<HTMLTextAreaElement>(target, 'support-message'), message);
 }
 
+/** Set the address of the signed-in user on the page. */
+function signIn(email: string): void {
+  page.data = { projectId: PROJECT, user: { email, passwordSet: true } as NonNullable<typeof page.data.user> };
+}
+
+/** Stub the writer with these answers in turn, the last one repeated, and return the inputs it is given. */
+function answerFilings(...outcomes: Array<FileTicketOutcome>): Array<FileTicketInput> {
+  const inputs = new Array<FileTicketInput>();
+  writer.fileTicket = async (input) => {
+    inputs.push(input);
+    return outcomes[Math.min(inputs.length, outcomes.length) - 1];
+  };
+  return inputs;
+}
+
 /** Press Send. */
 async function send(target: HTMLElement): Promise<void> {
   byTestId<HTMLButtonElement>(target, 'support-submit').click();
+  await settle();
+}
+
+/** Press Try again. */
+async function retry(target: HTMLElement): Promise<void> {
+  byTestId<HTMLButtonElement>(target, 'support-retry').click();
   await settle();
 }
 
@@ -164,6 +205,7 @@ describe('SupportForm', () => {
     expect(reference.textContent).toContain('ABCD2345');
     expect(document.activeElement).toBe(reference);
     expect(storedDraft()).toBeNull();
+    expect(track).not.toHaveBeenCalled();
   });
 
   it('prefills the reply field with the signed-in user address, editable, and sends the entity it is given', async () => {
@@ -244,6 +286,94 @@ describe('SupportForm', () => {
     expect(second.clientToken).toBe(first.clientToken);
   });
 
+  it.each([
+    ['throttled', 'throttled'],
+    ['archived', 'archived'],
+    ['timeout', 'timeout'],
+    ['failure', 'failure'],
+    ['invalid', 'failure']
+  ] as const)('reports a filing answered %s as a support_error with the reason %s alone', async (outcome, reason) => {
+    answerFilings({ type: outcome } as FileTicketOutcome);
+    const { target } = render();
+    fill(target);
+
+    await send(target);
+
+    expect(track.mock.calls).toEqual([['support_error', { reason }]]);
+  });
+
+  it('files an edited retry with a new token, and an unchanged one with the same', async () => {
+    const inputs = answerFilings({ type: 'timeout' });
+    const { target } = render();
+    fill(target);
+    await send(target);
+    await retry(target);
+    type(byTestId<HTMLTextAreaElement>(target, 'support-message'), 'The results page is empty on my phone.');
+    await retry(target);
+    type(byTestId<HTMLInputElement>(target, 'support-reply-email'), 'me@example.org');
+    await retry(target);
+    byTestId<HTMLInputElement>(target, 'support-category-profile').click();
+    flushSync();
+    await retry(target);
+    await retry(target);
+
+    const tokens = inputs.map((input) => input.clientToken);
+    expect(tokens[1]).toBe(tokens[0]);
+    expect(tokens[5]).toBe(tokens[4]);
+    expect(new Set(tokens).size).toBe(4);
+  });
+
+  it('keeps the token of an unchanged request over a remount and gives an edited one a new token', async () => {
+    signIn('a@example.org');
+    const inputs = answerFilings({ type: 'timeout' });
+    const first = render();
+    fill(first.target);
+    await send(first.target);
+    first.destroy();
+
+    const second = render();
+    await send(second.target);
+    second.destroy();
+
+    const third = render();
+    type(byTestId<HTMLTextAreaElement>(third.target, 'support-message'), 'Another text');
+    await send(third.target);
+
+    expect(inputs.map((input) => input.replyEmail)).toEqual(Array(3).fill('a@example.org'));
+    expect(inputs[1].clientToken).toBe(inputs[0].clientToken);
+    expect(inputs[2].clientToken).not.toBe(inputs[0].clientToken);
+  });
+
+  it('announces a retry in progress, keeps the focus in the form and the fields read-only until the answer', async () => {
+    answerFilings({ type: 'failure' });
+    const { target } = render();
+    fill(target);
+    await send(target);
+    const { promise, resolve } = Promise.withResolvers<FileTicketOutcome>();
+    writer.fileTicket = () => promise;
+    const button = byTestId<HTMLButtonElement>(target, 'support-retry');
+    button.focus();
+
+    await retry(target);
+
+    const status = byTestId(target, 'support-status');
+    expect(status.getAttribute('role')).toBe('status');
+    expect(status.textContent?.trim()).toBe('support.sending');
+    expect(document.activeElement).toBe(status);
+    expect(byTestId(target, 'support-submit')).toBe(button);
+    expect(byTestId<HTMLTextAreaElement>(target, 'support-message').readOnly).toBe(true);
+    expect(byTestId<HTMLInputElement>(target, 'support-reply-email').readOnly).toBe(true);
+    await expectNoAxeViolations(target);
+
+    resolve({ type: 'failure' });
+    await settle();
+
+    expect(status.textContent?.trim()).toBe('');
+    expect(document.activeElement).toBe(target.querySelector('[role="alert"]'));
+    expect(byTestId<HTMLTextAreaElement>(target, 'support-message').readOnly).toBe(false);
+    expect(byTestId<HTMLInputElement>(target, 'support-reply-email').readOnly).toBe(false);
+  });
+
   it('works with no settings, writing to the static contact and filing for the project on the body', async () => {
     app.withSettings = false;
     page.data = {};
@@ -269,6 +399,97 @@ describe('SupportForm', () => {
     expect(submit.getAttribute('aria-disabled') === 'true' || submit.disabled).toBe(true);
     expect(byTestId(target, 'support-error').textContent).toContain('support.error.noProject');
     expect(target.querySelector('[data-testid="send-fallback-mailto"]')).not.toBeNull();
+  });
+
+  it('cannot file when the page says it has no project, whatever the body names', async () => {
+    page.data = { projectId: null };
+    document.body.dataset.projectId = BODY_PROJECT;
+    const inputs = answerFilings({ type: 'filed', reference: 'ABCD2345' });
+    const { target } = render();
+    fill(target);
+
+    expect(byTestId(target, 'support-error').textContent).toContain('support.error.noProject');
+    byTestId(target, 'support-form').dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+    await settle();
+
+    expect(inputs).toEqual([]);
+  });
+
+  it("swaps the draft when the page's project changes under the mounted form", async () => {
+    const inputs = answerFilings({ type: 'filed', reference: 'ABCD2345' });
+    const { target } = render();
+    fill(target, 'For the first project');
+    const token = storedDraft()!.clientToken;
+
+    page.data = { projectId: OTHER_PROJECT };
+    flushSync();
+
+    expect(byTestId<HTMLTextAreaElement>(target, 'support-message').value).toBe('');
+    expect(storedDraft()).toMatchObject({ message: 'For the first project', clientToken: token });
+
+    fill(target, 'For the second project');
+    await send(target);
+
+    expect(writer.sources.at(-1)!.projectId).toBe(OTHER_PROJECT);
+    expect(inputs).toHaveLength(1);
+    expect(inputs[0].message).toBe('For the second project');
+    expect(inputs[0].clientToken).not.toBe(token);
+    expect(storedDraft()).toMatchObject({ message: 'For the first project', clientToken: token });
+    expect(storedDraft(OTHER_PROJECT)).toBeNull();
+  });
+
+  it('prefills the address of whoever is signed in, not the one a closed form was prefilled with', () => {
+    signIn('a@example.org');
+    const first = render();
+    fill(first.target, 'Half written');
+    expect(storedDraft()!.replyEmail).toBe('');
+    first.destroy();
+
+    signIn('b@example.org');
+    const second = render();
+
+    expect(byTestId<HTMLInputElement>(second.target, 'support-reply-email').value).toBe('b@example.org');
+    expect(byTestId<HTMLTextAreaElement>(second.target, 'support-message').value).toBe('Half written');
+  });
+
+  it('keeps a reply address the user typed over a remount', () => {
+    signIn('a@example.org');
+    const first = render();
+    type(byTestId<HTMLInputElement>(first.target, 'support-reply-email'), 'typed@example.org');
+    first.destroy();
+
+    const second = render();
+
+    expect(byTestId<HTMLInputElement>(second.target, 'support-reply-email').value).toBe('typed@example.org');
+  });
+
+  it('counts the fill time of a restored message from the first opening', async () => {
+    const inputs = answerFilings({ type: 'failure' });
+    const now = vi.spyOn(Date, 'now').mockReturnValue(1_000_000);
+    const first = render();
+    fill(first.target);
+    first.destroy();
+
+    now.mockReturnValue(1_060_000);
+    const second = render();
+    now.mockReturnValue(1_060_500);
+    await send(second.target);
+
+    expect(inputs[0].fillMs).toBe(60_500);
+  });
+
+  it('counts the fill time of a form reopened blank from its own opening', async () => {
+    const inputs = answerFilings({ type: 'failure' });
+    const now = vi.spyOn(Date, 'now').mockReturnValue(1_000_000);
+    render().destroy();
+
+    now.mockReturnValue(1_060_000);
+    const second = render();
+    fill(second.target);
+    now.mockReturnValue(1_060_500);
+    await send(second.target);
+
+    expect(inputs[0].fillMs).toBe(500);
   });
 
   it('restores the message and the token from the draft after a remount', () => {

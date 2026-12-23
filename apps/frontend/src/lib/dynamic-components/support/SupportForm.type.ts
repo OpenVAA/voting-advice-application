@@ -22,8 +22,8 @@ export type SupportFormProps = SvelteHTMLElements['form'] &
     variant?: 'dialog' | 'inline';
   };
 
-/** The states of the support form. */
-export type SupportFormStatus = 'default' | 'sending' | 'sent' | 'error';
-
-/** Why the form shows its error state. */
-export type SupportFormErrorReason = 'throttled' | 'archived' | 'failure' | 'timeout' | 'noProject';
+/** The state of the support form: `sent` carries the ticket's reference, `error` why the filing failed. */
+export type SupportFormState =
+  | { status: 'default' | 'sending' }
+  | { status: 'sent'; reference: string }
+  | { status: 'error'; reason: 'throttled' | 'archived' | 'failure' | 'timeout' };

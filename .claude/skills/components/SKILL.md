@@ -291,12 +291,15 @@ second form or a `mailto:` link:
   message (visible label, `maxlength` 4,000 and a counter), an optional reply address (prefilled from
   the opener or the page data's signed-in user), a honeypot and the fill time, and lists under "Details sent with
   your message" exactly the context it sends (`collectSupportContext`, `apps/frontend/src/lib/support/collectContext.ts`:
-  the closed vocabulary, never a URL). States `default` -> `sending` -> `sent` (the reference, in a
-  focused status region) | `error` (an alert that takes focus, the message kept editable, Retry with
-  the draft's client token, and `SendFallback`). The draft lives in `sessionStorage` under
-  `openvaa:support-draft:<projectId>` until filed. Its project is `page.data.projectId`, else
-  `<body data-project-id>`; with neither (the Admin App's login on the central host in host mode) it
-  says it cannot file and shows the email fallback at once without taking focus. Its contact is
+  the closed vocabulary, never a URL). Its `SupportFormState` goes `default` -> `sending` (announced in a hidden
+  status region that takes focus, the text fields read-only) -> `sent` (the reference, in a focused status
+  region) | `error` (an alert that takes focus, the message kept editable, Retry and `SendFallback`; it
+  sends the `support_error` event with the reason, while a filed request sends none). A retry keeps
+  the draft's client token while the request is unchanged and takes a new one once it is edited. The draft
+  lives in `sessionStorage` under `openvaa:support-draft:<projectId>` until filed; it keeps no prefilled
+  reply address, and the fill time counts from when it was begun. Its project is `page.data.projectId`,
+  or `<body data-project-id>` when the page's data does not say; with `null` there or neither (the
+  Admin App's login on the central host in host mode) it says it cannot file and shows the email fallback at once without taking focus. Its contact is
   the app settings' `admin.email`, else the static settings' `admin.email` <!-- skill-link-allow: admin.email -->, so it works on the error page and
   when the app's data failed. `variant="inline"` (no Close, no heading of its own) is used on
   `+error.svelte` (inside a closed disclosure, mounted when opened) and the Contestant App's Help page.

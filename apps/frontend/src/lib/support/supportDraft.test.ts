@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { clearSupportDraft, readSupportDraft, writeSupportDraft } from './supportDraft';
+import { clearSupportDraft, newSupportDraft, readSupportDraft, writeSupportDraft } from './supportDraft';
 
 /**
  * The support draft: kept per project in the tab's session storage, cleared once a ticket is filed, and harmless when storage is refused.
@@ -20,7 +20,9 @@ describe('the support draft', () => {
       category: 'results' as const,
       message: 'Line\n  two',
       replyEmail: 'a@example.org',
-      clientToken: crypto.randomUUID()
+      clientToken: crypto.randomUUID(),
+      startedAt: 1_000_000,
+      attempted: { category: 'other' as const, message: 'Line', replyEmail: 'a@example.org' }
     };
 
     writeSupportDraft(PROJECT_A, draft);
@@ -30,8 +32,8 @@ describe('the support draft', () => {
   });
 
   it('keeps two projects apart', () => {
-    writeSupportDraft(PROJECT_A, { message: 'A', replyEmail: '', clientToken: crypto.randomUUID() });
-    writeSupportDraft(PROJECT_B, { message: 'B', replyEmail: '', clientToken: crypto.randomUUID() });
+    writeSupportDraft(PROJECT_A, { ...newSupportDraft(), message: 'A' });
+    writeSupportDraft(PROJECT_B, { ...newSupportDraft(), message: 'B' });
 
     expect(readSupportDraft(PROJECT_A).message).toBe('A');
     expect(readSupportDraft(PROJECT_B).message).toBe('B');
@@ -49,6 +51,29 @@ describe('the support draft', () => {
     expect(next.message).toBe('');
     expect(next.clientToken).toMatch(UUID);
     expect(next.clientToken).not.toBe(first.clientToken);
+  });
+
+  it.each([
+    ['a blank message', { message: ' \n', startedAt: 1_000 }],
+    ['no start', { startedAt: undefined }],
+    ['a start that is not a number', { startedAt: '1000' }],
+    ['a start in the future', { startedAt: 5_000_001 }]
+  ])('begins a stored draft with %s now, and keeps the rest', (_, change) => {
+    vi.spyOn(Date, 'now').mockReturnValue(5_000_000);
+    const draft = { message: 'Hello', replyEmail: 'a@example.org', clientToken: crypto.randomUUID(), ...change };
+    sessionStorage.setItem(`openvaa:support-draft:${PROJECT_A}`, JSON.stringify(draft));
+
+    expect(readSupportDraft(PROJECT_A)).toEqual({ ...draft, startedAt: 5_000_000 });
+  });
+
+  it('drops a malformed record of what was last sent, and keeps the rest', () => {
+    const draft = { ...newSupportDraft(), message: 'Hello' };
+    sessionStorage.setItem(
+      `openvaa:support-draft:${PROJECT_A}`,
+      JSON.stringify({ ...draft, attempted: { category: 'nope', message: 'Hello', replyEmail: '' } })
+    );
+
+    expect(readSupportDraft(PROJECT_A)).toEqual(draft);
   });
 
   it('reads a malformed stored draft as an empty one', () => {

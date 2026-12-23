@@ -1,7 +1,7 @@
 <!--
-@component The support form: a category, a message, an optional reply address and the details sent with them, filed as a support ticket of the page's project. It answers with the ticket's reference, and it never loses what the user wrote: the draft is kept per project in the tab's session storage until a ticket is filed, and when filing fails, times out or is refused the text stays editable, Retry files again with the same client token, and a `SendFallback` offers Copy and an email to the published contact.
+@component The support form: a category, a message, an optional reply address and the details sent with them, filed as a support ticket of the page's project. It answers with the ticket's reference, and it never loses what the user wrote: the draft is kept per project in the tab's session storage until a ticket is filed, and when filing fails, times out or is refused the text stays editable, Retry files again, and a `SendFallback` offers Copy and an email to the published contact. An unchanged request is filed again with the same client token, so it files one ticket; a changed one gets a new token, so the change is never dropped. The draft keeps a reply address only when the user typed it, never the prefilled one.
 
-It needs no app settings and no data: without settings it writes to the static `admin.email`, and when the page's data names no project it files for the project the server wrote on `<body data-project-id>`. With no project at all it says it cannot file and offers the email at once.
+It needs no app settings and no data: without settings it writes to the static `admin.email`, and when the page's data does not say which project the page has, it files for the project the server wrote on `<body data-project-id>`. A `projectId` of `null` in the page's data means the page has no project, whatever the body says. With no project it says it cannot file and offers the email at once.
 
 ### Dynamic component
 
@@ -19,7 +19,11 @@ Accesses `AppContext` (the app, the locale, the contact) and the support writer.
 
 ### Accessibility
 
-The category is a radio group named by its legend; the message has a visible label, a limit of 4,000 characters and a counter; Send stays reachable while the message is blank and says why. The honeypot field is out of the tab order and hidden from assistive technology. The reference is shown in a status region that takes focus; a failure is shown in an alert that takes focus.
+The category is a radio group named by its legend; the message has a visible label, a limit of 4,000 characters and a counter; Send stays reachable while the message is blank and says why. The honeypot field is out of the tab order and hidden from assistive technology. While a request is being sent, the message and reply fields are read-only and a visually hidden status region says so and takes focus. The reference is shown in a status region that takes focus; a failure is shown in an alert that takes focus.
+
+### Tracking events
+
+- `support_error`: A request could not be filed. Contains the `reason` only. A filed request sends no event, so that the time of an ordinary ticket matches no event of a visit.
 
 ### Usage
 
@@ -45,15 +49,21 @@ The category is a radio group named by its legend; the message has a visible lab
   import { SendFallback } from '#lib/dynamic-components/sendFallback/index.ts';
   import { parseParams } from '#lib/routes/parseParams.ts';
   import { collectSupportContext } from '#lib/support/collectContext.ts';
-  import { clearSupportDraft, readSupportDraft, writeSupportDraft } from '#lib/support/supportDraft.ts';
+  import {
+    clearSupportDraft,
+    newSupportDraft,
+    readSupportDraft,
+    writeSupportDraft
+  } from '#lib/support/supportDraft.ts';
   import { concatClass } from '#lib/utils/components.ts';
   import { isCanonicalUuid } from '#lib/utils/uuid.ts';
   import { version } from '$app/env';
   import { page } from '$app/state';
   import type { SupportTicketCategory, SupportTicketContext } from '@openvaa/app-shared';
   import type { FileTicketOutcome } from '#lib/api/supportWriter.ts';
+  import type { SupportDraft } from '#lib/support/supportDraft.ts';
   import type { TranslationKey } from '#types/index.ts';
-  import type { SupportFormErrorReason, SupportFormProps, SupportFormStatus } from './SupportForm.type';
+  import type { SupportFormProps, SupportFormState } from './SupportForm.type';
 
   let {
     errorStatus,
@@ -85,7 +95,7 @@ The category is a radio group named by its legend; the message has a visible lab
   ////////////////////////////////////////////////////////////////////
 
   const ctx = getAppContext();
-  const { t } = ctx;
+  const { t, track } = ctx;
   const id = $props.id();
 
   // The contact is read off the context each time: appSettings is a reactive accessor, and it is absent on a page whose settings could not be read.
@@ -95,43 +105,53 @@ The category is a radio group named by its legend; the message has a visible lab
   // The project and the draft
   ////////////////////////////////////////////////////////////////////
 
-  const projectId = $derived(page.data?.projectId ?? bodyProjectId());
+  const projectId = $derived(page.data?.projectId === undefined ? bodyProjectId() : page.data.projectId);
 
   let category = $state<SupportTicketCategory | undefined>(undefined);
   let message = $state('');
   let replyEmail = $state('');
   let clientToken = $state('');
+  let startedAt = $state(0);
+  let attempted = $state<SupportDraft['attempted']>(undefined);
   let trap = $state('');
-  let status = $state<SupportFormStatus>('default');
-  let errorReason = $state<SupportFormErrorReason | undefined>(undefined);
-  let reference = $state('');
+  let formState = $state<SupportFormState>({ status: 'default' });
   let messageElement: HTMLTextAreaElement | undefined = $state();
+  let statusElement: HTMLParagraphElement | undefined = $state();
   let referenceElement: HTMLParagraphElement | undefined = $state();
 
-  const openedAt = Date.now();
   /** Counts the filings, so that the answer to one the form no longer waits for changes nothing. */
   let attempt = 0;
   /** The project whose draft the fields hold. */
   let draftProject: string | null | undefined = undefined;
+  /** The address the reply field is prefilled with, which the draft does not keep. */
+  let prefilledReplyEmail = '';
 
   $effect(() => {
     const project = projectId;
     untrack(() => {
       if (project === draftProject) return;
       draftProject = project;
-      const draft = project
-        ? readSupportDraft(project)
-        : { category: undefined, message: '', replyEmail: '', clientToken: crypto.randomUUID() };
+      const draft = project ? readSupportDraft(project) : newSupportDraft();
       category = draft.category;
       message = draft.message;
-      replyEmail = draft.replyEmail || replyEmailPrefill || page.data?.user?.email || '';
+      prefilledReplyEmail = replyEmailPrefill || page.data?.user?.email || '';
+      replyEmail = draft.replyEmail || prefilledReplyEmail;
       clientToken = draft.clientToken;
+      startedAt = draft.startedAt;
+      attempted = draft.attempted;
     });
   });
 
   $effect(() => {
-    const draft = { category, message, replyEmail, clientToken };
-    if (status === 'sent' || !clientToken) return;
+    const draft = {
+      category,
+      message,
+      replyEmail: replyEmail === prefilledReplyEmail ? '' : replyEmail,
+      clientToken,
+      startedAt,
+      attempted
+    };
+    if (formState.status === 'sent' || !clientToken) return;
     untrack(() => {
       if (draftProject) writeSupportDraft(draftProject, draft);
     });
@@ -184,25 +204,39 @@ The category is a radio group named by its legend; the message has a visible lab
   const emailSubject = $derived(t('support.emailSubject', { appName: t('dynamic.appName') }));
 
   /**
-   * File the ticket with the draft's client token. A retry files with the same token, so it files at most one ticket.
+   * File the ticket with the draft's client token. An unchanged retry keeps the token, so it files at most one ticket; a request changed since it was last sent gets a new one, because the server answers a known token with the first ticket.
    */
   async function file(): Promise<void> {
     const project = projectId;
-    if (!project || blank || status === 'sending') return;
-    status = 'sending';
-    errorReason = undefined;
+    if (!project || blank || formState.status === 'sending') return;
+    const request: NonNullable<SupportDraft['attempted']> = {
+      category: category ?? 'other',
+      message,
+      replyEmail: replyEmail.trim()
+    };
+    if (
+      attempted &&
+      (attempted.category !== request.category ||
+        attempted.message !== request.message ||
+        attempted.replyEmail !== request.replyEmail)
+    )
+      clientToken = crypto.randomUUID();
+    attempted = request;
+    formState = { status: 'sending' };
+    // The pressed button is natively disabled while loading, which would drop the focus.
+    statusElement?.focus();
     const current = ++attempt;
     let outcome: FileTicketOutcome;
     try {
       outcome = await createSupportWriter({ fetch, browser: true, projectId: project }).fileTicket({
         clientToken,
-        category: category ?? 'other',
-        message,
-        replyEmail: replyEmail.trim() || undefined,
+        category: request.category,
+        message: request.message,
+        replyEmail: request.replyEmail || undefined,
         entity,
         context,
         trap,
-        fillMs: Date.now() - openedAt,
+        fillMs: Date.now() - startedAt,
         timeoutMs: FILE_TIMEOUT_MS
       });
     } catch {
@@ -210,18 +244,18 @@ The category is a radio group named by its legend; the message has a visible lab
     }
     if (current !== attempt) return;
     if (outcome.type === 'filed') {
-      reference = outcome.reference;
-      status = 'sent';
+      formState = { status: 'sent', reference: outcome.reference };
       clearSupportDraft(project);
       await tick();
       referenceElement?.focus();
       return;
     }
-    errorReason =
+    const reason =
       outcome.type === 'throttled' || outcome.type === 'archived' || outcome.type === 'timeout'
         ? outcome.type
         : 'failure';
-    status = 'error';
+    formState = { status: 'error', reason };
+    track('support_error', { reason });
   }
 
   /**
@@ -266,14 +300,14 @@ The category is a radio group named by its legend; the message has a visible lab
 </script>
 
 <form data-testid="support-form" {onsubmit} {...concatClass(restProps, 'grid gap-lg')}>
-  {#if status === 'sent'}
+  {#if formState.status === 'sent'}
     <p
       bind:this={referenceElement}
       role="status"
       tabindex="-1"
       class="text-center font-bold"
       data-testid="support-reference">
-      {t('support.sent', { reference })}
+      {t('support.sent', { reference: formState.reference })}
     </p>
     {#if variant === 'dialog'}
       <Button type="button" variant="main" icon={null} onclick={() => onClose?.()} text={t('support.close')} />
@@ -294,6 +328,7 @@ The category is a radio group named by its legend; the message has a visible lab
         bind:this={messageElement}
         bind:value={message}
         id="{id}-message"
+        readonly={formState.status === 'sending'}
         maxlength={SUPPORT_MESSAGE_MAX_LENGTH}
         aria-describedby="{id}-counter"
         data-testid="support-message"
@@ -310,6 +345,7 @@ The category is a radio group named by its legend; the message has a visible lab
         id="{id}-reply"
         type="email"
         autocomplete="email"
+        readonly={formState.status === 'sending'}
         maxlength={SUPPORT_REPLY_EMAIL_MAX_LENGTH}
         aria-describedby="{id}-reply-hint"
         data-testid="support-reply-email"
@@ -332,10 +368,12 @@ The category is a radio group named by its legend; the message has a visible lab
       </dl>
     </details>
 
-    {#if !projectId || status === 'error'}
+    {#if !projectId || formState.status === 'error'}
       <div data-testid="support-error">
         <SendFallback
-          message={t(`support.error.${projectId ? (errorReason ?? 'failure') : 'noProject'}` as TranslationKey)}
+          message={projectId && formState.status === 'error'
+            ? t(`support.error.${formState.reason}`)
+            : t('support.error.noProject')}
           text={message}
           to={contact}
           subject={emailSubject}
@@ -345,32 +383,24 @@ The category is a radio group named by its legend; the message has a visible lab
       </div>
     {/if}
 
+    <p bind:this={statusElement} role="status" tabindex="-1" class="sr-only" data-testid="support-status">
+      {formState.status === 'sending' ? t('support.sending') : ''}
+    </p>
+
     <div class="flex w-full flex-col items-center">
       {#if blank && projectId}
         <p id="{id}-required" class="small-label mb-sm">{t('support.message.required')}</p>
       {/if}
-      {#if status === 'error'}
-        <Button
-          type="button"
-          variant="main"
-          onclick={file}
-          text={t('support.retry')}
-          disabled={blank}
-          disabledReasonId={blank ? `${id}-required` : undefined}
-          onDisabledPress={() => messageElement?.focus()}
-          data-testid="support-retry" />
-      {:else}
-        <Button
-          type="submit"
-          variant="main"
-          loading={status === 'sending'}
-          loadingText={t('support.sending')}
-          disabled={!projectId || blank}
-          disabledReasonId={projectId && blank ? `${id}-required` : undefined}
-          onDisabledPress={() => messageElement?.focus()}
-          text={t('support.send')}
-          data-testid="support-submit" />
-      {/if}
+      <Button
+        type="submit"
+        variant="main"
+        loading={formState.status === 'sending'}
+        loadingText={t('support.sending')}
+        disabled={!projectId || blank}
+        disabledReasonId={projectId && blank ? `${id}-required` : undefined}
+        onDisabledPress={() => messageElement?.focus()}
+        text={formState.status === 'error' ? t('support.retry') : t('support.send')}
+        data-testid={formState.status === 'error' ? 'support-retry' : 'support-submit'} />
       {#if variant === 'dialog'}
         <Button type="button" color="warning" onclick={() => onClose?.()} text={t('support.close')} />
       {/if}
