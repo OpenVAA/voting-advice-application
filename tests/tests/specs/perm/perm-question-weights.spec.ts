@@ -12,7 +12,7 @@
  * - A tampered stored weight 3 is shown as 1× and scored as the default.
  * - With `questions.autoAdvance: true` a click on a choice advances even with weights on.
  * - axe finds no WCAG 2.1 AA violation on a question with a weight chosen, in light and in dark.
- * - At 320 px neither the question with the weight control nor the entity's opinions with the weight line scrolls sideways or cuts a text, and each weight's tooltip stays on screen.
+ * - At 320 px neither the question with the weight control nor the entity's opinions with the weight line scrolls sideways or cuts a text, and each weight's tooltip stays on screen. At every phone width no word of the five answer labels is split.
  *
  * Restore: a test that writes the settings puts back, in `finally`, the whole row `beforeAll` read. `beforeAll` writes nothing, so a worker started after a failure reads the same state. Each test has a fresh browser context, so its `localStorage` starts empty.
  *
@@ -30,7 +30,7 @@ import { assertAxeScan } from '../../utils/axeScan';
 import { buildRoute } from '../../utils/buildRoute';
 import { expectFocusOutline } from '../../utils/keyboardWalk';
 import { attachFullPage } from '../../utils/pageScreenshot';
-import { NARROW_PHONE, phoneUse } from '../../utils/phoneViewports';
+import { NARROW_PHONE, PHONE_WIDTHS, phoneUse } from '../../utils/phoneViewports';
 import { SupabaseAdminClient } from '../../utils/supabaseAdminClient';
 import { testIds } from '../../utils/testIds';
 import { declareLightAndDarkScans } from '../../utils/themedAxeScans';
@@ -426,6 +426,15 @@ test.describe('perm-question-weights: question weights and answering by keyboard
           await geometry.expectNothingClipped();
           // The control holds the tooltips of all three weights, shown or not.
           await geometry.expectContentsWithinViewport(importance(page), 'the weight control and its tooltips');
+
+          for (const width of PHONE_WIDTHS) {
+            await page.setViewportSize({ width, height: NARROW_PHONE.height });
+            await geometry.expectWordsUnbroken(
+              page.getByTestId(testIds.voter.questions.answerInput),
+              `the five answer labels at ${width} px`
+            );
+          }
+          await page.setViewportSize(NARROW_PHONE);
         });
 
         await createResultsPage(page).selectEntityTab('cands');
