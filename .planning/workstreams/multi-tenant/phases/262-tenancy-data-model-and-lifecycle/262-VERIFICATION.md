@@ -30,6 +30,10 @@ human_verification:
   - test: "Rule on the red baseline run `tests/e2e-runs/262-baseline-2`"
     expected: "A root cause for the `contestant-journey` 240 s timeout, or an explicit operator ruling"
     why_human: "The run has no void marker; CLAUDE.md says a red run with no marker is a failure and 'the host was probably busy' is not a void. 262-06-SUMMARY.md records the load as 'likely ... not proven'."
+audit_acknowledged:
+  milestone: v2.23
+  at: 2026-12-23
+  status: human_needed
 ---
 
 # Phase 262: Tenancy Data Model and Lifecycle Verification Report

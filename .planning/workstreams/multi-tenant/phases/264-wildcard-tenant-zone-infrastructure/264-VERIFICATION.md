@@ -37,6 +37,10 @@ human_verification:
   - test: "With `tenant_zone` unset, run `terraform plan` on the staging AWS and Supabase roots against their real state"
     expected: "No changes"
     why_human: "The no-diff proof here is a mock-provider capture and a reading of the diff; the real state was not planned against"
+audit_acknowledged:
+  milestone: v2.23
+  at: 2026-12-23
+  status: gaps_found
 ---
 
 # Phase 264: Wildcard Tenant Zone Infrastructure Verification Report

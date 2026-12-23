@@ -13,3 +13,4 @@
 - **Effect:** `test-modules` stops at this module. It never reaches `infra/modules/supabase`, so 270-07 ran that module directly (`init -backend=false -lockfile=readonly` + `terraform test`, 34/34). CI's `infra-validate` job, if it runs `test-modules`, is red for the same reason.
 - **Owner:** v2.21 (`feat/admin-content-editing`) or 270-10's gate run. Fix the counts and add `BODY_SIZE_LIMIT` to the test's `environment_values` (or upstream's fix, if it exists, arrives with the next rebase).
 - **Resolved (270-10, 2026-12-18):** v2.21's `8fcc40a50` fixed the three count assertions; `ae522e69b` gave this branch's `host_mode_from_the_tenant_zone` run its `BODY_SIZE_LIMIT`, its 18-entry count and its own `state_key`, which also cured `cdn` (the host-mode apply had left the wildcard SAN in the shared state). `test-modules`: 59/59, 23/23, 34/34.
+  status: acknowledged

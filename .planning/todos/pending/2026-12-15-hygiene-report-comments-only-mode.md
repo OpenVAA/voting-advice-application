@@ -23,6 +23,9 @@ triage:
   possibly_stale: no
   worked_on_elsewhere: "none"
   note: "An edit to .claude/, which phase 255 kept exempt"
+audit_acknowledged:
+  milestone: v2.23
+  at: 2026-12-23
 ---
 
 # A comments-only mode for the skill's hygiene report

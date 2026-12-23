@@ -4,6 +4,10 @@ phase: 274-multi-tenant-sign-off-upgrade-proof-and-docs
 source: [274-05-SUMMARY.md, 274-VERIFICATION.md]
 started: 2026-12-22T07:00:00Z
 updated: 2026-12-22T07:00:00Z
+audit_acknowledged:
+  milestone: v2.23
+  at: 2026-12-23
+  gap_snapshot: "pending::scenarios=2"
 ---
 
 ## Current Test

@@ -21,6 +21,9 @@ triage:
   possibly_stale: no
   worked_on_elsewhere: "none"
   note: "Operator ruled yes on 2026-12-15"
+audit_acknowledged:
+  milestone: v2.23
+  at: 2026-12-23
 ---
 
 ## What

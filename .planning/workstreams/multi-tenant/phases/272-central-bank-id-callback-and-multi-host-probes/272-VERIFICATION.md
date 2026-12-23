@@ -24,6 +24,10 @@ human_verification:
   - test: "Operator review of the reversible executor choices listed in 272-16-SUMMARY § Pending operator review (272-02 .. 272-15)"
     expected: "Each accepted or sent back, notably: the relay's unlogged 404 refusals; empty IDENTITY_CALLBACK_SERVER_SECRET as configuration_error/500 rather than invalid_state; the central recovery's unreturned day slot and the accepted daily-budget denial of service (272-08/09); the layout hydration fix for projectless constituencyData (272-10); probe-hosted's per-host rows.read-whole threshold failing small tenants (272-13); one constant-arrival-rate scenario per journey and step (272-14)"
     why_human: "Reversible executor choices reserved to the operator"
+audit_acknowledged:
+  milestone: v2.23
+  at: 2026-12-23
+  status: human_needed
 ---
 
 # Phase 272: Central Bank-ID Callback and Multi-Host Probes Verification Report

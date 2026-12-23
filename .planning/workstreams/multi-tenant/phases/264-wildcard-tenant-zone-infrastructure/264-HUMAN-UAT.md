@@ -4,6 +4,10 @@ phase: 264-wildcard-tenant-zone-infrastructure
 source: [264-01-SUMMARY.md, 264-02-SUMMARY.md, 264-03-SUMMARY.md, 264-04-SUMMARY.md]
 started: 2026-12-13
 updated: 2026-12-13
+audit_acknowledged:
+  milestone: v2.23
+  at: 2026-12-23
+  gap_snapshot: "pending::scenarios=0"
 ---
 
 # Phase 264: the operator's first apply of a tenant zone

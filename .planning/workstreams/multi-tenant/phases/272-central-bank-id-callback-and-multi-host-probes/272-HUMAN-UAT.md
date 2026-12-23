@@ -4,6 +4,10 @@ phase: 272-central-bank-id-callback-and-multi-host-probes
 source: [272-VERIFICATION.md]
 started: 2026-12-21T04:40:00Z
 updated: 2026-12-21T04:40:00Z
+audit_acknowledged:
+  milestone: v2.23
+  at: 2026-12-23
+  gap_snapshot: "pending::scenarios=4"
 ---
 
 ## Current Test

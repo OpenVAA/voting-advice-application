@@ -14,6 +14,10 @@ human_verification:
   - test: "Open a host-mode Admin App recovery link (ADMIN_ORIGIN/.../auth/confirm?...&next=/admin) end to end on a host-mode frontend"
     expected: "Confirm page on the central host verifies the link and lands on /admin or /admin/password-reset"
     why_human: "edge-host-mode checks the link's origin and next only; no host-mode frontend harness exists yet, and Phase 273's success criteria do not name this check"
+audit_acknowledged:
+  milestone: v2.23
+  at: 2026-12-23
+  status: human_needed
 ---
 
 # Phase 270: Edge Functions per Project Verification Report

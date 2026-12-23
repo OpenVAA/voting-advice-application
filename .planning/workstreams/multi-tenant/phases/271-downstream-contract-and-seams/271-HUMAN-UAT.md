@@ -4,6 +4,10 @@ phase: 271-downstream-contract-and-seams
 source: [271-VERIFICATION.md]
 started: 2026-12-20T19:19:27Z
 updated: 2026-12-20T19:48:30Z
+audit_acknowledged:
+  milestone: v2.23
+  at: 2026-12-23
+  gap_snapshot: "partial::scenarios=0"
 ---
 
 ## Current Test

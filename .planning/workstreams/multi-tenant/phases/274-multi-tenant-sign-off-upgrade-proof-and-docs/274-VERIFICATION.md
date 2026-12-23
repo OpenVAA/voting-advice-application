@@ -24,6 +24,10 @@ human_verification:
   - test: "CLAUDE.md:276, 'every line the four mailing functions write is one JSON object'"
     expected: "Corrected for the [api-keys] text line, or left"
     why_human: "CLAUDE.md is operator-owned; handed back unedited"
+audit_acknowledged:
+  milestone: v2.23
+  at: 2026-12-23
+  status: human_needed
 ---
 
 # Phase 274: Multi-Tenant Sign-off, Upgrade Proof and Docs Verification Report

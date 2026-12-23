@@ -18,6 +18,10 @@ human_verification:
   - test: "Operator decision on the two CLAUDE.md sentences handed back (273-01-SUMMARY § Handed back: the E2E preflight in host mode; 273-02-SUMMARY: the host-mode paragraph naming scratch-two-project-isolation)"
     expected: "Accepted (applied to CLAUDE.md) or declined; CLAUDE.md is unchanged since the phase start and its host-mode paragraph still names only the two 272 scratch projects"
     why_human: "CLAUDE.md is operator-owned; an agent may not change it on its own authority"
+audit_acknowledged:
+  milestone: v2.23
+  at: 2026-12-23
+  status: human_needed
 ---
 
 # Phase 273: Two-Project Isolation Proof Verification Report

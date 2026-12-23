@@ -21,6 +21,10 @@ human_verification:
   - test: "Open /admin/ext/overview with the fixture overlay (PLAYWRIGHT_DOWNSTREAM_FIXTURE run or OPENVAA_INSTANCE_DIR=tests/downstream-fixture/instance yarn dev) on a phone and a desktop, light and dark"
     expected: "The downstream navigation entry sits after upstream's entries and before the language selection; the project selection block sits above the signed-in group and reads as part of the menu; the fixture page's tables and banner use the Admin kit's look"
     why_human: "Visual placement and look; axe passed in light and dark, but layout quality is not machine-checkable"
+audit_acknowledged:
+  milestone: v2.23
+  at: 2026-12-23
+  status: human_needed
 ---
 
 # Phase 271: Downstream Contract and Seams Verification Report

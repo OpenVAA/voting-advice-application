@@ -4,6 +4,10 @@ phase: 273-two-project-isolation-proof
 source: [273-VERIFICATION.md]
 started: 2026-12-21T12:58:00Z
 updated: 2026-12-21T12:58:00Z
+audit_acknowledged:
+  milestone: v2.23
+  at: 2026-12-23
+  gap_snapshot: "pending::scenarios=1"
 ---
 
 ## Current Test
