@@ -48,7 +48,11 @@ A reliable, well-tested VAA framework that developers can confidently extend, cu
 
 **Known deferred item:** INPUT-05's VoiceOver (macOS, iOS) and touch walk is deferred to the pending todo `.planning/todos/pending/2026-12-11-automate-the-ranking-question-voiceover-and-touch-walk.md`, which automates it; its axe and seven-locale halves are met. INPUT-05 stays unchecked.
 
-## Current Milestone (workstream `multi-tenant`): v2.23 Multi-Tenant Foundations
+## Last Shipped (workstream `multi-tenant`): v2.23 Multi-Tenant Foundations
+
+**Status:** ✅ SHIPPED 2026-12-23 with Known Gaps. 17 phases (260-275, 270.1 inserted), 131 plans, 54/59 requirements; audit `tech_debt`. Archives: `.planning/milestones/v2.23-ROADMAP.md`, `v2.23-REQUIREMENTS.md`, `v2.23-MILESTONE-AUDIT.md`, `v2.23-phases/`. Branch `feat/multi-tenant-foundations` (PR #960); not merged, no tag.
+
+**Owed:** STATIC-04/05 (after v2.20's BRAND-01/02), the hosted applies of INFRA-01 to 03, the hosted checks and a native review of the support texts (`.planning/MILESTONES.md`, v2.23 § Known Gaps).
 
 **Goal:** This repository can run one deployment that serves many projects at once on `*.<tenant zone>` subdomains. The project is resolved per request; settings and locales are per project; the authority and lifecycle RPCs exist; the infrastructure covers wildcard subdomains and auth callbacks; and documented seams let the private `OpenVAA/vaa-saas` repository build every multi-project UI downstream.
 
@@ -67,7 +71,7 @@ A reliable, well-tested VAA framework that developers can confidently extend, cu
 
 **Constraints:** no multi-project UI ships upstream; single-project deployments upgrade with no changes; XC-4, SRV-1 and XC-56 (`akita-ship-wip`) are prerequisites, not redone here. `deploy-nuortenvaalikone` is not a model for this milestone; it may pin its upstream at v2.21.
 
-**Sources:** `.planning/research/multi-tenant/AUDIT.md`; requirements and roadmap in `.planning/workstreams/multi-tenant/`.
+**Sources:** `.planning/research/multi-tenant/AUDIT.md`; requirements and roadmap in `.planning/milestones/v2.23-REQUIREMENTS.md` and `v2.23-ROADMAP.md`.
 
 ## Current Milestone (workstream `contestant-production`): v2.18 Contestant App — Production Readiness for Nuorten vaalikone 2027
 
