@@ -29,8 +29,8 @@
       "note": "Note om løsningen",
       "purged": "Personoplysningerne i denne henvendelse er slettet.",
       "replyEmail": "Svaradresse",
-      "show": "Vis beskeden og oplysningerne",
       "signedIn": "Sendt af en indlogget bruger.",
+      "summary": "Besked og oplysninger: {reference}",
       "unverified": "ikke bekræftet",
       "userAgent": "Webbrowser",
       "verified": "bekræftet"
@@ -61,9 +61,7 @@
     },
     "pageOutOfRange": "Denne side har ingen henvendelser.",
     "pager": {
-      "firstPage": "Gå til første side",
-      "label": "Sider med supporthenvendelser",
-      "page": "Gå til side {page}"
+      "firstPage": "Gå til første side"
     },
     "regionLabel": "Supporthenvendelser",
     "result": {

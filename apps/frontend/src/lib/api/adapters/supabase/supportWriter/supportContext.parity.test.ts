@@ -7,6 +7,7 @@ import {
   SUPPORT_CONTEXT_MAX_BYTES,
   SUPPORT_MESSAGE_MAX_LENGTH,
   SUPPORT_REPLY_EMAIL_MAX_LENGTH,
+  SUPPORT_RESOLUTION_NOTE_MAX_LENGTH,
   SUPPORT_TICKET_CATEGORIES,
   SUPPORT_TICKET_FAILURES,
   SUPPORT_TICKET_NOTIFY_STATES,
@@ -115,6 +116,11 @@ describe('the support vocabulary of app-shared equals the database', () => {
       'user_agent',
       USER_AGENT_MAX_LENGTH,
       /\buser_agent text CHECK \(\s*user_agent IS NULL\s+OR char_length\(user_agent\) <= (\d+)\s*\)/
+    ],
+    [
+      'resolution_note',
+      SUPPORT_RESOLUTION_NOTE_MAX_LENGTH,
+      /\bresolution_note text CHECK \(\s*resolution_note IS NULL\s+OR char_length\(resolution_note\) <= (\d+)\s*\)/
     ],
     [
       'context',

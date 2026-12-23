@@ -29,8 +29,8 @@
       "note": "Anteckning om lösningen",
       "purged": "Personuppgifterna i detta ärende har raderats.",
       "replyEmail": "Svarsadress",
-      "show": "Visa meddelandet och uppgifterna",
       "signedIn": "Skickat av en inloggad användare.",
+      "summary": "Meddelande och uppgifter: {reference}",
       "unverified": "inte bekräftad",
       "userAgent": "Webbläsare",
       "verified": "bekräftad"
@@ -61,9 +61,7 @@
     },
     "pageOutOfRange": "Den här sidan har inga ärenden.",
     "pager": {
-      "firstPage": "Gå till första sidan",
-      "label": "Sidor med supportärenden",
-      "page": "Gå till sida {page}"
+      "firstPage": "Gå till första sidan"
     },
     "regionLabel": "Supportärenden",
     "result": {

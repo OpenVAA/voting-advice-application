@@ -1,5 +1,5 @@
 /**
- * The Support page mounted for real: the rows and their details, the action controls only for a holder of `feedback.manage`, the outcome of an action, the contact opt-in switch only for a direct project admin, the filters, the empty states, the page links and the ticket the address opens.
+ * The Support page mounted for real: the rows and their details, the action controls only for a holder of `feedback.manage`, the outcome of an action, the contact opt-in switch only for a direct project admin, the filters, the empty states, the pager and the ticket the address opens.
  */
 
 import { flushSync, mount, tick, unmount } from 'svelte';
@@ -287,6 +287,43 @@ describe('the Support page', () => {
     expect(byTestId(none, 'admin-support-reply')?.textContent).toContain('adminApp.support.details.noReply');
   });
 
+  it('names each ticket’s disclosure by its reference', () => {
+    const rows = [ticket(), ticket()];
+    const target = render({ rows });
+    expect([...target.querySelectorAll('summary')].map((summary) => summary.textContent)).toEqual(
+      rows.map(({ reference }) => `adminApp.support.details.summary{"reference":"${reference}"}`)
+    );
+  });
+
+  it.each([
+    ['the language the sender used the app in', { locale: 'fi' }, 'fi'],
+    ['no language when the ticket names none', {}, null],
+    ['no language when the ticket’s is not text', { locale: 7 }, null]
+  ])('marks the message with %s', (_name, context, lang) => {
+    const target = render({ rows: [ticket({ context })] });
+    expect(byTestId(target, 'admin-support-message')?.getAttribute('lang')).toBe(lang);
+  });
+
+  it('keeps the opened content readable: a minimum width, and only words too long for a line are broken', () => {
+    const target = render({ rows: [ticket({ context: { app: 'voter' }, user_agent: 'Browser/1.0' })] });
+    const content = target.querySelector('summary + div');
+    expect(content?.classList.contains('min-w-2xs')).toBe(true);
+    expect(content?.classList.contains('wrap-anywhere')).toBe(true);
+    expect(content?.querySelector('.break-all')).toBeNull();
+  });
+
+  it('labels the reply address, the contestant and the browser with no colon added', () => {
+    const row = ticket({
+      reply_email: 'reporter@example.test',
+      entity: { type: 'candidate', id: 'e1', name: 'Alice Ehdokas' },
+      user_agent: 'Browser/1.0'
+    });
+    const target = render({ rows: [row] });
+    const labels = [...target.querySelectorAll('details .font-bold')].map((label) => label.textContent);
+    for (const key of ['replyEmail', 'entity', 'userAgent'])
+      expect(labels).toContain(`adminApp.support.details.${key}`);
+  });
+
   it('says a purged ticket was purged', () => {
     const target = render({ rows: [ticket({ message: null, purged: true, status: 'resolved' })] });
     expect(byTestId(target, 'admin-support-purged')).not.toBeNull();
@@ -505,7 +542,9 @@ describe('the Support page', () => {
     });
     byTestId(target, 'admin-support-bulk-delete')?.click();
     flushSync();
-    byTestId(target, 'admin-support-bulk-delete-confirm')?.click();
+    const confirm = byTestId(target, 'admin-support-bulk-delete-confirm');
+    expect(confirm?.closest('form[action]')).toBeNull();
+    confirm?.click();
     expect(JSON.parse(await posted)).toEqual(rows.map(({ id }) => id));
 
     const { callback } = await submitOf(target, 'deleteTickets');
@@ -613,25 +652,23 @@ describe('the Support page', () => {
     expect(byTestId(target, 'admin-support-no-result')).not.toBeNull();
   });
 
-  it('links every page, carrying the query, and marks the current one', () => {
-    const query = { status: 'all' as const, category: 'results' as const, q: 'tulos' };
+  it('links the previous and the next page, carrying the query, and names the current one', () => {
+    const query = { status: 'all' as const, category: 'results' as const, q: 'tulos', page: 2 };
     const target = render({ total: 120, query });
-    const pager = byTestId(target, 'admin-support-pages');
+    const pager = byTestId(target, 'admin-support-pager');
     expect(pager?.tagName).toBe('NAV');
-    expect(pager?.getAttribute('aria-label')).toBe('adminApp.support.pager.label');
-    const links = [...(pager?.querySelectorAll('a') ?? [])];
-    expect(links.map((link) => link.textContent?.trim())).toEqual(['1', '2', '3']);
-    expect(links.map((link) => link.getAttribute('aria-current'))).toEqual(['page', null, null]);
-    expect(links.map((link) => link.getAttribute('href'))).toEqual([
-      '/admin/support?status=all&category=results&q=tulos',
-      '/admin/support?status=all&category=results&q=tulos&page=2',
+    expect(pager?.textContent).toContain('adminApp.components.pagination.pageOf{"page":2,"pages":3}');
+    expect(byTestId(target, 'admin-support-previous')?.getAttribute('href')).toBe(
+      '/admin/support?status=all&category=results&q=tulos'
+    );
+    expect(byTestId(target, 'admin-support-next')?.getAttribute('href')).toBe(
       '/admin/support?status=all&category=results&q=tulos&page=3'
-    ]);
+    );
   });
 
-  it('links no page when every ticket fits on one', () => {
+  it('shows no pager when every ticket fits on one page', () => {
     const target = render({ total: 50 });
-    expect(byTestId(target, 'admin-support-pages')).toBeNull();
+    expect(byTestId(target, 'admin-support-pager')).toBeNull();
   });
 
   it('shows a page past the last as empty, with a link to the first page that keeps the query', () => {
@@ -657,7 +694,7 @@ describe('the Support page', () => {
     expect(summary.scrollIntoView).toHaveBeenCalledWith({ block: 'center' });
   });
 
-  it('has no axe violation with the actions, the switch, an opened ticket and the page links', async () => {
+  it('has no axe violation with the actions, the switch, an opened ticket and the pager', async () => {
     const rows = [ticket({ reply_email: 'reporter@example.test', context: { app: 'voter' } }), ticket()];
     const target = render({ rows, total: 120, mayOptIn: true, query: { ticket: rows[0].id, q: rows[0].id } });
     await expectNoAxeViolations(target);

@@ -29,8 +29,8 @@
       "note": "Lahenduse märkus",
       "purged": "Selle pöördumise isikuandmed on kustutatud.",
       "replyEmail": "Vastamise aadress",
-      "show": "Näita sõnumit ja üksikasju",
       "signedIn": "Saatis sisseloginud kasutaja.",
+      "summary": "Sõnum ja üksikasjad: {reference}",
       "unverified": "kinnitamata",
       "userAgent": "Brauser",
       "verified": "kinnitatud"
@@ -61,9 +61,7 @@
     },
     "pageOutOfRange": "Sellel lehel pole pöördumisi.",
     "pager": {
-      "firstPage": "Mine esimesele lehele",
-      "label": "Tugipöördumiste lehed",
-      "page": "Mine lehele {page}"
+      "firstPage": "Mine esimesele lehele"
     },
     "regionLabel": "Tugipöördumised",
     "result": {

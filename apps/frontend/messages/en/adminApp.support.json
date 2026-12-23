@@ -29,8 +29,8 @@
       "note": "Resolution note",
       "purged": "The personal details of this ticket have been erased.",
       "replyEmail": "Reply address",
-      "show": "Show the message and details",
       "signedIn": "Sent by a signed-in user.",
+      "summary": "Message and details of {reference}",
       "unverified": "unverified",
       "userAgent": "Browser",
       "verified": "verified"
@@ -61,9 +61,7 @@
     },
     "pageOutOfRange": "This page has no tickets.",
     "pager": {
-      "firstPage": "Go to the first page",
-      "label": "Pages of support tickets",
-      "page": "Go to page {page}"
+      "firstPage": "Go to the first page"
     },
     "regionLabel": "Support tickets",
     "result": {

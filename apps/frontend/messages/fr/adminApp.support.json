@@ -29,8 +29,8 @@
       "note": "Note de résolution",
       "purged": "Les données personnelles de cette demande ont été effacées.",
       "replyEmail": "Adresse de réponse",
-      "show": "Afficher le message et les détails",
       "signedIn": "Envoyée par un utilisateur connecté.",
+      "summary": "Message et détails : {reference}",
       "unverified": "non vérifiée",
       "userAgent": "Navigateur",
       "verified": "vérifiée"
@@ -61,9 +61,7 @@
     },
     "pageOutOfRange": "Cette page ne contient aucune demande.",
     "pager": {
-      "firstPage": "Aller à la première page",
-      "label": "Pages des demandes d’assistance",
-      "page": "Aller à la page {page}"
+      "firstPage": "Aller à la première page"
     },
     "regionLabel": "Demandes d’assistance",
     "result": {

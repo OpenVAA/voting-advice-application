@@ -29,8 +29,8 @@
       "note": "Ratkaisun muistiinpano",
       "purged": "Tämän tiketin henkilötiedot on poistettu.",
       "replyEmail": "Vastausosoite",
-      "show": "Näytä viesti ja tiedot",
       "signedIn": "Lähettäjä oli kirjautunut sisään.",
+      "summary": "Viesti ja tiedot: {reference}",
       "unverified": "vahvistamaton",
       "userAgent": "Selain",
       "verified": "vahvistettu"
@@ -61,9 +61,7 @@
     },
     "pageOutOfRange": "Tällä sivulla ei ole tikettejä.",
     "pager": {
-      "firstPage": "Siirry ensimmäiselle sivulle",
-      "label": "Tukitikettien sivut",
-      "page": "Siirry sivulle {page}"
+      "firstPage": "Siirry ensimmäiselle sivulle"
     },
     "regionLabel": "Tukitiketit",
     "result": {

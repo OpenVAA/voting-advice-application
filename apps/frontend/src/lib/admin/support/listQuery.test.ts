@@ -3,13 +3,7 @@
  */
 import { SUPPORT_TICKET_CATEGORIES } from '@openvaa/app-shared';
 import { describe, expect, it } from 'vitest';
-import {
-  parseSupportQuery,
-  SUPPORT_TICKETS_PAGE_SIZE,
-  supportPageCount,
-  supportPageLinks,
-  supportQueryParams
-} from './listQuery';
+import { parseSupportQuery, SUPPORT_TICKETS_PAGE_SIZE, supportPageCount, supportQueryParams } from './listQuery';
 import type { SupportQuery } from './listQuery';
 
 const TICKET = '11111111-1111-4111-8111-111111111111';
@@ -117,21 +111,5 @@ describe('supportPageCount', () => {
     expect(supportPageCount(50)).toBe(1);
     expect(supportPageCount(51)).toBe(2);
     expect(supportPageCount(120)).toBe(3);
-  });
-});
-
-describe('supportPageLinks', () => {
-  it('links every page of a short queue, and one page of a queue that fills one', () => {
-    expect(supportPageLinks(1, 1)).toEqual([1]);
-    expect(supportPageLinks(1, 3)).toEqual([1, 2, 3]);
-    expect(supportPageLinks(4, 3)).toEqual([1, 2, 3]);
-    expect(supportPageLinks(2, 7)).toEqual([1, 2, 3, 4, 5, 6, 7]);
-  });
-
-  it('links the first, the last and the two on each side of the current page of a long queue', () => {
-    expect(supportPageLinks(1, 20)).toEqual([1, 2, 3, 20]);
-    expect(supportPageLinks(10, 20)).toEqual([1, 8, 9, 10, 11, 12, 20]);
-    expect(supportPageLinks(20, 20)).toEqual([1, 18, 19, 20]);
-    expect(supportPageLinks(9999, 20)).toEqual([1, 18, 19, 20]);
   });
 });

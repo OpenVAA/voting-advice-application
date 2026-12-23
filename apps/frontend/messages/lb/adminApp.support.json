@@ -29,8 +29,8 @@
       "note": "Notiz zur Léisung",
       "purged": "Déi perséinlech Donnéeë vun dëser Ufro goufe geläscht.",
       "replyEmail": "Äntwertadress",
-      "show": "Message an Detailer weisen",
       "signedIn": "Vun engem ugemellte Benotzer geschéckt.",
+      "summary": "Message an Detailer: {reference}",
       "unverified": "net confirméiert",
       "userAgent": "Webbrowser",
       "verified": "confirméiert"
@@ -61,9 +61,7 @@
     },
     "pageOutOfRange": "Op dëser Säit gëtt et keng Ufroen.",
     "pager": {
-      "firstPage": "Op déi éischt Säit goen",
-      "label": "Säite vun de Supportufroen",
-      "page": "Op d'Säit {page} goen"
+      "firstPage": "Op déi éischt Säit goen"
     },
     "regionLabel": "Supportufroen",
     "result": {

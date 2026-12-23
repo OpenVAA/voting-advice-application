@@ -11,34 +11,31 @@ The project's support tickets, oldest first, in one table: each ticket's referen
 - A user who may resolve tickets selects rows with their checkboxes, or every row of the page with the header's, and resolves, reopens, marks as spam or deletes them from the bar above the table, with an optional resolution note. With no row selected the bar's buttons stay in the Tab order and are described by the count of selected tickets. Delete asks first. A ticket that changed since the page was loaded is left as it is and named in the report, which the polite status region announces; the queue then reloads.
 - A user who may read the tickets but not resolve them sees no checkbox, no bar and no action.
 - An administrator with a direct grant on the project has a switch that asks for an email about each new ticket.
-- Below the table, a link per page carries the query; the current page is marked. A page past the last says it has no tickets and links to the first page.
+- Below the table, Previous and Next carry the query, around the current page's number and the number of pages. A page past the last says it has no tickets and links to the first page.
 -->
 
 <script lang="ts">
-  import { SUPPORT_RESOLUTION_NOTE_MAX_LENGTH, SUPPORT_TICKET_CATEGORIES } from '@openvaa/app-shared';
+  import { SUPPORT_TICKET_CATEGORIES } from '@openvaa/app-shared';
   import { tick, untrack } from 'svelte';
   import { SvelteSet } from 'svelte/reactivity';
-  import { ConfirmDialog } from '#lib/admin/components/dialog/index.ts';
   import { EmptyState } from '#lib/admin/components/emptyState/index.ts';
   import { FormField } from '#lib/admin/components/formField/index.ts';
   import { AdminPage } from '#lib/admin/components/page/index.ts';
   import { StatusBanner } from '#lib/admin/components/statusBanner/index.ts';
   import { AdminTable } from '#lib/admin/components/table/index.ts';
-  import { nameText } from '#lib/admin/pendingTasks/subject.ts';
   import { SUPPORT_COLUMNS } from '#lib/admin/support/columns.ts';
-  import { contextKeyLabel, notifyStateKey, STATUS_KEYS } from '#lib/admin/support/labels.ts';
+  import { SupportTicketActionBar, SupportTicketDetails } from '#lib/admin/support/components/index.ts';
+  import { notifyStateKey, STATUS_KEYS } from '#lib/admin/support/labels.ts';
   import {
     parseSupportQuery,
     SUPPORT_STATUS_FILTERS,
     supportPageCount,
-    supportPageLinks,
     supportQueryParams
   } from '#lib/admin/support/listQuery.ts';
   import { actionRefusal } from '#lib/admin/utils/actionRefusal.ts';
   import { listHref, searchParamsOf } from '#lib/admin/utils/urlList.ts';
   import { Button } from '#lib/components/button/index.ts';
   import { getAdminContext } from '#lib/contexts/admin/index.ts';
-  import { match as isServedEntityType } from '#lib/routes/matchers/servedEntityType.ts';
   import { CATEGORY_KEYS } from '#lib/support/labels.ts';
   import { FOCUS_ON_NAV_SELECTOR } from '#lib/utils/focusNavigationTarget.ts';
   import { applyAction, enhance } from '$app/forms';
@@ -55,9 +52,9 @@ The project's support tickets, oldest first, in one table: each ticket's referen
 
   let { data }: { data: PageData } = $props();
 
-  // `t` and `getRoute` are stable references; `locale` is a reactive accessor and is read as `ctx.locale`.
+  // `t` is a stable reference; `locale` is a reactive accessor and is read as `ctx.locale`.
   const ctx = getAdminContext();
-  const { t, getRoute } = ctx;
+  const { t } = ctx;
 
   /** The message of each way an action is refused. */
   const REFUSAL_KEYS = {
@@ -69,7 +66,6 @@ The project's support tickets, oldest first, in one table: each ticket's referen
   const queuePage = $derived(data.page);
   const mayResolve = $derived(!!queuePage?.may_resolve);
   const pageCount = $derived(queuePage ? supportPageCount(queuePage.total) : 1);
-  const pageLinks = $derived(supportPageLinks(data.query.page, pageCount));
   const narrowed = $derived(!!data.query.q || !!data.query.category || data.query.status !== 'open');
 
   const tableColumns: Array<AdminColumn<SupportTicketRow>> = $derived(
@@ -106,8 +102,6 @@ The project's support tickets, oldest first, in one table: each ticket's referen
   });
 
   const selectedRows = $derived((queuePage?.rows ?? []).filter((row) => selected.has(row.id)));
-  /** The selected rows as the resolve action takes them. */
-  const selectedItems = $derived(JSON.stringify(selectedRows.map(({ id, version }) => ({ id, version }))));
 
   const selection: AdminTableSelection<SupportTicketRow> | undefined = $derived(
     mayResolve
@@ -145,8 +139,6 @@ The project's support tickets, oldest first, in one table: each ticket's referen
 
   /** The latest report: its text, its tone and a key new per report, so a dismissed report of the same text shows again. */
   let report = $state<{ message: string; tone: StatusBannerTone; key: object } | null>(null);
-
-  let deleteDialog = $state<ConfirmDialog | undefined>();
 
   /** Post the selected rows through the delete form, once the dialog was confirmed. */
   async function deleteSelected(): Promise<void> {
@@ -237,7 +229,7 @@ The project's support tickets, oldest first, in one table: each ticket's referen
   });
 
   ////////////////////////////////////////////////////////////////////
-  // Addresses and text
+  // Addresses
   ////////////////////////////////////////////////////////////////////
 
   /** The address of the queue for `query`. */
@@ -250,24 +242,6 @@ The project's support tickets, oldest first, in one table: each ticket's referen
     event.preventDefault();
     const { ticket: _ticket, ...query } = parseSupportQuery(searchParamsOf(event.currentTarget));
     goto(queueHref({ ...query, page: 1 }), { reset: false });
-  }
-
-  /** The Admin App page of an entity, for the entity types it serves. */
-  function entityHref(entityType: string, entityId: string): string | undefined {
-    return isServedEntityType(entityType)
-      ? getRoute.current({ route: 'AdminAppContestant', entityType, entityId })
-      : undefined;
-  }
-
-  /** A context value as text: a yes or no, a list or the value itself. */
-  function contextText(value: unknown): string {
-    if (typeof value === 'boolean') return t(value ? 'support.details.yes' : 'support.details.no');
-    if (Array.isArray(value))
-      return value
-        .map((item) => (typeof item === 'object' && item !== null ? JSON.stringify(item) : String(item)))
-        .join(', ');
-    if (typeof value === 'object' && value !== null) return JSON.stringify(value);
-    return String(value);
   }
 </script>
 
@@ -284,67 +258,7 @@ The project's support tickets, oldest first, in one table: each ticket's referen
 {#snippet notificationCell(row: SupportTicketRow)}{t(notifyStateKey(row.notify_state))}{/snippet}
 
 {#snippet detailsCell(row: SupportTicketRow)}
-  <details data-testid="admin-support-details" data-ticket-id={row.id} open={row.id === data.query.ticket}>
-    <summary class="cursor-pointer" data-focus-on-nav={row.id === data.query.ticket ? '' : undefined}
-      >{t('adminApp.support.details.show')}</summary>
-    <div class="gap-sm pt-sm flex flex-col">
-      {#if row.purged}
-        <p data-testid="admin-support-purged">{t('adminApp.support.details.purged')}</p>
-      {/if}
-      {#if row.message !== null}
-        <div>
-          <p class="font-bold">{t('adminApp.support.details.message')}</p>
-          <p class="whitespace-pre-wrap" data-testid="admin-support-message">{row.message}</p>
-        </div>
-      {/if}
-      {#if !row.purged}
-        <p data-testid="admin-support-reply">
-          {#if row.reply_email}
-            <span class="font-bold">{t('adminApp.support.details.replyEmail')}:</span>
-            {row.reply_email}
-            ({t(row.reply_verified ? 'adminApp.support.details.verified' : 'adminApp.support.details.unverified')})
-          {:else}
-            {t('adminApp.support.details.noReply')}
-          {/if}
-        </p>
-      {/if}
-      {#if row.reporter_signed_in}
-        <p data-testid="admin-support-signed-in">{t('adminApp.support.details.signedIn')}</p>
-      {/if}
-      {#if row.entity}
-        {@const name = nameText(row.entity.name, ctx.locale, t('adminApp.pendingTasks.noName'))}
-        {@const href = entityHref(row.entity.type, row.entity.id)}
-        <p data-testid="admin-support-entity">
-          <span class="font-bold">{t('adminApp.support.details.entity')}:</span>
-          {#if href}<a class="link" {href}>{name}</a>{:else}{name}{/if}
-        </p>
-      {/if}
-      {#if Object.keys(row.context).length > 0}
-        <div>
-          <p class="font-bold">{t('adminApp.support.details.context')}</p>
-          <dl class="gap-x-md grid grid-cols-[auto_1fr]" data-testid="admin-support-context">
-            {#each Object.entries(row.context) as [key, value] (key)}
-              {@const label = contextKeyLabel(key)}
-              <dt>{label ? t(label) : key}</dt>
-              <dd class="break-all">{contextText(value)}</dd>
-            {/each}
-          </dl>
-        </div>
-      {/if}
-      {#if row.user_agent}
-        <p class="break-all">
-          <span class="font-bold">{t('adminApp.support.details.userAgent')}:</span>
-          {row.user_agent}
-        </p>
-      {/if}
-      {#if row.resolution_note}
-        <div>
-          <p class="font-bold">{t('adminApp.support.details.note')}</p>
-          <p class="whitespace-pre-wrap" data-testid="admin-support-note">{row.resolution_note}</p>
-        </div>
-      {/if}
-    </div>
-  </details>
+  <SupportTicketDetails {row} open={row.id === data.query.ticket} />
 {/snippet}
 
 <AdminPage title={t('adminApp.support.title')}>
@@ -385,18 +299,6 @@ The project's support tickets, oldest first, in one table: each ticket's referen
         use:enhance={submitAction('deleteTickets')}>
         <input type="hidden" name="ids" value={idsField} />
       </form>
-      <!-- bind: keep — deleteDialog is a $state single ref; opened from the bar -->
-      <ConfirmDialog
-        bind:this={deleteDialog}
-        destructive
-        title={t('adminApp.support.bulk.deleteTitle')}
-        confirmLabel={t('adminApp.support.bulk.deleteConfirm')}
-        onConfirm={() => void deleteSelected()}
-        confirmTestId="admin-support-bulk-delete-confirm"
-        cancelTestId="admin-support-bulk-delete-cancel"
-        data-testid="admin-support-bulk-delete-dialog">
-        <p>{t('adminApp.support.bulk.deleteBody', { count: selectedRows.length })}</p>
-      </ConfirmDialog>
     {/if}
 
     <form method="GET" role="search" class="gap-sm flex flex-wrap items-end" onsubmit={handleSubmit}>
@@ -455,65 +357,12 @@ The project's support tickets, oldest first, in one table: each ticket's referen
         {t('adminApp.support.total', { total: queuePage.total })}
       </p>
       {#if mayResolve && queuePage.rows.length > 0}
-        <form method="POST" action="?/resolve" use:enhance={submitAction('resolve')}>
-          <input type="hidden" name="items" value={selectedItems} />
-          <div
-            class="gap-sm flex flex-wrap items-end"
-            role="group"
-            aria-label={t('adminApp.support.bulk.label')}
-            data-testid="admin-support-bulk">
-            <p id="admin-support-bulk-count" aria-live="polite" class="w-full" data-testid="admin-support-bulk-count">
-              {t('adminApp.support.bulk.selected', { count: selectedRows.length })}
-            </p>
-            <FormField
-              type="textarea"
-              label={t('adminApp.support.bulk.note')}
-              hint={t('adminApp.support.bulk.noteHint')}
-              name="note"
-              maxlength={SUPPORT_RESOLUTION_NOTE_MAX_LENGTH}
-              bind:value={note}
-              containerProps={{ class: 'w-full' }}
-              data-testid="admin-support-bulk-note" />
-            <Button
-              type="submit"
-              name="status"
-              value="resolved"
-              class="w-auto"
-              text={t('adminApp.support.bulk.resolve')}
-              disabled={selectedRows.length === 0}
-              disabledReasonId="admin-support-bulk-count"
-              data-testid="admin-support-bulk-resolve" />
-            <Button
-              type="submit"
-              name="status"
-              value="open"
-              class="w-auto"
-              text={t('adminApp.support.bulk.reopen')}
-              disabled={selectedRows.length === 0}
-              disabledReasonId="admin-support-bulk-count"
-              data-testid="admin-support-bulk-reopen" />
-            <Button
-              type="submit"
-              name="status"
-              value="spam"
-              class="w-auto"
-              text={t('adminApp.support.bulk.spam')}
-              disabled={selectedRows.length === 0}
-              disabledReasonId="admin-support-bulk-count"
-              data-testid="admin-support-bulk-spam" />
-            <Button
-              type="button"
-              color="warning"
-              class="w-auto"
-              text={t('adminApp.support.bulk.delete')}
-              disabled={selectedRows.length === 0}
-              disabledReasonId="admin-support-bulk-count"
-              onclick={() => {
-                if (!pending) deleteDialog?.openModal();
-              }}
-              data-testid="admin-support-bulk-delete" />
-          </div>
-        </form>
+        <SupportTicketActionBar
+          rows={selectedRows}
+          {pending}
+          bind:note
+          enhanceResolve={submitAction('resolve')}
+          onDelete={() => void deleteSelected()} />
       {/if}
       <AdminTable
         rows={queuePage.rows}
@@ -524,7 +373,15 @@ The project's support tickets, oldest first, in one table: each ticket's referen
         regionTestId="admin-support-scroll-region"
         tableTestId="admin-support-table"
         rowTestId="admin-support-row"
-        {selection}>
+        {selection}
+        pagination={{
+          page: data.query.page,
+          pageCount,
+          href: (pageNumber) => queueHref({ ...data.query, page: pageNumber }),
+          navTestId: 'admin-support-pager',
+          previousTestId: 'admin-support-previous',
+          nextTestId: 'admin-support-next'
+        }}>
         {#snippet empty()}
           {#if data.query.page > pageCount}
             <EmptyState message={t('adminApp.support.pageOutOfRange')} data-testid="admin-support-out-of-range">
@@ -543,21 +400,6 @@ The project's support tickets, oldest first, in one table: each ticket's referen
           {/if}
         {/snippet}
       </AdminTable>
-      {#if pageLinks.length > 1}
-        <nav aria-label={t('adminApp.support.pager.label')} data-testid="admin-support-pages">
-          <ul class="gap-sm flex flex-wrap justify-center">
-            {#each pageLinks as pageNumber (pageNumber)}
-              <li>
-                <a
-                  class="link px-sm min-h-touch inline-flex items-center"
-                  href={queueHref({ ...data.query, page: pageNumber })}
-                  aria-current={pageNumber === data.query.page ? 'page' : undefined}
-                  aria-label={t('adminApp.support.pager.page', { page: pageNumber })}>{pageNumber}</a>
-              </li>
-            {/each}
-          </ul>
-        </nav>
-      {/if}
     {/if}
   </div>
 </AdminPage>
