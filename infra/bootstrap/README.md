@@ -1621,6 +1621,9 @@ deployment's `public_origin` or a one-label subdomain of its `tenant_zone`; an e
 `resolve-deployment.sh` check only the form of each name; the smoke run's gate checks the rule and
 refuses any other host by name
 ([`../../tests/README.md` § More than one host](../../tests/README.md#more-than-one-host)).
+`infra/scripts/bootstrap-tfvars.test.ts`, a part of `yarn test:unit:infra`, applies the same rule to
+the committed map, so a wrong host fails before the merge and before the build. It skips an entry
+whose Supabase root is not in the checkout.
 
 No resource of this root reads the field, so adding or changing it needs a pull request and no apply:
 a plan afterwards shows no change. No tracked entry sets it.

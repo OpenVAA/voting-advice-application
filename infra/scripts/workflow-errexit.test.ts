@@ -1168,6 +1168,43 @@ describe('the stable step of deploy.yml under bash -e', () => {
   });
 });
 
+describe('the settings step of deploy.yml under bash -e', () => {
+  const { step, script } = pipelineStep('deploy.yml', 'deploy', 'Check the deployment settings');
+  const domain = 'vaa.example.org';
+  const psql = 'echo "expected_host=${EXPECTED_HOST-unset}"\necho "access_caller_max=30"';
+
+  function run(tfvarsLines: Array<string>, psqlStub = psql): RunnerShellResult {
+    return runUnderRunnerShell(script, {
+      stubs: { psql: psqlStub },
+      files: { [`${HARNESS_AWS_ROOT}/terraform.tfvars`]: { content: `${tfvarsLines.join('\n')}\n` } },
+      env: { ...standInEnv(step, script), AWS_ROOT: HARNESS_AWS_ROOT, DOMAIN: domain }
+    });
+  }
+
+  it('gives the check the domain as EXPECTED_HOST when the AWS root sets a tenant_zone', () => {
+    const result = run([`domain = "${domain}"`, `tenant_zone = "t.${domain}"`]);
+    expect(lines(result.stdout)).toContain(`expected_host=${domain}`);
+    expect(result.githubOutput).toBe('access_caller_max=30\n');
+    expect(result.status).toBe(0);
+  });
+
+  it.each([
+    ['sets no tenant_zone', []],
+    ['holds the tenant_zone in a comment only', [`# tenant_zone = "t.${domain}"`]]
+  ])('leaves EXPECTED_HOST unset when the AWS root %s', (_label, extra) => {
+    const result = run([`domain = "${domain}"`, ...extra]);
+    expect(lines(result.stdout)).toContain('expected_host=unset');
+    expect(result.status).toBe(0);
+  });
+
+  it('fails the run on a finding', () => {
+    const result = run([`tenant_zone = "t.${domain}"`], 'exit 3');
+    expect(lines(result.stdout)).toContain('settings_exit=3');
+    expect(result.githubOutput).toBe('');
+    expect(result.status).toBe(1);
+  });
+});
+
 describe('the served-build step of deploy.yml under bash -e', () => {
   const { script } = pipelineStep('deploy.yml', 'deploy', 'Read the served build again');
   const sha = 'a'.repeat(40);
@@ -1267,27 +1304,12 @@ describe('the served-build step of deploy.yml under bash -e', () => {
     expect(result.status).toBe(1);
   });
 
-  it('fails on the domain as before, without reading any listed host', () => {
+  it('fails on the domain, naming it, without reading any listed host', () => {
     const result = run('t1.vaa.example.org', { [domain]: other, 't1.vaa.example.org': sha });
     expect(result.stdout).toBe(
-      `served_build_after_smoke=${other}\n::error::/api/health serves build '${other}', not ${sha}.\n`
+      `served_build_after_smoke=${other}\n::error::${domain} serves build '${other}' at /api/health, not ${sha}.\n`
     );
     expect(requested(result)).toEqual([`https://${domain}/api/health`]);
-    expect(result.status).toBe(1);
-  });
-
-  it.each([
-    ['a scheme', 'https://t1.vaa.example.org'],
-    ['a path', 't1.vaa.example.org/x#'],
-    ['an empty entry', 't1.vaa.example.org,,t2.vaa.example.org'],
-    ['a trailing comma', 't1.vaa.example.org,'],
-    ['a space', 't1.vaa.example.org t2.vaa.example.org'],
-    ['a newline', 't1.vaa.example.org\nevil.example'],
-    ['an upper-case letter', 'T1.vaa.example.org']
-  ])('refuses a host list holding %s before reading any listed host', (_title, smokeHosts) => {
-    const result = run(smokeHosts, { [domain]: sha, 't1.vaa.example.org': sha, 't2.vaa.example.org': sha });
-    expect(lines(result.stdout).some((line) => line.startsWith('::error::SMOKE_HOSTS'))).toBe(true);
-    expect(requested(result).filter((url) => !url.startsWith(`https://${domain}/`))).toEqual([]);
     expect(result.status).toBe(1);
   });
 });
