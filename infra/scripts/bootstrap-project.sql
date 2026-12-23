@@ -106,7 +106,7 @@ SELECT EXISTS (SELECT 1 FROM public.accounts WHERE id = '00000000-0000-0000-0000
       AND btrim(:'project_subdomain') <> ''
       AND NOT bool_or(d.host = :'project_subdomain' || '.' || s.tenant_zone) AS subdomain_ignored
   FROM public.project_domains d
-  JOIN private.deployment_settings s ON right(d.host, length(s.tenant_zone) + 1) = '.' || s.tenant_zone
+  JOIN private.deployment_settings s ON substr(d.host, strpos(d.host, '.') + 1) = s.tenant_zone
   WHERE d.project_id = :'project_id'::uuid
     AND d.kind = 'subdomain'
   \gset

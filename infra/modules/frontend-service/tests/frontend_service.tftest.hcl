@@ -441,8 +441,6 @@ run "host_mode_off_without_a_tenant_zone" {
 
 run "host_mode_from_the_tenant_zone" {
   command = apply
-  # Its own state, so the wildcard certificate name it applies does not reach the runs with tenant_zone unset.
-  state_key = "host_mode"
 
   variables {
     tenant_zone = "vaa.test.example.org"
@@ -1033,10 +1031,10 @@ run "tenant_zone" {
   assert {
     condition = (
       aws_acm_certificate.viewer.domain_name == "test.example.org"
-      && aws_acm_certificate.viewer.subject_alternative_names == toset(["*.vaa.test.example.org"])
+      && aws_acm_certificate.viewer.subject_alternative_names == toset(["test.example.org", "*.vaa.test.example.org"])
       && aws_cloudfront_distribution.this.viewer_certificate[0].acm_certificate_arn == aws_acm_certificate_validation.viewer.certificate_arn
     )
-    error_message = "The one viewer certificate must be for <domain> with *.<tenant_zone> as its only alternative name."
+    error_message = "The one viewer certificate must be for <domain> and name exactly <domain> and *.<tenant_zone>."
   }
 
   assert {
@@ -1114,6 +1112,29 @@ run "tenant_zone" {
       && aws_vpc_security_group_ingress_rule.load_balancer_from_cloudfront.prefix_list_id == data.aws_ec2_managed_prefix_list.cloudfront.id
     )
     error_message = "With a tenant zone the load balancer must still forward only requests carrying the origin secret, from CloudFront's prefix list."
+  }
+}
+
+run "tenant_zone_unset_again" {
+  command = apply
+
+  assert {
+    condition     = aws_acm_certificate.viewer.subject_alternative_names == toset(["test.example.org"])
+    error_message = "With tenant_zone unset after an apply that set it, the viewer certificate must name <domain> alone."
+  }
+
+  assert {
+    condition     = length(aws_route53_record.viewer_validation) == 1
+    error_message = "With tenant_zone unset after an apply that set it, the viewer certificate must have one validation record."
+  }
+
+  assert {
+    condition = (
+      length(aws_cloudfront_function.viewer_host) == 0
+      && length(aws_cloudfront_distribution.this.default_cache_behavior[0].function_association) == 0
+      && length(aws_route53_record.tenant_wildcard) == 0
+    )
+    error_message = "With tenant_zone unset after an apply that set it, no function, function association or wildcard record may remain."
   }
 }
 

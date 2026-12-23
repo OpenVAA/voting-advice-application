@@ -2,7 +2,7 @@
 #
 # check-bootstrap.sh -- Run the deployment bootstrap against a fresh database of its own, as one command and step by step, and assert the rows it writes.
 #
-# The bootstrap scripts are otherwise run only against a deployment's database, so a defect in them would first be met there. This check builds a database from apps/supabase/supabase/migrations in an isolated instance (apps/supabase/scripts/isolated-instance.sh, instance `bootstrap-check`, ports from PORT_BASE_BOOTSTRAP) and runs five scripts against it: infra/scripts/bootstrap.sql, the one command; the two steps it includes, bootstrap-deployment.sql and bootstrap-project.sql; and the two grant scripts, grant-global-admin.sql and grant-project-admin.sql. It reads the seven tables they write: public.accounts, public.projects, public.app_settings, public.project_domains, public.grants, public.storage_config and private.deployment_settings; and public.admin_audit_log, where the grant scripts record each new grant.
+# The bootstrap scripts are otherwise run only against a deployment's database, so a defect in them would first be met there. This check builds a database from apps/supabase/supabase/migrations in an isolated instance (apps/supabase/scripts/isolated-instance.sh, instance `bootstrap-check`, ports from PORT_BASE_BOOTSTRAP) and runs these scripts against it: infra/scripts/bootstrap.sql, the one command; the two steps it includes, bootstrap-deployment.sql and bootstrap-project.sql; the two grant scripts, grant-global-admin.sql and grant-project-admin.sql; and check-deployment-settings.sql, which only reads. It reads the seven tables the others write: public.accounts, public.projects, public.app_settings, public.project_domains, public.grants, public.storage_config and private.deployment_settings; and public.admin_audit_log, where the grant scripts record each new grant.
 #
 # What it asserts, in order. The one command:
 #   1. A run with BOOTSTRAP_ACCESS_CALLER_MAX set to a non-number exits 3 and leaves every row of the seven tables as the fresh database had it.
@@ -16,7 +16,7 @@
 # The settings of a deployment with a tenant zone:
 #   8. The deployment step with only BOOTSTRAP_TENANT_ZONE set stores the zone and exits 0. With the zone, BOOTSTRAP_RESERVED_SUBDOMAINS and BOOTSTRAP_CANDIDATE_REGISTRATION_MODES set it stores all three, each list entry once in the order given. A run with the three not set keeps all three. A run with a malformed zone exits 3 and changes nothing.
 #   9. The project step with a third project id, BOOTSTRAP_PROJECT_SUBDOMAIN and BOOTSTRAP_PROJECT_LOCALES writes the project with that locale subset, a settings row holding the deployment's registration modes, and the subdomain under the tenant zone as the project's verified primary host. The settings of the first two projects are unchanged. A second run with another label exits 0, warns that the subdomain was not written and leaves every host as it was. The deployment step with that project's label among the reserved ones exits 0 and warns of one host that breaks the stored settings. The project step with the first project's id, which has no host, exits 0 and warns that host mode answers 404 for it; with BOOTSTRAP_PROJECT_DOMAIN set it exits 0 without that warning and public.project_for_host answers the project for that host; a second run changes no row; and a run with the same host for the second project, with a host under the tenant zone or with a malformed host exits 3 and changes no row. check-deployment-settings.sql then exits 0 with EXPECTED_HOST not set, blank or naming that host, and 3 naming the finding for a host with no row.
-#  10. The project step with a fourth project id and a reserved label as its subdomain exits 3 and leaves no row that names that id.
+#  10. The project step with a fourth project id and a reserved label as its subdomain exits 3 and leaves no row that names that id. The deployment step with the zone shortened to its parent and that label alone reserved exits 0 and warns of one host that breaks the stored settings, the third project's, now two labels deep. The project step with the third project's id and a new subdomain then exits 0 without the warning that the subdomain was not written, and that subdomain under the parent zone is the project's verified primary host.
 # The first global admin:
 #  11. grant-global-admin.sql, with ADMIN_EMAIL naming a user the check created in another letter case, exits 0, prints the one line `global_admin_grants=1` and leaves that user exactly one grant, `global` and `admin` with no target; a second run exits 0 and adds nothing; a run with an address no user holds, a run with ADMIN_EMAIL not set, a run with an address two users hold in different letter cases and a run with an address that is not confirmed each exit 3 and leave public.grants as it was. The first run also writes one `grant.assign` row in public.admin_audit_log with that user as its subject and no actor, project or account, and the later runs add none. No output of a run holds the address it was given.
 # The first project administrator:
@@ -510,6 +510,20 @@ check_runs() {
   expect 10 project_reserved_exit "$RUN_EXIT" 3
   value_of "SELECT format('projects=%s settings=%s hosts=%s', (SELECT count(*) FROM public.projects WHERE id = '$fourth_project_id'), (SELECT count(*) FROM public.app_settings WHERE project_id = '$fourth_project_id'), (SELECT count(*) FROM public.project_domains WHERE project_id = '$fourth_project_id'));"
   expect 10 project_reserved_rows "$VALUE" "projects=0 settings=0 hosts=0"
+  # `demo` is no longer reserved here, so only the zone rule can count demo.vaa.example.org.
+  export BOOTSTRAP_TENANT_ZONE=example.org
+  export BOOTSTRAP_RESERVED_SUBDOMAINS=central
+  run_bootstrap parent-zone "$DEPLOYMENT_STEP"
+  expect 10 parent_zone_exit "$RUN_EXIT" 0
+  expect 10 parent_zone_warned "$(run_warned parent-zone "$breaking_hosts_warning")" true
+  export PUBLIC_PROJECT_ID="$third_project_id"
+  export BOOTSTRAP_PROJECT_SUBDOMAIN=moved
+  run_bootstrap parent-zone-subdomain "$PROJECT_STEP"
+  expect 10 parent_zone_subdomain_exit "$RUN_EXIT" 0
+  expect 10 parent_zone_subdomain_warned "$(run_warned parent-zone-subdomain "$kept_host_warning")" false
+  value_of "SELECT host FROM public.project_domains WHERE project_id = '$third_project_id' AND is_primary AND verified_at IS NOT NULL;"
+  expect 10 parent_zone_primary_host "$VALUE" moved.example.org
+  unset BOOTSTRAP_TENANT_ZONE BOOTSTRAP_RESERVED_SUBDOMAINS BOOTSTRAP_PROJECT_SUBDOMAIN
 
   # 11. The first global admin. The address is generated for this run and never printed.
   admin_email="bootstrap-check-$(od -An -N8 -tx1 /dev/urandom | tr -d ' \n')@example.org"

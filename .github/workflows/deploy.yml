@@ -14,11 +14,11 @@ name: "Deploy"
 #      the printed plan on screen: checks its settings; installs the dependencies; plans the AWS root again, from the
 #      same commit and digest, into a saved plan, and ends, before the migrations, unless every section of that plan
 #      hashes to the one printed; pushes the migrations to the deployment's Supabase project; checks its deployment
-#      settings, failing unless the project trusts cf-connecting-ip; deploys its functions; applies the saved plan,
-#      which Terraform refuses when the state moved after the plan was made; waits until the service's primary
-#      deployment, on the task definition just applied, has completed its rollout; when the entry sets smoke, runs
-#      the deployed smoke entry against the deployment's domain; and reads /api/health again to confirm the commit is
-#      still the one served.
+#      settings, failing unless the project trusts cf-connecting-ip and, when the AWS root sets tenant_zone, serves a
+#      project at the deployment's domain; deploys its functions; applies the saved plan, which Terraform refuses when
+#      the state moved after the plan was made; waits until the service's primary deployment, on the task definition
+#      just applied, has completed its rollout; when the entry sets smoke, runs the deployed smoke entry against the
+#      deployment's domain; and reads /api/health again to confirm the commit is still the one served.
 # In the plan and deploy jobs a failed step stops every later one but the cleanup and the alert. When a step fails or
 # the job is cancelled, the job's last step mails the operator through the deployment's topic, naming the deployment
 # and the stage. A deployment without a GitHub Environment has no reviewer: its two jobs run one after the other, each

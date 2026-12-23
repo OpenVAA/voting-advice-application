@@ -11,8 +11,9 @@ locals {
 resource "aws_acm_certificate" "viewer" {
   provider = aws.us_east_1
 
-  domain_name               = var.domain
-  subject_alternative_names = var.tenant_zone == null ? null : local.tenant_wildcards
+  domain_name = var.domain
+  # Always given: Terraform keeps the names of an earlier apply when the argument is null, so unsetting tenant_zone would leave the wildcard on the certificate and its validation would fail. ACM lists the domain among the names itself, so naming it changes nothing for a deployment without a zone.
+  subject_alternative_names = local.viewer_names
   validation_method         = "DNS"
 
   lifecycle {

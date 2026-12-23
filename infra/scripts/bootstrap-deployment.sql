@@ -33,7 +33,7 @@
 --                                  A comma-separated list of the labels under the tenant zone that no project may take, each kept once in the order given. It must name the label of every deployment host inside the tenant zone unless that label is one of `www`, `admin`, `auth`, `api`, `origin` and `mail`, which are reserved in every deployment.
 --
 -- Exit status, which is psql's own:
---   0:  every row is in place. With a tenant zone stored, a warning on standard error counts the projects' subdomain hosts that are not under the zone or whose label is in `reserved_subdomains`: they stay in place, break the stored settings and must be replaced.
+--   0:  every row is in place. With a tenant zone stored, a warning on standard error counts the projects' subdomain hosts that are not one label under the zone or whose label is in `reserved_subdomains`: they stay in place, break the stored settings and must be replaced.
 --   2:  the connection was refused or lost
 --   3:  a required variable is not set, SUPABASE_SECRET_KEY is neither a secret key nor a service-role JWT, BOOTSTRAP_CANDIDATE_REGISTRATION_MODES names an unknown mode, BOOTSTRAP_ACCESS_CALLER_MAX is not a whole number from 1 to 999999999, BOOTSTRAP_TENANT_ZONE is not a host name or BOOTSTRAP_RESERVED_SUBDOMAINS holds an entry that is not one DNS label, each named on standard error, or another value is malformed. Nothing has been written.
 --
@@ -226,7 +226,7 @@ CROSS JOIN private.deployment_settings s
 WHERE d.kind = 'subdomain'
   AND s.tenant_zone IS NOT NULL
   AND (
-    right(d.host, length(s.tenant_zone) + 1) <> '.' || s.tenant_zone
+    substr(d.host, strpos(d.host, '.') + 1) <> s.tenant_zone
     OR split_part(d.host, '.', 1) = ANY (s.reserved_subdomains)
   )
 \gset

@@ -1253,6 +1253,8 @@ address and `behind_cloudflare` unchanged.
    echo "s20_boot1_exit=$?"
    sed -n 's/^s20_session_timeout=/s20_boot1_session_timeout=/p' \
      "$L/s20-boot1.log"
+   grep -Eo '(bootstrap-deployment|bootstrap-project): .*' \
+     "$L/s20-boot1.log" | sed 's/^/s20_boot1_message=/'
    s20_rows 1
    ```
 
@@ -1263,10 +1265,15 @@ address and `behind_cloudflare` unchanged.
    echo "s20_boot2_exit=$?"
    sed -n 's/^s20_session_timeout=/s20_boot2_session_timeout=/p' \
      "$L/s20-boot2.log"
+   grep -Eo '(bootstrap-deployment|bootstrap-project): .*' \
+     "$L/s20-boot2.log" | sed 's/^/s20_boot2_message=/'
    s20_rows 2
    ```
 
-   Both count lines must read `1,1,1,2,1`, and the two pairs of booleans must be equal.
+   Both count lines must read `1,1,1,2,1`, and the two pairs of booleans must be equal. An
+   `s20_boot<k>_message=` line gives the reason of a refusal when the run exited 3 and a warning when
+   it exited 0; act on a warning before going on. A first bootstrap without a tenant zone prints
+   none. An error of the database itself is in the log only, so read it before item 6.
 
 5. The seed check, which fails on anything of the local seed: a seed user, a local address or the
    demo key, and on a cleanup key that is neither a secret key nor a service-role JWT. It prints no
@@ -1301,7 +1308,8 @@ neither it nor the token is ever printed or pasted.
    administrator's own address, a password from your password manager, and the address confirmed at
    creation. **Never "Send invitation"**: the send-email hook takes every mail the auth service
    would send and sends none, so the invitation never arrives. Answer `answer_admin_created=yes`. If
-   the user already exists, skip this item.
+   the user already exists with a confirmed address, skip this item; the grant refuses a user whose
+   address is not confirmed.
 
 2. The address and the password:
 
@@ -1317,9 +1325,9 @@ neither it nor the token is ever printed or pasted.
    ```
 
 3. The grant. It prints `grants_on_project=<n>`, here prefixed, and exits 3 with nothing written
-   when no user or more than one user has the address, when the project does not exist, or when a
-   variable is not set, each reason on an `s21_grant_error=` line that names no address. A second run
-   adds nothing.
+   when no user or more than one user has the address, when the user's address is not confirmed, when
+   the project does not exist, or when a variable is not set, each reason on an `s21_grant_error=`
+   line that names no address. A second run adds nothing.
 
    ```bash
    psql -X -f infra/scripts/grant-project-admin.sql \
