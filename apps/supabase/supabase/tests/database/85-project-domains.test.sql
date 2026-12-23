@@ -9,7 +9,7 @@
 -- `private.deployment_settings` is closed to every API role, so the file writes the tenant zone and the reserved labels as the owner, inside its transaction. Every assertion's description begins with `PROJECT-DOMAINS: `.
 --
 -- Depends on:
--- - 00-helpers.test.sql (create_test_data, test_id, test_user_id, test_user_grants, set_test_user, reset_role)
+-- - 00-helpers.test.sql (create_test_data, test_id, test_user_id, test_user_grants, test_create_user, set_test_user, reset_role)
 -- - 000-enums.sql (public.project_status, public.project_domain_kind)
 -- - 100-tenancy.sql (public.projects.status)
 -- - 109-deployment-settings.sql (tenant_zone, reserved_subdomains, default_served_entity_types)
@@ -24,7 +24,7 @@ SET
 DROP TABLE IF EXISTS __tcache__;
 
 SELECT
-  plan (92);
+  plan (91);
 
 SELECT
   create_test_data ();
@@ -231,46 +231,16 @@ SET
   tenant_zone = 'vaa.example.org',
   reserved_subdomains = '{central}';
 
-INSERT INTO
-  auth.users (
-    id,
-    instance_id,
-    email,
-    encrypted_password,
-    aud,
-    role,
-    email_confirmed_at,
-    raw_user_meta_data,
-    raw_app_meta_data,
-    created_at,
-    updated_at
-  )
-VALUES
-  (
+SELECT
+  test_create_user (
     'cccccccc-cccc-cccc-cccc-000000000801',
-    '00000000-0000-0000-0000-000000000000',
-    'editor_a@test.com',
-    '',
-    'authenticated',
-    'authenticated',
-    now(),
-    '{}'::jsonb,
-    '{}'::jsonb,
-    now(),
-    now()
-  ),
-  (
+    'editor_a@test.com'
+  );
+
+SELECT
+  test_create_user (
     'cccccccc-cccc-cccc-cccc-000000000802',
-    '00000000-0000-0000-0000-000000000000',
-    'account_admin_b@test.com',
-    '',
-    'authenticated',
-    'authenticated',
-    now(),
-    '{}'::jsonb,
-    '{}'::jsonb,
-    now(),
-    now()
+    'account_admin_b@test.com'
   );
 
 INSERT INTO
@@ -457,7 +427,7 @@ SELECT
     (
       SELECT
         string_agg(
-          format('%s %s', pol.cmd, pol.policyname),
+          format('%s %s %s', pol.cmd, pol.policyname, pol.roles),
           '; '
           ORDER BY
             pol.policyname
@@ -467,10 +437,9 @@ SELECT
       WHERE
         pol.schemaname = 'public'
         AND pol.tablename = 'project_domains'
-        AND pol.roles = '{authenticated}'
     ),
-    'DELETE admin_delete_project_domains; INSERT admin_insert_project_domains; UPDATE admin_update_project_domains; SELECT authenticated_select_project_domains',
-    'PROJECT-DOMAINS: the table has exactly four policies, each for authenticated, and none for anon'
+    'DELETE admin_delete_project_domains {authenticated}; INSERT admin_insert_project_domains {authenticated}; UPDATE admin_update_project_domains {authenticated}; SELECT authenticated_select_project_domains {authenticated}',
+    'PROJECT-DOMAINS: the table has exactly four policies, each for authenticated alone'
   );
 
 -- ---------------------------------------------------------------------
@@ -1088,15 +1057,6 @@ SELECT
     ARRAY['text'],
     'stable',
     'PROJECT-DOMAINS: project_for_host is STABLE'
-  );
-
-SELECT
-  function_returns (
-    'public',
-    'project_for_host',
-    ARRAY['text'],
-    'uuid',
-    'PROJECT-DOMAINS: project_for_host returns uuid'
   );
 
 SELECT

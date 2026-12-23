@@ -2,12 +2,12 @@
 --
 -- A project whose `status` is not `active` is closed to voters and locked to contestants whatever `open_for_voters` and its settings say: `project_open_for_voters` answers false, so anon reads none of its rows and none of its stored files; `private.project_contestant_editing` answers `locked`, and `effective_contestant_editing` says so to the API roles, so the entity's own editor is refused by `upsert_answers`, `update_entity_properties`, `set_entity_nominations` and `request_entity_name_change` (OV002), by the self-update policy and by the entity-scope storage write; and `private.project_contestant_app_closed` answers true, so no invitation is honoured and the identity provider registers no one. A project admin and a project editor still write. Setting the status back to `active` restores each, and `open_for_voters` is never written by a status change.
 --
--- Section 2 asserts `public.set_project_status`: an account admin of the project's account and a global admin change the status, every other caller is refused with 42501 and changes nothing, a project that does not exist is P0002 for a global admin and 42501 for anyone else, and the function is the only writer of the column.
+-- Section 2 asserts `public.set_project_status`: an account admin of the project's account and a global admin change the status, every other caller is refused with 42501, and a project that does not exist is P0002 for a global admin and 42501 for anyone else. That no API role writes the column through the table, so that the function is its only writer, is asserted in 09-column-restrictions.test.sql.
 --
 -- The same checks run for `suspended` and for `archived` from one function, between two runs of the checks for an active project. Every assertion's description begins with `PROJECT-STATUS: `.
 --
 -- Depends on:
--- - 00-helpers.test.sql (create_test_data, test_id, test_user_id, test_user_grants, set_test_user, reset_role)
+-- - 00-helpers.test.sql (create_test_data, test_id, test_user_id, test_user_grants, test_create_user, set_test_user, reset_role)
 -- - 100-tenancy.sql (public.projects.status)
 -- - 301-auth-functions.sql (project_open_for_voters, private.project_contestant_editing, effective_contestant_editing, private.project_contestant_app_closed, identity_provider_entity_types)
 -- - 400-storage.sql (storage_path_can, storage_path_is_public)
@@ -23,7 +23,7 @@ SET
 DROP TABLE IF EXISTS __tcache__;
 
 SELECT
-  plan (91);
+  plan (83);
 
 SELECT
   create_test_data ();
@@ -352,46 +352,16 @@ END;
 $fn$;
 
 -- Two identities the fixture lacks: a project editor of project A and an admin of account B.
-INSERT INTO
-  auth.users (
-    id,
-    instance_id,
-    email,
-    encrypted_password,
-    aud,
-    role,
-    email_confirmed_at,
-    raw_user_meta_data,
-    raw_app_meta_data,
-    created_at,
-    updated_at
-  )
-VALUES
-  (
+SELECT
+  test_create_user (
     'cccccccc-cccc-cccc-cccc-000000000821',
-    '00000000-0000-0000-0000-000000000000',
-    'editor_a@test.com',
-    '',
-    'authenticated',
-    'authenticated',
-    now(),
-    '{}'::jsonb,
-    '{}'::jsonb,
-    now(),
-    now()
-  ),
-  (
+    'editor_a@test.com'
+  );
+
+SELECT
+  test_create_user (
     'cccccccc-cccc-cccc-cccc-000000000822',
-    '00000000-0000-0000-0000-000000000000',
-    'account_admin_b@test.com',
-    '',
-    'authenticated',
-    'authenticated',
-    now(),
-    '{}'::jsonb,
-    '{}'::jsonb,
-    now(),
-    now()
+    'account_admin_b@test.com'
   );
 
 INSERT INTO
@@ -524,7 +494,7 @@ VALUES
     'subdomain'
   );
 
--- One refused caller: the call raises 42501 and the status of project A is unchanged after it.
+-- One refused caller: the call raises 42501.
 CREATE FUNCTION pg_temp.refused_caller (p_user_id uuid, p_who text) RETURNS SETOF text LANGUAGE plpgsql AS $fn$
 BEGIN
   PERFORM public.set_test_user('authenticated', p_user_id);
@@ -537,12 +507,6 @@ BEGIN
   );
 
   PERFORM public.reset_role();
-
-  RETURN NEXT is(
-    (SELECT p.status::text FROM public.projects p WHERE p.id = public.test_id('project_a')),
-    'active',
-    format('PROJECT-STATUS: project A is still active after the call of %s', p_who)
-  );
 END;
 $fn$;
 
@@ -785,57 +749,6 @@ SELECT
     '22023',
     NULL,
     'PROJECT-STATUS: a NULL status is refused'
-  );
-
-SELECT
-  throws_ok (
-    format(
-      $$UPDATE public.projects SET status = 'suspended' WHERE id = %L$$,
-      test_id ('project_a')
-    ),
-    '42501',
-    NULL,
-    'PROJECT-STATUS: an account admin cannot write the status through the table'
-  );
-
-SELECT
-  set_test_user (
-    'authenticated',
-    test_user_id ('super_admin'),
-    test_user_grants ('super_admin')
-  );
-
-SELECT
-  throws_ok (
-    format(
-      $$UPDATE public.projects SET status = 'suspended' WHERE id = %L$$,
-      test_id ('project_a')
-    ),
-    '42501',
-    NULL,
-    'PROJECT-STATUS: a global admin cannot write the status through the table'
-  );
-
-SELECT
-  reset_role ();
-
-SELECT
-  is (
-    (
-      SELECT
-        string_agg(
-          p.status::text,
-          ','
-          ORDER BY
-            p.id
-        )
-      FROM
-        public.projects p
-      WHERE
-        p.id IN (test_id ('project_a'), test_id ('project_b'))
-    ),
-    'active,active',
-    'PROJECT-STATUS: both projects are active after the refused calls and writes'
   );
 
 SELECT

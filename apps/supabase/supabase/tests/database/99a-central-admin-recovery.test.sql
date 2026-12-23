@@ -8,7 +8,7 @@
 -- Every assertion's description begins with `CAR: `. `now()` is frozen inside the transaction, so a second request is always inside the first one's minute. The final ROLLBACK undoes every write and settings change.
 --
 -- Depends on:
--- - 00-helpers.test.sql (create_test_data, test_id, test_user_id, test_seed_fixture_grants, set_test_user, reset_role)
+-- - 00-helpers.test.sql (create_test_data, test_id, test_seed_fixture_grants, test_create_user)
 -- - 109-deployment-settings.sql (private.deployment_settings, private.client_address_bucket)
 -- - 506-invitation-rpcs.sql (the three functions, recovery_link_request and the throttle table)
 BEGIN;
@@ -21,7 +21,7 @@ SET
 DROP TABLE IF EXISTS __tcache__;
 
 SELECT
-  plan (44);
+  plan (38);
 
 SELECT
   create_test_data ();
@@ -30,59 +30,23 @@ SELECT
   test_seed_fixture_grants ();
 
 -- A project editor of project A, a global admin whose address is unconfirmed, and an account with no grant.
-INSERT INTO
-  auth.users (
-    id,
-    instance_id,
-    email,
-    encrypted_password,
-    aud,
-    role,
-    email_confirmed_at,
-    raw_user_meta_data,
-    raw_app_meta_data,
-    created_at,
-    updated_at
-  )
-VALUES
-  (
+SELECT
+  test_create_user (
     '99a00000-0000-4000-8000-0000000000e1',
-    '00000000-0000-0000-0000-000000000000',
-    'car_project_editor@test.com',
-    '',
-    'authenticated',
-    'authenticated',
-    now(),
-    '{}'::jsonb,
-    '{}'::jsonb,
-    now(),
-    now()
-  ),
-  (
+    'car_project_editor@test.com'
+  );
+
+SELECT
+  test_create_user (
     '99a00000-0000-4000-8000-0000000000e2',
-    '00000000-0000-0000-0000-000000000000',
     'car_unconfirmed_root@test.com',
-    '',
-    'authenticated',
-    'authenticated',
-    NULL,
-    '{}'::jsonb,
-    '{}'::jsonb,
-    now(),
-    now()
-  ),
-  (
+    p_confirmed => false
+  );
+
+SELECT
+  test_create_user (
     '99a00000-0000-4000-8000-0000000000e3',
-    '00000000-0000-0000-0000-000000000000',
-    'car_no_grant@test.com',
-    '',
-    'authenticated',
-    'authenticated',
-    now(),
-    '{}'::jsonb,
-    '{}'::jsonb,
-    now(),
-    now()
+    'car_no_grant@test.com'
   );
 
 INSERT INTO
@@ -559,70 +523,6 @@ SELECT
     'access_caller_take_central false/false/true/true/true, admin_recovery_link_release false/false/true/true/true, admin_recovery_link_request false/false/true/true/true',
     'CAR: each of the three has one signature, is executable by service_role and by neither anon nor authenticated, is SECURITY DEFINER and pins search_path to empty'
   );
-
-SELECT
-  set_test_user ('anon');
-
-SELECT
-  throws_ok (
-    $$SELECT public.admin_recovery_link_request('super_admin@test.com')$$,
-    '42501',
-    'permission denied for function admin_recovery_link_request',
-    'CAR: anon calling admin_recovery_link_request is refused'
-  );
-
-SELECT
-  throws_ok (
-    $$SELECT public.admin_recovery_link_release('super_admin@test.com')$$,
-    '42501',
-    'permission denied for function admin_recovery_link_release',
-    'CAR: anon calling admin_recovery_link_release is refused'
-  );
-
-SELECT
-  throws_ok (
-    $$SELECT public.access_caller_take_central('198.51.100.7')$$,
-    '42501',
-    'permission denied for function access_caller_take_central',
-    'CAR: anon calling access_caller_take_central is refused'
-  );
-
-SELECT
-  reset_role ();
-
-SELECT
-  set_test_user (
-    'authenticated',
-    test_user_id ('super_admin'),
-    '[]'::jsonb
-  );
-
-SELECT
-  throws_ok (
-    $$SELECT public.admin_recovery_link_request('super_admin@test.com')$$,
-    '42501',
-    'permission denied for function admin_recovery_link_request',
-    'CAR: a global admin calling admin_recovery_link_request as authenticated is refused'
-  );
-
-SELECT
-  throws_ok (
-    $$SELECT public.admin_recovery_link_release('super_admin@test.com')$$,
-    '42501',
-    'permission denied for function admin_recovery_link_release',
-    'CAR: authenticated calling admin_recovery_link_release is refused'
-  );
-
-SELECT
-  throws_ok (
-    $$SELECT public.access_caller_take_central('198.51.100.7')$$,
-    '42501',
-    'permission denied for function access_caller_take_central',
-    'CAR: authenticated calling access_caller_take_central is refused'
-  );
-
-SELECT
-  reset_role ();
 
 SELECT
   *

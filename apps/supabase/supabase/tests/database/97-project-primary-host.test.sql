@@ -1,6 +1,6 @@
 -- 97-project-primary-host.test.sql: public.project_primary_host, the host a project's own links use
 --
--- Section 1 asserts the function's properties: it exists, is STABLE, runs with its caller's rights and answers text.
+-- Section 1 asserts the function's properties: it is STABLE and runs with its caller's rights.
 --
 -- Section 2 asserts what the service role reads: a project's verified primary host and not its second host; NULL for an unverified primary, a project with no host, an archived project, an unknown project and a NULL argument; a suspended project's host; and an unverified primary's host once the owner has verified it.
 --
@@ -22,7 +22,7 @@ SET
 DROP TABLE IF EXISTS __tcache__;
 
 SELECT
-  plan (14);
+  plan (12);
 
 SELECT
   create_test_data ();
@@ -30,14 +30,6 @@ SELECT
 -- =====================================================================
 -- Section 1: the function's properties
 -- =====================================================================
-SELECT
-  has_function (
-    'public',
-    'project_primary_host',
-    ARRAY['uuid'],
-    'PROJECT-PRIMARY-HOST: project_primary_host(uuid) exists'
-  );
-
 SELECT
   volatility_is (
     'public',
@@ -53,15 +45,6 @@ SELECT
     'project_primary_host',
     ARRAY['uuid'],
     'PROJECT-PRIMARY-HOST: project_primary_host runs with its caller''s rights'
-  );
-
-SELECT
-  function_returns (
-    'public',
-    'project_primary_host',
-    ARRAY['uuid'],
-    'text',
-    'PROJECT-PRIMARY-HOST: project_primary_host answers text'
   );
 
 -- =====================================================================

@@ -7,7 +7,7 @@
 -- Every assertion's description begins with `PENDING-ACROSS: `.
 --
 -- Depends on:
--- - 00-helpers.test.sql (create_test_data, test_id, test_user_id, test_seed_fixture_grants, set_test_user, reset_role)
+-- - 00-helpers.test.sql (create_test_data, test_id, test_user_id, test_seed_fixture_grants, test_create_user, set_test_user, reset_role)
 -- - 509-admin-nomination-review-rpcs.sql (public.admin_pending_tasks)
 -- - 511-access-rpcs.sql (public.admin_pending_tasks_across)
 BEGIN;
@@ -36,32 +36,8 @@ CREATE FUNCTION pg_temp.uid (p_name text) RETURNS uuid LANGUAGE sql IMMUTABLE AS
   END;
 $fn$;
 
-INSERT INTO
-  auth.users (
-    id,
-    instance_id,
-    email,
-    encrypted_password,
-    aud,
-    role,
-    email_confirmed_at,
-    raw_user_meta_data,
-    raw_app_meta_data,
-    created_at,
-    updated_at
-  )
 SELECT
-  pg_temp.uid (n),
-  '00000000-0000-0000-0000-000000000000',
-  n || '@test.com',
-  '',
-  'authenticated',
-  'authenticated',
-  now(),
-  '{}'::jsonb,
-  '{}'::jsonb,
-  now(),
-  now()
+  test_create_user (pg_temp.uid (n), n || '@test.com')
 FROM
   unnest(ARRAY['project_editor_a', 'account_admin_b']) AS n;
 

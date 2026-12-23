@@ -5,7 +5,7 @@
 -- Every assertion's description begins with `PROJECT-PEOPLE: `.
 --
 -- Depends on:
--- - 00-helpers.test.sql (create_test_data, test_id, test_user_id, test_seed_fixture_grants, set_test_user, reset_role)
+-- - 00-helpers.test.sql (create_test_data, test_id, test_user_id, test_seed_fixture_grants, test_create_user, set_test_user, reset_role)
 -- - 305-invitations.sql (public.invitations)
 -- - 511-access-rpcs.sql (public.admin_project_people)
 BEGIN;
@@ -26,17 +26,6 @@ SELECT
   test_seed_fixture_grants ();
 
 -- Identities the fixture lacks: a project editor of project A, a second project admin of A, an admin of account B, a user with no grant, a user whose address is on the placeholder domain and who edits org_a, and an entity admin of candidate_a, a grant the matrix gives no permission.
-CREATE FUNCTION pg_temp.local_user (p_id uuid, p_email text) RETURNS void LANGUAGE sql AS $fn$
-  INSERT INTO auth.users (
-    id, instance_id, email, encrypted_password, aud, role, email_confirmed_at,
-    raw_user_meta_data, raw_app_meta_data, created_at, updated_at
-  )
-  VALUES (
-    p_id, '00000000-0000-0000-0000-000000000000', p_email, '', 'authenticated', 'authenticated', now(),
-    '{}'::jsonb, '{}'::jsonb, now(), now()
-  );
-$fn$;
-
 CREATE FUNCTION pg_temp.uid (p_name text) RETURNS uuid LANGUAGE sql IMMUTABLE AS $fn$
   SELECT CASE p_name
     WHEN 'project_editor_a' THEN 'cccccccc-cccc-cccc-cccc-000000000851'::uuid
@@ -50,7 +39,7 @@ CREATE FUNCTION pg_temp.uid (p_name text) RETURNS uuid LANGUAGE sql IMMUTABLE AS
 $fn$;
 
 SELECT
-  pg_temp.local_user (pg_temp.uid (n), e)
+  test_create_user (pg_temp.uid (n), e)
 FROM
   (
     VALUES

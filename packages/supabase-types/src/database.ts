@@ -1958,6 +1958,10 @@ export type Database = {
       support_ticket_notification_failed: { Args: { p_ticket_id: string }; Returns: undefined };
       support_ticket_notification_sent: { Args: { p_ticket_id: string }; Returns: undefined };
       test_backdate_version: { Args: { p_ids: string[]; p_table: string }; Returns: undefined };
+      test_create_user: {
+        Args: { p_app_meta?: Json; p_confirmed?: boolean; p_email: string; p_id: string; p_user_meta?: Json };
+        Returns: undefined;
+      };
       test_entity_version: {
         Args: { p_entity_id: string; p_entity_type: Database['public']['Enums']['entity_type'] };
         Returns: string;

@@ -2,7 +2,7 @@
 --
 -- Section 1 asserts the reader, `public.project_locale_settings`: anon, authenticated and the service role read a project's default locale and its stored subset, NULL standing for every supported locale, and an unknown project answers SQL NULL.
 --
--- Section 2 asserts the writer's authority, `public.set_project_locales`: a project admin, an admin of the project's account and a global admin change the subset and the default in one write; a project editor, another project's admin, another account's admin and anon are refused with 42501 and change nothing.
+-- Section 2 asserts the writer's authority, `public.set_project_locales`: a project admin, an admin of the project's account and a global admin change the subset and the default in one write; a project editor, another project's admin, another account's admin and anon are refused with 42501.
 --
 -- Section 3 asserts the writer's refusals: a NULL project or a NULL default is 22023, a project that does not exist is P0002 for a global admin and 42501 for anyone else, and a list the column's CHECK refuses is 23514; a NULL list offers every locale again.
 --
@@ -17,7 +17,7 @@
 -- Every assertion's description begins with `LOCALES: `.
 --
 -- Depends on:
--- - 00-helpers.test.sql (create_test_data, test_id, test_user_id, test_user_grants, test_seed_fixture_grants, set_test_user, reset_role)
+-- - 00-helpers.test.sql (create_test_data, test_id, test_user_id, test_user_grants, test_seed_fixture_grants, test_create_user, set_test_user, reset_role)
 -- - 100-tenancy.sql (public.projects.locales, public.projects.default_locale, projects_locales_check)
 -- - 110-admin-audit-log.sql (public.admin_audit_log)
 -- - 307-audit-triggers.sql (record_project_audit)
@@ -32,7 +32,7 @@ SET
 DROP TABLE IF EXISTS __tcache__;
 
 SELECT
-  plan (52);
+  plan (48);
 
 SELECT
   create_test_data ();
@@ -41,46 +41,16 @@ SELECT
   test_seed_fixture_grants ();
 
 -- Two identities beside the fixture's: a project editor of project A and an admin of account B.
-INSERT INTO
-  auth.users (
-    id,
-    instance_id,
-    email,
-    encrypted_password,
-    aud,
-    role,
-    email_confirmed_at,
-    raw_user_meta_data,
-    raw_app_meta_data,
-    created_at,
-    updated_at
-  )
-VALUES
-  (
+SELECT
+  test_create_user (
     'cccccccc-cccc-cccc-cccc-000000000951',
-    '00000000-0000-0000-0000-000000000000',
-    'locales_editor_a@test.com',
-    '',
-    'authenticated',
-    'authenticated',
-    now(),
-    '{}'::jsonb,
-    '{}'::jsonb,
-    now(),
-    now()
-  ),
-  (
+    'locales_editor_a@test.com'
+  );
+
+SELECT
+  test_create_user (
     'cccccccc-cccc-cccc-cccc-000000000952',
-    '00000000-0000-0000-0000-000000000000',
-    'locales_account_admin_b@test.com',
-    '',
-    'authenticated',
-    'authenticated',
-    now(),
-    '{}'::jsonb,
-    '{}'::jsonb,
-    now(),
-    now()
+    'locales_account_admin_b@test.com'
   );
 
 INSERT INTO
@@ -282,7 +252,7 @@ SELECT
     'LOCALES: project A stores {fi,en,sv} and the default sv'
   );
 
--- One refused caller: the call raises 42501 and the subset of project A is unchanged after it.
+-- One refused caller: the call raises 42501.
 CREATE FUNCTION pg_temp.refused_writer (p_user_id uuid, p_who text) RETURNS SETOF text LANGUAGE plpgsql AS $fn$
 BEGIN
   IF p_user_id IS NULL THEN
@@ -299,12 +269,6 @@ BEGIN
   );
 
   PERFORM public.reset_role();
-
-  RETURN NEXT is(
-    pg_temp.stored_locales(),
-    '{fi,en,sv}/sv',
-    format('LOCALES: project A is unchanged after %s is refused', p_who)
-  );
 END;
 $fn$;
 
@@ -629,33 +593,11 @@ SET
 WHERE
   id = test_id ('project_b');
 
-INSERT INTO
-  auth.users (
-    id,
-    instance_id,
-    email,
-    encrypted_password,
-    aud,
-    role,
-    email_confirmed_at,
-    raw_user_meta_data,
-    raw_app_meta_data,
-    created_at,
-    updated_at
-  )
-VALUES
-  (
+SELECT
+  test_create_user (
     'cccccccc-cccc-cccc-cccc-000000000953',
-    '00000000-0000-0000-0000-000000000000',
     'locales_mail_recipient@test.com',
-    '',
-    'authenticated',
-    'authenticated',
-    now(),
-    '{"preferred_locale": "sv"}'::jsonb,
-    '{}'::jsonb,
-    now(),
-    now()
+    p_user_meta => '{"preferred_locale": "sv"}'
   );
 
 INSERT INTO

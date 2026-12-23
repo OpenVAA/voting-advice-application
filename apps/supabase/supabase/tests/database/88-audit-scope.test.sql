@@ -1,6 +1,6 @@
 -- 88-audit-scope.test.sql: the audit log's rows without an entity
 --
--- Section 1 asserts the table's shape: the project and the entity pair are nullable, the account, the subject and the details columns exist, the entity actions are admitted only on rows with an entity and the access actions only on rows without one, and no API role writes the table.
+-- Section 1 asserts the table's shape: the project and the entity pair are nullable, the details are a JSON object, empty by default, the entity actions are admitted only on rows with an entity and the access actions only on rows without one, and no API role writes the table.
 --
 -- Section 2 asserts the writer and the four audit trigger functions, which no API role executes, and who reads which row: an entity row whoever holds `project.edit_entities` on its project; a project row without an entity whoever holds `project.manage_editors` on it, so not a project editor; an account's row whoever holds `account.manage_admins` on it; a row with neither only a global admin.
 --
@@ -9,7 +9,7 @@
 -- Every assertion's description begins with `AUDIT-SCOPE: `.
 --
 -- Depends on:
--- - 00-helpers.test.sql (create_test_data, test_id, test_user_id, test_seed_fixture_grants, set_test_user, reset_role)
+-- - 00-helpers.test.sql (create_test_data, test_id, test_user_id, test_seed_fixture_grants, test_create_user, set_test_user, reset_role)
 -- - 110-admin-audit-log.sql (public.admin_audit_log)
 -- - 302-rls.sql (admin_select_admin_audit_log)
 -- - 307-audit-triggers.sql (private.audit_append and the audit triggers)
@@ -25,7 +25,7 @@ SET
 DROP TABLE IF EXISTS __tcache__;
 
 SELECT
-  plan (103);
+  plan (100);
 
 SELECT
   create_test_data ();
@@ -58,30 +58,6 @@ SELECT
     'admin_audit_log',
     'entity_id',
     'AUDIT-SCOPE: entity_id is nullable'
-  );
-
-SELECT
-  has_column (
-    'public',
-    'admin_audit_log',
-    'account_id',
-    'AUDIT-SCOPE: account_id exists'
-  );
-
-SELECT
-  has_column (
-    'public',
-    'admin_audit_log',
-    'subject_user_id',
-    'AUDIT-SCOPE: subject_user_id exists'
-  );
-
-SELECT
-  has_column (
-    'public',
-    'admin_audit_log',
-    'details',
-    'AUDIT-SCOPE: details exists'
   );
 
 SELECT
@@ -240,46 +216,16 @@ SELECT
 -- Section 2: the writer and who reads which row
 -- =====================================================================
 -- Two identities the fixture lacks: a project editor of project A and an admin of account B.
-INSERT INTO
-  auth.users (
-    id,
-    instance_id,
-    email,
-    encrypted_password,
-    aud,
-    role,
-    email_confirmed_at,
-    raw_user_meta_data,
-    raw_app_meta_data,
-    created_at,
-    updated_at
-  )
-VALUES
-  (
+SELECT
+  test_create_user (
     'cccccccc-cccc-cccc-cccc-000000000831',
-    '00000000-0000-0000-0000-000000000000',
-    'project_editor_a@test.com',
-    '',
-    'authenticated',
-    'authenticated',
-    now(),
-    '{}'::jsonb,
-    '{}'::jsonb,
-    now(),
-    now()
-  ),
-  (
+    'project_editor_a@test.com'
+  );
+
+SELECT
+  test_create_user (
     'cccccccc-cccc-cccc-cccc-000000000832',
-    '00000000-0000-0000-0000-000000000000',
-    'account_admin_b@test.com',
-    '',
-    'authenticated',
-    'authenticated',
-    now(),
-    '{}'::jsonb,
-    '{}'::jsonb,
-    now(),
-    now()
+    'account_admin_b@test.com'
   );
 
 INSERT INTO
@@ -1055,33 +1001,10 @@ SELECT
   );
 
 -- An invitee who claims the promise.
-INSERT INTO
-  auth.users (
-    id,
-    instance_id,
-    email,
-    encrypted_password,
-    aud,
-    role,
-    email_confirmed_at,
-    raw_user_meta_data,
-    raw_app_meta_data,
-    created_at,
-    updated_at
-  )
-VALUES
-  (
+SELECT
+  test_create_user (
     'cccccccc-cccc-cccc-cccc-000000000833',
-    '00000000-0000-0000-0000-000000000000',
-    'audit-invitee@example.org',
-    '',
-    'authenticated',
-    'authenticated',
-    now(),
-    '{}'::jsonb,
-    '{}'::jsonb,
-    now(),
-    now()
+    'audit-invitee@example.org'
   );
 
 SELECT

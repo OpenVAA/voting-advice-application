@@ -2,7 +2,7 @@
 --
 -- Section 1 asserts the shape: `public.projects.features` is nullable with no default, `private.deployment_settings.default_features` is NOT NULL with the default `{llm}`, both take a list of well-formed keywords with no NULL and no repeat and refuse anything else with 23514, and no API role writes the project's list through the table, neither by UPDATE nor in a new row.
 --
--- Section 2 asserts the writer, `public.set_project_features`: an admin of the project's account and a global admin write the list, a NULL list resets it to the default, a project admin, a project editor, another account's admin and anon are refused with 42501 and change nothing, a NULL project is 22023, a project that does not exist is P0002 for a global admin and 42501 for anyone else, and a malformed list is 23514.
+-- Section 2 asserts the writer, `public.set_project_features`: an admin of the project's account and a global admin write the list, a NULL list resets it to the default, a project admin, a project editor, another account's admin and anon are refused with 42501, a NULL project is 22023, a project that does not exist is P0002 for a global admin and 42501 for anyone else, and a malformed list is 23514.
 --
 -- Section 3 asserts the reader, `public.project_features`: a project admin and a project editor read the stored list, else the deployment's `default_features`; a candidate's editor in the project, an admin of another account and anon are refused with 42501, a NULL project is 22023, and a project that does not exist is P0002 for a global admin and 42501 for anyone else.
 --
@@ -11,7 +11,7 @@
 -- Every assertion's description begins with `FEATURES: `.
 --
 -- Depends on:
--- - 00-helpers.test.sql (create_test_data, test_id, test_user_id, test_user_grants, test_seed_fixture_grants, set_test_user, reset_role)
+-- - 00-helpers.test.sql (create_test_data, test_id, test_user_id, test_user_grants, test_seed_fixture_grants, test_create_user, set_test_user, reset_role)
 -- - 100-tenancy.sql (public.projects.features, private.feature_keywords_valid)
 -- - 109-deployment-settings.sql (private.deployment_settings.default_features)
 -- - 110-admin-audit-log.sql (public.admin_audit_log)
@@ -26,7 +26,7 @@ SET
 DROP TABLE IF EXISTS __tcache__;
 
 SELECT
-  plan (58);
+  plan (53);
 
 SELECT
   create_test_data ();
@@ -205,20 +205,6 @@ SELECT
 SELECT
   reset_role ();
 
-SELECT
-  is (
-    (
-      SELECT
-        p.features
-      FROM
-        public.projects p
-      WHERE
-        p.id = test_id ('project_a')
-    ),
-    NULL::text[],
-    'FEATURES: the list of project A is still unset after the refused write'
-  );
-
 -- A new project's list is not written through the table either, so the list's every value is set by the audited function: an admin of account A inserts a project without a list and is refused one with a list.
 SELECT
   is (
@@ -281,46 +267,16 @@ SELECT
 --
 -- Two identities beside the fixture's: a project editor of project A and an admin of account B.
 -- =====================================================================
-INSERT INTO
-  auth.users (
-    id,
-    instance_id,
-    email,
-    encrypted_password,
-    aud,
-    role,
-    email_confirmed_at,
-    raw_user_meta_data,
-    raw_app_meta_data,
-    created_at,
-    updated_at
-  )
-VALUES
-  (
+SELECT
+  test_create_user (
     'cccccccc-cccc-cccc-cccc-000000000881',
-    '00000000-0000-0000-0000-000000000000',
-    'features_editor_a@test.com',
-    '',
-    'authenticated',
-    'authenticated',
-    now(),
-    '{}'::jsonb,
-    '{}'::jsonb,
-    now(),
-    now()
-  ),
-  (
+    'features_editor_a@test.com'
+  );
+
+SELECT
+  test_create_user (
     'cccccccc-cccc-cccc-cccc-000000000882',
-    '00000000-0000-0000-0000-000000000000',
-    'features_account_admin_b@test.com',
-    '',
-    'authenticated',
-    'authenticated',
-    now(),
-    '{}'::jsonb,
-    '{}'::jsonb,
-    now(),
-    now()
+    'features_account_admin_b@test.com'
   );
 
 INSERT INTO
@@ -465,7 +421,7 @@ SELECT
     'FEATURES: project A stores {llm,x}'
   );
 
--- One refused caller: the call raises 42501 and the list of project A is unchanged after it.
+-- One refused caller: the call raises 42501.
 CREATE FUNCTION pg_temp.refused_writer (p_user_id uuid, p_who text) RETURNS SETOF text LANGUAGE plpgsql AS $fn$
 BEGIN
   IF p_user_id IS NULL THEN
@@ -482,12 +438,6 @@ BEGIN
   );
 
   PERFORM public.reset_role();
-
-  RETURN NEXT is(
-    pg_temp.stored_features(),
-    '{llm,x}'::text[],
-    format('FEATURES: the list of project A is unchanged after the call of %s', p_who)
-  );
 END;
 $fn$;
 

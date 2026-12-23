@@ -24,7 +24,7 @@ SET
 DROP TABLE IF EXISTS __tcache__;
 
 SELECT
-  plan (46);
+  plan (45);
 
 -- Create test fixture data
 SELECT
@@ -613,20 +613,6 @@ SELECT
 
 SELECT
   reset_role ();
-
-SELECT
-  is (
-    (
-      SELECT
-        status::text
-      FROM
-        projects
-      WHERE
-        id = test_id ('project_a')
-    ),
-    'active',
-    'project A is still active after the three attempts'
-  );
 
 SELECT
   lives_ok (

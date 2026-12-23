@@ -8,7 +8,7 @@
 -- Every assertion's description begins with `AFH: `. The final ROLLBACK undoes every write.
 --
 -- Depends on:
--- - 00-helpers.test.sql (create_test_data, test_id, test_user_id, test_seed_fixture_grants, set_test_user, reset_role)
+-- - 00-helpers.test.sql (create_test_data, test_id, test_user_id, test_seed_fixture_grants, test_create_user, set_test_user, reset_role)
 -- - 506-invitation-rpcs.sql (the claims, the central recovery and the throttle table)
 -- - 510-tenancy-rpcs.sql (admin_project_host) and 306-project-domains.sql (the hosts)
 BEGIN;
@@ -30,72 +30,30 @@ SELECT
   test_seed_fixture_grants ();
 
 -- An invited person, one an identity provider made, one whose address is unconfirmed, and a project editor of project A.
-INSERT INTO
-  auth.users (
-    id,
-    instance_id,
-    email,
-    encrypted_password,
-    aud,
-    role,
-    email_confirmed_at,
-    raw_user_meta_data,
-    raw_app_meta_data,
-    created_at,
-    updated_at
-  )
-VALUES
-  (
+SELECT
+  test_create_user (
     '99b00000-0000-4000-8000-0000000000e1',
-    '00000000-0000-0000-0000-000000000000',
-    'afh_invited@test.com',
-    '',
-    'authenticated',
-    'authenticated',
-    now(),
-    '{}'::jsonb,
-    '{}'::jsonb,
-    now(),
-    now()
-  ),
-  (
+    'afh_invited@test.com'
+  );
+
+SELECT
+  test_create_user (
     '99b00000-0000-4000-8000-0000000000e2',
-    '00000000-0000-0000-0000-000000000000',
     'afh_provider@test.com',
-    '',
-    'authenticated',
-    'authenticated',
-    now(),
-    '{}'::jsonb,
-    '{"identity_provider": "idura"}'::jsonb,
-    now(),
-    now()
-  ),
-  (
+    p_app_meta => '{"identity_provider": "idura"}'
+  );
+
+SELECT
+  test_create_user (
     '99b00000-0000-4000-8000-0000000000e3',
-    '00000000-0000-0000-0000-000000000000',
     'afh_unconfirmed@test.com',
-    '',
-    'authenticated',
-    'authenticated',
-    NULL,
-    '{}'::jsonb,
-    '{}'::jsonb,
-    now(),
-    now()
-  ),
-  (
+    p_confirmed => false
+  );
+
+SELECT
+  test_create_user (
     '99b00000-0000-4000-8000-0000000000e4',
-    '00000000-0000-0000-0000-000000000000',
-    'afh_editor@test.com',
-    '',
-    'authenticated',
-    'authenticated',
-    now(),
-    '{}'::jsonb,
-    '{}'::jsonb,
-    now(),
-    now()
+    'afh_editor@test.com'
   );
 
 INSERT INTO
@@ -772,7 +730,7 @@ SELECT
       WHERE
         has_function_privilege(
           r,
-          to_regprocedure('private.claim_open_invitations(uuid, boolean)'),
+          'private.claim_open_invitations(uuid, boolean)'::regprocedure,
           'EXECUTE'
         )
     ),

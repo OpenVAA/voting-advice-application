@@ -7,7 +7,7 @@
 -- Every assertion's description begins with `REVOKE-GRANT: `.
 --
 -- Depends on:
--- - 00-helpers.test.sql (create_test_data, test_id, test_user_id, test_seed_fixture_grants, set_test_user, reset_role)
+-- - 00-helpers.test.sql (create_test_data, test_id, test_user_id, test_seed_fixture_grants, test_create_user, set_test_user, reset_role)
 -- - 301-auth-functions.sql (public.grant_role_permissions, public.user_can)
 -- - 307-audit-triggers.sql (private.audit_append)
 -- - 507-admin-contestant-rpcs.sql (private.audit_record)
@@ -21,7 +21,7 @@ SET
 DROP TABLE IF EXISTS __tcache__;
 
 SELECT
-  plan (51);
+  plan (39);
 
 SELECT
   create_test_data ();
@@ -30,17 +30,6 @@ SELECT
   test_seed_fixture_grants ();
 
 -- Identities the fixture lacks: two project editors of project A, two more project admins of A, an admin of account B, a user with no grant, an entity admin on candidate_a, and a user holding both a project admin's and a project editor's grant on A.
-CREATE FUNCTION pg_temp.local_user (p_id uuid, p_email text) RETURNS void LANGUAGE sql AS $fn$
-  INSERT INTO auth.users (
-    id, instance_id, email, encrypted_password, aud, role, email_confirmed_at,
-    raw_user_meta_data, raw_app_meta_data, created_at, updated_at
-  )
-  VALUES (
-    p_id, '00000000-0000-0000-0000-000000000000', p_email, '', 'authenticated', 'authenticated', now(),
-    '{}'::jsonb, '{}'::jsonb, now(), now()
-  );
-$fn$;
-
 CREATE FUNCTION pg_temp.uid (p_name text) RETURNS uuid LANGUAGE sql IMMUTABLE AS $fn$
   SELECT CASE p_name
     WHEN 'project_editor_a' THEN 'cccccccc-cccc-cccc-cccc-000000000861'::uuid
@@ -56,7 +45,7 @@ CREATE FUNCTION pg_temp.uid (p_name text) RETURNS uuid LANGUAGE sql IMMUTABLE AS
 $fn$;
 
 SELECT
-  pg_temp.local_user (pg_temp.uid (n), n || '@test.com')
+  test_create_user (pg_temp.uid (n), n || '@test.com')
 FROM
   unnest(
     ARRAY[
@@ -140,7 +129,7 @@ CREATE FUNCTION pg_temp.gid (p_name text, p_scope text, p_role text) RETURNS uui
     AND g.role = p_role::public.grant_role_type;
 $fn$;
 
--- One refused call by one identity, then whether the grant is still there.
+-- One refused call by one identity.
 CREATE FUNCTION pg_temp.refused (
   p_name text,
   p_project_id uuid,
@@ -148,8 +137,6 @@ CREATE FUNCTION pg_temp.refused (
   p_code text,
   p_what text
 ) RETURNS SETOF text LANGUAGE plpgsql AS $fn$
-DECLARE
-  v_exists boolean := EXISTS (SELECT 1 FROM public.grants g WHERE g.id = p_grant_id);
 BEGIN
   PERFORM public.set_test_user('authenticated', pg_temp.uid(p_name));
 
@@ -161,13 +148,6 @@ BEGIN
   );
 
   PERFORM public.reset_role();
-
-  IF v_exists THEN
-    RETURN NEXT ok(
-      EXISTS (SELECT 1 FROM public.grants g WHERE g.id = p_grant_id),
-      format('REVOKE-GRANT: after %s is refused, the grant is still there', p_what)
-    );
-  END IF;
 END;
 $fn$;
 
@@ -485,128 +465,29 @@ SELECT
 -- =====================================================================
 -- The self rule, under a matrix changed inside this transaction
 -- =====================================================================
--- The body of public.grant_role_permissions from 301-auth-functions.sql, with `project.manage_editors` added to the project editor's row only, so a project editor's own grant authorises its own revocation. The file's ROLLBACK undoes the replacement.
-CREATE OR REPLACE FUNCTION public.grant_role_permissions (
+-- `project.manage_editors` is added to the project editor's row only, so a project editor's own grant authorises its own revocation: `grant_role_permissions` is renamed and a function of its name answers the renamed one's set with that verb added. The file's ROLLBACK undoes both.
+ALTER FUNCTION public.grant_role_permissions (
+  public.grant_scope_type,
+  public.grant_role_type,
+  public.entity_type
+)
+RENAME TO grant_role_permissions_whole;
+
+CREATE FUNCTION public.grant_role_permissions (
   p_scope public.grant_scope_type,
   p_role public.grant_role_type,
   p_target_type public.entity_type
 ) RETURNS public.grant_permission[] LANGUAGE sql IMMUTABLE
 SET
-  search_path = '' AS $$
+  search_path = '' AS $fn$
   SELECT CASE
-    WHEN (p_scope, p_role) = ('global', 'admin') THEN ARRAY[
-      'feedback.read',
-      'feedback.manage',
-      'account.edit_settings',
-      'account.manage_projects',
-      'account.manage_admins',
-      'project.manage_editors',
-      'project.edit_project_settings',
-      'project.edit_app_settings',
-      'project.edit_structure',
-      'project.edit_questions',
-      'project.read_structure',
-      'project.edit_entities',
-      'project.edit_nominations',
-      'project.read_entities',
-      'entity.edit_answers',
-      'entity.read_answers',
-      'entity.edit_immutable',
-      'entity.invite_children',
-      'entity.confirm',
-      'nomination.edit',
-      'nomination.read',
-      'nomination.confirm',
-      'nomination.create_parent'
-    ]::public.grant_permission[]
-    WHEN (p_scope, p_role) = ('account', 'admin') THEN ARRAY[
-      'feedback.read',
-      'feedback.manage',
-      'account.edit_settings',
-      'account.manage_projects',
-      'account.manage_admins',
-      'project.manage_editors',
-      'project.edit_project_settings',
-      'project.edit_app_settings',
-      'project.edit_structure',
-      'project.edit_questions',
-      'project.read_structure',
-      'project.edit_entities',
-      'project.edit_nominations',
-      'project.read_entities',
-      'entity.edit_answers',
-      'entity.read_answers',
-      'entity.edit_immutable',
-      'entity.invite_children',
-      'entity.confirm',
-      'nomination.edit',
-      'nomination.read',
-      'nomination.confirm',
-      'nomination.create_parent'
-    ]::public.grant_permission[]
-    WHEN (p_scope, p_role) = ('project', 'admin') THEN ARRAY[
-      'feedback.read',
-      'feedback.manage',
-      'project.manage_editors',
-      'project.edit_project_settings',
-      'project.edit_app_settings',
-      'project.edit_structure',
-      'project.edit_questions',
-      'project.read_structure',
-      'project.edit_entities',
-      'project.edit_nominations',
-      'project.read_entities',
-      'entity.edit_answers',
-      'entity.read_answers',
-      'entity.edit_immutable',
-      'entity.invite_children',
-      'entity.confirm',
-      'nomination.edit',
-      'nomination.read',
-      'nomination.confirm',
-      'nomination.create_parent'
-    ]::public.grant_permission[]
-    WHEN (p_scope, p_role) = ('project', 'editor') THEN ARRAY[
-      'feedback.read',
-      'feedback.manage',
-      'project.manage_editors',
-      'project.edit_app_settings',
-      'project.edit_structure',
-      'project.edit_questions',
-      'project.read_structure',
-      'project.edit_entities',
-      'project.edit_nominations',
-      'project.read_entities',
-      'entity.edit_answers',
-      'entity.read_answers',
-      'entity.edit_immutable',
-      'entity.invite_children',
-      'entity.confirm',
-      'nomination.edit',
-      'nomination.read',
-      'nomination.create_parent'
-    ]::public.grant_permission[]
-    WHEN (p_scope, p_role, p_target_type) = ('entity', 'editor', 'organization') THEN ARRAY[
-      'project.read_structure',
-      'entity.edit_answers',
-      'entity.read_answers',
-      'entity.invite_children',
-      'nomination.edit',
-      'nomination.read',
-      'nomination.create_parent'
-    ]::public.grant_permission[]
-    WHEN p_scope = 'entity' AND p_role = 'editor'
-      AND p_target_type IN ('candidate', 'faction', 'alliance') THEN ARRAY[
-      'project.read_structure',
-      'entity.edit_answers',
-      'entity.read_answers',
-      'nomination.edit',
-      'nomination.read',
-      'nomination.create_parent'
-    ]::public.grant_permission[]
-    ELSE ARRAY[]::public.grant_permission[]
+    WHEN (p_scope, p_role) = ('project', 'editor') THEN array_append(
+      public.grant_role_permissions_whole (p_scope, p_role, p_target_type),
+      'project.manage_editors'::public.grant_permission
+    )
+    ELSE public.grant_role_permissions_whole (p_scope, p_role, p_target_type)
   END;
-$$;
+$fn$;
 
 SELECT
   pg_temp.refused (

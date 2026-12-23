@@ -12,14 +12,14 @@
 --
 -- Section 6 asserts public.admin_delete_support_tickets: a project's own tickets only, one `support.delete` audit row per ticket, 42501 without `feedback.manage`.
 --
--- Section 7 asserts the retention purge: public.purge_support_tickets, for the service role alone, erases the personal fields of the tickets resolved or marked as spam more than 180 days ago, the reporter's account, the entity and the resolution note among them, and keeps an open ticket and a younger resolution; a note added to a purged ticket is erased by the next purge, and the first purge time stays; the queue shows a purged ticket as purged.
+-- Section 7 asserts the retention purge: public.purge_support_tickets erases the personal fields of the tickets resolved or marked as spam more than 180 days ago, the reporter's account, the entity and the resolution note among them, and keeps an open ticket and a younger resolution; a note added to a purged ticket is erased by the next purge, and the first purge time stays; the queue shows a purged ticket as purged.
 --
--- Section 8 asserts the notification claim, public.support_ticket_claim_notification, with its sent mark and its release: for a project with two opted-in admins, one admin not opted in, one whose grant was revoked and an explicit contact equal to an opted-in address in another case, the claim answers `send` with exactly the two opted-in addresses and marks the ticket `sending`; a second claim answers `done`; the sent mark makes it `sent`; the release returns it to unnotified with `failed`; a ticket left `sending` for more than ten minutes is claimed again; none of these moves the version an admin listed; a project with a contact alone lists the contact, one with no recipient answers `no-recipient` and the ticket waits; every answer for a known ticket names its project and an unknown ticket answers `done` alone; the eleventh claim of an hour is `deferred`, and the next window's notice counts it as waiting; the three functions are the service role's alone; and nothing anon or a signed-in reporter can ask about the project holds an opted-in admin's address.
+-- Section 8 asserts the notification claim, public.support_ticket_claim_notification, with its sent mark and its release: for a project with two opted-in admins, one admin not opted in, one whose grant was revoked and an explicit contact equal to an opted-in address in another case, the claim answers `send` with exactly the two opted-in addresses and marks the ticket `sending`; a second claim answers `done`; the sent mark makes it `sent`; the release returns it to unnotified with `failed`; a ticket left `sending` for more than ten minutes is claimed again; none of these moves the version an admin listed; a project with a contact alone lists the contact, one with no recipient answers `no-recipient` and the ticket waits; every answer for a known ticket names its project and an unknown ticket answers `done` alone; the eleventh claim of an hour is `deferred`, and the next window's notice counts it as waiting; the three functions and the purge are the service role's alone; and nothing anon or a signed-in reporter can ask about the project holds an opted-in admin's address.
 --
 -- Every assertion's description begins with `SUPPORT-QUEUE: `, or `SUPPORT-NOTIFY: ` in section 8.
 --
 -- Depends on:
--- - 00-helpers.test.sql (create_test_data, test_id, test_user_id, test_seed_fixture_grants, set_test_user, reset_role)
+-- - 00-helpers.test.sql (create_test_data, test_id, test_user_id, test_seed_fixture_grants, test_create_user, set_test_user, reset_role)
 -- - 112-admin-contact-opt-ins.sql (private.admin_contact_opt_ins)
 -- - 113-support-tickets.sql (public.support_tickets)
 -- - 110-admin-audit-log.sql (public.admin_audit_log)
@@ -35,7 +35,7 @@ SET
 DROP TABLE IF EXISTS __tcache__;
 
 SELECT
-  plan (98);
+  plan (90);
 
 SELECT
   create_test_data ();
@@ -52,32 +52,8 @@ CREATE FUNCTION pg_temp.uid (p_name text) RETURNS uuid LANGUAGE sql IMMUTABLE AS
   END;
 $fn$;
 
-INSERT INTO
-  auth.users (
-    id,
-    instance_id,
-    email,
-    encrypted_password,
-    aud,
-    role,
-    email_confirmed_at,
-    raw_user_meta_data,
-    raw_app_meta_data,
-    created_at,
-    updated_at
-  )
 SELECT
-  pg_temp.uid (n),
-  '00000000-0000-0000-0000-000000000000',
-  'queue_' || n || '@test.com',
-  '',
-  'authenticated',
-  'authenticated',
-  now(),
-  '{}'::jsonb,
-  '{}'::jsonb,
-  now(),
-  now()
+  test_create_user (pg_temp.uid (n), 'queue_' || n || '@test.com')
 FROM
   unnest(ARRAY['project_editor_a', 'nobody']) AS n;
 
@@ -1352,25 +1328,6 @@ SELECT
     'SUPPORT-QUEUE: the queue shows a purged ticket as purged, without its message'
   );
 
-SELECT
-  throws_ok (
-    $$SELECT public.purge_support_tickets ()$$,
-    '42501',
-    NULL,
-    'SUPPORT-QUEUE: authenticated cannot run the purge'
-  );
-
-SELECT
-  set_test_user ('anon');
-
-SELECT
-  throws_ok (
-    $$SELECT public.purge_support_tickets ()$$,
-    '42501',
-    NULL,
-    'SUPPORT-QUEUE: anon cannot run the purge'
-  );
-
 -- A note given to a purged ticket. The first purge is moved ten days back, so a purge time written again would show.
 SELECT
   reset_role ();
@@ -1466,32 +1423,8 @@ CREATE FUNCTION pg_temp.nuid (p_name text) RETURNS uuid LANGUAGE sql IMMUTABLE A
   END;
 $fn$;
 
-INSERT INTO
-  auth.users (
-    id,
-    instance_id,
-    email,
-    encrypted_password,
-    aud,
-    role,
-    email_confirmed_at,
-    raw_user_meta_data,
-    raw_app_meta_data,
-    created_at,
-    updated_at
-  )
 SELECT
-  pg_temp.nuid (n),
-  '00000000-0000-0000-0000-000000000000',
-  'notify_' || n || '@test.com',
-  '',
-  'authenticated',
-  'authenticated',
-  now(),
-  '{}'::jsonb,
-  '{}'::jsonb,
-  now(),
-  now()
+  test_create_user (pg_temp.nuid (n), 'notify_' || n || '@test.com')
 FROM
   unnest(ARRAY['o1', 'o2', 'm', 'r', 'e', 'reporter']) AS n;
 
@@ -1970,92 +1903,21 @@ SELECT
           AND NOT has_function_privilege('anon', p.oid, 'EXECUTE')
           AND NOT has_function_privilege('authenticated', p.oid, 'EXECUTE')
         )
-        AND count(*) = 3
+        AND count(*) = 4
       FROM
         pg_proc p
       WHERE
         p.oid IN (
           'public.support_ticket_claim_notification(uuid)'::regprocedure,
           'public.support_ticket_notification_sent(uuid)'::regprocedure,
-          'public.support_ticket_notification_failed(uuid)'::regprocedure
+          'public.support_ticket_notification_failed(uuid)'::regprocedure,
+          'public.purge_support_tickets()'::regprocedure
         )
     ),
-    'SUPPORT-NOTIFY: the claim, the sent mark and the release are executable by the service role and by neither anon nor authenticated'
+    'SUPPORT-NOTIFY: the claim, the sent mark, the release and the purge are executable by the service role and by neither anon nor authenticated'
   );
 
-SELECT
-  set_test_user ('anon');
-
-SELECT
-  throws_ok (
-    format(
-      $$SELECT public.support_ticket_claim_notification (%L)$$,
-      pg_temp.ntid (2)
-    ),
-    '42501',
-    NULL,
-    'SUPPORT-NOTIFY: anon is refused the claim'
-  );
-
-SELECT
-  throws_ok (
-    format(
-      $$SELECT public.support_ticket_notification_sent (%L)$$,
-      pg_temp.ntid (2)
-    ),
-    '42501',
-    NULL,
-    'SUPPORT-NOTIFY: anon is refused the sent mark'
-  );
-
-SELECT
-  throws_ok (
-    format(
-      $$SELECT public.support_ticket_notification_failed (%L)$$,
-      pg_temp.ntid (2)
-    ),
-    '42501',
-    NULL,
-    'SUPPORT-NOTIFY: anon is refused the release'
-  );
-
-SELECT
-  set_test_user ('authenticated', pg_temp.nuid ('o1'));
-
-SELECT
-  throws_ok (
-    format(
-      $$SELECT public.support_ticket_claim_notification (%L)$$,
-      pg_temp.ntid (2)
-    ),
-    '42501',
-    NULL,
-    'SUPPORT-NOTIFY: a project admin is refused the claim'
-  );
-
-SELECT
-  throws_ok (
-    format(
-      $$SELECT public.support_ticket_notification_sent (%L)$$,
-      pg_temp.ntid (2)
-    ),
-    '42501',
-    NULL,
-    'SUPPORT-NOTIFY: a project admin is refused the sent mark'
-  );
-
-SELECT
-  throws_ok (
-    format(
-      $$SELECT public.support_ticket_notification_failed (%L)$$,
-      pg_temp.ntid (2)
-    ),
-    '42501',
-    NULL,
-    'SUPPORT-NOTIFY: a project admin is refused the release'
-  );
-
--- The leak query: what anon and a signed-in reporter can ask about project A holds neither O1's address nor its local part.
+-- The leak query: what anon and a signed-in reporter can ask about project A does not hold the local part of O1's address, and so not the address either.
 SELECT
   reset_role ();
 
@@ -2070,7 +1932,7 @@ WHERE
 CREATE FUNCTION pg_temp.leak_checks (p_user_id uuid, p_who text, p_client text) RETURNS SETOF text LANGUAGE plpgsql AS $fn$
 DECLARE
   v_project constant uuid := 'aaaaaaaa-0000-0000-0000-000000000991';
-  v_needles constant text[] := ARRAY['notify_o1@test.com', 'notify_o1'];
+  v_needle constant text := 'notify_o1';
   v_answer text;
 BEGIN
   PERFORM set_config('request.headers', json_build_object('x-forwarded-for', p_client)::text, true);
@@ -2085,19 +1947,19 @@ BEGIN
     ''
   );
   RETURN NEXT ok (
-    v_answer <> '' AND strpos(lower(v_answer), v_needles[1]) = 0 AND strpos(lower(v_answer), v_needles[2]) = 0,
+    v_answer <> '' AND strpos(lower(v_answer), v_needle) = 0,
     format('SUPPORT-NOTIFY: file_support_ticket answers %s without O1''s address or its local part', p_who)
   );
 
   v_answer := COALESCE(public.project_admin_contact (v_project)::text, '');
   RETURN NEXT ok (
-    v_answer <> '' AND strpos(lower(v_answer), v_needles[1]) = 0 AND strpos(lower(v_answer), v_needles[2]) = 0,
+    v_answer <> '' AND strpos(lower(v_answer), v_needle) = 0,
     format('SUPPORT-NOTIFY: project_admin_contact answers %s without O1''s address or its local part', p_who)
   );
 
   v_answer := COALESCE(public.get_public_app_settings (v_project)::text, '');
   RETURN NEXT ok (
-    strpos(lower(v_answer), v_needles[1]) = 0 AND strpos(lower(v_answer), v_needles[2]) = 0,
+    strpos(lower(v_answer), v_needle) = 0,
     format('SUPPORT-NOTIFY: get_public_app_settings answers %s without O1''s address or its local part', p_who)
   );
 

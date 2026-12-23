@@ -570,7 +570,7 @@ SELECT
         AND has_function_privilege('anon', p.oid, 'EXECUTE')
     ),
     'effective_contestant_editing,file_support_ticket,get_public_app_branding,get_public_app_settings,project_admin_contact,project_default_locale,project_for_host,project_locale_settings,project_open_for_voters,storage_path_can,storage_path_is_public,user_can,user_has_account_grant',
-    'census: the SECURITY DEFINER functions in public that anon can execute are exactly the thirteen allow-listed ones, effective_contestant_editing, get_public_app_branding, project_for_host, project_admin_contact, project_locale_settings and file_support_ticket among them'
+    'census: the SECURITY DEFINER functions in public that anon can execute are exactly the listed ones; add a new one here only after checking what it lets anon do'
   );
 
 SELECT
@@ -594,10 +594,10 @@ SELECT
         AND has_function_privilege('authenticated', p.oid, 'EXECUTE')
     ),
     'admin_delete_support_tickets,admin_detach_entity_editor,admin_get_nomination_panel,admin_pending_tasks,admin_pending_tasks_across,admin_project_host,admin_project_people,admin_resolve_support_tickets,admin_revoke_grant,admin_support_tickets,admin_support_tickets_across,claim_admin_invitations,claim_invitations,create_project,dismiss_contestant_notice,effective_contestant_editing,file_support_ticket,get_entity_basic_data,get_entity_nominations,get_nomination_parent_options,get_public_app_branding,get_public_app_settings,get_user_project_grants,get_user_projects,project_admin_contact,project_default_locale,project_features,project_for_host,project_locale_settings,project_open_for_voters,request_entity_name_change,set_admin_contact_opt_in,set_project_features,set_project_locales,set_project_status,storage_path_can,storage_path_is_public,user_can,user_has_account_grant',
-    'census: the SECURITY DEFINER functions in public that authenticated can execute are the same thirteen plus admin_delete_support_tickets, admin_detach_entity_editor, admin_get_nomination_panel, admin_pending_tasks, admin_pending_tasks_across, admin_project_host, admin_project_people, admin_resolve_support_tickets, admin_revoke_grant, admin_support_tickets, admin_support_tickets_across, claim_admin_invitations, claim_invitations, create_project, dismiss_contestant_notice, get_entity_basic_data, get_entity_nominations, get_nomination_parent_options, get_user_project_grants, get_user_projects, project_features, request_entity_name_change, set_admin_contact_opt_in, set_project_features, set_project_locales and set_project_status'
+    'census: the SECURITY DEFINER functions in public that authenticated can execute are exactly the listed ones; add a new one here only after checking what it lets any signed-in user do'
   );
 
--- The definer functions that are RPC endpoints for the service role alone: each reads or writes what no API role may, and checks nothing about its caller, so each is safe only while both API roles stay refused.
+-- The definer functions that are RPC endpoints for the service role alone: each reads or writes what no API role may, and checks nothing about its caller, so each is safe only while both API roles stay refused. The two witness functions in the list are installed by the test setup.
 SELECT
   is (
     (
@@ -621,7 +621,7 @@ SELECT
         AND NOT has_function_privilege('authenticated', p.oid, 'EXECUTE')
     ),
     'access_caller_take,access_caller_take_central,admin_address_change_check,admin_audit_record,admin_contestant_account,admin_contestant_page,admin_identifier_reveal,admin_link_request,admin_recovery_link_release,admin_recovery_link_request,admin_request_notice_claim,delete_storage_object,email_confirmation_release,email_confirmation_request,email_invitation_hold,identity_account_find,identity_entity_find_or_create,identity_provider_entity_types,invitation_code_claimant_email,invitation_code_status,invitation_link_release,invitation_link_request,invitation_link_witness,invitation_link_witness_open,purge_support_tickets,recovery_link_request,resolve_email_variables,support_ticket_claim_notification,support_ticket_notification_failed,support_ticket_notification_sent',
-    'census: the SECURITY DEFINER functions in public that service_role can execute and neither anon nor authenticated can are exactly the thirty listed: the two witness functions among them, which the test setup installs'
+    'census: the SECURITY DEFINER functions in public that service_role can execute and neither anon nor authenticated can are exactly the listed ones; add a new one here only after checking that no API role needs it'
   );
 
 -- The private definer functions that answer what an API role must not ask directly: they sit outside the public census above and outside 60-function-hardening.test.sql, which reads only `public`, so their hardening is pinned here.

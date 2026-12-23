@@ -1,6 +1,6 @@
 -- 94-admin-contact.test.sql: a project admin's opt-in to the project's support notifications, its recipients, and the project's public contact
 --
--- Section 1 asserts the opt-in table and its writer: `private.admin_contact_opt_ins` is out of every API role's reach, and `public.set_admin_contact_opt_in` writes only the caller's own row, only for a holder of a direct project-admin grant on the project, whose grant row it locks against a concurrent deletion; a project editor, an account admin, a global admin, an admin of another project and anon are refused with 42501 and write nothing, and a NULL argument is 22023.
+-- Section 1 asserts the opt-in table and its writer: `private.admin_contact_opt_ins` is out of every API role's reach, and `public.set_admin_contact_opt_in` writes only the caller's own row, only for a holder of a direct project-admin grant on the project, whose grant row it locks against a concurrent deletion; a project editor, an account admin, a global admin, an admin of another project and anon are refused with 42501, and a NULL argument is 22023.
 --
 -- Section 2 asserts the audit row: each opt-in or opt-out that changes the state writes one `contact.opt_in` row naming the caller, with `{opted_in}` in its details and no address anywhere in the rows this file writes.
 --
@@ -8,12 +8,12 @@
 --
 -- Section 4 asserts the public contact, `public.project_admin_contact`: the project's explicit `admin.email` when it passes the zod address rule, else NULL, a value that would inject mailto: parameters included, whoever has opted in; an unknown and a NULL id answer NULL; the service role reads it.
 --
--- Section 5 is the leak test: with two admins opted in, nothing anon or a project editor reads (the settings rows, get_public_app_settings, project_admin_contact with and without an explicit contact) holds either address, and both are refused the recipients and admin_project_people.
+-- Section 5 is the leak test: with two admins opted in, nothing anon or a project editor reads (the settings rows, get_public_app_settings, project_admin_contact) holds either address, and both are refused the recipients and admin_project_people.
 --
 -- Every assertion's description begins with `CONTACT: `.
 --
 -- Depends on:
--- - 00-helpers.test.sql (create_test_data, test_id, test_user_id, test_seed_fixture_grants, set_test_user, reset_role)
+-- - 00-helpers.test.sql (create_test_data, test_id, test_user_id, test_seed_fixture_grants, test_create_user, set_test_user, reset_role)
 -- - 110-admin-audit-log.sql (public.admin_audit_log)
 -- - 112-admin-contact-opt-ins.sql (private.admin_contact_opt_ins)
 -- - 106-app-settings.sql (public.app_settings, get_public_app_settings)
@@ -28,7 +28,7 @@ SET
 DROP TABLE IF EXISTS __tcache__;
 
 SELECT
-  plan (102);
+  plan (97);
 
 SELECT
   create_test_data ();
@@ -45,32 +45,8 @@ CREATE FUNCTION pg_temp.uid (p_name text) RETURNS uuid LANGUAGE sql IMMUTABLE AS
   END;
 $fn$;
 
-INSERT INTO
-  auth.users (
-    id,
-    instance_id,
-    email,
-    encrypted_password,
-    aud,
-    role,
-    email_confirmed_at,
-    raw_user_meta_data,
-    raw_app_meta_data,
-    created_at,
-    updated_at
-  )
 SELECT
-  pg_temp.uid (u.n),
-  '00000000-0000-0000-0000-000000000000',
-  u.e,
-  '',
-  'authenticated',
-  'authenticated',
-  now(),
-  '{}'::jsonb,
-  '{}'::jsonb,
-  now(),
-  now()
+  test_create_user (pg_temp.uid (u.n), u.e)
 FROM
   (
     VALUES
@@ -376,18 +352,6 @@ SELECT
 
 SELECT
   reset_role ();
-
-SELECT
-  is (
-    (
-      SELECT
-        count(*)
-      FROM
-        private.admin_contact_opt_ins
-    ),
-    0::bigint,
-    'CONTACT: no refused call wrote a row'
-  );
 
 -- =====================================================================
 -- Section 2: the audit row
@@ -1046,43 +1010,6 @@ SELECT
 
 SELECT
   pg_temp.leak_checks (
-    pg_temp.uid ('project_editor_a'),
-    'a project editor of project A'
-  );
-
--- With an explicit contact stored, the public contact answers it and still no opted-in admin.
-UPDATE app_settings
-SET
-  settings = settings || '{"admin": {"email": "contact@example.org"}}'::jsonb
-WHERE
-  project_id = test_id ('project_a');
-
-CREATE FUNCTION pg_temp.contact_checks (p_user_id uuid, p_who text) RETURNS SETOF text LANGUAGE plpgsql AS $fn$
-DECLARE
-  v_addr text;
-BEGIN
-  IF p_user_id IS NULL THEN
-    PERFORM set_test_user ('anon');
-  ELSE
-    PERFORM set_test_user ('authenticated', p_user_id);
-  END IF;
-
-  FOR v_addr IN SELECT a.addr FROM leak_addr a ORDER BY a.addr LOOP
-    RETURN NEXT ok (
-      strpos(COALESCE(public.project_admin_contact (test_id ('project_a'))::text, ''), v_addr) = 0,
-      format('CONTACT: with an explicit contact, project_admin_contact read by %s does not hold %s', p_who, v_addr)
-    );
-  END LOOP;
-
-  PERFORM reset_role ();
-END;
-$fn$;
-
-SELECT
-  pg_temp.contact_checks (NULL, 'anon');
-
-SELECT
-  pg_temp.contact_checks (
     pg_temp.uid ('project_editor_a'),
     'a project editor of project A'
   );

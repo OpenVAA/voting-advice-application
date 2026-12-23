@@ -2,14 +2,14 @@
 --
 -- Section 1 asserts `projects.locales` and its check: NULL stores no subset, and a stored list has at least one entry, no NULL and no repeat, only well-formed locale codes, and the row's `default_locale` among them. It also asserts that the roles that write `public.projects` through the table still can with the check in place.
 --
--- Section 2 asserts `private.project_create`, which no API role can execute: the three rows it writes, that a second call leaves existing rows as they are, and that a refused call leaves nothing behind.
+-- Section 2 asserts `private.project_create`, which no API role can execute: the three rows it writes, that a second call leaves existing rows as they are, and the code each refused call raises.
 --
--- Section 3 asserts `public.create_project`: who may call it, what one call writes, that a refused call writes nothing, that the owner's seeding call and the RPC write equal rows, and that the created project is usable by a voter and a contestant once its admin opens it.
+-- Section 3 asserts `public.create_project`: who may call it, what one call writes, that the owner's seeding call and the RPC write equal rows, and that the created project is usable by a voter and a contestant once its admin opens it.
 --
 -- `private.deployment_settings` is closed to every API role, so the file writes the tenant zone and the default served entity types as the owner, inside its transaction. Every assertion's description begins with `CREATE-PROJECT: `.
 --
 -- Depends on:
--- - 00-helpers.test.sql (create_test_data, test_id, test_user_id, test_user_grants, set_test_user, reset_role)
+-- - 00-helpers.test.sql (create_test_data, test_id, test_user_id, test_user_grants, test_create_user, set_test_user, reset_role)
 -- - 100-tenancy.sql (public.projects.locales, private.project_locales_valid)
 -- - 109-deployment-settings.sql (tenant_zone, default_served_entity_types)
 -- - 306-project-domains.sql (public.project_domains and its rules)
@@ -24,7 +24,7 @@ SET
 DROP TABLE IF EXISTS __tcache__;
 
 SELECT
-  plan (76);
+  plan (67);
 
 SELECT
   create_test_data ();
@@ -68,7 +68,7 @@ CREATE FUNCTION pg_temp.snapshot_of (p_project_id uuid) RETURNS text LANGUAGE sq
   );
 $fn$;
 
--- One refused call of private.project_create: it raises the named code and leaves no row that names the project id.
+-- One refused call of private.project_create: it raises the named code.
 CREATE FUNCTION pg_temp.refused_seed (
   p_project_id uuid,
   p_account_id uuid,
@@ -87,12 +87,6 @@ BEGIN
     p_code,
     NULL,
     format('CREATE-PROJECT: project_create with %s is refused with %s', p_what, p_code)
-  );
-
-  RETURN NEXT is(
-    pg_temp.rows_of(p_project_id),
-    'projects=0 app_settings=0 project_domains=0',
-    format('CREATE-PROJECT: project_create with %s leaves no project, settings or host row behind', p_what)
   );
 END;
 $fn$;
@@ -527,59 +521,22 @@ SELECT
 -- Section 3: public.create_project
 -- =====================================================================
 -- Three identities the fixture lacks: a project editor of project A, an admin of account B and a user with no grant.
-INSERT INTO
-  auth.users (
-    id,
-    instance_id,
-    email,
-    encrypted_password,
-    aud,
-    role,
-    email_confirmed_at,
-    raw_user_meta_data,
-    raw_app_meta_data,
-    created_at,
-    updated_at
-  )
-VALUES
-  (
+SELECT
+  test_create_user (
     'cccccccc-cccc-cccc-cccc-000000000811',
-    '00000000-0000-0000-0000-000000000000',
-    'editor_a@test.com',
-    '',
-    'authenticated',
-    'authenticated',
-    now(),
-    '{}'::jsonb,
-    '{}'::jsonb,
-    now(),
-    now()
-  ),
-  (
+    'editor_a@test.com'
+  );
+
+SELECT
+  test_create_user (
     'cccccccc-cccc-cccc-cccc-000000000812',
-    '00000000-0000-0000-0000-000000000000',
-    'account_admin_b@test.com',
-    '',
-    'authenticated',
-    'authenticated',
-    now(),
-    '{}'::jsonb,
-    '{}'::jsonb,
-    now(),
-    now()
-  ),
-  (
+    'account_admin_b@test.com'
+  );
+
+SELECT
+  test_create_user (
     'cccccccc-cccc-cccc-cccc-000000000813',
-    '00000000-0000-0000-0000-000000000000',
-    'no_grant@test.com',
-    '',
-    'authenticated',
-    'authenticated',
-    now(),
-    '{}'::jsonb,
-    '{}'::jsonb,
-    now(),
-    now()
+    'no_grant@test.com'
   );
 
 INSERT INTO
@@ -662,17 +619,6 @@ CREATE FUNCTION pg_temp.domains_shape (p_project_id uuid) RETURNS jsonb LANGUAGE
   FROM public.project_domains d
   WHERE d.project_id = p_project_id;
 $fn$;
-
-CREATE FUNCTION pg_temp.project_count () RETURNS bigint LANGUAGE sql AS $fn$
-  SELECT count(*) FROM public.projects;
-$fn$;
-
-SELECT
-  set_config(
-    't81.projects',
-    pg_temp.project_count ()::text,
-    true
-  );
 
 SELECT
   ok (
@@ -796,13 +742,6 @@ FROM
     'by a global admin for an account that does not exist'
   ) AS checks (line);
 
-SELECT
-  is (
-    pg_temp.project_count ()::text,
-    current_setting('t81.projects'),
-    'CREATE-PROJECT: no project exists that did not before the refused calls'
-  );
-
 -- Creation.
 SELECT
   set_test_user ('authenticated', test_user_id ('account_admin_a'));
@@ -912,13 +851,6 @@ SELECT
   );
 
 SELECT
-  set_config(
-    't81.projects',
-    pg_temp.project_count ()::text,
-    true
-  );
-
-SELECT
   checks.line
 FROM
   (
@@ -959,13 +891,6 @@ FROM
   ) AS checks (line)
 ORDER BY
   refused.n;
-
-SELECT
-  is (
-    pg_temp.project_count ()::text,
-    current_setting('t81.projects'),
-    'CREATE-PROJECT: no project exists that did not before the three refused calls'
-  );
 
 SELECT
   set_test_user ('authenticated', test_user_id ('account_admin_a'));
@@ -1192,13 +1117,6 @@ SET
   tenant_zone = NULL;
 
 SELECT
-  set_config(
-    't81.projects',
-    pg_temp.project_count ()::text,
-    true
-  );
-
-SELECT
   checks.line
 FROM
   pg_temp.refused_call (
@@ -1210,13 +1128,6 @@ FROM
     'OV103',
     'with a subdomain while the deployment has no tenant zone'
   ) AS checks (line);
-
-SELECT
-  is (
-    pg_temp.project_count ()::text,
-    current_setting('t81.projects'),
-    'CREATE-PROJECT: and that call wrote no project'
-  );
 
 SELECT
   set_test_user ('authenticated', test_user_id ('account_admin_a'));

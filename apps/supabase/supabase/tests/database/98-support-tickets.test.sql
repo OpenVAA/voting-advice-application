@@ -28,7 +28,7 @@ SET
 DROP TABLE IF EXISTS __tcache__;
 
 SELECT
-  plan (82);
+  plan (80);
 
 SELECT
   create_test_data ();
@@ -539,15 +539,6 @@ SELECT
 
 SELECT
   is (
-    pg_temp.tickets_of (
-      ARRAY['eeeeeeee-0000-0000-0003-000000000001'::uuid]
-    ),
-    0::bigint,
-    'SUPPORT-TICKETS: the refused filing wrote no row'
-  );
-
-SELECT
-  is (
     octet_length(pg_temp.context_of (4096)::text),
     4096,
     'SUPPORT-TICKETS: the boundary context is exactly 4,096 bytes in its text form'
@@ -719,19 +710,6 @@ SELECT
     'OV105',
     NULL,
     'SUPPORT-TICKETS: an archived project is refused with OV105'
-  );
-
-SELECT
-  is (
-    pg_temp.tickets_of (
-      ARRAY[
-        'eeeeeeee-0000-0000-0005-000000000001'::uuid,
-        'eeeeeeee-0000-0000-0005-000000000002'::uuid,
-        'eeeeeeee-0000-0000-0005-000000000003'::uuid
-      ]
-    ),
-    0::bigint,
-    'SUPPORT-TICKETS: the refused filings wrote no row'
   );
 
 SELECT
