@@ -266,21 +266,24 @@ export function createPageGeometry(page: Page) {
     },
 
     /**
-     * Assert that no word of `target` is split over two lines, which is what a text gets that may break anywhere and has too little room. A failure names the split words.
+     * Assert that no word of `target` is split over two lines, which is what a text gets that may break anywhere or be hyphenated and has too little room. A failure names the split words.
+     * @param target - One element, or several whose words are all read.
      * @param what - What the element is, for the failure message.
      */
     async expectWordsUnbroken(target: Locator, what: string): Promise<void> {
-      await expect(target, `${what} is visible`).toBeVisible({ timeout: TIMEOUTS.page });
-      const broken = await target.evaluate((element) => {
+      await expect(target.first(), `${what} is visible`).toBeVisible({ timeout: TIMEOUTS.page });
+      const broken = await target.evaluateAll((elements) => {
         const split: Array<string> = [];
-        const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
-        for (let node = walker.nextNode(); node; node = walker.nextNode())
-          for (const match of (node.textContent ?? '').matchAll(/\S+/g)) {
-            const range = document.createRange();
-            range.setStart(node, match.index);
-            range.setEnd(node, match.index + match[0].length);
-            if (new Set([...range.getClientRects()].map(({ top }) => Math.round(top))).size > 1) split.push(match[0]);
-          }
+        for (const element of elements) {
+          const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
+          for (let node = walker.nextNode(); node; node = walker.nextNode())
+            for (const match of (node.textContent ?? '').matchAll(/\S+/g)) {
+              const range = document.createRange();
+              range.setStart(node, match.index);
+              range.setEnd(node, match.index + match[0].length);
+              if (new Set([...range.getClientRects()].map(({ top }) => Math.round(top))).size > 1) split.push(match[0]);
+            }
+        }
         return split;
       });
       expect(broken, `${what}: the words split over two lines`).toEqual([]);

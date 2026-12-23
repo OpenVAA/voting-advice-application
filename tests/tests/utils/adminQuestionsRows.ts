@@ -253,7 +253,7 @@ export function createAdminQuestions(admin: AdminQuestionsClient = new AdminQues
       };
     },
 
-    async seedProjectLocaleQuestion(key: string): Promise<string> {
+    async seedProjectLocaleQuestion(key: string, name = `Owned ${key}`): Promise<string> {
       const project_id = admin.project;
       const categoryExternalId = ownedExternalId(`${key}-category`);
       await admin.bulkImport({
@@ -272,7 +272,7 @@ export function createAdminQuestions(admin: AdminQuestionsClient = new AdminQues
             external_id: ownedExternalId(key),
             project_id,
             type: 'boolean',
-            name: editorLocalized(`Owned ${key}`),
+            name: editorLocalized(name),
             category: { external_id: categoryExternalId },
             sort_order: 0,
             draft: true
