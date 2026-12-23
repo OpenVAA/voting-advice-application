@@ -103,6 +103,11 @@ async function failSending(target: HTMLElement, text = 'My comment'): Promise<vo
 }
 
 describe('Feedback', () => {
+  it('draws the visible edge of its comment field', () => {
+    const { target } = render();
+    expect(target.querySelector('[data-testid="feedback-description"]')?.classList).toContain('vaa-control-edge');
+  });
+
   it('after a successful send, the main button closes the form and does not send again', async () => {
     const send = vi.fn(() => Promise.resolve({ type: 'success' } as DataApiActionResult));
     app.sendFeedback = send;

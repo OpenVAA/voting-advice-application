@@ -233,7 +233,7 @@ The description has a visible label, a limit of 4,000 characters and a counter o
         maxlength={DESCRIPTION_MAX}
         aria-describedby="{id}-counter"
         data-testid="feedback-description"
-        class="textarea h-[1rem] w-full resize-none"
+        class="textarea vaa-control-edge h-[1rem] w-full resize-none"
         class:resize-y={textareaExpanded}
         class:min-h-[6rem]={textareaExpanded}
         placeholder={t('feedback.description.placeholder')}></textarea>
