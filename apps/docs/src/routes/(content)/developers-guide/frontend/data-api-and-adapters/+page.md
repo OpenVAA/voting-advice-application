@@ -92,7 +92,7 @@ The signed-in candidate's own data is not in the `DataRoot`. It is in the `userD
   - `base/`: the interfaces (`DataProvider`, `DataWriter`, `FeedbackWriter`), `UniversalAdapter`, `UniversalDataWriter` and `UNIVERSAL_API_ROUTES`.
   - `adapters/supabase/`: the Supabase adapters and `supabaseAdapterMixin`.
   - `utils/`: helpers for parsing and translating data and for the OIDC exchange.
-- `src/routes/api/`: the server routes, including `auth/logout`, `auth/callback`, `contestant/identity-provider`, `oidc/*` and `admin/jobs/*`.
+- `src/routes/api/`: the server routes, including `auth/logout`, `auth/callback`, `contestant/identity-provider`, `oidc/*` and `admin/[[project=uuid]]/jobs/*`.
 
 ## Classes
 

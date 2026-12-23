@@ -2,7 +2,7 @@
 
 # Admin contestant page
 
-One candidate or party, where an admin resolves a support case. Back returns to the contestant list as it was left, its search, filters and page included, when the page was opened from it, and to the list's first page otherwise. Open in Contestant App, beside the title, is a link to the entity's home in the Contestant App, where the admin acts as the entity in the same tab; Edit nominations beside it opens the entity's nominations there. Both are disabled, and a sentence beside them says why, when no address was found for the project's Contestant App.
+One candidate or party, where an admin resolves a support case. Back returns to the contestant list as it was left, its search, filters and page included, when the page was opened from it, and to the list's first page otherwise. Open in Contestant App, beside the title, is a link to the entity's home in the Contestant App, where the admin acts as the entity in the same tab; Edit nominations beside it opens the entity's nominations there. Both are disabled, as are the buttons that send or copy a sign-in link, and a sentence beside the two links says why, when no address was found for the project's Contestant App.
 
 - **Details**: the names, edited per locale for a localized name; the portrait; and whether the contestant is confirmed, set and cleared behind a dialog that says what voters will see. Every write carries the version the page was loaded with, and one over a newer row is refused: the page then says so and reloads, so every form shows the current row and carries its version.
 - **Nominations**: each nomination with its parent's status, symbol and confirmation; a nomination whose parent is requested links to the Pending tasks queue narrowed to that request. A holder of `nomination.confirm` saves a symbol, confirms or unconfirms one nomination, or confirms all that can be; a project editor sees them read-only. A write over a newer nomination is refused, and the panel says so and shows the nominations as they now are.
@@ -406,6 +406,7 @@ Every form is enhanced: a write that landed reloads the page's data, and its res
               {account}
               {contestantName}
               revealed={revealed[account.user_id]}
+              noLinkReasonId={noContestantApp ? NO_CONTESTANT_APP_ID : undefined}
               {submit}
               data-testid="admin-contestant-account" />
           {/each}
@@ -423,6 +424,7 @@ Every form is enhanced: a write that landed reloads the page's data, and its res
           {contestantName}
           {inviteInputId}
           {issuedCodeInputId}
+          noLinkReasonId={noContestantApp ? NO_CONTESTANT_APP_ID : undefined}
           {submit} />
       </section>
 

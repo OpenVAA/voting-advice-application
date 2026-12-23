@@ -15,7 +15,7 @@ A support request stores:
 - the message, at most 4,000 characters, and the category the sender chose;
 - the reply address the sender typed, if any, and whether it is the sender's own confirmed account address;
 - the sender's account, if they were signed in, and, in the Contestant App, the candidate or party they were editing;
-- the details the form lists before sending: which app, the page (its route, never its full address), the language, the application's version, the screen size, the time, the elections and constituencies the sender had chosen, an error page's status, which screen had failed, the last few errors the application had reported, and whether the sender was signed in and had set a password;
+- the details the form lists before sending: which app, the page (its route, never its full address), the language, the application's version, the screen size, the time, the elections and constituencies the sender had chosen, an error page's status, which screen the form was opened from, the last few errors the application had reported, and whether the sender was signed in and had set a password;
 - the browser's identification.
 
 The request never holds the voter's answers or matches, the page's full address or a network address. To limit how many requests one sender can file, the sender's network address is stored apart from the request for at least ten minutes, and is deleted when a later request arrives from someone else. A sender who files too many requests in a short time is asked to try again later.

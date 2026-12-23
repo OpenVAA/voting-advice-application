@@ -66,7 +66,8 @@ describe('parseSupportQuery', () => {
   });
 
   it('opens a ticket only from a canonical uuid, and searches for it', () => {
-    expect(parse(`ticket=${TICKET}`)).toEqual({ status: 'open', q: TICKET, page: 1, ticket: TICKET });
+    expect(parse(`ticket=${TICKET}`)).toEqual({ status: 'all', q: TICKET, page: 1, ticket: TICKET });
+    expect(parse(`status=resolved&ticket=${TICKET}`).status).toBe('resolved');
     expect(parse(`ticket=${TICKET.toUpperCase()}`).ticket).toBe(TICKET);
     expect(parse(`ticket=${TICKET}x`).ticket).toBeUndefined();
     expect(parse(`ticket=${TICKET.replaceAll('-', '')}`).ticket).toBeUndefined();
@@ -86,8 +87,10 @@ describe('supportQueryParams', () => {
   it('round-trips every field', () => {
     const query: SupportQuery = { status: 'spam', category: 'technical-error', q: 'A & B', page: 4 };
     expect(parse(supportQueryParams(query).toString())).toEqual(query);
-    const opened: SupportQuery = { status: 'all', q: TICKET, page: 1, ticket: TICKET };
-    expect(parse(supportQueryParams(opened).toString())).toEqual(opened);
+    for (const status of ['all', 'open', 'resolved'] as const) {
+      const opened: SupportQuery = { status, q: TICKET, page: 1, ticket: TICKET };
+      expect(parse(supportQueryParams(opened).toString())).toEqual(opened);
+    }
   });
 
   it('omits every default and never writes a page size', () => {
@@ -96,7 +99,7 @@ describe('supportQueryParams', () => {
   });
 
   it('writes the ticket and not its search', () => {
-    expect([...supportQueryParams({ status: 'open', q: TICKET, page: 1, ticket: TICKET }).keys()]).toEqual(['ticket']);
+    expect([...supportQueryParams({ status: 'all', q: TICKET, page: 1, ticket: TICKET }).keys()]).toEqual(['ticket']);
   });
 
   it('serializes a parse of hostile input to the defaults', () => {

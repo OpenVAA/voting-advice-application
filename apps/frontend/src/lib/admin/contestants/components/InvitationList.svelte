@@ -18,6 +18,7 @@ The invitations of a contestant on the Admin App's contestant page, and the form
 - `contestantName`: the contestant's name, which the copy-link warning names.
 - `inviteInputId`: the id of the new-invitation address input.
 - `issuedCodeInputId`: the id of the read-only field that shows an issued registration code.
+- `noLinkReasonId`: the id of the visible sentence that says why no sign-in link can be made; while it is set, the buttons that send or copy one are disabled and described by it.
 - `submit`: the enhance callback of every form.
 - Any valid attributes of a `<div>` element.
 
@@ -48,6 +49,7 @@ The invitations of a contestant on the Admin App's contestant page, and the form
     contestantName,
     inviteInputId,
     issuedCodeInputId,
+    noLinkReasonId,
     submit,
     ...restProps
   }: InvitationListProps = $props();
@@ -163,11 +165,14 @@ The invitations of a contestant on the Admin App's contestant page, and the form
                   <Button
                     type="submit"
                     text={t('adminApp.contestants.actions.sendLink')}
+                    disabled={!!noLinkReasonId}
+                    disabledReasonId={noLinkReasonId}
                     data-testid="admin-contestant-invitation-send-link" />
                 </form>
                 <CopyLinkDialog
                   target={{ invitationId: invitation.id }}
                   {contestantName}
+                  {noLinkReasonId}
                   data-testid="admin-contestant-invitation-copy-link" />
               </div>
             {/if}

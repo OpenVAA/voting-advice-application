@@ -12,8 +12,13 @@ export type SupportStatusFilter = SupportTicketStatus | 'all';
 /** The statuses the Support page filters by, in the order its filter lists them. */
 export const SUPPORT_STATUS_FILTERS: ReadonlyArray<SupportStatusFilter> = [...SUPPORT_TICKET_STATUSES, 'all'];
 
-/** The status the Support page shows when the address names none. */
+/** The status the Support page shows when the address names none, unless the address opens a ticket: the default is then `all`. */
 export const DEFAULT_SUPPORT_STATUS: SupportStatusFilter = 'open';
+
+/** The status an address that names none stands for: every status when it opens a ticket, so the ticket is found whatever its state. */
+function defaultStatus(ticket: string | undefined): SupportStatusFilter {
+  return ticket ? 'all' : DEFAULT_SUPPORT_STATUS;
+}
 
 /**
  * The Support page's query as the address bar carries it. Its `status`, `category`, `q` and `page` are the admin writer's own keys, so the query is passed to `listSupportTickets` as it is.
@@ -32,19 +37,20 @@ export interface SupportQuery {
 /**
  * Read the Support page's query from the address bar, so a view of the queue, or one ticket, can be bookmarked, shared and reloaded.
  *
- * The keys are `status`, `category`, `q`, `page` and `ticket`. A value the queue does not know is dropped to its default: the status `open`, no category, no search and the first page. The page is an integer from 1 up to 10000. A `ticket` is kept only as a uuid, lower-cased; it replaces the search with its own id, which the queue's search matches, so the opened ticket is on the first page. Any other parameter is ignored.
+ * The keys are `status`, `category`, `q`, `page` and `ticket`. A value the queue does not know is dropped to its default: the status `open`, or `all` when the address opens a ticket, no category, no search and the first page. The page is an integer from 1 up to 10000. A `ticket` is kept only as a uuid, lower-cased; it replaces the search with its own id, which the queue's search matches, so the opened ticket is on the first page. Any other parameter is ignored.
  * @param params - The URL's search parameters.
  * @returns The query.
  */
 export function parseSupportQuery(params: URLSearchParams): SupportQuery {
   const status = SUPPORT_STATUS_FILTERS.find((candidate) => candidate === params.get('status'));
-  const query: SupportQuery = { status: status ?? DEFAULT_SUPPORT_STATUS, page: pageParam(params.get('page')) };
+  const named = params.get('ticket')?.toLowerCase();
+  const ticket = isCanonicalUuid(named) ? named : undefined;
+  const query: SupportQuery = { status: status ?? defaultStatus(ticket), page: pageParam(params.get('page')) };
   const category = SUPPORT_TICKET_CATEGORIES.find((candidate) => candidate === params.get('category'));
   if (category) query.category = category;
   const q = searchParam(params.get('q'));
   if (q) query.q = q;
-  const ticket = params.get('ticket')?.toLowerCase();
-  if (isCanonicalUuid(ticket)) {
+  if (ticket) {
     query.ticket = ticket;
     query.q = ticket;
   }
@@ -52,7 +58,7 @@ export function parseSupportQuery(params: URLSearchParams): SupportQuery {
 }
 
 /**
- * Write the Support page's query as URL search parameters, leaving out every key at its default. An opened ticket is written as `ticket` alone, since it sets the search itself.
+ * Write the Support page's query as URL search parameters, leaving out every key at its default; the default status is `all` when the query opens a ticket. An opened ticket is written as `ticket` alone, since it sets the search itself.
  *
  * {@link parseSupportQuery} reads the result back to the same query.
  * @param query - The query.
@@ -60,7 +66,7 @@ export function parseSupportQuery(params: URLSearchParams): SupportQuery {
  */
 export function supportQueryParams({ status, category, q, page, ticket }: SupportQuery): URLSearchParams {
   const params = new URLSearchParams();
-  if (status !== DEFAULT_SUPPORT_STATUS) params.set('status', status);
+  if (status !== defaultStatus(ticket)) params.set('status', status);
   if (category) params.set('category', category);
   if (ticket) params.set('ticket', ticket);
   else if (q) params.set('q', q);

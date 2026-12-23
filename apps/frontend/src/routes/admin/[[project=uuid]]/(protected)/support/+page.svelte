@@ -2,11 +2,11 @@
 
 # Admin support queue
 
-The project's support tickets, oldest first, in one table: each ticket's reference, category, time, state and what became of the email to the administrators who asked to be told, with its message, reply address and the details sent with it behind a disclosure.
+The project's support tickets, oldest first, in one table: each ticket's reference, category, time, state and what became of the email to the administrators who asked to be told and the explicit contact, with its message, reply address and the details sent with it behind a disclosure.
 
 - The URL holds the state, the category, the search, the page and an opened ticket, so a view can be reloaded, bookmarked and shared, and every change is a navigation the server load answers. The state shown by default is open.
-- The filters and the search are one GET form, which works without JavaScript; with it, it navigates without reloading and keeps focus where it is. A new search or filter starts at the first page and closes an opened ticket.
-- `?ticket=<id>` opens that ticket's details, moves focus to them and scrolls them into view; the link in a notification email opens it.
+- The filters and the search are one GET form, which works without JavaScript; with it, it navigates without reloading or scrolling, and focus moves to the page's heading, as after every navigation. A new search or filter starts at the first page and closes an opened ticket.
+- `?ticket=<id>` opens that ticket's details, moves focus to them and scrolls them into view; the link in a notification email opens it. The ticket is found whatever its state, unless the address names one.
 - A message is shown as plain text, line breaks kept. A reply address the sender did not confirm by signing in is marked unverified. A purged ticket says that its personal details were erased.
 - A user who may resolve tickets selects rows with their checkboxes, or every row of the page with the header's, and resolves, reopens, marks as spam or deletes them from the bar above the table, with an optional resolution note. With no row selected the bar's buttons stay in the Tab order and are described by the count of selected tickets. Delete asks first. A ticket that changed since the page was loaded is left as it is and named in the report, which the polite status region announces; the queue then reloads.
 - A user who may read the tickets but not resolve them sees no checkbox, no bar and no action.

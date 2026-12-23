@@ -506,13 +506,15 @@ describe('the Support page', () => {
     const target = render({ rows });
     selectAll(target);
     pressBulk(target, 'resolve');
-    const button = byTestId(target, 'admin-support-bulk-resolve');
+    const button = byTestId(target, 'admin-support-bulk-resolve') as HTMLButtonElement;
     const { callback } = await submitOf(target, 'resolve');
     flushSync();
+    // A browser takes focus off a control that becomes disabled; jsdom does not.
+    expect(button.disabled).toBe(false);
     expect(document.activeElement).toBe(button);
     await callback(resolved(rows));
     flushSync();
-    expect(button?.getAttribute('aria-disabled')).toBe('true');
+    expect(button.getAttribute('aria-disabled')).toBe('true');
     expect(document.activeElement).toBe(button);
   });
 
@@ -584,10 +586,14 @@ describe('the Support page', () => {
   it('puts a refused switch back to its stored state', async () => {
     const target = render({ mayOptIn: true, optedIn: true });
     const toggle = byTestId(target, 'admin-support-opt-in') as HTMLInputElement;
+    const form = target.querySelector<HTMLFormElement>('form[action="?/optIn"]');
+    if (!form) throw new Error('No optIn form');
+    form.requestSubmit = vi.fn();
+    toggle.click();
+    await tick();
     const { callback } = await submitOf(target, 'optIn');
-    toggle.checked = false;
-    toggle.dispatchEvent(new Event('change', { bubbles: true }));
     flushSync();
+    expect(toggle.checked).toBe(false);
     await callback({ result: { type: 'failure', status: 500, data: { type: 'error', error: 'x' } } });
     flushSync();
     expect(toggle.checked).toBe(true);
@@ -604,6 +610,8 @@ describe('the Support page', () => {
     await tick();
     const { callback } = await submitOf(target, 'optIn');
     flushSync();
+    // A browser takes focus off a control that becomes disabled; jsdom does not.
+    expect(toggle.disabled).toBe(false);
     expect(document.activeElement).toBe(toggle);
     toggle.click();
     await tick();

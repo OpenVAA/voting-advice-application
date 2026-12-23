@@ -13,6 +13,7 @@ A button that opens a dialog in which an admin copies a Contestant App sign-in l
 
 - `target`: the account (`{ userId }`) or the invitation (`{ invitationId }`) the link is for.
 - `contestantName`: the contestant's name, which the warning names.
+- `noLinkReasonId`: the id of the visible sentence that says why no sign-in link can be made; while it is set, the opening button is disabled and described by it.
 - `data-testid`: the test id of the opening button; the dialog carries it with `-dialog`, its parts with `-show`, `-error` (a refusal), `-value` (the link), `-copy`, `-status` (the copy's outcome) and `-close`.
 
 ### Usage
@@ -34,7 +35,7 @@ A button that opens a dialog in which an admin copies a Contestant App sign-in l
   import type { TranslationKey } from '#types/index.ts';
   import type { CopyLinkDialogProps } from './CopyLinkDialog.type';
 
-  let { target, contestantName, 'data-testid': testId }: CopyLinkDialogProps = $props();
+  let { target, contestantName, noLinkReasonId, 'data-testid': testId }: CopyLinkDialogProps = $props();
 
   const { t } = getAppContext();
 
@@ -102,6 +103,8 @@ A button that opens a dialog in which an admin copies a Contestant App sign-in l
   text={t('adminApp.contestants.actions.copyLink')}
   onclick={() => modalRef?.openModal()}
   type="button"
+  disabled={!!noLinkReasonId}
+  disabledReasonId={noLinkReasonId}
   data-testid={testId} />
 
 <!-- bind: keep — modalRef is a $state single ref; read in event handlers -->

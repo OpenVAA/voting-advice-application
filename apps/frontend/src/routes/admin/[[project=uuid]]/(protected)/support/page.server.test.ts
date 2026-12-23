@@ -111,7 +111,7 @@ describe('the Support load', () => {
   it('searches for the ticket the address opens', async () => {
     mocks.listSupportTickets.mockResolvedValue({ type: 'success', page: PAGE });
     await run(`?ticket=${TICKET}`, true);
-    expect(mocks.listSupportTickets).toHaveBeenCalledWith({ status: 'open', q: TICKET, page: 1, ticket: TICKET });
+    expect(mocks.listSupportTickets).toHaveBeenCalledWith({ status: 'all', q: TICKET, page: 1, ticket: TICKET });
   });
 
   it('never lets an unknown or hostile parameter reach the writer', async () => {
