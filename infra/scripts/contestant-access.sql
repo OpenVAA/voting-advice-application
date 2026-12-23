@@ -37,20 +37,11 @@
 -- A statement that fails is logged with its text. This keeps its bound parameters out of that log entry whatever the server's default is.
 SET log_parameter_max_length_on_error = 0;
 
--- Each value is read into a psql variable of the script's own. `\unset` comes first, so a variable given from outside is never used. A variable the environment does not define becomes the empty value.
-\unset project_id
+-- Each value is read into a psql variable of the script's own. The variable is set to the empty value first, so one given from outside is never used, and `\getenv` leaves it empty when the environment does not define the name.
+\set project_id ''
 \getenv project_id PUBLIC_PROJECT_ID
-\if :{?project_id}
-\else
-  \set project_id ''
-\endif
-
-\unset access_set
+\set access_set ''
 \getenv access_set CONTESTANT_ACCESS_SET
-\if :{?access_set}
-\else
-  \set access_set ''
-\endif
 
 -- Every value travels as a bound parameter, so none is in a statement's text.
 SELECT

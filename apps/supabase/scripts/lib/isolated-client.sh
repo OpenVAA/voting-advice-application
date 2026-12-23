@@ -1,6 +1,6 @@
 # shellcheck shell=bash
 #
-# isolated-client.sh -- Starting and stopping instances of isolated-instance.sh from a check script. Sourced, never run.
+# isolated-client.sh -- Starting and stopping instances of isolated-instance.sh, and copying files into one, from a check script. Sourced, never run.
 #
 # The sourcing script sources lib/cli.sh first, for `fatal`. An instance this file starts is recorded in ISO_OWNED_INSTANCES until it is stopped, so the caller's exit trap stops exactly the instances its run started:
 #
@@ -64,6 +64,17 @@ start_owned_instance() {
   if [ -z "$ISO_DB_CONTAINER" ]; then
     fatal "the harness named no database container for the instance '$1'" 2
   fi
+}
+
+# Copies files into a directory of the database container ISO_DB_CONTAINER names, each under its base name, and makes them readable for psql, which runs as another user than docker cp writes as. The directory is created. A step that fails ends the check with status 2. $1 = directory in the container, the rest = files.
+copy_into_instance() {
+  local directory="$1" path
+  shift
+  docker exec "$ISO_DB_CONTAINER" mkdir -p "$directory" >&2 || fatal "could not create $directory in the database container" 2
+  for path in "$@"; do
+    docker cp "$path" "$ISO_DB_CONTAINER:$directory/$(basename "$path")" >&2 || fatal "could not copy $path into the database container" 2
+  done
+  docker exec -u 0 "$ISO_DB_CONTAINER" chmod -R a+rX "$directory" >&2 || fatal "could not make $directory readable in the database container" 2
 }
 
 # $1 = instance name. Succeeds when no such instance is left, and then no longer counts it as this run's. A start that failed has removed its own instance, and that is not an error here.

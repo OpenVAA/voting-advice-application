@@ -18,11 +18,11 @@
 #   9. The project step with a third project id, BOOTSTRAP_PROJECT_SUBDOMAIN and BOOTSTRAP_PROJECT_LOCALES writes the project with that locale subset, a settings row holding the deployment's registration modes, and the subdomain under the tenant zone as the project's verified primary host. The settings of the first two projects are unchanged. A second run with another label exits 0, warns that the subdomain was not written and leaves every host as it was. The deployment step with that project's label among the reserved ones exits 0 and warns of one host that breaks the stored settings. The project step with the first project's id, which has no host, exits 0 and warns that host mode answers 404 for it; with BOOTSTRAP_PROJECT_DOMAIN set it exits 0 without that warning and public.project_for_host answers the project for that host; a second run changes no row; and a run with the same host for the second project, with a host under the tenant zone or with a malformed host exits 3 and changes no row.
 #  10. The project step with a fourth project id and a reserved label as its subdomain exits 3 and leaves no row that names that id.
 # The first global admin:
-#  11. grant-global-admin.sql, with ADMIN_EMAIL naming a user the check created in another letter case, exits 0, prints the one line `global_admin_grants=1` and leaves that user exactly one grant, `global` and `admin` with no target; a second run exits 0 and adds nothing; a run with an address no user holds, a run with ADMIN_EMAIL not set and a run with an address two users hold in different letter cases each exit 3 and leave public.grants as it was. The first run also writes one `grant.assign` row in public.admin_audit_log with that user as its subject and no actor, project or account, and the four runs after it add none. No output of the five runs holds the address.
+#  11. grant-global-admin.sql, with ADMIN_EMAIL naming a user the check created in another letter case, exits 0, prints the one line `global_admin_grants=1` and leaves that user exactly one grant, `global` and `admin` with no target; a second run exits 0 and adds nothing; a run with an address no user holds, a run with ADMIN_EMAIL not set, a run with an address two users hold in different letter cases and a run with an address that is not confirmed each exit 3 and leave public.grants as it was. The first run also writes one `grant.assign` row in public.admin_audit_log with that user as its subject and no actor, project or account, and the later runs add none. No output of a run holds the address it was given.
 # The first project administrator:
-#  12. grant-project-admin.sql, with ADMIN_EMAIL naming another user the check created and PUBLIC_PROJECT_ID the first project, exits 0, prints the one line `grants_on_project=1` and writes one `grant.assign` row with that project and that user as its subject and no actor or account; a second run exits 0 and adds no row; a run with a project id no project has exits 3 and adds no row. No output of the three runs holds the address.
+#  12. grant-project-admin.sql, with ADMIN_EMAIL naming another user the check created and PUBLIC_PROJECT_ID the first project, exits 0, prints the one line `grants_on_project=1`, leaves that user exactly one grant, `project` and `admin` on that project with no target type, and writes one `grant.assign` row with that project and that user as its subject and no actor or account; a second run exits 0, and a run with a project id no project has and a run with an address that is not confirmed each exit 3; all three leave public.grants as it was, and the second run and the run with the unknown project add no audit row. No output of a run holds the address it was given.
 # A database without the audit writer, last because it drops a function:
-#  13. With private.audit_append dropped, grant-global-admin.sql and grant-project-admin.sql, each for a user of its own, exit 0 and leave the user the grant.
+#  13. With private.audit_append dropped, grant-global-admin.sql and grant-project-admin.sql, each for a user of its own, exit 0, leave the user the grant and warn on standard error that it is not recorded.
 #
 # How it connects. Every PG* variable is unset when the check starts, and every statement runs through `docker exec` in the database container of the instance this check started, so no other database can be reached. Each value the scripts read is made up by the check: fresh project ids, a storage address, and a secret key and an administrator's address generated for the run, neither of which is ever printed. A value is passed to the container by name with `docker exec -e NAME`, never on a command line. The scripts are copied into a directory of the container that the check creates, and each is run by its path there, because the one command includes its steps from the directory it is in.
 #
@@ -131,7 +131,7 @@ main() {
   WORK_DIR="$(mktemp -d "${tmp_base%/}/openvaa-bootstrap-check.XXXXXX")" || fatal "could not create a working directory under $tmp_base" 2
 
   start_owned_instance "$INSTANCE" "$PORT_BASE_BOOTSTRAP" "$MIGRATIONS_DIR"
-  copy_scripts
+  copy_into_instance "$CONTAINER_SCRIPTS_DIR" "$SCRIPTS_DIR/$ONE_COMMAND" "$SCRIPTS_DIR/$DEPLOYMENT_STEP" "$SCRIPTS_DIR/$PROJECT_STEP" "$SCRIPTS_DIR/$GRANT_SCRIPT" "$SCRIPTS_DIR/$PROJECT_GRANT_SCRIPT"
   check_runs
 
   echo "bootstrap_check_seconds=$SECONDS"
@@ -149,16 +149,6 @@ usage() {
 }
 
 # --- the instance ------------------------------------------------------------------
-
-# Copies the one command, its two steps and the two grant scripts into the database container, readable by the role psql runs as there.
-copy_scripts() {
-  local name
-  docker exec "$ISO_DB_CONTAINER" mkdir -p "$CONTAINER_SCRIPTS_DIR" >&2 || fatal "could not create $CONTAINER_SCRIPTS_DIR in the database container" 2
-  for name in "$ONE_COMMAND" "$DEPLOYMENT_STEP" "$PROJECT_STEP" "$GRANT_SCRIPT" "$PROJECT_GRANT_SCRIPT"; do
-    docker cp "$SCRIPTS_DIR/$name" "$ISO_DB_CONTAINER:$CONTAINER_SCRIPTS_DIR/$name" >&2 || fatal "could not copy $SCRIPTS_DIR/$name into the database container" 2
-  done
-  docker exec -u 0 "$ISO_DB_CONTAINER" chmod -R a+rX "$CONTAINER_SCRIPTS_DIR" >&2 || fatal "could not make $CONTAINER_SCRIPTS_DIR readable in the database container" 2
-}
 
 on_exit() {
   local status=$?
@@ -291,6 +281,8 @@ value_of() {
 check_runs() {
   local project_id second_project_id third_project_id fourth_project_id secret_digest first_url second_url counts_before
   local admin_email admin_id run project_admin_email project_admin_id global_user_id project_user_id
+  local unconfirmed_email unconfirmed_error="the address of the user ADMIN_EMAIL names is not confirmed"
+  local unaudited_warning="private.audit_append does not exist yet, so a new grant is not recorded in public.admin_audit_log"
   local kept_host_warning="the subdomain of BOOTSTRAP_PROJECT_SUBDOMAIN was not written"
   local breaking_hosts_warning="break the stored tenant zone or reserved labels and must be replaced: 1"
   local unserved_warning="host mode answers 404 for this project"
@@ -507,7 +499,7 @@ check_runs() {
 
   # 11. The first global admin. The address is generated for this run and never printed.
   admin_email="bootstrap-check-$(od -An -N8 -tx1 /dev/urandom | tr -d ' \n')@example.org"
-  value_of "INSERT INTO auth.users (id, instance_id, email, encrypted_password, aud, role, email_confirmed_at, raw_user_meta_data, raw_app_meta_data, created_at, updated_at) VALUES (gen_random_uuid(), '00000000-0000-0000-0000-000000000000', '$admin_email', '', 'authenticated', 'authenticated', now(), '{}'::jsonb, '{}'::jsonb, now(), now()) RETURNING id;"
+  new_user "$admin_email"
   admin_id="$VALUE"
   ADMIN_EMAIL="$(printf '%s' "$admin_email" | tr '[:lower:]' '[:upper:]')"
   export ADMIN_EMAIL
@@ -534,17 +526,26 @@ check_runs() {
   expect 11 grant_without_address_exit "$RUN_EXIT" 3
   snapshot "$WORK_DIR/grants-no-address.rows" public.grants
   expect 11 grant_without_address_rows_unchanged "$(same_file "$WORK_DIR/grants-before.rows" "$WORK_DIR/grants-no-address.rows")" true
-  value_of "INSERT INTO auth.users (id, instance_id, email, encrypted_password, aud, role, email_confirmed_at, raw_user_meta_data, raw_app_meta_data, created_at, updated_at) VALUES (gen_random_uuid(), '00000000-0000-0000-0000-000000000000', upper('$admin_email'), '', 'authenticated', 'authenticated', now(), '{}'::jsonb, '{}'::jsonb, now(), now()) RETURNING 1;"
+  new_user "$(printf '%s' "$admin_email" | tr '[:lower:]' '[:upper:]')"
   export ADMIN_EMAIL="$admin_email"
   run_bootstrap grant-two-users "$GRANT_SCRIPT"
   expect 11 grant_two_users_exit "$RUN_EXIT" 3
   snapshot "$WORK_DIR/grants-two-users.rows" public.grants
   expect 11 grant_two_users_rows_unchanged "$(same_file "$WORK_DIR/grants-before.rows" "$WORK_DIR/grants-two-users.rows")" true
+  unconfirmed_email="bootstrap-check-$(od -An -N8 -tx1 /dev/urandom | tr -d ' \n')@example.org"
+  new_user "$unconfirmed_email" NULL
+  export ADMIN_EMAIL="$unconfirmed_email"
+  run_bootstrap grant-unconfirmed "$GRANT_SCRIPT"
+  expect 11 grant_unconfirmed_exit "$RUN_EXIT" 3
+  expect 11 grant_unconfirmed_named "$(run_warned grant-unconfirmed "$unconfirmed_error")" true
+  snapshot "$WORK_DIR/grants-unconfirmed.rows" public.grants
+  expect 11 grant_unconfirmed_rows_unchanged "$(same_file "$WORK_DIR/grants-before.rows" "$WORK_DIR/grants-unconfirmed.rows")" true
   value_of "$global_audit_sql"
   expect 11 grant_audit_rows_after_later_runs "$VALUE" "rows=1 actor_null=t project_null=t account_null=t"
   for run in grant grant-again grant-unknown grant-no-address grant-two-users; do
     expect 11 "address_printed_by_${run//-/_}" "$(run_printed "$run" "$admin_email")" false
   done
+  expect 11 address_printed_by_grant_unconfirmed "$(run_printed grant-unconfirmed "$unconfirmed_email")" false
 
   # 12. A project's administrator. Another address, generated for this run and never printed.
   project_admin_email="bootstrap-check-$(od -An -N8 -tx1 /dev/urandom | tr -d ' \n')@example.org"
@@ -556,20 +557,35 @@ check_runs() {
   run_bootstrap project-grant "$PROJECT_GRANT_SCRIPT"
   expect 12 project_grant_exit "$RUN_EXIT" 0
   expect 12 project_grant_output "$(cat "$WORK_DIR/project-grant.out")" "grants_on_project=1"
+  value_of "SELECT format('project_admin=%s all=%s', count(*) FILTER (WHERE scope = 'project' AND role = 'admin' AND target_type IS NULL AND target_id = '$project_id'), count(*)) FROM public.grants WHERE user_id = '$project_admin_id';"
+  expect 12 project_grant_rows "$VALUE" "project_admin=1 all=1"
+  snapshot "$WORK_DIR/project-grants-before.rows" public.grants
   value_of "$project_audit_sql"
   expect 12 project_grant_audit_rows "$VALUE" "rows=1 project=$project_id actor_null=t account_null=t"
   run_bootstrap project-grant-again "$PROJECT_GRANT_SCRIPT"
   expect 12 project_grant_second_run_exit "$RUN_EXIT" 0
+  snapshot "$WORK_DIR/project-grants-again.rows" public.grants
+  expect 12 project_grant_second_run_rows_unchanged "$(same_file "$WORK_DIR/project-grants-before.rows" "$WORK_DIR/project-grants-again.rows")" true
   value_of "$project_audit_sql"
   expect 12 project_grant_audit_rows_after_second_run "$VALUE" "rows=1 project=$project_id actor_null=t account_null=t"
   export PUBLIC_PROJECT_ID="$fourth_project_id"
   run_bootstrap project-grant-unknown "$PROJECT_GRANT_SCRIPT"
   expect 12 project_grant_unknown_project_exit "$RUN_EXIT" 3
+  snapshot "$WORK_DIR/project-grants-unknown.rows" public.grants
+  expect 12 project_grant_unknown_project_rows_unchanged "$(same_file "$WORK_DIR/project-grants-before.rows" "$WORK_DIR/project-grants-unknown.rows")" true
   value_of "SELECT count(*) FROM public.admin_audit_log WHERE action = 'grant.assign' AND subject_user_id = '$project_admin_id';"
   expect 12 project_grant_audit_rows_after_unknown_project "$VALUE" 1
+  export ADMIN_EMAIL="$unconfirmed_email"
+  export PUBLIC_PROJECT_ID="$project_id"
+  run_bootstrap project-grant-unconfirmed "$PROJECT_GRANT_SCRIPT"
+  expect 12 project_grant_unconfirmed_exit "$RUN_EXIT" 3
+  expect 12 project_grant_unconfirmed_named "$(run_warned project-grant-unconfirmed "$unconfirmed_error")" true
+  snapshot "$WORK_DIR/project-grants-unconfirmed.rows" public.grants
+  expect 12 project_grant_unconfirmed_rows_unchanged "$(same_file "$WORK_DIR/project-grants-before.rows" "$WORK_DIR/project-grants-unconfirmed.rows")" true
   for run in project-grant project-grant-again project-grant-unknown; do
     expect 12 "address_printed_by_${run//-/_}" "$(run_printed "$run" "$project_admin_email")" false
   done
+  expect 12 address_printed_by_project_grant_unconfirmed "$(run_printed project-grant-unconfirmed "$unconfirmed_email")" false
 
   # 13. Without the audit writer, both scripts still grant. The triggers and claim_invitations call the writer by name when they run, so nothing depends on it in the catalogue.
   value_of 'DROP FUNCTION private.audit_append(uuid, uuid, uuid, text, text[], jsonb, uuid); SELECT 1;'
@@ -579,6 +595,7 @@ check_runs() {
   global_user_id="$VALUE"
   run_bootstrap grant-without-writer "$GRANT_SCRIPT"
   expect 13 grant_without_writer_exit "$RUN_EXIT" 0
+  expect 13 grant_without_writer_warned "$(run_warned grant-without-writer "$unaudited_warning")" true
   value_of "SELECT count(*) FROM public.grants WHERE user_id = '$global_user_id' AND scope = 'global' AND role = 'admin';"
   expect 13 grant_without_writer_rows "$VALUE" 1
   ADMIN_EMAIL="bootstrap-check-$(od -An -N8 -tx1 /dev/urandom | tr -d ' \n')@example.org"
@@ -587,14 +604,15 @@ check_runs() {
   project_user_id="$VALUE"
   run_bootstrap project-grant-without-writer "$PROJECT_GRANT_SCRIPT"
   expect 13 project_grant_without_writer_exit "$RUN_EXIT" 0
+  expect 13 project_grant_without_writer_warned "$(run_warned project-grant-without-writer "$unaudited_warning")" true
   value_of "SELECT count(*) FROM public.grants WHERE user_id = '$project_user_id' AND scope = 'project' AND target_id = '$project_id' AND role = 'admin';"
   expect 13 project_grant_without_writer_rows "$VALUE" 1
   unset ADMIN_EMAIL PUBLIC_PROJECT_ID
 }
 
-# Creates a confirmed user with the address and sets VALUE to its id. $1 = the address.
+# Creates a user with the address and sets VALUE to its id. $1 = the address, $2 = the SQL value of email_confirmed_at (default: now(), a confirmed address).
 new_user() {
-  value_of "INSERT INTO auth.users (id, instance_id, email, encrypted_password, aud, role, email_confirmed_at, raw_user_meta_data, raw_app_meta_data, created_at, updated_at) VALUES (gen_random_uuid(), '00000000-0000-0000-0000-000000000000', '$1', '', 'authenticated', 'authenticated', now(), '{}'::jsonb, '{}'::jsonb, now(), now()) RETURNING id;"
+  value_of "INSERT INTO auth.users (id, instance_id, email, encrypted_password, aud, role, email_confirmed_at, raw_user_meta_data, raw_app_meta_data, created_at, updated_at) VALUES (gen_random_uuid(), '00000000-0000-0000-0000-000000000000', '$1', '', 'authenticated', 'authenticated', ${2:-now()}, '{}'::jsonb, '{}'::jsonb, now(), now()) RETURNING id;"
 }
 
 # Prints the hex SHA-256 digest of standard input.

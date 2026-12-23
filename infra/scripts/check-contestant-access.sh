@@ -16,7 +16,7 @@
 #   9. A second `underMaintenance=true` right after the first prints `changed=no` and leaves the row byte-identical with the same `updated_at`.
 #  10. With `"closed"` planted at `access.contestantEditing` and `false` at `access.underMaintenance`, the read form prints `contestant_editing="closed" source=invalid`, and `underMaintenance=true`, which writes before the database's readers refuse the row, exits 3, says why on standard error in a message that begins `contestant-access:` and leaves the row byte-identical with the same `updated_at`. The row is then restored.
 #
-# How it connects. Every PG* variable is unset when the check starts, and every statement runs through `docker exec` in the database container of the instance this check started, so no other database can be reached. Each value a script reads is passed to the container by name with `docker exec -e NAME`, never on a command line, and each script is read from standard input.
+# How it connects. Every PG* variable is unset when the check starts, and every statement runs through `docker exec` in the database container of the instance this check started, so no other database can be reached. Each value a script reads is passed to the container by name with `docker exec -e NAME`, never on a command line, contestant-access.sql is read from standard input, and the bootstrap scripts are copied into the container and run there.
 #
 # Usage:
 #   ```sh
@@ -188,16 +188,6 @@ row_state() {
   STATE="$VALUE"
 }
 
-# Copies bootstrap.sql and its steps into the database container and makes them readable for psql, which runs as another user than docker cp writes as.
-copy_bootstrap() {
-  local path
-  docker exec "$ISO_DB_CONTAINER" mkdir -p "$CONTAINER_SCRIPTS_DIR" >&2 || fatal "could not create $CONTAINER_SCRIPTS_DIR in the database container" 2
-  for path in "$SEED_SCRIPT" "${SEED_STEPS[@]/#/$(dirname "$SEED_SCRIPT")/}"; do
-    docker cp "$path" "$ISO_DB_CONTAINER:$CONTAINER_SCRIPTS_DIR/$(basename "$path")" >&2 || fatal "could not copy $path into the database container" 2
-  done
-  docker exec -u 0 "$ISO_DB_CONTAINER" chmod -R a+rX "$CONTAINER_SCRIPTS_DIR" >&2 || fatal "could not make $CONTAINER_SCRIPTS_DIR readable in the database container" 2
-}
-
 # Runs bootstrap.sql in the instance with the variables it requires. Sets RUN_EXIT.
 run_bootstrap() {
   RUN_EXIT=0
@@ -251,7 +241,7 @@ check_runs() {
   PROJECT_ID="$VALUE"
 
   # 1. The production-shaped row.
-  copy_bootstrap
+  copy_into_instance "$CONTAINER_SCRIPTS_DIR" "$SEED_SCRIPT" "${SEED_STEPS[@]/#/$(dirname "$SEED_SCRIPT")/}"
   run_bootstrap
   expect 1 bootstrap_exit "$RUN_EXIT" 0
   value_of "SELECT settings ? 'access' FROM public.app_settings WHERE project_id = '$PROJECT_ID';"

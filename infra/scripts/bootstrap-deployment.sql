@@ -43,64 +43,25 @@
 -- A statement that fails is logged with its text. This keeps its bound parameters out of that log entry whatever the server's default is.
 SET log_parameter_max_length_on_error = 0;
 
--- Each value is read into a psql variable of the script's own. `\unset` comes first, so a variable given from outside is never used. A variable the environment does not define becomes the empty value, which the test below treats as not set.
+-- Each value is read into a psql variable of the script's own. The variable is set to the empty value first, so one given from outside is never used, and `\getenv` leaves it empty when the environment does not define the name. The test below treats an empty value as not set.
 \unset missing
 
-\unset storage_url
+\set storage_url ''
 \getenv storage_url BOOTSTRAP_STORAGE_URL
-\if :{?storage_url}
-\else
-  \set storage_url ''
-\endif
-
-\unset secret_key
+\set secret_key ''
 \getenv secret_key SUPABASE_SECRET_KEY
-\if :{?secret_key}
-\else
-  \set secret_key ''
-\endif
-
-\unset behind_cloudflare
+\set behind_cloudflare ''
 \getenv behind_cloudflare BOOTSTRAP_BEHIND_CLOUDFLARE
-\if :{?behind_cloudflare}
-\else
-  \set behind_cloudflare ''
-\endif
-
-\unset account_name
+\set account_name ''
 \getenv account_name BOOTSTRAP_ACCOUNT_NAME
-\if :{?account_name}
-\else
-  \set account_name ''
-\endif
-
-\unset access_caller_max
+\set access_caller_max ''
 \getenv access_caller_max BOOTSTRAP_ACCESS_CALLER_MAX
-\if :{?access_caller_max}
-\else
-  \set access_caller_max ''
-\endif
-
-\unset candidate_registration_modes
+\set candidate_registration_modes ''
 \getenv candidate_registration_modes BOOTSTRAP_CANDIDATE_REGISTRATION_MODES
-\if :{?candidate_registration_modes}
-\else
-  \set candidate_registration_modes ''
-\endif
-
-\unset tenant_zone
+\set tenant_zone ''
 \getenv tenant_zone BOOTSTRAP_TENANT_ZONE
-\if :{?tenant_zone}
-\else
-  \set tenant_zone ''
-\endif
-
-\unset reserved_subdomains
+\set reserved_subdomains ''
 \getenv reserved_subdomains BOOTSTRAP_RESERVED_SUBDOMAINS
-\if :{?reserved_subdomains}
-\else
-  \set reserved_subdomains ''
-\endif
 
 -- Statements that write nothing to the database: they say which required values are not set or malformed, which optional settings were given, and give the account name its default. The key is tested by itself, as a bound parameter, so that it is in no statement's text.
 SELECT

@@ -2,7 +2,7 @@
 --
 -- Gives one existing user the global `admin` grant: authority over every account and project of the deployment. It is the grant public.create_project and public.set_project_status ask for when the caller holds no grant on the account, and the one the writes of public.project_domains ask for at global scope. A deployment that serves one project does not need it.
 --
--- A new grant is recorded in the same transaction by one `grant.assign` row of public.admin_audit_log, with the user as its subject and no actor, project or account; a run that adds no grant records nothing. A database without private.audit_append, the audit writer, gets the grant alone.
+-- A new grant is recorded in the same transaction by one `grant.assign` row of public.admin_audit_log, with the user as its subject and no actor, project or account; a run that adds no grant records nothing. A database without private.audit_append, the audit writer, gets the grant alone, with a warning.
 --
 -- The user is created first, in the dashboard, with the address confirmed at creation. Never by an invitation mail: the send-email hook takes the auth service's own mail and sends none. This script is the only way the first global admin is made, because no invitation can promise a global or an account grant.
 --
@@ -20,9 +20,9 @@
 --     ADMIN_EMAIL:  The user's address. It is compared with each user's address case-insensitively, and exactly one user must match.
 --
 -- Exit status, which is psql's own:
---   0:  the user holds the grant. A second run adds nothing.
+--   0:  the user holds the grant. A second run adds nothing. On a database without private.audit_append, a warning on standard error says that a new grant is not recorded in public.admin_audit_log.
 --   2:  the connection was refused or lost
---   3:  ADMIN_EMAIL is not set, named on standard error, or no user or more than one user has the address. Nothing has been written.
+--   3:  ADMIN_EMAIL is not set, named on standard error; no user or more than one user has the address; or the user's address is not confirmed. Nothing has been written.
 --
 -- Output: one line, `global_admin_grants=<n>`, the number of global `admin` grants the user holds, which is 1. The address is never printed: it travels as a bound parameter and is in no statement's text, and no error names it. A server that is set to log the parameters of statements that succeed, or of slow ones, logs it all the same; those settings are the server's and this script cannot change them.
 \set ON_ERROR_STOP on
@@ -31,15 +31,11 @@
 -- A statement that fails is logged with its text. This keeps its bound parameters out of that log entry whatever the server's default is.
 SET log_parameter_max_length_on_error = 0;
 
--- The value is read into a psql variable of the script's own. `\unset` comes first, so a variable given from outside is never used. A variable the environment does not define becomes the empty value, which the test below treats as not set.
+-- The value is read into a psql variable of the script's own. The variable is set to the empty value first, so one given from outside is never used, and `\getenv` leaves it empty when the environment does not define the name. The test below treats an empty value as not set.
 \unset missing
 
-\unset admin_email
+\set admin_email ''
 \getenv admin_email ADMIN_EMAIL
-\if :{?admin_email}
-\else
-  \set admin_email ''
-\endif
 
 -- The address is tested by itself, as a bound parameter, so that it is in no statement's text.
 SELECT btrim(coalesce($1, '')) = '' AS admin_email_missing \bind :admin_email \gset
@@ -59,7 +55,8 @@ SELECT to_regprocedure('private.audit_append(uuid,uuid,uuid,text,text[],jsonb,uu
 BEGIN;
 
 -- The user's id. From the insert below to the commit, the grant's foreign key keeps the user row from being deleted.
-SELECT count(*) = 0 AS no_user, count(*) > 1 AS many_users, min(id::text) AS user_id
+SELECT count(*) = 0 AS no_user, count(*) > 1 AS many_users, min(id::text) AS user_id,
+  coalesce(bool_or(email_confirmed_at IS NULL), false) AS unconfirmed
 FROM auth.users
 WHERE lower(email) = lower($1) \bind :admin_email \gset
 
@@ -68,6 +65,9 @@ WHERE lower(email) = lower($1) \bind :admin_email \gset
 \endif
 \if :many_users
   DO $$ BEGIN RAISE EXCEPTION 'grant-global-admin: more than one user has the address ADMIN_EMAIL names, and nothing was written'; END $$;
+\endif
+\if :unconfirmed
+  DO $$ BEGIN RAISE EXCEPTION 'grant-global-admin: the address of the user ADMIN_EMAIL names is not confirmed, and nothing was written'; END $$;
 \endif
 
 -- Arbitrated on grants_user_scope_target_role_key, so a second run inserts nothing. The named constraint is load-bearing: both target columns are NULL on a global grant, and only this NULLS NOT DISTINCT constraint treats two such rows as equal.
@@ -84,6 +84,7 @@ WHERE lower(email) = lower($1) \bind :admin_email \gset
   FROM inserted;
   \o
 \else
+  \warn 'grant-global-admin: private.audit_append does not exist yet, so a new grant is not recorded in public.admin_audit_log'
   INSERT INTO public.grants (user_id, scope, target_type, target_id, role)
   VALUES (:'user_id'::uuid, 'global', NULL, NULL, 'admin')
   ON CONFLICT ON CONSTRAINT grants_user_scope_target_role_key DO NOTHING;

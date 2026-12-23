@@ -38,51 +38,21 @@
 -- A statement that fails is logged with its text. This keeps its bound parameters out of that log entry whatever the server's default is.
 SET log_parameter_max_length_on_error = 0;
 
--- Each value is read into a psql variable of the script's own. `\unset` comes first, so a variable given from outside is never used. A variable the environment does not define becomes the empty value, which the test below treats as not set.
+-- Each value is read into a psql variable of the script's own. The variable is set to the empty value first, so one given from outside is never used, and `\getenv` leaves it empty when the environment does not define the name. The test below treats an empty value as not set.
 \unset missing
 
-\unset project_id
+\set project_id ''
 \getenv project_id PUBLIC_PROJECT_ID
-\if :{?project_id}
-\else
-  \set project_id ''
-\endif
-
-\unset project_name
+\set project_name ''
 \getenv project_name BOOTSTRAP_PROJECT_NAME
-\if :{?project_name}
-\else
-  \set project_name ''
-\endif
-
-\unset default_locale
+\set default_locale ''
 \getenv default_locale BOOTSTRAP_DEFAULT_LOCALE
-\if :{?default_locale}
-\else
-  \set default_locale ''
-\endif
-
-\unset open_for_voters
+\set open_for_voters ''
 \getenv open_for_voters BOOTSTRAP_OPEN_FOR_VOTERS
-\if :{?open_for_voters}
-\else
-  \set open_for_voters ''
-\endif
-
-\unset project_locales
+\set project_locales ''
 \getenv project_locales BOOTSTRAP_PROJECT_LOCALES
-\if :{?project_locales}
-\else
-  \set project_locales ''
-\endif
-
-\unset project_subdomain
+\set project_subdomain ''
 \getenv project_subdomain BOOTSTRAP_PROJECT_SUBDOMAIN
-\if :{?project_subdomain}
-\else
-  \set project_subdomain ''
-\endif
-
 \set project_domain ''
 \getenv project_domain BOOTSTRAP_PROJECT_DOMAIN
 
