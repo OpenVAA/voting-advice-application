@@ -69,7 +69,7 @@ message's `{placeholder}` set or HTML tag set differs from the frontend message'
 
 A key beginning `ext.` overrides nothing: it opens a downstream namespace, whose messages are the
 deployment's own. Its rules are on the
-[downstream contract page](<../../docs/src/routes/(content)/developers-guide/configuration/downstream-contract/+page.md>).
+[downstream contract page](<../../../apps/docs/src/routes/(content)/developers-guide/configuration/downstream-contract/+page.md>).
 
 The same generated project carries an instance's default locale as its `baseLocale` when that
 default is not `en`. The base locale is the messages' fallback and the locale outside a request;
