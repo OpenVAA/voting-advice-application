@@ -4,6 +4,7 @@
   "bank-auth": 14,
   "cold-entry-dataroot": 5,
   "cold-entry-dataroot-contestant": 1,
+  "contestant-entity-selection": 50,
   "contestant-identity-provider": 34,
   "contestant-identity-provider-matrix": 14,
   "data-setup-identity-provider": 1,

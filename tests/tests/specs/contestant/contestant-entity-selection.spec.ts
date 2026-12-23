@@ -9,7 +9,7 @@
  *   3. Switching — the menu's switch item returns to the selection; the organization's home names it; the second candidate's pages show the second candidate's answer; Switch profile on the home returns to the selection too.
  *   4. The prompt — switching from the editor with an unsaved edit, a selection outside its limits, raises the page's one native confirm; Cancel keeps the page and the edit, and the page's own Cancel drops it unstored.
  *   5. Refusals — a URL naming an entity the user does not edit, or the user's own entity under the other type, lands on the selection with nothing added to it.
- *   6. The header's Log out — a signed-in user has it and signs out with it at once where no entity is loaded, and while a slow sign-out runs there it is disabled and shows a spinner; a Back pressed while a sign-out there runs and then fails is followed as a Back, and Forward returns to the page; the signed-out header has none; on an entity's page it opens the modal, which a navigation closes before its count can sign the user out; Back from a question with an unsaved answer, agreed at the native question, shows the list with the modal closed, and the count ends nothing; on the profile, on a question and on the nomination details with something unsaved it opens the modal, which says the changes will be lost, and no native question is raised in the whole test: Continue, and on the profile a close the platform makes, leave the session, the page and the edit as they were and stop the count, while the modal's Log out and the end of its count end signed out, with the draft gone; with tasks left the modal says both what is unsaved and what is left, with nothing to count it says the first alone, and with nothing unsaved its count ends the session too; the end of a count leaves a login screen that says why; over an unsaved edit the browser names the dialog by the sentence saying it will be lost, and computes a description for it from what else it says and the count's full length, which holds while the visible number runs; a sign-out that fails, from the modal's Log out or at its count's end, shows a message named apart from Log out, with one Close, and leaves the page and the edit as they were, and pressing again ends signed out, also after a failure whose answer has cleared the cookies; after such a failure a link that reaches the gate ends on the login screen with no message, and after a failure with the session alive the message stays across links until a later press ends signed out; with a live session Back to the entry screens ends on the home with the message still there, writes no history and goes on out of the app past them; after a failure that cleared the cookies Back to the sign-in screen shows no message and signing in again shows none; after Back to the login screen with a live session a sign-out that fails says so; a contestant who is no administrator, on a link into the Admin App, lands on the Contestant App's home still signed in, with the draft kept and no native question; and with the session ended elsewhere and no signal to the tab, a link to a page whose load makes a request reaches the login screen; and a sign-out in another tab sends a tab holding an unsaved answer at once to a login screen that says why, with its draft gone; and a count left in a tab that closes ends the session at the browser's next request, on a login screen that says why, with no draft left, and a count whose timer did not run signs out when the tab is shown again; Continue, the modal's Log out, the count's own sign-out and a failed sign-out at its end each leave no deadline, and a reload of the tab during the count removes it and keeps the session; once such a count has signed out a tab that was already open, a sign-in in that tab, with no new document, keeps its session, and no draft and no deadline are left; a Log out in another tab, made at once after the count's tab has closed, withdraws that count, so a sign-in after it keeps its session once the deadline would have passed; once the session has ended with no Log out after the count's tab has closed, a sign-in withdraws that count and keeps its session once the deadline would have passed; a sign-out the server makes with no signal to any tab, after the count's tab has closed, removes that count at once; with the page's clock five minutes behind the server's, a request made while the modal counts keeps the session; and a page opened in another tab during the count leaves it, so that tab meets the sign-out at its next request once the count's tab has closed.
+ *   6. The header's Log out — a signed-in user has it and signs out with it at once where no entity is loaded, and while a slow sign-out runs there it is disabled and shows a spinner; a Back pressed while a sign-out there runs and then fails is followed as a Back, and Forward returns to the page; the signed-out header has none; on an entity's page it opens the modal, which a navigation closes before its count can sign the user out; Back from a question with an unsaved answer, agreed at the native question, shows the list with the modal closed, and the count ends nothing; on the profile, on a question and on the nomination details with something unsaved it opens the modal, which says the changes will be lost, and no native question is raised in the whole test: Continue, and on the profile a close the platform makes, leave the session, the page and the edit as they were and stop the count, while the modal's Log out and the end of its count end signed out, with the draft gone; with tasks left the modal says both what is unsaved and what is left, with nothing to count it says the first alone, and with nothing unsaved its count ends the session too; the end of a count leaves a login screen that says why; over an unsaved edit the browser names the dialog by the sentence saying it will be lost, and computes a description for it from what else it says and the count's full length, which holds while the visible number runs; a sign-out that fails, from the modal's Log out or at its count's end, shows a message named apart from Log out, with one Close, and leaves the page and the edit as they were, and pressing again ends signed out, also after a failure whose answer has cleared the cookies; after such a failure a link that reaches the gate ends on the login screen with no message, and after a failure with the session alive the message stays across links until a later press ends signed out; with a live session Back to the entry screens ends on the home with the message still there, writes no history and goes on out of the app past them; after a failure that cleared the cookies Back to the sign-in screen shows no message and signing in again shows none; after Back to the login screen with a live session a sign-out that fails says so; a contestant who is no administrator, on a link into the Admin App, lands on the Contestant App's home still signed in, with the draft kept and no native question; and with the session ended elsewhere and no signal to the tab, a link to a page whose load makes a request reaches the login screen; and a sign-out in another tab sends a tab holding an unsaved answer at once to a login screen that says why, with its draft gone; and a count left in a tab that closes ends the session at the browser's next request, on a login screen that says why, with no draft left, and a count whose timer did not run signs out when the tab is shown again; Continue, the modal's Log out, the count's own sign-out and a failed sign-out at its end each leave no deadline, and a reload of the tab during the count removes it and keeps the session; once such a count has signed out a tab that was already open, a sign-in in that tab, with no new document, keeps its session, and no draft and no deadline are left; a Log out in another tab, made at once after the count's tab has closed, withdraws that count, so a sign-in after it keeps its session once the deadline would have passed; once the session has ended with no Log out after the count's tab has closed, a sign-in withdraws that count and keeps its session once the deadline would have passed; a sign-out the server makes with no signal to any tab, after the count's tab has closed, removes that count at once; with the page's clock five minutes behind the server's, a request made while the modal counts keeps the session; a link or a Back made while the login page is still on its way after the count's end does not take the reason from the login screen; and a page opened in another tab during the count leaves it, so that tab meets the sign-out at its next request once the count's tab has closed.
  *   7. A closed entry — on the home, in both colour schemes, a closed entry's lock has the colour of its label and an open row's icon does not.
  *   8. One entity — a user who edits a single entity is redirected from the root to its home, which offers no Switch profile, and has no switch item.
  *   9. Nothing to edit — a user whose only grant is removed sees the view with their email and logs out from it without a confirmation modal.
@@ -51,6 +51,24 @@ const SEEDED_ANSWER_A = '3';
 const SEEDED_ANSWER_B = '5';
 const SEEDED_CHOICE_INDEX_A = 2;
 const SEEDED_CHOICE_INDEX_B = 4;
+
+/** The navigations a user can make while the application is on its way to the login page, by name. */
+const OVERTAKING_NAVIGATIONS: ReadonlyArray<
+  [
+    name: string,
+    navigate: (fixtures: {
+      contestantEntityPages: ReturnType<typeof createContestantEntityPages>;
+      headerLogout: ReturnType<typeof createHeaderLogout>;
+    }) => Promise<void>
+  ]
+> = [
+  [
+    'a link',
+    ({ contestantEntityPages }) =>
+      contestantEntityPages.followLinkInsideTheApp(buildRoute({ route: 'ContestantAppSettings', locale: 'en' }))
+  ],
+  ['Back', ({ headerLogout }) => headerLogout.goBackFromThePage()]
+];
 
 /** The answer the spec stores for the first candidate: the question's first choice. */
 const SAVED_CHOICE_INDEX = 0;
@@ -2007,6 +2025,40 @@ test.describe('contestant entity selection', () => {
         });
       }
     );
+
+    for (const [overtaking, overtake] of OVERTAKING_NAVIGATIONS) {
+      test(
+        `the header's Log out with tasks left: ${overtaking} while the login page is still on its way after the count's end does not take the reason from the login screen`,
+        { tag: '@entity-selection' },
+        async ({ contestantEntityPages, contestantLoginPage, headerLogout, selectionEntities }) => {
+          const { organization } = selectionEntities;
+
+          await test.step('a user with tasks left signs in, opens the profile, and the count of its Log out ends', async () => {
+            await contestantLoginPage.goToPage();
+            await contestantLoginPage.login(TEST_LOGOUT_ENTITY_EMAIL, TEST_PASSWORD);
+            await contestantEntityPages.expectOnHome(organization);
+            await headerLogout.installClock();
+            await contestantEntityPages.clickHomeProfileEntry();
+            await contestantEntityPages.expectOnProfile(organization);
+            await headerLogout.holdLoginPageData();
+            await headerLogout.pressExpectingDialog();
+            await headerLogout.advancePastModalCount();
+            await headerLogout.expectLoginPageDataHeld();
+          });
+
+          await test.step(`${overtaking} overtakes the move to the login page, and the server answers it with the login page`, async () => {
+            await overtake({ contestantEntityPages, headerLogout });
+            await contestantLoginPage.expectEntryShown();
+          });
+
+          await test.step('once the move goes on, the login screen says why the session ended', async () => {
+            await headerLogout.releaseLoginPageData();
+            await contestantLoginPage.expectNotice('loggedOutAutomatically');
+            await contestantLoginPage.expectOnEntry();
+          });
+        }
+      );
+    }
 
     test(
       "a contestant who is no administrator, on a link into the Admin App, lands on the Contestant App's home still signed in, with the draft kept",

@@ -45,6 +45,9 @@
  *  - holdSignOut()   — from now on the sign-out request is kept from the server until releaseSignOut().
  *  - releaseSignOut() — let the held sign-out request reach the server, and the sign-out request works as before.
  *  - releaseSignOutAsFailure() — answer the held sign-out request with a failure that never reaches the server, so the cookies stay, and the sign-out request works as before.
+ *  - holdLoginPageData()    — from now on, keep the application's read of the Contestant App's login page with a reason in its address from the server.
+ *  - expectLoginPageDataHeld() — wait until that read has been made.
+ *  - releaseLoginPageData() — let that read reach the server.
  *  - expectInProgress() — the header's Log out shows that a sign-out is under way: disabled, holding the loading indicator and named by the loading text.
  *  - expectFailureMessage() — the message that a sign-out could not be confirmed is shown.
  *  - expectNoFailureMessage() — that message is not shown.
@@ -116,7 +119,7 @@ const SEEDED_DRAFT_KEY = `${DRAFT_KEY_STEM}seeded-user-candidate-seeded-entity`;
  * Create the fixture for the header's Log out.
  *
  * @param page - The page the fixture drives.
- * @returns The fixture's steps: `expectShown`, `expectAbsent`, `press`, `installClock`, `installClockBehindTheServer`, `holdClockStill`, `pressExpectingDialog`, `goBack`, `goBackAndSettle`, `goBackFromThePage`, `historyLength`, `expectLeftTheApp`, `expectDialogClosed`, `expectDialogOpen`, `advancePastModalCount`, `moveWallClockPastTheCount`, `showTabAgain`, `reloadTab`, `stay`, `closeAsThePlatformDoes`, `logOutInModal`, `pressModalClose`, `expectModalCloseUnavailable`, `pressEscape`, `expectModalSaysUnsavedAlone`, `expectModalSaysUnsavedAndWhatIsLeft`, `expectModalNamesUnsavedAndDescribesCount`, `expectModalDescribesCount`, `expectModalDescriptionHoldsWhileCounting`, `expectNoSignOutRequest`, `expectSignOutRequested`, `expectStillSignedIn`, `expectSignedOut`, `endSessionWithNoSignal`, `dropSessionCookies`, `failSignOut`, `failSignOutAfterClearingCookies`, `restoreSignOut`, `holdSignOut`, `releaseSignOut`, `releaseSignOutAsFailure`, `expectInProgress`, `expectFailureMessage`, `expectNoFailureMessage`, `expectFailureMessagePressable`, `expectFailureMessageNamedOnce`, `closeFailureMessage`, `expectFailureMessageInsideThePhoneViewport`, `seedContestantDraft`, `expectNoContestantDraft`, `expectLogoutDeadlineSet`, `passLogoutDeadline`, `dropLogoutDeadline` and `expectNoLogoutDeadline`.
+ * @returns The fixture's steps: `expectShown`, `expectAbsent`, `press`, `installClock`, `installClockBehindTheServer`, `holdClockStill`, `pressExpectingDialog`, `goBack`, `goBackAndSettle`, `goBackFromThePage`, `historyLength`, `expectLeftTheApp`, `expectDialogClosed`, `expectDialogOpen`, `advancePastModalCount`, `moveWallClockPastTheCount`, `showTabAgain`, `reloadTab`, `stay`, `closeAsThePlatformDoes`, `logOutInModal`, `pressModalClose`, `expectModalCloseUnavailable`, `pressEscape`, `expectModalSaysUnsavedAlone`, `expectModalSaysUnsavedAndWhatIsLeft`, `expectModalNamesUnsavedAndDescribesCount`, `expectModalDescribesCount`, `expectModalDescriptionHoldsWhileCounting`, `expectNoSignOutRequest`, `expectSignOutRequested`, `expectStillSignedIn`, `expectSignedOut`, `endSessionWithNoSignal`, `dropSessionCookies`, `failSignOut`, `failSignOutAfterClearingCookies`, `restoreSignOut`, `holdSignOut`, `releaseSignOut`, `releaseSignOutAsFailure`, `holdLoginPageData`, `expectLoginPageDataHeld`, `releaseLoginPageData`, `expectInProgress`, `expectFailureMessage`, `expectNoFailureMessage`, `expectFailureMessagePressable`, `expectFailureMessageNamedOnce`, `closeFailureMessage`, `expectFailureMessageInsideThePhoneViewport`, `seedContestantDraft`, `expectNoContestantDraft`, `expectLogoutDeadlineSet`, `passLogoutDeadline`, `dropLogoutDeadline` and `expectNoLogoutDeadline`.
  */
 export function createHeaderLogout(page: Page) {
   const button = page.getByTestId(testIds.shared.header.logout);
@@ -157,6 +160,9 @@ export function createHeaderLogout(page: Page) {
   /** The sign-out request {@link holdSignOut} keeps: the release that ends it, by letting it reach the server or by answering it with a failure, and its arrival and the end of its handling. */
   let heldSignOut:
     { release: (outcome: HeldSignOutOutcome) => void; arrived: Promise<void>; passedOn: Promise<void> } | undefined;
+
+  /** The read of the login page's data {@link holdLoginPageData} keeps: whether it has arrived, and the release that lets it reach the server. */
+  let heldLoginPageData: { arrived: Promise<void>; release: () => void } | undefined;
 
   page.on('request', (request) => {
     if (request.method() === 'POST' && new URL(request.url()).pathname === ROUTE.AuthLogout) signOutRequests += 1;
@@ -541,6 +547,43 @@ export function createHeaderLogout(page: Page) {
       await held.passedOn;
       heldSignOut = undefined;
       endSignOutRoutes();
+    },
+
+    /**
+     * From now on keep the application's read of the Contestant App's login page with a reason in its address from the server until {@link releaseLoginPageData}, as a slow connection does, so the page being left stays while the application is on its way to the login page. A read of the login page with no reason in its address goes through.
+     */
+    async holdLoginPageData(): Promise<void> {
+      const loginData = `${buildRoute({ route: 'ContestantAppLogin', locale: 'en' })}/__data.json`;
+      let release!: () => void;
+      let markArrived!: () => void;
+      const released = new Promise<void>((resolve) => (release = resolve));
+      const arrived = new Promise<void>((resolve) => (markArrived = resolve));
+      heldLoginPageData = { arrived, release };
+      await routeUntilEnded(
+        page,
+        (url) => url.pathname === loginData && url.searchParams.has('errorMessage'),
+        async (route) => {
+          markArrived();
+          await released;
+          await route.continue();
+        }
+      );
+    },
+
+    /**
+     * Wait until the read {@link holdLoginPageData} keeps has been made.
+     */
+    async expectLoginPageDataHeld(): Promise<void> {
+      expect(heldLoginPageData, 'holdLoginPageData() was not called').toBeDefined();
+      await heldLoginPageData!.arrived;
+    },
+
+    /**
+     * End what {@link holdLoginPageData} started: let the read reach the server, and later ones too.
+     */
+    async releaseLoginPageData(): Promise<void> {
+      expect(heldLoginPageData, 'holdLoginPageData() was not called').toBeDefined();
+      heldLoginPageData!.release();
     },
 
     /**
