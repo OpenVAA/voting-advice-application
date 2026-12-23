@@ -1223,6 +1223,8 @@ cleanup() {
   set +e
   # From here on the marker decides, not the signal: a beat that lands during teardown must not cut the teardown short.
   trap '' USR1
+  # Interrupts are ignored through the whole teardown, by this shell and by the commands it starts, so that a second Ctrl-C cannot leave the stack without its edge runtime or with the host mode's hosts and helpers.
+  trap '' INT TERM
   # The heartbeat first. SIGTERM makes it take one last measurement, so a suspend it has not reported yet still leaves its marker before the status is settled below.
   if [ -n "$HEARTBEAT_PID" ]; then
     kill -TERM "$HEARTBEAT_PID" 2> /dev/null
@@ -1267,8 +1269,7 @@ cleanup() {
   fi
   if [ -n "$DEV_PID" ]; then
     # Kill the whole process group -- `yarn _dev:concurrent` fans out into concurrently + watch:shared + vite, and killing only the parent orphans the listener.
-    kill -TERM -"$DEV_PID" 2>/dev/null || kill -TERM "$DEV_PID" 2>/dev/null
-    wait "$DEV_PID" 2>/dev/null
+    stop_group "$DEV_PID"
   fi
   # Belt and braces: kill whatever still holds the port -- but ONLY processes in OUR OWN process group. The unscoped form `kill -9 $holders` would SIGKILL an operator's own `yarn dev`, or any unrelated process that happens to hold this port, on a run this wrapper did not start it for. `set -m` above puts the spawned job in its own group whose pgid equals $DEV_PID, so pgid membership is exactly "we spawned it".
   local holders pid pgid foreign
@@ -1295,8 +1296,7 @@ cleanup() {
   if [ -n "$holders" ]; then
     echo "e2e-run.sh: WARNING -- port $FRONTEND_PORT still has a listener after teardown: $holders" >&2
   fi
-  # The identity provider's servers, then the checkout's stack. Interrupts are ignored from here, by this shell and by the commands it starts, so that a second Ctrl-C cannot leave the stack without its edge runtime.
-  trap '' INT TERM
+  # The identity provider's servers, then the checkout's stack.
   if [ -n "$IDP_FN_PID" ]; then
     stop_group "$IDP_FN_PID"
     IDP_FN_PID=""

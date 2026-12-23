@@ -10,15 +10,18 @@ key set in every locale.
 
 ## Which locales exist, and which are offered
 
-Two different lists, and confusing them is the usual mistake:
+Three different lists, and confusing them is the usual mistake:
 
 - **`../project.inlang/settings.json` → `locales`** decides which catalogues are compiled. That is the
   authority for what must exist in this directory. Currently seven: `en` (the base locale), `fi`, `sv`,
   `da`, `et`, `fr`, `lb`.
-- **`packages/app-shared/src/settings/staticSettings.ts` → `supportedLocales`** decides which locales a
-  _deployment_ offers its users. It is a subset, and it is meant to be edited per instance.
+- **`packages/app-shared/src/settings/staticSettings.ts` → `supportedLocales`** is the pool every
+  project's locales are drawn from. It is a subset of the compiled locales, and it is meant to be
+  edited per instance.
+- **`projects.locales`** in the database decides which locales of the pool a _project_ offers its
+  users; `NULL` offers the whole pool.
 
-A locale directory must be complete even if no current deployment offers it.
+A locale directory must be complete even if no project offers it.
 
 ## The rules a translator has to keep
 

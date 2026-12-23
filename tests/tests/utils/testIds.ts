@@ -354,7 +354,7 @@ export const testIds = {
       // The link to the registration page with the provider's option open, rendered while that mode is listed, and the way back to the login screen.
       tryAgain: 'identity-provider-error-try-again',
       return: 'identity-provider-error-return',
-      // The sentence of the classes trying again may cure, whose own words are the link to support.
+      // The sentence of the classes trying again may cure, whose own words open the support form.
       support: 'contestant-identity-provider-error-support'
     },
     identityProviderGate: {
@@ -721,7 +721,7 @@ export const testIds = {
         panel: 'email-sent-panel',
         // The screen's first sentence, which says that the email was sent.
         intro: 'email-sent-intro',
-        // The sentence whose own words are the link to support.
+        // The sentence whose own words open the support form.
         support: 'email-sent-support',
         // The address the request was made for, where one was typed: the bold text inside the first sentence.
         address: 'email-sent-address',

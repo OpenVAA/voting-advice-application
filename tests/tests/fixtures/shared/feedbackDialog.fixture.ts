@@ -21,12 +21,12 @@
  *  - NO `expect.soft`, NO `try/catch` wrapping `expect(...)`, NO `.catch(() => null)` on assertion-bearing locator interactions.
  *  - All locators are testid-anchored (locale-resilient).
  *
- * Surface bound to:
- *  - apps/frontend/src/lib/dynamic-components/feedback/Feedback.svelte:158 (`data-testid="feedback-form"`)
- *  - Feedback.svelte:184 (`data-testid="feedback-rating-{value}"`)
- *  - Feedback.svelte:197 (`data-testid="feedback-description"`)
- *  - Feedback.svelte:235 (`data-testid="feedback-submit"` + `data-status={status}` attribute).
- *  - Feedback.svelte:247 (`data-testid="feedback-cancel"`).
+ * Surface bound to, all in apps/frontend/src/lib/dynamic-components/feedback/Feedback.svelte:
+ *  - `data-testid="feedback-form"`
+ *  - `data-testid="feedback-rating-{value}"`
+ *  - `data-testid="feedback-description"`
+ *  - `data-testid="feedback-submit"`, with its `data-status={status}` attribute
+ *  - `data-testid="feedback-cancel"`
  */
 
 import { expect } from '@playwright/test';
@@ -37,7 +37,7 @@ import type { Locator, Page } from '@playwright/test';
  * Give every `POST /rest/v1/feedback` from this page its OWN feedback rate-limit bucket by injecting a unique `cf-connecting-ip` header per request.
  *
  * ## Why
- * The DB feedback insert is gated by a per-client rate-limit trigger — 5 inserts per 5-minute window — keyed on `cf-connecting-ip` when `private.deployment_settings.behind_cloudflare` is true, otherwise on the last `x-forwarded-for` hop, which the gateway appends from the connection's peer. Locally every browser request reaches the gateway from the same peer address, so without this fixture EVERY feedback-submitting spec (voter-journey ×2, voter-journey-mobile ×1) and every retry POSTs into one shared bucket, the budget is exhausted, and a genuine submit is rejected 400 `P0001 "Rate limit exceeded"`. The app's catch-less `submit().then()` then leaves the button stuck in `'sending'` until its 5s error-timeout, past the test's `expectSuccess` window → a flake.
+ * The DB feedback insert is gated by a per-client rate-limit trigger — 5 inserts per 5-minute window — keyed on `cf-connecting-ip` when `private.deployment_settings.behind_cloudflare` is true, otherwise on the last `x-forwarded-for` hop, which the gateway appends from the connection's peer. Locally every browser request reaches the gateway from the same peer address, so without this fixture EVERY feedback-submitting spec (voter-journey ×2, voter-journey-mobile ×1) and every retry POSTs into one shared bucket, the budget is exhausted, and a genuine submit is rejected 400 `P0001 "Rate limit exceeded"`. The form then shows its error state, and the test's `expectSuccess` fails.
  *
  * The local gateway forwards a client-sent `cf-connecting-ip` unchanged and PostgREST passes it into `current_setting('request.headers')`. The header selects the bucket locally only because `apps/supabase/supabase/seed.sql` sets `private.deployment_settings.behind_cloudflare` to true; without that the rate limit ignores the header. With it, a unique value per request lands each genuine submission in its own bucket — exactly how distinct real users behave — while the real rate-limit logic still runs (nothing is masked or disabled).
  *

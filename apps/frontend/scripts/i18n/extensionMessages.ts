@@ -7,9 +7,6 @@ import { MESSAGE_NAMESPACE_PREFIX } from '../../extensionContract.js';
  * The downstream message namespaces a deployment's message files open, whose keys begin `ext.`: their grouping, the check that the locales agree, and the catalogue files written for them. Only node built-ins and relative imports are used, because `paraglide.options.ts` reaches this module through Vite's config loader and `tsx`.
  */
 
-/** The bare namespace prefix, `ext`, which no message may be. */
-const BARE_EXTENSION_PREFIX = MESSAGE_NAMESPACE_PREFIX.slice(0, -1);
-
 /**
  * Whether a translation key belongs to the downstream messages, by its prefix.
  * @param key - A full translation key.
@@ -18,6 +15,9 @@ const BARE_EXTENSION_PREFIX = MESSAGE_NAMESPACE_PREFIX.slice(0, -1);
 export function isExtensionKey(key: string): boolean {
   return key === BARE_EXTENSION_PREFIX || key.startsWith(MESSAGE_NAMESPACE_PREFIX);
 }
+
+/** The bare namespace prefix, `ext`, which no message may be. */
+const BARE_EXTENSION_PREFIX = MESSAGE_NAMESPACE_PREFIX.slice(0, -1);
 
 /**
  * Groups one file's downstream messages by namespace, refusing a key that names no message below a namespace, a key of the frontend catalogue, a key given twice and a key that is also a prefix of another.

@@ -14,8 +14,8 @@ vi.mock('#lib/utils/publicEnv.ts', () => ({
   }
 }));
 
-/** The project the adapter under test is configured for, and therefore the one its insert must carry. It is the same value the `#lib/utils/publicEnv.ts` mock above supplies; it is repeated rather than read from it because `vi.mock` is hoisted above every declaration. */
-const PROJECT_ID = '00000000-0000-0000-0000-000000000001';
+/** The project the writer under test is built for: calls about the writer's own project must carry it, and calls that act on something else they are given must not. */
+const PROJECT_ID = TEST_PROJECT_ID;
 
 /**
  * Creates a mock Supabase client whose `rpc` a test configures, and whose tables settle a delete with their response in `_mockResponses`. Every chain handed out is kept in `_chains`, so a test can assert what was called on it.

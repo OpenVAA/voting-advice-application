@@ -35,8 +35,8 @@ vi.mock('#lib/utils/publicEnv.ts', () => ({
   }
 }));
 
-/** The project the adapter under test is configured for, and therefore the one its insert must carry. It is the same value the `#lib/utils/publicEnv.ts` mock above supplies; it is repeated rather than read from it because `vi.mock` is hoisted above every declaration. */
-const PROJECT_ID = '00000000-0000-0000-0000-000000000001';
+/** The project the writer under test is built for, and therefore the one its project-scoped calls must carry. */
+const PROJECT_ID = TEST_PROJECT_ID;
 
 /**
  * Creates a mock Supabase client with chainable PostgREST query patterns and Edge Function invocation support.

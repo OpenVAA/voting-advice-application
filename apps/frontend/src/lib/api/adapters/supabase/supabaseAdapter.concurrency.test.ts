@@ -90,19 +90,23 @@ type TaggedClient = {
   tables: Array<string>;
   /** The arguments of every `eq()` made on a table this client served, in order. */
   filters: Array<[column: string, value: unknown]>;
+  /** The name and arguments of every `rpc()` made on this client, in order. */
+  rpcs: Array<[name: string, args: unknown]>;
   from: (table: string) => unknown;
+  rpc: (name: string, args: unknown) => Promise<{ data: null; error: null }>;
 };
 
 /**
  * Build a fake Supabase client that reports its own identity through the data it returns.
  *
- * It needs only the chain `.from().select().eq().maybeSingle()`, which is what `_getAppSettings` issues through the adapter's project-scoped table access, and `.single()` for the direct client read below. The tag rides on `survey.linkTemplate` because `StoredSettingsSchema` is strict and would refuse a bare `tag` key; see the file docstring.
+ * It needs the chain `.from().select().eq().maybeSingle()`, which is what `_getAppSettings` issues through the adapter's project-scoped table access, and `.single()` for the direct client read below. Its `rpc` answers nothing, which `_getAppSettings` reads as no applied editing lock. The tag rides on `survey.linkTemplate` because `StoredSettingsSchema` is strict and would refuse a bare `tag` key; see the file docstring.
  * @param tag - The logical request's identity.
  * @returns The tagged fake.
  */
 function taggedClient(tag: string): TaggedClient {
   const tables: Array<string> = [];
   const filters: TaggedClient['filters'] = [];
+  const rpcs: TaggedClient['rpcs'] = [];
   const chain = {
     select: vi.fn().mockReturnThis(),
     limit: vi.fn().mockReturnThis(),
@@ -117,9 +121,14 @@ function taggedClient(tag: string): TaggedClient {
     tag,
     tables,
     filters,
+    rpcs,
     from: vi.fn((table: string) => {
       tables.push(table);
       return chain;
+    }),
+    rpc: vi.fn((name: string, args: unknown) => {
+      rpcs.push([name, args]);
+      return Promise.resolve({ data: null, error: null });
     })
   };
 }
@@ -289,6 +298,8 @@ describe('supabase adapter concurrency — criteria C1 and C2, D11', () => {
 
       expect(run.clientA.filters).toEqual([['project_id', PROJECT_A]]);
       expect(run.clientB.filters).toEqual([['project_id', PROJECT_B]]);
+      expect(run.clientA.rpcs).toEqual([['effective_contestant_editing', { p_project_id: PROJECT_A }]]);
+      expect(run.clientB.rpcs).toEqual([['effective_contestant_editing', { p_project_id: PROJECT_B }]]);
     });
   });
 

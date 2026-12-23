@@ -87,7 +87,7 @@ function buildSettingsBaseSchema(invalidTolerant: 'absent' | 'fails') {
    * - `enabled` switches the project's analytics off entirely when `false`; absent, it is on.
    * - `consentMode` and `visitIdMode` are the project's choice of the two modes; absent, the deployment's environment value applies.
    *
-   * The analytics provider is server configuration and has no member here, so a stored row that names one fails this strict object at the path `analytics`. A refused member drops the whole `analytics` root under the provider's partial-preserve parse while its sibling settings survive, so the deployment's modes and the shipped tracking switch apply; a stored `enabled` that is not `true` still keeps the project's analytics off.
+   * The analytics provider is server configuration and has no member here, so a stored row that names one fails this strict object at the path `analytics`. A refused member drops the whole `analytics` root under the provider's partial-preserve parse while its sibling settings survive, so the deployment's modes and the shipped tracking switch apply; a stored `enabled` that is neither `true` nor `null` still keeps the project's analytics off.
    */
   analytics: z
     .strictObject({

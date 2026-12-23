@@ -352,7 +352,7 @@ export dialogs' `postAction` + `deserialize` pattern.
 A downstream adds Admin pages, navigation entries and a project selection as files under its overlay
 (`instance/admin/`), never by editing upstream. <!-- skill-link-allow: instance/admin/ --> The contract is
 `apps/docs/src/routes/(content)/developers-guide/configuration/downstream-contract/+page.md`; the
-fixture that uses every seam is `tests/downstream-fixture/instance/`. Three upstream places render them:
+fixture that uses every file seam is `tests/downstream-fixture/instance/`. Three upstream places render them:
 
 - **`AdminNav`** (`apps/frontend/src/lib/dynamic-components/navigation/admin/AdminNav.svelte`) draws the
   downstream entries and the `ProjectSelection` slot from `virtual:openvaa/admin-extension-nav` — the

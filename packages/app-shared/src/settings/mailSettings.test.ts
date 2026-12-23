@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import { isMailSenderName, MailSenderNameSchema } from './mailSettings';
 
-/** The display-name vectors; the SQL readers' pgTAP uses the same list. */
+/** The display-name vectors. `95-per-project-settings.test.sql` checks the same names in Postgres, and `mailSenderNameRule.test.ts` of the Edge Functions holds the three copies of the rule equal. */
 const ACCEPTED = ['Vaalikone 2027', 'Äänestäjä – VAA', 'a', 'a'.repeat(64), 'Vaali\u00a0kone', '\u200b'];
 const REFUSED = [
   '',

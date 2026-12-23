@@ -51,7 +51,7 @@ const PROJECT = {
 type ProjectKey = keyof typeof PROJECT;
 
 /** The verified primary hosts of A and B. */
-const HOST = { a: 'e2e-270-a.localhost', b: 'e2e-270-b.localhost' } as const;
+const HOST = { a: 'edge-host-mode-a.localhost', b: 'edge-host-mode-b.localhost' } as const;
 
 /** The port the run's links carry. */
 const PORT = '5173';

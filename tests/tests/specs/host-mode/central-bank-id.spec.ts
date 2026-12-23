@@ -71,7 +71,7 @@ const TENANT_CALLBACK_PATH = '/api/oidc/callback';
 const THIRD_PROJECT_ID = '00000000-0000-0000-0000-000000272c07';
 
 /** The label of the third project's subdomain host under the run's `tenant_zone`. */
-const THIRD_PROJECT_LABEL = 'e2e-272-third';
+const THIRD_PROJECT_LABEL = 'central-bank-id-third';
 
 /** The path of the mock issuer's authorization endpoint, which answers with a redirect to the registered callback. */
 const MOCK_AUTHORIZE_PATH = '/oauth2/authorize';

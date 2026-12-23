@@ -554,11 +554,15 @@ jobs:
       # The frontend's workspace dependencies are built first because the tests import them as built
       # packages, and `svelte-kit sync` writes the `$app/tsconfig` the frontend's tsconfig extends,
       # without which Vite cannot start.
+      # One command per file: vitest fails only when none of its filters matches a file, so a renamed
+      # file would drop out of a shared command unseen.
       - name: "Run the frontend data writer, admin writer and host lookup integration tests"
         run: |
           yarn build --filter=@openvaa/frontend^...
           yarn workspace @openvaa/frontend svelte-kit sync
-          yarn workspace @openvaa/frontend vitest run supabaseDataWriter.integration supabaseAdminWriter.integration projectForHost.integration
+          yarn workspace @openvaa/frontend vitest run supabaseDataWriter.integration
+          yarn workspace @openvaa/frontend vitest run supabaseAdminWriter.integration
+          yarn workspace @openvaa/frontend vitest run projectForHost.integration
 
       - name: "Stop Supabase"
         if: always()
@@ -734,9 +738,8 @@ jobs:
         if: ${{ !cancelled() }}
         run: FRONTEND_PORT=5173 PLAYWRIGHT_FRONTEND_HOST_MODE=1 PLAYWRIGHT_EDGE_HOST_MODE=1 tests/scripts/e2e-run.sh --run-dir tests/e2e-runs/ci-admin-across-hosts --no-db-reset --no-watch --project admin-across-hosts
 
-      # The spec's support windows need no clearing here: the stack is fresh. `--no-restore` on the last
-      # run only: the job's last step stops the stack, and a wrapper run refuses a stack left without its
-      # edge runtime.
+      # `--no-restore` on the last run only: the job's last step stops the stack, and a wrapper run refuses
+      # a stack left without its edge runtime.
       - name: "Run the two-project isolation E2E tests"
         if: ${{ !cancelled() }}
         run: FRONTEND_PORT=5173 PLAYWRIGHT_FRONTEND_HOST_MODE=1 PLAYWRIGHT_EDGE_HOST_MODE=1 tests/scripts/e2e-run.sh --run-dir tests/e2e-runs/ci-two-project-isolation --no-db-reset --no-watch --project two-project-isolation --no-restore

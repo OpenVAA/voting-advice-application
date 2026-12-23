@@ -1,6 +1,6 @@
 ---
 name: database
-description: 'Domain expert for the OpenVAA Supabase backend: 30-table PostgreSQL schema with JSONB localization, 116 RLS policies over a single grant model (four scopes, two role levels, a 23-member permission enum and one user_can predicate), JWT claims via Access Token Hook, invitations that promise a grant ahead of time, nominations held to their election's nomination shape, written by an entity's editor through one function or stated by an admin's invitation, 5 Edge Functions, bulk import/delete RPCs with external_id-based idempotent upsert, a pgTAP estate of 110 files planning 5181 assertions, storage bucket configuration, and a frozen baseline migration, after which a schema change is an appended numbered migration listed in a manifest. Activate when working in apps/supabase/ or packages/supabase-types/, writing migrations, RLS policies, database functions, pgTAP tests, or understanding the Supabase auth and service layer.'
+description: 'Domain expert for the OpenVAA Supabase backend: 30-table PostgreSQL schema with JSONB localization, 116 RLS policies over a single grant model (four scopes, two role levels, a 23-member permission enum and one user_can predicate), JWT claims via Access Token Hook, invitations that promise a grant ahead of time, nominations held to their election's nomination shape, written by an entity's editor through one function or stated by an admin's invitation, 5 Edge Functions, bulk import/delete RPCs with external_id-based idempotent upsert, a pgTAP estate of 110 files planning 5185 assertions, storage bucket configuration, and a frozen baseline migration, after which a schema change is an appended numbered migration listed in a manifest. Activate when working in apps/supabase/ or packages/supabase-types/, writing migrations, RLS policies, database functions, pgTAP tests, or understanding the Supabase auth and service layer.'
 targets:
   - apps/supabase/
   - packages/supabase-types/
@@ -34,8 +34,8 @@ each. A count is a snapshot: re-run its command before relying on it.
   its project allows for that type (RLS and Auth Patterns § 10)
 - 5 Edge Functions: `account-access`, `contestant-admin`, `identity-callback`, `send-email`, `support-notify`
 - Bulk import/delete RPCs with external_id-based idempotent upsert
-- 110 pgTAP files: 109 declare plans summing to 5181, and `00-helpers.test.sql` runs its 9 smoke tests
-  under `no_plan()` (103,579 lines in all; a run on a freshly reset database reads `Files=110, Tests=5190`)
+- 110 pgTAP files: 109 declare plans summing to 5185, and `00-helpers.test.sql` runs its 9 smoke tests
+  under `no_plan()` (103,622 lines in all; a run on a freshly reset database reads `Files=110, Tests=5194`)
 - Schema files: `apps/supabase/supabase/schema/` (43 SQL files, `000-enums.sql` through
   `900-test-helpers.sql`, numbered by **concern**: `0xx` types and functions, `1xx` content tables,
   `200` indexes, `3xx` auth, RLS and the audit triggers, `400` storage, `5xx` RPCs, `900` test helpers)
@@ -514,9 +514,11 @@ Full inventory: `.claude/skills/database/rls-policy-map.md`, derived from the ap
      `46-nomination-write-helpers.test.sql` pins all four.
    - `get_public_app_settings(project_id)` (`106-app-settings.sql`) is the one of them **no policy
      reaches**. The frontend adapter calls it when the caller can read no `app_settings` row of a
-     project that is closed for voters, which is the normal state while contestants register. It
-     answers one `jsonb` object holding exactly `access.contestantApp`, `access.contestantEditing`,
-     `contestantApp.servedEntityTypes` and `analytics.trackEvents`, each as stored when its shape is one
+     project that is closed for voters, which is the normal state while contestants register, and the
+     analytics relay reads the analytics values through it for every project, open or closed. It
+     answers one `jsonb` object holding exactly seven values, `access.contestantApp`,
+     `access.contestantEditing`, `contestantApp.servedEntityTypes`, `analytics.trackEvents`,
+     `analytics.enabled`, `analytics.consentMode` and `analytics.visitIdMode`, each as stored when its shape is one
      the frontend's parse accepts and otherwise the string `"invalid"`, and the same all-null object for a
      project with no row, a project that declares nothing and an id that names no project.
      `anon_select_app_settings` is not widened by it. A later anon-readable value of `settings` is
@@ -1584,8 +1586,9 @@ p_template_subject)` is SECURITY DEFINER (reads auth.users). For each user: look
      plain environment read and never through `requireEnv`: unset, empty or malformed is the
      default mask (`apps/supabase/supabase/functions/_shared/identityMask.ts`); `support-notify`
      requires `FUNCTIONS_SECRET_KEY_NAME` but no publishable key name
-     (it adds no `requireEnv` name of its own). The other four functions also require
-     `FUNCTIONS_PUBLISHABLE_KEY_NAME` and `FUNCTIONS_SECRET_KEY_NAME`, read through `requireEnv` in
+     (it adds no `requireEnv` name of its own). `identity-callback` likewise requires
+     `FUNCTIONS_SECRET_KEY_NAME` alone; `account-access`, `send-email` and `contestant-admin` require
+     both it and `FUNCTIONS_PUBLISHABLE_KEY_NAME`. Both are read through `requireEnv` in
      `apps/supabase/supabase/functions/_shared/apiKeys.ts`: each names the entry of the platform's `SUPABASE_PUBLISHABLE_KEYS` /
      `SUPABASE_SECRET_KEYS` dictionary to use, with the legacy `SUPABASE_ANON_KEY` /
      `SUPABASE_SERVICE_ROLE_KEY` read only when the dictionary holds no key at all; a dictionary that
@@ -1606,13 +1609,15 @@ p_template_subject)` is SECURITY DEFINER (reads auth.users). For each user: look
      source), `placeholderEmail.ts` (`placeholderEmailFor`, `isPlaceholderEmail`; the frontend's
      `identityProviderAccount.ts` keeps its own copy of the placeholder domain, and
      `_shared/placeholderEmail.test.ts` holds the two equal), `guards.ts` (`isUuid`, `isPlainObject`,
-     the request-parsing helpers `MALFORMED`, `optional` and `isAbsent`, and `normalizedEmail` with
-     `EMAIL_MAX_LENGTH`), `callerAuthority.ts` (§ 1), `constantTimeEqual.ts`, `actionLink.ts`
-     (`actionLinkToken`), `failureDetail.ts` (what a log line may say about a failure), `identityMask.ts`
+     the request-parsing helpers `MALFORMED`, `optional` and `isAbsent`, `normalizedEmail` with
+     `EMAIL_MAX_LENGTH`, `isBareAddress`, `parseBareOrigin` and `bearerToken`), `callerAuthority.ts` (§ 1), `constantTimeEqual.ts`, `actionLink.ts`
+     (`actionLinkToken`), `failureDetail.ts` (`makeLog`, `bindLog`, `say`, `describeFailure` and
+     `sendLogged`: the JSON log lines and what one may say about a failure), `identityMask.ts`
      (`resolveIdentityMask`), `mailTemplates.ts` (every mail the functions write themselves but the support
      request notice, which is in `apps/supabase/supabase/functions/support-notify/ticketNotice.ts`),
-     `mailSettings.ts` (`fetchMailSettings`, the one read of a project's mail settings),
-     `mailTransport.ts` (`smtpTransportConfig`, `configuredSender`, `mailIdentity`), `mailer.ts`
+     `mailSettings.ts` (`fetchMailSettings`, the one read of a project's mail settings, and
+     `mailSettingsOrEmpty`, its fallback to the empty settings),
+     `mailTransport.ts` (`smtpTransportConfig`, `configuredSender`, `mailIdentity`, `composeMessage`), `mailer.ts`
      (`sendMail(mail, sender)`, the sender of the rendered mails: `sender` is a `MailSender`, the
      project's mail settings or the empty settings for a mail of the deployment, whose optional
      `replyTo` replaces the contact and `MAIL_REPLY_TO`; and `smtpEnv`, the one reader of the `SMTP_*` variables; no test of its own, since it imports
@@ -1656,7 +1661,7 @@ p_template_subject)` is SECURITY DEFINER (reads auth.users). For each user: look
    applies the test-only fixture `../fixtures/invitation-link-witness.psql` outside a transaction (so
    every later file finds `private.invitation_link_witness` and its two functions; the file is listed
    in `.prettierignore` because it holds a psql `\ir`), and the other **109** declare plans summing to
-   **5181**, `00z` included (measured 2026-12-23). A run reports 5190: those plus the 9 `no_plan()` assertions of `00-helpers`. Run with
+   **5185**, `00z` included (measured 2026-12-23). A run reports 5194: those plus the 9 `no_plan()` assertions of `00-helpers`. Run with
    `supabase db reset` to reload helpers, then `supabase test db`. The largest file is
    `23-nominations-write.test.sql`, `plan (141)`; `07-rpc-security.test.sql` is `plan (62)`.
    - `39c-invitations-service-helpers.test.sql` counts only the `private.invitation_link_witness`
@@ -2150,8 +2155,8 @@ projects without a primary host that `contestant-admin` serves, `ticketNotice.ts
 | Statement | Value | Command |
 |---|---|---|
 | pgTAP files | 110, 109 of them with a plan (`00-helpers` has none) | `git ls-files 'apps/supabase/supabase/tests/database/*.test.sql' \| wc -l`; `git grep -L -E "^  plan \(" -- 'apps/supabase/supabase/tests/database/*.test.sql'` |
-| planned pgTAP assertions | 5181 | `git grep -h -E "^  plan \(" -- 'apps/supabase/supabase/tests/database/*.test.sql'`, summed |
-| pgTAP run | `Files=110, Tests=5190`, PASS: the 5181 planned and the 9 of `00-helpers` | the closing line of the last full run on this tree, made before this entry |
+| planned pgTAP assertions | 5185 | `git grep -h -E "^  plan \(" -- 'apps/supabase/supabase/tests/database/*.test.sql'`, summed |
+| pgTAP run | `Files=110, Tests=5194`, PASS: the 5185 planned and the 9 of `00-helpers` | the closing line of the last full run on this tree, made before this entry |
 | lines of the pgTAP files | 103,579 | `git ls-files 'apps/supabase/supabase/tests/database/*.test.sql' \| xargs cat \| wc -l` |
 
 No other count was re-measured.

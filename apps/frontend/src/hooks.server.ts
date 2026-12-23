@@ -36,7 +36,7 @@ import { building, dev } from '$app/env';
 import type { Handle, HandleServerError, ServerInit } from '@sveltejs/kit/hooks';
 import type { LocaleRouting } from '#lib/i18n/routing.ts';
 
-// Configure the shared logger for the SSR module graph, once at server start and before any handler runs. `hooks.client.ts` makes the same call for the browser module graph, so both run at the same level.
+// Configure the shared logger for the SSR module graph, once at server start and before any handler runs. `hooks.client.ts` configures the browser module graph at the same level, without a sink.
 // Resolve, configure, then emit, in that order: the logger drops records while its threshold is still `'silent'`, so a problem reported before `configureLogger` would be lost.
 // The sink writes each record as one JSON line naming the project of the request being served, warnings and errors to the error stream.
 const { level: logLevel, problem: logLevelProblem } = resolveLogLevel(

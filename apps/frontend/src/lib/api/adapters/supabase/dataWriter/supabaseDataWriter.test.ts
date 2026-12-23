@@ -19,8 +19,8 @@ vi.mock('#lib/utils/publicEnv.ts', () => ({
   }
 }));
 
-/** The project the adapter under test is configured for, and therefore the one every scoped query and every Storage path must name. It is the same value the `#lib/utils/publicEnv.ts` mock above supplies; it is repeated rather than read from it because `vi.mock` is hoisted above every declaration. */
-const PROJECT_ID = '00000000-0000-0000-0000-000000000001';
+/** The project the writer under test is built for, and therefore the one every scoped query and every Storage path must name. */
+const PROJECT_ID = TEST_PROJECT_ID;
 
 /** The version of the entity row a write is built on, as the backend gives it: a string that is passed on exactly and never parsed. */
 const VERSION = '2026-11-30 10:00:00.123456+00';

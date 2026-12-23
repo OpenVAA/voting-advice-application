@@ -169,7 +169,8 @@ user agent to that host on every page load, before any consent is asked. Prefer 
   PostgREST `max_rows` by a unit test and by the hosted-settings parity guard.
 - **Dynamic settings.** These are the database's `app_settings`, edited in the Admin App, not files.
 - **The texts of the mails the Edge Functions send.** They live in
-  `apps/supabase/supabase/functions/_shared/mailTemplates.ts` and are deployed with the
+  `apps/supabase/supabase/functions/_shared/mailTemplates.ts`, the support request notice's in
+  `apps/supabase/supabase/functions/support-notify/ticketNotice.ts`, and are deployed with the
   functions, not with the frontend. The recovery mail names the login pages'
   `common.account.forgotPassword` label as the frontend catalogue spells it, so overriding that key, in
   `instance/messages/<locale>.json` or in the backend's `translationOverrides`, makes the mail name a

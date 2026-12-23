@@ -5,7 +5,7 @@ import { COOKIE } from '#lib/cookies/index.ts';
 import { buildRoute } from '#lib/routes/index.ts';
 import type { RequestEvent } from '@sveltejs/kit';
 
-// The server loads the Admin App and the Contestant App share, each re-exported by both apps' route files. Tested in `accountLoads.test.ts`.
+// The server loads the Admin App and the Contestant App share, each used by both apps' route files. Tested in `accountLoads.test.ts`.
 
 /**
  * Build the load of an app's password-reset page, which decides on the server whether the page is shown: to a signed-in user, whoever they are and however they arrived, and to nobody else.
@@ -53,7 +53,7 @@ export function signedOutReasonLoad({ cookies }: Pick<RequestEvent, 'cookies'>):
 /**
  * # An app's outermost server load — the request's session, as a PROJECTION
  *
- * Provides the app's `page.data.session` to `authContext`'s `isAuthenticated` derived flag and to `getUserData`'s ancestor pre-check, both of which need EXISTENCE only. The outer layouts of the Admin App and the Contestant App both re-export it.
+ * Provides the app's `page.data.session` to `authContext`'s `isAuthenticated` derived flag and to `getUserData`'s ancestor pre-check, both of which need EXISTENCE only. The Admin App's outer layout re-exports it, and the Contestant App's returns it with one flag beside it.
  *
  * ## ⚠ Why this returns a PROJECTION and never the session
  *

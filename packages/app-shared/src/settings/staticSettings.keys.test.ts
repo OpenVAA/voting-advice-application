@@ -1,5 +1,5 @@
 /**
- * The top-level keys of `StaticSettings`: only what is deployment-wide by nature or a default a project overrides. A new key, or one of the removed `dataAdapter` and `publisherLogo` returning, fails here.
+ * The top-level keys of `StaticSettings`: only what is deployment-wide by nature or a default a project overrides. Any other key, such as `dataAdapter` or `publisherLogo`, fails here.
  */
 
 import { describe, expect, it } from 'vitest';
