@@ -10,19 +10,19 @@
  * - `nameRequestNotConfirmed`: a name-change request for an entity that is not confirmed, whose editor changes its names directly, raised by `public.request_entity_name_change` in `509-admin-nomination-review-rpcs.sql`.
  * - `forbidden`: a caller without an editor or admin grant on the entity, or a write the row's policies refused, raised by the entity and admin RPCs and by row-level security.
  * - `invalid`: a value or an argument the function does not take, raised by the admin RPCs' argument checks.
- * - `duplicate`: an unclaimed invitation, expired or not, of the same address to the same target, raised by the unique index on `public.invitations` through `public.admin_create_invitation`; or a second live job of one feature in a project, raised by the unique index on `public.admin_jobs`.
- * - `notFound`: a user named who is no editor of the entity, raised by `public.admin_detach_entity_editor`.
+ * - `duplicate`: a row a unique index refused, such as a second open invitation, a second live job or a host already taken.
+ * - `notFound`: something the call names does not exist or is not the project's, told only to a caller allowed to know.
  * - `referenced`: a foreign-key violation: a delete of a row that other rows still reference, or a write naming a row that does not exist. Today it is raised by the `questions_category_id_fkey` foreign key in `103-questions.sql`, on a category delete while questions still name it.
  * - `questionSetChanged`: a new order of a project's categories and questions that does not name exactly the categories and questions stored, raised by `public.admin_reorder_questions` in `505-question-rpcs.sql`.
  * - `questionDraft`: an answer to a draft question, or to a question of a draft category, raised by `public.validate_answers_jsonb` in `105-answers.sql`.
  * - `answersInvalidated`: a type, choices or bounds change of a question that would make a stored answer invalid, raised by `public.validate_question_type_change` in `105-answers.sql`, and passed through unchanged by `public.admin_import_questions`.
- * - `invalidLabel`: a subdomain that is no valid DNS label, raised by `public.create_project` in `511-access-rpcs.sql`.
- * - `reservedLabel`: a subdomain that is a label the deployment reserves, raised by `public.create_project`.
- * - `noTenantZone`: a subdomain given where the deployment has no tenant zone to put it under, raised by `public.create_project`.
+ * - `invalidLabel`: a subdomain that is no valid DNS label, raised by the trigger of `public.project_domains` in `306-project-domains.sql` and passed through by `public.create_project`.
+ * - `reservedLabel`: a subdomain that is a label the deployment reserves, raised by the same trigger.
+ * - `noTenantZone`: a subdomain given where the deployment has no tenant zone to put it under, raised by the same trigger.
  * - `ownAuthority`: the revocation of the grant that authorises the caller to revoke it, raised by `public.admin_revoke_grant` in `511-access-rpcs.sql`.
  * - `projectArchived`: a NULL, unknown or archived project, one code for the three, raised by `public.enforce_feedback_project` in `apps/supabase/supabase/schema/107-feedback.sql` and by `public.file_support_ticket` in `513-support-ticket-rpcs.sql`.
  * - `supportThrottled`: a support ticket past the caller's or the project's limit, raised by `public.file_support_ticket`.
- * - `checkViolation`: a row a CHECK constraint refused; `public.create_project` raises it for the locale list of `projects` (`projects_locales_check`) and for other checks, told apart by the constraint's name.
+ * - `checkViolation`: a row a CHECK constraint refused; the error names the constraint.
  */
 export const REFUSAL_CODES = {
   nameImmutable: 'OV001',

@@ -9,7 +9,7 @@
  *
  * Setup. No API role can write this fixture: the service role only reads `project_domains`, no role may set `verified_at` or `projects.status`, and a `subdomain` host needs a tenant zone the stock stack does not have. The rows are therefore written as the local Postgres superuser through `psql`. Every value interpolated into the SQL is a run-generated uuid or a host built from it, never outside input. The teardown deletes the run's account, and the cascade removes its projects and their hosts.
  *
- * Gating: `describe.skipIf(!process.env.SUPABASE_URL)`. A run that is meant to execute it sets `PROJECT_FOR_HOST_INTEGRATION_REQUIRED=1`, which makes the file throw at import when `SUPABASE_URL` is unset, so it cannot skip silently.
+ * Gating: `describe.skipIf(!process.env.SUPABASE_URL)`. The file skips where no local Supabase is declared, which includes the default unit run. The CI job `dev-seed-integration` in `.github/workflows/main.yaml` runs it against the stack it starts. A run that is meant to execute it sets `PROJECT_FOR_HOST_INTEGRATION_REQUIRED=1`, which makes the file throw at import when `SUPABASE_URL` is unset, so it cannot skip silently.
  *
  * To run it, with the local stack up: `SUPABASE_URL=… SUPABASE_PUBLISHABLE_KEY=… PROJECT_FOR_HOST_INTEGRATION_REQUIRED=1 yarn workspace @openvaa/frontend vitest run projectForHost.integration`. `DATABASE_URL` defaults to the local stack's Postgres.
  */

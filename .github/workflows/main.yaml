@@ -461,6 +461,8 @@ jobs:
       CONTESTANT_WRITER_INTEGRATION_REQUIRED: "1"
       # The same declaration for the frontend's admin writer integration test, run below.
       ADMIN_WRITER_INTEGRATION_REQUIRED: "1"
+      # The same declaration for the frontend's host lookup integration test, run below.
+      PROJECT_FOR_HOST_INTEGRATION_REQUIRED: "1"
 
     steps:
       # Linux draws outbound ports from a range holding the stack's ports; see scripts/tests/ciStackPortsGate.test.ts.
@@ -544,17 +546,19 @@ jobs:
         run: yarn workspace @openvaa/dev-seed test:unit
 
       # With SUPABASE_URL set, `describe.skipIf` in the frontend's
-      # supabaseDataWriter.integration.test.ts and supabaseAdminWriter.integration.test.ts is false,
-      # so the data writer's grant scoping, frozen names and nomination-set writes, and the admin
-      # writer's project administration calls and their refusals, execute against this instance.
+      # supabaseDataWriter.integration.test.ts, supabaseAdminWriter.integration.test.ts and
+      # projectForHost.integration.test.ts is false, so the data writer's grant scoping, frozen names
+      # and nomination-set writes, the admin writer's project administration calls and their refusals,
+      # and the host lookup's answers for verified, unverified and archived hosts execute against this
+      # instance. The host lookup test writes its rows with the runner's `psql`.
       # The frontend's workspace dependencies are built first because the tests import them as built
       # packages, and `svelte-kit sync` writes the `$app/tsconfig` the frontend's tsconfig extends,
       # without which Vite cannot start.
-      - name: "Run the frontend data and admin writer integration tests"
+      - name: "Run the frontend data writer, admin writer and host lookup integration tests"
         run: |
           yarn build --filter=@openvaa/frontend^...
           yarn workspace @openvaa/frontend svelte-kit sync
-          yarn workspace @openvaa/frontend vitest run supabaseDataWriter.integration supabaseAdminWriter.integration
+          yarn workspace @openvaa/frontend vitest run supabaseDataWriter.integration supabaseAdminWriter.integration projectForHost.integration
 
       - name: "Stop Supabase"
         if: always()

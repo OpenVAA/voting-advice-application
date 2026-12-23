@@ -204,7 +204,7 @@ describe('the surface comparison', () => {
   it(
     'finds a changed parameter of listPendingTasksAcross',
     async () => {
-      const file = join(FRONTEND, 'src/lib/api/adapters/supabase/adminWriter/supabaseAdminWriter.ts');
+      const file = join(FRONTEND, 'src/lib/api/adapters/supabase/adminWriter/supabaseProjectAdminWriter.ts');
       const findings = await findingsWith({
         [file]: planted(
           file,

@@ -23,12 +23,9 @@ export type {
   CustomizationSaveOutcome,
   DeleteCategoryOutcome,
   DeleteOutcome,
-  DeleteSupportTicketsOutcome,
   ImportQuestionsOutcome,
   NextSortOrderOutcome,
   NominationActionsOutcome,
-  PendingTasksAcrossOutcome,
-  PendingTasksAcrossQuery,
   PendingTasksQuery,
   QuestionCategoriesOutcome,
   QuestionCategoryFields,
@@ -38,21 +35,26 @@ export type {
   QuestionInterchangeRowsOutcome,
   QuestionReadOutcome,
   QuestionsAndCategoriesOutcome,
-  ResolveSupportTicketsOutcome,
   SaveQuestionOutcome,
   ScopeExternalIdRow,
   ScopeExternalIdsOutcome,
+  VersionedWriteOutcome
+} from './adapters/supabase/adminWriter/supabaseAdminWriter';
+export type {
+  DeleteSupportTicketsOutcome,
+  PendingTasksAcrossOutcome,
+  PendingTasksAcrossQuery,
+  ResolveSupportTicketsOutcome,
   SetProjectLocalesOutcome,
   SupportTicketsAcrossOutcome,
   SupportTicketsAcrossQuery,
   SupportTicketsOutcome,
-  SupportTicketsQuery,
-  VersionedWriteOutcome
-} from './adapters/supabase/adminWriter/supabaseAdminWriter';
+  SupportTicketsQuery
+} from './adapters/supabase/adminWriter/supabaseProjectAdminWriter';
 export {
   PENDING_TASKS_PAGE_SIZE,
   SUPPORT_TICKETS_PAGE_SIZE
-} from './adapters/supabase/adminWriter/supabaseAdminWriter';
+} from './adapters/supabase/adminWriter/supabaseProjectAdminWriter';
 export type { UserProjectsOutcome } from './adapters/supabase/utils/userProjects';
 
 /** The admin writer {@link createAdminWriter} returns. */

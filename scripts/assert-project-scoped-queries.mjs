@@ -64,7 +64,10 @@
  *     leading `=`, so a client held in a PARAMETER is read by neither: a guarded source may hand the
  *     client to a function that issues arbitrary unscoped queries, uncounted. The live instance is
  *     `tableBuilder` in `supabaseAdapter.ts`, the one raw table call in the guarded corpus; its
- *     single caller `scopedFrom` appends the project filter, so it is unread rather than unsafe
+ *     single caller `scopedFrom` appends the project filter, so it is unread rather than unsafe.
+ *     `utils/projectForHost.ts` and `utils/userProjects.ts` are two further live instances: each calls
+ *     an rpc on a client it is given, so those calls are checked by review only. They are safe because
+ *     `project_for_host` is scoped by the host it is given and `get_user_projects` by `auth.uid()`
  *   - the boundary walk reads only the TypeScript and Svelte extensions, so a .js or .mjs source
  *     under the frontend source tree is in neither corpus; every such file is generated Paraglide
  *     output, which the gate spec measures, so a hand-authored one is a named failure
@@ -475,14 +478,17 @@ const PROJECT_SCOPED_EDGE_FUNCTIONS = {
  * bypass the abstraction rather than implement it.
  *
  * The `utils/` helpers are guarded because they are inside the adapter directory, which is where a
- * client handed to a helper lands. They reach no client, and guarding them keeps it that way. See
+ * client handed to a helper lands. A helper that takes the client as a parameter is unread by checks
+ * 1 to 4: see the PARAMETER entry of the stated residuals in the header, and
  * `enumerateAdapterSources`.
  */
 const GUARDED_SOURCES = [
   `${ADAPTER_DIR}/supabaseAdapter.ts`,
   `${ADAPTER_DIR}/dataProvider/supabaseDataProvider.ts`,
   `${ADAPTER_DIR}/dataWriter/supabaseDataWriter.ts`,
+  `${ADAPTER_DIR}/adminWriter/adminRpcOutcome.ts`,
   `${ADAPTER_DIR}/adminWriter/supabaseAdminWriter.ts`,
+  `${ADAPTER_DIR}/adminWriter/supabaseProjectAdminWriter.ts`,
   `${ADAPTER_DIR}/feedbackWriter/supabaseFeedbackWriter.ts`,
   `${ADAPTER_DIR}/supportWriter/supabaseSupportWriter.ts`,
   `${ADAPTER_DIR}/pageSize.ts`,
