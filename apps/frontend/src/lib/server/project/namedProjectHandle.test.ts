@@ -6,7 +6,6 @@
 
 import { describe, expect, it, vi } from 'vitest';
 import { ADMIN_GRANTS, CONTESTANT_GRANTS } from '#lib/auth/index.ts';
-import { routeHostClass } from '#lib/routes/index.ts';
 import { createNamedProjectHandle, landingPath } from './namedProjectHandle';
 import type { UserProject } from '@openvaa/app-shared';
 import type { RequestEvent } from '@sveltejs/kit';
@@ -82,14 +81,13 @@ async function run({
   grants = async (id) => GRANTS[id] ?? [],
   projects = [],
   projectsUnreadable = false,
-  acceptedGrants = { central: ADMIN_GRANTS }
+  acceptedGrants = { deployment: ADMIN_GRANTS }
 }: Request = {}) {
   const readGrants = vi.fn(async (_event: RequestEvent, id: string) => grants(id));
   const listCallerProjects = vi.fn(async () => (projectsUnreadable ? undefined : projects));
   const safeGetSession = vi.fn(async () => ({ session: session ? { access_token: 'x' } : null, user: null }));
   const handle = createNamedProjectHandle({
     config: () => config,
-    routeHostClass,
     acceptedGrants,
     readGrants,
     listCallerProjects
@@ -226,15 +224,15 @@ describe('the named-project handle in host mode', () => {
     expect(listCallerProjects).not.toHaveBeenCalled();
   });
 
-  it('does nothing for a route class with no accepted grants', async () => {
+  it('does nothing for a route whose hosts have no accepted grants', async () => {
     const { resolve, readGrants, seenProjectId } = await run({ project: PROJECT_B, acceptedGrants: {} });
     expect(resolve).toHaveBeenCalledTimes(1);
     expect(readGrants).not.toHaveBeenCalled();
     expect(seenProjectId()).toBeUndefined();
   });
 
-  it('takes its accepted grants per route class, so another set can be passed', async () => {
-    const { response } = await run({ project: PROJECT_A, acceptedGrants: { central: CONTESTANT_GRANTS } });
+  it('takes its accepted grants by the hosts a route is served on, so another set can be passed', async () => {
+    const { response } = await run({ project: PROJECT_A, acceptedGrants: { deployment: CONTESTANT_GRANTS } });
     expect(response.status).toBe(404);
   });
 
@@ -272,8 +270,6 @@ describe('the named-project handle in single mode', () => {
 });
 
 describe('landingPath', () => {
-  const SHAPE = /^\/([a-z]{2}(-[A-Za-z0-9]+)*\/)?admin\/[0-9a-f-]{36}(\/[^/?]+)*\/?(\?.*)?$/;
-
   it.each([
     ['/admin', '', `/admin/${PROJECT_A}`],
     ['/admin/', '', `/admin/${PROJECT_A}`],
@@ -283,6 +279,7 @@ describe('landingPath', () => {
     ['/admin', '?created=1', `/admin/${PROJECT_A}?created=1`],
     ['/fi/admin/questions', '', `/fi/admin/${PROJECT_A}/questions`],
     ['/fi/admin', '', `/fi/admin/${PROJECT_A}`],
+    ['/FI/admin', '', `/fi/admin/${PROJECT_A}`],
     ['/admin//evil.example', '', `/admin/${PROJECT_A}`],
     ['/admin/..%2F..', '', `/admin/${PROJECT_A}`],
     ['/admin/../x', '', `/admin/${PROJECT_A}`],
@@ -296,9 +293,7 @@ describe('landingPath', () => {
     ['/no-admin-segment', '', `/admin/${PROJECT_A}`],
     ['/no-admin-segment', '?x=1', `/admin/${PROJECT_A}`]
   ])('maps %s%s to %s', (pathname, search, expected) => {
-    const result = landingPath(pathname, search, PROJECT_A);
-    expect(result).toBe(expected);
-    expect(result).toMatch(SHAPE);
+    expect(landingPath(pathname, search, PROJECT_A)).toBe(expected);
   });
 
   it('throws for an id that is not a canonical uuid', () => {

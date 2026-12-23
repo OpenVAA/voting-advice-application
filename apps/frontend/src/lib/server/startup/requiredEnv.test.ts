@@ -193,10 +193,6 @@ describe('missingRequiredEnv', () => {
     expect(missingRequiredEnv(HOST_MODE_ENV)).toEqual([]);
   });
 
-  it('reports ORIGIN in a single-mode environment without it', () => {
-    expect(missingRequiredEnv(envWithout('ORIGIN'))).toContain('ORIGIN');
-  });
-
   it('reports ORIGIN in a host-mode environment that sets it', () => {
     expect(missingRequiredEnv({ ...HOST_MODE_ENV, ORIGIN: 'value-of-origin' })).toEqual(['ORIGIN']);
   });

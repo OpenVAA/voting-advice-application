@@ -6,13 +6,12 @@
  * The host is the request URL's host, which the Node adapter has already taken from `HOST_HEADER` or `Host`; no forwarded header is read here.
  */
 
-import { routeHostClass } from '#lib/routes/index.ts';
+import { routeHosts } from '#lib/routes/index.ts';
 import { refuse } from '#lib/server/http/refuse.ts';
 import { normaliseHost } from './hostName';
 import { hostProjects } from './hostProjectMemo';
 import { projectResolution } from './resolution';
 import type { Handle } from '@sveltejs/kit/hooks';
-import type { HostRouteClass } from '#lib/routes/index.ts';
 import type { HostProjectAnswer } from './hostProjectMemo';
 import type { ProjectResolutionConfig, ProjectResolutionUnusable } from './resolution';
 
@@ -32,22 +31,16 @@ export type ProjectResolutionHandleDeps = {
   config: () => ProjectResolutionConfig | ProjectResolutionUnusable;
   /** The project a host serves. Never rejects. */
   hostProject: (host: string) => Promise<HostProjectAnswer>;
-  /** The host class of a route id. */
-  routeHostClass: (routeId: string | null) => HostRouteClass | undefined;
 };
 
 /**
  * Create the handle that puts the request's project and host class on `event.locals`, or refuses the request.
  *
- * In `single` mode every route is served with the pinned project. In `host` mode the health check is served on every host with no lookup; a deployment host serves `central` and `any` routes with no project; a host that serves a project serves its `tenant` and `any` routes; anything else answers 404, and a host whose project could not be read answers 503. An unusable configuration fails every request but the health check with its message.
- * @param deps - The configuration, the host lookup and the route table.
+ * In `single` mode every route is served with the pinned project. In `host` mode the health check is served on every host with no lookup; a deployment host serves `deployment` and `any` routes with no project; a host that serves a project serves its `tenant` and `any` routes; anything else answers 404, and a host whose project could not be read answers 503. An unusable configuration fails every request but the health check with its message.
+ * @param deps - The configuration and the host lookup.
  * @returns The handle.
  */
-export function createProjectResolutionHandle({
-  config,
-  hostProject,
-  routeHostClass
-}: ProjectResolutionHandleDeps): Handle {
+export function createProjectResolutionHandle({ config, hostProject }: ProjectResolutionHandleDeps): Handle {
   return async ({ event, resolve }) => {
     const resolution = config();
 
@@ -57,8 +50,8 @@ export function createProjectResolutionHandle({
       return resolve(event);
     }
 
-    const routeClass = routeHostClass(event.route.id);
-    if (routeClass === 'hostless') {
+    const servedOn = routeHosts(event.route.id);
+    if (servedOn === 'hostless') {
       event.locals.projectId = undefined;
       event.locals.hostClass = 'unresolved';
       return resolve(event);
@@ -68,7 +61,7 @@ export function createProjectResolutionHandle({
 
     const host = normaliseHost(event.url.host);
     if (resolution.deploymentHosts.has(host)) {
-      if (routeClass !== 'central' && routeClass !== 'any') return refuse(404);
+      if (servedOn !== 'deployment' && servedOn !== 'any') return refuse(404);
       event.locals.projectId = undefined;
       event.locals.hostClass = 'deployment';
       return resolve(event);
@@ -76,16 +69,15 @@ export function createProjectResolutionHandle({
 
     const answer = await hostProject(host);
     if (answer.type === 'unavailable') return refuse(503);
-    if (answer.type === 'none' || (routeClass !== 'tenant' && routeClass !== 'any')) return refuse(404);
+    if (answer.type === 'none' || (servedOn !== 'tenant' && servedOn !== 'any')) return refuse(404);
     event.locals.projectId = answer.projectId;
     event.locals.hostClass = 'tenant';
     return resolve(event);
   };
 }
 
-/** The handle over this server's configuration, host memo and route table. */
+/** The handle over this server's configuration and host memo. */
 export const projectResolutionHandle: Handle = createProjectResolutionHandle({
   config: projectResolution,
-  hostProject: (host) => hostProjects.resolve(host),
-  routeHostClass
+  hostProject: (host) => hostProjects.resolve(host)
 });

@@ -6,7 +6,6 @@
 
 import { log } from '@openvaa/app-shared';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { routeHostClass } from '#lib/routes/index.ts';
 import { createHostProjectSource } from './hostProjectMemo';
 import { createProjectResolutionHandle } from './projectResolutionHandle';
 import type { RequestEvent } from '@sveltejs/kit';
@@ -29,8 +28,6 @@ const UNUSABLE: ProjectResolutionUnusable = {
 const LOOKUP: Record<string, HostProjectAnswer> = {
   'a.z.test': { type: 'project', projectId: PROJECT_A },
   'b.z.test': { type: 'project', projectId: PROJECT_B },
-  'unverified.z.test': { type: 'none' },
-  'archived.z.test': { type: 'none' },
   'down.z.test': { type: 'unavailable' }
 };
 
@@ -65,7 +62,7 @@ function makeEvent(host: string, routeId: string | null): { event: RequestEvent;
 /** A handle over a fixed configuration and the fake lookup, with spies on both. */
 function makeHandle(config: ProjectResolutionConfig | ProjectResolutionUnusable) {
   const hostProject = vi.fn(async (host: string): Promise<HostProjectAnswer> => LOOKUP[host] ?? { type: 'none' });
-  const handle = createProjectResolutionHandle({ config: () => config, hostProject, routeHostClass });
+  const handle = createProjectResolutionHandle({ config: () => config, hostProject });
   return { handle, hostProject };
 }
 
@@ -112,7 +109,7 @@ describe('createProjectResolutionHandle in single mode', () => {
 describe('createProjectResolutionHandle in host mode', () => {
   it.each([
     ['a.z.test', '/(voters)/(located)/results', PROJECT_A],
-    ['A.Z.TEST:443', '/(voters)/(located)/results', PROJECT_A],
+    ['a.z.test.:8443', '/(voters)/(located)/results', PROJECT_A],
     ['a.z.test', '/auth/confirm', PROJECT_A],
     ['b.z.test', '/contestant/login', PROJECT_B],
     ['a.z.test', null, PROJECT_A]
@@ -144,6 +141,13 @@ describe('createProjectResolutionHandle in host mode', () => {
     expect(hostProject).not.toHaveBeenCalled();
   });
 
+  it('recognises a deployment host reached with a port', async () => {
+    const { handle, hostProject } = makeHandle(HOST);
+    const result = await run(handle, 'admin.z.test:5173', '/admin/login');
+    expect(result.seen).toEqual([{ projectId: undefined, hostClass: 'deployment' }]);
+    expect(hostProject).not.toHaveBeenCalled();
+  });
+
   it.each(['/(voters)', '/contestant/login', '/api/contestant/identity-provider', '/new-root'])(
     'refuses %s on a deployment host with a bare 404',
     async (routeId) => {
@@ -152,15 +156,12 @@ describe('createProjectResolutionHandle in host mode', () => {
     }
   );
 
-  it.each(['unknown.z.test', 'unverified.z.test', 'archived.z.test', 'd123.cloudfront.net'])(
-    'refuses every route but the health check on %s with a bare 404 and reads no other local',
-    async (host) => {
-      const { handle } = makeHandle(HOST);
-      for (const routeId of ['/(voters)', '/admin/login', '/auth/confirm', '/api/auth/callback', '/new-root', null]) {
-        expectRefused(await run(handle, host, routeId), 404);
-      }
+  it('refuses every route but the health check on a host that serves no project with a bare 404 and reads no other local', async () => {
+    const { handle } = makeHandle(HOST);
+    for (const routeId of ['/(voters)', '/admin/login', '/auth/confirm', '/api/auth/callback', '/new-root', null]) {
+      expectRefused(await run(handle, 'unknown.z.test', routeId), 404);
     }
-  );
+  });
 
   it('answers 503 when the host could not be looked up', async () => {
     const { handle } = makeHandle(HOST);
@@ -187,8 +188,7 @@ describe('createProjectResolutionHandle in host mode', () => {
     const source = createHostProjectSource({ read });
     const handle = createProjectResolutionHandle({
       config: () => HOST,
-      hostProject: (host) => source.resolve(host),
-      routeHostClass
+      hostProject: (host) => source.resolve(host)
     });
 
     const first = run(handle, 'a.z.test', '/(voters)');

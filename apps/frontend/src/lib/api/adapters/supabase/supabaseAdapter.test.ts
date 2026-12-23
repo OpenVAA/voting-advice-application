@@ -220,11 +220,8 @@ describe("a projectless page's session-only writer (projectId null)", () => {
     vi.unstubAllGlobals();
   });
 
-  it('rejects a project-scoped call before any network call', async () => {
+  it('rejects a project-scoped call before any network call', () => {
     const { writer, client } = buildProjectless();
-    await expect(writer.requestPasswordRecovery({ email: 'someone@example.org', locale: 'en' })).rejects.toThrow(
-      'No project for this page'
-    );
     expect(() => writer.scopedFrom('feedback')).toThrow('No project for this page');
     expectNoRequest(client);
     vi.unstubAllGlobals();

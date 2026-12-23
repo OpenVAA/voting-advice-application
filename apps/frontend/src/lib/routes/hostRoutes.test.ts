@@ -1,5 +1,5 @@
 /**
- * The host class of every route id: the listed cases, segment-exact matching, and totality over the route tree.
+ * The hosts every route id is served on: the listed cases, segment-exact matching, and totality over the route tree.
  *
  * @vitest-environment node
  */
@@ -8,8 +8,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
-import { routeHostClass } from './hostRoutes';
-import type { HostRouteClass } from './hostRoutes';
+import { routeHosts } from './hostRoutes';
+import type { RouteHosts } from './hostRoutes';
 
 const ROUTE_TREE_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..', 'routes');
 
@@ -36,23 +36,23 @@ function routeIdsOnDisk(): Array<string> {
   return [...ids].sort();
 }
 
-describe('routeHostClass', () => {
-  it.each<[string | null, HostRouteClass | undefined]>([
+describe('routeHosts', () => {
+  it.each<[string | null, RouteHosts | undefined]>([
     ['/(voters)', 'tenant'],
     ['/(voters)/(located)/results', 'tenant'],
     ['/contestant', 'tenant'],
     ['/contestant/(protected)/settings', 'tenant'],
     ['/api/oidc/callback', 'tenant'],
     ['/api/oidc/authorize', 'tenant'],
-    ['/api/oidc/central-callback', 'central'],
+    ['/api/oidc/central-callback', 'deployment'],
     ['/api/oidc/central-callback/x', 'tenant'],
     ['/api/usage', 'tenant'],
     ['/api/contestant/identity-provider', 'tenant'],
-    ['/admin', 'central'],
-    ['/admin/login', 'central'],
-    ['/admin/[[project=uuid]]/(protected)', 'central'],
-    ['/admin/[[project=uuid]]/(protected)/questions', 'central'],
-    ['/api/admin/[[project=uuid]]/jobs/active', 'central'],
+    ['/admin', 'deployment'],
+    ['/admin/login', 'deployment'],
+    ['/admin/[[project=uuid]]/(protected)', 'deployment'],
+    ['/admin/[[project=uuid]]/(protected)/questions', 'deployment'],
+    ['/api/admin/[[project=uuid]]/jobs/active', 'deployment'],
     ['/auth/confirm', 'any'],
     ['/api/auth/callback', 'any'],
     ['/api/client-error', 'any'],
@@ -67,14 +67,14 @@ describe('routeHostClass', () => {
     ['/auth', undefined],
     ['/api', undefined],
     ['/new-root/x', undefined]
-  ])('%s is %s', (routeId, expected) => {
-    expect(routeHostClass(routeId)).toBe(expected);
+  ])('%s is served on %s', (routeId, expected) => {
+    expect(routeHosts(routeId)).toBe(expected);
   });
 
   const routeIds = routeIdsOnDisk();
 
-  it(`gives every one of the ${routeIds.length} route ids under src/routes a class`, () => {
+  it(`gives every one of the ${routeIds.length} route ids under src/routes its hosts`, () => {
     expect(routeIds.length).toBeGreaterThan(50);
-    expect(routeIds.filter((id) => routeHostClass(id) === undefined)).toEqual([]);
+    expect(routeIds.filter((id) => routeHosts(id) === undefined)).toEqual([]);
   });
 });

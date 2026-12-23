@@ -159,7 +159,7 @@ export const ROUTE = {
   ContestantAppQuestions: `${CONTESTANT_NOMINATED}/questions`,
   /** The endpoint that starts the identity provider's flow. The registration screen posts the chosen entity type to it under the page's locale, which it asks the provider to show its screens in, and leaves for the address it answers. */
   ContestantAppIdentityProviderAuthorize: `${API_ROOT}/oidc/authorize`,
-  /** The identity provider's callback, where the provider sends the browser back after identification. The authorize endpoint gives the provider this path on its own origin. */
+  /** The identity provider's callback, where a flow is completed after identification. In `single` mode the provider sends the browser here; in `host` mode the central callback does. */
   ContestantAppIdentityProviderCallback: `${API_ROOT}/oidc/callback`,
   /** The identity provider's one callback in `host` mode, on the central host: it checks the signed state and sends the browser on to the callback of the tenant host the flow started on. */
   ContestantAppIdentityProviderCentralCallback: `${API_ROOT}/oidc/central-callback`,
