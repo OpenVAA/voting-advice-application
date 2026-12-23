@@ -1157,6 +1157,20 @@ restore_wanted() {
   fi
 }
 
+# Runs the root script <$1> with its output, stack keys withheld, in <$2>, and answers its status. It runs in a process group of its own: a terminal sends Ctrl-C to its foreground group, and Node takes the interrupts this shell ignores as deadly again.
+run_stack_script() {
+  local pid monitor=+m
+  case $- in *m*) monitor=-m ;; esac
+  set -m
+  (
+    yarn "$1" 2>&1 | node "$SCRIPT_DIR/withhold-stack-keys.mjs" > "$2"
+    exit "${PIPESTATUS[0]}"
+  ) < /dev/null &
+  pid=$!
+  set "$monitor"
+  wait "$pid"
+}
+
 # Restores the checkout's stack after the function server: `yarn db:stop` then `yarn db:start`, because stopping the function server removes the edge-runtime container and `yarn db:start` alone does not bring it back. Writes every check into restore.txt; true only when every check held.
 restore_stack() {
   local ok=true s started_s stop_s fn code tries names p
@@ -1167,14 +1181,14 @@ restore_stack() {
       ok=false
     fi
     started_s=$(date +%s)
-    yarn db:stop 2>&1 | node "$SCRIPT_DIR/withhold-stack-keys.mjs" > "$RUN_DIR/restore-db-stop.log"
-    s=${PIPESTATUS[0]}
+    run_stack_script db:stop "$RUN_DIR/restore-db-stop.log"
+    s=$?
     stop_s=$(($(date +%s) - started_s))
     echo "yarn db:stop: exit $s after ${stop_s} s"
     [ "$s" -eq 0 ] || ok=false
     started_s=$(date +%s)
-    yarn db:start 2>&1 | node "$SCRIPT_DIR/withhold-stack-keys.mjs" > "$RUN_DIR/restore-db-start.log"
-    s=${PIPESTATUS[0]}
+    run_stack_script db:start "$RUN_DIR/restore-db-start.log"
+    s=$?
     echo "yarn db:start: exit $s after $(($(date +%s) - started_s)) s"
     [ "$s" -eq 0 ] || ok=false
     running_names="$(docker ps --format '{{.Names}}' 2> /dev/null || true)"
@@ -1223,7 +1237,7 @@ cleanup() {
   set +e
   # From here on the marker decides, not the signal: a beat that lands during teardown must not cut the teardown short.
   trap '' USR1
-  # Interrupts are ignored through the whole teardown, by this shell and by the commands it starts, so that a second Ctrl-C cannot leave the stack without its edge runtime or with the host mode's hosts and helpers.
+  # This shell ignores interrupts through the whole teardown, and the stack's restore runs out of their reach, so that a second Ctrl-C cannot leave the stack without its edge runtime or with the host mode's hosts and helpers.
   trap '' INT TERM
   # The heartbeat first. SIGTERM makes it take one last measurement, so a suspend it has not reported yet still leaves its marker before the status is settled below.
   if [ -n "$HEARTBEAT_PID" ]; then
