@@ -8,17 +8,18 @@ import { isRedirect } from '@sveltejs/kit';
 import { describe, expect, it, vi } from 'vitest';
 import { localePrefixRedirectHandle } from './localePrefixRedirect';
 import type { Redirect, RequestEvent } from '@sveltejs/kit';
+import type { LocaleRouting } from '#lib/i18n/routing.ts';
 
 function eventFor(
   path: string,
   method = 'GET',
-  routing: { defaultLocale: string; locales: ReadonlyArray<string> } = { defaultLocale: 'fi', locales: ['fi', 'en'] },
+  routing: LocaleRouting = { defaultLocale: 'fi', locales: ['fi', 'en'] },
   localesKnown = true
 ): RequestEvent {
   return {
     url: new URL(path, 'http://localhost'),
     request: new Request(new URL(path, 'http://localhost'), { method }),
-    locals: { defaultLocale: routing.defaultLocale, locales: routing.locales, localesKnown }
+    locals: { localeRouting: routing, localesKnown }
   } as unknown as RequestEvent;
 }
 

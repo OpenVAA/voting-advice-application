@@ -10,15 +10,16 @@
 
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { INACTIVE_PROJECTION } from '#lib/analytics/modes.ts';
+import { recordingParams, recordingUrl } from '#lib/testing/loadTracking.testUtils.ts';
 
 /** A key value planted to prove it never reaches the hydration payload. */
 const PLANTED_KEY = 'phc_planted_zz9';
 
-/** The default locale the hooks put on `locals`, passed through as is. */
-const LOCALS_DEFAULT_LOCALE = 'the-applied-default';
-
-/** The offered locales the hooks put on `locals`, passed through as is. */
-const LOCALS_LOCALES = ['the-applied-default', 'another-offered-locale'];
+/** The locale routing the hooks put on `locals`, passed through as is. */
+const LOCALS_ROUTING = {
+  defaultLocale: 'the-applied-default',
+  locales: ['the-applied-default', 'another-offered-locale']
+};
 
 /** The project the resolution handle put on `locals`. */
 const LOCALS_PROJECT = '00000000-0000-0000-0000-000000000001';
@@ -43,8 +44,7 @@ async function runLoad(
     params: extra.params ?? {},
     url: extra.url ?? new URL('http://localhost/'),
     locals: {
-      defaultLocale: LOCALS_DEFAULT_LOCALE,
-      locales: LOCALS_LOCALES,
+      localeRouting: LOCALS_ROUTING,
       projectId: locals.projectId,
       hostClass: locals.hostClass ?? 'single'
     },
@@ -100,22 +100,9 @@ describe('root server load', () => {
     expect(result).toEqual({
       supabaseCookies: [{ name: 'sb-test-auth-token', value: 'cookie-value' }],
       analytics: INACTIVE_PROJECTION,
-      defaultLocale: LOCALS_DEFAULT_LOCALE,
-      locales: LOCALS_LOCALES,
+      localeRouting: LOCALS_ROUTING,
       projectId: LOCALS_PROJECT
     });
-  });
-
-  it("returns the project's offered locales the locale handle put on locals, beside its default", async () => {
-    const result = await runLoad({});
-
-    expect(result.locales).toEqual(LOCALS_LOCALES);
-    expect(result.defaultLocale).toBe(LOCALS_DEFAULT_LOCALE);
-    expect(result.projectId).toBe(LOCALS_PROJECT);
-  });
-
-  it("returns the request's project", async () => {
-    expect((await runLoad({})).projectId).toBe(LOCALS_PROJECT);
   });
 
   it('returns a `null` project for a request that names none', async () => {
@@ -123,54 +110,23 @@ describe('root server load', () => {
   });
 });
 
-/**
- * Wrap `target` in a proxy that records the name of every property read off it.
- *
- * @param target - The object to watch.
- * @returns The proxy and the names read through it, in order.
- */
-function recording<TTarget extends object>(target: TTarget): { proxy: TTarget; reads: Array<string> } {
-  const reads: Array<string> = [];
-  const proxy = new Proxy(target, {
-    get(inner, prop) {
-      if (typeof prop === 'string') reads.push(prop);
-      const value = Reflect.get(inner, prop, inner);
-      return typeof value === 'function' ? value.bind(inner) : value;
-    }
-  });
-  return { proxy, reads };
-}
-
 describe('root server load: what it tracks', () => {
   const NAMED_PROJECT = '00000000-0000-0000-0000-000000000002';
 
   it('reads the project route param, so a switch of the named project reruns it', async () => {
-    const params = recording<Record<string, string>>({ project: NAMED_PROJECT });
-    await runLoad({}, undefined, { params: params.proxy });
-    expect(params.reads).toContain('project');
+    const { params, paramReads } = recordingParams({ project: NAMED_PROJECT });
+    await runLoad({}, undefined, { params });
+    expect(paramReads).toContain('project');
   });
 
   it('reads no property of the URL', async () => {
-    const url = recording(new URL(`http://localhost/admin/${NAMED_PROJECT}/questions`));
-    await runLoad({}, undefined, { params: { project: NAMED_PROJECT }, url: url.proxy });
-    expect(url.reads).toEqual([]);
+    const { url, trackedReads } = recordingUrl(`http://localhost/admin/${NAMED_PROJECT}/questions`);
+    await runLoad({}, undefined, { params: { project: NAMED_PROJECT }, url });
+    expect(trackedReads).toEqual([]);
   });
 
-  it('returns the same members whatever project the URL names', async () => {
+  it('returns the project on locals, not the one the URL names', async () => {
     const result = await runLoad({}, undefined, { params: { project: NAMED_PROJECT } });
-    expect(Object.keys(result).sort()).toEqual([
-      'analytics',
-      'defaultLocale',
-      'locales',
-      'projectId',
-      'supabaseCookies'
-    ]);
     expect(result.projectId).toBe(LOCALS_PROJECT);
-  });
-
-  it('the recording proxy records a read (control)', () => {
-    const url = recording(new URL('http://localhost/admin'));
-    void url.proxy.pathname;
-    expect(url.reads).toEqual(['pathname']);
   });
 });

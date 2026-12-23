@@ -34,6 +34,7 @@ import { resolveLogLevel } from '#lib/utils/logLevel.ts';
 import { env as publicEnv } from '#lib/utils/publicEnv.ts';
 import { building, dev } from '$app/env';
 import type { Handle, HandleServerError, ServerInit } from '@sveltejs/kit/hooks';
+import type { LocaleRouting } from '#lib/i18n/routing.ts';
 
 // Configure the shared logger for the SSR module graph, once at server start and before any handler runs. `hooks.client.ts` makes the same call for the browser module graph, so both run at the same level.
 // Resolve, configure, then emit, in that order: the logger drops records while its threshold is still `'silent'`, so a problem reported before `configureLogger` would be lost.
@@ -126,22 +127,22 @@ export const supabaseHandle: Handle = async ({ event, resolve }) => {
  * No other value may be published there. Only compiled locale codes are written into the two locale attributes.
  *
  * @param html - A chunk of the page.
- * @param values - The request's locale, its project (a request with no project publishes the empty string) and the project's default and offered locales.
+ * @param values - The request's locale, its project (a request with no project publishes the empty string) and the project's locale routing.
  * @returns The chunk with `%lang%`, `%defaultLocale%`, `%locales%` and `%projectId%` replaced.
  */
 export function renderHtmlRoot(
   html: string,
-  values: { lang: string; projectId: string | undefined; defaultLocale: string; locales: ReadonlyArray<string> }
+  values: { lang: string; projectId: string | undefined; routing: LocaleRouting }
 ): string {
   return html
     .replace('%lang%', values.lang)
     .replace(
       `${HTML_DEFAULT_LOCALE_ATTRIBUTE}="%defaultLocale%"`,
-      `${HTML_DEFAULT_LOCALE_ATTRIBUTE}="${isLocale(values.defaultLocale) ? values.defaultLocale : ''}"`
+      `${HTML_DEFAULT_LOCALE_ATTRIBUTE}="${isLocale(values.routing.defaultLocale) ? values.routing.defaultLocale : ''}"`
     )
     .replace(
       `${HTML_LOCALES_ATTRIBUTE}="%locales%"`,
-      `${HTML_LOCALES_ATTRIBUTE}="${values.locales.filter(isLocale).join(',')}"`
+      `${HTML_LOCALES_ATTRIBUTE}="${values.routing.locales.filter(isLocale).join(',')}"`
     )
     .replace('%projectId%', values.projectId ?? '');
 }
@@ -160,8 +161,7 @@ const paraglideHandle: Handle = ({ event, resolve }) =>
         renderHtmlRoot(html, {
           lang: locale,
           projectId: event.locals.projectId,
-          defaultLocale: event.locals.defaultLocale,
-          locales: event.locals.locales
+          routing: event.locals.localeRouting
         })
     });
   });

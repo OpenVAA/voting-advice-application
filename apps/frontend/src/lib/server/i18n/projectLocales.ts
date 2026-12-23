@@ -131,7 +131,7 @@ export function createProjectLocalesSource({
 }
 
 /**
- * Create the handle that resolves the locales of the request's project, `event.locals.projectId`, puts them on `event.locals.defaultLocale` and `event.locals.locales`, with whether they are known on `event.locals.localesKnown`, and runs the rest of the request inside an i18n scope holding them and, once the root layout load has written them, the project's translation overrides.
+ * Create the handle that resolves the locales of the request's project, `event.locals.projectId`, puts them on `event.locals.localeRouting`, with whether they are known on `event.locals.localesKnown`, and runs the rest of the request inside an i18n scope holding them and, once the root layout load has written them, the project's translation overrides.
  *
  * Two requests of two projects read their own columns however they interleave. A request that names no project gets the static fallback, which is its known routing, and makes no read.
  * @param source - The memo to resolve.
@@ -140,15 +140,11 @@ export function createProjectLocalesSource({
 export function createProjectLocalesHandle(source: ProjectLocalesSource): Handle {
   return async ({ event, resolve }) => {
     const { projectId } = event.locals;
-    const {
-      defaultLocale,
-      locales: offered,
-      known
-    } = projectId === undefined ? { ...fallbackLocales(), known: true } : await source.resolve(projectId);
-    event.locals.defaultLocale = defaultLocale;
-    event.locals.locales = offered;
+    const { known, ...localeRouting } =
+      projectId === undefined ? { ...fallbackLocales(), known: true } : await source.resolve(projectId);
+    event.locals.localeRouting = localeRouting;
     event.locals.localesKnown = known;
-    return runInI18nScope({ defaultLocale, locales: offered, overrides: {} }, () => resolve(event));
+    return runInI18nScope({ ...localeRouting, overrides: {} }, () => resolve(event));
   };
 }
 

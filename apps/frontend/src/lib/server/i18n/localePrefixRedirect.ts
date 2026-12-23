@@ -13,10 +13,7 @@ import type { Handle } from '@sveltejs/kit/hooks';
  */
 export async function localePrefixRedirectHandle({ event, resolve }: Parameters<Handle>[0]): Promise<Response> {
   if (!event.locals.localesKnown) return resolve(event);
-  const target = localePrefixRedirectTarget(event.url, event.request.method, {
-    defaultLocale: event.locals.defaultLocale,
-    locales: event.locals.locales
-  });
+  const target = localePrefixRedirectTarget(event.url, event.request.method, event.locals.localeRouting);
   if (target === undefined || !isDecodable(event.url.pathname)) return resolve(event);
   redirect(307, target);
 }

@@ -211,7 +211,7 @@ describe("the default read of a project's columns", () => {
 
 /** What a request saw inside the handle: its locals and the i18n scope. */
 type Seen = {
-  locals: { defaultLocale: string | undefined; locales: ReadonlyArray<string> | undefined; localesKnown: boolean };
+  locals: Pick<App.Locals, 'localeRouting' | 'localesKnown'>;
   scope: { defaultLocale: string; locales: ReadonlyArray<string> };
 };
 
@@ -229,8 +229,7 @@ async function requestOf(handle: ReturnType<typeof createProjectLocalesHandle>, 
     resolve: async (resolved) => {
       seen = {
         locals: {
-          defaultLocale: resolved.locals.defaultLocale,
-          locales: resolved.locals.locales,
+          localeRouting: resolved.locals.localeRouting,
           localesKnown: resolved.locals.localesKnown
         },
         scope: { defaultLocale: getDefaultLocale(), locales: [...getProjectLocales()] }
@@ -243,7 +242,7 @@ async function requestOf(handle: ReturnType<typeof createProjectLocalesHandle>, 
 
 /** What a request of a project with `value` sees. */
 function seenOf(value: EffectiveProjectLocales, localesKnown = true): Seen {
-  return { locals: { ...value, localesKnown }, scope: value };
+  return { locals: { localeRouting: value, localesKnown }, scope: value };
 }
 
 describe('createProjectLocalesHandle', () => {

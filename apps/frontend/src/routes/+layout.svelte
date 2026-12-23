@@ -5,6 +5,7 @@
 - Defines the outer layout for the voter and contestant apps, including the header and main content area.
 - Provides the data used by both apps to the `dataRoot`, which are loaded by `+layout.ts`, and handles other global definitions.
 - Handles opening popups.
+- Shows an error message with a button that opens the support form when the app's data could not be read.
 - Starts a page view on every navigation, and flushes analytics on navigation, on the tab becoming hidden and on page hide.
 - Settles the logout modal's count when a document loads or comes back from the back-forward cache, and after every navigation: on the value the server writes once it has signed the browser out, the Contestant App's drafts and both cookies of the count are removed; a fresh document of the tab that held the modal also removes a count still running, which a page of another tab and a restored page still counting leave.
 - Sends analytics only to the application's own relay; it mounts no third-party script.
@@ -31,6 +32,7 @@
   import { initDataContext } from '#lib/contexts/data/index.ts';
   import { initI18nContext } from '#lib/contexts/i18n/index.ts';
   import { initLayoutContext } from '#lib/contexts/layout/index.ts';
+  import { ContactSupport } from '#lib/dynamic-components/contactSupport/index.ts';
   import { FeedbackModal } from '#lib/dynamic-components/feedback/modal/index.ts';
   import { SupportModal } from '#lib/dynamic-components/support/index.ts';
   import { focusNavigationTarget } from '#lib/utils/focusNavigationTarget.ts';
@@ -98,9 +100,9 @@
       return { error: new Error('Error loading app settings data') };
     if (!isValidResult(data.appCustomizationData, { allowEmpty: true }))
       return { error: new Error('Error loading app customization data') };
-    if (!isValidResult(data.electionData, { allowEmpty: voterAppInaccessible || data.projectless === true }))
+    if (!isValidResult(data.electionData, { allowEmpty: voterAppInaccessible || data.projectId === null }))
       return { error: new Error('Error loading election data') };
-    if (!isValidResult(data.constituencyData, { allowEmpty: voterAppInaccessible || data.projectless === true }))
+    if (!isValidResult(data.constituencyData, { allowEmpty: voterAppInaccessible || data.projectId === null }))
       return { error: new Error('Error loading constituency data') };
     return {
       appSettingsData: data.appSettingsData as DPDataType['appSettings'],
@@ -282,7 +284,10 @@
 </div>
 
 {#if error}
-  <ErrorMessage class="bg-base-300 h-dvh" />
+  <div class="bg-base-300 flex min-h-dvh flex-col">
+    <ErrorMessage class="flex-1" />
+    <ContactSupport action="form" failure="read-failure" variant="normal" class="pb-safelgb" />
+  </div>
 {:else if !ready}
   <Loading class="bg-base-300 h-dvh" />
 {:else if underMaintenance}

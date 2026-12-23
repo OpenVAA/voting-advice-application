@@ -1,6 +1,8 @@
 /**
  * The Admin App login page's message, mounted for real: it is the kit's status banner, an alert mounted before any message, which the heading names by its sentence alone, that can be dismissed and that comes back on the next refusal even with the same sentence.
  *
+ * A sign-in on the central host, whose page has no project, leaves by a full load; on a project's host it is one client-side navigation.
+ *
  * The page's support button opens the support form. On the central host the page has no project, so the real dialog, mounted beside the page as the root layout mounts it, offers only the email to the static address.
  */
 
@@ -40,7 +42,11 @@ const context = {
 
 const mocks = vi.hoisted(() => ({
   /** The enhance callback of the login form. */
-  submit: undefined as undefined | ((input: unknown) => unknown)
+  submit: undefined as undefined | ((input: unknown) => unknown),
+  applyAction: vi.fn(),
+  leaveByFullLoad: vi.fn(async () => undefined),
+  /** The page's data, which names the project a case renders the page for. */
+  pageData: { projectId: null as string | null }
 }));
 
 vi.mock('#lib/contexts/admin/index.ts', () => ({ getAdminContext: () => context }));
@@ -73,22 +79,28 @@ vi.mock('#layouts/main/index.ts', () => ({
 }));
 vi.mock('#lib/dynamic-components/footer/index.ts', () => ({ Footer: () => undefined }));
 vi.mock('$app/navigation', () => ({ goto: vi.fn() }));
-// The central host: the page's data names no project.
+vi.mock('#lib/components/preventNavigation/navigationGuards.ts', async (importOriginal) => ({
+  ...(await importOriginal<object>()),
+  leaveByFullLoad: mocks.leaveByFullLoad
+}));
 vi.mock('$app/state', () => ({
   page: {
     url: new URL('http://localhost/admin/login'),
     route: { id: '/admin/login' },
     params: {},
-    data: { projectId: null }
+    data: mocks.pageData
   }
 }));
 vi.mock('$app/forms', () => ({
-  applyAction: vi.fn(),
+  applyAction: mocks.applyAction,
   enhance: (_form: HTMLFormElement, submit: (input: unknown) => unknown) => {
     mocks.submit = submit;
     return { destroy: () => undefined };
   }
 }));
+
+/** The project of a page on a project's host. */
+const PROJECT = '00000000-0000-0000-0000-000000000001';
 
 const Page = (await import('./+page.svelte')).default;
 const { SupportModal } = await import('#lib/dynamic-components/support/index.ts');
@@ -101,6 +113,8 @@ afterEach(() => {
   for (const fn of teardown.reverse()) fn();
   teardown = [];
   mocks.submit = undefined;
+  mocks.applyAction.mockClear();
+  mocks.leaveByFullLoad.mockClear();
   openSupportModal.value = undefined;
   delete document.body.dataset.projectId;
   sessionStorage.clear();
@@ -118,11 +132,13 @@ function mountInto(component: Component<never>, props: Record<string, unknown>):
   return target;
 }
 
-function render(signedOutReason?: string, servesVoterApp = true): HTMLElement {
+/** Mount the page for a project, or for the central host, which has none, with `null`. */
+function render(signedOutReason?: string, projectId: string | null = PROJECT): HTMLElement {
+  mocks.pageData.projectId = projectId;
   const target = document.body.appendChild(document.createElement('div'));
   const mounted = mount(Page as Component<never>, {
     target,
-    props: { data: { signedOutReason, servesVoterApp }, form: null } as never
+    props: { data: { signedOutReason, projectId }, form: null } as never
   });
   flushSync();
   teardown.push(() => {
@@ -177,6 +193,30 @@ describe('the admin login page message', () => {
   });
 });
 
+describe('a sign-in that succeeded', () => {
+  const RESULT = { type: 'redirect', status: 303, location: '/en/admin' };
+
+  /** Post the form and answer it with the redirect of a sign-in. */
+  async function signIn(): Promise<void> {
+    const callback = (await mocks.submit!({})) as (input: unknown) => Promise<void>;
+    await callback({ result: RESULT, update: async () => undefined });
+  }
+
+  it('leaves a page with no project by a full load of the address it leads to', async () => {
+    render(undefined, null);
+    await signIn();
+    expect(mocks.leaveByFullLoad.mock.calls).toEqual([[RESULT.location]]);
+    expect(mocks.applyAction).not.toHaveBeenCalled();
+  });
+
+  it('is followed by a client-side navigation on a page with a project', async () => {
+    render();
+    await signIn();
+    expect(mocks.applyAction.mock.calls).toEqual([[RESULT]]);
+    expect(mocks.leaveByFullLoad).not.toHaveBeenCalled();
+  });
+});
+
 describe('the admin login page’s support', () => {
   it('offers a button below the form that opens the support form with the sign-in failure', () => {
     const open = vi.fn();
@@ -195,7 +235,7 @@ describe('the admin login page’s support', () => {
 
   it('on the central host, with no project, opens a form that says it cannot file and offers only the email to the static address', () => {
     const dialog = mountInto(SupportModal as Component<never>, {});
-    const target = render();
+    const target = render(undefined, null);
 
     target.querySelector<HTMLElement>('[data-testid="contestant-contact-support"]')!.click();
     flushSync();
@@ -210,9 +250,10 @@ describe('the admin login page’s support', () => {
 });
 
 describe('the Voter App button', () => {
-  it.each([true, false])('is offered only on a host that serves the Voter App (%s)', (servesVoterApp) => {
-    expect(render(undefined, servesVoterApp).textContent?.includes('contestantApp.common.voterApp')).toBe(
-      servesVoterApp
-    );
+  it.each([
+    [PROJECT, true],
+    [null, false]
+  ])('is offered only on a host that serves a project (%s)', (projectId, offered) => {
+    expect(render(undefined, projectId).textContent?.includes('contestantApp.common.voterApp')).toBe(offered);
   });
 });

@@ -25,7 +25,7 @@
  *
  * ## The project's locales
  *
- * `defaultLocale` and `locales` are the project's default and offered locales the locale handle applied to this request, plain locale codes and safe to serialise. `routes/+layout.ts` applies both in the browser.
+ * `localeRouting` is the project's default and offered locales the locale handle applied to this request, plain locale codes and safe to serialise. `routes/+layout.ts` applies both in the browser.
  *
  * ## The request's project
  *
@@ -54,8 +54,7 @@ export function load({ cookies, locals, params }) {
   return {
     supabaseCookies,
     analytics: locals.hostClass === 'deployment' ? INACTIVE_PROJECTION : analyticsProjection,
-    defaultLocale: locals.defaultLocale,
-    locales: locals.locales,
+    localeRouting: locals.localeRouting,
     projectId: locals.projectId ?? null
   };
 }

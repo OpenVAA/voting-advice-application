@@ -21,8 +21,8 @@ import { browser } from '$app/env';
 export async function load({ data, fetch }) {
   // The browser's `#lib/i18n`, and every adapter built after these lines, follow the project's default and offered locales; on the server the hooks have already put both in the request's i18n scope. Neither is forwarded: both live in `#lib/i18n`.
   if (browser) {
-    setDefaultLocale(data.defaultLocale);
-    setProjectLocales(data.locales);
+    setDefaultLocale(data.localeRouting.defaultLocale);
+    setProjectLocales(data.localeRouting.locales);
   }
   const lang = getLocale();
   const supabaseClient = createSupabaseUniversalClient({ fetch, cookies: data.supabaseCookies });
@@ -31,7 +31,6 @@ export async function load({ data, fetch }) {
   if (data.projectId === null) {
     clearOverrides();
     return {
-      projectless: true,
       projectId: null,
       // Forwarded for the same reason as the members of the payload below.
       supabaseClient,

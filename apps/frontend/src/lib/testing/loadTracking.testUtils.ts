@@ -1,5 +1,5 @@
 /**
- * Read-recording instruments for the guards that hold what the loads of the Contestant App's protected tree depend on.
+ * Read-recording instruments for the guards that hold what a load depends on.
  */
 
 export type Untrack = <TValue>(fn: () => TValue) => TValue;

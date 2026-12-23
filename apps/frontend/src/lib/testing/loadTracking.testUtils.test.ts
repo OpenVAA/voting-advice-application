@@ -1,5 +1,5 @@
 /**
- * The instruments in `loadTracking.testUtils.ts` catch what they guard against. Every `*.tracking.test.ts` of the Contestant App's protected tree asserts that a load's recorded reads are empty or limited, which proves something only if each instrument records.
+ * The instruments in `loadTracking.testUtils.ts` catch what they guard against. The tests that use them assert that a load's recorded reads are empty or limited, which proves something only if each instrument records.
  *
  * Each subject is a LOCAL load-shaped function. None imports a real `load`: that would make a control a test of production code rather than of the instrument.
  *

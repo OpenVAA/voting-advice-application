@@ -51,18 +51,14 @@ function postedLogin(): FakeActionEvent {
 }
 
 describe('the load', () => {
-  function loaded(projectId: string | undefined, settled = false) {
+  function loaded(settled = false) {
     const cookies = { get: () => (settled ? LOGOUT_DEADLINE_SETTLED : undefined) };
-    return server.load({ cookies, locals: { projectId } } as never);
+    return server.load({ cookies } as never);
   }
 
-  it('says that a request with a project has a Voter App to lead to, and one with none has not', () => {
-    expect(loaded('p-1')).toEqual({ servesVoterApp: true });
-    expect(loaded(undefined)).toEqual({ servesVoterApp: false });
-  });
-
   it('answers why the visitor was sent here, as the apps’ shared login load does', () => {
-    expect(loaded('p-1', true)).toEqual({ servesVoterApp: true, signedOutReason: 'loggedOutAutomatically' });
+    expect(loaded(true)).toEqual({ signedOutReason: 'loggedOutAutomatically' });
+    expect(loaded()).toEqual({});
   });
 });
 

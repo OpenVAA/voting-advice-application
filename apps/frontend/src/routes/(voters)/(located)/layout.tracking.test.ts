@@ -13,6 +13,7 @@
 
 import { describe, expect, it, vi } from 'vitest';
 import { isVoterAppPath } from '#lib/routes/index.ts';
+import { recordingUrl } from '#lib/testing/loadTracking.testUtils.ts';
 import { load } from './+layout';
 
 vi.mock('#lib/i18n/index.ts', () => ({ t: (key: string) => key }));
@@ -23,33 +24,6 @@ vi.mock('#lib/api/dataProvider.ts', () => ({
     getNominationData: () => Promise.resolve({})
   })
 }));
-
-/** A `URL` whose property reads are logged unless they happen inside the returned `untrack`. */
-function recordingUrl(href: string): {
-  url: URL;
-  trackedReads: Array<string>;
-  untrack: <TValue>(fn: () => TValue) => TValue;
-} {
-  const real = new URL(href);
-  const trackedReads: Array<string> = [];
-  let untracked = 0;
-  const url = new Proxy(real, {
-    get(target, prop) {
-      if (!untracked && typeof prop === 'string') trackedReads.push(prop);
-      const value = Reflect.get(target, prop, target);
-      return typeof value === 'function' ? value.bind(target) : value;
-    }
-  });
-  function untrack<TValue>(fn: () => TValue): TValue {
-    untracked++;
-    try {
-      return fn();
-    } finally {
-      untracked--;
-    }
-  }
-  return { url, trackedReads, untrack };
-}
 
 describe('(located)/+layout.ts load dependency tracking', () => {
   it.each([

@@ -58,9 +58,9 @@ function readers(locals: App.Locals): Record<string, unknown> {
     provider: createDataProvider({ fetch, client: fakeClient, projectId: PROJECT }).defaultLocale,
     writer: createDataWriter({ fetch, client: fakeClient, projectId: PROJECT }).defaultLocale,
     nameRule: requiredNameLocale(),
-    locals: locals.defaultLocale,
+    locals: locals.localeRouting.defaultLocale,
     offered: [...getProjectLocales()],
-    offeredLocals: locals.locales
+    offeredLocals: locals.localeRouting.locales
   };
 }
 

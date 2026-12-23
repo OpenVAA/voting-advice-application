@@ -78,9 +78,14 @@ const { load } = await import('./+layout');
 /** The project the root server load returned. */
 const PROJECT = '00000000-0000-0000-0000-000000000001';
 
-function runLoad(defaultLocale: string, projectId: string | null = PROJECT, offered?: ReadonlyArray<string>) {
+function runLoad(defaultLocale: string, projectId: string | null = PROJECT, offered: ReadonlyArray<string> = locales) {
   return load({
-    data: { supabaseCookies: [], analytics: { active: false }, defaultLocale, locales: offered, projectId },
+    data: {
+      supabaseCookies: [],
+      analytics: { active: false },
+      localeRouting: { defaultLocale, locales: offered },
+      projectId
+    },
     fetch: (async () => new Response()) as typeof fetch
   } as unknown as Parameters<typeof load>[0]);
 }
@@ -214,17 +219,21 @@ describe("the request's project", () => {
     expect(providers.create).toHaveBeenCalled();
     for (const [source] of providers.create.mock.calls) expect(source).toMatchObject({ projectId: PROJECT });
     expect(result.projectId).toBe(PROJECT);
-    expect(result.projectless).toBeUndefined();
   });
 
-  it('builds no adapter for a request that names none, and returns the projectless payload', async () => {
+  it('builds no adapter for a request that names none, and returns the empty payload', async () => {
     customization.current = { translationOverrides: { dynamic: { appName: 'Overridden name' } } };
     await runLoad(getDefaultLocale());
     providers.create.mockClear();
     const analytics = { active: false };
 
     const result = await load({
-      data: { supabaseCookies: [], analytics, defaultLocale: getDefaultLocale(), projectId: null },
+      data: {
+        supabaseCookies: [],
+        analytics,
+        localeRouting: { defaultLocale: getDefaultLocale(), locales },
+        projectId: null
+      },
       fetch: (async () => new Response()) as typeof fetch
     } as unknown as Parameters<typeof load>[0]);
 
@@ -236,7 +245,6 @@ describe("the request's project", () => {
       dataRoot.provideConstituencyData(result.constituencyData);
     }).not.toThrow();
     expect(result).toEqual({
-      projectless: true,
       projectId: null,
       supabaseClient: universalClient,
       appCustomizationData: {},

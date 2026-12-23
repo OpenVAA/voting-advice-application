@@ -8,6 +8,7 @@ A mailed link opens this page, which verifies nothing. Its form holds the link's
 - The sentence under the title says what Continue does for the link's type.
 - In a browser that is signed in, a notice says so and that continuing signs that account out, and Cancel, a link beside Continue, leads back to that account's app. The notice names no account: the page cannot know whose the link is until it is verified.
 - A second press while a post runs sends nothing.
+- On a page with no project a verified link leaves by a full load, so the contexts of the page it leads to start with that project's locales.
 - Continue is never disabled. Until the page has hydrated, a script in the head (`earlySubmitGuard.ts`) cancels the post the browser would make itself, so an early press spends nothing; when the page's scripts fail to load or to start, or JavaScript is off, the browser's own post goes through.
 
 -->
@@ -16,8 +17,10 @@ A mailed link opens this page, which verifies nothing. Its form holds the link's
   import { onMount } from 'svelte';
   import { MainContent } from '#layouts/main/index.ts';
   import { Button } from '#lib/components/button/index.ts';
+  import { leaveByFullLoad } from '#lib/components/preventNavigation/navigationGuards.ts';
   import { t } from '#lib/i18n/index.ts';
   import { enhance } from '$app/forms';
+  import { page } from '$app/state';
   import { EARLY_SUBMIT_GUARD_SCRIPT, GUARDED_FORM_ATTRIBUTE, HYDRATED_FORM_ATTRIBUTE } from './earlySubmitGuard';
   import type { TranslationKey } from '#types/index.ts';
   import type { SubmitFunction } from '$app/forms';
@@ -43,7 +46,7 @@ A mailed link opens this page, which verifies nothing. Its form holds the link's
   });
 
   /**
-   * Called with a submit of the form before it is posted. Cancels a post made while another runs, and otherwise lets the action's redirect be followed.
+   * Called with a submit of the form before it is posted. Cancels a post made while another runs, and otherwise lets the action's redirect be followed, by a full load on a page with no project.
    */
   function handleSubmit({ cancel }: Parameters<SubmitFunction>[0]): ReturnType<SubmitFunction> {
     if (submitting) {
@@ -51,7 +54,12 @@ A mailed link opens this page, which verifies nothing. Its form holds the link's
       return;
     }
     submitting = true;
-    return async ({ update }) => {
+    return async ({ update, result }) => {
+      // The i18n context takes the offered locales once, when the document starts, and those of a page with no project are the whole pool.
+      if (result.type === 'redirect' && page.data.projectId === null) {
+        await leaveByFullLoad(result.location);
+        return;
+      }
       await update();
       submitting = false;
     };

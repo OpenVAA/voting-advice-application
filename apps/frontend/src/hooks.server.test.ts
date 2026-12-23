@@ -272,12 +272,20 @@ describe('renderHtmlRoot', () => {
     '<html lang="%lang%" data-default-locale="%defaultLocale%" data-locales="%locales%"><body data-project-id="%projectId%">';
 
   it("writes the locale, the project id and the project's locale routing", () => {
-    const html = renderHtmlRoot(template, { lang: 'fi', projectId: 'P', defaultLocale: 'fi', locales: ['fi', 'en'] });
+    const html = renderHtmlRoot(template, {
+      lang: 'fi',
+      projectId: 'P',
+      routing: { defaultLocale: 'fi', locales: ['fi', 'en'] }
+    });
     expect(html).toBe('<html lang="fi" data-default-locale="fi" data-locales="fi,en"><body data-project-id="P">');
   });
 
   it('writes the empty string for a request with no project', () => {
-    const html = renderHtmlRoot(template, { lang: 'en', projectId: undefined, defaultLocale: 'en', locales: ['en'] });
+    const html = renderHtmlRoot(template, {
+      lang: 'en',
+      projectId: undefined,
+      routing: { defaultLocale: 'en', locales: ['en'] }
+    });
     expect(html).toContain('data-project-id=""');
   });
 
@@ -285,8 +293,7 @@ describe('renderHtmlRoot', () => {
     const html = renderHtmlRoot(template, {
       lang: 'fi',
       projectId: 'P',
-      defaultLocale: 'x" onload="',
-      locales: ['fi', 'x" onload="', 'en']
+      routing: { defaultLocale: 'x" onload="', locales: ['fi', 'x" onload="', 'en'] }
     });
     expect(html).toContain('data-default-locale=""');
     expect(html).toContain('data-locales="fi,en"');
