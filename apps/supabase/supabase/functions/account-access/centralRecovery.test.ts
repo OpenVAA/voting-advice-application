@@ -6,7 +6,7 @@
 
 import { describe, expect, it } from 'vitest';
 import { deploymentLog, issueCentralRecoveryLink } from './centralRecovery.ts';
-import { renderRecoveryMail, renderSignInMail } from '../_shared/mailTemplates.ts';
+import { EMPTY_MAIL_SETTINGS, renderRecoveryMail, renderSignInMail } from '../_shared/mailTemplates.ts';
 import type { LogFields } from '../_shared/failureDetail.ts';
 import type { LinkEligibility } from '../_shared/linkEligibility.ts';
 import type { OutgoingMail } from '../_shared/mailer.ts';
@@ -35,8 +35,8 @@ interface Recorded {
   /** Every log call, `mail` lines included: the message and the members. */
   lines: Array<{ message: string; fields?: LogFields }>;
   mails: Array<OutgoingMail>;
-  /** The number of arguments each send was handed. */
-  sendArity: Array<number>;
+  /** The sender each send was handed. */
+  senders: Array<unknown>;
 }
 
 interface Behaviour {
@@ -58,7 +58,7 @@ function failure(step: string): Error {
 }
 
 function harness(behaviour: Behaviour = {}): { deps: CentralRecoveryDeps; recorded: Recorded } {
-  const recorded: Recorded = { calls: [], lines: [], mails: [], sendArity: [] };
+  const recorded: Recorded = { calls: [], lines: [], mails: [], senders: [] };
   function record(step: Step, ...args: Array<unknown>): void {
     recorded.calls.push({ step, args });
   }
@@ -88,11 +88,11 @@ function harness(behaviour: Behaviour = {}): { deps: CentralRecoveryDeps; record
       if (behaviour.failAt === 'mintRecoveryToken') throw failure('mintRecoveryToken');
       return behaviour.recoveryTokenHash ?? RECOVERY_TOKEN_HASH;
     },
-    async sendMail(...args: Array<unknown>) {
-      record('sendMail', ...args);
-      recorded.sendArity.push(args.length);
+    async sendMail(mail, sender) {
+      record('sendMail', mail, sender);
+      recorded.senders.push(sender);
       if (behaviour.failAt === 'sendMail') throw failure('sendMail');
-      recorded.mails.push(args[0] as OutgoingMail);
+      recorded.mails.push(mail);
     },
     async release(email) {
       record('release', email);
@@ -160,7 +160,7 @@ describe('issueCentralRecoveryLink: an eligible address', () => {
   it('hands the mail to the transport with no project settings', async () => {
     const { deps, recorded } = harness();
     await issueCentralRecoveryLink(request(), deps);
-    expect(recorded.sendArity).toEqual([1]);
+    expect(recorded.senders).toEqual([EMPTY_MAIL_SETTINGS]);
   });
 
   it.each([
@@ -213,7 +213,7 @@ describe('issueCentralRecoveryLink: an address that is only invited', () => {
     await issueCentralRecoveryLink(request({ locale: 'fi' }), deps);
     const link = `${ADMIN_ORIGIN}/fi/auth/confirm?token_hash=magichash&type=magiclink&next=%2Fadmin`;
     expect(recorded.mails).toEqual([{ to: ADDRESS, ...renderSignInMail('fi', link) }]);
-    expect(recorded.sendArity).toEqual([1]);
+    expect(recorded.senders).toEqual([EMPTY_MAIL_SETTINGS]);
   });
 
   it('names the mail adminSignIn in its line, and no address', async () => {

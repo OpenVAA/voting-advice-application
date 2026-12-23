@@ -1,7 +1,7 @@
 /**
  * Source-level conformance of contestant-admin's gate: the order of the checks before the service-role client, the permission asked, the actor passed on, the optional mask, the mails' assets origin, and the one logger.
  *
- * `index.ts` and `deps.ts` import, through the shared clients and mailer, npm packages by `npm:` specifiers, which only Deno resolves, so vitest cannot import them and the properties are asserted against their source text, with comments removed.
+ * `index.ts` and `deps.ts` import, through the shared clients and mailer, npm packages by `npm:` specifiers, which only Deno resolves, so vitest cannot import them unreplaced and the properties are asserted against their source text, with comments removed.
  */
 
 import { readFileSync } from 'node:fs';
@@ -40,9 +40,9 @@ describe('contestant-admin flow conformance', () => {
       'callerClient.auth.getUser()',
       'callerMayOnProject(',
       'secretClient()',
-      'servedProject(request.projectId, admin)',
-      "if (!served.served) return refuse('bad-request');",
-      'const requestLog = bindLog(log, { project: served.projectId });',
+      'project = await projectFor(request, admin);',
+      "if (project === null) return refuse('bad-request');",
+      'const requestLog = bindLog(log, { project: project.projectId });',
       'runContestantAdminOperation('
     ].map((fragment) => at(INDEX, fragment));
     expect(order).toEqual([...order].sort((a, b) => a - b));
@@ -67,24 +67,24 @@ describe('contestant-admin flow conformance', () => {
   });
 
   it('answers an undecidable served project the internal error with a line naming only the failure', () => {
-    const decision = INDEX.slice(at(INDEX, 'servedProject(request.projectId, admin)'));
-    const catchArm = decision.slice(decision.indexOf('} catch (error) {'), decision.indexOf('if (!served.served)'));
+    const decision = INDEX.slice(at(INDEX, 'project = await projectFor(request, admin);'));
+    const catchArm = decision.slice(decision.indexOf('} catch (error) {'), decision.indexOf('if (project === null)'));
     expect(catchArm).toContain(
       "log('the served project could not be decided; nothing served', describeFailure(error));"
     );
     expect(catchArm).toContain("return refuse('internal');");
-    expect(INDEX).toMatch(/^import \{ servedProject \} from '\.\.\/_shared\/servedProjectEnv\.ts';$/m);
+    expect(INDEX).toMatch(/^import \{ hostlessProject, servedProject \} from '\.\.\/_shared\/servedProjectEnv\.ts';$/m);
   });
 
   it('reads no project, site or Admin App origin itself: every link starts with the served project origin', () => {
-    expect(`${INDEX}${DEPS}`).not.toMatch(/PUBLIC_PROJECT_ID|'SITE_URL'|'ADMIN_ORIGIN'|isDeploymentProject|requireEnv/);
-    expect(DEPS).toMatch(/origin: served\.origin,/);
+    expect(`${INDEX}${DEPS}`).not.toMatch(/PUBLIC_PROJECT_ID|'SITE_URL'|'ADMIN_ORIGIN'|requireEnv/);
+    expect(DEPS).toMatch(/origin: project\.origin,/);
     expect(DEPS).toMatch(/\n {4}log: requestLog\n {2}\};/);
   });
 
   it('passes the bound logger to the deps, and writes no line through the unbound one after the decision', () => {
-    expect(INDEX).toContain('contestantAdminDeps(admin, served, requestLog)');
-    const boundAt = at(INDEX, 'const requestLog = bindLog(log, { project: served.projectId });');
+    expect(INDEX).toContain('contestantAdminDeps(admin, project, requestLog)');
+    const boundAt = at(INDEX, 'const requestLog = bindLog(log, { project: project.projectId });');
     const servedPart = INDEX.slice(boundAt, INDEX.indexOf('} catch (error) {', boundAt));
     expect(servedPart).not.toMatch(/(?<![\w.])log\(/);
     expect(INDEX.slice(at(INDEX, 'async function serveOperation('))).not.toMatch(/(?<![\w.])log\(/);
@@ -105,10 +105,10 @@ describe('contestant-admin flow conformance', () => {
   });
 
   it('passes the verified caller as the actor, and no body field', () => {
-    expect(INDEX).toContain(
-      'runContestantAdminOperation(request, actorId, contestantAdminDeps(admin, served, requestLog))'
+    expect(INDEX).toMatch(
+      /runContestantAdminOperation\(\s*request,\s*actorId,\s*contestantAdminDeps\(admin, project, requestLog\)\s*\)/
     );
-    expect(INDEX).toContain('serveOperation(request, callerUser.id, admin, served, requestLog)');
+    expect(INDEX).toContain('serveOperation(request, callerUser.id, admin, project, requestLog)');
     expect(`${INDEX}${OPERATIONS}`).not.toMatch(/\bp_actor:\s*request\./);
     expect(OPERATIONS).toMatch(/p_actor: actorId/);
   });

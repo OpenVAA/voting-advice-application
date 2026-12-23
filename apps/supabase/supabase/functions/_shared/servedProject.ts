@@ -1,7 +1,7 @@
 /**
  * Which project an Edge Function serves a request for, and the origins the links it mails start with, in each of the two modes a deployment runs its functions in.
  *
- * - `single`: the function serves the one project `PUBLIC_PROJECT_ID` pins, by {@link isDeploymentProject}, and every link starts with `SITE_URL`'s origin.
+ * - `single`: the function serves the one project `PUBLIC_PROJECT_ID` pins, and every link starts with `SITE_URL`'s origin.
  * - `host`: the function serves every project with a verified primary host. A Contestant App link starts with that host, under `SITE_URL`'s scheme and port; an Admin App link starts with `ADMIN_ORIGIN`, the central host the Admin App is served on, because a project's own host never serves the Admin App.
  *
  * No request value reaches an origin: the inputs are the deployment's configuration and the host the database stores, which is checked against the host shape again before use.
@@ -11,44 +11,34 @@
  * SHARED. The module lives in `functions/_shared/`, the directory for modules more than one function uses. `account-access`, `send-email` and `contestant-admin` decide which project they serve by it and import it by relative path (`../_shared/servedProject.ts`).
  */
 
-import { isDeploymentProject } from './deploymentProject.ts';
-import { isUuid } from './guards.ts';
+import { isUuid, parseBareOrigin } from './guards.ts';
 import type { LinkApp } from './signInLink.ts';
 
 /** The mode a function serves requests in, read from `PROJECT_RESOLUTION`, `PUBLIC_PROJECT_ID` and `ADMIN_ORIGIN`. */
-export type FunctionMode =
+export type ProjectResolution =
   | { mode: 'single'; pinnedProjectId: string }
   | { mode: 'host'; adminOrigin: string }
   | { mode: 'unusable'; variable: 'PROJECT_RESOLUTION' | 'PUBLIC_PROJECT_ID' | 'ADMIN_ORIGIN' };
 
-/** The decision for one request. `origin` is the project's own, where its Contestant App links start; `adminOrigin` is where the Admin App is served, where its Admin App links start. */
-export type ServedProject =
-  { served: true; projectId: string; origin: string; adminOrigin: string } | { served: false };
+/** A project the function serves, with the origins its links start with. */
+export interface ServedProject {
+  served: true;
+  /** The project's canonical lower-case uuid. */
+  projectId: string;
+  /** The project's own origin, where its Contestant App links start. */
+  origin: string;
+  /** The origin the Admin App is served on, where its Admin App links start. */
+  adminOrigin: string;
+}
+
+/** The decision for one request: the served project, or that the function does not serve it. */
+export type ServedProjectDecision = ServedProject | { served: false };
 
 /** The host shape `public.project_domains` admits (`project_domains_host_shape_check`): lower-case DNS labels joined by dots, with no port and no trailing dot. */
 const PROJECT_DOMAINS_HOST_SHAPE = /^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?(\.[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?)*$/;
 
 /** The longest host `project_domains_host_shape_check` admits. */
 const PROJECT_DOMAINS_HOST_MAX_LENGTH = 253;
-
-/**
- * The URL of a bare `http:` or `https:` origin.
- *
- * @param value - The configured value
- * @returns The parsed URL, or null when the value is not a URL, is of another scheme, or carries credentials, a path other than `/`, a query or a fragment
- */
-function parseBareOrigin(value: string): URL | null {
-  let url: URL;
-  try {
-    url = new URL(value);
-  } catch {
-    return null;
-  }
-  if (url.protocol !== 'http:' && url.protocol !== 'https:') return null;
-  if (url.username !== '' || url.password !== '') return null;
-  if (url.pathname !== '/' || url.search !== '' || url.hash !== '') return null;
-  return url;
-}
 
 /**
  * Read the mode a function serves requests in.
@@ -58,11 +48,11 @@ function parseBareOrigin(value: string): URL | null {
  * @param env - The three variables as the function's environment holds them
  * @returns The mode, or the variable that makes the configuration unusable
  */
-export function readFunctionMode(env: {
+export function readProjectResolution(env: {
   projectResolution: string | undefined;
   publicProjectId: string | undefined;
   adminOrigin: string | undefined;
-}): FunctionMode {
+}): ProjectResolution {
   const resolution = typeof env.projectResolution === 'string' ? env.projectResolution.trim() : '';
   if (resolution === '' || resolution === 'single') {
     const pinned = typeof env.publicProjectId === 'string' ? env.publicProjectId.trim() : '';
@@ -109,16 +99,16 @@ export function projectOrigin({ siteUrl, primaryHost }: { siteUrl: string; prima
 export async function resolveServedProject(
   projectId: unknown,
   options: {
-    mode: Exclude<FunctionMode, { mode: 'unusable' }>;
+    mode: Exclude<ProjectResolution, { mode: 'unusable' }>;
     siteUrl: string;
     primaryHost: (projectId: string) => Promise<string | null>;
   }
-): Promise<ServedProject> {
+): Promise<ServedProjectDecision> {
   const { mode, siteUrl, primaryHost } = options;
   if (typeof projectId !== 'string') return { served: false };
   const canonical = projectId.trim().toLowerCase();
   if (mode.mode === 'single') {
-    if (!isDeploymentProject(canonical, mode.pinnedProjectId)) return { served: false };
+    if (canonical !== mode.pinnedProjectId) return { served: false };
     const site = parseBareOrigin(siteUrl);
     if (site === null) throw new Error('SITE_URL is not a bare http or https origin.');
     return { served: true, projectId: canonical, origin: site.origin, adminOrigin: site.origin };

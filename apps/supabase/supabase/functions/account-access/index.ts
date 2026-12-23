@@ -37,7 +37,6 @@
  */
 
 import {
-  bearerToken,
   callerTokenRefused,
   confirmAddress,
   identityProviderOf,
@@ -68,16 +67,17 @@ import { authServiceAccess, publishableClient, secretClient } from '../_shared/c
 import { jsonAnswer } from '../_shared/cors.ts';
 import { AUTH_REQUEST_TIMEOUT_MS, createRedirectCheck, createSignUpCheck } from '../_shared/deploymentChecks.ts';
 import { bindLog, describeFailure, makeLog } from '../_shared/failureDetail.ts';
+import { bearerToken } from '../_shared/guards.ts';
 import { readLinkEligibility } from '../_shared/linkEligibility.ts';
 import { linkMinter } from '../_shared/linkMinter.ts';
 import { readAssetsOrigin } from '../_shared/mailBranding.ts';
 import { requireSmtpTransport, sendMail } from '../_shared/mailer.ts';
 import { fetchMailSettings } from '../_shared/mailSettings.ts';
 import { isPlaceholderEmail } from '../_shared/placeholderEmail.ts';
-import { functionMode, servedProject } from '../_shared/servedProjectEnv.ts';
+import { projectResolution, servedProject } from '../_shared/servedProjectEnv.ts';
 import type { SupabaseClient } from '../_shared/clients.ts';
 import type { Log } from '../_shared/failureDetail.ts';
-import type { ServedProject } from '../_shared/servedProject.ts';
+import type { ServedProject, ServedProjectDecision } from '../_shared/servedProject.ts';
 import type { AddressConfirmationDeps } from './addressConfirmation.ts';
 import type { CentralRecoveryDeps } from './centralRecovery.ts';
 import type {
@@ -92,9 +92,6 @@ import type {
 } from './contract.ts';
 import type { LinkIssueDeps } from './linkIssue.ts';
 
-/** A project the function serves, with its two origins. */
-type Served = Extract<ServedProject, { served: true }>;
-
 /** The background-task hook of the edge runtime: the promise is kept alive after the response has been returned. */
 declare const EdgeRuntime: { waitUntil(promise: Promise<unknown>): void };
 
@@ -103,9 +100,6 @@ const log = makeLog('account-access');
 
 /** The logger of a recovery served as the deployment: every line carries `scope: "deployment"` and no project. */
 const deploymentScopeLog = deploymentLog('account-access', (line) => console.error(line));
-
-/** The identity of a mail sent as the deployment: no project's display name and no project's contact, so the mail goes from SMTP_FROM with MAIL_REPLY_TO, when it is set, as its Reply-To. */
-const DEPLOYMENT_MAIL_IDENTITY = Object.freeze({ senderName: null, adminContact: null });
 
 // A worker serves many requests, so these two outlive a request. Each remembers positive answers only and forgets one after its lifetime: a deployment whose sign-up is reopened stops being served links within a minute.
 const signUpClosed = createSignUpCheck({ access: authServiceAccess });
@@ -127,7 +121,7 @@ async function handleRequest(req: Request): Promise<Response> {
   const parsed = parseAccountAccessRequest(body);
   if (parsed === null) return answer(BAD_REQUEST_BODY, 400);
   if (isDeploymentRecovery(parsed)) return serveDeploymentRecovery(req, parsed);
-  let served: ServedProject;
+  let served: ServedProjectDecision;
   try {
     served = await servedProject(parsed.projectId, secretClient());
   } catch (error) {
@@ -145,7 +139,7 @@ async function handleRequest(req: Request): Promise<Response> {
 async function serveRequest(
   req: Request,
   parsed: AccountAccessRequest,
-  served: Served,
+  served: ServedProject,
   requestLog: Log
 ): Promise<Response> {
   const authorization = req.headers.get('Authorization');
@@ -203,7 +197,7 @@ async function serveRequest(
 
 /** A recovery for the Admin App that names no project: served as the deployment in host mode, the bad-request answer in single mode and the internal error in an unusable one, each decided before any work. A served one writes its one `call` line. */
 async function serveDeploymentRecovery(req: Request, parsed: DeploymentRecoveryRequest): Promise<Response> {
-  const mode = functionMode();
+  const mode = projectResolution();
   if (mode.mode === 'unusable') {
     deploymentScopeLog('the project mode is unusable; nothing served', { variable: mode.variable });
     return answer(INTERNAL_ERROR_BODY, 500);
@@ -254,7 +248,7 @@ function tooManyRequests(seconds: number): Response {
 }
 
 /** The whole work of a link request. The handler does not wait for it, and it never rejects: a deployment whose configuration is incomplete logs that and issues nothing. */
-async function issueInBackground(request: RequestLinkRequest, served: Served, requestLog: Log): Promise<void> {
+async function issueInBackground(request: RequestLinkRequest, served: ServedProject, requestLog: Log): Promise<void> {
   try {
     await issueSignInLink(request, linkIssueDeps(served, requestLog));
   } catch (error) {
@@ -265,7 +259,7 @@ async function issueInBackground(request: RequestLinkRequest, served: Served, re
 /** The whole work of a recovery request. The handler does not wait for it, and it never rejects: a deployment whose configuration is incomplete logs that and issues nothing. */
 async function issueRecoveryInBackground(
   request: RequestRecoveryRequest,
-  served: Served,
+  served: ServedProject,
   requestLog: Log
 ): Promise<void> {
   try {
@@ -326,7 +320,7 @@ async function codeSignIn(request: CodeSignInRequest, requestLog: Log): Promise<
 async function answerAddressConfirmation(
   request: ConfirmAddressRequest,
   callerToken: string | null,
-  served: Served,
+  served: ServedProject,
   requestLog: Log
 ): Promise<Response> {
   let outcome: AddressConfirmationOutcome = 'refused';
@@ -353,7 +347,7 @@ async function checkCode(request: CheckCodeRequest, requestLog: Log): Promise<Re
 }
 
 /** The effects of one link issue for a served project, each wired to the database, the auth service or the mail transport. */
-function linkIssueDeps(served: Served, requestLog: Log): LinkIssueDeps {
+function linkIssueDeps(served: ServedProject, requestLog: Log): LinkIssueDeps {
   configuredMailTransport();
   const assetsOrigin = configuredAssetsOrigin();
   const admin = secretClient();
@@ -431,7 +425,7 @@ function centralRecoveryDeps(adminOrigin: string): CentralRecoveryDeps {
 
     ...linkMinter(admin),
 
-    sendMail: (mail) => sendMail(mail, DEPLOYMENT_MAIL_IDENTITY),
+    sendMail,
 
     async release(email) {
       const { error } = await admin.rpc('admin_recovery_link_release', { p_email: email });
@@ -453,7 +447,7 @@ function centralRecoveryDeps(adminOrigin: string): CentralRecoveryDeps {
  *
  * The caller is read with the publishable key. The service-role client is made by the first effect that needs it, and `confirmAddress` asks for none before the caller's token is accepted.
  */
-function addressConfirmationDeps(served: Served, requestLog: Log): AddressConfirmationDeps {
+function addressConfirmationDeps(served: ServedProject, requestLog: Log): AddressConfirmationDeps {
   configuredMailTransport();
   const supabaseUrl = Deno.env.get('SUPABASE_URL')!;
   let adminClient: SupabaseClient | null = null;

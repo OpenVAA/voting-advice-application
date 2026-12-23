@@ -24,6 +24,7 @@ import { buildSignInLink, confirmPageUrl } from '../_shared/signInLink.ts';
 import type { Log } from '../_shared/failureDetail.ts';
 import type { OutgoingMail } from '../_shared/mailer.ts';
 import type { MailSettings } from '../_shared/mailTemplates.ts';
+import type { MailSender } from '../_shared/mailTransport.ts';
 import type { AddressConfirmationOutcome, ConfirmAddressRequest } from './contract.ts';
 
 /** What the operation reads of the account the caller's access token names. */
@@ -73,8 +74,8 @@ export interface AddressConfirmationDeps {
   verifyCurrent(tokenHash: string): Promise<'confirmed' | 'completed'>;
   /** Put an account's own placeholder address back, confirmed, after a change of address that completed without the mailed link. */
   restoreAddress(restoration: { userId: string; email: string }): Promise<void>;
-  /** Hand one mail to the transport, sent as the project the settings are of. Resolves once the transport has accepted it. */
-  sendMail(mail: OutgoingMail, settings?: Pick<MailSettings, 'senderName' | 'adminContact'>): Promise<void>;
+  /** Hand one mail to the transport, sent as the given sender. Resolves once the transport has accepted it. */
+  sendMail(mail: OutgoingMail, sender: MailSender): Promise<void>;
   /** Write one log line. It never receives an address, a token, a token hash, a link or a user id; only a `mail` line names the mail's locale. */
   log: Log;
 }
@@ -222,19 +223,6 @@ async function undoCompletedChange(
     say(deps, 'the placeholder could not be put back', describeFailure(error));
   }
   return giveBack(deps, slot, 'refused');
-}
-
-const BEARER = /^Bearer ([^\s]+)$/i;
-
-/**
- * The access token of an `Authorization` header.
- *
- * @param header - The header's value, or null when the request carried none
- * @returns The token of a `Bearer` header with exactly one token, and null for anything else
- */
-export function bearerToken(header: string | null | undefined): string | null {
-  if (typeof header !== 'string') return null;
-  return BEARER.exec(header)?.[1] ?? null;
 }
 
 /**

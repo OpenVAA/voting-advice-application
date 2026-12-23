@@ -144,7 +144,7 @@ describe('send-email flow conformance', () => {
     expect(CODE_ONLY).toContain('p_project_id: projectId,');
     expect(CODE_ONLY).not.toContain('p_project_id: project_id');
     expect(CODE_ONLY).toMatch(/^import \{ servedProject \} from '\.\.\/_shared\/servedProjectEnv\.ts';$/m);
-    expect(CODE_ONLY).not.toMatch(/PUBLIC_PROJECT_ID|'SITE_URL'|'ADMIN_ORIGIN'|isDeploymentProject|requireEnv/);
+    expect(CODE_ONLY).not.toMatch(/PUBLIC_PROJECT_ID|'SITE_URL'|'ADMIN_ORIGIN'|requireEnv/);
   });
 
   it('answers a served-project decision that throws with the fixed internal error and a line holding only the failure', () => {
@@ -223,13 +223,15 @@ describe('send-email flow conformance', () => {
   });
 
   it('sends the HTML part with escaped variables and never as a caller-chosen sender (162-REVIEW WR-02)', () => {
-    expect(BULK_SOURCE).toContain('html: mail.html');
     expect(INDEX_SOURCE).toContain('renderTemplateHtml(template.body, vars)');
     expect(INDEX_SOURCE).toContain("jsonAnswer({ error: 'Invalid from' }, 400)");
     // THE SENDER ACTUALLY USED, POSITIVELY: the envelope sender is the identity composed on the configured sender at the one send site.
-    expect(BULK_CODE).toMatch(/await deps\.transport\.sendMail\(\{\s*from: identity\.from,/);
-    // Exactly one `from:` in executable code of each module, so a second send site -- or a caller-chosen sender added beside this one -- reddens.
-    expect(BULK_CODE.split(/\bfrom:\s(?!MailIdentity)/).length - 1).toBe(1);
+    expect(BULK_CODE).toContain(
+      'await deps.transport.sendMail(composeMessage({ ...mail, to: mail.email }, identity));'
+    );
+    expect(BULK_CODE.split('.sendMail(').length - 1).toBe(1);
+    // No `from:` in executable code of either module, so a caller-chosen sender added beside the identity reddens.
+    expect(BULK_CODE.split(/\bfrom:\s/).length - 1).toBe(0);
     expect(CODE_ONLY.split(/\bfrom:\s/).length - 1).toBe(0);
     expect(`${CODE_ONLY}${BULK_CODE}`).not.toMatch(/from:\s*(?:from\b|body\.|req\b|[a-zA-Z_$][\w$]*\s*(?:\?\?|\|\|))/);
   });

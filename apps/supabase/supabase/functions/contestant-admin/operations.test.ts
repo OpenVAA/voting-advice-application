@@ -53,8 +53,8 @@ interface FakeOptions {
   settings?: MailSettings | Error;
   signUpClosed?: boolean;
   redirectAdmitted?: boolean;
-  /** The project origin the deps carry. */
-  origin?: string;
+  /** The project origin the deps carry; null is a project with no verified primary host. */
+  origin?: string | null;
   /** The logger the deps carry. Without it every line is recorded. */
   log?: Log;
 }
@@ -66,7 +66,7 @@ function fake(options: FakeOptions = {}): Fake {
   const mailLines = new Array<LogFields>();
   const sendSettings = new Array<unknown>();
   const deps: ContestantAdminDeps = {
-    origin: options.origin ?? 'https://vaa.example.test',
+    origin: options.origin === undefined ? 'https://vaa.example.test' : options.origin,
     mask: MASK,
     async rpc(name, args) {
       calls.push(['rpc', name, args]);
@@ -737,6 +737,27 @@ describe('the origin every link starts with, in each mode', () => {
     expect(first.mails[0].text).toContain('http://p1.localhost:5173/');
     expect(first.mails[0].text).not.toContain('p2.localhost');
     expect(second.mails[0].text).toContain('http://p2.localhost:5173/');
+  });
+});
+
+describe('a project with no verified primary host', () => {
+  it.each([
+    ['send-link', linkRequest()],
+    ['copy-link', linkRequest({ operation: 'copy-link' })]
+  ])('answers %s with the internal error before any check, and asks the database nothing', async (_label, request) => {
+    const { deps, calls, logs } = fake({ origin: null, rpc: { admin_link_request: { email: OLD, mail: 'recovery' } } });
+    expect(await runContestantAdminOperation(request, ACTOR, deps)).toStrictEqual({ error: 'internal' });
+    expect(calls).toEqual([]);
+    expect(logs).toEqual([['the project has no verified primary host; no link issued']]);
+  });
+
+  it('changes an address and mails its notices, which carry no link', async () => {
+    const { deps, mails } = fake({
+      origin: null,
+      rpc: { admin_address_change_check: { old_email: OLD, preferred_locale: 'fi' } }
+    });
+    expect(await runContestantAdminOperation(changeAddress(), ACTOR, deps)).toMatchObject({ ok: true });
+    expect(mails.map((mail) => mail.to)).toEqual([OLD, NEW]);
   });
 });
 

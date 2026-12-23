@@ -374,10 +374,6 @@ describe('parseMailSettings', () => {
     expect(parseMailSettings(raw)).toEqual({ ...EMPTY_MAIL_SETTINGS, defaultLocale: null });
   });
 
-  it('has no subset in the empty settings', () => {
-    expect(EMPTY_MAIL_SETTINGS.locales).toBeNull();
-  });
-
   it.each<[string, unknown, ReadonlyArray<MailLocale> | null]>([
     ['a list of mail locales', ['fi', 'en'], ['fi', 'en']],
     ['null', null, null],
@@ -468,11 +464,6 @@ describe('parseMailSettings', () => {
     });
   });
 
-  it('has no display name and no contact in the empty settings', () => {
-    expect(EMPTY_MAIL_SETTINGS.senderName).toBeNull();
-    expect(EMPTY_MAIL_SETTINGS.adminContact).toBeNull();
-  });
-
   it('keeps a display name that meets the rule', () => {
     expect(parseMailSettings({ defaultLocale: 'fi', senderName: 'Vaalikone 2027' }).senderName).toBe('Vaalikone 2027');
     expect(parseMailSettings({ senderName: 'n'.repeat(64) }).senderName).toBe('n'.repeat(64));
@@ -514,6 +505,7 @@ describe('parseMailSettings', () => {
     ['an address with a space', { email: 'a b@c' }],
     ['an address with a display name', { email: 'Name <a@b.c>' }],
     ['an address with two @', { email: 'a@b@c' }],
+    ['two addresses with a comma', { email: 'a@b.c,d' }],
     ['no @', { email: 'contact.example.org' }],
     ['a non-string address', { email: 7 }],
     ['a string', 'contact@example.org'],

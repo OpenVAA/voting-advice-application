@@ -6,10 +6,9 @@
 
 import { describeFailure, say } from '../_shared/failureDetail.ts';
 import { EMPTY_MAIL_SETTINGS } from '../_shared/mailTemplates.ts';
-import { mailIdentity } from '../_shared/mailTransport.ts';
+import { composeMessage, mailIdentity } from '../_shared/mailTransport.ts';
 import type { Log } from '../_shared/failureDetail.ts';
-import type { MailSettings } from '../_shared/mailTemplates.ts';
-import type { MailIdentity } from '../_shared/mailTransport.ts';
+import type { MailMessage, MailSender } from '../_shared/mailTransport.ts';
 
 /** One rendered message of the batch and its recipient. */
 export interface BulkMail {
@@ -21,29 +20,19 @@ export interface BulkMail {
   html: string;
 }
 
-/** What the transport is handed for one recipient. */
-export interface BulkMessage {
-  from: MailIdentity['from'];
-  replyTo?: string;
-  to: string;
-  subject: string;
-  text: string;
-  html: string;
-}
-
 /** What happened to one recipient's message. */
 export type BulkOutcome = { outcome: 'sent' } | { outcome: 'failed'; error: string };
 
 /** Every effect of a bulk send. */
 export interface BulkSendDeps {
   /** The project's mail settings. Rejects when they cannot be read. */
-  mailSettings(): Promise<Pick<MailSettings, 'senderName' | 'adminContact'>>;
+  mailSettings(): Promise<MailSender>;
   /** `SMTP_FROM` as configured. */
   smtpFrom: string;
   /** The deployment's default contact, or undefined. */
   defaultReplyTo: string | undefined;
   /** The mail transport. Rejects when it does not accept a message. */
-  transport: { sendMail(message: BulkMessage): Promise<unknown> };
+  transport: { sendMail(message: MailMessage): Promise<unknown> };
   /** Write one log line. It never receives an address. */
   log: Log;
 }
@@ -70,22 +59,14 @@ export async function sendBulk(
   });
   const identity = mailIdentity({
     smtpFrom: deps.smtpFrom,
-    senderName: settings.senderName,
-    contact: settings.adminContact,
+    sender: settings,
     defaultReplyTo: deps.defaultReplyTo
   });
 
   const outcomes: Array<BulkOutcome> = [];
   for (const mail of mails) {
     try {
-      await deps.transport.sendMail({
-        from: identity.from,
-        ...(identity.replyTo === undefined ? {} : { replyTo: identity.replyTo }),
-        to: mail.email,
-        subject: mail.subject,
-        text: mail.text,
-        html: mail.html
-      });
+      await deps.transport.sendMail(composeMessage({ ...mail, to: mail.email }, identity));
       say(deps, 'mail', { project: projectId, event: 'mail', mail: 'bulk', locale: mail.locale, outcome: 'sent' });
       outcomes.push({ outcome: 'sent' });
     } catch (error) {

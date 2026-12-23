@@ -14,11 +14,16 @@ import { sendMail } from '../_shared/mailer.ts';
 import { fetchMailSettings } from '../_shared/mailSettings.ts';
 import type { SupabaseClient } from '../_shared/clients.ts';
 import type { Log } from '../_shared/failureDetail.ts';
-import type { ServedProject } from '../_shared/servedProject.ts';
 import type { ContestantAdminDeps } from './operations.ts';
 
 /** A client holding the service role, made for one request and keeping no session. */
 export type AdminClient = SupabaseClient;
+
+/** The project a request is served for. `origin` is null for a project with no verified primary host, which is served the operations that build no link. */
+export interface ContestantAdminProject {
+  projectId: string;
+  origin: string | null;
+}
 
 /** The function's logger. The handler writes the lines before the served decision through it; a served request writes through it bound to its project. */
 export const log = makeLog('contestant-admin');
@@ -31,17 +36,17 @@ const redirectAdmitted = createRedirectCheck({ access: authServiceAccess });
  * Build the effects of one request for a served project.
  *
  * @param admin - The service-role client the handler made after the authority check
- * @param served - The served project; every link of this function is a Contestant App link and starts with its origin
+ * @param project - The served project; every link of this function is a Contestant App link and starts with its origin
  * @param requestLog - The logger bound to the served project
  * @returns Every effect the operations use
  */
 export function contestantAdminDeps(
   admin: AdminClient,
-  served: Extract<ServedProject, { served: true }>,
+  project: ContestantAdminProject,
   requestLog: Log
 ): ContestantAdminDeps {
   return {
-    origin: served.origin,
+    origin: project.origin,
 
     // Optional: an unset or malformed value is the default mask, never an error.
     mask: resolveIdentityMask(Deno.env.get('IDENTITY_MATCH_MASK')),

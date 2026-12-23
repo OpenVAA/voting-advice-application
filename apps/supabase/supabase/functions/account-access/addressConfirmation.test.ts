@@ -6,7 +6,6 @@
 
 import { describe, expect, it } from 'vitest';
 import {
-  bearerToken,
   callerTokenRefused,
   confirmAddress,
   identityProviderOf,
@@ -704,20 +703,6 @@ describe("confirmAddress: the send, the project's identity and one mail line", (
     expect(first.recorded.mailLines.map((line) => line.project)).toEqual([PROJECT]);
     expect(second.recorded.mailLines.map((line) => line.project)).toEqual([P2]);
   });
-});
-
-describe('bearerToken', () => {
-  it('reads the token of a bearer header, whatever the case of the scheme', () => {
-    expect(bearerToken('Bearer abc.def.ghi')).toBe('abc.def.ghi');
-    expect(bearerToken('bearer abc.def.ghi')).toBe('abc.def.ghi');
-  });
-
-  it.each([[null], [undefined], [''], ['Bearer'], ['Bearer '], ['Basic abc'], ['abc.def.ghi'], ['Bearer a b']])(
-    'reads no token from %j',
-    (header) => {
-      expect(bearerToken(header)).toBeNull();
-    }
-  );
 });
 
 describe('callerTokenRefused', () => {

@@ -6,6 +6,7 @@
  * The link's origin is the one the function chooses for the project it serves and the app the link lands in (`./servedProject.ts`), and nothing a request carries. A link built from a request header would let a caller have a sign-in token mailed inside a link to a site of their choosing.
  */
 
+import { parseBareOrigin } from './guards.ts';
 import { MAIL_LOCALES } from './mailTemplates.ts';
 import type { MailKind } from './linkEligibility.ts';
 import type { MailLocale } from './mailTemplates.ts';
@@ -31,22 +32,11 @@ export type LinkType = (typeof LINK_TYPES)[number];
 /**
  * The origin a link starts with.
  *
- * @throws {Error} When the value is not an `http:` or `https:` URL, or carries credentials, a path other than `/`, a query or a fragment
+ * @throws {Error} When the value is not a bare `http:` or `https:` origin
  */
 function assertOrigin(origin: string): string {
-  let url: URL;
-  try {
-    url = new URL(origin);
-  } catch {
-    throw new Error('The link origin is not a URL.');
-  }
-  if (url.protocol !== 'http:' && url.protocol !== 'https:')
-    throw new Error('The link origin is not an http or https URL.');
-  if (url.username !== '' || url.password !== '')
-    throw new Error('The link origin is not a bare origin: it carries credentials.');
-  if (url.pathname !== '/' || url.search !== '' || url.hash !== '') {
-    throw new Error('The link origin is not a bare origin: it carries a path, a query or a fragment.');
-  }
+  const url = parseBareOrigin(origin);
+  if (url === null) throw new Error('The link origin is not a bare http or https origin.');
   return url.origin;
 }
 

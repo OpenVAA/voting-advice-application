@@ -23,6 +23,7 @@ import type { Log } from '../_shared/failureDetail.ts';
 import type { IdentityMaskSpec } from '../_shared/identityMask.ts';
 import type { OutgoingMail } from '../_shared/mailer.ts';
 import type { MailSettings, RequestOutcomeNotice } from '../_shared/mailTemplates.ts';
+import type { MailSender } from '../_shared/mailTransport.ts';
 import type { LinkMinter } from '../_shared/signInLink.ts';
 import type {
   AccountRequest,
@@ -49,8 +50,8 @@ export type ContestantAdminRpc =
 
 /** Every effect an operation has: the minting effects of {@link LinkMinter} and the rest. */
 export interface ContestantAdminDeps extends LinkMinter {
-  /** The project's own origin, where every link, a Contestant App link, starts. */
-  origin: string;
+  /** The project's own origin, where every link, a Contestant App link, starts, or null when the project has none, and no link is issued. */
+  origin: string | null;
   /** How identifiers are masked in the list and the account summary. */
   mask: IdentityMaskSpec;
   /** Call a service-role SQL function with its named arguments. Rejects with the database's error. */
@@ -63,8 +64,8 @@ export interface ContestantAdminDeps extends LinkMinter {
   signUpClosed(): Promise<boolean>;
   /** Whether the auth service admits the confirm page URL as a redirect target. */
   redirectAdmitted(confirmPageUrl: string): Promise<boolean>;
-  /** Hand one mail to the transport. Resolves once the transport has accepted it. */
-  sendMail(mail: OutgoingMail, settings?: Pick<MailSettings, 'senderName' | 'adminContact'>): Promise<void>;
+  /** Hand one mail to the transport, sent as the given sender. Resolves once the transport has accepted it. */
+  sendMail(mail: OutgoingMail, sender: MailSender): Promise<void>;
   /** Give back the link slots a link request took for the address. */
   release(slot: { projectId: string; address: string }): Promise<void>;
   /** The project's default locale and mail overrides. Rejects when they cannot be read. */
@@ -222,6 +223,11 @@ async function changeAddress(
 }
 
 async function link(request: LinkRequest, actorId: string, deps: ContestantAdminDeps): Promise<ContestantAdminOutcome> {
+  const { origin } = deps;
+  if (origin === null) {
+    say(deps, 'the project has no verified primary host; no link issued');
+    return { ...INTERNAL };
+  }
   // Both deployment checks come before the database is asked, so a deployment that must not issue links takes no slot.
   if ((await deps.signUpClosed()) !== true) {
     say(deps, 'public sign-up is not disabled on this deployment; no link issued');
@@ -231,7 +237,7 @@ async function link(request: LinkRequest, actorId: string, deps: ContestantAdmin
   const preferred =
     request.target.kind === 'account' ? await deps.accountLocale(request.target.userId).catch(() => null) : null;
   const locale = resolveMailLocale(preferred, settings);
-  if ((await deps.redirectAdmitted(confirmPageUrl({ origin: deps.origin, locale }))) !== true) {
+  if ((await deps.redirectAdmitted(confirmPageUrl({ origin, locale }))) !== true) {
     say(deps, 'the project origin is not admitted by the auth redirect allowlist; no link issued');
     return { ...INTERNAL };
   }
@@ -261,7 +267,7 @@ async function link(request: LinkRequest, actorId: string, deps: ContestantAdmin
 
   let url: string;
   try {
-    url = await mintAccountLink(deps, { origin: deps.origin, address, mail, locale, app: 'contestant' });
+    url = await mintAccountLink(deps, { origin, address, mail, locale, app: 'contestant' });
     if (request.operation === 'send-link') {
       const rendered =
         mail === 'recovery'

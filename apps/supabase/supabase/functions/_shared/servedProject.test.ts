@@ -3,22 +3,28 @@
  */
 
 import { describe, expect, it, vi } from 'vitest';
-import { linkOrigin, projectOrigin, readFunctionMode, resolveServedProject } from './servedProject.ts';
+import { linkOrigin, projectOrigin, readProjectResolution, resolveServedProject } from './servedProject.ts';
 
 const PROJECT = 'abcdef00-0000-0000-0000-000000000001';
 const OTHER = 'abcdef00-0000-0000-0000-000000000002';
 const SITE = 'http://127.0.0.1:5173';
 const ADMIN = 'http://admin.localhost:5173';
 
-describe('readFunctionMode', () => {
+describe('readProjectResolution', () => {
   it('reads single mode when PROJECT_RESOLUTION is unset, with the lower-case uuid', () => {
     expect(
-      readFunctionMode({ projectResolution: undefined, publicProjectId: PROJECT.toUpperCase(), adminOrigin: undefined })
+      readProjectResolution({
+        projectResolution: undefined,
+        publicProjectId: PROJECT.toUpperCase(),
+        adminOrigin: undefined
+      })
     ).toEqual({ mode: 'single', pinnedProjectId: PROJECT });
   });
 
   it('reads single mode when PROJECT_RESOLUTION is blank, without reading ADMIN_ORIGIN', () => {
-    expect(readFunctionMode({ projectResolution: '  ', publicProjectId: PROJECT, adminOrigin: 'not a url' })).toEqual({
+    expect(
+      readProjectResolution({ projectResolution: '  ', publicProjectId: PROJECT, adminOrigin: 'not a url' })
+    ).toEqual({
       mode: 'single',
       pinnedProjectId: PROJECT
     });
@@ -26,20 +32,22 @@ describe('readFunctionMode', () => {
 
   it('reads single mode when PROJECT_RESOLUTION is `single`', () => {
     expect(
-      readFunctionMode({ projectResolution: 'single', publicProjectId: ` ${PROJECT} `, adminOrigin: ADMIN })
+      readProjectResolution({ projectResolution: 'single', publicProjectId: ` ${PROJECT} `, adminOrigin: ADMIN })
     ).toEqual({ mode: 'single', pinnedProjectId: PROJECT });
   });
 
   it.each([[undefined], [''], ['not-a-uuid']])('names PUBLIC_PROJECT_ID in single mode when it is %j', (value) => {
-    expect(readFunctionMode({ projectResolution: undefined, publicProjectId: value, adminOrigin: ADMIN })).toEqual({
-      mode: 'unusable',
-      variable: 'PUBLIC_PROJECT_ID'
-    });
+    expect(readProjectResolution({ projectResolution: undefined, publicProjectId: value, adminOrigin: ADMIN })).toEqual(
+      {
+        mode: 'unusable',
+        variable: 'PUBLIC_PROJECT_ID'
+      }
+    );
   });
 
   it('reads host mode with the central origin', () => {
     expect(
-      readFunctionMode({
+      readProjectResolution({
         projectResolution: 'host',
         publicProjectId: undefined,
         adminOrigin: 'https://admin.vaa.example.org'
@@ -49,14 +57,16 @@ describe('readFunctionMode', () => {
 
   it('trims every value in host mode and does not read PUBLIC_PROJECT_ID', () => {
     expect(
-      readFunctionMode({ projectResolution: ' host ', publicProjectId: 'anything', adminOrigin: ` ${ADMIN} ` })
+      readProjectResolution({ projectResolution: ' host ', publicProjectId: 'anything', adminOrigin: ` ${ADMIN} ` })
     ).toEqual({ mode: 'host', adminOrigin: ADMIN });
   });
 
   it.each([[undefined], [''], ['https://admin.x.org/path'], ['ftp://x.org'], ['https://u:p@x.org'], ['not a url']])(
     'names ADMIN_ORIGIN in host mode when it is %j',
     (value) => {
-      expect(readFunctionMode({ projectResolution: 'host', publicProjectId: PROJECT, adminOrigin: value })).toEqual({
+      expect(
+        readProjectResolution({ projectResolution: 'host', publicProjectId: PROJECT, adminOrigin: value })
+      ).toEqual({
         mode: 'unusable',
         variable: 'ADMIN_ORIGIN'
       });
@@ -64,7 +74,7 @@ describe('readFunctionMode', () => {
   );
 
   it.each([['HOST'], ['multi']])('names PROJECT_RESOLUTION when it is %j', (value) => {
-    expect(readFunctionMode({ projectResolution: value, publicProjectId: PROJECT, adminOrigin: ADMIN })).toEqual({
+    expect(readProjectResolution({ projectResolution: value, publicProjectId: PROJECT, adminOrigin: ADMIN })).toEqual({
       mode: 'unusable',
       variable: 'PROJECT_RESOLUTION'
     });

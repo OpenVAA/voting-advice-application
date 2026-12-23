@@ -222,11 +222,11 @@ describe('a claim that sends', () => {
     expect(recorded.deps.send).toHaveBeenCalledTimes(RECIPIENTS.length);
     const sent = recorded.deps.send.mock.calls.map(([mail]) => mail.to);
     expect(sent).toEqual(RECIPIENTS);
-    for (const [mail, settings] of recorded.deps.send.mock.calls) {
+    for (const [mail, sender] of recorded.deps.send.mock.calls) {
       expect(typeof mail.to).toBe('string');
       expect(mail.to).not.toMatch(/[,;\s]/);
       expect(Object.keys(mail).sort()).toEqual(['html', 'locale', 'subject', 'text', 'to']);
-      expect(settings).toEqual({ senderName: 'Vaalikone', adminContact: null });
+      expect(sender).toEqual({ senderName: 'Vaalikone', adminContact: null, replyTo: null });
       for (const other of RECIPIENTS.filter((address) => address !== mail.to)) {
         expect(mail.subject).not.toContain(other);
         expect(mail.text).not.toContain(other);
@@ -241,19 +241,19 @@ describe('a claim that sends', () => {
   it('gives an unverified reporter no Reply-To', async () => {
     const recorded = fakes(sendAnswer({ reply_verified: false }));
     await handleNotify(readTicketBody, recorded.deps);
-    for (const [, , override] of recorded.deps.send.mock.calls) expect(override).toEqual({ replyTo: null });
+    for (const [, sender] of recorded.deps.send.mock.calls) expect(sender.replyTo).toBeNull();
   });
 
   it("gives a verified reporter's address as the Reply-To", async () => {
     const recorded = fakes(sendAnswer({ reply_verified: true }));
     await handleNotify(readTicketBody, recorded.deps);
-    for (const [, , override] of recorded.deps.send.mock.calls) expect(override).toEqual({ replyTo: REPORTER });
+    for (const [, sender] of recorded.deps.send.mock.calls) expect(sender.replyTo).toBe(REPORTER);
   });
 
   it('gives a reporter with no address no Reply-To', async () => {
     const recorded = fakes(sendAnswer({ reply_email: null, reply_verified: false }));
     await handleNotify(readTicketBody, recorded.deps);
-    for (const [, , override] of recorded.deps.send.mock.calls) expect(override).toEqual({ replyTo: null });
+    for (const [, sender] of recorded.deps.send.mock.calls) expect(sender.replyTo).toBeNull();
   });
 
   it("writes the mail in the project's default locale with the link to the ticket in the Admin App", async () => {

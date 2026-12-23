@@ -8,7 +8,8 @@ import { bindLog } from '../_shared/failureDetail.ts';
 import { EMPTY_MAIL_SETTINGS } from '../_shared/mailTemplates.ts';
 import type { Log, LogFields } from '../_shared/failureDetail.ts';
 import type { MailSettings } from '../_shared/mailTemplates.ts';
-import type { BulkMail, BulkMessage, BulkSendDeps } from './bulkSend.ts';
+import type { MailMessage } from '../_shared/mailTransport.ts';
+import type { BulkMail, BulkSendDeps } from './bulkSend.ts';
 
 const P1 = '22222222-3333-4444-5555-666666666666';
 const P2 = '33333333-4444-5555-6666-777777777777';
@@ -29,7 +30,7 @@ interface Behaviour {
 }
 
 function harness(behaviour: Behaviour = {}) {
-  const sent: Array<BulkMessage> = [];
+  const sent: Array<MailMessage> = [];
   const lines: Array<[string, LogFields | undefined]> = [];
   const deps: BulkSendDeps = {
     mailSettings: behaviour.settings ?? (async () => EMPTY_MAIL_SETTINGS),
@@ -58,6 +59,21 @@ describe('sendBulk: the identity', () => {
       expect(message.replyTo).toBe('contact@p1.example');
     }
     expect(sent.map((message) => message.to)).toEqual(['first@example.org', 'second@example.org']);
+  });
+
+  it('hands the transport each rendered message with its own locale as the Content-Language', async () => {
+    const { deps, sent } = harness();
+    await sendBulk(P1, MAILS, deps);
+    expect(sent).toEqual(
+      MAILS.map(({ email, locale, subject, text, html }) => ({
+        from: SMTP_FROM,
+        to: email,
+        subject,
+        text,
+        html,
+        headers: { 'Content-Language': locale }
+      }))
+    );
   });
 
   it('replies to the default contact when the project names none, and sends SMTP_FROM as written without a display name', async () => {

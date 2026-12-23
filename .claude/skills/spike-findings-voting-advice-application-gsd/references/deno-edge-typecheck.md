@@ -202,8 +202,8 @@ code commits (the functions tree of `61149b276` and every later head).
 The section above is the measurement of its date. Read from the tree on
 2026-11-20 (no `deno check`, bundle or LSP run was made for this list):
 
-- `functions/_shared/` holds seven modules, each with its test:
-  `envConfig.ts`, `deploymentProject.ts` (`isDeploymentProject`), `placeholderEmail.ts` (`placeholderEmailFor`,
+- `functions/_shared/` held seven modules, each with its test, of which six remain:
+  `envConfig.ts`, `placeholderEmail.ts` (`placeholderEmailFor`,
   `isPlaceholderEmail`; the module named `placeholderAddress.ts` above),
   `guards.ts`, `constantTimeEqual.ts`, `actionLink.ts` and `mailTransport.ts`
   (`git ls-files apps/supabase/supabase/functions/_shared`).

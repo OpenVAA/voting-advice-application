@@ -283,9 +283,8 @@ describe('account-access flow conformance', () => {
     it("takes its From and Reply-To only from the project's identity on the configured sender", () => {
       const send = functionBody('sendMail', MAILER_CODE);
       expect(send).toMatch(/mailIdentity\(\{\s*smtpFrom: from,/);
-      expect(send).toMatch(/from: identity\.from,/);
-      expect(count(send, 'replyTo:')).toBe(1);
-      expect(send).toMatch(/\{ replyTo: identity\.replyTo \}/);
+      expect(send).toContain('.sendMail(composeMessage(mail, identity));');
+      expect(send).not.toMatch(/\breplyTo:/);
     });
   });
 
@@ -464,11 +463,13 @@ describe('account-access flow conformance', () => {
       );
       expect(literalReads.length).toBe(count(CODE, 'Deno.env.get('));
       expect([...new Set(literalReads)].sort()).toEqual(['SUPABASE_URL']);
-      expect(CODE).toMatch(/^import \{ functionMode, servedProject \} from '\.\.\/_shared\/servedProjectEnv\.ts';$/m);
+      expect(CODE).toMatch(
+        /^import \{ projectResolution, servedProject \} from '\.\.\/_shared\/servedProjectEnv\.ts';$/m
+      );
       for (const variable of ['PUBLIC_PROJECT_ID', 'SITE_URL', 'ADMIN_ORIGIN', 'PROJECT_RESOLUTION']) {
         expect(CODE, variable).not.toContain(variable);
       }
-      expect(CODE).not.toMatch(/\b(isDeploymentProject|configuredSiteUrl|servesProject|requireEnv)\b/);
+      expect(CODE).not.toMatch(/\b(configuredSiteUrl|servesProject|requireEnv)\b/);
     });
 
     it('takes its keys from the shared key helper and its clients from the shared client factory: the visitor clients the publishable key, the admin client the secret key', () => {
@@ -502,12 +503,12 @@ describe('account-access flow conformance', () => {
       expect(handler.indexOf(branch)).toBeLessThan(handler.indexOf('servedProject(parsed.projectId'));
       expect(count(CODE, 'serveDeploymentRecovery(')).toBe(2);
       const serve = functionBody('serveDeploymentRecovery');
-      expect(count(CODE, 'functionMode()')).toBe(1);
-      expect(serve).toContain('const mode = functionMode();');
+      expect(count(CODE, 'projectResolution()')).toBe(1);
+      expect(serve).toContain('const mode = projectResolution();');
       const hostOnly = "if (mode.mode !== 'host') return answer(BAD_REQUEST_BODY, 400);";
       expect(serve).toContain(hostOnly);
       const unusable = serve.indexOf("if (mode.mode === 'unusable') {");
-      expect(unusable).toBeGreaterThan(serve.indexOf('const mode = functionMode();'));
+      expect(unusable).toBeGreaterThan(serve.indexOf('const mode = projectResolution();'));
       const unusableArm = serve.slice(unusable, serve.indexOf('\n  }\n', unusable));
       expect(unusableArm).toContain('return answer(INTERNAL_ERROR_BODY, 500);');
       expect(unusable).toBeLessThan(serve.indexOf(hostOnly));
@@ -672,15 +673,10 @@ describe('account-access flow conformance', () => {
 
     it('sends the mail of a recovery that names no project with no project’s settings: the deployment’s sender and default contact', () => {
       const sends = Array.from(CENTRAL_RECOVERY_CODE.matchAll(/deps\.sendMail\(([^;]*)\);/g)).map((match) => match[1]);
-      expect(sends).toEqual(['{ to: address, ...rendered }']);
+      expect(sends).toEqual(['{ to: address, ...rendered }, EMPTY_MAIL_SETTINGS']);
       expect(count(CENTRAL_RECOVERY_CODE, "outcome: 'sent'")).toBe(1);
       expect(count(CENTRAL_RECOVERY_CODE, "outcome: 'failed'")).toBe(1);
-      expect(functionBody('centralRecoveryDeps')).toContain(
-        'sendMail: (mail) => sendMail(mail, DEPLOYMENT_MAIL_IDENTITY),'
-      );
-      expect(CODE).toMatch(
-        /^const DEPLOYMENT_MAIL_IDENTITY = Object\.freeze\(\{ senderName: null, adminContact: null \}\);$/m
-      );
+      expect(functionBody('centralRecoveryDeps')).toMatch(/\n {4}sendMail,\n/);
       expect(CENTRAL_RECOVERY_CODE).not.toMatch(/mailSettings|account_access_mail_settings/);
     });
 

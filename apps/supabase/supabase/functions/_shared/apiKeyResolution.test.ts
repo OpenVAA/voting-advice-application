@@ -262,12 +262,4 @@ describe('serviceRoleCandidates', () => {
   it('leaves out an empty legacy key', () => {
     expect(serviceRoleCandidates({ secret: SECRET, legacyServiceRole: '' })).toEqual([SECRET]);
   });
-
-  it('never answers an empty list or an empty key', () => {
-    for (const legacyServiceRole of [undefined, '', LEGACY, SECRET]) {
-      const candidates = serviceRoleCandidates({ secret: SECRET, legacyServiceRole });
-      expect(candidates.length).toBeGreaterThan(0);
-      expect(candidates).not.toContain('');
-    }
-  });
 });

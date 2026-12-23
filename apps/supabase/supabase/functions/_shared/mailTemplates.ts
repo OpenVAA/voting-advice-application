@@ -8,10 +8,7 @@
  * The html part of the sign-in and recovery mails, the administrators' two included, carries the project's branding when the settings hold one, built by `mailBranding.ts`; the text part never changes.
  */
 
-import { escapeHtml } from './escapeHtml.ts';
-import { isPlainObject } from './guards.ts';
-import { renderLinkMailHtml } from './mailBranding.ts';
-import type { MailBranding } from './mailBranding.ts';
+import { isBareAddress, isPlainObject } from './guards.ts';
 
 /**
  * The locales the account mails exist in: one per message directory of the frontend, which covers every locale `staticSettings.supportedLocales` of `@openvaa/app-shared` can name.
@@ -232,16 +229,6 @@ function isMailSenderName(value: unknown): value is string {
     !UNSAFE_SENDER_NAME_CHARACTER.test(value) &&
     !BLANK_SENDER_NAME.test(value)
   );
-}
-
-/**
- * Whether a value has the shape of a bare address: one `@` with text on each side, and no white space, angle bracket or quote, so no display name. The database validated the stored contact; this guards against an answer of another shape and does not validate an address.
- *
- * @param value - The answered contact address
- * @returns Whether the address is kept
- */
-function isBareAddress(value: unknown): value is string {
-  return typeof value === 'string' && /^[^\s@<>"]+@[^\s@<>"]+$/.test(value);
 }
 
 /**

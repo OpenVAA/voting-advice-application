@@ -55,14 +55,14 @@ describe('confirmPageUrl', () => {
     );
   });
 
-  it.each([
-    ['https://vaa.example/app', 'The link origin is not a bare origin: it carries a path, a query or a fragment.'],
-    ['ftp://vaa.example', 'The link origin is not an http or https URL.'],
-    ['https://user:secret@vaa.example', 'The link origin is not a bare origin: it carries credentials.'],
-    ['vaa.example', 'The link origin is not a URL.']
-  ])('names the link origin when %j cannot carry a link', (origin, message) => {
-    expect(() => confirmPageUrl({ origin, locale: 'en' })).toThrow(message);
-  });
+  it.each([['https://vaa.example/app'], ['ftp://vaa.example'], ['https://user:secret@vaa.example'], ['vaa.example']])(
+    'names the link origin when %j cannot carry a link',
+    (origin) => {
+      expect(() => confirmPageUrl({ origin, locale: 'en' })).toThrow(
+        'The link origin is not a bare http or https origin.'
+      );
+    }
+  );
 
   it.each([['de'], ['../admin'], ['en/../..'], ['__proto__'], ['']])(
     'throws for the locale %j, which is outside the set',

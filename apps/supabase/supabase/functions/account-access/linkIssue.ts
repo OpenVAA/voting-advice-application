@@ -22,6 +22,7 @@ import type { Log } from '../_shared/failureDetail.ts';
 import type { LinkEligibility } from '../_shared/linkEligibility.ts';
 import type { OutgoingMail } from '../_shared/mailer.ts';
 import type { MailSettings } from '../_shared/mailTemplates.ts';
+import type { MailSender } from '../_shared/mailTransport.ts';
 import type { LinkMinter } from '../_shared/signInLink.ts';
 import type { RequestLinkRequest, RequestRecoveryRequest } from './contract.ts';
 
@@ -44,8 +45,8 @@ export interface LinkIssueDeps extends LinkMinter {
   requestEligibility(request: { projectId: string; email: string | null; code: string | null }): Promise<string | null>;
   /** The address a recovery request's mail may go to and which mail it is, or null for "do nothing". A non-null answer has taken the address's slot. */
   recoveryEligibility(request: { projectId: string; email: string }): Promise<LinkEligibility | null>;
-  /** Hand one mail to the transport, sent as the project the settings are of. Resolves once the transport has accepted it. */
-  sendMail(mail: OutgoingMail, settings?: Pick<MailSettings, 'senderName' | 'adminContact'>): Promise<void>;
+  /** Hand one mail to the transport, sent as the given sender. Resolves once the transport has accepted it. */
+  sendMail(mail: OutgoingMail, sender: MailSender): Promise<void>;
   /** Give back the slot the eligibility answer took. */
   release(slot: { projectId: string; address: string; code: string | null }): Promise<void>;
   /** Record the outcome on a completion record the service role opened. Resolves without writing in a database that holds no witness. */

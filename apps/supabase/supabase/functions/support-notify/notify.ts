@@ -8,7 +8,7 @@
 
 import { constantTimeEqual } from '../_shared/constantTimeEqual.ts';
 import { bindLog, describeFailure, say } from '../_shared/failureDetail.ts';
-import { isPlainObject, isUuid } from '../_shared/guards.ts';
+import { bearerToken, isPlainObject, isUuid } from '../_shared/guards.ts';
 import {
   DEFAULT_APP_NAMES,
   EMPTY_MAIL_SETTINGS,
@@ -16,9 +16,10 @@ import {
   resolveMailLocale
 } from '../_shared/mailTemplates.ts';
 import type { Log } from '../_shared/failureDetail.ts';
-import type { OutgoingMail, ReplyToOverride } from '../_shared/mailer.ts';
+import type { OutgoingMail } from '../_shared/mailer.ts';
 import type { MailSettings, SupportTicketNoticeTicket } from '../_shared/mailTemplates.ts';
-import type { ServedProject } from '../_shared/servedProject.ts';
+import type { MailSender } from '../_shared/mailTransport.ts';
+import type { ServedProjectDecision } from '../_shared/servedProject.ts';
 
 /** Every status an answer carries. */
 export const NOTIFY_ANSWER_STATUSES = [
@@ -58,15 +59,11 @@ export interface NotifyDeps {
   /** `public.support_ticket_notification_sent`: record that a mail was accepted. */
   markSent: (ticketId: string) => Promise<void>;
   /** Whether the function serves the project, and with which origins. */
-  served: (projectId: string) => Promise<ServedProject>;
+  served: (projectId: string) => Promise<ServedProjectDecision>;
   /** The project's mail settings. */
   mailSettings: (projectId: string) => Promise<MailSettings>;
-  /** Hand one mail to the transport. */
-  send: (
-    mail: OutgoingMail,
-    settings: Pick<MailSettings, 'senderName' | 'adminContact'>,
-    override: ReplyToOverride
-  ) => Promise<void>;
+  /** Hand one mail to the transport, sent as the given sender. */
+  send: (mail: OutgoingMail, sender: MailSender) => Promise<void>;
   /** The function's logger. */
   log: Log;
 }
@@ -86,11 +83,9 @@ interface SendClaim {
  * @returns The non-empty values, the `apikey` first
  */
 export function presentedKeysOf(headers: { apikey: string | null; authorization: string | null }): Array<string> {
-  const keys: Array<string> = [];
-  if (headers.apikey) keys.push(headers.apikey);
-  const bearer = /^Bearer\s+(\S+)\s*$/i.exec(headers.authorization ?? '');
-  if (bearer) keys.push(bearer[1]);
-  return keys;
+  return [headers.apikey, bearerToken(headers.authorization)].filter(
+    (key): key is string => key !== null && key !== ''
+  );
 }
 
 /**
@@ -145,7 +140,7 @@ export async function handleNotify(readBody: () => Promise<unknown>, deps: Notif
     return answer(500, 'internal');
   }
 
-  let served: ServedProject;
+  let served: ServedProjectDecision;
   try {
     served = await deps.served(claim.projectId);
   } catch (error) {
@@ -175,12 +170,12 @@ export async function handleNotify(readBody: () => Promise<unknown>, deps: Notif
     link: `${served.adminOrigin}/admin/${claim.projectId}/support?ticket=${ticketId}`
   });
   const replyTo = claim.ticket.reply_verified && claim.ticket.reply_email ? claim.ticket.reply_email : null;
-  const identity = { senderName: settings.senderName, adminContact: settings.adminContact };
+  const sender: MailSender = { senderName: settings.senderName, adminContact: null, replyTo };
 
   let accepted = 0;
   for (const recipient of claim.recipients) {
     try {
-      await deps.send({ ...mail, to: recipient }, identity, { replyTo });
+      await deps.send({ ...mail, to: recipient }, sender);
       accepted += 1;
       say({ log }, 'mail', { event: 'mail', mail: MAIL_NAME, locale: mail.locale, outcome: 'sent' });
     } catch (error) {

@@ -9,11 +9,17 @@
  */
 
 import { describeFailure, say } from '../_shared/failureDetail.ts';
-import { renderRecoveryMail, renderSignInMail, resolveMailLocale } from '../_shared/mailTemplates.ts';
+import {
+  EMPTY_MAIL_SETTINGS,
+  renderRecoveryMail,
+  renderSignInMail,
+  resolveMailLocale
+} from '../_shared/mailTemplates.ts';
 import { confirmPageUrl, mintAccountLink } from '../_shared/signInLink.ts';
 import type { Log, LogFields } from '../_shared/failureDetail.ts';
 import type { LinkEligibility } from '../_shared/linkEligibility.ts';
 import type { OutgoingMail } from '../_shared/mailer.ts';
+import type { MailSender } from '../_shared/mailTransport.ts';
 import type { LinkMinter } from '../_shared/signInLink.ts';
 import type { DeploymentRecoveryRequest } from './contract.ts';
 import type { LinkIssueOutcome } from './linkIssue.ts';
@@ -30,8 +36,8 @@ export interface CentralRecoveryDeps extends LinkMinter {
   eligibility(email: string): Promise<LinkEligibility | null>;
   /** Give back the slot the eligibility answer took. */
   release(email: string): Promise<void>;
-  /** Hand one mail to the transport, sent with no project's settings. Resolves once the transport has accepted it. */
-  sendMail(mail: OutgoingMail): Promise<void>;
+  /** Hand one mail to the transport, sent as the given sender. Resolves once the transport has accepted it. */
+  sendMail(mail: OutgoingMail, sender: MailSender): Promise<void>;
   /** Record the outcome on a completion record the service role opened. Resolves without writing in a database that holds no witness. */
   completeWitness(id: string, outcome: LinkIssueOutcome): Promise<void>;
   /** Write one log line. It never receives an address, a token hash, a link or a request; only a `mail` line names the mail's locale. */
@@ -97,7 +103,7 @@ async function attempt(request: DeploymentRecoveryRequest, deps: CentralRecovery
     const link = await mintAccountLink(deps, { origin, address, mail, locale, app: 'admin' });
     const rendered = RENDER[mail](locale, link);
     try {
-      await deps.sendMail({ to: address, ...rendered });
+      await deps.sendMail({ to: address, ...rendered }, EMPTY_MAIL_SETTINGS);
     } catch (error) {
       say(deps, 'mail', { event: 'mail', mail: kind, locale, outcome: 'failed' });
       throw error;

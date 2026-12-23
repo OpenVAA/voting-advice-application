@@ -1,5 +1,5 @@
 /**
- * The SMTP transport and the sender every mail of the Edge Functions is sent with.
+ * The SMTP transport, the sender and the message every mail of the Edge Functions is sent with.
  *
  * Pure functions with no Deno imports, no URL imports and no reference to the Deno global, so the module can be imported by both the Edge Functions and vitest. The five `SMTP_*` values are a parameter: the caller reads the environment.
  *
@@ -9,6 +9,7 @@
  */
 
 import { requireEnv } from './envConfig.ts';
+import { isBareAddress } from './guards.ts';
 
 /** The five `SMTP_*` values, as read from the environment. */
 export interface SmtpEnv {
@@ -62,9 +63,6 @@ export function configuredSender(env: SmtpEnv): string {
   return requireEnv('SMTP_FROM', env.sender);
 }
 
-/** One address with nothing around it: no white space, angle bracket, quote or comma, and one `@` with text on each side. */
-const BARE_ADDRESS = /^[^\s@<>",]+@[^\s@<>",]+$/;
-
 /** A display name followed by one bracketed address. */
 const NAMED_ADDRESS = /^([^<>]*)<([^<>]*)>$/;
 
@@ -76,11 +74,11 @@ const NAMED_ADDRESS = /^([^<>]*)<([^<>]*)>$/;
  */
 export function bareAddress(smtpFrom: string): string | null {
   const value = smtpFrom.trim();
-  if (BARE_ADDRESS.test(value)) return value;
+  if (isBareAddress(value)) return value;
   const named = NAMED_ADDRESS.exec(value);
   if (named === null) return null;
   const address = named[2].trim();
-  return BARE_ADDRESS.test(address) ? address : null;
+  return isBareAddress(address) ? address : null;
 }
 
 /** A mail's From and Reply-To, as the transport takes them. */
@@ -91,36 +89,69 @@ export interface MailIdentity {
   replyTo?: string;
 }
 
-/**
- * A mail's From and Reply-To. The sending address is always `SMTP_FROM`'s: a project chooses only the name it is shown under and where replies go.
- *
- * @param input - `smtpFrom`, the configured `SMTP_FROM`; `senderName`, the project's display name or null; `contact`, the project's explicit contact or null; `defaultReplyTo`, the deployment's default contact or undefined
- * @returns `from`: `smtpFrom` unchanged when `senderName` is null or {@link bareAddress} reads no address from it, else `{ name: senderName, address }`; `replyTo`: `contact` when set, else `defaultReplyTo` when it is a non-empty string, else absent
- */
-export function mailIdentity(input: {
-  smtpFrom: string;
+/** Who a mail is sent as and where its replies go. A project's `MailSettings` are one. */
+export interface MailSender {
+  /** The project's display name, or null for `SMTP_FROM` as written. */
   senderName: string | null;
-  contact: string | null;
-  defaultReplyTo: string | undefined;
-}): MailIdentity {
-  const address = input.senderName === null ? null : bareAddress(input.smtpFrom);
-  const identity: MailIdentity = {
-    from: input.senderName !== null && address !== null ? { name: input.senderName, address } : input.smtpFrom
-  };
-  const replyTo = input.contact ?? (input.defaultReplyTo ? input.defaultReplyTo : undefined);
-  if (replyTo !== undefined) identity.replyTo = replyTo;
-  return identity;
+  /** The project's explicit contact, the Reply-To of its mails, or null for the deployment's default contact. */
+  adminContact: string | null;
+  /** When present, it replaces the contact and the default as the Reply-To: an address sets it, null sends the mail with none. */
+  replyTo?: string | null;
 }
 
 /**
- * A mail's identity with its Reply-To replaced, for a mail whose replies go somewhere other than the project's contact.
+ * A mail's From and Reply-To. The sending address is always `SMTP_FROM`'s: a project chooses only the name it is shown under and where replies go.
  *
- * @param identity - The identity {@link mailIdentity} composed
- * @param replyTo - An address to set as the Reply-To, `null` to send the mail with none, or undefined to keep the identity's
- * @returns A new identity with the same From
+ * @param smtpFrom - The configured `SMTP_FROM`
+ * @param sender - Who the mail is sent as
+ * @param defaultReplyTo - The deployment's default contact, or undefined
+ * @returns `from`: `smtpFrom` unchanged when there is no `senderName` or {@link bareAddress} reads no address from it, else `{ name: senderName, address }`; `replyTo`: the sender's `replyTo` when present, else its `adminContact`, else a non-empty `defaultReplyTo`, and absent when that gives none
  */
-export function withReplyTo(identity: MailIdentity, replyTo: string | null | undefined): MailIdentity {
-  if (replyTo === undefined) return { ...identity };
-  const { replyTo: _replaced, ...rest } = identity;
-  return replyTo === null ? rest : { ...rest, replyTo };
+export function mailIdentity({
+  smtpFrom,
+  sender,
+  defaultReplyTo
+}: {
+  smtpFrom: string;
+  sender: MailSender;
+  defaultReplyTo: string | undefined;
+}): MailIdentity {
+  const { senderName, adminContact } = sender;
+  const address = senderName === null ? null : bareAddress(smtpFrom);
+  const replyTo = sender.replyTo === undefined ? (adminContact ?? (defaultReplyTo || null)) : sender.replyTo;
+  return {
+    from: senderName !== null && address !== null ? { name: senderName, address } : smtpFrom,
+    ...(replyTo === null ? {} : { replyTo })
+  };
+}
+
+/** What the transport is handed for one mail. */
+export interface MailMessage extends MailIdentity {
+  to: string;
+  subject: string;
+  text: string;
+  html: string;
+  headers: { 'Content-Language': string };
+}
+
+/**
+ * The message of one rendered mail, with its locale as its `Content-Language`.
+ *
+ * @param mail - The recipient, the locale and the rendered parts; any other member is left out of the message
+ * @param identity - The From and the Reply-To {@link mailIdentity} composed
+ * @returns The message the transport is handed
+ */
+export function composeMessage(
+  { to, locale, subject, text, html }: { to: string; locale: string; subject: string; text: string; html: string },
+  { from, replyTo }: MailIdentity
+): MailMessage {
+  return {
+    from,
+    ...(replyTo === undefined ? {} : { replyTo }),
+    to,
+    subject,
+    text,
+    html,
+    headers: { 'Content-Language': locale }
+  };
 }

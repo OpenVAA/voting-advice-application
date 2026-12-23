@@ -27,7 +27,7 @@ import { bareAddress, configuredSender, smtpTransportConfig } from '../_shared/m
 import { servedProject } from '../_shared/servedProjectEnv.ts';
 import type { SupabaseClient } from '../_shared/clients.ts';
 import type { Log } from '../_shared/failureDetail.ts';
-import type { ServedProject } from '../_shared/servedProject.ts';
+import type { ServedProjectDecision } from '../_shared/servedProject.ts';
 import type { BulkMail } from './bulkSend.ts';
 
 interface SendEmailRequest {
@@ -135,7 +135,7 @@ async function handleRequest(req: Request): Promise<Response> {
     const supabaseAdmin = secretClient();
 
     // The project comes from the served-project decision, never from the request alone: the request's project_id is a claim, honoured only when the function serves that project. The decision sits AFTER the authority check so that "served" and "not served" is not an answer an unauthenticated caller can read off this endpoint; the refusal is a fixed string echoing no value.
-    let served: ServedProject;
+    let served: ServedProjectDecision;
     try {
       served = await servedProject(project_id, supabaseAdmin);
     } catch (error) {
