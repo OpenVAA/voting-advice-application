@@ -1,10 +1,12 @@
 -- Project settings functions: the settings of a project that only its account's admins or a global admin write, a project's locale subset and default locale, a project admin's own opt-in to the project's support notifications, and the project's published contact
 --
 -- Functions:
+-- - private.is_direct_project_admin() - whether a user holds an admin grant on the project itself
 -- - set_project_features() - set or reset a project's feature list
 -- - project_features() - the feature keywords a project has enabled
 -- - set_admin_contact_opt_in() - a project admin opts in to or out of the project's support notifications
 -- - private.project_contact_recipients() - the addresses of the opted-in admins to notify of the project's support requests
+-- - private.is_mail_address() - whether a text is a mail address that is safe in a `mailto:` link
 -- - project_admin_contact() - the project's published contact
 -- - end_admin_contact_opt_in() - end a user's opt-in with their last project-admin grant on the project, deleted or updated away (trigger on public.grants)
 -- - project_locale_settings() - a project's default locale and its stored locale subset
@@ -21,6 +23,33 @@
 -- - 307-audit-triggers.sql (record_project_audit, which records each change of the feature list and of the locales; private.audit_append)
 -- - 507-admin-contestant-rpcs.sql (private.is_placeholder_email)
 -- - 510-tenancy-rpcs.sql (private.require_project_permission)
+--------------------------------------------------------------------------------
+-- private.is_direct_project_admin: whether a user holds an admin grant on the project itself
+--
+-- An admin of the project's account or a global admin reaches the project without such a grant, so they are not one. Only a direct project admin may opt in to the project's support notifications (public.set_admin_contact_opt_in). False for a NULL argument. It runs as its caller, the owner's definer functions, so no API role holds EXECUTE.
+--------------------------------------------------------------------------------
+CREATE OR REPLACE FUNCTION private.is_direct_project_admin (p_user_id uuid, p_project_id uuid) RETURNS boolean LANGUAGE sql STABLE
+SET
+  search_path = '' AS $$
+  SELECT EXISTS (
+    SELECT 1
+    FROM public.grants g
+    WHERE g.user_id = p_user_id
+      AND g.scope = 'project'
+      AND g.role = 'admin'
+      AND g.target_id = p_project_id
+  );
+$$;
+
+-- PostgreSQL gives PUBLIC EXECUTE on every new function, so every right is taken away by name.
+REVOKE
+EXECUTE ON FUNCTION private.is_direct_project_admin (uuid, uuid)
+FROM
+  PUBLIC,
+  anon,
+  authenticated,
+  service_role;
+
 --------------------------------------------------------------------------------
 -- set_project_features: set or reset a project's feature list
 --
@@ -183,14 +212,7 @@ SET
     AND u.email_confirmed_at IS NOT NULL
     AND btrim(COALESCE(u.email, '')) <> ''
     AND NOT private.is_placeholder_email(u.email)
-    AND EXISTS (
-      SELECT 1
-      FROM public.grants g
-      WHERE g.user_id = o.user_id
-        AND g.scope = 'project'
-        AND g.role = 'admin'
-        AND g.target_id = o.project_id
-    );
+    AND private.is_direct_project_admin(o.user_id, o.project_id);
 $$;
 
 -- PostgreSQL gives PUBLIC EXECUTE on every new function, so every right is taken away by name.
@@ -203,11 +225,34 @@ FROM
   service_role;
 
 --------------------------------------------------------------------------------
+-- private.is_mail_address: whether a text is a mail address that is safe in a `mailto:` link
+--
+-- True for a text of at most 254 characters passing the rule below, false for another, NULL for NULL.
+--
+-- The rule is the one the zod address schema (`z.email()`) applies to the stored settings, written as a POSIX regular expression: a local part of ASCII letters, digits, `_`, `'`, `+` and `-` in dot-separated runs, not ending with a dot, then `@` and one or more domain labels each starting with a letter or digit, ending in a top-level domain of two or more letters. It admits no `?`, `&`, `=`, `%`, `#`, `,`, whitespace, `<`, `>` or `"`, so an address placed in a `mailto:` link cannot add a parameter, a recipient or a fragment to it.
+--
+-- public.project_admin_contact and public.file_support_ticket ask it, as their owner, so no API role holds EXECUTE.
+--------------------------------------------------------------------------------
+CREATE OR REPLACE FUNCTION private.is_mail_address (p_value text) RETURNS boolean LANGUAGE sql IMMUTABLE
+SET
+  search_path = '' AS $$
+  SELECT char_length(p_value) <= 254
+    AND p_value ~ '^([A-Za-z0-9_''+-]+\.)*[A-Za-z0-9_''+-]*[A-Za-z0-9_+-]@([A-Za-z0-9][A-Za-z0-9-]*\.)+[A-Za-z]{2,}$';
+$$;
+
+-- PostgreSQL gives PUBLIC EXECUTE on every new function, so every right is taken away by name.
+REVOKE
+EXECUTE ON FUNCTION private.is_mail_address (text)
+FROM
+  PUBLIC,
+  anon,
+  authenticated,
+  service_role;
+
+--------------------------------------------------------------------------------
 -- project_admin_contact: the project's published contact
 --
--- `{"email": <address>}` when the project's settings hold an explicit `admin.email` that is a string of at most 254 characters passing the address rule below; NULL otherwise. On NULL the caller falls back to the deployment's static `admin.email`, which the database cannot know. A project admin's opt-in never makes their address the contact: this function reads public.app_settings and nothing else, and no address of a user.
---
--- The address rule is the one the zod address schema (`z.email()`) applies to the stored settings, written as a POSIX regular expression: a local part of ASCII letters, digits, `_`, `'`, `+` and `-` in dot-separated runs, not ending with a dot, then `@` and one or more domain labels each starting with a letter or digit, ending in a top-level domain of two or more letters. It admits no `?`, `&`, `=`, `%`, `#`, `,`, whitespace, `<`, `>` or `"`, so an answer placed in a `mailto:` link cannot add a parameter, a recipient or a fragment to it. The frontend asks for this answer only for a closed project whose settings row the visitor cannot read; from a readable row it takes the stored `admin.email` itself.
+-- `{"email": <address>}` when the project's settings hold an explicit `admin.email` that is a string private.is_mail_address accepts; NULL otherwise. On NULL the caller falls back to the deployment's static `admin.email`, which the database cannot know. A project admin's opt-in never makes their address the contact: this function reads public.app_settings and nothing else, and no address of a user. The frontend asks for this answer only for a closed project whose settings row the visitor cannot read; from a readable row it takes the stored `admin.email` itself.
 --
 -- It is no existence oracle: an id that names no project, a NULL id and a project with no well-formed explicit contact all answer NULL. SECURITY DEFINER because a closed project's settings row is out of anon's reach.
 --------------------------------------------------------------------------------
@@ -218,8 +263,7 @@ SET
   FROM public.app_settings s
   WHERE s.project_id = p_project_id
     AND jsonb_typeof(s.settings #> '{admin,email}') = 'string'
-    AND (s.settings #>> '{admin,email}') ~ '^([A-Za-z0-9_''+-]+\.)*[A-Za-z0-9_''+-]*[A-Za-z0-9_+-]@([A-Za-z0-9][A-Za-z0-9-]*\.)+[A-Za-z]{2,}$'
-    AND length(s.settings #>> '{admin,email}') <= 254;
+    AND private.is_mail_address(s.settings #>> '{admin,email}');
 $$;
 
 -- The frontend's data provider calls it as anon and as authenticated, and the mail functions' settings read as the service role, so the grant is stated for the three.
@@ -242,14 +286,7 @@ CREATE OR REPLACE FUNCTION public.end_admin_contact_opt_in () RETURNS trigger LA
 SET
   search_path = '' AS $$
 BEGIN
-  IF OLD.scope = 'project' AND OLD.role = 'admin' AND NOT EXISTS (
-    SELECT 1
-    FROM public.grants g
-    WHERE g.user_id = OLD.user_id
-      AND g.scope = 'project'
-      AND g.role = 'admin'
-      AND g.target_id = OLD.target_id
-  ) THEN
+  IF OLD.scope = 'project' AND OLD.role = 'admin' AND NOT private.is_direct_project_admin(OLD.user_id, OLD.target_id) THEN
     DELETE FROM private.admin_contact_opt_ins o
     WHERE o.project_id = OLD.target_id
       AND o.user_id = OLD.user_id;

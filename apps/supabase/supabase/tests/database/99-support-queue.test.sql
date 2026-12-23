@@ -8,7 +8,7 @@
 --
 -- Section 4 asserts the page size's upper clamp.
 --
--- Section 5 asserts public.admin_resolve_support_tickets: resolve, reopen and spam with each row's version compared (`changed` for a stale one, nothing written; `missing` for another project's ticket), one address-free `support.resolve` audit row per changed ticket, and the refusals (22023 for a malformed argument, 42501 for a caller without `feedback.manage`).
+-- Section 5 asserts public.admin_resolve_support_tickets: resolve, reopen and spam with each row's version compared (`changed` for a stale one, nothing written; `not-found` for another project's ticket), a ticket already closed keeping its resolution time and resolver, one address-free `support.update` audit row per changed ticket, and the refusals (22023 for a malformed argument, 42501 for a caller without `feedback.manage`).
 --
 -- Section 6 asserts public.admin_delete_support_tickets: a project's own tickets only, one `support.delete` audit row per ticket, 42501 without `feedback.manage`.
 --
@@ -35,7 +35,7 @@ SET
 DROP TABLE IF EXISTS __tcache__;
 
 SELECT
-  plan (92);
+  plan (96);
 
 SELECT
   create_test_data ();
@@ -273,7 +273,7 @@ SELECT
       'entity',
       'id',
       'message',
-      'notified_at',
+      'notify_claimed_at',
       'notify_state',
       'purged',
       'reference',
@@ -716,9 +716,9 @@ SELECT
 
 SELECT
   is (
-    pg_temp.audit ('support.resolve'),
+    pg_temp.audit ('support.update'),
     2::bigint,
-    'SUPPORT-QUEUE: each resolved ticket has one support.resolve audit row'
+    'SUPPORT-QUEUE: each resolved ticket has one support.update audit row'
   );
 
 SELECT
@@ -739,7 +739,7 @@ SELECT
       FROM
         public.admin_audit_log l
       WHERE
-        l.action = 'support.resolve'
+        l.action = 'support.update'
         AND l.details ->> 'ticket_id' = pg_temp.tid (1)::text
     ),
     jsonb_build_object(
@@ -807,7 +807,7 @@ SELECT
 
 SELECT
   is (
-    (pg_temp.state (pg_temp.tid (2)) ->> 'status') || ' ' || pg_temp.audit ('support.resolve'),
+    (pg_temp.state (pg_temp.tid (2)) ->> 'status') || ' ' || pg_temp.audit ('support.update'),
     'resolved 2',
     'SUPPORT-QUEUE: a stale version writes nothing and no audit row'
   );
@@ -821,9 +821,9 @@ SELECT
       NULL
     ),
     jsonb_build_array(
-      jsonb_build_object('id', pg_temp.tid (5), 'outcome', 'missing')
+      jsonb_build_object('id', pg_temp.tid (5), 'outcome', 'not-found')
     ),
-    'SUPPORT-QUEUE: another project''s ticket answers missing'
+    'SUPPORT-QUEUE: another project''s ticket answers not-found'
   );
 
 SELECT
@@ -879,6 +879,93 @@ SELECT
       test_user_id ('admin_a')
     ),
     'SUPPORT-QUEUE: marking as spam sets resolved_at and resolved_by'
+  );
+
+-- A ticket another admin resolved 100 days ago; now() stands still in the transaction, so the owner sets the time back.
+SELECT
+  reset_role ();
+
+UPDATE public.support_tickets
+SET
+  resolved_at = now() - interval '100 days',
+  resolved_by = pg_temp.uid ('project_editor_a')
+WHERE
+  id = pg_temp.tid (3);
+
+SELECT
+  set_test_user ('authenticated', test_user_id ('admin_a'));
+
+SELECT
+  is (
+    public.admin_resolve_support_tickets (
+      test_id ('project_a'),
+      jsonb_build_array(pg_temp.item (pg_temp.tid (3))),
+      'resolved',
+      'A later note'
+    ),
+    jsonb_build_array(
+      jsonb_build_object('id', pg_temp.tid (3), 'outcome', 'done')
+    ),
+    'SUPPORT-QUEUE: a resolved ticket is resolved again with a note'
+  );
+
+SELECT
+  is (
+    pg_temp.state (pg_temp.tid (3)),
+    jsonb_build_object(
+      'status',
+      'resolved',
+      'resolved_at',
+      now() - interval '100 days',
+      'resolved_by',
+      pg_temp.uid ('project_editor_a'),
+      'resolution_note',
+      'A later note'
+    ),
+    'SUPPORT-QUEUE: resolving a resolved ticket keeps its first resolution time and resolver'
+  );
+
+SELECT
+  reset_role ();
+
+SELECT
+  is (
+    (
+      SELECT
+        jsonb_agg(to_jsonb(l.fields))
+      FROM
+        public.admin_audit_log l
+      WHERE
+        l.action = 'support.update'
+        AND l.details ->> 'ticket_id' = pg_temp.tid (3)::text
+    ),
+    '[["resolution_note"]]'::jsonb,
+    'SUPPORT-QUEUE: its audit row names the note alone'
+  );
+
+SELECT
+  set_test_user ('authenticated', test_user_id ('admin_a'));
+
+SELECT
+  public.admin_resolve_support_tickets (
+    test_id ('project_a'),
+    jsonb_build_array(pg_temp.item (pg_temp.tid (3))),
+    'spam',
+    NULL
+  );
+
+SELECT
+  is (
+    pg_temp.state (pg_temp.tid (3)) - 'resolution_note',
+    jsonb_build_object(
+      'status',
+      'spam',
+      'resolved_at',
+      now() - interval '100 days',
+      'resolved_by',
+      pg_temp.uid ('project_editor_a')
+    ),
+    'SUPPORT-QUEUE: a change from resolved to spam keeps both too'
   );
 
 SELECT
@@ -1405,7 +1492,7 @@ $fn$;
 
 -- The notification bookkeeping of a ticket, read as the owner whatever the current role.
 CREATE FUNCTION pg_temp.nstate (p_id uuid) RETURNS text LANGUAGE sql SECURITY DEFINER AS $fn$
-  SELECT concat_ws(' ', t.status, COALESCE(t.notify_state, 'pending'), CASE WHEN t.notified_at IS NULL THEN 'unnotified' ELSE 'notified' END)
+  SELECT concat_ws(' ', t.status, COALESCE(t.notify_state, 'pending'), CASE WHEN t.notify_claimed_at IS NULL THEN 'unnotified' ELSE 'notified' END)
   FROM public.support_tickets t
   WHERE t.id = p_id;
 $fn$;
@@ -1625,7 +1712,7 @@ SELECT
 
 UPDATE public.support_tickets
 SET
-  notified_at = now() - interval '11 minutes'
+  notify_claimed_at = now() - interval '11 minutes'
 WHERE
   id = pg_temp.ntid (3);
 

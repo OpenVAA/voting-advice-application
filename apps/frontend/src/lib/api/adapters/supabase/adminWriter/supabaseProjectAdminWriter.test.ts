@@ -664,7 +664,7 @@ describe('SupabaseProjectAdminWriter', () => {
         entity: null,
         context: { app: 'voter' },
         user_agent: 'UA',
-        notified_at: null,
+        notify_claimed_at: null,
         notify_state: null,
         resolved_at: null,
         resolution_note: null,

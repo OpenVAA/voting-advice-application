@@ -1228,7 +1228,7 @@ export type TranslationKey =
   | 'adminApp.support.result.failed'
   | 'adminApp.support.result.forbidden'
   | 'adminApp.support.result.invalid'
-  | 'adminApp.support.result.missing'
+  | 'adminApp.support.result.notFound'
   | 'adminApp.support.search.placeholder'
   | 'adminApp.support.select.all'
   | 'adminApp.support.select.row'

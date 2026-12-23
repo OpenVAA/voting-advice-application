@@ -26,7 +26,7 @@ SET
 DROP TABLE IF EXISTS __tcache__;
 
 SELECT
-  plan (57);
+  plan (58);
 
 -- Create test fixture data
 SELECT
@@ -632,6 +632,24 @@ SELECT
         AND pg_get_function_identity_arguments(p.oid) = 'p_ticket_id uuid'
     ),
     'private.support_notify_enqueue is SECURITY DEFINER with an empty search_path, and neither PUBLIC nor any API role can execute it'
+  );
+
+-- The answer of private.platform_request holds the service role's secret key, so only the owner's definer functions call it.
+SELECT
+  ok (
+    (
+      SELECT
+        p.proconfig @> ARRAY['search_path=""']
+        AND NOT has_function_privilege('public', p.oid, 'EXECUTE')
+        AND NOT has_function_privilege('anon', p.oid, 'EXECUTE')
+        AND NOT has_function_privilege('authenticated', p.oid, 'EXECUTE')
+        AND NOT has_function_privilege('service_role', p.oid, 'EXECUTE')
+      FROM
+        pg_proc p
+      WHERE
+        p.oid = 'private.platform_request()'::regprocedure
+    ),
+    'private.platform_request has an empty search_path, and neither PUBLIC nor any API role can execute it'
   );
 
 -- private.pending_tasks_page asks no authority of its own, and the two throttle functions write the counters, so only the owner's definer functions call them.

@@ -73,7 +73,7 @@
       "failed": "Toiminto ei onnistunut. Yritä uudelleen.",
       "forbidden": "Sinulla ei ole oikeutta muuttaa tukitikettejä.",
       "invalid": "Toimintoa ei hyväksytty. Lataa sivu uudelleen ja yritä uudelleen.",
-      "missing": "Ei enää tämän projektin jonossa: {references}."
+      "notFound": "Ei enää tämän projektin jonossa: {references}."
     },
     "search": {
       "placeholder": "Viite, viesti tai sähköpostiosoite"

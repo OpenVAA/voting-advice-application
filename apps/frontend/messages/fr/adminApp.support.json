@@ -73,7 +73,7 @@
       "failed": "L’action n’a pas abouti. Veuillez réessayer.",
       "forbidden": "Vous n’êtes pas autorisé à modifier les demandes d’assistance.",
       "invalid": "L’action n’a pas été acceptée. Rechargez la page et réessayez.",
-      "missing": "Plus dans la file de ce projet : {references}."
+      "notFound": "Plus dans la file de ce projet : {references}."
     },
     "search": {
       "placeholder": "Référence, message ou adresse e-mail"

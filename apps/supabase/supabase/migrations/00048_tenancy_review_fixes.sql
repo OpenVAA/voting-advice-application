@@ -1,7 +1,7 @@
 --------------------------------------------------------------------------------
--- Project audit, column grants, reserved labels, the authority of the project functions, the rate limits and the pending tasks
+-- Project audit, column grants, reserved labels, the authority of the project functions, the rate limits, the pending tasks and the support tickets
 --
--- WHAT IT ADDS. private.require_project_permission(), the one gate of the functions that act on a named project. private.access_throttle_take_swept(), one take of a rate limit followed by the sweep of its key form; private.access_caller_take_in(), the one body of the two per-caller limits; and private.pending_tasks_page(), the one query of the two pending-task lists; no API role executes any of the three. Two actions of the audit log's rows without an entity: `project.delete`, one row of the account when a project is deleted, and `project.open`, one row when `open_for_voters` changes.
+-- WHAT IT ADDS. private.require_project_permission(), the one gate of the functions that act on a named project. private.access_throttle_take_swept(), one take of a rate limit followed by the sweep of its key form; private.access_caller_take_in(), the one body of the two per-caller limits; private.pending_tasks_page(), the one query of the two pending-task lists; private.platform_request(), the base URL and key header of a request the database sends; private.is_direct_project_admin(); private.is_mail_address(); and private.support_ticket_categories(), the closed category list; no API role executes any of the seven. Two CHECKs of public.support_tickets, which hold `status` to `resolved_at` and `notify_state` to the claim time. Two actions of the audit log's rows without an entity: `project.delete`, one row of the account when a project is deleted, and `project.open`, one row when `open_for_voters` changes.
 --
 -- WHAT IT CHANGES.
 -- - public.record_project_audit() writes both, its trigger fires on DELETE and on an UPDATE of `open_for_voters` too, and a `project.locales` row names the default `default_locale` in `details`, as in `fields`.
@@ -16,12 +16,22 @@
 -- - public.access_caller_take() and public.access_caller_take_central() answer through private.access_caller_take_in(), as before.
 -- - private.email_link_slot_key() answers the `link-central:` key for a null project, where it answered null; public.admin_recovery_link_request() and public.admin_recovery_link_release() take and give back their slots through the shared helpers, under the same keys and limits.
 -- - public.admin_pending_tasks() and public.admin_pending_tasks_across() read their page from private.pending_tasks_page(), with the same replies.
+-- - public.support_tickets: the column `notified_at` is `notify_claimed_at`, in the queue's rows too, and the trigger that moves `updated_at` is `set_updated_at`.
+-- - public.file_support_ticket() takes its reference from private.generate_invitation_code() and waits, on an advisory lock, for an earlier filing of the same client token.
+-- - public.admin_resolve_support_tickets() keeps the resolution time and resolver of a ticket already closed, answers `not-found` where it answered `missing`, and records `support.update` where it recorded `support.resolve`; the stored audit rows are renamed with it.
+-- - public.delete_storage_object() and private.support_notify_enqueue() build their request through private.platform_request(); private.project_contact_recipients(), public.end_admin_contact_opt_in() and public.admin_support_tickets() ask private.is_direct_project_admin(); public.project_admin_contact() and public.file_support_ticket() ask private.is_mail_address(); public.file_support_ticket(), public.admin_support_tickets() and public.admin_support_tickets_across() read private.support_ticket_categories(); each with the answers it had.
 -- - The service role loses EXECUTE on public.set_project_status() and public.create_project().
 --
--- WHAT IT LEAVES. The audit rows already written; every policy and the UPDATE column grant of public.projects; which labels are reserved; every other function and trigger.
+-- WHAT IT LEAVES. Every other audit row already written; every policy and the UPDATE column grant of public.projects; which labels are reserved; every other function and trigger.
 --------------------------------------------------------------------------------
 ALTER TABLE public.admin_audit_log
 DROP CONSTRAINT admin_audit_log_scope_action_check;
+
+UPDATE public.admin_audit_log
+SET
+  action = 'support.update'
+WHERE
+  action = 'support.resolve';
 
 ALTER TABLE public.admin_audit_log
 ADD CONSTRAINT admin_audit_log_scope_action_check CHECK (
@@ -46,7 +56,7 @@ ADD CONSTRAINT admin_audit_log_scope_action_check CHECK (
     'project.locales',
     'project.open',
     'project.delete',
-    'support.resolve',
+    'support.update',
     'support.delete'
   )
 );
@@ -1138,6 +1148,168 @@ BEGIN
 END;
 $$;
 
+ALTER TABLE public.support_tickets
+RENAME COLUMN notified_at TO notify_claimed_at;
+
+ALTER TABLE public.support_tickets
+ADD CONSTRAINT support_tickets_resolved_check CHECK ((status = 'open') = (resolved_at IS NULL)),
+ADD CONSTRAINT support_tickets_notify_check CHECK (
+  (notify_claimed_at IS NOT NULL) = COALESCE(notify_state IN ('sending', 'sent'), false)
+);
+
+ALTER TRIGGER update_support_tickets_updated_at ON public.support_tickets
+RENAME TO set_updated_at;
+
+CREATE OR REPLACE FUNCTION private.platform_request (OUT base_url text, OUT headers jsonb) LANGUAGE plpgsql STABLE
+SET
+  search_path = '' AS $$
+DECLARE
+  v_secret_key text;
+BEGIN
+  SELECT c.value INTO base_url FROM public.storage_config c WHERE c.key = 'supabase_url';
+  SELECT c.value INTO v_secret_key FROM public.storage_config c WHERE c.key = 'secret_key';
+
+  IF base_url IS NULL OR v_secret_key IS NULL THEN
+    base_url := NULL;
+    RETURN;
+  END IF;
+
+  headers := CASE
+    WHEN left(v_secret_key, 3) = 'sb_' THEN jsonb_build_object('apikey', v_secret_key)
+    ELSE jsonb_build_object('Authorization', 'Bearer ' || v_secret_key)
+  END;
+END;
+$$;
+
+REVOKE
+EXECUTE ON FUNCTION private.platform_request ()
+FROM
+  PUBLIC,
+  anon,
+  authenticated,
+  service_role;
+
+CREATE OR REPLACE FUNCTION public.delete_storage_object (p_bucket text, p_file_path text) RETURNS void LANGUAGE plpgsql SECURITY DEFINER
+SET
+  search_path = '' AS $$
+DECLARE
+  v_base_url text;
+  v_headers jsonb;
+BEGIN
+  -- The whitelist runs before anything reads the config or builds a URL.
+  IF p_bucket IS NULL
+    OR p_bucket NOT IN ('public-assets', 'private-assets')
+    OR p_file_path IS NULL
+    OR p_file_path !~ '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/(alliances|candidates|constituencies|constituency_groups|elections|factions|nominations|organizations|question_categories|questions)/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.(jpg|jpeg|png|webp|gif|avif)$'
+  THEN
+    RAISE WARNING 'Storage cleanup refused a path outside the upload convention: bucket %, path %', p_bucket, p_file_path;
+    RETURN;
+  END IF;
+
+  SELECT r.base_url, r.headers INTO v_base_url, v_headers FROM private.platform_request() r;
+
+  IF v_base_url IS NULL THEN
+    RAISE WARNING 'Storage cleanup skipped: missing supabase_url or secret_key in storage_config';
+    RETURN;
+  END IF;
+
+  PERFORM net.http_delete(
+    url := v_base_url || '/storage/v1/object/' || p_bucket || '/' || p_file_path,
+    headers := v_headers
+  );
+EXCEPTION
+  WHEN OTHERS THEN
+    RAISE WARNING 'Storage cleanup failed for %/%: %', p_bucket, p_file_path, SQLERRM;
+END;
+$$;
+
+CREATE OR REPLACE FUNCTION private.is_direct_project_admin (p_user_id uuid, p_project_id uuid) RETURNS boolean LANGUAGE sql STABLE
+SET
+  search_path = '' AS $$
+  SELECT EXISTS (
+    SELECT 1
+    FROM public.grants g
+    WHERE g.user_id = p_user_id
+      AND g.scope = 'project'
+      AND g.role = 'admin'
+      AND g.target_id = p_project_id
+  );
+$$;
+
+REVOKE
+EXECUTE ON FUNCTION private.is_direct_project_admin (uuid, uuid)
+FROM
+  PUBLIC,
+  anon,
+  authenticated,
+  service_role;
+
+CREATE OR REPLACE FUNCTION private.project_contact_recipients (p_project_id uuid) RETURNS text[] LANGUAGE sql STABLE
+SET
+  search_path = '' AS $$
+  SELECT COALESCE(array_agg(btrim(u.email) ORDER BY o.opted_in_at, o.user_id), '{}'::text[])
+  FROM private.admin_contact_opt_ins o
+  JOIN auth.users u ON u.id = o.user_id
+  WHERE o.project_id = p_project_id
+    AND u.email_confirmed_at IS NOT NULL
+    AND btrim(COALESCE(u.email, '')) <> ''
+    AND NOT private.is_placeholder_email(u.email)
+    AND private.is_direct_project_admin(o.user_id, o.project_id);
+$$;
+
+CREATE OR REPLACE FUNCTION private.is_mail_address (p_value text) RETURNS boolean LANGUAGE sql IMMUTABLE
+SET
+  search_path = '' AS $$
+  SELECT char_length(p_value) <= 254
+    AND p_value ~ '^([A-Za-z0-9_''+-]+\.)*[A-Za-z0-9_''+-]*[A-Za-z0-9_+-]@([A-Za-z0-9][A-Za-z0-9-]*\.)+[A-Za-z]{2,}$';
+$$;
+
+REVOKE
+EXECUTE ON FUNCTION private.is_mail_address (text)
+FROM
+  PUBLIC,
+  anon,
+  authenticated,
+  service_role;
+
+CREATE OR REPLACE FUNCTION public.project_admin_contact (p_project_id uuid) RETURNS jsonb LANGUAGE sql STABLE SECURITY DEFINER
+SET
+  search_path = '' AS $$
+  SELECT jsonb_build_object('email', s.settings #>> '{admin,email}')
+  FROM public.app_settings s
+  WHERE s.project_id = p_project_id
+    AND jsonb_typeof(s.settings #> '{admin,email}') = 'string'
+    AND private.is_mail_address(s.settings #>> '{admin,email}');
+$$;
+
+CREATE OR REPLACE FUNCTION public.end_admin_contact_opt_in () RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER
+SET
+  search_path = '' AS $$
+BEGIN
+  IF OLD.scope = 'project' AND OLD.role = 'admin' AND NOT private.is_direct_project_admin(OLD.user_id, OLD.target_id) THEN
+    DELETE FROM private.admin_contact_opt_ins o
+    WHERE o.project_id = OLD.target_id
+      AND o.user_id = OLD.user_id;
+  END IF;
+
+  RETURN NULL;
+END;
+$$;
+
+CREATE OR REPLACE FUNCTION private.support_ticket_categories () RETURNS text[] LANGUAGE sql IMMUTABLE
+SET
+  search_path = '' AS $$
+  SELECT ARRAY['sign-in', 'registration', 'profile', 'nominations', 'results', 'technical-error', 'accessibility', 'other']; -- parity: support-categories
+$$;
+
+REVOKE
+EXECUTE ON FUNCTION private.support_ticket_categories ()
+FROM
+  PUBLIC,
+  anon,
+  authenticated,
+  service_role;
+
 CREATE OR REPLACE FUNCTION public.file_support_ticket (
   p_project_id uuid,
   p_client_token uuid,
@@ -1155,9 +1327,7 @@ SET
   search_path = '' AS $$
 DECLARE
   v_context_keys constant text[] := ARRAY['app', 'route_id', 'locale', 'build', 'app_version', 'viewport', 'client_time', 'election_ids', 'constituency_ids', 'error_status', 'failure', 'client_errors', 'signed_in', 'has_password']; -- parity: support-context-keys
-  v_categories constant text[] := ARRAY['sign-in', 'registration', 'profile', 'nominations', 'results', 'technical-error', 'accessibility', 'other']; -- parity: support-categories
   v_failures constant text[] := ARRAY['read-failure', 'identity-provider', 'email-sent', 'sign-in', 'password-reset']; -- parity: support-failures
-  v_alphabet constant text := '0123456789ABCDEFGHJKMNPQRSTVWXYZ';
   v_uuid_rule constant text := '^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$';
   v_message text;
   v_reply text;
@@ -1168,16 +1338,14 @@ DECLARE
   v_uid uuid := auth.uid();
   v_entity_kept boolean := false;
   v_verified boolean := false;
-  v_bits bigint;
   v_stored text;
-  v_attempt integer := 0;
 BEGIN
   -- 1. Shape.
   IF p_client_token IS NULL THEN
     RAISE EXCEPTION 'A client token is required' USING ERRCODE = '22023';
   END IF;
 
-  IF p_category IS NULL OR NOT (p_category = ANY (v_categories)) THEN
+  IF p_category IS NULL OR NOT (p_category = ANY (private.support_ticket_categories())) THEN
     RAISE EXCEPTION 'Unknown support ticket category' USING ERRCODE = '22023';
   END IF;
 
@@ -1188,10 +1356,7 @@ BEGIN
   END IF;
 
   v_reply := NULLIF(btrim(COALESCE(p_reply_email, '')), '');
-  IF v_reply IS NOT NULL AND (
-    char_length(v_reply) > 254
-    OR v_reply !~ '^([A-Za-z0-9_''+-]+\.)*[A-Za-z0-9_''+-]*[A-Za-z0-9_+-]@([A-Za-z0-9][A-Za-z0-9-]*\.)+[A-Za-z]{2,}$'
-  ) THEN
+  IF v_reply IS NOT NULL AND NOT private.is_mail_address(v_reply) THEN
     RAISE EXCEPTION 'The reply address is not an address' USING ERRCODE = '22023';
   END IF;
 
@@ -1269,25 +1434,16 @@ BEGIN
     RAISE EXCEPTION 'The project takes no support tickets' USING ERRCODE = 'OV105';
   END IF;
 
-  -- A fresh reference, unique in the project; a bot is answered with one too.
-  LOOP
-    v_attempt := v_attempt + 1;
-    v_bits := ('x' || encode(substring(uuid_send(gen_random_uuid()) FROM 1 FOR 5), 'hex'))::bit(40)::bigint;
-    v_reference := '';
-    FOR i IN 0..7 LOOP
-      v_reference := v_reference || substr(v_alphabet, 1 + ((v_bits >> (35 - 5 * i)) & 31)::integer, 1);
-    END LOOP;
-    EXIT WHEN v_attempt >= 10 OR NOT EXISTS (
-      SELECT 1 FROM public.support_tickets t WHERE t.project_id = p_project_id AND t.reference = v_reference
-    );
-  END LOOP;
+  -- Eight random Crockford base32 symbols, the first eight of a fresh invitation code; a clash inside the project is refused by support_tickets_reference_unique. A bot is answered with one too.
+  v_reference := translate(left(private.generate_invitation_code(), 9), '-', '');
 
   -- 3. Bots: answered as a success would be.
   IF COALESCE(p_trap, '') <> '' OR COALESCE(p_fill_ms, 0) < 3000 THEN
     RETURN jsonb_build_object('reference', v_reference);
   END IF;
 
-  -- 4. A retried filing of one draft.
+  -- 4. A retried filing of one draft; the lock makes it wait for a first filing still in flight.
+  PERFORM pg_advisory_xact_lock(hashtext('support-token:' || p_project_id::text || ':' || p_client_token::text));
   SELECT t.reference INTO v_stored
   FROM public.support_tickets t
   WHERE t.project_id = p_project_id AND t.client_token = p_client_token;
@@ -1359,6 +1515,312 @@ BEGIN
 END;
 $$;
 
+CREATE OR REPLACE FUNCTION private.support_ticket_row (t public.support_tickets) RETURNS jsonb LANGUAGE sql STABLE
+SET
+  search_path = '' AS $$
+  SELECT jsonb_build_object(
+    'id', t.id,
+    'reference', t.reference,
+    'version', to_jsonb(t.updated_at),
+    'created_at', t.created_at,
+    'status', t.status,
+    'category', t.category,
+    'message', t.message,
+    'reply_email', t.reply_email,
+    'reply_verified', t.reply_verified,
+    'reporter_signed_in', t.reporter_user_id IS NOT NULL,
+    'entity', CASE
+      WHEN t.entity_type IS NULL THEN NULL
+      ELSE jsonb_build_object(
+        'type', t.entity_type,
+        'id', t.entity_id,
+        'name', CASE t.entity_type
+          WHEN 'candidate' THEN (SELECT to_jsonb(concat_ws(' ', c.first_name, c.last_name)) FROM public.candidates c WHERE c.id = t.entity_id)
+          WHEN 'organization' THEN (SELECT o.name FROM public.organizations o WHERE o.id = t.entity_id)
+          WHEN 'faction' THEN (SELECT f.name FROM public.factions f WHERE f.id = t.entity_id)
+          WHEN 'alliance' THEN (SELECT a.name FROM public.alliances a WHERE a.id = t.entity_id)
+        END)
+    END,
+    'context', t.context,
+    'user_agent', t.user_agent,
+    'notify_claimed_at', t.notify_claimed_at,
+    'notify_state', t.notify_state,
+    'resolved_at', t.resolved_at,
+    'resolution_note', t.resolution_note,
+    'purged', t.purged_at IS NOT NULL);
+$$;
+
+CREATE OR REPLACE FUNCTION public.admin_support_tickets (
+  p_project_id uuid,
+  p_status text,
+  p_category text,
+  p_search text,
+  p_offset integer,
+  p_limit integer
+) RETURNS jsonb LANGUAGE plpgsql STABLE SECURITY DEFINER
+SET
+  search_path = '' AS $$
+DECLARE
+  v_limit integer := LEAST(GREATEST(COALESCE(p_limit, 50), 1), 50);
+  v_offset integer := GREATEST(COALESCE(p_offset, 0), 0);
+  v_search text := NULLIF(lower(btrim(p_search)), '');
+  v_uid uuid := auth.uid();
+BEGIN
+  IF p_status IS NOT NULL AND p_status NOT IN ('open', 'resolved', 'spam') THEN
+    RAISE EXCEPTION 'admin_support_tickets: unknown status' USING ERRCODE = '22023';
+  END IF;
+
+  IF p_category IS NOT NULL AND NOT (p_category = ANY (private.support_ticket_categories())) THEN
+    RAISE EXCEPTION 'admin_support_tickets: unknown category' USING ERRCODE = '22023';
+  END IF;
+
+  IF p_project_id IS NULL OR NOT COALESCE(public.user_can('project', p_project_id, 'feedback.read'), false) THEN
+    RAISE EXCEPTION 'admin_support_tickets: not permitted' USING ERRCODE = '42501';
+  END IF;
+
+  RETURN (
+    WITH matched AS (
+      SELECT t
+      FROM public.support_tickets t
+      WHERE t.project_id = p_project_id
+        AND (p_status IS NULL OR t.status = p_status)
+        AND (p_category IS NULL OR t.category = p_category)
+        AND (v_search IS NULL OR strpos(lower(concat_ws(E'\n', t.reference, t.id::text, t.category, t.message, t.reply_email)), v_search) > 0)
+    ), page AS (
+      SELECT matched.t
+      FROM matched
+      ORDER BY (matched.t).created_at, (matched.t).id
+      LIMIT v_limit OFFSET v_offset
+    )
+    SELECT jsonb_build_object(
+      'rows', COALESCE((
+        SELECT jsonb_agg(private.support_ticket_row(page.t) ORDER BY (page.t).created_at, (page.t).id)
+        FROM page
+      ), '[]'::jsonb),
+      'total', (SELECT count(*) FROM matched),
+      'may_resolve', COALESCE(public.user_can('project', p_project_id, 'feedback.manage'), false),
+      'opted_in', EXISTS (
+        SELECT 1 FROM private.admin_contact_opt_ins o WHERE o.project_id = p_project_id AND o.user_id = v_uid
+      ),
+      'may_opt_in', private.is_direct_project_admin(v_uid, p_project_id),
+      'default_locale', public.project_default_locale(p_project_id))
+  );
+END;
+$$;
+
+CREATE OR REPLACE FUNCTION public.admin_support_tickets_across (
+  p_project_ids uuid[],
+  p_status text,
+  p_category text,
+  p_search text,
+  p_offset integer,
+  p_limit integer
+) RETURNS jsonb LANGUAGE plpgsql STABLE SECURITY DEFINER
+SET
+  search_path = '' AS $$
+DECLARE
+  v_limit integer := LEAST(GREATEST(COALESCE(p_limit, 50), 1), 50);
+  v_offset integer := GREATEST(COALESCE(p_offset, 0), 0);
+  v_search text := NULLIF(lower(btrim(p_search)), '');
+  v_projects uuid[];
+BEGIN
+  IF p_status IS NOT NULL AND p_status NOT IN ('open', 'resolved', 'spam') THEN
+    RAISE EXCEPTION 'admin_support_tickets_across: unknown status' USING ERRCODE = '22023';
+  END IF;
+
+  IF p_category IS NOT NULL AND NOT (p_category = ANY (private.support_ticket_categories())) THEN
+    RAISE EXCEPTION 'admin_support_tickets_across: unknown category' USING ERRCODE = '22023';
+  END IF;
+
+  SELECT COALESCE(array_agg(p.id ORDER BY p.id), '{}')
+  INTO v_projects
+  FROM public.projects p
+  WHERE (p_project_ids IS NULL OR p.id = ANY (p_project_ids))
+    AND COALESCE(public.user_can('project', p.id, 'feedback.read'), false);
+
+  IF cardinality(v_projects) = 0 THEN
+    RETURN jsonb_build_object('rows', '[]'::jsonb, 'total', 0, 'projects', '[]'::jsonb);
+  END IF;
+
+  RETURN (
+    WITH matched AS (
+      SELECT t
+      FROM public.support_tickets t
+      WHERE t.project_id = ANY (v_projects)
+        AND (p_status IS NULL OR t.status = p_status)
+        AND (p_category IS NULL OR t.category = p_category)
+        AND (v_search IS NULL OR strpos(lower(concat_ws(E'\n', t.reference, t.id::text, t.category, t.message, t.reply_email)), v_search) > 0)
+    ), page AS (
+      SELECT matched.t
+      FROM matched
+      ORDER BY (matched.t).created_at, (matched.t).id
+      LIMIT v_limit OFFSET v_offset
+    )
+    SELECT jsonb_build_object(
+      'rows', COALESCE((
+        SELECT jsonb_agg(
+          jsonb_build_object('project_id', (page.t).project_id, 'ticket', private.support_ticket_row(page.t))
+          ORDER BY (page.t).created_at, (page.t).id)
+        FROM page
+      ), '[]'::jsonb),
+      'total', (SELECT count(*) FROM matched),
+      'projects', (
+        SELECT jsonb_agg(
+          jsonb_build_object(
+            'id', p.id,
+            'name', p.name,
+            'default_locale', public.project_default_locale(p.id),
+            'may_resolve', COALESCE(public.user_can('project', p.id, 'feedback.manage'), false))
+          ORDER BY p.name, p.id)
+        FROM public.projects p
+        WHERE p.id = ANY (v_projects)
+      ))
+  );
+END;
+$$;
+
+CREATE OR REPLACE FUNCTION public.admin_resolve_support_tickets (
+  p_project_id uuid,
+  p_items jsonb,
+  p_status text,
+  p_note text
+) RETURNS jsonb LANGUAGE plpgsql VOLATILE SECURITY DEFINER
+SET
+  search_path = '' AS $$
+DECLARE
+  v_uid uuid := auth.uid();
+  v_item jsonb;
+  v_id uuid;
+  v_ticket public.support_tickets;
+  v_resolved_at timestamptz;
+  v_resolved_by uuid;
+  v_note text;
+  v_fields text[];
+  v_out jsonb := '[]'::jsonb;
+BEGIN
+  IF p_status IS NULL OR p_status NOT IN ('open', 'resolved', 'spam') THEN
+    RAISE EXCEPTION 'admin_resolve_support_tickets: unknown status' USING ERRCODE = '22023';
+  END IF;
+
+  IF p_note IS NOT NULL AND char_length(p_note) > 2000 THEN
+    RAISE EXCEPTION 'admin_resolve_support_tickets: the note is at most 2000 characters' USING ERRCODE = '22023';
+  END IF;
+
+  IF p_items IS NULL OR jsonb_typeof(p_items) <> 'array' OR jsonb_array_length(p_items) NOT BETWEEN 1 AND 50 THEN
+    RAISE EXCEPTION 'admin_resolve_support_tickets: 1 to 50 items' USING ERRCODE = '22023';
+  END IF;
+
+  IF EXISTS (
+    SELECT 1
+    FROM jsonb_array_elements(p_items) AS e (value)
+    WHERE jsonb_typeof(e.value) <> 'object'
+      OR jsonb_typeof(e.value -> 'id') IS DISTINCT FROM 'string'
+      OR (e.value ->> 'id') !~ '^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$'
+      OR NOT (e.value ? 'version')
+  ) THEN
+    RAISE EXCEPTION 'admin_resolve_support_tickets: each item is an id and a version' USING ERRCODE = '22023';
+  END IF;
+
+  IF p_project_id IS NULL OR NOT COALESCE(public.user_can('project', p_project_id, 'feedback.manage'), false) THEN
+    RAISE EXCEPTION 'admin_resolve_support_tickets: not permitted' USING ERRCODE = '42501';
+  END IF;
+
+  FOR v_item IN SELECT e.value FROM jsonb_array_elements(p_items) AS e (value) LOOP
+    v_id := (v_item ->> 'id')::uuid;
+
+    SELECT * INTO v_ticket
+    FROM public.support_tickets t
+    WHERE t.id = v_id AND t.project_id = p_project_id
+    FOR UPDATE;
+
+    IF NOT FOUND THEN
+      v_out := v_out || jsonb_build_array(jsonb_build_object('id', v_id, 'outcome', 'not-found'));
+      CONTINUE;
+    END IF;
+
+    IF to_jsonb(v_ticket.updated_at) IS DISTINCT FROM v_item -> 'version' THEN
+      v_out := v_out || jsonb_build_array(jsonb_build_object('id', v_id, 'outcome', 'changed'));
+      CONTINUE;
+    END IF;
+
+    IF p_status = 'open' THEN
+      v_resolved_at := NULL;
+      v_resolved_by := NULL;
+    ELSIF v_ticket.status = 'open' THEN
+      v_resolved_at := now();
+      v_resolved_by := v_uid;
+    ELSE
+      v_resolved_at := v_ticket.resolved_at;
+      v_resolved_by := v_ticket.resolved_by;
+    END IF;
+
+    v_note := COALESCE(p_note, v_ticket.resolution_note);
+    v_fields := ARRAY[]::text[];
+    IF v_ticket.status IS DISTINCT FROM p_status THEN
+      v_fields := v_fields || 'status'::text;
+    END IF;
+    IF v_ticket.resolved_at IS DISTINCT FROM v_resolved_at THEN
+      v_fields := v_fields || 'resolved_at'::text;
+    END IF;
+    IF v_ticket.resolved_by IS DISTINCT FROM v_resolved_by THEN
+      v_fields := v_fields || 'resolved_by'::text;
+    END IF;
+    IF v_ticket.resolution_note IS DISTINCT FROM v_note THEN
+      v_fields := v_fields || 'resolution_note'::text;
+    END IF;
+
+    IF cardinality(v_fields) > 0 THEN
+      UPDATE public.support_tickets t
+      SET status = p_status,
+          resolved_at = v_resolved_at,
+          resolved_by = v_resolved_by,
+          resolution_note = v_note
+      WHERE t.id = v_id;
+
+      PERFORM private.audit_append(
+        v_uid,
+        p_project_id,
+        NULL,
+        'support.update',
+        v_fields,
+        jsonb_build_object('ticket_id', v_id, 'status', p_status),
+        NULL
+      );
+    END IF;
+
+    v_out := v_out || jsonb_build_array(jsonb_build_object('id', v_id, 'outcome', 'done'));
+  END LOOP;
+
+  RETURN v_out;
+END;
+$$;
+
+CREATE OR REPLACE FUNCTION private.support_notify_enqueue (p_ticket_id uuid) RETURNS void LANGUAGE plpgsql SECURITY DEFINER
+SET
+  search_path = '' AS $$
+DECLARE
+  v_base_url text;
+  v_headers jsonb;
+BEGIN
+  SELECT r.base_url, r.headers INTO v_base_url, v_headers FROM private.platform_request() r;
+
+  IF v_base_url IS NULL THEN
+    RAISE WARNING 'Support notification skipped: missing supabase_url or secret_key in storage_config';
+    RETURN;
+  END IF;
+
+  PERFORM net.http_post(
+    url := v_base_url || '/functions/v1/support-notify',
+    body := jsonb_build_object('ticket_id', p_ticket_id),
+    headers := jsonb_build_object('Content-Type', 'application/json') || v_headers,
+    timeout_milliseconds := 60000
+  );
+EXCEPTION
+  WHEN OTHERS THEN
+    RAISE WARNING 'Support notification request failed for ticket %: %', p_ticket_id, SQLERRM;
+END;
+$$;
+
 CREATE OR REPLACE FUNCTION public.support_ticket_claim_notification (p_ticket_id uuid) RETURNS jsonb LANGUAGE plpgsql VOLATILE SECURITY DEFINER
 SET
   search_path = '' AS $$
@@ -1378,8 +1840,8 @@ BEGIN
 
   IF v_ticket.status <> 'open'
     OR (
-      v_ticket.notified_at IS NOT NULL
-      AND NOT (v_ticket.notify_state = 'sending' AND v_ticket.notified_at <= now() - interval '10 minutes')
+      v_ticket.notify_claimed_at IS NOT NULL
+      AND NOT (v_ticket.notify_state = 'sending' AND v_ticket.notify_claimed_at <= now() - interval '10 minutes')
     )
   THEN
     RETURN jsonb_build_object('state', 'done', 'project_id', v_ticket.project_id);
@@ -1399,7 +1861,7 @@ BEGIN
 
   IF cardinality(v_recipients) = 0 THEN
     UPDATE public.support_tickets t
-    SET notified_at = NULL,
+    SET notify_claimed_at = NULL,
         notify_state = 'no-recipient'
     WHERE t.id = p_ticket_id;
     RETURN jsonb_build_object('state', 'no-recipient', 'project_id', v_ticket.project_id);
@@ -1407,7 +1869,7 @@ BEGIN
 
   IF NOT private.access_throttle_take_swept('support-mail:', v_ticket.project_id::text, 10, interval '1 hour') THEN
     UPDATE public.support_tickets t
-    SET notified_at = NULL,
+    SET notify_claimed_at = NULL,
         notify_state = 'deferred'
     WHERE t.id = p_ticket_id;
     RETURN jsonb_build_object('state', 'deferred', 'project_id', v_ticket.project_id);
@@ -1419,11 +1881,11 @@ BEGIN
   WHERE t.project_id = v_ticket.project_id
     AND t.id <> v_ticket.id
     AND t.status = 'open'
-    AND t.notified_at IS NULL
+    AND t.notify_claimed_at IS NULL
     AND t.created_at < v_ticket.created_at;
 
   UPDATE public.support_tickets t
-  SET notified_at = now(),
+  SET notify_claimed_at = now(),
       notify_state = 'sending'
   WHERE t.id = p_ticket_id;
 
@@ -1447,4 +1909,14 @@ BEGIN
       'entity_id', v_ticket.entity_id,
       'created_at', v_ticket.created_at));
 END;
+$$;
+
+CREATE OR REPLACE FUNCTION public.support_ticket_notification_failed (p_ticket_id uuid) RETURNS void LANGUAGE sql VOLATILE SECURITY DEFINER
+SET
+  search_path = '' AS $$
+  UPDATE public.support_tickets t
+  SET notify_claimed_at = NULL,
+      notify_state = 'failed'
+  WHERE t.id = p_ticket_id
+    AND t.notify_state = 'sending';
 $$;

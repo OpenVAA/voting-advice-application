@@ -359,7 +359,7 @@ test('admin: bulk-resolves two tickets and each leaves an audit row without an a
     .from('admin_audit_log')
     .select('action, details, fields, subject_user_id')
     .eq('project_id', projectId)
-    .eq('action', 'support.resolve')
+    .eq('action', 'support.update')
     .in('details->>ticket_id', ids);
   expect(error).toBeNull();
   expect(audit ?? [], 'one resolve row per ticket').toHaveLength(2);

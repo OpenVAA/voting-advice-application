@@ -4,7 +4,7 @@
 --
 -- `reference` is eight random Crockford base32 characters, unique in the project, which the reporter is shown as a receipt; `id` stays the key. `client_token` is the form's own draft token, unique in the project, so a retried filing of one draft answers the first ticket's reference and writes nothing. `reply_verified` is true only when a signed-in reporter typed their own confirmed account address.
 --
--- `updated_at` is the row version an admin's bulk action compares, so it moves only when an admin-facing column changes (`status`, `category`, `message`, `resolution_note`, `resolved_at`, `resolved_by`): the notification bookkeeping (`notified_at`, `notify_state`), written after filing by the notification functions, leaves it as it was, and an admin's listed version is not made stale by it.
+-- `updated_at` is the row version an admin's bulk action compares, so it moves only when an admin-facing column changes (`status`, `category`, `message`, `resolution_note`, `resolved_at`, `resolved_by`): the notification bookkeeping (`notify_claimed_at`, `notify_state`), written after filing by the notification functions, leaves it as it was, and an admin's listed version is not made stale by it.
 --
 -- Retention: the personal fields (`message`, `reply_email`, `user_agent`, `context`, `reporter_user_id` and the entity pair) of a resolved or spam ticket are erased 180 days after its resolution and `purged_at` is set; an open ticket is kept. The tickets of a project go with the project.
 --
@@ -58,7 +58,8 @@ CREATE TABLE public.support_tickets (
     jsonb_typeof(context) = 'object'
     AND octet_length(context::text) <= 4096
   ),
-  notified_at timestamptz,
+  -- When the sender claimed the notification; NULL when none is claimed or sent.
+  notify_claimed_at timestamptz,
   -- NULL while no notification has been attempted.
   notify_state text CHECK (
     notify_state IS NULL
@@ -82,6 +83,12 @@ CREATE TABLE public.support_tickets (
     OR purged_at IS NOT NULL
   ),
   CONSTRAINT support_tickets_entity_pair CHECK ((entity_type IS NULL) = (entity_id IS NULL)),
+  -- A closed ticket has its resolution time, which the retention purge counts from; an open one has none.
+  CONSTRAINT support_tickets_resolved_check CHECK ((status = 'open') = (resolved_at IS NULL)),
+  -- A claim time stands exactly while a notification is being sent or was sent.
+  CONSTRAINT support_tickets_notify_check CHECK (
+    (notify_claimed_at IS NOT NULL) = COALESCE(notify_state IN ('sending', 'sent'), false)
+  ),
   CONSTRAINT support_tickets_reference_unique UNIQUE (project_id, reference),
   CONSTRAINT support_tickets_client_token_unique UNIQUE (project_id, client_token)
 );
@@ -113,7 +120,7 @@ GRANT
 SELECT
   ON TABLE public.support_tickets TO service_role;
 
-CREATE TRIGGER update_support_tickets_updated_at
+CREATE TRIGGER set_updated_at
 BEFORE UPDATE ON public.support_tickets FOR EACH ROW WHEN (
   (
     OLD.status,

@@ -15,12 +15,33 @@
 -- - 112-admin-contact-opt-ins.sql (private.admin_contact_opt_ins)
 -- - 113-support-tickets.sql (public.support_tickets)
 -- - 110-admin-audit-log.sql (public.admin_audit_log)
+-- - 305-invitations.sql (private.generate_invitation_code)
 -- - 301-auth-functions.sql (public.user_can, public.project_default_locale, private.caller_entity_ids)
 -- - 307-audit-triggers.sql (private.audit_append)
 -- - 506-invitation-rpcs.sql (private.access_throttle_take_swept)
--- - 400-storage.sql (pg_net, public.storage_config)
--- - 512-project-settings-rpcs.sql (private.project_contact_recipients, public.project_admin_contact)
+-- - 400-storage.sql (pg_net, private.platform_request)
+-- - 512-project-settings-rpcs.sql (private.is_direct_project_admin, private.project_contact_recipients, private.is_mail_address, public.project_admin_contact)
 --------------------------------------------------------------------------------
+--------------------------------------------------------------------------------
+-- private.support_ticket_categories: the closed list of ticket categories
+--
+-- The filing and the two queue readers check a category against it; the category CHECK of public.support_tickets (113-support-tickets.sql) states the same list, and 98-support-tickets.test.sql pins that the table accepts every entry. The list is the one line marked `-- parity:`, which a unit test of the frontend holds equal to the list of @openvaa/app-shared.
+--------------------------------------------------------------------------------
+CREATE OR REPLACE FUNCTION private.support_ticket_categories () RETURNS text[] LANGUAGE sql IMMUTABLE
+SET
+  search_path = '' AS $$
+  SELECT ARRAY['sign-in', 'registration', 'profile', 'nominations', 'results', 'technical-error', 'accessibility', 'other']; -- parity: support-categories
+$$;
+
+-- PostgreSQL gives PUBLIC EXECUTE on every new function, and the blanket grant on the `private` schema in 301-auth-functions.sql does not reach a function defined after it, so the REVOKE names every role.
+REVOKE
+EXECUTE ON FUNCTION private.support_ticket_categories ()
+FROM
+  PUBLIC,
+  anon,
+  authenticated,
+  service_role;
+
 --------------------------------------------------------------------------------
 -- private.purge_support_tickets: erase the personal fields of the tickets past their retention
 --
@@ -66,15 +87,15 @@ FROM
 -- Answers `{"reference": <text>}`, the eight-character receipt the reporter is shown. No argument names a user: the reporter is `auth.uid()`, NULL for an anonymous caller, and `reply_verified` is true only when a signed-in caller's typed address equals their own confirmed account address, ignoring case. An entity is kept only when the caller holds an editor grant on it in the project (private.caller_entity_ids); otherwise it is stored as NULL and the filing is not refused.
 --
 -- The checks run in this order, so that a refusal never spends a take (a take rolled back with its refusal counts nothing) and a retry is answered rather than throttled:
--- 1. Shape, 22023: the client token present; the category in the closed list; the message, its control characters other than newline and tab removed and its surrounding white space trimmed, of 1 to 4,000 characters; the reply address blank or at most 254 characters passing the address rule of public.project_admin_contact; the user agent at most 512 characters, refused rather than cut; the entity type and id both or neither; the context an object of at most 4,096 bytes in its text form, with keys only from the closed list and the few value checks the database can make cheaply.
+-- 1. Shape, 22023: the client token present; the category in the closed list; the message, its control characters other than newline and tab removed and its surrounding white space trimmed, of 1 to 4,000 characters; the reply address blank or an address private.is_mail_address accepts; the user agent at most 512 characters, refused rather than cut; the entity type and id both or neither; the context an object of at most 4,096 bytes in its text form, with keys only from the closed list and the few value checks the database can make cheaply.
 -- 2. Project, OV105: a NULL, unknown or archived project, one code for the three so the answer says nothing of which projects exist. A suspended project takes tickets, as it takes feedback.
 -- 3. Bots: a filled trap field or a fill time under three seconds answers a fresh random reference, as a success would, and writes and takes nothing.
--- 4. A client token already filed in the project answers that ticket's reference and writes nothing.
+-- 4. A client token already filed in the project answers that ticket's reference and writes nothing. An advisory lock on the project and token, held until the transaction ends, makes a retry that overlaps the first filing wait for it, so it too finds the ticket.
 -- 5. The per-caller take `support:<project>:<client address>`, three per ten minutes, and the per-project take `support-project:<project>`, thirty per hour, each followed by the sweep of its key form; either refused is OV107. The client address is the feedback rate limit's (private.feedback_client_ip under `private.deployment_settings.behind_cloudflare`), so one rule buckets both.
 -- 6. The retention purge, private.purge_support_tickets, so the personal fields of old resolved tickets are erased as new ones arrive.
 -- 7. The insert.
 --
--- The three closed lists are each one line below, marked `-- parity:`; a unit test of @openvaa/app-shared holds its schema's lists equal to them.
+-- The context keys and the failure codes are each one line below, marked `-- parity:`, and the categories one line of private.support_ticket_categories; a unit test of the frontend holds the lists of @openvaa/app-shared equal to the three.
 --------------------------------------------------------------------------------
 CREATE OR REPLACE FUNCTION public.file_support_ticket (
   p_project_id uuid,
@@ -93,9 +114,7 @@ SET
   search_path = '' AS $$
 DECLARE
   v_context_keys constant text[] := ARRAY['app', 'route_id', 'locale', 'build', 'app_version', 'viewport', 'client_time', 'election_ids', 'constituency_ids', 'error_status', 'failure', 'client_errors', 'signed_in', 'has_password']; -- parity: support-context-keys
-  v_categories constant text[] := ARRAY['sign-in', 'registration', 'profile', 'nominations', 'results', 'technical-error', 'accessibility', 'other']; -- parity: support-categories
   v_failures constant text[] := ARRAY['read-failure', 'identity-provider', 'email-sent', 'sign-in', 'password-reset']; -- parity: support-failures
-  v_alphabet constant text := '0123456789ABCDEFGHJKMNPQRSTVWXYZ';
   v_uuid_rule constant text := '^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$';
   v_message text;
   v_reply text;
@@ -106,16 +125,14 @@ DECLARE
   v_uid uuid := auth.uid();
   v_entity_kept boolean := false;
   v_verified boolean := false;
-  v_bits bigint;
   v_stored text;
-  v_attempt integer := 0;
 BEGIN
   -- 1. Shape.
   IF p_client_token IS NULL THEN
     RAISE EXCEPTION 'A client token is required' USING ERRCODE = '22023';
   END IF;
 
-  IF p_category IS NULL OR NOT (p_category = ANY (v_categories)) THEN
+  IF p_category IS NULL OR NOT (p_category = ANY (private.support_ticket_categories())) THEN
     RAISE EXCEPTION 'Unknown support ticket category' USING ERRCODE = '22023';
   END IF;
 
@@ -126,10 +143,7 @@ BEGIN
   END IF;
 
   v_reply := NULLIF(btrim(COALESCE(p_reply_email, '')), '');
-  IF v_reply IS NOT NULL AND (
-    char_length(v_reply) > 254
-    OR v_reply !~ '^([A-Za-z0-9_''+-]+\.)*[A-Za-z0-9_''+-]*[A-Za-z0-9_+-]@([A-Za-z0-9][A-Za-z0-9-]*\.)+[A-Za-z]{2,}$'
-  ) THEN
+  IF v_reply IS NOT NULL AND NOT private.is_mail_address(v_reply) THEN
     RAISE EXCEPTION 'The reply address is not an address' USING ERRCODE = '22023';
   END IF;
 
@@ -207,25 +221,16 @@ BEGIN
     RAISE EXCEPTION 'The project takes no support tickets' USING ERRCODE = 'OV105';
   END IF;
 
-  -- A fresh reference, unique in the project; a bot is answered with one too.
-  LOOP
-    v_attempt := v_attempt + 1;
-    v_bits := ('x' || encode(substring(uuid_send(gen_random_uuid()) FROM 1 FOR 5), 'hex'))::bit(40)::bigint;
-    v_reference := '';
-    FOR i IN 0..7 LOOP
-      v_reference := v_reference || substr(v_alphabet, 1 + ((v_bits >> (35 - 5 * i)) & 31)::integer, 1);
-    END LOOP;
-    EXIT WHEN v_attempt >= 10 OR NOT EXISTS (
-      SELECT 1 FROM public.support_tickets t WHERE t.project_id = p_project_id AND t.reference = v_reference
-    );
-  END LOOP;
+  -- Eight random Crockford base32 symbols, the first eight of a fresh invitation code; a clash inside the project is refused by support_tickets_reference_unique. A bot is answered with one too.
+  v_reference := translate(left(private.generate_invitation_code(), 9), '-', '');
 
   -- 3. Bots: answered as a success would be.
   IF COALESCE(p_trap, '') <> '' OR COALESCE(p_fill_ms, 0) < 3000 THEN
     RETURN jsonb_build_object('reference', v_reference);
   END IF;
 
-  -- 4. A retried filing of one draft.
+  -- 4. A retried filing of one draft; the lock makes it wait for a first filing still in flight.
+  PERFORM pg_advisory_xact_lock(hashtext('support-token:' || p_project_id::text || ':' || p_client_token::text));
   SELECT t.reference INTO v_stored
   FROM public.support_tickets t
   WHERE t.project_id = p_project_id AND t.client_token = p_client_token;
@@ -335,7 +340,7 @@ authenticated;
 --------------------------------------------------------------------------------
 -- private.support_ticket_row: one ticket as the admin queue answers it
 --
--- `{ "id", "reference", "version", "created_at", "status", "category", "message", "reply_email", "reply_verified", "reporter_signed_in", "entity", "context", "user_agent", "notified_at", "notify_state", "resolved_at", "resolution_note", "purged" }`. `version` is `to_jsonb(updated_at)`, the row version admin_resolve_support_tickets compares. `entity` is `{ "type", "id", "name" }`, the name a candidate's first and last name as one string and another entity's localized name, NULL when the entity is gone; or NULL when the ticket names none. No user id and no address but the reporter's own typed reply address is in it.
+-- `{ "id", "reference", "version", "created_at", "status", "category", "message", "reply_email", "reply_verified", "reporter_signed_in", "entity", "context", "user_agent", "notify_claimed_at", "notify_state", "resolved_at", "resolution_note", "purged" }`. `version` is `to_jsonb(updated_at)`, the row version admin_resolve_support_tickets compares. `entity` is `{ "type", "id", "name" }`, the name a candidate's first and last name as one string and another entity's localized name, NULL when the entity is gone; or NULL when the ticket names none. No user id and no address but the reporter's own typed reply address is in it.
 --
 -- admin_support_tickets and admin_support_tickets_across both build their rows with it, so the two answer the same object for a ticket. It runs as its caller, those two definer functions, so no API role holds EXECUTE.
 --------------------------------------------------------------------------------
@@ -367,7 +372,7 @@ SET
     END,
     'context', t.context,
     'user_agent', t.user_agent,
-    'notified_at', t.notified_at,
+    'notify_claimed_at', t.notify_claimed_at,
     'notify_state', t.notify_state,
     'resolved_at', t.resolved_at,
     'resolution_note', t.resolution_note,
@@ -390,7 +395,7 @@ FROM
 --
 -- The query matches, case-insensitively and as a literal substring compared with strpos, the reference, the ticket id, the category, the message and the reply address.
 --
--- Returns `{ "rows", "total", "may_resolve", "opted_in", "may_opt_in", "default_locale" }`: the page, ordered by `created_at` and id, each row private.support_ticket_row's; the number of tickets that pass the filters; whether the caller may resolve and delete them, holding `feedback.manage` on the project; whether the caller has opted in to the project's ticket notifications, and whether they may, holding a direct project-admin grant on it (public.set_admin_contact_opt_in's rule); and the project's default locale. It writes nothing.
+-- Returns `{ "rows", "total", "may_resolve", "opted_in", "may_opt_in", "default_locale" }`: the page, ordered by `created_at` and id, each row private.support_ticket_row's; the number of tickets that pass the filters; whether the caller may resolve and delete them, holding `feedback.manage` on the project; whether the caller has opted in to the project's ticket notifications, and whether they may, being a direct project admin of it (private.is_direct_project_admin); and the project's default locale. It writes nothing.
 --
 -- admin_support_tickets_across answers the same row for a ticket; 99-support-queue.test.sql pins the two equal for one project, so a change to one is a change to both.
 --
@@ -416,7 +421,7 @@ BEGIN
     RAISE EXCEPTION 'admin_support_tickets: unknown status' USING ERRCODE = '22023';
   END IF;
 
-  IF p_category IS NOT NULL AND p_category NOT IN ('sign-in', 'registration', 'profile', 'nominations', 'results', 'technical-error', 'accessibility', 'other') THEN
+  IF p_category IS NOT NULL AND NOT (p_category = ANY (private.support_ticket_categories())) THEN
     RAISE EXCEPTION 'admin_support_tickets: unknown category' USING ERRCODE = '22023';
   END IF;
 
@@ -448,14 +453,7 @@ BEGIN
       'opted_in', EXISTS (
         SELECT 1 FROM private.admin_contact_opt_ins o WHERE o.project_id = p_project_id AND o.user_id = v_uid
       ),
-      'may_opt_in', EXISTS (
-        SELECT 1
-        FROM public.grants g
-        WHERE g.user_id = v_uid
-          AND g.scope = 'project'
-          AND g.role = 'admin'
-          AND g.target_id = p_project_id
-      ),
+      'may_opt_in', private.is_direct_project_admin(v_uid, p_project_id),
       'default_locale', public.project_default_locale(p_project_id))
   );
 END;
@@ -503,7 +501,7 @@ BEGIN
     RAISE EXCEPTION 'admin_support_tickets_across: unknown status' USING ERRCODE = '22023';
   END IF;
 
-  IF p_category IS NOT NULL AND p_category NOT IN ('sign-in', 'registration', 'profile', 'nominations', 'results', 'technical-error', 'accessibility', 'other') THEN
+  IF p_category IS NOT NULL AND NOT (p_category = ANY (private.support_ticket_categories())) THEN
     RAISE EXCEPTION 'admin_support_tickets_across: unknown category' USING ERRCODE = '22023';
   END IF;
 
@@ -569,9 +567,9 @@ EXECUTE ON FUNCTION public.admin_support_tickets_across (uuid[], text, text, tex
 --
 -- Arguments: the project; the items, a JSON array of 1 to 50 `{ "id", "version" }`, `version` being the row's `version` as the queue answered it; the status, one of `open`, `resolved` and `spam`; and a note of at most 2,000 characters or NULL. A malformed argument raises 22023, asked first; then a caller who does not hold `feedback.manage` on the project, or a NULL project, is refused with 42501.
 --
--- Answers one `{ "id", "outcome" }` per item, in the items' order: `missing` when the id names no ticket of the project, `changed` when the ticket's version is no longer the one given (nothing is written to it), `done` otherwise. A `resolved` or `spam` status sets `resolved_at` to now and `resolved_by` to the caller; `open` clears both. The note replaces the stored one only when it is given.
+-- Answers one `{ "id", "outcome" }` per item, in the items' order: `not-found` when the id names no ticket of the project, `changed` when the ticket's version is no longer the one given (nothing is written to it), `done` otherwise. A `resolved` or `spam` status sets `resolved_at` to now and `resolved_by` to the caller on an open ticket, and keeps both on one already closed, so a later note or a change between the two never restarts the retention period; `open` clears both. The note replaces the stored one only when it is given.
 --
--- Each ticket whose columns the call changed gets one `support.resolve` row of public.admin_audit_log: `fields` the names of the changed columns, `details` `{ "ticket_id", "status" }`, never the note or an address.
+-- Each ticket whose columns the call changed gets one `support.update` row of public.admin_audit_log: `fields` the names of the changed columns, `details` `{ "ticket_id", "status" }`, never the note or an address.
 --
 -- SECURITY DEFINER because no API role writes public.support_tickets. `authenticated` alone holds EXECUTE.
 --------------------------------------------------------------------------------
@@ -621,14 +619,6 @@ BEGIN
     RAISE EXCEPTION 'admin_resolve_support_tickets: not permitted' USING ERRCODE = '42501';
   END IF;
 
-  IF p_status = 'open' THEN
-    v_resolved_at := NULL;
-    v_resolved_by := NULL;
-  ELSE
-    v_resolved_at := now();
-    v_resolved_by := v_uid;
-  END IF;
-
   FOR v_item IN SELECT e.value FROM jsonb_array_elements(p_items) AS e (value) LOOP
     v_id := (v_item ->> 'id')::uuid;
 
@@ -638,13 +628,24 @@ BEGIN
     FOR UPDATE;
 
     IF NOT FOUND THEN
-      v_out := v_out || jsonb_build_array(jsonb_build_object('id', v_id, 'outcome', 'missing'));
+      v_out := v_out || jsonb_build_array(jsonb_build_object('id', v_id, 'outcome', 'not-found'));
       CONTINUE;
     END IF;
 
     IF to_jsonb(v_ticket.updated_at) IS DISTINCT FROM v_item -> 'version' THEN
       v_out := v_out || jsonb_build_array(jsonb_build_object('id', v_id, 'outcome', 'changed'));
       CONTINUE;
+    END IF;
+
+    IF p_status = 'open' THEN
+      v_resolved_at := NULL;
+      v_resolved_by := NULL;
+    ELSIF v_ticket.status = 'open' THEN
+      v_resolved_at := now();
+      v_resolved_by := v_uid;
+    ELSE
+      v_resolved_at := v_ticket.resolved_at;
+      v_resolved_by := v_ticket.resolved_by;
     END IF;
 
     v_note := COALESCE(p_note, v_ticket.resolution_note);
@@ -674,7 +675,7 @@ BEGIN
         v_uid,
         p_project_id,
         NULL,
-        'support.resolve',
+        'support.update',
         v_fields,
         jsonb_build_object('ticket_id', v_id, 'status', p_status),
         NULL
@@ -768,7 +769,7 @@ EXECUTE ON FUNCTION public.purge_support_tickets () TO service_role;
 --------------------------------------------------------------------------------
 -- private.support_notify_enqueue: ask support-notify to notify the project of one ticket
 --
--- Queues one pg_net request, `POST <storage_config.supabase_url>/functions/v1/support-notify` with the body `{"ticket_id": <id>}` and nothing else, so no personal data travels in the request or sits in pg_net's queue. The key header is delete_storage_object's: `storage_config.secret_key` as `apikey` for a value beginning `sb_`, as `Authorization: Bearer` otherwise. The timeout is 60 seconds, room for a few recipients at the mailer's 10-second SMTP timeout each; a request cut off past it leaves the ticket `sending`, which a later claim takes again after ten minutes.
+-- Queues one pg_net request, `POST <storage_config.supabase_url>/functions/v1/support-notify` with the body `{"ticket_id": <id>}` and nothing else, so no personal data travels in the request or sits in pg_net's queue. The key header is private.platform_request's. The timeout is 60 seconds, room for a few recipients at the mailer's 10-second SMTP timeout each; a request cut off past it leaves the ticket `sending`, which a later claim takes again after ten minutes.
 --
 -- pg_net queues the request in the filing's transaction, so a filing rolled back sends nothing. A missing `supabase_url` or `secret_key` row, or any pg_net error, raises a WARNING and queues nothing, and the ticket is filed all the same: it waits in the queue unnotified.
 --
@@ -778,24 +779,20 @@ CREATE OR REPLACE FUNCTION private.support_notify_enqueue (p_ticket_id uuid) RET
 SET
   search_path = '' AS $$
 DECLARE
-  base_url text;
-  secret_key text;
+  v_base_url text;
+  v_headers jsonb;
 BEGIN
-  SELECT value INTO base_url FROM public.storage_config WHERE key = 'supabase_url';
-  SELECT value INTO secret_key FROM public.storage_config WHERE key = 'secret_key';
+  SELECT r.base_url, r.headers INTO v_base_url, v_headers FROM private.platform_request() r;
 
-  IF base_url IS NULL OR secret_key IS NULL THEN
+  IF v_base_url IS NULL THEN
     RAISE WARNING 'Support notification skipped: missing supabase_url or secret_key in storage_config';
     RETURN;
   END IF;
 
   PERFORM net.http_post(
-    url := base_url || '/functions/v1/support-notify',
+    url := v_base_url || '/functions/v1/support-notify',
     body := jsonb_build_object('ticket_id', p_ticket_id),
-    headers := jsonb_build_object('Content-Type', 'application/json') || CASE
-      WHEN left(secret_key, 3) = 'sb_' THEN jsonb_build_object('apikey', secret_key)
-      ELSE jsonb_build_object('Authorization', 'Bearer ' || secret_key)
-    END,
+    headers := jsonb_build_object('Content-Type', 'application/json') || v_headers,
     timeout_milliseconds := 60000
   );
 EXCEPTION
@@ -845,18 +842,18 @@ EXECUTE FUNCTION public.support_ticket_notify ();
 --
 -- The only function that hands a recipient address to anything, and only to the service role: the support-notify Edge Function calls it with the id the trigger's request carried. Under a row lock on the ticket it answers one of:
 -- - `{ "state": "done" }` for an unknown ticket, with no project;
--- - `{ "state": "done", "project_id" }` for a ticket that is not open, or whose notification was sent (`notified_at` set and `notify_state` `sent`) or claimed less than ten minutes ago;
--- - `{ "state": "no-recipient", "project_id" }` when the project has no recipient: `notify_state` becomes `no-recipient`, `notified_at` stays NULL and the ticket waits in the queue;
--- - `{ "state": "deferred", "project_id" }` when the project's notification ceiling is spent: `notify_state` becomes `deferred` and `notified_at` stays NULL;
--- - `{ "state": "send", "project_id", "recipients", "waiting", "ticket" }` otherwise: `notified_at` becomes the claim time and `notify_state` `sending`.
+-- - `{ "state": "done", "project_id" }` for a ticket that is not open, or whose notification was sent (`notify_claimed_at` set and `notify_state` `sent`) or claimed less than ten minutes ago;
+-- - `{ "state": "no-recipient", "project_id" }` when the project has no recipient: `notify_state` becomes `no-recipient`, `notify_claimed_at` stays NULL and the ticket waits in the queue;
+-- - `{ "state": "deferred", "project_id" }` when the project's notification ceiling is spent: `notify_state` becomes `deferred` and `notify_claimed_at` stays NULL;
+-- - `{ "state": "send", "project_id", "recipients", "waiting", "ticket" }` otherwise: `notify_claimed_at` becomes the claim time and `notify_state` `sending`.
 --
--- The recipients are private.project_contact_recipients (the opted-in project admins) followed by the explicit contact of public.project_admin_contact, de-duplicated ignoring case, the first spelling kept, in that order. `waiting` counts the project's other open tickets created earlier with `notified_at` NULL. `ticket` is `{ "id", "reference", "category", "message", "reply_email", "reply_verified", "app", "route_id", "locale", "build", "entity_type", "entity_id", "created_at" }`, its `app`, `route_id`, `locale` and `build` read from the context.
+-- The recipients are private.project_contact_recipients (the opted-in project admins) followed by the explicit contact of public.project_admin_contact, de-duplicated ignoring case, the first spelling kept, in that order. `waiting` counts the project's other open tickets created earlier with `notify_claimed_at` NULL. `ticket` is `{ "id", "reference", "category", "message", "reply_email", "reply_verified", "app", "route_id", "locale", "build", "entity_type", "entity_id", "created_at" }`, its `app`, `route_id`, `locale` and `build` read from the context.
 --
 -- The ceiling is the take `support-mail:<project>` of private.access_throttle, ten per hour, made only on the send path and followed by the sweep of its key form.
 --
 -- A `sending` ticket whose claim is more than ten minutes old is claimed again: the sender was cut off before it reported, so the state is never a dead end. The sender reports with support_ticket_notification_sent or support_ticket_notification_failed.
 --
--- It writes only `notified_at` and `notify_state`, so the row version does not move and no admin's listed version becomes stale.
+-- It writes only `notify_claimed_at` and `notify_state`, so the row version does not move and no admin's listed version becomes stale.
 --------------------------------------------------------------------------------
 CREATE OR REPLACE FUNCTION public.support_ticket_claim_notification (p_ticket_id uuid) RETURNS jsonb LANGUAGE plpgsql VOLATILE SECURITY DEFINER
 SET
@@ -877,8 +874,8 @@ BEGIN
 
   IF v_ticket.status <> 'open'
     OR (
-      v_ticket.notified_at IS NOT NULL
-      AND NOT (v_ticket.notify_state = 'sending' AND v_ticket.notified_at <= now() - interval '10 minutes')
+      v_ticket.notify_claimed_at IS NOT NULL
+      AND NOT (v_ticket.notify_state = 'sending' AND v_ticket.notify_claimed_at <= now() - interval '10 minutes')
     )
   THEN
     RETURN jsonb_build_object('state', 'done', 'project_id', v_ticket.project_id);
@@ -898,7 +895,7 @@ BEGIN
 
   IF cardinality(v_recipients) = 0 THEN
     UPDATE public.support_tickets t
-    SET notified_at = NULL,
+    SET notify_claimed_at = NULL,
         notify_state = 'no-recipient'
     WHERE t.id = p_ticket_id;
     RETURN jsonb_build_object('state', 'no-recipient', 'project_id', v_ticket.project_id);
@@ -906,7 +903,7 @@ BEGIN
 
   IF NOT private.access_throttle_take_swept('support-mail:', v_ticket.project_id::text, 10, interval '1 hour') THEN
     UPDATE public.support_tickets t
-    SET notified_at = NULL,
+    SET notify_claimed_at = NULL,
         notify_state = 'deferred'
     WHERE t.id = p_ticket_id;
     RETURN jsonb_build_object('state', 'deferred', 'project_id', v_ticket.project_id);
@@ -918,11 +915,11 @@ BEGIN
   WHERE t.project_id = v_ticket.project_id
     AND t.id <> v_ticket.id
     AND t.status = 'open'
-    AND t.notified_at IS NULL
+    AND t.notify_claimed_at IS NULL
     AND t.created_at < v_ticket.created_at;
 
   UPDATE public.support_tickets t
-  SET notified_at = now(),
+  SET notify_claimed_at = now(),
       notify_state = 'sending'
   WHERE t.id = p_ticket_id;
 
@@ -962,7 +959,7 @@ EXECUTE ON FUNCTION public.support_ticket_claim_notification (uuid) TO service_r
 --------------------------------------------------------------------------------
 -- support_ticket_notification_sent: record that a claimed ticket's notification went out
 --
--- Sets `notify_state` to `sent` on a ticket that is `sending`, and does nothing otherwise. support-notify calls it once at least one recipient's mail was accepted. `notified_at` keeps the claim time; the row version does not move. For the service role alone.
+-- Sets `notify_state` to `sent` on a ticket that is `sending`, and does nothing otherwise. support-notify calls it once at least one recipient's mail was accepted. `notify_claimed_at` keeps the claim time; the row version does not move. For the service role alone.
 --------------------------------------------------------------------------------
 CREATE OR REPLACE FUNCTION public.support_ticket_notification_sent (p_ticket_id uuid) RETURNS void LANGUAGE sql VOLATILE SECURITY DEFINER
 SET
@@ -986,13 +983,13 @@ EXECUTE ON FUNCTION public.support_ticket_notification_sent (uuid) TO service_ro
 --------------------------------------------------------------------------------
 -- support_ticket_notification_failed: release a claimed ticket whose notification did not go out
 --
--- Sets `notified_at` to NULL and `notify_state` to `failed` on a ticket that is `sending`, and does nothing otherwise, so a later claim may take it again. support-notify calls it when no recipient's mail was accepted, or when it does not serve the ticket's project. The row version does not move. For the service role alone.
+-- Sets `notify_claimed_at` to NULL and `notify_state` to `failed` on a ticket that is `sending`, and does nothing otherwise, so a later claim may take it again. support-notify calls it when no recipient's mail was accepted, or when it does not serve the ticket's project. The row version does not move. For the service role alone.
 --------------------------------------------------------------------------------
 CREATE OR REPLACE FUNCTION public.support_ticket_notification_failed (p_ticket_id uuid) RETURNS void LANGUAGE sql VOLATILE SECURITY DEFINER
 SET
   search_path = '' AS $$
   UPDATE public.support_tickets t
-  SET notified_at = NULL,
+  SET notify_claimed_at = NULL,
       notify_state = 'failed'
   WHERE t.id = p_ticket_id
     AND t.notify_state = 'sending';

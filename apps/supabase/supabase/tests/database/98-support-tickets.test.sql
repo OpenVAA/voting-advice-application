@@ -1,10 +1,10 @@
 -- 98-support-tickets.test.sql: the support ticket table and its one writer
 --
--- Section 1 asserts the table: row-level security on with no policy, anon and authenticated refused both insert and select, the service role holding SELECT and no write.
+-- Section 1 asserts the table: row-level security on with no policy, anon and authenticated refused both insert and select, the service role holding SELECT and no write; the category CHECK accepting every entry of private.support_ticket_categories.
 --
--- Section 2 asserts the row version: an update of the notification bookkeeping alone leaves `updated_at` as it was, and an update of an admin-facing column moves it.
+-- Section 2 asserts the row version: an update of the notification bookkeeping alone leaves `updated_at` as it was, and an update of an admin-facing column moves it. It also asserts the two CHECKs that hold each state to its time: 23514 for an open ticket with a resolution time and for a sent notification without its claim time.
 --
--- Sections 3 to 12 assert public.file_support_ticket: its rights; an anonymous and a signed-in filing, with the reporter, the entity kept only when the caller edits it and `reply_verified` decided by the server; the closed context vocabulary and its byte cap measured in its text form; the message, category and entity shape; one OV105 for a NULL, unknown or archived project while a suspended one takes tickets; the trap field and the fill time answered as a success with nothing written or taken; a repeated client token answered with the first reference; the per-caller limit and the per-project ceiling, each OV107; and the retention purge each filing runs.
+-- Sections 3 to 12 assert public.file_support_ticket: its rights; an anonymous and a signed-in filing, with the reporter, the entity kept only when the caller edits it and `reply_verified` decided by the server; the closed context vocabulary and its byte cap measured in its text form; the message, category and entity shape; one OV105 for a NULL, unknown or archived project while a suspended one takes tickets; the trap field and the fill time answered as a success with nothing written or taken; a repeated client token answered with the first reference, each filing holding the lock an overlapping retry waits on; the per-caller limit and the per-project ceiling, each OV107; and the retention purge each filing runs.
 --
 -- Section 13 asserts the feedback caps on insert: a rating outside 1 to 5 refused with 23514, a description over 4,000, a url over 256 and a user agent over 512 characters refused with 22023, a client date more than a day off stored as the time of the insert; the trigger fires on INSERT only, so a stored row is never rewritten.
 --
@@ -28,7 +28,7 @@ SET
 DROP TABLE IF EXISTS __tcache__;
 
 SELECT
-  plan (78);
+  plan (82);
 
 SELECT
   create_test_data ();
@@ -251,6 +251,21 @@ FROM
 ORDER BY
   p.n;
 
+SELECT
+  lives_ok (
+    format(
+      $$INSERT INTO public.support_tickets (project_id, reference, client_token, category, message)
+        SELECT %L, 'CATEG' || lpad(c.n::text, 3, '0'), gen_random_uuid(), c.category, 'Category probe'
+        FROM unnest(private.support_ticket_categories()) WITH ORDINALITY AS c (category, n)$$,
+      test_id ('project_a')
+    ),
+    'SUPPORT-TICKETS: the table accepts every category of private.support_ticket_categories'
+  );
+
+DELETE FROM public.support_tickets
+WHERE
+  message = 'Category probe';
+
 -- =====================================================================
 -- Section 2: the row version
 -- =====================================================================
@@ -281,7 +296,7 @@ WHERE
 
 UPDATE public.support_tickets
 SET
-  notified_at = now(),
+  notify_claimed_at = now(),
   notify_state = 'sent'
 WHERE
   id = 'eeeeeeee-0000-0000-0000-000000000001';
@@ -297,12 +312,13 @@ SELECT
         id = 'eeeeeeee-0000-0000-0000-000000000001'
     ),
     now() - interval '1 minute',
-    'SUPPORT-TICKETS: an update of notified_at and notify_state alone leaves the row version as it was'
+    'SUPPORT-TICKETS: an update of notify_claimed_at and notify_state alone leaves the row version as it was'
   );
 
 UPDATE public.support_tickets
 SET
-  status = 'resolved'
+  status = 'resolved',
+  resolved_at = now()
 WHERE
   id = 'eeeeeeee-0000-0000-0000-000000000001';
 
@@ -318,6 +334,22 @@ SELECT
     ),
     now(),
     'SUPPORT-TICKETS: an update of the status moves the row version'
+  );
+
+SELECT
+  throws_ok (
+    $$UPDATE public.support_tickets SET status = 'open' WHERE id = 'eeeeeeee-0000-0000-0000-000000000001'$$,
+    '23514',
+    NULL,
+    'SUPPORT-TICKETS: an open ticket with a resolution time is refused'
+  );
+
+SELECT
+  throws_ok (
+    $$UPDATE public.support_tickets SET notify_claimed_at = NULL WHERE id = 'eeeeeeee-0000-0000-0000-000000000001'$$,
+    '23514',
+    NULL,
+    'SUPPORT-TICKETS: a sent notification without its claim time is refused'
   );
 
 DELETE FROM public.support_tickets
@@ -778,6 +810,25 @@ SELECT
       'eeeeeeee-0000-0000-0007-000000000001'
     ) ->> 'reference',
     'SUPPORT-TICKETS: a repeated client token answers the first ticket''s reference'
+  );
+
+-- A bigint advisory lock is listed as its high and low halves in classid and objid.
+SELECT
+  ok (
+    EXISTS (
+      SELECT
+        1
+      FROM
+        pg_locks l
+      WHERE
+        l.locktype = 'advisory'
+        AND l.pid = pg_backend_pid()
+        AND l.objsubid = 1
+        AND ((l.classid::bigint << 32) | l.objid::bigint) = hashtext (
+          'support-token:' || test_id ('project_a')::text || ':eeeeeeee-0000-0000-0007-000000000001'
+        )::bigint
+    ),
+    'SUPPORT-TICKETS: a filing holds the lock of its project and client token until its transaction ends'
   );
 
 SELECT

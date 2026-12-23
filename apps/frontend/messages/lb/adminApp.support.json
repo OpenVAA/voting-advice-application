@@ -73,7 +73,7 @@
       "failed": "D'Aktioun ass net fäerdeg ginn. Probéiert w.e.g. nach eng Kéier.",
       "forbidden": "Dir däerft keng Supportufroen änneren.",
       "invalid": "D'Aktioun gouf net ugeholl. Luet d'Säit nei a probéiert nach eng Kéier.",
-      "missing": "Net méi an der Schlaang vun dësem Projet: {references}."
+      "notFound": "Net méi an der Schlaang vun dësem Projet: {references}."
     },
     "search": {
       "placeholder": "Referenz, Message oder E-Mail-Adress"

@@ -78,7 +78,7 @@ CREATE TABLE public.admin_audit_log (
       'project.locales',
       'project.open',
       'project.delete',
-      'support.resolve',
+      'support.update',
       'support.delete'
     )
   ),

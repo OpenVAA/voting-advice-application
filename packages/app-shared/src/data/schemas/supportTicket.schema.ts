@@ -172,7 +172,7 @@ export const SupportTicketRowSchema = z.strictObject({
   entity: SupportTicketEntitySchema.nullable(),
   context: z.record(z.string(), z.unknown()),
   user_agent: z.string().nullable(),
-  notified_at: z.string().nullable(),
+  notify_claimed_at: z.string().nullable(),
   notify_state: z.enum(SUPPORT_TICKET_NOTIFY_STATES).nullable(),
   resolved_at: z.string().nullable(),
   resolution_note: z.string().nullable(),
@@ -199,7 +199,7 @@ export const SupportTicketsAcrossPageSchema = z.strictObject({
 });
 
 /** The outcomes of one item of `admin_resolve_support_tickets`. */
-export const SUPPORT_RESOLVE_OUTCOMES = ['done', 'changed', 'missing'] as const;
+export const SUPPORT_RESOLVE_OUTCOMES = ['done', 'changed', 'not-found'] as const;
 
 /** The result of one item of `admin_resolve_support_tickets`. */
 export const SupportResolveResultSchema = z.strictObject({

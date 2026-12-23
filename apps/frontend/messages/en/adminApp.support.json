@@ -73,7 +73,7 @@
       "failed": "The action did not complete. Please try again.",
       "forbidden": "You may not change support tickets.",
       "invalid": "The action was not accepted. Reload the page and try again.",
-      "missing": "No longer in this project's queue: {references}."
+      "notFound": "No longer in this project's queue: {references}."
     },
     "search": {
       "placeholder": "Reference, message or email address"

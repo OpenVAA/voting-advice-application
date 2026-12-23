@@ -78,7 +78,7 @@ function row(overrides: Record<string, unknown> = {}) {
     entity: { type: 'candidate', id: 'c1', name: 'Alice Alpha' },
     context: { app: 'voter' },
     user_agent: 'UA',
-    notified_at: null,
+    notify_claimed_at: null,
     notify_state: null,
     resolved_at: null,
     resolution_note: null,
@@ -149,7 +149,7 @@ describe('FileSupportTicketReplySchema', () => {
 describe('the queue answers', () => {
   it('parse a page of a project with its envelope', () => {
     const page = {
-      rows: [row(), row({ entity: null, notify_state: 'sent', notified_at: '2026-12-18T09:01:00+00:00' })],
+      rows: [row(), row({ entity: null, notify_state: 'sent', notify_claimed_at: '2026-12-18T09:01:00+00:00' })],
       total: 2,
       may_resolve: true,
       opted_in: false,

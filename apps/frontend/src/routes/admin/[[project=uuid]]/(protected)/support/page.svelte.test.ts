@@ -88,7 +88,7 @@ function ticket(overrides: Partial<SupportTicketRow> = {}): SupportTicketRow {
     entity: null,
     context: {},
     user_agent: null,
-    notified_at: null,
+    notify_claimed_at: null,
     notify_state: null,
     resolved_at: null,
     resolution_note: null,
@@ -305,8 +305,8 @@ describe('the Support page', () => {
     expect(await posted).toBe(status);
   });
 
-  it('reports the tickets that changed since the page was loaded by their references', async () => {
-    const rows = [ticket(), ticket()];
+  it('reports the tickets that changed or went since the page was loaded by their references', async () => {
+    const rows = [ticket(), ticket(), ticket()];
     const target = render({ rows });
     selectAll(target);
     const form = target.querySelector<HTMLFormElement>('form[action="?/resolve"]');
@@ -323,7 +323,8 @@ describe('the Support page', () => {
           type: 'done',
           results: [
             { id: rows[0].id, outcome: 'done' },
-            { id: rows[1].id, outcome: 'changed' }
+            { id: rows[1].id, outcome: 'changed' },
+            { id: rows[2].id, outcome: 'not-found' }
           ]
         }
       }
@@ -332,6 +333,7 @@ describe('the Support page', () => {
     const banner = byTestId(target, 'admin-support-status');
     expect(banner?.textContent).toContain('adminApp.support.result.done{"count":1}');
     expect(banner?.textContent).toContain(`adminApp.support.result.changed{"references":"${rows[1].reference}"}`);
+    expect(banner?.textContent).toContain(`adminApp.support.result.notFound{"references":"${rows[2].reference}"}`);
     expect(banner?.querySelector('[role="status"]') ?? banner?.closest('[role="status"]')).not.toBeNull();
     expect(mocks.refreshAll).toHaveBeenCalledTimes(1);
   });

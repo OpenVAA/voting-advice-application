@@ -22,8 +22,7 @@ SET
       FROM public.app_settings s
       WHERE s.project_id = p_project_id
         AND jsonb_typeof(s.settings #> '{admin,email}') = 'string'
-        AND (s.settings #>> '{admin,email}') ~ '^([A-Za-z0-9_''+-]+\.)*[A-Za-z0-9_''+-]*[A-Za-z0-9_+-]@([A-Za-z0-9][A-Za-z0-9-]*\.)+[A-Za-z]{2,}$'
-        AND length(s.settings #>> '{admin,email}') <= 254
+        AND private.is_mail_address(s.settings #>> '{admin,email}')
     )
   );
 $$;

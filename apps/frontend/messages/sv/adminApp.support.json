@@ -73,7 +73,7 @@
       "failed": "Åtgärden slutfördes inte. Försök igen.",
       "forbidden": "Du får inte ändra supportärenden.",
       "invalid": "Åtgärden godtogs inte. Läs in sidan på nytt och försök igen.",
-      "missing": "Inte längre i projektets kö: {references}."
+      "notFound": "Inte längre i projektets kö: {references}."
     },
     "search": {
       "placeholder": "Referens, meddelande eller e-postadress"

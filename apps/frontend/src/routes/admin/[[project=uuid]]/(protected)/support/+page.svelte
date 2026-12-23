@@ -180,11 +180,11 @@ The project's support tickets, oldest first, in one table: each ticket's referen
     }
     const done = results.filter((result) => result.outcome === 'done').length;
     const changed = referencesOf('changed');
-    const missing = referencesOf('missing');
+    const notFound = referencesOf('not-found');
     const sentences = [t('adminApp.support.result.done', { count: done })];
     if (changed) sentences.push(t('adminApp.support.result.changed', { references: changed }));
-    if (missing) sentences.push(t('adminApp.support.result.missing', { references: missing }));
-    return { message: sentences.join(' '), tone: changed || missing ? 'warning' : 'success' };
+    if (notFound) sentences.push(t('adminApp.support.result.notFound', { references: notFound }));
+    return { message: sentences.join(' '), tone: changed || notFound ? 'warning' : 'success' };
   }
 
   /** The enhance callback of the action named. */

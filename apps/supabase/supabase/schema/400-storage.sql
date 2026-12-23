@@ -31,7 +31,7 @@ WITH
 --------------------------------------------------------------------------------
 -- storage_config: configuration table for storage cleanup triggers
 --
--- One row per setting: `key` names it, `supabase_url` or `secret_key`, and `value` holds it. The pg_net cleanup triggers read both to call the Storage API, and private.support_notify_enqueue (513-support-ticket-rpcs.sql) to call the support-notify Edge Function. `secret_key` holds a key with the service role's access: a secret key (`sb_secret_...`) or a legacy service-role JWT. seed.sql writes the local stack's two rows, with the local legacy service-role JWT. A deployment's are written by the bootstrap script `infra/scripts/bootstrap.sql`, with the project's own Supabase URL and secret key.
+-- One row per setting: `key` names it, `supabase_url` or `secret_key`, and `value` holds it. private.platform_request reads both, for the pg_net cleanup triggers, which call the Storage API, and for private.support_notify_enqueue (513-support-ticket-rpcs.sql), which calls the support-notify Edge Function. `secret_key` holds a key with the service role's access: a secret key (`sb_secret_...`) or a legacy service-role JWT. seed.sql writes the local stack's two rows, with the local legacy service-role JWT. A deployment's are written by the bootstrap script `infra/scripts/bootstrap.sql`, with the project's own Supabase URL and secret key.
 --------------------------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS public.storage_config (key text PRIMARY KEY, value text NOT NULL);
 
@@ -670,9 +670,46 @@ CREATE POLICY "project_delete_private_assets" ON storage.objects FOR DELETE TO a
 -- Storage file deletion helper (via pg_net async HTTP)
 -- =====================================================================
 --------------------------------------------------------------------------------
+-- private.platform_request: the base URL and the key header of a request the database sends to the platform's own API
+--
+-- `base_url` is `storage_config.supabase_url`. `headers` is one header carrying `storage_config.secret_key`: a value beginning `sb_`, a secret key, as `apikey: <value>`, since the platform refuses a key that is not a JWT as a Bearer; any other value, a legacy service-role JWT, as `Authorization: Bearer <value>`. Both are NULL when either row is missing, and the caller then sends nothing.
+--
+-- The answer holds the secret key, so no API role may execute it: only owner-owned definer functions call it, and it runs as its caller.
+--------------------------------------------------------------------------------
+CREATE OR REPLACE FUNCTION private.platform_request (OUT base_url text, OUT headers jsonb) LANGUAGE plpgsql STABLE
+SET
+  search_path = '' AS $$
+DECLARE
+  v_secret_key text;
+BEGIN
+  SELECT c.value INTO base_url FROM public.storage_config c WHERE c.key = 'supabase_url';
+  SELECT c.value INTO v_secret_key FROM public.storage_config c WHERE c.key = 'secret_key';
+
+  IF base_url IS NULL OR v_secret_key IS NULL THEN
+    base_url := NULL;
+    RETURN;
+  END IF;
+
+  headers := CASE
+    WHEN left(v_secret_key, 3) = 'sb_' THEN jsonb_build_object('apikey', v_secret_key)
+    ELSE jsonb_build_object('Authorization', 'Bearer ' || v_secret_key)
+  END;
+END;
+$$;
+
+-- PostgreSQL gives PUBLIC EXECUTE on every new function, and the blanket grant on the `private` schema in 301-auth-functions.sql does not reach a function defined after it, so the REVOKE names every role.
+REVOKE
+EXECUTE ON FUNCTION private.platform_request ()
+FROM
+  PUBLIC,
+  anon,
+  authenticated,
+  service_role;
+
+--------------------------------------------------------------------------------
 -- delete_storage_object: delete one object via the Storage API
 --
--- One object per call, through the single-object route: `DELETE <storage_config.supabase_url>/storage/v1/object/<bucket>/<path>`, sent by pg_net with one header carrying `storage_config.secret_key`: a value beginning `sb_`, a secret key, as `apikey: <value>`, since Storage refuses a key that is not a JWT as a Bearer; any other value, a legacy service-role JWT, as `Authorization: Bearer <value>`. The bulk route accepts only a DELETE with a JSON body, which pg_net's `http_delete` cannot send. Storage never expands a folder prefix, so a caller that means a folder enumerates its objects and calls this once per object.
+-- One object per call, through the single-object route: `DELETE <storage_config.supabase_url>/storage/v1/object/<bucket>/<path>`, sent by pg_net with the key header of private.platform_request. The bulk route accepts only a DELETE with a JSON body, which pg_net's `http_delete` cannot send. Storage never expands a folder prefix, so a caller that means a folder enumerates its objects and calls this once per object.
 --
 -- The path is untrusted and goes into a URL sent with the secret key: a stored image path is written by the entity's own editor, and pg_net (libcurl) resolves `..` segments before sending and keeps a query string, so an unchecked path could reach any Storage route, or with enough `..` any Kong route, as a service-role request. So before any URL is built, the bucket must be `public-assets` or `private-assets` and the path must match the upload convention exactly: `<uuid>/<table>/<uuid>/<uuid>.<ext>`, every uuid canonical lowercase, `<table>` one of the ten tables that carry the cleanup triggers, and `<ext>` one of `jpg jpeg png webp gif avif` (the `ALLOWED_IMAGE_EXTENSIONS` set in `supabaseDataWriter.ts`). Anything else, including a folder prefix, a dev-seed name that is not a uuid, an uppercase uuid or a trailing slash, raises a WARNING and sends nothing. A legitimate object under another name is therefore never deleted: that leak is recoverable, where a forged delete is not.
 --
@@ -688,8 +725,8 @@ CREATE OR REPLACE FUNCTION public.delete_storage_object (p_bucket text, p_file_p
 SET
   search_path = '' AS $$
 DECLARE
-  base_url text;
-  secret_key text;
+  v_base_url text;
+  v_headers jsonb;
 BEGIN
   -- The whitelist runs before anything reads the config or builds a URL.
   IF p_bucket IS NULL
@@ -701,20 +738,16 @@ BEGIN
     RETURN;
   END IF;
 
-  SELECT value INTO base_url FROM public.storage_config WHERE key = 'supabase_url';
-  SELECT value INTO secret_key FROM public.storage_config WHERE key = 'secret_key';
+  SELECT r.base_url, r.headers INTO v_base_url, v_headers FROM private.platform_request() r;
 
-  IF base_url IS NULL OR secret_key IS NULL THEN
+  IF v_base_url IS NULL THEN
     RAISE WARNING 'Storage cleanup skipped: missing supabase_url or secret_key in storage_config';
     RETURN;
   END IF;
 
   PERFORM net.http_delete(
-    url := base_url || '/storage/v1/object/' || p_bucket || '/' || p_file_path,
-    headers := CASE
-      WHEN left(secret_key, 3) = 'sb_' THEN jsonb_build_object('apikey', secret_key)
-      ELSE jsonb_build_object('Authorization', 'Bearer ' || secret_key)
-    END
+    url := v_base_url || '/storage/v1/object/' || p_bucket || '/' || p_file_path,
+    headers := v_headers
   );
 EXCEPTION
   WHEN OTHERS THEN

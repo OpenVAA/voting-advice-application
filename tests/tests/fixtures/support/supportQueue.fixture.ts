@@ -78,12 +78,12 @@ export interface SupportTicketRow {
   entity_id: string | null;
   context: Record<string, unknown>;
   notify_state: string | null;
-  notified_at: string | null;
+  notify_claimed_at: string | null;
   updated_at: string;
 }
 
 const TICKET_COLUMNS =
-  'id, project_id, reference, status, category, message, reply_email, reply_verified, reporter_user_id, entity_type, entity_id, context, notify_state, notified_at, updated_at';
+  'id, project_id, reference, status, category, message, reply_email, reply_verified, reporter_user_id, entity_type, entity_id, context, notify_state, notify_claimed_at, updated_at';
 
 /**
  * The tickets of a project whose message holds a marker, oldest first, read through the service role.

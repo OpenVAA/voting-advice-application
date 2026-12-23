@@ -1414,7 +1414,7 @@ export type Database = {
           entity_type: Database['public']['Enums']['entity_type'] | null;
           id: string;
           message: string | null;
-          notified_at: string | null;
+          notify_claimed_at: string | null;
           notify_state: string | null;
           project_id: string;
           purged_at: string | null;
@@ -1439,7 +1439,7 @@ export type Database = {
           entity_type?: Database['public']['Enums']['entity_type'] | null;
           id?: string;
           message?: string | null;
-          notified_at?: string | null;
+          notify_claimed_at?: string | null;
           notify_state?: string | null;
           project_id: string;
           purged_at?: string | null;
@@ -1463,7 +1463,7 @@ export type Database = {
           entity_type?: Database['public']['Enums']['entity_type'] | null;
           id?: string;
           message?: string | null;
-          notified_at?: string | null;
+          notify_claimed_at?: string | null;
           notify_state?: string | null;
           project_id?: string;
           purged_at?: string | null;

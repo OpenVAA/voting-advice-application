@@ -73,7 +73,7 @@
       "failed": "Toiming ei õnnestunud. Palun proovi uuesti.",
       "forbidden": "Sul ei ole õigust tugipöördumisi muuta.",
       "invalid": "Toimingut ei võetud vastu. Laadi leht uuesti ja proovi uuesti.",
-      "missing": "Ei ole enam selle projekti järjekorras: {references}."
+      "notFound": "Ei ole enam selle projekti järjekorras: {references}."
     },
     "search": {
       "placeholder": "Viide, sõnum või e-posti aadress"

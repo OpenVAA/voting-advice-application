@@ -73,7 +73,7 @@
       "failed": "Handlingen blev ikke gennemført. Prøv igen.",
       "forbidden": "Du må ikke ændre supporthenvendelser.",
       "invalid": "Handlingen blev ikke godtaget. Genindlæs siden, og prøv igen.",
-      "missing": "Ikke længere i projektets kø: {references}."
+      "notFound": "Ikke længere i projektets kø: {references}."
     },
     "search": {
       "placeholder": "Referencenummer, besked eller e-mailadresse"
