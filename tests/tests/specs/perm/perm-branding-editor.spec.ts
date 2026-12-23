@@ -6,6 +6,7 @@
  * What it pins:
  * - A project admin cannot save a palette that fails contrast: Save colours is `aria-disabled` and described by the failing pairs, and pressing it stores nothing.
  * - A passing palette is saved, and a fresh voter page then paints the theme derived from it in the light and the dark scheme.
+ * - With that palette stored, each light and dark image box of the editor paints the project's palette of the scheme it names, in a light and in a dark page, and axe finds no violation there.
  * - Uploaded woff2 faces are stored and a fresh voter page uses the brand font from storage, with no request to a third host; replacing the faces removes the replaced objects; a stylesheet font stores its address, removes the uploaded faces and is linked from a fresh voter page. Every browser context that loads the stylesheet answers it itself, so no request for it leaves the machine.
  * - Uploaded light and dark logos, favicons and the voter poster, with alt text per locale, and the Contestant App poster are shown by fresh voter and contestant pages; replacing the logo removes the replaced object.
  * - A poster of about 1.5 MB, larger than the cap on every other request body, is stored whole.
@@ -40,6 +41,7 @@ import {
   PERM_FRONT_PAGE_SHARE_ALT
 } from '@openvaa/dev-seed';
 import { expect, test } from '@playwright/test';
+import { IMAGE_SLOTS, PAGE_HERO_SLOTS } from '../../../../apps/frontend/src/lib/admin/branding/brandingGroups';
 import { BODY_SIZE_CAP } from '../../../../apps/frontend/src/lib/server/http/bodySizeHandle';
 import {
   accessTokenOf,
@@ -59,6 +61,7 @@ import {
   expectHeaderLogo,
   expectPalettePainted,
   expectPoster,
+  expectSchemedBoxesPainted,
   publicAssetUrl
 } from '../../utils/branding';
 import { buildRoute } from '../../utils/buildRoute';
@@ -156,6 +159,12 @@ const CONTESTANT_POSTER_ALT: Record<(typeof LOCALES)[number], string> = {
 
 /** The two partner logos the editor adds: the first with a dark file and a link, the second with a Finnish replacement. */
 const [PARTNER_A, PARTNER_B] = PERM_FRONT_PAGE_PARTNERS;
+
+/** The light and dark image boxes of the editor with one partner logo: a pair per image slot and page hero slot, and one of the logo. */
+const EDITOR_BOX_PAIRS = IMAGE_SLOTS.length + PAGE_HERO_SLOTS.length + 1;
+
+/** The same with that logo's form open, which adds a pair per locale. */
+const EDITOR_BOX_PAIRS_WITH_FORM = EDITOR_BOX_PAIRS + staticSettings.supportedLocales.length;
 
 /** The partner logo test ids of the editor. */
 const PARTNER_IDS = testIds.admin.branding.partnerLogos;
@@ -612,14 +621,19 @@ const WEBP_BYTES = Uint8Array.from([
 const SHARE_IMAGE_TYPES = new Intl.ListFormat('en', { type: 'disjunction' }).format(['PNG', 'JPEG']);
 
 /**
- * Store one partner logo with the service role, as the axe scan of the open form needs.
+ * Store one partner logo, with a light and a dark file, with the service role, and nothing else but the given members.
  *
+ * @param others - Other members to store with it.
  * @returns The stored customization.
  */
-async function arrangeOnePartnerLogo(): Promise<StoredCustomization> {
-  const logo = await client.uploadBrandingAsset(new Uint8Array(readFileSync(asset('partner-b.png'))), 'png');
+async function arrangeOnePartnerLogo(others: StoredCustomization = {}): Promise<StoredCustomization> {
+  const [logo, logoDark] = [
+    await client.uploadBrandingAsset(new Uint8Array(readFileSync(asset('partner-b.png'))), 'png'),
+    await client.uploadBrandingAsset(new Uint8Array(readFileSync(asset('partner-a-dark.svg'))), 'svg')
+  ];
   const customization = validateStoredCustomization({
-    partnerLogos: [{ id: crypto.randomUUID(), path: logo, alt: PARTNER_B.alt }]
+    ...others,
+    partnerLogos: [{ id: crypto.randomUUID(), path: logo, pathDark: logoDark, alt: PARTNER_B.alt }]
   });
   await client.replaceAppCustomization(customization);
   return customization;
@@ -680,7 +694,7 @@ test.describe('perm-branding-editor: the branding editor and the apps on their n
     page,
     browser,
     baseURL
-  }) => {
+  }, testInfo) => {
     await signInAndOpenEditor(page, personas.admin);
     await saveLightColours(page);
     expect(await client.getAppCustomization()).toEqual({ theme: { light: LIGHT_INPUT } });
@@ -691,6 +705,21 @@ test.describe('perm-branding-editor: the branding editor and the apps on their n
       const voter = await context.newPage();
       await openVoterHome(voter);
       await expectPalettePainted(voter, theme[scheme]);
+      await context.close();
+    }
+
+    await arrangeOnePartnerLogo({ theme: { light: LIGHT_INPUT } });
+    for (const scheme of SCHEMES) {
+      const context = await freshContext(browser, baseURL, scheme);
+      const editor = await context.newPage();
+      await signInAndOpenEditor(editor, personas.admin);
+      await expectPalettePainted(editor, theme[scheme]);
+      await expect(editor.getByTestId(PARTNER_IDS.entry)).toHaveCount(1);
+      await attachFullPage(editor, testInfo, `branded-editor-${scheme}`);
+      await expectSchemedBoxesPainted(editor, theme, EDITOR_BOX_PAIRS);
+      await scanOpenPartnerForm(editor, testInfo, `${EDITOR_SCAN.name}-branded-${scheme}`);
+      await attachFullPage(editor, testInfo, `branded-editor-form-${scheme}`);
+      await expectSchemedBoxesPainted(editor, theme, EDITOR_BOX_PAIRS_WITH_FORM);
       await context.close();
     }
   });

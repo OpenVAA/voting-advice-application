@@ -180,6 +180,40 @@ export async function expectPalettePainted(page: Page, palette: ResolvedPalette)
 }
 
 /**
+ * Assert that the page holds this many pairs of a light and a dark box, elements with a `data-theme` of their own, and that each paints the palette of the scheme it names, whichever scheme the page is in.
+ *
+ * @param page - The page to read.
+ * @param theme - The palettes of both schemes.
+ * @param pairs - The number of pairs, each the light box and then the dark one.
+ */
+export async function expectSchemedBoxesPainted(
+  page: Page,
+  theme: Record<BrandScheme, ResolvedPalette>,
+  pairs: number
+): Promise<void> {
+  const schemes: ReadonlyArray<BrandScheme> = ['light', 'dark'];
+  const pair = schemes.map((scheme) => ({
+    scheme,
+    background: rgbOf(theme[scheme]['base-100']),
+    variables: Object.fromEntries(themeDeclarations(theme[scheme]))
+  }));
+  const names = themeDeclarations(theme.light).map(([name]) => name);
+  const painted = await page.evaluate(
+    (properties) =>
+      [...document.querySelectorAll('body [data-theme]')].map((box) => {
+        const style = getComputedStyle(box);
+        return {
+          scheme: box.getAttribute('data-theme'),
+          background: style.backgroundColor,
+          variables: Object.fromEntries(properties.map((name) => [name, style.getPropertyValue(name).trim()]))
+        };
+      }),
+    names
+  );
+  expect(painted).toEqual(Array.from({ length: pairs }, () => pair).flat());
+}
+
+/**
  * Assert that the document's base font is the brand's family, ahead of every fallback.
  *
  * @param page - The page to read.
