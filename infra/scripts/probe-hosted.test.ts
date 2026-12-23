@@ -73,6 +73,7 @@ const PROJECT_CHECKS = [
   'db.hook-functions',
   'db.anon-timeout',
   'db.postgres-major',
+  'db.tenant-zone',
   'no-seed'
 ];
 
@@ -182,6 +183,7 @@ interface Catalog {
   anonConfig: Array<string> | null;
   hooks: Record<string, boolean>;
   storagePolicies: Array<string>;
+  tenantZone: string | null;
   role: string;
   bypassrls: boolean;
   seed: { clean: true } | { clean: false; classes: Array<string> };
@@ -246,6 +248,7 @@ function correctResponses(expected: Expected): Responses {
       anonConfig: ['search_path=public', `statement_timeout=${expected.anonTimeout}`],
       hooks: Object.fromEntries(expected.hookFunctions.map((signature) => [signature, true])),
       storagePolicies: [...expected.storagePolicies],
+      tenantZone: expected.tenantZone,
       role: 'postgres',
       bypassrls: true,
       seed: { clean: true }
@@ -254,8 +257,8 @@ function correctResponses(expected: Expected): Responses {
 }
 
 /** `correctResponses` with the given catalog facts replaced. */
-function withCatalog(fields: Partial<Catalog>): Responses {
-  const responses = correctResponses(fixtureExpected);
+function withCatalog(fields: Partial<Catalog>, expected: Expected = fixtureExpected): Responses {
+  const responses = correctResponses(expected);
   responses.catalog = { ...responses.catalog, ...fields };
   return responses;
 }
@@ -315,6 +318,7 @@ const BATCHED_BREAK: Array<{ check: string; marker: string }> = [
   { check: 'db.hook-functions', marker: 'public.custom_access_token_hook(jsonb)' },
   { check: 'db.anon-timeout', marker: '3s' },
   { check: 'db.postgres-major', marker: '16' },
+  { check: 'db.tenant-zone', marker: 'planted.invalid' },
   { check: 'no-seed', marker: 'seed user' }
 ];
 
@@ -355,6 +359,7 @@ function batchedBreak(expected: Expected = fixtureExpected): Responses {
     anonConfig: ['statement_timeout=3s'],
     hooks: { ...responses.catalog.hooks, 'public.custom_access_token_hook(jsonb)': false },
     storagePolicies: privateAssetsLost(expected),
+    tenantZone: 'planted.invalid',
     seed: { clean: false, classes: ['seed user'] }
   };
   return responses;
@@ -1200,6 +1205,31 @@ describe('the catalog checks', () => {
     expect(finding(responses, 'db.postgres-major')).toContain('17');
   });
 
+  it('compares the stored tenant zone with the one of the root, and passes when both are unset', () => {
+    const withZone = { ...fixtureExpected, tenantZone: FIXTURE_TENANT_ZONE };
+    function zoneFinding(stored: string | null, expected: Expected): string | null | undefined {
+      const result = results(withCatalog({ tenantZone: stored }, expected), expected).find(
+        (r) => r.name === 'db.tenant-zone'
+      );
+      expect(result).toBeDefined();
+      return result?.finding;
+    }
+    expect(zoneFinding(FIXTURE_TENANT_ZONE, withZone)).toBeNull();
+    expect(zoneFinding(null, fixtureExpected)).toBeNull();
+
+    const cases: Array<[string | null, Expected, string, string]> = [
+      ['old.probe.example.org', withZone, '"old.probe.example.org"', `"${FIXTURE_TENANT_ZONE}"`],
+      [null, withZone, 'is null', `"${FIXTURE_TENANT_ZONE}"`],
+      [FIXTURE_TENANT_ZONE, fixtureExpected, `"${FIXTURE_TENANT_ZONE}"`, 'expected null']
+    ];
+    for (const [stored, expected, storedText, expectedText] of cases) {
+      const text = zoneFinding(stored, expected);
+      expect(text).toContain(storedText);
+      expect(text).toContain(expectedText);
+      expect(text).toContain('BOOTSTRAP_TENANT_ZONE');
+    }
+  });
+
   it('passes storage.policies when the served names are the expected ones in another order', () => {
     const responses = withCatalog({
       storagePolicies: [...correctResponses(fixtureExpected).catalog.storagePolicies].reverse()
@@ -1506,6 +1536,7 @@ function catalogEnv(catalog: Catalog): Record<string, string> {
       anon_config: catalog.anonConfig,
       hooks: catalog.hooks,
       storage_policies: catalog.storagePolicies,
+      tenant_zone: catalog.tenantZone,
       role: catalog.role,
       bypassrls: catalog.bypassrls
     }),
@@ -1635,6 +1666,7 @@ describe('probe-hosted.mjs', () => {
     expect(query).toContain("to_regprocedure('public.custom_access_token_hook(jsonb)')");
     expect(query).toContain("to_regprocedure('public.send_email_hook(jsonb)')");
     expect(query).toContain('pg_policies');
+    expect(query).toContain('private.deployment_settings');
     expect(query).not.toMatch(/\bqual\b|with_check/);
     expect(seed.args[0]).toBe('-X');
     expect(seed.args[seed.args.indexOf('-f') + 1]).toMatch(/infra\/scripts\/check-seed\.sql$/);
@@ -2063,6 +2095,17 @@ describe('probe-hosted.mjs', () => {
       expect(run.code, JSON.stringify(policies)).toBe(2);
       expect(run.stdout).toMatch(/^COULD NOT RUN catalog: /m);
       expect(run.stdout).not.toMatch(/^(PASS|FAIL) /m);
+    }
+  });
+
+  it('exits 2 with COULD NOT RUN catalog when the catalog answer holds no tenant zone member or one of another type', async () => {
+    const answer = JSON.parse(catalogEnv(stub.responses.catalog).FAKE_PSQL_CATALOG);
+    for (const zone of [undefined, 7]) {
+      const run = await runProbe(['--root', fixtureRoot, '--check', 'db.tenant-zone'], {
+        FAKE_PSQL_CATALOG: JSON.stringify({ ...answer, tenant_zone: zone })
+      });
+      expect(run.code, String(zone)).toBe(2);
+      expect(run.stdout).toMatch(/^COULD NOT RUN catalog: /m);
     }
   });
 

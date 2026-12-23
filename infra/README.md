@@ -700,9 +700,12 @@ The value is a bare lower-case DNS name strictly under the deployment's `domain`
 new zone and no new delegation. The rule keeps the wildcard away from `origin.<domain>` and from
 the domain's own certificate validation record, and a value that breaks it fails the plan.
 
-The value is written in three places: the deployment's entry of the bootstrap root's map, its AWS
-root and its Supabase root. `infra/scripts/tenantZone.test.ts` holds the three equal, and
-[§ Applying a tenant zone](#applying-a-tenant-zone) gives the order they are applied in.
+The value is written in four places: the deployment's entry of the bootstrap root's map, its AWS
+root, its Supabase root and the database, in `private.deployment_settings`, from which a new
+project's subdomain is built. `infra/scripts/tenantZone.test.ts` holds the first three equal, and
+the check `db.tenant-zone` of `infra/scripts/probe-hosted.mjs` compares the database with the
+Supabase root. [§ Applying a tenant zone](#applying-a-tenant-zone) gives the order they are applied
+in.
 
 With `tenant_zone` set, the AWS root's `frontend-service` module adds:
 
@@ -770,7 +773,8 @@ registered hosts before the auth service is asked; `isRedirectAdmitted` of the `
 function refuses any requested URL that is more than its own origin and path.
 
 `site_url` and the Edge Functions' `SITE_URL` stay the public origin. The plan of a Supabase root
-that sets the input shows one change, `uri_allow_list` inside the auth settings, and
+that sets the input shows two changes: `uri_allow_list` inside the auth settings, and the function
+secrets, which gain `PROJECT_RESOLUTION` and `ADMIN_ORIGIN`.
 `infra/scripts/probe-hosted.mjs` expects the same four entries of a root that sets it. The
 hosted-settings parity guard holds the value to a bare lower-case DNS name that is no loopback
 name and no address, passed on by the root's module call.
@@ -817,48 +821,71 @@ again.
 
 ### Applying a tenant zone
 
-The value is stored in the database and written in three variable files. The order matters: the
-server looks up every host in the database from the AWS root's apply on, and the deploy role must
-hold its grants before the pipeline needs them. `<key>` is the deployment's key and `<zone>` the zone.
+The value is stored in the database and written in three variable files: the bootstrap root's map,
+the AWS root's and the Supabase root's. The order matters: the server looks up every host in the
+database from the AWS root's apply on, and the deploy role must hold its grants before the pipeline
+needs them. `<key>` is the deployment's key, `<domain>` its domain and `<zone>` the zone.
 
 1. **Choose the zone.** A name strictly under the deployment's domain; for staging, for example,
    `vaa.staging.openvaa.org`. No new hosted zone and no new delegation.
-2. **Database.** Connected as `postgres`, with the migrations pushed, store the zone by running
-   `infra/scripts/bootstrap-deployment.sql` with `BOOTSTRAP_TENANT_ZONE=<zone>`. Then register the
-   deployment's own domain for the project it serves today: run
-   `infra/scripts/bootstrap-project.sql` with that project's `PUBLIC_PROJECT_ID` and
-   `BOOTSTRAP_PROJECT_DOMAIN=<domain>`. From the AWS root's apply on, the server answers 404 on a
-   host with no verified row, the deployment's own domain included.
+2. **Database.** Once a release with these migrations is deployed, connected as `postgres`:
+   - Store the zone: run `infra/scripts/bootstrap-deployment.sql` with its required variables and
+     `BOOTSTRAP_TENANT_ZONE=<zone>`.
+   - Register the deployment's own domain for the project it serves today: run
+     `infra/scripts/bootstrap-project.sql` with that project's `PUBLIC_PROJECT_ID` and
+     `BOOTSTRAP_PROJECT_DOMAIN=<domain>`. From the AWS root's apply on, the server answers 404 on a
+     host with no verified row, the deployment's own domain included.
+   - Give every other project a subdomain: run the same script with that project's
+     `PUBLIC_PROJECT_ID` and `BOOTSTRAP_PROJECT_SUBDOMAIN=<label>`. From the Supabase root's apply
+     on, the Edge Functions refuse a project with no verified primary host.
 3. **Bootstrap root, by hand.** Add `"tenant_zone": "<zone>"` to the deployment's entry in
    `infra/bootstrap/deployments.auto.tfvars.json` and plan. `infra/scripts/check-bootstrap-plan.sh`
    must pass: the plan updates the deploy role's edge and DNS policies in place and deletes or
    replaces nothing. Apply.
-4. **AWS root.** Set `tenant_zone` in `infra/envs/<key>/aws/terraform.tfvars`. The plan shows the
-   viewer certificate replaced, one more validation record, two wildcard records, one function,
-   and the distribution updated in place. The new certificate is created and validated before the
-   old one is deleted, so "1 to add, 1 to destroy" on it is expected and is not an outage by
-   design. Its issue waits on DNS validation and the distribution's update on CloudFront's own
-   rollout, each a matter of minutes as far as is known. The same apply replaces the task
-   definition, and the service moves to the host-mode tasks last, once the distribution has
-   deployed with the function that names each request's host. Until then, and if the certificate
-   or the distribution fails, the running tasks stay in single mode. Apply through the pipeline,
-   by a push to the deploy branch, or by hand from the root's runbook. The pipeline's settings
-   check stops the run before the apply when step 2 has not registered the domain; before an apply
-   by hand, run `EXPECTED_HOST=<domain> psql -X -f infra/scripts/check-deployment-settings.sql` as
-   `postgres` yourself, and apply only when it exits 0. If the pipeline's apply is denied, the
-   message names the action: widen the deploy role's statement, apply the bootstrap root again and
-   run the pipeline again.
-5. **Observe the header.** With `DEPLOYMENT_DIAGNOSTICS` set to `true` for the observation,
-   request `https://anything.<zone>/api/diagnostics` sending `x-forwarded-host: evil.example`.
-   The route reports the forwarding headers the server received, and its `x-forwarded-host` must
-   be `anything.<zone>`. Also check that the single domain still serves, and that a request
-   straight to `origin.<domain>` without the origin secret still answers 403. A 502 on every page
-   of the default behaviour means the edge rejected the function; unsetting `tenant_zone` and
-   applying again removes it. Switch the diagnostics off afterwards.
-6. **Supabase root, by hand.** Set the same `tenant_zone` in
-   `infra/envs/<key>/supabase/terraform.tfvars`. The plan shows one change, `uri_allow_list`
-   inside the auth settings. Apply, then run `infra/scripts/probe-hosted.mjs`.
-7. **Observe the redirect.** Ask the hosted auth service
+4. **Commit the three variable files together.** Set the same `tenant_zone` in
+   `infra/envs/<key>/aws/terraform.tfvars` and `infra/envs/<key>/supabase/terraform.tfvars`, and
+   commit both with the map entry of step 3. `yarn test:unit:infra tenantZone` holds the three
+   equal, and the pipeline's `checks` job runs it, so a push that sets the zone in one root alone is
+   refused before anything is planned.
+5. **AWS root.** Apply the committed value through the pipeline, by a push to the deploy branch, or
+   by hand from the root's runbook.
+   - The plan shows the viewer certificate replaced, one more validation record, two wildcard
+     records, one function, the distribution updated in place, the task definition replaced and the
+     service updated in place. The new task definition gains `PROJECT_RESOLUTION`,
+     `DEPLOYMENT_HOSTS` and `HOST_HEADER` and loses `ORIGIN` and `PUBLIC_PROJECT_ID`.
+   - The new certificate is created and validated before the old one is deleted, so "1 to add, 1 to
+     destroy" on it is expected and is not an outage by design. Its issue waits on DNS validation
+     and the distribution's update on CloudFront's own rollout, each a matter of minutes as far as
+     is known.
+   - The service moves to the host-mode tasks last, once the distribution has deployed with the
+     function that names each request's host. Until then, and if the certificate or the distribution
+     fails, the running tasks stay in single mode.
+   - The pipeline's settings check stops the run before the apply when step 2 has not registered the
+     domain. Before an apply by hand, run
+     `EXPECTED_HOST=<domain> psql -X -f infra/scripts/check-deployment-settings.sql` as `postgres`
+     yourself, and apply only when it exits 0.
+   - If the pipeline's apply is denied, the message names the action: widen the deploy role's
+     statement, apply the bootstrap root again and run the pipeline again.
+   - With this apply begins a gap in the Admin App's mails that only step 7 closes, so take steps 5
+     to 7 in one sitting.
+6. **Observe the header.** With `DEPLOYMENT_DIAGNOSTICS` set to `true` for the observation,
+   request `https://admin.<zone>/api/diagnostics` sending `x-forwarded-host: evil.example`. The
+   route reports the forwarding headers the server received, and its `x-forwarded-host` must be
+   `admin.<zone>`. The request goes to the central host because that host needs no row in the
+   database. `https://anything.<zone>/`, a name no project holds, must answer 404. Also check that
+   the single domain still serves, and that a request straight to `origin.<domain>` without the
+   origin secret still answers 403. A 502 on every page of the default behaviour means the edge
+   rejected the function; unsetting `tenant_zone` and applying the AWS root again removes it. A push
+   through the pipeline must unset it in both roots' variable files in one commit; the Supabase root
+   is still applied by hand. Switch the diagnostics off afterwards.
+7. **Supabase root, by hand.** Apply the committed value as soon as step 6 has passed, in the same
+   sitting. Until then the Edge Functions run in single mode: they refuse a password recovery asked
+   on the central host, and the links in support notices lead to the domain, where the Admin App is
+   no longer served. The plan shows two changes: `uri_allow_list` inside the auth settings, and the
+   function secrets, which gain `PROJECT_RESOLUTION` and `ADMIN_ORIGIN`. Then run
+   `infra/scripts/probe-hosted.mjs`, whose check `db.tenant-zone` compares the zone stored in step 2
+   with the one in this root.
+8. **Observe the redirect.** Ask the hosted auth service
    `GET <project url>/auth/v1/verify?token=x&type=magiclink&redirect_to=<url>` with the
    publishable key in the `apikey` header, not following redirects, and read `Location`.
    Admitted, so `Location` is on the requested host and path:
@@ -866,29 +893,30 @@ hold its grants before the pipeline needs them. `<key>` is the deployment's key 
    `https://never-seen-before.<zone>/fi/auth/confirm`. Refused, so `Location` is on the site
    address: `https://a.b.<zone>/auth/confirm` and `https://x.<zone>/other`. A label nobody
    configured being admitted with no settings change is the point of the wildcard.
-8. **Commit the three variable-file changes together.** `yarn test:unit:infra tenantZone` holds
-   them equal.
 
 Observed for the first time by this apply:
 
-- **The origin request policy forwards a header the function sets** (step 5). If the origin does
+- **The origin request policy forwards a header the function sets** (step 6). If the origin does
   not receive `x-forwarded-host`, the remedy is a custom origin request policy with "all viewer
   headers except Host" in place of the managed one.
 - **The function may write `x-forwarded-host`, and the event has the shape its code reads**
-  (step 5; the 502 is the symptom of either).
+  (step 6; the 502 is the symptom of either).
 - **The function actions and the wildcard record's name form in the deploy role's policies**
-  (step 4; `AccessDenied` naming the action).
-- **The plan role can describe the function** (the pull-request plan workflow, once step 4 has
+  (step 5; `AccessDenied` naming the action).
+- **The plan role can describe the function** (the pull-request plan workflow, once step 5 has
   put the function in state).
 - **The hosted API accepts a wildcard host, and the hosted auth version matches it one label and
-  one path segment at a time** (steps 6 and 7).
-- **How long the certificate's replacement and the distribution's update take** (step 4).
+  one path segment at a time** (steps 7 and 8).
+- **How long the certificate's replacement and the distribution's update take** (step 5).
 
 To roll back, unset the input in the Supabase root, then in the AWS root, then in the bootstrap
-entry, applying each. The AWS root's apply takes the function off the distribution before it
-replaces the host-mode tasks, so every page answers 404, the deployment's own domain included,
-from the function's removal until the rollout of the single-mode tasks ends. Roll back in a quiet
-hour.
+entry, applying each. A push through the pipeline must unset it in both roots' variable files in one
+commit; the Supabase root is still applied by hand, before that push. The stored zone is cleared
+last, as `postgres`, with `UPDATE private.deployment_settings SET tenant_zone = NULL;`, because
+`bootstrap-deployment.sql` only ever writes a zone it is given. The AWS root's apply takes the
+function off the distribution before it replaces the host-mode tasks, so every page answers 404, the
+deployment's own domain included, from the function's removal until the rollout of the single-mode
+tasks ends. Roll back in a quiet hour.
 
 ## Example environment
 

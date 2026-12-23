@@ -91,7 +91,8 @@ time in UTC, in the form `date -u +%Y-%m-%dT%H:%MZ` prints.
 
 `tenant_zone` adds the confirm page of every subdomain of a zone under `staging.openvaa.org` to
 the redirect allow list. It is unset in this root's tracked `terraform.tfvars`, so the list holds
-the two entries of the public origin. What the input adds, and the order in which the bootstrap
+the two entries of the public origin. The input also puts the Edge Functions in host mode, through
+the function secrets `PROJECT_RESOLUTION` and `ADMIN_ORIGIN`. What the input adds, and the order in which the bootstrap
 root, the AWS root and this root take the same value, are in
 [`../../../README.md` § Tenant zone](../../../README.md#tenant-zone).
 
@@ -950,7 +951,8 @@ and C are the next sitting. The function secrets are `PUBLIC_PROJECT_ID`, `SITE_
 `FUNCTIONS_SECRET_KEY_NAME` and `FUNCTIONS_PUBLISHABLE_KEY_NAME` (the entries of the platform's
 secret and publishable key dictionaries the functions read, both `default` unless a rotation names
 another entry), when the root sets `smtp` the five `SMTP_` names, when it sets `mail_reply_to` the
-name `MAIL_REPLY_TO`, and when it sets `identity_provider` the six names `identity-callback` reads;
+name `MAIL_REPLY_TO`, when it sets `tenant_zone`, the names `PROJECT_RESOLUTION` and
+`ADMIN_ORIGIN`, and when it sets `identity_provider` the six names `identity-callback` reads;
 their values go into the plan file and
 into state, never into a paste. Apply the two `FUNCTIONS_*_KEY_NAME` secrets before deploying
 functions code that reads them: until both exist, such a function answers 500. Apply
@@ -1744,7 +1746,8 @@ a publishable key in `apikey` passes the gateway's JWT check (see "Observations"
 Secrets: `SUPABASE_ACCESS_TOKEN` and `SUPABASE_PUBLISHABLE_KEY`, never `SUPABASE_SECRET_KEY`. The
 catalog connection is Step 15's host and port, with the user and the password of the role ruled for
 the probe: `postgres` (`postgres.<ref>` through the pooler) with the database password, or the role
-named with the ruling. The role must bypass row-level security, or the seed check reads no rows.
+named with the ruling. The role must bypass row-level security, or the seed check reads no rows, and
+must be able to read `private.deployment_settings`, or the catalog query fails.
 
 1. The probe:
 

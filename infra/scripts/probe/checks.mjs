@@ -287,6 +287,21 @@ export const CHECKS = [
       ]);
     }
   },
+  /** The tenant zone the database stores, from which each new project's subdomain is built, is `tenant_zone` of the root's `terraform.tfvars`, or both are unset. */
+  {
+    name: 'db.tenant-zone',
+    source: 'catalog',
+    run(expected, responses) {
+      return verdict([
+        compare(
+          'tenant_zone of private.deployment_settings',
+          responses.catalog.tenantZone,
+          expected.tenantZone,
+          'tenant_zone of terraform.tfvars; bootstrap-deployment.sql stores it from BOOTSTRAP_TENANT_ZONE'
+        )
+      ]);
+    }
+  },
   /** `infra/scripts/check-seed.sql` exits 0: no seed user, no local address, no demo key and a cleanup key that can delete. Its finding classes are named; its exit 2, or any status but 0 and 3, is could-not-run. */
   {
     name: 'no-seed',
