@@ -1,13 +1,15 @@
 /**
- * `StoredAnswersSchema` — the stored shape of the `answers` JSONB column on `candidates` and `organizations`, and of the `entity_answers` RPC field.
+ * `createStoredAnswersSchema` — the stored shape of the `answers` JSONB column on `candidates` and `organizations`, and of the `entity_answers` RPC field.
  *
  * Covers the empty-entity case, a localised value, a scalar value, the `null` per-question entry the application type permits, and the unknown-key rejection inside a per-question answer object.
  */
 
 import { describe, expect, it } from 'vitest';
-import { StoredAnswersSchema } from './storedAnswers.schema';
+import { createStoredAnswersSchema } from './storedAnswers.schema';
 
-describe('StoredAnswersSchema', () => {
+const StoredAnswersSchema = createStoredAnswersSchema(() => 'fi');
+
+describe('createStoredAnswersSchema', () => {
   it('accepts `{}` — an entity with no answers', () => {
     const result = StoredAnswersSchema.safeParse({});
     expect(result.success).toBe(true);
@@ -61,9 +63,9 @@ describe('StoredAnswersSchema', () => {
     const input = { q1: { value: 'x', info: 'A plain, unlocalised open answer.' } };
     const result = StoredAnswersSchema.safeParse(input);
     expect(result.success).toBe(true);
-    // Normalised to the locale-object form the application type declares. Behaviour-neutral: `translateObject` resolves a single-key object to its one string for every requested locale.
+    // Normalised to the locale-object form the application type declares, under the default locale the schema was built with: a reader considers only the locales the project offers.
     expect(result.success && result.data).toEqual({
-      q1: { value: 'x', info: { en: 'A plain, unlocalised open answer.' } }
+      q1: { value: 'x', info: { fi: 'A plain, unlocalised open answer.' } }
     });
   });
 

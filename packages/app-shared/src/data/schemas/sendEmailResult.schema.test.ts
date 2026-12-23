@@ -44,6 +44,19 @@ describe('SendEmailResultSchema', () => {
     expect(result.success === false ? result.error.issues : result.success).toBe(true);
   });
 
+  it('accepts a dry run holding a rendered message and a failed recipient', () => {
+    const input = {
+      success: true,
+      dry_run: true,
+      results: [
+        { user_id: 'u1', email: 'a@example.test', subject: 'Hello', body: 'Body text.' },
+        { user_id: 'u2', email: 'b@example.test', status: 'failed', error: 'No complete message' }
+      ]
+    };
+    const result = SendEmailResultSchema.safeParse(input);
+    expect(result.success && result.data).toEqual(input);
+  });
+
   it('accepts an empty `results` array', () => {
     expect(
       SendEmailResultSchema.safeParse({ success: true, sent: 0, failed: 0, dry_run: false, results: [] }).success

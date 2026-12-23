@@ -1,6 +1,7 @@
 import { ENTITY_TYPE } from '@openvaa/data';
 import { z } from 'zod';
 import { LocalizedStringSchema } from './localizedString.schema';
+import { ContestantNameSchema, VersionSchema } from './rowFragments.schema';
 import { SERVED_ENTITY_TYPES } from '../../settings/contestantAppSettings';
 
 /**
@@ -39,14 +40,8 @@ export type NominationActionOutcome = (typeof NOMINATION_ACTION_OUTCOMES)[number
 /** The entity types the database names. */
 const EntityTypeSchema = z.enum(ENTITY_TYPE);
 
-/** A version: an `updated_at` string as PostgREST delivered it. */
-const VersionSchema = z.string().min(1);
-
 /** An object by id and localized name: an election, a constituency, or a party or alliance a link or merge can name. */
 const NamedSchema = z.strictObject({ id: z.string(), name: LocalizedStringSchema.nullable() });
-
-/** A contestant's name: a candidate's first and last name as one string, another entity's localized name. */
-const ContestantNameSchema = z.union([z.string(), LocalizedStringSchema]).nullable();
 
 /** The names a candidate asks for or holds. */
 const CandidateNamesSchema = z.strictObject({ first_name: z.string(), last_name: z.string() });
@@ -107,8 +102,8 @@ const PendingTaskNominationFields = {
   constituency: NamedSchema
 };
 
-/** A row of the queue, discriminated by `kind`. */
-const PendingTaskSchema = z.discriminatedUnion('kind', [
+/** A row of the queue, discriminated by `kind`: one row of the per-project queue, and the `task` of a row of the combined queue. */
+export const PendingTaskSchema = z.discriminatedUnion('kind', [
   z.strictObject({ kind: z.literal('requested-party'), ...PendingTaskGroupFields }),
   z.strictObject({ kind: z.literal('requested-alliance'), ...PendingTaskGroupFields }),
   z.strictObject({

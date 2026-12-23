@@ -1,7 +1,7 @@
 /**
  * `StoredSettingsSchema` — the stored shape of the `app_settings.settings` JSONB column.
  *
- * Covers the `{}` case the column's `'{}'::jsonb` default and the provider's `PGRST116` branch both produce, a representative real payload (the package's own shipped `dynamicSettings`), the locale-object notification fields, one unknown-key rejection per nesting level (top level, `notifications`, `notifications.contestantApp`, `analytics`, `contestantApp`, `contestantApp.servedEntityTypes` and `contestantApp.servedEntityTypes.candidate`), the one member of `analytics` and the stored provider member it rejects, `contestantApp.servedEntityTypes` — what parses, what it parses to, and the path each rejection names — the key `access.contestantEditing` with the values it accepts and refuses, the key `entities.hideIfMissingAnswers.organization`, the members with a closed set of values (`matching.organizationMatching`, `results.sections`, `survey.showIn`) and the required `survey.linkTemplate`, and the retired keys `access.voterApp` and `access.adminApp`.
+ * Covers the `{}` case the column's `'{}'::jsonb` default and the provider's `PGRST116` branch both produce, a representative real payload (the package's own shipped `dynamicSettings`), the locale-object notification fields, the downstream member `ext` (any JSON object, nothing else), one unknown-key rejection per nesting level (top level, `notifications`, `notifications.contestantApp`, `analytics`, `mail`, `admin`, `contestantApp`, `contestantApp.servedEntityTypes` and `contestantApp.servedEntityTypes.candidate`), the four members of `analytics` and the stored provider member it rejects, `mail.senderName` and the project contact `admin.email`, `contestantApp.servedEntityTypes` — what parses, what it parses to, and the path each rejection names — the key `access.contestantEditing` with the values it accepts and refuses, the key `entities.hideIfMissingAnswers.organization`, the members with a closed set of values (`matching.organizationMatching`, `results.sections`, `survey.showIn`) and the required `survey.linkTemplate`, and the retired keys `access.voterApp` and `access.adminApp`.
  */
 
 import { describe, expect, it } from 'vitest';
@@ -388,5 +388,129 @@ describe('StoredSettingsSchema — the served entity types', () => {
     expect(result.success).toBe(false);
     expect(result.success === false && result.error.issues[0]?.code).toBe('invalid_type');
     expect(result.success === false && result.error.issues[0]?.path).toEqual(path);
+  });
+});
+
+describe('StoredSettingsSchema — the analytics switch and modes', () => {
+  const sibling = { questions: { questionsIntro: { show: false } } };
+
+  it.each([
+    [{ enabled: false }],
+    [{ consentMode: 'free' }],
+    [{ visitIdMode: 'none' }],
+    [{ trackEvents: true, enabled: true, consentMode: 'gated', visitIdMode: 'memory' }]
+  ])('reads `analytics` %j back unchanged beside a SIBLING setting', (analytics) => {
+    const stored = { ...sibling, analytics };
+    const result = StoredSettingsSchema.safeParse(stored);
+    expect(result.success === false ? result.error.issues : result.data).toEqual(stored);
+  });
+
+  it.each([
+    ['a consent mode outside the vocabulary', { consentMode: 'open' }],
+    ['a visit-id mode outside the vocabulary', { visitIdMode: 'cookie' }],
+    ['a switch that is not a boolean', { enabled: 'no' }],
+    ['an unknown provider member', { provider: 'posthog' }]
+  ])('fails %s under `analytics`, at the path `analytics` alone', (_, analytics) => {
+    const result = StoredSettingsSchema.safeParse({ ...sibling, analytics });
+    expect(result.success).toBe(false);
+    expect([...new Set(result.error?.issues.map((issue) => issue.path[0]))]).toEqual(['analytics']);
+  });
+});
+
+describe('StoredSettingsSchema — the mail sender name and the project contact', () => {
+  it('reads `mail.senderName` back unchanged', () => {
+    const stored = { mail: { senderName: 'Vaalikone 2027' } };
+    const result = StoredSettingsSchema.safeParse(stored);
+    expect(result.success === false ? result.error.issues : result.data).toEqual(stored);
+  });
+
+  it.each([
+    ['a header injection', { senderName: 'a\r\nBcc: x@y' }],
+    ['an empty name', { senderName: '' }],
+    ['an unknown sender address member', { from: 'x@y' }]
+  ])('fails %s under `mail`, at the path `mail`', (_, mail) => {
+    const result = StoredSettingsSchema.safeParse({ mail });
+    expect(result.success).toBe(false);
+    expect(result.success === false && result.error.issues[0]?.path[0]).toBe('mail');
+  });
+
+  it('reads `admin.email` back unchanged', () => {
+    const stored = { admin: { email: 'contact@example.org' } };
+    const result = StoredSettingsSchema.safeParse(stored);
+    expect(result.success === false ? result.error.issues : result.data).toEqual(stored);
+  });
+
+  it.each([
+    ['a value that is not an address', { email: 'not an address' }],
+    ['a list of copied recipients', { copyTo: ['a@b.fi'] }],
+    ['an unknown name member', { name: 'x' }]
+  ])('fails %s under `admin`, at the path `admin`', (_, admin) => {
+    const result = StoredSettingsSchema.safeParse({ admin });
+    expect(result.success).toBe(false);
+    expect(result.success === false && result.error.issues[0]?.path[0]).toBe('admin');
+  });
+
+  it('LEVEL 2: rejects an unknown key inside `mail`', () => {
+    const result = StoredSettingsSchema.safeParse({ mail: { bogusMember: 1 } });
+    expect(result.success).toBe(false);
+    expect(result.success === false && result.error.issues[0]?.code).toBe('unrecognized_keys');
+    expect(result.success === false && result.error.issues[0]?.path).toEqual(['mail']);
+  });
+
+  it('LEVEL 2: rejects an unknown key inside `admin`', () => {
+    const result = StoredSettingsSchema.safeParse({ admin: { bogusMember: 1 } });
+    expect(result.success).toBe(false);
+    expect(result.success === false && result.error.issues[0]?.code).toBe('unrecognized_keys');
+    expect(result.success === false && result.error.issues[0]?.path).toEqual(['admin']);
+  });
+
+  it('parses the shipped `dynamicSettings` with the analytics switch on and an empty `mail`', () => {
+    const result = StoredSettingsSchema.safeParse(dynamicSettings);
+    expect(result.success === false ? result.error.issues : result.success).toBe(true);
+    expect(result.success && result.data.analytics).toEqual({ trackEvents: false, enabled: true });
+    expect(result.success && result.data.mail).toEqual({});
+  });
+});
+
+describe('StoredSettingsSchema — the downstream member ext', () => {
+  const EXT = {
+    plan: 'pro',
+    limits: { seats: 3, nested: { deep: [1, 'two', { three: false }] } },
+    tags: ['a'],
+    on: true,
+    n: null
+  };
+
+  it('accepts any JSON object and parses it unchanged', () => {
+    const result = StoredSettingsSchema.safeParse({ ext: EXT });
+    expect(result.success === false ? result.error.issues : result.success).toBe(true);
+    expect(result.success && result.data.ext).toEqual(EXT);
+  });
+
+  it('accepts an empty object, and adds no ext when none is stored', () => {
+    expect(StoredSettingsSchema.safeParse({ ext: {} }).success).toBe(true);
+    const absent = StoredSettingsSchema.safeParse({});
+    expect(absent.success && Object.hasOwn(absent.data, 'ext')).toBe(false);
+  });
+
+  it.each([
+    ['a string', 'x'],
+    ['a number', 5],
+    ['an array', ['a']],
+    ['null', null]
+  ])('rejects %s at the path `ext` alone', (_name, value) => {
+    const result = StoredSettingsSchema.safeParse({ ext: value, matching: { minimumAnswers: 1 } });
+    expect(result.success).toBe(false);
+    expect([...new Set(result.error?.issues.map((issue) => issue.path[0]))]).toEqual(['ext']);
+  });
+
+  it('still rejects an unknown top-level key beside ext', () => {
+    const result = StoredSettingsSchema.safeParse({ ext: {}, unknownKey: 1 });
+    expect(result.success).toBe(false);
+    expect(result.success === false && result.error.issues[0]?.code).toBe('unrecognized_keys');
+    expect(result.success === false && result.error.issues[0]?.path).toEqual([]);
+    expect(
+      result.success === false && result.error.issues.flatMap((issue) => ('keys' in issue ? issue.keys : []))
+    ).toEqual(['unknownKey']);
   });
 });

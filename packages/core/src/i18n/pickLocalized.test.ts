@@ -46,6 +46,41 @@ describe('pickLocalized', () => {
     expect(pickLocalized({ fi: '', en: null }, { locale: 'fi', defaultLocale })).toBeUndefined();
   });
 
+  describe('with the offered locales', () => {
+    const locales = ['en', 'fi'];
+
+    test('never picks a key outside them in the last tier', () => {
+      expect(pickLocalized({ sv: 'S' }, { locale: 'en', defaultLocale, locales })).toBeUndefined();
+      expect(pickLocalized({ sv: 'S' }, { locale: 'en', defaultLocale })).toBe('S');
+    });
+
+    test('never picks the requested locale when it is not offered', () => {
+      expect(pickLocalized({ sv: 'S', fi: 'F' }, { locale: 'sv', defaultLocale, locales })).toBe('F');
+    });
+
+    test('picks a key of an offered locale family through the soft match', () => {
+      expect(pickLocalized({ 'en-GB': 'G' }, { locale: 'en', defaultLocale, locales: ['en'] })).toBe('G');
+      expect(pickLocalized({ 'fi-FI': 'x' }, { locale: 'fi', defaultLocale, locales: ['fi'] })).toBe('x');
+      expect(
+        pickLocalized({ es: 'Hola', en: '' }, { locale: 'es-CO', defaultLocale: 'es-CO', locales: ['es-CO', 'en'] })
+      ).toBe('Hola');
+    });
+
+    test('prefers an exact key over a key of the same family', () => {
+      expect(pickLocalized({ 'fi-FI': 'R', fi: 'E' }, { locale: 'fi', defaultLocale, locales: ['fi'] })).toBe('E');
+    });
+
+    test('never picks a key outside every offered locale family', () => {
+      expect(pickLocalized({ 'sv-FI': 'S' }, { locale: 'sv', defaultLocale, locales: ['en', 'fi'] })).toBeUndefined();
+      expect(pickLocalized({ 'sv-FI': 'S', fi: 'F' }, { locale: 'sv', defaultLocale, locales: ['fi'] })).toBe('F');
+    });
+
+    test('picks nothing when no locale is offered', () => {
+      expect(pickLocalized({ en: 'Hello', fi: 'Hei' }, { locale: 'en', defaultLocale, locales: [] })).toBeUndefined();
+      expect(pickLocalized({ sv: 'Hej' }, { locale: 'sv', defaultLocale, locales: [] })).toBeUndefined();
+    });
+  });
+
   test('keeps non-string values', () => {
     expect(pickLocalized({ fi: ['a'], en: ['b'] }, { locale: 'fi', defaultLocale })).toEqual(['a']);
   });
