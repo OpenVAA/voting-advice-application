@@ -1,0 +1,109 @@
+{
+  "adminApp.jobs": {
+    "title": "Suivi des tâches",
+    "emergencyCleanup": "Nettoyage d’urgence",
+    "features": {
+      "ArgumentCondensation": {
+        "title": "Synthèse des arguments"
+      },
+      "QuestionInfoGeneration": {
+        "title": "Génération d’informations sur les questions"
+      }
+    },
+    "confirmAbortAll": "Êtes-vous sûr·e de vouloir interrompre TOUTES les tâches en cours ?",
+    "abortAllFailed": "Échec du nettoyage d’urgence. Consultez la console pour plus de détails.",
+    "systemHealth": "État du système",
+    "activeJobs": "Tâches actives",
+    "successfulJobs": "Tâches réussies",
+    "failedJobs": "Tâches échouées",
+    "abortedJobs": "Tâches interrompues",
+    "abortingInfo": "Interruption demandée. En attente de l’arrêt du traitement et de son nettoyage en toute sécurité.",
+    "abortJob": "Interrompre la tâche",
+    "pastJobs": "Tâches passées",
+    "hidePastJobs": "Masquer les tâches passées",
+    "showPastJobs": "Afficher les tâches passées",
+    "noActiveJobs": "Aucune tâche active",
+    "noPastJobs": "Aucune tâche passée",
+    "started": "Début",
+    "messages": "Messages",
+    "notAvailable": "N/D",
+    "confirmAbortJob": "Êtes-vous sûr·e de vouloir interrompre cette tâche ({feature}) ?",
+    "abortJobFailed": "Échec de l’interruption de la tâche. Consultez la console pour plus de détails.",
+    "alreadyRunning": "Une tâche est déjà en cours. Veuillez attendre qu’elle se termine.",
+    "progress": "Progression",
+    "warningsAndErrors": "Avertissements et erreurs",
+    "noWarningsOrErrors": "Aucun avertissement ni erreur",
+    "infoMessages": "Messages d’information",
+    "noInfoMessages": "Aucun message d’information",
+    "author": "Auteur·rice",
+    "duration": "Durée",
+    "aborting": "Interruption…",
+    "hideMessages": "Masquer les messages",
+    "showMessages": "Afficher les messages",
+    "jobId": "ID : {id}",
+    "durationValue": "{minutes} min {seconds} s",
+    "goToFeature": "Aller à la fonctionnalité",
+    "status": {
+      "running": "En cours",
+      "aborting": "Interruption en cours",
+      "completed": "Terminée",
+      "failed": "Échouée",
+      "aborted": "Interrompue"
+    },
+    "log": {
+      "detail": "{detail}",
+      "loadingData": "Chargement des données de l’élection et des questions…",
+      "dataLoaded": "Données chargées",
+      "questionsResolved": [
+        {
+          "declarations": ["input count", "input names"],
+          "selectors": ["count"],
+          "match": {
+            "count=0": "Aucune question sélectionnée",
+            "count=1": "1 question sélectionnée : {names}",
+            "count=*": "{count} questions sélectionnées : {names}"
+          }
+        }
+      ],
+      "supportedQuestions": [
+        {
+          "declarations": ["input count", "input names"],
+          "selectors": ["count"],
+          "match": {
+            "count=0": "Aucune n’est d’un type pris en charge",
+            "count=1": "1 d’entre elles est d’un type pris en charge : {names}",
+            "count=*": "{count} d’entre elles sont d’un type pris en charge : {names}"
+          }
+        }
+      ],
+      "noSupportedQuestions": "L’élection {electionId} n’a aucune question d’un type pris en charge à traiter",
+      "noQuestions": "L’élection {electionId} n’a aucune question à traiter",
+      "noNominatedEntities": "L’élection {electionId} n’a aucun candidat ni parti présenté à traiter",
+      "processingQuestion": "Traitement de la question « {name} » ({index}/{total})",
+      "processingQuestions": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=0": "Aucune question à traiter",
+            "count=1": "Traitement de 1 question",
+            "count=*": "Traitement de {count} questions en parallèle"
+          }
+        }
+      ],
+      "noArguments": "Aucun argument trouvé pour la question « {name} »",
+      "savingArguments": "Enregistrement des arguments de la question « {name} »",
+      "argumentsSaved": "Arguments de la question « {name} » enregistrés",
+      "argumentsSaveFailed": "Impossible d’enregistrer les arguments de la question « {name} » : {detail}",
+      "noQuestionInfo": "Aucune information complémentaire n’a été générée pour la question « {name} »",
+      "savingQuestionInfo": "Enregistrement des informations complémentaires de la question « {name} »",
+      "questionInfoSaved": "Informations complémentaires de la question « {name} » enregistrées",
+      "questionInfoSaveFailed": "Impossible d’enregistrer les informations complémentaires de la question « {name} » : {detail}",
+      "argumentCondensationFailed": "La synthèse des arguments a échoué : {detail}",
+      "questionInfoGenerationFailed": "La génération des informations complémentaires a échoué : {detail}",
+      "abortRequested": "Interruption demandée",
+      "endedElsewhere": "La tâche a été terminée ailleurs",
+      "aborted": "Tâche interrompue"
+    }
+  }
+}

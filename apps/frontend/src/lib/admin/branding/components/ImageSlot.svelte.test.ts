@@ -1,0 +1,328 @@
+/**
+ * `ImageSlot.svelte`: one image slot of the branding editor. What the save and the removal forms post is read through `FormData` of each form, as the browser would submit it, so the inputs that belong to the save form by their `form` attribute are included.
+ *
+ * The context's `t` returns its key followed by its parameters.
+ */
+
+import { staticSettings } from '@openvaa/app-shared';
+import { flushSync, mount, tick, unmount } from 'svelte';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { expectNoAxeViolations } from '#lib/testing/axe.ts';
+import type { BrandingImageSummary } from '../brandingAction.type';
+import type { ImageSlot as ImageSlotName, PageHeroSlot } from '../brandingGroups';
+import type { ImageSlotProps } from './ImageSlot.type';
+
+function t(key: string, params?: Record<string, unknown>): string {
+  return params ? `${key}${JSON.stringify(params)}` : key;
+}
+
+vi.mock('#lib/contexts/app/index.ts', () => ({
+  getAppContext: () => ({
+    t,
+    get locale() {
+      return 'en';
+    }
+  })
+}));
+
+vi.mock('#lib/contexts/component/index.ts', () => ({
+  getComponentContext: () => ({
+    t,
+    get locale() {
+      return 'en';
+    },
+    locales: staticSettings.supportedLocales.map(({ code }) => code),
+    darkMode: false
+  })
+}));
+
+const { ImageSlot } = await import('./index');
+
+const KEY = 'adminApp.branding.images';
+const VERSION = '7f2c1d40-0000-4000-8000-000000000003';
+const LIGHT_URL = 'http://127.0.0.1:54321/storage/v1/object/public/public-assets/p/project/branding/a.png';
+const DARK_URL = 'http://127.0.0.1:54321/storage/v1/object/public/public-assets/p/project/branding/b.png';
+const EMPTY: BrandingImageSummary = { url: null, urlDark: null, alt: null };
+
+let target: HTMLElement;
+let component: ReturnType<typeof mount> | undefined;
+/** The forms submitted, with what each posted. */
+let submissions: Array<{ action: string; values: Record<string, string> }>;
+
+function captureSubmit(event: Event): void {
+  event.preventDefault();
+  const form = event.target as HTMLFormElement;
+  submissions.push({
+    action: form.getAttribute('action') ?? '',
+    values: Object.fromEntries(
+      [...new FormData(form)].filter(([, value]) => typeof value === 'string').map(([name, value]) => [name, value])
+    ) as Record<string, string>
+  });
+}
+
+afterEach(() => {
+  if (component) unmount(component);
+  component = undefined;
+  target?.remove();
+  document.removeEventListener('submit', captureSubmit, true);
+});
+
+function render(
+  imageSlot: ImageSlotName | PageHeroSlot,
+  current: BrandingImageSummary,
+  props: Partial<ImageSlotProps> = {}
+) {
+  target = document.body.appendChild(document.createElement('div'));
+  submissions = [];
+  document.addEventListener('submit', captureSubmit, true);
+  component = mount(ImageSlot, {
+    target,
+    props: {
+      imageSlot,
+      current,
+      pending: false,
+      version: VERSION,
+      submit: () => undefined,
+      ...props
+    } as ImageSlotProps
+  });
+  flushSync();
+}
+
+function saveForm(action = '?/saveImage'): HTMLFormElement {
+  const form = target.querySelector<HTMLFormElement>(`form[action="${action}"]`);
+  if (!form) throw new Error('The save form is not rendered');
+  return form;
+}
+
+function posted(action = '?/saveImage'): Record<string, string> {
+  return Object.fromEntries(
+    [...new FormData(saveForm(action))]
+      .filter(([, value]) => typeof value === 'string')
+      .map(([name, value]) => [name, value])
+  ) as Record<string, string>;
+}
+
+function fileInput(variant: 'light' | 'dark'): HTMLInputElement {
+  const input = target.querySelector<HTMLInputElement>(`input[type="file"][name="${variant}"]`);
+  if (!input) throw new Error(`No ${variant} file input`);
+  return input;
+}
+
+function textOf(element: Element | null | undefined): string {
+  return element?.textContent?.replace(/\s+/g, ' ').trim() ?? '';
+}
+
+function describedText(element: Element): string {
+  return (element.getAttribute('aria-describedby') ?? '')
+    .split(' ')
+    .map((id) => textOf(document.getElementById(id)))
+    .join(' ');
+}
+
+function chooseFile(input: HTMLInputElement, name: string): void {
+  const file = new File([new Uint8Array([0x89, 0x50, 0x4e, 0x47])], name, { type: 'image/png' });
+  Object.defineProperty(input, 'files', { configurable: true, value: [file] });
+  input.dispatchEvent(new Event('change', { bubbles: true }));
+  flushSync();
+}
+
+describe('a front page image slot', () => {
+  it('takes PNG, JPEG and WebP for both variants, the dark one only once there is a light one', async () => {
+    render('poster', EMPTY);
+    for (const variant of ['light', 'dark'] as const) {
+      const input = fileInput(variant);
+      expect(input.getAttribute('accept')).toBe('image/png,image/jpeg,image/webp');
+      expect(input.form).toBe(saveForm());
+      expect(input.getAttribute('aria-labelledby')).toBeTruthy();
+    }
+    expect(describedText(fileInput('light'))).toContain(`${KEY}.sizeInfo`);
+    expect(fileInput('dark').disabled).toBe(true);
+    expect(describedText(fileInput('dark'))).toContain(`${KEY}.darkNeedsLight`);
+    chooseFile(fileInput('light'), 'front.png');
+    await vi.waitFor(() => expect(fileInput('dark').disabled).toBe(false));
+    await expectNoAxeViolations(target);
+  });
+
+  it('enables the dark input when a light image is stored', () => {
+    render('poster', { url: LIGHT_URL, urlDark: null, alt: null });
+    expect(fileInput('dark').disabled).toBe(false);
+  });
+
+  it('posts the alt text of every supported locale, prefilled from the stored alt, and edits it in one multilingual input', () => {
+    render('contestantPoster', { url: LIGHT_URL, urlDark: null, alt: { fi: 'Kuva' } });
+    const hidden = [...target.querySelectorAll<HTMLInputElement>('input[type="hidden"][name^="alt."]')];
+    const codes = staticSettings.supportedLocales.map(({ code }) => code);
+    expect(hidden.map((input) => input.name).sort()).toEqual(codes.map((code) => `alt.${code}`).sort());
+    const alt = target.querySelector('[data-testid="branding-image-alt"]')!;
+    expect(alt.querySelectorAll('input[type="text"]').length).toBeGreaterThan(0);
+    const values = posted();
+    expect(values['alt.fi']).toBe('Kuva');
+    expect(values.slot).toBe('contestantPoster');
+    expect(values.expectedVersion).toBe(VERSION);
+  });
+
+  it('posts the alt text as typed, after a stored alt and after none', () => {
+    for (const stored of [{ fi: 'Kuva' }, null]) {
+      render('poster', { url: LIGHT_URL, urlDark: null, alt: stored });
+      const field = target.querySelector<HTMLInputElement>('[data-testid="branding-image-alt"] input[lang="en"]')!;
+      field.value = 'Candidates';
+      field.dispatchEvent(new Event('change', { bubbles: true }));
+      flushSync();
+      expect(posted()['alt.en']).toBe('Candidates');
+      unmount(component!);
+      component = undefined;
+      target.remove();
+    }
+  });
+
+  it('keeps the alt text being edited when the data reloads with the same stored alt', () => {
+    target = document.body.appendChild(document.createElement('div'));
+    submissions = [];
+    const props = $state({
+      imageSlot: 'poster' as ImageSlotName,
+      current: { url: LIGHT_URL, urlDark: null, alt: null } as BrandingImageSummary,
+      pending: false,
+      version: VERSION,
+      submit: () => undefined
+    });
+    component = mount(ImageSlot, { target, props });
+    flushSync();
+    const field = target.querySelector<HTMLInputElement>('[data-testid="branding-image-alt"] input[lang="en"]')!;
+    field.value = 'Candidates';
+    field.dispatchEvent(new Event('input', { bubbles: true }));
+    field.dispatchEvent(new Event('change', { bubbles: true }));
+    flushSync();
+    props.current = { url: LIGHT_URL, urlDark: DARK_URL, alt: null };
+    flushSync();
+    expect(posted()['alt.en']).toBe('Candidates');
+  });
+
+  it('previews the stored image whole, each variant in its own scheme', () => {
+    render('poster', { url: LIGHT_URL, urlDark: DARK_URL, alt: null });
+    const light = target.querySelector<HTMLImageElement>(`img[src="${LIGHT_URL}"]`)!;
+    const dark = target.querySelector<HTMLImageElement>(`img[src="${DARK_URL}"]`)!;
+    expect(light.classList.contains('object-contain')).toBe(true);
+    expect(light.closest('[data-theme="light"]')).not.toBeNull();
+    expect(dark.closest('[data-theme="dark"]')).not.toBeNull();
+  });
+});
+
+describe('the admin poster and the share image', () => {
+  it.each(['adminPoster', 'shareImage'] as const)(
+    '%s posts the alt text of every supported locale through the multilingual input',
+    async (slot) => {
+      render(slot, { url: LIGHT_URL, urlDark: null, alt: { en: 'Image' } });
+      expect(target.querySelector('[data-testid="branding-image-alt"]')).not.toBeNull();
+      const values = posted();
+      const codes = staticSettings.supportedLocales.map(({ code }) => code);
+      for (const code of codes) expect(Object.hasOwn(values, `alt.${code}`)).toBe(true);
+      expect(values['alt.en']).toBe('Image');
+      expect(values.slot).toBe(slot);
+      await expectNoAxeViolations(target);
+    }
+  );
+
+  it('states the share image with its info line and takes PNG and JPEG only', () => {
+    render('shareImage', EMPTY);
+    expect(textOf(target)).toContain(`${KEY}.slots.shareImageInfo`);
+    expect(fileInput('light').getAttribute('accept')).toBe('image/png,image/jpeg');
+  });
+});
+
+describe('the logo slot', () => {
+  it('also takes SVG, has no alt inputs and says what the mail shows', async () => {
+    render('publisherLogo', EMPTY);
+    expect(fileInput('light').getAttribute('accept')).toBe('image/png,image/jpeg,image/webp,image/svg+xml');
+    expect(target.querySelector('input[name^="alt."]')).toBeNull();
+    expect(textOf(target)).toContain(`${KEY}.slots.logoMailInfo`);
+    expect(target.querySelector('[data-testid="branding-image-remove-light"]')).toBeNull();
+    await expectNoAxeViolations(target);
+  });
+
+  it('asks before removing the light image that the dark one goes with it, then posts the removal', async () => {
+    render('publisherLogo', { url: LIGHT_URL, urlDark: DARK_URL, alt: null });
+    const remove = target.querySelector<HTMLButtonElement>('[data-testid="branding-image-remove-light"]')!;
+    expect(textOf(remove)).toContain(`${KEY}.removeVariant`);
+    remove.click();
+    flushSync();
+    await tick();
+    expect(textOf(target)).toContain(`${KEY}.removeLightWithDarkConfirm`);
+    target.querySelector<HTMLButtonElement>('[data-testid="branding-image-remove-light-confirm"]')!.click();
+    flushSync();
+    await tick();
+    expect(submissions).toEqual([
+      { action: '?/removeImage', values: { slot: 'publisherLogo', variant: 'light', expectedVersion: VERSION } }
+    ]);
+  });
+
+  it('asks only about the light image when there is no dark one, and about the dark image for the dark one', async () => {
+    render('favicon', { url: LIGHT_URL, urlDark: DARK_URL, alt: null });
+    target.querySelector<HTMLButtonElement>('[data-testid="branding-image-remove-dark"]')!.click();
+    flushSync();
+    await tick();
+    expect(textOf(target)).toContain(`${KEY}.removeDarkConfirm`);
+    unmount(component!);
+    component = undefined;
+    target.remove();
+    render('favicon', { url: LIGHT_URL, urlDark: null, alt: null });
+    target.querySelector<HTMLButtonElement>('[data-testid="branding-image-remove-light"]')!.click();
+    flushSync();
+    await tick();
+    expect(textOf(target)).toContain(`${KEY}.removeLightConfirm`);
+    expect(textOf(target)).not.toContain(`${KEY}.removeLightWithDarkConfirm`);
+  });
+});
+
+describe('Save', () => {
+  it('names the slot and is blocked by a given reason', () => {
+    render('favicon', EMPTY, { blockedReasonId: 'invalid-stored' });
+    const save = saveForm().querySelector<HTMLButtonElement>('button[type="submit"]')!;
+    expect(textOf(save)).toContain(`${KEY}.save`);
+    expect(save.getAttribute('aria-disabled')).toBe('true');
+    expect(save.getAttribute('aria-describedby')).toContain('invalid-stored');
+  });
+});
+
+describe('a page hero slot', () => {
+  it("takes the posters' types, posts its light, dark and alt fields to savePageHero with its slot", async () => {
+    render('aboutHero', { url: LIGHT_URL, urlDark: null, alt: { en: 'Our team' } });
+    expect(target.querySelector('form[action="?/saveImage"]')).toBeNull();
+    const form = saveForm('?/savePageHero');
+    for (const variant of ['light', 'dark'] as const) {
+      expect(fileInput(variant).getAttribute('accept')).toBe('image/png,image/jpeg,image/webp');
+      expect(fileInput(variant).form).toBe(form);
+    }
+    expect(target.querySelector('[data-testid="branding-image-alt"]')).not.toBeNull();
+    const values = posted('?/savePageHero');
+    expect(values.slot).toBe('aboutHero');
+    expect(values['alt.en']).toBe('Our team');
+    const hidden = [...target.querySelectorAll<HTMLInputElement>('input[type="hidden"][name^="alt."]')];
+    expect(hidden).toHaveLength(staticSettings.supportedLocales.length);
+    expect(textOf(target.querySelector('legend'))).toBe('adminApp.branding.pages.slots.aboutHero');
+    await expectNoAxeViolations(target);
+  });
+
+  it('posts its removals to removePageHero', async () => {
+    render('resultsHero', { url: LIGHT_URL, urlDark: DARK_URL, alt: null });
+    const removals = [...target.querySelectorAll<HTMLFormElement>('form[action="?/removePageHero"]')];
+    expect(removals).toHaveLength(2);
+    expect(target.querySelector('form[action="?/removeImage"]')).toBeNull();
+    for (const form of removals) expect(new FormData(form).get('slot')).toBe('resultsHero');
+  });
+
+  it('shows a note before its inputs, described by the fieldset', async () => {
+    render('introHero', EMPTY, { note: 'This page has a video.' });
+    const fieldset = target.querySelector('fieldset')!;
+    const note = [...fieldset.querySelectorAll('p')].find((p) => textOf(p) === 'This page has a video.');
+    expect(note).toBeDefined();
+    expect(note!.compareDocumentPosition(fileInput('light')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(describedText(fieldset)).toContain('This page has a video.');
+    await expectNoAxeViolations(target);
+  });
+
+  it('shows no note without one', () => {
+    render('introHero', EMPTY);
+    expect(describedText(target.querySelector('fieldset')!)).not.toContain('video');
+  });
+});
