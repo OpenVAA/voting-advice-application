@@ -1,19 +1,18 @@
 /**
- * The Admin App recovery that names no project, path by path, with fakes that record every call in the order it was made, and the logger its lines are written through.
+ * The Admin App recovery that names no project, path by path, with fakes that record every call in the order it was made.
  *
  * No mocks of a module and no network: every effect of `issueCentralRecoveryLink` is a dependency, and each fake here is one.
  */
 
 import { describe, expect, it } from 'vitest';
-import { deploymentLog, issueCentralRecoveryLink } from './centralRecovery.ts';
+import { issueCentralRecoveryLink } from './centralRecovery.ts';
 import { EMPTY_MAIL_SETTINGS, renderRecoveryMail, renderSignInMail } from '../_shared/mailTemplates.ts';
 import type { LogFields } from '../_shared/failureDetail.ts';
 import type { LinkEligibility } from '../_shared/linkEligibility.ts';
 import type { OutgoingMail } from '../_shared/mailer.ts';
 import type { CentralRecoveryDeps } from './centralRecovery.ts';
-import type { DeploymentRecoveryRequest } from './contract.ts';
+import type { CentralRecoveryRequest } from './contract.ts';
 
-const PROJECT = '00000000-0000-0000-0000-000000000001';
 const WITNESS = '11111111-2222-3333-4444-555555555555';
 const ADMIN_ORIGIN = 'https://admin.example.org';
 const ADDRESS = 'person@example.org';
@@ -109,7 +108,7 @@ function harness(behaviour: Behaviour = {}): { deps: CentralRecoveryDeps; record
   return { deps, recorded };
 }
 
-function request(overrides: Partial<DeploymentRecoveryRequest> = {}): DeploymentRecoveryRequest {
+function request(overrides: Partial<CentralRecoveryRequest> = {}): CentralRecoveryRequest {
   return {
     operation: 'request-recovery',
     scope: 'deployment',
@@ -180,7 +179,7 @@ describe('issueCentralRecoveryLink: an eligible address', () => {
     const { deps, recorded } = harness();
     await issueCentralRecoveryLink(request({ locale: 'fi' }), deps);
     expect(recorded.lines).toEqual([
-      { message: 'mail', fields: { event: 'mail', mail: 'adminRecovery', locale: 'fi', outcome: 'sent' } }
+      { message: 'mail', fields: { event: 'mail', mail: 'adminAppRecovery', locale: 'fi', outcome: 'sent' } }
     ]);
   });
 
@@ -216,11 +215,11 @@ describe('issueCentralRecoveryLink: an address that is only invited', () => {
     expect(recorded.senders).toEqual([EMPTY_MAIL_SETTINGS]);
   });
 
-  it('names the mail adminSignIn in its line, and no address', async () => {
+  it('names the mail adminAppSignIn in its line, and no address', async () => {
     const { deps, recorded } = harness(invited);
     await issueCentralRecoveryLink(request(), deps);
     expect(recorded.lines).toEqual([
-      { message: 'mail', fields: { event: 'mail', mail: 'adminSignIn', locale: 'en', outcome: 'sent' } }
+      { message: 'mail', fields: { event: 'mail', mail: 'adminAppSignIn', locale: 'en', outcome: 'sent' } }
     ]);
     expect(allLines(recorded)).not.toContain(ADDRESS);
   });
@@ -242,13 +241,22 @@ describe('issueCentralRecoveryLink: nothing to send', () => {
   });
 
   it.each([
-    ['public sign-up is open', { signUpClosed: async () => false }],
-    ['the redirect is not admitted', { redirectAdmitted: async () => false }]
-  ])('asks the database nothing when %s', async (_label, behaviour: Behaviour) => {
+    [
+      'public sign-up is open',
+      { signUpClosed: async () => false },
+      'public sign-up is not disabled on this deployment; no link issued'
+    ],
+    [
+      'the redirect is not admitted',
+      { redirectAdmitted: async () => false },
+      'the link origin is not admitted by the auth redirect allowlist; no link issued'
+    ]
+  ])('asks the database nothing when %s, and says so', async (_label, behaviour: Behaviour, message) => {
     const { deps, recorded } = harness(behaviour);
     await expect(issueCentralRecoveryLink(request(), deps)).resolves.toBe('not-sent');
     expect(steps(recorded)).not.toContain('eligibility');
     expect(recorded.mails).toEqual([]);
+    expect(recorded.lines).toEqual([{ message }]);
   });
 
   it('resolves not-sent and asks nothing further when the database question fails', async () => {
@@ -280,7 +288,14 @@ describe('issueCentralRecoveryLink: a failed issue gives the slot back', () => {
     await issueCentralRecoveryLink(request(), deps);
     expect(recorded.lines).toContainEqual({
       message: 'mail',
-      fields: { event: 'mail', mail: 'adminRecovery', locale: 'en', outcome: 'failed' }
+      fields: {
+        event: 'mail',
+        mail: 'adminAppRecovery',
+        locale: 'en',
+        outcome: 'failed',
+        name: 'AuthApiError',
+        code: 'unexpected_failure'
+      }
     });
   });
 
@@ -357,79 +372,5 @@ describe('issueCentralRecoveryLink: no line names the address, the token or the 
       }
     };
     await expect(issueCentralRecoveryLink(request(), throwing)).resolves.toBe('not-sent');
-  });
-});
-
-describe('deploymentLog', () => {
-  function capture(): { lines: Array<Record<string, unknown>>; write: (line: string) => void } {
-    const lines: Array<Record<string, unknown>> = [];
-    return { lines, write: (line) => lines.push(JSON.parse(line)) };
-  }
-
-  it('writes one JSON object per line carrying the function, the message and the deployment scope', () => {
-    const { lines, write } = capture();
-    deploymentLog('account-access', write)('call', { event: 'call', operation: 'request-recovery', status: 200 });
-    expect(lines).toEqual([
-      {
-        fn: 'account-access',
-        msg: 'call',
-        scope: 'deployment',
-        event: 'call',
-        operation: 'request-recovery',
-        status: 200
-      }
-    ]);
-  });
-
-  it('writes a mail line with the scope and no project, even when a project is passed', () => {
-    const { lines, write } = capture();
-    deploymentLog('account-access', write)('mail', {
-      project: PROJECT,
-      event: 'mail',
-      mail: 'adminRecovery',
-      locale: 'en',
-      outcome: 'sent'
-    });
-    expect(lines).toEqual([
-      {
-        fn: 'account-access',
-        msg: 'mail',
-        scope: 'deployment',
-        event: 'mail',
-        mail: 'adminRecovery',
-        locale: 'en',
-        outcome: 'sent'
-      }
-    ]);
-  });
-
-  it('keeps a string member only when it is a short token, a status only when it is an integer, and nothing else', () => {
-    const { lines, write } = capture();
-    const fields = {
-      event: 'mail',
-      name: 'AuthApiError',
-      code: `failed for ${ADDRESS}`,
-      locale: 'x'.repeat(65),
-      status: 1.5,
-      variable: 'SMTP_FROM',
-      email: ADDRESS
-    } as unknown as LogFields;
-    deploymentLog('account-access', write)('a failure', fields);
-    expect(lines).toEqual([
-      {
-        fn: 'account-access',
-        msg: 'a failure',
-        scope: 'deployment',
-        event: 'mail',
-        name: 'AuthApiError',
-        variable: 'SMTP_FROM'
-      }
-    ]);
-  });
-
-  it('writes a line without members as the function, the message and the scope', () => {
-    const { lines, write } = capture();
-    deploymentLog('account-access', write)('a message');
-    expect(lines).toEqual([{ fn: 'account-access', msg: 'a message', scope: 'deployment' }]);
   });
 });

@@ -16,9 +16,10 @@
  * WHY THE PROJECT MUST BE THE ACCOUNT'S. The mail and the change of address are the same whatever project a request names, so a project the caller could choose freely would bound nothing. `public.email_confirmation_request` takes the slot only for a project the account's identity registration names, and keys neither slot on the project; a request for any other project is answered `refused`.
  */
 
-import { describeFailure, say } from '../_shared/failureDetail.ts';
+import { describeFailure, say, sendLogged } from '../_shared/failureDetail.ts';
 import { isPlainObject } from '../_shared/guards.ts';
-import { EMPTY_MAIL_SETTINGS, renderAddressConfirmationMail, resolveMailLocale } from '../_shared/mailTemplates.ts';
+import { mailSettingsOrEmpty } from '../_shared/mailSettings.ts';
+import { renderAddressConfirmationMail, resolveMailLocale } from '../_shared/mailTemplates.ts';
 import { isPlaceholderEmail } from '../_shared/placeholderEmail.ts';
 import { buildSignInLink, confirmPageUrl } from '../_shared/signInLink.ts';
 import type { Log } from '../_shared/failureDetail.ts';
@@ -111,10 +112,7 @@ export async function confirmAddress(
   const typed = request.email.trim();
   if (isPlaceholderEmail(typed)) return 'refused';
 
-  const settings = await deps.mailSettings(request.projectId).catch((error) => {
-    say(deps, 'the mail settings could not be read; the shipped texts are used', describeFailure(error));
-    return EMPTY_MAIL_SETTINGS;
-  });
+  const settings = await mailSettingsOrEmpty(deps, () => deps.mailSettings(request.projectId));
   const locale = resolveMailLocale(request.locale, settings);
   try {
     confirmPageUrl({ origin: deps.origin, locale });
@@ -157,25 +155,10 @@ export async function confirmAddress(
       type: 'email_change',
       app: 'contestant'
     });
-    try {
-      await deps.sendMail({ to: typed, ...renderAddressConfirmationMail(locale, link, settings) }, settings);
-    } catch (error) {
-      say(deps, 'mail', {
-        project: request.projectId,
-        event: 'mail',
-        mail: 'addressConfirmation',
-        locale,
-        outcome: 'failed'
-      });
-      throw error;
-    }
-    say(deps, 'mail', {
-      project: request.projectId,
-      event: 'mail',
-      mail: 'addressConfirmation',
-      locale,
-      outcome: 'sent'
-    });
+    const rendered = renderAddressConfirmationMail(locale, link, settings);
+    await sendLogged(deps, { mail: 'addressConfirmation', locale }, () =>
+      deps.sendMail({ to: typed, ...rendered }, settings)
+    );
     return 'sent';
   } catch (error) {
     say(deps, 'an address confirmation could not be issued or mailed; its slot is given back', describeFailure(error));

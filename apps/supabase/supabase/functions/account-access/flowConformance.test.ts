@@ -62,11 +62,11 @@ function functionBody(name: string, code = CODE): string {
   return code.slice(start, end);
 }
 
-/** That a module writes its log lines only through the shared `say`: it imports it, declares no `say` of its own, and calls `deps.log` nowhere itself. */
+/** That a module writes its log lines only through the shared `say`: it imports it, declares no `say` of its own, and calls a logger nowhere itself. */
 function expectLogsOnlyThroughSharedSay(code: string): void {
   expect(code).toMatch(/^import \{[^}]*\bsay\b[^}]*\} from '\.\.\/_shared\/failureDetail\.ts';$/m);
   expect(code).not.toMatch(/^(?:export )?(?:async )?function say\(|\b(?:const|let|var) say\b/m);
-  expect(count(code, 'deps.log(')).toBe(0);
+  expect(code).not.toMatch(/\.log\(/);
   expect(count(functionBody('say', FAILURE_DETAIL_CODE), 'deps.log(')).toBeGreaterThan(0);
   expect(count(functionBody('say', FAILURE_DETAIL_CODE), 'deps.log(')).toBe(count(FAILURE_DETAIL_CODE, 'deps.log('));
 }
@@ -128,9 +128,9 @@ describe('account-access flow conformance', () => {
   });
 
   describe('the uniform answer of a recovery that names no project', () => {
-    /** The part of the deployment recovery after its caller take: the answer and the hand-off. */
+    /** The part of the central recovery after its caller take: the answer and the hand-off. */
     function afterTake(): string {
-      const body = functionBody('recoverForDeployment');
+      const body = functionBody('answerCentralRecovery');
       const catchStart = body.indexOf('} catch (error) {');
       expect(catchStart, 'the catch around the central take was not found').toBeGreaterThan(-1);
       return body.slice(body.indexOf('\n  }\n', catchStart));
@@ -138,10 +138,11 @@ describe('account-access flow conformance', () => {
 
     it('cannot let its timing tell an address apart: no await after the take, and its one return after the hand-off to EdgeRuntime.waitUntil', () => {
       const tail = afterTake();
-      expect(tail).toContain('const accepted = answer(ACCEPTED_BODY, 200);');
-      const handOff = tail.indexOf('EdgeRuntime.waitUntil(issueCentralRecoveryInBackground(');
-      expect(handOff).toBeGreaterThan(tail.indexOf('const accepted = answer(ACCEPTED_BODY, 200);'));
-      expect(tail.indexOf('return accepted;')).toBeGreaterThan(handOff);
+      const answered = tail.indexOf('answer(ACCEPTED_BODY, 200)');
+      const handOff = tail.indexOf('EdgeRuntime.waitUntil(');
+      expect(answered).toBeGreaterThan(-1);
+      expect(handOff).toBeGreaterThan(answered);
+      expect(tail.indexOf('return ')).toBeGreaterThan(handOff);
       expect(count(tail, 'return ')).toBe(1);
       expect(tail).not.toMatch(/\bawait\b/);
     });
@@ -175,12 +176,14 @@ describe('account-access flow conformance', () => {
       expect(arm).toContain('minter.mintRecoveryToken(');
       expect(arm).not.toContain('createPasswordlessUser');
       for (const effect of ['createPasswordlessUser(', 'mintMagicLink(', 'mintRecoveryToken(']) {
-        expect(LINK_ISSUE_CODE, effect).not.toContain(`deps.${effect}`);
-        expect(CENTRAL_RECOVERY_CODE, effect).not.toContain(`deps.${effect}`);
+        expect(LINK_ISSUE_CODE, effect).not.toContain(`.${effect}`);
+        expect(CENTRAL_RECOVERY_CODE, effect).not.toContain(`.${effect}`);
       }
       // Which mail a request that names no project earns, and so whether an account is created, is the database's answer alone.
-      expect(CENTRAL_RECOVERY_CODE).toContain('const { address, mail } = answer;');
-      expect(CENTRAL_RECOVERY_CODE).toContain("mintAccountLink(deps, { origin, address, mail, locale, app: 'admin' })");
+      expect(LINK_ISSUE_CODE).toContain('const recipient = await scope.settle();');
+      expect(LINK_ISSUE_CODE).toContain('const { address, mail } = recipient;');
+      expect(LINK_ISSUE_CODE).toContain('mintAccountLink(core, { origin, address, mail, locale, app })');
+      expect(CENTRAL_RECOVERY_CODE).toContain('settle: () => deps.eligibility(request.email),');
       expect(CENTRAL_RECOVERY_CODE).not.toMatch(/\bmail: '/);
       expect(CENTRAL_RECOVERY_CODE).not.toMatch(/\bmail = /);
       expect(CODE).toContain('...linkMinter(admin),');
@@ -326,7 +329,7 @@ describe('account-access flow conformance', () => {
 
     /** The central caller take of a recovery that names no project, from the call to the Retry-After check. */
     function centralTake(): string {
-      const body = functionBody('recoverForDeployment');
+      const body = functionBody('answerCentralRecovery');
       const start = body.indexOf("'access_caller_take_central'");
       expect(start, 'the central caller take was not found').toBeGreaterThan(-1);
       const end = body.indexOf('if (seconds !== null) return tooManyRequests(seconds);', start);
@@ -372,8 +375,9 @@ describe('account-access flow conformance', () => {
       expect(block).toContain('p_project_id: request.projectId,');
       expect(block).toContain('p_address: callerAddress(req.headers)');
       expect(count(centralTake(), 'p_address: callerAddress(req.headers)')).toBe(1);
-      expect(count(CODE, 'callerAddress(')).toBe(2);
-      expect(count(CODE, 'p_address')).toBe(2);
+      const passed = count(CODE, 'p_address: callerAddress(req.headers)');
+      expect(count(CODE, 'callerAddress(')).toBe(passed);
+      expect(count(CODE, 'p_address')).toBe(passed);
       expect(CODE).not.toMatch(/=\s*callerAddress\(/);
       expect(CODE).not.toContain('cf-connecting-ip');
       expect(CODE).not.toContain('CALLER_ADDRESS_HEADER');
@@ -408,7 +412,10 @@ describe('account-access flow conformance', () => {
       expect(block).toContain('const seconds = retryAfterSeconds(retryAfter);');
       expect(block).toContain('if (seconds !== null) return tooManyRequests(seconds);');
       expect(count(block, 'return ')).toBe(2);
-      expect(count(CODE, 'tooManyRequests(')).toBe(3);
+      // Every use but the function's own declaration.
+      expect(count(CODE, 'tooManyRequests(')).toBe(
+        count(CODE, 'if (seconds !== null) return tooManyRequests(seconds);') + 1
+      );
       expect(functionBody('tooManyRequests')).toContain(
         "return answer(TOO_MANY_REQUESTS_BODY, 429, { 'Retry-After': String(seconds) });"
       );
@@ -419,7 +426,7 @@ describe('account-access flow conformance', () => {
 
     it('is taken for a recovery that names no project from the central bucket, once, after the witness and before the answer, failing closed alike', () => {
       expect(count(CODE, "'access_caller_take_central'")).toBe(1);
-      const body = functionBody('recoverForDeployment');
+      const body = functionBody('answerCentralRecovery');
       const take = centralTake();
       expect(body.indexOf('admitWitness(parsed,')).toBeGreaterThan(-1);
       expect(body.indexOf("'access_caller_take_central'")).toBeGreaterThan(body.indexOf('admitWitness(parsed,'));
@@ -497,24 +504,24 @@ describe('account-access flow conformance', () => {
 
     it('serves a request that names no project only in host mode: decided by the shared mode after the parse and before the project decision, the witness, the caller slot and any work', () => {
       const handler = functionBody('handleRequest');
-      const branch = 'if (isDeploymentRecovery(parsed)) return serveDeploymentRecovery(req, parsed);';
+      const branch = 'if (isCentralRecovery(parsed)) return serveCentralRecovery(req, parsed);';
       expect(count(CODE, branch)).toBe(1);
       expect(handler.indexOf(branch)).toBeGreaterThan(handler.indexOf('parseAccountAccessRequest('));
       expect(handler.indexOf(branch)).toBeLessThan(handler.indexOf('servedProject(parsed.projectId'));
-      expect(count(CODE, 'serveDeploymentRecovery(')).toBe(2);
-      const serve = functionBody('serveDeploymentRecovery');
+      expect(count(CODE, 'serveCentralRecovery(')).toBe(2);
+      const serve = functionBody('serveCentralRecovery');
       expect(count(CODE, 'projectResolution()')).toBe(1);
-      expect(serve).toContain('const mode = projectResolution();');
+      expect(serve).toContain('projectResolution()');
       const hostOnly = "if (mode.mode !== 'host') return answer(BAD_REQUEST_BODY, 400);";
       expect(serve).toContain(hostOnly);
       const unusable = serve.indexOf("if (mode.mode === 'unusable') {");
-      expect(unusable).toBeGreaterThan(serve.indexOf('const mode = projectResolution();'));
+      expect(unusable).toBeGreaterThan(serve.indexOf('projectResolution()'));
       const unusableArm = serve.slice(unusable, serve.indexOf('\n  }\n', unusable));
       expect(unusableArm).toContain('return answer(INTERNAL_ERROR_BODY, 500);');
       expect(unusable).toBeLessThan(serve.indexOf(hostOnly));
-      expect(count(CODE, 'recoverForDeployment(')).toBe(2);
-      expect(serve.indexOf('recoverForDeployment(')).toBeGreaterThan(serve.indexOf(hostOnly));
-      expect(serve).toContain('recoverForDeployment(req, parsed, mode.adminOrigin)');
+      expect(count(CODE, 'answerCentralRecovery(')).toBe(2);
+      expect(serve.indexOf('answerCentralRecovery(')).toBeGreaterThan(serve.indexOf(hostOnly));
+      expect(serve).toContain('answerCentralRecovery(req, parsed, mode.adminOrigin)');
       for (const work of ['admitWitness(', 'access_caller_take', 'EdgeRuntime']) {
         expect(serve, work).not.toContain(work);
       }
@@ -538,7 +545,7 @@ describe('account-access flow conformance', () => {
       expect(functionBody('centralRecoveryDeps')).toMatch(/return \{\s*adminOrigin,/);
       expect(count(CODE, 'centralRecoveryDeps(')).toBe(2);
       expect(functionBody('issueCentralRecoveryInBackground')).toContain('centralRecoveryDeps(adminOrigin)');
-      expect(functionBody('recoverForDeployment')).toContain('issueCentralRecoveryInBackground(request, adminOrigin)');
+      expect(functionBody('answerCentralRecovery')).toContain('issueCentralRecoveryInBackground(request, adminOrigin)');
       for (const builder of ['linkIssueDeps', 'addressConfirmationDeps', 'centralRecoveryDeps']) {
         expect(functionBody(builder), builder).not.toMatch(/SITE_URL|Deno\.env\.get\(\s*'(?!SUPABASE_URL)/);
       }
@@ -597,11 +604,11 @@ describe('account-access flow conformance', () => {
     /** Every module-level `const` with an initialiser, as `[name, the start of its initialiser]`. */
     const moduleConstants = Array.from(CODE.matchAll(/^const (\w+) = (.*)$/gm)).map((match) => [match[1], match[2]]);
 
-    it('keeps no state about a caller at module level: every module constant is a literal, the frozen header set, the logger or a deployment check with its expiring memory', () => {
+    it('keeps no state about a caller at module level: every module constant is a literal, the frozen header set, a logger or a deployment check with its expiring memory', () => {
       expect(moduleConstants.length).toBeGreaterThan(0);
       for (const [name, initialiser] of moduleConstants) {
         expect(initialiser, `the module-level constant ${name}`).toMatch(
-          /^('[^']*';|\d+;|Object\.freeze\(\{|makeLog\('account-access'\);|deploymentLog\('account-access', \(line\) => console\.error\(line\)\);|create(SignUp|Redirect)Check\(\{ access: authServiceAccess \}\);)/
+          /^('[^']*';|\d+;|Object\.freeze\(\{|makeLog\('account-access'\);|bindLog\(log, \{ scope: 'deployment' \}\);|create(SignUp|Redirect)Check\(\{ access: authServiceAccess \}\);)/
         );
       }
     });
@@ -631,10 +638,6 @@ describe('account-access flow conformance', () => {
     /** The one line of a request that names no project in an unusable mode: the variable, which is configuration. */
     const UNUSABLE_LINE = "'the project mode is unusable; nothing served', { variable: mode.variable }";
 
-    /** The arguments of a `mail` line: the project, the kind of mail, its locale and the outcome, and nothing else. */
-    const MAIL_LINE =
-      /^'mail', \{ project: request\.projectId, event: 'mail', mail: (kind|'addressConfirmation'), locale, outcome: '(sent|failed)' \}$/;
-
     it('writes one call line per served request, after the bind, with its operation and the answered status', () => {
       const handler = functionBody('handleRequest');
       const bound = handler.indexOf('const requestLog = bindLog(');
@@ -649,8 +652,8 @@ describe('account-access flow conformance', () => {
     });
 
     it('writes one call line per request served as the deployment, with the scope and no project, after the host check', () => {
-      const serve = functionBody('serveDeploymentRecovery');
-      const responded = serve.indexOf('const response = await recoverForDeployment(req, parsed, mode.adminOrigin);');
+      const serve = functionBody('serveCentralRecovery');
+      const responded = serve.indexOf('const response = await answerCentralRecovery(req, parsed, mode.adminOrigin);');
       const line = serve.indexOf(`deploymentScopeLog(${CALL_LINE});`);
       expect(responded).toBeGreaterThan(
         serve.indexOf("if (mode.mode !== 'host') return answer(BAD_REQUEST_BODY, 400);")
@@ -661,35 +664,37 @@ describe('account-access flow conformance', () => {
     });
 
     it('writes every line of a request that names no project through the scope-bound writer, never through the project-bound or the unbound one', () => {
-      for (const name of ['serveDeploymentRecovery', 'recoverForDeployment', 'issueCentralRecoveryInBackground']) {
+      for (const name of ['serveCentralRecovery', 'answerCentralRecovery', 'issueCentralRecoveryInBackground']) {
         const body = functionBody(name);
         expect(body, name).not.toMatch(/(?<![\w.])(?:log|requestLog)\(/);
         expect(body, name).toMatch(/(?<![\w.])deploymentScopeLog\(/);
       }
       expect(functionBody('centralRecoveryDeps')).toMatch(/\n {4}log: deploymentScopeLog\n {2}\};$/);
-      expect(functionBody('deploymentLog', CENTRAL_RECOVERY_CODE)).toContain("scope: 'deployment'");
-      expect(functionBody('deploymentLog', CENTRAL_RECOVERY_CODE)).not.toContain('project');
+      expect(CODE).toMatch(/^const deploymentScopeLog = bindLog\(log, \{ scope: 'deployment' \}\);$/m);
+      expect(count(CODE, "scope: 'deployment'")).toBe(1);
     });
 
     it('sends the mail of a recovery that names no project with no project’s settings: the deployment’s sender and default contact', () => {
-      const sends = Array.from(CENTRAL_RECOVERY_CODE.matchAll(/deps\.sendMail\(([^;]*)\);/g)).map((match) => match[1]);
-      expect(sends).toEqual(['{ to: address, ...rendered }, EMPTY_MAIL_SETTINGS']);
-      expect(count(CENTRAL_RECOVERY_CODE, "outcome: 'sent'")).toBe(1);
-      expect(count(CENTRAL_RECOVERY_CODE, "outcome: 'failed'")).toBe(1);
+      expect(CENTRAL_RECOVERY_CODE).toContain('settings: async () => EMPTY_MAIL_SETTINGS,');
+      expect(CENTRAL_RECOVERY_CODE).not.toContain('sendMail');
       expect(functionBody('centralRecoveryDeps')).toMatch(/\n {4}sendMail,\n/);
       expect(CENTRAL_RECOVERY_CODE).not.toMatch(/mailSettings|account_access_mail_settings/);
     });
 
-    it('writes one mail line after each send, sent or failed, and hands each send the project settings', () => {
+    it('makes every send through sendLogged, which writes its mail line, and hands each the mail settings', () => {
       for (const [name, code] of [
         ['linkIssue.ts', LINK_ISSUE_CODE],
         ['addressConfirmation.ts', CONFIRMATION_CODE]
       ] as const) {
-        const sends = Array.from(code.matchAll(/deps\.sendMail\(([^;]*)\);/g)).map((match) => match[1]);
-        expect(sends.length, name).toBeGreaterThan(0);
-        for (const args of sends) expect(args, name).toMatch(/, settings\)?$/);
-        expect(count(code, "outcome: 'sent'"), name).toBe(sends.length);
-        expect(count(code, "outcome: 'failed'"), name).toBe(sends.length);
+        const logged = Array.from(
+          code.matchAll(
+            /await sendLogged\((?:core|deps), \{ mail: (?:MAIL_KINDS\[app\]\[mail\]|'addressConfirmation'), locale \}, \(\) =>\s*(?:core|deps)\.sendMail\(([^;]*?)\)\s*\);/g
+          )
+        ).map((match) => match[1]);
+        expect(logged.length, name).toBeGreaterThan(0);
+        for (const args of logged) expect(args, name).toMatch(/, settings$/);
+        expect(count(code, '.sendMail('), name).toBe(logged.length);
+        expect(count(code, 'sendLogged('), name).toBe(logged.length);
       }
     });
 
@@ -712,12 +717,8 @@ describe('account-access flow conformance', () => {
       'link'
     ];
 
-    it('cannot be written around its function name: no console call but in the shared logger and the scope-bound writer, each made once with the function’s name', () => {
-      expect(count(CODE, 'console.')).toBe(1);
-      expect(CODE).toMatch(
-        /^const deploymentScopeLog = deploymentLog\('account-access', \(line\) => console\.error\(line\)\);$/m
-      );
-      expect(count(CODE, 'deploymentLog(')).toBe(1);
+    it('cannot be written around its function name: no console call but in the shared logger, made once with the function’s name', () => {
+      expect(CODE).not.toContain('console.');
       expect(CENTRAL_RECOVERY_CODE).not.toContain('console.');
       expect(CODE).toMatch(/^const log = makeLog\('account-access'\);$/m);
       expect(count(CODE, 'makeLog(')).toBe(1);
@@ -770,10 +771,9 @@ describe('account-access flow conformance', () => {
 
     it('cannot carry a value inside the link issue either', () => {
       expect(LINK_ISSUE_CODE).not.toContain('console.');
-      const calls = Array.from(LINK_ISSUE_CODE.matchAll(/\bsay\(deps, (.*)\);$/gm)).map((match) => match[1]);
+      const calls = Array.from(LINK_ISSUE_CODE.matchAll(/\bsay\(core, (.*)\);$/gm)).map((match) => match[1]);
       expect(calls.length).toBeGreaterThan(0);
       for (const args of calls) {
-        if (MAIL_LINE.test(args)) continue;
         expect(args, `a log call with the arguments ${args}`).toMatch(
           /^'[^'$]*'(, describeFailure\((error|releaseError|witnessError)\))?$/
         );
@@ -781,20 +781,9 @@ describe('account-access flow conformance', () => {
       expectLogsOnlyThroughSharedSay(LINK_ISSUE_CODE);
     });
 
-    it('cannot carry a value inside the recovery that names no project either', () => {
-      const mailLine = /^'mail', \{ event: 'mail', mail: kind, locale, outcome: '(sent|failed)' \}$/;
-      expect(CENTRAL_RECOVERY_CODE).toContain('const kind = MAIL_KIND[mail];');
-      const calls = Array.from(CENTRAL_RECOVERY_CODE.matchAll(/\bsay\(deps, (.*)\);$/gm)).map((match) => match[1]);
-      expect(calls.length).toBeGreaterThan(0);
-      expect(calls.filter((args) => mailLine.test(args))).toHaveLength(2);
-      for (const args of calls) {
-        if (mailLine.test(args)) continue;
-        expect(args, `a log call with the arguments ${args}`).toMatch(
-          /^'[^'$]*'(, describeFailure\((error|releaseError|witnessError)\))?$/
-        );
-      }
+    it('writes no line of its own in the recovery that names no project: the shared link issue writes them all', () => {
+      expect(CENTRAL_RECOVERY_CODE).not.toMatch(/\b(?:say|log)\(/);
       expect(CENTRAL_RECOVERY_CODE).not.toContain('project');
-      expectLogsOnlyThroughSharedSay(CENTRAL_RECOVERY_CODE);
     });
 
     it('cannot carry a value inside the address confirmation either', () => {
@@ -804,7 +793,6 @@ describe('account-access flow conformance', () => {
       );
       expect(calls.length).toBeGreaterThan(0);
       for (const args of calls) {
-        if (MAIL_LINE.test(args)) continue;
         expect(args, `a log call with the arguments ${args}`).toMatch(
           /^'[^'$]*',? ?(describeFailure\((error|releaseError)\),?)?$/
         );

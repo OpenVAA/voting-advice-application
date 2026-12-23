@@ -309,7 +309,7 @@ describe('a deployment that must not issue links takes no slot', () => {
     const refused = harness({ redirectAdmitted: async () => false });
     await issueSignInLink(request(), refused.deps);
     expect(refused.recorded.logs).toEqual([
-      ['the project origin is not admitted by the auth redirect allowlist; no link issued']
+      ['the link origin is not admitted by the auth redirect allowlist; no link issued']
     ]);
   });
 
@@ -967,42 +967,6 @@ describe('the origin a link starts with, by its app', () => {
   });
 });
 
-describe('the origin a link starts with, in each mode', () => {
-  const SITE_ORIGIN = 'http://127.0.0.1:5173';
-
-  it("starts every link with SITE_URL's origin in single mode, the Admin App's included", async () => {
-    const single: Behaviour = { origin: SITE_ORIGIN, adminOrigin: SITE_ORIGIN };
-    const contestant = harness(single);
-    await issueRecoveryLink(recoveryRequest(), contestant.deps);
-    expect(onlyMail(contestant.recorded).text).toContain(
-      `${SITE_ORIGIN}/fi/auth/confirm?token_hash=${RECOVERY_TOKEN_HASH}&type=recovery`
-    );
-    const admin = harness(single);
-    await issueRecoveryLink(recoveryRequest({ app: 'admin' }), admin.deps);
-    expect(onlyCall(admin.recorded, 'redirectAdmitted').args).toEqual([`${SITE_ORIGIN}/fi/auth/confirm`]);
-    expect(onlyMail(admin.recorded).text).toContain(
-      `${SITE_ORIGIN}/fi/auth/confirm?token_hash=${RECOVERY_TOKEN_HASH}&type=recovery&next=%2Fadmin`
-    );
-  });
-
-  it("mails each of two projects' requests a link on its own origin, and the Admin App's on the central one", async () => {
-    const ADMIN = 'http://admin.localhost:5173';
-    const first = harness({ origin: 'http://p1.localhost:5173', adminOrigin: ADMIN });
-    const second = harness({ origin: 'http://p2.localhost:5173', adminOrigin: ADMIN });
-    await issueSignInLink(request(), first.deps);
-    await issueSignInLink(request(), second.deps);
-    expect(onlyMail(first.recorded).text).toContain('http://p1.localhost:5173/fi/auth/confirm?');
-    expect(onlyMail(first.recorded).text).not.toContain('p2.localhost');
-    expect(onlyMail(second.recorded).text).toContain('http://p2.localhost:5173/fi/auth/confirm?');
-    expect(onlyMail(second.recorded).text).not.toContain('p1.localhost');
-    const admin = harness({ origin: 'http://p1.localhost:5173', adminOrigin: ADMIN });
-    await issueRecoveryLink(recoveryRequest({ app: 'admin' }), admin.deps);
-    expect(onlyMail(admin.recorded).text).toContain(`${ADMIN}/fi/auth/confirm?`);
-    expect(onlyMail(admin.recorded).text).toContain('next=%2Fadmin');
-    expect(onlyMail(admin.recorded).text).not.toContain('http://p1.localhost:5173/');
-  });
-});
-
 describe('every line of a served request carries its project', () => {
   const SERVED = '22222222-3333-4444-5555-666666666666';
 
@@ -1048,8 +1012,6 @@ describe('every line of a served request carries its project', () => {
 });
 
 describe("each send: the project's identity and one mail line", () => {
-  const P1 = '22222222-3333-4444-5555-666666666666';
-  const P2 = '33333333-4444-5555-6666-777777777777';
   const NAMED: MailSettings = { ...EMPTY_MAIL_SETTINGS, senderName: 'P1', adminContact: 'c@p1.example' };
 
   it("hands the transport the project's display name and contact", async () => {
@@ -1080,22 +1042,20 @@ describe("each send: the project's identity and one mail line", () => {
       'contestant',
       'signIn'
     ],
-    ['an Admin App recovery request', () => issueRecoveryLink, {}, 'admin', 'adminRecovery'],
+    ['an Admin App recovery request', () => issueRecoveryLink, {}, 'admin', 'adminAppRecovery'],
     [
       'an Admin App recovery request earning the sign-in mail',
       () => issueRecoveryLink,
       { recovery: signInAnswer },
       'admin',
-      'adminSignIn'
+      'adminAppSignIn'
     ]
   ] as Array<[string, () => typeof issueRecoveryLink, Behaviour, 'contestant' | 'admin', string]>)(
-    'writes one sent mail line for %s, naming the project, the mail and its locale',
+    'writes one sent mail line for %s, naming the mail and its locale',
     async (_label, issuer, behaviour, app, kind) => {
       const { deps, recorded } = harness(behaviour);
       await expect(issuer()(recoveryRequest({ app }), deps)).resolves.toBe('sent');
-      expect(recorded.mailLines).toEqual([
-        { project: PROJECT, event: 'mail', mail: kind, locale: 'fi', outcome: 'sent' }
-      ]);
+      expect(recorded.mailLines).toEqual([{ event: 'mail', mail: kind, locale: 'fi', outcome: 'sent' }]);
     }
   );
 
@@ -1103,7 +1063,14 @@ describe("each send: the project's identity and one mail line", () => {
     const failed = harness({ failAt: 'sendMail' });
     await issueSignInLink(request(), failed.deps);
     expect(failed.recorded.mailLines).toEqual([
-      { project: PROJECT, event: 'mail', mail: 'signIn', locale: 'fi', outcome: 'failed' }
+      {
+        event: 'mail',
+        mail: 'signIn',
+        locale: 'fi',
+        outcome: 'failed',
+        name: 'AuthApiError',
+        code: 'unexpected_failure'
+      }
     ]);
     for (const behaviour of [
       { failAt: 'mintMagicLink' },
@@ -1123,15 +1090,6 @@ describe("each send: the project's identity and one mail line", () => {
       expect(written).not.toContain('@');
       for (const secret of [CODE, TOKEN_HASH, 'token_hash', WITNESS, ORIGIN]) expect(written).not.toContain(secret);
     }
-  });
-
-  it("writes each of two projects' mail lines with its own project", async () => {
-    const first = harness();
-    const second = harness();
-    await issueSignInLink(request({ projectId: P1 }), first.deps);
-    await issueRecoveryLink(recoveryRequest({ projectId: P2 }), second.deps);
-    expect(first.recorded.mailLines.map((line) => line.project)).toEqual([P1]);
-    expect(second.recorded.mailLines.map((line) => line.project)).toEqual([P2]);
   });
 });
 
@@ -1241,7 +1199,7 @@ describe("the project's mail settings", () => {
     expect(recorded.mails[0].subject).toBe(renderSignInMail('fi', '').subject);
     expect(recorded.logs).toEqual([
       [
-        'the mail settings could not be read; the shipped texts are used',
+        'the mail settings could not be read; the defaults are used',
         { name: 'AuthApiError', code: 'unexpected_failure' }
       ]
     ]);

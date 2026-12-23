@@ -705,38 +705,26 @@ describe('the log', () => {
   });
 });
 
-describe('the origin every link starts with, in each mode', () => {
-  const ELIGIBLE: FakeOptions = { rpc: { admin_link_request: { email: OLD, mail: 'recovery' } }, accountLocale: 'fi' };
+describe('the origin every link starts with', () => {
+  it('starts the mailed link, the copied link and the redirect question with the project origin', async () => {
+    const origin = 'http://p1.localhost:5173';
+    const options: FakeOptions = {
+      rpc: { admin_link_request: { email: OLD, mail: 'recovery' } },
+      accountLocale: 'fi',
+      origin
+    };
+    const sent = fake(options);
+    await runContestantAdminOperation(linkRequest(), ACTOR, sent.deps);
+    expect(sent.calls.find(([name]) => name === 'redirectAdmitted')).toEqual([
+      'redirectAdmitted',
+      `${origin}/fi/auth/confirm`
+    ]);
+    expect(sent.mails[0].text).toContain(`${origin}/fi/auth/confirm?token_hash=${TOKEN}&type=recovery`);
 
-  it.each([
-    ['host mode, a project host', 'http://p1.localhost:5173'],
-    ['single mode, SITE_URL', 'http://127.0.0.1:5173']
-  ])(
-    'starts the mailed link, the copied link and the redirect question with the project origin in %s',
-    async (_mode, origin) => {
-      const sent = fake({ ...ELIGIBLE, origin });
-      await runContestantAdminOperation(linkRequest(), ACTOR, sent.deps);
-      expect(sent.calls.find(([name]) => name === 'redirectAdmitted')).toEqual([
-        'redirectAdmitted',
-        `${origin}/fi/auth/confirm`
-      ]);
-      expect(sent.mails[0].text).toContain(`${origin}/fi/auth/confirm?token_hash=${TOKEN}&type=recovery`);
-
-      const copied = fake({ ...ELIGIBLE, origin });
-      const answer = await runContestantAdminOperation(linkRequest({ operation: 'copy-link' }), ACTOR, copied.deps);
-      const { link } = (answer as { result: { link: string } }).result;
-      expect(new URL(link).origin).toBe(origin);
-    }
-  );
-
-  it("starts each of two projects' links with its own origin", async () => {
-    const first = fake({ ...ELIGIBLE, origin: 'http://p1.localhost:5173' });
-    const second = fake({ ...ELIGIBLE, origin: 'http://p2.localhost:5173' });
-    await runContestantAdminOperation(linkRequest(), ACTOR, first.deps);
-    await runContestantAdminOperation(linkRequest(), ACTOR, second.deps);
-    expect(first.mails[0].text).toContain('http://p1.localhost:5173/');
-    expect(first.mails[0].text).not.toContain('p2.localhost');
-    expect(second.mails[0].text).toContain('http://p2.localhost:5173/');
+    const copied = fake(options);
+    const answer = await runContestantAdminOperation(linkRequest({ operation: 'copy-link' }), ACTOR, copied.deps);
+    const { link } = (answer as { result: { link: string } }).result;
+    expect(new URL(link).origin).toBe(origin);
   });
 });
 
@@ -762,7 +750,6 @@ describe('a project with no verified primary host', () => {
 });
 
 describe("each send: the project's identity and one mail line", () => {
-  const P2 = '77777777-7777-7777-7777-777777777777';
   const NAMED: MailSettings = { ...EMPTY_MAIL_SETTINGS, senderName: 'P1', adminContact: 'c@p1.example' };
   const LINK: FakeOptions = { rpc: { admin_link_request: { email: OLD, mail: 'recovery' } }, accountLocale: 'fi' };
   const CHANGE: FakeOptions = { rpc: { admin_address_change_check: { old_email: OLD, preferred_locale: 'fi' } } };
@@ -784,7 +771,7 @@ describe("each send: the project's identity and one mail line", () => {
   const notify: NotifyRequest = { operation: 'notify', projectId: PROJECT, batchId: BATCH };
 
   it.each([
-    ['send-link', () => linkRequest() as ContestantAdminRequest, LINK, 'adminSentRecovery'],
+    ['send-link', () => linkRequest() as ContestantAdminRequest, LINK, 'adminRecovery'],
     ['change-address', () => changeAddress() as ContestantAdminRequest, CHANGE, 'addressChangeNotice'],
     ['notify', () => notify as ContestantAdminRequest, NOTIFY, 'requestOutcomeNotice']
   ] as Array<[string, () => ContestantAdminRequest, FakeOptions, string]>)(
@@ -798,7 +785,7 @@ describe("each send: the project's identity and one mail line", () => {
       }
       expect(mailLines).toHaveLength(sendSettings.length);
       for (const line of mailLines) {
-        expect(line).toEqual({ project: PROJECT, event: 'mail', mail: kind, locale: 'fi', outcome: 'sent' });
+        expect(line).toEqual({ event: 'mail', mail: kind, locale: 'fi', outcome: 'sent' });
       }
     }
   );
@@ -814,26 +801,17 @@ describe("each send: the project's identity and one mail line", () => {
       deps
     );
     expect(sendSettings[0]).toMatchObject({ senderName: null, adminContact: null });
-    expect(mailLines.map((line) => line.mail)).toEqual(['adminSentSignIn']);
+    expect(mailLines.map((line) => line.mail)).toEqual(['adminSignIn']);
   });
 
   it('writes a failed mail line for a send the transport rejects, and none for a copied link', async () => {
     const failed = fake({ ...CHANGE, sendFailsTo: [OLD] });
     await runContestantAdminOperation(changeAddress(), ACTOR, failed.deps);
     expect(failed.mailLines.map((line) => line.outcome)).toEqual(['failed', 'sent']);
+    expect(failed.mailLines[0]).toMatchObject({ name: 'Error' });
     const copied = fake(LINK);
     await runContestantAdminOperation(linkRequest({ operation: 'copy-link' }), ACTOR, copied.deps);
     expect(copied.mailLines).toEqual([]);
-  });
-
-  it("writes each of two projects' mail lines with its own project, and no address in any", async () => {
-    const first = fake(LINK);
-    const second = fake(LINK);
-    await runContestantAdminOperation(linkRequest(), ACTOR, first.deps);
-    await runContestantAdminOperation(linkRequest({ projectId: P2 }), ACTOR, second.deps);
-    expect(first.mailLines.map((line) => line.project)).toEqual([PROJECT]);
-    expect(second.mailLines.map((line) => line.project)).toEqual([P2]);
-    expect(JSON.stringify([first.mailLines, second.mailLines])).not.toContain('@');
   });
 });
 

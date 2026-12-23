@@ -7,11 +7,11 @@
  */
 
 import { CONTESTANT_ADMIN_REFUSALS, NOTICE_CLAIM_LIMIT, PAGE_SIZE } from './contract.ts';
-import { describeFailure, say } from '../_shared/failureDetail.ts';
+import { describeFailure, say, sendLogged } from '../_shared/failureDetail.ts';
 import { isPlainObject } from '../_shared/guards.ts';
 import { readLinkEligibility } from '../_shared/linkEligibility.ts';
+import { mailSettingsOrEmpty } from '../_shared/mailSettings.ts';
 import {
-  EMPTY_MAIL_SETTINGS,
   renderAddressChangeNotice,
   renderAdminRecoveryMail,
   renderAdminSignInMail,
@@ -197,24 +197,18 @@ async function changeAddress(
     p_fields: ['email']
   }));
 
-  const settings = await readMailSettings(request.projectId, deps);
+  const settings = await mailSettingsOrEmpty(deps, () => deps.mailSettings(request.projectId));
   const noticeLocale = resolveMailLocale(check.preferred_locale, settings);
   const notice = renderAddressChangeNotice({ locale: noticeLocale, settings });
-  const line = {
-    project: request.projectId,
-    event: 'mail',
-    mail: 'addressChangeNotice',
-    locale: noticeLocale
-  } as const;
   const recipients =
     oldEmail === null || oldEmail.toLowerCase() === request.email ? [request.email] : [oldEmail, request.email];
   let noticeFailed = false;
   for (const to of recipients) {
     try {
-      await deps.sendMail({ to, ...notice }, settings);
-      say(deps, 'mail', { ...line, outcome: 'sent' });
+      await sendLogged(deps, { mail: 'addressChangeNotice', locale: noticeLocale }, () =>
+        deps.sendMail({ to, ...notice }, settings)
+      );
     } catch (error) {
-      say(deps, 'mail', { ...line, outcome: 'failed' });
       noticeFailed = true;
       say(deps, 'an address-change notice could not be mailed; the change stands', describeFailure(error));
     }
@@ -233,7 +227,7 @@ async function link(request: LinkRequest, actorId: string, deps: ContestantAdmin
     say(deps, 'public sign-up is not disabled on this deployment; no link issued');
     return { ...INTERNAL };
   }
-  const settings = await readMailSettings(request.projectId, deps, { branded: request.operation === 'send-link' });
+  const settings = await mailSettingsOrEmpty(deps, () => deps.mailSettings(request.projectId));
   const preferred =
     request.target.kind === 'account' ? await deps.accountLocale(request.target.userId).catch(() => null) : null;
   const locale = resolveMailLocale(preferred, settings);
@@ -273,19 +267,9 @@ async function link(request: LinkRequest, actorId: string, deps: ContestantAdmin
         mail === 'recovery'
           ? renderAdminRecoveryMail(locale, url, settings)
           : renderAdminSignInMail(locale, url, settings);
-      const line = {
-        project: request.projectId,
-        event: 'mail',
-        mail: mail === 'recovery' ? 'adminSentRecovery' : 'adminSentSignIn',
-        locale
-      } as const;
-      try {
-        await deps.sendMail({ to: address, ...rendered }, settings);
-      } catch (error) {
-        say(deps, 'mail', { ...line, outcome: 'failed' });
-        throw error;
-      }
-      say(deps, 'mail', { ...line, outcome: 'sent' });
+      await sendLogged(deps, { mail: mail === 'recovery' ? 'adminRecovery' : 'adminSignIn', locale }, () =>
+        deps.sendMail({ to: address, ...rendered }, settings)
+      );
     }
   } catch (error) {
     say(deps, 'a link could not be issued or mailed; its slot is given back', describeFailure(error));
@@ -326,7 +310,7 @@ async function notify(
   if (contestants.every(({ recipients }) => recipients.length === 0))
     return { ok: true, result: { mailed: 0, failed: 0, more } };
 
-  const settings = await readMailSettings(request.projectId, deps);
+  const settings = await mailSettingsOrEmpty(deps, () => deps.mailSettings(request.projectId));
   let mailed = 0;
   let failed = 0;
   for (const { recipients, notices } of contestants) {
@@ -337,13 +321,12 @@ async function notify(
       sent.add(address);
       const locale = resolveMailLocale(preferredLocale, settings);
       const notice = renderRequestOutcomeNotice({ locale, notices, settings });
-      const line = { project: request.projectId, event: 'mail', mail: 'requestOutcomeNotice', locale } as const;
       try {
-        await deps.sendMail({ to: email, ...notice }, settings);
-        say(deps, 'mail', { ...line, outcome: 'sent' });
+        await sendLogged(deps, { mail: 'requestOutcomeNotice', locale }, () =>
+          deps.sendMail({ to: email, ...notice }, settings)
+        );
         mailed += 1;
       } catch (error) {
-        say(deps, 'mail', { ...line, outcome: 'failed' });
         failed += 1;
         say(deps, 'a request-outcome notice could not be mailed; the resolution stands', describeFailure(error));
       }
@@ -446,20 +429,6 @@ async function recordCompleted(
     }
   }
   return false;
-}
-
-/** The project's mail settings, or the empty settings when they cannot be read: a failed read sends the shipped texts. */
-async function readMailSettings(
-  projectId: string,
-  deps: ContestantAdminDeps,
-  { branded = false }: { branded?: boolean } = {}
-): Promise<MailSettings> {
-  try {
-    return await deps.mailSettings(projectId, { branded });
-  } catch (error) {
-    say(deps, 'the mail settings could not be read; the shipped texts are used', describeFailure(error));
-    return EMPTY_MAIL_SETTINGS;
-  }
 }
 
 /**

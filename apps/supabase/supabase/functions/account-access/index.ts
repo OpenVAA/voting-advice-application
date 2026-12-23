@@ -44,7 +44,7 @@ import {
   isSingleConfirmation
 } from './addressConfirmation.ts';
 import { callerAddress, retryAfterSeconds, takesCallerSlot } from './callerLimit.ts';
-import { deploymentLog, issueCentralRecoveryLink } from './centralRecovery.ts';
+import { issueCentralRecoveryLink } from './centralRecovery.ts';
 import {
   ACCEPTED_BODY,
   addressConfirmationAnswer,
@@ -54,7 +54,7 @@ import {
   CORS_HEADERS,
   INTERNAL_ERROR_BODY,
   INVALID_CREDENTIALS_BODY,
-  isDeploymentRecovery,
+  isCentralRecovery,
   METHOD_NOT_ALLOWED_BODY,
   parseAccountAccessRequest,
   signedInBody,
@@ -83,10 +83,10 @@ import type { CentralRecoveryDeps } from './centralRecovery.ts';
 import type {
   AccountAccessRequest,
   AddressConfirmationOutcome,
+  CentralRecoveryRequest,
   CheckCodeRequest,
   CodeSignInRequest,
   ConfirmAddressRequest,
-  DeploymentRecoveryRequest,
   RequestLinkRequest,
   RequestRecoveryRequest
 } from './contract.ts';
@@ -99,7 +99,7 @@ declare const EdgeRuntime: { waitUntil(promise: Promise<unknown>): void };
 const log = makeLog('account-access');
 
 /** The logger of a recovery served as the deployment: every line carries `scope: "deployment"` and no project. */
-const deploymentScopeLog = deploymentLog('account-access', (line) => console.error(line));
+const deploymentScopeLog = bindLog(log, { scope: 'deployment' });
 
 // A worker serves many requests, so these two outlive a request. Each remembers positive answers only and forgets one after its lifetime: a deployment whose sign-up is reopened stops being served links within a minute.
 const signUpClosed = createSignUpCheck({ access: authServiceAccess });
@@ -120,7 +120,7 @@ async function handleRequest(req: Request): Promise<Response> {
   }
   const parsed = parseAccountAccessRequest(body);
   if (parsed === null) return answer(BAD_REQUEST_BODY, 400);
-  if (isDeploymentRecovery(parsed)) return serveDeploymentRecovery(req, parsed);
+  if (isCentralRecovery(parsed)) return serveCentralRecovery(req, parsed);
   let served: ServedProjectDecision;
   try {
     served = await servedProject(parsed.projectId, secretClient());
@@ -196,25 +196,25 @@ async function serveRequest(
 }
 
 /** A recovery for the Admin App that names no project: served as the deployment in host mode, the bad-request answer in single mode and the internal error in an unusable one, each decided before any work. A served one writes its one `call` line. */
-async function serveDeploymentRecovery(req: Request, parsed: DeploymentRecoveryRequest): Promise<Response> {
+async function serveCentralRecovery(req: Request, parsed: CentralRecoveryRequest): Promise<Response> {
   const mode = projectResolution();
   if (mode.mode === 'unusable') {
     deploymentScopeLog('the project mode is unusable; nothing served', { variable: mode.variable });
     return answer(INTERNAL_ERROR_BODY, 500);
   }
   if (mode.mode !== 'host') return answer(BAD_REQUEST_BODY, 400);
-  const response = await recoverForDeployment(req, parsed, mode.adminOrigin);
+  const response = await answerCentralRecovery(req, parsed, mode.adminOrigin);
   deploymentScopeLog('call', { event: 'call', operation: parsed.operation, status: response.status });
   return response;
 }
 
 /** A recovery served as the deployment: the witness, the central caller slot, and the answer of every recovery request. */
-async function recoverForDeployment(
+async function answerCentralRecovery(
   req: Request,
-  parsed: DeploymentRecoveryRequest,
+  parsed: CentralRecoveryRequest,
   adminOrigin: string
 ): Promise<Response> {
-  let request: DeploymentRecoveryRequest;
+  let request: CentralRecoveryRequest;
   // Reading the secret key throws on a deployment whose key is not configured; that is answered like a failed take.
   try {
     request = admitWitness(parsed, req.headers.get('Authorization'), secretKey);
@@ -270,10 +270,7 @@ async function issueRecoveryInBackground(
 }
 
 /** The whole work of a recovery served as the deployment. The handler does not wait for it, and it never rejects: a deployment whose configuration is incomplete logs that and issues nothing. */
-async function issueCentralRecoveryInBackground(
-  request: DeploymentRecoveryRequest,
-  adminOrigin: string
-): Promise<void> {
+async function issueCentralRecoveryInBackground(request: CentralRecoveryRequest, adminOrigin: string): Promise<void> {
   try {
     await issueCentralRecoveryLink(request, centralRecoveryDeps(adminOrigin));
   } catch (error) {

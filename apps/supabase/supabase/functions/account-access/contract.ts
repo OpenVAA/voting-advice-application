@@ -60,19 +60,12 @@ export interface RequestRecoveryRequest {
  *
  * Only this request may omit the project, and only the function's host mode serves it; in single mode it is the bad-request answer. Every other operation, and a recovery for the Contestant App, names its project.
  */
-export interface DeploymentRecoveryRequest {
-  operation: 'request-recovery';
+export type CentralRecoveryRequest = Omit<RequestRecoveryRequest, 'projectId' | 'app'> & {
   /** What the request is served as: the deployment, not a project. */
   scope: 'deployment';
-  /** The address, trimmed and lower-cased. */
-  email: string;
-  /** The locale as sent. It is resolved against the supported set where the mail is rendered. */
-  locale: string | undefined;
-  /** The id of a completion record the service role opened, lower-cased, or null. Kept only for a request whose bearer is the function's own secret key (see {@link admitWitness}). */
-  witness: string | null;
   /** The Admin App, the one app a request without a project may be made in. */
   app: 'admin';
-}
+};
 
 /** A parsed `code-sign-in` request. */
 export interface CodeSignInRequest {
@@ -99,15 +92,15 @@ export type AccountAccessRequest =
   CheckCodeRequest | RequestLinkRequest | RequestRecoveryRequest | CodeSignInRequest | ConfirmAddressRequest;
 
 /** Any well-formed request: one that names a project, or the Admin App recovery that names none. */
-export type ParsedRequest = AccountAccessRequest | DeploymentRecoveryRequest;
+export type ParsedRequest = AccountAccessRequest | CentralRecoveryRequest;
 
 /**
  * Whether a parsed request is the Admin App recovery that names no project.
  *
  * @param request - Any parsed request
- * @returns True for a {@link DeploymentRecoveryRequest}
+ * @returns True for a {@link CentralRecoveryRequest}
  */
-export function isDeploymentRecovery(request: ParsedRequest): request is DeploymentRecoveryRequest {
+export function isCentralRecovery(request: ParsedRequest): request is CentralRecoveryRequest {
   return 'scope' in request && request.scope === 'deployment';
 }
 
@@ -209,7 +202,7 @@ export function signedInBody(tokens: SessionTokens): { result: 'signed-in' } & S
  *
  * Unknown keys are ignored, and so is a key another operation reads: a recovery request's `code` and a link request's `app` are not looked at. A `witness` that is not a uuid is dropped and the request still parses, because the field changes no answer. An optional field that is present with the wrong type or length makes the whole body malformed.
  *
- * A body without a `project_id` key is a request only when it is a `request-recovery` naming `app: 'admin'`: the {@link DeploymentRecoveryRequest}. A `project_id` that is present is a uuid, whatever the operation.
+ * A body without a `project_id` key is a request only when it is a `request-recovery` naming `app: 'admin'`: the {@link CentralRecoveryRequest}. A `project_id` that is present is a uuid, whatever the operation.
  *
  * @param body - The decoded JSON body, of any shape
  * @returns The parsed request, or null when the body is not an object, names no known operation, carries no uuid as `project_id` (or no `project_id` outside the Admin App recovery), lacks a field its operation requires or exceeds a length bound
@@ -217,7 +210,7 @@ export function signedInBody(tokens: SessionTokens): { result: 'signed-in' } & S
 export function parseAccountAccessRequest(body: unknown): ParsedRequest | null {
   if (!isPlainObject(body)) return null;
   const { operation, project_id: project } = body;
-  if (!Object.hasOwn(body, 'project_id')) return parseDeploymentRecovery(body);
+  if (!Object.hasOwn(body, 'project_id')) return parseCentralRecovery(body);
   if (!isUuid(project)) return null;
   const projectId = project.toLowerCase();
 
@@ -236,19 +229,10 @@ export function parseAccountAccessRequest(body: unknown): ParsedRequest | null {
   }
 
   if (operation === 'request-recovery') {
-    const email = normalizedEmail(body.email);
-    if (email === null) return null;
-    const locale = optional(body.locale, isString);
+    const fields = recoveryFields(body);
     const app = optional(body.app, isLinkApp);
-    if (locale === MALFORMED || app === MALFORMED) return null;
-    return {
-      operation,
-      projectId,
-      email,
-      locale: locale ?? undefined,
-      witness: witnessOf(body.witness),
-      app: app ?? 'contestant'
-    };
+    if (fields === null || app === MALFORMED) return null;
+    return { ...fields, projectId, app: app ?? 'contestant' };
   }
 
   if (operation === 'confirm-address') {
@@ -269,20 +253,20 @@ export function parseAccountAccessRequest(body: unknown): ParsedRequest | null {
 }
 
 /** A body without a `project_id`: the Admin App recovery, or null for anything else. */
-function parseDeploymentRecovery(body: Record<string, unknown>): DeploymentRecoveryRequest | null {
-  if (body.operation !== 'request-recovery' || body.app !== 'admin') return null;
+function parseCentralRecovery(body: Record<string, unknown>): CentralRecoveryRequest | null {
+  if (body.app !== 'admin') return null;
+  const fields = recoveryFields(body);
+  return fields === null ? null : { ...fields, scope: 'deployment', app: 'admin' };
+}
+
+/** What every `request-recovery` carries, whether or not it names a project, or null when the body is not one or a field is malformed. */
+function recoveryFields(body: Record<string, unknown>): Omit<RequestRecoveryRequest, 'projectId' | 'app'> | null {
+  const { operation } = body;
+  if (operation !== 'request-recovery') return null;
   const email = normalizedEmail(body.email);
-  if (email === null) return null;
   const locale = optional(body.locale, isString);
-  if (locale === MALFORMED) return null;
-  return {
-    operation: 'request-recovery',
-    scope: 'deployment',
-    email,
-    locale: locale ?? undefined,
-    witness: witnessOf(body.witness),
-    app: 'admin'
-  };
+  if (email === null || locale === MALFORMED) return null;
+  return { operation, email, locale: locale ?? undefined, witness: witnessOf(body.witness) };
 }
 
 function isCode(value: unknown): value is string {

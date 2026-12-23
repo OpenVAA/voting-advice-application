@@ -1,5 +1,5 @@
 /**
- * The log line of an Edge Function and what it may say: one JSON object per line, holding the function, a fixed message, the project the function serves when it is a uuid, and a few members each of which is a short token. About a failure it says the error's name and code, each only when it is a short token, and, for an unset environment variable, the variable's name, which is configuration rather than anything a user sent.
+ * The log line of an Edge Function and what it may say: one JSON object per line, holding the function, a fixed message, the project the function serves when it is a uuid or the deployment scope of a request that names none, and a few members each of which is a short token. About a failure it says the error's name and code, each only when it is a short token, and, for an unset environment variable, the variable's name, which is configuration rather than anything a user sent.
  *
  * Pure functions with no Deno imports, no URL imports and no reference to the Deno global, so the module can be imported by both the Edge Functions and vitest.
  */
@@ -40,6 +40,8 @@ export function describeFailure(error: unknown): LogDetail {
 export interface LogFields extends LogDetail {
   /** The project the function serves for this request; written only when it is a uuid. */
   project?: string;
+  /** Whom a request that names no project is served as. A line carries this or `project`, never both, once its logger is bound. */
+  scope?: 'deployment';
   /** What the line records: one function call, or one mail. */
   event?: 'call' | 'mail';
   /** The operation the call asked for. */
@@ -80,13 +82,14 @@ export function say(deps: { log: Log }, message: string, fields?: LogFields): vo
  * The one writer of a function's log lines. A caller passes a fixed message and, at most, the members of {@link LogFields}, a failure's from {@link describeFailure}.
  *
  * @param fn - The function's name, written as `fn` on every line
- * @returns A logger that writes one JSON object per line to the console's error stream: `{ fn, msg, ...fields }`, with `project` kept only when it is a uuid, `status` only when it is an integer, every other string member only when it is a short token, and any other member dropped
+ * @returns A logger that writes one JSON object per line to the console's error stream: `{ fn, msg, ...fields }`, with `project` kept only when it is a uuid, `scope` only when it is `deployment`, `status` only when it is an integer, every other string member only when it is a short token, and any other member dropped
  */
 export function makeLog(fn: string): Log {
   return (message, fields) => {
     const line: Record<string, string | number> = { fn, msg: message };
     if (fields !== undefined) {
       if (isUuid(fields.project)) line.project = fields.project;
+      if (fields.scope === 'deployment') line.scope = fields.scope;
       for (const member of TOKEN_MEMBERS) {
         const value = fields[member];
         if (typeof value === 'string' && SAFE_LOG_TOKEN.test(value)) line[member] = value;
@@ -98,12 +101,39 @@ export function makeLog(fn: string): Log {
 }
 
 /**
- * A logger every line of which carries one project. A function binds it right after deciding it serves the request's project and passes it, as `log`, to every deps object of that request, so no line of a served request is written without `project`.
+ * A logger every line of which carries whom the request is served for: one project, or the deployment. A function binds it right after deciding that and passes it, as `log`, to every deps object of the request, so no line of a served request is written without `project` or `scope`.
  *
  * @param log - The function's logger
- * @param bound - The served project
- * @returns A logger that writes through `log` with `project` set to `bound.project`, replacing any `project` the call site passes
+ * @param bound - The served project, or the deployment scope of a request that names no project
+ * @returns A logger that writes through `log` with the bound member, in place of any `project` and `scope` the call site passes
  */
-export function bindLog(log: Log, bound: { project: string }): Log {
-  return (message, fields) => log(message, { ...fields, project: bound.project });
+export function bindLog(log: Log, bound: { project: string } | { scope: 'deployment' }): Log {
+  return (message, fields) => {
+    const line: LogFields = { ...fields };
+    delete line.project;
+    delete line.scope;
+    log(message, { ...line, ...bound });
+  };
+}
+
+/**
+ * Send one mail and write its one `mail` line, sent or failed. A failed line also carries what {@link describeFailure} says of the failure.
+ *
+ * @param deps - Whatever holds the logger, bound to whom the request is served for
+ * @param line - The kind of mail and the locale it was written in
+ * @param send - Hands the mail to the transport
+ * @throws Whatever `send` rejects with, after the failed line is written
+ */
+export async function sendLogged(
+  deps: { log: Log },
+  line: { mail: string; locale: string },
+  send: () => Promise<unknown>
+): Promise<void> {
+  try {
+    await send();
+  } catch (error) {
+    say(deps, 'mail', { event: 'mail', ...line, outcome: 'failed', ...describeFailure(error) });
+    throw error;
+  }
+  say(deps, 'mail', { event: 'mail', ...line, outcome: 'sent' });
 }

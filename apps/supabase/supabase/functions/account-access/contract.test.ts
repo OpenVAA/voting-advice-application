@@ -19,7 +19,7 @@ import {
   CORS_HEADERS,
   INTERNAL_ERROR_BODY,
   INVALID_CREDENTIALS_BODY,
-  isDeploymentRecovery,
+  isCentralRecovery,
   METHOD_NOT_ALLOWED_BODY,
   parseAccountAccessRequest,
   signedInBody,
@@ -623,10 +623,10 @@ describe('admitWitness', () => {
 });
 
 describe('parseAccountAccessRequest: an Admin App recovery that names no project', () => {
-  const DEPLOYMENT_RECOVERY = { operation: 'request-recovery', email: 'Person@Example.ORG ', app: 'admin' };
+  const CENTRAL_RECOVERY = { operation: 'request-recovery', email: 'Person@Example.ORG ', app: 'admin' };
 
-  it('parses to the deployment-scope request, with the address trimmed and lower-cased', () => {
-    expect(parseAccountAccessRequest(DEPLOYMENT_RECOVERY)).toEqual({
+  it('parses to the central recovery request, with the address trimmed and lower-cased', () => {
+    expect(parseAccountAccessRequest(CENTRAL_RECOVERY)).toEqual({
       operation: 'request-recovery',
       scope: 'deployment',
       email: 'person@example.org',
@@ -637,35 +637,35 @@ describe('parseAccountAccessRequest: an Admin App recovery that names no project
   });
 
   it('carries no project, and is told apart by its scope', () => {
-    const parsed = parseAccountAccessRequest(DEPLOYMENT_RECOVERY);
+    const parsed = parseAccountAccessRequest(CENTRAL_RECOVERY);
     expect(parsed).not.toBeNull();
     expect(Object.keys(parsed ?? {}).sort()).toEqual(['app', 'email', 'locale', 'operation', 'scope', 'witness']);
-    expect(isDeploymentRecovery(parsed!)).toBe(true);
-    expect(isDeploymentRecovery(parseAccountAccessRequest({ ...REQUEST_RECOVERY, app: 'admin' })!)).toBe(false);
+    expect(isCentralRecovery(parsed!)).toBe(true);
+    expect(isCentralRecovery(parseAccountAccessRequest({ ...REQUEST_RECOVERY, app: 'admin' })!)).toBe(false);
   });
 
   it('passes the locale on untouched and a witness on in lower case, as a recovery that names a project does', () => {
     expect(
-      parseAccountAccessRequest({ ...DEPLOYMENT_RECOVERY, locale: 'fi', witness: WITNESS.toUpperCase() })
+      parseAccountAccessRequest({ ...CENTRAL_RECOVERY, locale: 'fi', witness: WITNESS.toUpperCase() })
     ).toMatchObject({ scope: 'deployment', locale: 'fi', witness: WITNESS });
-    expect(parseAccountAccessRequest({ ...DEPLOYMENT_RECOVERY, witness: 'not-a-uuid' })).toMatchObject({
+    expect(parseAccountAccessRequest({ ...CENTRAL_RECOVERY, witness: 'not-a-uuid' })).toMatchObject({
       scope: 'deployment',
       witness: null
     });
-    expect(parseAccountAccessRequest({ ...DEPLOYMENT_RECOVERY, locale: null })).toMatchObject({ locale: undefined });
+    expect(parseAccountAccessRequest({ ...CENTRAL_RECOVERY, locale: null })).toMatchObject({ locale: undefined });
   });
 
   it.each([
-    ['the Contestant App', { ...DEPLOYMENT_RECOVERY, app: 'contestant' }],
+    ['the Contestant App', { ...CENTRAL_RECOVERY, app: 'contestant' }],
     ['no app', { operation: 'request-recovery', email: 'person@example.org' }],
-    ['a null app', { ...DEPLOYMENT_RECOVERY, app: null }],
-    ['an app outside the set', { ...DEPLOYMENT_RECOVERY, app: 'Admin' }],
-    ['a null project', { ...DEPLOYMENT_RECOVERY, project_id: null }],
-    ['an empty project', { ...DEPLOYMENT_RECOVERY, project_id: '' }],
-    ['a project that is not a uuid', { ...DEPLOYMENT_RECOVERY, project_id: 'default' }],
+    ['a null app', { ...CENTRAL_RECOVERY, app: null }],
+    ['an app outside the set', { ...CENTRAL_RECOVERY, app: 'Admin' }],
+    ['a null project', { ...CENTRAL_RECOVERY, project_id: null }],
+    ['an empty project', { ...CENTRAL_RECOVERY, project_id: '' }],
+    ['a project that is not a uuid', { ...CENTRAL_RECOVERY, project_id: 'default' }],
     ['no address', { operation: 'request-recovery', app: 'admin' }],
-    ['a malformed address', { ...DEPLOYMENT_RECOVERY, email: 'person.example.org' }],
-    ['a locale that is not a string', { ...DEPLOYMENT_RECOVERY, locale: 5 }]
+    ['a malformed address', { ...CENTRAL_RECOVERY, email: 'person.example.org' }],
+    ['a locale that is not a string', { ...CENTRAL_RECOVERY, locale: 5 }]
   ])('takes a project-less recovery request with %s for a malformed body', (_label, body) => {
     expect(parseAccountAccessRequest(body)).toBeNull();
   });
@@ -680,7 +680,7 @@ describe('parseAccountAccessRequest: an Admin App recovery that names no project
   });
 
   it('keeps the witness of a project-less recovery only for the secret key, as for any other request', () => {
-    const request = parseAccountAccessRequest({ ...DEPLOYMENT_RECOVERY, witness: WITNESS })!;
+    const request = parseAccountAccessRequest({ ...CENTRAL_RECOVERY, witness: WITNESS })!;
     expect(admitWitness(request, 'Bearer sb_secret_key', () => 'sb_secret_key')).toEqual(request);
     expect(admitWitness(request, null, () => 'sb_secret_key')).toEqual({ ...request, witness: null });
   });

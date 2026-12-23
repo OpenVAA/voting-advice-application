@@ -18,6 +18,9 @@ const INDEX = codeOf('./index.ts');
 const DEPS = codeOf('./deps.ts');
 const OPERATIONS = codeOf('./operations.ts');
 
+/** The arguments of the one `call` line: the operation and the answered status, and nothing else. */
+const CALL_LINE = "'call', { event: 'call', operation: request.operation, status: response.status }";
+
 /** The position of the first occurrence of a fragment, failing when it is absent. */
 function at(source: string, fragment: string): number {
   const index = source.indexOf(fragment);
@@ -91,17 +94,20 @@ describe('contestant-admin flow conformance', () => {
   });
 
   it('writes one call line per served request, with its operation and the answered status', () => {
-    const line = "requestLog('call', { event: 'call', operation: request.operation, status: response.status });";
+    const line = `requestLog(${CALL_LINE});`;
     expect(INDEX.split(line).length - 1).toBe(1);
     expect(INDEX.indexOf(line)).toBeGreaterThan(at(INDEX, 'const response = await serveOperation('));
   });
 
-  it('hands every send the project settings and writes one mail line after each, sent or failed', () => {
-    const sends = Array.from(OPERATIONS.matchAll(/deps\.sendMail\(([^;]*)\);/g)).map((match) => match[1]);
-    expect(sends.length).toBe(3);
-    for (const args of sends) expect(args).toMatch(/, settings\)?$/);
-    expect(OPERATIONS.split("outcome: 'sent'").length - 1).toBe(sends.length);
-    expect(OPERATIONS.split("outcome: 'failed'").length - 1).toBe(sends.length);
+  it('hands every send the project settings, and makes each through sendLogged, which writes its mail line', () => {
+    const sends = Array.from(OPERATIONS.matchAll(/deps\.sendMail\(([^;]*?)\)\s*\);/g)).map((match) => match[1]);
+    expect(sends.length).toBeGreaterThan(0);
+    for (const args of sends) expect(args).toMatch(/, settings$/);
+    expect(OPERATIONS.split('deps.sendMail(').length - 1).toBe(sends.length);
+    const logged = OPERATIONS.match(
+      /await sendLogged\(\s*deps,\s*\{ mail: [^{}]*, locale(?:: noticeLocale)? \},\s*\(\) =>\s*deps\.sendMail\(/g
+    );
+    expect(logged).toHaveLength(sends.length);
   });
 
   it('passes the verified caller as the actor, and no body field', () => {
@@ -132,7 +138,7 @@ describe('contestant-admin flow conformance', () => {
     expect(DEPS).toMatch(/^export const log = makeLog\('contestant-admin'\);$/m);
     expect(DEPS).toMatch(/^import \{ makeLog \} from '\.\.\/_shared\/failureDetail\.ts';$/m);
     for (const call of INDEX.matchAll(/\b(?:log|requestLog)\(([^)]*\)?)\)/g)) {
-      if (call[1].startsWith("'call'")) continue;
+      if (call[1] === CALL_LINE) continue;
       expect(call[1]).toMatch(/^'[^'$]*'(, describeFailure\(error\))?$/);
     }
   });

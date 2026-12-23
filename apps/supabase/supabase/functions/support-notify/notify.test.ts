@@ -274,7 +274,12 @@ describe('a claim that sends', () => {
     expect(calls).toHaveLength(1);
     expect(mails).toHaveLength(RECIPIENTS.length);
     for (const line of mails) {
-      expect(line.fields).toMatchObject({ project: PROJECT, mail: 'support-ticket', locale: 'fi', outcome: 'sent' });
+      expect(line.fields).toMatchObject({
+        project: PROJECT,
+        mail: 'supportTicketNotice',
+        locale: 'fi',
+        outcome: 'sent'
+      });
     }
     expect(recorded.lines.every((line) => line.fields?.project === PROJECT)).toBe(true);
     const json = JSON.stringify(recorded.lines);
@@ -290,6 +295,7 @@ describe('a claim that sends', () => {
     expect(recorded.deps.markSent).toHaveBeenCalledTimes(1);
     expect(recorded.deps.release).not.toHaveBeenCalled();
     expect(linesOf(recorded).mails.map((line) => line.fields?.outcome)).toEqual(['failed', 'sent']);
+    expect(linesOf(recorded).mails[0].fields).toMatchObject({ name: 'Error', code: 'EENVELOPE' });
   });
 
   it('releases the claim when every mail fails', async () => {
@@ -333,5 +339,9 @@ describe('a claim that sends', () => {
     });
     expect(await handleNotify(readTicketBody, recorded.deps)).toEqual({ status: 200, body: { status: 'sent' } });
     expect(recorded.deps.send.mock.calls[0][0].locale).toBe('en');
+    expect(recorded.lines[0]).toEqual({
+      message: 'the mail settings could not be read; the defaults are used',
+      fields: { project: PROJECT, name: 'Error' }
+    });
   });
 });

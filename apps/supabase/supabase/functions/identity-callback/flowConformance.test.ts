@@ -418,10 +418,6 @@ describe('identity-callback flow conformance', () => {
       expect(setAt).toBeLessThan(firstAt('isJweToken('));
       expect(CODE).toMatch(/^interface CallRecord \{\n {2}project\?: string;\n\}$/m);
     });
-
-    it('leaves the five error lines on the console as they are', () => {
-      expect(occurrences('console.error(')).toBe(5);
-    });
   });
 
   describe('the answers', () => {

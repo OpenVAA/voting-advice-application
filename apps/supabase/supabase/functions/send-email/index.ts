@@ -245,7 +245,7 @@ async function sendForProject(
     // 6. Send emails via SMTP, as the served project
     // -------------------------------------------------------------------------
     const smtp = smtpEnv();
-    const outcomes = await sendBulk(projectId, renderedEmails, {
+    const outcomes = await sendBulk(renderedEmails, {
       mailSettings: () => fetchMailSettings(supabaseAdmin, projectId),
       smtpFrom: configuredSender(smtp),
       defaultReplyTo: defaultReplyTo(),

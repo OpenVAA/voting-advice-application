@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { requireEnv } from './envConfig.ts';
-import { bindLog, describeFailure, makeLog, say } from './failureDetail.ts';
+import { bindLog, describeFailure, makeLog, say, sendLogged } from './failureDetail.ts';
+import type { LogFields } from './failureDetail.ts';
 
 describe('describeFailure', () => {
   it('keeps a name and a code that are short tokens, and never the message', () => {
@@ -127,6 +128,17 @@ describe('makeLog', () => {
     ]);
   });
 
+  it('writes the deployment scope, and drops any other scope', () => {
+    const lines = captureLines();
+    const log = makeLog('account-access');
+    log('a fixed message', { scope: 'deployment' });
+    log('a fixed message', { scope: 'project' } as unknown as LogFields);
+    expect(lines()).toStrictEqual([
+      { fn: 'account-access', msg: 'a fixed message', scope: 'deployment' },
+      { fn: 'account-access', msg: 'a fixed message' }
+    ]);
+  });
+
   it('drops every string member that is not a short token, and a status that is not an integer', () => {
     const lines = captureLines();
     const log = makeLog('account-access');
@@ -192,6 +204,30 @@ describe('bindLog', () => {
     ]);
   });
 
+  it('writes the deployment scope and no project, whatever project or scope the call site passes', () => {
+    const lines = captureLines();
+    const bound = bindLog(makeLog('account-access'), { scope: 'deployment' });
+    bound('a fixed message');
+    bound('call', { project: P1, event: 'call', operation: 'request-recovery', status: 200 });
+    expect(lines()).toStrictEqual([
+      { fn: 'account-access', msg: 'a fixed message', scope: 'deployment' },
+      {
+        fn: 'account-access',
+        msg: 'call',
+        scope: 'deployment',
+        event: 'call',
+        operation: 'request-recovery',
+        status: 200
+      }
+    ]);
+  });
+
+  it('writes no scope on a line bound to a project', () => {
+    const lines = captureLines();
+    bindLog(makeLog('account-access'), { project: P1 })('a fixed message', { scope: 'deployment' });
+    expect(lines()).toStrictEqual([{ fn: 'account-access', msg: 'a fixed message', project: P1 }]);
+  });
+
   it('keeps two bound loggers apart when their lines interleave', () => {
     const lines = captureLines();
     const log = makeLog('account-access');
@@ -211,5 +247,45 @@ describe('bindLog', () => {
     const lines = captureLines();
     say({ log: bindLog(makeLog('account-access'), { project: P1 }) }, 'a fixed message', { code: 'x' });
     expect(lines()).toStrictEqual([{ fn: 'account-access', msg: 'a fixed message', project: P1, code: 'x' }]);
+  });
+});
+
+describe('sendLogged', () => {
+  const LINE = { mail: 'signIn', locale: 'fi' };
+
+  it('writes one sent line after the send resolved', async () => {
+    const order: Array<unknown> = [];
+    await sendLogged({ log: (...args) => order.push(args) }, LINE, async () => order.push('send'));
+    expect(order).toStrictEqual(['send', ['mail', { event: 'mail', ...LINE, outcome: 'sent' }]]);
+  });
+
+  it('writes one failed line with the name and the code of the failure, and rejects with it', async () => {
+    const lines: Array<unknown> = [];
+    const refusal = Object.assign(new Error('refused someone@example.test'), { code: 'EENVELOPE' });
+    await expect(sendLogged({ log: (...args) => lines.push(args) }, LINE, () => Promise.reject(refusal))).rejects.toBe(
+      refusal
+    );
+    expect(lines).toStrictEqual([
+      ['mail', { event: 'mail', ...LINE, outcome: 'failed', name: 'Error', code: 'EENVELOPE' }]
+    ]);
+  });
+
+  it('writes a send that throws before it answers as failed', async () => {
+    const lines: Array<[string, LogFields | undefined]> = [];
+    await expect(
+      sendLogged({ log: (message, fields) => lines.push([message, fields]) }, LINE, () => {
+        throw new Error('no transport');
+      })
+    ).rejects.toThrow('no transport');
+    expect(lines.map(([, fields]) => fields?.outcome)).toStrictEqual(['failed']);
+  });
+
+  it('is not changed by a logger that throws', async () => {
+    const deps = {
+      log: () => {
+        throw new Error('log down');
+      }
+    };
+    await expect(sendLogged(deps, LINE, async () => undefined)).resolves.toBeUndefined();
   });
 });

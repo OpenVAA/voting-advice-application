@@ -45,6 +45,10 @@ const CODE_ONLY = INDEX_SOURCE.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\
 /** `bulkSend.ts` with its comments removed. */
 const BULK_CODE = BULK_SOURCE.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
 
+/** The arguments of the one `call` line: bulk or dry-run and the answered status, and nothing else. */
+const CALL_LINE =
+  "'call', { event: 'call', operation: dry_run === true ? 'dry-run' : 'bulk', status: response.status }";
+
 const RETIRED_CLAIM_KEYS = ['user_roles', 'user_role_type', 'role_scope_type'] as const;
 
 describe('send-email flow conformance', () => {
@@ -164,8 +168,7 @@ describe('send-email flow conformance', () => {
     expect(CODE_ONLY).toContain('smtpFrom: configuredSender(smtp),');
     expect(CODE_ONLY).toContain('defaultReplyTo: defaultReplyTo(),');
     expect(BULK_CODE).toMatch(/mailIdentity\(\{\s*smtpFrom: deps\.smtpFrom,/);
-    expect(BULK_CODE).toContain('.catch((error) => {');
-    expect(BULK_CODE).toContain('return EMPTY_MAIL_SETTINGS;');
+    expect(BULK_CODE).toContain('mailSettingsOrEmpty(deps, () => deps.mailSettings())');
   });
 
   it('binds its logger to the served project right after the decision, and writes no line after it through the unbound one', () => {
@@ -184,22 +187,15 @@ describe('send-email flow conformance', () => {
   });
 
   it('writes one call line per served request, with bulk or dry-run and the answered status, and logs no value', () => {
-    const line =
-      "requestLog('call', { event: 'call', operation: dry_run === true ? 'dry-run' : 'bulk', status: response.status });";
+    const line = `requestLog(${CALL_LINE});`;
     expect(CODE_ONLY.split(line).length - 1).toBe(1);
     expect(CODE_ONLY.indexOf(line)).toBeGreaterThan(CODE_ONLY.indexOf('const response = await sendForProject('));
     expect(CODE_ONLY).not.toContain('console.');
     expect(BULK_CODE).not.toContain('console.');
     for (const call of CODE_ONLY.matchAll(/(?<![\w.])(?:log|requestLog)\((.*)\);$/gm)) {
-      if (call[0].includes("'call'")) continue;
+      if (call[1] === CALL_LINE) continue;
       expect(call[1]).toMatch(/^'[^'$]*', describeFailure\((error|err)\)$/);
     }
-    expect(BULK_CODE).toMatch(
-      /say\(deps, 'mail', \{ project: projectId, event: 'mail', mail: 'bulk', locale: mail\.locale, outcome: 'sent' \}\)/
-    );
-    expect(BULK_CODE).toMatch(
-      /say\(deps, 'mail', \{ project: projectId, event: 'mail', mail: 'bulk', locale: mail\.locale, outcome: 'failed' \}\)/
-    );
   });
 
   it('asks the gate through the CALLER client, before the service-role client exists', () => {
@@ -226,8 +222,9 @@ describe('send-email flow conformance', () => {
     expect(INDEX_SOURCE).toContain('renderTemplateHtml(template.body, vars)');
     expect(INDEX_SOURCE).toContain("jsonAnswer({ error: 'Invalid from' }, 400)");
     // THE SENDER ACTUALLY USED, POSITIVELY: the envelope sender is the identity composed on the configured sender at the one send site.
-    expect(BULK_CODE).toContain(
-      'await deps.transport.sendMail(composeMessage({ ...mail, to: mail.email }, identity));'
+    // It sits inside `sendLogged`, which writes the mail's one line.
+    expect(BULK_CODE).toMatch(
+      /await sendLogged\(deps, \{ mail: 'bulk', locale: mail\.locale \}, \(\) =>\s*deps\.transport\.sendMail\(composeMessage\(\{ \.\.\.mail, to: mail\.email \}, identity\)\)\s*\);/
     );
     expect(BULK_CODE.split('.sendMail(').length - 1).toBe(1);
     // No `from:` in executable code of either module, so a caller-chosen sender added beside the identity reddens.

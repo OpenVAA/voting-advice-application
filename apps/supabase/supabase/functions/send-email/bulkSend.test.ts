@@ -1,5 +1,5 @@
 /**
- * The bulk send of `send-email`, with fakes for the settings read, the transport and the logger: the identity every message is sent with, the one `mail` line per recipient, and the project on every line.
+ * The bulk send of `send-email`, with fakes for the settings read, the transport and the logger: the identity every message is sent with, the one `mail` line per recipient, and the project a bound logger puts on every line.
  */
 
 import { describe, expect, it } from 'vitest';
@@ -11,7 +11,6 @@ import type { MailSettings } from '../_shared/mailTemplates.ts';
 import type { MailMessage } from '../_shared/mailTransport.ts';
 import type { BulkMail, BulkSendDeps } from './bulkSend.ts';
 
-const P1 = '22222222-3333-4444-5555-666666666666';
 const P2 = '33333333-4444-5555-6666-777777777777';
 const SMTP_FROM = 'OpenVAA <noreply@openvaa.org>';
 const NAMED: MailSettings = { ...EMPTY_MAIL_SETTINGS, senderName: 'Project One', adminContact: 'contact@p1.example' };
@@ -52,7 +51,7 @@ function harness(behaviour: Behaviour = {}) {
 describe('sendBulk: the identity', () => {
   it("sends every message from SMTP_FROM's address under the project's display name, replying to its contact", async () => {
     const { deps, sent } = harness({ settings: async () => NAMED });
-    await sendBulk(P1, MAILS, deps);
+    await sendBulk(MAILS, deps);
     expect(sent).toHaveLength(2);
     for (const message of sent) {
       expect(message.from).toEqual({ name: 'Project One', address: 'noreply@openvaa.org' });
@@ -63,7 +62,7 @@ describe('sendBulk: the identity', () => {
 
   it('hands the transport each rendered message with its own locale as the Content-Language', async () => {
     const { deps, sent } = harness();
-    await sendBulk(P1, MAILS, deps);
+    await sendBulk(MAILS, deps);
     expect(sent).toEqual(
       MAILS.map(({ email, locale, subject, text, html }) => ({
         from: SMTP_FROM,
@@ -78,7 +77,7 @@ describe('sendBulk: the identity', () => {
 
   it('replies to the default contact when the project names none, and sends SMTP_FROM as written without a display name', async () => {
     const { deps, sent } = harness({ defaultReplyTo: 'default@openvaa.org' });
-    await sendBulk(P1, MAILS, deps);
+    await sendBulk(MAILS, deps);
     expect(sent[0].from).toBe(SMTP_FROM);
     expect(sent[0].replyTo).toBe('default@openvaa.org');
   });
@@ -89,12 +88,12 @@ describe('sendBulk: the identity', () => {
         throw Object.assign(new Error('read failed for contact@p1.example'), { code: 'PGRST301' });
       }
     });
-    await sendBulk(P1, MAILS, deps);
+    await sendBulk(MAILS, deps);
     expect(sent[0].from).toBe(SMTP_FROM);
     expect(sent[0]).not.toHaveProperty('replyTo');
     expect(lines[0]).toEqual([
-      'the mail settings could not be read; the configured sender is used',
-      { project: P1, name: 'Error', code: 'PGRST301' }
+      'the mail settings could not be read; the defaults are used',
+      { name: 'Error', code: 'PGRST301' }
     ]);
   });
 });
@@ -102,29 +101,20 @@ describe('sendBulk: the identity', () => {
 describe('sendBulk: the outcomes and the mail lines', () => {
   it('answers each recipient sent or failed, with the failure message', async () => {
     const { deps } = harness({ rejects: ['second@example.org'] });
-    await expect(sendBulk(P1, MAILS, deps)).resolves.toEqual([
+    await expect(sendBulk(MAILS, deps)).resolves.toEqual([
       { outcome: 'sent' },
       { outcome: 'failed', error: 'the transport refused second@example.org' }
     ]);
   });
 
-  it('writes one mail line per recipient with the project, the locale and the outcome, and no address', async () => {
+  it('writes one mail line per recipient with the locale, the outcome and a failure’s name, and no address', async () => {
     const { deps, lines } = harness({ rejects: ['second@example.org'] });
-    await sendBulk(P1, MAILS, deps);
+    await sendBulk(MAILS, deps);
     expect(lines).toEqual([
-      ['mail', { project: P1, event: 'mail', mail: 'bulk', locale: 'fi', outcome: 'sent' }],
-      ['mail', { project: P1, event: 'mail', mail: 'bulk', locale: 'en', outcome: 'failed' }]
+      ['mail', { event: 'mail', mail: 'bulk', locale: 'fi', outcome: 'sent' }],
+      ['mail', { event: 'mail', mail: 'bulk', locale: 'en', outcome: 'failed', name: 'Error' }]
     ]);
     expect(JSON.stringify(lines)).not.toContain('@');
-  });
-
-  it("writes each of two projects' lines with its own project", async () => {
-    const first = harness();
-    const second = harness();
-    await sendBulk(P1, MAILS, first.deps);
-    await sendBulk(P2, MAILS, second.deps);
-    expect(first.lines.map(([, fields]) => fields?.project)).toEqual([P1, P1]);
-    expect(second.lines.map(([, fields]) => fields?.project)).toEqual([P2, P2]);
   });
 
   it('writes every line with the served project through a bound logger, the failure lines included', async () => {
@@ -137,7 +127,7 @@ describe('sendBulk: the outcomes and the mail lines', () => {
         throw new Error('read failed');
       }
     });
-    await sendBulk(P2, MAILS, deps);
+    await sendBulk(MAILS, deps);
     expect(lines).toHaveLength(3);
     for (const [message, fields] of lines) expect(fields?.project, message).toBe(P2);
   });
@@ -149,6 +139,6 @@ describe('sendBulk: the outcomes and the mail lines', () => {
       },
       rejects: ['first@example.org']
     });
-    await expect(sendBulk(P1, MAILS, deps)).resolves.toHaveLength(2);
+    await expect(sendBulk(MAILS, deps)).resolves.toHaveLength(2);
   });
 });

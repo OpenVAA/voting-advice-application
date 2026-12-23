@@ -7,14 +7,10 @@
  */
 
 import { constantTimeEqual } from '../_shared/constantTimeEqual.ts';
-import { bindLog, describeFailure, say } from '../_shared/failureDetail.ts';
+import { bindLog, describeFailure, say, sendLogged } from '../_shared/failureDetail.ts';
 import { bearerToken, isPlainObject, isUuid } from '../_shared/guards.ts';
-import {
-  DEFAULT_APP_NAMES,
-  EMPTY_MAIL_SETTINGS,
-  renderSupportTicketNotice,
-  resolveMailLocale
-} from '../_shared/mailTemplates.ts';
+import { mailSettingsOrEmpty } from '../_shared/mailSettings.ts';
+import { DEFAULT_APP_NAMES, renderSupportTicketNotice, resolveMailLocale } from '../_shared/mailTemplates.ts';
 import type { Log } from '../_shared/failureDetail.ts';
 import type { OutgoingMail } from '../_shared/mailer.ts';
 import type { MailSettings, SupportTicketNoticeTicket } from '../_shared/mailTemplates.ts';
@@ -44,7 +40,7 @@ export interface NotifyAnswer {
 }
 
 /** The name the `mail` lines give the notice. */
-const MAIL_NAME = 'support-ticket';
+const MAIL_NAME = 'supportTicketNotice';
 
 /** The effects one request of the flow uses. */
 export interface NotifyDeps {
@@ -154,13 +150,7 @@ export async function handleNotify(readBody: () => Promise<unknown>, deps: Notif
     return answer(200, 'not-served');
   }
 
-  let settings: MailSettings;
-  try {
-    settings = await deps.mailSettings(claim.projectId);
-  } catch (error) {
-    say({ log }, 'the mail settings could not be read; the shipped texts are sent', describeFailure(error));
-    settings = EMPTY_MAIL_SETTINGS;
-  }
+  const settings = await mailSettingsOrEmpty({ log }, () => deps.mailSettings(claim.projectId));
   const locale = resolveMailLocale(settings.defaultLocale, settings);
   const mail = renderSupportTicketNotice({
     locale,
@@ -175,17 +165,12 @@ export async function handleNotify(readBody: () => Promise<unknown>, deps: Notif
   let accepted = 0;
   for (const recipient of claim.recipients) {
     try {
-      await deps.send({ ...mail, to: recipient }, sender);
+      await sendLogged({ log }, { mail: MAIL_NAME, locale: mail.locale }, () =>
+        deps.send({ ...mail, to: recipient }, sender)
+      );
       accepted += 1;
-      say({ log }, 'mail', { event: 'mail', mail: MAIL_NAME, locale: mail.locale, outcome: 'sent' });
-    } catch (error) {
-      say({ log }, 'mail', {
-        event: 'mail',
-        mail: MAIL_NAME,
-        locale: mail.locale,
-        outcome: 'failed',
-        ...describeFailure(error)
-      });
+    } catch {
+      // Its `mail` line names the failure; the next recipient is still mailed.
     }
   }
 

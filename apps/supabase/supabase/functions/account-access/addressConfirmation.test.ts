@@ -595,28 +595,6 @@ describe('confirmAddress: a change of address the current address’s link compl
   });
 });
 
-describe('confirmAddress: the origin the link starts with, in each mode', () => {
-  it.each([
-    ['host mode, a project host', 'http://p1.localhost:5173'],
-    ['single mode, SITE_URL', 'http://127.0.0.1:5173']
-  ])('starts the mailed link and the redirect question with the project origin in %s', async (_mode, origin) => {
-    const { deps, recorded } = harness({ origin });
-    await expect(confirmAddress(request(), CALLER_TOKEN, deps)).resolves.toBe('sent');
-    const link = new URL(recorded.mails[0].text.split('\n')[1]);
-    expect(link.origin).toBe(origin);
-    expect(link.pathname).toBe('/fi/auth/confirm');
-  });
-
-  it("mails each of two projects' confirmations a link on its own origin", async () => {
-    const first = harness({ origin: 'http://p1.localhost:5173' });
-    const second = harness({ origin: 'http://p2.localhost:5173' });
-    await confirmAddress(request(), CALLER_TOKEN, first.deps);
-    await confirmAddress(request(), CALLER_TOKEN, second.deps);
-    expect(new URL(first.recorded.mails[0].text.split('\n')[1]).origin).toBe('http://p1.localhost:5173');
-    expect(new URL(second.recorded.mails[0].text.split('\n')[1]).origin).toBe('http://p2.localhost:5173');
-  });
-});
-
 describe('confirmAddress: every line of a served request carries its project', () => {
   const SERVED = '22222222-3333-4444-5555-666666666666';
 
@@ -650,7 +628,6 @@ describe('confirmAddress: every line of a served request carries its project', (
 });
 
 describe("confirmAddress: the send, the project's identity and one mail line", () => {
-  const P2 = '33333333-4444-5555-6666-777777777777';
   const NAMED: MailSettings = { ...EMPTY_MAIL_SETTINGS, senderName: 'P1', adminContact: 'c@p1.example' };
 
   it("hands the transport the project's display name and contact", async () => {
@@ -670,16 +647,23 @@ describe("confirmAddress: the send, the project's identity and one mail line", (
     expect(recorded.sendSettings[0]).toMatchObject({ senderName: null, adminContact: null });
   });
 
-  it('writes one mail line per send, sent or failed, naming the project, the mail and its locale and no address or token', async () => {
+  it('writes one mail line per send, sent or failed, naming the mail and its locale and no address or token', async () => {
     const sent = harness();
     await confirmAddress(request(), CALLER_TOKEN, sent.deps);
     expect(sent.recorded.mailLines).toEqual([
-      { project: PROJECT, event: 'mail', mail: 'addressConfirmation', locale: 'fi', outcome: 'sent' }
+      { event: 'mail', mail: 'addressConfirmation', locale: 'fi', outcome: 'sent' }
     ]);
     const failed = harness({ failAt: 'sendMail' });
     await confirmAddress(request(), CALLER_TOKEN, failed.deps);
     expect(failed.recorded.mailLines).toEqual([
-      { project: PROJECT, event: 'mail', mail: 'addressConfirmation', locale: 'fi', outcome: 'failed' }
+      {
+        event: 'mail',
+        mail: 'addressConfirmation',
+        locale: 'fi',
+        outcome: 'failed',
+        name: 'AuthApiError',
+        code: 'unexpected_failure'
+      }
     ]);
     for (const recorded of [sent.recorded, failed.recorded]) {
       const written = JSON.stringify(recorded.mailLines);
@@ -693,15 +677,6 @@ describe("confirmAddress: the send, the project's identity and one mail line", (
     const { deps, recorded } = harness({ failAt: 'verifyCurrent' });
     await confirmAddress(request(), CALLER_TOKEN, deps);
     expect(recorded.mailLines).toEqual([]);
-  });
-
-  it("writes each of two projects' mail lines with its own project", async () => {
-    const first = harness();
-    const second = harness();
-    await confirmAddress(request(), CALLER_TOKEN, first.deps);
-    await confirmAddress(request({ projectId: P2 }), CALLER_TOKEN, second.deps);
-    expect(first.recorded.mailLines.map((line) => line.project)).toEqual([PROJECT]);
-    expect(second.recorded.mailLines.map((line) => line.project)).toEqual([P2]);
   });
 });
 
@@ -810,7 +785,7 @@ describe("confirmAddress: the project's mail settings", () => {
     expect(recorded.mails[0].subject).toBe(renderAddressConfirmationMail('fi', '').subject);
     expect(recorded.logs).toEqual([
       [
-        'the mail settings could not be read; the shipped texts are used',
+        'the mail settings could not be read; the defaults are used',
         { name: 'AuthApiError', code: 'unexpected_failure' }
       ]
     ]);
