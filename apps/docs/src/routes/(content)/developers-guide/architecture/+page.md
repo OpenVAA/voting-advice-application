@@ -46,7 +46,7 @@ In detail:
 The frontend talks to Supabase directly, through `@supabase/supabase-js`. There is no application server between the app and the database API.
 
 - **Reads.** A route calls `createDataProvider` and names where its Supabase client comes from: the request's own cookie-bearing client on the server, a client the caller already holds, or the browser tab's single client. The provider queries the database API with that client, so the caller's session and the database's row-level security decide what it can see. Queries on project-scoped tables are also limited to the request's project.
-- **Writes.** `createDataWriter`, `createAdminWriter` and `createFeedbackWriter` return the writers, built the same way, from the same three client sources.
+- **Writes.** `createDataWriter`, `createAdminWriter`, `createFeedbackWriter` and `createSupportWriter` return the writers, built the same way, from the same three client sources.
 - **Edge Functions.** Steps that need privileges the browser must not have, such as bank-authentication callbacks, sign-in links for invited users and email, run as [Edge Functions](/developers-guide/backend/edge-functions) inside Supabase.
 
 [Data API and adapters](/developers-guide/frontend/data-api-and-adapters) describes the adapters in detail.

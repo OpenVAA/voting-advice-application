@@ -168,9 +168,9 @@ Every path that can sign an invited person in runs the same four steps in the sa
 1. **Session.** The user is signed in: a mailed token is verified when the confirm page's Continue is pressed, a password is accepted, or the tokens of a code sign-in are set on the request's client.
 2. **Claim.** `claimInvitations()` of the Supabase data writer calls `claim_invitations` on the request's own client, as the user just signed in.
 3. **Refresh.** When the claim wrote a grant (`claimed` is not empty), the session is refreshed with `refreshSession()`.
-4. **Gates.** Only then is the access token read for an entry gate, or a landing page chosen.
+4. **Gates.** Only then does an entry gate read the user's grants, or is a landing page chosen.
 
-The order matters because a grant reaches the access token only when a token is issued, and the entry gates read the token. A token issued before the claim does not list the claimed grant, so the login gate would refuse a first-time invitee whose token carried no grant. Row-level security reads the grant table and not the token, so the entity a claimed grant opens is listed and writable at once (see [Which entity a user is](/developers-guide/backend/authentication#which-entity-a-user-is)). Nothing reads or writes entity data between the claim and the refresh.
+The order matters because a first-time invitee holds no grant until the claim writes it, so a login gate asked before the claim would refuse them. The refresh matters because a grant reaches the access token only when a token is issued, and the protected pages read the token as a pre-filter before they ask the database (see [The grants that reach a project](/developers-guide/backend/authentication#the-grants-that-reach-a-project)). Row-level security reads the grant table and not the token, so the entity a claimed grant opens is listed and writable at once (see [Which entity a user is](/developers-guide/backend/authentication#which-entity-a-user-is)). Nothing reads or writes entity data between the claim and the refresh.
 
 | Entry point                                         | Step 1                                       | Steps 2 to 4                                                                                                       |
 | --------------------------------------------------- | -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
@@ -183,7 +183,7 @@ The Contestant App's sign-in action admits `ADMIN_GRANTS` in `host` mode because
 
 `admitSession`, and `claimAndRefresh` for an entry point that lands the user without a grant gate, are in [`#lib/auth/sessionAdmission.ts`](https://github.com/OpenVAA/voting-advice-application/blob/main/apps/frontend/src/lib/auth/sessionAdmission.ts); the callback calls `claimAndRefresh`. [Login and password reset](/developers-guide/contestant-app/login-and-password-reset) describes the login action and where the callback lands each link type.
 
-A claim that fails is logged. In a login the gate then reads the token as the sign-in issued it, so a user who already held a grant is admitted and a user with none is refused. In the callback's `magiclink` arm, where the landing depends on the claim's answer, the session is dropped and the user returns to the login page with the auth error. A refresh that fails after a claim is logged as well: the grant is written, and the token lists it the next time the session is reissued.
+A claim that fails is logged. In a login the gate then decides on the grants the user already holds, so a user who already held a grant that opens the app is admitted and a user with none is refused. In the callback's `magiclink` arm, where the landing depends on the claim's answer, the session is dropped and the user returns to the login page with the auth error. A refresh that fails after a claim is logged as well: the grant is written, and the token lists it the next time the session is reissued.
 
 ### A used code
 
