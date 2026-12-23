@@ -3,19 +3,19 @@ import type { FontFallbackFace, ResolvedTheme } from '@openvaa/app-shared';
 import type { ResolvedFont, ResolvedFontFace } from '#lib/contexts/app/appCustomization.type.ts';
 
 /**
- * The selector of the light palette and `--font-base`. Its specificity (0,2,0) beats the unlayered `:root,[data-theme='light']` rule of `app.css` (0,1,0), which the page head places after the project theme, and the layered daisyUI and Tailwind root rules.
+ * The selector of the light palette and `--font-base`: the root, and any element with `data-theme='light'` of its own, such as a light preview in a dark page. Its specificity (0,2,0) beats the unlayered `:root,[data-theme='light']` rule of `app.css` (0,1,0), which the page head places after the project theme, and the layered daisyUI and Tailwind rules.
  */
-export const LIGHT_ROOT_SELECTOR = ':root:root';
+export const LIGHT_SELECTOR = ":root:root,[data-theme='light'][data-theme='light']";
 
 /**
- * The selector of the dark palette when a page sets `data-theme='dark'`. Its specificity (0,2,0) beats the unlayered `[data-theme='dark']` rule of `app.css` (0,1,0), and the rule comes after the light one, which it ties.
+ * The selector of the dark palette on any element with `data-theme='dark'`, the root or one inside the page. Its specificity (0,2,0) beats the unlayered `[data-theme='dark']` rule of `app.css` (0,1,0), and the rule comes after the light one, which it ties on the root.
  */
-export const DARK_DATA_THEME_SELECTOR = "[data-theme='dark']:root";
+export const DARK_SELECTOR = "[data-theme='dark'][data-theme='dark']";
 
 /**
  * The selector of the dark palette inside `@media (prefers-color-scheme: dark)` when no theme is set. Its specificity (0,3,0) beats the `:root:not([data-theme])` rule of `app.css` (0,2,0) and the light rule.
  */
-export const DARK_ROOT_SELECTOR = ':root:root:not([data-theme])';
+export const PREFERS_DARK_ROOT_SELECTOR = ':root:root:not([data-theme])';
 
 /**
  * Options of {@link projectThemeCss}.
@@ -30,7 +30,7 @@ export type ProjectThemeCssOptions = {
 /**
  * Build the CSS text of a project's theme and font, for an inline `<style>` in the page head.
  *
- * A theme writes the variables of `themeDeclarations` for both schemes, so a light override never applies in dark mode. A font sets `--font-base` in the light root rule, which also holds in dark mode; an uploaded font adds one `@font-face` per face and a local fallback face sized to its metrics.
+ * A theme writes the variables of `themeDeclarations` for both schemes, so a light override never applies in dark mode. The palettes also reach an element with a `data-theme` of its own, which `app.css` would otherwise give the built-in palette. A font sets `--font-base` in the light rule, which also holds in dark mode; an uploaded font adds one `@font-face` per face and a local fallback face sized to its metrics.
  *
  * The text is spliced from the theme's hex values, the schema-restricted family names and the storage URLs built from the schema-restricted asset paths, and from nothing else. As a guard, a `<` anywhere in the text throws, so the text can never close its `<style>` element.
  * @param options - The theme and the font.
@@ -45,11 +45,11 @@ export function projectThemeCss({ theme, font }: ProjectThemeCssOptions): string
       '--font-base',
       fontFamilyStack(font.family, font.style, font.source === 'upload' ? font.fallback.family : undefined)
     ]);
-  let css = rule(LIGHT_ROOT_SELECTOR, light);
+  let css = rule(LIGHT_SELECTOR, light);
   if (theme) {
     const dark = themeDeclarations(theme.dark);
-    css += rule(DARK_DATA_THEME_SELECTOR, dark);
-    css += `@media (prefers-color-scheme: dark){${rule(DARK_ROOT_SELECTOR, dark)}}`;
+    css += rule(DARK_SELECTOR, dark);
+    css += `@media (prefers-color-scheme: dark){${rule(PREFERS_DARK_ROOT_SELECTOR, dark)}}`;
   }
   if (font?.source === 'upload') {
     for (const face of font.faces) css += fontFace(font.family, face);

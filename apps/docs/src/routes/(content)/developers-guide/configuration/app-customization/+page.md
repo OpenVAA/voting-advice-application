@@ -92,7 +92,7 @@ A writer, the branding editor among them, refuses a customization that is invali
 
 The data provider derives the theme, resolves the font's and the images' storage paths to public URLs and computes the fallback face. The root layout puts the result into the page head, so the first server-rendered paint is branded in both colour schemes, with no JavaScript:
 
-- an inline `<style id="project-theme">` that sets the palette's CSS variables for both schemes through the same variable map the build uses (`THEME_VARIABLES`), and `--font-base`; for an uploaded font, one `@font-face` per face, the fallback face and a preload of the regular face;
+- an inline `<style id="project-theme">` that sets the palette's CSS variables for both schemes through the same variable map the build uses (`THEME_VARIABLES`), on the page and on any element with a `data-theme` of its own, and `--font-base`; for an uploaded font, one `@font-face` per face, the fallback face and a preload of the regular face;
 - the `theme-color` meta tags, one per scheme, which follow the colour of the header bar (`header.background` in the app settings);
 - the favicon links, the dark one with `media="(prefers-color-scheme: dark)"`.
 

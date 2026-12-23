@@ -6,6 +6,7 @@
 import { deriveTheme, staticSettings } from '@openvaa/app-shared';
 import { render } from 'svelte/server';
 import { describe, expect, it } from 'vitest';
+import { LIGHT_SELECTOR } from '#lib/utils/color/projectThemeCss.ts';
 import ProjectTheme from './ProjectTheme.svelte';
 import type { ResolvedTheme } from '@openvaa/app-shared';
 import type { ResolvedFont } from '#lib/contexts/app/appCustomization.type.ts';
@@ -51,7 +52,7 @@ describe('ProjectTheme — the server-rendered head', () => {
     const { head } = render(ProjectTheme, { props: { theme: THEME } });
     expect(count(head, /<style id="project-theme">/)).toBe(1);
     expect(head).toContain(THEME.light.primary);
-    expect(head).toContain(':root:root{');
+    expect(head).toContain(`${LIGHT_SELECTOR}{`);
     expect(head).not.toContain('{css}');
   });
 
