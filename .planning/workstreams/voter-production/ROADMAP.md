@@ -530,7 +530,7 @@ Plans:
 - [x] 229-06: adopt the small-port and research-hook tests
 - [x] 229-07: accessibility tests and fixes, large branding upload
 - [x] 229-08: docs, skills, CI limit, early evidence push
-- [ ] 229-09: device-walk checklist for Kalle
+- [x] 229-09: device-walk checklist for Kalle
 - [ ] 229-10: complete gates, visual baselines, projects not run since the merge
 - [ ] 229-11: final evidence, full run, records
 **UI hint**: yes
@@ -553,4 +553,4 @@ Plans:
 | 226. Live Top Results | v2.20 | 8/8 | Complete | 2026-12-20 |
 | 227. Small Ports and Settings | v2.20 | 11/11 | Complete | 2026-12-21 |
 | 228. Analytics and Research Hooks | v2.20 | 13/13 | Complete | 2026-12-21 |
-| 229. Milestone Close | v2.20 | 8/11 | In Progress | - |
+| 229. Milestone Close | v2.20 | 9/11 | In Progress | - |
