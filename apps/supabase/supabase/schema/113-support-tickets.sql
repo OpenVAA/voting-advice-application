@@ -6,7 +6,7 @@
 --
 -- `updated_at` is the row version an admin's bulk action compares, so it moves only when an admin-facing column changes (`status`, `category`, `message`, `resolution_note`, `resolved_at`, `resolved_by`): the notification bookkeeping (`notify_claimed_at`, `notify_state`), written after filing by the notification functions, leaves it as it was, and an admin's listed version is not made stale by it.
 --
--- Retention: the personal fields (`message`, `reply_email`, `user_agent`, `context`, `reporter_user_id` and the entity pair) of a resolved or spam ticket are erased 180 days after its resolution and `purged_at` is set; an open ticket is kept. The tickets of a project go with the project.
+-- Retention: the personal fields (`message`, `reply_email`, `user_agent`, `context`, `reporter_user_id`, the entity pair and `resolution_note`, which is free text about the reporter) of a resolved or spam ticket are erased 180 days after its resolution and `purged_at` is set; a note added to a purged ticket is erased by the next purge; an open ticket is kept. The tickets of a project go with the project.
 --
 -- Row-level security is on with no policy, and every API role's privileges are revoked: rows are written only by the owner's functions, and the service role, which bypasses row-level security, reads the table and does not write it. A cascade from public.projects or auth.users runs with the owner's rights.
 --
@@ -100,10 +100,13 @@ CREATE INDEX idx_support_tickets_reporter ON public.support_tickets (reporter_us
 
 CREATE INDEX idx_support_tickets_resolved_by ON public.support_tickets (resolved_by);
 
--- The tickets the retention purge may erase.
+-- The tickets the retention purge may erase: a closed one not yet purged, or a purged one that was given a note since.
 CREATE INDEX idx_support_tickets_purge ON public.support_tickets (resolved_at)
 WHERE
-  purged_at IS NULL
+  (
+    purged_at IS NULL
+    OR resolution_note IS NOT NULL
+  )
   AND status <> 'open';
 
 ALTER TABLE public.support_tickets ENABLE ROW LEVEL SECURITY;

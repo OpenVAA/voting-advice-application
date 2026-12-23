@@ -18,6 +18,7 @@
 -- - public.admin_pending_tasks() and public.admin_pending_tasks_across() read their page from private.pending_tasks_page(), with the same replies.
 -- - public.support_tickets: the column `notified_at` is `notify_claimed_at`, in the queue's rows too, and the trigger that moves `updated_at` is `set_updated_at`.
 -- - public.file_support_ticket() takes its reference from private.generate_invitation_code() and waits, on an advisory lock, for an earlier filing of the same client token.
+-- - private.purge_support_tickets() erases the resolution note too, also a note added to a ticket already purged, and the index idx_support_tickets_purge covers such a ticket.
 -- - public.admin_resolve_support_tickets() keeps the resolution time and resolver of a ticket already closed, answers `not-found` where it answered `missing`, and records `support.update` where it recorded `support.resolve`; the stored audit rows are renamed with it.
 -- - public.delete_storage_object() and private.support_notify_enqueue() build their request through private.platform_request(); private.project_contact_recipients(), public.end_admin_contact_opt_in() and public.admin_support_tickets() ask private.is_direct_project_admin(); public.project_admin_contact() and public.file_support_ticket() ask private.is_mail_address(); public.file_support_ticket(), public.admin_support_tickets() and public.admin_support_tickets_across() read private.support_ticket_categories(); each with the answers it had.
 -- - public.resolve_email_variables() picks the recipient's entity among those of the project asked for, and answers the organization, constituency and election names by locale, in the locales the project offers, where it answered one text chosen with a fallback; a key is present whenever the recipient has the row it names. Its signature and grants stay.
@@ -1161,6 +1162,16 @@ ADD CONSTRAINT support_tickets_notify_check CHECK (
 ALTER TRIGGER update_support_tickets_updated_at ON public.support_tickets
 RENAME TO set_updated_at;
 
+DROP INDEX public.idx_support_tickets_purge;
+
+CREATE INDEX idx_support_tickets_purge ON public.support_tickets (resolved_at)
+WHERE
+  (
+    purged_at IS NULL
+    OR resolution_note IS NOT NULL
+  )
+  AND status <> 'open';
+
 CREATE OR REPLACE FUNCTION private.platform_request (OUT base_url text, OUT headers jsonb) LANGUAGE plpgsql STABLE
 SET
   search_path = '' AS $$
@@ -1310,6 +1321,30 @@ FROM
   anon,
   authenticated,
   service_role;
+
+CREATE OR REPLACE FUNCTION private.purge_support_tickets () RETURNS integer LANGUAGE plpgsql VOLATILE SECURITY DEFINER
+SET
+  search_path = '' AS $$
+DECLARE
+  v_count integer;
+BEGIN
+  UPDATE public.support_tickets t
+  SET message = NULL,
+      reply_email = NULL,
+      user_agent = NULL,
+      reporter_user_id = NULL,
+      entity_type = NULL,
+      entity_id = NULL,
+      context = '{}'::jsonb,
+      resolution_note = NULL,
+      purged_at = COALESCE(t.purged_at, now())
+  WHERE t.status IN ('resolved', 'spam')
+    AND t.resolved_at < now() - interval '180 days'
+    AND (t.purged_at IS NULL OR t.resolution_note IS NOT NULL);
+  GET DIAGNOSTICS v_count = ROW_COUNT;
+  RETURN v_count;
+END;
+$$;
 
 CREATE OR REPLACE FUNCTION public.file_support_ticket (
   p_project_id uuid,

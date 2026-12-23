@@ -12,7 +12,7 @@
 --
 -- Section 6 asserts public.admin_delete_support_tickets: a project's own tickets only, one `support.delete` audit row per ticket, 42501 without `feedback.manage`.
 --
--- Section 7 asserts the retention purge: public.purge_support_tickets, for the service role alone, erases the personal fields of the tickets resolved or marked as spam more than 180 days ago, the reporter's account and the entity among them, and keeps an open ticket and a younger resolution; the queue shows a purged ticket as purged.
+-- Section 7 asserts the retention purge: public.purge_support_tickets, for the service role alone, erases the personal fields of the tickets resolved or marked as spam more than 180 days ago, the reporter's account, the entity and the resolution note among them, and keeps an open ticket and a younger resolution; a note added to a purged ticket is erased by the next purge, and the first purge time stays; the queue shows a purged ticket as purged.
 --
 -- Section 8 asserts the notification claim, public.support_ticket_claim_notification, with its sent mark and its release: for a project with two opted-in admins, one admin not opted in, one whose grant was revoked and an explicit contact equal to an opted-in address in another case, the claim answers `send` with exactly the two opted-in addresses and marks the ticket `sending`; a second claim answers `done`; the sent mark makes it `sent`; the release returns it to unnotified with `failed`; a ticket left `sending` for more than ten minutes is claimed again; none of these moves the version an admin listed; a project with a contact alone lists the contact, one with no recipient answers `no-recipient` and the ticket waits; every answer for a known ticket names its project and an unknown ticket answers `done` alone; the eleventh claim of an hour is `deferred`, and the next window's notice counts it as waiting; the three functions are the service role's alone; and nothing anon or a signed-in reporter can ask about the project holds an opted-in admin's address.
 --
@@ -35,7 +35,7 @@ SET
 DROP TABLE IF EXISTS __tcache__;
 
 SELECT
-  plan (96);
+  plan (98);
 
 SELECT
   create_test_data ();
@@ -1097,6 +1097,7 @@ INSERT INTO
     user_agent,
     context,
     resolved_at,
+    resolution_note,
     reply_verified,
     reporter_user_id,
     entity_type,
@@ -1116,6 +1117,7 @@ VALUES
     'UA',
     '{"app": "voter"}',
     now() - interval '181 days',
+    'Answered purge_one@test.com',
     true,
     pg_temp.uid ('nobody'),
     'candidate',
@@ -1134,6 +1136,7 @@ VALUES
     'UA',
     '{"app": "voter"}',
     now() - interval '200 days',
+    'Spam from a known sender',
     false,
     NULL,
     NULL,
@@ -1152,6 +1155,7 @@ VALUES
     'UA',
     '{"app": "voter"}',
     now() - interval '179 days',
+    'Kept note',
     true,
     pg_temp.uid ('nobody'),
     'candidate',
@@ -1170,6 +1174,7 @@ VALUES
     'UA',
     '{"app": "voter"}',
     NULL,
+    'Reopened',
     false,
     NULL,
     NULL,
@@ -1203,6 +1208,8 @@ SELECT
             t.user_agent,
             'context',
             t.context,
+            'resolution_note',
+            t.resolution_note,
             'purged',
             t.purged_at IS NOT NULL
           )
@@ -1224,6 +1231,8 @@ SELECT
         NULL,
         'context',
         '{}'::jsonb,
+        'resolution_note',
+        NULL,
         'purged',
         true
       ),
@@ -1236,11 +1245,13 @@ SELECT
         NULL,
         'context',
         '{}'::jsonb,
+        'resolution_note',
+        NULL,
         'purged',
         true
       )
     ),
-    'SUPPORT-QUEUE: a purged ticket has no message, reply address, user agent or context, and its purge time'
+    'SUPPORT-QUEUE: a purged ticket has no message, reply address, user agent, context or resolution note, and its purge time'
   );
 
 SELECT
@@ -1248,7 +1259,7 @@ SELECT
     (
       SELECT
         string_agg(
-          t.message,
+          t.message || ' / ' || t.resolution_note,
           ','
           ORDER BY
             t.id
@@ -1259,8 +1270,8 @@ SELECT
         t.id IN (pg_temp.tid (13), pg_temp.tid (14))
         AND t.purged_at IS NULL
     ),
-    'Keep me,Keep me open',
-    'SUPPORT-QUEUE: a ticket resolved 179 days ago and an open ticket created 400 days ago are kept'
+    'Keep me / Kept note,Keep me open / Reopened',
+    'SUPPORT-QUEUE: a ticket resolved 179 days ago and an open ticket created 400 days ago are kept, their notes with them'
   );
 
 SELECT
@@ -1358,6 +1369,61 @@ SELECT
     '42501',
     NULL,
     'SUPPORT-QUEUE: anon cannot run the purge'
+  );
+
+-- A note given to a purged ticket. The first purge is moved ten days back, so a purge time written again would show.
+SELECT
+  reset_role ();
+
+UPDATE public.support_tickets
+SET
+  purged_at = now() - interval '10 days'
+WHERE
+  id = pg_temp.tid (11);
+
+SELECT
+  set_test_user ('authenticated', test_user_id ('admin_a'));
+
+SELECT
+  public.admin_resolve_support_tickets (
+    test_id ('project_a'),
+    jsonb_build_array(pg_temp.item (pg_temp.tid (11))),
+    'resolved',
+    'A note after the purge'
+  );
+
+SELECT
+  reset_role ();
+
+SELECT
+  is (
+    public.purge_support_tickets (),
+    1,
+    'SUPPORT-QUEUE: a purge erases a purged ticket that was given a note since, and no other'
+  );
+
+SELECT
+  is (
+    (
+      SELECT
+        jsonb_build_object(
+          'resolution_note',
+          t.resolution_note,
+          'purged_at',
+          t.purged_at
+        )
+      FROM
+        public.support_tickets t
+      WHERE
+        t.id = pg_temp.tid (11)
+    ),
+    jsonb_build_object(
+      'resolution_note',
+      NULL,
+      'purged_at',
+      now() - interval '10 days'
+    ),
+    'SUPPORT-QUEUE: the note added to a purged ticket is erased, and the ticket keeps its first purge time'
   );
 
 -- =====================================================================

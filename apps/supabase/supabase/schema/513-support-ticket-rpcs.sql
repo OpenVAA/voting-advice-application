@@ -45,7 +45,7 @@ FROM
 --------------------------------------------------------------------------------
 -- private.purge_support_tickets: erase the personal fields of the tickets past their retention
 --
--- Erases `message`, `reply_email`, `user_agent`, the reporter's account (`reporter_user_id`) and the entity pair, empties `context` and sets `purged_at` on every resolved or spam ticket resolved more than 180 days ago and not yet purged, and answers how many it erased. An open ticket is never purged. Erasing the message moves the row version, as an admin's listed content has changed.
+-- Erases `message`, `reply_email`, `user_agent`, the reporter's account (`reporter_user_id`), the entity pair and `resolution_note`, empties `context` and sets `purged_at` on every resolved or spam ticket resolved more than 180 days ago and not yet purged, and answers how many it erased. A purged ticket that was given a note since is erased again and keeps its first `purged_at`. An open ticket is never purged. Erasing the message or the note moves the row version, as an admin's listed content has changed.
 --
 -- public.file_support_ticket calls it before each insert, and public.purge_support_tickets for the service role; both are owner-owned definer functions, so no API role holds EXECUTE.
 --------------------------------------------------------------------------------
@@ -63,10 +63,11 @@ BEGIN
       entity_type = NULL,
       entity_id = NULL,
       context = '{}'::jsonb,
-      purged_at = now()
+      resolution_note = NULL,
+      purged_at = COALESCE(t.purged_at, now())
   WHERE t.status IN ('resolved', 'spam')
     AND t.resolved_at < now() - interval '180 days'
-    AND t.purged_at IS NULL;
+    AND (t.purged_at IS NULL OR t.resolution_note IS NOT NULL);
   GET DIAGNOSTICS v_count = ROW_COUNT;
   RETURN v_count;
 END;
