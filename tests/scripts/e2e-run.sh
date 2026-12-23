@@ -1157,21 +1157,8 @@ restore_wanted() {
   fi
 }
 
-# Runs the root script <$1> with its output, stack keys withheld, in <$2>, and answers its status. It runs in a process group of its own: a terminal sends Ctrl-C to its foreground group, and Node takes the interrupts this shell ignores as deadly again.
-run_stack_script() {
-  local pid monitor=+m
-  case $- in *m*) monitor=-m ;; esac
-  set -m
-  (
-    yarn "$1" 2>&1 | node "$SCRIPT_DIR/withhold-stack-keys.mjs" > "$2"
-    exit "${PIPESTATUS[0]}"
-  ) < /dev/null &
-  pid=$!
-  set "$monitor"
-  wait "$pid"
-}
-
 # Restores the checkout's stack after the function server: `yarn db:stop` then `yarn db:start`, because stopping the function server removes the edge-runtime container and `yarn db:start` alone does not bring it back. Writes every check into restore.txt; true only when every check held.
+# The two commands run in process groups of their own, which job control gives them: a terminal sends Ctrl-C to its foreground group, and Node takes the interrupts this shell ignores as deadly again.
 restore_stack() {
   local ok=true s started_s stop_s fn code tries names p
   {
@@ -1180,15 +1167,25 @@ restore_stack() {
       echo "cd to the repository root: FAILED"
       ok=false
     fi
+    set -m
     started_s=$(date +%s)
-    run_stack_script db:stop "$RUN_DIR/restore-db-stop.log"
+    (
+      yarn db:stop 2>&1 | node "$SCRIPT_DIR/withhold-stack-keys.mjs" > "$RUN_DIR/restore-db-stop.log"
+      exit "${PIPESTATUS[0]}"
+    ) < /dev/null &
+    wait "$!"
     s=$?
     stop_s=$(($(date +%s) - started_s))
     echo "yarn db:stop: exit $s after ${stop_s} s"
     [ "$s" -eq 0 ] || ok=false
     started_s=$(date +%s)
-    run_stack_script db:start "$RUN_DIR/restore-db-start.log"
+    (
+      yarn db:start 2>&1 | node "$SCRIPT_DIR/withhold-stack-keys.mjs" > "$RUN_DIR/restore-db-start.log"
+      exit "${PIPESTATUS[0]}"
+    ) < /dev/null &
+    wait "$!"
     s=$?
+    set +m
     echo "yarn db:start: exit $s after $(($(date +%s) - started_s)) s"
     [ "$s" -eq 0 ] || ok=false
     running_names="$(docker ps --format '{{.Names}}' 2> /dev/null || true)"
