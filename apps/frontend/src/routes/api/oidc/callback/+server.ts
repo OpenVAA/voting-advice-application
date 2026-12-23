@@ -6,10 +6,10 @@
  * 1. An error the provider reports is mapped to a code first — its cancel to `cancelled`, every other value to `provider_error` — so no value the provider chose reaches an address. The flow cookies are cleared.
  * 2. A callback with no code is `missing_code`, and the flow cookies are cleared.
  * 3. The browser-bound proof is demanded: a `state` equal to the `oidc_state` cookie. A callback without it is `invalid_state`, before any token request, and the flow cookies are cleared.
- * 4. The state's signed claims are demanded: it must verify under `IDENTITY_CALLBACK_SERVER_SECRET`, unexpired, and name this request's origin and project. Anything else is `invalid_state`, before any token request, and the flow cookies are cleared. An unset secret, or a project-resolution configuration that cannot be used, is `configuration_error` and nothing is exchanged.
+ * 4. The state's signed claims are demanded: it must verify under `IDENTITY_CALLBACK_SERVER_SECRET`, unexpired, and name this request's origin and project. Anything else is `invalid_state`, before any token request, and the flow cookies are cleared. An unset secret is `configuration_error`: nothing is exchanged, and the flow cookies are cleared.
  * 5. The code is exchanged for an id_token with `oidcRedirectUri`, the redirect the authorize step named: this callback's own address in `single` mode, the central host's callback in `host` mode. The token's claims are verified. A rejected token is `invalid_token`; any other failure of the exchange is `token_exchange_failed`.
  * 6. For a registration, the entity type the flow was started for is checked against the registration matrix again, over the application settings read anonymously as the authorize endpoint reads them, by the function that endpoint decides by (`identityProviderEntityType`): a named type must be served and allow the provider's mode, an absent one is taken only when exactly one served type allows it, and while answers are locked every type is refused. A refusal is `mode_not_allowed`; a failed settings read is `registration_failed`. A flow the authorize endpoint started as a sign-in, which its intent cookie records, skips this step: it creates nothing, so neither the registration modes nor the answers lock refuse it.
- * 7. The `identity-callback` Edge Function is invoked with the id_token, the project and the type, or for a sign-in with the intent `sign_in` and no type, and with this server's secret in the credential header: the function answers this server alone. For a registration it decides again, finds or creates the account and its entity, and answers one closed `result` with a sign-in token; for a sign-in it signs in the account the identity already has, or answers `no_account`, which is reported as `no_account`. A failed answer is mapped to a code by `oidcErrorFromFunction`; a malformed project, and an unset secret, are `configuration_error`, and nothing is invoked.
+ * 7. The `identity-callback` Edge Function is invoked with the id_token, the project and the type, or for a sign-in with the intent `sign_in` and no type, and with this server's secret in the credential header: the function answers this server alone. For a registration it decides again, finds or creates the account and its entity, and answers one closed `result` with a sign-in token; for a sign-in it signs in the account the identity already has, or answers `no_account`, which is reported as `no_account`. A failed answer is mapped to a code by `oidcErrorFromFunction`; a malformed project is `configuration_error`, and nothing is invoked.
  * 8. The session is established on this request's own client by verifying the function's token. A failure is `registration_failed`. Once it is set, and not before, every count of the logout modal the request carries is withdrawn in this response, so that no count a closed tab left can end the session just signed in. Every earlier failure leaves the count in place, because it signs nobody in.
  * 9. For a registration, the arrival marker is set as an httpOnly cookie, `created` when the function made the account's entity and `existing` when it found one; a sign-in sets none. The browser is sent to the Contestant App's root, where the protected layout shows what the account still lacks.
  *
@@ -42,9 +42,6 @@ import type { IdentityCallbackIntent } from '#lib/server/auth/identityCallback.t
 /** The value of the intent cookie that marks a flow started to sign in. */
 const SIGN_IN_INTENT = 'sign_in';
 
-/** The operator's cause for an unset server secret, logged with `configuration_error`. */
-const SECRET_UNSET_CAUSE = 'IDENTITY_CALLBACK_SERVER_SECRET unset on the frontend server';
-
 export async function GET(event: RequestEvent): Promise<never> {
   const { url, cookies, request, fetch, locals } = event;
   const { projectId } = locals;
@@ -61,46 +58,34 @@ export async function GET(event: RequestEvent): Promise<never> {
   const locale = flowLocale(cookies.get(COOKIE.oidcLocale), locals.currentLocale);
   cookies.delete(COOKIE.oidcLocale, { path: '/' });
 
-  if (errorParam) {
+  /**
+   * Refuse the callback before its code is exchanged: clear the flow cookies, log the operator's cause when one is given, and send the browser to the error screen.
+   */
+  function refuseFlow(code: OidcError, cause?: string): never {
     clearFlowCookies(cookies);
-    throw redirect(303, errorScreen(oidcErrorFromProvider(errorParam), locale));
+    if (cause) log.error(`[oidc/callback] Callback refused: ${code} (${cause})`);
+    redirect(303, errorScreen(code, locale));
   }
 
-  if (!code) {
-    clearFlowCookies(cookies);
-    throw redirect(303, errorScreen(OIDC_ERROR.missingCode, locale));
-  }
+  if (errorParam) refuseFlow(oidcErrorFromProvider(errorParam));
+  if (!code) refuseFlow(OIDC_ERROR.missingCode);
 
   try {
     // The cookie binds this callback to the browser that started the flow. A missing proof has no legitimate case: the authorize step always leaves the state cookie behind in this browser, so its absence means the code was started elsewhere -- the login-CSRF shape, where an attacker hands their own code to a victim -- or the flow cookie expired. Either way the code is not redeemed.
     const storedState = cookies.get(COOKIE.oidcState);
-    if (!storedState || !returnedState || returnedState !== storedState) {
-      clearFlowCookies(cookies);
-      throw redirect(303, errorScreen(OIDC_ERROR.invalidState, locale));
-    }
+    if (!storedState || !returnedState || returnedState !== storedState) refuseFlow(OIDC_ERROR.invalidState);
     cookies.delete(COOKIE.oidcState, { path: '/' });
 
     // The signed claims bind the flow to the tenant host and the project it started on, so a state one tenant issued cannot be redeemed on another.
     const serverSecret = constants.IDENTITY_CALLBACK_SERVER_SECRET;
-    if (serverSecret.trim() === '') {
-      clearFlowCookies(cookies);
-      log.error(
-        `[oidc/callback] Registration through identity-callback failed: ${OIDC_ERROR.configurationError} (${SECRET_UNSET_CAUSE})`
-      );
-      throw redirect(303, errorScreen(OIDC_ERROR.configurationError, locale));
-    }
+    if (serverSecret.trim() === '')
+      refuseFlow(OIDC_ERROR.configurationError, 'IDENTITY_CALLBACK_SERVER_SECRET unset on the frontend server');
     const verified = await verifyOidcState(serverSecret, returnedState);
-    if (!verified.ok || verified.claims.origin !== url.origin || verified.claims.projectId !== projectId) {
-      clearFlowCookies(cookies);
-      throw redirect(303, errorScreen(OIDC_ERROR.invalidState, locale));
-    }
+    if (!verified.ok || verified.claims.origin !== url.origin || verified.claims.projectId !== projectId)
+      refuseFlow(OIDC_ERROR.invalidState);
 
     const resolution = projectResolution();
-    if (resolution.mode === 'unusable') {
-      clearFlowCookies(cookies);
-      log.error(`[oidc/callback] Callback refused: ${OIDC_ERROR.configurationError} (project resolution unusable)`);
-      throw redirect(303, errorScreen(OIDC_ERROR.configurationError, locale));
-    }
+    if (resolution.mode === 'unusable') throw new Error(resolution.message);
     const redirectUri = oidcRedirectUri({ resolution, url });
 
     const provider = getActiveProvider();
@@ -126,6 +111,7 @@ export async function GET(event: RequestEvent): Promise<never> {
     throw redirect(
       303,
       await signInThroughIdentityCallback({
+        serverSecret,
         idToken,
         signIn,
         requestedType,
@@ -184,6 +170,7 @@ function errorScreen(error: OidcError, locale: string | undefined): string {
  * @returns The address the browser is sent to: the Contestant App's root on success, the error screen otherwise.
  */
 async function signInThroughIdentityCallback({
+  serverSecret,
   idToken,
   signIn,
   requestedType,
@@ -195,6 +182,7 @@ async function signInThroughIdentityCallback({
   projectId,
   locale
 }: {
+  serverSecret: string;
   idToken: string;
   signIn: boolean;
   requestedType: string | undefined;
@@ -218,8 +206,6 @@ async function signInThroughIdentityCallback({
   } catch {
     return failed(OIDC_ERROR.configurationError, 'project id unset or malformed');
   }
-  const serverSecret = constants.IDENTITY_CALLBACK_SERVER_SECRET;
-  if (!serverSecret) return failed(OIDC_ERROR.configurationError, SECRET_UNSET_CAUSE);
 
   let asked: IdentityCallbackIntent;
   if (signIn) {

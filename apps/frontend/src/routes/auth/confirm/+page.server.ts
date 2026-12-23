@@ -3,7 +3,7 @@
  *
  * The page stands between a mailed link and its verification. It belongs to neither application: the links of both open it, so no application's gate stands in front of it.
  *
- * The load reads the link's `token_hash`, `type` and `next` off the address and answers them for the page's form. It verifies nothing and claims nothing, so a mail scanner or a prefetcher that only fetches the link spends nothing. A link with a missing token or type, or of a type the `account-access` function does not mail, is led with the auth error to the login page of the app its `next` names, read through the same allow-list as every landing (`mailedLinkLanding`): the Admin App's for `/admin`, the Contestant App's otherwise. No value of `next` reaches a target.
+ * The load reads the link's `token_hash`, `type` and `next` off the address and answers them for the page's form. It verifies nothing and claims nothing, so a mail scanner or a prefetcher that only fetches the link spends nothing. A link with a missing token or type, or of a type the `account-access` function does not mail, is led with the auth error to the login page of the app its `next` names, read through the same allow-list as every landing (`mailedLinkLanding`): the Admin App's for `/admin` and on a request with no project, the Contestant App's otherwise. No value of `next` reaches a target.
  *
  * The load also says whether the browser is signed in. A verified session makes the page say that continuing signs that account out, and offer Cancel, which leads to that account's app: the Admin App's home when the session's grants in this project open the Admin App and none opens the Contestant App (`isAdminOnlyInProject`), on the host that serves it, the Contestant App's home otherwise, a read of those grants that fails included. The page cannot name the account the link is for, because its token is unverified until the post, so nothing of either account is answered: no part of the session leaves the server, only whether there is one and where Cancel leads.
  *
@@ -31,7 +31,10 @@ export async function load({ url, locals, fetch, untrack }) {
   const next = url.searchParams.get('next');
   const locale = locals.currentLocale;
   if (!tokenHash || !isMailedLinkType(type))
-    redirect(303, buildRoute({ route: mailedLinkLanding(next).login, locale, errorMessage: 'authError' }));
+    redirect(
+      303,
+      buildRoute({ route: mailedLinkLanding(next, locals.projectId).login, locale, errorMessage: 'authError' })
+    );
 
   const { session } = await readHeldSession(locals);
   if (!session) return { tokenHash, type, next, signedIn: false as const };
@@ -56,7 +59,11 @@ export const actions = {
     if (!tokenHash || !isMailedLinkType(type))
       redirect(
         303,
-        buildRoute({ route: mailedLinkLanding(next).login, locale: locals.currentLocale, errorMessage: 'authError' })
+        buildRoute({
+          route: mailedLinkLanding(next, locals.projectId).login,
+          locale: locals.currentLocale,
+          errorMessage: 'authError'
+        })
       );
     const { session } = await readHeldSession(locals);
     if (session) await signOutOrFail(locals, 'Confirm page');

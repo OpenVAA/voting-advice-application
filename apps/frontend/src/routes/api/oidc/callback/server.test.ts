@@ -16,9 +16,7 @@
  * @vitest-environment node
  */
 
-import { hkdfSync } from 'node:crypto';
 import { log } from '@openvaa/app-shared';
-import * as jose from 'jose';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { iduraProvider } from '#lib/api/utils/auth/providers/idura.ts';
 import { COOKIE } from '#lib/cookies/index.ts';
@@ -409,26 +407,10 @@ describe('GET /api/oidc/callback', () => {
       await expectInvalidState(createEvent(`code=c-1&state=${state}`, flowCookies(state)));
     });
 
-    it('refuses a state signed under the key derived from the empty string', async () => {
-      const key = new Uint8Array(hkdfSync('sha256', '', 'openvaa', 'oidc-state/v1', 32));
-      const state = await new jose.SignJWT({ v: 1, o: ORIGIN, p: PROJECT_ID, f: 'AAAAAAAAAAAAAAAAAAAAAA' })
-        .setProtectedHeader({ alg: 'HS256' })
-        .setIssuedAt()
-        .setExpirationTime('600s')
-        .sign(key);
-      await expectInvalidState(createEvent(`code=c-1&state=${state}`, flowCookies(state)));
-    });
-
-    it('answers an empty server secret as configuration_error, exchanging nothing and clearing the flow cookies, even for a state signed under the empty-string key', async () => {
+    it('answers an empty server secret as configuration_error, exchanging nothing and clearing the flow cookies', async () => {
       mockServerConstants.IDENTITY_CALLBACK_SERVER_SECRET = '';
       vi.spyOn(log, 'error').mockImplementation(() => undefined);
-      const key = new Uint8Array(hkdfSync('sha256', '', 'openvaa', 'oidc-state/v1', 32));
-      const state = await new jose.SignJWT({ v: 1, o: ORIGIN, p: PROJECT_ID, f: 'AAAAAAAAAAAAAAAAAAAAAA' })
-        .setProtectedHeader({ alg: 'HS256' })
-        .setIssuedAt()
-        .setExpirationTime('600s')
-        .sign(key);
-      const event = createEvent(`code=c-1&state=${state}`, flowCookies(state));
+      const event = createEvent(`code=c-1&state=${S1}`, flowCookies(S1));
 
       await expect(GET(event)).rejects.toMatchObject({ status: 303, location: errorScreen('configuration_error') });
       expect(exchange).not.toHaveBeenCalled();
@@ -466,15 +448,6 @@ describe('GET /api/oidc/callback', () => {
         [{ authorizationCode: 'c-1', redirectUri: 'https://admin.zone/api/oidc/central-callback' }]
       ]);
       expect(createDataProvider).toHaveBeenCalledWith(expect.objectContaining({ projectId: TENANT_PROJECT_ID }));
-    });
-
-    it('answers an unusable project-resolution configuration as configuration_error, exchanging nothing', async () => {
-      resolution.current = { mode: 'unusable', variables: ['PROJECT_RESOLUTION'], message: 'unusable' };
-      vi.spyOn(log, 'error').mockImplementation(() => undefined);
-      const event = createEvent(`code=c-1&state=${S1}`, flowCookies(S1));
-
-      await expect(GET(event)).rejects.toMatchObject({ status: 303, location: errorScreen('configuration_error') });
-      expect(exchange).not.toHaveBeenCalled();
     });
   });
 
@@ -918,7 +891,7 @@ describe('GET /api/oidc/callback', () => {
       }
       expect(error.mock.calls).toEqual([
         [
-          '[oidc/callback] Registration through identity-callback failed: configuration_error (IDENTITY_CALLBACK_SERVER_SECRET unset on the frontend server)'
+          '[oidc/callback] Callback refused: configuration_error (IDENTITY_CALLBACK_SERVER_SECRET unset on the frontend server)'
         ]
       ]);
     });

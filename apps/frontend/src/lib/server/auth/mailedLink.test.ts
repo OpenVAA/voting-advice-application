@@ -249,7 +249,7 @@ const CONTESTANT_APP_LANDING = {
 
 describe('the landing a link’s next names', () => {
   it('answers the Admin App’s home, password-reset page and login for /admin', () => {
-    expect(mailedLinkLanding('/admin')).toStrictEqual({
+    expect(mailedLinkLanding('/admin', 'proj-1')).toStrictEqual({
       home: 'AdminAppHome',
       resetPassword: 'AdminAppResetPassword',
       login: 'AdminAppLogin'
@@ -267,11 +267,18 @@ describe('the landing a link’s next names', () => {
     ['constructor'],
     ['__proto__']
   ])('answers the Contestant App’s three for %j', (next) => {
-    expect(mailedLinkLanding(next)).toStrictEqual(CONTESTANT_APP_LANDING);
+    expect(mailedLinkLanding(next, 'proj-1')).toStrictEqual(CONTESTANT_APP_LANDING);
   });
 
+  it.each([[null], [''], ['/admin'], ['/contestant/help']])(
+    'answers the Admin App’s three for %j on a request with no project',
+    (next) => {
+      expect(mailedLinkLanding(next, undefined)).toStrictEqual(MAILED_LINK_LANDINGS['/admin']);
+    }
+  );
+
   it('names a route key in every entry and in the default', () => {
-    for (const landing of [...Object.values(MAILED_LINK_LANDINGS), mailedLinkLanding(null)]) {
+    for (const landing of [...Object.values(MAILED_LINK_LANDINGS), mailedLinkLanding(null, 'proj-1')]) {
       for (const route of Object.values(landing)) expect(Object.hasOwn(ROUTE, route)).toBe(true);
     }
   });
@@ -496,6 +503,18 @@ describe('verifyMailedLink', () => {
 
     expect((await redirectOf(requestWith({ link, locale: 'en', projectless: true }).args)).location).toBe('/en/admin');
     expect((await redirectOf(requestWith({ link, locale: 'en' }).args)).location).toBe('/admin');
+  });
+
+  it('on a request with no project, a link that names no next and fails lands on the Admin App login with the auth error', async () => {
+    const { args } = requestWith({
+      link: { tokenHash: 'hash-1', type: 'magiclink' },
+      verifyError: LINK_EXPIRED,
+      projectless: true
+    });
+
+    expect((await redirectOf(args)).location).toBe(
+      buildRoute({ route: 'AdminAppLogin', locale: LOCALE, errorMessage: 'authError' })
+    );
   });
 
   it('on a request with no project, a sign-in link whose claim fails signs out and lands on the Admin App login with the auth error', async () => {

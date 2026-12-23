@@ -62,10 +62,14 @@ export const MAILED_LINK_LANDINGS: Readonly<Record<string, MailedLinkLanding>> =
  * The landing a link's `next` names: the entry of {@link MAILED_LINK_LANDINGS} whose key is exactly the value, and the Contestant App's for any other value and for none.
  *
  * The value is looked up as an own key of the table and never used as a path, so no `next` can lead anywhere the table does not name, and a key of the object prototype, such as `constructor`, names the Contestant App's.
+ *
+ * On a request with no project the landing is the Admin App's whatever the value, because only a deployment host serves these routes with no project, and it serves the Admin App alone.
  * @param next - The link's `next`, if any.
+ * @param projectId - The request's project, `undefined` on a request with none.
  * @returns The landing.
  */
-export function mailedLinkLanding(next: string | null | undefined): MailedLinkLanding {
+export function mailedLinkLanding(next: string | null | undefined, projectId: string | undefined): MailedLinkLanding {
+  if (projectId === undefined) return MAILED_LINK_LANDINGS['/admin'];
   return next != null && Object.hasOwn(MAILED_LINK_LANDINGS, next)
     ? MAILED_LINK_LANDINGS[next]
     : CONTESTANT_APP_LANDING;
@@ -98,6 +102,7 @@ const REGISTERED_COOKIE_VALUE = '1';
  * The arms, by the type of the verified token:
  * - `recovery`: the password reset page of the app the link's `next` names, through {@link mailedLinkLanding}: the Admin App's for `/admin`, and the Contestant App's for any other value and for none.
  * - `magiclink`: the sign-in link the `account-access` function mails, to a first-time and to a returning user alike, so the type does not say which. Every user goes to the home of the app the link's `next` names, through {@link mailedLinkLanding}: the Admin App's for `/admin`, and the Contestant App's root for any other value and for none.
+ * - On both arms, a request with no project lands in the Admin App whatever `next` says.
  * - On both arms, a link that names the Admin App lands a user whose grants in this project, read after the claim, open the Contestant App and not the Admin App on the Contestant App's page instead, so that the link is not spent on an app that would sign the user out.
  * - `email_change`: the link the `account-access` function mails to confirm the address an account the identity provider made gave. Opened, it makes that address the account's sign-in address and answers with a session, and the user goes to the Contestant App's root, as for any other type. A verification that answers no session confirmed nothing, because the auth service still waits for the account's current address, so it is a failure and claims nothing. A failure lands where it can say what happened: a browser that holds a session goes to the Contestant App's root, whose protected layout reads the account's own pending address and, when another account now holds it, asks for another; a browser with no session goes to the login page with the notice that the address is now used by another account when the verification failed as a taken address does, and with the auth error otherwise. Nothing of the failure itself reaches the landing.
  *
@@ -150,7 +155,7 @@ export async function verifyMailedLink({
   url: RequestEvent['url'];
 }): Promise<never> {
   const locale = locals.currentLocale;
-  const landing = mailedLinkLanding(next);
+  const landing = mailedLinkLanding(next, locals.projectId);
 
   if (tokenHash && isMailedLinkType(type)) {
     const otpType: EmailOtpType = type;

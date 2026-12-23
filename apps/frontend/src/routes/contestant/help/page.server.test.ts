@@ -4,6 +4,7 @@
  * @vitest-environment node
  */
 import { describe, expect, it } from 'vitest';
+import { PLACEHOLDER_EMAIL_DOMAIN } from '#lib/contestant/utils/identityProviderAccount.ts';
 
 const { load } = await import('./+page.server');
 
@@ -29,5 +30,10 @@ describe('the Help page load', () => {
 
   it('answers no address for a user without one', async () => {
     expect(await load(eventWith({ id: 'user-2', email: '' }))).toEqual({ replyEmail: null });
+  });
+
+  it('answers no address for a user on a placeholder address', async () => {
+    const email = `persistent-id@${PLACEHOLDER_EMAIL_DOMAIN}`;
+    expect(await load(eventWith({ id: 'user-3', email }))).toEqual({ replyEmail: null });
   });
 });

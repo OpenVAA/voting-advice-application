@@ -316,6 +316,16 @@ describe('the confirm page load', () => {
 
     expect(redirected.location).toBe(LOGIN_WITH_AUTH_ERROR);
   });
+
+  it('leads a refused link that names no next to the Admin App’s login on a request with no project', async () => {
+    const { locals, calls } = requestWith({ projectless: true });
+
+    const redirected = await redirectOf(() => runLoad({ url: pageUrl('?token_hash=hash-1'), locals }));
+
+    expect(redirected.status).toBe(303);
+    expect(redirected.location).toBe(ADMIN_LOGIN_WITH_AUTH_ERROR);
+    expect(calls).toEqual([]);
+  });
 });
 
 describe('the confirm page action', () => {
@@ -430,6 +440,18 @@ describe('the confirm page action', () => {
     for (const redirected of refusals) expect(redirected.location).toBe(ADMIN_LOGIN_WITH_AUTH_ERROR);
     expect(withoutToken.calls).toEqual([]);
     expect(invite.calls).toEqual([]);
+  });
+
+  it('refuses a post that names no next to the Admin App’s login on a request with no project', async () => {
+    const { locals, fetch, calls } = requestWith({ projectless: true });
+
+    const redirected = await redirectOf(() =>
+      confirm({ url: pageUrl(''), locals, fetch, request: postOf({ token_hash: 'hash-1' }) })
+    );
+
+    expect(redirected.status).toBe(303);
+    expect(redirected.location).toBe(ADMIN_LOGIN_WITH_AUTH_ERROR);
+    expect(calls).toEqual([]);
   });
 });
 

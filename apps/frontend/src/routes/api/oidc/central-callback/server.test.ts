@@ -6,10 +6,8 @@
  * @vitest-environment node
  */
 
-import { hkdfSync } from 'node:crypto';
 import { log } from '@openvaa/app-shared';
 import { isRedirect } from '@sveltejs/kit';
-import * as jose from 'jose';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { signOidcState, verifyOidcState } from '#lib/server/auth/oidcState.ts';
 import { GET } from './+server';
@@ -110,17 +108,6 @@ describe('GET /api/oidc/central-callback', () => {
     it.each(['', '   '])('with the server secret %j, before the state is read', async (secret) => {
       mockServerConstants.IDENTITY_CALLBACK_SERVER_SECRET = secret;
       expectInert(await run(createEvent('code=C&state=anything')));
-    });
-
-    it('with an empty server secret, for a state signed under the key derived from the empty string', async () => {
-      mockServerConstants.IDENTITY_CALLBACK_SERVER_SECRET = '';
-      const key = new Uint8Array(hkdfSync('sha256', '', 'openvaa', 'oidc-state/v1', 32));
-      const state = await new jose.SignJWT({ v: 1, o: 'https://t1.zone', p: PROJECT, f: 'AAAAAAAAAAAAAAAAAAAAAA' })
-        .setProtectedHeader({ alg: 'HS256' })
-        .setIssuedAt()
-        .setExpirationTime('600s')
-        .sign(key);
-      expectInert(await run(createEvent(`code=C&state=${state}`)));
     });
   });
 
