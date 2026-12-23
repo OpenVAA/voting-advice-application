@@ -61,17 +61,8 @@ vi.mock('#lib/paraglide/runtime.js', async (importOriginal) => ({
 }));
 
 const { actions, load } = await import('./+page.server');
-const { setDefaultLocale, setProjectLocales } = await import('#lib/i18n/init.ts');
-const { runInI18nScope } = await import('#lib/server/i18n/requestScope.ts');
-
-/** Run a callback inside an i18n scope holding a project's default and offered locales. */
-function inProject<TResult>(defaultLocale: string, locales: Array<string> | null, callback: () => TResult): TResult {
-  return runInI18nScope({ overrides: {} }, () => {
-    setDefaultLocale(defaultLocale);
-    setProjectLocales(locales);
-    return callback();
-  });
-}
+const { locales } = await import('#lib/i18n/init.ts');
+const { inProject } = await import('#lib/server/i18n/requestScope.testUtils.ts');
 
 const CATEGORY_ID = '11111111-1111-4111-8111-111111111111';
 const QUESTION_ID = '22222222-2222-4222-8222-222222222222';
@@ -280,7 +271,10 @@ describe('the publish actions', () => {
     });
     expect(await inProject('en', null, () => post('setQuestionDraft', fields))).toMatchObject({
       status: 422,
-      data: { type: 'notReady', reasons: [{ code: 'nameMissing', locales: ['sv'] }] }
+      data: {
+        type: 'notReady',
+        reasons: [{ code: 'nameMissing', locales: locales.filter((code) => code !== 'fi' && code !== 'en') }]
+      }
     });
   });
 
@@ -390,7 +384,10 @@ describe('the publish actions', () => {
     });
     expect(await inProject('en', null, () => post('setCategoryDraft', fields))).toMatchObject({
       status: 422,
-      data: { type: 'notReady', reasons: [{ code: 'nameMissing', locales: ['sv'] }] }
+      data: {
+        type: 'notReady',
+        reasons: [{ code: 'nameMissing', locales: locales.filter((code) => code !== 'fi' && code !== 'en') }]
+      }
     });
   });
 

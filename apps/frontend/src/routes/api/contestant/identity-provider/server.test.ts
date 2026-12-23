@@ -18,17 +18,8 @@ vi.mock('#lib/api/dataWriter.ts', () => ({ createDataWriter: mocks.createDataWri
 vi.mock('#lib/api/dataProvider.ts', () => ({ createDataProvider: vi.fn() }));
 
 const { POST } = await import('./+server');
-const { getDefaultLocale, setDefaultLocale, setProjectLocales } = await import('#lib/i18n/init.ts');
-const { runInI18nScope } = await import('#lib/server/i18n/requestScope.ts');
-
-/** Run a callback inside an i18n scope holding a project's default and offered locales. */
-function inProject<TResult>(defaultLocale: string, locales: Array<string> | null, callback: () => TResult): TResult {
-  return runInI18nScope({ overrides: {} }, () => {
-    setDefaultLocale(defaultLocale);
-    setProjectLocales(locales);
-    return callback();
-  });
-}
+const { getDefaultLocale, locales } = await import('#lib/i18n/init.ts');
+const { inProject } = await import('#lib/server/i18n/requestScope.testUtils.ts');
 
 /** Post to the endpoint and answer the locales it handed the registration, which the stubbed registration echoes as its body. */
 async function depsOfPost(): Promise<Pick<IdentityProviderRegistrationDeps, 'defaultLocale' | 'supportedLocales'>> {
@@ -69,6 +60,6 @@ describe('the identity-provider registration endpoint', () => {
       inProject('en', null, depsOfPost)
     ]);
     expect(subset.supportedLocales).toEqual(['fi', 'en']);
-    expect(pool.supportedLocales).toEqual(['en', 'fi', 'sv']);
+    expect(pool.supportedLocales).toEqual(locales);
   });
 });

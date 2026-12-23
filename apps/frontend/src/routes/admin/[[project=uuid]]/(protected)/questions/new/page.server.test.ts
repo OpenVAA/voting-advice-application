@@ -33,17 +33,8 @@ vi.mock('@openvaa/app-shared', async (importOriginal) => {
 const { actions, load } = await import('./+page.server');
 const { projectLocales } = await import('#lib/admin/utils/localeNames.ts');
 const { t } = await import('#lib/i18n/index.ts');
-const { setDefaultLocale, setProjectLocales } = await import('#lib/i18n/init.ts');
-const { runInI18nScope } = await import('#lib/server/i18n/requestScope.ts');
-
-/** Run a callback inside an i18n scope holding a project's default and offered locales. */
-function inProject<TResult>(defaultLocale: string, offered: Array<string> | null, callback: () => TResult): TResult {
-  return runInI18nScope({ overrides: {} }, () => {
-    setDefaultLocale(defaultLocale);
-    setProjectLocales(offered);
-    return callback();
-  });
-}
+const { setDefaultLocale } = await import('#lib/i18n/init.ts');
+const { inProject } = await import('#lib/server/i18n/requestScope.testUtils.ts');
 
 const QUESTION_ID = '22222222-2222-4222-8222-222222222222';
 const CATEGORY_ID = '11111111-1111-4111-8111-111111111111';
@@ -226,7 +217,7 @@ describe('new question save', () => {
     await inProject('en', null, () => save(validForm()));
     const [[subset], [pool]] = mocks.writer.createQuestion.mock.calls;
     expect(subset.name).toEqual({ fi: 'Taxes fi', en: 'Taxes en' });
-    expect(pool.name).toEqual({ en: 'Taxes en', fi: 'Taxes fi', sv: 'Taxes sv' });
+    expect(pool.name).toEqual(Object.fromEntries(POOL_LOCALES.map((locale) => [locale, `Taxes ${locale}`])));
   });
 
   it('requires the name in the default locale of each request, not of the first one', async () => {

@@ -34,17 +34,7 @@ vi.mock('#lib/paraglide/runtime.js', async (importOriginal) => ({
 
 const { actions, load } = await import('./+page.server');
 const { t } = await import('#lib/i18n/index.ts');
-const { setDefaultLocale, setProjectLocales } = await import('#lib/i18n/init.ts');
-const { runInI18nScope } = await import('#lib/server/i18n/requestScope.ts');
-
-/** Run a callback inside an i18n scope holding a project's default and offered locales. */
-function inProject<TResult>(defaultLocale: string, locales: Array<string> | null, callback: () => TResult): TResult {
-  return runInI18nScope({ overrides: {} }, () => {
-    setDefaultLocale(defaultLocale);
-    setProjectLocales(locales);
-    return callback();
-  });
-}
+const { inProject } = await import('#lib/server/i18n/requestScope.testUtils.ts');
 
 const CATEGORY_ID = '11111111-1111-4111-8111-111111111111';
 const QUESTION_ID = '22222222-2222-4222-8222-222222222222';

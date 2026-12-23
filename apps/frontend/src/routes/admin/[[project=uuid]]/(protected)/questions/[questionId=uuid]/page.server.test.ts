@@ -40,8 +40,8 @@ vi.mock('@openvaa/app-shared', async (importOriginal) => {
 const { actions, load } = await import('./+page.server');
 const { projectLocales } = await import('#lib/admin/utils/localeNames.ts');
 const { t } = await import('#lib/i18n/index.ts');
-const { setDefaultLocale, setProjectLocales } = await import('#lib/i18n/init.ts');
-const { runInI18nScope } = await import('#lib/server/i18n/requestScope.ts');
+const { locales } = await import('#lib/i18n/init.ts');
+const { inProject } = await import('#lib/server/i18n/requestScope.testUtils.ts');
 const editor = await vi.importActual<typeof QuestionEditor>('#lib/server/admin/questionEditor.ts');
 
 const QUESTION_ID = '22222222-2222-4222-8222-222222222222';
@@ -135,15 +135,6 @@ async function save(order: Array<string> = [], entries: Record<string, string> =
   return { form, result: await actions.save(event as unknown as Parameters<typeof actions.save>[0]) };
 }
 
-/** Run a callback inside an i18n scope holding a project's default and offered locales. */
-function inProject<TResult>(defaultLocale: string, locales: Array<string> | null, callback: () => TResult): TResult {
-  return runInI18nScope({ overrides: {} }, () => {
-    setDefaultLocale(defaultLocale);
-    setProjectLocales(locales);
-    return callback();
-  });
-}
-
 describe('question editor load', () => {
   it('not admitted → nothing, and no writer and no read', async () => {
     expect(await runLoad(false)).toEqual({ question: null, categories: [], counts: null });
@@ -227,7 +218,7 @@ describe('question editor save', () => {
     await inProject('en', null, () => save());
     const [[subset], [pool]] = mocks.saveQuestionEdit.mock.calls;
     expect(subset).toMatchObject({ locales: ['fi', 'en'] });
-    expect(pool).toMatchObject({ locales: ['en', 'fi', 'sv'] });
+    expect(pool).toMatchObject({ locales: ['en', ...locales.filter((code) => code !== 'en')] });
   });
 
   it("keeps a stored name in a locale outside the project's when saving the others", async () => {

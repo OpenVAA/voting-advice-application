@@ -62,4 +62,40 @@ describe('JobStatesProvider across a change of project', () => {
     jobs.stopPolling();
     expect(pastUrls[0].searchParams.has('startFrom')).toBe(false);
   });
+
+  it('discards an answer for the previous project that arrives after the change', async () => {
+    const answersOfA: Array<{ past: boolean; resolve: (response: Response) => void }> = [];
+    let requestsOfB = 0;
+    vi.stubGlobal('fetch', (input: string) => {
+      const { pathname } = new URL(input);
+      if (pathname.includes('/b/')) {
+        requestsOfB += 1;
+        return Promise.resolve(new Response('[]'));
+      }
+      return new Promise<Response>((resolve) => {
+        answersOfA.push({ past: pathname.endsWith('/past'), resolve });
+      });
+    });
+    let jobs!: JobStatesProvider;
+    cleanup = $effect.root(() => {
+      jobs = new JobStatesProvider();
+    });
+
+    pageState.params = { project: 'a' };
+    jobs.startPolling();
+    await vi.waitFor(() => expect(answersOfA.length).toBe(2));
+    jobs.stopPolling();
+
+    pageState.params = { project: 'b' };
+    jobs.startPolling();
+    await vi.waitFor(() => expect(requestsOfB).toBe(2));
+    jobs.stopPolling();
+
+    for (const { past, resolve } of answersOfA) {
+      resolve(new Response(JSON.stringify(past ? [] : [job('a-1', 'running')])));
+    }
+    await new Promise((settle) => setTimeout(settle, 0));
+    flushSync();
+    expect(jobs.activeJobsByFeature.size).toBe(0);
+  });
 });
