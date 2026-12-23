@@ -124,6 +124,9 @@ Not run: E2E, as no app file or spec changed; the frontend check and the complet
 
 ## Early evidence on CI
 
-pending: pushed by the orchestrator
+Pushed 2026-12-23 by the orchestrator, by recipe R7 with every check: no `.planning/`, the same tree as 21ab715f90 otherwise, only the five allowed key files, and the four known variable names matching in test files only.
+
+- Branch `ci-evidence/229-early`, commit de0d65bd6057963690d232f2c2df9190098ef889, parent `origin/main` 340a200708.
+- Run https://github.com/OpenVAA/voting-advice-application/actions/runs/51238009370, queued when this was written. Plan 10 reads it.
 
 ## Self-Check: PASSED
