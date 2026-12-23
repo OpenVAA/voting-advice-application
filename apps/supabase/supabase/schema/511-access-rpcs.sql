@@ -14,7 +14,7 @@
 -- - 305-invitations.sql (public.invitations, private.project_account_id)
 -- - 307-audit-triggers.sql (private.audit_append)
 -- - 507-admin-contestant-rpcs.sql (private.shown_email, private.audit_record)
--- - 509-admin-nomination-review-rpcs.sql (private.requested_name_key, private.nomination_is_provisional)
+-- - 509-admin-nomination-review-rpcs.sql (private.pending_tasks_page)
 -- - 510-tenancy-rpcs.sql (private.require_project_permission)
 --------------------------------------------------------------------------------
 -- get_user_projects: the projects the caller reaches, with the widest grant and the permissions in each
@@ -372,9 +372,9 @@ EXECUTE ON FUNCTION public.admin_revoke_grant (uuid, uuid) TO authenticated;
 --
 -- Returns `{ "rows", "total", "projects" }`: the page, ordered by `sort_at`, kind and id across every project of the working set; the number of rows that pass the filters; and the working set, ordered by name and id, each `{ "id", "name", "default_locale", "may_resolve_nominations", "may_resolve_names" }`, whether the caller may resolve that project's nomination rows, holding `nomination.confirm` there, and its name-change rows, holding `project.edit_entities`, as admin_pending_tasks answers them. Each row is `{ "project_id", "task" }`, `task` being the row admin_pending_tasks returns for that task. An empty working set answers `{ "rows": [], "total": 0, "projects": [] }`.
 --
--- The kinds, the grouping of requested parents, the accept effect's name match, the search and the order are those of admin_pending_tasks (509-admin-nomination-review-rpcs.sql), asked of each row's own project; 92-pending-tasks-across.test.sql pins the two equal for one project, so a change to one is a change to both. There is no election filter: an election belongs to one project, and the per-project call filters by election. It writes nothing.
+-- The page comes from private.pending_tasks_page (509-admin-nomination-review-rpcs.sql), as admin_pending_tasks' does, so the kinds, the grouping of requested parents, the accept effect's name match, the search and the order are the same, asked of each row's own project. There is no election filter: an election belongs to one project, and the per-project call filters by election. It writes nothing.
 --
--- SECURITY DEFINER for the reasons admin_pending_tasks is: the provisional test reads public.grants, and a parent's name is returned where the caller's policies might refuse it. `authenticated` alone holds EXECUTE.
+-- SECURITY DEFINER for the reasons admin_pending_tasks is: the page's provisional test reads public.grants, and a parent's name is returned where the caller's policies might refuse it. `authenticated` alone holds EXECUTE.
 --------------------------------------------------------------------------------
 CREATE OR REPLACE FUNCTION public.admin_pending_tasks_across (
   p_project_ids uuid[],
@@ -386,11 +386,8 @@ CREATE OR REPLACE FUNCTION public.admin_pending_tasks_across (
 SET
   search_path = '' AS $$
 DECLARE
-  v_limit integer := LEAST(GREATEST(COALESCE(p_limit, 50), 1), 50);
-  v_offset integer := GREATEST(COALESCE(p_offset, 0), 0);
-  v_search text := NULLIF(lower(btrim(p_search)), '');
   v_projects uuid[];
-  v_result jsonb;
+  v_page jsonb;
 BEGIN
   IF p_kind IS NOT NULL AND p_kind NOT IN ('requested-party', 'requested-alliance', 'provisional', 'unconfirmed', 'name-change') THEN
     RAISE EXCEPTION 'admin_pending_tasks_across: unknown kind'
@@ -407,232 +404,11 @@ BEGIN
     RETURN jsonb_build_object('rows', '[]'::jsonb, 'total', 0, 'projects', '[]'::jsonb);
   END IF;
 
-  WITH noms AS (
-    SELECT
-      n.id,
-      n.project_id,
-      n.entity_type,
-      COALESCE(n.candidate_id, n.organization_id, n.faction_id, n.alliance_id) AS entity_id,
-      n.election_id,
-      n.custom_data ->> 'requestedParentOrganization' AS requested,
-      n.election_symbol,
-      n.created_at,
-      to_jsonb(n.updated_at) AS version,
-      public.nomination_requests_parent(n.custom_data) AS requests,
-      private.nomination_is_provisional(n) AS provisional,
-      n.confirmed,
-      COALESCE(public.nomination_shape_rule(e.nomination_shape, n.entity_type) = 'parent_required', false) AS parent_required,
-      jsonb_build_object('id', e.id, 'name', e.name) AS election,
-      jsonb_build_object('id', co.id, 'name', co.name) AS constituency,
-      CASE
-        WHEN c.id IS NOT NULL THEN to_jsonb(concat_ws(' ', c.first_name, c.last_name))
-        ELSE COALESCE(o.name, f.name, a.name)
-      END AS contestant_name,
-      COALESCE(c.confirmed, o.confirmed, f.confirmed, a.confirmed) AS entity_confirmed,
-      CASE
-        WHEN c.id IS NOT NULL THEN concat_ws(' ', c.first_name, c.last_name)
-        ELSE (
-          SELECT string_agg(t.value, E'\n')
-          FROM jsonb_each_text(
-            CASE WHEN jsonb_typeof(COALESCE(o.name, f.name, a.name)) = 'object' THEN COALESCE(o.name, f.name, a.name) END
-          ) t
-        )
-      END AS name_text,
-      (
-        SELECT string_agg(t.value, E'\n')
-        FROM jsonb_each_text(
-          CASE WHEN jsonb_typeof(COALESCE(po.name, pf.name, pa.name)) = 'object' THEN COALESCE(po.name, pf.name, pa.name) END
-        ) t
-      ) AS parent_text
-    FROM public.nominations n
-    JOIN public.elections e ON e.id = n.election_id
-    JOIN public.constituencies co ON co.id = n.constituency_id
-    LEFT JOIN public.candidates c ON c.id = n.candidate_id
-    LEFT JOIN public.organizations o ON o.id = n.organization_id
-    LEFT JOIN public.factions f ON f.id = n.faction_id
-    LEFT JOIN public.alliances a ON a.id = n.alliance_id
-    LEFT JOIN public.nominations pn ON pn.id = n.parent_nomination_id
-    LEFT JOIN public.organizations po ON po.id = pn.organization_id
-    LEFT JOIN public.factions pf ON pf.id = pn.faction_id
-    LEFT JOIN public.alliances pa ON pa.id = pn.alliance_id
-    WHERE n.project_id = ANY (v_projects)
-      AND private.nomination_writable(n, e, n.entity_type)
-  ), grp AS (
-    SELECT
-      CASE WHEN noms.entity_type = 'candidate' THEN 'requested-party' ELSE 'requested-alliance' END AS kind,
-      noms.election_id,
-      noms.project_id,
-      COALESCE(private.requested_name_key(noms.requested), '') AS name_key,
-      min(noms.created_at) AS sort_at,
-      (array_agg(noms.election))[1] AS election,
-      (array_agg(noms.requested ORDER BY noms.created_at, noms.id))[1] AS requested_name,
-      bool_or(noms.parent_required) AS parent_required,
-      jsonb_agg(
-        jsonb_build_object(
-          'nomination_id', noms.id,
-          'version', noms.version,
-          'entity_type', noms.entity_type,
-          'entity_id', noms.entity_id,
-          'contestant_name', noms.contestant_name,
-          'constituency', noms.constituency)
-        ORDER BY noms.created_at, noms.id) AS members,
-      string_agg(concat_ws(E'\n', noms.requested, noms.name_text), E'\n') AS haystack
-    FROM noms
-    WHERE noms.requests
-      AND noms.entity_type IN ('candidate', 'organization')
-    GROUP BY 1, 2, 3, 4
-  ), tasks AS (
-    SELECT
-      grp.project_id,
-      grp.kind,
-      'group:' || grp.election_id || ':' || md5(grp.name_key)
-        || CASE WHEN grp.kind = 'requested-alliance' THEN ':alliance' ELSE '' END AS id,
-      grp.sort_at,
-      jsonb_build_object(
-        'election', grp.election,
-        'requested_name', grp.requested_name,
-        'name_key', grp.name_key,
-        'parent_required', grp.parent_required,
-        'accept_effect', CASE
-          WHEN mt.matches = 0 THEN jsonb_build_object('type', 'create')
-          WHEN mt.matches = 1 THEN jsonb_build_object('type', 'link', 'entity_id', mt.entity_id, 'name', mt.name)
-          ELSE jsonb_build_object('type', 'ambiguous')
-        END,
-        'members', grp.members) AS body,
-      concat_ws(E'\n', grp.haystack, grp.name_key) AS haystack
-    FROM grp
-    CROSS JOIN LATERAL (
-      SELECT
-        count(*) AS matches,
-        (array_agg(m.id ORDER BY m.id))[1] AS entity_id,
-        (array_agg(m.name ORDER BY m.id))[1] AS name
-      FROM (
-        SELECT o.id, o.name
-        FROM public.organizations o
-        WHERE grp.kind = 'requested-party'
-          AND o.project_id = grp.project_id
-          AND jsonb_typeof(o.name) = 'object'
-          AND EXISTS (SELECT 1 FROM jsonb_each_text(o.name) AS v WHERE private.requested_name_key(v.value) = grp.name_key)
-        UNION ALL
-        SELECT a.id, a.name
-        FROM public.alliances a
-        WHERE grp.kind = 'requested-alliance'
-          AND a.project_id = grp.project_id
-          AND jsonb_typeof(a.name) = 'object'
-          AND EXISTS (SELECT 1 FROM jsonb_each_text(a.name) AS v WHERE private.requested_name_key(v.value) = grp.name_key)
-      ) m
-    ) mt
-    UNION ALL
-    SELECT
-      noms.project_id,
-      'provisional',
-      noms.id::text,
-      noms.created_at,
-      jsonb_build_object(
-        'nomination_id', noms.id,
-        'version', noms.version,
-        'entity_type', noms.entity_type,
-        'entity_id', noms.entity_id,
-        'name', noms.contestant_name,
-        'entity_confirmed', noms.entity_confirmed,
-        'election', noms.election,
-        'constituency', noms.constituency,
-        'children_count', (
-          SELECT count(*)
-          FROM public.nominations ch
-          WHERE ch.parent_nomination_id = noms.id
-        ),
-        'parent_required', EXISTS (
-          SELECT 1
-          FROM public.nominations ch
-          JOIN public.elections ce ON ce.id = ch.election_id
-          WHERE ch.parent_nomination_id = noms.id
-            AND public.nomination_shape_rule(ce.nomination_shape, ch.entity_type) = 'parent_required'
-        ),
-        'created_at', noms.created_at),
-      noms.name_text
-    FROM noms
-    WHERE noms.provisional
-      AND NOT noms.requests
-    UNION ALL
-    SELECT
-      noms.project_id,
-      'unconfirmed',
-      noms.id::text,
-      noms.created_at,
-      jsonb_build_object(
-        'nomination_id', noms.id,
-        'version', noms.version,
-        'entity_type', noms.entity_type,
-        'entity_id', noms.entity_id,
-        'contestant_name', noms.contestant_name,
-        'entity_confirmed', noms.entity_confirmed,
-        'election', noms.election,
-        'constituency', noms.constituency,
-        'election_symbol', noms.election_symbol),
-      concat_ws(E'\n', noms.name_text, noms.parent_text, noms.election_symbol)
-    FROM noms
-    WHERE NOT noms.confirmed
-      AND NOT noms.requests
-      AND NOT noms.provisional
-    UNION ALL
-    SELECT
-      r.project_id,
-      'name-change',
-      r.id::text,
-      r.created_at,
-      jsonb_build_object(
-        'request_id', r.id,
-        'request_version', to_jsonb(r.updated_at),
-        'entity_type', r.entity_type,
-        'entity_id', r.entity_id,
-        'entity_version', to_jsonb(COALESCE(c.updated_at, o.updated_at)),
-        'current', CASE
-          WHEN c.id IS NOT NULL THEN jsonb_build_object('first_name', c.first_name, 'last_name', c.last_name)
-          ELSE jsonb_build_object('name', o.name)
-            || CASE WHEN o.short_name IS NOT NULL THEN jsonb_build_object('short_name', o.short_name) ELSE '{}'::jsonb END
-        END,
-        'requested', r.details),
-      concat_ws(
-        E'\n',
-        c.first_name || ' ' || c.last_name,
-        (SELECT string_agg(t.value, E'\n')
-          FROM jsonb_each_text(CASE WHEN jsonb_typeof(o.name) = 'object' THEN o.name END) t),
-        (SELECT string_agg(t.value, E'\n')
-          FROM jsonb_each_text(CASE WHEN jsonb_typeof(o.short_name) = 'object' THEN o.short_name END) t),
-        concat_ws(' ', r.details ->> 'first_name', r.details ->> 'last_name'),
-        (SELECT string_agg(t.value, E'\n')
-          FROM jsonb_each_text(CASE WHEN jsonb_typeof(r.details -> 'name') = 'object' THEN r.details -> 'name' END) t),
-        (SELECT string_agg(t.value, E'\n')
-          FROM jsonb_each_text(CASE WHEN jsonb_typeof(r.details -> 'short_name') = 'object' THEN r.details -> 'short_name' END) t))
-    FROM public.contestant_requests r
-    LEFT JOIN public.candidates c ON c.id = r.candidate_id
-    LEFT JOIN public.organizations o ON o.id = r.organization_id
-    WHERE r.project_id = ANY (v_projects)
-      AND r.kind = 'name'
-      AND r.status = 'pending'
-      AND (c.id IS NOT NULL OR o.id IS NOT NULL)
-  ), matched AS (
-    SELECT tasks.*
-    FROM tasks
-    WHERE (p_kind IS NULL OR tasks.kind = p_kind)
-      AND (v_search IS NULL OR strpos(lower(COALESCE(tasks.haystack, '')), v_search) > 0)
-  ), page AS (
-    SELECT matched.*
-    FROM matched
-    ORDER BY matched.sort_at, matched.kind, matched.id
-    LIMIT v_limit OFFSET v_offset
-  )
-  SELECT jsonb_build_object(
-    'rows', COALESCE((
-      SELECT jsonb_agg(
-        jsonb_build_object(
-          'project_id', page.project_id,
-          'task', jsonb_build_object('kind', page.kind, 'id', page.id, 'sort_at', page.sort_at) || page.body)
-        ORDER BY page.sort_at, page.kind, page.id)
-      FROM page
-    ), '[]'::jsonb),
-    'total', (SELECT count(*) FROM matched),
+  v_page := private.pending_tasks_page(v_projects, p_kind, NULL::uuid, p_search, p_offset, p_limit);
+
+  RETURN jsonb_build_object(
+    'rows', v_page -> 'rows',
+    'total', v_page -> 'total',
     'projects', (
       SELECT jsonb_agg(
         jsonb_build_object(
@@ -645,9 +421,7 @@ BEGIN
       FROM public.projects p
       WHERE p.id = ANY (v_projects)
     )
-  ) INTO v_result;
-
-  RETURN v_result;
+  );
 END;
 $$;
 

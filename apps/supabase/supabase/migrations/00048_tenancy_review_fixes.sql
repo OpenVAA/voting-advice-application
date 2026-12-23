@@ -1,7 +1,7 @@
 --------------------------------------------------------------------------------
--- Project audit, column grants, reserved labels and the authority of the project functions
+-- Project audit, column grants, reserved labels, the authority of the project functions, the rate limits and the pending tasks
 --
--- WHAT IT ADDS. private.require_project_permission(), the one gate of the functions that act on a named project. Two actions of the audit log's rows without an entity: `project.delete`, one row of the account when a project is deleted, and `project.open`, one row when `open_for_voters` changes.
+-- WHAT IT ADDS. private.require_project_permission(), the one gate of the functions that act on a named project. private.access_throttle_take_swept(), one take of a rate limit followed by the sweep of its key form; private.access_caller_take_in(), the one body of the two per-caller limits; and private.pending_tasks_page(), the one query of the two pending-task lists; no API role executes any of the three. Two actions of the audit log's rows without an entity: `project.delete`, one row of the account when a project is deleted, and `project.open`, one row when `open_for_voters` changes.
 --
 -- WHAT IT CHANGES.
 -- - public.record_project_audit() writes both, its trigger fires on DELETE and on an UPDATE of `open_for_voters` too, and a `project.locales` row names the default `default_locale` in `details`, as in `fields`.
@@ -12,6 +12,10 @@
 -- - public.admin_project_host() asks `project.read_entities` through public.user_can.
 -- - public.admin_project_people() finds the entity grants from the project's entities and shows an address as private.shown_email does.
 -- - public.admin_revoke_grant() also records `editor.detach` on the entity whose grant it revokes.
+-- - public.check_feedback_rate_limit(), public.file_support_ticket() and public.support_ticket_claim_notification() take and sweep their limits through private.access_throttle_take_swept(), with the keys, limits and windows they had.
+-- - public.access_caller_take() and public.access_caller_take_central() answer through private.access_caller_take_in(), as before.
+-- - private.email_link_slot_key() answers the `link-central:` key for a null project, where it answered null; public.admin_recovery_link_request() and public.admin_recovery_link_release() take and give back their slots through the shared helpers, under the same keys and limits.
+-- - public.admin_pending_tasks() and public.admin_pending_tasks_across() read their page from private.pending_tasks_page(), with the same replies.
 -- - The service role loses EXECUTE on public.set_project_status() and public.create_project().
 --
 -- WHAT IT LEAVES. The audit rows already written; every policy and the UPDATE column grant of public.projects; which labels are reserved; every other function and trigger.
@@ -586,5 +590,861 @@ BEGIN
   PERFORM private.require_project_permission('set_project_locales', p_project_id, 'project.edit_project_settings');
 
   UPDATE public.projects SET locales = p_locales, default_locale = p_default_locale WHERE id = p_project_id;
+END;
+$$;
+
+CREATE OR REPLACE FUNCTION private.access_throttle_take_swept (
+  p_prefix text,
+  p_key text,
+  p_max integer,
+  p_window interval
+) RETURNS boolean LANGUAGE plpgsql
+SET
+  search_path = '' AS $$
+DECLARE
+  v_key text := p_prefix || p_key;
+  v_admitted boolean;
+BEGIN
+  v_admitted := private.access_throttle_take(v_key, p_max, p_window);
+  PERFORM private.access_throttle_sweep(p_prefix, v_key, p_window);
+  RETURN v_admitted;
+END;
+$$;
+
+REVOKE
+EXECUTE ON FUNCTION private.access_throttle_take_swept (text, text, integer, interval)
+FROM
+  PUBLIC,
+  anon,
+  authenticated,
+  service_role;
+
+CREATE OR REPLACE FUNCTION public.check_feedback_rate_limit () RETURNS TRIGGER LANGUAGE plpgsql SECURITY DEFINER
+SET
+  search_path = '' AS $$
+DECLARE
+  p_client_ip         text;
+  p_behind_cloudflare boolean;
+BEGIN
+  -- A missing settings row reads as false, so cf-connecting-ip is then not trusted.
+  p_behind_cloudflare := COALESCE((SELECT behind_cloudflare FROM private.deployment_settings), false);
+  p_client_ip := private.feedback_client_ip(current_setting('request.headers', true)::json, p_behind_cloudflare);
+
+  IF NOT private.access_throttle_take_swept('feedback:', p_client_ip, 5, interval '5 minutes') THEN
+    RAISE EXCEPTION 'Rate limit exceeded. Please try again later.'
+      USING ERRCODE = 'P0001';
+  END IF;
+
+  RETURN NEW;
+END;
+$$;
+
+CREATE OR REPLACE FUNCTION private.email_link_slot_key (p_project_id uuid, p_email text) RETURNS text LANGUAGE sql IMMUTABLE
+SET
+  search_path = '' AS $$
+  SELECT COALESCE('link:' || p_project_id::text, 'link-central') || ':' || private.email_hash(p_email);
+$$;
+
+CREATE OR REPLACE FUNCTION private.access_caller_take_in (p_key_scope text, p_address text) RETURNS integer LANGUAGE plpgsql
+SET
+  search_path = '' AS $$
+DECLARE
+  v_window constant interval := interval '10 minutes';
+  v_trusted boolean;
+  v_max integer;
+  v_caller text;
+  v_start timestamptz;
+BEGIN
+  SELECT s.behind_cloudflare, s.access_caller_max INTO v_trusted, v_max FROM private.deployment_settings s;
+
+  -- A missing settings row reads as false, so the address is then not trusted.
+  IF NOT COALESCE(v_trusted, false) THEN
+    RETURN 0;
+  END IF;
+
+  v_caller := private.client_address_bucket(p_address);
+  IF v_caller IS NULL THEN
+    RETURN 0;
+  END IF;
+
+  IF private.access_throttle_take_swept('caller:', p_key_scope || ':' || v_caller, v_max, v_window) THEN
+    RETURN 0;
+  END IF;
+
+  SELECT t.window_start INTO v_start
+  FROM private.access_throttle t
+  WHERE t.key = 'caller:' || p_key_scope || ':' || v_caller;
+  RETURN GREATEST(1, ceil(extract(epoch FROM (v_start + v_window - now())))::integer);
+END;
+$$;
+
+REVOKE
+EXECUTE ON FUNCTION private.access_caller_take_in (text, text)
+FROM
+  PUBLIC,
+  anon,
+  authenticated,
+  service_role;
+
+CREATE OR REPLACE FUNCTION public.access_caller_take (p_project_id uuid, p_address text) RETURNS integer LANGUAGE plpgsql SECURITY DEFINER
+SET
+  search_path = '' AS $$
+BEGIN
+  IF NOT EXISTS (SELECT 1 FROM public.projects p WHERE p.id = p_project_id) THEN
+    RETURN 0;
+  END IF;
+
+  RETURN private.access_caller_take_in(p_project_id::text, p_address);
+END;
+$$;
+
+CREATE OR REPLACE FUNCTION public.access_caller_take_central (p_address text) RETURNS integer LANGUAGE plpgsql SECURITY DEFINER
+SET
+  search_path = '' AS $$
+BEGIN
+  RETURN private.access_caller_take_in('central', p_address);
+END;
+$$;
+
+CREATE OR REPLACE FUNCTION public.admin_recovery_link_request (p_email text) RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER
+SET
+  search_path = '' AS $$
+DECLARE
+  v_email text := NULLIF(lower(btrim(p_email)), '');
+  v_mail text;
+BEGIN
+  IF v_email IS NULL THEN
+    RETURN NULL;
+  END IF;
+
+  IF EXISTS (
+    SELECT 1
+    FROM auth.users u
+    WHERE u.id IN (SELECT private.account_ids_with_email(v_email))
+      AND u.email_confirmed_at IS NOT NULL
+      AND EXISTS (
+        SELECT 1
+        FROM public.grants g
+        WHERE g.user_id = u.id
+          AND (
+            (g.scope IN ('global', 'account') AND g.role = 'admin')
+            OR (
+              g.scope = 'project'
+              AND g.role IN ('admin', 'editor')
+              AND EXISTS (
+                SELECT 1
+                FROM public.projects p
+                WHERE p.id = g.target_id
+                  AND p.status <> 'archived'
+              )
+            )
+          )
+      )
+  ) THEN
+    v_mail := 'recovery';
+  ELSIF EXISTS (
+    SELECT 1
+    FROM public.invitations i
+    JOIN public.projects p ON p.id = i.project_id
+    WHERE i.scope = 'project'
+      AND i.email = v_email
+      AND p.status <> 'archived'
+      AND private.invitation_is_open(i)
+  ) THEN
+    v_mail := 'sign-in';
+  ELSE
+    RETURN NULL;
+  END IF;
+
+  IF NOT private.email_link_slots_take(NULL::uuid, v_email) THEN
+    RETURN NULL;
+  END IF;
+
+  RETURN jsonb_build_object('email', v_email, 'mail', v_mail);
+END;
+$$;
+
+CREATE OR REPLACE FUNCTION public.admin_recovery_link_release (p_email text) RETURNS void LANGUAGE plpgsql SECURITY DEFINER
+SET
+  search_path = '' AS $$
+DECLARE
+  v_email text := NULLIF(lower(btrim(p_email)), '');
+BEGIN
+  IF v_email IS NULL THEN
+    RETURN;
+  END IF;
+
+  DELETE FROM private.access_throttle t
+  WHERE t.key = private.email_link_slot_key(NULL::uuid, v_email);
+END;
+$$;
+
+CREATE OR REPLACE FUNCTION private.pending_tasks_page (
+  p_project_ids uuid[],
+  p_kind text,
+  p_election_id uuid,
+  p_search text,
+  p_offset integer,
+  p_limit integer
+) RETURNS jsonb LANGUAGE plpgsql STABLE
+SET
+  search_path = '' AS $$
+DECLARE
+  v_limit integer := LEAST(GREATEST(COALESCE(p_limit, 50), 1), 50);
+  v_offset integer := GREATEST(COALESCE(p_offset, 0), 0);
+  v_search text := NULLIF(lower(btrim(p_search)), '');
+  v_result jsonb;
+BEGIN
+  WITH noms AS (
+    SELECT
+      n.id,
+      n.project_id,
+      n.entity_type,
+      COALESCE(n.candidate_id, n.organization_id, n.faction_id, n.alliance_id) AS entity_id,
+      n.election_id,
+      n.custom_data ->> 'requestedParentOrganization' AS requested,
+      n.election_symbol,
+      n.created_at,
+      to_jsonb(n.updated_at) AS version,
+      public.nomination_requests_parent(n.custom_data) AS requests,
+      private.nomination_is_provisional(n) AS provisional,
+      n.confirmed,
+      COALESCE(public.nomination_shape_rule(e.nomination_shape, n.entity_type) = 'parent_required', false) AS parent_required,
+      jsonb_build_object('id', e.id, 'name', e.name) AS election,
+      jsonb_build_object('id', co.id, 'name', co.name) AS constituency,
+      CASE
+        WHEN c.id IS NOT NULL THEN to_jsonb(concat_ws(' ', c.first_name, c.last_name))
+        ELSE COALESCE(o.name, f.name, a.name)
+      END AS contestant_name,
+      COALESCE(c.confirmed, o.confirmed, f.confirmed, a.confirmed) AS entity_confirmed,
+      CASE
+        WHEN c.id IS NOT NULL THEN concat_ws(' ', c.first_name, c.last_name)
+        ELSE (
+          SELECT string_agg(t.value, E'\n')
+          FROM jsonb_each_text(
+            CASE WHEN jsonb_typeof(COALESCE(o.name, f.name, a.name)) = 'object' THEN COALESCE(o.name, f.name, a.name) END
+          ) t
+        )
+      END AS name_text,
+      (
+        SELECT string_agg(t.value, E'\n')
+        FROM jsonb_each_text(
+          CASE WHEN jsonb_typeof(COALESCE(po.name, pf.name, pa.name)) = 'object' THEN COALESCE(po.name, pf.name, pa.name) END
+        ) t
+      ) AS parent_text
+    FROM public.nominations n
+    JOIN public.elections e ON e.id = n.election_id
+    JOIN public.constituencies co ON co.id = n.constituency_id
+    LEFT JOIN public.candidates c ON c.id = n.candidate_id
+    LEFT JOIN public.organizations o ON o.id = n.organization_id
+    LEFT JOIN public.factions f ON f.id = n.faction_id
+    LEFT JOIN public.alliances a ON a.id = n.alliance_id
+    LEFT JOIN public.nominations pn ON pn.id = n.parent_nomination_id
+    LEFT JOIN public.organizations po ON po.id = pn.organization_id
+    LEFT JOIN public.factions pf ON pf.id = pn.faction_id
+    LEFT JOIN public.alliances pa ON pa.id = pn.alliance_id
+    WHERE n.project_id = ANY (p_project_ids)
+      AND (p_election_id IS NULL OR n.election_id = p_election_id)
+      AND private.nomination_writable(n, e, n.entity_type)
+  ), grp AS (
+    SELECT
+      CASE WHEN noms.entity_type = 'candidate' THEN 'requested-party' ELSE 'requested-alliance' END AS kind,
+      noms.election_id,
+      noms.project_id,
+      COALESCE(private.requested_name_key(noms.requested), '') AS name_key,
+      min(noms.created_at) AS sort_at,
+      (array_agg(noms.election))[1] AS election,
+      (array_agg(noms.requested ORDER BY noms.created_at, noms.id))[1] AS requested_name,
+      bool_or(noms.parent_required) AS parent_required,
+      jsonb_agg(
+        jsonb_build_object(
+          'nomination_id', noms.id,
+          'version', noms.version,
+          'entity_type', noms.entity_type,
+          'entity_id', noms.entity_id,
+          'contestant_name', noms.contestant_name,
+          'constituency', noms.constituency)
+        ORDER BY noms.created_at, noms.id) AS members,
+      string_agg(concat_ws(E'\n', noms.requested, noms.name_text), E'\n') AS haystack
+    FROM noms
+    WHERE noms.requests
+      AND noms.entity_type IN ('candidate', 'organization')
+    GROUP BY 1, 2, 3, 4
+  ), tasks AS (
+    SELECT
+      grp.project_id,
+      grp.kind,
+      'group:' || grp.election_id || ':' || md5(grp.name_key)
+        || CASE WHEN grp.kind = 'requested-alliance' THEN ':alliance' ELSE '' END AS id,
+      grp.sort_at,
+      jsonb_build_object(
+        'election', grp.election,
+        'requested_name', grp.requested_name,
+        'name_key', grp.name_key,
+        'parent_required', grp.parent_required,
+        'accept_effect', CASE
+          WHEN mt.matches = 0 THEN jsonb_build_object('type', 'create')
+          WHEN mt.matches = 1 THEN jsonb_build_object('type', 'link', 'entity_id', mt.entity_id, 'name', mt.name)
+          ELSE jsonb_build_object('type', 'ambiguous')
+        END,
+        'members', grp.members) AS body,
+      concat_ws(E'\n', grp.haystack, grp.name_key) AS haystack
+    FROM grp
+    CROSS JOIN LATERAL (
+      SELECT
+        count(*) AS matches,
+        (array_agg(m.id ORDER BY m.id))[1] AS entity_id,
+        (array_agg(m.name ORDER BY m.id))[1] AS name
+      FROM (
+        SELECT o.id, o.name
+        FROM public.organizations o
+        WHERE grp.kind = 'requested-party'
+          AND o.project_id = grp.project_id
+          AND jsonb_typeof(o.name) = 'object'
+          AND EXISTS (SELECT 1 FROM jsonb_each_text(o.name) AS v WHERE private.requested_name_key(v.value) = grp.name_key)
+        UNION ALL
+        SELECT a.id, a.name
+        FROM public.alliances a
+        WHERE grp.kind = 'requested-alliance'
+          AND a.project_id = grp.project_id
+          AND jsonb_typeof(a.name) = 'object'
+          AND EXISTS (SELECT 1 FROM jsonb_each_text(a.name) AS v WHERE private.requested_name_key(v.value) = grp.name_key)
+      ) m
+    ) mt
+    UNION ALL
+    SELECT
+      noms.project_id,
+      'provisional',
+      noms.id::text,
+      noms.created_at,
+      jsonb_build_object(
+        'nomination_id', noms.id,
+        'version', noms.version,
+        'entity_type', noms.entity_type,
+        'entity_id', noms.entity_id,
+        'name', noms.contestant_name,
+        'entity_confirmed', noms.entity_confirmed,
+        'election', noms.election,
+        'constituency', noms.constituency,
+        'children_count', (
+          SELECT count(*)
+          FROM public.nominations ch
+          WHERE ch.parent_nomination_id = noms.id
+        ),
+        'parent_required', EXISTS (
+          SELECT 1
+          FROM public.nominations ch
+          JOIN public.elections ce ON ce.id = ch.election_id
+          WHERE ch.parent_nomination_id = noms.id
+            AND public.nomination_shape_rule(ce.nomination_shape, ch.entity_type) = 'parent_required'
+        ),
+        'created_at', noms.created_at),
+      noms.name_text
+    FROM noms
+    WHERE noms.provisional
+      AND NOT noms.requests
+    UNION ALL
+    SELECT
+      noms.project_id,
+      'unconfirmed',
+      noms.id::text,
+      noms.created_at,
+      jsonb_build_object(
+        'nomination_id', noms.id,
+        'version', noms.version,
+        'entity_type', noms.entity_type,
+        'entity_id', noms.entity_id,
+        'contestant_name', noms.contestant_name,
+        'entity_confirmed', noms.entity_confirmed,
+        'election', noms.election,
+        'constituency', noms.constituency,
+        'election_symbol', noms.election_symbol),
+      concat_ws(E'\n', noms.name_text, noms.parent_text, noms.election_symbol)
+    FROM noms
+    WHERE NOT noms.confirmed
+      AND NOT noms.requests
+      AND NOT noms.provisional
+    UNION ALL
+    SELECT
+      r.project_id,
+      'name-change',
+      r.id::text,
+      r.created_at,
+      jsonb_build_object(
+        'request_id', r.id,
+        'request_version', to_jsonb(r.updated_at),
+        'entity_type', r.entity_type,
+        'entity_id', r.entity_id,
+        'entity_version', to_jsonb(COALESCE(c.updated_at, o.updated_at)),
+        'current', CASE
+          WHEN c.id IS NOT NULL THEN jsonb_build_object('first_name', c.first_name, 'last_name', c.last_name)
+          ELSE jsonb_build_object('name', o.name)
+            || CASE WHEN o.short_name IS NOT NULL THEN jsonb_build_object('short_name', o.short_name) ELSE '{}'::jsonb END
+        END,
+        'requested', r.details),
+      concat_ws(
+        E'\n',
+        c.first_name || ' ' || c.last_name,
+        (SELECT string_agg(t.value, E'\n')
+          FROM jsonb_each_text(CASE WHEN jsonb_typeof(o.name) = 'object' THEN o.name END) t),
+        (SELECT string_agg(t.value, E'\n')
+          FROM jsonb_each_text(CASE WHEN jsonb_typeof(o.short_name) = 'object' THEN o.short_name END) t),
+        concat_ws(' ', r.details ->> 'first_name', r.details ->> 'last_name'),
+        (SELECT string_agg(t.value, E'\n')
+          FROM jsonb_each_text(CASE WHEN jsonb_typeof(r.details -> 'name') = 'object' THEN r.details -> 'name' END) t),
+        (SELECT string_agg(t.value, E'\n')
+          FROM jsonb_each_text(CASE WHEN jsonb_typeof(r.details -> 'short_name') = 'object' THEN r.details -> 'short_name' END) t))
+    FROM public.contestant_requests r
+    LEFT JOIN public.candidates c ON c.id = r.candidate_id
+    LEFT JOIN public.organizations o ON o.id = r.organization_id
+    WHERE r.project_id = ANY (p_project_ids)
+      AND r.kind = 'name'
+      AND r.status = 'pending'
+      AND (c.id IS NOT NULL OR o.id IS NOT NULL)
+      AND (
+        p_election_id IS NULL
+        OR EXISTS (
+          SELECT 1
+          FROM public.nominations n
+          WHERE n.project_id = r.project_id
+            AND n.election_id = p_election_id
+            AND n.entity_type = r.entity_type
+            AND COALESCE(n.candidate_id, n.organization_id) = r.entity_id
+        )
+      )
+  ), matched AS (
+    SELECT tasks.*
+    FROM tasks
+    WHERE (p_kind IS NULL OR tasks.kind = p_kind)
+      AND (v_search IS NULL OR strpos(lower(COALESCE(tasks.haystack, '')), v_search) > 0)
+  ), page AS (
+    SELECT matched.*
+    FROM matched
+    ORDER BY matched.sort_at, matched.kind, matched.id
+    LIMIT v_limit OFFSET v_offset
+  )
+  SELECT jsonb_build_object(
+    'rows', COALESCE((
+      SELECT jsonb_agg(
+        jsonb_build_object(
+          'project_id', page.project_id,
+          'task', jsonb_build_object('kind', page.kind, 'id', page.id, 'sort_at', page.sort_at) || page.body)
+        ORDER BY page.sort_at, page.kind, page.id)
+      FROM page
+    ), '[]'::jsonb),
+    'total', (SELECT count(*) FROM matched)
+  ) INTO v_result;
+
+  RETURN v_result;
+END;
+$$;
+
+REVOKE
+EXECUTE ON FUNCTION private.pending_tasks_page (uuid[], text, uuid, text, integer, integer)
+FROM
+  PUBLIC,
+  anon,
+  authenticated,
+  service_role;
+
+CREATE OR REPLACE FUNCTION public.admin_pending_tasks (
+  p_project_id uuid,
+  p_kind text,
+  p_election_id uuid,
+  p_search text,
+  p_offset integer,
+  p_limit integer
+) RETURNS jsonb LANGUAGE plpgsql STABLE SECURITY DEFINER
+SET
+  search_path = '' AS $$
+DECLARE
+  v_page jsonb;
+BEGIN
+  IF p_project_id IS NULL OR NOT COALESCE(public.user_can('project', p_project_id, 'project.edit_entities'), false) THEN
+    RETURN NULL;
+  END IF;
+
+  IF p_kind IS NOT NULL AND p_kind NOT IN ('requested-party', 'requested-alliance', 'provisional', 'unconfirmed', 'name-change') THEN
+    RAISE EXCEPTION 'admin_pending_tasks: unknown kind'
+      USING ERRCODE = '22023';
+  END IF;
+
+  v_page := private.pending_tasks_page(ARRAY[p_project_id], p_kind, p_election_id, p_search, p_offset, p_limit);
+
+  RETURN jsonb_build_object(
+    'rows', COALESCE((
+      SELECT jsonb_agg(r.value -> 'task' ORDER BY r.position)
+      FROM jsonb_array_elements(v_page -> 'rows') WITH ORDINALITY AS r (value, position)
+    ), '[]'::jsonb),
+    'total', v_page -> 'total',
+    'may_resolve_nominations', COALESCE(public.user_can('project', p_project_id, 'nomination.confirm'), false),
+    'may_resolve_names', COALESCE(public.user_can('project', p_project_id, 'project.edit_entities'), false),
+    'default_locale', public.project_default_locale(p_project_id),
+    'elections', COALESCE((
+      SELECT jsonb_agg(jsonb_build_object('id', el.id, 'name', el.name) ORDER BY el.sort_order NULLS LAST, el.id)
+      FROM public.elections el
+      WHERE el.project_id = p_project_id
+    ), '[]'::jsonb)
+  );
+END;
+$$;
+
+CREATE OR REPLACE FUNCTION public.admin_pending_tasks_across (
+  p_project_ids uuid[],
+  p_kind text,
+  p_search text,
+  p_offset integer,
+  p_limit integer
+) RETURNS jsonb LANGUAGE plpgsql STABLE SECURITY DEFINER
+SET
+  search_path = '' AS $$
+DECLARE
+  v_projects uuid[];
+  v_page jsonb;
+BEGIN
+  IF p_kind IS NOT NULL AND p_kind NOT IN ('requested-party', 'requested-alliance', 'provisional', 'unconfirmed', 'name-change') THEN
+    RAISE EXCEPTION 'admin_pending_tasks_across: unknown kind'
+      USING ERRCODE = '22023';
+  END IF;
+
+  SELECT COALESCE(array_agg(p.id ORDER BY p.id), '{}')
+  INTO v_projects
+  FROM public.projects p
+  WHERE (p_project_ids IS NULL OR p.id = ANY (p_project_ids))
+    AND COALESCE(public.user_can('project', p.id, 'project.edit_entities'), false);
+
+  IF cardinality(v_projects) = 0 THEN
+    RETURN jsonb_build_object('rows', '[]'::jsonb, 'total', 0, 'projects', '[]'::jsonb);
+  END IF;
+
+  v_page := private.pending_tasks_page(v_projects, p_kind, NULL::uuid, p_search, p_offset, p_limit);
+
+  RETURN jsonb_build_object(
+    'rows', v_page -> 'rows',
+    'total', v_page -> 'total',
+    'projects', (
+      SELECT jsonb_agg(
+        jsonb_build_object(
+          'id', p.id,
+          'name', p.name,
+          'default_locale', public.project_default_locale(p.id),
+          'may_resolve_nominations', COALESCE(public.user_can('project', p.id, 'nomination.confirm'), false),
+          'may_resolve_names', COALESCE(public.user_can('project', p.id, 'project.edit_entities'), false))
+        ORDER BY p.name, p.id)
+      FROM public.projects p
+      WHERE p.id = ANY (v_projects)
+    )
+  );
+END;
+$$;
+
+CREATE OR REPLACE FUNCTION public.file_support_ticket (
+  p_project_id uuid,
+  p_client_token uuid,
+  p_category text,
+  p_message text,
+  p_reply_email text,
+  p_entity_type public.entity_type,
+  p_entity_id uuid,
+  p_user_agent text,
+  p_context jsonb,
+  p_trap text,
+  p_fill_ms integer
+) RETURNS jsonb LANGUAGE plpgsql VOLATILE SECURITY DEFINER
+SET
+  search_path = '' AS $$
+DECLARE
+  v_context_keys constant text[] := ARRAY['app', 'route_id', 'locale', 'build', 'app_version', 'viewport', 'client_time', 'election_ids', 'constituency_ids', 'error_status', 'failure', 'client_errors', 'signed_in', 'has_password']; -- parity: support-context-keys
+  v_categories constant text[] := ARRAY['sign-in', 'registration', 'profile', 'nominations', 'results', 'technical-error', 'accessibility', 'other']; -- parity: support-categories
+  v_failures constant text[] := ARRAY['read-failure', 'identity-provider', 'email-sent', 'sign-in', 'password-reset']; -- parity: support-failures
+  v_alphabet constant text := '0123456789ABCDEFGHJKMNPQRSTVWXYZ';
+  v_uuid_rule constant text := '^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$';
+  v_message text;
+  v_reply text;
+  v_context jsonb := COALESCE(p_context, '{}'::jsonb);
+  v_status integer;
+  v_reference text;
+  v_bucket text;
+  v_uid uuid := auth.uid();
+  v_entity_kept boolean := false;
+  v_verified boolean := false;
+  v_bits bigint;
+  v_stored text;
+  v_attempt integer := 0;
+BEGIN
+  -- 1. Shape.
+  IF p_client_token IS NULL THEN
+    RAISE EXCEPTION 'A client token is required' USING ERRCODE = '22023';
+  END IF;
+
+  IF p_category IS NULL OR NOT (p_category = ANY (v_categories)) THEN
+    RAISE EXCEPTION 'Unknown support ticket category' USING ERRCODE = '22023';
+  END IF;
+
+  v_message := regexp_replace(COALESCE(p_message, ''), '[\x01-\x08\x0b-\x1f\x7f]', '', 'g');
+  v_message := regexp_replace(v_message, '^\s+|\s+$', '', 'g');
+  IF char_length(v_message) NOT BETWEEN 1 AND 4000 THEN
+    RAISE EXCEPTION 'The message must be 1 to 4000 characters' USING ERRCODE = '22023';
+  END IF;
+
+  v_reply := NULLIF(btrim(COALESCE(p_reply_email, '')), '');
+  IF v_reply IS NOT NULL AND (
+    char_length(v_reply) > 254
+    OR v_reply !~ '^([A-Za-z0-9_''+-]+\.)*[A-Za-z0-9_''+-]*[A-Za-z0-9_+-]@([A-Za-z0-9][A-Za-z0-9-]*\.)+[A-Za-z]{2,}$'
+  ) THEN
+    RAISE EXCEPTION 'The reply address is not an address' USING ERRCODE = '22023';
+  END IF;
+
+  IF p_user_agent IS NOT NULL AND char_length(p_user_agent) > 512 THEN
+    RAISE EXCEPTION 'The user agent is too long' USING ERRCODE = '22023';
+  END IF;
+
+  IF (p_entity_type IS NULL) <> (p_entity_id IS NULL) THEN
+    RAISE EXCEPTION 'An entity needs both its type and its id' USING ERRCODE = '22023';
+  END IF;
+
+  IF jsonb_typeof(v_context) <> 'object' OR octet_length(v_context::text) > 4096 THEN
+    RAISE EXCEPTION 'The context must be an object of at most 4096 bytes' USING ERRCODE = '22023';
+  END IF;
+
+  IF EXISTS (SELECT 1 FROM jsonb_object_keys(v_context) AS k (key) WHERE NOT (k.key = ANY (v_context_keys))) THEN
+    RAISE EXCEPTION 'The context holds a key outside the closed list' USING ERRCODE = '22023';
+  END IF;
+
+  IF v_context ? 'app' AND (
+    jsonb_typeof(v_context -> 'app') <> 'string'
+    OR NOT ((v_context ->> 'app') = ANY (ARRAY['voter', 'contestant', 'admin']))
+  ) THEN
+    RAISE EXCEPTION 'Unknown app in the context' USING ERRCODE = '22023';
+  END IF;
+
+  IF v_context ? 'error_status' THEN
+    IF jsonb_typeof(v_context -> 'error_status') <> 'number' OR (v_context ->> 'error_status') !~ '^[0-9]{3}$' THEN
+      RAISE EXCEPTION 'The error status must be an integer from 400 to 599' USING ERRCODE = '22023';
+    END IF;
+    v_status := (v_context ->> 'error_status')::integer;
+    IF v_status NOT BETWEEN 400 AND 599 THEN
+      RAISE EXCEPTION 'The error status must be an integer from 400 to 599' USING ERRCODE = '22023';
+    END IF;
+  END IF;
+
+  IF EXISTS (
+    SELECT 1
+    FROM unnest(ARRAY['election_ids', 'constituency_ids']) AS f (key)
+    WHERE v_context ? f.key
+      AND (
+        jsonb_typeof(v_context -> f.key) <> 'array'
+        OR jsonb_array_length(v_context -> f.key) > 5
+        OR EXISTS (
+          SELECT 1
+          FROM jsonb_array_elements(v_context -> f.key) AS e (value)
+          WHERE jsonb_typeof(e.value) <> 'string' OR (e.value #>> '{}') !~ v_uuid_rule
+        )
+      )
+  ) THEN
+    RAISE EXCEPTION 'Election and constituency ids must be at most five uuids' USING ERRCODE = '22023';
+  END IF;
+
+  IF v_context ? 'client_errors' AND (
+    jsonb_typeof(v_context -> 'client_errors') <> 'array'
+    OR jsonb_array_length(v_context -> 'client_errors') > 5
+    OR EXISTS (
+      SELECT 1 FROM jsonb_array_elements(v_context -> 'client_errors') AS e (value) WHERE jsonb_typeof(e.value) <> 'object'
+    )
+  ) THEN
+    RAISE EXCEPTION 'Client errors must be at most five objects' USING ERRCODE = '22023';
+  END IF;
+
+  IF v_context ? 'failure' AND (
+    jsonb_typeof(v_context -> 'failure') <> 'string'
+    OR NOT ((v_context ->> 'failure') = ANY (v_failures))
+  ) THEN
+    RAISE EXCEPTION 'Unknown failure in the context' USING ERRCODE = '22023';
+  END IF;
+
+  -- 2. Project.
+  IF p_project_id IS NULL OR NOT EXISTS (
+    SELECT 1 FROM public.projects p WHERE p.id = p_project_id AND p.status <> 'archived'
+  ) THEN
+    RAISE EXCEPTION 'The project takes no support tickets' USING ERRCODE = 'OV105';
+  END IF;
+
+  -- A fresh reference, unique in the project; a bot is answered with one too.
+  LOOP
+    v_attempt := v_attempt + 1;
+    v_bits := ('x' || encode(substring(uuid_send(gen_random_uuid()) FROM 1 FOR 5), 'hex'))::bit(40)::bigint;
+    v_reference := '';
+    FOR i IN 0..7 LOOP
+      v_reference := v_reference || substr(v_alphabet, 1 + ((v_bits >> (35 - 5 * i)) & 31)::integer, 1);
+    END LOOP;
+    EXIT WHEN v_attempt >= 10 OR NOT EXISTS (
+      SELECT 1 FROM public.support_tickets t WHERE t.project_id = p_project_id AND t.reference = v_reference
+    );
+  END LOOP;
+
+  -- 3. Bots: answered as a success would be.
+  IF COALESCE(p_trap, '') <> '' OR COALESCE(p_fill_ms, 0) < 3000 THEN
+    RETURN jsonb_build_object('reference', v_reference);
+  END IF;
+
+  -- 4. A retried filing of one draft.
+  SELECT t.reference INTO v_stored
+  FROM public.support_tickets t
+  WHERE t.project_id = p_project_id AND t.client_token = p_client_token;
+  IF FOUND THEN
+    RETURN jsonb_build_object('reference', v_stored);
+  END IF;
+
+  -- 5. The limits.
+  v_bucket := private.feedback_client_ip(
+    NULLIF(current_setting('request.headers', true), '')::json,
+    COALESCE((SELECT s.behind_cloudflare FROM private.deployment_settings s), false)
+  );
+  IF NOT private.access_throttle_take_swept('support:', p_project_id::text || ':' || v_bucket, 3, interval '10 minutes') THEN
+    RAISE EXCEPTION 'Too many support tickets. Please try again later.' USING ERRCODE = 'OV107';
+  END IF;
+
+  IF NOT private.access_throttle_take_swept('support-project:', p_project_id::text, 30, interval '1 hour') THEN
+    RAISE EXCEPTION 'Too many support tickets. Please try again later.' USING ERRCODE = 'OV107';
+  END IF;
+
+  -- 6. The retention purge.
+  PERFORM private.purge_support_tickets();
+
+  -- 7. The insert.
+  IF p_entity_id IS NOT NULL THEN
+    v_entity_kept := p_entity_id IN (SELECT private.caller_entity_ids(p_project_id, p_entity_type));
+  END IF;
+
+  IF v_uid IS NOT NULL AND v_reply IS NOT NULL THEN
+    v_verified := EXISTS (
+      SELECT 1
+      FROM auth.users u
+      WHERE u.id = v_uid
+        AND u.email_confirmed_at IS NOT NULL
+        AND lower(btrim(u.email)) = lower(v_reply)
+    );
+  END IF;
+
+  INSERT INTO public.support_tickets (
+    project_id,
+    reference,
+    client_token,
+    category,
+    message,
+    reply_email,
+    reply_verified,
+    reporter_user_id,
+    entity_type,
+    entity_id,
+    user_agent,
+    context
+  )
+  VALUES (
+    p_project_id,
+    v_reference,
+    p_client_token,
+    p_category,
+    v_message,
+    v_reply,
+    v_verified,
+    v_uid,
+    CASE WHEN v_entity_kept THEN p_entity_type END,
+    CASE WHEN v_entity_kept THEN p_entity_id END,
+    p_user_agent,
+    v_context
+  );
+
+  RETURN jsonb_build_object('reference', v_reference);
+END;
+$$;
+
+CREATE OR REPLACE FUNCTION public.support_ticket_claim_notification (p_ticket_id uuid) RETURNS jsonb LANGUAGE plpgsql VOLATILE SECURITY DEFINER
+SET
+  search_path = '' AS $$
+DECLARE
+  v_ticket public.support_tickets;
+  v_recipients text[];
+  v_waiting integer;
+BEGIN
+  SELECT * INTO v_ticket
+  FROM public.support_tickets t
+  WHERE t.id = p_ticket_id
+  FOR UPDATE;
+
+  IF NOT FOUND THEN
+    RETURN jsonb_build_object('state', 'done');
+  END IF;
+
+  IF v_ticket.status <> 'open'
+    OR (
+      v_ticket.notified_at IS NOT NULL
+      AND NOT (v_ticket.notify_state = 'sending' AND v_ticket.notified_at <= now() - interval '10 minutes')
+    )
+  THEN
+    RETURN jsonb_build_object('state', 'done', 'project_id', v_ticket.project_id);
+  END IF;
+
+  SELECT COALESCE(array_agg(d.address ORDER BY d.position), '{}'::text[])
+  INTO v_recipients
+  FROM (
+    SELECT DISTINCT ON (lower(a.address)) a.address, a.position
+    FROM unnest(
+      private.project_contact_recipients(v_ticket.project_id)
+        || ARRAY[public.project_admin_contact(v_ticket.project_id) ->> 'email']
+    ) WITH ORDINALITY AS a (address, position)
+    WHERE btrim(COALESCE(a.address, '')) <> ''
+    ORDER BY lower(a.address), a.position
+  ) d;
+
+  IF cardinality(v_recipients) = 0 THEN
+    UPDATE public.support_tickets t
+    SET notified_at = NULL,
+        notify_state = 'no-recipient'
+    WHERE t.id = p_ticket_id;
+    RETURN jsonb_build_object('state', 'no-recipient', 'project_id', v_ticket.project_id);
+  END IF;
+
+  IF NOT private.access_throttle_take_swept('support-mail:', v_ticket.project_id::text, 10, interval '1 hour') THEN
+    UPDATE public.support_tickets t
+    SET notified_at = NULL,
+        notify_state = 'deferred'
+    WHERE t.id = p_ticket_id;
+    RETURN jsonb_build_object('state', 'deferred', 'project_id', v_ticket.project_id);
+  END IF;
+
+  SELECT count(*)::integer
+  INTO v_waiting
+  FROM public.support_tickets t
+  WHERE t.project_id = v_ticket.project_id
+    AND t.id <> v_ticket.id
+    AND t.status = 'open'
+    AND t.notified_at IS NULL
+    AND t.created_at < v_ticket.created_at;
+
+  UPDATE public.support_tickets t
+  SET notified_at = now(),
+      notify_state = 'sending'
+  WHERE t.id = p_ticket_id;
+
+  RETURN jsonb_build_object(
+    'state', 'send',
+    'project_id', v_ticket.project_id,
+    'recipients', to_jsonb(v_recipients),
+    'waiting', v_waiting,
+    'ticket', jsonb_build_object(
+      'id', v_ticket.id,
+      'reference', v_ticket.reference,
+      'category', v_ticket.category,
+      'message', v_ticket.message,
+      'reply_email', v_ticket.reply_email,
+      'reply_verified', v_ticket.reply_verified,
+      'app', v_ticket.context -> 'app',
+      'route_id', v_ticket.context -> 'route_id',
+      'locale', v_ticket.context -> 'locale',
+      'build', v_ticket.context -> 'build',
+      'entity_type', v_ticket.entity_type,
+      'entity_id', v_ticket.entity_id,
+      'created_at', v_ticket.created_at));
 END;
 $$;

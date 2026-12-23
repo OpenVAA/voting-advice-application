@@ -26,7 +26,7 @@ SET
 DROP TABLE IF EXISTS __tcache__;
 
 SELECT
-  plan (56);
+  plan (57);
 
 -- Create test fixture data
 SELECT
@@ -632,6 +632,37 @@ SELECT
         AND pg_get_function_identity_arguments(p.oid) = 'p_ticket_id uuid'
     ),
     'private.support_notify_enqueue is SECURITY DEFINER with an empty search_path, and neither PUBLIC nor any API role can execute it'
+  );
+
+-- private.pending_tasks_page asks no authority of its own, and the two throttle functions write the counters, so only the owner's definer functions call them.
+SELECT
+  is (
+    (
+      SELECT
+        string_agg(
+          p.proname,
+          ','
+          ORDER BY
+            p.proname
+        )
+      FROM
+        pg_proc p
+        JOIN pg_namespace n ON n.oid = p.pronamespace
+      WHERE
+        n.nspname = 'private'
+        AND p.proname IN (
+          'access_caller_take_in',
+          'access_throttle_take_swept',
+          'pending_tasks_page'
+        )
+        AND p.proconfig @> ARRAY['search_path=""']
+        AND NOT has_function_privilege('public', p.oid, 'EXECUTE')
+        AND NOT has_function_privilege('anon', p.oid, 'EXECUTE')
+        AND NOT has_function_privilege('authenticated', p.oid, 'EXECUTE')
+        AND NOT has_function_privilege('service_role', p.oid, 'EXECUTE')
+    ),
+    'access_caller_take_in,access_throttle_take_swept,pending_tasks_page',
+    'private.access_caller_take_in, private.access_throttle_take_swept and private.pending_tasks_page have an empty search_path, and neither PUBLIC nor any API role can execute them'
   );
 
 -- =====================================================================

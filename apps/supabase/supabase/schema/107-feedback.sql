@@ -89,7 +89,7 @@ CREATE TABLE public.feedback (
 --------------------------------------------------------------------------------
 -- Rate limiting: 5 requests per 5-minute window per client IP
 --
--- Each insert takes the key `feedback:<client address>` of `private.access_throttle` with `private.access_throttle_take`, then deletes the other `feedback:` keys whose window has ended with `private.access_throttle_sweep`, both in 506-invitation-rpcs.sql. An address therefore stays in the table until its window has ended and the next feedback from anyone arrives; on a quiet deployment the last senders' addresses stay until then.
+-- Each insert takes the key `feedback:<client address>` of `private.access_throttle`, then deletes the other `feedback:` keys whose window has ended, both through `private.access_throttle_take_swept` (506-invitation-rpcs.sql). An address therefore stays in the table until its window has ended and the next feedback from anyone arrives; on a quiet deployment the last senders' addresses stay until then.
 --------------------------------------------------------------------------------
 CREATE OR REPLACE FUNCTION public.check_feedback_rate_limit () RETURNS TRIGGER LANGUAGE plpgsql SECURITY DEFINER
 SET
@@ -97,18 +97,12 @@ SET
 DECLARE
   p_client_ip         text;
   p_behind_cloudflare boolean;
-  v_key               text;
-  v_admitted          boolean;
 BEGIN
   -- A missing settings row reads as false, so cf-connecting-ip is then not trusted.
   p_behind_cloudflare := COALESCE((SELECT behind_cloudflare FROM private.deployment_settings), false);
   p_client_ip := private.feedback_client_ip(current_setting('request.headers', true)::json, p_behind_cloudflare);
 
-  v_key := 'feedback:' || p_client_ip;
-  v_admitted := private.access_throttle_take(v_key, 5, interval '5 minutes');
-  PERFORM private.access_throttle_sweep('feedback:', v_key, interval '5 minutes');
-
-  IF NOT v_admitted THEN
+  IF NOT private.access_throttle_take_swept('feedback:', p_client_ip, 5, interval '5 minutes') THEN
     RAISE EXCEPTION 'Rate limit exceeded. Please try again later.'
       USING ERRCODE = 'P0001';
   END IF;

@@ -4,6 +4,7 @@
 -- - create_invitations() - seed a batch of invitations in one project, stating whether each invited entity is confirmed and which nominations it holds, and return each generated code once
 -- - private.access_throttle_take() - count one take against a throttle key
 -- - private.access_throttle_sweep() - delete the ended windows of one key form
+-- - private.access_throttle_take_swept() - count one take against a throttle key and delete the ended windows of its form
 -- - private.email_hash(), private.email_link_slot_key(), private.email_link_slots_take() - the throttle keys of an address, and the two slots a sign-in or recovery mail takes
 -- - private.invitation_mode_allowed() - whether the project allows the registration mode of an open invitation
 -- - private.invitation_is_open() - whether an invitation is unclaimed and unexpired
@@ -21,7 +22,8 @@
 -- - private.sync_identity_match_value() - the trigger on auth.users that keeps private.identity_match_values
 -- - identity_account_find() - the account an identity provider's identity resolves to, by its match value or its placeholder address
 -- - identity_entity_find_or_create() - the entity an identity provider's user registered in a project, found or created
--- - access_caller_take() - count one anonymous account-access operation against the limit of the address it came from
+-- - private.access_caller_take_in() - count one anonymous account-access operation against the limit of the address it came from
+-- - access_caller_take(), access_caller_take_central() - that count for a request in one project, and for one that names no project
 -- - claim_invitations() - turn the caller's open invitations in one project into grants
 -- - claim_admin_invitations() - turn the caller's open project-scope invitations in every project into grants
 --
@@ -658,7 +660,7 @@ FROM
 --
 -- Returns true when the key, counting this take, is within p_max takes in its current window of p_window. A first take creates the key; a take after the window has ended starts a new window at 1. A refused take is counted and does not move the window. The advisory lock serialises concurrent takes of one key until the transaction ends.
 --
--- The SECURITY DEFINER functions of this file, check_feedback_rate_limit (107-feedback.sql), and file_support_ticket and support_ticket_claim_notification (513-support-ticket-rpcs.sql) call it, as their owner, so no API role holds EXECUTE.
+-- The SECURITY DEFINER functions of this file call it as their owner, those that also sweep their key form through access_throttle_take_swept, so no API role holds EXECUTE.
 --------------------------------------------------------------------------------
 CREATE OR REPLACE FUNCTION private.access_throttle_take (p_key text, p_max integer, p_window interval) RETURNS boolean LANGUAGE plpgsql SECURITY DEFINER
 SET
@@ -692,7 +694,7 @@ FROM
 --
 -- Deletes the rows whose key begins with p_prefix and whose window of p_window has ended, except p_keep, the caller's own key. The caller has just taken p_keep and holds its advisory lock until the transaction ends, so the sweep must wait for nothing: it leaves out that key and skips a row another transaction has locked (`FOR UPDATE SKIP LOCKED`) rather than wait for it. A row skipped is deleted by a later sweep. p_prefix is matched with LIKE, so it holds no `%` or `_`.
 --
--- access_caller_take and access_caller_take_central sweep the `caller:` keys, check_feedback_rate_limit (107-feedback.sql) the `feedback:` keys and file_support_ticket (513-support-ticket-rpcs.sql) the `support:` and `support-project:` keys and support_ticket_claim_notification the `support-mail:` keys, each as its owner, so no API role holds EXECUTE.
+-- access_throttle_take_swept is its one caller, as the owner, so no API role holds EXECUTE.
 --------------------------------------------------------------------------------
 CREATE OR REPLACE FUNCTION private.access_throttle_sweep (p_prefix text, p_keep text, p_window interval) RETURNS void LANGUAGE plpgsql SECURITY DEFINER
 SET
@@ -719,6 +721,39 @@ FROM
   service_role;
 
 --------------------------------------------------------------------------------
+-- access_throttle_take_swept: count one take against a key, then delete the ended windows of its form
+--
+-- Takes the key `p_prefix || p_key` through access_throttle_take, then deletes the other keys that begin with p_prefix and whose window of p_window has ended through access_throttle_sweep, and returns the take's answer. The take comes first: it holds the key's advisory lock when the sweep runs, and the sweep leaves that key out. Both use one prefix and one window, so a sweep never deletes a window that is still running. p_prefix is matched with LIKE, so it holds no `%` or `_`.
+--
+-- access_caller_take_in takes the `caller:` keys through it, check_feedback_rate_limit (107-feedback.sql) the `feedback:` keys, file_support_ticket (513-support-ticket-rpcs.sql) the `support:` and `support-project:` keys and support_ticket_claim_notification the `support-mail:` keys. Each is, or is called by, a definer function and so runs it as the owner; no API role holds EXECUTE.
+--------------------------------------------------------------------------------
+CREATE OR REPLACE FUNCTION private.access_throttle_take_swept (
+  p_prefix text,
+  p_key text,
+  p_max integer,
+  p_window interval
+) RETURNS boolean LANGUAGE plpgsql
+SET
+  search_path = '' AS $$
+DECLARE
+  v_key text := p_prefix || p_key;
+  v_admitted boolean;
+BEGIN
+  v_admitted := private.access_throttle_take(v_key, p_max, p_window);
+  PERFORM private.access_throttle_sweep(p_prefix, v_key, p_window);
+  RETURN v_admitted;
+END;
+$$;
+
+REVOKE
+EXECUTE ON FUNCTION private.access_throttle_take_swept (text, text, integer, interval)
+FROM
+  PUBLIC,
+  anon,
+  authenticated,
+  service_role;
+
+--------------------------------------------------------------------------------
 -- email_hash: the form in which an address enters a throttle key
 --
 -- The sha256 hex of the address trimmed and lower-cased, so the keys of one address agree whatever its case and surrounding white space. Null for a null address, which makes every key built on it null and so matches no row.
@@ -730,20 +765,20 @@ SET
 $$;
 
 --------------------------------------------------------------------------------
--- email_link_slot_key: the `link:` key of an address in a project
+-- email_link_slot_key: the minute-slot key of an address in a project, or on the central host
 --
--- The one-a-minute slot of the sign-in and recovery mails, stated once for the two functions that take it (through email_link_slots_take), the one that gives it back (invitation_link_release) and the trigger that deletes it with its invitation. Null when either argument is null.
+-- The one-a-minute slot of the sign-in and recovery mails, stated once for the functions that take it (through email_link_slots_take), the two that give it back (invitation_link_release and admin_recovery_link_release) and the trigger that deletes it with its invitation. The key is `link:<project id>:<email_hash>`. A null project means the central host, whose recoveries name no project: the key is then `link-central:<email_hash>`, not null. Null when the address is null.
 --------------------------------------------------------------------------------
 CREATE OR REPLACE FUNCTION private.email_link_slot_key (p_project_id uuid, p_email text) RETURNS text LANGUAGE sql IMMUTABLE
 SET
   search_path = '' AS $$
-  SELECT 'link:' || p_project_id::text || ':' || private.email_hash(p_email);
+  SELECT COALESCE('link:' || p_project_id::text, 'link-central') || ':' || private.email_hash(p_email);
 $$;
 
 --------------------------------------------------------------------------------
 -- email_link_slots_take: take the two slots one sign-in or recovery mail to an address spends
 --
--- Takes the address's minute slot in the project (email_link_slot_key, one per 60 seconds) and then its day slot in every project together (`link-address:<email_hash>`, twenty a day), and answers true only when both were taken. The minute slot is taken first, so a request inside the minute spends nothing of the day. invitation_link_request and recovery_link_request call it, so a sign-in mail and a recovery mail to one address are limited together.
+-- Takes the address's minute slot in the project (email_link_slot_key, one per 60 seconds) and then its day slot in every project together (`link-address:<email_hash>`, twenty a day), and answers true only when both were taken. The minute slot is taken first, so a request inside the minute spends nothing of the day. A null project means the central host, whose minute slot is its own and whose mails share the address's day slot. invitation_link_request, recovery_link_request and admin_link_request (508-admin-contestant-service-rpcs.sql) call it with a project, so a sign-in mail and a recovery mail to one address are limited together, and admin_recovery_link_request with none.
 --------------------------------------------------------------------------------
 CREATE OR REPLACE FUNCTION private.email_link_slots_take (p_project_id uuid, p_email text) RETURNS boolean LANGUAGE plpgsql
 SET
@@ -768,17 +803,17 @@ FROM
   authenticated;
 
 --------------------------------------------------------------------------------
--- access_caller_take: count one anonymous account-access operation against the caller's limit in a project
+-- access_caller_take_in: count one anonymous account-access operation against the caller's limit in one key scope
 --
--- Returns 0 when the take is admitted, and otherwise the whole seconds until the caller's window ends, at least 1: `private.deployment_settings.access_caller_max` takes per caller per project per ten minutes. A refused take is counted, as every take of access_throttle_take is.
+-- Returns 0 when the take is admitted, and otherwise the whole seconds until the caller's window ends, at least 1: `private.deployment_settings.access_caller_max` takes per caller per key scope per ten minutes. A refused take is counted, as every take of access_throttle_take is.
 --
--- The caller is p_address, the address the Edge Function read from `cf-connecting-ip`, keyed as `caller:<project id>:<caller>`, where the caller is the bucket private.client_address_bucket gives it (109-deployment-settings.sql): the host of an IPv4 address, the IPv4 host of an IPv4-mapped IPv6 address and the /64 of any other IPv6 address. The address is trusted only when `private.deployment_settings.behind_cloudflare` is true, because only behind Cloudflare is `cf-connecting-ip` the connecting client rather than a value the client chose. An untrusted, absent, blank or unparseable address, and an id that names no project, are admitted with no row written: such takes would otherwise all share one bucket, so one caller could spend everyone's slots, or fill the table with keys of its own making.
+-- The caller is p_address, the address the Edge Function read from `cf-connecting-ip`, keyed as `caller:<key scope>:<caller>`, where the caller is the bucket private.client_address_bucket gives it (109-deployment-settings.sql): the host of an IPv4 address, the IPv4 host of an IPv4-mapped IPv6 address and the /64 of any other IPv6 address. The address is trusted only when `private.deployment_settings.behind_cloudflare` is true, because only behind Cloudflare is `cf-connecting-ip` the connecting client rather than a value the client chose. An untrusted, absent, blank or unparseable address is admitted with no row written: such takes would otherwise all share one bucket, so one caller could spend everyone's slots, or fill the table with keys of its own making.
 --
--- After its own take, each take deletes the other `caller:` rows whose window has ended (private.access_throttle_sweep), so an address is held in clear only until the next take after its window has ended.
+-- After its own take, each take deletes the other `caller:` rows whose window has ended (private.access_throttle_take_swept), so an address is held in clear only until the next take after its window has ended.
 --
--- SECURITY DEFINER because the throttle table and the deployment settings are the owner's alone. It checks nothing about its caller, so only the service role may execute it.
+-- access_caller_take and access_caller_take_central call it, as their owner, so no API role holds EXECUTE.
 --------------------------------------------------------------------------------
-CREATE OR REPLACE FUNCTION public.access_caller_take (p_project_id uuid, p_address text) RETURNS integer LANGUAGE plpgsql SECURITY DEFINER
+CREATE OR REPLACE FUNCTION private.access_caller_take_in (p_key_scope text, p_address text) RETURNS integer LANGUAGE plpgsql
 SET
   search_path = '' AS $$
 DECLARE
@@ -786,8 +821,6 @@ DECLARE
   v_trusted boolean;
   v_max integer;
   v_caller text;
-  v_key text;
-  v_admitted boolean;
   v_start timestamptz;
 BEGIN
   SELECT s.behind_cloudflare, s.access_caller_max INTO v_trusted, v_max FROM private.deployment_settings s;
@@ -802,20 +835,41 @@ BEGIN
     RETURN 0;
   END IF;
 
+  IF private.access_throttle_take_swept('caller:', p_key_scope || ':' || v_caller, v_max, v_window) THEN
+    RETURN 0;
+  END IF;
+
+  SELECT t.window_start INTO v_start
+  FROM private.access_throttle t
+  WHERE t.key = 'caller:' || p_key_scope || ':' || v_caller;
+  RETURN GREATEST(1, ceil(extract(epoch FROM (v_start + v_window - now())))::integer);
+END;
+$$;
+
+REVOKE
+EXECUTE ON FUNCTION private.access_caller_take_in (text, text)
+FROM
+  PUBLIC,
+  anon,
+  authenticated,
+  service_role;
+
+--------------------------------------------------------------------------------
+-- access_caller_take: count one anonymous account-access operation against the caller's limit in a project
+--
+-- The answer of private.access_caller_take_in under the key `caller:<project id>:<caller>`. An id that names no project is admitted with no row written, so a caller cannot fill the table with keys of its own making.
+--
+-- SECURITY DEFINER because the throttle table and the deployment settings are the owner's alone. It checks nothing about its caller, so only the service role may execute it.
+--------------------------------------------------------------------------------
+CREATE OR REPLACE FUNCTION public.access_caller_take (p_project_id uuid, p_address text) RETURNS integer LANGUAGE plpgsql SECURITY DEFINER
+SET
+  search_path = '' AS $$
+BEGIN
   IF NOT EXISTS (SELECT 1 FROM public.projects p WHERE p.id = p_project_id) THEN
     RETURN 0;
   END IF;
 
-  v_key := 'caller:' || p_project_id::text || ':' || v_caller;
-  v_admitted := private.access_throttle_take(v_key, v_max, v_window);
-  PERFORM private.access_throttle_sweep('caller:', v_key, v_window);
-
-  IF v_admitted THEN
-    RETURN 0;
-  END IF;
-
-  SELECT t.window_start INTO v_start FROM private.access_throttle t WHERE t.key = v_key;
-  RETURN GREATEST(1, ceil(extract(epoch FROM (v_start + v_window - now())))::integer);
+  RETURN private.access_caller_take_in(p_project_id::text, p_address);
 END;
 $$;
 
@@ -832,46 +886,15 @@ EXECUTE ON FUNCTION public.access_caller_take (uuid, text) TO service_role;
 --------------------------------------------------------------------------------
 -- access_caller_take_central: count one project-less account-access operation against the caller's limit
 --
--- access_caller_take for a request that names no project: the deployment-scope Admin App recovery asked on the central host. The same answer (0 when admitted, else the whole seconds until the caller's window ends, at least 1), the same `private.deployment_settings.access_caller_max` per ten minutes, the same bucket and the same trust rule: an untrusted, absent, blank or unparseable address is admitted with no row written. The key is `caller:central:<caller>`, which no project's key can equal, so a caller's project-less takes are limited on their own and spend nothing of its takes in any project.
---
--- After its own take, each take deletes the other `caller:` rows whose window has ended, as access_caller_take does.
+-- For a request that names no project: the deployment-scope Admin App recovery asked on the central host. The answer of private.access_caller_take_in under the key `caller:central:<caller>`, which no project's key can equal, so a caller's project-less takes are limited on their own and spend nothing of its takes in any project.
 --
 -- SECURITY DEFINER because the throttle table and the deployment settings are the owner's alone. It checks nothing about its caller, so only the service role may execute it.
 --------------------------------------------------------------------------------
 CREATE OR REPLACE FUNCTION public.access_caller_take_central (p_address text) RETURNS integer LANGUAGE plpgsql SECURITY DEFINER
 SET
   search_path = '' AS $$
-DECLARE
-  v_window constant interval := interval '10 minutes';
-  v_trusted boolean;
-  v_max integer;
-  v_caller text;
-  v_key text;
-  v_admitted boolean;
-  v_start timestamptz;
 BEGIN
-  SELECT s.behind_cloudflare, s.access_caller_max INTO v_trusted, v_max FROM private.deployment_settings s;
-
-  -- A missing settings row reads as false, so the address is then not trusted.
-  IF NOT COALESCE(v_trusted, false) THEN
-    RETURN 0;
-  END IF;
-
-  v_caller := private.client_address_bucket(p_address);
-  IF v_caller IS NULL THEN
-    RETURN 0;
-  END IF;
-
-  v_key := 'caller:central:' || v_caller;
-  v_admitted := private.access_throttle_take(v_key, v_max, v_window);
-  PERFORM private.access_throttle_sweep('caller:', v_key, v_window);
-
-  IF v_admitted THEN
-    RETURN 0;
-  END IF;
-
-  SELECT t.window_start INTO v_start FROM private.access_throttle t WHERE t.key = v_key;
-  RETURN GREATEST(1, ceil(extract(epoch FROM (v_start + v_window - now())))::integer);
+  RETURN private.access_caller_take_in('central', p_address);
 END;
 $$;
 
@@ -1248,7 +1271,7 @@ $$;
 -- - `sign-in` when no such user exists and a project that is not archived holds an open, unexpired project-scope invitation for the address. Such an address has no password to recover, or one that opens nothing yet, so it is sent the mail that signs it in, and the sign-in claims the invitation (claim_admin_invitations).
 -- - null for everything else: an address holding neither, an address whose one invitation names a candidate or an organization, an unconfirmed address with no such invitation, a null and a blank address, and a request inside a slot already taken.
 --
--- A non-null candidate then takes two slots, and the answer is null when either is taken: `link-central:<email_hash>`, one per address per 60 seconds, and then the address's `link-address:<email_hash>`, twenty a day, the key the project sign-in and recovery mails take, so the central and the project mails to one address share one day. The minute slot is taken first, so a request inside the minute spends nothing of the day. No slot is taken for an address no mail would go to.
+-- A non-null candidate then takes two slots through private.email_link_slots_take, and the answer is null when either is taken: `link-central:<email_hash>`, one per address per 60 seconds, and then the address's `link-address:<email_hash>`, twenty a day, the key the project sign-in and recovery mails take, so the central and the project mails to one address share one day. The minute slot is taken first, so a request inside the minute spends nothing of the day. No slot is taken for an address no mail would go to.
 --
 -- It writes nothing but the slots and returns no user id, grant, project or reason. Which answer an address got is known only to whoever can execute it, which is the service role alone.
 --
@@ -1304,11 +1327,7 @@ BEGIN
     RETURN NULL;
   END IF;
 
-  IF NOT private.access_throttle_take('link-central:' || private.email_hash(v_email), 1, interval '60 seconds') THEN
-    RETURN NULL;
-  END IF;
-
-  IF NOT private.access_throttle_take('link-address:' || private.email_hash(v_email), 20, interval '1 day') THEN
+  IF NOT private.email_link_slots_take(NULL::uuid, v_email) THEN
     RETURN NULL;
   END IF;
 
@@ -1334,7 +1353,7 @@ BEGIN
   END IF;
 
   DELETE FROM private.access_throttle t
-  WHERE t.key = 'link-central:' || private.email_hash(v_email);
+  WHERE t.key = private.email_link_slot_key(NULL::uuid, v_email);
 END;
 $$;
 

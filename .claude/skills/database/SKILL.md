@@ -428,9 +428,10 @@ Full inventory: `.claude/skills/database/rls-policy-map.md`, derived from the ap
      and any other project, listed or not, contributes nothing and raises nothing. Reply
      `{ rows: [{ project_id, task }], total, projects: [{ id, name, default_locale, may_resolve_nominations, may_resolve_names }] }`,
      `task` being exactly an `admin_pending_tasks` row, ordered `sort_at, kind, id` across projects,
-     `limit` clamped to 1..50. `22023` for an unknown kind, asked first. No election filter. Its body
-     is a copy of `admin_pending_tasks`' (§ 12), and `92-pending-tasks-across.test.sql` pins the two
-     equal per project (rows, order, total, every kind, a search, two offsets): change both together.
+     `limit` clamped to 1..50. `22023` for an unknown kind, asked first. No election filter. Its page
+     and `admin_pending_tasks`' (§ 12) come from one query, `private.pending_tasks_page`, and
+     `92-pending-tasks-across.test.sql` pins the two equal per project (rows, order, total, every kind,
+     a search, two offsets).
      Executable by `authenticated` alone.
    - `storage_path_can(scope, project, type, id, verb)` and `storage_path_is_public(project, type, id)`:
      the storage authority and visibility questions, asked of a PATH.
@@ -1197,9 +1198,10 @@ Full inventory: `.claude/skills/database/rls-policy-map.md`, derived from the ap
       (with the party's own `entity_confirmed`), `unconfirmed` and `name-change`; plus `total`,
       `may_resolve_nominations` (`nomination.confirm`), `may_resolve_names`
       (`project.edit_entities`), `default_locale` and `elections`. Kinds 1 to 4 only over `private.nomination_writable`.
-      `admin_pending_tasks_across` (`511-access-rpcs.sql`, § 4) carries a copy of this body over many
-      projects, and `92-pending-tasks-across.test.sql` pins the two equal per project: a change to
-      the queue's rules is made in both.
+      `admin_pending_tasks_across` (`511-access-rpcs.sql`, § 4) answers the same over many projects.
+      The queue's rules are stated once, in `private.pending_tasks_page` (509, no API role), which both
+      call after their own authority and kind checks; `92-pending-tasks-across.test.sql` pins the two
+      equal per project.
     - **`admin_request_notice_claim(p_actor, p_project_id, p_batch_id, p_limit)`** (508, service role
       only): sets `mailed_at` on the unmailed notices `p_actor` decided in the batch for the oldest
       `p_limit` contestants (clamped to 1..100) and answers `{ contestants, remaining }`, each
@@ -1268,8 +1270,8 @@ Full inventory: `.claude/skills/database/rls-policy-map.md`, derived from the ap
     neither for a global admin. `OV106` is the only new refusal code: the revoked grant was what
     authorised the caller, and the delete is undone; under today's matrix no API caller can reach it, so
     `91-revoke-grant.test.sql` proves it under a matrix replaced inside the test transaction.
-    `admin_pending_tasks_across` copies `admin_pending_tasks`' body, and `92-pending-tasks-across.test.sql`
-    pins the two equal per project: change both together. The operator scripts
+    `admin_pending_tasks_across` and `admin_pending_tasks` read one query, `private.pending_tasks_page`, and
+    `92-pending-tasks-across.test.sql` pins the two equal per project. The operator scripts
     `infra/scripts/grant-global-admin.sql` and `grant-project-admin.sql` write one `grant.assign` row per
     new grant through `private.audit_append` (behind a `to_regprocedure` probe, NULL actor), asserted by
     `infra/scripts/check-bootstrap.sh` assertions 11 to 13. The frontend reaches all of it through
@@ -1643,7 +1645,7 @@ p_template_subject)` is SECURITY DEFINER (reads auth.users). For each user: look
    in `.prettierignore` because it holds a psql `\ir`), and the other **108** declare plans summing to
    **5180**, `00z` included (measured 2026-12-23). A run reports those plus `00-helpers`' `no_plan()` assertions. Run with
    `supabase db reset` to reload helpers, then `supabase test db`. The largest file is
-   `23-nominations-write.test.sql`, `plan (141)`; `07-rpc-security.test.sql` is `plan (56)`.
+   `23-nominations-write.test.sql`, `plan (141)`; `07-rpc-security.test.sql` is `plan (57)`.
    - `39c-invitations-service-helpers.test.sql` counts only the `private.invitation_link_witness`
      records it opens, so the rows an E2E run leaves there (no teardown removes them) do not redden
      it. For the per-file plans, read them from the files:

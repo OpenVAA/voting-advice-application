@@ -17,7 +17,7 @@
 -- - 110-admin-audit-log.sql (public.admin_audit_log)
 -- - 301-auth-functions.sql (public.user_can, public.project_default_locale, private.caller_entity_ids)
 -- - 307-audit-triggers.sql (private.audit_append)
--- - 506-invitation-rpcs.sql (private.access_throttle_take, private.access_throttle_sweep)
+-- - 506-invitation-rpcs.sql (private.access_throttle_take_swept)
 -- - 400-storage.sql (pg_net, public.storage_config)
 -- - 512-project-settings-rpcs.sql (private.project_contact_recipients, public.project_admin_contact)
 --------------------------------------------------------------------------------
@@ -103,10 +103,6 @@ DECLARE
   v_status integer;
   v_reference text;
   v_bucket text;
-  v_caller_key text;
-  v_project_key text;
-  v_caller_admitted boolean;
-  v_project_admitted boolean;
   v_uid uuid := auth.uid();
   v_entity_kept boolean := false;
   v_verified boolean := false;
@@ -242,17 +238,11 @@ BEGIN
     NULLIF(current_setting('request.headers', true), '')::json,
     COALESCE((SELECT s.behind_cloudflare FROM private.deployment_settings s), false)
   );
-  v_caller_key := 'support:' || p_project_id::text || ':' || v_bucket;
-  v_caller_admitted := private.access_throttle_take(v_caller_key, 3, interval '10 minutes');
-  PERFORM private.access_throttle_sweep('support:', v_caller_key, interval '10 minutes');
-  IF NOT v_caller_admitted THEN
+  IF NOT private.access_throttle_take_swept('support:', p_project_id::text || ':' || v_bucket, 3, interval '10 minutes') THEN
     RAISE EXCEPTION 'Too many support tickets. Please try again later.' USING ERRCODE = 'OV107';
   END IF;
 
-  v_project_key := 'support-project:' || p_project_id::text;
-  v_project_admitted := private.access_throttle_take(v_project_key, 30, interval '1 hour');
-  PERFORM private.access_throttle_sweep('support-project:', v_project_key, interval '1 hour');
-  IF NOT v_project_admitted THEN
+  IF NOT private.access_throttle_take_swept('support-project:', p_project_id::text, 30, interval '1 hour') THEN
     RAISE EXCEPTION 'Too many support tickets. Please try again later.' USING ERRCODE = 'OV107';
   END IF;
 
@@ -874,8 +864,6 @@ SET
 DECLARE
   v_ticket public.support_tickets;
   v_recipients text[];
-  v_key text;
-  v_admitted boolean;
   v_waiting integer;
 BEGIN
   SELECT * INTO v_ticket
@@ -916,10 +904,7 @@ BEGIN
     RETURN jsonb_build_object('state', 'no-recipient', 'project_id', v_ticket.project_id);
   END IF;
 
-  v_key := 'support-mail:' || v_ticket.project_id::text;
-  v_admitted := private.access_throttle_take(v_key, 10, interval '1 hour');
-  PERFORM private.access_throttle_sweep('support-mail:', v_key, interval '1 hour');
-  IF NOT v_admitted THEN
+  IF NOT private.access_throttle_take_swept('support-mail:', v_ticket.project_id::text, 10, interval '1 hour') THEN
     UPDATE public.support_tickets t
     SET notified_at = NULL,
         notify_state = 'deferred'
