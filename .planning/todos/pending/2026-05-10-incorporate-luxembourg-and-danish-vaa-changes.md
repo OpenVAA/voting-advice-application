@@ -19,8 +19,8 @@ triage:
   user_visible: yes
   needs_decision: yes
   possibly_stale: maybe
-  worked_on_elsewhere: "v2.20:PORT-01..05"
-  note: "v2.20 already ports L/D/F items (L12, D9-D11, F4); remaining inventory still open"
+  worked_on_elsewhere: "none"
+  note: "The Luxembourg and DUF branches are inventoried and ported; three deferred items and the other deploy branches remain"
 ---
 
 # Incorporate changes from Luxembourg and Danish VAAs
@@ -80,4 +80,24 @@ v2.9 E2E coverage workstream — to reconcile.
 
 ## Features known to be on the deploy branches (2026-11-28)
 
-Remote branches to inventory include `deploy-luxemburg-vaa-2025`, `deploy-duf-vaa-2025`, `deploy-duf-vaa-2026`, `feat-improvements-from-duf-vaa-2026` and the other `deploy-*` branches. Known features to import: voter-set statement weights and live top results while answering (on `deploy-luxemburg-vaa-2025`; see `2026-10-02-voter-statement-weights-and-live-top-results-not-implemented.md`).
+Remote branches to inventory include `deploy-luxemburg-vaa-2025`, `deploy-duf-vaa-2025`, `deploy-duf-vaa-2026`, `feat-improvements-from-duf-vaa-2026` and the other `deploy-*` branches. Known features to import: voter-set statement weights and live top results while answering (on `deploy-luxemburg-vaa-2025`; done, see below).
+
+## Status (2026-12-23)
+
+The Luxembourg, DUF 2025, DUF 2026 and `feat-improvements-from-duf-vaa-2026` branches are inventoried, row by row, in `.planning/workstreams/voter-production/research/FEATURES.md`; the ids below are its rows. Nothing was cherry-picked: the forks stand on the Strapi and Svelte 4 code, so each feature was written anew, as a setting where a deployment may not want it.
+
+Done by the small-ports phase (227):
+
+- L12: `matching.distanceMetric`, Manhattan or Euclidean
+- D9: `elections.fewNominationsWarning`, a warning for an election with few candidates or parties
+- D10: elections without nominations cannot be selected, and the only one with nominations is selected by itself
+- D11: `questions.showQuestionNumber`, the overall question number
+- F4: `questions.showArgumentsInBasicInfo`, the pros and cons in the basic info
+
+Done by other phases of the same milestone: L1, L2 and L23 (weights, live results, arrow keys that do not submit), L3 to L5 (test conditions, tracking id, events), L10 (front page steps, skipping the intro), L11 and F8 (trimmed About page, no election date), D7 and D8 (video and image heroes), F9 (partner logos).
+
+Remaining:
+
+- L8 (hide menu items and front-page links) and L9 (hide the text search of the results), deferred
+- D12 (the Contestant App says when the next questions concern another election) and F7 (Admin App tools), handed to those apps' work
+- the inventory of the other `deploy-*` branches, among them kisam (right-to-left, Arabic and Somali), jyy, vyy, tampere-nuva and nuortenvaalikone

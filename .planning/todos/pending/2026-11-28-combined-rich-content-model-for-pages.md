@@ -25,8 +25,8 @@ triage:
   user_visible: yes
   needs_decision: yes
   possibly_stale: no
-  worked_on_elsewhere: "adj v2.20:PAGES-01"
-  note: "v2.20 PAGES-01 spike and PAGES-05 video blocks likely cover or supersede it"
+  worked_on_elsewhere: "none"
+  note: "Done for five content pages; the questions and category intros and the combined UI remain"
 ---
 
 # Design a combined rich-content model for pages
@@ -42,3 +42,9 @@ Pages such as the intro, the questions intro and category intros can show rich m
 ## Solution
 
 TBD (design question). Ideas from the issue: store per-page rich content either as rich-text translations or as a settings/customization object, where the rich media is one of video, banner image, hero emoji or none (only one shown); build one combined UI for video, question info and extended info. Coordinate with the `Video` component refactor.
+
+## Status (2026-12-23)
+
+Partly done. The About, election information, Privacy, intro and results pages take one hero each from the app customization: an emoji, an image, a video or none (`customization.pages.<page>.hero`, drawn by `PageHero` and the layout's video player).
+
+Remaining: the questions intro still has only its emoji (`dynamic.questions.heroEmoji`), a category has its hero and video in `customData`, and the interface for video, question info and extended info is still separate.

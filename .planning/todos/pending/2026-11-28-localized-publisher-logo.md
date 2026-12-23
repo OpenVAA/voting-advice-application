@@ -26,7 +26,7 @@ triage:
   needs_decision: no
   possibly_stale: no
   worked_on_elsewhere: "yes: PR #920"
-  note: "implemented on feat/v2.18-contestant-production (PR #920), a64b7c768b..2a425b6762, 2026-12-20; close when that reaches the base"
+  note: "implemented on feat/v2.18-contestant-production (PR #920) by a64b7c768b, a872d2b966, 65dbedf0fe and 2a425b6762, 2026-12-20; close when they reach the base"
 ---
 
 # Support localized publisher logos

@@ -60,3 +60,12 @@ Both features are implemented on the `deploy-luxemburg-vaa-2025` branch. Keep th
 [#827 feat: use questionWeights in subcategory matches](https://github.com/openvaa/voting-advice-application/issues/827)
 
 From GitHub #827: `@openvaa/matching` ignores `questionWeights` for `questionGroups` submatches: in `matchingAlgorithm.ts` the subspaces come from `createSubspace({ questions, subset })` without the weights, and `matchingAlgorithm.type.ts` documents that weights are disregarded for subgroups. If voter weights are implemented, pass the weights into the subspaces too so category matches agree with the overall match.
+
+## Resolution
+
+**Closed 2026-12-23.** Both features are in the Voter App, each off until a project turns it on.
+
+- Statement weights (phase 225): `matching.questionWeights`, with an Importance control on the question page. The voter's weights go into the overall score and, as #827 asked, into the category scores.
+- Real-time top results (phase 226): `questions.resultsPreview`.
+
+The features page and both settings pages of the docs describe them, and `perm-question-weights` and `perm-results-preview.spec.ts` test them in the browser. They were written anew, not imported from the Luxembourg branch.
