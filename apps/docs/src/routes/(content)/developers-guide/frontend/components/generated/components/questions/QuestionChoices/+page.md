@@ -8,7 +8,7 @@ The buttons for ordinal questions are by default displayed horizontally and with
 
 A horizontal scale of more than five choices is a vertical list on screens narrower than 576 px, where a label would be narrower than its longest word. Setting `variant` turns this off.
 
-In answer mode, the radio buttons form a radiogroup named by the question. Their behaviour is as follows when using a pointer or touch device:
+In answer mode, the radio buttons form a radiogroup named by the question. Their behaviour is as follows when using a pointer or touch device, or assistive technology such as VoiceOver:
 
 1. Selecting an option triggers the `onChange` callback and then `onConfirm`
 2. Clicking on the selected radio button triggers the `onReselect` callback and then `onConfirm`
@@ -48,7 +48,7 @@ The same component can also be used to display the answers of the voter and anot
 
 - `onReselect`: Triggered when user has clicked on the same radio button that was initially selected.
 - `onChange`: Triggered when the user has clicked on a different radio button than which was initially selected or there was no selected value initially.
-- `onConfirm`: Triggered after a pointer selection and when `Space` or `Enter` is pressed on a choice. The arrow keys select without confirming.
+- `onConfirm`: Triggered after a selection with a pointer or assistive technology and when `Space` or `Enter` is pressed on a choice. The arrow keys select without confirming.
 
 ### Usage
 
