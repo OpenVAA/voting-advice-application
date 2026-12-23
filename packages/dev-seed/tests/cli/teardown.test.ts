@@ -15,7 +15,7 @@
  * pattern: all Supabase side-effects go through a mocked client — tests are fully offline. The integration test exercises the live path.
  */
 
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 // ---------------------------------------------------------------------------
 // Mock surface for SupabaseAdminClient tests (list/remove)
@@ -553,6 +553,10 @@ describe('TEARDOWN_USAGE (CLI-04)', () => {
 // ---------------------------------------------------------------------------
 
 describe('the teardown target', () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
   const LOAD_PROJECT = '7d1f6a2e-5b3c-4e8a-9f10-2b4c6d8e0a1b';
 
   it('targets the default project and reopens it when no --project-id is given', () => {
@@ -578,6 +582,8 @@ describe('the teardown target', () => {
   });
 
   it('builds the client for the named project, and for the default project without one', () => {
+    vi.stubEnv('SUPABASE_URL', 'http://127.0.0.1:54321');
+    vi.stubEnv('SUPABASE_SECRET_KEY', 'placeholder-key');
     const scoped = createTeardownClient({}, LOAD_PROJECT) as unknown as { projectId: string };
     const unscoped = createTeardownClient() as unknown as { projectId: string };
     expect(scoped.projectId).toBe(LOAD_PROJECT);

@@ -128,6 +128,9 @@ verify_jwt = false
 
 [functions.account-access]
 verify_jwt = false
+
+[functions.support-notify]
+verify_jwt = false
 `;
 
 const CORRECT_SETTINGS = {
@@ -168,18 +171,21 @@ const CORRECT_SETTINGS = {
   redirect_callback_paths: ['/auth/confirm', '/*/auth/confirm']
 };
 
-const CORRECT_STATIC = `export const staticSettings = {
-  appVersion: { version: 1 },
-  dataAdapter: {
-    // Must equal max_rows.
-    pageSize: 50000
-  },
-  colors: { light: { primary: '#2546a8' } }
-};
+const PAGE_SIZE_FILE = 'apps/frontend/src/lib/api/adapters/supabase/pageSize.ts';
+
+const CORRECT_PAGE_SIZE = `/**
+ * Rows requested per page. Must equal max_rows.
+ */
+export const SUPABASE_PAGE_SIZE = 50000;
 `;
 
 const CORRECT_VARIABLES = `variable "public_origin" {
   type = string
+}
+
+variable "tenant_zone" {
+  type    = string
+  default = null
 }
 
 variable "enable_access_token_hook" {
@@ -248,9 +254,13 @@ locals {
     if var.smtp != null || k != "rate_limit_email_sent"
   }
 
+  redirect_origins = concat([var.public_origin], [for zone in [var.tenant_zone] : "https://*.\${zone}" if zone != null])
+
   auth_origin = {
-    site_url       = var.public_origin
-    uri_allow_list = join(",", [for p in local.hosted.redirect_callback_paths : "\${var.public_origin}\${p}"])
+    site_url = var.public_origin
+    uri_allow_list = join(",", flatten([
+      for origin in local.redirect_origins : [for p in local.hosted.redirect_callback_paths : "\${origin}\${p}"]
+    ]))
   }
 
   auth_smtp = var.smtp == null ? null : {
@@ -326,13 +336,14 @@ const CORRECT_PACKAGE_JSON = `{
 }
 `;
 
-/** A root's call of the module that passes the origin and both hook switches through from its variables. */
+/** A root's call of the module that passes the origin, the tenant zone and both hook switches through from its variables. */
 const ROOT_MAIN_TF = `provider "supabase" {}
 
 module "supabase" {
   source = "../../../modules/supabase"
 
   public_origin            = var.public_origin
+  tenant_zone              = var.tenant_zone
   enable_access_token_hook = var.enable_access_token_hook
   enable_send_email_hook   = var.enable_send_email_hook
 }
@@ -341,6 +352,11 @@ module "supabase" {
 /** The root variables of that call, the hook switches with no default. */
 const ROOT_VARIABLES_TF = `variable "public_origin" {
   type = string
+}
+
+variable "tenant_zone" {
+  type    = string
+  default = null
 }
 
 variable "enable_access_token_hook" {
@@ -369,7 +385,7 @@ export function correctInputs() {
   return {
     config: { file: 'config.toml', text: CORRECT_CONFIG },
     settings: { file: 'hosted-settings.json', text: JSON.stringify(CORRECT_SETTINGS, null, 2) },
-    staticSettings: { file: 'staticSettings.ts', text: CORRECT_STATIC },
+    pageSize: { file: PAGE_SIZE_FILE, text: CORRECT_PAGE_SIZE },
     variables: { file: 'variables.tf', text: CORRECT_VARIABLES },
     module: {
       dir: 'module',
@@ -440,6 +456,13 @@ function editRoot(index, from, to) {
   };
 }
 
+/** Assigns `tenant_zone` in one root's `terraform.tfvars`, as the line is written there. */
+function assignTenantZone(index, value) {
+  return (inputs) => {
+    inputs.roots[index].tfvars.text += `tenant_zone = ${value}\n`;
+  };
+}
+
 /** Replaces text of one `.tf` file of a root, by its file name. */
 function editRootTf(index, name, from, to) {
   return (inputs) => {
@@ -470,8 +493,8 @@ function pushLine(separator = ' ') {
 
 /**
  * The cases: an edit of the correct inputs, the finding ids the check must report (in any order), and,
- * where it matters, the roots the census must name as not applying a hook, per switch variable, and the files the
- * findings must name.
+ * where it matters, the roots the census must name as not applying a hook, per switch variable, the files the
+ * findings must name, and words the findings must say.
  */
 export const CASES = [
   { name: 'the correct inputs', edit: () => {}, expected: [] },
@@ -502,8 +525,33 @@ export const CASES = [
   },
   {
     name: 'pageSize changed',
-    edit: (i) => (i.staticSettings.text = i.staticSettings.text.replace('pageSize: 50000', 'pageSize: 1000')),
-    expected: ['api/max_rows']
+    edit: (i) =>
+      (i.pageSize.text = i.pageSize.text.replace(
+        'SUPABASE_PAGE_SIZE = 50000;',
+        'SUPABASE_PAGE_SIZE = 1000;'
+      )),
+    expected: ['api/max_rows'],
+    files: [PAGE_SIZE_FILE],
+    says: ['SUPABASE_PAGE_SIZE 1000']
+  },
+  {
+    name: 'pageSize module without the SUPABASE_PAGE_SIZE line',
+    edit: (i) => (i.pageSize.text = 'export const OTHER = 50000;\n'),
+    expected: ['api/max_rows'],
+    files: [PAGE_SIZE_FILE],
+    says: ['no SUPABASE_PAGE_SIZE line']
+  },
+  {
+    name: 'pageSize module declaring SUPABASE_PAGE_SIZE twice',
+    edit: (i) => (i.pageSize.text = `${i.pageSize.text}export const SUPABASE_PAGE_SIZE = 50000;\n`),
+    expected: ['api/max_rows'],
+    files: [PAGE_SIZE_FILE],
+    says: ['written 2 times']
+  },
+  {
+    name: 'pageSize module with a commented-out SUPABASE_PAGE_SIZE line (passes)',
+    edit: (i) => (i.pageSize.text = `// export const SUPABASE_PAGE_SIZE = 1000;\n${i.pageSize.text}`),
+    expected: []
   },
   {
     name: 'hosted jwt_exp longer than local (weaker)',
@@ -597,6 +645,112 @@ export const CASES = [
     files: ['envs/example/supabase/terraform.tfvars']
   },
   { name: 'no Supabase root at all', edit: (i) => (i.roots = []), expected: ['auth/site_url'] },
+  {
+    name: 'a tenant zone that is a bare DNS name, passed through by the root',
+    edit: assignTenantZone(0, '"vaa.staging.example.org"'),
+    expected: []
+  },
+  {
+    name: 'a tenant zone written with a wildcard',
+    edit: assignTenantZone(0, '"*.vaa.staging.example.org"'),
+    expected: ['auth/tenant_zone'],
+    files: ['envs/staging/supabase/terraform.tfvars'],
+    says: ['"*.vaa.staging.example.org"', 'bare lower-case DNS name']
+  },
+  {
+    name: 'a tenant zone written with a scheme',
+    edit: assignTenantZone(0, '"https://vaa.staging.example.org"'),
+    expected: ['auth/tenant_zone'],
+    files: ['envs/staging/supabase/terraform.tfvars'],
+    says: ['"https://vaa.staging.example.org"', 'bare lower-case DNS name']
+  },
+  {
+    name: 'a tenant zone in upper case',
+    edit: assignTenantZone(0, '"Vaa.Staging.example.org"'),
+    expected: ['auth/tenant_zone'],
+    files: ['envs/staging/supabase/terraform.tfvars'],
+    says: ['"Vaa.Staging.example.org"', 'bare lower-case DNS name']
+  },
+  {
+    name: 'a tenant zone with a trailing dot',
+    edit: assignTenantZone(0, '"vaa.staging.example.org."'),
+    expected: ['auth/tenant_zone'],
+    files: ['envs/staging/supabase/terraform.tfvars'],
+    says: ['"vaa.staging.example.org."', 'bare lower-case DNS name']
+  },
+  {
+    name: 'a tenant zone of a single label',
+    edit: assignTenantZone(0, '"vaa"'),
+    expected: ['auth/tenant_zone'],
+    files: ['envs/staging/supabase/terraform.tfvars'],
+    says: ['"vaa"', 'bare lower-case DNS name']
+  },
+  {
+    name: 'a tenant zone that is localhost',
+    edit: assignTenantZone(0, '"localhost"'),
+    expected: ['auth/tenant_zone'],
+    files: ['envs/staging/supabase/terraform.tfvars'],
+    says: ['"localhost"', 'loopback']
+  },
+  {
+    name: 'a tenant zone under localhost',
+    edit: assignTenantZone(0, '"tenants.localhost"'),
+    expected: ['auth/tenant_zone'],
+    files: ['envs/staging/supabase/terraform.tfvars'],
+    says: ['"tenants.localhost"', 'loopback']
+  },
+  {
+    name: 'a tenant zone that is an IP literal',
+    edit: assignTenantZone(0, '"10.0.0.1"'),
+    expected: ['auth/tenant_zone'],
+    files: ['envs/staging/supabase/terraform.tfvars'],
+    says: ['"10.0.0.1"', 'address']
+  },
+  {
+    name: 'a tenant zone the line read cannot read',
+    edit: assignTenantZone(0, 'null'),
+    expected: ['auth/tenant_zone'],
+    files: ['envs/staging/supabase/terraform.tfvars']
+  },
+  {
+    name: 'a tenant zone in terraform.tfvars that the module call does not pass',
+    edit: assignTenantZone(1, '"tenants.vaa.example.org"'),
+    expected: ['auth/tenant_zone'],
+    files: ['envs/example/supabase/main.tf'],
+    says: ['does not pass tenant_zone']
+  },
+  {
+    name: 'a tenant zone in terraform.tfvars while the module call passes a literal',
+    edit: (i) => {
+      assignTenantZone(0, '"vaa.staging.example.org"')(i);
+      editRootTf(0, 'main.tf', '= var.tenant_zone', '= "other.staging.example.org"')(i);
+    },
+    expected: ['auth/tenant_zone'],
+    files: ['envs/staging/supabase/main.tf'],
+    says: ['"other.staging.example.org"', 'is not the value sent']
+  },
+  {
+    name: 'a module call passing a literal tenant zone that is no bare DNS name',
+    edit: editRootTf(0, 'main.tf', '= var.tenant_zone', '= "*.staging.example.org"'),
+    expected: ['auth/tenant_zone'],
+    files: ['envs/staging/supabase/main.tf'],
+    says: ['"*.staging.example.org"', 'bare lower-case DNS name']
+  },
+  {
+    name: 'a module call passing the tenant zone an expression the guard cannot read',
+    edit: editRootTf(0, 'main.tf', '= var.tenant_zone', '= local.zone'),
+    expected: ['auth/tenant_zone'],
+    files: ['envs/staging/supabase/main.tf'],
+    says: ['cannot be checked']
+  },
+  {
+    name: 'a wildcard in the origin of a root that also sets a correct tenant zone',
+    edit: (i) => {
+      assignTenantZone(0, '"vaa.staging.example.org"')(i);
+      editRoot(0, '"https://staging.example.org"', '"https://*.example.org"')(i);
+    },
+    expected: ['auth/site_url', 'auth/additional_redirect_urls']
+  },
   {
     name: 'a root with the hook switched off and no comment',
     edit: editRoot(0, 'enable_access_token_hook = true', 'enable_access_token_hook = false'),
@@ -891,8 +1045,8 @@ export const CASES = [
     name: 'a JSON-owned key written in a .tf text',
     edit: editModule(
       'settings.tf',
-      '    site_url       = var.public_origin\n',
-      '    site_url       = var.public_origin\n    jwt_exp        = 7200\n'
+      '    site_url = var.public_origin\n',
+      '    site_url = var.public_origin\n    jwt_exp  = 7200\n'
     ),
     expected: ['owned/jwt_exp']
   },
