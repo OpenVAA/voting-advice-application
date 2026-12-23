@@ -74,6 +74,27 @@ describe('focusNavigationTarget', () => {
     expect(document.activeElement).toBe(h1);
   });
 
+  it('makes a heading without a tabindex focusable, and leaves a target that can take focus as it is', () => {
+    const h1 = document.createElement('h1');
+    document.body.appendChild(h1);
+    const first = manualFrame();
+    focusNavigationTarget({ schedule: first.schedule });
+    first.runFrame();
+    expect(document.activeElement).toBe(h1);
+    expect(h1.getAttribute('tabindex')).toBe('-1');
+
+    const link = document.createElement('a');
+    link.href = '/';
+    link.setAttribute('data-focus-on-nav', '');
+    document.body.appendChild(link);
+    h1.blur();
+    const second = manualFrame();
+    focusNavigationTarget({ schedule: second.schedule });
+    second.runFrame();
+    expect(document.activeElement).toBe(link);
+    expect(link.hasAttribute('tabindex')).toBe(false);
+  });
+
   it('focuses a target that renders AFTER the first frame', async () => {
     const frame = manualFrame();
     focusNavigationTarget({ schedule: frame.schedule });
