@@ -80,6 +80,10 @@ The split is a dependency rule, not a filing convention: a base component that r
    exist, because dropping a scan project makes the suite report fewer tests and still zero
    failures — a green that means nothing. Icon-only controls take their `aria-label` and `title`
    from the required `text` prop; do not add an icon-only variant without that path.
+   - **Every scan judges the label of every button and select.** axe alone leaves text over a
+     background image undecided, and daisyUI gives a filled button and a select one; the scan core
+     (`tests/tests/utils/axeContrast.ts`) judges them in a second pass. A button or a select given a
+     real picture or gradient behind its label fails the scan, because its contrast cannot be judged.
    - **The Contestant App's entry screens are scanned too.** `contestant-entry-scan` scans every
      signed-out screen of the entry flow in both themes through `declareEntryScans`
      (`tests/tests/utils/entryAxeScan.ts`, which the wiring gate reads under the same rules as

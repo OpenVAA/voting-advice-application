@@ -33,7 +33,7 @@
  *  10. voter-detail-drawer-opinions (the drawer's opinions tab) [answered + settle: the first candidate's drawer, where the ranking question is the comparison table]
  *  11. results-filter-drawer (filter dialog on Results)  [answered + settle: opens the dialog through the entityFilters fixture and expands EVERY filter row, because the filter bodies are lazily imported]
  *
- * Each scan: (navigate) → optional reach-the-target `settle` → REQUIRED `contentTestId` wait (the LAST gate; NEVER a network-idle settle) → `awaitAnimationsSettled` → COLLECT the raw-i18n-key verdict (`collectRawI18nKeyFindings`, F2) → run AxeBuilder.withTags(['wcag2a','wcag2aa','wcag21a','wcag21aa']).analyze() → report BOTH verdicts: the raw-key one softly, then the per-rule 0-violation gate + global 0-violation gate.
+ * Each scan: (navigate) → optional reach-the-target `settle` → REQUIRED `contentTestId` wait (the LAST gate; NEVER a network-idle settle) → `awaitAnimationsSettled` → COLLECT the raw-i18n-key verdict (`collectRawI18nKeyFindings`, F2) → run AxeBuilder.withTags(['wcag2a','wcag2aa','wcag21a','wcag21aa']).analyze() → judge the text contrast in a second pass (`axeContrast.ts`) → report EVERY verdict: the raw-key one and the contrast one softly, then the per-rule 0-violation gate + global 0-violation gate.
  *
  * The raw-key step COLLECTS rather than throws, by design — neither verdict short-circuits the other, so a surface carrying BOTH defects reports both instead of only the first. It is read before axe deliberately: an untranslated catalog changes the accessible names axe is about to read. (`assertNoRawI18nKeys`, the throwing wrapper, still exists for callers outside this pipeline; it is NOT what runs here.)
  *
@@ -41,14 +41,17 @@
  *
  * Besides the scans, the `navigation-a11y` tests cover the route announcer, the post-navigation focus reset and the keyboard behaviour of the two `Tabs` consumers: the results entity tabs, which switch by navigation, and the entity-detail drawer tabs, which switch by local state.
  *
+ * The `text contrast` tests pin the scan's own second pass (`axeContrast.ts`), which judges the labels of buttons and selects: on a real page's stylesheet, with samples whose contrast is known.
+ *
  * Per-rule axe-id assertions + global 0-violation gate are PRESERVED — no weakening, per CLAUDE.md WCAG 2.1 AA discipline.
  */
 
 import { expect, test } from '@playwright/test';
 import { createEntityFilters } from '../../fixtures/voter/entityFilters.fixture';
 import { voterJourneyTest, walkUntilQuestionsIntro } from '../../fixtures/voter/voter-journey.fixture';
-import { TIMEOUTS } from '../../helpers';
-import { assertAxeScan, assertDarkThemeApplied, withNoTransition } from '../../utils/axeScan';
+import { TIMEOUTS, waitForNavigationFocusReset } from '../../helpers';
+import { withUncoveredBackgrounds } from '../../utils/axeContrast';
+import { assertAxeScan, assertDarkThemeApplied, judgeTextContrast, withNoTransition } from '../../utils/axeScan';
 import { advancePastCategoryIntro, skipToBaseRankingQuestion } from '../../utils/baseRankingQuestion';
 import { buildRoute } from '../../utils/buildRoute';
 import { rankedLabels, rankingPoolButtons } from '../../utils/ranking';
@@ -253,6 +256,94 @@ for (const route of ANSWERED_ROUTES) {
     });
   });
 }
+
+// ── The scan's judgement of text contrast ───────────────────────────────────
+//
+// The samples stand in the front page, so the stylesheet that draws them is the application's own. Their colours are fixed, so the verdicts depend on no theme.
+
+/** 1.32:1, and 21:1. */
+const FAINT = 'color: #ffffff; background-color: #e0e0e0;';
+const CLEAR = 'color: #000000; background-color: #ffffff;';
+const PICTURE = 'background-image: linear-gradient(90deg, #ffffff, #000000); background-size: 100% 100%;';
+
+/** Open the front page and, once it has hydrated, which would remove them, append `html` to its main content. */
+async function openWithSamples(page: Page, html: string): Promise<void> {
+  await page.goto(buildRoute({ route: 'Home', locale: 'en' }));
+  await waitForNavigationFocusReset(page);
+  await page.getByRole('main').evaluate((main, samples) => main.insertAdjacentHTML('beforeend', samples), html);
+}
+
+test('text contrast — the label of a button and of a native select is judged', async ({ page }) => {
+  await openWithSamples(
+    page,
+    `<button id="faint-button" class="btn" style="${FAINT}">Faint</button>
+     <button id="clear-button" class="btn" style="${CLEAR}">Clear</button>
+     <select id="faint-select" class="select" aria-label="Faint" style="${FAINT}"><option>Faint</option></select>
+     <select id="clear-select" class="select" aria-label="Clear" style="${CLEAR}"><option>Clear</option></select>`
+  );
+  const { failures, undecided } = await judgeTextContrast(page);
+  expect(undecided).toEqual([]);
+  expect(failures.map(({ element, colours, ratio, required }) => ({ element, colours, ratio, required }))).toEqual([
+    { element: '#faint-button', colours: '#ffffff on #e0e0e0', ratio: 1.32, required: '4.5:1' },
+    { element: '#faint-select', colours: '#ffffff on #e0e0e0', ratio: 1.32, required: '4.5:1' }
+  ]);
+});
+
+test('text contrast — text over a picture is not judged, and a control over one is named', async ({ page }) => {
+  await openWithSamples(
+    page,
+    `<p id="text-on-picture" style="${CLEAR} ${PICTURE}">Text</p>
+     <button id="button-on-picture" class="btn" style="${CLEAR} ${PICTURE}">Button</button>
+     <select id="select-on-picture" class="select" aria-label="Select" style="${CLEAR} ${PICTURE}"><option>One</option></select>`
+  );
+  const { failures, undecided, undecidedControls } = await judgeTextContrast(page);
+  expect(failures).toEqual([]);
+  expect(undecided.map(({ element, reason }) => [element, reason])).toEqual([
+    ['#text-on-picture', 'bgGradient'],
+    ['#button-on-picture', 'bgGradient'],
+    ['#select-on-picture', 'bgGradient']
+  ]);
+  expect(undecidedControls.map(({ element }) => element)).toEqual(['#button-on-picture', '#select-on-picture']);
+});
+
+test('text contrast — a label on an opaque bar is judged whatever the bar covers', async ({ page }) => {
+  await openWithSamples(
+    page,
+    `<div style="position: relative;">
+       ${'<div style="height: 5px;"></div>'.repeat(20)}
+       <div style="position: absolute; inset: 0; ${CLEAR}">
+         <button id="faint-on-bar" class="btn" style="height: auto; ${FAINT}">Faint<br>label</button>
+         <button id="clear-on-bar" class="btn" style="height: auto; ${CLEAR}">Clear<br>label</button>
+       </div>
+     </div>`
+  );
+  const { failures, undecided } = await judgeTextContrast(page);
+  expect(undecided).toEqual([]);
+  expect(failures.map(({ element, ratio }) => [element, ratio])).toEqual([['#faint-on-bar', 1.32]]);
+});
+
+test('text contrast — the background images stay away through a change of the page, and come back when the scan throws', async ({
+  page
+}) => {
+  await openWithSamples(page, '<select class="select" aria-label="Sample"><option>One</option></select>');
+  const select = page.getByRole('combobox', { name: 'Sample' });
+  const arrowOf = (): Promise<string> => select.evaluate((element) => getComputedStyle(element).backgroundImage);
+  const arrow = await arrowOf();
+  expect(arrow).toContain('linear-gradient');
+
+  const during: Array<string> = [];
+  const scan = withUncoveredBackgrounds(page, async () => {
+    during.push(await arrowOf());
+    // What hydration does to an element the server rendered.
+    await select.evaluate((element) => element.removeAttribute('style'));
+    during.push(await arrowOf());
+    throw new Error('the scan failed');
+  });
+  await expect(scan).rejects.toThrow('the scan failed');
+  expect(during).toEqual(['none', 'none']);
+  expect(await arrowOf()).toBe(arrow);
+  await expect(select).not.toHaveAttribute('style');
+});
 
 // ── Navigation-a11y assertions (transition stack active) ───────────────────
 //
