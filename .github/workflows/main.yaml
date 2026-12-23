@@ -559,8 +559,9 @@ jobs:
 
   e2e-tests:
     runs-on: ubuntu-latest
-    # Slowest observed CI run 43 min 57 s.
-    timeout-minutes: 70
+    # Slowest observed CI run 73 min 42 s, with 1199 tests. The suite now has 1337, which makes that run
+    # about 82 min, and the limit is 1.5 times that.
+    timeout-minutes: 125
 
     steps:
       # Linux draws outbound ports from a range holding the stack's ports; see scripts/tests/ciStackPortsGate.test.ts.
@@ -738,8 +739,8 @@ jobs:
   webkit-video:
     name: webkit-video
     runs-on: ubuntu-latest
-    # `--project` pulls in the perm chain before the video dataset, close to the whole suite (the
-    # e2e-tests job's ceiling is 70).
+    # Slowest observed green CI run 35 min 19 s, with 594 tests. `--project` pulls in the perm chain before
+    # the video dataset, now 756 tests, which makes that run about 45 min, and the limit is 1.5 times that.
     timeout-minutes: 70
 
     steps:
