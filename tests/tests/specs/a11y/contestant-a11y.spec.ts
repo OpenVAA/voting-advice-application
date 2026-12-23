@@ -106,6 +106,7 @@ import { createContestantTermsOfUsePage } from '../../fixtures/contestant/contes
 import { createHeaderLogout } from '../../fixtures/shared/headerLogout.fixture';
 import { createInvitationFlow } from '../../fixtures/shared/invitationFlow.fixture';
 import { createNavMenu } from '../../fixtures/shared/navMenu.fixture';
+import { expectOpensSupportForm } from '../../fixtures/support/supportForm.fixture';
 import { TAB_LABELS } from '../../fixtures/voter/entityDetails.fixture';
 import { serverAnswersTimeout, TIMEOUTS, waitForNavigationFocusReset } from '../../helpers';
 import { declareScans } from '../../utils/contestantAxeScan';
@@ -198,13 +199,9 @@ const CONTESTANT_AXE_ROUTES: ReadonlyArray<ContestantAxeRoute> = [
       await expect(note.getByRole('link')).toHaveCount(0);
       const supportControl = note.getByRole('button', { name: 'contact support', exact: true });
       await expect(supportControl).toHaveCount(1);
-      const supportDialog = page.getByRole('dialog', { name: 'Contact support', exact: true });
       // The control is server-rendered without its handler, so a press before hydration opens nothing.
       await waitForNavigationFocusReset(page);
-      await supportControl.click();
-      await expect(supportDialog.getByTestId('support-form')).toBeVisible();
-      await page.keyboard.press('Escape');
-      await expect(supportDialog).toBeHidden();
+      await expectOpensSupportForm(page, supportControl);
     }
   },
   {

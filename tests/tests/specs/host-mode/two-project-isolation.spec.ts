@@ -4,7 +4,7 @@ import { expect, test } from '@playwright/test';
 import { createAdminLoginPage } from '../../fixtures/admin/adminLoginPage.fixture';
 import { expectHostModeRun, mapSubdomain } from '../../fixtures/host-mode/hostMode.fixture';
 import { createNavMenu } from '../../fixtures/shared/navMenu.fixture';
-import { createSupportForm, routeSupportFilings } from '../../fixtures/support/supportForm.fixture';
+import { createSupportForm, routeSupportFilings, supportDialog } from '../../fixtures/support/supportForm.fixture';
 import { expectNotifyState, noticesFor, NOTIFY_TIMEOUT } from '../../fixtures/support/supportNotify.fixture';
 import { setContactOptIn, ticketsByMarker } from '../../fixtures/support/supportQueue.fixture';
 import { createVoterNav } from '../../fixtures/voter/voterNavFixture.fixture';
@@ -772,7 +772,7 @@ async function fileOnTenantHost(
     .getByTestId(testIds.shared.navigation.menu)
     .getByRole('button', { name: messageOf('support', 'contactSupport', locale), exact: true })
     .click();
-  const form = createSupportForm(page.getByRole('dialog', { name: messageOf('support', 'title', locale) }));
+  const form = createSupportForm(supportDialog(page, locale));
   await form.expectShown();
   await form.chooseCategory('results');
   await form.fillMessage(`${marker}\nfiled on ${project.label}.localhost`);

@@ -4,9 +4,10 @@
  * Function-fixture for the support form (`SupportForm.svelte`), wherever it is mounted: in the dialog the root layout holds, inline on the Contestant App's Help page and inline on the error page. It also routes the page's filings, so that each reaches the database in a bucket of its own and a test can block, fail or delay them.
  *
  * Surface:
- *  - routeSupportFilings(page)  — route every filing of the page; answers a control that passes, aborts, fails or delays them and keeps the answers that came back.
  *  - createSupportForm(root)    — drive one mounted form: wait for it, choose a category, type, send after the minimum fill time, retry, and read its sent and error states.
- *  - supportDialog(page)        — the support dialog, named by its title.
+ *  - supportDialog(page, locale?) — the support dialog, named by its title.
+ *  - expectOpensSupportForm(page, control, locale?) — a press on the control opens the form in the dialog, and Escape closes it.
+ *  - routeSupportFilings(page)  — route every filing of the page; answers a control that passes, aborts, fails or delays them and keeps the answers that came back.
  *
  * The RPC refuses, as a bot, a filing made less than three seconds after the form appeared, answering it as a success without writing anything. `send()` therefore waits until 3.5 seconds have passed since the form was seen, so every filing made through this fixture is a real one.
  *
@@ -17,6 +18,7 @@ import { expect } from '@playwright/test';
 import { TIMEOUTS } from '../../helpers';
 import { messageOf } from '../../utils/messages';
 import { testIds } from '../../utils/testIds';
+import { testNetAddress } from '../../utils/testNetAddress';
 import type { APIResponse, Locator, Page, Route } from '@playwright/test';
 
 /** The URL of the RPC the form files through. */
@@ -36,85 +38,6 @@ export interface SupportRouteControl {
   readonly passed: number;
   /** The JSON bodies the database answered the filings that reached it with, in order. */
   readonly answers: ReadonlyArray<unknown>;
-}
-
-/**
- * A fresh address of the RFC 5737 TEST-NET-3 range for each filing, so that each lands in a per-caller bucket of its own.
- *
- * The local gateway forwards a client-sent `cf-connecting-ip` and the seed sets `behind_cloudflare`, so the database buckets by it, as `feedbackDialog.fixture.ts` relies on for feedback.
- */
-function testNetAddress(): string {
-  return `203.0.113.${Math.floor(Math.random() * 254) + 1}`;
-}
-
-/**
- * Route every filing of the page through one handler for the life of the page, and answer the control that steers it.
- *
- * @param page - The page whose filings are routed. Install it before the form is used.
- */
-export async function routeSupportFilings(page: Page): Promise<SupportRouteControl> {
-  let mode: SupportRouteMode = 'pass';
-  let delay = 0;
-  let held: Promise<void> | undefined;
-  let passed = 0;
-  const answers: Array<unknown> = [];
-
-  /** Send one filing on to the database in a bucket of its own, and keep its answer. */
-  async function toDatabase(route: Route): Promise<APIResponse> {
-    const response = await route.fetch({
-      headers: { ...route.request().headers(), 'cf-connecting-ip': testNetAddress() }
-    });
-    passed++;
-    answers.push(await response.json());
-    return response;
-  }
-
-  await page.route(SUPPORT_RPC_URL, async (route) => {
-    switch (mode) {
-      case 'abort':
-        return route.abort('failed');
-      case 'error':
-        return route.fulfill({ status: 500, contentType: 'application/json', body: '{"message":"unavailable"}' });
-      case 'slow': {
-        if (held) {
-          await held;
-          return route.fulfill({ response: await toDatabase(route) });
-        }
-        let release: () => void = () => undefined;
-        held = new Promise<void>((resolve) => (release = resolve));
-        await new Promise((resolve) => setTimeout(resolve, delay));
-        const response = await toDatabase(route);
-        release();
-        // The page gave up on this request at its own timeout, so the answer may find nobody waiting for it.
-        return route.fulfill({ response }).catch(() => undefined);
-      }
-      default:
-        return route.fulfill({ response: await toDatabase(route) });
-    }
-  });
-
-  return {
-    set(next: SupportRouteMode, delayMs = 0): void {
-      mode = next;
-      delay = delayMs;
-      held = undefined;
-    },
-    get passed(): number {
-      return passed;
-    },
-    get answers(): ReadonlyArray<unknown> {
-      return answers;
-    }
-  };
-}
-
-/**
- * The support dialog the root layout mounts, found by its title.
- *
- * @param page - The page.
- */
-export function supportDialog(page: Page): Locator {
-  return page.getByRole('dialog', { name: messageOf('support', 'title') });
 }
 
 /**
@@ -233,3 +156,91 @@ export function createSupportForm(scope: Page | Locator) {
 }
 
 export type SupportFormFixture = ReturnType<typeof createSupportForm>;
+
+/**
+ * The support dialog the root layout mounts, found by its title.
+ *
+ * @param page - The page.
+ * @param locale - The locale the page is in, English by default.
+ */
+export function supportDialog(page: Page, locale = 'en'): Locator {
+  return page.getByRole('dialog', { name: messageOf('support', 'title', locale), exact: true });
+}
+
+/**
+ * Press a control and assert that it opens the support form in its dialog, which Escape closes again.
+ *
+ * The page has hydrated when this is called: a press before that reaches no handler.
+ *
+ * @param page - The page.
+ * @param control - The control that opens the form.
+ * @param locale - The locale the page is in, English by default.
+ */
+export async function expectOpensSupportForm(page: Page, control: Locator, locale = 'en'): Promise<void> {
+  const dialog = supportDialog(page, locale);
+  await control.click();
+  await expect(dialog.getByTestId(testIds.shared.support.form), 'the support form, in its dialog').toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(dialog).toBeHidden();
+}
+
+/**
+ * Route every filing of the page through one handler for the life of the page, and answer the control that steers it.
+ *
+ * @param page - The page whose filings are routed. Install it before the form is used.
+ */
+export async function routeSupportFilings(page: Page): Promise<SupportRouteControl> {
+  let mode: SupportRouteMode = 'pass';
+  let delay = 0;
+  let held: Promise<void> | undefined;
+  let passed = 0;
+  const answers: Array<unknown> = [];
+
+  /** Send one filing on to the database in a bucket of its own, and keep its answer. */
+  async function toDatabase(route: Route): Promise<APIResponse> {
+    const response = await route.fetch({
+      headers: { ...route.request().headers(), 'cf-connecting-ip': testNetAddress() }
+    });
+    passed++;
+    answers.push(await response.json());
+    return response;
+  }
+
+  await page.route(SUPPORT_RPC_URL, async (route) => {
+    switch (mode) {
+      case 'abort':
+        return route.abort('failed');
+      case 'error':
+        return route.fulfill({ status: 500, contentType: 'application/json', body: '{"message":"unavailable"}' });
+      case 'slow': {
+        if (held) {
+          await held;
+          return route.fulfill({ response: await toDatabase(route) });
+        }
+        let release: () => void = () => undefined;
+        held = new Promise<void>((resolve) => (release = resolve));
+        await new Promise((resolve) => setTimeout(resolve, delay));
+        const response = await toDatabase(route);
+        release();
+        // The page gave up on this request at its own timeout, so the answer may find nobody waiting for it.
+        return route.fulfill({ response }).catch(() => undefined);
+      }
+      default:
+        return route.fulfill({ response: await toDatabase(route) });
+    }
+  });
+
+  return {
+    set(next: SupportRouteMode, delayMs = 0): void {
+      mode = next;
+      delay = delayMs;
+      held = undefined;
+    },
+    get passed(): number {
+      return passed;
+    },
+    get answers(): ReadonlyArray<unknown> {
+      return answers;
+    }
+  };
+}

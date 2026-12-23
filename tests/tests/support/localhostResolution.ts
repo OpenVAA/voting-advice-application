@@ -32,13 +32,20 @@ export interface NodeDispatcher {
 }
 
 /**
- * Whether a host name is one or more labels under `localhost`, such as `e2e.localhost` or `a.b.localhost.`, which browsers resolve to loopback.
+ * Let Node's `fetch` reach `<label>.localhost` in this process, as the browser does. Idempotent.
  *
- * @param hostname - A host name without a port.
- * @returns True for `<label>.localhost` with or without the trailing dot, in any case; false for `localhost` itself and every other host.
+ * It must run before the first request to such a host and needs Node's bundled undici to be loaded, which constructing a `Headers` does; loading it puts the process's dispatcher (the env-proxy agent under `NODE_USE_ENV_PROXY=1`, a plain agent otherwise) in the slot it then replaces.
  */
-export function isLabelledLocalhost(hostname: string): boolean {
-  return /^[^.]+(\.[^.]+)*\.localhost\.?$/i.test(hostname);
+export function installLocalhostResolution(): void {
+  const slot = globalThis as unknown as Record<symbol, NodeDispatcher | undefined>;
+  if (slot[GLOBAL_DISPATCHER] === undefined) new Headers();
+  const current = slot[GLOBAL_DISPATCHER];
+  if (current === undefined)
+    throw new Error('installLocalhostResolution: Node did not install a global fetch dispatcher');
+  if ((current as unknown as Record<symbol, unknown>)[INSTALLED]) return;
+  const dispatcher = localhostDispatcher(current);
+  Object.defineProperty(dispatcher, INSTALLED, { value: true });
+  slot[GLOBAL_DISPATCHER] = dispatcher;
 }
 
 /**
@@ -66,20 +73,13 @@ export function localhostDispatcher(replaced: NodeDispatcher): NodeDispatcher {
 }
 
 /**
- * Let Node's `fetch` reach `<label>.localhost` in this process, as the browser does. Idempotent.
+ * Whether a host name is one or more labels under `localhost`, such as `e2e.localhost` or `a.b.localhost.`, which browsers resolve to loopback.
  *
- * It must run before the first request to such a host and needs Node's bundled undici to be loaded, which constructing a `Headers` does; loading it puts the process's dispatcher (the env-proxy agent under `NODE_USE_ENV_PROXY=1`, a plain agent otherwise) in the slot it then replaces.
+ * @param hostname - A host name without a port.
+ * @returns True for `<label>.localhost` with or without the trailing dot, in any case; false for `localhost` itself and every other host.
  */
-export function installLocalhostResolution(): void {
-  const slot = globalThis as unknown as Record<symbol, NodeDispatcher | undefined>;
-  if (slot[GLOBAL_DISPATCHER] === undefined) new Headers();
-  const current = slot[GLOBAL_DISPATCHER];
-  if (current === undefined)
-    throw new Error('installLocalhostResolution: Node did not install a global fetch dispatcher');
-  if ((current as unknown as Record<symbol, unknown>)[INSTALLED]) return;
-  const dispatcher = localhostDispatcher(current);
-  Object.defineProperty(dispatcher, INSTALLED, { value: true });
-  slot[GLOBAL_DISPATCHER] = dispatcher;
+export function isLabelledLocalhost(hostname: string): boolean {
+  return /^[^.]+(\.[^.]+)*\.localhost\.?$/i.test(hostname);
 }
 
 function withHost(headers: DispatchOptions['headers'], host: string): DispatchOptions['headers'] {

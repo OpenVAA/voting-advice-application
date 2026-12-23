@@ -5,7 +5,12 @@ import { createAdminLoginPage } from '../../fixtures/admin/adminLoginPage.fixtur
 import { createContestantForgotPasswordPage } from '../../fixtures/contestant/contestantForgotPasswordPage.fixture';
 import { createContestantLoginPage } from '../../fixtures/contestant/contestantLoginPage.fixture';
 import { createFeedbackDialog, isolateFeedbackRateLimit } from '../../fixtures/shared/feedbackDialog.fixture';
-import { createSupportForm, routeSupportFilings, supportDialog } from '../../fixtures/support/supportForm.fixture';
+import {
+  createSupportForm,
+  expectOpensSupportForm,
+  routeSupportFilings,
+  supportDialog
+} from '../../fixtures/support/supportForm.fixture';
 import { expectNoAddressIn, expectNoAddressInPage } from '../../fixtures/support/supportLeakScan.fixture';
 import {
   createSupportPage,
@@ -39,7 +44,7 @@ import type { SupabaseClient } from '@supabase/supabase-js';
  * 4. A contestant gets no Support page, and the RPC refuses their session.
  * 5. The error page, both sign-in screens, both forgot-password screens and the email-sent screen each open the support form.
  * 6. Sending feedback keeps the page's address.
- * 7. With two admins of the project opted in to the ticket notifications, neither address is in the settings, the form's answer, the HTML of the Voter App's front page, the contestant login, the Help page or the error page, or any `mailto:` link, read signed out and as the reporter. It runs last, so that a failure of it skips nothing after it.
+ * 7. With two admins of the project opted in to the ticket notifications, neither address is in the settings, the form's answer, the HTML of the Voter App's front page, the contestant login, the Help page or the error page, or any `mailto:` link, read signed out and as the reporter, from the server's answer and from the hydrated page. It runs last, so that a failure of it skips nothing after it.
  *
  * ## The axe scans
  *
@@ -208,10 +213,7 @@ async function expectButtonOpensForm(page: Page, where: string): Promise<void> {
   await expect(button, `${where} shows one support button`).toHaveCount(1);
   // A press before hydration reaches no handler.
   await waitForNavigationFocusReset(page);
-  await button.click();
-  await expect(supportDialog(page).getByTestId(testIds.shared.support.form), `${where} opens the form`).toBeVisible();
-  await page.keyboard.press('Escape');
-  await expect(supportDialog(page)).toBeHidden();
+  await expectOpensSupportForm(page, button);
 }
 
 /**
@@ -345,10 +347,7 @@ test('admin: the Support page lists and searches both tickets with their context
     messageOf('adminApp.support', 'details.noReply')
   );
   await expect(voter.getByTestId(testIds.admin.support.signedIn)).toHaveCount(0);
-  const voterContext = voter.getByTestId(testIds.admin.support.context);
-  for (const value of ['voter', '/(voters)', 'en']) {
-    await expect(voterContext.getByRole('definition').filter({ hasText: value }).first()).toBeVisible();
-  }
+  await support.expectContext(voter, { app: 'voter', routeId: '/(voters)', locale: 'en' });
 
   await support.search(references.contestant);
   await support.expectTotal(1);
@@ -361,10 +360,7 @@ test('admin: the Support page lists and searches both tickets with their context
   await expect(contestantTicket.getByTestId(testIds.admin.support.reply)).toContainText(
     messageOf('adminApp.support', 'details.verified')
   );
-  const contestantContext = contestantTicket.getByTestId(testIds.admin.support.context);
-  for (const value of ['contestant', '/contestant/help', 'en']) {
-    await expect(contestantContext.getByRole('definition').filter({ hasText: value }).first()).toBeVisible();
-  }
+  await support.expectContext(contestantTicket, { app: 'contestant', routeId: '/contestant/help', locale: 'en' });
 
   await support.open('page=2');
   await expect(page.getByTestId(testIds.admin.support.outOfRange)).toBeVisible();
@@ -472,11 +468,7 @@ test('entry points: the error page, both sign-in screens, both forgot-password s
   await contestantForgot.submit(nobody);
   await contestantForgot.expectLedToEmailSent(nobody);
   const sentence = page.getByTestId(testIds.shared.account.emailSent.support);
-  await sentence.getByRole('button').click();
-  await expect(
-    supportDialog(page).getByTestId(testIds.shared.support.form),
-    'the email-sent screen opens the form'
-  ).toBeVisible();
+  await expectOpensSupportForm(page, sentence.getByRole('button'));
 });
 
 declareLightAndDarkScans({
@@ -599,6 +591,7 @@ test('leak: no opted-in admin’s address in the settings, the form’s response
     await form.fillMessage(messageFor('leak'));
     await form.send();
     await form.expectError();
+    await expect(form.mailto(), 'the failed form offers an email link to read').toHaveAttribute('href', /^mailto:/);
     await expectNoAddressInPage(page, addresses, 'the Voter App with the form failed');
     filings.set('pass');
     await form.retry();
@@ -607,22 +600,26 @@ test('leak: no opted-in admin’s address in the settings, the form’s response
     expectNoAddressIn(JSON.stringify(filings.answers), addresses, 'the form’s response');
 
     const paths = [
-      buildRoute({ route: 'Home', locale: 'en' }),
-      buildRoute({ route: 'ContestantAppLogin', locale: 'en' }),
-      buildRoute({ route: 'ContestantAppHelp', locale: 'en' }),
-      MISSING_PATH
+      { path: buildRoute({ route: 'Home', locale: 'en' }), status: 200 },
+      { path: buildRoute({ route: 'ContestantAppLogin', locale: 'en' }), status: 200 },
+      { path: buildRoute({ route: 'ContestantAppHelp', locale: 'en' }), status: 200 },
+      { path: MISSING_PATH, status: 404 }
     ];
     const reporter = await reporterPage(browser);
-    for (const path of paths) {
-      expectNoAddressIn(await (await page.request.get(path)).text(), addresses, `the HTML of ${path} signed out`);
-      expectNoAddressIn(
-        await (await reporter.request.get(path)).text(),
-        addresses,
-        `the HTML of ${path} as the reporter`
-      );
+    for (const { path, status } of paths) {
+      const signedOut = await page.request.get(path);
+      expect(signedOut.status(), `the status of ${path} signed out`).toBe(status);
+      expectNoAddressIn(await signedOut.text(), addresses, `the HTML of ${path} signed out`);
+      const asReporter = await reporter.request.get(path);
+      expect(asReporter.status(), `the status of ${path} as the reporter`).toBe(status);
+      expectNoAddressIn(await asReporter.text(), addresses, `the HTML of ${path} as the reporter`);
+
+      // The document is read once it has hydrated, so that what the browser adds to the server's HTML is read too.
       await page.goto(path, { waitUntil: 'domcontentloaded' });
+      await waitForNavigationFocusReset(page);
       await expectNoAddressInPage(page, addresses, `${path} signed out`);
       await reporter.goto(path, { waitUntil: 'domcontentloaded' });
+      await waitForNavigationFocusReset(reporter);
       await expectNoAddressInPage(reporter, addresses, `${path} as the reporter`);
     }
     await reporter.context().close();

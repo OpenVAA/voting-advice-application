@@ -42,6 +42,7 @@ import { expectCountInName } from '../../utils/resendCountdown';
 import { testIds } from '../../utils/testIds';
 import { createPageGeometry } from '../shared/pageGeometry.fixture';
 import { readScreenShape } from '../shared/screenShape.fixture';
+import { expectOpensSupportForm } from '../support/supportForm.fixture';
 import type { Page } from '@playwright/test';
 import type { EntryWording } from '../../../../apps/frontend/src/lib/auth/entryFlow/entryFlow';
 import type { Route } from '../../../../apps/frontend/src/lib/routes/route';
@@ -68,9 +69,6 @@ const INTRO_WITH_ADDRESS: Readonly<Record<'signIn' | 'recovery', string>> = Obje
   signIn: String((EMAIL_SENT_MESSAGES.intro as Record<string, unknown>).signInTo),
   recovery: String((EMAIL_SENT_MESSAGES.intro as Record<string, unknown>).recoveryTo)
 });
-
-/** The test id of the support form the support sentence's control opens in its dialog. */
-const SUPPORT_FORM = 'support-form';
 
 /** How far two edges may differ and still count as one: a box's edges are fractions of a pixel once a layout rounds. */
 const EDGE_TOLERANCE = 1;
@@ -227,11 +225,7 @@ export function createContestantEmailSentPage(
       await expect(actions.getByTestId(ids.resend), '"Send again" among the actions').toHaveCount(0);
       await expect(actions.getByTestId(ids.support), 'the support sentence among the actions').toHaveCount(0);
 
-      const dialog = page.getByRole('dialog', { name: messageOf('support', 'title', locale) });
-      await control.click();
-      await expect(dialog.getByTestId(SUPPORT_FORM), 'the support form, in its dialog').toBeVisible();
-      await page.keyboard.press('Escape');
-      await expect(dialog).toBeHidden();
+      await expectOpensSupportForm(page, control, locale);
     },
 
     /**

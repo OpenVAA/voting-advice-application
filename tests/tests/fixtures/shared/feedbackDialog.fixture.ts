@@ -30,6 +30,7 @@
  */
 
 import { expect } from '@playwright/test';
+import { testNetAddress } from '../../utils/testNetAddress';
 import type { Locator, Page } from '@playwright/test';
 
 /**
@@ -44,10 +45,8 @@ import type { Locator, Page } from '@playwright/test';
  */
 export async function isolateFeedbackRateLimit(page: Page): Promise<void> {
   await page.route('**/rest/v1/feedback', async (route) => {
-    // A fresh RFC-5737 TEST-NET-3 (203.0.113.0/24) address per request — a reserved documentation range, guaranteed never a real client, and unique enough across a suite to keep each submission in its own bucket.
-    const ip = `203.0.113.${Math.floor(Math.random() * 254) + 1}`;
     await route.continue({
-      headers: { ...route.request().headers(), 'cf-connecting-ip': ip }
+      headers: { ...route.request().headers(), 'cf-connecting-ip': testNetAddress() }
     });
   });
 }

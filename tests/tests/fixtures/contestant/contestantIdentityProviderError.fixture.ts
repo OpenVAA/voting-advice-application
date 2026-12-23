@@ -23,13 +23,11 @@ import { expectDocumentLocale } from '../../utils/documentLocale';
 import { localePath } from '../../utils/localePath';
 import { messageOf } from '../../utils/messages';
 import { testIds } from '../../utils/testIds';
+import { expectOpensSupportForm } from '../support/supportForm.fixture';
 import type { Page } from '@playwright/test';
 
 /** The four classes the screen can be shown in. */
 export type IdentityProviderErrorClass = 'cancelled' | 'retry' | 'noRetry' | 'noAccount';
-
-/** The test id of the support form the support sentence's control opens in its dialog. */
-const SUPPORT_FORM = 'support-form';
 
 export function createContestantIdentityProviderErrorPage(page: Page) {
   const ids = testIds.contestant.identityProviderError;
@@ -127,13 +125,9 @@ export function createContestantIdentityProviderErrorPage(page: Page) {
       await expect(control).toHaveText(messageOf('contestantApp.common', 'contactSupportLink', locale));
       await expect(page.getByTestId(testIds.contestant.common.contactSupport)).toHaveCount(0);
 
-      const dialog = page.getByRole('dialog', { name: messageOf('support', 'title', locale) });
       // The screen is a document the server redirected to, and its control has no handler until it hydrates.
       await waitForNavigationFocusReset(page);
-      await control.click();
-      await expect(dialog.getByTestId(SUPPORT_FORM), 'the support form, in its dialog').toBeVisible();
-      await page.keyboard.press('Escape');
-      await expect(dialog).toBeHidden();
+      await expectOpensSupportForm(page, control, locale);
     },
 
     /**

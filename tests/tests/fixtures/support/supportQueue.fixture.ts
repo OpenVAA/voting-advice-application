@@ -189,6 +189,24 @@ export function createSupportPage(page: Page) {
     },
 
     /**
+     * Assert the app, the route id and the locale a ticket's details list, each as the whole value beside its own label.
+     * @param details - The opened disclosure, as `openDetails` answers it.
+     * @param values - The values expected.
+     */
+    async expectContext(details: Locator, values: { app: string; routeId: string; locale: string }): Promise<void> {
+      const context = details.getByTestId(ids.context);
+      for (const key of ['app', 'routeId', 'locale'] as const) {
+        const label = messageOf('support', `details.key.${key}`);
+        const term = context.getByRole('term').filter({ hasText: new RegExp(`^${label}$`) });
+        // reason: a definition has no name of its own, so the term beside it is what identifies it.
+        // eslint-disable-next-line playwright/no-restricted-locators, playwright/no-raw-locators
+        const value = term.locator('xpath=following-sibling::dd[1]');
+        await expect(value, `the value of "${label}"`).toBeVisible();
+        await expect(value, `the value of "${label}"`).toHaveText(values[key]);
+      }
+    },
+
+    /**
      * Select a ticket's row with its checkbox.
      * @param reference - The ticket's reference.
      */
@@ -214,5 +232,3 @@ export function createSupportPage(page: Page) {
     }
   };
 }
-
-export type SupportPageFixture = ReturnType<typeof createSupportPage>;

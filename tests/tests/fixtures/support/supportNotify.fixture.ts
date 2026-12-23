@@ -19,6 +19,7 @@ import { expect } from '@playwright/test';
 import { serverAnswersTimeout } from '../../helpers';
 import { rpcAs } from '../../utils/authApi';
 import { messageHeaders, readMessage, searchMessages } from '../../utils/mailpit';
+import { testNetAddress } from '../../utils/testNetAddress';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { MailpitAddress, MailpitMessage } from '../../utils/mailpit';
 
@@ -59,7 +60,7 @@ export async function fileTicket(input: TicketInput): Promise<string> {
       p_fill_ms: 5000
     },
     input.accessToken,
-    { 'cf-connecting-ip': `203.0.113.${Math.floor(Math.random() * 254) + 1}` }
+    { 'cf-connecting-ip': testNetAddress() }
   );
   const reference = (answer.body as { reference?: unknown } | null)?.reference;
   if (answer.status !== 200 || typeof reference !== 'string') {
@@ -96,16 +97,6 @@ export async function expectNotifyState(service: SupabaseClient, ticketId: strin
 }
 
 /**
- * Read one message whole by its id. The text body's line ends are the CRLF of the mail as sent, and are answered as `\n`.
- *
- * @param id - The message's id.
- */
-async function readNotice(id: string): Promise<MailpitMessage> {
-  const notice = await readMessage(id);
-  return { ...notice, Text: notice.Text.replace(/\r\n/g, '\n') };
-}
-
-/**
  * The messages Mailpit holds for a recipient whose subject holds the reference, each read whole.
  *
  * @param recipient - The recipient's address.
@@ -124,6 +115,16 @@ export async function noticesFor(recipient: string, reference: string): Promise<
 export async function noticesWithReference(reference: string): Promise<Array<MailpitMessage>> {
   const kept = (await searchMessages(`subject:${reference}`)).filter((summary) => summary.Subject.includes(reference));
   return Promise.all(kept.map((summary) => readNotice(summary.ID)));
+}
+
+/**
+ * Read one message whole by its id. The text body's line ends are the CRLF of the mail as sent, and are answered as `\n`.
+ *
+ * @param id - The message's id.
+ */
+async function readNotice(id: string): Promise<MailpitMessage> {
+  const notice = await readMessage(id);
+  return { ...notice, Text: notice.Text.replace(/\r\n/g, '\n') };
 }
 
 /**

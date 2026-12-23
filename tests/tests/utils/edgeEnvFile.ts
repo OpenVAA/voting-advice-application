@@ -23,22 +23,6 @@ export interface EdgeEnvInput {
 }
 
 /**
- * The template's own line for a name, trimmed.
- *
- * @param template - The template's lines
- * @param name - The variable's name
- * @returns The line, `<name>=<value>`
- * @throws Error when the template sets no value for the name
- */
-export function fromTemplate(template: ReadonlyArray<string>, name: string): string {
-  const line = template.find((l) => l.startsWith(`${name}=`));
-  if (!line || line.trim().length === name.length + 1) {
-    throw new Error(`the tracked functions template sets no ${name}`);
-  }
-  return line.trim();
-}
-
-/**
  * The lines of the generated Edge file, in order: the identity provider's entries, `PUBLIC_PROJECT_ID`, `SITE_URL`, then `SMTP_HOST`, `SMTP_PORT`, `SMTP_FROM`, `FUNCTIONS_SECRET_KEY_NAME` and `FUNCTIONS_PUBLISHABLE_KEY_NAME` from the template. In host mode the same list is followed by `PROJECT_RESOLUTION=host`, `ADMIN_ORIGIN` and the template's `MAIL_REPLY_TO` line.
  *
  * @param input - What the file is built from
@@ -69,4 +53,20 @@ export function edgeEnvLines(input: EdgeEnvInput): Array<string> {
     `ADMIN_ORIGIN=${hostMode.adminOrigin}`,
     fromTemplate(template, 'MAIL_REPLY_TO')
   ];
+}
+
+/**
+ * The template's own line for a name, trimmed.
+ *
+ * @param template - The template's lines
+ * @param name - The variable's name
+ * @returns The line, `<name>=<value>`
+ * @throws Error when the template sets no value for the name
+ */
+export function fromTemplate(template: ReadonlyArray<string>, name: string): string {
+  const line = template.find((l) => l.startsWith(`${name}=`));
+  if (!line || line.trim().length === name.length + 1) {
+    throw new Error(`the tracked functions template sets no ${name}`);
+  }
+  return line.trim();
 }
