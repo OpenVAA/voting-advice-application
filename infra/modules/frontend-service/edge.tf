@@ -65,6 +65,7 @@ locals {
 }
 
 # Runs on every request of the default behaviour of a deployment with a tenant zone. Its code is the file the module's Node test runs.
+# CloudFront refuses to delete a function a distribution still uses. create_before_destroy also puts the function's deletion after the distribution's update, so unsetting tenant_zone detaches it first.
 resource "aws_cloudfront_function" "viewer_host" {
   count = var.tenant_zone == null ? 0 : 1
 
@@ -72,6 +73,10 @@ resource "aws_cloudfront_function" "viewer_host" {
   runtime = "cloudfront-js-2.0"
   publish = true
   code    = file("${path.module}/viewer-host.js")
+
+  lifecycle {
+    create_before_destroy = true
+  }
 }
 
 resource "aws_cloudfront_distribution" "this" {

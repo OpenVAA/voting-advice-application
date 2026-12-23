@@ -42,6 +42,9 @@ function loadHandler(code: string): Handler {
   return build();
 }
 
+/** The module's file that declares the function and the distribution. */
+const EDGE_FILE = join(HERE, '../modules/frontend-service/edge.tf');
+
 /** The module's file that declares the ECS service. */
 const SERVICE_FILE = join(HERE, '../modules/frontend-service/service.tf');
 
@@ -120,5 +123,16 @@ describe('the service that reads the header', () => {
     const service = /^resource "aws_ecs_service" "app" \{\n[\s\S]*?^\}/m.exec(readFileSync(SERVICE_FILE, 'utf8'))?.[0];
     const dependsOn = /^ {2}depends_on = \[([^\]]*)\]/m.exec(service ?? '')?.[1];
     expect(dependsOn).toContain('aws_cloudfront_distribution.this');
+  });
+});
+
+describe('unsetting the tenant zone', () => {
+  it('deletes the function only after the distribution has let go of it', () => {
+    const edge = readFileSync(EDGE_FILE, 'utf8');
+    const viewerHost = /^resource "aws_cloudfront_function" "viewer_host" \{\n[\s\S]*?^\}/m.exec(edge)?.[0];
+    expect(viewerHost, 'edge.tf declares the function').toBeDefined();
+    expect(viewerHost, 'CloudFront refuses to delete a function in use').toMatch(
+      /^ {2}lifecycle \{\n {4}create_before_destroy = true\n {2}\}/m
+    );
   });
 });

@@ -352,7 +352,9 @@ that changes `modules/supabase/hosted-settings.json`, `modules/supabase/function
 `envs/staging/supabase/terraform.tfvars` is therefore applied by hand first, from
 [`envs/staging/supabase/README.md` § Step 18](envs/staging/supabase/README.md#step-18-the-settings-and-the-function-secrets),
 and pushed to `deploy/staging` only once that apply is done. Otherwise its functions are deployed
-against settings or secrets the project does not serve yet.
+against settings or secrets the project does not serve yet. The one exception is a commit that sets
+`tenant_zone`: its Supabase root is applied after the AWS root, in the order of
+[§ Applying a tenant zone](#applying-a-tenant-zone).
 
 A failed step stops every later one but the cleanup and the alert. `deploy.yml` and `destroy.yml`
 share one constant concurrency group, `aws-pipeline`, with `cancel-in-progress: false`: a run
@@ -828,7 +830,8 @@ needs them. `<key>` is the deployment's key, `<domain>` its domain and `<zone>` 
 
 1. **Choose the zone.** A name strictly under the deployment's domain; for staging, for example,
    `vaa.staging.openvaa.org`. No new hosted zone and no new delegation.
-2. **Database.** Once a release with these migrations is deployed, connected as `postgres`:
+2. **Database and identity provider.** Once a release with these migrations is deployed, connected
+   as `postgres`:
    - Store the zone: run `infra/scripts/bootstrap-deployment.sql` with its required variables and
      `BOOTSTRAP_TENANT_ZONE=<zone>`.
    - Register the deployment's own domain for the project it serves today: run
@@ -838,6 +841,10 @@ needs them. `<key>` is the deployment's key, `<domain>` its domain and `<zone>` 
    - Give every other project a subdomain: run the same script with that project's
      `PUBLIC_PROJECT_ID` and `BOOTSTRAP_PROJECT_SUBDOMAIN=<label>`. From the Supabase root's apply
      on, the Edge Functions refuse a project with no verified primary host.
+   - With bank authentication on, register
+     `https://admin.<zone>/api/oidc/central-callback` at the identity provider, beside the present
+     redirect URI. The server names it from the AWS root's apply on, and until it is registered
+     every bank sign-in fails.
 3. **Bootstrap root, by hand.** Add `"tenant_zone": "<zone>"` to the deployment's entry in
    `infra/bootstrap/deployments.auto.tfvars.json` and plan. `infra/scripts/check-bootstrap-plan.sh`
    must pass: the plan updates the deploy role's edge and DNS policies in place and deletes or
