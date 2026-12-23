@@ -3,15 +3,19 @@
  *
  * The order a full load leaves in, with `location` stubbed and `PreventNavigation` mounted for real. One engine fires `beforeunload` while `location.assign` runs and another after it has returned, so the guards must stay stood down past that return.
  *
- * `leaveTo`, with `page` faked: a navigation that moved the page ends it, and one that did not move it, or that rejected, is followed by the caller's `onStuck` and a full load.
+ * `leaveTo`, with `page` faked: a navigation that brought the page to the address ends it, and one that did not, because it moved nothing, was overtaken by another or rejected, is followed by the caller's `onStuck` and a full load.
+ *
+ * `dropLinksOfPageLeft`: a link clicked before `leaveTo` arrived is not followed after it, and any other navigation is.
  *
  * The full-load case comes last, because a full load keeps the guards stood down for the life of the module, as it does for the life of the document.
  */
 
 import { log } from '@openvaa/app-shared';
 import { flushSync, mount, unmount } from 'svelte';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import LateLinksHarness from './__tests__/LateLinksHarness.svelte';
 import {
+  dropLinksOfPageLeft,
   holdNavigation,
   holdNavigationWhile,
   isLeavingUnasked,
@@ -23,7 +27,7 @@ import {
 import PreventNavigation from './PreventNavigation.svelte';
 
 /** A navigation as far as the guard reads one. */
-type FakeNavigation = { cancel: () => void };
+type FakeNavigation = { type?: string; cancel: () => void; event?: Event };
 
 /** A navigation as far as {@link holdNavigation} reads one. */
 type HeldNavigation = Parameters<typeof holdNavigation>[0];
@@ -305,6 +309,35 @@ describe('navigationGuards — leaveTo', () => {
     expect(assign).not.toHaveBeenCalled();
   });
 
+  it('resolves on the address with a query of its own beside the one asked for, with no full load', async () => {
+    const assign = vi.fn();
+    vi.stubGlobal('location', { assign });
+    goto.mockImplementationOnce(async () => {
+      pageBox.url = new URL('http://localhost/login?redirectTo=home&errorMessage=why');
+    });
+
+    await leaveTo('/login?errorMessage=why', BEFORE);
+
+    expect(assign).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['another page', '/elsewhere'],
+    ['the same page without the reason', '/login?redirectTo=settings'],
+    ['the same page with another reason', '/login?errorMessage=other']
+  ])('makes a full load when another navigation overtook it and led to %s', async (_, overtaking) => {
+    const order: Array<string> = [];
+    vi.stubGlobal('location', { assign: (address: string) => order.push(`assign ${address}`) });
+    goto.mockImplementationOnce(async () => {
+      pageBox.url = new URL(overtaking, BEFORE);
+    });
+
+    void leaveTo('/login?errorMessage=why', BEFORE, () => order.push('onStuck'));
+    await settle();
+
+    expect(order).toEqual(['onStuck', 'assign /login?errorMessage=why']);
+  });
+
   it('calls onStuck and then makes a full load when the navigation did not move the page', async () => {
     const order: Array<string> = [];
     vi.stubGlobal('location', { assign: (address: string) => order.push(`assign ${address}`) });
@@ -329,6 +362,81 @@ describe('navigationGuards — leaveTo', () => {
 
     expect(logError).toHaveBeenCalledTimes(1);
     expect(assign).toHaveBeenCalledWith(ADDRESS);
+  });
+});
+
+describe('navigationGuards — dropLinksOfPageLeft', () => {
+  const BEFORE = 'http://localhost/home';
+  let instance: Record<string, unknown>;
+
+  beforeEach(() => {
+    navigationCallbacks.length = 0;
+    instance = mount(LateLinksHarness, { target: document.body, props: { register: dropLinksOfPageLeft } });
+    flushSync();
+  });
+
+  afterEach(() => {
+    unmount(instance);
+    pageBox.url = new URL(BEFORE);
+    goto.mockReset();
+    goto.mockImplementation(async () => undefined);
+  });
+
+  /** Click a link of the page and return the click's event, which the framework hands on with the navigation it makes a moment later. */
+  function clickLink(): Event {
+    let clicked: Event | undefined;
+    const link = document.createElement('a');
+    link.addEventListener('click', (event) => {
+      event.preventDefault();
+      clicked = event;
+    });
+    document.body.append(link);
+    link.click();
+    link.remove();
+    return clicked!;
+  }
+
+  /** Make the navigation of a click and return whether it was cancelled. */
+  function follow(event?: Event): boolean {
+    let cancelled = false;
+    for (const callback of navigationCallbacks)
+      callback({ type: event ? 'link' : 'goto', event, cancel: () => (cancelled = true) });
+    return cancelled;
+  }
+
+  /** Leave for the address, with a step made while the navigation runs. */
+  async function leave(during: () => void = () => undefined): Promise<void> {
+    goto.mockImplementationOnce(async (address: string) => {
+      during();
+      pageBox.url = new URL(address, BEFORE);
+    });
+    await leaveTo(ADDRESS, BEFORE);
+  }
+
+  it('cancels the navigation of a link clicked before the page arrived, whether before or during the leave', async () => {
+    const before = clickLink();
+    await leave();
+    expect(follow(before)).toBe(true);
+
+    pageBox.url = new URL(BEFORE);
+    let during: Event | undefined;
+    await leave(() => (during = clickLink()));
+    expect(follow(during)).toBe(true);
+  });
+
+  it('lets a link clicked after the arrival, a navigation with no click and a link on a page nothing was left from through', async () => {
+    expect(follow(clickLink())).toBe(false);
+    await leave();
+    expect(follow()).toBe(false);
+    expect(follow(clickLink())).toBe(false);
+  });
+
+  it('forgets the click after its component is destroyed', async () => {
+    unmount(instance);
+    const click = clickLink();
+    await leave();
+    expect(follow(click)).toBe(false);
+    instance = mount(LateLinksHarness, { target: document.body, props: { register: dropLinksOfPageLeft } });
   });
 });
 

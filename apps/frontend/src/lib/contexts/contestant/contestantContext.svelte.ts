@@ -3,7 +3,12 @@ import { DEFAULT_NOMINATION_SHAPE } from '@openvaa/data';
 import { onMount } from 'svelte';
 import { EntryFlowHolder } from '#lib/auth/entryFlow/index.ts';
 import { heardLogoutAnnouncement, listenForLogoutAnnouncements } from '#lib/auth/logoutAnnouncement.ts';
-import { discardGuardedEdits, leaveTo, leaveUnasked } from '#lib/components/preventNavigation/navigationGuards.ts';
+import {
+  discardGuardedEdits,
+  dropLinksOfPageLeft,
+  leaveTo,
+  leaveUnasked
+} from '#lib/components/preventNavigation/navigationGuards.ts';
 import { effectiveLocksOf, nominationEntryOfferedOf } from '#lib/contestant/nominations/index.ts';
 import {
   hasNomination,
@@ -482,6 +487,7 @@ export class ContestantContextProvider implements ContestantContext {
       })
     );
     onMount(listenForLogoutAnnouncements);
+    dropLinksOfPageLeft();
   }
 
   /**
@@ -658,7 +664,7 @@ export class ContestantContextProvider implements ContestantContext {
   };
 
   /**
-   * Go to the login page after the session has ended, with the guards stood down. The browser always leaves: a navigation that did not move it, or that rejected, is followed by the reset and a full load of the login page. The reset comes first because the drafts must go before the document does, and nothing after the full load runs.
+   * Go to the login page after the session has ended, with the guards stood down. The browser always gets there: a navigation that did not bring it there, because it moved nothing or another overtook it, or that rejected, is followed by the reset and a full load of the login page. The reset comes first because the drafts must go before the document does, and nothing after the full load runs.
    * @param loginRoute - The login page's address.
    * @param addressBefore - The address the page stood at when the session ended.
    */

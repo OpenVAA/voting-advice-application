@@ -1,7 +1,7 @@
 import { onMount } from 'svelte';
 import { EntryFlowHolder } from '#lib/auth/entryFlow/index.ts';
 import { heardLogoutAnnouncement, listenForLogoutAnnouncements } from '#lib/auth/logoutAnnouncement.ts';
-import { leaveTo, leaveUnasked } from '#lib/components/preventNavigation/navigationGuards.ts';
+import { dropLinksOfPageLeft, leaveTo, leaveUnasked } from '#lib/components/preventNavigation/navigationGuards.ts';
 import { page } from '$app/state';
 import { adminContext } from './getAdminContext';
 import { jobStates } from './jobStates.svelte';
@@ -202,6 +202,7 @@ export class AdminContextProvider implements AdminContext {
       })
     );
     onMount(listenForLogoutAnnouncements);
+    dropLinksOfPageLeft();
   }
 
   /**
@@ -213,7 +214,7 @@ export class AdminContextProvider implements AdminContext {
   };
 
   /**
-   * Go to the login page after the session has ended, with the guards stood down, so that a navigation held while a Log out runs does not hold this one. The browser always leaves: a navigation that did not move it, or that rejected, is followed by a full load of the login page.
+   * Go to the login page after the session has ended, with the guards stood down, so that a navigation held while a Log out runs does not hold this one. The browser always gets there: a navigation that did not bring it there, because it moved nothing or another overtook it, or that rejected, is followed by a full load of the login page.
    * @param reason - Why the session ended, which the login page receives as its `errorMessage`, if the login screen is to say so.
    * @param addressBefore - The address the page stood at when the session ended.
    */
