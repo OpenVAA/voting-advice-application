@@ -20,8 +20,8 @@
 -- - 00-helpers.test.sql (create_test_data, test_id, test_user_id, test_user_grants, test_seed_fixture_grants, set_test_user, reset_role)
 -- - 100-tenancy.sql (public.projects.locales, public.projects.default_locale, projects_locales_check)
 -- - 110-admin-audit-log.sql (public.admin_audit_log)
+-- - 307-audit-triggers.sql (record_project_audit)
 -- - 502-email-helpers.sql (resolve_email_variables, account_access_mail_settings)
--- - 511-access-rpcs.sql (record_project_audit)
 -- - 512-project-settings-rpcs.sql (project_locale_settings, set_project_locales)
 BEGIN;
 
@@ -490,7 +490,7 @@ SELECT
         'fields',
         '["locales"]'::jsonb,
         'details',
-        '{"from": {"locales": null, "defaultLocale": "en"}, "to": {"locales": ["en", "fi"], "defaultLocale": "en"}}'::jsonb
+        '{"from": {"locales": null, "default_locale": "en"}, "to": {"locales": ["en", "fi"], "default_locale": "en"}}'::jsonb
       )
     ),
     'LOCALES: a change of the subset writes one project.locales row with the old and the new values'
@@ -553,7 +553,7 @@ SELECT
         'fields',
         '["default_locale"]'::jsonb,
         'details',
-        '{"from": {"locales": ["en", "fi"], "defaultLocale": "en"}, "to": {"locales": ["en", "fi"], "defaultLocale": "fi"}}'::jsonb
+        '{"from": {"locales": ["en", "fi"], "default_locale": "en"}, "to": {"locales": ["en", "fi"], "default_locale": "fi"}}'::jsonb
       )
     ),
     'LOCALES: a direct update of the default writes one project.locales row naming default_locale'

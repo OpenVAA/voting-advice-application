@@ -5,6 +5,8 @@
 -- - organizations: external_id, project_id, id, sort_order, created_at, updated_at
 -- - projects: account_id, status, locales
 --
+-- It verifies too that authenticated holds no INSERT on projects.status, locales, created_at and updated_at.
+--
 -- postgres and service_role bypass the column grants and can update every column.
 --
 -- The confirmation column is granted on all four entity tables and guarded by a trigger instead: rule 1 of `enforce_entity_immutability()` refuses any change to it by an authenticated caller who does not hold `entity.confirm` on the row. A column grant cannot tell a candidate from a project administrator of the same role, so the check lives in the trigger, and each confirmation assertion is paired with an SQLSTATE assertion showing that the statement reached it.
@@ -22,7 +24,7 @@ SET
 DROP TABLE IF EXISTS __tcache__;
 
 SELECT
-  plan (42);
+  plan (46);
 
 -- Create test fixture data
 SELECT
@@ -707,6 +709,24 @@ SELECT
 
 SELECT
   reset_role ();
+
+-- =====================================================================
+-- Section 11: a new project's status, locales and times are not set through the table
+--
+-- Each is outside the INSERT column grant, so an inserted project starts with the defaults.
+-- =====================================================================
+SELECT
+  ok (
+    NOT has_column_privilege('authenticated', 'public.projects', c, 'INSERT'),
+    format(
+      'authenticated holds no INSERT privilege on projects.%s',
+      c
+    )
+  )
+FROM
+  unnest(
+    ARRAY['status', 'locales', 'created_at', 'updated_at']
+  ) AS c;
 
 -- =====================================================================
 -- Cleanup

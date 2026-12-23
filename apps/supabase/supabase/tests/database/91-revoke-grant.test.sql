@@ -9,7 +9,8 @@
 -- Depends on:
 -- - 00-helpers.test.sql (create_test_data, test_id, test_user_id, test_seed_fixture_grants, set_test_user, reset_role)
 -- - 301-auth-functions.sql (public.grant_role_permissions, public.user_can)
--- - 511-access-rpcs.sql (public.admin_revoke_grant, private.audit_append)
+-- - 307-audit-triggers.sql (private.audit_append)
+-- - 511-access-rpcs.sql (public.admin_revoke_grant)
 BEGIN;
 
 SET

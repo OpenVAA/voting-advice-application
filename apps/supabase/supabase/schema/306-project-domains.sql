@@ -34,28 +34,9 @@ BEFORE UPDATE ON public.project_domains FOR EACH ROW
 EXECUTE FUNCTION public.update_updated_at ();
 
 --------------------------------------------------------------------------------
--- project_domain_reserved_labels: the labels no project may take in any deployment
---
--- The deployment adds its own in `private.deployment_settings.reserved_subdomains`. Only the SECURITY DEFINER trigger function below calls it, so no API role holds EXECUTE.
---------------------------------------------------------------------------------
-CREATE OR REPLACE FUNCTION private.project_domain_reserved_labels () RETURNS text[] LANGUAGE sql IMMUTABLE
-SET
-  search_path = '' AS $$
-  SELECT ARRAY['www', 'admin', 'auth', 'api', 'origin', 'mail'];
-$$;
-
-REVOKE
-EXECUTE ON FUNCTION private.project_domain_reserved_labels ()
-FROM
-  PUBLIC,
-  anon,
-  authenticated,
-  service_role;
-
---------------------------------------------------------------------------------
 -- validate_project_domain: the label, zone and primary rules of a written host
 --
--- A `subdomain` host, when it is inserted or its host or kind changes, must be exactly one lower-case DNS label of at most 63 characters, a dot and the tenant zone. It is refused with OV103 while the deployment has no tenant zone, with OV101 when it is not that shape, and with OV102 when the label is one of private.project_domain_reserved_labels() or of the deployment's `reserved_subdomains`. A `custom` host meets only the table's shape check.
+-- A `subdomain` host, when it is inserted or its host or kind changes, must be exactly one lower-case DNS label of at most 63 characters, a dot and the tenant zone. It is refused with OV103 while the deployment has no tenant zone, with OV101 when it is not that shape, and with OV102 when the label is `www`, `admin`, `auth`, `api`, `origin` or `mail`, which no project may take in any deployment, or one of the deployment's `reserved_subdomains`. A `custom` host meets only the table's shape check.
 --
 -- On insert `verified_at` is set to now() for a subdomain host, which the zone's wildcard record already reaches, and to NULL for a custom host, whatever the statement said. An update leaves it as given.
 --
@@ -69,6 +50,7 @@ CREATE OR REPLACE FUNCTION public.validate_project_domain () RETURNS trigger LAN
 SET
   search_path = '' AS $$
 DECLARE
+  v_fixed_labels constant text[] := ARRAY['www', 'admin', 'auth', 'api', 'origin', 'mail'];
   v_zone text;
   v_reserved text[];
   v_label text;
@@ -100,7 +82,7 @@ BEGIN
         USING ERRCODE = 'OV101';
     END IF;
 
-    IF v_label = ANY (private.project_domain_reserved_labels()) OR v_label = ANY (COALESCE(v_reserved, '{}')) THEN
+    IF v_label = ANY (v_fixed_labels) OR v_label = ANY (COALESCE(v_reserved, '{}')) THEN
       RAISE EXCEPTION 'project_domains: the label "%" is reserved', v_label
         USING ERRCODE = 'OV102';
     END IF;

@@ -4,7 +4,7 @@
 --
 -- Section 2 asserts the writer and the four audit trigger functions, which no API role executes, and who reads which row: an entity row whoever holds `project.edit_entities` on its project; a project row without an entity whoever holds `project.manage_editors` on it, so not a project editor; an account's row whoever holds `account.manage_admins` on it; a row with neither only a global admin.
 --
--- Section 3 asserts one row per action, written by the write path itself: a project created, with a row of the project and one of its account that outlives it, and its status changed, a host inserted, promoted, deleted, verified, unverified and moved to another project, a project invitation created and deleted, a claim and a claim that writes no grant, a settings and a customization write, the owner's write with no actor; that no row holds an address; that a project with dependants is deleted; and that a project editor reads none of these rows.
+-- Section 3 asserts one row per action, written by the write path itself: a project created, with a row of the project and one of its account that outlives it, its status changed and its openness to voters changed, a host inserted, promoted, deleted, verified, unverified and moved to another project, a project invitation created and deleted, a claim and a claim that writes no grant, a settings and a customization write, the owner's write with no actor; that no row holds an address; that a project with dependants is deleted; that a project's deletion leaves one row of its account and an account's deletion none; and that a project editor reads none of these rows.
 --
 -- Every assertion's description begins with `AUDIT-SCOPE: `.
 --
@@ -12,10 +12,10 @@
 -- - 00-helpers.test.sql (create_test_data, test_id, test_user_id, test_seed_fixture_grants, set_test_user, reset_role)
 -- - 110-admin-audit-log.sql (public.admin_audit_log)
 -- - 302-rls.sql (admin_select_admin_audit_log)
+-- - 307-audit-triggers.sql (private.audit_append and the audit triggers)
 -- - 507-admin-contestant-rpcs.sql (private.audit_record_as)
 -- - 506-invitation-rpcs.sql (create_invitations, claim_invitations)
 -- - 510-tenancy-rpcs.sql (create_project, set_project_status)
--- - 511-access-rpcs.sql (private.audit_append and the audit triggers)
 BEGIN;
 
 SET
@@ -25,7 +25,7 @@ SET
 DROP TABLE IF EXISTS __tcache__;
 
 SELECT
-  plan (97);
+  plan (103);
 
 SELECT
   create_test_data ();
@@ -683,6 +683,36 @@ SELECT
     pg_temp.count_since (),
     0,
     'AUDIT-SCOPE: setting the same status again writes no row'
+  );
+
+-- The project opened to voters by an account admin, through the table.
+SELECT
+  pg_temp.mark ();
+
+SELECT
+  set_test_user ('authenticated', test_user_id ('account_admin_a'));
+
+UPDATE public.projects
+SET
+  open_for_voters = true
+WHERE
+  id = current_setting('test.audit_project')::uuid;
+
+SELECT
+  pg_temp.as_owner ();
+
+SELECT
+  is (
+    pg_temp.rows_since ('project.open'),
+    pg_temp.expected (
+      current_setting('test.audit_project')::uuid,
+      NULL,
+      test_user_id ('account_admin_a'),
+      NULL,
+      '{open_for_voters}',
+      '{"from": false, "to": true}'
+    ),
+    'AUDIT-SCOPE: opening a project to voters writes one project.open row with the old and the new value'
   );
 
 -- Hosts of project A, written by an account admin.
@@ -1462,6 +1492,94 @@ SELECT
 
 SELECT
   pg_temp.as_owner ();
+
+-- A project deleted by an account admin.
+INSERT INTO
+  public.projects (id, account_id, name)
+VALUES
+  (
+    'aaaaaaaa-aaaa-aaaa-aaaa-000000000831',
+    test_id ('account_a'),
+    'Audit deletion'
+  );
+
+SELECT
+  pg_temp.mark ();
+
+SELECT
+  set_test_user ('authenticated', test_user_id ('account_admin_a'));
+
+SELECT
+  lives_ok (
+    $$DELETE FROM public.projects WHERE id = 'aaaaaaaa-aaaa-aaaa-aaaa-000000000831'$$,
+    'AUDIT-SCOPE: an account admin deletes a project of the account'
+  );
+
+SELECT
+  is (
+    (
+      SELECT
+        count(*)::integer
+      FROM
+        public.admin_audit_log
+      WHERE
+        action = 'project.delete'
+        AND details ->> 'project_id' = 'aaaaaaaa-aaaa-aaaa-aaaa-000000000831'
+    ),
+    1,
+    'AUDIT-SCOPE: the account''s admin reads the project.delete row'
+  );
+
+SELECT
+  pg_temp.as_owner ();
+
+SELECT
+  is (
+    pg_temp.rows_since ('project.delete'),
+    pg_temp.expected (
+      NULL,
+      test_id ('account_a'),
+      test_user_id ('account_admin_a'),
+      NULL,
+      '{}',
+      '{"project_id": "aaaaaaaa-aaaa-aaaa-aaaa-000000000831"}'
+    ),
+    'AUDIT-SCOPE: deleting a project writes one project.delete row of its account, naming the project'
+  );
+
+-- An account deleted with its project.
+INSERT INTO
+  public.accounts (id, name)
+VALUES
+  (
+    'aaaaaaaa-aaaa-aaaa-aaaa-000000000832',
+    'Audit account'
+  );
+
+INSERT INTO
+  public.projects (id, account_id, name)
+VALUES
+  (
+    'aaaaaaaa-aaaa-aaaa-aaaa-000000000833',
+    'aaaaaaaa-aaaa-aaaa-aaaa-000000000832',
+    'Audit account cascade'
+  );
+
+SELECT
+  pg_temp.mark ();
+
+SELECT
+  lives_ok (
+    $$DELETE FROM public.accounts WHERE id = 'aaaaaaaa-aaaa-aaaa-aaaa-000000000832'$$,
+    'AUDIT-SCOPE: an account with a project is deleted'
+  );
+
+SELECT
+  is (
+    pg_temp.rows_since ('project.delete'),
+    '[]'::jsonb,
+    'AUDIT-SCOPE: the project deleted by its account''s cascade writes no project.delete row'
+  );
 
 -- Who reads this section's rows.
 SELECT

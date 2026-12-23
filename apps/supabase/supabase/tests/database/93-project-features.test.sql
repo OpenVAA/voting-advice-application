@@ -15,7 +15,7 @@
 -- - 100-tenancy.sql (public.projects.features, private.feature_keywords_valid)
 -- - 109-deployment-settings.sql (private.deployment_settings.default_features)
 -- - 110-admin-audit-log.sql (public.admin_audit_log)
--- - 511-access-rpcs.sql (record_project_audit)
+-- - 307-audit-triggers.sql (record_project_audit)
 -- - 512-project-settings-rpcs.sql (set_project_features, project_features)
 BEGIN;
 

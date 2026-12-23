@@ -36,9 +36,9 @@ each. A count is a snapshot: re-run its command before relying on it.
 - Bulk import/delete RPCs with external_id-based idempotent upsert
 - 109 pgTAP files: 108 declare plans summing to 5180, and `00-helpers.test.sql` runs its smoke tests
   under `no_plan()` (103,219 lines in all; a run on a freshly reset database reads `Files=109, Tests=5189`)
-- Schema files: `apps/supabase/supabase/schema/` (42 SQL files, `000-enums.sql` through
+- Schema files: `apps/supabase/supabase/schema/` (43 SQL files, `000-enums.sql` through
   `900-test-helpers.sql`, numbered by **concern**: `0xx` types and functions, `1xx` content tables,
-  `200` indexes, `3xx` auth and RLS, `400` storage, `5xx` RPCs, `900` test helpers)
+  `200` indexes, `3xx` auth, RLS and the audit triggers, `400` storage, `5xx` RPCs, `900` test helpers)
 
 **The migrations are frozen: a schema change is appended, never edited in.** `supabase/schema/` is the
 hand-edited current view of the schema, organised by concern; `config.toml` sets
@@ -350,8 +350,8 @@ Full inventory: `.claude/skills/database/rls-policy-map.md`, derived from the ap
      `deployment_settings.default_features`, else `{llm}`, to a holder of `project.read_structure`.
      Each executable by `authenticated` alone. `93-project-features.test.sql`.
    - `set_project_locales(project_id, locales, default_locale)` (`512-project-settings-rpcs.sql`): the
-     only writer of `projects.locales` after a project's creation, since the column is outside the
-     UPDATE column grant; it writes `locales` and `default_locale` together and nothing else, so a
+     only writer of `projects.locales` after a project's creation, since the column is outside every
+     column grant; it writes `locales` and `default_locale` together and nothing else, so a
      localized value in a removed locale is kept, hidden. `42501` unless the caller holds
      `project.edit_project_settings` on the project (its admins, its account's admins, a global admin;
      not a project editor); `P0002` only to a global holder; `22023` for a NULL project or default;
@@ -1205,15 +1205,16 @@ Full inventory: `.claude/skills/database/rls-policy-map.md`, derived from the ap
       `07-rpc-security.test.sql` lists the new DEFINER functions in its census.
 
 13. **The audit log: two kinds of row, one writer for each** (`110-admin-audit-log.sql`, the policy in
-    `302-rls.sql`, the writer and its triggers in `511-access-rpcs.sql`; migration `00040`, see phase 266).
+    `302-rls.sql`, the writer and its triggers in `307-audit-triggers.sql`).
     - **An entity row** (`entity_type` and `entity_id` set, a project always) records an administrator's
       action on a contestant, one of the 23 actions of `admin_audit_log_action_check`. Its writers are
       `private.audit_record` (the caller as actor) and `private.audit_record_as` (a named actor), in
       `507`. `fields` holds column names.
     - **A row without an entity** records an action on a project's people, the project, its hosts or its
-      settings, one of the fourteen actions of `admin_audit_log_scope_action_check` (`grant.*`,
-      `invitation.insert` / `.delete`, `project.create` / `.status`, `domain.*`, `settings.write`,
-      `customization.write`). Its one writer is `private.audit_append(p_actor, p_project_id,
+      settings, or a support ticket, one of the 21 actions of `admin_audit_log_scope_action_check`
+      (`grant.*`, `invitation.insert` / `.delete`, `project.create` / `.status` / `.open` / `.features` /
+      `.locales` / `.delete`, `domain.*`, `settings.write`, `customization.write`, `contact.opt_in`,
+      `support.*`). Its one writer is `private.audit_append(p_actor, p_project_id,
       p_account_id, p_action, p_fields, p_details, p_subject_user_id)`, SECURITY DEFINER with no
       authority check, so EXECUTE is revoked from `PUBLIC`, `anon`, `authenticated` and `service_role`
       by name. A row with no project is an account's (`account_id`) or the deployment's (neither).
@@ -1224,7 +1225,8 @@ Full inventory: `.claude/skills/database/rls-policy-map.md`, derived from the ap
       neither only a global admin. `anon` holds no privilege; `service_role` holds SELECT only.
     - **What writes the rows without an entity.** Four AFTER triggers, each named `record_audit`, record
       every write whichever path it takes (RPC, a direct write under RLS, the service role, the owner):
-      `projects` (`project.create`, `project.status`, `project.features`, `project.locales`), `project_domains` (`domain.insert`,
+      `projects` (`project.create`, `project.status`, `project.open`, `project.features`, `project.locales`,
+      `project.delete`: an account's row, none when the account is deleted), `project_domains` (`domain.insert`,
       `domain.primary`, `domain.verify`, `domain.unverify`, `domain.delete`; a move to another project, a
       new host or a new kind is a `domain.delete` on the old project and a `domain.insert` on the new),
       `invitations` (`invitation.insert`, `invitation.delete`) and
@@ -1253,7 +1255,7 @@ Full inventory: `.claude/skills/database/rls-policy-map.md`, derived from the ap
     item 4 above), `create_project` and `set_project_status` in `510-tenancy-rpcs.sql`, and the
     invitation insert/select/delete map in the policies of `305-invitations.sql`, which
     `admin_revoke_grant` reuses for revocation. Every audit row without an entity is written by
-    `private.audit_append` or one of the four `record_audit` triggers in `511` (item 13); the read
+    `private.audit_append` or one of the four `record_audit` triggers in `307-audit-triggers.sql` (item 13); the read
     policy's four arms are entity rows with `project.edit_entities`, project rows with
     `project.manage_editors`, account rows with `account.manage_admins` on the account and rows with
     neither for a global admin. `OV106` is the only new refusal code: the revoked grant was what

@@ -16,8 +16,8 @@
 -- - 113-support-tickets.sql (public.support_tickets)
 -- - 110-admin-audit-log.sql (public.admin_audit_log)
 -- - 301-auth-functions.sql (public.user_can, public.project_default_locale, private.caller_entity_ids)
+-- - 307-audit-triggers.sql (private.audit_append)
 -- - 506-invitation-rpcs.sql (private.access_throttle_take, private.access_throttle_sweep)
--- - 511-access-rpcs.sql (private.audit_append)
 -- - 400-storage.sql (pg_net, public.storage_config)
 -- - 512-project-settings-rpcs.sql (private.project_contact_recipients, public.project_admin_contact)
 --------------------------------------------------------------------------------

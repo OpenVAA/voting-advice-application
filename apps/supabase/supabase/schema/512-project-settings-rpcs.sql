@@ -20,8 +20,8 @@
 -- - 300-auth-tables.sql (public.grants)
 -- - 301-auth-functions.sql (public.user_can)
 -- - 305-invitations.sql (private.project_account_id)
+-- - 307-audit-triggers.sql (record_project_audit, which records each change of the feature list and of the locales; private.audit_append)
 -- - 507-admin-contestant-rpcs.sql (private.is_placeholder_email)
--- - 511-access-rpcs.sql (record_project_audit, which records each change of the feature list and of the locales; private.audit_append)
 --------------------------------------------------------------------------------
 -- set_project_features: set or reset a project's feature list
 --
@@ -335,7 +335,7 @@ service_role;
 --------------------------------------------------------------------------------
 -- set_project_locales: set a project's locale subset and its default locale in one write
 --
--- The only writer of public.projects.locales after a project's creation: the column is outside the UPDATE column grant, which is why the function is SECURITY DEFINER. It writes `locales` and `default_locale` together and nothing else, so a localized value stored in a locale the new subset leaves out is kept, hidden, and is offered again when the locale is added back. A NULL list stores no subset, so every supported locale is offered. A list the column's CHECK refuses, an empty one, one with a NULL, a repeat or a malformed code, or one that does not hold the default, raises 23514. Only the shape of a code is checked: whether the application supports it is decided outside the database (see phase 269). Each change is recorded as a `project.locales` row by the table's audit trigger.
+-- The only writer of public.projects.locales after a project's creation: the column is outside every column grant, which is why the function is SECURITY DEFINER. It writes `locales` and `default_locale` together and nothing else, so a localized value stored in a locale the new subset leaves out is kept, hidden, and is offered again when the locale is added back. A NULL list stores no subset, so every supported locale is offered. A list the column's CHECK refuses, an empty one, one with a NULL, a repeat or a malformed code, or one that does not hold the default, raises 23514. Only the shape of a code is checked: whether the application supports it is decided outside the database (see phase 269). Each change is recorded as a `project.locales` row by the table's audit trigger.
 --
 -- The caller must hold `project.edit_project_settings` on the project, which its admins, its account's admins and a global admin do; any other caller is refused with 42501. Authority is asked before existence: only a global holder, whose grant reaches every project id, is told with P0002 that a project does not exist. A NULL project id or a NULL default is refused with 22023.
 --------------------------------------------------------------------------------
