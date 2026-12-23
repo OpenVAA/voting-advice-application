@@ -37,7 +37,7 @@
     },
     "emailSubject": "Supporthenvendelse: {appName}",
     "error": {
-      "archived": "Tjenesten modtager ikke supportbeskeder lige nu. Du kan sende din besked via e-mail.",
+      "archived": "Tjenesten modtager ikke supporthenvendelser lige nu. Du kan sende din besked via e-mail.",
       "failure": "Din besked kunne ikke sendes. Prøv igen, eller send den via e-mail.",
       "noProject": "Der kan ikke sendes beskeder fra denne side. Du kan sende din besked via e-mail.",
       "throttled": "Der er sendt for mange beskeder herfra. Prøv igen senere, eller send din besked via e-mail.",

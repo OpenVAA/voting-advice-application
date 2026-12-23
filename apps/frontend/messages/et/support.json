@@ -35,9 +35,9 @@
       "no": "Ei",
       "yes": "Jah"
     },
-    "emailSubject": "Tugipäring: {appName}",
+    "emailSubject": "Tugipöördumine: {appName}",
     "error": {
-      "archived": "See teenus ei võta praegu tugisõnumeid vastu. Võid saata oma sõnumi e-postiga.",
+      "archived": "See teenus ei võta praegu tugipöördumisi vastu. Võid saata oma sõnumi e-postiga.",
       "failure": "Sinu sõnumit ei saanud saata. Proovi uuesti või saada see e-postiga.",
       "noProject": "Sellelt lehelt ei saa sõnumeid saata. Võid saata oma sõnumi e-postiga.",
       "throttled": "Siit on saadetud liiga palju sõnumeid. Proovi hiljem uuesti või saada oma sõnum e-postiga.",

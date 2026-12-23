@@ -37,7 +37,7 @@
     },
     "emailSubject": "Supportärende: {appName}",
     "error": {
-      "archived": "Tjänsten tar inte emot supportmeddelanden just nu. Du kan skicka ditt meddelande via e-post.",
+      "archived": "Tjänsten tar inte emot supportärenden just nu. Du kan skicka ditt meddelande via e-post.",
       "failure": "Ditt meddelande kunde inte skickas. Försök igen eller skicka det via e-post.",
       "noProject": "Meddelanden kan inte skickas från den här sidan. Du kan skicka ditt meddelande via e-post.",
       "throttled": "För många meddelanden har skickats härifrån. Försök igen senare eller skicka ditt meddelande via e-post.",

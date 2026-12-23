@@ -54,7 +54,7 @@
       "sent": "Geschéckt"
     },
     "optIn": {
-      "hint": "Dir kritt eng E-Mail iwwer nei Ufroe vun dësem Projet. Wa bannent enger Stonn vill Ufroen erakommen, gëtt fir verschiddener keng eege E-Mail geschéckt, an eng spéider E-Mail seet, wéi vill der waarden.",
+      "hint": "Dir kritt eng E-Mail iwwer nei Ufroe vun dësem Projet. Wa bannent enger Stonn vill Ufroen erakommen, gëtt fir verschiddener keng eegen E-Mail geschéckt, an eng spéider E-Mail seet, wéi vill der waarden.",
       "label": "Schéckt mir eng E-Mail iwwer nei Ufroen",
       "off": "Dir kritt keng E-Mail méi iwwer nei Ufroen.",
       "on": "Dir kritt elo eng E-Mail iwwer nei Ufroen."
@@ -65,7 +65,7 @@
     },
     "regionLabel": "Supportufroen",
     "result": {
-      "changed": "Zënter dem Lueden vun der Säit geännert, esou gelooss: {references}.",
+      "changed": "Zënter dem Luede vun der Säit geännert, esou gelooss: {references}.",
       "deleted": "Geläscht Ufroen: {count}.",
       "done": "Aktualiséiert Ufroen: {count}.",
       "failed": "D’Aktioun ass net fäerdeg ginn. Probéiert w.e.g. nach eng Kéier.",

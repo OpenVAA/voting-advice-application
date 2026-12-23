@@ -790,12 +790,35 @@ describe('the request-outcome notice', () => {
   const HOSTILE = "<script>&\"'$&$'{appName}{party}{requested}{reason}";
   const ESCAPED_HOSTILE = '&lt;script&gt;&amp;&quot;&#39;$&amp;$&#39;{appName}{party}{requested}{reason}';
 
+  /** A party's name, the same in every mail locale. */
+  function inEveryLocale(name: string): Record<string, string> {
+    return Object.fromEntries(MAIL_LOCALES.map((locale) => [locale, name]));
+  }
+
   /** Every outcome a notice can carry, each with values that appear nowhere in the shipped sentences. */
   const OUTCOMES: ReadonlyArray<RequestOutcomeNotice> = [
-    { kind: 'parent', outcome: 'linked', requested: 'Asked Party', parentName: { en: 'Linked Party' }, reason: null },
-    { kind: 'parent', outcome: 'created', requested: 'Asked Party', parentName: { en: 'New Party' }, reason: null },
+    {
+      kind: 'parent',
+      outcome: 'linked',
+      requested: 'Asked Party',
+      parentName: inEveryLocale('Linked Party'),
+      reason: null
+    },
+    {
+      kind: 'parent',
+      outcome: 'created',
+      requested: 'Asked Party',
+      parentName: inEveryLocale('New Party'),
+      reason: null
+    },
     { kind: 'parent', outcome: 'rejected', requested: 'Asked Party', parentName: null, reason: 'Not registered' },
-    { kind: 'parent', outcome: 'removed', requested: null, parentName: { en: 'Gone Party' }, reason: 'Duplicate' },
+    {
+      kind: 'parent',
+      outcome: 'removed',
+      requested: null,
+      parentName: inEveryLocale('Gone Party'),
+      reason: 'Duplicate'
+    },
     { kind: 'name', outcome: 'approved', requested: null, parentName: null, reason: null },
     { kind: 'name', outcome: 'rejected', requested: null, parentName: null, reason: 'Misspelt' }
   ];
@@ -921,19 +944,63 @@ describe('the request-outcome notice', () => {
     expect(mail.text).not.toContain(`Use ${DEFAULT_APP_NAMES.en}`);
   });
 
-  it("reads the party's name in the recipient's locale, then the project default, then any locale", () => {
-    const parentName = { sv: 'Svenska partiet', fi: 'Suomen puolue', de: 'Deutsche Partei' };
-    function render(locale: MailLocale, defaultLocale: string | null, name: Record<string, string>): string {
-      return renderRequestOutcomeNotice({
-        locale,
-        settings: settingsWith({}, defaultLocale),
-        notices: [{ kind: 'parent', outcome: 'linked', requested: 'X', parentName: name, reason: null }]
-      }).text;
+  describe('is written in one language', () => {
+    const SETTINGS = settingsWith({ 'dynamic.appName': { fi: 'Nuorten vaalikone', sv: 'Ungas valkompass' } }, 'fi');
+
+    function render(locale: MailLocale, names: ReadonlyArray<Record<string, string>>, settings = SETTINGS) {
+      const notices = names.map((parentName): RequestOutcomeNotice => ({
+        kind: 'parent',
+        outcome: 'linked',
+        requested: 'Asked',
+        parentName,
+        reason: null
+      }));
+      return renderRequestOutcomeNotice({ locale, notices, settings });
     }
-    expect(render('sv', 'fi', parentName)).toContain('Svenska partiet');
-    expect(render('en', 'fi', parentName)).toContain('Suomen puolue');
-    expect(render('en', 'fr', { de: 'Deutsche Partei' })).toContain('Deutsche Partei');
-    expect(render('en', null, { sv: '  ', de: 'Deutsche Partei' })).toContain('Deutsche Partei');
+
+    /** Expect every part of a mail to be the given locale's: the locale it answers, its app name, sentences and `lang`. */
+    function expectWholly(mail: ReturnType<typeof render>, locale: MailLocale, parties: ReadonlyArray<string>): void {
+      const sentences = REQUEST_OUTCOME_NOTICE_MAIL_TEMPLATES[locale];
+      const appName = SETTINGS.appNames[locale] ?? DEFAULT_APP_NAMES[locale];
+      expect(mail.locale).toBe(locale);
+      expect(mail.subject).toBe(sentences.subject.replace('{appName}', appName));
+      expect(mail.html.startsWith(`<div lang="${locale}">`)).toBe(true);
+      expect(mail.text).toBe(
+        `${[
+          ...parties.map((party) => sentences.parentLinked.replace('{requested}', 'Asked').replace('{party}', party)),
+          sentences.closing.replace('{appName}', appName)
+        ].join('\n\n')}\n`
+      );
+    }
+
+    it("the reader's when every party has a name in it", () => {
+      expectWholly(render('sv', [{ sv: 'Svenska partiet', fi: 'Suomen puolue' }]), 'sv', ['Svenska partiet']);
+    });
+
+    it("the project's default, whole, when a party has no name in the reader's", () => {
+      expectWholly(render('sv', [{ sv: '  ', fi: 'Suomen puolue' }]), 'fi', ['Suomen puolue']);
+    });
+
+    it("the project's default when one party of two has no name in the reader's", () => {
+      const names = [{ sv: 'Svenska partiet', fi: 'Suomen puolue' }, { fi: 'Toinen puolue' }];
+      expectWholly(render('sv', names), 'fi', ['Suomen puolue', 'Toinen puolue']);
+    });
+
+    it("the reader's, each name as it is found, when no locale holds them all", () => {
+      const names = [{ sv: 'Svenska partiet' }, { fi: 'Suomen puolue' }, { de: 'Deutsche Partei' }];
+      expectWholly(render('sv', names), 'sv', ['Svenska partiet', 'Suomen puolue', 'Deutsche Partei']);
+    });
+
+    it("the reader's when the project's default is no mail locale or unknown", () => {
+      for (const defaultLocale of ['de', null]) {
+        const settings = { ...SETTINGS, defaultLocale };
+        expectWholly(render('sv', [{ de: 'Deutsche Partei' }], settings), 'sv', ['Deutsche Partei']);
+      }
+    });
+
+    it("the reader's when the only party without a name in it has none at all", () => {
+      expectWholly(render('sv', [{ sv: 'Svenska partiet' }, { fi: ' ' }]), 'sv', ['Svenska partiet', 'Asked']);
+    });
   });
 
   it('renders one sentence per notice, in the order given, before the closing', () => {

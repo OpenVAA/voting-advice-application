@@ -37,7 +37,7 @@
     },
     "emailSubject": "Demande d’assistance : {appName}",
     "error": {
-      "archived": "Ce service ne reçoit pas de messages d’assistance pour le moment. Vous pouvez envoyer votre message par e-mail.",
+      "archived": "Ce service ne reçoit pas de demandes d’assistance pour le moment. Vous pouvez envoyer votre message par e-mail.",
       "failure": "Votre message n’a pas pu être envoyé. Veuillez réessayer ou l’envoyer par e-mail.",
       "noProject": "Aucun message ne peut être envoyé depuis cette page. Vous pouvez envoyer votre message par e-mail.",
       "throttled": "Trop de messages ont été envoyés d’ici. Veuillez réessayer plus tard ou envoyer votre message par e-mail.",

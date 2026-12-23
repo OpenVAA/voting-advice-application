@@ -346,14 +346,16 @@ export function renderAddressChangeNotice({
 }
 
 /**
- * Render the request-outcome notice for a locale: one paragraph per resolved request in the order given, each followed by the administrators' reason when the request was rejected or its parent removed and a reason was given, then the closing.
+ * Render the request-outcome notice, wholly in one locale: one paragraph per resolved request in the order given, each followed by the administrators' reason when the request was rejected or its parent removed and a reason was given, then the closing.
  *
- * Each sentence is the project's override in exactly that locale, else the shipped one. Every placeholder is replaced in one pass through a replacer function, so a requested name, a party name or a reason holding `$&` or a placeholder is inserted as written and never read again. The text part holds every value as written; the html part holds it HTML-escaped, its line breaks as `<br>`. Only `{appName}` is replaced in the subject, so no requested name, party name or reason reaches a header, an override's included.
+ * The locale is the given one when every party name the notices hold exists in it, else the project's default locale when every one exists in that, else the given one, with each missing name in the default locale or any other it has. A notice whose party has no name in any locale does not count.
  *
- * @param locale - The locale to render; a value outside the set renders the default locale
+ * Each sentence is the project's override in exactly the chosen locale, else the shipped one. Every placeholder is replaced in one pass through a replacer function, so a requested name, a party name or a reason holding `$&` or a placeholder is inserted as written and never read again. The text part holds every value as written; the html part holds it HTML-escaped, its line breaks as `<br>`. Only `{appName}` is replaced in the subject, so no requested name, party name or reason reaches a header, an override's included.
+ *
+ * @param locale - The reader's locale, the first choice; a value outside the set counts as the default mail locale
  * @param notices - The resolved requests, in the order they are stated
- * @param settings - The project's mail settings, of which the default locale is also the second choice for a party's name after the rendered locale
- * @returns The locale, the subject, the text part and the html part
+ * @param settings - The project's mail settings, of which the default locale is the second choice
+ * @returns The chosen locale, the subject, the text part and the html part
  */
 export function renderRequestOutcomeNotice({
   locale,
@@ -364,7 +366,7 @@ export function renderRequestOutcomeNotice({
   notices: ReadonlyArray<RequestOutcomeNotice>;
   settings?: MailSettings;
 }): RenderedMail {
-  const resolved = resolveMailLocale(locale);
+  const resolved = outcomeNoticeLocale(resolveMailLocale(locale), notices, settings.defaultLocale);
   const appName = settings.appNames[resolved] ?? DEFAULT_APP_NAMES[resolved];
   const shipped = REQUEST_OUTCOME_NOTICE_MAIL_TEMPLATES[resolved];
   function sentence(name: RequestOutcomeNoticePart): string {
@@ -395,6 +397,21 @@ export function renderRequestOutcomeNotice({
   };
 }
 
+/** The one locale a request-outcome notice is written in: the reader's when every party name exists in it, else the project's default when every one exists in that, else the reader's. */
+function outcomeNoticeLocale(
+  locale: MailLocale,
+  notices: ReadonlyArray<RequestOutcomeNotice>,
+  defaultLocale: string | null
+): MailLocale {
+  const names = notices
+    .map(({ parentName }) => parentName)
+    .filter((name) => localizedName(name, locale, defaultLocale) !== null);
+  function holdsAll(candidate: MailLocale): boolean {
+    return names.every((name) => nameIn(name, candidate) !== null);
+  }
+  return !holdsAll(locale) && isMailLocale(defaultLocale) && holdsAll(defaultLocale) ? defaultLocale : locale;
+}
+
 /** The sentence that states a resolved request. */
 function outcomeSentence(
   notice: RequestOutcomeNotice
@@ -422,21 +439,21 @@ function localizedName(
   locale: string,
   fallback: string | null
 ): string | null {
-  if (!isPlainObject(name)) return null;
-  const names: Readonly<Record<string, unknown>> = name;
-  function usable(key: string | null): string | null {
-    if (key === null || !Object.hasOwn(names, key)) return null;
-    const value = names[key];
-    return typeof value === 'string' && value.trim() !== '' ? value : null;
-  }
   return (
-    usable(locale) ??
-    usable(fallback) ??
-    Object.keys(names)
-      .map(usable)
+    nameIn(name, locale) ??
+    nameIn(name, fallback) ??
+    Object.keys(name ?? {})
+      .map((key) => nameIn(name, key))
       .find((value) => value !== null) ??
     null
   );
+}
+
+/** A localized name in exactly one locale, or null when it holds no non-blank string there. */
+function nameIn(name: Readonly<Record<string, unknown>> | null, locale: string | null): string | null {
+  if (!isPlainObject(name) || locale === null || !Object.hasOwn(name, locale)) return null;
+  const value = name[locale];
+  return typeof value === 'string' && value.trim() !== '' ? value : null;
 }
 
 /**

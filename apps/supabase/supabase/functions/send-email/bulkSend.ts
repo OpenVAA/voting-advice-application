@@ -1,5 +1,5 @@
 /**
- * The send of one bulk mail batch for a served project: the project's sender identity, one message per recipient handed to the transport, and one `mail` line per recipient.
+ * The send of one bulk mail batch for a served project: the project's sender identity, one message handed to the transport per recipient with a complete mail, and one `mail` line per recipient.
  *
  * Every effect is a dependency passed in, so the module has no Deno imports, no URL imports and no reference to the Deno global, and vitest can import it.
  */
@@ -60,22 +60,6 @@ export interface BulkSendDeps {
 }
 
 /**
- * The results of a dry run: each rendered message, and each recipient without a complete one as failed, exactly as a send would report them.
- *
- * @param mails - The batch, each entry with its recipient's user id
- * @returns One result per entry, in the same order
- */
-export function dryRunResults(
-  mails: ReadonlyArray<(BulkMail | IncompleteMail) & { user_id: string }>
-): Array<RecipientResult> {
-  return mails.map((mail) =>
-    'error' in mail
-      ? { user_id: mail.user_id, email: mail.email, status: 'failed', error: mail.error }
-      : { user_id: mail.user_id, email: mail.email, subject: mail.subject, body: mail.text }
-  );
-}
-
-/**
  * Send each message of a batch as the served project, one after another, in an HTML part marked with its language. A recipient without a complete message is sent nothing and answered as failed, with one failed `mail` line.
  *
  * @param mails - The batch
@@ -111,4 +95,20 @@ export async function sendBulk(
     }
   }
   return outcomes;
+}
+
+/**
+ * The results of a dry run: each rendered message, and each recipient without a complete one as failed, exactly as a send would report them.
+ *
+ * @param mails - The batch, each entry with its recipient's user id
+ * @returns One result per entry, in the same order
+ */
+export function dryRunResults(
+  mails: ReadonlyArray<(BulkMail | IncompleteMail) & { user_id: string }>
+): Array<RecipientResult> {
+  return mails.map((mail) =>
+    'error' in mail
+      ? { user_id: mail.user_id, email: mail.email, status: 'failed', error: mail.error }
+      : { user_id: mail.user_id, email: mail.email, subject: mail.subject, body: mail.text }
+  );
 }

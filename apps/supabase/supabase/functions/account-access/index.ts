@@ -27,7 +27,7 @@
  * - PROJECT_RESOLUTION: the mode (optional; unset or `single` is single mode, `host` is host mode, any other value answers every request with the internal error)
  * - PUBLIC_PROJECT_ID: the project the function serves in single mode (required in single mode; an unset value answers every request with the internal error)
  * - ADMIN_ORIGIN: the origin of the central host an Admin App link starts with in host mode (required in host mode; an unset or malformed value answers every request with the internal error)
- * - SITE_URL: the browser-facing site origin, where every link starts in single mode and which gives a project host's origin its scheme and port in host mode (required in both modes, by every operation; an unset value answers every request with the internal error)
+ * - SITE_URL: the browser-facing site origin, where every link starts in single mode and which gives a project host's origin its scheme and port in host mode (required in both modes, by every request that names a project; an unset value answers each of them with the internal error)
  * - SMTP_HOST, SMTP_PORT, SMTP_FROM: the mail transport and the sender (required; an unset value means no link is issued and no account is made, and the log line names the variable)
  * - SMTP_USER, SMTP_PASS: transport credentials (optional; without them the transport is the local mail catcher's)
  * - MAIL_REPLY_TO: the deployment's default contact, the Reply-To of a mail whose project names no explicit contact (optional; unset, such a mail has no Reply-To)

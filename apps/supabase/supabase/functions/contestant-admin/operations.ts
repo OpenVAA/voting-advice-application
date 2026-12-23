@@ -319,8 +319,12 @@ async function notify(
       const address = email.toLowerCase();
       if (sent.has(address)) continue;
       sent.add(address);
-      const locale = resolveMailLocale(preferredLocale, settings);
-      const notice = renderRequestOutcomeNotice({ locale, notices, settings });
+      const notice = renderRequestOutcomeNotice({
+        locale: resolveMailLocale(preferredLocale, settings),
+        notices,
+        settings
+      });
+      const { locale } = notice;
       try {
         await sendLogged(deps, { mail: 'requestOutcomeNotice', locale }, () =>
           deps.sendMail({ to: email, ...notice }, settings)

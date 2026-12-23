@@ -37,7 +37,7 @@
     },
     "emailSubject": "Tukipyyntö: {appName}",
     "error": {
-      "archived": "Tämä palvelu ei juuri nyt ota vastaan tukiviestejä. Voit lähettää viestisi sähköpostilla.",
+      "archived": "Tämä palvelu ei juuri nyt ota vastaan tukipyyntöjä. Voit lähettää viestisi sähköpostilla.",
       "failure": "Viestiäsi ei voitu lähettää. Yritä uudelleen tai lähetä se sähköpostilla.",
       "noProject": "Tältä sivulta ei voi lähettää viestejä. Voit lähettää viestisi sähköpostilla.",
       "throttled": "Täältä on lähetetty liian monta viestiä. Yritä myöhemmin uudelleen tai lähetä viestisi sähköpostilla.",

@@ -7,7 +7,7 @@
       "profile": "Mäi Profil",
       "nominations": "Nominatiounen",
       "results": "Resultater",
-      "technicalError": "En techneschen Feeler",
+      "technicalError": "En technesche Feeler",
       "accessibility": "Accessibilitéit",
       "other": "Eppes anescht"
     },
@@ -35,16 +35,16 @@
       "no": "Neen",
       "yes": "Jo"
     },
-    "emailSubject": "Support-Ufro: {appName}",
+    "emailSubject": "Supportufro: {appName}",
     "error": {
-      "archived": "Dëse Service hëlt elo keng Support-Messagen un. Dir kënnt Äre Message per E-Mail schécken.",
-      "failure": "Äre Message konnt net geschéckt ginn. Probéiert nach eng Kéier oder schéckt en per E-Mail.",
-      "noProject": "Vun dëser Säit aus kënne keng Messagen geschéckt ginn. Dir kënnt Äre Message per E-Mail schécken.",
-      "throttled": "Vun hei aus goufen ze vill Messagen geschéckt. Probéiert w.e.g. méi spéit nach eng Kéier oder schéckt Äre Message per E-Mail.",
+      "archived": "Dëse Service hëlt elo keng Supportufroen un. Dir kënnt Äre Message per E-Mail schécken.",
+      "failure": "Äre Message konnt net geschéckt ginn. Probéiert nach eng Kéier oder schéckt e per E-Mail.",
+      "noProject": "Vun dëser Säit aus kënne keng Messagë geschéckt ginn. Dir kënnt Äre Message per E-Mail schécken.",
+      "throttled": "Vun hei aus goufen ze vill Messagë geschéckt. Probéiert w.e.g. méi spéit nach eng Kéier oder schéckt Äre Message per E-Mail.",
       "timeout": "D’Schécken huet ze laang gedauert. Probéiert nach eng Kéier oder schéckt Äre Message per E-Mail."
     },
     "errorPageLead": "Wann de Problem bestoe bleift, sot eis, wat Dir gemaach hutt, wéi et geschitt ass.",
-    "intro": "Sot eis, wat de Problem ass, an mir kucken eis dat un. Schreift kee Passwuert an keng aner Geheimnisser an de Message.",
+    "intro": "Sot eis, wat de Problem ass, a mir kucken eis dat un. Schreift kee Passwuert a keng aner Geheimnisser an de Message.",
     "message": {
       "counter": "Zeechen iwwreg: {remaining}",
       "label": "Äre Message",

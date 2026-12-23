@@ -7,7 +7,7 @@ import type { TranslationKey } from '#types/index.ts';
  * - `category`: what the sender said the ticket is about.
  * - `created`: when the ticket was filed.
  * - `status`: open, resolved or spam.
- * - `notification`: what became of the email to the administrators who asked to be told.
+ * - `notification`: what became of the email to the administrators who asked to be told and the explicit contact.
  * - `details`: the message, the reply address and the details sent with it, behind a disclosure.
  */
 export type SupportColumnId = 'reference' | 'category' | 'created' | 'status' | 'notification' | 'details';

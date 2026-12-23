@@ -1077,4 +1077,24 @@ describe("the project's offered locales", () => {
     await runContestantAdminOperation({ operation: 'notify', projectId: PROJECT, batchId: BATCH }, ACTOR, deps);
     expect(mails.map((mail) => mail.locale)).toEqual([locale]);
   });
+
+  it("write the request-outcome notice in the default, and log it so, when a party has no name in the recipient's locale", async () => {
+    const contestants = [
+      {
+        entity_type: 'candidate',
+        entity_id: ENTITY,
+        recipients: [{ email: OLD, preferred_locale: 'sv' }],
+        notices: [
+          { kind: 'parent', outcome: 'linked', requested: 'Asked', parent_name: { fi: 'Suomen puolue' }, reason: null }
+        ]
+      }
+    ];
+    const { deps, mails, mailLines } = fake({
+      rpc: { admin_request_notice_claim: { contestants, remaining: 0 } },
+      settings: NO_SUBSET
+    });
+    await runContestantAdminOperation({ operation: 'notify', projectId: PROJECT, batchId: BATCH }, ACTOR, deps);
+    expect(mails.map((mail) => mail.locale)).toEqual(['fi']);
+    expect(mailLines.map((line) => line.locale)).toEqual(['fi']);
+  });
 });

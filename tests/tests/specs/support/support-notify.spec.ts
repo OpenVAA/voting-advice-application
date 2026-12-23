@@ -220,7 +220,7 @@ test('notify: two opted-in admins each receive one message, alone in To, with th
     const text = notice.Text;
     expect(text.includes(tickets.a.reference), 'the notice holds the reference').toBe(true);
     expect(text.includes(messageOf('support', 'category.signIn')), 'the notice holds the category').toBe(true);
-    expect(text.includes(CONTEXT.app), 'the notice holds the app').toBe(true);
+    expect(text.includes('App: Voter app'), 'the notice holds the app').toBe(true);
     expect(text.includes(CONTEXT.route_id), 'the notice holds the route id').toBe(true);
     expect(text.includes(messageFor('ticket A')), 'the notice holds the message').toBe(true);
     expect(

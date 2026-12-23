@@ -1,17 +1,21 @@
 /**
- * The support ticket notice: its sentences, category labels, detail labels and entity type labels in every locale, held equal to the frontend's catalogues, the categories held equal to the ones a ticket can be filed under, and the user-supplied values it carries, as text in the text part and escaped in the html part.
+ * The support ticket notice: its sentences, category labels, detail labels, entity type labels and Contestant App label in every locale, held equal to the frontend's catalogues, the categories and the apps held equal to the ones a ticket can be filed under and from, and the user-supplied values it carries, as text in the text part and escaped in the html part.
  */
 
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import {
   renderSupportTicketNotice,
+  SUPPORT_TICKET_MAIL_APPS,
   SUPPORT_TICKET_MAIL_CATEGORIES,
   SUPPORT_TICKET_MAIL_ENTITY_TYPES,
   SUPPORT_TICKET_NOTICE_MAIL_TEMPLATES,
   SUPPORT_TICKET_NOTICE_PARTS
 } from './ticketNotice.ts';
-import { SUPPORT_TICKET_CATEGORIES } from '../../../../../packages/app-shared/src/data/schemas/supportTicket.schema.ts';
+import {
+  SUPPORT_TICKET_APPS,
+  SUPPORT_TICKET_CATEGORIES
+} from '../../../../../packages/app-shared/src/data/schemas/supportTicket.schema.ts';
 import {
   ADDRESS_CHANGE_NOTICE_MAIL_TEMPLATES,
   ADDRESS_CONFIRMATION_MAIL_TEMPLATES,
@@ -105,7 +109,7 @@ describe('the support ticket notice', () => {
     for (const locale of MAIL_LOCALES) {
       const sentences = SUPPORT_TICKET_NOTICE_MAIL_TEMPLATES[locale];
       expect(Object.keys(sentences).sort()).toEqual(
-        [...SUPPORT_TICKET_NOTICE_PARTS, 'categories', 'entityTypes'].sort()
+        [...SUPPORT_TICKET_NOTICE_PARTS, 'categories', 'entityTypes', 'apps'].sort()
       );
       for (const part of SUPPORT_TICKET_NOTICE_PARTS) expect(sentences[part].trim()).not.toBe('');
       expect(startsWithName(sentences.subject, '{appName}')).toBe(true);
@@ -141,6 +145,19 @@ describe('the support ticket notice', () => {
 
   it('knows the categories a ticket can be filed under, and no other', () => {
     expect([...SUPPORT_TICKET_MAIL_CATEGORIES]).toEqual([...SUPPORT_TICKET_CATEGORIES]);
+  });
+
+  it('knows the apps a ticket can be filed from, and no other', () => {
+    expect([...SUPPORT_TICKET_MAIL_APPS]).toEqual([...SUPPORT_TICKET_APPS]);
+  });
+
+  it.each(MAIL_LOCALES)('names each app in %s, the Contestant App as the frontend does', (locale) => {
+    const apps = SUPPORT_TICKET_NOTICE_MAIL_TEMPLATES[locale].apps;
+    expect(Object.keys(apps).sort()).toEqual([...SUPPORT_TICKET_MAIL_APPS].sort());
+    for (const app of SUPPORT_TICKET_MAIL_APPS) expect(apps[app].trim()).not.toBe('');
+    expect(apps.contestant).toBe(
+      catalogueValue(locale, 'dynamic.json', ['dynamic', 'contestantAppName', 'candidateAndOrganization'])
+    );
   });
 
   it.each(MAIL_LOCALES)(
@@ -236,6 +253,7 @@ describe('the support ticket notice', () => {
       const full = render(locale).text;
       expect(full).toContain(sentences.reference.replace('{reference}', 'K7M2Q9XZ'));
       expect(full).toContain(sentences.category.replace('{category}', sentences.categories['technical-error']));
+      expect(full).toContain(sentences.app.replace('{app}', sentences.apps.contestant));
       expect(full).toContain(sentences.route.replace('{route}', '/contestant/login'));
       expect(full).toContain(sentences.build.replace('{build}', 'build-123'));
       expect(full).toContain(
@@ -270,6 +288,12 @@ describe('the support ticket notice', () => {
     const mail = render('en', { entity_type: 'constituency' });
     expect(mail.text).not.toContain('constituency');
     expect(mail.text).not.toContain('00000000-0000-4000-8000-0000000000e1');
+  });
+
+  it('leaves out an app it has no label for', () => {
+    const mail = render('en', { app: 'bogus' });
+    expect(mail.text).not.toContain('bogus');
+    expect(mail.text).not.toContain('App:');
   });
 
   it("marks the message with the page's locale only when that is a mail locale other than the notice's", () => {

@@ -1,66 +1,11 @@
 /**
- * The notice of a new support ticket to the administrators who asked to be told, in every mail locale, with the link to the ticket in the Admin App. A project cannot override its sentences.
+ * The notice of a new support ticket to the project's opted-in administrators and its explicit contact, in every mail locale, with the link to the ticket in the Admin App. A project cannot override its sentences.
  *
  * Pure functions and constants with no Deno imports, no URL imports and no reference to the Deno global, so the module can be imported by both the Edge Function and vitest.
  */
 
 import { escapeHtml, isMailLocale, resolveMailLocale } from '../_shared/mailTemplates.ts';
 import type { MailLocale, RenderedMail } from '../_shared/mailTemplates.ts';
-
-/** The parts of the support ticket notice: the subject, the opening sentence, one labelled line per detail, the reply-address sentences, the message's heading, the waiting sentence and the link's label. */
-export const SUPPORT_TICKET_NOTICE_PARTS = [
-  'subject',
-  'intro',
-  'reference',
-  'category',
-  'app',
-  'route',
-  'locale',
-  'build',
-  'entity',
-  'replyVerified',
-  'replyUnverified',
-  'noReply',
-  'message',
-  'waiting',
-  'linkLabel'
-] as const;
-
-/** One of the parts of the support ticket notice. */
-export type SupportTicketNoticePart = (typeof SUPPORT_TICKET_NOTICE_PARTS)[number];
-
-/**
- * The categories a support ticket is filed under, restated from `@openvaa/app-shared`'s `SUPPORT_TICKET_CATEGORIES`, which an Edge Function cannot import. `ticketNotice.test.ts` holds the list equal to that one and each locale's label equal to the support form's.
- */
-export const SUPPORT_TICKET_MAIL_CATEGORIES = [
-  'sign-in',
-  'registration',
-  'profile',
-  'nominations',
-  'results',
-  'technical-error',
-  'accessibility',
-  'other'
-] as const;
-
-/** A category of a support ticket. */
-export type SupportTicketMailCategory = (typeof SUPPORT_TICKET_MAIL_CATEGORIES)[number];
-
-/** The types of the entity a ticket's sender edits, as the database names them. `ticketNotice.test.ts` holds each locale's label equal to the frontend's. */
-export const SUPPORT_TICKET_MAIL_ENTITY_TYPES = ['candidate', 'organization', 'faction', 'alliance'] as const;
-
-/** The type of the entity a ticket's sender edits. */
-export type SupportTicketMailEntityType = (typeof SUPPORT_TICKET_MAIL_ENTITY_TYPES)[number];
-
-/**
- * One locale's sentences of the support ticket notice, its category labels and its entity type labels. The subject holds `{appName}` and `{reference}` and no other placeholder, so nothing the sender wrote reaches a header. The detail lines hold `{reference}`, `{category}`, `{app}`, `{route}`, `{locale}`, `{build}` and `{entity}`; the reply sentences `{email}`; the waiting sentence `{count}`.
- */
-export type SupportTicketNoticeSentences = Readonly<
-  Record<SupportTicketNoticePart, string> & {
-    categories: Readonly<Record<SupportTicketMailCategory, string>>;
-    entityTypes: Readonly<Record<SupportTicketMailEntityType, string>>;
-  }
->;
 
 /** A ticket as the notice states it, the fields of the claim's `ticket` the function passes on. Each enters the mail as text. */
 export interface SupportTicketNoticeTicket {
@@ -74,7 +19,7 @@ export interface SupportTicketNoticeTicket {
   reply_email: string | null;
   /** Whether the address is the sender's own confirmed account address. */
   reply_verified: boolean;
-  /** The app the ticket was filed from, or null. */
+  /** The app the ticket was filed from, or null; the notice names no app it does not know. */
   app: string | null;
   /** The route id of the page it was filed from, or null. */
   route_id: string | null;
@@ -89,7 +34,7 @@ export interface SupportTicketNoticeTicket {
 }
 
 /**
- * Render the notice of a new support ticket to an administrator who asked to be told.
+ * Render the notice of a new support ticket to one of the project's recipients.
  *
  * The subject is the locale's subject with the app name and the reference, which the database makes, so no value the sender wrote reaches it. The body lists the ticket's details, each line only when the ticket has its value, the reply address as verified or not or that there is none, the message, how many earlier tickets wait without a notification when there are some, and the link to the ticket in the Admin App. Every placeholder is replaced in one pass through a replacer function, so a value holding a placeholder or a replacement pattern is inserted as written. The text part holds every value as written; the html part holds it HTML-escaped, the details as a list, the message's line breaks as `<br>`, and the message marked with the locale of the page it was filed from when that is a mail locale other than the notice's.
  *
@@ -120,7 +65,7 @@ export function renderSupportTicketNotice({
     appName,
     reference: ticket.reference,
     category: sentences.categories[category],
-    app: ticket.app,
+    app: isMailApp(ticket.app) ? sentences.apps[ticket.app] : null,
     route: ticket.route_id,
     locale: ticket.locale,
     build: ticket.build,
@@ -175,13 +120,80 @@ function isMailCategory(value: unknown): value is SupportTicketMailCategory {
   return typeof value === 'string' && (SUPPORT_TICKET_MAIL_CATEGORIES as ReadonlyArray<string>).includes(value);
 }
 
+/**
+ * The categories a support ticket is filed under, restated from `@openvaa/app-shared`'s `SUPPORT_TICKET_CATEGORIES`, which an Edge Function cannot import. `ticketNotice.test.ts` holds the list equal to that one and each locale's label equal to the support form's.
+ */
+export const SUPPORT_TICKET_MAIL_CATEGORIES = [
+  'sign-in',
+  'registration',
+  'profile',
+  'nominations',
+  'results',
+  'technical-error',
+  'accessibility',
+  'other'
+] as const;
+
+/** A category of a support ticket. */
+export type SupportTicketMailCategory = (typeof SUPPORT_TICKET_MAIL_CATEGORIES)[number];
+
 /** Whether a value is one of the entity types the notice has a label for. */
 function isMailEntityType(value: unknown): value is SupportTicketMailEntityType {
   return typeof value === 'string' && (SUPPORT_TICKET_MAIL_ENTITY_TYPES as ReadonlyArray<string>).includes(value);
 }
 
+/** The types of the entity a ticket's sender edits, as the database names them. `ticketNotice.test.ts` holds each locale's label equal to the frontend's. */
+export const SUPPORT_TICKET_MAIL_ENTITY_TYPES = ['candidate', 'organization', 'faction', 'alliance'] as const;
+
+/** The type of the entity a ticket's sender edits. */
+export type SupportTicketMailEntityType = (typeof SUPPORT_TICKET_MAIL_ENTITY_TYPES)[number];
+
+/** Whether a value is one of the apps the notice has a label for. */
+function isMailApp(value: unknown): value is SupportTicketMailApp {
+  return typeof value === 'string' && (SUPPORT_TICKET_MAIL_APPS as ReadonlyArray<string>).includes(value);
+}
+
+/** The apps a ticket can be filed from, restated from `@openvaa/app-shared`'s `SUPPORT_TICKET_APPS`, which an Edge Function cannot import. `ticketNotice.test.ts` holds the list equal to that one. */
+export const SUPPORT_TICKET_MAIL_APPS = ['voter', 'contestant', 'admin'] as const;
+
+/** An app a ticket can be filed from. */
+export type SupportTicketMailApp = (typeof SUPPORT_TICKET_MAIL_APPS)[number];
+
+/** The parts of the support ticket notice: the subject, the opening sentence, one labelled line per detail, the reply-address sentences, the message's heading, the waiting sentence and the link's label. */
+export const SUPPORT_TICKET_NOTICE_PARTS = [
+  'subject',
+  'intro',
+  'reference',
+  'category',
+  'app',
+  'route',
+  'locale',
+  'build',
+  'entity',
+  'replyVerified',
+  'replyUnverified',
+  'noReply',
+  'message',
+  'waiting',
+  'linkLabel'
+] as const;
+
+/** One of the parts of the support ticket notice. */
+export type SupportTicketNoticePart = (typeof SUPPORT_TICKET_NOTICE_PARTS)[number];
+
 /**
- * The sentences of the notice mailed to the administrators who asked to be told about a project's new support tickets, per locale. It goes to each of them alone, carries the ticket's details and its message as text, and links to the ticket in the Admin App.
+ * One locale's sentences of the support ticket notice, its category labels, its app labels and its entity type labels. The subject holds `{appName}` and `{reference}` and no other placeholder, so nothing the sender wrote reaches a header. The detail lines hold `{reference}`, `{category}`, `{app}`, `{route}`, `{locale}`, `{build}` and `{entity}`; the reply sentences `{email}`; the waiting sentence `{count}`.
+ */
+export type SupportTicketNoticeSentences = Readonly<
+  Record<SupportTicketNoticePart, string> & {
+    categories: Readonly<Record<SupportTicketMailCategory, string>>;
+    entityTypes: Readonly<Record<SupportTicketMailEntityType, string>>;
+    apps: Readonly<Record<SupportTicketMailApp, string>>;
+  }
+>;
+
+/**
+ * The sentences of the notice mailed to a project's opted-in administrators and its explicit contact about its new support tickets, per locale. It goes to each of them alone, carries the ticket's details and its message as text, and links to the ticket in the Admin App.
  */
 export const SUPPORT_TICKET_NOTICE_MAIL_TEMPLATES: Readonly<Record<MailLocale, SupportTicketNoticeSentences>> =
   Object.freeze({
@@ -216,6 +228,11 @@ export const SUPPORT_TICKET_NOTICE_MAIL_TEMPLATES: Readonly<Record<MailLocale, S
         organization: 'parti',
         faction: 'fraktion',
         alliance: 'alliance'
+      }),
+      apps: Object.freeze({
+        voter: 'Vælgermodul',
+        contestant: 'Kandidat- og partimodul',
+        admin: 'Admin-app'
       })
     }),
     en: Object.freeze({
@@ -249,6 +266,11 @@ export const SUPPORT_TICKET_NOTICE_MAIL_TEMPLATES: Readonly<Record<MailLocale, S
         organization: 'party',
         faction: 'faction',
         alliance: 'alliance'
+      }),
+      apps: Object.freeze({
+        voter: 'Voter app',
+        contestant: 'Candidate and party app',
+        admin: 'Admin app'
       })
     }),
     et: Object.freeze({
@@ -282,6 +304,11 @@ export const SUPPORT_TICKET_NOTICE_MAIL_TEMPLATES: Readonly<Record<MailLocale, S
         organization: 'erakond',
         faction: 'rühmitus',
         alliance: 'valimisliit'
+      }),
+      apps: Object.freeze({
+        voter: 'Valijate rakendus',
+        contestant: 'Kandidaatide ja erakondade rakendus',
+        admin: 'Haldusrakendus'
       })
     }),
     fi: Object.freeze({
@@ -315,6 +342,11 @@ export const SUPPORT_TICKET_NOTICE_MAIL_TEMPLATES: Readonly<Record<MailLocale, S
         organization: 'puolue',
         faction: 'ryhmittymä',
         alliance: 'vaaliliitto'
+      }),
+      apps: Object.freeze({
+        voter: 'Äänestäjien sovellus',
+        contestant: 'Ehdokkaiden ja puolueiden sovellus',
+        admin: 'Ylläpitosovellus'
       })
     }),
     fr: Object.freeze({
@@ -348,6 +380,11 @@ export const SUPPORT_TICKET_NOTICE_MAIL_TEMPLATES: Readonly<Record<MailLocale, S
         organization: 'parti',
         faction: 'faction',
         alliance: 'alliance'
+      }),
+      apps: Object.freeze({
+        voter: 'Application des électeur·ices',
+        contestant: 'Application candidat·es et partis',
+        admin: "Application d'administration"
       })
     }),
     lb: Object.freeze({
@@ -372,7 +409,7 @@ export const SUPPORT_TICKET_NOTICE_MAIL_TEMPLATES: Readonly<Record<MailLocale, S
         profile: 'Mäi Profil',
         nominations: 'Nominatiounen',
         results: 'Resultater',
-        'technical-error': 'En techneschen Feeler',
+        'technical-error': 'En technesche Feeler',
         accessibility: 'Accessibilitéit',
         other: 'Eppes anescht'
       }),
@@ -381,6 +418,11 @@ export const SUPPORT_TICKET_NOTICE_MAIL_TEMPLATES: Readonly<Record<MailLocale, S
         organization: 'Partei',
         faction: 'Fraktioun',
         alliance: 'Allianz'
+      }),
+      apps: Object.freeze({
+        voter: 'Wieler-Applikatioun',
+        contestant: 'Kandidat*innen- a Parteien-Applikatioun',
+        admin: 'Administratiouns-Applikatioun'
       })
     }),
     sv: Object.freeze({
@@ -414,6 +456,11 @@ export const SUPPORT_TICKET_NOTICE_MAIL_TEMPLATES: Readonly<Record<MailLocale, S
         organization: 'parti',
         faction: 'fraktion',
         alliance: 'valallians'
+      }),
+      apps: Object.freeze({
+        voter: 'Väljarappen',
+        contestant: 'Kandidat- och partiappen',
+        admin: 'Administrationsapplikationen'
       })
     })
   });
