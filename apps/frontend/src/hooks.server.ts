@@ -118,6 +118,25 @@ export const supabaseHandle: Handle = async ({ event, resolve }) => {
 };
 
 /**
+ * Paraglide i18n middleware handler.
+ * Sets `currentLocale` on `event.locals` and fills the placeholders of the HTML root with `renderHtmlRoot`: the locale, the request's project and the project's locale routing.
+ * `app.html` declares every placeholder above `%sveltekit.body%`, so they arrive in the same chunk and one transform answers all of them.
+ * The request is resolved as it arrived: the `reroute` hook of `hooks.ts` already routes a localized path, and SvelteKit does not let a handler replace `event.request`.
+ */
+const paraglideHandle: Handle = ({ event, resolve }) =>
+  paraglideMiddleware(event.request, ({ locale }) => {
+    event.locals.currentLocale = locale;
+    return resolve(event, {
+      transformPageChunk: ({ html }) =>
+        renderHtmlRoot(html, {
+          lang: locale,
+          projectId: event.locals.projectId,
+          routing: event.locals.localeRouting
+        })
+    });
+  });
+
+/**
  * Fill the placeholders of the HTML root.
  *
  * Besides the request's locale, the root publishes three values, each public:
@@ -146,25 +165,6 @@ export function renderHtmlRoot(
     )
     .replace('%projectId%', values.projectId ?? '');
 }
-
-/**
- * Paraglide i18n middleware handler.
- * Sets `currentLocale` on `event.locals` and fills the placeholders of the HTML root with `renderHtmlRoot`: the locale, the request's project and the project's locale routing.
- * `app.html` declares every placeholder above `%sveltekit.body%`, so they arrive in the same chunk and one transform answers all of them.
- * The request is resolved as it arrived: the `reroute` hook of `hooks.ts` already routes a localized path, and SvelteKit does not let a handler replace `event.request`.
- */
-const paraglideHandle: Handle = ({ event, resolve }) =>
-  paraglideMiddleware(event.request, ({ locale }) => {
-    event.locals.currentLocale = locale;
-    return resolve(event, {
-      transformPageChunk: ({ html }) =>
-        renderHtmlRoot(html, {
-          lang: locale,
-          projectId: event.locals.projectId,
-          routing: event.locals.localeRouting
-        })
-    });
-  });
 
 /**
  * Application session-gate handler.

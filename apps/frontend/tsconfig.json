@@ -20,6 +20,7 @@
     "kit.config.test.ts",
     "instanceAssets.js",
     "instanceAssets.test.ts",
+    "overlayFiles.js",
     "instanceDir.js",
     "instanceDir.test.ts",
     "extensionContract.js",

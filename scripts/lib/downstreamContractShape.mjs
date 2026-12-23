@@ -321,17 +321,17 @@ const RESERVED_PATTERNS = [
  */
 export function reservationFindings({ repoRoot, trackedFiles, constants }) {
   const findings = [];
-  const routePrefix = /** @type {string} */ (constants.ADMIN_ROUTE_PREFIX);
-  const staticPrefix = /** @type {string} */ (constants.STATIC_PREFIX);
+  const routeSegment = /** @type {string} */ (constants.EXTENSION_ROUTE_SEGMENT);
+  const staticDirName = /** @type {string} */ (constants.EXTENSION_STATIC_DIR);
   const messagePrefix = /** @type {string} */ (constants.MESSAGE_NAMESPACE_PREFIX);
   const bareNamespace = messagePrefix.replace(/\.$/, '');
   /** @param {string} name */
   function isReservedNamespace(name) {
     return name === bareNamespace || name.startsWith(messagePrefix);
   }
-  const staticDir = `${FRONTEND}/static/${staticPrefix}`;
+  const staticDir = `${FRONTEND}/static/${staticDirName}`;
   const routesDir = `${FRONTEND}/src/routes/`;
-  const dispatcherDir = `${routesDir}admin/[[project=uuid]]/(protected)/${routePrefix}/`;
+  const dispatcherDir = `${routesDir}admin/[[project=uuid]]/(protected)/${routeSegment}/`;
 
   for (const file of trackedFiles) {
     if (file.startsWith('instance/') && file !== 'instance/README.md')
@@ -346,10 +346,10 @@ export function reservationFindings({ repoRoot, trackedFiles, constants }) {
     if (
       file.startsWith(routesDir) &&
       !file.startsWith(dispatcherDir) &&
-      file.slice(routesDir.length).split('/').includes(routePrefix)
+      file.slice(routesDir.length).split('/').includes(routeSegment)
     )
       findings.push(
-        `reservations: routes: ${file} lies under a route directory '${routePrefix}' other than the dispatcher's`
+        `reservations: routes: ${file} lies under a route directory '${routeSegment}' other than the dispatcher's`
       );
     const message = /^apps\/frontend\/messages\/[^/]+\/([^/]+)\.json$/.exec(file);
     if (message) {
@@ -364,7 +364,9 @@ export function reservationFindings({ repoRoot, trackedFiles, constants }) {
     }
   }
   if (existsSync(path.join(repoRoot, staticDir)))
-    findings.push(`reservations: static: ${staticDir} exists; new downstream assets are served from /${staticPrefix}/`);
+    findings.push(
+      `reservations: static: ${staticDir} exists; new downstream assets are served from /${staticDirName}/`
+    );
   return findings;
 }
 

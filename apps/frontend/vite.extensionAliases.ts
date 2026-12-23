@@ -1,5 +1,6 @@
 import path from 'node:path';
 import { PUBLIC_MODULE_FILES, PUBLIC_MODULES } from './extensionContract.js';
+import { escapeRegExp } from './src/lib/utils/regexp.ts';
 
 /**
  * One Vite alias entry: an import id matched by `find` resolves to the absolute file `replacement`.
@@ -25,6 +26,11 @@ export function extensionAliases(frontendDir: string): Array<ExtensionAlias> {
   ];
 }
 
-function exactly(id: string): RegExp {
-  return new RegExp(`^${id.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`);
+/**
+ * A pattern matching one import id and nothing else, for an alias entry's `find`.
+ * @param id - The import id.
+ * @returns The anchored pattern.
+ */
+export function exactly(id: string): RegExp {
+  return new RegExp(`^${escapeRegExp(id)}$`);
 }

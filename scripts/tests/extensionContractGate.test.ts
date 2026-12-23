@@ -147,7 +147,7 @@ describe('wiring', () => {
 describe('the surface comparison', () => {
   it('generates the constants, the exports, the props, the named types and the writer methods', () => {
     for (const expected of [
-      'constant ADMIN_ROUTE_PREFIX = "ext"',
+      'constant EXTENSION_ROUTE_SEGMENT = "ext"',
       'constant NAV_ENTRY_FIELDS = ["page","label","icon"]',
       'module $extension export t: (key: TranslationKey | ExtensionMessageKey, params?: Record<string, unknown>) => string',
       'props ButtonProps.text: string',
@@ -239,7 +239,7 @@ describe('the surface comparison', () => {
   );
 
   it('finds a line removed from the page', async () => {
-    const removed = 'constant STATIC_PREFIX = "ext"';
+    const removed = 'constant EXTENSION_STATIC_DIR = "ext"';
     const { code, out } = await runGuard({
       repoRoot: checkout(upstreamShaped()),
       surfaceRoot: REPO_ROOT,
@@ -247,7 +247,7 @@ describe('the surface comparison', () => {
       readFile: (file) => (file === PAGE ? fixturePage.replace(`${removed}\n`, '') : undefined)
     });
     expect(code).toBe(1);
-    expect(out).toContain(`downstream_contract: constant STATIC_PREFIX: not documented: ${removed}`);
+    expect(out).toContain(`downstream_contract: constant EXTENSION_STATIC_DIR: not documented: ${removed}`);
   });
 
   it.each([

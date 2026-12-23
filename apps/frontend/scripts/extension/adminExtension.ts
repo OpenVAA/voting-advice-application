@@ -16,6 +16,7 @@ import {
   NAV_ENTRY_FIELDS,
   NAV_ENTRY_LIMIT
 } from '../../extensionContract.js';
+import { lstatOrNull, readJson, walk } from '../../overlayFiles.js';
 
 /**
  * Scans and validates a downstream's Admin App extensions, the overlay directory's `admin/`, and renders the source of the virtual modules that register them. Only node built-ins and relative imports are used, because the frontend's Vite configuration loads this module through its config loader.
@@ -140,10 +141,20 @@ export function scanAdminExtension({
  * @returns `true` for a server-only module inside `admin/`; `false` for any other module and for a path outside `admin/`.
  */
 export function isServerOnlyOverlayPath(absolutePath: string, adminDir: string): boolean {
-  const relative = path.relative(adminDir, absolutePath);
-  if (relative === '' || relative.startsWith('..') || path.isAbsolute(relative)) return false;
-  const rel = `/${relative.split(path.sep).join('/')}`;
+  if (!isInside(absolutePath, adminDir)) return false;
+  const rel = `/${path.relative(adminDir, absolutePath).split(path.sep).join('/')}`;
   return SERVER_ONLY.some((pattern) => pattern.test(rel));
+}
+
+/**
+ * Whether a path lies inside a directory.
+ * @param file - The absolute path.
+ * @param dir - The absolute path of the directory.
+ * @returns `true` for a path below `dir`; `false` for `dir` itself and for any other path.
+ */
+export function isInside(file: string, dir: string): boolean {
+  const relative = path.relative(dir, file);
+  return relative !== '' && !relative.startsWith('..') && !path.isAbsolute(relative);
 }
 
 /**
@@ -236,12 +247,10 @@ function scanPages(pagesDir: string): Array<AdminPageScan> {
       throw new Error(
         `${pageDir} is not allowed: each entry of ${ADMIN_PAGES_DIR}/ must be a page directory holding ${ADMIN_PAGE_COMPONENT}.`
       );
+    if (ADMIN_RESERVED_PAGE_NAMES.includes(name))
+      throw new Error(`${pageDir}: the page name '${name}' ${describeReserved()}`);
     if (!PAGE_NAME.test(name))
       throw new Error(`${pageDir}: the page name '${name}' must match ${ADMIN_PAGE_NAME_PATTERN}.`);
-    if (ADMIN_RESERVED_PAGE_NAMES.includes(name))
-      throw new Error(
-        `${pageDir}: the page name '${name}' is reserved (${ADMIN_RESERVED_PAGE_NAMES.join(', ')}), because the Docker build context drops such directories.`
-      );
     walkModules(pageDir);
     const component = path.join(pageDir, ADMIN_PAGE_COMPONENT);
     if (!isRegularFile(component))
@@ -254,23 +263,20 @@ function scanPages(pagesDir: string): Array<AdminPageScan> {
 }
 
 /**
- * Walks `dir`, refusing symbolic links, special files and files whose extension is not a permitted one.
+ * Walks `dir`, refusing symbolic links, special files, directories below it with a reserved name and files whose extension is not a permitted one.
  */
 function walkModules(dir: string): void {
-  for (const name of fs.readdirSync(dir).sort()) {
-    const entry = path.join(dir, name);
-    const stats = fs.lstatSync(entry);
-    refuseSymbolicLink(entry, stats);
-    if (stats.isDirectory()) {
-      walkModules(entry);
-    } else if (stats.isFile()) {
-      if (!ADMIN_FILE_EXTENSIONS.includes(path.extname(name)))
-        throw new Error(
-          `${entry} is not allowed: a page directory and ${ADMIN_SHARED_DIR}/ hold only ${describeExtensions()} files.`
-        );
-    } else {
-      throw new Error(`${entry} must be a regular file or a directory.`);
-    }
+  for (const { rel, abs } of walk(dir, dir)) {
+    const directories = rel.split('/').slice(0, -1);
+    const reserved = directories.findIndex((name) => ADMIN_RESERVED_PAGE_NAMES.includes(name));
+    if (reserved !== -1)
+      throw new Error(
+        `${path.join(dir, ...directories.slice(0, reserved + 1))}: the directory name '${directories[reserved]}' ${describeReserved()}`
+      );
+    if (!ADMIN_FILE_EXTENSIONS.includes(path.extname(abs)))
+      throw new Error(
+        `${abs} is not allowed: a page directory and ${ADMIN_SHARED_DIR}/ hold only ${describeExtensions()} files.`
+      );
   }
 }
 
@@ -285,21 +291,20 @@ function readNav(
     messageKeys
   }: { pageNames: ReadonlySet<string>; iconNames: ReadonlySet<string>; messageKeys: ReadonlySet<string> }
 ): Array<AdminNavEntryScan> {
-  let parsed: unknown;
-  try {
-    parsed = JSON.parse(fs.readFileSync(file, 'utf8'));
-  } catch (error) {
-    throw new Error(`${file} is not valid JSON: ${(error as Error).message}`, { cause: error });
-  }
+  const parsed = readJson(file, file);
   const shape = `{ ${NAV_ENTRY_FIELDS.join(', ')} }`;
   if (!Array.isArray(parsed)) throw new Error(`${file} must be an array of ${shape} entries.`);
   if (parsed.length > NAV_ENTRY_LIMIT)
     throw new Error(`${file} lists ${parsed.length} entries; it may list at most ${NAV_ENTRY_LIMIT} entries.`);
+  const listed = new Set<string>();
   return parsed.map((entry: unknown, i) => {
     const at = `${file}: entry ${i + 1}`;
     if (!isNavEntry(entry)) throw new Error(`${at} must be an object of exactly ${describeFields()}, each a string.`);
     if (!pageNames.has(entry.page))
       throw new Error(`${at} names the page '${entry.page}', which is not a directory under ${ADMIN_PAGES_DIR}/.`);
+    if (listed.has(entry.page))
+      throw new Error(`${at} names the page '${entry.page}' again; each page may be listed once.`);
+    listed.add(entry.page);
     if (!entry.label.startsWith(MESSAGE_NAMESPACE_PREFIX))
       throw new Error(`${at}'s label '${entry.label}' must begin '${MESSAGE_NAMESPACE_PREFIX}'.`);
     if (!messageKeys.has(entry.label))
@@ -332,6 +337,11 @@ function describeExtensions(): string {
   return `${ADMIN_FILE_EXTENSIONS.slice(0, -1).join(', ')} or ${ADMIN_FILE_EXTENSIONS.at(-1)}`;
 }
 
+/** Why a reserved directory name is refused. */
+function describeReserved(): string {
+  return `is reserved (${ADMIN_RESERVED_PAGE_NAMES.join(', ')}), because the Docker build context drops such directories.`;
+}
+
 function refuseSymbolicLink(file: string, stats: fs.Stats): void {
   if (stats.isSymbolicLink())
     throw new Error(`${file} is a symbolic link; symbolic links are not allowed under ${ADMIN_EXTENSION_DIR}/.`);
@@ -347,13 +357,4 @@ function requireFile(file: string, stats: fs.Stats): void {
 
 function isRegularFile(file: string): boolean {
   return lstatOrNull(file)?.isFile() ?? false;
-}
-
-function lstatOrNull(file: string): fs.Stats | null {
-  try {
-    return fs.lstatSync(file);
-  } catch (error) {
-    if ((error as NodeJS.ErrnoException).code === 'ENOENT') return null;
-    throw error;
-  }
 }

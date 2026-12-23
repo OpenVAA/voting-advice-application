@@ -5,12 +5,6 @@ import { existsSync } from 'node:fs';
 import { isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { OVERLAY_DIR_VARIABLE } from './extensionContract.js';
 
-/** The overlay directory's name at the repository root, and the default overlay. */
-const DEFAULT_DIR_NAME = 'instance';
-
-/** The overlay file the `@openvaa/app-shared` build reads, from the repository's own `instance/` only. */
-const STATIC_SETTINGS_FILE = 'staticSettings.json';
-
 /**
  * Resolve the overlay directory.
  *
@@ -20,7 +14,7 @@ const STATIC_SETTINGS_FILE = 'staticSettings.json';
  *
  * A named directory other than the default must not hold `staticSettings.json`. The `@openvaa/app-shared` build merges that file from the repository's own `instance/` only, so one in another overlay would be silently ignored.
  *
- * Turborepo's frontend build hashes only the repository's `instance/` and `tests/downstream-fixture/instance/`. A build from any other overlay directory is not told apart in the build cache: build it directly (`yarn workspace @openvaa/frontend build`) or with `turbo --force`.
+ * Turborepo's frontend build hashes only the repository's `instance/` and `tests/downstream-fixture/instance/`. For any other overlay directory the cache key holds only its name, not its files, so an edit inside it can be answered from the cache: build it directly (`yarn workspace @openvaa/frontend build`) or with `turbo --force`.
  *
  * @param {{ repoRoot: string, env?: Record<string, string | undefined> }} options The absolute repository root, and the environment to read the variable from (the process's by default).
  * @returns {string} The absolute overlay directory; it need not exist.
@@ -48,3 +42,9 @@ export function instanceDir({ repoRoot, env = process.env }) {
     );
   return dir;
 }
+
+/** The overlay directory's name at the repository root, and the default overlay. */
+const DEFAULT_DIR_NAME = 'instance';
+
+/** The overlay file the `@openvaa/app-shared` build reads, from the repository's own `instance/` only. */
+const STATIC_SETTINGS_FILE = 'staticSettings.json';

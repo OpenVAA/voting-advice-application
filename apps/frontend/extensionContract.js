@@ -39,11 +39,11 @@ export const ADMIN_SERVER_ONLY_PATTERNS = Object.freeze(['[/.]server\\.[^/]+$', 
 /** The pattern a page directory's name, and so the page's URL segment, must match. */
 export const ADMIN_PAGE_NAME_PATTERN = '^[a-z][a-z0-9-]{0,39}$';
 
-/** Page names refused although they match the pattern: the Docker build context drops every `build` and `node_modules` directory, so such a page would build locally and be missing from the image. */
+/** Names refused for a page and for any directory below a page or `admin/lib/`: the Docker build context drops every directory of these names, so its modules would build locally and be missing from the image. */
 export const ADMIN_RESERVED_PAGE_NAMES = Object.freeze(['build', 'node_modules']);
 
 /** The URL segment the Admin App reserves for downstream pages: `/admin/[<project>/]ext/<page>`. */
-export const ADMIN_ROUTE_PREFIX = 'ext';
+export const EXTENSION_ROUTE_SEGMENT = 'ext';
 
 /** The fields of a navigation entry in `nav.json`, in order. */
 export const NAV_ENTRY_FIELDS = Object.freeze(['page', 'label', 'icon']);
@@ -55,10 +55,10 @@ export const NAV_ENTRY_LIMIT = 12;
 export const MESSAGE_NAMESPACE_PREFIX = 'ext.';
 
 /** The member of the stored app settings a downstream owns; upstream never reads it. */
-export const SETTINGS_MEMBER = 'ext';
+export const EXTENSION_SETTINGS_MEMBER = 'ext';
 
 /** The directory under the overlay's `static/`, and the URL path segment, for a downstream's new static assets. */
-export const STATIC_PREFIX = 'ext';
+export const EXTENSION_STATIC_DIR = 'ext';
 
 /** The two import aliases that are the only upstream code a downstream imports: client-safe and server-only. */
 export const PUBLIC_MODULES = Object.freeze({ client: '$extension', server: '$extension-server' });

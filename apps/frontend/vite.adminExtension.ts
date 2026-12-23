@@ -2,6 +2,7 @@ import path from 'node:path';
 import { VIRTUAL_MODULES } from './extensionContract.js';
 import { instanceDir } from './instanceDir.js';
 import {
+  isInside,
   isServerOnlyOverlayPath,
   renderNavModule,
   renderPagesModule,
@@ -75,7 +76,7 @@ export function adminExtension({
     },
 
     async resolveId(id, importer, options) {
-      const client = isClient(this, options);
+      const client = isClient(this);
       if (VIRTUAL_IDS.has(id)) {
         if (client && id === VIRTUAL_MODULES.server) this.error(refusal(id, importer));
         return `\0${id}`;
@@ -91,8 +92,8 @@ export function adminExtension({
       return resolved;
     },
 
-    load(id, options) {
-      const client = isClient(this, options);
+    load(id) {
+      const client = isClient(this);
       const { dir } = currentScan();
       if (client && dir && isServerOnlyOverlayPath(cleanId(id), dir))
         this.error(refusal(cleanId(id), importerOf(this, id)));
@@ -135,19 +136,18 @@ function cleanId(id: string): string {
 
 /** The part of a plugin context the client refusal reads. */
 interface RefusalContext {
-  environment?: { config: { consumer: string } };
-  getModuleInfo?: (id: string) => Pick<Rollup.ModuleInfo, 'importers'> | null;
+  environment: { config: { consumer: string } };
+  getModuleInfo: (id: string) => Pick<Rollup.ModuleInfo, 'importers'> | null;
 }
 
-/** Whether a hook runs for the client: the environment's consumer, or, where a context has none, a request not marked SSR. */
-function isClient(context: RefusalContext, options?: { ssr?: boolean }): boolean {
-  const consumer = context.environment?.config.consumer;
-  return consumer ? consumer === 'client' : !options?.ssr;
+/** Whether a hook runs for the client. */
+function isClient(context: RefusalContext): boolean {
+  return context.environment.config.consumer === 'client';
 }
 
 /** The first known importer of a module, for the refusal's message. */
 function importerOf(context: RefusalContext, id: string): string | undefined {
-  return context.getModuleInfo?.(id)?.importers[0];
+  return context.getModuleInfo(id)?.importers[0];
 }
 
 /** The refusal of a server-only module in the client, naming the module and its importer. */
@@ -158,10 +158,4 @@ function refusal(id: string, importer: string | undefined): string {
 /** Whether an import id is a relative or absolute path rather than a package or alias. */
 function isPathLike(id: string): boolean {
   return id.startsWith('./') || id.startsWith('../') || path.isAbsolute(id);
-}
-
-/** Whether the absolute path `file` lies inside `dir`. */
-function isInside(file: string, dir: string): boolean {
-  const relative = path.relative(dir, file);
-  return relative !== '' && !relative.startsWith('..') && !path.isAbsolute(relative);
 }

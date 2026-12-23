@@ -4,7 +4,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, test } from 'vitest';
-import { isServerOnlyOverlayPath, scanAdminExtension } from './adminExtension';
+import { isInside, isServerOnlyOverlayPath, scanAdminExtension } from './adminExtension';
 import { ALLOWED_FRAMEWORK_IMPORTS, OVERLAY_DIR_VARIABLE, PUBLIC_MODULES } from '../../extensionContract.js';
 import { ICONS } from '../../src/lib/components/icon/icons';
 import { extensionMessageKeys, readInstanceMessages } from '../i18n/instanceMessages';
@@ -18,7 +18,13 @@ const repoRoot = path.resolve(frontendDir, '../..');
 const overlayDir = path.join(repoRoot, 'tests/downstream-fixture/instance');
 const adminDir = path.join(overlayDir, 'admin');
 const env = { [OVERLAY_DIR_VARIABLE]: overlayDir };
-const LOCALES = ['da', 'en', 'et', 'fi', 'fr', 'lb', 'sv'];
+
+/** Every compiled locale, sorted. */
+const LOCALES = (
+  JSON.parse(fs.readFileSync(path.join(frontendDir, 'project.inlang/settings.json'), 'utf8')) as {
+    locales: Array<string>;
+  }
+).locales.toSorted();
 
 /** Every file under `dir`, recursively, as absolute paths. */
 function filesUnder(dir: string): Array<string> {
@@ -83,11 +89,6 @@ function serverModulesReachedFromClient(admin: string, entries: Array<string>): 
   return reached;
 }
 
-function isInside(file: string, dir: string): boolean {
-  const relative = path.relative(dir, file);
-  return relative !== '' && !relative.startsWith('..') && !path.isAbsolute(relative);
-}
-
 describe('the downstream fixture', () => {
   test('the scanner accepts it: one page with a server module, one navigation entry, a project selection and shared modules', () => {
     const scan = scanAdminExtension({
@@ -109,7 +110,7 @@ describe('the downstream fixture', () => {
     expect(fs.existsSync(path.join(adminDir, 'lib/queue.server.ts'))).toBe(true);
   });
 
-  test('the message validator accepts its seven files, each opening ext.fixture with the same keys and overriding nothing', () => {
+  test('the message validator accepts one file per compiled locale, each opening ext.fixture with the same keys and overriding nothing', () => {
     const { overrides, extensions } = readInstanceMessages({ frontendDir, repoRoot, env });
     expect([...extensions.keys()]).toEqual(['ext.fixture']);
     const byLocale = extensions.get('ext.fixture')!;

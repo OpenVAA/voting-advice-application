@@ -24,14 +24,9 @@ import {
 } from 'node:fs';
 import { basename, dirname, join, relative, resolve, sep } from 'node:path';
 import { instanceDir } from './instanceDir.js';
+import { walk } from './overlayFiles.js';
 
-/**
- * @typedef {object} FileEntry
- * @property {string} rel The path relative to the walked directory, with `/` separators.
- * @property {string} abs The absolute path.
- * @property {number} size The size in bytes.
- * @property {number} mtimeMs The modification time.
- */
+/** @typedef {import('./overlayFiles.js').FileEntry} FileEntry */
 
 /**
  * Resolve the assets directory SvelteKit should use.
@@ -97,49 +92,6 @@ export function keepAssetsDirFresh(dir, intervalMs = KEEP_FRESH_INTERVAL_MS) {
 
 /** The name of a merged dir. */
 const MERGED_DIR = /^static-[0-9a-f]+$/;
-
-/**
- * Collect the regular files under `dir`, refusing symbolic links and special files.
- *
- * @param {string} dir The directory to walk; it must exist.
- * @param {string} label The directory's repo-relative name, used in error messages.
- * @returns {Array<FileEntry>} The regular files, sorted by relative path.
- */
-function walk(dir, label) {
-  /** @type {Array<FileEntry>} */
-  const files = [];
-  const rootStat = lstat(dir);
-  if (rootStat.isSymbolicLink())
-    throw new Error(`${label} is a symbolic link; symbolic links are not allowed in ${label}`);
-  if (!rootStat.isDirectory()) throw new Error(`${label} is not a directory`);
-
-  /**
-   * @param {string} abs The absolute directory path.
-   * @param {string} rel Its path relative to `dir`, empty for `dir` itself.
-   * @returns {void}
-   */
-  function visit(abs, rel) {
-    for (const name of readdirSync(abs).sort()) {
-      const childAbs = join(abs, name);
-      const childRel = rel === '' ? name : `${rel}/${name}`;
-      const stats = lstat(childAbs);
-      if (stats.isSymbolicLink()) {
-        throw new Error(`${label}/${childRel} is a symbolic link; symbolic links are not allowed in ${label}`);
-      } else if (stats.isDirectory()) {
-        visit(childAbs, childRel);
-      } else if (stats.isFile()) {
-        files.push({ rel: childRel, abs: childAbs, size: stats.size, mtimeMs: stats.mtimeMs });
-      } else {
-        throw new Error(
-          `${label}/${childRel} is neither a regular file nor a directory; only those are allowed in ${label}`
-        );
-      }
-    }
-  }
-
-  visit(dir, '');
-  return files;
-}
 
 /**
  * Hash the path, size and modification time of every file of both layers.

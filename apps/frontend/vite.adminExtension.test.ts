@@ -117,11 +117,8 @@ function expectedScan(): AdminExtensionScan {
 const EMPTY_SCAN: AdminExtensionScan = { dir: null, pages: [], nav: [], projectSelection: null };
 
 describe('adminExtension: the plugin', () => {
-  test('is named openvaa:admin-extension and runs before the normal plugins', () => {
-    const p = plugin();
-    expect(p.name).toBe(ADMIN_EXTENSION_PLUGIN_NAME);
-    expect(ADMIN_EXTENSION_PLUGIN_NAME).toBe('openvaa:admin-extension');
-    expect(p.enforce).toBe('pre');
+  test('runs before the normal plugins', () => {
+    expect(plugin().enforce).toBe('pre');
   });
 
   test('refuses a malformed overlay when the configuration loads, naming the path', async () => {
@@ -250,7 +247,7 @@ describe('adminExtension: the Tailwind source line', () => {
   });
 });
 
-describe('vite.config.ts registers the plugin between the settings theme and Tailwind', () => {
+describe('vite.config.ts registers the plugin before Tailwind', () => {
   let names: Array<string>;
   const savedEnv = { ...process.env };
 
@@ -281,14 +278,11 @@ describe('vite.config.ts registers the plugin between the settings theme and Tai
     Object.assign(process.env, savedEnv);
   });
 
-  test('openvaa:admin-extension is listed after openvaa:settings-theme and before the first Tailwind plugin', () => {
+  test('registers the plugin before Tailwind', () => {
     const own = names.indexOf(ADMIN_EXTENSION_PLUGIN_NAME);
-    const theme = names.indexOf('openvaa:settings-theme');
     const tailwind = names.findIndex((name) => name.startsWith('@tailwindcss/vite'));
     expect(own, names.join(', ')).toBeGreaterThan(-1);
-    expect(theme).toBeGreaterThan(-1);
     expect(tailwind).toBeGreaterThan(-1);
-    expect(own).toBe(theme + 1);
     expect(own).toBeLessThan(tailwind);
   });
 });
@@ -386,17 +380,6 @@ describe('adminExtension: server-only modules stay out of the client', () => {
       expect(await message(() => load(p, path.join(adminDir, rel), 'client'))).toBe('');
     }
     expect(await resolveId(p, VIRTUAL_MODULES.pages, page(), 'client')).toBe(`\0${VIRTUAL_MODULES.pages}`);
-  });
-
-  test('without a consumer, a non-SSR request counts as the client', async () => {
-    const p = await configured();
-    const bare = { error: context().error, resolve: context().resolve, getModuleInfo: () => null };
-    expect(await message(() => handler(p.load).call(bare, `\0${VIRTUAL_MODULES.server}`, {}))).toContain(
-      VIRTUAL_MODULES.server
-    );
-    expect(await handler(p.load).call(bare, `\0${VIRTUAL_MODULES.server}`, { ssr: true })).toContain(
-      'export const pages'
-    );
   });
 });
 

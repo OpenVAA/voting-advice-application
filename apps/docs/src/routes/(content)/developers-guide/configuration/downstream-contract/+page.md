@@ -10,7 +10,7 @@ Every downstream file lives under the overlay directory. By default this is `ins
 
 - The directory must lie inside the repository, and it cannot be the repository root itself.
 - `staticSettings.json` is read only from the repository's own `instance/`. A non-default overlay directory that holds one is refused when the Vite configuration loads.
-- Turborepo hashes `instance/` and the in-repository fixture `tests/downstream-fixture/instance/`. Any other overlay directory is not part of the frontend build's cache key, so build it directly (`yarn workspace @openvaa/frontend build`) or with `yarn build --force`.
+- Turborepo hashes `instance/` and the in-repository fixture `tests/downstream-fixture/instance/`. For any other overlay directory the cache key holds only its name, not its files, so an edit inside it can be answered from the cache: build it directly (`yarn workspace @openvaa/frontend build`) or with `yarn build --force`.
 - `yarn dev` scans the overlay when it starts. Restart it after adding or removing a page, `lib/` module or `ProjectSelection.svelte`, or after editing `nav.json` or a messages file. Edits to an existing page or module hot-reload as usual.
 
 The settings, static files and message overrides of the overlay are described in [Static settings](/developers-guide/configuration/static-settings#instance-overlay) and in [`instance/README.md`](https://github.com/OpenVAA/voting-advice-application/blob/main/instance/README.md). The surfaces below are the ones a downstream adds to.
@@ -32,8 +32,8 @@ instance/admin/
 ```
 
 - **The URL.** A page is served at `/admin/[<project>/]ext/<page>`. Any further segments are passed to it as `rest`, so `/admin/ext/people/a/b` renders `people` with `rest` `['a', 'b']`. The segment `ext` is reserved for downstream pages.
-- **The name.** A page directory's name must match `^[a-z][a-z0-9-]{0,39}$`. `build` and `node_modules` are refused even though they match, because the Docker build context drops every directory of those names.
-- **What `admin/` may hold.** Only `pages/`, `lib/`, `nav.json` and `ProjectSelection.svelte`. A page directory and `lib/` hold `.svelte`, `.ts` and `.json` modules at any depth. `Page.svelte` and `page.server.ts` are reserved names inside a page directory. A symbolic link anywhere under `admin/` is refused. The build names the path and the rule of every refusal.
+- **The name.** A page directory's name must match `^[a-z][a-z0-9-]{0,39}$`. `build` and `node_modules` are reserved: they are refused for a page and for any directory below a page or `lib/`, because the Docker build context drops every directory of those names.
+- **What `admin/` may hold.** Only `pages/`, `lib/`, `nav.json` and `ProjectSelection.svelte`. A page directory and `lib/` hold `.svelte`, `.ts` and `.json` modules at any depth, in directories of any name but `build` and `node_modules`. `Page.svelte` and `page.server.ts` are reserved names inside a page directory. A symbolic link anywhere under `admin/` is refused. The build names the path and the rule of every refusal.
 - **`Page.svelte`.** Its default export renders the page and receives `AdminExtensionPageProps`: `data` (what the page's `load` returned, or `{}`), `form` (what its last named action returned, or `null`) and `rest`.
 - **`page.server.ts`.** It may export `load` and `actions`. The `load` runs only after the Admin App's protected layout has admitted the caller; for a caller it does not admit, no downstream code runs. Every action runs behind the Admin App's admin gate, before the page's action is called and before the form is read. The actions are named actions of the dispatcher route, posted as `?/<name>`. A `default` action is refused. The build's analyse step refuses it, and in `yarn dev` it shows as a 500 on the first Admin App request, because the check runs when the server module is evaluated.
 - **Server-only modules.** Any overlay module whose name matches `*.server.*`, or that lies under a directory named `server/`, is refused in the client build, naming the module and its importer. Import server code only from `page.server.ts` or another server-only module.
@@ -49,7 +49,7 @@ instance/admin/
 [{ "page": "overview", "label": "ext.acme.nav.overview", "icon": "list" }]
 ```
 
-- `page` must be a page directory.
+- `page` must be a page directory, and may be listed only once.
 - `label` must be a key of the overlay's `ext.` messages in the default locale's file.
 - `icon` must be an `IconName`.
 
@@ -213,18 +213,18 @@ constant ADMIN_PAGE_NAME_PATTERN = "^[a-z][a-z0-9-]{0,39}$"
 constant ADMIN_PAGE_SERVER = "page.server.ts"
 constant ADMIN_PROJECT_SELECTION = "ProjectSelection.svelte"
 constant ADMIN_RESERVED_PAGE_NAMES = ["build","node_modules"]
-constant ADMIN_ROUTE_PREFIX = "ext"
 constant ADMIN_SERVER_ONLY_PATTERNS = ["[/.]server\\.[^/]+$","/server/"]
 constant ADMIN_SHARED_DIR = "lib"
 constant ALLOWED_FRAMEWORK_IMPORTS = ["svelte","svelte/*","$app/*","@sveltejs/kit"]
+constant EXTENSION_ROUTE_SEGMENT = "ext"
+constant EXTENSION_SETTINGS_MEMBER = "ext"
+constant EXTENSION_STATIC_DIR = "ext"
 constant MESSAGE_NAMESPACE_PREFIX = "ext."
 constant NAV_ENTRY_FIELDS = ["page","label","icon"]
 constant NAV_ENTRY_LIMIT = 12
 constant OVERLAY_DIR_VARIABLE = "OPENVAA_INSTANCE_DIR"
 constant PUBLIC_MODULES = {"client":"$extension","server":"$extension-server"}
 constant PUBLIC_MODULE_FILES = {"client":"src/lib/extension/index.ts","server":"src/lib/server/extension/index.ts"}
-constant SETTINGS_MEMBER = "ext"
-constant STATIC_PREFIX = "ext"
 constant VIRTUAL_MODULES = {"nav":"virtual:openvaa/admin-extension-nav","pages":"virtual:openvaa/admin-extension","server":"virtual:openvaa/admin-extension-server"}
 method SupabaseAdminWriter.listPendingTasksAcross: ({ projectIds, kind, q, page }: PendingTasksAcrossQuery) => Promise<PendingTasksAcrossOutcome>
 module $extension export AdminDialog: LegacyComponentType
@@ -330,6 +330,7 @@ props ButtonProps.icon?: "addToList" | "alliance" | "candidate" | "candidates" |
 props ButtonProps.iconPos?: "bottom" | "left" | "right" | "top" | undefined
 props ButtonProps.loading?: boolean | undefined
 props ButtonProps.loadingText?: string | undefined
+props ButtonProps.name?: null | string | undefined
 props ButtonProps.onDisabledPress?: ((e: MouseEvent) => void) | null | undefined
 props ButtonProps.onclick?: (MouseEventHandler<HTMLElement> & ((e: MouseEvent) => void)) | null | undefined
 props ButtonProps.rel?: null | string | undefined
@@ -338,6 +339,7 @@ props ButtonProps.suffixProps?: HTMLAttributes<HTMLSpanElement> | undefined
 props ButtonProps.target?: null | string | undefined
 props ButtonProps.text: string
 props ButtonProps.type?: null | string | undefined
+props ButtonProps.value?: null | string | undefined
 props ButtonProps.variant?: "floating-icon" | "icon" | "main" | "normal" | "prominent" | "responsive-icon" | "secondary" | null | undefined
 props ConfirmDialogProps inherits: AriaAttributes, DOMAttributes, HTMLAttributes, HTMLDialogAttributes
 props ConfirmDialogProps.boxClass?: string | undefined

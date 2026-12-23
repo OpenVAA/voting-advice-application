@@ -176,7 +176,18 @@ describe('scanAdminExtension: what it refuses', () => {
 
   test('the reserved page name node_modules', () => {
     write('pages/node_modules/Page.svelte');
-    expectRefusal('admin/pages/node_modules', /reserved|\^\[a-z\]/);
+    expectRefusal('admin/pages/node_modules', /reserved/);
+  });
+
+  test.each([
+    ['lib/build/x.ts', 'lib/build'],
+    ['lib/node_modules/x.ts', 'lib/node_modules'],
+    ['lib/deep/build/er/x.ts', 'lib/deep/build'],
+    ['pages/overview/build/x.ts', 'pages/overview/build']
+  ])('a reserved directory name below the walked directory: %s', (file, directory) => {
+    write('pages/overview/Page.svelte');
+    write(file);
+    expectRefusal(`admin/${directory}:`, /reserved.*Docker build context/);
   });
 
   test('a page directory without Page.svelte', () => {
@@ -265,6 +276,15 @@ describe('scanAdminExtension: what it refuses', () => {
     write('pages/overview/Page.svelte');
     write('nav.json', [{ page: 'missing', label: 'ext.a.b', icon: 'home' }]);
     expectRefusal('admin/nav.json', /entry 1 names the page 'missing', which is not a directory under pages\//);
+  });
+
+  test('two nav entries naming one page', () => {
+    write('pages/overview/Page.svelte');
+    write('nav.json', [
+      { page: 'overview', label: 'ext.fixture.nav.overview', icon: 'home' },
+      { page: 'overview', label: 'ext.fixture.nav.queue', icon: 'list' }
+    ]);
+    expectRefusal('admin/nav.json', /entry 2 names the page 'overview' again; each page may be listed once/);
   });
 
   test('a nav label not beginning ext.', () => {

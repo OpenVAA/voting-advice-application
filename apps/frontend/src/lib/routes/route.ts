@@ -1,4 +1,4 @@
-import { ADMIN_ROUTE_PREFIX } from '../../../extensionContract.js';
+import { EXTENSION_ROUTE_SEGMENT } from '../../../extensionContract.js';
 import { API_ROOT, UNIVERSAL_API_ROUTES } from '../api/base/universalApiRoutes';
 
 /**
@@ -210,7 +210,7 @@ export const ROUTE = {
   /** One question category: its localized names and description, its type and its scope. */
   AdminAppQuestionCategory: `${ADMIN_PROT}/questions/categories/[categoryId=uuid]`,
   /** The one dispatcher of a downstream's Admin pages: `extPage` names the page registered under the overlay's `admin/pages/`, `extRest` is the rest of the path, which the page reads itself. */
-  AdminAppExtension: `${ADMIN_PROT}/${ADMIN_ROUTE_PREFIX}/[extPage=extPage]/[...extRest]`,
+  AdminAppExtension: `${ADMIN_PROT}/${EXTENSION_ROUTE_SEGMENT}/[extPage=extPage]/[...extRest]`,
   AdminAppLogin: `${ADMIN}/login`,
   AdminAppForgotPassword: `${ADMIN}/forgot-password`,
   AdminAppEmailSent: `${ADMIN}/email-sent`,

@@ -12,6 +12,7 @@ import {
 } from './messageCatalog.ts';
 import { MESSAGE_NAMESPACE_PREFIX } from '../../extensionContract.js';
 import { instanceDir } from '../../instanceDir.js';
+import { lstatOrNull, readJson } from '../../overlayFiles.js';
 
 /**
  * Lays a deployment's `instance/messages/<locale>.json` files over the frontend's compiled message catalogues, adds the downstream message namespaces those files open, and makes the deployment's default locale Paraglide's base locale. `instance/` is the overlay directory `instanceDir` resolves: the repository's `instance/` unless `OPENVAA_INSTANCE_DIR` names another. Only node built-ins and relative imports are used, because `paraglide.options.ts` loads this module through Vite's config loader and `tsx`.
@@ -373,7 +374,7 @@ function relativePattern(from: string, to: string): string {
  * Lists the `.json` file names of the overlay's messages directory `dir`, refusing symbolic links. `label` names the directory in errors, relative to the repository root.
  */
 function listInstanceMessageFiles(dir: string, label: string): Array<string> {
-  if (isSymbolicLink(dir)) throw new Error(`${label} is a symbolic link; it must be a directory.`);
+  if (lstatOrNull(dir)?.isSymbolicLink()) throw new Error(`${label} is a symbolic link; it must be a directory.`);
   if (!fs.existsSync(dir)) return [];
   if (!fs.lstatSync(dir).isDirectory()) throw new Error(`${label} must be a directory.`);
   const files = fs
@@ -387,14 +388,6 @@ function listInstanceMessageFiles(dir: string, label: string): Array<string> {
     if (!stats.isFile()) throw new Error(`${label}/${name} must be a regular file.`);
   }
   return files;
-}
-
-function isSymbolicLink(file: string): boolean {
-  try {
-    return fs.lstatSync(file).isSymbolicLink();
-  } catch {
-    return false;
-  }
 }
 
 /**
@@ -450,14 +443,7 @@ function setAtPath(content: Record<string, unknown>, at: ReadonlyArray<string>, 
  * Reads a JSON file that must hold an object at its top level.
  */
 function parseObject(file: string, label: string): Record<string, unknown> {
-  let content: unknown;
-  try {
-    content = JSON.parse(fs.readFileSync(file, 'utf8'));
-  } catch (error) {
-    throw new Error(`${label} is not valid JSON: ${error instanceof Error ? error.message : String(error)}`, {
-      cause: error
-    });
-  }
+  const content = readJson(file, label);
   if (typeof content !== 'object' || content === null || Array.isArray(content))
     throw new Error(`${label} must hold a JSON object whose keys are message namespaces.`);
   return content as Record<string, unknown>;
