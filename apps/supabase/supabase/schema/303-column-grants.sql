@@ -7,6 +7,8 @@
 --
 -- Each block is one global REVOKE/GRANT pair against one role, so it cannot depend on a row's state or tell two callers of the same role apart. Rules that need either live in triggers: `enforce_entity_immutability()` and `enforce_nomination_confirmation()` (011-validation-functions.sql).
 --
+-- `updated_at` is allowed on the four entity tables because an update names it to say which version it replaces: `enforce_row_version()` (010-utility-functions.sql) refuses any value but the stored one, and the `set_updated_at` trigger then stores the new one.
+--
 -- Depends on:
 -- - 102-entities.sql (candidates, organizations, factions, alliances tables)
 -- - 105-answers.sql (answers column)
@@ -19,7 +21,6 @@
 -- - id - primary key, immutable
 -- - sort_order - presentation order, admin-controlled
 -- - created_at - audit field, maintained by the database
--- - updated_at - audit field, maintained by the set_updated_at trigger
 -- - external_id - the import identity, owned by bulk_import
 --
 -- `confirmed` is in the allowed list because a column grant cannot tell a candidate from a project administrator holding `entity.confirm`. Rule 1 of `enforce_entity_immutability()` refuses a change to it, in either direction, by a caller without that permission; 19-entity-immutability.test.sql asserts the refusal.
@@ -27,7 +28,7 @@
 -- `first_name`, `last_name` and `short_name` are allowed too: an unconfirmed entity must be able to set its name and its short name during sign-up, and the freeze of all three once confirmed is the trigger's rule 2.
 --
 -- Allowed columns for candidates (self-edit):
---   short_name, info, color, image, subtype, custom_data, first_name, last_name, answers, confirmed
+--   short_name, info, color, image, subtype, custom_data, first_name, last_name, answers, confirmed, updated_at
 REVOKE
 UPDATE ON public.candidates
 FROM
@@ -44,7 +45,8 @@ UPDATE (
   first_name,
   last_name,
   answers,
-  confirmed
+  confirmed,
+  updated_at
 ) ON public.candidates TO authenticated;
 
 -- =====================================================================
@@ -55,13 +57,12 @@ UPDATE (
 -- - id - primary key, immutable
 -- - sort_order - presentation order, admin-controlled
 -- - created_at - audit field, maintained by the database
--- - updated_at - audit field, maintained by the set_updated_at trigger
 -- - external_id - the import identity, owned by bulk_import
 --
 -- `confirmed`, `name` and `short_name` are allowed and guarded by `enforce_entity_immutability()`, as on `candidates`.
 --
 -- Allowed columns for organization admins (self-edit):
---   name, short_name, info, color, image, subtype, custom_data, answers, confirmed
+--   name, short_name, info, color, image, subtype, custom_data, answers, confirmed, updated_at
 REVOKE
 UPDATE ON public.organizations
 FROM
@@ -77,7 +78,8 @@ UPDATE (
   subtype,
   custom_data,
   answers,
-  confirmed
+  confirmed,
+  updated_at
 ) ON public.organizations TO authenticated;
 
 -- =====================================================================
@@ -92,14 +94,13 @@ UPDATE (
 -- - sort_order - presentation order, admin-controlled
 -- - external_id - the import identity, owned by bulk_import
 -- - created_at - audit field, maintained by the database
--- - updated_at - audit field, maintained by the set_updated_at trigger
 --
 -- `confirmed`, `name` and `short_name` are allowed and guarded by `enforce_entity_immutability()`, as on `candidates`.
 --
 -- The allowed list is the organizations list minus `answers`, which 105-answers.sql adds to candidates and organizations only.
 --
 -- Allowed columns for faction editors (self-edit):
---   name, short_name, info, color, image, subtype, custom_data, confirmed
+--   name, short_name, info, color, image, subtype, custom_data, confirmed, updated_at
 REVOKE
 UPDATE ON public.factions
 FROM
@@ -114,7 +115,8 @@ UPDATE (
   image,
   subtype,
   custom_data,
-  confirmed
+  confirmed,
+  updated_at
 ) ON public.factions TO authenticated;
 
 -- =====================================================================
@@ -128,12 +130,11 @@ UPDATE (
 -- - sort_order - presentation order, admin-controlled
 -- - external_id - the import identity, owned by bulk_import
 -- - created_at - audit field, maintained by the database
--- - updated_at - audit field, maintained by the set_updated_at trigger
 --
 -- `confirmed`, `name` and `short_name` are allowed and guarded by `enforce_entity_immutability()`, as on `candidates`.
 --
 -- Allowed columns for alliance editors (self-edit):
---   name, short_name, info, color, image, subtype, custom_data, confirmed
+--   name, short_name, info, color, image, subtype, custom_data, confirmed, updated_at
 REVOKE
 UPDATE ON public.alliances
 FROM
@@ -148,7 +149,8 @@ UPDATE (
   image,
   subtype,
   custom_data,
-  confirmed
+  confirmed,
+  updated_at
 ) ON public.alliances TO authenticated;
 
 -- =====================================================================

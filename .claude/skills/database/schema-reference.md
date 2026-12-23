@@ -181,7 +181,7 @@ omits the key, `bulk_import` included, stores false.
 
 A question's `category_id` must name a category of the same project, and a category that holds questions
 cannot move to another project (`validate_question_category_project`, 23514, every writer, 00034). The
-version of a question or a category is its `updated_at`: an UPDATE that names it must name the stored
+version of a row of these and of the seven other content tables an admin edits is its `updated_at`: an UPDATE that names it must name the stored
 one (`enforce_row_version`, OV007; 22023 for NULL); a writer that does not name it is not checked. A
 writer sends the exact string its read returned, never through a JavaScript `Date` (microseconds vs
 milliseconds).
@@ -562,7 +562,7 @@ email address or a code. It is not a content table: no `name`, no `external_id`,
 | validate_question_type_change_trigger       | questions                               | BEFORE UPDATE        | validate_question_type_change()            | 006    |
 | validate_question_category_project          | questions                               | BEFORE INSERT/UPDATE OF category_id, project_id | validate_question_category_project() -- the category is of the question's project (23514) | 103, 00028 |
 | validate_question_category_project          | question_categories                     | BEFORE UPDATE OF project_id | validate_question_category_project() -- a category holding questions does not move (23514) | 103, 00028 |
-| enforce_row_version                         | questions, question_categories          | BEFORE UPDATE OF updated_at | enforce_row_version() -- a named `updated_at` must be the stored one (OV007; 22023 for NULL); sorts before set_updated_at | 103, 00028 |
+| enforce_row_version                         | elections, constituency_groups, constituencies, organizations, candidates, factions, alliances, questions, question_categories | BEFORE UPDATE OF updated_at | enforce_row_version() -- a named `updated_at` must be the stored one (OV007; 22023 for NULL); sorts before set_updated_at | 101, 102, 103 |
 | enforce_external_id_immutability            | all 11 content tables                   | BEFORE UPDATE        | enforce_external_id_immutability()         | 015    |
 | enforce_entity_immutability                 | candidates, organizations, factions, alliances | BEFORE UPDATE OF the protected columns and confirmed | enforce_entity_immutability(protected columns) | 011, 102 |
 | validate_entity_color                       | candidates, organizations, factions, alliances | BEFORE INSERT/UPDATE OF color | validate_entity_color()           | 011, 102 |
@@ -634,7 +634,7 @@ Storage cleanup tables: candidates, organizations, factions, alliances, election
 | effective_selection_bounds(jsonb, jsonb, numeric, numeric) -> (min_selections, max_selections) | 011 | IMMUTABLE | `(choices, custom_data, default min, default max)`: the data model's `getEffectiveSelectionBounds`, each bound clamped to the choice count. Asked by `validate_answer_value`'s ranking branch and `private.multiple_choice_selection_fits` |
 | private.multiple_choice_selection_fits(jsonb, jsonb, jsonb) -> boolean       | 011  | IMMUTABLE        | `(value, choices, custom_data)`: whether a multiple-choice answer's distinct selections lie in the effective bounds (`effective_selection_bounds` with defaults 1 and n, the least at least 1); false for null, non-array and empty values. Asked by `validate_question_type_change`; answers are not bound-checked at write time |
 | validate_question_category_project()                                         | 103  | SECURITY DEFINER | Trigger: on questions, the category must be of the question's project; on question_categories, a category holding questions does not move project. 23514 for every writer. EXECUTE revoked from PUBLIC, anon, authenticated |
-| enforce_row_version()                                                        | 103  | -                | Trigger (INVOKER) on questions and question_categories: an UPDATE naming `updated_at` must name the stored value (OV007 `<table>: the row has changed since it was read`; 22023 for NULL) |
+| enforce_row_version()                                                        | 010  | -                | Trigger (INVOKER) on the nine content tables an admin edits: an UPDATE naming `updated_at` must name the stored value (OV007 `<table>: the row has changed since it was read`; 22023 for NULL) |
 | custom_access_token_hook(jsonb)                                              | 301  | STABLE           | Projects public.grants into the JWT `grants` claim, which the frontend's app-entry gates read; no RLS decision reads it |
 | send_email_hook(jsonb)                                                       | 301  | IMMUTABLE        | The mail hook: takes every mail the auth service would send and sends none; executable by `supabase_auth_admin` alone |
 | private.caller_password_set()                                                | 301  | SECURITY DEFINER, STABLE | Whether the caller's own account holds a password; NULL with no caller; executable by `authenticated` alone; read by `get_caller_account_state` |

@@ -1435,8 +1435,8 @@ SELECT
         AND (t.tgtype & 16) <> 0
         AND (t.tgtype & 1) <> 0
     )::integer,
-    24,
-    'the row-level BEFORE UPDATE trigger population on the four entity tables is 24: on each table the entity-immutability, external-id immutability, updated_at, image-cleanup and colour-validation registrations, plus answer validation and answer-file cleanup on candidates and organizations. The colour validation raises or returns the row as it received it. A future BEFORE trigger that modified a protected column without the statement naming it would escape the column restriction, so the population is bounded here'
+    28,
+    'the row-level BEFORE UPDATE trigger population on the four entity tables is 28: on each table the entity-immutability, external-id immutability, row-version, updated_at, image-cleanup and colour-validation registrations, plus answer validation and answer-file cleanup on candidates and organizations. The row-version and colour validations raise or return the row as they received it. A future BEFORE trigger that modified a protected column without the statement naming it would escape the column restriction, so the population is bounded here'
   );
 
 -- =====================================================================

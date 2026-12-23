@@ -1,9 +1,11 @@
 -- 09-column-restrictions.test.sql: Column-level REVOKE/GRANT tests
 --
 -- Verifies that the column-level REVOKE UPDATE / GRANT UPDATE mechanism prevents authenticated users from modifying protected columns:
--- - candidates: external_id, project_id, id, sort_order, created_at, updated_at
--- - organizations: external_id, project_id, id, sort_order, created_at, updated_at
+-- - candidates: external_id, project_id, id, sort_order, created_at
+-- - organizations: external_id, project_id, id, sort_order, created_at
 -- - projects: account_id, status, locales
+--
+-- `updated_at` is granted on candidates and organizations so that an update can name the version it replaces; the version guard, `enforce_row_version()`, refuses every other value.
 --
 -- It verifies too that authenticated holds no INSERT on projects.status, locales, created_at and updated_at.
 --
@@ -13,7 +15,7 @@
 --
 -- The name columns and `short_name` are granted too, and their freeze once confirmed is the trigger's rule 2. Section 2 unconfirms and re-confirms its own row so that its two grant assertions measure the grant; the allow assertions on confirmed rows in sections 4 and 6 write columns the trigger does not freeze.
 --
--- Depends on: 00-helpers.test.sql (set_test_user, create_test_data, test_id, etc.), 303-column-grants.sql (column-level REVOKE/GRANT) and 011-validation-functions.sql (enforce_entity_immutability).
+-- Depends on: 00-helpers.test.sql (set_test_user, create_test_data, test_id, etc.), 010-utility-functions.sql (enforce_row_version), 303-column-grants.sql (column-level REVOKE/GRANT) and 011-validation-functions.sql (enforce_entity_immutability).
 BEGIN;
 
 SET
@@ -129,9 +131,9 @@ SELECT
       $$UPDATE candidates SET updated_at = '2000-01-01T00:00:00Z'::timestamptz WHERE id = '%s'$$,
       test_id ('candidate_a')
     ),
-    '42501',
+    'OV007',
     NULL,
-    'Candidate cannot update updated_at on own record'
+    'Candidate cannot set updated_at on own record'
   );
 
 -- =====================================================================
@@ -312,9 +314,9 @@ SELECT
       $$UPDATE organizations SET updated_at = '2000-01-01T00:00:00Z'::timestamptz WHERE id = '%s'$$,
       test_id ('org_a')
     ),
-    '42501',
+    'OV007',
     NULL,
-    'Organization admin cannot update updated_at on own organization'
+    'Organization admin cannot set updated_at on own organization'
   );
 
 -- =====================================================================
@@ -365,15 +367,17 @@ SELECT
 -- =====================================================================
 -- Section 6: A permitted self-edit still works, and the audit timestamp still advances
 --
--- Column privileges are checked against the columns named in the statement, not against what a BEFORE UPDATE trigger assigns, so revoking updated_at does not break self-edit.
+-- Column privileges are checked against the columns named in the statement, not against what a BEFORE UPDATE trigger assigns, so a self-edit that names no version is written.
 -- =====================================================================
 -- now() is frozen for the whole transaction, so the fixture row's updated_at already equals what the trigger would write. Backdating it as postgres first is what makes the trigger's write observable rather than a coincidence.
 --
--- The trigger MUST be disabled across the backdate. public.update_updated_at() is an unconditional `NEW.updated_at = now()` with no WHEN clause, so a plain `UPDATE ... SET updated_at = 'epoch'` fires the very trigger it is preparing to observe and the backdate never lands - leaving the assertion below comparing now() against 'epoch', which is true no matter what the candidate does. Disabling it makes the pre-state real, which is what gives the assertion the power to fail when the candidate's UPDATE is removed.
+-- The trigger MUST be disabled across the backdate, and so must the version guard, which refuses the value. public.update_updated_at() is an unconditional `NEW.updated_at = now()` with no WHEN clause, so a plain `UPDATE ... SET updated_at = 'epoch'` fires the very trigger it is preparing to observe and the backdate never lands - leaving the assertion below comparing now() against 'epoch', which is true no matter what the candidate does. Disabling it makes the pre-state real, which is what gives the assertion the power to fail when the candidate's UPDATE is removed.
 SELECT
   reset_role ();
 
 ALTER TABLE candidates DISABLE TRIGGER set_updated_at;
+
+ALTER TABLE candidates DISABLE TRIGGER enforce_row_version;
 
 UPDATE candidates
 SET
@@ -382,6 +386,8 @@ WHERE
   id = test_id ('candidate_a');
 
 ALTER TABLE candidates ENABLE TRIGGER set_updated_at;
+
+ALTER TABLE candidates ENABLE TRIGGER enforce_row_version;
 
 -- The backdate landed. If this fails, the assertion at the end of the section is vacuous again.
 SELECT
@@ -411,7 +417,7 @@ SELECT
       $$UPDATE candidates SET info = '{"en":"Trigger Control"}'::jsonb WHERE id = '%s'$$,
       test_id ('candidate_a')
     ),
-    'Candidate can still update a permitted column while holding no privilege on updated_at'
+    'Candidate can still update a permitted column without naming updated_at'
   );
 
 SELECT
@@ -427,7 +433,7 @@ SELECT
       WHERE
         id = test_id ('candidate_a')
     ) > 'epoch'::timestamptz,
-    'The set_updated_at trigger advanced updated_at although the caller cannot name that column'
+    'The set_updated_at trigger advanced updated_at although the caller did not name that column'
   );
 
 -- =====================================================================
@@ -451,8 +457,8 @@ SELECT
         AND table_schema = 'public'
         AND table_name = 'candidates'
     ),
-    10,
-    'authenticated holds UPDATE on exactly 10 columns of candidates'
+    11,
+    'authenticated holds UPDATE on exactly 11 columns of candidates'
   );
 
 SELECT
@@ -468,8 +474,8 @@ SELECT
         AND table_schema = 'public'
         AND table_name = 'organizations'
     ),
-    9,
-    'authenticated holds UPDATE on exactly 9 columns of organizations'
+    10,
+    'authenticated holds UPDATE on exactly 10 columns of organizations'
   );
 
 -- =====================================================================

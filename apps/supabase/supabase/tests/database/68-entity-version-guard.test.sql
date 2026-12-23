@@ -2,10 +2,10 @@
 --
 -- `upsert_answers` and `update_entity_properties` write only while the row still holds the `updated_at` the caller passes. A write over a newer row is refused with SQLSTATE OV007 and stores nothing; each write answers the version it produced, and the next write that passes it is admitted, so an editor's own consecutive writes chain. The contestant editing lock is asked first and refuses with OV002 whatever version is passed; OV007 is raised only for a row the caller reads with another version, and a row the caller reads with the same version that its policies refuse is 42501. `get_entity_user_data` answers the row's version. Every assertion's description begins with `VERSION-GUARD: `.
 --
--- `updated_at` is set by a trigger to the transaction's start time, which is one value for the whole file. pg_temp.backdate moves a row's version an hour back with that trigger disabled, so a version read before a write is an older one than the write stores.
+-- `updated_at` is set by a trigger to the transaction's start time, which is one value for the whole file. pg_temp.backdate moves a row's version an hour back, so a version read before a write is an older one than the write stores.
 --
 -- Depends on:
--- - 00-helpers.test.sql (create_test_data, test_id, test_user_id, test_user_grants, test_seed_fixture_grants, set_test_user, reset_role, test_entity_version)
+-- - 00-helpers.test.sql (create_test_data, test_id, test_user_id, test_user_grants, test_seed_fixture_grants, set_test_user, reset_role, test_entity_version, test_backdate_version)
 -- - 503-entity-rpcs.sql (upsert_answers, update_entity_properties, get_entity_user_data)
 BEGIN;
 
@@ -32,15 +32,8 @@ CREATE FUNCTION pg_temp.backdate (
 DECLARE
   v_version timestamptz;
 BEGIN
-  IF p_entity_type = 'candidate' THEN
-    ALTER TABLE public.candidates DISABLE TRIGGER set_updated_at;
-    UPDATE public.candidates SET updated_at = now() - interval '1 hour' WHERE id = p_entity_id RETURNING updated_at INTO v_version;
-    ALTER TABLE public.candidates ENABLE TRIGGER set_updated_at;
-  ELSE
-    ALTER TABLE public.organizations DISABLE TRIGGER set_updated_at;
-    UPDATE public.organizations SET updated_at = now() - interval '1 hour' WHERE id = p_entity_id RETURNING updated_at INTO v_version;
-    ALTER TABLE public.organizations ENABLE TRIGGER set_updated_at;
-  END IF;
+  PERFORM test_backdate_version(p_entity_type || 's', ARRAY[p_entity_id]);
+  SELECT test_entity_version(p_entity_type, p_entity_id) INTO v_version;
   RETURN v_version;
 END;
 $fn$;

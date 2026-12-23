@@ -519,18 +519,17 @@ Derived from `information_schema.column_privileges` for `authenticated`:
 
 | Table | Columns `authenticated` may UPDATE |
 |---|---|
-| `candidates` | `answers`, `color`, `confirmed`, `custom_data`, `first_name`, `image`, `info`, `last_name`, `short_name`, `subtype` |
-| `organizations` | `answers`, `color`, `confirmed`, `custom_data`, `image`, `info`, `name`, `short_name`, `subtype` |
-| `factions` · `alliances` | `color`, `confirmed`, `custom_data`, `image`, `info`, `name`, `short_name`, `subtype` |
+| `candidates` | `answers`, `color`, `confirmed`, `custom_data`, `first_name`, `image`, `info`, `last_name`, `short_name`, `subtype`, `updated_at` |
+| `organizations` | `answers`, `color`, `confirmed`, `custom_data`, `image`, `info`, `name`, `short_name`, `subtype`, `updated_at` |
+| `factions` · `alliances` | `color`, `confirmed`, `custom_data`, `image`, `info`, `name`, `short_name`, `subtype`, `updated_at` |
 | `nominations` | `confirmed`, `constituency_id`, `custom_data`, `election_id`, `election_round`, `parent_nomination_id` |
 
 `candidates` carries no `name` column — a candidate's display name is `first_name` + `last_name`. Note that
-`sort_order`, `created_at`, `updated_at`, `project_id`, `external_id` and `id` are **not**
-in any entity table's list: ordering is admin-controlled, and a record owner who can rewrite when their row
-was created or last touched can repudiate their own edit history. `updated_at` is maintained by the
-`set_updated_at` trigger, which keeps working without the caller holding a privilege on that column —
-column privileges are checked against the statement's target list, not against what a BEFORE UPDATE trigger
-assigns.
+`sort_order`, `created_at`, `project_id`, `external_id` and `id` are **not** in any entity table's list:
+ordering is admin-controlled, and a record owner who can rewrite when their row was created can repudiate
+their own edit history. `updated_at` is granted only so that an update can name the version it replaces:
+`enforce_row_version` refuses every value but the stored one (OV007), and `set_updated_at` then stores the
+new one (`99c-content-row-versions.test.sql`).
 
 `confirmed` appears in the grant list and is nonetheless guarded, by the `enforce_entity_immutability` and
 `enforce_nomination_confirmation` triggers: a column grant cannot express an OLD-to-NEW transition rule.

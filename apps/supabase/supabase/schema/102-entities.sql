@@ -32,6 +32,11 @@ CREATE TRIGGER set_updated_at
 BEFORE UPDATE ON public.organizations FOR EACH ROW
 EXECUTE FUNCTION public.update_updated_at ();
 
+-- A write that names `updated_at` must name the stored one; the name sorts before `set_updated_at`, which then stores the new version.
+CREATE TRIGGER enforce_row_version
+BEFORE UPDATE OF updated_at ON public.organizations FOR EACH ROW
+EXECUTE FUNCTION public.enforce_row_version ();
+
 -- Refuses a colour that is not null or an object of hex colours under `normal` and `dark`, for every writer; the function is declared in 011-validation-functions.sql.
 CREATE TRIGGER validate_entity_color
 BEFORE INSERT OR UPDATE OF color ON public.organizations FOR EACH ROW
@@ -76,6 +81,11 @@ CREATE TABLE public.candidates (
 CREATE TRIGGER set_updated_at
 BEFORE UPDATE ON public.candidates FOR EACH ROW
 EXECUTE FUNCTION public.update_updated_at ();
+
+-- A write that names `updated_at` must name the stored one; the name sorts before `set_updated_at`, which then stores the new version.
+CREATE TRIGGER enforce_row_version
+BEFORE UPDATE OF updated_at ON public.candidates FOR EACH ROW
+EXECUTE FUNCTION public.enforce_row_version ();
 
 -- Refuses a colour that is not null or an object of hex colours under `normal` and `dark`, for every writer; the function is declared in 011-validation-functions.sql.
 CREATE TRIGGER validate_entity_color
@@ -123,6 +133,11 @@ CREATE TRIGGER set_updated_at
 BEFORE UPDATE ON public.factions FOR EACH ROW
 EXECUTE FUNCTION public.update_updated_at ();
 
+-- A write that names `updated_at` must name the stored one; the name sorts before `set_updated_at`, which then stores the new version.
+CREATE TRIGGER enforce_row_version
+BEFORE UPDATE OF updated_at ON public.factions FOR EACH ROW
+EXECUTE FUNCTION public.enforce_row_version ();
+
 -- Refuses a colour that is not null or an object of hex colours under `normal` and `dark`, for every writer; the function is declared in 011-validation-functions.sql.
 CREATE TRIGGER validate_entity_color
 BEFORE INSERT OR UPDATE OF color ON public.factions FOR EACH ROW
@@ -165,6 +180,11 @@ CREATE TABLE public.alliances (
 CREATE TRIGGER set_updated_at
 BEFORE UPDATE ON public.alliances FOR EACH ROW
 EXECUTE FUNCTION public.update_updated_at ();
+
+-- A write that names `updated_at` must name the stored one; the name sorts before `set_updated_at`, which then stores the new version.
+CREATE TRIGGER enforce_row_version
+BEFORE UPDATE OF updated_at ON public.alliances FOR EACH ROW
+EXECUTE FUNCTION public.enforce_row_version ();
 
 -- Refuses a colour that is not null or an object of hex colours under `normal` and `dark`, for every writer; the function is declared in 011-validation-functions.sql.
 CREATE TRIGGER validate_entity_color

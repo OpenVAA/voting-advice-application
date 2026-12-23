@@ -196,6 +196,10 @@
     {
       "file": "00048_tenancy_review_fixes.sql",
       "sha256": "fce68cbf98e14bc4023e213e2377ec5a3e35ccef0fc69e53c0461577651d9c93"
+    },
+    {
+      "file": "00049_content_row_versions.sql",
+      "sha256": "d7c2fe1785285518194060d1d66e348060a26a7f9fb6ffc3d1594a881ce09c09"
     }
   ]
 }

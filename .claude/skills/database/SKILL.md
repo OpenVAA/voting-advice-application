@@ -232,7 +232,9 @@ matches. The two storage buckets are created by the migration; a deployment's ow
    - `validate_question_type_change` on questions (BEFORE UPDATE)
    - `validate_question_category_project` on questions (BEFORE INSERT OR UPDATE OF category_id,
      project_id) and question_categories (BEFORE UPDATE OF project_id)
-   - `enforce_row_version` on questions and question_categories (BEFORE UPDATE OF updated_at; the name
+   - `enforce_row_version` on the nine content tables an admin edits (elections, constituency_groups,
+     constituencies, organizations, candidates, factions, alliances, question_categories, questions;
+     BEFORE UPDATE OF updated_at; the name
      sorts before `set_updated_at`, so it compares the written version before the new one is stored)
    - `enforce_entity_immutability` on the four entity tables (BEFORE UPDATE OF the protected columns and
      `confirmed`). Registered with the columns it protects: `first_name`, `last_name`, `short_name` on
@@ -621,10 +623,10 @@ Full inventory: `.claude/skills/database/rls-policy-map.md`, derived from the ap
 
 8. **Column-level restrictions**: REVOKE table-level UPDATE from authenticated, then GRANT
    UPDATE only on allowed columns. Applies to:
-   - `candidates`: protected columns are project_id, external_id, id, sort_order, created_at,
-     updated_at.
-   - `organizations`: protected columns are project_id, external_id, id, sort_order, created_at,
-     updated_at.
+   - `candidates`: protected columns are project_id, external_id, id, sort_order, created_at.
+   - `organizations`: protected columns are project_id, external_id, id, sort_order, created_at.
+   - `updated_at` is granted on the four entity tables, so that an update can name the version it
+     replaces; `enforce_row_version` refuses any other value.
    - Admin operations needing protected columns use `service_role` via Edge Functions, which
      bypasses column-level grants.
    - A column grant is one global pair per role and cannot depend on the row. The name columns,
@@ -759,8 +761,8 @@ Full inventory: `.claude/skills/database/rls-policy-map.md`, derived from the ap
        `'nominationsLocked'` (`set_entity_nominations`) and `OV007` the row changed since it was
        read (`upsert_answers`, `update_entity_properties`: raised only when the
        row the caller sees has another `updated_at`; the lock `OV002` is asked first, and any other
-       refused write is `42501`; and the trigger `enforce_row_version` on `questions` and
-       `question_categories`, BEFORE UPDATE OF updated_at, sorting before `set_updated_at`: a write
+       refused write is `42501`; and the trigger `enforce_row_version` on the nine content
+       tables an admin edits, BEFORE UPDATE OF updated_at, sorting before `set_updated_at`: a write
        that names `updated_at` must name the stored one, NULL is `22023`, and a writer that does not
        name it, `bulk_import`, `merge_question_custom_data` and `merge_question_custom_data_locale`
        included, is not checked. A writer sends
@@ -1654,8 +1656,8 @@ p_template_subject)` is SECURITY DEFINER (reads auth.users). For each user: look
 
 ## pgTAP Testing Conventions
 
-1. **Test infrastructure**: pgTAP extension loaded in `00-helpers.test.sql`. **110** files in
-   `apps/supabase/supabase/tests/database/` (`00` to `99`, two files each numbered `59`, `60` and `61`, with `00z`, `35a`, the five `39a` to `39e`, `99a` and `99b`;
+1. **Test infrastructure**: pgTAP extension loaded in `00-helpers.test.sql`. **111** files in
+   `apps/supabase/supabase/tests/database/` (`00` to `99`, two files each numbered `59`, `60` and `61`, with `00z`, `35a`, the five `39a` to `39e`, `99a` to `99c`;
    there is no file `13` and no `39`), in byte order of their names: `00-helpers` is the
    persistent-helper phase and runs its own smoke tests under `no_plan()`, `00z-invitation-link-witness`
    applies the test-only fixture `../fixtures/invitation-link-witness.psql` outside a transaction (so
@@ -1784,7 +1786,7 @@ scalar-subquery form, or the common-column set. Those are review items, not gate
 - Edge Functions: `apps/supabase/supabase/functions/account-access/`, `apps/supabase/supabase/functions/contestant-admin/`, `identity-callback/`, `send-email/`, `apps/supabase/supabase/functions/support-notify/`
 - Support tickets: `apps/supabase/supabase/schema/113-support-tickets.sql` (the table), `513-support-ticket-rpcs.sql` (filing, queue, resolve, delete, purge, the notification trigger and claim); pgTAP `98-support-tickets.test.sql`, `99-support-queue.test.sql`
 - Bulk RPCs: `apps/supabase/supabase/schema/501-bulk-operations.sql`
-- pgTAP tests: `apps/supabase/supabase/tests/database/` (`00-helpers` through `99b-admin-flows-across-hosts`)
+- pgTAP tests: `apps/supabase/supabase/tests/database/` (`00-helpers` through `99c-content-row-versions`)
 - Nominations: `apps/supabase/supabase/schema/104-nominations.sql` (table, triggers, the constraint trigger), `011-validation-functions.sql` (the matrix and the trigger functions), `301-auth-functions.sql` (the `private` guards), `302-rls.sql` (the policies), `503-entity-rpcs.sql` (`get_entity_nominations`, `get_nomination_parent_options`, `set_entity_nominations`, `private.nomination_writable`, and the six private write rules `nomination_list_checked`, `nomination_versions_checked`, `nomination_object_checked`, `parent_nomination_resolved`, `nomination_parent_target` and `nomination_change_raised`)
 - Supabase config: `apps/supabase/supabase/config.toml`
 - Generated types: `packages/supabase-types/src/database.ts`
