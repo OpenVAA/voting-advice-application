@@ -141,7 +141,10 @@ describe('server-only code writes through the logger only', () => {
 
   it('holds no console call and no process stream write outside the sanctioned writers', () => {
     const found = serverOnlyFiles().flatMap((path) => rawWritesOf(relativeToSrc(path), readFileSync(path, 'utf8')));
-    expect(found.map(({ file, line, call }) => `${file}:${line} ${call}`)).toEqual([]);
+    expect(
+      found.map(({ file, line, call }) => `${file}:${line} ${call}`),
+      "write through `log` from `@openvaa/app-shared`; its sink names the request's project on the line"
+    ).toEqual([]);
   });
 
   describe('the detector', () => {

@@ -4,7 +4,7 @@
  * @vitest-environment node
  */
 
-import { describe, expect, it, vi } from 'vitest';
+import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { runInI18nScope } from './requestScope';
 import { registerServerProjectStrategy } from './serverStrategy';
 import type { I18nScope } from '#lib/i18n/scope.ts';
@@ -20,9 +20,18 @@ type ServerHandler = { getLocale: (request?: Request) => string | undefined };
 
 const FINNISH: I18nScope = { defaultLocale: 'fi', locales: ['fi', 'en'], overrides: {} };
 
+/** The registrations made before the first case, kept apart from the mock, whose calls Vitest clears before each case. */
+let registrations: Array<Array<unknown>> = [];
 let registeredHandler: ServerHandler | undefined;
 
-/** The handler the module registered; the registration happens once, in the first case. */
+beforeAll(() => {
+  registerServerProjectStrategy();
+  registerServerProjectStrategy();
+  registrations = [...define.mock.calls];
+  registeredHandler = registrations[0]?.[1] as ServerHandler | undefined;
+});
+
+/** The handler the module registered. */
 function handler(): ServerHandler {
   if (!registeredHandler) throw new Error('The strategy was not registered.');
   return registeredHandler;
@@ -30,11 +39,8 @@ function handler(): ServerHandler {
 
 describe('registerServerProjectStrategy', () => {
   it('registers custom-project once, however often it is called', () => {
-    registerServerProjectStrategy();
-    registerServerProjectStrategy();
-    expect(define).toHaveBeenCalledTimes(1);
-    expect(define.mock.calls[0][0]).toBe('custom-project');
-    registeredHandler = define.mock.calls[0][1] as ServerHandler;
+    expect(registrations).toHaveLength(1);
+    expect(registrations[0][0]).toBe('custom-project');
   });
 });
 

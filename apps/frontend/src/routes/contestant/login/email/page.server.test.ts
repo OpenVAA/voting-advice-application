@@ -34,7 +34,12 @@ afterEach(() => {
 type FakeEvent = {
   request: { formData: () => Promise<FormData> };
   fetch: typeof fetch;
-  locals: { currentLocale: string; safeGetSession: () => Promise<unknown>; supabase: { auth: object } };
+  locals: {
+    currentLocale: string;
+    projectId: string;
+    safeGetSession: () => Promise<unknown>;
+    supabase: { auth: object };
+  };
 };
 const signIn = actions.default as unknown as (event: FakeEvent) => Promise<unknown>;
 
@@ -46,7 +51,7 @@ function postedSignIn(locale = 'en'): FakeEvent {
   return {
     request: { formData: async () => data },
     fetch: vi.fn() as unknown as typeof fetch,
-    locals: { currentLocale: locale, safeGetSession: vi.fn(), supabase: { auth: {} } }
+    locals: { currentLocale: locale, projectId: 'p-1', safeGetSession: vi.fn(), supabase: { auth: {} } }
   };
 }
 

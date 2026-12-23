@@ -45,7 +45,7 @@ import {
 import { z } from 'zod';
 import { generateCategoryExternalId, generateQuestionExternalId } from '#lib/admin/questions/externalId.ts';
 import { UniversalAdapter } from '#lib/api/base/universalAdapter.ts';
-import { isOfferedLocale } from '#lib/i18n/index.ts';
+import { isPoolLocale } from '#lib/i18n/index.ts';
 import { constants } from '#lib/utils/constants.ts';
 import { SUPABASE_PAGE_SIZE } from '../pageSize';
 import { supabaseAdapterMixin } from '../supabaseAdapter';
@@ -2533,14 +2533,14 @@ function isInvitableAddress(address: string): boolean {
   return /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(address);
 }
 
-/** A locale subset `createProject` and `setProjectLocales` may send to `create_project` or `set_project_locales`: a default this deployment offers and, when a list is given, a non-empty list of offered locales without a repeat that holds the default. */
+/** A locale subset `createProject` and `setProjectLocales` may send to `create_project` or `set_project_locales`: a default of the pool and, when a list is given, a non-empty list of pool locales without a repeat that holds the default. */
 function isValidLocaleSubset(locales: ReadonlyArray<string> | null, defaultLocale: string): boolean {
-  if (!isOfferedLocale(defaultLocale)) return false;
+  if (!isPoolLocale(defaultLocale)) return false;
   if (locales === null) return true;
   return (
     locales.length > 0 &&
     new Set(locales).size === locales.length &&
-    locales.every(isOfferedLocale) &&
+    locales.every(isPoolLocale) &&
     locales.includes(defaultLocale)
   );
 }

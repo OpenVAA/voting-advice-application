@@ -48,33 +48,33 @@ export function getDefaultLocale(): string {
 }
 
 /**
- * Apply the project's default locale to the current i18n scope. Only an offered locale is applied; any other value, `null` included, restores the static fallback. On a server outside a request there is no scope and nothing is applied.
+ * Apply the project's default locale to the current i18n scope. Only a locale of the pool is applied; any other value, `null` included, restores the static fallback. On a server outside a request there is no scope and nothing is applied.
  * @param locale - The project's default locale, as read from the database.
- * @returns Whether the value is an offered locale.
+ * @returns Whether the value is a locale of the pool.
  */
 export function setDefaultLocale(locale: string | null | undefined): boolean {
-  const offered = isOfferedLocale(locale);
+  const inPool = isPoolLocale(locale);
   const scope = currentI18nScope();
-  if (scope) scope.defaultLocale = offered ? locale : undefined;
-  return offered;
+  if (scope) scope.defaultLocale = inPool ? locale : undefined;
+  return inPool;
 }
 
 /**
- * Whether a value is a locale this deployment offers, one of {@link locales}.
+ * Whether a value is a locale of the pool, one of {@link locales}, whether or not the current project offers it; {@link isProjectLocale} tests that.
  * @param value - The value to test.
- * @returns Whether the value is an offered locale code.
+ * @returns Whether the value is a locale code of the pool.
  */
-export function isOfferedLocale(value: unknown): value is ParaglideLocale {
+export function isPoolLocale(value: unknown): value is ParaglideLocale {
   return typeof value === 'string' && (locales as Array<string>).includes(value);
 }
 
 /**
- * The locales the current project offers (see `./scope.ts`): the list applied to the i18n scope, on a server by the hooks for each request and in the browser by the root layout load with {@link setProjectLocales}, else every locale of the pool, {@link locales}.
+ * The locales the current project offers (see `./scope.ts`): the list applied to the i18n scope, on a server by the hooks for each request and in the browser from the attributes on `<html>` at start-up, then by each root layout load with {@link setProjectLocales}, else every locale of the pool, {@link locales}.
  * Read it through this function every time rather than keeping a copy.
  * @returns The offered locale codes, never empty.
  */
 export function getProjectLocales(): ReadonlyArray<ParaglideLocale> {
-  const scoped = currentI18nScope()?.locales?.filter(isOfferedLocale);
+  const scoped = currentI18nScope()?.locales?.filter(isPoolLocale);
   return scoped?.length ? scoped : locales;
 }
 
@@ -93,7 +93,7 @@ export function isProjectLocale(value: unknown): value is ParaglideLocale {
  * @returns Whether the list holds a locale of the pool.
  */
 export function setProjectLocales(list: ReadonlyArray<string> | null | undefined): boolean {
-  const offered = list?.filter(isOfferedLocale) ?? [];
+  const offered = list?.filter(isPoolLocale) ?? [];
   const scope = currentI18nScope();
   if (scope) scope.locales = offered.length ? offered : undefined;
   return offered.length > 0;

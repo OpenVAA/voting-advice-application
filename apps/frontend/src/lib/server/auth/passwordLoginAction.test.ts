@@ -7,7 +7,7 @@
  *
  * 1. **One call of the helper, and nothing asked of the request before it** — with the address and the password as posted, the configured grant shapes and log label, this request's own auth surface, and the claim and the read of the project's grants on one writer built for this request.
  * 2. **One answer for every refusal** — a failure whose status is the helper's and whose data holds that status and nothing else.
- * 3. **The redirect** — to the configured home in the request's locale, or to a `redirectTo` the validator accepts, both in the project's routing; a refused one falls back to the home.
+ * 3. **The redirect** — to the configured home in the request's locale, or to a `redirectTo` the validator accepts, both in the project's routing; a refused one falls back to the home. On a request with no project both name the locale, the default included.
  * 4. **The logout count** — withdrawn with the request's event once the helper has admitted the session, before the redirect, and kept on each of the helper's refusals.
  */
 
@@ -317,6 +317,19 @@ describe.each([
       const redirect = await redirectOf(makeEvent({ locale: 'en', fields: { redirectTo: 'contestant/questions' } }));
       expect(redirect.location).toBe('/contestant/questions');
     });
+
+    it.each(['en', 'fi'])(
+      'on a request with no project, names the locale %s in the path of the home and of a redirectTo, whose query it keeps',
+      async (locale) => {
+        const home = await redirectOf(makeEvent({ locale, projectless: true }));
+        expect(home.location).toBe(`/${locale}${buildRoute({ route: options.home, locale: 'en' })}`);
+
+        const redirectTo =
+          'admin/00000000-0000-0000-0000-000000000001/support?ticket=00000000-0000-0000-0000-000000000002';
+        const deep = await redirectOf(makeEvent({ locale, projectless: true, fields: { redirectTo } }));
+        expect(deep.location).toBe(`/${locale}/${redirectTo}`);
+      }
+    );
 
     it.each(['//evil.example/contestant', 'https://evil.example', '/contestant', '../admin', 'contestant\\help'])(
       'falls back to the home for the refused redirectTo %s',

@@ -1,7 +1,7 @@
 /**
  * Paraglide's own URL functions answer against the compile-time base locale, so no application module may import them: every same-origin href is built by `#lib/i18n/routing.ts`, which routes by the project's default and offered locales.
  *
- * The guard scans every `.ts` and `.svelte` file under `src/`, except the generated `src/lib/paraglide/` and the test files, for an import from a module path ending in `paraglide/runtime.js`. It fails when such an import names `localizeHref`, `localizeUrl`, `extractLocaleFromUrl` or `deLocalizeHref`, or names `deLocalizeUrl` outside the router's `src/hooks.ts` and the login target validator `src/lib/routes/loginRedirectTarget.ts`, which strip a prefix without adding one. A namespace import is held to the same rule through the members it reads.
+ * The guard scans every `.ts` and `.svelte` file under `src/`, except the generated `src/lib/paraglide/` and the test files, for an import or a re-export from a module path ending in `paraglide/runtime.js`. It fails when one names `localizeHref`, `localizeUrl`, `extractLocaleFromUrl` or `deLocalizeHref`, or names `deLocalizeUrl` outside the router's `src/hooks.ts` and the login target validator `src/lib/routes/loginRedirectTarget.ts`, which strip a prefix without adding one. A namespace import is held to the same rule through the members it reads, and a re-export of the whole module counts as naming every one of them.
  *
  * @vitest-environment node
  */
@@ -23,8 +23,8 @@ const RESTRICTED = { name: 'deLocalizeUrl', allowedIn: ['hooks.ts', 'lib/routes/
 /** A floor on the scanned file count: a handful means the walk broke rather than that the tree shrank. */
 const MINIMUM_PLAUSIBLE_FILE_COUNT = 300;
 
-/** An import from the runtime: its clause and specifier. */
-const RUNTIME_IMPORT = /import\s+(type\s+)?([^;]*?)\s+from\s+['"]([^'"]*paraglide\/runtime\.js)['"]/g;
+/** An import or a re-export from the runtime: its keyword, clause and specifier. */
+const RUNTIME_IMPORT = /(import|export)\s+(type\s+)?([^;]*?)\s+from\s+['"]([^'"]*paraglide\/runtime\.js)['"]/g;
 
 /** One violation, as reported. */
 interface Violation {
@@ -52,13 +52,17 @@ function sourceFiles(dir: string): Array<string> {
 }
 
 /**
- * The runtime functions a source text imports, by name; for a namespace import, the members it reads.
+ * The runtime functions a source text imports or re-exports, by name; for a namespace import, the members it reads, and for a re-export of the whole module, every guarded function.
  * @param text - The source text.
- * @returns The imported names.
+ * @returns The names.
  */
 function importedRuntimeNames(text: string): Array<string> {
   const names: Array<string> = [];
-  for (const [, , clause] of text.matchAll(RUNTIME_IMPORT)) {
+  for (const [, keyword, , clause] of text.matchAll(RUNTIME_IMPORT)) {
+    if (keyword === 'export' && clause.startsWith('*')) {
+      names.push(...FORBIDDEN, RESTRICTED.name);
+      continue;
+    }
     const namespace = clause.match(/\*\s+as\s+(\w+)/);
     if (namespace) {
       for (const [, member] of text.matchAll(new RegExp(`\\b${namespace[1]}\\.(\\w+)`, 'g'))) names.push(member);
@@ -99,7 +103,10 @@ describe("the guard against Paraglide's compile-time URL functions", () => {
     const violations = files.flatMap((path) =>
       violationsOf(relative(SRC_ROOT, path).split(sep).join('/'), readFileSync(path, 'utf8'))
     );
-    expect(violations.map(({ file, symbol }) => `${file} imports ${symbol} from the Paraglide runtime`)).toEqual([]);
+    expect(
+      violations.map(({ file, symbol }) => `${file} imports ${symbol} from the Paraglide runtime`),
+      "build same-origin hrefs with `localizeHref` from `#lib/i18n/routing.ts`; Paraglide's URL functions ignore the project's default and offered locales"
+    ).toEqual([]);
   });
 
   it('sees the allowed deLocalizeUrl imports, so the scan reads the files it allows', () => {
@@ -115,10 +122,21 @@ describe("the guard against Paraglide's compile-time URL functions", () => {
     ["import {\n  extractLocaleFromUrl\n} from '$lib/paraglide/runtime.js';", 'extractLocaleFromUrl'],
     ["import type { deLocalizeHref } from '#lib/paraglide/runtime.js';", 'deLocalizeHref'],
     ["import * as rt from '#lib/paraglide/runtime.js';\nrt.localizeHref('/');", 'localizeHref'],
-    ["import { deLocalizeUrl } from '#lib/paraglide/runtime.js';", 'deLocalizeUrl']
+    ["import { deLocalizeUrl } from '#lib/paraglide/runtime.js';", 'deLocalizeUrl'],
+    ["export { localizeHref } from '#lib/paraglide/runtime.js';", 'localizeHref']
   ])('reports %j as importing %s', (text, symbol) => {
     expect(violationsOf('lib/somewhere.ts', text)).toEqual([{ file: 'lib/somewhere.ts', symbol }]);
   });
+
+  it.each(["export * from '#lib/paraglide/runtime.js';", "export * as rt from '#lib/paraglide/runtime.js';"])(
+    'reports %j as naming every guarded function',
+    (text) => {
+      expect(violationsOf('lib/somewhere.ts', text).map(({ symbol }) => symbol)).toEqual([
+        ...FORBIDDEN,
+        RESTRICTED.name
+      ]);
+    }
+  );
 
   it('allows deLocalizeUrl in the router and the login target validator, and the other runtime functions anywhere', () => {
     expect(violationsOf('hooks.ts', "import { deLocalizeUrl } from '#lib/paraglide/runtime.js';")).toEqual([]);

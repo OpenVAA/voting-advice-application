@@ -1,6 +1,6 @@
 import { staticSettings } from '@openvaa/app-shared';
 import { describe, expect, it } from 'vitest';
-import { isOfferedLocale } from './init';
+import { isPoolLocale } from './init';
 import { effectiveProjectLocales } from './projectLocales';
 import type { StoredProjectLocales } from './projectLocales';
 
@@ -59,7 +59,7 @@ describe('effectiveProjectLocales', () => {
 
   it('a subset the writers accept is served as stored, and an entry they refuse is dropped', () => {
     const pool = staticSettings.supportedLocales.map(({ code }) => code);
-    expect(pool.every(isOfferedLocale)).toBe(true);
+    expect(pool.every(isPoolLocale)).toBe(true);
     expect(pool.length).toBeGreaterThanOrEqual(2);
     const subset = [pool[1], pool[0]];
     expect(effectiveProjectLocales({ defaultLocale: pool[1], locales: subset }, pool, pool[0])).toEqual({
@@ -67,7 +67,7 @@ describe('effectiveProjectLocales', () => {
       dropped: [],
       emptied: false
     });
-    expect(isOfferedLocale('xx')).toBe(false);
+    expect(isPoolLocale('xx')).toBe(false);
     expect(effectiveProjectLocales({ defaultLocale: pool[1], locales: [...subset, 'xx'] }, pool, pool[0])).toEqual({
       value: { defaultLocale: pool[1], locales: [pool[0], pool[1]] },
       dropped: ['xx'],

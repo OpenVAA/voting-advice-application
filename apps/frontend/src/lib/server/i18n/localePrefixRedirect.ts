@@ -10,7 +10,6 @@ import type { Handle } from '@sveltejs/kit/hooks';
  */
 export function localePrefixRedirectHandle({ event, resolve }: Parameters<Handle>[0]): ReturnType<Handle> {
   if (!event.locals.localesKnown) return resolve(event);
-  // The app is served at the root: `kit.config.js` sets no base path.
   const target = localePrefixRedirectTarget(event.url, event.request.method, {
     defaultLocale: event.locals.defaultLocale,
     locales: event.locals.locales

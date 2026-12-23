@@ -16,7 +16,7 @@ import {
   hasDefaultLocaleName,
   isPlaceholderAddress
 } from '#lib/contestant/utils/identityProviderAccount.ts';
-import { isOfferedLocale } from '#lib/i18n/index.ts';
+import { isPoolLocale } from '#lib/i18n/index.ts';
 import { ROUTE } from '#lib/routes/index.ts';
 import { ensureColors } from '#lib/utils/color/ensureColors.ts';
 import { toHexColor } from '#lib/utils/color/toHexColor.ts';
@@ -270,7 +270,7 @@ export class SupabaseDataWriter extends supabaseAdapterMixin(UniversalDataWriter
 
   protected async _updateUserSettings({ settings }: WithUserSettings): DWReturnType<UserSettings> {
     const requested = settings?.preferredLocale;
-    const preferredLocale = isOfferedLocale(requested) ? requested : undefined;
+    const preferredLocale = isPoolLocale(requested) ? requested : undefined;
     if (!preferredLocale) throw new Error('updateUserSettings: the preferred locale is not a supported locale');
     const { error } = await this.supabase.auth.updateUser({ data: { [PREFERRED_LOCALE_KEY]: preferredLocale } });
     if (error) throw new Error(`updateUserSettings: ${error.message}`);
@@ -412,7 +412,7 @@ export class SupabaseDataWriter extends supabaseAdapterMixin(UniversalDataWriter
 
     // The verified user's metadata is the auth service's current row, not the token's copy.
     const stored: unknown = user.user_metadata?.[PREFERRED_LOCALE_KEY];
-    const preferredLocale = isOfferedLocale(stored) ? stored : undefined;
+    const preferredLocale = isPoolLocale(stored) ? stored : undefined;
 
     // At most one row comes back: row-level security returns only the caller's own rows, the scoped helper adds this adapter's project, and the user and project pair is the table's primary key.
     const { data: acceptance, error: acceptanceError } = await this.scopedFrom('terms_of_use_acceptances')

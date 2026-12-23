@@ -1,10 +1,11 @@
 import { log } from '@openvaa/app-shared';
 import { redirect } from '@sveltejs/kit';
-import { createDataWriter } from '#lib/api/dataWriter.ts';
 import { isContestantOnly } from '#lib/auth/homeApp.ts';
 import { claimAndRefresh } from '#lib/auth/sessionAdmission.ts';
 import { COOKIE } from '#lib/cookies/index.ts';
+import { prefixedHref } from '#lib/i18n/routing.ts';
 import { buildRoute } from '#lib/routes/index.ts';
+import { invitationClaimOf } from '#lib/server/auth/invitationClaim.ts';
 import { withdrawLogoutDeadline } from '#lib/server/auth/logoutDeadline.ts';
 import type { AuthError, EmailOtpType } from '@supabase/supabase-js';
 import type { Cookies, RequestEvent } from '@sveltejs/kit';
@@ -112,7 +113,7 @@ const REGISTERED_COOKIE_VALUE = '1';
  *
  * Uses `locals.supabase`, the per-request server client the request hook attaches, so session cookies are set automatically by the Supabase SSR package. A client constructed here instead would verify the token and then drop the session, because only the hook's client carries the `setAll` callback that writes the httpOnly cookies back onto the response. The claim runs on that same client, as the user the token signed in.
  *
- * Locale. Every target below is emitted through the route builder carrying the locale Paraglide resolved for the request, so a recipient who opened a mail link in a non-base locale is returned to that locale's pages.
+ * Locale. Every target below is emitted through the route builder carrying the locale Paraglide resolved for the request, so a recipient who opened a mail link in a non-base locale is returned to that locale's pages. On a request with no project, a verified sign-in link's home names the locale even when it is the deployment's default, because the project the home leads into may have another default.
  *
  * Every redirect names its target by route key and lets the builder assemble the URL, so a route that moves stays reachable from here without a second edit. Search-side values are passed RAW: the builder percent-encodes them, and a value encoded first would arrive encoded twice.
  *
@@ -160,16 +161,12 @@ export async function verifyMailedLink({
     if (!error) {
       if (otpType === 'magiclink' || otpType === 'email_change')
         cookies.set(COOKIE.registered, REGISTERED_COOKIE_VALUE, REGISTERED_COOKIE_OPTIONS);
-      // A request with no project (the central host before a project is named) claims the user's invitations to administer a project, in every project, and reads no project's grants.
-      const dataWriter = locals.projectId === undefined ? undefined : createDataWriter({ fetch, locals });
+      const { writer, claimInvitations } = invitationClaimOf({ fetch, locals, client: locals.supabase });
+      const projectless = locals.projectId === undefined;
+      // A request with no project (the central host before a project is named) reads no project's grants.
+      const dataWriter = projectless ? undefined : writer();
       const claim = await claimAndRefresh({
-        context: {
-          auth: locals.supabase.auth,
-          claimInvitations: () =>
-            dataWriter
-              ? dataWriter.claimInvitations()
-              : createDataWriter({ fetch, client: locals.supabase, projectId: null }).claimAdminInvitations()
-        },
+        context: { auth: locals.supabase.auth, claimInvitations },
         logLabel: 'Mailed link'
       });
       switch (otpType) {
@@ -178,7 +175,7 @@ export async function verifyMailedLink({
             303,
             buildRoute({ route: (await landingForGrants(landing, dataWriter)).resetPassword, locale })
           );
-        case 'magiclink':
+        case 'magiclink': {
           if (!claim) {
             await locals.supabase.auth
               .signOut({ scope: 'local' })
@@ -187,7 +184,9 @@ export async function verifyMailedLink({
               );
             throw redirect(303, buildRoute({ route: landing.login, locale, errorMessage: 'authError' }));
           }
-          throw redirect(303, buildRoute({ route: (await landingForGrants(landing, dataWriter)).home, locale }));
+          const home = buildRoute({ route: (await landingForGrants(landing, dataWriter)).home, locale });
+          throw redirect(303, projectless ? prefixedHref(home, locale) : home);
+        }
         default:
           throw redirect(303, buildRoute({ route: 'ContestantAppHome', locale }));
       }

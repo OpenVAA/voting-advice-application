@@ -3,10 +3,10 @@
  *
  * Paraglide's compiled base locale is a module constant its URL functions hard-code, so it cannot be a project's default. The strategy answers instead from the project's routing: the path's prefix when the project offers that locale, else the project's default (see phase 268).
  *
- * The browser reads the routing from the attributes the server writes on `<html>`, because the tab renders, and Paraglide's first `getLocale()` runs its one-time `setLocale` with its answer, before a root layout load would run; Paraglide resolves the strategies again on every later call.
+ * The browser reads the routing from the attributes the server writes on `<html>`, because the app calls `getLocale()` before a root layout load could provide the routing.
  */
 
-import { isOfferedLocale, setDefaultLocale, setProjectLocales } from './init';
+import { isPoolLocale, setDefaultLocale, setProjectLocales } from './init';
 import { currentLocaleRouting, localeOfPath } from './routing';
 import type { LocaleRouting } from './routing';
 
@@ -40,8 +40,8 @@ export function projectLocaleOfUrl(url: string | URL): string {
  */
 export function readHtmlLocaleRouting(root: AttributeSource): LocaleRouting | undefined {
   const defaultLocale = root.getAttribute(HTML_DEFAULT_LOCALE_ATTRIBUTE);
-  const locales = (root.getAttribute(HTML_LOCALES_ATTRIBUTE) ?? '').split(',').filter(isOfferedLocale);
-  if (!isOfferedLocale(defaultLocale) || !locales.includes(defaultLocale)) return undefined;
+  const locales = (root.getAttribute(HTML_LOCALES_ATTRIBUTE) ?? '').split(',').filter(isPoolLocale);
+  if (!isPoolLocale(defaultLocale) || !locales.includes(defaultLocale)) return undefined;
   return { defaultLocale, locales };
 }
 

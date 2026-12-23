@@ -5,7 +5,6 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import { locales as compiledLocales } from '#lib/paraglide/runtime.js';
 import { runInI18nScope } from '#lib/server/i18n/requestScope.ts';
 import { locales as pool, setDefaultLocale, setProjectLocales } from './init';
 import {
@@ -13,7 +12,8 @@ import {
   localeOfPath,
   localePrefixOf,
   localePrefixRedirectTarget,
-  localizeHref
+  localizeHref,
+  prefixedHref
 } from './routing';
 import type { LocaleRouting } from './routing';
 
@@ -24,8 +24,8 @@ const B: LocaleRouting = { defaultLocale: 'sv', locales: ['sv', 'en'] };
 /** An English default offering the pool. */
 const EN: LocaleRouting = { defaultLocale: 'en', locales: pool };
 
-function target(method: string, path: string, routing: LocaleRouting, basePath?: string): string | undefined {
-  return localePrefixRedirectTarget(new URL(path, 'http://localhost'), method, routing, basePath);
+function target(method: string, path: string, routing: LocaleRouting): string | undefined {
+  return localePrefixRedirectTarget(new URL(path, 'http://localhost'), method, routing);
 }
 
 describe('localePrefixOf', () => {
@@ -134,17 +134,6 @@ describe('localePrefixRedirectTarget under an English default offering the pool'
   });
 });
 
-describe('localePrefixRedirectTarget under a base path', () => {
-  it('keeps the base path and drops the locale segment', () => {
-    expect(target('GET', '/vaa/fi/x', F, '/vaa')).toBe('/vaa/x');
-    expect(target('GET', '/vaa/fi', F, '/vaa')).toBe('/vaa/');
-  });
-
-  it('does not redirect a prefix outside the base path', () => {
-    expect(target('GET', '/fi/x', F, '/vaa')).toBeUndefined();
-  });
-});
-
 describe('localizeHref under a Finnish default', () => {
   it.each([
     ['/about', 'en', '/en/about'],
@@ -168,74 +157,46 @@ describe('localizeHref under a Finnish default', () => {
   });
 });
 
-/**
- * Paraglide's own `localizeHref` under the base locale `en`, per href in the order of the compiled locales, except three hrefs that are already prefixed, answered in their canonical form.
- */
-const PARAGLIDE_EQUIVALENCE: Array<[string, Array<string>]> = [
-  ['/', ['/', '/fi/', '/sv/', '/da/', '/et/', '/fr/', '/lb/']],
-  ['/about', ['/about', '/fi/about', '/sv/about', '/da/about', '/et/about', '/fr/about', '/lb/about']],
-  [
-    '/about?q=1',
-    ['/about?q=1', '/fi/about?q=1', '/sv/about?q=1', '/da/about?q=1', '/et/about?q=1', '/fr/about?q=1', '/lb/about?q=1']
-  ],
-  ['/about#h', ['/about#h', '/fi/about#h', '/sv/about#h', '/da/about#h', '/et/about#h', '/fr/about#h', '/lb/about#h']],
-  [
-    '/results/candidate/1',
-    [
-      '/results/candidate/1',
-      '/fi/results/candidate/1',
-      '/sv/results/candidate/1',
-      '/da/results/candidate/1',
-      '/et/results/candidate/1',
-      '/fr/results/candidate/1',
-      '/lb/results/candidate/1'
-    ]
-  ],
-  ['/fi', ['/', '/fi/' /* canonical: Paraglide answers '/fi' */, '/sv/', '/da/', '/et/', '/fr/', '/lb/']],
-  ['/fi/about', ['/about', '/fi/about', '/sv/about', '/da/about', '/et/about', '/fr/about', '/lb/about']],
-  [
-    '/en/about?q=1',
-    [
-      '/about?q=1' /* canonical: Paraglide answers '/en/about?q=1' */,
-      '/fi/about?q=1',
-      '/sv/about?q=1',
-      '/da/about?q=1',
-      '/et/about?q=1',
-      '/fr/about?q=1',
-      '/lb/about?q=1'
-    ]
-  ],
-  [
-    '/sv/results',
-    ['/results', '/fi/results', '/sv/results', '/da/results', '/et/results', '/fr/results', '/lb/results']
-  ],
-  ['/da', ['/', '/fi/', '/sv/', '/da/' /* canonical: Paraglide answers '/da' */, '/et/', '/fr/', '/lb/']],
-  ['/finland', ['/finland', '/fi/finland', '/sv/finland', '/da/finland', '/et/finland', '/fr/finland', '/lb/finland']],
-  [
-    '/contestant/login?next=%2Fx',
-    [
-      '/contestant/login?next=%2Fx',
-      '/fi/contestant/login?next=%2Fx',
-      '/sv/contestant/login?next=%2Fx',
-      '/da/contestant/login?next=%2Fx',
-      '/et/contestant/login?next=%2Fx',
-      '/fr/contestant/login?next=%2Fx',
-      '/lb/contestant/login?next=%2Fx'
-    ]
-  ]
-];
+describe('localizeHref under an English default offering the pool', () => {
+  it.each([
+    ['/', 'en', '/'],
+    ['/', 'fi', '/fi/'],
+    ['/about', 'en', '/about'],
+    ['/about', 'fi', '/fi/about'],
+    ['/about?q=1', 'fi', '/fi/about?q=1'],
+    ['/about#h', 'fi', '/fi/about#h'],
+    ['/fi/about', 'fi', '/fi/about'],
+    ['/fi/about', 'sv', '/sv/about'],
+    ['/fi/about', 'en', '/about'],
+    ['/en/about?q=1', 'en', '/about?q=1'],
+    ['/fi', 'fi', '/fi/'],
+    ['/finland', 'fi', '/fi/finland']
+  ])('%s in %s is %s', (href, locale, expected) => {
+    expect(localizeHref(href, { locale, routing: EN })).toBe(expected);
+  });
+});
 
-describe('localizeHref under an English default offering every compiled locale', () => {
-  const routing: LocaleRouting = { defaultLocale: 'en', locales: compiledLocales };
-  const cases = PARAGLIDE_EQUIVALENCE.flatMap(([href, expected]) =>
-    compiledLocales.map((locale, i) => [href, locale, expected[i]] as const)
-  );
-
-  it('covers twelve hrefs in seven locales', () => {
-    expect(cases).toHaveLength(84);
+describe('prefixedHref', () => {
+  it.each([
+    ['/admin', 'en', '/en/admin'],
+    ['/admin', 'fi', '/fi/admin'],
+    ['/fi/admin', 'en', '/en/admin'],
+    ['/en/admin', 'en', '/en/admin'],
+    ['/', 'en', '/en/'],
+    ['/finland', 'en', '/en/finland'],
+    [
+      '/admin/00000000-0000-0000-0000-000000000001/support?ticket=00000000-0000-0000-0000-000000000002#h',
+      'en',
+      '/en/admin/00000000-0000-0000-0000-000000000001/support?ticket=00000000-0000-0000-0000-000000000002#h'
+    ]
+  ])('%s in %s is %s, the default locale named too', (href, locale, expected) => {
+    expect(prefixedHref(href, locale)).toBe(expected);
   });
 
-  it.each(cases)('%s in %s is %s', (href, locale, expected) => {
-    expect(localizeHref(href, { locale, routing })).toBe(expected);
+  it('is served as named by a project that offers the locale, and redirected to the unprefixed path by one that has it as its default or does not offer it', () => {
+    const href = prefixedHref('/admin', 'en');
+    expect(target('GET', href, F)).toBeUndefined();
+    expect(target('GET', href, EN)).toBe('/admin');
+    expect(target('GET', href, { defaultLocale: 'fi', locales: ['fi', 'sv'] })).toBe('/admin');
   });
 });

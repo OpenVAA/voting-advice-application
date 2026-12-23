@@ -1,11 +1,12 @@
 import { fail, redirect } from '@sveltejs/kit';
-import { createDataWriter } from '#lib/api/dataWriter.ts';
 import { parseGrantClaims, passwordLogin, readSessionGrants } from '#lib/auth/index.ts';
-import { localizeHref } from '#lib/i18n/routing.ts';
+import { localizeHref, prefixedHref } from '#lib/i18n/routing.ts';
 import { buildRoute, safeRedirectTarget } from '#lib/routes/index.ts';
+import { invitationClaimOf } from '#lib/server/auth/invitationClaim.ts';
 import { withdrawLogoutDeadline } from '#lib/server/auth/logoutDeadline.ts';
 import type { RequestEvent } from '@sveltejs/kit';
 import type { GrantClaim, GrantShape, PasswordLoginContext } from '#lib/auth/index.ts';
+import type { InvitationClaim } from '#lib/server/auth/invitationClaim.ts';
 
 /**
  * Build the `default` form action of an app's password sign-in page: sign a user in with the posted email address and password, and redirect.
@@ -17,6 +18,8 @@ import type { GrantClaim, GrantShape, PasswordLoginContext } from '#lib/auth/ind
  * Every refusal of the helper is answered in one form: a failure with the helper's status, which the failure's data repeats. The page reads the data when it is rendered from a post made before its script had loaded, and shows the same message as for a post its script made.
  *
  * The posted `redirectTo` is supplied by the caller, and it is validated here and nowhere else: the page passes it on unread. A value the validator refuses is treated as absent, and the redirect then leads to the app's home.
+ *
+ * The redirect keeps the language of the sign-in page. On a request with no project its path names the locale even when it is the deployment's default, because the project it leads into may have another default.
  *
  * Tested in `passwordLoginAction.test.ts`.
  *
@@ -40,22 +43,16 @@ export function passwordLoginAction({
     // Caller-controlled: see `loginRedirectTarget.ts`. Rejected values fall back to the app home.
     const redirectTo = safeRedirectTarget(data.get('redirectTo') as string | null);
 
-    let writer: ReturnType<typeof createDataWriter> | undefined;
-    /** The one data writer of this request, built on the first call. */
-    function requestWriter(): ReturnType<typeof createDataWriter> {
-      writer ??= createDataWriter({ fetch, locals });
-      return writer;
-    }
-
+    const claim = invitationClaimOf({ fetch, locals, client: locals.supabase });
     const outcome = await passwordLogin({
       context: {
         auth: locals.supabase.auth,
         getSession: locals.safeGetSession,
         ...(locals.projectId === undefined
-          ? projectlessAdmission(event)
+          ? projectlessAdmission({ locals, claim })
           : {
-              claimInvitations: () => requestWriter().claimInvitations(),
-              getProjectGrants: () => requestWriter().getProjectGrants()
+              claimInvitations: claim.claimInvitations,
+              getProjectGrants: () => claim.writer().getProjectGrants()
             })
       },
       email: data.get('email') as string,
@@ -65,9 +62,9 @@ export function passwordLoginAction({
     });
     if (!outcome.ok) return fail(outcome.status, { status: outcome.status });
     withdrawLogoutDeadline(event);
-    const target = redirectTo && localizedAppPath(redirectTo, locals.currentLocale);
+    const target = redirectTo && localizedAppPath(redirectTo, locals);
     if (target) return redirect(303, target);
-    return redirect(303, buildRoute({ route: home, locale: locals.currentLocale }));
+    return redirect(303, landingHref(buildRoute({ route: home, locale: locals.currentLocale }), locals));
   };
 }
 
@@ -75,39 +72,49 @@ export function passwordLoginAction({
 const ROOTED_PATH = /^\/(?![/\\])/;
 
 /**
- * A validated `redirectTo` as a same-origin path in a locale. It is a relative path with no route name, so it is localized directly rather than built by `buildRoute`.
+ * A path of the app in the request's locale. On a request with no project the locale is always named: the page the path leads to belongs to a project whose default locale may be another one.
+ * @param href - The path.
+ * @param locals - The request's locals.
+ * @returns The path in the request's locale.
+ */
+function landingHref(href: string, { currentLocale: locale, projectId }: App.Locals): string {
+  return projectId === undefined ? prefixedHref(href, locale) : localizeHref(href, { locale });
+}
+
+/**
+ * A validated `redirectTo` as a same-origin path in the request's locale. It is a relative path with no route name, so it is localized directly rather than built by `buildRoute`.
  *
  * `localizeHref` returns an href that is not a path unchanged, so containment is checked here on both the rooted input and the localized output, whatever the validator admits.
  * @param redirectTo - The validated value.
- * @param locale - The locale to localize it in.
+ * @param locals - The request's locals.
  * @returns The path, or `undefined` when it would not stay a same-origin path.
  */
-function localizedAppPath(redirectTo: string, locale: string): string | undefined {
+function localizedAppPath(redirectTo: string, locals: App.Locals): string | undefined {
   const href = `/${redirectTo}`;
   if (!ROOTED_PATH.test(href)) return undefined;
-  const target = localizeHref(href, { locale });
+  const target = landingHref(href, locals);
   return ROOTED_PATH.test(target) ? target : undefined;
 }
 
 /**
  * The claim and the grant read of a sign-in on a request with no project (the central host before a project is named): the user's invitations to administer a project are claimed, in every project, and admission is decided from the verified session's grant claim and the grants the claim answered with, which reads no project data. The claimed grants are counted beside the token's, so a session whose refresh failed is not refused here; the Admin App's own load reads the token, and admits such a user from the next sign-in on.
- * @param event - The request's `locals` and `fetch`.
+ * @param options.locals - The request's locals.
+ * @param options.claim - The request's invitation claim.
  * @returns The two members of the admission context.
  */
 function projectlessAdmission({
   locals,
-  fetch
-}: Pick<RequestEvent, 'locals' | 'fetch'>): Pick<PasswordLoginContext, 'claimInvitations' | 'getProjectGrants'> {
+  claim
+}: {
+  locals: App.Locals;
+  claim: InvitationClaim;
+}): Pick<PasswordLoginContext, 'claimInvitations' | 'getProjectGrants'> {
   let claimed: Array<GrantClaim> = [];
   return {
     claimInvitations: async () => {
-      const claim = await createDataWriter({
-        fetch,
-        client: locals.supabase,
-        projectId: null
-      }).claimAdminInvitations();
-      claimed = parseGrantClaims(claim.claimed);
-      return claim;
+      const result = await claim.claimInvitations();
+      claimed = parseGrantClaims(result.claimed);
+      return result;
     },
     getProjectGrants: async () => {
       const { session } = await locals.safeGetSession();

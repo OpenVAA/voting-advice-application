@@ -87,6 +87,7 @@ type Link = { tokenHash?: string | null; type?: string | null; next?: string | n
  * @param options.heldSession - The session the request's cookies already hold; none unless a test says otherwise.
  * @param options.claim - What the claim resolves to, or the error it rejects with.
  * @param options.refreshError - What the refresh returns as its error.
+ * @param options.locale - The request's locale.
  * @param options.projectGrants - What the read of the grants that reach the project resolves to, or the error it rejects with. No grant unless a test says otherwise.
  * @returns The arguments, the ordered call names, the recorded arguments, the cookies written, and the request and address handed over.
  */
@@ -98,7 +99,8 @@ function requestWith({
   claim = NOTHING_CLAIMED,
   refreshError = null,
   projectGrants = [],
-  projectless = false
+  projectless = false,
+  locale = LOCALE
 }: {
   link: Link;
   verifyError?: { message: string; status?: number; code?: string } | null;
@@ -109,6 +111,7 @@ function requestWith({
   projectGrants?: Array<GrantClaim> | Error;
   /** Whether the request has no project, as on the central host before one is named. */
   projectless?: boolean;
+  locale?: string;
 }) {
   const calls = new Array<string>();
   const verifyArguments = new Array<unknown>();
@@ -149,7 +152,7 @@ function requestWith({
   const locals = {
     supabase: client,
     safeGetSession,
-    currentLocale: LOCALE,
+    currentLocale: locale,
     projectId: projectless ? undefined : 'proj-1'
   };
   const fetch = vi.fn();
@@ -481,6 +484,18 @@ describe('verifyMailedLink', () => {
       [{ fetch: signIn.fetch, client: signIn.client, projectId: null }],
       [{ fetch: recovery.fetch, client: recovery.client, projectId: null }]
     ]);
+  });
+
+  it('names the default locale in the home a sign-in link lands on when the request has no project, and not when it has one', async () => {
+    writerMocks.createDataWriter.mockImplementation(() => ({
+      claimAdminInvitations: async () => NOTHING_CLAIMED,
+      claimInvitations: async () => NOTHING_CLAIMED,
+      getProjectGrants: async () => []
+    }));
+    const link = { tokenHash: 'hash-1', type: 'magiclink', next: '/admin' };
+
+    expect((await redirectOf(requestWith({ link, locale: 'en', projectless: true }).args)).location).toBe('/en/admin');
+    expect((await redirectOf(requestWith({ link, locale: 'en' }).args)).location).toBe('/admin');
   });
 
   it('on a request with no project, a sign-in link whose claim fails signs out and lands on the Admin App login with the auth error', async () => {

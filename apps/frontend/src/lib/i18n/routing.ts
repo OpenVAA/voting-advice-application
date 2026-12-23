@@ -16,7 +16,7 @@ const RELATIVE_BASE = 'http://origin.invalid';
 
 /**
  * The locale prefix of a path: its first segment when that is a compiled locale in any letter case, as the router strips it.
- * @param pathname - The path, without a base path.
+ * @param pathname - The path.
  * @returns The locale code in its canonical casing, or `undefined` when the first segment is no compiled locale.
  */
 export function localePrefixOf(pathname: string): string | undefined {
@@ -25,7 +25,7 @@ export function localePrefixOf(pathname: string): string | undefined {
 
 /**
  * The locale a path is served in: its prefix when the project offers that locale, else the project's default.
- * @param pathname - The path, without a base path.
+ * @param pathname - The path.
  * @param routing - The project's routing.
  * @returns The locale code.
  */
@@ -42,28 +42,18 @@ export function localeOfPath(pathname: string, routing: LocaleRouting): string {
  * @param url - The request's URL.
  * @param method - The request's method.
  * @param routing - The project's routing.
- * @param basePath - The application's base path, empty when it is served at the root.
  * @returns The path and query to redirect to, or `undefined` when the request is not redirected.
  */
-export function localePrefixRedirectTarget(
-  url: URL,
-  method: string,
-  routing: LocaleRouting,
-  basePath = ''
-): string | undefined {
+export function localePrefixRedirectTarget(url: URL, method: string, routing: LocaleRouting): string | undefined {
   if (method !== 'GET' && method !== 'HEAD') return undefined;
-  let path = url.pathname;
-  if (basePath) {
-    if (path !== basePath && !path.startsWith(`${basePath}/`)) return undefined;
-    path = path.slice(basePath.length) || '/';
-  }
-  const prefix = localePrefixOf(path);
+  const { pathname, search } = url;
+  const prefix = localePrefixOf(pathname);
   if (!prefix) return undefined;
   if (prefix !== routing.defaultLocale && routing.locales.includes(prefix)) {
-    if (firstSegment(path) === prefix) return undefined;
-    return `${basePath}/${prefix}${stripPrefix(path, prefix)}${url.search}`;
+    if (firstSegment(pathname) === prefix) return undefined;
+    return `/${prefix}${stripPrefix(pathname, prefix)}${search}`;
   }
-  return `${basePath}${stripPrefix(path, prefix)}${url.search}`;
+  return `${stripPrefix(pathname, prefix)}${search}`;
 }
 
 /**
@@ -89,11 +79,34 @@ export function localizeHref(href: string, options?: { locale?: string; routing?
   if (!isPath && (!/^[a-z][a-z\d+.-]*:/i.test(href) || url.origin !== globalThis.location?.origin)) return href;
   const locale = options?.locale ?? getLocale();
   const routing = options?.routing ?? currentLocaleRouting();
-  const prefix = localePrefixOf(url.pathname);
-  const bare = prefix ? stripPrefix(url.pathname, prefix) : url.pathname;
+  const bare = unprefixedPath(url.pathname);
   const pathname = locale === routing.defaultLocale ? bare : `/${locale}${bare}`;
   const local = `${pathname}${url.search}${url.hash}`;
   return isPath ? local : `${url.origin}${local}`;
+}
+
+/**
+ * A path in a locale that is always named: any compiled-locale prefix is stripped and `/<locale>` is added, the default locale's included. The query and hash are kept.
+ *
+ * It is for a path that a request with no project hands on to a project whose default is not known yet, where an unprefixed path would be read in that project's default. Every other href is built by {@link localizeHref}. A prefix the project does not serve is dropped when the path is requested, by {@link localePrefixRedirectTarget}.
+ *
+ * @param href - A path starting with a single `/`, with any query and hash.
+ * @param locale - The locale to name.
+ * @returns The prefixed path.
+ */
+export function prefixedHref(href: string, locale: string): string {
+  const { pathname, search, hash } = new URL(href, RELATIVE_BASE);
+  return `/${locale}${unprefixedPath(pathname)}${search}${hash}`;
+}
+
+/**
+ * A path without its compiled-locale prefix, if it has one.
+ * @param pathname - The path.
+ * @returns The path without the prefix.
+ */
+function unprefixedPath(pathname: string): string {
+  const prefix = localePrefixOf(pathname);
+  return prefix ? stripPrefix(pathname, prefix) : pathname;
 }
 
 /**
