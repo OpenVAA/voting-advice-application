@@ -57,12 +57,6 @@ export type AdminContext = AppContext &
 
     updateQuestion(opts: Parameters<AdminWriter['updateQuestion']>[0]): ReturnType<AdminWriter['updateQuestion']>;
 
-    getActiveJobs(opts: Parameters<DataWriter['getActiveJobs']>[0]): ReturnType<DataWriter['getActiveJobs']>;
-
-    getPastJobs(opts: Parameters<DataWriter['getPastJobs']>[0]): ReturnType<DataWriter['getPastJobs']>;
-
-    getJobProgress(opts: Parameters<DataWriter['getJobProgress']>[0]): ReturnType<DataWriter['getJobProgress']>;
-
     abortJob(opts: Parameters<DataWriter['abortJob']>[0]): ReturnType<DataWriter['abortJob']>;
 
     abortAllJobs(): ReturnType<DataWriter['abortAllJobs']>;

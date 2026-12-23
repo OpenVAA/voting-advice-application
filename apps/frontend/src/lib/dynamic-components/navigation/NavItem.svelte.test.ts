@@ -5,7 +5,7 @@
  *
  * 1. **A disabled item with a reason** is a button that stays operable: it is announced as unavailable and as collapsed, and it names, as the region it controls, a polite live region that holds nothing. A click shows the reason in that region, a second click hides it. Neither click navigates, calls the caller's handler or closes the menu.
  * 2. **A disabled item without a reason** is not operable: a link has no link target and is announced as unavailable, a button is natively disabled, and neither is a disclosure.
- * 3. **An open item** is a link or a button as its props say, given a reason or not, and renders no region.
+ * 3. **An open item** is a link or a button as its props say, given a reason or not, and renders no region. A click closes the menu before it calls the caller's handler, so that a dialog the handler opens returns focus to the menu button.
  *
  * The assertions are on the DOM rather than on component state: what matters is what the user is shown.
  */
@@ -204,5 +204,12 @@ describe('NavItem — an open item', () => {
     click(target);
     expect(onclick).toHaveBeenCalledTimes(1);
     expect(closeMenu).toHaveBeenCalledTimes(1);
+  });
+
+  it('closes the menu before it calls the caller’s handler', () => {
+    const onclick = vi.fn();
+    const target = render({ text: 'Do it', onclick, 'data-testid': 'the-item' } as NavItemProps);
+    click(target);
+    expect(closeMenu).toHaveBeenCalledBefore(onclick);
   });
 });

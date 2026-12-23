@@ -25,12 +25,12 @@
   import { getOfferedFeaturePages } from '#lib/admin/features.ts';
   import { getAdminContext } from '#lib/contexts/admin/index.ts';
   import { getLayoutContext } from '#lib/contexts/layout/index.ts';
+  import { pageProjectIdOrNull } from '#lib/contexts/utils/pageProject.ts';
   import { NavGroup, Navigation, NavItem } from '#lib/dynamic-components/navigation/index.ts';
   import { t as translateExtension } from '#lib/extension/translate.ts';
   import { ADMIN } from '#lib/routes/index.ts';
   import { page } from '$app/state';
   import { LanguageSelection } from '../languages';
-  import type { ProjectChoice } from '#lib/extension/types.ts';
   import type { AdminNavProps } from './AdminNav.type';
 
   let { onKeyboardFocusOut, ...restProps }: AdminNavProps = $props();
@@ -43,8 +43,8 @@
   const isAuthenticated = $derived(ctx.isAuthenticated);
 
   // The protected load's choices, present only while a project selection is registered, and the request's project from the root load.
-  const projectChoices = $derived(page.data.projectChoices as ReadonlyArray<ProjectChoice> | null | undefined);
-  const currentProjectId = $derived(page.data.projectId as string | null | undefined);
+  const projectChoices = $derived(page.data.projectChoices);
+  const currentProjectId = $derived(pageProjectIdOrNull());
   // The URL names the project on the central host only; with a pinned project the Admin App's URLs carry none.
   const urlNamesProject = $derived(page.params.project !== undefined);
 

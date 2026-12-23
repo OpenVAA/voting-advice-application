@@ -5,6 +5,7 @@ import type { SupabaseDatabase } from '#lib/api/adapters/supabase/supabaseAdapte
 import type { DPReturnType } from '#lib/api/base/dataProvider.type.ts';
 import type { BasicUserData, EntityUserData, UserEntity } from '#lib/api/base/dataWriter.type.ts';
 import type { ActAsState } from '#lib/auth/actAs.ts';
+import type { ProjectChoice } from '#lib/extension/types.ts';
 import type { LocaleRouting } from '#lib/i18n/routing.ts';
 import type { HostClass } from '#lib/server/project/projectResolutionHandle.ts';
 
@@ -59,6 +60,10 @@ declare global {
       arrival?: IdentityProviderArrival;
       /** The entity an admin acts as and the lock on its own users, from the same load when the route names an entity the admin does not edit. */
       actAs?: ActAsState;
+
+      // Admin App
+      /** The projects the Admin App's project selection offers, from the protected load while a selection is registered, or `null` when they could not be read. */
+      projectChoices?: ReadonlyArray<ProjectChoice> | null;
     }
     // eslint-disable-next-line @typescript-eslint/no-empty-object-type
     interface PageState {}

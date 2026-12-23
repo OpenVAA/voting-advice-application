@@ -155,25 +155,13 @@ export class AdminContextProvider implements AdminContext {
   ////////////////////////////////////////////////////////////////////
   // Wrappers for writer methods NB. Authentication is carried by the Supabase session cookie, not by these wrappers. They are arrow fields so they survive detach from the instance.
   // `updateQuestion` builds an admin writer for the single call it makes; the rest build a DataWriter the same way, and neither kind outlives the call it was built for.
-  // The job wrappers address the job endpoints under the page's `project` route param, read at the call, so in `single` mode, where the URL names no project, their URLs carry none.
+  // `abortJob` and `abortAllJobs` address the job endpoints under the page's `project` route param, read at the call, so in `single` mode, where the URL names no project, their URLs carry none.
   ////////////////////////////////////////////////////////////////////
 
   updateQuestion = (
     opts: Parameters<AdminContext['updateQuestion']>[0]
   ): ReturnType<AdminContext['updateQuestion']> => {
     return prepareAdminWriter().updateQuestion(opts);
-  };
-
-  getActiveJobs = (opts: Parameters<DataWriter['getActiveJobs']>[0]): ReturnType<DataWriter['getActiveJobs']> => {
-    return prepareDataWriter().getActiveJobs({ ...opts, project: page.params.project });
-  };
-
-  getPastJobs = (opts: Parameters<DataWriter['getPastJobs']>[0]): ReturnType<DataWriter['getPastJobs']> => {
-    return prepareDataWriter().getPastJobs({ ...opts, project: page.params.project });
-  };
-
-  getJobProgress = (opts: Parameters<DataWriter['getJobProgress']>[0]): ReturnType<DataWriter['getJobProgress']> => {
-    return prepareDataWriter().getJobProgress({ ...opts, project: page.params.project });
   };
 
   abortJob = (opts: Parameters<DataWriter['abortJob']>[0]): ReturnType<DataWriter['abortJob']> => {

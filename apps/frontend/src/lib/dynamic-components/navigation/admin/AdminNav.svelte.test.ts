@@ -1,13 +1,12 @@
 /**
  * `AdminNav`, mounted for real against fake contexts, a fake `page` and a stand-in navigation registry.
  *
- * What this file holds: with no registry the item list is the upstream one, unchanged. The pages of a feature the protected load answers as disabled are left out. A downstream's navigation entries are drawn after upstream's last item and before the language selection, in the signed-in group only, with their label translated by `$extension`'s `t` and their icon and an href to the dispatcher that keeps the current project and drops the current page's rest of path. A registered project selection is drawn at the top of the signed-in group with the protected load's `projectChoices`, the request's project and `hrefFor`, which answers the project's Admin home (`/admin/<id>` on the central host, `/admin` with a pinned project); it is not drawn when the choices are `null` or no component is registered. The component imports the navigation module and never the pages module.
+ * What this file holds: with no registry the item list is the upstream one, unchanged. The pages of a feature the protected load answers as disabled are left out. A downstream's navigation entries are drawn after upstream's last item and before the language selection, in the signed-in group only, with their label translated by `$extension`'s `t` and their icon and an href to the dispatcher that keeps the current project and drops the current page's rest of path. A registered project selection is drawn at the top of the signed-in group with the protected load's `projectChoices`, the request's project and `hrefFor`, which answers the project's Admin home (`/admin/<id>` on the central host, `/admin` with a pinned project); it is not drawn when the choices are `null` or no component is registered. The pages module is mocked to throw, so loading it from the navigation, directly or through a module this file does not mock, fails the file.
  */
 
-import { readFileSync } from 'node:fs';
-import path from 'node:path';
 import { flushSync, mount, unmount } from 'svelte';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { ADMIN_FEATURE_PAGES } from '#lib/admin/features.ts';
 import { buildRoute } from '#lib/routes/index.ts';
 import type { Component } from 'svelte';
 import type { AdminNavEntry, ProjectChoice, ProjectSelectionProps } from '#lib/extension/types.ts';
@@ -72,19 +71,19 @@ vi.mock('virtual:openvaa/admin-extension-nav', () => ({
   }
 }));
 
+vi.mock('virtual:openvaa/admin-extension', () => {
+  throw new Error(
+    'The Admin navigation must not load downstream pages: every Admin page would bundle them. Read `virtual:openvaa/admin-extension-nav` instead.'
+  );
+});
+
 const { default: AdminNav } = await import('./AdminNav.svelte');
 const { default: ProjectSelectionProbe } = await import('./__tests__/ProjectSelectionProbe.svelte');
 
 /** The upstream items of the signed-in group, as `[href, text]`, in their order. */
-const UPSTREAM_ITEMS = [
+const UPSTREAM_ITEMS: Array<[string, string]> = [
   ['/admin', 'adminApp.common.home'],
-  ['/admin/contestants', 'adminApp.contestants.title'],
-  ['/admin/pending-tasks', 'adminApp.pendingTasks.title'],
-  ['/admin/support', 'adminApp.support.title'],
-  ['/admin/questions', 'adminApp.questions.title'],
-  ['/admin/jobs', 'adminApp.jobs.title'],
-  ['/admin/question-info', 'adminApp.questionInfo.title'],
-  ['/admin/argument-condensation', 'adminApp.argumentCondensation.title']
+  ...ADMIN_FEATURE_PAGES.map(({ route, titleKey }): [string, string] => [buildRoute(route), titleKey])
 ];
 
 const ENTRIES: Array<AdminNavEntry> = [
@@ -238,14 +237,5 @@ describe("AdminNav: a downstream's project selection", () => {
     fake.ProjectSelection = null;
     render();
     expect(selection()).toBeNull();
-  });
-});
-
-describe('AdminNav: what it imports', () => {
-  it('imports the navigation module and never the pages module', () => {
-    const source = readFileSync(path.join(import.meta.dirname, 'AdminNav.svelte'), 'utf8');
-    expect(source).toMatch(/from\s+'virtual:openvaa\/admin-extension-nav'/);
-    expect(source).not.toMatch(/'virtual:openvaa\/admin-extension'/);
-    expect(source).not.toMatch(/'virtual:openvaa\/admin-extension-server'/);
   });
 });

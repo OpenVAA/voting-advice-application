@@ -1,5 +1,5 @@
 /**
- * `ImportRow.svelte`, mounted for real against a fake context whose `t` returns its key with its parameters: the row card's title with its fallbacks, the meta line with the kind, external id and table or JSON location and an updated question's category, each error with its warning icon and hidden prefix, each notice with its info icon and hidden prefix, the change table in create or update mode, the answer counts and semantic changes of a row needing confirmation, the compact line of an unchanged row, and no axe violation in any state.
+ * `ImportRow.svelte`, mounted for real against a fake context whose `t` returns its key with its parameters: the row card's title with its fallbacks and the language it is marked with, the meta line with the kind, external id and table or JSON location and an updated question's category, each error with its warning icon and hidden prefix, each notice with its info icon and hidden prefix, the change table in create or update mode, the answer counts and semantic changes of a row needing confirmation, the compact line of an unchanged row, and no axe violation in any state.
  */
 
 import { flushSync, mount, unmount } from 'svelte';
@@ -156,6 +156,28 @@ describe('ImportRow', () => {
       row({ names: {} })
     ].map((value) => render({ row: value }).querySelector('h5')?.textContent?.trim());
     expect(titles).toEqual(['Taxes', 'Skatter', 'Stored taxes', 'q-taxes']);
+  });
+
+  it('marks a name with the language it is in, one the project does not offer included', async () => {
+    const swedish = row({ names: { file: { fi: ' ', sv: ' Skatter ' } } });
+    for (const compact of [false, true]) {
+      const target = render({ row: swedish, compact });
+      const heading = target.querySelector('h5');
+      expect(heading?.textContent).toBe('Skatter');
+      expect(heading?.getAttribute('lang')).toBe('sv');
+      await expectNoAxeViolations(target);
+    }
+  });
+
+  it('marks a name in the UI locale or the default locale with that locale, and a title that is no name with none', () => {
+    const langs = [
+      row({ names: { file: { en: 'Taxes', fi: 'Verot' } } }),
+      row({ names: { file: { en: 'Tax', fi: 'Tax' } } }),
+      row({ names: { file: { en: 'Taxes' } } }),
+      row({ names: {} }),
+      row({ externalId: '', names: {} })
+    ].map((value) => render({ row: value }).querySelector('h5')?.getAttribute('lang'));
+    expect(langs).toEqual(['fi', 'fi', 'en', null, null]);
   });
 
   it('renders notices with their info icon and hidden prefix', async () => {

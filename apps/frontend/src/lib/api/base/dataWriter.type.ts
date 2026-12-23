@@ -14,14 +14,7 @@ import type { AllianceData, CandidateData, Colors, EntityType, Image, Organizati
 import type { AdminFeature } from '#lib/admin/features.ts';
 import type { GrantClaim } from '#lib/auth/roles.ts';
 import type { AddressState } from '#lib/contestant/utils/identityProviderAccount.ts';
-import type {
-  ActiveJobQueryParams,
-  JobInfo,
-  JobMessage,
-  JobStatus,
-  PastJobQueryParams,
-  PastJobStatus
-} from '#lib/server/admin/jobs/jobInfo.type.ts';
+import type { JobInfo, JobMessage, JobStatus, PastJobStatus } from '#lib/server/admin/jobs/jobInfo.type.ts';
 import type { IdentityProviderRegistrationResult } from '#lib/server/contestant/identityProviderRegistration.ts';
 import type { DataApiActionResult } from './actionResult.type';
 
@@ -283,9 +276,6 @@ export interface DataWriter {
   ////////////////////////////////////////////////////////////////////
 
   // Job management methods for the Admin App. A job is started by the feature's form action, not through this interface.
-  getActiveJobs: (opts: GetActiveJobsOptions) => DWReturnType<Array<JobInfo>>;
-  getPastJobs: (opts: GetPastJobsOptions) => DWReturnType<Array<JobInfo>>;
-  getJobProgress: (opts: GetJobProgressOptions) => DWReturnType<JobInfo>;
   abortJob: (opts: AbortJobOptions) => DWReturnType<DataApiActionResult>;
   abortAllJobs: (opts?: AbortAllJobsOptions) => DWReturnType<DataApiActionResult>;
 }
@@ -1005,14 +995,6 @@ export type QuestionLocaleCustomData = {
  */
 export type JobProjectOption = {
   project?: string;
-};
-
-export type GetActiveJobsOptions = ActiveJobQueryParams & JobProjectOption;
-
-export type GetPastJobsOptions = PastJobQueryParams & JobProjectOption;
-
-export type GetJobProgressOptions = JobProjectOption & {
-  jobId: string;
 };
 
 export type AbortJobOptions = JobProjectOption & {
