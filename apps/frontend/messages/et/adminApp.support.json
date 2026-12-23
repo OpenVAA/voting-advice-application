@@ -7,7 +7,7 @@
       "deleteTitle": "Kas kustutada valitud pöördumised?",
       "label": "Valitud pöördumiste toimingud",
       "note": "Lahenduse märkus (valikuline)",
-      "noteHint": "Salvestatakse pöördumistega, mille lahendad või märgid rämpspostiks. Seda näevad ainult administraatorid.",
+      "noteHint": "Salvestatakse pöördumistega, mille lahendad, uuesti avad või märgid rämpspostiks. Seda näevad ainult rakenduse administraatorid ja toimetajad.",
       "reopen": "Ava uuesti",
       "resolve": "Märgi lahendatuks",
       "selected": "Valitud pöördumisi: {count}",
@@ -19,7 +19,7 @@
       "details": "Sõnum ja üksikasjad",
       "notification": "E-posti teavitus",
       "reference": "Viide",
-      "state": "Olek"
+      "status": "Olek"
     },
     "details": {
       "context": "Sõnumiga saadetud andmed",
@@ -46,7 +46,7 @@
     "loadFailed": "Tugipöördumisi ei õnnestunud laadida.",
     "noResults": "Ükski pöördumine ei vasta sellele vaatele.",
     "notify": {
-      "deferred": "Edasi lükatud: selles tunnis on liiga palju pöördumisi",
+      "deferred": "Saatmata: ühe tunni jooksul liiga palju pöördumisi",
       "failed": "Saatmata: e-kiri ebaõnnestus",
       "noRecipient": "Saatmata: keegi pole teavitust soovinud",
       "pending": "Ootab saatmist",
@@ -54,10 +54,10 @@
       "sent": "Saadetud"
     },
     "optIn": {
-      "hint": "Saad iga selle projekti uue pöördumise kohta ühe e-kirja.",
+      "hint": "Saad e-kirja selle projekti uute pöördumiste kohta. Kui ühe tunni jooksul saabub palju pöördumisi, ei saadeta mõne kohta eraldi e-kirja ja hilisem e-kiri ütleb, kui palju neid ootab.",
       "label": "Saada mulle e-kiri uute pöördumiste kohta",
       "off": "Sa ei saa enam e-kirju uute pöördumiste kohta.",
-      "on": "Saad nüüd e-kirja iga uue pöördumise kohta."
+      "on": "Saad nüüd e-kirju uute pöördumiste kohta."
     },
     "pageOutOfRange": "Sellel lehel pole pöördumisi.",
     "pager": {

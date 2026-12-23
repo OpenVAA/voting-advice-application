@@ -24,7 +24,7 @@ export const SUPPORT_COLUMNS: ReadonlyArray<SupportColumn> = [
   { id: 'reference', label: 'adminApp.support.columns.reference' },
   { id: 'category', label: 'adminApp.support.columns.category' },
   { id: 'created', label: 'adminApp.support.columns.created' },
-  { id: 'status', label: 'adminApp.support.columns.state' },
+  { id: 'status', label: 'adminApp.support.columns.status' },
   { id: 'notification', label: 'adminApp.support.columns.notification' },
   { id: 'details', label: 'adminApp.support.columns.details' }
 ];

@@ -7,7 +7,7 @@
       "deleteTitle": "Radera de valda ärendena?",
       "label": "Åtgärder för de valda ärendena",
       "note": "Anteckning om lösningen (valfri)",
-      "noteHint": "Sparas med de ärenden du löser eller markerar som skräppost. Bara administratörer ser den.",
+      "noteHint": "Sparas med de ärenden du löser, öppnar igen eller markerar som skräppost. Bara applikationens administratörer och redaktörer ser den.",
       "reopen": "Öppna igen",
       "resolve": "Markera som löst",
       "selected": "Valda ärenden: {count}",
@@ -19,7 +19,7 @@
       "details": "Meddelande och uppgifter",
       "notification": "Avisering per e-post",
       "reference": "Referens",
-      "state": "Läge"
+      "status": "Läge"
     },
     "details": {
       "context": "Uppgifter som skickades med meddelandet",
@@ -46,7 +46,7 @@
     "loadFailed": "Supportärendena kunde inte läsas in.",
     "noResults": "Inga ärenden motsvarar denna vy.",
     "notify": {
-      "deferred": "Väntar: för många ärenden denna timme",
+      "deferred": "Inte skickat: för många ärenden inom en timme",
       "failed": "Inte skickat: e-posten misslyckades",
       "noRecipient": "Inte skickat: ingen har bett om avisering",
       "pending": "Väntar på att skickas",
@@ -54,10 +54,10 @@
       "sent": "Skickat"
     },
     "optIn": {
-      "hint": "Du får ett e-postmeddelande för varje nytt ärende i detta projekt.",
+      "hint": "Du får e-post om nya ärenden i detta projekt. När många kommer in inom en timme får vissa inget eget e-postmeddelande, och ett senare meddelande anger hur många som väntar.",
       "label": "Skicka mig e-post om nya ärenden",
       "off": "Du får inte längre e-post om nya ärenden.",
-      "on": "Du får nu e-post om varje nytt ärende."
+      "on": "Du får nu e-post om nya ärenden."
     },
     "pageOutOfRange": "Den här sidan har inga ärenden.",
     "pager": {

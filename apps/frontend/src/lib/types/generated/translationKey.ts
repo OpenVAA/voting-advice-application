@@ -1187,7 +1187,7 @@ export type TranslationKey =
   | 'adminApp.support.columns.details'
   | 'adminApp.support.columns.notification'
   | 'adminApp.support.columns.reference'
-  | 'adminApp.support.columns.state'
+  | 'adminApp.support.columns.status'
   | 'adminApp.support.details.context'
   | 'adminApp.support.details.entity'
   | 'adminApp.support.details.message'

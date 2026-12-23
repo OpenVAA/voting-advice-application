@@ -49,7 +49,7 @@
       "denied": "Jeg vil ikke dele mine data",
       "granted": "Ja, jeg accepterer at dele mine data"
     },
-    "supportTickets": "Når du kontakter support, gemmes din besked sammen med den svaradresse, du angiver, og om den er adressen på din konto, de oplysninger, der står i formularen, din browsers identifikation og, hvis du er logget ind, din konto. Applikationens administratorer og redaktører læser den. Dens personoplysninger slettes 180 dage efter, at beskeden er behandlet.",
+    "supportTickets": "Når du kontakter support, gemmes din besked sammen med den svaradresse, du angiver, og om den er adressen på din konto, de oplysninger, der står i formularen, din browsers identifikation og, hvis du er logget ind, din konto. Applikationens administratorer og redaktører læser den. En kopi med din svaradresse kan også blive sendt pr. e-mail til administratorer og til applikationens kontaktadresse. De personoplysninger, der er gemt sammen med beskeden, slettes 180 dage efter, at den er behandlet; kopier sendt pr. e-mail slettes ikke automatisk.",
     "title": "Privatliv",
     "trackingOptOut": {
       "label": "Indsaml ikke brugsdata om min brug af applikationen"

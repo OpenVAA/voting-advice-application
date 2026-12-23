@@ -7,7 +7,7 @@
       "deleteTitle": "Slet de valgte henvendelser?",
       "label": "Handlinger for de valgte henvendelser",
       "note": "Note om løsningen (valgfri)",
-      "noteHint": "Gemmes med de henvendelser, du løser eller markerer som uønskede. Kun administratorer kan se den.",
+      "noteHint": "Gemmes med de henvendelser, du løser, genåbner eller markerer som uønskede. Kun applikationens administratorer og redaktører kan se den.",
       "reopen": "Genåbn",
       "resolve": "Markér som løst",
       "selected": "Valgte henvendelser: {count}",
@@ -17,9 +17,9 @@
       "category": "Kategori",
       "created": "Modtaget",
       "details": "Besked og oplysninger",
-      "notification": "Besked pr. e-mail",
+      "notification": "E-mailnotifikation",
       "reference": "Referencenummer",
-      "state": "Tilstand"
+      "status": "Tilstand"
     },
     "details": {
       "context": "Oplysninger sendt med beskeden",
@@ -46,7 +46,7 @@
     "loadFailed": "Supporthenvendelserne kunne ikke indlæses.",
     "noResults": "Ingen henvendelser passer til denne visning.",
     "notify": {
-      "deferred": "Holdt tilbage: for mange henvendelser i denne time",
+      "deferred": "Ikke sendt: for mange henvendelser inden for en time",
       "failed": "Ikke sendt: e-mailen mislykkedes",
       "noRecipient": "Ikke sendt: ingen har bedt om besked",
       "pending": "Venter på at blive sendt",
@@ -54,10 +54,10 @@
       "sent": "Sendt"
     },
     "optIn": {
-      "hint": "Du får én e-mail for hver ny henvendelse i dette projekt.",
+      "hint": "Du får en e-mail om nye henvendelser i dette projekt. Når der kommer mange inden for en time, får nogle ikke deres egen e-mail, og en senere e-mail oplyser, hvor mange der venter.",
       "label": "Send mig en e-mail om nye henvendelser",
       "off": "Du får ikke længere e-mails om nye henvendelser.",
-      "on": "Du får nu en e-mail om hver ny henvendelse."
+      "on": "Du får nu e-mails om nye henvendelser."
     },
     "pageOutOfRange": "Denne side har ingen henvendelser.",
     "pager": {

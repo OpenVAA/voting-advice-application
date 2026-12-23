@@ -7,7 +7,7 @@
       "deleteTitle": "Supprimer les demandes sélectionnées ?",
       "label": "Actions sur les demandes sélectionnées",
       "note": "Note de résolution (facultative)",
-      "noteHint": "Conservée avec les demandes que vous résolvez ou marquez comme indésirables. Seuls les administrateurs la voient.",
+      "noteHint": "Conservée avec les demandes que vous résolvez, rouvrez ou marquez comme indésirables. Seul·e·s les administrateur·rice·s et rédacteur·rice·s de l’application la voient.",
       "reopen": "Rouvrir",
       "resolve": "Marquer comme résolue",
       "selected": "Demandes sélectionnées : {count}",
@@ -19,7 +19,7 @@
       "details": "Message et détails",
       "notification": "Notification par e-mail",
       "reference": "Référence",
-      "state": "État"
+      "status": "État"
     },
     "details": {
       "context": "Détails envoyés avec le message",
@@ -46,7 +46,7 @@
     "loadFailed": "Les demandes d’assistance n’ont pas pu être chargées.",
     "noResults": "Aucune demande ne correspond à cette vue.",
     "notify": {
-      "deferred": "Retenue : trop de demandes cette heure-ci",
+      "deferred": "Non envoyée : trop de demandes en une heure",
       "failed": "Non envoyée : l’e-mail a échoué",
       "noRecipient": "Non envoyée : personne n’a demandé à être prévenu",
       "pending": "En attente d’envoi",
@@ -54,10 +54,10 @@
       "sent": "Envoyée"
     },
     "optIn": {
-      "hint": "Vous recevez un e-mail pour chaque nouvelle demande de ce projet.",
+      "hint": "Vous recevez un e-mail pour les nouvelles demandes de ce projet. Lorsqu’il en arrive beaucoup en une heure, certaines ne font pas l’objet d’un e-mail distinct, et un e-mail ultérieur indique combien sont en attente.",
       "label": "M’envoyer un e-mail pour les nouvelles demandes",
       "off": "Vous ne recevez plus d’e-mail pour les nouvelles demandes.",
-      "on": "Vous recevez désormais un e-mail pour chaque nouvelle demande."
+      "on": "Vous recevez désormais un e-mail pour les nouvelles demandes."
     },
     "pageOutOfRange": "Cette page ne contient aucune demande.",
     "pager": {

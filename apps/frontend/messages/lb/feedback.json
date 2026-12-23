@@ -11,7 +11,7 @@
       "emailSubject": "Feedback: {appName}",
       "message": "Et deet eis leed, et gouf e Feeler beim Schécken vum Feedback."
     },
-    "popupTitle": "Kënnt Dir {appName} bewäerten?",
+    "popupTitle": "Kënnt Dir d’Applikatioun {appName} bewäerten?",
     "rating": {
       "label": "Allgemeng Bewäertung vun der App",
       "valueLabel": [

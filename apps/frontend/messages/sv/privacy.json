@@ -49,7 +49,7 @@
       "denied": "Jag vill inte dela mina data",
       "granted": "Ja, mina data kan samlas in"
     },
-    "supportTickets": "När du kontaktar supporten sparas ditt meddelande tillsammans med den svarsadress du anger och om den är adressen till ditt konto, de uppgifter som listas i formuläret, din webbläsares identifiering och, om du är inloggad, ditt konto. Applikationens administratörer och redaktörer läser det. Dess personuppgifter raderas 180 dagar efter att meddelandet har behandlats.",
+    "supportTickets": "När du kontaktar supporten sparas ditt meddelande tillsammans med den svarsadress du anger och om den är adressen till ditt konto, de uppgifter som listas i formuläret, din webbläsares identifiering och, om du är inloggad, ditt konto. Applikationens administratörer och redaktörer läser det. En kopia med din svarsadress kan också skickas via e-post till administratörer och till applikationens kontaktadress. De personuppgifter som sparas med meddelandet raderas 180 dagar efter att det har behandlats; kopior som har skickats via e-post raderas inte automatiskt.",
     "title": "Integritet",
     "trackingOptOut": {
       "label": "Samla inte in användningsdata om hur jag använder applikationen"

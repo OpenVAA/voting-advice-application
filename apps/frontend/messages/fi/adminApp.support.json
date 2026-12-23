@@ -2,15 +2,15 @@
   "adminApp.support": {
     "bulk": {
       "delete": "Poista",
-      "deleteBody": "Valitut tiketit poistetaan pysyvästi: {count}. Tätä ei voi perua.",
-      "deleteConfirm": "Poista tiketit",
-      "deleteTitle": "Poistetaanko valitut tiketit?",
-      "label": "Toiminnot valituille tiketeille",
+      "deleteBody": "Valitut pyynnöt poistetaan pysyvästi: {count}. Tätä ei voi perua.",
+      "deleteConfirm": "Poista pyynnöt",
+      "deleteTitle": "Poistetaanko valitut pyynnöt?",
+      "label": "Toiminnot valituille pyynnöille",
       "note": "Ratkaisun muistiinpano (valinnainen)",
-      "noteHint": "Tallennetaan ratkaistuihin tai roskapostiksi merkittyihin tiketteihin. Vain ylläpitäjät näkevät sen.",
+      "noteHint": "Tallennetaan pyyntöihin, jotka ratkaiset, avaat uudelleen tai merkitset roskapostiksi. Vain sovelluksen ylläpitäjät ja toimittajat näkevät sen.",
       "reopen": "Avaa uudelleen",
       "resolve": "Merkitse ratkaistuksi",
-      "selected": "Valittuja tikettejä: {count}",
+      "selected": "Valittuja pyyntöjä: {count}",
       "spam": "Merkitse roskapostiksi"
     },
     "columns": {
@@ -19,7 +19,7 @@
       "details": "Viesti ja tiedot",
       "notification": "Sähköposti-ilmoitus",
       "reference": "Viite",
-      "state": "Tila"
+      "status": "Tila"
     },
     "details": {
       "context": "Viestin mukana lähetetyt tiedot",
@@ -27,7 +27,7 @@
       "message": "Viesti",
       "noReply": "Lähettäjä ei antanut vastausosoitetta.",
       "note": "Ratkaisun muistiinpano",
-      "purged": "Tämän tiketin henkilötiedot on poistettu.",
+      "purged": "Tämän pyynnön henkilötiedot on poistettu.",
       "replyEmail": "Vastausosoite",
       "signedIn": "Lähettäjä oli kirjautunut sisään.",
       "summary": "Viesti ja tiedot: {reference}",
@@ -35,18 +35,18 @@
       "userAgent": "Selain",
       "verified": "vahvistettu"
     },
-    "empty": "Avoimia tukitikettejä ei ole.",
+    "empty": "Avoimia tukipyyntöjä ei ole.",
     "filters": {
       "allCategories": "Kaikki luokat",
-      "apply": "Näytä tiketit",
+      "apply": "Näytä pyynnöt",
       "category": "Luokka",
       "status": "Tila"
     },
     "intro": "Tukilomakkeella lähetetyt viestit, vanhin ensin. Vastaa lähettäjälle sähköpostilla, jos hän antoi osoitteen.",
-    "loadFailed": "Tukitikettejä ei voitu ladata.",
-    "noResults": "Mikään tiketti ei vastaa tätä näkymää.",
+    "loadFailed": "Tukipyyntöjä ei voitu ladata.",
+    "noResults": "Mikään pyyntö ei vastaa tätä näkymää.",
     "notify": {
-      "deferred": "Pidätetty: liikaa tikettejä tällä tunnilla",
+      "deferred": "Ei lähetetty: liikaa pyyntöjä tunnin sisällä",
       "failed": "Ei lähetetty: sähköpostin lähetys epäonnistui",
       "noRecipient": "Ei lähetetty: kukaan ei ole pyytänyt ilmoitusta",
       "pending": "Odottaa lähetystä",
@@ -54,22 +54,22 @@
       "sent": "Lähetetty"
     },
     "optIn": {
-      "hint": "Saat yhden sähköpostin jokaisesta tämän projektin uudesta tiketistä.",
-      "label": "Lähetä minulle sähköposti uusista tiketeistä",
-      "off": "Et enää saa sähköpostia uusista tiketeistä.",
-      "on": "Saat nyt sähköpostin jokaisesta uudesta tiketistä."
+      "hint": "Saat sähköpostin tämän projektin uusista pyynnöistä. Kun pyyntöjä saapuu tunnin sisällä paljon, osasta ei lähetetä omaa sähköpostia, ja myöhempi sähköposti kertoo, kuinka monta odottaa.",
+      "label": "Lähetä minulle sähköposti uusista pyynnöistä",
+      "off": "Et enää saa sähköpostia uusista pyynnöistä.",
+      "on": "Saat nyt sähköpostia uusista pyynnöistä."
     },
-    "pageOutOfRange": "Tällä sivulla ei ole tikettejä.",
+    "pageOutOfRange": "Tällä sivulla ei ole pyyntöjä.",
     "pager": {
       "firstPage": "Siirry ensimmäiselle sivulle"
     },
-    "regionLabel": "Tukitiketit",
+    "regionLabel": "Tukipyynnöt",
     "result": {
       "changed": "Muuttuneet sivun lataamisen jälkeen, jätetty ennalleen: {references}.",
-      "deleted": "Poistettuja tikettejä: {count}.",
-      "done": "Päivitettyjä tikettejä: {count}.",
+      "deleted": "Poistettuja pyyntöjä: {count}.",
+      "done": "Päivitettyjä pyyntöjä: {count}.",
       "failed": "Toiminto ei onnistunut. Yritä uudelleen.",
-      "forbidden": "Sinulla ei ole oikeutta muuttaa tukitikettejä.",
+      "forbidden": "Sinulla ei ole oikeutta muuttaa tukipyyntöjä.",
       "invalid": "Toimintoa ei hyväksytty. Lataa sivu uudelleen ja yritä uudelleen.",
       "notFound": "Ei enää tämän projektin jonossa: {references}."
     },
@@ -77,8 +77,8 @@
       "placeholder": "Viite, viesti tai sähköpostiosoite"
     },
     "select": {
-      "all": "Valitse kaikki tämän sivun tiketit",
-      "row": "Valitse tiketti {reference}"
+      "all": "Valitse kaikki tämän sivun pyynnöt",
+      "row": "Valitse pyyntö {reference}"
     },
     "status": {
       "all": "Kaikki tilat",
@@ -87,6 +87,6 @@
       "spam": "Roskaposti"
     },
     "title": "Tuki",
-    "total": "Tikettejä: {total}"
+    "total": "Pyyntöjä: {total}"
   }
 }

@@ -2,15 +2,15 @@
   "adminApp.support": {
     "bulk": {
       "delete": "Delete",
-      "deleteBody": "The selected tickets are deleted for good: {count}. This cannot be undone.",
-      "deleteConfirm": "Delete tickets",
-      "deleteTitle": "Delete the selected tickets?",
-      "label": "Actions on the selected tickets",
+      "deleteBody": "The selected requests are deleted for good: {count}. This cannot be undone.",
+      "deleteConfirm": "Delete requests",
+      "deleteTitle": "Delete the selected requests?",
+      "label": "Actions on the selected requests",
       "note": "Resolution note (optional)",
-      "noteHint": "Kept with the tickets you resolve or mark as spam. Only administrators see it.",
+      "noteHint": "Kept with the requests you resolve, reopen or mark as spam. Only the administrators and editors of this application see it.",
       "reopen": "Reopen",
       "resolve": "Resolve",
-      "selected": "Tickets selected: {count}",
+      "selected": "Requests selected: {count}",
       "spam": "Mark as spam"
     },
     "columns": {
@@ -19,7 +19,7 @@
       "details": "Message and details",
       "notification": "Email notification",
       "reference": "Reference",
-      "state": "State"
+      "status": "Status"
     },
     "details": {
       "context": "Details sent with the message",
@@ -27,7 +27,7 @@
       "message": "Message",
       "noReply": "The sender left no reply address.",
       "note": "Resolution note",
-      "purged": "The personal details of this ticket have been erased.",
+      "purged": "The personal details of this request have been erased.",
       "replyEmail": "Reply address",
       "signedIn": "Sent by a signed-in user.",
       "summary": "Message and details of {reference}",
@@ -35,18 +35,18 @@
       "userAgent": "Browser",
       "verified": "verified"
     },
-    "empty": "There are no open support tickets.",
+    "empty": "There are no open support requests.",
     "filters": {
       "allCategories": "All categories",
-      "apply": "Show tickets",
+      "apply": "Show requests",
       "category": "Category",
-      "status": "State"
+      "status": "Status"
     },
     "intro": "Messages sent with the support form, oldest first. Reply to a sender by email when they left an address.",
-    "loadFailed": "The support tickets could not be loaded.",
-    "noResults": "No tickets match this view.",
+    "loadFailed": "The support requests could not be loaded.",
+    "noResults": "No requests match this view.",
     "notify": {
-      "deferred": "Held back: too many tickets this hour",
+      "deferred": "Not sent: too many requests within an hour",
       "failed": "Not sent: the email failed",
       "noRecipient": "Not sent: nobody asked to be told",
       "pending": "Waiting to be sent",
@@ -54,22 +54,22 @@
       "sent": "Sent"
     },
     "optIn": {
-      "hint": "You get one email for each new ticket of this project.",
-      "label": "Email me about new tickets",
-      "off": "You no longer get an email about new tickets.",
-      "on": "You now get an email about each new ticket."
+      "hint": "You get an email about new requests of this project. When many arrive within an hour, some get no email of their own, and a later email says how many are waiting.",
+      "label": "Email me about new requests",
+      "off": "You no longer get an email about new requests.",
+      "on": "You now get an email about new requests."
     },
-    "pageOutOfRange": "This page has no tickets.",
+    "pageOutOfRange": "This page has no requests.",
     "pager": {
       "firstPage": "Go to the first page"
     },
-    "regionLabel": "Support tickets",
+    "regionLabel": "Support requests",
     "result": {
       "changed": "Changed since the page was loaded, left as they were: {references}.",
-      "deleted": "Tickets deleted: {count}.",
-      "done": "Tickets updated: {count}.",
+      "deleted": "Requests deleted: {count}.",
+      "done": "Requests updated: {count}.",
       "failed": "The action did not complete. Please try again.",
-      "forbidden": "You may not change support tickets.",
+      "forbidden": "You may not change support requests.",
       "invalid": "The action was not accepted. Reload the page and try again.",
       "notFound": "No longer in this project's queue: {references}."
     },
@@ -77,16 +77,16 @@
       "placeholder": "Reference, message or email address"
     },
     "select": {
-      "all": "Select every ticket on this page",
-      "row": "Select ticket {reference}"
+      "all": "Select every request on this page",
+      "row": "Select request {reference}"
     },
     "status": {
-      "all": "All states",
+      "all": "All statuses",
       "open": "Open",
       "resolved": "Resolved",
       "spam": "Spam"
     },
     "title": "Support",
-    "total": "Tickets: {total}"
+    "total": "Requests: {total}"
   }
 }

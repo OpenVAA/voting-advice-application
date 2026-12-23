@@ -11,7 +11,7 @@
       "emailSubject": "Feedback: {appName}",
       "message": "We’re terribly sorry, there was an error sending your feedback."
     },
-    "popupTitle": "Could you rate {appName}?",
+    "popupTitle": "Could you rate the {appName} app?",
     "rating": {
       "label": "Overall rating for the app",
       "valueLabel": [

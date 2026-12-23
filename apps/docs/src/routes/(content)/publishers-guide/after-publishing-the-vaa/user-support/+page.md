@@ -22,7 +22,7 @@ It never stores the voter's answers or matches, the page's full address or a net
 
 **Who reads it.** The project's administrators and editors, on the Support page; the notice mailed for a new request goes to the recipients described in the settings.
 
-**How long it is kept.** An open request is kept until it is resolved. The message, the reply address, the browser's identification, the details, the resolution note your team wrote and the links to the sender's account and to the candidate or party of a request resolved or marked as spam are erased 180 days after it was resolved; its reference, category, status and times remain, with whether the reply address had been verified. Deleting a request on the Support page removes it at once, and deleting the project removes all of its requests. The apps' privacy pages say the same to voters and candidates.
+**How long it is kept.** An open request is kept until it is resolved. The message, the reply address, the browser's identification, the details, the resolution note your team wrote and the links to the sender's account and to the candidate or party of a request resolved or marked as spam are erased 180 days after it was resolved; its reference, category, status and times remain, with whether the reply address had been verified. Deleting a request on the Support page removes it at once, and deleting the project removes all of its requests. A copy mailed to an administrator or to the contact address, which carries the message and the reply address, is not erased with the request, so whoever received one should delete it themselves. The apps' privacy pages say the same to voters and candidates.
 
 The developer you’re working with should also keep an eye on the application logs and performance.
 
