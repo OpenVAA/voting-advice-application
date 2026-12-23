@@ -21,3 +21,7 @@ A design choice, waiting for the operator's walk through the app on a phone. Opt
 - labels at the two ends only, with each choice's full label for screen readers and on the chosen choice
 - the vertical layout below a width that depends on the number of choices
 - leave it as it is
+
+## Resolution (2026-12-23, phase 229, workstream voter-production)
+
+The operator chose the vertical list. Below 576 px a scale of more than five answers is one (eb898db252).
