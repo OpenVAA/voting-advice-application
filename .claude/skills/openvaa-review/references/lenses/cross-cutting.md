@@ -12,7 +12,7 @@ When the PR adds or changes an authority check, also list an **authority matrix*
 
 ## Evaluate (criterion slugs)
 
-- `xc-project-scope`: every query is scoped to the project. The adapter takes `PUBLIC_PROJECT_ID` with no fallback, and server code uses the project the request names, never an environment default. A new query that reads rows without a project filter, or that a project id could be swapped into, is `critical`. `yarn assert:project-scoped-queries` is the mechanical half; read the new queries for the rest.
+- `xc-project-scope`: every query is scoped to the project. The adapter is built for the request's project with no fallback and never reads `PUBLIC_PROJECT_ID` (`yarn assert:project-id-reads`), and server code uses the project the request names, never an environment default. A new query that reads rows without a project filter, or that a project id could be swapped into, is `critical`. `yarn assert:project-scoped-queries` is the mechanical half; read the new queries for the rest.
 - `xc-authority`: authority comes from the grants model — `user_can` in the database, the grants JWT claim, RLS policies, and for Edge Functions `callerMayOnProject` asked through the caller's own token. Fill the authority matrix and compare its rows:
   - The UI gate, the server route, the RLS policy and the Edge Function must agree. A gate in only one layer is a bypass; two layers that disagree are two sources of truth.
   - An Edge Function refuses before any service-role client exists, and never decides authority by reading the claim in TypeScript.

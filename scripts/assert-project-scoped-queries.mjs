@@ -466,12 +466,14 @@ const PROJECT_SCOPED_RPCS = {
  * whichever file invokes it.
  *
  * `identity-callback` reads no project from its environment and acts in the project its request
- * names. `account-access` serves the project its `PUBLIC_PROJECT_ID` names and refuses a request
- * that names another, so its request carries the project too. Its one request that names no project,
- * an Admin App recovery from a page that names none, is served as the deployment in `host` mode and
- * is chosen inside the same invocation, which carries the project term for every other call.
- * `contestant-admin` likewise serves the project its `PUBLIC_PROJECT_ID` names and refuses a request
- * that names another, so every operation the admin writer invokes carries the project.
+ * names. `account-access`, `send-email` and `contestant-admin` serve a request only for a project
+ * they serve: in `single` mode the one project `PUBLIC_PROJECT_ID` names, in `host` mode every
+ * project with a verified primary host, and for the operations of `contestant-admin` that build no
+ * link also an unarchived project that has none. In `host` mode the project the request names is the
+ * only thing that chooses the project, so every call carries it. The one request that names no
+ * project, an Admin App recovery sent to `account-access` from a page that names none, is served as
+ * the deployment in `host` mode and is chosen inside the same invocation, which carries the project
+ * term for every other call.
  */
 const PROJECT_SCOPED_EDGE_FUNCTIONS = {
   'send-email': 'requires a project term',
