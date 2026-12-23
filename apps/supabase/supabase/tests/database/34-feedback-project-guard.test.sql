@@ -1,6 +1,8 @@
--- 34-feedback-project-guard.test.sql: a feedback row must name its project when inserted
+-- 34-feedback-project-guard.test.sql: a feedback row must name its project, and one that is not archived, when inserted
 --
 -- Both feedback INSERT policies are `WITH CHECK (true)`, so the policies admit a row with no project. The `enforce_feedback_project` trigger refuses such a row for every caller with SQLSTATE 23502, which leaves the foreign key's `ON DELETE SET NULL` as the only way a row can lose its project. That matters because `admin_select_feedback` and `admin_delete_feedback` expose rows with a NULL project to the global-scope admin: without the trigger, any visitor could place a row there.
+--
+-- The same trigger refuses a row for an archived project with SQLSTATE OV105, for anon and for a signed-in caller, while a suspended project still takes feedback.
 --
 -- The service-role caller bypasses row-level security, so its refusal shows that the trigger, not a policy, enforces the rule.
 --
@@ -17,7 +19,7 @@ SET
 DROP TABLE IF EXISTS __tcache__;
 
 SELECT
-  plan (8);
+  plan (12);
 
 SELECT
   create_test_data ();
@@ -98,7 +100,7 @@ SELECT
   );
 
 -- =====================================================================
--- 3. A project-scoped insert succeeds, and deleting the project orphans it
+-- 3. A project-scoped insert succeeds
 -- =====================================================================
 SELECT
   reset_role ();
@@ -146,6 +148,123 @@ SELECT
     'the inserted row names its project'
   );
 
+-- =====================================================================
+-- 4. An archived project takes no feedback; a suspended or reactivated one does
+-- =====================================================================
+SELECT
+  reset_role ();
+
+UPDATE projects
+SET
+  status = 'archived'
+WHERE
+  id = 'e3400000-0000-0000-0000-000000000001';
+
+SELECT
+  set_test_user ('anon');
+
+SELECT
+  set_config(
+    'request.headers',
+    '{"x-forwarded-for":"203.0.113.45"}',
+    true
+  );
+
+SELECT
+  throws_ok (
+    $$INSERT INTO feedback (project_id, rating, description) VALUES ('e3400000-0000-0000-0000-000000000001', 2, 'While archived')$$,
+    'OV105',
+    'The project is archived and takes no feedback',
+    'an anon insert for an archived project is refused with OV105'
+  );
+
+SELECT
+  reset_role ();
+
+UPDATE projects
+SET
+  status = 'archived'
+WHERE
+  id = 'e3400000-0000-0000-0000-000000000001';
+
+SELECT
+  set_test_user (
+    'authenticated',
+    test_user_id ('candidate_a'),
+    test_user_grants ('candidate_a')
+  );
+
+SELECT
+  set_config(
+    'request.headers',
+    '{"x-forwarded-for":"203.0.113.46"}',
+    true
+  );
+
+SELECT
+  throws_ok (
+    $$INSERT INTO feedback (project_id, rating, description) VALUES ('e3400000-0000-0000-0000-000000000001', 2, 'While archived')$$,
+    'OV105',
+    'The project is archived and takes no feedback',
+    'a signed-in insert for an archived project is refused with OV105'
+  );
+
+SELECT
+  reset_role ();
+
+UPDATE projects
+SET
+  status = 'suspended'
+WHERE
+  id = 'e3400000-0000-0000-0000-000000000001';
+
+SELECT
+  set_test_user ('anon');
+
+SELECT
+  set_config(
+    'request.headers',
+    '{"x-forwarded-for":"203.0.113.47"}',
+    true
+  );
+
+SELECT
+  lives_ok (
+    $$INSERT INTO feedback (project_id, rating, description) VALUES ('e3400000-0000-0000-0000-000000000001', 2, 'While suspended')$$,
+    'a suspended project still takes feedback'
+  );
+
+SELECT
+  reset_role ();
+
+UPDATE projects
+SET
+  status = 'active'
+WHERE
+  id = 'e3400000-0000-0000-0000-000000000001';
+
+SELECT
+  set_test_user ('anon');
+
+SELECT
+  set_config(
+    'request.headers',
+    '{"x-forwarded-for":"203.0.113.48"}',
+    true
+  );
+
+SELECT
+  lives_ok (
+    $$INSERT INTO feedback (project_id, rating, description) VALUES ('e3400000-0000-0000-0000-000000000001', 2, 'While active')$$,
+    'a project set back to active takes feedback again'
+  );
+
+SELECT
+  reset_role ();
+
+-- =====================================================================
+-- 5. Deleting the project orphans its feedback
+-- =====================================================================
 DELETE FROM projects
 WHERE
   id = 'e3400000-0000-0000-0000-000000000001';

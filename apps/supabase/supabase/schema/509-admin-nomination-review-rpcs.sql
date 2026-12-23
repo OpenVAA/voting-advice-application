@@ -11,6 +11,7 @@
 -- - private.nomination_provisional_checked() - whether a nomination of the project is a provisional parent, for a holder of `nomination.confirm`
 -- - private.nomination_write_refused() - the refusal of an admin_nomination_actions write that wrote no row: OV007 for a newer row, or 42501
 -- - admin_nomination_actions() - an administrator's resolutions and corrections of nominations and name requests, each action written on its own
+-- - private.pending_tasks_page() - one page of the pending tasks of a set of projects, for admin_pending_tasks and admin_pending_tasks_across
 -- - admin_pending_tasks() - one page of a project's pending tasks: requested parents grouped by name, provisional parents, unconfirmed nominations and name requests
 --
 -- Depends on:
@@ -1269,37 +1270,22 @@ GRANT
 EXECUTE ON FUNCTION public.admin_nomination_actions (uuid, jsonb) TO authenticated;
 
 --------------------------------------------------------------------------------
--- admin_pending_tasks: one page of a project's pending tasks, oldest first
+-- pending_tasks_page: one page of the pending tasks of a set of projects, oldest first
 --
--- Arguments: the project; the kind, null for every kind or one of `requested-party`, `requested-alliance`, `provisional`, `unconfirmed` and `name-change` (any other raises 22023); the election, null for every election; a free-text query; the offset, at least 0; and the page size, clamped to 1..50.
+-- The one query behind admin_pending_tasks, which documents the kinds, the task objects, the search and the election filter, and admin_pending_tasks_across (511-access-rpcs.sql). Arguments: the projects; the kind and the election, null for every one; a free-text query; the offset, at least 0; and the page size, clamped to 1..50.
 --
--- The kinds, over the nominations of the project at their election's current round in an election whose nomination shape admits them (private.nomination_writable):
--- - `requested-party` and `requested-alliance`: the nominations of candidates and of organizations that ask for a parent (public.nomination_requests_parent), one row per election and requested-name key (private.requested_name_key);
--- - `provisional`: a parent nomination a contestant created (private.nomination_is_provisional) that asks for no parent;
--- - `unconfirmed`: an unconfirmed nomination that asks for no parent and is not provisional, an administrator's parent nomination among them;
--- - `name-change`: a pending name request, with the election filter one whose entity is nominated in that election.
+-- Returns `{ "rows", "total" }`: the page, ordered by `sort_at`, kind and id across the projects, each row `{ "project_id", "task" }`, and the number of rows that pass the filters. A requested parent's accept effect is matched against the parties and alliances of the row's own project.
 --
--- Returns `{ "rows", "total", "may_resolve_nominations", "may_resolve_names", "default_locale", "elections" }`: the page, ordered by `sort_at`, kind and id; the number of rows that pass the filters; whether the caller may resolve the nomination rows, holding `nomination.confirm` on the project, and the name-change rows, holding `project.edit_entities` there, as admin_nomination_actions asks them; the project's default locale; and every election of the project, `{ "id", "name" }`. Every row has `kind`, `id` and `sort_at`, plus:
--- - a group: `id` `group:<election id>:<md5 of the key>`, suffixed `:alliance` for an alliance group; `election` `{ id, name }`; `requested_name`, the earliest member's spelling; `name_key`; `parent_required`, whether the election requires the members to have a parent; `accept_effect`, `{ "type": "link", "entity_id", "name" }` when exactly one party of the project (an alliance for an alliance group) holds a name with the key in any locale, `{ "type": "ambiguous" }` when several do and `{ "type": "create" }` when none does; and `members`, oldest first, each `{ nomination_id, version, entity_type, entity_id, contestant_name, constituency: { id, name } }`. `sort_at` is the oldest member's `created_at`.
--- - a provisional parent: `nomination_id`, `version`, `entity_type`, `entity_id`, `name`, `entity_confirmed`, `election`, `constituency`, `children_count`, `parent_required` (whether a child stands where a parent is required) and `created_at`. `entity_confirmed` is the party's or alliance's own confirmation: confirming the nomination does not confirm the party, and voters see it only once both are.
--- - an unconfirmed nomination: `nomination_id`, `version`, `entity_type`, `entity_id`, `contestant_name`, `entity_confirmed`, `election`, `constituency` and `election_symbol`.
--- - a name change: `request_id`, `request_version`, `entity_type`, `entity_id`, `entity_version`, `current`, the entity's names in the shape of the request, and `requested`, the request's names.
--- `contestant_name` is a candidate's first and last name as one string, and another entity's localized name. A `version` is the `updated_at` admin_nomination_actions compares.
---
--- The query matches, case-insensitively and as a literal substring compared with strpos, the requested names and their key, the contestants' names, the parties' names (a provisional parent's own, an unconfirmed nomination's parent's) and a name request's current and requested names. No address and no reason is returned or searched.
---
--- For a caller who holds `project.edit_entities` on p_project_id; NULL, never a raise, for everyone else, asked before the kind is checked. It writes nothing.
---
--- SECURITY DEFINER because the provisional test reads public.grants and a parent's name is returned where the caller's policies might refuse it. EXECUTE is authenticated only.
+-- It asks no authority and checks no kind: each caller does so first and passes only projects its own caller may read. Both callers are definer functions and run it as the owner, so no API role holds EXECUTE.
 --------------------------------------------------------------------------------
-CREATE OR REPLACE FUNCTION public.admin_pending_tasks (
-  p_project_id uuid,
+CREATE OR REPLACE FUNCTION private.pending_tasks_page (
+  p_project_ids uuid[],
   p_kind text,
   p_election_id uuid,
   p_search text,
   p_offset integer,
   p_limit integer
-) RETURNS jsonb LANGUAGE plpgsql STABLE SECURITY DEFINER
+) RETURNS jsonb LANGUAGE plpgsql STABLE
 SET
   search_path = '' AS $$
 DECLARE
@@ -1308,18 +1294,10 @@ DECLARE
   v_search text := NULLIF(lower(btrim(p_search)), '');
   v_result jsonb;
 BEGIN
-  IF p_project_id IS NULL OR NOT COALESCE(public.user_can('project', p_project_id, 'project.edit_entities'), false) THEN
-    RETURN NULL;
-  END IF;
-
-  IF p_kind IS NOT NULL AND p_kind NOT IN ('requested-party', 'requested-alliance', 'provisional', 'unconfirmed', 'name-change') THEN
-    RAISE EXCEPTION 'admin_pending_tasks: unknown kind'
-      USING ERRCODE = '22023';
-  END IF;
-
   WITH noms AS (
     SELECT
       n.id,
+      n.project_id,
       n.entity_type,
       COALESCE(n.candidate_id, n.organization_id, n.faction_id, n.alliance_id) AS entity_id,
       n.election_id,
@@ -1364,13 +1342,14 @@ BEGIN
     LEFT JOIN public.organizations po ON po.id = pn.organization_id
     LEFT JOIN public.factions pf ON pf.id = pn.faction_id
     LEFT JOIN public.alliances pa ON pa.id = pn.alliance_id
-    WHERE n.project_id = p_project_id
+    WHERE n.project_id = ANY (p_project_ids)
       AND (p_election_id IS NULL OR n.election_id = p_election_id)
       AND private.nomination_writable(n, e, n.entity_type)
   ), grp AS (
     SELECT
       CASE WHEN noms.entity_type = 'candidate' THEN 'requested-party' ELSE 'requested-alliance' END AS kind,
       noms.election_id,
+      noms.project_id,
       COALESCE(private.requested_name_key(noms.requested), '') AS name_key,
       min(noms.created_at) AS sort_at,
       (array_agg(noms.election))[1] AS election,
@@ -1389,9 +1368,10 @@ BEGIN
     FROM noms
     WHERE noms.requests
       AND noms.entity_type IN ('candidate', 'organization')
-    GROUP BY 1, 2, 3
+    GROUP BY 1, 2, 3, 4
   ), tasks AS (
     SELECT
+      grp.project_id,
       grp.kind,
       'group:' || grp.election_id || ':' || md5(grp.name_key)
         || CASE WHEN grp.kind = 'requested-alliance' THEN ':alliance' ELSE '' END AS id,
@@ -1418,20 +1398,21 @@ BEGIN
         SELECT o.id, o.name
         FROM public.organizations o
         WHERE grp.kind = 'requested-party'
-          AND o.project_id = p_project_id
+          AND o.project_id = grp.project_id
           AND jsonb_typeof(o.name) = 'object'
           AND EXISTS (SELECT 1 FROM jsonb_each_text(o.name) AS v WHERE private.requested_name_key(v.value) = grp.name_key)
         UNION ALL
         SELECT a.id, a.name
         FROM public.alliances a
         WHERE grp.kind = 'requested-alliance'
-          AND a.project_id = p_project_id
+          AND a.project_id = grp.project_id
           AND jsonb_typeof(a.name) = 'object'
           AND EXISTS (SELECT 1 FROM jsonb_each_text(a.name) AS v WHERE private.requested_name_key(v.value) = grp.name_key)
       ) m
     ) mt
     UNION ALL
     SELECT
+      noms.project_id,
       'provisional',
       noms.id::text,
       noms.created_at,
@@ -1463,6 +1444,7 @@ BEGIN
       AND NOT noms.requests
     UNION ALL
     SELECT
+      noms.project_id,
       'unconfirmed',
       noms.id::text,
       noms.created_at,
@@ -1483,6 +1465,7 @@ BEGIN
       AND NOT noms.provisional
     UNION ALL
     SELECT
+      r.project_id,
       'name-change',
       r.id::text,
       r.created_at,
@@ -1513,7 +1496,7 @@ BEGIN
     FROM public.contestant_requests r
     LEFT JOIN public.candidates c ON c.id = r.candidate_id
     LEFT JOIN public.organizations o ON o.id = r.organization_id
-    WHERE r.project_id = p_project_id
+    WHERE r.project_id = ANY (p_project_ids)
       AND r.kind = 'name'
       AND r.status = 'pending'
       AND (c.id IS NOT NULL OR o.id IS NOT NULL)
@@ -1522,7 +1505,7 @@ BEGIN
         OR EXISTS (
           SELECT 1
           FROM public.nominations n
-          WHERE n.project_id = p_project_id
+          WHERE n.project_id = r.project_id
             AND n.election_id = p_election_id
             AND n.entity_type = r.entity_type
             AND COALESCE(n.candidate_id, n.organization_id) = r.entity_id
@@ -1542,11 +1525,83 @@ BEGIN
   SELECT jsonb_build_object(
     'rows', COALESCE((
       SELECT jsonb_agg(
-        jsonb_build_object('kind', page.kind, 'id', page.id, 'sort_at', page.sort_at) || page.body
+        jsonb_build_object(
+          'project_id', page.project_id,
+          'task', jsonb_build_object('kind', page.kind, 'id', page.id, 'sort_at', page.sort_at) || page.body)
         ORDER BY page.sort_at, page.kind, page.id)
       FROM page
     ), '[]'::jsonb),
-    'total', (SELECT count(*) FROM matched),
+    'total', (SELECT count(*) FROM matched)
+  ) INTO v_result;
+
+  RETURN v_result;
+END;
+$$;
+
+REVOKE
+EXECUTE ON FUNCTION private.pending_tasks_page (uuid[], text, uuid, text, integer, integer)
+FROM
+  PUBLIC,
+  anon,
+  authenticated,
+  service_role;
+
+--------------------------------------------------------------------------------
+-- admin_pending_tasks: one page of a project's pending tasks, oldest first
+--
+-- Arguments: the project; the kind, null for every kind or one of `requested-party`, `requested-alliance`, `provisional`, `unconfirmed` and `name-change` (any other raises 22023); the election, null for every election; a free-text query; the offset, at least 0; and the page size, clamped to 1..50.
+--
+-- The kinds, over the nominations of the project at their election's current round in an election whose nomination shape admits them (private.nomination_writable):
+-- - `requested-party` and `requested-alliance`: the nominations of candidates and of organizations that ask for a parent (public.nomination_requests_parent), one row per election and requested-name key (private.requested_name_key);
+-- - `provisional`: a parent nomination a contestant created (private.nomination_is_provisional) that asks for no parent;
+-- - `unconfirmed`: an unconfirmed nomination that asks for no parent and is not provisional, an administrator's parent nomination among them;
+-- - `name-change`: a pending name request, with the election filter one whose entity is nominated in that election.
+--
+-- Returns `{ "rows", "total", "may_resolve_nominations", "may_resolve_names", "default_locale", "elections" }`: the page, ordered by `sort_at`, kind and id; the number of rows that pass the filters; whether the caller may resolve the nomination rows, holding `nomination.confirm` on the project, and the name-change rows, holding `project.edit_entities` there, as admin_nomination_actions asks them; the project's default locale; and every election of the project, `{ "id", "name" }`. Every row has `kind`, `id` and `sort_at`, plus:
+-- - a group: `id` `group:<election id>:<md5 of the key>`, suffixed `:alliance` for an alliance group; `election` `{ id, name }`; `requested_name`, the earliest member's spelling; `name_key`; `parent_required`, whether the election requires the members to have a parent; `accept_effect`, `{ "type": "link", "entity_id", "name" }` when exactly one party of the project (an alliance for an alliance group) holds a name with the key in any locale, `{ "type": "ambiguous" }` when several do and `{ "type": "create" }` when none does; and `members`, oldest first, each `{ nomination_id, version, entity_type, entity_id, contestant_name, constituency: { id, name } }`. `sort_at` is the oldest member's `created_at`.
+-- - a provisional parent: `nomination_id`, `version`, `entity_type`, `entity_id`, `name`, `entity_confirmed`, `election`, `constituency`, `children_count`, `parent_required` (whether a child stands where a parent is required) and `created_at`. `entity_confirmed` is the party's or alliance's own confirmation: confirming the nomination does not confirm the party, and voters see it only once both are.
+-- - an unconfirmed nomination: `nomination_id`, `version`, `entity_type`, `entity_id`, `contestant_name`, `entity_confirmed`, `election`, `constituency` and `election_symbol`.
+-- - a name change: `request_id`, `request_version`, `entity_type`, `entity_id`, `entity_version`, `current`, the entity's names in the shape of the request, and `requested`, the request's names.
+-- `contestant_name` is a candidate's first and last name as one string, and another entity's localized name. A `version` is the `updated_at` admin_nomination_actions compares.
+--
+-- The query matches, case-insensitively and as a literal substring compared with strpos, the requested names and their key, the contestants' names, the parties' names (a provisional parent's own, an unconfirmed nomination's parent's) and a name request's current and requested names. No address and no reason is returned or searched.
+--
+-- For a caller who holds `project.edit_entities` on p_project_id; NULL, never a raise, for everyone else, asked before the kind is checked. It writes nothing.
+--
+-- The page comes from private.pending_tasks_page.
+--
+-- SECURITY DEFINER because the page's provisional test reads public.grants and a parent's name is returned where the caller's policies might refuse it. EXECUTE is authenticated only.
+--------------------------------------------------------------------------------
+CREATE OR REPLACE FUNCTION public.admin_pending_tasks (
+  p_project_id uuid,
+  p_kind text,
+  p_election_id uuid,
+  p_search text,
+  p_offset integer,
+  p_limit integer
+) RETURNS jsonb LANGUAGE plpgsql STABLE SECURITY DEFINER
+SET
+  search_path = '' AS $$
+DECLARE
+  v_page jsonb;
+BEGIN
+  IF p_project_id IS NULL OR NOT COALESCE(public.user_can('project', p_project_id, 'project.edit_entities'), false) THEN
+    RETURN NULL;
+  END IF;
+
+  IF p_kind IS NOT NULL AND p_kind NOT IN ('requested-party', 'requested-alliance', 'provisional', 'unconfirmed', 'name-change') THEN
+    RAISE EXCEPTION 'admin_pending_tasks: unknown kind'
+      USING ERRCODE = '22023';
+  END IF;
+
+  v_page := private.pending_tasks_page(ARRAY[p_project_id], p_kind, p_election_id, p_search, p_offset, p_limit);
+
+  RETURN jsonb_build_object(
+    'rows', COALESCE((
+      SELECT jsonb_agg(r.value -> 'task' ORDER BY r.position)
+      FROM jsonb_array_elements(v_page -> 'rows') WITH ORDINALITY AS r (value, position)
+    ), '[]'::jsonb),
+    'total', v_page -> 'total',
     'may_resolve_nominations', COALESCE(public.user_can('project', p_project_id, 'nomination.confirm'), false),
     'may_resolve_names', COALESCE(public.user_can('project', p_project_id, 'project.edit_entities'), false),
     'default_locale', public.project_default_locale(p_project_id),
@@ -1555,9 +1610,7 @@ BEGIN
       FROM public.elections el
       WHERE el.project_id = p_project_id
     ), '[]'::jsonb)
-  ) INTO v_result;
-
-  RETURN v_result;
+  );
 END;
 $$;
 

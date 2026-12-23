@@ -21,6 +21,7 @@
 -- - user_can(grant_scope_type, uuid, grant_permission, entity_type) - may the caller do this verb to this object; the one predicate the RLS policies delegate their authority decision to
 -- - user_has_account_grant(uuid) - whether the caller holds any role on an account or on one of its projects
 -- - private.project_contestant_editing(uuid) - how far an entity's own editor may edit the entity in a project: open, nominationsLocked or locked
+-- - effective_contestant_editing(uuid) - the answer of private.project_contestant_editing, readable by anon and authenticated
 -- - private.project_contestant_app_closed(uuid) - whether a project's Contestant App is switched off; executable by no API role
 -- - private.nomination_exists_in_contest(entity_type, uuid, uuid, uuid, integer) - whether an entity is already nominated at a contest
 -- - private.nomination_id_in_contest(entity_type, uuid, uuid, uuid, integer) - the id of an entity's nomination at a contest
@@ -45,7 +46,7 @@
 --
 -- Revoking EXECUTE is not the fix, because a policy expression runs with the querying role's privileges and would fail with `permission denied`. The helpers therefore live in `private`, which is not in PostgREST's exposed schemas (config.toml `[api] schemas`), while the API roles keep USAGE and EXECUTE so policies and SECURITY INVOKER functions, which both run as the caller, can call them. Every call site qualifies the name, so no search_path decides which function runs.
 --
--- What stays in `public`: `user_can` (the Edge Functions call it over RPC) and `user_has_account_grant`, which answer only about the caller's own rows of public.grants; `grant_role_permissions` (the matrix, no row data); `project_open_for_voters` (the frontend calls it); `get_public_app_settings` in 106-app-settings.sql (the frontend calls it, and it returns four fixed settings values and never a row: whether the Contestant app is accessible, how far contestants may edit their entities, the entity types it serves with the registration modes of each, and whether usage events are tracked); and the two storage path helpers (caller-scoped or public by definition). 07-rpc-security.test.sql holds a census of every anon- and authenticated-executable SECURITY DEFINER function in `public`, so a new one has to be added there on purpose.
+-- What stays in `public`: `user_can` (the Edge Functions call it over RPC) and `user_has_account_grant`, which answer only about the caller's own rows of public.grants; `grant_role_permissions` (the matrix, no row data); `project_open_for_voters` (the frontend calls it); `get_public_app_settings` in 106-app-settings.sql (the frontend calls it, and it returns seven fixed settings values and never a row: whether the Contestant app is accessible, how far contestants may edit their entities, the entity types it serves with the registration modes of each, whether usage events are tracked, whether analytics is on, and its consent and visit-id modes); and the two storage path helpers (caller-scoped or public by definition). 07-rpc-security.test.sql holds a census of every anon- and authenticated-executable SECURITY DEFINER function in `public`, so a new one has to be added there on purpose.
 --------------------------------------------------------------------------------
 CREATE SCHEMA IF NOT EXISTS private;
 
@@ -360,13 +361,15 @@ $$;
 --
 -- The project-level term of public visibility, carried by every `TO anon` SELECT policy in 302-rls.sql. public.projects has RLS enabled and no anon policy, so an inline `EXISTS (SELECT 1 FROM public.projects ...)` in an anon policy returns no rows for any caller; SECURITY DEFINER is what lets the policy read the flag.
 --
+-- Denies while the project's lifecycle status is not `active`, whatever `open_for_voters` says: a suspended or archived project is closed to the anonymous reader, and a status change never writes the flag.
+--
 -- Denies when the project does not exist: COALESCE over a primary-key probe returns false, never NULL.
 --------------------------------------------------------------------------------
 CREATE OR REPLACE FUNCTION public.project_open_for_voters (p_project_id uuid) RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER
 SET
   search_path = '' AS $$
   SELECT COALESCE(
-    (SELECT p.open_for_voters FROM public.projects p WHERE p.id = p_project_id),
+    (SELECT p.open_for_voters AND p.status = 'active' FROM public.projects p WHERE p.id = p_project_id),
     false
   );
 $$;
@@ -587,7 +590,7 @@ $$;
 --
 -- Grants union: the first grant satisfying both halves answers true, no grant can subtract, and the order of the rows does not matter.
 --
--- It answers "may this role do this verb to this object", not "is the object in a state that admits the verb". The nominations lock, open_for_voters and the confirmation flags are conjuncts of the policies that call it, not members of the matrix.
+-- It answers "may this role do this verb to this object", not "is the object in a state that admits the verb". The nominations lock, open_for_voters, the lifecycle status and the confirmation flags are conjuncts of the policies that call it, not members of the matrix.
 --
 -- It reads the caller's rows of public.grants, keyed on (SELECT auth.uid()), in every branch, and never the token's `grants` claim. So a grant counts from the moment it is written, and a deleted grant is denied at once: the next statement of a session whose token still carries it is refused, for a read and for a write alike. custom_access_token_hook still writes the claim, for the frontend's app-entry gates. A session with no caller id, such as anon, reads no row and is denied. The table's enum columns and its two CHECK constraints hold every row to the declared vocabularies and shapes, so no row needs to be skipped.
 --
@@ -721,7 +724,7 @@ $$;
 --   'locked'            - it writes nothing of the entity: the entity self-update policies of the four entity tables ask for anything but 'locked', the nomination policies for 'open', `upsert_answers` and `set_entity_nominations` refuse an entity's editor with SQLSTATE OV002, a code no other refusal raises, `storage_path_can` (400-storage.sql) refuses an entity-scope write, reading the same key through private.contestant_editing_in, and private.registration_mode_allowed_in allows no registration.
 -- The project-scope policies do not read it, so a project editor and a project admin still write whatever it says.
 --
--- It answers at two levels. The outer one answers 'locked' when the project row is not found, so a missing project never opens anything; project_open_for_voters denies with false because its sense is the other way round. The inner one answers 'open' when the project has no settings row, when the row does not hold the key and when the key holds anything but one of the three words as a JSON string (private.contestant_editing_in, 106-app-settings.sql), which is the shipped default of the setting: a boolean, a number, a JSON null and an `access` member that is not an object all read as 'open'.
+-- It answers at two levels. The outer one answers 'locked' when the project row is not found or the project's lifecycle status is not `active`, so a missing, suspended or archived project never opens anything, whatever its setting; project_open_for_voters denies with false because its sense is the other way round. The inner one answers 'open' when the project has no settings row, when the row does not hold the key and when the key holds anything but one of the three words as a JSON string (private.contestant_editing_in, 106-app-settings.sql), which is the shipped default of the setting: a boolean, a number, a JSON null and an `access` member that is not an object all read as 'open'.
 --
 -- SECURITY DEFINER because public.projects and public.app_settings both have row-level security enabled, and an inline read would also ask whether the caller can see the project and its settings row.
 --------------------------------------------------------------------------------
@@ -738,17 +741,36 @@ SET
       )
       FROM public.projects p
       WHERE p.id = p_project_id
+        AND p.status = 'active'
     ),
     'locked'
   );
 $$;
 
 --------------------------------------------------------------------------------
+-- effective_contestant_editing: which contestant editing does the database apply in this project?
+--
+-- Answers private.project_contestant_editing, which PostgREST does not expose. The stored `access.contestantEditing` alone does not say it: a project whose lifecycle status is not `active` is locked whatever it stores. The Contestant App reads this answer to show its forms read-only and to offer no registration where the database would refuse the write.
+--
+-- A project that does not exist reads as 'locked', like a suspended one. SECURITY DEFINER as every definer reader of the setting here is, so the answer does not depend on what the caller may read.
+--------------------------------------------------------------------------------
+CREATE OR REPLACE FUNCTION public.effective_contestant_editing (p_project_id uuid) RETURNS text LANGUAGE sql STABLE SECURITY DEFINER
+SET
+  search_path = '' AS $$
+  SELECT private.project_contestant_editing(p_project_id);
+$$;
+
+-- The frontend adapter calls this function over PostgREST with every settings read, as anon and as authenticated, so the grant is declared here rather than inherited from default privileges. 07-rpc-security.test.sql pins both rights.
+GRANT
+EXECUTE ON FUNCTION public.effective_contestant_editing (uuid) TO anon,
+authenticated;
+
+--------------------------------------------------------------------------------
 -- project_contestant_app_closed: is this project's Contestant App switched off?
 --
 -- The switch is the app setting `access.contestantApp`, stored in the project's row of public.app_settings. While it is off, no entity invitation is honoured and no identity-provider registration is made: private.invitation_mode_allowed (506-invitation-rpcs.sql) refuses every entity-scope invitation, and public.identity_provider_entity_types below answers no entity type, so an identity provider registers no one.
 --
--- It reads as project_contestant_editing does, for a key of its own. A missing project reads as closed, so a missing project never opens anything; a project with no settings row, or a row that does not hold the key, reads as open, which is the shipped default of the setting. Only the JSON boolean false closes: the value is compared as jsonb, so the string "false", a number and a JSON null are open.
+-- It reads as project_contestant_editing does, for a key of its own. A missing project and a project whose lifecycle status is not `active` read as closed, so neither ever opens anything; a project with no settings row, or a row that does not hold the key, reads as open, which is the shipped default of the setting. Only the JSON boolean false closes: the value is compared as jsonb, so the string "false", a number and a JSON null are open.
 --
 -- SECURITY DEFINER because public.projects and public.app_settings both have row-level security enabled. Only definer functions call it, as their owner, so no API role holds EXECUTE: the grant on the `private` schema below reaches it, and the REVOKE after that grant takes it away again.
 --------------------------------------------------------------------------------
@@ -765,6 +787,7 @@ SET
       )
       FROM public.projects p
       WHERE p.id = p_project_id
+        AND p.status = 'active'
     ),
     true
   );
@@ -932,10 +955,11 @@ EXECUTE ON ALL FUNCTIONS IN SCHEMA private TO anon,
 authenticated,
 service_role;
 
--- The grant above also reaches `private.feedback_client_ip` (107-feedback.sql) and `private.client_address_bucket` (109-deployment-settings.sql). No policy calls either; only the SECURITY DEFINER trigger `check_feedback_rate_limit` and, for the second, the SECURITY DEFINER function `access_caller_take` do, so the API roles get no EXECUTE on them.
+-- The grant above also reaches `private.feedback_client_ip` (107-feedback.sql), and `private.client_address_bucket` and `private.dns_labels_valid` (109-deployment-settings.sql). No policy calls any of them: the first two are called only by the owner's functions, and the third is the CHECK of a table only the owner writes, so the API roles get no EXECUTE on them.
 REVOKE
 EXECUTE ON FUNCTION private.feedback_client_ip (json, boolean),
-private.client_address_bucket (text)
+private.client_address_bucket (text),
+private.dns_labels_valid (text[])
 FROM
   anon,
   authenticated,
@@ -1023,7 +1047,7 @@ EXECUTE ON FUNCTION private.caller_password_set () TO authenticated;
 --------------------------------------------------------------------------------
 -- account_ids_with_email: the accounts whose address is this address
 --
--- The ids of the rows of auth.users whose address, lower-cased, equals p_email trimmed and lower-cased, under the nil instance id: the form the auth service itself looks addresses up in, so its index on `(instance_id, lower(email))` serves the lookup. No row for a null address; a caller that must not match a blank one passes it as null. Stated once for every lookup of an account by its address: private.caller_pending_email_taken, private.email_holds_grant_in_project, identity_account_find, admin_link_request and admin_address_change_check.
+-- The ids of the rows of auth.users whose address, lower-cased, equals p_email trimmed and lower-cased, under the nil instance id: the form the auth service itself looks addresses up in, so its index on `(instance_id, lower(email))` serves the lookup. No row for a null address; a caller that must not match a blank one passes it as null. Stated once for every lookup of an account by its address: private.caller_pending_email_taken, private.email_holds_grant_in_project, identity_account_find, admin_link_request, admin_address_change_check and admin_recovery_link_request.
 --
 -- SECURITY DEFINER because it reads auth.users. It is called only by definer functions, as their owner, so no role holds EXECUTE. ROWS 1 tells the planner that an address names one account, so a caller's `IN` over it probes by primary key rather than scanning.
 --------------------------------------------------------------------------------

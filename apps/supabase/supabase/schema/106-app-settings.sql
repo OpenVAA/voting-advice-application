@@ -90,13 +90,13 @@ FROM
 --------------------------------------------------------------------------------
 -- get_public_app_settings: what may any visitor know about a project's Contestant app?
 --
--- The entry screens of the Contestant app need four stored values before anyone has signed in: whether the app is accessible, how far contestants may edit their entities, which entity types it serves with the registration modes each allows, and whether usage events are tracked, so that the sign-in screen follows the stored tracking setting rather than the shipped default. A project is normally closed for voters while its contestants register, and a caller who can read no settings row of a closed project (anon, or a signed-in caller holding no grant there) gets those four values from this function. SECURITY DEFINER is what lets it read past the row-level security of public.app_settings.
+-- The entry screens of the Contestant app need seven stored values before anyone has signed in: whether the app is accessible, how far contestants may edit their entities, which entity types it serves with the registration modes each allows, and the project's four analytics settings, so that the sign-in screen follows the stored tracking switch, the stored analytics switch and the stored consent and visit-id modes rather than the shipped defaults. A project is normally closed for voters while its contestants register, and a caller who can read no settings row of a closed project (anon, or a signed-in caller holding no grant there) gets those seven values from this function. The analytics relay reads the same function for every project, open or closed, so the browser and the server apply one answer of the project. SECURITY DEFINER is what lets it read past the row-level security of public.app_settings.
 --
--- Returns one object with exactly four values, placed at their storage paths: `access.contestantApp`, `access.contestantEditing`, `contestantApp.servedEntityTypes` and `analytics.trackEvents`. Null where unset. It never returns the row, and no other member of `settings` is reachable through it.
+-- Returns one object with exactly seven values, placed at their storage paths: `access.contestantApp`, `access.contestantEditing`, `contestantApp.servedEntityTypes`, `analytics.trackEvents`, `analytics.enabled`, `analytics.consentMode` and `analytics.visitIdMode`. Null where unset. It never returns the row, and no other member of `settings`, no other member of `analytics` included, is reachable through it.
 --
--- The caller validates the values: it removes repeats, puts each list in canonical order and refuses a value of another shape. So a value is returned as stored when its shape is one the caller can accept: a boolean or a JSON null for the app's gate and the tracking switch, one of the words private.contestant_editing_in accepts or a JSON null for contestant editing, and for the served entity types a value private.contestant_app_served_entity_types_valid accepts, which it does not beside a `contestantApp` member the schema does not know, so that case is answered "invalid" just as the read of an open project's row drops the member. Any other value is answered as the JSON string "invalid", which the caller refuses as it would refuse the stored value, so nothing stored under it leaves the database. Nothing validates the column on write, so a stored value may hold anything.
+-- The caller validates the values: it removes repeats, puts each list in canonical order and refuses a value of another shape. So a value is returned as stored when its shape is one the caller can accept: a boolean or a JSON null for the app's gate, the tracking switch and the analytics switch; `gated`, `free` or a JSON null for the consent mode; `memory`, `none` or a JSON null for the visit-id mode; one of the words private.contestant_editing_in accepts or a JSON null for contestant editing; and for the served entity types a value private.contestant_app_served_entity_types_valid accepts, which it does not beside a `contestantApp` member the schema does not know, so that case is answered "invalid" just as the read of an open project's row drops the member. Any other value is answered as the JSON string "invalid", which the caller refuses as it would refuse the stored value, so nothing stored under it leaves the database. Nothing validates the column on write, so a stored value may hold anything.
 --
--- It is no existence oracle: a project with no settings row, a project that declares none of the four values and an id that names no project all answer the same all-null object.
+-- It is no existence oracle: a project with no settings row, a project that declares none of the seven values and an id that names no project all answer the same all-null object.
 --------------------------------------------------------------------------------
 CREATE OR REPLACE FUNCTION public.get_public_app_settings (p_project_id uuid) RETURNS jsonb LANGUAGE sql STABLE SECURITY DEFINER
 SET
@@ -108,6 +108,9 @@ SET
         v.settings #> '{access,contestantEditing}' AS contestant_editing,
         private.contestant_editing_in(v.settings) AS contestant_editing_word,
         v.settings #> '{analytics,trackEvents}' AS track_events,
+        v.settings #> '{analytics,enabled}' AS analytics_enabled,
+        v.settings #> '{analytics,consentMode}' AS consent_mode,
+        v.settings #> '{analytics,visitIdMode}' AS visit_id_mode,
         v.settings #> '{contestantApp,servedEntityTypes}' AS served_entity_types,
         private.contestant_app_served_entity_types_valid(v.settings) AS served_entity_types_valid
       FROM (SELECT (SELECT s.settings FROM public.app_settings s WHERE s.project_id = p_project_id) AS settings) v
@@ -118,7 +121,10 @@ SET
       'contestantEditing', CASE WHEN a.contestant_editing IS NULL OR a.contestant_editing = 'null'::jsonb OR a.contestant_editing_word IS NOT NULL THEN a.contestant_editing ELSE '"invalid"'::jsonb END
     ),
     'analytics', jsonb_build_object(
-      'trackEvents', CASE WHEN a.track_events IS NULL OR jsonb_typeof(a.track_events) IN ('boolean', 'null') THEN a.track_events ELSE '"invalid"'::jsonb END
+      'trackEvents', CASE WHEN a.track_events IS NULL OR jsonb_typeof(a.track_events) IN ('boolean', 'null') THEN a.track_events ELSE '"invalid"'::jsonb END,
+      'enabled', CASE WHEN a.analytics_enabled IS NULL OR jsonb_typeof(a.analytics_enabled) IN ('boolean', 'null') THEN a.analytics_enabled ELSE '"invalid"'::jsonb END,
+      'consentMode', CASE WHEN a.consent_mode IS NULL OR a.consent_mode IN ('"gated"'::jsonb, '"free"'::jsonb, 'null'::jsonb) THEN a.consent_mode ELSE '"invalid"'::jsonb END,
+      'visitIdMode', CASE WHEN a.visit_id_mode IS NULL OR a.visit_id_mode IN ('"memory"'::jsonb, '"none"'::jsonb, 'null'::jsonb) THEN a.visit_id_mode ELSE '"invalid"'::jsonb END
     ),
     'contestantApp', jsonb_build_object(
       'servedEntityTypes', CASE WHEN a.served_entity_types_valid THEN a.served_entity_types ELSE '"invalid"'::jsonb END
@@ -130,4 +136,28 @@ $$;
 -- The frontend adapter calls this function over PostgREST, as anon and as authenticated, when the caller can read no settings row of a closed project, so the grant is declared here rather than inherited from default privileges. 38-get-public-app-settings.test.sql asserts both rights.
 GRANT
 EXECUTE ON FUNCTION public.get_public_app_settings (uuid) TO anon,
+authenticated;
+
+--------------------------------------------------------------------------------
+-- get_public_app_branding: what may any visitor know about a project's publisher?
+--
+-- The header of the Contestant App's sign-in and registration pages shows the project's logo before anyone has signed in, also while the project is closed for voters and the caller can read no settings row of it. SECURITY DEFINER is what lets it read past the row-level security of public.app_settings.
+--
+-- Returns one object with exactly two members of `customization`, `publisherName` and `publisherLogo`, each as stored, null where unset. No other member, the posters, the translation overrides and the FAQ included, is reachable through it. Both members are content the project publishes, so neither is checked here: the caller validates them as it validates a readable row's.
+--
+-- It is no existence oracle: a project with no settings row, a project that stores neither member and an id that names no project all answer the same object of two nulls.
+--------------------------------------------------------------------------------
+CREATE OR REPLACE FUNCTION public.get_public_app_branding (p_project_id uuid) RETURNS jsonb LANGUAGE sql STABLE SECURITY DEFINER
+SET
+  search_path = '' AS $$
+  SELECT jsonb_build_object(
+    'publisherName', v.customization -> 'publisherName',
+    'publisherLogo', v.customization -> 'publisherLogo'
+  )
+  FROM (SELECT (SELECT s.customization FROM public.app_settings s WHERE s.project_id = p_project_id) AS customization) v;
+$$;
+
+-- The frontend adapter calls this function over PostgREST, as anon and as authenticated, when the caller can read no settings row, so the grant is declared here rather than inherited from default privileges. 38-get-public-app-settings.test.sql asserts both rights.
+GRANT
+EXECUTE ON FUNCTION public.get_public_app_branding (uuid) TO anon,
 authenticated;

@@ -13,7 +13,8 @@ SET
   search_path = '' AS $$
   SELECT CASE
     WHEN jsonb_typeof(p_base) = 'object' AND jsonb_typeof(p_patch) = 'object' THEN
-      (SELECT jsonb_object_agg(
+      -- The aggregate is NULL when neither object has a key.
+      COALESCE((SELECT jsonb_object_agg(
         COALESCE(k, pk),
         CASE
           WHEN k IS NOT NULL AND pk IS NOT NULL THEN public.jsonb_recursive_merge(p_base -> k, p_patch -> pk)
@@ -25,7 +26,7 @@ SET
         SELECT DISTINCT COALESCE(k, pk) AS key, k, pk
         FROM jsonb_object_keys(p_base) k
         FULL OUTER JOIN jsonb_object_keys(p_patch) pk ON k = pk
-      ) keys)
+      ) keys), '{}'::jsonb)
     ELSE p_patch
   END;
 $$;

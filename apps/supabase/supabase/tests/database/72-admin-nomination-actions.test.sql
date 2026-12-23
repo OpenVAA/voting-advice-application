@@ -855,6 +855,7 @@ SELECT
         public.admin_audit_log
       WHERE
         project_id = test_id ('project_a')
+        AND entity_id IS NOT NULL
     ),
     0,
     'ACTIONS: stale rows write no audit row'

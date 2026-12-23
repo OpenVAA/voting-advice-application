@@ -4,6 +4,7 @@
 -- - create_invitations() - seed a batch of invitations in one project, stating whether each invited entity is confirmed and which nominations it holds, and return each generated code once
 -- - private.access_throttle_take() - count one take against a throttle key
 -- - private.access_throttle_sweep() - delete the ended windows of one key form
+-- - private.access_throttle_take_swept() - count one take against a throttle key and delete the ended windows of its form
 -- - private.email_hash(), private.email_link_slot_key(), private.email_link_slots_take() - the throttle keys of an address, and the two slots a sign-in or recovery mail takes
 -- - private.invitation_mode_allowed() - whether the project allows the registration mode of an open invitation
 -- - private.invitation_is_open() - whether an invitation is unclaimed and unexpired
@@ -13,6 +14,8 @@
 -- - invitation_link_request() - the address a sign-in mail may go to, or null
 -- - invitation_link_release() - give back what a link request took when no mail went out
 -- - recovery_link_request() - which mail a recovery request for an address earns, or null
+-- - admin_recovery_link_request() - which mail an Admin App recovery that names no project earns for an address, or null
+-- - admin_recovery_link_release() - give back the minute slot of such a recovery when no mail went out
 -- - email_confirmation_request() - whether one confirmation mail may go to an address for a signed-in account, under the address's and the account's limits
 -- - email_confirmation_release() - give back the address's slot of a confirmation that mailed nothing
 -- - email_invitation_hold() - which hold an open invitation of a project has on an address: one the project would honour, one it would not, or none
@@ -21,10 +24,13 @@
 -- - private.sync_identity_match_value() - the trigger on auth.users that keeps private.identity_match_values
 -- - identity_account_find() - the account an identity provider's identity resolves to, by its match value or its placeholder address
 -- - identity_entity_find_or_create() - the entity an identity provider's user registered in a project, found or created
--- - access_caller_take() - count one anonymous account-access operation against the limit of the address it came from
--- - claim_invitations() - turn the caller's open invitations into grants
+-- - private.access_caller_take_in() - count one anonymous account-access operation against the limit of the address it came from
+-- - access_caller_take(), access_caller_take_central() - that count for a request in one project, and for one that names no project
+-- - private.claim_open_invitations() - turn the caller's open invitations into grants, in one project or in every project that is not archived
+-- - claim_invitations() - turn the caller's open invitations in one project into grants
+-- - claim_admin_invitations() - turn the caller's open project-scope invitations in every project that is not archived into grants
 --
--- The four `invitation_*` functions, access_caller_take, recovery_link_request, the two `email_confirmation_*` functions, email_invitation_hold and the two `identity_*` functions are the service role's: an Edge Function calls them with values a visitor typed or an identity provider asserted, and no API role can execute them. claim_invitations is the signed-in user's and nobody else's.
+-- The four `invitation_*` functions, access_caller_take, access_caller_take_central, recovery_link_request, admin_recovery_link_request, admin_recovery_link_release, the two `email_confirmation_*` functions, email_invitation_hold and the two `identity_*` functions are the service role's: an Edge Function calls them with values a visitor typed or an identity provider asserted, and no API role can execute them. claim_invitations and claim_admin_invitations are the signed-in user's and nobody else's.
 --
 -- Depends on:
 -- - 102-entities.sql (the four entity tables)
@@ -614,21 +620,26 @@ EXECUTE ON FUNCTION public.create_invitations (uuid, jsonb, boolean) TO authenti
 service_role;
 
 --------------------------------------------------------------------------------
--- access_throttle: the windowed counters of the invitation, recovery and address-confirmation helpers, the account-access caller limit and the feedback rate limit
+-- access_throttle: the windowed counters of the invitation, recovery and address-confirmation helpers, the account-access caller limit, the feedback rate limit and the support ticket limits
 --
--- One row per key, in one of eight forms:
+-- One row per key, in one of thirteen forms:
 -- - `link:<project id>:<sha256 hex of the address>` counts the sign-in and recovery mails to one address in one project, one a minute.
--- - `link-address:<sha256 hex of the address>` counts the sign-in and recovery mails to one address in every project together, twenty a day.
+-- - `link-address:<sha256 hex of the address>` counts the sign-in and recovery mails to one address in every project together, the deployment-scope Admin App recoveries included, twenty a day.
+-- - `link-central:<sha256 hex of the address>` counts the deployment-scope Admin App recovery mails to one address, one a minute, taken by `admin_recovery_link_request`.
 -- - `code-bind:<invitation id>` counts the addresses one open code row is bound to, five a day.
 -- - `code:<project id>:<code hash>` counts claimant look-ups of one used code, which are password attempts.
 -- - `confirm:<user id>` counts one signed-in account's address-confirmation requests, whatever project they name.
 -- - `confirm-address:<sha256 hex of the address>` counts the address-confirmation mails to one address, whatever project their requests name.
 -- - `caller:<project id>:<address, or the /64 of an IPv6 address>` counts the anonymous account-access operations from one caller in one project, `private.deployment_settings.access_caller_max` per ten minutes, taken by `access_caller_take` from the address the Edge Function passes.
+-- - `caller:central:<address, or the /64 of an IPv6 address>` counts the project-less account-access operations from one caller, with the same limit, taken by `access_caller_take_central`.
 -- - `feedback:<address>` counts the feedback inserts from one client address, five per five minutes, taken by `check_feedback_rate_limit` (107-feedback.sql) from the address private.feedback_client_ip derives from the request headers, or `unknown`.
+-- - `support:<project id>:<address>` counts the support tickets filed from one client address in one project, three per ten minutes, taken by `file_support_ticket` (513-support-ticket-rpcs.sql) from the address private.feedback_client_ip derives from the request headers, or `unknown`.
+-- - `support-project:<project id>` counts the support tickets filed in one project, thirty per hour, taken by `file_support_ticket`.
+-- - `support-mail:<project id>` counts the notifications of new support tickets sent for one project, ten per hour, taken by the notification claim in 513-support-ticket-rpcs.sql.
 --
--- Only a `caller:` or a `feedback:` key holds an address in clear, and each only until the next take of its form after its window has ended: each take of `access_caller_take` deletes the `caller:` rows whose window has ended, and each feedback insert the `feedback:` rows whose window has ended. Every other address is hashed by private.email_hash. A `link:` or `link-address:` key is taken only for an address a mail would go to, a `code-bind:` key only for an open code row, which also bounds how many addresses a code holder can make a mail go to, a `code:` key only for a code that names a claimed row, and a `confirm:` key only for an account the service role read from a signed-in caller's own token that registered in the project the request names, whose count also bounds the `confirm-address:` keys that account's requests can take; so a caller cannot fill the table with keys of its own making. A `caller:` key and a `feedback:` key are the two keys derived from a request header. A `caller:` key is taken only from an address Cloudflare names, which a caller cannot choose, and only for a project that exists. A `feedback:` key is taken from that address behind Cloudflare and otherwise from the `x-forwarded-for` hop the gateway appends, which a caller cannot choose either.
+-- Only a `caller:`, a `feedback:` or a `support:` key holds an address in clear, and each only until the next take of its form after its window has ended: each take of `access_caller_take` or `access_caller_take_central` deletes the `caller:` rows whose window has ended, each feedback insert the `feedback:` rows and each ticket filing the `support:` rows whose window has ended. Every other address is hashed by private.email_hash. A `link:`, `link-address:` or `link-central:` key is taken only for an address a mail would go to, a `code-bind:` key only for an open code row, which also bounds how many addresses a code holder can make a mail go to, a `code:` key only for a code that names a claimed row, and a `confirm:` key only for an account the service role read from a signed-in caller's own token that registered in the project the request names, whose count also bounds the `confirm-address:` keys that account's requests can take; so a caller cannot fill the table with keys of its own making. A `caller:`, a `feedback:` and a `support:` key are the three keys derived from a request header. A `caller:` key is taken only from an address Cloudflare names, which a caller cannot choose, and, unless it is a `caller:central:` key, only for a project that exists. A `feedback:` or a `support:` key is taken from that address behind Cloudflare and otherwise from the `x-forwarded-for` hop the gateway appends, which a caller cannot choose either; a `support:` key only for a project that exists and is not archived.
 --
--- Only the SECURITY DEFINER functions of this file and check_feedback_rate_limit read or write it: row-level security is enabled with no policy and every API role's privileges are revoked.
+-- Only the SECURITY DEFINER functions of this file, check_feedback_rate_limit and those of 513-support-ticket-rpcs.sql read or write it: row-level security is enabled with no policy and every API role's privileges are revoked.
 --------------------------------------------------------------------------------
 CREATE TABLE private.access_throttle (
   key text PRIMARY KEY,
@@ -652,7 +663,7 @@ FROM
 --
 -- Returns true when the key, counting this take, is within p_max takes in its current window of p_window. A first take creates the key; a take after the window has ended starts a new window at 1. A refused take is counted and does not move the window. The advisory lock serialises concurrent takes of one key until the transaction ends.
 --
--- The SECURITY DEFINER functions of this file and check_feedback_rate_limit (107-feedback.sql) call it, as their owner, so no API role holds EXECUTE.
+-- The SECURITY DEFINER functions of this file call it as their owner, those that also sweep their key form through access_throttle_take_swept, so no API role holds EXECUTE.
 --------------------------------------------------------------------------------
 CREATE OR REPLACE FUNCTION private.access_throttle_take (p_key text, p_max integer, p_window interval) RETURNS boolean LANGUAGE plpgsql SECURITY DEFINER
 SET
@@ -686,7 +697,7 @@ FROM
 --
 -- Deletes the rows whose key begins with p_prefix and whose window of p_window has ended, except p_keep, the caller's own key. The caller has just taken p_keep and holds its advisory lock until the transaction ends, so the sweep must wait for nothing: it leaves out that key and skips a row another transaction has locked (`FOR UPDATE SKIP LOCKED`) rather than wait for it. A row skipped is deleted by a later sweep. p_prefix is matched with LIKE, so it holds no `%` or `_`.
 --
--- access_caller_take sweeps the `caller:` keys and check_feedback_rate_limit (107-feedback.sql) the `feedback:` keys, each as its owner, so no API role holds EXECUTE.
+-- access_throttle_take_swept is its one caller, as the owner, so no API role holds EXECUTE.
 --------------------------------------------------------------------------------
 CREATE OR REPLACE FUNCTION private.access_throttle_sweep (p_prefix text, p_keep text, p_window interval) RETURNS void LANGUAGE plpgsql SECURITY DEFINER
 SET
@@ -713,6 +724,39 @@ FROM
   service_role;
 
 --------------------------------------------------------------------------------
+-- access_throttle_take_swept: count one take against a key, then delete the ended windows of its form
+--
+-- Takes the key `p_prefix || p_key` through access_throttle_take, then deletes the other keys that begin with p_prefix and whose window of p_window has ended through access_throttle_sweep, and returns the take's answer. The take comes first: it holds the key's advisory lock when the sweep runs, and the sweep leaves that key out. Both use one prefix and one window, so a sweep never deletes a window that is still running. p_prefix is matched with LIKE, so it holds no `%` or `_`.
+--
+-- access_caller_take_in takes the `caller:` keys through it, check_feedback_rate_limit (107-feedback.sql) the `feedback:` keys, file_support_ticket (513-support-ticket-rpcs.sql) the `support:` and `support-project:` keys and support_ticket_claim_notification the `support-mail:` keys. Each is, or is called by, a definer function and so runs it as the owner; no API role holds EXECUTE.
+--------------------------------------------------------------------------------
+CREATE OR REPLACE FUNCTION private.access_throttle_take_swept (
+  p_prefix text,
+  p_key text,
+  p_max integer,
+  p_window interval
+) RETURNS boolean LANGUAGE plpgsql
+SET
+  search_path = '' AS $$
+DECLARE
+  v_key text := p_prefix || p_key;
+  v_admitted boolean;
+BEGIN
+  v_admitted := private.access_throttle_take(v_key, p_max, p_window);
+  PERFORM private.access_throttle_sweep(p_prefix, v_key, p_window);
+  RETURN v_admitted;
+END;
+$$;
+
+REVOKE
+EXECUTE ON FUNCTION private.access_throttle_take_swept (text, text, integer, interval)
+FROM
+  PUBLIC,
+  anon,
+  authenticated,
+  service_role;
+
+--------------------------------------------------------------------------------
 -- email_hash: the form in which an address enters a throttle key
 --
 -- The sha256 hex of the address trimmed and lower-cased, so the keys of one address agree whatever its case and surrounding white space. Null for a null address, which makes every key built on it null and so matches no row.
@@ -724,20 +768,20 @@ SET
 $$;
 
 --------------------------------------------------------------------------------
--- email_link_slot_key: the `link:` key of an address in a project
+-- email_link_slot_key: the minute-slot key of an address in a project, or on the central host
 --
--- The one-a-minute slot of the sign-in and recovery mails, stated once for the two functions that take it (through email_link_slots_take), the one that gives it back (invitation_link_release) and the trigger that deletes it with its invitation. Null when either argument is null.
+-- The one-a-minute slot of the sign-in and recovery mails, stated once for the functions that take it (through email_link_slots_take), the two that give it back (invitation_link_release and admin_recovery_link_release) and the trigger that deletes it with its invitation. The key is `link:<project id>:<email_hash>`. A null project means the central host, whose recoveries name no project: the key is then `link-central:<email_hash>`, not null. Null when the address is null.
 --------------------------------------------------------------------------------
 CREATE OR REPLACE FUNCTION private.email_link_slot_key (p_project_id uuid, p_email text) RETURNS text LANGUAGE sql IMMUTABLE
 SET
   search_path = '' AS $$
-  SELECT 'link:' || p_project_id::text || ':' || private.email_hash(p_email);
+  SELECT COALESCE('link:' || p_project_id::text, 'link-central') || ':' || private.email_hash(p_email);
 $$;
 
 --------------------------------------------------------------------------------
 -- email_link_slots_take: take the two slots one sign-in or recovery mail to an address spends
 --
--- Takes the address's minute slot in the project (email_link_slot_key, one per 60 seconds) and then its day slot in every project together (`link-address:<email_hash>`, twenty a day), and answers true only when both were taken. The minute slot is taken first, so a request inside the minute spends nothing of the day. invitation_link_request and recovery_link_request call it, so a sign-in mail and a recovery mail to one address are limited together.
+-- Takes the address's minute slot in the project (email_link_slot_key, one per 60 seconds) and then its day slot in every project together (`link-address:<email_hash>`, twenty a day), and answers true only when both were taken. The minute slot is taken first, so a request inside the minute spends nothing of the day. A null project means the central host, whose minute slot is its own and whose mails share the address's day slot. invitation_link_request, recovery_link_request and admin_link_request (508-admin-contestant-service-rpcs.sql) call it with a project, so a sign-in mail and a recovery mail to one address are limited together, and admin_recovery_link_request with none.
 --------------------------------------------------------------------------------
 CREATE OR REPLACE FUNCTION private.email_link_slots_take (p_project_id uuid, p_email text) RETURNS boolean LANGUAGE plpgsql
 SET
@@ -762,17 +806,17 @@ FROM
   authenticated;
 
 --------------------------------------------------------------------------------
--- access_caller_take: count one anonymous account-access operation against the caller's limit in a project
+-- access_caller_take_in: count one anonymous account-access operation against the caller's limit in one key scope
 --
--- Returns 0 when the take is admitted, and otherwise the whole seconds until the caller's window ends, at least 1: `private.deployment_settings.access_caller_max` takes per caller per project per ten minutes. A refused take is counted, as every take of access_throttle_take is.
+-- Returns 0 when the take is admitted, and otherwise the whole seconds until the caller's window ends, at least 1: `private.deployment_settings.access_caller_max` takes per caller per key scope per ten minutes. A refused take is counted, as every take of access_throttle_take is.
 --
--- The caller is p_address, the address the Edge Function read from `cf-connecting-ip`, keyed as `caller:<project id>:<caller>`, where the caller is the bucket private.client_address_bucket gives it (109-deployment-settings.sql): the host of an IPv4 address, the IPv4 host of an IPv4-mapped IPv6 address and the /64 of any other IPv6 address. The address is trusted only when `private.deployment_settings.behind_cloudflare` is true, because only behind Cloudflare is `cf-connecting-ip` the connecting client rather than a value the client chose. An untrusted, absent, blank or unparseable address, and an id that names no project, are admitted with no row written: such takes would otherwise all share one bucket, so one caller could spend everyone's slots, or fill the table with keys of its own making.
+-- The caller is p_address, the address the Edge Function read from `cf-connecting-ip`, keyed as `caller:<key scope>:<caller>`, where the caller is the bucket private.client_address_bucket gives it (109-deployment-settings.sql): the host of an IPv4 address, the IPv4 host of an IPv4-mapped IPv6 address and the /64 of any other IPv6 address. The address is trusted only when `private.deployment_settings.behind_cloudflare` is true, because only behind Cloudflare is `cf-connecting-ip` the connecting client rather than a value the client chose. An untrusted, absent, blank or unparseable address is admitted with no row written: such takes would otherwise all share one bucket, so one caller could spend everyone's slots, or fill the table with keys of its own making.
 --
--- After its own take, each take deletes the other `caller:` rows whose window has ended (private.access_throttle_sweep), so an address is held in clear only until the next take after its window has ended.
+-- After its own take, each take deletes the other `caller:` rows whose window has ended (private.access_throttle_take_swept), so an address is held in clear only until the next take after its window has ended.
 --
--- SECURITY DEFINER because the throttle table and the deployment settings are the owner's alone. It checks nothing about its caller, so only the service role may execute it.
+-- access_caller_take and access_caller_take_central call it, as their owner, so no API role holds EXECUTE.
 --------------------------------------------------------------------------------
-CREATE OR REPLACE FUNCTION public.access_caller_take (p_project_id uuid, p_address text) RETURNS integer LANGUAGE plpgsql SECURITY DEFINER
+CREATE OR REPLACE FUNCTION private.access_caller_take_in (p_key_scope text, p_address text) RETURNS integer LANGUAGE plpgsql
 SET
   search_path = '' AS $$
 DECLARE
@@ -780,8 +824,6 @@ DECLARE
   v_trusted boolean;
   v_max integer;
   v_caller text;
-  v_key text;
-  v_admitted boolean;
   v_start timestamptz;
 BEGIN
   SELECT s.behind_cloudflare, s.access_caller_max INTO v_trusted, v_max FROM private.deployment_settings s;
@@ -796,20 +838,41 @@ BEGIN
     RETURN 0;
   END IF;
 
+  IF private.access_throttle_take_swept('caller:', p_key_scope || ':' || v_caller, v_max, v_window) THEN
+    RETURN 0;
+  END IF;
+
+  SELECT t.window_start INTO v_start
+  FROM private.access_throttle t
+  WHERE t.key = 'caller:' || p_key_scope || ':' || v_caller;
+  RETURN GREATEST(1, ceil(extract(epoch FROM (v_start + v_window - now())))::integer);
+END;
+$$;
+
+REVOKE
+EXECUTE ON FUNCTION private.access_caller_take_in (text, text)
+FROM
+  PUBLIC,
+  anon,
+  authenticated,
+  service_role;
+
+--------------------------------------------------------------------------------
+-- access_caller_take: count one anonymous account-access operation against the caller's limit in a project
+--
+-- The answer of private.access_caller_take_in under the key `caller:<project id>:<caller>`. An id that names no project is admitted with no row written, so a caller cannot fill the table with keys of its own making.
+--
+-- SECURITY DEFINER because the throttle table and the deployment settings are the owner's alone. It checks nothing about its caller, so only the service role may execute it.
+--------------------------------------------------------------------------------
+CREATE OR REPLACE FUNCTION public.access_caller_take (p_project_id uuid, p_address text) RETURNS integer LANGUAGE plpgsql SECURITY DEFINER
+SET
+  search_path = '' AS $$
+BEGIN
   IF NOT EXISTS (SELECT 1 FROM public.projects p WHERE p.id = p_project_id) THEN
     RETURN 0;
   END IF;
 
-  v_key := 'caller:' || p_project_id::text || ':' || v_caller;
-  v_admitted := private.access_throttle_take(v_key, v_max, v_window);
-  PERFORM private.access_throttle_sweep('caller:', v_key, v_window);
-
-  IF v_admitted THEN
-    RETURN 0;
-  END IF;
-
-  SELECT t.window_start INTO v_start FROM private.access_throttle t WHERE t.key = v_key;
-  RETURN GREATEST(1, ceil(extract(epoch FROM (v_start + v_window - now())))::integer);
+  RETURN private.access_caller_take_in(p_project_id::text, p_address);
 END;
 $$;
 
@@ -822,6 +885,31 @@ FROM
 
 GRANT
 EXECUTE ON FUNCTION public.access_caller_take (uuid, text) TO service_role;
+
+--------------------------------------------------------------------------------
+-- access_caller_take_central: count one project-less account-access operation against the caller's limit
+--
+-- For a request that names no project: the deployment-scope Admin App recovery asked on the central host. The answer of private.access_caller_take_in under the key `caller:central:<caller>`, which no project's key can equal, so a caller's project-less takes are limited on their own and spend nothing of its takes in any project.
+--
+-- SECURITY DEFINER because the throttle table and the deployment settings are the owner's alone. It checks nothing about its caller, so only the service role may execute it.
+--------------------------------------------------------------------------------
+CREATE OR REPLACE FUNCTION public.access_caller_take_central (p_address text) RETURNS integer LANGUAGE plpgsql SECURITY DEFINER
+SET
+  search_path = '' AS $$
+BEGIN
+  RETURN private.access_caller_take_in('central', p_address);
+END;
+$$;
+
+REVOKE
+EXECUTE ON FUNCTION public.access_caller_take_central (text)
+FROM
+  PUBLIC,
+  anon,
+  authenticated;
+
+GRANT
+EXECUTE ON FUNCTION public.access_caller_take_central (text) TO service_role;
 
 --------------------------------------------------------------------------------
 -- cleanup_access_throttle_on_delete: a deleted invitation leaves no throttle key
@@ -861,7 +949,7 @@ FROM
 --------------------------------------------------------------------------------
 -- invitation_mode_allowed: does the project allow the registration mode of this invitation?
 --
--- The registration-mode condition, stated once for the functions that read an open invitation: invitation_code_status, invitation_link_request and recovery_link_request (through email_holds_allowed_invitation), email_invitation_hold and claim_invitations. Each treats a row this function refuses as absent.
+-- The registration-mode condition, stated once for the functions that read an open invitation: invitation_code_status, invitation_link_request and recovery_link_request (through email_holds_allowed_invitation), email_invitation_hold and claim_open_invitations. Each treats a row this function refuses as absent.
 --
 -- WHICH ROWS ARE NOT JUDGED. A project-scope promise is a project editor or admin grant, used in the Admin App, so it is allowed whatever the Contestant App's settings say.
 --
@@ -893,7 +981,7 @@ $$;
 --------------------------------------------------------------------------------
 -- invitation_is_open: is this invitation unclaimed and unexpired?
 --
--- Open is `claimed_at IS NULL` and no `expires_at`, or one still in the future. Stated once for the functions that read open rows: invitation_link_release, email_holds_allowed_invitation, email_invitation_hold and claim_invitations. invitation_code_status tells the closed states apart by itself, because it answers them differently.
+-- Open is `claimed_at IS NULL` and no `expires_at`, or one still in the future. Stated once for the functions that read open rows: invitation_link_release, email_holds_allowed_invitation, email_invitation_hold and claim_open_invitations. invitation_code_status tells the closed states apart by itself, because it answers them differently.
 --
 -- It runs as its caller. The callers are definer functions, so no API role holds EXECUTE.
 --------------------------------------------------------------------------------
@@ -1176,6 +1264,114 @@ BEGIN
   RETURN jsonb_build_object('email', v_email, 'mail', v_mail);
 END;
 $$;
+
+--------------------------------------------------------------------------------
+-- admin_recovery_link_request: may a deployment-scope Admin App recovery be mailed to an address
+--
+-- For an Admin App recovery asked on the central host, a page that names no project. Returns `{"email": <the address, trimmed and lower-cased>, "mail": "recovery" | "sign-in"}`, or null for "do nothing". The caller sends exactly one mail of the kind `mail` names to a non-null answer, or gives its slot back through admin_recovery_link_release.
+--
+-- - `recovery` when a user with that confirmed address holds an Admin App grant shape: a `global` admin grant, an `account` admin grant, or a `project` admin or editor grant on a project whose status is not `archived`. These are the shapes that open the Admin App (the frontend's `ADMIN_GRANTS`). A mail that names no project goes only to someone the Admin App admits somewhere, so an entity editor (a candidate or an organization) is not mailed, and neither is the holder of a project grant on an archived project only, which no host serves.
+-- - `sign-in` when no such user exists and a project that is not archived holds an open, unexpired project-scope invitation for the address. Such an address has no password to recover, or one that opens nothing yet, so it is sent the mail that signs it in, and the sign-in claims the invitation (claim_admin_invitations).
+-- - null for everything else: an address holding neither, an address whose one invitation names a candidate or an organization, an unconfirmed address with no such invitation, a null and a blank address, and a request inside a slot already taken.
+--
+-- A non-null candidate then takes two slots through private.email_link_slots_take, and the answer is null when either is taken: `link-central:<email_hash>`, one per address per 60 seconds, and then the address's `link-address:<email_hash>`, twenty a day, the key the project sign-in and recovery mails take, so the central and the project mails to one address share one day. The minute slot is taken first, so a request inside the minute spends nothing of the day. No slot is taken for an address no mail would go to.
+--
+-- It writes nothing but the slots and returns no user id, grant, project or reason. Which answer an address got is known only to whoever can execute it, which is the service role alone.
+--
+-- SECURITY DEFINER because it reads auth.users and the grants of accounts that are not the caller's.
+--------------------------------------------------------------------------------
+CREATE OR REPLACE FUNCTION public.admin_recovery_link_request (p_email text) RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER
+SET
+  search_path = '' AS $$
+DECLARE
+  v_email text := NULLIF(lower(btrim(p_email)), '');
+  v_mail text;
+BEGIN
+  IF v_email IS NULL THEN
+    RETURN NULL;
+  END IF;
+
+  IF EXISTS (
+    SELECT 1
+    FROM auth.users u
+    WHERE u.id IN (SELECT private.account_ids_with_email(v_email))
+      AND u.email_confirmed_at IS NOT NULL
+      AND EXISTS (
+        SELECT 1
+        FROM public.grants g
+        WHERE g.user_id = u.id
+          AND (
+            (g.scope IN ('global', 'account') AND g.role = 'admin')
+            OR (
+              g.scope = 'project'
+              AND g.role IN ('admin', 'editor')
+              AND EXISTS (
+                SELECT 1
+                FROM public.projects p
+                WHERE p.id = g.target_id
+                  AND p.status <> 'archived'
+              )
+            )
+          )
+      )
+  ) THEN
+    v_mail := 'recovery';
+  ELSIF EXISTS (
+    SELECT 1
+    FROM public.invitations i
+    JOIN public.projects p ON p.id = i.project_id
+    WHERE i.scope = 'project'
+      AND i.email = v_email
+      AND p.status <> 'archived'
+      AND private.invitation_is_open(i)
+  ) THEN
+    v_mail := 'sign-in';
+  ELSE
+    RETURN NULL;
+  END IF;
+
+  IF NOT private.email_link_slots_take(NULL::uuid, v_email) THEN
+    RETURN NULL;
+  END IF;
+
+  RETURN jsonb_build_object('email', v_email, 'mail', v_mail);
+END;
+$$;
+
+--------------------------------------------------------------------------------
+-- admin_recovery_link_release: give back the minute slot of a deployment-scope recovery that mailed nothing
+--
+-- For an admin_recovery_link_request that answered with an address to which no mail was then handed over. It deletes that address's `link-central:` slot, so the address can be asked for again at once, and nothing else: the address's `link-address:` day slot is not given back, and no other address's slot is touched.
+--
+-- It does nothing for a null or blank address or for an address that holds no slot.
+--------------------------------------------------------------------------------
+CREATE OR REPLACE FUNCTION public.admin_recovery_link_release (p_email text) RETURNS void LANGUAGE plpgsql SECURITY DEFINER
+SET
+  search_path = '' AS $$
+DECLARE
+  v_email text := NULLIF(lower(btrim(p_email)), '');
+BEGIN
+  IF v_email IS NULL THEN
+    RETURN;
+  END IF;
+
+  DELETE FROM private.access_throttle t
+  WHERE t.key = private.email_link_slot_key(NULL::uuid, v_email);
+END;
+$$;
+
+-- service_role only. Both are SECURITY DEFINER and check nothing about their caller: published to an API role, the request would be an account oracle that also writes, and the release would give back any address's slot. Supabase's default privileges grant EXECUTE on every new public function to anon and authenticated, so the REVOKE names them as well as PUBLIC.
+REVOKE
+EXECUTE ON FUNCTION public.admin_recovery_link_request (text),
+public.admin_recovery_link_release (text)
+FROM
+  PUBLIC,
+  anon,
+  authenticated;
+
+GRANT
+EXECUTE ON FUNCTION public.admin_recovery_link_request (text),
+public.admin_recovery_link_release (text) TO service_role;
 
 --------------------------------------------------------------------------------
 -- email_confirmation_request: may one confirmation mail go to an address for a signed-in account
@@ -1654,21 +1850,23 @@ public.identity_entity_find_or_create (uuid, uuid, public.entity_type, text, tex
 public.email_invitation_hold (uuid, text) TO service_role;
 
 --------------------------------------------------------------------------------
--- claim_invitations RPC: turn the caller's open invitations into grants
+-- claim_open_invitations: turn the caller's open invitations into grants
+--
+-- The one body of the two claims below: claim_invitations, which claims in one project, and claim_admin_invitations, which claims the project-scope invitations of every project.
 --
 -- WHAT IT TRUSTS. One thing: the caller's own confirmed address, read from the caller's row of auth.users, which is the row `auth.uid()` names. A user whose `email_confirmed_at` is null, or whose address is blank, claims nothing. An account whose app metadata names an identity provider claims nothing either, whatever its address: such an account was created by an identity provider, and its address is not what decides who the person is.
 --
--- WHAT IT IGNORES. It takes no address, no user id and no invitation id, so it cannot be pointed at another person's invitation, and it never reads the token's `email` claim, which can be older than the row. p_project_id only chooses which of the caller's own invitations are looked at.
+-- WHAT IT IGNORES. It takes no address, no user id and no invitation id, so it cannot be pointed at another person's invitation, and it never reads the token's `email` claim, which can be older than the row. Its two arguments only choose which of the caller's own invitations are looked at: those of p_project_id, or, when that is null, those of every project that is not archived; and the project-scope ones alone when p_project_scope_only is true. A null project without that flag claims nothing, so an entity invitation is claimed only where its project is named.
 --
 -- WHAT IT CANNOT KNOW. The database sees that an address is confirmed and not how it came to be. This function therefore depends on the auth service refusing public sign-up and requiring confirmation by mail: where a visitor can create an account for an address without opening a mail sent to it, that visitor can claim the address's invitations. Nothing here guards against that configuration.
 --
--- WHAT IT MATCHES. The rows of p_project_id that are open (private.invitation_is_open) and whose `email` is the caller's address, plus the code rows whose pending address is. A code row with no pending address, or with another one, is claimed by nobody. A row whose registration mode is switched off (private.invitation_mode_allowed) is not matched either: it is neither claimed nor skipped, and it stays open.
+-- WHAT IT MATCHES. The rows of the chosen projects that are open (private.invitation_is_open) and whose `email` is the caller's address, plus the code rows whose pending address is. A code row with no pending address, or with another one, is claimed by nobody. A row whose registration mode is switched off (private.invitation_mode_allowed) is not matched either: it is neither claimed nor skipped, and it stays open.
 --
--- WHAT IT WRITES. One row of public.grants per claimed invitation, copying the invitation's four columns, and on the invitation `claimed_by`, `claimed_at` and a cleared pending address. It confirms no entity and creates nothing else. Whether the invitation's creator still holds the authority to promise the grant is not asked: a row that exists is honoured, and a promise is withdrawn by deleting its row.
+-- WHAT IT WRITES. One row of public.grants per claimed invitation, copying the invitation's four columns, and on the invitation `claimed_by`, `claimed_at` and a cleared pending address. It also writes one row of public.admin_audit_log per grant it writes, `grant.claim`, naming the claimer as actor and subject, with the promised grant's four columns, the invitation's id and the new grant's id in `details` and no address, through the audit writer of 307-audit-triggers.sql; a claimed invitation whose grant the caller already held writes no grant and so no row. It confirms no entity and creates nothing else. Whether the invitation's creator still holds the authority to promise the grant is not asked: a row that exists is honoured, and a promise is withdrawn by deleting its row.
 --
 -- EACH ROW BY ITSELF. Rows are taken in the order they were created, and each is claimed or skipped on its own:
 -- - an entity-scope row whose target is no longer an entity of the row's project is skipped with the reason `target_not_in_project` and stays open (no foreign key holds the target, so it is asked again here);
--- - a grant the caller already holds exactly is left as it is, by `ON CONFLICT` on `grants_user_scope_target_role_key`: the row is marked claimed and no second grant is written;
+-- - a grant the caller already holds exactly is left as it is, by `ON CONFLICT` on `grants_user_scope_target_role_key`: the row is marked claimed, and no second grant and no audit row are written;
 -- - a unique violation on `idx_grants_one_candidate_editor` means another user edits that candidate: the row is skipped with the reason `candidate_has_editor` and stays open;
 -- - any other violation is raised and undoes the call.
 -- The grant's own key is the conflict target, rather than being told apart by the constraint a violation names, because PostgreSQL probes a table's unique indexes in the order of their OIDs: an exact duplicate of a candidate's editor grant violates both indexes, and which one it names would change when one of them is rebuilt.
@@ -1677,9 +1875,9 @@ public.email_invitation_hold (uuid, text) TO service_role;
 --
 -- A grant reaches a token only when one is issued, so a caller refreshes its session after a claim that returned a non-empty `claimed` and before it reads anything the grant opens.
 --
--- SECURITY DEFINER because it reads auth.users, writes public.grants and updates public.invitations, none of which the caller can. It answers for `auth.uid()`, which neither `anon` nor the service role has, so `authenticated` alone holds EXECUTE.
+-- It runs as its caller. The two callers are definer functions, so no API role holds EXECUTE.
 --------------------------------------------------------------------------------
-CREATE OR REPLACE FUNCTION public.claim_invitations (p_project_id uuid) RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER
+CREATE OR REPLACE FUNCTION private.claim_open_invitations (p_project_id uuid, p_project_scope_only boolean) RETURNS jsonb LANGUAGE plpgsql
 SET
   search_path = '' AS $$
 DECLARE
@@ -1687,6 +1885,7 @@ DECLARE
   v_email text;
   v_row public.invitations%ROWTYPE;
   v_spec jsonb;
+  v_grant_id uuid;
   v_constraint text;
   v_skip_reason text;
   v_claimed jsonb := '[]'::jsonb;
@@ -1701,14 +1900,26 @@ BEGIN
       AND NULLIF(btrim(u.email), '') IS NOT NULL;
   END IF;
 
-  IF v_email IS NULL OR p_project_id IS NULL THEN
+  IF v_email IS NULL OR (p_project_id IS NULL AND p_project_scope_only IS NOT TRUE) THEN
     RETURN jsonb_build_object('claimed', v_claimed, 'skipped', v_skipped);
   END IF;
 
   FOR v_row IN
     SELECT i.*
     FROM public.invitations i
-    WHERE i.project_id = p_project_id
+    WHERE (
+        i.project_id = p_project_id
+        OR (
+          p_project_id IS NULL
+          AND EXISTS (
+            SELECT 1
+            FROM public.projects p
+            WHERE p.id = i.project_id
+              AND p.status <> 'archived'
+          )
+        )
+      )
+      AND (i.scope = 'project' OR p_project_scope_only IS NOT TRUE)
       AND private.invitation_is_open(i)
       AND (i.email = v_email OR (i.code_hash IS NOT NULL AND i.pending_email = v_email))
       AND private.invitation_mode_allowed(i)
@@ -1722,6 +1933,7 @@ BEGIN
       'role', v_row.role
     );
     v_skip_reason := NULL;
+    v_grant_id := NULL;
 
     IF v_row.scope = 'entity'
        AND private.entity_project_id(v_row.target_type, v_row.target_id) IS DISTINCT FROM v_row.project_id THEN
@@ -1730,7 +1942,8 @@ BEGIN
       BEGIN
         INSERT INTO public.grants (user_id, scope, target_type, target_id, role)
         VALUES (v_uid, v_row.scope, v_row.target_type, v_row.target_id, v_row.role)
-        ON CONFLICT ON CONSTRAINT grants_user_scope_target_role_key DO NOTHING;
+        ON CONFLICT ON CONSTRAINT grants_user_scope_target_role_key DO NOTHING
+        RETURNING id INTO v_grant_id;
       EXCEPTION
         WHEN unique_violation THEN
           GET STACKED DIAGNOSTICS v_constraint = CONSTRAINT_NAME;
@@ -1748,12 +1961,44 @@ BEGIN
       UPDATE public.invitations i
       SET claimed_by = v_uid, claimed_at = now(), pending_email = NULL, pending_email_at = NULL
       WHERE i.id = v_row.id;
+      IF v_grant_id IS NOT NULL THEN
+        PERFORM private.audit_append(
+          v_uid,
+          v_row.project_id,
+          NULL,
+          'grant.claim',
+          '{}',
+          v_spec || jsonb_build_object('invitation_id', v_row.id, 'grant_id', v_grant_id),
+          v_uid
+        );
+      END IF;
       v_claimed := v_claimed || jsonb_build_array(v_spec);
     END IF;
   END LOOP;
 
   RETURN jsonb_build_object('claimed', v_claimed, 'skipped', v_skipped);
 END;
+$$;
+
+REVOKE
+EXECUTE ON FUNCTION private.claim_open_invitations (uuid, boolean)
+FROM
+  PUBLIC,
+  anon,
+  authenticated,
+  service_role;
+
+--------------------------------------------------------------------------------
+-- claim_invitations RPC: turn the caller's open invitations in one project into grants
+--
+-- private.claim_open_invitations for p_project_id, in either scope: what it trusts, matches, writes and returns is stated there. A null project claims nothing.
+--
+-- SECURITY DEFINER because the claim reads auth.users, writes public.grants and updates public.invitations, none of which the caller can. It answers for `auth.uid()`, which neither `anon` nor the service role has, so `authenticated` alone holds EXECUTE.
+--------------------------------------------------------------------------------
+CREATE OR REPLACE FUNCTION public.claim_invitations (p_project_id uuid) RETURNS jsonb LANGUAGE sql SECURITY DEFINER
+SET
+  search_path = '' AS $$
+  SELECT private.claim_open_invitations(p_project_id, false);
 $$;
 
 REVOKE
@@ -1765,3 +2010,26 @@ FROM
 
 GRANT
 EXECUTE ON FUNCTION public.claim_invitations (uuid) TO authenticated;
+
+--------------------------------------------------------------------------------
+-- claim_admin_invitations RPC: turn the caller's open project-scope invitations in every project that is not archived into grants
+--
+-- For a sign-in on the central host, a page that names no project: the Admin App is served there alone, so an invited administrator's first sign-in is one. private.claim_open_invitations over every project that is not archived, for the invitations that promise a project role alone: what it trusts, matches, writes and returns is stated there. An invitation to a candidate or an organization stays open, and is claimed on its project's own host.
+--
+-- It takes no argument, so a caller names no project. SECURITY DEFINER and executable by `authenticated` alone, as claim_invitations is.
+--------------------------------------------------------------------------------
+CREATE OR REPLACE FUNCTION public.claim_admin_invitations () RETURNS jsonb LANGUAGE sql SECURITY DEFINER
+SET
+  search_path = '' AS $$
+  SELECT private.claim_open_invitations(NULL::uuid, true);
+$$;
+
+REVOKE
+EXECUTE ON FUNCTION public.claim_admin_invitations ()
+FROM
+  PUBLIC,
+  anon,
+  service_role;
+
+GRANT
+EXECUTE ON FUNCTION public.claim_admin_invitations () TO authenticated;

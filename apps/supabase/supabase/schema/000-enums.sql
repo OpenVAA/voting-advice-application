@@ -86,3 +86,9 @@ CREATE TYPE public.nomination_shape AS ENUM(
 --
 -- An enum rather than text, so a caller that compares the answer with a misspelt literal raises on first execution instead of comparing false.
 CREATE TYPE public.nomination_admission AS ENUM('admitted', 'parent_required', 'refused');
+
+-- The lifecycle state of a project, which an admin of its account or a global admin sets through public.set_project_status: `active` serves normally, `suspended` is closed to voters and locked to contestants, and `archived` is also served at no host. It is the type of projects.status.
+CREATE TYPE public.project_status AS ENUM('active', 'suspended', 'archived');
+
+-- How a host of public.project_domains came to name its project: `subdomain` is one label under the deployment's tenant zone, and `custom` is any other host.
+CREATE TYPE public.project_domain_kind AS ENUM('subdomain', 'custom');

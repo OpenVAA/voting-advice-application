@@ -1,6 +1,6 @@
 -- 00-helpers.test.sql: Shared test helpers, fixtures, and constants
 --
--- This file runs first (alphabetical ordering) and creates persistent helper functions that subsequent test files depend on. set_test_user() simulates an authenticated or anon user with JWT claims; reset_role() switches back to the postgres superuser for fixture insertion; test_user_id() and test_id() return predictable UUIDs for a named test user or entity; test_user_grants() returns a named user's public.grants rows, the fixture's authority map; test_seed_identity_grants() and test_seed_fixture_grants() write those rows; test_grants_claim() projects them into the JWT `grants` claim; set_test_grants() merges them into the current session's claims; set_test_retired_claim() builds a token carrying a `user_roles` key and no `grants` key, for the assertions that such a token confers nothing; test_rls_digest() digests the caller's view of every row-level-security table; test_entity_version() reads a candidate's or an organization's version as the owner; test_sqlstate_as() answers a statement's SQLSTATE as a named user; test_backdate_version() moves rows' versions an hour back; create_test_data() creates a complete multi-tenant test dataset.
+-- This file runs first (alphabetical ordering) and creates persistent helper functions that subsequent test files depend on. set_test_user() simulates an authenticated or anon user with JWT claims; reset_role() switches back to the postgres superuser for fixture insertion; test_user_id() and test_id() return predictable UUIDs for a named test user or entity; test_user_grants() returns a named user's public.grants rows, the fixture's authority map; test_seed_identity_grants() and test_seed_fixture_grants() write those rows; test_grants_claim() projects them into the JWT `grants` claim; set_test_grants() merges them into the current session's claims; set_test_retired_claim() builds a token carrying a `user_roles` key and no `grants` key, for the assertions that such a token confers nothing; test_rls_digest() digests the caller's view of every row-level-security table; test_entity_version() reads a candidate's or an organization's version as the owner; test_sqlstate_as() answers a statement's SQLSTATE as a named user; test_backdate_version() moves rows' versions an hour back; test_create_user() creates one auth user the fixture lacks; create_test_data() creates a complete multi-tenant test dataset.
 --
 -- Architecture: Function definitions are COMMITted (persisted for other test files to use). Smoke tests run in a separate BEGIN/ROLLBACK transaction.
 -- The `supabase db reset` between test runs removes these functions.
@@ -511,6 +511,28 @@ BEGIN
     RETURN NEXT;
   END LOOP;
 END;
+$$;
+
+--------------------------------------------------------------------------------
+-- test_create_user: create one auth user the fixture lacks
+--
+-- The address is confirmed unless p_confirmed is false. The user has no password and no grant: a file writes the grant rows of its own identities itself, because test_seed_fixture_grants() writes only the fixture's eight. Run as postgres: the function has its caller's rights, and no API role may write auth.users.
+--------------------------------------------------------------------------------
+CREATE OR REPLACE FUNCTION test_create_user (
+  p_id uuid,
+  p_email text,
+  p_confirmed boolean DEFAULT true,
+  p_user_meta jsonb DEFAULT '{}',
+  p_app_meta jsonb DEFAULT '{}'
+) RETURNS void LANGUAGE sql AS $$
+  INSERT INTO auth.users (
+    id, instance_id, email, encrypted_password, aud, role, email_confirmed_at,
+    raw_user_meta_data, raw_app_meta_data, created_at, updated_at
+  )
+  VALUES (
+    p_id, '00000000-0000-0000-0000-000000000000', p_email, '', 'authenticated', 'authenticated',
+    CASE WHEN p_confirmed THEN now() END, p_user_meta, p_app_meta, now(), now()
+  );
 $$;
 
 --------------------------------------------------------------------------------

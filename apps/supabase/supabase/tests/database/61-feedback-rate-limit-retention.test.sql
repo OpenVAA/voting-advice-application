@@ -6,7 +6,7 @@
 --
 -- The limit itself, five inserts per five minutes per address, is pinned too.
 --
--- Depends on: 00-helpers.test.sql (set_test_user, reset_role, create_test_data, test_id), 59-access-caller-limit.test.sql (pins that the sweep skips locked rows).
+-- Depends on: 00-helpers.test.sql (set_test_user, reset_role, create_test_data, test_id), 59-access-caller-limit.test.sql (pins that the take comes before the sweep and that the sweep skips locked rows).
 BEGIN;
 
 SET
@@ -247,16 +247,15 @@ SELECT
   reset_role ();
 
 -- =====================================================================
--- 4. The trigger takes its own key before it sweeps, so the sweep never waits on its own row
+-- 4. The trigger takes and sweeps through the shared function, which takes the key first, so the sweep never waits on its own row
 -- =====================================================================
 SELECT
   ok (
     (
       SELECT
-        position('private.access_throttle_take' IN p.prosrc) > 0
-        AND position('private.access_throttle_take' IN p.prosrc) < position(
-          'private.access_throttle_sweep(''feedback:'', v_key' IN p.prosrc
-        )
+        position(
+          'private.access_throttle_take_swept(''feedback:''' IN p.prosrc
+        ) > 0
       FROM
         pg_proc p
         JOIN pg_namespace n ON n.oid = p.pronamespace
@@ -264,7 +263,7 @@ SELECT
         n.nspname = 'public'
         AND p.proname = 'check_feedback_rate_limit'
     ),
-    'concurrency: the trigger takes its own key before it sweeps the ended feedback: keys, so the sweep, which skips locked rows (59-access-caller-limit), never waits on its own row'
+    'concurrency: the trigger takes and sweeps the feedback: keys through private.access_throttle_take_swept, whose take comes before its sweep (59-access-caller-limit)'
   );
 
 SELECT
