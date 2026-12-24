@@ -1,6 +1,6 @@
 # The Edge Functions' secrets. This resource is the only writer of them: on apply the provider deletes a remote secret that is in its state but no longer listed here, and leaves alone one it never managed, so a secret set by any other means is neither tracked nor removed.
 #
-# PUBLIC_ASSETS_URL is the project's own API origin, `https://<ref>.supabase.co`, the browser-facing origin `account-access` builds a mailed logo's public Storage URL on; it is always sent.
+# ASSETS_URL is the browser-facing origin of the Supabase API, on which `account-access` and `contestant-admin` build a mailed logo's public Storage URL. It is the `assets_url` variable, set for a project served through a custom API domain, else the project's own API origin, `https://<ref>.supabase.co`; it is always sent.
 #
 # FUNCTIONS_SECRET_KEY_NAME and FUNCTIONS_PUBLISHABLE_KEY_NAME, from the `functions_secret_key_name` and `functions_publishable_key_name` variables, name the entry of the SUPABASE_SECRET_KEYS and SUPABASE_PUBLISHABLE_KEYS dictionaries each function reads; both are always sent, with the value `default` unless a rotation has set another name.
 #
@@ -12,7 +12,7 @@ locals {
 
   # The names only, built from literals and the same condition as the secrets, so they carry no sensitive mark and can be output.
   function_secret_names = concat(
-    ["PUBLIC_PROJECT_ID", "SITE_URL", "PUBLIC_ASSETS_URL", "FUNCTIONS_SECRET_KEY_NAME", "FUNCTIONS_PUBLISHABLE_KEY_NAME"],
+    ["PUBLIC_PROJECT_ID", "SITE_URL", "ASSETS_URL", "FUNCTIONS_SECRET_KEY_NAME", "FUNCTIONS_PUBLISHABLE_KEY_NAME"],
     var.smtp == null ? [] : ["SMTP_HOST", "SMTP_PORT", "SMTP_FROM", "SMTP_USER", "SMTP_PASS"],
     var.identity_provider == null ? [] : ["IDENTITY_PROVIDER_TYPE", "IDENTITY_PROVIDER_CLIENT_ID", "IDENTITY_PROVIDER_JWKS_URI", "IDENTITY_PROVIDER_ISSUER", "IDENTITY_PROVIDER_DECRYPTION_JWKS", "IDENTITY_CALLBACK_SERVER_SECRET"],
     local.identity_match_mask == null ? [] : ["IDENTITY_MATCH_MASK"],
@@ -25,7 +25,7 @@ resource "supabase_edge_function_secrets" "this" {
     [
       { name = "PUBLIC_PROJECT_ID", value = var.public_project_id },
       { name = "SITE_URL", value = var.public_origin },
-      { name = "PUBLIC_ASSETS_URL", value = "https://${supabase_project.this.id}.supabase.co" },
+      { name = "ASSETS_URL", value = coalesce(var.assets_url, "https://${supabase_project.this.id}.supabase.co") },
       { name = "FUNCTIONS_SECRET_KEY_NAME", value = var.functions_secret_key_name },
       { name = "FUNCTIONS_PUBLISHABLE_KEY_NAME", value = var.functions_publishable_key_name },
     ],

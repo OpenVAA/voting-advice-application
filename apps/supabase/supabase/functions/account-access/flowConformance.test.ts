@@ -384,20 +384,18 @@ describe('account-access flow conformance', () => {
       );
       expect(literalReads.length).toBe(count(CODE, 'Deno.env.get('));
       expect([...new Set(literalReads)].sort()).toEqual([
-        'PUBLIC_ASSETS_URL',
+        'ASSETS_URL',
         'PUBLIC_PROJECT_ID',
         'SITE_URL',
         'SUPABASE_URL'
       ]);
     });
 
-    it('requires the assets origin for the sign-in and recovery mails and not for the address-confirmation mail', () => {
-      expect(functionBody('configuredAssetsOrigin')).toContain(
-        "parseAssetsOrigin(requireEnv('PUBLIC_ASSETS_URL', Deno.env.get('PUBLIC_ASSETS_URL')))"
-      );
-      expect(functionBody('linkIssueDeps')).toContain('configuredAssetsOrigin()');
+    it('gives the assets origin to the sign-in and recovery mails, which go out without a logo when it is missing, and not to the address-confirmation mail', () => {
+      expect(functionBody('configuredAssetsOrigin')).toContain("return readAssetsOrigin(Deno.env.get('ASSETS_URL'), ");
+      expect(functionBody('linkIssueDeps')).toContain('const assetsOrigin = configuredAssetsOrigin();');
+      expect(functionBody('linkIssueDeps')).toContain('fetchMailSettings(admin, projectId, assetsOrigin)');
       expect(functionBody('addressConfirmationDeps')).not.toContain('configuredAssetsOrigin');
-      expect(functionBody('addressConfirmationDeps')).not.toContain('parseMailBranding');
     });
 
     it('takes its keys from the shared key helper and its clients from the shared client factory: the visitor clients the publishable key, the admin client the secret key', () => {

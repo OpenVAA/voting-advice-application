@@ -10,6 +10,7 @@ import { requireEnv } from '../_shared/envConfig.ts';
 import { makeLog } from '../_shared/failureDetail.ts';
 import { resolveIdentityMask } from '../_shared/identityMask.ts';
 import { linkMinter } from '../_shared/linkMinter.ts';
+import { readAssetsOrigin } from '../_shared/mailBranding.ts';
 import { sendMail } from '../_shared/mailer.ts';
 import { fetchMailSettings } from '../_shared/mailSettings.ts';
 import type { SupabaseClient } from '../_shared/clients.ts';
@@ -33,6 +34,8 @@ const redirectAdmitted = createRedirectCheck({ access: authServiceAccess });
  * @throws {Error} `ERR_ENV_UNCONFIGURED` when SITE_URL is unset
  */
 export function contestantAdminDeps(admin: AdminClient): ContestantAdminDeps {
+  const assetsOrigin = readAssetsOrigin(Deno.env.get('ASSETS_URL'), 'contestant-admin:');
+
   return {
     siteUrl: requireEnv('SITE_URL', Deno.env.get('SITE_URL')),
 
@@ -75,7 +78,7 @@ export function contestantAdminDeps(admin: AdminClient): ContestantAdminDeps {
       if (error) throw error;
     },
 
-    mailSettings: (projectId) => fetchMailSettings(admin, projectId),
+    mailSettings: (projectId) => fetchMailSettings(admin, projectId, assetsOrigin),
 
     log
   };

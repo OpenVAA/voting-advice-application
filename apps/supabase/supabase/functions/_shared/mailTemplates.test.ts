@@ -559,7 +559,9 @@ const BRANDINGS: ReadonlyArray<readonly [string, MailBranding]> = [
 /** The branded mails, each with its shipped sentences and its override name. */
 const BRANDED_MAILS = [
   ['the sign-in mail', 'signIn', SIGN_IN_MAIL_TEMPLATES, renderSignInMail],
-  ['the recovery mail', 'recovery', RECOVERY_MAIL_TEMPLATES, renderRecoveryMail]
+  ['the recovery mail', 'recovery', RECOVERY_MAIL_TEMPLATES, renderRecoveryMail],
+  ['the administrators’ sign-in mail', 'adminSignIn', ADMIN_SIGN_IN_MAIL_TEMPLATES, renderAdminSignInMail],
+  ['the administrators’ recovery mail', 'adminRecovery', ADMIN_RECOVERY_MAIL_TEMPLATES, renderAdminRecoveryMail]
 ] as const;
 
 describe.each(BRANDED_MAILS)('%s with a branding', (_mail, name, shipped, render) => {

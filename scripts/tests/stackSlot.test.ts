@@ -87,6 +87,16 @@ describe('stack slot', () => {
     });
   });
 
+  it.each([['set'], ['show']])(
+    '%s prints both lines for the functions’ env file on stderr, at the slot’s ports',
+    (command) => {
+      run('set', '2');
+      const lines = run(...(command === 'set' ? ['set', '2'] : [command])).stderr.split('\n');
+      expect(lines).toContain('SITE_URL=http://localhost:5193');
+      expect(lines).toContain('ASSETS_URL=http://127.0.0.1:54521');
+    }
+  );
+
   it('exports the slot into the command it runs, and moves the E2E ports by 10 per slot', () => {
     run('set', '3');
     const result = run(

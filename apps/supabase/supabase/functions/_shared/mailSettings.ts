@@ -15,14 +15,14 @@ import type { MailSettings } from './mailTemplates.ts';
  *
  * @param client - A client allowed to call the function, the service-role client in every caller
  * @param projectId - The project whose settings are read
- * @param assetsOrigin - The browser-facing origin a mailed logo's URL is built on. Given only by a caller whose mails are branded; without it the settings hold no branding
+ * @param assetsOrigin - The browser-facing origin a mailed logo's URL is built on. Given only by a caller whose mails are branded: `undefined` leaves the settings without a branding, and `null` gives the branding without its logo
  * @returns The settings, as {@link parseMailSettings} reads the answer, with the branding {@link parseMailBranding} reads when `assetsOrigin` is given
  * @throws The client's error when the call fails
  */
 export async function fetchMailSettings(
   client: Pick<SupabaseClient, 'rpc'>,
   projectId: string,
-  assetsOrigin?: string
+  assetsOrigin?: string | null
 ): Promise<MailSettings> {
   // The argument name is the SQL function's parameter name.
   const { data, error } = await client.rpc('account_access_mail_settings', { p_project_id: projectId });

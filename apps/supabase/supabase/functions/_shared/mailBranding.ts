@@ -5,10 +5,11 @@
  *
  * The values come from `public.account_access_mail_settings`, which answers the stored `customization.theme.light` and `customization.publisherLogo.path` as they are. Anyone who may edit the project's settings can write that column directly, so every colour and path is checked against a pattern here before it enters a `style`, `bgcolor` or `src`, and every value is HTML-escaped. Only a raster logo is shown, because several mail clients do not render a linked SVG image; a mail without one names the app in bold text instead.
  *
- * The button's text colour follows the rule `deriveTheme` of `@openvaa/app-shared` applies to `primary-content`. An Edge Function cannot import that package, so the rule is restated here, and `mailBranding.test.ts` holds it equal to `deriveTheme` over a corpus of inputs.
+ * The button's text colour follows the rule `@openvaa/app-shared` derives `primary-content` by. An Edge Function cannot import that package, so the rule is restated here, and `mailBranding.test.ts` holds it equal to `evaluateTheme` of that package over a corpus of inputs.
  */
 
 import { escapeHtml } from './escapeHtml.ts';
+import { makeLog } from './failureDetail.ts';
 import { isPlainObject } from './guards.ts';
 
 /** The branding of one mail: each part present only when its stored value passed its checks. */
@@ -19,14 +20,41 @@ export interface MailBranding {
   readonly button: { readonly background: string; readonly color: string } | null;
 }
 
-/** The only colour form that may enter the markup. */
-const HEX_COLOR = /^#[0-9a-fA-F]{6}$/;
+/**
+ * Read the branding of a mail from the `branding` member of `public.account_access_mail_settings`: `{ lightTheme, lightLogoPath }`, the stored light theme and the stored light logo path.
+ *
+ * The button is kept when `lightTheme.primary` is a six-digit hex and its content colour (see {@link mailContentColor}) reaches 4.5:1 against it. The logo is kept when its path is `<projectId>/project/branding/<lowercase uuid>.<png|jpg|jpeg|webp>`. Never throws.
+ *
+ * @param raw - The `branding` member, as the client returned it
+ * @param options - The project the mail is sent for, and the origin from {@link readAssetsOrigin}, `null` for no logo
+ * @returns The branding, or null when neither part is kept
+ */
+export function parseMailBranding(
+  raw: unknown,
+  options: { projectId: string; assetsOrigin: string | null }
+): MailBranding | null {
+  if (!isPlainObject(raw)) return null;
+  const logo = parseLogo(raw.lightLogoPath, options);
+  const button = parseButton(raw.lightTheme);
+  return logo === null && button === null ? null : { logo, button };
+}
 
-/** The lowest contrast of the button's text on its background, the WCAG 2.1 AA minimum for text. */
-const MIN_BUTTON_CONTRAST = 4.5;
-
-const BLACK = '#000000';
-const WHITE = '#ffffff';
+/**
+ * The logo's public URL from a stored path.
+ *
+ * @param path - The stored light logo path, of any type
+ * @param options - The project the mail is sent for, and the assets origin, or `null` when there is none
+ * @returns The URL, or null when there is no assets origin or the path is not a raster file in the project's branding folder
+ */
+function parseLogo(
+  path: unknown,
+  { projectId, assetsOrigin }: { projectId: string; assetsOrigin: string | null }
+): MailBranding['logo'] {
+  if (assetsOrigin === null || typeof path !== 'string') return null;
+  const folder = `${projectId}/project/branding/`;
+  if (!path.startsWith(folder) || !LOGO_FILE.test(path.slice(folder.length))) return null;
+  return { url: `${assetsOrigin}${PUBLIC_ASSETS_PATH}${path}` };
+}
 
 /** The path of the public bucket under an assets origin. */
 const PUBLIC_ASSETS_PATH = '/storage/v1/object/public/public-assets/';
@@ -35,26 +63,29 @@ const PUBLIC_ASSETS_PATH = '/storage/v1/object/public/public-assets/';
 const LOGO_FILE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.(png|jpe?g|webp)$/;
 
 /**
- * Read the browser-facing origin of the Supabase API, from which a mail client fetches the logo.
+ * The button's colours from a stored light theme.
  *
- * @param value - The configured value of `PUBLIC_ASSETS_URL`
- * @returns The origin, without a trailing slash
- * @throws An `Error` naming the variable, but not its value, when the value is not a bare `http` or `https` origin: a path, a query, a fragment or credentials are refused
+ * @param theme - The stored light theme, of any type
+ * @returns The colours, or null when the primary is not a six-digit hex or the pair is below 4.5:1
  */
-export function parseAssetsOrigin(value: string): string {
-  const refusal = new Error('PUBLIC_ASSETS_URL must be a bare http or https origin, such as https://<ref>.supabase.co');
-  let url: URL;
-  try {
-    url = new URL(value);
-  } catch {
-    throw refusal;
-  }
-  if (!/^https?:$/.test(url.protocol) || url.href !== `${url.origin}/`) throw refusal;
-  return url.origin;
+function parseButton(theme: unknown): MailBranding['button'] {
+  if (!isPlainObject(theme)) return null;
+  const primary = theme.primary;
+  if (typeof primary !== 'string' || !HEX_COLOR.test(primary)) return null;
+  const overrides = isPlainObject(theme.overrides) ? theme.overrides : undefined;
+  const color = mailContentColor({ primary, overrides });
+  if (contrast(color, primary) < MIN_BUTTON_CONTRAST) return null;
+  return { background: primary.toLowerCase(), color };
 }
 
+/** The only colour form that may enter the markup. */
+const HEX_COLOR = /^#[0-9a-fA-F]{6}$/;
+
+/** The lowest contrast of the button's text on its background, the WCAG 2.1 AA minimum for text. */
+const MIN_BUTTON_CONTRAST = 4.5;
+
 /**
- * The text colour of the button on a light `primary`: the `primary-content` override when it is a six-digit hex, lowercased, else black or white, whichever has the higher contrast against the primary, black on a tie. This is the rule `deriveTheme` applies.
+ * The text colour of the button on a light `primary`: the `primary-content` override when it is a six-digit hex, lowercased, else black or white, whichever has the higher contrast against the primary, black on a tie. This is the rule the application derives `primary-content` by.
  *
  * @param light - The light scheme's inputs; `primary` must be a six-digit hex
  * @returns The colour as lowercase `#rrggbb`
@@ -65,23 +96,34 @@ export function mailContentColor(light: { primary: string; overrides?: Record<st
   return contrast(BLACK, light.primary) >= contrast(WHITE, light.primary) ? BLACK : WHITE;
 }
 
+const BLACK = '#000000';
+const WHITE = '#ffffff';
+
 /**
- * Read the branding of a mail from the `branding` member of `public.account_access_mail_settings`: `{ lightTheme, lightLogoPath }`, the stored light theme and the stored light logo path.
+ * The WCAG 2.1 contrast ratio of two six-digit hex colours.
  *
- * The button is kept when `lightTheme.primary` is a six-digit hex and its content colour (see {@link mailContentColor}) reaches 4.5:1 against it. The logo is kept when its path is `<projectId>/project/branding/<lowercase uuid>.<png|jpg|jpeg|webp>`. Never throws.
- *
- * @param raw - The `branding` member, as the client returned it
- * @param options - The project the mail is sent for, and the origin from {@link parseAssetsOrigin}
- * @returns The branding, or null when neither part is kept
+ * @param a - One colour
+ * @param b - The other colour
+ * @returns The ratio, from 1 to 21
  */
-export function parseMailBranding(
-  raw: unknown,
-  options: { projectId: string; assetsOrigin: string }
-): MailBranding | null {
-  if (!isPlainObject(raw)) return null;
-  const logo = parseLogo(raw.lightLogoPath, options);
-  const button = parseButton(raw.lightTheme);
-  return logo === null && button === null ? null : { logo, button };
+function contrast(a: string, b: string): number {
+  const [lighter, darker] = [luminance(a), luminance(b)].sort((x, y) => y - x);
+  return (lighter + 0.05) / (darker + 0.05);
+}
+
+/**
+ * The WCAG 2.1 relative luminance of a six-digit hex colour.
+ *
+ * @param hex - The colour, `#rrggbb` of any case
+ * @returns The luminance, from 0 to 1
+ */
+function luminance(hex: string): number {
+  const factors = [0.2126, 0.7152, 0.0722];
+  return factors.reduce((sum, factor, index) => {
+    const channel = parseInt(hex.slice(1 + index * 2, 3 + index * 2), 16) / 255;
+    const linear = channel <= 0.03928 ? channel / 12.92 : Math.pow((channel + 0.055) / 1.055, 2.4);
+    return sum + linear * factor;
+  }, 0);
 }
 
 /**
@@ -129,61 +171,36 @@ export function renderLinkMailHtml(parts: {
 }
 
 /**
- * The button's colours from a stored light theme.
+ * Read the browser-facing origin of the Supabase API, from which a mail client fetches the logo.
  *
- * @param theme - The stored light theme, of any type
- * @returns The colours, or null when the primary is not a six-digit hex or the pair is below 4.5:1
+ * @param value - The configured value of `ASSETS_URL`
+ * @returns The origin, without a trailing slash
+ * @throws An `Error` naming the variable, but not its value, when the value is not a bare `http` or `https` origin: a path, a query, a fragment or credentials are refused
  */
-function parseButton(theme: unknown): MailBranding['button'] {
-  if (!isPlainObject(theme)) return null;
-  const primary = theme.primary;
-  if (typeof primary !== 'string' || !HEX_COLOR.test(primary)) return null;
-  const overrides = isPlainObject(theme.overrides) ? theme.overrides : undefined;
-  const color = mailContentColor({ primary, overrides });
-  if (contrast(color, primary) < MIN_BUTTON_CONTRAST) return null;
-  return { background: primary.toLowerCase(), color };
+export function parseAssetsOrigin(value: string): string {
+  const refusal = new Error('ASSETS_URL must be a bare http or https origin, such as https://<ref>.supabase.co');
+  let url: URL;
+  try {
+    url = new URL(value);
+  } catch {
+    throw refusal;
+  }
+  if (!/^https?:$/.test(url.protocol) || url.href !== `${url.origin}/`) throw refusal;
+  return url.origin;
 }
 
 /**
- * The logo's public URL from a stored path.
+ * Read the origin a mailed logo's URL is built on, or none: a mail goes out without its logo when the origin is missing, and one log line names the variable.
  *
- * @param path - The stored light logo path, of any type
- * @param options - The project the mail is sent for, and the assets origin
- * @returns The URL, or null when the path is not a raster file in the project's branding folder
+ * @param value - The configured value of `ASSETS_URL`, `undefined` when it is unset
+ * @param logPrefix - The prefix of the function's log lines
+ * @returns The origin from {@link parseAssetsOrigin}, or `null` when the value is unset or is not a bare `http` or `https` origin
  */
-function parseLogo(
-  path: unknown,
-  { projectId, assetsOrigin }: { projectId: string; assetsOrigin: string }
-): MailBranding['logo'] {
-  if (typeof path !== 'string') return null;
-  const folder = `${projectId}/project/branding/`;
-  if (!path.startsWith(folder) || !LOGO_FILE.test(path.slice(folder.length))) return null;
-  return { url: `${assetsOrigin}${PUBLIC_ASSETS_PATH}${path}` };
-}
-
-/**
- * The WCAG 2.1 contrast ratio of two six-digit hex colours.
- *
- * @param a - One colour
- * @param b - The other colour
- * @returns The ratio, from 1 to 21
- */
-function contrast(a: string, b: string): number {
-  const [lighter, darker] = [luminance(a), luminance(b)].sort((x, y) => y - x);
-  return (lighter + 0.05) / (darker + 0.05);
-}
-
-/**
- * The WCAG 2.1 relative luminance of a six-digit hex colour.
- *
- * @param hex - The colour, `#rrggbb` of any case
- * @returns The luminance, from 0 to 1
- */
-function luminance(hex: string): number {
-  const factors = [0.2126, 0.7152, 0.0722];
-  return factors.reduce((sum, factor, index) => {
-    const channel = parseInt(hex.slice(1 + index * 2, 3 + index * 2), 16) / 255;
-    const linear = channel <= 0.03928 ? channel / 12.92 : Math.pow((channel + 0.055) / 1.055, 2.4);
-    return sum + linear * factor;
-  }, 0);
+export function readAssetsOrigin(value: string | undefined, logPrefix: string): string | null {
+  try {
+    return parseAssetsOrigin(value ?? '');
+  } catch {
+    makeLog(logPrefix)('ASSETS_URL is not set to a bare http or https origin; mails carry no logo');
+    return null;
+  }
 }

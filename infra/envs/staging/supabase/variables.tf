@@ -30,6 +30,12 @@ variable "public_origin" {
   type        = string
 }
 
+variable "assets_url" {
+  description = "Browser-facing origin of the Supabase API, on which a mailed logo's address is built. Set it when the project is served through a custom API domain; null sends the project's own https://<ref>.supabase.co."
+  type        = string
+  default     = null
+}
+
 variable "enable_access_token_hook" {
   description = "Whether the module manages the custom access token hook, which it then switches on. False does not switch the hook off: its keys are left out of the settings that are sent, and the hosted value stays as it is. Set in terraform.tfvars: there is no default here, so a root that leaves it out fails at plan instead of taking a value no file shows."
   type        = bool

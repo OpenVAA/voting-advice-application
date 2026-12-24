@@ -5,7 +5,7 @@
  *
  * Each of the five link mails (sign-in, recovery, address confirmation, and the administrators' sign-in and recovery) is five sentences per locale, the shipped defaults: a subject that starts with the app name, the sentence before the link, the link's label, the sentences after it and the sentence for a recipient who did not ask or did not expect it. A project may override the app name (`dynamic.appName`) and each sentence (`accountAccess.<mail>.<part>`) in its stored translation overrides, read through {@link parseMailSettings}; an override is used only in its own locale and enters the mail as text. `{appName}` in any sentence is replaced by the app name. The link is the only value the function builds, and it is inserted once, in its own paragraph, never into or from a sentence. The two notices carry no link, and a project overrides their sentences in the same way (`accountAccess.addressChangeNotice.<part>`, `accountAccess.requestOutcomeNotice.<part>`); the request-outcome notice inserts the requested name, the party name and the reason as text, escaped in the html part. An Edge Function is its own deployment unit and cannot import the application's message catalogues, so the defaults live here.
  *
- * The html part of the sign-in and recovery mails carries the project's branding when the settings hold one, built by `mailBranding.ts`; the text part never changes.
+ * The html part of the sign-in and recovery mails, the administrators' two included, carries the project's branding when the settings hold one, built by `mailBranding.ts`; the text part never changes.
  */
 
 import { escapeHtml } from './escapeHtml.ts';
@@ -96,7 +96,7 @@ export interface MailSettings {
   appNames: Readonly<Partial<Record<MailLocale, string>>>;
   /** The sentence overrides per key, each per locale. */
   sentences: Readonly<Partial<Record<MailOverrideKey, Readonly<Partial<Record<MailLocale, string>>>>>>;
-  /** The project's branding of the sign-in and recovery mails, or `null` for the plain html. */
+  /** The project's branding of the sign-in and recovery mails, the administrators' two included, or `null` for the plain html. */
   branding: MailBranding | null;
 }
 
@@ -252,7 +252,7 @@ export function renderAdminSignInMail(
   link: string,
   settings: MailSettings = EMPTY_MAIL_SETTINGS
 ): RenderedMail {
-  return render('adminSignIn', ADMIN_SIGN_IN_MAIL_TEMPLATES, locale, link, settings);
+  return render('adminSignIn', ADMIN_SIGN_IN_MAIL_TEMPLATES, locale, link, settings, settings.branding);
 }
 
 /**
@@ -268,7 +268,7 @@ export function renderAdminRecoveryMail(
   link: string,
   settings: MailSettings = EMPTY_MAIL_SETTINGS
 ): RenderedMail {
-  return render('adminRecovery', ADMIN_RECOVERY_MAIL_TEMPLATES, locale, link, settings);
+  return render('adminRecovery', ADMIN_RECOVERY_MAIL_TEMPLATES, locale, link, settings, settings.branding);
 }
 
 /**

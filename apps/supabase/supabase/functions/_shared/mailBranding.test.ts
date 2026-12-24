@@ -4,8 +4,14 @@
  * The content colour is compared with `evaluateTheme` of `@openvaa/app-shared`, read from source by relative path, so a change to the application's rule fails here.
  */
 
-import { describe, expect, it } from 'vitest';
-import { mailContentColor, parseAssetsOrigin, parseMailBranding, renderLinkMailHtml } from './mailBranding.ts';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import {
+  mailContentColor,
+  parseAssetsOrigin,
+  parseMailBranding,
+  readAssetsOrigin,
+  renderLinkMailHtml
+} from './mailBranding.ts';
 import { staticSettings } from '../../../../../packages/app-shared/src/settings/staticSettings.ts';
 import { evaluateTheme } from '../../../../../packages/app-shared/src/settings/theme/deriveTheme.ts';
 import { PERM_BRANDING_THEME } from '../../../../../packages/dev-seed/src/templates/e2e/perm/perm-branding.ts';
@@ -87,6 +93,14 @@ describe('parseMailBranding', () => {
     expect(parseMailBranding({ lightTheme: { primary: '#2546a8' }, lightLogoPath }, OPTIONS)?.logo).toBeNull();
   });
 
+  it('keeps the button and drops the logo without an assets origin', () => {
+    const raw = { lightTheme: { primary: '#6B2D7A' }, lightLogoPath: LOGO };
+    expect(parseMailBranding(raw, { projectId: PROJECT, assetsOrigin: null })).toEqual({
+      logo: null,
+      button: { background: '#6b2d7a', color: '#ffffff' }
+    });
+  });
+
   it.each([
     ['a short hex', '#fff'],
     ['a colour name', 'red'],
@@ -162,7 +176,7 @@ describe('parseAssetsOrigin', () => {
     'javascript:alert(1)',
     ''
   ])('refuses %s, naming the variable and not the value', (value) => {
-    expect(() => parseAssetsOrigin(value)).toThrow(/PUBLIC_ASSETS_URL/);
+    expect(() => parseAssetsOrigin(value)).toThrow(/ASSETS_URL/);
     if (value !== '') {
       try {
         parseAssetsOrigin(value);
@@ -171,6 +185,32 @@ describe('parseAssetsOrigin', () => {
       }
     }
   });
+});
+
+describe('readAssetsOrigin', () => {
+  afterEach(() => vi.restoreAllMocks());
+
+  it('answers the origin and logs nothing', () => {
+    const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {});
+    expect(readAssetsOrigin('https://abc.supabase.co/', 'a-function:')).toBe('https://abc.supabase.co');
+    expect(consoleError).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['unset', undefined],
+    ['empty', ''],
+    ['not a bare origin', 'https://user:pass@x/path']
+  ])(
+    'answers null for a value that is %s, with one log line that names the variable and not the value',
+    (_name, value) => {
+      const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {});
+      expect(readAssetsOrigin(value, 'a-function:')).toBeNull();
+      expect(consoleError).toHaveBeenCalledTimes(1);
+      const [line] = consoleError.mock.calls[0];
+      expect(line).toMatch(/^a-function: ASSETS_URL /);
+      if (value) expect(line).not.toContain(value);
+    }
+  );
 });
 
 describe('renderLinkMailHtml', () => {

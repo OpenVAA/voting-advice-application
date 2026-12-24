@@ -871,7 +871,7 @@ idp_fail() {
   exit 9
 }
 
-# Writes the Edge file, the dev server's environment and the JWKS document into $IDP_DIR, from the committed test keys and the mock issuer's constants. The Edge file's PUBLIC_ASSETS_URL is the PUBLIC_SUPABASE_URL the dev server reads, so a mailed logo is fetched from the origin the browser uses. Prints nothing of what it writes.
+# Writes the Edge file, the dev server's environment and the JWKS document into $IDP_DIR, from the committed test keys and the mock issuer's constants. The Edge file's ASSETS_URL is the PUBLIC_SUPABASE_URL the dev server reads, so a mailed logo is fetched from the origin the browser uses. Prints nothing of what it writes.
 generate_identity_provider_files() {
   (
     cd "$REPO_ROOT" &&
@@ -903,7 +903,7 @@ writeFileSync(
     "IDENTITY_CALLBACK_SERVER_SECRET=" + serverSecret,
     "PUBLIC_PROJECT_ID=" + process.env.IDP_PROJECT_ID,
     "SITE_URL=" + process.env.IDP_SITE_URL,
-    "PUBLIC_ASSETS_URL=" + process.env.IDP_ASSETS_URL,
+    "ASSETS_URL=" + process.env.IDP_ASSETS_URL,
     fromTemplate("SMTP_HOST"),
     fromTemplate("SMTP_PORT"),
     fromTemplate("SMTP_FROM"),
