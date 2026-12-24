@@ -12,7 +12,7 @@
 --
 -- Functions:
 -- - resolve_email_variables: the recipients, locales and template variables of a send-email request
--- - account_access_mail_settings: the default locale and mail translation overrides the account-access mails read
+-- - account_access_mail_settings: the default locale, mail translation overrides and light branding the account-access mails read
 --------------------------------------------------------------------------------
 -- resolve_email_variables: resolve template variables for a set of users
 --
@@ -204,9 +204,11 @@ EXECUTE ON FUNCTION public.resolve_email_variables (uuid, uuid[], text, text) TO
 --------------------------------------------------------------------------------
 -- account_access_mail_settings: the settings the account-access mails read
 --
--- Answers `{"defaultLocale": <projects.default_locale>, "overrides": {<key>: {<locale>: <text>}}}` for a project, or NULL for an unknown project. `overrides` holds only the translation overrides the account-access mails read, `dynamic.appName` and the keys starting `accountAccess.`, from `app_settings.customization.translationOverrides`; each is an object of locale to text, so a value that is not an object is left out, a member that is not a string is dropped and an object left empty is dropped. Nothing else of the customisation is answered. A project with no settings row or no overrides answers an empty `overrides` object.
+-- Answers `{"defaultLocale": <projects.default_locale>, "overrides": {<key>: {<locale>: <text>}}, "branding": {"lightTheme": <object>, "lightLogoPath": <text>}}` for a project, or NULL for an unknown project. `overrides` holds only the translation overrides the account-access mails read, `dynamic.appName` and the keys starting `accountAccess.`, from `app_settings.customization.translationOverrides`; each is an object of locale to text, so a value that is not an object is left out, a member that is not a string is dropped and an object left empty is dropped. A project with no settings row or no overrides answers an empty `overrides` object.
 --
--- Its one caller is the account-access Edge Function's service-role client, which reads it in the background work of an anonymous request. No API role needs it, so EXECUTE is the service role's alone; it runs with its caller's rights, which read both tables past row-level security.
+-- `branding` holds what the mails are drawn in: `lightTheme` is the light theme's inputs, `customization.theme.light`, when it is an object, and `lightLogoPath` is the light logo's storage path, `customization.publisherLogo.path`, when it is a string. Each is JSON null otherwise, a project with no settings row included. Only the JSON types are checked here; the Edge Function validates the colours and the path before it uses them. Nothing else of the customisation is answered: not the dark theme, the font, the favicon, the dark logo, the posters or the publisher name.
+--
+-- Its callers are the service-role clients of the account-access and contestant-admin Edge Functions; both use `branding`. No API role needs it, so EXECUTE is the service role's alone; it runs with its caller's rights, which read both tables past row-level security.
 --------------------------------------------------------------------------------
 CREATE OR REPLACE FUNCTION public.account_access_mail_settings (p_project_id uuid) RETURNS jsonb LANGUAGE sql STABLE
 SET
@@ -241,6 +243,16 @@ SET
           WHERE o.strings IS NOT NULL
         ),
         '{}'::jsonb
+      ),
+      'branding', (
+        SELECT
+          jsonb_build_object(
+            'lightTheme', CASE WHEN jsonb_typeof(b.customization #> '{theme,light}') = 'object' THEN b.customization #> '{theme,light}' END,
+            'lightLogoPath', CASE WHEN jsonb_typeof(b.customization #> '{publisherLogo,path}') = 'string' THEN b.customization #> '{publisherLogo,path}' END
+          )
+        FROM (
+          SELECT (SELECT s.customization FROM public.app_settings s WHERE s.project_id = pr.id) AS customization
+        ) b
       )
     )
   FROM public.projects pr

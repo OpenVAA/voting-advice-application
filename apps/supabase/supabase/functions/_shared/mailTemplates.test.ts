@@ -6,6 +6,8 @@
 
 import { readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import { escapeHtml } from './escapeHtml.ts';
+import { renderLinkMailHtml } from './mailBranding.ts';
 import {
   ADDRESS_CHANGE_NOTICE_MAIL_TEMPLATES,
   ADDRESS_CHANGE_NOTICE_PARTS,
@@ -15,7 +17,6 @@ import {
   DEFAULT_APP_NAMES,
   DEFAULT_MAIL_LOCALE,
   EMPTY_MAIL_SETTINGS,
-  escapeHtml,
   MAIL_LOCALES,
   MAIL_OVERRIDE_PARTS,
   parseMailSettings,
@@ -33,6 +34,7 @@ import {
   SIGN_IN_MAIL_TEMPLATES
 } from './mailTemplates.ts';
 import { staticSettings } from '../../../../../packages/app-shared/src/settings/staticSettings.ts';
+import type { MailBranding } from './mailBranding.ts';
 import type { MailLocale, MailSettings, RequestOutcomeNotice } from './mailTemplates.ts';
 
 /** The subjects the auth service uses for its own mails. A mail of this function must be told apart from each. */
@@ -355,7 +357,7 @@ describe('parseMailSettings', () => {
         'accountAccess.recovery.intro': 'not an object'
       }
     });
-    expect(parsed).toEqual({ defaultLocale: 'fi', appNames: { fi: 'Nimi' }, sentences: {} });
+    expect(parsed).toEqual({ defaultLocale: 'fi', appNames: { fi: 'Nimi' }, sentences: {}, branding: null });
   });
 
   it('keeps the sentences of the admin mails and the two notices, and drops a part a mail does not have', () => {
@@ -407,7 +409,8 @@ describe('parseMailSettings', () => {
       sentences: {
         'accountAccess.recovery.intro': { sv: 'Hej' },
         'accountAccess.signIn.subject': { fi: '{appName} – linkki' }
-      }
+      },
+      branding: null
     });
   });
 });
@@ -526,6 +529,90 @@ describe.each(MAILS)('rendering %s', (_mail, _name, _sentences, render) => {
   it('renders the default locale for a value outside the set', () => {
     for (const hostile of ['__proto__', 'constructor', 'de']) {
       expect(render(hostile as MailLocale, LINK).subject).toBe(render(DEFAULT_MAIL_LOCALE, LINK).subject);
+    }
+  });
+});
+
+describe('a mail without a branding', () => {
+  it('holds its sentences and a plain link in its html, and no header', () => {
+    expect(renderSignInMail('en', LINK).html).toBe(
+      '<div lang="en"><p>Open this link to sign in:</p>' +
+        `<p><a href="${ESCAPED_LINK}">Sign in</a></p>` +
+        '<p>The link works once and expires soon, and only the newest link you asked for works. If it no longer works, ask for a new one in the application.</p>' +
+        '<p>If you did not ask for this link, you can ignore this message.</p></div>'
+    );
+  });
+});
+
+/** A branding with both parts, and one with the button only. */
+const BRANDINGS: ReadonlyArray<readonly [string, MailBranding]> = [
+  [
+    'a logo and a button',
+    {
+      logo: { url: 'http://127.0.0.1:54321/storage/v1/object/public/public-assets/p/project/branding/a.png' },
+      button: { background: '#6b2d7a', color: '#ffffff' }
+    }
+  ],
+  ['a button only', { logo: null, button: { background: '#f5f5f5', color: '#000000' } }]
+];
+
+/** The branded mails, each with its shipped sentences and its override name. */
+const BRANDED_MAILS = [
+  ['the sign-in mail', 'signIn', SIGN_IN_MAIL_TEMPLATES, renderSignInMail],
+  ['the recovery mail', 'recovery', RECOVERY_MAIL_TEMPLATES, renderRecoveryMail],
+  ['the administrators’ sign-in mail', 'adminSignIn', ADMIN_SIGN_IN_MAIL_TEMPLATES, renderAdminSignInMail],
+  ['the administrators’ recovery mail', 'adminRecovery', ADMIN_RECOVERY_MAIL_TEMPLATES, renderAdminRecoveryMail]
+] as const;
+
+describe.each(BRANDED_MAILS)('%s with a branding', (_mail, name, shipped, render) => {
+  const settings = settingsWith({
+    'dynamic.appName': { fi: 'Nuorten vaalikone' },
+    [`accountAccess.${name}.intro`]: { sv: 'Öppna länken till {appName}:' }
+  });
+
+  /** The html the branded renderer gives the sentences the mail resolves for a locale. */
+  function expectedHtml(locale: MailLocale, branding: MailBranding): string {
+    const appName = settings.appNames[locale] ?? DEFAULT_APP_NAMES[locale];
+    function part(key: 'intro' | 'linkLabel' | 'once' | 'ignore'): string {
+      const sentence = settings.sentences[`accountAccess.${name}.${key}`]?.[locale] ?? shipped[locale][key];
+      return sentence.replace(/\{appName\}/g, () => appName);
+    }
+    return renderLinkMailHtml({
+      locale,
+      appName,
+      intro: part('intro'),
+      link: LINK,
+      linkLabel: part('linkLabel'),
+      once: part('once'),
+      ignore: part('ignore'),
+      branding
+    });
+  }
+
+  describe.each(BRANDINGS)('of %s', (_label, branding) => {
+    it.each(MAIL_LOCALES.map((locale) => [locale]))(
+      'renders the branded html in %s with the subject and the text part unchanged',
+      (locale) => {
+        const plain = render(locale, LINK, settings);
+        const branded = render(locale, LINK, { ...settings, branding });
+        expect(branded.html).toBe(expectedHtml(locale, branding));
+        expect(branded.html).not.toBe(plain.html);
+        expect(branded.subject).toBe(plain.subject);
+        expect(branded.text).toBe(plain.text);
+        expect(branded.locale).toBe(plain.locale);
+      }
+    );
+  });
+});
+
+describe('the address-confirmation mail with a branding', () => {
+  it('stays plain', () => {
+    for (const [, branding] of BRANDINGS) {
+      for (const locale of MAIL_LOCALES) {
+        expect(renderAddressConfirmationMail(locale, LINK, { ...EMPTY_MAIL_SETTINGS, branding })).toEqual(
+          renderAddressConfirmationMail(locale, LINK)
+        );
+      }
     }
   });
 });

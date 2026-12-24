@@ -10,6 +10,7 @@ import { requireEnv } from '../_shared/envConfig.ts';
 import { makeLog } from '../_shared/failureDetail.ts';
 import { resolveIdentityMask } from '../_shared/identityMask.ts';
 import { linkMinter } from '../_shared/linkMinter.ts';
+import { readAssetsOrigin } from '../_shared/mailBranding.ts';
 import { sendMail } from '../_shared/mailer.ts';
 import { fetchMailSettings } from '../_shared/mailSettings.ts';
 import type { SupabaseClient } from '../_shared/clients.ts';
@@ -75,7 +76,13 @@ export function contestantAdminDeps(admin: AdminClient): ContestantAdminDeps {
       if (error) throw error;
     },
 
-    mailSettings: (projectId) => fetchMailSettings(admin, projectId),
+    // The assets origin is read for a branded mail only, as reading an unset one writes a log line.
+    mailSettings: (projectId, { branded }) =>
+      fetchMailSettings(
+        admin,
+        projectId,
+        branded ? readAssetsOrigin(Deno.env.get('ASSETS_URL'), 'contestant-admin:') : undefined
+      ),
 
     log
   };

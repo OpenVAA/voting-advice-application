@@ -235,9 +235,10 @@ precedence over the root `.env`. The root `db:*`, `dev`, `test:unit` and `test:e
 prefix; a slot also moves the dev server's default port and the E2E wrapper's ports by 10 × N.
 Every local stack has the same keys, so the root `.env` needs no change. The functions' env file,
 `supabase/functions/.env`, does: mailed links reach the slot's dev server only once its `SITE_URL`
-is `http://localhost:` followed by that port (`http://localhost:5183` for slot 1), then
-`yarn db:stop` and `yarn db:start`; `yarn stack:slot show` prints the line. `yarn stack:slot clear`
-returns the checkout to the shared stack.
+is `http://localhost:` followed by that port (`http://localhost:5183` for slot 1), and a mailed logo
+loads only once its `ASSETS_URL` is the slot's API address (`http://127.0.0.1:54421` for slot 1);
+then `yarn db:stop` and `yarn db:start`. `yarn stack:slot show` prints both lines.
+`yarn stack:slot clear` returns the checkout to the shared stack.
 
 Two things a slot does not do. A command run outside those scripts — a bare `supabase` or `psql`,
 an editor's test runner — sees no slot and addresses the shared stack; prefix it with
@@ -276,8 +277,9 @@ project `auth-service-contract` is red on a stack that still allows public sign-
 
 The functions' environment file is `supabase/functions/.env`, created from the tracked template
 `supabase/functions/.env.example`. Its `SITE_URL` is `http://localhost:5173`, as the template has
-it: the origin of the links the functions mail and redirect to. A checkout with a stack slot moves
-it to the slot's dev-server port (see § _Local ports_).
+it: the origin of the links the functions mail and redirect to. Its `ASSETS_URL` is
+`http://127.0.0.1:54321`: the origin a mail client fetches the project's logo from. A checkout with a
+stack slot moves both to the slot's ports (see § _Local ports_).
 
 **Judge a change to a function's source after a restart.** Under `policy = "per_worker"` the Edge
 runtime keeps serving the code a worker loaded, and does not reliably reload an edited file. After
@@ -350,7 +352,8 @@ Four functions under `supabase/functions/`:
   `sent`, `in-use` or `refused`, and mails a `type=email_change` link. It serves the
   project `PUBLIC_PROJECT_ID` names and refuses a request for another; `email_confirmation_request`
   refuses a project the account registered no entity in, and neither slot is per project. Reads
-  `PUBLIC_PROJECT_ID`, `SITE_URL`, `SMTP_HOST`, `SMTP_PORT` and `SMTP_FROM`.
+  `PUBLIC_PROJECT_ID`, `SITE_URL`, `ASSETS_URL`, `SMTP_HOST`, `SMTP_PORT` and `SMTP_FROM`. Without a
+  valid `ASSETS_URL` the mails carry no logo.
 - **`contestant-admin`** — admin-gated. The one privileged path the Admin App uses for contestant
   accounts, their auth users and the private identity values. It asks `public.user_can` for the
   caller's `project.edit_entities` on the named project through `callerAuthority.ts` before it
@@ -358,7 +361,8 @@ Four functions under `supabase/functions/`:
   operations: `list`, `account`, `reveal`, `change-address`, `send-link`, `copy-link` and
   `notify`. `send-link` and `copy-link` both first make the two deployment checks; a deployment
   that fails either takes no slot and is answered 500 `internal`. Reads `PUBLIC_PROJECT_ID`,
-  `SITE_URL`, `SMTP_HOST`, `SMTP_PORT`, `SMTP_FROM` and the optional `IDENTITY_MATCH_MASK`.
+  `SITE_URL`, `ASSETS_URL`, `SMTP_HOST`, `SMTP_PORT`, `SMTP_FROM` and the optional
+  `IDENTITY_MATCH_MASK`. Without a valid `ASSETS_URL` the mails carry no logo.
 - **`identity-callback`** — **server-only**. Refuses every caller without the frontend server's
   `x-identity-callback-secret`; accepts a bank-authentication `id_token` with the request's
   `project_id` and entity type, verifies it against the provider's JWKS, chooses the type among those
