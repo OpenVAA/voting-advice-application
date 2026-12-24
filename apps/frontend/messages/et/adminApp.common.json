@@ -1,0 +1,20 @@
+{
+  "adminApp.common": {
+    "home": "Avaleht",
+    "description": "Kasuta alltoodud tööriistu valimiskompassi haldamiseks.",
+    "mailLanguage": "Sulle saadetakse e-kirjad keeles, milles sa viimati haldusvaateid või kandidaatide rakendust kasutasid.",
+    "notAccessible": {
+      "content": "Ligipääs haldusvaadetele on hetkel keelatud.",
+      "title": "Vabandust, haldusvaade ei ole saadaval"
+    },
+    "search": {
+      "label": "Otsing",
+      "submit": "Otsi"
+    },
+    "filters": {
+      "label": "Filtrid",
+      "clear": "Tühjenda filtrid",
+      "election": "Valimised"
+    }
+  }
+}

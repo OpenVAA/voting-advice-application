@@ -1,0 +1,11 @@
+{
+  "$schema": "https://json-schema.org/tsconfig",
+  "extends": "@openvaa/shared-config/ts",
+  "compilerOptions": {
+    "rootDir": "./src",
+    "outDir": "./build",
+    "tsBuildInfoFile": "./build/tsconfig.tsbuildinfo",
+    "noEmit": true
+  },
+  "include": ["src/**/*"]
+}

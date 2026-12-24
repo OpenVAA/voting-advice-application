@@ -75,7 +75,10 @@ export function ensureImage(value: unknown): Image | MissingValue {
   return isImage(value) ? value : MISSING_VALUE;
 }
 
-function isImage(value: unknown): value is Image {
+/**
+ * Check whether a value is an `Image`, i.e. an object with a string `url`.
+ */
+export function isImage(value: unknown): value is Image {
   return value != null && typeof value === 'object' && 'url' in value && typeof value.url === 'string';
 }
 

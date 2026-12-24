@@ -1,0 +1,63 @@
+{
+  "support": {
+    "category": {
+      "legend": "Sur quoi porte votre question ?",
+      "signIn": "Connexion",
+      "registration": "Inscription",
+      "profile": "Mon profil",
+      "nominations": "Candidatures",
+      "results": "Résultats",
+      "technicalError": "Une erreur technique",
+      "accessibility": "Accessibilité",
+      "other": "Autre chose"
+    },
+    "close": "Fermer",
+    "contactSupport": "Contacter l’assistance",
+    "details": {
+      "heading": "Informations envoyées avec votre message",
+      "intro": "Ces informations nous aident à trouver le problème. Elles ne contiennent pas vos réponses aux questions de la Boussole électorale.",
+      "key": {
+        "app": "Application",
+        "routeId": "Page affichée",
+        "locale": "Langue",
+        "build": "Version de build",
+        "appVersion": "Version de l’application",
+        "viewport": "Taille de l’écran",
+        "clientTime": "Heure",
+        "electionIds": "Élections",
+        "constituencyIds": "Circonscriptions",
+        "errorStatus": "Code d’erreur",
+        "failure": "Ouvert depuis",
+        "clientErrors": "Rapports d’erreur",
+        "signedIn": "Connecté",
+        "hasPassword": "Mot de passe défini"
+      },
+      "no": "Non",
+      "yes": "Oui"
+    },
+    "emailSubject": "Demande d’assistance : {appName}",
+    "error": {
+      "archived": "Ce service ne reçoit pas de demandes d’assistance pour le moment. Vous pouvez envoyer votre message par e-mail.",
+      "failure": "Votre message n’a pas pu être envoyé. Veuillez réessayer ou l’envoyer par e-mail.",
+      "noProject": "Aucun message ne peut être envoyé depuis cette page. Vous pouvez envoyer votre message par e-mail.",
+      "throttled": "Trop de messages ont été envoyés d’ici. Veuillez réessayer plus tard ou envoyer votre message par e-mail.",
+      "timeout": "L’envoi a pris trop de temps. Veuillez réessayer ou envoyer votre message par e-mail."
+    },
+    "errorPageLead": "Si le problème persiste, dites-nous ce que vous faisiez lorsqu’il s’est produit.",
+    "intro": "Décrivez le problème et nous l’examinerons. N’écrivez ni mot de passe ni autre secret dans le message.",
+    "message": {
+      "counter": "Caractères restants : {remaining}",
+      "label": "Votre message",
+      "required": "Écrivez un message pour pouvoir l’envoyer."
+    },
+    "replyEmail": {
+      "hint": "Nous l’utilisons uniquement pour vous répondre.",
+      "label": "Votre adresse e-mail (facultative)"
+    },
+    "retry": "Réessayer",
+    "send": "Envoyer",
+    "sending": "Envoi…",
+    "sent": "Merci, votre message a été reçu. Sa référence est {reference}.",
+    "title": "Contacter l’assistance"
+  }
+}

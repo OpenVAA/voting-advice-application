@@ -1,0 +1,18 @@
+{
+  "adminApp.argumentCondensation": {
+    "title": "Argumentkondensering",
+    "description": "Kondenser og håndtér argumenter til holdningsspørgsmål.",
+    "generate": {
+      "allQuestions": "Generér argumenter til alle holdningsspørgsmål",
+      "button": "Generér argumenter",
+      "buttonLoading": "Genererer...",
+      "noQuestionsForElection": "Ingen holdningsspørgsmål fundet for det valgte valg.",
+      "selectElection": "Vælg valg",
+      "selectElectionPlaceholder": "Vælg et valg...",
+      "selectedQuestions": "Generér kun argumenter til valgte spørgsmål",
+      "selectAll": "Vælg alle",
+      "unselectAll": "Fravælg alle",
+      "failed": "Jobbet kunne ikke startes. Prøv igen."
+    }
+  }
+}
