@@ -7,13 +7,9 @@ export const QUESTION_CATEGORY_TYPE = {
    */
   Info: 'info',
   /**
-   * An opinion question that is normally used for matching.
+   * An opinion question that is normally used for matching. The type of a category that does not specify one.
    */
-  Opinion: 'opinion',
-  /**
-   * The default type for a question category if it’s not specified.
-   */
-  Default: 'default'
+  Opinion: 'opinion'
 } as const;
 
 /**

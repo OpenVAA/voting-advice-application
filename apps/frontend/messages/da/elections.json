@@ -1,0 +1,14 @@
+{
+  "elections": {
+    "fewNominations": {
+      "candidate": "Kun få kandidater stiller op.",
+      "organization": "Kun få partier stiller op."
+    },
+    "noNominations": {
+      "candidate": "Ingen kandidater endnu",
+      "organization": "Ingen partier endnu"
+    },
+    "selectionRequired": "Vælg mindst ét valg for at fortsætte.",
+    "title": "Vælg et valg"
+  }
+}

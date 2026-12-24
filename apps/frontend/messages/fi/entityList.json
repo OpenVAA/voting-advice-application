@@ -1,0 +1,21 @@
+{
+  "entityList": {
+    "controls": {
+      "noFilterResults": "Suodattimilla ei löytynyt yhtään tulosta. Koeta muuttaa niitä.",
+      "noSearchResults": "Haulla ei löytynyt yhtään tulosta. Koeta muuttaa sitä.",
+      "searchLabel": "Etsi nimellä",
+      "searchPlaceholder": "Etsi",
+      "showingNumResults": [
+        {
+          "declarations": ["input numShown"],
+          "selectors": ["numShown"],
+          "match": {
+            "numShown=1": "Näytetään 1 tulos",
+            "numShown=*": "Näytetään {numShown} tulosta"
+          }
+        }
+      ]
+    },
+    "showMore": "Näytä lisää"
+  }
+}
