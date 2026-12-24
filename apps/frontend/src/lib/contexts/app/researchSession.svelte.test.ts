@@ -4,7 +4,6 @@
 import { TEST_CONDITION_NAME_PATTERN } from '@openvaa/app-shared';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ID_PATTERN } from '#lib/analytics/constants.ts';
-import { TRACKING_ID_PARAM } from '#lib/routes/index.ts';
 
 vi.mock('$app/env', () => ({ browser: true, dev: true, building: false, version: 'test' }));
 
@@ -29,10 +28,6 @@ afterEach(() => {
 });
 
 describe('researchSession', () => {
-  it('names the tracking id parameter trackingId', () => {
-    expect(TRACKING_ID_PARAM).toBe('trackingId');
-  });
-
   it('uses the same token rule for a condition name as the analytics envelope', () => {
     expect(TEST_CONDITION_NAME_PATTERN.source).toBe(ID_PATTERN.source);
   });

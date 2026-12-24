@@ -13,7 +13,9 @@ export function sanitizeHtml(html?: string): string {
 
 const CONTENT_CONFIG: Config = {
   ALLOWED_TAGS: ['h2', 'h3', 'h4', 'p', 'ul', 'ol', 'li', 'a', 'strong', 'em', 'b', 'i', 'br', 'blockquote'],
-  ALLOWED_ATTR: ['href', 'rel', 'target'],
+  ALLOWED_ATTR: ['href', 'lang', 'rel', 'target'],
+  // DOMPurify tests the value of every other attribute against `ALLOWED_URI_REGEXP`, which no language code matches.
+  ADD_URI_SAFE_ATTR: ['lang'],
   ALLOW_DATA_ATTR: false,
   ALLOWED_URI_REGEXP: /^(?:https?:|mailto:|tel:|\/(?![/\\])|#)/i
 };
@@ -29,7 +31,7 @@ function forceLinkAttributes(node: Node): void {
 /**
  * Sanitize the HTML of a project content text, such as a page body rendered from Markdown, for displaying with Svelte `@html`.
  *
- * Keeps only `h2`-`h4`, `p`, `ul`, `ol`, `li`, `a`, `strong`, `em`, `b`, `i`, `br` and `blockquote`, the attributes `href`, `rel` and `target`, and links to `http:`, `https:`, `mailto:`, `tel:`, a root-relative path or a fragment. Every link gets `rel="noopener noreferrer"`; an absolute `http(s)` link opens in a new tab and any other link loses its `target`. A removed element's text is kept.
+ * Keeps only `h2`-`h4`, `p`, `ul`, `ol`, `li`, `a`, `strong`, `em`, `b`, `i`, `br` and `blockquote`, the attributes `href`, `lang`, `rel` and `target`, and links to `http:`, `https:`, `mailto:`, `tel:`, a root-relative path or a fragment. Every link gets `rel="noopener noreferrer"`; an absolute `http(s)` link opens in a new tab and any other link loses its `target`. A removed element's text is kept.
  *
  * The link rule is a DOMPurify hook that is added for this call only and removed before it returns, so {@link sanitizeHtml} and every other user of the shared instance keep their own behaviour.
  * @param html - Dirty HTML

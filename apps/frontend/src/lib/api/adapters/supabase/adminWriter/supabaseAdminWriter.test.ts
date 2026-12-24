@@ -205,13 +205,6 @@ const RUNTIME_REFUSAL = httpError(500, {
   message: 'Request failed due to an internal server error'
 });
 
-/** Failure answers that come after the function ran, or from the function itself: none is a refusal. */
-const NOT_REFUSALS: Array<[string, number, unknown]> = [
-  ["the function's own internal error", 500, { error: 'internal' }],
-  ['a function that failed while it ran', 500, { code: 'WORKER_ERROR', message: 'Function exited due to an error' }],
-  ['a function stopped at a resource limit', 546, { code: 'WORKER_LIMIT', message: 'Worker failed to respond' }]
-];
-
 describe('SupabaseAdminWriter', () => {
   let writer: SupabaseAdminWriter;
   let mockSupabase: MockClient;
@@ -683,28 +676,6 @@ describe('SupabaseAdminWriter', () => {
       const [first, second] = mockSupabase.functions.invoke.mock.calls;
       expect(second).toStrictEqual(first);
     });
-
-    it('sends the request again once after a worker that failed to boot', async () => {
-      mockSupabase.functions.invoke
-        .mockResolvedValueOnce(
-          httpError(503, { code: 'BOOT_ERROR', message: 'Worker failed to boot (please check logs)' })
-        )
-        .mockResolvedValueOnce(SENT);
-      await expect(writer.sendEmail(ARGS)).resolves.toMatchObject({ type: 'success' });
-      expect(mockSupabase.functions.invoke).toHaveBeenCalledTimes(2);
-    });
-
-    it('throws the plain error when the second request is refused too, and sends no third', async () => {
-      mockSupabase.functions.invoke.mockResolvedValue(RUNTIME_REFUSAL);
-      await expect(writer.sendEmail(ARGS)).rejects.toThrow('send-email: Edge Function returned a non-2xx status code');
-      expect(mockSupabase.functions.invoke).toHaveBeenCalledTimes(2);
-    });
-
-    it.each(NOT_REFUSALS)('sends nothing again after %s', async (_name, status, body) => {
-      mockSupabase.functions.invoke.mockResolvedValue(httpError(status, body));
-      await expect(writer.sendEmail(ARGS)).rejects.toThrow('send-email: Edge Function returned a non-2xx status code');
-      expect(mockSupabase.functions.invoke).toHaveBeenCalledTimes(1);
-    });
   });
 
   describe('contestant-admin operations', () => {
@@ -826,33 +797,6 @@ describe('SupabaseAdminWriter', () => {
         expect(mockSupabase.functions.invoke).toHaveBeenCalledTimes(2);
         const [first, second] = mockSupabase.functions.invoke.mock.calls;
         expect(second).toStrictEqual(first);
-      });
-
-      it('sends the operation again once after a worker that failed to boot', async () => {
-        mockSupabase.functions.invoke
-          .mockResolvedValueOnce(
-            httpError(503, { code: 'BOOT_ERROR', message: 'Worker failed to boot (please check logs)' })
-          )
-          .mockResolvedValueOnce({ data: { ok: true, result: PAGE }, error: null });
-        await expect(writer.listContestants({ tab: 'candidate', page: 1, filters: {} })).resolves.toEqual({
-          type: 'success',
-          page: PAGE
-        });
-        expect(mockSupabase.functions.invoke).toHaveBeenCalledTimes(2);
-      });
-
-      it('maps a second refusal to a failure with its status, and sends no third', async () => {
-        mockSupabase.functions.invoke.mockResolvedValue(RUNTIME_REFUSAL);
-        const { result } = await withCapturedLogs(() => writer.sendSignInLink('candidate', ENTITY, { userId: USER }));
-        expect(result).toEqual({ type: 'failure', status: 500 });
-        expect(mockSupabase.functions.invoke).toHaveBeenCalledTimes(2);
-      });
-
-      it.each(NOT_REFUSALS)('sends nothing again after %s', async (_name, status, body) => {
-        mockSupabase.functions.invoke.mockResolvedValue(httpError(status, body));
-        const { result } = await withCapturedLogs(() => writer.sendSignInLink('candidate', ENTITY, { userId: USER }));
-        expect(result).toEqual({ type: 'failure', status });
-        expect(mockSupabase.functions.invoke).toHaveBeenCalledTimes(1);
       });
     });
 

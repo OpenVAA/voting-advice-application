@@ -32,8 +32,6 @@ const ARRIVAL_OF_SIGN_IN: Readonly<Record<string, IdentityProviderArrival>> = Ob
  *
  * A registration sends the entity type; a sign-in sends `intent: 'sign_in'` and no type. Each accepts only its own successes: `created`, `found` and `no_entity` for a registration, `signed_in` for a sign-in.
  *
- * A request the edge runtime refused before any worker ran it is sent once more after a short wait; the function did no work for it, so the token was not used.
- *
  * Never throws. A failed answer, and a success of the other intent, is mapped to a code by `oidcErrorFromFunction`, and a successful one without a sign-in token is `registration_failed`. The cause names the stage that failed, or the function's closed `result` and its HTTP status, or the name of the error the invoke threw; it holds no value of the tokens and no message the function sent.
  * @param supabase - The request's Supabase client, whose `functions.invoke` is called.
  * @param serverSecret - The frontend server's `IDENTITY_CALLBACK_SERVER_SECRET`.

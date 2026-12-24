@@ -32,6 +32,9 @@ type AnyClient = {
 /** The request-scoped locals a route handler is handed, which is how the client is reached out here. */
 type RequestLocals = { supabase: AnyClient };
 
+/** The retry wrapper every Edge Function invocation goes through. */
+declare function invokeWithEdgeRuntimeRetry<TAnswer>(invoke: () => Promise<TAnswer>): Promise<TAnswer>;
+
 /** REPORTED by check 9: a project-scoped table read from outside the adapter directory, where not one of the checks that decide whether a table is project-scoped can reach it. */
 export function unscopedTableRead(locals: RequestLocals): AnyBuilder {
   return locals.supabase.from('elections').select('*').order('sort_order');
@@ -140,5 +143,7 @@ export function nonNullAssertedTableRead(locals: RequestLocals): AnyBuilder {
 
 /** REPORTED by check 7: an undispositioned Edge Function invoked past a non-null assertion at the boundary address, so the punctuator is exercised on the invocation surface out here as well as on the table surface. */
 export function nonNullAssertedInvocation(locals: RequestLocals): Promise<unknown> {
-  return locals.supabase.functions!.invoke('probe_undispositioned_function_6', { body: {} });
+  return invokeWithEdgeRuntimeRetry(() =>
+    locals.supabase.functions!.invoke('probe_undispositioned_function_6', { body: {} })
+  );
 }

@@ -292,8 +292,6 @@ export class SupabaseDataWriter extends supabaseAdapterMixin(UniversalDataWriter
    * Call one operation of the `account-access` Edge Function for this adapter's project.
    *
    * The one site that invokes the function, so every operation names its project the same way. `operation` and `project_id` are written after the operation's own fields, so no field can replace either.
-   *
-   * A request the edge runtime refused before any worker ran it, as it does when the worker it chose has just retired, is sent once more after a short wait: the function did no work for it, so the second request is the only one it sees.
    * @param operation - The operation to call.
    * @param fields - The operation's own fields.
    * @returns The function's answer, not yet validated.

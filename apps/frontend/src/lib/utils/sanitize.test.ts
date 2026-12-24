@@ -68,6 +68,11 @@ describe('sanitizeContentHtml', () => {
     expect(sanitizeContentHtml(html)).toBe(html);
   });
 
+  it('keeps the `lang` of a phrase in another language', () => {
+    const html = '<p>a <em lang="sv">b</em></p>';
+    expect(sanitizeContentHtml(html)).toBe(html);
+  });
+
   it('forces `rel` and a new tab on an absolute link', () => {
     const link = new DOMParser()
       .parseFromString(sanitizeContentHtml('<a href="https://e.org">x</a>'), 'text/html')

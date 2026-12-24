@@ -645,8 +645,6 @@ export class SupabaseAdminWriter extends supabaseAdapterMixin(UniversalAdapter) 
    * The response is validated before `sent`, `failed` and `results` are read. `sent` and `failed` are absent from the dry-run branch, which sends nothing, so both default to zero.
    *
    * A response that fails validation, or an invocation that answers with no body at all, returns the failure arm of {@link SendEmailOutcome} and emits one structured record. A transport error throws instead, because it signals that nothing was attempted.
-   *
-   * A request the edge runtime refused before any worker ran it is sent once more after a short wait; the function did no work for it, so no mail goes out twice.
    */
   async sendEmail({
     templates,
@@ -1726,8 +1724,6 @@ export class SupabaseAdminWriter extends supabaseAdapterMixin(UniversalAdapter) 
    * The project is set after the operation's own fields, so no field can name another one; the function refuses a project other than the one its deployment serves.
    *
    * The envelope is validated first, then the result by the operation's own schema, so a refusal never needs a result and a result is never read unvalidated.
-   *
-   * A request the edge runtime refused before any worker ran it is sent once more after a short wait; the function did no work for it.
    * @param operation - The operation.
    * @param resultSchema - The schema of the operation's result.
    * @param fields - The operation's fields, under the function's keys.

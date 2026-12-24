@@ -2618,45 +2618,6 @@ describe('SupabaseDataWriter', () => {
         const [first, second] = mockSupabase.functions.invoke.mock.calls;
         expect(second).toStrictEqual(first);
       });
-
-      it('sends a link request again once after a worker that failed to boot', async () => {
-        mockSupabase.functions.invoke
-          .mockResolvedValueOnce(
-            httpError(503, { code: 'BOOT_ERROR', message: 'Worker failed to boot (please check logs)' })
-          )
-          .mockResolvedValueOnce({ data: { accepted: true }, error: null });
-
-        const result = await writer.requestSignInLink({ email: 'user@example.com', locale: 'en' });
-
-        expect(result).toStrictEqual({ type: 'success' });
-        expect(mockSupabase.functions.invoke).toHaveBeenCalledTimes(2);
-      });
-
-      it('throws the plain error when the second request is refused too, and sends no third', async () => {
-        mockSupabase.functions.invoke.mockResolvedValue(RUNTIME_REFUSAL);
-
-        await expect(writer.requestPasswordRecovery({ email: 'user@example.com', locale: 'en' })).rejects.toThrow(
-          'account-access request-recovery: Edge Function returned a non-2xx status code'
-        );
-        expect(mockSupabase.functions.invoke).toHaveBeenCalledTimes(2);
-      });
-
-      it.each([
-        ["the function's own internal error", 500, { error: 'internal' }],
-        [
-          'a function that failed while it ran',
-          500,
-          { code: 'WORKER_ERROR', message: 'Function exited due to an error' }
-        ],
-        ['a function stopped at a resource limit', 546, { code: 'WORKER_LIMIT', message: 'Worker failed to respond' }]
-      ])('sends nothing again after %s', async (_name, status, body) => {
-        mockSupabase.functions.invoke.mockResolvedValue(httpError(status, body));
-
-        await expect(writer.requestPasswordRecovery({ email: 'user@example.com', locale: 'en' })).rejects.toThrow(
-          'account-access request-recovery: Edge Function returned a non-2xx status code'
-        );
-        expect(mockSupabase.functions.invoke).toHaveBeenCalledTimes(1);
-      });
     });
 
     describe('requestPasswordRecovery', () => {

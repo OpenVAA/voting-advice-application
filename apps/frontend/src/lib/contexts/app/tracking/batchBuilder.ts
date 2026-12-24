@@ -6,6 +6,7 @@
 import { MAX_BATCH_BYTES, MAX_BATCH_EVENTS } from '#lib/analytics/constants.ts';
 import { EventSchema, isSensitiveEvent } from '#lib/analytics/events.schema.ts';
 import { mayAttachVisitId } from './sendPolicy';
+import type { ResearchFields } from '#lib/analytics/batch.schema.ts';
 import type { EventName, WireEvent } from '#lib/analytics/events.schema.ts';
 import type { AnalyticsProjection } from '#lib/analytics/modes.ts';
 import type { PageviewDraft, View } from './viewTracker';
@@ -32,16 +33,16 @@ export type BufferedEvent = {
  *
  * @returns The serialised body, or `undefined` when no event remains.
  */
-export function buildBatch(input: {
-  view: View;
-  pageview?: PageviewDraft;
-  events: ReadonlyArray<BufferedEvent>;
-  visitId?: string;
-  testCondition?: string;
-  trackingId?: string;
-  projection: AnalyticsProjection;
-  now: number;
-}): string | undefined {
+export function buildBatch(
+  input: {
+    view: View;
+    pageview?: PageviewDraft;
+    events: ReadonlyArray<BufferedEvent>;
+    visitId?: string;
+    projection: AnalyticsProjection;
+    now: number;
+  } & ResearchFields
+): string | undefined {
   const { view, pageview, visitId, testCondition, trackingId, projection, now } = input;
 
   let pageviewEvent: WireEvent | undefined;

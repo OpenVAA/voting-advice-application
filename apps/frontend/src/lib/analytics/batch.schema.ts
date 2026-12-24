@@ -32,18 +32,12 @@ export const BatchSchema = z.strictObject({
 /** A batch whose envelope has been checked and whose events have not. */
 export type Batch = z.output<typeof BatchSchema>;
 
+/** The research fields of a batch: the test condition and the research tracking id of the visitor's tab, each present when the tab holds one. */
+export type ResearchFields = Pick<Batch, 'testCondition' | 'trackingId'>;
+
 /** The outcome of `parseBatch`: the kept events and how many were dropped, or a refusal of the whole body. */
 export type ParsedBatch =
-  | {
-      ok: true;
-      routeId: string;
-      locale: string;
-      testCondition?: string;
-      trackingId?: string;
-      events: Array<WireEvent>;
-      dropped: number;
-    }
-  | { ok: false };
+  ({ ok: true; events: Array<WireEvent>; dropped: number } & Omit<Batch, 'events'>) | { ok: false };
 
 /**
  * Parse a batch body.
@@ -65,14 +59,6 @@ export function parseBatch(input: unknown): ParsedBatch {
     if (event.success) events.push(event.data);
     else dropped++;
   }
-  const { routeId, locale, testCondition, trackingId } = envelope.data;
-  return {
-    ok: true,
-    routeId,
-    locale,
-    ...(testCondition === undefined ? {} : { testCondition }),
-    ...(trackingId === undefined ? {} : { trackingId }),
-    events,
-    dropped
-  };
+  const { events: _entries, ...envelopeFields } = envelope.data;
+  return { ok: true, ...envelopeFields, events, dropped };
 }

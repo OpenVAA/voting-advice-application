@@ -1,9 +1,9 @@
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
+  EDGE_RUNTIME_REFUSAL_RETRY_DELAY_MS,
   invokeWithEdgeRuntimeRetry,
   isEdgeRuntimeRefusal,
-  isEdgeRuntimeRefusalError,
-  isEdgeRuntimeRefusalResponse
+  isEdgeRuntimeRefusalError
 } from './edgeRuntimeRefusal';
 
 function jsonResponse(status: number, body: unknown): Response {
@@ -31,28 +31,22 @@ describe('isEdgeRuntimeRefusal', () => {
   });
 });
 
-describe('isEdgeRuntimeRefusalResponse', () => {
-  it('reads the refusal from a response and leaves its body unread', async () => {
-    const response = jsonResponse(500, { code: 'Internal Server Error' });
-
-    expect(await isEdgeRuntimeRefusalResponse(response)).toBe(true);
-    expect(response.bodyUsed).toBe(false);
-  });
-
-  it('is false for a body that is not JSON', async () => {
-    expect(await isEdgeRuntimeRefusalResponse(new Response('<html>', { status: 500 }))).toBe(false);
-  });
-
-  it('is false for a status the runtime never refuses with', async () => {
-    expect(await isEdgeRuntimeRefusalResponse(jsonResponse(429, { code: 'Internal Server Error' }))).toBe(false);
-  });
-});
-
 describe('isEdgeRuntimeRefusalError', () => {
   const REFUSAL = { code: 'Internal Server Error', message: 'Request failed due to an internal server error' };
 
-  it('reads the response an invoke error keeps as its context', async () => {
-    expect(await isEdgeRuntimeRefusalError({ context: jsonResponse(500, REFUSAL) })).toBe(true);
+  it('reads the response an invoke error keeps as its context and leaves its body unread', async () => {
+    const context = jsonResponse(500, REFUSAL);
+
+    expect(await isEdgeRuntimeRefusalError({ context })).toBe(true);
+    expect(context.bodyUsed).toBe(false);
+  });
+
+  it('is false for a body that is not JSON', async () => {
+    expect(await isEdgeRuntimeRefusalError({ context: new Response('<html>', { status: 500 }) })).toBe(false);
+  });
+
+  it('is false for a status the runtime never refuses with', async () => {
+    expect(await isEdgeRuntimeRefusalError({ context: jsonResponse(429, REFUSAL) })).toBe(false);
   });
 
   it.each([
@@ -74,6 +68,14 @@ function refused() {
 }
 
 describe('invokeWithEdgeRuntimeRetry', () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
   it('makes a successful call once', async () => {
     const invoke = vi.fn().mockResolvedValue({ data: 1, error: null });
     await expect(invokeWithEdgeRuntimeRetry(invoke)).resolves.toEqual({ data: 1, error: null });
@@ -83,7 +85,22 @@ describe('invokeWithEdgeRuntimeRetry', () => {
   it('makes a refused call once more and returns the second answer, whatever it is', async () => {
     const second = refused();
     const invoke = vi.fn().mockResolvedValueOnce(refused()).mockResolvedValueOnce(second);
-    await expect(invokeWithEdgeRuntimeRetry(invoke)).resolves.toBe(second);
+    const answer = invokeWithEdgeRuntimeRetry(invoke);
+    await vi.advanceTimersByTimeAsync(EDGE_RUNTIME_REFUSAL_RETRY_DELAY_MS);
+    await expect(answer).resolves.toBe(second);
     expect(invoke).toHaveBeenCalledTimes(2);
+  });
+
+  it.each([
+    ["the function's own error", 500, { error: 'internal' }],
+    ['a function that failed while it ran', 500, { code: 'WORKER_ERROR' }],
+    ['a function stopped at a resource limit', 546, { code: 'WORKER_LIMIT' }]
+  ])('makes the call once after %s', async (_name, status, body) => {
+    const failed = { data: null, error: { context: jsonResponse(status, body) } };
+    const invoke = vi.fn().mockResolvedValue(failed);
+    const answer = invokeWithEdgeRuntimeRetry(invoke);
+    await vi.runAllTimersAsync();
+    await expect(answer).resolves.toBe(failed);
+    expect(invoke).toHaveBeenCalledTimes(1);
   });
 });

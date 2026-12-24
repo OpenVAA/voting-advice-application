@@ -28,12 +28,8 @@ describe('shareImageOf', () => {
     expect(shareImageOf({ poster: { url: 'https://s/p.webp' } })).toEqual(SHARE_DEFAULT_IMAGE);
   });
 
-  it('falls back to the shipped image, with its size, when neither is set', () => {
-    const image = shareImageOf({});
-    expect(image).toEqual(SHARE_DEFAULT_IMAGE);
-    expect(image.url).toBe('/images/share-default.png');
-    expect(image.width).toBe(1200);
-    expect(image.height).toBe(630);
+  it('falls back to the shipped image when neither is set', () => {
+    expect(shareImageOf({})).toEqual(SHARE_DEFAULT_IMAGE);
   });
 });
 

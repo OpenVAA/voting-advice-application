@@ -29,6 +29,7 @@ import { allowedPageviewParams } from '#lib/analytics/pageviewRoutes.ts';
 import { isUuidV7, uuidV7TimestampMs } from '#lib/analytics/uuidv7.ts';
 import { readSameOriginJson } from '#lib/server/http/sameOriginJson.ts';
 import type { AnalyticsEvent } from '#lib/analytics/analyticsEvent.type.ts';
+import type { ResearchFields } from '#lib/analytics/batch.schema.ts';
 import type { WireEvent } from '#lib/analytics/events.schema.ts';
 import type { AnalyticsApp } from '#lib/analytics/modes.ts';
 import type { AnalyticsConfig } from './config';
@@ -103,10 +104,8 @@ type BuildContext = {
   app: AnalyticsApp;
   routeId: string;
   locale: string;
-  testCondition?: string;
-  trackingId?: string;
   receivedAt: number;
-};
+} & ResearchFields;
 
 /**
  * Rebuild one parsed event as the event the relay keeps.

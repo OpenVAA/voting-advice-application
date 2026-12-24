@@ -6,7 +6,7 @@
  * A failed forward is logged with a closed whitelist of facts: the transport error's symbolic code, or the HTTP status. Never the host, the key, the request body or the response body.
  */
 import { log } from '@openvaa/app-shared';
-import type { AnalyticsEvent } from '#lib/analytics/analyticsEvent.type.ts';
+import type { AnalyticsEvent, EventTags } from '#lib/analytics/analyticsEvent.type.ts';
 import type { AnalyticsProvider, AnalyticsProviderDeps } from './provider.type';
 
 /** The path of PostHog's batch capture endpoint, joined to the configured host. */
@@ -40,10 +40,8 @@ export type PostHogBatchItem = {
  * @returns The item.
  */
 export function toPostHogBatchItem(event: AnalyticsEvent, randomId: () => string): PostHogBatchItem {
-  const isPageview = event.name === PAGEVIEW;
-  const visitId = isPageview ? undefined : event.visitId;
-  const testCondition = isPageview ? undefined : event.testCondition;
-  const trackingId = isPageview ? undefined : event.trackingId;
+  const tags: EventTags = event.name === PAGEVIEW ? {} : event;
+  const { visitId, testCondition, trackingId } = tags;
   const distinctId = visitId ?? randomId();
   return {
     event: event.name,

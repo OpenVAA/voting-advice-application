@@ -4,28 +4,6 @@ import { TRACKING_ID_PARAM } from '#lib/routes/index.ts';
 import { sessionStorageState } from '../utils/persistedState.svelte';
 import type { TestConditions } from '@openvaa/app-shared';
 
-/** The `sessionStorage` key of the kept test condition name. */
-const TEST_CONDITION_KEY = 'appContext-testCondition';
-
-/** The `sessionStorage` key of the kept research tracking id. */
-const TRACKING_ID_KEY = 'appContext-trackingId';
-
-/**
- * The test condition and the research tracking id the tab keeps from the URLs it opened.
- */
-export interface ResearchSession {
-  /** The kept test condition's name when the deployment still defines it, else `undefined`. `undefined` until the first `applyParams`. A reactive read. */
-  readonly testCondition: string | undefined;
-  /** The kept research tracking id, else `undefined`. `undefined` until the first `applyParams`. A reactive read. */
-  readonly trackingId: string | undefined;
-  /**
-   * Take the research parameters of a URL. A `testCondition` that names one of `conditions`, or a `trackingId` of 1 to 64 letters, digits, underscores or hyphens, replaces the kept value; any other value, or none, leaves it. `conditions` is kept, so that a kept name the deployment no longer defines reads as no condition.
-   * @param input.searchParams - The URL's search parameters.
-   * @param input.conditions - The deployment's test conditions, if any.
-   */
-  applyParams: (input: { searchParams: URLSearchParams; conditions?: TestConditions }) => void;
-}
-
 /**
  * Create the research session: the test condition (`?testCondition=`) and the research tracking id (`?trackingId=`) a tab keeps in `sessionStorage`, so that they survive navigation and reloads and end with the tab.
  *
@@ -62,9 +40,31 @@ export function researchSession(): ResearchSession {
 }
 
 /**
+ * The test condition and the research tracking id the tab keeps from the URLs it opened.
+ */
+export interface ResearchSession {
+  /** The kept test condition's name when the deployment still defines it, else `undefined`. `undefined` until the first `applyParams`. A reactive read. */
+  readonly testCondition: string | undefined;
+  /** The kept research tracking id, else `undefined`. `undefined` until the first `applyParams`. A reactive read. */
+  readonly trackingId: string | undefined;
+  /**
+   * Take the research parameters of a URL. A `testCondition` that names one of `conditions`, or a `trackingId` of 1 to 64 letters, digits, underscores or hyphens, replaces the kept value; any other value, or none, leaves it. `conditions` is kept, so that a kept name the deployment no longer defines reads as no condition.
+   * @param input.searchParams - The URL's search parameters.
+   * @param input.conditions - The deployment's test conditions, if any.
+   */
+  applyParams: (input: { searchParams: URLSearchParams; conditions?: TestConditions }) => void;
+}
+
+/**
  * @param value - A stored or received value of any shape.
  * @returns `value` when it is a string of 1 to 64 letters, digits, underscores or hyphens, else `undefined`.
  */
 function tokenOrUndefined(value: unknown): string | undefined {
   return typeof value === 'string' && ID_PATTERN.test(value) ? value : undefined;
 }
+
+/** The `sessionStorage` key of the kept test condition name. */
+const TEST_CONDITION_KEY = 'appContext-testCondition';
+
+/** The `sessionStorage` key of the kept research tracking id. */
+const TRACKING_ID_KEY = 'appContext-trackingId';

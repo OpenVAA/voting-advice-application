@@ -26,7 +26,7 @@ It emits one `<style id="project-theme">` built by `projectThemeCss`, whose rule
 
 <svelte:head>
   {#if css}
-    <!-- The one unsanitised {@html}: projectThemeCss splices only schema-restricted values and throws on "<", so the text cannot leave the element. A <style> written in markup would not interpolate its contents. -->
+    <!-- Not sanitised: projectThemeCss splices only schema-restricted values and throws on "<", so the text cannot leave the element. A <style> written in markup would not interpolate its contents. -->
     {@html `<style id="project-theme">${css}</style>`}
   {/if}
   {#if font?.source === 'upload'}

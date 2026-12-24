@@ -168,51 +168,6 @@ describe('invokeIdentityCallback', () => {
       expect(invoke).toHaveBeenCalledTimes(2);
       expect(invoke.mock.calls[1]).toStrictEqual(invoke.mock.calls[0]);
     });
-
-    it('sends a sign-in again once after a worker that failed to boot', async () => {
-      const invoke = vi
-        .fn()
-        .mockResolvedValueOnce({
-          data: null,
-          error: httpError(503, { code: 'BOOT_ERROR', message: 'Worker failed to boot (please check logs)' })
-        })
-        .mockResolvedValueOnce({ data: { result: 'signed_in', token: TOKEN }, error: null });
-      const outcome = await invokeIdentityCallback({
-        supabase: { functions: { invoke } } as never,
-        serverSecret: SERVER_SECRET,
-        idToken: 'test.id.token',
-        projectId: 'project-1',
-        intent: 'sign_in'
-      });
-      expect(outcome).toEqual({ ok: true, arrival: null, token: TOKEN });
-      expect(invoke).toHaveBeenCalledTimes(2);
-    });
-
-    it('answers registration_failed when the second request is refused too, and sends no third', async () => {
-      const invoke = vi.fn().mockResolvedValue(RUNTIME_REFUSAL);
-      const outcome = await invokeIdentityCallback({ supabase: { functions: { invoke } } as never, ...ARGS });
-      expect(outcome).toEqual({
-        ok: false,
-        error: 'registration_failed',
-        cause: 'function result undefined, status 500'
-      });
-      expect(invoke).toHaveBeenCalledTimes(2);
-    });
-
-    it.each([
-      ["the function's own failure", 500, { result: 'registration_failed' }],
-      [
-        'a function that failed while it ran',
-        500,
-        { code: 'WORKER_ERROR', message: 'Function exited due to an error' }
-      ],
-      ['a function stopped at a resource limit', 546, { code: 'WORKER_LIMIT', message: 'Worker failed to respond' }]
-    ])('sends nothing again after %s', async (_name, status, body) => {
-      const invoke = vi.fn().mockResolvedValue({ data: null, error: httpError(status, body) });
-      const outcome = await invokeIdentityCallback({ supabase: { functions: { invoke } } as never, ...ARGS });
-      expect(outcome.ok).toBe(false);
-      expect(invoke).toHaveBeenCalledTimes(1);
-    });
   });
 
   it('answers an invoke that rejects as registration_failed, naming only the error', async () => {
