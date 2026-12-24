@@ -1619,6 +1619,7 @@ export type Database = {
         Returns: undefined;
       };
       admin_entity_deletion: { Args: { p_collection: string; p_id: string; p_project_id: string }; Returns: Json };
+      admin_entity_reach: { Args: { p_project_id: string }; Returns: Json };
       admin_get_nomination_panel: {
         Args: { p_entity_id: string; p_entity_type: Database['public']['Enums']['entity_type']; p_project_id: string };
         Returns: Json;
@@ -1633,6 +1634,8 @@ export type Database = {
         };
         Returns: Json;
       };
+      admin_import_entities: { Args: { p_data: Json; p_project_id: string; p_versions: Json }; Returns: Json };
+      admin_import_project: { Args: { p_data: Json; p_project_id: string; p_versions: Json }; Returns: Json };
       admin_import_questions: { Args: { p_data: Json; p_project_id: string; p_versions: Json }; Returns: Json };
       admin_import_structure: { Args: { p_data: Json; p_project_id: string; p_versions: Json }; Returns: Json };
       admin_invitation_audience: {
