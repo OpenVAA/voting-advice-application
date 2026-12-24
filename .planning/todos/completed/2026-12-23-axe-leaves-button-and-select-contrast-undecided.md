@@ -19,3 +19,7 @@ The theme's contrast table holds the button colours at rest to 4.5:1. It does no
 ## Solution
 
 Judge these texts in the scan core, as it already does for dialogs their backdrop covers: a second pass of the `color-contrast` rule with the background images removed. Then decide what to do with the rest of `incomplete`: fail on it, or attach it to the report. Count the entries over a full run first.
+
+## Resolution
+
+Done 2026-12-24 in 80bf244831. Every scan judges these labels in a second pass, and a button or select label that stays undecided fails. No product text failed. What else stays undecided is attached to each scan and counted in `229-12-CONTRAST.md`; whether any of it should fail is left to Kalle.

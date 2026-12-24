@@ -108,13 +108,14 @@ Default run, without `@probe`. The last full run is `223-close-perm-closed-proje
 | 229-07 | `perm-content-pages` 6 to 16, `perm-question-weights` 7 to 10, `perm-org-matching` 15 to 17, `perm-small-ports` 8 to 9, `perm-missing-nominations` 4 to 5, `perm-front-page` 12 to 14, `perm-question-video` 37 to 39, `perm-branding-editor` 15 to 16, `voter-nominations` 1 to 2 | +23 | 1337 |
 | 229-09, fixes before plan 10 | `contestant-entity-selection` 48 to 50 | +2 | 1339 |
 | 229-10 | `perm-question-weights` 10 to 12 | +2 | 1341 |
-| Fix after plan 10 | `admin-questions` 101 to 102 | +1 | **1342** |
+| Fix after plan 10 | `admin-questions` 101 to 102 | +1 | 1342 |
+| 229-12, text contrast in every scan | `a11y-smoke` 26 to 30 | +4 | **1346** |
 
 Totals of the chain runs: 02 `perm-missing-nominations` 629; 04 `perm-question-weights` 739; 05 `perm-org-matching` 734; 06 `contestant-identity-provider-matrix` 1179; 07 `perm-small-ports` 783.
 
 "6+2" means six tests and one setup and one teardown.
 
-`229-expected-overrides.json` holds the final count of every project that `$BASE` lacks or whose count changes. With `$BASE` it sums to 1342 over 166 projects.
+`229-expected-overrides.json` holds the final count of every project that `$BASE` lacks or whose count changes. With `$BASE` it sums to 1346 over 166 projects.
 
 Outside the default run: `analytics-consent-free` 5 to 9 (run total 11), `analytics-default-standalone` 26 to 34 (run total 36), `perm-question-video-webkit` 37 to 39 (CI only).
 
@@ -202,7 +203,7 @@ Screenshots: every test named here attaches one, and the executor opens each and
 
 | Requirement | Behaviour | Type | Command | Plan |
 |-------------|-----------|------|---------|------|
-| CLOSE-01 | Whole suite green at the counts above | E2E | full run, `$CHECK green ... "$(cat $PH/229-expected-overrides.json)"`, total 1342, bound to the final commit | 11 |
+| CLOSE-01 | Whole suite green at the counts above | E2E | full run, `$CHECK green ... "$(cat $PH/229-expected-overrides.json)"`, total 1346, bound to the final commit | 11 |
 | CLOSE-01 | Baselines from the pinned container | visual | `tests/scripts/visual-container.sh`; CI job `e2e-visual` | 10, 11 |
 | CLOSE-01 | 46 parked tests adopted | E2E | table above; no `throwaway/*.spec.ts` left | 02, 04, 05, 06 |
 | CLOSE-02 | Matrix above | E2E | projects of plan 07 | 07 |
