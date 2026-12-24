@@ -6,7 +6,7 @@
  *   - `accounts` / `projects` — stripped from payload (bootstrap-only; dev-seed never CREATES rows in those tables). The one exception is `projects.open_for_voters` on an existing project, which the final pass sets through `setProjectOpenForVoters` when a template declares `openForVoters`.
  *   - `feedback` — SKIPPED with a `ctx.logger` warning. Writer uses ONLY the public `SupabaseAdminClient` methods, and no `feedback` helper exists on the admin client. Feedback has no `external_id`, so it is not teardown-friendly either way; a narrow `insertFeedback` helper could be added if demand surfaces.
  *   - `app_settings` — routed through `updateAppSettings` (merge_jsonb_column RPC). Direct `bulk_import` of `app_settings` fails with duplicate-key on the `UNIQUE(project_id)` constraint because `seed.sql` pre-inserts a row. Every row is parsed with the shared `StoredSettingsSchema`, the schema the application reads the stored settings with, before the writer writes anything at all; a row the schema refuses, or whose invalid value it would drop alone, is a defect of the template, and the write stops with the database untouched.
- *   - `app_settings.customization` — the branding. A row that declares it names its assets by file in `BRANDING_ASSETS_DIR`. Pass 0c validates it with `validateStoredCustomization`, its paths stood in for by placeholders, before anything is written; Pass 5b removes the project's old branding objects, uploads the assets, validates again with the real paths and replaces the column whole. A row without the key leaves the column and the branding objects as they are.
+ *   - `app_settings.customization` — the branding. A row that declares it names its assets by file in `BRANDING_ASSETS_DIR`. Pass 0c validates it with `validateStoredCustomization`, its paths stood in for by placeholders, before anything is written; Pass 5b uploads the assets, validates again with the real paths, replaces the column whole and only then removes the project's old branding objects. A row without the key leaves the column and the branding objects as they are.
  *   - 10 other tables (elections, constituency_groups, constituencies, organizations, alliances, factions, question_categories, questions,
  *     candidates, nominations) — flow through `bulkImport` → `importAnswers`, the two-pass sequence. The `custom_data.video` of every question and question category is parsed with the shared `StoredVideoFieldSchema` first (Pass 0d): a video without caption files must be flagged `noSpeech` and carry a description, and a refused video stops the write with the database untouched.
  *
@@ -17,8 +17,9 @@
  *   - A larger dataset, such as the `load` template's election-scale candidate list, goes in several calls of at most that many rows (`planImportCalls` in `./bulkCalls`), because one call would outlast a hosted project's `statement_timeout`. Each call is its own transaction: a failed call leaves the calls before it committed, and its error names the call. Re-running the seed completes the write, since `bulk_import` upserts by external id; `seed:teardown` removes it.
  *   - `importAnswers` runs in a SEPARATE transaction. A failure there leaves `bulk_import` rows committed. That is acceptable because generators pre-validate refs in memory, so most orphan-FK cases are caught client-side before the RPC fires.
  *   - `updateAppSettings` runs one `merge_jsonb_column` RPC per row, or two for a row that names a `SETTINGS_REPLACED_WHOLE` member: first a merge that sets that path to `null`, then the row. Each RPC is its own transaction, so a failure between the two leaves that member `null`.
- *   - The settings and the customization are validated before Pass 1, so a refused row writes nothing. Pass 5b removes the old branding objects before it uploads and writes the column, so a failure inside it leaves the column naming removed objects until the next write.
- *   - The settings are parsed before Pass 1, so a refused settings row writes nothing. A question reference that names no question is found only at Pass 5, once the questions are written, so it fails the write after the entity rows are committed.
+ *   - The settings, the customization and the videos are validated before Pass 1, so a refused row writes nothing.
+ *   - A question reference that names no question is found only at Pass 5, once the questions are written, so it fails the write after the entity rows are committed.
+ *   - Pass 5b removes the old branding objects last. A failure before it writes the column leaves the old brand intact and at most some unused uploads, which the next branded seed removes; a failed removal leaves the new brand in place beside the old objects, which the next branded seed also removes.
  *
  * Writer is pure I/O. No generation / randomness / template merging happens here — that is the pipeline's concern.
  */
@@ -109,7 +110,7 @@ export class Writer {
    *   4. `importAnswers` — stitches `candidate.answersByExternalId` → `candidate.answers` JSONB by resolving question external_ids to UUIDs (separate transaction).
    *   5. **Pass 4** — candidate portraits, skipped when `options.portraits` is `false`.
    *   6. **Pass 5** — the question references of every `app_settings` row are resolved to the ids of the questions written by step 3, and `updateAppSettings` writes each row (`merge_jsonb_column` RPC) — routes around the `UNIQUE(project_id)` conflict that `bulk_import` cannot handle for this table. The rows are written as the template states them, not as the schema's parse normalises them.
-   *   6b. **Pass 5b** — every `app_settings` row with its own `customization` key: `removeBrandingObjects`, then each asset is uploaded once (`uploadBrandingAsset`), the stored customization is validated again with the real paths, and `replaceAppCustomization` writes it. The column is replaced whole, never merged; `customization: {}` clears it.
+   *   6b. **Pass 5b** — every `app_settings` row with its own `customization` key: the old branding objects are listed (`listBrandingPaths`), each asset is uploaded once (`uploadBrandingAsset`), the stored customization is validated again with the real paths, `replaceAppCustomization` writes it, and `removeBrandingObjects` removes the listed objects. The column is replaced whole, never merged; `customization: {}` clears it.
    *   7. `feedback` rows are SKIPPED with a logger warning.
    *   8. **Pass 7** — project openness: `setProjectOpenForVoters(options.openForVoters)`, ONLY when the caller passes the template's `openForVoters`. Absent, no `projects` write is issued. Runs last, so a closed project is closed only after every row is in place.
    *
@@ -216,15 +217,16 @@ export class Writer {
       }
     }
 
-    // Pass 5b: the customization, its old branding objects removed, its assets uploaded and the column replaced whole.
+    // Pass 5b: the customization, its assets uploaded and the column replaced whole. The old branding objects are removed last, so a failure before the column is written leaves the stored customization naming files that exist.
     for (const row of customizationRows) {
-      const removed = await this.client.removeBrandingObjects();
+      const old = await this.client.listBrandingPaths();
       let uploaded = 0;
       const stored = await this.resolveCustomization(row.customization, options.templateName, (bytes, ext) => {
         uploaded++;
         return this.client.uploadBrandingAsset(bytes, ext);
       });
       await this.client.replaceAppCustomization(stored);
+      const removed = await this.client.removeBrandingObjects(old);
       this.logger(
         `[dev-seed] Writer: customization replaced (${uploaded} branding assets uploaded, ${removed} old objects removed).`
       );

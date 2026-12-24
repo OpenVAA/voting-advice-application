@@ -209,6 +209,14 @@ describe('SupabaseAdminClient.removeBrandingObjects', () => {
     ]);
   });
 
+  it('removes only the given paths, without listing', async () => {
+    const paths = [`${BRANDING_PREFIX}/old.svg`];
+
+    await client().removeBrandingObjects(paths);
+    expect(callsOf('list')).toEqual([]);
+    expect(callsOf('remove')).toEqual([['remove', 'public-assets', paths]]);
+  });
+
   it('makes no remove request when nothing is listed', async () => {
     await expect(client().removeBrandingObjects()).resolves.toBe(0);
     expect(callsOf('remove')).toEqual([]);

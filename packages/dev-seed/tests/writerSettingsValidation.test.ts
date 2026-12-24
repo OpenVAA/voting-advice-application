@@ -24,6 +24,7 @@ interface MockedAdminClient {
   setProjectOpenForVoters: ReturnType<typeof vi.fn>;
   uploadBrandingAsset: ReturnType<typeof vi.fn>;
   replaceAppCustomization: ReturnType<typeof vi.fn>;
+  listBrandingPaths: ReturnType<typeof vi.fn>;
   removeBrandingObjects: ReturnType<typeof vi.fn>;
 }
 
@@ -54,6 +55,7 @@ vi.mock('../src/supabaseAdminClient', () => ({
           `00000000-0000-0000-0000-000000000001/project/branding/${crypto.randomUUID()}.${ext}`
       ),
       replaceAppCustomization: vi.fn(async () => undefined),
+      listBrandingPaths: vi.fn(async () => []),
       removeBrandingObjects: vi.fn(async () => 0)
     };
     mockState.instance = instance;
@@ -216,22 +218,25 @@ describe('Writer validates app_settings with StoredSettingsSchema before it writ
     });
   });
 
-  it.each(Object.keys(BUILT_IN_TEMPLATES))('writes the settings of the built-in template %s', async (name) => {
-    const template = BUILT_IN_TEMPLATES[name];
-    const rows = runPipeline(template, BUILT_IN_OVERRIDES[name] ?? {});
-    fanOutLocales(rows, template, template.seed ?? 42);
-    mockState.questionIds = new Map(
-      (rows.questions ?? []).map((row, index) => [String(row.external_id), `question-uuid-${index}`])
-    );
-    const writer = new Writer();
+  it.each(Object.keys(BUILT_IN_TEMPLATES))(
+    'accepts the settings, the customization and the videos of the built-in template %s',
+    async (name) => {
+      const template = BUILT_IN_TEMPLATES[name];
+      const rows = runPipeline(template, BUILT_IN_OVERRIDES[name] ?? {});
+      fanOutLocales(rows, template, template.seed ?? 42);
+      mockState.questionIds = new Map(
+        (rows.questions ?? []).map((row, index) => [String(row.external_id), `question-uuid-${index}`])
+      );
+      const writer = new Writer();
 
-    await writer.write(rows, template.externalIdPrefix ?? 'seed_', { templateName: name });
+      await writer.write(rows, template.externalIdPrefix ?? 'seed_', { templateName: name });
 
-    expect(adminClient().updateAppSettings).toHaveBeenCalledTimes((rows.app_settings ?? []).length);
-    expect(adminClient().replaceAppCustomization).toHaveBeenCalledTimes(
-      (rows.app_settings ?? []).filter((row) => Object.hasOwn(row, 'customization')).length
-    );
-  });
+      expect(adminClient().updateAppSettings).toHaveBeenCalledTimes((rows.app_settings ?? []).length);
+      expect(adminClient().replaceAppCustomization).toHaveBeenCalledTimes(
+        (rows.app_settings ?? []).filter((row) => Object.hasOwn(row, 'customization')).length
+      );
+    }
+  );
 
   it('covers a non-empty registry', () => {
     expect(Object.keys(BUILT_IN_TEMPLATES).length).toBeGreaterThan(10);

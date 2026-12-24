@@ -1,7 +1,7 @@
 /**
  * The writer's two customization passes.
  *
- * Pass 0c resolves a template's branding asset refs against placeholder paths, computes the font metrics and validates the whole customization with `validateStoredCustomization` before anything is written. Pass 5b removes the project's old branding objects, uploads each asset, validates again with the real paths and replaces the `customization` column whole. A row without a `customization` key takes no part in either.
+ * Pass 0c resolves a template's branding asset refs against placeholder paths, computes the font metrics and validates the whole customization with `validateStoredCustomization` before anything is written. Pass 5b uploads each asset, validates again with the real paths, replaces the `customization` column whole and only then removes the project's old branding objects. A row without a `customization` key takes no part in either.
  *
  * Pattern: the admin client is mocked, as in `writerSettingsValidation.test.ts`; no Supabase contact. The assets are the committed branding files.
  */
@@ -30,11 +30,20 @@ interface MockedAdminClient {
 
 const PROJECT = '00000000-0000-0000-0000-000000000001';
 
+/** The branding objects the project holds before a write. */
+const OLD_PATHS = [`${PROJECT}/project/branding/old-a.svg`, `${PROJECT}/project/branding/old-b.png`];
+
 const mockState = vi.hoisted(() => {
-  const state: { instance: unknown; uploads: number; failUploadOf: string | undefined } = {
+  const state: {
+    instance: unknown;
+    uploads: number;
+    failUploadOf: string | undefined;
+    brandingPaths: Array<string>;
+  } = {
     instance: undefined,
     uploads: 0,
-    failUploadOf: undefined
+    failUploadOf: undefined,
+    brandingPaths: []
   };
   return state;
 });
@@ -59,8 +68,8 @@ vi.mock('../src/supabaseAdminClient', () => ({
         return `00000000-0000-0000-0000-000000000001/project/branding/11111111-1111-4111-8111-${String(n).padStart(12, '0')}.${ext}`;
       }),
       replaceAppCustomization: vi.fn(async () => undefined),
-      listBrandingPaths: vi.fn(async () => []),
-      removeBrandingObjects: vi.fn(async () => 2)
+      listBrandingPaths: vi.fn(async () => mockState.brandingPaths),
+      removeBrandingObjects: vi.fn(async (paths: Array<string>) => paths.length)
     };
     mockState.instance = instance;
     return instance;
@@ -159,6 +168,7 @@ describe('Writer customization passes', () => {
     process.env.SUPABASE_SECRET_KEY = 'test-secret-key';
     mockState.uploads = 0;
     mockState.failUploadOf = undefined;
+    mockState.brandingPaths = OLD_PATHS;
     vi.clearAllMocks();
   });
 
@@ -176,18 +186,23 @@ describe('Writer customization passes', () => {
     await new Writer().write(rowsWith({}), 'seed_');
     const client = adminClient();
     expect(client.removeBrandingObjects).toHaveBeenCalledTimes(1);
+    expect(client.removeBrandingObjects).toHaveBeenCalledWith(OLD_PATHS);
     expect(client.uploadBrandingAsset).not.toHaveBeenCalled();
     expect(client.replaceAppCustomization).toHaveBeenCalledTimes(1);
     expect(client.replaceAppCustomization).toHaveBeenCalledWith({});
   });
 
-  it('uploads each asset once with its extension and replaces the column with the stored object', async () => {
+  it('uploads each asset once with its extension, replaces the column with the stored object and then removes the old objects', async () => {
     await new Writer().write(rowsWith(BRANDED), 'seed_');
     const client = adminClient();
 
     expect(client.removeBrandingObjects).toHaveBeenCalledTimes(1);
-    expect(client.removeBrandingObjects.mock.invocationCallOrder[0]).toBeLessThan(
+    expect(client.removeBrandingObjects).toHaveBeenCalledWith(OLD_PATHS);
+    expect(client.listBrandingPaths.mock.invocationCallOrder[0]).toBeLessThan(
       client.uploadBrandingAsset.mock.invocationCallOrder[0]
+    );
+    expect(client.replaceAppCustomization.mock.invocationCallOrder[0]).toBeLessThan(
+      client.removeBrandingObjects.mock.invocationCallOrder[0]
     );
     const exts = client.uploadBrandingAsset.mock.calls.map((call) => call[1]).sort();
     expect(exts).toEqual(['png', 'png', 'svg', 'svg', 'svg', 'svg', 'woff2', 'woff2']);
@@ -289,12 +304,13 @@ describe('Writer customization passes', () => {
     }
   );
 
-  it('names the asset when its upload fails', async () => {
+  it('names the asset when its upload fails, and leaves the column and the old objects as they are', async () => {
     mockState.failUploadOf = 'png';
     const write = new Writer().write(rowsWith(BRANDED), 'seed_', { templateName: 'upload-fails' });
 
     await expect(write).rejects.toThrow(/poster\.png/);
     expect(adminClient().replaceAppCustomization).not.toHaveBeenCalled();
+    expect(adminClient().removeBrandingObjects).not.toHaveBeenCalled();
   });
 });
 

@@ -930,13 +930,14 @@ export class SupabaseAdminClient {
   }
 
   /**
-   * Remove every object under this project's branding prefix.
+   * Remove objects under this project's branding prefix, by default all of them.
    *
+   * @param paths - The full paths to remove; every object {@link listBrandingPaths} finds when absent.
    * @returns The count of removed objects.
    * @throws Error if the list or the remove fails, naming {@link listBrandingPaths} or {@link removeStorageObjects}.
    */
-  async removeBrandingObjects(): Promise<number> {
-    return this.removeStorageObjects(await this.listBrandingPaths());
+  async removeBrandingObjects(paths?: Array<string>): Promise<number> {
+    return this.removeStorageObjects(paths ?? (await this.listBrandingPaths()));
   }
 
   /** This project's branding storage prefix. */

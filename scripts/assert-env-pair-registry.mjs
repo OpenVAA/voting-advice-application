@@ -225,6 +225,11 @@ export function enumerateFiles(rootRel, extensions, excludedDirs = []) {
   return files.sort();
 }
 
+/** The frontend's source files, as {@link enumerateFiles} returns them, without the generated Paraglide output. */
+export function enumerateFrontendFiles() {
+  return enumerateFiles(FRONTEND_ROOT, FRONTEND_EXTENSIONS, [FRONTEND_GENERATED]);
+}
+
 /** Read a file, or fail closed. A file this guard cannot read is a property it cannot verify. */
 function readSource(relPath) {
   try {
@@ -360,7 +365,7 @@ function privateEnvReads(text, map) {
  */
 export function derivePairs() {
   const denoFiles = enumerateFiles(DENO_ROOT, DENO_EXTENSIONS);
-  const frontendFiles = enumerateFiles(FRONTEND_ROOT, FRONTEND_EXTENSIONS, [FRONTEND_GENERATED]);
+  const frontendFiles = enumerateFrontendFiles();
   if (denoFiles === null || frontendFiles === null) return null;
 
   const deno = collectNames(denoFiles, (text, map) => codeMatches(text, DENO_READ_RE, map));

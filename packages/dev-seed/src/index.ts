@@ -28,10 +28,10 @@
  *   - `defaultTemplate` / `defaultOverrides` — the `default` built-in and its non-uniform candidate / question-type shaping.
  *   - `baseTemplate` — the `e2e/base` canonical Playwright dataset.
  *   - `BASE_APP_SETTINGS` — the `app_settings` object `e2e/base` seeds, exported so specs assert against one copy rather than a hand-maintained second.
- *   - `PERM_BRANDING_THEME` / `PERM_BRANDING_FONT_FAMILY` / `PERM_BRANDING_POSTER_ALT` / `PERM_BRANDING_CONTESTANT_POSTER_ALT` / `PERM_BRANDING_ADMIN_POSTER_ALT` / `PERM_BRANDING_CUSTOMIZATION` — the brand `perm-branding` writes, exported so specs derive their expected values from the template's own inputs.
- *   - `PERM_FRONT_PAGE_PREFIX` / `PERM_FRONT_PAGE_OVERRIDES` / `PERM_FRONT_PAGE_SHARE_ALT` / `PERM_FRONT_PAGE_PARTNERS` / `PERM_FRONT_PAGE_CUSTOMIZATION` — the inputs of `perm-front-page`, for the same reason.
+ *   - `PERM_BRANDING_THEME` / `PERM_BRANDING_FONT_FAMILY` / `PERM_BRANDING_POSTER_ALT` / `PERM_BRANDING_CONTESTANT_POSTER_ALT` / `PERM_BRANDING_ADMIN_POSTER_ALT` — the brand `perm-branding` writes, exported so specs derive their expected values from the template's own inputs.
+ *   - `PERM_FRONT_PAGE_OVERRIDES` / `PERM_FRONT_PAGE_SHARE_ALT` / `PERM_FRONT_PAGE_PARTNERS` / `PERM_FRONT_PAGE_CUSTOMIZATION` — the inputs of `perm-front-page`, for the same reason.
  *   - `PERM_BRANDING_MAIL_APP_NAMES` / `PERM_BRANDING_MAIL_CUSTOMIZATION` — the brand `perm-branding-mail` writes, for the same reason.
- *   - `PERM_CONTENT_PAGES_PREFIX` / `PERM_CONTENT_PAGES_CUSTOMIZATION` / `PERM_QUESTION_WEIGHTS_PREFIX` / `PERM_OPTIONAL_FEATURES_PREFIX` — the inputs of `perm-content-pages`, `perm-question-weights` and `perm-optional-features`, for the same reason.
+ *   - `PERM_QUESTION_WEIGHTS_PREFIX` / `PERM_OPTIONAL_FEATURES_PREFIX` — the prefixes of `perm-question-weights` and `perm-optional-features`, for the same reason.
  *
  * CLI surface (exported so `tests/` drives the same code the CLIs do):
  *   - `resolveTemplate(arg, builtIns)` — built-in-name-first, filesystem-path fallback resolution, validating whatever it returns.
@@ -116,18 +116,14 @@ export {
   defaultTemplate,
   PERM_BRANDING_ADMIN_POSTER_ALT,
   PERM_BRANDING_CONTESTANT_POSTER_ALT,
-  PERM_BRANDING_CUSTOMIZATION,
   PERM_BRANDING_FONT_FAMILY,
   PERM_BRANDING_MAIL_APP_NAMES,
   PERM_BRANDING_MAIL_CUSTOMIZATION,
   PERM_BRANDING_POSTER_ALT,
   PERM_BRANDING_THEME,
-  PERM_CONTENT_PAGES_CUSTOMIZATION,
-  PERM_CONTENT_PAGES_PREFIX,
   PERM_FRONT_PAGE_CUSTOMIZATION,
   PERM_FRONT_PAGE_OVERRIDES,
   PERM_FRONT_PAGE_PARTNERS,
-  PERM_FRONT_PAGE_PREFIX,
   PERM_FRONT_PAGE_SHARE_ALT,
   PERM_OPTIONAL_FEATURES_PREFIX,
   PERM_QUESTION_WEIGHTS_PREFIX

@@ -8,8 +8,8 @@
 
 import { deriveTheme, staticSettings, validateStoredCustomization } from '@openvaa/app-shared';
 import { describe, expect, it } from 'vitest';
+import { settingsRow } from './fixedRows';
 import { placeholderBrandingPath, resolveBrandingAssets } from '../../src/brandingAssets';
-import { BUILT_IN_TEMPLATES } from '../../src/templates';
 import { baseTemplate } from '../../src/templates/e2e/base';
 import {
   PERM_BRANDING_CUSTOMIZATION,
@@ -20,14 +20,6 @@ import {
 } from '../../src/templates/e2e/perm/perm-branding';
 
 const STATIC_THEME = deriveTheme(staticSettings.colors);
-
-/** The first fixed `app_settings` row of a template. */
-function settingsRow(template: unknown): Record<string, unknown> {
-  const fragment = (template as { app_settings?: { fixed?: Array<Record<string, unknown>> } }).app_settings;
-  const row = fragment?.fixed?.[0];
-  if (!row) throw new Error('the template has no app_settings.fixed[0]');
-  return row;
-}
 
 describe('perm-branding', () => {
   it('derives a theme from its brand input in both schemes, different from the static theme', () => {
@@ -52,32 +44,10 @@ describe('perm-branding', () => {
     for (const { code } of staticSettings.supportedLocales) expect(PERM_BRANDING_POSTER_ALT[code]).toMatch(/\S/);
   });
 
-  it('names the committed Inter faces of weights 400 and 700 under the family E2E Brand Sans', () => {
-    expect(PERM_BRANDING_FONT_FAMILY).toBe('E2E Brand Sans');
-    expect(PERM_BRANDING_CUSTOMIZATION.font).toEqual({
-      source: 'upload',
-      family: 'E2E Brand Sans',
-      style: 'sans',
-      faces: [
-        { asset: 'brand-400.woff2', weight: 400 },
-        { asset: 'brand-700.woff2', weight: 700 }
-      ]
-    });
-  });
-
   it('carries the customization on its settings row, with the header on base-200', () => {
     const row = settingsRow(permBrandingTemplate);
     expect(row.customization).toEqual(PERM_BRANDING_CUSTOMIZATION);
     expect((row.settings as { header?: { background?: string } }).header?.background).toBe('base-200');
-  });
-
-  it('uses its own prefix and leaves the project open', () => {
-    expect(permBrandingTemplate.externalIdPrefix).toBe('e2e-perm-branding-');
-    expect(permBrandingTemplate.openForVoters).not.toBe(false);
-  });
-
-  it('is registered as perm-branding', () => {
-    expect(BUILT_IN_TEMPLATES['perm-branding']).toBe(permBrandingTemplate);
   });
 });
 

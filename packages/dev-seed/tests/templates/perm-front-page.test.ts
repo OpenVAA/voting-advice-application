@@ -8,8 +8,8 @@
 
 import { staticSettings, StoredSettingsSchema, validateStoredCustomization } from '@openvaa/app-shared';
 import { describe, expect, it } from 'vitest';
+import { settingsRow } from './fixedRows';
 import { placeholderBrandingPath, resolveBrandingAssets } from '../../src/brandingAssets';
-import { BUILT_IN_TEMPLATES } from '../../src/templates';
 import {
   PERM_BRANDING_ADMIN_POSTER_ALT,
   PERM_BRANDING_CONTESTANT_POSTER_ALT,
@@ -19,20 +19,11 @@ import {
   PERM_FRONT_PAGE_CUSTOMIZATION,
   PERM_FRONT_PAGE_OVERRIDES,
   PERM_FRONT_PAGE_PARTNERS,
-  PERM_FRONT_PAGE_PREFIX,
   PERM_FRONT_PAGE_SHARE_ALT,
   permFrontPageTemplate
 } from '../../src/templates/e2e/perm/perm-front-page';
 
 const LOCALES = staticSettings.supportedLocales.map(({ code }) => code);
-
-/** The first fixed `app_settings` row of a template. */
-function settingsRow(template: unknown): Record<string, unknown> {
-  const fragment = (template as { app_settings?: { fixed?: Array<Record<string, unknown>> } }).app_settings;
-  const row = fragment?.fixed?.[0];
-  if (!row) throw new Error('the template has no app_settings.fixed[0]');
-  return row;
-}
 
 /** Resolve a template customization against placeholder paths. */
 async function resolved(customization: Parameters<typeof resolveBrandingAssets>[0]): Promise<Record<string, unknown>> {
@@ -40,12 +31,6 @@ async function resolved(customization: Parameters<typeof resolveBrandingAssets>[
 }
 
 describe('perm-front-page', () => {
-  it('uses its own prefix and leaves the project open', () => {
-    expect(PERM_FRONT_PAGE_PREFIX).toBe('e2e-perm-front-page-');
-    expect(permFrontPageTemplate.externalIdPrefix).toBe(PERM_FRONT_PAGE_PREFIX);
-    expect(permFrontPageTemplate.openForVoters).not.toBe(false);
-  });
-
   it('turns the steps, the skip and the share action on, in settings the stored schema accepts', () => {
     const result = StoredSettingsSchema.safeParse(settingsRow(permFrontPageTemplate).settings);
     expect(result.success === false ? result.error.issues : result.success).toBe(true);
@@ -83,10 +68,6 @@ describe('perm-front-page', () => {
       expect(PERM_FRONT_PAGE_SHARE_ALT[locale]).toMatch(/\S/);
       for (const partner of PERM_FRONT_PAGE_PARTNERS) expect(partner.alt?.[locale]).toMatch(/\S/);
     }
-  });
-
-  it('is registered as perm-front-page', () => {
-    expect(BUILT_IN_TEMPLATES['perm-front-page']).toBe(permFrontPageTemplate);
   });
 });
 

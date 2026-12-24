@@ -17,8 +17,9 @@ pg_net AFTER-DELETE trigger).
 Without --project-id, the targeted project is the default project
 (00000000-0000-0000-0000-000000000001), and teardown finally
 reopens the targeted project to voters (open_for_voters = true), which
-undoes \`--template perm-closed-project\`. With --project-id, it clears that
-project's rows only and never reopens a project.
+undoes the closure of a \`--template perm-closed-project\` seed, not its
+branding. With --project-id, it clears that project's rows only and
+never reopens a project.
 
 Options:
       --prefix <str>                external_id prefix to match. Must be at

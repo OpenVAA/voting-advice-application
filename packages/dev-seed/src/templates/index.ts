@@ -180,7 +180,6 @@ export { permAnswersLockedTemplate } from './e2e/perm/perm-answers-locked';
 export {
   PERM_BRANDING_ADMIN_POSTER_ALT,
   PERM_BRANDING_CONTESTANT_POSTER_ALT,
-  PERM_BRANDING_CUSTOMIZATION,
   PERM_BRANDING_FONT_FAMILY,
   PERM_BRANDING_POSTER_ALT,
   PERM_BRANDING_THEME,
@@ -194,11 +193,7 @@ export {
 } from './e2e/perm/perm-branding-mail';
 export { permCandidateEditingTemplate } from './e2e/perm/perm-candidate-editing';
 export { permClosedProjectTemplate } from './e2e/perm/perm-closed-project';
-export {
-  PERM_CONTENT_PAGES_CUSTOMIZATION,
-  PERM_CONTENT_PAGES_PREFIX,
-  permContentPagesTemplate
-} from './e2e/perm/perm-content-pages';
+export { permContentPagesTemplate } from './e2e/perm/perm-content-pages';
 export { permContestantNominationsTemplate } from './e2e/perm/perm-contestant-nominations';
 export { permDisableAllowOpenTemplate } from './e2e/perm/perm-disable-allow-open';
 export { permDisableElection1coTemplate } from './e2e/perm/perm-disable-election-1co';
@@ -208,7 +203,6 @@ export {
   PERM_FRONT_PAGE_CUSTOMIZATION,
   PERM_FRONT_PAGE_OVERRIDES,
   PERM_FRONT_PAGE_PARTNERS,
-  PERM_FRONT_PAGE_PREFIX,
   PERM_FRONT_PAGE_SHARE_ALT,
   permFrontPageTemplate
 } from './e2e/perm/perm-front-page';

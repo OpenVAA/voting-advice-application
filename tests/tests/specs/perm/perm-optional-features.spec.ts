@@ -22,6 +22,7 @@
  * Every test is declared through one test type, so the tests run in the order they are declared, in one worker until a test fails.
  */
 
+import { PERM_OPTIONAL_FEATURES_PREFIX } from '@openvaa/dev-seed';
 import { expect, test } from '@playwright/test';
 import { createPageGeometry } from '../../fixtures/shared/pageGeometry.fixture';
 import { createEntityDetails } from '../../fixtures/voter/entityDetails.fixture';
@@ -38,7 +39,7 @@ import { walkVoterStages } from '../../utils/voterNavigation';
 import type { Browser, Locator, Page, TestInfo } from '@playwright/test';
 import type { RawAxeRoute } from '../../utils/axeScan';
 
-const P = 'e2e-perm-optional-features-';
+const P = PERM_OPTIONAL_FEATURES_PREFIX;
 const INFO_QUESTION = `${P}qu-opin-l5-1`;
 const RANKING_QUESTION = `${P}qu-opin-ranking`;
 /** The candidate whose answers lie between full agreement and full disagreement with the voter's. */

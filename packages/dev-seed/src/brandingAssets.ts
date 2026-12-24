@@ -22,109 +22,6 @@ import type {
 } from '@openvaa/app-shared';
 
 /**
- * Absolute path to the committed branding assets directory, resolved from `import.meta.url` so it is stable whichever workspace runs the seed.
- */
-export const BRANDING_ASSETS_DIR = join(dirname(fileURLToPath(import.meta.url)), 'assets', 'branding');
-
-/** The content type each branding asset extension is stored with. */
-export const BRANDING_CONTENT_TYPES = {
-  woff2: 'font/woff2',
-  svg: 'image/svg+xml',
-  png: 'image/png'
-} as const;
-
-/**
- * The extensions a branding asset may have.
- */
-export type BrandingAssetExtension = keyof typeof BRANDING_CONTENT_TYPES;
-
-/**
- * A stored image as a template declares it: its files named by their names in {@link BRANDING_ASSETS_DIR} instead of by storage path. The other members are stored unchanged.
- */
-type AssetRef<TStored extends { path: string; pathDark?: string }> = Omit<TStored, 'path' | 'pathDark'> & {
-  asset: string;
-  assetDark?: string;
-};
-
-/**
- * An image a template names by its file, with an optional dark-scheme variant.
- */
-export type TemplateImageRef = AssetRef<StoredImage>;
-
-/**
- * A poster a template names by its file. Its `alt` is a locale object, as a stored poster's is.
- */
-export type TemplatePosterRef = AssetRef<StoredPoster>;
-
-/**
- * A partner logo a template names by its files: a light image, an optional dark one and optional replacements per locale.
- */
-export type TemplatePartnerLogoRef = Omit<AssetRef<StoredPartnerLogo>, 'byLocale'> & {
-  byLocale?: Record<string, AssetRef<StoredLocalizedImage>>;
-};
-
-/**
- * One woff2 face a template names by its file in {@link BRANDING_ASSETS_DIR}.
- */
-export type TemplateFontFaceRef = Omit<StoredFontFace, 'path'> & { asset: string };
-
-/**
- * An uploaded font as a template declares it: its faces named by file, and no metrics, which are read from the regular face.
- */
-export type TemplateUploadFont = Omit<Extract<StoredFont, { source: 'upload' }>, 'faces' | 'metrics'> & {
-  faces: Array<TemplateFontFaceRef>;
-};
-
-/**
- * The `customization` of a template's `app_settings` row: the stored customization with its images and uploaded font faces named by asset file instead of by storage path.
- *
- * A template sets no hero image in `pages`, because {@link resolveBrandingAssets} does not upload one.
- */
-export type TemplateCustomization = Omit<
-  StoredCustomization,
-  | 'publisherLogo'
-  | 'poster'
-  | 'contestantPoster'
-  | 'adminPoster'
-  | 'shareImage'
-  | 'partnerLogos'
-  | 'favicon'
-  | 'font'
-  | 'pages'
-> & {
-  publisherLogo?: TemplateImageRef | null;
-  poster?: TemplatePosterRef | null;
-  contestantPoster?: TemplatePosterRef | null;
-  adminPoster?: TemplatePosterRef | null;
-  shareImage?: TemplatePosterRef | null;
-  partnerLogos?: Array<TemplatePartnerLogoRef>;
-  favicon?: TemplateImageRef | null;
-  font?: TemplateUploadFont | Extract<StoredFont, { source: 'stylesheet' }>;
-  pages?: Partial<Record<ContentPage, { hero?: Exclude<StoredPageHero, { type: 'image' }> }>>;
-};
-
-/**
- * Stores one asset file and returns its storage path.
- * @param bytes - The file's bytes.
- * @param ext - The file's extension.
- * @param asset - The file's name in {@link BRANDING_ASSETS_DIR}, for error messages.
- */
-export type PlaceBrandingAsset = (bytes: Uint8Array, ext: BrandingAssetExtension, asset: string) => Promise<string>;
-
-/**
- * A `place` callback that stores nothing and returns a placeholder branding path, distinct per call, of the shape `validateStoredCustomization` accepts. It lets a customization be validated before its assets are uploaded, when the real paths do not exist yet.
- * @returns The callback.
- */
-export function placeholderBrandingPath(): PlaceBrandingAsset {
-  let index = 0;
-  return async (_bytes, ext) =>
-    `00000000-0000-4000-8000-000000000000/project/branding/00000000-0000-4000-8000-${(index++).toString(16).padStart(12, '0')}.${ext}`;
-}
-
-/** The image members of a customization. */
-const IMAGE_MEMBERS = ['publisherLogo', 'poster', 'contestantPoster', 'adminPoster', 'shareImage', 'favicon'] as const;
-
-/**
  * Resolve the asset refs of a template's customization to storage paths.
  *
  * Each distinct file is read once and placed once, in order, with sequential awaits. The partner logos are resolved after the image members, keeping their order, `id`, `alt` and `href`, with each `byLocale` replacement resolved like the default image. The font's `metrics` are read from its regular face (weight 400, normal style), or from its single variable normal face, and carry exactly the members the stored metrics schema allows. The result is not validated; the caller validates it.
@@ -211,6 +108,89 @@ export async function resolveBrandingAssets(
 }
 
 /**
+ * The `customization` of a template's `app_settings` row: the stored customization with its images and uploaded font faces named by asset file instead of by storage path.
+ *
+ * A template sets no hero image in `pages`, because {@link resolveBrandingAssets} does not upload one.
+ */
+export type TemplateCustomization = Omit<
+  StoredCustomization,
+  | 'publisherLogo'
+  | 'poster'
+  | 'contestantPoster'
+  | 'adminPoster'
+  | 'shareImage'
+  | 'partnerLogos'
+  | 'favicon'
+  | 'font'
+  | 'pages'
+> & {
+  publisherLogo?: TemplateImageRef | null;
+  poster?: TemplatePosterRef | null;
+  contestantPoster?: TemplatePosterRef | null;
+  adminPoster?: TemplatePosterRef | null;
+  shareImage?: TemplatePosterRef | null;
+  partnerLogos?: Array<TemplatePartnerLogoRef>;
+  favicon?: TemplateImageRef | null;
+  font?: TemplateUploadFont | Extract<StoredFont, { source: 'stylesheet' }>;
+  pages?: Partial<Record<ContentPage, { hero?: Exclude<StoredPageHero, { type: 'image' }> }>>;
+};
+
+/**
+ * A stored image as a template declares it: its files named by their names in {@link BRANDING_ASSETS_DIR} instead of by storage path. The other members are stored unchanged.
+ */
+type AssetRef<TStored extends { path: string; pathDark?: string }> = Omit<TStored, 'path' | 'pathDark'> & {
+  asset: string;
+  assetDark?: string;
+};
+
+/**
+ * An image a template names by its file, with an optional dark-scheme variant.
+ */
+export type TemplateImageRef = AssetRef<StoredImage>;
+
+/**
+ * A poster a template names by its file. Its `alt` is a locale object, as a stored poster's is.
+ */
+export type TemplatePosterRef = AssetRef<StoredPoster>;
+
+/**
+ * A partner logo a template names by its files: a light image, an optional dark one and optional replacements per locale.
+ */
+export type TemplatePartnerLogoRef = Omit<AssetRef<StoredPartnerLogo>, 'byLocale'> & {
+  byLocale?: Record<string, AssetRef<StoredLocalizedImage>>;
+};
+
+/**
+ * An uploaded font as a template declares it: its faces named by file, and no metrics, which are read from the regular face.
+ */
+export type TemplateUploadFont = Omit<Extract<StoredFont, { source: 'upload' }>, 'faces' | 'metrics'> & {
+  faces: Array<TemplateFontFaceRef>;
+};
+
+/**
+ * One woff2 face a template names by its file in {@link BRANDING_ASSETS_DIR}.
+ */
+export type TemplateFontFaceRef = Omit<StoredFontFace, 'path'> & { asset: string };
+
+/**
+ * Stores one asset file and returns its storage path.
+ * @param bytes - The file's bytes.
+ * @param ext - The file's extension.
+ * @param asset - The file's name in {@link BRANDING_ASSETS_DIR}, for error messages.
+ */
+export type PlaceBrandingAsset = (bytes: Uint8Array, ext: BrandingAssetExtension, asset: string) => Promise<string>;
+
+/**
+ * A `place` callback that stores nothing and returns a placeholder branding path, distinct per call, of the shape `validateStoredCustomization` accepts. It lets a customization be validated before its assets are uploaded, when the real paths do not exist yet.
+ * @returns The callback.
+ */
+export function placeholderBrandingPath(): PlaceBrandingAsset {
+  let index = 0;
+  return async (_bytes, ext) =>
+    `00000000-0000-4000-8000-000000000000/project/branding/00000000-0000-4000-8000-${(index++).toString(16).padStart(12, '0')}.${ext}`;
+}
+
+/**
  * The extension of an asset name, refusing a name that could leave {@link BRANDING_ASSETS_DIR} or that has no supported extension.
  * @param asset - The asset's file name.
  * @returns The extension.
@@ -225,6 +205,18 @@ function assetExtension(asset: string): BrandingAssetExtension {
     );
   return ext as BrandingAssetExtension;
 }
+
+/** The content type each branding asset extension is stored with. */
+export const BRANDING_CONTENT_TYPES = {
+  woff2: 'font/woff2',
+  svg: 'image/svg+xml',
+  png: 'image/png'
+} as const;
+
+/**
+ * The extensions a branding asset may have.
+ */
+export type BrandingAssetExtension = keyof typeof BRANDING_CONTENT_TYPES;
 
 /**
  * Read one asset file.
@@ -243,3 +235,11 @@ function readAsset(asset: string): Uint8Array {
     );
   }
 }
+
+/**
+ * Absolute path to the committed branding assets directory, resolved from `import.meta.url` so it is stable whichever workspace runs the seed.
+ */
+export const BRANDING_ASSETS_DIR = join(dirname(fileURLToPath(import.meta.url)), 'assets', 'branding');
+
+/** The image members of a customization. */
+const IMAGE_MEMBERS = ['publisherLogo', 'poster', 'contestantPoster', 'adminPoster', 'shareImage', 'favicon'] as const;

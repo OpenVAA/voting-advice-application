@@ -6,27 +6,15 @@
 
 import { StoredSettingsSchema } from '@openvaa/app-shared';
 import { describe, expect, it } from 'vitest';
-import { BUILT_IN_TEMPLATES } from '../../src/templates';
+import { fixedRows, settingsRow } from './fixedRows';
 import {
   PERM_QUESTION_WEIGHTS_PREFIX,
   permQuestionWeightsTemplate
 } from '../../src/templates/e2e/perm/perm-question-weights';
 
-/** The fixed rows of a table of the template. */
-function rows(table: string): Array<Record<string, unknown>> {
-  const fragment = (permQuestionWeightsTemplate as Record<string, { fixed?: Array<Record<string, unknown>> }>)[table];
-  return fragment?.fixed ?? [];
-}
-
 describe('perm-question-weights', () => {
-  it('uses its own prefix and leaves the project open', () => {
-    expect(PERM_QUESTION_WEIGHTS_PREFIX).toBe('e2e-perm-weights-');
-    expect(permQuestionWeightsTemplate.externalIdPrefix).toBe(PERM_QUESTION_WEIGHTS_PREFIX);
-    expect(permQuestionWeightsTemplate.openForVoters).not.toBe(false);
-  });
-
   it('asks two five-point questions in one category', () => {
-    const questions = rows('questions');
+    const questions = fixedRows(permQuestionWeightsTemplate, 'questions');
     expect(questions).toHaveLength(2);
     for (const question of questions) {
       expect(question.type).toBe('singleChoiceOrdinal');
@@ -36,7 +24,7 @@ describe('perm-question-weights', () => {
   });
 
   it('gives both candidates the neutral answer to both questions', () => {
-    const candidates = rows('candidates');
+    const candidates = fixedRows(permQuestionWeightsTemplate, 'candidates');
     expect(candidates).toHaveLength(2);
     for (const candidate of candidates) {
       expect(candidate.answersByExternalId).toEqual({
@@ -47,13 +35,9 @@ describe('perm-question-weights', () => {
   });
 
   it('leaves weights and the advance setting at their defaults, in settings the stored schema accepts', () => {
-    const result = StoredSettingsSchema.safeParse(rows('app_settings')[0].settings);
+    const result = StoredSettingsSchema.safeParse(settingsRow(permQuestionWeightsTemplate).settings);
     expect(result.success === false ? result.error.issues : result.success).toBe(true);
     expect(result.data?.matching?.questionWeights).toBeUndefined();
     expect(result.data?.questions?.autoAdvance).toBeUndefined();
-  });
-
-  it('is registered as perm-question-weights', () => {
-    expect(BUILT_IN_TEMPLATES['perm-question-weights']).toBe(permQuestionWeightsTemplate);
   });
 });

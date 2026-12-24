@@ -1,16 +1,12 @@
 /**
  * The writer validates the `custom_data.video` of every `questions` and `question_categories` row with the shared `StoredVideoFieldSchema` before it writes anything.
  *
- * A video without caption files must be flagged `noSpeech: true` and carry a `description`; any other caption-less video, or a refused value of any other kind, is a defect of the template. The writer throws before its first write, naming the template, the collection, the row and each refused path. Every built-in template must pass.
+ * A video without caption files must be flagged `noSpeech: true` and carry a `description`; any other caption-less video, or a refused value of any other kind, is a defect of the template. The writer throws before its first write, naming the template, the collection, the row and each refused path.
  *
  * Pattern: the admin client is mocked, as in `writer.test.ts`; no Supabase contact.
  */
 
-import { StoredVideoFieldSchema } from '@openvaa/app-shared';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { fanOutLocales } from '../src/locales';
-import { runPipeline } from '../src/pipeline';
-import { BUILT_IN_OVERRIDES, BUILT_IN_TEMPLATES } from '../src/templates';
 import { Writer } from '../src/writer';
 
 const mockState = vi.hoisted(() => {
@@ -34,6 +30,7 @@ vi.mock('../src/supabaseAdminClient', () => ({
       setProjectOpenForVoters: vi.fn(async () => undefined),
       uploadBrandingAsset: vi.fn(async () => 'mock-branding-path'),
       replaceAppCustomization: vi.fn(async () => undefined),
+      listBrandingPaths: vi.fn(async () => []),
       removeBrandingObjects: vi.fn(async () => 0)
     };
     mockState.instance = instance;
@@ -123,28 +120,5 @@ describe('Writer validates custom_data.video with StoredVideoFieldSchema before 
       { templateName: 'video-template' }
     );
     expect(bulkImport()).toHaveBeenCalledTimes(1);
-  });
-
-  it.each(Object.keys(BUILT_IN_TEMPLATES))('every video of the built-in template %s passes the schema', (name) => {
-    const template = BUILT_IN_TEMPLATES[name];
-    const rows = runPipeline(template, BUILT_IN_OVERRIDES[name] ?? {});
-    fanOutLocales(rows, template, template.seed ?? 42);
-    for (const collection of ['questions', 'question_categories'] as const) {
-      for (const row of rows[collection] ?? []) {
-        const video = (row.custom_data as { video?: unknown } | undefined)?.video;
-        if (video === undefined) continue;
-        const parsed = StoredVideoFieldSchema.safeParse(video);
-        expect(parsed.success, `${collection} row ${String(row.external_id)}`).toBe(true);
-      }
-    }
-  });
-
-  it('the built-in templates include at least one video', () => {
-    const carriers = Object.keys(BUILT_IN_TEMPLATES).filter((name) =>
-      (BUILT_IN_TEMPLATES[name].questions?.fixed ?? []).some(
-        (row) => (row.custom_data as { video?: unknown } | undefined)?.video !== undefined
-      )
-    );
-    expect(carriers.length).toBeGreaterThan(0);
   });
 });

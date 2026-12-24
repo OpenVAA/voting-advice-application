@@ -74,9 +74,10 @@ for hand-curated data to keep it safe. The 2-char minimum (T-58-07-02) prevents
 accidental mass-delete from a single-character prefix.
 
 After the rows and portraits are gone, the CLI **reopens the project it targets**
-(`open_for_voters = true`, the default project), which undoes a
-`perm-closed-project` seed. With `--project-id` it clears that project's rows
-and reopens nothing, so tearing down a load project never opens a project. Only the CLI does this: `runTeardown` reopens only
+(`open_for_voters = true`, the default project), which undoes the
+closure of a `perm-closed-project` seed, not its branding. With `--project-id`
+it clears that project's rows and reopens nothing, so tearing down a load
+project never opens a project. Only the CLI does this: `runTeardown` reopens only
 when its caller passes `{ reopenProject: true }`, so the E2E teardowns, which
 call it without the option, never reopen the E2E project mid-run.
 
@@ -153,13 +154,18 @@ seen against it is caused by the closure.
 > project (`00000000-0000-0000-0000-000000000001`), the one a local `yarn dev`
 > serves. `yarn db:seed:teardown --prefix e2e-perm-closed-project-` deletes its
 > rows and reopens the project (`open_for_voters = true`).
+>
+> The seed also brands the default project with the `perm-branding`
+> customization, and the teardown does not remove the brand. `yarn db:reset`, or
+> seeding a template that declares `customization: {}` such as `e2e/base`, does.
 
 **`perm-branding`** (prefix `e2e-perm-branding-`) is the branded dataset: a
 minimal open project whose `app_settings` row declares a `customization` with a
 non-default light and dark theme, the committed Inter faces under the family
-`E2E Brand Sans`, and a logo, favicon and voter poster with dark variants. The
-writer uploads the assets and replaces the project's `customization` column, so
-seeding it by hand brands the **default** project until a template declaring
+`E2E Brand Sans`, a logo, favicon and voter poster with dark variants, the
+Contestant App and Admin App posters, and the publisher name. The writer
+uploads the assets and replaces the project's `customization` column, so seeding
+it by hand brands the **default** project until a template declaring
 `customization: {}` (such as `e2e/base`) is seeded over it.
 
 **`perm-contestant-nominations`** (prefix `e2e-perm-contestant-nominations-`) is the
@@ -513,15 +519,23 @@ in your IDE to see field-level docs. Key top-level fields:
   `open_for_voters` to this value as its last pass; when absent, openness is
   untouched. dev-seed never creates a project row. Only `perm-closed-project`
   sets it (`false`).
-- `app_settings.fixed[0].customization` — the project's branding. Images
-  and font faces are named by their files in `src/assets/branding/`
+- `app_settings.fixed[0].customization` — the project's customization: its
+  branding, and also its translation overrides, publisher name and the other
+  members of `StoredCustomization`. Images and font faces are named by their
+  files in `src/assets/branding/`
   (`{ asset: 'logo.svg', assetDark: 'logo-dark.svg' }`,
   `{ asset: 'brand-400.woff2', weight: 400 }`); the font's metrics are read
   from its regular face. The writer validates the whole customization with
-  `validateStoredCustomization` before anything is written, then removes the
-  project's old branding objects, uploads the assets under
-  `<project>/project/branding/` and replaces the column whole. A row without
-  the key leaves the column and the branding objects as they are.
+  `validateStoredCustomization` before anything is written, then uploads the
+  assets under `<project>/project/branding/`, replaces the column whole and
+  only then removes the project's old branding objects. A member the template
+  leaves out is dropped from the stored column. A failure before the column is
+  written leaves the old brand intact and at most some unused uploads, which the
+  next branded seed removes. A row without the key leaves the column and the
+  branding objects as they are.
+- `custom_data.video` of a `questions` or `question_categories` row — needs
+  caption files in `captions`, or `noSpeech: true` with a `description`.
+  The writer refuses any other video before anything is written.
 - `portraits: boolean` — when `false`, the writer uploads no candidate
   portrait; absent means `true`. The `load` and `load-served` templates turn
   it off.
