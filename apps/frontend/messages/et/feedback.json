@@ -1,0 +1,33 @@
+{
+  "feedback": {
+    "description": {
+      "counter": "Märke jäänud: {remaining}",
+      "label": "Muud kommentaarid",
+      "placeholder": "Muud kommentaarid või ettepanekud"
+    },
+    "emailIntro": "Soovi korral võid meile saata ka e-kirja aadressile",
+    "error": {
+      "emailIntro": "Võid kirjutatu kopeerida ja saata selle meile hoopis e-kirjaga. Pikk sõnum võib e-kirjas lüheneda, seega kleebi kopeeritud tekst e-kirja.",
+      "emailSubject": "Tagasiside: {appName}",
+      "message": "Vabandust, tagasiside saatmisel tekkis viga."
+    },
+    "popupTitle": "Kuidas hindad rakendust {appName}?",
+    "rating": {
+      "label": "Üldine hinnang rakendusele",
+      "valueLabel": [
+        {
+          "declarations": ["input rating", "input ratingMax"],
+          "selectors": ["rating"],
+          "match": {
+            "rating=0": "Hinnang puudub",
+            "rating=*": "Hinnang {rating} maksimumist {ratingMax}"
+          }
+        }
+      ]
+    },
+    "send": "Anna tagasisidet",
+    "sending": "Saatmine…",
+    "thanks": "Täname tagasiside eest!",
+    "title": "Tagasiside"
+  }
+}

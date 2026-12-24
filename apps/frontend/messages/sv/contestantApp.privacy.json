@@ -1,0 +1,10 @@
+{
+  "contestantApp.privacy": {
+    "acceptTermsFirst": "Godkänn användarvillkoren för att fortsätta.",
+    "shortTitle": "Dataskydd",
+    "supportTickets": "När du kontaktar supporten sparas ditt meddelande tillsammans med den svarsadress du anger och om den är adressen till ditt konto, de uppgifter som listas i formuläret, din webbläsares identifiering, ditt konto om du är inloggad och den kandidat eller det parti du redigerade. Applikationens administratörer och redaktörer läser det. En kopia med din svarsadress kan också skickas via e-post till administratörer och till applikationens kontaktadress. De personuppgifter som sparas med meddelandet raderas 180 dagar efter att det har behandlats; kopior som har skickats via e-post raderas inte automatiskt.",
+    "testCondition": "Den här webbläsarfliken är en del av en studie där grupper av användare ser applikationen med olika inställningar. Namnet på din grupp följer med all användningsdata som samlas in om din användning av applikationen, men inte med räkningen av sidvisningar. Det sparas i den här webbläsarfliken tills fliken stängs.",
+    "title": "Dataskydd och användarvillkor",
+    "trackingId": "Den här webbläsarfliken har en forskningsidentifierare från länken som öppnade applikationen. Den sparas tills fliken stängs och följer med varje användningshändelse som applikationen skickar, men inte med räkningen av sidvisningar."
+  }
+}

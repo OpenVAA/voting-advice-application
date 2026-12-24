@@ -1,0 +1,13 @@
+{
+  "contestantApp.actAs": {
+    "exit": "Exit to Admin App",
+    "lock": {
+      "closed": "The Contestant App is closed for this contestant.",
+      "locked": "Editing is locked for this contestant.",
+      "nominationsLocked": "Nominations are locked for this contestant."
+    },
+    "names": "Names and confirmation are edited on the contestant's page in the Admin App.",
+    "staysSignedIn": "When you exit, you stay signed in as an administrator on this site. Signing out of the Admin App does not sign you out here.",
+    "title": "Editing as an administrator: {name}"
+  }
+}

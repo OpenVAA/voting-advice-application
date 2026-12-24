@@ -1,0 +1,28 @@
+{
+  "about": {
+    "content": "Vaalikone vertaa sinun mielipiteitäsi niihin, jotka ehdokkaat ja puolueet ovat ilmoittaneet samoihin väittämiin. Vastaamisen jälkeen näille lasketaan sopivuustulos, joka osoittaa, kuinka paljon olette samaa mieltä.\n\n- Tulos 100 tarkoittaa, että olette täysin samaa mieltä väittämistä, joihin olet vastannut.\n- Tulos 0 tarkoittaa, että olette täysin eri mieltä kaikista väittämistä, joihin olet vastannut.\n- Tulokset näiden välillä tarkoittavat, että olette joistakin väittämistä samaa, joistakin eri mieltä.",
+    "feedback": {
+      "title": "Palaute"
+    },
+    "organizationMatching": {
+      "content": [
+        {
+          "declarations": ["input organizationMatching"],
+          "selectors": ["organizationMatching"],
+          "match": {
+            "organizationMatching=answersOnly": "Puolueiden tulokset on laskettu puolueiden antamien vastausten perusteella.",
+            "organizationMatching=impute": "Puolueiden tulokset on laskettu niiden antamien vastausten perusteella tai, jos jokin puolue ei ole vastannut väittämiin, sen ehdokkaiden vaalipiirikohtaisten vastausten mediaanista tai moodista.\n\nHuomaa, että puolueen ehdokkaat saattavat olla puolueensa kanssa eri mieltä väittämistä, joten näin laskettu kanta ei välttämättä vastaa puolueen kantaa.",
+            "organizationMatching=*": "Puolueiden tulokset on laskettu niiden antamien vastausten perusteella tai, jos jokin puolue ei ole vastannut väittämiin, sen ehdokkaiden vaalipiirikohtaisten vastausten perusteella."
+          }
+        }
+      ],
+      "title": "Puolueiden tulokset"
+    },
+    "source": {
+      "content": "Vaalikoneen lähdekoodi on saatavilla",
+      "sitename": "GitHubissa",
+      "title": "Lähdekoodi"
+    },
+    "title": "Kuinka vaalikone toimii?"
+  }
+}

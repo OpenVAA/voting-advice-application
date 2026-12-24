@@ -1,0 +1,33 @@
+{
+  "feedback": {
+    "description": {
+      "counter": "Characters left: {remaining}",
+      "label": "Further comments",
+      "placeholder": "Further comments or suggestions"
+    },
+    "emailIntro": "If you wish, you can also reach us by email at",
+    "error": {
+      "emailIntro": "You can copy what you wrote and send it to us by email instead. A long message may be shortened in the email, so paste the copied text into it.",
+      "emailSubject": "Feedback: {appName}",
+      "message": "We’re terribly sorry, there was an error sending your feedback."
+    },
+    "popupTitle": "Could you rate the {appName} app?",
+    "rating": {
+      "label": "Overall rating for the app",
+      "valueLabel": [
+        {
+          "declarations": ["input rating", "input ratingMax"],
+          "selectors": ["rating"],
+          "match": {
+            "rating=0": "No rating",
+            "rating=*": "Rating {rating} out of {ratingMax}"
+          }
+        }
+      ]
+    },
+    "send": "Send feedback",
+    "sending": "Sending…",
+    "thanks": "Thanks for Your Feedback!",
+    "title": "Feedback"
+  }
+}

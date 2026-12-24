@@ -1,0 +1,92 @@
+{
+  "adminApp.support": {
+    "bulk": {
+      "delete": "Radera",
+      "deleteBody": "De valda ärendena raderas för gott: {count}. Det går inte att ångra.",
+      "deleteConfirm": "Radera ärenden",
+      "deleteTitle": "Radera de valda ärendena?",
+      "label": "Åtgärder för de valda ärendena",
+      "note": "Anteckning om lösningen (valfri)",
+      "noteHint": "Sparas med de ärenden du löser, öppnar igen eller markerar som skräppost. Bara applikationens administratörer och redaktörer ser den.",
+      "reopen": "Öppna igen",
+      "resolve": "Markera som löst",
+      "selected": "Valda ärenden: {count}",
+      "spam": "Markera som skräppost"
+    },
+    "columns": {
+      "category": "Kategori",
+      "created": "Mottaget",
+      "details": "Meddelande och uppgifter",
+      "notification": "Avisering per e-post",
+      "reference": "Referens",
+      "status": "Läge"
+    },
+    "details": {
+      "context": "Uppgifter som skickades med meddelandet",
+      "entity": "Kandidat",
+      "message": "Meddelande",
+      "noReply": "Avsändaren lämnade ingen svarsadress.",
+      "note": "Anteckning om lösningen",
+      "purged": "Personuppgifterna i detta ärende har raderats.",
+      "replyEmail": "Svarsadress",
+      "signedIn": "Skickat av en inloggad användare.",
+      "summary": "Meddelande och uppgifter: {reference}",
+      "unverified": "inte bekräftad",
+      "userAgent": "Webbläsare",
+      "verified": "bekräftad"
+    },
+    "empty": "Det finns inga öppna supportärenden.",
+    "filters": {
+      "allCategories": "Alla kategorier",
+      "apply": "Visa ärenden",
+      "category": "Kategori",
+      "status": "Läge"
+    },
+    "intro": "Meddelanden som skickats med supportformuläret, äldst först. Svara avsändaren per e-post om hen lämnade en adress.",
+    "loadFailed": "Supportärendena kunde inte läsas in.",
+    "noResults": "Inga ärenden motsvarar denna vy.",
+    "notify": {
+      "deferred": "Inte skickat: för många ärenden inom en timme",
+      "failed": "Inte skickat: e-posten misslyckades",
+      "noRecipient": "Inte skickat: ingen har bett om avisering",
+      "pending": "Väntar på att skickas",
+      "sending": "Skickas",
+      "sent": "Skickat"
+    },
+    "optIn": {
+      "hint": "Du får e-post om nya ärenden i detta projekt. När många kommer in inom en timme får vissa inget eget e-postmeddelande, och ett senare meddelande anger hur många som väntar.",
+      "label": "Skicka mig e-post om nya ärenden",
+      "off": "Du får inte längre e-post om nya ärenden.",
+      "on": "Du får nu e-post om nya ärenden."
+    },
+    "pageOutOfRange": "Den här sidan har inga ärenden.",
+    "pager": {
+      "firstPage": "Gå till första sidan"
+    },
+    "regionLabel": "Supportärenden",
+    "result": {
+      "changed": "Ändrade sedan sidan lästes in, lämnade som de var: {references}.",
+      "deleted": "Raderade ärenden: {count}.",
+      "done": "Uppdaterade ärenden: {count}.",
+      "failed": "Åtgärden slutfördes inte. Försök igen.",
+      "forbidden": "Du får inte ändra supportärenden.",
+      "invalid": "Åtgärden godtogs inte. Läs in sidan på nytt och försök igen.",
+      "notFound": "Inte längre i projektets kö: {references}."
+    },
+    "search": {
+      "placeholder": "Referens, meddelande eller e-postadress"
+    },
+    "select": {
+      "all": "Välj alla ärenden på sidan",
+      "row": "Välj ärende {reference}"
+    },
+    "status": {
+      "all": "Alla lägen",
+      "open": "Öppet",
+      "resolved": "Löst",
+      "spam": "Skräppost"
+    },
+    "title": "Supportärenden",
+    "total": "Ärenden: {total}"
+  }
+}
