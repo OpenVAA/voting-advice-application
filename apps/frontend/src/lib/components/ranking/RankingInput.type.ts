@@ -1,3 +1,4 @@
+import type { RankingRangeLabels } from '@openvaa/app-shared';
 import type { Id } from '@openvaa/core';
 import type { AnyChoice } from '@openvaa/data';
 import type { SvelteHTMLElements } from 'svelte/elements';
@@ -47,4 +48,8 @@ export type RankingInputProps = SvelteHTMLElements['div'] & {
    * Whether the count sentence is drawn in the warning colour while the number ranked is outside the bounds. @default false
    */
   warnUnmetConstraint?: boolean;
+  /**
+   * The labels of the two ends of the ranking, e.g. `{ top: 'Most important', bottom: 'Least important' }`, already localized. Each is shown as plain text, only when given and not blank. @default undefined
+   */
+  rangeLabels?: RankingRangeLabels;
 };

@@ -16,3 +16,5 @@ export { default as QuestionExtendedInfoButton } from './QuestionExtendedInfoBut
 export * from './QuestionExtendedInfoButton.type';
 export { default as QuestionOpenAnswer } from './QuestionOpenAnswer.svelte';
 export * from './QuestionOpenAnswer.type';
+export { default as QuestionWeightInput } from './QuestionWeightInput.svelte';
+export * from './QuestionWeightInput.type';

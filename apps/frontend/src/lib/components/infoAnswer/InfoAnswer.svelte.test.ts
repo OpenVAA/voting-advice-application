@@ -97,7 +97,7 @@ describe('InfoAnswer with a link-list answer', () => {
 });
 
 /** A ranking question whose choices are labelled with `labels`, `a`, `b`, … in order. */
-function rankingQuestion(labels: Array<string>): PreferenceOrderQuestion {
+function rankingQuestion(labels: Array<string>, customData?: object): PreferenceOrderQuestion {
   return new PreferenceOrderQuestion({
     root: new DataRoot(),
     data: {
@@ -105,7 +105,8 @@ function rankingQuestion(labels: Array<string>): PreferenceOrderQuestion {
       type: QUESTION_TYPE.PreferenceOrder,
       name: 'Ranking',
       categoryId: 'category',
-      choices: labels.map((label, i) => ({ id: String.fromCharCode(97 + i), label }))
+      choices: labels.map((label, i) => ({ id: String.fromCharCode(97 + i), label })),
+      customData
     }
   });
 }
@@ -125,6 +126,20 @@ describe('InfoAnswer with a ranking answer', () => {
       [...list!.querySelectorAll('[data-testid="ranking-display-label"]')].map((label) => label.textContent?.trim())
     ).toEqual(['C', 'A']);
     expect(target.querySelector('[data-testid="ranking-display-unranked"]')).not.toBeNull();
+  });
+
+  it('shows the question’s range labels around the list, and none on the tags', () => {
+    const labelled = rankingQuestion(['A', 'B'], { rangeLabels: { top: 'Most important', bottom: 'Least important' } });
+    const target = render(['b', 'a'], { forQuestion: labelled });
+    expect(target.querySelector('[data-testid="ranking-display-range-top"]')?.textContent?.trim()).toBe(
+      'Most important'
+    );
+    expect(target.querySelector('[data-testid="ranking-display-range-bottom"]')?.textContent?.trim()).toBe(
+      'Least important'
+    );
+    cleanup?.();
+    const tagged = render(['b', 'a'], { forQuestion: labelled, format: 'tag' });
+    expect(tagged.textContent).not.toContain('Most important');
   });
 
   it('renders one tag per ranked choice, in rank order and without the unranked ones, in the tag format', () => {

@@ -3,10 +3,15 @@
  *
  * A ranking is not a set of checkbox selections: the ranking branch renders the ranking input with the question's choices and effective bounds, keeps the in-progress ranking per question across an answer the parent clears, and sets the bound `valid` from the class's `isAnswered` before every `onChange`, which the voter layout reads in the same call stack. Its `focus` moves to the ranking input. In display mode the two rankings are compared side by side, or the one there is shown, headed by whose it is when `otherLabel` is given.
  *
+ * A ranking question's range labels, from its custom data, reach the ranking views in both modes.
+ *
  * A multiple-choice question sets the bound `valid` from the class's `isAnswered` too.
+ *
+ * A single-choice or boolean question forwards `onConfirm` after `onChange` on a pointer selection or Enter.
  */
 
 import {
+  BooleanQuestion,
   DataRoot,
   MultipleChoiceCategoricalQuestion,
   PreferenceOrderQuestion,
@@ -301,12 +306,69 @@ describe('OpinionQuestionInput with a ranking question', () => {
 
     const radio = target.querySelector<HTMLInputElement>('input[type="radio"][value="yes"]');
     expect(radio).not.toBeNull();
-    // The key reaches the radio's and its label's handlers, which both report the choice.
+    // The key reaches the radio's handler, which reports the choice.
     radio!.dispatchEvent(new KeyboardEvent('keyup', { key: 'Enter', bubbles: true }));
     flushSync();
 
     expect(h.records.length).toBeGreaterThan(0);
     for (const record of h.records) expect(record).toEqual({ value: 'yes', valid: true });
+  });
+});
+
+describe('OpinionQuestionInput with a ranking question with range labels', () => {
+  const RANGE = { top: 'Most important', bottom: 'Least important' };
+
+  function labelledQuestion(): PreferenceOrderQuestion {
+    return new PreferenceOrderQuestion({
+      data: {
+        id: 'question-labelled',
+        type: QUESTION_TYPE.PreferenceOrder,
+        name: 'Ranking',
+        categoryId: 'X',
+        choices: CHOICES,
+        customData: { rangeLabels: RANGE }
+      },
+      root
+    });
+  }
+
+  function text(testId: string): string | undefined {
+    return target.querySelector(`[data-testid="${testId}"]`)?.textContent?.trim();
+  }
+
+  it('shows the question’s range labels around the ranking input in answer mode', () => {
+    component = mount(OpinionQuestionInput, {
+      target: mountTarget(),
+      props: { question: labelledQuestion(), mode: 'answer' }
+    });
+    flushSync();
+    expect(text('ranking-range-top')).toBe(RANGE.top);
+    expect(text('ranking-range-bottom')).toBe(RANGE.bottom);
+  });
+
+  it('shows them in display mode on one ranking and on two compared', () => {
+    component = mount(OpinionQuestionInput, {
+      target: mountTarget(),
+      props: { question: labelledQuestion(), mode: 'display', answer: { value: ['a', 'b'] } }
+    });
+    flushSync();
+    expect(text('ranking-display-range-top')).toBe(RANGE.top);
+    expect(text('ranking-display-range-bottom')).toBe(RANGE.bottom);
+    unmount(component);
+    target.remove();
+    component = mount(OpinionQuestionInput, {
+      target: mountTarget(),
+      props: {
+        question: labelledQuestion(),
+        mode: 'display',
+        answer: { value: ['a', 'b'] },
+        otherAnswer: { value: ['b'] },
+        otherLabel: 'TP'
+      }
+    });
+    flushSync();
+    expect(text('ranking-compare-range-top')).toBe(RANGE.top);
+    expect(text('ranking-compare-range-bottom')).toBe(RANGE.bottom);
   });
 });
 
@@ -354,5 +416,82 @@ describe('OpinionQuestionInput with a multiple-choice question', () => {
       { value: [], valid: false },
       { value: ['b'], valid: true }
     ]);
+  });
+});
+
+describe('OpinionQuestionInput forwards onConfirm', () => {
+  afterEach(() => {
+    if (component) unmount(component);
+    component = undefined;
+    target?.remove();
+  });
+
+  /** Mount the input with spies recording the order of the callbacks. */
+  function mountWithSpies(question: AnyQuestionVariant, withConfirm = true) {
+    const calls = new Array<string>();
+    const onChange = vi.fn((d: { value: unknown }) => calls.push(`change:${String(d.value)}`));
+    const onConfirm = vi.fn((d: { question: AnyQuestionVariant }) => calls.push(`confirm:${d.question.id}`));
+    component = mount(OpinionQuestionInput, {
+      target: mountTarget(),
+      props: { question, onChange, ...(withConfirm ? { onConfirm } : {}) }
+    });
+    flushSync();
+    return { calls, onConfirm };
+  }
+
+  /** The radio of the choice `value`. */
+  function radio(value: string): HTMLInputElement {
+    const found = target.querySelector<HTMLInputElement>(`input[type="radio"][value="${value}"]`);
+    expect(found).not.toBeNull();
+    return found!;
+  }
+
+  /** A two-choice ordinal question. */
+  function ordinal(): SingleChoiceOrdinalQuestion {
+    return new SingleChoiceOrdinalQuestion({
+      data: {
+        id: 'question-ordinal',
+        type: QUESTION_TYPE.SingleChoiceOrdinal,
+        name: 'Ordinal',
+        categoryId: 'X',
+        choices: [
+          { id: 'a', label: 'A', normalizableValue: 0 },
+          { id: 'b', label: 'B', normalizableValue: 1 }
+        ]
+      },
+      root
+    });
+  }
+
+  it('calls onChange and then onConfirm on a pointer click of a single-choice question', () => {
+    const { calls, onConfirm } = mountWithSpies(ordinal());
+    radio('b').dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, detail: 1 }));
+    flushSync();
+    expect(calls).toEqual(['change:b', 'confirm:question-ordinal']);
+    expect(Object.keys(onConfirm.mock.calls[0][0])).toEqual(['question']);
+  });
+
+  it('calls onChange with true and then onConfirm on Enter on yes of a boolean question', () => {
+    const question = new BooleanQuestion({
+      data: { id: 'question-boolean', type: QUESTION_TYPE.Boolean, name: 'Boolean', categoryId: 'X' },
+      root
+    });
+    const { calls } = mountWithSpies(question);
+    const yes = radio('yes');
+    yes.focus();
+    yes.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }));
+    flushSync();
+    yes.dispatchEvent(new KeyboardEvent('keyup', { key: 'Enter', bubbles: true, cancelable: true }));
+    flushSync();
+    expect(calls).toEqual(['change:true', 'confirm:question-boolean']);
+  });
+
+  it('works without onConfirm', () => {
+    const { calls } = mountWithSpies(ordinal(), false);
+    expect(() => {
+      radio('a').dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, detail: 1 }));
+      flushSync();
+    }).not.toThrow();
+    expect(calls).toEqual(['change:a']);
   });
 });

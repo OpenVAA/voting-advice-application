@@ -13,6 +13,7 @@ A preference-order question renders `RankingInput` with its choices and effectiv
 - `otherAnswer`:The `Answer` of the other entity in `display` mode. @default undefined
 - `otherLabel`: The label for the entity's answer. Be sure to supply this if `otherSelected` is supplied.
 - `valid`: Bindable: whether the current selection is a saveable answer. The multiple-choice and ranking branches compute it with `isMultiChoiceCountValid` from `@openvaa/app-shared`, which checks the number chosen against the question's effective bounds, and assign it synchronously before the bubbled `onChange`. Every other type leaves it `true`. @default `true`
+- `onConfirm`: Called with the question when a single-choice or boolean answer is confirmed by a pointer selection, `Enter` or `Space`; never by the arrow keys or by the other input types. @default undefined
 - `warnUnmetConstraint`: Whether a multiple-choice question's sentence stating how many choices it takes, or a ranking question's sentence stating how many choices to rank, is drawn in the warning colour while the number chosen is outside it. @default `false`
 - Any properties of `QuestionInput`.
 
@@ -37,7 +38,7 @@ A preference-order question renders `RankingInput` with its choices and effectiv
 -->
 
 <script lang="ts">
-  import { isMultiChoiceCountValid, log } from '@openvaa/app-shared';
+  import { getCustomData, isMultiChoiceCountValid, log } from '@openvaa/app-shared';
   import {
     isBooleanQuestion,
     isMultipleChoiceCategoricalQuestion,
@@ -64,6 +65,7 @@ A preference-order question renders `RankingInput` with its choices and effectiv
     valid = $bindable(true),
     warnUnmetConstraint = false,
     onChange,
+    onConfirm = undefined,
     ...restProps
   }: OpinionQuestionInputProps = $props();
 
@@ -151,6 +153,7 @@ A preference-order question renders `RankingInput` with its choices and effectiv
       {otherSelected}
       {otherLabel}
       onChange={onChange ? (d) => onChange({ value: d.value, question: d.question }) : undefined}
+      onConfirm={onConfirm ? (d) => onConfirm({ question: d.question }) : undefined}
       {...restProps} />
   {:else if isBooleanQuestion(question)}
     {@const selectedId = booleanToChoiceId(answer?.value)}
@@ -163,6 +166,7 @@ A preference-order question renders `RankingInput` with its choices and effectiv
       {otherSelected}
       {otherLabel}
       onChange={onChange ? (d) => onChange({ value: d.value === 'yes', question: d.question }) : undefined}
+      onConfirm={onConfirm ? (d) => onConfirm({ question: d.question }) : undefined}
       {...restProps} />
   {:else if isNumberQuestion(question) && question.isMatchable}
     <!-- `isMatchable` gates on a defined min/max range so rangeless number
@@ -196,6 +200,7 @@ A preference-order question renders `RankingInput` with its choices and effectiv
           maxSelections={question.effectiveMaxSelections}
           bind:value={currentSelection}
           {warnUnmetConstraint}
+          rangeLabels={getCustomData(question).rangeLabels}
           disabled={restProps.disabled}
           class={restProps.class}
           describedBy={restProps['aria-describedby'] ?? undefined}
@@ -217,6 +222,7 @@ A preference-order question renders `RankingInput` with its choices and effectiv
           otherRanked={question.getChoices(otherRanking)}
           otherLabel={otherLabel ?? ''}
           caption={question.text}
+          rangeLabels={getCustomData(question).rangeLabels}
           class={restProps.class} />
       {:else if Array.isArray(shown)}
         <!-- Headed by whose it is when `otherLabel` says the other side could be shown too -->
@@ -228,6 +234,7 @@ A preference-order question renders `RankingInput` with its choices and effectiv
         <RankingDisplay
           options={question.choices}
           ranked={question.getChoices(shown)}
+          rangeLabels={getCustomData(question).rangeLabels}
           class={restProps.class}
           data-testid={restProps['data-testid']} />
       {/if}

@@ -73,6 +73,10 @@ export type QuestionChoicesProps = SvelteHTMLElements['fieldset'] & {
    * Triggered when the user has clicked on a different radio button than which was initially selected or there was no selected value initially.
    */
   onChange?: (details: ChoiceEventData) => void;
+  /**
+   * Triggered after a pointer selection and when Enter or Space is pressed on a choice; arrow keys select without confirming.
+   */
+  onConfirm?: (details: ChoiceEventData) => void;
 };
 
 /**

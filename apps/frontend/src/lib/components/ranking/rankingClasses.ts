@@ -6,3 +6,6 @@ export const RANK_ROW_CLASS = 'col-span-2 grid grid-cols-subgrid items-center';
 
 /** The classes of the card a ranked choice is shown in. */
 export const RANK_CARD_CLASS = 'bg-base-200 px-sm py-xs rounded-md';
+
+/** The classes of the label of a ranking's end, without the margin its place asks for. */
+export const RANGE_LABEL_CLASS = 'small-label text-start wrap-anywhere';

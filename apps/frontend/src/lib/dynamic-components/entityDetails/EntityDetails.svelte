@@ -3,7 +3,7 @@
 
 If the provided entity is a (possibly matched) nomination, the questions to include will be those applicable to the election and constituency of the nomination.
 
-If `AppContext.appType` is `voter`, the voter's possible answers are included in the `opinions` tab.
+If `AppContext.appType` is `voter`, the voter's possible answers are included in the `opinions` tab, as are their non-default question weights while weights are on.
 
 ### Dynamic component
 
@@ -13,6 +13,7 @@ This is a dynamic component, because it accesses the `dataRoot` and other proper
 
 - `entity`: A possibly ranked entity, e.g. candidate or a party.
 - `excludeTabs`: Tabs to leave out of the configured contents, e.g. `['children']` where the nomination graph is not loaded. When nothing is left, the `info` and `opinions` tabs are shown. Default: `[]`
+- `linkParent`: Whether the `info` tab links the electoral list or party that nominates the entity to its results page. Default: `true`
 - Any valid attributes of an `<article>` element.
 
 ### Tracking events
@@ -41,11 +42,11 @@ This is a dynamic component, because it accesses the `dataRoot` and other proper
   import { EntityChildren, EntityInfo, EntityOpinions } from './';
   import type { EntityDetailsContent, ParentEntityDetailsContent } from '@openvaa/app-shared';
   import type { AnyQuestionVariant } from '@openvaa/data';
-  import type { AnswerState } from '#lib/contexts/voter/index.ts';
+  import type { AnswerState, QuestionWeightState } from '#lib/contexts/voter/index.ts';
   import type { VoterContext } from '#lib/contexts/voter/voterContext.type.ts';
   import type { EntityDetailsProps } from './EntityDetails.type';
 
-  let { entity, excludeTabs = [], ...restProps }: EntityDetailsProps = $props();
+  let { entity, excludeTabs = [], linkParent = true, ...restProps }: EntityDetailsProps = $props();
 
   const tabsId = $props.id();
 
@@ -54,12 +55,14 @@ This is a dynamic component, because it accesses the `dataRoot` and other proper
   // appSettings is a reactive accessor — read via ctx.X, never destructure.
   const appSettings = $derived(ctx.appSettings);
   // appType is determined at app boot and does not change at runtime; we read it once at init to decide whether voter context is available.
-  // `answers` is consumed in the template so it must be in the reactive graph — declare with $state.
+  // `answers` and `questionWeights` are consumed in the template so they must be in the reactive graph — declare with $state. Both are stable state objects whose members read reactive state.
   let voterContext: VoterContext | undefined;
   let answers: AnswerState | undefined = $state(undefined);
+  let questionWeights: QuestionWeightState | undefined = $state(undefined);
   if (appType.current === 'voter') {
     voterContext = getVoterContext();
     answers = voterContext.answers;
+    questionWeights = voterContext.questionWeights;
   }
 
   type ContentTab = { id: EntityDetailsContent | ParentEntityDetailsContent; label: string };
@@ -158,10 +161,10 @@ This is a dynamic component, because it accesses the `dataRoot` and other proper
   {/if}
   <div {...contentTabs.length > 1 ? tabPanelAttributes(tabsId, contentTabs, activeTab) : {}}>
     {#if activeContent === 'info'}
-      <div data-testid="voter-entity-detail-info"><EntityInfo {entity} questions={infoQuestions} /></div>
+      <div data-testid="voter-entity-detail-info"><EntityInfo {entity} questions={infoQuestions} {linkParent} /></div>
     {:else if activeContent === 'opinions'}
       <div data-testid="voter-entity-detail-opinions">
-        <EntityOpinions {entity} questions={opinionQuestions} {answers} />
+        <EntityOpinions {entity} questions={opinionQuestions} {answers} {questionWeights} />
       </div>
     {:else if activeContent === 'children'}
       <div data-testid="voter-entity-detail-children">

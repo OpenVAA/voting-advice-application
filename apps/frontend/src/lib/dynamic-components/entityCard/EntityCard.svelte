@@ -308,7 +308,7 @@ Possibly wraps `content` in a clickable action. The snippet is card-local and is
         </div>
 
         <!-- Subtitle -->
-        <div id="{baseId}_subtitle" class="gap-sm grid grid-flow-col items-center" style="grid-area: subtitle">
+        <div id="{baseId}_subtitle" class="gap-x-sm gap-y-xs flex flex-wrap items-center" style="grid-area: subtitle">
           {#if variant !== 'subcard'}
             {#if showType}
               <span class="small-label" data-testid="entity-card-type">

@@ -1,5 +1,5 @@
 /**
- * `RankingDisplay` showing a ranking read-only: the ranked choices in rank order, each with its number, then the choices left unranked on one line. A message is its key followed by its parameters as JSON.
+ * `RankingDisplay` showing a ranking read-only: the ranked choices in rank order, each with its number, then the choices left unranked on one line, with the range labels given above and below the list. A message is its key followed by its parameters as JSON.
  */
 
 import { flushSync, mount, unmount } from 'svelte';
@@ -122,5 +122,53 @@ describe('RankingDisplay', () => {
     await expectNoAxeViolations(render(['c', 'a']));
     cleanup?.();
     await expectNoAxeViolations(render(['a', 'b', 'c', 'd']));
+  });
+  describe('range labels', () => {
+    const RANGE = { top: 'Most important', bottom: 'Least important' };
+
+    function rangeLabel(target: HTMLElement, end: 'top' | 'bottom'): HTMLElement | null {
+      return target.querySelector<HTMLElement>(`[data-testid="ranking-display-range-${end}"]`);
+    }
+
+    it('shows the top label above the list and the bottom one below it, before the unranked line', () => {
+      const target = render(['c', 'a'], { rangeLabels: RANGE });
+      const top = rangeLabel(target, 'top')!;
+      const bottom = rangeLabel(target, 'bottom')!;
+      const unranked = target.querySelector('[data-testid="ranking-display-unranked"]')!;
+      expect(top.textContent?.trim()).toBe(RANGE.top);
+      expect(bottom.textContent?.trim()).toBe(RANGE.bottom);
+      expect(top.nextElementSibling).toBe(list(target));
+      expect(list(target).nextElementSibling).toBe(bottom);
+      expect(bottom.nextElementSibling).toBe(unranked);
+      for (const label of [top, bottom]) expect(label.classList.contains('small-label')).toBe(true);
+    });
+
+    it('shows only the labels given and non-blank', () => {
+      const onlyTop = render(['a'], { rangeLabels: { top: RANGE.top } });
+      expect(rangeLabel(onlyTop, 'top')).not.toBeNull();
+      expect(rangeLabel(onlyTop, 'bottom')).toBeNull();
+      cleanup?.();
+      const blankTop = render(['a'], { rangeLabels: { top: '', bottom: RANGE.bottom } });
+      expect(rangeLabel(blankTop, 'top')).toBeNull();
+      expect(rangeLabel(blankTop, 'bottom')).not.toBeNull();
+    });
+
+    it('renders the same markup with no label as with none given', () => {
+      const html = render(['c', 'a']).innerHTML;
+      cleanup?.();
+      expect(render(['c', 'a'], { rangeLabels: { top: ' ', bottom: '' } }).innerHTML).toBe(html);
+    });
+
+    it('renders a label as text, never as markup', () => {
+      const target = render(['a'], { rangeLabels: { bottom: '<b>x</b>' } });
+      expect(rangeLabel(target, 'bottom')?.textContent).toBe('<b>x</b>');
+      expect(rangeLabel(target, 'bottom')?.querySelector('b')).toBeNull();
+    });
+
+    it('has no WCAG 2.1 A or AA violation with labels', async () => {
+      await expectNoAxeViolations(render(['c', 'a'], { rangeLabels: RANGE }));
+      cleanup?.();
+      await expectNoAxeViolations(render([], { rangeLabels: RANGE }));
+    });
   });
 });
