@@ -1,11 +1,6 @@
 import { DataRoot } from '@openvaa/data';
 import { describe, expect, it } from 'vitest';
-import {
-  countNominations,
-  electionsOnOfferByNominations,
-  fewNominationTypesOf,
-  nominationScopeOf
-} from './electionsOnOffer';
+import { countNominations, electionsOnOfferByNominations, fewNominationTypesOf } from './electionsOnOffer';
 import type { FewNominationsWarningSettings } from '@openvaa/app-shared';
 import type { Constituency, Election, ElectionData } from '@openvaa/data';
 import type { NominationCount } from '#lib/api/base/dataTypes.ts';
@@ -111,22 +106,13 @@ describe('countNominations', () => {
   });
 });
 
-describe('nominationScopeOf', () => {
-  it('is the most specific chosen constituency, else the single constituency, else none', () => {
-    const dataRoot = rootWith('e1', 'e4');
-    expect(nominationScopeOf(dataRoot.getElection('e1'), [constituency(dataRoot, 'c2')])?.id).toBe('c2');
-    expect(nominationScopeOf(dataRoot.getElection('e4'), [])?.id).toBe('c3');
-    expect(nominationScopeOf(dataRoot.getElection('e1'), [])).toBeUndefined();
-  });
-});
-
 describe('electionsOnOfferByNominations', () => {
   const entityTypes = ['candidate'] as const;
 
   it('leaves out an election with no nominations, keeping the order', () => {
     const dataRoot = rootWith('e1', 'e2', 'e3');
     const offered = electionsOnOfferByNominations({
-      dataRoot,
+      elections: dataRoot.elections,
       counts: [row('e1', 'c1', 'candidate', 2), row('e3', 'c2', 'candidate', 1)],
       constituencies: [],
       entityTypes: [...entityTypes]
@@ -137,7 +123,7 @@ describe('electionsOnOfferByNominations', () => {
   it('counts only the chosen constituency', () => {
     const dataRoot = rootWith('e1', 'e2');
     const offered = electionsOnOfferByNominations({
-      dataRoot,
+      elections: dataRoot.elections,
       counts: [row('e1', 'c1', 'candidate', 2), row('e2', 'c2', 'candidate', 1)],
       constituencies: [constituency(dataRoot, 'c1')],
       entityTypes: [...entityTypes]
@@ -148,7 +134,7 @@ describe('electionsOnOfferByNominations', () => {
   it('counts only the entity types given', () => {
     const dataRoot = rootWith('e1', 'e2');
     const offered = electionsOnOfferByNominations({
-      dataRoot,
+      elections: dataRoot.elections,
       counts: [row('e1', 'c1', 'candidate', 2), row('e2', 'c1', 'organization', 3)],
       constituencies: [],
       entityTypes: [...entityTypes]
@@ -159,7 +145,7 @@ describe('electionsOnOfferByNominations', () => {
   it('keeps an election that is not held in the chosen constituencies', () => {
     const dataRoot = rootWith('e1', 'e2', 'e4');
     const offered = electionsOnOfferByNominations({
-      dataRoot,
+      elections: dataRoot.elections,
       counts: [row('e1', 'c1', 'candidate', 2)],
       constituencies: [constituency(dataRoot, 'c1')],
       entityTypes: [...entityTypes]
@@ -170,7 +156,7 @@ describe('electionsOnOfferByNominations', () => {
   it('offers every election when none held has nominations', () => {
     const dataRoot = rootWith('e1', 'e2', 'e4');
     const offered = electionsOnOfferByNominations({
-      dataRoot,
+      elections: dataRoot.elections,
       counts: [row('e4', 'c3', 'candidate', 2)],
       constituencies: [constituency(dataRoot, 'c1')],
       entityTypes: [...entityTypes]
@@ -181,7 +167,7 @@ describe('electionsOnOfferByNominations', () => {
   it('offers every election when no counts were read', () => {
     const dataRoot = rootWith('e1', 'e2');
     const offered = electionsOnOfferByNominations({
-      dataRoot,
+      elections: dataRoot.elections,
       counts: undefined,
       constituencies: [],
       entityTypes: [...entityTypes]
@@ -192,7 +178,6 @@ describe('electionsOnOfferByNominations', () => {
   it('decides over the elections given', () => {
     const dataRoot = rootWith('e1', 'e2', 'e3');
     const offered = electionsOnOfferByNominations({
-      dataRoot,
       counts: [row('e1', 'c1', 'candidate', 2), row('e3', 'c1', 'candidate', 2)],
       constituencies: [],
       entityTypes: [...entityTypes],

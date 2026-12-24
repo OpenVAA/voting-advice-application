@@ -22,7 +22,13 @@ import { fewNominationsWarningOn, log } from '@openvaa/app-shared';
 import { error, redirect } from '@sveltejs/kit';
 import { createDataProvider } from '#lib/api/dataProvider.ts';
 import { t } from '#lib/i18n/index.ts';
-import { buildRoute, constituenciesStepOutcome, parseParams, selectionDataOf } from '#lib/routes/index.ts';
+import {
+  buildRoute,
+  constituenciesStepOutcome,
+  parseParams,
+  researchParamsOf,
+  selectionDataOf
+} from '#lib/routes/index.ts';
 import type { NominationCount } from '#lib/api/base/dataTypes.ts';
 import type { Route } from '#lib/routes/index.ts';
 
@@ -66,6 +72,13 @@ export async function load({ fetch, parent, params, route, url }) {
   return { nominationCounts };
 
   function _redirect(target: Route, extraParams?: Record<string, string | Array<string> | undefined>): never {
-    redirect(307, buildRoute({ route: target, ...(extraParams ?? {}) }, { params, route, url }));
+    // The research parameters are read after the navigation ends, so every redirect carries them.
+    redirect(
+      307,
+      buildRoute(
+        { route: target, ...researchParamsOf(url.searchParams), ...(extraParams ?? {}) },
+        { params, route, url }
+      )
+    );
   }
 }

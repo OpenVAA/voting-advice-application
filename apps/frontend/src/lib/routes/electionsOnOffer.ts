@@ -1,25 +1,15 @@
 /**
  * Which elections the Voter App's election step offers, judged by the confirmed nominations the elections have, and which of them have only a few.
  *
- * An election that is held in the chosen constituencies, or any election when none is chosen, and has no nomination of the entity types the results show is left out of the offer. Its count is taken in the constituency the voter's choice resolves it to (see `nominationScopeOf`), and over the whole election when the choice resolves it to none, because no nomination overall means none anywhere. When no election so judged has a nomination, or the counts could not be read, every election stays on offer, so that the voter is never left with nothing to choose.
+ * An election that is held in the chosen constituencies, or any election when none is chosen, and has no nomination of the entity types the results show is left out of the offer. Its count is taken in the constituency the voter's choice resolves it to (see `Election.resolveConstituency`), and over the whole election when the choice resolves it to none, because no nomination overall means none anywhere. When no election so judged has a nomination, or the counts could not be read, every election stays on offer, so that the voter is never left with nothing to choose.
  *
  * CALLER CONTRACT: every function is handed values, never a context, and is pure. Tested in `electionsOnOffer.test.ts`.
  */
 
 import { FEW_NOMINATIONS_ENTITY_TYPES, fewNominationTypes } from '@openvaa/app-shared';
 import type { FewNominationsEntityType, FewNominationsWarningSettings } from '@openvaa/app-shared';
-import type { Constituency, DataRoot, Election, EntityType } from '@openvaa/data';
+import type { Constituency, Election, EntityType } from '@openvaa/data';
 import type { NominationCount } from '#lib/api/base/dataTypes.ts';
-
-/**
- * The constituency in which an election's nominations are counted for the voter: the most specific of the chosen constituencies the election is held in, else the election's single constituency.
- * @param election - The election.
- * @param constituencies - The chosen constituencies.
- * @returns The constituency, or `undefined` when the choice resolves the election to none.
- */
-export function nominationScopeOf(election: Election, constituencies: Array<Constituency>): Constituency | undefined {
-  return election.getMostSpecificConstituency(constituencies) ?? election.singleConstituency ?? undefined;
-}
 
 /**
  * The number of confirmed nominations of the given entity types in an election at its round.
@@ -51,26 +41,23 @@ export function countNominations({
 }
 
 /**
- * The elections on offer at the election step: those given, less any election that is held in the chosen constituencies (or any election when none is chosen) and has no confirmed nomination of `entityTypes` in its scope (see `nominationScopeOf`). When none of those so judged has a nomination, or `counts` is absent, every election given is on offer.
- * @param dataRoot - The data root that holds the elections.
+ * The elections on offer at the election step: those given, less any election that is held in the chosen constituencies (or any election when none is chosen) and has no confirmed nomination of `entityTypes` in the constituency the choice resolves it to (see `Election.resolveConstituency`). When none of those so judged has a nomination, or `counts` is absent, every election given is on offer.
  * @param counts - The nomination counts, or `undefined` when they could not be read.
  * @param constituencies - The chosen constituencies.
  * @param entityTypes - The entity types counted, those the results show.
- * @param elections - The elections to choose from. Defaults to every election of the data root.
+ * @param elections - The elections to choose from.
  * @returns The elections on offer, in the order given.
  */
 export function electionsOnOfferByNominations({
-  dataRoot,
   counts,
   constituencies,
   entityTypes,
-  elections = dataRoot.elections
+  elections
 }: {
-  dataRoot: DataRoot;
   counts: Array<NominationCount> | undefined;
   constituencies: Array<Constituency>;
   entityTypes: ReadonlyArray<EntityType>;
-  elections?: Array<Election>;
+  elections: Array<Election>;
 }): Array<Election> {
   if (!counts) return elections;
   const nominated = counts;
@@ -78,7 +65,7 @@ export function electionsOnOfferByNominations({
   return offered.some(isHeld) ? offered : elections;
 
   function isHeld(e: Election): boolean {
-    return !constituencies.length || dataRoot.getElectionsHeldIn(constituencies, [e]).length > 0;
+    return !constituencies.length || e.isHeldIn(constituencies);
   }
 
   function isEmpty(e: Election): boolean {
@@ -87,7 +74,7 @@ export function electionsOnOfferByNominations({
       countNominations({
         counts: nominated,
         election: e,
-        constituency: nominationScopeOf(e, constituencies),
+        constituency: e.resolveConstituency(constituencies),
         entityTypes
       }) === 0
     );

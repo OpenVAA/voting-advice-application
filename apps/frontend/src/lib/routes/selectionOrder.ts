@@ -35,7 +35,7 @@ export type SelectionOutcome =
 /**
  * What an outcome is decided from.
  *
- * The Voter App asks with `elections` absent, `honourDisallowSelection: true`, `implyWithinChosenConstituencies: false` and `skipWhenFullyImplied: false`. The Contestant App asks with the elections the entity may stand in, `false`, `true` and `true`.
+ * The Voter App's election step asks with the elections on offer (see `electionsOnOfferByNominations`) and its constituency step with `elections` absent, both with `honourDisallowSelection: true`, `implyWithinChosenConstituencies: false` and `skipWhenFullyImplied: false`. The Contestant App asks with the elections the entity may stand in, `false`, `true` and `true`.
  */
 export type SelectionInput = {
   /** The data root that holds the elections and the constituencies. */
@@ -75,8 +75,7 @@ export type SelectionInput = {
  * @returns The outcome.
  */
 export function electionsStepOutcome(input: SelectionInput): SelectionOutcome {
-  const { appSettings, dataRoot, honourDisallowSelection } = input;
-  const elections = electionsOnOffer(input);
+  const { appSettings, dataRoot, elections = dataRoot.elections, honourDisallowSelection } = input;
 
   const impliedPair = input.skipWhenFullyImplied ? fullyImpliedPair(elections) : undefined;
   if (impliedPair) return { action: 'done', ...impliedPair };
@@ -119,8 +118,7 @@ export function electionsStepOutcome(input: SelectionInput): SelectionOutcome {
  * @returns The outcome.
  */
 export function constituenciesStepOutcome(input: SelectionInput): SelectionOutcome {
-  const { appSettings, dataRoot, honourDisallowSelection } = input;
-  const elections = electionsOnOffer(input);
+  const { appSettings, dataRoot, elections = dataRoot.elections, honourDisallowSelection } = input;
 
   const impliedPair = input.skipWhenFullyImplied ? fullyImpliedPair(elections) : undefined;
   if (impliedPair) return { action: 'done', ...impliedPair };
@@ -214,13 +212,6 @@ export function listedElections({
 const reportedGroupIds = new Set<Id>();
 
 /**
- * The elections an outcome is decided over.
- */
-function electionsOnOffer({ dataRoot, elections }: Pick<SelectionInput, 'dataRoot' | 'elections'>): Array<Election> {
-  return elections ?? dataRoot.elections;
-}
-
-/**
  * The election ids of the address that name an election on offer, each once, in the order of the address.
  */
 function chosenElectionIds(
@@ -233,8 +224,11 @@ function chosenElectionIds(
 
 /**
  * The constituencies of the data root that the address names, each once, in the order of the address.
+ * @param dataRoot - The data root that holds the constituencies.
+ * @param constituencyIds - The constituency ids the caller's address holds.
+ * @returns The constituencies. Empty when the address holds no id or none that the data root holds.
  */
-function chosenConstituencies({
+export function chosenConstituencies({
   dataRoot,
   constituencyIds
 }: Pick<SelectionInput, 'dataRoot' | 'constituencyIds'>): Array<Constituency> {

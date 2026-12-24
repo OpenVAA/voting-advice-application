@@ -7,10 +7,10 @@ import { dynamicSettings, staticSettings } from '@openvaa/app-shared';
 import { redirect } from '@sveltejs/kit';
 import { createDataProvider } from '#lib/api/dataProvider.ts';
 import { getLocale } from '#lib/paraglide/runtime.js';
-import { buildRoute } from '#lib/routes/index.ts';
+import { buildRoute, researchParamsOf } from '#lib/routes/index.ts';
 import { mergeInitialAppSettings } from '#lib/utils/settings.ts';
 
-export async function load({ parent, fetch }) {
+export async function load({ parent, fetch, untrack, url }) {
   const lang = getLocale();
 
   // 1. Check if the nominations route is available
@@ -21,7 +21,9 @@ export async function load({ parent, fetch }) {
       307,
       buildRoute({
         route: 'Home',
-        locale: lang
+        locale: lang,
+        // The research parameters are read after the navigation ends, so the redirect carries them. They are read untracked, so that this load does not rerun when the search changes.
+        ...untrack(() => researchParamsOf(url.searchParams))
       })
     );
   }

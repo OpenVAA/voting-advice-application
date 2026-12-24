@@ -25,11 +25,18 @@ function electionsOf(...ids: Array<string>): Array<ElectionData> {
   return ids.map((id) => ({ id, name: `Election ${id}`, constituencyGroupIds: ['g12'] }));
 }
 
+/** An election held only in `c3`. */
+const ELECTION_ELSEWHERE: ElectionData = { id: 'e9', name: 'Election e9', constituencyGroupIds: ['g3'] };
+
 const CONSTITUENCY_DATA: { groups: Array<ConstituencyGroupData>; constituencies: Array<ConstituencyData> } = {
-  groups: [{ id: 'g12', constituencyIds: ['c1', 'c2'] }],
+  groups: [
+    { id: 'g12', constituencyIds: ['c1', 'c2'] },
+    { id: 'g3', constituencyIds: ['c3'] }
+  ],
   constituencies: [
     { id: 'c1', name: 'Constituency 1' },
-    { id: 'c2', name: 'Constituency 2' }
+    { id: 'c2', name: 'Constituency 2' },
+    { id: 'c3', name: 'Constituency 3' }
   ]
 };
 
@@ -134,6 +141,37 @@ describe('(voters)/elections/+page.ts — elections on offer by nominations', ()
     );
     expect(redirect?.location).toMatch(/questions/);
     expect(electionIdsOf(redirect!.location)).toEqual(['e1']);
+  });
+
+  it('names only the elections held in the chosen constituency when the selection is disallowed', async () => {
+    getNominationCounts.mockResolvedValue([candidates('e1', 'c1', 3), candidates('e9', 'c3', 3)]);
+    const { redirect } = await outcomeOf(
+      runLoad({
+        elections: [...electionsOf('e1', 'e2'), ELECTION_ELSEWHERE],
+        search: '?constituencyId=c1',
+        appSettings: { elections: { ...CONSTITUENCY_FIRST.elections, disallowSelection: true } }
+      })
+    );
+    expect(redirect?.location).toMatch(/questions/);
+    expect(electionIdsOf(redirect!.location)).toEqual(['e1']);
+  });
+
+  it.each([
+    ['the constituencies', /constituencies/, '', {}],
+    ['the questions', /questions/, '&constituencyId=c1', CONSTITUENCY_FIRST]
+  ])('carries the research parameters over the redirect to %s', async (_, target, search, appSettings) => {
+    getNominationCounts.mockResolvedValue([candidates('e1', 'c1', 3)]);
+    const { redirect } = await outcomeOf(
+      runLoad({
+        elections: electionsOf('e1', 'e2'),
+        search: `?testCondition=B&trackingId=r_1${search}`,
+        appSettings
+      })
+    );
+    expect(redirect?.location).toMatch(target);
+    const { searchParams } = new URL(redirect!.location, 'https://vaa.test');
+    expect(searchParams.get('testCondition')).toBe('B');
+    expect(searchParams.get('trackingId')).toBe('r_1');
   });
 
   it('keeps the redirect for a single election and reads no counts', async () => {

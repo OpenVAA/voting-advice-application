@@ -45,8 +45,6 @@ See `+page.ts` for possible redirects.
   // Initialize elections and possible implied constituencies
   ////////////////////////////////////////////////////////////////////
 
-  let selected: Array<Id> = $state([]);
-
   // While the constituency is selected first, only the elections held in the selected constituencies are shown.
   let elections = $derived(
     listedElections({ appSettings, dataRoot: voterCtx.dataRoot, constituencies: voterCtx.selectedConstituencies })
@@ -56,6 +54,12 @@ See `+page.ts` for possible redirects.
   const disabledIds = $derived(data.unavailableElectionIds);
   /** The listed elections that can be selected. */
   const selectable = $derived(elections.filter((e) => !disabledIds.includes(e.id)));
+
+  // The elections chosen earlier stay selected, less any unavailable one; with none of them left, every selectable election is.
+  let selected = $derived.by<Array<Id>>(() => {
+    const chosen = voterCtx.selectedElections.map((e) => e.id).filter((id) => !disabledIds.includes(id));
+    return chosen.length ? chosen : selectable.map((e) => e.id);
+  });
 
   /** The unavailable note of each unavailable election and the few-nominations warnings of each election. */
   const optionNotes = $derived.by(() => {
@@ -72,12 +76,6 @@ See `+page.ts` for possible redirects.
     return notes;
   });
 
-  // The elections chosen earlier stay selected, less any unavailable one; with none of them left, every selectable election is.
-  $effect(() => {
-    const chosen = voterCtx.selectedElections.map((e) => e.id).filter((id) => !disabledIds.includes(id));
-    selected = chosen.length ? chosen : selectable.map((e) => e.id);
-  });
-
   ////////////////////////////////////////////////////////////////////
   // Selecting elections and submitting
   ////////////////////////////////////////////////////////////////////
@@ -88,18 +86,17 @@ See `+page.ts` for possible redirects.
   /** The sentence that says why Continue is disabled, or nothing while it is not. */
   const continueReason = $derived(!canSubmit && elections.length ? t('elections.selectionRequired') : undefined);
 
-  // The navigation is awaited, so that an error of it reaches the click handler and the handler does not return before the address has changed. The `Array.from` copy hands the route builder a plain array and not the `$state` proxy on `selected`.
+  // The navigation is awaited, so that an error of it reaches the click handler and the handler does not return before the address has changed.
   async function handleSubmit(): Promise<void> {
     if (!canSubmit) return;
-    const electionId = Array.from(selected);
     // Deferred-target handling: forward the `?next=` target parameter through to the constituency selector so the final selector step can resume the originally-requested route. `next` is NOT a persistent search param (see params.ts PERSISTENT_SEARCH_PARAMS), so buildRoute drops it unless we pass it explicitly. No whitelist re-check here — the entry-point check in `(located)/+layout.ts` already filtered before this point.
     const next = page.url.searchParams.get('next');
     const nextForward: { next?: string } = next ? { next } : {};
     await goto(
       constituencyFirst
-        ? getRoute.current({ route: 'Questions', electionId, ...nextForward })
+        ? getRoute.current({ route: 'Questions', electionId: selected, ...nextForward })
         : // Reset any lingering electionIds which may have been left in the search param if a different constituency was seleced before
-          getRoute.current({ route: 'Constituencies', electionId, constituencyId: undefined, ...nextForward })
+          getRoute.current({ route: 'Constituencies', electionId: selected, constituencyId: undefined, ...nextForward })
     );
   }
 </script>
@@ -113,12 +110,14 @@ See `+page.ts` for possible redirects.
 
   {#if elections.length}
     <p class="text-center">
-      {selectable.length === 1
+      {elections.length === 1
         ? t('dynamic.elections.ingress.singleElection')
-        : t('dynamic.elections.ingress.multipleElections')}
+        : selectable.length === 1
+          ? t('dynamic.elections.ingress.singleSelectable')
+          : t('dynamic.elections.ingress.multipleElections')}
     </p>
 
-    <ElectionSelector {elections} bind:selected {disabledIds} {optionNotes} data-testid="voter-elections-list" />
+    <ElectionSelector {elections} bind:selected {optionNotes} data-testid="voter-elections-list" />
   {/if}
 
   {#snippet primaryActions()}

@@ -216,6 +216,15 @@ export class Election extends DataObject<ElectionData> implements DataAccessor<E
   }
 
   /**
+   * The `Constituency` this `Election` takes for a selection of `Constituency`s: the most specific of those given that apply to it (see `getMostSpecificConstituency`), or else its only `Constituency` when it has just one (see `singleConstituency`). Never throws.
+   * @param constituencies - The selected `Constituency`s.
+   * @returns The `Constituency`, or `undefined` when none of those given applies to this `Election` and it has several.
+   */
+  resolveConstituency(constituencies: Array<Constituency>): Constituency | undefined {
+    return this.getMostSpecificConstituency(constituencies) ?? this.singleConstituency ?? undefined;
+  }
+
+  /**
    * The `Constituency` of this `Election` that a `Constituency` is or lies in: the `Constituency` itself when one of this `Election`'s `ConstituencyGroup`s holds it, and otherwise the first one a group implies (see `ConstituencyGroup.getImpliedConstituency`), so a municipality implies its region for an election held by region. A group that holds several of the `Constituency`'s lineage implies none. Never throws.
    * @param constituency - The `Constituency` to find this `Election`'s `Constituency` for.
    * @returns The `Constituency`, or `undefined` when none of this `Election`'s groups implies one.

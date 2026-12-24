@@ -63,7 +63,6 @@ describe('ElectionSelector', () => {
   it('disables an unavailable election and links its note from outside the label', () => {
     const { target } = render({
       elections: electionsOf('e1', 'e2', 'e3'),
-      disabledIds: ['e2'],
       optionNotes: { e2: { unavailable: 'No candidates yet' } }
     });
     const e2 = checkbox(target, 'e2');
@@ -84,8 +83,20 @@ describe('ElectionSelector', () => {
     expect(checkbox(target, 'e1').hasAttribute('aria-describedby')).toBe(false);
   });
 
+  it('keeps an election disabled when its unavailable note is empty', () => {
+    const { target } = render({
+      elections: electionsOf('e1', 'e2', 'e3'),
+      optionNotes: { e2: { unavailable: '' } }
+    });
+    expect(checkbox(target, 'e2').disabled).toBe(true);
+    expect(checkbox(target, 'e1').disabled).toBe(false);
+  });
+
   it('keeps the elections in their order', () => {
-    const { target } = render({ elections: electionsOf('e1', 'e2', 'e3'), disabledIds: ['e1'] });
+    const { target } = render({
+      elections: electionsOf('e1', 'e2', 'e3'),
+      optionNotes: { e1: { unavailable: 'No candidates yet' } }
+    });
     expect(
       [...target.querySelectorAll<HTMLInputElement>('[data-testid="election-selector-option"]')].map((i) => i.value)
     ).toEqual(['e1', 'e2', 'e3']);
@@ -94,7 +105,6 @@ describe('ElectionSelector', () => {
   it('selects and locks the only selectable election', () => {
     const { target, selected } = render({
       elections: electionsOf('e1', 'e2'),
-      disabledIds: ['e2'],
       optionNotes: { e2: { unavailable: 'No candidates yet' } }
     });
     expect(selected()).toEqual(['e1']);
@@ -106,7 +116,6 @@ describe('ElectionSelector', () => {
   it('links a few-nominations warning, and both notes when an election has both', () => {
     const { target } = render({
       elections: electionsOf('e1', 'e2', 'e3'),
-      disabledIds: ['e3'],
       optionNotes: {
         e1: { warnings: ['Only a few candidates are standing.'] },
         e3: { unavailable: 'No candidates yet', warnings: ['Only a few parties are standing.'] }
@@ -125,10 +134,10 @@ describe('ElectionSelector', () => {
     expect(new Set(notes.map((n) => n.id)).size).toBe(2);
   });
 
-  it('renders the same markup as before without the new props', () => {
+  it('renders no option rows without notes, and the same markup for empty ones', () => {
     const elections = electionsOf('e1', 'e2');
     const plain = render({ elections }).target.innerHTML;
-    const empty = render({ elections, disabledIds: [], optionNotes: {} }).target.innerHTML;
+    const empty = render({ elections, optionNotes: {} }).target.innerHTML;
     expect(empty.replace(/name="[^"]*"/g, '')).toBe(plain.replace(/name="[^"]*"/g, ''));
     expect(plain).not.toContain('election-selector-option-row');
   });
@@ -136,7 +145,6 @@ describe('ElectionSelector', () => {
   it('passes axe with an unavailable election and its note', async () => {
     const { target } = render({
       elections: electionsOf('e1', 'e2', 'e3'),
-      disabledIds: ['e2'],
       optionNotes: { e2: { unavailable: 'No candidates yet' } }
     });
     await expectNoAxeViolations(target);

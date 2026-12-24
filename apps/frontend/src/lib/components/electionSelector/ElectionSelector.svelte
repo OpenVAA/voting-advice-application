@@ -6,7 +6,7 @@ Display the elections to select from, each with a checkbox.
 
 If there's only one selectable option, it is automatically selected and no interactions are allowed.
 
-An election in `disabledIds` is shown with a disabled checkbox and is never selected. The notes of `optionNotes` are shown below an election's name, outside its label, and its checkbox is described by them.
+An election whose note in `optionNotes` has `unavailable` is shown with a disabled checkbox and is never selected, and the single-option rule counts only the others. The notes of `optionNotes` are shown below an election's name, outside its label, and its checkbox is described by them.
 
 Each election is a checkbox with the election's name beside it. A name longer than the space beside the checkbox wraps onto further lines instead of widening the selector.
 
@@ -15,8 +15,7 @@ Each election is a checkbox with the election's name beside it. A name longer th
 - `elections`: The `Election`s to show.
 - `selected`: Bindable value for the `Id`s of the selected elections.
 - `onChange`: Callback triggered when the selection changes.
-- `disabledIds`: The `Id`s of the elections that are shown but cannot be selected.
-- `optionNotes`: Notes shown below an election's name, keyed by its `Id`: `unavailable` says why it cannot be selected and each of `warnings` is shown as a warning.
+- `optionNotes`: Notes shown below an election's name, keyed by its `Id`: `unavailable` disables the election and says why it cannot be selected, and each of `warnings` is shown as a warning.
 - Any valid attributes of a `<div>` element.
 
 ### Usage
@@ -35,19 +34,12 @@ Each election is a checkbox with the election's name beside it. A name longer th
   import type { Id } from '@openvaa/core';
   import type { ElectionSelectorProps } from './ElectionSelector.type';
 
-  let {
-    elections,
-    selected = $bindable([]),
-    onChange,
-    disabledIds,
-    optionNotes,
-    ...restProps
-  }: ElectionSelectorProps = $props();
+  let { elections, selected = $bindable([]), onChange, optionNotes, ...restProps }: ElectionSelectorProps = $props();
 
   const groupName = $props.id();
 
   /** The elections that can be selected. */
-  const selectable = $derived(disabledIds?.length ? elections.filter((e) => !disabledIds.includes(e.id)) : elections);
+  const selectable = $derived(elections.filter((e) => !isDisabled(e.id)));
   /** Whether a single election can be selected, which is then selected and locked. */
   const singleSelectable = $derived(selectable.length === 1);
 
@@ -59,8 +51,9 @@ Each election is a checkbox with the election's name beside it. A name longer th
     }
   });
 
+  /** Whether an election cannot be selected. A note emptied by a translation override still disables it. */
   function isDisabled(id: Id): boolean {
-    return !!disabledIds?.includes(id);
+    return optionNotes?.[id]?.unavailable !== undefined;
   }
 
   function unavailableNoteId(id: Id): string {

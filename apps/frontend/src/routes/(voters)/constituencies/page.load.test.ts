@@ -145,4 +145,15 @@ describe('(voters)/constituencies/+page.ts — nomination counts for the few-nom
     expect(redirect?.status).toBe(307);
     expect(redirect?.location).toMatch(/questions/);
   });
+
+  it.each([
+    ['the elections', /elections/, ELECTIONS, ''],
+    ['the questions', /questions/, [{ id: 'e1', name: 'Election e1', constituencyGroupIds: ['g1'] }], '&electionId=e1']
+  ])('carries the research parameters over the redirect to %s', async (_, target, elections, search) => {
+    const { redirect } = await outcomeOf(runLoad({ elections, search: `?testCondition=B&trackingId=r_1${search}` }));
+    expect(redirect?.location).toMatch(target);
+    const { searchParams } = new URL(redirect!.location, 'https://vaa.test');
+    expect(searchParams.get('testCondition')).toBe('B');
+    expect(searchParams.get('trackingId')).toBe('r_1');
+  });
 });

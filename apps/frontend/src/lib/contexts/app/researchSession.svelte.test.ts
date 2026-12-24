@@ -4,10 +4,11 @@
 import { TEST_CONDITION_NAME_PATTERN } from '@openvaa/app-shared';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ID_PATTERN } from '#lib/analytics/constants.ts';
+import { TRACKING_ID_PARAM } from '#lib/routes/index.ts';
 
 vi.mock('$app/env', () => ({ browser: true, dev: true, building: false, version: 'test' }));
 
-const { researchSession, TRACKING_ID_PARAM } = await import('./researchSession.svelte');
+const { researchSession } = await import('./researchSession.svelte');
 
 const CONDITION_KEY = 'appContext-testCondition';
 const TRACKING_ID_KEY = 'appContext-trackingId';

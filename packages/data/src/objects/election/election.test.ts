@@ -223,6 +223,38 @@ describe('getMostSpecificConstituency', () => {
   });
 });
 
+describe('resolveConstituency', () => {
+  const root = new DataRoot();
+  root.provideElectionData([
+    { id: 'several', name: 'Several', constituencyGroupIds: ['pair'] },
+    { id: 'single', name: 'Single', constituencyGroupIds: ['one'] }
+  ]);
+  root.provideConstituencyData({
+    groups: [
+      { id: 'pair', constituencyIds: ['c1', 'c2'] },
+      { id: 'one', constituencyIds: ['c3'] }
+    ],
+    constituencies: [
+      { id: 'c1', name: 'Constituency 1' },
+      { id: 'c2', name: 'Constituency 2' },
+      { id: 'c3', name: 'Constituency 3' }
+    ]
+  });
+
+  test('Should return the constituency given that applies to the election', () => {
+    expect(root.getElection('several').resolveConstituency([root.getConstituency('c2')])?.id).toBe('c2');
+  });
+
+  test('Should return the only constituency of the election when none of those given applies', () => {
+    expect(root.getElection('single').resolveConstituency([])?.id).toBe('c3');
+    expect(root.getElection('single').resolveConstituency([root.getConstituency('c1')])?.id).toBe('c3');
+  });
+
+  test('Should return undefined when none applies and the election has several', () => {
+    expect(root.getElection('several').resolveConstituency([])).toBeUndefined();
+  });
+});
+
 describe('isHeldIn', () => {
   const root = hierarchicalRoot();
   function constituenciesOf(...ids: Array<string>): Array<Constituency> {

@@ -1,12 +1,8 @@
 import { readTestConditionParam, testConditionVariant } from '@openvaa/app-shared';
 import { ID_PATTERN } from '#lib/analytics/constants.ts';
+import { TRACKING_ID_PARAM } from '#lib/routes/index.ts';
 import { sessionStorageState } from '../utils/persistedState.svelte';
 import type { TestConditions } from '@openvaa/app-shared';
-
-/**
- * The URL search parameter that carries a research tracking id, as in `?trackingId=<token>`.
- */
-export const TRACKING_ID_PARAM = 'trackingId';
 
 /** The `sessionStorage` key of the kept test condition name. */
 const TEST_CONDITION_KEY = 'appContext-testCondition';
