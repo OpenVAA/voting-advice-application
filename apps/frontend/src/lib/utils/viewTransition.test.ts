@@ -61,7 +61,7 @@ describe('startViewTransition', () => {
   function stubTransition(finished: Promise<void>): void {
     const start = vi.fn((callback: () => void) => {
       callback();
-      return { finished, ready: Promise.resolve(), updateCallbackDone: Promise.resolve(), skipTransition: vi.fn() };
+      return { finished, ready: finished, updateCallbackDone: Promise.resolve(), skipTransition: vi.fn() };
     });
     Object.defineProperty(document, 'startViewTransition', { value: start, configurable: true });
   }

@@ -60,7 +60,8 @@ export function startViewTransition(updateCallback: () => void | Promise<void>):
   const stripNames = !!document.querySelector('dialog[open]');
   if (stripNames) root.classList.add(VT_NO_NAMES_CLASS);
   const transition = document.startViewTransition(updateCallback);
-  // `finished` rejects when the transition is skipped or aborted; handling both outcomes keeps that rejection from surfacing as unhandled.
+  // `ready` and `finished` reject when the transition is skipped or aborted, as by the next one; handling both keeps the rejections from surfacing as unhandled.
+  transition.ready.catch(() => undefined);
   transition.finished.then(removeClass, removeClass);
   return transition;
 }
