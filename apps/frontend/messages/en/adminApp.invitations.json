@@ -14,7 +14,7 @@
           }
         }
       ],
-      "body": "The people invited by email to edit the selected contestants, who have no account yet, get a message that names the application and says where to ask for a sign-in link. The message holds no link that signs anyone in.",
+      "body": "The people invited by email to edit the selected contestants, who have not used the invitation yet, get a message that names the application and says where to ask for a sign-in link. The message holds no link that signs anyone in.",
       "confirm": "Send the messages",
       "counting": "Counting the recipients…",
       "left": [

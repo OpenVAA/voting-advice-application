@@ -14,7 +14,7 @@
           }
         }
       ],
-      "body": "Les personnes invitées par e-mail à gérer les candidats sélectionnés et qui n’ont pas encore de compte reçoivent un message qui nomme l’application et indique où demander un lien de connexion. Le message ne contient aucun lien permettant de se connecter.",
+      "body": "Les personnes invitées par e-mail à gérer les candidats sélectionnés et qui n’ont pas encore utilisé leur invitation reçoivent un message qui nomme l’application et indique où demander un lien de connexion. Le message ne contient aucun lien permettant de se connecter.",
       "confirm": "Envoyer les messages",
       "counting": "Calcul du nombre de destinataires…",
       "left": [

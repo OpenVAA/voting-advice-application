@@ -14,7 +14,7 @@
           }
         }
       ],
-      "body": "De som med e-post har bjudits in att redigera de valda kandidaterna och ännu inte har något konto får ett meddelande som nämner appen och säger var man ber om en inloggningslänk. Meddelandet innehåller ingen länk som loggar in någon.",
+      "body": "De som med e-post har bjudits in att redigera de valda kandidaterna och ännu inte har använt inbjudan får ett meddelande som nämner appen och säger var man ber om en inloggningslänk. Meddelandet innehåller ingen länk som loggar in någon.",
       "confirm": "Skicka meddelandena",
       "counting": "Räknar mottagarna…",
       "left": [

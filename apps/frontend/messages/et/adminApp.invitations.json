@@ -14,7 +14,7 @@
           }
         }
       ],
-      "body": "Inimesed, kes on e-postiga kutsutud valitud kandidaate muutma ja kellel pole veel kontot, saavad kirja, mis nimetab rakenduse ja ütleb, kust sisselogimislinki küsida. Kirjas pole linki, mis kedagi sisse logiks.",
+      "body": "Inimesed, kes on e-postiga kutsutud valitud kandidaate muutma ja kes pole kutset veel kasutanud, saavad kirja, mis nimetab rakenduse ja ütleb, kust sisselogimislinki küsida. Kirjas pole linki, mis kedagi sisse logiks.",
       "confirm": "Saada kirjad",
       "counting": "Loen saajaid…",
       "left": [

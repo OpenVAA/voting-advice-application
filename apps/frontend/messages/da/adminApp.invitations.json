@@ -14,7 +14,7 @@
           }
         }
       ],
-      "body": "De personer, der med e-mail er inviteret til at redigere de valgte kandidater og endnu ikke har en konto, får en besked, som nævner appen og fortæller, hvor man beder om et loginlink. Beskeden indeholder intet link, der logger nogen ind.",
+      "body": "De personer, der med e-mail er inviteret til at redigere de valgte kandidater og endnu ikke har brugt invitationen, får en besked, som nævner appen og fortæller, hvor man beder om et loginlink. Beskeden indeholder intet link, der logger nogen ind.",
       "confirm": "Send beskederne",
       "counting": "Tæller modtagerne…",
       "left": [

@@ -14,7 +14,7 @@
           }
         }
       ],
-      "body": "Valittuja ehdokkaita muokkaamaan sähköpostilla kutsutut, joilla ei vielä ole käyttäjätiliä, saavat viestin, joka kertoo sovelluksen nimen ja mistä kirjautumislinkin voi pyytää. Viestissä ei ole linkkiä, jolla pääsisi kirjautumaan.",
+      "body": "Valittuja ehdokkaita muokkaamaan sähköpostilla kutsutut, jotka eivät ole vielä käyttäneet kutsua, saavat viestin, joka kertoo sovelluksen nimen ja mistä kirjautumislinkin voi pyytää. Viestissä ei ole linkkiä, jolla pääsisi kirjautumaan.",
       "confirm": "Lähetä viestit",
       "counting": "Lasketaan vastaanottajia…",
       "left": [
