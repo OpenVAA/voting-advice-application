@@ -38,6 +38,9 @@ export const PALETTE_KEYS = [
 /** A colour key of {@link PALETTE_KEYS}. */
 export type PaletteKey = (typeof PALETTE_KEYS)[number];
 
+/** The background shades of a palette: `base-100` and the two shades derived from it. */
+export const BASE_SHADE_KEYS = ['base-100', 'base-200', 'base-300'] as const satisfies ReadonlyArray<PaletteKey>;
+
 /** A palette colour that is derived rather than given, and which an `overrides` entry may pin. */
 export type DerivedKey = Exclude<PaletteKey, ThemeInputKey>;
 
@@ -45,26 +48,6 @@ export type DerivedKey = Exclude<PaletteKey, ThemeInputKey>;
 export const DERIVED_KEYS: ReadonlyArray<DerivedKey> = PALETTE_KEYS.filter(
   (key): key is DerivedKey => !(THEME_INPUT_KEYS as ReadonlyArray<string>).includes(key)
 );
-
-/**
- * The colour inputs of one scheme: the six brand colours, each a six-digit hex value.
- */
-export type ThemeColorInput = Readonly<Record<ThemeInputKey, string>> & {
-  /** The hue the `base-200` and `base-300` shades take. Defaults to `primary`. */
-  readonly tint?: string;
-  /** Derived colours to pin instead of deriving them. They are checked for contrast like derived ones. */
-  readonly overrides?: Readonly<Partial<Record<DerivedKey, string>>>;
-};
-
-/**
- * The colour inputs of a theme. When `dark` is omitted, the dark scheme is derived from `light`.
- */
-export type ThemeInput = {
-  /** The light (default) scheme. */
-  readonly light: ThemeColorInput;
-  /** The dark scheme. */
-  readonly dark?: ThemeColorInput;
-};
 
 /** Every colour of one scheme, as lowercase `#rrggbb`. */
 export type ResolvedPalette = Readonly<Record<PaletteKey, string>>;

@@ -1,10 +1,10 @@
 import { formatContrastFailure } from './contrastPairs';
-import { deriveTheme, ThemeContrastError } from './deriveTheme';
+import { evaluateTheme } from './deriveTheme';
 import { ThemeInputSchema } from './themeInput.schema';
 import { StoredCustomizationSchema } from '../../data/schemas/storedCustomization.schema';
 import type { z } from 'zod';
 import type { StoredCustomization } from '../../data/schemas/storedCustomization.schema';
-import type { ThemeInput } from './themeKeys';
+import type { ThemeInput } from './themeInput.schema';
 
 /**
  * Add one issue per contrast failure of the theme `colors` derive, at the path of the failing scheme. Colours that fail the shape or hex checks are left to those checks' own issues.
@@ -13,17 +13,12 @@ import type { ThemeInput } from './themeKeys';
  */
 export function reportThemeContrastFailures(colors: ThemeInput, context: z.RefinementCtx): void {
   if (!ThemeInputSchema.safeParse(colors).success) return;
-  try {
-    deriveTheme(colors);
-  } catch (error) {
-    if (!(error instanceof ThemeContrastError)) throw error;
-    for (const failure of error.failures)
-      context.addIssue({
-        code: 'custom',
-        path: [failure.scheme === 'light' ? 'light' : 'dark'],
-        message: formatContrastFailure(failure)
-      });
-  }
+  for (const failure of evaluateTheme(colors).failures)
+    context.addIssue({
+      code: 'custom',
+      path: [failure.scheme === 'light' ? 'light' : 'dark'],
+      message: formatContrastFailure(failure)
+    });
 }
 
 /**

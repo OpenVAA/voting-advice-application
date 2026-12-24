@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { checkThemeContrast, formatContrastFailure, measureThemeContrast } from './contrastPairs';
+import { formatContrastFailure, measureThemeContrast, TEXT_CONTRAST_MINIMUM } from './contrastPairs';
 import { ThemeInputSchema } from './themeInput.schema';
 import { DERIVED_KEYS } from './themeKeys';
 import { calcContrast } from '../../utils/color/adjustContrast';
@@ -9,15 +9,8 @@ import { parseColorString } from '../../utils/color/parseColorString';
 import type { Oklch } from '../../utils/color/oklch';
 import type { RGB } from '../../utils/color/rgb';
 import type { ContrastFailure, ContrastResult, ContrastSchemeLabel } from './contrastPairs';
-import type {
-  DerivedKey,
-  PaletteKey,
-  ResolvedPalette,
-  ResolvedTheme,
-  ThemeColorInput,
-  ThemeInput,
-  ThemeInputKey
-} from './themeKeys';
+import type { ThemeColorInput, ThemeInput } from './themeInput.schema';
+import type { DerivedKey, PaletteKey, ResolvedPalette, ResolvedTheme, ThemeInputKey } from './themeKeys';
 
 /** The contrast of `base-200` against `base-100`. */
 const BASE_200_RATIO = 1.11;
@@ -45,12 +38,6 @@ const DERIVED_DARK_BASE_CHROMA = 0.01;
 
 /** The lightness step when moving a derived dark brand colour away from its background. */
 const DERIVED_DARK_LIGHTNESS_STEP = 0.01;
-
-/** The minimum contrast of a derived dark brand colour as text on the derived dark `base-300`. */
-const DERIVED_DARK_TEXT_MINIMUM = 4.5;
-
-/** The minimum contrast of a derived dark brand colour against the derived dark `base-100`. */
-const DERIVED_DARK_NON_TEXT_MINIMUM = 3;
 
 /** One scheme's measured contrast pairs. */
 export type SchemeContrast = {
@@ -116,8 +103,7 @@ export function deriveTheme(input: ThemeInput): ResolvedTheme {
 export function evaluateTheme(input: ThemeInput): ThemeEvaluation {
   const result = ThemeInputSchema.safeParse(input);
   if (!result.success) throw new Error(`deriveTheme: invalid theme input:\n${z.prettifyError(result.error)}`);
-  const light = lowercased(result.data.light);
-  const dark = result.data.dark ? lowercased(result.data.dark) : undefined;
+  const { light, dark } = result.data;
   const theme = {
     light: derivePalette(light),
     dark: derivePalette(dark ?? deriveDarkInput(light))
@@ -130,15 +116,15 @@ export function evaluateTheme(input: ThemeInput): ThemeEvaluation {
     scheme,
     results: measureThemeContrast(palette, scheme, overridden)
   }));
-  const failures = schemes.flatMap(({ scheme, palette, overridden }) =>
-    checkThemeContrast(palette, scheme, overridden)
+  const failures = [lightContrast, darkContrast].flatMap(({ results }) =>
+    results.filter(({ passes }) => !passes).map(({ passes: _passes, ...failure }) => failure)
   );
   return { theme, contrast: { light: lightContrast, dark: darkContrast }, failures };
 }
 
 /**
  * Derive the palette of one scheme.
- * @param input - The scheme's inputs, lowercased.
+ * @param input - The scheme's inputs.
  * @returns The palette, overrides applied.
  */
 function derivePalette(input: ThemeColorInput): ResolvedPalette {
@@ -187,7 +173,7 @@ function derivePalette(input: ThemeColorInput): ResolvedPalette {
 
 /**
  * Derive dark-scheme inputs from the light ones.
- * @param light - The light inputs, lowercased.
+ * @param light - The light inputs.
  * @returns Dark inputs without a tint override or overrides.
  */
 function deriveDarkInput(light: ThemeColorInput): ThemeColorInput {
@@ -213,19 +199,16 @@ function deriveDarkInput(light: ThemeColorInput): ThemeColorInput {
 }
 
 /**
- * Map a light brand colour into a derived dark scheme: keep its hue and chroma, start at the inverted lightness and move away from the background until it reaches the derived-dark minimums, or the end of the lightness range.
+ * Map a light brand colour into a derived dark scheme: keep its hue and chroma, start at the inverted lightness and move away from the background until it reaches 4.5:1 on `base-300`, or the end of the lightness range. As `base-300` is 1.25:1 from `base-100`, 4.5:1 on `base-300` implies the 3:1 on `base-100`.
  * @param light - The light brand colour.
- * @param base100 - The derived dark `base-100`.
+ * @param base100 - The derived dark `base-100`, which sets the direction.
  * @param base300 - The derived dark `base-300`.
  * @returns The dark brand colour. One that still fails at the end of the range is returned as it is, for the contrast check to reject.
  */
 function darkBrandColor(light: Oklch, base100: RGB, base300: RGB): string {
   const direction = luminance(base100) >= LIGHT_BACKGROUND_LUMINANCE ? -1 : 1;
   function passes(hex: string): boolean {
-    return (
-      calcContrast(rgb(hex), base300).contrast >= DERIVED_DARK_TEXT_MINIMUM &&
-      calcContrast(rgb(hex), base100).contrast >= DERIVED_DARK_NON_TEXT_MINIMUM
-    );
+    return calcContrast(rgb(hex), base300).contrast >= TEXT_CONTRAST_MINIMUM;
   }
   let l = 1 - light.l;
   let hex = oklchToHex({ ...light, l });
@@ -279,22 +262,6 @@ function contentColor(color: string): string {
  */
 function overriddenKeys(input: ThemeColorInput | undefined): ReadonlySet<PaletteKey> {
   return new Set(DERIVED_KEYS.filter((key) => input?.overrides?.[key] !== undefined));
-}
-
-/**
- * A scheme's inputs with every colour lowercased.
- * @param input - The validated inputs.
- * @returns The same inputs, lowercased.
- */
-function lowercased(input: ThemeColorInput): ThemeColorInput {
-  function lower(entries: object): Record<string, string> {
-    return Object.fromEntries(Object.entries(entries).map(([key, value]) => [key, (value as string).toLowerCase()]));
-  }
-  const { overrides, ...colors } = input;
-  return {
-    ...(lower(colors) as Omit<ThemeColorInput, 'overrides'>),
-    ...(overrides ? { overrides: lower(overrides) } : {})
-  };
 }
 
 /**

@@ -4,20 +4,15 @@
  * Covers the default theme (every value pinned), brand inputs passed through unchanged, the tint default, rejected brand colours in both schemes, overrides accepted and rejected by name, a dark scheme derived from the light inputs, malformed input, the output's form, and two adversarial palettes.
  */
 
-import { describe, expect, it, vi } from 'vitest';
-import * as contrastPairs from './contrastPairs';
+import { describe, expect, it } from 'vitest';
+import { measureThemeContrast, THEME_CONTRAST_PAIRS } from './contrastPairs';
 import { deriveTheme, evaluateTheme, ThemeContrastError } from './deriveTheme';
 import { THEME_INPUT_KEYS } from './themeKeys';
 import { calcContrast } from '../../utils/color/adjustContrast';
 import { luminance } from '../../utils/color/luminance';
 import { hexToOklch } from '../../utils/color/oklch';
 import { parseColorString } from '../../utils/color/parseColorString';
-import type { ThemeColorInput, ThemeInput } from './themeKeys';
-
-vi.mock('./contrastPairs', async (importOriginal) => {
-  const original = await importOriginal<typeof contrastPairs>();
-  return { ...original, checkThemeContrast: vi.fn(original.checkThemeContrast) };
-});
+import type { ThemeColorInput, ThemeInput } from './themeInput.schema';
 
 const LIGHT: ThemeColorInput = {
   primary: '#2546a8',
@@ -236,22 +231,7 @@ describe('a dark scheme derived from the light inputs', () => {
   });
 
   it('passes the pair table', () => {
-    expect(contrastPairs.checkThemeContrast(theme.dark, 'dark')).toEqual([]);
-  });
-
-  it('is checked under the label dark (derived)', () => {
-    vi.mocked(contrastPairs.checkThemeContrast).mockClear();
-    deriveTheme({ light: LIGHT });
-    expect(vi.mocked(contrastPairs.checkThemeContrast).mock.calls.map(([, scheme]) => scheme)).toEqual([
-      'light',
-      'dark (derived)'
-    ]);
-    vi.mocked(contrastPairs.checkThemeContrast).mockClear();
-    deriveTheme(DEFAULT_INPUT);
-    expect(vi.mocked(contrastPairs.checkThemeContrast).mock.calls.map(([, scheme]) => scheme)).toEqual([
-      'light',
-      'dark'
-    ]);
+    expect(measureThemeContrast(theme.dark, 'dark').every(({ passes }) => passes)).toBe(true);
   });
 });
 
@@ -292,8 +272,8 @@ describe('evaluateTheme', () => {
     expect(theme).toEqual(deriveTheme(DEFAULT_INPUT));
     expect(contrast.light.scheme).toBe('light');
     expect(contrast.dark.scheme).toBe('dark');
-    expect(contrast.light.results).toHaveLength(contrastPairs.THEME_CONTRAST_PAIRS.length);
-    expect(contrast.dark.results).toHaveLength(contrastPairs.THEME_CONTRAST_PAIRS.length);
+    expect(contrast.light.results).toHaveLength(THEME_CONTRAST_PAIRS.length);
+    expect(contrast.dark.results).toHaveLength(THEME_CONTRAST_PAIRS.length);
     expect(failures).toEqual([]);
   });
 

@@ -1,7 +1,5 @@
 import { z } from 'zod';
 import { LocalizedStringSchema } from '../data/schemas/localizedString.schema';
-import type { LocalizedString } from '../data/localized.type';
-import type { Expect, MutuallyAssignable } from './schemaParity.type';
 
 /**
  * The weight a question has when the voter has not given it one. Every list of weight options holds exactly one option with this weight, which is the option selected by default. A question with this weight is never stored as weighted.
@@ -11,16 +9,21 @@ export const DEFAULT_QUESTION_WEIGHT = 1;
 /**
  * One option the voter can pick to say how much a question matters to them.
  */
-export type QuestionWeightOption = {
+export const QuestionWeightOptionSchema = z.strictObject({
   /**
    * The weight the question gets in matching, a positive finite number.
    */
-  weight: number;
+  weight: z.number().positive(),
   /**
    * The option's label. When absent, the label is the weight formatted for the locale followed by `×`, e.g. `0,5×` in Finnish.
    */
-  label?: LocalizedString;
-};
+  label: LocalizedStringSchema.optional()
+});
+
+/**
+ * One option the voter can pick to say how much a question matters to them, see {@link QuestionWeightOptionSchema}.
+ */
+export type QuestionWeightOption = z.infer<typeof QuestionWeightOptionSchema>;
 
 /**
  * The preset lists of weight options:
@@ -45,23 +48,13 @@ export const QUESTION_WEIGHT_PRESET_NAMES = ['half-normal-double', 'normal-doubl
 export type QuestionWeightPresetName = (typeof QUESTION_WEIGHT_PRESET_NAMES)[number];
 
 /**
- * The question weights setting: `'none'` offers the voter no weights, a preset name offers that preset's options, and a list offers its own options. A list holds at least two options with distinct positive weights, exactly one of which has the weight {@link DEFAULT_QUESTION_WEIGHT}.
- */
-export type QuestionWeightsSetting = 'none' | QuestionWeightPresetName | Array<QuestionWeightOption>;
-
-/**
- * The schema of {@link QuestionWeightsSetting}, strict at every level.
+ * The question weights setting: `'none'` offers the voter no weights, a preset name offers that preset's options, and a list offers its own options. A list holds at least two options with distinct positive weights, exactly one of which has the weight {@link DEFAULT_QUESTION_WEIGHT}. The schema is strict at every level.
  */
 export const QuestionWeightsSettingSchema = z.union([
   z.literal('none'),
   z.enum(QUESTION_WEIGHT_PRESET_NAMES),
   z
-    .array(
-      z.strictObject({
-        weight: z.number().positive(),
-        label: LocalizedStringSchema.optional()
-      })
-    )
+    .array(QuestionWeightOptionSchema)
     .min(2, { message: 'A list of question weight options must hold at least two options' })
     .refine((options) => options.filter((o) => o.weight === DEFAULT_QUESTION_WEIGHT).length === 1, {
       message: `A list of question weight options must hold exactly one option with weight ${DEFAULT_QUESTION_WEIGHT}`
@@ -72,11 +65,9 @@ export const QuestionWeightsSettingSchema = z.union([
 ]);
 
 /**
- * A compile-time check that {@link QuestionWeightsSettingSchema} describes exactly {@link QuestionWeightsSetting}.
+ * The question weights setting, see {@link QuestionWeightsSettingSchema}.
  */
-export type QuestionWeightsSettingSchemaParity = Expect<
-  MutuallyAssignable<z.infer<typeof QuestionWeightsSettingSchema>, QuestionWeightsSetting>
->;
+export type QuestionWeightsSetting = z.infer<typeof QuestionWeightsSettingSchema>;
 
 /**
  * The weight options a setting offers the voter.

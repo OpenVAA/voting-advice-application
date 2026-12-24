@@ -43,6 +43,21 @@ describe('ThemeColorInputSchema', () => {
     expect(ThemeColorInputSchema.safeParse({ ...LIGHT, primary: value }).success).toBe(false);
   });
 
+  it('lowercases every colour', () => {
+    const upper = {
+      ...LIGHT,
+      primary: '#ABCDEF',
+      tint: '#D1EBEE',
+      overrides: { 'base-300': '#C8E4E8' }
+    };
+    expect(ThemeColorInputSchema.parse(upper)).toEqual({
+      ...LIGHT,
+      primary: '#abcdef',
+      tint: '#d1ebee',
+      overrides: { 'base-300': '#c8e4e8' }
+    });
+  });
+
   it('refuses an override of a brand input', () => {
     const result = ThemeColorInputSchema.safeParse({ ...LIGHT, overrides: { primary: '#000000' } });
     expect(result.success).toBe(false);

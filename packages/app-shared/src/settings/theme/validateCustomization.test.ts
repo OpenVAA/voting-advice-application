@@ -12,7 +12,7 @@ import {
   StoredCustomizationWriteSchema,
   validateStoredCustomization
 } from './validateCustomization';
-import type { ThemeColorInput } from './themeKeys';
+import type { ThemeColorInput } from './themeInput.schema';
 
 const LIGHT: ThemeColorInput = {
   primary: '#2546a8',

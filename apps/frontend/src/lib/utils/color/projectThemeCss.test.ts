@@ -3,6 +3,8 @@
  * `projectThemeCss`, the CSS text of a project's resolved theme and font: the selectors of each scheme, the declarations of the shared variable map, the font faces with their size-matched fallback, and the guard that keeps the text inside its `<style>` element.
  */
 
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { deriveTheme, fontFamilyStack, staticSettings, themeDeclarations } from '@openvaa/app-shared';
 import { describe, expect, it } from 'vitest';
 import { DARK_SELECTOR, LIGHT_SELECTOR, PREFERS_DARK_ROOT_SELECTOR, projectThemeCss } from './projectThemeCss';
@@ -63,6 +65,25 @@ function fontFaces(css: string): Array<string> {
   return [...css.matchAll(/@font-face\{([^}]*)\}/g)].map((match) => match[1]);
 }
 
+/** Each selector of the `app.css` rules that declare `--line-color`, a selector list split into its selectors. */
+function lineColorSelectors(): Array<string> {
+  const css = readFileSync(join(__dirname, '../../../app.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+  return [...css.matchAll(/([^{};]+)\{([^{}]*)\}/g)]
+    .filter(([, , body]) => /--line-color\s*:/.test(body))
+    .flatMap(([, selectors]) => selectors.split(',').map((selector) => selector.trim()));
+}
+
+/**
+ * The specificity of a selector made of pseudo-classes and attribute selectors only, as their count; `:not()` counts by its argument.
+ * @throws When the selector has any other part.
+ */
+function specificity(selector: string): number {
+  const part = /:[\w-]+|\[[^\]]*\]/g;
+  const counted = selector.replaceAll(/:not\(([^)]*)\)/g, '$1');
+  if (counted.replaceAll(part, '') !== '') throw new Error(`cannot count the specificity of ${selector}`);
+  return counted.match(part)?.length ?? 0;
+}
+
 describe('projectThemeCss', () => {
   it('writes the light palette under the light selector, then the dark palette under the data-theme and the prefers-dark selectors', () => {
     const css = projectThemeCss({ theme: THEME });
@@ -78,9 +99,21 @@ describe('projectThemeCss', () => {
   });
 
   it('uses the selectors that outrank the unlayered rules of app.css', () => {
-    expect(LIGHT_SELECTOR).toBe(":root:root,[data-theme='light'][data-theme='light']");
-    expect(DARK_SELECTOR).toBe("[data-theme='dark'][data-theme='dark']");
-    expect(PREFERS_DARK_ROOT_SELECTOR).toBe(':root:root:not([data-theme])');
+    const selectors = lineColorSelectors();
+    const prefersDark = selectors.filter((selector) => selector.includes(':not([data-theme])'));
+    const dark = selectors.filter((selector) => selector.includes("[data-theme='dark']"));
+    const light = selectors.filter((selector) => !prefersDark.includes(selector) && !dark.includes(selector));
+    expect(light).not.toHaveLength(0);
+    expect(dark).not.toHaveLength(0);
+    for (const [projectSelector, appSelectors] of [
+      [LIGHT_SELECTOR, light],
+      [DARK_SELECTOR, dark],
+      [PREFERS_DARK_ROOT_SELECTOR, prefersDark]
+    ] as const) {
+      const lowest = Math.min(...projectSelector.split(',').map(specificity));
+      for (const selector of appSelectors)
+        expect(lowest, `${projectSelector} against ${selector}`).toBeGreaterThan(specificity(selector));
+    }
   });
 
   it.each([undefined, 'light', 'dark'])(

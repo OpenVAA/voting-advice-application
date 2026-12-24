@@ -7,28 +7,13 @@
 import { describe, expect, it } from 'vitest';
 import { hexToOklch, oklchToHex } from './oklch';
 import { parseColorString } from './parseColorString';
+import { staticSettings } from '../../settings/staticSettings';
+import { deriveTheme } from '../../settings/theme/deriveTheme';
 
-/** Every distinct hex literal of the default light and dark daisyUI theme blocks. */
-const PALETTE_HEXES = [
-  '#2546a8',
-  '#ffffff',
-  '#666666',
-  '#0a716b',
-  '#333333',
-  '#e8f5f6',
-  '#d1ebee',
-  '#a82525',
-  '#6887e3',
-  '#000000',
-  '#8c8c8c',
-  '#11a8a0',
-  '#cccccc',
-  '#101212',
-  '#1f2324',
-  '#e16060',
-  '#d9d9d9',
-  '#262626'
-];
+const theme = deriveTheme(staticSettings.colors);
+
+/** Every distinct hex literal of the default light and dark palettes. */
+const PALETTE_HEXES = [...new Set([...Object.values(theme.light), ...Object.values(theme.dark)])];
 
 /** A small deterministic generator (mulberry32) so the random round trip is reproducible. */
 function seededRandom(seed: number): () => number {
