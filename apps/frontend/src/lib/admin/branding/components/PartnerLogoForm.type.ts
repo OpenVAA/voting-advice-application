@@ -1,3 +1,4 @@
+import type { CustomizationValidationIssue } from '@openvaa/app-shared';
 import type { HTMLFieldsetAttributes } from 'svelte/elements';
 import type { FormStatus } from '#lib/admin/components/formActions/index.ts';
 import type { SubmitFunction } from '$app/forms';
@@ -9,7 +10,7 @@ export type PartnerLogoFormProps = HTMLFieldsetAttributes & {
    */
   entry?: BrandingPartnerLogoSummary;
   /**
-   * The entry's position in the list, counted from 1, which names it in the legend. Not used for a new entry.
+   * The entry's position in the list, counted from 1, or the one a new entry would take. It names a stored entry in the legend, and tells the entry's issues from another's.
    */
   position?: number;
   /**
@@ -28,6 +29,10 @@ export type PartnerLogoFormProps = HTMLFieldsetAttributes & {
    * The outcome of the latest save or image removal, shown above Save. The caller announces it from a live region of its own.
    */
   status?: FormStatus;
+  /**
+   * The validation issues of the latest refused save, shown at the fields they concern, and by path and message above Save where they concern none. The first field in error takes focus. @default []
+   */
+  issues?: ReadonlyArray<CustomizationValidationIssue>;
   /**
    * The enhance callback of the form's save and removal forms.
    */

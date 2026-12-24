@@ -27,7 +27,13 @@ export async function savePageHero({ writer, projectId, form }: BrandingActionIn
   const slot = form.get('slot');
   if (!isPageHeroSlot(slot)) return refused(400, { type: 'invalid' });
   const page = pageOfHeroSlot(slot);
-  const checked = await checkedImages({ form, projectId, slot, names: IMAGE_VARIANTS, refusal: { slot } });
+  const checked = await checkedImages({
+    form,
+    projectId,
+    slot,
+    names: IMAGE_VARIANTS,
+    targetOf: (file) => ({ kind: 'image', slot, file })
+  });
   if (!checked.ok) return checked;
   const { objects } = checked;
 

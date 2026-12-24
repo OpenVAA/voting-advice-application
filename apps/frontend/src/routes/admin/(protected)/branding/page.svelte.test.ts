@@ -18,6 +18,7 @@ const AXE_TIMEOUT_MS = 20_000;
 
 const context = {
   t,
+  track: vi.fn(),
   getRoute: { current: () => '/admin' },
   get locale() {
     return 'en';
@@ -29,6 +30,9 @@ type Enhanced = { form: HTMLFormElement; submit: (input: unknown) => unknown };
 const mocks = vi.hoisted(() => ({
   invalidateAll: vi.fn(async () => undefined),
   applyAction: vi.fn(),
+  goto: vi.fn(async () => undefined),
+  /** The callbacks the page registered with `beforeNavigate`. */
+  navigationGuards: [] as Array<(navigation: unknown) => void>,
   /** The enhance callback of each enhanced form, and the form. */
   enhanced: [] as Array<{ form: HTMLFormElement; submit: (input: unknown) => unknown }>
 }));
@@ -41,7 +45,11 @@ vi.mock('#lib/contexts/component/index.ts', () => ({
 vi.mock('#layouts/main/index.ts', () => ({
   MainContent: (anchor: unknown, props: { children?: (anchor: unknown) => void }) => props.children?.(anchor)
 }));
-vi.mock('$app/navigation', () => ({ goto: vi.fn(), invalidateAll: mocks.invalidateAll }));
+vi.mock('$app/navigation', () => ({
+  beforeNavigate: (guard: (navigation: unknown) => void) => mocks.navigationGuards.push(guard),
+  goto: mocks.goto,
+  invalidateAll: mocks.invalidateAll
+}));
 vi.mock('$app/forms', () => ({
   applyAction: mocks.applyAction,
   enhance: (form: HTMLFormElement, submit: (input: unknown) => unknown) => {
@@ -71,6 +79,9 @@ afterEach(() => {
   for (const fn of teardown.reverse()) fn();
   teardown = [];
   mocks.enhanced.length = 0;
+  mocks.navigationGuards.length = 0;
+  mocks.goto.mockClear();
+  context.track.mockClear();
   mocks.invalidateAll.mockReset();
   mocks.invalidateAll.mockImplementation(async () => undefined);
 });
@@ -201,7 +212,7 @@ describe('the page states', () => {
 
   it('shows the five groups, each headed by a focusable h2, with their forms', () => {
     const { target } = render(editorData());
-    const headings = [...target.querySelectorAll('h2')];
+    const headings = [...target.querySelectorAll('section h2')];
     expect(headings.map((heading) => textOf(heading))).toEqual([
       `${KEY}.colors.title`,
       `${KEY}.font.title`,
@@ -252,9 +263,8 @@ describe('the page states', () => {
     const { target } = render(editorData({ invalidMembers: [{ path: 'font.faces', message: 'Expected an array' }] }));
     const alert = byTestId(target, 'branding-invalid-stored')!;
     expect(alert.getAttribute('role')).toBe('alert');
-    expect(textOf(alert)).toContain(
-      `${KEY}.refusals.invalidMember{"member":"font.faces","problem":"Expected an array"}`
-    );
+    expect(textOf(alert)).toContain('font.faces: Expected an array');
+    expect(textOf(alert.querySelector('[lang="en"]'))).toBe('Expected an array');
     const blocked = [
       saveOf(target, '?/saveColors'),
       ...[...target.querySelectorAll<HTMLFormElement>('form[action="?/saveImage"]')].map(saveOfForm)
@@ -375,12 +385,15 @@ describe('the action results', () => {
   });
 
   it.each([
-    [{ type: 'failure', status: 400, data: { type: 'contrast', failures: [] } }, `${KEY}.refusals.contrast`],
+    [{ type: 'failure', status: 400, data: { type: 'contrast' } }, `${KEY}.refusals.contrast`],
     [{ type: 'failure', status: 400, data: { type: 'invalid' } }, `${KEY}.refusals.invalid`],
     [{ type: 'failure', status: 403, data: { type: 'forbidden' } }, `${KEY}.refusals.forbidden`],
-    [{ type: 'failure', status: 400, data: { type: 'file', reason: 'fontWeights' } }, `${KEY}.refusals.fontWeights`],
     [
-      { type: 'failure', status: 400, data: { type: 'file', reason: 'stylesheetUrl' } },
+      { type: 'failure', status: 400, data: { type: 'fontSource', reason: 'fontWeights' } },
+      `${KEY}.refusals.fontWeights`
+    ],
+    [
+      { type: 'failure', status: 400, data: { type: 'fontSource', reason: 'stylesheetUrl' } },
       `${KEY}.refusals.stylesheetUrl`
     ],
     [{ type: 'failure', status: 500, data: { type: 'error' } }, `${KEY}.refusals.failure`],
@@ -395,34 +408,6 @@ describe('the action results', () => {
     expect(shown.querySelector('.border-error')).not.toBeNull();
     expect(document.activeElement).toBe(saveOf(target, '?/saveFont'));
     expect(mocks.invalidateAll).not.toHaveBeenCalled();
-  });
-
-  it('names a refused image file with its types', async () => {
-    const { target } = render(editorData());
-    await deliver('form[action="?/saveImage"]', {
-      type: 'failure',
-      status: 400,
-      data: { type: 'file', reason: 'fileType', file: 'light', slot: 'favicon' }
-    });
-    expect(textOf(byTestId(target, 'branding-status'))).toContain(`${KEY}.refusals.fileType`);
-    expect(textOf(byTestId(target, 'branding-status'))).toContain('PNG, JPEG, WebP, or SVG');
-  });
-
-  it('names the SVG limit when an oversized SVG logo is refused', async () => {
-    const { target } = render(editorData());
-    const form = byTestId(target, 'branding-image-form-publisherLogo') as HTMLFormElement;
-    const posted = new FormData(form);
-    posted.set('light', new File(['<svg/>'], 'logo.svg', { type: 'image/svg+xml' }));
-    await deliver(
-      form,
-      {
-        type: 'failure',
-        status: 400,
-        data: { type: 'file', reason: 'fileSize', file: 'light', slot: 'publisherLogo' }
-      },
-      posted
-    );
-    expect(textOf(byTestId(target, 'branding-status'))).toContain('256 kB');
   });
 
   it('asks before a Reset in a dialog, which submits the group’s reset form when confirmed', () => {
@@ -537,9 +522,9 @@ describe('the content pages group', () => {
         target.querySelector(`[data-testid="branding-image-slot-${slot}"] [data-testid="branding-image-note"]`)
       );
     }
-    expect(noteOf('aboutHero')).toBe(`${KEY}.pages.heroType{"type":"${KEY}.pages.heroTypes.video"}`);
-    expect(noteOf('infoHero')).toBe(`${KEY}.pages.heroType{"type":"${KEY}.pages.heroTypes.emoji"}`);
-    expect(noteOf('privacyHero')).toBe(`${KEY}.pages.heroType{"type":"${KEY}.pages.heroTypes.none"}`);
+    expect(noteOf('aboutHero')).toBe(`${KEY}.pages.heroNote.video`);
+    expect(noteOf('infoHero')).toBe(`${KEY}.pages.heroNote.emoji`);
+    expect(noteOf('privacyHero')).toBe(`${KEY}.pages.heroNote.none`);
     expect(noteOf('introHero')).toBe('');
     expect(noteOf('resultsHero')).toBe('');
   });
@@ -563,16 +548,6 @@ describe('the content pages group', () => {
     expect(textOf(byTestId(target, 'branding-status'))).toBe(
       `${KEY}.notices.pageHeroSaved{"slot":"${KEY}.pages.slots.resultsHero"}`
     );
-  });
-
-  it("names a refused page hero file with the posters' types", async () => {
-    const { target } = render(editorData());
-    await deliver('[data-testid="branding-image-form-aboutHero"]', {
-      type: 'failure',
-      status: 400,
-      data: { type: 'file', reason: 'fileType', file: 'light', slot: 'aboutHero' }
-    });
-    expect(textOf(byTestId(target, 'branding-status'))).toContain('PNG, JPEG, or WebP');
   });
 
   it('has no axe violations with the group customized and a note', async () => {
@@ -684,40 +659,6 @@ describe('the partner logos group', () => {
     expect(moveForm(target, 'a', 'down').getAttribute('aria-busy')).toBeNull();
   });
 
-  it('names a refused partner file by its label and states the partner limit', async () => {
-    const { target } = render(withPartners(PARTNERS));
-    const form = openAddForm(target);
-    await deliver(form, {
-      type: 'failure',
-      status: 400,
-      data: { type: 'file', reason: 'fileSize', file: 'locale.fi.light' }
-    });
-    const status = textOf(byTestId(target, 'branding-status'));
-    expect(status).toContain(`${KEY}.refusals.fileSize`);
-    expect(status).toContain(`${KEY}.partnerLogos.localeLight{\\"language\\":\\"lang.fi\\"}`);
-    expect(status).toContain('512 kB');
-  });
-
-  it('states the SVG limit for a refused SVG and the partner types for a refused type', async () => {
-    const { target } = render(withPartners(PARTNERS));
-    const form = openAddForm(target);
-    const posted = new FormData(form);
-    posted.set('light', new File(['<svg/>'], 'logo.svg', { type: 'image/svg+xml' }));
-    await deliver(
-      form,
-      { type: 'failure', status: 400, data: { type: 'file', reason: 'fileSize', file: 'light' } },
-      posted
-    );
-    expect(textOf(byTestId(target, 'branding-status'))).toContain('logo.svg');
-    expect(textOf(byTestId(target, 'branding-status'))).toContain('128 kB');
-    await deliver(form, {
-      type: 'failure',
-      status: 400,
-      data: { type: 'file', reason: 'fileType', file: 'dark', entry: 'a' }
-    });
-    expect(textOf(byTestId(target, 'branding-status'))).toContain('PNG, JPEG, WebP, or SVG');
-  });
-
   it('keeps focus on the moved entry’s same button, or on its other move button at an end', async () => {
     const { target, setData } = render(withPartners(PARTNERS));
     mocks.invalidateAll.mockImplementation(async () => {
@@ -785,5 +726,193 @@ describe('the partner logos group', () => {
     expect(saveOf(target, '?/saveColors').getAttribute('aria-disabled')).toBe('true');
     const up = partnerItem(target, 'b').querySelector('[data-testid="branding-partner-logo-up"]')!;
     expect(up.getAttribute('aria-disabled')).toBeNull();
+  });
+});
+
+function saved(notice: string): Record<string, unknown> {
+  return { type: 'success', status: 200, data: { type: 'saved', notice, version: 'v2' } };
+}
+
+function invalid(...paths: Array<string>): Record<string, unknown> {
+  const issues = paths.map((path) => ({ path, message: `Refused ${path}` }));
+  return { type: 'failure', status: 400, data: { type: 'invalid', issues } };
+}
+
+/** The text that describes a control. */
+function describedText(element: Element): string {
+  return (element.getAttribute('aria-describedby') ?? '')
+    .split(' ')
+    .map((id) => textOf(document.getElementById(id)))
+    .join(' ');
+}
+
+describe('the fields of a refused save', () => {
+  it('marks the light image an image slot lacks, in that slot alone, and focuses it until the next save', async () => {
+    const { target } = render(editorData());
+    const form = byTestId(target, 'branding-image-form-poster') as HTMLFormElement;
+    saveOfForm(form).focus();
+    await deliver(form, invalid('poster.path'));
+    const slot = byTestId(target, 'branding-image-slot-poster')!;
+    const upload = byTestId(byTestId(slot, 'branding-image-file-light')!, 'input-image-upload')!;
+    expect(describedText(upload)).toContain(`${KEY}.errors.imageMissing`);
+    expect(document.activeElement).toBe(upload);
+    expect(textOf(target).split(`${KEY}.errors.imageMissing`)).toHaveLength(2);
+    expect(byTestId(target, 'branding-other-issues')).toBeNull();
+
+    await deliver(form, { type: 'error', status: 500, error: new Error('Down') });
+    expect(textOf(target)).not.toContain(`${KEY}.errors.imageMissing`);
+  });
+
+  it('marks the stylesheet URL of a refused stylesheet font', async () => {
+    const { target } = render(
+      editorData({
+        font: { source: 'stylesheet', family: 'Inter', style: 'sans', stylesheetUrl: 'https://fonts.example/a(b).css' }
+      })
+    );
+    await deliver('form[action="?/saveFont"]', {
+      type: 'failure',
+      status: 400,
+      data: { type: 'fontSource', reason: 'stylesheetUrl' }
+    });
+    const url = byTestId(target, 'branding-font-stylesheet')!;
+    expect(url.getAttribute('aria-invalid')).toBe('true');
+    expect(document.activeElement).toBe(url);
+  });
+
+  it('marks the link of the partner logo being edited', async () => {
+    const { target } = render(withPartners(PARTNERS));
+    byTestId(partnerItem(target, 'b'), 'branding-partner-logo-edit')!.click();
+    flushSync();
+    await deliver(byTestId(target, 'branding-partner-logo-form') as HTMLFormElement, invalid('partnerLogos.1.href'));
+    const link = byTestId(target, 'branding-partner-logo-href')!.querySelector('input')!;
+    expect(describedText(link)).toContain(`${KEY}.errors.href`);
+    expect(document.activeElement).toBe(link);
+  });
+});
+
+describe('unsaved edits', () => {
+  const AWAY = new URL('/admin/questions', window.location.href);
+
+  async function settle(): Promise<void> {
+    flushSync();
+    await tick();
+    flushSync();
+    await tick();
+  }
+
+  /** Navigate away, and say whether the page held the navigation. */
+  function leave(): boolean {
+    const cancel = vi.fn();
+    mocks.navigationGuards.at(-1)!({ type: 'link', to: { url: AWAY }, cancel });
+    flushSync();
+    return cancel.mock.calls.length > 0;
+  }
+
+  function type(input: HTMLInputElement, value: string): void {
+    input.value = value;
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+    input.dispatchEvent(new Event('change', { bubbles: true }));
+    flushSync();
+  }
+
+  function family(target: HTMLElement): HTMLInputElement {
+    return byTestId(target, 'branding-font-family') as HTMLInputElement;
+  }
+
+  it('hold a navigation in a dialog, whose Cancel focuses the Save of the changed form and whose confirmation leaves', async () => {
+    const { target } = render(editorData());
+    await settle();
+    expect(leave()).toBe(false);
+    type(family(target), 'Inter');
+    expect(leave()).toBe(true);
+    let dialog = document.querySelector<HTMLDialogElement>('dialog[open]')!;
+    expect(textOf(dialog)).toContain(`${KEY}.leave.body`);
+    [...dialog.querySelectorAll('button')].find((button) => textOf(button) === 'common.cancel')!.click();
+    await settle();
+    expect(document.activeElement).toBe(saveOf(target, '?/saveFont'));
+    expect(family(target).value).toBe('Inter');
+    expect(mocks.goto).not.toHaveBeenCalled();
+
+    leave();
+    await settle();
+    dialog = document.querySelector<HTMLDialogElement>('dialog[open]')!;
+    byTestId(dialog, 'branding-leave-confirm')!.click();
+    await settle();
+    expect(mocks.goto).toHaveBeenCalledWith(AWAY);
+  });
+
+  it('are none once the value is back, or once the save has landed', async () => {
+    const { target } = render(editorData());
+    await settle();
+    type(family(target), 'Inter');
+    type(family(target), '');
+    expect(leave()).toBe(false);
+    type(family(target), 'Inter');
+    await deliver('form[action="?/saveFont"]', saved('fontSaved'));
+    expect(leave()).toBe(false);
+    type(family(target), 'Inter Tight');
+    expect(leave()).toBe(true);
+  });
+
+  it('stay when another form is saved', async () => {
+    const { target } = render(editorData());
+    await settle();
+    type(family(target), 'Inter');
+    await deliver('form[action="?/saveColors"]', saved('colorsSaved'));
+    expect(leave()).toBe(true);
+  });
+
+  it('are none in a slot whose image removal has landed', async () => {
+    const poster = { url: 'http://x/a.png', urlDark: 'http://x/b.png', alt: { en: 'A poster' } };
+    const data = editorData();
+    const { target, setData } = render({ ...data, images: { ...data.images, poster } });
+    await settle();
+    const slot = byTestId(target, 'branding-image-slot-poster')!;
+    mocks.invalidateAll.mockImplementation(async () => {
+      setData(editorData());
+      return undefined;
+    });
+    await deliver(slot.querySelector<HTMLFormElement>('form[action="?/removeImage"]')!, saved('imageRemoved'));
+    expect(leave()).toBe(false);
+  });
+
+  it('are none while a save is in progress', async () => {
+    const { target } = render(editorData());
+    await settle();
+    type(family(target), 'Inter');
+    const { form, submit } = enhancedOf('form[action="?/saveFont"]');
+    await submit({ action: new URL('http://localhost/?/saveFont'), formData: new FormData(form), formElement: form });
+    flushSync();
+    expect(leave()).toBe(false);
+  });
+
+  it('are found in a partner logo form opened later, which holds none until it is edited', async () => {
+    const { target } = render(withPartners(PARTNERS));
+    await settle();
+    byTestId(partnerItem(target, 'b'), 'branding-partner-logo-edit')!.click();
+    await settle();
+    expect(leave()).toBe(false);
+    type(byTestId(target, 'branding-partner-logo-href')!.querySelector('input')!, 'https://b.example');
+    expect(leave()).toBe(true);
+  });
+});
+
+describe('the analytics event', () => {
+  it.each([
+    ['form[action="?/saveColors"]', 'colorsSaved', { group: 'colors', action: 'save' }],
+    ['[data-testid="branding-image-form-introHero"]', 'pageHeroSaved', { group: 'pages', action: 'save' }],
+    ['form[action="?/movePartnerLogo"]', 'partnerLogoMoved', { group: 'partnerLogos', action: 'move' }],
+    ['form[action="?/removePartnerLogo"]', 'partnerLogoRemoved', { group: 'partnerLogos', action: 'remove' }],
+    ['form[action="?/reset"]', 'resetPartnerLogos', { group: 'partnerLogos', action: 'reset' }]
+  ])('of %s that lands with %s carries its group and action', async (selector, notice, attributes) => {
+    render(withPartners(PARTNERS));
+    await deliver(selector, saved(notice));
+    expect(context.track.mock.calls).toEqual([['adminBranding_saved', attributes]]);
+  });
+
+  it('is not sent for a refused save', async () => {
+    render(editorData());
+    await deliver('form[action="?/saveFont"]', invalid('font.family'));
+    expect(context.track).not.toHaveBeenCalled();
   });
 });

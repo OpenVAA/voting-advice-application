@@ -317,3 +317,29 @@ describe('PartnerLogoForm — a stored partner logo', () => {
     await expectNoAxeViolations(target);
   });
 });
+
+describe('PartnerLogoForm — the issues of a refused save', () => {
+  it('open the disclosure of a locale image at fault and focus it', () => {
+    render({
+      entry: ENTRY,
+      position: 2,
+      issues: [{ path: 'partnerLogos.1.byLocale.sv.path', message: 'Expected a light image' }]
+    });
+    const field = target.querySelector('[data-testid="branding-partner-logo-file-locale-sv-light"]')!;
+    expect(textOf(field)).toContain('adminApp.branding.errors.imageMissing');
+    expect(target.querySelector('details')?.open).toBe(true);
+    expect(document.activeElement).toBe(field.querySelector('[data-testid="input-image-upload"]'));
+  });
+
+  it('at another entry are listed above Save and mark no field', () => {
+    render({
+      entry: ENTRY,
+      position: 2,
+      issues: [{ path: 'partnerLogos.0.href', message: 'Expected an http or https URL' }]
+    });
+    expect(textOf(target)).not.toContain('adminApp.branding.errors.');
+    expect(textOf(target.querySelector('[data-testid="branding-other-issues"]'))).toBe(
+      'partnerLogos.0.href: Expected an http or https URL'
+    );
+  });
+});

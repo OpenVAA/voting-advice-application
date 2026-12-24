@@ -12,7 +12,8 @@ import type { CustomizationValidationIssue, StoredCustomization } from '@openvaa
 import type {
   BrandingActionFailure,
   BrandingActionSuccess,
-  BrandingNotice
+  BrandingNotice,
+  RefusedFile
 } from '#lib/admin/branding/brandingAction.type.ts';
 import type { BrandingGroup } from '#lib/admin/branding/brandingGroups.ts';
 import type { createAdminWriter } from '#lib/api/adminWriter.ts';
@@ -141,7 +142,7 @@ export async function commit({
 
 /**
  * Validate a whole row as a save of `group` would write it.
- * @returns The validated row, or `invalidStored` naming the issues outside the group, `file` with `stylesheetUrl` for a refused stylesheet URL, or `invalid` naming the rest.
+ * @returns The validated row, or `invalidStored` for issues outside the group, `fontSource` for a refused stylesheet URL or for font files that lack a weight, or `invalid` naming the rest.
  */
 function checkCustomization(
   next: Readonly<Record<string, unknown>>,
@@ -149,10 +150,11 @@ function checkCustomization(
 ): { ok: true; customization: StoredCustomization } | Extract<BrandingActionResult, { ok: false }> {
   const issues = issuesOf(next);
   if (issues.length === 0) return { ok: true, customization: validateStoredCustomization(next) };
-  const outside = issuesOutsideGroup(issues, group);
-  if (outside.length > 0) return refused(400, { type: 'invalidStored', issues: outside });
+  if (issuesOutsideGroup(issues, group).length > 0) return refused(400, { type: 'invalidStored' });
   if (issues.some(({ path }) => path === 'font.stylesheetUrl'))
-    return refused(400, { type: 'file', reason: 'stylesheetUrl' });
+    return refused(400, { type: 'fontSource', reason: 'stylesheetUrl' });
+  if (issues.some(({ path }) => path === 'font.faces'))
+    return refused(400, { type: 'fontSource', reason: 'fontWeights' });
   return refused(400, { type: 'invalid', issues });
 }
 
@@ -192,7 +194,7 @@ async function removeObjects(writer: CustomizationWriter, paths: ReadonlyArray<s
  * @param options.projectId - The project the files are stored under.
  * @param options.slot - The slot whose rule every file is checked by.
  * @param options.names - The names of the file inputs.
- * @param options.refusal - What a refusal names beside the file: the slot, or the partner logo entry.
+ * @param options.targetOf - The file as a refusal names it, by its input's name.
  * @returns The files to upload by input name, each with a fresh path, or `file` (400) naming the first refused one.
  */
 export async function checkedImages<TName extends string>({
@@ -200,13 +202,13 @@ export async function checkedImages<TName extends string>({
   projectId,
   slot,
   names,
-  refusal
+  targetOf
 }: {
   form: FormData;
   projectId: string;
   slot: Parameters<typeof checkImageUpload>[0];
   names: ReadonlyArray<TName>;
-  refusal: { slot?: string; entry?: string };
+  targetOf: (name: TName) => RefusedFile;
 }): Promise<
   { ok: true; objects: Partial<Record<TName, PendingObject>> } | Extract<BrandingActionResult, { ok: false }>
 > {
@@ -216,7 +218,7 @@ export async function checkedImages<TName extends string>({
     if (!file) continue;
     const checked = checkImageUpload(slot, file);
     if (checked.type === 'refused')
-      return refused(400, { type: 'file', reason: checked.reason, file: name, ...refusal });
+      return refused(400, { type: 'file', reason: checked.reason, target: targetOf(name) });
     objects[name] = {
       path: brandingObjectPath(projectId, checked.ext),
       bytes: checked.bytes,

@@ -105,6 +105,19 @@ const REJECTED_TWINS: Record<EventName, Array<{ why: string; input: unknown; pat
       path: 'attributes.params'
     }
   ],
+  adminBranding_saved: [
+    { why: 'no group', input: withoutAttribute('adminBranding_saved', 'group'), path: 'attributes.group' },
+    {
+      why: 'an action outside save, move, remove and reset',
+      input: withAttributes('adminBranding_saved', { action: 'publish' }),
+      path: 'attributes.action'
+    },
+    {
+      why: 'a font name',
+      input: withAttributes('adminBranding_saved', { font: 'Inter' }),
+      path: 'attributes.font'
+    }
+  ],
   adminQuestions_exported: [
     { why: 'no format', input: withoutAttribute('adminQuestions_exported', 'format'), path: 'attributes.format' },
     {

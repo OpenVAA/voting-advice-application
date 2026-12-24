@@ -31,26 +31,6 @@ export type ThemeFormResult =
   { type: 'ok'; input: ThemeInput } | { type: 'invalid'; fields: Record<string, ThemeFieldError> };
 
 /**
- * The name of a brand colour or tint field, e.g. `light.base-100`.
- * @param scheme - The colour scheme.
- * @param key - The brand colour key or `tint`.
- * @returns The field name.
- */
-export function themeFieldName(scheme: ThemeScheme, key: ThemeInputKey | 'tint'): string {
-  return `${scheme}.${key}`;
-}
-
-/**
- * The name of an override field, e.g. `dark.overrides.primary-content`.
- * @param scheme - The colour scheme.
- * @param key - The derived colour key.
- * @returns The field name.
- */
-export function overrideFieldName(scheme: ThemeScheme, key: DerivedKey): string {
-  return `${scheme}.overrides.${key}`;
-}
-
-/**
  * Build the theme input a colour form describes. The six brand colours of each included scheme are required; the tint and the overrides are optional, and an empty field leaves them out. The dark scheme is included only when `darkMode` is `custom`, so a derived dark scheme posts no `dark` member. Colours are lowercased.
  *
  * Only the fields this form defines are read, so an unknown field, such as an override of a key that is not derived, is ignored.
@@ -93,6 +73,26 @@ export function themeInputFromFields(fields: Readonly<Record<string, string>>): 
   const dark = fields.darkMode === 'custom' ? readScheme('dark') : undefined;
   if (Object.keys(errors).length > 0) return { type: 'invalid', fields: errors };
   return { type: 'ok', input: dark ? { light, dark } : { light } };
+}
+
+/**
+ * The name of a brand colour or tint field, e.g. `light.base-100`.
+ * @param scheme - The colour scheme.
+ * @param key - The brand colour key or `tint`.
+ * @returns The field name.
+ */
+export function themeFieldName(scheme: ThemeScheme, key: ThemeInputKey | 'tint'): string {
+  return `${scheme}.${key}`;
+}
+
+/**
+ * The name of an override field, e.g. `dark.overrides.primary-content`.
+ * @param scheme - The colour scheme.
+ * @param key - The derived colour key.
+ * @returns The field name.
+ */
+export function overrideFieldName(scheme: ThemeScheme, key: DerivedKey): string {
+  return `${scheme}.overrides.${key}`;
 }
 
 /**

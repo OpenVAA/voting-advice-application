@@ -15,6 +15,7 @@ The font group of the branding editor: the font's name, its style, and where it 
 - `version`: the settings row's version, posted as `expectedVersion`.
 - `blockedReasonId`: the id of the box saying why this group cannot be saved.
 - `status`: the outcome of the latest save, shown above Save, as `FormActions` takes it. The caller announces it.
+- `issues`: the validation issues of the latest refused save, each shown at its field, and by path and message above Save where it concerns none. The first field in error takes focus. Default: `[]`
 - `submit`: the enhance callback of the form.
 - Any valid attributes of a `<form>` element.
 
@@ -29,19 +30,22 @@ The font group of the branding editor: the font's name, its style, and where it 
   import { untrack } from 'svelte';
   import { FormActions } from '#lib/admin/components/formActions/index.ts';
   import { FormField } from '#lib/admin/components/formField/index.ts';
+  import { StatusBanner } from '#lib/admin/components/statusBanner/index.ts';
   import { RadioGroup } from '#lib/components/input/index.ts';
   import { getAppContext } from '#lib/contexts/app/index.ts';
   import { concatClass } from '#lib/utils/components.ts';
   import { enhance } from '$app/forms';
   import { FONT_MAX_SIZE, formatSize } from './imageSlotInfo';
-  import type { TranslationKey } from '#types/generated/translationKey.ts';
+  import IssueList from './IssueList.svelte';
+  import { FONT_SLOTS } from '../brandingGroups';
+  import type { FontSlot } from '../brandingGroups';
   import type { FontFormProps } from './FontForm.type';
 
   type FontSource = 'upload' | 'stylesheet';
   type FontStyle = 'sans' | 'serif';
-  type FontFile = 'regular' | 'bold' | 'italic' | 'boldItalic';
+  type FieldName = 'family' | 'stylesheetUrl' | FontSlot;
 
-  let { font, pending, version, blockedReasonId, submit, status, ...restProps }: FontFormProps = $props();
+  let { font, pending, version, blockedReasonId, submit, status, issues = [], ...restProps }: FontFormProps = $props();
 
   // `t` is a stable reference; `locale` is a reactive accessor and is read as `ctx.locale`.
   const ctx = getAppContext();
@@ -50,13 +54,6 @@ The font group of the branding editor: the font's name, its style, and where it 
   const uid = $props.id();
   const filesInfoId = `${uid}-files-info`;
   const styleInfoId = `${uid}-style-info`;
-
-  const FILES: ReadonlyArray<{ name: FontFile; label: TranslationKey }> = [
-    { name: 'regular', label: 'adminApp.branding.font.files.regular' },
-    { name: 'bold', label: 'adminApp.branding.font.files.bold' },
-    { name: 'italic', label: 'adminApp.branding.font.files.italic' },
-    { name: 'boldItalic', label: 'adminApp.branding.font.files.boldItalic' }
-  ];
 
   // The form owns its fields from here on: a later `font` leaves what they hold alone.
   const stored = untrack(() => font);
@@ -68,6 +65,32 @@ The font group of the branding editor: the font's name, its style, and where it 
   /** With an uploaded font stored, a save without files keeps its faces. */
   const regularRequired = $derived(font?.source !== 'upload');
 
+  /** The files that were chosen when the issues came, in the order the issues number the font's faces. */
+  const refusedFiles = $derived(issues.length > 0 ? FONT_SLOTS.filter(hasFile) : []);
+  /** The fields the issues concern. */
+  const fieldsInError = $derived(issues.map(({ path }) => fieldOf(path)));
+  const otherIssues = $derived(issues.filter((_, index) => !fieldsInError[index]));
+
+  function hasFile(name: FontSlot): boolean {
+    const control = document.getElementById(`${uid}-${name}`);
+    return control instanceof HTMLInputElement && !!control.files?.length;
+  }
+
+  function fieldOf(path: string): FieldName | undefined {
+    if (path === 'font.family') return 'family';
+    if (path === 'font.stylesheetUrl') return 'stylesheetUrl';
+    const face = /^font\.faces\.(\d+)$/.exec(path);
+    return face ? refusedFiles[Number(face[1])] : undefined;
+  }
+
+  $effect(() => {
+    if (issues.length === 0) return;
+    untrack(() => {
+      const first = (['family', ...FONT_SLOTS, 'stylesheetUrl'] as const).find((name) => fieldsInError.includes(name));
+      if (first) document.getElementById(`${uid}-${first}`)?.focus();
+    });
+  });
+
   function handleBlockedSave(): void {
     if (blockedReasonId) document.getElementById(blockedReasonId)?.focus();
   }
@@ -76,12 +99,13 @@ The font group of the branding editor: the font's name, its style, and where it 
 {#snippet sourceFields(source: FontSource)}
   {#if source === 'upload'}
     <div class="mt-lg gap-lg flex flex-col">
-      {#each FILES as { name, label } (name)}
+      {#each FONT_SLOTS as name (name)}
         <FormField
           type="file"
           id="{uid}-{name}"
-          label={t(label)}
+          label={t(`adminApp.branding.font.files.${name}`)}
           hint={name === 'bold' ? t('adminApp.branding.font.files.boldInfo') : undefined}
+          error={fieldsInError.includes(name) ? t('adminApp.branding.errors.fontFace') : undefined}
           {name}
           accept=".woff2,font/woff2"
           required={name === 'regular' && regularRequired}
@@ -96,9 +120,10 @@ The font group of the branding editor: the font's name, its style, and where it 
     <div class="mt-lg gap-lg flex flex-col">
       <FormField
         type="url"
-        id="{uid}-stylesheet"
+        id="{uid}-stylesheetUrl"
         label={t('adminApp.branding.font.stylesheet.url')}
         hint={t('adminApp.branding.font.stylesheet.info')}
+        error={fieldsInError.includes('stylesheetUrl') ? t('adminApp.branding.errors.stylesheetUrl') : undefined}
         name="stylesheetUrl"
         required
         pattern="https://.*"
@@ -124,6 +149,7 @@ The font group of the branding editor: the font's name, its style, and where it 
     id="{uid}-family"
     label={t('adminApp.branding.font.family')}
     hint={t('adminApp.branding.font.familyInfo')}
+    error={fieldsInError.includes('family') ? t('adminApp.branding.errors.fontFamily') : undefined}
     name="family"
     required
     maxlength={100}
@@ -162,5 +188,13 @@ The font group of the branding editor: the font's name, its style, and where it 
     {status}
     statusLive={false}
     submitTestId="branding-font-save"
-    statusTestId="branding-font-save-status" />
+    statusTestId="branding-font-save-status">
+    {#snippet messages()}
+      {#if otherIssues.length > 0}
+        <StatusBanner mode="static" tone="error" data-testid="branding-other-issues">
+          <IssueList issues={otherIssues} />
+        </StatusBanner>
+      {/if}
+    {/snippet}
+  </FormActions>
 </form>

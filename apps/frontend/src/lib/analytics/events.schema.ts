@@ -136,6 +136,15 @@ export const EventSchema = z.discriminatedUnion('name', [
       duration: z.number().int().min(0)
     })
   }),
+  /** An administrator's save, move, removal or reset on the branding page landed: in which group. */
+  z.strictObject({
+    name: z.literal('adminBranding_saved'),
+    ...COMMON,
+    attributes: z.strictObject({
+      group: z.enum(['colors', 'font', 'images', 'pages', 'partnerLogos']),
+      action: z.enum(['save', 'move', 'remove', 'reset'])
+    })
+  }),
   /** An administrator downloaded the project's questions, in one of the export formats. */
   z.strictObject({
     name: z.literal('adminQuestions_exported'),
@@ -363,7 +372,7 @@ export const EVENT_NAMES: ReadonlyArray<EventName> = Object.freeze(
 /**
  * The events that reveal a visitor's answer or political leaning.
  *
- * An event in this set is sensitive: it says how the visitor answered, which answer they removed or skipped, how much a question matters to them, which entity they looked at in the results or opened from the results preview and how well it matched them, or that they narrowed the results by filters. A deployment that collects without consent never links such an event to the visit; the pageview is never in this set. The events of signing up, signing in and logging out (`registration_modeChosen`, `emailSent_resend`, `logout_warned`) say how an account was reached or left and nothing of an opinion, so they are not in it. Nor are the contestant's own edits (`contestantAnswer_saved`, `nameChange_requested`, `notice_dismissed`), which say where an answer was stored or that a request or dismissal happened, and carry no answer, name or reason. Nor are the administrator's question export and import (`adminQuestions_exported`, `adminQuestions_imported`), which carry a file format or two counts and no question text, answer or user id. Nor is `share`, which says how the front page's link was shared, never a result page's, and carries no address, app or recipient.
+ * An event in this set is sensitive: it says how the visitor answered, which answer they removed or skipped, how much a question matters to them, which entity they looked at in the results or opened from the results preview and how well it matched them, or that they narrowed the results by filters. A deployment that collects without consent never links such an event to the visit; the pageview is never in this set. The events of signing up, signing in and logging out (`registration_modeChosen`, `emailSent_resend`, `logout_warned`) say how an account was reached or left and nothing of an opinion, so they are not in it. Nor are the contestant's own edits (`contestantAnswer_saved`, `nameChange_requested`, `notice_dismissed`), which say where an answer was stored or that a request or dismissal happened, and carry no answer, name or reason. Nor are the administrator's question export and import (`adminQuestions_exported`, `adminQuestions_imported`), which carry a file format or two counts and no question text, answer or user id. Nor is the administrator's branding change (`adminBranding_saved`), which carries a group and an action and no colour, font, file, address or text. Nor is `share`, which says how the front page's link was shared, never a result page's, and carries no address, app or recipient.
  */
 export const SENSITIVE_EVENTS: ReadonlySet<EventName> = new Set<EventName>([
   'answer',

@@ -2,8 +2,8 @@
  * What the branding page loads for its groups, and the results its form actions answer, read by the page to show a notice, a refusal or the fields at fault.
  */
 
-import type { ContrastFailure, CustomizationValidationIssue } from '@openvaa/app-shared';
-import type { ThemeFieldError } from './themeForm';
+import type { CustomizationValidationIssue } from '@openvaa/app-shared';
+import type { FontSlot, ImageSlot, PageHeroSlot } from './brandingGroups';
 
 /**
  * The stored font, summarised for the page's current-state line and the font form.
@@ -41,7 +41,7 @@ export type BrandingPartnerLogoSummary = {
 };
 
 /**
- * The notice a saved action shows in the page's status line.
+ * What a saved action reports, which the page announces and shows at the form or group it concerns.
  */
 export type BrandingNotice =
   | 'colorsSaved'
@@ -65,9 +65,12 @@ export type BrandingNotice =
 export type BrandingActionSuccess = { type: 'saved'; notice: BrandingNotice; version: string };
 
 /**
- * Why an uploaded file or a font source is refused: a type or a size the slot does not accept, an SVG that is unsafe once sanitised, a font file that is not a readable WOFF2, a set of font files without a regular face (or no files with no stored upload font), or a stylesheet URL that is not a safe `https:` URL.
+ * The file a refusal names, by the form it was posted in: a file of the font form, the light or dark image of an image or page hero slot, or a partner logo's file by its input's name, e.g. `dark` or `locale.fi.light`.
  */
-export type BrandingFileRefusal = 'fileType' | 'fileSize' | 'svgUnsafe' | 'fontFile' | 'fontWeights' | 'stylesheetUrl';
+export type RefusedFile =
+  | { kind: 'font'; file: FontSlot }
+  | { kind: 'image'; slot: ImageSlot | PageHeroSlot; file: 'light' | 'dark' }
+  | { kind: 'partnerLogo'; file: string };
 
 /**
  * A refused action.
@@ -75,16 +78,18 @@ export type BrandingFileRefusal = 'fileType' | 'fileSize' | 'svgUnsafe' | 'fontF
  * - `forbidden`: no session, or the caller may not edit the project's settings (401 or 403)
  * - `changed`: the row changed since the form was loaded (409)
  * - `error`: the read, an upload or the write failed (500)
- * - `invalid`: the form, or the customization it makes, does not validate; `fields` names colour fields, `issues` the customization's paths (400)
- * - `contrast`: the palette fails contrast; `failures` are the failing pairs, as the page's contrast check lists them (400)
- * - `invalidStored`: the stored row holds an invalid member outside the group being saved, so the save would write it back; `issues` names each (400)
- * - `file`: a file or the font source is refused; `file` names the font slot or the image variant, `slot` the image slot, `entry` the partner logo's id (400)
+ * - `invalid`: the form, or the customization it makes, does not validate; `issues` names the customization's paths at fault (400)
+ * - `contrast`: the palette fails contrast (400)
+ * - `invalidStored`: the stored row holds an invalid member outside the group being saved, so the save would write it back (400)
+ * - `fontSource`: the font files lack a regular or a bold weight, or none was posted with no stored upload font, or the stylesheet URL is not a safe `https:` URL (400)
+ * - `file`: the `target` file has a type or a size its input does not accept, is an SVG that is unsafe once sanitised, or is not a readable WOFF2 (400)
  */
 export type BrandingActionFailure =
   | { type: 'forbidden' }
   | { type: 'changed' }
   | { type: 'error' }
-  | { type: 'invalid'; fields?: Record<string, ThemeFieldError>; issues?: Array<CustomizationValidationIssue> }
-  | { type: 'contrast'; failures: Array<ContrastFailure> }
-  | { type: 'invalidStored'; issues: Array<CustomizationValidationIssue> }
-  | { type: 'file'; reason: BrandingFileRefusal; file?: string; slot?: string; entry?: string };
+  | { type: 'invalid'; issues?: Array<CustomizationValidationIssue> }
+  | { type: 'contrast' }
+  | { type: 'invalidStored' }
+  | { type: 'fontSource'; reason: 'fontWeights' | 'stylesheetUrl' }
+  | { type: 'file'; reason: 'fileType' | 'fileSize' | 'svgUnsafe' | 'fontFile'; target: RefusedFile };

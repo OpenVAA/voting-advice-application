@@ -9,12 +9,15 @@ The project's colours, font, images, content page heroes and partner logos, in f
 - Every form is enhanced: its result is announced in the page's one polite live region and shown where the user is. The result of a save stands above its Save, in the kit's sticky save row (`FormActions`), as does that of an image slot's Remove; that of a Reset, and of a partner logo's save or removal that landed, in the group's head; and that of a partner logo's move, or refused removal, under its buttons.
 - A write that landed reloads the page's data while focus stays where it was. When nothing holds the focus after a write or a refusal, such as when a Remove removed its image, focus moves to the Save of the same form or slot, or to the group's heading where there is none, such as after a Reset that hid its button.
 - A content page hero slot whose stored hero is an emoji, a video or none (set by import) says so in a note; saving an image replaces it.
+- The validation issues of a refused save are shown at the fields they concern, the first of which takes focus; one that concerns no field of the form is listed above its Save.
+- **Leaving:** while a save form differs from what it held when it was drawn or last saved, a navigation away is held by a dialog. Cancel keeps everything and focuses the Save of the first changed form; Leave without saving goes on. Closing or reloading the tab uses the browser's own prompt, and Log out asks about the unsaved changes first.
+- Each save, move, removal and reset that lands sends `adminBranding_saved` with its group and action, and nothing of what was saved.
 - A partner logo is saved, moved and removed one entry at a time. After a move, focus stays on the moved entry's same move button, or on its other one when the entry reached an end of the list; a refused partner file is named by its chosen name or its input's label, with the partner logo's types and size limits.
 - A refusal over a newer row reloads the data first, so every form then shows the current row and carries its version, and only then shows the changed alert and moves focus to it.
 -->
 
 <script lang="ts">
-  import { PARTNER_LOGOS_MAX, staticSettings } from '@openvaa/app-shared';
+  import { PARTNER_LOGOS_MAX } from '@openvaa/app-shared';
   import { tick } from 'svelte';
   import {
     IMAGE_SLOTS,
@@ -25,25 +28,22 @@ The project's colours, font, images, content page heroes and partner logos, in f
   } from '#lib/admin/branding/brandingGroups.ts';
   import {
     ColorForm,
-    FONT_MAX_SIZE,
     FontForm,
-    formatSize,
-    imageMaxSizeText,
     ImageSlotForm,
-    imageTypesText,
+    IssueList,
     PartnerLogoList,
-    partnerLogoMaxSizeText,
-    partnerLogoTypesText,
     SLOT_LABELS
   } from '#lib/admin/branding/components/index.ts';
+  import { PARTNER_ACTIONS, refusalText } from '#lib/admin/branding/refusalText.ts';
   import { ConfirmDialog } from '#lib/admin/components/dialog/index.ts';
   import { AdminPage } from '#lib/admin/components/page/index.ts';
   import { StatusBanner } from '#lib/admin/components/statusBanner/index.ts';
   import { Button } from '#lib/components/button/index.ts';
+  import { holdUnsavedNavigation } from '#lib/components/preventNavigation/index.ts';
   import { getAdminContext } from '#lib/contexts/admin/index.ts';
-  import { assertTranslationKey } from '#lib/i18n/utils/index.ts';
   import { applyAction, enhance } from '$app/forms';
   import { invalidateAll } from '$app/navigation';
+  import type { CustomizationValidationIssue } from '@openvaa/app-shared';
   import type {
     BrandingActionFailure,
     BrandingNotice,
@@ -51,7 +51,7 @@ The project's colours, font, images, content page heroes and partner logos, in f
   } from '#lib/admin/branding/brandingAction.type.ts';
   import type { BrandingGroup } from '#lib/admin/branding/brandingGroups.ts';
   import type { FormStatus } from '#lib/admin/components/formActions/index.ts';
-  import type { TranslationKey } from '#types/index.ts';
+  import type { HeldLeave } from '#lib/components/preventNavigation/index.ts';
   import type { SubmitFunction } from '$app/forms';
   import type { PageData } from './$types';
 
@@ -67,88 +67,14 @@ The project's colours, font, images, content page heroes and partner logos, in f
 
   const GROUPS = ['colors', 'font', 'images', 'pages', 'partnerLogos'] as const satisfies ReadonlyArray<BrandingGroup>;
 
-  /** A group the page shows a section for. */
-  type ShownGroup = (typeof GROUPS)[number];
-
-  const GROUP_KEYS: Record<
-    ShownGroup,
-    { title: TranslationKey; reset: TranslationKey; resetConfirm: TranslationKey; resetConfirmLabel: TranslationKey }
-  > = {
-    colors: {
-      title: 'adminApp.branding.colors.title',
-      reset: 'adminApp.branding.colors.reset',
-      resetConfirm: 'adminApp.branding.colors.resetConfirm',
-      resetConfirmLabel: 'adminApp.branding.colors.resetConfirmLabel'
-    },
-    font: {
-      title: 'adminApp.branding.font.title',
-      reset: 'adminApp.branding.font.reset',
-      resetConfirm: 'adminApp.branding.font.resetConfirm',
-      resetConfirmLabel: 'adminApp.branding.font.resetConfirmLabel'
-    },
-    images: {
-      title: 'adminApp.branding.images.title',
-      reset: 'adminApp.branding.images.reset',
-      resetConfirm: 'adminApp.branding.images.resetConfirm',
-      resetConfirmLabel: 'adminApp.branding.images.resetConfirmLabel'
-    },
-    pages: {
-      title: 'adminApp.branding.pages.title',
-      reset: 'adminApp.branding.pages.reset',
-      resetConfirm: 'adminApp.branding.pages.resetConfirm',
-      resetConfirmLabel: 'adminApp.branding.pages.resetConfirmLabel'
-    },
-    partnerLogos: {
-      title: 'adminApp.branding.partnerLogos.title',
-      reset: 'adminApp.branding.partnerLogos.reset',
-      resetConfirm: 'adminApp.branding.partnerLogos.resetConfirm',
-      resetConfirmLabel: 'adminApp.branding.partnerLogos.resetConfirmLabel'
-    }
-  };
-
-  const NOTICE_KEYS: Record<BrandingNotice, TranslationKey> = {
-    colorsSaved: 'adminApp.branding.notices.colorsSaved',
-    fontSaved: 'adminApp.branding.notices.fontSaved',
-    imageSaved: 'adminApp.branding.notices.imageSaved',
-    imageRemoved: 'adminApp.branding.notices.imageRemoved',
-    resetColors: 'adminApp.branding.notices.resetColors',
-    resetFont: 'adminApp.branding.notices.resetFont',
-    resetImages: 'adminApp.branding.notices.resetImages',
-    partnerLogoSaved: 'adminApp.branding.notices.partnerLogoSaved',
-    partnerLogoMoved: 'adminApp.branding.notices.partnerLogoMoved',
-    partnerLogoRemoved: 'adminApp.branding.notices.partnerLogoRemoved',
-    resetPartnerLogos: 'adminApp.branding.notices.resetPartnerLogos',
-    pageHeroSaved: 'adminApp.branding.notices.pageHeroSaved',
-    pageHeroRemoved: 'adminApp.branding.notices.pageHeroRemoved',
-    resetPages: 'adminApp.branding.notices.resetPages'
-  };
-
-  const HERO_TYPE_KEYS: Record<'emoji' | 'video' | 'none', TranslationKey> = {
-    emoji: 'adminApp.branding.pages.heroTypes.emoji',
-    video: 'adminApp.branding.pages.heroTypes.video',
-    none: 'adminApp.branding.pages.heroTypes.none'
-  };
-
-  const FONT_FILE_LABELS: Record<string, TranslationKey> = {
-    regular: 'adminApp.branding.font.files.regular',
-    bold: 'adminApp.branding.font.files.bold',
-    italic: 'adminApp.branding.font.files.italic',
-    boldItalic: 'adminApp.branding.font.files.boldItalic'
-  };
-
-  const IMAGE_VARIANT_LABELS: Record<string, TranslationKey> = {
-    light: 'adminApp.branding.images.chooseLight',
-    dark: 'adminApp.branding.images.chooseDark'
-  };
-
-  /** The partner logo actions, each of which saves one entry of the list. */
-  const PARTNER_ACTIONS = ['savePartnerLogo', 'movePartnerLogo', 'removePartnerLogo', 'removePartnerLogoImage'];
-
   /** The editor's data, or `undefined` while the page shows the forbidden or load-failed state. */
   const editor = $derived(data.mayEdit && !data.loadFailed ? data : undefined);
 
+  /** A result, the place it is shown at and, for a refused save, the validation issues shown in the form there. */
+  type PlacedStatus = FormStatus & { place?: string; issues?: ReadonlyArray<CustomizationValidationIssue> };
+
   /** The latest result: announced by the page's one live region and shown at its `place`. Raw, so each result is told from the last by identity. */
-  let status = $state.raw<(FormStatus & { place?: string }) | null>(null);
+  let status = $state.raw<PlacedStatus | null>(null);
   /** Whether the last refusal was over a newer row; cleared by the next save that lands. */
   let changed = $state(false);
   /** The form being submitted: its action, and an image save's slot or a partner logo's id (`new` for a new one). */
@@ -227,9 +153,17 @@ The project's colours, font, images, content page heroes and partner logos, in f
     return status?.place === place ? status : undefined;
   }
 
+  /** The validation issues of the latest refusal, if it is shown at `place`. */
+  function issuesAt(place: string): ReadonlyArray<CustomizationValidationIssue> | undefined {
+    return status?.place === place ? status.issues : undefined;
+  }
+
   /** Announce a result and show it at `place`, or only announce it when none is given. */
-  function announce(message: string, { error = false, place }: { error?: boolean; place?: string } = {}): void {
-    status = { message, tone: error ? 'error' : 'success', place };
+  function announce(
+    message: string,
+    { error = false, place, issues }: { error?: boolean } & Pick<PlacedStatus, 'place' | 'issues'> = {}
+  ): void {
+    status = { message, tone: error ? 'error' : 'success', place, issues };
   }
 
   /** Whether nothing on the page holds the focus, as after its element was disabled or removed. */
@@ -244,9 +178,14 @@ The project's colours, font, images, content page heroes and partner logos, in f
     return (form.closest('fieldset') ?? form).querySelector<HTMLElement>('button[type="submit"]');
   }
 
-  /** Announce a refusal, show it at `place`, and give a lost focus to the Save of the form's place. */
-  async function refuse(message: string, place: string, form: HTMLFormElement): Promise<void> {
-    announce(message, { error: true, place });
+  /** Announce a refusal, show it and its issues at `place`, and give a lost focus to the Save of the form's place. */
+  async function refuse(
+    message: string,
+    place: string,
+    form: HTMLFormElement,
+    issues?: ReadonlyArray<CustomizationValidationIssue>
+  ): Promise<void> {
+    announce(message, { error: true, place, issues });
     await tick();
     if (focusIsLost()) saveButtonOf(form)?.focus();
   }
@@ -265,88 +204,86 @@ The project's colours, font, images, content page heroes and partner logos, in f
   /** The note of a page hero slot whose stored hero is not an image, set by import. */
   function heroNote({ heroType }: BrandingPageHeroSummary): string | undefined {
     if (!heroType || heroType === 'image') return undefined;
-    return t('adminApp.branding.pages.heroType', { type: t(HERO_TYPE_KEYS[heroType]) });
+    return t(`adminApp.branding.pages.heroNote.${heroType}`);
   }
 
-  /** The name of a refused file: the chosen file's own, else its input's label. */
-  function fileName(file: string | undefined, formData: FormData, action: string): string {
-    if (!file) return '';
-    const posted = formData.get(file);
-    if (posted instanceof File && posted.name) return posted.name;
-    if (PARTNER_ACTIONS.includes(action)) return partnerFileLabel(file);
-    const label = FONT_FILE_LABELS[file] ?? IMAGE_VARIANT_LABELS[file];
-    return label ? t(label) : file;
+  /** The issues of a refusal that a form shows at its fields. A refused stylesheet URL is one at its own field. */
+  function issuesOf(body: BrandingActionFailure | undefined): ReadonlyArray<CustomizationValidationIssue> | undefined {
+    if (body?.type === 'invalid') return body.issues;
+    if (body?.type === 'fontSource' && body.reason === 'stylesheetUrl')
+      return [{ path: 'font.stylesheetUrl', message: '' }];
+    return undefined;
   }
 
-  /** The label of a partner logo's file input: `light`, `dark`, or `locale.<code>.light` or `.dark`. */
-  function partnerFileLabel(file: string): string {
-    if (file === 'light') return t('adminApp.branding.partnerLogos.light');
-    if (file === 'dark') return t('adminApp.branding.partnerLogos.dark');
-    const match = /^locale\.([^.]+)\.(light|dark)$/.exec(file);
-    if (!match || !staticSettings.supportedLocales.some(({ code }) => code === match[1])) return file;
-    const language = t(assertTranslationKey(`lang.${match[1]}`));
-    return t(
-      match[2] === 'light' ? 'adminApp.branding.partnerLogos.localeLight' : 'adminApp.branding.partnerLogos.localeDark',
-      { language }
+  /** What each save form held when it was drawn or last saved, see {@link editsOf}. */
+  const baselines = new WeakMap<HTMLFormElement, string>();
+  /** The forms whose edits a leave would lose. */
+  const SAVE_FORMS = 'form[action^="?/save"]';
+
+  /** A save form's fields as they would be posted, serialized: a file by its name and size, without the empty fields and the version the form was loaded with. */
+  function editsOf(form: HTMLFormElement): string {
+    return JSON.stringify(
+      [...new FormData(form)]
+        .filter(
+          ([name, value]) => name !== 'expectedVersion' && (value instanceof File ? value.size > 0 : value !== '')
+        )
+        .map(([name, value]) => [name, value instanceof File ? `${value.name}:${value.size}` : value])
     );
   }
 
-  /** Whether the posted file is an SVG, whose size limit is lower. */
-  function isSvgFile(file: string | undefined, formData: FormData): boolean {
-    const posted = file ? formData.get(file) : null;
-    return posted instanceof File && (posted.type === 'image/svg+xml' || /\.svg$/i.test(posted.name));
+  /** Attached to each save form or its fieldset: record what the form holds once it has rendered. */
+  function recordWhenDrawn(node: HTMLElement): void {
+    const form = saveFormOf(node);
+    if (form) tick().then(() => baselines.set(form, editsOf(form)));
   }
 
-  /** The sentence saying why an action was refused. */
-  function refusalText(
-    body: BrandingActionFailure | undefined,
-    status: number,
-    formData: FormData,
-    action: string
-  ): string {
-    switch (body?.type) {
-      case 'forbidden':
-        return t('adminApp.branding.refusals.forbidden');
-      case 'invalid':
-        return t('adminApp.branding.refusals.invalid');
-      case 'contrast':
-        return t('adminApp.branding.refusals.contrast');
-      case 'invalidStored':
-        return t('adminApp.branding.refusals.invalidStored');
-      case 'file': {
-        const file = fileName(body.file, formData, action);
-        const slot = isImageSlot(body.slot) || isPageHeroSlot(body.slot) ? body.slot : undefined;
-        const partner = PARTNER_ACTIONS.includes(action);
-        switch (body.reason) {
-          case 'fileType':
-            return t('adminApp.branding.refusals.fileType', {
-              file,
-              types: partner ? partnerLogoTypesText(ctx.locale) : slot ? imageTypesText(slot, ctx.locale) : 'WOFF2'
-            });
-          case 'fileSize':
-            return t('adminApp.branding.refusals.fileSize', {
-              file,
-              size: partner
-                ? partnerLogoMaxSizeText(ctx.locale, isSvgFile(body.file, formData))
-                : slot
-                  ? imageMaxSizeText(slot, ctx.locale, isSvgFile(body.file, formData))
-                  : formatSize(FONT_MAX_SIZE, ctx.locale)
-            });
-          case 'svgUnsafe':
-            return t('adminApp.branding.refusals.svgUnsafe', { file });
-          case 'fontFile':
-            return t('adminApp.branding.refusals.fontFile', { file });
-          case 'fontWeights':
-            return t('adminApp.branding.refusals.fontWeights');
-          case 'stylesheetUrl':
-            return t('adminApp.branding.refusals.stylesheetUrl');
-        }
-        return t('adminApp.branding.refusals.invalid');
-      }
+  /** The save form that a node is, or that the fieldset around it or the node itself holds. */
+  function saveFormOf(node: HTMLElement): HTMLFormElement | null {
+    if (node instanceof HTMLFormElement && node.matches(SAVE_FORMS)) return node;
+    return node.closest('fieldset')?.querySelector<HTMLFormElement>(SAVE_FORMS) ?? null;
+  }
+
+  /** The first save form on the page that differs from its baseline. */
+  function firstChangedForm(): HTMLFormElement | undefined {
+    return [...document.querySelectorAll<HTMLFormElement>(SAVE_FORMS)].find((form) => {
+      const baseline = baselines.get(form);
+      return baseline !== undefined && editsOf(form) !== baseline;
+    });
+  }
+
+  function focusChangedForm(): void {
+    const form = firstChangedForm();
+    if (form) saveButtonOf(form)?.focus();
+  }
+
+  /** Where a navigation held by the leave guard was going. */
+  let pendingLeave = $state<HeldLeave | null>(null);
+  /** Whether the admin chose to leave without saving. */
+  let leaving = false;
+  let leaveDialog = $state<ConfirmDialog | undefined>();
+
+  const leaveGuard = holdUnsavedNavigation({
+    isActive: () => !submitting && !!firstChangedForm(),
+    ask: (leave) => {
+      pendingLeave = leave;
+      leaveDialog?.openModal();
+    },
+    keep: focusChangedForm,
+    discard: () => {
+      leaving = true;
     }
-    if (status === 401 || status === 403) return t('adminApp.branding.refusals.forbidden');
-    if (status === 400) return t('adminApp.branding.refusals.invalid');
-    return t('adminApp.branding.refusals.failure');
+  });
+
+  /** Once the leave dialog has closed: go on to where the navigation was going, or, after Cancel, focus the Save of the first changed form. */
+  function handleLeaveClose(): void {
+    const target = pendingLeave;
+    pendingLeave = null;
+    if (leaving && target) {
+      leaveGuard.follow(target);
+      return;
+    }
+    leaving = false;
+    focusChangedForm();
   }
 
   /** Empty a saved form's file inputs, including those tied to it by its id, and with `notify` tell each of the change. An image `Input` is not told, because it reads an empty change as an invalid file; the reloaded data gives it the stored image. */
@@ -391,9 +328,12 @@ The project's colours, font, images, content page heroes and partner logos, in f
           clearFiles(formElement, name === 'saveFont');
         await invalidateAll();
         if ((name === 'reset' || name === 'savePartnerLogo') && group) generations[group]++;
+        const actionKind = /^(?:save|move|remove|reset)/.exec(name)?.[0] as
+          'save' | 'move' | 'remove' | 'reset' | undefined;
+        if (group && actionKind) ctx.track('adminBranding_saved', { group, action: actionKind });
         const notice = result.data?.notice as BrandingNotice | undefined;
-        const noticeKey = notice && Object.hasOwn(NOTICE_KEYS, notice) ? NOTICE_KEYS[notice] : undefined;
-        if (noticeKey) {
+        if (notice) {
+          const noticeKey = `adminApp.branding.notices.${notice}` as const;
           const namesSlot =
             (notice === 'imageSaved' && isImageSlot(slot)) ||
             ((notice === 'pageHeroSaved' || notice === 'pageHeroRemoved') && isPageHeroSlot(slot));
@@ -403,6 +343,8 @@ The project's colours, font, images, content page heroes and partner logos, in f
           });
         }
         await tick();
+        const saved = formElement.isConnected ? saveFormOf(formElement) : null;
+        if (saved) baselines.set(saved, editsOf(saved));
         if (moved) focusMoved(moved.id, moved.direction);
         if (group && focusIsLost()) (saveButtonOf(formElement) ?? document.getElementById(headingId(group)))?.focus();
         return;
@@ -422,7 +364,12 @@ The project's colours, font, images, content page heroes and partner logos, in f
         }
         return;
       }
-      return refuse(refusalText(body, result.status, formData, name), place, formElement);
+      return refuse(
+        refusalText({ body, status: result.status, formData, locale: ctx.locale, t }),
+        place,
+        formElement,
+        issuesOf(body)
+      );
     };
   }
 
@@ -439,8 +386,8 @@ The project's colours, font, images, content page heroes and partner logos, in f
   }
 </script>
 
-{#snippet groupHead(group: ShownGroup, state: string, customized: boolean)}
-  <h2 id={headingId(group)} tabindex="-1">{t(GROUP_KEYS[group].title)}</h2>
+{#snippet groupHead(group: BrandingGroup, state: string, customized: boolean)}
+  <h2 id={headingId(group)} tabindex="-1">{t(`adminApp.branding.${group}.title`)}</h2>
   <div class="gap-sm flex flex-wrap items-center justify-between">
     <p class="text-secondary text-sm" data-testid="branding-{group}-state">{state}</p>
     {#if customized && editor}
@@ -453,7 +400,7 @@ The project's colours, font, images, content page heroes and partner logos, in f
         variant="secondary"
         color="warning"
         icon="trash"
-        text={t(GROUP_KEYS[group].reset)}
+        text={t(`adminApp.branding.${group}.reset`)}
         disabled={!!blockedReasonOf(group)}
         disabledReasonId={blockedReasonOf(group)}
         onclick={() => resetDialogs[group]?.openModal()}
@@ -463,8 +410,8 @@ The project's colours, font, images, content page heroes and partner logos, in f
       <ConfirmDialog
         bind:this={resetDialogs[group]}
         destructive
-        title={t(GROUP_KEYS[group].resetConfirm)}
-        confirmLabel={t(GROUP_KEYS[group].resetConfirmLabel)}
+        title={t(`adminApp.branding.${group}.resetConfirm`)}
+        confirmLabel={t(`adminApp.branding.${group}.resetConfirmLabel`)}
         onConfirm={() => resetForms[group]?.requestSubmit()} />
     {/if}
   </div>
@@ -514,11 +461,7 @@ The project's colours, font, images, content page heroes and partner logos, in f
         tabindex={-1}
         message={t('adminApp.branding.refusals.invalidStored')}
         data-testid="branding-invalid-stored">
-        <ul class="ps-lg list-disc">
-          {#each editor.invalidMembers as { path, message }, index (index)}
-            <li>{t('adminApp.branding.refusals.invalidMember', { member: path, problem: message })}</li>
-          {/each}
-        </ul>
+        <IssueList issues={editor.invalidMembers} />
       </StatusBanner>
     {/if}
 
@@ -553,7 +496,8 @@ The project's colours, font, images, content page heroes and partner logos, in f
             status={statusAt('saveColors')}
             method="POST"
             action="?/saveColors"
-            {@attach (form) => enhance(form, submit).destroy} />
+            {@attach (form) => enhance(form, submit).destroy}
+            {@attach recordWhenDrawn} />
         {/key}
       </section>
 
@@ -566,7 +510,9 @@ The project's colours, font, images, content page heroes and partner logos, in f
             version={editor.version}
             blockedReasonId={blockedReasonOf('font')}
             status={statusAt('saveFont')}
-            {submit} />
+            issues={issuesAt('saveFont')}
+            {submit}
+            {@attach recordWhenDrawn} />
         {/key}
       </section>
 
@@ -589,7 +535,9 @@ The project's colours, font, images, content page heroes and partner logos, in f
               version={editor.version}
               blockedReasonId={blockedReasonOf('images')}
               status={statusAt(imagePlace(imageSlot))}
-              {submit} />
+              issues={issuesAt(imagePlace(imageSlot))}
+              {submit}
+              {@attach recordWhenDrawn} />
           {/each}
         {/key}
       </section>
@@ -615,7 +563,9 @@ The project's colours, font, images, content page heroes and partner logos, in f
               version={editor.version}
               blockedReasonId={blockedReasonOf('pages')}
               status={statusAt(imagePlace(heroSlot))}
-              {submit} />
+              issues={issuesAt(imagePlace(heroSlot))}
+              {submit}
+              {@attach recordWhenDrawn} />
           {/each}
         {/key}
       </section>
@@ -639,6 +589,8 @@ The project's colours, font, images, content page heroes and partner logos, in f
             {submitting}
             blockedReasonId={blockedReasonOf('partnerLogos')}
             statusOf={(id) => statusAt(partnerPlace(id))}
+            issuesOf={(id) => issuesAt(partnerPlace(id))}
+            formAttachment={recordWhenDrawn}
             {submit}
             max={PARTNER_LOGOS_MAX} />
         {/key}
@@ -646,3 +598,19 @@ The project's colours, font, images, content page heroes and partner logos, in f
     </div>
   {/if}
 </AdminPage>
+
+{#if editor}
+  <!-- bind: keep — leaveDialog is a $state single ref; opened by the leave guard while a form has unsaved changes -->
+  <ConfirmDialog
+    bind:this={leaveDialog}
+    destructive
+    title={t('adminApp.branding.leave.title')}
+    confirmLabel={t('adminApp.branding.leave.confirm')}
+    onConfirm={() => {
+      leaving = true;
+    }}
+    onClose={handleLeaveClose}
+    confirmTestId="branding-leave-confirm">
+    <p>{t('adminApp.branding.leave.body')}</p>
+  </ConfirmDialog>
+{/if}

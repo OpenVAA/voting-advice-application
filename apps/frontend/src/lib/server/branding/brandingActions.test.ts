@@ -3,7 +3,7 @@
  *
  * @vitest-environment node
  */
-import { configureLogger, evaluateTheme } from '@openvaa/app-shared';
+import { configureLogger } from '@openvaa/app-shared';
 import { describe, expect, it } from 'vitest';
 import { themeFormValues } from '#lib/admin/branding/themeForm.ts';
 import {
@@ -291,37 +291,29 @@ describe('saveColors', () => {
     );
   });
 
-  it('refuses a palette that fails contrast with the failing pairs the grid shows, and saves nothing', async () => {
+  it('refuses a palette that fails contrast and saves nothing', async () => {
     const writer = fakeWriter({});
     const light = { ...LIGHT, primary: '#ffffff' };
     const result = await saveColors({ writer, projectId: PROJECT, form: formOf(colorFields(light)) });
-    const { failures } = evaluateTheme({ light });
-    expect(failures.length).toBeGreaterThan(0);
-    expect(result).toEqual({ ok: false, status: 400, data: { type: 'contrast', failures } });
+    expect(result).toEqual({ ok: false, status: 400, data: { type: 'contrast' } });
     expect(writer.saveCustomization).not.toHaveBeenCalled();
   });
 
-  it('refuses a field that is not a colour, naming the field', async () => {
+  it('refuses a field that is not a colour', async () => {
     const writer = fakeWriter({});
     const result = await saveColors({
       writer,
       projectId: PROJECT,
       form: formOf(colorFields({ ...LIGHT, accent: 'teal' }))
     });
-    expect(result).toEqual({
-      ok: false,
-      status: 400,
-      data: { type: 'invalid', fields: { 'light.accent': 'invalidColor' } }
-    });
+    expect(result).toEqual({ ok: false, status: 400, data: { type: 'invalid' } });
     expect(writer.saveCustomization).not.toHaveBeenCalled();
   });
 
-  it('refuses to save over an invalid member outside the colours, naming it, and writes nothing', async () => {
+  it('refuses to save over an invalid member outside the colours, and writes nothing', async () => {
     const writer = fakeWriter({ contestantAppFAQ: 'oops' });
     const result = await saveColors({ writer, projectId: PROJECT, form: formOf(colorFields()) });
-    expect(result).toMatchObject({ ok: false, status: 400, data: { type: 'invalidStored' } });
-    if (result.ok || result.data.type !== 'invalidStored') throw new Error('expected invalidStored');
-    expect(result.data.issues.map(({ path }) => path)).toEqual(['contestantAppFAQ']);
+    expect(result).toEqual({ ok: false, status: 400, data: { type: 'invalidStored' } });
     expect(writer.saveCustomization).not.toHaveBeenCalled();
   });
 
@@ -543,16 +535,14 @@ describe('saveFont', () => {
     expect(removedPaths(writer)).toEqual([...FONT_PATHS].sort());
   });
 
-  it('refuses a regular face alone, naming the font, and uploads nothing', async () => {
+  it('refuses a regular face alone for its missing weight, and uploads nothing', async () => {
     const writer = fakeWriter({});
     const result = await saveFont({
       writer,
       projectId: PROJECT,
       form: formOf({ ...FONT_FIELDS, regular: fileOf('brand-400.woff2') })
     });
-    expect(result).toMatchObject({ ok: false, status: 400, data: { type: 'invalid' } });
-    if (result.ok || result.data.type !== 'invalid') throw new Error('expected invalid');
-    expect(result.data.issues?.every(({ path }) => path.startsWith('font'))).toBe(true);
+    expect(result).toEqual({ ok: false, status: 400, data: { type: 'fontSource', reason: 'fontWeights' } });
     expect(writer.uploadBrandingObject).not.toHaveBeenCalled();
     expect(writer.saveCustomization).not.toHaveBeenCalled();
   });
@@ -564,7 +554,11 @@ describe('saveFont', () => {
       projectId: PROJECT,
       form: formOf({ ...FONT_FIELDS, regular: fileOf('brand-400.woff2'), bold: fileOf('poster.png') })
     });
-    expect(result).toEqual({ ok: false, status: 400, data: { type: 'file', reason: 'fontFile', file: 'bold' } });
+    expect(result).toEqual({
+      ok: false,
+      status: 400,
+      data: { type: 'file', reason: 'fontFile', target: { kind: 'font', file: 'bold' } }
+    });
     expect(writer.uploadBrandingObject).not.toHaveBeenCalled();
   });
 
@@ -580,7 +574,7 @@ describe('saveFont', () => {
   it('refuses an upload with no files and no stored upload font, and uploads nothing', async () => {
     const writer = fakeWriter({});
     const result = await saveFont({ writer, projectId: PROJECT, form: formOf(FONT_FIELDS) });
-    expect(result).toEqual({ ok: false, status: 400, data: { type: 'file', reason: 'fontWeights' } });
+    expect(result).toEqual({ ok: false, status: 400, data: { type: 'fontSource', reason: 'fontWeights' } });
     expect(writer.uploadBrandingObject).not.toHaveBeenCalled();
   });
 
@@ -591,7 +585,7 @@ describe('saveFont', () => {
       projectId: PROJECT,
       form: formOf({ ...FONT_FIELDS, fontSource: 'stylesheet', stylesheetUrl: 'http://x' })
     });
-    expect(result).toEqual({ ok: false, status: 400, data: { type: 'file', reason: 'stylesheetUrl' } });
+    expect(result).toEqual({ ok: false, status: 400, data: { type: 'fontSource', reason: 'stylesheetUrl' } });
     expect(writer.saveCustomization).not.toHaveBeenCalled();
   });
 
@@ -718,7 +712,7 @@ describe('saveImage', () => {
     expect(result).toEqual({
       ok: false,
       status: 400,
-      data: { type: 'file', reason: 'fileType', file: 'light', slot: 'shareImage' }
+      data: { type: 'file', reason: 'fileType', target: { kind: 'image', slot: 'shareImage', file: 'light' } }
     });
     expect(writer.uploadBrandingObject).not.toHaveBeenCalled();
   });
@@ -771,7 +765,7 @@ describe('saveImage', () => {
     expect(result).toEqual({
       ok: false,
       status: 400,
-      data: { type: 'file', reason: 'fileType', file: 'light', slot: 'poster' }
+      data: { type: 'file', reason: 'fileType', target: { kind: 'image', slot: 'poster', file: 'light' } }
     });
     expect(writer.uploadBrandingObject).not.toHaveBeenCalled();
   });
@@ -790,7 +784,7 @@ describe('saveImage', () => {
     expect(result).toEqual({
       ok: false,
       status: 400,
-      data: { type: 'file', reason: 'svgUnsafe', file: 'dark', slot: 'publisherLogo' }
+      data: { type: 'file', reason: 'svgUnsafe', target: { kind: 'image', slot: 'publisherLogo', file: 'dark' } }
     });
     expect(writer.uploadBrandingObject).not.toHaveBeenCalled();
   });

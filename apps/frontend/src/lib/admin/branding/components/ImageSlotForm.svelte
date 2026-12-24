@@ -19,6 +19,7 @@ One image slot of the branding editor (the logo, the favicon, one of the three a
 - `blockedReasonId`: the id of the box saying why this group cannot be saved.
 - `submit`: the enhance callback of the slot's forms.
 - `status`: the outcome of the latest save or removal, shown above Save, as `FormActions` takes it. The caller announces it.
+- `issues`: the validation issues of the latest refused save, each shown at its field, and by path and message above Save where it concerns none. The first field in error takes focus. Default: `[]`
 - `note`: a note shown before the inputs and describing the slot. Default: `undefined`
 - Any valid attributes of a `<fieldset>` element.
 
@@ -36,14 +37,17 @@ One image slot of the branding editor (the logo, the favicon, one of the three a
 
 <script lang="ts">
   import { staticSettings } from '@openvaa/app-shared';
+  import { untrack } from 'svelte';
   import { FormActions } from '#lib/admin/components/formActions/index.ts';
+  import { StatusBanner } from '#lib/admin/components/statusBanner/index.ts';
   import { Input } from '#lib/components/input/index.ts';
   import { getAppContext } from '#lib/contexts/app/index.ts';
   import { concatClass } from '#lib/utils/components.ts';
   import { enhance } from '$app/forms';
   import BrandingImageField from './BrandingImageField.svelte';
   import { imageMaxBytes, imageSizeText, imageTypes, SLOT_LABELS } from './imageSlotInfo';
-  import { isPageHeroSlot, isPosterSlot } from '../brandingGroups';
+  import IssueList from './IssueList.svelte';
+  import { isPageHeroSlot, isPosterSlot, pageOfHeroSlot } from '../brandingGroups';
   import type { TranslationKey } from '#types/generated/translationKey.ts';
   import type { ImageSlotFormProps } from './ImageSlotForm.type';
 
@@ -58,6 +62,7 @@ One image slot of the branding editor (the logo, the favicon, one of the three a
     submit,
     note,
     status,
+    issues = [],
     ...restProps
   }: ImageSlotFormProps = $props();
 
@@ -108,6 +113,26 @@ One image slot of the branding editor (the logo, the favicon, one of the three a
   // `lightChosen` is read first, so it is read at every stored address: a derived that is not read misses an address that comes and goes.
   const darkDisabled = $derived(!lightChosen && !current.url);
 
+  /** Where the slot's image is stored, as the issues name it. */
+  const storedPath = $derived(isPageHeroSlot(imageSlot) ? `pages.${pageOfHeroSlot(imageSlot)}.hero.image` : imageSlot);
+  /** The fields the issues concern. */
+  const fieldsInError = $derived(issues.map(({ path }) => fieldOf(path)));
+  const otherIssues = $derived(issues.filter((_, index) => !fieldsInError[index]));
+
+  function fieldOf(path: string): 'light' | 'alt' | undefined {
+    if (path === `${storedPath}.path`) return 'light';
+    if (isPoster && `${path}.`.startsWith(`${storedPath}.alt.`)) return 'alt';
+    return undefined;
+  }
+
+  $effect(() => {
+    if (issues.length === 0) return;
+    untrack(() => {
+      if (fieldsInError.includes('light')) document.getElementById(`${uid}-light-image-label`)?.focus();
+      else if (fieldsInError.includes('alt')) document.getElementById(`${uid}-alt-${ctx.locale}`)?.focus();
+    });
+  });
+
   function removeConfirmKey(variant: Variant): TranslationKey {
     if (variant === 'dark') return 'adminApp.branding.images.removeDarkConfirm';
     return current.urlDark
@@ -137,6 +162,7 @@ One image slot of the branding editor (the logo, the favicon, one of the three a
     <BrandingImageField
       scheme={variant}
       label={t(VARIANT_KEYS[variant].label)}
+      id="{uid}-{variant}"
       name={variant}
       form={formId}
       url={variant === 'light' ? current.url : current.urlDark}
@@ -145,6 +171,9 @@ One image slot of the branding editor (the logo, the favicon, one of the three a
       {sizeText}
       needsLight={variant === 'dark' && darkDisabled}
       {blockedReasonId}
+      error={variant === 'light' && fieldsInError.includes('light')
+        ? t('adminApp.branding.errors.imageMissing')
+        : undefined}
       describedBy={infoId}
       onChange={variant === 'light' ? (value) => (lightChosen = !!value) : undefined}
       testId="branding-image-file-{variant}"
@@ -167,6 +196,7 @@ One image slot of the branding editor (the logo, the favicon, one of the three a
       id="{uid}-alt"
       label={t('adminApp.branding.images.alt.legend')}
       info={t('adminApp.branding.images.alt.info')}
+      error={fieldsInError.includes('alt') ? t('adminApp.branding.errors.alt') : undefined}
       value={altText}
       onChange={(value) => (altText = { ...((value as LocalizedString | null) ?? {}) })}
       containerProps={{ 'data-testid': 'branding-image-alt' }} />
@@ -198,5 +228,13 @@ One image slot of the branding editor (the logo, the favicon, one of the three a
     {status}
     statusLive={false}
     submitTestId="branding-image-save-{imageSlot}"
-    statusTestId="branding-image-status-{imageSlot}" />
+    statusTestId="branding-image-status-{imageSlot}">
+    {#snippet messages()}
+      {#if otherIssues.length > 0}
+        <StatusBanner mode="static" tone="error" data-testid="branding-other-issues">
+          <IssueList issues={otherIssues} />
+        </StatusBanner>
+      {/if}
+    {/snippet}
+  </FormActions>
 </fieldset>

@@ -61,6 +61,16 @@ export function pageOfHeroSlot(slot: PageHeroSlot): ContentPage {
 }
 
 /**
+ * The file inputs of the font form: the regular and bold faces and their italics.
+ */
+export const FONT_SLOTS = ['regular', 'bold', 'italic', 'boldItalic'] as const;
+
+/**
+ * A file input of the font form, see {@link FONT_SLOTS}.
+ */
+export type FontSlot = (typeof FONT_SLOTS)[number];
+
+/**
  * Whether a value names an image slot.
  * @param value - Any value, e.g. a posted form field.
  */

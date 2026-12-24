@@ -9,6 +9,8 @@ export * from './FontForm.type';
 export { default as ImageSlotForm } from './ImageSlotForm.svelte';
 export * from './ImageSlotForm.type';
 export * from './imageSlotInfo';
+export { default as IssueList } from './IssueList.svelte';
+export * from './IssueList.type';
 export { default as PartnerLogoForm } from './PartnerLogoForm.svelte';
 export * from './PartnerLogoForm.type';
 export { default as PartnerLogoList } from './PartnerLogoList.svelte';

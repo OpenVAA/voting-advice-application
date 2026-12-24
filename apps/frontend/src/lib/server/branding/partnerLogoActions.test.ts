@@ -221,7 +221,7 @@ describe('savePartnerLogo', () => {
     expect(result).toEqual({
       ok: false,
       status: 400,
-      data: { type: 'file', reason: 'fileSize', file: 'locale.fi.light', entry: A }
+      data: { type: 'file', reason: 'fileSize', target: { kind: 'partnerLogo', file: 'locale.fi.light' } }
     });
     expect(writer.uploadBrandingObject).not.toHaveBeenCalled();
   });

@@ -1,3 +1,4 @@
+import type { CustomizationValidationIssue } from '@openvaa/app-shared';
 import type { SvelteHTMLElements } from 'svelte/elements';
 import type { FormStatus } from '#lib/admin/components/formActions/index.ts';
 import type { SubmitFunction } from '$app/forms';
@@ -24,6 +25,10 @@ export type FontFormProps = SvelteHTMLElements['form'] & {
    * The outcome of the latest save, shown above Save. The caller announces it from a live region of its own.
    */
   status?: FormStatus;
+  /**
+   * The validation issues of the latest refused save, shown at the fields they concern, and by path and message above Save where they concern none. The first field in error takes focus. @default []
+   */
+  issues?: ReadonlyArray<CustomizationValidationIssue>;
   /**
    * The enhance callback of the form.
    */

@@ -6,10 +6,10 @@
 
 import { isPlainObject } from '@openvaa/app-shared';
 import { readWoff2Metrics, WOFF2_MAX_BYTES } from '@openvaa/app-shared/fonts';
-import { IMAGE_SLOTS, isPageHeroSlot } from '#lib/admin/branding/brandingGroups.ts';
+import { FONT_SLOTS, IMAGE_SLOTS, isPageHeroSlot } from '#lib/admin/branding/brandingGroups.ts';
 import { isSvgDocument, sanitizeSvg } from './sanitizeSvg';
 import type { FontMetrics, StoredCustomization, StoredFontFace } from '@openvaa/app-shared';
-import type { ImageSlot, PageHeroSlot } from '#lib/admin/branding/brandingGroups.ts';
+import type { FontSlot, ImageSlot, PageHeroSlot } from '#lib/admin/branding/brandingGroups.ts';
 
 const KIB = 1024;
 const MIB = 1024 * KIB;
@@ -53,7 +53,7 @@ const EXTENSIONS: Readonly<Record<Exclude<BrandingFileType, 'unknown'>, Branding
 export type ImageRule = Readonly<Partial<Record<Exclude<BrandingFileType, 'woff2' | 'unknown'>, number>>>;
 
 /**
- * The image types each image slot accepts and the largest file of each, in bytes. SVG is accepted for the logo and the favicon only, and the share image takes PNG and JPEG only, the formats link previews show.
+ * The image types each image slot accepts and the largest file of each, in bytes. Among the image slots, SVG is accepted for the logo and the favicon only, and the share image takes PNG and JPEG only, the formats link previews show.
  */
 export const IMAGE_SLOT_RULES: Readonly<Record<ImageSlot, ImageRule>> = {
   publisherLogo: { png: 2 * MIB, jpeg: 2 * MIB, webp: 2 * MIB, svg: 256 * KIB },
@@ -105,21 +105,6 @@ export type ImageUploadResult =
   | { type: 'refused'; reason: UploadRefusal };
 
 /**
- * Tell a file's type from its bytes: PNG, JPEG, WebP and WOFF2 by their signatures, SVG by parsing as an XML document with an `<svg>` root.
- * @param bytes - The file's bytes.
- * @returns The type, or `unknown`.
- */
-export function detectFileType(bytes: Uint8Array): BrandingFileType {
-  if (startsWith(bytes, [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])) return 'png';
-  if (startsWith(bytes, [0xff, 0xd8, 0xff])) return 'jpeg';
-  if (startsWith(bytes, ascii('RIFF')) && startsWith(bytes.subarray(8), ascii('WEBP'))) return 'webp';
-  if (startsWith(bytes, ascii('wOF2'))) return 'woff2';
-  const text = decodeText(bytes);
-  if (text !== undefined && text.trimStart().startsWith('<') && isSvgDocument(text)) return 'svg';
-  return 'unknown';
-}
-
-/**
  * Check an image uploaded for a slot, a page hero or a partner logo: its type by its bytes, then that type's size limit. An SVG is sanitised, and the sanitised SVG is what is returned to store.
  * @param slot - The image slot, a page hero slot, or `partnerLogo` for any file of a partner logo.
  * @param file - The uploaded file.
@@ -148,14 +133,19 @@ export function checkImageUpload(
 }
 
 /**
- * The file inputs of the font form: the regular and bold faces and their italics.
+ * Tell a file's type from its bytes: PNG, JPEG, WebP and WOFF2 by their signatures, SVG by parsing as an XML document with an `<svg>` root.
+ * @param bytes - The file's bytes.
+ * @returns The type, or `unknown`.
  */
-export const FONT_SLOTS = ['regular', 'bold', 'italic', 'boldItalic'] as const;
-
-/**
- * A file input of the font form, see {@link FONT_SLOTS}.
- */
-export type FontSlot = (typeof FONT_SLOTS)[number];
+export function detectFileType(bytes: Uint8Array): BrandingFileType {
+  if (startsWith(bytes, [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])) return 'png';
+  if (startsWith(bytes, [0xff, 0xd8, 0xff])) return 'jpeg';
+  if (startsWith(bytes, ascii('RIFF')) && startsWith(bytes.subarray(8), ascii('WEBP'))) return 'webp';
+  if (startsWith(bytes, ascii('wOF2'))) return 'woff2';
+  const text = decodeText(bytes);
+  if (text !== undefined && text.trimStart().startsWith('<') && isSvgDocument(text)) return 'svg';
+  return 'unknown';
+}
 
 /**
  * One face of a font upload, described before it is stored: its slot, its weight and style as stored, and its bytes.
@@ -209,8 +199,16 @@ export function describeFontUpload(files: Readonly<Partial<Record<FontSlot, Uplo
   return { type: 'ok', faces: faces.map(({ metrics: _metrics, ...face }) => face), metrics: regular.metrics };
 }
 
-/** A lower-case UUID, the only form a project id takes in a storage path. */
-const LOWERCASE_UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+/**
+ * A fresh storage path for a branding file: `<projectId>/project/branding/<random uuid>.<ext>`. The extension is the one of the type detected from the file, never the uploaded name's, and a WOFF2 path matches `BRANDING_FONT_PATH`.
+ * @param projectId - The project's id.
+ * @param ext - The stored extension.
+ * @returns The path, relative to the `public-assets` bucket.
+ * @throws When the project id is not a lower-case UUID.
+ */
+export function brandingObjectPath(projectId: string, ext: BrandingExtension): string {
+  return `${brandingPrefix(projectId)}${crypto.randomUUID()}.${ext}`;
+}
 
 /**
  * The storage prefix of a project's branding files, relative to the `public-assets` bucket.
@@ -222,16 +220,8 @@ export function brandingPrefix(projectId: string): string {
   return `${projectId}/project/branding/`;
 }
 
-/**
- * A fresh storage path for a branding file: `<projectId>/project/branding/<random uuid>.<ext>`. The extension is the one of the type detected from the file, never the uploaded name's, and a WOFF2 path matches `BRANDING_FONT_PATH`.
- * @param projectId - The project's id.
- * @param ext - The stored extension.
- * @returns The path, relative to the `public-assets` bucket.
- * @throws When the project id is not a lower-case UUID.
- */
-export function brandingObjectPath(projectId: string, ext: BrandingExtension): string {
-  return `${brandingPrefix(projectId)}${crypto.randomUUID()}.${ext}`;
-}
+/** A lower-case UUID, the only form a project id takes in a storage path. */
+const LOWERCASE_UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 
 /**
  * Every branding file a customization references under the project's branding prefix: the light and dark paths of the image slots, of each partner logo and of each of its locale replacements, of each content page's image hero and of each of its locale replacements, and the paths of an uploaded font's faces. A path outside the prefix is not the project's branding file and is left out.

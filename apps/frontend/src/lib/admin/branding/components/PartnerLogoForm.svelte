@@ -12,11 +12,12 @@ The form of one partner logo of the branding editor, new or stored: image inputs
 ### Properties
 
 - `entry`: the stored partner logo, or none for a new one.
-- `position`: the entry's position in the list, from 1, which names it in the legend.
+- `position`: the entry's position in the list, from 1, or the one a new entry would take. It names a stored entry in the legend and tells the entry's issues from another's.
 - `version`: the settings row's version, posted as `expectedVersion`.
 - `pending`: whether a save of the entry is in progress.
 - `blockedReasonId`: the id of the box saying why the partner logos cannot be saved.
 - `status`: the outcome of the latest save or image removal, shown above Save, as `FormActions` takes it. The caller announces it.
+- `issues`: the validation issues of the latest refused save, each shown at its field, and by path and message above Save where it concerns none. The first field in error takes focus. Default: `[]`
 - `submit`: the enhance callback of the forms.
 - `onCancel`: called when Cancel is pressed.
 - Any valid attributes of a `<fieldset>` element.
@@ -30,7 +31,9 @@ The form of one partner logo of the branding editor, new or stored: image inputs
 
 <script lang="ts">
   import { staticSettings } from '@openvaa/app-shared';
+  import { untrack } from 'svelte';
   import { FormActions } from '#lib/admin/components/formActions/index.ts';
+  import { StatusBanner } from '#lib/admin/components/statusBanner/index.ts';
   import { Input } from '#lib/components/input/index.ts';
   import { getAppContext } from '#lib/contexts/app/index.ts';
   import { assertTranslationKey } from '#lib/i18n/utils/index.ts';
@@ -43,6 +46,7 @@ The form of one partner logo of the branding editor, new or stored: image inputs
     partnerLogoTypes,
     partnerLogoTypesText
   } from './imageSlotInfo';
+  import IssueList from './IssueList.svelte';
   import type { PartnerLogoFormProps } from './PartnerLogoForm.type';
 
   /** One file field of the form: its posted name, its label, its stored image, the variant its removal posts and whether it waits for a light image. */
@@ -62,6 +66,7 @@ The form of one partner logo of the branding editor, new or stored: image inputs
     blockedReasonId,
     submit,
     status,
+    issues = [],
     onCancel,
     ...restProps
   }: PartnerLogoFormProps = $props();
@@ -131,6 +136,45 @@ The form of one partner logo of the branding editor, new or stored: image inputs
     })
   );
 
+  /** The names of the fields the issues concern: a file field's own, `alt` or `href`. */
+  const fieldsInError = $derived(issues.map(({ path }) => fieldOf(path)));
+  const otherIssues = $derived(issues.filter((_, index) => !fieldsInError[index]));
+
+  function fieldOf(path: string): string | undefined {
+    const prefix = `partnerLogos.${(position ?? 0) - 1}.`;
+    if (!path.startsWith(prefix)) return undefined;
+    const member = path.slice(prefix.length);
+    if (member === 'path') return 'light';
+    if (member === 'href') return 'href';
+    if (`${member}.`.startsWith('alt.')) return 'alt';
+    const code = /^byLocale\.([^.]+)\.path$/.exec(member)?.[1];
+    return code && locales.includes(code) ? `locale.${code}.light` : undefined;
+  }
+
+  $effect(() => {
+    if (issues.length === 0) return;
+    untrack(() => {
+      const file = [...mainFields, ...localeFields.flatMap(({ fields }) => fields)].find(({ name }) =>
+        fieldsInError.includes(name)
+      );
+      const id = file
+        ? `${fileId(file.name)}-image-label`
+        : fieldsInError.includes('alt')
+          ? `${uid}-alt-${ctx.locale}`
+          : fieldsInError.includes('href')
+            ? `${uid}-href`
+            : undefined;
+      const control = id ? document.getElementById(id) : null;
+      const disclosure = control?.closest('details');
+      if (disclosure) disclosure.open = true;
+      control?.focus();
+    });
+  });
+
+  function fileId(name: string): string {
+    return `${uid}-file-${slug(name)}`;
+  }
+
   function slug(variant: string): string {
     return variant.replaceAll('.', '-');
   }
@@ -145,6 +189,7 @@ The form of one partner logo of the branding editor, new or stored: image inputs
   <BrandingImageField
     scheme={field.name.endsWith('dark') ? 'dark' : 'light'}
     label={field.label}
+    id={fileId(field.name)}
     name={field.name}
     form={formId}
     url={field.url}
@@ -154,6 +199,7 @@ The form of one partner logo of the branding editor, new or stored: image inputs
     required={field.name === 'light' && !entry}
     needsLight={!!field.needsLight && chosenOver[field.needsLight] !== null}
     {blockedReasonId}
+    error={fieldsInError.includes(field.name) ? t('adminApp.branding.errors.imageMissing') : undefined}
     onChange={(value) => (chosenOver[field.name] = value ? field.url : undefined)}
     testId="branding-partner-logo-file-{slug(field.name)}"
     removal={entry && variant
@@ -196,6 +242,7 @@ The form of one partner logo of the branding editor, new or stored: image inputs
     id="{uid}-alt"
     label={t('adminApp.branding.partnerLogos.alt')}
     info={t('adminApp.branding.partnerLogos.altInfo')}
+    error={fieldsInError.includes('alt') ? t('adminApp.branding.errors.alt') : undefined}
     value={altText}
     onChange={(value) => (altText = { ...((value as LocalizedString | null) ?? {}) })}
     containerProps={{ 'data-testid': 'branding-partner-logo-alt' }} />
@@ -208,6 +255,7 @@ The form of one partner logo of the branding editor, new or stored: image inputs
     id="{uid}-href"
     label={t('adminApp.branding.partnerLogos.href')}
     info={t('adminApp.branding.partnerLogos.hrefInfo')}
+    error={fieldsInError.includes('href') ? t('adminApp.branding.errors.href') : undefined}
     validate={false}
     commitOn="input"
     value={href}
@@ -243,5 +291,13 @@ The form of one partner logo of the branding editor, new or stored: image inputs
     statusLive={false}
     submitTestId="branding-partner-logo-save"
     cancelTestId="branding-partner-logo-cancel"
-    statusTestId="branding-partner-logo-save-status" />
+    statusTestId="branding-partner-logo-save-status">
+    {#snippet messages()}
+      {#if otherIssues.length > 0}
+        <StatusBanner mode="static" tone="error" data-testid="branding-other-issues">
+          <IssueList issues={otherIssues} />
+        </StatusBanner>
+      {/if}
+    {/snippet}
+  </FormActions>
 </fieldset>

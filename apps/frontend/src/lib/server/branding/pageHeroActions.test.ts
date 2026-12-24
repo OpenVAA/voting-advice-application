@@ -137,7 +137,7 @@ describe('savePageHero', () => {
     expect(result).toEqual({
       ok: false,
       status: 400,
-      data: { type: 'file', reason: 'fileType', file: 'dark', slot: 'resultsHero' }
+      data: { type: 'file', reason: 'fileType', target: { kind: 'image', slot: 'resultsHero', file: 'dark' } }
     });
     expect(writer.uploadBrandingObject).not.toHaveBeenCalled();
   });

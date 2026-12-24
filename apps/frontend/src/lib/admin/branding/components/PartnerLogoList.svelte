@@ -17,6 +17,8 @@ The branding editor's partner logos, in their order: each entry with its light a
 - `blockedReasonId`: the id of the box saying why the partner logos cannot be saved.
 - `submit`: the enhance callback of every form.
 - `statusOf`: the outcome of the latest save or action of a partner logo, by its id or `new`, shown in its open form or under its buttons. The caller announces it.
+- `issuesOf`: the validation issues of the latest refused save of a partner logo, by its id or `new`, shown in its open form.
+- `formAttachment`: an attachment of the open form's `<fieldset>`.
 - `max`: the most partner logos a project may have.
 - Any valid attributes of a `<div>` element.
 
@@ -41,8 +43,18 @@ The branding editor's partner logos, in their order: each entry with its light a
   /** The new entry's key among the open forms. */
   const NEW = 'new';
 
-  let { entries, version, submitting, blockedReasonId, submit, statusOf, max, ...restProps }: PartnerLogoListProps =
-    $props();
+  let {
+    entries,
+    version,
+    submitting,
+    blockedReasonId,
+    submit,
+    statusOf,
+    issuesOf,
+    formAttachment,
+    max,
+    ...restProps
+  }: PartnerLogoListProps = $props();
 
   // `t` is a stable reference; `locale` is a reactive accessor and is read as `ctx.locale`.
   const ctx = getAppContext();
@@ -131,9 +143,11 @@ The branding editor's partner logos, in their order: each entry with its light a
               {blockedReasonId}
               {submit}
               {status}
+              issues={issuesOf?.(entry.id)}
               onCancel={close}
               tabindex={-1}
-              data-partner-form={entry.id} />
+              data-partner-form={entry.id}
+              {@attach formAttachment} />
           {:else}
             <h3 class="font-bold">{t('adminApp.branding.partnerLogos.entry', { position })}</h3>
             <div class="gap-md flex flex-wrap items-center">
@@ -212,14 +226,17 @@ The branding editor's partner logos, in their order: each entry with its light a
 
   {#if editing === NEW}
     <PartnerLogoForm
+      position={entries.length + 1}
       {version}
       pending={submitting === `savePartnerLogo:${NEW}`}
       {blockedReasonId}
       {submit}
       status={statusOf?.(NEW)}
+      issues={issuesOf?.(NEW)}
       onCancel={close}
       tabindex={-1}
-      data-partner-form={NEW} />
+      data-partner-form={NEW}
+      {@attach formAttachment} />
   {:else}
     <div class="gap-sm flex flex-col items-start">
       <Button

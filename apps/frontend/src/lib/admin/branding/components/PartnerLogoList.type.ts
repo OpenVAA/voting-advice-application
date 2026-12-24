@@ -1,3 +1,5 @@
+import type { CustomizationValidationIssue } from '@openvaa/app-shared';
+import type { Attachment } from 'svelte/attachments';
 import type { HTMLAttributes } from 'svelte/elements';
 import type { FormStatus } from '#lib/admin/components/formActions/index.ts';
 import type { SubmitFunction } from '$app/forms';
@@ -28,6 +30,14 @@ export type PartnerLogoListProps = HTMLAttributes<HTMLDivElement> & {
    * The outcome of the latest save or action of one partner logo, by its id or `new`: shown above Save while its form is open, else under its buttons. The caller announces it from a live region of its own.
    */
   statusOf?: (id: string) => FormStatus | undefined;
+  /**
+   * The validation issues of the latest refused save of one partner logo, by its id or `new`, shown in its form while that is open.
+   */
+  issuesOf?: (id: string) => ReadonlyArray<CustomizationValidationIssue> | undefined;
+  /**
+   * An attachment of the `<fieldset>` of the open form, attached each time a form opens.
+   */
+  formAttachment?: Attachment<HTMLFieldSetElement>;
   /**
    * The most partner logos a project may have. Add is disabled, with the reason shown, once the list holds this many.
    */

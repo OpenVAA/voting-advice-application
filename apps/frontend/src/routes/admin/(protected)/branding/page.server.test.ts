@@ -146,7 +146,7 @@ describe('the branding actions', () => {
   );
 
   it.each([
-    [400, { type: 'contrast', failures: [] }],
+    [400, { type: 'contrast' }],
     [403, { type: 'forbidden' }],
     [409, { type: 'changed' }],
     [500, { type: 'error' }]

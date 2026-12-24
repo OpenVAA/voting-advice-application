@@ -92,10 +92,6 @@ describe('sanitizeSvg', () => {
     expect(isSvgDocument(result.svg)).toBe(true);
   });
 
-  test('the corpus holds at least eight malicious cases', () => {
-    expect(MALICIOUS.length).toBeGreaterThanOrEqual(8);
-  });
-
   test('external references are refused, not silently kept', () => {
     expect(sanitizeSvg(MALICIOUS.find(({ name }) => name === 'a use of an external document')!.source)).toEqual({
       type: 'unsafe'

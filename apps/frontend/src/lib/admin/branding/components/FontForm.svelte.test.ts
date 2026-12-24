@@ -222,3 +222,43 @@ describe('Save', () => {
     expect(form().getAttribute('aria-busy')).toBe('true');
   });
 });
+
+describe('the issues of a refused save', () => {
+  /** Give a file input a chosen file. */
+  function chooseFile(name: string): void {
+    Object.defineProperty(input(name), 'files', { value: [new File(['x'], `${name}.woff2`)] });
+  }
+
+  function renderWithIssues(): (paths: Array<string>) => void {
+    target = document.body.appendChild(document.createElement('div'));
+    const props = $state<FontFormProps>({ font: null, pending: false, version: VERSION, submit: () => undefined });
+    component = mount(FontForm, { target, props });
+    flushSync();
+    return (paths) => {
+      props.issues = paths.map((path) => ({ path, message: `Refused ${path}` }));
+      flushSync();
+    };
+  }
+
+  it('are shown at the name and at the nth chosen file, and the first field takes focus', async () => {
+    const refuse = renderWithIssues();
+    chooseFile('regular');
+    chooseFile('boldItalic');
+    refuse(['font.faces.1', 'font.family']);
+    expect(describedText(input('family')!)).toContain('adminApp.branding.errors.fontFamily');
+    expect(input('boldItalic')?.getAttribute('aria-invalid')).toBe('true');
+    expect(describedText(input('boldItalic')!)).toContain('adminApp.branding.errors.fontFace');
+    expect(input('bold')?.getAttribute('aria-invalid')).toBeNull();
+    expect(document.activeElement).toBe(input('family'));
+    expect(target.querySelector('[data-testid="branding-other-issues"]')).toBeNull();
+    await expectNoAxeViolations(target);
+  });
+
+  it('are listed above Save by path and English message where they concern no field', () => {
+    const refuse = renderWithIssues();
+    refuse(['font.metrics.ascent']);
+    const listed = target.querySelector('[data-testid="branding-other-issues"]');
+    expect(textOf(listed)).toBe('font.metrics.ascent: Refused font.metrics.ascent');
+    expect(textOf(listed?.querySelector('[lang="en"]'))).toBe('Refused font.metrics.ascent');
+  });
+});

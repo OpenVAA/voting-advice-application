@@ -12,6 +12,7 @@ One light or dark image of a branding form: an image input that previews the ima
 
 - `scheme`: the scheme the image is for, in which its box is painted.
 - `label`: the label of the image input.
+- `id`: the id of the image input. Its button, which takes focus, has it with `-image-label` appended.
 - `name`: the name the chosen file is posted under.
 - `form`: the id of the save form.
 - `url`: the address of the stored image, or `null`.
@@ -21,6 +22,7 @@ One light or dark image of a branding form: an image input that previews the ima
 - `required`: whether an image must be chosen. Default: `false`
 - `needsLight`: whether the image waits for its light one, which disables the input and says why. Default: `false`
 - `blockedReasonId`: the id of the box saying why the image cannot be removed.
+- `error`: the error shown at the input.
 - `describedBy`: the ids of further texts that describe the input.
 - `onChange`: called with the chosen image.
 - `testId`: the test id of the image input's container.
@@ -32,6 +34,7 @@ One light or dark image of a branding form: an image input that previews the ima
 <BrandingImageField
   scheme="dark"
   label={t('adminApp.branding.images.dark')}
+  id="{uid}-dark"
   name="dark"
   form={formId}
   url={current.urlDark}
@@ -53,6 +56,7 @@ One light or dark image of a branding form: an image input that previews the ima
   let {
     scheme,
     label,
+    id,
     name,
     form,
     url,
@@ -62,6 +66,7 @@ One light or dark image of a branding form: an image input that previews the ima
     required = false,
     needsLight = false,
     blockedReasonId,
+    error,
     describedBy,
     onChange,
     testId,
@@ -83,6 +88,7 @@ One light or dark image of a branding form: an image input that previews the ima
   {#key storedUrl}
     <Input
       type="image"
+      {id}
       {label}
       {value}
       {name}
@@ -93,6 +99,7 @@ One light or dark image of a branding form: an image input that previews the ima
       imageInfo={needsLight ? `${t('adminApp.branding.images.darkNeedsLight')} ${sizeText}` : sizeText}
       {required}
       disabled={needsLight}
+      {error}
       aria-describedby={describedBy}
       {onChange}
       containerProps={{ 'data-testid': testId }} />

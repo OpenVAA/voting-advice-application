@@ -10,6 +10,10 @@ export type BrandingImageFieldProps = {
    */
   label: string;
   /**
+   * The id of the image input. Its button, which takes focus, has it with `-image-label` appended.
+   */
+  id: string;
+  /**
    * The name the chosen file is posted under.
    */
   name: string;
@@ -45,6 +49,10 @@ export type BrandingImageFieldProps = {
    * The id of the visible box that says why the image cannot be removed. While given, Remove is blocked and described by that box.
    */
   blockedReasonId?: string;
+  /**
+   * The error shown at the input, cleared when another image is chosen.
+   */
+  error?: string;
   /**
    * The ids of further texts that describe the input.
    */

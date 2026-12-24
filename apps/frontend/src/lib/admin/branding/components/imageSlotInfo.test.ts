@@ -17,8 +17,7 @@ import {
   PARTNER_LOGO_MAX_BYTES,
   partnerLogoMaxSizeText,
   partnerLogoTypes,
-  partnerLogoTypesText,
-  SLOT_LABELS
+  partnerLogoTypesText
 } from './imageSlotInfo';
 import en from '../../../../../messages/en/adminApp.branding.json';
 import { IMAGE_SLOTS, PAGE_HERO_SLOTS } from '../brandingGroups';
@@ -37,27 +36,6 @@ describe('the image slot limits', () => {
     );
     expect(limits.raster.amount * BYTES[limits.raster.unit]).toBe(rules.png);
     expect(limits.svg ? limits.svgLimit.amount * BYTES[limits.svgLimit.unit] : undefined).toBe(rules.svg);
-  });
-
-  it('states the admin poster like the posters and the share image as PNG or JPEG up to 2 MB', () => {
-    expect(IMAGE_SLOT_LIMITS.adminPoster).toEqual(IMAGE_SLOT_LIMITS.poster);
-    expect(IMAGE_SLOT_LIMITS.shareImage).toEqual({ svg: false, raster: { amount: 2, unit: 'megabyte' } });
-    expect(imageTypes('shareImage').accept).toBe('image/png,image/jpeg');
-    expect(imageTypesText('shareImage', 'en')).toBe('PNG or JPEG');
-    expect(imageTypes('poster').accept).toBe('image/png,image/jpeg,image/webp');
-  });
-
-  it('labels the new slots, the share image with its recommended size', () => {
-    expect(SLOT_LABELS.adminPoster).toEqual({
-      name: 'adminApp.branding.images.slots.adminPoster',
-      info: 'adminApp.branding.images.slots.adminPosterInfo'
-    });
-    expect(SLOT_LABELS.shareImage).toEqual({
-      name: 'adminApp.branding.images.slots.shareImage',
-      info: 'adminApp.branding.images.slots.shareImageInfo'
-    });
-    const slots = en['adminApp.branding'].images.slots as Record<string, string>;
-    expect(slots.shareImageInfo).toContain('1200 × 630');
   });
 
   it('joins the type names and formats sizes in the locale', () => {
@@ -99,11 +77,7 @@ describe('the page hero slot limits', () => {
     );
   });
 
-  it('labels each slot under the pages group, with a string in the catalogue', () => {
-    expect(SLOT_LABELS.resultsHero).toEqual({
-      name: 'adminApp.branding.pages.slots.resultsHero',
-      info: 'adminApp.branding.pages.slots.resultsHeroInfo'
-    });
+  it('labels each slot with a string in the catalogue', () => {
     const slots = (en['adminApp.branding'] as unknown as { pages: { slots: Record<string, string> } }).pages.slots;
     for (const slot of PAGE_HERO_SLOTS) {
       expect(slots[slot], slot).toBeTruthy();

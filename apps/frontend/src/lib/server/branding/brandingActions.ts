@@ -3,7 +3,7 @@
  */
 
 import { evaluateTheme, StoredFontSchema, StoredImageSchema, StoredPosterSchema } from '@openvaa/app-shared';
-import { BRANDING_GROUPS, isImageSlot, isPosterSlot } from '#lib/admin/branding/brandingGroups.ts';
+import { BRANDING_GROUPS, FONT_SLOTS, isImageSlot, isPosterSlot } from '#lib/admin/branding/brandingGroups.ts';
 import { themeInputFromFields } from '#lib/admin/branding/themeForm.ts';
 import {
   altOf,
@@ -15,10 +15,10 @@ import {
   textOf,
   uploadedFileOf
 } from './brandingSave';
-import { BRANDING_CONTENT_TYPES, brandingObjectPath, describeFontUpload, FONT_SLOTS } from './brandingUpload';
+import { BRANDING_CONTENT_TYPES, brandingObjectPath, describeFontUpload } from './brandingUpload';
 import type { StoredImage, StoredPoster } from '@openvaa/app-shared';
 import type { BrandingNotice } from '#lib/admin/branding/brandingAction.type.ts';
-import type { BrandingGroup, ImageSlot } from '#lib/admin/branding/brandingGroups.ts';
+import type { BrandingGroup, FontSlot, ImageSlot } from '#lib/admin/branding/brandingGroups.ts';
 import type {
   BrandingActionInput,
   BrandingActionResult,
@@ -26,7 +26,7 @@ import type {
   ImageVariant,
   PendingObject
 } from './brandingSave';
-import type { FontSlot, UploadedFile } from './brandingUpload';
+import type { UploadedFile } from './brandingUpload';
 
 /** The notice each group's reset shows. */
 const RESET_NOTICES: Readonly<Record<BrandingGroup, BrandingNotice>> = {
@@ -40,16 +40,15 @@ const RESET_NOTICES: Readonly<Record<BrandingGroup, BrandingNotice>> = {
 /**
  * Save the colours: the posted theme replaces the stored `theme`. The dark scheme is stored only when it is set in the form, not derived.
  * @param input - The writer, the project and the form.
- * @returns `colorsSaved`, or `invalid` naming the colour fields at fault, `contrast` with the failing pairs, or a refusal of the save.
+ * @returns `colorsSaved`, or `invalid` for a field that is empty or not a colour, `contrast`, or a refusal of the save.
  */
 export async function saveColors({ writer, projectId, form }: BrandingActionInput): Promise<BrandingActionResult> {
   const current = await readForSave(writer, form);
   if (!current.ok) return current;
 
   const parsed = themeInputFromFields(stringFields(form));
-  if (parsed.type === 'invalid') return refused(400, { type: 'invalid', fields: parsed.fields });
-  const { failures } = evaluateTheme(parsed.input);
-  if (failures.length > 0) return refused(400, { type: 'contrast', failures: [...failures] });
+  if (parsed.type === 'invalid') return refused(400, { type: 'invalid' });
+  if (evaluateTheme(parsed.input).failures.length > 0) return refused(400, { type: 'contrast' });
 
   return commit({
     writer,
@@ -84,7 +83,7 @@ export async function reset({ writer, projectId, form }: BrandingActionInput): P
  *
  * A stylesheet font is stored with its URL. An upload stores the posted woff2 files as faces with the regular face's metrics; with no file posted, the stored upload font keeps its faces and takes the posted name and style. The files are described, and the whole row validated with their paths, before any is uploaded.
  * @param input - The writer, the project and the form: `fontSource`, `family`, `fontStyle`, `stylesheetUrl` and the files `regular`, `bold`, `italic` and `boldItalic`.
- * @returns `fontSaved`, or `file` naming a refused file or the stylesheet URL, `invalid` naming the font's issues, or a refusal of the save.
+ * @returns `fontSaved`, or `file` naming a refused file, `fontSource` for a missing weight or a refused stylesheet URL, `invalid` naming the font's other issues, or a refusal of the save.
  */
 export async function saveFont({ writer, projectId, form }: BrandingActionInput): Promise<BrandingActionResult> {
   const current = await readForSave(writer, form);
@@ -122,7 +121,7 @@ export async function saveFont({ writer, projectId, form }: BrandingActionInput)
   if (Object.keys(files).length === 0) {
     const stored = StoredFontSchema.safeParse(current.customization.font);
     if (!stored.success || stored.data.source !== 'upload')
-      return refused(400, { type: 'file', reason: 'fontWeights' });
+      return refused(400, { type: 'fontSource', reason: 'fontWeights' });
     return save({ ...stored.data, family, style });
   }
 
@@ -131,8 +130,8 @@ export async function saveFont({ writer, projectId, form }: BrandingActionInput)
     return refused(
       400,
       described.reason === 'fontWeights'
-        ? { type: 'file', reason: 'fontWeights' }
-        : { type: 'file', reason: described.reason, file: described.file }
+        ? { type: 'fontSource', reason: 'fontWeights' }
+        : { type: 'file', reason: described.reason, target: { kind: 'font', file: described.file } }
     );
   const objects = described.faces.map(({ bytes }) => ({
     path: brandingObjectPath(projectId, 'woff2'),
@@ -158,7 +157,13 @@ export async function saveImage({ writer, projectId, form }: BrandingActionInput
 
   const slot = form.get('slot');
   if (!isImageSlot(slot)) return refused(400, { type: 'invalid' });
-  const checked = await checkedImages({ form, projectId, slot, names: IMAGE_VARIANTS, refusal: { slot } });
+  const checked = await checkedImages({
+    form,
+    projectId,
+    slot,
+    names: IMAGE_VARIANTS,
+    targetOf: (file) => ({ kind: 'image', slot, file })
+  });
   if (!checked.ok) return checked;
   const { objects } = checked;
 

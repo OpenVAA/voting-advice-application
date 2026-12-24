@@ -17,7 +17,7 @@ type RawEntry = Record<string, unknown>;
 /**
  * Save one partner logo: create it when the form names no `id`, or update the entry with that `id`. A posted file replaces the stored one of its variant; the alt text and the link are replaced by the posted ones, the empty ones left out. A new light file of a locale drops that image's stored size and focal point, which described the old file. A new entry needs a light file, and a locale's dark image needs a light image for that locale, posted or stored.
  * @param input - The writer, the project and the form: `id`, the files `light`, `dark`, `locale.<code>.light` and `locale.<code>.dark` for each supported locale, `alt.<code>` and `href`.
- * @returns `partnerLogoSaved`, or `file` naming a refused file (and the entry, for an update), `invalid`, or a refusal of the save.
+ * @returns `partnerLogoSaved`, or `file` naming a refused file, `invalid`, or a refusal of the save.
  */
 export async function savePartnerLogo({ writer, projectId, form }: BrandingActionInput): Promise<BrandingActionResult> {
   const current = await readForSave(writer, form);
@@ -45,7 +45,7 @@ export async function savePartnerLogo({ writer, projectId, form }: BrandingActio
     projectId,
     slot: 'partnerLogo',
     names: fileVariants(),
-    refusal: postedId ? { entry: postedId } : {}
+    targetOf: (file) => ({ kind: 'partnerLogo', file })
   });
   if (!checked.ok) return checked;
   const { objects } = checked;

@@ -411,3 +411,28 @@ describe('a page hero slot', () => {
     expect(describedText(target.querySelector('fieldset')!)).not.toContain('video');
   });
 });
+
+describe('the issues of a refused save', () => {
+  function uploadOf(testId: string): Element {
+    return target.querySelector(`[data-testid="${testId}"] [data-testid="input-image-upload"]`)!;
+  }
+
+  it('at the light image of a page hero mark and focus its input', async () => {
+    render('aboutHero', EMPTY, {
+      issues: [{ path: 'pages.about.hero.image.path', message: 'Expected a light image' }]
+    });
+    const upload = uploadOf('branding-image-file-light');
+    expect(upload.getAttribute('aria-describedby')).toContain('-error');
+    expect(target.textContent).toContain('adminApp.branding.errors.imageMissing');
+    expect(document.activeElement).toBe(upload);
+    await expectNoAxeViolations(target);
+  });
+
+  it('at another slot are listed above Save and mark no field', () => {
+    render('poster', EMPTY, { issues: [{ path: 'favicon.path', message: 'Expected string' }] });
+    expect(target.textContent).not.toContain('adminApp.branding.errors.');
+    expect(target.querySelector('[data-testid="branding-other-issues"]')?.textContent).toContain(
+      'favicon.path: Expected string'
+    );
+  });
+});

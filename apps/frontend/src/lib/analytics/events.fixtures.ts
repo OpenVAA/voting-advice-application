@@ -24,6 +24,12 @@ export const VALID_EVENTS = {
       duration: 12_300
     }
   },
+  adminBranding_saved: {
+    name: 'adminBranding_saved',
+    ago: 200,
+    visitId: SAMPLE_VISIT_ID,
+    attributes: { group: 'colors', action: 'save' }
+  },
   adminQuestions_exported: {
     name: 'adminQuestions_exported',
     ago: 200,

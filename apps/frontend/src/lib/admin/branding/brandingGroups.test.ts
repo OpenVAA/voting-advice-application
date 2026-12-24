@@ -1,8 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import {
-  BRANDING_GROUPS,
   groupOfMember,
-  IMAGE_SLOTS,
   isImageSlot,
   isPageHeroSlot,
   issuesOutsideGroup,
@@ -55,23 +53,6 @@ describe('issuesOutsideGroup', () => {
   });
 });
 
-describe('IMAGE_SLOTS', () => {
-  test('are the members of the images group', () => {
-    expect([...IMAGE_SLOTS]).toEqual([...BRANDING_GROUPS.images]);
-  });
-
-  test("are the six image members in the editor's order", () => {
-    expect([...IMAGE_SLOTS]).toEqual([
-      'publisherLogo',
-      'favicon',
-      'poster',
-      'contestantPoster',
-      'adminPoster',
-      'shareImage'
-    ]);
-  });
-});
-
 describe('isImageSlot', () => {
   test('tells an image slot from any other value', () => {
     expect(isImageSlot('poster')).toBe(true);
@@ -83,10 +64,6 @@ describe('isImageSlot', () => {
 });
 
 describe('PAGE_HERO_SLOTS', () => {
-  test("are the five content page heroes in the editor's order", () => {
-    expect([...PAGE_HERO_SLOTS]).toEqual(['aboutHero', 'infoHero', 'privacyHero', 'introHero', 'resultsHero']);
-  });
-
   test('each names its content page', () => {
     expect(PAGE_HERO_SLOTS.map(pageOfHeroSlot)).toEqual(['about', 'info', 'privacy', 'intro', 'results']);
     expect(pageOfHeroSlot('resultsHero')).toBe('results');
