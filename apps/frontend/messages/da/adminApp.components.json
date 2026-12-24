@@ -1,0 +1,29 @@
+{
+  "adminApp.components": {
+    "pagination": {
+      "label": "Sider",
+      "previous": "Forrige side",
+      "next": "Næste side",
+      "pageOf": "Side {page} af {pages}"
+    },
+    "localizedField": {
+      "inputLabel": "{field} ({language})"
+    },
+    "errorSummary": {
+      "heading": "Ret disse felter for at fortsætte"
+    },
+    "confirmDialog": {
+      "typeToConfirm": {
+        "label": "Bekræft ved at skrive {phrase}",
+        "reason": "Knappen aktiveres, når teksten passer nøjagtigt."
+      }
+    },
+    "statusBanner": {
+      "dismiss": "Luk beskeden"
+    },
+    "formActions": {
+      "label": "Gem-handlinger",
+      "unchanged": "Ingen ændringer at gemme."
+    }
+  }
+}

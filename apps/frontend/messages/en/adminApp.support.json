@@ -1,0 +1,92 @@
+{
+  "adminApp.support": {
+    "bulk": {
+      "delete": "Delete",
+      "deleteBody": "The selected requests are deleted for good: {count}. This cannot be undone.",
+      "deleteConfirm": "Delete requests",
+      "deleteTitle": "Delete the selected requests?",
+      "label": "Actions on the selected requests",
+      "note": "Resolution note (optional)",
+      "noteHint": "Kept with the requests you resolve, reopen or mark as spam. Only the administrators and editors of this application see it.",
+      "reopen": "Reopen",
+      "resolve": "Resolve",
+      "selected": "Requests selected: {count}",
+      "spam": "Mark as spam"
+    },
+    "columns": {
+      "category": "Category",
+      "created": "Received",
+      "details": "Message and details",
+      "notification": "Email notification",
+      "reference": "Reference",
+      "status": "Status"
+    },
+    "details": {
+      "context": "Details sent with the message",
+      "entity": "Contestant",
+      "message": "Message",
+      "noReply": "The sender left no reply address.",
+      "note": "Resolution note",
+      "purged": "The personal details of this request have been erased.",
+      "replyEmail": "Reply address",
+      "signedIn": "Sent by a signed-in user.",
+      "summary": "Message and details of {reference}",
+      "unverified": "unverified",
+      "userAgent": "Browser",
+      "verified": "verified"
+    },
+    "empty": "There are no open support requests.",
+    "filters": {
+      "allCategories": "All categories",
+      "apply": "Show requests",
+      "category": "Category",
+      "status": "Status"
+    },
+    "intro": "Messages sent with the support form, oldest first. Reply to a sender by email when they left an address.",
+    "loadFailed": "The support requests could not be loaded.",
+    "noResults": "No requests match this view.",
+    "notify": {
+      "deferred": "Not sent: too many requests within an hour",
+      "failed": "Not sent: the email failed",
+      "noRecipient": "Not sent: nobody asked to be told",
+      "pending": "Waiting to be sent",
+      "sending": "Being sent",
+      "sent": "Sent"
+    },
+    "optIn": {
+      "hint": "You get an email about new requests of this project. When many arrive within an hour, some get no email of their own, and a later email says how many are waiting.",
+      "label": "Email me about new requests",
+      "off": "You no longer get an email about new requests.",
+      "on": "You now get an email about new requests."
+    },
+    "pageOutOfRange": "This page has no requests.",
+    "pager": {
+      "firstPage": "Go to the first page"
+    },
+    "regionLabel": "Support requests",
+    "result": {
+      "changed": "Changed since the page was loaded, left as they were: {references}.",
+      "deleted": "Requests deleted: {count}.",
+      "done": "Requests updated: {count}.",
+      "failed": "The action did not complete. Please try again.",
+      "forbidden": "You may not change support requests.",
+      "invalid": "The action was not accepted. Reload the page and try again.",
+      "notFound": "No longer in this project's queue: {references}."
+    },
+    "search": {
+      "placeholder": "Reference, message or email address"
+    },
+    "select": {
+      "all": "Select every request on this page",
+      "row": "Select request {reference}"
+    },
+    "status": {
+      "all": "All statuses",
+      "open": "Open",
+      "resolved": "Resolved",
+      "spam": "Spam"
+    },
+    "title": "Support",
+    "total": "Requests: {total}"
+  }
+}

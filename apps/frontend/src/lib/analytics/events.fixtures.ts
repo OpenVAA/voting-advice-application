@@ -1,0 +1,260 @@
+/**
+ * One valid wire event per name of the vocabulary, for tests only.
+ *
+ * The object is checked against `Record<EventName, WireEvent>`, so a name added to the vocabulary without a sample here does not compile. Every sample carries each optional attribute its event admits, so that a test which breaks one attribute starts from a value where that attribute is present.
+ */
+import type { ExceptionEvent } from './analyticsEvent.type';
+import type { EventName, WireEvent } from './events.schema';
+
+/** A fixed UUIDv7, used as the visit id of every sample that may carry one. */
+export const SAMPLE_VISIT_ID = '01234567-89ab-7001-8203-040506070809';
+
+/** A fixed uuid in the form the database issues, used wherever a sample needs an identifier. */
+export const SAMPLE_ID = '3b241101-e2bb-4255-8caf-4136c566a962';
+
+/** A second fixed uuid, for samples that name two different objects. */
+export const SAMPLE_OTHER_ID = '7d0f1c2a-55b3-4c0e-9a4e-2f8d6b1e0c93';
+
+export const VALID_EVENTS = {
+  pageview: {
+    name: 'pageview',
+    ago: 0,
+    attributes: {
+      params: { electionTab: SAMPLE_ID, entityTab: 'candidates', entity: 'candidate' },
+      duration: 12_300
+    }
+  },
+  adminBranding_saved: {
+    name: 'adminBranding_saved',
+    ago: 200,
+    visitId: SAMPLE_VISIT_ID,
+    attributes: { group: 'colors', action: 'save' }
+  },
+  adminQuestions_exported: {
+    name: 'adminQuestions_exported',
+    ago: 200,
+    visitId: SAMPLE_VISIT_ID,
+    attributes: { format: 'xlsx' }
+  },
+  adminQuestions_imported: {
+    name: 'adminQuestions_imported',
+    ago: 200,
+    visitId: SAMPLE_VISIT_ID,
+    attributes: { created: 3, updated: 12 }
+  },
+  answer: {
+    name: 'answer',
+    ago: 1_500,
+    visitId: SAMPLE_VISIT_ID,
+    attributes: { questionId: SAMPLE_ID, value: 'choice_1,choice_3' }
+  },
+  answer_delete: {
+    name: 'answer_delete',
+    ago: 1_200,
+    visitId: SAMPLE_VISIT_ID,
+    attributes: { questionId: SAMPLE_ID }
+  },
+  answer_resetAll: { name: 'answer_resetAll', ago: 900, visitId: SAMPLE_VISIT_ID, attributes: {} },
+  answer_setWeight: {
+    name: 'answer_setWeight',
+    ago: 850,
+    visitId: SAMPLE_VISIT_ID,
+    attributes: { questionId: SAMPLE_ID, weight: 2 }
+  },
+  answer_resetWeight: {
+    name: 'answer_resetWeight',
+    ago: 800,
+    visitId: SAMPLE_VISIT_ID,
+    attributes: { questionId: SAMPLE_ID }
+  },
+  contestantAnswer_saved: {
+    name: 'contestantAnswer_saved',
+    ago: 300,
+    visitId: SAMPLE_VISIT_ID,
+    attributes: { from: 'list' }
+  },
+  dataConsent_granted: { name: 'dataConsent_granted', ago: 0, visitId: SAMPLE_VISIT_ID, attributes: {} },
+  emailSent_resend: { name: 'emailSent_resend', ago: 0, visitId: SAMPLE_VISIT_ID, attributes: {} },
+  entityCard_expandSubcards: {
+    name: 'entityCard_expandSubcards',
+    ago: 300,
+    visitId: SAMPLE_VISIT_ID,
+    attributes: { length: 4 }
+  },
+  entityDetails_changeTab: {
+    name: 'entityDetails_changeTab',
+    ago: 300,
+    visitId: SAMPLE_VISIT_ID,
+    attributes: { section: 'opinions' }
+  },
+  feedback_error: { name: 'feedback_error', ago: 50, visitId: SAMPLE_VISIT_ID, attributes: { rating: 2 } },
+  feedback_sent: { name: 'feedback_sent', ago: 50, visitId: SAMPLE_VISIT_ID, attributes: { rating: 5 } },
+  filters_active: { name: 'filters_active', ago: 700, visitId: SAMPLE_VISIT_ID, attributes: { count: 2 } },
+  filters_reset: { name: 'filters_reset', ago: 600, visitId: SAMPLE_VISIT_ID, attributes: {} },
+  logout_warned: { name: 'logout_warned', ago: 200, visitId: SAMPLE_VISIT_ID, attributes: { proceeded: true } },
+  maintenance_shown: { name: 'maintenance_shown', ago: 0, visitId: SAMPLE_VISIT_ID, attributes: {} },
+  menu_open: { name: 'menu_open', ago: 2_000, visitId: SAMPLE_VISIT_ID, attributes: {} },
+  nameChange_requested: { name: 'nameChange_requested', ago: 100, visitId: SAMPLE_VISIT_ID, attributes: {} },
+  notice_dismissed: { name: 'notice_dismissed', ago: 100, visitId: SAMPLE_VISIT_ID, attributes: { kind: 'name' } },
+  question_next: { name: 'question_next', ago: 400, visitId: SAMPLE_VISIT_ID, attributes: { questionIndex: 3 } },
+  question_previous: {
+    name: 'question_previous',
+    ago: 400,
+    visitId: SAMPLE_VISIT_ID,
+    attributes: { questionIndex: 2 }
+  },
+  question_skip: { name: 'question_skip', ago: 400, visitId: SAMPLE_VISIT_ID, attributes: { questionIndex: 4 } },
+  question_startFrom: {
+    name: 'question_startFrom',
+    ago: 100,
+    visitId: SAMPLE_VISIT_ID,
+    attributes: { questionId: '__first__' }
+  },
+  questionInfo_collapse: { name: 'questionInfo_collapse', ago: 100, visitId: SAMPLE_VISIT_ID, attributes: {} },
+  questionInfo_expand: { name: 'questionInfo_expand', ago: 100, visitId: SAMPLE_VISIT_ID, attributes: {} },
+  questionExtendedInfo_collapseSection: {
+    name: 'questionExtendedInfo_collapseSection',
+    ago: 100,
+    visitId: SAMPLE_VISIT_ID,
+    attributes: { title: 'Arguments for' }
+  },
+  questionExtendedInfo_expandSection: {
+    name: 'questionExtendedInfo_expandSection',
+    ago: 100,
+    visitId: SAMPLE_VISIT_ID,
+    attributes: { title: 'Background' }
+  },
+  questionExtendedInfo_open: { name: 'questionExtendedInfo_open', ago: 100, visitId: SAMPLE_VISIT_ID, attributes: {} },
+  registration_modeChosen: {
+    name: 'registration_modeChosen',
+    ago: 100,
+    visitId: SAMPLE_VISIT_ID,
+    attributes: { mode: 'email' }
+  },
+  resultsPreview_open: {
+    name: 'resultsPreview_open',
+    ago: 700,
+    visitId: SAMPLE_VISIT_ID,
+    attributes: { trigger: 'voter' }
+  },
+  resultsPreview_close: { name: 'resultsPreview_close', ago: 600, visitId: SAMPLE_VISIT_ID, attributes: {} },
+  resultsPreview_shown: {
+    name: 'resultsPreview_shown',
+    ago: 700,
+    visitId: SAMPLE_VISIT_ID,
+    attributes: { answerCount: 5 }
+  },
+  resultsPreview_entity: {
+    name: 'resultsPreview_entity',
+    ago: 500,
+    visitId: SAMPLE_VISIT_ID,
+    attributes: { entityType: 'candidate', score: 64 }
+  },
+  results_browse: {
+    name: 'results_browse',
+    ago: 800,
+    visitId: SAMPLE_VISIT_ID,
+    attributes: { electionId: SAMPLE_ID, entityType: 'candidate', numAnswers: 0 }
+  },
+  results_browse_entity: {
+    name: 'results_browse_entity',
+    ago: 800,
+    visitId: SAMPLE_VISIT_ID,
+    attributes: { entityType: 'organization' }
+  },
+  results_changeElection: {
+    name: 'results_changeElection',
+    ago: 800,
+    visitId: SAMPLE_VISIT_ID,
+    attributes: { electionId: SAMPLE_OTHER_ID }
+  },
+  results_changeTab: {
+    name: 'results_changeTab',
+    ago: 800,
+    visitId: SAMPLE_VISIT_ID,
+    attributes: { entityType: 'alliance' }
+  },
+  results_ranked: {
+    name: 'results_ranked',
+    ago: 800,
+    visitId: SAMPLE_VISIT_ID,
+    attributes: { electionId: SAMPLE_ID, entityType: 'candidate', numAnswers: 17 }
+  },
+  results_ranked_entity: {
+    name: 'results_ranked_entity',
+    ago: 800,
+    visitId: SAMPLE_VISIT_ID,
+    attributes: { entityType: 'candidate', score: 73 }
+  },
+  share: {
+    name: 'share',
+    ago: 800,
+    visitId: SAMPLE_VISIT_ID,
+    attributes: { method: 'sheet', outcome: 'completed' }
+  },
+  support_error: { name: 'support_error', ago: 50, visitId: SAMPLE_VISIT_ID, attributes: { reason: 'timeout' } },
+  survey_opened: { name: 'survey_opened', ago: 0, visitId: SAMPLE_VISIT_ID, attributes: {} },
+  video: {
+    name: 'video',
+    ago: 0,
+    visitId: SAMPLE_VISIT_ID,
+    attributes: {
+      startMuted: true,
+      startWithTranscript: false,
+      startWithCaptions: true,
+      started: true,
+      src: 'https://media.example.org/videos/intro.mp4',
+      duration: 94.5,
+      endAt: 0.42,
+      ended: false,
+      endMuted: false,
+      endWithTranscript: true,
+      endWithCaptions: true,
+      error: false,
+      jump: '1,1,-1,',
+      seeked: true,
+      fullscreen: false,
+      toggleTranscript: 'true,false,true,'
+    }
+  }
+} satisfies Record<EventName, WireEvent>;
+
+/**
+ * A valid `$exception` event, as the server builds it from a voter's navigation error report with two frames. Every optional attribute is present.
+ */
+export const VALID_EXCEPTION_EVENT: ExceptionEvent = {
+  name: '$exception',
+  time: 1_792_400_000_000,
+  app: 'voter',
+  project: '00000000-0000-0000-0000-0000000000c1',
+  host: 'vaa.example.org',
+  attributes: {
+    $exception_list: [
+      {
+        type: 'TypeError',
+        value: 'x is not a function',
+        mechanism: { handled: false, synthetic: false },
+        stacktrace: {
+          type: 'raw',
+          frames: [
+            { platform: 'web:javascript', function: 'fn', filename: '/_app/x.js', lineno: 2, colno: 3, in_app: true },
+            {
+              platform: 'web:javascript',
+              function: 'new Foo',
+              filename: '/_app/y.js',
+              lineno: 10,
+              colno: 20,
+              in_app: true
+            }
+          ]
+        }
+      }
+    ],
+    $exception_level: 'error',
+    kind: 'navigation',
+    routeId: '/(voters)/elections',
+    status: 503,
+    build: 'server-1',
+    clientBuild: 'client-1'
+  }
+};
