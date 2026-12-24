@@ -8,6 +8,7 @@
 -- - get_caller_account_state() - the facts about the caller's own account: whether it holds a password and whether its pending address is taken
 -- - get_entity_user_data() - the editable row of one entity the caller holds an editor grant on or administers, or no row
 -- - private.nomination_writable() - whether set_entity_nominations may write a nomination of an entity: at its election's current round, in an election whose nomination shape admits the entity's type
+-- - private.entity_nominations() - the nominations of one entity of any type, for the two functions that ask who may read them
 -- - get_entity_nominations() - the nominations of one entity the caller holds an editor grant on or administers, each with its parent resolved, or NULL
 -- - get_nomination_parent_options() - the entities one entity the caller holds an editor grant on or administers may name as its parent, or NULL
 -- - private.entity_write_refused() - the refusal of an entity editor's write that wrote no row: not found, OV007 for a newer row, or 42501
@@ -422,6 +423,61 @@ EXECUTE ON FUNCTION private.nomination_writable (
 service_role;
 
 --------------------------------------------------------------------------------
+-- entity_nominations: the nominations of ONE entity of any type, as get_entity_nominations answers them
+--
+-- It asks nothing about the caller: get_entity_nominations and admin_get_nomination_panel (509-admin-nomination-review-rpcs.sql) ask who may read before they call it, so no API role holds EXECUTE.
+--------------------------------------------------------------------------------
+CREATE OR REPLACE FUNCTION private.entity_nominations (
+  p_project_id uuid,
+  p_entity_type public.entity_type,
+  p_entity_id uuid
+) RETURNS jsonb LANGUAGE sql STABLE SECURITY DEFINER
+SET
+  search_path = '' AS $$
+  SELECT COALESCE(
+    (
+      SELECT jsonb_agg(
+        jsonb_build_object(
+          'id', n.id,
+          'election_id', n.election_id, 'election_name', e.name,
+          'constituency_id', n.constituency_id, 'constituency_name', c.name,
+          'election_round', n.election_round, 'election_symbol', n.election_symbol,
+          'confirmed', n.confirmed, 'custom_data', n.custom_data, 'updated_at', n.updated_at,
+          'writable', private.nomination_writable(n, e, p_entity_type),
+          'parent', CASE WHEN p.id IS NULL THEN NULL ELSE jsonb_build_object(
+            'entity_type', p.entity_type,
+            'entity_id', COALESCE(p.organization_id, p.faction_id, p.alliance_id),
+            'name', COALESCE(po.name, pf.name, pa.name),
+            'short_name', COALESCE(po.short_name, pf.short_name, pa.short_name)) END)
+        ORDER BY n.sort_order NULLS LAST, n.id)
+      FROM public.nominations n
+      JOIN public.elections e ON e.id = n.election_id
+      JOIN public.constituencies c ON c.id = n.constituency_id
+      LEFT JOIN public.nominations p ON p.id = n.parent_nomination_id
+      LEFT JOIN public.organizations po ON po.id = p.organization_id
+      LEFT JOIN public.factions pf ON pf.id = p.faction_id
+      LEFT JOIN public.alliances pa ON pa.id = p.alliance_id
+      WHERE n.project_id = p_project_id
+        AND (
+          (p_entity_type = 'candidate' AND n.candidate_id = p_entity_id)
+          OR (p_entity_type = 'organization' AND n.organization_id = p_entity_id)
+          OR (p_entity_type = 'faction' AND n.faction_id = p_entity_id)
+          OR (p_entity_type = 'alliance' AND n.alliance_id = p_entity_id)
+        )
+    ),
+    '[]'::jsonb
+  );
+$$;
+
+REVOKE
+EXECUTE ON FUNCTION private.entity_nominations (uuid, public.entity_type, uuid)
+FROM
+  PUBLIC,
+  anon,
+  authenticated,
+  service_role;
+
+--------------------------------------------------------------------------------
 -- get_entity_nominations: the nominations of ONE entity the caller edits or administers, each with the parent it stands under
 --
 -- Returns a jsonb array holding one object per nomination of the candidate or organization named by p_entity_type and p_entity_id in p_project_id, confirmed or not, ordered by sort_order with nulls last and then by id. An entity with no nomination gets an empty array.
@@ -458,37 +514,7 @@ BEGIN
     RETURN NULL;
   END IF;
 
-  RETURN COALESCE(
-    (
-      SELECT jsonb_agg(
-        jsonb_build_object(
-          'id', n.id,
-          'election_id', n.election_id, 'election_name', e.name,
-          'constituency_id', n.constituency_id, 'constituency_name', c.name,
-          'election_round', n.election_round, 'election_symbol', n.election_symbol,
-          'confirmed', n.confirmed, 'custom_data', n.custom_data, 'updated_at', n.updated_at,
-          'writable', private.nomination_writable(n, e, p_entity_type),
-          'parent', CASE WHEN p.id IS NULL THEN NULL ELSE jsonb_build_object(
-            'entity_type', p.entity_type,
-            'entity_id', COALESCE(p.organization_id, p.faction_id, p.alliance_id),
-            'name', COALESCE(po.name, pf.name, pa.name),
-            'short_name', COALESCE(po.short_name, pf.short_name, pa.short_name)) END)
-        ORDER BY n.sort_order NULLS LAST, n.id)
-      FROM public.nominations n
-      JOIN public.elections e ON e.id = n.election_id
-      JOIN public.constituencies c ON c.id = n.constituency_id
-      LEFT JOIN public.nominations p ON p.id = n.parent_nomination_id
-      LEFT JOIN public.organizations po ON po.id = p.organization_id
-      LEFT JOIN public.factions pf ON pf.id = p.faction_id
-      LEFT JOIN public.alliances pa ON pa.id = p.alliance_id
-      WHERE n.project_id = p_project_id
-        AND (
-          (p_entity_type = 'candidate' AND n.candidate_id = p_entity_id)
-          OR (p_entity_type = 'organization' AND n.organization_id = p_entity_id)
-        )
-    ),
-    '[]'::jsonb
-  );
+  RETURN private.entity_nominations(p_project_id, p_entity_type, p_entity_id);
 END;
 $$;
 

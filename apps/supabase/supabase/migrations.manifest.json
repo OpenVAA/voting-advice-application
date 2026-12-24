@@ -208,6 +208,10 @@
     {
       "file": "00051_admin_entities.sql",
       "sha256": "47c34a084dcd3e7791e5f03210f8b899307ecef64ad8be3cef953ba447f9e7b2"
+    },
+    {
+      "file": "00052_admin_nominations_and_invitations.sql",
+      "sha256": "2379013c1e4fe0e617739f79bdd25c3f59c55cd6a6615496dc0f361122ca373c"
     }
   ]
 }

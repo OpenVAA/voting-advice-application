@@ -333,9 +333,10 @@ EXECUTE ON FUNCTION public.get_entity_notices (uuid, public.entity_type, uuid) T
 -- The array get_entity_nominations returns, in its order, each element extended with:
 -- - `parent_status`: `requested` when the nomination names a requested parent (public.nomination_requests_parent), else `provisional` when its parent nomination is a provisional parent a contestant created (private.nomination_is_provisional), else `linked` when it has a parent nomination, else `none`;
 -- - `parent_nomination_id` and `parent_confirmed`: the parent nomination's id and confirmation, or JSON nulls;
--- - `parent_required`: whether the election's nomination shape requires the entity's nomination to have a parent.
+-- - `parent_required`: whether the election's nomination shape requires the entity's nomination to have a parent;
+-- - `listed_under`: how many nominations are listed under this one. A nomination with any is neither deleted nor moved to another contest.
 --
--- For a caller who holds `project.edit_nominations` on p_project_id when the candidate or organization named lies in that project (private.admin_entity_in_project), whom get_entity_nominations admits too. Returns NULL -- never raises -- when a parameter is NULL, when the type is not served, when the entity is not in the project or does not exist, and to a caller without the permission, which covers the entity's own editor.
+-- For a caller who holds `project.edit_nominations` on p_project_id when the entity named, of any of the four types, lies in that project. Returns NULL -- never raises -- when a parameter is NULL, when the entity is not in the project or does not exist, and to a caller without the permission, which covers the entity's own editor.
 --
 -- SECURITY DEFINER because the provisional test reads public.grants and a parent is returned where the caller's own policies may refuse it. EXECUTE is authenticated only.
 --------------------------------------------------------------------------------
@@ -349,7 +350,7 @@ SET
 BEGIN
   IF p_project_id IS NULL OR p_entity_type IS NULL OR p_entity_id IS NULL
      OR (
-       private.admin_entity_in_project(p_project_id, p_entity_type, p_entity_id)
+       private.entity_project_id(p_entity_type, p_entity_id) = p_project_id
        AND COALESCE(public.user_can('project', p_project_id, 'project.edit_nominations'), false)
      ) IS NOT TRUE THEN
     RETURN NULL;
@@ -367,9 +368,10 @@ BEGIN
           END,
           'parent_nomination_id', p.id,
           'parent_confirmed', p.confirmed,
-          'parent_required', COALESCE(public.nomination_shape_rule(e.nomination_shape, n.entity_type) = 'parent_required', false))
+          'parent_required', COALESCE(public.nomination_shape_rule(e.nomination_shape, n.entity_type) = 'parent_required', false),
+          'listed_under', (SELECT count(*) FROM public.nominations c WHERE c.parent_nomination_id = n.id))
         ORDER BY x.ordinality)
-      FROM jsonb_array_elements(public.get_entity_nominations(p_project_id, p_entity_type, p_entity_id))
+      FROM jsonb_array_elements(private.entity_nominations(p_project_id, p_entity_type, p_entity_id))
         WITH ORDINALITY AS x (value, ordinality)
       JOIN public.nominations n ON n.id = (x.value ->> 'id')::uuid
       JOIN public.elections e ON e.id = n.election_id

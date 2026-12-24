@@ -38,6 +38,7 @@ CREATE TABLE public.admin_audit_log (
       'invitation.reissue',
       'invitation.address',
       'invitation.create',
+      'invitation.announce',
       'editor.detach',
       'identifier.reveal',
       'answers.write',
