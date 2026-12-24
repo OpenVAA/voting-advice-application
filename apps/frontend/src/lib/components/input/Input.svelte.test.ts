@@ -8,7 +8,9 @@
  *
  * `mountSubject` below is the ONLY seam that names the component. Every `it()` body is independent of which component implements the multi-text kind — that is the whole point of routing the mount through one helper.
  *
- * Assertions are on the emitted value observed through the change callback, never on internal state: the emitted value is what the contestant app persists, and a silent change to its shape is the threat this file exists to catch.
+ * The last block describes the `image` kind: the name of its upload button, and its size limit as the displayed locale writes numbers.
+ *
+ * Assertions of the multi-text cases are on the emitted value observed through the change callback, never on internal state: the emitted value is what the contestant app persists, and a silent change to its shape is the threat this file exists to catch.
  */
 
 import { flushSync, mount, unmount } from 'svelte';
@@ -19,7 +21,11 @@ import type { InputProps } from './Input.type';
  * Hoisted so the context factory below can close over them. `vi.mock` factories are lifted above the module body, so plain top-level `const`s would be in their temporal dead zone at factory-definition time. `locale` is mutable because the displayed locale is a page-lifecycle constant in this app — the only way to observe a locale switch is to remount against a different one, which case 7 does.
  */
 const { i18n } = vi.hoisted(() => ({
-  i18n: { locale: 'en', locales: ['en', 'fi'] as ReadonlyArray<string> }
+  i18n: {
+    locale: 'en',
+    locales: ['en', 'fi'] as ReadonlyArray<string>,
+    t: vi.fn<(key: string, params?: Record<string, unknown>) => string>((key) => key)
+  }
 }));
 
 vi.mock('#lib/contexts/component/index.ts', () => ({
@@ -30,7 +36,7 @@ vi.mock('#lib/contexts/component/index.ts', () => ({
     get locales() {
       return i18n.locales;
     },
-    t: (key: string) => key,
+    t: i18n.t,
     translate: (value: unknown) => (typeof value === 'string' ? value : ''),
     darkMode: false
   })
@@ -103,6 +109,7 @@ function click(selector: string): void {
 
 beforeEach(() => {
   i18n.locale = 'en';
+  i18n.t.mockClear();
 });
 
 afterEach(() => {
@@ -205,5 +212,58 @@ describe('multi-text multilingual', () => {
       { en: 'first', fi: 'ensimmainen' },
       { en: 'second', fi: 'toinen' }
     ]);
+  });
+});
+
+describe('the image kind', () => {
+  function mountImage(props: Partial<InputProps>): void {
+    target = document.createElement('div');
+    document.body.appendChild(target);
+    const component = mount(Input, { target, props: { type: 'image', label: 'Portrait', ...props } as InputProps });
+    flushSync();
+    teardown.push(() => {
+      unmount(component);
+      target.remove();
+    });
+  }
+
+  /** The name an element takes from its `aria-labelledby`: the text and the image alternatives of each element named. */
+  function labelledName(element: Element): string {
+    return (element.getAttribute('aria-labelledby') ?? '')
+      .split(' ')
+      .filter(Boolean)
+      .map((id) => {
+        const named = target.querySelector(`[id="${id}"]`)!;
+        const alts = [...named.querySelectorAll('img')].map((img) => img.alt);
+        return [...alts, named.textContent?.trim()].filter(Boolean).join(' ');
+      })
+      .join(' ');
+  }
+
+  it.each([
+    { what: 'without a stored image', value: null, action: 'components.input.addImage' },
+    {
+      what: 'with a stored image',
+      value: { url: 'https://example.test/portrait.png' },
+      action: 'components.input.changeImage'
+    }
+  ])('names the upload button by the label, then the action, $what', ({ value, action }) => {
+    mountImage({ value });
+    expect(labelledName(target.querySelector('[data-testid="input-image-upload"]')!)).toBe(`Portrait ${action}`);
+  });
+
+  it('writes a fractional size limit as the displayed locale does, in the info line and in the error', async () => {
+    i18n.locale = 'fi';
+    const limit = 512 * 1024;
+    mountImage({ value: null, maxFilesize: limit });
+    expect(i18n.t).toHaveBeenCalledWith('components.input.imageInfo', { maxFilesize: '0,5' });
+
+    const fileInput = target.querySelector<HTMLInputElement>('input[type="file"]')!;
+    const file = new File([new Uint8Array(limit + 1)], 'logo.png', { type: 'image/png' });
+    Object.defineProperty(fileInput, 'files', { configurable: true, value: [file] });
+    fileInput.dispatchEvent(new Event('change', { bubbles: true }));
+    await vi.waitFor(() =>
+      expect(i18n.t).toHaveBeenCalledWith('components.input.error.oversizeFile', { maxFilesize: '0,5' })
+    );
   });
 });

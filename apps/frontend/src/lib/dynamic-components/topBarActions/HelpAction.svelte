@@ -7,6 +7,12 @@ The top-bar link to the help page, shown while the page's `help` action is on.
 ### Dynamic component
 
 Accesses `AppContext` and `LayoutContext`.
+
+### Usage
+
+```tsx
+<HelpAction />
+```
 -->
 
 <script lang="ts">

@@ -21,7 +21,8 @@
 <script lang="ts">
   import { getComponentContext } from '#lib/contexts/component/index.ts';
   import { cn, concatClass } from '#lib/utils/components.ts';
-  import { RANK_CARD_CLASS, RANK_LIST_CLASS, RANK_ROW_CLASS } from './rankingClasses';
+  import { shownRangeLabels } from './rangeLabels';
+  import { RANGE_LABEL_CLASS, RANK_CARD_CLASS, RANK_LIST_CLASS, RANK_ROW_CLASS } from './rankingClasses';
   import RankNumber from './RankNumber.svelte';
   import type { RankingDisplayProps } from './RankingDisplay.type';
 
@@ -29,15 +30,14 @@
 
   const { t } = getComponentContext();
 
-  const top = $derived(rangeLabels?.top?.trim() || undefined);
-  const bottom = $derived(rangeLabels?.bottom?.trim() || undefined);
+  const range = $derived(shownRangeLabels(rangeLabels));
 
   const unranked = $derived(options.filter((option) => !ranked.some((choice) => choice.id === option.id)));
 </script>
 
 <div {...concatClass(restProps, '')}>
-  {#if top}
-    <p class="small-label mb-sm text-start wrap-anywhere" data-testid="ranking-display-range-top">{top}</p>
+  {#if range.top}
+    <p class={cn(RANGE_LABEL_CLASS, 'mb-sm')} data-testid="ranking-display-range-top">{range.top}</p>
   {/if}
   <!-- `role="list"` keeps the list's semantics in WebKit, which drops them from a list styled `list-none` -->
   <ol role="list" class={RANK_LIST_CLASS} data-testid="ranking-display">
@@ -51,8 +51,8 @@
       </li>
     {/each}
   </ol>
-  {#if bottom}
-    <p class="small-label mt-sm text-start wrap-anywhere" data-testid="ranking-display-range-bottom">{bottom}</p>
+  {#if range.bottom}
+    <p class={cn(RANGE_LABEL_CLASS, 'mt-sm')} data-testid="ranking-display-range-bottom">{range.bottom}</p>
   {/if}
   {#if unranked.length}
     <p class="small-label mt-md text-secondary wrap-anywhere" data-testid="ranking-display-unranked">

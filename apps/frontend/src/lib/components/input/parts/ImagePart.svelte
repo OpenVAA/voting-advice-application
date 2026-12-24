@@ -1,7 +1,7 @@
 <!--
 @component The image file input `Input` renders for its `image` kind: a hidden file input, a button that opens the file dialog, a preview of the current image, and before that button any control the caller gives.
 
-The button is the control a user operates, so it names `describedBy` in its `aria-describedby`, as the file input does. The file input is marked `aria-invalid` while `invalid`.
+The button is the control a user operates, so it is named by the label followed by its own text, and names `describedBy` in its `aria-describedby`, as the file input does. The preview has an empty `alt`, because the label already names the button. The file input is marked `aria-invalid` while `invalid`.
 
 Internal to the `input` package — not exported from its barrel. See `./README.md`.
 
@@ -76,6 +76,7 @@ See `ImagePart.type.ts`.
       type="button"
       id="{id}-image-label"
       data-testid="input-image-upload"
+      aria-labelledby="{id}-label {id}-image-label"
       aria-describedby={describedBy}
       class="text-primary flex h-60 justify-stretch"
       class:cursor-pointer={!disabled}
@@ -88,7 +89,7 @@ See `ImagePart.type.ts`.
         <div class="flex w-60 items-center justify-center overflow-hidden {locked ? 'mr-8' : '-mr-8'}">
           <img
             src={url}
-            alt={label}
+            alt=""
             class="h-full w-full"
             class:object-cover={fit === 'cover'}
             class:object-contain={fit === 'contain'}

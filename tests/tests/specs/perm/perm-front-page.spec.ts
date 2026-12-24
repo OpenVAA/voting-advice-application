@@ -9,6 +9,7 @@
  * - Under `fi`, the partner with a Finnish replacement shows the replacement file, and every partner link opens a new tab with `rel="noopener noreferrer"`.
  * - With no script, the front page and a deep page carry the overridden share title and description, the stored share image as an absolute address with its alt, the localized front page as `og:url` and a large-image Twitter card; with no share image stored the preview takes the poster, and with neither the shipped 1200 × 630 default.
  * - The share button hands the front page's address to `navigator.share` when there is one, and otherwise copies it and announces it for 4 s; `header.showShare: false` hides it.
+ * - At 320 px the toast that shows the copied link is painted above the page.
  * - With no script, the Contestant App and Admin App logins show their stored posters, the Admin App's dark file in the dark scheme, and the header logo.
  * - axe finds no violation on the front page in light and in a born-dark context.
  * - At 320 px the front page with its steps, its partner logos and a publisher logo twelve times as wide as high does not scroll sideways or cut a text, and the logo stays clear of the share button.
@@ -49,6 +50,7 @@ import { expectFocusOutline, tabTo } from '../../utils/keyboardWalk';
 import { messageOf } from '../../utils/messages';
 import { attachFullPage } from '../../utils/pageScreenshot';
 import { NARROW_PHONE, phoneUse } from '../../utils/phoneViewports';
+import { shareToastOnTop } from '../../utils/shareToast';
 import { SupabaseAdminClient } from '../../utils/supabaseAdminClient';
 import { testIds } from '../../utils/testIds';
 import type { Locator, Page } from '@playwright/test';
@@ -325,6 +327,17 @@ test.describe('perm-front-page: the front page, its link preview and sharing', (
     });
   });
 
+  test.describe('without a share sheet, on a phone 320 px wide', () => {
+    test.use({ ...phoneUse(NARROW_PHONE), permissions: ['clipboard-read', 'clipboard-write'] });
+
+    test('320 px: the toast of a copied link is painted above the page', async ({ page }) => {
+      await removeNativeShare(page);
+      await openHydratedHome(page);
+      await page.getByTestId(testIds.shared.header.share).click();
+      await expect.poll(() => shareToastOnTop(page)).toBe(true);
+    });
+  });
+
   test.describe('login posters with no script', () => {
     test.use({ javaScriptEnabled: false });
 
@@ -417,7 +430,7 @@ test.describe('perm-front-page: the front page, its link preview and sharing', (
         );
       } finally {
         await client.replaceAppCustomization(stored);
-        await client.removePortraitStorageObjects([logoPath]);
+        await client.removeStorageObjects([logoPath]);
       }
     });
   });

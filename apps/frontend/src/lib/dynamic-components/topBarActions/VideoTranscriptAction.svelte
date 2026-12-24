@@ -7,6 +7,12 @@ The top-bar toggle between the video and its transcript, shown while the layout'
 ### Dynamic component
 
 Accesses `AppContext` and `LayoutContext`.
+
+### Usage
+
+```tsx
+<VideoTranscriptAction />
+```
 -->
 
 <script lang="ts">

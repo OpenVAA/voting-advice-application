@@ -1,7 +1,7 @@
+import type { RankingRangeLabels } from '@openvaa/app-shared';
 import type { Id } from '@openvaa/core';
 import type { AnyChoice } from '@openvaa/data';
 import type { SvelteHTMLElements } from 'svelte/elements';
-import type { RankingRangeLabels } from './RankingDisplay.type';
 
 export type RankingInputProps = SvelteHTMLElements['div'] & {
   /**

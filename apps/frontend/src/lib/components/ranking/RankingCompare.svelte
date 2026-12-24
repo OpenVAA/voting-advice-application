@@ -36,7 +36,8 @@
 <script lang="ts">
   import { getComponentContext } from '#lib/contexts/component/index.ts';
   import { cn, concatClass } from '#lib/utils/components.ts';
-  import { RANK_CARD_CLASS } from './rankingClasses';
+  import { shownRangeLabels } from './rangeLabels';
+  import { RANGE_LABEL_CLASS, RANK_CARD_CLASS } from './rankingClasses';
   import RankNumber from './RankNumber.svelte';
   import type { AnyChoice } from '@openvaa/data';
   import type { RankingCompareProps } from './RankingCompare.type';
@@ -68,8 +69,7 @@
       own: ranked[index]
     }))
   );
-  const top = $derived(rangeLabels?.top?.trim() || undefined);
-  const bottom = $derived(rangeLabels?.bottom?.trim() || undefined);
+  const range = $derived(shownRangeLabels(rangeLabels));
   const otherUnranked = $derived(notRankedList(otherRanked));
   const ownUnranked = $derived(notRankedList(ranked));
   const sharedPrefix = $derived(
@@ -106,9 +106,9 @@
     </tr>
   </thead>
   <tbody>
-    {#if top}
+    {#if range.top}
       <tr data-testid="ranking-compare-range-top">
-        <td class="small-label text-start wrap-anywhere" colspan="3">{top}</td>
+        <td class={RANGE_LABEL_CLASS} colspan="3">{range.top}</td>
       </tr>
     {/if}
     {#each rows as row, index}
@@ -130,9 +130,9 @@
         {/if}
       </tr>
     {/each}
-    {#if bottom}
+    {#if range.bottom}
       <tr data-testid="ranking-compare-range-bottom">
-        <td class="small-label text-start wrap-anywhere" colspan="3">{bottom}</td>
+        <td class={RANGE_LABEL_CLASS} colspan="3">{range.bottom}</td>
       </tr>
     {/if}
     {#if otherUnranked || ownUnranked}

@@ -8,6 +8,7 @@
  * - `about.showOrganizationMatching: false` and `about.showSource: false` trim About, and a translation override with raw HTML and a `javascript:` link renders inert, with `rel="noopener noreferrer"` on a normal link.
  * - A `none` hero on Info shows no hero, and `info.showElectionDate: false` hides the date line.
  * - An intro video hero is loaded in the layout's player with its caption track while the steps stay listed; `intro.showSteps: false` hides them.
+ * - At 320 px the toast of a copied link is painted above the video hero on About.
  * - A results image hero shows on the results beside the ingress.
  * - A results video hero keeps playing across an entity-tab switch, is paused but still shown when an entity's drawer opens, stays loaded after the drawer closes, and is hidden after leaving the results.
  * - axe finds no WCAG 2.1 AA violation on About, Info, the intro and the results, each with an image hero, in light and in dark.
@@ -31,10 +32,12 @@ import { answerAndAdvanceToResults, walkUntilQuestionsIntro } from '../../fixtur
 import { expectLandedOn, waitForNavigationFocusReset } from '../../helpers';
 import { expectPoster, shownUrl, storedImageUrlsOf } from '../../utils/branding';
 import { buildRoute } from '../../utils/buildRoute';
+import { removeNativeShare } from '../../utils/frontPage';
 import { expectFocusOutline, tabTo } from '../../utils/keyboardWalk';
 import { localePath } from '../../utils/localePath';
 import { attachFullPage } from '../../utils/pageScreenshot';
 import { NARROW_PHONE, phoneUse } from '../../utils/phoneViewports';
+import { shareToastOnTop } from '../../utils/shareToast';
 import { SupabaseAdminClient } from '../../utils/supabaseAdminClient';
 import { testIds } from '../../utils/testIds';
 import { declareLightAndDarkScans } from '../../utils/themedAxeScans';
@@ -250,6 +253,24 @@ test.describe('perm-content-pages: page heroes and trimmed sections', () => {
     } finally {
       await restore();
     }
+  });
+
+  test.describe('without a share sheet, on a phone 320 px wide', () => {
+    test.use({ ...phoneUse(NARROW_PHONE), permissions: ['clipboard-read', 'clipboard-write'] });
+
+    test('320 px: the toast of a copied link is painted above a video hero', async ({ page }) => {
+      const video = createVideoReader(page);
+      try {
+        await writePages({ about: { hero: VIDEO_HERO } });
+        await removeNativeShare(page);
+        await page.goto(buildRoute({ route: 'About', locale: 'en' }));
+        await video.expectVideo(true);
+        await page.getByTestId(testIds.shared.header.share).click();
+        await expect.poll(() => shareToastOnTop(page)).toBe(true);
+      } finally {
+        await restore();
+      }
+    });
   });
 
   test('the results show an image hero', async ({ page }) => {

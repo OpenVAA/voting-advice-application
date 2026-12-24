@@ -134,12 +134,14 @@ describe('ElectionSelector', () => {
     expect(new Set(notes.map((n) => n.id)).size).toBe(2);
   });
 
-  it('renders no option rows without notes, and the same markup for empty ones', () => {
-    const elections = electionsOf('e1', 'e2');
-    const plain = render({ elections }).target.innerHTML;
-    const empty = render({ elections, optionNotes: {} }).target.innerHTML;
-    expect(empty.replace(/name="[^"]*"/g, '')).toBe(plain.replace(/name="[^"]*"/g, ''));
-    expect(plain).not.toContain('election-selector-option-row');
+  it('adds no note row to an election without notes', () => {
+    const { target } = render({
+      elections: electionsOf('e1', 'e2'),
+      optionNotes: { e1: { warnings: ['Only a few candidates are standing.'] } }
+    });
+    const rows = target.querySelectorAll('[data-testid="election-selector-option-row"]');
+    expect(rows).toHaveLength(1);
+    expect(rows[0].contains(checkbox(target, 'e1'))).toBe(true);
   });
 
   it('passes axe with an unavailable election and its note', async () => {

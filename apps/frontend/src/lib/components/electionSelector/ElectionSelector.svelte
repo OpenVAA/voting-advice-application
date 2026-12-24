@@ -87,12 +87,12 @@ Each election is a checkbox with the election's name beside it. A name longer th
       <div class="gap-xs grid" data-testid="election-selector-option-row">
         {@render option(id, name, disabled)}
         {#if notes?.unavailable}
-          <p id={unavailableNoteId(id)} class="small-info pl-32" data-testid="election-selector-option-unavailable">
+          <p id={unavailableNoteId(id)} class="small-info ps-32" data-testid="election-selector-option-unavailable">
             {notes.unavailable}
           </p>
         {/if}
         {#each notes?.warnings ?? [] as warning, i}
-          <Warning id={warningId(id, i)} class="pl-32 text-sm" data-testid="election-selector-option-warning">
+          <Warning id={warningId(id, i)} class="ps-32 text-sm" data-testid="election-selector-option-warning">
             {warning}
           </Warning>
         {/each}

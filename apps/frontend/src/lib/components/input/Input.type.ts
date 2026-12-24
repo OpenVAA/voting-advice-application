@@ -1,3 +1,4 @@
+import type { RankingRangeLabels } from '@openvaa/app-shared';
 import type { Id } from '@openvaa/core';
 import type { AnyChoice, Image } from '@openvaa/data';
 import type { Snippet } from 'svelte';
@@ -70,6 +71,10 @@ export type InputProps =
        * Whether the sentence stating how many choices to rank is drawn in the warning colour while the number ranked is outside the bounds. @default false
        */
       warnUnmetConstraint?: boolean;
+      /**
+       * The labels of the two ends of the ranking, already localized, passed to the ranking input. @default undefined
+       */
+      rangeLabels?: RankingRangeLabels;
     } & InputPropsBase<Array<Id>, 'select'>);
 
 /**

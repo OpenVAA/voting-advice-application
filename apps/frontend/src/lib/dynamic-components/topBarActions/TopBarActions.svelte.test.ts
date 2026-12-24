@@ -18,7 +18,7 @@ type Toggle = 'show' | 'hide';
 /** The address the page is at when a case starts. */
 const PAGE_ADDRESS = 'http://localhost/admin/jobs';
 
-/** What the case sets before it mounts the banner. */
+/** What the case sets before it mounts an app's actions. */
 const fake: {
   logoutAction: Toggle;
   feedbackAction: Toggle;

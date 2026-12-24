@@ -7,6 +7,12 @@ The top-bar button that cancels what the page is doing, shown while the page's `
 ### Dynamic component
 
 Accesses `AppContext` and `LayoutContext`.
+
+### Usage
+
+```tsx
+<CancelAction />
+```
 -->
 
 <script lang="ts">

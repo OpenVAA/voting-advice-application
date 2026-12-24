@@ -109,16 +109,7 @@ export type CustomData = {
     /**
      * For a preference-order question: the labels shown at the top and the bottom of the ranked list. Each is stored as a `LocalizedString` and resolved by the provider to the locale the data was read in.
      */
-    rangeLabels?: {
-      /**
-       * The label at the top of the ranked list, such as "Most important".
-       */
-      top?: string;
-      /**
-       * The label at the bottom of the ranked list, such as "Least important".
-       */
-      bottom?: string;
-    };
+    rangeLabels?: RankingRangeLabels;
     /**
      * Properties for optional video content for the question.
      */
@@ -162,6 +153,20 @@ export type HeroContent = Emoji | Image;
 export type Emoji = {
   /** A single emoji character or emoji sequence */
   emoji: string;
+};
+
+/**
+ * The labels of the two ends of a ranking question's ranked list.
+ */
+export type RankingRangeLabels = {
+  /**
+   * The label at the top of the ranked list, such as "Most important".
+   */
+  top?: string;
+  /**
+   * The label at the bottom of the ranked list, such as "Least important".
+   */
+  bottom?: string;
 };
 
 /**

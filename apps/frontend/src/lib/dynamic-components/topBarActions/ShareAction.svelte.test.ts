@@ -1,11 +1,12 @@
 /**
- * `ShareAction`, mounted against fake app and layout contexts and a fake `page` on a results URL, for what a press does: it hands the share texts and the localized front page, made absolute, to the Web Share API where the browser has it; a cancelled share does nothing; any other failure, or no Web Share API, copies that link and announces it in a polite status, which empties after four seconds; a failed copy is announced too; a press while a share is unfinished does nothing; and each share sends one `share` event with its method and outcome, a failed copy none.
+ * `ShareAction`, mounted against fake app and layout contexts and a fake `page` on a results URL, for what a press does: it hands the share texts and the localized front page, made absolute, to the Web Share API where the browser has it; a cancelled share does nothing; any other failure, or no Web Share API, copies that link, shows the result in a toast and announces it in a polite live region, both of which empty after four seconds; a second copy within them is announced again; a failed copy is shown and announced too; a press while a share is unfinished does nothing; and each share sends one `share` event with its method and outcome, a failed copy none.
  *
  * Messages are their keys.
  */
 
 import { flushSync, mount, unmount } from 'svelte';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { ANNOUNCEMENT_DELAY_MS } from '#lib/components/input/liveAnnouncer.svelte.ts';
 import { expectNoAxeViolations } from '#lib/testing/axe.ts';
 
 const { box, tracking } = vi.hoisted(() => ({
@@ -63,8 +64,23 @@ function button(): HTMLButtonElement | null {
   return target.querySelector<HTMLButtonElement>('[data-testid="header-share"]');
 }
 
-function status(): HTMLElement {
-  return target.querySelector<HTMLElement>('[data-testid="header-share-status"]')!;
+/** The text of the polite live region. */
+function announced(): string | undefined {
+  return target.querySelector('[data-testid="header-share-status"]')?.textContent?.trim();
+}
+
+/** The toast, which carries `data-share-toast` only while it is shown. */
+function toast(): HTMLElement | null {
+  return target.querySelector<HTMLElement>('[data-share-toast]');
+}
+
+function toastText(): string | undefined {
+  return toast()?.textContent?.trim();
+}
+
+function advance(ms: number): void {
+  vi.advanceTimersByTime(ms);
+  flushSync();
 }
 
 /** Let settled promises' reactions run, and the DOM follow them. */
@@ -153,7 +169,8 @@ describe('ShareAction', () => {
       url: FRONT_PAGE
     });
     expect(writeText).not.toHaveBeenCalled();
-    expect(status().textContent?.trim()).toBe('');
+    expect(toast()).toBeNull();
+    expect(announced()).toBe('');
     expectTracked({ method: 'sheet', outcome: 'completed' });
   });
 
@@ -163,7 +180,8 @@ describe('ShareAction', () => {
     button()!.click();
     await settle();
     expect(writeText).not.toHaveBeenCalled();
-    expect(status().textContent?.trim()).toBe('');
+    expect(toast()).toBeNull();
+    expect(announced()).toBe('');
     expectTracked({ method: 'sheet', outcome: 'cancelled' });
   });
 
@@ -173,44 +191,71 @@ describe('ShareAction', () => {
     button()!.click();
     await settle();
     expect(writeText).toHaveBeenCalledWith(FRONT_PAGE);
-    expect(status().textContent?.trim()).toBe('components.share.linkCopied');
+    expect(toastText()).toBe('components.share.linkCopied');
     expectTracked({ method: 'clipboard', outcome: 'completed' });
   });
 
-  it('copies the link without the Web Share API, announces it politely and clears the status after four seconds', async () => {
+  it('copies the link without the Web Share API, shows and politely announces it, and clears both after four seconds', async () => {
     vi.useFakeTimers();
     render();
     button()!.click();
     await settle();
     expect(writeText).toHaveBeenCalledWith(FRONT_PAGE);
-    expect(status().getAttribute('role')).toBe('status');
-    expect(status().getAttribute('aria-live')).toBe('polite');
-    expect(status().textContent?.trim()).toBe('components.share.linkCopied');
-    vi.advanceTimersByTime(3999);
-    flushSync();
-    expect(status().textContent?.trim()).toBe('components.share.linkCopied');
-    vi.advanceTimersByTime(1);
-    flushSync();
-    expect(status().textContent?.trim()).toBe('');
+    const region = target.querySelector('[data-testid="header-share-status"]')!;
+    expect(region.getAttribute('role')).toBe('status');
+    expect(region.getAttribute('aria-live')).toBe('polite');
+    expect(toastText()).toBe('components.share.linkCopied');
+    expect(toast()?.getAttribute('aria-hidden')).toBe('true');
+    advance(ANNOUNCEMENT_DELAY_MS);
+    expect(announced()).toBe('components.share.linkCopied');
+    advance(3999 - ANNOUNCEMENT_DELAY_MS);
+    expect(toastText()).toBe('components.share.linkCopied');
+    expect(announced()).toBe('components.share.linkCopied');
+    advance(1);
+    expect(toast()).toBeNull();
+    expect(announced()).toBe('');
     expectTracked({ method: 'clipboard', outcome: 'completed' });
   });
 
-  it('announces a copy that failed', async () => {
+  it('announces a second copy made while the first is still shown', async () => {
+    vi.useFakeTimers();
+    render();
+    button()!.click();
+    await settle();
+    advance(ANNOUNCEMENT_DELAY_MS);
+    expect(announced()).toBe('components.share.linkCopied');
+
+    button()!.click();
+    await settle();
+    expect(toastText()).toBe('components.share.linkCopied');
+    // The region is emptied first, so that the same text is a change to announce.
+    expect(announced()).toBe('');
+    advance(ANNOUNCEMENT_DELAY_MS);
+    expect(announced()).toBe('components.share.linkCopied');
+  });
+
+  it('shows and announces a copy that failed', async () => {
+    vi.useFakeTimers();
     writeText.mockRejectedValueOnce(new Error('no clipboard'));
     render();
     button()!.click();
     await settle();
-    expect(status().textContent?.trim()).toBe('components.share.copyFailed');
+    expect(toastText()).toBe('components.share.copyFailed');
+    advance(ANNOUNCEMENT_DELAY_MS);
+    expect(announced()).toBe('components.share.copyFailed');
     expectNoTracking();
   });
 
-  it('announces a copy that failed after a share that failed', async () => {
+  it('shows and announces a copy that failed after a share that failed', async () => {
+    vi.useFakeTimers();
     setShare(vi.fn(async () => Promise.reject(new DOMException('denied', 'NotAllowedError'))));
     writeText.mockRejectedValueOnce(new Error('no clipboard'));
     render();
     button()!.click();
     await settle();
-    expect(status().textContent?.trim()).toBe('components.share.copyFailed');
+    expect(toastText()).toBe('components.share.copyFailed');
+    advance(ANNOUNCEMENT_DELAY_MS);
+    expect(announced()).toBe('components.share.copyFailed');
     expectNoTracking();
   });
 
@@ -278,7 +323,7 @@ describe('ShareAction', () => {
     });
     expect(tracking.track).toHaveBeenCalledTimes(1);
     expect(writeText).not.toHaveBeenCalled();
-    expect(status().textContent?.trim()).toBe('');
+    expect(toast()).toBeNull();
     expect(unhandled).toEqual([error]);
   });
 
@@ -293,15 +338,20 @@ describe('ShareAction', () => {
       await settle();
     });
     expect(tracking.track).toHaveBeenCalledTimes(1);
-    expect(status().textContent?.trim()).toBe('components.share.linkCopied');
+    expect(toastText()).toBe('components.share.linkCopied');
     expect(unhandled).toEqual([error]);
   });
 
-  it('passes axe with the status shown', async () => {
+  it('passes axe with the toast and the announcement shown', async () => {
+    vi.useFakeTimers();
     render();
     button()!.click();
     await settle();
-    expect(status().textContent?.trim()).toBe('components.share.linkCopied');
+    advance(ANNOUNCEMENT_DELAY_MS);
+    expect(toastText()).toBe('components.share.linkCopied');
+    expect(announced()).toBe('components.share.linkCopied');
+    // axe waits on real timers.
+    vi.useRealTimers();
     await expectNoAxeViolations(target);
   });
 });

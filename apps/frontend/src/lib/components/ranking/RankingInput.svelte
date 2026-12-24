@@ -40,9 +40,10 @@ See `RankingInput.type.ts`. Any valid attributes of a `<div>` element are passed
   import { Icon } from '#lib/components/icon/index.ts';
   import { createLiveAnnouncer } from '#lib/components/input/liveAnnouncer.svelte.ts';
   import { getComponentContext } from '#lib/contexts/component/index.ts';
-  import { cn, concatClass } from '#lib/utils/components.ts';
+  import { cn, concatClass, idRefs } from '#lib/utils/components.ts';
   import { MultiSelection } from '#lib/utils/multiSelection.svelte.ts';
-  import { RANK_CARD_CLASS, RANK_LIST_CLASS, RANK_ROW_CLASS } from './rankingClasses';
+  import { shownRangeLabels } from './rangeLabels';
+  import { RANGE_LABEL_CLASS, RANK_CARD_CLASS, RANK_LIST_CLASS, RANK_ROW_CLASS } from './rankingClasses';
   import RankingDisplay from './RankingDisplay.svelte';
   import RankNumber from './RankNumber.svelte';
   import { createPointerSortable } from './sortable.svelte';
@@ -109,28 +110,23 @@ See `RankingInput.type.ts`. Any valid attributes of a `<div>` element are passed
   /** The input's root, inside which focus targets are found by their data attributes. */
   let root: HTMLElement | undefined = $state();
 
-  const rangeTop = $derived(rangeLabels?.top?.trim() || undefined);
-  const rangeBottom = $derived(rangeLabels?.bottom?.trim() || undefined);
+  const range = $derived(shownRangeLabels(rangeLabels));
 
   const countId = $derived(`${baseId}-count`);
   const capId = $derived(`${baseId}-cap`);
   const rangeTopId = $derived(`${baseId}-range-top`);
   const rangeBottomId = $derived(`${baseId}-range-bottom`);
-  const poolDescription = $derived(joinIds(describedBy, countId));
+  const poolDescription = $derived(idRefs(describedBy, countId));
   const groupDescription = $derived(
-    joinIds(
-      ariaDescribedBy ?? undefined,
+    idRefs(
+      ariaDescribedBy,
       describedBy,
-      !locked && !!rangeTop && rangeTopId,
-      !locked && !!rangeBottom && rangeBottomId,
+      !locked && !!range.top && rangeTopId,
+      !locked && !!range.bottom && rangeBottomId,
       !locked && countId,
       !locked && capReached && capId
     )
   );
-
-  function joinIds(...ids: Array<string | false | undefined>): string | undefined {
-    return ids.filter(Boolean).join(' ') || undefined;
-  }
 
   /** The sentence stating how many choices to rank. */
   const countText = $derived.by(() => {
@@ -274,9 +270,9 @@ See `RankingInput.type.ts`. Any valid attributes of a `<div>` element are passed
   {#if locked}
     <RankingDisplay {options} ranked={selection.selected} {rangeLabels} />
   {:else}
-    {#if rangeTop}
-      <p id={rangeTopId} class="small-label mb-sm text-start wrap-anywhere" data-testid="ranking-range-top">
-        {rangeTop}
+    {#if range.top}
+      <p id={rangeTopId} class={cn(RANGE_LABEL_CLASS, 'mb-sm')} data-testid="ranking-range-top">
+        {range.top}
       </p>
     {/if}
     <div class="relative min-h-48" data-testid="ranking-list" {@attach dropZone}>
@@ -357,9 +353,9 @@ See `RankingInput.type.ts`. Any valid attributes of a `<div>` element are passed
         </p>
       {/if}
     </div>
-    {#if rangeBottom}
-      <p id={rangeBottomId} class="small-label mt-sm text-start wrap-anywhere" data-testid="ranking-range-bottom">
-        {rangeBottom}
+    {#if range.bottom}
+      <p id={rangeBottomId} class={cn(RANGE_LABEL_CLASS, 'mt-sm')} data-testid="ranking-range-bottom">
+        {range.bottom}
       </p>
     {/if}
 

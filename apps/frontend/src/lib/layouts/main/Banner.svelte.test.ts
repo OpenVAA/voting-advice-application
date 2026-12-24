@@ -1,9 +1,7 @@
 /**
- * `Banner`, mounted for real: it renders the actions it is given inside the actions container, and it reads no app context, so the same banner serves every app.
+ * `Banner`, mounted for real: it renders the actions it is given inside the actions container, and it reads no app context, so the same banner serves every app. It is mounted with no context, so a banner that read one would throw here.
  */
 
-import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
 import { createRawSnippet, flushSync, mount, unmount } from 'svelte';
 import { afterEach, describe, expect, it } from 'vitest';
 
@@ -44,11 +42,5 @@ describe('Banner', () => {
     const container = mountBanner({});
 
     expect(container.children).toHaveLength(0);
-  });
-
-  it('imports no app context and does not branch on the app type', () => {
-    const source = readFileSync(join(import.meta.dirname, 'Banner.svelte'), 'utf8');
-
-    expect(source).not.toMatch(/getVoterContext|getContestantContext|getAdminContext|getAppContext|appType/);
   });
 });

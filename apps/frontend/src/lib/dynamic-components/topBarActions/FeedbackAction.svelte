@@ -7,6 +7,12 @@ The top-bar button that opens the feedback modal, shown while the page's `feedba
 ### Dynamic component
 
 Accesses `AppContext` and `LayoutContext`.
+
+### Usage
+
+```tsx
+<FeedbackAction />
+```
 -->
 
 <script lang="ts">

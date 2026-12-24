@@ -5,7 +5,7 @@
 The top-bar button that shares the Voter App, shown while the page's `share` action is on.
 
 - A press hands the `dynamic.share.title` and `dynamic.share.description` texts and the link to the Web Share API where the browser has it. A cancelled share copies nothing. A press while a share is unfinished does nothing.
-- Any other failure, or a browser without the Web Share API, copies the link instead and announces `components.share.linkCopied`, or `components.share.copyFailed`, in a polite status shown as a small toast under the button and emptied after four seconds.
+- Any other failure, or a browser without the Web Share API, copies the link instead and announces `components.share.linkCopied`, or `components.share.copyFailed`, in a polite live region and in a small toast under the button, both emptied after four seconds. The toast is marked `data-share-toast` while it is shown, which raises the header above the page.
 - The link is always the front page in the current locale, made absolute against the request origin, never the current page: a shared link carries no answers, selections or results. Its preview is drawn by `OpenGraphTags`.
 - Only the browser's own share sheet and clipboard are used: no third-party share endpoint is contacted.
 
@@ -16,11 +16,18 @@ Accesses `AppContext` and `LayoutContext`.
 ### Tracking events
 
 - `share`: Dispatched when a share has ended: with `method: 'sheet'` and the outcome `completed` or `cancelled` for the browser's share sheet, or with `method: 'clipboard'` and the outcome `completed` for a copied link. A failed copy dispatches nothing.
+
+### Usage
+
+```tsx
+<ShareAction />
+```
 -->
 
 <script lang="ts">
   import { onDestroy } from 'svelte';
   import { Button } from '#lib/components/button/index.ts';
+  import { createLiveAnnouncer } from '#lib/components/input/liveAnnouncer.svelte.ts';
   import { getAppContext } from '#lib/contexts/app/index.ts';
   import { getLayoutContext } from '#lib/contexts/layout/index.ts';
   import { absoluteUrl } from '#lib/utils/shareImage.ts';
@@ -36,19 +43,16 @@ Accesses `AppContext` and `LayoutContext`.
   const { getRoute, t, track } = getAppContext();
   const { topBarSettings } = getLayoutContext();
 
+  /** The text of the visible toast, or empty while none is shown. */
   let status = $state('');
   let clearTimer: ReturnType<typeof setTimeout> | undefined;
-
-  onDestroy(() => clearTimeout(clearTimer));
-
-  function announce(text: string): void {
-    clearTimeout(clearTimer);
-    status = text;
-    clearTimer = setTimeout(() => (status = ''), STATUS_DURATION);
-  }
-
   /** Whether a share is unfinished. A browser refuses a second share sheet while one is open, and that refusal would otherwise copy the link beneath the open sheet. */
   let isSharing = false;
+
+  /** Announces the toast's text to a screen reader. */
+  const announcer = createLiveAnnouncer();
+
+  onDestroy(() => clearTimeout(clearTimer));
 
   /** Share the front page's link and track how it went, unless an earlier share is unfinished. */
   async function share(): Promise<void> {
@@ -94,6 +98,17 @@ Accesses `AppContext` and `LayoutContext`.
     announce(t('components.share.linkCopied'));
     return { method: 'clipboard', outcome: 'completed' };
   }
+
+  /** Show `text` in the status and announce it, and empty both after `STATUS_DURATION`. */
+  function announce(text: string): void {
+    clearTimeout(clearTimer);
+    status = text;
+    announcer.announce(text);
+    clearTimer = setTimeout(() => {
+      status = '';
+      announcer.announce('');
+    }, STATUS_DURATION);
+  }
 </script>
 
 {#if topBarSettings.current.actions.share === 'show'}
@@ -105,11 +120,11 @@ Accesses `AppContext` and `LayoutContext`.
       text={t('components.share.button')}
       data-testid="header-share" />
     <span
-      role="status"
-      aria-live="polite"
+      aria-hidden="true"
       class={status
-        ? 'bg-base-100 text-base-content px-sm py-xs absolute top-full right-0 z-10 rounded-md text-sm whitespace-nowrap shadow'
-        : 'sr-only'}
-      data-testid="header-share-status">{status}</span>
+        ? 'bg-base-100 text-base-content px-sm py-xs absolute end-0 top-full z-10 rounded-md text-sm whitespace-nowrap shadow'
+        : 'hidden'}
+      data-share-toast={status ? '' : undefined}>{status}</span>
+    <span class="sr-only" role="status" aria-live="polite" data-testid="header-share-status">{announcer.message}</span>
   </span>
 {/if}

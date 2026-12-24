@@ -1,5 +1,6 @@
 import { isPlainObject } from '@openvaa/app-shared';
 import { pickLocalized } from '@openvaa/core';
+import type { RankingRangeLabels } from '@openvaa/app-shared';
 
 /**
  * The two ends of a ranking question's ranked list that `custom_data.rangeLabels` may label.
@@ -13,7 +14,7 @@ const RANGE_LABEL_ENDS = ['top', 'bottom'] as const;
  * @param customData - The question's `custom_data`. It is not mutated.
  * @param locale - The requested locale.
  * @param defaultLocale - The fallback locale.
- * @returns The custom data with `rangeLabels`, when it holds it, resolved to `{ top?: string; bottom?: string }`.
+ * @returns The custom data with `rangeLabels`, when it holds it, resolved to `RankingRangeLabels`.
  */
 export function localizeRangeLabels(
   customData: Record<string, unknown>,
@@ -23,7 +24,7 @@ export function localizeRangeLabels(
   if (!('rangeLabels' in customData)) return customData;
   const { rangeLabels: stored, ...result } = customData;
   if (!isPlainObject(stored)) return result;
-  const labels: { top?: string; bottom?: string } = {};
+  const labels: RankingRangeLabels = {};
   for (const end of RANGE_LABEL_ENDS) {
     const value = stored[end];
     const label = isPlainObject(value) ? pickLocalized(value, { locale, defaultLocale }) : value;

@@ -47,6 +47,7 @@ Multilingual features are only available if the `locales` store contains more th
 - `minItems`: The minimum number of rows for a `multiple-text` input, or the fewest choices to rank for a `ranking` input. @default 1
 - `maxItems`: The maximum number of rows for a `multiple-text` input, or the most choices to rank for a `ranking` input.
 - `warnUnmetConstraint`: Whether the sentence of a `ranking` input stating how many choices to rank is drawn in the warning colour while the number ranked is outside the bounds. @default false
+- `rangeLabels`: The labels of the two ends of a `ranking` input, shown above and below the ranking when given and not blank.
 - `maxFilesize`: The maximum file size for `image` inputs. @default `20 * 1024**2` (20MB)
 - `multilingualInfo`: Additional info displayed below the input for multilingual input together with possible `info`. @default t('components.input.multilingualInfo')
 - `accept`: The file types the `image` kind's file dialog offers. @default `'image/jpeg, image/png, image/gif'`
@@ -130,6 +131,7 @@ Multilingual features are only available if the `locales` store contains more th
     textareaClass
   } from './shared';
   import { createTextareaCommit, TEXTAREA_COMMIT_DELAY_MS } from './textareaCommit.svelte';
+  import type { RankingRangeLabels } from '@openvaa/app-shared';
   import type { Id } from '@openvaa/core';
   import type { AnyChoice } from '@openvaa/data';
   import type { HTMLAttributes } from 'svelte/elements';
@@ -137,7 +139,7 @@ Multilingual features are only available if the `locales` store contains more th
   import type { TranslationKey } from '#types/index.ts';
   import type { InputProps } from './Input.type';
 
-  // `validate` belongs to the `url` and `email` arms only and `warnUnmetConstraint` to the `ranking` arm; widened here so that they can be destructured from every arm.
+  // `validate` belongs to the `url` and `email` arms only, and `warnUnmetConstraint` and `rangeLabels` to the `ranking` arm; widened here so that they can be destructured from every arm.
   let {
     type,
     label,
@@ -151,6 +153,7 @@ Multilingual features are only available if the `locales` store contains more th
     error = $bindable(),
     validate = true,
     warnUnmetConstraint = false,
+    rangeLabels,
     commitOn = 'change',
     errorTestId = 'input-error',
     errorReason,
@@ -171,7 +174,11 @@ Multilingual features are only available if the `locales` store contains more th
     maxItems,
     'aria-describedby': callerDescribedBy,
     ...restProps
-  }: InputProps & { validate?: boolean; warnUnmetConstraint?: boolean } = $props();
+  }: InputProps & {
+    validate?: boolean;
+    warnUnmetConstraint?: boolean;
+    rangeLabels?: RankingRangeLabels;
+  } = $props();
 
   const uid = $props.id();
   const effectiveId = $derived(id ?? uid);
@@ -192,7 +199,12 @@ Multilingual features are only available if the `locales` store contains more th
   // Handling multilinguality, disabled and other cases
   ////////////////////////////////////////////////////////////////////
 
-  const maxFilesizeInMB = $derived(Math.floor(((maxFilesize ?? 0) / (1024 * 1024)) * 100) / 100);
+  /** The size limit in megabytes as the messages show it, rounded down and written as the displayed locale writes numbers. */
+  const maxFilesizeInMB = $derived(
+    new Intl.NumberFormat(ctx.locale, { maximumFractionDigits: 2 }).format(
+      Math.floor(((maxFilesize ?? 0) / (1024 * 1024)) * 100) / 100
+    )
+  );
   const multilingual = $derived(type.endsWith('-multilingual'));
   /** Whether the multi-text row list is rendered instead of a single field. */
   const isMultipleText = $derived(type.startsWith('multiple-text'));
@@ -775,6 +787,7 @@ Multilingual features are only available if the `locales` store contains more th
       {locked}
       {describedBy}
       {warnUnmetConstraint}
+      {rangeLabels}
       aria-labelledby="{effectiveId}-label"
       onChange={handleRankingChange} />
 

@@ -3,16 +3,12 @@ import type { ButtonProps } from '#lib/components/button/index.ts';
 
 export type ButtonWithConfirmationProps = Omit<
   ButtonProps,
-  'href' | 'on:click' | 'disabledReason' | 'disabledReasonId' | 'onDisabledPress'
+  'href' | 'onclick' | 'disabledReason' | 'onDisabledPress'
 > & {
   /**
    * The question the confirmation asks, shown in place of the button.
    */
   modalTitle: string;
-  /**
-   * The id of the visible sentence that says why the button is disabled, as `Button` takes it.
-   */
-  disabledReasonId?: string | null;
   /**
    * What the prompt shows under its question.
    */
