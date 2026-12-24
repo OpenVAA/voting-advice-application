@@ -31,6 +31,18 @@ export const CONTESTANT_ACCOUNT_STATES = ['none', 'invited', 'email', 'identity-
 /** A contestant's account state. */
 export type ContestantAccountState = (typeof CONTESTANT_ACCOUNT_STATES)[number];
 
+/** The times since the last sign-in a contestant list is filtered by: no account has signed in, or the last one did within seven days, more than seven or more than thirty days ago. */
+export const CONTESTANT_LAST_SIGN_INS = ['never', 'last-7-days', 'over-7-days', 'over-30-days'] as const;
+
+/** A time since the last sign-in of a contestant. */
+export type ContestantLastSignIn = (typeof CONTESTANT_LAST_SIGN_INS)[number];
+
+/** How a contestant list is filtered by the opinion questions the contestants are asked: some are unanswered, or all are. */
+export const CONTESTANT_UNANSWERED = ['any', 'all'] as const;
+
+/** How many of a contestant's opinion questions are unanswered. */
+export type ContestantUnanswered = (typeof CONTESTANT_UNANSWERED)[number];
+
 /** The actions the administrator audit log records, as its `action` check constraint lists them. */
 export const CONTESTANT_AUDIT_ACTIONS = [
   'entity.update',
@@ -96,7 +108,7 @@ const ContestantListRowSchema = z.strictObject({
   nominations: z.array(ContestantListNominationSchema)
 });
 
-/** The answer of `list`: one page of rows, the total over every page, and the elections and constituencies the filters offer. */
+/** The answer of `list`: one page of rows, the total over every page, and the elections, constituencies and, for candidates, parties the filters offer. */
 export const ContestantListPageSchema = z.strictObject({
   total: z.number().int().nonnegative(),
   rows: z.array(ContestantListRowSchema),
@@ -105,7 +117,8 @@ export const ContestantListPageSchema = z.strictObject({
   ),
   constituencies: z.array(
     z.strictObject({ id: z.string(), name: LocalizedStringSchema.nullable(), election_ids: z.array(z.string()) })
-  )
+  ),
+  organizations: z.array(z.strictObject({ id: z.string(), name: LocalizedStringSchema.nullable() }))
 });
 
 /** One account in the support summary. `privileged` marks an account holding a grant beyond editing this project's contestants, to which links and changes are refused. */
@@ -159,8 +172,10 @@ export const ContestantAddressChangeSchema = z.strictObject({
   audit_failed: z.boolean()
 });
 
-/** The mail a link is: a recovery link for an account, a sign-in link for an invitation. */
-const ContestantLinkMailSchema = z.enum(['recovery', 'sign-in']);
+/** The mail a link is: a recovery link, which sets a new password, or a sign-in link. An invitation only gets a sign-in link. */
+export const CONTESTANT_LINK_MAILS = ['recovery', 'sign-in'] as const;
+
+const ContestantLinkMailSchema = z.enum(CONTESTANT_LINK_MAILS);
 
 /** The answer of `send-link`. */
 export const ContestantLinkSentSchema = z.strictObject({ mail: ContestantLinkMailSchema });

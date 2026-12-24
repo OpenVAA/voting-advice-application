@@ -60,7 +60,8 @@ const LIST_PAGE = {
     }
   ],
   elections: [{ id: 'e1', name: { en: 'Election' }, sort_order: null }],
-  constituencies: [{ id: 'k1', name: { en: 'North' }, election_ids: ['e1'] }]
+  constituencies: [{ id: 'k1', name: { en: 'North' }, election_ids: ['e1'] }],
+  organizations: [{ id: 'o1', name: { en: 'Party' } }]
 };
 
 const ACCOUNT_SUMMARY = {
