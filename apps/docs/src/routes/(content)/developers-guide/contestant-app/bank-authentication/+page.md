@@ -96,7 +96,7 @@ In `host` mode every [tenant host](/developers-guide/configuration/environmental
 2. It verifies the inner token's signature against the provider's public keys at `IDENTITY_PROVIDER_JWKS_URI`.
 3. It requires the audience `PUBLIC_IDENTITY_PROVIDER_CLIENT_ID` and the issuer `IDENTITY_PROVIDER_ISSUER`. A missing audience, issuer, key set or key-set URI is an error, not a skipped check.
 
-The Idura provider module also extracts the token's personal identity code and birth date. They are kept in memory only and stored nowhere.
+The Idura provider module also extracts the token's personal identity code and birth date, and keeps them in memory only. The `identity-callback` Edge Function stores both at every sign-in, in `private.identity_identifiers`, for matching the [official nomination list](/developers-guide/admin-app#the-official-nomination-list). They are stored readable. No API role can read the table, an administrator's look-up of one account's identifiers is recorded in the audit log, no log line or export holds them, and they are deleted with the account. Which claims are kept is the provider's `identifierProps` in the function's `claimConfig.ts`: an identity code, a birth date or another identifier. An account that has not signed in since the table was added has none there until it signs in again.
 
 ## What `identity-callback` does
 

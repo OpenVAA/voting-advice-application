@@ -53,6 +53,19 @@ A candidate or a party is invited by email or by a registration code, as far as 
 - **Sending.** **Send to everyone** opens a dialog that states the exact count. If the texts or the group changed since the count, nothing is sent and the page says so. The sending goes on when the browser is closed; the page shows its progress, and **Stop** ends it after the batch under way. When it stands still for five minutes the page offers **Continue**.
 - **Who did not get it.** Each person whose mail failed, or of whom it is not known whether it was sent, with the reason. Nobody is sent a second copy.
 
+### The official nomination list
+
+**Official nomination list**, `/admin/official-list`, compares the list the election authority publishes with one election's nominations, for an admin who holds `nomination.confirm`. Nothing is written until the admin confirms it.
+
+- **The file.** CSV (UTF-8 or Windows-1252, any common separator) or XLSX, at most 5 MB and 5000 rows, one candidate a row. It is read in the browser. Only its identifiers are sent, to be looked up, and they are neither stored nor logged.
+- **The columns.** They are suggested from the headers and can be changed: a personal identity code, a birth date, another identifier of the bank sign-in, an external id, the name in one column or two, the constituency, the party and the election symbol. The browser remembers the mapping by header for the next list, and nothing about the people.
+- **Matching.** **Match by** chooses which of them count. Case, accents, spaces, dashes, name order and date formats make no difference. An identity code, another identifier or an external id names a candidate by itself, a birth date only together with the name. A row matched by less shows its likely candidates, and a person chooses; those who agree on everything can be accepted together.
+- **The result.** The rows in groups: choose the candidate, unknown candidate, unknown constituency or party, listed more than once, differs (and in what), no nomination here, can be confirmed, and already confirmed. A constituency or party the list calls something else is given its counterpart once, for all its rows.
+- **Writing.** Each group's button confirms, corrects or adds all its rows or the selected ones. Confirming also confirms the candidate and the party the nomination is under. A candidate created from the list is not confirmed until its row is confirmed. Up to 500 rows are written at once, all or none, and a refusal names the row.
+- **Not in the list.** Nominations no row is of are listed apart, and stay as they are unless the admin selects them and removes their confirmation.
+
+Uploading the same list again shows its rows as already confirmed. A candidate has an identity code or a birth date here only after signing in with their bank; the page lists those who have none yet.
+
 ### Importing and exporting entities
 
 The lists of contestants, alliances and factions each have **Import** and **Export**, which read and write the four kinds of entity in one file, JSON, CSV or XLSX, keyed by external ids. The dialogs and the merge rules are those of the [question import](#import-and-export).

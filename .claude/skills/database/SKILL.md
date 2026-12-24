@@ -1398,7 +1398,8 @@ Full inventory: `.claude/skills/database/rls-policy-map.md`, derived from the ap
      `app_metadata` holds exactly `identity_provider`, `identity_match_prop` and
      `identity_match_value` (`appMetadata.ts`); the registrations are never part of it, and the
      identity metadata the Edge Function hands the database function sends `hetu` and `birthdate` as
-     null, which removes them. Every answer is one closed `result` (`requestContract.ts`):
+     null, which removes them; `identity_identifiers_store` keeps the two in
+     `private.identity_identifiers` instead. Every answer is one closed `result` (`requestContract.ts`):
      `created`, `found`, `no_entity`, `signed_in` (200, with `token`), `refused` (401),
      `mode_not_allowed` (403), `no_account` (404), `invalid_token` (401), `bad_request` (400),
      `configuration` (500), `unavailable` (503). A request with `intent: 'sign_in'` creates
@@ -1801,6 +1802,7 @@ scalar-subquery form, or the common-column set. Those are review items, not gate
 - Nominations and invitations as an administrator sets them: `apps/supabase/supabase/schema/516-admin-nomination-rpcs.sql` (save and delete a nomination, codes in bulk, create with nomination and invitation, the announcement's audience and claim); pgTAP `99f-admin-nominations.test.sql`
 - Import of entities and of a whole project: `apps/supabase/supabase/schema/517-admin-entity-import-rpcs.sql` (who can be reached, the two imports); pgTAP `99g-admin-entity-import.test.sql`
 - Saving a project's settings: `apps/supabase/supabase/schema/518-admin-settings-rpcs.sql` (stored app settings member by member, the project's own columns); pgTAP `99h-admin-settings.test.sql`
+- Official nomination list: `apps/supabase/supabase/schema/522-official-list-rpcs.sql`, `private.identity_identifiers` in `506-invitation-rpcs.sql`, `apps/frontend/src/lib/admin/nominations/officialList/` (the comparison, in the browser)
 - Mass mail: `apps/supabase/supabase/schema/521-admin-mailing-rpcs.sql`, `apps/supabase/supabase/functions/mass-mail/massSend.ts`, `apps/supabase/supabase/functions/_shared/massMail.ts`; pgTAP `99k-admin-mailings.test.sql`
 - Which questions a contestant is asked, and how many are unanswered: `apps/supabase/supabase/schema/520-contestant-question-counts.sql`; pgTAP `99j-contestant-question-counts.test.sql`
 - Saving a project's reworded texts: `apps/supabase/supabase/schema/519-admin-text-rpcs.sql`; pgTAP `99i-admin-texts.test.sql`
@@ -2483,3 +2485,5 @@ three Edge Function directories are `account-access`, `identity-callback` and
 **Updated 2026-12-24** (Phase 286): the import of entities and projects. Migration `00053_admin_entity_import.sql` and `517-admin-entity-import-rpcs.sql` add `admin_entity_reach`, `admin_import_entities` and `admin_import_project`; the four entity tables' `external_id` has a generated default and no stored entity is without one. pgTAP: 115 files, 5382 tests, PASS. No other count was re-measured.
 
 **Updated 2026-12-24** (Phase 290): mass mail. Migration `00057_admin_mailings.sql` and `521-admin-mailing-rpcs.sql` add three private tables, seven RPCs for administrators and six for the service role, and the audit action `mail.send`; the sixth Edge Function is `mass-mail`. pgTAP: 119 files, 5507 tests, PASS. No other count was re-measured.
+
+**Updated 2026-12-24** (Phase 291): the official nomination list. Migration `00058_official_nomination_list.sql` and `522-official-list-rpcs.sql` add `private.identity_identifiers`, its service-role store, two reads and one batch write for administrators, and the audit action `nominations.compare`. pgTAP: 120 files, 5555 tests, PASS. No other count was re-measured.
