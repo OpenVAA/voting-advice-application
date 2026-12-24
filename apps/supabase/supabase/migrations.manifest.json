@@ -200,6 +200,10 @@
     {
       "file": "00049_content_row_versions.sql",
       "sha256": "d7c2fe1785285518194060d1d66e348060a26a7f9fb6ffc3d1594a881ce09c09"
+    },
+    {
+      "file": "00050_admin_structure.sql",
+      "sha256": "49355c2c7d9a49851ea1aa732fd531bf2b04f968b2be018f89abe2a65307d3a1"
     }
   ]
 }
