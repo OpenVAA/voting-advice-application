@@ -2466,4 +2466,6 @@ three Edge Function directories are `account-access`, `identity-callback` and
 
 **Updated 2026-12-24** (Phase 284): nominations and invitations. Migration `00052_admin_nominations_and_invitations.sql` and `516-admin-nomination-rpcs.sql` add six public RPCs, the table `private.announcement_recipients`, the refusal codes `OV016` and `OV017` and the audit action `invitation.announce`; `contestant-admin` has an eighth operation, `announce`. pgTAP run on a freshly reset database: `Files=114, Tests=5350`, PASS. No other count was re-measured.
 
+**Updated 2026-12-24** (Phase 287): saving settings. Migration `00054_admin_settings.sql` and `518-admin-settings-rpcs.sql` add `private.jsonb_with_member`, `admin_save_app_settings` and `admin_save_project_settings`. pgTAP: 116 files, 5406 tests, PASS. No other count was re-measured.
+
 **Updated 2026-12-24** (Phase 286): the import of entities and projects. Migration `00053_admin_entity_import.sql` and `517-admin-entity-import-rpcs.sql` add `admin_entity_reach`, `admin_import_entities` and `admin_import_project`; the four entity tables' `external_id` has a generated default and no stored entity is without one. pgTAP: 115 files, 5382 tests, PASS. No other count was re-measured.
