@@ -194,6 +194,7 @@ describe('AdminNav: the groups', () => {
           'adminApp.contestants.title',
           'adminApp.entities.alliances.title',
           'adminApp.entities.factions.title',
+          'adminApp.mailings.title',
           'adminApp.pendingTasks.title'
         ]
       ]
