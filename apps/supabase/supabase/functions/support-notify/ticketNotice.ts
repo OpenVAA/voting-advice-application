@@ -4,7 +4,8 @@
  * Pure functions and constants with no Deno imports, no URL imports and no reference to the Deno global, so the module can be imported by both the Edge Function and vitest.
  */
 
-import { escapeHtml, isMailLocale, resolveMailLocale } from '../_shared/mailTemplates.ts';
+import { escapeHtml } from '../_shared/escapeHtml.ts';
+import { isMailLocale, resolveMailLocale } from '../_shared/mailTemplates.ts';
 import type { MailLocale, RenderedMail } from '../_shared/mailTemplates.ts';
 
 /** A ticket as the notice states it, the fields of the claim's `ticket` the function passes on. Each enters the mail as text. */

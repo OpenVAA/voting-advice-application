@@ -22,8 +22,8 @@ triage:
   user_visible: no
   needs_decision: no
   possibly_stale: maybe
-  worked_on_elsewhere: "adj v2.20:THEME-01"
-  note: "CLAUDE.md edited many times since; re-check each item; theme claim changes with v2.20"
+  worked_on_elsewhere: "none"
+  note: "CLAUDE.md edited many times since; re-check each item; item 2, the theme colours, is settled"
 ---
 
 ## Why this exists
@@ -49,6 +49,8 @@ that contradicts it. Nothing here was changed in Phase 168: its writers did not 
   database)."
 
 ### 2. "Theme colors defined in `packages/app-shared/src/settings/staticSettings.ts`" (168-05 F2): wrong for the rendered theme
+
+**Settled 2026-12-23.** The sentence is now true: the palette is derived from `StaticSettings.colors` by `deriveTheme`, at build time, and `CLAUDE.md` names the file a deployment overrides it in. The rest of this item describes the code before that.
 
 - **CLAUDE.md** (§ Frontend › Styling): `Theme colors defined in \`packages/app-shared/src/settings/staticSettings.ts\`.` The same idea
   appears under § Key Architectural Patterns (settings): `StaticSettings` … "(colors, …) Edit these to customize your VAA instance".

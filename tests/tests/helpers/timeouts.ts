@@ -3,14 +3,14 @@
  *
  * Single source of truth for spec timeouts: bucket values are the MAX observed across the suite's specs so consolidation never tightens an existing budget.
  *
- * The file is the suite's timeout catalog, and the one module under `helpers/` that holds domain knowledge: below the generic buckets and `serverAnswersTimeout` it names the budgets of the Contestant App's and the Admin App's server-answer chains, so that every fixture and spec reads a chain's budget from one place.
+ * The file is the suite's timeout catalog, and the one module under `helpers/` that holds domain knowledge: below the generic buckets and `serverAnswersTimeout` it names the budgets of the Contestant App's and the Admin App's server-answer chains and of the pages with a video, so that every fixture and spec reads a chain's budget from one place.
  *
  * Bucket semantics:
  *   - element:  per-element visibility / enabled budget — a wait that does NOT change the URL (e.g. an option mounts, a button enables).
  *   - click:    action-ack budget — the click registered, a dropdown opened, a modal dismissed.
  *   - page:     URL-change / route-transition wait (a single navigation).
  *   - slowPage: multi-network-roundtrip + render boundary; cold-start friendly (cold deeplink, accordion re-render, /results landing after a long walk). Use sparingly.
- *   - testMax:  per-test TOTAL ceiling, used as the playwright.config global `timeout`: 90s locally, 180s on GitHub Actions or a declared slow host (see ON_GITHUB_ACTIONS and ON_SLOW_HOST). A per-test budget ABOVE this value is a NO-OP unless the spec calls `test.setTimeout(...)`, and any value above it must stay inline at the call site as a named `// reason:` exception (see the voter and contestant journeys' 240s; perm-localisation-positive's 180s is above the local value and equal to the GitHub Actions one). A `test.setTimeout(...)` at or below the ceiling is written in terms of `TIMEOUTS.testMax`, as in `TIMEOUTS.testMax / 2`, so that the GitHub Actions value reaches it. Raise either default only with a measured reason, recorded beside it.
+ *   - testMax:  per-test TOTAL ceiling, used as the playwright.config global `timeout`: 90s locally, 180s on GitHub Actions or a declared slow host (see ON_GITHUB_ACTIONS and ON_SLOW_HOST). A per-test budget ABOVE this value is a NO-OP unless the spec calls `test.setTimeout(...)`, and any value above it must stay inline at the call site as a named `// reason:` exception (see the voter journey's 240s and the contestant journey's 240s locally and 360s on GitHub Actions or a declared slow host; perm-localisation-positive's 180s is above the local value and equal to the GitHub Actions one). A `test.setTimeout(...)` at or below the ceiling is written in terms of `TIMEOUTS.testMax`, as in `TIMEOUTS.testMax / 2`, so that the GitHub Actions value reaches it. Raise either default only with a measured reason, recorded beside it.
  *
  * @see tests/playwright.config.ts (global `timeout: TIMEOUTS.testMax`)
  */
@@ -85,6 +85,26 @@ export const SIGN_IN_REDIRECT_TIMEOUT = serverAnswersTimeout(3);
  * The press returns before the first of them has answered.
  */
 export const IDENTITY_PROVIDER_ROUND_TRIP_TIMEOUT = serverAnswersTimeout(5);
+
+/**
+ * How long the Contestant App's entity home may take to show its status message once its address is reached: the page's document, after whose answer the browser still loads and runs the page's modules, and then the data the page reads, two server answers in a row.
+ *
+ * reason: measured on a 4-CPU host at three workers, a second tab's load of the home spent 9.5 s between the document's answer and its first data request, and the data's content was shown up to 3.5 s after such a request: about 13 s in all, so a single slow page's time does not hold the chain.
+ * The time goes to the dev server the suite runs against, which serves the app unbundled: a page load fetches about 425 modules (47 MB), three workers doing so keep all four CPUs busy, and the first data request leaves within milliseconds of the last module. Repeated loads there reached 7.0 s to that request. Voter and admin pages are as slow. The app itself is not: its production build, on the same host with the same three workers, sent its first data request after 0.7 s in the median and showed its slowest page after 2.0 s. See phase 229.
+ */
+export const CONTESTANT_HOME_SHOWN_TIMEOUT = serverAnswersTimeout(2);
+
+/**
+ * How long a protected page of the Contestant App may take to show content rendered from the data the browser reads, after its document has been loaded by an address or a reload: the page's document, after whose answer the browser still loads and runs the page's modules, and then the data, two server answers in a row.
+ *
+ * reason: measured on a 4-CPU host at three workers, the page of a question spent 8.2 s between the request for its document and its first data request, and the questions list showed its data 9.8 s after its document was requested, which leaves a single slow page's time no room. The cause is the one {@link CONTESTANT_HOME_SHOWN_TIMEOUT} states: the unbundled dev server on a host whose CPUs are all busy.
+ */
+export const CONTESTANT_PAGE_SHOWN_TIMEOUT = serverAnswersTimeout(2);
+
+/**
+ * How long a page with a video may take to show what the video brings, after the action that leads to the page: the page's answer and then the video file's, two server answers in a row.
+ */
+export const VIDEO_SHOWN_TIMEOUT = serverAnswersTimeout(2);
 
 /**
  * How long a profile save may take to leave the profile page: the answers' write, the new image's upload, the other properties' write, the names' write and, after any stored property, the re-read of the page's data, five server answers in a row for a save with no file answer, before the application navigates. Each file answer adds its upload before the answers' write, and no spec saves one. The destination inside the entity adds no answer.

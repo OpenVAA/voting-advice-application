@@ -82,6 +82,23 @@ describe('bodySizeHandle', () => {
     expect(result.status).toBe(413);
   });
 
+  it.each(['saveFont', 'saveImage', 'savePartnerLogo', 'savePageHero'])(
+    'passes an oversized %s POST on the branding route',
+    async (action) => {
+      const path = `/admin/branding?/${action}`;
+      const result = await handle(
+        eventFor(path, '/admin/[[project=uuid]]/(protected)/branding', post(path, oversized))
+      );
+      expect(result).toEqual({ status: 200, resolved: true });
+    }
+  );
+
+  it('caps an action of the branding route that carries no file', async () => {
+    const path = '/admin/branding?/saveColors';
+    const result = await handle(eventFor(path, '/admin/[[project=uuid]]/(protected)/branding', post(path, oversized)));
+    expect(result.status).toBe(413);
+  });
+
   it('passes a small POST', async () => {
     const result = await handle(
       eventFor('/contestant/login', '/contestant/login', post('/contestant/login', { 'content-length': '1' }))

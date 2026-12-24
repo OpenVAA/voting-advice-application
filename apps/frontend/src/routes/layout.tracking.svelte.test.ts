@@ -104,6 +104,9 @@ let service: ReturnType<typeof trackingService>;
 let openSupportModal: Mock<(input?: unknown) => void>;
 let teardown: (() => void) | undefined;
 
+/** The order in which the layout's `afterNavigate` hook applied the research parameters and started the view. */
+let hookCalls: Array<string> = [];
+
 /** The bodies of the requests made to the relay, in order. */
 function relayBodies(): Array<SentBody> {
   return fetchSpy.mock.calls
@@ -161,6 +164,7 @@ function hide(): void {
 }
 
 beforeEach(() => {
+  hookCalls = [];
   afterNavigateCallbacks.length = 0;
   onNavigateCallbacks.length = 0;
   replaceByFullLoad.mockClear();
@@ -179,12 +183,19 @@ beforeEach(() => {
     appType: { current: 'voter' },
     getRoute: { current: (route: string) => `/route/${route}` },
     openSupportModal: { current: openSupportModal },
-    appSettings: { projectClosed: true, access: {} },
+    appSettings: { projectClosed: true, access: {}, header: { background: 'base-300' } },
+    appCustomization: { current: {} },
     t: (key: string) => key,
     setDataRoot: () => undefined,
     openFeedbackModal: { set: () => undefined },
     popupQueue: { current: undefined, shift: () => undefined },
-    startPageview: service.startPageview,
+    startPageview: (...args: Parameters<typeof service.startPageview>) => {
+      hookCalls.push('startPageview');
+      service.startPageview(...args);
+    },
+    applyResearchParams: (url: URL) => {
+      hookCalls.push(`applyResearchParams ${url.pathname}${url.search}`);
+    },
     track: service.track,
     submitAllEvents: service.submitAllEvents,
     resetAllEvents: service.resetAllEvents,
@@ -258,6 +269,21 @@ describe('the root layout starts a view after every navigation', () => {
   });
 });
 
+describe('the root layout applies the research parameters after every navigation', () => {
+  it('applies the page URL before starting the view, on enter and on a client navigation', () => {
+    setPage(ROUTE.Home, {}, '/en/?testCondition=B&trackingId=r_1');
+    enter();
+    navigate(ROUTE.Intro, {}, '/en/intro');
+
+    expect(hookCalls).toStrictEqual([
+      'applyResearchParams /en/?testCondition=B&trackingId=r_1',
+      'startPageview',
+      'applyResearchParams /en/intro',
+      'startPageview'
+    ]);
+  });
+});
+
 describe('a navigation from a page with no project', () => {
   const PROJECT_ID = '11111111-1111-4111-8111-111111111111';
   const SUPPORT = `/admin/${PROJECT_ID}/support?ticket=1`;
@@ -308,7 +334,10 @@ describe('the error screen', () => {
     [ROUTE.Home, false]
   ])('on %s, a project open to voters with no elections shows the page: %s', (routeId, shown) => {
     teardown?.();
-    (appContextHolder.current as { appSettings: object }).appSettings = { access: {} };
+    (appContextHolder.current as { appSettings: object }).appSettings = {
+      access: {},
+      header: { background: 'base-300' }
+    };
     setPage(routeId, {}, '/');
     const mounted = mountLayout({ ...LAYOUT_DATA, projectId: '11111111-1111-4111-8111-111111111111' });
     teardown = mounted.teardown;

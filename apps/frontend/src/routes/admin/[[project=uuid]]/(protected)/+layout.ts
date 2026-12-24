@@ -27,14 +27,7 @@ export async function load({ data, fetch, parent }) {
 
   if (!session) {
     // Not authenticated - redirect to login
-    return redirect(
-      307,
-      buildRoute({
-        route: 'AdminAppLogin',
-        locale: lang,
-        errorMessage: 'loginFailed'
-      })
-    );
+    return redirect(307, buildRoute({ route: 'AdminAppLogin', locale: lang }));
   }
 
   if (!data.admitted) {

@@ -5,6 +5,7 @@ Another side's ranking, such as an entity's, beside the voter's, as a table: a r
 - A rank both sides gave the same choice is one cell spanning both sides.
 - A side with fewer ranks leaves its cells empty below its last one.
 - When either side leaves a choice unranked, a last row lists each side's unranked choices.
+- The range labels, when given and not blank, are one-cell rows over all columns: the top one first, the bottom one after the last rank.
 - The layout is fixed with both sides one width; the choices wrap and align to the top of their cells.
 
 ### Properties
@@ -14,6 +15,7 @@ Another side's ranking, such as an entity's, beside the voter's, as a table: a r
 - `otherRanked`: The other side's ranked choices, best first.
 - `otherLabel`: The heading of the other side's column.
 - `caption`: The table's name, read by screen readers only.
+- `rangeLabels`: The labels of the two ends of the ranking.
 - Any valid attributes of a `<table>` element.
 
 ### Accessibility

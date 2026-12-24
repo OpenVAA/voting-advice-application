@@ -6,8 +6,8 @@
  * SHARED. `send-email` renders the templates of its request through it, and `massMail.ts` those of a mailing.
  */
 
+import { escapeHtml } from './escapeHtml.ts';
 import { isPlainObject } from './guards.ts';
-import { escapeHtml } from './mailTemplates.ts';
 
 /**
  * The placeholder pattern.

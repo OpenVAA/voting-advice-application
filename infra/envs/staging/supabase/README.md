@@ -947,6 +947,7 @@ The root's settings resources and its function secrets are applied by the protoc
 for `R=scratch` and for `R=staging` alike: a saved plan and its named lines, the go-ahead, the apply
 of that file, a second plan, and the read-back. Part A is one sitting, then you wait, and parts B
 and C are the next sitting. The function secrets are `PUBLIC_PROJECT_ID`, `SITE_URL`,
+`ASSETS_URL` (the project's own `https://<ref>.supabase.co` unless the root sets `assets_url`),
 `FUNCTIONS_SECRET_KEY_NAME` and `FUNCTIONS_PUBLISHABLE_KEY_NAME` (the entries of the platform's
 secret and publishable key dictionaries the functions read, both `default` unless a rotation names
 another entry), when the root sets `smtp` the five `SMTP_` names, when it sets `mail_reply_to` the
@@ -954,7 +955,9 @@ name `MAIL_REPLY_TO`, when it sets `tenant_zone`, the names `PROJECT_RESOLUTION`
 `ADMIN_ORIGIN`, and when it sets `identity_provider` the six names `identity-callback` reads;
 their values go into the plan file and
 into state, never into a paste. Apply the two `FUNCTIONS_*_KEY_NAME` secrets before deploying
-functions code that reads them: until both exist, such a function answers 500.
+functions code that reads them: until both exist, such a function answers 500. Apply
+`ASSETS_URL` before deploying an `account-access` or a `contestant-admin` that reads it: until it
+exists, the sign-in and recovery mails carry no logo.
 
 Secrets: `SUPABASE_ACCESS_TOKEN`, `TF_VAR_database_password` and, when the root sets `smtp`,
 `TF_VAR_smtp_user` and `TF_VAR_smtp_password`. For `R=staging`, also `export AWS_PAGER=""`.

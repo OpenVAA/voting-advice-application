@@ -40,20 +40,19 @@ The sibling `+page.ts` guards the two impossible shapes: a matcher fallthrough (
   import { compareMaybeWrappedEntities } from '#lib/utils/sorting.ts';
   import { goto } from '$app/navigation';
   import { page } from '$app/state';
-  import type { Election, EntityType } from '@openvaa/data';
+  import type { EntityType } from '@openvaa/data';
 
   ////////////////////////////////////////////////////////////////////
   // Get contexts
   ////////////////////////////////////////////////////////////////////
 
-  // The reactive context getters (constituenciesSelectable, currentResultsEntityType, matches, selectedConstituencies, selectedElections) are read via voterCtx.X.
+  // The reactive context getters (constituenciesSelectable, currentResultsElection, currentResultsEntityType, matches, selectedConstituencies) are read via voterCtx.X.
   // Genuinely stable members (track, t) remain destructured.
   //
   // dataRoot is NOT in that set. It is a bare reactive accessor that is identity-stable behind a #version bridge, so per CLAUDE.md's Context Destructuring Rule it may be neither destructured nor bound to an intermediate $derived read alias: referential equality would suppress downstream notification and the cold/direct-URL snapshot would stay empty. Read `voterCtx.dataRoot.<prop>` directly inside the consuming tracking scope — the drawer derivation below does exactly that, and must keep doing it. See CLAUDE.md "Context Destructuring Rule" and its stable-reference carve-out.
   const voterCtx = getVoterContext();
   const { track, t } = voterCtx;
-  // Local aliases for template readability. Both are value-replacing, so a $derived read alias is safe and correct.
-  const elections = $derived(voterCtx.selectedElections);
+  // Local alias for template readability. It is value-replacing, so a $derived read alias is safe and correct.
   const constituencies = $derived(voterCtx.selectedConstituencies);
 
   ////////////////////////////////////////////////////////////////////
@@ -62,15 +61,10 @@ The sibling `+page.ts` guards the two impossible shapes: a matcher fallthrough (
   //
   // Re-derived from the route params here rather than prop-drilled down from the two layouts above, for the reason given in the entity-tab layout: each level reading the URL directly is what keeps "the URL is the single source of truth" true across three files instead of one.
 
-  const _urlElectionTab = $derived(page.params.electionTab);
+  // Without the route segment, `voterCtx.currentResultsElection` is the only selected election with nominations. The segment comes first, so that a segment naming no selected election still opens the drawer.
+  const activeElectionId = $derived<string | undefined>(page.params.electionTab ?? voterCtx.currentResultsElection?.id);
 
-  const activeElectionId = $derived<string | undefined>(
-    _urlElectionTab ?? (elections.length === 1 ? elections[0].id : undefined)
-  );
-
-  const activeElection = $derived<Election | undefined>(
-    activeElectionId ? elections.find((e) => e.id === activeElectionId) : undefined
-  );
+  const activeElection = $derived(voterCtx.currentResultsElection);
 
   const _urlPlural = $derived(narrowEntityPlural(page.params.entityTab));
 

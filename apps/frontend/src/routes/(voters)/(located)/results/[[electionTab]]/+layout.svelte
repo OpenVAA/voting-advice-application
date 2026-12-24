@@ -2,7 +2,7 @@
 
 # Results election-tab layout
 
-The outermost of the three results route levels. It owns the page chrome — the hero, the ingress and the whole-page empty state — plus the election picker, the page-entry analytics event and both popup countdowns. The entity-tab layout below it owns the type tabs; the innermost page below that owns the list and the drawer opener.
+The outermost of the three results route levels. It owns the page chrome — the hero, the ingress and the whole-page empty state — plus the election picker or, when only one election has results to show, that election's name, then the info text of the election in view, the page-entry analytics event and both popup countdowns. The entity-tab layout below it owns the type tabs; the innermost page below that owns the list and the drawer opener.
 
 ## Architecture
 
@@ -10,6 +10,10 @@ The outermost of the three results route levels. It owns the page chrome — the
 - This level is the one that SURVIVES every in-results navigation: a tab switch, a drawer open and a drawer close all change params below it, so the page-entry event and the popup countdowns belong here and nowhere lower. Only an election change or a fresh entry re-runs them.
 - `{@render children()}` is rendered INSIDE the `fullWidth` snippet, so the descendant-owned list stays inside `MainContent`'s full-width region. Rendering it outside that snippet would take the list out of its container.
 - Chooser instead of children: when no election can be implied, this layout renders the select-an-election prompt INSTEAD of its children. The entity-tab layout below applies the same rule to its own param.
+
+Content concerns:
+- `customization.pages.results.hero`: the hero, through `PageHero`. A video hero plays in the layout's video player, loaded once from this layout with `retainWithin` set to the results routes: it keeps playing on tab switches, pauses without vanishing when the entity drawer opens, and is cleared when the voter leaves the results.
+- The ingress, `dynamic.results.ingress.results` or `.browse`, renders as Markdown; the browse ingress's `{questionsLink}` is a Markdown link to the Questions route.
 
 Sibling tracking concerns:
 - `startFeedbackPopupCountdown` via `appSettings.results.showFeedbackPopup`
@@ -24,9 +28,11 @@ Sibling tracking concerns:
   import AccordionSelect from '#lib/components/accordionSelect/AccordionSelect.svelte';
   import { Button } from '#lib/components/button/index.ts';
   import { HeroEmoji } from '#lib/components/heroEmoji/index.ts';
+  import { Markdown } from '#lib/components/markdown/index.ts';
   import { getVoterContext } from '#lib/contexts/voter/index.ts';
-  import { buildListRoute, narrowEntityPlural, pluralForEntityType } from '#lib/routes/index.ts';
-  import { sanitizeHtml } from '#lib/utils/sanitize.ts';
+  import { PageHero, usePageHero } from '#lib/dynamic-components/pageHero/index.ts';
+  import { buildListRoute, narrowEntityPlural, pluralForEntityType, ROUTE } from '#lib/routes/index.ts';
+  import { markdownLink } from '#lib/utils/markdown.ts';
   import { DELAY } from '#lib/utils/timing.ts';
   import { goto } from '$app/navigation';
   import { page } from '$app/state';
@@ -39,7 +45,7 @@ Sibling tracking concerns:
   // Get contexts
   ////////////////////////////////////////////////////////////////////
 
-  // The reactive context getters (currentResultsEntityType, matches, nominationsAvailable, resultsAvailable, selectedElections) are read via voterCtx.X.
+  // The reactive context getters (currentResultsElection, currentResultsEntityType, electionsWithNominations, nominationsAvailable, resultsAvailable) are read via voterCtx.X.
   // Genuinely stable members (getRoute, t, answers, track, *Countdown) remain destructured.
   //
   // appSettings and dataRoot are NOT in that set. Both are bare reactive accessors, so per CLAUDE.md's Context Destructuring Rule neither may be destructured: appSettings is value-replacing, so a destructured local stops updating, and dataRoot is identity-stable behind a #version bridge, so the destructure takes the version dependency once at init and never again.
@@ -48,8 +54,8 @@ Sibling tracking concerns:
   // appSettings is value-replacing: a $derived read alias is safe and correct.
   const appSettings = $derived(voterCtx.appSettings);
   // dataRoot is identity-stable: read `voterCtx.dataRoot.<prop>` directly inside the consuming tracking scope, never through an intermediate $derived alias (referential equality would suppress downstream notification and the cold/direct-URL snapshot would stay empty). See CLAUDE.md "Context Destructuring Rule" and its stable-reference carve-out.
-  // Local aliases for template readability:
-  const elections = $derived(voterCtx.selectedElections);
+  // Local alias for template readability. It is value-replacing, so a $derived read alias is safe and correct.
+  const electionsWithNominations = $derived(voterCtx.electionsWithNominations);
 
   ////////////////////////////////////////////////////////////////////
   // URL-derived state
@@ -62,22 +68,24 @@ Sibling tracking concerns:
   //
   // entityTab + entity + id are route params, gated by the etPl / etSg short-name matchers. They are read at the levels that own them (the entity-tab layout and the innermost page), not here.
   //
-  // Single-election fallback: when the route segment is absent AND there's exactly one available election, auto-select it. The server guard in `[[electionTab]]/+layout.ts` is expected to redirect-and-canonicalize this case, so this fallback is the client-side safety net.
+  // Without the route segment, `voterCtx.currentResultsElection` is the only selected election with nominations. The segment comes first, so that a segment naming no selected election still renders the children and the drawer.
 
-  const _urlElectionTab = $derived(page.params.electionTab);
+  const activeElectionId = $derived<string | undefined>(page.params.electionTab ?? voterCtx.currentResultsElection?.id);
 
-  const activeElectionId = $derived<string | undefined>(
-    _urlElectionTab ?? (elections.length === 1 ? elections[0].id : undefined)
-  );
-
-  const activeElection = $derived<Election | undefined>(
-    activeElectionId ? elections.find((e) => e.id === activeElectionId) : undefined
-  );
+  const activeElection = $derived(voterCtx.currentResultsElection);
 
   const _urlPlural = $derived(narrowEntityPlural(page.params.entityTab));
 
   // Plural → singular mapping uses American spelling. The implied entity type lives on voterContext via `currentResultsEntityType`: URL-first with default-pick fallback to the first available tab for the active election. Reading through `voterCtx.X` per the CLAUDE.md Context Destructuring Rule preserves reactivity (must not destructure).
   const activeEntityType = $derived(voterCtx.currentResultsEntityType);
+
+  ////////////////////////////////////////////////////////////////////
+  // Page hero
+  ////////////////////////////////////////////////////////////////////
+
+  const hero = usePageHero(() => voterCtx.appCustomization.current.pages?.results?.hero, {
+    retainWithin: ROUTE.Results
+  });
 
   ////////////////////////////////////////////////////////////////////
   // Start countdowns and track events
@@ -120,46 +128,52 @@ Sibling tracking concerns:
   }
 </script>
 
-{#if Object.values(voterCtx.nominationsAvailable).some(Boolean)}
-  <MainContent title={voterCtx.resultsAvailable ? t('results.title.results') : t('results.title.browse')}>
-    {#snippet hero()}
-      <figure role="presentation">
-        <HeroEmoji emoji={t('dynamic.results.heroEmoji')} />
-      </figure>
-    {/snippet}
+{#snippet pageHero()}
+  <PageHero hero={hero.current} emoji={t('dynamic.results.heroEmoji')} data-testid="voter-results-hero" />
+{/snippet}
 
+{#if Object.values(voterCtx.nominationsAvailable).some(Boolean)}
+  <MainContent
+    title={voterCtx.resultsAvailable ? t('results.title.results') : t('results.title.browse')}
+    hero={hero.inFigure ? pageHero : undefined}>
     <div class="mb-xl text-center" data-testid="voter-results-ingress">
       {#if voterCtx.resultsAvailable}
-        <p>{t('dynamic.results.ingress.results')}</p>
+        <Markdown text={t('dynamic.results.ingress.results')} class="not-last:mb-16" />
       {:else}
-        <p>
-          {@html sanitizeHtml(
-            t('dynamic.results.ingress.browse', {
-              questionsLink: `<a href="${getRoute.current('Questions')}">${t('results.ingress.questionsLinkText', {
-                numQuestions: appSettings.matching.minimumAnswers
-              })}</a>`
-            })
-          )}
-        </p>
+        <Markdown
+          text={t('dynamic.results.ingress.browse', {
+            questionsLink: markdownLink(
+              t('results.ingress.questionsLinkText', { numQuestions: appSettings.matching.minimumAnswers }),
+              getRoute.current('Questions')
+            )
+          })}
+          class="not-last:mb-16" />
       {/if}
-      {#if elections.length > 1}
+      {#if electionsWithNominations.length > 1}
         <p>{t('dynamic.results.multipleElections')}</p>
       {/if}
     </div>
 
-    {#if voterCtx.dataRoot.elections.length > 1}
-      {@const activeIndex = elections.findIndex((e) => e.id === activeElectionId)}
-      <AccordionSelect
-        options={elections}
-        {activeIndex}
-        labelGetter={getName}
-        onChange={handleElectionChange}
-        class="-mt-md mb-lg"
-        style="view-transition-name: results-election-select"
-        data-testid="voter-results-election-select" />
-
+    <!-- In a project with several elections, the picker lists only the selected elections with nominations, and only when there is more than one to choose from. When there is just one, the shown election's name stands in its place as plain text, without a view-transition name. The info text of the election in view follows either. -->
+    {#if voterCtx.dataRoot.elections.length > 1 && electionsWithNominations.length}
+      {#if electionsWithNominations.length > 1}
+        {@const activeIndex = electionsWithNominations.findIndex((e) => e.id === activeElectionId)}
+        <AccordionSelect
+          options={electionsWithNominations}
+          {activeIndex}
+          labelGetter={getName}
+          onChange={handleElectionChange}
+          class="-mt-md mb-lg"
+          style="view-transition-name: results-election-select"
+          data-testid="voter-results-election-select" />
+      {:else if activeElection}
+        <p class="mb-sm text-center font-bold" data-testid="voter-results-election-name">{activeElection.name}</p>
+      {/if}
       {#if activeElection?.info}
-        <p transition:slide={{ duration: DELAY.sm }} class="text-secondary text-center text-sm">
+        <p
+          transition:slide={{ duration: DELAY.sm }}
+          class="text-secondary text-center text-sm"
+          data-testid="voter-results-election-info">
           {activeElection.info}
         </p>
       {/if}

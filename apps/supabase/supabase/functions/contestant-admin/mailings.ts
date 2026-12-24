@@ -147,7 +147,7 @@ async function audienceOf(request: MailingRequest, deps: ContestantAdminDeps): P
   )
     throw new Error('the audience answered out of shape');
   const templates = massMailTemplates(answer.templates);
-  const settings = await mailSettingsOrEmpty(deps, () => deps.mailSettings(request.projectId));
+  const settings = await mailSettingsOrEmpty(deps, () => deps.mailSettings(request.projectId, { branded: false }));
   return {
     updatedAt,
     digest,

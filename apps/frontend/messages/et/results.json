@@ -64,6 +64,10 @@
         }
       ]
     },
+    "fewNominations": {
+      "candidate": "Nendesse tulemustesse on kaasatud vaid mõni kandidaat. Suhtu neisse ettevaatlikult: need ei pruugi anda täielikku pilti kõigist, kes nendel valimistel kandideerivad.",
+      "organization": "Nendesse tulemustesse on kaasatud vaid mõni erakond. Suhtu neisse ettevaatlikult: need ei pruugi anda täielikku pilti kõigist, kes nendel valimistel kandideerivad."
+    },
     "inConstituency": "valimisringkonnas",
     "ingress": {
       "questionsLinkText": [

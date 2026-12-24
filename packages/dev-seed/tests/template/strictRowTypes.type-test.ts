@@ -23,6 +23,7 @@
  */
 
 import type {
+  AppSettingsFixedRow,
   CandidatesFixedRow,
   ElectionsFixedRow,
   QuestionCategoriesFixedRow,
@@ -153,4 +154,33 @@ export const illegalCandidatesScopeRow: CandidatesFixedRow = {
   last_name: 'Control',
   // @ts-expect-error TS2353 — the scope keys are permitted on the two question collections only.
   elections: [{ external_id: 'e' }]
+};
+
+/**
+ * **The customization of a settings row, held at the TYPE layer.**
+ *
+ * `customization` is a JSON column, so the generated insert type admits any JSON value. The row type narrows it to `TemplateCustomization`, so a value the writer would refuse, or a page hero image it cannot upload, is a compile error where it is written.
+ */
+export const legalAppSettingsCustomizationRow: AppSettingsFixedRow = {
+  external_id: 'negctl219-as-1',
+  customization: {
+    poster: { asset: 'poster.png', assetDark: 'poster-dark.png', alt: { en: 'Poster' } },
+    pages: { about: { hero: { type: 'none' } } }
+  }
+};
+
+export const illegalAppSettingsStringAltRow: AppSettingsFixedRow = {
+  external_id: 'negctl219-as-2',
+  customization: {
+    // @ts-expect-error TS2322 — a poster's alt is a locale object, never a bare string.
+    poster: { asset: 'poster.png', alt: 'Poster' }
+  }
+};
+
+export const illegalAppSettingsImageHeroRow: AppSettingsFixedRow = {
+  external_id: 'negctl219-as-3',
+  customization: {
+    // @ts-expect-error TS2322 — a template sets no hero image, because the writer uploads none.
+    pages: { about: { hero: { type: 'image', image: { path: 'hero.png' } } } }
+  }
 };

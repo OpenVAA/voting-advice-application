@@ -1,3 +1,4 @@
+import type { RankingRangeLabels } from '@openvaa/app-shared';
 import type { AnyChoice } from '@openvaa/data';
 import type { SvelteHTMLElements } from 'svelte/elements';
 
@@ -10,4 +11,8 @@ export type RankingDisplayProps = SvelteHTMLElements['div'] & {
    * The ranked choices, best first, e.g. `question.getChoices(answer)`.
    */
   ranked: Array<AnyChoice>;
+  /**
+   * The labels of the two ends of the ranking, e.g. `{ top: 'Most important', bottom: 'Least important' }`, already localized. Each is shown as plain text, only when given and not blank. @default undefined
+   */
+  rangeLabels?: RankingRangeLabels;
 };

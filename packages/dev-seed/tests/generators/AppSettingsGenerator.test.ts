@@ -22,6 +22,11 @@ describe('AppSettingsGenerator', () => {
     expect(gen.generate({ count: 1 })).toHaveLength(1);
   });
 
+  it('gives the generated row no customization key, so the writer leaves the brand alone', () => {
+    const [row] = new AppSettingsGenerator(makeCtx()).generate({ count: 1 });
+    expect(Object.hasOwn(row, 'customization')).toBe(false);
+  });
+
   it('clamps count > 1 to 1 (app_settings is UNIQUE on project_id)', () => {
     const gen = new AppSettingsGenerator(makeCtx());
     const rows = gen.generate({ count: 5 });

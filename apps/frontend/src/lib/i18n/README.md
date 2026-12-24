@@ -84,7 +84,7 @@ Messages use the [inlang message format](https://inlang.com/m/reootnfj/plugin-in
 
 ### Special characters
 
-Do not use special characters like `'\n'` in translations -- their backslashes will be escaped during compilation.
+Use `\n` only in Markdown texts, the ones rendered by `<Markdown>`: `\n\n` separates paragraphs and `\n- ` starts a list item. In any other text it shows as plain white space.
 
 ## Translation key assertions
 

@@ -65,7 +65,8 @@
       "heroEmoji": "🗳️",
       "ingress": {
         "multipleElections": "Vali valimised, mille kandidaate või erakondi soovid leida.",
-        "singleElection": "Sinu valitud valimisringkonnas toimub ainult ühed valimised."
+        "singleElection": "Sinu valitud valimisringkonnas toimub ainult ühed valimised.",
+        "singleSelectable": "Sinu valimisringkonna valimistest saab seni valida ainult ühed."
       }
     },
     "error": {
@@ -73,6 +74,8 @@
     },
     "frontPage": {
       "ingress": "Valimiskompassi abil saad otsida kandidaate ja erakondi selle järgi, kui palju nad sinuga nõustuvad.",
+      "partnerLink": "Partner: {host}",
+      "partnerLogos": "Partnerid",
       "startButton": "Leia sobivaimad kandidaadid ja erakonnad!"
     },
     "info": {
@@ -99,6 +102,7 @@
         "details": "Uuri kandidaate ja erakondi lähemalt",
         "elections": "Vali valimised",
         "opinions": "Avalda oma arvamused",
+        "questionWeights": "Saad ka märkida, kui oluline iga küsimus sinu jaoks on",
         "results": "Vaata sinuga kõige enam nõustuvaid kandidaadid ja erakonnad"
       },
       "title": "Alustame!"
@@ -115,7 +119,8 @@
     "privacy": {
       "content": "Allpool on kirjeldatud rakenduse privaatsus- ja andmekogumistavad.",
       "dataConsentIntro": {
-        "popup": "Kas võiksime koguda sinu andmeid täiesti anonüümselt teadustöö ja rakenduse arendamise eesmärgil? Me ei kasuta selleks küpsiseid ega saa andmeid sinuga seostada."
+        "popup": "Kas võiksime koguda sinu andmeid täiesti anonüümselt teadustöö ja rakenduse arendamise eesmärgil? Me ei kasuta selleks küpsiseid ega saa andmeid sinuga seostada.",
+        "popupTracked": "Kas võiksime koguda sinu andmeid teadustöö ja rakenduse arendamise eesmärgil? Me ei kasuta selleks küpsiseid. Andmetele lisatakse uurimistunnus lingist, millega rakendus avati."
       },
       "heroEmoji": "🛡️"
     },
@@ -129,6 +134,10 @@
         "results": "Allpool on nende valimiste kandidaadid ja erakonnad. Sinuga kõige enam nõustuvad on nimekirjas esimesed. Tulemuste kitsendamiseks saad kasutada ka filtreid."
       },
       "multipleElections": "Vali altpoolt esmalt, milliste valimiste kandidaadid ja erakonnad soovid näha, ja seejärel, kas soovid vaadata kandidaate või erakondi."
+    },
+    "share": {
+      "description": "Võrdle oma arvamusi valimistel kandideerivate kandidaatide ja erakondadega.",
+      "title": "Leia oma kandidaadid"
     },
     "success": {
       "heroEmoji": "🎉"

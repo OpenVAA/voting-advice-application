@@ -1,11 +1,11 @@
 /**
  * `StoredSettingsSchema` — the stored shape of the `app_settings.settings` JSONB column.
  *
- * Covers the `{}` case the column's `'{}'::jsonb` default and the provider's `PGRST116` branch both produce, a representative real payload (the package's own shipped `dynamicSettings`), the locale-object notification fields, the downstream member `ext` (any JSON object, nothing else), one unknown-key rejection per nesting level (top level, `notifications`, `notifications.contestantApp`, `analytics`, `mail`, `admin`, `contestantApp`, `contestantApp.servedEntityTypes` and `contestantApp.servedEntityTypes.candidate`), the four members of `analytics` and the stored provider member it rejects, `mail.senderName` and the project contact `admin.email`, `contestantApp.servedEntityTypes` — what parses, what it parses to, and the path each rejection names — the key `access.contestantEditing` with the values it accepts and refuses, the key `entities.hideIfMissingAnswers.organization`, the members with a closed set of values (`matching.organizationMatching`, `results.sections`, `survey.showIn`) and the required `survey.linkTemplate`, and the retired keys `access.voterApp` and `access.adminApp`.
+ * Covers the `{}` case the column's `'{}'::jsonb` default and the provider's `PGRST116` branch both produce, a representative real payload (the package's own shipped `dynamicSettings`), the locale-object notification fields, the downstream member `ext` (any JSON object, nothing else), one unknown-key rejection per nesting level (top level, `notifications`, `notifications.contestantApp`, `analytics`, `mail`, `admin`, `contestantApp`, `contestantApp.servedEntityTypes`, `contestantApp.servedEntityTypes.candidate` and `video`), the four members of `analytics` and the stored provider member it rejects, `mail.senderName` and the project contact `admin.email`, `contestantApp.servedEntityTypes` — what parses, what it parses to, and the path each rejection names — the key `access.contestantEditing` with the values it accepts and refuses, the key `entities.hideIfMissingAnswers.organization`, `header.background`, the members with a closed set of values (`matching.organizationMatching`, `results.sections`, `survey.showIn`) and the required `survey.linkTemplate`, the retired keys `access.voterApp` and `access.adminApp`, the discarded `headerStyle` member older rows hold, `video` and its two members, `matching.questionWeights` (a rejected value parses as absent), `questions.autoAdvance` and `questions.resultsPreview` (a rejected value parses as absent), `matching.distanceMetric` and `elections.fewNominationsWarning` (a rejected value parses as absent), the booleans `questions.showQuestionNumber` and `questions.showArgumentsInBasicInfo`, and `testConditions` (a rejected variant drops only itself, a rejected name or map drops the map). `discardedSettingsPaths` is covered last.
  */
 
 import { describe, expect, it } from 'vitest';
-import { StoredSettingsSchema } from './storedSettings.schema';
+import { discardedSettingsPaths, StoredSettingsSchema } from './storedSettings.schema';
 import { dynamicSettings } from '../../settings/dynamicSettings';
 import {
   ORGANIZATION_MATCHING_METHODS,
@@ -182,6 +182,21 @@ describe('StoredSettingsSchema', () => {
       'servedEntityTypes',
       'candidate'
     ]);
+  });
+
+  it('LEVEL 2: rejects an unknown key inside `video`', () => {
+    const result = StoredSettingsSchema.safeParse({ video: { autoplay: true } });
+    expect(result.success).toBe(false);
+    expect(result.success === false && result.error.issues[0]?.code).toBe('unrecognized_keys');
+    expect(result.success === false && result.error.issues[0]?.path).toEqual(['video']);
+    expect(result.success === false && result.error.issues[0]).toMatchObject({ keys: ['autoplay'] });
+  });
+
+  it('LEVEL 2: rejects an unknown key inside `frontPage`', () => {
+    const result = StoredSettingsSchema.safeParse({ frontPage: { showSteps: true, bogus: 1 } });
+    expect(result.success).toBe(false);
+    expect(result.success === false && result.error.issues[0]?.code).toBe('unrecognized_keys');
+    expect(result.success === false && result.error.issues[0]?.path).toEqual(['frontPage']);
   });
 
   it('rejects a wrong-typed leaf — `matching.minimumAnswers` as a string', () => {
@@ -388,6 +403,320 @@ describe('StoredSettingsSchema — the served entity types', () => {
     expect(result.success).toBe(false);
     expect(result.success === false && result.error.issues[0]?.code).toBe('invalid_type');
     expect(result.success === false && result.error.issues[0]?.path).toEqual(path);
+  });
+});
+
+describe('StoredSettingsSchema — header.background and the discarded headerStyle', () => {
+  it('accepts each base shade as `header.background`', () => {
+    for (const background of ['base-100', 'base-200', 'base-300'] as const) {
+      const result = StoredSettingsSchema.safeParse({ header: { background } });
+      expect(result.success && result.data.header?.background).toBe(background);
+    }
+  });
+
+  it('parses a shade it does not know as absent, keeping the rest of `header`', () => {
+    const result = StoredSettingsSchema.safeParse({ header: { showHelp: false, background: 'primary' } });
+    expect(result.success === false ? result.error.issues : result.success).toBe(true);
+    expect(result.data?.header).toEqual({ showHelp: false, background: undefined });
+  });
+
+  it('accepts a row that still holds `headerStyle`, discards it, and keeps its other settings', () => {
+    const result = StoredSettingsSchema.safeParse({
+      headerStyle: { dark: { bgColor: 'black' }, imgSize: 'cover' },
+      matching: { minimumAnswers: 3 }
+    });
+    expect(result.success === false ? result.error.issues : result.success).toBe(true);
+    expect(result.data?.headerStyle).toBeUndefined();
+    expect(result.data?.matching).toEqual({ minimumAnswers: 3 });
+  });
+});
+
+describe('StoredSettingsSchema — video', () => {
+  it('accepts `video` with both members and parses them to the same values', () => {
+    const result = StoredSettingsSchema.safeParse({ video: { waitingLoop: false, startMode: 'click' } });
+    expect(result.success === false ? result.error.issues : result.success).toBe(true);
+    expect(result.data?.video).toEqual({ waitingLoop: false, startMode: 'click' });
+  });
+
+  it('accepts each start mode', () => {
+    for (const startMode of ['autoplay', 'click'] as const) {
+      const result = StoredSettingsSchema.safeParse({ video: { startMode } });
+      expect(result.success && result.data.video?.startMode).toBe(startMode);
+    }
+  });
+
+  it('parses a start mode it does not know as absent, keeping `waitingLoop`', () => {
+    const result = StoredSettingsSchema.safeParse({ video: { waitingLoop: true, startMode: 'loop' } });
+    expect(result.success === false ? result.error.issues : result.success).toBe(true);
+    expect(result.data?.video).toEqual({ waitingLoop: true, startMode: undefined });
+  });
+
+  it('rejects a wrong-typed `waitingLoop`', () => {
+    const result = StoredSettingsSchema.safeParse({ video: { waitingLoop: 'yes' } });
+    expect(result.success).toBe(false);
+    expect(result.success === false && result.error.issues[0]?.path).toEqual(['video', 'waitingLoop']);
+  });
+
+  it('accepts an empty `video` and a payload without it', () => {
+    expect(StoredSettingsSchema.safeParse({ video: {} }).success).toBe(true);
+    expect(StoredSettingsSchema.safeParse({}).success).toBe(true);
+  });
+});
+
+describe('StoredSettingsSchema — header.showShare and frontPage', () => {
+  it('accepts `header.showShare`', () => {
+    const result = StoredSettingsSchema.safeParse({ header: { showShare: false } });
+    expect(result.success === false ? result.error.issues : result.data).toEqual({ header: { showShare: false } });
+  });
+
+  it('accepts `frontPage` with both members unchanged', () => {
+    const value = { frontPage: { showSteps: true, skipIntro: true } };
+    const result = StoredSettingsSchema.safeParse(value);
+    expect(result.success === false ? result.error.issues : result.data).toEqual(value);
+  });
+
+  it.each([
+    ['a string `frontPage.skipIntro`', { frontPage: { skipIntro: 'yes' } }, ['frontPage', 'skipIntro']],
+    ['a number `header.showShare`', { header: { showShare: 1 } }, ['header', 'showShare']]
+  ])('rejects %s', (_case, value, path) => {
+    const result = StoredSettingsSchema.safeParse(value);
+    expect(result.success).toBe(false);
+    expect(result.success === false && result.error.issues[0]?.path).toEqual(path);
+  });
+});
+
+describe('StoredSettingsSchema — about, info and intro page settings', () => {
+  it.each([
+    [{ about: { showOrganizationMatching: false, showSource: false } }],
+    [{ info: { showElectionDate: false } }],
+    [{ intro: { showSteps: false } }]
+  ])('accepts %j unchanged', (value) => {
+    const result = StoredSettingsSchema.safeParse(value);
+    expect(result.success === false ? result.error.issues : result.data).toEqual(value);
+  });
+
+  it.each([
+    ['an unknown key in `about`', { about: { showSource: true, bogus: 1 } }, ['about']],
+    ['a string `info.showElectionDate`', { info: { showElectionDate: 'no' } }, ['info', 'showElectionDate']],
+    ['an unknown key in `info`', { info: { bogus: true } }, ['info']],
+    ['a string `intro.showSteps`', { intro: { showSteps: 'no' } }, ['intro', 'showSteps']],
+    ['an unknown key in `intro`', { intro: { bogus: true } }, ['intro']]
+  ])('rejects %s', (_case, value, path) => {
+    const result = StoredSettingsSchema.safeParse(value);
+    expect(result.success).toBe(false);
+    expect(result.success === false && result.error.issues[0]?.path).toEqual(path);
+  });
+});
+
+describe('StoredSettingsSchema — matching.questionWeights and questions.autoAdvance', () => {
+  it('parses a rejected `matching.questionWeights` as absent and keeps `minimumAnswers` beside it', () => {
+    const result = StoredSettingsSchema.safeParse({
+      matching: { minimumAnswers: 3, questionWeights: [{ weight: 2 }, { weight: 3 }] }
+    });
+    expect(result.success === false ? result.error.issues : result.data).toEqual({ matching: { minimumAnswers: 3 } });
+  });
+
+  it('accepts a preset name unchanged', () => {
+    const value = { matching: { questionWeights: 'half-normal-double' } };
+    const result = StoredSettingsSchema.safeParse(value);
+    expect(result.success === false ? result.error.issues : result.data).toEqual(value);
+  });
+
+  it('accepts a boolean `questions.autoAdvance`', () => {
+    const value = { questions: { autoAdvance: false } };
+    const result = StoredSettingsSchema.safeParse(value);
+    expect(result.success === false ? result.error.issues : result.data).toEqual(value);
+  });
+
+  it('rejects a string `questions.autoAdvance` at its path', () => {
+    const result = StoredSettingsSchema.safeParse({ questions: { autoAdvance: 'no' } });
+    expect(result.success).toBe(false);
+    expect(result.success === false && result.error.issues[0]?.path).toEqual(['questions', 'autoAdvance']);
+  });
+});
+
+describe('StoredSettingsSchema — questions.resultsPreview', () => {
+  it.each([
+    [
+      'a full value',
+      {
+        enabled: true,
+        entityType: 'organization',
+        numResults: 5,
+        minimumAnswers: 3,
+        electionId: 'election-1',
+        contents: [],
+        initiallyOpen: false
+      }
+    ],
+    ['a partial value', { enabled: true }],
+    ['an empty election id', { enabled: true, electionId: '' }],
+    ['an unknown content part', { contents: ['score', 'party'] }]
+  ])('accepts %s unchanged', (_case, resultsPreview) => {
+    const value = { questions: { resultsPreview } };
+    const result = StoredSettingsSchema.safeParse(value);
+    expect(result.success === false ? result.error.issues : result.data).toEqual(value);
+  });
+
+  it.each([
+    ['an unknown member', { enabled: true, color: 'red' }],
+    ['an unknown entity type', { entityType: 'party' }],
+    ['zero results', { numResults: 0 }],
+    ['a fractional number of results', { numResults: 2.5 }],
+    ['a negative threshold', { minimumAnswers: -1 }],
+    ['an election id that is no text', { electionId: 1 }],
+    ['a non-object', 'on']
+  ])('parses %s as absent and keeps `autoAdvance` beside it', (_case, resultsPreview) => {
+    const result = StoredSettingsSchema.safeParse({ questions: { autoAdvance: false, resultsPreview } });
+    expect(result.success === false ? result.error.issues : result.data).toEqual({ questions: { autoAdvance: false } });
+  });
+});
+
+describe('StoredSettingsSchema — matching.distanceMetric', () => {
+  it('accepts a known metric unchanged', () => {
+    const value = { matching: { distanceMetric: 'euclidean' } };
+    const result = StoredSettingsSchema.safeParse(value);
+    expect(result.success === false ? result.error.issues : result.data).toEqual(value);
+  });
+
+  it.each([
+    ['the directional metric', 'directional'],
+    ['a capitalised name', 'Euclidean'],
+    ['a number', 1]
+  ])('parses %s as absent and keeps `minimumAnswers` beside it', (_case, distanceMetric) => {
+    const result = StoredSettingsSchema.safeParse({ matching: { minimumAnswers: 3, distanceMetric } });
+    expect(result.success === false ? result.error.issues : result.data).toEqual({ matching: { minimumAnswers: 3 } });
+  });
+});
+
+describe('StoredSettingsSchema — elections.fewNominationsWarning', () => {
+  it.each([
+    ['a full value', { thresholds: { candidate: 6, organization: 2 }, showIn: ['results'] }],
+    ['thresholds only', { thresholds: { candidate: 6 } }],
+    ['an empty placement list', { showIn: [] }]
+  ])('accepts %s unchanged', (_case, fewNominationsWarning) => {
+    const value = { elections: { fewNominationsWarning } };
+    const result = StoredSettingsSchema.safeParse(value);
+    expect(result.success === false ? result.error.issues : result.data).toEqual(value);
+  });
+
+  it.each([
+    ['a zero threshold', { thresholds: { candidate: 0 } }],
+    ['a fractional threshold', { thresholds: { candidate: 2.5 } }],
+    ['a negative threshold', { thresholds: { candidate: -1 } }],
+    ['a string threshold', { thresholds: { candidate: '6' } }],
+    ['an unknown entity type', { thresholds: { alliance: 3 } }],
+    ['an unknown place', { showIn: ['header'] }],
+    ['an unknown member', { showIn: ['results'], colour: 'red' }]
+  ])('parses %s as absent and keeps `disallowSelection` beside it', (_case, fewNominationsWarning) => {
+    const result = StoredSettingsSchema.safeParse({ elections: { disallowSelection: true, fewNominationsWarning } });
+    expect(result.success === false ? result.error.issues : result.data).toEqual({
+      elections: { disallowSelection: true }
+    });
+  });
+});
+
+describe('StoredSettingsSchema — questions.showQuestionNumber and showArgumentsInBasicInfo', () => {
+  it('accepts both as booleans', () => {
+    const value = { questions: { showQuestionNumber: true, showArgumentsInBasicInfo: true } };
+    const result = StoredSettingsSchema.safeParse(value);
+    expect(result.success === false ? result.error.issues : result.data).toEqual(value);
+  });
+
+  it('rejects a string `questions.showQuestionNumber` at its path', () => {
+    const result = StoredSettingsSchema.safeParse({ questions: { showQuestionNumber: 'yes' } });
+    expect(result.success).toBe(false);
+    expect(result.success === false && result.error.issues[0]?.path).toEqual(['questions', 'showQuestionNumber']);
+  });
+});
+
+describe('StoredSettingsSchema — testConditions', () => {
+  it.each([
+    [
+      'two variants, one with a list',
+      {
+        A: { questions: { resultsPreview: { enabled: true } } },
+        B: { results: { sections: ['organization'] } }
+      }
+    ],
+    ['an empty map', {}]
+  ])('accepts %s unchanged', (_case, testConditions) => {
+    const value = { testConditions };
+    const result = StoredSettingsSchema.safeParse(value);
+    expect(result.success === false ? result.error.issues : result.data).toEqual(value);
+  });
+
+  it.each([
+    ['an unknown key', { colour: 'red' }],
+    ['a nested testConditions', { testConditions: {} }],
+    ['an inner member that fails', { survey: { showIn: ['results'] } }],
+    ['an invalid `header.background`', { header: { background: 'primary' } }],
+    ['an invalid `video.startMode`', { video: { startMode: 'loop' } }],
+    ['an invalid `matching.questionWeights`', { matching: { questionWeights: 'half-normal-duoble' } }],
+    ['an invalid `matching.distanceMetric`', { matching: { distanceMetric: 'directional' } }],
+    ['an invalid `questions.resultsPreview`', { questions: { resultsPreview: { enabled: 'yes' } } }],
+    ['an invalid `elections.fewNominationsWarning`', { elections: { fewNominationsWarning: { showIn: ['header'] } } }],
+    ['an invalid `contestantApp.questions`', { contestantApp: { questions: { hideHero: 'yes' } } }]
+  ])('drops only a variant with %s and keeps the other condition and `matching.minimumAnswers`', (_case, variant) => {
+    const result = StoredSettingsSchema.safeParse({
+      matching: { minimumAnswers: 3 },
+      testConditions: { A: { matching: { minimumAnswers: 2 } }, bad: variant }
+    });
+    expect(result.success === false ? result.error.issues : result.data).toEqual({
+      matching: { minimumAnswers: 3 },
+      testConditions: { A: { matching: { minimumAnswers: 2 } } }
+    });
+  });
+
+  it.each([
+    ['a name with a space', { A: {}, 'a b': {} }],
+    ['an empty name', { A: {}, '': {} }],
+    ['a 65-character name', { A: {}, ['x'.repeat(65)]: {} }],
+    ['a string map', 'x'],
+    ['a list map', []]
+  ])('drops the whole map for %s and keeps `matching.minimumAnswers`', (_case, testConditions) => {
+    const result = StoredSettingsSchema.safeParse({ matching: { minimumAnswers: 3 }, testConditions });
+    expect(result.success === false ? result.error.issues : result.data).toEqual({ matching: { minimumAnswers: 3 } });
+  });
+
+  it('accepts a 64-character name', () => {
+    const value = { testConditions: { ['x'.repeat(64)]: {} } };
+    const result = StoredSettingsSchema.safeParse(value);
+    expect(result.success === false ? result.error.issues : result.data).toEqual(value);
+  });
+
+  it('still rejects an unknown top-level key beside the conditions', () => {
+    const result = StoredSettingsSchema.safeParse({ testConditions: { A: {} }, colour: 'red' });
+    expect(result.success).toBe(false);
+  });
+});
+
+describe('discardedSettingsPaths', () => {
+  /** The paths a successful parse of `stored` dropped. */
+  function discardedFrom(stored: unknown): Array<string> {
+    return discardedSettingsPaths(stored, StoredSettingsSchema.parse(stored));
+  }
+
+  it('names each dropped member and test condition by its dotted path, and nothing that was kept', () => {
+    expect(
+      discardedFrom({
+        matching: { minimumAnswers: 3, questionWeights: 'half-normal-duoble' },
+        questions: { autoAdvance: false, resultsPreview: null },
+        testConditions: { A: { matching: { minimumAnswers: 2 } }, bad: { colour: 'red' } }
+      })
+    ).toEqual(['matching.questionWeights', 'questions.resultsPreview', 'testConditions.bad']);
+  });
+
+  it('names a dropped test conditions map once', () => {
+    expect(discardedFrom({ testConditions: { 'a b': {}, B: {} } })).toEqual(['testConditions']);
+  });
+
+  it('names nothing for settings that are kept whole, lists included', () => {
+    expect(discardedFrom({ results: { sections: ['candidate'] }, matching: { questionWeights: 'none' } })).toEqual([]);
+  });
+
+  it('leaves out the retired `headerStyle`, at the root and in a test condition', () => {
+    expect(discardedFrom({ headerStyle: {}, testConditions: { A: { headerStyle: {} } } })).toEqual([]);
   });
 });
 

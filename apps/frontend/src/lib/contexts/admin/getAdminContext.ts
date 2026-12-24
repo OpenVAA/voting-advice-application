@@ -4,7 +4,7 @@ import type { AdminContext } from './adminContext.type';
 /**
  * The Admin App's context key with its guarded `get`/`init` pair. `initAdminContext()` sets it.
  *
- * It is kept apart from the context's class so that a component shared by every app, such as the header's `Banner`, reads the context without importing the class and, through it, the admin writer into the voter app's bundle.
+ * It is kept apart from the context's class so that a component exported beside those of the other apps, such as the header's `AdminTopBarActions`, reads the context without importing the class and, through it, the admin writer into the voter app's bundle.
  */
 export const adminContext = defineContext<AdminContext>('Admin');
 

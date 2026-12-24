@@ -18,6 +18,7 @@ import {
   getImpliedElectionIds,
   isVoterAppPath,
   parseParams,
+  researchParamsOf,
   selectionDataOf
 } from '#lib/routes/index.ts';
 import { projectOfLoad } from '#lib/utils/loadProject.ts';
@@ -44,8 +45,13 @@ export async function load({ data, fetch, parent, untrack, url }) {
   untrack(() => ({ electionId, constituencyId } = parseParams({ url })));
 
   // The `next=` redirect target is allowlisted to same-origin Voter App paths to prevent open redirects; anything else is dropped and the redirect goes to the selector without it.
-  // The path + search are read untracked too: they only feed the `next=` target. Read tracked, they defeat the `untrack` above — every results tab / drawer navigation reruns this load, re-streams the question + nomination data and blanks the whole subtree via `+layout.svelte`'s `ready` flag (see spike 031). Guarded by `layout.tracking.test.ts`.
-  const { pathname, search } = untrack(() => ({ pathname: url.pathname, search: url.search }));
+  // The path + search are read untracked too: they only feed the redirect target. Read tracked, they defeat the `untrack` above — every results tab / drawer navigation reruns this load, re-streams the question + nomination data and blanks the whole subtree via `+layout.svelte`'s `ready` flag (see spike 031). Guarded by `layout.tracking.test.ts`.
+  const { pathname, search, researchParams } = untrack(() => ({
+    pathname: url.pathname,
+    search: url.search,
+    // Read after the navigation ends, so every redirect carries them.
+    researchParams: researchParamsOf(url.searchParams)
+  }));
   const nextKv = isVoterAppPath(pathname) ? `next=${encodeURIComponent(pathname + search)}` : '';
   /**
    * Append `next=…` to a redirect target with the correct separator. `buildRoute` may emit a base URL that already carries `?electionId=…` (Constituencies branch below), in which case the next-param must join with `&`, not `?`. Concatenating a leading-`?` next directly produced `…?electionId=…?next=…` — a malformed URL that SvelteKit's URL parser 500s on (test 3 reproducer).
@@ -77,7 +83,8 @@ export async function load({ data, fetch, parent, untrack, url }) {
           withNext(
             buildRoute({
               route: 'Elections',
-              locale: lang
+              locale: lang,
+              ...researchParams
             })
           )
         );
@@ -96,7 +103,8 @@ export async function load({ data, fetch, parent, untrack, url }) {
             buildRoute({
               route: 'Constituencies',
               electionId,
-              locale: lang
+              locale: lang,
+              ...researchParams
             })
           )
         );

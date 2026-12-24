@@ -14,6 +14,7 @@ import {
   renderSignInMail
 } from '../_shared/mailTemplates.ts';
 import type { Log, LogFields } from '../_shared/failureDetail.ts';
+import type { MailBranding } from '../_shared/mailBranding.ts';
 import type { OutgoingMail } from '../_shared/mailer.ts';
 import type { MailSettings } from '../_shared/mailTemplates.ts';
 import type { RequestLinkRequest, RequestRecoveryRequest } from './contract.ts';
@@ -1186,6 +1187,34 @@ describe("the project's mail settings", () => {
     const [mail] = recorded.mails;
     expect(mail.locale).toBe('sv');
     expect(mail.subject).toBe(renderSignInMail('sv', '').subject);
+  });
+
+  it.each([
+    ['the sign-in mail', (deps: LinkIssueDeps) => issueSignInLink(request({ locale: 'fi' }), deps), renderSignInMail],
+    [
+      'the recovery mail',
+      (deps: LinkIssueDeps) => issueRecoveryLink(recoveryRequest({ locale: 'fi' }), deps),
+      renderRecoveryMail
+    ]
+  ])("render %s with the project's branding", async (_label, issue, render) => {
+    const branding: MailBranding = {
+      logo: { url: 'http://127.0.0.1:54321/storage/v1/object/public/public-assets/logo.png' },
+      button: { background: '#6b2d7a', color: '#ffffff' }
+    };
+    const settings = { ...BRANDED, branding };
+    // Host mode: the link starts with the project's own host while the logo is served by the deployment's API.
+    const { deps, recorded } = harness({ mailSettings: async () => settings, origin: 'https://p1.vaa.example' });
+    await expect(issue(deps)).resolves.toBe('sent');
+    expect(recorded.calls.filter(({ step }) => step === 'mailSettings').map(({ args }) => args)).toEqual([
+      [request().projectId]
+    ]);
+    const [mail] = recorded.mails;
+    const link = mail.text.split('\n')[1];
+    expect(link).toMatch(/^https:\/\/p1\.vaa\.example\/fi\//);
+    expect(mail.html).toBe(render('fi', link, settings).html);
+    expect(mail.html).toContain('<img src="http://127.0.0.1:54321/storage/v1/object/public/public-assets/logo.png"');
+    expect(mail.html).toContain('bgcolor="#6b2d7a"');
+    expect(mail.text).toBe(render('fi', link, BRANDED).text);
   });
 
   it('that cannot be read leave the mail as shipped and write one fixed log line', async () => {

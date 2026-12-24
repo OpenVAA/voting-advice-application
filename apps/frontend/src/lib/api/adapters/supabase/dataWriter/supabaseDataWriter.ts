@@ -24,6 +24,7 @@ import { constants } from '#lib/utils/constants.ts';
 import { normalizeLocalizedName } from '#lib/utils/localizedText.ts';
 import { isSessionGone } from '../sessionGone';
 import { supabaseAdapterMixin } from '../supabaseAdapter';
+import { invokeWithEdgeRuntimeRetry } from '../utils/edgeRuntimeRefusal';
 import { removeUploadedEntityImages, uploadEntityImage } from '../utils/entityImageUpload';
 import { parseEntityNominations } from '../utils/entityNominations';
 import {
@@ -304,9 +305,11 @@ export class SupabaseDataWriter extends supabaseAdapterMixin(UniversalDataWriter
     fields: Record<string, string>,
     scope: 'project' | 'deployment' = 'project'
   ): Promise<unknown> {
-    const { data, error } = await this.supabase.functions.invoke('account-access', {
-      body: scope === 'deployment' ? { ...fields, operation } : { ...fields, operation, project_id: this.projectId }
-    });
+    const { data, error } = await invokeWithEdgeRuntimeRetry(() =>
+      this.supabase.functions.invoke('account-access', {
+        body: scope === 'deployment' ? { ...fields, operation } : { ...fields, operation, project_id: this.projectId }
+      })
+    );
     if (error) {
       const context = (error as { context?: unknown }).context;
       if (context instanceof Response && context.status === 429)

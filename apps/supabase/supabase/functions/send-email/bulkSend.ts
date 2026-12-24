@@ -4,9 +4,9 @@
  * Every effect is a dependency passed in, so the module has no Deno imports, no URL imports and no reference to the Deno global, and vitest can import it.
  */
 
+import { escapeHtml } from '../_shared/escapeHtml.ts';
 import { say, sendLogged } from '../_shared/failureDetail.ts';
 import { mailSettingsOrEmpty } from '../_shared/mailSettings.ts';
-import { escapeHtml } from '../_shared/mailTemplates.ts';
 import { composeMessage, mailIdentity } from '../_shared/mailTransport.ts';
 import type { Log } from '../_shared/failureDetail.ts';
 import type { MailSettings } from '../_shared/mailTemplates.ts';

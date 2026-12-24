@@ -23,6 +23,7 @@
   import { getCustomData } from '@openvaa/app-shared';
   import { getComponentContext } from '#lib/contexts/component/index.ts';
   import { concatClass } from '#lib/utils/components.ts';
+  import { hasArguments } from '#lib/utils/questions/index.ts';
   import { sanitizeHtml } from '#lib/utils/sanitize.ts';
   import { Expander } from '../expander';
   import { QuestionArguments } from '.';
@@ -39,7 +40,6 @@
   const { t } = getComponentContext();
 
   const info = $derived(question.info);
-  const args = $derived(getCustomData(question).arguments);
   const infoSections = $derived(getCustomData(question).infoSections);
 </script>
 
@@ -48,7 +48,7 @@
   <div class="prose">
     {@html sanitizeHtml(info)}
   </div>
-  {#if infoSections?.length || args?.length}
+  {#if infoSections?.length || hasArguments(question)}
     <div class="prose">
       {#each infoSections ?? [] as { title, content }, index}
         {#if title}
@@ -66,7 +66,7 @@
           </div>
         {/if}
       {/each}
-      {#if args?.length}
+      {#if hasArguments(question)}
         {@const title = t('questions.arguments.title')}
         <!-- Arguments-block testid (sibling to the per-section infoSection
              testids above) so the E2E expectArguments reader can expand the

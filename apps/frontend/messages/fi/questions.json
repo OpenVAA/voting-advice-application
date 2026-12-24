@@ -84,6 +84,38 @@
     "remove": "Poista vastaus",
     "skip": "Ohita",
     "skipToResults": "Hyppää tuloksiin",
-    "title": "Mielipiteesi"
+    "title": "Mielipiteesi",
+    "weights": {
+      "description": [
+        {
+          "declarations": ["input weight"],
+          "selectors": ["weight"],
+          "match": {
+            "weight=1": "Paino 1: tämä kysymys on tavallisen tärkeä.",
+            "weight=*": "Paino {weight}: tämä kysymys painaa {weight} kertaa niin paljon kuin tavallisen tärkeä kysymys."
+          }
+        }
+      ],
+      "label": "{weight}×",
+      "legend": "Tärkeys",
+      "yourWeight": "Sinun painotuksesi: {weight}"
+    },
+    "resultsPreview": {
+      "answerMore": [
+        {
+          "declarations": ["input numQuestions"],
+          "selectors": ["numQuestions"],
+          "match": {
+            "numQuestions=1": "Vastaa vielä 1 kysymykseen nähdäksesi tulostesi esikatselun",
+            "numQuestions=*": "Vastaa vielä {numQuestions} kysymykseen nähdäksesi tulostesi esikatselun"
+          }
+        }
+      ],
+      "chipLabel": "{rank}. {name}",
+      "chipLabelWithScore": "{rank}. {name}, sopivuus {score}",
+      "empty": "Esikatseltavia tuloksia ei ole.",
+      "rank": "{rank}.",
+      "title": "Parhaat vastineesi tähän mennessä"
+    }
   }
 }

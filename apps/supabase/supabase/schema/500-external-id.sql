@@ -64,19 +64,19 @@ WHERE
 --------------------------------------------------------------------------------
 ALTER TABLE public.candidates
 ALTER COLUMN external_id
-SET DEFAULT 'candidate-' || left(replace(gen_random_uuid ()::text, '-', ''), 12);
+SET DEFAULT 'candidate-' || left(replace(gen_random_uuid()::text, '-', ''), 12);
 
 ALTER TABLE public.organizations
 ALTER COLUMN external_id
-SET DEFAULT 'organization-' || left(replace(gen_random_uuid ()::text, '-', ''), 12);
+SET DEFAULT 'organization-' || left(replace(gen_random_uuid()::text, '-', ''), 12);
 
 ALTER TABLE public.factions
 ALTER COLUMN external_id
-SET DEFAULT 'faction-' || left(replace(gen_random_uuid ()::text, '-', ''), 12);
+SET DEFAULT 'faction-' || left(replace(gen_random_uuid()::text, '-', ''), 12);
 
 ALTER TABLE public.alliances
 ALTER COLUMN external_id
-SET DEFAULT 'alliance-' || left(replace(gen_random_uuid ()::text, '-', ''), 12);
+SET DEFAULT 'alliance-' || left(replace(gen_random_uuid()::text, '-', ''), 12);
 
 --------------------------------------------------------------------------------
 -- Immutability trigger: prevent changing external_id once set

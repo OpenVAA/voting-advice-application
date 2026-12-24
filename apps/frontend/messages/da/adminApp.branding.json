@@ -1,0 +1,323 @@
+{
+  "adminApp.branding": {
+    "changed": "En anden ændrede udseendet, mens du redigerede. Siden viser nu de aktuelle indstillinger: foretag dine ændringer igen, og gem.",
+    "colors": {
+      "advanced": {
+        "dark": "Erstatninger i mørkt tema",
+        "info": "Alle andre farver beregnes ud fra farverne ovenfor. Angiv en værdi her for at bruge den i stedet. Erstattede farver kontrolleres for kontrast ligesom de andre. Lad et felt stå tomt for at beholde den beregnede farve. Hvert felt har farvens tekniske navn som etiket, det samme navn som i kontrasttjekket og i importerede indstillinger.",
+        "light": "Erstatninger i lyst tema",
+        "title": "Avanceret: erstat beregnede farver"
+      },
+      "current": {
+        "custom": "Appen bruger egne farver.",
+        "default": "Appen bruger standardfarverne."
+      },
+      "dark": {
+        "custom": "Jeg angiver selv de mørke farver",
+        "derived": "Afledt af de lyse farver (anbefales)",
+        "derivedNote": "De mørke farver beregnes ud fra de lyse farver. Kontrasttjekket nedenfor omfatter dem.",
+        "legend": "Farver i mørkt tema"
+      },
+      "errors": {
+        "required": "Angiv en farve."
+      },
+      "keys": {
+        "accent": "Accentfarve",
+        "accentInfo": "Detaljer, der skal skille sig ud fra den primære farve.",
+        "base100": "Baggrundsfarve",
+        "base100Info": "Sidens baggrund. Tekst vises på den.",
+        "neutral": "Neutral farve",
+        "neutralInfo": "Mørke tekstlignende elementer og omrids.",
+        "primary": "Primær farve",
+        "primaryInfo": "Knapper, links og fremhævninger.",
+        "secondary": "Sekundær farve",
+        "secondaryInfo": "Sekundær tekst og mindre fremtrædende kontroller.",
+        "tint": "Toning",
+        "tintInfo": "Farvetonen i de skraverede baggrunde. Lad feltet stå tomt for at bruge den primære farve.",
+        "warning": "Advarselsfarve",
+        "warningInfo": "Advarsler og fejl."
+      },
+      "light": {
+        "legend": "Lyst tema"
+      },
+      "reset": "Gendan standardfarverne",
+      "resetConfirm": "Gendan standardfarverne? Vælgerne ser standardfarverne, næste gang de åbner appen.",
+      "resetConfirmLabel": "Gendan farverne",
+      "save": "Gem farverne",
+      "title": "Farver"
+    },
+    "contrast": {
+      "allPass": "Alle {count} farvepar har tilstrækkelig kontrast i begge temaer.",
+      "announceFailing": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "Et farvepar består ikke kontrasttjekket.",
+            "count=*": "{count} farvepar består ikke kontrasttjekket."
+          }
+        }
+      ],
+      "announcePass": "Alle farvepar består kontrasttjekket.",
+      "caption": [
+        {
+          "declarations": ["input failing", "input scheme", "input total"],
+          "selectors": ["failing"],
+          "match": {
+            "failing=1": "{scheme}: 1 af {total} par består ikke",
+            "failing=*": "{scheme}: {failing} af {total} par består ikke"
+          }
+        }
+      ],
+      "captionPass": "{scheme}: alle {total} par består",
+      "columns": {
+        "minimum": "Krav",
+        "pair": "Par",
+        "ratio": "Kontrast",
+        "result": "Resultat",
+        "sample": "Eksempel"
+      },
+      "fail": "Ikke bestået",
+      "failing": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "Et farvepar har ikke tilstrækkelig kontrast. Skift farverne, før du gemmer:",
+            "count=*": "{count} farvepar har ikke tilstrækkelig kontrast. Skift farverne, før du gemmer:"
+          }
+        }
+      ],
+      "failingPair": "{scheme}: {foreground} på {background} er {ratio}:1; der kræves {minimum}:1.",
+      "overridden": "({key} er erstattet)",
+      "pairName": "{foreground} på {background}",
+      "pass": "Bestået",
+      "region": "Kontrastpar, {scheme}",
+      "sample": "Aa",
+      "schemes": {
+        "dark": "Mørkt tema",
+        "darkDerived": "Mørkt tema (afledt)",
+        "light": "Lyst tema"
+      },
+      "showDark": "Vis alle par, mørkt tema",
+      "showDarkDerived": "Vis alle par, mørkt tema (afledt)",
+      "showLight": "Vis alle par, lyst tema",
+      "title": "Kontrasttjek",
+      "waiting": "Ret de farver, der er markeret ovenfor, for at se kontrasttjekket."
+    },
+    "font": {
+      "current": {
+        "default": "Appen bruger standardskrifttypen.",
+        "stylesheet": "Appen bruger {family}, som indlæses fra {host}.",
+        "upload": [
+          {
+            "declarations": ["input count", "input family"],
+            "selectors": ["count"],
+            "match": {
+              "count=1": "Appen bruger {family}, fra én uploadet fil.",
+              "count=*": "Appen bruger {family}, fra {count} uploadede filer."
+            }
+          }
+        ]
+      },
+      "family": "Skrifttypens navn",
+      "familyInfo": "Navnet på skrifttypefamilien, for eksempel Source Sans 3.",
+      "files": {
+        "bold": "Fed (700)",
+        "boldInfo": "Ikke nødvendig, når den normale fil er en variabel skrifttype, der dækker vægtene 400 til 700.",
+        "boldItalic": "Fed kursiv (valgfri)",
+        "info": "Kun WOFF2-filer, højst {size} hver.",
+        "italic": "Kursiv (valgfri)",
+        "regular": "Normal (400)"
+      },
+      "reset": "Gendan standardskrifttypen",
+      "resetConfirm": "Gendan standardskrifttypen? De uploadede skrifttypefiler slettes.",
+      "resetConfirmLabel": "Gendan skrifttypen",
+      "save": "Gem skrifttypen",
+      "source": {
+        "legend": "Kilde",
+        "stylesheet": "Indlæs fra en typografiark-URL",
+        "upload": "Upload skrifttypefiler"
+      },
+      "style": {
+        "info": "Vælger den reserveskrifttype, der vises, mens skrifttypen indlæses.",
+        "legend": "Stil",
+        "sans": "Sans serif",
+        "serif": "Serif"
+      },
+      "stylesheet": {
+        "info": "En https-adresse på en CSS-fil, der erklærer skrifttypen, for eksempel fra en skrifttypetjeneste.",
+        "privacy": "Skrifttypen indlæses så fra et andet websted, hver gang nogen åbner appen, og det websted kan se deres IP-adresse. Det undgår du ved at uploade skrifttypefilerne.",
+        "url": "Typografiarkets URL"
+      },
+      "title": "Skrifttype"
+    },
+    "images": {
+      "alt": {
+        "info": "Beskriv billedet for dem, der ikke kan se det. Lad feltet stå tomt, hvis billedet kun er pynt.",
+        "legend": "Alternativ tekst"
+      },
+      "chooseDark": "Vælg et mørkt billede",
+      "chooseLight": "Vælg et lyst billede",
+      "current": {
+        "custom": "Appen bruger nogle egne billeder.",
+        "default": "Appen bruger standardbillederne."
+      },
+      "dark": "Mørkt (valgfrit)",
+      "darkNeedsLight": "Tilføj først et lyst billede.",
+      "light": "Lyst",
+      "removeDark": "Fjern det mørke billede",
+      "removeDarkConfirm": "Fjern det mørke billede? Det lyse billede bruges så i det mørke tema.",
+      "removeLight": "Fjern det lyse billede",
+      "removeLightConfirm": "Fjern det lyse billede?",
+      "removeLightWithDarkConfirm": "Fjern det lyse billede? Det mørke billede fjernes også.",
+      "removeVariant": "Fjern {slot}, {variant}",
+      "reset": "Gendan standardbillederne",
+      "resetConfirm": "Gendan alle standardbilleder? Alle uploadede billeder i dette afsnit slettes, også billedet til linkforhåndsvisning og billedet på admin-appens loginside.",
+      "resetConfirmLabel": "Gendan billederne",
+      "save": "Gem: {slot}",
+      "sizeInfo": "Højst {size}.",
+      "sizeInfoSvg": "Højst {size}; SVG-filer højst {svgSize}.",
+      "slots": {
+        "adminPoster": "Billede på admin-appens loginside",
+        "adminPosterInfo": "Vises på admin-appens loginside. PNG, JPEG eller WebP.",
+        "contestantPoster": "Billede på kandidatappens loginside",
+        "contestantPosterInfo": "Vises på kandidatappens loginside. PNG, JPEG eller WebP.",
+        "favicon": "Favicon",
+        "faviconInfo": "Det lille ikon på browserfanen. Et kvadratisk billede fungerer bedst. PNG, JPEG, WebP eller SVG.",
+        "logo": "Logo",
+        "logoInfo": "Vises i topbjælken i alle apps. PNG, JPEG, WebP eller SVG.",
+        "logoMailInfo": "Kontomails viser det lyse logo, når det er en PNG-, JPEG- eller WebP-fil. Med et SVG-logo viser mailen i stedet appens navn.",
+        "poster": "Billede på vælgerappens forside",
+        "posterInfo": "Vises på vælgerappens forside. PNG, JPEG eller WebP.",
+        "shareImage": "Billede til linkforhåndsvisning",
+        "shareImageInfo": "Vises, når et link til vælgerappen deles. Anbefalet størrelse 1200 × 630 pixels. Kun PNG eller JPEG; andre formater vises ikke i linkforhåndsvisninger."
+      },
+      "title": "Billeder",
+      "variants": {
+        "dark": "mørkt",
+        "light": "lyst"
+      }
+    },
+    "intro": "Skift farverne, skrifttypen og billederne i dette projekts apps. Gemte ændringer gælder med det samme: vælgerne ser dem, næste gang de åbner appen.",
+    "loadFailed": "Indstillingerne for udseendet kunne ikke indlæses. Genindlæs siden for at prøve igen.",
+    "notices": {
+      "colorsSaved": "Farverne blev gemt. Vælgerne ser dem, næste gang de åbner appen.",
+      "fontSaved": "Skrifttypen blev gemt. Vælgerne ser den, næste gang de åbner appen.",
+      "imageRemoved": "Billedet blev fjernet.",
+      "imageSaved": "Gemt: {slot}.",
+      "pageHeroRemoved": "Fjernet: {slot}.",
+      "pageHeroSaved": "Gemt: {slot}.",
+      "partnerLogoMoved": "Partnerlogoet blev flyttet.",
+      "partnerLogoRemoved": "Partnerlogoet blev fjernet.",
+      "partnerLogoSaved": "Partnerlogoet blev gemt.",
+      "resetColors": "Standardfarverne blev gendannet.",
+      "resetFont": "Standardskrifttypen blev gendannet.",
+      "resetImages": "Standardbillederne blev gendannet.",
+      "resetPages": "Indholdssidernes standardtopbilleder blev gendannet.",
+      "resetPartnerLogos": "Alle partnerlogoer blev fjernet."
+    },
+    "pages": {
+      "current": {
+        "custom": "Nogle sider bruger egne topbilleder.",
+        "default": "Siderne bruger deres standardtopbilleder."
+      },
+      "intro": "Topbillederne på siderne Om, Valginformation, Privatliv, Introduktion og Resultater. Teksterne indstilles med oversættelsestilsidesættelser.",
+      "reset": "Gendan sidernes standardtopbilleder",
+      "resetConfirm": "Gendan alle siders topbilleder til standard? De uploadede topbilleder slettes, og topbilleder angivet ved import fjernes også.",
+      "resetConfirmLabel": "Gendan topbillederne",
+      "slots": {
+        "aboutHero": "Topbillede på siden Om",
+        "aboutHeroInfo": "Vises øverst på siden Om. PNG, JPEG eller WebP.",
+        "infoHero": "Topbillede på siden Valginformation",
+        "infoHeroInfo": "Vises øverst på siden Valginformation. PNG, JPEG eller WebP.",
+        "introHero": "Topbillede på introduktionssiden",
+        "introHeroInfo": "Vises øverst på introduktionssiden. PNG, JPEG eller WebP.",
+        "privacyHero": "Topbillede på siden Privatliv",
+        "privacyHeroInfo": "Vises øverst på siden Privatliv. PNG, JPEG eller WebP.",
+        "resultsHero": "Topbillede på resultatsiden",
+        "resultsHeroInfo": "Vises øverst på resultatsiden. PNG, JPEG eller WebP."
+      },
+      "title": "Indholdssider",
+      "heroNote": {
+        "emoji": "Denne side viser sin emoji, som er sat ved import. Hvis du gemmer et billede, erstattes den.",
+        "none": "En import har fjernet denne sides topbillede. Hvis du gemmer et billede, tilføjes et.",
+        "video": "Denne side viser en video, som er sat ved import. Hvis du gemmer et billede, erstattes den."
+      }
+    },
+    "partnerLogos": {
+      "add": "Tilføj et partnerlogo",
+      "alt": "Alternativ tekst",
+      "altInfo": "Beskriv logoet, for eksempel med partnerens navn. Lad kun feltet stå tomt, hvis logoet er rent dekorativt.",
+      "cancel": "Annuller",
+      "current": {
+        "custom": [
+          {
+            "declarations": ["input count"],
+            "selectors": ["count"],
+            "match": {
+              "count=1": "1 partnerlogo.",
+              "count=*": "{count} partnerlogoer."
+            }
+          }
+        ],
+        "default": "Ingen partnerlogoer."
+      },
+      "dark": "Logo til mørkt tema",
+      "edit": "Rediger partnerlogo {position}",
+      "empty": "Ingen partnerlogoer endnu.",
+      "entry": "Partnerlogo {position}",
+      "fileInfo": "{types}. Højst {size}, SVG højst {svgSize}.",
+      "href": "Link (valgfrit)",
+      "hrefInfo": "Åbnes i en ny fane. Skal begynde med https:// eller http://.",
+      "info": "Logoerne for projektets partnere, som vises nederst på vælgerappens forside i denne rækkefølge.",
+      "light": "Logo til lyst tema",
+      "limitReached": "Højst {max} partnerlogoer.",
+      "localeDark": "Logo til mørkt tema på {language}",
+      "localeImages": "Andet logo for et sprog",
+      "localeLight": "Logo på {language}",
+      "moveDown": "Flyt partnerlogo {position} ned",
+      "moveUp": "Flyt partnerlogo {position} op",
+      "new": "Nyt partnerlogo",
+      "noAlt": "Ingen alternativ tekst på dette sprog",
+      "remove": "Fjern partnerlogo {position}",
+      "removeConfirm": "Vil du fjerne partnerlogo {position}? Dets billeder slettes.",
+      "removeConfirmLabel": "Fjern",
+      "removeImage": "Fjern {image}",
+      "removeImageConfirm": "Vil du fjerne {image}?",
+      "reset": "Fjern alle partnerlogoer",
+      "resetConfirm": "Vil du fjerne alle partnerlogoer? Deres billeder slettes.",
+      "resetConfirmLabel": "Fjern alle",
+      "save": "Gem partnerlogoet",
+      "title": "Partnerlogoer"
+    },
+    "refusals": {
+      "contrast": "Farverne har ikke tilstrækkelig kontrast, så de blev ikke gemt. Se kontrasttjekket.",
+      "failure": "Noget gik galt, og intet blev gemt. Prøv igen; hvis det sker igen, så kontakt jeres tekniske support.",
+      "fileSize": "{file} er større end {size}. Vælg en mindre fil, eller komprimér billedet.",
+      "fileType": "{file} er ikke en godkendt filtype. Brug {types}.",
+      "fontFile": "{file} er ikke en WOFF2-skrifttypefil, eller den kan ikke læses. Konvertér den til WOFF2, og upload den igen.",
+      "fontWeights": "Filerne indeholder ikke både en normal (400) og en fed (700) vægt. Tilføj den manglende fil, eller upload en variabel skrifttype, der dækker begge.",
+      "forbidden": "Du har ikke tilladelse til at ændre dette projekts udseende. Spørg en administrator eller redaktør af projektet.",
+      "invalid": "Nogle værdier blev ikke godkendt. Kontrollér de felter, der er markeret ovenfor.",
+      "invalidStored": "De gemte indstillinger indeholder ugyldige værdier, så disse ændringer kan ikke gemmes. Ret dem først, for eksempel ved at importere rettede indstillinger:",
+      "stylesheetUrl": "Angiv en adresse, der begynder med https://.",
+      "svgUnsafe": "{file} indeholder indhold, der ikke er tilladt i et SVG-billede, for eksempel scripts eller links til andre filer. Eksportér det igen uden dem, eller brug en PNG-fil.",
+      "tooLarge": "Uploaden var for stor til serveren. Upload én fil ad gangen, eller brug mindre filer."
+    },
+    "title": "Udseende",
+    "errors": {
+      "alt": "Den alternative tekst blev ikke godkendt. Skriv den igen.",
+      "fontFace": "Denne fil har en vægt og stil, som en anden fil allerede har. Fjern en af dem, eller vælg en anden fil.",
+      "fontFamily": "Brug kun bogstaverne A til Z, tal, mellemrum, bindestreger og understregninger.",
+      "href": "Angiv en fuldstændig adresse, der begynder med https:// eller http://.",
+      "imageMissing": "Vælg et lyst billede.",
+      "stylesheetUrl": "Angiv en adresse, der begynder med https:// og ikke indeholder mellemrum, anførselstegn, parenteser eller omvendte skråstreger."
+    },
+    "leave": {
+      "body": "Dine ændringer af udseendet er ikke gemt. Hvis du forlader siden, går de tabt.",
+      "confirm": "Forlad uden at gemme",
+      "title": "Forlad uden at gemme?"
+    }
+  }
+}

@@ -27,7 +27,11 @@ WHERE
   project_id = test_id ('project_a');
 
 -- One save as a user: its SQLSTATE.
-CREATE FUNCTION pg_temp.save (p_expected jsonb, p_changes jsonb, p_user text DEFAULT 'admin_a') RETURNS text LANGUAGE sql AS $fn$
+CREATE FUNCTION pg_temp.save (
+  p_expected jsonb,
+  p_changes jsonb,
+  p_user text DEFAULT 'admin_a'
+) RETURNS text LANGUAGE sql AS $fn$
   SELECT test_sqlstate_as(p_user, format('SELECT public.admin_save_text_overrides(%L, %L::jsonb, %L::jsonb)', test_id('project_a'), p_expected, p_changes));
 $fn$;
 
@@ -61,7 +65,10 @@ SELECT
 
 SELECT
   is (
-    pg_temp.save ('{"a.b": {"en": "One", "sv": "Two"}}', '{"a.b": {"en": "First"}}'),
+    pg_temp.save (
+      '{"a.b": {"en": "One", "sv": "Two"}}',
+      '{"a.b": {"en": "First"}}'
+    ),
     'OV007',
     'TEXTS: a save made against another stored text is refused, whichever text it changes'
   );
@@ -75,7 +82,10 @@ SELECT
 
 SELECT
   is (
-    pg_temp.save ('{"blank.key": {"en": null, "fi": null}}', '{"blank.key": {"en": null, "fi": null}}'),
+    pg_temp.save (
+      '{"blank.key": {"en": null, "fi": null}}',
+      '{"blank.key": {"en": null, "fi": null}}'
+    ),
     '00000',
     'TEXTS: a stored value that is blank or no text counts as none'
   );
@@ -99,7 +109,10 @@ SELECT
 
 SELECT
   is (
-    pg_temp.save ('{"odd": {"en": null}}', '{"odd": {"en": "Even"}}'),
+    pg_temp.save (
+      '{"odd": {"en": null}}',
+      '{"odd": {"en": "Even"}}'
+    ),
     '00000',
     'TEXTS: a stored value that is no text by locale can be replaced'
   );
@@ -144,14 +157,22 @@ SELECT
 
 SELECT
   is (
-    pg_temp.save ('{"a.b": {"en": null}}', '{"a.b": {"en": "One"}}', 'admin_b'),
+    pg_temp.save (
+      '{"a.b": {"en": null}}',
+      '{"a.b": {"en": "One"}}',
+      'admin_b'
+    ),
     '42501',
     'TEXTS: the admin of another project is refused'
   );
 
 SELECT
   is (
-    pg_temp.save ('{"a.b": {"en": null}}', '{"a.b": {"en": "One"}}', 'candidate_a'),
+    pg_temp.save (
+      '{"a.b": {"en": null}}',
+      '{"a.b": {"en": "One"}}',
+      'candidate_a'
+    ),
     '42501',
     'TEXTS: a contestant is refused'
   );

@@ -83,7 +83,10 @@ $$;
 --
 -- SECURITY DEFINER after private.official_list_allowed, so that no policy is evaluated for each of thousands of rows.
 --------------------------------------------------------------------------------
-CREATE OR REPLACE FUNCTION public.admin_official_list_data (p_project_id uuid, p_election_id uuid DEFAULT NULL) RETURNS jsonb LANGUAGE plpgsql STABLE SECURITY DEFINER
+CREATE OR REPLACE FUNCTION public.admin_official_list_data (
+  p_project_id uuid,
+  p_election_id uuid DEFAULT NULL
+) RETURNS jsonb LANGUAGE plpgsql STABLE SECURITY DEFINER
 SET
   search_path = '' AS $$
 DECLARE

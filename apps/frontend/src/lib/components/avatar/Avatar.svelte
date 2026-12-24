@@ -139,7 +139,8 @@
           class="border-base-300 border-md h-full w-full object-cover"
           alt={avatarData.name}
           onload={handleImgLoad}
-          onerror={handleImgError} />
+          onerror={handleImgError}
+          data-testid="image-img" />
       </a>
     {:else}
       <Image
@@ -148,7 +149,8 @@
         class="border-base-300 border-md h-full w-full object-cover"
         alt={avatarData.name}
         onload={handleImgLoad}
-        onerror={handleImgError} />
+        onerror={handleImgError}
+        data-testid="image-img" />
     {/if}
   {:else}
     <div class={avatarData.initialsClasses}>{avatarData.initials}</div>

@@ -35,7 +35,7 @@ export class MatchingAlgorithm {
    * @param questions - The questions to include in the matching. Note that only those of the questions that the reference has answered will be included in the matching, and a question whose reference answer normalises to any missing coordinate is left out too, because distances are not measured against a missing reference coordinate.
    * @param reference - The entity to match against, e.g. voter
    * @param targets - The targets to match with, e.g. candidates
-   * @param options - Matching options, see. `MatchingOptions`.
+   * @param options - Matching options, see. `MatchingOptions`. The `questionWeights` apply to the overall distance and to the distance of every question group in `questionGroups`.
    * @returns An array of Match objects
    */
   match<TTarget extends HasAnswers, TGroup extends MatchableQuestionGroup = MatchableQuestionGroup>({
@@ -71,7 +71,9 @@ export class MatchingAlgorithm {
     // Create possible matching subspaces for, e.g., category matches
     let subspaces = new Array<MatchingSpace>();
     if (options.questionGroups) {
-      subspaces = options.questionGroups.map((g) => createSubspace({ questions, subset: g.questions }));
+      subspaces = options.questionGroups.map((g) =>
+        createSubspace({ questions, subset: g.questions, questionWeights: options.questionWeights })
+      );
     }
     // Calculate matches
     const measurementOptions = {

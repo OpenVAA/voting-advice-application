@@ -9,7 +9,7 @@
 # Usage:
 #   scripts/stack-slot.sh set <1-9>     Write the slot and print what `show` prints. Stop the checkout's current stack first (`yarn db:stop`): a running stack keeps the ports it started on.
 #   scripts/stack-slot.sh clear         Remove the slot: the checkout drives the shared stack again.
-#   scripts/stack-slot.sh show          Print the slot's KEY=value lines (and the SITE_URL hint on stderr), or a line saying the checkout has none.
+#   scripts/stack-slot.sh show          Print the slot's KEY=value lines (and, on stderr, the lines to set in the functions' env file), or a line saying the checkout has none.
 #   scripts/stack-slot.sh exec <cmd>…   Run <cmd> with the slot's variables exported. Without a slot, run it unchanged.
 #   -h, --help                          Print this header and exit 0.
 #
@@ -28,10 +28,15 @@ usage() {
   sed -n '3,/^$/s/^# \{0,1\}//p' "${BASH_SOURCE[0]}"
 }
 
-# The edge runtime reads SITE_URL, the origin of every mailed link, from the functions' env file and not from the slot, so a
-# slotted checkout sets it there itself. The hint goes to stderr, so stdout holds only KEY=value lines.
-site_url_hint() {
-  echo "stack-slot.sh: mailed links reach this slot's dev server once apps/supabase/supabase/functions/.env has SITE_URL=http://localhost:$(stack_slot_port 5173); then run yarn db:stop and yarn db:start" >&2
+# The edge runtime reads SITE_URL, the origin of every mailed link, and ASSETS_URL, the origin of a mailed logo, from the
+# functions' env file and not from the slot, so a slotted checkout sets both there itself. The hint goes to stderr, so stdout
+# holds only KEY=value lines.
+functions_env_hint() {
+  cat >&2 << EOF
+stack-slot.sh: mailed links and logos reach this slot once apps/supabase/supabase/functions/.env has these two lines; then run yarn db:stop and yarn db:start
+SITE_URL=http://localhost:$(stack_slot_port 5173)
+ASSETS_URL=$(stack_slot_env | sed -n 's/^PUBLIC_SUPABASE_URL=//p')
+EOF
 }
 
 usage_error() {
@@ -50,7 +55,7 @@ case "$1" in
     printf '%s\n' "$2" > "$STACK_SLOT_FILE"
     echo "stack-slot.sh: this checkout now uses slot $2"
     stack_slot_env
-    site_url_hint
+    functions_env_hint
     ;;
   clear)
     [ $# -eq 1 ] || usage_error "clear takes no arguments"
@@ -62,7 +67,7 @@ case "$1" in
     lines="$(stack_slot_env)" || exit 4
     if [ -n "$lines" ]; then
       printf '%s\n' "$lines"
-      site_url_hint
+      functions_env_hint
     else
       echo "stack-slot.sh: no slot; this checkout drives the shared stack"
     fi

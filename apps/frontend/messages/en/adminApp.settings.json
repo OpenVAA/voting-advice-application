@@ -48,6 +48,10 @@
         "title": "Candidate and party pages",
         "intro": "What the page of one candidate, party or alliance shows."
       },
+      "pages": {
+        "title": "Voter App pages",
+        "intro": "What the front page, the introduction and the information pages show, and how videos start."
+      },
       "header": {
         "title": "Header",
         "intro": "The buttons and the look of the bar at the top of the apps."
@@ -100,7 +104,13 @@
         "disallowSelectionHint": "Matters only when the project has several elections.",
         "startFromConstituencyGroup": "Ask first for the constituency in this group",
         "startFromConstituencyGroupHint": "With several elections, the voter then chooses only among those of the constituency.",
-        "showElectionTags": "Show the election beside each question"
+        "showElectionTags": "Show the election beside each question",
+        "fewNominationsWarning": {
+          "candidate": "Warn when an election has fewer candidates than",
+          "organization": "Warn when an election has fewer parties than",
+          "hint": "When it is empty, no warning is shown.",
+          "showIn": "Where the warning is shown"
+        }
       },
       "questions": {
         "questionsIntro": {
@@ -114,12 +124,30 @@
         },
         "interactiveInfo": "Interactive background information on questions",
         "showCategoryTags": "Show the category beside each question",
-        "showResultsLink": "Show a link to the results while answering"
+        "showResultsLink": "Show a link to the results while answering",
+        "autoAdvance": "Move to the next question after an answer",
+        "showQuestionNumber": "Show the number of each question out of all",
+        "showArgumentsInBasicInfo": "Show arguments for and against also in the basic information",
+        "resultsPreview": {
+          "enabled": "Show the best matches while the voter answers",
+          "enabledHint": "Matches shown early may influence the answers that follow.",
+          "entityType": "Whose matches the preview shows",
+          "numResults": "How many matches the preview shows",
+          "numResultsHint": "At most 10 are shown.",
+          "minimumAnswers": "Answers needed for the preview",
+          "minimumAnswersHint": "Never fewer than the results need.",
+          "electionId": "Election the preview shows",
+          "electionIdHint": "Without a choice, the election in view or the voter’s first one.",
+          "contents": "What the preview shows beside each name",
+          "initiallyOpen": "Start with the preview open"
+        }
       },
       "matching": {
         "minimumAnswers": "Answers needed for results",
         "minimumAnswersHint": "How many questions a voter must answer before the results are shown.",
-        "organizationMatching": "How parties and alliances are matched"
+        "organizationMatching": "How parties and alliances are matched",
+        "questionWeights": "Let voters say how much a question matters",
+        "distanceMetric": "How differences between answers are counted"
       },
       "entities": {
         "hideIfMissingAnswers": {
@@ -156,22 +184,9 @@
       },
       "header": {
         "showFeedback": "Show the feedback button",
-        "showHelp": "Show the help button"
-      },
-      "headerStyle": {
-        "light": {
-          "bgColor": "Background, light mode",
-          "overImgBgColor": "Background above an image, light mode"
-        },
-        "dark": {
-          "bgColor": "Background, dark mode",
-          "overImgBgColor": "Background above an image, dark mode"
-        },
-        "colorHint": "A CSS colour, such as #f4f4f4 or transparent.",
-        "imgSize": "Size of the header image",
-        "imgSizeHint": "Such as cover, contain or 100% 50%.",
-        "imgPosition": "Position of the header image",
-        "imgPositionHint": "Such as center, top or 50% 25%."
+        "showHelp": "Show the help button",
+        "showShare": "Show the share button",
+        "background": "Background of the header"
       },
       "notifications": {
         "voterApp": {
@@ -200,6 +215,24 @@
         "trackEventsHint": "Without this, only page views are counted.",
         "consentMode": "Consent",
         "visitIdMode": "Visit id"
+      },
+      "frontPage": {
+        "showSteps": "Show the steps on the front page",
+        "skipIntro": "Skip the introduction page"
+      },
+      "intro": {
+        "showSteps": "Show the steps on the introduction page"
+      },
+      "about": {
+        "showOrganizationMatching": "Explain how parties are matched on the page about the app",
+        "showSource": "Link to the source code on the page about the app"
+      },
+      "info": {
+        "showElectionDate": "Show the dates of the elections"
+      },
+      "video": {
+        "waitingLoop": "Play a video’s waiting loop until the voter presses play",
+        "startMode": "How a video without a waiting loop starts"
       }
     },
     "options": {
@@ -249,7 +282,36 @@
         "warning": "Warning triangle",
         "election": "Ballot box",
         "calendar": "Calendar"
-      }
+      },
+      "background": {
+        "page": "The same as the page",
+        "stronger": "A shade stronger than the page",
+        "strongest": "Two shades stronger than the page"
+      },
+      "startMode": {
+        "autoplay": "By itself, without sound",
+        "click": "When the voter presses play"
+      },
+      "weights": {
+        "none": "No, every question counts the same",
+        "halfNormalDouble": "Half, normal or double",
+        "normalDouble": "Normal or double"
+      },
+      "distance": {
+        "manhattan": "Each difference as such",
+        "euclidean": "One large difference more than several small ones"
+      },
+      "autoAdvance": {
+        "auto": "Yes, unless voters weight the questions",
+        "on": "Always",
+        "off": "Never"
+      },
+      "score": "Match percentage",
+      "fewPlacement": {
+        "results": "The results",
+        "picker": "Where voters choose an election or constituency"
+      },
+      "own": "A setting made outside the Admin App"
     },
     "card": {
       "questions": {
@@ -288,7 +350,9 @@
       "surveyNowhere": "The survey has a link but is shown nowhere. Choose where voters are asked.",
       "surveyPopupOff": "The pop-up is chosen above, but with 0 seconds it is never shown.",
       "trackingOff": "This has no effect while the use of the apps is not counted at all.",
-      "unusable": "The stored value is not one the app takes, so the default is in use. Choose a value to replace it."
+      "unusable": "The stored value is not one the app takes, so the default is in use. Choose a value to replace it.",
+      "election": "The election chosen here no longer exists. Choose another one or none.",
+      "fewNowhere": "A limit is set, but the warning is shown nowhere."
     },
     "effects": {
       "title": "Save these changes?",
@@ -306,7 +370,6 @@
     "errors": {
       "number": "Write a whole number.",
       "tooSmall": "The number must be at least {min}.",
-      "css": "Write one CSS value, without semicolons, quotes or brackets of other kinds than round ones.",
       "email": "Write one email address, such as name@example.org.",
       "url": "Write an address that starts with https://.",
       "senderName": "The name cannot be used on emails. Use letters, numbers and spaces, and keep it short.",

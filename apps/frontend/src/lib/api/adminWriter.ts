@@ -26,6 +26,8 @@ export type {
   ContestantLinkTarget,
   CreateCategoryOutcome,
   CreateQuestionOutcome,
+  CustomizationReadOutcome,
+  CustomizationSaveOutcome,
   DeleteCategoryOutcome,
   ImportQuestionsOutcome,
   NextSortOrderOutcome,
@@ -106,6 +108,7 @@ export type {
   NominationName,
   NominationNamesOutcome
 } from './adapters/supabase/adminWriter/supabaseStructureAdminWriter';
+export { toPublicAssetUrl } from './adapters/supabase/utils/storageUrl';
 export type { UserProjectsOutcome } from './adapters/supabase/utils/userProjects';
 
 /** The admin writer {@link createAdminWriter} returns. */

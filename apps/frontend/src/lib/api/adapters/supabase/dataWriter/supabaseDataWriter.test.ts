@@ -2594,6 +2594,39 @@ describe('SupabaseDataWriter', () => {
       });
     });
 
+    describe('a request the edge runtime refused before the function ran', () => {
+      /** The error `functions.invoke` gives for an answer of `status` with `body`. */
+      function httpError(status: number, body: unknown) {
+        return {
+          data: null,
+          error: {
+            name: 'FunctionsHttpError',
+            message: 'Edge Function returned a non-2xx status code',
+            context: new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } })
+          }
+        };
+      }
+
+      /** The runtime's answer for a request it could hand to no worker, as when the worker had retired. */
+      const RUNTIME_REFUSAL = httpError(500, {
+        code: 'Internal Server Error',
+        message: 'Request failed due to an internal server error'
+      });
+
+      it('sends a recovery request again once, and resolves to the answer of the second', async () => {
+        mockSupabase.functions.invoke
+          .mockResolvedValueOnce(RUNTIME_REFUSAL)
+          .mockResolvedValueOnce({ data: { accepted: true }, error: null });
+
+        const result = await writer.requestPasswordRecovery({ email: 'user@example.com', locale: 'en', app: 'admin' });
+
+        expect(result).toStrictEqual({ type: 'success' });
+        expect(mockSupabase.functions.invoke).toHaveBeenCalledTimes(2);
+        const [first, second] = mockSupabase.functions.invoke.mock.calls;
+        expect(second).toStrictEqual(first);
+      });
+    });
+
     describe('requestPasswordRecovery', () => {
       it('sends the operation, this adapter project, the address and the locale, and nothing else', async () => {
         mockSupabase.functions.invoke.mockResolvedValue({ data: { accepted: true }, error: null });

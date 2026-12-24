@@ -3,7 +3,8 @@
     "controls": {
       "noFilterResults": "Keng Resultater mat dëse Filteren. Dir kënnt se änneren.",
       "noSearchResults": "Keng Resultater mat dëser Sich. Dir kënnt se änneren.",
-      "searchPlaceholder": "No Numm sichen",
+      "searchLabel": "No Numm sichen",
+      "searchPlaceholder": "Sichen",
       "showingNumResults": [
         {
           "declarations": ["input numShown"],

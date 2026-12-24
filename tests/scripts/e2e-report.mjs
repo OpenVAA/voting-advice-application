@@ -26,7 +26,7 @@ export const TITLE_SEPARATOR = ' › ';
 export const VOID_MARKER = 'VOID-host-suspend.txt';
 
 /** Colour sequences, removed from error and log text so that a caller can search it as plain text. */
-export const COLOUR = new RegExp(`${String.fromCharCode(27)}\\[[0-9;]*[A-Za-z]`, 'g');
+export const COLOR = new RegExp(`${String.fromCharCode(27)}\\[[0-9;]*[A-Za-z]`, 'g');
 
 /** The kind of one test entry: `passed`, `failed`, `flaky`, `skipped` (declared) or `didNotRun`. */
 function kindOf(test) {
@@ -84,7 +84,7 @@ export function classifyTests(report) {
             errorText: messages
               .filter((m) => typeof m === 'string')
               .join('\n')
-              .replace(COLOUR, ''),
+              .replace(COLOR, ''),
             results: results.map((r) => ({
               status: r.status ?? '',
               startMs: Date.parse(r.startTime ?? ''),

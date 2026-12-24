@@ -147,6 +147,13 @@ export const ADMIN_FEATURE_PAGES: ReadonlyArray<AdminFeaturePage> = [
     permission: 'project.edit_app_settings'
   },
   {
+    route: 'AdminAppBranding',
+    titleKey: 'adminApp.branding.title',
+    icon: 'settings',
+    group: 'tools',
+    permission: 'project.edit_app_settings'
+  },
+  {
     route: 'AdminAppSettings',
     titleKey: 'adminApp.settings.title',
     icon: 'settings',

@@ -75,7 +75,7 @@ export function interchangeFromStoredRows<TFormat extends InterchangeFormat>(
     /** A localized object without its unserved keys, or `undefined` when none is left. */
     function servedValue(
       value: Record<string, unknown>,
-      [key, position]: Array<string | number>
+      [key, ...position]: Array<string | number>
     ): Record<string, unknown> | undefined {
       const kept: Record<string, unknown> = {};
       const unserved: Record<string, unknown> = {};
@@ -84,9 +84,9 @@ export function interchangeFromStoredRows<TFormat extends InterchangeFormat>(
       if (removed.length) {
         for (const locale of removed) dropped.add(locale);
         if (key === 'choices') {
-          const { id } = (row as unknown as { choices: Array<{ id: unknown }> }).choices[Number(position)];
+          const { id } = (row as unknown as { choices: Array<{ id: unknown }> }).choices[Number(position[0])];
           found.choiceLabels = { ...found.choiceLabels, [String(id)]: unserved };
-        } else if (key === 'custom_data') found.customData = { ...found.customData, [position]: unserved };
+        } else if (key === 'custom_data') found.customData = { ...found.customData, [position.join('.')]: unserved };
         else found[key] = unserved;
       }
       if (Object.keys(kept).length) return kept;

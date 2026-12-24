@@ -359,7 +359,12 @@ SELECT
 INSERT INTO
   public.candidates (project_id, first_name, last_name, external_id)
 VALUES
-  (test_id ('project_a'), 'Without', 'Identifier', NULL);
+  (
+    test_id ('project_a'),
+    'Without',
+    'Identifier',
+    NULL
+  );
 
 SELECT
   lives_ok (

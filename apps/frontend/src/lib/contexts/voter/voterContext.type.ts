@@ -1,3 +1,4 @@
+import type { ResolvedResultsPreview } from '@openvaa/app-shared';
 import type { Id } from '@openvaa/core';
 import type { AnyQuestionVariant, Constituency, Election, EntityType, QuestionCategory } from '@openvaa/data';
 import type { AppContext } from '../app';
@@ -6,12 +7,25 @@ import type { QuestionBlocks } from '../utils/questionBlocks';
 import type { AnswerState } from './answerState.type';
 import type { FilterTree } from './filters/filterState.svelte';
 import type { MatchTree } from './matchState.svelte';
+import type { QuestionWeightState } from './questionWeightState.type';
 
 export type VoterContext = AppContext & {
   /**
    * The voters `Answer`s to the `Question`s.
    */
   answers: AnswerState;
+  /**
+   * The voter's question weights, persisted apart from the answers and validated against the weight options of `matching.questionWeights`. They weight the overall and the category match scores but never count as answers.
+   *
+   * The state object is a stable reference that may be destructured. Its members `enabled`, `options` and `weights` are reactive getters: read them as `questionWeights.X` and never destructure them from it (CLAUDE.md Context Destructuring Rule).
+   */
+  questionWeights: QuestionWeightState;
+  /**
+   * Whether confirming a single-choice or boolean answer moves to the next question: `questions.autoAdvance` when set, otherwise on when weights are off and off when they are on.
+   *
+   * A reactive accessor: read it as `ctx.autoAdvance` and never destructure it from the context (CLAUDE.md Context Destructuring Rule).
+   */
+  autoAdvance: boolean;
   /**
    * Whether `Election`s can be selected.
    */
@@ -26,7 +40,7 @@ export type VoterContext = AppContext & {
   selectedElections: Array<Election>;
   /**
    * The currently-SELECTED election (singular) whose results are being rendered, derived from the `page.params.electionTab` route segment.
-   * When the route param is absent AND there's exactly one available election, falls back to `selectedElections[0]`. Returns `undefined` when the route param is absent AND there are 0 or 2+ available elections (the picker shape) — OR when the route param names an election not present in `selectedElections` (a stale/invalid `electionTab`; the server-side guard at `(voters)/(located)/results/[[electionTab]]/+layout.ts` will normally have redirected before this getter is reached on the same render, so this case is a defensive fall-through).
+   * When the route param is absent and exactly one of `electionsWithNominations` exists, it is that election. It is `undefined` when none or several selected elections have nominations, or when the param names an election not in `selectedElections`.
    *
    * SEMANTIC DISSOCIATION (NAME-DISJOINT): `selectedElections` (existing field above) returns the AVAILABLE array (zero-or-more) sourced from the SEARCH-side `?electionId=…` / `electionId[N]=…` surface; `currentResultsElection` (this field) returns the SELECTED singular sourced from the ROUTE-side `page.params.electionTab` surface. The two keys (`electionId` vs `electionTab`) are literally different identifiers throughout the codebase — they never alias.
    *
@@ -34,8 +48,8 @@ export type VoterContext = AppContext & {
    */
   currentResultsElection: Election | undefined;
   /**
-   * The singular `EntityType` implied for the currently active results election. URL-first: when `page.params.entityTab` names a plural (`candidates` / `organizations` / `alliances`) that is available for `currentResultsElection`, the mapped singular wins; otherwise this default-picks the first available entity type from the matches tree.
-   * Returns `undefined` when there is no active election OR matches haven't been built yet for that election.
+   * The singular `EntityType` implied for the currently active results election. URL-first: when `page.params.entityTab` names a plural (`candidates` / `organizations` / `alliances`) that is available for `currentResultsElection`, the mapped singular wins; otherwise this default-picks the first available entity type of the election. It reads the election's entity types only and computes no matches.
+   * Returns `undefined` when there is no active election OR the election has no entity types.
    *
    * This exists to break a route-shape redirect loop: force-filling `/candidates` into the results URL whenever `entityTab` was absent (`+layout.ts` GUARD 2 / GUARD 4 + the leaf coupling-guard + `buildListRoute`) makes those force-fills bounce navigation when consumers re-emit same-shape URLs without the segment. Keeping the implied-tab semantics on voterContext means the URL can carry `entityTab` ONLY when the user has explicitly selected one, and consumers (filterContext, layout.svelte's `activeEntityType`) read the implied value uniformly.
    *
@@ -51,13 +65,61 @@ export type VoterContext = AppContext & {
    */
   resultsAvailable: boolean;
   /**
+   * The resolved `questions.resultsPreview` setting, or `undefined` when the preview is off or its entity type is not one of `results.sections`.
+   *
+   * A reactive accessor: read it as `ctx.resultsPreview` and never destructure it from the context (CLAUDE.md Context Destructuring Rule).
+   */
+  resultsPreview: ResolvedResultsPreview | undefined;
+  /**
+   * The election whose matches the results preview shows: the first with nominations of the preview's entity type among the election `questions.resultsPreview.electionId` names, `currentResultsElection` and the `selectedElections` in their order. An election the voter has not selected is passed over. `undefined` when the preview is off or no selected election has such nominations. Computes no matches.
+   *
+   * A reactive accessor: read it as `ctx.resultsPreviewElection` and never destructure it from the context (CLAUDE.md Context Destructuring Rule).
+   */
+  resultsPreviewElection: Election | undefined;
+  /**
+   * The voter's own choice for the results preview in this session: `true` when they opened it, `false` when they closed it, `null` when they have not chosen. `resetVoterData` clears it.
+   *
+   * A reactive accessor: read it as `ctx.resultsPreviewOpen` and never destructure it from the context (CLAUDE.md Context Destructuring Rule).
+   */
+  resultsPreviewOpen: boolean | null;
+  /**
+   * Store the voter's open (`true`) or closed (`false`) choice for the results preview for the rest of the session.
+   *
+   * A stable function that may be destructured.
+   */
+  setResultsPreviewOpen: (open: boolean) => void;
+  /**
    * A utility value detailing whether any nominations are available for the selected `Election`s.
    */
   nominationsAvailable: { [selectedElectionId: Id]: boolean };
   /**
+   * The number of shown nominations of each selected `Election` and served `EntityType`, after `entities.hideIfMissingAnswers`. A type with no nominations may be absent. Computes no matches.
+   *
+   * A reactive accessor: read it as `ctx.nominationCounts` and never destructure it from the context (CLAUDE.md Context Destructuring Rule).
+   */
+  nominationCounts: { [selectedElectionId: Id]: Partial<Record<EntityType, number>> };
+  /**
+   * The selected `Election`s that have nominations, in the order of `selectedElections`. Computes no matches.
+   *
+   * A reactive accessor: read it as `ctx.electionsWithNominations` and never destructure it from the context (CLAUDE.md Context Destructuring Rule).
+   */
+  electionsWithNominations: Array<Election>;
+  /**
    * The matched `Nomination`s for each `Election` and `EntityType`.
    */
   matches: MatchTree;
+  /**
+   * The ranked matches of one `Election` and `EntityType`, computing only that list, or `undefined` when the selection has no such section. Below the minimum number of answers, and for organizations, factions and alliances when organization matching is off, the plain nominations.
+   *
+   * A stable function that may be destructured, but call it inside a tracking scope (`$derived.by`, a template) and never capture its result at component-init.
+   */
+  getMatches: (electionId: Id, entityType: EntityType) => Array<MaybeWrappedEntityVariant> | undefined;
+  /**
+   * How many of the opinion `Question`s of one `Election` and `EntityType` the voter has answered: the set whose count the minimum-answers gate of `getMatches` checks. `undefined` when the selection has no such section. Computes no matches.
+   *
+   * A stable function that may be destructured, but call it inside a tracking scope.
+   */
+  getMatchAnswerCount: (electionId: Id, entityType: EntityType) => number | undefined;
   /**
    * The currently active `EntityFilter`s for each `Election` and `EntityType`.
    */

@@ -1,12 +1,5 @@
 import type { Answer, AnswerValue, Choice, Image } from '@openvaa/data';
-import type {
-  Emoji,
-  HeroContent,
-  QuestionArguments,
-  QuestionInfoSection,
-  TermDefinition,
-  VideoContent
-} from './customData.type';
+import type { Emoji, HeroContent, QuestionArguments, QuestionInfoSection, TermDefinition } from './customData.type';
 
 /**
  * Mapping between localized types and translated versions.
@@ -21,9 +14,7 @@ export type TranslatedMap<TType extends Localized> = TType extends LocalizedStri
         ? Answer<TValue>
         : TType extends LocalizedHeroContent
           ? HeroContent
-          : TType extends LocalizedVideoContent
-            ? VideoContent
-            : never;
+          : never;
 
 /**
  * Any localized type.
@@ -36,8 +27,7 @@ export type Localized =
   | LocalizedQuestionArguments
   | LocalizedQuestionInfoSections
   | LocalizedTermDefinitions
-  | LocalizedHeroContent
-  | LocalizedVideoContent;
+  | LocalizedHeroContent;
 
 /**
  * A string translated into different languages.
@@ -85,8 +75,3 @@ export type LocalizedQuestionInfoSections = LocalizedObject<Array<QuestionInfoSe
  * The stored `customData.terms` of a question: its term definitions for each locale, each locale's list written whole. The data provider resolves the list of the requested locale.
  */
 export type LocalizedTermDefinitions = LocalizedObject<Array<TermDefinition>>;
-
-/**
- * A localized `VideoContent` object.
- */
-export type LocalizedVideoContent = LocalizedObject<VideoContent>;

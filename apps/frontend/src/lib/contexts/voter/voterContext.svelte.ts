@@ -1,13 +1,28 @@
-import { getCustomData, log } from '@openvaa/app-shared';
-import { DISTANCE_METRIC, MatchingAlgorithm, MISSING_VALUE_METHOD } from '@openvaa/matching';
+import {
+  getCustomData,
+  getQuestionWeightOptions,
+  log,
+  resolveAutoAdvance,
+  resolveResultsPreview
+} from '@openvaa/app-shared';
+import { MatchingAlgorithm, MISSING_VALUE_METHOD } from '@openvaa/matching';
 import { untrack } from 'svelte';
 import { getImpliedConstituencyIds, getImpliedElectionIds } from '#lib/routes/index.ts';
+import { toDistanceMetric } from '#lib/utils/matching/index.ts';
 import { page } from '$app/state';
 import { answerState } from './answerState.svelte';
 import { countAnswers } from './countAnswers';
 import { filterState } from './filters/filterState.svelte';
 import { matchState } from './matchState.svelte';
-import { nominationAndQuestionState } from './nominationAndQuestionState.svelte';
+import {
+  currentResultsElectionOf,
+  nominationAndQuestionState,
+  nominationCountsOf,
+  reportUnknownPreviewElection,
+  resultsPreviewElectionOf
+} from './nominationAndQuestionState.svelte';
+import { questionWeightState } from './questionWeightState.svelte';
+import { resolveResultsEntityType } from './resultsEntityType';
 import { getAppContext } from '../../contexts/app';
 import { getFilterContext, initFilterContext } from '../filter';
 import { defineContext } from '../utils/defineContext';
@@ -21,6 +36,7 @@ import type { Id } from '@openvaa/core';
 import type { AnyQuestionVariant, Constituency, Election, EntityType, QuestionCategory } from '@openvaa/data';
 import type { AppContext } from '../app';
 import type { QuestionBlocks } from '../utils/questionBlocks';
+import type { MatchState } from './matchState.svelte';
 import type { VoterContext } from './voterContext.type';
 
 const context = defineContext<VoterContext>('Voter');
@@ -55,20 +71,11 @@ export class VoterContextProvider implements VoterContext {
   #hasSeededCategorySelection = $state(false);
 
   #firstQuestionId = sessionStorageState('voterContext-firstQuestionId', null as Id | null);
+  #resultsPreviewOpen = sessionStorageState('voterContext-resultsPreviewOpen', null as boolean | null);
 
   // Param-based collection stores (class instances; read via `.value`).
   #electionId = paramState('electionId');
   #constituencyId = paramState('constituencyId');
-
-  /**
-   * The matching algorithm handed to `#matches`.
-   */
-  #algorithm = new MatchingAlgorithm({
-    distanceMetric: DISTANCE_METRIC.Manhattan,
-    missingValueOptions: {
-      method: MISSING_VALUE_METHOD.RelativeMaximum
-    }
-  });
 
   ////////////////////////////////////////////////////////////
   // The app context and its stable references, declared before the producers and projections below that read them.
@@ -88,11 +95,31 @@ export class VoterContextProvider implements VoterContext {
   }
   #t = this.#appContext.t;
 
+  // The metric's name as a primitive, so a settings change that keeps the same metric leaves `#algorithm` and every match cell as they are.
+  #distanceMetricName = $derived(this.#appSettings.matching.distanceMetric);
+
+  /**
+   * The matching algorithm `#matches` reads through a getter, built with the `matching.distanceMetric` setting. A change of metric recomputes the match cells that have been read.
+   */
+  #algorithm = $derived(
+    new MatchingAlgorithm({
+      distanceMetric: toDistanceMetric(this.#distanceMetricName),
+      missingValueOptions: {
+        method: MISSING_VALUE_METHOD.RelativeMaximum
+      }
+    })
+  );
+
   ////////////////////////////////////////////////////////////
   // Sub-state producers. Their arguments are thunks, evaluated on first read, so they may reference fields declared later.
   ////////////////////////////////////////////////////////////
 
   #answers = answerState({ track: this.#appContext.track });
+
+  #questionWeights = questionWeightState({
+    track: this.#appContext.track,
+    options: () => getQuestionWeightOptions(this.#appSettings.matching.questionWeights)
+  });
 
   // Matching and filtering depend on the available nominations and questions, for which we use a utility store
   #nominationsAndQuestions = nominationAndQuestionState({
@@ -103,13 +130,14 @@ export class VoterContextProvider implements VoterContext {
     hideIfMissingAnswers: () => this.#hideIfMissingAnswers
   });
 
-  #matches = matchState({
-    algorithm: this.#algorithm,
+  #matches: MatchState = matchState({
+    algorithm: () => this.#algorithm,
     answers: this.#answers,
     nominationsAndQuestions: () => this.#nominationsAndQuestions.value,
     minAnswers: () => this.#minAnswers,
     calcSubmatches: () => this.#calcSubmatches,
-    organizationMatchingMethod: () => this.#organizationMatchingMethod
+    organizationMatchingMethod: () => this.#organizationMatchingMethod,
+    questionWeights: () => this.#questionWeights.weights
   });
 
   #entityFilters = filterState({
@@ -127,6 +155,22 @@ export class VoterContextProvider implements VoterContext {
     !this.#appSettings.elections.disallowSelection && this.#dataRoot.elections?.length !== 1
   );
 
+  #autoAdvance = $derived(
+    resolveAutoAdvance({
+      autoAdvance: this.#appSettings.questions.autoAdvance,
+      questionWeights: this.#appSettings.matching.questionWeights
+    })
+  );
+
+  // `undefined` also when the preview's entity type is not a results section, as no match cell exists for it.
+  #resultsPreview = $derived.by(() => {
+    const resolved = resolveResultsPreview({
+      resultsPreview: this.#appSettings.questions.resultsPreview,
+      minimumAnswers: this.#appSettings.matching.minimumAnswers
+    });
+    return resolved && this.#appSettings.results.sections.includes(resolved.entityType) ? resolved : undefined;
+  });
+
   #constituenciesSelectable = $derived(this.#dataRoot.elections?.some((e) => !e.singleConstituency));
 
   ////////////////////////////////////////////////////////////
@@ -139,14 +183,15 @@ export class VoterContextProvider implements VoterContext {
   //
   // Resolution:
   //   1. The route segment is present and found in `selectedElections`: that election.
-  //   2. The route segment is absent and exactly one election is selected: that election, as in the results `+layout.svelte`.
+  //   2. The route segment is absent and exactly one selected election has nominations: that election.
   //   3. Otherwise `undefined`. When the segment is stale, `(voters)/(located)/results/[[electionTab]]/+layout.ts` normally redirects first; this covers late updates.
-  #currentResultsElection = $derived.by<Election | undefined>(() => {
-    const tab = page.params.electionTab;
-    if (tab) return this.#selectedElections.find((e) => e.id === tab);
-    if (this.#selectedElections.length === 1) return this.#selectedElections[0];
-    return undefined;
-  });
+  #currentResultsElection = $derived.by<Election | undefined>(() =>
+    currentResultsElectionOf({
+      tab: page.params.electionTab,
+      selectedElections: this.#selectedElections,
+      electionsWithNominations: this.#electionsWithNominations
+    })
+  );
 
   #resultsAvailable = $derived.by(() => {
     const settings = this.#appSettings;
@@ -168,14 +213,31 @@ export class VoterContextProvider implements VoterContext {
   /** The entity types to hide if missing opinion answers */
   #hideIfMissingAnswers = $derived(this.#appSettings.entities.hideIfMissingAnswers);
 
-  #nominationsAvailable = $derived.by(() => {
-    const nq = this.#nominationsAndQuestions.value;
-    return Object.fromEntries(
-      Object.entries(nq).map(([id, contents]) => [
-        id,
-        Object.values(contents).some(({ nominations }) => nominations.length > 0)
-      ])
-    );
+  /** The shown nominations of each selected election and entity type, read from the nomination tree without computing matches. */
+  #nominationCounts = $derived(nominationCountsOf(this.#nominationsAndQuestions.value));
+
+  #nominationsAvailable = $derived(
+    Object.fromEntries(
+      Object.entries(this.#nominationCounts).map(([id, counts]) => [id, Object.values(counts).some((n) => n > 0)])
+    )
+  );
+
+  /** The selected elections that have nominations, in the order of `selectedElections`. */
+  #electionsWithNominations = $derived(this.#selectedElections.filter((e) => this.#nominationsAvailable[e.id]));
+
+  /** The election whose matches the results preview shows, or `undefined` while the preview is off or no selected election has nominations of its entity type. */
+  #resultsPreviewElection = $derived.by<Election | undefined>(() => {
+    const preview = this.#resultsPreview;
+    if (!preview) return undefined;
+    const { electionId, entityType } = preview;
+    reportUnknownPreviewElection({ electionId, elections: this.#dataRoot.elections });
+    return resultsPreviewElectionOf({
+      electionId,
+      currentElection: this.#currentResultsElection,
+      selectedElections: this.#selectedElections,
+      counts: this.#nominationCounts,
+      entityType
+    });
   });
 
   #minAnswers = $derived(this.#appSettings.matching.minimumAnswers);
@@ -190,28 +252,17 @@ export class VoterContextProvider implements VoterContext {
   /** The method with which organizations, factions and alliances are matched. */
   #organizationMatchingMethod = $derived(this.#appSettings.matching.organizationMatching);
 
-  // The entity type shown for `currentResultsElection`: the type named by `page.params.entityTab` when the election has matches for it, otherwise the first type with matches. `undefined` when there is no election or its matches are not built yet.
+  // The entity type shown for `currentResultsElection`: the type named by `page.params.entityTab` when the election has it, otherwise the election's first type. `undefined` when there is no election or it has no entity types. It reads the election's entity types only, so it never computes matches.
   //
   // It lives here rather than in the route layout so the URL need not carry `entityTab`: filling it in would redirect `/results/{e}` to `/results/{e}/candidates`, which loops with consumers that emit URLs of the same shape. `filterContext` resolves its scope from this value for the same reason.
   //
   // Read it as `ctx.currentResultsEntityType`; never destructure it (CLAUDE.md, Context Destructuring Rule).
   #currentResultsEntityType = $derived.by<EntityType | undefined>(() => {
     if (!this.#currentResultsElection) return undefined;
-    const matchesForElection = this.#matches.value[this.#currentResultsElection.id];
-    if (!matchesForElection) return undefined;
-    const availableTypes = Object.keys(matchesForElection) as Array<EntityType>;
-    if (availableTypes.length === 0) return undefined;
-    const tab = page.params.entityTab;
-    const fromUrl: EntityType | undefined =
-      tab === 'candidates'
-        ? 'candidate'
-        : tab === 'organizations'
-          ? 'organization'
-          : tab === 'alliances'
-            ? 'alliance'
-            : undefined;
-    if (fromUrl && availableTypes.includes(fromUrl)) return fromUrl;
-    return availableTypes[0];
+    return resolveResultsEntityType({
+      availableTypes: this.#matches.entityTypes(this.#currentResultsElection.id),
+      entityTab: page.params.entityTab
+    });
   });
 
   ////////////////////////////////////////////////////////////
@@ -225,9 +276,10 @@ export class VoterContextProvider implements VoterContext {
   readonly openSupportModal!: AppContext['openSupportModal'];
   readonly locale!: AppContext['locale'];
   readonly locales!: AppContext['locales'];
-  readonly darkMode!: AppContext['darkMode'];
   readonly getRoute!: AppContext['getRoute'];
   readonly surveyLink!: AppContext['surveyLink'];
+  readonly research!: AppContext['research'];
+  readonly applyResearchParams!: AppContext['applyResearchParams'];
   readonly userPreferences!: AppContext['userPreferences'];
   readonly t!: AppContext['t'];
   readonly translate!: AppContext['translate'];
@@ -252,7 +304,7 @@ export class VoterContextProvider implements VoterContext {
     // Inheritance from other Contexts
     ////////////////////////////////////////////////////////////
     //
-    // `inheritContextMembers` forwards the app context's reactive accessors (`appSettings`, `dataRoot`, `darkMode`) as live accessors, where `Object.assign` would copy their construction-time values.
+    // `inheritContextMembers` forwards the app context's reactive accessors (`appSettings`, `dataRoot`) as live accessors, where `Object.assign` would copy their construction-time values.
     inheritContextMembers(this, this.#appContext);
 
     ////////////////////////////////////////////////////////////
@@ -399,11 +451,25 @@ export class VoterContextProvider implements VoterContext {
 
   resetVoterData = (): void => {
     this.#answers.reset();
+    this.#questionWeights.reset();
     this.#firstQuestionId.set(null);
+    this.#resultsPreviewOpen.set(null);
     // Clearing the seed guard makes the seeding effect select every category again.
     this.#selectedQuestionCategoryIds = [];
     this.#hasSeededCategorySelection = false;
   };
+
+  ////////////////////////////////////////////////////////////
+  // Single-cell match reads (arrow fields — stable when destructured)
+  ////////////////////////////////////////////////////////////
+
+  getMatches = (electionId: Id, entityType: EntityType): Array<MaybeWrappedEntityVariant> | undefined =>
+    this.#matches.get(electionId, entityType);
+
+  getMatchAnswerCount = (electionId: Id, entityType: EntityType): number | undefined =>
+    this.#matches.answerCount(electionId, entityType);
+
+  setResultsPreviewOpen = (open: boolean): void => this.#resultsPreviewOpen.set(open);
 
   ////////////////////////////////////////////////////////////
   // Surface members (prototype accessors)
@@ -411,6 +477,9 @@ export class VoterContextProvider implements VoterContext {
 
   get answers() {
     return this.#answers;
+  }
+  get autoAdvance() {
+    return this.#autoAdvance;
   }
   get constituenciesSelectable() {
     return this.#constituenciesSelectable;
@@ -423,6 +492,9 @@ export class VoterContextProvider implements VoterContext {
   }
   get electionsSelectable() {
     return this.#electionsSelectable;
+  }
+  get electionsWithNominations() {
+    return this.#electionsWithNominations;
   }
   get entityFilters() {
     return this.#entityFilters.value;
@@ -442,6 +514,9 @@ export class VoterContextProvider implements VoterContext {
   get matches() {
     return this.#matches.value;
   }
+  get nominationCounts() {
+    return this.#nominationCounts;
+  }
   get nominationsAvailable() {
     return this.#nominationsAvailable;
   }
@@ -450,6 +525,18 @@ export class VoterContextProvider implements VoterContext {
   }
   get opinionQuestions() {
     return this.#opinionQuestions;
+  }
+  get questionWeights() {
+    return this.#questionWeights;
+  }
+  get resultsPreview() {
+    return this.#resultsPreview;
+  }
+  get resultsPreviewElection() {
+    return this.#resultsPreviewElection;
+  }
+  get resultsPreviewOpen() {
+    return this.#resultsPreviewOpen.current;
   }
   get resultsAvailable() {
     return this.#resultsAvailable;

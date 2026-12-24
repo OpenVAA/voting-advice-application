@@ -3,6 +3,8 @@
     "acceptTermsFirst": "Jätkamiseks nõustu kasutustingimustega.",
     "shortTitle": "Andmekaitse",
     "supportTickets": "Kui võtad toega ühendust, salvestatakse sinu sõnum koos sinu antud vastamisaadressiga ja teabega, kas see on sinu konto aadress, vormis loetletud andmete, sinu brauseri tunnuse, sinu kontoga, kui oled sisse logitud, ning kandidaadi või erakonnaga, mille andmeid muutsid. Seda loevad rakenduse administraatorid ja toimetajad. Koopia koos sinu vastamisaadressiga võidakse saata e-kirjaga ka administraatoritele ja rakenduse kontaktaadressile. Koos sõnumiga salvestatud isikuandmed kustutatakse 180 päeva pärast sõnumi lahendamist; e-kirjaga saadetud koopiaid automaatselt ei kustutata.",
-    "title": "Andmekaitse ja kasutustingimused"
+    "testCondition": "See brauseri vahekaart on osa uuringust, milles kasutajate rühmad näevad rakendust erinevate seadetega. Sinu rühma nimi lisatakse kõigile kasutusandmetele, mida sinu rakenduse kasutamise kohta kogutakse, kuid mitte lehevaatamiste loendusele. Seda hoitakse selles brauseri vahekaardis, kuni vahekaart suletakse.",
+    "title": "Andmekaitse ja kasutustingimused",
+    "trackingId": "See brauseri vahekaart hoiab uurimistunnust lingist, millega rakendus avati. Seda hoitakse, kuni vahekaart suletakse, ja see lisatakse igale kasutussündmusele, mille see rakendus saadab, kuid mitte lehevaatamiste loendusele."
   }
 }

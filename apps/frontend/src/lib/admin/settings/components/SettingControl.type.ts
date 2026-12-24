@@ -10,6 +10,7 @@ export type SettingChoices = {
   /** The languages ticked in the form, out of which the default is chosen. */
   offered: ReadonlyArray<string>;
   constituencyGroups: ReadonlyArray<PickerOption>;
+  elections: ReadonlyArray<PickerOption>;
   questions: ReadonlyArray<PickerOption>;
 };
 

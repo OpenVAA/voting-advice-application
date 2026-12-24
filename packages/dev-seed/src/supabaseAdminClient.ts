@@ -10,6 +10,7 @@
 
 import { fetchAllRows, SETTINGS_REPLACED_WHOLE, STORED_IMAGE_CACHE_CONTROL } from '@openvaa/app-shared';
 import { createClient } from '@supabase/supabase-js';
+import { BRANDING_CONTENT_TYPES } from './brandingAssets';
 import { planImportCalls, sumImportResults } from './bulkCalls';
 import { assertLocalSupabaseUrl } from './localSupabaseUrl';
 import { importLinksFor } from './template/linkSentinels';
@@ -22,6 +23,7 @@ import {
 } from './template/permittedKeys';
 import type { Enums } from '@openvaa/supabase-types';
 import type { SupabaseClient } from '@supabase/supabase-js';
+import type { BrandingAssetExtension } from './brandingAssets';
 import type { BulkDeleteCollections, TeardownRow } from './bulkCalls';
 import type { TeardownTable } from './cli/teardown';
 import type { LocalityGuardOptions } from './localSupabaseUrl';
@@ -46,6 +48,9 @@ export const E2E_PROJECT_ID = '00000000-0000-0000-0000-0000000000e2';
  * Distinct from the default account for the reason {@link E2E_PROJECT_ID} is distinct from the default project: an account grant the suite writes on its project's account must not reach the default project. {@link SupabaseAdminClient.ensureProject} creates the row and attaches the E2E project to it.
  */
 export const E2E_ACCOUNT_ID = '00000000-0000-0000-0000-0000000000e2';
+
+/** The page size of a storage listing. */
+const STORAGE_LIST_PAGE = 1000;
 
 /** Canonical 8-4-4-4-12 lower-case hexadecimal uuid. */
 const CANONICAL_UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
@@ -819,17 +824,125 @@ export class SupabaseAdminClient {
    * @throws Error if the app_settings row is not found or the update fails
    */
   async replaceAppSettings(settings: Record<string, unknown>): Promise<void> {
+    await this.replaceAppSettingsColumn('settings', settings, 'replaceAppSettings');
+  }
+
+  // ---------------------------------------------------------------------------
+  // Branding surface
+  // ---------------------------------------------------------------------------
+
+  /**
+   * REPLACE (full overwrite) the `app_settings.customization` JSONB column of this client's project, as {@link replaceAppSettings} does for `settings`. Any key not present in `customization` is dropped.
+   *
+   * @param customization - The complete customization object to persist verbatim.
+   * @throws Error naming the method if the row is not found or the update fails.
+   */
+  async replaceAppCustomization(customization: Record<string, unknown>): Promise<void> {
+    await this.replaceAppSettingsColumn('customization', customization, 'replaceAppCustomization');
+  }
+
+  /**
+   * Overwrite one JSONB column of this client's project's `app_settings` row whole.
+   *
+   * @param column - The column to replace.
+   * @param value - The complete object to persist verbatim.
+   * @param caller - The calling method's name, which starts both error messages.
+   * @throws Error naming the caller if the row is not found or the update fails.
+   */
+  private async replaceAppSettingsColumn(
+    column: 'settings' | 'customization',
+    value: Record<string, unknown>,
+    caller: string
+  ): Promise<void> {
     const { data: row, error: fetchError } = await this.client
       .from('app_settings')
       .select('id')
       .eq('project_id', this.projectId)
       .single();
+    if (fetchError) throw new Error(`${caller}: failed to fetch app_settings: ${fetchError.message}`);
 
-    if (fetchError) throw new Error(`replaceAppSettings: failed to fetch app_settings: ${fetchError.message}`);
+    const { error } = await this.client
+      .from('app_settings')
+      .update({ [column]: value })
+      .eq('id', row.id);
+    if (error) throw new Error(`${caller}: update failed: ${error.message}`);
+  }
 
-    const { error } = await this.client.from('app_settings').update({ settings }).eq('id', row.id);
+  /**
+   * Read the `app_settings.customization` JSONB column of this client's project.
+   *
+   * @returns The stored customization, or `{}` when the column is null.
+   * @throws Error naming the method if the row is not found or the read fails.
+   */
+  async getAppCustomization(): Promise<Record<string, unknown>> {
+    const { data: row, error } = await this.client
+      .from('app_settings')
+      .select('customization')
+      .eq('project_id', this.projectId)
+      .single();
+    if (error) throw new Error(`getAppCustomization: fetch failed: ${error.message}`);
+    return (row?.customization ?? {}) as Record<string, unknown>;
+  }
 
-    if (error) throw new Error(`replaceAppSettings: update failed: ${error.message}`);
+  /**
+   * Upload a branding asset to the `public-assets` bucket under `${projectId}/project/branding/<random uuid>.<ext>`, the path the customization's stored fonts and images name.
+   *
+   * The object name is a fresh `crypto.randomUUID()`, so an upload never overwrites (`upsert: false`). The content type comes from `BRANDING_CONTENT_TYPES`. `cacheControl` is the shared `STORED_IMAGE_CACHE_CONTROL`: an object under a random name never changes.
+   *
+   * @param bytes - The file's bytes.
+   * @param ext - The file's extension: `woff2`, `svg` or `png`.
+   * @returns The storage path that was written.
+   * @throws Error naming the extension if the upload fails.
+   */
+  async uploadBrandingAsset(bytes: Uint8Array, ext: BrandingAssetExtension): Promise<string> {
+    const path = `${this.brandingPrefix()}/${crypto.randomUUID()}.${ext}`;
+    const { error } = await this.client.storage.from('public-assets').upload(path, bytes, {
+      contentType: BRANDING_CONTENT_TYPES[ext],
+      upsert: false,
+      cacheControl: STORED_IMAGE_CACHE_CONTROL
+    });
+    if (error) throw new Error(`uploadBrandingAsset: upload of a ${ext} failed: ${error.message}`);
+    return path;
+  }
+
+  /**
+   * List every object under this project's `${projectId}/project/branding/` storage prefix.
+   *
+   * @returns The objects' full paths, or `[]` when the prefix does not exist.
+   * @throws Error naming the method on any other list error.
+   */
+  async listBrandingPaths(): Promise<Array<string>> {
+    const prefix = this.brandingPrefix();
+    const paths: Array<string> = [];
+    for (let offset = 0; ; offset += STORAGE_LIST_PAGE) {
+      const { data, error } = await this.client.storage
+        .from('public-assets')
+        .list(prefix, { limit: STORAGE_LIST_PAGE, offset });
+      if (error) {
+        const msg = (error as { message?: string }).message ?? String(error);
+        if (/not found|does not exist/i.test(msg)) return paths;
+        throw new Error(`listBrandingPaths: list failed at ${prefix}: ${msg}`);
+      }
+      const page = (data ?? []) as Array<{ name?: string }>;
+      for (const { name } of page) if (name && name !== '.emptyFolderPlaceholder') paths.push(`${prefix}/${name}`);
+      if (page.length < STORAGE_LIST_PAGE) return paths;
+    }
+  }
+
+  /**
+   * Remove objects under this project's branding prefix, by default all of them.
+   *
+   * @param paths - The full paths to remove; every object {@link listBrandingPaths} finds when absent.
+   * @returns The count of removed objects.
+   * @throws Error if the list or the remove fails, naming {@link listBrandingPaths} or {@link removeStorageObjects}.
+   */
+  async removeBrandingObjects(paths?: Array<string>): Promise<number> {
+    return this.removeStorageObjects(paths ?? (await this.listBrandingPaths()));
+  }
+
+  /** This project's branding storage prefix. */
+  private brandingPrefix(): string {
+    return `${this.projectId}/project/branding`;
   }
 
   // ---------------------------------------------------------------------------
@@ -1007,14 +1120,14 @@ export class SupabaseAdminClient {
    *
    * No-ops for an empty path list (avoids an unnecessary HTTP round-trip).
    *
-   * Teardown uses this to reclaim portrait files that the AFTER-DELETE trigger didn't clean up (`pg_net` async race; Path 2 is authoritative).
+   * Teardown uses this to reclaim portrait files that the AFTER-DELETE trigger didn't clean up (`pg_net` async race; Path 2 is authoritative), and {@link removeBrandingObjects} to clear a project's branding.
    */
-  async removePortraitStorageObjects(paths: Array<string>): Promise<number> {
+  async removeStorageObjects(paths: Array<string>): Promise<number> {
     if (paths.length === 0) return 0;
     const { data, error } = await this.client.storage.from('public-assets').remove(paths);
     if (error) {
       const msg = (error as { message?: string }).message ?? String(error);
-      throw new Error(`removePortraitStorageObjects failed: ${msg}`);
+      throw new Error(`removeStorageObjects failed: ${msg}`);
     }
     return (data ?? []).length;
   }

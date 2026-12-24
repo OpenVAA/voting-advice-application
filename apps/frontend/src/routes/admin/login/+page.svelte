@@ -2,13 +2,14 @@
 
 # Admin app login page
 
-- The `/admin` routes redirect here if there is not auth token in the cookie and show a possible error defined by the `errorMessage` seach param
+- The `/admin` routes redirect here if there is no auth token in the cookie, with no error to show. A possible error is defined by the `errorMessage` search param
 - A refused sign-in shows one sentence chosen by the status of the refusal. The same sentence is shown from the `form` prop when the page is rendered after a post its script did not make, before any reason the page was opened for
-- The message under the password field says why the visitor was sent here, for the reasons `#lib/admin/utils/loginError` knows: the session was not there or the user's data could not be read, the user may not use the Admin App, a logout count ran out with no one to cancel it, or the user logged out in another tab or window. The reason is read from the page's load, which answers the automatic logout when the request hook has just ended the session at a count's end, else from `errorMessage`: the gate that sends that request here names `loginFailed` on the address bar, which says less. Any other value shows nothing, and no text from the address bar is rendered. The message is the Admin App's status banner in alert mode, mounted before any message so the first one is announced; it can be dismissed like every other Admin error, and a new refusal shows it again, also with the same sentence
+- The message under the password field says why the visitor was sent here, for the reasons `#lib/admin/utils/loginError` knows: the user's data could not be read and no session was left, the user may not use the Admin App, a logout count ran out with no one to cancel it, or the user logged out in another tab or window. The reason is read from the page's load, which answers the automatic logout when the request hook has just ended the session at a count's end, else from `errorMessage`. Any other value shows nothing, and no text from the address bar is rendered. The message is the Admin App's status banner in alert mode, mounted before any message so the first one is announced; it can be dismissed like every other Admin error, and a new refusal shows it again, also with the same sentence
 - The heading takes the focus the root layout moves after a navigation, and while a message is shown it names the message as its description, so a screen reader that lands on the heading is given the sentence with it
 - Shows login form. Until both an address and a password are typed, the sign-in button is disabled but stays in the Tab order: the sentence above it says what is missing and is its description, and a press of it moves focus to the first empty field
 - Under the form, "Forgot Password?" and "I have not set a password yet" each lead to the forgot-password page, carrying the typed address when there is one. A recovery mail asked for there is one whose link lands in the Admin App
 - The form posts to the login route by its full path, so a sign-in reaches the route's action wherever the page stands, also at another route's address after Back
+- The hero is the project's admin poster pair (the dark one by `prefers-color-scheme`) with its alt, or the default admin poster when the project has none; the top bar shows the project's logo
 - Below the form, a support button opens the support form with the sign-in failure. On the central host the page has no project, so the form says it cannot file and offers only the email to the static `admin.email`
 - The link to the Voter App is shown only on a host that serves a project, so not on the central host, and only while the project is open
 - A sign-in on a page with no project leaves by a full load, so the contexts of the page it leads to start with that project's locales
@@ -34,6 +35,7 @@
   import { Button } from '#lib/components/button/index.ts';
   import { HeadingGroup } from '#lib/components/headingGroup/index.ts';
   import { Input } from '#lib/components/input/index.ts';
+  import { PosterImage } from '#lib/components/posterImage/index.ts';
   import { leaveByFullLoad } from '#lib/components/preventNavigation/navigationGuards.ts';
   import { getAdminContext } from '#lib/contexts/admin/index.ts';
   import { getLayoutContext } from '#lib/contexts/layout/index.ts';
@@ -52,11 +54,11 @@
   ////////////////////////////////////////////////////////////////////
 
   // `getRoute` is a stable rune-native `{ readonly current }` handle from AdminContext (inherited from AppContext); read `.current` directly.
-  // `appSettings` and `darkMode` are reactive accessors — read via `ctx.X`, never destructure (the alias below tracks `appSettings`).
+  // `appSettings` is a reactive accessor — read via `ctx.appSettings`, never destructure (the alias below tracks it).
   const ctx = getAdminContext();
   const { getRoute, t } = ctx;
   const appSettings = $derived(ctx.appSettings);
-  const { pageStyles, topBarSettings } = getLayoutContext();
+  const { pageStyles } = getLayoutContext();
 
   ////////////////////////////////////////////////////////////////////
   // Handle form and error messages
@@ -123,16 +125,20 @@
   }
 
   ///////////////////////////////////////////////////////////////////
-  // Top bar and styling
+  // Styling
   ////////////////////////////////////////////////////////////////////
 
   pageStyles.use({ drawer: { background: 'bg-base-300' } });
-  topBarSettings.use({
-    imageSrc: ctx.darkMode ? '/images/hero-admin.png' : '/images/hero-admin.png'
-  });
 </script>
 
 <MainContent title={t('adminApp.login.title')}>
+  {#snippet hero()}
+    <PosterImage
+      src={ctx.appCustomization.current.adminPoster?.url ?? '/images/hero-admin.png'}
+      srcDark={ctx.appCustomization.current.adminPoster?.urlDark}
+      alt={ctx.appCustomization.current.adminPoster?.alt} />
+  {/snippet}
+
   {#snippet heading()}
     <HeadingGroup>
       <h1 class="text-primary" tabindex="-1" aria-describedby={status === 'error' ? messageId : undefined}>

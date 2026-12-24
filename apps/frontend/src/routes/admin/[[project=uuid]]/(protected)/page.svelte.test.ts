@@ -66,6 +66,7 @@ describe('the Admin App home page', () => {
       '/AdminAppConstituencies',
       '/AdminAppQuestions',
       '/AdminAppTexts',
+      '/AdminAppBranding',
       '/AdminAppSettings',
       '/AdminAppProjectFile',
       '/AdminAppJobs'

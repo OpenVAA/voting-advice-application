@@ -60,6 +60,8 @@ async function formOf(writer: SettingsWriter, id: string, edited: Record<string,
 const MATCHING = {
   'matching.minimumAnswers': 5,
   'matching.organizationMatching': 'impute',
+  'matching.distanceMetric': 'manhattan',
+  'matching.questionWeights': 'none',
   'entities.hideIfMissingAnswers.candidate': true,
   'entities.hideIfMissingAnswers.organization': false
 };

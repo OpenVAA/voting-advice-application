@@ -11,4 +11,8 @@ export type EntityInfoProps = SvelteHTMLElements['div'] & {
    * An array of `info` questions.
    */
   questions: Array<AnyQuestionVariant>;
+  /**
+   * Whether the nominating organization links to its results page, where `results.sections` includes organizations. @default true
+   */
+  linkParent?: boolean;
 };

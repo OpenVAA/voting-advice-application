@@ -18,7 +18,10 @@
 --
 -- Each answers object is expanded once, never looked up question by question, since a large one is stored compressed.
 --------------------------------------------------------------------------------
-CREATE OR REPLACE FUNCTION private.contestant_question_counts (p_project_id uuid, p_entity_type public.entity_type) RETURNS TABLE (
+CREATE OR REPLACE FUNCTION private.contestant_question_counts (
+  p_project_id uuid,
+  p_entity_type public.entity_type
+) RETURNS TABLE (
   entity_id uuid,
   opinion_asked bigint,
   opinion_unanswered bigint,

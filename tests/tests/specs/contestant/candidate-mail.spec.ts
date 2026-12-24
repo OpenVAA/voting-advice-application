@@ -4,6 +4,7 @@ import { createContestantLoginPage } from '../../fixtures/contestant/contestantL
 import { createEmailBucket } from '../../fixtures/shared/emailBucket.fixture';
 import { serverAnswersTimeout, SIGN_IN_TO_TARGET_TIMEOUT } from '../../helpers';
 import { requestRecovery } from '../../utils/accountAccessClient';
+import { expectPlainHtml } from '../../utils/accountMailHtml';
 import { signInWithPassword } from '../../utils/authApi';
 import { buildRoute } from '../../utils/buildRoute';
 import { CANDIDATE_MAIL_ADDRESS_PREFIX } from '../../utils/invitationConstants';
@@ -20,7 +21,7 @@ import type { SupabaseClient, User } from '@supabase/supabase-js';
  *
  * 1. The Contestant App stores the language a signed-in candidate uses as the account's `preferred_locale`, once per change: signing in under `/sv/` stores `sv`, a second load in the same language writes nothing, and opening the app under `/fi/` stores `fi`.
  * 2. `send-email` sends each candidate the template in their stored language, and a candidate whose stored language has no template, or who has none stored, the template in the project's default locale.
- * 3. The `account-access` recovery mail carries the project's app name and its translation overrides in the mail's locale, inserted as text, while a mail in another locale keeps the shipped Finnish subject.
+ * 3. The `account-access` recovery mail carries the project's app name and its translation overrides in the mail's locale, inserted as text, while a mail in another locale keeps the shipped Finnish subject. The project has no branding, so both mails' html is the plain shape: no image, no button, the link alone in its own paragraph.
  *
  * ## What it writes
  *
@@ -71,7 +72,8 @@ test.describe('candidate mail in the candidate’s language and the project’s 
   test.describe.configure({ mode: 'serial' });
 
   const projectId = resolveE2eProjectId();
-  const dataset = new SupabaseAdminClient();
+  /** The service-role client, made in `beforeAll`: its constructor throws when `SUPABASE_URL` is unset, which in a describe body would fail `playwright test --list`. */
+  let dataset: SupabaseAdminClient;
   let service: SupabaseClient;
   /** Each role's user id. */
   const userIds = {} as Record<Role, string>;
@@ -141,27 +143,12 @@ test.describe('candidate mail in the candidate’s language and the project’s 
 
   /** Remove every user and candidate under the spec's prefix, whatever run made them. */
   async function removeEverything(): Promise<void> {
-    const { error } = await service
-      .from('candidates')
-      .delete()
-      .eq('project_id', projectId)
-      .like('last_name', `${CANDIDATE_MAIL_ADDRESS_PREFIX}%`);
-    if (error) throw new Error(`removeEverything: ${error.message}`);
+    await dataset.removeCandidatesByLastNamePrefix(CANDIDATE_MAIL_ADDRESS_PREFIX);
     await dataset.removeUsersByEmailPrefix(CANDIDATE_MAIL_ADDRESS_PREFIX);
   }
 
-  /** How many candidates under the spec's prefix exist. */
-  async function candidatesLeft(): Promise<number> {
-    const { count, error } = await service
-      .from('candidates')
-      .select('id', { count: 'exact', head: true })
-      .eq('project_id', projectId)
-      .like('last_name', `${CANDIDATE_MAIL_ADDRESS_PREFIX}%`);
-    if (error) throw new Error(`candidatesLeft: ${error.message}`);
-    return count ?? 0;
-  }
-
   test.beforeAll(async () => {
+    dataset = new SupabaseAdminClient();
     service = createServiceRoleClient(supabaseUrl(), supabaseSecretKey());
     await removeEverything();
     for (const role of ROLES) {
@@ -178,7 +165,7 @@ test.describe('candidate mail in the candidate’s language and the project’s 
     await restoreOverrides();
     await removeEverything();
     expect(await dataset.countUsersByEmailPrefix(CANDIDATE_MAIL_ADDRESS_PREFIX)).toBe(0);
-    expect(await candidatesLeft()).toBe(0);
+    expect(await dataset.countCandidatesByLastNamePrefix(CANDIDATE_MAIL_ADDRESS_PREFIX)).toBe(0);
     if (priorOverrides !== undefined) {
       const overrides = overridesOf(await readCustomization());
       for (const [key, prior] of Object.entries(priorOverrides)) {
@@ -266,6 +253,7 @@ test.describe('candidate mail in the candidate’s language and the project’s 
       expect(branded.html).toContain('&lt;i&gt;Hej&lt;/i&gt;');
       expect(branded.html).not.toContain('<i>Hej');
       expect(branded.text.split('/sv/auth/confirm?').length - 1).toBe(1);
+      expectPlainHtml(branded, 'sv');
 
       expect(await requestRecovery({ projectId, email: addressOf('c'), locale: 'fi' })).toEqual({
         status: 200,
@@ -273,6 +261,7 @@ test.describe('candidate mail in the candidate’s language and the project’s 
       });
       const shipped = await createEmailBucket(null, addressOf('c')).getEmail(/^Vaalikone: /);
       expect(shipped.subject).toBe('Vaalikone: Salasanan palautus');
+      expectPlainHtml(shipped, 'fi');
     } finally {
       await restoreOverrides();
     }

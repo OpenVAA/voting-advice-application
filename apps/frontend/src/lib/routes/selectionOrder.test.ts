@@ -4,6 +4,7 @@ import { describe, expect, it, vi } from 'vitest';
 import {
   constituenciesStepOutcome,
   electionsStepOutcome,
+  introContinueRoute,
   listedElections,
   usesSingleConstituencyGroup
 } from './selectionOrder';
@@ -561,6 +562,34 @@ describe('listedElections', () => {
     expect(
       listedElections({ appSettings: NO_GROUP_FIRST, dataRoot, constituencies: [], elections: given })
     ).toStrictEqual(given);
+  });
+});
+
+describe('introContinueRoute', () => {
+  const dataRoot = rootWith('regional', 'municipal');
+
+  it('answers the constituencies when the settings name a group of the data root', () => {
+    expect(introContinueRoute({ appSettings: REGIONS_FIRST, constituencyGroups: dataRoot.constituencyGroups })).toBe(
+      'Constituencies'
+    );
+  });
+
+  it('answers the elections when the settings name no group', () => {
+    expect(introContinueRoute({ appSettings: NO_GROUP_FIRST, constituencyGroups: dataRoot.constituencyGroups })).toBe(
+      'Elections'
+    );
+  });
+
+  it('answers the elections when the group the settings name is unknown or not yet loaded', () => {
+    vi.spyOn(log, 'warn').mockImplementation(() => undefined);
+    expect(
+      introContinueRoute({
+        appSettings: settingsWith({ startFromConstituencyGroup: 'unknown-intro-group' }),
+        constituencyGroups: dataRoot.constituencyGroups
+      })
+    ).toBe('Elections');
+    expect(introContinueRoute({ appSettings: REGIONS_FIRST, constituencyGroups: [] })).toBe('Elections');
+    vi.restoreAllMocks();
   });
 });
 

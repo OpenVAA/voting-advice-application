@@ -336,6 +336,25 @@ describe('questionInterchangeFromStoredRows with unservedLocales: drop', () => {
     });
   });
 
+  it('carries the range labels through an export and an update, with the unserved locales left out and written back', () => {
+    const input = storedFixture();
+    const questionIndex = input.questions.findIndex(({ external_id }) => external_id === 'fx-q-text');
+    const rangeLabels = { top: { en: 'Top', sv: 'Topp' }, bottom: { sv: 'Botten' } };
+    input.questions[questionIndex] = { ...input.questions[questionIndex], custom_data: { rangeLabels } };
+    const result = questionInterchangeFromStoredRows({ ...input, locales: ['en', 'fi'], unservedLocales: 'drop' });
+    if (!result.success) throw new Error(JSON.stringify(result.issues));
+    const exported = result.data.questions.find(({ external_id }) => external_id === 'fx-q-text');
+    expect(exported?.custom_data).toEqual({ rangeLabels: { top: { en: 'Top' } } });
+    expect(result.unservedLocales).toEqual(['sv']);
+    expect(result.unservedText.questions.get('fx-q-text')).toEqual({
+      customData: { 'rangeLabels.top': { sv: 'Topp' }, 'rangeLabels.bottom': { sv: 'Botten' } }
+    });
+
+    const update = { external_id: 'fx-q-text', custom_data: exported?.custom_data };
+    const written = withStoredUnservedText({ question_categories: [], questions: [update] }, result.unservedText, 'en');
+    expect(written.questions[0].custom_data).toEqual({ rangeLabels });
+  });
+
   it('keeps a plain-string choice label and leaves a label with no served key as an empty object', () => {
     const input = storedFixture();
     const questionIndex = input.questions.findIndex(({ external_id }) => external_id === 'fx-q-categorical');

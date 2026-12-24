@@ -1,5 +1,9 @@
 {
   "constituencies": {
+    "fewNominations": {
+      "candidate": "{election}: vaalipiirissä {constituency} on ehdolla vain muutama ehdokas.",
+      "organization": "{election}: vaalipiirissä {constituency} on ehdolla vain muutama puolue."
+    },
     "multipleGroupsInfo": "Näissä vaaleissa on useampia erityyppisiä vaalipiirejä. Valitse vaalipiiri yhdestä tarjolla olevasta ryhmästä.",
     "noElectionHeld": "Valitussa vaalipiirissä ei järjestetä yhtäkään vaaleista. Valitse toinen jatkaaksesi.",
     "selectionRequired": "Valitse vaalipiirisi jatkaaksesi.",

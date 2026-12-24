@@ -1,5 +1,5 @@
 /**
- * `DrawerHost.svelte` timing: focus enters the dialog only while it still shows the payload it opened with, the close waits out the CSS animation unless the user prefers reduced motion — regardless of View Transitions support — and a drawer closed within its first two frames keeps its closed-state styles, so its next open slides up again. User dismissal calls the payload's `onDismiss` once per open: Escape, the backdrop and the close button do nothing while the drawer is closing. An Escape the drawer takes has its default action cancelled, so the browser's own Escape handling closes no other dialog, and the drawer takes an Escape only while it is the topmost open modal: a `Modal` opened above it takes the key first, and one under it is left open; tests/tests/specs/voter/voter-prefs-tracking.spec.ts drives the consent prompt open under a drawer in a browser.
+ * `DrawerHost.svelte` timing: focus enters the dialog only while it still shows the payload it opened with, the close waits out the CSS animation unless the user prefers reduced motion or the close is instant — regardless of View Transitions support — and a drawer closed within its first two frames keeps its closed-state styles, so its next open slides up again. User dismissal calls the payload's `onDismiss` once per open: Escape, the backdrop and the close button do nothing while the drawer is closing. An Escape the drawer takes has its default action cancelled, so the browser's own Escape handling closes no other dialog, and the drawer takes an Escape only while it is the topmost open modal: a `Modal` opened above it takes the key first, and one under it is left open; tests/tests/specs/voter/voter-prefs-tracking.spec.ts drives the consent prompt open under a drawer in a browser.
  */
 
 import { createRawSnippet, flushSync, mount, unmount } from 'svelte';
@@ -111,6 +111,44 @@ describe('DrawerHost', () => {
     drawerHost.close();
     flushSync();
     expect(dialog.open).toBe(false);
+  });
+
+  it('closes at once when asked to, and animates the close after a reopening', () => {
+    const dialog = mountHost();
+    openPayload();
+    drawerHost.close('test', { instant: true });
+    flushSync();
+    expect(dialog.open).toBe(false);
+
+    openPayload();
+    expect(dialog.open).toBe(true);
+    drawerHost.close('test');
+    flushSync();
+    expect(dialog.open).toBe(true);
+    vi.advanceTimersByTime(DELAY.xs);
+    expect(dialog.open).toBe(false);
+  });
+
+  it('closes at once when the opener’s effect teardown closes the drawer again before the host reacts', () => {
+    let isOpen = $state(false);
+    const stopOpener = $effect.root(() => {
+      $effect(() => {
+        if (!isOpen) return;
+        openPayload();
+        return () => drawerHost.close('test');
+      });
+    });
+    const dialog = mountHost();
+    isOpen = true;
+    flushSync();
+    expect(dialog.open).toBe(true);
+
+    // The opener's state changes first, so its teardown runs before the host's effect, as in a page.
+    isOpen = false;
+    drawerHost.close('test', { instant: true });
+    flushSync();
+    expect(dialog.open).toBe(false);
+    stopOpener();
   });
 
   it('stays in the closed-state styles when closed within its first two frames', () => {

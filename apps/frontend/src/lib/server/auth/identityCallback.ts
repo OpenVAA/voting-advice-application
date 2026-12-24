@@ -1,4 +1,5 @@
 import { OIDC_ERROR, oidcErrorFromFunction } from '#contestant/utils/oidcError.ts';
+import { invokeWithEdgeRuntimeRetry } from '#lib/api/adapters/supabase/utils/edgeRuntimeRefusal.ts';
 import type { OidcError } from '#contestant/utils/oidcError.ts';
 import type { IdentityProviderArrival } from '#lib/contestant/gates/gates.ts';
 
@@ -55,13 +56,15 @@ export async function invokeIdentityCallback({
   let answer: { result?: unknown; token?: unknown } | undefined;
   let status: FunctionStatus;
   try {
-    const { data, error } = await supabase.functions.invoke('identity-callback', {
-      // The function's `SERVER_CREDENTIAL_HEADER`; its conformance test reads this line.
-      headers: { 'x-identity-callback-secret': serverSecret },
-      body: signIn
-        ? { id_token: idToken, project_id: projectId, intent: 'sign_in' }
-        : { id_token: idToken, project_id: projectId, entity_type: asked.entityType }
-    });
+    const { data, error } = await invokeWithEdgeRuntimeRetry(() =>
+      supabase.functions.invoke('identity-callback', {
+        // The function's `SERVER_CREDENTIAL_HEADER`; its conformance test reads this line.
+        headers: { 'x-identity-callback-secret': serverSecret },
+        body: signIn
+          ? { id_token: idToken, project_id: projectId, intent: 'sign_in' }
+          : { id_token: idToken, project_id: projectId, entity_type: asked.entityType }
+      })
+    );
     answer = error ? await failedAnswerOf(error) : (data ?? undefined);
     status = error ? failedStatusOf(error) : '2xx';
   } catch (e) {

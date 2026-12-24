@@ -13,13 +13,13 @@ import type { UserPreferences } from './userPreferences.type';
 /**
  * The AppContext type.
  *
- * The ComponentContext members (`locale`, `locales`, `darkMode`, `t`, `translate`) keep the shape ComponentContext gives them. `darkMode` follows the colour-scheme preference: read it as `ctx.darkMode`, never destructured.
+ * The ComponentContext members (`locale`, `locales`, `t`, `translate`) keep the shape ComponentContext gives them.
  */
 export type AppContext = ComponentContext &
   DataContext &
   TrackingService & {
     /**
-     * The tracking producer's send-policy input — the analytics projection, the Global Privacy Control signal, the `trackEvents` setting and the stored consent — so that layouts and components evaluate the send-policy functions of `tracking/sendPolicy.ts` against the one input the producer sends under.
+     * The tracking producer's send-policy input — the analytics projection, the Global Privacy Control signal, the `trackEvents` setting and the consent that applies — so that layouts and components evaluate the send-policy functions of `tracking/sendPolicy.ts` against the one input the producer sends under.
      * A reactive `{ readonly current }` handle: read it as `ctx.analyticsPolicy.current` inside a tracking scope, never through a destructured copy of `current`.
      */
     analyticsPolicy: ReactiveHandle<SendPolicyInput>;
@@ -36,6 +36,19 @@ export type AppContext = ComponentContext &
      * Read directly via `ctx.appSettings`. MUST be read off `ctx` (never destructured) — it is a reactive accessor per CLAUDE.md's Context Destructuring Rule. There is deliberately no writable `set`/`update` surface: internal writes go through the private `#appSettingsValue` $state (re-merge `$effect`s).
      */
     readonly appSettings: AppSettings;
+    /**
+     * What the voter's tab holds for research: the active test condition's name and whether a research tracking id is held. The tracking id itself is withheld; only the tracking and survey producers read it.
+     * A reactive handle: read it as `ctx.research.testCondition` and `ctx.research.holdsTrackingId` inside a tracking scope, never destructured.
+     */
+    research: {
+      readonly testCondition: string | undefined;
+      readonly holdsTrackingId: boolean;
+    };
+    /**
+     * Take the research parameters (`?testCondition=`, `?trackingId=`) of a URL into the tab's research session, and apply the active test condition's settings variant when its name changes. The root layout calls it after each navigation, so the server render and the first client render agree.
+     * @param url - The page URL; only its search part is read.
+     */
+    applyResearchParams: (url: Pick<URL, 'search'>) => void;
     /**
      * Rune-native route-builder handle. Read via `getRoute.current(opts)`.
      */
@@ -79,7 +92,7 @@ export type AppContext = ComponentContext &
      */
     startSurveyPopupCountdown: (delay: number) => void;
     /**
-     * Set the user's data consent together with the date of giving or denying the consent. On a Contestant App route the choice is stored as `contestantDataConsent`, elsewhere as `dataCollection` (`consentPreferenceKey`).
+     * Set the user's data consent together with the date of giving or denying the consent. On a Contestant App route the choice is stored as `contestantDataConsent`, elsewhere as `dataCollection` (`consentPreferenceKey`), which also records that the tab held a research tracking id.
      * @param consent - The value for the consent
      */
     setDataConsent: (consent: UserDataCollectionConsent) => void;

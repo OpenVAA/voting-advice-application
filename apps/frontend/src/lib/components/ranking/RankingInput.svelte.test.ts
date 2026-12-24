@@ -1,8 +1,9 @@
 /**
- * `RankingInput` with every choice to rank: adding from the pool, the move buttons, their names, the announcements and where focus goes after each action.
+ * `RankingInput` with every choice to rank: adding from the pool, the move buttons, their names, the announcements and where focus goes after each action; and the range labels at the two ends of the ranking.
  */
 
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { expectNoAxeViolations } from '#lib/testing/axe.ts';
 import {
   cleanup,
   expectAnnounced,
@@ -167,5 +168,75 @@ describe('RankingInput — a long word in a choice label', () => {
     expect(ranked?.classList.contains('wrap-anywhere')).toBe(true);
     const poolLabel = poolButton(root, 'B').querySelector('.wrap-anywhere');
     expect(poolLabel?.textContent?.trim()).toBe('B');
+  });
+});
+
+describe('RankingInput — range labels', () => {
+  const RANGE = { top: 'Most important', bottom: 'Least important' };
+
+  function rangeLabel(root: HTMLElement, end: 'top' | 'bottom'): HTMLElement | null {
+    return root.querySelector<HTMLElement>(`[data-testid="ranking-range-${end}"]`);
+  }
+
+  it('shows the top label before the ranked list and the bottom one after it, both outside it, while nothing is ranked', () => {
+    const { root } = renderRanking({ id: 'r', rangeLabels: RANGE });
+    const list = root.querySelector('[data-testid="ranking-list"]')!;
+    const top = rangeLabel(root, 'top')!;
+    const bottom = rangeLabel(root, 'bottom')!;
+    expect(top.textContent?.trim()).toBe(RANGE.top);
+    expect(bottom.textContent?.trim()).toBe(RANGE.bottom);
+    expect(list.contains(top)).toBe(false);
+    expect(list.contains(bottom)).toBe(false);
+    expect(top.compareDocumentPosition(list) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(list.compareDocumentPosition(bottom) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    for (const label of [top, bottom]) expect(label.classList.contains('small-label')).toBe(true);
+  });
+
+  it('describes the group by the top label, then the bottom one, before the count sentence', () => {
+    const { root } = renderRanking({ id: 'r', rangeLabels: RANGE, value: ['a'] });
+    const group = root.querySelector('[role="group"]')!;
+    expect(group.getAttribute('aria-describedby')).toBe('r-range-top r-range-bottom r-count');
+    expect(rangeLabel(root, 'top')?.id).toBe('r-range-top');
+    expect(rangeLabel(root, 'bottom')?.id).toBe('r-range-bottom');
+  });
+
+  it('shows only the labels given and non-blank', () => {
+    const onlyTop = renderRanking({ rangeLabels: { top: RANGE.top } });
+    expect(rangeLabel(onlyTop.root, 'top')).not.toBeNull();
+    expect(rangeLabel(onlyTop.root, 'bottom')).toBeNull();
+    const blankTop = renderRanking({ rangeLabels: { top: ' ', bottom: RANGE.bottom } });
+    expect(rangeLabel(blankTop.root, 'top')).toBeNull();
+    expect(rangeLabel(blankTop.root, 'bottom')).not.toBeNull();
+  });
+
+  it('renders the same markup with no label as with none given', () => {
+    const without = renderRanking({ id: 'r', value: ['a'] });
+    const blank = renderRanking({ id: 'r', value: ['a'], rangeLabels: { top: '', bottom: '  ' } });
+    expect(blank.root.innerHTML).toBe(without.root.innerHTML);
+    expect(without.root.querySelector('[role="group"]')?.getAttribute('aria-describedby')).toBe('r-count');
+  });
+
+  it('renders a label as text, never as markup', () => {
+    const { root } = renderRanking({ rangeLabels: { top: '<b>x</b>' } });
+    expect(rangeLabel(root, 'top')?.textContent).toBe('<b>x</b>');
+    expect(rangeLabel(root, 'top')?.querySelector('b')).toBeNull();
+  });
+
+  it('shows a locked ranking’s labels once, through the read-only display', () => {
+    const { root } = renderRanking({ locked: true, value: ['b'], rangeLabels: RANGE });
+    expect(rangeLabel(root, 'top')).toBeNull();
+    expect(root.querySelectorAll('[data-testid="ranking-display-range-top"]')).toHaveLength(1);
+    expect(root.querySelectorAll('[data-testid="ranking-display-range-bottom"]')).toHaveLength(1);
+    expect(root.querySelector('[role="group"]')?.getAttribute('aria-describedby')).toBeNull();
+  });
+
+  it('has no WCAG 2.1 A or AA violation with or without labels', async () => {
+    await expectNoAxeViolations(renderRanking({ rangeLabels: RANGE }).root);
+    cleanup();
+    await expectNoAxeViolations(renderRanking({ rangeLabels: RANGE, value: ['a', 'b'] }).root);
+    cleanup();
+    await expectNoAxeViolations(renderRanking({ value: ['a', 'b'] }).root);
+    cleanup();
+    await expectNoAxeViolations(renderRanking({ locked: true, value: ['b'], rangeLabels: RANGE }).root);
   });
 });

@@ -64,6 +64,10 @@
         }
       ]
     },
+    "fewNominations": {
+      "candidate": "Endast ett fåtal kandidater ingår i dessa resultat. Tolka dem med försiktighet: de ger kanske inte en fullständig bild av alla som ställer upp i det här valet.",
+      "organization": "Endast ett fåtal partier ingår i dessa resultat. Tolka dem med försiktighet: de ger kanske inte en fullständig bild av alla som ställer upp i det här valet."
+    },
     "inConstituency": "i valkretsen",
     "ingress": {
       "questionsLinkText": [

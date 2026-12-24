@@ -46,16 +46,14 @@ The form in which one row of a collection is created or edited in the Admin App,
 <script lang="ts">
   import { onMount, tick, untrack } from 'svelte';
   import { Button } from '#lib/components/button/index.ts';
-  import { holdUnsavedNavigation } from '#lib/components/preventNavigation/index.ts';
   import { getAppContext } from '#lib/contexts/app/index.ts';
   import { concatClass } from '#lib/utils/components.ts';
   import { enhance } from '$app/forms';
   import { refreshAll } from '$app/navigation';
-  import { ConfirmDialog } from '../dialog';
+  import { LeaveDialog } from '../dialog';
   import { ErrorSummary } from '../errorSummary';
   import { FormActions } from '../formActions';
   import { StatusBanner } from '../statusBanner';
-  import type { HeldLeave } from '#lib/components/preventNavigation/index.ts';
   import type { SubmitFunction } from '$app/forms';
   import type { EditorFormProps } from './EditorForm.type';
 
@@ -109,23 +107,7 @@ The form in which one row of a collection is created or edited in the Admin App,
   }));
   const idle = $derived(!dirty && !conflict && !mountedResubmittable);
 
-  /** Where a navigation held by the leave guard was going. */
-  let pendingLeave: HeldLeave | null = null;
-  /** Whether the admin chose to leave without saving. */
-  let leaving = false;
-  let leaveDialog = $state<ConfirmDialog | undefined>();
-
-  const leaveGuard = holdUnsavedNavigation({
-    isActive: () => dirty && !saving,
-    ask: (leave) => {
-      pendingLeave = leave;
-      leaveDialog?.openModal();
-    },
-    keep: focusSave,
-    discard: () => {
-      leaving = true;
-    }
-  });
+  let leaveDialog = $state<LeaveDialog | undefined>();
 
   onMount(async () => {
     baseline = current = serialized();
@@ -146,7 +128,7 @@ The form in which one row of a collection is created or edited in the Admin App,
   }
 
   export function leave(href: string): void {
-    leaveGuard.follow({ url: new URL(href, window.location.href) });
+    leaveDialog?.follow({ url: new URL(href, window.location.href) });
   }
 
   export async function refresh(): Promise<void> {
@@ -193,15 +175,6 @@ The form in which one row of a collection is created or edited in the Admin App,
         answered += 1;
       }
     };
-  }
-
-  /** Once the leave dialog has closed: go on to where the navigation was going, or, after Cancel, focus the save button. */
-  function handleLeaveClose(): void {
-    const target = pendingLeave;
-    pendingLeave = null;
-    if (leaving && target) return leaveGuard.follow(target);
-    leaving = false;
-    focusSave();
   }
 
   async function reload(): Promise<void> {
@@ -281,16 +254,13 @@ The form in which one row of a collection is created or edited in the Admin App,
   </FormActions>
 </form>
 
-<!-- bind: keep — leaveDialog is a $state single ref; opened by the leave guard while the form has unsaved changes -->
-<ConfirmDialog
+<!-- bind: keep — leaveDialog is a $state single ref; followed by the form's Cancel -->
+<LeaveDialog
   bind:this={leaveDialog}
-  destructive
+  isActive={() => dirty && !saving}
+  keep={focusSave}
   title={t('adminApp.components.editorForm.leave.title')}
   confirmLabel={t('adminApp.components.editorForm.leave.confirm')}
-  onConfirm={() => {
-    leaving = true;
-  }}
-  onClose={handleLeaveClose}
   confirmTestId="{testIdPrefix}-leave-confirm">
   <p>{t('adminApp.components.editorForm.leave.body')}</p>
-</ConfirmDialog>
+</LeaveDialog>

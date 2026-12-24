@@ -36,11 +36,19 @@ WHERE
   id = test_id ('project_a');
 
 -- One save of the app settings as a user: its SQLSTATE.
-CREATE FUNCTION pg_temp.save (p_expected jsonb, p_changes jsonb, p_user text DEFAULT 'admin_a') RETURNS text LANGUAGE sql AS $fn$
+CREATE FUNCTION pg_temp.save (
+  p_expected jsonb,
+  p_changes jsonb,
+  p_user text DEFAULT 'admin_a'
+) RETURNS text LANGUAGE sql AS $fn$
   SELECT test_sqlstate_as(p_user, format('SELECT public.admin_save_app_settings(%L, %L::jsonb, %L::jsonb)', test_id('project_a'), p_expected, p_changes));
 $fn$;
 
-CREATE FUNCTION pg_temp.save_project (p_expected jsonb, p_changes jsonb, p_user text DEFAULT 'admin_a') RETURNS text LANGUAGE sql AS $fn$
+CREATE FUNCTION pg_temp.save_project (
+  p_expected jsonb,
+  p_changes jsonb,
+  p_user text DEFAULT 'admin_a'
+) RETURNS text LANGUAGE sql AS $fn$
   SELECT test_sqlstate_as(p_user, format('SELECT public.admin_save_project_settings(%L, %L::jsonb, %L::jsonb)', test_id('project_a'), p_expected, p_changes));
 $fn$;
 
@@ -135,7 +143,10 @@ SELECT
 
 SELECT
   is (
-    pg_temp.save ('[]', '[{"path": ["header", "showHelp"], "value": false}]'),
+    pg_temp.save (
+      '[]',
+      '[{"path": ["header", "showHelp"], "value": false}]'
+    ),
     '22023',
     'SETTINGS: a change must be among the expected values'
   );
@@ -156,7 +167,11 @@ SELECT
 
 SELECT
   is (
-    pg_temp.save ('[{"path": ["header"]}]', '[{"path": ["header"], "value": {}}]', 'admin_b'),
+    pg_temp.save (
+      '[{"path": ["header"]}]',
+      '[{"path": ["header"], "value": {}}]',
+      'admin_b'
+    ),
     '42501',
     'SETTINGS: another project''s admin saves nothing'
   );
@@ -221,7 +236,10 @@ SELECT
 
 SELECT
   is (
-    pg_temp.save_project ('{"locales": ["sv", "fi"], "default_locale": "fi"}', '{"locales": ["sv"]}'),
+    pg_temp.save_project (
+      '{"locales": ["sv", "fi"], "default_locale": "fi"}',
+      '{"locales": ["sv"]}'
+    ),
     '23514',
     'SETTINGS: the default locale must be among the locales'
   );
@@ -249,7 +267,11 @@ SELECT
 
 SELECT
   is (
-    pg_temp.save_project ('{"name": "Beta"}', '{"name": "Gamma"}', 'admin_b'),
+    pg_temp.save_project (
+      '{"name": "Beta"}',
+      '{"name": "Gamma"}',
+      'admin_b'
+    ),
     '42501',
     'SETTINGS: another project''s admin saves nothing of the project'
   );

@@ -32,6 +32,8 @@ export type SettingsFormOptions = {
   pool: ReadonlyArray<string>;
   /** The ids of the project's constituency groups. */
   constituencyGroups: ReadonlySet<string>;
+  /** The ids of the project's elections. */
+  elections: ReadonlySet<string>;
   /** The ids of the project's questions. */
   questions: ReadonlySet<string>;
 };
@@ -46,9 +48,6 @@ export type RegistrationValue = Partial<Record<ServedEntityType, { registrationM
 /** The value of a `cardContents` field. */
 export type CardContentsValue = Array<string | QuestionInCardContent>;
 
-/** A character that could end a style declaration. */
-const CSS_BREAKING = /[;{}<>"'\\]/;
-const MAX_CSS_LENGTH = 200;
 const EmailSchema = z.email().max(254);
 
 /** The stored members a group's fields name. */
@@ -73,7 +72,9 @@ export function isUsable({ path }: SettingField, stored: unknown): boolean {
   if (stored === undefined) return true;
   const object = path.reduceRight<unknown>((value, key) => ({ [key]: value }), stored);
   const parsed = StoredSettingsSchema.safeParse(object);
-  return parsed.success || !parsed.error.issues.some((issue) => path.every((key, i) => issue.path[i] === key));
+  // The schema drops an invalid value of some members instead of refusing it.
+  if (parsed.success) return memberAt(parsed.data, path) !== undefined;
+  return !parsed.error.issues.some((issue) => path.every((key, i) => issue.path[i] === key));
 }
 
 /**
@@ -215,28 +216,28 @@ function readSetting(
   field: SettingField,
   posted: unknown,
   before: unknown,
-  { locales, pool, constituencyGroups, questions }: SettingsFormOptions
+  { locales, pool, constituencyGroups, elections, questions }: SettingsFormOptions
 ): { value: unknown } | { code: SettingErrorCode } {
   const { kind, required, min = 0, maxLength = Infinity, options = {}, unset } = field;
   switch (kind) {
     case 'boolean':
       return typeof posted === 'boolean' ? { value: posted } : { code: 'invalid' };
+    case 'autoBoolean':
+      return posted === null || typeof posted === 'boolean' ? { value: posted } : { code: 'invalid' };
     case 'number':
       if (posted === null || posted === '') return { value: null };
       if (!Number.isSafeInteger(posted)) return { code: 'invalid' };
       return (posted as number) < min ? { code: 'tooSmall' } : { value: posted };
     case 'text':
-    case 'css':
     case 'url':
     case 'email':
     case 'senderName': {
       if (posted !== null && typeof posted !== 'string') return { code: 'invalid' };
       const text = posted?.trim() ?? '';
       if (!text) return required ? { code: 'missing' } : { value: null };
-      if (text.length > (kind === 'css' ? MAX_CSS_LENGTH : maxLength)) return { code: 'tooLong' };
+      if (text.length > maxLength) return { code: 'tooLong' };
       const valid =
         kind === 'text' ||
-        (kind === 'css' && !CSS_BREAKING.test(text)) ||
         (kind === 'url' && /^https?:\/\/\S+$/i.test(text)) ||
         (kind === 'email' && EmailSchema.safeParse(text).success) ||
         (kind === 'senderName' && isMailSenderName(text));
@@ -246,8 +247,11 @@ function readSetting(
       if (!posted) return unset ? { value: null } : { code: 'missing' };
       return Object.hasOwn(options, String(posted)) ? { value: posted } : { code: 'unknown' };
     case 'constituencyGroup':
+    case 'election':
       if (!posted) return { value: null };
-      return constituencyGroups.has(String(posted)) ? { value: posted } : { code: 'unknown' };
+      return (kind === 'election' ? elections : constituencyGroups).has(String(posted))
+        ? { value: posted }
+        : { code: 'unknown' };
     case 'defaultLocale':
       return pool.includes(String(posted)) ? { value: posted } : { code: 'missing' };
     case 'locales':
@@ -257,7 +261,8 @@ function readSetting(
       if (posted !== null && !isTextList(posted)) return { code: 'invalid' };
       const known = [...new Set([...((before ?? []) as Array<string>), ...Object.keys(options)])];
       if (posted?.some((value) => !known.includes(value))) return { code: 'unknown' };
-      if (!posted?.length) return required ? { code: 'missing' } : { value: null };
+      // An empty list is stored where the default is not empty.
+      if (!posted?.length) return required ? { code: 'missing' } : { value: defaultOf(field) ? [] : null };
       return { value: known.filter((value) => posted.includes(value)) };
     }
     case 'cardContents':

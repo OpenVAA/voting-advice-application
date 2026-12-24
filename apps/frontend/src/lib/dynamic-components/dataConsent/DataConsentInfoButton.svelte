@@ -3,7 +3,7 @@
 
 ### Dynamic component
 
-Accesses `AppContext` for the translations. The modal shows `common.privacy.dataCollection.content` and `privacy.dataCollection.info`, which name no analytics provider.
+Accesses `AppContext` for the translations and `research`. The modal shows `common.privacy.dataCollection.content`, or `common.privacy.dataCollection.contentTracked` while the tab holds a research tracking id, and `privacy.dataCollection.info`. None of them names an analytics provider.
 
 ### Properties
 
@@ -41,7 +41,13 @@ Accesses `AppContext` for the translations. The modal shows `common.privacy.data
 
 <!-- bind: keep — modalRef is plain let Modal; single ref read in onclick -->
 <Modal bind:this={modalRef} title={t('common.privacy.dataCollection.title')}>
-  <p>{@html sanitizeHtml(t('common.privacy.dataCollection.content'))}</p>
+  <p>
+    {@html sanitizeHtml(
+      ctx.research.holdsTrackingId
+        ? t('common.privacy.dataCollection.contentTracked')
+        : t('common.privacy.dataCollection.content')
+    )}
+  </p>
   <p>{t('privacy.dataCollection.info')}</p>
   {#snippet actions()}
     <div class="mx-auto flex w-full max-w-md flex-col">

@@ -23,7 +23,7 @@ import { isProtectedRoute, PROTECTED_GROUP, ROUTE } from './route';
  * - **C2.** Every `ROUTE` value carrying the group segment names a directory that exists on disk. Catches: a `ROUTE` entry that rots after its route is deleted or renamed.
  * - **C3.** `isProtectedRoute` answers true for every route id the walk derives and false for a sample of unprotected ids. Catches: the predicate degenerating into a constant, which would make C1 and C2 pass while gating nothing.
  * - **C4.** The application session-gate handler's body does not read `pathname` at all. Catches: the reopening of the subpath-unsafe defect class, where serving the app under a path prefix, or a route parameter whose value happens to contain the word, makes the handler misfire.
- * - **C5.** Every gated application subtree the walk finds has a row in `APP_GATES`, every row claims exactly one such subtree, and the admin row's error-message value is the one the admin protected layout redirects with. Catches: a new application shipping with an auth gate in its route tree and no gate row — protected in name, ungated by the hook.
+ * - **C5.** Every gated application subtree the walk finds has a row in `APP_GATES`, and every row claims exactly one such subtree. Catches: a new application shipping with an auth gate in its route tree and no gate row — protected in name, ungated by the hook.
  * - **C6.** Every entry route listed in `APP_GATES` has a `+page.server.ts` that exports a load. Catches: an entry route added without one. A client-side navigation to a page with no server load sends no request, so the gate never sees it and a live session can stand on that entry route. A production client reads this from the build's metadata, while a dev server treats any `+page.server` as having a load, so a dev-server suite cannot meet the case. This check reads each file's text rather than importing its module, because those modules' imports reach server code, and because it has to hold for a route whose file is not yet written.
  *
  * ## What counts as a gated application subtree, and why the voter surface is not one
@@ -276,15 +276,6 @@ const APP_SUBTREE_ROUTE_IDS = Array.from(
   )
 ).sort();
 
-/** The admin protected layout, whose own unauthenticated bounce the admin gate row has to reproduce. */
-const ADMIN_PROTECTED_LAYOUT_FILE = path.join(
-  ROUTE_TREE_ROOT,
-  'admin',
-  '[[project=uuid]]',
-  PROTECTED_GROUP,
-  '+layout.ts'
-);
-
 const ROUTE_URL_PATHS = Object.entries(ROUTE).map(([key, value]) => ({ key, value, urlPath: toUrlPath(value) }));
 
 const PROTECTED_ROUTE_ENTRIES = ROUTE_URL_PATHS.filter((entry) => entry.value.split('/').includes(PROTECTED_GROUP));
@@ -445,30 +436,6 @@ describe('C5 — every gated application subtree has a row in the gate table (D1
       ).toHaveLength(1);
     }
   );
-
-  it('the admin row bounces with the same error message the admin protected layout redirects with', () => {
-    const adminGate = APP_GATES.find((gate) => gate.whenUnauthenticatedInProtectedGroup.route === 'AdminAppLogin');
-    expect(
-      adminGate,
-      'No row of APP_GATES names the admin login route, so the admin application has no gate row at all and the check below has nothing to compare.'
-    ).toBeDefined();
-    if (!adminGate) return;
-    const { errorMessage } = adminGate.whenUnauthenticatedInProtectedGroup.params({ redirectTo: '' });
-    expect(
-      errorMessage,
-      'The admin gate row emits no error message. The admin login page renders a specific error state for an unauthenticated bounce, and a bounce without the value renders a different page than the one this application has always shown.'
-    ).toBeTruthy();
-
-    const layoutSource = fs.readFileSync(ADMIN_PROTECTED_LAYOUT_FILE, 'utf8');
-    expect(
-      layoutSource.includes('AdminAppLogin'),
-      `${ADMIN_PROTECTED_LAYOUT_FILE} does not mention AdminAppLogin, so it is not the file this check believes it is reading and the assertion below would pass or fail for the wrong reason. This is the non-vacuity half: the layout is expected to build its own bounce from that route key.`
-    ).toBe(true);
-    expect(
-      layoutSource.includes(`errorMessage: '${errorMessage}'`),
-      `The admin gate row bounces an unauthenticated caller to the admin login page with errorMessage '${errorMessage}', and ${ADMIN_PROTECTED_LAYOUT_FILE} does not redirect with that value. The hook now bounces one layer earlier than the layout does, so the two must agree or an unauthenticated admin request starts rendering a different login page state than it rendered before the hook gained this row. Change one to match the other, deliberately.`
-    ).toBe(true);
-  });
 });
 
 describe('C6 — every entry route has a server load, so a client-side navigation to it reaches the gate', () => {

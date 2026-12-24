@@ -45,6 +45,11 @@ A locale directory must be complete even if no project offers it.
    heading levels consistent with the page that renders them — the `<h3>`s in
    `dynamic.contestantAppPrivacy.registryStatement.content`, for example, sit under an `<h2>` that
    `TermsOfUse.svelte` supplies, so they are correct at that level and would be wrong at any other.
+   **The content texts rendered by `<Markdown>`**, such as `about.content`, are Markdown. Keep each
+   `\n\n` paragraph break, each `\n- ` list item and any link syntax. The full list of these keys is
+   in § _Page texts_ of the
+   [App customization page](</apps/docs/src/routes/(content)/developers-guide/configuration/app-customization/+page.md>)
+   of the docs.
 6. **Plural and selector forms use the inlang message format**, with a `declarations` / `selectors` /
    `match` object rather than a plain string. Add or remove a variant only together with its
    `selectors` entry. A variant key with more than one selector separates them with a comma and a

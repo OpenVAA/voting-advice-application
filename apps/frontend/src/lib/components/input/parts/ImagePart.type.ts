@@ -51,6 +51,12 @@ export type ImagePartProps = {
    * A control of the caller's, rendered before the button that opens the file dialog, as that button's sibling. @default undefined
    */
   action?: Snippet;
+  /** The `accept` attribute of the file input. @default 'image/jpeg, image/png, image/gif' */
+  accept?: string;
+  /** How the preview fits its square. @default 'cover' */
+  fit?: 'cover' | 'contain';
+  /** The id of the form the file input belongs to. */
+  form?: string;
   /**
    * Event handler triggered when a file is chosen.
    * @param event - The originating change event, whose target carries the selected file.

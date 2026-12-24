@@ -65,7 +65,8 @@
       "heroEmoji": "🗳️",
       "ingress": {
         "multipleElections": "Vælg de valg, du vil finde kandidater eller partier til.",
-        "singleElection": "Der afholdes kun ét valg i din valgte valgkreds."
+        "singleElection": "Der afholdes kun ét valg i din valgte valgkreds.",
+        "singleSelectable": "Kun ét af valgene i din valgkreds kan vælges indtil videre."
       }
     },
     "error": {
@@ -73,6 +74,8 @@
     },
     "frontPage": {
       "ingress": "Med denne applikation kan du sammenligne kandidater og partier baseret på deres holdninger, partier og andre oplysninger.",
+      "partnerLink": "Partner: {host}",
+      "partnerLogos": "Partnere",
       "startButton": "Find de bedste kandidater og partier!"
     },
     "info": {
@@ -99,6 +102,7 @@
         "details": "Undersøg dem nærmere",
         "elections": "Vælg et valg",
         "opinions": "Angiv dine holdninger",
+        "questionWeights": "Du kan også angive, hvor vigtigt hvert spørgsmål er for dig",
         "results": "Se de kandidater og partier, der matcher dig bedst"
       },
       "title": "Lad os komme i gang!"
@@ -115,7 +119,8 @@
     "privacy": {
       "content": "Nedenfor beskrives, hvordan applikationen håndterer privatliv og databeskyttelse.",
       "dataConsentIntro": {
-        "popup": "Må vi indsamle dine data helt anonymt til forskningsformål og for at forbedre applikationen? Vi bruger ikke cookies, og dataene kan ikke forbindes til dig."
+        "popup": "Må vi indsamle dine data helt anonymt til forskningsformål og for at forbedre applikationen? Vi bruger ikke cookies, og dataene kan ikke forbindes til dig.",
+        "popupTracked": "Må vi indsamle dine data til forskningsformål og for at forbedre applikationen? Vi bruger ikke cookies til det. Dataene bærer forskningsidentifikatoren fra det link, der åbnede applikationen."
       },
       "heroEmoji": "🛡️"
     },
@@ -129,6 +134,10 @@
         "results": "Dette er de kandidater og partier, der stiller op til disse valg. De bedste match vises øverst. Du kan bruge filtrene til at indsnævre resultaterne."
       },
       "multipleElections": "Vælg først nedenfor, hvilket valgs kandidater og partier du vil se, og derefter om du vil se kandidater eller partier."
+    },
+    "share": {
+      "description": "Sammenlign dine holdninger med holdningerne hos de kandidater og partier, du kan stemme på.",
+      "title": "Find dine kandidater"
     },
     "success": {
       "heroEmoji": "🎉"

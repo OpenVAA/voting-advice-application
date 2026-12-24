@@ -138,3 +138,26 @@ Baseline: the base's Phase 246 full-run expectation, `admin-content/phases/246-q
 | `tests/e2e-runs/restack-mt-full-consent-free` (`PLAYWRIGHT_ANALYTICS_STANDALONE=1 ANALYTICS_PROVIDER=log ANALYTICS_CONSENT_MODE=free`, `--project analytics-consent-free`) | `cceab5870` | 0 | 7/7 passed | no | equal to `267-full-consent-free` (7) |
 
 Both runs on a database reset (`yarn db:reset`) before the full run; the wrapper's closing restore was ok.
+
+# On v2.20 (2026-12-24)
+
+`feat/multi-tenant-foundations` taken over the merge of #961 (`feat/voter-production-readiness`), as its handout asked.
+
+| What | Ref |
+|------|-----|
+| Old base, old head | `1fe3f8ec2f`, `1c2d0f0ad0` (tag branch `backup/v2.23-pre-961`) |
+| New base | `akita-ship-wip` at the top slice of v2.20 |
+
+**Method.** The two tips were merged once, file by file (143 files in conflict), and that tree was checked. The 710 commits were then replayed on the new base, each conflict taking this branch's side, and one last commit brings the branch to the checked tree. So a commit in the middle of the range may lack v2.20's side of a file; the tip holds both.
+
+**Migrations.** Ours are `00042` to `00052` (were `00038` to `00048`); the base ends at `00041`. `get_public_app_settings` (last in `00045`) and `account_access_mail_settings` (last in `00046`) return both sides' members. `get_public_app_branding` is dropped from `00052`, because `get_public_app_settings` answers the same and more.
+
+**Choices.**
+
+- No static `publisherLogo`: a project's own logo, else the OpenVAA logo.
+- A test-condition variant cannot change `analytics.enabled`, `analytics.consentMode` or `analytics.visitIdMode`, nor reopen editing a project has locked. The relay and the database apply the stored values, so the browser does too.
+- The Branding page is at `admin/[[project=uuid]]/(protected)/branding`, offers the project's own languages, and a save keeps the stored texts and images of languages the project does not offer.
+- A signed-out request to an Admin page goes to the sign-in page without an error message.
+- v2.20's nomination counts were read without a project; the three loads now pass it.
+
+**Runs.** pgTAP 5225 in 111 files, schema equivalence, `db:lint:sql`, 51 database tests of the frontend, all unit tests, lint, typecheck and format. The five opt-in host-mode projects pass (`two-project-isolation` 9, `edge-host-mode` 6, `central-bank-id` 9, `central-recovery` 6, `admin-across-hosts` 11). The full CI run is named on #960, since this file is part of the cut.

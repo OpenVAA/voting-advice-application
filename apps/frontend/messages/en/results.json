@@ -64,6 +64,10 @@
         }
       ]
     },
+    "fewNominations": {
+      "candidate": "Only a few candidates are included in these results. Read them with caution: they may not give a full picture of everyone standing in this election.",
+      "organization": "Only a few parties are included in these results. Read them with caution: they may not give a full picture of everyone standing in this election."
+    },
     "inConstituency": "in constituency",
     "ingress": {
       "questionsLinkText": [

@@ -55,6 +55,7 @@ export type AccountSettings = {
 /** The rows a setting can refer to, by id. */
 export type SettingReferences = {
   constituencyGroups: Record<string, LocalizedString | null>;
+  elections: Record<string, LocalizedString | null>;
   questions: Record<string, LocalizedString | null>;
 };
 
@@ -178,6 +179,7 @@ export async function saveSettings(writer: SettingsWriter, id: string, form: For
     locales,
     pool: POOL,
     constituencyGroups: new Set(Object.keys(references.constituencyGroups)),
+    elections: new Set(Object.keys(references.elections)),
     questions: new Set(Object.keys(references.questions))
   });
   if (read.type === 'invalid') return fail(422, read);
@@ -236,16 +238,18 @@ async function readMembers(writer: SettingsWriter, group: SettingsGroup): Promis
 async function readAppSettings(
   writer: SettingsWriter
 ): Promise<{ settings: unknown; values: SettingValues; facts: SettingsFacts & SettingReferences }> {
-  const [stored, nominated, groups, content] = await Promise.all([
+  const [stored, nominated, groups, elections, content] = await Promise.all([
     writer.getStoredSettings(),
     writer.getNominatedTypes(),
     writer.listCollectionRows('constituency_groups', ['name']),
+    writer.listCollectionRows('elections', ['name']),
     writer.listQuestionsAndCategories()
   ]);
   if (
     stored.type !== 'success' ||
     nominated.type !== 'success' ||
     groups.type !== 'success' ||
+    elections.type !== 'success' ||
     content.type !== 'success'
   )
     error(500, t('error.500'));
@@ -263,28 +267,39 @@ async function readAppSettings(
     facts: {
       opinionQuestions: content.questions.filter((row) => !row.draft && opinionCategories.has(row.category_id)).length,
       nominated: nominated.nominated,
-      ...referencesOf(groups.rows, content.questions)
+      ...referencesOf(groups.rows, elections.rows, content.questions)
     }
   };
 }
 
 /** The rows a setting can refer to, or null when they could not be read. */
 async function readReferences(writer: SettingsWriter): Promise<SettingReferences | null> {
-  const [groups, content] = await Promise.all([
+  const [groups, elections, content] = await Promise.all([
     writer.listCollectionRows('constituency_groups', ['name']),
+    writer.listCollectionRows('elections', ['name']),
     writer.listQuestionsAndCategories()
   ]);
-  return groups.type === 'success' && content.type === 'success' ? referencesOf(groups.rows, content.questions) : null;
+  return groups.type === 'success' && elections.type === 'success' && content.type === 'success'
+    ? referencesOf(groups.rows, elections.rows, content.questions)
+    : null;
 }
 
+type NamedRow = { id: string; [column: string]: unknown };
+
 function referencesOf(
-  groups: ReadonlyArray<{ id: string; [column: string]: unknown }>,
+  groups: ReadonlyArray<NamedRow>,
+  elections: ReadonlyArray<NamedRow>,
   questions: ReadonlyArray<{ id: string; name: LocalizedString | null }>
 ): SettingReferences {
   return {
-    constituencyGroups: Object.fromEntries(groups.map(({ id, name }) => [id, name as LocalizedString | null])),
-    questions: Object.fromEntries(questions.map(({ id, name }) => [id, name]))
+    constituencyGroups: namesById(groups),
+    elections: namesById(elections),
+    questions: namesById(questions)
   };
+}
+
+function namesById(rows: ReadonlyArray<NamedRow>): Record<string, LocalizedString | null> {
+  return Object.fromEntries(rows.map(({ id, name }) => [id, name as LocalizedString | null]));
 }
 
 /** What only an administrator of the project's account changes. */

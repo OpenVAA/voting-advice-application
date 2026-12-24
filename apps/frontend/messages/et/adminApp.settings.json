@@ -48,6 +48,10 @@
         "title": "Kandidaatide ja erakondade lehed",
         "intro": "Mida ühe kandidaadi, erakonna või valimisliidu leht näitab."
       },
+      "pages": {
+        "title": "Valijarakenduse lehed",
+        "intro": "Mida avaleht, sissejuhatus ja teabelehed näitavad ning kuidas videod algavad."
+      },
       "header": {
         "title": "Päis",
         "intro": "Rakenduste ülariba nupud ja välimus."
@@ -100,7 +104,13 @@
         "disallowSelectionHint": "Oluline ainult siis, kui projektis on mitu valimist.",
         "startFromConstituencyGroup": "Küsi esmalt selle rühma valimisringkonda",
         "startFromConstituencyGroupHint": "Mitme valimise korral valib valija seejärel ainult selle ringkonna valimiste seast.",
-        "showElectionTags": "Näita iga küsimuse juures valimisi"
+        "showElectionTags": "Näita iga küsimuse juures valimisi",
+        "fewNominationsWarning": {
+          "candidate": "Hoiata, kui valimistel on kandidaate vähem kui",
+          "organization": "Hoiata, kui valimistel on erakondi vähem kui",
+          "hint": "Kui see on tühi, hoiatust ei näidata.",
+          "showIn": "Kus hoiatust näidatakse"
+        }
       },
       "questions": {
         "questionsIntro": {
@@ -114,12 +124,30 @@
         },
         "interactiveInfo": "Interaktiivne taustateave küsimuste kohta",
         "showCategoryTags": "Näita iga küsimuse juures kategooriat",
-        "showResultsLink": "Näita vastamise ajal linki tulemustele"
+        "showResultsLink": "Näita vastamise ajal linki tulemustele",
+        "autoAdvance": "Mine pärast vastamist järgmise küsimuse juurde",
+        "showQuestionNumber": "Näita iga küsimuse numbrit ja küsimuste koguarvu",
+        "showArgumentsInBasicInfo": "Näita poolt- ja vastuargumente ka põhiteabes",
+        "resultsPreview": {
+          "enabled": "Näita parimaid vasteid vastamise ajal",
+          "enabledHint": "Varakult näidatud vasted võivad mõjutada järgmisi vastuseid.",
+          "entityType": "Kelle vasteid eelvaade näitab",
+          "numResults": "Mitu vastet eelvaade näitab",
+          "numResultsHint": "Näidatakse kuni 10.",
+          "minimumAnswers": "Eelvaateks vajalik vastuste arv",
+          "minimumAnswersHint": "Mitte kunagi vähem, kui tulemusteks vaja.",
+          "electionId": "Valimised, mida eelvaade näitab",
+          "electionIdHint": "Valikuta näidatakse vaates olevaid või valija esimesi valimisi.",
+          "contents": "Mida eelvaade iga nime juures näitab",
+          "initiallyOpen": "Näita eelvaadet alguses avatuna"
+        }
       },
       "matching": {
         "minimumAnswers": "Tulemusteks vajalik vastuste arv",
         "minimumAnswersHint": "Mitmele küsimusele peab valija vastama, enne kui tulemusi näidatakse.",
-        "organizationMatching": "Kuidas erakondi ja valimisliite võrreldakse"
+        "organizationMatching": "Kuidas erakondi ja valimisliite võrreldakse",
+        "questionWeights": "Luba valijatel märkida, kui oluline küsimus on",
+        "distanceMetric": "Kuidas vastuste erinevusi arvestatakse"
       },
       "entities": {
         "hideIfMissingAnswers": {
@@ -156,22 +184,9 @@
       },
       "header": {
         "showFeedback": "Näita tagasiside nuppu",
-        "showHelp": "Näita abinuppu"
-      },
-      "headerStyle": {
-        "light": {
-          "bgColor": "Taust, hele režiim",
-          "overImgBgColor": "Taust pildi kohal, hele režiim"
-        },
-        "dark": {
-          "bgColor": "Taust, tume režiim",
-          "overImgBgColor": "Taust pildi kohal, tume režiim"
-        },
-        "colorHint": "CSS-i värv, näiteks #f4f4f4 või transparent.",
-        "imgSize": "Päise pildi suurus",
-        "imgSizeHint": "Näiteks cover, contain või 100% 50%.",
-        "imgPosition": "Päise pildi asend",
-        "imgPositionHint": "Näiteks center, top või 50% 25%."
+        "showHelp": "Näita abinuppu",
+        "showShare": "Näita jagamisnuppu",
+        "background": "Päise taust"
       },
       "notifications": {
         "voterApp": {
@@ -200,6 +215,24 @@
         "trackEventsHint": "Ilma selleta loendatakse ainult lehevaatamisi.",
         "consentMode": "Nõusolek",
         "visitIdMode": "Külastuse tunnus"
+      },
+      "frontPage": {
+        "showSteps": "Näita samme avalehel",
+        "skipIntro": "Jäta sissejuhatav leht vahele"
+      },
+      "intro": {
+        "showSteps": "Näita samme sissejuhataval lehel"
+      },
+      "about": {
+        "showOrganizationMatching": "Selgita rakendust tutvustaval lehel, kuidas erakondi võrreldakse",
+        "showSource": "Näita rakendust tutvustaval lehel linki lähtekoodile"
+      },
+      "info": {
+        "showElectionDate": "Näita valimiste kuupäevi"
+      },
+      "video": {
+        "waitingLoop": "Mängi video ootelõiku, kuni valija video käivitab",
+        "startMode": "Kuidas ootelõiguta video algab"
       }
     },
     "options": {
@@ -249,7 +282,36 @@
         "warning": "Hoiatuskolmnurk",
         "election": "Valimiskast",
         "calendar": "Kalendrileht"
-      }
+      },
+      "background": {
+        "page": "Sama mis lehel",
+        "stronger": "Lehest ühe tooni võrra tugevam",
+        "strongest": "Lehest kahe tooni võrra tugevam"
+      },
+      "startMode": {
+        "autoplay": "Iseenesest, ilma helita",
+        "click": "Kui valija selle käivitab"
+      },
+      "weights": {
+        "none": "Ei, kõik küsimused on võrdse kaaluga",
+        "halfNormalDouble": "Pool, tavaline või kahekordne",
+        "normalDouble": "Tavaline või kahekordne"
+      },
+      "distance": {
+        "manhattan": "Iga erinevus nii, nagu see on",
+        "euclidean": "Üks suur erinevus rohkem kui mitu väikest"
+      },
+      "autoAdvance": {
+        "auto": "Jah, kui valijad küsimustele kaalu ei anna",
+        "on": "Alati",
+        "off": "Mitte kunagi"
+      },
+      "score": "Vaste protsent",
+      "fewPlacement": {
+        "results": "Tulemused",
+        "picker": "Kus valija valib valimised või ringkonna"
+      },
+      "own": "Väljaspool haldusrakendust tehtud säte"
     },
     "card": {
       "questions": {
@@ -288,7 +350,9 @@
       "surveyNowhere": "Küsitlusel on link, kuid seda ei näidata kuskil. Vali, kus valijatelt küsitakse.",
       "surveyPopupOff": "Hüpikaken on ülal valitud, kuid 0 sekundi korral ei näidata seda kunagi.",
       "trackingOff": "Sellel ei ole mõju, kuni rakenduste kasutust üldse ei loendata.",
-      "unusable": "Salvestatud väärtust rakendus ei kasuta, seega kehtib vaikeväärtus. Vali selle asemele uus väärtus."
+      "unusable": "Salvestatud väärtust rakendus ei kasuta, seega kehtib vaikeväärtus. Vali selle asemele uus väärtus.",
+      "election": "Siin valitud valimisi enam ei ole. Vali teised või jäta valimata.",
+      "fewNowhere": "Piir on määratud, kuid hoiatust ei näidata kusagil."
     },
     "effects": {
       "title": "Kas salvestada need muudatused?",
@@ -306,7 +370,6 @@
     "errors": {
       "number": "Kirjuta täisarv.",
       "tooSmall": "Arv peab olema vähemalt {min}.",
-      "css": "Kirjuta üks CSS-i väärtus ilma semikoolonite, jutumärkide ja muude kui ümarsulgudeta.",
       "email": "Kirjuta üks e-posti aadress, näiteks name@example.org.",
       "url": "Kirjuta aadress, mille alguses on https://.",
       "senderName": "Seda nime ei saa e-kirjadel kasutada. Kasuta tähti, numbreid ja tühikuid ning ole lühike.",

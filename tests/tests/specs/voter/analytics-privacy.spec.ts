@@ -46,12 +46,12 @@ import {
   expectOnlyAllowedOrigins
 } from '../../fixtures/shared/requestOrigins.fixture';
 import { answerAndAdvanceToResults } from '../../fixtures/voter/voter-journey.fixture';
-import { createVoterHomePage } from '../../fixtures/voter/voterHomePage.fixture';
 import { settleNetworkIdle, TIMEOUTS } from '../../helpers';
 import { buildRoute } from '../../utils/buildRoute';
 import { routeUntilEnded } from '../../utils/endableRoute';
+import { browserSupabaseUrl } from '../../utils/supabaseUrl';
 import { testIds } from '../../utils/testIds';
-import { navigateToFirstQuestion, walkVoterStages } from '../../utils/voterNavigation';
+import { navigateToFirstQuestion, startToFirstQuestion } from '../../utils/voterNavigation';
 import type { BrowserContext, Page, Route, TestInfo } from '@playwright/test';
 import type { RelayBatch, RelayCaptureFixture } from '../../fixtures/shared/relayCapture.fixture';
 import type { ProxiedRelayExchange, RelayRecordingProxy } from '../../fixtures/shared/relayProxy.fixture';
@@ -80,21 +80,6 @@ function isPageLeaveBody(body: string | null): boolean {
   return body !== null && body.includes(`"duration":${PAGE_LEAVE_MARKER_DURATION}`);
 }
 
-/**
- * The origin of the Supabase URL the browser is given.
- *
- * The dev server hands the browser `PUBLIC_SUPABASE_URL`; the Playwright config loads the same environment file, so the value read here is the one the browser uses. `SUPABASE_URL`, which the harness's own clients read, is the fallback. With neither set the origin cannot be known, and the spec stops rather than guess one.
- */
-function resolveSupabaseOrigin(): string {
-  const url = process.env.PUBLIC_SUPABASE_URL ?? process.env.SUPABASE_URL;
-  if (!url) {
-    throw new Error(
-      'analytics-privacy: neither PUBLIC_SUPABASE_URL nor SUPABASE_URL is set, so the Supabase origin the browser may talk to is unknown.'
-    );
-  }
-  return new URL(url).origin;
-}
-
 /** The project's `baseURL`, without which the app's origin is unknown. */
 function requireBaseURL(testInfo: TestInfo): string {
   const baseURL = testInfo.project.use.baseURL;
@@ -111,15 +96,6 @@ async function grantConsentViaPopup(page: Page): Promise<void> {
   await expect(grantedButton).toBeVisible({ timeout: TIMEOUTS.slowPage });
   await grantedButton.click();
   await expect(dialog).toBeHidden({ timeout: TIMEOUTS.slowPage });
-}
-
-/** From the front page, start and walk to the first question, whose choices must show. */
-async function startToFirstQuestion(page: Page): Promise<void> {
-  await createVoterHomePage(page).clickStart();
-  await walkVoterStages(page, ['question']);
-  await expect(page.getByTestId(testIds.voter.questions.answerOption).first()).toBeVisible({
-    timeout: TIMEOUTS.slowPage
-  });
 }
 
 /**
@@ -164,7 +140,7 @@ test.describe('analytics privacy across the voter, Contestant and Admin apps', (
   test.beforeAll(async ({ browser }, testInfo) => {
     const baseURL = requireBaseURL(testInfo);
     appOrigin = new URL(baseURL).origin;
-    supabaseOrigin = resolveSupabaseOrigin();
+    supabaseOrigin = new URL(browserSupabaseUrl()).origin;
 
     context = await browser.newContext({ ...devices['Desktop Chrome'], baseURL });
     capture = createRelayCapture(context);

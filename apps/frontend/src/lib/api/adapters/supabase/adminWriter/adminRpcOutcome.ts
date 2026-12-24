@@ -79,16 +79,16 @@ export function reportAnswerFailure(call: string, error: z.ZodError): { type: 'f
 }
 
 /**
- * The outcome of a version-guarded table update: the version the row now holds, or the refusal its SQLSTATE names.
+ * The outcome of a version-guarded table write: the version the row now holds, or the refusal its SQLSTATE names.
  * @param call - The table and operation, for the failure record.
- * @param error - The update's error.
- * @param data - The updated row's `updated_at`, or null when no row was updated.
+ * @param error - The write's error.
+ * @param data - The written row's `updated_at`, or null when no row was written. A value that is not a string is a failure.
  * @returns `saved`, `changed`, `forbidden` or a failure.
  */
 export function versionedWriteOutcome(
   call: string,
   error: { code?: string } | null,
-  data: { updated_at: string } | null
+  data: { updated_at: unknown } | null
 ): VersionedWriteOutcome {
   if (error) {
     const refusal = rpcRefusalOf(error, ['rowChanged', 'forbidden']);
@@ -97,6 +97,10 @@ export function versionedWriteOutcome(
   }
   if (data == null) {
     reportRpcFailure(call, 'no-row');
+    return { type: 'failure' };
+  }
+  if (typeof data.updated_at !== 'string') {
+    reportRpcFailure(call, 'reply');
     return { type: 'failure' };
   }
   return { type: 'saved', version: data.updated_at };

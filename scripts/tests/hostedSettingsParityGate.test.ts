@@ -85,6 +85,12 @@ const UNREACHABLE_NETWORK = {
   ALL_PROXY: 'http://127.0.0.1:9'
 };
 
+/** How long one run of the guard may take before the spawn is killed. */
+const GUARD_RUN_TIMEOUT_MS = 15_000;
+
+/** The test timeout of a case that runs the guard: one run with the spawn's own budget, and room for the case's setup. */
+const GUARD_CASE_TIMEOUT_MS = 2 * GUARD_RUN_TIMEOUT_MS;
+
 /**
  * Run the guard from the repository root, offline and with no hosted credential.
  * @param args - The guard's arguments.
@@ -97,7 +103,7 @@ function runGuard(args: Array<string>): SpawnSyncReturns<string> {
     cwd: REPO_ROOT,
     env,
     encoding: 'utf8',
-    timeout: 15_000
+    timeout: GUARD_RUN_TIMEOUT_MS
   });
 }
 
@@ -147,7 +153,7 @@ describe('the hosted-settings parity guard is wired so it actually runs', () => 
   });
 });
 
-describe('the hosted-settings parity guard still has teeth', () => {
+describe('the hosted-settings parity guard still has teeth', { timeout: GUARD_CASE_TIMEOUT_MS }, () => {
   it('passes on the repository and prints its census', () => {
     const result = runGuard([]);
     expect(result.status).toBe(0);

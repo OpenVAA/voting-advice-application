@@ -21,6 +21,7 @@ import {
   ContestantLinkSentSchema,
   ContestantListPageSchema,
   fetchAllRows,
+  isPlainObject,
   log,
   MailingPreviewSchema,
   MailingStartSchema,
@@ -35,7 +36,8 @@ import {
   QuestionAnswerCountsSchema,
   QuestionAnswersFitSchema,
   QuestionImportResultSchema,
-  SendEmailResultSchema
+  SendEmailResultSchema,
+  STORED_IMAGE_CACHE_CONTROL
 } from '@openvaa/app-shared';
 import { z } from 'zod';
 import { generateCategoryExternalId, generateQuestionExternalId } from '#lib/admin/questions/externalId.ts';
@@ -51,7 +53,12 @@ import { contestantFilterFields } from './contestantFilters';
 import { SupabaseOfficialListAdminWriter } from './supabaseOfficialListAdminWriter';
 import { pageOffset, PENDING_TASKS_PAGE_SIZE } from './supabaseProjectAdminWriter';
 import { SUPABASE_PAGE_SIZE } from '../pageSize';
-import { removeUploadedEntityImages, uploadEntityImage as uploadEntityImageFile } from '../utils/entityImageUpload';
+import { invokeWithEdgeRuntimeRetry } from '../utils/edgeRuntimeRefusal';
+import {
+  removePublicAssets,
+  removeUploadedEntityImages,
+  uploadEntityImage as uploadEntityImageFile
+} from '../utils/entityImageUpload';
 import { mapRowToDb } from '../utils/mapRow';
 import { parseWithPartialPreserve, reportParseFailure } from '../utils/parseOutcome';
 import { isRefusal } from '../utils/refusalCodes';
@@ -84,6 +91,7 @@ import type {
   QuestionReorderPayload,
   SendEmailResult,
   ServedEntityType,
+  StoredCustomization,
   StoredImage
 } from '@openvaa/app-shared';
 import type { EntityType } from '@openvaa/data';
@@ -137,6 +145,9 @@ export type SendEmailOutcome =
 /** The event name of a `contestant-admin` call that answered with no usable result. A constant, so a sink keys on it; the operation and the status go in the attributes. */
 const CONTESTANT_ADMIN_FAILURE_MESSAGE = 'A contestant-admin call did not answer with a usable result.';
 
+/** The event name of replaced branding files that could not be removed. */
+const ORPHAN_BRANDING_MESSAGE = 'Replaced branding files could not be removed.';
+
 /** The table of each entity type the admin pages serve, which is also the folder segment of its image uploads. */
 const ADMIN_ENTITY_TABLES = {
   candidate: 'candidates',
@@ -181,6 +192,15 @@ export type AdminEntityChanges = {
 
 /** The outcome of an admin entity write, a {@link VersionedWriteOutcome}. */
 export type AdminEntityUpdateOutcome = VersionedWriteOutcome;
+
+/**
+ * The outcome of reading the project's stored customization: the column as it is, unvalidated, so the editor can show a member that no longer passes, with the row's `updated_at` as the version a save carries. `version` is null when the project has no settings row yet.
+ */
+export type CustomizationReadOutcome =
+  { type: 'success'; customization: Record<string, unknown>; version: string | null } | { type: 'failure' };
+
+/** The outcome of saving the project's customization, a {@link VersionedWriteOutcome}. */
+export type CustomizationSaveOutcome = VersionedWriteOutcome;
 
 /** An entity as the admin page edits it, with `version` the exact `updated_at` string every write of it carries. */
 export type AdminContestantEntity =
@@ -441,7 +461,7 @@ export class SupabaseAdminWriter extends SupabaseOfficialListAdminWriter {
    *
    * Asked through this adapter's own client, so the answer is about the request's verified session and its `grants` claim -- the same claim every RLS policy reads -- and the matrix is never re-derived in TypeScript. The project is the adapter's configured one, never a caller-supplied id.
    *
-   * Fails closed: an RPC error or any answer other than a literal `true` is `false`.
+   * Fails closed: an RPC error, which is logged by its SQLSTATE, or any answer other than a literal `true` is `false`.
    * @param permission - A member of the database's `grant_permission` enum.
    * @returns `true` only when `user_can` answers `true`.
    */
@@ -451,7 +471,11 @@ export class SupabaseAdminWriter extends SupabaseOfficialListAdminWriter {
       p_target_id: this.projectId,
       p_permission: permission
     });
-    return !error && data === true;
+    if (error) {
+      reportRpcFailure('user_can', error.code);
+      return false;
+    }
+    return data === true;
   }
 
   /**
@@ -611,16 +635,18 @@ export class SupabaseAdminWriter extends SupabaseOfficialListAdminWriter {
     from?: string;
     dryRun?: boolean;
   }): Promise<SendEmailOutcome> {
-    const { data, error } = await this.supabase.functions.invoke('send-email', {
-      body: {
-        templates,
-        recipient_user_ids: recipientUserIds,
-        // The Edge Function refuses an invocation naming a project other than the one its deployment serves, so the names rendered into these messages can only come from this project.
-        project_id: this.projectId,
-        from,
-        dry_run: dryRun
-      }
-    });
+    const { data, error } = await invokeWithEdgeRuntimeRetry(() =>
+      this.supabase.functions.invoke('send-email', {
+        body: {
+          templates,
+          recipient_user_ids: recipientUserIds,
+          // The Edge Function refuses an invocation naming a project other than the one its deployment serves, so the names rendered into these messages can only come from this project.
+          project_id: this.projectId,
+          from,
+          dry_run: dryRun
+        }
+      })
+    );
 
     if (error) throw new Error(`send-email: ${error.message}`);
 
@@ -1745,9 +1771,11 @@ export class SupabaseAdminWriter extends SupabaseOfficialListAdminWriter {
     | { type: 'refused'; reason: ContestantAdminRefusal }
     | { type: 'failure'; status?: number }
   > {
-    const { data, error } = await this.supabase.functions.invoke('contestant-admin', {
-      body: { ...fields, operation, project_id: this.projectId }
-    });
+    const { data, error } = await invokeWithEdgeRuntimeRetry(() =>
+      this.supabase.functions.invoke('contestant-admin', {
+        body: { ...fields, operation, project_id: this.projectId }
+      })
+    );
     if (error) {
       const status = httpStatusOf(error);
       log.warn(CONTESTANT_ADMIN_FAILURE_MESSAGE, { operation, status });
@@ -1759,6 +1787,113 @@ export class SupabaseAdminWriter extends SupabaseOfficialListAdminWriter {
     const result = resultSchema.safeParse(envelope.data.result);
     if (!result.success) return reportAnswerFailure(`contestant-admin.${operation}`, result.error);
     return { type: 'success', result: result.data };
+  }
+
+  /**
+   * Read the project's stored customization: its settings row's `customization` and `updated_at`, through the caller's own client.
+   *
+   * The column is returned unvalidated: a member the read side would drop is still shown to the editor, who can then correct or reset it. A column that is not an object is answered as an empty customization.
+   * @returns The customization and its version, null when the project has no settings row, or a failure.
+   */
+  async getStoredCustomization(): Promise<CustomizationReadOutcome> {
+    const { data, error } = await this.scopedFrom('app_settings').select('customization, updated_at').maybeSingle();
+    if (error) {
+      reportRpcFailure('app_settings.select', error.code);
+      return { type: 'failure' };
+    }
+    if (!data) return { type: 'success', customization: {}, version: null };
+    return {
+      type: 'success',
+      customization: isPlainObject(data.customization) ? data.customization : {},
+      version: data.updated_at
+    };
+  }
+
+  /**
+   * Write the project's customization, while its settings row still holds the version the edit was made on.
+   *
+   * The update is filtered by the project and by `updated_at`, so a row written since it was read matches nothing and is never overwritten. Row-level security refuses an update silently as well, by matching no row, so when nothing matched the caller's `project.edit_app_settings` is asked through `user_can` to tell a concurrent edit (`changed`) from a refusal (`forbidden`). With no version the project has no row yet and one is inserted: a row inserted meanwhile answers `changed`, a refusal `forbidden`.
+   *
+   * A failure is logged by the call and its SQLSTATE alone, never the customization.
+   * @param customization - The whole customization to store, already validated.
+   * @param expectedVersion - The `updated_at` the customization was read with, or null when it was read with no row.
+   * @returns The outcome, `saved` carrying the row's new version.
+   */
+  async saveCustomization(
+    customization: StoredCustomization,
+    expectedVersion: string | null
+  ): Promise<CustomizationSaveOutcome> {
+    if (expectedVersion === null) {
+      const { data, error } = await this.scopedFrom('app_settings')
+        .insert({ customization })
+        .select('updated_at')
+        .single();
+      if (error && isRefusal(error, 'duplicate')) return { type: 'changed' };
+      return versionedWriteOutcome('app_settings.insert', error, data);
+    }
+    const { data, error } = await this.scopedFrom('app_settings')
+      .update({ customization })
+      .eq('updated_at', expectedVersion)
+      .select('updated_at');
+    const [row] = data ?? [];
+    if (!error && !row)
+      return (await this.callerMayOnProject('project.edit_app_settings')) ? { type: 'changed' } : { type: 'forbidden' };
+    return versionedWriteOutcome('app_settings.update', error, row ?? null);
+  }
+
+  /**
+   * Store one branding file in `public-assets`, never overwriting an object already there.
+   *
+   * The path is built by the caller; this method only refuses one that is not a file directly under this project's branding prefix, `<project>/project/branding/`.
+   * @param object.path - The object path, `<project>/project/branding/<uuid>.<ext>`.
+   * @param object.bytes - The file's bytes.
+   * @param object.contentType - The content type the file is served with.
+   * @returns The stored path, or a failure, logged by kind alone, when Storage refuses the upload.
+   * @throws When the path is not a file directly under this project's branding prefix.
+   */
+  async uploadBrandingObject({
+    path,
+    bytes,
+    contentType
+  }: {
+    path: string;
+    bytes: Uint8Array;
+    contentType: string;
+  }): Promise<{ type: 'success'; path: string } | { type: 'failure' }> {
+    if (!this.#isBrandingPath(path))
+      throw new Error("uploadBrandingObject: the path is not under the project's branding prefix");
+    try {
+      const { error } = await this.supabase.storage
+        .from('public-assets')
+        .upload(path, bytes, { contentType, upsert: false, cacheControl: STORED_IMAGE_CACHE_CONTROL });
+      if (!error) return { type: 'success', path };
+    } catch {
+      // A transport failure is answered as a refusal is.
+    }
+    reportRpcFailure('storage.upload', undefined);
+    return { type: 'failure' };
+  }
+
+  /**
+   * Remove branding files no longer referenced, best effort, in one call.
+   *
+   * Only the paths of files directly under this project's branding prefix are removed; any other path is ignored. A failure is logged with a fixed message and never thrown: the save it follows has already landed.
+   * @param paths - The object paths to remove.
+   */
+  async removeBrandingObjects(paths: ReadonlyArray<string>): Promise<void> {
+    await removePublicAssets({
+      client: this.supabase,
+      paths: paths.filter((path) => this.#isBrandingPath(path)),
+      failureMessage: ORPHAN_BRANDING_MESSAGE
+    });
+  }
+
+  /** Whether a path names a file directly under this project's branding prefix. */
+  #isBrandingPath(path: string): boolean {
+    const prefix = `${this.projectId}/project/branding/`;
+    if (!path.startsWith(prefix)) return false;
+    const name = path.slice(prefix.length);
+    return name !== '' && !name.includes('/');
   }
 
   /** Map an entity read to its outcome; `toEntity` answers undefined for a row out of shape. */

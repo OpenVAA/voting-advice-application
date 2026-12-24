@@ -11,6 +11,7 @@ import {
 import { expect, signInToAdminApp, test } from '../../fixtures/admin/adminQuestions.fixture';
 import { createAdminQuestionsList } from '../../fixtures/admin/adminQuestionsList';
 import { createNavMenu } from '../../fixtures/shared/navMenu.fixture';
+import { createPageGeometry } from '../../fixtures/shared/pageGeometry.fixture';
 import { TIMEOUTS } from '../../helpers';
 import {
   ADMIN_DIALOG_BODY_TEST_ID,
@@ -544,6 +545,33 @@ test.describe("the Admin App's question list", () => {
     await expect(list.total()).toHaveText(
       selectedMessageOf(MESSAGES, 'list.total', { count: totals.questions, categories: totals.categories })
     );
+  });
+
+  test('list: the statuses and other short labels wrap only between words in every locale, and a name with no space in it does not widen the page', async ({
+    page,
+    adminQuestions
+  }) => {
+    const unbroken = 'x'.repeat(90);
+    await adminQuestions.seedProjectLocaleQuestion('unbroken', unbroken);
+    await signInToAdminApp(page, persona);
+    const geometry = createPageGeometry(page);
+
+    for (const { code } of staticSettings.supportedLocales) {
+      const list = createAdminQuestionsList(page, code);
+      await list.goto();
+      await list.expectLoaded();
+      await expectDocumentLocale(page, code);
+      await page.setViewportSize({ width: 1280, height: 900 });
+      await geometry.expectWithinViewportWidth(list.rowsNamed(unbroken), `the row of the name with no space, ${code}`);
+      for (const width of [1280, 1024, 768, 390]) {
+        await page.setViewportSize({ width, height: 900 });
+        await geometry.expectWordsUnbroken(
+          list.labelCells(),
+          `the labels of the question tables, ${code}, ${width} px`
+        );
+        await geometry.expectNoHorizontalOverflow();
+      }
+    }
   });
 
   test('filters: election, constituency, entity type, category type and status each narrow the list, the address keeps them, and Clear filters restores the whole list', async ({

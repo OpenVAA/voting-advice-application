@@ -48,6 +48,10 @@
         "title": "Säite vun de Kandidaten a Parteien",
         "intro": "Wat op der Säit vun engem Kandidat, enger Partei oder enger Allianz steet."
       },
+      "pages": {
+        "title": "Säite vun der Wieler-App",
+        "intro": "Wat d’Startsäit, d’Aféierung an d’Informatiounssäite weisen, a wéi d’Videoe starten."
+      },
       "header": {
         "title": "Kappberäich",
         "intro": "D’Knäpp an d’Ausgesi vun der Läischt uewen an den Appen."
@@ -100,7 +104,13 @@
         "disallowSelectionHint": "Spillt nëmmen eng Roll, wann de Projet méi Walen huet.",
         "startFromConstituencyGroup": "Fir d’éischt no dem Wahlbezierk aus dëser Grupp froen",
         "startFromConstituencyGroupHint": "Bei méi Walen wielt de Wieler duerno nëmmen ënnert deene vum Wahlbezierk.",
-        "showElectionTags": "D’Wal bei all Fro weisen"
+        "showElectionTags": "D’Wal bei all Fro weisen",
+        "fewNominationsWarning": {
+          "candidate": "Warnen, wann eng Wal manner Kandidaten huet wéi",
+          "organization": "Warnen, wann eng Wal manner Parteien huet wéi",
+          "hint": "Wann et eidel ass, gëtt keng Warnung gewisen.",
+          "showIn": "Wou d’Warnung gewise gëtt"
+        }
       },
       "questions": {
         "questionsIntro": {
@@ -114,12 +124,30 @@
         },
         "interactiveInfo": "Interaktiv Hannergrondinformatiounen zu de Froen",
         "showCategoryTags": "D’Kategorie bei all Fro weisen",
-        "showResultsLink": "E Link op d’Resultater beim Äntwerte weisen"
+        "showResultsLink": "E Link op d’Resultater beim Äntwerte weisen",
+        "autoAdvance": "No enger Äntwert op déi nächst Fro goen",
+        "showQuestionNumber": "D’Nummer vun all Fro a vun alle Froen weisen",
+        "showArgumentsInBasicInfo": "D’Argumenter dofir an dogéint och an de Basisinformatioune weisen",
+        "resultsPreview": {
+          "enabled": "Déi beschten Iwwerteneestëmmunge weisen, während de Wieler äntwert",
+          "enabledHint": "Iwwerteneestëmmungen, déi fréi gewise ginn, kënnen déi nächst Äntwerten beaflossen.",
+          "entityType": "Wiem seng Iwwerteneestëmmungen d’Virschau weist",
+          "numResults": "Wéi vill Iwwerteneestëmmungen d’Virschau weist",
+          "numResultsHint": "Héchstens 10 gi gewisen.",
+          "minimumAnswers": "Äntwerten, déi fir d’Virschau gebraucht ginn",
+          "minimumAnswersHint": "Ni manner wéi fir d’Resultater.",
+          "electionId": "Wal, déi d’Virschau weist",
+          "electionIdHint": "Ouni Auswiel déi Wal, déi grad gewise gëtt, oder déi éischt vum Wieler.",
+          "contents": "Wat d’Virschau nieft all Numm weist",
+          "initiallyOpen": "D’Virschau um Ufank opmaachen"
+        }
       },
       "matching": {
         "minimumAnswers": "Äntwerten, déi fir Resultater gebraucht ginn",
         "minimumAnswersHint": "Wéi vill Froen e Wieler beäntwere muss, ier d’Resultater gewise ginn.",
-        "organizationMatching": "Wéi d’Parteien an d’Allianze verglach ginn"
+        "organizationMatching": "Wéi d’Parteien an d’Allianze verglach ginn",
+        "questionWeights": "D’Wieler soe loossen, wéi wichteg eng Fro ass",
+        "distanceMetric": "Wéi d’Ënnerscheeder tëscht den Äntwerte gezielt ginn"
       },
       "entities": {
         "hideIfMissingAnswers": {
@@ -156,22 +184,9 @@
       },
       "header": {
         "showFeedback": "De Feedback-Knäppche weisen",
-        "showHelp": "Den Hëllef-Knäppche weisen"
-      },
-      "headerStyle": {
-        "light": {
-          "bgColor": "Hannergrond, helle Modus",
-          "overImgBgColor": "Hannergrond iwwer engem Bild, helle Modus"
-        },
-        "dark": {
-          "bgColor": "Hannergrond, donkele Modus",
-          "overImgBgColor": "Hannergrond iwwer engem Bild, donkele Modus"
-        },
-        "colorHint": "Eng CSS-Faarf, zum Beispill #f4f4f4 oder transparent.",
-        "imgSize": "Gréisst vum Bild am Kappberäich",
-        "imgSizeHint": "Zum Beispill cover, contain oder 100% 50%.",
-        "imgPosition": "Positioun vum Bild am Kappberäich",
-        "imgPositionHint": "Zum Beispill center, top oder 50% 25%."
+        "showHelp": "Den Hëllef-Knäppche weisen",
+        "showShare": "Den Deele-Knäppche weisen",
+        "background": "Hannergrond vun der Kappzeil"
       },
       "notifications": {
         "voterApp": {
@@ -200,6 +215,24 @@
         "trackEventsHint": "Ouni dëst ginn nëmmen d’Säitenopruff gezielt.",
         "consentMode": "Accord",
         "visitIdMode": "ID vun der Visitt"
+      },
+      "frontPage": {
+        "showSteps": "D’Schrëtt op der Startsäit weisen",
+        "skipIntro": "D’Aféierungssäit iwwersprangen"
+      },
+      "intro": {
+        "showSteps": "D’Schrëtt op der Aféierungssäit weisen"
+      },
+      "about": {
+        "showOrganizationMatching": "Op der Säit iwwer d’App erklären, wéi d’Parteie verglach ginn",
+        "showSource": "Op der Säit iwwer d’App e Link op de Quellcode weisen"
+      },
+      "info": {
+        "showElectionDate": "D’Datume vun de Walen weisen"
+      },
+      "video": {
+        "waitingLoop": "D’Waardeschläif vum Video spillen, bis de Wieler op Start dréckt",
+        "startMode": "Wéi e Video ouni Waardeschläif start"
       }
     },
     "options": {
@@ -249,7 +282,36 @@
         "warning": "Warndräieck",
         "election": "Walurn",
         "calendar": "Kalenner"
-      }
+      },
+      "background": {
+        "page": "Déi selwecht wéi d’Säit",
+        "stronger": "Eng Nuance méi staark wéi d’Säit",
+        "strongest": "Zwou Nuancen méi staark wéi d’Säit"
+      },
+      "startMode": {
+        "autoplay": "Vu selwer, ouni Toun",
+        "click": "Wann de Wieler op Start dréckt"
+      },
+      "weights": {
+        "none": "Nee, all Fro zielt gläich vill",
+        "halfNormalDouble": "Hallef, normal oder duebel",
+        "normalDouble": "Normal oder duebel"
+      },
+      "distance": {
+        "manhattan": "All Ënnerscheed sou wéi en ass",
+        "euclidean": "E groussen Ënnerscheed méi wéi e puer kleng"
+      },
+      "autoAdvance": {
+        "auto": "Jo, ausser d’Wieler gewiichten d’Froen",
+        "on": "Ëmmer",
+        "off": "Ni"
+      },
+      "score": "Prozentsaz vun der Iwwerteneestëmmung",
+      "fewPlacement": {
+        "results": "D’Resultater",
+        "picker": "Wou de Wieler eng Wal oder e Wahlbezierk wielt"
+      },
+      "own": "Eng Astellung, déi baussent der Admin-App gemaach gouf"
     },
     "card": {
       "questions": {
@@ -288,7 +350,9 @@
       "surveyNowhere": "D’Ëmfro huet e Link, mee gëtt néierens gewisen. Wielt, wou d’Wieler gefrot ginn.",
       "surveyPopupOff": "D’Fënster ass uewe gewielt, mee mat 0 Sekonne gëtt se ni gewisen.",
       "trackingOff": "Dat huet keen Effekt, soulaang d’Benotzung vun den Appen iwwerhaapt net gezielt gëtt.",
-      "unusable": "De gespäicherte Wäert kann d’App net benotzen, dofir gëllt de Standardwäert. Wielt e Wäert fir en z’ersetzen."
+      "unusable": "De gespäicherte Wäert kann d’App net benotzen, dofir gëllt de Standardwäert. Wielt e Wäert fir en z’ersetzen.",
+      "election": "D’Wal, déi hei gewielt ass, gëtt et net méi. Wielt eng aner oder keng.",
+      "fewNowhere": "Eng Limitt ass festgeluecht, mee d’Warnung gëtt néierens gewisen."
     },
     "effects": {
       "title": "Dës Ännerunge späicheren?",
@@ -306,7 +370,6 @@
     "errors": {
       "number": "Schreift eng ganz Zuel.",
       "tooSmall": "D’Zuel muss op d’mannst {min} sinn.",
-      "css": "Schreift ee CSS-Wäert, ouni Semikolon, Gänseféisscher oder aner wéi ronn Klameren.",
       "email": "Schreift eng E-Mail-Adress, zum Beispill name@example.org.",
       "url": "Schreift eng Adress, déi mat https:// ufänkt.",
       "senderName": "Den Numm kann op E-Mailen net benotzt ginn. Benotzt Buschtawen, Zuelen a Leerzeechen an haalt e kuerz.",

@@ -17,7 +17,11 @@
 --
 -- Invoker rights: row-level security gates the read and the write besides the explicit check.
 --------------------------------------------------------------------------------
-CREATE OR REPLACE FUNCTION public.admin_save_text_overrides (p_project_id uuid, p_expected jsonb, p_changes jsonb) RETURNS void LANGUAGE plpgsql VOLATILE SECURITY INVOKER
+CREATE OR REPLACE FUNCTION public.admin_save_text_overrides (
+  p_project_id uuid,
+  p_expected jsonb,
+  p_changes jsonb
+) RETURNS void LANGUAGE plpgsql VOLATILE SECURITY INVOKER
 SET
   search_path = '' AS $$
 DECLARE

@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { buildListRoute, narrowEntityPlural, pluralForEntityType } from './resultsRoutes';
+import { buildListRoute, entityTypeForPlural, narrowEntityPlural, pluralForEntityType } from './resultsRoutes';
 import type { BuildRouteCurrent } from './buildRoute';
 
 const locale = vi.hoisted(() => ({ current: 'en' }));
@@ -99,5 +99,15 @@ describe('pluralForEntityType', () => {
     expect(pluralForEntityType('alliance')).toBe('alliances');
     expect(pluralForEntityType('faction')).toBeUndefined();
     expect(pluralForEntityType(undefined)).toBeUndefined();
+  });
+});
+
+describe('entityTypeForPlural', () => {
+  it('maps each plural to its entity type and anything else to undefined', () => {
+    expect(entityTypeForPlural('candidates')).toBe('candidate');
+    expect(entityTypeForPlural('organizations')).toBe('organization');
+    expect(entityTypeForPlural('alliances')).toBe('alliance');
+    expect(entityTypeForPlural('parties')).toBeUndefined();
+    expect(entityTypeForPlural(undefined)).toBeUndefined();
   });
 });

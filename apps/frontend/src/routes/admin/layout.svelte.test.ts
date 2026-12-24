@@ -69,6 +69,7 @@ vi.mock('#layouts/main/index.ts', () => ({
   }
 }));
 vi.mock('#lib/dynamic-components/navigation/admin/index.ts', () => ({ AdminNav: () => undefined }));
+vi.mock('#lib/dynamic-components/topBarActions/index.ts', () => ({ AdminTopBarActions: () => undefined }));
 
 const AdminLayout = (await import('./+layout.svelte')).default;
 

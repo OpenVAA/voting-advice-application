@@ -1,3 +1,4 @@
+import { FEW_NOMINATIONS_ENTITY_TYPES } from '@openvaa/app-shared';
 import { keyOf } from './settingsFields';
 import { questionOf, servedTypesOf } from './settingsForm';
 import type { ResultsSection } from '@openvaa/app-shared';
@@ -15,8 +16,9 @@ export type SettingsFacts = {
   opinionQuestions: number;
   /** Whether the project has a confirmed nomination of each type. */
   nominated: Record<ResultsSection, boolean>;
-  /** The project's constituency groups and questions, by id. */
+  /** The project's constituency groups, elections and questions, by id. */
   constituencyGroups: Readonly<Record<string, unknown>>;
+  elections: Readonly<Record<string, unknown>>;
   questions: Readonly<Record<string, unknown>>;
 };
 
@@ -55,6 +57,15 @@ export function settingWarnings(values: SettingValues, facts: SettingsFacts): Ar
   const group = values['elections.startFromConstituencyGroup'];
   if (group && !Object.hasOwn(facts.constituencyGroups, String(group)))
     warn('elections.startFromConstituencyGroup', 'adminApp.settings.warnings.constituencyGroup');
+  const election = values['questions.resultsPreview.electionId'];
+  if (election && !Object.hasOwn(facts.elections, String(election)))
+    warn('questions.resultsPreview.electionId', 'adminApp.settings.warnings.election');
+
+  const fewLimits = FEW_NOMINATIONS_ENTITY_TYPES.map(
+    (type) => values[`elections.fewNominationsWarning.thresholds.${type}`]
+  );
+  if (fewLimits.some(Boolean) && !(values['elections.fewNominationsWarning.showIn'] as Array<string> | null)?.length)
+    warn('elections.fewNominationsWarning.showIn', 'adminApp.settings.warnings.fewNowhere');
 
   const registration = values['contestantApp.servedEntityTypes'] as RegistrationValue | null;
   const modes = servedTypesOf(registration).flatMap((type) => registration![type]!.registrationModes);

@@ -69,7 +69,6 @@ A value the admin hands on, such as a sign-in link or a registration code: a lab
     {value}
     readonly
     selectOnFocus
-    class="font-mono"
     aria-describedby={describedBy}
     data-testid={part('value')} />
   <StatusBanner

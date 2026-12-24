@@ -6,8 +6,9 @@
  * SHARED. `contestant-admin` previews and starts a mailing with it and `mass-mail` sends it, so what is previewed is what is sent.
  */
 
+import { escapeHtml } from './escapeHtml.ts';
 import { isPlainObject } from './guards.ts';
-import { DEFAULT_APP_NAMES, escapeHtml, isMailLocale } from './mailTemplates.ts';
+import { DEFAULT_APP_NAMES, isMailLocale } from './mailTemplates.ts';
 import { appPageUrl } from './signInLink.ts';
 import { PLACEHOLDER_PATTERN, renderTemplate, varsInLocale } from './templateVars.ts';
 import type { MailSettings, RenderedMail } from './mailTemplates.ts';

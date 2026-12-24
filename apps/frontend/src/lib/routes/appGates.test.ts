@@ -13,10 +13,8 @@ import type { AppGate } from './appGates';
  * 1. **The admin predicate matches by segment, not by substring.** A route id whose first segment merely BEGINS with the admin segment must not borrow the admin app's gate. This is the escalation shape, and it has an explicit case rather than being implied by the mechanism.
  * 2. **The table is ordered and the first match wins.** Asserted by fixing the order and comparing the RESOLVED ROW'S IDENTITY against the row at the expected index — not by asserting that only one row can ever match, which would be a weaker claim that happens to be true today.
  * 3. **The table is frozen.** A request handler that could rewrite its own gate mid-request is a worse shape than two conditionals. The freeze is asserted, including that a write throws, rather than assumed from the `Object.freeze` call being visible in the source.
- * 4. **The two rows' redirect descriptors differ, deliberately.** The candidate row bounces an unauthenticated caller with 303 and a redirect target; the admin row bounces with 307 and the error-message value its protected layout already uses. Those are the shapes each side uses, and the table carries the difference as data so the hook does not have to branch on it.
+ * 4. **The two rows' redirect descriptors differ, deliberately.** The candidate row bounces an unauthenticated caller with 303 and a redirect target; the admin row bounces with 307 and no parameter, as its protected layout does. Those are the shapes each side uses, and the table carries the difference as data so the hook does not have to branch on it.
  * 5. **A descriptor names a route KEY, never a path.** Route strings have one producer in this app; a descriptor holding a pre-built path would be a second one.
- *
- * The cross-file half of point 4 — that the admin row's error-message value is the SAME value the admin protected layout redirects with — is asserted in `routeConsistency.test.ts`, which is the file that already reads the tree from disk.
  */
 
 /** A route id shaped like an admin route's neighbour: its first segment begins with the admin segment but is not it. This is the substring-match escalation case, spelled out rather than generated. */
@@ -208,7 +206,7 @@ describe('the two rows carry their genuinely different redirect shapes as data (
     ).toEqual({ redirectTo: 'contestant/profile' });
   });
 
-  it('bounces an unauthenticated admin with 307 to the admin login page, carrying the error message and the requested path', () => {
+  it('bounces an unauthenticated admin with 307 to the admin login page, carrying the requested path and no error message', () => {
     const admin = APP_GATES[1];
     expect(
       admin.whenUnauthenticatedInProtectedGroup.status,
@@ -217,8 +215,8 @@ describe('the two rows carry their genuinely different redirect shapes as data (
     expect(admin.whenUnauthenticatedInProtectedGroup.route).toBe('AdminAppLogin');
     expect(
       protectedBounceParams(admin, 'admin/jobs'),
-      'The admin row must reproduce the error-message value the admin protected layout redirects with, and carry the path the visitor was trying to reach, so that a sign-in returns them to it.'
-    ).toEqual({ errorMessage: 'loginFailed', redirectTo: 'admin/jobs' });
+      'The admin row must carry the path the visitor was trying to reach, so that a sign-in returns them to it, and no error message, as the admin protected layout sends none: a visitor who has not tried to sign in is shown no error.'
+    ).toEqual({ redirectTo: 'admin/jobs' });
   });
 
   it('sends an authenticated caller away from each app login page to that app home', () => {

@@ -9,6 +9,7 @@ Use it wherever a section's save actions may be off-screen. Make it the last chi
 - The message area holds `messages` and then the status banner. Its height is capped and it scrolls inside, so the row never covers most of a phone screen.
 - The status banner is a live region by default, mounted before the first status. A caller that remounts the form, for example with `{#key}`, passes `statusLive={false}` and announces the status from an always-mounted live region outside the key; the banner is then a visible, dismissible copy.
 - Dismissing the status returns focus to Save.
+- A label wider than the row wraps inside its button, so a long one does not widen the page on a narrow phone.
 - A disabled Save with a reason stays focusable, is described by the reason and a press neither submits nor calls `onSubmit`.
 
 ### Properties
@@ -17,6 +18,7 @@ Use it wherever a section's save actions may be off-screen. Make it the last chi
 - `submitType`: `'submit'` or `'button'`. Default: `'submit'`
 - `form`: the id of the form Save submits.
 - `submitId`: the id of Save.
+- `submitDescribedBy`: the id of an element describing Save in every state; the reason Save is disabled is named before it.
 - `pending`: whether the save is running. Default: `false`
 - `submitDisabled`: whether Save is disabled. Default: `false`
 - `submitDisabledReason`: the sentence saying why Save is disabled, its tooltip while it is.
@@ -68,6 +70,7 @@ Use it wherever a section's save actions may be off-screen. Make it the last chi
     form,
     onSubmit,
     submitId,
+    submitDescribedBy,
     pending = false,
     submitDisabled = false,
     submitDisabledReason,
@@ -117,7 +120,7 @@ Use it wherever a section's save actions may be off-screen. Make it the last chi
         href={cancelHref}
         type={cancelHref ? undefined : 'button'}
         text={cancelLabel ?? t('common.cancel')}
-        class="w-auto"
+        class="py-xs w-auto max-w-full"
         disabled={pending}
         onclick={cancelHref ? undefined : onCancel}
         data-testid={cancelTestId} />
@@ -125,10 +128,11 @@ Use it wherever a section's save actions may be off-screen. Make it the last chi
     <Button
       variant="main"
       text={submitLabel}
-      class="w-auto"
+      class="py-xs w-auto max-w-full"
       type={submitType}
       {form}
       id={saveId}
+      aria-describedby={submitDescribedBy}
       loading={pending}
       disabled={submitDisabled}
       {...submitDisabledReasonId

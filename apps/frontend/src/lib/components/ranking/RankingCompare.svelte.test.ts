@@ -1,5 +1,5 @@
 /**
- * `RankingCompare` showing an entity's ranking beside the voter's as a captioned table: a row per rank, the other side's choice left and the voter's right, a rank both sides gave the same choice as one cell spanning both sides, and a last row with each side's unranked choices. A message is its key followed by its parameters as JSON.
+ * `RankingCompare` showing an entity's ranking beside the voter's as a captioned table: a row per rank, the other side's choice left and the voter's right, a rank both sides gave the same choice as one cell spanning both sides, and a last row with each side's unranked choices; the range labels given are one-cell rows first and before the unranked row. A message is its key followed by its parameters as JSON.
  */
 
 import { flushSync, mount, unmount } from 'svelte';
@@ -181,5 +181,68 @@ describe('RankingCompare', () => {
     await expectNoAxeViolations(render(['a', 'c'], ['a', 'b', 'd']));
     await expectNoAxeViolations(render([], ['a', 'b']));
     await expectNoAxeViolations(render(['a', 'b', 'c', 'd'], ['a', 'b', 'c', 'd']));
+  });
+  describe('range labels', () => {
+    const RANGE = { top: 'Most important', bottom: 'Least important' };
+
+    function rangeRow(target: HTMLElement, end: 'top' | 'bottom'): HTMLTableRowElement | null {
+      return target.querySelector<HTMLTableRowElement>(`[data-testid="ranking-compare-range-${end}"]`);
+    }
+
+    it('makes the top label the first body row and the bottom one the row before the unranked row, each one cell over all columns', () => {
+      const target = render(['a', 'c'], ['a', 'b'], { rangeLabels: RANGE });
+      const body = [...table(target).tBodies[0].rows];
+      const top = rangeRow(target, 'top')!;
+      const bottom = rangeRow(target, 'bottom')!;
+      expect(body[0]).toBe(top);
+      expect(body[body.length - 1]).toBe(unrankedRow(target));
+      expect(body[body.length - 2]).toBe(bottom);
+      for (const [row, text] of [
+        [top, RANGE.top],
+        [bottom, RANGE.bottom]
+      ] as const) {
+        expect(row.cells).toHaveLength(1);
+        expect(row.cells[0].tagName).toBe('TD');
+        expect(row.cells[0].colSpan).toBe(3);
+        expect(row.cells[0].classList.contains('small-label')).toBe(true);
+        expect(row.textContent?.trim()).toBe(text);
+      }
+    });
+
+    it('puts the bottom label last when there is no unranked row', () => {
+      const target = render(['a', 'b', 'c', 'd'], ['a', 'b', 'c', 'd'], { rangeLabels: RANGE });
+      const body = [...table(target).tBodies[0].rows];
+      expect(body[body.length - 1]).toBe(rangeRow(target, 'bottom'));
+    });
+
+    it('shows only the labels given and non-blank', () => {
+      const onlyTop = render(['a'], ['a'], { rangeLabels: { top: RANGE.top } });
+      expect(rangeRow(onlyTop, 'top')).not.toBeNull();
+      expect(rangeRow(onlyTop, 'bottom')).toBeNull();
+      const blankTop = render(['a'], ['a'], { rangeLabels: { top: '  ', bottom: RANGE.bottom } });
+      expect(rangeRow(blankTop, 'top')).toBeNull();
+      expect(rangeRow(blankTop, 'bottom')).not.toBeNull();
+    });
+
+    it('renders the same markup with no label as with none given', () => {
+      /** The markup without the per-table ids, which differ between two mounted tables. */
+      function withoutIds(html: string): string {
+        return html.replace(/\b(id|headers)="[^"]*"/g, '');
+      }
+      const without = render(['a', 'c'], ['a', 'b']).innerHTML;
+      const blank = render(['a', 'c'], ['a', 'b'], { rangeLabels: { top: '', bottom: ' ' } }).innerHTML;
+      expect(withoutIds(blank)).toBe(withoutIds(without));
+    });
+
+    it('renders a label as text, never as markup', () => {
+      const target = render(['a'], ['a'], { rangeLabels: { top: '<b>x</b>' } });
+      expect(rangeRow(target, 'top')?.textContent?.trim()).toBe('<b>x</b>');
+      expect(rangeRow(target, 'top')?.querySelector('b')).toBeNull();
+    });
+
+    it('has no WCAG 2.1 A or AA violation with labels', async () => {
+      await expectNoAxeViolations(render(['a', 'c'], ['a', 'b', 'd'], { rangeLabels: RANGE }));
+      await expectNoAxeViolations(render(['a', 'b', 'c', 'd'], ['a', 'b', 'c', 'd'], { rangeLabels: RANGE }));
+    });
   });
 });

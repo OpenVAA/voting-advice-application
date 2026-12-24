@@ -154,6 +154,34 @@ type SameAsBaseLocale = {
  * The strings of the locales other than the base locale allowed to equal the base locale's, each pinned to its value. An entry is a string that is the same word in that language, a proper name or an abbreviation written alike; never an untranslated string, which is translated instead. An entry whose key is gone or whose value has changed in either locale fails, so no exemption outlives its reason.
  */
 const SAME_AS_BASE_LOCALE: ReadonlyArray<SameAsBaseLocale> = [
+  {
+    locale: 'sv',
+    file: 'dynamic.json',
+    key: 'dynamic.frontPage.partnerLink',
+    value: 'Partner: {host}',
+    reason: 'the same word in Swedish'
+  },
+  {
+    locale: 'da',
+    file: 'dynamic.json',
+    key: 'dynamic.frontPage.partnerLink',
+    value: 'Partner: {host}',
+    reason: 'the same word in Danish'
+  },
+  {
+    locale: 'et',
+    file: 'dynamic.json',
+    key: 'dynamic.frontPage.partnerLink',
+    value: 'Partner: {host}',
+    reason: 'the same word in Estonian'
+  },
+  {
+    locale: 'lb',
+    file: 'dynamic.json',
+    key: 'dynamic.frontPage.partnerLink',
+    value: 'Partner: {host}',
+    reason: 'the same word in Luxembourgish'
+  },
   { locale: 'fr', file: 'about.json', key: 'about.source.sitename', value: 'GitHub', reason: 'a proper name' },
   { locale: 'fr', file: 'common.json', key: 'common.openVAA', value: 'OpenVAA', reason: 'a proper name' },
   {
@@ -322,6 +350,13 @@ const SAME_AS_BASE_LOCALE: ReadonlyArray<SameAsBaseLocale> = [
   },
   {
     locale: 'fr',
+    file: 'questions.json',
+    key: 'questions.weights.legend',
+    value: 'Importance',
+    reason: 'the same word in French'
+  },
+  {
+    locale: 'fr',
     file: 'entityFilters.json',
     key: 'entityFilters.numeric.maxLabel',
     value: 'Maximum',
@@ -465,6 +500,13 @@ const SAME_AS_BASE_LOCALE: ReadonlyArray<SameAsBaseLocale> = [
   },
   {
     locale: 'lb',
+    file: 'components.json',
+    key: 'components.video.normalSpeed',
+    value: 'Normal',
+    reason: 'the same word in Luxembourgish'
+  },
+  {
+    locale: 'lb',
     file: 'contestantApp.common.json',
     key: 'contestantApp.common.home',
     value: 'Start',
@@ -566,6 +608,13 @@ const SAME_AS_BASE_LOCALE: ReadonlyArray<SameAsBaseLocale> = [
   },
   {
     locale: 'da',
+    file: 'components.json',
+    key: 'components.video.normalSpeed',
+    value: 'Normal',
+    reason: 'the same word in Danish'
+  },
+  {
+    locale: 'da',
     file: 'contestantApp.common.json',
     key: 'contestantApp.common.home',
     value: 'Start',
@@ -633,6 +682,13 @@ const SAME_AS_BASE_LOCALE: ReadonlyArray<SameAsBaseLocale> = [
     file: 'questions.json',
     key: 'questions.arguments.proCategory',
     value: 'For {option}',
+    reason: 'the same words in Danish'
+  },
+  {
+    locale: 'da',
+    file: 'questions.json',
+    key: 'questions.resultsPreview.chipLabelWithScore',
+    value: '{rank}. {name}, {score} match',
     reason: 'the same words in Danish'
   },
   {
@@ -746,6 +802,13 @@ const SAME_AS_BASE_LOCALE: ReadonlyArray<SameAsBaseLocale> = [
   },
   {
     locale: 'sv',
+    file: 'components.json',
+    key: 'components.video.normalSpeed',
+    value: 'Normal',
+    reason: 'the same word in Swedish'
+  },
+  {
+    locale: 'sv',
     file: 'contestantApp.help.json',
     key: 'contestantApp.help.title',
     value: 'Support',
@@ -765,7 +828,147 @@ const SAME_AS_BASE_LOCALE: ReadonlyArray<SameAsBaseLocale> = [
     value: 'Filter',
     reason: 'the same word in Swedish'
   },
-  { locale: 'sv', file: 'feedback.json', key: 'feedback.title', value: 'Feedback', reason: 'the same word in Swedish' }
+  { locale: 'sv', file: 'feedback.json', key: 'feedback.title', value: 'Feedback', reason: 'the same word in Swedish' },
+  {
+    locale: 'da',
+    file: 'adminApp.branding.json',
+    key: 'adminApp.branding.font.style.serif',
+    value: 'Serif',
+    reason: 'the same word in Danish'
+  },
+  {
+    locale: 'da',
+    file: 'adminApp.branding.json',
+    key: 'adminApp.branding.images.slots.favicon',
+    value: 'Favicon',
+    reason: 'the same word in Danish'
+  },
+  {
+    locale: 'da',
+    file: 'adminApp.branding.json',
+    key: 'adminApp.branding.images.slots.logo',
+    value: 'Logo',
+    reason: 'the same word in Danish'
+  },
+  {
+    locale: 'et',
+    file: 'adminApp.branding.json',
+    key: 'adminApp.branding.font.title',
+    value: 'Font',
+    reason: 'the same word in Estonian'
+  },
+  {
+    locale: 'et',
+    file: 'adminApp.branding.json',
+    key: 'adminApp.branding.images.slots.logo',
+    value: 'Logo',
+    reason: 'the same word in Estonian'
+  },
+  {
+    locale: 'fi',
+    file: 'adminApp.branding.json',
+    key: 'adminApp.branding.images.slots.logo',
+    value: 'Logo',
+    reason: 'the same word in Finnish'
+  },
+  {
+    locale: 'fr',
+    file: 'adminApp.branding.json',
+    key: 'adminApp.branding.font.source.legend',
+    value: 'Source',
+    reason: 'the same word in French'
+  },
+  {
+    locale: 'fr',
+    file: 'adminApp.branding.json',
+    key: 'adminApp.branding.font.style.legend',
+    value: 'Style',
+    reason: 'the same word in French'
+  },
+  {
+    locale: 'fr',
+    file: 'adminApp.branding.json',
+    key: 'adminApp.branding.images.slots.favicon',
+    value: 'Favicon',
+    reason: 'the same word in French'
+  },
+  {
+    locale: 'fr',
+    file: 'adminApp.branding.json',
+    key: 'adminApp.branding.images.slots.logo',
+    value: 'Logo',
+    reason: 'the same word in French'
+  },
+  {
+    locale: 'fr',
+    file: 'adminApp.branding.json',
+    key: 'adminApp.branding.images.title',
+    value: 'Images',
+    reason: 'the same word in French'
+  },
+  {
+    locale: 'lb',
+    file: 'adminApp.branding.json',
+    key: 'adminApp.branding.images.slots.favicon',
+    value: 'Favicon',
+    reason: 'the same word in Luxembourgish'
+  },
+  {
+    locale: 'lb',
+    file: 'adminApp.branding.json',
+    key: 'adminApp.branding.images.slots.logo',
+    value: 'Logo',
+    reason: 'the same word in Luxembourgish'
+  },
+  {
+    locale: 'sv',
+    file: 'adminApp.branding.json',
+    key: 'adminApp.branding.font.style.serif',
+    value: 'Serif',
+    reason: 'the same word in Swedish'
+  },
+  {
+    locale: 'da',
+    file: 'adminApp.branding.json',
+    key: 'adminApp.branding.contrast.sample',
+    value: 'Aa',
+    reason: 'sample letters, not a word'
+  },
+  {
+    locale: 'et',
+    file: 'adminApp.branding.json',
+    key: 'adminApp.branding.contrast.sample',
+    value: 'Aa',
+    reason: 'sample letters, not a word'
+  },
+  {
+    locale: 'fi',
+    file: 'adminApp.branding.json',
+    key: 'adminApp.branding.contrast.sample',
+    value: 'Aa',
+    reason: 'sample letters, not a word'
+  },
+  {
+    locale: 'fr',
+    file: 'adminApp.branding.json',
+    key: 'adminApp.branding.contrast.sample',
+    value: 'Aa',
+    reason: 'sample letters, not a word'
+  },
+  {
+    locale: 'lb',
+    file: 'adminApp.branding.json',
+    key: 'adminApp.branding.contrast.sample',
+    value: 'Aa',
+    reason: 'sample letters, not a word'
+  },
+  {
+    locale: 'sv',
+    file: 'adminApp.branding.json',
+    key: 'adminApp.branding.contrast.sample',
+    value: 'Aa',
+    reason: 'sample letters, not a word'
+  }
 ];
 
 const comparedStringsCache = new Map<string, Map<string, string>>();

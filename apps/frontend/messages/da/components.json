@@ -76,31 +76,11 @@
     "preventNavigation": {
       "unsavedChanges": "Du har ændringer, der ikke er gemt. Er du sikker på, at du vil forlade siden?"
     },
+    "questionExtendedInfo": {
+      "title": "Læs mere"
+    },
     "ranking": {
-      "poolLabel": "Endnu ikke rangeret",
-      "emptyHint": "Vælg mulighederne nedenfor i den rækkefølge, du foretrækker dem.",
-      "rankOption": "Placér {option} som nummer {rank}, {question}",
-      "rowControl": "{action}, plads {position} af {count}, {question}",
-      "moveOptionUp": "Flyt {option} op",
-      "moveOptionDown": "Flyt {option} ned",
-      "sharedCell": "{both}:",
-      "removeOption": "Fjern {option} fra rangordenen",
-      "startOver": "Start forfra",
       "added": "{option} placeret på plads {rank} af {count}.",
-      "moved": "{option} flyttet til plads {rank} af {count}.",
-      "removed": "{option} fjernet fra rangordenen.",
-      "cleared": "Rangordenen er ryddet.",
-      "left": [
-        {
-          "declarations": ["input count"],
-          "selectors": ["count"],
-          "match": {
-            "count=1": "1 plads tilbage.",
-            "count=*": "{count} pladser tilbage."
-          }
-        }
-      ],
-      "complete": "Rangordenen er færdig.",
       "capReached": [
         {
           "declarations": ["input count"],
@@ -111,6 +91,25 @@
           }
         }
       ],
+      "cleared": "Rangordenen er ryddet.",
+      "complete": "Rangordenen er færdig.",
+      "emptyHint": "Vælg mulighederne nedenfor i den rækkefølge, du foretrækker dem.",
+      "left": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "1 plads tilbage.",
+            "count=*": "{count} pladser tilbage."
+          }
+        }
+      ],
+      "moveOptionDown": "Flyt {option} ned",
+      "moveOptionUp": "Flyt {option} op",
+      "moved": "{option} flyttet til plads {rank} af {count}.",
+      "notRanked": "Ikke rangeret",
+      "notRankedList": "Ikke rangeret: {options}",
+      "poolLabel": "Endnu ikke rangeret",
       "rankAll": [
         {
           "declarations": ["input count"],
@@ -118,16 +117,6 @@
           "match": {
             "count=1": "Rangér 1 mulighed.",
             "count=*": "Rangér alle {count} muligheder."
-          }
-        }
-      ],
-      "rankTop": [
-        {
-          "declarations": ["input count"],
-          "selectors": ["count"],
-          "match": {
-            "count=1": "Vælg din vigtigste mulighed.",
-            "count=*": "Rangér dine {count} vigtigste muligheder."
           }
         }
       ],
@@ -141,10 +130,24 @@
           }
         }
       ],
+      "rankHeader": "Plads",
+      "rankOption": "Placér {option} som nummer {rank}, {question}",
       "rankRange": "Rangér {min}–{max} muligheder.",
-      "notRanked": "Ikke rangeret",
-      "notRankedList": "Ikke rangeret: {options}",
-      "rankHeader": "Plads"
+      "rankTop": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "Vælg din vigtigste mulighed.",
+            "count=*": "Rangér dine {count} vigtigste muligheder."
+          }
+        }
+      ],
+      "removeOption": "Fjern {option} fra rangordenen",
+      "removed": "{option} fjernet fra rangordenen.",
+      "rowControl": "{action}, plads {position} af {count}, {question}",
+      "sharedCell": "{both}:",
+      "startOver": "Start forfra"
     },
     "select": {
       "noMatchingOptions": "Ingen matchende muligheder fundet",
@@ -156,6 +159,11 @@
       "copyFailed": "Teksten kunne ikke kopieres. Den er nu markeret, så du selv kan kopiere den.",
       "messageLabel": "Din besked",
       "truncated": "Din besked var for lang til et e-mail-link, så e-mailen indeholder kun begyndelsen. Kopiér teksten ovenfor, og indsæt den i e-mailen."
+    },
+    "share": {
+      "button": "Del",
+      "copyFailed": "Linket kunne ikke kopieres",
+      "linkCopied": "Linket er kopieret"
     },
     "timedModal": {
       "timeLeft": [
@@ -170,29 +178,47 @@
       ]
     },
     "video": {
+      "captionBackground": "Baggrund for undertekster",
+      "captionBackgrounds": {
+        "none": "Ingen, tekst med kontur",
+        "solid": "Dækkende",
+        "translucent": "Halvgennemsigtig"
+      },
+      "captionColor": "Farve på undertekster",
+      "captionColors": {
+        "black": "Sort på hvid",
+        "white": "Hvid på sort",
+        "yellow": "Gul på sort"
+      },
+      "captionSample": "Sådan ser underteksterne ud.",
+      "captionSize": "Størrelse på undertekster",
       "captions": "Undertekster",
       "error": "Beklager, der opstod et problem med videoen. Prøv at genindlæse siden eller brug knappen nedenfor for at skifte til tekstvisning.",
+      "exitFullscreen": "Afslut fuld skærm",
+      "fullscreen": "Fuld skærm",
       "hideCaptions": "Skjul undertekster",
       "jumpBack": "Hop tilbage",
       "jumpForward": "Hop frem",
       "mute": "Slå lyd fra",
+      "normalSpeed": "Normal",
       "pause": "Pause",
+      "pauseLoop": "Sæt baggrundsvideoen på pause",
       "play": "Afspil",
+      "playVideo": "Afspil video",
+      "playbackSpeed": "Afspilningshastighed",
       "progressLabel": "Videoens forløb",
-      "progressValue": "{elapsed} af {total}",
+      "progressValue": "{current} af {total}",
       "replay": "Afspil igen",
+      "resumeLoop": "Afspil baggrundsvideoen",
+      "settings": "Videoindstillinger",
       "showCaptions": "Vis undertekster",
       "showTranscript": "Vis video som tekst",
       "showVideo": "Vis video",
-      "subtitles": "Undertekster",
       "transcript": "Tekst",
       "transcriptToggleLabel": "Skift mellem video og tekst",
       "unmute": "Slå lyd til",
       "unsupportedWarning": "Din browser understøtter desværre ikke denne type video.",
       "video": "Video"
-    },
-    "questionExtendedInfo": {
-      "title": "Læs mere"
     }
   }
 }

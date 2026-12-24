@@ -80,8 +80,8 @@ export interface ContestantAdminDeps extends LinkMinter {
   sendMail(mail: OutgoingMail, sender: MailSender): Promise<void>;
   /** Give back the link slots a link request took for the address. */
   release(slot: { projectId: string; address: string }): Promise<void>;
-  /** The project's mail settings. Rejects when they cannot be read. */
-  mailSettings(projectId: string): Promise<MailSettings>;
+  /** The project's mail settings, with its branding only when `branded`, for a sign-in or recovery mail. Rejects when they cannot be read. */
+  mailSettings(projectId: string, options: { branded: boolean }): Promise<MailSettings>;
   /** Write one log line. It never receives an address, a link, a token hash, an identifier or a request; only a `mail` line names the mail's locale. */
   log: Log;
 }
@@ -219,7 +219,7 @@ async function changeAddress(
     p_fields: ['email']
   }));
 
-  const settings = await mailSettingsOrEmpty(deps, () => deps.mailSettings(request.projectId));
+  const settings = await mailSettingsOrEmpty(deps, () => deps.mailSettings(request.projectId, { branded: false }));
   const noticeLocale = resolveMailLocale(check.preferred_locale, settings);
   const notice = renderAddressChangeNotice({ locale: noticeLocale, settings });
   const recipients =
@@ -249,7 +249,9 @@ async function link(request: LinkRequest, actorId: string, deps: ContestantAdmin
     say(deps, 'public sign-up is not disabled on this deployment; no link issued');
     return { ...INTERNAL };
   }
-  const settings = await mailSettingsOrEmpty(deps, () => deps.mailSettings(request.projectId));
+  const settings = await mailSettingsOrEmpty(deps, () =>
+    deps.mailSettings(request.projectId, { branded: request.operation === 'send-link' })
+  );
   const preferred =
     request.target.kind === 'account' ? await deps.accountLocale(request.target.userId).catch(() => null) : null;
   const locale = resolveMailLocale(preferred, settings);
@@ -340,7 +342,7 @@ async function notify(
   if (contestants.every(({ recipients }) => recipients.length === 0))
     return { ok: true, result: { mailed: 0, failed: 0, more } };
 
-  const settings = await mailSettingsOrEmpty(deps, () => deps.mailSettings(request.projectId));
+  const settings = await mailSettingsOrEmpty(deps, () => deps.mailSettings(request.projectId, { branded: false }));
   let mailed = 0;
   let failed = 0;
   for (const { recipients, notices } of contestants) {
@@ -393,7 +395,7 @@ async function announce(
   const more = (claim as { remaining: number }).remaining > 0;
   if (page.length === 0) return { ok: true, result: { mailed: 0, failed: 0, more } };
 
-  const settings = await mailSettingsOrEmpty(deps, () => deps.mailSettings(request.projectId));
+  const settings = await mailSettingsOrEmpty(deps, () => deps.mailSettings(request.projectId, { branded: false }));
   let mailed = 0;
   let failed = 0;
   for (const { email, preferredLocale } of page) {

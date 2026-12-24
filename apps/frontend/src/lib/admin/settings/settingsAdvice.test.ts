@@ -13,6 +13,7 @@ const FACTS: SettingsFacts = {
   opinionQuestions: 10,
   nominated: { candidate: true, organization: true, alliance: false },
   constituencyGroups: { 'group-1': null },
+  elections: { 'election-1': null },
   questions: { 'question-1': null }
 };
 
@@ -28,6 +29,15 @@ describe('settingWarnings', () => {
   });
 
   it.each<[SettingValues, Partial<SettingsFacts>, string]>([
+    [{ 'questions.resultsPreview.electionId': 'election-9' }, {}, 'questions.resultsPreview.electionId: election'],
+    [
+      {
+        'elections.fewNominationsWarning.thresholds.candidate': 6,
+        'elections.fewNominationsWarning.showIn': []
+      },
+      {},
+      'elections.fewNominationsWarning.showIn: fewNowhere'
+    ],
     [{}, { opinionQuestions: 4 }, 'matching.minimumAnswers: minimumAnswers'],
     [{ 'results.sections': ['alliance'] }, {}, 'results.sections: noAlliances'],
     [{ 'results.cardContents.candidate': [{ question: 'gone' }] }, {}, 'results.cardContents.candidate: cardQuestion'],

@@ -23,6 +23,8 @@ One row per affordance from the Behaviour lens: _affordance_ → _event it emits
 
 An affordance with no analytic value (a purely decorative animation, a focus ring). An event deliberately left non-sensitive whose attributes carry no answer, match or filter information.
 
+The research `trackingId` batch field (see phase 228) goes on sensitive events in consent-free mode and is sent in visit-id mode `none`, by an approved privacy decision recorded in the phase's privacy review; it is gated by `maySendEvents` like every event and is never the PostHog `distinct_id`, so its presence on a sensitive event is not an `anl-gates` or `anl-sensitivity` finding — a trackingId sent outside `maySendEvents`, used as a person id, or copied into an event's `attributes` still is.
+
 ## Promote to
 
 `.agents/code-review-checklist.md` (sharpen the tracking-events item with the sensitivity rule); `.claude/skills/components/SKILL.md`.

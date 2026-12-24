@@ -10,6 +10,7 @@
 - Settles the logout modal's count when a document loads or comes back from the back-forward cache, and after every navigation: on the value the server writes once it has signed the browser out, the Contestant App's drafts and both cookies of the count are removed; a fresh document of the tab that held the modal also removes a count still running, which a page of another tab and a restored page still counting leave.
 - Turns a client-side navigation from a page with no project into a project into a full load, in the language of the page, so that the contexts start with that project's locales.
 - Sends analytics only to the application's own relay; it mounts no third-party script.
+- Puts the project's branding into the page head: its theme and font through `ProjectTheme`, the `theme-color` of the header bar in each scheme, and its favicon, each falling back to the static one.
 
 ### Settings
 
@@ -35,12 +36,15 @@
   import { initLayoutContext } from '#lib/contexts/layout/index.ts';
   import { ContactSupport } from '#lib/dynamic-components/contactSupport/index.ts';
   import { FeedbackModal } from '#lib/dynamic-components/feedback/modal/index.ts';
+  import { ProjectTheme } from '#lib/dynamic-components/projectTheme/index.ts';
   import { SupportModal } from '#lib/dynamic-components/support/index.ts';
   import { prefixedHref } from '#lib/i18n/routing.ts';
   import { isAdminRoute } from '#lib/routes/index.ts';
+  import { STATIC_THEME } from '#lib/utils/color/staticTheme.ts';
   import { focusNavigationTarget } from '#lib/utils/focusNavigationTarget.ts';
   import { isOverlayNavigation, shouldAnimate, startViewTransition } from '#lib/utils/viewTransition.ts';
   import { afterNavigate, beforeNavigate, onNavigate } from '$app/navigation';
+  import { asset } from '$app/paths';
   import { page, updated } from '$app/state';
   import type { Snippet } from 'svelte';
   import type { DPDataType } from '#lib/api/base/dataTypes.ts';
@@ -56,7 +60,16 @@
   initComponentContext();
   initDataContext();
   const appCtx = initAppContext();
-  const { setDataRoot, openFeedbackModal, popupQueue, setPageVisible, startPageview, submitAllEvents, t } = appCtx;
+  const {
+    applyResearchParams,
+    setDataRoot,
+    openFeedbackModal,
+    popupQueue,
+    setPageVisible,
+    startPageview,
+    submitAllEvents,
+    t
+  } = appCtx;
   // appSettings is a bare reactive accessor whose own declaration in `appContext.type.ts` states it MUST be read off the context. Destructuring it would bind the value once at init, so the maintenance and validity reads below would never see a settings re-merge.
   const appSettings = $derived(appCtx.appSettings);
   const layoutCtx = initLayoutContext();
@@ -185,12 +198,14 @@
     });
   });
   onDestroy(() => submitAllEvents());
-  // One hook starts the analytics view and then resets focus.
+  // One hook applies the research parameters, starts the analytics view and then resets focus.
   // The view's route id and parameters are read from `page`, which SvelteKit has already set to the new page when it calls this hook, and not from the navigation's `to`, so the first page of a document is counted whatever the enter navigation's `to` carries. A view started from a `to` with no route id would leave that page uncounted, and the events buffered on it would be dropped at its first flush.
   // The focus reset waits for a target that renders after the first frame (the voter question heading does, on a slow host) and is cancelled by the next navigation, so a stale wait never moves focus on a newer page. See `focusNavigationTarget`.
   let cancelPendingFocus: (() => void) | undefined;
 
   afterNavigate(() => {
+    // The research parameters are applied after hydration, so the server render and the first client render agree; the `onNavigate` flush has already sent the previous page's events under the previous values.
+    applyResearchParams(page.url);
     startPageview(page.route.id, page.params); // start the analytics view
     settleLogoutDeadline(discardContestantDrafts, 'navigation');
     if (typeof document === 'undefined') return;
@@ -252,20 +267,35 @@
 
   // popupItem reactivity is handled inline at the template tail via popupQueue.current + {@const Component = item.component}
 
-  const fontUrl =
-    staticSettings.font?.url ?? 'https://fonts.googleapis.com/css2?family=Inter:wght@400;700&display=swap';
+  ////////////////////////////////////////////////////////////////////
+  // Branding in the page head
+  ////////////////////////////////////////////////////////////////////
+
+  // The browser chrome takes the colour of the header bar in each scheme, from the project theme when there is one. Read off the context in place, never destructured (CLAUDE.md's Context Destructuring Rule).
+  const chromeTheme = $derived(appCtx.appCustomization.current.theme ?? STATIC_THEME);
+  const favicon = $derived(appCtx.appCustomization.current.favicon);
 </script>
 
 <svelte:head>
   <title>{documentTitle}</title>
-  <meta name="theme-color" content={staticSettings.colors.light['base-300']} media="(prefers-color-scheme: light)" />
-  <meta name="theme-color" content={staticSettings.colors.dark['base-300']} media="(prefers-color-scheme: dark)" />
-  {#if fontUrl.indexOf('fonts.googleapis') !== -1}
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="" />
+  <meta
+    name="theme-color"
+    content={chromeTheme.light[appCtx.appSettings.header.background]}
+    media="(prefers-color-scheme: light)" />
+  <meta
+    name="theme-color"
+    content={chromeTheme.dark[appCtx.appSettings.header.background]}
+    media="(prefers-color-scheme: dark)" />
+  {#if !appCtx.appCustomization.current.font}
+    <link href={staticSettings.font.url} rel="stylesheet" />
   {/if}
-  <link href={fontUrl} rel="stylesheet" />
+  <link rel="icon" href={favicon?.url ?? asset('favicon.png')} />
+  {#if favicon?.urlDark}
+    <link rel="icon" media="(prefers-color-scheme: dark)" href={favicon.urlDark} />
+  {/if}
 </svelte:head>
+
+<ProjectTheme theme={appCtx.appCustomization.current.theme} font={appCtx.appCustomization.current.font} />
 
 <!-- Route announcer: an always-present aria-live region outside the error, loading and maintenance branches, so screen readers announce every route change. Its text is the active route's localized page title (the document `<title>` without the app-name and maintenance suffix), which MainContent and SingleCardContent register through the layout context's `routeTitle`. -->
 <div aria-live="polite" aria-atomic="true" class="sr-only" id="route-announcer">

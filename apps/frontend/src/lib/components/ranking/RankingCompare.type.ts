@@ -1,3 +1,4 @@
+import type { RankingRangeLabels } from '@openvaa/app-shared';
 import type { AnyChoice } from '@openvaa/data';
 import type { SvelteHTMLElements } from 'svelte/elements';
 
@@ -22,4 +23,8 @@ export type RankingCompareProps = SvelteHTMLElements['table'] & {
    * The table's name, e.g. the question text. It is read by screen readers only.
    */
   caption: string;
+  /**
+   * The labels of the two ends of the ranking, e.g. `{ top: 'Most important', bottom: 'Least important' }`, already localized. Each is shown as plain text, only when given and not blank. @default undefined
+   */
+  rangeLabels?: RankingRangeLabels;
 };

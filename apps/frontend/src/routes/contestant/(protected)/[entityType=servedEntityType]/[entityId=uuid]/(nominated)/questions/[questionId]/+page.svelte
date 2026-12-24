@@ -107,7 +107,6 @@ A write refused because the entity was changed elsewhere since it was read says 
   async function handleFailedWrite(questionId: Id, details: { refusedByLock: boolean }): Promise<void> {
     const locked = await lockedAfterRefusedSave({
       refusedByLock: details.refusedByLock,
-      locale: contestantCtx.locale,
       logLabel: '[Contestant app question page]'
     });
     if (locked) saveRefusedByLockFor = questionId;
@@ -376,13 +375,7 @@ A write refused because the entity was changed elsewhere since it was read says 
       {/snippet}
 
       {#snippet heading()}
-        <QuestionHeading
-          {question}
-          {questionBlocks}
-          onShadedBg
-          data-focus-on-nav
-          tabindex={-1}
-          style="view-transition-name: question-heading" />
+        <QuestionHeading {question} {questionBlocks} onShadedBg style="view-transition-name: question-heading" />
       {/snippet}
 
       {#if !(appSettings.contestantApp.questions.hideVideo && customData.video) && info && info !== ''}

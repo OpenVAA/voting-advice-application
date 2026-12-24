@@ -9,21 +9,29 @@ See `+page.ts` for possible redirects.
 ### Settings
 
 - `elections.startFromConstituencyGroup`: If set, only this `ConstituencyGroup` will be displayed for selection. Also affects the route onto which the Continue button directs to. With several elections, Continue is disabled for a selected `Constituency` that implies none for any of them: one in which none of them is held, nor in a `Constituency` it lies in.
+- `elections.fewNominationsWarning`: When it is shown on the picker, a status region below the selector, rendered before any choice, holds one warning per election and entity type with few confirmed nominations in the `Constituency` chosen for that election.
 -->
 
 <script lang="ts">
+  import { fewNominationsWarningOn } from '@openvaa/app-shared';
   import qs from 'qs';
   import { MainContent } from '#layouts/main/index.ts';
   import { Button } from '#lib/components/button/index.ts';
   import { ConstituencySelector } from '#lib/components/constituencySelector/index.ts';
   import { HeroEmoji } from '#lib/components/heroEmoji/index.ts';
+  import { Warning } from '#lib/components/warning/index.ts';
   import { getVoterContext } from '#lib/contexts/voter/index.ts';
   import { filterPersistent } from '#lib/routes/filterPersistent.ts';
-  import { isVoterAppPath, parseParams, usesSingleConstituencyGroup } from '#lib/routes/index.ts';
+  import { fewNominationTypesOf, isVoterAppPath, parseParams, usesSingleConstituencyGroup } from '#lib/routes/index.ts';
   import { goto } from '$app/navigation';
   import { page } from '$app/state';
+  import type { FewNominationsEntityType } from '@openvaa/app-shared';
   import type { Id } from '@openvaa/core';
+  import type { Constituency, Election } from '@openvaa/data';
   import type { TranslationKey } from '#types/index.ts';
+  import type { PageData } from './$types';
+
+  let { data }: { data: PageData } = $props();
 
   ////////////////////////////////////////////////////////////////////
   // Get contexts
@@ -82,6 +90,36 @@ See `+page.ts` for possible redirects.
     return key && t(key);
   });
 
+  ////////////////////////////////////////////////////////////////////
+  // Few-nominations warning
+  ////////////////////////////////////////////////////////////////////
+
+  /** Whether the few-nominations warning is shown on this page at all; its status region is rendered only then. */
+  const warnOnPicker = $derived(
+    fewNominationsWarningOn({ setting: appSettings.elections.fewNominationsWarning, place: 'picker' })
+  );
+
+  /** One warning per election, in the order of `elections`, and entity type with few nominations in the constituency chosen for the election. */
+  const fewNominationsWarnings = $derived.by(() => {
+    const warnings: Array<{ election: Election; constituency: Constituency; entityType: FewNominationsEntityType }> =
+      [];
+    const counts = data.nominationCounts;
+    if (!warnOnPicker || !counts) return warnings;
+    for (const election of elections) {
+      const constituency = voterCtx.dataRoot.constituencies.find((c) => c.id === selected[election.id]);
+      if (!constituency) continue;
+      const types = fewNominationTypesOf({
+        counts,
+        election,
+        constituency,
+        setting: appSettings.elections.fewNominationsWarning,
+        entityTypes: appSettings.results.sections
+      });
+      for (const entityType of types) warnings.push({ election, constituency, entityType });
+    }
+    return warnings;
+  });
+
   async function handleSubmit(): Promise<void> {
     if (!canSubmit) return;
     // Deferred-target handling: if a `?next=` target is set, decode it, re-validate it against the Voter App path allowlist and navigate to it. The `(located)/+layout.ts` entry point already filtered it, but a fresh load of `/constituencies?next=...` bypasses that gate, so this layer re-validates before calling goto() to prevent an open redirect.
@@ -130,6 +168,20 @@ See `+page.ts` for possible redirects.
       bind:selected
       bind:selectionComplete
       data-testid="voter-constituencies-list" />
+
+    {#if warnOnPicker}
+      <!-- Always rendered while the warning is on, so that the lines put into it after a choice are announced. -->
+      <div role="status" class="mt-lg gap-sm grid" data-testid="voter-constituencies-few-nominations">
+        {#each fewNominationsWarnings as { election, constituency, entityType } (`${election.id}-${entityType}`)}
+          <Warning data-testid="voter-constituencies-few-nominations-warning">
+            {t(`constituencies.fewNominations.${entityType}`, {
+              election: election.name,
+              constituency: constituency.name
+            })}
+          </Warning>
+        {/each}
+      </div>
+    {/if}
   {/if}
 
   {#snippet primaryActions()}

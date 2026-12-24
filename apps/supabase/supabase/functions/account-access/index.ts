@@ -13,13 +13,13 @@
  *
  * A `witness` names a completion record the service role opened, which the request's background work completes; it is a test instrument and is kept only on a request whose bearer is the function's own secret key. The record and its functions exist only in a database the test setup installed them in; where they are absent the request has no witness, and nothing is logged.
  *
- * Every mail is sent from SMTP_FROM's address under the project's display name, when it has one, with the project's explicit contact, else MAIL_REPLY_TO, as its Reply-To. Every mail carries the project's app name in its subject. The app name and the overrides of each mail's sentences come from the project's stored customisation, its translation overrides, read through `public.account_access_mail_settings`; a mail's locale is the request's when the project offers it, else the project's default locale, else `en`. A failed read sends the shipped texts.
+ * Every mail is sent from SMTP_FROM's address under the project's display name, when it has one, with the project's explicit contact, else MAIL_REPLY_TO, as its Reply-To. Every mail carries the project's app name in its subject. The app name and the overrides of each mail's sentences come from the project's stored customisation, its translation overrides, read through `public.account_access_mail_settings`; a mail's locale is the request's when the project offers it, else the project's default locale, else `en`. A failed read sends the shipped texts. The html part of the sign-in and recovery mails also carries the project's branding from the same read, the branding of the project the mail is for in both modes: its light logo, by its public Storage URL on ASSETS_URL, and the link as a button in its light primary colour. The address-confirmation mail stays plain.
  *
  * No answer depends on whether an address, a code or an account exists, except the three words of the code check and the `in-use` and `invited` answers of `confirm-address`, which a signed-in caller gets about the address they typed for their own account, behind the account's and the address's slot.
  *
  * The function serves the projects `_shared/servedProjectEnv.ts` decides it serves, right after the body is parsed and before the caller slot: in single mode the deployment's one project, PUBLIC_PROJECT_ID; in host mode every project with a verified primary host. A request whose `project_id` names a project it does not serve is refused with the bad-request answer before any operation is read, and a mode it cannot read or a lookup that fails is answered the internal error.
  *
- * A recovery for the Admin App that names no project is decided by the mode alone, before any project is: in host mode it is served as the deployment, the request asked on the central host, where a page names no project; in single mode it is the bad-request answer, and in a mode the function cannot read the internal error, each before any slot is taken. Its link starts with ADMIN_ORIGIN and lands in the Admin App, and its mail is the deployment's: the shipped texts in the request's locale, else `en`, from SMTP_FROM, with MAIL_REPLY_TO as its Reply-To when it is set, and no project's name or customisation. A request names no page, path or URL: a Contestant App link starts with the served project's origin (single mode: SITE_URL's; host mode: its primary host under SITE_URL's scheme and port), an Admin App link with the origin the Admin App is served on (single mode: SITE_URL's; host mode: ADMIN_ORIGIN), followed by the locale, the token and, for a recovery request that names an app from the closed set, the path the function takes for that app from its own constant map.
+ * A recovery for the Admin App that names no project is decided by the mode alone, before any project is: in host mode it is served as the deployment, the request asked on the central host, where a page names no project; in single mode it is the bad-request answer, and in a mode the function cannot read the internal error, each before any slot is taken. Its link starts with ADMIN_ORIGIN and lands in the Admin App, and its mail is the deployment's: the shipped texts in the request's locale, else `en`, from SMTP_FROM, with MAIL_REPLY_TO as its Reply-To when it is set, and no project's name, customisation or branding. A request names no page, path or URL: a Contestant App link starts with the served project's origin (single mode: SITE_URL's; host mode: its primary host under SITE_URL's scheme and port), an Admin App link with the origin the Admin App is served on (single mode: SITE_URL's; host mode: ADMIN_ORIGIN), followed by the locale, the token and, for a recovery request that names an app from the closed set, the path the function takes for that app from its own constant map.
  *
  * Every line the function writes is one JSON object, but for the `[api-keys]` line of `_shared/apiKeys.ts`; every JSON line of a served request carries its project, each served request writes one `call` line with its operation and status, and each mail one `mail` line. The lines of a recovery served as the deployment carry `scope: "deployment"` and no project.
  *
@@ -28,6 +28,7 @@
  * - PUBLIC_PROJECT_ID: the project the function serves in single mode (required in single mode; an unset value answers every request with the internal error)
  * - ADMIN_ORIGIN: the origin of the central host an Admin App link starts with in host mode (required in host mode; an unset or malformed value answers every request with the internal error)
  * - SITE_URL: the browser-facing site origin, where every link starts in single mode and which gives a project host's origin its scheme and port in host mode (required in both modes, by every request that names a project; an unset value answers each of them with the internal error)
+ * - ASSETS_URL: the browser-facing origin of the Supabase API, from which a mail client fetches the project's logo (with an unset value, or one that is not a bare http(s) origin, the sign-in and recovery mails carry no logo, and a log line names the variable)
  * - SMTP_HOST, SMTP_PORT, SMTP_FROM: the mail transport and the sender (required; an unset value means no link is issued and no account is made, and the log line names the variable)
  * - SMTP_USER, SMTP_PASS: transport credentials (optional; without them the transport is the local mail catcher's)
  * - MAIL_REPLY_TO: the deployment's default contact, the Reply-To of a mail whose project names no explicit contact (optional; unset, such a mail has no Reply-To)
@@ -70,6 +71,7 @@ import { bindLog, describeFailure, makeLog } from '../_shared/failureDetail.ts';
 import { bearerToken } from '../_shared/guards.ts';
 import { readLinkEligibility } from '../_shared/linkEligibility.ts';
 import { linkMinter } from '../_shared/linkMinter.ts';
+import { readAssetsOrigin } from '../_shared/mailBranding.ts';
 import { requireSmtpTransport, sendMail } from '../_shared/mailer.ts';
 import { fetchMailSettings } from '../_shared/mailSettings.ts';
 import { isPlaceholderEmail } from '../_shared/placeholderEmail.ts';
@@ -345,6 +347,7 @@ async function checkCode(request: CheckCodeRequest, requestLog: Log): Promise<Re
 /** The effects of one link issue for a served project, each wired to the database, the auth service or the mail transport. */
 function linkIssueDeps(served: ServedProject, requestLog: Log): LinkIssueDeps {
   configuredMailTransport();
+  const assetsOrigin = configuredAssetsOrigin(requestLog);
   const admin = secretClient();
 
   return {
@@ -353,7 +356,7 @@ function linkIssueDeps(served: ServedProject, requestLog: Log): LinkIssueDeps {
 
     signUpClosed,
 
-    mailSettings: (projectId) => fetchMailSettings(admin, projectId),
+    mailSettings: (projectId) => fetchMailSettings(admin, projectId, assetsOrigin),
 
     redirectAdmitted,
 
@@ -536,6 +539,11 @@ function addressConfirmationDeps(served: ServedProject, requestLog: Log): Addres
 
     log: requestLog
   };
+}
+
+/** The browser-facing origin of the Supabase API, on which a mailed logo's URL is built, or null when none is configured. It comes from configuration only, and is one for every project the deployment serves. */
+function configuredAssetsOrigin(requestLog: Log): string | null {
+  return readAssetsOrigin(Deno.env.get('ASSETS_URL'), requestLog);
 }
 
 /** Throws naming the first of `SMTP_HOST`, `SMTP_PORT` and `SMTP_FROM` that is unset, so a flow that cannot mail makes no account and mints no token. */

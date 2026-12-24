@@ -31,7 +31,18 @@ SELECT
   n,
   gen_random_uuid()
 FROM
-  unnest(ARRAY['second', 'party', 'dora', 'eino', 'waiting', 'dora_nomination', 'party_nomination', 'waiting_nomination']) AS n;
+  unnest(
+    ARRAY[
+      'second',
+      'party',
+      'dora',
+      'eino',
+      'waiting',
+      'dora_nomination',
+      'party_nomination',
+      'waiting_nomination'
+    ]
+  ) AS n;
 
 CREATE FUNCTION pg_temp.id (p_name text) RETURNS uuid LANGUAGE sql AS $fn$
   SELECT COALESCE((SELECT i.id FROM pg_temp.ids i WHERE i.name = p_name), test_id(p_name));
@@ -49,7 +60,11 @@ CREATE FUNCTION pg_temp.apply (VARIADIC p_changes jsonb[]) RETURNS jsonb LANGUAG
   SELECT public.admin_apply_official_list(test_id('project_a'), to_jsonb(p_changes));
 $fn$;
 
-CREATE FUNCTION pg_temp.nomination (p_constituency text, p_party text, p_symbol text DEFAULT NULL) RETURNS jsonb LANGUAGE sql AS $fn$
+CREATE FUNCTION pg_temp.nomination (
+  p_constituency text,
+  p_party text,
+  p_symbol text DEFAULT NULL
+) RETURNS jsonb LANGUAGE sql AS $fn$
   SELECT jsonb_build_object(
     'election_id', test_id('election_a'), 'constituency_id', pg_temp.id(p_constituency), 'election_symbol', p_symbol,
     'parent', CASE WHEN p_party IS NULL THEN '{"kind": "none"}'::jsonb
@@ -63,53 +78,154 @@ $fn$;
 INSERT INTO
   public.constituencies (id, project_id, name)
 VALUES
-  (pg_temp.id ('second'), test_id ('project_a'), '{"en":"Second"}');
+  (
+    pg_temp.id ('second'),
+    test_id ('project_a'),
+    '{"en":"Second"}'
+  );
 
 INSERT INTO
   public.constituency_group_constituencies (constituency_group_id, constituency_id)
 VALUES
-  (test_id ('constituency_group_a'), pg_temp.id ('second'));
+  (
+    test_id ('constituency_group_a'),
+    pg_temp.id ('second')
+  );
 
 INSERT INTO
   public.organizations (id, project_id, name)
 VALUES
-  (pg_temp.id ('party'), test_id ('project_a'), '{"en":"New party"}');
+  (
+    pg_temp.id ('party'),
+    test_id ('project_a'),
+    '{"en":"New party"}'
+  );
 
 INSERT INTO
-  public.candidates (id, project_id, first_name, last_name, external_id)
+  public.candidates (
+    id,
+    project_id,
+    first_name,
+    last_name,
+    external_id
+  )
 VALUES
-  (pg_temp.id ('dora'), test_id ('project_a'), 'Dora', 'Delta', 'd-1'),
-  (pg_temp.id ('eino'), test_id ('project_a'), 'Eino', 'Echo', NULL),
-  (pg_temp.id ('waiting'), test_id ('project_a'), 'Wade', 'Waiting', NULL);
+  (
+    pg_temp.id ('dora'),
+    test_id ('project_a'),
+    'Dora',
+    'Delta',
+    'd-1'
+  ),
+  (
+    pg_temp.id ('eino'),
+    test_id ('project_a'),
+    'Eino',
+    'Echo',
+    NULL
+  ),
+  (
+    pg_temp.id ('waiting'),
+    test_id ('project_a'),
+    'Wade',
+    'Waiting',
+    NULL
+  );
 
 INSERT INTO
-  public.nominations (id, project_id, organization_id, election_id, constituency_id, election_round)
+  public.nominations (
+    id,
+    project_id,
+    organization_id,
+    election_id,
+    constituency_id,
+    election_round
+  )
 VALUES
-  (pg_temp.id ('party_nomination'), test_id ('project_a'), pg_temp.id ('party'), test_id ('election_a'), pg_temp.id ('second'), 1);
+  (
+    pg_temp.id ('party_nomination'),
+    test_id ('project_a'),
+    pg_temp.id ('party'),
+    test_id ('election_a'),
+    pg_temp.id ('second'),
+    1
+  );
 
 INSERT INTO
-  public.nominations (id, project_id, candidate_id, election_id, constituency_id, election_round, parent_nomination_id, election_symbol, custom_data)
+  public.nominations (
+    id,
+    project_id,
+    candidate_id,
+    election_id,
+    constituency_id,
+    election_round,
+    parent_nomination_id,
+    election_symbol,
+    custom_data
+  )
 VALUES
-  (pg_temp.id ('dora_nomination'), test_id ('project_a'), pg_temp.id ('dora'), test_id ('election_a'), pg_temp.id ('second'), 1, pg_temp.id ('party_nomination'), '12', NULL),
-  (pg_temp.id ('waiting_nomination'), test_id ('project_a'), pg_temp.id ('waiting'), test_id ('election_a'), pg_temp.id ('second'), 1, NULL, NULL, '{"requestedParentOrganization": "Someone"}');
+  (
+    pg_temp.id ('dora_nomination'),
+    test_id ('project_a'),
+    pg_temp.id ('dora'),
+    test_id ('election_a'),
+    pg_temp.id ('second'),
+    1,
+    pg_temp.id ('party_nomination'),
+    '12',
+    NULL
+  ),
+  (
+    pg_temp.id ('waiting_nomination'),
+    test_id ('project_a'),
+    pg_temp.id ('waiting'),
+    test_id ('election_a'),
+    pg_temp.id ('second'),
+    1,
+    NULL,
+    NULL,
+    '{"requestedParentOrganization": "Someone"}'
+  );
 
 -- =====================================================================
 -- THE IDENTIFIERS
 -- =====================================================================
 UPDATE auth.users
 SET
-  raw_app_meta_data = jsonb_build_object('identity_provider', 'idura-ftn', 'identity_match_prop', 'sub', 'identity_match_value', 'sub-' || id)
+  raw_app_meta_data = jsonb_build_object(
+    'identity_provider',
+    'idura-ftn',
+    'identity_match_prop',
+    'sub',
+    'identity_match_value',
+    'sub-' || id
+  )
 WHERE
-  id IN (test_user_id ('candidate_a'), test_user_id ('candidate_a2'));
+  id IN (
+    test_user_id ('candidate_a'),
+    test_user_id ('candidate_a2')
+  );
 
 SELECT
-  is (private.identifier_key (' 150190–999x '), '150190999X', 'OFFICIAL-LIST: spaces, any dash and case are notation');
+  is (
+    private.identifier_key (' 150190–999x '),
+    '150190999X',
+    'OFFICIAL-LIST: spaces, any dash and case are notation'
+  );
 
 SELECT
-  is (private.identifier_key ('1990-01-15'), '19900115', 'OFFICIAL-LIST: a birth date is compared by its digits');
+  is (
+    private.identifier_key ('1990-01-15'),
+    '19900115',
+    'OFFICIAL-LIST: a birth date is compared by its digits'
+  );
 
 SELECT
-  is (private.identifier_key (' - '), NULL, 'OFFICIAL-LIST: a value of notation alone matches nothing');
+  is (
+    private.identifier_key (' - '),
+    NULL,
+    'OFFICIAL-LIST: a value of notation alone matches nothing'
+  );
 
 SELECT
   lives_ok (
@@ -131,7 +247,12 @@ SELECT
 
 SELECT
   is (
-    (SELECT count(*) FROM private.identity_identifiers),
+    (
+      SELECT
+        count(*)
+      FROM
+        private.identity_identifiers
+    ),
     3::bigint,
     'OFFICIAL-LIST: a kind left out keeps its value and none is stored twice'
   );
@@ -146,20 +267,33 @@ SELECT
 
 SELECT
   throws_ok (
-    format($$SELECT public.identity_identifiers_store (test_user_id ('candidate_a'), 'sub-' || test_user_id ('candidate_a'), %L)$$, x.value),
+    format(
+      $$SELECT public.identity_identifiers_store (test_user_id ('candidate_a'), 'sub-' || test_user_id ('candidate_a'), %L)$$,
+      x.value
+    ),
     '22023',
     'identity_identifiers_store: the identifiers have the wrong shape',
     'OFFICIAL-LIST: refused, with no value in the message: ' || x.value
   )
 FROM
-  (VALUES ('[]'), ('{"name": "150190-999X"}'), ('{"birth_date": 1990}'), ('{"birth_date": ""}')) AS x (value);
+  (
+    VALUES
+      ('[]'),
+      ('{"name": "150190-999X"}'),
+      ('{"birth_date": 1990}'),
+      ('{"birth_date": ""}')
+  ) AS x (value);
 
 SELECT
   is (
     (
-      SELECT count(*)
-      FROM unnest(ARRAY['anon', 'authenticated', 'service_role']) AS r (name), unnest(ARRAY['SELECT', 'INSERT', 'UPDATE', 'DELETE']) AS p (name)
-      WHERE has_table_privilege(r.name, 'private.identity_identifiers', p.name)
+      SELECT
+        count(*)
+      FROM
+        unnest(ARRAY['anon', 'authenticated', 'service_role']) AS r (name),
+        unnest(ARRAY['SELECT', 'INSERT', 'UPDATE', 'DELETE']) AS p (name)
+      WHERE
+        has_table_privilege(r.name, 'private.identity_identifiers', p.name)
     ),
     0::bigint,
     'OFFICIAL-LIST: no API role holds a privilege on the identifiers'
@@ -167,21 +301,43 @@ SELECT
 
 SELECT
   is (
-    (SELECT u.raw_app_meta_data::text || u.raw_user_meta_data::text FROM auth.users u WHERE u.id = test_user_id ('candidate_a')) ~ '1990|999X',
+    (
+      SELECT
+        u.raw_app_meta_data::text || u.raw_user_meta_data::text
+      FROM
+        auth.users u
+      WHERE
+        u.id = test_user_id ('candidate_a')
+    ) ~ '1990|999X',
     false,
     'OFFICIAL-LIST: neither is in the metadata an access token carries'
   );
 
 SELECT
   is (
-    public.admin_identifier_reveal (test_id ('project_a'), 'candidate', test_id ('candidate_a'), test_user_id ('candidate_a'), test_user_id ('admin_a')) -> 'identifiers',
+    public.admin_identifier_reveal (
+      test_id ('project_a'),
+      'candidate',
+      test_id ('candidate_a'),
+      test_user_id ('candidate_a'),
+      test_user_id ('admin_a')
+    ) -> 'identifiers',
     '{"identity_code": "150190-999X", "birth_date": "1990-01-15"}'::jsonb,
     'OFFICIAL-LIST: the look-up of one account answers its identifiers'
   );
 
 SELECT
   is (
-    (SELECT count(*) FROM public.admin_audit_log l WHERE l.action = 'identifier.reveal' AND l.entity_id = test_id ('candidate_a') AND to_jsonb(l)::text !~ '1990-01|999X'),
+    (
+      SELECT
+        count(*)
+      FROM
+        public.admin_audit_log l
+      WHERE
+        l.action = 'identifier.reveal'
+        AND l.entity_id = test_id ('candidate_a')
+        AND to_jsonb(l)::text !~ '1990-01|999X'
+    ),
     1::bigint,
     'OFFICIAL-LIST: the look-up is recorded without a value'
   );
@@ -194,17 +350,39 @@ SELECT
 
 SELECT
   is (
-    public.admin_match_identifiers (test_id ('project_a'), 'identity_code', ARRAY['010101-0000', '150190 999x', '']),
+    public.admin_match_identifiers (
+      test_id ('project_a'),
+      'identity_code',
+      ARRAY['010101-0000', '150190 999x', '']
+    ),
     jsonb_build_object(
-      'matches', jsonb_build_array(jsonb_build_object('index', 1, 'ids', jsonb_build_array(test_id ('candidate_a')))),
-      'unidentified', jsonb_build_array(test_id ('candidate_a2'), pg_temp.id ('dora'), pg_temp.id ('eino'), pg_temp.id ('waiting'))
+      'matches',
+      jsonb_build_array(
+        jsonb_build_object(
+          'index',
+          1,
+          'ids',
+          jsonb_build_array(test_id ('candidate_a'))
+        )
+      ),
+      'unidentified',
+      jsonb_build_array(
+        test_id ('candidate_a2'),
+        pg_temp.id ('dora'),
+        pg_temp.id ('eino'),
+        pg_temp.id ('waiting')
+      )
     ),
     'OFFICIAL-LIST: an identity code names its candidate, and those without one are listed'
   );
 
 SELECT
   is (
-    public.admin_match_identifiers (test_id ('project_a'), 'birth_date', ARRAY['1990-01-15']) -> 'matches' -> 0 -> 'ids',
+    public.admin_match_identifiers (
+      test_id ('project_a'),
+      'birth_date',
+      ARRAY['1990-01-15']
+    ) -> 'matches' -> 0 -> 'ids',
     jsonb_build_array(test_id ('candidate_a'), test_id ('candidate_a2')),
     'OFFICIAL-LIST: a shared birth date names both candidates'
   );
@@ -230,7 +408,20 @@ SELECT
 
 SELECT
   is (
-    (SELECT jsonb_agg(l.details ORDER BY l.details ->> 'kind' DESC) FROM public.admin_audit_log l WHERE l.action = 'nominations.compare' AND l.entity_id IS NULL AND l.actor_id = test_user_id ('admin_a')),
+    (
+      SELECT
+        jsonb_agg(
+          l.details
+          ORDER BY
+            l.details ->> 'kind' DESC
+        )
+      FROM
+        public.admin_audit_log l
+      WHERE
+        l.action = 'nominations.compare'
+        AND l.entity_id IS NULL
+        AND l.actor_id = test_user_id ('admin_a')
+    ),
     '[{"kind": "identity_code", "values": 3, "matched": 1}, {"kind": "birth_date", "values": 1, "matched": 1}]'::jsonb,
     'OFFICIAL-LIST: each comparison is recorded with counts alone'
   );
@@ -238,14 +429,26 @@ SELECT
 INSERT INTO
   public.grants (user_id, scope, target_type, target_id, role)
 VALUES
-  (test_user_id ('candidate_a'), 'entity', 'candidate', pg_temp.id ('eino'), 'editor');
+  (
+    test_user_id ('candidate_a'),
+    'entity',
+    'candidate',
+    pg_temp.id ('eino'),
+    'editor'
+  );
 
 SELECT
   pg_temp.be ('admin_a');
 
 SELECT
   is (
-    jsonb_array_length(public.admin_match_identifiers (test_id ('project_a'), 'identity_code', ARRAY['150190-999X']) -> 'matches' -> 0 -> 'ids'),
+    jsonb_array_length(
+      public.admin_match_identifiers (
+        test_id ('project_a'),
+        'identity_code',
+        ARRAY['150190-999X']
+      ) -> 'matches' -> 0 -> 'ids'
+    ),
     2,
     'OFFICIAL-LIST: an account that edits two candidates stands for both'
   );
@@ -256,14 +459,23 @@ SELECT
 INSERT INTO
   private.identity_registrations (user_id, project_id, entity_type, entity_id)
 VALUES
-  (test_user_id ('candidate_a'), test_id ('project_a'), 'candidate', test_id ('candidate_a'));
+  (
+    test_user_id ('candidate_a'),
+    test_id ('project_a'),
+    'candidate',
+    test_id ('candidate_a')
+  );
 
 SELECT
   pg_temp.be ('admin_a');
 
 SELECT
   is (
-    public.admin_match_identifiers (test_id ('project_a'), 'identity_code', ARRAY['150190-999X']) -> 'matches' -> 0 -> 'ids',
+    public.admin_match_identifiers (
+      test_id ('project_a'),
+      'identity_code',
+      ARRAY['150190-999X']
+    ) -> 'matches' -> 0 -> 'ids',
     jsonb_build_array(test_id ('candidate_a')),
     'OFFICIAL-LIST: unless its identity registered one of them'
   );
@@ -282,14 +494,25 @@ SELECT
   is (
     test_sqlstate_as (u.name, s.sql),
     '42501',
-    format('OFFICIAL-LIST: %s is refused %s', u.name, split_part(split_part(s.sql, '.', 2), ' ', 1))
+    format(
+      'OFFICIAL-LIST: %s is refused %s',
+      u.name,
+      split_part(split_part(s.sql, '.', 2), ' ', 1)
+    )
   )
 FROM
   unnest(ARRAY['anon', 'candidate_a', 'admin_b']) AS u (name),
-  (VALUES
-    ($$SELECT public.admin_official_list_data ('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa')$$),
-    ($$SELECT public.admin_match_identifiers ('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'birth_date', '{}')$$),
-    ($$SELECT public.admin_apply_official_list ('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', '[]')$$)
+  (
+    VALUES
+      (
+        $$SELECT public.admin_official_list_data ('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa')$$
+      ),
+      (
+        $$SELECT public.admin_match_identifiers ('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'birth_date', '{}')$$
+      ),
+      (
+        $$SELECT public.admin_apply_official_list ('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', '[]')$$
+      )
   ) AS s (sql);
 
 -- =====================================================================
@@ -304,7 +527,17 @@ SELECT
 
 SELECT
   is (
-    (SELECT jsonb_build_array(jsonb_array_length(d -> 'constituencies'), jsonb_array_length(d -> 'organizations'), jsonb_array_length(d -> 'candidates'), jsonb_array_length(d -> 'nominations')) FROM data),
+    (
+      SELECT
+        jsonb_build_array(
+          jsonb_array_length(d -> 'constituencies'),
+          jsonb_array_length(d -> 'organizations'),
+          jsonb_array_length(d -> 'candidates'),
+          jsonb_array_length(d -> 'nominations')
+        )
+      FROM
+        data
+    ),
     '[2, 2, 5, 3]'::jsonb,
     'OFFICIAL-LIST: the election''s constituencies and the project''s parties, candidates and candidate nominations are answered'
   );
@@ -312,9 +545,20 @@ SELECT
 SELECT
   is (
     (
-      SELECT jsonb_object_agg(c.last_name, jsonb_build_array(n ->> 'organization_id' IS NOT NULL, n -> 'confirmed', n -> 'public', n -> 'waiting'))
-      FROM data, jsonb_array_elements(d -> 'nominations') AS n
-      JOIN public.candidates c ON c.id = (n ->> 'candidate_id')::uuid
+      SELECT
+        jsonb_object_agg(
+          c.last_name,
+          jsonb_build_array(
+            n ->> 'organization_id' IS NOT NULL,
+            n -> 'confirmed',
+            n -> 'public',
+            n -> 'waiting'
+          )
+        )
+      FROM
+        data,
+        jsonb_array_elements(d -> 'nominations') AS n
+        JOIN public.candidates c ON c.id = (n ->> 'candidate_id')::uuid
     ),
     '{"Alpha": [true, true, true, false], "Delta": [true, false, false, false], "Waiting": [false, false, false, true]}'::jsonb,
     'OFFICIAL-LIST: each nomination has its party, and tells whether voters could see it and whether it waits for a party'
@@ -342,7 +586,15 @@ SELECT
 
 SELECT
   is (
-    (SELECT count(*) FROM public.nominations n WHERE n.id = pg_temp.id ('dora_nomination') AND n.confirmed),
+    (
+      SELECT
+        count(*)
+      FROM
+        public.nominations n
+      WHERE
+        n.id = pg_temp.id ('dora_nomination')
+        AND n.confirmed
+    ),
     0::bigint,
     'OFFICIAL-LIST: and the change before it is undone'
   );
@@ -363,12 +615,40 @@ SELECT
 
 SELECT
   is (
-    (SELECT jsonb_set(x, '{created}', to_jsonb(jsonb_array_length(x -> 'created'))) FROM pg_temp.apply (
-      pg_temp.change ('confirm', 'dora_nomination'),
-      jsonb_build_object('action', 'add', 'entity_id', test_id ('candidate_a2'), 'nomination', pg_temp.nomination ('constituency_a', 'org_a', '7')),
-      pg_temp.change ('correct', 'nomination_cand_a') || jsonb_build_object('entity_id', test_id ('candidate_a'), 'nomination', pg_temp.nomination ('second', 'party', '9')),
-      jsonb_build_object('action', 'create', 'values', '{"first_name": "Uma", "last_name": "Unknown"}'::jsonb, 'nomination', pg_temp.nomination ('second', 'party'))
-    ) AS x),
+    (
+      SELECT
+        jsonb_set(
+          x,
+          '{created}',
+          to_jsonb(jsonb_array_length(x -> 'created'))
+        )
+      FROM
+        pg_temp.apply (
+          pg_temp.change ('confirm', 'dora_nomination'),
+          jsonb_build_object(
+            'action',
+            'add',
+            'entity_id',
+            test_id ('candidate_a2'),
+            'nomination',
+            pg_temp.nomination ('constituency_a', 'org_a', '7')
+          ),
+          pg_temp.change ('correct', 'nomination_cand_a') || jsonb_build_object(
+            'entity_id',
+            test_id ('candidate_a'),
+            'nomination',
+            pg_temp.nomination ('second', 'party', '9')
+          ),
+          jsonb_build_object(
+            'action',
+            'create',
+            'values',
+            '{"first_name": "Uma", "last_name": "Unknown"}'::jsonb,
+            'nomination',
+            pg_temp.nomination ('second', 'party')
+          )
+        ) AS x
+    ),
     '{"written": 4, "created": 1}'::jsonb,
     'OFFICIAL-LIST: a batch confirms, adds, corrects and creates'
   );
@@ -376,11 +656,23 @@ SELECT
 SELECT
   is (
     (
-      SELECT jsonb_object_agg(c.last_name, jsonb_build_array(c.confirmed, n.confirmed, n.election_symbol, p.organization_id = pg_temp.id ('party'), p.confirmed))
-      FROM public.nominations n
-      JOIN public.candidates c ON c.id = n.candidate_id
-      JOIN public.nominations p ON p.id = n.parent_nomination_id
-      WHERE n.project_id = test_id ('project_a')
+      SELECT
+        jsonb_object_agg(
+          c.last_name,
+          jsonb_build_array(
+            c.confirmed,
+            n.confirmed,
+            n.election_symbol,
+            p.organization_id = pg_temp.id ('party'),
+            p.confirmed
+          )
+        )
+      FROM
+        public.nominations n
+        JOIN public.candidates c ON c.id = n.candidate_id
+        JOIN public.nominations p ON p.id = n.parent_nomination_id
+      WHERE
+        n.project_id = test_id ('project_a')
     ),
     '{"Delta": [true, true, "12", true, true], "Charlie": [true, true, "7", false, true], "Alpha": [true, true, "9", true, true], "Unknown": [false, false, null, true, true]}'::jsonb,
     'OFFICIAL-LIST: the candidates and what they stand under are confirmed, and a created candidate is not'
@@ -388,7 +680,14 @@ SELECT
 
 SELECT
   is (
-    (SELECT o.confirmed FROM public.organizations o WHERE o.id = pg_temp.id ('party')),
+    (
+      SELECT
+        o.confirmed
+      FROM
+        public.organizations o
+      WHERE
+        o.id = pg_temp.id ('party')
+    ),
     true,
     'OFFICIAL-LIST: the party of a confirmed nomination is confirmed'
   );
@@ -402,13 +701,21 @@ SELECT
 
 SELECT
   throws_ok (
-    format('SELECT public.admin_apply_official_list (test_id (''project_a''), %L)', x.value),
+    format(
+      'SELECT public.admin_apply_official_list (test_id (''project_a''), %L)',
+      x.value
+    ),
     '22023',
     NULL,
     'OFFICIAL-LIST: refused: ' || x.value
   )
 FROM
-  (VALUES ('[]'), ('[{"action": "delete"}]'), ('[{"action": "confirm", "id": "x"}]')) AS x (value);
+  (
+    VALUES
+      ('[]'),
+      ('[{"action": "delete"}]'),
+      ('[{"action": "confirm", "id": "x"}]')
+  ) AS x (value);
 
 SELECT
   reset_role ();
@@ -416,13 +723,20 @@ SELECT
 SELECT
   is (
     (
-      SELECT jsonb_object_agg(x.action, x.n)
-      FROM (
-        SELECT l.action, count(*) AS n
-        FROM public.admin_audit_log l
-        WHERE l.entity_id = pg_temp.id ('dora')
-        GROUP BY l.action
-      ) x
+      SELECT
+        jsonb_object_agg(x.action, x.n)
+      FROM
+        (
+          SELECT
+            l.action,
+            count(*) AS n
+          FROM
+            public.admin_audit_log l
+          WHERE
+            l.entity_id = pg_temp.id ('dora')
+          GROUP BY
+            l.action
+        ) x
     ),
     '{"nomination.confirm": 1, "entity.confirm": 1, "nomination.unconfirm": 1}'::jsonb,
     'OFFICIAL-LIST: each write is recorded once, and an undone one is not'
@@ -434,7 +748,14 @@ WHERE
 
 SELECT
   is (
-    (SELECT count(*) FROM private.identity_identifiers WHERE user_id = test_user_id ('candidate_a')),
+    (
+      SELECT
+        count(*)
+      FROM
+        private.identity_identifiers
+      WHERE
+        user_id = test_user_id ('candidate_a')
+    ),
     0::bigint,
     'OFFICIAL-LIST: the identifiers go with the account'
   );

@@ -65,7 +65,8 @@
       "heroEmoji": "🗳️",
       "ingress": {
         "multipleElections": "Select the elections for which you want to find candidates or parties.",
-        "singleElection": "Only one election is held in your selected constituency."
+        "singleElection": "Only one election is held in your selected constituency.",
+        "singleSelectable": "Only one of the elections in your constituency can be selected so far."
       }
     },
     "error": {
@@ -73,6 +74,8 @@
     },
     "frontPage": {
       "ingress": "With this application you can compare candidates and parties based on their opinions, parties and other data.",
+      "partnerLink": "Partner: {host}",
+      "partnerLogos": "Partners",
       "startButton": "Find the Best Candidates and Parties!"
     },
     "info": {
@@ -99,6 +102,7 @@
         "details": "Study them in detail",
         "elections": "Select an election",
         "opinions": "Enter your opinions",
+        "questionWeights": "You can also say how important each question is to you",
         "results": "See the candidates and parties that best agree with you"
       },
       "title": "Let’s start!"
@@ -115,7 +119,8 @@
     "privacy": {
       "content": "The privacy and data collection of the application is outlined below.",
       "dataConsentIntro": {
-        "popup": "Could we collect your data completely anonymously for research purposes and to improve the application? We do not use cookies, and the data cannot be connected to you."
+        "popup": "Could we collect your data completely anonymously for research purposes and to improve the application? We do not use cookies, and the data cannot be connected to you.",
+        "popupTracked": "Could we collect your data for research purposes and to improve the application? We do not use cookies for this. The data carries the research identifier from the link that opened the application."
       },
       "heroEmoji": "🛡️"
     },
@@ -129,6 +134,10 @@
         "results": "These are the candidates and parties standing in these elections. The best matches are first on the list. To narrow down the results, you can also use the filters."
       },
       "multipleElections": "Select below first which election’s candidates and parties you want to see and then whether you want to see candidates or parties ."
+    },
+    "share": {
+      "description": "Compare your opinions with those of the candidates and parties you can vote for.",
+      "title": "Find your candidates"
     },
     "success": {
       "heroEmoji": "🎉"

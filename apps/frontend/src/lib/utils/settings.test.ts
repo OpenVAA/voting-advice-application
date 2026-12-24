@@ -314,6 +314,116 @@ describe('mergeInitialAppSettings (SSR-init DB-override merge)', () => {
   });
 });
 
+describe('mergeInitialAppSettings with a test condition', () => {
+  /** A stored layer with a sections list and two conditions. */
+  const dbData = stored({
+    results: { sections: ['candidate', 'organization'] },
+    testConditions: {
+      B: { results: { sections: ['organization'] } },
+      M: { matching: { minimumAnswers: 2 } }
+    }
+  });
+
+  it("merges the named condition's variant over the settings, replacing a list whole", () => {
+    expect(mergeInitialAppSettings(staticSettings, dynamicSettings, dbData, 'B').results.sections).toEqual([
+      'organization'
+    ]);
+  });
+
+  it('changes only the members the variant names', () => {
+    const base = mergeInitialAppSettings(staticSettings, dynamicSettings, dbData);
+    const withCondition = mergeInitialAppSettings(staticSettings, dynamicSettings, dbData, 'M');
+    expect(withCondition.matching.minimumAnswers).toBe(2);
+    expect({ ...withCondition, matching: base.matching }).toEqual(base);
+    expect(withCondition.matching).toEqual({ ...base.matching, minimumAnswers: 2 });
+  });
+
+  it.each([
+    ['an unknown name', dbData, 'C'],
+    ['no name', dbData, undefined],
+    ['no conditions map', stored({ results: { sections: ['candidate'] } }), 'B'],
+    ['an Error payload', new Error('load failed'), 'B'],
+    ['no payload', undefined, 'B']
+  ])('returns the result without a condition for %s', (_, data, name) => {
+    expect(mergeInitialAppSettings(staticSettings, dynamicSettings, data, name)).toEqual(
+      mergeInitialAppSettings(staticSettings, dynamicSettings, data)
+    );
+  });
+
+  it("replaces the stored served entity types whole, so a type the variant leaves out isn't served", () => {
+    const served = stored({
+      contestantApp: {
+        servedEntityTypes: { candidate: { registrationModes: ['code'] }, organization: { registrationModes: [] } }
+      },
+      testConditions: {
+        O: { contestantApp: { servedEntityTypes: { organization: { registrationModes: ['email'] } } } }
+      }
+    });
+
+    const result = mergeInitialAppSettings(staticSettings, dynamicSettings, served, 'O');
+
+    expect(result.contestantApp.servedEntityTypes).toEqual({ organization: { registrationModes: ['email'] } });
+  });
+
+  it('keeps the stored conditions map, which a variant cannot name', () => {
+    const merged = mergeInitialAppSettings(staticSettings, dynamicSettings, dbData, 'B');
+    expect(merged.testConditions).toEqual(dbData.testConditions);
+  });
+
+  it('does not apply a variant whose merge with the stored layer fails the stored schema', () => {
+    const data = stored({ testConditions: { S: { survey: { showIn: ['resultsPopup'] } } } });
+    expect(mergeInitialAppSettings(staticSettings, dynamicSettings, data, 'S')).toEqual(
+      mergeInitialAppSettings(staticSettings, dynamicSettings, data)
+    );
+  });
+
+  it("merges a variant's notification texts with the stored ones language by language", () => {
+    const data = stored({
+      notifications: { voterApp: { show: true, title: { en: 'Hello', fi: 'Moi' }, content: { fi: 'Teksti' } } },
+      testConditions: { M: { matching: { minimumAnswers: 2 }, notifications: { voterApp: { title: { en: 'Hi' } } } } }
+    });
+    const merged = mergeInitialAppSettings(staticSettings, dynamicSettings, data, 'M');
+    expect(merged.matching.minimumAnswers).toBe(2);
+    expect(merged.notifications.voterApp).toEqual({
+      show: true,
+      title: { en: 'Hi', fi: 'Moi' },
+      content: { fi: 'Teksti' }
+    });
+  });
+
+  it('keeps the analytics switch and modes the project stores, and none it does not store, whatever a variant sets', () => {
+    const variant = { analytics: { trackEvents: true, enabled: true, consentMode: 'free', visitIdMode: 'memory' } };
+    const storing = stored({ analytics: { enabled: false, consentMode: 'gated' }, testConditions: { F: variant } });
+    expect(mergeInitialAppSettings(staticSettings, dynamicSettings, storing, 'F').analytics).toEqual({
+      ...dynamicSettings.analytics,
+      trackEvents: true,
+      enabled: false,
+      consentMode: 'gated'
+    });
+    const storingNone = stored({ testConditions: { F: variant } });
+    expect(mergeInitialAppSettings(staticSettings, dynamicSettings, storingNone, 'F').analytics).toEqual({
+      ...dynamicSettings.analytics,
+      trackEvents: true
+    });
+  });
+
+  it('keeps a contestant editing lock whatever a variant sets', () => {
+    const locked = stored({
+      access: { contestantEditing: 'locked' },
+      testConditions: { E: { access: { contestantEditing: 'open' } } }
+    });
+    expect(mergeInitialAppSettings(staticSettings, dynamicSettings, locked, 'E').access.contestantEditing).toBe(
+      'locked'
+    );
+  });
+
+  it('applies a variant that sets a complete survey', () => {
+    const survey = { linkTemplate: 'https://survey.example.org/?s={sessionId}', showIn: ['resultsPopup'] };
+    const data = stored({ testConditions: { S: { survey } } });
+    expect(mergeInitialAppSettings(staticSettings, dynamicSettings, data, 'S').survey).toEqual(survey);
+  });
+});
+
 /**
  * The `access.underMaintenance` fail-safe.
  *

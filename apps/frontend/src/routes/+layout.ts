@@ -17,6 +17,7 @@ import { setDefaultLocale, setProjectLocales } from '#lib/i18n/index.ts';
 import { clearOverrides, setOverrides } from '#lib/i18n/overrides.ts';
 import { getLocale } from '#lib/paraglide/runtime.js';
 import { browser } from '$app/env';
+import type { DynamicSettings } from '@openvaa/app-shared';
 
 export async function load({ data, fetch }) {
   // The browser's `#lib/i18n`, and every adapter built after these lines, follow the project's default and offered locales; on the server the hooks have already put both in the request's i18n scope. Neither is forwarded: both live in `#lib/i18n`.
@@ -35,14 +36,15 @@ export async function load({ data, fetch }) {
       // Forwarded for the same reason as the members of the payload below.
       supabaseClient,
       appCustomizationData: {},
-      appSettingsData: {},
+      // reason: a stored layer is a deep partial of the settings, and the merge over the shipped defaults fills an empty one.
+      appSettingsData: {} as DynamicSettings,
       electionData: [],
       constituencyData: { groups: [], constituencies: [] },
       analytics: data.analytics
     };
   }
 
-  // `locale` is set ONCE here so every read below inherits the request's language; each method's own `options.locale` remains an override. Without it, `getAppSettings`, the one call that names no locale, would localize its notification copy against an empty key.
+  // `locale` is set ONCE here so every read below inherits the request's language; each method's own `options.locale` remains an override. Without it, `this.locale` would be `''` on every adapter in production.
   const dataProvider = createDataProvider({ fetch, client: supabaseClient, locale: lang, projectId: data.projectId });
 
   // Load app customization first, because it may contain translation overrides
@@ -57,8 +59,7 @@ export async function load({ data, fetch }) {
 
   // Await all remaining data in parallel
   const [appSettingsData, electionData, constituencyData] = await Promise.all([
-    // Named explicitly, like its two siblings: `_getAppSettings` localizes the contestant-app and voter-app notification `title` and `content`, and without a locale `getLocalized` would fall back to `'en'` or to the first key.
-    dataProvider.getAppSettings({ locale: lang }).catch((e) => e),
+    dataProvider.getAppSettings().catch((e) => e),
     dataProvider.getElectionData({ locale: lang }).catch((e) => e),
     dataProvider.getConstituencyData({ locale: lang }).catch((e) => e)
   ]);

@@ -569,7 +569,7 @@ SELECT
         AND p.proname NOT LIKE 'test\_%'
         AND has_function_privilege('anon', p.oid, 'EXECUTE')
     ),
-    'effective_contestant_editing,file_support_ticket,get_public_app_branding,get_public_app_settings,project_admin_contact,project_default_locale,project_for_host,project_locale_settings,project_open_for_voters,storage_path_can,storage_path_is_public,user_can,user_has_account_grant',
+    'effective_contestant_editing,file_support_ticket,get_public_app_settings,project_admin_contact,project_default_locale,project_for_host,project_locale_settings,project_open_for_voters,storage_path_can,storage_path_is_public,user_can,user_has_account_grant',
     'census: the SECURITY DEFINER functions in public that anon can execute are exactly the listed ones; add a new one here only after checking what it lets anon do'
   );
 
@@ -593,7 +593,7 @@ SELECT
         AND p.proname NOT LIKE 'test\_%'
         AND has_function_privilege('authenticated', p.oid, 'EXECUTE')
     ),
-    'admin_continue_mailing,admin_create_codes,admin_create_mailing,admin_delete_entity,admin_delete_mailing,admin_delete_support_tickets,admin_detach_entity_editor,admin_entity_deletion,admin_entity_reach,admin_get_mailing,admin_get_nomination_panel,admin_invitation_audience,admin_list_mailings,admin_match_identifiers,admin_official_list_data,admin_pending_tasks,admin_pending_tasks_across,admin_project_host,admin_project_people,admin_resolve_support_tickets,admin_revoke_grant,admin_save_entity,admin_save_mailing,admin_stop_mailing,admin_support_tickets,admin_support_tickets_across,claim_admin_invitations,claim_invitations,create_project,dismiss_contestant_notice,effective_contestant_editing,file_support_ticket,get_entity_basic_data,get_entity_nominations,get_nomination_parent_options,get_public_app_branding,get_public_app_settings,get_user_project_grants,get_user_projects,project_admin_contact,project_default_locale,project_features,project_for_host,project_locale_settings,project_open_for_voters,request_entity_name_change,set_admin_contact_opt_in,set_project_features,set_project_locales,set_project_status,storage_path_can,storage_path_is_public,user_can,user_has_account_grant',
+    'admin_continue_mailing,admin_create_codes,admin_create_mailing,admin_delete_entity,admin_delete_mailing,admin_delete_support_tickets,admin_detach_entity_editor,admin_entity_deletion,admin_entity_reach,admin_get_mailing,admin_get_nomination_panel,admin_invitation_audience,admin_list_mailings,admin_match_identifiers,admin_official_list_data,admin_pending_tasks,admin_pending_tasks_across,admin_project_host,admin_project_people,admin_resolve_support_tickets,admin_revoke_grant,admin_save_entity,admin_save_mailing,admin_stop_mailing,admin_support_tickets,admin_support_tickets_across,claim_admin_invitations,claim_invitations,create_project,dismiss_contestant_notice,effective_contestant_editing,file_support_ticket,get_entity_basic_data,get_entity_nominations,get_nomination_parent_options,get_public_app_settings,get_user_project_grants,get_user_projects,project_admin_contact,project_default_locale,project_features,project_for_host,project_locale_settings,project_open_for_voters,request_entity_name_change,set_admin_contact_opt_in,set_project_features,set_project_locales,set_project_status,storage_path_can,storage_path_is_public,user_can,user_has_account_grant',
     'census: the SECURITY DEFINER functions in public that authenticated can execute are exactly the listed ones; add a new one here only after checking what it lets any signed-in user do'
   );
 

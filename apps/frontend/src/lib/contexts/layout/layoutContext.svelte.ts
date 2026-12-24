@@ -5,6 +5,7 @@ import { Tween } from 'svelte/motion';
 import { DELAY } from '#lib/utils/timing.ts';
 import { afterNavigate, beforeNavigate } from '$app/navigation';
 import { VideoController } from './VideoController.svelte';
+import { videoNavigationAction } from './videoNavigation';
 import { defineContext } from '../utils/defineContext';
 import { settingsOverlay } from '../utils/settingsOverlay.svelte';
 import type { DeepPartial } from '@openvaa/app-shared';
@@ -30,7 +31,8 @@ export const DEFAULT_TOP_BAR_SETTINGS: TopBarSettings = {
     logout: 'hide',
     results: 'hide',
     return: 'hide',
-    returnButtonLabel: ''
+    returnButtonLabel: '',
+    share: 'hide'
   }
 };
 
@@ -94,8 +96,13 @@ function createLayoutContext(): LayoutContext {
   // Setup video player auto-hiding. The navigation-driven auto-hide stays here in the host's beforeNavigate/afterNavigate hooks, NOT an `$effect` on the class; they toggle the instance's `shouldClearContent` flag and drive it.
   let timeout: NodeJS.Timeout | undefined;
 
-  beforeNavigate(() => {
-    video.shouldClearContent = true;
+  beforeNavigate(({ from, to }) => {
+    const action = videoNavigationAction(video.retainWithin, from, to);
+    if (action === 'keep') return;
+    if (action === 'clear') {
+      video.shouldClearContent = true;
+      video.retainWithin = undefined;
+    }
     video.player?.togglePlay('pause');
   });
 

@@ -69,7 +69,6 @@ describe('BASE_APP_SETTINGS — base dataset settings contract', () => {
         'entities',
         'entityDetails',
         'header',
-        'headerStyle',
         'matching',
         'notifications',
         'questions',

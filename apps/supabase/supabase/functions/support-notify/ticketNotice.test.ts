@@ -16,13 +16,13 @@ import {
   SUPPORT_TICKET_APPS,
   SUPPORT_TICKET_CATEGORIES
 } from '../../../../../packages/app-shared/src/data/schemas/supportTicket.schema.ts';
+import { escapeHtml } from '../_shared/escapeHtml.ts';
 import {
   ADDRESS_CHANGE_NOTICE_MAIL_TEMPLATES,
   ADDRESS_CONFIRMATION_MAIL_TEMPLATES,
   ADMIN_RECOVERY_MAIL_TEMPLATES,
   ADMIN_SIGN_IN_MAIL_TEMPLATES,
   DEFAULT_MAIL_LOCALE,
-  escapeHtml,
   MAIL_LOCALES,
   RECOVERY_MAIL_TEMPLATES,
   REQUEST_OUTCOME_NOTICE_MAIL_TEMPLATES,

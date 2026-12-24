@@ -219,6 +219,46 @@ describe('parseQuestionImportJson', () => {
     expect(patch.notices).toEqual([{ code: 'unservedLocales', params: { languages: ['sv'] } }]);
   });
 
+  it('drops the unserved locales of the range labels, leaving out a label without any other and keeping plain text', () => {
+    const patch = patchOf(
+      parseQuestionImportJson(
+        json({
+          questions: [
+            {
+              external_id: 'q1',
+              custom_data: { rangeLabels: { top: { en: 'T', sv: 'T sv' }, bottom: { sv: 'B sv' } } }
+            },
+            { external_id: 'q2', custom_data: { min: 1, rangeLabels: { top: { sv: 'T sv' } } } },
+            { external_id: 'q3', custom_data: { rangeLabels: { top: 'Plain' } } }
+          ]
+        }),
+        { locales: ['en', 'fi'] }
+      )
+    );
+    expect(patch.questions.map(({ item }) => item.custom_data)).toEqual([
+      { rangeLabels: { top: { en: 'T' } } },
+      { min: 1 },
+      { rangeLabels: { top: 'Plain' } }
+    ]);
+    expect(patch.notices).toEqual([{ code: 'unservedLocales', params: { languages: ['sv'] } }]);
+  });
+
+  it('refuses an unknown locale in a range label with invalid_locale at its path', () => {
+    expect(
+      rowIssuesOf(
+        parseQuestionImportJson(
+          json({ questions: [{ external_id: 'q1', custom_data: { rangeLabels: { bottom: { fl: 'B' } } } }] })
+        )
+      )
+    ).toEqual([
+      {
+        code: 'invalid_locale',
+        path: ['questions', 0, 'custom_data', 'rangeLabels', 'bottom', 'fl'],
+        params: { locale: 'fl' }
+      }
+    ]);
+  });
+
   it('refuses an unknown locale in the localized records of custom_data with invalid_locale', () => {
     expect(
       rowIssuesOf(

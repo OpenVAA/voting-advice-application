@@ -1,18 +1,17 @@
 /**
- * `AppLogo`, mounted against a fake app context, for which logo it shows: the project's app-customization `publisherLogo`, otherwise the OpenVAA logo; for which file it shows of a logo with or without a dark version; and for the `alt` text each logo gives.
+ * `AppLogo`, mounted against a fake app context, for which logo it shows: the project's app-customization `publisherLogo`, otherwise the OpenVAA logo; for how the browser is left to pick the light or dark file by `prefers-color-scheme`; and for the `alt` text each logo gives.
  */
 
 import { flushSync, mount, unmount } from 'svelte';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type * as AppShared from '@openvaa/app-shared';
 
-type Logo = { url?: string; urlDark?: string };
+type Logo = { url?: string; urlDark?: string; alt?: string };
 
 const { box, context } = vi.hoisted(() => {
   const box = {
     publisherLogo: undefined as Logo | undefined,
-    publisherName: undefined as string | undefined,
-    dark: false
+    publisherName: undefined as string | undefined
   };
   const context = {
     t: (key: string) => key,
@@ -20,9 +19,6 @@ const { box, context } = vi.hoisted(() => {
       get current() {
         return { publisherLogo: box.publisherLogo, publisherName: box.publisherName };
       }
-    },
-    get darkMode() {
-      return box.dark;
     }
   };
   return { box, context };
@@ -49,7 +45,6 @@ describe('AppLogo — the project logo or the OpenVAA logo, its dark version and
     document.body.appendChild(target);
     box.publisherLogo = undefined;
     box.publisherName = undefined;
-    box.dark = false;
   });
 
   afterEach(() => {
@@ -74,28 +69,22 @@ describe('AppLogo — the project logo or the OpenVAA logo, its dark version and
     expect(render()?.getAttribute('src')).toBe('/db.png');
   });
 
-  it('shows the dark file of a project logo in dark mode', () => {
+  it('offers a dark file through a source the browser picks in the dark scheme', () => {
     box.publisherLogo = { url: '/db.png', urlDark: '/db-dark.png' };
-    box.dark = true;
-    expect(render()?.getAttribute('src')).toBe('/db-dark.png');
+    const img = render();
+    const source = target.querySelector('picture > source');
+    expect(source?.getAttribute('media')).toBe('(prefers-color-scheme: dark)');
+    expect(source?.getAttribute('srcset')).toBe('/db-dark.png');
+    expect(img?.parentElement?.tagName).toBe('PICTURE');
+    expect(img?.getAttribute('src')).toBe('/db.png');
   });
 
-  it('shows the dark file of an inverse project logo in light mode', () => {
-    box.publisherLogo = { url: '/db.png', urlDark: '/db-dark.png' };
-    expect(render({ inverse: true })?.getAttribute('src')).toBe('/db-dark.png');
-  });
-
-  it('shows a logo with no dark version as it is in dark mode', () => {
+  it('shows a logo with no dark file in both schemes, without an invert filter', () => {
     box.publisherLogo = { url: '/db.png' };
-    box.dark = true;
-    expect(render()?.getAttribute('src')).toBe('/db.png');
-    expect(target.firstElementChild?.getAttribute('class') ?? '').not.toMatch(/invert/);
-  });
-
-  it('shows a logo with no dark version as it is with inverse', () => {
-    box.publisherLogo = { url: '/db.png' };
-    expect(render({ inverse: true })?.getAttribute('src')).toBe('/db.png');
-    expect(target.firstElementChild?.getAttribute('class') ?? '').not.toMatch(/invert/);
+    const img = render();
+    expect(target.querySelector('source')).toBeNull();
+    expect(img?.getAttribute('src')).toBe('/db.png');
+    expect(target.innerHTML).not.toContain('invert');
   });
 
   it('shows the OpenVAA logo with its own title when there is no project logo', async () => {
@@ -104,7 +93,6 @@ describe('AppLogo — the project logo or the OpenVAA logo, its dark version and
   });
 
   it('shows the OpenVAA logo even when the app-shared settings object carries an extra publisherLogo', async () => {
-    box.dark = true;
     expect(render()).toBeNull();
     expect(await openVAALogoTitle()).toBe('common.openVAA');
   });
@@ -129,6 +117,11 @@ describe('AppLogo — the project logo or the OpenVAA logo, its dark version and
 
   it('keeps the empty alt of a project logo with no publisher name', () => {
     box.publisherLogo = { url: '/db.png' };
+    expect(render()?.getAttribute('alt')).toBe('');
+  });
+
+  it('keeps the empty alt when the stored logo has an alt of its own', () => {
+    box.publisherLogo = { url: '/db.png', alt: 'Stored alt' };
     expect(render()?.getAttribute('alt')).toBe('');
   });
 });

@@ -57,6 +57,7 @@ async function render(id: string, stored: unknown = {}, form: SettingsReply | nu
           opinionQuestions: 6,
           nominated: { candidate: true, organization: true, alliance: true },
           constituencyGroups: { 'group-1': { en: 'North' } },
+          elections: { 'election-1': { en: 'Council' } },
           questions: { 'question-1': { en: 'Age' } }
         },
         unusable: [],

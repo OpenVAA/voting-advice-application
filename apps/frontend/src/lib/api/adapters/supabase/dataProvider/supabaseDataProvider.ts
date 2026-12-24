@@ -1,33 +1,43 @@
 import {
   bySortOrderThenId,
   CONTESTANT_EDITING,
+  deriveTheme,
+  discardedSettingsPaths,
   dynamicSettings,
   fetchAllRows,
   getCustomDataBounds,
   getLocalized,
   isPlainObject,
   log,
-  StoredSettingsSchema
+  StoredSettingsSchema,
+  ThemeContrastError
 } from '@openvaa/app-shared';
 import { ENTITY_TYPE } from '@openvaa/data';
 import { z } from 'zod';
 import { UniversalAdapter } from '#lib/api/base/universalAdapter.ts';
 import { parseAnswers } from '#lib/api/utils/parseAnswers.ts';
-import { ensureColors } from '#lib/utils/color/ensureColors.ts';
+import { contrastBackgroundsOf, ensureColors } from '#lib/utils/color/ensureColors.ts';
 import { constants } from '#lib/utils/constants.ts';
 import { SUPABASE_PAGE_SIZE } from '../pageSize';
 import { supabaseAdapterMixin } from '../supabaseAdapter';
 import { convertFilterValue } from '../utils/convertFilterValue';
 import { holdAnalyticsSwitch } from '../utils/holdAnalyticsSwitch';
 import { localizeCustomDataLists } from '../utils/localizeCustomDataLists';
-import { SETTINGS_PARSE_FAILURE_MESSAGE } from '../utils/parseFailureMessages';
+import { localizeRangeLabels } from '../utils/localizeRangeLabels';
+import {
+  SETTINGS_PARSE_FAILURE_MESSAGE,
+  THEME_CONTRAST_FAILURE_MESSAGE,
+  THEME_DERIVATION_FAILURE_MESSAGE
+} from '../utils/parseFailureMessages';
 import { answersOf, imageOf, parseAnswersColumn, parseImageColumn } from '../utils/parseJsonbColumn';
 import { parseWithPartialPreserve, reportParseFailure } from '../utils/parseOutcome';
+import { parseStoredContentPages } from '../utils/parseStoredContentPages';
 import { parseStoredCustomization } from '../utils/parseStoredCustomization';
+import { parseStoredPartnerLogos } from '../utils/parseStoredPartnerLogos';
 import { parseRpcAnswer } from '../utils/rpcAnswer';
-import { parseStoredImage } from '../utils/storageUrl';
+import { parseStoredFont, parseStoredImage, parseStoredImageWithAlt } from '../utils/storageUrl';
 import { toDataObject } from '../utils/toDataObject';
-import type { LocalizedChoice, StoredImage, StoredSettings } from '@openvaa/app-shared';
+import type { LocalizedChoice, StoredImage, StoredSettings, ThemeInput } from '@openvaa/app-shared';
 import type {
   AnyEntityVariantData,
   AnyNominationVariantPublicData,
@@ -40,13 +50,11 @@ import type {
   Image,
   QuestionCategoryData
 } from '@openvaa/data';
-import type { Json } from '@openvaa/supabase-types';
 import type { DataProvider, DPReturnType } from '#lib/api/base/dataProvider.type.ts';
 import type { DPDataType } from '#lib/api/base/dataTypes.ts';
 import type {
   GetAppCustomizationOptions,
   GetConstituenciesOptions,
-  GetDataOptionsBase,
   GetElectionsOptions,
   GetEntitiesOptions,
   GetNominationsOptions,
@@ -54,6 +62,7 @@ import type {
 } from '#lib/api/base/getDataOptions.type.ts';
 import type { AppCustomization } from '#lib/contexts/app/index.ts';
 import type { StoredProjectLocales } from '#lib/i18n/projectLocales.ts';
+import type { ContrastBackgrounds } from '#lib/utils/color/ensureColors.ts';
 import type { TranslationKey } from '#types/index.ts';
 import type { SupabaseAdapterConfig } from '../supabaseAdapter.type';
 import type { ParseIssue } from '../utils/parseOutcome.type';
@@ -108,6 +117,63 @@ function answerImageResolver(supabaseUrl: string): (stored: StoredImage) => Imag
 }
 
 /**
+ * The customization members `get_public_app_settings` answers for a closed project: the branding, the posters and the share image a caller who can read no settings row of it still sees.
+ */
+const PUBLIC_CUSTOMIZATION_KEYS = [
+  'theme',
+  'font',
+  'favicon',
+  'publisherLogo',
+  'publisherName',
+  'poster',
+  'contestantPoster',
+  'adminPoster',
+  'shareImage'
+] as const;
+
+/**
+ * Copy the branding members of the `get_public_app_settings` answer, as a value for `StoredCustomizationSchema` to validate.
+ *
+ * Only the {@link PUBLIC_CUSTOMIZATION_KEYS} are copied, whatever else the answer's `customization` carries. A `null` member is left out: the function answers `null` where nothing is stored, and the schema's members are optional.
+ * @param answer - The function's answer, narrowed to an object.
+ * @returns The unvalidated stored customization, holding at most those members.
+ */
+function storedPublicCustomization(answer: Record<string, unknown>): Record<string, unknown> {
+  const customization = isPlainObject(answer.customization) ? answer.customization : {};
+  const picked: Record<string, unknown> = {};
+  for (const key of PUBLIC_CUSTOMIZATION_KEYS) {
+    if (customization[key] != null) picked[key] = customization[key];
+  }
+  return picked;
+}
+
+/**
+ * Derive a stored theme, or report why it cannot be and return `undefined`, so that the build-time theme applies.
+ *
+ * Never throws, whatever `deriveTheme` throws: a stored theme must not break the page. A contrast failure is reported with the failing pairs' names; any other error with its name only. Neither record carries a colour value or the error's message, which may quote one.
+ * @param input - The schema-validated stored theme.
+ * @returns The derived theme, or `undefined` when it cannot be derived.
+ */
+function deriveStoredTheme(input: ThemeInput): DPDataType['appCustomization']['theme'] {
+  try {
+    return deriveTheme(input);
+  } catch (error) {
+    if (error instanceof ThemeContrastError) {
+      log.error(THEME_CONTRAST_FAILURE_MESSAGE, {
+        column: 'app_settings.customization',
+        pairs: error.failures.map(({ scheme, foreground, background }) => `${scheme}:${foreground}/${background}`)
+      });
+    } else {
+      log.error(THEME_DERIVATION_FAILURE_MESSAGE, {
+        column: 'app_settings.customization',
+        error: error instanceof Error ? error.name : typeof error
+      });
+    }
+    return undefined;
+  }
+}
+
+/**
  * Report the stored analytics members `getPublicAnalyticsSettings` refused, under the event name every settings refusal is reported under, with their paths and never their values.
  * @param issues - The issues the read answered.
  */
@@ -122,6 +188,9 @@ export function reportPublicAnalyticsRefusal(issues: Array<ParseIssue>): void {
  * Each public `getFoo` method calls its protected `_getFoo` reader and hands on the colours of elections, entities and question categories only after `ensureColors` has parsed them and adjusted them for contrast.
  */
 export class SupabaseDataProvider extends supabaseAdapterMixin(UniversalAdapter) implements DataProvider {
+  /** The backgrounds of the project's theme, once `getAppCustomization` has read one; colours are adjusted for the build-time theme until then. */
+  #contrastBackgrounds?: ContrastBackgrounds;
+
   /**
    * @param config - This request's own client, its `fetch` and the locales it extracts JSONB in.
    *
@@ -135,12 +204,15 @@ export class SupabaseDataProvider extends supabaseAdapterMixin(UniversalAdapter)
   // PUBLIC DATA GETTERS
   /////////////////////////////////////////////////////////////////////
 
-  getAppSettings(options?: GetDataOptionsBase): DPReturnType<'appSettings'> {
-    return this._getAppSettings(options);
+  getAppSettings(): DPReturnType<'appSettings'> {
+    return this._getAppSettings();
   }
 
   getAppCustomization(options?: GetAppCustomizationOptions): DPReturnType<'appCustomization'> {
-    return this._getAppCustomization(options);
+    return this._getAppCustomization(options).then((customization) => {
+      this.#contrastBackgrounds = contrastBackgroundsOf(customization.theme);
+      return customization;
+    });
   }
 
   getElectionData(options?: GetElectionsOptions): DPReturnType<'elections'> {
@@ -158,6 +230,10 @@ export class SupabaseDataProvider extends supabaseAdapterMixin(UniversalAdapter)
     }));
   }
 
+  getNominationCounts(): DPReturnType<'nominationCounts'> {
+    return this._getNominationCounts();
+  }
+
   getEntityData(options?: GetEntitiesOptions): DPReturnType<'entities'> {
     return this._getEntityData(options).then((data) => this.ensureColors(data));
   }
@@ -170,12 +246,12 @@ export class SupabaseDataProvider extends supabaseAdapterMixin(UniversalAdapter)
   }
 
   /**
-   * Call `ensureColors` for all the objects in the array to ensure their contrast values.
+   * Call `ensureColors` for all the objects in the array to ensure their contrast values, on the project theme's backgrounds when `getAppCustomization` has read one.
    * @param objects - The objects whose colours to check.
    * @returns The objects, each one that has a colour copied with the checked colour.
    */
   ensureColors<TData extends DataObjectData>(objects: Array<TData>): Array<TData> {
-    return objects.map((o) => (o.color ? { ...o, color: ensureColors(o.color) } : o));
+    return objects.map((o) => (o.color ? { ...o, color: ensureColors(o.color, this.#contrastBackgrounds) } : o));
   }
 
   /////////////////////////////////////////////////////////////////////
@@ -233,15 +309,15 @@ export class SupabaseDataProvider extends supabaseAdapterMixin(UniversalAdapter)
    *
    * Limitation: nothing else that is stored is honoured for that caller. `access.underMaintenance`, `contestantApp.questions` and every other stored setting stay at their shipped defaults on the sign-in pages of a closed project.
    *
-   * The `settings` column is validated with `parseWithPartialPreserve`, so the members the schema accepts survive a malformed sibling, and a value with nothing to preserve answers `{}`. A stored analytics switch that is not on answers `enabled: false` even when the parse refused the `analytics` root it is in. The parse outcome stays inside this method: the voter loaders (for example `(voters)/elections/+page.ts`) merge the result with no status guard, so an outcome object would put `status` and `issues` into the settings.
+   * The `settings` column is validated with `parseWithPartialPreserve`, so the members the schema accepts survive a malformed sibling, and a value with nothing to preserve answers `{}`. An invalid value that parses as absent on its own is dropped alone and reported with its path. A stored analytics switch that is not on answers `enabled: false` even when the parse refused the `analytics` root it is in. The parse outcome stays inside this class: the voter loaders (for example `(voters)/elections/+page.ts`) merge the result with no status guard, so an outcome object would put `status` and `issues` into the settings.
    *
-   * Notification titles and contents are localized before return.
+   * Notification titles and contents are returned as stored, as locale objects: the component that shows a notification picks the locale.
    *
    * The admin contact is the project's explicit published contact. A readable row holds it as its own `admin.email`, kept as stored, and an open project with no row has none. Only a closed project's answer asks `project_admin_contact`, in parallel with `get_public_app_settings`, and `admin` is then `{ email }`, that address alone. With no contact no `admin` member is added, so the static `admin.email` stays in force. A project admin's address is never placed here: the function answers only the explicit contact. A failed contact read, or an answer that is not an object with a string `email` that `StoredSettingsSchema`'s address schema accepts, is reported once, without the address, and leaves `admin` unset; it affects no other setting.
    *
    * `access.contestantEditing` is the one the database applies, not only the one stored: `effective_contestant_editing` is asked in parallel with the row, and when it answers `locked`, which it does for every project whose lifecycle status is not `active`, a readable row's answer and a closed project's both say `locked`, their other `access` members kept. A failed read is logged and leaves the stored value.
    */
-  protected async _getAppSettings(options?: GetDataOptionsBase): Promise<DPDataType['appSettings']> {
+  protected async _getAppSettings(): Promise<DPDataType['appSettings']> {
     const [{ data, error }, editingLocked] = await Promise.all([
       this.scopedFrom('app_settings').select('settings').maybeSingle(),
       this.#readContestantEditingLocked()
@@ -252,86 +328,92 @@ export class SupabaseDataProvider extends supabaseAdapterMixin(UniversalAdapter)
     if (error) throw new Error(`getAppSettings: ${error.message}`);
 
     if (!data) {
-      const { data: open, error: rpcError } = await this.supabase.rpc('project_open_for_voters', {
-        p_project_id: this.projectId
-      });
-      if (rpcError) throw new Error(`getAppSettings: ${rpcError.message}`);
-      if (open === true) return {};
-      if (open === false) {
-        const [{ data: publicSettings, error: settingsError }, contact] = await Promise.all([
-          this.supabase.rpc('get_public_app_settings', { p_project_id: this.projectId }),
-          this.#readPublicContact()
-        ]);
-        if (settingsError) throw new Error(`getAppSettings: ${settingsError.message}`);
-        if (!isPlainObject(publicSettings)) {
-          throw new Error('getAppSettings: get_public_app_settings returned a non-object');
-        }
+      if (!(await this.#isClosedForVoters('getAppSettings'))) return {};
+      const [answer, contact] = await Promise.all([
+        this.#readPublicSettings('getAppSettings'),
+        this.#readPublicContact()
+      ]);
 
-        // The same parse a readable row gets, so repeated modes collapse, they take their canonical order and an invalid value is rejected and reported in one place.
-        const answered = storedPublicSettings(publicSettings);
-        const closedOutcome = parseWithPartialPreserve<StoredSettings>(
-          StoredSettingsSchema,
-          answered,
-          { column: 'app_settings.settings' },
-          SETTINGS_PARSE_FAILURE_MESSAGE
-        );
-        const declared: StoredSettings = closedOutcome.value ?? {};
-        const shipped = dynamicSettings.contestantApp;
+      // The same parse a readable row gets, so repeated modes collapse, they take their canonical order and an invalid value is rejected and reported in one place.
+      const declared = this.#parseSettings(storedPublicSettings(answer));
+      const shipped = dynamicSettings.contestantApp;
 
-        return {
-          projectClosed: true,
-          // The whole `access` object over the shipped defaults, so that every gate is stated in this answer itself.
-          access: { ...dynamicSettings.access, ...declared.access, ...appliedLock },
-          // The whole root over the shipped defaults for the same reason as `access`, with the two switches and the two modes the function answers.
-          analytics: { ...dynamicSettings.analytics, ...holdAnalyticsSwitch(answered.analytics, declared.analytics) },
-          // The whole root for the same reason as `access`. `questions` is the shipped one: the stored one is not read for this caller. A stored `servedEntityTypes` replaces the shipped one as a whole.
-          contestantApp: {
-            ...shipped,
-            servedEntityTypes: declared.contestantApp?.servedEntityTypes ?? shipped.servedEntityTypes
-          },
-          ...(contact ? { admin: contact } : {})
-        };
-      }
-      throw new Error('getAppSettings: project_open_for_voters returned a non-boolean');
+      return {
+        projectClosed: true,
+        // The whole `access` object over the shipped defaults, so that every gate is stated in this answer itself.
+        access: { ...dynamicSettings.access, ...declared.access, ...appliedLock },
+        // The whole root over the shipped defaults for the same reason as `access`, with the two switches and the two modes the function answers.
+        analytics: { ...dynamicSettings.analytics, ...declared.analytics },
+        // The whole root for the same reason as `access`. `questions` is the shipped one: the stored one is not read for this caller. A stored `servedEntityTypes` replaces the shipped one as a whole.
+        contestantApp: {
+          ...shipped,
+          servedEntityTypes: declared.contestantApp?.servedEntityTypes ?? shipped.servedEntityTypes
+        },
+        ...(contact ? { admin: contact } : {})
+      };
     }
 
+    const settings = this.#parseSettings(data.settings);
+    if (appliedLock) settings.access = { ...settings.access, ...appliedLock };
+
+    // reason: `Partial<DynamicSettings>` is a shallow partial while the column is a deep partial merged over the shipped defaults. Aligning the declared type would change a published app-wide contract, so the cast bridges the difference.
+    return settings as DPDataType['appSettings'];
+  }
+
+  /**
+   * Ask `project_open_for_voters` whether this provider's project is closed for voters, for a caller who can read no settings row of it.
+   * @param caller - The name of the calling method, for the error messages.
+   * @returns `true` when the project is closed, `false` when it is open.
+   * @throws When the RPC fails or the answer is not a boolean.
+   */
+  async #isClosedForVoters(caller: string): Promise<boolean> {
+    const { data: open, error } = await this.supabase.rpc('project_open_for_voters', { p_project_id: this.projectId });
+    if (error) throw new Error(`${caller}: ${error.message}`);
+    if (typeof open !== 'boolean') throw new Error(`${caller}: project_open_for_voters returned a non-boolean`);
+    return !open;
+  }
+
+  /**
+   * Read the public subset of the project's settings row through `get_public_app_settings`.
+   * @param caller - The name of the calling method, for the error messages.
+   * @returns The function's answer, not yet validated.
+   * @throws When the RPC fails or the answer is not an object.
+   */
+  async #readPublicSettings(caller: string): Promise<Record<string, unknown>> {
+    const { data: answer, error } = await this.supabase.rpc('get_public_app_settings', {
+      p_project_id: this.projectId
+    });
+    if (error) throw new Error(`${caller}: ${error.message}`);
+    if (!isPlainObject(answer)) throw new Error(`${caller}: get_public_app_settings returned a non-object`);
+    return answer;
+  }
+
+  /**
+   * Validate stored settings, keeping the members the schema accepts, with the analytics switch held off when the stored one is not on (see {@link holdAnalyticsSwitch}). A failed parse is reported by `parseWithPartialPreserve`, and invalid values that a successful parse dropped are reported here, both with their paths.
+   * @param raw - The unvalidated stored settings.
+   * @returns The stored settings, `{}` when they are absent or nothing could be kept.
+   */
+  #parseSettings(raw: unknown): StoredSettings {
+    const source = { column: 'app_settings.settings' };
     const outcome = parseWithPartialPreserve<StoredSettings>(
       StoredSettingsSchema,
-      data?.settings,
-      { column: 'app_settings.settings' },
+      raw,
+      source,
       SETTINGS_PARSE_FAILURE_MESSAGE
     );
-
-    // An absent column and a malformed value with nothing preserved both continue as the empty stored value. The helper has already reported the malformed case.
-    const stored: StoredSettings = outcome.value ?? {};
-    const settings: Record<string, unknown> = { ...stored };
-    const analytics = holdAnalyticsSwitch(
-      isPlainObject(data.settings) ? data.settings.analytics : undefined,
-      stored.analytics
-    );
-    if (analytics) settings.analytics = analytics;
-    if (appliedLock) settings.access = { ...stored.access, ...appliedLock };
-    const localeOptions = this.localeOptions(options?.locale);
-
-    // Localize notification titles and contents.
-    // `notifications` is optional in the schema, so this guard is still needed after the parse.
-    if (settings.notifications && typeof settings.notifications === 'object') {
-      const notifications: Record<string, unknown> = { ...stored.notifications };
-      for (const key of ['contestantApp', 'voterApp'] as const) {
-        const notif = stored.notifications?.[key];
-        if (notif && typeof notif === 'object') {
-          notifications[key] = {
-            ...notif,
-            title: getLocalized(notif.title, localeOptions),
-            content: getLocalized(notif.content, localeOptions)
-          };
-        }
-      }
-      settings.notifications = notifications;
+    if (outcome.status === 'ok') {
+      const discarded = discardedSettingsPaths(raw, outcome.value);
+      if (discarded.length > 0)
+        reportParseFailure(
+          SETTINGS_PARSE_FAILURE_MESSAGE,
+          source,
+          discarded.map((path) => ({ path })),
+          true
+        );
     }
-
-    // reason: the declared type is wrong in two ways. `Partial<DynamicSettings>` is a shallow partial while the column is a deep partial merged over the shipped defaults, and the localisation above turns `notifications.*.title` and `.content` into plain strings where `NotificationData` declares `LocalizedString`. Aligning it would change a published app-wide contract, so the cast bridges the difference.
-    return settings as DPDataType['appSettings'];
+    const settings: StoredSettings = outcome.value ?? {};
+    const analytics = holdAnalyticsSwitch(isPlainObject(raw) ? raw.analytics : undefined, settings.analytics);
+    return analytics ? { ...settings, analytics } : settings;
   }
 
   /**
@@ -389,19 +471,35 @@ export class SupabaseDataProvider extends supabaseAdapterMixin(UniversalAdapter)
   /**
    * Fetch application customization from the `app_settings.customization` JSONB column.
    *
-   * The column is validated by {@link parseStoredCustomization}, which drops only the members the schema rejects. The application shape is then derived from the validated value: string fields, translation overrides and FAQ entries are localized, and storage image paths become absolute URLs.
-   *
-   * A caller who can read no settings row, such as an anonymous visitor of a closed project, gets the publisher name and logo alone, read through `get_public_app_branding` and derived the same way.
+   * The row is read with `maybeSingle`. A readable row is resolved by {@link resolveCustomization}. Zero rows asks `project_open_for_voters`, as {@link _getAppSettings} does: `true` returns `{}`; `false` reads the subset `get_public_app_settings` answers (the {@link PUBLIC_CUSTOMIZATION_KEYS}, nothing else) and resolves it the same way, so a caller who can read no settings row of a closed project, such as anon on its contestant and admin entry screens, still sees its branding and posters, and its link preview its share image. An RPC error, an answer that is not an object or a non-boolean openness throws. That path asks `project_open_for_voters` a second time per request, beside `_getAppSettings`; it serves only the entry screens of a closed project, so the call is not shared.
    */
   protected async _getAppCustomization(options?: GetAppCustomizationOptions): Promise<DPDataType['appCustomization']> {
     const { data, error } = await this.scopedFrom('app_settings').select('customization').maybeSingle();
 
     if (error) throw new Error(`getAppCustomization: ${error.message}`);
 
+    if (!data) {
+      if (!(await this.#isClosedForVoters('getAppCustomization'))) return {};
+      const answer = await this.#readPublicSettings('getAppCustomization');
+      return this.resolveCustomization(storedPublicCustomization(answer), options);
+    }
+
+    return this.resolveCustomization(data.customization, options);
+  }
+
+  /**
+   * Validate a stored customization and derive its application shape.
+   *
+   * The value is validated by {@link parseStoredCustomization}, which drops only the members the schema rejects. String fields, translation overrides and FAQ entries are then localized, storage image and font paths become absolute URLs (the content page heroes' through their per-locale files), and the theme is derived in both schemes. A theme that fails its contrast check, or that `deriveTheme` cannot derive for any other reason, is dropped alone and reported once, so the build-time theme applies and every other member still loads.
+   * @param raw - The unvalidated stored customization.
+   * @param options - The locale to localize into.
+   * @returns The application customization.
+   */
+  protected resolveCustomization(raw: unknown, options?: GetAppCustomizationOptions): DPDataType['appCustomization'] {
     // The raw value is passed unchanged, so a `null` column parses as absent and emits no failure record.
-    const stored = parseStoredCustomization(data ? data.customization : await this.#readPublicBranding());
+    const stored = parseStoredCustomization(raw);
     const localeOptions = this.localeOptions(options?.locale);
-    const supabaseUrl = constants.PUBLIC_SUPABASE_URL;
+    const context = { supabaseUrl: constants.PUBLIC_SUPABASE_URL, ...localeOptions };
 
     const result: AppCustomization = {};
 
@@ -410,10 +508,17 @@ export class SupabaseDataProvider extends supabaseAdapterMixin(UniversalAdapter)
       result.publisherName = getLocalized(stored.publisherName, localeOptions) ?? undefined;
     }
 
-    // Convert image storage paths to URLs. The images are already validated members of the parsed value, so `parseStoredImage` receives its declared type with no cast.
-    result.publisherLogo = parseStoredImage(stored.publisherLogo, supabaseUrl);
-    result.poster = parseStoredImage(stored.poster, supabaseUrl);
-    result.contestantPoster = parseStoredImage(stored.contestantPoster, supabaseUrl);
+    // Convert image storage paths to URLs and localize the posters' and partner logos' alt. The images are already validated members of the parsed value, so each parser receives its declared type with no cast.
+    result.publisherLogo = parseStoredImage(stored.publisherLogo, context.supabaseUrl);
+    result.poster = parseStoredImageWithAlt(stored.poster, context);
+    result.contestantPoster = parseStoredImageWithAlt(stored.contestantPoster, context);
+    result.adminPoster = parseStoredImageWithAlt(stored.adminPoster, context);
+    result.shareImage = parseStoredImageWithAlt(stored.shareImage, context);
+    result.partnerLogos = parseStoredPartnerLogos(stored.partnerLogos, context);
+    result.pages = parseStoredContentPages(stored.pages, context);
+    result.favicon = parseStoredImage(stored.favicon, context.supabaseUrl);
+    result.font = parseStoredFont(stored.font, context.supabaseUrl);
+    if (stored.theme) result.theme = deriveStoredTheme(stored.theme);
 
     // A text is overridden only in the locales it is stored in: in any other, the application's own text in that locale is nearer than an override in another language.
     if (stored.translationOverrides) {
@@ -435,21 +540,6 @@ export class SupabaseDataProvider extends supabaseAdapterMixin(UniversalAdapter)
     }
 
     return result;
-  }
-
-  /**
-   * Read the publisher name and logo of this provider's project through `get_public_app_branding`, for a caller who cannot read the settings row.
-   * @returns The two members as stored, unvalidated, each left out when the project stores none.
-   * @throws When the RPC fails or answers something that is not an object.
-   */
-  async #readPublicBranding(): Promise<{ [key: string]: Json | undefined }> {
-    const { data, error } = await this.supabase.rpc('get_public_app_branding', { p_project_id: this.projectId });
-    if (error) throw new Error(`getAppCustomization: ${error.message}`);
-    if (!isPlainObject(data)) {
-      throw new Error('getAppCustomization: get_public_app_branding returned a non-object');
-    }
-    const { publisherName, publisherLogo } = data as { [key: string]: Json | undefined };
-    return { publisherName: publisherName ?? undefined, publisherLogo: publisherLogo ?? undefined };
   }
 
   /**
@@ -487,6 +577,40 @@ export class SupabaseDataProvider extends supabaseAdapterMixin(UniversalAdapter)
         ).map((jt) => jt.constituency_group_id)
       } as ElectionData;
     });
+  }
+
+  /**
+   * Count the confirmed nominations per election, constituency, entity type and election round from four non-identifying columns.
+   *
+   * The `confirmed` filter leaves out unconfirmed nominations for every caller, as `get_nominations` does with `p_include_unconfirmed` false. A caller holding `project.read_entities` still counts confirmed nominations whose entity is unconfirmed, so their counts match the results that caller is shown, not those of a voter.
+   */
+  protected async _getNominationCounts(): Promise<DPDataType['nominationCounts']> {
+    const rows = await fetchAllRows(
+      (from, to) =>
+        this.scopedFrom('nominations')
+          .select('election_id, constituency_id, entity_type, election_round')
+          .eq('confirmed', true)
+          .order('id')
+          .range(from, to),
+      { pageSize: SUPABASE_PAGE_SIZE, label: 'getNominationCounts' }
+    );
+
+    const counts = new Map<string, DPDataType['nominationCounts'][number]>();
+    for (const row of rows) {
+      const electionRound = row.election_round ?? 1;
+      const key = JSON.stringify([row.election_id, row.constituency_id, row.entity_type, electionRound]);
+      const existing = counts.get(key);
+      if (existing) existing.count++;
+      else
+        counts.set(key, {
+          electionId: row.election_id,
+          constituencyId: row.constituency_id,
+          entityType: row.entity_type,
+          electionRound,
+          count: 1
+        });
+    }
+    return [...counts.values()];
   }
 
   /**
@@ -863,10 +987,14 @@ export class SupabaseDataProvider extends supabaseAdapterMixin(UniversalAdapter)
 
         // `allow_open` maps to a top-level `allowOpen`, but frontend consumers (the candidate question editor, EntityOpinions) read `customData.allowOpen`, so the column is bridged into customData. An explicit `custom_data.allowOpen` value takes precedence over the column.
         // The annotation keeps the passthrough keys (min, max, minSelections and others) indexable as `unknown`; the inferred spread type would be only `{ allowOpen: boolean }`.
-        // The generated arguments, info sections and terms are stored as a list for each locale; the list of the requested locale is resolved here.
+        // The generated arguments, info sections and terms are stored as a list for each locale; the list of the requested locale is resolved here, and so are a ranking question's range labels.
+        const localizedLists = localizeCustomDataLists(
+          (obj.customData as Record<string, unknown> | undefined) ?? {},
+          localeOptions
+        );
         const customData: { allowOpen: boolean } & Record<string, unknown> = {
           allowOpen: (row.allow_open as boolean | null) ?? true,
-          ...localizeCustomDataLists((obj.customData as Record<string, unknown> | undefined) ?? {}, localeOptions)
+          ...(row.type === 'preferenceOrder' ? localizeRangeLabels(localizedLists, localeOptions) : localizedLists)
         };
 
         // The bounds have no column: a number question's value range is authored in `custom_data.{ min, max }`, and the fewest and most choices a multiple-choice answer selects or ranks in `custom_data.{ minSelections, maxSelections }`. The `NumberQuestion` getters read the range, which gates `isMatchable`, and the `MultipleChoiceQuestion` getters read the selection bounds. They are lifted to top-level fields for number and multiple-choice rows only, and only when they are numbers, so the zero-range check never fires on an absent key and a ranking question with neither bound requires a complete ranking.

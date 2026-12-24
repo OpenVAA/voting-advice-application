@@ -827,6 +827,64 @@ describe('relay: the visit-id rules', () => {
   });
 });
 
+describe('relay: the research fields', () => {
+  /** The research fields of the batches in this block. */
+  const RESEARCH = { testCondition: 'B', trackingId: 'r_123' };
+
+  /** A batch of a pageview, an answer and a menu open, all that may carry one with the visit id, and the research fields. */
+  function researchBatch(): Record<string, unknown> {
+    return {
+      ...batch([VALID_EVENTS.pageview, withVisitId(VALID_EVENTS.answer), withVisitId(VALID_EVENTS.menu_open)]),
+      ...RESEARCH
+    };
+  }
+
+  /** The queued event named `name`. */
+  function find(queued: Array<AnalyticsEvent>, name: string): AnalyticsEvent | undefined {
+    return queued.find((event) => event.name === name);
+  }
+
+  it('memory and gated: every event but the pageview carries both fields', async () => {
+    const { status, queued } = await call(post(researchBatch()));
+    expect(status).toBe(204);
+    expect(find(queued, 'answer')).toMatchObject({ ...RESEARCH, visitId: VISIT_ID });
+    expect(find(queued, 'menu_open')).toMatchObject({ ...RESEARCH, visitId: VISIT_ID });
+    expect(find(queued, 'pageview')).not.toHaveProperty('testCondition');
+    expect(find(queued, 'pageview')).not.toHaveProperty('trackingId');
+  });
+
+  it('consent mode free: a sensitive event carries both fields and no visit id', async () => {
+    const { queued } = await call(post(researchBatch()), { ...LOG_CONFIG, consentMode: 'free' });
+    expect(find(queued, 'answer')).toMatchObject(RESEARCH);
+    expect(find(queued, 'answer')).not.toHaveProperty('visitId');
+    expect(find(queued, 'pageview')).not.toHaveProperty('trackingId');
+  });
+
+  it('visit-id mode none: both fields are carried and no visit id', async () => {
+    const { queued } = await call(post(researchBatch()), { ...LOG_CONFIG, visitIdMode: 'none' });
+    for (const name of ['answer', 'menu_open']) {
+      expect(find(queued, name)).toMatchObject(RESEARCH);
+      expect(find(queued, name)).not.toHaveProperty('visitId');
+    }
+    expect(find(queued, 'pageview')).not.toHaveProperty('testCondition');
+  });
+
+  it('a batch without the fields adds neither member to any event', async () => {
+    const { queued } = await call(validRequest());
+    expect(queued).toHaveLength(3);
+    for (const event of queued) {
+      expect(event).not.toHaveProperty('testCondition');
+      expect(event).not.toHaveProperty('trackingId');
+    }
+  });
+
+  it('a malformed tracking id refuses the body and queues nothing', async () => {
+    const { status, calls } = await call(post({ ...researchBatch(), trackingId: 'a b' }));
+    expect(status).toBe(400);
+    expect(calls).toEqual([]);
+  });
+});
+
 describe('relay: nothing of the request but the validated events crosses', () => {
   /** A request with every planted header, every sample event and one rejected event, so the log path runs too. */
   function plantedRequest(): Request {

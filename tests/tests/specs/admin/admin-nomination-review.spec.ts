@@ -1134,7 +1134,7 @@ test.describe("the Admin App's Nominations panel and name change requests", () =
     expect(answer.body).toMatchObject({ results: [{ index: 0, outcome: 'done' }] });
     await requestNameAs(personas.editors.name, REQUESTED_NAME);
     ok(
-      await svc.table('contestant_requests').update({ dismissed_at: null }).eq('id', rejected.id),
+      await svc().table('contestant_requests').update({ dismissed_at: null }).eq('id', rejected.id),
       'showing the rejected request again'
     );
   }

@@ -38,11 +38,10 @@ import {
 } from '../../fixtures/shared/relayCapture.fixture';
 import { createResultsPage } from '../../fixtures/voter/resultsPage.fixture';
 import { answerAndAdvanceToResults } from '../../fixtures/voter/voter-journey.fixture';
-import { createVoterHomePage } from '../../fixtures/voter/voterHomePage.fixture';
 import { TIMEOUTS, waitForNavigationFocusReset } from '../../helpers';
 import { messageOf } from '../../utils/messages';
 import { testIds } from '../../utils/testIds';
-import { walkVoterStages } from '../../utils/voterNavigation';
+import { startToFirstQuestion } from '../../utils/voterNavigation';
 import type { BrowserContext, Page } from '@playwright/test';
 import type { CapturedRelayEvent, RelayCaptureFixture } from '../../fixtures/shared/relayCapture.fixture';
 
@@ -109,22 +108,6 @@ async function openPrivacyPage(page: Page): Promise<void> {
   await expect(page.getByTestId(testIds.voter.privacy.content)).toBeVisible({ timeout: TIMEOUTS.slowPage });
 }
 
-/** From the front page, start and walk to the first question, whose choices must show. */
-async function startToFirstQuestion(page: Page): Promise<void> {
-  await createVoterHomePage(page).clickStart();
-  await walkVoterStages(page, ['question']);
-  await expect(page.getByTestId(testIds.voter.questions.answerOption).first()).toBeVisible({
-    timeout: TIMEOUTS.slowPage
-  });
-}
-
-/** Open the menu, which buffers a `menu_open` event, and close it again. */
-async function openAndCloseMenu(page: Page): Promise<void> {
-  const navMenu = createNavMenu(page);
-  await navMenu.openMobileNav();
-  await navMenu.closeNav();
-}
-
 /** Assert that no consent prompt and no control that grants consent is on the page now. */
 async function expectNoConsentPrompt(page: Page): Promise<void> {
   await expect(page.getByRole('dialog', { name: CONSENT_PROMPT }), 'a consent prompt is shown').toHaveCount(0);
@@ -137,11 +120,6 @@ async function expectNoConsentPrompt(page: Page): Promise<void> {
 /** A short description of a captured event, for failure messages. */
 function describeEvent(event: CapturedRelayEvent): string {
   return `${event.name} on ${event.routeId}${hasVisitId(event) ? ` with visit id ${String(visitIdOf(event))}` : ''}`;
-}
-
-/** The captured events named `name`. */
-function eventsNamed(capture: RelayCaptureFixture, name: string): Array<CapturedRelayEvent> {
-  return capture.getEvents().filter((event) => event.name === name);
 }
 
 /**
@@ -162,7 +140,7 @@ async function openFirstRankedEntity(page: Page): Promise<void> {
 async function walkAndAnswer(page: Page, capture: RelayCaptureFixture): Promise<void> {
   await openVoterHome(page);
   await expectNoConsentPrompt(page);
-  await openAndCloseMenu(page);
+  await createNavMenu(page).openAndCloseNav();
   await startToFirstQuestion(page);
   await expectNoConsentPrompt(page);
   await answerAndAdvanceToResults(page, 'max');
@@ -170,10 +148,7 @@ async function walkAndAnswer(page: Page, capture: RelayCaptureFixture): Promise<
   await openFirstRankedEntity(page);
   await flushUntil(
     page,
-    () =>
-      eventsNamed(capture, 'answer').length > 0 &&
-      eventsNamed(capture, 'results_ranked_entity').length > 0 &&
-      eventsNamed(capture, 'menu_open').length > 0,
+    () => capture.hasEvent('answer') && capture.hasEvent('results_ranked_entity') && capture.hasEvent('menu_open'),
     `the answer, results_ranked_entity and menu_open events were not all sent without a prompt; captured: ${capture
       .getEvents()
       .map(describeEvent)
@@ -202,7 +177,7 @@ test.describe('voter-tracking-consent-free', () => {
     await openVoterHome(page);
     await startToFirstQuestion(page);
     await answerAndAdvanceToResults(page, 'max');
-    await flushUntil(page, () => eventsNamed(capture, 'answer').length > 0, SEND_MESSAGE);
+    await flushUntil(page, () => capture.hasEvent('answer'), SEND_MESSAGE);
   });
 
   test('no prompt is shown', async ({ page }) => {
@@ -214,9 +189,9 @@ test.describe('voter-tracking-consent-free', () => {
     await walkAndAnswer(page, capture);
     const events = capture.getEvents();
 
-    expect(eventsNamed(capture, 'answer').length, 'no answer event was captured').toBeGreaterThan(0);
+    expect(capture.getEventsNamed('answer').length, 'no answer event was captured').toBeGreaterThan(0);
     expect(
-      eventsNamed(capture, 'results_ranked_entity').length,
+      capture.getEventsNamed('results_ranked_entity').length,
       'no results_ranked_entity event was captured'
     ).toBeGreaterThan(0);
     const sensitiveWithId = events
@@ -231,7 +206,7 @@ test.describe('voter-tracking-consent-free', () => {
     expect(pageviewsWithId, `pageviews carried an id: ${pageviewsWithId.join(', ')}`).toStrictEqual([]);
 
     // A non-sensitive event of the same document carries the visit id, so the absence on the sensitive events is the mode's and not an absence of every id.
-    const menuOpenIds = eventsNamed(capture, 'menu_open').map(visitIdOf);
+    const menuOpenIds = capture.getEventsNamed('menu_open').map(visitIdOf);
     expect(menuOpenIds.length, 'no menu_open event was captured').toBeGreaterThan(0);
     for (const id of menuOpenIds) {
       expect(

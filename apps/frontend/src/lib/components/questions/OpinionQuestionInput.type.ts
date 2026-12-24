@@ -38,4 +38,9 @@ export type OpinionQuestionInputProps = QuestionInputProps & {
    * @param question - The `Question` to which the answer is.
    */
   onChange?: (details: { value: unknown; question: AnyQuestionVariant }) => void;
+  /**
+   * Event handler triggered when a single-choice or boolean answer is confirmed by a pointer selection, Enter or Space. It is never fired by the arrow keys or by the other input types.
+   * @param question - The `Question` whose answer was confirmed.
+   */
+  onConfirm?: (details: { question: AnyQuestionVariant }) => void;
 };

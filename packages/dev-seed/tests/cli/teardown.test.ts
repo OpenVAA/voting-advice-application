@@ -3,7 +3,7 @@
  *
  * Covers:
  *   - `SupabaseAdminClient.listCandidatePortraitPaths()` — 2-level enumeration of `${projectId}/candidates/` directory in `public-assets` bucket.
- *   - `SupabaseAdminClient.removePortraitStorageObjects(paths)` — bulk remove via the Storage API.
+ *   - `SupabaseAdminClient.removeStorageObjects(paths)` — bulk remove via the Storage API.
  *   - `runTeardown(prefix, client)` pure orchestrator:
  *       1. bulkDelete of exactly the 10 allowed tables (the guardrail).
  *       2. Explicit Storage Path 2 cleanup AFTER bulkDelete.
@@ -89,7 +89,7 @@ function resetStorageMockState(): void {
 }
 
 // ---------------------------------------------------------------------------
-// SupabaseAdminClient.listCandidatePortraitPaths + removePortraitStorageObjects
+// SupabaseAdminClient.listCandidatePortraitPaths + removeStorageObjects
 // ---------------------------------------------------------------------------
 
 describe('SupabaseAdminClient storage cleanup surface', () => {
@@ -170,7 +170,7 @@ describe('SupabaseAdminClient storage cleanup surface', () => {
     });
   });
 
-  describe('removePortraitStorageObjects', () => {
+  describe('removeStorageObjects', () => {
     it('calls `.storage.from("public-assets").remove(paths)` and returns the count removed', async () => {
       storageState.removeResult = {
         data: [{ name: 'a' }, { name: 'b' }, { name: 'c' }],
@@ -178,7 +178,7 @@ describe('SupabaseAdminClient storage cleanup surface', () => {
       };
 
       const client = new SupabaseAdminClient('http://localhost', 'key', 'proj-xyz');
-      const count = await client.removePortraitStorageObjects(['a', 'b', 'c']);
+      const count = await client.removeStorageObjects(['a', 'b', 'c']);
 
       expect(count).toBe(3);
       expect(storageState.removeCalls).toEqual([['a', 'b', 'c']]);
@@ -187,7 +187,7 @@ describe('SupabaseAdminClient storage cleanup surface', () => {
 
     it('returns 0 without hitting the API when paths is empty', async () => {
       const client = new SupabaseAdminClient('http://localhost', 'key', 'proj-xyz');
-      const count = await client.removePortraitStorageObjects([]);
+      const count = await client.removeStorageObjects([]);
       expect(count).toBe(0);
       expect(storageState.removeCalls).toHaveLength(0);
     });
@@ -196,9 +196,7 @@ describe('SupabaseAdminClient storage cleanup surface', () => {
       storageState.removeResult = { data: null, error: { message: 'forbidden' } };
 
       const client = new SupabaseAdminClient('http://localhost', 'key', 'proj-xyz');
-      await expect(client.removePortraitStorageObjects(['x'])).rejects.toThrow(
-        /removePortraitStorageObjects failed: forbidden/
-      );
+      await expect(client.removeStorageObjects(['x'])).rejects.toThrow(/removeStorageObjects failed: forbidden/);
     });
   });
 });
@@ -223,7 +221,7 @@ interface FakeClient {
   bulkDelete: ReturnType<typeof vi.fn>;
   listTeardownRows: ReturnType<typeof vi.fn>;
   listCandidatePortraitPaths: ReturnType<typeof vi.fn>;
-  removePortraitStorageObjects: ReturnType<typeof vi.fn>;
+  removeStorageObjects: ReturnType<typeof vi.fn>;
   setProjectOpenForVoters: ReturnType<typeof vi.fn>;
 }
 
@@ -243,7 +241,7 @@ function makeFakeClient(overrides: Partial<FakeClient> = {}): FakeClient {
     }),
     listTeardownRows: vi.fn().mockResolvedValue([]),
     listCandidatePortraitPaths: vi.fn().mockResolvedValue([]),
-    removePortraitStorageObjects: vi.fn().mockResolvedValue(0),
+    removeStorageObjects: vi.fn().mockResolvedValue(0),
     setProjectOpenForVoters: vi.fn().mockResolvedValue(undefined),
     ...overrides
   };
@@ -311,8 +309,8 @@ describe('runTeardown (CLI-03)', () => {
         order.push('listCandidatePortraitPaths');
         return [];
       }),
-      removePortraitStorageObjects: vi.fn().mockImplementation(async () => {
-        order.push('removePortraitStorageObjects');
+      removeStorageObjects: vi.fn().mockImplementation(async () => {
+        order.push('removeStorageObjects');
         return 0;
       })
     });
@@ -322,7 +320,7 @@ describe('runTeardown (CLI-03)', () => {
       ...ALLOWED_TEARDOWN_TABLES.map(() => 'listTeardownRows'),
       'bulkDelete',
       'listCandidatePortraitPaths',
-      'removePortraitStorageObjects'
+      'removeStorageObjects'
     ]);
   });
 
@@ -345,7 +343,7 @@ describe('runTeardown (CLI-03)', () => {
     expect(client.listCandidatePortraitPaths).toHaveBeenCalledWith(['uuid-1', 'uuid-3']);
   });
 
-  it('passes the listed paths through to removePortraitStorageObjects', async () => {
+  it('passes the listed paths through to removeStorageObjects', async () => {
     const client = makeFakeClient({
       listCandidatePortraitPaths: vi
         .fn()
@@ -353,11 +351,11 @@ describe('runTeardown (CLI-03)', () => {
           'proj/candidates/c1/3f2b8c1e-5a4d-4e7f-9b6a-1c2d3e4f5a6b.jpg',
           'proj/candidates/c2/9e8d7c6b-5a49-4382-a716-0f1e2d3c4b5a.jpg'
         ]),
-      removePortraitStorageObjects: vi.fn().mockResolvedValue(2)
+      removeStorageObjects: vi.fn().mockResolvedValue(2)
     });
 
     await runTeardown('seed_', client as unknown as SupabaseAdminClient);
-    expect(client.removePortraitStorageObjects).toHaveBeenCalledWith([
+    expect(client.removeStorageObjects).toHaveBeenCalledWith([
       'proj/candidates/c1/3f2b8c1e-5a4d-4e7f-9b6a-1c2d3e4f5a6b.jpg',
       'proj/candidates/c2/9e8d7c6b-5a49-4382-a716-0f1e2d3c4b5a.jpg'
     ]);
@@ -371,7 +369,7 @@ describe('runTeardown (CLI-03)', () => {
         questions: { deleted: 24 }
       }),
       listCandidatePortraitPaths: vi.fn().mockResolvedValue(['a', 'b']),
-      removePortraitStorageObjects: vi.fn().mockResolvedValue(2)
+      removeStorageObjects: vi.fn().mockResolvedValue(2)
     });
 
     const result = await runTeardown('seed_', client as unknown as SupabaseAdminClient);
@@ -475,8 +473,8 @@ describe('runTeardown (CLI-03)', () => {
     it('reopens the project exactly once, after the portrait cleanup, when the caller passes reopenProject: true', async () => {
       const order: Array<string> = [];
       const client = makeFakeClient({
-        removePortraitStorageObjects: vi.fn().mockImplementation(async () => {
-          order.push('removePortraitStorageObjects');
+        removeStorageObjects: vi.fn().mockImplementation(async () => {
+          order.push('removeStorageObjects');
           return 0;
         }),
         setProjectOpenForVoters: vi.fn().mockImplementation(async () => {
@@ -490,7 +488,7 @@ describe('runTeardown (CLI-03)', () => {
 
       expect(client.setProjectOpenForVoters).toHaveBeenCalledTimes(1);
       expect(client.setProjectOpenForVoters).toHaveBeenCalledWith(true);
-      expect(order).toEqual(['removePortraitStorageObjects', 'setProjectOpenForVoters']);
+      expect(order).toEqual(['removeStorageObjects', 'setProjectOpenForVoters']);
     });
 
     it('never touches project openness when the caller does not ask, as the E2E teardowns do', async () => {

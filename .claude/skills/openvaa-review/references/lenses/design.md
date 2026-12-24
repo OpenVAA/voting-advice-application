@@ -8,7 +8,7 @@ Novel styling only (not every class), as _where_ → _what_ → _likely intent_.
 
 ## Evaluate (criterion slugs)
 
-- `dsn-theme-tokens`: colours come from DaisyUI's semantic classes (`primary`, `secondary`, `accent`, `neutral`, `base-100`…`base-300`, `info`, `success`, `warning`, `error` and their `-content` pairs), whose values the theme in `packages/app-shared/src/settings/staticSettings.ts` sets. A raw Tailwind palette colour (`text-blue-600`) or a `#hex` needs a stated reason, because a deployment's theme cannot reach it.
+- `dsn-theme-tokens`: colours come from DaisyUI's semantic classes (`primary`, `secondary`, `accent`, `neutral`, `base-100`…`base-300`, `info`, `success`, `warning`, `error` and their `-content` pairs), whose values `deriveTheme` derives from the brand colour inputs in `packages/app-shared/src/settings/staticSettings.ts`. A raw Tailwind palette colour (`text-blue-600`) or a `#hex` needs a stated reason, because a deployment's theme cannot reach it.
 - `dsn-dark-mode`: it reads in the dark theme. Semantic classes pass automatically; raw colours, white or black literals, opacity-over-background tricks and shadows need checking.
 - `dsn-raw-style`: an inline `style` or arbitrary value whose static part belongs in a class or a CSS variable. Dynamic values are fine; the static part is not.
 - `dsn-small-text`: text smaller than `text-sm` must be strictly non-essential — decorative, redundant, or a hint available elsewhere. Say what the text conveys and whether a user needs it.

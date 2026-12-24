@@ -6,10 +6,13 @@
  * Surface:
  *  - expectNoHorizontalOverflow()          — the document is no wider than its viewport.
  *  - expectNothingClipped()                — no visible text of the open dialog, or else of `main`, is wider than its box or cut by the viewport or a clipping ancestor.
+ *  - expectContentsWithinViewport(target)  — no element inside `target` reaches beyond the viewport's left or right edge, whatever clips it.
  *  - expectWithinViewportWidth(target)     — the box of `target` lies between the viewport's left and right edges.
  *  - expectShowsWholeText(target)          — the content of `target` does not reach beyond its own box.
+ *  - expectWordsUnbroken(target)           — no word of `target` is split over two lines.
  *  - expectInside(inner, outer)            — the whole box of `inner` lies inside the box of `outer`.
  *  - expectNoOverlap(a, b)                 — the boxes of `a` and `b` do not intersect.
+ *  - expectLinedUp(targets, line, direction) — `targets` stand in one column or row, and `line` joins the first to the last.
  *  - expectAtLeast(target, width, height)  — the box of `target` is at least that wide and that high, in CSS pixels.
  *
  * **Rigidity contract:** NO `expect.soft`, NO `try/catch` wrapping `expect(...)`, NO `.catch(() => null)` on assertion-bearing locator interactions.
@@ -208,6 +211,49 @@ export function createPageGeometry(page: Page) {
     },
 
     /**
+     * Assert that every rendered element inside `target` lies between the left and the right edge of the viewport. Elements inside a horizontal scroll container are left out, because the user can scroll to them, and so are those of at most one pixel (the `sr-only` pattern).
+     *
+     * Use it on a region that clips its own content, such as the results list with its `content-visibility` or a drawer: there an element that is too wide widens neither the document nor any text's box, so the two steps above do not see it. A failure names the elements, widest reach first.
+     * @param what - What the region is, for the failure message.
+     */
+    async expectContentsWithinViewport(target: Locator, what: string): Promise<void> {
+      await expect(target, `${what} is visible`).toBeVisible({ timeout: TIMEOUTS.page });
+      await expect
+        .poll(
+          () =>
+            target.evaluate((region, maxNamed) => {
+              const viewportWidth = document.documentElement.clientWidth;
+              const scrolls = (start: Element): boolean => {
+                for (let node: Element | null = start; node && node !== region; node = node.parentElement)
+                  if (/auto|scroll/.test(getComputedStyle(node).overflowX)) return true;
+                return false;
+              };
+              return [...region.querySelectorAll('*')]
+                .map((element) => ({ element, box: element.getBoundingClientRect() }))
+                .filter(
+                  ({ element, box }) =>
+                    box.width > 1 &&
+                    box.height > 1 &&
+                    (box.left < -0.5 || box.right > viewportWidth + 0.5) &&
+                    !scrolls(element.parentElement ?? element)
+                )
+                .sort((first, second) => second.box.right - first.box.right)
+                .slice(0, maxNamed)
+                .map(({ element, box }) => {
+                  const testId = element.getAttribute('data-testid');
+                  const classes = (element.getAttribute('class') ?? '').trim().slice(0, 90);
+                  return (
+                    `<${element.tagName.toLowerCase()}${testId ? ` data-testid="${testId}"` : ''} class="${classes}">` +
+                    ` from ${Math.round(box.left)} to ${Math.round(box.right)}`
+                  );
+                });
+            }, MAX_NAMED_ELEMENTS),
+          { message: `${what}: nothing inside may reach beyond the viewport`, timeout: TIMEOUTS.page }
+        )
+        .toEqual([]);
+    },
+
+    /**
      * Assert that the box of `target` lies between the left and the right edge of the viewport, wherever the page is scrolled to vertically. The page's own width does not show an element that a clipping container holds beyond the viewport's edge; its box does.
      * @param what - What the element is, for the failure message.
      */
@@ -230,6 +276,30 @@ export function createPageGeometry(page: Page) {
       }));
       expect(beyond.width, `${what}: how far its content reaches beyond its width`).toBeLessThanOrEqual(1);
       expect(beyond.height, `${what}: how far its content reaches beyond its height`).toBeLessThanOrEqual(1);
+    },
+
+    /**
+     * Assert that no word of `target` is split over two lines, which is what a text gets that may break anywhere or be hyphenated and has too little room. A failure names the split words.
+     * @param target - One element, or several whose words are all read.
+     * @param what - What the element is, for the failure message.
+     */
+    async expectWordsUnbroken(target: Locator, what: string): Promise<void> {
+      await expect(target.first(), `${what} is visible`).toBeVisible({ timeout: TIMEOUTS.page });
+      const broken = await target.evaluateAll((elements) => {
+        const split: Array<string> = [];
+        for (const element of elements) {
+          const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
+          for (let node = walker.nextNode(); node; node = walker.nextNode())
+            for (const match of (node.textContent ?? '').matchAll(/\S+/g)) {
+              const range = document.createRange();
+              range.setStart(node, match.index);
+              range.setEnd(node, match.index + match[0].length);
+              if (new Set([...range.getClientRects()].map(({ top }) => Math.round(top))).size > 1) split.push(match[0]);
+            }
+        }
+        return split;
+      });
+      expect(broken, `${what}: the words split over two lines`).toEqual([]);
     },
 
     /**
@@ -266,6 +336,48 @@ export function createPageGeometry(page: Page) {
         apartHorizontally || apartVertically,
         `${what}: the boxes ${JSON.stringify(boxA)} and ${JSON.stringify(boxB)} must not intersect`
       ).toBe(true);
+    },
+
+    /**
+     * Assert that the centres of `targets` stand in one column, or in one row, in document order, and that `line` runs from the centre of the first to that of the last.
+     * @param targets - The elements, two or more.
+     * @param line - The line that joins them.
+     * @param direction - Whether they stand below or beside each other.
+     * @param what - What the elements are, for the failure message.
+     */
+    async expectLinedUp(targets: Locator, line: Locator, direction: 'column' | 'row', what: string): Promise<void> {
+      const centresOf = (elements: Locator): Promise<Array<{ x: number; y: number }>> =>
+        elements.evaluateAll((all) =>
+          all.map((element) => {
+            const { left, top, width, height } = element.getBoundingClientRect();
+            return { x: left + width / 2, y: top + height / 2 };
+          })
+        );
+      const [along, across] = direction === 'column' ? (['y', 'x'] as const) : (['x', 'y'] as const);
+      const centres = await centresOf(targets);
+      expect(centres.length, `${what}: more than one`).toBeGreaterThan(1);
+      for (const [index, centre] of centres.entries()) {
+        expect(
+          Math.abs(centre[across] - centres[0][across]),
+          `${what}: number ${index + 1} is in the ${direction}`
+        ).toBeLessThanOrEqual(EDGE_TOLERANCE);
+        if (index > 0)
+          expect(centre[along], `${what}: number ${index + 1} follows in the ${direction}`).toBeGreaterThan(
+            centres[index - 1][along]
+          );
+      }
+      const lineBox = await boxOf(line, `${what}: the line`);
+      const [start, length] = direction === 'column' ? [lineBox.y, lineBox.height] : [lineBox.x, lineBox.width];
+      expect(Math.abs(start - centres[0][along]), `${what}: the line starts at the first`).toBeLessThanOrEqual(1);
+      expect(
+        Math.abs(start + length - centres[centres.length - 1][along]),
+        `${what}: the line ends at the last`
+      ).toBeLessThanOrEqual(1);
+      const [lineCentre] = await centresOf(line);
+      expect(
+        Math.abs(lineCentre[across] - centres[0][across]),
+        `${what}: the line runs through the middle`
+      ).toBeLessThanOrEqual(1);
     },
 
     /**

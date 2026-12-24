@@ -5,7 +5,7 @@ Choosing in its consent control records that choice and closes the dialog. Closi
 
 ### Dynamic component
 
-Accesses `AppContext` for the translations and `setDataConsent`.
+Accesses `AppContext` for the translations, `setDataConsent` and `research`: the question is `dynamic.privacy.dataConsentIntro.popup`, or `dynamic.privacy.dataConsentIntro.popupTracked` while the tab holds a research tracking id.
 
 ### Properties
 
@@ -31,7 +31,8 @@ Accesses `AppContext` for the translations and `setDataConsent`.
 
   let { onClose, ...restProps }: DataConsentPopupProps = $props();
 
-  const { setDataConsent, t } = getAppContext();
+  const ctx = getAppContext();
+  const { setDataConsent, t } = ctx;
 
   let modalRef: Modal;
   let chosen = false;
@@ -57,7 +58,11 @@ Accesses `AppContext` for the translations and `setDataConsent`.
   {...restProps}
   onClose={handleClose}>
   <div class="gap-md grid grid-flow-row">
-    <p class="my-0">{t('dynamic.privacy.dataConsentIntro.popup')}</p>
+    <p class="my-0">
+      {ctx.research.holdsTrackingId
+        ? t('dynamic.privacy.dataConsentIntro.popupTracked')
+        : t('dynamic.privacy.dataConsentIntro.popup')}
+    </p>
     <DataConsentInfoButton class="!inline" />
   </div>
   {#snippet actions()}

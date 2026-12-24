@@ -44,7 +44,8 @@ export function isOverlayNavigation(from: NavigationEnd | null, to: NavigationEn
   return hasOverlay(from) || hasOverlay(to);
 }
 
-function hasOverlay(end: NavigationEnd | null): boolean {
+/** Whether an end of a navigation, or the current page's params, shows the modal overlay {@link isOverlayNavigation} describes. */
+export function hasOverlay(end: NavigationEnd | null): boolean {
   return !!(end?.params?.entity && end.params.id);
 }
 

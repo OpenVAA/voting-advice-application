@@ -63,7 +63,17 @@ CREATE TABLE private.mailing_recipients (
   email_hash text NOT NULL,
   position integer NOT NULL,
   entity_id uuid NOT NULL,
-  status text NOT NULL DEFAULT 'waiting' CHECK (status IN ('waiting', 'sending', 'sent', 'failed', 'incomplete', 'gone', 'unknown')),
+  status text NOT NULL DEFAULT 'waiting' CHECK (
+    status IN (
+      'waiting',
+      'sending',
+      'sent',
+      'failed',
+      'incomplete',
+      'gone',
+      'unknown'
+    )
+  ),
   code text,
   claimed_at timestamptz,
   PRIMARY KEY (mailing_id, email_hash)
@@ -154,7 +164,13 @@ CREATE OR REPLACE FUNCTION private.mailing_addresses (
   p_project_id uuid,
   p_entity_type public.entity_type,
   p_ids uuid[]
-) RETURNS TABLE (email_hash text, email text, entity_id uuid, has_account boolean, preferred_locale text) LANGUAGE sql STABLE SECURITY DEFINER
+) RETURNS TABLE (
+  email_hash text,
+  email text,
+  entity_id uuid,
+  has_account boolean,
+  preferred_locale text
+) LANGUAGE sql STABLE SECURITY DEFINER
 SET
   search_path = '' AS $$
   SELECT DISTINCT ON (private.email_hash(a.email))
@@ -431,7 +447,11 @@ $$;
 --
 -- `{ "total", "rows" }`, each row a private.mailing_summary. 42501 without `project.edit_entities`.
 --------------------------------------------------------------------------------
-CREATE OR REPLACE FUNCTION public.admin_list_mailings (p_project_id uuid, p_limit integer, p_offset integer) RETURNS jsonb LANGUAGE plpgsql STABLE SECURITY DEFINER
+CREATE OR REPLACE FUNCTION public.admin_list_mailings (
+  p_project_id uuid,
+  p_limit integer,
+  p_offset integer
+) RETURNS jsonb LANGUAGE plpgsql STABLE SECURITY DEFINER
 SET
   search_path = '' AS $$
 BEGIN
@@ -572,7 +592,11 @@ $$;
 --
 -- SECURITY DEFINER; the service role alone calls it, after the Edge Function has checked the administrator.
 --------------------------------------------------------------------------------
-CREATE OR REPLACE FUNCTION public.admin_mailing_audience (p_project_id uuid, p_mailing_id uuid, p_mask jsonb) RETURNS jsonb LANGUAGE plpgsql STABLE SECURITY DEFINER
+CREATE OR REPLACE FUNCTION public.admin_mailing_audience (
+  p_project_id uuid,
+  p_mailing_id uuid,
+  p_mask jsonb
+) RETURNS jsonb LANGUAGE plpgsql STABLE SECURITY DEFINER
 SET
   search_path = '' AS $$
 DECLARE
@@ -793,7 +817,11 @@ $$;
 --
 -- SECURITY DEFINER; the service role alone calls it, from the mass-mail Edge Function.
 --------------------------------------------------------------------------------
-CREATE OR REPLACE FUNCTION public.mailing_record (p_mailing_id uuid, p_outcomes jsonb, p_continue boolean) RETURNS void LANGUAGE plpgsql SECURITY DEFINER
+CREATE OR REPLACE FUNCTION public.mailing_record (
+  p_mailing_id uuid,
+  p_outcomes jsonb,
+  p_continue boolean
+) RETURNS void LANGUAGE plpgsql SECURITY DEFINER
 SET
   search_path = '' AS $$
 DECLARE
@@ -838,7 +866,16 @@ public.admin_get_mailing (uuid, uuid),
 public.admin_stop_mailing (uuid, uuid),
 public.admin_continue_mailing (uuid, uuid),
 public.admin_mailing_audience (uuid, uuid, jsonb),
-public.admin_mailing_start (uuid, uuid, uuid, jsonb, text, timestamptz, text[], integer),
+public.admin_mailing_start (
+  uuid,
+  uuid,
+  uuid,
+  jsonb,
+  text,
+  timestamptz,
+  text[],
+  integer
+),
 public.mailing_claim (uuid, integer),
 public.mailing_record (uuid, jsonb, boolean)
 FROM
@@ -860,6 +897,15 @@ GRANT
 EXECUTE ON FUNCTION public.mail_allowance_left (uuid, integer),
 public.mail_allowance_take (uuid, integer, integer, uuid),
 public.admin_mailing_audience (uuid, uuid, jsonb),
-public.admin_mailing_start (uuid, uuid, uuid, jsonb, text, timestamptz, text[], integer),
+public.admin_mailing_start (
+  uuid,
+  uuid,
+  uuid,
+  jsonb,
+  text,
+  timestamptz,
+  text[],
+  integer
+),
 public.mailing_claim (uuid, integer),
 public.mailing_record (uuid, jsonb, boolean) TO service_role;

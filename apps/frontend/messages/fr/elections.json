@@ -1,5 +1,13 @@
 {
   "elections": {
+    "fewNominations": {
+      "candidate": "Peu de candidat·es se présentent.",
+      "organization": "Peu de partis se présentent."
+    },
+    "noNominations": {
+      "candidate": "Pas encore de candidat·es",
+      "organization": "Pas encore de partis"
+    },
     "selectionRequired": "Sélectionnez au moins une élection pour continuer.",
     "title": "Sélectionner une élection"
   }

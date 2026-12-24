@@ -25,7 +25,7 @@ The project's question categories in stored order, each with its questions, thei
 <script lang="ts">
   import { SERVED_ENTITY_TYPES } from '@openvaa/app-shared';
   import { onMount, tick } from 'svelte';
-  import { AdminDialog, ConfirmDialog } from '#lib/admin/components/dialog/index.ts';
+  import { AdminDialog, ConfirmDialog, LeaveDialog } from '#lib/admin/components/dialog/index.ts';
   import { EmptyState } from '#lib/admin/components/emptyState/index.ts';
   import { FilterBar } from '#lib/admin/components/filterBar/index.ts';
   import { FormActions } from '#lib/admin/components/formActions/index.ts';
@@ -52,7 +52,6 @@ The project's question categories in stored order, each with its questions, thei
   import { listHref } from '#lib/admin/utils/urlList.ts';
   import { Button } from '#lib/components/button/index.ts';
   import { createLiveAnnouncer } from '#lib/components/input/liveAnnouncer.svelte.ts';
-  import { holdUnsavedNavigation } from '#lib/components/preventNavigation/index.ts';
   import { getAdminContext } from '#lib/contexts/admin/index.ts';
   import { getDefaultLocale, translate } from '#lib/i18n/index.ts';
   import { applyAction, enhance } from '$app/forms';
@@ -65,7 +64,6 @@ The project's question categories in stored order, each with its questions, thei
   import type { QuestionListQuery, QuestionListStatus } from '#lib/admin/questions/listQuery.ts';
   import type { ReadinessReason } from '#lib/admin/questions/readiness.ts';
   import type { AnswerTotal } from '#lib/api/adminWriter.ts';
-  import type { HeldLeave } from '#lib/components/preventNavigation/index.ts';
   import type { TranslationKey } from '#types/index.ts';
   import type { ActionResult, SubmitFunction } from '$app/forms';
   import type { PageData } from './$types';
@@ -480,12 +478,6 @@ The project's question categories in stored order, each with its questions, thei
       .join(' ');
   }
 
-  /** Where a navigation held by the leave guard was going. */
-  let pendingLeave = $state<HeldLeave | null>(null);
-  /** Whether the admin chose to leave without saving. */
-  let leaving = false;
-  let leaveDialog = $state<ConfirmDialog | undefined>();
-
   const categoryById = $derived(new Map(data.categories.map((category) => [category.id, category])));
 
   const reorderReasonId = `${countsUnknownReasonId}-reorder-reason`;
@@ -524,28 +516,6 @@ The project's question categories in stored order, each with its questions, thei
 
   async function saveOrder(): Promise<void> {
     if (await reorder.save()) status = { text: t('adminApp.questions.reorder.saved'), error: false };
-  }
-
-  const leaveGuard = holdUnsavedNavigation({
-    isActive: () => reorder.changed,
-    ask: (leave) => {
-      pendingLeave = leave;
-      leaveDialog?.openModal();
-    },
-    keep: () => document.getElementById(saveOrderId)?.focus(),
-    discard: () => reorder.discard()
-  });
-
-  /** Once the leave dialog has closed: go on to where the navigation was going, or, after Cancel, focus Save order. */
-  function handleLeaveClose(): void {
-    const target = pendingLeave;
-    pendingLeave = null;
-    if (leaving && target) {
-      leaving = false;
-      leaveGuard.follow(target);
-      return;
-    }
-    document.getElementById(saveOrderId)?.focus();
   }
 
   /** A toggle's action address: the list's own query followed by the action, so a submission, with or without JavaScript, lands on the list as it is filtered. */
@@ -955,19 +925,15 @@ The project's question categories in stored order, each with its questions, thei
     <p>{t('adminApp.questions.delete.categoryBody')}</p>
   </ConfirmDialog>
 
-  <!-- bind: keep — leaveDialog is a $state single ref; opened by the leave guard while the new order is unsaved -->
-  <ConfirmDialog
-    bind:this={leaveDialog}
-    destructive
+  <LeaveDialog
+    isActive={() => reorder.changed}
+    keep={() => document.getElementById(saveOrderId)?.focus()}
+    onDiscard={() => reorder.discard()}
     title={t('adminApp.questions.reorder.leaveTitle')}
     confirmLabel={t('adminApp.questions.reorder.leaveConfirm')}
-    onConfirm={() => {
-      leaving = true;
-    }}
-    onClose={handleLeaveClose}
     confirmTestId="admin-questions-reorder-leave-confirm">
     <p>{t('adminApp.questions.reorder.leaveBody')}</p>
-  </ConfirmDialog>
+  </LeaveDialog>
 
   <!-- bind: keep — notDeletableDialog is a $state single ref; opened from the Delete category of a category that holds questions -->
   <AdminDialog

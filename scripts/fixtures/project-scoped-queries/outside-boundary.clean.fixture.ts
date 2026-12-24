@@ -28,6 +28,9 @@ type RequestLocals = { supabase: AnyClient };
 /** The adapter's public surface: what a source outside the adapter directory is supposed to call instead of a table. */
 type AdapterSurface = { getElections: () => Promise<Array<unknown>> };
 
+/** The retry wrapper every Edge Function invocation goes through. */
+declare function invokeWithEdgeRuntimeRetry<TAnswer>(invoke: () => Promise<TAnswer>): Promise<TAnswer>;
+
 /** An object whose IDENTIFIER merely ends in `functions`, declared so the near miss below is self-describing rather than a bare literal. */
 type SubFunctions = { invoke: (name: string, options?: { body?: Record<string, unknown> }) => Promise<unknown> };
 
@@ -51,7 +54,9 @@ export function collectRows(rows: Iterable<unknown>): Array<unknown> {
 
 /** NOT reported, but EXAMINED: an Edge Function invocation from outside the adapter directory, held to the same written disposition the adapter's invocations are held to. It models the one live invocation out here, which carries the project its request is for. */
 export function projectTermInvocation(locals: RequestLocals, idToken: string, projectId: string): Promise<unknown> {
-  return locals.supabase.functions.invoke('identity-callback', { body: { id_token: idToken, project_id: projectId } });
+  return invokeWithEdgeRuntimeRetry(() =>
+    locals.supabase.functions.invoke('identity-callback', { body: { id_token: idToken, project_id: projectId } })
+  );
 }
 
 /** NOT reported, for the first of the two reasons a shape is not reported out here — it reaches no table. The same bucket as `bucketUpload` above, spelled with the OPTIONAL access operator on both positions. The exclusion is structural, on the shape of the chain, so it has to hold under either spelling of the operator or the widening would have quietly turned a bucket into a table. */
@@ -65,9 +70,11 @@ export function optionalChainedProjectTermInvocation(
   idToken: string,
   projectId: string
 ): Promise<unknown> {
-  return locals.supabase?.functions?.invoke('identity-callback', {
-    body: { id_token: idToken, project_id: projectId }
-  });
+  return invokeWithEdgeRuntimeRetry(() =>
+    locals.supabase?.functions?.invoke('identity-callback', {
+      body: { id_token: idToken, project_id: projectId }
+    })
+  );
 }
 
 /** NOT reported, for the first reason — it reaches no table. The adapter's public surface reached with the OPTIONAL access operator, which is the NEAREST MISS the boundary rule has: the receiver names Supabase, so only the method name distinguishes it from a violation, and a matcher one step wider would report it under either spelling of the operator. */

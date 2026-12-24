@@ -24,14 +24,19 @@ const PROJECT = '00000000-0000-0000-0000-000000000001';
 
 const { load } = await import('./+layout');
 
-function runLoad(appSettingsData: unknown, projectId: string | null = PROJECT) {
+function runLoad(
+  appSettingsData: unknown,
+  { search = '', projectId = PROJECT }: { search?: string; projectId?: string | null } = {}
+) {
   return load({
     fetch: (async () => new Response()) as typeof fetch,
     parent: async () => ({
       appSettingsData: Promise.resolve(appSettingsData),
       supabaseClient: {},
       projectId
-    })
+    }),
+    untrack: <TValue>(fn: () => TValue): TValue => fn(),
+    url: new URL(`https://vaa.test/nominations${search}`)
   } as unknown as Parameters<typeof load>[0]);
 }
 
@@ -50,11 +55,17 @@ describe('(voters)/nominations/+layout.ts', () => {
 
   it('answers 404 and builds nothing for a request that names no project', async () => {
     createDataProvider.mockClear();
-    await expect(runLoad({}, null)).rejects.toMatchObject({ status: 404 });
+    await expect(runLoad({}, { projectId: null })).rejects.toMatchObject({ status: 404 });
     expect(createDataProvider).not.toHaveBeenCalled();
   });
 
   it('redirects home when the stored settings turn All nominations off', async () => {
     await expect(runLoad({ entities: { showAllNominations: false } })).rejects.toMatchObject({ status: 307 });
+  });
+
+  it('carries the research parameters over the redirect home', async () => {
+    await expect(
+      runLoad({ entities: { showAllNominations: false } }, { search: '?testCondition=B&trackingId=r_1' })
+    ).rejects.toMatchObject({ location: expect.stringMatching(/\?testCondition=B&trackingId=r_1$/) });
   });
 });

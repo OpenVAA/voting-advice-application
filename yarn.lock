@@ -1226,18 +1226,18 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@guidepup/guidepup@npm:^0.40.0":
-  version: 0.40.0
-  resolution: "@guidepup/guidepup@npm:0.40.0"
+"@guidepup/guidepup@npm:0.41.0":
+  version: 0.41.0
+  resolution: "@guidepup/guidepup@npm:0.41.0"
   dependencies:
     dbus-native: "npm:^0.15.1"
     debug: "npm:^4.4.3"
     plist: "npm:^4.0.0"
-  checksum: 10c0/f68615927092f4b4660d0b1a5d77cdd4dfd4af2194225ae22f2053cba912e9bddb503d16a78cb0ebe521033f8ee10f3ab78ee1c516eceb94ab33f165caa45866
+  checksum: 10c0/7f5b2d72501cfb188c7112715752370c506e67e79d264d0c36f2c90408ddefca6a5e5d201f2d8f190f1c6ea543e21ef3016d944a345e2b141717711538c7b626
   languageName: node
   linkType: hard
 
-"@guidepup/playwright@npm:^0.21.0":
+"@guidepup/playwright@npm:0.21.0":
   version: 0.21.0
   resolution: "@guidepup/playwright@npm:0.21.0"
   peerDependencies:
@@ -1256,9 +1256,9 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@guidepup/setup@npm:^0.29.3":
-  version: 0.29.3
-  resolution: "@guidepup/setup@npm:0.29.3"
+"@guidepup/setup@npm:0.30.0":
+  version: 0.30.0
+  resolution: "@guidepup/setup@npm:0.30.0"
   dependencies:
     "@guidepup/record": "npm:^0.3.0"
     chalk: "npm:^4.0.0"
@@ -1271,7 +1271,7 @@ __metadata:
       optional: true
   bin:
     guidepup: bin/guidepup
-  checksum: 10c0/9d14abde1e0f9ea9ea60b9865d989514c15c6361d2bbc96a29ba24e7291dd3c307760b3bfe49ccbc5e7ee04f70dab95ca4898e4c9f9df7384da661f35130d112
+  checksum: 10c0/438418f4cc34f71faf72e482b23687fc87d816936b69b101affd2f161b77acf979d383abf96a1bebfa67ca85ccdb8580b2f3184ba3a20af6206ca9c2114428c9
   languageName: node
   linkType: hard
 
@@ -1745,6 +1745,7 @@ __metadata:
     isomorphic-dompurify: "npm:^4.4.0"
     jose: "catalog:"
     jsdom: "npm:^30.1.1"
+    marked: "npm:18.4.1"
     prettier: "catalog:"
     prettier-plugin-svelte: "catalog:"
     prettier-plugin-tailwindcss: "catalog:"
@@ -5994,6 +5995,15 @@ __metadata:
   languageName: node
   linkType: hard
 
+"marked@npm:18.4.1":
+  version: 18.4.1
+  resolution: "marked@npm:18.4.1"
+  bin:
+    marked: bin/marked.js
+  checksum: 10c0/83952c7edf1c3673e314cecdada4f63953053afcc50fee1f55cddb1afabb03f73b8d4b5ae61dbbc19c40fd80023abdb78d6a22a1565fc87432356c0928d19c1a
+  languageName: node
+  linkType: hard
+
 "math-intrinsics@npm:^1.1.0":
   version: 1.1.0
   resolution: "math-intrinsics@npm:1.1.0"
@@ -7100,9 +7110,9 @@ __metadata:
     "@changesets/changelog-github": "npm:^1.0.1"
     "@changesets/cli": "npm:^3.0.3"
     "@faker-js/faker": "catalog:"
-    "@guidepup/guidepup": "npm:^0.40.0"
-    "@guidepup/playwright": "npm:^0.21.0"
-    "@guidepup/setup": "npm:^0.29.3"
+    "@guidepup/guidepup": "npm:0.41.0"
+    "@guidepup/playwright": "npm:0.21.0"
+    "@guidepup/setup": "npm:0.30.0"
     "@openvaa/data": "workspace:^"
     "@openvaa/dev-seed": "workspace:^"
     "@openvaa/shared-config": "workspace:^"

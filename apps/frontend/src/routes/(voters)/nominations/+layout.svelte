@@ -15,6 +15,7 @@ Provides the data used by the nominations route.
   import { ErrorMessage } from '#lib/components/errorMessage/index.ts';
   import { Loading } from '#lib/components/loading/index.ts';
   import { getVoterContext } from '#lib/contexts/voter/index.ts';
+  import { recolorForTheme } from '#lib/utils/color/ensureColors.ts';
   import type { Snippet } from 'svelte';
   import type { DPDataType } from '#lib/api/base/dataTypes.ts';
   import type { LayoutData } from './$types';
@@ -49,9 +50,14 @@ Provides the data used by the nominations route.
   ]): Promise<Error | undefined> {
     if (!isValidResult(questionData, { allowEmpty: true })) return new Error('Error loading question data');
     if (!isValidResult(nominationData, { allowEmpty: true })) return new Error('Error loading nomination data');
+    // Colours are adjusted for contrast on the project's own backgrounds
+    const theme = ctx.appCustomization.current.theme;
     ctx.dataRoot.update(() => {
-      ctx.dataRoot.provideQuestionData(questionData);
-      ctx.dataRoot.provideEntityData(nominationData.entities);
+      ctx.dataRoot.provideQuestionData({
+        ...questionData,
+        categories: recolorForTheme(questionData.categories, theme)
+      });
+      ctx.dataRoot.provideEntityData(recolorForTheme(nominationData.entities, theme));
       ctx.dataRoot.provideNominationData(nominationData.nominations);
     });
     await tick();

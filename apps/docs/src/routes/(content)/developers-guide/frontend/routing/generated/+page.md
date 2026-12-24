@@ -30,6 +30,7 @@ This is an automatically generated map of the route directories under `apps/fron
     │   └── [[project=uuid]]/
     │       └── (protected)/
     │           ├── argument-condensation/
+    │           ├── branding/
     │           ├── contestants/
     │           │   └── [entityType=servedEntityType]/
     │           │       └── [entityId=uuid]/

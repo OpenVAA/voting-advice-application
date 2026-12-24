@@ -50,8 +50,10 @@ function appSettingsHandle(trackEvents: boolean) {
   return handle({ analytics: { trackEvents } } as unknown as AppSettings);
 }
 
-function userPrefsHandle(consent: ConsentStatus | undefined) {
-  return handle({ dataCollection: consent ? { consent, date: '2026-10-19' } : undefined } as UserPreferences);
+function userPrefsHandle(consent: ConsentStatus | undefined, coversTrackingId?: boolean) {
+  return handle({
+    dataCollection: consent ? { consent, date: '2026-10-19', coversTrackingId } : undefined
+  } as UserPreferences);
 }
 
 function activeProjection(consentMode: ConsentMode = 'gated', visitIdMode: VisitIdMode = 'memory') {
@@ -63,19 +65,30 @@ function inputs(
   overrides: {
     trackEvents?: boolean;
     consent?: ConsentStatus;
+    coversTrackingId?: boolean;
     projection?: { current: AnalyticsProjection };
+    testCondition?: () => string | undefined;
+    trackingId?: () => string | undefined;
   } = {}
 ) {
   return {
     appSettings: appSettingsHandle(overrides.trackEvents ?? true),
-    userPreferences: userPrefsHandle(overrides.consent),
+    userPreferences: userPrefsHandle(overrides.consent, overrides.coversTrackingId),
     projection: overrides.projection ?? activeProjection(),
-    locale: () => 'en'
+    locale: () => 'en',
+    testCondition: overrides.testCondition,
+    trackingId: overrides.trackingId
   };
 }
 
 type SentEvent = { name: string; ago: number; visitId?: string; attributes: Record<string, unknown> };
-type SentBody = { routeId: string; locale: string; events: Array<SentEvent> };
+type SentBody = {
+  routeId: string;
+  locale: string;
+  testCondition?: string;
+  trackingId?: string;
+  events: Array<SentEvent>;
+};
 
 /** The parsed bodies handed to the transport. */
 function bodies(): Array<SentBody> {
@@ -215,6 +228,157 @@ describe('trackingService (pure-rune producer)', () => {
       expect(sentBodies).toHaveLength(0);
     });
     cleanup();
+  });
+
+  describe('the research fields', () => {
+    const research = { testCondition: () => 'B', trackingId: () => 'r_1' };
+
+    /** Track one event on a fresh view and flush, under the given inputs. */
+    async function flushOnce(overrides: Parameters<typeof inputs>[0]) {
+      const { trackingService } = await importTracking(true);
+      const cleanup = $effect.root(() => {
+        const svc = trackingService(inputs({ ...research, ...overrides }));
+        svc.startPageview(HOME, {});
+        svc.track('menu_open');
+        svc.submitAllEvents();
+      });
+      cleanup();
+    }
+
+    it('go on the batch in gated mode with a consent that covers a tracking id', async () => {
+      await flushOnce({ consent: 'granted', coversTrackingId: true });
+      const [body] = bodies();
+      expect(body.testCondition).toBe('B');
+      expect(body.trackingId).toBe('r_1');
+    });
+
+    it('stay off the pageview-only batch in gated mode without consent', async () => {
+      await flushOnce({});
+      expect(namesPerBody()).toEqual([['pageview']]);
+      const [body] = bodies();
+      expect(Object.hasOwn(body, 'testCondition')).toBe(false);
+      expect(Object.hasOwn(body, 'trackingId')).toBe(false);
+    });
+
+    it('stay off when trackEvents is off', async () => {
+      await flushOnce({ consent: 'granted', coversTrackingId: true, trackEvents: false });
+      expect(namesPerBody()).toEqual([['pageview']]);
+      const [body] = bodies();
+      expect(Object.hasOwn(body, 'testCondition')).toBe(false);
+      expect(Object.hasOwn(body, 'trackingId')).toBe(false);
+    });
+
+    it('go on the batch in consent-free mode', async () => {
+      await flushOnce({ projection: activeProjection('free') });
+      const [body] = bodies();
+      expect(body.testCondition).toBe('B');
+      expect(body.trackingId).toBe('r_1');
+    });
+
+    it('go on the batch in visit-id mode none, which carries no visit id', async () => {
+      await flushOnce({
+        consent: 'granted',
+        coversTrackingId: true,
+        projection: activeProjection('gated', 'none')
+      });
+      const [body] = bodies();
+      expect(body.testCondition).toBe('B');
+      expect(body.trackingId).toBe('r_1');
+      for (const event of body.events) expect(event.visitId).toBeUndefined();
+    });
+
+    it('are not sent under Global Privacy Control', async () => {
+      Object.defineProperty(navigator, 'globalPrivacyControl', { value: true, configurable: true });
+      await flushOnce({ consent: 'granted', projection: activeProjection('free') });
+      expect(sentBodies).toHaveLength(0);
+    });
+
+    it('are read at the flush', async () => {
+      const { trackingService } = await importTracking(true);
+      let trackingId: string | undefined = undefined;
+      const cleanup = $effect.root(() => {
+        const svc = trackingService(
+          inputs({ consent: 'granted', coversTrackingId: true, trackingId: () => trackingId })
+        );
+        svc.startPageview(HOME, {});
+        svc.track('menu_open');
+        trackingId = 'later';
+        svc.submitAllEvents();
+      });
+      cleanup();
+      const [body] = bodies();
+      expect(body.trackingId).toBe('later');
+      expect(Object.hasOwn(body, 'testCondition')).toBe(false);
+    });
+  });
+
+  describe('a consent given without a tracking id', () => {
+    const VOTER_ROUTE = '/(voters)/(located)/questions';
+    const CONTESTANT_ROUTE = '/contestant/(protected)';
+
+    it('sends only the pageview, no visit id and no forwarded error while the tab holds one', async () => {
+      const { trackingService } = await importTracking(true);
+      const cleanup = $effect.root(() => {
+        const svc = trackingService(inputs({ consent: 'granted', trackingId: () => 'r_1' }));
+        expect(svc.analyticsPolicy.current.consent).toBeUndefined();
+        expect(svc.visitId.current).toBeUndefined();
+        expect(forwardPolicies.map((policy) => policy())).toEqual([false]);
+        svc.startPageview(HOME, {});
+        svc.track('menu_open');
+        svc.submitAllEvents();
+      });
+      cleanup();
+      expect(namesPerBody()).toEqual([['pageview']]);
+      expect(Object.hasOwn(bodies()[0], 'trackingId')).toBe(false);
+    });
+
+    it('stops applying when a tracking id arrives, and applies again once accepted anew', async () => {
+      const { trackingService, reactiveHandle } = await importTracking(true);
+      const cleanup = $effect.root(() => {
+        const prefs = reactiveHandle(userPrefsHandle('granted').current);
+        const held = reactiveHandle<string | undefined>(undefined);
+        const svc = trackingService({
+          ...inputs({ trackingId: () => held.current }),
+          userPreferences: prefs,
+          routeId: () => VOTER_ROUTE
+        });
+        svc.startPageview(HOME, {});
+        svc.track('menu_open');
+        svc.submitAllEvents();
+        expect(namesPerBody()).toEqual([['pageview', 'menu_open']]);
+
+        held.current = 'r_1';
+        svc.track('answer_resetAll');
+        svc.submitAllEvents();
+        expect(sentBodies, 'an event was sent before the voter answered').toHaveLength(1);
+
+        prefs.current = userPrefsHandle('granted', true).current;
+        svc.track('maintenance_shown');
+        svc.submitAllEvents();
+        expect(namesPerBody()[1]).toEqual(['maintenance_shown']);
+        expect(bodies()[1].trackingId).toBe('r_1');
+      });
+      cleanup();
+    });
+
+    it("still applies on a Contestant route, whose choice is the Contestant App's own", async () => {
+      const { trackingService } = await importTracking(true);
+      const cleanup = $effect.root(() => {
+        const svc = trackingService({
+          ...inputs({ trackingId: () => 'r_1' }),
+          userPreferences: handle({
+            contestantDataConsent: { consent: 'granted', date: '2026-10-19' }
+          } as UserPreferences),
+          routeId: () => CONTESTANT_ROUTE
+        });
+        svc.startPageview(HOME, {});
+        svc.track('menu_open');
+        svc.submitAllEvents();
+      });
+      cleanup();
+      expect(namesPerBody()).toEqual([['pageview', 'menu_open']]);
+      expect(bodies()[0].trackingId).toBe('r_1');
+    });
   });
 
   it('puts the pageview of a view in the first flush only', async () => {

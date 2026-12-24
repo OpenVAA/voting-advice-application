@@ -16,12 +16,15 @@ When the active entity type cannot be resolved — no nominations for the active
 -->
 
 <script lang="ts">
+  import { fewNominationTypes } from '@openvaa/app-shared';
   import { tabPanelAttributes, Tabs } from '#lib/components/tabs/index.ts';
+  import { Warning } from '#lib/components/warning/index.ts';
   import { getVoterContext } from '#lib/contexts/voter/index.ts';
   import { buildListRoute, pluralForEntityType } from '#lib/routes/index.ts';
   import { ucFirst } from '#lib/utils/text/ucFirst.ts';
   import { goto } from '$app/navigation';
   import { page } from '$app/state';
+  import type { FewNominationsEntityType } from '@openvaa/app-shared';
   import type { EntityType } from '@openvaa/data';
   import type { Snippet } from 'svelte';
 
@@ -33,13 +36,11 @@ When the active entity type cannot be resolved — no nominations for the active
   // Get contexts
   ////////////////////////////////////////////////////////////////////
 
-  // The reactive context getters (currentResultsEntityType, matches, selectedElections) are read via voterCtx.X. Genuinely stable members (track, t) remain destructured.
+  // The reactive context getters (currentResultsElection, currentResultsEntityType, matches, nominationCounts) are read via voterCtx.X. Genuinely stable members (track, t) remain destructured.
   //
-  // dataRoot is NOT in that set, and neither is appSettings. Both are bare reactive accessors, so per CLAUDE.md's Context Destructuring Rule neither may be destructured: appSettings is value-replacing, so a destructured local stops updating, and dataRoot is identity-stable behind a #version bridge, so the destructure takes the version dependency once at init and never again. dataRoot must be read as `voterCtx.dataRoot.<prop>` directly inside the consuming tracking scope, never through an intermediate $derived alias — referential equality would suppress downstream notification and the cold/direct-URL snapshot would stay empty. This level reads neither, but the rule is restated here because the rule travels with the file, not with the one file that happens to break it. See CLAUDE.md "Context Destructuring Rule" and its stable-reference carve-out.
+  // dataRoot is NOT in that set, and neither is appSettings. Both are bare reactive accessors, so per CLAUDE.md's Context Destructuring Rule neither may be destructured: appSettings is value-replacing, so a destructured local stops updating, and dataRoot is identity-stable behind a #version bridge, so the destructure takes the version dependency once at init and never again. dataRoot must be read as `voterCtx.dataRoot.<prop>` directly inside the consuming tracking scope, never through an intermediate $derived alias — referential equality would suppress downstream notification and the cold/direct-URL snapshot would stay empty. This level reads appSettings in place and does not read dataRoot, but the rule is restated here because the rule travels with the file, not with the one file that happens to break it. See CLAUDE.md "Context Destructuring Rule" and its stable-reference carve-out.
   const voterCtx = getVoterContext();
   const { track, t } = voterCtx;
-  // Local alias for template readability. `selectedElections` is value-replacing, so a $derived read alias is safe and correct.
-  const elections = $derived(voterCtx.selectedElections);
 
   ////////////////////////////////////////////////////////////////////
   // URL-derived state
@@ -47,12 +48,8 @@ When the active entity type cannot be resolved — no nominations for the active
   //
   // Each level RE-DERIVES what it needs from the route params and the context rather than receiving it as a prop from the level above. That is what keeps "the URL is the single source of truth" true across three files instead of one: a prop-drilled `activeElectionId` would make this layout's correctness depend on its parent's derivation staying in step with the URL.
 
-  const _urlElectionTab = $derived(page.params.electionTab);
-
-  // Single-election fallback: when the route segment is absent AND there's exactly one available election, auto-select it. The server guard in `[[electionTab]]/+layout.ts` is expected to redirect-and-canonicalize this case, so this fallback is the client-side safety net.
-  const activeElectionId = $derived<string | undefined>(
-    _urlElectionTab ?? (elections.length === 1 ? elections[0].id : undefined)
-  );
+  // Without the route segment, `voterCtx.currentResultsElection` is the only selected election with nominations. The segment comes first, so that a segment naming no selected election still renders the children and the drawer.
+  const activeElectionId = $derived<string | undefined>(page.params.electionTab ?? voterCtx.currentResultsElection?.id);
 
   // The map of plurals available for the active election (possibly just candidates, possibly just organizations, possibly both). Computed from matches so we always render consistent tab labels without going through a separate $state twin.
   type EntityTab = { id: EntityType; label: string };
@@ -73,6 +70,20 @@ When the active entity type cannot be resolved — no nominations for the active
 
   // An open drawer is an OVERLAY keyed on `entity` + `id`, not a part of the list hierarchy, and it must mount even when the active entity type cannot be resolved. This carve-out guarantees that an entity URL whose type cannot be resolved still mounts the drawer, over an empty list, rather than a blank page. The reachable case is a bare `/results` whose card links carry no election segment: SvelteKit then slots the PLURAL into the freeform `[[electionTab]]`, no election resolves, and the type goes undefined. `perm-localisation-positive` opens a drawer from exactly that page.
   const drawerVisible = $derived<boolean>(!!(page.params.entity && page.params.id));
+
+  ////////////////////////////////////////////////////////////////////
+  // Few-nominations warning
+  ////////////////////////////////////////////////////////////////////
+
+  // The entity type of the tab in view when the active election has more than none and fewer than its threshold of that type in the results, and `elections.fewNominationsWarning` shows the warning in the results.
+  const fewNominationsType = $derived.by<FewNominationsEntityType | undefined>(() => {
+    if (!activeElectionId) return undefined;
+    return fewNominationTypes({
+      counts: voterCtx.nominationCounts[activeElectionId] ?? {},
+      setting: voterCtx.appSettings.elections.fewNominationsWarning,
+      place: 'results'
+    }).find((type) => type === activeEntityType);
+  });
 
   ////////////////////////////////////////////////////////////////////
   // Handlers (all selector changes push to URL)
@@ -102,6 +113,12 @@ When the active entity type cannot be resolved — no nominations for the active
     Chooser instead of children at this level, with the overlay carve-out the `drawerVisible` derivation above explains: children render when there is something for them to render — a resolvable list, OR a drawer. The innermost page carries its own narrowing gate on the same value, so in the drawer-only case it mounts the opener and no list.
   -->
   <div {...panel}>
+    <!-- A sibling before the list, never a wrapper around it, so that its appearing and disappearing never remount the list. -->
+    {#if fewNominationsType}
+      <Warning class="mt-md mb-lg" data-testid="voter-results-few-nominations-warning">
+        {t(`results.fewNominations.${fewNominationsType}`)}
+      </Warning>
+    {/if}
     {#if activeEntityType || drawerVisible}
       {@render children()}
     {:else}

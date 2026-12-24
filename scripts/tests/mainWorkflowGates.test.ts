@@ -300,8 +300,8 @@ describe('the E2E wrapper runs and --no-restore', () => {
 
   it('a command between the last wrapper run and Stop Supabase is named', () => {
     const planted = MAIN_WORKFLOW.replace(
-      /( {6}- name: "Stop Supabase"\n {8}if: always\(\)\n {8}working-directory: apps\/supabase\n {8}run: supabase stop\n\n {2}# A standing negative control)/,
-      '      - name: "Read the stack"\n        run: docker ps\n\n$1'
+      /( {2}e2e-visual:[\s\S]*?)( {6}- name: "Stop Supabase"\n)/,
+      '$1      - name: "Read the stack"\n        run: docker ps\n\n$2'
     );
     expect(planted).not.toBe(MAIN_WORKFLOW);
     expect(noRestoreViolations('main.yaml', planted)).toEqual([

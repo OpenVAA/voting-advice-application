@@ -9,6 +9,7 @@
  *
  * Environment variables:
  * - PROJECT_RESOLUTION, PUBLIC_PROJECT_ID, ADMIN_ORIGIN, SITE_URL: read by the served-project decision (`_shared/servedProjectEnv.ts`); a mode it cannot read, or an unset SITE_URL, answers every authorised request with the internal error
+ * - ASSETS_URL: the browser-facing origin of the Supabase API, from which a mail client fetches the project's logo (with an unset value, or one that is not a bare http(s) origin, the sign-in and recovery mails carry no logo, and a log line names the variable)
  * - SMTP_HOST, SMTP_PORT, SMTP_FROM: the mail transport and the sender (required to mail); SMTP_USER, SMTP_PASS optional
  * - MAIL_REPLY_TO: the deployment's default contact (optional)
  * - IDENTITY_MATCH_MASK: how identifiers are masked (optional; an unset or malformed value is the default mask)

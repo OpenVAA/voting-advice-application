@@ -15,7 +15,7 @@ When voters use the VAA, the process they go through includes the steps below, s
 1. Introductory
    1. Front page
    2. Optional introduction about the next steps in using the VAA
-   3. Optional selection of elections if the VAA has multiple elections and you have allowed voters to choose from them
+   3. Optional selection of elections if the VAA has multiple elections and you have allowed voters to choose from them. An election without any nominations yet is shown but cannot be selected, with a note such as ‘No candidates yet’. If only one election has nominations, it is selected automatically and the selection is skipped. When voters choose their constituency first, the selection is still shown if the VAA has an election that is not held there. A link that names an election without nominations still works: the voter is told that no candidates or parties are available for it.
    4. Constituency selection if applicable
 2. Answering statements
    1. Optional introduction to statements and statement categories with possible category selection
@@ -27,11 +27,11 @@ When voters use the VAA, the process they go through includes the steps below, s
       - answer the statement
       - clear answer if already answered
       - optional: jump directly to results if available
-      - optional (not yet available): set statement weight
-      - optional (not yet available): see real-time results for the top candidates or parties when answering
+      - optional: set statement weight
+      - optional: see the results preview, real-time results for the top candidates or parties, when answering
 3. Results
    1. Optional introductory content at the start of the results page
-   2. Selection of the election for which to show results if the VAA has multiple elections
+   2. Selection of the election for which to show results if the VAA has multiple elections and more than one of the voter’s elections has nominations. If only one of them does, its name and, if you have written one, its info text are shown instead.
    3. Selection between candidates and parties if both are available (for the selected election)
    4. Apply filters to the results if available
 4. Details of a single candidate or party
@@ -118,9 +118,9 @@ Before enabling user weights, it is important to verify that the VAA’s matchin
 
 Voters may be given the option to mark some statements more or less important than others so that a statement affects the results, for example, twice or half as much as the others.
 
-Currently, however, this will mean that answering the statements is a little bit slower for the user, so enabling this option must be considered with that in mind.
+Setting weights makes answering the statements a little bit slower for the user, so enabling this option must be considered with that in mind.
 
-The matching algorithm supports statement weights, but the application does not yet offer voters a way to set them.
+Weights are switched on with the `matching.questionWeights` setting, which offers the preset options 0.5×, 1× and 2× or 1× and 2×, or options of your own; see [Application settings](/publishers-guide/app-settings#matching). The voter sets the weight on each statement page, above the answer options. While weights are on, choosing an answer no longer moves on to the next statement by itself, unless `questions.autoAdvance` says otherwise. An overview of all answers after the statements, where the weights could be adjusted, is not offered.
 
 ## Should the voter be able to jump into results?
 
@@ -163,7 +163,7 @@ To this date, there is no research on the potentially biasing effects of this fe
 
 A list of the top 5 or so candidates or parties can be shown to the user when they are answering the statements. This may heighten user engagement but may also have an adverse effect on how the VAA is used.
 
-This feature is not yet available in the application.
+The results preview, which shows real-time results, is switched on with the `questions.resultsPreview` setting and is off by default. See [Application settings](/publishers-guide/app-settings#questions). The preview is a disclosure the voter can open or close, so the recommendation above, hidden by default with the voter enabling it, is met with `initiallyOpen: false`.
 
 ## Should the voter see candidates, parties or both in the results and in which order?
 

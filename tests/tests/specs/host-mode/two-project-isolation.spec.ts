@@ -1,5 +1,8 @@
-import { staticSettings } from '@openvaa/app-shared';
-import { createServiceRoleClient } from '@openvaa/dev-seed';
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
+import { deriveTheme, staticSettings, themeDeclarations, validateStoredCustomization } from '@openvaa/app-shared';
+import { readWoff2Metrics } from '@openvaa/app-shared/fonts';
+import { createServiceRoleClient, PERM_BRANDING_THEME } from '@openvaa/dev-seed';
 import { expect, test } from '@playwright/test';
 import { createAdminLoginPage } from '../../fixtures/admin/adminLoginPage.fixture';
 import { expectHostModeRun, mapSubdomain } from '../../fixtures/host-mode/hostMode.fixture';
@@ -13,6 +16,16 @@ import { setupFromTemplate } from '../../setup/shared/setupFromTemplate';
 import { extractServedProjectId } from '../../support/servedProject';
 import { requestRecovery } from '../../utils/accountAccessClient';
 import { projectForHost, rpcAs, signInWithPassword } from '../../utils/authApi';
+import {
+  brandingUrlsOf,
+  expectBrandFavicon,
+  expectBrandFont,
+  expectFontLoaded,
+  expectHeaderLogo,
+  expectPalettePainted,
+  expectPoster
+} from '../../utils/branding';
+import { readPreviewTags } from '../../utils/frontPage';
 import { freshPassword, TWO_PROJECT_ISOLATION_ADDRESS_PREFIX as ADDRESS_PREFIX } from '../../utils/invitationConstants';
 import { messageOf } from '../../utils/messages';
 import { centralOriginFromEnv, tenantOrigin } from '../../utils/runOrigin';
@@ -21,7 +34,10 @@ import { SupabaseAdminClient } from '../../utils/supabaseAdminClient';
 import { supabaseSecretKey } from '../../utils/supabaseSecretKey';
 import { supabaseUrl } from '../../utils/supabaseUrl';
 import { testIds } from '../../utils/testIds';
+import { TESTS_DIR } from '../../utils/testsDir';
+import type { ThemeInput } from '@openvaa/app-shared';
 import type { Browser, BrowserContext, Page } from '@playwright/test';
+import type { BrandingUrls } from '../../utils/branding';
 
 /**
  * # Two projects served by one host-mode frontend never cross
@@ -35,9 +51,10 @@ import type { Browser, BrowserContext, Page } from '@playwright/test';
  * 2. Under bursts, every answer's title carries its own project's `dynamic.appName` override in the locale it is served in, and no answer carries the other's; the same reads made one at a time come first.
  * 3. Under bursts, `/` is served in each project's own default locale.
  * 4. Under bursts, each project publishes its own offered locales, a prefix it does not serve answers 307 to the unprefixed path, and a prefix it offers is served in that locale.
- * 5. Two browser contexts opening the two hosts at once each show their own title, language and language switcher.
- * 6. On the central host, α, β and γ signed in in contexts of their own each land in their own first project, γ reaches both, and a project the admin holds no Admin App grant in answers a bare 404, its page and its API alike; a tenant host's `/admin` answers 404.
- * 7. A support ticket filed through the form on each tenant host, in two contexts at once, lands in its own project, is listed in its own admin's queue and not the other's, and is mailed to its own opted-in admin and never to the other project's, with a link to the ticket in the Admin App on the central host.
+ * 5. Under bursts, every answer carries its own project's brand and nothing of the other's: the colours of both schemes, the font family and its file, the logo, the favicon, the poster and the link preview image; the same reads made one at a time come first.
+ * 6. Two browser contexts opening the two hosts at once each show their own title, language and language switcher, and paint their own colours, font, header logo, favicon, poster and link preview image.
+ * 7. On the central host, α, β and γ signed in in contexts of their own each land in their own first project, γ reaches both, and a project the admin holds no Admin App grant in answers a bare 404, its page and its API alike; a tenant host's `/admin` answers 404.
+ * 8. A support ticket filed through the form on each tenant host, in two contexts at once, lands in its own project, is listed in its own admin's queue and not the other's, and is mailed to its own opted-in admin and never to the other project's, with a link to the ticket in the Admin App on the central host.
  *
  * A burst is one sequential request per host, to warm the server, and then rounds of requests all made at once; every answer is checked on its own, and a failure says how many of how many answers crossed.
  *
@@ -45,9 +62,9 @@ import type { Browser, BrowserContext, Page } from '@playwright/test';
  *
  * ## What it writes
  *
- * Two projects of fixed ids under the default account, each with the `perm-1e1cg1co` dataset and its settings row, made distinct by three tokens, each read by the checks of its own kind alone: a data tag in each election's name in every locale, a contact token in the project's published contact, and an override token in its `dynamic.appName` translation override per offered locale. A is offered in `en` and `fi` with `en` its default, B in `fi` and `sv` with `fi` its default. Three admins under the address prefix `two-project-isolation-`: α of A, β of B and γ of both, through two project-scope admin grants and no account or global grant, since both projects share the default account with the default project. α opts in to A's ticket notifications and β to B's, each with their own session. Each tenant host is mapped last, so nothing reaches a tenant host before every value it serves is written, and nothing writes a served value afterwards. Test (7) files one ticket in each project, marked with this run's tag, and mails each project's opted-in admin and its published contact; the tickets and the opt-ins go with the projects.
+ * Two projects of fixed ids under the default account, each with the `perm-1e1cg1co` dataset and its settings row, made distinct by three tokens and a brand, each read by the checks of its own kind alone: a data tag in each election's name in every locale, a contact token in the project's published contact, and an override token in its `dynamic.appName` translation override per offered locale. The brand is a theme, a font family, a logo, a favicon, a poster and a link preview image, none the same in both; the files are the committed ones of `@openvaa/dev-seed`, uploaded under each project's own storage prefix, so an address names its project. A is offered in `en` and `fi` with `en` its default, B in `fi` and `sv` with `fi` its default. Three admins under the address prefix `two-project-isolation-`: α of A, β of B and γ of both, through two project-scope admin grants and no account or global grant, since both projects share the default account with the default project. α opts in to A's ticket notifications and β to B's, each with their own session. Each tenant host is mapped last, so nothing reaches a tenant host before every value it serves is written, and nothing writes a served value afterwards. Test (8) files one ticket in each project, marked with this run's tag, and mails each project's opted-in admin and its published contact; the tickets and the opt-ins go with the projects.
  *
- * `beforeAll` first removes both projects, with every row in them, and every user under the prefix, whatever run left them; `afterAll` removes them again and asserts that nothing is left. The wrapper's teardown removes every subdomain host under `localhost`.
+ * `beforeAll` first removes both projects, with every row in them, their branding files, and every user under the prefix, whatever run left them; `afterAll` removes them again and asserts that nothing is left. The wrapper's teardown removes every subdomain host under `localhost`.
  */
 
 /** Project A: a fixed id under the default account, so a run that stopped half way leaves nothing the next run cannot find. */
@@ -74,7 +91,52 @@ interface OwnProject {
   appNameToken: string;
   defaultLocale: string;
   locales: ReadonlyArray<string>;
+  brand: OwnBrand;
 }
+
+/** The committed branding files the two brands are made from. */
+const ASSETS_DIR = path.join(TESTS_DIR, '../../packages/dev-seed/src/assets/branding');
+
+/** A committed image with a light and a dark file, each named within {@link ASSETS_DIR}. */
+interface SchemedFiles {
+  light: string;
+  dark: string;
+}
+
+/** The font files both brands upload, each project under its own family name, by weight. */
+const FONT_FILES = { 400: 'brand-400.woff2', 700: 'brand-700.woff2' } as const;
+
+/** What a project's brand is made from; the files are named within {@link ASSETS_DIR}. */
+interface OwnBrand {
+  theme: ThemeInput;
+  fontFamily: string;
+  logo: SchemedFiles;
+  favicon: SchemedFiles;
+  poster: SchemedFiles;
+  shareImage: string;
+}
+
+/** The colours of B: a green primary with a blue accent, where A's primary is plum and its accent warm. */
+const THEME_B: ThemeInput = {
+  light: {
+    primary: '#0b5d3b',
+    secondary: '#4d5f57',
+    accent: '#1f4fa3',
+    neutral: '#1d2b25',
+    'base-100': '#f5fbf7',
+    warning: '#9a1f3d',
+    tint: '#dff0e6'
+  },
+  dark: {
+    primary: '#7fd1a8',
+    secondary: '#9db3a8',
+    accent: '#8fb4f0',
+    neutral: '#deeae4',
+    'base-100': '#0d1512',
+    warning: '#f58ba0',
+    tint: '#1c2f26'
+  }
+};
 
 const A: OwnProject = {
   id: PROJECT_A,
@@ -83,7 +145,15 @@ const A: OwnProject = {
   contactToken: 'two-project-contact-a',
   appNameToken: 'APPNAME-A',
   defaultLocale: 'en',
-  locales: ['en', 'fi']
+  locales: ['en', 'fi'],
+  brand: {
+    theme: PERM_BRANDING_THEME,
+    fontFamily: 'Two Project Sans A',
+    logo: { light: 'logo.svg', dark: 'logo-dark.svg' },
+    favicon: { light: 'favicon.svg', dark: 'favicon-dark.svg' },
+    poster: { light: 'poster.png', dark: 'poster-dark.png' },
+    shareImage: 'share.png'
+  }
 };
 
 const B: OwnProject = {
@@ -93,7 +163,15 @@ const B: OwnProject = {
   contactToken: 'two-project-contact-b',
   appNameToken: 'APPNAME-B',
   defaultLocale: 'fi',
-  locales: ['fi', 'sv']
+  locales: ['fi', 'sv'],
+  brand: {
+    theme: THEME_B,
+    fontFamily: 'Two Project Sans B',
+    logo: { light: 'partner-a.svg', dark: 'partner-a-dark.svg' },
+    favicon: { light: 'favicon-dark.svg', dark: 'favicon.svg' },
+    poster: { light: 'admin-poster.png', dark: 'admin-poster-dark.png' },
+    shareImage: 'contestant-poster.png'
+  }
 };
 
 /** The three admins: α of A, β of B, γ of both. */
@@ -130,15 +208,64 @@ function contactOf(project: OwnProject): string {
   return `${project.contactToken}@example.org`;
 }
 
-/** Remove both projects with every row in them, and every user under the address prefix with the user's grants. */
+/** Remove both projects with every row in them, their branding files, and every user under the address prefix with the user's grants. */
 async function removeEverything(): Promise<void> {
   const client = adminClientOf(PROJECT_A);
   await client.removeUsersByEmailPrefix(ADDRESS_PREFIX);
   await client.removeProjects([PROJECT_A, PROJECT_B]);
+  for (const projectId of [PROJECT_A, PROJECT_B]) await adminClientOf(projectId).removeBrandingObjects();
+}
+
+/** The addresses of each project's stored branding files, by project id, written by {@link createProject}. */
+const brandingUrls = new Map<string, BrandingUrls>();
+
+/**
+ * The addresses of a project's stored branding files.
+ *
+ * @param project - The project.
+ */
+function urlsOf(project: OwnProject): BrandingUrls {
+  const urls = brandingUrls.get(project.id);
+  if (!urls) throw new Error(`urlsOf: ${project.id} has no stored brand`);
+  return urls;
 }
 
 /**
- * Create a project with its dataset, its tagged election names, its published contact, its `dynamic.appName` overrides and its locales. Its host is mapped separately, by {@link mapHost}.
+ * Upload a project's branding files and answer the customization members that name them, with its theme.
+ *
+ * @param client - The project's admin client.
+ * @param brand - The project's brand.
+ */
+async function storeBrand(client: SupabaseAdminClient, brand: OwnBrand) {
+  const read = (file: string) => new Uint8Array(readFileSync(path.join(ASSETS_DIR, file)));
+  const upload = (file: string) =>
+    client.uploadBrandingAsset(read(file), path.extname(file).slice(1) as 'woff2' | 'svg' | 'png');
+  const schemed = async ({ light, dark }: SchemedFiles) => ({
+    path: await upload(light),
+    pathDark: await upload(dark)
+  });
+  const { unitsPerEm, ascent, descent, lineGap, xWidthAvg } = readWoff2Metrics(read(FONT_FILES[400]), FONT_FILES[400]);
+  return {
+    theme: brand.theme,
+    font: {
+      source: 'upload',
+      family: brand.fontFamily,
+      style: 'sans',
+      faces: [
+        { path: await upload(FONT_FILES[400]), weight: 400 },
+        { path: await upload(FONT_FILES[700]), weight: 700 }
+      ],
+      metrics: { unitsPerEm, ascent, descent, lineGap, xWidthAvg }
+    },
+    publisherLogo: await schemed(brand.logo),
+    favicon: await schemed(brand.favicon),
+    poster: await schemed(brand.poster),
+    shareImage: { path: await upload(brand.shareImage) }
+  };
+}
+
+/**
+ * Create a project with its dataset, its tagged election names, its published contact, its `dynamic.appName` overrides, its brand and its locales. Its host is mapped separately, by {@link mapHost}.
  *
  * @param project - The project.
  */
@@ -166,14 +293,12 @@ async function createProject(project: OwnProject): Promise<void> {
 
   await client.updateAppSettings({ admin: { email: contactOf(project) } });
   const appName = Object.fromEntries(project.locales.map((locale) => [locale, `${project.appNameToken} ${locale}`]));
-  const { data: updated, error: customizationError } = await service
-    .from('app_settings')
-    .update({ customization: { translationOverrides: { 'dynamic.appName': appName } } })
-    .eq('project_id', project.id)
-    .select('id');
-  if (customizationError)
-    throw new Error(`createProject: writing the translation overrides failed: ${customizationError.message}`);
-  if (!updated || updated.length !== 1) throw new Error(`createProject: ${project.id} has no settings row`);
+  const customization = validateStoredCustomization({
+    ...(await storeBrand(client, project.brand)),
+    translationOverrides: { 'dynamic.appName': appName }
+  });
+  await client.replaceAppCustomization(customization);
+  brandingUrls.set(project.id, brandingUrlsOf(customization));
 
   await client.setProjectLocales(project.locales, project.defaultLocale);
 }
@@ -233,6 +358,8 @@ test.afterAll(async () => {
   const { data, error } = await serviceClient().from('projects').select('id').in('id', [PROJECT_A, PROJECT_B]);
   if (error) throw new Error(`afterAll: reading the projects failed: ${error.message}`);
   expect(data, 'the projects the spec left').toEqual([]);
+  for (const projectId of [PROJECT_A, PROJECT_B])
+    expect(await adminClientOf(projectId).listBrandingPaths(), `the branding files left of ${projectId}`).toEqual([]);
   expect(
     await adminClientOf(PROJECT_A).countUsersByEmailPrefix(ADDRESS_PREFIX),
     'the users the spec left under its address prefix'
@@ -523,6 +650,90 @@ test('two-project isolation: the locale subset never crosses under concurrent re
 });
 
 /**
+ * The declarations of a project's colours in both schemes, each as the served CSS writes it.
+ *
+ * @param project - The project.
+ */
+function colorDeclarationsOf({ brand }: OwnProject): Set<string> {
+  const { light, dark } = deriveTheme(brand.theme);
+  return new Set([light, dark].flatMap(themeDeclarations).map(([name, value]) => `${name}:${value}`));
+}
+
+/** The path every branding file of a project is stored under, which its public address holds. */
+function brandingPrefixOf({ id }: OwnProject): string {
+  return `${id}/project/branding/`;
+}
+
+/**
+ * The reasons an answer does not carry its own project's brand alone: a colour declaration, the font family or the address of its font, light logo, favicon or poster missing, another link preview image, or a colour declaration, the font family or any branding file of the other project present.
+ *
+ * @param answer - The answer.
+ */
+function brandOf({ project, status, html }: ProjectAnswer): Array<string> {
+  if (status !== 200) return [`status ${status}`];
+  const reasons: Array<string> = [];
+  const other = otherOf(project);
+  const urls = urlsOf(project);
+
+  const css = /<style id="project-theme">([^<]*)<\/style>/.exec(html)?.[1] ?? '';
+  const own = colorDeclarationsOf(project);
+  const missing = [...own].filter((declaration) => !css.includes(declaration));
+  if (missing.length > 0) reasons.push(`no ${missing[0]} and ${missing.length - 1} more colours`);
+  const foreign = [...colorDeclarationsOf(other)].filter(
+    (declaration) => !own.has(declaration) && css.includes(declaration)
+  );
+  if (foreign.length > 0) reasons.push(`holds ${foreign[0]} and ${foreign.length - 1} more colours of the other`);
+
+  if (!css.includes(`--font-base:'${project.brand.fontFamily}'`)) reasons.push(`no ${project.brand.fontFamily}`);
+  if (!css.includes(urls.preloadedFace)) reasons.push('no font file of its own');
+  if (html.includes(other.brand.fontFamily)) reasons.push(`holds ${other.brand.fontFamily}`);
+
+  for (const member of ['logo', 'favicon', 'poster'] as const)
+    if (!html.includes(`"${urls[member].light}"`)) reasons.push(`no ${member} of its own`);
+  const preview = /<meta property="og:image" content="([^"]*)"/.exec(html)?.[1];
+  if (preview !== urls.shareImage?.light) reasons.push(`og:image ${preview ?? '(absent)'}`);
+  if (html.includes(brandingPrefixOf(other))) reasons.push('holds a branding file of the other');
+  return reasons;
+}
+
+/** The voter front page of each project, which shows every part of the brand. */
+const BRAND_TARGETS: ReadonlyArray<Target> = [
+  { project: A, path: '/' },
+  { project: B, path: '/' }
+];
+
+test('two-project isolation: the brand never crosses under concurrent requests', async () => {
+  const what = 'the colours, font, logo, favicon, poster and link preview image of each answer';
+
+  await test.step('the same reads, one at a time', async () => {
+    expectNoneCrossed(await oneAtATime(BRAND_TARGETS), brandOf, `${what}, asked one at a time`);
+  });
+
+  await test.step('the reads in bursts', async () => {
+    expectNoneCrossed(await burst(BRAND_TARGETS), brandOf, what);
+  });
+});
+
+/**
+ * Assert that a page paints its project's own brand: the light palette on the root, the loaded font, the header logo, the favicon, the poster and the link preview image.
+ *
+ * @param page - The page, on its project's `/` in the light scheme.
+ * @param project - The project.
+ */
+async function expectOwnBrand(page: Page, project: OwnProject): Promise<void> {
+  const urls = urlsOf(project);
+  await expectPalettePainted(page, deriveTheme(project.brand.theme).light);
+  await expectBrandFont(page, project.brand.fontFamily);
+  await expectFontLoaded(page, project.brand.fontFamily);
+  await expectHeaderLogo(page, urls.logo.light);
+  await expectBrandFavicon(page, urls.favicon);
+  await expectPoster(page, urls.poster, urls.poster.light);
+  expect((await readPreviewTags(page))['og:image'], `the link preview image of ${project.label}`).toBe(
+    urls.shareImage?.light
+  );
+}
+
+/**
  * Assert that a page shows its project's own title, language and language switcher, the switcher's items named in the page's language.
  *
  * @param page - The page, on its project's `/`.
@@ -571,6 +782,7 @@ test('two-project isolation: the hydrated pages never cross in parallel contexts
       expect(responseA?.status(), `the status of ${A.label}/`).toBe(200);
       expect(responseB?.status(), `the status of ${B.label}/`).toBe(200);
       await Promise.all([expectOwnHydratedPage(pageA, A), expectOwnHydratedPage(pageB, B)]);
+      await Promise.all([expectOwnBrand(pageA, A), expectOwnBrand(pageB, B)]);
     }
   } finally {
     await contextA.close();

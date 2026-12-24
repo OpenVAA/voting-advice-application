@@ -421,7 +421,7 @@ test.describe('the contestant list', () => {
     await otherLogin.login(personas.otherAdmin.email, personas.otherAdmin.password);
     await otherLogin.expectSaysNotAuthorized();
     await createAdminContestantsList(otherPage).open();
-    await otherLogin.expectLoginAddressSaysLoginFailed();
+    await otherLogin.expectLoginAddressGivesNoReason();
     await expect(otherPage.getByTestId(LIST_TEST_IDS.table)).toHaveCount(0);
     await otherContext.close();
   });

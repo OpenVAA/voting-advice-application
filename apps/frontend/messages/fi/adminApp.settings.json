@@ -48,6 +48,10 @@
         "title": "Ehdokkaiden ja puolueiden sivut",
         "intro": "Mitä yksittäisen ehdokkaan, puolueen tai vaaliliiton sivulla näkyy."
       },
+      "pages": {
+        "title": "Äänestäjän sovelluksen sivut",
+        "intro": "Mitä etusivu, johdanto ja tietosivut näyttävät ja miten videot käynnistyvät."
+      },
       "header": {
         "title": "Yläpalkki",
         "intro": "Sovellusten yläpalkin painikkeet ja ulkoasu."
@@ -100,7 +104,13 @@
         "disallowSelectionHint": "Vaikuttaa vain, jos projektissa on useita vaaleja.",
         "startFromConstituencyGroup": "Kysy ensin tämän ryhmän vaalipiiri",
         "startFromConstituencyGroupHint": "Jos vaaleja on useita, äänestäjä valitsee sen jälkeen vain vaalipiirin vaaleista.",
-        "showElectionTags": "Näytä vaali jokaisen kysymyksen yhteydessä"
+        "showElectionTags": "Näytä vaali jokaisen kysymyksen yhteydessä",
+        "fewNominationsWarning": {
+          "candidate": "Varoita, kun vaaleissa on ehdokkaita vähemmän kuin",
+          "organization": "Varoita, kun vaaleissa on puolueita vähemmän kuin",
+          "hint": "Tyhjänä varoitusta ei näytetä.",
+          "showIn": "Missä varoitus näytetään"
+        }
       },
       "questions": {
         "questionsIntro": {
@@ -114,12 +124,30 @@
         },
         "interactiveInfo": "Vuorovaikutteiset taustatiedot kysymyksistä",
         "showCategoryTags": "Näytä aihealue jokaisen kysymyksen yhteydessä",
-        "showResultsLink": "Näytä linkki tuloksiin vastaamisen aikana"
+        "showResultsLink": "Näytä linkki tuloksiin vastaamisen aikana",
+        "autoAdvance": "Siirry vastauksen jälkeen seuraavaan kysymykseen",
+        "showQuestionNumber": "Näytä jokaisen kysymyksen numero ja kysymysten määrä",
+        "showArgumentsInBasicInfo": "Näytä puolesta ja vastaan -perustelut myös perustiedoissa",
+        "resultsPreview": {
+          "enabled": "Näytä parhaat osumat vastaamisen aikana",
+          "enabledHint": "Varhain näytetyt osumat voivat vaikuttaa seuraaviin vastauksiin.",
+          "entityType": "Kenen osumat esikatselu näyttää",
+          "numResults": "Kuinka monta osumaa esikatselu näyttää",
+          "numResultsHint": "Enintään 10 näytetään.",
+          "minimumAnswers": "Esikatseluun tarvittavat vastaukset",
+          "minimumAnswersHint": "Vähintään yhtä monta kuin tuloksiin tarvitaan.",
+          "electionId": "Vaalit, joiden osumat esikatselu näyttää",
+          "electionIdHint": "Ilman valintaa näytetään esillä olevat tai äänestäjän ensimmäiset vaalit.",
+          "contents": "Mitä esikatselu näyttää nimen vieressä",
+          "initiallyOpen": "Näytä esikatselu aluksi avattuna"
+        }
       },
       "matching": {
         "minimumAnswers": "Tuloksiin tarvittavat vastaukset",
         "minimumAnswersHint": "Kuinka moneen kysymykseen äänestäjän on vastattava ennen kuin tulokset näytetään.",
-        "organizationMatching": "Miten puolueiden ja vaaliliittojen yhteensopivuus lasketaan"
+        "organizationMatching": "Miten puolueiden ja vaaliliittojen yhteensopivuus lasketaan",
+        "questionWeights": "Anna äänestäjien painottaa kysymyksiä",
+        "distanceMetric": "Miten vastausten erot lasketaan"
       },
       "entities": {
         "hideIfMissingAnswers": {
@@ -156,22 +184,9 @@
       },
       "header": {
         "showFeedback": "Näytä palautepainike",
-        "showHelp": "Näytä ohjepainike"
-      },
-      "headerStyle": {
-        "light": {
-          "bgColor": "Tausta, vaalea tila",
-          "overImgBgColor": "Tausta kuvan yläpuolella, vaalea tila"
-        },
-        "dark": {
-          "bgColor": "Tausta, tumma tila",
-          "overImgBgColor": "Tausta kuvan yläpuolella, tumma tila"
-        },
-        "colorHint": "CSS-väri, esimerkiksi #f4f4f4 tai transparent.",
-        "imgSize": "Yläosan kuvan koko",
-        "imgSizeHint": "Esimerkiksi cover, contain tai 100% 50%.",
-        "imgPosition": "Yläosan kuvan sijainti",
-        "imgPositionHint": "Esimerkiksi center, top tai 50% 25%."
+        "showHelp": "Näytä ohjepainike",
+        "showShare": "Näytä jakopainike",
+        "background": "Yläpalkin tausta"
       },
       "notifications": {
         "voterApp": {
@@ -200,6 +215,24 @@
         "trackEventsHint": "Muuten tilastoidaan vain sivujen katselut.",
         "consentMode": "Suostumus",
         "visitIdMode": "Käynnin tunniste"
+      },
+      "frontPage": {
+        "showSteps": "Näytä vaiheet etusivulla",
+        "skipIntro": "Ohita johdantosivu"
+      },
+      "intro": {
+        "showSteps": "Näytä vaiheet johdantosivulla"
+      },
+      "about": {
+        "showOrganizationMatching": "Kerro sovelluksesta kertovalla sivulla, miten puolueiden yhteensopivuus lasketaan",
+        "showSource": "Näytä sovelluksesta kertovalla sivulla linkki lähdekoodiin"
+      },
+      "info": {
+        "showElectionDate": "Näytä vaalien päivämäärät"
+      },
+      "video": {
+        "waitingLoop": "Toista videon odotussilmukkaa, kunnes äänestäjä käynnistää videon",
+        "startMode": "Miten video ilman odotussilmukkaa käynnistyy"
       }
     },
     "options": {
@@ -249,7 +282,36 @@
         "warning": "Varoituskolmio",
         "election": "Vaaliuurna",
         "calendar": "Kalenteri"
-      }
+      },
+      "background": {
+        "page": "Sama kuin sivun",
+        "stronger": "Sivua sävyn voimakkaampi",
+        "strongest": "Sivua kaksi sävyä voimakkaampi"
+      },
+      "startMode": {
+        "autoplay": "Itsestään ilman ääntä",
+        "click": "Kun äänestäjä käynnistää sen"
+      },
+      "weights": {
+        "none": "Ei, jokainen kysymys on yhtä tärkeä",
+        "halfNormalDouble": "Puolikas, tavallinen tai kaksinkertainen",
+        "normalDouble": "Tavallinen tai kaksinkertainen"
+      },
+      "distance": {
+        "manhattan": "Jokainen ero sellaisenaan",
+        "euclidean": "Yksi suuri ero painavammin kuin monta pientä"
+      },
+      "autoAdvance": {
+        "auto": "Kyllä, elleivät äänestäjät painota kysymyksiä",
+        "on": "Aina",
+        "off": "Ei koskaan"
+      },
+      "score": "Yhteensopivuusprosentti",
+      "fewPlacement": {
+        "results": "Tulokset",
+        "picker": "Vaalien ja vaalipiirin valinta"
+      },
+      "own": "Hallintasovelluksen ulkopuolella tehty asetus"
     },
     "card": {
       "questions": {
@@ -288,7 +350,9 @@
       "surveyNowhere": "Kyselyllä on linkki, mutta sitä ei näytetä missään. Valitse, missä äänestäjiltä kysytään.",
       "surveyPopupOff": "Ponnahdusikkuna on valittu yllä, mutta arvolla 0 sitä ei näytetä koskaan.",
       "trackingOff": "Tällä ei ole vaikutusta, kun sovellusten käyttöä ei tilastoida lainkaan.",
-      "unusable": "Sovellus ei voi käyttää tallennettua arvoa, joten oletus on voimassa. Valitse arvo sen tilalle."
+      "unusable": "Sovellus ei voi käyttää tallennettua arvoa, joten oletus on voimassa. Valitse arvo sen tilalle.",
+      "election": "Valittuja vaaleja ei enää ole. Valitse toiset tai jätä tyhjäksi.",
+      "fewNowhere": "Raja on asetettu, mutta varoitusta ei näytetä missään."
     },
     "effects": {
       "title": "Tallennetaanko muutokset?",
@@ -306,7 +370,6 @@
     "errors": {
       "number": "Kirjoita kokonaisluku.",
       "tooSmall": "Luvun on oltava vähintään {min}.",
-      "css": "Kirjoita yksi CSS-arvo ilman puolipisteitä, lainausmerkkejä tai muita kuin kaarisulkeita.",
       "email": "Kirjoita yksi sähköpostiosoite, esimerkiksi name@example.org.",
       "url": "Kirjoita osoite, jonka alussa on https://.",
       "senderName": "Nimeä ei voi käyttää sähköposteissa. Käytä kirjaimia, numeroita ja välilyöntejä, ja pidä nimi lyhyenä.",

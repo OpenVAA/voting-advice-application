@@ -21,6 +21,7 @@ Displays a warning if the selected constituency does not have nominations in all
   import { Loading } from '#lib/components/loading/index.ts';
   import { Modal } from '#lib/components/modal/index.ts';
   import { getVoterContext } from '#lib/contexts/voter/index.ts';
+  import { recolorForTheme } from '#lib/utils/color/ensureColors.ts';
   import { sanitizeHtml } from '#lib/utils/sanitize.ts';
   import { goto } from '$app/navigation';
   import type { Snippet } from 'svelte';
@@ -76,9 +77,11 @@ Displays a warning if the selected constituency does not have nominations in all
     if (!isValidResult(nominationData, { allowEmpty: true })) return new Error('Error loading nomination data');
     // `dataRoot` is read HERE rather than through a module-level `$derived` alias. The accessor is identity-stable, so an alias returns the same reference on every `#version` bump and Svelte skips downstream notification — any property later read through it goes stale on cold entry (the `dataRoot` carve-out of the Context Destructuring Rule in CLAUDE.md). This function is invoked from a `.then` callback, outside the effect's tracking scope, which is exactly what the doc comment above wants, so a plain local read is both safe and equivalent.
     const dataRoot = voterCtx.dataRoot;
+    // Colours are adjusted for contrast on the project's own backgrounds
+    const theme = voterCtx.appCustomization.current.theme;
     dataRoot.update(() => {
-      dataRoot.provideQuestionData(questionData);
-      dataRoot.provideEntityData(nominationData.entities);
+      dataRoot.provideQuestionData({ ...questionData, categories: recolorForTheme(questionData.categories, theme) });
+      dataRoot.provideEntityData(recolorForTheme(nominationData.entities, theme));
       dataRoot.provideNominationData(nominationData.nominations);
     });
     // Wait for the reactive chain (VoterContext.selectedElections + nominationsAvailable, both $derived/$effect over dataRoot + URL params) to propagate before reading nomination status. A sync read would race the $effect that recomputes selectedElections — without the wait, matches[activeElectionId] would still be undefined when the layout first paints, locking the results page in a "Loading…" state until the user manually navigated. The voter specs under `tests/tests/specs/voter/` are where a sync read surfaces.

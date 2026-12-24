@@ -139,11 +139,6 @@ function describeEvent(event: CapturedRelayEvent): string {
   return `${event.name} on ${event.routeId}${hasVisitId(event) ? ` with visit id ${String(visitIdOf(event))}` : ''}`;
 }
 
-/** The captured events named `name`. */
-function eventsNamed(capture: RelayCaptureFixture, name: string): Array<CapturedRelayEvent> {
-  return capture.getEvents().filter((event) => event.name === name);
-}
-
 /**
  * The consent choice stored on the device, read from the user preferences' `{ version, data }` envelope; `undefined` when no choice is stored.
  */
@@ -152,13 +147,6 @@ async function readStoredConsent(context: BrowserContext, page: Page): Promise<s
   if (userPreferences === null) return undefined;
   const envelope = JSON.parse(userPreferences) as { data?: { contestantDataConsent?: { consent?: string } } };
   return envelope.data?.contestantDataConsent?.consent;
-}
-
-/** Open the menu, which buffers a `menu_open` event, and close it again. */
-async function openAndCloseMenu(page: Page): Promise<void> {
-  const navMenu = createNavMenu(page);
-  await navMenu.openMobileNav();
-  await navMenu.closeNav();
 }
 
 /**
@@ -233,16 +221,16 @@ test.describe('the consent to usage data at the Contestant terms of use', () => 
         .toBe('granted');
 
       await settleNetworkIdle(page, { timeoutMs: TIMEOUTS.slowPage });
-      await openAndCloseMenu(page);
-      await flushUntil(page, () => eventsNamed(capture, 'menu_open').length > 0, RELAY_MESSAGE);
+      await createNavMenu(page).openAndCloseNav();
+      await flushUntil(page, () => capture.hasEvent('menu_open'), RELAY_MESSAGE);
 
-      const unlinkedMenuOpens = eventsNamed(capture, 'menu_open').filter((event) => !isUuidV7(visitIdOf(event)));
+      const unlinkedMenuOpens = capture.getEventsNamed('menu_open').filter((event) => !isUuidV7(visitIdOf(event)));
       expect(
         unlinkedMenuOpens.map(describeEvent),
         'a menu opening was sent without a UUIDv7 visit id after a granting acceptance'
       ).toEqual([]);
 
-      const pageviews = eventsNamed(capture, 'pageview');
+      const pageviews = capture.getEventsNamed('pageview');
       expect(pageviews.length, 'no pageview was captured').toBeGreaterThan(0);
       expect(
         pageviews.filter((event) => !isUnder(CONTESTANT, event.routeId)).map(describeEvent),
@@ -272,10 +260,10 @@ test.describe('the consent to usage data at the Contestant terms of use', () => 
 
       // The home's own pageview is sent at the first flush after the menu was opened, in the batch a menu opening would join if it were allowed, so its arrival is the moment to read the capture.
       await settleNetworkIdle(page, { timeoutMs: TIMEOUTS.slowPage });
-      await openAndCloseMenu(page);
+      await createNavMenu(page).openAndCloseNav();
       await flushUntil(
         page,
-        () => eventsNamed(capture, 'pageview').some((event) => isUnder(CONTESTANT_ENTITY, event.routeId)),
+        () => capture.getEventsNamed('pageview').some((event) => isUnder(CONTESTANT_ENTITY, event.routeId)),
         RELAY_MESSAGE
       );
 
@@ -307,7 +295,7 @@ test.describe('the consent to usage data at the Contestant terms of use', () => 
       await homePage.open();
       await homePage.expectLanded({ entityType: 'candidate', externalId: ANALYTICS_TERMS_GRANTING_EXTERNAL_ID });
       await settleNetworkIdle(page, { timeoutMs: TIMEOUTS.slowPage });
-      await openAndCloseMenu(page);
+      await createNavMenu(page).openAndCloseNav();
       await expectOnlyAllowedDeviceState(context, page);
     });
   });

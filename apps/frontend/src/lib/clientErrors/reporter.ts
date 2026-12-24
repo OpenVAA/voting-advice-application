@@ -3,7 +3,7 @@
  *
  * ## What it catches
  *
- * Uncaught errors (`error` on the window) and unhandled promise rejections (`unhandledrejection`), once the client `init` hook has installed the listeners, and the unexpected navigation and render errors the client `handleError` hook hands to {@link reportNavigationError}. It drops an opaque cross-origin error (no error object), an error raised by a script of another origin or scheme, such as a browser extension, and an aborted request.
+ * Uncaught errors (`error` on the window) and unhandled promise rejections (`unhandledrejection`), once the client `init` hook has installed the listeners, the unexpected navigation and render errors the client `handleError` hook hands to {@link reportNavigationError}, and the errors code catches and handles but still wants seen, which it hands to {@link reportCaughtError}; {@link toReportableMediaError} turns a media element's `MediaError` into such an error. It drops an opaque cross-origin error (no error object), an error raised by a script of another origin or scheme, such as a browser extension, an aborted request, and what the window raises in the {@link LEAVING_WINDOW_MS} after `beforeunload`, while the browser cancels the page's loads.
  *
  * ## What it sends
  *
@@ -17,10 +17,16 @@
  *
  * Raise an error of its own: a failed or throwing send is swallowed, and an error raised while a report is being built is not reported.
  */
+import { errorName } from '#lib/utils/errorName.ts';
 import { postKeepalive } from '#lib/utils/postKeepalive.ts';
 import { version } from '$app/env';
 import { page } from '$app/state';
-import { CLIENT_ERROR_PATH, MAX_CLIENT_ERROR_REPORT_BYTES, MAX_REPORTS_PER_PAGE } from './clientErrorReport';
+import {
+  CLIENT_ERROR_PATH,
+  LEAVING_WINDOW_MS,
+  MAX_CLIENT_ERROR_REPORT_BYTES,
+  MAX_REPORTS_PER_PAGE
+} from './clientErrorReport';
 import { keptMessage, safeBuild, safeErrorType, safeFrames, safeRouteId } from './scrub';
 import type { ClientErrorKind, WireReport } from './clientErrorReport';
 
@@ -103,6 +109,13 @@ export type ClientErrorReporter = {
    * @param status - The status of the error page, 500 to 599.
    */
   reportNavigationError(error: unknown, routeId: string | null, status: number): void;
+  /**
+   * Report an error the app caught and handled, on the current page's route.
+   *
+   * @param error - The error.
+   * @param kind - Whether it was thrown (`error`) or a promise rejected with it (`rejection`).
+   */
+  reportCaughtError(error: unknown, kind: 'error' | 'rejection'): void;
 };
 
 /**
@@ -115,6 +128,7 @@ export function createClientErrorReporter(): ClientErrorReporter {
   const fingerprints = new Set<string>();
   let reporting = false;
   let installed = false;
+  let leavingTimer: ReturnType<typeof setTimeout> | undefined;
 
   /**
    * Build, deduplicate, cap and send one report. Never throws.
@@ -151,6 +165,7 @@ export function createClientErrorReporter(): ClientErrorReporter {
   function onError(event: ErrorEvent): void {
     if (event.error === null || event.error === undefined) return;
     if (event.filename && !isSameOrigin(event.filename, origin)) return;
+    if (leavingTimer !== undefined) return;
     report('error', event.error, page.route.id);
   }
 
@@ -160,7 +175,18 @@ export function createClientErrorReporter(): ClientErrorReporter {
    * @param event - The window's rejection event.
    */
   function onRejection(event: PromiseRejectionEvent): void {
+    if (leavingTimer !== undefined) return;
     report('rejection', event.reason, page.route.id);
+  }
+
+  /**
+   * The `beforeunload` listener: what the window raises for {@link LEAVING_WINDOW_MS} from now is dropped.
+   */
+  function onBeforeUnload(): void {
+    clearTimeout(leavingTimer);
+    leavingTimer = setTimeout(() => {
+      leavingTimer = undefined;
+    }, LEAVING_WINDOW_MS);
   }
 
   return {
@@ -169,14 +195,21 @@ export function createClientErrorReporter(): ClientErrorReporter {
       installed = true;
       window.addEventListener('error', onError);
       window.addEventListener('unhandledrejection', onRejection);
+      window.addEventListener('beforeunload', onBeforeUnload);
     },
     uninstall() {
       installed = false;
       window.removeEventListener('error', onError);
       window.removeEventListener('unhandledrejection', onRejection);
+      window.removeEventListener('beforeunload', onBeforeUnload);
+      clearTimeout(leavingTimer);
+      leavingTimer = undefined;
     },
     reportNavigationError(error, routeId, status) {
       report('navigation', error, routeId, status);
+    },
+    reportCaughtError(error, kind) {
+      report(kind, error, page.route.id);
     }
   };
 }
@@ -202,6 +235,45 @@ export function installClientErrorReporter(): void {
 export function reportNavigationError(error: unknown, routeId: string | null, status: number): void {
   pageReporter ??= createClientErrorReporter();
   pageReporter.reportNavigationError(error, routeId, status);
+}
+
+/**
+ * Report an error the app caught and handled through the page's reporter, with the same scrubbing, deduplication and per-page cap as an unhandled one. An aborted request is dropped.
+ *
+ * @param error - The error.
+ * @param kind - Whether it was thrown (`error`) or a promise rejected with it (`rejection`, the default).
+ */
+export function reportCaughtError(error: unknown, kind: 'error' | 'rejection' = 'rejection'): void {
+  pageReporter ??= createClientErrorReporter();
+  pageReporter.reportCaughtError(error, kind);
+}
+
+/** The error names of the `MediaError` codes. Each matches the scrubber's error type pattern. */
+const MEDIA_ERROR_NAMES: Readonly<Record<number, string>> = Object.freeze({
+  1: 'MediaErrAborted',
+  2: 'MediaErrNetwork',
+  3: 'MediaErrDecode',
+  4: 'MediaErrSrcNotSupported'
+});
+
+/** The name for a media element that failed with no `MediaError`, as when every `<source>` failed. */
+const MEDIA_ERROR_NO_SOURCE = 'MediaErrNoSource';
+
+/** The name for a `MediaError` with an unknown or missing code. */
+const MEDIA_ERROR_UNKNOWN = 'MediaErrUnknown';
+
+/**
+ * Turn a media element's `MediaError` into an error that can be reported: named after its code, with no message, because a media error's message can carry the media URL and its query.
+ *
+ * @param mediaError - The element's `error`, or `null` or `undefined` when it has none.
+ * @returns An `Error` with an empty message whose `name` is `MediaErrAborted`, `MediaErrNetwork`, `MediaErrDecode` or `MediaErrSrcNotSupported` by code, `MediaErrNoSource` for no media error and `MediaErrUnknown` for any other code.
+ */
+export function toReportableMediaError(mediaError: { code?: number } | null | undefined): Error {
+  const name =
+    mediaError === null || mediaError === undefined
+      ? MEDIA_ERROR_NO_SOURCE
+      : ((typeof mediaError.code === 'number' ? MEDIA_ERROR_NAMES[mediaError.code] : undefined) ?? MEDIA_ERROR_UNKNOWN);
+  return Object.assign(new Error(), { name });
 }
 
 /**
@@ -293,18 +365,6 @@ function sameOriginPath(url: string, origin: string): string | undefined {
  */
 function isSameOrigin(url: string, origin: string): boolean {
   return sameOriginPath(url, origin) !== undefined;
-}
-
-/**
- * The `name` of an error-like value.
- *
- * @param value - Any value.
- * @returns The name when the value is an object with a string `name`, otherwise `undefined`.
- */
-function errorName(value: unknown): string | undefined {
-  if (typeof value !== 'object' || value === null) return undefined;
-  const { name } = value as { name?: unknown };
-  return typeof name === 'string' ? name : undefined;
 }
 
 /**

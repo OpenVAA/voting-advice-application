@@ -48,6 +48,10 @@
         "title": "Kandidat- og partisider",
         "intro": "Hvad siden for en kandidat, et parti eller en alliance viser."
       },
+      "pages": {
+        "title": "Vælgerappens sider",
+        "intro": "Hvad forsiden, introduktionen og informationssiderne viser, og hvordan videoer starter."
+      },
       "header": {
         "title": "Sidehoved",
         "intro": "Knapperne og udseendet af bjælken øverst i apperne."
@@ -100,7 +104,13 @@
         "disallowSelectionHint": "Har kun betydning, når projektet har flere valg.",
         "startFromConstituencyGroup": "Spørg først om valgkredsen i denne gruppe",
         "startFromConstituencyGroupHint": "Ved flere valg vælger vælgeren derefter kun blandt valgkredsens valg.",
-        "showElectionTags": "Vis valget ved hvert spørgsmål"
+        "showElectionTags": "Vis valget ved hvert spørgsmål",
+        "fewNominationsWarning": {
+          "candidate": "Advar, når et valg har færre kandidater end",
+          "organization": "Advar, når et valg har færre partier end",
+          "hint": "Når det er tomt, vises ingen advarsel.",
+          "showIn": "Hvor advarslen vises"
+        }
       },
       "questions": {
         "questionsIntro": {
@@ -114,12 +124,30 @@
         },
         "interactiveInfo": "Interaktiv baggrundsinformation om spørgsmål",
         "showCategoryTags": "Vis kategorien ved hvert spørgsmål",
-        "showResultsLink": "Vis et link til resultaterne under besvarelsen"
+        "showResultsLink": "Vis et link til resultaterne under besvarelsen",
+        "autoAdvance": "Gå til næste spørgsmål efter et svar",
+        "showQuestionNumber": "Vis hvert spørgsmåls nummer ud af alle",
+        "showArgumentsInBasicInfo": "Vis argumenter for og imod også i den grundlæggende information",
+        "resultsPreview": {
+          "enabled": "Vis de bedste match, mens vælgeren svarer",
+          "enabledHint": "Match, der vises tidligt, kan påvirke de næste svar.",
+          "entityType": "Hvis match forhåndsvisningen viser",
+          "numResults": "Hvor mange match forhåndsvisningen viser",
+          "numResultsHint": "Højst 10 vises.",
+          "minimumAnswers": "Svar, der kræves for forhåndsvisningen",
+          "minimumAnswersHint": "Aldrig færre end resultaterne kræver.",
+          "electionId": "Valg, som forhåndsvisningen viser",
+          "electionIdHint": "Uden et valg vises det aktuelle valg eller vælgerens første.",
+          "contents": "Hvad forhåndsvisningen viser ved hvert navn",
+          "initiallyOpen": "Start med forhåndsvisningen åben"
+        }
       },
       "matching": {
         "minimumAnswers": "Svar, der kræves for resultater",
         "minimumAnswersHint": "Hvor mange spørgsmål en vælger skal besvare, før resultaterne vises.",
-        "organizationMatching": "Hvordan partier og alliancer matches"
+        "organizationMatching": "Hvordan partier og alliancer matches",
+        "questionWeights": "Lad vælgerne angive, hvor vigtigt et spørgsmål er",
+        "distanceMetric": "Hvordan forskelle mellem svar tælles"
       },
       "entities": {
         "hideIfMissingAnswers": {
@@ -156,22 +184,9 @@
       },
       "header": {
         "showFeedback": "Vis feedbackknappen",
-        "showHelp": "Vis hjælpeknappen"
-      },
-      "headerStyle": {
-        "light": {
-          "bgColor": "Baggrund, lys tilstand",
-          "overImgBgColor": "Baggrund over et billede, lys tilstand"
-        },
-        "dark": {
-          "bgColor": "Baggrund, mørk tilstand",
-          "overImgBgColor": "Baggrund over et billede, mørk tilstand"
-        },
-        "colorHint": "En CSS-farve, f.eks. #f4f4f4 eller transparent.",
-        "imgSize": "Størrelse på billedet i sidehovedet",
-        "imgSizeHint": "F.eks. cover, contain eller 100% 50%.",
-        "imgPosition": "Placering af billedet i sidehovedet",
-        "imgPositionHint": "F.eks. center, top eller 50% 25%."
+        "showHelp": "Vis hjælpeknappen",
+        "showShare": "Vis deleknappen",
+        "background": "Sidehovedets baggrund"
       },
       "notifications": {
         "voterApp": {
@@ -200,6 +215,24 @@
         "trackEventsHint": "Uden dette tælles kun sidevisninger.",
         "consentMode": "Samtykke",
         "visitIdMode": "Besøgs-id"
+      },
+      "frontPage": {
+        "showSteps": "Vis trinnene på forsiden",
+        "skipIntro": "Spring introduktionssiden over"
+      },
+      "intro": {
+        "showSteps": "Vis trinnene på introduktionssiden"
+      },
+      "about": {
+        "showOrganizationMatching": "Forklar på siden om appen, hvordan partier matches",
+        "showSource": "Link til kildekoden på siden om appen"
+      },
+      "info": {
+        "showElectionDate": "Vis valgenes datoer"
+      },
+      "video": {
+        "waitingLoop": "Afspil videoens venteloop, indtil vælgeren trykker på afspil",
+        "startMode": "Hvordan en video uden venteloop starter"
       }
     },
     "options": {
@@ -249,7 +282,36 @@
         "warning": "Advarselstrekant",
         "election": "Stemmeurne",
         "calendar": "Kalender"
-      }
+      },
+      "background": {
+        "page": "Samme som sidens",
+        "stronger": "En nuance stærkere end siden",
+        "strongest": "To nuancer stærkere end siden"
+      },
+      "startMode": {
+        "autoplay": "Af sig selv, uden lyd",
+        "click": "Når vælgeren trykker på afspil"
+      },
+      "weights": {
+        "none": "Nej, alle spørgsmål tæller ens",
+        "halfNormalDouble": "Halv, normal eller dobbelt",
+        "normalDouble": "Normal eller dobbelt"
+      },
+      "distance": {
+        "manhattan": "Hver forskel som sådan",
+        "euclidean": "Én stor forskel mere end flere små"
+      },
+      "autoAdvance": {
+        "auto": "Ja, medmindre vælgerne vægter spørgsmålene",
+        "on": "Altid",
+        "off": "Aldrig"
+      },
+      "score": "Matchprocent",
+      "fewPlacement": {
+        "results": "Resultaterne",
+        "picker": "Hvor vælgerne vælger valg eller valgkreds"
+      },
+      "own": "En indstilling lavet uden for adminappen"
     },
     "card": {
       "questions": {
@@ -288,7 +350,9 @@
       "surveyNowhere": "Undersøgelsen har et link, men vises ingen steder. Vælg, hvor vælgerne bliver spurgt.",
       "surveyPopupOff": "Pop op-vinduet er valgt ovenfor, men med 0 sekunder vises det aldrig.",
       "trackingOff": "Dette har ingen virkning, så længe brugen af apperne slet ikke tælles.",
-      "unusable": "Den gemte værdi kan appen ikke bruge, så standarden gælder. Vælg en værdi for at erstatte den."
+      "unusable": "Den gemte værdi kan appen ikke bruge, så standarden gælder. Vælg en værdi for at erstatte den.",
+      "election": "Det valgte valg findes ikke længere. Vælg et andet eller intet.",
+      "fewNowhere": "En grænse er sat, men advarslen vises ingen steder."
     },
     "effects": {
       "title": "Gem disse ændringer?",
@@ -306,7 +370,6 @@
     "errors": {
       "number": "Skriv et helt tal.",
       "tooSmall": "Tallet skal være mindst {min}.",
-      "css": "Skriv én CSS-værdi uden semikolon, anførselstegn eller andre parenteser end runde.",
       "email": "Skriv én e-mailadresse, f.eks. name@example.org.",
       "url": "Skriv en adresse, der begynder med https://.",
       "senderName": "Navnet kan ikke bruges på e-mails. Brug bogstaver, tal og mellemrum, og hold det kort.",

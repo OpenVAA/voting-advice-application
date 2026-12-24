@@ -1,4 +1,4 @@
-import { mergeSettings } from '@openvaa/app-shared';
+import { CONTESTANT_EDITING, mergeSettings, StoredSettingsSchema, testConditionVariant } from '@openvaa/app-shared';
 import type { DynamicSettings, StaticSettings } from '@openvaa/app-shared';
 
 /**
@@ -27,19 +27,53 @@ export function mergeAppSettings(
  *
  * This is the pure, server-and-client-safe init merge used at `$state` init so the server-rendered HTML already carries the DB override (no post-hydration default→override flash). The DB override is applied only when it exists and is not an `Error` (a failed loader result); otherwise the base static∪dynamic merge is returned unchanged.
  *
- * Internal helper (K1-compliant — not a renamed public symbol); it exists so the SSR-init merge can be unit-asserted without a running dev server.
+ * With `testCondition`, the variant of that condition in the stored `testConditions` is merged over the stored layer as `mergeAppSettings` merges (lists replace whole), and that layer is validated with `StoredSettingsSchema` before it is used. The analytics switch, consent mode and visit-id mode, and a contestant editing lock, stay as the stored layer has them, since the server applies the stored ones. A name the stored layer does not define, or a layer that fails the schema, leaves the result as it is without a condition. The variant applies to the page settings only: route loads that merge settings on their own call this without a condition (see phase 228).
  *
  * @param staticSettings - The static (hardcoded) settings
  * @param dynamicSettings - The dynamic (build-time) settings
  * @param dbData - The DB-sourced `page.data.appSettingsData` (or `Error`/`undefined`)
- * @returns The merged `AppSettings` including the DB override when present
+ * @param testCondition - The name of the active test condition, if any
+ * @returns The merged `AppSettings` including the DB override, and the condition's variant, when present
  */
 export function mergeInitialAppSettings(
   staticSettings: StaticSettings,
   dynamicSettings: DynamicSettings,
-  dbData: DynamicSettings | Error | undefined
+  dbData: DynamicSettings | Error | undefined,
+  testCondition?: string
 ): AppSettings {
   const base = mergeAppSettings(staticSettings, dynamicSettings);
-  if (dbData && !(dbData instanceof Error)) return mergeAppSettings(base, dbData);
-  return base;
+  if (!dbData || dbData instanceof Error) return base;
+  return mergeAppSettings(base, withTestCondition(dbData, testCondition) ?? dbData);
+}
+
+/**
+ * The stored settings layer with a test condition's variant merged in, when the layer defines the condition and the result passes the stored schema.
+ * @param dbData - The stored settings layer.
+ * @param testCondition - The condition name, if any.
+ * @returns The layer with the variant, or `undefined` when no variant applies.
+ */
+function withTestCondition(dbData: DynamicSettings, testCondition: string | undefined): DynamicSettings | undefined {
+  const variant = testConditionVariant({ conditions: dbData.testConditions, name: testCondition });
+  if (variant === undefined) return undefined;
+  // reason: a variant is a deep partial of the dynamic settings, as the stored layer itself is, and the merge keeps the layer's shape.
+  const layer = mergeSettings(dbData, variant) as DynamicSettings;
+  return StoredSettingsSchema.safeParse(layer).success ? withServerApplied(layer, dbData) : undefined;
+}
+
+/**
+ * Put back the members the server applies from the project's stored settings whatever the browser shows: the relay reads the analytics switch and modes, and the database refuses the edits of a locked project.
+ * @param layer - The stored layer with a variant merged in.
+ * @param dbData - The stored settings layer.
+ * @returns The layer with those members as `dbData` has them; one `dbData` does not store is `undefined`, which a merge skips.
+ */
+function withServerApplied(layer: DynamicSettings, dbData: DynamicSettings): DynamicSettings {
+  const { enabled, consentMode, visitIdMode } = dbData.analytics ?? {};
+  const locked = dbData.access?.contestantEditing === CONTESTANT_EDITING.Locked;
+  // reason: the stored layer is a deep partial, so `enabled` may be absent although the type states it.
+  const analytics = { ...layer.analytics, enabled, consentMode, visitIdMode } as DynamicSettings['analytics'];
+  return {
+    ...layer,
+    analytics,
+    ...(locked ? { access: { ...layer.access, contestantEditing: CONTESTANT_EDITING.Locked } } : {})
+  };
 }

@@ -8,6 +8,7 @@ How many choices must be ranked follows the effective bounds of `minSelections` 
 - At the effective maximum the pool is hidden and a sentence names the cap and how to rank another choice.
 - A sentence below the input states how many choices to rank. With `warnUnmetConstraint` it is drawn in the warning colour while the number ranked is outside the bounds.
 - `locked` shows the ranking as `RankingDisplay` does, with no control. `disabled` renders every control disabled.
+- `rangeLabels`, when given and not blank, are shown above and below the ranking, outside the area a drag drops on.
 
 ### Properties
 
@@ -26,7 +27,7 @@ See `RankingInput.type.ts`. Any valid attributes of a `<div>` element are passed
 - After an add focus goes to the pool row that took the added one's place, else to the previous one; once the pool is gone, to the added row's Move up.
 - After a move focus goes to the moved row's button of the same direction, or to its other button when that one is now disabled.
 - After a removal focus goes to the Remove of the row now at that position, else to the previous row's, else to the first pool row; after Start over, to the first pool row. Focus never falls to the page or to a heading.
-- The count sentence, and the cap sentence while it is shown, describe the group; the count sentence also describes each pool row.
+- The range labels, then the count sentence, and the cap sentence while it is shown, describe the group; the count sentence also describes each pool row.
 - Ranked rows, by their handle, and pool rows drag with a mouse or a pen; on touch only a ranked row's handle drags, so a swipe that starts on the pool scrolls the page and a tap adds the row. A cue shows where a drop would land; a release at the dragged row's own place or far outside the list, Escape, or leaving the window cancels the drag. Every drag has a button equivalent. After a drop that changes the ranking, focus goes to the dropped row's first enabled control: Move up, Move down, Remove, else Start over.
 - An assertive live region, rendered from the start, announces each change: the choice, its rank of the ranks asked for and how many ranks are left. It is written `ANNOUNCEMENT_DELAY_MS` after the action, once the screen reader has begun to read the control that then has focus.
 

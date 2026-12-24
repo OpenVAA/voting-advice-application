@@ -156,6 +156,18 @@ describe('the organization-matching sentence, for every method the About page pa
   });
 });
 
+describe('the explanation of a question weight, given as the formatted number the app passes', () => {
+  const KEY = 'questions.weights.description';
+
+  test.each(locales)('%s has a sentence of its own for the default weight', (locale) => {
+    if (!compiled) throw new Error(`${compiledIndexPath} is missing: run \`${COMPILE_COMMAND}\` first`);
+    const fn = compiled[KEY] as CompiledMessage;
+    const other = String(fn({ weight: '2' }, { locale }));
+    expect(other).toContain('2');
+    expect(fn({ weight: '1' }, { locale })).not.toBe(other.replaceAll('2', '1'));
+  });
+});
+
 /**
  * Whether a message declares an input formatted as a date, which a compiled message cannot format from an empty string.
  */

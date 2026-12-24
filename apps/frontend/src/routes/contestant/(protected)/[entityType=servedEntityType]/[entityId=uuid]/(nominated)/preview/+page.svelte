@@ -21,7 +21,7 @@ Shows the entity the user edits a preview of its own profile, using the `EntityD
   import { getContestantContext } from '#lib/contexts/contestant/index.ts';
   import { getLayoutContext } from '#lib/contexts/layout/index.ts';
   import { EntityDetails } from '#lib/dynamic-components/entityDetails/index.ts';
-  import { ensureColors } from '#lib/utils/color/ensureColors.ts';
+  import { ensureColors, recolorForTheme } from '#lib/utils/color/ensureColors.ts';
   import { goto } from '$app/navigation';
   import type { AnyEntityVariant } from '@openvaa/data';
 
@@ -79,8 +79,13 @@ Shows the entity the user edits a preview of its own profile, using the `EntityD
       // Use locale (store subscription) to get the string value. `dataRoot` is read directly here, past the await, so this runs outside the effect's tracking scope and no intermediate alias is bound over the identity-stable accessor.
       const dataRoot = ctx.dataRoot;
       const data = translateLocalizedEntity(result, locale);
-      // The entity's own row holds its colour as it is stored: it is adjusted for contrast here, as the data provider adjusts the colours of the public data.
-      dataRoot.provideEntityData([data.color ? { ...data, color: ensureColors(data.color) } : data]);
+      // The entity's own row holds its colour as it is stored: it is adjusted for contrast here in the same two steps as the public data, first by the data provider's and then on the project's own backgrounds, so that the preview shows the shade voters see.
+      dataRoot.provideEntityData(
+        recolorForTheme(
+          [data.color ? { ...data, color: ensureColors(data.color) } : data],
+          ctx.appCustomization.current.theme
+        )
+      );
       entity = dataRoot.getEntity(result.type, result.id);
       status = 'success';
     } catch (e) {

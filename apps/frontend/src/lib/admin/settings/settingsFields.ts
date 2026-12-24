@@ -1,13 +1,23 @@
 import {
   CONSENT_MODES,
   CONTESTANT_EDITING_VALUES,
+  DISTANCE_METRIC_NAMES,
   dynamicSettings,
+  FEW_NOMINATIONS_ENTITY_TYPES,
+  FEW_NOMINATIONS_PLACEMENTS,
   ORGANIZATION_MATCHING_METHODS,
   staticSettings,
   SURVEY_PLACEMENTS,
+  VIDEO_START_MODES,
   VISIT_ID_MODES
 } from '@openvaa/app-shared';
-import type { GrantPermission, RESULTS_SECTIONS } from '@openvaa/app-shared';
+import type {
+  GrantPermission,
+  HeaderBackground,
+  QuestionWeightPresetName,
+  RESULTS_SECTIONS,
+  ResultsPreviewContent
+} from '@openvaa/app-shared';
 import type { TranslationKey } from '#types/index.ts';
 
 /**
@@ -17,9 +27,10 @@ import type { TranslationKey } from '#types/index.ts';
 /** What a setting holds, which decides its control and its check. */
 export type SettingKind =
   | 'boolean'
+  /** On, off, or as the app decides when nothing is stored. The options are named `true` and `false`. */
+  | 'autoBoolean'
   | 'number'
   | 'text'
-  | 'css'
   /** An http or https address. */
   | 'url'
   | 'email'
@@ -29,6 +40,8 @@ export type SettingKind =
   | 'localized'
   /** The id of a constituency group. */
   | 'constituencyGroup'
+  /** The id of an election. */
+  | 'election'
   /** The contents of an entity card: some of the options, and questions with how their answer is shown. */
   | 'cardContents'
   /** The entity types the Contestant App serves, each with its registration modes. */
@@ -116,7 +129,7 @@ const NOTIFICATION_ICONS = {
 /** The words of every value of a vocabulary, under one message group. */
 function wordsOf<TValue extends string>(
   values: ReadonlyArray<TValue>,
-  group: 'editing' | 'matching' | 'placement' | 'consent' | 'visitId'
+  group: 'editing' | 'matching' | 'placement' | 'consent' | 'visitId' | 'startMode' | 'distance' | 'fewPlacement'
 ): Record<TValue, TranslationKey> {
   return Object.fromEntries(
     values.map((value) => [value, `adminApp.settings.options.${group}.${value}` as TranslationKey])
@@ -155,22 +168,24 @@ function notificationFields(app: 'voterApp' | 'contestantApp'): Array<SettingFie
   ];
 }
 
-/** The two background colours of the header in one mode. */
-function headerColors(mode: 'light' | 'dark'): Array<SettingField> {
-  return [
-    {
-      path: ['headerStyle', mode, 'bgColor'],
-      kind: 'css',
-      label: `adminApp.settings.fields.headerStyle.${mode}.bgColor`,
-      hint: 'adminApp.settings.fields.headerStyle.colorHint'
-    },
-    {
-      path: ['headerStyle', mode, 'overImgBgColor'],
-      kind: 'css',
-      label: `adminApp.settings.fields.headerStyle.${mode}.overImgBgColor`
-    }
-  ];
-}
+/** The base shades of the theme the header can have, told by how they stand out from the page. */
+const HEADER_BACKGROUND_WORDS = {
+  'base-100': 'adminApp.settings.options.background.page',
+  'base-200': 'adminApp.settings.options.background.stronger',
+  'base-300': 'adminApp.settings.options.background.strongest'
+} as const satisfies Record<HeaderBackground, TranslationKey>;
+
+/** The question weights an administrator can choose. A stored list of its own is written outside the Admin App. */
+const QUESTION_WEIGHT_WORDS = {
+  none: 'adminApp.settings.options.weights.none',
+  'half-normal-double': 'adminApp.settings.options.weights.halfNormalDouble',
+  'normal-double': 'adminApp.settings.options.weights.normalDouble'
+} as const satisfies Record<'none' | QuestionWeightPresetName, TranslationKey>;
+
+const PREVIEW_CONTENTS = { score: 'adminApp.settings.options.score' } as const satisfies Record<
+  ResultsPreviewContent,
+  TranslationKey
+>;
 
 /** The groups, in the order they are listed. */
 export const SETTINGS_GROUPS: ReadonlyArray<SettingsGroup> = [
@@ -295,6 +310,19 @@ export const SETTINGS_GROUPS: ReadonlyArray<SettingsGroup> = [
         kind: 'boolean',
         label: 'adminApp.settings.fields.elections.showElectionTags'
       },
+      ...FEW_NOMINATIONS_ENTITY_TYPES.map((type): SettingField => ({
+        path: ['elections', 'fewNominationsWarning', 'thresholds', type],
+        kind: 'number',
+        min: 1,
+        label: `adminApp.settings.fields.elections.fewNominationsWarning.${type}`,
+        hint: 'adminApp.settings.fields.elections.fewNominationsWarning.hint'
+      })),
+      {
+        path: ['elections', 'fewNominationsWarning', 'showIn'],
+        kind: 'list',
+        label: 'adminApp.settings.fields.elections.fewNominationsWarning.showIn',
+        options: wordsOf(FEW_NOMINATIONS_PLACEMENTS, 'fewPlacement')
+      },
       {
         path: ['questions', 'questionsIntro', 'show'],
         kind: 'boolean',
@@ -330,6 +358,69 @@ export const SETTINGS_GROUPS: ReadonlyArray<SettingsGroup> = [
         path: ['questions', 'showResultsLink'],
         kind: 'boolean',
         label: 'adminApp.settings.fields.questions.showResultsLink'
+      },
+      {
+        path: ['questions', 'showQuestionNumber'],
+        kind: 'boolean',
+        label: 'adminApp.settings.fields.questions.showQuestionNumber'
+      },
+      {
+        path: ['questions', 'showArgumentsInBasicInfo'],
+        kind: 'boolean',
+        label: 'adminApp.settings.fields.questions.showArgumentsInBasicInfo'
+      },
+      {
+        path: ['questions', 'autoAdvance'],
+        kind: 'autoBoolean',
+        label: 'adminApp.settings.fields.questions.autoAdvance',
+        options: {
+          true: 'adminApp.settings.options.autoAdvance.on',
+          false: 'adminApp.settings.options.autoAdvance.off'
+        },
+        unset: 'adminApp.settings.options.autoAdvance.auto'
+      },
+      {
+        path: ['questions', 'resultsPreview', 'enabled'],
+        kind: 'boolean',
+        label: 'adminApp.settings.fields.questions.resultsPreview.enabled',
+        hint: 'adminApp.settings.fields.questions.resultsPreview.enabledHint'
+      },
+      {
+        path: ['questions', 'resultsPreview', 'entityType'],
+        kind: 'choice',
+        label: 'adminApp.settings.fields.questions.resultsPreview.entityType',
+        options: { candidate: ENTITY_WORDS.candidate, organization: ENTITY_WORDS.organization }
+      },
+      {
+        path: ['questions', 'resultsPreview', 'numResults'],
+        kind: 'number',
+        min: 1,
+        label: 'adminApp.settings.fields.questions.resultsPreview.numResults',
+        hint: 'adminApp.settings.fields.questions.resultsPreview.numResultsHint'
+      },
+      {
+        path: ['questions', 'resultsPreview', 'minimumAnswers'],
+        kind: 'number',
+        min: 0,
+        label: 'adminApp.settings.fields.questions.resultsPreview.minimumAnswers',
+        hint: 'adminApp.settings.fields.questions.resultsPreview.minimumAnswersHint'
+      },
+      {
+        path: ['questions', 'resultsPreview', 'electionId'],
+        kind: 'election',
+        label: 'adminApp.settings.fields.questions.resultsPreview.electionId',
+        hint: 'adminApp.settings.fields.questions.resultsPreview.electionIdHint'
+      },
+      {
+        path: ['questions', 'resultsPreview', 'contents'],
+        kind: 'list',
+        label: 'adminApp.settings.fields.questions.resultsPreview.contents',
+        options: PREVIEW_CONTENTS
+      },
+      {
+        path: ['questions', 'resultsPreview', 'initiallyOpen'],
+        kind: 'boolean',
+        label: 'adminApp.settings.fields.questions.resultsPreview.initiallyOpen'
       }
     ]
   },
@@ -352,6 +443,18 @@ export const SETTINGS_GROUPS: ReadonlyArray<SettingsGroup> = [
         kind: 'choice',
         label: 'adminApp.settings.fields.matching.organizationMatching',
         options: wordsOf(ORGANIZATION_MATCHING_METHODS, 'matching')
+      },
+      {
+        path: ['matching', 'distanceMetric'],
+        kind: 'choice',
+        label: 'adminApp.settings.fields.matching.distanceMetric',
+        options: wordsOf(DISTANCE_METRIC_NAMES, 'distance')
+      },
+      {
+        path: ['matching', 'questionWeights'],
+        kind: 'choice',
+        label: 'adminApp.settings.fields.matching.questionWeights',
+        options: QUESTION_WEIGHT_WORDS
       },
       {
         path: ['entities', 'hideIfMissingAnswers', 'candidate'],
@@ -462,6 +565,56 @@ export const SETTINGS_GROUPS: ReadonlyArray<SettingsGroup> = [
     ]
   },
   {
+    id: 'pages',
+    store: 'app',
+    permission: 'project.edit_app_settings',
+    title: 'adminApp.settings.groups.pages.title',
+    intro: 'adminApp.settings.groups.pages.intro',
+    fields: [
+      {
+        path: ['frontPage', 'showSteps'],
+        kind: 'boolean',
+        label: 'adminApp.settings.fields.frontPage.showSteps'
+      },
+      {
+        path: ['frontPage', 'skipIntro'],
+        kind: 'boolean',
+        label: 'adminApp.settings.fields.frontPage.skipIntro'
+      },
+      {
+        path: ['intro', 'showSteps'],
+        kind: 'boolean',
+        label: 'adminApp.settings.fields.intro.showSteps'
+      },
+      {
+        path: ['about', 'showOrganizationMatching'],
+        kind: 'boolean',
+        label: 'adminApp.settings.fields.about.showOrganizationMatching'
+      },
+      {
+        path: ['about', 'showSource'],
+        kind: 'boolean',
+        label: 'adminApp.settings.fields.about.showSource'
+      },
+      {
+        path: ['info', 'showElectionDate'],
+        kind: 'boolean',
+        label: 'adminApp.settings.fields.info.showElectionDate'
+      },
+      {
+        path: ['video', 'waitingLoop'],
+        kind: 'boolean',
+        label: 'adminApp.settings.fields.video.waitingLoop'
+      },
+      {
+        path: ['video', 'startMode'],
+        kind: 'choice',
+        label: 'adminApp.settings.fields.video.startMode',
+        options: wordsOf(VIDEO_START_MODES, 'startMode')
+      }
+    ]
+  },
+  {
     id: 'header',
     store: 'app',
     permission: 'project.edit_app_settings',
@@ -470,19 +623,12 @@ export const SETTINGS_GROUPS: ReadonlyArray<SettingsGroup> = [
     fields: [
       { path: ['header', 'showFeedback'], kind: 'boolean', label: 'adminApp.settings.fields.header.showFeedback' },
       { path: ['header', 'showHelp'], kind: 'boolean', label: 'adminApp.settings.fields.header.showHelp' },
-      ...headerColors('light'),
-      ...headerColors('dark'),
+      { path: ['header', 'showShare'], kind: 'boolean', label: 'adminApp.settings.fields.header.showShare' },
       {
-        path: ['headerStyle', 'imgSize'],
-        kind: 'css',
-        label: 'adminApp.settings.fields.headerStyle.imgSize',
-        hint: 'adminApp.settings.fields.headerStyle.imgSizeHint'
-      },
-      {
-        path: ['headerStyle', 'imgPosition'],
-        kind: 'css',
-        label: 'adminApp.settings.fields.headerStyle.imgPosition',
-        hint: 'adminApp.settings.fields.headerStyle.imgPositionHint'
+        path: ['header', 'background'],
+        kind: 'choice',
+        label: 'adminApp.settings.fields.header.background',
+        options: HEADER_BACKGROUND_WORDS
       }
     ]
   },
@@ -562,7 +708,10 @@ export const SETTINGS_GROUPS: ReadonlyArray<SettingsGroup> = [
 
 /** The members of the stored settings that no page edits, each with why. */
 export const SETTINGS_WITHOUT_FIELD: Readonly<Record<string, string>> = {
-  ext: 'A downstream deployment alone defines and writes its own settings.'
+  ext: 'A downstream deployment alone defines and writes its own settings.',
+  headerStyle: 'Older rows may still hold it, and the app ignores it.',
+  testConditions:
+    'A research deployment writes its variants together with its links; each is a set of settings of its own.'
 };
 
 /** A field's name in a form, a reply and an error. */

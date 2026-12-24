@@ -463,7 +463,7 @@ journey, and at its end the wrapper stops the issuer with its process group and 
 stack.
 
 > **This project is not fast on its own.** `data-setup-identity-provider`
-> depends on `voter-prefs-tracking`, the tail of the perm serial chain, so
+> depends on `voter-research-hooks`, the tail of the perm serial chain, so
 > `--project=contestant-identity-provider-matrix` pulls the ENTIRE chain transitively — expect full-suite
 > wall-clock, not seconds. This is deliberate:
 > the setup does an authoritative `app_settings` REPLACE, the singleton needs mutual

@@ -10,6 +10,7 @@ An answer the question does not accept, such as a ranking of choices the questio
 - `entity`: A possibly wrapped entity, e.g. a candidate or a party, or its `Match`.
 - `questions`: An array of `opinion` questions.
 - `answers`: An optional `AnswerState` with the Voter's answers to the questions.
+- `questionWeights`: The voter's optional `QuestionWeightState`. While weights are enabled, a question the voter has given a weight other than the default shows it under its heading, with the same label and explanation as the importance control.
 - Any valid attributes of a `<div>` element
 
 ### Usage
@@ -20,16 +21,16 @@ An answer the question does not accept, such as a ranking of choices the questio
 -->
 
 <script lang="ts">
-  import { getCustomData } from '@openvaa/app-shared';
+  import { DEFAULT_QUESTION_WEIGHT, getCustomData } from '@openvaa/app-shared';
   import { CategoryTag } from '#lib/components/categoryTag/index.ts';
   import { HeadingGroup, PreHeading } from '#lib/components/headingGroup/index.ts';
-  import { OpinionQuestionInput, QuestionOpenAnswer } from '#lib/components/questions/index.ts';
+  import { OpinionQuestionInput, QuestionOpenAnswer, QuestionWeightInput } from '#lib/components/questions/index.ts';
   import { getAppContext } from '#lib/contexts/app/index.ts';
   import { unwrapEntity } from '#lib/utils/entities.ts';
   import type { AnyEntityVariant } from '@openvaa/data';
   import type { EntityOpinionsProps } from './EntityOpinions.type';
 
-  let { entity, questions, answers }: EntityOpinionsProps = $props();
+  let { entity, questions, answers, questionWeights }: EntityOpinionsProps = $props();
 
   const ctx = getAppContext();
   const { appType, t } = ctx;
@@ -55,6 +56,15 @@ An answer the question does not accept, such as a ranking of choices the questio
         {/if}
         <h3>{text}</h3>
       </HeadingGroup>
+
+      {#if questionWeights?.enabled && questionWeights.getWeight(id) !== DEFAULT_QUESTION_WEIGHT}
+        <QuestionWeightInput
+          mode="display"
+          options={questionWeights.options}
+          selected={questionWeights.getWeight(id)}
+          data-testid="entity-opinion-weight"
+          class="mb-md justify-self-center" />
+      {/if}
 
       {#if appType.current === 'contestant'}
         {#if answer == null}

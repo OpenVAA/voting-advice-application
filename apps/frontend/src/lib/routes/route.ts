@@ -255,6 +255,8 @@ export const ROUTE = {
   AdminAppConstituencyNew: `${ADMIN_PROT}/constituencies/new`,
   /** One constituency. */
   AdminAppConstituency: `${ADMIN_PROT}/constituencies/[id=uuid]`,
+  /** The branding editor: the project's colours, font, logos, favicon and front page images. */
+  AdminAppBranding: `${ADMIN_PROT}/branding`,
   /** The one dispatcher of a downstream's Admin pages: `extPage` names the page registered under the overlay's `admin/pages/`, `extRest` is the rest of the path, which the page reads itself. */
   AdminAppExtension: `${ADMIN_PROT}/${EXTENSION_ROUTE_SEGMENT}/[extPage=extPage]/[...extRest]`,
   AdminAppLogin: `${ADMIN}/login`,

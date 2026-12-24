@@ -13,3 +13,5 @@ export { default as RadioGroup } from './RadioGroup.svelte';
 export * from './RadioGroup.type';
 export * from './radioGroupKeys';
 export * from './shared';
+export { default as StepSlider } from './StepSlider.svelte';
+export * from './StepSlider.type';

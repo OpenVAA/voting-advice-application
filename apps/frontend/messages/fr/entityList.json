@@ -3,7 +3,8 @@
     "controls": {
       "noFilterResults": "Aucun résultat pour ces filtres. Vous pouvez les modifier.",
       "noSearchResults": "Aucun résultat pour cette recherche. Vous pouvez la modifier.",
-      "searchPlaceholder": "Rechercher par nom",
+      "searchLabel": "Rechercher par nom",
+      "searchPlaceholder": "Rechercher",
       "showingNumResults": [
         {
           "declarations": ["input numShown"],

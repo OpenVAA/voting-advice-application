@@ -1623,7 +1623,11 @@ FROM
 --
 -- SECURITY DEFINER; the service role alone may execute it, for the identity-callback Edge Function.
 --------------------------------------------------------------------------------
-CREATE OR REPLACE FUNCTION public.identity_identifiers_store (p_user_id uuid, p_match_value text, p_identifiers jsonb) RETURNS void LANGUAGE plpgsql SECURITY DEFINER
+CREATE OR REPLACE FUNCTION public.identity_identifiers_store (
+  p_user_id uuid,
+  p_match_value text,
+  p_identifiers jsonb
+) RETURNS void LANGUAGE plpgsql SECURITY DEFINER
 SET
   search_path = '' AS $$
 BEGIN

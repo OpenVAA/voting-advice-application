@@ -45,8 +45,8 @@ export type InterchangeField<TSchema extends z.ZodType = z.ZodType, TPatch exten
   clearable: boolean;
   /** For a reference, the collection it names rows of, and the column that stores the row's id, or the list of ids. */
   reference?: { to: string; column: string };
-  /** For a JSON object, the keys whose values are records keyed by locale. */
-  localizedKeys?: ReadonlyArray<string>;
+  /** For a JSON object, the paths of the values that are records keyed by locale. */
+  localizedPaths?: ReadonlyArray<ReadonlyArray<string>>;
   /** For a list of records, the fields of one record. A table holds each in a numbered column of its own, such as `nominations.1.election`. */
   members?: Readonly<Record<string, InterchangeField>>;
 };
@@ -220,16 +220,16 @@ export function color() {
 
 /**
  * A free-form JSON object. An import merges it into the stored one by key and clears nothing in it.
- * @param options - `localizedKeys`: the keys whose values are records keyed by locale.
+ * @param options - `localizedPaths`: the paths of the values that are records keyed by locale.
  */
-export function object({ localizedKeys }: { localizedKeys?: ReadonlyArray<string> } = {}) {
+export function object({ localizedPaths }: { localizedPaths?: ReadonlyArray<ReadonlyArray<string>> } = {}) {
   return {
     type: 'object',
     codec: 'json',
     clearable: false,
     schema: JsonObjectSchema.optional(),
     patch: mergedObject(JsonObjectSchema).optional(),
-    localizedKeys
+    localizedPaths
   } as const satisfies InterchangeField;
 }
 

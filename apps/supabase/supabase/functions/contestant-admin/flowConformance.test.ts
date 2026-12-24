@@ -1,5 +1,5 @@
 /**
- * Source-level conformance of contestant-admin's gate: the order of the checks before the service-role client, the permission asked, the actor passed on, the optional mask, and the one logger.
+ * Source-level conformance of contestant-admin's gate: the order of the checks before the service-role client, the permission asked, the actor passed on, the optional mask, the mails' assets origin, and the one logger.
  *
  * `handler.ts` and `deps.ts` import, through the shared clients and mailer, npm packages by `npm:` specifiers, which only Deno resolves, so vitest cannot import them unreplaced and the properties are asserted against their source text, with comments removed.
  */
@@ -126,6 +126,13 @@ describe('contestant-admin flow conformance', () => {
   it('reads the mask optionally, never through requireEnv', () => {
     expect(`${HANDLER}${DEPS}`).not.toContain("requireEnv('IDENTITY_MATCH_MASK'");
     expect(DEPS).toContain("resolveIdentityMask(Deno.env.get('IDENTITY_MATCH_MASK'))");
+  });
+
+  it('reads the assets origin only for the settings of a branded mail, so that a request without one logs nothing about it', () => {
+    expect(DEPS.match(/readAssetsOrigin\(/g)).toHaveLength(1);
+    expect(DEPS).toMatch(
+      /mailSettings: \(projectId, \{ branded \}\) =>\s*fetchMailSettings\(\s*admin,\s*projectId,\s*branded \? readAssetsOrigin\(Deno\.env\.get\('ASSETS_URL'\), requestLog\) : undefined\s*\)/
+    );
   });
 
   it('writes to the console only in the logger, and logs only describeFailure output', () => {

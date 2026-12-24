@@ -1,5 +1,6 @@
-import { dynamicSettings, staticSettings } from '@openvaa/app-shared';
+import { dynamicSettings, readTestConditionParam, staticSettings } from '@openvaa/app-shared';
 import { error } from '@sveltejs/kit';
+import { untrack } from 'svelte';
 import { INACTIVE_PROJECTION } from '#lib/analytics/modes.ts';
 import { createFeedbackWriter } from '#lib/api/feedbackWriter.ts';
 import { FeedbackPopup } from '#lib/dynamic-components/feedback/popup/index.ts';
@@ -10,6 +11,7 @@ import { browser } from '$app/env';
 import { page } from '$app/state';
 import { createGetRoute } from './getRoute.svelte';
 import { popupState } from './popup';
+import { researchSession } from './researchSession.svelte';
 import { surveyLink } from './survey.svelte';
 import { trackingService } from './tracking';
 import { consentPreferenceKey } from './tracking/sendPolicy';
@@ -29,7 +31,7 @@ import type { AppContext, AppType } from './appContext.type';
 import type { AppCustomization } from './appCustomization.type';
 import type { RouteBuilder } from './getRoute.svelte';
 import type { PopupState } from './popup';
-import type { UserPreferences } from './userPreferences.type';
+import type { ConsentChoice, UserPreferences } from './userPreferences.type';
 
 const context = defineContext<AppContext>('App');
 
@@ -38,7 +40,7 @@ const context = defineContext<AppContext>('App');
  * Constructed via `new AppContextProvider()` inside `initAppContext()`, at component-init time — the constructor runs `$effect`, which requires it.
  *
  * ── Spread safety: explicit forwarding, never an instance spread ─────────────
- * This context NEVER spreads an upstream context into itself. Every forwarded member is an EXPLICIT OWN-ENUMERABLE instance property installed in the constructor — explicit getter forwarding, never instance spread — by three mechanisms: a SELECTIVE `Object.assign` value copy for the stable componentCtx members and for the forwarded tracking members; `inheritContextMembers`, the shared descriptor-preserving forwarder also used by the three downstream orchestrators, for the WHOLE dataCtx surface; and `Object.defineProperty(…)` / handle-object fields for this context's own reactive members.
+ * This context NEVER spreads an upstream context into itself. Every forwarded member is an EXPLICIT OWN-ENUMERABLE instance property installed in the constructor — explicit getter forwarding, never instance spread — by three mechanisms: an explicit `Object.assign` value copy for the stable componentCtx members and for the forwarded tracking members; `inheritContextMembers`, the shared descriptor-preserving forwarder also used by the three downstream orchestrators, for the WHOLE dataCtx surface; and `Object.defineProperty(…)` / handle-object fields for this context's own reactive members.
  *
  * ── The DECISIVE downstream-spread constraint ────────────────────────────────
  * `contestantContext.svelte.ts`, `adminContext.svelte.ts` and `voterContext.svelte.ts` ALL do `{ ...appContext }`. `{ ...instance }` copies only OWN-ENUMERABLE properties; Svelte 5 compiles bare `$state`/`$derived` class fields AND prototype `get` accessors to PRIVATE backing + PROTOTYPE accessors, which object spread silently drops (proven headlessly by `appContext.spread.svelte.test.ts`). Therefore EVERY member this context exposes is installed as an OWN-ENUMERABLE instance property — never a bare `$state`/`$derived` field, never a prototype getter. This is the load-bearing discipline of this file: a prototype getter here would silently drop the member from the three downstream spreads.
@@ -47,7 +49,7 @@ const context = defineContext<AppContext>('App');
  * The DB-override merge is a SYNCHRONOUS FIELD INITIALIZER (`#appSettingsValue = $state(mergeInitialAppSettings(...))`) — it runs on the server AND the client, so the server-rendered HTML already carries the DB override (no post-hydration default→override flash). It is NEVER an `$effect` for the INITIAL value (`$effect` does not run on the server).
  * The prev-ref-guarded RE-MERGE `$effect`s live in the CONSTRUCTOR — legal because the class is constructed during component init, an effect context (the same argument as `filterContext`).
  *
- * Detachable methods (`sendFeedback`, `setDataConsent`, `setFeedbackStatus`, `setSurveyStatus`, `startFeedbackPopupCountdown`, `startSurveyPopupCountdown`) are ARROW-FUNCTION FIELDS so they survive detach after the downstream spread + consumer destructure.
+ * Detachable methods (`applyResearchParams`, `sendFeedback`, `setDataConsent`, `setFeedbackStatus`, `setSurveyStatus`, `startFeedbackPopupCountdown`, `startSurveyPopupCountdown`) are ARROW-FUNCTION FIELDS so they survive detach after the downstream spread + consumer destructure.
  */
 /**
  * Exported as a test seam: the own-enumerability spread regression guard (`appContext.spread.svelte.test.ts`) constructs `new AppContextProvider()` headlessly to assert every member survives the downstream `{ ...appContext }` spreads as an own-enumerable property. Production code MUST keep using the `initAppContext()` / `getAppContext()` factory wrappers — never construct the class directly outside the factory.
@@ -69,6 +71,19 @@ export class AppContextProvider implements AppContext {
   // Private $state backings + persisted handles
   ////////////////////////////////////////////////////////////////////
 
+  /** The test condition and research tracking id the tab keeps. Its reads are `undefined` until the first `applyResearchParams`, which runs after hydration. */
+  #research = researchSession();
+
+  /**
+   * The name of the test condition whose variant `#appSettingsValue` holds. Initialised from the URL alone, so the server and the hydrating client apply the same variant; after hydration `applyResearchParams` follows the research session, which also keeps the condition for the tab. Declared before `#appSettingsValue`, whose initializer reads it.
+   */
+  #activeCondition = $state<string | undefined>(
+    readTestConditionParam({
+      searchParams: new URLSearchParams(page.url.search),
+      conditions: storedSettings(page.data?.appSettingsData)?.testConditions
+    })
+  );
+
   /**
    * The effective settings: the static settings, the shipped dynamic defaults and the stored settings, merged in that order member by member at every depth, with lists, scalars and `contestantApp.servedEntityTypes` replaced whole (`mergeAppSettings`). A stored value that names one member of a settings group leaves the group's other members at their shipped values.
    *
@@ -76,7 +91,7 @@ export class AppContextProvider implements AppContext {
    */
   // Kept on one line (prettier-ignore) so the SSR field-initializer gate `mergeInitialAppSettings(staticSettings, dynamicSettings, …)` matches the single-line shape and the synchronous-init semantics are visually obvious.
   // prettier-ignore
-  #appSettingsValue = $state<AppSettings>(mergeInitialAppSettings(staticSettings, dynamicSettings, page.data?.appSettingsData as DynamicSettings | Error | undefined));
+  #appSettingsValue = $state<AppSettings>(mergeInitialAppSettings(staticSettings, dynamicSettings, page.data?.appSettingsData as DynamicSettings | Error | undefined, this.#activeCondition));
 
   // Same synchronous-init treatment for appCustomization: fold the DB override into the initial `$state` value (SSR-correct, no flash).
   #appCustomizationValue = $state<AppCustomization>(
@@ -113,18 +128,18 @@ export class AppContextProvider implements AppContext {
 
   // Reactive `{ current, set? }` handles.
   readonly appType!: AppContext['appType'];
-  // appSettings/darkMode are BARE own-enumerable reactive accessors, installed via `Object.defineProperty(…, { enumerable: true })` so they survive the downstream `{ ...appContext }` spreads.
+  // appSettings is a BARE own-enumerable reactive accessor, installed via `Object.defineProperty(…, { enumerable: true })` so it survives the downstream `{ ...appContext }` spreads.
   readonly appSettings!: AppContext['appSettings'];
   readonly appCustomization!: AppContext['appCustomization'];
   readonly openFeedbackModal!: AppContext['openFeedbackModal'];
   readonly openSupportModal!: AppContext['openSupportModal'];
-  readonly darkMode!: AppContext['darkMode'];
   readonly getRoute!: { readonly current: RouteBuilder };
   readonly surveyLink!: AppContext['surveyLink'];
+  readonly research!: AppContext['research'];
   readonly userPreferences!: AppContext['userPreferences'];
   readonly popupQueue!: PopupState;
 
-  // Forwarded STABLE componentCtx members — a SELECTIVE forward (copied by reference; see the forwarding block for why not wholesale).
+  // Forwarded STABLE componentCtx members (copied by reference; see the forwarding block).
   readonly locale!: AppContext['locale'];
   readonly locales!: AppContext['locales'];
   readonly t!: AppContext['t'];
@@ -171,14 +186,14 @@ export class AppContextProvider implements AppContext {
     this.openFeedbackModal = writableHandle<(() => void) | undefined>(undefined);
     this.openSupportModal = writableHandle<((input?: SupportOpenInput) => void) | undefined>(undefined);
 
-    // BARE own-enumerable reactive accessor over ComponentContext's `darkMode`, the same shape ComponentContext gives it: read `ctx.darkMode` directly, never destructured. Installed via Object.defineProperty(enumerable:true) so it survives the downstream spreads, and `inheritContextMembers` forwards it live to the voter, contestant and admin contexts.
-    Object.defineProperty(this, 'darkMode', {
-      get() {
-        return self.#componentCtx.darkMode;
+    this.research = {
+      get testCondition() {
+        return self.#activeCondition;
       },
-      enumerable: true,
-      configurable: true
-    });
+      get holdsTrackingId() {
+        return self.#research.trackingId !== undefined;
+      }
+    };
 
     // The route-builder + userPreferences + popupQueue handles are held directly.
     this.getRoute = this.#getRoute;
@@ -209,22 +224,31 @@ export class AppContextProvider implements AppContext {
       projection: projectionHandle,
       locale: getLocale,
       routeId: () => page.route.id,
-      actingAs: () => !!page.data?.actAs
+      actingAs: () => !!page.data?.actAs,
+      testCondition: () => self.#activeCondition,
+      trackingId: () => self.#research.trackingId
     });
-    this.#survey = surveyLink({ appSettings: appSettingsHandle, visitId: this.#tracking.visitId });
+    this.#survey = surveyLink({
+      appSettings: appSettingsHandle,
+      visitId: this.#tracking.visitId,
+      trackingId: {
+        get current() {
+          return self.#research.trackingId;
+        }
+      }
+    });
     this.surveyLink = this.#survey;
 
     ////////////////////////////////////////////////////////////////////
     // EXPLICIT FORWARDING of the upstream contexts as OWN properties — this is used INSTEAD of a componentCtx / dataCtx / tracking instance spread.
-    // Two mechanisms, chosen per upstream: a SELECTIVE value copy for componentCtx and for tracking (only some of their members belong here), and the shared `inheritContextMembers` forwarder for the WHOLE dataCtx surface.
+    // Two mechanisms, chosen per upstream: an explicit value copy for componentCtx, whose members are stable, and for tracking, only some of whose members belong here, and the shared `inheritContextMembers` forwarder for the WHOLE dataCtx surface.
     //
     // Why the shared forwarder rather than a hand-rolled accessor install plus a value copy: it copies each own-enumerable member BY PROPERTY DESCRIPTOR — an accessor is re-installed as a LIVE forwarding accessor that delegates to the source on every read, a data member is copied by value. That distinction is load-bearing here for the same reason it is one layer downstream: a plain value copy of a bare reactive accessor (`dataRoot`) invokes its getter ONCE at construction time and freezes reactivity for every consumer. Keeping it an accessor means the reactive `#version` re-read happens inside the CONSUMER's tracking scope.
     //
     // Everything installed here is own-enumerable — `Object.assign` writes plain own-enumerable data properties, and the forwarder passes `enumerable: true` — so all of it survives the three downstream `{ ...appContext }` spreads, the load-bearing spread-safety discipline documented at the top of this file.
     ////////////////////////////////////////////////////////////////////
 
-    // componentCtx — EXPLICIT SELECTIVE forward, deliberately NOT wholesale: `componentCtx.darkMode` is a prototype getter (not own-enumerable), so a wholesale inherit would not see it; it is installed above as an own accessor instead.
-    // The STABLE members are copied by reference: `locale` is constant within a page lifecycle and `locales`, `t` and `translate` are plain values.
+    // componentCtx — an EXPLICIT forward of its members. They are STABLE, so they are copied by reference: `locale` is constant within a page lifecycle and `locales`, `t` and `translate` are plain values.
     Object.assign(this, {
       locale: this.#componentCtx.locale,
       locales: this.#componentCtx.locales,
@@ -237,7 +261,7 @@ export class AppContextProvider implements AppContext {
 
     // tracking — an EXPLICIT list, deliberately NOT wholesale, so a new public member of the producer reaches this context only when it is added here on purpose. The members are data properties on the producer (arrow fields and the `{ current }` send-policy handle `analyticsPolicy`), copied by reference; layouts and components evaluate the send-policy functions against that one handle, and its own getter stays live.
     //
-    // WITHHELD, deliberately: `visitId`. Only `surveyLink(...)` above reads it, straight off `#tracking`, so forwarding it would put the visit id on every context and every `{ ...appContext }` spread for no consumer.
+    // WITHHELD, deliberately: `visitId`. Only `surveyLink(...)` above reads it, straight off `#tracking`, so forwarding it would put the visit id on every context and every `{ ...appContext }` spread for no consumer. The research tracking id is withheld the same way: only the tracking and survey producers read it, and `research` exposes only whether one is held.
     Object.assign(this, {
       startPageview: this.#tracking.startPageview,
       track: this.#tracking.track,
@@ -259,7 +283,12 @@ export class AppContextProvider implements AppContext {
       if (data === this.#prevAppSettingsData) return;
       this.#prevAppSettingsData = data;
       if (!data || data instanceof Error) return;
-      this.#appSettingsValue = mergeInitialAppSettings(staticSettings, dynamicSettings, data);
+      this.#appSettingsValue = mergeInitialAppSettings(
+        staticSettings,
+        dynamicSettings,
+        data,
+        untrack(() => this.#activeCondition)
+      );
     });
 
     // Same reference-equality guard as appSettingsData above.
@@ -271,6 +300,20 @@ export class AppContextProvider implements AppContext {
       this.#appCustomizationValue = data;
     });
   }
+
+  ////////////////////////////////////////////////////////////////////
+  // Research parameters (arrow field — survives detach)
+  ////////////////////////////////////////////////////////////////////
+
+  // The settings are re-merged only when the active condition's name changes: assigning a new settings object is a state change even when nothing in it differs (see the re-merge `$effect` above).
+  applyResearchParams = (url: Pick<URL, 'search'>): void => {
+    const data = storedSettings(untrack(() => page.data?.appSettingsData));
+    this.#research.applyParams({ searchParams: new URLSearchParams(url.search), conditions: data?.testConditions });
+    const name = untrack(() => this.#research.testCondition);
+    if (name === untrack(() => this.#activeCondition)) return;
+    this.#activeCondition = name;
+    if (data) this.#appSettingsValue = mergeInitialAppSettings(staticSettings, dynamicSettings, data, name);
+  };
 
   ////////////////////////////////////////////////////////////////////
   // Sending feedback (arrow field — survives detach)
@@ -323,10 +366,10 @@ export class AppContextProvider implements AppContext {
   setDataConsent = (consent: UserDataCollectionConsent): void => {
     // The Contestant App stores its choice apart from the voter app's, so a choice made in one never answers the other's.
     const key = consentPreferenceKey(page.route.id);
-    this.#userPreferences.update((d) => ({
-      ...d,
-      [key]: { consent, date: new Date().toISOString() }
-    }));
+    const choice: ConsentChoice = { consent, date: new Date().toISOString() };
+    // The voter's choice keeps whether the text it was made under mentioned a research tracking id.
+    if (key === 'dataCollection' && this.research.holdsTrackingId) choice.coversTrackingId = true;
+    this.#userPreferences.update((d) => ({ ...d, [key]: choice }));
     // Every change of the choice empties the event buffer, so no event buffered before the change is sent under the new choice. The current view's pageview is kept.
     this.#tracking.resetAllEvents();
     if (consent === 'granted') {
@@ -347,6 +390,14 @@ export class AppContextProvider implements AppContext {
       survey: { status, date: new Date().toISOString() }
     }));
   };
+}
+
+/**
+ * @param data - The root loader's `appSettingsData`.
+ * @returns The stored settings layer, or `undefined` when the loader handed over none or an error.
+ */
+function storedSettings(data: unknown): DynamicSettings | undefined {
+  return data && !(data instanceof Error) ? (data as DynamicSettings) : undefined;
 }
 
 export function getAppContext() {

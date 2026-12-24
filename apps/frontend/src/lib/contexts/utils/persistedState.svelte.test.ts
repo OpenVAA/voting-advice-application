@@ -323,6 +323,37 @@ describe('persistedState helpers', () => {
       cleanup();
     });
 
+    it('with persistDefault false writes nothing on init and writes on set', async () => {
+      const { sessionStorageState } = await importWithBrowser(true);
+      const cleanup = $effect.root(() => {
+        const store = sessionStorageState<string | null>('ss-on-demand', null, { persistDefault: false });
+        expect(store.current).toBeNull();
+        expect(mockStorageData['ss-on-demand']).toBeUndefined();
+        store.set('x');
+        expect(mockStorageData['ss-on-demand']).toBe(JSON.stringify('x'));
+      });
+      cleanup();
+    });
+
+    it('with persistDefault false still reads a stored value', async () => {
+      mockStorageData['ss-on-demand-read'] = JSON.stringify('kept');
+      const { sessionStorageState } = await importWithBrowser(true);
+      const cleanup = $effect.root(() => {
+        const store = sessionStorageState<string | null>('ss-on-demand-read', null, { persistDefault: false });
+        expect(store.current).toBe('kept');
+      });
+      cleanup();
+    });
+
+    it('with persistDefault true persists the default on init, as without the option', async () => {
+      const { sessionStorageState } = await importWithBrowser(true);
+      const cleanup = $effect.root(() => {
+        sessionStorageState('ss-explicit-default', 'default', { persistDefault: true });
+        expect(mockStorageData['ss-explicit-default']).toBe(JSON.stringify('default'));
+      });
+      cleanup();
+    });
+
     it('does NOT persist on init under the SSR (browser=false) path', async () => {
       const { sessionStorageState } = await importWithBrowser(false);
       const cleanup = $effect.root(() => {

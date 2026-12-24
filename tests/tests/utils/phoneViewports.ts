@@ -16,6 +16,9 @@ export const COMMON_PHONE: PhoneViewport = { width: 390, height: 844 };
 /** The two phone sizes a page must fit: the narrowest supported width and a common one. */
 export const PHONE_VIEWPORTS: ReadonlyArray<PhoneViewport> = [NARROW_PHONE, COMMON_PHONE];
 
+/** The widths phones are sold with, in CSS pixels, from the narrowest supported one up. */
+export const PHONE_WIDTHS: ReadonlyArray<number> = [320, 344, 360, 375, 384, 390, 393, 412, 430];
+
 /**
  * The options a phone-width `describe` hands to `test.use`.
  * @param viewport - The phone size.

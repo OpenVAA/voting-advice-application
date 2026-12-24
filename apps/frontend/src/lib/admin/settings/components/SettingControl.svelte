@@ -10,7 +10,7 @@ The control of one setting, chosen by the setting's kind. It holds nothing of it
 - `value`, `onChange`: the value shown, and what is called with every new one.
 - `id`: the base of the ids. See `settingControlId` for the element that takes focus.
 - `error`: the setting's error.
-- `choices`: the languages, constituency groups and questions a control offers.
+- `choices`: the languages, constituency groups, elections and questions a control offers.
 -->
 
 <script lang="ts">
@@ -114,7 +114,24 @@ The control of one setting, chosen by the setting's kind. It holds nothing of it
     {/each}
     {#if text && !Object.hasOwn(field.options ?? {}, text)}
       <option value={text}>{text}</option>
+    {:else if value !== null && typeof value === 'object'}
+      <option value="">{t('adminApp.settings.options.own')}</option>
     {/if}
+  </FormField>
+{:else if field.kind === 'autoBoolean'}
+  <FormField
+    {...shared}
+    type="select"
+    bind:value={
+      () => (typeof value === 'boolean' ? String(value) : ''), (choice) => onChange(choice ? choice === 'true' : null)
+    }
+    data-testid={testId}>
+    {#if field.unset}
+      <option value="">{t(field.unset)}</option>
+    {/if}
+    {#each Object.entries(field.options ?? {}) as [option, label] (option)}
+      <option value={option}>{t(label)}</option>
+    {/each}
   </FormField>
 {:else if field.kind === 'defaultLocale'}
   <FormField
@@ -130,10 +147,10 @@ The control of one setting, chosen by the setting's kind. It holds nothing of it
       <option value={code}>{name}</option>
     {/each}
   </FormField>
-{:else if field.kind === 'constituencyGroup'}
+{:else if field.kind === 'constituencyGroup' || field.kind === 'election'}
   <Picker
     {...shared}
-    options={choices.constituencyGroups}
+    options={field.kind === 'election' ? choices.elections : choices.constituencyGroups}
     value={text}
     onChange={(chosen: string) => onChange(chosen || null)}
     inputTestId={testId} />

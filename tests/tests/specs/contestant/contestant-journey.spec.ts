@@ -63,6 +63,8 @@ import { createNavMenu } from '../../fixtures/shared/navMenu.fixture';
 import { createPageGeometry } from '../../fixtures/shared/pageGeometry.fixture';
 import { TAB_LABELS } from '../../fixtures/voter/entityDetails.fixture';
 import {
+  CONTESTANT_HOME_SHOWN_TIMEOUT,
+  CONTESTANT_PAGE_SHOWN_TIMEOUT,
   PASSWORD_RESET_REDIRECT_TIMEOUT,
   PROFILE_SAVE_TIMEOUT,
   SIGN_IN_REDIRECT_TIMEOUT,
@@ -102,7 +104,7 @@ import type { EntityGrantTarget } from '../../utils/supabaseAdminClient';
 //
 // Timeout buckets are imported from the central helpers/timeouts.ts.
 //
-// reason: JOURNEY_TEST_MAX (240s locally, 360s on GitHub Actions or a declared slow host, `E2E_SLOW_HOST=1`) exceeds TIMEOUTS.testMax (90s and 180s respectively) and stays inline as a documented exception, as voter-journey's does. The journey is one serial test of 30-odd steps that registers, signs in three times and answers every question. Measured on a 4-CPU cloud host, whose speed varies by a quarter or more from hour to hour with the same tree: 85-112s alone, and 167-251s while `contestant-entry-phone` and `contestant-entity-selection` run beside it on the other two workers. 360s covers the slowest of those with headroom; a developer machine, which is faster, keeps the lower limit, so a journey that hangs there is reported sooner. APPLIED via test.setTimeout below.
+// reason: JOURNEY_TEST_MAX (240s locally, 360s on GitHub Actions or a declared slow host, `E2E_SLOW_HOST=1`) exceeds TIMEOUTS.testMax (90s and 180s respectively) and stays inline as a documented exception. The journey is one serial test of 30-odd steps that registers, signs in three times and answers every question. Measured on a 4-CPU cloud host, whose speed varies by a quarter or more from hour to hour with the same tree: 85-112s alone, and 167-251s while the other projects run beside it on the other two workers. Half of that is its 21 document loads, which take 4-8s each there: the dev server serves the app unbundled, about 425 modules a load, and three workers loading pages keep all four CPUs busy. The app's production build sends its first data request after a median of 0.7s at the same load, so the app is not what is slow. 360s leaves 43% over the slowest walk; 300s would leave 20%. A developer machine, which is faster, keeps the lower limit, so a journey that hangs there is reported sooner. APPLIED via test.setTimeout below.
 // ====================================================================
 
 const JOURNEY_TEST_MAX = Math.max(240_000, 2 * TIMEOUTS.testMax);
@@ -1079,7 +1081,9 @@ test.describe('contestant journey', { tag: ['@contestant-journey'] }, () => {
       await expect(page).toHaveURL(contestantUrlRe('/questions', 'child'), { timeout: TIMEOUTS.slowPage });
       await expect(rankedLabels(input)).toHaveText(['Rank option A', 'Rank option B']);
       await page.reload();
-      await expect(rankedLabels(input)).toHaveText(['Rank option A', 'Rank option B'], { timeout: TIMEOUTS.slowPage });
+      await expect(rankedLabels(input)).toHaveText(['Rank option A', 'Rank option B'], {
+        timeout: CONTESTANT_PAGE_SHOWN_TIMEOUT
+      });
       await contestantQuestionsOverviewPage.goToPage();
     });
 
@@ -1172,7 +1176,7 @@ test.describe('contestant journey', { tag: ['@contestant-journey'] }, () => {
     await test.step('21. preview: info + portrait + opinion answers + NO voter-comparison', async () => {
       await page.goto('/en/contestant/preview');
       await expect(page.getByTestId(testIds.contestant.preview.container)).toBeVisible({
-        timeout: TIMEOUTS.slowPage
+        timeout: CONTESTANT_PAGE_SHOWN_TIMEOUT
       });
       // Portrait is rendered.
       await contestantPreviewPage.expectPortraitVisible();
@@ -1206,7 +1210,7 @@ test.describe('contestant journey', { tag: ['@contestant-journey'] }, () => {
       // Return to home for the logout button.
       await page.goto('/en/contestant');
       await expect(page.getByTestId(testIds.contestant.home.statusMessage)).toBeVisible({
-        timeout: TIMEOUTS.slowPage
+        timeout: CONTESTANT_HOME_SHOWN_TIMEOUT
       });
       // Profile + opinions complete → logout dispatches without a confirmation dialog (the post-completion LogoutButton path).
       await contestantLogoutButton.clickWithoutDialog();

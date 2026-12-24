@@ -48,6 +48,10 @@
         "title": "Kandidat- och partisidor",
         "intro": "Vad sidan för en kandidat, ett parti eller en allians visar."
       },
+      "pages": {
+        "title": "Väljarappens sidor",
+        "intro": "Vad startsidan, introduktionen och informationssidorna visar och hur videor startar."
+      },
       "header": {
         "title": "Sidhuvud",
         "intro": "Knapparna och utseendet på fältet högst upp i apparna."
@@ -100,7 +104,13 @@
         "disallowSelectionHint": "Har betydelse bara när projektet har flera val.",
         "startFromConstituencyGroup": "Fråga först efter valkretsen i den här gruppen",
         "startFromConstituencyGroupHint": "Med flera val väljer väljaren sedan bara bland valkretsens val.",
-        "showElectionTags": "Visa valet vid varje fråga"
+        "showElectionTags": "Visa valet vid varje fråga",
+        "fewNominationsWarning": {
+          "candidate": "Varna när ett val har färre kandidater än",
+          "organization": "Varna när ett val har färre partier än",
+          "hint": "När det är tomt visas ingen varning.",
+          "showIn": "Var varningen visas"
+        }
       },
       "questions": {
         "questionsIntro": {
@@ -114,12 +124,30 @@
         },
         "interactiveInfo": "Interaktiv bakgrundsinformation om frågor",
         "showCategoryTags": "Visa kategorin vid varje fråga",
-        "showResultsLink": "Visa en länk till resultaten medan man svarar"
+        "showResultsLink": "Visa en länk till resultaten medan man svarar",
+        "autoAdvance": "Gå till nästa fråga efter ett svar",
+        "showQuestionNumber": "Visa varje frågas nummer av alla",
+        "showArgumentsInBasicInfo": "Visa argument för och emot också i grundinformationen",
+        "resultsPreview": {
+          "enabled": "Visa de bästa matchningarna medan väljaren svarar",
+          "enabledHint": "Matchningar som visas tidigt kan påverka de följande svaren.",
+          "entityType": "Vems matchningar förhandsvisningen visar",
+          "numResults": "Hur många matchningar förhandsvisningen visar",
+          "numResultsHint": "Högst 10 visas.",
+          "minimumAnswers": "Svar som krävs för förhandsvisningen",
+          "minimumAnswersHint": "Aldrig färre än resultaten kräver.",
+          "electionId": "Val som förhandsvisningen visar",
+          "electionIdHint": "Utan val visas det aktuella valet eller väljarens första.",
+          "contents": "Vad förhandsvisningen visar bredvid varje namn",
+          "initiallyOpen": "Börja med förhandsvisningen öppen"
+        }
       },
       "matching": {
         "minimumAnswers": "Svar som krävs för resultat",
         "minimumAnswersHint": "Hur många frågor en väljare måste besvara innan resultaten visas.",
-        "organizationMatching": "Hur partier och allianser matchas"
+        "organizationMatching": "Hur partier och allianser matchas",
+        "questionWeights": "Låt väljarna ange hur viktig en fråga är",
+        "distanceMetric": "Hur skillnader mellan svar räknas"
       },
       "entities": {
         "hideIfMissingAnswers": {
@@ -156,22 +184,9 @@
       },
       "header": {
         "showFeedback": "Visa återkopplingsknappen",
-        "showHelp": "Visa hjälpknappen"
-      },
-      "headerStyle": {
-        "light": {
-          "bgColor": "Bakgrund, ljust läge",
-          "overImgBgColor": "Bakgrund ovanför en bild, ljust läge"
-        },
-        "dark": {
-          "bgColor": "Bakgrund, mörkt läge",
-          "overImgBgColor": "Bakgrund ovanför en bild, mörkt läge"
-        },
-        "colorHint": "En CSS-färg, till exempel #f4f4f4 eller transparent.",
-        "imgSize": "Storlek på bilden i sidhuvudet",
-        "imgSizeHint": "Till exempel cover, contain eller 100% 50%.",
-        "imgPosition": "Placering av bilden i sidhuvudet",
-        "imgPositionHint": "Till exempel center, top eller 50% 25%."
+        "showHelp": "Visa hjälpknappen",
+        "showShare": "Visa delningsknappen",
+        "background": "Sidhuvudets bakgrund"
       },
       "notifications": {
         "voterApp": {
@@ -200,6 +215,24 @@
         "trackEventsHint": "Utan detta räknas bara sidvisningar.",
         "consentMode": "Samtycke",
         "visitIdMode": "Besöks-id"
+      },
+      "frontPage": {
+        "showSteps": "Visa stegen på startsidan",
+        "skipIntro": "Hoppa över introduktionssidan"
+      },
+      "intro": {
+        "showSteps": "Visa stegen på introduktionssidan"
+      },
+      "about": {
+        "showOrganizationMatching": "Förklara på sidan om appen hur partier matchas",
+        "showSource": "Länka till källkoden på sidan om appen"
+      },
+      "info": {
+        "showElectionDate": "Visa valens datum"
+      },
+      "video": {
+        "waitingLoop": "Spela videons vänteslinga tills väljaren trycker på spela",
+        "startMode": "Hur en video utan vänteslinga startar"
       }
     },
     "options": {
@@ -249,7 +282,36 @@
         "warning": "Varningstriangel",
         "election": "Valurna",
         "calendar": "Kalenderblad"
-      }
+      },
+      "background": {
+        "page": "Samma som sidans",
+        "stronger": "En nyans starkare än sidan",
+        "strongest": "Två nyanser starkare än sidan"
+      },
+      "startMode": {
+        "autoplay": "Av sig själv, utan ljud",
+        "click": "När väljaren trycker på spela"
+      },
+      "weights": {
+        "none": "Nej, alla frågor räknas lika",
+        "halfNormalDouble": "Halv, normal eller dubbel",
+        "normalDouble": "Normal eller dubbel"
+      },
+      "distance": {
+        "manhattan": "Varje skillnad som sådan",
+        "euclidean": "En stor skillnad mer än flera små"
+      },
+      "autoAdvance": {
+        "auto": "Ja, om inte väljarna viktar frågorna",
+        "on": "Alltid",
+        "off": "Aldrig"
+      },
+      "score": "Matchningsprocent",
+      "fewPlacement": {
+        "results": "Resultaten",
+        "picker": "Där väljarna väljer val eller valkrets"
+      },
+      "own": "En inställning gjord utanför adminappen"
     },
     "card": {
       "questions": {
@@ -288,7 +350,9 @@
       "surveyNowhere": "Enkäten har en länk men visas ingenstans. Välj var väljarna tillfrågas.",
       "surveyPopupOff": "Popup-fönstret är valt ovan, men med 0 sekunder visas det aldrig.",
       "trackingOff": "Detta har ingen effekt så länge användningen av apparna inte räknas alls.",
-      "unusable": "Appen kan inte använda det sparade värdet, så standardvärdet gäller. Välj ett värde som ersätter det."
+      "unusable": "Appen kan inte använda det sparade värdet, så standardvärdet gäller. Välj ett värde som ersätter det.",
+      "election": "Det valda valet finns inte längre. Välj ett annat eller inget.",
+      "fewNowhere": "En gräns är satt, men varningen visas ingenstans."
     },
     "effects": {
       "title": "Spara ändringarna?",
@@ -306,7 +370,6 @@
     "errors": {
       "number": "Skriv ett heltal.",
       "tooSmall": "Talet måste vara minst {min}.",
-      "css": "Skriv ett CSS-värde utan semikolon, citattecken eller andra parenteser än runda.",
       "email": "Skriv en e-postadress, till exempel name@example.org.",
       "url": "Skriv en adress som börjar med https://.",
       "senderName": "Namnet kan inte användas på e-post. Använd bokstäver, siffror och mellanslag och håll det kort.",

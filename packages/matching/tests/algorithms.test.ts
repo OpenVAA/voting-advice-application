@@ -263,6 +263,109 @@ describe('matchingAlgorithm', () => {
     expect(match.distance).toBeCloseTo(expected);
   });
 
+  describe('question weights and submatches', () => {
+    const likert5 = OrdinalQuestion.fromLikert({ id: 'likert5', scale: 5 });
+    const likert7 = OrdinalQuestion.fromLikert({ id: 'likert7', scale: 7 });
+    const categorical2 = new CategoricalQuestion({ id: 'categorical2', values: [{ id: 'no' }, { id: 'yes' }] });
+    const categorical4 = new CategoricalQuestion({
+      id: 'categorical4',
+      values: [{ id: 'a' }, { id: 'b' }, { id: 'c' }, { id: 'd' }]
+    });
+    const questions = [likert5, likert7, categorical2, categorical4];
+    const voter = createVoter(questions, [likert5.values[0].id, likert7.values[5].id, 'no', 'c']);
+    const candidates = createCandidates(questions, [
+      [likert5.values[4].id, likert7.values[1].id, 'yes', 'c'],
+      [likert5.values[3].id, likert7.values[6].id, 'no', 'a'],
+      [undefined, likert7.values[5].id, 'yes', 'b'],
+      [likert5.values[0].id, likert7.values[5].id, 'no', 'c']
+    ]);
+    const groupA = { questions: [likert5, categorical2] };
+    const groupB = { questions: [likert7, categorical4] };
+    const algorithm = new MatchingAlgorithm({
+      distanceMetric: DISTANCE_METRIC.Manhattan,
+      missingValueOptions: { method: MISSING_VALUE_METHOD.RelativeMaximum }
+    });
+
+    test('all-default weights give exactly the unweighted result', () => {
+      const questionWeights = Object.fromEntries(questions.map((q) => [q.id, 1]));
+      const unweighted = algorithm.match({
+        questions,
+        reference: voter,
+        targets: candidates,
+        options: { questionGroups: [groupA, groupB] }
+      });
+      const weighted = algorithm.match({
+        questions,
+        reference: voter,
+        targets: candidates,
+        options: { questionGroups: [groupA, groupB], questionWeights }
+      });
+      function summarize(matches: typeof weighted) {
+        return matches.map((m) => ({
+          target: m.target,
+          distance: m.distance,
+          subMatches: m.subMatches?.map((s) => s.distance)
+        }));
+      }
+      expect(summarize(weighted)).toEqual(summarize(unweighted));
+    });
+
+    test('a weight scales its dimension in both the global and the category distance', () => {
+      // likert5: 1 vs 5 => full; categorical2: no vs yes => full; likert7: 6 vs 2 => 4/6 full; categorical4: c vs c => 0
+      const questionWeights = { likert5: 2, categorical2: 0.5 };
+      const match = algorithm
+        .match({
+          questions,
+          reference: voter,
+          targets: [candidates[0]],
+          options: { questionGroups: [groupA, groupB], questionWeights }
+        })
+        .find((m) => m.target === candidates[0]);
+      const expectedGlobal = (2 * full + (4 / 6) * full + 0.5 * full + 0) / (2 + 1 + 0.5 + 1);
+      const expectedA = (2 * full + 0.5 * full) / (2 + 0.5);
+      const expectedB = ((4 / 6) * full + 0) / 2;
+      expect(match?.distance).toBeCloseTo(expectedGlobal);
+      expect(match?.subMatches?.[0].distance).toBeCloseTo(expectedA);
+      expect(match?.subMatches?.[1].distance).toBeCloseTo(expectedB);
+    });
+
+    test('a weighted category distance differs from the unweighted one', () => {
+      // likert5: 1 vs 4 => 0.75 full; categorical2: no vs no => 0
+      const questionWeights = { likert5: 3 };
+      const match = algorithm
+        .match({
+          questions,
+          reference: voter,
+          targets: [candidates[1]],
+          options: { questionGroups: [groupA], questionWeights }
+        })
+        .find((m) => m.target === candidates[1]);
+      expect(match?.subMatches?.[0].distance).toBeCloseTo((3 * 0.75 * full) / 4);
+      expect(match?.subMatches?.[0].distance).not.toBeCloseTo((0.75 * full) / 2);
+    });
+
+    test('with all questions in one category, each submatch equals the global distance', () => {
+      const questionWeights = { likert5: 2, likert7: 0.5, categorical4: 3 };
+      const matches = algorithm.match({
+        questions,
+        reference: voter,
+        targets: candidates,
+        options: { questionGroups: [{ questions }], questionWeights }
+      });
+      for (const m of matches) expect(m.subMatches?.[0].distance).toBeCloseTo(m.distance);
+    });
+
+    test('a category whose only question has weight 0 has distance half', () => {
+      const match = algorithm.match({
+        questions,
+        reference: voter,
+        targets: [candidates[0]],
+        options: { questionGroups: [{ questions: [likert5] }], questionWeights: { likert5: 0 } }
+      })[0];
+      expect(match.subMatches?.[0].distance).toBeCloseTo(half);
+    });
+  });
+
   describe('reference answers that normalise to missing coordinates', () => {
     const likert = OrdinalQuestion.fromLikert({ id: 'l', scale: 5 });
     const ranking = new PreferenceOrderQuestion({ id: 'r', values: ['A', 'B', 'C', 'D'].map((id) => ({ id })) });

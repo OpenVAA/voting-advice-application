@@ -1,5 +1,5 @@
 import { log } from '@openvaa/app-shared';
-import { parseParams } from '#lib/routes/index.ts';
+import { entityTypeForPlural, parseParams } from '#lib/routes/index.ts';
 import { page } from '$app/state';
 import { defineContext } from '../utils/defineContext';
 import type { FilterGroup } from '@openvaa/filters';
@@ -42,15 +42,7 @@ class FilterContextProvider implements FilterContext {
     let entityType = this.#currentEntityType?.();
     if (!entityType) {
       const pluralRaw = params.entityTab;
-      const plural = Array.isArray(pluralRaw) ? pluralRaw[0] : pluralRaw;
-      entityType =
-        plural === 'candidates'
-          ? 'candidate'
-          : plural === 'organizations'
-            ? 'organization'
-            : plural === 'alliances'
-              ? 'alliance'
-              : undefined;
+      entityType = entityTypeForPlural(Array.isArray(pluralRaw) ? pluralRaw[0] : pluralRaw);
     }
     if (!electionId || !entityType) return undefined;
     return tree?.[electionId]?.[entityType];

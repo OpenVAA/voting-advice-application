@@ -111,6 +111,7 @@ export const PAGEVIEW_ROUTES: Readonly<Record<string, Readonly<Record<string, Pa
   [ROUTE.AdminAppConstituencies]: NO_PARAMS,
   [ROUTE.AdminAppConstituencyNew]: NO_PARAMS,
   [ROUTE.AdminAppConstituency]: NO_PARAMS,
+  [ROUTE.AdminAppBranding]: NO_PARAMS,
   // A downstream page's name and the rest of its path are free text: neither is sent.
   [ROUTE.AdminAppExtension]: NO_PARAMS,
   [ROUTE.AdminAppSettings]: NO_PARAMS,

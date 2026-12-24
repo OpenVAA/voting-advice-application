@@ -1,6 +1,6 @@
 {
   "about": {
-    "content": "<p>Vaalikone vertaa sinun mielipiteitäsi niihin, jotka ehdokkaat ja puolueet ovat ilmoittaneet samoihin kysymyksiin. Vastaamisen jälkeen näille lasketaan sopivuustulos, joka osoittaa, kuinka paljon olette samaa mieltä.</p> <ul> <li>Tulos 100 tarkoittaa, että olette täysin samaa mieltä kysymyksistä, joihin olet vastannut.</li> <li>Tulos 0 tarkoittaa, että olette täysin eri mieltä kaikista kysymyksistä, joihin olet vastannut.</li> <li>Tulokset näiden välillä tarkoittavat, että olette joistakin kysymyksistä samaa, joistakin eri mieltä.</li> </ul>",
+    "content": "Vaalikone vertaa sinun mielipiteitäsi niihin, jotka ehdokkaat ja puolueet ovat ilmoittaneet samoihin kysymyksiin. Vastaamisen jälkeen näille lasketaan sopivuustulos, joka osoittaa, kuinka paljon olette samaa mieltä.\n\n- Tulos 100 tarkoittaa, että olette täysin samaa mieltä kysymyksistä, joihin olet vastannut.\n- Tulos 0 tarkoittaa, että olette täysin eri mieltä kaikista kysymyksistä, joihin olet vastannut.\n- Tulokset näiden välillä tarkoittavat, että olette joistakin kysymyksistä samaa, joistakin eri mieltä.",
     "feedback": {
       "title": "Palaute"
     },
@@ -10,9 +10,9 @@
           "declarations": ["input organizationMatching"],
           "selectors": ["organizationMatching"],
           "match": {
-            "organizationMatching=answersOnly": "<p>Puolueiden tulokset on laskettu puolueiden antamien vastausten perusteella.</p> ",
-            "organizationMatching=impute": "<p>Puolueiden tulokset on laskettu niiden antamien vastausten perusteella tai, jos jokin puolue ei ole vastannut kysymyksiin, sen ehdokkaiden vaalipiirikohtaisten vastausten mediaanista tai moodista.</p> <p>Huomaa, että puolueen ehdokkaat saattavat olla puolueensa kanssa eri mieltä kysymyksistä, joten näin laskettu kanta ei välttämättä vastaa puolueen kantaa.</p>",
-            "organizationMatching=*": "<p>Puolueiden tulokset on laskettu niiden antamien vastausten perusteella tai, jos jokin puolue ei ole vastannut kysymyksiin, sen ehdokkaiden vaalipiirikohtaisten vastausten perusteella.</p>"
+            "organizationMatching=answersOnly": "Puolueiden tulokset on laskettu puolueiden antamien vastausten perusteella.",
+            "organizationMatching=impute": "Puolueiden tulokset on laskettu niiden antamien vastausten perusteella tai, jos jokin puolue ei ole vastannut kysymyksiin, sen ehdokkaiden vaalipiirikohtaisten vastausten mediaanista tai moodista.\n\nHuomaa, että puolueen ehdokkaat saattavat olla puolueensa kanssa eri mieltä kysymyksistä, joten näin laskettu kanta ei välttämättä vastaa puolueen kantaa.",
+            "organizationMatching=*": "Puolueiden tulokset on laskettu niiden antamien vastausten perusteella tai, jos jokin puolue ei ole vastannut kysymyksiin, sen ehdokkaiden vaalipiirikohtaisten vastausten perusteella."
           }
         }
       ],

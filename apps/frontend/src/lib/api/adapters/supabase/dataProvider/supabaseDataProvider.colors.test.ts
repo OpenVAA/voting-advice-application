@@ -1,11 +1,13 @@
 /**
- * `SupabaseDataProvider` hands on the colour of an election or an entity only after the colour reader has parsed it and adjusted it for contrast.
+ * `SupabaseDataProvider` hands on the colour of an election or an entity only after the colour reader has parsed it and adjusted it for contrast, on the backgrounds of the project's theme once it has read the customization.
  */
 
 import { describe, expect, test, vi } from 'vitest';
 import { TEST_PROJECT_ID } from '#lib/testing/testProject.ts';
 import { ensureColors } from '#lib/utils/color/ensureColors.ts';
+import { STATIC_THEME } from '#lib/utils/color/staticTheme.ts';
 import { SupabaseDataProvider } from './supabaseDataProvider';
+import type { ResolvedTheme } from '@openvaa/app-shared';
 import type { AnyEntityVariantData, ElectionData } from '@openvaa/data';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { DPDataType } from '#lib/api/base/dataTypes.ts';
@@ -33,7 +35,13 @@ const LOW_CONTRAST = '#ffffff';
  * A provider whose readers return the rows it was constructed with instead of reading the database.
  */
 class TestProvider extends SupabaseDataProvider {
-  constructor(private readonly stored: { elections?: Array<ElectionData>; entities?: Array<AnyEntityVariantData> }) {
+  constructor(
+    private readonly stored: {
+      elections?: Array<ElectionData>;
+      entities?: Array<AnyEntityVariantData>;
+      customization?: () => Promise<DPDataType['appCustomization']>;
+    }
+  ) {
     super({
       fetch: vi.fn<typeof fetch>(),
       client: {} as SupabaseClient<SupabaseDatabase>,
@@ -42,6 +50,9 @@ class TestProvider extends SupabaseDataProvider {
     });
   }
 
+  protected _getAppCustomization(): Promise<DPDataType['appCustomization']> {
+    return this.stored.customization?.() ?? Promise.resolve({});
+  }
   protected _getElectionData(): Promise<DPDataType['elections']> {
     return Promise.resolve(this.stored.elections ?? []);
   }
@@ -124,5 +135,49 @@ describe('SupabaseDataProvider.getElectionData', () => {
     const [election] = await provider.getElectionData();
 
     expect(election).toEqual({ ...stored, color: ensureColors({ normal: '#000000' }) });
+  });
+});
+
+describe('SupabaseDataProvider colours on the project theme', () => {
+  /** A theme whose base-300 is black in the light scheme and white in the dark one. */
+  const THEME = {
+    light: { ...STATIC_THEME.light, 'base-300': '#000000' },
+    dark: { ...STATIC_THEME.dark, 'base-300': '#ffffff' }
+  } as ResolvedTheme;
+  /** Legible on the static light background but not on the theme's black one. */
+  const BLACK = '#000000';
+
+  test("after a customization with a theme, an election colour is adjusted against the theme's base-300", async () => {
+    const provider = new TestProvider({
+      elections: [storedElection({ normal: BLACK })],
+      customization: () => Promise.resolve({ theme: THEME })
+    });
+
+    await provider.getAppCustomization();
+    const [election] = await provider.getElectionData();
+
+    expect(election.color).toEqual(ensureColors({ normal: BLACK }, { light: '#000000', dark: '#ffffff' }));
+    expect(election.color?.normal).not.toBe(BLACK);
+  });
+
+  test('after a customization without a theme, an election colour is adjusted against the static base-300', async () => {
+    const provider = new TestProvider({ elections: [storedElection({ normal: BLACK })] });
+
+    await provider.getAppCustomization();
+    const [election] = await provider.getElectionData();
+
+    expect(election.color).toEqual(ensureColors({ normal: BLACK }));
+  });
+
+  test('a failed customization read leaves the static backgrounds', async () => {
+    const provider = new TestProvider({
+      elections: [storedElection({ normal: BLACK })],
+      customization: () => Promise.reject(new Error('unavailable'))
+    });
+
+    await expect(provider.getAppCustomization()).rejects.toThrow('unavailable');
+    const [election] = await provider.getElectionData();
+
+    expect(election.color).toEqual(ensureColors({ normal: BLACK }));
   });
 });

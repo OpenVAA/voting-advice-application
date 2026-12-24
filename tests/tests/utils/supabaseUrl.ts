@@ -14,3 +14,15 @@ export function supabaseUrl(): string {
     );
   return url;
 }
+
+/**
+ * The URL the browser is given for Supabase: `PUBLIC_SUPABASE_URL`, which the dev server hands the browser and the Playwright config loads from the same environment file, else `SUPABASE_URL`.
+ *
+ * @returns The URL without a trailing slash.
+ * @throws When neither is set, since the address of a stored asset cannot be known then.
+ */
+export function browserSupabaseUrl(): string {
+  const url = (process.env.PUBLIC_SUPABASE_URL ?? process.env.SUPABASE_URL)?.trim();
+  if (!url) throw new Error('neither PUBLIC_SUPABASE_URL nor SUPABASE_URL is set');
+  return url.replace(/\/+$/, '');
+}

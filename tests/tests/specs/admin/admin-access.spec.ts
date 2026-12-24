@@ -497,8 +497,8 @@ test.describe("the Admin App's protected load", () => {
     const headerLogout = createHeaderLogout(page);
 
     await signOutHereAndSignInInAnotherTab(page);
-    await adminLoginPage.followLinkInsideTheApp(buildRoute({ route: 'AdminAppHome', locale: 'en' }));
-    await adminLoginPage.expectLoginAddressSaysLoginFailed();
+    await adminLoginPage.followLinkBackToLoginForm(buildRoute({ route: 'AdminAppHome', locale: 'en' }));
+    await adminLoginPage.expectLoginAddressGivesNoReason();
     await adminLoginPage.expectLoginFormStandsWithNoMessage();
 
     await adminLoginPage.reload();
@@ -522,9 +522,9 @@ test.describe("the Admin App's protected load", () => {
     // The sign-in writes one history entry, the home's, so one Back reaches the login form.
     await adminLoginPage.goBackToHomeOrLoginForm();
     await adminLoginPage.expectOnLoginPage();
-    await adminLoginPage.followLinkInsideTheApp(buildRoute({ route: 'AdminAppHome', locale: 'en' }));
+    await adminLoginPage.followLinkBackToLoginForm(buildRoute({ route: 'AdminAppHome', locale: 'en' }));
     await adminLoginPage.expectOnLoginPage();
-    await adminLoginPage.expectLoginAddressSaysLoginFailed();
+    await adminLoginPage.expectLoginAddressGivesNoReason();
 
     await adminLoginPage.reload();
     await adminLoginPage.expectOnLoginPage();

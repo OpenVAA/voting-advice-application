@@ -1,5 +1,13 @@
 {
   "elections": {
+    "fewNominations": {
+      "candidate": "Endast ett fåtal kandidater ställer upp.",
+      "organization": "Endast ett fåtal partier ställer upp."
+    },
+    "noNominations": {
+      "candidate": "Inga kandidater ännu",
+      "organization": "Inga partier ännu"
+    },
     "selectionRequired": "Välj minst ett val för att fortsätta.",
     "title": "Välj ett val"
   }

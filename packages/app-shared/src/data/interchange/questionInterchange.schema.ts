@@ -28,8 +28,14 @@ export const QUESTION_INTERCHANGE_FORMAT = 'openvaa-questions';
 /** The version this module writes. */
 export const QUESTION_INTERCHANGE_VERSION = 1;
 
-/** The keys of a question's `custom_data` whose values are records keyed by locale. */
-const LOCALIZED_CUSTOM_DATA_KEYS = ['infoSections', 'terms', 'arguments'] as const;
+/** The paths, within a question's `custom_data`, of the values that are records keyed by locale. */
+export const LOCALIZED_CUSTOM_DATA_PATHS = [
+  ['infoSections'],
+  ['terms'],
+  ['arguments'],
+  ['rangeLabels', 'top'],
+  ['rangeLabels', 'bottom']
+] as const;
 
 /** The question categories of a document. */
 export const QUESTION_CATEGORY_COLLECTION = /* @__PURE__ */ questionCategoryCollection();
@@ -76,7 +82,7 @@ function questionCollection() {
       color: fields.color(),
       sort_order: fields.kept(fields.number()),
       subtype: fields.text(),
-      custom_data: fields.object({ localizedKeys: LOCALIZED_CUSTOM_DATA_KEYS }),
+      custom_data: fields.object({ localizedPaths: LOCALIZED_CUSTOM_DATA_PATHS }),
       choices: fields.choices(),
       settings: fields.object(),
       allow_open: fields.boolean(),

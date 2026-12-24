@@ -39,7 +39,7 @@
   tabindex="0"
   role="region"
   aria-label={t('adminApp.jobs.warningsAndErrors')}>
-  <h3 class="text-warning mb-sm text-sm font-semibold">{t('adminApp.jobs.warningsAndErrors')}</h3>
+  <h3 class="text-warning mb-sm text-sm font-bold">{t('adminApp.jobs.warningsAndErrors')}</h3>
 
   {#if allMessages.length === 0}
     <div class="text-neutral py-md text-center text-xs">{t('adminApp.jobs.noWarningsOrErrors')}</div>

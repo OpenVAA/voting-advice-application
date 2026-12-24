@@ -69,6 +69,7 @@ The form of one group of settings: an `EditorForm` with the control of every set
     pool: languages(POOL),
     offered: (values.locales ?? []) as Array<string>,
     constituencyGroups: rowOptions(data.facts.constituencyGroups),
+    elections: rowOptions(data.facts.elections),
     questions: rowOptions(data.facts.questions)
   });
 
@@ -114,7 +115,6 @@ The form of one group of settings: an `EditorForm` with the control of every set
         );
       case 'invalid':
         switch (field.kind) {
-          case 'css':
           case 'url':
           case 'email':
           case 'senderName':
@@ -152,6 +152,7 @@ The form of one group of settings: an `EditorForm` with the control of every set
       case 'boolean':
         return t(value === true ? 'adminApp.collections.editor.yes' : 'adminApp.collections.editor.no');
       case 'choice':
+      case 'autoBoolean':
         return value ? word(String(value)) : field.unset ? t(field.unset) : none;
       case 'list':
         return ((value ?? []) as Array<string>).map(word).join(', ') || none;

@@ -21,6 +21,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { fakeContestantContext } from '#lib/contexts/contestant/contestantContext.testUtils.svelte.ts';
 import { buildRoute } from '#lib/routes/index.ts';
 import { page } from '$app/state';
+import type { AppCustomization } from '#lib/contexts/app/appCustomization.type.ts';
 import type { RouteOptions } from '#lib/routes/index.ts';
 
 const { goto, leaveByFullLoad, openSupportModal } = vi.hoisted(() => ({
@@ -49,9 +50,12 @@ const DEFAULT_SETTINGS = {
   projectClosed: true
 };
 
+/** The customization the fake context answers with. */
+const customization: { current: AppCustomization } = { current: {} };
+
 const { context, box } = fakeContestantContext(DEFAULT_SETTINGS, (held) => ({
   getRoute: { current: (options: RouteOptions) => buildRoute(options, { params: {}, url: page.url }) },
-  appCustomization: { current: {} },
+  appCustomization: customization,
   darkMode: false,
   get appSettings() {
     const settings = held.current;
@@ -84,14 +88,11 @@ vi.mock('#lib/contexts/component/index.ts', () => ({
   getComponentContext: () => ({ t: (key: string) => key, darkMode: false })
 }));
 
-const { topBarUse } = vi.hoisted(() => ({ topBarUse: vi.fn() }));
-
 vi.mock('#lib/contexts/layout/index.ts', () => ({
   getLayoutContext: () => ({
     video: { hasContent: false },
     setRouteTitle: () => undefined,
-    pageStyles: { use: () => undefined },
-    topBarSettings: { use: topBarUse }
+    pageStyles: { use: () => undefined }
   })
 }));
 
@@ -152,6 +153,7 @@ function setAddress(address: string): void {
 
 beforeEach(() => {
   box.current = DEFAULT_SETTINGS;
+  customization.current = {};
   setAddress(LOGIN_ADDRESS);
   goto.mockResolvedValue(undefined);
   vi.stubGlobal('fetch', fetchMock);
@@ -255,9 +257,34 @@ describe('the frame', () => {
     expect(target.querySelector('input, textarea, select')).toBeNull();
   });
 
-  it('shows the contestant poster in the top bar', () => {
-    render();
-    expect(topBarUse).toHaveBeenCalledWith({ imageSrc: '/images/hero-contestant.png' });
+  it('shows the contestant poster in its own content', () => {
+    const target = render();
+    expect(target.querySelector('picture img')?.getAttribute('src')).toBe('/images/hero-contestant.png');
+    expect(target.querySelector('header img')).toBeNull();
+  });
+
+  it('keeps the default poster decorative', () => {
+    const target = render();
+    expect(target.querySelector('picture img')?.getAttribute('alt')).toBe('');
+  });
+
+  it("describes the project's contestant poster with its alt", () => {
+    customization.current = { contestantPoster: { url: '/branded.png', alt: 'The branded poster' } };
+    const target = render();
+    const img = target.querySelector('picture img');
+    expect(img?.getAttribute('src')).toBe('/branded.png');
+    expect(img?.getAttribute('alt')).toBe('The branded poster');
+  });
+
+  it("shows the project's dark contestant poster by colour scheme, and no dark variant by default", () => {
+    customization.current = { contestantPoster: { url: '/branded.png', urlDark: '/branded-dark.png' } };
+    const target = render();
+    const source = target.querySelector('picture source');
+    expect(source?.getAttribute('media')).toBe('(prefers-color-scheme: dark)');
+    expect(source?.getAttribute('srcset')).toBe('/branded-dark.png');
+    customization.current = {};
+    const plain = render();
+    expect(plain.querySelector('picture source')).toBeNull();
   });
 });
 
@@ -557,7 +584,8 @@ describe('the notice', () => {
     expect(target.querySelector(NOTICE)).toBeNull();
     expect(target.querySelector('[role="alert"]')).toBeNull();
     expect(noticeRegion(target).textContent?.trim()).toBe('');
-    expect(target.querySelector('img')).toBeNull();
+    // The poster is the page's one image.
+    expect([...target.querySelectorAll('img')].filter((img) => !img.closest('picture'))).toEqual([]);
     expect(target.textContent).not.toContain('example.test');
     expect(target.textContent).not.toContain('onerror');
   });

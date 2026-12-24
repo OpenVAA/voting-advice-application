@@ -31,6 +31,15 @@ each is a stable arrow function that reads the selected entity when it is called
 copy acts on the entity the route names at that moment. And the five functions of the entry flow:
 `checkInvitationCode`, which forwards to the data writer, and `holdEntryCode`, `sendEntryLink`,
 `resendEntryLink` and `clearEntryFlow`, which write the flow state (see `entryFlow` below).
+On the voter context also the three results preview functions: `getMatches(electionId, entityType)`,
+`getMatchAnswerCount(electionId, entityType)` and `setResultsPreviewOpen(open)`. `getMatches` and
+`getMatchAnswerCount` read reactively when called, so call them inside a `$derived.by` or the
+template, never once at init. Likewise `questionWeights`, the voter's weights: the state object is a
+stable reference that may be destructured, while its members `enabled`, `options` and `weights` are
+reactive getters that must be read as `questionWeights.X`, and `getWeight(id)` reads reactively when
+called.
+On the app context (and so every context) also `applyResearchParams(url)`, which the root layout calls
+after each navigation to take `?testCondition=` and `?trackingId=` into the tab's research session.
 
 ```ts
 const { t, getRoute } = getVoterContext();
@@ -40,14 +49,21 @@ const { t, getRoute } = getVoterContext();
 
 Getters returning `$state`- or `$derived`-backed values that change over time. `appSettings`,
 `dataRoot` and `locale` (which became reactive accessors in v2.13 Phase 113 — the handle flatten;
-previously stable `{ current }` handles, now bare reactive fields) and `darkMode`, which follows the
-colour-scheme preference. Plus: `selectedElections`,
+previously stable `{ current }` handles, now bare reactive fields). Plus: `selectedElections`,
 `selectedConstituencies`, `opinionQuestions`, `infoQuestions`, `infoQuestionCategories`,
 `opinionQuestionCategories`, `questionBlocks`, `unansweredOpinionQuestions`,
 `unansweredRequiredInfoQuestions`, `requiredInfoQuestions`, `answersLocked`,
 `electionsSelectable`, `constituenciesSelectable`, `matches`, `nominationsAvailable`,
-`resultsAvailable`, `idTokenClaims`, `isPreregistered`, `isAuthenticated`, `preregistrationElections`,
-`preregistrationNominations`. On the contestant context also `entryFlow`, what the entry screens
+`nominationCounts` (voter: the nomination counts per selected election and entity type, at the
+voter's most specific constituency; read `ctx.nominationCounts[electionId]?.[type]`),
+`electionsWithNominations` (voter: the selected elections that have nominations, empty until
+nominations settle), `resultsAvailable`, `resultsPreview`, `resultsPreviewElection`, `resultsPreviewOpen`, `idTokenClaims`,
+`isPreregistered`, `isAuthenticated`, `preregistrationElections`,
+`preregistrationNominations`, and on the app context (so every context) `research`, the tab's research
+state, read as `ctx.research.testCondition` (the active test condition's name or `undefined`) and
+`ctx.research.holdsTrackingId` — a handle whose getters are reactive, so never destructure `research` or
+its members; both read `undefined`/`false` until the first post-hydration `applyResearchParams`, except
+a condition named in the URL, active from the server render. On the contestant context also `entryFlow`, what the entry screens
 share — a checked registration code, the one link request that can be repeated, both, or nothing — a
 private `$state.raw` field replaced whole on every write and written only through the four functions
 above. On the contestant and admin contexts also `logoutFailed`, true after a sign-out that failed,

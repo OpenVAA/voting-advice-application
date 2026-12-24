@@ -943,13 +943,13 @@ idp_fail() {
   exit 9
 }
 
-# Writes the Edge file, the dev server's environment and the JWKS document into $IDP_DIR, from the committed test keys and the mock issuer's constants. Prints nothing of what it writes.
+# Writes the Edge file, the dev server's environment and the JWKS document into $IDP_DIR, from the committed test keys and the mock issuer's constants. The Edge file's ASSETS_URL is the PUBLIC_SUPABASE_URL the dev server reads, so a mailed logo is fetched from the origin the browser uses. Prints nothing of what it writes.
 generate_identity_provider_files() {
   (
     cd "$REPO_ROOT" &&
       IDP_OUT="$IDP_DIR" IDP_PROJECT_ID="$E2E_PROJECT_ID_RESOLVED" IDP_SITE_URL="http://127.0.0.1:$FRONTEND_PORT" \
         IDP_EDGE_HOST_MODE="$( [ "$EDGE_HOST_MODE" = true ] && echo 1 || echo 0 )" IDP_ADMIN_ORIGIN="http://admin.localhost:$FRONTEND_PORT" \
-        IDP_JWKS_URI="http://host.docker.internal:$IDP_JWKS_PORT/jwks" npx --no-install tsx -e '
+        IDP_ASSETS_URL="$(read_env_var PUBLIC_SUPABASE_URL)" IDP_JWKS_URI="http://host.docker.internal:$IDP_JWKS_PORT/jwks" npx --no-install tsx -e '
 import { randomBytes } from "node:crypto";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -959,6 +959,7 @@ import { edgeEnvLines } from "./tests/tests/utils/edgeEnvFile";
 const out = process.env.IDP_OUT;
 const template = readFileSync("apps/supabase/supabase/functions/.env.example", "utf8").split("\n");
 const shellQuoted = (value) => "\x27" + value.replace(/\x27/g, "\x27\\\x27\x27") + "\x27";
+if (!process.env.IDP_ASSETS_URL) throw new Error("PUBLIC_SUPABASE_URL is set neither in the environment nor in the root .env");
 const serverSecret = randomBytes(32).toString("hex");
 writeFileSync(
   join(out, "edge.env"),
@@ -966,6 +967,7 @@ writeFileSync(
     template,
     projectId: process.env.IDP_PROJECT_ID,
     siteUrl: process.env.IDP_SITE_URL,
+    assetsUrl: process.env.IDP_ASSETS_URL,
     jwksUri: process.env.IDP_JWKS_URI,
     serverSecret,
     provider: { decryptionJwks, clientId: MOCK_AUDIENCE, issuer: MOCK_ISSUER },

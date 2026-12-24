@@ -4,9 +4,14 @@
  * Pure functions and constants with no Deno imports, no URL imports and no reference to the Deno global, so the module can be imported by both the Edge Function and vitest.
  *
  * Each of the six link mails (sign-in, recovery, address confirmation, the administrators' sign-in and recovery, and the announcement) is five sentences per locale, the shipped defaults: a subject that starts with the app name, the sentence before the link, the link's label, the sentences after it and the sentence for a recipient who did not ask or did not expect it. A project may override the app name (`dynamic.appName`) and each sentence (`accountAccess.<mail>.<part>`) in its stored translation overrides, read through {@link parseMailSettings}; an override is used only in its own locale and enters the mail as text. `{appName}` in any sentence is replaced by the app name. The link is the only value the function builds, and it is inserted once, in its own paragraph, never into or from a sentence. The two notices carry no link, and a project overrides their sentences in the same way (`accountAccess.addressChangeNotice.<part>`, `accountAccess.requestOutcomeNotice.<part>`); the request-outcome notice inserts the requested name, the party name and the reason as text, escaped in the html part. An Edge Function is its own deployment unit and cannot import the application's message catalogues, so the defaults live here.
+ *
+ * The html part of the sign-in and recovery mails, the administrators' two included, carries the project's branding when the settings hold one, built by `mailBranding.ts`; the text part never changes.
  */
 
+import { escapeHtml } from './escapeHtml.ts';
 import { isBareAddress, isPlainObject } from './guards.ts';
+import { renderLinkMailHtml } from './mailBranding.ts';
+import type { MailBranding } from './mailBranding.ts';
 
 /**
  * The locales the account mails exist in: one per message directory of the frontend, which covers every locale `staticSettings.supportedLocales` of `@openvaa/app-shared` can name.
@@ -94,6 +99,8 @@ export interface MailSettings {
   appNames: Readonly<Partial<Record<MailLocale, string>>>;
   /** The sentence overrides per key, each per locale. */
   sentences: Readonly<Partial<Record<MailOverrideKey, Readonly<Partial<Record<MailLocale, string>>>>>>;
+  /** The project's branding of the sign-in and recovery mails, the administrators' two included, or `null` for the plain html. */
+  branding: MailBranding | null;
   /** The project's display name for the From header, or `null`. Kept only under the rule of {@link isMailSenderName}, the rule of `public.account_access_mail_settings`. */
   senderName: string | null;
   /** The project's explicit public contact, a bare address, or `null`, on which the deployment's default contact applies. */
@@ -106,6 +113,7 @@ export const EMPTY_MAIL_SETTINGS: MailSettings = Object.freeze({
   locales: null,
   appNames: Object.freeze({}),
   sentences: Object.freeze({}),
+  branding: null,
   senderName: null,
   adminContact: null
 });
@@ -174,7 +182,7 @@ export function resolveMailLocale(
  * `senderName` is kept only when {@link isMailSenderName} admits it, and `adminContact` only when it is `{ email }` with a bare address ({@link isBareAddress}); either is `null` otherwise. Never throws: an answer of any other shape reads as the empty settings.
  *
  * @param raw - The function's answer, as the client returned it
- * @returns The settings
+ * @returns The settings, with `branding` always `null`: `fetchMailSettings` in `mailSettings.ts` reads that member of the answer for a branded mail
  */
 export function parseMailSettings(raw: unknown): MailSettings {
   if (!isPlainObject(raw)) return EMPTY_MAIL_SETTINGS;
@@ -201,7 +209,7 @@ export function parseMailSettings(raw: unknown): MailSettings {
   const senderName = isMailSenderName(raw.senderName) ? raw.senderName : null;
   const contact = isPlainObject(raw.adminContact) ? raw.adminContact.email : undefined;
   const adminContact = isBareAddress(contact) ? contact : null;
-  return { defaultLocale, locales, appNames, sentences: parsed, senderName, adminContact };
+  return { defaultLocale, locales, appNames, sentences: parsed, branding: null, senderName, adminContact };
 }
 
 /** The longest display name a From header carries, in characters (code points). */
@@ -243,7 +251,7 @@ export function renderSignInMail(
   link: string,
   settings: MailSettings = EMPTY_MAIL_SETTINGS
 ): RenderedMail {
-  return render('signIn', SIGN_IN_MAIL_TEMPLATES, locale, link, settings);
+  return render('signIn', SIGN_IN_MAIL_TEMPLATES, locale, link, settings, settings.branding);
 }
 
 /**
@@ -259,7 +267,7 @@ export function renderRecoveryMail(
   link: string,
   settings: MailSettings = EMPTY_MAIL_SETTINGS
 ): RenderedMail {
-  return render('recovery', RECOVERY_MAIL_TEMPLATES, locale, link, settings);
+  return render('recovery', RECOVERY_MAIL_TEMPLATES, locale, link, settings, settings.branding);
 }
 
 /**
@@ -291,7 +299,7 @@ export function renderAdminSignInMail(
   link: string,
   settings: MailSettings = EMPTY_MAIL_SETTINGS
 ): RenderedMail {
-  return render('adminSignIn', ADMIN_SIGN_IN_MAIL_TEMPLATES, locale, link, settings);
+  return render('adminSignIn', ADMIN_SIGN_IN_MAIL_TEMPLATES, locale, link, settings, settings.branding);
 }
 
 /**
@@ -307,7 +315,7 @@ export function renderAdminRecoveryMail(
   link: string,
   settings: MailSettings = EMPTY_MAIL_SETTINGS
 ): RenderedMail {
-  return render('adminRecovery', ADMIN_RECOVERY_MAIL_TEMPLATES, locale, link, settings);
+  return render('adminRecovery', ADMIN_RECOVERY_MAIL_TEMPLATES, locale, link, settings, settings.branding);
 }
 
 /**
@@ -481,13 +489,15 @@ function nameIn(name: Readonly<Record<string, unknown>> | null, locale: string |
  * @param locale - The locale to render; a value outside the set renders the default locale
  * @param link - The link the function built
  * @param settings - The project's mail settings
+ * @param branding - The project's branding, which {@link renderLinkMailHtml} adds to the html part; `null` for the plain one
  */
 function render(
   mail: OverridableMail,
   shipped: Readonly<Record<MailLocale, MailSentences>>,
   locale: MailLocale,
   link: string,
-  settings: MailSettings
+  settings: MailSettings,
+  branding: MailBranding | null = null
 ): RenderedMail {
   const resolved = resolveMailLocale(locale);
   const appName = settings.appNames[resolved] ?? DEFAULT_APP_NAMES[resolved];
@@ -502,10 +512,7 @@ function render(
     locale: resolved,
     subject: part('subject'),
     text: `${intro}\n${link}\n\n${once}\n\n${ignore}\n`,
-    html:
-      `<div lang="${resolved}"><p>${escapeHtml(intro)}</p>` +
-      `<p><a href="${escapeHtml(link)}">${escapeHtml(linkLabel)}</a></p>` +
-      `<p>${escapeHtml(once)}</p><p>${escapeHtml(ignore)}</p></div>`
+    html: renderLinkMailHtml({ locale: resolved, appName, intro, link, linkLabel, once, ignore, branding })
   };
 }
 
@@ -549,21 +556,6 @@ function offeredMailLocales(value: unknown): ReadonlyArray<MailLocale> | null {
   if (!Array.isArray(value)) return null;
   const locales = [...new Set(value.filter(isMailLocale))];
   return locales.length > 0 ? locales : null;
-}
-
-/**
- * Escape the five characters HTML gives meaning to, so a value is inserted into markup as text.
- *
- * @param value - Any string, normally a variable value that originated in the database
- * @returns The value with `&`, `<`, `>`, `"` and `'` replaced by their character references
- */
-export function escapeHtml(value: string): string {
-  return value
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&#39;');
 }
 
 /**

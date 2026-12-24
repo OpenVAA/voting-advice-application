@@ -123,7 +123,7 @@ This component reads `fctx.version` inside its `$derived` so that any filter-rul
     {#if searchFilter}
       <TextEntityFilter
         filter={searchFilter}
-        label={t('entityList.controls.searchPlaceholder')}
+        label={t('entityList.controls.searchLabel')}
         placeholder={t('entityList.controls.searchPlaceholder')}
         variant="discrete"
         class="grow"

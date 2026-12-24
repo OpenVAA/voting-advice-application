@@ -48,6 +48,10 @@
         "title": "Pages des candidats et des partis",
         "intro": "Ce que montre la page d’un candidat, d’un parti ou d’une alliance."
       },
+      "pages": {
+        "title": "Pages de l’application des électeurs",
+        "intro": "Ce que montrent la page d’accueil, l’introduction et les pages d’information, et comment les vidéos démarrent."
+      },
       "header": {
         "title": "En-tête",
         "intro": "Les boutons et l’apparence de la barre en haut des applications."
@@ -100,7 +104,13 @@
         "disallowSelectionHint": "N’a d’effet que si le projet comporte plusieurs élections.",
         "startFromConstituencyGroup": "Demander d’abord la circonscription de ce groupe",
         "startFromConstituencyGroupHint": "S’il y a plusieurs élections, l’électeur choisit ensuite uniquement parmi celles de la circonscription.",
-        "showElectionTags": "Afficher l’élection à côté de chaque question"
+        "showElectionTags": "Afficher l’élection à côté de chaque question",
+        "fewNominationsWarning": {
+          "candidate": "Avertir quand une élection compte moins de candidats que",
+          "organization": "Avertir quand une élection compte moins de partis que",
+          "hint": "Si le champ est vide, aucun avertissement n’est affiché.",
+          "showIn": "Où l’avertissement est affiché"
+        }
       },
       "questions": {
         "questionsIntro": {
@@ -114,12 +124,30 @@
         },
         "interactiveInfo": "Informations interactives sur les questions",
         "showCategoryTags": "Afficher la catégorie à côté de chaque question",
-        "showResultsLink": "Afficher un lien vers les résultats pendant les réponses"
+        "showResultsLink": "Afficher un lien vers les résultats pendant les réponses",
+        "autoAdvance": "Passer à la question suivante après une réponse",
+        "showQuestionNumber": "Afficher le numéro de chaque question sur le total",
+        "showArgumentsInBasicInfo": "Afficher les arguments pour et contre aussi dans les informations de base",
+        "resultsPreview": {
+          "enabled": "Afficher les meilleures correspondances pendant les réponses",
+          "enabledHint": "Des correspondances affichées tôt peuvent influencer les réponses suivantes.",
+          "entityType": "De qui l’aperçu montre les correspondances",
+          "numResults": "Combien de correspondances l’aperçu montre",
+          "numResultsHint": "10 au maximum sont affichées.",
+          "minimumAnswers": "Réponses nécessaires pour l’aperçu",
+          "minimumAnswersHint": "Jamais moins que pour les résultats.",
+          "electionId": "Élection montrée par l’aperçu",
+          "electionIdHint": "Sans choix, l’élection affichée ou la première de l’électeur.",
+          "contents": "Ce que l’aperçu montre à côté de chaque nom",
+          "initiallyOpen": "Ouvrir l’aperçu dès le début"
+        }
       },
       "matching": {
         "minimumAnswers": "Réponses nécessaires pour obtenir des résultats",
         "minimumAnswersHint": "Le nombre de questions auxquelles un électeur doit répondre avant de voir les résultats.",
-        "organizationMatching": "Comment les partis et les alliances sont comparés"
+        "organizationMatching": "Comment les partis et les alliances sont comparés",
+        "questionWeights": "Laisser les électeurs indiquer l’importance d’une question",
+        "distanceMetric": "Comment les écarts entre les réponses sont comptés"
       },
       "entities": {
         "hideIfMissingAnswers": {
@@ -156,22 +184,9 @@
       },
       "header": {
         "showFeedback": "Afficher le bouton d’avis",
-        "showHelp": "Afficher le bouton d’aide"
-      },
-      "headerStyle": {
-        "light": {
-          "bgColor": "Arrière-plan, mode clair",
-          "overImgBgColor": "Arrière-plan au-dessus d’une image, mode clair"
-        },
-        "dark": {
-          "bgColor": "Arrière-plan, mode sombre",
-          "overImgBgColor": "Arrière-plan au-dessus d’une image, mode sombre"
-        },
-        "colorHint": "Une couleur CSS, par exemple #f4f4f4 ou transparent.",
-        "imgSize": "Taille de l’image d’en-tête",
-        "imgSizeHint": "Par exemple cover, contain ou 100% 50%.",
-        "imgPosition": "Position de l’image d’en-tête",
-        "imgPositionHint": "Par exemple center, top ou 50% 25%."
+        "showHelp": "Afficher le bouton d’aide",
+        "showShare": "Afficher le bouton de partage",
+        "background": "Arrière-plan de l’en-tête"
       },
       "notifications": {
         "voterApp": {
@@ -200,6 +215,24 @@
         "trackEventsHint": "Sans cette option, seules les pages vues sont comptées.",
         "consentMode": "Consentement",
         "visitIdMode": "Identifiant de visite"
+      },
+      "frontPage": {
+        "showSteps": "Afficher les étapes sur la page d’accueil",
+        "skipIntro": "Passer la page d’introduction"
+      },
+      "intro": {
+        "showSteps": "Afficher les étapes sur la page d’introduction"
+      },
+      "about": {
+        "showOrganizationMatching": "Expliquer comment les partis sont comparés sur la page présentant l’application",
+        "showSource": "Afficher un lien vers le code source sur la page présentant l’application"
+      },
+      "info": {
+        "showElectionDate": "Afficher les dates des élections"
+      },
+      "video": {
+        "waitingLoop": "Lire la boucle d’attente d’une vidéo jusqu’à ce que l’électeur la démarre",
+        "startMode": "Comment démarre une vidéo sans boucle d’attente"
       }
     },
     "options": {
@@ -249,7 +282,36 @@
         "warning": "Triangle d’avertissement",
         "election": "Urne",
         "calendar": "Calendrier"
-      }
+      },
+      "background": {
+        "page": "Le même que la page",
+        "stronger": "Une nuance plus marquée que la page",
+        "strongest": "Deux nuances plus marquées que la page"
+      },
+      "startMode": {
+        "autoplay": "Toute seule, sans le son",
+        "click": "Quand l’électeur la démarre"
+      },
+      "weights": {
+        "none": "Non, toutes les questions comptent autant",
+        "halfNormalDouble": "Moitié, normale ou double",
+        "normalDouble": "Normale ou double"
+      },
+      "distance": {
+        "manhattan": "Chaque écart tel quel",
+        "euclidean": "Un grand écart plus que plusieurs petits"
+      },
+      "autoAdvance": {
+        "auto": "Oui, sauf si les électeurs pondèrent les questions",
+        "on": "Toujours",
+        "off": "Jamais"
+      },
+      "score": "Pourcentage de correspondance",
+      "fewPlacement": {
+        "results": "Les résultats",
+        "picker": "Là où l’électeur choisit une élection ou une circonscription"
+      },
+      "own": "Un réglage fait hors de l’application d’administration"
     },
     "card": {
       "questions": {
@@ -288,7 +350,9 @@
       "surveyNowhere": "L’enquête a un lien mais n’est affichée nulle part. Choisissez où solliciter les électeurs.",
       "surveyPopupOff": "La fenêtre est choisie ci-dessus, mais avec 0 seconde elle n’est jamais affichée.",
       "trackingOff": "Sans effet tant que l’utilisation des applications n’est pas mesurée.",
-      "unusable": "L’application ne peut pas utiliser la valeur enregistrée ; la valeur par défaut s’applique. Choisissez une valeur pour la remplacer."
+      "unusable": "L’application ne peut pas utiliser la valeur enregistrée ; la valeur par défaut s’applique. Choisissez une valeur pour la remplacer.",
+      "election": "L’élection choisie n’existe plus. Choisissez-en une autre ou aucune.",
+      "fewNowhere": "Une limite est fixée, mais l’avertissement n’est affiché nulle part."
     },
     "effects": {
       "title": "Enregistrer ces modifications ?",
@@ -306,7 +370,6 @@
     "errors": {
       "number": "Écrivez un nombre entier.",
       "tooSmall": "Le nombre doit être au moins {min}.",
-      "css": "Écrivez une seule valeur CSS, sans point-virgule, guillemets ni autres parenthèses que des rondes.",
       "email": "Écrivez une adresse e-mail, par exemple name@example.org.",
       "url": "Écrivez une adresse commençant par https://.",
       "senderName": "Ce nom ne peut pas être utilisé dans les e-mails. Utilisez des lettres, des chiffres et des espaces, et restez bref.",

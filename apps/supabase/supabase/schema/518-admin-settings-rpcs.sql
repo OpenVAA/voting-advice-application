@@ -49,7 +49,11 @@ EXECUTE ON FUNCTION private.jsonb_with_member (jsonb, text[], jsonb) TO authenti
 --
 -- Invoker rights: row-level security gates the read and the write besides the explicit check.
 --------------------------------------------------------------------------------
-CREATE OR REPLACE FUNCTION public.admin_save_app_settings (p_project_id uuid, p_expected jsonb, p_changes jsonb) RETURNS void LANGUAGE plpgsql VOLATILE SECURITY INVOKER
+CREATE OR REPLACE FUNCTION public.admin_save_app_settings (
+  p_project_id uuid,
+  p_expected jsonb,
+  p_changes jsonb
+) RETURNS void LANGUAGE plpgsql VOLATILE SECURITY INVOKER
 SET
   search_path = '' AS $$
 DECLARE
@@ -114,7 +118,11 @@ EXECUTE ON FUNCTION public.admin_save_app_settings (uuid, jsonb, jsonb) TO authe
 --
 -- Invoker rights, as admin_save_app_settings has.
 --------------------------------------------------------------------------------
-CREATE OR REPLACE FUNCTION public.admin_save_project_settings (p_project_id uuid, p_expected jsonb, p_changes jsonb) RETURNS void LANGUAGE plpgsql VOLATILE SECURITY INVOKER
+CREATE OR REPLACE FUNCTION public.admin_save_project_settings (
+  p_project_id uuid,
+  p_expected jsonb,
+  p_changes jsonb
+) RETURNS void LANGUAGE plpgsql VOLATILE SECURITY INVOKER
 SET
   search_path = '' AS $$
 DECLARE

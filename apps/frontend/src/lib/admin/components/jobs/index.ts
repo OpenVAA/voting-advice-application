@@ -6,6 +6,8 @@ export { default as JobDetails } from './JobDetails.svelte';
 export * from './JobDetails.type';
 export { default as ProgressBar } from './ProgressBar.svelte';
 export * from './ProgressBar.type';
+export { default as QuestionDataProvider } from './QuestionDataProvider.svelte';
+export * from './QuestionDataProvider.type';
 export { default as WarningMessages } from './WarningMessages.svelte';
 export * from './WarningMessages.type';
 export { default as WithPolling } from './WithPolling.svelte';

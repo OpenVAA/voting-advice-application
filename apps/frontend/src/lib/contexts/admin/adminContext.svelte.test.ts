@@ -47,7 +47,7 @@ const PAGE_ADDRESS = 'http://localhost/route/AdminAppHome';
 
 // `page` is the one the box holds; the default `goto` moves it, as a navigation that went ahead does.
 const { navigationBox, pageBox } = vi.hoisted(() => ({
-  navigationBox: { goto: vi.fn() },
+  navigationBox: { goto: vi.fn(), beforeNavigate: vi.fn() },
   pageBox: { page: { url: new URL('http://localhost/'), data: {} as { projectId?: string | null } } }
 }));
 
@@ -59,7 +59,8 @@ vi.mock('$app/state', () => ({
 
 vi.mock('$app/navigation', async (importOriginal) => ({
   ...(await importOriginal<Record<string, unknown>>()),
-  goto: (...args: Array<unknown>) => navigationBox.goto(...args)
+  goto: (...args: Array<unknown>) => navigationBox.goto(...args),
+  beforeNavigate: (...args: Array<unknown>) => navigationBox.beforeNavigate(...args)
 }));
 
 /** Put the page and the navigation back to what a case that sets nothing reads. */
@@ -285,6 +286,22 @@ describe('the admin context’s logout', () => {
     expect(navigationBox.goto).toHaveBeenCalledWith(`${LOGIN}?errorMessage=loggedOutAutomatically`, {
       refreshAll: true
     });
+  });
+
+  it('registers one navigation callback, which drops a link clicked before the move to the login page and leaves any other navigation alone', async () => {
+    navigationBox.beforeNavigate.mockClear();
+    const { provider } = mountProvider();
+    const click = new MouseEvent('click');
+    window.dispatchEvent(click);
+    await provider.logout();
+
+    const cancel = vi.fn();
+    expect(navigationBox.beforeNavigate).toHaveBeenCalledTimes(1);
+    const [callback] = navigationBox.beforeNavigate.mock.calls[0];
+    callback({ type: 'link', event: new MouseEvent('click'), cancel });
+    expect(cancel).not.toHaveBeenCalled();
+    callback({ type: 'link', event: click, cancel });
+    expect(cancel).toHaveBeenCalledTimes(1);
   });
 
   it('leaves to the login page by a full load when the navigation does not move the page', async () => {

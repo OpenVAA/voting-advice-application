@@ -9,6 +9,7 @@ const OPTIONS: SettingsFormOptions = {
   locales: ['en', 'fi'],
   pool: POOL,
   constituencyGroups: new Set(['group-1']),
+  elections: new Set(['election-1']),
   questions: new Set(['question-1'])
 };
 
@@ -56,7 +57,7 @@ describe('a form of settings', () => {
   });
 
   it('does not check a value that was left as it was stored', () => {
-    const stored = { headerStyle: { imgSize: 'cover; color: red' }, header: { showHelp: false } };
+    const stored = { header: { background: 'red', showHelp: false } };
     expect(changesOf('header', stored, { 'header.showHelp': true })).toEqual({
       type: 'ok',
       changes: [{ path: ['header', 'showHelp'] }]
@@ -67,7 +68,10 @@ describe('a form of settings', () => {
     ['matching', 'matching.minimumAnswers', 0, 'tooSmall'],
     ['matching', 'matching.minimumAnswers', 2.5, 'invalid'],
     ['matching', 'matching.organizationMatching', 'guess', 'unknown'],
-    ['header', 'headerStyle.imgSize', 'cover; background: url(x)', 'invalid'],
+    ['header', 'header.background', 'red', 'unknown'],
+    ['matching', 'matching.questionWeights', 'triple', 'unknown'],
+    ['questions', 'questions.autoAdvance', 'yes', 'invalid'],
+    ['questions', 'questions.resultsPreview.electionId', 'election-9', 'unknown'],
     ['contact', 'admin.email', 'nobody', 'invalid'],
     ['contact', 'mail.senderName', 'a\r\nBcc: x', 'invalid'],
     ['survey', 'survey.linkTemplate', 'javascript:alert(1)', 'invalid'],
@@ -89,7 +93,16 @@ describe('a form of settings', () => {
         'access.contestantEditing': 'locked',
         'contestantApp.servedEntityTypes': { organization: { registrationModes: ['email'] } }
       },
-      questions: { 'elections.startFromConstituencyGroup': 'group-1', 'questions.interactiveInfo.enabled': true },
+      questions: {
+        'elections.startFromConstituencyGroup': 'group-1',
+        'questions.interactiveInfo.enabled': true,
+        'questions.autoAdvance': false,
+        'questions.resultsPreview.electionId': 'election-1',
+        'questions.resultsPreview.contents': [],
+        'elections.fewNominationsWarning.thresholds.candidate': 6
+      },
+      matching: { 'matching.questionWeights': 'normal-double', 'matching.distanceMetric': 'euclidean' },
+      pages: { 'frontPage.skipIntro': true, 'video.startMode': 'click' },
       results: {
         'results.sections': ['alliance'],
         'results.cardContents.candidate': [{ question: 'question-1', format: 'tag' }],
@@ -103,6 +116,19 @@ describe('a form of settings', () => {
       const stored = saved({}, changesOf(id, {}, edited));
       expect(StoredSettingsSchema.safeParse(stored), id).toMatchObject({ success: true });
     }
+  });
+
+  it('stores an empty list where the default is not empty', () => {
+    expect(changesOf('questions', {}, { 'questions.resultsPreview.contents': [] })).toEqual({
+      type: 'ok',
+      changes: [{ path: ['questions', 'resultsPreview', 'contents'], value: [] }]
+    });
+  });
+
+  it('knows a stored value that the app drops', () => {
+    const field = groupOf('header')!.fields.find((entry) => keyOf(entry) === 'header.background')!;
+    expect(isUsable(field, 'base-200')).toBe(true);
+    expect(isUsable(field, 'red')).toBe(false);
   });
 
   describe('of a notice', () => {

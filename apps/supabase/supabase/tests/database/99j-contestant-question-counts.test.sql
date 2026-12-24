@@ -402,7 +402,10 @@ SELECT
 --------------------------------------------------------------------------------
 -- The list's filters
 --------------------------------------------------------------------------------
-CREATE FUNCTION pg_temp.page_of (p_filters jsonb, p_type public.entity_type DEFAULT 'candidate') RETURNS jsonb LANGUAGE sql AS $fn$
+CREATE FUNCTION pg_temp.page_of (
+  p_filters jsonb,
+  p_type public.entity_type DEFAULT 'candidate'
+) RETURNS jsonb LANGUAGE sql AS $fn$
   SELECT public.admin_contestant_page(test_id('project_a'), p_type, NULL, p_filters, 50, 0, NULL, 'en')
 $fn$;
 
@@ -625,7 +628,9 @@ SELECT
 
 SELECT
   is (
-    pg_temp.kept ('{"last_sign_in": "never", "account_state": "email"}'),
+    pg_temp.kept (
+      '{"last_sign_in": "never", "account_state": "email"}'
+    ),
     'nothing-answered',
     'QUESTION-COUNTS: "never" keeps the accounts that have not signed in'
   );

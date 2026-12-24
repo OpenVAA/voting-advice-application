@@ -9,10 +9,7 @@ import type { AvatarProps } from './Avatar.type';
 
 vi.mock('#lib/contexts/component/index.ts', () => ({
   getComponentContext: () => ({
-    t: (key: string) => key,
-    get darkMode() {
-      return false;
-    }
+    t: (key: string) => key
   })
 }));
 

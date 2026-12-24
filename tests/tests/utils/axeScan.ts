@@ -7,6 +7,8 @@
  *
  * Both halves of the application are scanned — the voter routes from `a11y-smoke.spec.ts`, the candidate `(protected)` routes from `contestant-a11y.spec.ts`. The two must be `identical in strictness`. Holding the tag set, the per-rule trio, the global zero gate, the animation settle, the dark-theme guard and the shared scan body in ONE module makes that a property of the code: there is no second copy that could drift. A difference between the two halves can therefore only ever be a difference in their route tables, never in how hard they are scanned.
  *
+ * The second half of the scan body, the contrast of text axe leaves undecided, is `axeContrast.ts`, whose axe run is here too.
+ *
  * ## What stays in the voter spec
  *
  * The voter route table, the three runner loops and the `navigation-a11y` tests live in the voter spec — they are voter-specific, and holding them here would make this module a spec rather than a core.
@@ -15,11 +17,16 @@
  */
 import { AxeBuilder } from '@axe-core/playwright';
 import { expect } from '@playwright/test';
+import { assertTextContrast, readTextContrast, undecidedNodes, withUncoveredBackgrounds } from './axeContrast';
 import { collectRawI18nKeyFindings } from './rawKeyScan';
 import { testIds } from './testIds';
 import { TIMEOUTS } from '../helpers';
 import type { Page, TestInfo } from '@playwright/test';
 import type { Route } from '../../../apps/frontend/src/lib/routes/route';
+import type { TextContrast } from './axeContrast';
+
+/** The result of an axe run. */
+export type AxeResults = Awaited<ReturnType<AxeBuilder['analyze']>>;
 
 /**
  * Append the `?notr=1` escape hatch (decision) to a URL so the View-Transition layer is deterministically disabled for E2E — `shouldAnimate` short-circuits on `notr=1` (apps/frontend/src/lib/utils/viewTransition.ts), so the navigation completes WITHOUT racing the ~272ms cross-fade against `document.activeElement`. The focus reset (afterNavigate rAF) still runs; only the animation is suppressed.
@@ -97,11 +104,7 @@ export type AxeRoute = RawAxeRoute | FixtureAxeRoute;
  * Assert the per-rule + global 0-violation gates against an axe scan result.
  * The per-rule trio (aria-required-parent, list, button-name) are the historically-regressed rule-IDs.
  */
-export async function assertAxeGates(
-  results: Awaited<ReturnType<AxeBuilder['analyze']>>,
-  testInfo: TestInfo,
-  routeName: string
-): Promise<void> {
+export async function assertAxeGates(results: AxeResults, testInfo: TestInfo, routeName: string): Promise<void> {
   await testInfo.attach(`axe-violations-${routeName}.json`, {
     body: JSON.stringify(results.violations, null, 2),
     contentType: 'application/json'
@@ -121,6 +124,25 @@ export async function assertAxeGates(
   // reason: defensive shape checks PRESERVED — defends against AxeBuilder API breakage on future axe-core upgrades; zero runtime cost.
   expect(results).toHaveProperty('violations');
   expect(Array.isArray(results.violations)).toBe(true);
+}
+
+/**
+ * Judge the contrast of the page's text, that of buttons, selects and open dialogs included, which the plain scan leaves undecided. See `axeContrast.ts`.
+ *
+ * @param page - The page, with its animations ended.
+ * @returns The texts with too little contrast, and those that stay undecided.
+ */
+export async function judgeTextContrast(page: Page): Promise<TextContrast> {
+  return readTextContrast(page, (alone) =>
+    withUncoveredBackgrounds(
+      page,
+      () => {
+        const builder = new AxeBuilder({ page }).withRules(['color-contrast']);
+        return (alone ? builder.include(alone) : builder).analyze();
+      },
+      alone
+    )
+  );
 }
 
 /**
@@ -186,7 +208,7 @@ export async function assertDarkThemeApplied(
 }
 
 /**
- * The one scan body every entry shares, whatever supplied the page: reach-the-target settle → data-driven content anchor → animations settle → scan → gates. The content anchor is deliberately the LAST wait before the settle, so a `+page.ts` loader redirect or an unmounted data surface cannot be scanned unnoticed.
+ * The one scan body every entry shares, whatever supplied the page: reach-the-target settle → data-driven content anchor → animations settle → scan, with the text contrast judged in a second pass (`axeContrast.ts`) → gates. The content anchor is deliberately the LAST wait before the settle, so a `+page.ts` loader redirect or an unmounted data surface cannot be scanned unnoticed.
  *
  * Lives at module scope so the shared body is not duplicated per loop and so no branch sits inside a `test()` body (playwright/no-conditional-in-test).
  * Named `assert…` because it terminates in `assertAxeGates` — that also makes it a recognised assertion helper under the repo's `playwright/expect-expect` `assertFunctionPatterns` config (tests/eslint.config.mjs), so the gates stay enforced rather than the rule being disabled at the call sites.
@@ -203,6 +225,7 @@ export async function assertAxeScan(page: Page, route: AxeRoute, testInfo: TestI
   const rawKeys = await collectRawI18nKeyFindings(page, label);
 
   const results = await new AxeBuilder({ page }).withTags(WCAG_TAGS).analyze();
+  const contrast = await judgeTextContrast(page);
 
   // BOTH verdicts are computed before EITHER is reported, and the raw-key one is reported softly: compute both verdicts in one body, report both, neither short-circuiting the other.
   //
@@ -216,5 +239,13 @@ export async function assertAxeScan(page: Page, route: AxeRoute, testInfo: TestI
   });
   expect.soft(rawKeys.findings, rawKeys.message).toEqual([]);
 
+  // What axe could not decide is no failure, and is attached so that it can be read and counted. The plain scan's own undecided contrasts are left out: the contrast pass decides most of them and lists the rest.
+  const undecided = [...undecidedNodes(results).filter(({ rule }) => rule !== 'color-contrast'), ...contrast.undecided];
+  await testInfo.attach(`axe-undecided-${label}.json`, {
+    body: JSON.stringify(undecided, null, 2),
+    contentType: 'application/json'
+  });
+
+  assertTextContrast(contrast);
   await assertAxeGates(results, testInfo, label);
 }

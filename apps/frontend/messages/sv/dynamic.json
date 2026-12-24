@@ -65,7 +65,8 @@
       "heroEmoji": "🗳️",
       "ingress": {
         "multipleElections": "Välj de val som du vill hitta kandidater eller partier till.",
-        "singleElection": "Endast ett val hålls i din valda valkretsen."
+        "singleElection": "Endast ett val hålls i din valda valkretsen.",
+        "singleSelectable": "Endast ett av valen i din valkrets kan väljas än så länge."
       }
     },
     "error": {
@@ -73,6 +74,8 @@
     },
     "frontPage": {
       "ingress": "Valkompassen ger kandidater och partier poäng efter hur väl de överensstämmer med dina åsikter.",
+      "partnerLink": "Partner: {host}",
+      "partnerLogos": "Partner",
       "startButton": "Börja!"
     },
     "info": {
@@ -99,6 +102,7 @@
         "details": "Studera dem i detalj",
         "elections": "Välj ett val",
         "opinions": "Ange dina åsikter",
+        "questionWeights": "Du kan också ange hur viktig varje fråga är för dig",
         "results": "Se de kandidater och partier som bäst överensstämmer med dig"
       },
       "title": "Låt oss börja!"
@@ -115,7 +119,8 @@
     "privacy": {
       "content": "Nedan beskrivs hur applikationen hanterar sekretess och datainsamling.",
       "dataConsentIntro": {
-        "popup": "Kan vi samla in dina uppgifter helt anonymt för forskningsändamål och för att förbättra applikationen? Vi använder inte cookies, och uppgifterna kan inte kopplas till dig."
+        "popup": "Kan vi samla in dina uppgifter helt anonymt för forskningsändamål och för att förbättra applikationen? Vi använder inte cookies, och uppgifterna kan inte kopplas till dig.",
+        "popupTracked": "Kan vi samla in dina uppgifter för forskningsändamål och för att förbättra applikationen? Vi använder inte cookies för detta. Uppgifterna bär forskningsidentifieraren från länken som öppnade applikationen."
       },
       "heroEmoji": "🛡️"
     },
@@ -129,6 +134,10 @@
         "results": "Detta är de kandidaterna och partierna som ställer upp i dessa val. De bästa matchningarna är först på listan. För att begränsa resultaten kan du också använda filtren."
       },
       "multipleElections": "Välj nedan först vilket vals kandidater och partier du vill se och sedan om du vill se kandidater eller partier."
+    },
+    "share": {
+      "description": "Jämför dina åsikter med åsikterna hos de kandidater och partier som du kan rösta på.",
+      "title": "Hitta dina kandidater"
     },
     "success": {
       "heroEmoji": "🎉"

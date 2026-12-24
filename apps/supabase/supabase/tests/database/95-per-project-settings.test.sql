@@ -1,6 +1,6 @@
 -- 95-per-project-settings.test.sql: two projects, each answered its own settings by every reader of them
 --
--- WHAT IS PINNED. Project A and project B store different registration modes, mail overrides and app names, and project A alone stores a mail display name, an explicit contact and analytics settings. Each reader answers each project its own: `identity_provider_entity_types` and `private.registration_mode_allowed_in` (bank-ID identification is enabled per project by the stored `registrationModes`, with no key of its own), `account_access_mail_settings` (the overrides, the display name and the public contact every account mail reads) and `get_public_app_settings` (the analytics switch and modes). The display name is answered only when it passes the rule that keeps it out of a header unharmed: 1 to 64 characters, no control character (C0, DEL or C1), none of `<`, `>`, `"` and backslash, not made of white space alone as JavaScript's `trim` reads it; the vectors are the ones the TypeScript `isMailSenderName` is tested with. The contact is only the project's explicit `admin.email`: a project admin who opted in to support-request notifications is never answered as it, and their address appears nowhere in the mail settings.
+-- WHAT IS PINNED. Project A and project B store different registration modes, mail overrides, app names and branding, and project A alone stores a mail display name, an explicit contact and analytics settings. Each reader answers each project its own: `identity_provider_entity_types` and `private.registration_mode_allowed_in` (bank-ID identification is enabled per project by the stored `registrationModes`, with no key of its own), `account_access_mail_settings` (the overrides, the light theme and logo, the display name and the public contact every account mail reads) and `get_public_app_settings` (the analytics switch and modes, and the branding). The display name is answered only when it passes the rule that keeps it out of a header unharmed: 1 to 64 characters, no control character (C0, DEL or C1), none of `<`, `>`, `"` and backslash, not made of white space alone as JavaScript's `trim` reads it; the vectors are the ones the TypeScript `isMailSenderName` is tested with. The contact is only the project's explicit `admin.email`: a project admin who opted in to support-request notifications is never answered as it, and their address appears nowhere in the mail settings.
 --
 -- WHY EVERY ASSERTION BELOW IS NON-VACUOUS. Every value project A answers differs from project B's, so an answer read from the wrong project fails. Project B serves candidates with another mode, so its empty identity-provider answer is the mode rule and not an unserved type. Each refused display name is stored in turn on a project whose accepted name has just been answered, and the accepted vectors include 64 two-byte characters, so a byte count would refuse it. The opted-in admin is asserted to be a live recipient of the project before their address is asserted absent from the mail settings.
 --
@@ -22,7 +22,7 @@ SET
 DROP TABLE IF EXISTS __tcache__;
 
 SELECT
-  plan (40);
+  plan (43);
 
 SELECT
   create_test_data ();
@@ -42,7 +42,10 @@ SET
     "translationOverrides": {
       "dynamic.appName": {"fi": "Vaalikone A"},
       "accountAccess.signIn.subject": {"fi": "A: kirjaudu"}
-    }
+    },
+    "theme": {"light": {"primary": "#6b2d7a"}},
+    "publisherLogo": {"path": "a/logo.png"},
+    "publisherName": {"fi": "Julkaisija A"}
   }'::jsonb
 WHERE
   project_id = test_id ('project_a');
@@ -56,7 +59,10 @@ SET
     "translationOverrides": {
       "dynamic.appName": {"sv": "Valkompass B"},
       "accountAccess.signIn.subject": {"sv": "B: logga in"}
-    }
+    },
+    "theme": {"light": {"primary": "#004d40"}},
+    "publisherLogo": {"path": "b/logo.png"},
+    "publisherName": {"sv": "Utgivare B"}
   }'::jsonb
 WHERE
   project_id = test_id ('project_b');
@@ -330,6 +336,50 @@ SELECT
 
 SELECT
   reset_role ();
+
+-- =====================================================================
+-- The branding of the mails and of the entry screens
+-- =====================================================================
+SELECT
+  is (
+    pg_temp.mail_settings (test_id ('project_a')) -> 'branding',
+    '{"lightTheme": {"primary": "#6b2d7a"}, "lightLogoPath": "a/logo.png"}'::jsonb,
+    'PER-PROJECT: project A''s mails are drawn in project A''s light theme and logo'
+  );
+
+SELECT
+  is (
+    pg_temp.mail_settings (test_id ('project_b')) -> 'branding',
+    '{"lightTheme": {"primary": "#004d40"}, "lightLogoPath": "b/logo.png"}'::jsonb,
+    'PER-PROJECT: project B''s mails are drawn in project B''s light theme and logo'
+  );
+
+SELECT
+  is (
+    ARRAY(
+      SELECT
+        jsonb_build_array(
+          s.answer #> '{theme,light,primary}',
+          s.answer #> '{publisherLogo,path}',
+          s.answer -> 'publisherName'
+        )
+      FROM
+        unnest(
+          ARRAY[test_id ('project_a'), test_id ('project_b')]
+        ) WITH ORDINALITY AS p (id, n),
+        LATERAL (
+          SELECT
+            public.get_public_app_settings (p.id) -> 'customization' AS answer
+        ) s
+      ORDER BY
+        p.n
+    ),
+    ARRAY[
+      '["#6b2d7a", "a/logo.png", {"fi": "Julkaisija A"}]'::jsonb,
+      '["#004d40", "b/logo.png", {"sv": "Utgivare B"}]'::jsonb
+    ],
+    'PER-PROJECT: get_public_app_settings answers each project its own theme, logo and publisher name'
+  );
 
 -- =====================================================================
 -- An unknown project

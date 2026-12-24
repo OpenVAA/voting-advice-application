@@ -1,5 +1,6 @@
 import { collectionsOf } from './format';
-import { customDataRecordKeys } from './localizedValues';
+import { mapLocalizedRecords } from './localizedRecords';
+import { customDataRecordPaths } from './localizedValues';
 import { isPlainObject } from '../../utils/isPlainObject';
 import type { InterchangeCollection, InterchangeFormat } from './format';
 
@@ -7,7 +8,7 @@ import type { InterchangeCollection, InterchangeFormat } from './format';
  * The stored text in locales the project does not serve, and its return into the items an import writes. `interchangeFromStoredRows` leaves that text out of the document under `unservedLocales: 'drop'` and answers it as `unservedText`; an import replaces a localized column, a choice label and a record of `custom_data` keyed by locale whole, so each item it updates gets the stored unserved keys of the values it sends back before it is written.
  */
 
-/** The stored text of one row in locales the project does not serve: by localized column, for each choice by `String(id)`, and for each record of `custom_data` keyed by locale by its key. */
+/** The stored text of one row in locales the project does not serve: by localized column, for each choice by `String(id)`, and for each record of `custom_data` keyed by locale by its path joined with `.`, such as `rangeLabels.top`. */
 export type UnservedText = {
   [column: string]: Record<string, unknown> | undefined;
   choiceLabels?: Record<string, Record<string, unknown>>;
@@ -18,7 +19,7 @@ export type UnservedText = {
 export type StoredUnservedText = Record<string, Map<string, UnservedText>>;
 
 /**
- * The items with the stored unserved text written back into every localized value an update sends: a value sent is extended with the stored unserved keys, a value cleared whole (`null`) becomes those keys alone, and each choice label gets the keys of the stored choice with the same id, a plain-string label becoming an object in `defaultLocale`, and a `custom_data` sent, or cleared whole, gets the stored keys of each record keyed by locale, a record it leaves out or clears becoming those keys alone. An item whose external id has no stored unserved text, such as a create, and a value the item does not send are left as they are. The input is not changed.
+ * The items with the stored unserved text written back into every localized value an update sends: a value sent is extended with the stored unserved keys, a value cleared whole (`null`) becomes those keys alone, and each choice label gets the keys of the stored choice with the same id, a plain-string label becoming an object in `defaultLocale`, and a `custom_data` sent, or cleared whole, gets the stored keys of each record keyed by locale, a record it leaves out or clears becoming those keys alone and one sent as a plain string staying as sent. An item whose external id has no stored unserved text, such as a create, and a value the item does not send are left as they are. The input is not changed.
  * @param format - The format.
  * @param items - The items to write, by collection.
  * @param text - The stored unserved text, as `interchangeFromStoredRows` answers it.
@@ -70,15 +71,11 @@ function restored<TItem extends { external_id: string }>(
     customData &&
     Object.hasOwn(copy, 'custom_data') &&
     (copy.custom_data === null || isPlainObject(copy.custom_data))
-  ) {
-    const next: Record<string, unknown> = { ...copy.custom_data };
-    for (const key of customDataRecordKeys(collection)) {
-      const keys = customData[key];
-      if (!keys) continue;
-      const value = next[key];
-      next[key] = isPlainObject(value) ? { ...value, ...keys } : { ...keys };
-    }
-    copy.custom_data = next;
-  }
+  )
+    copy.custom_data = mapLocalizedRecords(
+      copy.custom_data ?? {},
+      customDataRecordPaths(collection),
+      (value, path) => ({ ...value, ...customData[path.join('.')] })
+    );
   return copy as TItem;
 }

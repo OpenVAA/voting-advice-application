@@ -41,6 +41,9 @@
  *     `expect.soft` BEFORE `new AxeBuilder(...)` runs, and `assertAxeGates`
  *     always runs after — so a raw-key finding can never suppress the axe
  *     result on the same surface (147-ORDERING.md § Decision (B)).
+ *     4c: `assertAxeScan` judges the text contrast in a second pass and
+ *     asserts it. A plain scan leaves the label of every filled button and
+ *     every select undecided, and an undecided contrast is no violation.
  *   Check 5 — `admin-a11y-scan` remains a project inside the same
  *     `PLAYWRIGHT_NO_A11Y`-gated array, with an explicit `testMatch` for
  *     `admin-a11y-scan.spec.ts`, an empty `storageState` and a dependency on
@@ -67,6 +70,7 @@
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { codeOnly } from './lib/playwright-config.mjs';
 import { scanLines, trackedFiles } from './lib/text-guard.mjs';
 
 const SELF = 'scripts/assert-a11y-scan-wiring.mjs';
@@ -125,11 +129,6 @@ const GATED_FILES = [
     ...fromSpec('themedAxeScans', 'declareLightAndDarkScans')
   }
 ];
-
-/** A source with its block comments and whole-line `//` comments removed, so a doc mention is not read as code. */
-function codeOnly(src) {
-  return src.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
-}
 
 /**
  * Every tracked text file under `tests/tests/`, as a map from its repository-relative path to its contents, or null
@@ -361,6 +360,16 @@ function main() {
             'surface with both defects would report only one of them again (CSCAN-03).'
         );
       }
+    }
+  }
+
+  // --- Check 4c: the text contrast pass is made and asserted ---
+  for (const call of ['judgeTextContrast(page)', 'assertTextContrast(contrast)']) {
+    if (bodyMatch && !codeOnly(bodyMatch[0]).includes(call)) {
+      violate(
+        `assertAxeScan no longer calls ${call}. Without the contrast pass a scan leaves the labels of buttons ` +
+          'and selects undecided, and passes whatever their contrast is.'
+      );
     }
   }
 

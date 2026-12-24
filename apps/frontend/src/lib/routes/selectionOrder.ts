@@ -35,7 +35,7 @@ export type SelectionOutcome =
 /**
  * What an outcome is decided from.
  *
- * The Voter App asks with `elections` absent, `honourDisallowSelection: true`, `implyWithinChosenConstituencies: false` and `skipWhenFullyImplied: false`. The Contestant App asks with the elections the entity may stand in, `false`, `true` and `true`.
+ * The Voter App's election step asks with the elections on offer (see `electionsOnOfferByNominations`) and its constituency step with `elections` absent, both with `honourDisallowSelection: true`, `implyWithinChosenConstituencies: false` and `skipWhenFullyImplied: false`. The Contestant App asks with the elections the entity may stand in, `false`, `true` and `true`.
  */
 export type SelectionInput = {
   /** The data root that holds the elections and the constituencies. */
@@ -75,8 +75,7 @@ export type SelectionInput = {
  * @returns The outcome.
  */
 export function electionsStepOutcome(input: SelectionInput): SelectionOutcome {
-  const { appSettings, dataRoot, honourDisallowSelection } = input;
-  const elections = electionsOnOffer(input);
+  const { appSettings, dataRoot, elections = dataRoot.elections, honourDisallowSelection } = input;
 
   const impliedPair = input.skipWhenFullyImplied ? fullyImpliedPair(elections) : undefined;
   if (impliedPair) return { action: 'done', ...impliedPair };
@@ -119,8 +118,7 @@ export function electionsStepOutcome(input: SelectionInput): SelectionOutcome {
  * @returns The outcome.
  */
 export function constituenciesStepOutcome(input: SelectionInput): SelectionOutcome {
-  const { appSettings, dataRoot, honourDisallowSelection } = input;
-  const elections = electionsOnOffer(input);
+  const { appSettings, dataRoot, elections = dataRoot.elections, honourDisallowSelection } = input;
 
   const impliedPair = input.skipWhenFullyImplied ? fullyImpliedPair(elections) : undefined;
   if (impliedPair) return { action: 'done', ...impliedPair };
@@ -169,6 +167,22 @@ export function usesSingleConstituencyGroup({
 }
 
 /**
+ * The route the Voter App takes the voter to from `/intro`, and from the front page when it skips `/intro`: the constituency step while a constituency group comes first (see `usesSingleConstituencyGroup`), otherwise the election step. The step's own outcome then sends the voter on when nothing is left to choose there.
+ * @param appSettings - The application settings.
+ * @param constituencyGroups - The constituency groups of the data root.
+ * @returns `'Constituencies'` or `'Elections'`.
+ */
+export function introContinueRoute({
+  appSettings,
+  constituencyGroups
+}: {
+  appSettings: AppSettings;
+  constituencyGroups: Array<ConstituencyGroup>;
+}): 'Constituencies' | 'Elections' {
+  return usesSingleConstituencyGroup({ appSettings, constituencyGroups }) ? 'Constituencies' : 'Elections';
+}
+
+/**
  * The elections a step of the selection lists: while a constituency group is chosen first, those of the elections given that are held in the chosen constituencies, and otherwise every election given.
  * @param appSettings - The application settings.
  * @param dataRoot - The data root.
@@ -198,13 +212,6 @@ export function listedElections({
 const reportedGroupIds = new Set<Id>();
 
 /**
- * The elections an outcome is decided over.
- */
-function electionsOnOffer({ dataRoot, elections }: Pick<SelectionInput, 'dataRoot' | 'elections'>): Array<Election> {
-  return elections ?? dataRoot.elections;
-}
-
-/**
  * The election ids of the address that name an election on offer, each once, in the order of the address.
  */
 function chosenElectionIds(
@@ -217,8 +224,11 @@ function chosenElectionIds(
 
 /**
  * The constituencies of the data root that the address names, each once, in the order of the address.
+ * @param dataRoot - The data root that holds the constituencies.
+ * @param constituencyIds - The constituency ids the caller's address holds.
+ * @returns The constituencies. Empty when the address holds no id or none that the data root holds.
  */
-function chosenConstituencies({
+export function chosenConstituencies({
   dataRoot,
   constituencyIds
 }: Pick<SelectionInput, 'dataRoot' | 'constituencyIds'>): Array<Constituency> {

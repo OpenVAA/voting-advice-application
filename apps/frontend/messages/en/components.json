@@ -76,31 +76,11 @@
     "preventNavigation": {
       "unsavedChanges": "You have unsaved changes. Are you sure you want to leave this page?"
     },
+    "questionExtendedInfo": {
+      "title": "Learn more"
+    },
     "ranking": {
-      "poolLabel": "Not yet ranked",
-      "emptyHint": "Choose the options below in your order of preference.",
-      "rankOption": "Rank {option} as number {rank}, {question}",
-      "rowControl": "{action}, rank {position} of {count}, {question}",
-      "moveOptionUp": "Move {option} up",
-      "moveOptionDown": "Move {option} down",
-      "sharedCell": "{both}:",
-      "removeOption": "Remove {option} from the ranking",
-      "startOver": "Start over",
       "added": "Added {option} at rank {rank} of {count}.",
-      "moved": "Moved {option} to rank {rank} of {count}.",
-      "removed": "Removed {option} from the ranking.",
-      "cleared": "Ranking cleared.",
-      "left": [
-        {
-          "declarations": ["input count"],
-          "selectors": ["count"],
-          "match": {
-            "count=1": "1 left to rank.",
-            "count=*": "{count} left to rank."
-          }
-        }
-      ],
-      "complete": "Ranking complete.",
       "capReached": [
         {
           "declarations": ["input count"],
@@ -111,6 +91,25 @@
           }
         }
       ],
+      "cleared": "Ranking cleared.",
+      "complete": "Ranking complete.",
+      "emptyHint": "Choose the options below in your order of preference.",
+      "left": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "1 left to rank.",
+            "count=*": "{count} left to rank."
+          }
+        }
+      ],
+      "moveOptionDown": "Move {option} down",
+      "moveOptionUp": "Move {option} up",
+      "moved": "Moved {option} to rank {rank} of {count}.",
+      "notRanked": "Not ranked",
+      "notRankedList": "Not ranked: {options}",
+      "poolLabel": "Not yet ranked",
       "rankAll": [
         {
           "declarations": ["input count"],
@@ -118,16 +117,6 @@
           "match": {
             "count=1": "Rank 1 option.",
             "count=*": "Rank all {count} options."
-          }
-        }
-      ],
-      "rankTop": [
-        {
-          "declarations": ["input count"],
-          "selectors": ["count"],
-          "match": {
-            "count=1": "Choose your top option.",
-            "count=*": "Rank your top {count} options."
           }
         }
       ],
@@ -141,10 +130,24 @@
           }
         }
       ],
+      "rankHeader": "Rank",
+      "rankOption": "Rank {option} as number {rank}, {question}",
       "rankRange": "Rank {min} to {max} options.",
-      "notRanked": "Not ranked",
-      "notRankedList": "Not ranked: {options}",
-      "rankHeader": "Rank"
+      "rankTop": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "Choose your top option.",
+            "count=*": "Rank your top {count} options."
+          }
+        }
+      ],
+      "removeOption": "Remove {option} from the ranking",
+      "removed": "Removed {option} from the ranking.",
+      "rowControl": "{action}, rank {position} of {count}, {question}",
+      "sharedCell": "{both}:",
+      "startOver": "Start over"
     },
     "select": {
       "noMatchingOptions": "No matching options found",
@@ -156,6 +159,11 @@
       "copyFailed": "The text could not be copied. It is now selected, so you can copy it yourself.",
       "messageLabel": "Your message",
       "truncated": "Your message was too long for an email link, so the email holds only its beginning. Copy the text above and paste it into the email."
+    },
+    "share": {
+      "button": "Share",
+      "copyFailed": "The link could not be copied",
+      "linkCopied": "Link copied"
     },
     "timedModal": {
       "timeLeft": [
@@ -170,29 +178,47 @@
       ]
     },
     "video": {
+      "captionBackground": "Caption background",
+      "captionBackgrounds": {
+        "none": "None, outlined text",
+        "solid": "Solid",
+        "translucent": "Semi-transparent"
+      },
+      "captionColor": "Caption colour",
+      "captionColors": {
+        "black": "Black on white",
+        "white": "White on black",
+        "yellow": "Yellow on black"
+      },
+      "captionSample": "This is how captions look.",
+      "captionSize": "Caption size",
       "captions": "Captions",
       "error": "Sorry, there seems to be some trouble with the video. You can try to reload the page or use the button below to switch to a text view.",
-      "hideCaptions": "Hide subtitles",
+      "exitFullscreen": "Exit full screen",
+      "fullscreen": "Full screen",
+      "hideCaptions": "Hide captions",
       "jumpBack": "Jump back",
       "jumpForward": "Jump forward",
       "mute": "Mute",
+      "normalSpeed": "Normal",
       "pause": "Pause",
+      "pauseLoop": "Pause background video",
       "play": "Play",
+      "playVideo": "Play video",
+      "playbackSpeed": "Playback speed",
       "progressLabel": "Video progress",
-      "progressValue": "{elapsed} of {total}",
+      "progressValue": "{current} of {total}",
       "replay": "Replay",
-      "showCaptions": "Show subtitles",
+      "resumeLoop": "Play background video",
+      "settings": "Video settings",
+      "showCaptions": "Show captions",
       "showTranscript": "Show video as text",
       "showVideo": "Show video",
-      "subtitles": "Subtitles",
       "transcript": "Text",
       "transcriptToggleLabel": "Switch between video and text",
       "unmute": "Unmute",
       "unsupportedWarning": "Unfortunately, your browser does not support this kind of video.",
       "video": "Video"
-    },
-    "questionExtendedInfo": {
-      "title": "Learn more"
     }
   }
 }
