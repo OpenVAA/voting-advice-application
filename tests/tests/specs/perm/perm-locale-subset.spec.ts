@@ -16,7 +16,7 @@
  *
  * The tests do not depend on each other's outcome: each starts from the state `beforeAll` leaves, and a test that changes the subset puts it back before it ends. They run in file order in one worker (`fullyParallel: false`), and a failed test does not skip the ones after it.
  *
- * Restore layers: `afterAll` puts the project back to `locales = NULL, default_locale = 'en'`, removes the template's rows and the spec's users; the next run's global setup restores the same locales, so a run that crashed here cannot leave the next one in Finnish.
+ * Restore layers: `afterAll` puts the project back to `locales = NULL, default_locale = 'en'`, removes the template's rows and the spec's users, and waits until the server serves the restored locales; the next run's global setup restores the same locales, so a run that crashed here cannot leave the next one in Finnish.
  *
  * `beforeAll` seeds the `perm-locale-subset` template itself, force-registers its candidate and a project admin, and sets the subset, so a `--no-deps` run of this project needs nothing else. Every dataset seeded before it in the run is still in the project, because the teardown projects run after this one, so it first clears the base (`test-`), perm (`e2e-perm-`) and identity-provider (`e2e-bankauth-`) rows, and asserts that its election is then the project's only one: with a second election the voter pages ask which election to show.
  *
@@ -261,12 +261,14 @@ test.describe('a project that offers a subset of the locales', () => {
     await client.setProjectLocales(SUBSET, DEFAULT_LOCALE);
   });
 
-  test.afterAll(async () => {
+  test.afterAll(async ({ request }) => {
     await client.setProjectLocales(null, 'en');
     await client.unregisterUser(CANDIDATE_EMAIL);
     await client.removeUsersByEmailPrefix(ADMIN_ADDRESS_PREFIX);
     await runTeardownAsserted(PREFIX, client);
     expect(await client.countUsersByEmailPrefix(ADMIN_ADDRESS_PREFIX)).toBe(0);
+    // The next project of the run reads English pages, so the server must have dropped the subset it remembers.
+    await expectRouting(request, null, 'en');
   });
 
   test('the front page is served in the default without a prefix, and the switcher offers exactly the subset', async ({
