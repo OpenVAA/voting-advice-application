@@ -21,6 +21,12 @@ import { actions, load } from './+page.server';
 import type { InvitationClaimResult } from '#lib/api/base/dataWriter.type.ts';
 
 const writerMocks = vi.hoisted(() => ({ createDataWriter: vi.fn() }));
+/** The deployment's project resolution, `single` unless a case sets host mode. */
+const { resolution } = vi.hoisted(() => ({ resolution: { current: { mode: 'single' } as unknown } }));
+vi.mock('#lib/server/project/resolution.ts', async (importOriginal) => ({
+  ...(await importOriginal<object>()),
+  projectResolution: () => resolution.current
+}));
 vi.mock('#lib/api/dataWriter.ts', () => ({ createDataWriter: writerMocks.createDataWriter }));
 
 const { withdrawLogoutDeadline } = vi.hoisted(() => ({ withdrawLogoutDeadline: vi.fn() }));
@@ -87,7 +93,8 @@ function requestWith({
   verifyError = null,
   signOut = 'works',
   sessionLeftAfterFailure = true,
-  projectGrants
+  projectGrants,
+  projectless = false
 }: {
   claim?: InvitationClaimResult | Error;
   heldSession?: { access_token: string } | null;
@@ -95,6 +102,8 @@ function requestWith({
   signOut?: SignOutOutcome;
   sessionLeftAfterFailure?: boolean;
   projectGrants?: Array<Record<string, unknown>> | Error;
+  /** Whether the request has no project, as on the central host before one is named. */
+  projectless?: boolean;
 } = {}) {
   const calls = new Array<string>();
   const verifyArguments = new Array<unknown>();
@@ -130,7 +139,12 @@ function requestWith({
     sessionReads.count += 1;
     return { session: held, user: held ? { id: 'user-1' } : null };
   }
-  const locals = { supabase: { auth }, safeGetSession, currentLocale: LOCALE };
+  const locals = {
+    supabase: { auth },
+    safeGetSession,
+    currentLocale: LOCALE,
+    projectId: projectless ? undefined : 'proj-1'
+  };
   const fetch = vi.fn();
   claimsByLocals.set(locals, async () => {
     calls.push('claimInvitations');
@@ -162,7 +176,11 @@ function postOf(fields: Record<string, string>): { formData: () => Promise<FormD
   return { formData: async () => form };
 }
 
-type LoadEvent = { url: URL; locals: ReturnType<typeof requestWith>['locals'] };
+type LoadEvent = {
+  untrack?: <TValue>(fn: () => TValue) => TValue;
+  url: URL;
+  locals: ReturnType<typeof requestWith>['locals'];
+};
 type ActionEvent = LoadEvent & { request: { formData: () => Promise<FormData> }; fetch: typeof fetch };
 /** A cookie the action wrote on the request's cookies. */
 type CookieWrite = { name: string; value: string; options: unknown };
@@ -209,6 +227,7 @@ const APP_ROOT = buildRoute({ route: 'ContestantAppHome', locale: LOCALE });
 const ADMIN_ROOT = buildRoute({ route: 'AdminAppHome', locale: LOCALE });
 
 beforeEach(() => {
+  resolution.current = { mode: 'single' };
   cookieWrites = [];
   configureLogger({ level: 'silent' });
   writerMocks.createDataWriter.mockImplementation((source: { locals: object }) => ({
@@ -296,6 +315,16 @@ describe('the confirm page load', () => {
     );
 
     expect(redirected.location).toBe(LOGIN_WITH_AUTH_ERROR);
+  });
+
+  it('leads a refused link that names no next to the Admin App’s login on a request with no project', async () => {
+    const { locals, calls } = requestWith({ projectless: true });
+
+    const redirected = await redirectOf(() => runLoad({ url: pageUrl('?token_hash=hash-1'), locals }));
+
+    expect(redirected.status).toBe(303);
+    expect(redirected.location).toBe(ADMIN_LOGIN_WITH_AUTH_ERROR);
+    expect(calls).toEqual([]);
   });
 });
 
@@ -412,6 +441,18 @@ describe('the confirm page action', () => {
     expect(withoutToken.calls).toEqual([]);
     expect(invite.calls).toEqual([]);
   });
+
+  it('refuses a post that names no next to the Admin App’s login on a request with no project', async () => {
+    const { locals, fetch, calls } = requestWith({ projectless: true });
+
+    const redirected = await redirectOf(() =>
+      confirm({ url: pageUrl(''), locals, fetch, request: postOf({ token_hash: 'hash-1' }) })
+    );
+
+    expect(redirected.status).toBe(303);
+    expect(redirected.location).toBe(ADMIN_LOGIN_WITH_AUTH_ERROR);
+    expect(calls).toEqual([]);
+  });
 });
 
 describe('the confirm page in a browser with no session', () => {
@@ -462,6 +503,35 @@ describe('the confirm page in a browser that is signed in', () => {
     expect(data.signedIn).toBe(true);
     expect(data.cancelRoute).toBe(home);
     expect(calls).toEqual([]);
+  });
+
+  it('leads Cancel of an administrator to the central host where the Admin App is served there', async () => {
+    resolution.current = { mode: 'host', deploymentHosts: new Set(['admin.zone.example']) };
+    const project = '00000000-0000-4000-8000-00000000000a';
+    async function cancelRouteFor(grants: Array<Record<string, unknown>>) {
+      const { locals } = requestWith({ heldSession: heldSessionWith(grants) });
+      locals.projectId = project;
+      const url = new URL('https://t1.zone.example/auth/confirm?token_hash=hash-1&type=magiclink');
+      return (await runLoad({ url, locals, untrack: <TValue>(fn: () => TValue) => fn() })).cancelRoute;
+    }
+
+    expect(await cancelRouteFor([ADMIN_GRANT])).toBe(
+      `https://admin.zone.example${buildRoute({ route: 'AdminAppHome', locale: LOCALE, project })}`
+    );
+    expect(await cancelRouteFor([CANDIDATE_EDITOR_GRANT])).toBe(APP_ROOT);
+  });
+
+  it('on a request with no project, reads no grants and leads Cancel to the Admin App home', async () => {
+    writerMocks.createDataWriter.mockImplementation(() => {
+      throw new Error('No project for this request: the request names no project, so no adapter is built for it.');
+    });
+    const { locals } = requestWith({ heldSession: heldSessionWith([CANDIDATE_EDITOR_GRANT]), projectless: true });
+
+    const data = await runLoad({ url: pageUrl('?token_hash=hash-1&type=magiclink'), locals });
+
+    expect(data.signedIn).toBe(true);
+    expect(data.cancelRoute).toBe(ADMIN_ROOT);
+    expect(writerMocks.createDataWriter).not.toHaveBeenCalled();
   });
 
   it.each([

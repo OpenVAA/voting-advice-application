@@ -10,11 +10,14 @@ import type { ConstituencyData, ConstituencyGroupData, ElectionData } from '@ope
 import type { NominationCount } from '#lib/api/base/dataTypes.ts';
 
 const getNominationCounts = vi.fn<() => Promise<Array<NominationCount>>>(async () => []);
+/** Records the source each provider is created with. */
+const createDataProvider = vi.fn<(source: unknown) => void>();
 
 vi.mock('#lib/api/dataProvider.ts', () => ({
-  createDataProvider: () => ({
-    getNominationCounts: () => getNominationCounts()
-  }),
+  createDataProvider: (source: unknown) => {
+    createDataProvider(source);
+    return { getNominationCounts: () => getNominationCounts() };
+  },
   createSupabaseUniversalClient: vi.fn()
 }));
 
@@ -64,6 +67,7 @@ function runLoad({
       appSettingsData: Promise.resolve(appSettings),
       constituencyData: Promise.resolve(CONSTITUENCY_DATA),
       electionData: Promise.resolve(elections),
+      projectId: 'P',
       supabaseClient: {}
     }),
     route: { id: '/(voters)/elections' },
@@ -109,6 +113,7 @@ describe('(voters)/elections/+page.ts — elections on offer by nominations', ()
     const { redirect, data } = await outcomeOf(runLoad({ elections: electionsOf('e1', 'e2') }));
     expect(redirect).toBeUndefined();
     expect(data).toEqual({ unavailableElectionIds: [], fewNominationTypesByElection: {} });
+    expect(createDataProvider).toHaveBeenCalledWith(expect.objectContaining({ projectId: 'P' }));
   });
 
   it('lists an election with no nominations as unavailable', async () => {
@@ -194,6 +199,7 @@ describe('(voters)/elections/+page.ts — elections on offer by nominations', ()
     const { redirect, data } = await outcomeOf(runLoad({ elections: electionsOf('e1', 'e2') }));
     expect(redirect).toBeUndefined();
     expect(data).toEqual({ unavailableElectionIds: [], fewNominationTypesByElection: {} });
+    expect(createDataProvider).toHaveBeenCalledWith(expect.objectContaining({ projectId: 'P' }));
   });
 
   describe('the few-nominations note', () => {

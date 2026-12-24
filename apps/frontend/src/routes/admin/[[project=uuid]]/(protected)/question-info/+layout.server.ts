@@ -3,7 +3,7 @@
  *
  * ## ⚠ ONE FILE, TWO HOMES
  *
- * This is one copy of a BYTE-IDENTICAL PAIR under `routes/admin/(protected)/`, one per feature subtree. It names neither feature on purpose — the directory it sits in already does — so a plain `diff` between the two copies is empty and an edit to one is mechanically an edit to both. `routes/admin/(protected)/subtreeCookieFilter.server.test.ts` drives BOTH copies from one spec so a behavioural divergence fails alongside a textual one.
+ * This is one copy of a BYTE-IDENTICAL PAIR under `routes/admin/[[project=uuid]]/(protected)/`, one per feature subtree. It names neither feature on purpose — the directory it sits in already does — so a plain `diff` between the two copies is empty and an edit to one is mechanically an edit to both. `routes/admin/[[project=uuid]]/(protected)/subtreeCookieFilter.server.test.ts` drives BOTH copies from one spec so a behavioural divergence fails alongside a textual one.
  *
  * ## Why this exists rather than taking the client from `await parent()`
  *
@@ -21,12 +21,16 @@
 import { SUPABASE_COOKIE_PREFIX } from '#lib/api/dataProvider.ts';
 import type { UniversalCookie } from '#lib/api/dataProvider.ts';
 
-export async function load({ cookies }) {
+export async function load({ cookies, locals, params }) {
+  // Tracked, so that SvelteKit reruns this load when the URL names another project.
+  void params.project;
+
   // ⚠ THE FILTER BELOW IS A DATA-PROTECTION BOUNDARY, NOT A TIDINESS MEASURE, and the reasoning is the same one written out at `routes/+layout.server.ts`. Everything a server load returns is serialised into the HTML and is readable by client JavaScript. The unfiltered read on the next line also yields the OIDC state and nonce replay/CSRF guards, the entity-type selector and the identity provider's arrival marker — all set `httpOnly: true` — and serialising any of them would defeat that flag outright. `requestCookies` is a LOCAL and never a return value; only `supabaseCookies` leaves this function. The prefix is imported and NEVER spelled: an inline literal would match nothing after a storage-key rename while continuing to compile, lint and run, the array would go empty, the rebuilt client would find no session, and the server-rendered pass would silently become anonymous — no throw, no log, no failing test.
   const requestCookies = cookies.getAll();
   const supabaseCookies: Array<UniversalCookie> = requestCookies
     .filter(({ name }) => name.startsWith(SUPABASE_COOKIE_PREFIX))
     .map(({ name, value }) => ({ name, value }));
 
-  return { supabaseCookies };
+  // The request's project, a public id; `null` when the request names none, and the universal load then answers 404.
+  return { supabaseCookies, projectId: locals.projectId ?? null };
 }

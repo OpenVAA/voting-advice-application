@@ -8,7 +8,7 @@ import { isRegistrationOffered } from '#lib/server/contestant/registrationGuard.
  *
  * Try again is offered while the provider's mode is listed, as the registration guard answers for the need `identityProvider`: the settings are read anonymously at request time, and a failed read is logged and offers nothing. The page itself is served whatever the project offers: it reports a failure, a refused registration among them, and a refusal here would lose that report.
  */
-export async function load({ fetch, url }) {
+export async function load({ fetch, locals, url }) {
   const errorClass = oidcErrorClass(url.searchParams.get('error'));
-  return { errorClass, providerOffered: await isRegistrationOffered({ fetch }, 'identityProvider') };
+  return { errorClass, providerOffered: await isRegistrationOffered({ fetch, locals }, 'identityProvider') };
 }

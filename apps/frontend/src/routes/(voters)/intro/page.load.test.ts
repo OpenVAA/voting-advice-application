@@ -31,6 +31,7 @@ function runLoad(showSteps: boolean) {
         constituencies: [{ id: 'c1', name: 'C1' }]
       }),
       electionData: Promise.resolve(['e1', 'e2'].map((id) => ({ id, name: id, constituencyGroupIds: ['g'] }))),
+      projectId: 'P',
       supabaseClient: {}
     })
   } as unknown as Parameters<typeof load>[0]);

@@ -10,6 +10,9 @@
 - Under the form, "Forgot Password?" and "I have not set a password yet" each lead to the forgot-password page, carrying the typed address when there is one. A recovery mail asked for there is one whose link lands in the Admin App
 - The form posts to the login route by its full path, so a sign-in reaches the route's action wherever the page stands, also at another route's address after Back
 - The hero is the project's admin poster pair (the dark one by `prefers-color-scheme`) with its alt, or the default admin poster when the project has none; the top bar shows the project's logo
+- Below the form, a support button opens the support form with the sign-in failure. On the central host the page has no project, so the form says it cannot file and offers only the email to the static `admin.email`
+- The link to the Voter App is shown only on a host that serves a project, so not on the central host, and only while the project is open
+- A sign-in on a page with no project leaves by a full load, so the contexts of the page it leads to start with that project's locales
 - Uses 'frontpage' layout
 
 ## Data
@@ -33,8 +36,10 @@
   import { HeadingGroup } from '#lib/components/headingGroup/index.ts';
   import { Input } from '#lib/components/input/index.ts';
   import { PosterImage } from '#lib/components/posterImage/index.ts';
+  import { leaveByFullLoad } from '#lib/components/preventNavigation/navigationGuards.ts';
   import { getAdminContext } from '#lib/contexts/admin/index.ts';
   import { getLayoutContext } from '#lib/contexts/layout/index.ts';
+  import { ContactSupport } from '#lib/dynamic-components/contactSupport/index.ts';
   import { Footer } from '#lib/dynamic-components/footer/index.ts';
   import { applyAction, enhance } from '$app/forms';
   import { goto } from '$app/navigation';
@@ -159,6 +164,11 @@
           refusals += 1;
           return;
         }
+        // The i18n context takes the offered locales once, when the document starts, and those of a page with no project are the whole pool.
+        if (result.type === 'redirect' && page.data.projectId === null) {
+          await leaveByFullLoad(result.location);
+          return;
+        }
         // One navigation, so a sign-in writes one history entry.
         await applyAction(result);
         status = 'success';
@@ -228,13 +238,15 @@
     </div>
 
     <div class="mt-lg">
-      {#if !appSettings.projectClosed}
+      {#if data.projectId !== null && !appSettings.projectClosed}
         <Button
           onclick={() => goto(getRoute.current('Home'), { refreshAll: true })}
           text={t('contestantApp.common.voterApp')} />
       {/if}
     </div>
   </form>
+
+  <ContactSupport failure="sign-in" variant="normal" class="mt-lg" />
 
   <Footer />
 </MainContent>

@@ -2,7 +2,7 @@
 
 # Privacy page
 
-Displays information about the privacy policy of the app as well as the possible data collection consent of the voter.
+Displays information about the privacy policy of the app, what a support message holds and for how long, as well as the possible data collection consent of the voter.
 
 ### Settings
 
@@ -111,6 +111,8 @@ Read from `ctx.analyticsPolicy.current` and `ctx.research`:
     <div>
       {@html sanitizeHtml(t('privacy.cookies.content'))}
     </div>
+    <h2 class="mt-lg mb-md">{t('support.title')}</h2>
+    <p>{t('privacy.supportTickets')}</p>
     {#if showConsentControl}
       <h2 class="mt-lg mb-md">{t('common.privacy.dataCollection.title')}</h2>
       <DataConsent description="inline" class="bg-base-300 p-lg rounded-lg" />

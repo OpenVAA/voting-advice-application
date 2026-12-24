@@ -5,7 +5,7 @@
  *
  * 1. **No session in the page data** redirects to the login page with no error, before anything is read.
  * 2. **A read in the browser that answers nothing, with a session in the page data,** asks the writer whether the load's client still holds a session. When it holds none, the session ended elsewhere and the load redirects to the login page with `loginFailed`. When one is left, or the client cannot tell, it is an error in the reader's language: no redirect and no sign-out. The gate sends a live session straight back from the login page, so a redirect there would never end.
- * 3. **An admitted user** gets the user data and the gate the server load decided: during server rendering the server load's user data, with nothing read; in the browser the user data read with the tab's own client.
+ * 3. **An admitted user** gets the user data and the gate the server load decided: during server rendering the server load's user data, with nothing read; in the browser the user data read with the tab's own client. The project's disabled features the server load answered are passed on. The project selection's choices the server load answered, when it answered any, are passed on too, `null` included; with none answered the result has no such member.
  * 4. **A user the server load did not admit** is signed out, with nothing read, and redirected to the login page with `userNotAuthorized` when the sign-out works. When it fails, the failure is logged. In the browser the writer is then asked whether a session is left: none redirects to the login page with `userNotAuthorized`, and one left, or no answer, throws a 503 in the reader's language, with no redirect, for the same reason as in 2. On the server it is not asked and the load throws the 503: the client there writes no cookies, so after its own failed sign-out it answers no session while the browser still holds one.
  * 5. **A user at home in the Contestant App alone,** whom the server load answered with `home: 'contestant'`, is redirected with a 303 to the Contestant App's home, on the server and in the browser, with no sign-out, no announcement, no draft removed and nothing read.
  * 6. **The load reads no `url`, `route` or `params`.** The event's getters for them throw, in every case, and one case reaches the end of the load to show it.
@@ -47,11 +47,19 @@ vi.mock('$app/env', () => ({
 type FakeEvent = {
   data: ServerData;
   fetch: typeof fetch;
-  parent: () => Promise<{ session: { userId: string; expiresAt: number } | null; supabaseClient: unknown }>;
+  parent: () => Promise<{
+    session: { userId: string; expiresAt: number } | null;
+    supabaseClient: unknown;
+    projectId?: string | null;
+  }>;
 };
 const runLoad = load as unknown as (event: FakeEvent) => Promise<unknown>;
 
 const SESSION = { userId: 'user-1', expiresAt: 1893456000 };
+/** The project the root load forwarded. */
+const PROJECT = '00000000-0000-0000-0000-000000000001';
+/** The client the root load forwarded. */
+const CLIENT = { id: 'the-universal-client' };
 const ADMIN = { id: 'user-1', role: 'admin' };
 const SERVER_ADMIN = { id: 'user-1', role: 'admin', email: 'admin@example.test' };
 
@@ -59,8 +67,14 @@ const SERVER_ADMIN = { id: 'user-1', role: 'admin', email: 'admin@example.test' 
 type ServerData =
   | { admitted: false }
   | { admitted: false; home: 'contestant' }
-  | { admitted: true; gate: 'setPassword' | null; user: unknown };
-const ADMITTED: ServerData = { admitted: true, gate: null, user: SERVER_ADMIN };
+  | {
+      admitted: true;
+      gate: 'setPassword' | null;
+      user: unknown;
+      disabledFeatures: Array<string>;
+      projectChoices?: unknown;
+    };
+const ADMITTED: ServerData = { admitted: true, gate: null, user: SERVER_ADMIN, disabledFeatures: ['llm'] };
 const NOT_ADMITTED: ServerData = { admitted: false };
 const CONTESTANT_ONLY: ServerData = { admitted: false, home: 'contestant' };
 
@@ -68,13 +82,18 @@ const CONTESTANT_ONLY: ServerData = { admitted: false, home: 'contestant' };
  * An event holding `fetch` and `parent`, whose `url`, `route` and `params` throw when read. A read of any of them would make SvelteKit rerun the load when that part of the address changes.
  * @param session - What the page data says about the session.
  * @param data - What the server load answered. An admitted user with a password by default.
+ * @param projectId - The project the root load forwarded, `null` on a request that names none.
  * @returns The fake event.
  */
-function makeEvent(session: typeof SESSION | null, data: ServerData = ADMITTED): FakeEvent {
+function makeEvent(
+  session: typeof SESSION | null,
+  data: ServerData = ADMITTED,
+  projectId: string | null = PROJECT
+): FakeEvent {
   const event = {
     data,
     fetch: vi.fn() as unknown as typeof fetch,
-    parent: async () => ({ session, supabaseClient: {} })
+    parent: async () => ({ session, supabaseClient: CLIENT, projectId })
   };
   for (const name of ['url', 'route', 'params']) {
     Object.defineProperty(event, name, {
@@ -172,12 +191,57 @@ describe("the Admin App's protected load", () => {
   });
 
   it("during server rendering, returns the server load's user data and gate of an admitted user, and reads nothing", async () => {
-    await expect(runLoad(makeEvent(SESSION))).resolves.toEqual({ userData: SERVER_ADMIN, gate: null });
+    await expect(runLoad(makeEvent(SESSION))).resolves.toEqual({
+      userData: SERVER_ADMIN,
+      gate: null,
+      disabledFeatures: ['llm']
+    });
     await expect(
-      runLoad(makeEvent(SESSION, { admitted: true, gate: 'setPassword', user: SERVER_ADMIN }))
-    ).resolves.toEqual({ userData: SERVER_ADMIN, gate: 'setPassword' });
+      runLoad(
+        makeEvent(SESSION, { admitted: true, gate: 'setPassword', user: SERVER_ADMIN, disabledFeatures: ['llm'] })
+      )
+    ).resolves.toEqual({ userData: SERVER_ADMIN, gate: 'setPassword', disabledFeatures: ['llm'] });
     expect(getUserData).not.toHaveBeenCalled();
     expect(createDataWriter).not.toHaveBeenCalled();
+  });
+
+  it("passes on the project selection's choices the server load answered, on the server and in the browser", async () => {
+    const choices = [{ id: 'project-1', name: 'One', status: 'active', current: true }];
+    await expect(
+      runLoad(
+        makeEvent(SESSION, {
+          admitted: true,
+          gate: null,
+          user: SERVER_ADMIN,
+          disabledFeatures: ['llm'],
+          projectChoices: choices
+        })
+      )
+    ).resolves.toEqual({ userData: SERVER_ADMIN, gate: null, disabledFeatures: ['llm'], projectChoices: choices });
+    await expect(
+      runLoad(
+        makeEvent(SESSION, {
+          admitted: true,
+          gate: null,
+          user: SERVER_ADMIN,
+          disabledFeatures: ['llm'],
+          projectChoices: null
+        })
+      )
+    ).resolves.toEqual({ userData: SERVER_ADMIN, gate: null, disabledFeatures: ['llm'], projectChoices: null });
+    environment.browser = true;
+    getUserData.mockResolvedValue(ADMIN);
+    await expect(
+      runLoad(
+        makeEvent(SESSION, {
+          admitted: true,
+          gate: null,
+          user: SERVER_ADMIN,
+          disabledFeatures: ['llm'],
+          projectChoices: choices
+        })
+      )
+    ).resolves.toEqual({ userData: ADMIN, gate: null, disabledFeatures: ['llm'], projectChoices: choices });
   });
 
   it("in the browser, returns the user data read with the tab's client, and passes the server load's gate on", async () => {
@@ -185,8 +249,10 @@ describe("the Admin App's protected load", () => {
     getUserData.mockResolvedValue(ADMIN);
 
     await expect(
-      runLoad(makeEvent(SESSION, { admitted: true, gate: 'setPassword', user: SERVER_ADMIN }))
-    ).resolves.toEqual({ userData: ADMIN, gate: 'setPassword' });
+      runLoad(
+        makeEvent(SESSION, { admitted: true, gate: 'setPassword', user: SERVER_ADMIN, disabledFeatures: ['llm'] })
+      )
+    ).resolves.toEqual({ userData: ADMIN, gate: 'setPassword', disabledFeatures: ['llm'] });
     expect(getUserData).toHaveBeenCalledTimes(1);
     expect(createDataWriter).not.toHaveBeenCalled();
   });
@@ -278,6 +344,53 @@ describe("the Admin App's protected load", () => {
     getUserData.mockResolvedValue(ADMIN);
 
     await expect(runLoad(makeEvent(SESSION))).resolves.toHaveProperty('userData');
+  });
+});
+
+describe("the Admin App's protected load and the request's project", () => {
+  it("in the browser, reads the user data and asks whether the session is gone for the request's project", async () => {
+    environment.browser = true;
+    getUserData.mockResolvedValue(undefined);
+    isSessionGone.mockResolvedValue(true);
+    createDataWriter.mockReturnValue({ isSessionGone, logout });
+
+    await redirectFrom(makeEvent(SESSION));
+
+    expect(getUserData).toHaveBeenCalledWith(
+      expect.objectContaining({ client: CLIENT, projectId: PROJECT }),
+      expect.anything()
+    );
+    expect(createDataWriter).toHaveBeenCalledWith(expect.objectContaining({ client: CLIENT, projectId: PROJECT }));
+  });
+
+  it('answers 404 an admitted user on a request that names no project', async () => {
+    environment.browser = true;
+
+    expect((await httpErrorFrom(makeEvent(SESSION, ADMITTED, null))).status).toBe(404);
+    expect(getUserData).not.toHaveBeenCalled();
+  });
+
+  it("signs out a user who is no administrator through a writer built for the request's project", async () => {
+    createDataWriter.mockReturnValue({ logout });
+    logout.mockResolvedValue({ type: 'success' });
+
+    await redirectFrom(makeEvent(SESSION, NOT_ADMITTED));
+
+    expect(createDataWriter).toHaveBeenCalledWith(expect.objectContaining({ client: CLIENT, projectId: PROJECT }));
+  });
+
+  it('on a request that names no project, signs a user who is no administrator out through a session-only writer and redirects with userNotAuthorized, with no 404', async () => {
+    createDataWriter.mockReturnValue({ logout });
+    logout.mockResolvedValue({ type: 'success' });
+
+    const redirected = await redirectFrom(makeEvent(SESSION, NOT_ADMITTED, null));
+
+    expect(createDataWriter).toHaveBeenCalledWith({ fetch: expect.anything(), client: CLIENT, projectId: null });
+    expect(logout).toHaveBeenCalledTimes(1);
+    expect(redirected).toEqual({
+      status: 307,
+      location: buildRoute({ route: 'AdminAppLogin', locale: 'en', errorMessage: 'userNotAuthorized' })
+    });
   });
 });
 

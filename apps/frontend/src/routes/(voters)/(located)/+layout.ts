@@ -21,6 +21,7 @@ import {
   researchParamsOf,
   selectionDataOf
 } from '#lib/routes/index.ts';
+import { projectOfLoad } from '#lib/utils/loadProject.ts';
 import type { Id } from '@openvaa/core';
 
 /**
@@ -113,7 +114,7 @@ export async function load({ data, fetch, parent, untrack, url }) {
 
   // Get data. The client is built from this route's OWN server-load data rather than taken from `await parent()` on purpose: `parent()` does not resolve until the root load's four Supabase round-trips have finished, and the two calls below used to run in parallel with them. Blocking them behind the root measurably broke `afterNavigate`'s single-`requestAnimationFrame` focus reset, which finds no question heading yet and never retries. See this route's `+layout.server.ts` for the full reasoning and for the cost the operator accepted.
   const supabaseClient = createSupabaseUniversalClient({ fetch, cookies: data.supabaseCookies });
-  const dataProvider = createDataProvider({ fetch, client: supabaseClient });
+  const dataProvider = createDataProvider({ fetch, client: supabaseClient, projectId: projectOfLoad(data.projectId) });
   return {
     // Both promises below are returned UNAWAITED on purpose: they stream, and SvelteKit resolves them after this load returns. That is safe under per-request instancing because the promise captures THIS request's own adapter, which nothing else can rebind; do not "fix" it by awaiting.
     questionData: dataProvider

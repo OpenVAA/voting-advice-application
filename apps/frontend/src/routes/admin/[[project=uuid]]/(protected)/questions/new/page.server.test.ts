@@ -32,7 +32,9 @@ vi.mock('@openvaa/app-shared', async (importOriginal) => {
 
 const { actions, load } = await import('./+page.server');
 const { projectLocales } = await import('#lib/admin/utils/localeNames.ts');
-const { getDefaultLocale, locales, setDefaultLocale, t } = await import('#lib/i18n/index.ts');
+const { t } = await import('#lib/i18n/index.ts');
+const { setDefaultLocale } = await import('#lib/i18n/init.ts');
+const { inProject } = await import('#lib/server/i18n/requestScope.testUtils.ts');
 
 const QUESTION_ID = '22222222-2222-4222-8222-222222222222';
 const CATEGORY_ID = '11111111-1111-4111-8111-111111111111';
@@ -40,6 +42,7 @@ const ELECTION_ID = '44444444-4444-4444-8444-444444444444';
 const CONSTITUENCY_ID = '66666666-6666-4666-8666-666666666666';
 const FOREIGN_ID = '99999999-9999-4999-8999-999999999999';
 const VERSION = '2026-12-14T10:00:00.123456+00:00';
+const OTHER_PROJECT_ID = '00000000-0000-0000-0000-000000000002';
 
 const CATEGORIES = [
   {
@@ -63,7 +66,7 @@ const CHOICES = {
   constituencies: [{ id: CONSTITUENCY_ID, name: 'Helsinki' }]
 };
 
-const LOCALES = projectLocales();
+const POOL_LOCALES = projectLocales();
 
 afterEach(() => {
   setDefaultLocale(null);
@@ -105,7 +108,7 @@ function validForm(overrides: Record<string, string> = {}): Record<string, strin
     'settings.minSelections': '',
     'settings.maxSelections': '2'
   };
-  for (const locale of LOCALES) {
+  for (const locale of POOL_LOCALES) {
     entries[`name.${locale}`] = `Taxes ${locale}`;
     entries[`short_name.${locale}`] = '';
     entries[`info.${locale}`] = '';
@@ -115,13 +118,14 @@ function validForm(overrides: Record<string, string> = {}): Record<string, strin
   return { ...entries, ...overrides };
 }
 
-/** Post `save`, recording when the gate runs and when the form is read. */
-async function save(fields: Record<string, string>, order: Array<string> = []) {
+/** Post `save` with the route `params` given, recording when the gate runs and when the form is read. */
+async function save(fields: Record<string, string>, order: Array<string> = [], params: Record<string, string> = {}) {
   const form = new FormData();
   for (const [key, value] of Object.entries(fields)) form.append(key, value);
   const event = {
     fetch,
     locals: {},
+    params,
     request: {
       formData: async () => {
         order.push('formData');
@@ -178,6 +182,16 @@ describe('new question save', () => {
     expect(mocks.writer.createQuestion).not.toHaveBeenCalled();
   });
 
+  it('redirects to the editor under the project the URL names, and with no project to the unnamed editor', async () => {
+    const named = await save(validForm(), [], { project: OTHER_PROJECT_ID });
+    expect(named).toMatchObject({
+      status: 303,
+      location: `/admin/${OTHER_PROJECT_ID}/questions/${QUESTION_ID}?created=1`
+    });
+    const unnamed = await save(validForm());
+    expect(unnamed).toMatchObject({ status: 303, location: `/admin/questions/${QUESTION_ID}?created=1` });
+  });
+
   it('creates the question and redirects to its editor with ?created=1', async () => {
     const result = await save(validForm());
     expect(isRedirect(result)).toBe(true);
@@ -189,37 +203,39 @@ describe('new question save', () => {
     expect(fields).toMatchObject({
       type: 'multipleChoiceCategorical',
       category_id: CATEGORY_ID,
-      name: Object.fromEntries(LOCALES.map((locale) => [locale, `Taxes ${locale}`])),
+      name: Object.fromEntries(POOL_LOCALES.map((locale) => [locale, `Taxes ${locale}`])),
       custom_data: { maxSelections: 2 },
       choices: [
-        { id: 'choice-aaaaaa', label: Object.fromEntries(LOCALES.map((locale) => [locale, `Yes ${locale}`])) },
-        { id: 'choice-bbbbbb', label: Object.fromEntries(LOCALES.map((locale) => [locale, `No ${locale}`])) }
+        { id: 'choice-aaaaaa', label: Object.fromEntries(POOL_LOCALES.map((locale) => [locale, `Yes ${locale}`])) },
+        { id: 'choice-bbbbbb', label: Object.fromEntries(POOL_LOCALES.map((locale) => [locale, `No ${locale}`])) }
       ]
     });
   });
 
+  it("reads the name fields of exactly the requesting project's locales", async () => {
+    await inProject('fi', ['fi', 'en'], () => save(validForm()));
+    await inProject('en', null, () => save(validForm()));
+    const [[subset], [pool]] = mocks.writer.createQuestion.mock.calls;
+    expect(subset.name).toEqual({ fi: 'Taxes fi', en: 'Taxes en' });
+    expect(pool.name).toEqual(Object.fromEntries(POOL_LOCALES.map((locale) => [locale, `Taxes ${locale}`])));
+  });
+
   it('requires the name in the default locale of each request, not of the first one', async () => {
-    const fallback = getDefaultLocale();
-    const other = locales.find((locale) => locale !== fallback && LOCALES.includes(locale));
-    expect(other).toBeDefined();
     function onlyIn(locale: string): Record<string, string> {
       return validForm(
-        Object.fromEntries(LOCALES.filter((code) => code !== locale).map((code) => [`name.${code}`, '']))
+        Object.fromEntries(POOL_LOCALES.filter((code) => code !== locale).map((code) => [`name.${code}`, '']))
       );
     }
 
-    setDefaultLocale(fallback);
-    expect(await save(onlyIn(other!))).toMatchObject({
+    expect(await inProject('fi', null, () => save(onlyIn('en')))).toMatchObject({
       status: 422,
-      data: { errors: [{ field: 'name', code: 'nameMissing', params: { language: fallback } }] }
+      data: { errors: [{ field: 'name', code: 'nameMissing', params: { language: 'fi' } }] }
     });
-
-    setDefaultLocale(other);
-    expect(await save(onlyIn(fallback))).toMatchObject({
+    expect(await inProject('en', null, () => save(onlyIn('fi')))).toMatchObject({
       status: 422,
-      data: { errors: [{ field: 'name', code: 'nameMissing', params: { language: other } }] }
+      data: { errors: [{ field: 'name', code: 'nameMissing', params: { language: 'en' } }] }
     });
-    expect(isRedirect(await save(onlyIn(other!)))).toBe(true);
+    expect(isRedirect(await inProject('fi', null, () => save(onlyIn('fi'))))).toBe(true);
   });
 
   it('never passes an external id, draft flag or order from the form', async () => {

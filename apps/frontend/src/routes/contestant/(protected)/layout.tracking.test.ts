@@ -17,8 +17,8 @@
  */
 
 import { describe, expect, it, vi } from 'vitest';
+import { recordingEvent } from '#lib/testing/loadTracking.testUtils.ts';
 import { load } from './+layout.server';
-import { recordingEvent } from './loadTracking.testUtils';
 
 const { createDataProvider, createDataWriter } = vi.hoisted(() => ({
   createDataProvider: vi.fn(),

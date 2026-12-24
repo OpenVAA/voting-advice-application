@@ -3,7 +3,7 @@
  *
  * ## What these loads are for
  *
- * `routes/admin/(protected)/argument-condensation/+layout.ts` and its `question-info` sibling build their Supabase client from data they have SYNCHRONOUSLY, with no `parent()` await for the client. `parent()` does not resolve until the ROOT load has finished, and the root load makes four Supabase round-trips, so a client taken from it would SERIALISE both feature loads behind them. Each subtree's own `+layout.server.ts` — this spec's subject — is what supplies that data. `routes/(voters)/(located)/+layout.server.ts` is the in-tree analog of the shape.
+ * `routes/admin/[[project=uuid]]/(protected)/argument-condensation/+layout.ts` and its `question-info` sibling build their Supabase client from data they have SYNCHRONOUSLY, with no `parent()` await for the client. `parent()` does not resolve until the ROOT load has finished, and the root load makes four Supabase round-trips, so a client taken from it would SERIALISE both feature loads behind them. Each subtree's own `+layout.server.ts` — this spec's subject — is what supplies that data. `routes/(voters)/(located)/+layout.server.ts` is the in-tree analog of the shape.
  *
  * ## Why this spec exists, and what it would catch
  *
@@ -22,9 +22,12 @@
  * The two loads are byte-identical, and a spec that pinned only one would let the other drift into a second idiom for one problem. Every case runs against both.
  */
 
-import { describe, expect, it, vi } from 'vitest';
+import { isHttpError } from '@sveltejs/kit';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { COOKIE } from '#lib/cookies/index.ts';
+import { load as argumentCondensationUniversalLoad } from './argument-condensation/+layout';
 import { load as argumentCondensationLoad } from './argument-condensation/+layout.server';
+import { load as questionInfoUniversalLoad } from './question-info/+layout';
 import { load as questionInfoLoad } from './question-info/+layout.server';
 
 /**
@@ -32,15 +35,38 @@ import { load as questionInfoLoad } from './question-info/+layout.server';
  */
 const { STORAGE_KEY } = vi.hoisted(() => ({ STORAGE_KEY: 'sb-testproject-auth-token' }));
 
+/** The provider factory the universal loads build with, spied for the project they name. */
+const providers = vi.hoisted(() => ({
+  create: vi.fn(() => ({ getQuestionData: async () => ({ questions: [] }) }))
+}));
+
+/** The project the resolution handle put on `locals`. */
+const PROJECT = '00000000-0000-0000-0000-000000000001';
+
 // The seam the two loads import the prefix through — `#lib/api/dataProvider`, never `#lib/supabase/universal`, because the adapter-boundary guard bans the direct module path at every route. Replacing the module here is what makes the decoy case below deterministic AND load-bearing; see the docstring's fourth section for the measurement behind it.
-vi.mock('#lib/api/dataProvider.ts', () => ({ SUPABASE_COOKIE_PREFIX: STORAGE_KEY }));
+vi.mock('#lib/api/dataProvider.ts', () => ({
+  SUPABASE_COOKIE_PREFIX: STORAGE_KEY,
+  createDataProvider: providers.create,
+  createSupabaseUniversalClient: () => ({ id: 'the-subtree-client' })
+}));
 
 /** One cookie as the request jar carries it. The real jar also carries `path` and friends; they are present here so the projection has something to drop. */
 type RequestCookie = { name: string; value: string; path: string };
 
 /** The shape either load is driven with. The two loads' generated event types are typed against DIFFERENT route ids, so neither is assignable to the other; this is the surface they genuinely share. */
-type FakeEvent = { cookies: { getAll: () => Array<RequestCookie> } };
-type LoadFn = (event: FakeEvent) => Promise<{ supabaseCookies: Array<{ name: string; value: string }> }>;
+type FakeEvent = {
+  cookies: { getAll: () => Array<RequestCookie> };
+  locals: { projectId: string | undefined };
+  params: { project?: string };
+};
+type LoadFn = (
+  event: FakeEvent
+) => Promise<{ supabaseCookies: Array<{ name: string; value: string }>; projectId: string | null }>;
+/** The surface either universal load touches. */
+type UniversalLoadFn = (event: {
+  data: { supabaseCookies: Array<{ name: string; value: string }>; projectId: string | null };
+  fetch: typeof fetch;
+}) => Promise<{ questionData: Promise<unknown> }>;
 
 /**
  * Every cookie name this application CHOOSES, taken from the one registry that declares them rather than spelled here. A newly registered cookie fails the set assertion below instead of silently escaping the fixture jar.
@@ -71,10 +97,14 @@ const DECOY: RequestCookie = { name: 'sb-feature-flags', value: 'decoy-value', p
 /**
  * A request context exposing only the surface either load touches. Every call builds its own jar and its own object, so nothing is shared between invocations — which is what the concurrency case leans on.
  * @param jar - The cookies this request arrives with.
+ * @param locals - The project the resolution handle put on `locals`.
  * @returns The fake event.
  */
-function eventWithJar(jar: Array<RequestCookie>): FakeEvent {
-  return { cookies: { getAll: () => jar } };
+function eventWithJar(
+  jar: Array<RequestCookie>,
+  locals: { projectId: string | undefined } = { projectId: PROJECT }
+): FakeEvent {
+  return { cookies: { getAll: () => jar }, locals, params: {} };
 }
 
 /**
@@ -155,7 +185,7 @@ describe.each(LOADS)('%s subtree server load — the payload filter', (_feature,
   });
 
   it('returns an empty array, and does not throw, on an empty jar', async () => {
-    await expect(load(eventWithJar([]))).resolves.toEqual({ supabaseCookies: [] });
+    await expect(load(eventWithJar([]))).resolves.toEqual({ supabaseCookies: [], projectId: PROJECT });
   });
 
   it('returns an empty array when the jar carries only httpOnly cookies', async () => {
@@ -175,6 +205,58 @@ describe.each(LOADS)('%s subtree server load — the payload filter', (_feature,
       a: [{ name: STORAGE_KEY, value: 'request-a-session' }],
       b: [{ name: STORAGE_KEY, value: 'request-b-session' }]
     });
+  });
+});
+
+describe.each(LOADS)("%s subtree server load — the request's project", (_feature, load) => {
+  it("returns the request's project beside the cookies", async () => {
+    expect((await load(eventWithJar([SENTINEL]))).projectId).toBe(PROJECT);
+  });
+
+  it('returns a `null` project for a request that names none', async () => {
+    expect((await load(eventWithJar([SENTINEL], { projectId: undefined }))).projectId).toBeNull();
+  });
+
+  it('reads the `project` param, so that SvelteKit reruns it when the URL names another project', async () => {
+    const reads: Array<string | symbol> = [];
+    const params = new Proxy<FakeEvent['params']>(
+      {},
+      {
+        get(target, key, receiver) {
+          reads.push(key);
+          return Reflect.get(target, key, receiver);
+        }
+      }
+    );
+    await load({ ...eventWithJar([SENTINEL]), params });
+    expect(reads).toEqual(['project']);
+  });
+});
+
+const UNIVERSAL_LOADS: Array<[string, UniversalLoadFn]> = [
+  ['argument-condensation', argumentCondensationUniversalLoad as unknown as UniversalLoadFn],
+  ['question-info', questionInfoUniversalLoad as unknown as UniversalLoadFn]
+];
+
+describe.each(UNIVERSAL_LOADS)("%s subtree universal load — the request's project", (_feature, load) => {
+  afterEach(() => {
+    providers.create.mockClear();
+  });
+
+  it('builds its provider for the project its own server load returned', async () => {
+    await load({ data: { supabaseCookies: [], projectId: PROJECT }, fetch: globalThis.fetch });
+
+    expect(providers.create).toHaveBeenCalledWith(expect.objectContaining({ projectId: PROJECT }));
+  });
+
+  it('answers 404 and builds nothing for a request that names no project', async () => {
+    const thrown = await load({ data: { supabaseCookies: [], projectId: null }, fetch: globalThis.fetch }).then(
+      () => undefined,
+      (e: unknown) => e
+    );
+
+    expect(isHttpError(thrown, 404)).toBe(true);
+    expect(providers.create).not.toHaveBeenCalled();
   });
 });
 

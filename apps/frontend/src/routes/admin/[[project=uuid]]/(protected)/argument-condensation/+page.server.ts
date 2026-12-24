@@ -1,19 +1,19 @@
-import { log, staticSettings } from '@openvaa/app-shared';
+import { log } from '@openvaa/app-shared';
 import { CONDENSATION_LANGUAGES } from '@openvaa/argument-condensation';
 import { fail } from '@sveltejs/kit';
 import { createAdminWriter } from '#lib/api/adminWriter.ts';
+import { getProjectLocales } from '#lib/i18n/index.ts';
 import { getLocale } from '#lib/paraglide/runtime.js';
 import { condenseArguments } from '#lib/server/admin/features/condenseArguments.ts';
-import { requireAdminAction } from '#lib/server/admin/requireAdminAction.ts';
+import { requireAdminFeatureAction, requireFeaturePage } from '#lib/server/admin/requireFeature.ts';
 import type { Actions } from '@sveltejs/kit';
 
-/** The supported locales argument condensation has prompts for. */
-const LANGUAGES: Array<string> = staticSettings.supportedLocales
-  .map(({ code }) => code)
-  .filter((code) => (CONDENSATION_LANGUAGES as ReadonlyArray<string>).includes(code));
-
-export function load() {
-  return { languages: LANGUAGES };
+/**
+ * Answer 404 when the project's enabled features lack `llm`, so the page is not offered; otherwise answer the languages condensation is offered in, none for a caller the layout does not admit.
+ */
+export async function load({ fetch, locals, parent }) {
+  const admitted = await requireFeaturePage({ fetch, locals, parent }, 'llm');
+  return { languages: admitted ? condensationLanguages() : [] };
 }
 
 /**
@@ -22,13 +22,14 @@ export function load() {
 export const actions = {
   default: async ({ fetch, request, locals }) => {
     try {
-      // THE ADMIN GATE, AND IT IS FIRST — before the form body is read, before the job is started. Order is the property here, not presence: a gate placed after the writer call would let exactly the same work happen and would only change what is reported afterwards. Byte-identical to the two lines its sibling `question-info/+page.server.ts` opens with, because two spellings of one authorization decision is the drift this phase exists to remove.
-      const denied = await requireAdminAction({ fetch, locals });
+      // First, before the form body is read and before any writer or job is built.
+      const denied = await requireAdminFeatureAction({ fetch, locals }, 'llm');
       if (denied) return denied;
 
       const formData = await request.formData();
       const language = formData.get('language')?.toString() || getLocale();
-      if (!LANGUAGES.includes(language)) return fail(400, { type: 'error', error: 'Unsupported language' });
+      if (!condensationLanguages().includes(language))
+        return fail(400, { type: 'error', error: 'Unsupported language' });
       const electionId = formData.get('electionId')?.toString();
       const questionIds = formData.getAll('questionIds').map((id) => id.toString());
 
@@ -64,3 +65,11 @@ export const actions = {
     }
   }
 } satisfies Actions;
+
+/**
+ * The project's locales argument condensation has prompts for, read per call so a server answers the requesting project's list.
+ * @returns The locale codes, in the project's order.
+ */
+function condensationLanguages(): Array<string> {
+  return getProjectLocales().filter((code) => (CONDENSATION_LANGUAGES as ReadonlyArray<string>).includes(code));
+}

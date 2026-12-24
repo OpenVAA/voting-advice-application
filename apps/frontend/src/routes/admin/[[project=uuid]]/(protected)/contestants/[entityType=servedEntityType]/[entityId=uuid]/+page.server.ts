@@ -1,7 +1,7 @@
 /**
  * Load one contestant for the Admin App's contestant page, and the page's thirteen form actions.
  *
- * The load reads the entity through the admin's own row-level security, the support summary through the `contestant-admin` Edge Function, and the nominations panel with whether the caller holds `nomination.confirm`. An entity this project does not have, or that the admin cannot see, is a 404. Nominations that could not be read are null and the page still renders. A user the protected layout did not admit is answered with nothing and no call is made. The load never returns any part of the session.
+ * The load reads the entity through the admin's own row-level security, the support summary through the `contestant-admin` Edge Function, and the nominations panel with whether the caller holds `nomination.confirm`. An entity this project does not have, or that the admin cannot see, is a 404. Nominations that could not be read are null and the page still renders. It also answers the origin the project's Contestant App is served on, null when the project has none to link to. A user the protected layout did not admit is answered with nothing and no call is made. The load never returns any part of the session.
  *
  * Every action is an `adminFormAction`, which opens with the admin gate before the form is read and before a writer is built. The form is then parsed with explicit checks, and the writer's outcome is mapped to one of these answers:
  *
@@ -15,17 +15,18 @@
  * A copied link and a revealed identifier are returned in that one answer only and are never logged.
  */
 
-import { log, staticSettings, VersionedIdsSchema } from '@openvaa/app-shared';
+import { log, VersionedIdsSchema } from '@openvaa/app-shared';
 import { error, fail } from '@sveltejs/kit';
 import { mergeLocalizedField } from '#lib/admin/contestants/localizedField.ts';
 import { isAcceptedImage } from '#lib/admin/imageUpload.ts';
 import { createAdminWriter } from '#lib/api/adminWriter.ts';
-import { t } from '#lib/i18n/index.ts';
+import { getProjectLocales, t } from '#lib/i18n/index.ts';
 import { match as isServedEntityType } from '#lib/routes/matchers/servedEntityType.ts';
-import { badInput, forbidden, internalError } from '#lib/server/admin/actionFailures.ts';
-import { versionOf } from '#lib/server/admin/formFields.ts';
+import { adminRpcFailure, badInput, forbidden, internalError } from '#lib/server/admin/actionFailures.ts';
+import { jsonFieldOf, versionOf } from '#lib/server/admin/formFields.ts';
 import { mailNominationOutcome } from '#lib/server/admin/mailNominationOutcome.ts';
 import { adminFormAction } from '#lib/server/admin/requireAdminAction.ts';
+import { contestantAppOrigin } from '#lib/server/project/appOrigins.ts';
 import { sameLocalizedName } from '#lib/utils/localizedText.ts';
 import { isCanonicalUuid } from '#lib/utils/uuid.ts';
 import type { ContestantAdminRefusal, NominationAction, ServedEntityType } from '@openvaa/app-shared';
@@ -54,24 +55,22 @@ const MAX_SYMBOL_LENGTH = 50;
 /** The longest `nominations` field of a Confirm all, checked before it is parsed. */
 const MAX_CONFIRM_ALL_LENGTH = 256 * 1024;
 
-/** The locales a localized name is edited in. */
-const LOCALES: ReadonlyArray<string> = staticSettings.supportedLocales.map(({ code }) => code);
-
 /** The admin writer the helpers below take. */
 type AdminWriter = ReturnType<typeof createAdminWriter>;
 type FunctionRefusal = { type: 'refused'; reason: ContestantAdminRefusal } | { type: 'failure'; status?: number };
 
-export async function load({ fetch, locals, params, parent }) {
+export async function load({ fetch, locals, params, parent, url, untrack }) {
   const { admitted } = await parent();
   if (!admitted) return { contestant: null };
 
   const type = entityTypeOf(params.entityType);
   const writer = createAdminWriter({ fetch, locals });
-  const [entity, account, nominations, mayConfirm] = await Promise.all([
+  const [entity, account, nominations, mayConfirm, contestantApp] = await Promise.all([
     writer.getContestantEntity(type, params.entityId),
     writer.getContestantAccount(type, params.entityId),
     readNominations(writer, type, params.entityId),
-    writer.callerMayOnProject('nomination.confirm')
+    writer.callerMayOnProject('nomination.confirm'),
+    contestantAppOrigin({ url, untrack }, () => writer.getPrimaryHost())
   ]);
   if (entity.type === 'not-found' || (account.type === 'refused' && account.reason === 'not-found'))
     error(404, t('error.404'));
@@ -82,7 +81,8 @@ export async function load({ fetch, locals, params, parent }) {
   return {
     contestant: { type, entity: entity.entity, summary: account.summary },
     nominations,
-    mayConfirm
+    mayConfirm,
+    contestantAppOrigin: contestantApp
   };
 }
 
@@ -286,9 +286,7 @@ async function nominationWriteAnswer(
   id: string,
   notice: 'nominationConfirmed' | 'nominationUnconfirmed' | 'symbolSaved' | 'nominationsConfirmed'
 ) {
-  if (outcome.type === 'forbidden') return forbidden();
-  if (outcome.type === 'invalid') return badInput();
-  if (outcome.type === 'failure') return internalError(LOG_PREFIX, 'nominationActions');
+  if (outcome.type !== 'success') return adminRpcFailure(outcome, LOG_PREFIX, 'nominationActions');
 
   if (outcome.batchId !== null) await mailNominationOutcome(writer, outcome.batchId, LOG_PREFIX);
   const { results } = outcome;
@@ -378,19 +376,8 @@ function symbolOf(value: FormDataEntryValue | null): string | null | undefined {
  * @returns The entries, or null for anything else.
  */
 function confirmAllEntriesOf(value: FormDataEntryValue | null): Array<{ id: string; version: string }> | null {
-  if (typeof value !== 'string' || value.length > MAX_CONFIRM_ALL_LENGTH) return null;
-  const parsed = VersionedIdsSchema.safeParse(jsonOf(value));
-  return parsed.success && parsed.data.every(({ id, version }) => isCanonicalUuid(id) && version.trim() !== '')
-    ? parsed.data
-    : null;
-}
-
-function jsonOf(text: string): unknown {
-  try {
-    return JSON.parse(text);
-  } catch {
-    return undefined;
-  }
+  const entries = jsonFieldOf(value, VersionedIdsSchema, MAX_CONFIRM_ALL_LENGTH);
+  return entries?.every(({ id, version }) => isCanonicalUuid(id) && version.trim() !== '') ? entries : null;
 }
 
 /** Whether a submitted person name is blank: a text that is empty after trimming. An absent field is not blank but malformed. */
@@ -406,12 +393,17 @@ function nameOf(value: FormDataEntryValue | null): string | null {
 }
 
 /**
- * The per-locale texts of one localized column, from the inputs named `<column>.<locale>`. Only supported locales are read.
+ * The per-locale texts of one localized column, from the inputs named `<column>.<locale>`. Only the project's offered locales are read.
+ * @param locales - The project's offered locales.
  * @returns The texts, or null when a text is longer than a name may be.
  */
-function localizedInputs(form: FormData, column: string): Record<string, string> | null {
+function localizedInputs(
+  form: FormData,
+  column: string,
+  locales: ReadonlyArray<string>
+): Record<string, string> | null {
   const texts: Record<string, string> = {};
-  for (const locale of LOCALES) {
+  for (const locale of locales) {
     const value = form.get(`${column}.${locale}`);
     if (value === null) continue;
     if (typeof value !== 'string' || value.length > MAX_NAME_LENGTH) return null;
@@ -421,15 +413,16 @@ function localizedInputs(form: FormData, column: string): Record<string, string>
 }
 
 /**
- * The columns a fields form changes, merged over the stored entity: only a column whose value differs from the stored one is included.
+ * The columns a fields form changes, merged over the stored entity: only a column whose value differs from the stored one is included. Only the project's offered locales are read; a stored text in another locale is kept.
  * @returns The changes; `'name-missing'` when a candidate's first or last name is blank or an organization's name would be left with no text; null for other input the page does not accept.
  */
 function fieldChanges(stored: AdminContestantEntity, form: FormData): AdminEntityChanges | 'name-missing' | null {
   const changes: AdminEntityChanges = {};
+  const locales = getProjectLocales();
 
-  const shortNameInputs = localizedInputs(form, 'short_name');
+  const shortNameInputs = localizedInputs(form, 'short_name', locales);
   if (!shortNameInputs) return null;
-  const shortName = mergeLocalizedField(stored.shortName, shortNameInputs, LOCALES);
+  const shortName = mergeLocalizedField(stored.shortName, shortNameInputs, locales);
   if (!sameLocalizedName(shortName, stored.shortName)) changes.shortName = shortName;
 
   if (stored.entityType === 'candidate') {
@@ -444,9 +437,9 @@ function fieldChanges(stored: AdminContestantEntity, form: FormData): AdminEntit
     return changes;
   }
 
-  const nameInputs = localizedInputs(form, 'name');
+  const nameInputs = localizedInputs(form, 'name', locales);
   if (!nameInputs) return null;
-  const name = mergeLocalizedField(stored.name, nameInputs, LOCALES);
+  const name = mergeLocalizedField(stored.name, nameInputs, locales);
   if (name === null) return 'name-missing';
   if (!sameLocalizedName(name, stored.name)) changes.name = name;
   return changes;

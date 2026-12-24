@@ -8,6 +8,7 @@
  * 1. **The heading** — the page's one heading can take focus, and the root layout's post-navigation focus reset lands on it.
  * 2. **The analytics section** — the description of the usage events is shown only with `trackEvents` on, while the page-view count and the Global Privacy Control rule are shown either way. The survey notice is shown only when the survey link template holds the `{sessionId}` placeholder, the visit-id mode is `memory` and `trackEvents` is on. The test-condition line follows `research.testCondition` and the tracking-id line `research.holdsTrackingId`, whether or not the provider is active, and the Analytics heading shows when either does. Each case has its control.
  * 3. **The project's content** — the hero follows `customization.pages.privacy.hero` (the emoji by default, nothing for `none`, the image with its alt, a video loaded into the layout player), and the project's text renders as Markdown through the content allow-list, while the cookie text still goes through `sanitizeHtml`.
+ * 4. **Support messages** — what a support message holds, who reads it and when its personal fields are erased, under its own heading, whether or not usage data is collected.
  */
 
 import { flushSync, mount, unmount } from 'svelte';
@@ -264,4 +265,22 @@ describe("the project's content", () => {
     const content = render().querySelector('[data-testid="voter-privacy-content"]');
     expect(content?.querySelector('img[src="/c.png"]')).not.toBeNull();
   });
+});
+
+describe('the support messages section', () => {
+  it.each([true, false])(
+    'states what a support message holds under its own heading (trackEvents %s)',
+    (trackEvents) => {
+      box.trackEvents = trackEvents;
+      const content = render().querySelector<HTMLElement>('[data-testid="voter-privacy-content"]')!;
+
+      const paragraph = [...content.querySelectorAll('p')].find(
+        (p) => p.textContent?.trim() === 'privacy.supportTickets'
+      );
+      expect(paragraph).toBeDefined();
+      const heading = [...content.querySelectorAll('h2')].find((h) => h.textContent?.trim() === 'support.title');
+      expect(heading).toBeDefined();
+      expect(heading!.compareDocumentPosition(paragraph!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    }
+  );
 });

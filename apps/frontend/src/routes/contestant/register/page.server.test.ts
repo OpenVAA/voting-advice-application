@@ -35,7 +35,7 @@ function settingsFor(modes: Array<string>) {
 /** What the load and the action touch of the request. */
 type FakeEvent = {
   fetch: typeof fetch;
-  locals: { currentLocale: string };
+  locals: { currentLocale: string; projectId: string };
   cookies: { get: (name: string) => string | undefined; delete: (name: string, options: unknown) => void };
   readonly url: URL;
 };
@@ -63,7 +63,7 @@ function requestWith(cookies: Record<string, string> = {}): FakeEvent {
   });
   return {
     fetch: vi.fn() as unknown as typeof fetch,
-    locals: { currentLocale: LOCALE },
+    locals: { currentLocale: LOCALE, projectId: '00000000-0000-0000-0000-000000000001' },
     cookies: {
       get: (name: string) => cookies[name],
       delete: (name: string, options: unknown) => {

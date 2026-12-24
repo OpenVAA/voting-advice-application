@@ -1,9 +1,9 @@
-import { configureLogger } from '@openvaa/app-shared';
+import { configureLogger, log } from '@openvaa/app-shared';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { GET } from './active/+server';
 
 /**
- * The `/api/admin/jobs/**` authorization gate, exercised END TO END through a real endpoint.
+ * The `/api/admin/[[project=uuid]]/jobs/**` authorization gate, exercised END TO END through a real endpoint.
  *
  * ## What this spec is a control for
  *
@@ -94,7 +94,8 @@ function localsWith({
       if (error) return { session: null, user: null };
       return { session: current, user };
     },
-    currentLocale: 'en'
+    currentLocale: 'en',
+    projectId: '00000000-0000-0000-0000-000000000001'
   } as unknown as App.Locals;
 }
 
@@ -180,5 +181,29 @@ describe('/api/admin/jobs authorization — a VERIFIED identity, then the role (
     expect(response.status).toBe(200);
     await expect(response.json()).resolves.toEqual([]);
     expect(jobsTable.select).toHaveBeenCalled();
+  });
+
+  it('answers a job read that throws with the fixed 500 and logs it under the endpoint’s route', async () => {
+    const err = new Error('internal detail');
+    const logged = vi.spyOn(log, 'error').mockImplementation(() => {});
+    jobsTable.select.mockImplementationOnce(() => {
+      throw err;
+    });
+    const user = { id: 'admin-1', email: 'admin@example.com', user_metadata: {} };
+    const response = await callActive(
+      localsWith({
+        session: {
+          user,
+          access_token: accessTokenFor([{ scope: 'project', target_type: null, target_id: 'proj-1', role: 'admin' }]),
+          expires_at: Math.floor(Date.now() / 1000) + 3600
+        },
+        verifiedUser: user
+      })
+    );
+
+    expect(response.status).toBe(500);
+    await expect(response.json()).resolves.toEqual({ error: 'Failed to get active jobs' });
+    expect(logged).toHaveBeenCalledWith('Admin job request failed', { route: 'active', err });
+    logged.mockRestore();
   });
 });

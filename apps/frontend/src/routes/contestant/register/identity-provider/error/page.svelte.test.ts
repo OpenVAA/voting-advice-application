@@ -7,7 +7,7 @@
  *
  * 1. **The frame** — the screen's marker with its class, and a heading per class that can take focus, under the app's name.
  * 2. **The sentence** — one per class.
- * 3. **The actions** — one way to support in every class but `noAccount`; in `cancelled` and `retry` a filled Try again and a sentence of the class whose own words link to support, with no support button; in `noRetry` the filled support action, with no icon, and a text Try again; in `noAccount` a filled Register and no support; Return always.
+ * 3. **The actions** — one way to support in every class but `noAccount`, each opening the support form with the identity-provider failure; in `cancelled` and `retry` a filled Try again and a sentence of the class whose own words are the support control, with no support button; in `noRetry` the filled support action, with no icon, and a text Try again; in `noAccount` a filled Register and no support; Return always.
  * 4. **Try again** — a link to the registration page with the provider's option named, rendered only while it is offered; in `noAccount` the same link, labelled Register.
  * 5. **Nothing echoed** — a crafted parameter on the page's address appears nowhere in the markup.
  */
@@ -20,6 +20,8 @@ import { page } from '$app/state';
 import type { OidcErrorClass } from '#lib/contestant/utils/oidcError.ts';
 import type { RouteOptions } from '#lib/routes/index.ts';
 
+const { openSupportModal } = vi.hoisted(() => ({ openSupportModal: vi.fn() }));
+
 const { context } = fakeContestantContext(
   {
     appSettings: {
@@ -30,7 +32,8 @@ const { context } = fakeContestantContext(
   () => ({
     // A key translates to itself, followed by the values of its parameters, so a link given to a sentence is rendered with it.
     t: (key: string, params: Record<string, unknown> = {}) => [key, ...Object.values(params)].join(' '),
-    getRoute: { current: (options: RouteOptions) => buildRoute(options, { params: {} }) }
+    getRoute: { current: (options: RouteOptions) => buildRoute(options, { params: {} }) },
+    openSupportModal: { current: openSupportModal }
   })
 );
 
@@ -81,7 +84,6 @@ const TRY_AGAIN = '[data-testid="identity-provider-error-try-again"]';
 const RETURN = '[data-testid="identity-provider-error-return"]';
 const SUPPORT = '[data-testid="contestant-contact-support"]';
 const SUPPORT_SENTENCE = '[data-testid="contestant-identity-provider-error-support"]';
-const HELP_SUPPORT_SECTION = `${buildRoute({ route: 'ContestantAppHelp' }, { params: {} })}#support`;
 
 const LOGIN_ROUTE = buildRoute({ route: 'ContestantAppLogin' }, { params: {} });
 const REGISTER_WITH_PROVIDER = buildRoute(
@@ -98,6 +100,7 @@ let teardown: Array<() => void> = [];
 afterEach(() => {
   for (const fn of teardown.reverse()) fn();
   teardown = [];
+  openSupportModal.mockReset();
   page.url = new URL('http://localhost/') as typeof page.url;
 });
 
@@ -158,21 +161,29 @@ describe('the sentence', () => {
 });
 
 describe('the actions', () => {
-  it('render one support block in noRetry', () => {
-    one(render('noRetry'), SUPPORT);
+  it('render one support block in noRetry, a button that opens the support form with the identity-provider failure', () => {
+    const support = one(render('noRetry'), SUPPORT);
+    expect(support.tagName).toBe('BUTTON');
+    expect(support.hasAttribute('href')).toBe(false);
+    support.click();
+    expect(openSupportModal).toHaveBeenCalledOnce();
+    expect(openSupportModal).toHaveBeenCalledWith({ failure: 'identity-provider' });
   });
 
   it.each<OidcErrorClass>(['cancelled', 'retry'])(
-    'in %s give support as a link inside its sentence, and no support button',
+    'in %s give support as a control inside its sentence that opens the support form, and no support button',
     (errorClass) => {
       const target = render(errorClass);
       const sentence = one(target, SUPPORT_SENTENCE);
       expect(sentence.textContent).toContain(`contestantApp.identityProvider.error.${errorClass}.support`);
-      const links = sentence.querySelectorAll('a');
-      expect(links).toHaveLength(1);
-      expect(links[0].getAttribute('href')).toBe(HELP_SUPPORT_SECTION);
-      expect(links[0].textContent).toBe('contestantApp.common.contactSupportLink');
+      expect(sentence.querySelectorAll('a')).toHaveLength(0);
+      const controls = sentence.querySelectorAll<HTMLButtonElement>('button');
+      expect(controls).toHaveLength(1);
+      expect(controls[0].textContent).toBe('contestantApp.common.contactSupportLink');
       expect(target.querySelectorAll(SUPPORT)).toHaveLength(0);
+      controls[0].click();
+      expect(openSupportModal).toHaveBeenCalledOnce();
+      expect(openSupportModal).toHaveBeenCalledWith({ failure: 'identity-provider' });
     }
   );
 

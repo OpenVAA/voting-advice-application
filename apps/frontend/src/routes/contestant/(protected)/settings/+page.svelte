@@ -247,7 +247,7 @@ The signed-in user's own settings page: the account's address, which cannot be e
 
         <Button
           href={getRoute.current('ContestantAppHelp')}
-          text={t('contestantApp.common.contactSupport')}
+          text={t('support.contactSupport')}
           disabled={status === 'success'}
           data-testid="settings-contact-support" />
       </div>

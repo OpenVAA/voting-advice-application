@@ -1,18 +1,38 @@
 /**
  * The confirm page between a mailed link and its verification, mounted for real against fake component and layout contexts.
  *
- * `t` returns its key. `$app/forms` is replaced by an `enhance` that attaches nothing, so the form is inspected rather than posted. Assertions are on the DOM.
+ * `t` returns its key. `$app/forms` is replaced by an `enhance` that attaches nothing and keeps the page's submit handler, so the form is inspected rather than posted. Assertions are on the DOM.
  *
  * What this file holds:
  *
  * 1. **The form** — one form, holding the link's token, type and next path in hidden fields, and a Continue button outside it that is tied to it and never disabled; the form carries the head guard's mark, and is marked hydrated once the page has mounted.
  * 2. **A browser with no session** — no notice and no Cancel.
  * 3. **A browser that is signed in** — the notice that continuing signs that account out, and Cancel, a link to the route the load named, beside Continue. The notice names no account.
+ * 4. **A verified link** — its redirect is followed by a full load on a page with no project, and by the framework on a page with one.
  */
 
 import { flushSync, mount, unmount } from 'svelte';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { GUARDED_FORM_ATTRIBUTE, HYDRATED_FORM_ATTRIBUTE } from './earlySubmitGuard';
+
+const mocks = vi.hoisted(() => ({
+  /** The submit handler the page gave `enhance`. */
+  submit: undefined as undefined | ((input: { cancel: () => void }) => unknown),
+  leaveByFullLoad: vi.fn(async () => undefined),
+  pageData: { projectId: null as string | null }
+}));
+
+vi.mock('$app/forms', () => ({
+  enhance: (_form: HTMLFormElement, submit: (input: { cancel: () => void }) => unknown) => {
+    mocks.submit = submit;
+    return { destroy: () => undefined };
+  }
+}));
+vi.mock('$app/state', () => ({ page: { data: mocks.pageData } }));
+vi.mock('#lib/components/preventNavigation/navigationGuards.ts', async (importOriginal) => ({
+  ...(await importOriginal<object>()),
+  leaveByFullLoad: mocks.leaveByFullLoad
+}));
 
 vi.mock('#lib/i18n/index.ts', () => ({ t: (key: string) => key }));
 
@@ -76,6 +96,8 @@ afterEach(() => {
   target?.remove();
   instance = undefined;
   target = undefined;
+  mocks.submit = undefined;
+  mocks.leaveByFullLoad.mockClear();
 });
 
 /** The load's answer for a link opened in a browser with no session. */
@@ -146,5 +168,31 @@ describe('a browser that is signed in', () => {
     expect(cancel?.getAttribute('href')).toBe(CANCEL_ROUTE);
     expect(cancel?.closest('form')).toBeNull();
     expect(root.querySelector(CONTINUE)).not.toBeNull();
+  });
+});
+
+describe('a verified link', () => {
+  const LOCATION = '/en/admin/password-reset';
+
+  /** Post the form on a page of a project, or of none, and answer it with the action's redirect. */
+  async function follow(projectId: string | null) {
+    mocks.pageData.projectId = projectId;
+    render(SIGNED_OUT);
+    const update = vi.fn(async () => undefined);
+    const callback = mocks.submit!({ cancel: () => undefined }) as (input: unknown) => Promise<void>;
+    await callback({ result: { type: 'redirect', status: 303, location: LOCATION }, update });
+    return update;
+  }
+
+  it('leaves a page with no project by a full load of the address it leads to', async () => {
+    const update = await follow(null);
+    expect(mocks.leaveByFullLoad.mock.calls).toEqual([[LOCATION]]);
+    expect(update).not.toHaveBeenCalled();
+  });
+
+  it('is followed by the framework on a page with a project', async () => {
+    const update = await follow('00000000-0000-0000-0000-000000000001');
+    expect(update).toHaveBeenCalledOnce();
+    expect(mocks.leaveByFullLoad).not.toHaveBeenCalled();
   });
 });

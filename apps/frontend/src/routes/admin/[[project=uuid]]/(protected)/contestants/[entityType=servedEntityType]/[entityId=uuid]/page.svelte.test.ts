@@ -5,6 +5,7 @@
 import { flushSync, mount, tick, unmount } from 'svelte';
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { polyfillDialogs } from '#lib/components/modal/dialogPlatform.testUtils.ts';
+import type { ContestantAccountDetail, ContestantInvitationDetail } from '@openvaa/app-shared';
 import type { Component } from 'svelte';
 
 function t(key: string, params?: Record<string, unknown>): string {
@@ -36,7 +37,13 @@ vi.mock('#lib/contexts/component/index.ts', () => ({
   })
 }));
 vi.mock('#layouts/main/index.ts', () => ({
-  MainContent: (anchor: unknown, props: { children?: (anchor: unknown) => void }) => props.children?.(anchor)
+  MainContent: (
+    anchor: unknown,
+    props: { heading?: (anchor: unknown) => void; children?: (anchor: unknown) => void }
+  ) => {
+    props.heading?.(anchor);
+    props.children?.(anchor);
+  }
 }));
 vi.mock('$app/navigation', () => ({ afterNavigate: vi.fn(), refreshAll: vi.fn(async () => undefined) }));
 vi.mock('$app/forms', () => ({
@@ -86,7 +93,7 @@ function pageData(version = '2026-12-01T10:00:00.123456+00:00') {
         version
       },
       summary: {
-        accounts: [],
+        accounts: [] as Array<ContestantAccountDetail>,
         invitations: [
           {
             id: INVITATION_ID,
@@ -96,12 +103,13 @@ function pageData(version = '2026-12-01T10:00:00.123456+00:00') {
             created_at: '2026-11-30T10:00:00.000Z',
             expires_at: null
           }
-        ],
+        ] as Array<ContestantInvitationDetail>,
         history: []
       }
     },
     nominations: [],
-    mayConfirm: false
+    mayConfirm: false,
+    contestantAppOrigin: '' as string | null
   };
 }
 
@@ -226,5 +234,80 @@ describe('the contestant page', () => {
       flushSync();
       expect(banner.textContent?.trim()).toBe('');
     });
+  });
+});
+
+describe('the links into the Contestant App', () => {
+  const LINKS = ['admin-contestant-edit-nominations', 'admin-contestant-open-in-contestant-app'];
+  const REASON = 'admin-contestant-no-contestant-app';
+
+  it('are prefixed with the origin the load answers, and paths when it is empty', () => {
+    const { target, props } = render();
+    const paths = LINKS.map((id) => byTestId(target, id)!.getAttribute('href'));
+    expect(paths.every((path) => path?.startsWith('/'))).toBe(true);
+    props.data = { ...props.data, contestantAppOrigin: 'https://t1.zone.example' };
+    flushSync();
+    expect(LINKS.map((id) => byTestId(target, id)!.getAttribute('href'))).toEqual(
+      paths.map((path) => `https://t1.zone.example${path}`)
+    );
+    expect(byTestId(target, REASON)).toBeNull();
+  });
+
+  it('are disabled, and described by a visible reason, when the project has no address', () => {
+    const { target, props } = render();
+    props.data = { ...props.data, contestantAppOrigin: null };
+    flushSync();
+    expect(byTestId(target, REASON)?.textContent).toContain('adminApp.contestants.page.noContestantAppHost');
+    for (const id of LINKS) {
+      const button = byTestId(target, id)!;
+      expect(button.hasAttribute('href')).toBe(false);
+      expect(button.getAttribute('aria-disabled')).toBe('true');
+      expect(button.getAttribute('aria-describedby')).toContain(REASON);
+    }
+  });
+
+  it('come with buttons that send or copy a sign-in link, disabled for the same reason when the project has no address', () => {
+    const buttons = [
+      'admin-contestant-send-link',
+      'admin-contestant-copy-link',
+      'admin-contestant-invitation-send-link',
+      'admin-contestant-invitation-copy-link'
+    ];
+    const { target, props } = render();
+    const data = pageData();
+    data.contestant.summary.accounts = [
+      {
+        user_id: '00000000-0000-4000-8000-0000000000a1',
+        email: 'anna@example.com',
+        email_confirmed: true,
+        password_set: true,
+        sign_in_method: 'email',
+        last_sign_in_at: null,
+        preferred_locale: null,
+        masked_identifier: null,
+        privileged: false
+      }
+    ];
+    data.contestant.summary.invitations = [
+      {
+        id: INVITATION_ID,
+        kind: 'email',
+        email: 'new@example.com',
+        state: 'open',
+        created_at: '2026-11-30T10:00:00.000Z',
+        expires_at: null
+      }
+    ];
+    props.data = data;
+    flushSync();
+    for (const id of buttons) expect(byTestId(target, id)!.getAttribute('aria-disabled'), id).toBeNull();
+
+    props.data = { ...data, contestantAppOrigin: null };
+    flushSync();
+    for (const id of buttons) {
+      const button = byTestId(target, id)!;
+      expect(button.getAttribute('aria-disabled'), id).toBe('true');
+      expect(button.getAttribute('aria-describedby'), id).toContain(REASON);
+    }
   });
 });

@@ -41,17 +41,17 @@ const {
   checkInvitationCode,
   goto,
   holdEntryCode,
+  getLocale,
   leaveByFullLoad,
-  localizeHref,
   sendEntryLink,
   submissions
 } = vi.hoisted(() => ({
   applyAction: vi.fn(),
   checkInvitationCode: vi.fn(),
+  getLocale: vi.fn(() => 'en'),
   goto: vi.fn(),
   holdEntryCode: vi.fn(),
   leaveByFullLoad: vi.fn(),
-  localizeHref: vi.fn((href: string) => href),
   sendEntryLink: vi.fn(),
   submissions: new Array<unknown>()
 }));
@@ -96,8 +96,8 @@ vi.mock('#lib/components/preventNavigation/navigationGuards.ts', async (importOr
   leaveByFullLoad
 }));
 
-// The other members stay the test stubs; a case chooses the locale `localizeHref` puts in front of a path.
-vi.mock('#lib/paraglide/runtime.js', async (importOriginal) => ({ ...(await importOriginal<object>()), localizeHref }));
+// The other members stay the test stubs; a case chooses the current locale, which the default routing puts in front of a path unless it is `en`.
+vi.mock('#lib/paraglide/runtime.js', async (importOriginal) => ({ ...(await importOriginal<object>()), getLocale }));
 
 type FakeSettings = {
   contestantApp: { servedEntityTypes: Record<string, { registrationModes: Array<RegistrationMode> }> };
@@ -226,7 +226,7 @@ function answer(status: number, body: unknown): Response {
 }
 
 beforeEach(() => {
-  localizeHref.mockImplementation((href: string) => href);
+  getLocale.mockReturnValue('en');
   vi.stubGlobal('fetch', fetchMock);
   fetchMock.mockResolvedValue(answer(200, { authorizeUrl: AUTHORIZE_URL }));
   box.set({ appSettings: settingsFor([]) });
@@ -888,7 +888,7 @@ describe("the provider's mode", () => {
   });
 
   it("posts to the authorize endpoint under the page's locale, so the provider is asked for that locale", async () => {
-    localizeHref.mockImplementation((href: string) => `/fi${href}`);
+    getLocale.mockReturnValue('fi');
     const target = render(ALL_MODES);
     choose(target, 'identity_provider');
     press(target, SUBMIT);

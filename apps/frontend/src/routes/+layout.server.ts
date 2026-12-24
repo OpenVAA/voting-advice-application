@@ -21,27 +21,40 @@
  *
  * ## The analytics projection
  *
- * `analytics` says only whether a relay is active and in which consent and visit-id modes. The provider's name and its key stay on the server, for the reason given above for the session: everything a server load returns is serialised into the hydration payload. This load reads no request URL, so it runs once per document and one document sees one mode.
+ * `analytics` says only whether a relay is active and in which consent and visit-id modes. The provider's name and its key stay on the server, for the reason given above for the session: everything a server load returns is serialised into the hydration payload. This load reads no request URL, so it runs once per document, or again only when the named project changes, and one document sees one mode. On the deployment's own host it is the inactive projection whatever the configuration: usage events are recorded on project hosts only, so the Admin App on the central host sends none.
  *
- * ## The project's default locale
+ * ## The project's locales
  *
- * `defaultLocale` is the project's default locale the hooks applied to this request, a plain locale code and safe to serialise. `routes/+layout.ts` applies it in the browser.
+ * `localeRouting` is the project's default and offered locales the locale handle applied to this request, plain locale codes and safe to serialise. `routes/+layout.ts` applies both in the browser.
+ *
+ * ## The request's project
+ *
+ * `projectId` is the project the project-resolution handle resolved for this request, a public id and safe to serialise; it is already published on the document root's `data-project-id`. It is `null` on a deployment-host request that names no project, and `routes/+layout.ts` then builds no adapter. Every universal load builds its adapters for it. The load reads the `project` route param, the project the Admin App's URL names on the central host, so a switch of it reruns this load and `routes/+layout.ts` after it; the URL itself is never read.
  *
  * ## ⚠ Shadowing
  *
  * `routes/+layout.ts` EXISTS, so it shadows this file: a missing layout module behaves as `({ data }) => data`, but a present one forwards only what it explicitly returns. Anything a descendant needs from here must appear in that file's return object. Its symptom when forgotten is an app that works on client-side navigation and 403s on refresh.
  */
 
+import { INACTIVE_PROJECTION } from '#lib/analytics/modes.ts';
 import { SUPABASE_COOKIE_PREFIX } from '#lib/api/dataProvider.ts';
 import { analyticsProjection } from '#lib/server/analytics/env.ts';
 import type { UniversalCookie } from '#lib/api/dataProvider.ts';
 
-export function load({ cookies, locals }) {
+export function load({ cookies, locals, params }) {
+  // Tracked so that SvelteKit reruns this load, and the root universal load after it, when the Admin App's URL names another project. On a route without the param it is `undefined` and never changes.
+  void params.project;
+
   // ⚠ THE FILTER BELOW IS A DATA-PROTECTION BOUNDARY, NOT A TIDINESS MEASURE. Everything a server load returns is serialised into the HTML and is therefore readable by client JavaScript. `@supabase/ssr` writes its own auth cookies with `httpOnly: false`, so those are already JS-readable and passing them discloses nothing new — but the unfiltered read on the next line also yields this application's genuinely `httpOnly` cookies: the OIDC `oidc_state` and `oidc_nonce` replay/CSRF guards, the `oidc_entity_type` selector and the `oidc_locale` selector (`api/oidc/authorize/+server.ts`), and the `identity_provider_arrival` marker (`api/oidc/callback/+server.ts`). Serialising ANY of those into the payload defeats the `httpOnly` flag outright, because the whole point of that flag is that client-side JavaScript cannot read the value and an SSR payload is readable by exactly that. `requestCookies` is therefore a LOCAL and never a return value; only `supabaseCookies` leaves this function. The prefix is imported rather than spelled here so that a future `cookieOptions.name` cannot silently empty the array; see `SUPABASE_COOKIE_PREFIX`.
   const requestCookies = cookies.getAll();
   const supabaseCookies: Array<UniversalCookie> = requestCookies
     .filter(({ name }) => name.startsWith(SUPABASE_COOKIE_PREFIX))
     .map(({ name, value }) => ({ name, value }));
 
-  return { supabaseCookies, analytics: analyticsProjection, defaultLocale: locals.defaultLocale };
+  return {
+    supabaseCookies,
+    analytics: locals.hostClass === 'deployment' ? INACTIVE_PROJECTION : analyticsProjection,
+    localeRouting: locals.localeRouting,
+    projectId: locals.projectId ?? null
+  };
 }

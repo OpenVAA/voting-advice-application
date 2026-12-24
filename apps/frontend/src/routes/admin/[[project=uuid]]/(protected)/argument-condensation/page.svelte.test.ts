@@ -46,7 +46,8 @@ vi.mock('#layouts/main/index.ts', () => ({
   MainContent: (anchor: unknown, props: { children?: (anchor: unknown) => void }) => props.children?.(anchor)
 }));
 vi.mock('#lib/admin/components/jobs/index.ts', () => ({ FeatureJobs: () => undefined }));
-vi.mock('#lib/admin/components/languageFeatures/index.ts', () => ({ LanguageSelector: () => undefined }));
+const languageSelector = vi.hoisted(() => vi.fn());
+vi.mock('#lib/admin/components/languageFeatures/index.ts', () => ({ LanguageSelector: languageSelector }));
 type Submit = (input: { cancel: () => void }) => Promise<((opts: { result: unknown }) => Promise<void>) | void>;
 let submit: Submit | undefined;
 vi.mock('$app/forms', () => ({
@@ -64,11 +65,16 @@ afterEach(() => {
   for (const fn of teardown.reverse()) fn();
   teardown = [];
   activeJobsByFeature.clear();
+  languageSelector.mockClear();
 });
 
-function render(): HTMLElement {
+/**
+ * Mount the page.
+ * @param languages - The languages the page's load offers.
+ */
+function render(languages: Array<string> = ['en', 'fi']): HTMLElement {
   const target = document.body.appendChild(document.createElement('div'));
-  const mounted = mount(Page as Component<never>, { target, props: { data: { languages: ['en', 'fi'] } } as never });
+  const mounted = mount(Page as Component<never>, { target, props: { data: { languages } } as never });
   flushSync();
   teardown.push(() => {
     unmount(mounted);
@@ -114,8 +120,18 @@ describe('the argument condensation page', () => {
     expect(generate(target).textContent).toContain('adminApp.argumentCondensation.generate.button');
   });
 
+  it('says that no project language is supported, and offers no language select, when the list is empty', () => {
+    const target = render([]);
+    expect(reasonOf(target)).toBe('adminApp.languageFeatures.generate.reasons.noLanguage');
+    chooseElection(target);
+    expect(generate(target).getAttribute('aria-disabled')).toBe('true');
+    expect(reasonOf(target)).toBe('adminApp.languageFeatures.generate.reasons.noLanguage');
+    expect(languageSelector).not.toHaveBeenCalled();
+  });
+
   it('says that an election is needed while none is chosen', () => {
     const target = render();
+    expect(languageSelector).toHaveBeenCalledOnce();
     expect(generate(target).getAttribute('aria-disabled')).toBe('true');
     expect(reasonOf(target)).toBe('adminApp.languageFeatures.generate.reasons.noElection');
   });
@@ -145,5 +161,10 @@ describe('the argument condensation page', () => {
     const target = render();
     expect(generate(target).getAttribute('aria-disabled')).toBe('true');
     expect(reasonOf(target)).toBe('adminApp.jobs.alreadyRunning');
+  });
+
+  it('says that a job is running before that no language is supported', () => {
+    activeJobsByFeature.set('ArgumentCondensation', { id: 'job' });
+    expect(reasonOf(render([]))).toBe('adminApp.jobs.alreadyRunning');
   });
 });
