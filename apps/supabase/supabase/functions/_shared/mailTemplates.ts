@@ -165,7 +165,7 @@ export function resolveMailLocale(input: unknown, fallback?: unknown): MailLocal
  * Only `dynamic.appName`, the keys `accountAccess.<mail>.<part>` of the five link mails and their five parts, and the keys `accountAccess.addressChangeNotice.<part>` and `accountAccess.requestOutcomeNotice.<part>` of the two notices' sentences are kept, each only in the locales of the set and only as strings. A value is trimmed and then kept only when it is not empty and within its bound: the app name and a subject on one line, at most 100 and 200 characters, any other sentence at most 1000. A value that breaks its rule is left out, so its mail uses the shipped sentence. Never throws: an answer of any other shape reads as the empty settings.
  *
  * @param raw - The function's answer, as the client returned it
- * @returns The settings
+ * @returns The settings, with `branding` always `null`: `fetchMailSettings` in `mailSettings.ts` reads that member of the answer for a branded mail
  */
 export function parseMailSettings(raw: unknown): MailSettings {
   if (!isPlainObject(raw)) return EMPTY_MAIL_SETTINGS;

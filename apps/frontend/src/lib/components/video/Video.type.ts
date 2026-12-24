@@ -14,7 +14,7 @@ export type VideoProps = SvelteHTMLElements['div'] &
   BindableVideoProps;
 
 /**
- * How the project starts and tracks its videos.
+ * How the project starts its videos.
  */
 export type VideoStartProps = {
   /**

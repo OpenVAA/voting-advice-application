@@ -15,18 +15,18 @@ Every level is strict: an unknown key anywhere is refused, never silently droppe
 
 ### Fields of one video
 
-| Field            | Required                 | Type                             | Description                                                                                                                                                               |
-| ---------------- | ------------------------ | -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `title`          | yes                      | text                             | The video's title, used as its label.                                                                                                                                     |
-| `sources`        | yes                      | array of URLs, at least one      | The video files in order of preference, for example a `webm` and an `mp4`.                                                                                                |
-| `poster`         | yes                      | URL                              | The image shown before playback.                                                                                                                                          |
-| `captions`       | unless `noSpeech` is set | map of locale to URL, or one URL | The caption files, one per locale. An empty string stands for a locale without a file. A single URL (the older form) is read as the file of the project's default locale. |
-| `noSpeech`       | no                       | `true`                           | Marks a video with no speech or meaningful audio. See [Videos without speech](#videos-without-speech).                                                                    |
-| `description`    | when `noSpeech` is set   | text                             | The text alternative of a `noSpeech` video.                                                                                                                               |
-| `transcript`     | no                       | text (HTML)                      | The transcript. See [Transcript](#transcript).                                                                                                                            |
-| `waitingSources` | no                       | array of URLs                    | A short, silent loop that plays muted under a large play button until the voter starts the video.                                                                         |
-| `aspectRatio`    | no                       | positive number                  | The width-to-height ratio of the player's box. The box keeps it and letterboxes a video of another shape. Without it the video covers its box and is cropped.             |
-| `alignment`      | no                       | one of the alignments            | The part of the video kept visible when it is cropped. Default: `center`.                                                                                                 |
+| Field            | Required                 | Type                             | Description                                                                                                                                                                                                                    |
+| ---------------- | ------------------------ | -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `title`          | yes                      | text                             | The video's title, used as its label.                                                                                                                                                                                          |
+| `sources`        | yes                      | array of URLs, at least one      | The video files in order of preference, for example a `webm` and an `mp4`.                                                                                                                                                     |
+| `poster`         | yes                      | URL                              | The image shown before playback.                                                                                                                                                                                               |
+| `captions`       | unless `noSpeech` is set | map of locale to URL, or one URL | The caption files, one per locale. An empty string stands for a locale without a file. A single URL (the older form) is read as the file of the per-locale video's key, or of the project's default locale for a single video. |
+| `noSpeech`       | no                       | `true`                           | Marks a video with no speech or meaningful audio. See [Videos without speech](#videos-without-speech).                                                                                                                         |
+| `description`    | when `noSpeech` is set   | text                             | The text alternative of a `noSpeech` video.                                                                                                                                                                                    |
+| `transcript`     | no                       | text (HTML)                      | The transcript. See [Transcript](#transcript).                                                                                                                                                                                 |
+| `waitingSources` | no                       | array of URLs                    | A short, silent loop that plays muted under a large play button until the voter starts the video.                                                                                                                              |
+| `aspectRatio`    | no                       | positive number                  | The width-to-height ratio of the player's box. The box keeps it and letterboxes a video of another shape. Without it the video covers its box and is cropped.                                                                  |
+| `alignment`      | no                       | one of the alignments            | The part of the video kept visible when it is cropped. Default: `center`.                                                                                                                                                      |
 
 A _text_ is either a plain string or a map of locale keys to strings, such as `{ "fi": "Otsikko", "en": "Title" }`, with at least one non-empty string.
 
@@ -69,7 +69,7 @@ The parser accepts the mistakes common in hand-made and exported caption files:
 - A broken cue — whose timestamps do not parse, whose end is not after its start, or whose text is empty — is left out, and the rest of the file is still used.
 - Cues are sorted by their start time; overlapping cues are kept.
 
-A file larger than 1 MiB is refused, and at most 10 000 cues are read. A file that cannot be loaded or holds no cues is reported to the client error relay, and the video plays without captions.
+A file larger than 1 MiB is refused, and at most 10 000 cues are read. A file that cannot be loaded or holds no cues is reported to the client error relay, and the video plays without captions. A file with more cues is reported too, and the first 10 000 are shown.
 
 ### Supported markup
 

@@ -77,6 +77,10 @@ describe('resolveVideoContent: per-locale video map', () => {
     });
   });
 
+  it('marks a plain caption URL with the key of its video, not the default locale', () => {
+    expect(resolve({ fi: videoA, en: videoB }, 'fi', 'en').captions).toEqual({ src: '/a.vtt', lang: 'fi' });
+  });
+
   it('soft-matches a region-tagged locale to its language key', () => {
     expect(resolve({ fi: videoA, en: videoB }, 'en-GB', 'fi').title).toBe('B');
   });

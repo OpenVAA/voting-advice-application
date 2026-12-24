@@ -1,12 +1,7 @@
 /**
  * The loading status of a video. `error-pending` is a media error the player is still waiting to see resolved.
  */
-export const VIDEO_BUFFER_STATUSES = ['normal', 'buffering', 'error-pending', 'error'] as const;
-
-/**
- * One of {@link VIDEO_BUFFER_STATUSES}.
- */
-export type VideoBufferStatus = (typeof VIDEO_BUFFER_STATUSES)[number];
+export type VideoBufferStatus = 'normal' | 'buffering' | 'error-pending' | 'error';
 
 /**
  * The player state the watchdog reads on each check.

@@ -19,7 +19,7 @@ const VideoTextSchema = z
   });
 
 /**
- * The caption files of a video: a legacy single URL, read as the project default locale's file, or a map of locale keys to URLs with at least one non-empty entry. An empty entry stands for a locale without a file.
+ * The caption files of a video: a legacy single URL, read as the file of the per-locale video's key, or of the project's default locale for a single video, or a map of locale keys to URLs with at least one non-empty entry. An empty entry stands for a locale without a file.
  */
 const VideoCaptionsSchema = z
   .union([VideoUrlSchema, z.record(z.string().min(1), z.union([z.literal(''), VideoUrlSchema]))])
