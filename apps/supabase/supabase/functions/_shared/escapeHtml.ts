@@ -1,7 +1,5 @@
 /**
- * The HTML escaping of every value the account mails insert into markup.
- *
- * A pure function with no Deno imports, no URL imports and no reference to the Deno global, so the module can be imported by both the Edge Functions and vitest. It is a module of its own so that `mailTemplates.ts` and `mailBranding.ts` share one implementation without importing each other.
+ * The HTML escaping shared by every function that builds mail markup. A pure module with no Deno or URL imports, so vitest can import it, and separate from `mailTemplates.ts` so that `mailBranding.ts`, which that module imports, can use it without an import cycle.
  */
 
 /**

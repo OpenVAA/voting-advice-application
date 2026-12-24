@@ -10,10 +10,8 @@
 
 import { escapeHtml } from './escapeHtml.ts';
 import { isPlainObject } from './guards.ts';
-import { renderBrandedHtml } from './mailBranding.ts';
+import { renderLinkMailHtml } from './mailBranding.ts';
 import type { MailBranding } from './mailBranding.ts';
-
-export { escapeHtml } from './escapeHtml.ts';
 
 /**
  * The locales the account mails exist in: one per message directory of the frontend, which covers every locale `staticSettings.supportedLocales` of `@openvaa/app-shared` can name.
@@ -98,15 +96,16 @@ export interface MailSettings {
   appNames: Readonly<Partial<Record<MailLocale, string>>>;
   /** The sentence overrides per key, each per locale. */
   sentences: Readonly<Partial<Record<MailOverrideKey, Readonly<Partial<Record<MailLocale, string>>>>>>;
-  /** The project's branding of the sign-in and recovery mails, or absent or `null` for the plain html. */
-  branding?: MailBranding | null;
+  /** The project's branding of the sign-in and recovery mails, or `null` for the plain html. */
+  branding: MailBranding | null;
 }
 
 /** The settings of a project that overrides nothing, and of a read that failed. */
 export const EMPTY_MAIL_SETTINGS: MailSettings = Object.freeze({
   defaultLocale: null,
   appNames: Object.freeze({}),
-  sentences: Object.freeze({})
+  sentences: Object.freeze({}),
+  branding: null
 });
 
 /** One locale's sentences of the address-change notice: the subject line, the sentences saying what changed, and the sentence for a recipient who did not expect it. */
@@ -189,7 +188,7 @@ export function parseMailSettings(raw: unknown): MailSettings {
     const value = localizedOverride(overrides, key, subject ? MAX_SUBJECT_LENGTH : MAX_SENTENCE_LENGTH, subject);
     if (Object.keys(value).length > 0) parsed[key] = value;
   }
-  return { defaultLocale, appNames, sentences: parsed };
+  return { defaultLocale, appNames, sentences: parsed, branding: null };
 }
 
 /**
@@ -410,7 +409,7 @@ function localizedName(
  * @param locale - The locale to render; a value outside the set renders the default locale
  * @param link - The link the function built
  * @param settings - The project's mail settings
- * @param branding - The project's branding, which replaces the html part with {@link renderBrandedHtml}'s; without it the html part is the plain one
+ * @param branding - The project's branding, which {@link renderLinkMailHtml} adds to the html part; `null` for the plain one
  */
 function render(
   mail: OverridableMail,
@@ -418,7 +417,7 @@ function render(
   locale: MailLocale,
   link: string,
   settings: MailSettings,
-  branding?: MailBranding | null
+  branding: MailBranding | null = null
 ): RenderedMail {
   const resolved = resolveMailLocale(locale);
   const appName = settings.appNames[resolved] ?? DEFAULT_APP_NAMES[resolved];
@@ -433,11 +432,7 @@ function render(
     locale: resolved,
     subject: part('subject'),
     text: `${intro}\n${link}\n\n${once}\n\n${ignore}\n`,
-    html: branding
-      ? renderBrandedHtml({ locale: resolved, appName, intro, link, linkLabel, once, ignore, branding })
-      : `<div lang="${resolved}"><p>${escapeHtml(intro)}</p>` +
-        `<p><a href="${escapeHtml(link)}">${escapeHtml(linkLabel)}</a></p>` +
-        `<p>${escapeHtml(once)}</p><p>${escapeHtml(ignore)}</p></div>`
+    html: renderLinkMailHtml({ locale: resolved, appName, intro, link, linkLabel, once, ignore, branding })
   };
 }
 

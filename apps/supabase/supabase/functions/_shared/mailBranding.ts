@@ -31,6 +31,9 @@ const WHITE = '#ffffff';
 /** The path of the public bucket under an assets origin. */
 const PUBLIC_ASSETS_PATH = '/storage/v1/object/public/public-assets/';
 
+/** The file name of a logo the mail may show: a lowercase uuid with a raster extension. */
+const LOGO_FILE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.(png|jpe?g|webp)$/;
+
 /**
  * Read the browser-facing origin of the Supabase API, from which a mail client fetches the logo.
  *
@@ -46,15 +49,7 @@ export function parseAssetsOrigin(value: string): string {
   } catch {
     throw refusal;
   }
-  const bare =
-    (url.protocol === 'http:' || url.protocol === 'https:') &&
-    url.pathname === '/' &&
-    url.search === '' &&
-    url.hash === '' &&
-    url.username === '' &&
-    url.password === '' &&
-    !/[?#]/.test(value);
-  if (!bare) throw refusal;
+  if (!/^https?:$/.test(url.protocol) || url.href !== `${url.origin}/`) throw refusal;
   return url.origin;
 }
 
@@ -90,14 +85,14 @@ export function parseMailBranding(
 }
 
 /**
- * Render the html part of a branded mail: the logo, or the app name in bold when there is none, the sentence before the link, the link as a button or, when there is no button, as the plain paragraph of an unbranded mail, and the sentences after it.
+ * Render the html part of a link mail: with a branding, the logo or, when there is none, the app name in bold; the sentence before the link; the link as the branding's button or, without one, as a plain paragraph; and the sentences after it.
  *
  * Inline styles only, for mail clients that drop `<style>` elements and classes. Every value is HTML-escaped.
  *
- * @param parts - The mail's resolved locale, app name and sentences, its link, and its branding
+ * @param parts - The mail's resolved locale, app name and sentences, its link, and its branding, or `null` for the plain html
  * @returns The html part
  */
-export function renderBrandedHtml(parts: {
+export function renderLinkMailHtml(parts: {
   locale: string;
   appName: string;
   intro: string;
@@ -105,14 +100,18 @@ export function renderBrandedHtml(parts: {
   linkLabel: string;
   once: string;
   ignore: string;
-  branding: MailBranding;
+  branding: MailBranding | null;
 }): string {
   const { locale, appName, intro, link, linkLabel, once, ignore, branding } = parts;
-  const header = branding.logo
-    ? `<p style="margin:0 0 24px"><img src="${escapeHtml(branding.logo.url)}" alt="${escapeHtml(appName)}" height="48" style="display:block;border:0;height:48px;width:auto;max-width:240px"></p>`
-    : `<p style="margin:0 0 24px;font-size:20px;font-weight:bold">${escapeHtml(appName)}</p>`;
+  let header = '';
+  if (branding?.logo) {
+    // The white background keeps a transparent light logo readable in a mail client with a dark background.
+    header = `<p style="margin:0 0 24px"><img src="${escapeHtml(branding.logo.url)}" alt="${escapeHtml(appName)}" height="48" style="display:block;border:0;width:auto;height:auto;max-width:240px;max-height:48px;background:#ffffff"></p>`;
+  } else if (branding) {
+    header = `<p style="margin:0 0 24px;font-size:20px;font-weight:bold">${escapeHtml(appName)}</p>`;
+  }
   let action: string;
-  if (branding.button) {
+  if (branding?.button) {
     const background = escapeHtml(branding.button.background);
     const color = escapeHtml(branding.button.color);
     action =
@@ -157,10 +156,9 @@ function parseLogo(
   { projectId, assetsOrigin }: { projectId: string; assetsOrigin: string }
 ): MailBranding['logo'] {
   if (typeof path !== 'string') return null;
-  const pattern = new RegExp(
-    `^${escapeRegExp(projectId)}/project/branding/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\\.(png|jpe?g|webp)$`
-  );
-  return pattern.test(path) ? { url: `${assetsOrigin}${PUBLIC_ASSETS_PATH}${path}` } : null;
+  const folder = `${projectId}/project/branding/`;
+  if (!path.startsWith(folder) || !LOGO_FILE.test(path.slice(folder.length))) return null;
+  return { url: `${assetsOrigin}${PUBLIC_ASSETS_PATH}${path}` };
 }
 
 /**
@@ -188,9 +186,4 @@ function luminance(hex: string): number {
     const linear = channel <= 0.03928 ? channel / 12.92 : Math.pow((channel + 0.055) / 1.055, 2.4);
     return sum + linear * factor;
   }, 0);
-}
-
-/** A string with every character a regular expression gives meaning to escaped, so it matches only itself. */
-function escapeRegExp(value: string): string {
-  return value.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&');
 }

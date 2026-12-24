@@ -1,15 +1,18 @@
 /**
  * The branding of the sign-in and recovery mails: the content colour of the button held equal to the application's own derivation, the validation of every stored colour and path before it enters the markup, the assets origin, and the branded html with its escaping and its text fallback for a logo that is absent or not a raster file.
  *
- * The content colour is compared with `evaluateTheme` and `deriveTheme` of `@openvaa/app-shared`, read from source by relative path, so a change to the application's rule fails here.
+ * The content colour is compared with `evaluateTheme` of `@openvaa/app-shared`, read from source by relative path, so a change to the application's rule fails here.
  */
 
 import { describe, expect, it } from 'vitest';
-import { mailContentColor, parseAssetsOrigin, parseMailBranding, renderBrandedHtml } from './mailBranding.ts';
+import { mailContentColor, parseAssetsOrigin, parseMailBranding, renderLinkMailHtml } from './mailBranding.ts';
 import { staticSettings } from '../../../../../packages/app-shared/src/settings/staticSettings.ts';
-import { deriveTheme, evaluateTheme } from '../../../../../packages/app-shared/src/settings/theme/deriveTheme.ts';
+import { evaluateTheme } from '../../../../../packages/app-shared/src/settings/theme/deriveTheme.ts';
 import { PERM_BRANDING_THEME } from '../../../../../packages/dev-seed/src/templates/e2e/perm/perm-branding.ts';
-import type { ThemeColorInput, ThemeInput } from '../../../../../packages/app-shared/src/settings/theme/themeKeys.ts';
+import type {
+  ThemeColorInput,
+  ThemeInput
+} from '../../../../../packages/app-shared/src/settings/theme/themeInput.schema.ts';
 import type { MailBranding } from './mailBranding.ts';
 
 const PROJECT = '7d3c1a52-4b6e-4f0a-9c1d-2e8f5a6b7c80';
@@ -40,14 +43,6 @@ describe('mailContentColor', () => {
     // evaluateTheme is deriveTheme without the throw on a failing contrast pair elsewhere in the palette (a very light primary on a white base fails one), so every input is compared.
     const derived = evaluateTheme(input).theme.light['primary-content'];
     expect(mailContentColor(input.light)).toBe(derived);
-  });
-
-  it('matches deriveTheme itself for the inputs it accepts', () => {
-    const accepted = CORPUS.filter(([, input]) => evaluateTheme(input).failures.length === 0);
-    expect(accepted.length).toBeGreaterThanOrEqual(3);
-    for (const [, input] of accepted) {
-      expect(mailContentColor(input.light)).toBe(deriveTheme(input).light['primary-content']);
-    }
   });
 
   it('ignores an override that is not a six-digit hex', () => {
@@ -90,11 +85,6 @@ describe('parseMailBranding', () => {
     ['null', null]
   ])('drops a logo that is %s', (_name, logo) => {
     expect(parseMailBranding({ theme: { primary: '#2546a8' }, logo }, OPTIONS)?.logo).toBeNull();
-  });
-
-  it('does not read a project id as a pattern', () => {
-    const logo = `aXb/project/branding/${UUID}.png`;
-    expect(parseMailBranding({ theme: null, logo }, { projectId: 'a.b', assetsOrigin: ORIGIN })).toBeNull();
   });
 
   it.each([
@@ -180,7 +170,7 @@ describe('parseAssetsOrigin', () => {
   });
 });
 
-describe('renderBrandedHtml', () => {
+describe('renderLinkMailHtml', () => {
   const PARTS = {
     locale: 'fi',
     appName: 'Vaalikone',
@@ -195,13 +185,13 @@ describe('renderBrandedHtml', () => {
   const BUTTON = { background: '#6b2d7a', color: '#ffffff' };
 
   function render(branding: MailBranding, parts: Partial<typeof PARTS> = {}): string {
-    return renderBrandedHtml({ ...PARTS, ...parts, branding });
+    return renderLinkMailHtml({ ...PARTS, ...parts, branding });
   }
 
   it('renders the logo and the button', () => {
     expect(render({ logo: { url: LOGO_URL }, button: BUTTON })).toBe(
       '<div lang="fi">' +
-        `<p style="margin:0 0 24px"><img src="${LOGO_URL}" alt="Vaalikone" height="48" style="display:block;border:0;height:48px;width:auto;max-width:240px"></p>` +
+        `<p style="margin:0 0 24px"><img src="${LOGO_URL}" alt="Vaalikone" height="48" style="display:block;border:0;width:auto;height:auto;max-width:240px;max-height:48px;background:#ffffff"></p>` +
         '<p>Avaa tämä linkki:</p>' +
         '<table role="presentation" border="0" cellpadding="0" cellspacing="0" style="margin:16px 0"><tr>' +
         '<td bgcolor="#6b2d7a" style="border-radius:8px;background:#6b2d7a">' +

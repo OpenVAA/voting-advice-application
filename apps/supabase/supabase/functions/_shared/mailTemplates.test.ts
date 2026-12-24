@@ -6,8 +6,8 @@
 
 import { readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { escapeHtml as sharedEscapeHtml } from './escapeHtml.ts';
-import { renderBrandedHtml } from './mailBranding.ts';
+import { escapeHtml } from './escapeHtml.ts';
+import { renderLinkMailHtml } from './mailBranding.ts';
 import {
   ADDRESS_CHANGE_NOTICE_MAIL_TEMPLATES,
   ADDRESS_CHANGE_NOTICE_PARTS,
@@ -17,7 +17,6 @@ import {
   DEFAULT_APP_NAMES,
   DEFAULT_MAIL_LOCALE,
   EMPTY_MAIL_SETTINGS,
-  escapeHtml,
   MAIL_LOCALES,
   MAIL_OVERRIDE_PARTS,
   parseMailSettings,
@@ -358,7 +357,7 @@ describe('parseMailSettings', () => {
         'accountAccess.recovery.intro': 'not an object'
       }
     });
-    expect(parsed).toEqual({ defaultLocale: 'fi', appNames: { fi: 'Nimi' }, sentences: {} });
+    expect(parsed).toEqual({ defaultLocale: 'fi', appNames: { fi: 'Nimi' }, sentences: {}, branding: null });
   });
 
   it('keeps the sentences of the admin mails and the two notices, and drops a part a mail does not have', () => {
@@ -410,7 +409,8 @@ describe('parseMailSettings', () => {
       sentences: {
         'accountAccess.recovery.intro': { sv: 'Hej' },
         'accountAccess.signIn.subject': { fi: '{appName} – linkki' }
-      }
+      },
+      branding: null
     });
   });
 });
@@ -533,6 +533,17 @@ describe.each(MAILS)('rendering %s', (_mail, _name, _sentences, render) => {
   });
 });
 
+describe('a mail without a branding', () => {
+  it('holds its sentences and a plain link in its html, and no header', () => {
+    expect(renderSignInMail('en', LINK).html).toBe(
+      '<div lang="en"><p>Open this link to sign in:</p>' +
+        `<p><a href="${ESCAPED_LINK}">Sign in</a></p>` +
+        '<p>The link works once and expires soon, and only the newest link you asked for works. If it no longer works, ask for a new one in the application.</p>' +
+        '<p>If you did not ask for this link, you can ignore this message.</p></div>'
+    );
+  });
+});
+
 /** A branding with both parts, and one with the button only. */
 const BRANDINGS: ReadonlyArray<readonly [string, MailBranding]> = [
   [
@@ -564,7 +575,7 @@ describe.each(BRANDED_MAILS)('%s with a branding', (_mail, name, shipped, render
       const sentence = settings.sentences[`accountAccess.${name}.${key}`]?.[locale] ?? shipped[locale][key];
       return sentence.replace(/\{appName\}/g, () => appName);
     }
-    return renderBrandedHtml({
+    return renderLinkMailHtml({
       locale,
       appName,
       intro: part('intro'),
@@ -590,12 +601,6 @@ describe.each(BRANDED_MAILS)('%s with a branding', (_mail, name, shipped, render
       }
     );
   });
-
-  it('renders the plain html for a null branding', () => {
-    for (const locale of MAIL_LOCALES) {
-      expect(render(locale, LINK, { ...settings, branding: null })).toEqual(render(locale, LINK, settings));
-    }
-  });
 });
 
 describe('the address-confirmation mail with a branding', () => {
@@ -607,12 +612,6 @@ describe('the address-confirmation mail with a branding', () => {
         );
       }
     }
-  });
-});
-
-describe('escapeHtml', () => {
-  it('is the shared implementation, re-exported', () => {
-    expect(escapeHtml).toBe(sharedEscapeHtml);
   });
 });
 
