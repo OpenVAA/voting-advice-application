@@ -91,7 +91,10 @@ write page code only for what is particular to it.
 3. `defineCollectionTransfer({ format, collections, fileSlug, rules, texts })` makes the `TransferDescription` of the dialogs
    with the generic words of `adminApp.collections.transfer`. `rules` are the planner's `ImportRules`;
    `rules.linkKeys` names the reference lists that are links, which the preview keeps when a file leaves them out and
-   offers to remove.
+   offers to remove. `exportOptions` are checkboxes of the export, `fileFormats` and `limits` narrow or widen the files.
+   A transfer whose rows need more than their tables gives the list route a `StoredReader`; see `ENTITY_TRANSFER` with
+   `entityReader`, and `PROJECT_TRANSFER` with `projectReader`, which joins the rules of the other transfers.
+   `CollectionTransferActions` is the Import and Export buttons for a page that is not a `CollectionPage`.
 4. The routes render `CollectionPage` and `CollectionEditor` (`collections/components/index.ts`). Each `+page.server.ts`
    exports the `load` and `actions` of `collectionListRoute`, `collectionNewRoute` or `collectionRowRoute`
    (`#lib/server/admin/collectionRoutes.ts`; `collectionListLoad` alone for a list without a transfer). The row page's

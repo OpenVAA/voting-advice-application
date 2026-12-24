@@ -1,6 +1,6 @@
 # Admin app
 
-The Admin App, under `/admin`, holds tools for the people who run an election's VAA. It has the contestant screens, where the project's candidates and parties are looked up, added and edited and their accounts fixed; Alliances and Factions; Pending tasks, where the parties contestants ask for, their nominations and their name-change requests are reviewed; Support, where the project's support requests are worked through; Elections, Constituency groups and Constituencies, where the project's electoral structure is built; the question screens, where the project's questions and question categories are written, translated, published, ordered, imported and exported; and experimental tools built on language models: argument condensation and question info generation, with a jobs monitor for both.
+The Admin App, under `/admin`, holds tools for the people who run an election's VAA. It has the contestant screens, where the project's candidates and parties are looked up, added and edited and their accounts fixed; Alliances and Factions; Pending tasks, where the parties contestants ask for, their nominations and their name-change requests are reviewed; Support, where the project's support requests are worked through; Elections, Constituency groups and Constituencies, where the project's electoral structure is built; the Project file, which moves a whole project; the question screens, where the project's questions and question categories are written, translated, published, ordered, imported and exported; and experimental tools built on language models: argument condensation and question info generation, with a jobs monitor for both.
 
 ## Access
 
@@ -42,6 +42,16 @@ A candidate or a party is invited by email or by a registration code, as far as 
 - **Many at once.** Rows of the contestant list are selected one by one, by the page, or all that the filters match. **Make registration codes** makes a code for each selected contestant that has no account and no open invitation and downloads the names, the external ids and the codes as an XLSX file. The dialog says that the codes cannot be shown again, and offers new codes in place of the open ones.
 - **The announcement.** An invitation by email mails nothing. **Announce invitations** mails the invited people of the selected contestants where to ask for a sign-in link, after a dialog that says how many addresses it goes to and how many contestants are left out. The mail holds no link that signs anyone in (see [Email](/developers-guide/backend/email#the-announcement)).
 - **The record.** `invitation.create`, `invitation.reissue` and `invitation.announce` in the contestant's history.
+
+### Importing and exporting entities
+
+The lists of contestants, alliances and factions each have **Import** and **Export**, which read and write the four kinds of entity in one file, JSON, CSV or XLSX, keyed by external ids. The dialogs and the merge rules are those of the [question import](#import-and-export).
+
+- **What a row holds.** The entity's own values, its nominations (election, constituency, party, faction or alliance, round, number and whether it is confirmed), its answers and an invitation. In a table each nomination has columns of its own, such as `nominations.1.election`, and so has each question, such as `answers.{question}`.
+- **Nominations.** An import adds and changes nominations and never removes one. An election or constituency left out is filled in when only one is possible. A nomination is matched by its election, constituency, round and parent; with another parent it changes the entity's only one in that contest, and the row is refused when several could be meant.
+- **Invitations.** `invitation` is an email address, or `code` for a registration code. The invitation is made in the same transaction as the entity, and nothing is mailed: the invitations are announced from the contestants list. The codes are downloaded once as a spreadsheet and cannot be read again. An entity that has an account or an open invitation gets no other one, so the same file can be imported again.
+- **The export.** The admin chooses the kinds, and whether the file holds answers and email addresses; neither is chosen at first. A registration code or a personal identifier is never in a file. Images and nominations that ask for a party the project does not have are left out, and the dialog says so.
+- **Limits.** 5 MB and 5,000 rows, stated before a file is chosen. An import that the database does not finish in 50 seconds is undone as a whole.
 
 ## Acting as a contestant
 
@@ -193,6 +203,10 @@ Who reads which rows:
 - **Entity rows** keep their own rule: the holders of `project.edit_entities` on the project.
 
 No user writes, changes or deletes a row.
+
+### Project file
+
+`/admin/project-file` moves a project's whole content in one JSON file: the electoral structure, the questions and the entities, with nominations and, unless the admin unticks them, answers. Importing it into another project shows voters the same content. The page is for the holders of `project.edit_structure`, and the database asks for the permission of each part the file writes. Images, the app settings, the translation overrides and accounts are not in the file. The limit is 12 MB and 5,000 rows. A downstream's server code does the same with `exportProject` and `importProject` of the [downstream contract](/developers-guide/configuration/downstream-contract).
 
 ## Tools
 

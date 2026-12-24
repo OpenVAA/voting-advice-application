@@ -1794,8 +1794,9 @@ scalar-subquery form, or the common-column set. Those are review items, not gate
 - Electoral structure: `apps/supabase/supabase/schema/514-structure-rpcs.sql` (the parent, link and shape rules, and the save, delete preview, delete and import RPCs); pgTAP `99d-admin-structure.test.sql`
 - Entities as an administrator writes them: `apps/supabase/supabase/schema/515-admin-entity-rpcs.sql` (save, delete preview and delete); pgTAP `99e-admin-entities.test.sql`
 - Nominations and invitations as an administrator sets them: `apps/supabase/supabase/schema/516-admin-nomination-rpcs.sql` (save and delete a nomination, codes in bulk, create with nomination and invitation, the announcement's audience and claim); pgTAP `99f-admin-nominations.test.sql`
+- Import of entities and of a whole project: `apps/supabase/supabase/schema/517-admin-entity-import-rpcs.sql` (who can be reached, the two imports); pgTAP `99g-admin-entity-import.test.sql`
 - Bulk RPCs: `apps/supabase/supabase/schema/501-bulk-operations.sql`
-- pgTAP tests: `apps/supabase/supabase/tests/database/` (`00-helpers` through `99f-admin-nominations`)
+- pgTAP tests: `apps/supabase/supabase/tests/database/` (`00-helpers` through `99g-admin-entity-import`)
 - Nominations: `apps/supabase/supabase/schema/104-nominations.sql` (table, triggers, the constraint trigger), `011-validation-functions.sql` (the matrix and the trigger functions), `301-auth-functions.sql` (the `private` guards), `302-rls.sql` (the policies), `503-entity-rpcs.sql` (`get_entity_nominations`, `get_nomination_parent_options`, `set_entity_nominations`, `private.nomination_writable`, and the six private write rules `nomination_list_checked`, `nomination_versions_checked`, `nomination_object_checked`, `parent_nomination_resolved`, `nomination_parent_target` and `nomination_change_raised`)
 - Supabase config: `apps/supabase/supabase/config.toml`
 - Generated types: `packages/supabase-types/src/database.ts`
@@ -2463,3 +2464,5 @@ three Edge Function directories are `account-access`, `identity-callback` and
 **Updated 2026-12-24** (Phase 283): the entities. Migration `00051_admin_entities.sql` and `515-admin-entity-rpcs.sql` add three DEFINER RPCs, `admin_save_entity`, `admin_entity_deletion` and `admin_delete_entity`, and the audit action `entity.delete`. `schema-reference.md`, `rls-policy-map.md` and this file's source locations are updated. pgTAP run on a freshly reset database: `Files=113, Tests=5288`, PASS. No other count was re-measured.
 
 **Updated 2026-12-24** (Phase 284): nominations and invitations. Migration `00052_admin_nominations_and_invitations.sql` and `516-admin-nomination-rpcs.sql` add six public RPCs, the table `private.announcement_recipients`, the refusal codes `OV016` and `OV017` and the audit action `invitation.announce`; `contestant-admin` has an eighth operation, `announce`. pgTAP run on a freshly reset database: `Files=114, Tests=5350`, PASS. No other count was re-measured.
+
+**Updated 2026-12-24** (Phase 286): the import of entities and projects. Migration `00053_admin_entity_import.sql` and `517-admin-entity-import-rpcs.sql` add `admin_entity_reach`, `admin_import_entities` and `admin_import_project`; the four entity tables' `external_id` has a generated default and no stored entity is without one. pgTAP: 115 files, 5382 tests, PASS. No other count was re-measured.
