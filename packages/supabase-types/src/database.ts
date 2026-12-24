@@ -1545,6 +1545,7 @@ export type Database = {
         };
         Returns: Json;
       };
+      admin_apply_official_list: { Args: { p_changes: Json; p_project_id: string }; Returns: Json };
       admin_audit_record: {
         Args: {
           p_action: string;
@@ -1681,7 +1682,9 @@ export type Database = {
         };
         Returns: Json;
       };
+      admin_match_identifiers: { Args: { p_kind: string; p_project_id: string; p_values: string[] }; Returns: Json };
       admin_nomination_actions: { Args: { p_actions: Json; p_project_id: string }; Returns: Json };
+      admin_official_list_data: { Args: { p_election_id?: string; p_project_id: string }; Returns: Json };
       admin_pending_tasks: {
         Args: {
           p_election_id: string;
@@ -1970,6 +1973,10 @@ export type Database = {
           p_user_id: string;
         };
         Returns: Json;
+      };
+      identity_identifiers_store: {
+        Args: { p_identifiers: Json; p_match_value: string; p_user_id: string };
+        Returns: undefined;
       };
       identity_provider_entity_types: { Args: { p_project_id: string }; Returns: string[] };
       invitation_code_claimant_email: { Args: { p_code: string; p_project_id: string }; Returns: string };

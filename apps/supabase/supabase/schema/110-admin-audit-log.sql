@@ -4,7 +4,7 @@
 --
 -- An entity row records an administrator's action on a contestant. It is written only through private.audit_record, private.audit_record_as and private.audit_acting_write, in the transaction of the action it records; `fields` holds the names of the columns the action changed, or, for `link.send` and `link.copy`, the kind of link, `recovery` or `sign-in`. The three helpers are defined in 507-admin-contestant-rpcs.sql, after 301-auth-functions.sql, whose blanket EXECUTE grant on the private schema reaches only the functions defined before it and must not reach them.
 --
--- A row without an entity records an action on a project's people, on the project, on its hosts, on its settings, on an admin's opt-in to its support notifications, or a support ticket's resolution or deletion. It is written only through private.audit_append in 307-audit-triggers.sql, by the audit triggers on the audited tables in the same file, by the grant functions, by set_admin_contact_opt_in (512-project-settings-rpcs.sql) and by admin_resolve_support_tickets and admin_delete_support_tickets (513-support-ticket-rpcs.sql). On a settings or customization row, `fields` holds the changed top-level keys, which are the writer's own key names. A row with no project is an account's, when it names one, or else the deployment's.
+-- A row without an entity records an action on a project's people, on the project, on its hosts, on its settings, on an admin's opt-in to its support notifications, a support ticket's resolution or deletion, or a comparison of an official nomination list with the project. It is written only through private.audit_append in 307-audit-triggers.sql, by the audit triggers on the audited tables in the same file, by the grant functions, by set_admin_contact_opt_in (512-project-settings-rpcs.sql) and by admin_resolve_support_tickets and admin_delete_support_tickets (513-support-ticket-rpcs.sql) and by admin_match_identifiers (522-official-list-rpcs.sql). On a settings or customization row, `fields` holds the changed top-level keys, which are the writer's own key names. A row with no project is an account's, when it names one, or else the deployment's.
 --
 -- No automatic retention: the rows of a project go with the project, and those of an account with the account. The row-level security, which lets each row be read by whoever may manage what it records, is in 302-rls.sql, because its policy calls user_can (301-auth-functions.sql).
 CREATE TABLE public.admin_audit_log (
@@ -82,7 +82,8 @@ CREATE TABLE public.admin_audit_log (
       'project.open',
       'project.delete',
       'support.update',
-      'support.delete'
+      'support.delete',
+      'nominations.compare'
     )
   ),
   -- The entity pair is both set or both unset, an entity row has a project, and details is a JSON object.

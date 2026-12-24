@@ -346,9 +346,18 @@ SELECT pg_temp.start ('everyone', 100);
 
 DELETE FROM public.grants WHERE target_id = test_id ('candidate_a2');
 
+-- The changed address is in the first batch, whatever order the start gave.
+UPDATE private.mailing_recipients SET position = -1 WHERE mailing_id = pg_temp.id ('everyone') AND entity_id = test_id ('candidate_a2');
+
+CREATE TEMP TABLE changed_batch AS
+SELECT public.mailing_claim (pg_temp.id ('everyone'), 2) AS answer;
+
 SELECT is (
-  jsonb_array_length(public.mailing_claim (pg_temp.id ('everyone'), 2) -> 'recipients')
-    + (SELECT count(*) FROM private.mailing_recipients r WHERE r.mailing_id = pg_temp.id ('everyone') AND r.status = 'gone')::integer, 2,
+  (
+    SELECT jsonb_build_array(jsonb_array_length(b.answer -> 'recipients'), (
+      SELECT r.status FROM private.mailing_recipients r WHERE r.mailing_id = pg_temp.id ('everyone') AND r.entity_id = test_id ('candidate_a2')))
+    FROM changed_batch b
+  ), '[1, "gone"]'::jsonb,
   'MAILINGS: a claimed address that is no longer the contestant''s is not mailed');
 
 SELECT set_test_user ('authenticated', test_user_id ('admin_a'), test_grants_claim (test_user_id ('admin_a')));

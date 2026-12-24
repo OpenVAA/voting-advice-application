@@ -21,6 +21,7 @@
 -- - email_invitation_hold() - which hold an open invitation of a project has on an address: one the project would honour, one it would not, or none
 -- - invitation_code_claimant_email() - the claimant's address of a used code, under an attempt limit
 -- - private.identity_match_values - the `identity_match_value` each account's app metadata holds, indexed for identity_account_find
+-- - private.identity_identifiers, private.identifier_key(), identity_identifiers_store() - the personal identifiers an identity provider gave, for matching an official nomination list
 -- - private.sync_identity_match_value() - the trigger on auth.users that keeps private.identity_match_values
 -- - identity_account_find() - the account an identity provider's identity resolves to, by its match value or its placeholder address
 -- - identity_entity_find_or_create() - the entity an identity provider's user registered in a project, found or created
@@ -1578,6 +1579,88 @@ FROM
   anon,
   authenticated,
   service_role;
+
+--------------------------------------------------------------------------------
+-- identity_identifiers: what an identity provider said of an account's holder that an official nomination list can name
+--
+-- One row per account and kind: `identity_code`, the personal identity code; `birth_date`; `other`, any other identifier a provider's configuration names. `value` is as the provider sent it. `match_key` is what a list's value is compared with, so that notations of one identifier are equal. An account that signed in before the provider's identifiers were kept has no row until its next sign-in. The rows go with the account.
+--
+-- Personal data. Only identity_identifiers_store below, admin_identifier_reveal (508-admin-contestant-service-rpcs.sql) and admin_match_identifiers (522-official-list-rpcs.sql) touch it: row-level security is enabled with no policy and every API role's privileges are revoked. No function but the reveal answers a value.
+--------------------------------------------------------------------------------
+CREATE OR REPLACE FUNCTION private.identifier_key (p_value text) RETURNS text LANGUAGE sql IMMUTABLE
+SET
+  search_path = '' AS $$
+  -- Letters and digits alone: a separator, a space or a dash of any kind is notation.
+  SELECT NULLIF(regexp_replace(upper(normalize(p_value, NFKC)), '[^0-9A-Z]', '', 'g'), '');
+$$;
+
+CREATE TABLE private.identity_identifiers (
+  user_id uuid NOT NULL REFERENCES auth.users (id) ON DELETE CASCADE,
+  kind text NOT NULL CONSTRAINT identity_identifiers_kind_check CHECK (kind IN ('identity_code', 'birth_date', 'other')),
+  value text NOT NULL,
+  match_key text GENERATED ALWAYS AS (private.identifier_key (value)) STORED,
+  updated_at timestamptz NOT NULL DEFAULT now(),
+  PRIMARY KEY (user_id, kind)
+);
+
+CREATE INDEX idx_identity_identifiers_match_key ON private.identity_identifiers (kind, match_key);
+
+ALTER TABLE private.identity_identifiers ENABLE ROW LEVEL SECURITY;
+
+REVOKE ALL ON TABLE private.identity_identifiers
+FROM
+  PUBLIC,
+  anon,
+  authenticated,
+  service_role;
+
+--------------------------------------------------------------------------------
+-- identity_identifiers_store: keep the identifiers an identity provider's sign-in gave
+--
+-- p_identifiers is `{ "<kind>": <text> }`, each text of 1 to 64 characters. A given kind replaces the stored one, and a kind left out keeps it. p_match_value is the identity's match value, which the account must hold.
+--
+-- Refusals, each with nothing written and no value in the message: 22023 for another shape, 42501 for an account that does not hold the match value.
+--
+-- SECURITY DEFINER; the service role alone may execute it, for the identity-callback Edge Function.
+--------------------------------------------------------------------------------
+CREATE OR REPLACE FUNCTION public.identity_identifiers_store (p_user_id uuid, p_match_value text, p_identifiers jsonb) RETURNS void LANGUAGE plpgsql SECURITY DEFINER
+SET
+  search_path = '' AS $$
+BEGIN
+  IF jsonb_typeof(p_identifiers) IS DISTINCT FROM 'object' OR EXISTS (
+    SELECT 1
+    FROM jsonb_each(p_identifiers) AS i (kind, value)
+    WHERE i.kind NOT IN ('identity_code', 'birth_date', 'other')
+      OR jsonb_typeof(i.value) <> 'string'
+      OR length(i.value #>> '{}') NOT BETWEEN 1 AND 64
+  ) THEN
+    RAISE EXCEPTION 'identity_identifiers_store: the identifiers have the wrong shape' USING ERRCODE = '22023';
+  END IF;
+  IF NOT EXISTS (
+    SELECT 1 FROM private.identity_match_values m WHERE m.user_id = p_user_id AND m.match_value = p_match_value
+  ) THEN
+    RAISE EXCEPTION 'identity_identifiers_store: the account is not of the identity' USING ERRCODE = '42501';
+  END IF;
+
+  INSERT INTO private.identity_identifiers AS i (user_id, kind, value)
+  SELECT p_user_id, g.kind, g.value FROM jsonb_each_text(p_identifiers) AS g (kind, value)
+  ON CONFLICT (user_id, kind) DO UPDATE
+  SET value = EXCLUDED.value, updated_at = now()
+  WHERE i.value <> EXCLUDED.value;
+END;
+$$;
+
+REVOKE
+EXECUTE ON FUNCTION private.identifier_key (text),
+public.identity_identifiers_store (uuid, text, jsonb)
+FROM
+  PUBLIC,
+  anon,
+  authenticated,
+  service_role;
+
+GRANT
+EXECUTE ON FUNCTION public.identity_identifiers_store (uuid, text, jsonb) TO service_role;
 
 --------------------------------------------------------------------------------
 -- identity_account_find: the account an identity provider's identity resolves to

@@ -616,13 +616,13 @@ END;
 $$;
 
 --------------------------------------------------------------------------------
--- admin_identifier_reveal: an editor account's identity match value, in full
+-- admin_identifier_reveal: an editor account's identity match value and personal identifiers, in full
 --
 -- Arguments: the project, the entity type and id, the account and the acting administrator.
 --
--- Returns `{ "refused": "not-found" }` unless the user holds the editor grant on a candidate or an organization of the project (private.admin_entity_editor_held), `{ "refused": "privileged" }` for a privileged account (private.admin_account_privileged), and otherwise `{ "value": <the match value, null when the account has none> }`.
+-- Returns `{ "refused": "not-found" }` unless the user holds the editor grant on a candidate or an organization of the project (private.admin_entity_editor_held), `{ "refused": "privileged" }` for a privileged account (private.admin_account_privileged), and otherwise `{ "value": <the match value, null when the account has none>, "identifiers": { "<kind>": <the identifier> } }`, the kinds those of private.identity_identifiers the account has.
 --
--- Writes the audit row `identifier.reveal` before it answers the value; the row holds no value.
+-- Writes the audit row `identifier.reveal` before it answers the values; the row holds none.
 --------------------------------------------------------------------------------
 CREATE OR REPLACE FUNCTION public.admin_identifier_reveal (
   p_project_id uuid,
@@ -650,7 +650,14 @@ BEGIN
   FROM private.identity_match_values m
   WHERE m.user_id = p_user_id;
 
-  RETURN jsonb_build_object('value', v_value);
+  RETURN jsonb_build_object(
+    'value', v_value,
+    'identifiers', (
+      SELECT COALESCE(jsonb_object_agg(i.kind, i.value), '{}'::jsonb)
+      FROM private.identity_identifiers i
+      WHERE i.user_id = p_user_id
+    )
+  );
 END;
 $$;
 

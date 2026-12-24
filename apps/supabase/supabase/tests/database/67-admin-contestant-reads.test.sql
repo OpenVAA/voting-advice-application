@@ -1261,7 +1261,7 @@ SELECT
       pg_temp.tid ('user_idp'),
       test_user_id ('admin_a')
     ),
-    '{"value":"010190-123X"}'::jsonb,
+    '{"value":"010190-123X","identifiers":{}}'::jsonb,
     'ADMIN-READS: the reveal answers the identifier in full'
   );
 

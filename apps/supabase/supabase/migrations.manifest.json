@@ -232,6 +232,10 @@
     {
       "file": "00057_admin_mailings.sql",
       "sha256": "a6259463106a743855eb61548781808d4b430b53c5f3b78505f0454443c93b64"
+    },
+    {
+      "file": "00058_official_nomination_list.sql",
+      "sha256": "8d272522550bd2750262da1d15907915ccc633d050b451837c1ae0c564748477"
     }
   ]
 }
