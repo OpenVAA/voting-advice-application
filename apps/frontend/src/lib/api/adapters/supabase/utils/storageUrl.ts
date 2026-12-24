@@ -9,6 +9,18 @@ import type { ResolvedFont } from '#lib/contexts/app/appCustomization.type.ts';
 const THUMBNAIL_RENDITION_QUERY = 'width=100&height=100&resize=cover';
 
 /**
+ * What a stored asset with localized content is resolved against.
+ */
+export type StoredAssetContext = {
+  /** The Supabase API URL. */
+  supabaseUrl: string;
+  /** The locale to resolve for. */
+  locale: string;
+  /** The locale to fall back to for the alt text. */
+  defaultLocale: string;
+};
+
+/**
  * Convert a storage path relative to the `public-assets` bucket to its public object URL.
  * @param path - The storage path.
  * @param supabaseUrl - The Supabase API URL.
@@ -60,28 +72,24 @@ export function parseStoredImage(stored: StoredImage | null | undefined, supabas
 }
 
 /**
- * Convert a stored poster to an `Image`, its alt text in one locale.
+ * Convert a stored image whose alt text is stored per locale, such as a poster, the share image or a page hero, to an `Image` with its alt text in one locale.
  *
- * The URLs are those of {@link parseStoredImage}. The alt is the text of `locale`, falling back to `defaultLocale` and then to any locale holding a text; when there is none, or it is empty, the image has no alt and the poster is decorative.
- * @param stored - The stored poster, if any.
- * @param supabaseUrl - The Supabase API URL.
- * @param locale - The locale to take the alt text in.
- * @param defaultLocale - The locale to fall back to.
- * @returns The poster, or `undefined` when none is stored.
+ * The URLs are those of {@link parseStoredImage}. The alt is the text of `locale`, falling back to `defaultLocale` and then to any locale holding a text; when there is none, or it is empty, the image has no alt and is decorative.
+ * @param stored - The stored image, if any.
+ * @param context - The API URL and the locales to resolve with.
+ * @returns The image, or `undefined` when none is stored.
  */
-export function parseStoredPoster(
+export function parseStoredImageWithAlt(
   stored: StoredPoster | null | undefined,
-  supabaseUrl: string,
-  locale: string,
-  defaultLocale: string
+  { supabaseUrl, locale, defaultLocale }: StoredAssetContext
 ): Image | undefined {
   if (!stored) return undefined;
-  const { alt, ...image } = stored;
-  const poster = parseStoredImage(image, supabaseUrl);
-  if (!poster) return undefined;
+  const { alt, ...files } = stored;
+  const image = parseStoredImage(files, supabaseUrl);
+  if (!image) return undefined;
   const text = getLocalized(alt, locale, defaultLocale);
-  if (text) poster.alt = text;
-  return poster;
+  if (text) image.alt = text;
+  return image;
 }
 
 /**
@@ -94,22 +102,18 @@ export function parseStoredPoster(
  */
 export function parseStoredFont(stored: StoredFont | undefined, supabaseUrl: string): ResolvedFont | undefined {
   if (!stored) return undefined;
-  if (stored.source === 'stylesheet') {
-    const { family, style, stylesheetUrl } = stored;
-    return { source: 'stylesheet', family, style, stylesheetUrl };
-  }
+  if (stored.source === 'stylesheet') return stored;
   const { family, style, faces, metrics } = stored;
   const resolvedFaces = faces.map(({ path, weight, italic }) => ({
     url: toPublicAssetUrl(path, supabaseUrl),
-    weight: typeof weight === 'object' ? { min: weight.min, max: weight.max } : weight,
+    weight,
     italic: italic ?? false
   }));
   const regular =
-    resolvedFaces.find(({ weight, italic }) => !italic && weight === 400) ??
     resolvedFaces.find(
-      ({ weight, italic }) => !italic && typeof weight === 'object' && weight.min <= 400 && weight.max >= 400
-    ) ??
-    resolvedFaces[0];
+      ({ weight, italic }) =>
+        !italic && (typeof weight === 'object' ? weight.min <= 400 && weight.max >= 400 : weight === 400)
+    ) ?? resolvedFaces[0];
   return {
     source: 'upload',
     family,
