@@ -1,0 +1,42 @@
+{
+  "ext.fixture": {
+    "nav": "Aperçu des données de test",
+    "title": "Aperçu des données de test",
+    "intro": "Cette page fait partie des données de test d’une installation en aval. Elle présente vos projets et les tâches qui y attendent.",
+    "failure": "Une partie de cette page n’a pas pu être chargée. Réessayez plus tard.",
+    "projects": {
+      "heading": "Vos projets",
+      "caption": "Les projets que vous administrez",
+      "name": "Nom",
+      "status": "Statut",
+      "empty": "Vous n’administrez aucun projet."
+    },
+    "status": {
+      "active": "Actif",
+      "suspended": "Suspendu",
+      "archived": "Archivé"
+    },
+    "queue": {
+      "heading": "Tâches en attente",
+      "total": "Tâches en attente dans tous vos projets : {total}",
+      "caption": "Les premières tâches en attente",
+      "project": "Projet",
+      "kind": "Type",
+      "empty": "Rien n’est en attente."
+    },
+    "kind": {
+      "requestedParty": "Parti demandé",
+      "requestedAlliance": "Alliance demandée",
+      "provisional": "Parti non confirmé",
+      "unconfirmed": "Candidature non confirmée",
+      "nameChange": "Changement de nom"
+    },
+    "ping": {
+      "heading": "Vérification du serveur",
+      "button": "Contacter le serveur",
+      "answer": "Le serveur a répondu."
+    },
+    "mark": "La marque des données de test : un carré avec une coche",
+    "selection": "Vos projets"
+  }
+}

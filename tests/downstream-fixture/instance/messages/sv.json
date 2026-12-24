@@ -1,0 +1,42 @@
+{
+  "ext.fixture": {
+    "nav": "Översikt över testdata",
+    "title": "Översikt över testdata",
+    "intro": "Den här sidan hör till testdata för en nedströmsinstallation. Den visar dina projekt och de uppgifter som väntar i dem.",
+    "failure": "En del av sidan kunde inte läsas in. Försök igen senare.",
+    "projects": {
+      "heading": "Dina projekt",
+      "caption": "Projekt som du administrerar",
+      "name": "Namn",
+      "status": "Status",
+      "empty": "Du administrerar inga projekt."
+    },
+    "status": {
+      "active": "Aktivt",
+      "suspended": "Avstängt",
+      "archived": "Arkiverat"
+    },
+    "queue": {
+      "heading": "Väntande uppgifter",
+      "total": "Väntande uppgifter i alla dina projekt: {total}",
+      "caption": "De första väntande uppgifterna",
+      "project": "Projekt",
+      "kind": "Typ",
+      "empty": "Inget väntar."
+    },
+    "kind": {
+      "requestedParty": "Begärt parti",
+      "requestedAlliance": "Begärd allians",
+      "provisional": "Obekräftat parti",
+      "unconfirmed": "Obekräftad nominering",
+      "nameChange": "Namnändring"
+    },
+    "ping": {
+      "heading": "Serverkontroll",
+      "button": "Kontakta servern",
+      "answer": "Servern svarade."
+    },
+    "mark": "Testdatans märke: en kvadrat med en bock",
+    "selection": "Dina projekt"
+  }
+}

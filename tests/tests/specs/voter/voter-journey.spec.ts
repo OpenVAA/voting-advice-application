@@ -446,6 +446,9 @@ async function expectRankingQuestionAndAdvance({ page, text }: { page: Page; tex
     await expect(pool).toHaveCount(4, { timeout: TIMEOUTS.element });
     await expect(nextButton).toHaveText(TEXT_RE.skipButton);
 
+    // The ranking is answered by keyboard, and the navigation's focus reset would take a press that comes before it.
+    await waitForNavigationFocusReset(page, { timeout: TIMEOUTS.page });
+
     // One ranked choice: below the minimum of 2, so nothing is stored.
     await pool.filter({ hasText: 'Rank option B' }).press('Enter');
     await expect(rankedLabels(input)).toHaveText(['Rank option B']);
@@ -677,6 +680,8 @@ async function advanceToRankingQuestion(
     timeout: TIMEOUTS.slowPage
   });
   await expect(rankedLabels(page.getByTestId(testIds.voter.questions.answerInput))).toHaveText(stored);
+  // The caller answers by keyboard, and the navigation's focus reset would take a press that comes before it.
+  await waitForNavigationFocusReset(page, { timeout: TIMEOUTS.page });
 }
 
 /**

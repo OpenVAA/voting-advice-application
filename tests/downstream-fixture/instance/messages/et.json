@@ -1,0 +1,44 @@
+{
+  "ext": {
+    "fixture": {
+      "nav": "Testandmete ülevaade",
+      "title": "Testandmete ülevaade",
+      "intro": "See leht kuulub allavoolu paigalduse testandmete hulka. Siin on sinu projektid ja neis ootavad ülesanded.",
+      "failure": "Osa lehest ei saanud laadida. Proovi hiljem uuesti.",
+      "projects": {
+        "heading": "Sinu projektid",
+        "caption": "Projektid, mida haldad",
+        "name": "Nimi",
+        "status": "Olek",
+        "empty": "Sa ei halda ühtegi projekti."
+      },
+      "status": {
+        "active": "Aktiivne",
+        "suspended": "Peatatud",
+        "archived": "Arhiveeritud"
+      },
+      "queue": {
+        "heading": "Ootel ülesanded",
+        "total": "Ootel ülesandeid kõigis sinu projektides: {total}",
+        "caption": "Esimesed ootel ülesanded",
+        "project": "Projekt",
+        "kind": "Liik",
+        "empty": "Midagi ei oota."
+      },
+      "kind": {
+        "requestedParty": "Taotletud erakond",
+        "requestedAlliance": "Taotletud liit",
+        "provisional": "Kinnitamata erakond",
+        "unconfirmed": "Kinnitamata kandideerimine",
+        "nameChange": "Nimemuutus"
+      },
+      "ping": {
+        "heading": "Serveri kontroll",
+        "button": "Pöördu serveri poole",
+        "answer": "Server vastas."
+      },
+      "mark": "Testandmete märk: ruut linnukesega",
+      "selection": "Sinu projektid"
+    }
+  }
+}

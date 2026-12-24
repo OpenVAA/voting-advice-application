@@ -5,10 +5,11 @@ import fs from 'fs';
 import path from 'path';
 import { ON_SLOW_HOST, TIMEOUTS } from './tests/helpers/timeouts';
 import { ADMIN_STORAGE_STATE } from './tests/utils/adminCredentials';
+import { installLocalhostResolution } from './tests/support/localhostResolution';
 import { MULTI_ENTITY_STORAGE_STATE, TERMS_PENDING_STORAGE_STATE } from './tests/utils/testCredentials';
 // The runner loads this configuration before it starts a worker, so the run tag this import writes to the environment is the one every worker inherits.
 import './tests/utils/runAddressTag';
-import { runOriginFromEnv } from './tests/utils/runOrigin';
+import { frontendHostMode, runOriginFromEnv } from './tests/utils/runOrigin';
 import { TESTS_DIR } from './tests/utils/testsDir';
 
 dotenv.config();
@@ -284,6 +285,12 @@ function fileMatch(fileName: string) {
  * `admin-a11y-scan` is in the anchor too. Its pages read the settings row `data-setup-base` stores, which every perm setup REPLACEs, and the contestant page it scans is that of a base candidate, which the head's `test-` pre-clear deletes. The spec must therefore finish before the first perm setup starts. Its entry is conditional on `PLAYWRIGHT_NO_A11Y` for the same reason as that of `contestant-a11y-scan`.
  *
  * `candidate-mail` is in the anchor too. Its third test writes translation-override keys into the `app_settings` singleton and restores them by read-modify-write, and its users and candidates live in the base dataset's project: every perm setup REPLACEs the settings row, and the head's `test-` pre-clear deletes base rows. The spec must therefore finish before the first perm setup starts. Its own dependencies place it in a phase that ends before then; naming it here states the order instead of leaving it to follow from another project's edges.
+ *
+ * `support-fallback` is in the anchor too. Its email link goes to the contact the settings row publishes, which every perm setup REPLACEs, and it shares the suite project's support throttle rows with the other support projects, so the support projects run one after another through their dependency chain, with `support-fallback` first. The spec must therefore finish before the first perm setup starts.
+ *
+ * `support-tickets` is in the anchor too. Its email link and its leak scan read the contact the settings row publishes, which every perm setup REPLACEs; its contestant test signs in as the editor of a candidate in the suite's project, whose candidates the head's `test-` pre-clear deletes; and it shares the suite project's support throttle rows and opt-ins with the other support projects, after `support-fallback` in their chain. The spec must therefore finish before the first perm setup starts.
+ *
+ * `support-notify` is in the anchor too. It opts in admins of the suite project and spends the suite project's mail ceiling, which the other support projects share, so it runs last in their chain, after `support-tickets`; its admins are users the head's `test-` pre-clear does not touch, but the settings row every perm setup REPLACEs decides its mail's locale and sender name. The spec must therefore finish before the first perm setup starts.
  */
 const PERM_CHAIN_ANCHOR = [
   'voter-journey',
@@ -305,6 +312,9 @@ const PERM_CHAIN_ANCHOR = [
   'client-error-reporting',
   'voter-locale-prefix',
   'voter-portrait-cache',
+  'support-fallback',
+  'support-tickets',
+  'support-notify',
   ...(process.env.PLAYWRIGHT_NO_A11Y ? [] : ['contestant-a11y-scan', 'admin-a11y-scan'])
 ];
 
@@ -506,7 +516,7 @@ const BASE_PROJECTS: Array<Project> = [
             'data-setup-passwordless-session'
           ]
         },
-        // admin-a11y-scan — LEAF. The accessibility scans of the Admin App's ten protected pages, as they load: the home, the contestant list, a base candidate's contestant page, Pending tasks, the question list, a base question's editor, the jobs page, question info, argument condensation and branding, each in the light theme and in a browser context created dark through the shared scan core; then the same ten pages in every supported locale but English, each checked for English catalogue strings the locale translates differently. It writes nothing on the dataset. It signs in as an admin of its own, which its own hooks make under an address prefix of its own and remove after the last test, asserting that none is left, so it has no teardown project. Every visitor starts signed out, hence the empty stored session. It depends on `data-setup-base` alone, for the candidate and the question it scans and for the project's settings, and not on the stored admin session, whose setup waits for the perm chain. `testMatch` names the one spec file: the project shares its `testDir` with the other admin projects, each of which matches its own file alone. Its tests share the admin the hooks make and run in order in one worker, hence `fullyParallel: false`. It is in `PERM_CHAIN_ANCHOR`, so it finishes before the first perm setup starts; the reason is given there.
+        // admin-a11y-scan — LEAF. The accessibility scans of the Admin App's eleven protected pages, as they load: the home, the contestant list, a base candidate's contestant page, Pending tasks, Support, the question list, a base question's editor, the jobs page, question info, argument condensation and branding, each in the light theme and in a browser context created dark through the shared scan core; then the same eleven pages in every supported locale but English, each checked for English catalogue strings the locale translates differently. It writes nothing on the dataset. It signs in as an admin of its own, which its own hooks make under an address prefix of its own and remove after the last test, asserting that none is left, so it has no teardown project. Every visitor starts signed out, hence the empty stored session. It depends on `data-setup-base` alone, for the candidate and the question it scans and for the project's settings, and not on the stored admin session, whose setup waits for the perm chain. `testMatch` names the one spec file: the project shares its `testDir` with the other admin projects, each of which matches its own file alone. Its tests share the admin the hooks make and run in order in one worker, hence `fullyParallel: false`. It is in `PERM_CHAIN_ANCHOR`, so it finishes before the first perm setup starts; the reason is given there.
         {
           name: 'admin-a11y-scan',
           testDir: './tests/specs/admin',
@@ -638,6 +648,36 @@ const BASE_PROJECTS: Array<Project> = [
     dependencies: ['data-setup-base', 'auth-setup']
   },
 
+  // support-fallback — LEAF. A typed support message is never lost: with the filing aborted, answered 500 or held past the form's timeout, the text stays in its field and can be selected, Retry files it once, Copy copies exactly the text, the email link goes to the published contact with the text first, a reload keeps the draft and a message too long for an email link is announced as shortened. It files three tickets in the suite's project, each marked, and deletes them through the admin RPC with an admin of its own, which its hooks make and remove under an address prefix of its own, asserting that nothing is left, so it has no teardown project. Every visitor starts signed out, hence the empty stored session. Its tests share that admin and the per-run budget its header states, so they run in order in one worker, hence `fullyParallel: false`. It is first in the support chain (`support-fallback` → `support-tickets` → `support-notify`), whose projects share the suite project's support throttle rows and so never run beside each other, and it is in `PERM_CHAIN_ANCHOR`; the reason is given there.
+  {
+    name: 'support-fallback',
+    testDir: './tests/specs/support',
+    testMatch: /support-fallback\.spec\.ts/,
+    fullyParallel: false,
+    use: { ...devices['Desktop Chrome'], storageState: { cookies: [], origins: [] } },
+    dependencies: ['data-setup-base']
+  },
+
+  // support-tickets — LEAF. Support tickets filed, queued, resolved and never leaking an opted-in address: an anonymous voter files from the Voter App's menu and a signed-in contestant from the Help page with the entity in the query; an admin finds both on the Support page, opens their details and resolves them in bulk, each resolve audited without an address; a contestant gets no Support page; every support entry point opens the form; six surfaces pass the axe gate in the light and the dark theme, an opened request on the Support page, the error page's form, and the support form and the feedback form in their default and error states, and the support form's sent state passes it in the light theme; sending feedback keeps the page's address; and with two admins opted in, no address of theirs is in the settings, the form's answer, four pages' HTML, as served and once hydrated, or any `mailto:` link. It files three tickets in the suite's project, each marked, one of them mailed to the two opted-in admins, and sends one marked feedback row. Its hooks make its users under an address prefix of its own (an admin, two admins who opt in for the leak test alone, and a contestant with a candidate of its own), end their opt-ins, delete the marked tickets through the admin RPC and the marked feedback, remove the candidate and the users, and assert that nothing is left, so it has no teardown project. Every visitor starts signed out, hence the empty stored session. Its tests build on each other's tickets in one serial walk, hence `fullyParallel: false`. It follows `support-fallback` in the support chain, whose projects share the suite project's support throttle rows and opt-ins, and it is in `PERM_CHAIN_ANCHOR`; the reason is given there.
+  {
+    name: 'support-tickets',
+    testDir: './tests/specs/support',
+    testMatch: /support-tickets\.spec\.ts/,
+    fullyParallel: false,
+    use: { ...devices['Desktop Chrome'], storageState: { cookies: [], origins: [] } },
+    dependencies: ['data-setup-base', 'support-fallback']
+  },
+
+  // support-notify — LEAF. A filed ticket mails each opted-in admin once, and nobody else: through the trigger, `pg_net` and the `support-notify` Edge Function alone, a ticket in the suite's project reaches exactly its two opted-in admins, one message each with that admin alone in `To`, no Cc or Bcc and the ticket's details, an admin who is not opted in or lost their grant gets nothing, a verified reporter's address is the Reply-To, a second delivery attempt sends nothing, and a ticket in a project with no recipient stays open with nothing sent. API-only. It files two marked tickets in the suite's project and one in a second project of its own, and its hooks make its users under an address prefix of its own, end their opt-ins, delete the marked tickets through the admin RPC and the second project through the service role, remove the users and assert that nothing is left, so it has no teardown project. No browser session is used, hence the empty stored session. Its tests build on each other's tickets in one serial walk, hence `fullyParallel: false`. It is last in the support chain, after `support-tickets`, whose projects share the suite project's support throttle rows and opt-ins, and it is in `PERM_CHAIN_ANCHOR`; the reason is given there.
+  {
+    name: 'support-notify',
+    testDir: './tests/specs/support',
+    testMatch: /support-notify\.spec\.ts/,
+    fullyParallel: false,
+    use: { ...devices['Desktop Chrome'], storageState: { cookies: [], origins: [] } },
+    dependencies: ['data-setup-base', 'support-tickets']
+  },
+
   // voter-locale-prefix — LEAF. The locale routing the hooks decide: the default locale at unprefixed addresses, every other offered locale under its prefix, and a request for the default locale's prefix landing on the unprefixed address through a 307. Reads the base dataset read-only as an anonymous visitor (no teardown of its own). Its expected locales come from the built `@openvaa/app-shared` settings, so the same spec also runs against a build whose instance overlay sets another default. `testMatch` is scoped to its one spec; sibling voter-* projects' exact testMatch excludes it.
   {
     name: 'voter-locale-prefix',
@@ -755,11 +795,11 @@ const BASE_PROJECTS: Array<Project> = [
     fullyParallel: false
   },
 
-  // auth-service-contract — LEAF. It talks to the auth service only: the two requests by which an unauthenticated caller could bring a user into existence, each of which the service must refuse, and the admin API to confirm that neither created one. It opens no page, reads no seeded row and stores no session (API-only, hence no `use` block), so it has no data-setup dependency and no teardown project. It stands alone because what it observes is the running service's configuration, which no dataset changes and which the service reads only when the stack starts.
+  // auth-service-contract — LEAF. It talks to the auth service only: the two requests by which an unauthenticated caller could bring a user into existence, each of which the service must refuse, and the admin API to confirm that neither created one; and the service's redirect check, asked whether it would send a sign-in link to the confirm page of a tenant subdomain of `localhost` and to near misses of it. It opens no page, reads no seeded row and stores no session (API-only, hence no `use` block), so it has no data-setup dependency and no teardown project. It stands alone because what it observes is the running service's configuration, which no dataset changes and which the service reads only when the stack starts.
   {
     name: 'auth-service-contract',
     testDir: './tests/specs/auth',
-    testMatch: /public-signup-closed\.spec\.ts/
+    testMatch: /(public-signup-closed|tenant-redirect-wildcard)\.spec\.ts/
   },
 
   // invitation-contract — LEAF. The server contract of invitations, observed on the running stack with no screen: what the `account-access` Edge Function answers, the mail it sends, the session a mailed token verifies to, and what `claim_invitations` grants and refuses. It opens no page and stores no session (API-only, hence no `use` block). It writes only on the two rows the base dataset reserves for it and on users it creates, and it removes every invitation and user it created, so it has no teardown project. It depends on `data-setup-base` for those two rows and on nothing else: that dependency set places it in the scheduling phase of the other base leaves, which ends before the first setup that clears the base dataset starts. One serial walk, hence `fullyParallel: false`.
@@ -924,7 +964,7 @@ const BASE_PROJECTS: Array<Project> = [
     dependencies: ['data-setup-base', 'auth-setup']
   },
 
-  // contestant-entry-phone — LEAF. The screens of the entry flow at phone widths, asserted to be no wider than the viewport and to clip no text. In English at 320 and 390 pixels: the login screen, the sign-in screen, the registration screen with the email and with the code option open, the two screens a registration code leads to, the "email sent" screen with the longest address, the forgot-password page, the identity provider's error screen in its no-retry class, the set-password view, alone and with the error of a password that fails the rules, the password-reset page and the base candidate's profile, also with a question's translations shown; in English at 320 pixels, the base candidate's questions overview, the page of the question with the longest text and the preview; and every one of those at 320 pixels again in Finnish and in Swedish, where the seed's question texts fall back to English. Two checks of the layout those screens share with the Admin App's login page: at 390 pixels, in French, the email and password labels of the sign-in screen and of the Admin App's login page each on one line, and at 320 pixels the illustration the header paints on the Admin App's login page clear of the header's logo. It runs after `contestant-entry-scan` because it uses that spec's two reserved candidates and its address prefix: that spec's last hook removes everything under them, and this one's own hooks then seed one open and one used code on them, each checked four times, and remove everything again, so the two never hold the rows at once. The set-password view is read under the stored session of `data-setup-passwordless-session` and the other signed-in screens under the base candidate's session of `auth-setup`; no password or answer is saved. A page served in Finnish or Swedish stores that language for its user, so the spec reads both users' stored language first, writes it back after each Finnish and Swedish group and at its end, and asserts that neither is left Finnish or Swedish. The phone descriptor is set in the spec, one `describe` per width, language and session, because a project carries one viewport. Its tests run in order in one worker, so that the hooks seed once, hence `fullyParallel: false`. It is named in the dependencies of the first perm setup; the reason is given there.
+  // contestant-entry-phone — LEAF. The screens of the entry flow at phone widths, asserted to be no wider than the viewport and to clip no text. In English at 320 and 390 pixels: the login screen, the sign-in screen, the registration screen with the email and with the code option open, the two screens a registration code leads to, the "email sent" screen with the longest address, the forgot-password page, the identity provider's error screen in its no-retry class, the set-password view, alone and with the error of a password that fails the rules, the password-reset page and the base candidate's profile, also with a question's translations shown; in English at 320 pixels, the base candidate's questions overview, the page of the question with the longest text and the preview; and every one of those at 320 pixels again in Finnish and in Swedish, where the seed's question texts fall back to English. Two checks of the layout those screens share with the Admin App's login page: at 390 pixels, the email and password labels of the sign-in screen and of the Admin App's login page each on one line, the password label replaced in the page by the multi-word French one, and at 320 pixels the illustration the header paints on the Admin App's login page clear of the header's logo. It runs after `contestant-entry-scan` because it uses that spec's two reserved candidates and its address prefix: that spec's last hook removes everything under them, and this one's own hooks then seed one open and one used code on them, each checked four times, and remove everything again, so the two never hold the rows at once. The set-password view is read under the stored session of `data-setup-passwordless-session` and the other signed-in screens under the base candidate's session of `auth-setup`; no password or answer is saved. A page served in Finnish or Swedish stores that language for its user, so the spec reads both users' stored language first, writes it back after each Finnish and Swedish group and at its end, and asserts that neither is left Finnish or Swedish. The phone descriptor is set in the spec, one `describe` per width, language and session, because a project carries one viewport. Its tests run in order in one worker, so that the hooks seed once, hence `fullyParallel: false`. It is named in the dependencies of the first perm setup; the reason is given there.
   {
     name: 'contestant-entry-phone',
     testDir: './tests/specs/contestant',
@@ -1156,6 +1196,20 @@ if (staleClosedProjectExclusions.length > 0) {
 // The project is reopened in three layers: the spec's `afterAll`, this node's teardown (`ensureProject()`), and the next run's global setup (`ensureProject()` again), so a crashed run cannot leave the next one closed.
 const CLOSED_PROJECT_TRIO = dataTriad({ name: 'perm-closed-project', after: CLOSED_PROJECT_DEPENDENCIES });
 
+// perm-locale-subset — AFTER THE TERMINAL NODE.
+//
+// It changes the E2E project's offered locales and its default, which switches every unprefixed page the dev server serves into another language, so it runs after the closed-project spec, which itself runs after every leaf: nothing else is running while the project is served in Finnish.
+//
+// Not a triad: the spec seeds its own dataset, registers its own users and sets the subset in `beforeAll`, so a `--project perm-locale-subset --no-deps` run (iteration only, never evidence) needs no other project. The project is restored to `locales = NULL, default_locale = 'en'` in two layers: the spec's `afterAll`, and the next run's global setup.
+const LOCALE_SUBSET_PROJECT: Project = {
+  name: 'perm-locale-subset',
+  testDir: './tests/specs/perm',
+  testMatch: fileMatch('perm-locale-subset.spec.ts'),
+  fullyParallel: false,
+  dependencies: ['perm-closed-project'],
+  use: { ...devices['Desktop Chrome'] }
+};
+
 /**
  * The `--project` values of the runner's command line, in both the `--project a b` and the `--project=a` forms.
  */
@@ -1190,6 +1244,112 @@ if (process.env.PLAYWRIGHT_ANALYTICS_STANDALONE && process.env.TEST_WORKER_INDEX
     );
   }
 }
+
+/** The variables that put the wrapper's run into a mode of its own, which the default run's projects do not expect. */
+const MODE_VARIABLES = [
+  'PLAYWRIGHT_EDGE_HOST_MODE',
+  'PLAYWRIGHT_DOWNSTREAM_FIXTURE',
+  'PLAYWRIGHT_FRONTEND_HOST_MODE'
+] as const;
+
+/**
+ * The opt-in projects that need a mode, each with the exact list of mode variables it needs. A project is collected, and may be named, only when the variables set are its own list.
+ */
+const OPT_IN_PROJECT_MODES: Record<string, ReadonlyArray<(typeof MODE_VARIABLES)[number]>> = {
+  'edge-host-mode': ['PLAYWRIGHT_EDGE_HOST_MODE'],
+  'downstream-fixture': ['PLAYWRIGHT_DOWNSTREAM_FIXTURE'],
+  'central-bank-id': ['PLAYWRIGHT_FRONTEND_HOST_MODE'],
+  'central-recovery': ['PLAYWRIGHT_EDGE_HOST_MODE', 'PLAYWRIGHT_FRONTEND_HOST_MODE'],
+  'admin-across-hosts': ['PLAYWRIGHT_EDGE_HOST_MODE', 'PLAYWRIGHT_FRONTEND_HOST_MODE'],
+  'two-project-isolation': ['PLAYWRIGHT_EDGE_HOST_MODE', 'PLAYWRIGHT_FRONTEND_HOST_MODE']
+};
+
+const MODES_SET = MODE_VARIABLES.filter((variable) => process.env[variable]);
+
+/**
+ * Whether a project is an opt-in one whose list of mode variables equals the variables set.
+ */
+function needsModesSet(name: string): boolean {
+  const needed = OPT_IN_PROJECT_MODES[name];
+  return needed?.length === MODES_SET.length && MODES_SET.every((variable) => needed.includes(variable));
+}
+
+/**
+ * OPT-IN MODE GUARD.
+ *
+ * Each mode variable makes the wrapper serve something no project of the default run expects: the Edge Functions in host mode, where they refuse the project every other spec drives; the in-repository downstream fixture as the app's overlay; or the frontend in host mode on `*.localhost`. So when one is set, the command line must name its projects, and each must need exactly the variables set; otherwise the run stops here, before any spec, by name. In the runner only, as for the guard above.
+ */
+if (MODES_SET.length > 0 && process.env.TEST_WORKER_INDEX === undefined) {
+  const projects = projectArguments(process.argv);
+  const refusals = projects
+    .filter((name) => !needsModesSet(name))
+    .map((name) => `\`${name}\` needs ${OPT_IN_PROJECT_MODES[name]?.join(' and ') ?? 'none of the mode variables'}`);
+  if (projects.length === 0) refusals.push('the command line names no --project');
+  if (refusals.length > 0) {
+    const allowed = Object.keys(OPT_IN_PROJECT_MODES).filter(needsModesSet);
+    throw new Error(
+      `${MODES_SET.join(' and ')} set, but ${refusals.join('; ')}. ` +
+        (allowed.length > 0
+          ? `With exactly these variables only these projects may run, named with --project: ${allowed.join(', ')}. `
+          : 'No project needs exactly these variables. ') +
+        'Unset the variables for any other run.'
+    );
+  }
+}
+
+// edge-host-mode — OPT-IN (PLAYWRIGHT_EDGE_HOST_MODE). API-only, no dependency, no stored session. It needs the Edge Functions in host mode, which the wrapper serves only under the same variable and which no project of the default run expects. Its first test checks the mode by the functions' own answers and fails by name without it.
+const EDGE_HOST_MODE_PROJECT: Project = {
+  name: 'edge-host-mode',
+  testDir: './tests/specs/ops',
+  testMatch: /edge-host-mode\.spec\.ts$/,
+  fullyParallel: false
+};
+
+// downstream-fixture — OPT-IN (PLAYWRIGHT_DOWNSTREAM_FIXTURE). A canonical project the default run never collects, since the overlay it needs is served only under the same variable; it has a row in the tests README's Opt-in table. It drives the downstream fixture's Admin page as an admin of its own, so it depends on `data-setup-base` alone and starts with an empty stored session. Its first test fails by name when the served app does not carry the fixture.
+const DOWNSTREAM_FIXTURE_PROJECT: Project = {
+  name: 'downstream-fixture',
+  testDir: './tests/specs/admin',
+  testMatch: /downstream-fixture\.spec\.ts$/,
+  fullyParallel: false,
+  use: { ...devices['Desktop Chrome'], storageState: { cookies: [], origins: [] } },
+  dependencies: ['data-setup-base']
+};
+
+// In a frontend host-mode run Node's fetch must reach `e2e.localhost` and `admin.localhost` as the browser does: the preflight in global setup and the setup projects call them. This file loads in the runner and in every worker, so each process installs it.
+if (frontendHostMode()) installLocalhostResolution();
+
+/**
+ * A project of the frontend in host mode: the spec of the same name under `specs/host-mode`, run by one worker with an empty stored session.
+ */
+function hostModeProject(
+  name: string,
+  { ignoreHTTPSErrors = false, dependencies = ['data-setup-base'] } = {}
+): Project {
+  return {
+    name,
+    testDir: './tests/specs/host-mode',
+    testMatch: fileMatch(`${name}.spec.ts`),
+    fullyParallel: false,
+    workers: 1,
+    use: { ...devices['Desktop Chrome'], storageState: { cookies: [], origins: [] }, ignoreHTTPSErrors },
+    dependencies
+  };
+}
+
+// central-bank-id, central-recovery, admin-across-hosts, two-project-isolation — OPT-IN (PLAYWRIGHT_FRONTEND_HOST_MODE, and PLAYWRIGHT_EDGE_HOST_MODE too for all but the first). Canonical projects the default run never collects, since the frontend in host mode they need is served only under the same variable; each has a row in the tests README's Opt-in table. All but the two-project one depend on `data-setup-base` alone, so a scoped run seeds only the base dataset; the bank-ID spec seeds its own identity-provider settings in its hooks. The two-project spec creates the two projects it reads, with their data, settings, hosts and admins, in its own hooks and removes them, so it depends on nothing. Each spec's first test fails by name when the frontend is not served in host mode.
+const FRONTEND_HOST_MODE_PROJECTS: Array<Project> = [
+  hostModeProject('central-bank-id', { ignoreHTTPSErrors: true }),
+  hostModeProject('central-recovery'),
+  hostModeProject('admin-across-hosts'),
+  hostModeProject('two-project-isolation', { dependencies: [] })
+];
+
+// The opt-in projects of the modes that are set; none in the default run.
+const MODE_PROJECTS: Array<Project> = [
+  EDGE_HOST_MODE_PROJECT,
+  DOWNSTREAM_FIXTURE_PROJECT,
+  ...FRONTEND_HOST_MODE_PROJECTS
+].filter(({ name }) => name !== undefined && needsModesSet(name));
 
 // Standalone analytics — OPT-IN (PLAYWRIGHT_ANALYTICS_STANDALONE), and refused without `--project` by the guard above.
 //
@@ -1356,10 +1516,14 @@ const WEBKIT_PROJECTS: Array<Project> = process.env.PLAYWRIGHT_WEBKIT
  *       · voiceover-warmup, voiceover, voiceover-video-setup, voiceover-video-teardown, voiceover-video (PLAYWRIGHT_VOICEOVER) — the ranking question (`yarn test:e2e:voiceover`) and the video player (`yarn test:e2e:voiceover:video`) walked with the real VoiceOver in a headed WebKit, on a Mac set up with `yarn test:e2e:voiceover:setup`; the config refuses them in a run that does not name exactly one project.
  *       · data-setup-perm-question-video-webkit, data-teardown-perm-question-video-webkit, perm-question-video-webkit (PLAYWRIGHT_WEBKIT) — WebKit evidence for the video player: the `perm-question-video` spec in Desktop Safari, on a dataset seeded without the perm chain. CI only, because WebKit cannot be installed in every development environment; the `e2e-video-webkit` job in .github/workflows/main.yaml runs it with `--project perm-question-video-webkit`, and it blocks. The config refuses them in a run that does not name exactly one project.
  *       · data-setup-analytics-standalone, data-teardown-analytics-standalone, analytics-default-standalone (PLAYWRIGHT_ANALYTICS_STANDALONE) — a short stand-alone form of the tail of the perm chain, for runs that must be repeated quickly and for runs in another consent mode; the config refuses them in a run that does not name its projects.
+ *       · edge-host-mode (PLAYWRIGHT_EDGE_HOST_MODE) — the Edge Functions in host mode for two projects of the spec's own, checked in Mailpit and in the edge log; run alone with the functions in host mode, which the wrapper serves from the same variable: `FRONTEND_PORT=5173 PLAYWRIGHT_EDGE_HOST_MODE=1 tests/scripts/e2e-run.sh --run-dir tests/e2e-runs/<new run name> --no-db-reset --no-watch --project edge-host-mode`. The config refuses the variable in a run that names any other project, or none.
+ *       · downstream-fixture (PLAYWRIGHT_DOWNSTREAM_FIXTURE) — the in-repository downstream fixture served as the app's overlay, driven as an admin; see the comment at the project's definition.
+ *       · central-bank-id, central-recovery, admin-across-hosts, two-project-isolation (PLAYWRIGHT_FRONTEND_HOST_MODE) — the specs of the frontend in host mode, the suite project on `e2e.localhost`, the central host `admin.localhost` and, for the two-project spec, two projects of its own on `two-project-a.localhost` and `two-project-b.localhost`; run one alone with the frontend in host mode, which the wrapper serves from the same variable: `FRONTEND_PORT=5173 PLAYWRIGHT_FRONTEND_HOST_MODE=1 tests/scripts/e2e-run.sh --run-dir tests/e2e-runs/<new run name> --no-db-reset --no-watch --project central-bank-id` (the other three with `PLAYWRIGHT_EDGE_HOST_MODE=1` too). The config refuses the variables in a run that names a project needing another set of them, or names none.
  *       · analytics-consent-free (PLAYWRIGHT_ANALYTICS_STANDALONE) — the consent-free specs, run alone with the dev server in consent-free mode, which the wrapper starts from the same environment: `PLAYWRIGHT_ANALYTICS_STANDALONE=1 ANALYTICS_PROVIDER=log ANALYTICS_CONSENT_MODE=free tests/scripts/e2e-run.sh --run-dir tests/e2e-runs/<new run name> --project analytics-consent-free`. The wrapper resets the database first, as it does by default.
  *   - the identity-provider projects, in the default run: bank-auth (depending on `data-setup-base`) calls `identity-callback` directly; data-setup-identity-provider -> contestant-identity-provider (with data-teardown-identity-provider) walks the browser through the mock OIDC issuer, at the tail of the perm chain. `tests/scripts/e2e-run.sh` starts that issuer, serves `identity-callback` with the identity provider's test environment, gives the dev server the same environment and restores the shared stack afterwards; a server started without that environment fails these specs.
- *   - auth-service-contract: an API-only project in the default run, with no dependency and no stored session. It observes the running auth service refuse to create a user for an unauthenticated caller.
+ *   - auth-service-contract: an API-only project in the default run, with no dependency and no stored session. It observes the running auth service refuse to create a user for an unauthenticated caller. It also observes the service's redirect check for a tenant subdomain.
  *   - invitation-contract: an API-only project in the default run, depending on `data-setup-base` and with no stored session. It observes the server contract of invitations on the two rows the base dataset reserves for it.
+ *   - support-fallback, then support-tickets, then support-notify: a chain in the default run on `data-setup-base`; see the comments at the projects' definitions.
  *   - candidate-mail: a browser project in the default run, depending on `data-setup-base` and with no stored session. It shows in the mail catcher that a candidate's language is stored and used by `send-email`, and that the account-access mails carry the project's app name and overrides; it creates and removes its own users and candidates, restores the override keys it wrote, and finishes before the first perm setup starts.
  *   - invitation-landing: a browser project in the default run, depending on `data-setup-base` and with no stored session. It shows where a claimed project-scope invitation lands its user, creates and removes its own users, and writes on no row of the dataset.
  *   - contestant-email-registration: a browser project in the default run, depending on `data-setup-base` and with no stored session. It follows an invited candidate from the sign-in screen through a mailed link, the set-password view and the terms of use to the candidate's home, writes on the one candidate the base dataset reserves for it, removes what it wrote, and finishes before the first perm setup starts.
@@ -1444,7 +1608,9 @@ export default defineConfig({
   projects: [
     ...QUEUED_PROJECTS,
     ...CLOSED_PROJECT_TRIO,
+    LOCALE_SUBSET_PROJECT,
     ...ANALYTICS_STANDALONE_PROJECTS,
+    ...MODE_PROJECTS,
     ...VOICEOVER_PROJECTS,
     ...WEBKIT_PROJECTS
   ]

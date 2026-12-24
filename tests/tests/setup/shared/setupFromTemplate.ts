@@ -29,6 +29,10 @@ import type { Template } from '@openvaa/dev-seed';
 export type PostSeedAssertions = (client: SupabaseAdminClient, template: Template) => Promise<void>;
 
 export interface SetupFromTemplateOptions {
+  /**
+   * The project to seed, which must exist; the suite's own project by default. A spec that makes a project of its own creates it with `ensureProject()` first.
+   */
+  projectId?: string;
   postSeedAssertions?: PostSeedAssertions;
   /**
    * Extra prefix(es) to teardown before seeding this template. Useful for chain-family isolation: when chain B's setup runs immediately after chain A's spec (with chain A's teardown still running in parallel via Playwright's `teardown:` key), residual chain-A rows can be visible to chain B's spec because each per-template runTeardown only clears its own prefix.
@@ -56,9 +60,9 @@ export interface SetupFromTemplateResult {
 }
 
 /**
- * Probe candidates + organizations inside THIS RUN'S PROJECT for any row whose `external_id` is not prefixed with `prefix` — rows the run does not own.
+ * Probe candidates + organizations inside the project being seeded for any row whose `external_id` is not prefixed with `prefix` — rows the run does not own.
  *
- * The question is project-scoped, not database-wide: `client.query(...)` filters on the client's `project_id`, so rows belonging to any other project are invisible here and are not this probe's business. What it still catches is residue INSIDE the suite's own project — most often another test family's rows left by an aborted run.
+ * The question is project-scoped, not database-wide: `client.query(...)` filters on the client's `project_id`, so rows belonging to any other project are invisible here and are not this probe's business. What it still catches is residue INSIDE the seeded project — most often another test family's rows left by an aborted run.
  *
  * Set `E2E_REQUIRE_FRESH_DB=true` to escalate to a hard failure; the default is a console.warn, because that residue is recoverable — the per-family pre-wipes clear it — and refusing to start would be a worse outcome than proceeding with a warning.
  */
@@ -80,7 +84,7 @@ async function probeFreshDatabasePrecondition(client: SupabaseAdminClient, prefi
   const totalNonTest = (nonTestCands?.length ?? 0) + (nonTestOrgs?.length ?? 0);
   if (totalNonTest === 0) return;
 
-  const message = `[setupFromTemplate] The E2E project contains rows this run does not own — ${nonTestCands?.length ?? 0} candidate(s) and ${nonTestOrgs?.length ?? 0} organization(s) whose external_id is not prefixed '${prefix}' (probe limited to 5 each, scoped to this project only). They will coexist with the seeded dataset and may produce confusing test failures.`;
+  const message = `[setupFromTemplate] The seeded project contains rows this run does not own — ${nonTestCands?.length ?? 0} candidate(s) and ${nonTestOrgs?.length ?? 0} organization(s) whose external_id is not prefixed '${prefix}' (probe limited to 5 each, scoped to this project only). They will coexist with the seeded dataset and may produce confusing test failures.`;
 
   if (requireFresh) {
     throw new Error(message);
@@ -92,6 +96,7 @@ async function probeFreshDatabasePrecondition(client: SupabaseAdminClient, prefi
  * Generic template-driven setup helper. Resolves the named BUILT_IN template, runs teardown → pipeline → fanOutLocales → Writer.write, post-seed asserts `app_settings`, and returns a cleanup function.
  *
  * @param templateName - Key into `BUILT_IN_TEMPLATES`. Throws if not found.
+ * @param options.projectId - The project to seed; the suite's own by default.
  * @param options.postSeedAssertions - Optional template-specific assertions.
  * @returns `{ cleanup }` — call from `afterAll` if needed.
  */
@@ -111,12 +116,12 @@ export async function setupFromTemplate(
   if (prefix.length < 2)
     throw new Error(`externalIdPrefix '${prefix}' of '${templateName}' is too short to tear down by`);
 
-  // Resolved once and threaded through all three writing surfaces below. No template declares a `projectId`, and `buildCtx` falls back to the default project, so a client pointed at the E2E project would otherwise read one project while the pipeline and the writer filled another.
-  const projectId = resolveE2eProjectId();
+  // Resolved once and threaded through all three writing surfaces below. No template declares a `projectId`, and `buildCtx` falls back to the default project, so a client pointed at another project would otherwise read one project while the pipeline and the writer filled another.
+  const projectId = options?.projectId ?? resolveE2eProjectId();
 
   const client = new SupabaseAdminClient(undefined, undefined, projectId);
 
-  // 0. Unowned-row probe over this run's own project (warn by default; opt-in to fail via E2E_REQUIRE_FRESH_DB=true).
+  // 0. Unowned-row probe over the project being seeded (warn by default; opt-in to fail via E2E_REQUIRE_FRESH_DB=true).
   await probeFreshDatabasePrecondition(client, prefix);
 
   // 1a. (Optional) Pre-clear chain-family prefix(es) first — defends against

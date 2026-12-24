@@ -1,9 +1,9 @@
 /**
- * The calls a signed-in visitor's own session makes: to the auth service, and to the RPCs a signed-in user calls about their own account: the claim of invitations, the account's state and the entities the user edits.
+ * The calls a signed-in visitor's own session makes: to the auth service, and to the RPCs a signed-in user calls about their own account: the claim of invitations, the account's state and the entities the user edits. {@link rpcAs} calls any other RPC, as a signed-in user or as anon.
  *
  * Every call carries the publishable key, and a user's own access token where the user is the caller. None uses the service role.
  *
- * Nothing here logs or throws a token or a password. An error names the operation, the status and the service's error code.
+ * Nothing here logs or throws a token or a password. An error names the operation, the status and the service's error code; that of {@link projectForHost}, an anonymous read, carries the whole answer.
  */
 
 import * as jose from 'jose';
@@ -30,12 +30,19 @@ export interface RpcAnswer {
  * @param route - The route under the stack's URL, beginning with a slash.
  * @param body - The JSON body.
  * @param bearer - A user's access token.
+ * @param headers - Further request headers.
  */
-async function call(method: string, route: string, body: unknown, bearer?: string): Promise<Response> {
+async function call(
+  method: string,
+  route: string,
+  body: unknown,
+  bearer?: string,
+  headers: Record<string, string> = {}
+): Promise<Response> {
   const key = supabasePublishableKey();
   return fetch(`${supabaseUrl()}${route}`, {
     method,
-    headers: { 'Content-Type': 'application/json', apikey: key, Authorization: `Bearer ${bearer ?? key}` },
+    headers: { 'Content-Type': 'application/json', apikey: key, Authorization: `Bearer ${bearer ?? key}`, ...headers },
     body: JSON.stringify(body)
   });
 }
@@ -137,6 +144,48 @@ export async function setPassword({ accessToken, password }: { accessToken: stri
   if (!response.ok) {
     throw new Error(`setPassword: status ${response.status}, error code ${errorCodeOf(await jsonOrNull(response))}`);
   }
+}
+
+/**
+ * Call one RPC with the publishable key, as the user whose access token is given, or as anon without one.
+ *
+ * Returns the answer uninterpreted, a refusal included.
+ *
+ * @param name - The function's name in the `public` schema.
+ * @param args - Its named arguments.
+ * @param accessToken - A user's access token. The token is a credential: it goes into no log, title or assertion.
+ * @param headers - Further request headers, e.g. a `cf-connecting-ip` that gives a filing its own bucket.
+ * @throws Error naming the function and the status when the body is neither empty nor JSON, so an unreadable answer is never taken for `null`.
+ */
+export async function rpcAs(
+  name: string,
+  args: Record<string, unknown>,
+  accessToken?: string,
+  headers: Record<string, string> = {}
+): Promise<RpcAnswer> {
+  const response = await call('POST', `/rest/v1/rpc/${name}`, args, accessToken, headers);
+  const text = await response.text();
+  if (text === '') return { status: response.status, body: null };
+  try {
+    return { status: response.status, body: JSON.parse(text) };
+  } catch {
+    throw new Error(`${name}: status ${response.status} with a body that is not JSON`);
+  }
+}
+
+/**
+ * The project the database maps a host to, read through `project_for_host` as an anonymous caller, as the frontend server reads it.
+ *
+ * @param host - The host to look up.
+ * @returns The project's id, or `null` when the database maps no project to the host.
+ * @throws Error naming the status when the database does not answer 2xx, so a failed read is never taken for an unmapped host.
+ */
+export async function projectForHost(host: string): Promise<string | null> {
+  const { status, body } = await rpcAs('project_for_host', { p_host: host });
+  if (status < 200 || status >= 300) {
+    throw new Error(`project_for_host(${host}) answered ${status}: ${JSON.stringify(body)}`);
+  }
+  return body as string | null;
 }
 
 /**

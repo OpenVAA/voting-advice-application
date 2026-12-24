@@ -1,7 +1,7 @@
 /**
  * The one thing a test does to a link it received by mail, the assertion that the link is the kind of link the test expects, and the way a test opens it.
  *
- * The `account-access` Edge Function mails `<SITE_URL>/<locale>/auth/confirm?token_hash=…&type=<type>`, where the type names the mail: `magiclink` in the sign-in mail, `recovery` in the recovery mail and `email_change` in the address-confirmation mail. A link a request made in the Admin App earns carries a third parameter, `next=/admin`, after the type. `SITE_URL` is the function's own configuration; a run serves the application on `http://localhost:<FRONTEND_PORT>`, which can be another port. So a test that opens a received link replaces its scheme, host and port with the run's origin, and nothing else.
+ * The `account-access` Edge Function mails `<SITE_URL>/<locale>/auth/confirm?token_hash=…&type=<type>`, where the type names the mail: `magiclink` in the sign-in mail, `recovery` in the recovery mail and `email_change` in the address-confirmation mail. A link a request made in the Admin App earns carries a third parameter, `next=/admin`, after the type. `SITE_URL` is the function's own configuration; a run serves the application on the origin {@link runOriginFromEnv} names, which can be another host or port. So a test that opens a received link replaces its scheme, host and port with the run's origin, and nothing else.
  *
  * The link opens the confirm page, which verifies the link only when its Continue button is pressed. A test opens a link as a person does, through {@link openMailedLink}: it goes to the link and presses Continue.
  *
@@ -15,7 +15,7 @@
 import { createAuthConfirmPage } from '../fixtures/contestant/authConfirmPage.fixture';
 import type { Page } from '@playwright/test';
 
-export { runOriginFromEnv } from './runOrigin';
+export { centralOriginFromEnv, runOriginFromEnv } from './runOrigin';
 
 /** The parameters a mailed link's query holds, sorted. */
 const SIGN_IN_LINK_PARAMETERS = ['token_hash', 'type'];

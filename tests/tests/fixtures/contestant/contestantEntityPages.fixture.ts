@@ -11,6 +11,7 @@
  *  - homePath(entity)               — the path of the entity's home.
  *  - requestHome(entity)            — load the entity's home and assert nothing.
  *  - openHome(entity)               — load the entity's home and wait for it.
+ *  - openHomeAndHydrate(entity)     — load the entity's home in a page that runs script, wait for it to hydrate, then for the home.
  *  - openQuestion(entity, question) — load the page of one question under the entity and wait for its answer input.
  *  - reload()                       — reload the page.
  *  - followLinkInsideTheApp(address) — follow a link to the address as a navigation inside the application.
@@ -25,7 +26,7 @@
  *  - expectOnQuestion(entity, question) — the URL is the page of that question under that entity and its answer input is shown.
  *  - expectOnPreview(entity)        — the URL is that entity's preview and the preview's container is shown.
  *  - clickHomeProfileEntry()        — click the home's profile entry, a navigation inside the application.
- *  - clickHomeProfileEntryAndSettle() — click the home's profile entry, and wait for the refresh of the entity's data that follows.
+ *  - clickHomeProfileEntryAndSettle() — click the home's profile entry, and wait until the refresh of the entity's data that follows is answered and applied.
  *  - clickHomePreviewEntry()        — click the home's preview entry, a navigation inside the application.
  *  - draftQuestionIds(entity)       — the ids of the questions the entity's draft holds an unsaved answer to.
  *
@@ -50,7 +51,7 @@ import { buildEntityLessRoute } from '../../utils/contestantEntityUrl';
 import { questionId } from '../../utils/permStateSteps';
 import { testIds } from '../../utils/testIds';
 import type { ServedEntityType } from '@openvaa/app-shared';
-import type { Page } from '@playwright/test';
+import type { Page, Request } from '@playwright/test';
 import type { Route } from '../../../../apps/frontend/src/lib/routes/route';
 import type { EntityGrantTarget, SupabaseAdminClient } from '../../utils/supabaseAdminClient';
 
@@ -81,12 +82,15 @@ const ROUTE_OF: Readonly<Record<ContestantEntityPage, Route>> = Object.freeze({
 /** The position of the entity layout's load among the loads of a page of an entity, below the root's, the Contestant App's and the protected layout's. */
 const ENTITY_LOAD_INDEX = 3;
 
+/** Whether the address is a client-side read of the profile's data. */
+function isProfileDataRequest(url: string): boolean {
+  return new URL(url).pathname.endsWith('/profile/__data.json');
+}
+
 /** Whether the address is a client-side read on the profile that runs the entity layout's load again. The framework marks each load it asks for with a `1`. */
 function isProfileRefresh(url: string): boolean {
-  const { pathname, searchParams } = new URL(url);
   return (
-    pathname.endsWith('/profile/__data.json') &&
-    searchParams.get('x-sveltekit-invalidated')?.[ENTITY_LOAD_INDEX] === '1'
+    isProfileDataRequest(url) && new URL(url).searchParams.get('x-sveltekit-invalidated')?.[ENTITY_LOAD_INDEX] === '1'
   );
 }
 
@@ -176,6 +180,15 @@ export function createContestantEntityPages(page: Page, admin: SupabaseAdminClie
      */
     async openHome(entity: ContestantEntity): Promise<void> {
       await this.requestHome(entity);
+      await this.expectOnHome(entity);
+    },
+
+    /**
+     * Load the home of `entity`, as a new document in a page that runs script, and wait for it to hydrate and then for the home. A second tab's first document fetches every module of the app before the home starts loading its question lists in the browser, so the two waits have a budget each.
+     */
+    async openHomeAndHydrate(entity: ContestantEntity): Promise<void> {
+      await this.requestHome(entity);
+      await waitForNavigationFocusReset(page);
       await this.expectOnHome(entity);
     },
 
@@ -317,18 +330,40 @@ export function createContestantEntityPages(page: Page, admin: SupabaseAdminClie
     },
 
     /**
-     * Click the home's profile entry, as `clickHomeProfileEntry` does, and wait until the server has answered the refresh of the entity's data that follows the move to another section.
+     * Click the home's profile entry, as {@link clickHomeProfileEntry}, and return once the profile is settled.
      *
-     * A step that ends the session on the server needs this: a refresh the server answers after the session has ended leads the page to the login screen.
+     * A move to another section of the entity refreshes the entity's data after the navigation, so the step waits for the answer to that refresh, then until no request for the profile's data is in flight, however many the move makes, and last for the frames that apply the last answer. A step that ends the session on the server needs this, because a refresh the server answers after the session has ended leads the page to the login screen; so does a Back, which would otherwise take a pending refresh into its own navigation and read the server again.
      *
-     * The wait ends when the response arrives and not when its body has: the loads the refresh runs return no promise, so the server has decided the whole answer before it sends the headers. `Response.finished()` is no substitute, because it never settles, not even with an error, for a request that fails after its headers have arrived.
+     * The requests are followed by the page's events. `Response.finished()` is no substitute, because it never settles, not even with an error, for a request that fails after its headers have arrived.
      */
     async clickHomeProfileEntryAndSettle(): Promise<void> {
+      const inFlight = new Set<Request>();
+      const onRequest = (request: Request): void => {
+        if (isProfileDataRequest(request.url())) inFlight.add(request);
+      };
+      const onSettled = (request: Request): void => {
+        inFlight.delete(request);
+      };
+      page.on('request', onRequest);
+      page.on('requestfinished', onSettled);
+      page.on('requestfailed', onSettled);
       const refreshed = page.waitForResponse((response) => isProfileRefresh(response.url()), {
         timeout: TIMEOUTS.slowPage
       });
       await this.clickHomeProfileEntry();
       await refreshed;
+      await expect
+        .poll(() => inFlight.size, {
+          message: "the profile's data requests have settled",
+          timeout: TIMEOUTS.slowPage
+        })
+        .toBe(0);
+      await page.evaluate(
+        () => new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve())))
+      );
+      page.off('request', onRequest);
+      page.off('requestfinished', onSettled);
+      page.off('requestfailed', onSettled);
     },
 
     /**

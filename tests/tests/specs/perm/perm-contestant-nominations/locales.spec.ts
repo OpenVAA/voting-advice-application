@@ -1,13 +1,14 @@
 /**
  * @file locales.spec.ts — perm-chain spec, one surface of the `perm-contestant-nominations` project.
  *
- * `locales:` is the editor and the nominations view at 320 px in one of the application's locales other than English, which `phone.spec.ts` measures. Each test loads every page at the URL of its locale, as a new document, and asserts at each that the page has no horizontal scroll and that no explanation, note, hint, error or heading is clipped: the election step, the constituency step, the details step as it opens, with a card in error and with a card removed, and the nominations view. Nothing is written: the error is a failed check and the removal is not saved.
+ * `locales:` is the editor and the nominations view at 320 px in each locale the application offers other than its default, English, which `phone.spec.ts` measures. A compiled locale the deployment does not offer is not served under its own prefix, so only the offered ones are measured. Each test loads every page at the URL of its locale, as a new document, and asserts at each that the page has no horizontal scroll and that no explanation, note, hint, error or heading is clipped: the election step, the constituency step, the details step as it opens, with a card in error and with a card removed, and the nominations view. Nothing is written: the error is a failed check and the removal is not saved.
  *
  * With `PLAYWRIGHT_TRANSLATION_REVIEW_SHOTS` set, the Finnish and Swedish tests also write a full-page screenshot of each step to their output directory for the translation review; what they assert is the same either way.
  *
  * The dataset, the sessions, the order of the tests and the rigidity contract every spec of this folder keeps are described in `helpers.ts`.
  */
 
+import { staticSettings } from '@openvaa/app-shared';
 import { EDIT_CANDIDATE_LIST_CARD, EDIT_CANDIDATE_SEEDED_NOMINATION, NOTHING_ANSWERED } from './helpers';
 import {
   clearWrittenNominations,
@@ -28,8 +29,10 @@ import { NARROW_PHONE, phoneUse } from '../../../utils/phoneViewports';
 import { captureForTranslationReview } from '../../../utils/translationReviewShots';
 import type { Page, TestInfo } from '@playwright/test';
 
-/** The locales measured here: every locale of the application but English. */
-const LOCALES = ['da', 'et', 'fi', 'fr', 'lb', 'sv'] as const;
+/** The locales measured here: every locale the application offers but its default. */
+const LOCALES: ReadonlyArray<string> = staticSettings.supportedLocales
+  .filter(({ isDefault }) => !isDefault)
+  .map(({ code }) => code);
 
 /** The selection of the nominated candidate's one seeded nomination. */
 const EDIT_CANDIDATE_SELECTION = Object.freeze({
@@ -53,7 +56,7 @@ async function captureForTranslationReviewIn(
 }
 
 /** The name a seeded election or constituency is shown with in a locale: its Finnish name in Finnish, and its English name, the one it falls back to, in every other locale. */
-function nameIn(names: { en: string; fi: string }, locale: (typeof LOCALES)[number]): string {
+function nameIn(names: { en: string; fi: string }, locale: string): string {
   return locale === 'fi' ? names.fi : names.en;
 }
 

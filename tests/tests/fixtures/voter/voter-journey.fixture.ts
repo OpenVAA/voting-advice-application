@@ -29,7 +29,7 @@
 import { expect, test as base } from '@playwright/test';
 import { FIRST_QUESTION_ID } from '../../../../apps/frontend/src/lib/routes/route';
 import { escapeRegExp } from '../../../../apps/frontend/src/lib/utils/regexp';
-import { TIMEOUTS } from '../../helpers';
+import { TIMEOUTS, waitForNavigationFocusReset } from '../../helpers';
 import { buildRoute } from '../../utils/buildRoute';
 import { selectSmallestValidMultiChoice } from '../../utils/multiChoice';
 import { voterQuestionRanking } from '../../utils/ranking';
@@ -221,8 +221,14 @@ async function answerAndAdvanceToResults(
             `voter-journey: question ${questionId} rendered neither choices, a number slider nor a ranking at ${page.url()}`
           );
         }
+        // The navigation moves focus to the question's heading a frame after the slider has rendered, and a key pressed as it lands goes to the heading. So the press waits for that focus, and the walk goes on only once the answer is stored, which enables the delete button: Next would otherwise skip the question.
+        await waitForNavigationFocusReset(page, { timeout: STAGE_BUDGET });
         await slider.focus();
         await slider.press(answerMode === 'max' ? 'End' : 'Home');
+        await expect(
+          page.getByTestId(testIds.shared.questionDelete),
+          `voter-journey: the slider's answer to question ${questionId} is stored`
+        ).toBeEnabled({ timeout: TIMEOUTS.page });
       }
       answered++;
       // The next iteration's answer-surface wait must NOT race an unscoped slider or ranking list — this one stays mounted through the page-reuse DOM lag.
@@ -294,7 +300,7 @@ async function answerAndAdvanceToResults(
 /**
  * Drive the native range slider to an EXACT `value` (the slider's keyboard contract: step=1, `Home`→min, `ArrowRight` +1). Unlike the walk's extreme-only Home/End branch (which only reaches min/max keyed on `answerMode`), this lands an ARBITRARY in-range value — the boundary test needs mid values (e.g. 5), not just the poles.
  *
- * Behaviour: focus the first `question-number-slider`, press `Home` to land deterministically on `min`, then press `ArrowRight` `(value - min)` times.
+ * Behaviour: wait for the focus the navigation to the question moves to its heading, focus the first `question-number-slider`, press `Home` to land deterministically on `min`, then press `ArrowRight` `(value - min)` times.
  * Driving past `max` is a NO-OP per press — the native range input clamps to `[min,max]`, so an out-of-range answer is physically impossible (the boundary proof).
  *
  * Never uses `fill()` — that bypasses the slider's persist-on-release logic entirely. Does NOT click Next: number inputs never auto-advance, so the caller clicks Next explicitly. Takes only the target value + the scale `min` (default 0) — no full question object required.
@@ -302,6 +308,7 @@ async function answerAndAdvanceToResults(
 async function answerNumberScale(page: Page, value: number, min = 0): Promise<void> {
   const slider = page.getByTestId(testIds.voter.questions.numberSlider).first();
   await slider.waitFor({ state: 'visible', timeout: TIMEOUTS.page });
+  await waitForNavigationFocusReset(page, { timeout: TIMEOUTS.page });
   await slider.focus();
   await slider.press('Home');
   const steps = Math.max(0, value - min);

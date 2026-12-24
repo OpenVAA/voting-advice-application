@@ -12,6 +12,7 @@
  *  - fillAwaitingScript(email, password) — fill the form and wait until the page's script has enabled its submit button.
  *  - submit()                — press the submit button.
  *  - expectAdminHome()       — the address is the Admin App's home and its post-gate content is visible.
+ *  - expectProjectHome({ origin, projectId }) — the address is a project's home in the Admin App on that origin, and its post-gate content is visible.
  *  - expectOnLoginPage()     — the address is the login page's and its email field is visible.
  *  - expectEmailFieldLabelled() — the email field is named by its label, whose text is visible.
  *  - expectPasswordFieldInRow() — the password's label is in the same row as its control.
@@ -72,11 +73,11 @@ export function createAdminLoginPage(page: Page) {
   const adminHome = buildRoute({ route: 'AdminAppHome', locale: 'en' });
   const adminLogin = buildRoute({ route: 'AdminAppLogin', locale: 'en' });
 
-  // reason: the admin login page declares no test id on its email input or its submit button. `#email` is the id the markup itself declares and `button[type="submit"]` is a type attribute; neither reads a translated string, so neither breaks on a locale change. The password field is addressed through the shared test id the page gives it.
+  // reason: the admin login page declares no test id on its email input or its submit button. `#email` is the id the markup itself declares and `button[type="submit"]` is a type attribute; neither reads a translated string, so neither breaks on a locale change. The submit button is the one of the form that holds `#email`: the root layout's feedback dialog holds a form with a submit button of its own on every page. The password field is addressed through the shared test id the page gives it.
   // eslint-disable-next-line playwright/no-restricted-locators, playwright/no-raw-locators
   const emailInput = page.locator('#email');
   // eslint-disable-next-line playwright/no-restricted-locators, playwright/no-raw-locators
-  const submitButton = page.locator('form button[type="submit"]');
+  const submitButton = page.locator('form:has(#email) button[type="submit"]');
   // reason: the label is found by the `for` it ties to the email field's id, which reads no translated string.
   // eslint-disable-next-line playwright/no-restricted-locators, playwright/no-raw-locators
   const emailLabel = page.locator('label[for="email"]');
@@ -175,6 +176,23 @@ export function createAdminLoginPage(page: Page) {
     async expectAdminHome(): Promise<void> {
       await expectAddress(new RegExp(`${adminHome}$`));
       await expect(page).not.toHaveURL(new RegExp(`${adminLogin}(\\?|$)`));
+      await expect(page.getByRole('link', { name: 'Jobs Monitoring' })).toBeVisible({ timeout: TIMEOUTS.slowPage });
+    },
+
+    /**
+     * Assert that the browser is in the Admin App of a named project on one origin: the address is `/admin/<projectId>` there, with or without a locale prefix, and the content behind the gate is visible.
+     *
+     * @param origin - The origin the Admin App is served on.
+     * @param projectId - The project the address names.
+     */
+    async expectProjectHome({ origin, projectId }: { origin: string; projectId: string }): Promise<void> {
+      await expect(page, `the Admin App's home of ${projectId} on ${origin}`).toHaveURL(
+        (url) =>
+          url.origin === origin &&
+          url.pathname.replace(/^\/[a-z]{2}(?=\/)/, '') === `/admin/${projectId}` &&
+          url.search === '',
+        { timeout: TIMEOUTS.slowPage }
+      );
       await expect(page.getByRole('link', { name: 'Jobs Monitoring' })).toBeVisible({ timeout: TIMEOUTS.slowPage });
     },
 
