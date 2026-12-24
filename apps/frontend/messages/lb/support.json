@@ -1,0 +1,63 @@
+{
+  "support": {
+    "category": {
+      "legend": "Ëm wat geet et bei Ärer Fro?",
+      "signIn": "Aloggen",
+      "registration": "Registréieren",
+      "profile": "Mäi Profil",
+      "nominations": "Nominatiounen",
+      "results": "Resultater",
+      "technicalError": "En technesche Feeler",
+      "accessibility": "Accessibilitéit",
+      "other": "Eppes anescht"
+    },
+    "close": "Zoumaachen",
+    "contactSupport": "Support kontaktéieren",
+    "details": {
+      "heading": "Detailer, déi mat Ärem Message geschéckt ginn",
+      "intro": "Dës Detailer hëllefen eis, de Problem ze fannen. Si enthalen net d’Adress vun der Säit an och keng vun Ären Äntwerten.",
+      "key": {
+        "app": "Applikatioun",
+        "routeId": "Säit",
+        "locale": "Sprooch",
+        "build": "Build-Versioun",
+        "appVersion": "App-Versioun",
+        "viewport": "Schiermgréisst",
+        "clientTime": "Zäit",
+        "electionIds": "Wahlen",
+        "constituencyIds": "Wahlbezierker",
+        "errorStatus": "Feelercode",
+        "failure": "Opgemaach vun der Säit",
+        "clientErrors": "Feelerberichter",
+        "signedIn": "Ageloggt",
+        "hasPassword": "Passwuert gesat"
+      },
+      "no": "Neen",
+      "yes": "Jo"
+    },
+    "emailSubject": "Supportufro: {appName}",
+    "error": {
+      "archived": "Dëse Service hëlt elo keng Supportufroen un. Dir kënnt Äre Message per E-Mail schécken.",
+      "failure": "Äre Message konnt net geschéckt ginn. Probéiert nach eng Kéier oder schéckt e per E-Mail.",
+      "noProject": "Vun dëser Säit aus kënne keng Messagë geschéckt ginn. Dir kënnt Äre Message per E-Mail schécken.",
+      "throttled": "Vun hei aus goufen ze vill Messagë geschéckt. Probéiert w.e.g. méi spéit nach eng Kéier oder schéckt Äre Message per E-Mail.",
+      "timeout": "D’Schécken huet ze laang gedauert. Probéiert nach eng Kéier oder schéckt Äre Message per E-Mail."
+    },
+    "errorPageLead": "Wann de Problem bestoe bleift, sot eis, wat Dir gemaach hutt, wéi et geschitt ass.",
+    "intro": "Sot eis, wat de Problem ass, a mir kucken eis dat un. Schreift kee Passwuert a keng aner Geheimnisser an de Message.",
+    "message": {
+      "counter": "Zeechen iwwreg: {remaining}",
+      "label": "Äre Message",
+      "required": "Schreift e Message, fir en ze schécken."
+    },
+    "replyEmail": {
+      "hint": "Mir benotzen se nëmme fir Iech z’äntweren.",
+      "label": "Är E-Mail-Adress (fakultativ)"
+    },
+    "retry": "Nach eng Kéier probéieren",
+    "send": "Schécken",
+    "sending": "Gëtt geschéckt…",
+    "sent": "Merci, Äre Message ass ukomm. Seng Referenz ass {reference}.",
+    "title": "Support kontaktéieren"
+  }
+}

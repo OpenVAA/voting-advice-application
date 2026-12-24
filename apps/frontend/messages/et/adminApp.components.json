@@ -1,0 +1,29 @@
+{
+  "adminApp.components": {
+    "pagination": {
+      "label": "Leheküljed",
+      "previous": "Eelmine lehekülg",
+      "next": "Järgmine lehekülg",
+      "pageOf": "Lehekülg {page}/{pages}"
+    },
+    "localizedField": {
+      "inputLabel": "{field} ({language})"
+    },
+    "errorSummary": {
+      "heading": "Jätkamiseks paranda need väljad"
+    },
+    "confirmDialog": {
+      "typeToConfirm": {
+        "label": "Kinnitamiseks kirjuta {phrase}",
+        "reason": "Nupp muutub kasutatavaks, kui tekst ühtib täpselt."
+      }
+    },
+    "statusBanner": {
+      "dismiss": "Sulge teade"
+    },
+    "formActions": {
+      "label": "Salvestamise toimingud",
+      "unchanged": "Salvestamiseks pole muudatusi."
+    }
+  }
+}

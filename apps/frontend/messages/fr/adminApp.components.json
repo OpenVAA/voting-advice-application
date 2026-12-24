@@ -1,0 +1,29 @@
+{
+  "adminApp.components": {
+    "pagination": {
+      "label": "Pagination",
+      "previous": "Page précédente",
+      "next": "Page suivante",
+      "pageOf": "Page {page} sur {pages}"
+    },
+    "localizedField": {
+      "inputLabel": "{field} ({language})"
+    },
+    "errorSummary": {
+      "heading": "Corrigez ces champs pour continuer"
+    },
+    "confirmDialog": {
+      "typeToConfirm": {
+        "label": "Pour confirmer, saisissez {phrase}",
+        "reason": "Le bouton est activé dès que le texte correspond exactement."
+      }
+    },
+    "statusBanner": {
+      "dismiss": "Fermer le message"
+    },
+    "formActions": {
+      "label": "Actions d'enregistrement",
+      "unchanged": "Aucune modification à enregistrer."
+    }
+  }
+}

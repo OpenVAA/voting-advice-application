@@ -29,5 +29,5 @@ export type AnswerValue = {
   [QUESTION_TYPE.SingleChoiceOrdinal]: Id;
   [QUESTION_TYPE.SingleChoiceCategorical]: Id;
   [QUESTION_TYPE.MultipleChoiceCategorical]: Array<Id>;
-  // [QUESTION_TYPE.PreferenceOrder]: Array<Id>; // TODO: Implement
+  [QUESTION_TYPE.PreferenceOrder]: Array<Id>;
 };

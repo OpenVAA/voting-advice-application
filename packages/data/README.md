@@ -12,12 +12,12 @@ The module can be used by itself to build an easily traversable, hierarchical mo
 
 ## Developing
 
-- The module uses [`tsc-esm-fix`](https://github.com/antongolub/tsc-esm-fix) which allows us to use suffixless imports in Typescript.
+- The module uses [`tsup`](https://tsup.egoist.dev/) for building ESM output with automatic import resolution.
 - See also note on [Exports](#exports).
 
 ### Test data
 
-Test data is available in [testData.ts](./src/testUtils/testData.ts). It’s in a tree-like format and can be exported into multiple json files with the [`exportTestData`](./tools/exportTestData.ts) tool:
+Test data is available in [testData.ts](./src/testUtils/testData.ts) and is read with `getTestData()` from [`testUtils`](./src/testUtils/index.ts), which is not exported. It’s in a tree-like format and can be exported into multiple json files with the [`exportTestData`](./tools/exportTestData.ts) tool:
 
 ```bash
 yarn tsx ./tools/exportTestData.ts path/to/export-folder
@@ -26,15 +26,20 @@ yarn tsx ./tools/exportTestData.ts path/to/export-folder
 ## Quick start
 
 ```ts
-import { DataRoot, EXAMPLE_DATA } from '@openvaa/data';
-const root = new DataRoot({ data: EXAMPLE_DATA });
-for (const e of root.elections!) console.info(`- ${e}`);
-// Output:
+import { DataRoot } from '@openvaa/data';
+import type { FullVaaData } from '@openvaa/data';
+
+// Your own data: elections, constituencies, entities, nominations and questions
+declare const data: FullVaaData;
+
+const root = new DataRoot({ data, locale: 'en' });
+for (const e of root.elections) console.info(`- ${e}`);
+// Output, e.g.:
 // > - Election 'Hyrule Parliamentary Elections 2033' • id: election-1
 // > - Election 'Hyrule Municipal Elections 2033' • id: election-2
 ```
 
-For more interactions, see [example.ts](./examples/example.ts).
+For more interactions, see [example.ts](./examples/example.ts), which builds the root from the package's [test data](#test-data).
 
 ## Features
 
@@ -43,11 +48,8 @@ For more interactions, see [example.ts](./examples/example.ts).
 - Utility getters for accessing other objects within the same hierarchy, e.g. all objects have the `root` getter returning the [`DataRoot`](./src/root/dataRoot.ts)
 - [`Question`](./src/objects/questions/base/question.ts) and [`Entity`](./src/objects/entities/base/entity.ts) classes implement the required interfaces defined in `@openvaa/matching` for seamless use with the matching algorithm
 - Support for multiple simultaneous elections with possibly linked constituencies
+- Texts are plain strings in one locale. The data is translated before it is provided: the localized types, such as `LocalizedString`, and `getLocalized` are in `@openvaa/app-shared`, and the locale resolution it uses, `pickLocalized` and `matchLocale`, is in `@openvaa/core`
 - Idempotent data provision
-
-### Localization
-
-The data model itself does not support localization, but the module contains a [`translate`](./src/i18n/translate.ts) utility, which can be used to translate localized data structures into a single-locale format. The function accepts data structures in which localized `string` values are be replaced by [`LocalizedValue`](./src/i18n/localized.ts) objects.
 
 ## Exports
 
@@ -60,11 +62,7 @@ Imports are handled internally from [`/internal`](./src/internal.ts), which coll
 - The constructors for the `Entity`, `Nomination` and `Question` variants require a redundant `type` to be passed in the arguments, although this could be added by default. This could be changed in the future.
 - Currently no way to define the internals of the `customData` property all [`DataObjectData`](./src/core/dataObject.type.ts) share
 - Currently no way to extend the model with new subclasses _ad hoc_. This could perhaps be remedied by making provision methods of objects user-definable such that their return types would be used to type the `children` collections.
-- Question types not fully implemented:
-  - [`MultipleChoiceCategoricalQuestion`](./src/objects/questions/variants/multipleChoiceCategoricalQuestion.ts) – not matchable yet
-  - `PreferenceOrderQuestion` – not implemented at all (this can be based on [`MultipleChoiceCategoricalQuestion`](./src/objects/questions/variants/multipleChoiceCategoricalQuestion.ts) because the logic for the matching algorithm is the same)
 - Data passed to the provision methods is only partially validated with [`checkObject`](./src/root/dataRoot.ts).
-- The [`OrganizationNomination.allianceNomination`](./src/objects/nominations/variants/organizationNomination.ts) getter may need to be called for all [`OrganizationNomination`](./src/objects/nominations/variants/organizationNomination.ts)s. It calls the [`DataRoot.getAllianceNominationForOrganizationNomination`](./src/root/dataRoot.ts) method each time it’s accessed, so it could be useful to cache the results or save the `allianceNominationId` directly in the [`OrganizationNomination`](./src/objects/nominations/variants/organizationNomination.ts) object.
 - An object is only added to the [`DataRoot`](./src/root/dataRoot.ts)’s collection when using the data provision methods. Thus, it’s possible to create dangling objects by just using the [`DataObject`](./src/core/dataObject.ts) constructors. An option would be to register each object with [`DataRoot`](./src/root/dataRoot.ts) directly in the [`DataObject`](./src/core/dataObject.ts) constructor.
 - The `value` property of [`Answer`](./src/objects/questions/base/answer.type.ts)s is generic and not connected to the type of [`Question`](./src/objects/questions/base/question.ts). It might be good to offer typing for the `value` in the form of either an accompanying reference to the [`QuestionType`](./src/objects/questions/base/questionTypes.ts) or different property names for different value kinds, e.g. `stringValue` and `idArrayValue`.
 
@@ -73,10 +71,9 @@ Imports are handled internally from [`/internal`](./src/internal.ts), which coll
 - [`index.ts`](./src/index.ts): provides public exports
 - [`internal.ts`](./src/internal.ts): provides all exports used internally, ordered such that the module can be built without errors
 - [`core/`](./src/core/): contains the abstract base classes [`Updatable`](./src/core/updatable.ts) and [`DataObject`](./src/core/dataObject.ts) as well as atomic data types and some interfaces
-- [`i18n/`](./src/i18n/): contains [localization](#Localization) utilities and types
 - [`objects/`](./src/objects/):
   - [`constituency/`](./src/objects/constituency/): [`Constituency`](./src/objects/constituency/constituency.ts) and [`ConstituencyGroup`](./src/objects/constituency/constituencyGroup.ts)
-  - [`election/`](./src/objects/election/): [`Election`](./src/objects/election/election.ts)
+  - [`election/`](./src/objects/election/): [`Election`](./src/objects/election/election.ts), and the [nomination shapes](./src/objects/election/nominationShape.ts) with the two functions that say which entity types a shape admits and which parent each may name
   - [`entities/`](./src/objects/entities/): the abstract [`Entity`](./src/objects/entities/base/entity.ts) base class and its descendants: [`Candidate`](./src/objects/entities/variants/candidate.ts), [`Organization`](./src/objects/entities/variants/organization.ts), [`Faction`](./src/objects/entities/variants/faction.ts), [`Alliance`](./src/objects/entities/variants/alliance.ts)
     - [`base/`](./src/objects/entities/base/): the abstract base classes for all entities and common types
     - [`variants/`](./src/objects/entities/variants/): the concrete entity subclasses that can be instantiated
@@ -89,7 +86,7 @@ Imports are handled internally from [`/internal`](./src/internal.ts), which coll
     - [`variants/`](./src/objects/questions/variants): the concrete question subclasses that can be instantiated
 - [`root/`](./src/root/): [`DataRoot`](./src/root/dataRoot.ts)
 - [`testUtils/`](./src/testUtils/): utilities and data used for testing (not exported)
-- [`utils/`](./src/utils/): utilities that are mostly used internally, but a few are exported by default
+- [`utils/`](./src/utils/): utilities that are mostly used internally, but a few are exported by default, e.g. the `ensure*` value guards, `isImage`, `order` and `removeDuplicates`
 
 See boxes in the class diagram below to see in which folder the classes are located.
 
@@ -124,10 +121,10 @@ Data provision is designed to be idempotent and for this reason whenever data is
 
 The objects are stored internally in the [`DataRoot`](./src/root/dataRoot.ts) in `Id`-mapped collections. These collections cannot be accessed directly, but the [`DataRoot`](./src/root/dataRoot.ts) provides two main ways for accessing them:
 
-- collection getters, such as `DataRoot.elections`, which return an `Array` of the objects, sorted by their `order` property (ascending)
+- collection getters, such as `DataRoot.elections`, which return an `Array` of the objects, sorted by their `order` property (ascending) and, among equal `order`s, by `id`, the order in which the database returns its lists. The [`order`](./src/utils/order.ts) comparator that does this is exported
 - `Id`-based getters, such as `DataRoot.getElection(id: Id)`, which return the individual object and throw a `DataNotFoundError` if the object is not found.
 
-In addition to accessing the objects via the root, many objects provide getters and methods for accessing related objects. The [`Election`](./src/objects/election/election.ts) object, for example, provides a `constituencyGroups` getter for the [`ConstituencyGroup`](./src/objects/constituency/constituencyGroup.ts)s available for that election as well as a `getCandidateNominations({id})` method which returns the [`CandidateNomination`](./src/objects/nominations/variants/candidateNomination.ts)s for the [`Constituency`](./src/objects/constituency/constituency.ts) with the `id` passed as the argument.
+In addition to accessing the objects via the root, many objects provide getters and methods for accessing related objects. The [`Election`](./src/objects/election/election.ts) object, for example, provides a `constituencyGroups` getter for the [`ConstituencyGroup`](./src/objects/constituency/constituencyGroup.ts)s available for that election as well as a `getCandidateNominations(constituency)` method which returns the [`CandidateNomination`](./src/objects/nominations/variants/candidateNomination.ts)s for the [`Constituency`](./src/objects/constituency/constituency.ts) passed as the argument. [`OrganizationNomination.allCandidateNominations`](./src/objects/nominations/variants/organizationNomination.ts) returns the candidates on a list whether or not it is split into factions, and [`DataRoot.getElectionsHeldIn(constituencies)`](./src/root/dataRoot.ts) returns the elections held in any of the given constituencies.
 
 None of these utility getters store references to the objects, but use the [`DataRoot`](./src/root/dataRoot.ts)’s getters when called.
 
@@ -201,21 +198,51 @@ The [[`Question`](./src/objects/questions/base/question.ts)](./src/objects/quest
 
 There are subclasses for many different types of questions, dubbed [`AnyQuestionVariant`](./src/objects/questions/variants/variants.ts)s. The data for each of these is differentiated by the [`type: QuestionType`](./src/objects/questions/base/questionTypes.ts) property. The subclasses differ in the type of [`Answer`](./src/objects/questions/base/answer.type.ts)s they accept. If they can be used in matching, they also implement the `MatchableQuestion` interface defined by the `@openvaa/core` module and required by `@openvaa/matching`.
 
-Both [`Question`](./src/objects/questions/base/question.ts)s and [`QuestionCategory`](./src/objects/questions/category/questionCategory.ts)s can be made specific to an [`Election`](./src/objects/election/election.ts), [`Constituency`](./src/objects/constituency/constituency.ts), [`EntityType`](./src/objects/entities/base/entityTypes.ts) or `electionRound` by setting the relavant filters in the data. The [`QuestionAndCategoryBase.appliesTo(targets: FilterTargets)`](./src/objects/questions/base/questionAndCategoryBase.ts) method can be used to this effect.
+Both [`Question`](./src/objects/questions/base/question.ts)s and [`QuestionCategory`](./src/objects/questions/category/questionCategory.ts)s can be made specific to an [`Election`](./src/objects/election/election.ts), [`Constituency`](./src/objects/constituency/constituency.ts), [`EntityType`](./src/objects/entities/base/entityTypes.ts) or `electionRound` by setting the relavant filters in the data. The [`QuestionAndCategoryBase.appliesTo(targets: FilterTargets)`](./src/objects/questions/base/questionAndCategoryBase.ts) method can be used to this effect. A [`Question`](./src/objects/questions/base/question.ts)’s `appliesTo` checks the intersection of its category’s filters and its own (see [`effectiveFiltersApplyTo`](./src/utils/intersectFilters.ts)), the rule the database’s `get_questions` RPC applies, so a question whose filter shares no value with its category’s in some dimension applies to nothing. Pass `{ dontInherit: true }` to check the question’s own filters only.
 
 ### [`Answer`](./src/objects/questions/base/answer.type.ts)s
 
 The answers of [`Entity`](./src/objects/entities/base/entity.ts)s to the VAA questions are stored as a `Id`-[`Answer`](./src/objects/questions/base/answer.type.ts) record in their data. The `Answer<TValue>` interface is defined by the `@openvaa/core` module. The type parameter defines the type of the [`Answer`](./src/objects/questions/base/answer.type.ts)’s `value` property, which is used to store the answer proper. [`Answer`](./src/objects/questions/base/answer.type.ts)s may also contain an `info: string` property, which usually is the respondent’s freeform explanation for their answer.
 
-While the `value` types of the [`Entity`](./src/objects/entities/base/entity.ts)s [`Answer`](./src/objects/questions/base/answer.type.ts)s are currently not checked when the object is initialised, the [`Entity.getAnswer(question: AnyQuestionVariant)`](./src/objects/entities/base/entity.ts) method does that and will return a `MISSING_ANSWER` (i.e. `undefined`, typed in `@openvaa/core`) if the stored [`Answer`](./src/objects/questions/base/answer.type.ts)’s `value` is not valid for the [`AnyQuestionVariant`](./src/objects/questions/variants/variants.ts) in case. This way the consumers of the `@openvaa/data` model do not have to perform further checks when accessing the answers.
+While the `value` types of the [`Entity`](./src/objects/entities/base/entity.ts)s [`Answer`](./src/objects/questions/base/answer.type.ts)s are currently not checked when the object is initialised, the [`Entity.getAnswer(question: AnyQuestionVariant)`](./src/objects/entities/base/entity.ts) method does that and will return `undefined` if the stored [`Answer`](./src/objects/questions/base/answer.type.ts)’s `value` is not valid for the [`AnyQuestionVariant`](./src/objects/questions/variants/variants.ts) in case. This way the consumers of the `@openvaa/data` model do not have to perform further checks when accessing the answers.
 
 #### Formatting [`Answer`](./src/objects/questions/base/answer.type.ts)s for output
 
-For convenience, [`Entity`](./src/objects/entities/base/entity.ts)s also have a `getFormattedAnswer(question: AnyQuestionVariant)` method, which can be used to retrieve the `Answer.value` and format it as a string, regardless of the `value` type. To overwrite the default formats, the [`DataRoot.setFormatter(...)`](./src/root/dataRoot.ts) method can be used. The optional [`DataRoot.locale`](./src/root/dataRoot.ts) property also affects some of the formats (e.g. [`formatDateAnswer`](./src/utils/formatAnswer.ts)).
+For convenience, [`Entity`](./src/objects/entities/base/entity.ts)s also have a `getFormattedAnswer({ question })` method, which can be used to retrieve the `Answer.value` and format it as a string, regardless of the `value` type. To overwrite the default formats, the [`DataRoot.setFormatter(...)`](./src/root/dataRoot.ts) method can be used. The optional [`DataRoot.locale`](./src/root/dataRoot.ts) property also affects some of the formats (e.g. [`formatDateAnswer`](./src/utils/formatAnswer.ts)).
 
 ### [`Updatable`](./src/core/updatable.ts) and subscribictions
 
 All objects, including [`DataRoot`](./src/root/dataRoot.ts), inherit from the abstract [`Updatable`](./src/core/updatable.ts) class, which allows others to `subscribe` to an `onUpdate` event triggered whenever the object’s data or children change.
+
+## Nomination rules: the data model and the database
+
+The rules a nomination obeys are stated twice: by this package, for the application, and by the database in [`apps/supabase`](../../apps/supabase/), which refuses a write that breaks one whoever makes it. The table says where each side states each rule and which test holds it. "Not stated" means that the side does not know the rule.
+
+On the data model's side a file is given relative to [`src/objects/`](./src/objects/). On the database's side a function, a trigger or a constraint is given by name: the functions are in [`011-validation-functions.sql`](../../apps/supabase/supabase/schema/011-validation-functions.sql), the table with its triggers and constraints is in [`104-nominations.sql`](../../apps/supabase/supabase/schema/104-nominations.sql), and the tests are the pgTAP files of [`tests/database/`](../../apps/supabase/supabase/tests/database/).
+
+| Rule                                                                                                                                                                  | Data model                                                                                                                                                                                                    | Its test                                                   | Database                                                                                                                                                                                                                                                   | Its test                                                                                       |
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
+| A parent is named by its type and its id together, or not at all                                                                                                      | The constructor of `Nomination` in `nominations/base/nomination.ts` throws a `DataProvisionError`                                                                                                             | None                                                       | Cannot be broken: a row names its parent by the one column `parent_nomination_id`, and the parent's type is read from the parent's row                                                                                                                     | None needed                                                                                    |
+| A faction's nomination has a parent                                                                                                                                   | The constructor of `FactionNomination` in `nominations/variants/factionNomination.ts` throws a `DataProvisionError`; neither member is optional in `FactionNominationData`                                    | None of the refusal                                        | `public.validate_nomination`, run by the trigger `validate_nomination_before_insert_or_update`                                                                                                                                                             | `08-triggers.test.sql`, `26-uniqueness-keys.test.sql`                                          |
+| Which entity type a parent may be: an organization or a faction for a candidate, an organization for a faction, an alliance for an organization, none for an alliance | The type parameters of `CandidateNominationData`, `FactionNominationData`, `OrganizationNominationData` and `AllianceNominationData`: checked by the compiler and by nothing at run time                      | None at run time                                           | `public.validate_nomination`, which also requires a faction's parent to be the nomination of the faction's own organization                                                                                                                                | `08-triggers.test.sql`, `26-uniqueness-keys.test.sql`                                          |
+| A child shares its parent's election, constituency and round                                                                                                          | `Nomination.getInheritableData` in `nominations/base/nomination.ts`: a nomination nested in its parent's data inherits the three. A nomination provided on its own with a `parentNominationId` is not checked | None of its own                                            | `public.validate_nomination`                                                                                                                                                                                                                               | `08-triggers.test.sql`, for the election                                                       |
+| An entity is nominated at most once at a contest — an election, a constituency and a round — under one parent                                                         | Not stated                                                                                                                                                                                                    | None                                                       | The constraint `nominations_entity_parent_contest_key`                                                                                                                                                                                                     | `26-uniqueness-keys.test.sql`                                                                  |
+| Which entity type an election's shape admits                                                                                                                          | `isNominableInShape` in `election/nominationShape.ts`, asked with `Election.nominationShape`. It tells the application what to offer; providing a nomination the shape does not admit is not refused          | `election/nominationShape.test.ts`, one case for each cell | `public.nomination_shape_rule`, asked by `public.validate_nomination`                                                                                                                                                                                      | `08-triggers.test.sql`: the function cell by cell, one write for each cell, and no role exempt |
+| A candidate's parent is required in a closed-list election (`organization_list`), unless the name of a party was typed instead                                        | `allowedParentTypes` in `election/nominationShape.ts`, in the `required` member of its answer. The typed name is not stated                                                                                   | `election/nominationShape.test.ts`                         | `public.validate_nomination_parent_required`, run by the constraint trigger of the same name at the end of the transaction. A row whose `custom_data` holds `requestedParentOrganization` satisfies it                                                     | `08-triggers.test.sql`, `43-set-entity-nominations.test.sql`                                   |
+| The election round a nomination is for                                                                                                                                | `Nomination.electionRound`, 1 by default; `Election.getNominations` returns the nominations of the election's own `round`. No lower bound                                                                     | `election/election.test.ts`                                | The column `election_round`, 1 by default, with the constraint `nominations_election_round_check`; the round is part of the uniqueness key                                                                                                                 | `10-schema-migrations.test.sql`                                                                |
+| The confirmed state: a nomination is public only once an administrator has confirmed it                                                                               | Not stated                                                                                                                                                                                                    | None                                                       | The column `confirmed`, false by default, and `public.enforce_nomination_confirmation`: only a holder of `nomination.confirm` turns it on, an edit by a user who does not hold it turns it off, and a row that holds a typed party name is never confirmed | `27-parent-nomination-queue.test.sql`, `32-level1-confirmation-flow.test.sql`                  |
+
+### The shape matrix, stated twice
+
+`public.nomination_shape_rule` answers a member of the enum `public.nomination_admission`, `refused`, `parent_required` or `admitted`, for a shape and an entity type. The two functions of this package answer the same matrix as follows:
+
+- `isNominableInShape` is true exactly where the database's function answers anything but `refused`.
+- The `required` member of `allowedParentTypes` for a candidate is true exactly where the database's function answers `parent_required`.
+- The other answers of `allowedParentTypes` restate the two parent rules of the table above for the entity types the shape admits: an organization may name an alliance and need not, a faction must name an organization, and an alliance names none.
+
+They differ in one respect. The database admits a faction's nomination as a candidate's parent, and `allowedParentTypes` never offers a faction: no screen lets a candidate choose a faction's list.
+
+The two statements are held together by two grids over the same sixteen cells: `election/nominationShape.test.ts` in this package, and the section on the nomination-shape rule in `08-triggers.test.sql`. The four names of `NOMINATION_SHAPE` are held equal to the members of the generated database enum `nomination_shape` by the Supabase adapter's test in the frontend, `supabaseDataProvider.test.ts`. A change to either matrix is a change to both, and to both grids.
 
 ## Classes
 
@@ -450,6 +477,7 @@ classDiagram
     class MultipleChoiceQuestion {
       <<Abstract>>
       A base class for all ChoiceQuestions for which multiple values can be selected
+      A valid Answer selects between minSelections and maxSelections Choices
     }
   }
 
@@ -470,7 +498,7 @@ classDiagram
     }
 
     class MultipleChoiceCategoricalQuestion {
-      A (currently) nonmatchable Question whose Answer.value is a possibly ordered array of Choice ids
+      A matchable Question whose Answer.value is a possibly ordered array of Choice ids
       The Choices are categorical, meaning that they cannot be numerically compared in terms of matching
       E.g. "Pick one or more of your favourite colors"
     }
@@ -482,6 +510,12 @@ classDiagram
     class NumberQuestion {
       A possibly matchable Question whose Answer.value is a number
       Matchable if it has a defined min and max range
+    }
+
+    class PreferenceOrderQuestion {
+      A matchable Question whose Answer.value is an array of Choice ids in rank order, best first
+      It may rank only some of the Choices, within the question's minSelections and maxSelections
+      E.g. "Rank the policy areas by their importance to you"
     }
 
     class SingleChoiceCategoricalQuestion {
@@ -513,6 +547,7 @@ classDiagram
   ChoiceQuestion <|-- MultipleChoiceQuestion
   ChoiceQuestion <|-- SingleChoiceQuestion
   MultipleChoiceQuestion <|-- MultipleChoiceCategoricalQuestion
+  MultipleChoiceQuestion <|-- PreferenceOrderQuestion
   SingleChoiceQuestion <|-- SingleChoiceCategoricalQuestion
   SingleChoiceQuestion <|-- SingleChoiceOrdinalQuestion
 

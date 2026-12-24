@@ -1,0 +1,92 @@
+{
+  "adminApp.support": {
+    "bulk": {
+      "delete": "Supprimer",
+      "deleteBody": "Les demandes sélectionnées sont supprimées définitivement : {count}. Cette action est irréversible.",
+      "deleteConfirm": "Supprimer les demandes",
+      "deleteTitle": "Supprimer les demandes sélectionnées ?",
+      "label": "Actions sur les demandes sélectionnées",
+      "note": "Note de résolution (facultative)",
+      "noteHint": "Conservée avec les demandes que vous résolvez, rouvrez ou marquez comme indésirables. Seul·e·s les administrateur·rice·s et rédacteur·rice·s de l’application la voient.",
+      "reopen": "Rouvrir",
+      "resolve": "Marquer comme résolue",
+      "selected": "Demandes sélectionnées : {count}",
+      "spam": "Marquer comme indésirable"
+    },
+    "columns": {
+      "category": "Catégorie",
+      "created": "Reçue",
+      "details": "Message et détails",
+      "notification": "Notification par e-mail",
+      "reference": "Référence",
+      "status": "État"
+    },
+    "details": {
+      "context": "Détails envoyés avec le message",
+      "entity": "Candidat",
+      "message": "Texte du message",
+      "noReply": "L’expéditeur n’a laissé aucune adresse de réponse.",
+      "note": "Note de résolution",
+      "purged": "Les données personnelles de cette demande ont été effacées.",
+      "replyEmail": "Adresse de réponse",
+      "signedIn": "Envoyée par un utilisateur connecté.",
+      "summary": "Message et détails : {reference}",
+      "unverified": "non vérifiée",
+      "userAgent": "Navigateur",
+      "verified": "vérifiée"
+    },
+    "empty": "Il n’y a aucune demande d’assistance ouverte.",
+    "filters": {
+      "allCategories": "Toutes les catégories",
+      "apply": "Afficher les demandes",
+      "category": "Catégorie",
+      "status": "État"
+    },
+    "intro": "Messages envoyés avec le formulaire d’assistance, les plus anciens d’abord. Répondez à l’expéditeur par e-mail s’il a laissé une adresse.",
+    "loadFailed": "Les demandes d’assistance n’ont pas pu être chargées.",
+    "noResults": "Aucune demande ne correspond à cette vue.",
+    "notify": {
+      "deferred": "Non envoyée : trop de demandes en une heure",
+      "failed": "Non envoyée : l’e-mail a échoué",
+      "noRecipient": "Non envoyée : personne n’a demandé à être prévenu",
+      "pending": "En attente d’envoi",
+      "sending": "En cours d’envoi",
+      "sent": "Envoyée"
+    },
+    "optIn": {
+      "hint": "Vous recevez un e-mail pour les nouvelles demandes de ce projet. Lorsqu’il en arrive beaucoup en une heure, certaines ne font pas l’objet d’un e-mail distinct, et un e-mail ultérieur indique combien sont en attente.",
+      "label": "M’envoyer un e-mail pour les nouvelles demandes",
+      "off": "Vous ne recevez plus d’e-mail pour les nouvelles demandes.",
+      "on": "Vous recevez désormais un e-mail pour les nouvelles demandes."
+    },
+    "pageOutOfRange": "Cette page ne contient aucune demande.",
+    "pager": {
+      "firstPage": "Aller à la première page"
+    },
+    "regionLabel": "Demandes d’assistance",
+    "result": {
+      "changed": "Modifiées depuis le chargement de la page, laissées telles quelles : {references}.",
+      "deleted": "Demandes supprimées : {count}.",
+      "done": "Demandes mises à jour : {count}.",
+      "failed": "L’action n’a pas abouti. Veuillez réessayer.",
+      "forbidden": "Vous n’êtes pas autorisé à modifier les demandes d’assistance.",
+      "invalid": "L’action n’a pas été acceptée. Rechargez la page et réessayez.",
+      "notFound": "Plus dans la file de ce projet : {references}."
+    },
+    "search": {
+      "placeholder": "Référence, message ou adresse e-mail"
+    },
+    "select": {
+      "all": "Sélectionner toutes les demandes de cette page",
+      "row": "Sélectionner la demande {reference}"
+    },
+    "status": {
+      "all": "Tous les états",
+      "open": "Ouverte",
+      "resolved": "Résolue",
+      "spam": "Indésirable"
+    },
+    "title": "Demandes d’assistance",
+    "total": "Demandes : {total}"
+  }
+}

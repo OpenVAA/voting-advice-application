@@ -1,0 +1,5 @@
+{
+  "adminApp.error": {
+    "unauthorized": "Du har inte behörighet att komma åt detta område"
+  }
+}

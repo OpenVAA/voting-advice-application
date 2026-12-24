@@ -1,0 +1,36 @@
+/**
+ * The message the question editor shows for each way a question write can be refused. The message is chosen by the refusal type alone, so no database text can reach the page.
+ */
+
+import type { CreateQuestionOutcome, SaveQuestionOutcome } from '#lib/api/adminWriter.ts';
+import type { TranslationKey } from '#lib/types/generated/translationKey.ts';
+
+/** A refusal of a question create or save. `changed`, a write by someone else since the question was read, is handled apart from them. */
+export type QuestionRefusal = Exclude<
+  SaveQuestionOutcome['type'] | CreateQuestionOutcome['type'],
+  'saved' | 'created' | 'changed'
+>;
+
+/**
+ * The message key of a refusal.
+ * @param refusal - The refusal type.
+ * @returns Its key.
+ */
+export function questionRefusalKey(refusal: QuestionRefusal): TranslationKey {
+  switch (refusal) {
+    case 'answersInvalidated':
+      return 'adminApp.questions.editor.refused.answers';
+    case 'invalid':
+      return 'adminApp.questions.editor.refused.invalid';
+    case 'forbidden':
+      return 'adminApp.questions.editor.refused.forbidden';
+    case 'not-found':
+      return 'adminApp.questions.editor.refused.deleted';
+    case 'failure':
+      return 'adminApp.questions.errors.writeFailed';
+    default: {
+      const unknownRefusal: never = refusal;
+      throw new Error(`Not a question refusal: ${typeof unknownRefusal}`);
+    }
+  }
+}

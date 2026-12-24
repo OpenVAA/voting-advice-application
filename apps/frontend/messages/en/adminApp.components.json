@@ -1,0 +1,29 @@
+{
+  "adminApp.components": {
+    "pagination": {
+      "label": "Pages",
+      "previous": "Previous page",
+      "next": "Next page",
+      "pageOf": "Page {page} of {pages}"
+    },
+    "localizedField": {
+      "inputLabel": "{field} ({language})"
+    },
+    "errorSummary": {
+      "heading": "Correct these fields to continue"
+    },
+    "confirmDialog": {
+      "typeToConfirm": {
+        "label": "To confirm, type {phrase}",
+        "reason": "The button is enabled once the text matches exactly."
+      }
+    },
+    "statusBanner": {
+      "dismiss": "Dismiss message"
+    },
+    "formActions": {
+      "label": "Save actions",
+      "unchanged": "No changes to save."
+    }
+  }
+}
