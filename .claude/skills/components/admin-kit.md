@@ -106,8 +106,9 @@ Conventions:
   title and the `ingress`) keeps a reading width. The Admin shell (`apps/frontend/src/routes/admin/+layout.svelte`) fills
   the window. The entry pages (login, forgot-password, password-reset, email-sent) are not on it.
 - **One list of the Admin features.** The navigation menu (`AdminNav.svelte`) and the landing page
-  render `ADMIN_FEATURE_PAGES` from `apps/frontend/src/lib/admin/features.ts` (route, title key, icon); a
-  new Admin page is added there once.
+  render `ADMIN_FEATURE_PAGES` from `apps/frontend/src/lib/admin/features.ts` (route, title key, icon,
+  optional `feature`) through `getOfferedFeaturePages(page.data.disabledFeatures)`; a new Admin page is
+  added there once, with the feature keyword it needs, if any.
 - **A form or section whose save may be off-screen ends in `FormActions`,** as its last child, with no
   `overflow` ancestor between it and the viewport, or the sticky row cannot stick.
 - **Where messages go.** A form's save outcome, its error summary and its refusals sit in the
@@ -124,11 +125,11 @@ Conventions:
 - **`StatusBanner` mounted before its first message**: a `live` banner is rendered unconditionally and only
   its `message` changes, or the first message is not announced.
 - **`AdminDialog` restores focus** to the element that opened it; **a `destructive` `ConfirmDialog` opens on Cancel**.
-- **The `admin-a11y-scan` E2E project** scans the ten protected pages (home, contestant list, a
-  contestant's page, Pending tasks, question list, a question's editor, jobs, question info, argument
-  condensation, branding) light and dark, 20 scans, then opens the same ten in each non-English locale and checks
+- **The `admin-a11y-scan` E2E project** scans the eleven protected pages (home, contestant list, a
+  contestant's page, Pending tasks, Support, question list, a question's editor, jobs, question info, argument
+  condensation, branding) light and dark, 22 scans, then opens the same eleven in each non-English locale and checks
   them with `expectNoEnglishLeak` from `tests/tests/utils/englishLeakScan.ts`, one test per locale (two
-  with the upstream settings), 22 in all;
+  with the upstream settings), 24 tests in all;
   `scripts/assert-a11y-scan-wiring.mjs` refuses a config that drops it. A new Admin page joins it with
   one `declareLightAndDarkScans` entry and one `LOCALE_PAGES` entry in
   `tests/tests/specs/admin/admin-a11y-scan.spec.ts`.

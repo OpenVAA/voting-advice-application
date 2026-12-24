@@ -9,6 +9,9 @@ files:
   - packages/dev-seed/src/emitters/latent/project.ts:168
 tags: [database, dev-seed, answers, operator-decision]
 keywords: [multipleChoiceCategorical, minSelections, maxSelections, validate_answer_value, bounds, OV012]
+audit_acknowledged:
+  milestone: v2.23
+  at: 2026-12-23
 ---
 
 ## Problem

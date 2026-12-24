@@ -1,0 +1,28 @@
+{
+    "access": {
+        "contestantApp": null,
+        "contestantEditing": null
+    },
+    "analytics": {
+        "enabled": null,
+        "consentMode": null,
+        "trackEvents": null,
+        "visitIdMode": null
+    },
+    "contestantApp": {
+        "servedEntityTypes": {
+            "candidate": {
+                "registrationModes": [
+                    "email",
+                    "code"
+                ]
+            },
+            "organization": {
+                "registrationModes": [
+                    "email",
+                    "code"
+                ]
+            }
+        }
+    }
+}

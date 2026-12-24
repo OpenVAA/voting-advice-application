@@ -1,0 +1,3 @@
+Error	json	keys=event,fn,locale,mail,msg,outcome,project	fn=account-access	msg=mail	project=
+Error	json	keys=event,fn,msg,operation,project,status	fn=account-access	msg=call	project=92c0f83b-03a3-461d-8476-ac2d56bc39ab
+Info	text	tag=[api-keys]

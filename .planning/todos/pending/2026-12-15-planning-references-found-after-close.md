@@ -24,6 +24,9 @@ triage:
   possibly_stale: no
   worked_on_elsewhere: "none"
   note: "Carrier for finds after the close; add each find below"
+audit_acknowledged:
+  milestone: v2.23
+  at: 2026-12-23
 ---
 
 # Planning references found after phase 255

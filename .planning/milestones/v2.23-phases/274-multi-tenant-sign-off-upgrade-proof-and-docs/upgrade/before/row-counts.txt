@@ -1,0 +1,17 @@
+admin_audit_log 0
+admin_jobs 0
+alliances 2
+app_settings 1
+candidates 327
+constituencies 5
+constituency_groups 1
+contestant_requests 0
+elections 1
+factions 0
+feedback 0
+invitations 0
+nominations 377
+organizations 8
+question_categories 5
+questions 29
+terms_of_use_acceptances 0
