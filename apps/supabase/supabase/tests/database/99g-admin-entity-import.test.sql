@@ -12,7 +12,7 @@ SET
   extensions;
 
 SELECT
-  plan (31);
+  plan (32);
 
 SELECT
   create_test_data ();
@@ -515,6 +515,30 @@ SELECT
     ),
     '42501',
     'ENTITY IMPORT: anon may not call the import'
+  );
+
+-- An entity created without an external id
+SELECT
+  reset_role ();
+
+INSERT INTO
+  public.candidates (project_id, first_name, last_name)
+VALUES
+  (test_id ('project_a'), 'Without', 'Identifier');
+
+SELECT
+  matches (
+    (
+      SELECT
+        c.external_id
+      FROM
+        public.candidates c
+      WHERE
+        c.first_name = 'Without'
+        AND c.last_name = 'Identifier'
+    ),
+    '^candidate-[0-9a-f]{12}$',
+    'an entity created without an external id gets a generated one'
   );
 
 SELECT

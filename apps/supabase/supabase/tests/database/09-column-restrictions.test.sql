@@ -355,12 +355,15 @@ SELECT
 SELECT
   reset_role ();
 
+-- An external id can be set only where there is none.
+INSERT INTO
+  public.candidates (project_id, first_name, last_name, external_id)
+VALUES
+  (test_id ('project_a'), 'Without', 'Identifier', NULL);
+
 SELECT
   lives_ok (
-    format(
-      $$UPDATE candidates SET external_id = 'set-by-postgres' WHERE id = '%s'$$,
-      test_id ('candidate_a')
-    ),
+    $$UPDATE candidates SET external_id = 'set-by-postgres' WHERE external_id IS NULL AND first_name = 'Without'$$,
     'postgres can update external_id on candidates (bypasses column grants)'
   );
 

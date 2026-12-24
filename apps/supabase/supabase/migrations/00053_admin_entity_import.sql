@@ -3,8 +3,55 @@
 --
 -- WHAT IT ADDS. For `authenticated`: admin_entity_reach, which tells who has an account or an open invitation; admin_import_entities, which writes organizations, alliances, factions and candidates with their answers, nominations and invitations, and admin_import_project, which writes the structure, the questions and the entities together.
 --
--- WHAT IT LEAVES. Every table, policy and stored row, and every function that was there.
+-- WHAT IT CHANGES. A candidate, organization, faction or alliance without an external id gets a generated one, and the column a default that gives one to every later row.
+--
+-- WHAT IT LEAVES. Every table, policy, every other stored value, and every function that was there.
 --------------------------------------------------------------------------------
+--------------------------------------------------------------------------------
+-- A generated external id for an entity created without one
+--
+-- An invitation can create its candidate or organization, and a pending task its organization, with no external id. An export and an import name every row by its external id, so an entity gets one of the form the Admin App gives.
+--------------------------------------------------------------------------------
+ALTER TABLE public.candidates
+ALTER COLUMN external_id
+SET DEFAULT 'candidate-' || left(replace(gen_random_uuid ()::text, '-', ''), 12);
+
+ALTER TABLE public.organizations
+ALTER COLUMN external_id
+SET DEFAULT 'organization-' || left(replace(gen_random_uuid ()::text, '-', ''), 12);
+
+ALTER TABLE public.factions
+ALTER COLUMN external_id
+SET DEFAULT 'faction-' || left(replace(gen_random_uuid ()::text, '-', ''), 12);
+
+ALTER TABLE public.alliances
+ALTER COLUMN external_id
+SET DEFAULT 'alliance-' || left(replace(gen_random_uuid ()::text, '-', ''), 12);
+
+UPDATE public.candidates
+SET
+  external_id = DEFAULT
+WHERE
+  external_id IS NULL;
+
+UPDATE public.organizations
+SET
+  external_id = DEFAULT
+WHERE
+  external_id IS NULL;
+
+UPDATE public.factions
+SET
+  external_id = DEFAULT
+WHERE
+  external_id IS NULL;
+
+UPDATE public.alliances
+SET
+  external_id = DEFAULT
+WHERE
+  external_id IS NULL;
+
 --------------------------------------------------------------------------------
 -- admin_entity_reach: which candidates and organizations of a project can already be reached, and how others can be invited
 --
