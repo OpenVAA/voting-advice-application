@@ -65,6 +65,7 @@ export function defineInterchangeCollection<const TFields extends InterchangeFie
     kind,
     key,
     fields,
+    issues: issues as InterchangeCollection['issues'],
     /** An item's keys before `issues`. */
     objectSchema,
     /** An item of a document. */
@@ -89,6 +90,8 @@ export type InterchangeCollection = {
   kind: string;
   key: string;
   fields: InterchangeFields;
+  /** The problems of an item whose fields are each valid, as {@link InterchangeCollectionInput} gives them. */
+  issues?: (item: Readonly<Record<string, unknown>>) => ReadonlyArray<InterchangeItemIssue>;
   schema: z.ZodType;
   objectSchema: z.ZodType;
   patchSchema: z.ZodType;

@@ -185,9 +185,13 @@ export function number() {
   return optionalField('number', 'number', z.number());
 }
 
-/** A whole number. */
-export function integer() {
-  return optionalField('number', 'number', z.number().int());
+/**
+ * A whole number.
+ * @param options - `min`: the smallest it may be.
+ */
+export function integer({ min }: { min?: number } = {}) {
+  const value = z.number().int();
+  return optionalField('number', 'number', min === undefined ? value : value.min(min));
 }
 
 /** A calendar date, `YYYY-MM-DD`. */
