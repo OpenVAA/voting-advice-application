@@ -1,26 +1,5 @@
 import type { CueNode } from './cue.type';
 
-type ElementType = 'i' | 'b' | 'u';
-type ElementNode = Extract<CueNode, { type: ElementType }>;
-
-/** A tag the tokenizer recognises: `i`, `b` and `u` become elements, the rest are unwrapped. */
-const TAG = /<(\/?)(i|b|u|v|c|lang|ruby|rt|font|span)\b[^<>]*>/iy;
-/** A VTT timestamp tag inside a cue, such as `<00:00:01.000>`. */
-const TIMESTAMP_TAG = /<\d+(?::\d+){1,2}(?:[.,]\d+)?>/y;
-/** A character reference: numeric, hexadecimal or named. */
-const CHARACTER_REFERENCE = /&(#[xX][0-9a-fA-F]{1,6}|#\d{1,7}|[a-zA-Z]{2,8});/y;
-
-const NAMED_REFERENCES: Record<string, string> = {
-  amp: '&',
-  lt: '<',
-  gt: '>',
-  nbsp: String.fromCharCode(0xa0),
-  lrm: String.fromCharCode(0x200e),
-  rlm: String.fromCharCode(0x200f)
-};
-
-const ELEMENT_TYPES: ReadonlySet<string> = new Set<ElementType>(['i', 'b', 'u']);
-
 /**
  * Parse the payload of one cue into a tree of text, `i`, `b` and `u` nodes. The result never contains HTML and no other node type can occur.
  *
@@ -98,6 +77,27 @@ export function parseCueText(payload: string): Array<CueNode> {
   appendText(pending);
   return pruneEmpty(root);
 }
+
+/** A tag the tokenizer recognises: `i`, `b` and `u` become elements, the rest are unwrapped. */
+const TAG = /<(\/?)(i|b|u|v|c|lang|ruby|rt|font|span)\b[^<>]*>/iy;
+/** A VTT timestamp tag inside a cue, such as `<00:00:01.000>`. */
+const TIMESTAMP_TAG = /<\d+(?::\d+){1,2}(?:[.,]\d+)?>/y;
+/** A character reference: numeric, hexadecimal or named. */
+const CHARACTER_REFERENCE = /&(#[xX][0-9a-fA-F]{1,6}|#\d{1,7}|[a-zA-Z]{2,8});/y;
+
+const NAMED_REFERENCES: Record<string, string> = {
+  amp: '&',
+  lt: '<',
+  gt: '>',
+  nbsp: String.fromCharCode(0xa0),
+  lrm: String.fromCharCode(0x200e),
+  rlm: String.fromCharCode(0x200f)
+};
+
+type ElementType = 'i' | 'b' | 'u';
+type ElementNode = Extract<CueNode, { type: ElementType }>;
+
+const ELEMENT_TYPES: ReadonlySet<string> = new Set<ElementType>(['i', 'b', 'u']);
 
 /**
  * Flatten a cue's node tree into its plain text.

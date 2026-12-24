@@ -32,6 +32,8 @@
  *
  * 10. KEYBOARD AND TOUCH WALK (unauthenticated). The seek slider moves a paused video by its keys and speaks its value; Tab reaches every control and the slider in visual order; on a touch phone the settings, a settings option and the three tap zones respond to taps through the caption layer; at 320 CSS px every control is on screen with no horizontal scrolling.
  *
+ * 11. PLAYER STATES (unauthenticated). axe finds nothing, in light and in dark, with the waiting loop showing, with the poster and the play button, with the transcript open and with the load-error panel up.
+ *
  * ## Navigation note (reactive churn).
  * The questions-intro start and the category-intro start <a> re-render reactively from `voterCtx.selectedQuestionBlocks` (a post-hydration `$state`), so a plain `.click()` detaches mid-click. The category-intro <a> is followed via `dispatchEvent('click')` (churn-robust client-side nav — NOT page.goto, which is a cold/direct entry racing the dataRoot #version-bridge repopulation). The in-question `question-next` button is stable once the question paints.
  *
@@ -189,6 +191,13 @@ async function installPlayStub(page: Page, rejection: PlayRejection): Promise<vo
       return allowed ? originalPlay.call(this) : Promise.reject(new DOMException('stubbed', name));
     };
   }, rejection);
+}
+
+/** Replace `HTMLMediaElement.prototype.play` in every document of the page with one whose promise never settles, so that a video asked to play never starts. */
+async function stallPlayback(page: Page): Promise<void> {
+  await page.addInitScript(() => {
+    HTMLMediaElement.prototype.play = () => new Promise<void>(() => undefined);
+  });
 }
 
 /** Whether the page's first `play()` call happened and the stub rejected it. */
@@ -608,17 +617,12 @@ test.describe('perm-question-video (load error on a phone — unauthenticated)',
   test.use(phoneUse(COMMON_PHONE));
 
   test('phone: the panel of a video that never starts can be closed by a press', async ({ page }) => {
-    const panel = page
-      .getByTestId(testIds.shared.video)
-      .getByRole('status')
-      .filter({ hasText: messageOf('components', 'video.error') });
-    await page.addInitScript(() => {
-      HTMLMediaElement.prototype.play = () => new Promise<void>(() => undefined);
-    });
+    const panel = page.getByTestId(testIds.shared.videoError);
+    await stallPlayback(page);
 
     await walkToQuestion(page, 'q1', { awaitConsentClosed: true });
 
-    await expect(panel).toBeVisible({ timeout: 15_000 });
+    await expect(panel).toContainText(messageOf('components', 'video.error'), { timeout: 15_000 });
     // A real click fails while another element, such as a tap zone of the controls, lies over the button.
     await panel.getByRole('button', { name: messageOf('common', 'close'), exact: true }).click();
     await expect(panel).toBeHidden();
@@ -1300,6 +1304,102 @@ async function assertCaptionsAndSettingsScan(
     `video-settings${suffix}`
   );
 }
+
+/** A state of the player that the axe scans cover, with the steps that reach it. */
+interface ScannedPlayerState {
+  /** The scan's name, which its attachments carry. */
+  name: string;
+  /** The state in words, for the test title. */
+  title: string;
+  /** An element that only this state shows. */
+  contentTestId: string;
+  /** Walk to the state and wait until it is at rest. */
+  open: (page: Page) => Promise<void>;
+}
+
+const SCANNED_PLAYER_STATES: ReadonlyArray<ScannedPlayerState> = [
+  {
+    name: 'video-waiting-loop',
+    title: 'the waiting loop, its toggle and the play button',
+    contentTestId: testIds.shared.videoLoopToggle,
+    open: async (page) => {
+      const video = createVideoReader(page);
+      await walkToQuestion(page, 'q3');
+      await expect(video.loop).toBeVisible({ timeout: 15_000 });
+      await expect(video.loopToggle).toBeInViewport({ timeout: 15_000 });
+      await expectPlayButtonAtRest(video.playButton);
+    }
+  },
+  {
+    name: 'video-poster',
+    title: 'the poster and the play button under reduced motion',
+    contentTestId: testIds.shared.videoPlayButton,
+    open: async (page) => {
+      const video = createVideoReader(page);
+      await page.emulateMedia({ reducedMotion: 'reduce' });
+      await walkToQuestion(page, 'q3');
+      await expect(video.playButton).toBeInViewport({ timeout: 15_000 });
+      await expectPlayButtonAtRest(video.playButton);
+      await expect(video.loop).toHaveCount(0);
+    }
+  },
+  {
+    name: 'video-transcript',
+    title: 'the transcript',
+    contentTestId: testIds.shared.videoTranscript,
+    open: async (page) => {
+      await walkToQuestion(page, 'q1');
+      await createVideoReader(page).expectVideo(true);
+      await page
+        .getByRole('banner')
+        .getByRole('button', { name: messageOf('components', 'video.showTranscript') })
+        .click();
+      await expect(page.getByTestId(testIds.shared.videoTranscript)).toContainText(/\S/, { timeout: 15_000 });
+    }
+  },
+  {
+    name: 'video-load-error',
+    title: 'the load-error panel',
+    contentTestId: testIds.shared.videoError,
+    open: async (page) => {
+      await stallPlayback(page);
+      await walkToQuestion(page, 'q1');
+      await expect(page.getByTestId(testIds.shared.videoError)).toBeInViewport({ timeout: 15_000 });
+    }
+  }
+];
+
+/** Open a state of the player and scan the question page in it. `onQuestion` runs before the scan, and `suffix` tells the attachments of one colour scheme from those of the other. */
+async function assertPlayerStateScan(
+  page: Page,
+  testInfo: TestInfo,
+  { name, contentTestId, open }: ScannedPlayerState,
+  suffix: string,
+  onQuestion: () => Promise<void> = async () => {}
+): Promise<void> {
+  await open(page);
+  await onQuestion();
+  await attachFullPage(page, testInfo, `${name}${suffix}`);
+  await assertAxeScan(page, { name, contentTestId, fixture: 'located' }, testInfo, `${name}${suffix}`);
+}
+
+test.describe('perm-question-video (axe scans of the player states — unauthenticated)', () => {
+  for (const state of SCANNED_PLAYER_STATES) {
+    test(`axe finds no violations with ${state.title}`, async ({ page }, testInfo) => {
+      await assertPlayerStateScan(page, testInfo, state, '');
+    });
+  }
+
+  test.describe('in a context created dark', () => {
+    test.use({ colorScheme: 'dark' });
+
+    for (const state of SCANNED_PLAYER_STATES) {
+      test(`axe finds no violations in dark with ${state.title}`, async ({ page }, testInfo) => {
+        await assertPlayerStateScan(page, testInfo, state, '-dark', () => assertDarkThemeApplied(page));
+      });
+    }
+  });
+});
 
 // Each test walks its own fresh page, so the stored preferences start from the defaults in every test and a failure in one does not skip the others.
 test.describe('perm-question-video (caption settings — unauthenticated)', () => {

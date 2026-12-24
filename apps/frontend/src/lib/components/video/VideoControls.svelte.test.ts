@@ -90,6 +90,17 @@ describe('VideoControls — the settings button', () => {
   });
 });
 
+describe('VideoControls — the gradient behind the buttons', () => {
+  it.each([
+    ['no control is hidden', undefined],
+    ['the browser offers no fullscreen', ['fullscreen']],
+    ['the video has no captions either', ['transcript', 'captions', 'fullscreen']]
+  ])('is drawn when %s', (_, hideControls) => {
+    const row = settingsButtonOf(render({ hideControls }))!.parentElement!;
+    expect(row.className).toMatch(/before:bg-gradient-to-t/);
+  });
+});
+
 /** The accessible names of the buttons drawn as pressed. */
 function highlighted(target: HTMLElement): Array<string | null> {
   return [...target.querySelectorAll('button[aria-label]')]

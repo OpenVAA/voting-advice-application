@@ -183,29 +183,27 @@ The seek slider is a native range input below the buttons, last in the Tab order
       onclickcapture={() => onScreenJump(-1)}
       aria-hidden="true"
       tabindex="-1"
-      class="duration-sm active:from-neutral w-[33.333%] opacity-20 transition-colors active:bg-gradient-to-r active:to-50%"
+      class="duration-sm w-[33.333%] opacity-20 transition-colors active:bg-gradient-to-r active:from-black active:to-50%"
       ><span class="sr-only">{t('components.video.jumpBack')}</span></button>
     <button
       onclick={onTryUnmute}
       onclickcapture={() => onScreenJump(0)}
       aria-hidden="true"
       tabindex="-1"
-      class="duration-sm active:via-neutral w-[33.333%] grow-1 opacity-20 transition-colors active:bg-gradient-to-r active:from-transparent active:via-50%"
+      class="duration-sm w-[33.333%] grow-1 opacity-20 transition-colors active:bg-gradient-to-r active:from-transparent active:via-black active:via-50%"
       ><span class="sr-only">{t(`components.video.${playButtonAction}`)}</span></button>
     <button
       onclick={onTryUnmute}
       onclickcapture={() => onScreenJump(1)}
       aria-hidden="true"
       tabindex="-1"
-      class="duration-sm active:from-neutral w-[33.333%] opacity-20 transition-colors active:bg-gradient-to-l active:to-50%"
+      class="duration-sm w-[33.333%] opacity-20 transition-colors active:bg-gradient-to-l active:from-black active:to-50%"
       class:hidden={atEnd}><span class="sr-only">{t('components.video.jumpForward')}</span></button>
   </div>
 
-  <!-- Icon buttons -->
+  <!-- Icon buttons, over a gradient that also lies behind the seek slider and so shows whichever buttons are hidden -->
   <div
-    class="px-sm flex items-center justify-between pt-4 {!hideControls || hideControls.length === 0
-      ? "before:from-neutral before:absolute before:right-0 before:bottom-0 before:left-0 before:h-[4rem] before:bg-gradient-to-t before:from-50% before:opacity-50 before:content-['']"
-      : ''}">
+    class="px-sm flex items-center justify-between pt-4 before:absolute before:right-0 before:bottom-0 before:left-0 before:h-[4rem] before:bg-gradient-to-t before:from-black/65 before:from-70% before:content-['']">
     {@render control('transcript', 'videoOn', t('components.video.showTranscript'), onTranscript)}
     {@render control(
       'captions',

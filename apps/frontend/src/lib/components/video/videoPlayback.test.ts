@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { stubMatchMedia } from '#lib/testing/matchMedia.ts';
 import {
   classifyPlayRejection,
   INITIAL_PLAYBACK_STATE,
@@ -214,37 +215,33 @@ describe('showsPlayButton and showsLoop', () => {
 });
 
 describe('readLoopEnvironment', () => {
+  let restoreMatchMedia: () => void;
+
   afterEach(() => {
+    restoreMatchMedia();
     vi.unstubAllGlobals();
   });
 
-  function stubMatchMedia(reduce: boolean): void {
-    vi.stubGlobal(
-      'matchMedia',
-      vi.fn((query: string) => ({ matches: reduce && query === '(prefers-reduced-motion: reduce)' }) as MediaQueryList)
-    );
-  }
-
   it('reads reduced motion from the media query', () => {
-    stubMatchMedia(true);
+    restoreMatchMedia = stubMatchMedia('prefers-reduced-motion: reduce');
     vi.stubGlobal('navigator', {});
     expect(readLoopEnvironment()).toEqual({ reducedMotion: true, saveData: false });
   });
 
   it('reads data saving from the connection', () => {
-    stubMatchMedia(false);
+    restoreMatchMedia = stubMatchMedia();
     vi.stubGlobal('navigator', { connection: { saveData: true } });
     expect(readLoopEnvironment()).toEqual({ reducedMotion: false, saveData: true });
   });
 
   it('treats a missing connection as no data saving', () => {
-    stubMatchMedia(false);
+    restoreMatchMedia = stubMatchMedia();
     vi.stubGlobal('navigator', {});
     expect(readLoopEnvironment()).toEqual({ reducedMotion: false, saveData: false });
   });
 
   it('treats a missing navigator as no data saving', () => {
-    stubMatchMedia(false);
+    restoreMatchMedia = stubMatchMedia();
     vi.stubGlobal('navigator', undefined);
     expect(readLoopEnvironment().saveData).toBe(false);
   });

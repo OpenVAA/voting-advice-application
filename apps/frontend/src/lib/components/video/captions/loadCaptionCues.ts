@@ -2,28 +2,6 @@ import { decodeCaptionBytes } from './decodeCaptionBytes';
 import { parseCaptions } from './parseCaptions';
 import type { ParsedCaptions } from './cue.type';
 
-/** The largest caption file read, in bytes. A larger file is refused. */
-export const MAX_CAPTION_BYTES = 1_048_576;
-
-/**
- * The names of the errors a caption file is reported under.
- * - `CaptionHttpError`: the server answered with a non-OK status.
- * - `CaptionTooLargeError`: the file is larger than `MAX_CAPTION_BYTES`.
- * - `CaptionNetworkError`: the request or the read failed.
- * - `CaptionTruncatedError`: the file was cut at a parse limit.
- * - `CaptionFileEmpty`: the file holds no cues.
- */
-export type CaptionErrorName =
-  'CaptionHttpError' | 'CaptionTooLargeError' | 'CaptionNetworkError' | 'CaptionTruncatedError' | 'CaptionFileEmpty';
-
-/**
- * An error named after what went wrong with a caption file. It has no message, because the client error reporter keeps only the name of such an error.
- * @param name - The error's name.
- */
-export function captionError(name: CaptionErrorName): Error {
-  return Object.assign(new Error(), { name });
-}
-
 /**
  * Options for `loadCaptionCues`.
  * - `signal`: aborts the request and the read.
@@ -60,6 +38,28 @@ export async function loadCaptionCues(
   }
   const bytes = await readCapped(response);
   return parseCaptions(decodeCaptionBytes(bytes));
+}
+
+/** The largest caption file read, in bytes. A larger file is refused. */
+export const MAX_CAPTION_BYTES = 1_048_576;
+
+/**
+ * The names of the errors a caption file is reported under.
+ * - `CaptionHttpError`: the server answered with a non-OK status.
+ * - `CaptionTooLargeError`: the file is larger than `MAX_CAPTION_BYTES`.
+ * - `CaptionNetworkError`: the request or the read failed.
+ * - `CaptionTruncatedError`: the file was cut at a parse limit.
+ * - `CaptionFileEmpty`: the file holds no cues.
+ */
+export type CaptionErrorName =
+  'CaptionHttpError' | 'CaptionTooLargeError' | 'CaptionNetworkError' | 'CaptionTruncatedError' | 'CaptionFileEmpty';
+
+/**
+ * An error named after what went wrong with a caption file. It has no message, because the client error reporter keeps only the name of such an error.
+ * @param name - The error's name.
+ */
+export function captionError(name: CaptionErrorName): Error {
+  return Object.assign(new Error(), { name });
 }
 
 /** Read the body into one array, stopping past the cap. */

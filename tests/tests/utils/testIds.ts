@@ -879,6 +879,10 @@ export const testIds = {
     videoFullscreenButton: 'video-fullscreen-button',
     // The seek slider in the video controls (VideoControls).
     videoSeek: 'video-seek',
+    // The transcript region (Video), shown in place of the video.
+    videoTranscript: 'video-transcript',
+    // The panel shown over a video that does not play (Video).
+    videoError: 'video-error',
     // Distinct root testids on the results feedback + survey popups (FeedbackPopup / SurveyPopup Alert roots). Distinct so the dismiss-and-reload helper can assert each popup's dismiss-persistence independently.
     feedbackPopup: 'feedback-popup',
     surveyPopup: 'survey-popup',

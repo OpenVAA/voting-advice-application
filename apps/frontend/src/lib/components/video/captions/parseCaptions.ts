@@ -1,33 +1,6 @@
 import { parseCueText } from './cueText';
 import type { Cue, CuePlacement, ParsedCaptions } from './cue.type';
 
-/** The most cues one file yields; parsing stops there and reports the truncation. */
-export const MAX_CAPTION_CUES = 10_000;
-
-/** The most characters of one file that are parsed; the rest is dropped and the truncation reported. */
-export const MAX_CAPTION_TEXT_LENGTH = 1_048_576;
-
-/** One timestamp: hours optional and of any length, minutes and seconds of one or two digits, an optional fraction. */
-const TIMESTAMP = String.raw`(?:(\d+) *: *)?(\d{1,2}) *: *(\d{1,2})(?: *[.,] *(\d+))?`;
-/** A whole timing line: two timestamps around an arrow, then optional settings after whitespace. */
-const TIMING_LINE = new RegExp(String.raw`^\s*${TIMESTAMP} *(?:--?>|[–—]>) *${TIMESTAMP}(?:\s(.*))?$`);
-/** A line that looks like a timing line but does not parse: it starts a broken cue. */
-const BROKEN_TIMING_LINE = /^\s*\d.*(?:--?>|[–—]>)/;
-const BYTE_ORDER_MARK = new RegExp(`^${String.fromCharCode(0xfeff)}`);
-const CUE_NUMBER = /^\s*\d+\s*$/;
-const VTT_HEADER = /^WEBVTT(?:\s|$)/;
-const VTT_BLOCK = /^(?:NOTE|STYLE|REGION)(?:[ \t]|$)/;
-const VTT_LINE_SETTING = /(?:^|\s)line:(-?\d+(?:\.\d+)?)(%?)/;
-const SRT_OVERRIDE = /\{\\[^{}]*\}/g;
-const SRT_TOP_ALIGNMENT = /\{\\an[789]\}/;
-
-type PendingCue = {
-  start: number;
-  end: number;
-  settings: string;
-  lines: Array<string>;
-};
-
 /**
  * Parse a VTT or SRT caption file into one sorted list of cues.
  *
@@ -118,6 +91,33 @@ export function parseCaptions(text: string): ParsedCaptions {
   cues.sort((a, b) => a.start - b.start || a.end - b.end);
   return { cues, truncated };
 }
+
+/** The most characters of one file that are parsed; the rest is dropped and the truncation reported. */
+export const MAX_CAPTION_TEXT_LENGTH = 1_048_576;
+
+/** The most cues one file yields; parsing stops there and reports the truncation. */
+export const MAX_CAPTION_CUES = 10_000;
+
+const BYTE_ORDER_MARK = new RegExp(`^${String.fromCharCode(0xfeff)}`);
+const VTT_HEADER = /^WEBVTT(?:\s|$)/;
+/** One timestamp: hours optional and of any length, minutes and seconds of one or two digits, an optional fraction. */
+const TIMESTAMP = String.raw`(?:(\d+) *: *)?(\d{1,2}) *: *(\d{1,2})(?: *[.,] *(\d+))?`;
+/** A whole timing line: two timestamps around an arrow, then optional settings after whitespace. */
+const TIMING_LINE = new RegExp(String.raw`^\s*${TIMESTAMP} *(?:--?>|[–—]>) *${TIMESTAMP}(?:\s(.*))?$`);
+const CUE_NUMBER = /^\s*\d+\s*$/;
+const VTT_BLOCK = /^(?:NOTE|STYLE|REGION)(?:[ \t]|$)/;
+/** A line that looks like a timing line but does not parse: it starts a broken cue. */
+const BROKEN_TIMING_LINE = /^\s*\d.*(?:--?>|[–—]>)/;
+const SRT_TOP_ALIGNMENT = /\{\\an[789]\}/;
+const SRT_OVERRIDE = /\{\\[^{}]*\}/g;
+const VTT_LINE_SETTING = /(?:^|\s)line:(-?\d+(?:\.\d+)?)(%?)/;
+
+type PendingCue = {
+  start: number;
+  end: number;
+  settings: string;
+  lines: Array<string>;
+};
 
 /** The pending cue of a matched timing line, with `NaN` times when a timestamp is out of range. */
 function parseTiming(match: RegExpExecArray): PendingCue {

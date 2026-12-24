@@ -83,10 +83,7 @@ Pressing the play button starts the main video from the beginning with sound and
 
 ### Tracking events
 
-- `video`: The video player creates an analytics event for each video shown, whether or not it is started, which combines a number of properties. See the `VideoTrackingEventData` in `Video.type.ts` for a complete description. The event is started and submitted when:
-  - the component is created/destroyed
-  - when the video shown is changed with `load`
-  - when the page's visibility changes to `hidden`.
+- `video`: The video player creates an analytics event for each video shown, whether or not it is started, which combines a number of properties. See the `VideoTrackingEventData` in `Video.type.ts` for a complete description. The event is started when the component mounts with content and when `load` has loaded a video, and submitted when `load` replaces the video and before a navigation, leaving the page included, unless `endTrackingOnNavigate` returns `false` for it.
 
 ### Usage
 
@@ -116,8 +113,6 @@ Pressing the play button starts the main video from the beginning with sound and
   import { sanitizeHtml } from '#lib/utils/sanitize.ts';
   import { beforeNavigate } from '$app/navigation';
   import { findCueIndex } from './captions/activeCues';
-  import { captionError, loadCaptionCues } from './captions/loadCaptionCues';
-  import { serializeVtt } from './captions/serializeVtt';
   import { buildTranscriptBlocks } from './captions/transcriptBlocks';
   import {
     loopPausedPreference,
@@ -127,8 +122,10 @@ Pressing the play button starts the main video from the beginning with sound and
   } from './component-stores.svelte';
   import CueText from './CueText.svelte';
   import VideoCaptions from './VideoCaptions.svelte';
+  import { VideoCaptionTrack } from './videoCaptionTrack.svelte';
   import VideoControls from './VideoControls.svelte';
   import { VideoErrorWatchdog } from './videoErrorWatchdog.svelte';
+  import { VideoFullscreen } from './videoFullscreen.svelte';
   import VideoLoopToggle from './VideoLoopToggle.svelte';
   import { END_EPS, getVideoType, isAtEnd } from './videoMedia';
   import {
@@ -152,7 +149,6 @@ Pressing the play button starts the main video from the beginning with sound and
   } from './videoSizing';
   import { VideoTracking } from './videoTracking.svelte';
   import type { ResolvedVideoContent } from '@openvaa/app-shared';
-  import type { Cue } from './captions/cue.type';
   import type { OptionalVideoProps, PlayButtonAction, VideoControl, VideoProps } from './Video.type';
   import type { VideoControlsProps } from './VideoControls.type';
   import type { PlaybackEvent, PlaybackState } from './videoPlayback';
@@ -215,17 +211,12 @@ Pressing the play button starts the main video from the beginning with sound and
   let hasContent = $derived(!!title && !!sources?.length && (!!captions || noSpeech === true));
 
   /**
-   * Whether the browser offers a way into fullscreen, read once the player is mounted.
-   */
-  let canFullscreen = $state(true);
-
-  /**
    * The controls to hide: a `noSpeech` video has no captions to toggle, and a browser may offer no fullscreen.
    */
   let hiddenControls = $derived.by<Array<VideoControl> | undefined>(() => {
     const unavailable = new Array<VideoControl>();
     if (noSpeech) unavailable.push('captions');
-    if (!canFullscreen) unavailable.push('fullscreen');
+    if (!fullscreen.available) unavailable.push('fullscreen');
     return unavailable.length ? [...(hideControls ?? []), ...unavailable] : hideControls;
   });
 
@@ -251,88 +242,19 @@ Pressing the play button starts the main video from the beginning with sound and
   let captionsHidden = $state(videoSessionChoices.current.captionsHidden ?? !showCaptions);
 
   /**
-   * The parsed cues of the current caption file, empty until it has loaded.
+   * The cues of the current caption file and the native track fed from them
    */
-  let cues = $state.raw<Array<Cue>>([]);
-
-  /**
-   * The blob URL of the WebVTT file generated from `cues`, which feeds the native track.
-   */
-  let trackUrl = $state<string | undefined>(undefined);
-
-  /**
-   * Aborts the caption load in flight.
-   */
-  let captionsAbort: AbortController | undefined;
+  const captionTrack = new VideoCaptionTrack(() => ({ captions, noSpeech, loadToken: playback.loadToken }));
 
   /**
    * The transcript paragraphs built from the cues, used when no transcript is given.
    */
-  let transcriptBlocks = $derived(buildTranscriptBlocks(cues));
-
-  /**
-   * Fetch, parse and show the current caption file. The result is dropped when a newer load has started.
-   */
-  function loadCaptions(): void {
-    clearCaptions();
-    if (noSpeech || !captions) return;
-    const { src } = captions;
-    const controller = new AbortController();
-    captionsAbort = controller;
-    const token = playback.loadToken;
-    loadCaptionCues(src, { signal: controller.signal }).then(
-      (parsed) => {
-        if (controller.signal.aborted || token !== playback.loadToken) return;
-        if (parsed.truncated) reportCaughtError(captionError('CaptionTruncatedError'));
-        if (parsed.cues.length === 0) reportCaughtError(captionError('CaptionFileEmpty'));
-        cues = parsed.cues;
-        if (parsed.cues.length) {
-          trackUrl = URL.createObjectURL(new Blob([serializeVtt(parsed.cues)], { type: 'text/vtt' }));
-        }
-      },
-      (error: unknown) => {
-        if (controller.signal.aborted) return;
-        // A failed request or read is a `TypeError` that does not say it was a caption file.
-        reportCaughtError(error instanceof TypeError ? captionError('CaptionNetworkError') : error);
-      }
-    );
-  }
-
-  /**
-   * Abort the caption load in flight, drop the cues and revoke the native track's blob URL.
-   */
-  function clearCaptions(): void {
-    captionsAbort?.abort();
-    captionsAbort = undefined;
-    cues = [];
-    if (trackUrl) URL.revokeObjectURL(trackUrl);
-    trackUrl = undefined;
-  }
+  let transcriptBlocks = $derived(buildTranscriptBlocks(captionTrack.cues));
 
   onMount(() => {
-    if (hasContent) loadCaptions();
+    if (hasContent) captionTrack.load();
   });
-  onDestroy(clearCaptions);
-
-  /**
-   * The native `<track>` of the current caption blob.
-   */
-  let trackElement: HTMLTrackElement | undefined;
-
-  /**
-   * Keep the native track `hidden`: the browser loads its cues but draws nothing.
-   */
-  function attachTrack(element: HTMLTrackElement): () => void {
-    trackElement = element;
-    setTrackMode('hidden');
-    return () => {
-      if (trackElement === element) trackElement = undefined;
-    };
-  }
-
-  function setTrackMode(mode: TextTrackMode): void {
-    if (trackElement?.track) trackElement.track.mode = mode;
-  }
+  onDestroy(() => captionTrack.clear());
 
   ////////////////////////////////////////////////////////////////////////////////
   // BOUND PROPS OF <video>
@@ -547,66 +469,26 @@ Pressing the play button starts the main video from the beginning with sound and
   // FULLSCREEN
   ////////////////////////////////////////////////////////////////////////////////
 
-  /**
-   * A video element with the native fullscreen method of WebKit on an iPhone, which the DOM typings do not declare.
-   */
-  type WebkitFullscreenVideo = HTMLVideoElement & { webkitEnterFullscreen?: () => void };
-
   let root = $state<HTMLDivElement | undefined>(undefined);
 
   /**
-   * Whether the player's box is the document's fullscreen element.
+   * The player's box or, on an iPhone, the main video in fullscreen
    */
-  let boxFullscreen = $state(false);
+  const fullscreen = new VideoFullscreen(() => ({ box: root, video, captionsHidden }), {
+    setTrackMode: (mode) => captionTrack.setMode(mode),
+    onEnter: () => tracking.add({ fullscreen: true })
+  });
 
-  /**
-   * Whether the main video is open in an iPhone's native fullscreen player.
-   */
-  let nativeFullscreen = $state(false);
+  onMount(() => fullscreen.listen());
 
   let windowWidth = $state(0);
   let windowHeight = $state(0);
-
-  onMount(() => {
-    function onFullscreenChange(): void {
-      boxFullscreen = !!root && document.fullscreenElement === root;
-      if (boxFullscreen) tracking.add({ fullscreen: true });
-    }
-    canFullscreen =
-      (document.fullscreenEnabled && typeof root?.requestFullscreen === 'function') ||
-      typeof (video as WebkitFullscreenVideo | undefined)?.webkitEnterFullscreen === 'function';
-    document.addEventListener('fullscreenchange', onFullscreenChange);
-    return () => document.removeEventListener('fullscreenchange', onFullscreenChange);
-  });
-
-  /**
-   * The native player draws the captions from the track while it is open, and the app's layer takes them back after.
-   */
-  $effect(() => {
-    const element = video;
-    if (!element) return;
-    function onBegin(): void {
-      nativeFullscreen = true;
-      tracking.add({ fullscreen: true });
-      if (!captionsHidden) setTrackMode('showing');
-    }
-    function onEnd(): void {
-      nativeFullscreen = false;
-      setTrackMode('hidden');
-    }
-    element.addEventListener('webkitbeginfullscreen', onBegin);
-    element.addEventListener('webkitendfullscreen', onEnd);
-    return () => {
-      element.removeEventListener('webkitbeginfullscreen', onBegin);
-      element.removeEventListener('webkitendfullscreen', onEnd);
-    };
-  });
 
   /**
    * The ratio of the box the video is letterboxed in: the screen's in box fullscreen, the configured one otherwise.
    */
   let boxRatio = $derived(
-    boxFullscreen && windowWidth && windowHeight
+    fullscreen.box && windowWidth && windowHeight
       ? windowWidth / windowHeight
       : sizing === 'ratio'
         ? aspectRatio
@@ -621,17 +503,7 @@ Pressing the play button starts the main video from the beginning with sound and
    * Enter or leave fullscreen: the player's box through the Fullscreen API where it exists, or else the native fullscreen player of an iPhone, which the viewer leaves with its own Done button.
    */
   export function toggleFullscreen(): void {
-    if (!root) return;
-    if (document.fullscreenEnabled && typeof root.requestFullscreen === 'function') {
-      const request = boxFullscreen ? document.exitFullscreen() : root.requestFullscreen();
-      request.then(undefined, (error: unknown) => log.debug('The browser refused a fullscreen change', { err: error }));
-      return;
-    }
-    const element: WebkitFullscreenVideo | undefined = video;
-    if (typeof element?.webkitEnterFullscreen !== 'function') return;
-    // WebKit applies a track mode changed during native fullscreen late (WebKit bug 258116), so the track shows before it opens.
-    if (!captionsHidden) setTrackMode('showing');
-    element.webkitEnterFullscreen();
+    fullscreen.toggle();
   }
 
   /**
@@ -719,6 +591,7 @@ Pressing the play button starts the main video from the beginning with sound and
   export function jump(steps: number): void {
     if (!video || !hasContent || (steps > 0 && atEnd)) return;
     tracking.add((data) => ({ jump: `${data.jump ?? ''}${steps},` }));
+    const { cues } = captionTrack;
     const effectiveTime = video.currentTime;
     if (!skipByCue || cues.length === 0) {
       gotoAndPlay(effectiveTime + (skipAmount ?? DEFAULT_SKIP_AMOUNT) * steps);
@@ -924,7 +797,7 @@ Pressing the play button starts the main video from the beginning with sound and
           loopPausedBySession: loopPausedPreference.current
         });
         const token = playback.loadToken;
-        loadCaptions();
+        captionTrack.load();
         setTimeout(() => {
           // A newer load has started: it finishes the work and settles the play button.
           if (playback.loadToken !== token) return resolve(true);
@@ -950,7 +823,7 @@ Pressing the play button starts the main video from the beginning with sound and
   {...concatClass(
     restProps,
     `relative select-none touch-manipulation overflow-hidden rounded-b-md sm:rounded-t-md bg-accent ${
-      boxFullscreen
+      fullscreen.box
         ? 'h-dvh w-screen'
         : sizing === 'ratio'
           ? 'aspect-[var(--video-aspectRatio)]'
@@ -959,9 +832,9 @@ Pressing the play button starts the main video from the beginning with sound and
   )}
   class:hidden={!hasContent}
   style:--video-aspectRatio={aspectRatio}
-  style:max-height={sizing === 'ratio' && !boxFullscreen ? RATIO_MAX_HEIGHT : undefined}
-  style:width={sizing === 'ratio' && !boxFullscreen ? RATIO_MIN_WIDTH : undefined}
-  style:min-width={sizing === 'ratio' && !boxFullscreen ? RATIO_MIN_WIDTH : undefined}
+  style:max-height={sizing === 'ratio' && !fullscreen.box ? RATIO_MAX_HEIGHT : undefined}
+  style:width={sizing === 'ratio' && !fullscreen.box ? RATIO_MIN_WIDTH : undefined}
+  style:min-width={sizing === 'ratio' && !fullscreen.box ? RATIO_MIN_WIDTH : undefined}
   style:--video-fittedHeight={sizing === 'fitted' ? FITTED_HEIGHT : undefined}>
   <!-- Show video button if transcript visible -->
   {#if !hideControls?.includes('transcript') && transcriptVisible}
@@ -980,6 +853,7 @@ Pressing the play button starts the main video from the beginning with sound and
   <div
     role="region"
     tabindex="0"
+    data-testid="video-transcript"
     aria-label={t('components.video.transcript')}
     class="video-transcript bg-base-300 p-lg leading-lg relative h-full w-full overflow-scroll rounded-md sm:mt-0 sm:h-full"
     class:pb-[4rem]={!hideControls?.includes('transcript')}
@@ -1040,8 +914,8 @@ Pressing the play button starts the main video from the beginning with sound and
       lang={titleLang}
       aria-label={title}
       aria-describedby={noSpeech && description ? descriptionId : undefined}
-      style:object-position={sizing === 'fitted' && !boxFullscreen ? objectPosition(alignment) : undefined}
-      class="relative h-full w-full {sizing === 'ratio' || boxFullscreen ? 'object-contain' : 'object-cover'}">
+      style:object-position={sizing === 'fitted' && !fullscreen.box ? objectPosition(alignment) : undefined}
+      class="relative h-full w-full {sizing === 'ratio' || fullscreen.box ? 'object-contain' : 'object-cover'}">
       {#if sources}
         {#each sources as src, i}
           <!-- An error on the last source means that every source failed -->
@@ -1053,13 +927,13 @@ Pressing the play button starts the main video from the beginning with sound and
       {/if}
 
       {#if !noSpeech}
-        {#key trackUrl}
+        {#key captionTrack.trackUrl}
           <track
             label={t('components.video.captions')}
             kind="captions"
             srclang={captions?.lang}
-            src={trackUrl}
-            {@attach attachTrack} />
+            src={captionTrack.trackUrl}
+            {@attach captionTrack.attach} />
         {/key}
       {/if}
 
@@ -1069,9 +943,9 @@ Pressing the play button starts the main video from the beginning with sound and
     </video>
 
     <!-- The captions, drawn over the picture -->
-    {#if !noSpeech && captions && !captionsHidden && !transcriptVisible && !nativeFullscreen && cues.length > 0}
+    {#if !noSpeech && captions && !captionsHidden && !transcriptVisible && !fullscreen.native && captionTrack.cues.length > 0}
       <VideoCaptions
-        {cues}
+        cues={captionTrack.cues}
         {currentTime}
         lang={captions.lang}
         preferences={viewerPreferences}
@@ -1121,7 +995,7 @@ Pressing the play button starts the main video from the beginning with sound and
         {muted}
         {captionsHidden}
         {playButtonAction}
-        fullscreen={boxFullscreen}
+        fullscreen={fullscreen.box}
         hideControls={hiddenControls}
         {pressed}
         onTranscript={() => toggleTranscript(true)}
@@ -1149,6 +1023,7 @@ Pressing the play button starts the main video from the beginning with sound and
     {#if watchdog.status === 'error' && !watchdog.errorDismissed}
       <div
         role="status"
+        data-testid="video-error"
         transition:fade={{ duration: prefersReducedMotion() ? 0 : 150 }}
         class="bg-base-100 py-md text-warning absolute top-[3.1rem] right-[0.8rem] left-[0.8rem] z-20 grid justify-items-center rounded-md px-48">
         <Icon name="warning" />
