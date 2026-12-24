@@ -55,6 +55,7 @@ export const CONTESTANT_AUDIT_ACTIONS = [
   'nomination.merge',
   'nomination.delete',
   'entity.create',
+  'entity.delete',
   'name.reject',
   'name.approve'
 ] as const;

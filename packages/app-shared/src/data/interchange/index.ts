@@ -1,5 +1,5 @@
 /**
- * The interchange formats: the core that every format is made with, the question format and the structure format.
+ * The interchange formats: the core that every format is made with, the question, structure and entity formats.
  */
 
 export * from './core/bulkItems';
@@ -22,6 +22,7 @@ export * from './core/patch.schema';
 export * from './core/paths';
 export * from './core/table';
 export * from './core/unservedText';
+export * from './entityInterchange.schema';
 export * from './questionInterchange';
 export * from './questionInterchange.schema';
 export * from './structureInterchange.schema';
