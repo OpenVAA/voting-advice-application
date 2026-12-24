@@ -73,13 +73,13 @@
 ### Import and export (IO)
 
 - [x] **IO-01**: An admin exports and imports elections, constituency groups and constituencies as JSON, CSV or XLSX keyed by external ids, links included.
-- [ ] **IO-02**: An admin exports and imports organizations, alliances, factions and candidates, with their nominations and optionally their info and opinion answers.
-- [ ] **IO-03**: A candidate or organization import can carry an email address or a request for a code per row, and creates the invitations in the same transaction as the entities.
+- [x] **IO-02**: An admin exports and imports organizations, alliances, factions and candidates, with their nominations and optionally their info and opinion answers.
+- [x] **IO-03**: A candidate or organization import can carry an email address or a request for a code per row, and creates the invitations in the same transaction as the entities.
 - [x] **IO-04**: Every import shows created, changed, unchanged and refused rows before anything is written, and commits all or nothing.
-- [ ] **IO-05**: An export never holds a registration code, a personal identifier or an account's address unless the admin asks for addresses.
-- [ ] **IO-06**: A whole project's content (all collections in one JSON file) can be exported and imported into another project.
-- [ ] **IO-07**: An import of 5 000 candidates with nominations completes, or is refused with a stated limit. It never times out half way.
-- [ ] **IO-08**: Each collection's import and export can be called from server code with an explicit project, not only from a page's action, so that a downstream can compose them (asked for by the `vaa-saas` planning, 2026-12-23).
+- [x] **IO-05**: An export never holds a registration code, a personal identifier or an account's address unless the admin asks for addresses.
+- [x] **IO-06**: A whole project's content (all collections in one JSON file) can be exported and imported into another project.
+- [x] **IO-07**: An import of 5 000 candidates with nominations completes, or is refused with a stated limit. It never times out half way.
+- [x] **IO-08**: Each collection's import and export can be called from server code with an explicit project, not only from a page's action, so that a downstream can compose them (asked for by the `vaa-saas` planning, 2026-12-23).
 
 ### App and project settings (SET)
 

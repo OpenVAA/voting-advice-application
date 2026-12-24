@@ -135,7 +135,7 @@ Full details: `.planning/milestones/v2.21-ROADMAP.md` · requirements: `.plannin
   3. A project exported as one file and imported into another shows voters the same content.
   4. An export file holds no code, identifier or unasked-for address, proved by a test that searches it.
   5. Import and export run from a server-side test with an explicit project and no page.
-**Plans**: TBD
+**Plans**: 286-01
 **UI hint**: yes
 
 ### Phase 287: App and Project Settings
@@ -229,7 +229,7 @@ Full details: `.planning/milestones/v2.21-ROADMAP.md` · requirements: `.plannin
 | 283. Organizations, Candidates, Alliances and Factions | v2.24 | 4/4 | Complete | 2026-12-24 |
 | 284. Predefined Nominations and Invitations | v2.24 | 4/4 | Complete | 2026-12-24 |
 | 285. Structure Import and Export | v2.24 | 1/1 | Complete | 2026-12-24 |
-| 286. Entity Import and Export | v2.24 | 0/TBD | Not started | - |
+| 286. Entity Import and Export | v2.24 | 1/1 | Complete | 2026-12-24 |
 | 287. App and Project Settings | v2.24 | 0/TBD | Not started | - |
 | 288. Translation Overrides | v2.24 | 0/TBD | Not started | - |
 | 289. Contestant Accounts and Filters | v2.24 | 0/TBD | Not started | - |
