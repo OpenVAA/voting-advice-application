@@ -1,0 +1,40 @@
+{
+  "contestantApp.questions": {
+    "answerOneByOne": "D’Froen eng no der anerer beäntweren",
+    "answerQuestionFirst": "Beäntwert wgl. fir d’éischt d’Fro",
+    "answerSaveError": "D’Äntwert konnt net gespäichert ginn",
+    "enterMissingAnswers": "Feelend Äntwerten eng no der anerer aginn",
+    "error": {
+      "answerNotFound": "Keng Äntwert fonnt fir Fro {questionId}",
+      "invalidAnswer": "Ongëlteg Äntwert fir Fro {questionId}",
+      "questionNotFound": "Fro {questionId} net fonnt"
+    },
+    "ingress": {
+      "default": "Hei ënnen kënnt Dir all Är Meenungen gesinn an änneren.",
+      "empty": "D’Applikatioun stellt Iech duerno {numQuestions} Froen iwwer politesch Themen a Wäerter. Wann d’Wieler*inne de Wal-Kompass benotzen, beäntweren si déi selwecht Froen a gesinn, wéi staark hir Meenungen mat Ären iwwereneestëmmen.",
+      "partial": "Hei ënnen kënnt Dir all Är Meenungen gesinn, änneren an déi feelend nach ausfëllen."
+    },
+    "none": {
+      "content": "Keng vun de Froen an dësem Wal-Kompass ass fir Iech geduecht, dofir ass op dëser Säit näischt ze maachen. Dir kënnt awer nach ëmmer Är Basisinformatiounen ausfëllen an Äre Profil virukucken.",
+      "title": "Keng Froen ze beäntweren"
+    },
+    "notAnswered": "Dir hutt dës Fro net beäntwert.",
+    "openAnswerPrompt": "Argumenter",
+    "orAnswerAllInOneGo": "oder all op eemol beäntweren",
+    "rankingOutOfLimits": "Klasséiert esou vill Optiounen, wéi d’Fro freet, fir Är Äntwert ze späicheren.",
+    "selectionOutOfLimits": "Wielt esou vill Optiounen, wéi d’Fro erlaabt, fir Är Äntwert ze späicheren.",
+    "start": "Är Meenungen aginn",
+    "tip": "Dir kënnt dës Säit spéider nach eng Kéier opmaachen, fir Är Äntwerten ze gesinn.",
+    "title": "Är Meenungen",
+    "unansweredWarning": [
+      {
+        "declarations": ["input numUnansweredQuestions"],
+        "selectors": ["numUnansweredQuestions"],
+        "match": {
+          "numUnansweredQuestions=1": "Et bleiwen eng onbeäntwert Fro iwwreg.",
+          "numUnansweredQuestions=*": "Et bleiwen {numUnansweredQuestions} onbeäntwert Froen iwwreg."
+        }
+      }
+    ]
+  }
+}

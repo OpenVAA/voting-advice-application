@@ -1,8 +1,10 @@
 import { expect, test } from 'vitest';
-import { DataObject, DataRoot } from '../internal';
+import { DataObject, DataRoot, OBJECT_TYPE } from '../internal';
 
 test('DataObject', () => {
-  class MockDataObject extends DataObject {}
+  class MockDataObject extends DataObject {
+    readonly objectType = OBJECT_TYPE.Election;
+  }
   const root = new DataRoot();
   const id = 'ID';
   const name = 'NAME';

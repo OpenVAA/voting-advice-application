@@ -46,21 +46,17 @@ export abstract class Entity<TType extends EntityType, TData extends EntityData<
   //////////////////////////////////////////////////////////////////////////////
 
   /**
-   * All `Question`s that have been answered by this entity. Only returns those available in the `DataRoot`.
+   * All `Question`s in the `DataRoot` that this entity has answered by `Question.isAnswered`, in the root's question order.
    */
   get answeredQuestions(): Array<AnyQuestionVariant> {
-    const questions = this.root.questions;
-    return Object.entries(this.answers)
-      .filter(([, answer]) => answer?.value != null)
-      .map(([id]) => questions.find((q) => q.id === id))
-      .filter((q) => q != null);
+    return this.root.questions.filter((q) => q.isAnswered(this.answers[q.id]));
   }
 
   /**
    * Get all `Nominations` for this entity.
    */
   get nominations(): Array<NominationVariant[TType]> {
-    return this.root.getNominationsForEntity(this) ?? [];
+    return this.root.getNominationsForEntity(this);
   }
 
   /**
@@ -75,13 +71,11 @@ export abstract class Entity<TType extends EntityType, TData extends EntityData<
     election: Election;
     constituency: Constituency;
   }): Array<NominationVariant[TType]> {
-    return (
-      this.root.getNominationsForEntity(this, {
-        electionId: election.id,
-        electionRound: election.round,
-        constituencyId: constituency.id
-      }) ?? []
-    );
+    return this.root.getNominationsForEntity(this, {
+      electionId: election.id,
+      electionRound: election.round,
+      constituencyId: constituency.id
+    });
   }
 
   //////////////////////////////////////////////////////////////////////////////

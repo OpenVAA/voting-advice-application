@@ -1,7 +1,9 @@
 import { haveSameId } from '@openvaa/core';
 import {
   DataTypeError,
+  effectiveFiltersApplyTo,
   intersectFilters,
+  isEmptyAnswer,
   isMissingValue,
   MISSING_VALUE,
   QuestionAndCategoryBase
@@ -31,10 +33,10 @@ import type {
  * Simple, non-enumerated questions inherit directly from this class, but enumerated questions inherit from `ChoiceQuestion` via either of its two subclasses `SingleChoiceQuestion` or `MultipleChoiceQuestion`.
  */
 export abstract class Question<
-    // We need to inelegantly provide `TType` twice because inferring it from `TData` leads to typing issues
-    TType extends QuestionType,
-    TData extends QuestionData<TType> = QuestionData<TType>
-  >
+  // We need to inelegantly provide `TType` twice because inferring it from `TData` leads to typing issues
+  TType extends QuestionType,
+  TData extends QuestionData<TType> = QuestionData<TType>
+>
   extends QuestionAndCategoryBase<TData>
   implements DataAccessor<QuestionData<TType>>, MatchableQuestion
 {
@@ -77,6 +79,13 @@ export abstract class Question<
     return 1;
   }
 
+  /**
+   * An optional flag indicating whether the question is required. Note that it is up to the consumer to enforce this, it has no effect within the data layer.
+   */
+  get required(): boolean {
+    return this.data.required ?? false;
+  }
+
   //////////////////////////////////////////////////////////////////////////////
   // Answer value handling
   //////////////////////////////////////////////////////////////////////////////
@@ -91,6 +100,16 @@ export abstract class Question<
     // AssertValue ensures that the answer value is of the correct type for the question
     const value = this.ensureValue(answer.value);
     return isMissingValue(value) ? undefined : { ...answer, value };
+  }
+
+  /**
+   * Whether an `Answer` answers this question: `ensureAnswer` accepts it and its value is not empty (see `isEmptyAnswer`). An answer whose value is not valid for the question's type is no answer. This is the one rule both apps read: the Voter App hides an entity by it and the Contestant App counts the questions an entity has left by it.
+   * @param answer - The `Answer` to check.
+   * @returns `true` when the answer answers the question.
+   */
+  isAnswered(answer?: Answer<unknown> | null): boolean {
+    const ensured = this.ensureAnswer(answer);
+    return ensured !== undefined && !isEmptyAnswer(ensured);
   }
 
   /**
@@ -186,17 +205,14 @@ export abstract class Question<
   }
 
   /**
-   * We override the `appliesTo` method to also check for the `category`'s applicability.
+   * Check whether the question applies to the targets under the intersection of its category's filters and its own (see `effectiveFiltersApplyTo`), the rule the `get_questions` RPC applies. A question whose filter shares no value with its category's in some dimension applies to nothing.
    * @param targets - The targets to check for
    * @param options - Optional parameters
    * @param options.dontInherit - If true, only check the question's own filters, not the category's
-   * @returns True if the question and its category apply
+   * @returns True if the question applies
    */
   appliesTo(targets: FilterTargets, options?: { dontInherit?: boolean }): boolean {
-    const dontInherit = options?.dontInherit ?? false;
-    if (dontInherit) {
-      return super.appliesTo(targets);
-    }
-    return this.category.appliesTo(targets) && super.appliesTo(targets);
+    if (options?.dontInherit) return super.appliesTo(targets);
+    return effectiveFiltersApplyTo({ category: this.category.data, question: this.data }, targets);
   }
 }

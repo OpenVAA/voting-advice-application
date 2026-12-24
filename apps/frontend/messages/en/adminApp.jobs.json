@@ -1,0 +1,109 @@
+{
+  "adminApp.jobs": {
+    "title": "Jobs Monitoring",
+    "emergencyCleanup": "Emergency cleanup",
+    "features": {
+      "ArgumentCondensation": {
+        "title": "Argument Condensation"
+      },
+      "QuestionInfoGeneration": {
+        "title": "Question Info Generation"
+      }
+    },
+    "confirmAbortAll": "Are you sure you want to abort ALL running jobs?",
+    "abortAllFailed": "Emergency cleanup failed. Check console for details.",
+    "systemHealth": "System Health",
+    "activeJobs": "Active Jobs",
+    "successfulJobs": "Successful Jobs",
+    "failedJobs": "Failed Jobs",
+    "abortedJobs": "Aborted Jobs",
+    "abortingInfo": "Abort requested. Waiting for the pipeline to stop and clean up safely.",
+    "abortJob": "Abort Job",
+    "pastJobs": "Past Jobs",
+    "hidePastJobs": "Hide past jobs",
+    "showPastJobs": "Show past jobs",
+    "noActiveJobs": "No active jobs",
+    "noPastJobs": "No past jobs",
+    "started": "Started",
+    "messages": "Messages",
+    "notAvailable": "N/A",
+    "confirmAbortJob": "Are you sure you want to abort this {feature} job?",
+    "abortJobFailed": "Failed to abort job. Check console for details.",
+    "alreadyRunning": "A job is already running. Please wait for it to finish.",
+    "progress": "Progress",
+    "warningsAndErrors": "Warnings & Errors",
+    "noWarningsOrErrors": "No warnings or errors",
+    "infoMessages": "Info Messages",
+    "noInfoMessages": "No info messages",
+    "author": "Author",
+    "duration": "Duration",
+    "aborting": "Aborting…",
+    "hideMessages": "Hide messages",
+    "showMessages": "Show messages",
+    "jobId": "ID: {id}",
+    "durationValue": "{minutes} min {seconds} s",
+    "goToFeature": "Go to feature",
+    "status": {
+      "running": "Running",
+      "aborting": "Aborting",
+      "completed": "Completed",
+      "failed": "Failed",
+      "aborted": "Aborted"
+    },
+    "log": {
+      "detail": "{detail}",
+      "loadingData": "Loading the election and question data…",
+      "dataLoaded": "Data loaded",
+      "questionsResolved": [
+        {
+          "declarations": ["input count", "input names"],
+          "selectors": ["count"],
+          "match": {
+            "count=0": "No questions selected",
+            "count=1": "1 question selected: {names}",
+            "count=*": "{count} questions selected: {names}"
+          }
+        }
+      ],
+      "supportedQuestions": [
+        {
+          "declarations": ["input count", "input names"],
+          "selectors": ["count"],
+          "match": {
+            "count=0": "None of them is of a supported type",
+            "count=1": "1 of them is of a supported type: {names}",
+            "count=*": "{count} of them are of a supported type: {names}"
+          }
+        }
+      ],
+      "noSupportedQuestions": "The election {electionId} has no questions of a supported type to process",
+      "noQuestions": "The election {electionId} has no questions to process",
+      "noNominatedEntities": "The election {electionId} has no nominated candidates or parties to process",
+      "processingQuestion": "Processing the question “{name}” ({index}/{total})",
+      "processingQuestions": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=0": "No questions to process",
+            "count=1": "Processing 1 question",
+            "count=*": "Processing {count} questions in parallel"
+          }
+        }
+      ],
+      "noArguments": "No arguments found for the question “{name}”",
+      "savingArguments": "Saving the arguments of the question “{name}”",
+      "argumentsSaved": "Saved the arguments of the question “{name}”",
+      "argumentsSaveFailed": "Could not save the arguments of the question “{name}”: {detail}",
+      "noQuestionInfo": "No question info was generated for the question “{name}”",
+      "savingQuestionInfo": "Saving the question info of the question “{name}”",
+      "questionInfoSaved": "Saved the question info of the question “{name}”",
+      "questionInfoSaveFailed": "Could not save the question info of the question “{name}”: {detail}",
+      "argumentCondensationFailed": "Argument condensation failed: {detail}",
+      "questionInfoGenerationFailed": "Question info generation failed: {detail}",
+      "abortRequested": "Abort requested",
+      "endedElsewhere": "The job was ended elsewhere",
+      "aborted": "Job aborted"
+    }
+  }
+}

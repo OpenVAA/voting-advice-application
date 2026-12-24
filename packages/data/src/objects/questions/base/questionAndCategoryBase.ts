@@ -1,4 +1,4 @@
-import { DataObject, match } from '../../../internal';
+import { DataObject, filtersApplyTo } from '../../../internal';
 import type {
   Constituency,
   DataAccessor,
@@ -52,19 +52,6 @@ export abstract class QuestionAndCategoryBase<TData extends QuestionAndCategoryB
    * @returns True if the question or category applies
    */
   appliesTo(targets: FilterTargets): boolean {
-    const { elections, electionRounds, entityType, constituencies } = targets;
-    if (elections && !match({ filter: this.data.electionIds, target: [elections].flat().map((e) => e.id) }))
-      return false;
-    if (electionRounds && !match({ filter: this.data.electionRounds, target: electionRounds })) return false;
-    if (entityType && !match({ filter: this.data.entityType, target: entityType })) return false;
-    if (
-      constituencies &&
-      !match({
-        filter: this.data.constituencyIds,
-        target: [constituencies].flat().map((c) => c.id)
-      })
-    )
-      return false;
-    return true;
+    return filtersApplyTo(this.data, targets);
   }
 }
