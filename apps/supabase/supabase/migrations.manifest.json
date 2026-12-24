@@ -164,6 +164,10 @@
     {
       "file": "00040_public_posters.sql",
       "sha256": "9a9a15b7a87edbafca9477b713a229a1048dfa22843ae82fd0f63ca94827c16e"
+    },
+    {
+      "file": "00041_branding_read_cleanup.sql",
+      "sha256": "ac3a84a63bd19075282b8d52d9c0ab0fc3dde453032a19b0de7ea5fe91b45d6e"
     }
   ]
 }

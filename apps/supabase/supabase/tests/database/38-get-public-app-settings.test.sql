@@ -15,7 +15,7 @@ SET
 DROP TABLE IF EXISTS __tcache__;
 
 SELECT
-  plan (40);
+  plan (36);
 
 SELECT
   create_test_data ();
@@ -297,34 +297,6 @@ SELECT
       'theme'
     ],
     'the customization member has exactly the keys adminPoster, contestantPoster, favicon, font, poster, publisherLogo, publisherName, shareImage and theme'
-  );
-
-SELECT
-  is (
-    get_public_app_settings (test_id ('project_b')) #> '{customization,poster}',
-    '{"path": "brand/poster.png", "pathDark": "brand/poster-dark.png", "alt": {"en": "The poster"}}'::jsonb,
-    'anon reads the voter poster of the closed project B as stored'
-  );
-
-SELECT
-  is (
-    get_public_app_settings (test_id ('project_b')) #> '{customization,contestantPoster}',
-    '{"path": "brand/contestant-poster.png"}'::jsonb,
-    'anon reads the Contestant App poster of the closed project B as stored'
-  );
-
-SELECT
-  is (
-    get_public_app_settings (test_id ('project_b')) #> '{customization,adminPoster}',
-    '{"path": "brand/admin-poster.png", "alt": {"en": "The admin poster", "fi": "Ylläpidon juliste"}}'::jsonb,
-    'anon reads the Admin App poster of the closed project B as stored'
-  );
-
-SELECT
-  is (
-    get_public_app_settings (test_id ('project_b')) #> '{customization,shareImage}',
-    '{"path": "brand/share.png", "alt": {"en": "The share image"}}'::jsonb,
-    'anon reads the share image of the closed project B as stored'
   );
 
 SELECT

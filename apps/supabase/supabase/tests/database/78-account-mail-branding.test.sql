@@ -1,6 +1,6 @@
 -- 78-account-mail-branding.test.sql: the branding the account-access mails read, and who may write a project's branding
 --
--- `account_access_mail_settings` answers, beside `defaultLocale` and `overrides`, a `branding` object with exactly two members: `theme`, the stored `customization.theme.light` object, and `logo`, the stored `customization.publisherLogo.path` string. Each is JSON null when it is absent or of another JSON type, and the other member is still answered. Nothing else of the customisation reaches the answer, so the fixture stores every other branding value (the dark theme, the font, the favicon, the dark logo, both posters, the publisher name, an unread translation override and an unknown root member) beside the answered ones, each carrying a marker the answer's text is searched for.
+-- `account_access_mail_settings` answers, beside `defaultLocale` and `overrides`, a `branding` object with exactly two members: `lightTheme`, the stored `customization.theme.light` object, and `lightLogoPath`, the stored `customization.publisherLogo.path` string. Each is JSON null when it is absent or of another JSON type, and the other member is still answered. Nothing else of the customisation reaches the answer, so the fixture stores every other branding value (the dark theme, the font, the favicon, the dark logo, both posters, the publisher name, an unread translation override and an unknown root member) beside the answered ones, and the whole answer but its locale is compared with the exact object expected.
 --
 -- A project's branding is written through two doors: an UPDATE of `app_settings.customization`, which `admin_update_app_settings` admits for holders of `project.edit_app_settings`, and an upload under `<project>/project/` in `public-assets`, which `storage_path_can` maps to the same permission. Three non-holders are refused at both doors (an entity editor of the same project, a signed-in user with no grant, and the project admin of another project) and two holders are admitted (the project's admin and a project editor). An UPDATE refused by row-level security affects no row silently, so the refusal is asserted by its affected-row count and by the column read back as `postgres`.
 --
@@ -22,7 +22,7 @@ SET
 DROP TABLE IF EXISTS __tcache__;
 
 SELECT
-  plan (39);
+  plan (29);
 
 SELECT
   create_test_data ();
@@ -94,99 +94,23 @@ SELECT
 
 SELECT
   is (
-    (
-      SELECT
-        array_agg(
-          k
-          ORDER BY
-            k
-        )
-      FROM
-        jsonb_object_keys(
-          public.account_access_mail_settings (test_id ('project_a')) -> 'branding'
-        ) k
-    ),
-    ARRAY['logo', 'theme'],
-    'MAIL-BRANDING: branding has exactly the keys logo and theme'
-  );
-
-SELECT
-  is (
-    public.account_access_mail_settings (test_id ('project_a')) #> '{branding,theme}',
-    '{"primary": "#1a4b8c", "base-100": "#ffffff", "tint": "#e0ecf8", "overrides": {"primary-content": "#ffffff"}}'::jsonb,
-    'MAIL-BRANDING: branding.theme is the stored light theme, its tint and overrides included'
-  );
-
-SELECT
-  is (
-    public.account_access_mail_settings (test_id ('project_a')) #> '{branding,logo}',
-    '"aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa/project/branding/logo-light.png"'::jsonb,
-    'MAIL-BRANDING: branding.logo is the stored light logo path'
-  );
-
-SELECT
-  is (
-    (
-      SELECT
-        array_agg(
-          k
-          ORDER BY
-            k
-        )
-      FROM
-        jsonb_object_keys(
-          public.account_access_mail_settings (test_id ('project_a')) -> 'overrides'
-        ) k
-    ),
-    ARRAY['accountAccess.signIn.subject', 'dynamic.appName'],
-    'MAIL-BRANDING: the overrides beside the branding are still the app name and account-access keys'
-  );
-
-SELECT
-  ok (
-    public.account_access_mail_settings (test_id ('project_a'))::text NOT LIKE '%#0dd0dd%'
-    AND public.account_access_mail_settings (test_id ('project_a'))::text NOT LIKE '%"dark"%',
-    'MAIL-BRANDING: the dark theme does not reach the answer'
-  );
-
-SELECT
-  ok (
-    public.account_access_mail_settings (test_id ('project_a'))::text NOT LIKE '%logo-dark-leak%'
-    AND public.account_access_mail_settings (test_id ('project_a'))::text NOT LIKE '%pathDark%',
-    'MAIL-BRANDING: the dark logo does not reach the answer'
-  );
-
-SELECT
-  ok (
-    public.account_access_mail_settings (test_id ('project_a'))::text NOT LIKE '%Leakface%',
-    'MAIL-BRANDING: the font does not reach the answer'
-  );
-
-SELECT
-  ok (
-    public.account_access_mail_settings (test_id ('project_a'))::text NOT LIKE '%favicon-leak%',
-    'MAIL-BRANDING: the favicon does not reach the answer'
-  );
-
-SELECT
-  ok (
-    public.account_access_mail_settings (test_id ('project_a'))::text NOT LIKE '%voter-poster-leak%'
-    AND public.account_access_mail_settings (test_id ('project_a'))::text NOT LIKE '%contestant-poster-leak%',
-    'MAIL-BRANDING: neither poster reaches the answer'
-  );
-
-SELECT
-  ok (
-    public.account_access_mail_settings (test_id ('project_a'))::text NOT LIKE '%Julkaisija%'
-    AND public.account_access_mail_settings (test_id ('project_a'))::text NOT LIKE '%publisherName%',
-    'MAIL-BRANDING: the publisher name does not reach the answer'
-  );
-
-SELECT
-  ok (
-    public.account_access_mail_settings (test_id ('project_a'))::text NOT LIKE '%other.key%'
-    AND public.account_access_mail_settings (test_id ('project_a'))::text NOT LIKE '%unknown-root-leak%',
-    'MAIL-BRANDING: an unread override and an unknown root member do not reach the answer'
+    public.account_access_mail_settings (test_id ('project_a')) - 'defaultLocale',
+    '{
+      "branding": {
+        "lightTheme": {
+          "primary": "#1a4b8c",
+          "base-100": "#ffffff",
+          "tint": "#e0ecf8",
+          "overrides": {"primary-content": "#ffffff"}
+        },
+        "lightLogoPath": "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa/project/branding/logo-light.png"
+      },
+      "overrides": {
+        "dynamic.appName": {"fi": "Nimi"},
+        "accountAccess.signIn.subject": {"fi": "Aihe"}
+      }
+    }'::jsonb,
+    'MAIL-BRANDING: beside the locale the answer is exactly the stored light theme, the light logo path and the overrides the mails read'
   );
 
 -- =====================================================================
@@ -204,7 +128,7 @@ WHERE
 SELECT
   is (
     public.account_access_mail_settings (test_id ('project_a')) -> 'branding',
-    '{"theme": null, "logo": "p/logo.png"}'::jsonb,
+    '{"lightTheme": null, "lightLogoPath": "p/logo.png"}'::jsonb,
     'MAIL-BRANDING: a theme stored as a string answers a null theme beside the logo'
   );
 
@@ -217,7 +141,7 @@ WHERE
 SELECT
   is (
     public.account_access_mail_settings (test_id ('project_a')) -> 'branding',
-    '{"theme": null, "logo": "p/logo.png"}'::jsonb,
+    '{"lightTheme": null, "lightLogoPath": "p/logo.png"}'::jsonb,
     'MAIL-BRANDING: a light theme stored as an array answers a null theme beside the logo'
   );
 
@@ -230,7 +154,7 @@ WHERE
 SELECT
   is (
     public.account_access_mail_settings (test_id ('project_a')) -> 'branding',
-    '{"theme": {"primary": "#1a4b8c"}, "logo": null}'::jsonb,
+    '{"lightTheme": {"primary": "#1a4b8c"}, "lightLogoPath": null}'::jsonb,
     'MAIL-BRANDING: a logo path stored as a number answers a null logo beside the theme'
   );
 
@@ -243,7 +167,7 @@ WHERE
 SELECT
   is (
     public.account_access_mail_settings (test_id ('project_a')) -> 'branding',
-    '{"theme": {"primary": "#1a4b8c"}, "logo": null}'::jsonb,
+    '{"lightTheme": {"primary": "#1a4b8c"}, "lightLogoPath": null}'::jsonb,
     'MAIL-BRANDING: a publisher logo stored as JSON null answers a null logo beside the theme'
   );
 
@@ -256,7 +180,7 @@ WHERE
 SELECT
   is (
     public.account_access_mail_settings (test_id ('project_a')) -> 'branding',
-    '{"theme": null, "logo": null}'::jsonb,
+    '{"lightTheme": null, "lightLogoPath": null}'::jsonb,
     'MAIL-BRANDING: a customisation that is not an object answers a null theme and logo'
   );
 
@@ -272,7 +196,7 @@ WHERE
 SELECT
   is (
     public.account_access_mail_settings (test_id ('project_a')) -> 'branding',
-    '{"theme": null, "logo": null}'::jsonb,
+    '{"lightTheme": null, "lightLogoPath": null}'::jsonb,
     'MAIL-BRANDING: an empty customisation answers a null theme and logo'
   );
 
@@ -285,7 +209,7 @@ WHERE
 SELECT
   is (
     public.account_access_mail_settings (test_id ('project_a')) -> 'branding',
-    '{"theme": null, "logo": null}'::jsonb,
+    '{"lightTheme": null, "lightLogoPath": null}'::jsonb,
     'MAIL-BRANDING: a NULL customisation answers a null theme and logo'
   );
 
@@ -296,7 +220,7 @@ WHERE
 SELECT
   is (
     public.account_access_mail_settings (test_id ('project_b')) -> 'branding',
-    '{"theme": null, "logo": null}'::jsonb,
+    '{"lightTheme": null, "lightLogoPath": null}'::jsonb,
     'MAIL-BRANDING: a project with no settings row answers a null theme and logo'
   );
 

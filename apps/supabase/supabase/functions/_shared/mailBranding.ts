@@ -66,9 +66,9 @@ export function mailContentColor(light: { primary: string; overrides?: Record<st
 }
 
 /**
- * Read the branding of a mail from the `branding` member of `public.account_access_mail_settings`: `{ theme, logo }`, the stored light theme and the stored light logo path.
+ * Read the branding of a mail from the `branding` member of `public.account_access_mail_settings`: `{ lightTheme, lightLogoPath }`, the stored light theme and the stored light logo path.
  *
- * The button is kept when `theme.primary` is a six-digit hex and its content colour (see {@link mailContentColor}) reaches 4.5:1 against it. The logo is kept when its path is `<projectId>/project/branding/<lowercase uuid>.<png|jpg|jpeg|webp>`. Never throws.
+ * The button is kept when `lightTheme.primary` is a six-digit hex and its content colour (see {@link mailContentColor}) reaches 4.5:1 against it. The logo is kept when its path is `<projectId>/project/branding/<lowercase uuid>.<png|jpg|jpeg|webp>`. Never throws.
  *
  * @param raw - The `branding` member, as the client returned it
  * @param options - The project the mail is sent for, and the origin from {@link parseAssetsOrigin}
@@ -79,8 +79,8 @@ export function parseMailBranding(
   options: { projectId: string; assetsOrigin: string }
 ): MailBranding | null {
   if (!isPlainObject(raw)) return null;
-  const logo = parseLogo(raw.logo, options);
-  const button = parseButton(raw.theme);
+  const logo = parseLogo(raw.lightLogoPath, options);
+  const button = parseButton(raw.lightTheme);
   return logo === null && button === null ? null : { logo, button };
 }
 

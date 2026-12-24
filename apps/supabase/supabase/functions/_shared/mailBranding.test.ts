@@ -55,18 +55,18 @@ describe('mailContentColor', () => {
 describe('parseMailBranding', () => {
   const LOGO = `${PROJECT}/project/branding/${UUID}.png`;
 
-  it('builds the logo url and the button from a stored theme and logo', () => {
-    const theme = { ...PERM_BRANDING_THEME.light, primary: '#6B2D7A' };
-    expect(parseMailBranding({ theme, logo: LOGO }, OPTIONS)).toEqual({
+  it('builds the logo url and the button from a stored light theme and logo path', () => {
+    const lightTheme = { ...PERM_BRANDING_THEME.light, primary: '#6B2D7A' };
+    expect(parseMailBranding({ lightTheme, lightLogoPath: LOGO }, OPTIONS)).toEqual({
       logo: { url: `${ORIGIN}/storage/v1/object/public/public-assets/${LOGO}` },
-      button: { background: '#6b2d7a', color: mailContentColor(theme) }
+      button: { background: '#6b2d7a', color: mailContentColor(lightTheme) }
     });
   });
 
   it.each(['png', 'jpg', 'jpeg', 'webp'])('accepts a .%s logo', (ext) => {
-    const logo = `${PROJECT}/project/branding/${UUID}.${ext}`;
-    expect(parseMailBranding({ theme: null, logo }, OPTIONS)?.logo).toEqual({
-      url: `${ORIGIN}/storage/v1/object/public/public-assets/${logo}`
+    const lightLogoPath = `${PROJECT}/project/branding/${UUID}.${ext}`;
+    expect(parseMailBranding({ lightTheme: null, lightLogoPath }, OPTIONS)?.logo).toEqual({
+      url: `${ORIGIN}/storage/v1/object/public/public-assets/${lightLogoPath}`
     });
   });
 
@@ -83,8 +83,8 @@ describe('parseMailBranding', () => {
     ['a path outside the branding folder', `${PROJECT}/project/${UUID}.png`],
     ['a number', 42],
     ['null', null]
-  ])('drops a logo that is %s', (_name, logo) => {
-    expect(parseMailBranding({ theme: { primary: '#2546a8' }, logo }, OPTIONS)?.logo).toBeNull();
+  ])('drops a logo that is %s', (_name, lightLogoPath) => {
+    expect(parseMailBranding({ lightTheme: { primary: '#2546a8' }, lightLogoPath }, OPTIONS)?.logo).toBeNull();
   });
 
   it.each([
@@ -95,12 +95,15 @@ describe('parseMailBranding', () => {
     ['javascript', 'javascript:alert(1)'],
     ['a number', 0x123456]
   ])('drops the button for a primary that is %s', (_name, primary) => {
-    expect(parseMailBranding({ theme: { primary }, logo: LOGO }, OPTIONS)?.button).toBeNull();
+    expect(parseMailBranding({ lightTheme: { primary }, lightLogoPath: LOGO }, OPTIONS)?.button).toBeNull();
   });
 
   it('uses the computed colour when the primary-content override is invalid', () => {
     const branding = parseMailBranding(
-      { theme: { primary: '#111111', overrides: { 'primary-content': '#000;background:url(x)' } }, logo: null },
+      {
+        lightTheme: { primary: '#111111', overrides: { 'primary-content': '#000;background:url(x)' } },
+        lightLogoPath: null
+      },
       OPTIONS
     );
     expect(branding?.button).toEqual({ background: '#111111', color: '#ffffff' });
@@ -108,7 +111,7 @@ describe('parseMailBranding', () => {
 
   it('uses a valid primary-content override, lowercased', () => {
     const branding = parseMailBranding(
-      { theme: { primary: '#111111', overrides: { 'primary-content': '#FAFAFA' } }, logo: null },
+      { lightTheme: { primary: '#111111', overrides: { 'primary-content': '#FAFAFA' } }, lightLogoPath: null },
       OPTIONS
     );
     expect(branding?.button).toEqual({ background: '#111111', color: '#fafafa' });
@@ -116,7 +119,7 @@ describe('parseMailBranding', () => {
 
   it('drops the button when the pair is below 4.5:1', () => {
     const branding = parseMailBranding(
-      { theme: { primary: '#2546a8', overrides: { 'primary-content': '#6887e3' } }, logo: LOGO },
+      { lightTheme: { primary: '#2546a8', overrides: { 'primary-content': '#6887e3' } }, lightLogoPath: LOGO },
       OPTIONS
     );
     expect(branding?.button).toBeNull();
@@ -125,14 +128,14 @@ describe('parseMailBranding', () => {
 
   it.each([
     ['null', null],
-    ['an array', [{ theme: { primary: '#2546a8' } }]],
+    ['an array', [{ lightTheme: { primary: '#2546a8' } }]],
     ['a string', 'branding'],
     ['an object without members', {}],
-    ['both members null', { theme: null, logo: null }],
-    ['an array theme and no logo', { theme: ['#2546a8'], logo: null }],
+    ['both members null', { lightTheme: null, lightLogoPath: null }],
+    ['an array theme and no logo', { lightTheme: ['#2546a8'], lightLogoPath: null }],
     [
       'an invalid primary and an svg logo',
-      { theme: { primary: 'red' }, logo: `${PROJECT}/project/branding/${UUID}.svg` }
+      { lightTheme: { primary: 'red' }, lightLogoPath: `${PROJECT}/project/branding/${UUID}.svg` }
     ]
   ])('answers null for %s', (_name, raw) => {
     expect(parseMailBranding(raw, OPTIONS)).toBeNull();

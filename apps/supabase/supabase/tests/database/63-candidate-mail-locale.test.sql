@@ -473,7 +473,7 @@ WHERE
 SELECT
   is (
     public.account_access_mail_settings (test_id ('project_b')),
-    '{"defaultLocale": "sv", "overrides": {}, "branding": {"theme": null, "logo": null}}'::jsonb,
+    '{"defaultLocale": "sv", "overrides": {}, "branding": {"lightTheme": null, "lightLogoPath": null}}'::jsonb,
     'CANDIDATE-MAIL: a project with no settings row answers its own default locale, empty overrides and null branding'
   );
 

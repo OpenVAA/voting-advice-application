@@ -9,7 +9,7 @@ CREATE TABLE public.app_settings (
   settings jsonb NOT NULL DEFAULT '{}'::jsonb,
   created_at timestamptz NOT NULL DEFAULT now(),
   updated_at timestamptz NOT NULL DEFAULT now(),
-  -- `StoredCustomization` from @openvaa/app-shared: localized publisher copy, image paths, translation overrides and the contestant-app FAQ.
+  -- `StoredCustomization` from @openvaa/app-shared: the project's branding (theme, font and image paths), localized publisher copy, translation overrides and the contestant-app FAQ.
   customization jsonb DEFAULT '{}'::jsonb,
   -- The import key bulk_import matches rows by; unique per project and unchangeable once set (500-external-id.sql).
   external_id text
@@ -110,15 +110,7 @@ SET
         v.settings #> '{analytics,trackEvents}' AS track_events,
         v.settings #> '{contestantApp,servedEntityTypes}' AS served_entity_types,
         private.contestant_app_served_entity_types_valid(v.settings) AS served_entity_types_valid,
-        CASE WHEN jsonb_typeof(v.customization) = 'object' THEN v.customization -> 'theme' END AS theme,
-        CASE WHEN jsonb_typeof(v.customization) = 'object' THEN v.customization -> 'font' END AS font,
-        CASE WHEN jsonb_typeof(v.customization) = 'object' THEN v.customization -> 'favicon' END AS favicon,
-        CASE WHEN jsonb_typeof(v.customization) = 'object' THEN v.customization -> 'publisherLogo' END AS publisher_logo,
-        CASE WHEN jsonb_typeof(v.customization) = 'object' THEN v.customization -> 'publisherName' END AS publisher_name,
-        CASE WHEN jsonb_typeof(v.customization) = 'object' THEN v.customization -> 'poster' END AS poster,
-        CASE WHEN jsonb_typeof(v.customization) = 'object' THEN v.customization -> 'contestantPoster' END AS contestant_poster,
-        CASE WHEN jsonb_typeof(v.customization) = 'object' THEN v.customization -> 'adminPoster' END AS admin_poster,
-        CASE WHEN jsonb_typeof(v.customization) = 'object' THEN v.customization -> 'shareImage' END AS share_image
+        v.customization
       FROM (
         SELECT
           (SELECT s.settings FROM public.app_settings s WHERE s.project_id = p_project_id) AS settings,
@@ -136,16 +128,27 @@ SET
     'contestantApp', jsonb_build_object(
       'servedEntityTypes', CASE WHEN a.served_entity_types_valid THEN a.served_entity_types ELSE '"invalid"'::jsonb END
     ),
-    'customization', jsonb_build_object(
-      'adminPoster', CASE WHEN a.admin_poster IS NULL OR jsonb_typeof(a.admin_poster) IN ('object', 'null') THEN a.admin_poster ELSE '"invalid"'::jsonb END,
-      'contestantPoster', CASE WHEN a.contestant_poster IS NULL OR jsonb_typeof(a.contestant_poster) IN ('object', 'null') THEN a.contestant_poster ELSE '"invalid"'::jsonb END,
-      'favicon', CASE WHEN a.favicon IS NULL OR jsonb_typeof(a.favicon) IN ('object', 'null') THEN a.favicon ELSE '"invalid"'::jsonb END,
-      'font', CASE WHEN a.font IS NULL OR jsonb_typeof(a.font) = 'object' THEN a.font ELSE '"invalid"'::jsonb END,
-      'poster', CASE WHEN a.poster IS NULL OR jsonb_typeof(a.poster) IN ('object', 'null') THEN a.poster ELSE '"invalid"'::jsonb END,
-      'publisherLogo', CASE WHEN a.publisher_logo IS NULL OR jsonb_typeof(a.publisher_logo) IN ('object', 'null') THEN a.publisher_logo ELSE '"invalid"'::jsonb END,
-      'publisherName', CASE WHEN a.publisher_name IS NULL OR jsonb_typeof(a.publisher_name) = 'object' THEN a.publisher_name ELSE '"invalid"'::jsonb END,
-      'shareImage', CASE WHEN a.share_image IS NULL OR jsonb_typeof(a.share_image) IN ('object', 'null') THEN a.share_image ELSE '"invalid"'::jsonb END,
-      'theme', CASE WHEN a.theme IS NULL OR jsonb_typeof(a.theme) = 'object' THEN a.theme ELSE '"invalid"'::jsonb END
+    'customization', (
+      SELECT
+        jsonb_object_agg(
+          m.key,
+          CASE WHEN m.value IS NULL OR jsonb_typeof(m.value) = 'object' OR (m.nullable AND jsonb_typeof(m.value) = 'null') THEN m.value ELSE '"invalid"'::jsonb END
+        )
+      FROM (
+        SELECT k.key, k.nullable, a.customization -> k.key AS value
+        FROM (
+          VALUES
+            ('theme', false),
+            ('font', false),
+            ('publisherName', false),
+            ('favicon', true),
+            ('publisherLogo', true),
+            ('poster', true),
+            ('contestantPoster', true),
+            ('adminPoster', true),
+            ('shareImage', true)
+        ) AS k (key, nullable)
+      ) m
     )
   )
   FROM stored a;
