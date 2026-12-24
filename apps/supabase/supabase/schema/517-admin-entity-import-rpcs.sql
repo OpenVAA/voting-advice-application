@@ -133,6 +133,7 @@ DECLARE
   v_invited integer := 0;
   v_codes jsonb := '[]'::jsonb;
   v_mail_allowed boolean;
+  v_question_ids jsonb := '{}'::jsonb;
 BEGIN
   IF NOT COALESCE(public.user_can('project', p_project_id, 'project.edit_entities'), false) THEN
     RAISE EXCEPTION 'admin_import_entities: editing the entities of the project is not allowed' USING ERRCODE = '42501';
@@ -154,6 +155,13 @@ BEGIN
     RAISE EXCEPTION 'admin_import_entities: an item holds something the import does not take' USING ERRCODE = '22023';
   END IF;
 
+  -- Read once: the row-level security of the questions is too dear to run for every entity.
+  IF jsonb_path_exists(p_data, '$.*[*].answers') THEN
+    SELECT COALESCE(jsonb_object_agg(q.external_id, q.id), '{}'::jsonb) INTO v_question_ids
+    FROM public.questions q
+    WHERE q.project_id = p_project_id AND q.external_id IS NOT NULL;
+  END IF;
+
   -- An organization comes before the faction that names it, and a parent before those nominated under it.
   FOR v_collection IN SELECT c.name FROM unnest(ARRAY['alliances', 'organizations', 'factions', 'candidates']) WITH ORDINALITY AS c(name, position) ORDER BY c.position
   LOOP
@@ -171,9 +179,9 @@ BEGIN
           'organization_id', private.import_reference(p_project_id, 'organizations', v_item -> 'organization'));
       END IF;
       IF v_item ? 'answers' THEN
-        SELECT COALESCE(jsonb_object_agg(q.id, a.value), '{}'::jsonb) INTO v_answers
-        FROM jsonb_each(v_item -> 'answers') AS a(key, value)
-        JOIN public.questions q ON q.project_id = p_project_id AND q.external_id = a.key;
+        SELECT COALESCE(jsonb_object_agg(v_question_ids ->> a.key, a.value) FILTER (WHERE v_question_ids ? a.key), '{}'::jsonb)
+        INTO v_answers
+        FROM jsonb_each(v_item -> 'answers') AS a(key, value);
         IF (SELECT count(*) FROM jsonb_object_keys(v_answers)) <> (SELECT count(*) FROM jsonb_object_keys(v_item -> 'answers')) THEN
           RAISE EXCEPTION 'admin_import_entities: an answer is to a question the project does not have' USING ERRCODE = '22023';
         END IF;
