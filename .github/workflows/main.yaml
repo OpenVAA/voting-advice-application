@@ -739,8 +739,8 @@ jobs:
   # a link of `lint:check`, fails if the project loses its gate.
   e2e-video-webkit:
     runs-on: ubuntu-latest
-    # Sized from 3 min 43 s of CI time around the tests and a 4 min 40 s local run of the spec's 39 tests in Chromium.
-    timeout-minutes: 15
+    # Slowest observed CI run 10 min 11 s with 41 tests.
+    timeout-minutes: 20
 
     steps:
       # Linux draws outbound ports from a range holding the stack's ports; see scripts/tests/ciStackPortsGate.test.ts.
