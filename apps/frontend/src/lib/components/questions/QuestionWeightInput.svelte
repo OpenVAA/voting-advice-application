@@ -5,7 +5,7 @@ In answer mode the options are a row of segments, one native radio each, under t
 
 In display mode the chosen weight is one line, "Your importance: 2×", with the same explanation.
 
-Each option's label is its configured `label` or the weight formatted for the locale followed by `×`. Each option has an explanation naming its numeric weight, shown as a tooltip.
+Each option's label is its configured `label` or the weight formatted for the locale followed by `×`. Each option has an explanation naming its numeric weight, shown as a tooltip above all the options, so that it covers none of them when they wrap onto several rows.
 
 ### Properties
 
@@ -49,10 +49,10 @@ Each option's label is its configured `label` or the weight formatted for the lo
   const name = `${uid}-weight`;
 
   /**
-   * The wrapper of an option and its tooltip. It is not positioned, so the tooltip and its tail take their horizontal bounds from the container around it, while the flex alignment puts both at the wrapper's own top and the tail at its centre.
+   * The wrapper of an option and its tooltip. It is not positioned, so the tooltip and its tail stand above the container around it, whichever row the option is in, while the flex alignment centres the tail on the option.
    */
   const tooltipWrapperClass =
-    'tooltip group/weight static flex items-start justify-center [--tt-trans:0px] after:inset-auto after:-translate-y-[calc(0.5rem+var(--tt-overlap))]';
+    'tooltip group/weight static flex items-start justify-center [--tt-trans:0px] after:left-auto';
 
   /** The options with their labels and explanations. */
   const items = $derived(
@@ -115,10 +115,10 @@ Each option's label is its configured `label` or the weight formatted for the lo
 <svelte:document onkeydowncapture={handleEscape} />
 
 {#snippet tooltip(description: string)}
-  <!-- The tooltip spans the nearest positioned ancestor, the options' row container or the line's, so it never leaves the screen, whichever option it belongs to. It takes the pointer only while its option is hovered, so a hidden one covers nothing; its `after` bridges the gap to the option. -->
+  <!-- The tooltip spans the width of the nearest positioned ancestor, the options' container or the line's, and stands above it, so whichever option it belongs to it stays on the screen and covers no option. It takes the pointer only while its option is hovered, so a hidden one covers nothing; its `after` bridges the gap to the container. -->
   <span
     aria-hidden="true"
-    class="tooltip-content inset-x-0 bottom-auto w-full max-w-none -translate-y-[calc(100%+0.5rem)] group-hover/weight:pointer-events-auto after:absolute after:inset-x-0 after:top-full after:h-[0.5rem]"
+    class="tooltip-content inset-x-0 bottom-[calc(100%+0.5rem)] w-full max-w-none group-hover/weight:pointer-events-auto after:absolute after:inset-x-0 after:top-full after:h-[0.5rem]"
     class:hidden={dismissed}>{description}</span>
 {/snippet}
 

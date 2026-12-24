@@ -13,6 +13,7 @@
  * - With `questions.autoAdvance: true` a click on a choice advances even with weights on.
  * - axe finds no WCAG 2.1 AA violation on a question with a weight chosen, in light and in dark.
  * - At 320 px a stored list of five labelled weights wraps onto several rows: nothing scrolls sideways or is cut, and each option and its tooltip stay on screen.
+ * - At a desktop width on which the five labelled weights wrap, the tooltip of a weight in the last row covers no other weight: with it shown, a weight in the first row can be clicked.
  * - Five weights with short labels: at every phone width hovering a weight shows its tooltip and the tooltip stays on screen, that of the outermost weight included.
  * - At 320 px neither the question with the weight control nor the entity's opinions with the weight line scrolls sideways or cuts a text, and each weight's tooltip stays on screen. At every phone width no word of the five answer labels is split.
  * - A scale of seven answers is a column at every phone width and a row from 576 px up, on the question and in the entity's opinions, with whole words, the line through the choices and each display label at its choice. In the column the arrow keys check and save the next choice, and axe finds no violation.
@@ -126,6 +127,13 @@ function weightButton(page: Page, label: string): Locator {
   return importance(page).getByText(label, { exact: true });
 }
 
+/** The box of `locator` on the page. */
+async function boxOf(locator: Locator): Promise<{ x: number; y: number; width: number; height: number }> {
+  const box = await locator.boundingBox();
+  if (!box) throw new Error('perm-question-weights: the element has no box');
+  return box;
+}
+
 /** Pick a weight with the pointer. */
 async function pickWeight(page: Page, label: string): Promise<void> {
   await weightButton(page, label).click();
@@ -181,8 +189,8 @@ function questionIdOf(url: string): string {
 async function expectNoAdvance(page: Page, act: () => Promise<void>): Promise<void> {
   const url = page.url();
   await page.clock.install();
-  // The clock can only be paused ahead of its own time.
-  await page.clock.pauseAt((await page.evaluate(() => Date.now())) + 1_000);
+  // The clock can only be paused ahead of its own time, and it runs on between the two calls: the minute leaves room for a slow host.
+  await page.clock.pauseAt((await page.evaluate(() => Date.now())) + 60_000);
   await act();
   await expect(page.getByTestId(testIds.voter.questions.nextButton)).toBeEnabled();
   expect(page.url()).toBe(url);
@@ -477,6 +485,23 @@ test.describe('perm-question-weights: question weights and answering by keyboard
       },
       test
     );
+
+    test('the tooltip of a weight in the last row leaves the first row clickable', async ({ page }) => {
+      await client.updateAppSettings(LABELLED_WEIGHTS);
+      await page.setViewportSize({ width: 640, height: 800 });
+      await navigateToFirstQuestion(page);
+      await expectOnQuestion(page, Q1_NAME);
+      const firstBox = await boxOf(weightButton(page, 'Not important'));
+      const lastBox = await boxOf(weightButton(page, 'Very important'));
+      expect(lastBox.y, 'the last weight stands below the first row').toBeGreaterThanOrEqual(
+        firstBox.y + firstBox.height
+      );
+
+      await weightButton(page, 'Very important').hover();
+      // eslint-disable-next-line playwright/no-restricted-locators, playwright/no-raw-locators
+      await expect(importance(page).locator('.tooltip-content').last()).toHaveCSS('opacity', '1');
+      await pickWeight(page, 'Not important');
+    });
 
     test.describe('on a phone 320 px wide', () => {
       test.use(phoneUse(NARROW_PHONE));
