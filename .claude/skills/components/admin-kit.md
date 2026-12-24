@@ -26,6 +26,9 @@ Every prop is in the component's type file beside it and in its `@component` doc
 | `Pagination` | `apps/frontend/src/lib/admin/components/table/index.ts` | `page` (from 1), `pageCount`, `href(page)` (Previous and Next are links), test ids | a labelled `<nav>` of Previous, "Page X of Y", Next; replaces the two hand-rolled pagers |
 | `Picker` | `apps/frontend/src/lib/admin/components/picker/index.ts` | `label`, `options` (`{ value, label, description?, disabled? }`; thousands are fine), `type` (`single` / `multiple`), bindable `value`, `name`, `hint`, `error`, `required`, `onChange` | `bits-ui` Combobox; a searchable choice of one or several |
 | `ActionsMenu` | `apps/frontend/src/lib/admin/components/actionsMenu/index.ts` | `label`, `items` (`{ id, label, icon?, href?, onSelect?, destructive?, disabledReason? }`) | `bits-ui` DropdownMenu; a row's secondary actions. A primary action, such as Publish, stays a button |
+| `ImageField` | `apps/frontend/src/lib/admin/components/imageField/index.ts` | `label`, `name`, `url` (the stored image), `hint`, `error`, `onChange` | the shared `Input` image kind in a posted form, with Remove; a removed stored image posts `<name>.remove` |
+| `ColorField` | `apps/frontend/src/lib/admin/components/colorField/index.ts` | `label`, `name`, `value` (`normal`, `dark`), `error`, `darkError` | two shared `Input` colours, posted as `<name>.normal` and `<name>.dark` |
+| `VisibilityNote` | `apps/frontend/src/lib/admin/components/visibilityNote/index.ts` | `name`, `visibility` (`writer.getVoterVisibility`), `confirmed`, `pending` | whether voters see an entity and every reason why not |
 | `Popover` | `apps/frontend/src/lib/admin/components/popover/index.ts` | `text`, `label`, bindable `isOpen`, `children(close)` | `bits-ui` Popover |
 | `DateField` | `apps/frontend/src/lib/admin/components/dateField/index.ts` | `label`, bindable `value` (`YYYY-MM-DD` or empty), `name`, `min`, `max`, `hint`, `error`, `required` | `bits-ui` DatePicker, in the interface's locale |
 | `FilterBar` | `apps/frontend/src/lib/admin/components/filterBar/index.ts` | `fields` (`search`, or `select` with options or a function of the values chosen), `kept`, `href(params)`, `testIdPrefix` | the search and filters of a list with the filters in use as removable links; a select above 20 options is a `Picker` |
@@ -89,7 +92,9 @@ write page code only for what is particular to it.
    with the generic words of `adminApp.collections.transfer`. `rules` are the planner's `ImportRules`.
 4. The routes render `CollectionPage` and `CollectionEditor` (`collections/components/index.ts`). Each `+page.server.ts`
    exports the `load` and `actions` of `collectionListRoute`, `collectionNewRoute` or `collectionRowRoute`
-   (`#lib/server/admin/collectionRoutes.ts`); the row page's route parameter is `id`. They call the functions of
+   (`#lib/server/admin/collectionRoutes.ts`; `collectionListLoad` alone for a list without a transfer). The row page's
+   route parameter is `id` unless `collectionRowRoute` is given another, and a route that serves several collections gives
+   a function from its parameters to the collection. They call the functions of
    `#lib/server/admin/collectionPages.ts`, none of which takes a request, so other server code can call those directly.
    Add the routes to `pageviewRoutes.ts`, and a list's three transfer actions to `UNCAPPED_ACTIONS` in `bodySizeHandle.ts`.
 5. The page gets an entry in `ADMIN_FEATURE_PAGES` with the same permission.
@@ -97,11 +102,16 @@ write page code only for what is particular to it.
 The list reads every row and searches, sorts and pages them on the server, so it suits collections of up to some thousands.
 
 - A check across fields is the interchange collection's `issues`; the field's `misfit` words it in the editor.
-- `texts.deletion` words the counts of a delete, which is then previewed and made only as shown. The writer behind it covers
-  the electoral structure alone (`isStructureTable`).
-- `lib/admin/structure/structure.ts` is the real example: elections, constituency groups and constituencies in one format.
+- `texts.deletion` words the counts of a delete, which is always previewed and made only as shown. The writer sends every
+  write to the electoral structure's functions or the entities' (`supabaseCollectionAdminWriter.ts`); a collection of
+  another kind needs its own.
+- `nameFields` names a row that has no one name column. A `derived` field is shown and never written, such as an alliance's
+  members (`supabaseEntityAdminWriter.ts` reads them).
+- `entity` adds the image, the answers to information questions and the visibility note to the editor of a stored row.
+  `entityForm.ts` reads what they post, and the row's route needs `?/save` in `UNCAPPED_ACTIONS`.
+- `lib/admin/structure/structure.ts` and `lib/admin/entities/entities.ts` are the real examples.
 
-Not covered yet: an image field, row selection, and filters besides the search.
+Not covered yet: row selection, and filters besides the search.
 `collections/fixtures/sampleCollection.ts` is a whole example, used by the tests.
 
 Conventions:

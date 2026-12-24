@@ -56,11 +56,11 @@
 
 ### Organizations, candidates, alliances and factions (ENT)
 
-- [ ] **ENT-01**: An admin creates an organization, candidate, alliance or faction in the Admin App, and edits every stored field, the image and the info answers.
-- [ ] **ENT-02**: An admin confirms and unconfirms an entity, with what becomes visible to voters stated first.
-- [ ] **ENT-03**: An admin deletes an entity after seeing which answers, nominations, accounts and invitations go with it.
-- [ ] **ENT-04**: Alliances and factions have list and edit pages like organizations', and an alliance's member organizations and a faction's organization are visible there.
-- [ ] **ENT-05**: Changes an admin makes to a contestant's data are recorded in the admin audit log as today's are.
+- [x] **ENT-01**: An admin creates an organization, candidate, alliance or faction in the Admin App, and edits every stored field, the image and the info answers.
+- [x] **ENT-02**: An admin confirms and unconfirms an entity, with what becomes visible to voters stated first.
+- [x] **ENT-03**: An admin deletes an entity after seeing which answers, nominations, accounts and invitations go with it.
+- [x] **ENT-04**: Alliances and factions have list and edit pages like organizations', and an alliance's member organizations and a faction's organization are visible there.
+- [x] **ENT-05**: Changes an admin makes to a contestant's data are recorded in the admin audit log as today's are.
 
 ### Predefined nominations and invitations (NOM)
 

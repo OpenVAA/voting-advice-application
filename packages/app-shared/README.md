@@ -5,7 +5,7 @@ A module shared between `@openvaa/frontend` and (potentially) backend consumers,
 - The [application settings](./src/settings/)
 - Definitions for data types extending those defined in the `@openvaa/core` and `@openvaa/data` modules, such as [`CustomData`](./src/data/customData.type.ts) and [`Localized`](./src/data/localized.type.ts) types, with [`getLocalized`](./src/data/getLocalized.ts) for reading a `LocalizedString` in a locale
 - A utility for [deep merge of settings](./src/utils/mergeSettings.ts)
-- The [interchange formats](./src/data/interchange/) of questions and of the electoral structure, and the [CSV reader and writer](./src/utils/csv.ts) they share with other spreadsheet exchanges
+- The [interchange formats](./src/data/interchange/) of questions, of the electoral structure and of the entities, and the [CSV reader and writer](./src/utils/csv.ts) they share with other spreadsheet exchanges
 
 ## Question interchange format
 
@@ -48,6 +48,10 @@ An import into stored questions reads a file as a patch, not a document: `parseQ
 ## Structure interchange format
 
 `STRUCTURE_FORMAT` (`openvaa-structure`, version 1) describes `elections`, `constituency_groups` and `constituencies` in one document. It is built from the same fields as the question format, so its table form, external-id references, `#CLEAR` token and issues follow the rules above. A collection may add checks across fields with `issues`: an election whose first day is after its last is refused with `out_of_range`.
+
+## Entity interchange format
+
+`ENTITY_FORMAT` (`openvaa-entities`, version 1) describes `organizations`, `candidates`, `factions` and `alliances` in one document, built from the same fields. A faction names its organization by external id. Images, answers and nominations are not part of it.
 
 ## Development
 
