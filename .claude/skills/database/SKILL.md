@@ -1,6 +1,6 @@
 ---
 name: database
-description: 'Domain expert for the OpenVAA Supabase backend: 21-table PostgreSQL schema with JSONB localization, 108 RLS policies over a single grant model (four scopes, two role levels, a 23-member permission enum and one user_can predicate), JWT claims via Access Token Hook, invitations that promise a grant ahead of time, nominations held to their election's nomination shape, written by an entity's editor through one function or stated by an admin's invitation, 4 Edge Functions, bulk import/delete RPCs with external_id-based idempotent upsert, a pgTAP estate of 92 files planning 4142 assertions, storage bucket configuration, and a frozen baseline migration, after which a schema change is an appended numbered migration listed in a manifest. Activate when working in apps/supabase/ or packages/supabase-types/, writing migrations, RLS policies, database functions, pgTAP tests, or understanding the Supabase auth and service layer.'
+description: 'Domain expert for the OpenVAA Supabase backend: 21-table PostgreSQL schema with JSONB localization, 108 RLS policies over a single grant model (four scopes, two role levels, a 23-member permission enum and one user_can predicate), JWT claims via Access Token Hook, invitations that promise a grant ahead of time, nominations held to their election's nomination shape, written by an entity's editor through one function or stated by an admin's invitation, 4 Edge Functions, bulk import/delete RPCs with external_id-based idempotent upsert, a pgTAP estate of 93 files planning 4177 assertions, storage bucket configuration, and a frozen baseline migration, after which a schema change is an appended numbered migration listed in a manifest. Activate when working in apps/supabase/ or packages/supabase-types/, writing migrations, RLS policies, database functions, pgTAP tests, or understanding the Supabase auth and service layer.'
 targets:
   - apps/supabase/
   - packages/supabase-types/
@@ -34,8 +34,8 @@ each. A count is a snapshot: re-run its command before relying on it.
   its project allows for that type (RLS and Auth Patterns § 10)
 - 4 Edge Functions: `account-access`, `contestant-admin`, `identity-callback`, `send-email`
 - Bulk import/delete RPCs with external_id-based idempotent upsert
-- 92 pgTAP files: 91 declare plans summing to 4142, and `00-helpers.test.sql` runs its smoke tests
-  under `no_plan()` (87,200 lines in all; measured 2026-12-18, PR #962 review fixes)
+- 93 pgTAP files: 92 declare plans summing to 4177, and `00-helpers.test.sql` runs its smoke tests
+  under `no_plan()` (87,915 lines in all; measured 2026-12-24)
 - Schema files: `apps/supabase/supabase/schema/` (35 SQL files, `000-enums.sql` through
   `900-test-helpers.sql`, numbered by **concern**: `0xx` types and functions, `1xx` content tables,
   `200` indexes, `3xx` auth and RLS, `400` storage, `5xx` RPCs, `900` test helpers)
@@ -406,13 +406,19 @@ Full inventory: `.claude/skills/database/rls-policy-map.md`, derived from the ap
    - `get_public_app_settings(project_id)` (`106-app-settings.sql`) is the one of them **no policy
      reaches**. The frontend adapter calls it when the caller can read no `app_settings` row of a
      project that is closed for voters, which is the normal state while contestants register. It
-     answers one `jsonb` object holding exactly `access.contestantApp`, `access.contestantEditing`,
-     `contestantApp.servedEntityTypes` and `analytics.trackEvents`, each as stored when its shape is one
-     the frontend's parse accepts and otherwise the string `"invalid"`, and the same all-null object for a
-     project with no row, a project that declares nothing and an id that names no project.
+     answers one `jsonb` object holding exactly four settings values, `access.contestantApp`,
+     `access.contestantEditing`, `contestantApp.servedEntityTypes` and `analytics.trackEvents`, each as
+     stored when its shape is one the frontend's parse accepts and otherwise the string `"invalid"`; and a
+     `customization` object holding exactly the nine branding members of the `customization` column,
+     `theme`, `font`, `favicon`, `publisherLogo`, `publisherName`, `poster`, `contestantPoster`,
+     `adminPoster` and `shareImage`, each as stored when it is an object (the six images also when it is
+     a JSON null) and otherwise `"invalid"`, so the entry screens of a closed project can be branded and
+     a link to it previews with its share image (migration 00040). The translation overrides, the FAQ and
+     the partner logos stay out: they may hold unpublished content. It answers the same all-null object for a project with no row, a project
+     that declares nothing and an id that names no project.
      `anon_select_app_settings` is not widened by it. A later anon-readable value is added as a member
      of that object, at its storage path, never as a second function.
-     `38-get-public-app-settings.test.sql` pins the surface.
+     `38-get-public-app-settings.test.sql` pins the surface, the key set at every level included.
 
 5. **Standard 5-policy pattern** for project-scoped content tables:
    - `anon_select_{table}` -- USING (`project_open_for_voters(project_id)`) TO anon

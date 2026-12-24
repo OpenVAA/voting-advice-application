@@ -24,8 +24,8 @@ triage:
   user_visible: yes
   needs_decision: no
   possibly_stale: no
-  worked_on_elsewhere: "adj v2.20:PORT-04"
-  note: "PORT-04 adds an n/N display setting in the same component; fold into that phase"
+  worked_on_elsewhere: "none"
+  note: "questions.showQuestionNumber chooses which number is shown; none of its values hides the number"
 ---
 
 # Add a setting to hide question numbering
@@ -41,3 +41,7 @@ Converted from GitHub issue [#539 feat: add setting for showing index of questio
 ## Solution
 
 Add e.g. `questions.showQuestionNumbers: boolean` (default `true`) to `DynamicSettings`, the stored settings schema and docs, and read it in `QuestionHeading`.
+
+## Status (2026-12-23)
+
+Still open. `questions.showQuestionNumber` now exists, but it chooses between two numbers and hides neither: with category tags on, `false` shows the number within the category and `true` the overall number; with category tags off, the overall number shows whatever the setting is. Hiding the number needs a third state, so give this setting one rather than adding a second, near-identical key.

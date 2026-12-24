@@ -14,7 +14,7 @@ The full pipeline that `MatchingAlgorithm.match()` follows (source: `algorithms/
 6. **Measure distances:** For each target, call `measureDistance(reference, target, options, subspaces?)`:
    - a. `imputeMissingPosition()` replaces `MISSING_VALUE` coordinates in the target based on reference coordinates and the chosen imputation method. Creates a new Position -- never mutates the original.
    - b. The distance metric function computes the normalized global distance between reference and imputed target.
-   - c. If `questionGroups` were provided, compute SubMatch distances using `createSubspace()` for each group. Subspaces are MatchingSpaces where excluded questions have weight 0.
+   - c. If `questionGroups` were provided, compute SubMatch distances using `createSubspace()` for each group. Subspaces are MatchingSpaces where the group's questions keep their weights (`questionWeights`, default 1) and excluded questions have weight 0.
 7. **Create Match objects:** Wrap each result in a `Match<TTarget>` containing: the target entity reference, global distance, and optional `subMatches` array of `SubMatch<TGroup>` objects.
 8. **Sort and return:** Sort matches by ascending distance (best match = lowest distance = first in array).
 
@@ -96,7 +96,7 @@ The optional `space` parameter allows measuring distance in a different Matching
 
 ### Subspace creation (source: `space/createSubspace.ts`)
 
-`createSubspace({ questions, subset })` creates a MatchingSpace where questions NOT in the subset have weight 0. Used internally to compute SubMatch distances for question categories. The shape remains identical to the full space -- only weights change.
+`createSubspace({ questions, subset, questionWeights? })` creates a MatchingSpace where the subset's questions keep their base weights (default 1) and questions NOT in the subset have weight 0. Used internally to compute SubMatch distances for question categories. The shape remains identical to the full space -- only weights change.
 
 ## Missing Value Imputation
 
@@ -150,7 +150,7 @@ The base class for all matching results. Score conversion chain:
 - Extends `MatchBase`
 - `matchType` = `MATCH_TYPE.SubMatch` (`'subMatch'`)
 - `questionGroup: TGroup` -- reference to the `MatchableQuestionGroup` this submatch covers
-- Distance is computed via `createSubspace()` which zeros weights for questions not in the group
+- Distance is computed via `createSubspace()` which keeps the group's question weights and zeros weights for questions not in the group
 
 ### MATCH_TYPE discriminator (source: `match/matchTypes.ts`)
 
@@ -190,7 +190,7 @@ These are standalone matching question implementations for testing and direct us
 - Throws on a non-array, a non-string item, an unknown id or a repeated id
 - Returns all `MISSING_VALUE` for a missing value or `[]`
 - Unranked pairs are `COORDINATE.Neutral`, so a partial ranking is a complete vector: Manhattan gives the normalised Kendall tau distance for complete rankings and Fagin's `K^(1/2)` / pairs for partial ones
-- Compressed range: both sides ranking only a top `k` of `n` reach at most 0.400 / 0.700 / 0.900 (`n = 5`, `k` = 1 / 2 / 3) and 0.200 / 0.378 / 0.533 (`n = 10`); `k = 1` gives `2/n`, as a categorical question. Remedy: `questionWeights` (about `n/2` for `k = 1`); the frontend sets none
+- Compressed range: both sides ranking only a top `k` of `n` reach at most 0.400 / 0.700 / 0.900 (`n = 5`, `k` = 1 / 2 / 3) and 0.200 / 0.378 / 0.533 (`n = 10`); `k = 1` gives `2/n`, as a categorical question. Remedy: `questionWeights` (about `n/2` for `k = 1`); the frontend passes only the voter's own weights, when a project enables them
 
 ### MatchableQuestionGroup (source: `question/matchableQuestionGroup.ts`)
 

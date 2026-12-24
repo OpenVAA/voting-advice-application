@@ -97,8 +97,8 @@ walkthrough.
 - Compressed range: when both sides rank only a top `k` of `n`, the largest distance is below 1
   (`n = 5`: 0.400 / 0.700 / 0.900 for `k` = 1 / 2 / 3; `n = 10`: 0.200 / 0.378 / 0.533). For `k = 1`
   it is `2/n`, exactly like a categorical question. Not renormalised per question; the remedy is
-  `questionWeights` on `MatchingAlgorithm.match`, about `n/2` for `k = 1`. The frontend passes no
-  per-question weights.
+  `questionWeights` on `MatchingAlgorithm.match`, about `n/2` for `k = 1`. The frontend passes only
+  the voter's own weights, when a project sets `matching.questionWeights`, and no such correction.
 - The reference filter drops a voter answer that normalises to any missing coordinate (an empty
   ranking, stale ids) before distance measurement. A party with no ranking gets one from its candidates by a
   bucket-average Borda count (`apps/frontend/src/lib/utils/matching/borda.ts`) when
@@ -110,6 +110,11 @@ walkthrough.
 - Formula: `0.5 * Extent - (2 * (a - Neutral) * (b - Neutral)) / Extent` (Mendez 2017, p. 51).
 - Treats neutral as "uncertain": two identical neutral answers yield 50% agreement, NOT 100%. Use
   Manhattan for standard matching; Directional only when "uncertain neutral" semantics are desired.
+- The Voter App picks Manhattan or Euclidean from the `matching.distanceMetric` app setting
+  (`'manhattan'` default, `'euclidean'`; `DISTANCE_METRIC_NAMES` in `@openvaa/app-shared`). The
+  name is mapped to `DISTANCE_METRIC` in `apps/frontend/src/lib/utils/matching/distanceMetric.ts`
+  and the voter context rebuilds the algorithm when it changes. Directional is not offered as a
+  setting.
 
 **Score conversion:**
 

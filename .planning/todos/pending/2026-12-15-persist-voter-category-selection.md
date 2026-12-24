@@ -18,7 +18,7 @@ triage:
   user_visible: yes
   needs_decision: no
   possibly_stale: no
-  worked_on_elsewhere: "check feat/voter-production-readiness (v2.20) before starting"
+  worked_on_elsewhere: "none; not done on feat/voter-production-readiness, checked 2026-12-23"
   note: "Operator ruled yes on 2026-12-15"
 ---
 
