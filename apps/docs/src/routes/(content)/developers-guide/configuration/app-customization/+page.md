@@ -30,7 +30,7 @@ Every message is overridable per project through `customization.translationOverr
 
 ## Editing it
 
-The Admin app has no customization editor. Write the `customization` column of the project's `app_settings` row directly, for example in Supabase Studio, or include it in an `app_settings` row loaded through [data import](/developers-guide/backend/data-import-and-deletion). Upload the images to the `public-assets` bucket and store their paths.
+The Admin App's [Texts](/developers-guide/admin-app#texts) page edits the translation overrides. It has no editor for the rest of the customization: write the `customization` column of the project's `app_settings` row directly, for example in Supabase Studio, or include it in an `app_settings` row loaded through [data import](/developers-guide/backend/data-import-and-deletion). Upload the images to the `public-assets` bucket and store their paths.
 
 ## Adding a customization option
 

@@ -1,6 +1,6 @@
 # Admin app
 
-The Admin App, under `/admin`, holds tools for the people who run an election's VAA. It has the contestant screens, where the project's candidates and parties are looked up, added and edited and their accounts fixed; Alliances and Factions; Pending tasks, where the parties contestants ask for, their nominations and their name-change requests are reviewed; Support, where the project's support requests are worked through; Elections, Constituency groups and Constituencies, where the project's electoral structure is built; Settings, where the project and its apps are set up; the Project file, which moves a whole project; the question screens, where the project's questions and question categories are written, translated, published, ordered, imported and exported; and experimental tools built on language models: argument condensation and question info generation, with a jobs monitor for both.
+The Admin App, under `/admin`, holds tools for the people who run an election's VAA. It has the contestant screens, where the project's candidates and parties are looked up, added and edited and their accounts fixed; Alliances and Factions; Pending tasks, where the parties contestants ask for, their nominations and their name-change requests are reviewed; Support, where the project's support requests are worked through; Elections, Constituency groups and Constituencies, where the project's electoral structure is built; Texts, where the words of the apps and their emails are changed; Settings, where the project and its apps are set up; the Project file, which moves a whole project; the question screens, where the project's questions and question categories are written, translated, published, ordered, imported and exported; and experimental tools built on language models: argument condensation and question info generation, with a jobs monitor for both.
 
 ## Access
 
@@ -214,6 +214,16 @@ No user writes, changes or deletes a row.
 - **Warnings and effects.** A warning names settings that contradict each other or the project's data, such as more required answers than there are questions, and blocks nothing. A change that takes something away from the public, such as maintenance, closing an app or removing a language, is confirmed in a dialog that says what will happen.
 - **Languages.** Removing a language keeps its stored texts. After a change the page opens again under the new addresses.
 - **Set elsewhere.** The project's status, address and enabled features are shown on the Project page and set by the account's administrators.
+
+### Texts
+
+`/admin/texts` lists every text of the apps and of the account emails, and `/admin/texts/<key>` rewords one in each language of the project. The pages are for the holders of `project.edit_app_settings`. The rewordings are the project's [runtime overrides](/developers-guide/localization/translations-and-overrides#runtime-overrides), so the apps show them from the next page load.
+
+- **Finding a text.** The search looks in the keys and in the texts, in every language of the project, with or without HTML tags. The list can be limited to one app, to reworded texts, to those with a problem and to those the apps no longer have.
+- **What is stored.** Only a text that differs from the built-in one, written through `admin_save_text_overrides`, which keeps every other text and member of the customization. An emptied field and **Use the original** return to the built-in text. When the same text was changed in between, nothing is written and the page offers to reload.
+- **What is refused.** `apps/frontend/src/lib/admin/texts/textRules.ts` holds the rules: an ICU message that can be read, every parameter the built-in text uses and no other, each in a form its value has, only the HTML tags the built-in text uses, closed in pairs, and the length and single line that mails require. A stored text that breaks one, as after an update of the app, is flagged in the list and on its page. The app shows the built-in text in its place only when it cannot format the stored one.
+- **A translator's sheet.** Export writes the texts of the chosen apps as the apps show them, one row per text and one column per language, as XLSX, CSV or JSON (`openvaa-texts`). Import shows the changes first and stores only what differs from the built-in texts. An empty cell changes nothing; `#CLEAR` returns to the built-in text. Rows whose key the apps no longer have are left out and named.
+- **Texts no longer in the apps.** After an update, a stored text may have a key the apps no longer use. The list counts them, and they can be removed one at a time or all at once.
 
 ### Project file
 

@@ -379,6 +379,7 @@ props FormFieldProps.id?: string | undefined
 props FormFieldProps.label: string
 props FormFieldProps.labelClass?: string | undefined
 props FormFieldProps.required?: boolean | undefined
+props FormFieldProps.rows?: number | undefined
 props FormFieldProps.selectOnFocus?: boolean | undefined
 props FormFieldProps.type: FormFieldType
 props FormFieldProps.value?: null | number | string | undefined

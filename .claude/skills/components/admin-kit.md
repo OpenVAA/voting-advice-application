@@ -126,6 +126,13 @@ A new setting needs a field there (the test names any that lacks one), its words
 `settingsAdvice.ts` if it can contradict something (`settingWarnings`) or takes something from the public (`settingEffects`).
 `SettingControl` draws a field by its kind, `SettingsForm` the form of a group; the server side is `lib/server/admin/settingsPages.ts`.
 
+### Texts
+
+`lib/admin/texts/` holds what the form, the import and the server share about rewording the apps' texts: `textRules.ts` (what makes a text
+unusable; a new rule needs its sentence in `TEXT_PROBLEM_LABELS` and `adminApp.texts.json`), `storedTexts.ts` (what a save writes),
+`textQuery.ts` and `textTransfer.ts`. The server side is `lib/server/admin/textPages.ts`, the only importer of
+`virtual:openvaa/text-catalog`; unit tests get the stand-in `lib/testing/__mocks__/text-catalog.ts`. Never pass the catalogue to a page.
+
 ### Nominations of an entity
 
 `EntityNominations` (`lib/admin/nominations/components/index.ts`) is the panel of any entity's nominations, with the dialog that

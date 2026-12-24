@@ -8,7 +8,7 @@ The application's functionality is affected by different types of settings:
 - Environment variables, which can only be changed in the hosting platform or the deployment's configuration
 - Static settings, which can only be changed in the source code
 
-In addition to these, the application's text contents and appearance can be changed with [App customization](/developers-guide/configuration/app-customization).
+In addition to these, the application's text contents and appearance can be changed with [App customization](/developers-guide/configuration/app-customization). The project's admins and editors change any text of the apps, in each language of the project, on the Admin App's **Texts** page, where the texts can also be exported to a spreadsheet for a translator and imported back.
 
 Below, the dynamic App Settings are explained in detail. For more information about the environment variables and static settings, see [Configuration](/developers-guide/configuration/intro) in the Developers' Guide.
 

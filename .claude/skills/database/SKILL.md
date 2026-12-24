@@ -1796,6 +1796,7 @@ scalar-subquery form, or the common-column set. Those are review items, not gate
 - Nominations and invitations as an administrator sets them: `apps/supabase/supabase/schema/516-admin-nomination-rpcs.sql` (save and delete a nomination, codes in bulk, create with nomination and invitation, the announcement's audience and claim); pgTAP `99f-admin-nominations.test.sql`
 - Import of entities and of a whole project: `apps/supabase/supabase/schema/517-admin-entity-import-rpcs.sql` (who can be reached, the two imports); pgTAP `99g-admin-entity-import.test.sql`
 - Saving a project's settings: `apps/supabase/supabase/schema/518-admin-settings-rpcs.sql` (stored app settings member by member, the project's own columns); pgTAP `99h-admin-settings.test.sql`
+- Saving a project's reworded texts: `apps/supabase/supabase/schema/519-admin-text-rpcs.sql`; pgTAP `99i-admin-texts.test.sql`
 - Bulk RPCs: `apps/supabase/supabase/schema/501-bulk-operations.sql`
 - pgTAP tests: `apps/supabase/supabase/tests/database/` (`00-helpers` through `99h-admin-settings`)
 - Nominations: `apps/supabase/supabase/schema/104-nominations.sql` (table, triggers, the constraint trigger), `011-validation-functions.sql` (the matrix and the trigger functions), `301-auth-functions.sql` (the `private` guards), `302-rls.sql` (the policies), `503-entity-rpcs.sql` (`get_entity_nominations`, `get_nomination_parent_options`, `set_entity_nominations`, `private.nomination_writable`, and the six private write rules `nomination_list_checked`, `nomination_versions_checked`, `nomination_object_checked`, `parent_nomination_resolved`, `nomination_parent_target` and `nomination_change_raised`)
@@ -2465,6 +2466,8 @@ three Edge Function directories are `account-access`, `identity-callback` and
 **Updated 2026-12-24** (Phase 283): the entities. Migration `00051_admin_entities.sql` and `515-admin-entity-rpcs.sql` add three DEFINER RPCs, `admin_save_entity`, `admin_entity_deletion` and `admin_delete_entity`, and the audit action `entity.delete`. `schema-reference.md`, `rls-policy-map.md` and this file's source locations are updated. pgTAP run on a freshly reset database: `Files=113, Tests=5288`, PASS. No other count was re-measured.
 
 **Updated 2026-12-24** (Phase 284): nominations and invitations. Migration `00052_admin_nominations_and_invitations.sql` and `516-admin-nomination-rpcs.sql` add six public RPCs, the table `private.announcement_recipients`, the refusal codes `OV016` and `OV017` and the audit action `invitation.announce`; `contestant-admin` has an eighth operation, `announce`. pgTAP run on a freshly reset database: `Files=114, Tests=5350`, PASS. No other count was re-measured.
+
+**Updated 2026-12-24** (Phase 288): saving reworded texts. Migration `00055_admin_text_overrides.sql` and `519-admin-text-rpcs.sql` add `admin_save_text_overrides`. pgTAP: 117 files, 5424 tests, PASS. No other count was re-measured.
 
 **Updated 2026-12-24** (Phase 287): saving settings. Migration `00054_admin_settings.sql` and `518-admin-settings-rpcs.sql` add `private.jsonb_with_member`, `admin_save_app_settings` and `admin_save_project_settings`. pgTAP: 116 files, 5406 tests, PASS. No other count was re-measured.
 
