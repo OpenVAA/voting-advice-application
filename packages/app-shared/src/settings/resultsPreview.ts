@@ -1,3 +1,5 @@
+import type { EntityType } from '@openvaa/data';
+
 /**
  * The parts a results preview item can show beside the entity, in display order. A stored setting may name parts a reader does not know; {@link resolveResultsPreview} drops them.
  * - `score`: the match score
@@ -12,7 +14,7 @@ export type ResultsPreviewContent = (typeof RESULTS_PREVIEW_CONTENTS)[number];
 /**
  * The entity types a results preview can list.
  */
-export const RESULTS_PREVIEW_ENTITY_TYPES = ['candidate', 'organization'] as const;
+export const RESULTS_PREVIEW_ENTITY_TYPES = ['candidate', 'organization'] as const satisfies ReadonlyArray<EntityType>;
 
 /**
  * An entity type a results preview can list, see {@link RESULTS_PREVIEW_ENTITY_TYPES}.
@@ -23,11 +25,6 @@ export type ResultsPreviewEntityType = (typeof RESULTS_PREVIEW_ENTITY_TYPES)[num
  * The largest number of entities a results preview lists.
  */
 export const RESULTS_PREVIEW_MAX = 10;
-
-/**
- * The number of entities a results preview lists when its setting gives no usable number.
- */
-export const RESULTS_PREVIEW_DEFAULT_NUM_RESULTS = 3;
 
 /**
  * The results preview setting: a short list of the voter's best-matching entities shown on the question pages while they answer. Match percentages shown after only a few answers can anchor or steer the voter, which is why the preview is off by default and `contents: []` lists the entities without their scores.
@@ -60,7 +57,7 @@ export type ResultsPreviewSettings = {
 };
 
 /**
- * A results preview setting resolved for use: enabled, with an integer number of results within bounds, a threshold no lower than `matching.minimumAnswers` and only known content parts.
+ * A results preview setting resolved for use: enabled, with a number of results no larger than {@link RESULTS_PREVIEW_MAX}, a threshold no lower than `matching.minimumAnswers` and only known content parts.
  */
 export type ResolvedResultsPreview = Omit<ResultsPreviewSettings, 'enabled' | 'minimumAnswers'> & {
   /**
@@ -71,31 +68,23 @@ export type ResolvedResultsPreview = Omit<ResultsPreviewSettings, 'enabled' | 'm
 
 /**
  * Resolve the results preview setting for use.
- * @param resultsPreview - The `questions.resultsPreview` setting
+ * @param resultsPreview - The `questions.resultsPreview` setting, merged over the shipped defaults
  * @param minimumAnswers - The `matching.minimumAnswers` setting
- * @returns `undefined` when the preview is disabled or absent; otherwise the setting with `numResults` floored and clamped to 1–{@link RESULTS_PREVIEW_MAX} (a non-finite one becomes {@link RESULTS_PREVIEW_DEFAULT_NUM_RESULTS}), the preview's `minimumAnswers` lifted to `matching.minimumAnswers`, unknown content parts dropped, and the defaults `candidate`, `['score']` and initially open for absent members
+ * @returns `undefined` when the preview is disabled; otherwise the setting with `numResults` capped at {@link RESULTS_PREVIEW_MAX}, the preview's `minimumAnswers` lifted to `matching.minimumAnswers` and unknown content parts dropped
  */
 export function resolveResultsPreview({
   resultsPreview,
   minimumAnswers
 }: {
-  resultsPreview?: Partial<ResultsPreviewSettings>;
+  resultsPreview: ResultsPreviewSettings;
   minimumAnswers: number;
 }): ResolvedResultsPreview | undefined {
-  if (!resultsPreview?.enabled) return undefined;
-  const requested = resultsPreview.numResults;
-  const numResults =
-    typeof requested === 'number' && Number.isFinite(requested)
-      ? Math.min(Math.max(Math.floor(requested), 1), RESULTS_PREVIEW_MAX)
-      : RESULTS_PREVIEW_DEFAULT_NUM_RESULTS;
-  const contents = (resultsPreview.contents ?? ['score']).filter((part): part is ResultsPreviewContent =>
-    (RESULTS_PREVIEW_CONTENTS as ReadonlyArray<string>).includes(part)
-  );
+  const { enabled, ...preview } = resultsPreview;
+  if (!enabled) return undefined;
   return {
-    entityType: resultsPreview.entityType ?? 'candidate',
-    numResults,
-    minimumAnswers: Math.max(resultsPreview.minimumAnswers ?? minimumAnswers, minimumAnswers),
-    contents,
-    initiallyOpen: resultsPreview.initiallyOpen ?? true
+    ...preview,
+    numResults: Math.min(preview.numResults, RESULTS_PREVIEW_MAX),
+    minimumAnswers: Math.max(preview.minimumAnswers ?? minimumAnswers, minimumAnswers),
+    contents: preview.contents.filter((part) => RESULTS_PREVIEW_CONTENTS.includes(part))
   };
 }

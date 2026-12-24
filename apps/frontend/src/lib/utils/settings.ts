@@ -50,8 +50,6 @@ export function mergeInitialAppSettings(
 
 /**
  * The stored settings layer with a test condition's variant merged in, when the layer defines the condition and the result passes the stored schema.
- *
- * `notifications` is left out of the check: the data provider hands its titles and contents over localised into strings, which the schema's locale objects refuse, and it has validated them before localising.
  * @param dbData - The stored settings layer.
  * @param testCondition - The condition name, if any.
  * @returns The layer with the variant, or `undefined` when no variant applies.
@@ -61,6 +59,5 @@ function withTestCondition(dbData: DynamicSettings, testCondition: string | unde
   if (variant === undefined) return undefined;
   // reason: a variant is a deep partial of the dynamic settings, as the stored layer itself is, and the merge keeps the layer's shape.
   const layer = mergeSettings(dbData, variant) as DynamicSettings;
-  const { notifications: _notifications, ...checked } = layer;
-  return StoredSettingsSchema.safeParse(checked).success ? layer : undefined;
+  return StoredSettingsSchema.safeParse(layer).success ? layer : undefined;
 }

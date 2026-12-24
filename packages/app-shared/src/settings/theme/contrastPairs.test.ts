@@ -11,6 +11,7 @@ import {
   THEME_CONTRAST_PAIRS
 } from './contrastPairs';
 import { evaluateTheme } from './deriveTheme';
+import { BASE_SHADE_KEYS, PALETTE_KEYS } from './themeKeys';
 import { calcContrast } from '../../utils/color/adjustContrast';
 import { parseColorString } from '../../utils/color/parseColorString';
 import { staticSettings } from '../staticSettings';
@@ -29,9 +30,26 @@ function failingResults(...args: Parameters<typeof measureThemeContrast>): Array
 }
 
 describe('THEME_CONTRAST_PAIRS', () => {
-  it('holds the text and non-text pairs and leaves line-color out', () => {
-    expect(THEME_CONTRAST_PAIRS.filter(({ kind }) => kind === 'text')).toHaveLength(8 + 3 + 24 + 1);
-    expect(THEME_CONTRAST_PAIRS.filter(({ kind }) => kind === 'non-text')).toHaveLength(6);
+  /** Whether the table holds a text pair of `foreground` on `background`. */
+  function hasTextPair(foreground: string, background: string): boolean {
+    return THEME_CONTRAST_PAIRS.some(
+      (pair) => pair.kind === 'text' && pair.foreground === foreground && pair.background === background
+    );
+  }
+
+  it.each(PALETTE_KEYS.filter((key) => (PALETTE_KEYS as ReadonlyArray<string>).includes(`${key}-content`)))(
+    'holds the content of %s on it, and it as text on each base shade',
+    (key) => {
+      expect(hasTextPair(`${key}-content`, key)).toBe(true);
+      expect(BASE_SHADE_KEYS.filter((base) => !hasTextPair(key, base))).toEqual([]);
+    }
+  );
+
+  it('holds base-content on each base shade', () => {
+    expect(BASE_SHADE_KEYS.filter((base) => !hasTextPair('base-content', base))).toEqual([]);
+  });
+
+  it('checks text at 4.5:1 and the rest at 3:1, and leaves line-color out', () => {
     expect(THEME_CONTRAST_PAIRS.every(({ kind, minimum }) => minimum === (kind === 'text' ? 4.5 : 3))).toBe(true);
     expect(
       THEME_CONTRAST_PAIRS.some(({ foreground, background }) => [foreground, background].includes('line-color'))

@@ -247,7 +247,7 @@ describe('Writer customization passes', () => {
     const write = new Writer().write(rowsWith(failing), 'seed_', { templateName: 'pale-template' });
 
     await expect(write).rejects.toThrow(/pale-template/);
-    await expect(write).rejects.toThrow(/Refused branding.*theme\.light.*:1/);
+    await expect(write).rejects.toThrow(/Refused customization.*theme\.light.*:1/);
     expectNothingWritten();
     expect(adminClient().listBrandingPaths).not.toHaveBeenCalled();
   });

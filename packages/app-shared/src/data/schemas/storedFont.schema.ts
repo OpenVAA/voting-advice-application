@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { FontNameSchema, isHttpsUrl, isSafeAssetUrl } from '../../settings/cssSafe.schema';
+import { FONT_STYLES } from '../../settings/theme/fontFallback';
 
 /**
  * The storage path of a branding font file, relative to the `public-assets` bucket: `<project uuid>/project/branding/<file uuid>.woff2`, lower-case hex only.
@@ -63,7 +64,7 @@ const UploadedFontSchema = z
     /** The family name the faces are declared under. */
     family: FontNameSchema,
     /** Whether the font is a sans or a serif, which picks the local fallback and the fallback family list. */
-    style: z.enum(['sans', 'serif']),
+    style: z.enum(FONT_STYLES),
     /** The uploaded faces. */
     faces: z.array(StoredFontFaceSchema).min(1),
     /** The metrics of the regular face. */
@@ -79,7 +80,7 @@ const StylesheetFontSchema = z.strictObject({
   /** The family name the stylesheet declares. */
   family: FontNameSchema,
   /** Whether the font is a sans or a serif, which picks the fallback family list. */
-  style: z.enum(['sans', 'serif']),
+  style: z.enum(FONT_STYLES),
   /** The `https:` URL of the stylesheet. */
   stylesheetUrl: z
     .string()

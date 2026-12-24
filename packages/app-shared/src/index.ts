@@ -35,5 +35,6 @@ export * from './utils/bySortOrderThenId';
 export * from './utils/color';
 export * from './utils/csv';
 export * from './utils/fetchAllRows';
+export * from './utils/formatIssuePath';
 export * from './utils/mergeSettings';
 export * from './utils/orderKeys';

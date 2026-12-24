@@ -1,3 +1,5 @@
+import type { EntityType } from '@openvaa/data';
+
 /**
  * The places the few-nominations warning can be shown in.
  * - `results`: a warning line above the election's results
@@ -13,7 +15,7 @@ export type FewNominationsPlacement = (typeof FEW_NOMINATIONS_PLACEMENTS)[number
 /**
  * The entity types the few-nominations warning counts, in the order the warnings are listed.
  */
-export const FEW_NOMINATIONS_ENTITY_TYPES = ['candidate', 'organization'] as const;
+export const FEW_NOMINATIONS_ENTITY_TYPES = ['candidate', 'organization'] as const satisfies ReadonlyArray<EntityType>;
 
 /**
  * An entity type the few-nominations warning counts, see {@link FEW_NOMINATIONS_ENTITY_TYPES}.

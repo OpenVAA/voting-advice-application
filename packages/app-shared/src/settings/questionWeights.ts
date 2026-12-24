@@ -26,6 +26,16 @@ export const QuestionWeightOptionSchema = z.strictObject({
 export type QuestionWeightOption = z.infer<typeof QuestionWeightOptionSchema>;
 
 /**
+ * The names of the preset lists of weight options, see {@link QUESTION_WEIGHT_PRESETS}.
+ */
+export const QUESTION_WEIGHT_PRESET_NAMES = ['half-normal-double', 'normal-double'] as const;
+
+/**
+ * The name of a preset list of weight options, see {@link QUESTION_WEIGHT_PRESETS}.
+ */
+export type QuestionWeightPresetName = (typeof QUESTION_WEIGHT_PRESET_NAMES)[number];
+
+/**
  * The preset lists of weight options:
  * - `half-normal-double`: half (0.5), normal (1) and double (2) weight
  * - `normal-double`: normal (1) and double (2) weight
@@ -33,19 +43,7 @@ export type QuestionWeightOption = z.infer<typeof QuestionWeightOptionSchema>;
 export const QUESTION_WEIGHT_PRESETS = {
   'half-normal-double': [{ weight: 0.5 }, { weight: 1 }, { weight: 2 }],
   'normal-double': [{ weight: 1 }, { weight: 2 }]
-} as const satisfies Record<string, ReadonlyArray<QuestionWeightOption>>;
-
-/**
- * The names of the preset lists of weight options, see {@link QUESTION_WEIGHT_PRESETS}.
- */
-export const QUESTION_WEIGHT_PRESET_NAMES = ['half-normal-double', 'normal-double'] as const satisfies ReadonlyArray<
-  keyof typeof QUESTION_WEIGHT_PRESETS
->;
-
-/**
- * The name of a preset list of weight options, see {@link QUESTION_WEIGHT_PRESETS}.
- */
-export type QuestionWeightPresetName = (typeof QUESTION_WEIGHT_PRESET_NAMES)[number];
+} as const satisfies Record<QuestionWeightPresetName, ReadonlyArray<QuestionWeightOption>>;
 
 /**
  * The question weights setting: `'none'` offers the voter no weights, a preset name offers that preset's options, and a list offers its own options. A list holds at least two options with distinct positive weights, exactly one of which has the weight {@link DEFAULT_QUESTION_WEIGHT}. The schema is strict at every level.

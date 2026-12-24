@@ -1,7 +1,8 @@
 import { z } from 'zod';
 import { AssetUrlSchema, FontNameSchema } from './cssSafe.schema';
+import { FONT_STYLES } from './theme/fontFallback';
+import { reportThemeContrastFailures } from './theme/reportThemeContrastFailures';
 import { ThemeInputSchema } from './theme/themeInput.schema';
-import { reportThemeContrastFailures } from './theme/validateCustomization';
 
 /**
  * One element of `supportedLocales`.
@@ -100,7 +101,7 @@ export const StaticSettingsSchema = z
         /**
          * The style of the font, i.e. 'sans' (the default) or 'serif', which will decide the fallback fonts to use.
          */
-        style: z.enum(['sans', 'serif']).optional()
+        style: z.enum(FONT_STYLES).optional()
       })
       .readonly(),
     /**

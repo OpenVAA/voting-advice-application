@@ -1,25 +1,8 @@
-import { formatContrastFailure } from './contrastPairs';
-import { evaluateTheme } from './deriveTheme';
-import { ThemeInputSchema } from './themeInput.schema';
-import { StoredCustomizationSchema } from '../../data/schemas/storedCustomization.schema';
-import type { z } from 'zod';
-import type { StoredCustomization } from '../../data/schemas/storedCustomization.schema';
-import type { ThemeInput } from './themeInput.schema';
-
-/**
- * Add one issue per contrast failure of the theme `colors` derive, at the path of the failing scheme. Colours that fail the shape or hex checks are left to those checks' own issues.
- * @param colors - The colour inputs.
- * @param context - The refinement context.
- */
-export function reportThemeContrastFailures(colors: ThemeInput, context: z.RefinementCtx): void {
-  if (!ThemeInputSchema.safeParse(colors).success) return;
-  for (const failure of evaluateTheme(colors).failures)
-    context.addIssue({
-      code: 'custom',
-      path: [failure.scheme === 'light' ? 'light' : 'dark'],
-      message: formatContrastFailure(failure)
-    });
-}
+import { StoredCustomizationSchema } from './storedCustomization.schema';
+import { reportThemeContrastFailures } from '../../settings/theme/reportThemeContrastFailures';
+import { ThemeInputSchema } from '../../settings/theme/themeInput.schema';
+import { formatIssuePath } from '../../utils/formatIssuePath';
+import type { StoredCustomization } from './storedCustomization.schema';
 
 /**
  * The write schema of the `app_settings.customization` JSONB column: {@link StoredCustomizationSchema} with the contrast check added to `theme`.
@@ -45,7 +28,7 @@ export class CustomizationValidationError extends Error {
   readonly issues: ReadonlyArray<CustomizationValidationIssue>;
 
   constructor(issues: ReadonlyArray<CustomizationValidationIssue>) {
-    super(`Refused branding: ${issues.map(({ path, message }) => `${path}: ${message}`).join('; ')}`);
+    super(`Refused customization: ${issues.map(({ path, message }) => `${path}: ${message}`).join('; ')}`);
     this.name = 'CustomizationValidationError';
     this.issues = issues;
   }
@@ -64,7 +47,7 @@ export function validateStoredCustomization(value: unknown): StoredCustomization
   if (result.success) return result.data;
   throw new CustomizationValidationError(
     result.error.issues.map((issue) => ({
-      path: issue.path.length > 0 ? issue.path.map(String).join('.') : '(root)',
+      path: formatIssuePath(issue),
       message: issue.message
     }))
   );

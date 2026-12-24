@@ -1,18 +1,16 @@
 /**
  * `validateStoredCustomization`: the write-side guard of a project's customization.
  *
- * Covers a valid branded customization returned unchanged, `{}`, a palette refused for contrast with the scheme, the pair and the ratio named, a font refused for its weights, an unknown root key, two failures reported in one message, the structured `issues`, and `reportThemeContrastFailures` on its own.
+ * Covers a valid branded customization returned unchanged, `{}`, a palette refused for contrast with the scheme, the pair and the ratio named, a font refused for its weights, an unknown root key, two failures reported in one message, and the structured `issues`.
  */
 
 import { describe, expect, it } from 'vitest';
-import { z } from 'zod';
 import {
   CustomizationValidationError,
-  reportThemeContrastFailures,
   StoredCustomizationWriteSchema,
   validateStoredCustomization
-} from './validateCustomization';
-import type { ThemeColorInput } from './themeInput.schema';
+} from './validateStoredCustomization';
+import type { ThemeColorInput } from '../../settings/theme/themeInput.schema';
 
 const LIGHT: ThemeColorInput = {
   primary: '#2546a8',
@@ -92,7 +90,7 @@ describe('validateStoredCustomization', () => {
 
   it('refuses a light palette that fails contrast, naming the scheme, the pair and the ratio', () => {
     const error = refusalOf({ theme: { light: { ...LIGHT, primary: FAILING_PRIMARY }, dark: DARK } });
-    expect(error.message).toMatch(/^Refused branding: /);
+    expect(error.message).toMatch(/^Refused customization: /);
     expect(error.message).toMatch(/theme\.light.*\d+\.\d{2}:1/);
     expect(error.message).toContain("theme.light: the light scheme fails 'primary' on 'base-100': 4.09:1, below 4.5:1");
   });
@@ -144,21 +142,5 @@ describe('StoredCustomizationWriteSchema', () => {
     expect(
       StoredCustomizationWriteSchema.safeParse({ theme: { light: { ...LIGHT, primary: FAILING_PRIMARY } } }).success
     ).toBe(false);
-  });
-});
-
-describe('reportThemeContrastFailures', () => {
-  const schema = z.object({ colors: z.any().superRefine(reportThemeContrastFailures) });
-
-  it('adds one issue per failing pair at the failing scheme', () => {
-    const result = schema.safeParse({ colors: { light: { ...LIGHT, primary: FAILING_PRIMARY } } });
-    expect(result.success).toBe(false);
-    const paths = result.success ? [] : result.error.issues.map((issue) => issue.path.join('.'));
-    expect(paths.length).toBeGreaterThan(1);
-    expect(paths.every((path) => path === 'colors.light')).toBe(true);
-  });
-
-  it('adds nothing for input that fails the shape check', () => {
-    expect(schema.safeParse({ colors: { light: { ...LIGHT, primary: 'red' } } }).success).toBe(true);
   });
 });

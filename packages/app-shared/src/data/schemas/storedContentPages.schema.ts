@@ -64,20 +64,9 @@ export type StoredContentPage = z.infer<typeof StoredContentPageSchema>;
  *
  * ## Strict at every level
  *
- * The pages object, each page, each hero variant and each `byLocale` image carry their own strict setting; `storedContentPages.schema.test.ts` holds a rejection case for each.
+ * The pages object refuses a page outside {@link CONTENT_PAGES}, and each page, each hero variant and each `byLocale` image carry their own strict setting; `storedContentPages.schema.test.ts` holds a rejection case for each.
  */
-export const StoredContentPagesSchema = z.strictObject({
-  /** The About page. */
-  about: StoredContentPageSchema.optional(),
-  /** The election information page. */
-  info: StoredContentPageSchema.optional(),
-  /** The privacy page. */
-  privacy: StoredContentPageSchema.optional(),
-  /** The intro page. */
-  intro: StoredContentPageSchema.optional(),
-  /** The results page. */
-  results: StoredContentPageSchema.optional()
-});
+export const StoredContentPagesSchema = z.partialRecord(z.enum(CONTENT_PAGES), StoredContentPageSchema.optional());
 
 /**
  * The stored shape of `customization.pages`.

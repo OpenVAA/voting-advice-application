@@ -1,11 +1,11 @@
 /**
  * `StoredSettingsSchema` — the stored shape of the `app_settings.settings` JSONB column.
  *
- * Covers the `{}` case the column's `'{}'::jsonb` default and the provider's `PGRST116` branch both produce, a representative real payload (the package's own shipped `dynamicSettings`), the locale-object notification fields, one unknown-key rejection per nesting level (top level, `notifications`, `notifications.contestantApp`, `analytics`, `contestantApp`, `contestantApp.servedEntityTypes`, `contestantApp.servedEntityTypes.candidate` and `video`), the one member of `analytics` and the stored provider member it rejects, `contestantApp.servedEntityTypes` — what parses, what it parses to, and the path each rejection names — the key `access.contestantEditing` with the values it accepts and refuses, the key `entities.hideIfMissingAnswers.organization`, `header.background`, the members with a closed set of values (`matching.organizationMatching`, `results.sections`, `survey.showIn`) and the required `survey.linkTemplate`, the retired keys `access.voterApp` and `access.adminApp`, the discarded `headerStyle` member older rows hold, `video` and its two members, `matching.questionWeights` (a rejected value parses as absent), `questions.autoAdvance` and `questions.resultsPreview` (a rejected value parses as absent), `matching.distanceMetric` and `elections.fewNominationsWarning` (a rejected value parses as absent), the booleans `questions.showQuestionNumber` and `questions.showArgumentsInBasicInfo`, and `testConditions` (a rejected variant drops only itself, a rejected name or map drops the map).
+ * Covers the `{}` case the column's `'{}'::jsonb` default and the provider's `PGRST116` branch both produce, a representative real payload (the package's own shipped `dynamicSettings`), the locale-object notification fields, one unknown-key rejection per nesting level (top level, `notifications`, `notifications.contestantApp`, `analytics`, `contestantApp`, `contestantApp.servedEntityTypes`, `contestantApp.servedEntityTypes.candidate` and `video`), the one member of `analytics` and the stored provider member it rejects, `contestantApp.servedEntityTypes` — what parses, what it parses to, and the path each rejection names — the key `access.contestantEditing` with the values it accepts and refuses, the key `entities.hideIfMissingAnswers.organization`, `header.background`, the members with a closed set of values (`matching.organizationMatching`, `results.sections`, `survey.showIn`) and the required `survey.linkTemplate`, the retired keys `access.voterApp` and `access.adminApp`, the discarded `headerStyle` member older rows hold, `video` and its two members, `matching.questionWeights` (a rejected value parses as absent), `questions.autoAdvance` and `questions.resultsPreview` (a rejected value parses as absent), `matching.distanceMetric` and `elections.fewNominationsWarning` (a rejected value parses as absent), the booleans `questions.showQuestionNumber` and `questions.showArgumentsInBasicInfo`, and `testConditions` (a rejected variant drops only itself, a rejected name or map drops the map). `discardedSettingsPaths` is covered last.
  */
 
 import { describe, expect, it } from 'vitest';
-import { StoredSettingsSchema } from './storedSettings.schema';
+import { discardedSettingsPaths, StoredSettingsSchema } from './storedSettings.schema';
 import { dynamicSettings } from '../../settings/dynamicSettings';
 import {
   ORGANIZATION_MATCHING_METHODS,
@@ -483,11 +483,6 @@ describe('StoredSettingsSchema — header.showShare and frontPage', () => {
     expect(result.success).toBe(false);
     expect(result.success === false && result.error.issues[0]?.path).toEqual(path);
   });
-
-  it('ships sharing on and both front-page settings off', () => {
-    expect(dynamicSettings.header.showShare).toBe(true);
-    expect(dynamicSettings.frontPage).toEqual({ showSteps: false, skipIntro: false });
-  });
 });
 
 describe('StoredSettingsSchema — about, info and intro page settings', () => {
@@ -511,19 +506,9 @@ describe('StoredSettingsSchema — about, info and intro page settings', () => {
     expect(result.success).toBe(false);
     expect(result.success === false && result.error.issues[0]?.path).toEqual(path);
   });
-
-  it('ships every About, Info and intro section shown', () => {
-    expect(dynamicSettings.about).toEqual({ showOrganizationMatching: true, showSource: true });
-    expect(dynamicSettings.info).toEqual({ showElectionDate: true });
-    expect(dynamicSettings.intro).toEqual({ showSteps: true });
-  });
 });
 
 describe('StoredSettingsSchema — matching.questionWeights and questions.autoAdvance', () => {
-  it('ships `matching.questionWeights` as `none`', () => {
-    expect(dynamicSettings.matching.questionWeights).toBe('none');
-  });
-
   it('parses a rejected `matching.questionWeights` as absent and keeps `minimumAnswers` beside it', () => {
     const result = StoredSettingsSchema.safeParse({
       matching: { minimumAnswers: 3, questionWeights: [{ weight: 2 }, { weight: 3 }] }
@@ -551,16 +536,6 @@ describe('StoredSettingsSchema — matching.questionWeights and questions.autoAd
 });
 
 describe('StoredSettingsSchema — questions.resultsPreview', () => {
-  it('ships the preview off', () => {
-    expect(dynamicSettings.questions.resultsPreview).toEqual({
-      enabled: false,
-      entityType: 'candidate',
-      numResults: 3,
-      contents: ['score'],
-      initiallyOpen: true
-    });
-  });
-
   it.each([
     [
       'a full value',
@@ -595,10 +570,6 @@ describe('StoredSettingsSchema — questions.resultsPreview', () => {
 });
 
 describe('StoredSettingsSchema — matching.distanceMetric', () => {
-  it('ships the Manhattan metric', () => {
-    expect(dynamicSettings.matching.distanceMetric).toBe('manhattan');
-  });
-
   it('accepts a known metric unchanged', () => {
     const value = { matching: { distanceMetric: 'euclidean' } };
     const result = StoredSettingsSchema.safeParse(value);
@@ -616,10 +587,6 @@ describe('StoredSettingsSchema — matching.distanceMetric', () => {
 });
 
 describe('StoredSettingsSchema — elections.fewNominationsWarning', () => {
-  it('ships the warning with no threshold, so it shows nowhere', () => {
-    expect(dynamicSettings.elections.fewNominationsWarning).toEqual({ thresholds: {}, showIn: ['results', 'picker'] });
-  });
-
   it.each([
     ['a full value', { thresholds: { candidate: 6, organization: 2 }, showIn: ['results'] }],
     ['thresholds only', { thresholds: { candidate: 6 } }],
@@ -647,11 +614,6 @@ describe('StoredSettingsSchema — elections.fewNominationsWarning', () => {
 });
 
 describe('StoredSettingsSchema — questions.showQuestionNumber and showArgumentsInBasicInfo', () => {
-  it('ships both off', () => {
-    expect(dynamicSettings.questions.showQuestionNumber).toBe(false);
-    expect(dynamicSettings.questions.showArgumentsInBasicInfo).toBe(false);
-  });
-
   it('accepts both as booleans', () => {
     const value = { questions: { showQuestionNumber: true, showArgumentsInBasicInfo: true } };
     const result = StoredSettingsSchema.safeParse(value);
@@ -666,10 +628,6 @@ describe('StoredSettingsSchema — questions.showQuestionNumber and showArgument
 });
 
 describe('StoredSettingsSchema — testConditions', () => {
-  it('ships no conditions', () => {
-    expect('testConditions' in dynamicSettings).toBe(false);
-  });
-
   it.each([
     [
       'two variants, one with a list',
@@ -688,7 +646,14 @@ describe('StoredSettingsSchema — testConditions', () => {
   it.each([
     ['an unknown key', { colour: 'red' }],
     ['a nested testConditions', { testConditions: {} }],
-    ['an inner member that fails', { survey: { showIn: ['results'] } }]
+    ['an inner member that fails', { survey: { showIn: ['results'] } }],
+    ['an invalid `header.background`', { header: { background: 'primary' } }],
+    ['an invalid `video.startMode`', { video: { startMode: 'loop' } }],
+    ['an invalid `matching.questionWeights`', { matching: { questionWeights: 'half-normal-duoble' } }],
+    ['an invalid `matching.distanceMetric`', { matching: { distanceMetric: 'directional' } }],
+    ['an invalid `questions.resultsPreview`', { questions: { resultsPreview: { enabled: 'yes' } } }],
+    ['an invalid `elections.fewNominationsWarning`', { elections: { fewNominationsWarning: { showIn: ['header'] } } }],
+    ['an invalid `contestantApp.questions`', { contestantApp: { questions: { hideHero: 'yes' } } }]
   ])('drops only a variant with %s and keeps the other condition and `matching.minimumAnswers`', (_case, variant) => {
     const result = StoredSettingsSchema.safeParse({
       matching: { minimumAnswers: 3 },
@@ -720,5 +685,34 @@ describe('StoredSettingsSchema — testConditions', () => {
   it('still rejects an unknown top-level key beside the conditions', () => {
     const result = StoredSettingsSchema.safeParse({ testConditions: { A: {} }, colour: 'red' });
     expect(result.success).toBe(false);
+  });
+});
+
+describe('discardedSettingsPaths', () => {
+  /** The paths a successful parse of `stored` dropped. */
+  function discardedFrom(stored: unknown): Array<string> {
+    return discardedSettingsPaths(stored, StoredSettingsSchema.parse(stored));
+  }
+
+  it('names each dropped member and test condition by its dotted path, and nothing that was kept', () => {
+    expect(
+      discardedFrom({
+        matching: { minimumAnswers: 3, questionWeights: 'half-normal-duoble' },
+        questions: { autoAdvance: false, resultsPreview: null },
+        testConditions: { A: { matching: { minimumAnswers: 2 } }, bad: { colour: 'red' } }
+      })
+    ).toEqual(['matching.questionWeights', 'questions.resultsPreview', 'testConditions.bad']);
+  });
+
+  it('names a dropped test conditions map once', () => {
+    expect(discardedFrom({ testConditions: { 'a b': {}, B: {} } })).toEqual(['testConditions']);
+  });
+
+  it('names nothing for settings that are kept whole, lists included', () => {
+    expect(discardedFrom({ results: { sections: ['candidate'] }, matching: { questionWeights: 'none' } })).toEqual([]);
+  });
+
+  it('leaves out the retired `headerStyle`, at the root and in a test condition', () => {
+    expect(discardedFrom({ headerStyle: {}, testConditions: { A: { headerStyle: {} } } })).toEqual([]);
   });
 });

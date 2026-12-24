@@ -377,14 +377,18 @@ describe('mergeInitialAppSettings with a test condition', () => {
     );
   });
 
-  it('applies a variant beside notifications the provider has already localised into strings', () => {
+  it("merges a variant's notification texts with the stored ones language by language", () => {
     const data = stored({
-      notifications: { voterApp: { show: true, title: 'Moi', content: 'Teksti' } },
-      testConditions: { M: { matching: { minimumAnswers: 2 }, notifications: { voterApp: { title: 'Hei' } } } }
+      notifications: { voterApp: { show: true, title: { en: 'Hello', fi: 'Moi' }, content: { fi: 'Teksti' } } },
+      testConditions: { M: { matching: { minimumAnswers: 2 }, notifications: { voterApp: { title: { en: 'Hi' } } } } }
     });
     const merged = mergeInitialAppSettings(staticSettings, dynamicSettings, data, 'M');
     expect(merged.matching.minimumAnswers).toBe(2);
-    expect(merged.notifications.voterApp).toMatchObject({ show: true, title: 'Hei', content: 'Teksti' });
+    expect(merged.notifications.voterApp).toEqual({
+      show: true,
+      title: { en: 'Hi', fi: 'Moi' },
+      content: { fi: 'Teksti' }
+    });
   });
 
   it('applies a variant that sets a complete survey', () => {

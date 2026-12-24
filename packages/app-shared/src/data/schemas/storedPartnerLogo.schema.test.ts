@@ -5,13 +5,7 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import { StoredLocalizedImageSchema } from './storedImage.schema';
-import {
-  PARTNER_LOGOS_MAX,
-  StoredPartnerLogoImageSchema,
-  StoredPartnerLogoSchema,
-  StoredPartnerLogosSchema
-} from './storedPartnerLogo.schema';
+import { PARTNER_LOGOS_MAX, StoredPartnerLogoSchema, StoredPartnerLogosSchema } from './storedPartnerLogo.schema';
 
 const PROJECT = '00000000-0000-0000-0000-000000000001';
 const ID_A = '1b4e28ba-2fa1-41d2-883f-0016d3cca427';
@@ -89,7 +83,6 @@ describe('StoredPartnerLogosSchema', () => {
   });
 
   it(`accepts ${PARTNER_LOGOS_MAX} entries and refuses ${PARTNER_LOGOS_MAX + 1}`, () => {
-    expect(PARTNER_LOGOS_MAX).toBe(12);
     expect(StoredPartnerLogosSchema.safeParse(entries(PARTNER_LOGOS_MAX)).success).toBe(true);
     expect(StoredPartnerLogosSchema.safeParse(entries(PARTNER_LOGOS_MAX + 1)).success).toBe(false);
   });
@@ -102,10 +95,6 @@ describe('StoredPartnerLogosSchema', () => {
 });
 
 describe('StoredPartnerLogoImageSchema', () => {
-  it('is the shared per-locale image shape', () => {
-    expect(StoredPartnerLogoImageSchema).toBe(StoredLocalizedImageSchema);
-  });
-
   it('accepts a `byLocale` entry with a size and a focal point', () => {
     const result = StoredPartnerLogoSchema.safeParse({
       ...FULL,

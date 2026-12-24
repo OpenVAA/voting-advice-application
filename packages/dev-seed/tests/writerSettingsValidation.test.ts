@@ -1,7 +1,7 @@
 /**
  * The writer validates every `app_settings` row it writes with the shared `StoredSettingsSchema`.
  *
- * A settings value the schema refuses is a defect of the template that wrote it: the frontend parses the stored column with the same schema and drops the top-level member a failed parse lies under, so a mistyped seed setting would silently fall back to the shipped default. The writer therefore throws before its first write of any kind, naming the template and the path of each refused value: no entity row, answer, link, portrait or settings row is written, so a refused template leaves the project as it was. Every built-in template must pass.
+ * A settings value the schema refuses is a defect of the template that wrote it: the frontend parses the stored column with the same schema and drops the top-level member a failed parse lies under, so a mistyped seed setting would silently fall back to the shipped default. The writer therefore throws before its first write of any kind, naming the template and the path of each refused value, a value the schema drops alone included: no entity row, answer, link, portrait or settings row is written, so a refused template leaves the project as it was. Every built-in template must pass.
  *
  * Pattern: the admin client is mocked, as in `writer.test.ts`; no Supabase contact.
  */
@@ -145,6 +145,28 @@ describe('Writer validates app_settings with StoredSettingsSchema before it writ
     await expect(write).rejects.toThrow('matchnig');
     expectNothingWritten();
   });
+
+  it.each([
+    ['question weights', { matching: { questionWeights: 'half-normal-duoble' } }, 'matching.questionWeights'],
+    [
+      'a test condition variant',
+      { testConditions: { weights: { matching: { questionWeights: 'half-normal-duoble' } } } },
+      'testConditions.weights'
+    ]
+  ])(
+    'refuses invalid %s, which the application would ignore, naming the path, and writes nothing at all',
+    async (_case, settings, path) => {
+      const write = new Writer().write(
+        { ...ENTITY_ROWS, app_settings: [{ external_id: 'settings-1', settings }] },
+        'seed_',
+        { templateName: 'ignored-value-template' }
+      );
+
+      await expect(write).rejects.toThrow('ignored-value-template');
+      await expect(write).rejects.toThrow(`${path}: `);
+      expectNothingWritten();
+    }
+  );
 
   it('refuses a row whose question references are well-formed and whose other setting is not, before the questions exist, and writes nothing at all', async () => {
     const writer = new Writer();

@@ -15,7 +15,7 @@ import {
   THEME_DERIVATION_FAILURE_MESSAGE
 } from '../utils/parseFailureMessages';
 import type * as AppShared from '@openvaa/app-shared';
-import type { DynamicSettings, LogRecord, StoredFont, ThemeColorInput, ThemeInput } from '@openvaa/app-shared';
+import type { LogRecord, StoredFont, ThemeColorInput, ThemeInput } from '@openvaa/app-shared';
 import type { Database } from '@openvaa/supabase-types';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { ParseAnswersOptions } from '#lib/api/utils/parseAnswers.ts';
@@ -209,15 +209,6 @@ async function withCapturedLogs<TResult>(
   }
 }
 
-// Local narrow type for assertion casts in this file (replaces `(result as any)` patterns).
-// reason: assertions read into nested JSONB shapes that aren't in DynamicSettings's strict typing
-type DynamicSettingsTestNarrow = Partial<DynamicSettings> & {
-  notifications?: {
-    contestantApp?: { title?: string; content?: string };
-    voterApp?: { title?: string; content?: string };
-  };
-};
-
 // Local narrow for entity/nomination test assertions — tests read fields the variant types make optional.
 // reason: AnyEntityVariantData / AnyNominationVariantPublicData are discriminated unions; tests read across variants
 type EntityTestNarrow = {
@@ -354,91 +345,57 @@ describe('SupabaseDataProvider', () => {
       expect(result).toEqual(mockSettings);
     });
 
-    it('localizes notification title and content fields when locale provided', async () => {
+    it('returns notification titles and contents as the locale objects they are stored as, at the root and in a test condition, whatever locale is asked for', async () => {
       const mockSettings = {
         notifications: {
-          contestantApp: {
-            show: true,
-            title: { en: 'English title', fi: 'Finnish title' },
-            content: { en: 'English content', fi: 'Finnish content' }
-          },
-          voterApp: {
-            show: true,
-            title: { en: 'Voter EN', fi: 'Voter FI' },
-            content: { en: 'Content EN', fi: 'Content FI' }
-          }
-        }
-      };
-      mockSupabase._mockResponses['app_settings'] = {
-        data: { settings: mockSettings },
-        error: null
-      };
-
-      // Create a provider with fi locale
-      const fiConfig: SupabaseAdapterConfig = {
-        fetch: vi.fn(),
-        client: asSupabaseMock(mockSupabase),
-        locale: 'fi',
-        defaultLocale: 'en'
-      };
-      const fiProvider = new SupabaseDataProvider(fiConfig);
-
-      const result = await fiProvider.getAppSettings();
-
-      const r = result as DynamicSettingsTestNarrow;
-      expect(r.notifications?.contestantApp?.title).toBe('Finnish title');
-      expect(r.notifications?.contestantApp?.content).toBe('Finnish content');
-      expect(r.notifications?.voterApp?.title).toBe('Voter FI');
-      expect(r.notifications?.voterApp?.content).toBe('Content FI');
-    });
-
-    it("localizes each test condition's notifications as it does the root's", async () => {
-      const mockSettings = {
-        notifications: {
-          voterApp: { show: true, title: { en: 'Root EN', fi: 'Root FI' }, content: { en: 'R', fi: 'R' } }
+          voterApp: { show: true, title: { en: 'Root EN', fi: 'Root FI' }, content: { en: 'Body', fi: 'Teksti' } }
         },
         testConditions: {
-          B: {
-            notifications: {
-              voterApp: { show: true, title: { en: 'Hi', fi: 'Moi' }, content: { en: 'Body', fi: 'Teksti' } }
-            }
-          },
-          C: { matching: { minimumAnswers: 2 } }
+          B: { notifications: { voterApp: { show: true, title: { en: 'Hi', fi: 'Moi' } } } }
         }
       };
       mockSupabase._mockResponses['app_settings'] = { data: { settings: mockSettings }, error: null };
 
-      const result = (await provider.getAppSettings({ locale: 'fi' })) as DynamicSettingsTestNarrow & {
-        testConditions?: Record<string, DynamicSettingsTestNarrow>;
-      };
+      const { result, records } = await withCapturedLogs(() => provider.getAppSettings({ locale: 'fi' }));
 
-      expect(result.notifications?.voterApp?.title).toBe('Root FI');
-      expect(result.testConditions?.B?.notifications?.voterApp?.title).toBe('Moi');
-      expect(result.testConditions?.B?.notifications?.voterApp?.content).toBe('Teksti');
-      expect(result.testConditions?.C).toEqual({ matching: { minimumAnswers: 2 } });
+      expect(result).toEqual(mockSettings);
+      expect(records).toHaveLength(0);
     });
 
-    // `routes/+layout.ts` passes `{ locale: lang }` to `getAppSettings()`, as its two siblings in the same `Promise.all` do; without a locale the notification banners render in English — or in whichever key comes first, for a column with no `en` entry — for every user on every route. Two paths reach the Finnish copy, and BOTH are asserted, because the request-level locale and the construction-level fallback are independent and either one silently going away would restore the defect.
-    it('localizes notifications from the per-call `options.locale`, which overrides the construction locale', async () => {
-      const mockSettings = {
-        notifications: {
-          voterApp: {
-            show: true,
-            title: { en: 'Voter EN', fi: 'Voter FI' },
-            content: { en: 'Content EN', fi: 'Content FI' }
+    it.each([
+      [
+        'question weights',
+        { matching: { minimumAnswers: 3, questionWeights: 'half-normal-duoble' } },
+        { matching: { minimumAnswers: 3 } },
+        'matching.questionWeights'
+      ],
+      [
+        'a test condition variant',
+        {
+          testConditions: {
+            A: { matching: { minimumAnswers: 2 } },
+            weights: { matching: { questionWeights: 'half-normal-duoble' } }
           }
-        }
-      };
-      mockSupabase._mockResponses['app_settings'] = {
-        data: { settings: mockSettings },
-        error: null
-      };
+        },
+        { testConditions: { A: { matching: { minimumAnswers: 2 } } } },
+        'testConditions.weights'
+      ]
+    ])('drops invalid %s alone and reports the path once', async (_case, settings, kept, path) => {
+      mockSupabase._mockResponses['app_settings'] = { data: { settings }, error: null };
 
-      // `provider` is built with NO construction locale, exactly as a caller that names the language per call would have it.
-      const result = (await provider.getAppSettings({ locale: 'fi' })) as DynamicSettingsTestNarrow;
+      const { result, records } = await withCapturedLogs(() => provider.getAppSettings());
 
-      expect(result.notifications?.voterApp?.title).toBe('Voter FI');
-      expect(result.notifications?.voterApp?.content).toBe('Content FI');
+      expect(result).toEqual(kept);
+      expect(records).toHaveLength(1);
+      expect(records[0].severityText).toBe('ERROR');
+      expect(records[0].attributes).toEqual({
+        column: 'app_settings.settings',
+        id: undefined,
+        issues: [path],
+        rejectedKeys: [],
+        preserved: true
+      });
+      expect(JSON.stringify(records[0])).not.toContain('duoble');
     });
 
     // REGRESSION. Zero `app_settings` rows is what anon reads on a project that is not open for voters. Mapped to `{}`, the empty election data would be rejected in the voter app's root layout, and every route including both login pages would render the global error page. Zero rows asks the project's own openness, and only that answer decides.

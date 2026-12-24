@@ -7,7 +7,7 @@
 import { describe, expect, it } from 'vitest';
 import { StoredContentPagesSchema } from './storedContentPages.schema';
 import { StoredCustomizationSchema } from './storedCustomization.schema';
-import { CustomizationValidationError, validateStoredCustomization } from '../../settings/theme/validateCustomization';
+import { CustomizationValidationError, validateStoredCustomization } from './validateStoredCustomization';
 
 const VIDEO = {
   title: { en: 'Title' },

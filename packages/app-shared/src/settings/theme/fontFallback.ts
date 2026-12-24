@@ -1,9 +1,14 @@
 import type { FontMetrics } from '../../data/schemas/storedFont.schema';
 
 /**
+ * The styles of a font.
+ */
+export const FONT_STYLES = ['sans', 'serif'] as const;
+
+/**
  * Whether a font is a sans or a serif, which picks its local fallback face and its fallback family list.
  */
-export type FontStyle = 'sans' | 'serif';
+export type FontStyle = (typeof FONT_STYLES)[number];
 
 /**
  * The metrics of a locally installed fallback font, with the `local()` names it is found under.

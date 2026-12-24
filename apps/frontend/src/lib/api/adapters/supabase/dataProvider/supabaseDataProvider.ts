@@ -1,6 +1,7 @@
 import {
   bySortOrderThenId,
   deriveTheme,
+  discardedSettingsPaths,
   dynamicSettings,
   fetchAllRows,
   getCustomDataBounds,
@@ -26,7 +27,7 @@ import {
   THEME_DERIVATION_FAILURE_MESSAGE
 } from '../utils/parseFailureMessages';
 import { answersOf, imageOf, parseAnswersColumn, parseImageColumn } from '../utils/parseJsonbColumn';
-import { parseWithPartialPreserve } from '../utils/parseOutcome';
+import { parseWithPartialPreserve, reportParseFailure } from '../utils/parseOutcome';
 import { parseStoredContentPages } from '../utils/parseStoredContentPages';
 import { parseStoredCustomization } from '../utils/parseStoredCustomization';
 import { parseStoredPartnerLogos } from '../utils/parseStoredPartnerLogos';
@@ -180,8 +181,11 @@ export class SupabaseDataProvider extends supabaseAdapterMixin(UniversalAdapter)
   // PUBLIC DATA GETTERS
   /////////////////////////////////////////////////////////////////////
 
-  getAppSettings(options?: GetDataOptionsBase): DPReturnType<'appSettings'> {
-    return this._getAppSettings(options);
+  /**
+   * The interface's options are accepted and not read: every localized value of the settings is returned with all its languages.
+   */
+  getAppSettings(_options?: GetDataOptionsBase): DPReturnType<'appSettings'> {
+    return this._getAppSettings();
   }
 
   getAppCustomization(options?: GetAppCustomizationOptions): DPReturnType<'appCustomization'> {
@@ -256,11 +260,11 @@ export class SupabaseDataProvider extends supabaseAdapterMixin(UniversalAdapter)
    *
    * Limitation: nothing else that is stored is honoured for that caller. `access.underMaintenance`, `contestantApp.questions` and every other stored setting stay at their shipped defaults on the sign-in pages of a closed project.
    *
-   * The `settings` column is validated with `parseWithPartialPreserve`, so the members the schema accepts survive a malformed sibling, and a value with nothing to preserve answers `{}`. The parse outcome stays inside this method: the voter loaders (for example `(voters)/elections/+page.ts`) merge the result with no status guard, so an outcome object would put `status` and `issues` into the settings.
+   * The `settings` column is validated with `parseWithPartialPreserve`, so the members the schema accepts survive a malformed sibling, and a value with nothing to preserve answers `{}`. An invalid value that parses as absent on its own is dropped alone and reported with its path. The parse outcome stays inside this class: the voter loaders (for example `(voters)/elections/+page.ts`) merge the result with no status guard, so an outcome object would put `status` and `issues` into the settings.
    *
-   * Notification titles and contents are localized before return.
+   * Notification titles and contents are returned as stored, as locale objects: the component that shows a notification picks the locale.
    */
-  protected async _getAppSettings(options?: GetDataOptionsBase): Promise<DPDataType['appSettings']> {
+  protected async _getAppSettings(): Promise<DPDataType['appSettings']> {
     const { data, error } = await this.scopedFrom('app_settings').select('settings').maybeSingle();
 
     if (error) throw new Error(`getAppSettings: ${error.message}`);
@@ -270,13 +274,7 @@ export class SupabaseDataProvider extends supabaseAdapterMixin(UniversalAdapter)
       if (!answer) return {};
 
       // The same parse a readable row gets, so repeated modes collapse, they take their canonical order and an invalid value is rejected and reported in one place.
-      const closedOutcome = parseWithPartialPreserve<StoredSettings>(
-        StoredSettingsSchema,
-        storedPublicSettings(answer),
-        { column: 'app_settings.settings' },
-        SETTINGS_PARSE_FAILURE_MESSAGE
-      );
-      const declared: StoredSettings = closedOutcome.value ?? {};
+      const declared = this.#parseSettings(storedPublicSettings(answer));
       const shipped = dynamicSettings.contestantApp;
 
       return {
@@ -293,32 +291,8 @@ export class SupabaseDataProvider extends supabaseAdapterMixin(UniversalAdapter)
       };
     }
 
-    const outcome = parseWithPartialPreserve<StoredSettings>(
-      StoredSettingsSchema,
-      data?.settings,
-      { column: 'app_settings.settings' },
-      SETTINGS_PARSE_FAILURE_MESSAGE
-    );
-
-    // An absent column and a malformed value with nothing preserved both continue as the empty stored value. The helper has already reported the malformed case.
-    const stored: StoredSettings = outcome.value ?? {};
-    const settings: Record<string, unknown> = { ...stored };
-    const locale = options?.locale ?? this.locale;
-
-    // Localize notification titles and contents, at the root and in every test condition's variant.
-    if (stored.notifications) settings.notifications = this.#localizeNotifications(stored.notifications, locale);
-    if (stored.testConditions) {
-      const conditions: Record<string, unknown> = {};
-      for (const [name, variant] of Object.entries(stored.testConditions)) {
-        conditions[name] = variant.notifications
-          ? { ...variant, notifications: this.#localizeNotifications(variant.notifications, locale) }
-          : variant;
-      }
-      settings.testConditions = conditions;
-    }
-
-    // reason: the declared type is wrong in two ways. `Partial<DynamicSettings>` is a shallow partial while the column is a deep partial merged over the shipped defaults, and the localisation above turns `notifications.*.title` and `.content`, at the root and in each test condition, into plain strings where `NotificationData` declares `LocalizedString`. Aligning it would change a published app-wide contract, so the cast bridges the difference.
-    return settings as DPDataType['appSettings'];
+    // reason: `Partial<DynamicSettings>` is a shallow partial while the column is a deep partial merged over the shipped defaults. Aligning the declared type would change a published app-wide contract, so the cast bridges the difference.
+    return this.#parseSettings(data.settings) as DPDataType['appSettings'];
   }
 
   /**
@@ -344,27 +318,29 @@ export class SupabaseDataProvider extends supabaseAdapterMixin(UniversalAdapter)
   }
 
   /**
-   * Localize the title and content of each notification of a stored `notifications` member.
-   * @param stored - The stored notifications, with locale objects.
-   * @param locale - The locale to pick.
-   * @returns A copy whose notification titles and contents are strings.
+   * Validate stored settings, keeping the members the schema accepts. A failed parse is reported by `parseWithPartialPreserve`, and invalid values that a successful parse dropped are reported here, both with their paths.
+   * @param raw - The unvalidated stored settings.
+   * @returns The stored settings, `{}` when they are absent or nothing could be kept.
    */
-  #localizeNotifications(
-    stored: NonNullable<StoredSettings['notifications']>,
-    locale: string
-  ): Record<string, unknown> {
-    const notifications: Record<string, unknown> = { ...stored };
-    for (const key of ['contestantApp', 'voterApp'] as const) {
-      const notif = stored[key];
-      if (notif && typeof notif === 'object') {
-        notifications[key] = {
-          ...notif,
-          title: getLocalized(notif.title, locale, this.defaultLocale),
-          content: getLocalized(notif.content, locale, this.defaultLocale)
-        };
-      }
+  #parseSettings(raw: unknown): StoredSettings {
+    const source = { column: 'app_settings.settings' };
+    const outcome = parseWithPartialPreserve<StoredSettings>(
+      StoredSettingsSchema,
+      raw,
+      source,
+      SETTINGS_PARSE_FAILURE_MESSAGE
+    );
+    if (outcome.status === 'ok') {
+      const discarded = discardedSettingsPaths(raw, outcome.value);
+      if (discarded.length > 0)
+        reportParseFailure(
+          SETTINGS_PARSE_FAILURE_MESSAGE,
+          source,
+          discarded.map((path) => ({ path })),
+          true
+        );
     }
-    return notifications;
+    return outcome.value ?? {};
   }
 
   /**

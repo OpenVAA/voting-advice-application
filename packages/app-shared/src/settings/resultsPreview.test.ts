@@ -1,58 +1,56 @@
 import { describe, expect, it } from 'vitest';
-import { resolveResultsPreview } from './resultsPreview';
+import { dynamicSettings } from './dynamicSettings';
+import { resolveResultsPreview,RESULTS_PREVIEW_MAX } from './resultsPreview';
+import type { ResultsPreviewSettings } from './resultsPreview';
+
+/** The shipped preview, switched on. */
+const ENABLED: ResultsPreviewSettings = { ...dynamicSettings.questions.resultsPreview, enabled: true };
 
 describe('resolveResultsPreview', () => {
-  it('is off when the setting is absent or disabled', () => {
-    expect(resolveResultsPreview({ resultsPreview: undefined, minimumAnswers: 5 })).toBeUndefined();
+  it('is off when the setting is disabled', () => {
     expect(
-      resolveResultsPreview({ resultsPreview: { enabled: false, numResults: 3 }, minimumAnswers: 5 })
+      resolveResultsPreview({ resultsPreview: { ...ENABLED, enabled: false }, minimumAnswers: 5 })
     ).toBeUndefined();
   });
 
-  it('uses the matching threshold and the defaults when only enabled', () => {
-    expect(resolveResultsPreview({ resultsPreview: { enabled: true, numResults: 3 }, minimumAnswers: 5 })).toEqual({
-      entityType: 'candidate',
-      numResults: 3,
-      minimumAnswers: 5,
-      contents: ['score'],
-      initiallyOpen: true
+  it('uses the matching threshold when the setting has none, and keeps the other members', () => {
+    const { enabled: _enabled, ...members } = ENABLED;
+    expect(resolveResultsPreview({ resultsPreview: ENABLED, minimumAnswers: 5 })).toEqual({
+      ...members,
+      minimumAnswers: 5
     });
   });
 
-  it.each([
-    [25, 10],
-    [0, 1],
-    [2.7, 2],
-    [NaN, 3]
-  ])('clamps numResults %s to %s', (numResults, expected) => {
+  it('caps the number of results', () => {
     expect(
-      resolveResultsPreview({ resultsPreview: { enabled: true, numResults }, minimumAnswers: 5 })?.numResults
-    ).toBe(expected);
+      resolveResultsPreview({
+        resultsPreview: { ...ENABLED, numResults: RESULTS_PREVIEW_MAX + 15 },
+        minimumAnswers: 5
+      })?.numResults
+    ).toBe(RESULTS_PREVIEW_MAX);
   });
 
   it('never lets minimumAnswers fall below the matching threshold', () => {
     expect(
-      resolveResultsPreview({ resultsPreview: { enabled: true, minimumAnswers: 2 }, minimumAnswers: 5 })?.minimumAnswers
+      resolveResultsPreview({ resultsPreview: { ...ENABLED, minimumAnswers: 2 }, minimumAnswers: 5 })?.minimumAnswers
     ).toBe(5);
     expect(
-      resolveResultsPreview({ resultsPreview: { enabled: true, minimumAnswers: 8 }, minimumAnswers: 5 })?.minimumAnswers
+      resolveResultsPreview({ resultsPreview: { ...ENABLED, minimumAnswers: 8 }, minimumAnswers: 5 })?.minimumAnswers
     ).toBe(8);
   });
 
   it('drops unknown content parts and keeps an empty list', () => {
-    const withUnknown = { enabled: true, contents: ['score', 'party'] } as unknown as Parameters<
-      typeof resolveResultsPreview
-    >[0]['resultsPreview'];
+    const withUnknown = { ...ENABLED, contents: ['score', 'party'] } as unknown as ResultsPreviewSettings;
     expect(resolveResultsPreview({ resultsPreview: withUnknown, minimumAnswers: 5 })?.contents).toEqual(['score']);
     expect(
-      resolveResultsPreview({ resultsPreview: { enabled: true, contents: [] }, minimumAnswers: 5 })?.contents
+      resolveResultsPreview({ resultsPreview: { ...ENABLED, contents: [] }, minimumAnswers: 5 })?.contents
     ).toEqual([]);
   });
 
   it('passes the entity type and initial state through', () => {
     expect(
       resolveResultsPreview({
-        resultsPreview: { enabled: true, entityType: 'organization', initiallyOpen: false },
+        resultsPreview: { ...ENABLED, entityType: 'organization', initiallyOpen: false },
         minimumAnswers: 5
       })
     ).toMatchObject({ entityType: 'organization', initiallyOpen: false });

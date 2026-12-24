@@ -1,5 +1,6 @@
 import { pickLocalizedKey } from '@openvaa/core';
 import { StoredVideoFieldSchema } from './schemas/storedVideo.schema';
+import { formatIssuePath } from '../utils/formatIssuePath';
 import type { PickLocalizedOptions } from '@openvaa/core';
 import type { StoredVideoContent } from './schemas/storedVideo.schema';
 
@@ -44,9 +45,7 @@ export function resolveVideoContent(
 ): { success: true; video: ResolvedVideoContent } | { success: false; error: string } {
   const parsed = StoredVideoFieldSchema.safeParse(stored);
   if (!parsed.success) {
-    const error = parsed.error.issues
-      .map((issue) => `${issue.path.map(String).join('.') || '(root)'}: ${issue.message}`)
-      .join('; ');
+    const error = parsed.error.issues.map((issue) => `${formatIssuePath(issue)}: ${issue.message}`).join('; ');
     return { success: false, error };
   }
   const field = parsed.data;

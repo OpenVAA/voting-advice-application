@@ -6,6 +6,7 @@
 
 import { describe, expect, it } from 'vitest';
 import { StoredCustomizationSchema } from './storedCustomization.schema';
+import { PARTNER_LOGOS_MAX } from './storedPartnerLogo.schema';
 
 const PROJECT = '00000000-0000-0000-0000-000000000001';
 function brandingPath(file: string): string {
@@ -180,9 +181,9 @@ describe('StoredCustomizationSchema', () => {
         ['partnerLogos', 0, 'href']
       ],
       [
-        'a thirteenth partner logo',
+        'one partner logo too many',
         {
-          partnerLogos: Array.from({ length: 13 }, (_, index) => ({
+          partnerLogos: Array.from({ length: PARTNER_LOGOS_MAX + 1 }, (_, index) => ({
             id: `00000000-0000-4000-8000-${index.toString().padStart(12, '0')}`,
             path: `p${index}.png`
           }))
