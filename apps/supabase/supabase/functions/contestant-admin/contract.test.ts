@@ -9,6 +9,7 @@ import {
   CONTESTANT_ACCOUNT_STATES,
   CONTESTANT_ADMIN_OPERATIONS,
   CONTESTANT_ADMIN_REFUSALS,
+  MAX_ANNOUNCED,
   parseContestantAdminRequest
 } from './contract.ts';
 import {
@@ -321,6 +322,47 @@ describe('parseContestantAdminRequest: send-link and copy-link', () => {
     expect(parseContestantAdminRequest({ ...SEND_LINK, user_id: undefined, invitation_id: 'invitation' })).toEqual(
       BAD_REQUEST
     );
+  });
+});
+
+describe('parseContestantAdminRequest: announce', () => {
+  const ANNOUNCE = {
+    operation: 'announce',
+    project_id: PROJECT,
+    entity_type: 'candidate',
+    request_id: BATCH,
+    entity_ids: [ENTITY]
+  };
+
+  it('lower-cases its uuids and names each contestant once', () => {
+    expect(
+      parseContestantAdminRequest({
+        ...ANNOUNCE,
+        request_id: BATCH.toUpperCase(),
+        entity_ids: [ENTITY, ENTITY.toUpperCase(), INVITATION]
+      })
+    ).toEqual({
+      ok: true,
+      request: {
+        operation: 'announce',
+        projectId: PROJECT,
+        entityType: 'candidate',
+        requestId: BATCH,
+        entityIds: [ENTITY, INVITATION]
+      }
+    });
+  });
+
+  it.each([
+    ['no request id', { request_id: undefined }],
+    ['a request id that is not a uuid', { request_id: 'request' }],
+    ['no contestants', { entity_ids: undefined }],
+    ['an empty list', { entity_ids: [] }],
+    ['an id that is not a uuid', { entity_ids: [ENTITY, 'x'] }],
+    ['too many contestants', { entity_ids: Array.from({ length: MAX_ANNOUNCED + 1 }, () => ENTITY) }],
+    ['an entity type that is not a contestant', { entity_type: 'alliance' }]
+  ])('refuses %s', (_label, fields) => {
+    expect(parseContestantAdminRequest({ ...ANNOUNCE, ...fields })).toEqual(BAD_REQUEST);
   });
 });
 

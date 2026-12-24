@@ -1,7 +1,7 @@
 /**
  * The request handler of contestant-admin, which `index.ts` serves.
  *
- * THE GATE COMES BEFORE THE SERVICE ROLE. The order is: the method, the body, the token, the caller verified by the auth service, and the caller's `project.edit_entities` on the named project asked of the database through the caller's own client. Only then is the service-role client made, and with it the served-project decision of `_shared/servedProjectEnv.ts` (single mode: the deployment's one project, PUBLIC_PROJECT_ID; host mode: every project with a verified primary host): an unserved project is answered `bad-request`, with one exception: in host mode a project that is not archived but has no verified primary host is served every operation that builds no link, all but `send-link` and `copy-link`. The decision comes after the authority check, so an unauthenticated caller learns nothing about which projects are served. `notify` passes the same gate, `project.edit_entities`, and its claim (`admin_request_notice_claim`) then limits it to the notices of the batch that the verified caller decided. The actor every audited call records is the verified caller; the body names none.
+ * THE GATE COMES BEFORE THE SERVICE ROLE. The order is: the method, the body, the token, the caller verified by the auth service, and the caller's `project.edit_entities` on the named project asked of the database through the caller's own client. Only then is the service-role client made, and with it the served-project decision of `_shared/servedProjectEnv.ts` (single mode: the deployment's one project, PUBLIC_PROJECT_ID; host mode: every project with a verified primary host): an unserved project is answered `bad-request`, with one exception: in host mode a project that is not archived but has no verified primary host is served every operation that builds no link, all but `send-link`, `copy-link` and `announce`. The decision comes after the authority check, so an unauthenticated caller learns nothing about which projects are served. `notify` passes the same gate, `project.edit_entities`, and its claim (`admin_request_notice_claim`) then limits it to the notices of the batch that the verified caller decided. The actor every audited call records is the verified caller; the body names none.
  *
  * The module names no runtime global, so vitest can import it with the clients and the mailer replaced.
  */
@@ -15,7 +15,7 @@ import { BASE_CORS_HEADERS, jsonAnswer } from '../_shared/cors.ts';
 import { bindLog, describeFailure } from '../_shared/failureDetail.ts';
 import { hostlessProject, servedProject } from '../_shared/servedProjectEnv.ts';
 import type { Log } from '../_shared/failureDetail.ts';
-import type { ContestantAdminError, ContestantAdminRequest } from './contract.ts';
+import type { ContestantAdminError, ContestantAdminOperation, ContestantAdminRequest } from './contract.ts';
 import type { AdminClient, ContestantAdminProject } from './deps.ts';
 
 /**
@@ -73,11 +73,14 @@ export async function handleRequest(req: Request): Promise<Response> {
   }
 }
 
+/** The operations whose answer or mail holds a link of the project's origin. */
+const LINK_OPERATIONS: ReadonlyArray<ContestantAdminOperation> = ['send-link', 'copy-link', 'announce'];
+
 /** The project a request is served for, or null when it is not served: a project with no verified primary host has no origin a link could start with, so it is served only the operations that build none. */
 async function projectFor(request: ContestantAdminRequest, admin: AdminClient): Promise<ContestantAdminProject | null> {
   const served = await servedProject(request.projectId, admin);
   if (served.served) return served;
-  if (request.operation === 'send-link' || request.operation === 'copy-link') return null;
+  if (LINK_OPERATIONS.includes(request.operation)) return null;
   return hostlessProject(request.projectId, admin);
 }
 

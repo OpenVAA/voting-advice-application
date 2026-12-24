@@ -55,6 +55,21 @@ export function confirmPageUrl({ origin, locale }: { origin: string; locale: Mai
   return `${assertOrigin(origin)}/${locale}${LINK_PATH}`;
 }
 
+/** The registration page with its email panel open, where an invited person asks for a sign-in link. The page and its parameter are the frontend's `ContestantAppRegister`. */
+const REGISTRATION_PATH = '/contestant/register?mode=email';
+
+/**
+ * The URL of the page where an invited person asks for a sign-in link. It carries no token.
+ *
+ * @param origin - The project's origin
+ * @param locale - One of the locales the mail exists in
+ * @returns `<origin>/<locale>/contestant/register?mode=email`
+ * @throws {Error} When `origin` is not a bare `http:` or `https:` origin
+ */
+export function registrationPageUrl({ origin, locale }: { origin: string; locale: MailLocale }): string {
+  return `${assertOrigin(origin)}/${locale}${REGISTRATION_PATH}`;
+}
+
 /**
  * The link that is mailed.
  *

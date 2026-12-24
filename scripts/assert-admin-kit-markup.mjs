@@ -49,9 +49,17 @@ import { lineIndex, runWholeFileGuard } from './lib/text-guard.mjs';
 const SELF = 'scripts/assert-admin-kit-markup.mjs';
 const TREES = ['apps/frontend/src/routes/admin/', 'apps/frontend/src/lib/admin/'];
 const ADMIN_NAV = 'apps/frontend/src/lib/dynamic-components/navigation/admin/AdminNav.svelte';
-const KIT_DIRS = ['formField', 'localizedField', 'errorSummary', 'dialog', 'statusBanner', 'emptyState', 'table', 'picker', 'dateField'].map(
-  (dir) => `apps/frontend/src/lib/admin/components/${dir}/`
-);
+const KIT_DIRS = [
+  'formField',
+  'localizedField',
+  'errorSummary',
+  'dialog',
+  'statusBanner',
+  'emptyState',
+  'table',
+  'picker',
+  'dateField'
+].map((dir) => `apps/frontend/src/lib/admin/components/${dir}/`);
 
 /** The rule of each element or component tag the kit replaces outright. */
 const TAG_RULES = {

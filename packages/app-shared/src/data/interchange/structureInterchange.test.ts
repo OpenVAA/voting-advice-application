@@ -44,7 +44,10 @@ describe('STRUCTURE_FORMAT', () => {
     expect(parsed).toEqual({ success: true, data: document });
     if (!parsed.success) return;
     const table = flattenTable(STRUCTURE_FORMAT, parsed.data, { locales: ['en'] });
-    expect(unflattenTable(STRUCTURE_FORMAT, table, { locales: ['en'] })).toMatchObject({ success: true, data: document });
+    expect(unflattenTable(STRUCTURE_FORMAT, table, { locales: ['en'] })).toMatchObject({
+      success: true,
+      data: document
+    });
   });
 
   it('names links and the parent as bulk_import does', () => {

@@ -1,5 +1,5 @@
 /**
- * The wire contract of the contestant-admin Edge Function: the seven operations an admin of a project asks it for, how a request body is parsed, and the closed set of answers.
+ * The wire contract of the contestant-admin Edge Function: the eight operations an admin of a project asks it for, how a request body is parsed, and the closed set of answers.
  *
  * Pure functions and constants with no Deno imports, no URL imports and no reference to the Deno global, so the module can be imported by both the Edge Function and vitest.
  *
@@ -9,7 +9,7 @@
 import { isAbsent, isPlainObject, isUuid, MALFORMED, normalizedEmail, optional } from '../_shared/guards.ts';
 import type { MailKind } from '../_shared/linkEligibility.ts';
 
-/** The operations, in the order an admin meets them: the list, the account summary, the identifier reveal, the address change, the two link deliveries and the mailing of resolved requests' outcomes. */
+/** The operations, in the order an admin meets them: the list, the account summary, the identifier reveal, the address change, the two link deliveries, the mailing of resolved requests' outcomes and the announcement to invited people. */
 export const CONTESTANT_ADMIN_OPERATIONS = [
   'list',
   'account',
@@ -17,7 +17,8 @@ export const CONTESTANT_ADMIN_OPERATIONS = [
   'change-address',
   'send-link',
   'copy-link',
-  'notify'
+  'notify',
+  'announce'
 ] as const;
 
 /** An operation's name. */
@@ -43,6 +44,12 @@ export const MAX_PAGE = 10000;
 
 /** The most contestants one `notify` call claims and mails the notices of. A batch of more is mailed by calls repeated while the answer says `more`, so no call holds many sends. */
 export const NOTICE_CLAIM_LIMIT = 25;
+
+/** The most addresses one `announce` call claims and mails, repeated as `notify` is. */
+export const ANNOUNCEMENT_CLAIM_LIMIT = 25;
+
+/** The most contestants one announcement names. */
+export const MAX_ANNOUNCED = 5000;
 
 /** The longest search query, in characters, after trimming. */
 export const QUERY_MAX_LENGTH = 200;
@@ -122,9 +129,18 @@ export interface NotifyRequest {
   batchId: string;
 }
 
+/** A parsed `announce` request: tell the invited people of the contestants named where to ask for a sign-in link. A call repeated with the same request id goes on where the last one stopped and mails nobody twice. */
+export interface AnnounceRequest extends RequestBase {
+  operation: 'announce';
+  /** The id the page gave the announcement, lower-cased. */
+  requestId: string;
+  /** The contestants, lower-cased and once each. */
+  entityIds: Array<string>;
+}
+
 /** A parsed request, discriminated by `operation`. */
 export type ContestantAdminRequest =
-  ListRequest | AccountRequest | RevealRequest | ChangeAddressRequest | LinkRequest | NotifyRequest;
+  ListRequest | AccountRequest | RevealRequest | ChangeAddressRequest | LinkRequest | NotifyRequest | AnnounceRequest;
 
 /** The one error a body can be refused with. */
 export const BAD_REQUEST = 'bad-request';
@@ -182,7 +198,7 @@ export interface ContestantLinkCopy {
   link: string;
 }
 
-/** The answer of `notify`: how many mails the transport accepted and how many it did not, and whether contestants of the batch remain unmailed, for another call. A mail that failed is not retried, and the resolution stands either way. */
+/** The answer of `notify` and of `announce`: how many mails the transport accepted and how many it did not, and whether recipients remain unmailed, for another call. A mail that failed is not retried. */
 export interface ContestantNotifyResult {
   mailed: number;
   failed: number;
@@ -200,6 +216,7 @@ export interface ContestantAdminResults {
   'send-link': ContestantLinkSent;
   'copy-link': ContestantLinkCopy;
   notify: ContestantNotifyResult;
+  announce: ContestantNotifyResult;
 }
 
 /** An operation's answer with status 200: its result, or a refusal. */
@@ -214,7 +231,7 @@ export interface ContestantAdminErrorBody {
 const REFUSED: ParsedContestantAdminRequest = Object.freeze({ ok: false, error: BAD_REQUEST });
 
 /**
- * Parse a request body into one of the seven operations.
+ * Parse a request body into one of the eight operations.
  *
  * @param body - The decoded JSON body, of any shape
  * @returns The typed request, or `{ ok: false, error: 'bad-request' }` when the body is not an object, names no known operation, carries no uuid as `project_id`, names an entity type other than candidate or organization for an operation that reads one, lacks a field its operation requires, or has a field of the wrong type or out of bounds
@@ -244,6 +261,18 @@ function parseRequest(body: unknown): ContestantAdminRequest | null {
     const locale = optional(body.locale, isLocale);
     if (query === MALFORMED || filters === null || page === null || locale === MALFORMED) return null;
     return { operation, ...base, query, filters, page, locale };
+  }
+
+  if (operation === 'announce') {
+    const { request_id: requestId, entity_ids: entityIds } = body;
+    if (!isUuid(requestId) || !Array.isArray(entityIds) || !entityIds.every(isUuid)) return null;
+    if (entityIds.length === 0 || entityIds.length > MAX_ANNOUNCED) return null;
+    return {
+      operation,
+      ...base,
+      requestId: requestId.toLowerCase(),
+      entityIds: [...new Set(entityIds.map((id) => id.toLowerCase()))]
+    };
   }
 
   if (!isUuid(body.entity_id)) return null;

@@ -272,7 +272,7 @@ const PanelParentSchema = z.strictObject({
   short_name: LocalizedStringSchema.nullable()
 });
 
-/** One nomination of the admin panel: the `get_entity_nominations` element with its parent's status. */
+/** One nomination of the admin panel: the `get_entity_nominations` element with its parent's status and how many nominations are listed under it. */
 const NominationPanelElementSchema = z.strictObject({
   id: z.string(),
   election_id: z.string(),
@@ -289,7 +289,8 @@ const NominationPanelElementSchema = z.strictObject({
   parent_status: z.enum(['requested', 'provisional', 'linked', 'none']),
   parent_nomination_id: z.string().nullable(),
   parent_confirmed: z.boolean().nullable(),
-  parent_required: z.boolean()
+  parent_required: z.boolean(),
+  listed_under: z.number().int().nonnegative()
 });
 
 /** The answer of `admin_get_nomination_panel`: the entity's nominations in their order. */
@@ -298,7 +299,7 @@ export const NominationPanelSchema = z.array(NominationPanelElementSchema);
 /** The answer of `request_entity_name_change`: the pending request's id and version. */
 export const NameChangeRequestReplySchema = z.strictObject({ id: z.string(), updated_at: VersionSchema });
 
-/** The answer of `notify`: how many mails the transport accepted and how many it did not, and whether notices of the batch remain for another call. */
+/** The answer of `notify` and of `announce`: how many mails the transport accepted and how many it did not, and whether recipients remain for another call. */
 export const NotifyReplySchema = z.strictObject({
   mailed: z.number().int().nonnegative(),
   failed: z.number().int().nonnegative(),

@@ -338,7 +338,8 @@ describe('NominationPanelSchema', () => {
       parent_status: status,
       parent_nomination_id: status === 'none' || status === 'requested' ? null : 'p1',
       parent_confirmed: status === 'none' || status === 'requested' ? null : status === 'linked',
-      parent_required: false
+      parent_required: false,
+      listed_under: 0
     };
   }
 

@@ -68,7 +68,8 @@ const READS: Array<[string, Record<string, unknown>, string]> = [
 
 const LINKS: Array<[string, Record<string, unknown>]> = [
   ['send-link', { entity_id: ENTITY, user_id: USER }],
-  ['copy-link', { entity_id: ENTITY, user_id: USER }]
+  ['copy-link', { entity_id: ENTITY, user_id: USER }],
+  ['announce', { request_id: USER, entity_ids: [ENTITY] }]
 ];
 
 describe('contestant-admin for a project with no verified primary host', () => {

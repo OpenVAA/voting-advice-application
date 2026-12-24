@@ -43,6 +43,7 @@ export const CONTESTANT_AUDIT_ACTIONS = [
   'invitation.reissue',
   'invitation.address',
   'invitation.create',
+  'invitation.announce',
   'editor.detach',
   'identifier.reveal',
   'answers.write',
@@ -175,7 +176,8 @@ export const CONTESTANT_ADMIN_RESULT_SCHEMAS = {
   'change-address': ContestantAddressChangeSchema,
   'send-link': ContestantLinkSentSchema,
   'copy-link': ContestantLinkCopySchema,
-  notify: NotifyReplySchema
+  notify: NotifyReplySchema,
+  announce: NotifyReplySchema
 } as const;
 
 /** A `contestant-admin` operation's name. */

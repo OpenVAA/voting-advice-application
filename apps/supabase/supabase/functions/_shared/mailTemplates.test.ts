@@ -1,7 +1,7 @@
 /**
- * The five link mails, the sign-in mail, the recovery mail, the address-confirmation mail and the sign-in and recovery mails the election administrators send: five sentences per locale for each, one locale per message directory of the frontend, the project's app name in every subject, and a project's overrides of the app name and of each sentence. The address-change notice and the request-outcome notice: their sentences in every locale, their app name, a project's overrides of each sentence, and the user-supplied values the outcome notice carries, as text in the text part and escaped in the html part.
+ * The six link mails, the sign-in mail, the recovery mail, the address-confirmation mail, the sign-in and recovery mails the election administrators send and their announcement to the people they invited: five sentences per locale for each, one locale per message directory of the frontend, the project's app name in every subject, and a project's overrides of the app name and of each sentence. The address-change notice and the request-outcome notice: their sentences in every locale, their app name, a project's overrides of each sentence, and the user-supplied values the outcome notice carries, as text in the text part and escaped in the html part.
  *
- * Every completeness case runs over all five link mails. The locale set, the supported locales of the static settings, the label of the forgot-password control and the app name of each locale are read from their sources rather than restated, so a locale added to the application without a mail, a control renamed without its mail and an app name changed in a catalogue only fail here.
+ * Every completeness case runs over all six link mails. The locale set, the supported locales of the static settings, the label of the forgot-password control and the app name of each locale are read from their sources rather than restated, so a locale added to the application without a mail, a control renamed without its mail and an app name changed in a catalogue only fail here.
  */
 
 import { readdirSync, readFileSync } from 'node:fs';
@@ -12,6 +12,7 @@ import {
   ADDRESS_CONFIRMATION_MAIL_TEMPLATES,
   ADMIN_RECOVERY_MAIL_TEMPLATES,
   ADMIN_SIGN_IN_MAIL_TEMPLATES,
+  ANNOUNCEMENT_MAIL_TEMPLATES,
   DEFAULT_APP_NAMES,
   DEFAULT_MAIL_LOCALE,
   EMPTY_MAIL_SETTINGS,
@@ -24,6 +25,7 @@ import {
   renderAddressConfirmationMail,
   renderAdminRecoveryMail,
   renderAdminSignInMail,
+  renderAnnouncementMail,
   renderRecoveryMail,
   renderRequestOutcomeNotice,
   renderSignInMail,
@@ -55,7 +57,7 @@ const MESSAGE_DIRECTORIES = readdirSync(MESSAGES, { withFileTypes: true })
 const LINK = 'http://localhost:5173/fi/auth/confirm?token_hash=abc123&type=magiclink';
 const ESCAPED_LINK = 'http://localhost:5173/fi/auth/confirm?token_hash=abc123&amp;type=magiclink';
 
-/** The five link mails, each with its override name, its sentences and its renderer. */
+/** The six link mails, each with its override name, its sentences and its renderer. */
 const MAILS = [
   ['the sign-in mail', 'signIn', SIGN_IN_MAIL_TEMPLATES, renderSignInMail],
   ['the recovery mail', 'recovery', RECOVERY_MAIL_TEMPLATES, renderRecoveryMail],
@@ -66,7 +68,8 @@ const MAILS = [
     renderAddressConfirmationMail
   ],
   ['the administrators’ sign-in mail', 'adminSignIn', ADMIN_SIGN_IN_MAIL_TEMPLATES, renderAdminSignInMail],
-  ['the administrators’ recovery mail', 'adminRecovery', ADMIN_RECOVERY_MAIL_TEMPLATES, renderAdminRecoveryMail]
+  ['the administrators’ recovery mail', 'adminRecovery', ADMIN_RECOVERY_MAIL_TEMPLATES, renderAdminRecoveryMail],
+  ['the announcement', 'announcement', ANNOUNCEMENT_MAIL_TEMPLATES, renderAnnouncementMail]
 ] as const;
 
 /** The self-service link mails and the mail the election administrators send in their place. */
@@ -207,7 +210,7 @@ describe('the default subjects', () => {
     expect(new Set(subjects).size).toBe(subjects.length);
   });
 
-  it('tell the five link mails apart in every locale', () => {
+  it('tell the six link mails apart in every locale', () => {
     const subjects = MAILS.flatMap(([, , , render]) => MAIL_LOCALES.map((locale) => render(locale, LINK).subject));
     expect(new Set(subjects).size).toBe(subjects.length);
   });

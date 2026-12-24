@@ -11,7 +11,8 @@ import {
   isRedirectAdmitted,
   LINK_APPS,
   LINK_TYPES as MODULE_LINK_TYPES,
-  mintAccountLink
+  mintAccountLink,
+  registrationPageUrl
 } from './signInLink.ts';
 import type { MailLocale } from './mailTemplates.ts';
 import type { LinkApp, LinkMinter, LinkType } from './signInLink.ts';
@@ -70,6 +71,21 @@ describe('confirmPageUrl', () => {
       expect(() => confirmPageUrl({ origin: ORIGIN, locale: locale as MailLocale })).toThrow();
     }
   );
+});
+
+describe('registrationPageUrl', () => {
+  it.each(MAIL_LOCALES.map((locale) => [locale]))(
+    'opens the email panel of the registration page of %s, with no token',
+    (locale) => {
+      expect(registrationPageUrl({ origin: ORIGIN, locale })).toBe(
+        `${ORIGIN}/${locale}/contestant/register?mode=email`
+      );
+    }
+  );
+
+  it('throws for an origin that cannot carry a link', () => {
+    expect(() => registrationPageUrl({ origin: 'https://vaa.example/app', locale: 'en' })).toThrow();
+  });
 });
 
 describe('buildSignInLink', () => {
