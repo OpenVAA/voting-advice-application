@@ -47,7 +47,9 @@
     "audit:deps": "node scripts/assert-dependency-audit.mjs",
     "assert:cookie-names": "node scripts/assert-cookie-names.mjs",
     "assert:no-session-in-loads": "node scripts/assert-no-session-in-loads.mjs",
+    "assert:project-id-reads": "node scripts/assert-project-id-reads.mjs",
     "assert:grant-permission-enum": "node scripts/assert-grant-permission-enum.mjs",
+    "assert:downstream-contract": "node scripts/assert-downstream-contract.mjs",
     "check:env-pairs-agree": "node scripts/assert-env-pairs-agree.mjs",
     "check:schema-equivalence": "bash apps/supabase/scripts/check-schema-equivalence.sh",
     "check:migration-drift": "bash infra/scripts/check-drift.sh",
@@ -69,7 +71,7 @@
     "format": "turbo run build --filter=@openvaa/app-shared... && prettier --write . && yarn workspace @openvaa/docs format",
     "format:check": "turbo run build --filter=@openvaa/app-shared... && prettier --check . && yarn workspace @openvaa/docs format:check",
     "lint:fix": "turbo run lint -- --fix && eslint --fix tests",
-    "lint:check": "turbo run lint && eslint tests && yarn typecheck:tests && yarn typecheck && yarn assert:i18n-catalog-namespaces && yarn assert:a11y-scan-wiring && yarn assert:video-webkit-wiring && yarn assert:voiceover-wiring && yarn assert:admin-kit-markup && yarn assert:admin-literals && yarn assert:comment-hygiene && yarn assert:no-candidate-app-names && yarn assert:edge-env-defaults && yarn assert:declared-binaries && yarn assert:declared-imports && yarn assert:node-engine && yarn assert:env-pair-registry && yarn assert:migrations-frozen && yarn assert:adapter-casts && yarn assert:cookie-names && yarn assert:no-session-in-loads && yarn assert:rpc-nullability && yarn assert:project-scoped-queries && yarn assert:grant-permission-enum && yarn assert:edge-function-env && yarn assert:auth-signup-closed && yarn assert:no-inline-iam-policies && yarn assert:hosted-settings-parity && yarn assert:test-keys-scope && yarn assert:env-names-current",
+    "lint:check": "turbo run lint && eslint tests && yarn typecheck:tests && yarn typecheck && yarn assert:i18n-catalog-namespaces && yarn assert:a11y-scan-wiring && yarn assert:video-webkit-wiring && yarn assert:voiceover-wiring && yarn assert:admin-kit-markup && yarn assert:admin-literals && yarn assert:comment-hygiene && yarn assert:no-candidate-app-names && yarn assert:edge-env-defaults && yarn assert:declared-binaries && yarn assert:declared-imports && yarn assert:node-engine && yarn assert:env-pair-registry && yarn assert:migrations-frozen && yarn assert:adapter-casts && yarn assert:cookie-names && yarn assert:no-session-in-loads && yarn assert:rpc-nullability && yarn assert:project-scoped-queries && yarn assert:grant-permission-enum && yarn assert:edge-function-env && yarn assert:auth-signup-closed && yarn assert:no-inline-iam-policies && yarn assert:hosted-settings-parity && yarn assert:test-keys-scope && yarn assert:env-names-current && yarn assert:project-id-reads && yarn assert:downstream-contract",
     "lint:workflows": "node scripts/lint-workflows.mjs",
     "typecheck": "turbo run typecheck",
     "typecheck:tests": "node_modules/.bin/tsc -p tests/tsconfig.json --noEmit",
@@ -138,6 +140,7 @@
     }
   },
   "resolutions": {
-    "node-gyp/tar": "npm:8.0.5"
+    "node-gyp/tar": "npm:8.0.5",
+    "@guidepup/guidepup/plist": "npm:5.0.1"
   }
 }

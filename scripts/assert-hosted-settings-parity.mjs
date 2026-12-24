@@ -6,21 +6,25 @@
  * What it requires: the security-relevant API and auth settings of a hosted Supabase project, as the Terraform module
  * sends them, are the settings the local stack runs the test suite with, or stricter where stricter is safe. The local
  * side is `apps/supabase/supabase/config.toml`. The hosted side is `infra/modules/supabase/hosted-settings.json`, which
- * the module encodes, plus the origin and the two hook switches that each Supabase root passes to the module, read from
- * its `.tf` files and its tracked `terraform.tfvars`. A Supabase root is a directory `infra/envs/<env>/<root>` that is
- * named `supabase` or whose `.tf` files call the module. The frontend's page size, `dataAdapter.pageSize` in
- * `packages/app-shared/src/settings/staticSettings.ts`, is a third channel for one key.
+ * the module encodes, plus the origin, the tenant zone and the two hook switches that each Supabase root passes to the
+ * module, read from its `.tf` files and its tracked `terraform.tfvars`. A Supabase root is a directory `infra/envs/<env>/<root>` that is
+ * named `supabase` or whose `.tf` files call the module. The frontend's page size, `SUPABASE_PAGE_SIZE` in
+ * `apps/frontend/src/lib/api/adapters/supabase/pageSize.ts`, is a third channel for one key.
  *
  * Every live key of the tables `[api]`, `[api.tls]`, `[auth]`, every `[auth.*]` and every `[functions.*]` is in exactly
  * one of four classes:
  *
  *   must agree              The hosted value equals the local one (some keys are inverted, or a list against a
- *                           comma-separated string). `max_rows` must also equal `pageSize`: three ways.
+ *                           comma-separated string). `max_rows` must also equal `SUPABASE_PAGE_SIZE`: three ways.
  *   hosted may be stricter  The hosted value may be stricter than the local one, never weaker.
  *   differs by design       The hosted value is different on purpose and is held to a rule instead: the site address is
  *                           each root's `public_origin`, an https origin with no path that is not a loopback host; the
  *                           redirect allow list is that origin followed by each of two fixed callback paths, each the
- *                           path suffix of a local entry, none with `**`, a trailing `*` or a `*` in the host.
+ *                           path suffix of a local entry, none with `**`, a trailing `*` or a `*` in the host. The one
+ *                           wildcard host is the module's own: a root that sets `tenant_zone` adds
+ *                           `https://*.<tenant_zone>` with the same two paths, and the zone is held to a rule of its
+ *                           own: a bare lower-case DNS name of at least two labels, not a loopback name and not an
+ *                           address.
  *   not compared            A local switch or port, a limit sized for the test suite, a setting inert while its
  *                           provider is off, or a setting the hosted API is not yet known to accept. Each row says why.
  *
@@ -44,8 +48,11 @@
  * `terraform.tfvars` fails unless it carries a trailing comment beginning `hook off until` and giving the reason; such
  * a root passes and is named in the census for that hook. A default of `false`, in the root or in the module, fails
  * with no exception, and so does a value that no tracked file holds. The origin is read from the same call:
- * `var.public_origin` is the root's `terraform.tfvars` assignment, and a plain string is the origin itself. A later
- * variable that can switch a compared key off must be given the same rule here: add it to the list of hook switches.
+ * `var.public_origin` is the root's `terraform.tfvars` assignment, and a plain string is the origin itself. The tenant
+ * zone is optional and is read from the same call: `var.tenant_zone` is the root's `terraform.tfvars` assignment, a
+ * plain string is the zone itself, and a call that omits the argument or passes `null` sends none. A zone that
+ * `terraform.tfvars` assigns and the call does not pass on fails, because the tracked value is then not the value sent.
+ * A later variable that can switch a compared key off must be given the same rule here: add it to the list of hook switches.
  *
  * While the send-email hook is on, the hosted auth service sends no mail of its own: the hook's function takes every
  * mail and sends none, and the application's own function sends the mails. The hosted SMTP settings and mail rate
@@ -97,8 +104,8 @@
  * quotes around a quoted bare key removed; a header that still cannot be read is a finding wherever it stands, and the
  * keys under it count as unclassified. A value is read only when its form can be read exactly: a bare boolean, an
  * integer, a double-quoted string without `#` or `\`, or a one-line array that `JSON.parse` accepts. Any other form,
- * and a key written twice in one table, is a finding. The hosted settings are parsed as JSON. `pageSize` is a line
- * read inside the `dataAdapter` block, through `scripts/lib/static-settings.mjs`, each `terraform.tfvars` is a line read through
+ * and a key written twice in one table, is a finding. The hosted settings are parsed as JSON. `SUPABASE_PAGE_SIZE` is
+ * a line read of its declaration, through `scripts/lib/page-size.mjs`, each `terraform.tfvars` is a line read through
  * `scripts/lib/tfvars.mjs`, and every variable default is a line read. The `.tf`
  * files of the module and of each root are read as text through `scripts/lib/hcl-text.mjs`: comments are removed
  * outside double-quoted strings, blocks are found by counting braces outside strings, and a module call's arguments are
@@ -109,7 +116,7 @@
  * Usage:
  *   node scripts/assert-hosted-settings-parity.mjs                      # gate over the repository's files
  *   node scripts/assert-hosted-settings-parity.mjs [--config <file>] [--settings <file>]
- *                                                  [--static-settings <file>] [--envs-dir <dir>]
+ *                                                  [--page-size <file>] [--envs-dir <dir>]
  *                                                  [--module-dir <dir>]
  *     each flag replaces one input of the gate; a path is resolved against the working directory. `--module-dir`
  *     replaces the module directory for every check that reads its `.tf` files, `variables.tf` included
@@ -127,7 +134,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { plainHeaders, readConfig, UNREADABLE_TABLE } from './lib/config-toml.mjs';
 import { asWord, blocks, blocksAt, callArguments, hclCode, lineAt, topLevelArguments } from './lib/hcl-text.mjs';
-import { readPageSize } from './lib/static-settings.mjs';
+import { readPageSize } from './lib/page-size.mjs';
 import { trackedFiles } from './lib/text-guard.mjs';
 import { readTfvarsBool, readTfvarsString } from './lib/tfvars.mjs';
 
@@ -136,7 +143,7 @@ const SELF = 'scripts/assert-hosted-settings-parity.mjs';
 const DEFAULT_PATHS = {
   config: 'apps/supabase/supabase/config.toml',
   settings: 'infra/modules/supabase/hosted-settings.json',
-  staticSettings: 'packages/app-shared/src/settings/staticSettings.ts',
+  pageSize: 'apps/frontend/src/lib/api/adapters/supabase/pageSize.ts',
   envsDir: 'infra/envs',
   moduleDir: 'infra/modules/supabase'
 };
@@ -193,7 +200,7 @@ const ROWS = [
     'api',
     'max_rows',
     'maxRows',
-    'the frontend reads each collection in one request and does not paginate, so a smaller cap truncates a response without an error'
+    "a cap below the page size of the frontend's paged reads can end a read at its first short page, which truncates a response without an error"
   ),
   agree(
     'auth',
@@ -405,7 +412,7 @@ const ROWS = [
     key: 'additional_redirect_urls',
     cls: 'design',
     compare: 'redirects',
-    why: 'the hosted redirect allow list is the origin followed by two fixed callback paths; a wildcard there turns a closed redirect boundary into an open one'
+    why: 'the hosted redirect allow list is the origin, and the one-label wildcard host of a tenant zone when a root sets one, each followed by two fixed callback paths; any other wildcard there turns a closed redirect boundary into an open one'
   },
   // not compared
   ...none('api', ['enabled', 'port'], 'a local service switch and port'),
@@ -444,7 +451,8 @@ const ROWS = [
     'the hosted settings of a new project do not hold this key, and whether the hosted API accepts it has not been observed'
   ),
   ...none('functions.identity-callback', ['verify_jwt'], DEPLOYED_FROM_THIS_FILE),
-  ...none('functions.account-access', ['verify_jwt'], DEPLOYED_FROM_THIS_FILE)
+  ...none('functions.account-access', ['verify_jwt'], DEPLOYED_FROM_THIS_FILE),
+  ...none('functions.support-notify', ['verify_jwt'], DEPLOYED_FROM_THIS_FILE)
 ];
 
 /**
@@ -464,6 +472,13 @@ const HOSTED_ONLY = [
 const LOCAL_ONLY_REDIRECTS = [
   { entry: 'https://127.0.0.1:3000', why: "the CLI template's default; no app here serves it" }
 ];
+
+/** The finding id of a root's tenant zone, which no local key corresponds to. */
+const TENANT_ZONE_ID = 'auth/tenant_zone';
+
+/** Why a tenant zone is held to its rule. */
+const TENANT_ZONE_WHY =
+  'the module turns a tenant zone into the redirect host https://*.<tenant_zone>, so anything but a bare DNS name of a zone the deployment controls widens where a sign-in link may be sent';
 
 /** How many callback paths the hosted allow list is built from. */
 const REDIRECT_PATH_COUNT = 2;
@@ -610,7 +625,7 @@ function gate(paths) {
   const inputs = {
     config: readChannel(paths.config),
     settings: readChannel(paths.settings),
-    staticSettings: readChannel(paths.staticSettings),
+    pageSize: readChannel(paths.pageSize),
     variables: readChannel(path.join(paths.moduleDir, 'variables.tf')),
     module: readModule(paths.moduleDir),
     writers,
@@ -752,7 +767,7 @@ function display(absolute) {
 /**
  * The findings for one set of inputs.
  *
- * @param inputs - `config`, `settings`, `staticSettings` and `variables` as `{ file, text }`, `envsDir` as a display
+ * @param inputs - `config`, `settings`, `pageSize` and `variables` as `{ file, text }`, `envsDir` as a display
  *   name, `roots` as `[{ name, dir, tfvars: { file, text }, tf: [{ file, text }] }]`, one per Supabase root with its
  *   variable file and its `.tf` files, `module` as
  *   `{ dir, files: [{ file, text }], error }`, the module's `.tf` files, and `writers` as `[{ file, text }]`, the files
@@ -761,7 +776,7 @@ function display(absolute) {
  */
 export function check(inputs) {
   const channelErrors = [];
-  for (const channel of ['config', 'settings', 'staticSettings', 'variables'])
+  for (const channel of ['config', 'settings', 'pageSize', 'variables'])
     if (typeof inputs[channel].text !== 'string')
       channelErrors.push({ file: inputs[channel].file, what: inputs[channel].error ?? 'could not be read' });
   for (const root of inputs.roots)
@@ -840,8 +855,8 @@ export function check(inputs) {
         );
   }
 
-  const pageSize = readPageSize(inputs.staticSettings.text);
-  if (!pageSize.ok) report(inputs.staticSettings.file, 'api/max_rows', pageSize.what);
+  const pageSize = readPageSize(inputs.pageSize.text);
+  if (!pageSize.ok) report(inputs.pageSize.file, 'api/max_rows', pageSize.what);
 
   // The roots: the origin and the hook switches of each call of the module, each read the way Terraform resolves it.
   const origins = [];
@@ -871,6 +886,11 @@ export function check(inputs) {
       const origin = resolveOrigin({ call, where, root, tfvarsOrigin: vars.origin });
       if (origin.finding) report(origin.finding.file, 'auth/site_url', origin.finding.what);
       else origins.push({ root: where, ...origin.origin });
+      const zone = resolveTenantZone({ call, where, root, tfvarsZone: vars.tenantZone });
+      if (zone.finding) report(zone.finding.file, TENANT_ZONE_ID, zone.finding.what);
+      else if (zone.zone !== null)
+        for (const problem of tenantZoneProblems(zone.zone.value))
+          report(zone.zone.file, TENANT_ZONE_ID, `${problem} — ${TENANT_ZONE_WHY}`);
       for (const { variable, id } of HOOK_SWITCHES) {
         const value = resolveSwitch({
           variable,
@@ -931,7 +951,7 @@ export function check(inputs) {
     if (row.compare === 'maxRows') {
       const hosted = groupValue[key];
       if (hosted === pageSize.value && local !== hosted) file = CONFIG;
-      else if (local === hosted) file = inputs.staticSettings.file;
+      else if (local === hosted) file = inputs.pageSize.file;
     }
     report(file, id, `${problem} — ${row.why}`);
   }
@@ -1023,21 +1043,30 @@ function readBoolDefault(files, variable) {
 }
 
 /**
- * `public_origin` and each hook switch of one root's variable file, by the line reads of `scripts/lib/tfvars.mjs`.
+ * `public_origin`, `tenant_zone` and each hook switch of one root's variable file, by the line reads of
+ * `scripts/lib/tfvars.mjs`.
  *
- * @returns `origin` (a string or null), `hooks` (per switch variable, `{ value, comment }` or null) and `problems`.
+ * @returns `origin` (a string or null), `tenantZone` (a string or null), `hooks` (per switch variable,
+ *   `{ value, comment }` or null) and `problems`.
  */
 function readRootVariables(text) {
   const problems = [];
   const origin = readTfvarsString(text, 'public_origin');
   if (!origin.ok) problems.push({ id: 'auth/site_url', what: origin.what });
+  const tenantZone = readTfvarsString(text, 'tenant_zone');
+  if (!tenantZone.ok) problems.push({ id: TENANT_ZONE_ID, what: tenantZone.what });
   const hooks = {};
   for (const { variable, id } of HOOK_SWITCHES) {
     const hook = readTfvarsBool(text, variable);
     if (!hook.ok) problems.push({ id, what: hook.what });
     hooks[variable] = hook.ok && hook.value !== null ? { value: hook.value, comment: hook.comment } : null;
   }
-  return { origin: origin.ok ? origin.value : null, hooks, problems };
+  return {
+    origin: origin.ok ? origin.value : null,
+    tenantZone: tenantZone.ok ? tenantZone.value : null,
+    hooks,
+    problems
+  };
 }
 
 /** A module source that names the Supabase module. */
@@ -1174,6 +1203,43 @@ function resolveOrigin({ call, where, root, tfvarsOrigin }) {
   };
 }
 
+/**
+ * The tenant zone one call of the module sends: the root's `terraform.tfvars` assignment when the call passes
+ * `var.tenant_zone`, the string itself when it passes a string literal, and none when it omits the argument or passes
+ * `null`. A zone the variable file assigns must be the one the call sends.
+ *
+ * @returns `{ zone: { file, value } }`, `{ zone: null }` when the call sends none, or `{ finding: { file, what } }`.
+ */
+function resolveTenantZone({ call, where, root, tfvarsZone }) {
+  const args = call.args.filter((a) => a.name === 'tenant_zone');
+  if (args.length > 1)
+    return {
+      finding: { file: call.file, what: `${where} passes tenant_zone ${args.length} times to the module, not once` }
+    };
+  const value = args[0]?.value;
+  if (value === 'var.tenant_zone')
+    return { zone: tfvarsZone === null ? null : { file: root.tfvars.file, value: tfvarsZone } };
+  const literal = value === undefined ? null : /^"([^"\\$%]*)"$/.exec(value);
+  if (value !== undefined && value !== 'null' && literal === null)
+    return {
+      finding: {
+        file: call.file,
+        what: `${where} passes tenant_zone = ${value} to the module; only var.tenant_zone, a plain string or null can be read, so the tenant zone cannot be checked`
+      }
+    };
+  if (tfvarsZone !== null)
+    return {
+      finding: {
+        file: call.file,
+        what:
+          literal === null
+            ? `${where} assigns tenant_zone ${show(tfvarsZone)} in its terraform.tfvars and does not pass tenant_zone = var.tenant_zone to the module, so the tracked value is not the value sent`
+            : `${where} assigns tenant_zone ${show(tfvarsZone)} in its terraform.tfvars and passes ${show(literal[1])} to the module, so the tracked value is not the value sent`
+      }
+    };
+  return { zone: literal === null ? null : { file: call.file, value: literal[1] } };
+}
+
 // ── Comparing ──
 
 const show = (v) => JSON.stringify(v);
@@ -1193,17 +1259,35 @@ function originProblems(origin) {
     problems.push(
       `${show(origin)} is not a bare origin (a path, a trailing slash, a query, a fragment, credentials or a non-canonical spelling)`
     );
-  // The fully qualified spelling `localhost.` names the same host.
-  const host = url.hostname.replace(/\.$/, '');
-  if (
+  if (isLoopbackHost(url.hostname)) problems.push(`${show(origin)} is a loopback host`);
+  return problems;
+}
+
+/** Whether a host, as a URL spells it, names this machine. The fully qualified spelling `localhost.` names the same host. */
+function isLoopbackHost(hostname) {
+  const host = hostname.replace(/\.$/, '');
+  return (
     host === 'localhost' ||
     host.endsWith('.localhost') ||
     /^127\./.test(host) ||
     host === '[::1]' ||
     host === '0.0.0.0' ||
     host === '[::]'
-  )
-    problems.push(`${show(origin)} is a loopback host`);
+  );
+}
+
+/** A bare lower-case DNS name of at least two labels: no scheme, no wildcard, no trailing dot. */
+const BARE_DNS_NAME = /^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]*[a-z0-9])?)+$/;
+
+/** Problems of one tenant zone under its rule. */
+function tenantZoneProblems(zone) {
+  const problems = [];
+  if (isLoopbackHost(zone)) problems.push(`tenant_zone ${show(zone)} is a loopback host`);
+  else if (/^[0-9.]+$/.test(zone)) problems.push(`tenant_zone ${show(zone)} is an address, not the name of a zone`);
+  else if (!BARE_DNS_NAME.test(zone))
+    problems.push(
+      `tenant_zone ${show(zone)} is not a bare lower-case DNS name of at least two labels (a scheme, a wildcard, upper case, a trailing dot or a single label)`
+    );
   return problems;
 }
 
@@ -1281,7 +1365,7 @@ function compareRow(row, local, hosted, pageSize) {
     case 'maxRows':
       return local === hosted && hosted === pageSize
         ? null
-        : `config.toml ${show(local)}, hosted ${name} ${show(hosted)}, dataAdapter.pageSize ${show(pageSize)}; all three must be equal`;
+        : `config.toml ${show(local)}, hosted ${name} ${show(hosted)}, SUPABASE_PAGE_SIZE ${show(pageSize)}; all three must be equal`;
     case 'atMost':
     case 'atLeast': {
       if (!Number.isInteger(local) || !Number.isInteger(hosted))
@@ -1541,7 +1625,7 @@ function censusLine(census) {
 function usage(message) {
   console.error(`${SELF}: ${message}`);
   console.error(
-    `usage: node ${SELF} [--config <file>] [--settings <file>] [--static-settings <file>] [--envs-dir <dir>] [--module-dir <dir>]`
+    `usage: node ${SELF} [--config <file>] [--settings <file>] [--page-size <file>] [--envs-dir <dir>] [--module-dir <dir>]`
   );
   process.exitCode = 2;
 }
@@ -1549,7 +1633,7 @@ function usage(message) {
 const FLAGS = {
   '--config': 'config',
   '--settings': 'settings',
-  '--static-settings': 'staticSettings',
+  '--page-size': 'pageSize',
   '--envs-dir': 'envsDir',
   '--module-dir': 'moduleDir'
 };

@@ -26,8 +26,8 @@
  * legacy names they fall back to have none either, because the frontend reads
  * `PUBLIC_SUPABASE_PUBLISHABLE_KEY`, whose un-prefixed name no function reads.
  *
- * Four more are read under ONE name by both the Edge Functions and the frontend SERVER, which takes
- * them from `#lib/server/privateEnv.ts`: IDENTITY_CALLBACK_SERVER_SECRET, IDENTITY_PROVIDER_DECRYPTION_JWKS,
+ * The guard derives four more that are read under ONE name by both the Edge Functions and the
+ * frontend SERVER, which takes them from `#lib/server/privateEnv.ts`: IDENTITY_CALLBACK_SERVER_SECRET, IDENTITY_PROVIDER_DECRYPTION_JWKS,
  * IDENTITY_PROVIDER_ISSUER and IDENTITY_PROVIDER_JWKS_URI. Locally the frontend reads them from the
  * root `.env` and the functions from `apps/supabase/supabase/functions/.env`, so each is two values
  * that must agree, kept in two files. These are SAME-NAME pairs; the three above are PREFIXED pairs.
@@ -59,7 +59,10 @@
  * server's read of `NAME` from any other use of the same word. It is the member access `X.NAME` on
  * the local binding `X` of `env` in an `import { env } from '#lib/server/privateEnv.ts'` (renamed with
  * `as` or not), in a file that holds that import. A `PUBLIC_` name is never a same-name pair: the
- * private module does not expose it.
+ * private module does not expose it. A read through a copy of that binding is NOT seen:
+ * `apps/frontend/src/lib/server/project/resolution.ts` spreads it into an object and reads
+ * PROJECT_RESOLUTION from there, so that name, which the functions read too, is no derived pair and
+ * its agreement is checked by nobody here.
  *
  * COMMENTS ARE EXCLUDED STRUCTURALLY, AND THAT IS LOAD-BEARING IN BOTH DIRECTIONS. Phase 155 wrote
  * four docstrings that quote `Deno.env.get('X')` in prose to explain the shape it abolished; a
@@ -196,20 +199,28 @@ function violate(message) {
  * Sorted because directory iteration order is a filesystem property this guard may not inherit:
  * unsorted, two runs over an unchanged tree could report the same findings in different orders and
  * a diff of two captures would be noise instead of evidence.
+ *
+ * The scan root itself must be readable, or this fails closed. Below it, a directory that is gone
+ * by the time it is listed (ENOENT) is skipped: build tools regenerate parts of these trees while a
+ * test run walks them, and a directory that no longer exists holds no read to verify. Any other
+ * error below the root still fails closed. `readdir` lists one directory; a test passes its own.
  */
-export function enumerateFiles(rootRel, extensions, excludedDirs = []) {
+export function enumerateFiles(rootRel, extensions, excludedDirs = [], readdir = readdirSync) {
   const excluded = new Set(excludedDirs.map((dir) => path.normalize(dir)));
+  const root = path.normalize(rootRel);
   const files = [];
-  const pending = [path.normalize(rootRel)];
+  const pending = [root];
   while (pending.length > 0) {
     const dirRel = pending.pop();
     let entries;
     try {
-      entries = readdirSync(path.resolve(REPO_ROOT, dirRel), { withFileTypes: true });
+      entries = readdir(path.resolve(REPO_ROOT, dirRel), { withFileTypes: true });
     } catch (error) {
+      if (dirRel !== root && error.code === 'ENOENT') continue;
+      const where = dirRel === root ? `the scan root '${rootRel}'` : `'${dirRel}' under the scan root '${rootRel}'`;
       fail(
-        `could not read '${dirRel}' under the scan root '${rootRel}' (${error.message}). A tree this ` +
-          'guard cannot enumerate is a tree it cannot verify — this fails closed.'
+        `could not read ${where} (${error.message}). A tree this guard cannot ` +
+          'enumerate is a tree it cannot verify — this fails closed.'
       );
       return null;
     }
@@ -230,11 +241,16 @@ export function enumerateFrontendFiles() {
   return enumerateFiles(FRONTEND_ROOT, FRONTEND_EXTENSIONS, [FRONTEND_GENERATED]);
 }
 
-/** Read a file, or fail closed. A file this guard cannot read is a property it cannot verify. */
-function readSource(relPath) {
+/**
+ * Read a file, or fail closed. A file this guard cannot read is a property it cannot verify.
+ * With `vanished` given, a file that is gone by the time it is read (ENOENT) answers `vanished`
+ * instead: a walked file a build tool removed after the walk listed it holds no read.
+ */
+function readSource(relPath, vanished) {
   try {
     return readFileSync(path.resolve(REPO_ROOT, relPath), 'utf8');
   } catch (error) {
+    if (vanished !== undefined && error.code === 'ENOENT') return vanished;
     fail(
       `could not read '${relPath}' (${error.message}). A file this guard cannot read is a ` +
         'property it cannot verify — this fails closed.'
@@ -261,6 +277,9 @@ function codeMatches(text, re, map) {
   return found;
 }
 
+/** What `readSource` answers for a walked file that was removed before it was read. */
+const VANISHED = Symbol('vanished');
+
 /**
  * Collect every name `matchesOf(text, map)` finds across `files`, outside comments, with the first
  * site each was seen at. Returns `null` if any file could not be read, so the caller fails closed
@@ -270,7 +289,8 @@ function collectNames(files, matchesOf) {
   const names = new Map();
   let reads = 0;
   for (const rel of files) {
-    const text = readSource(rel);
+    const text = readSource(rel, VANISHED);
+    if (text === VANISHED) continue;
     if (text === null) return null;
     const family = familyFor(rel);
     if (!family) {

@@ -14,11 +14,11 @@ name: "Deploy"
 #      the printed plan on screen: checks its settings; installs the dependencies; plans the AWS root again, from the
 #      same commit and digest, into a saved plan, and ends, before the migrations, unless every section of that plan
 #      hashes to the one printed; pushes the migrations to the deployment's Supabase project; checks its deployment
-#      settings, failing unless the project trusts cf-connecting-ip; deploys its functions; applies the saved plan,
-#      which Terraform refuses when the state moved after the plan was made; waits until the service's primary
-#      deployment, on the task definition just applied, has completed its rollout; when the entry sets smoke, runs
-#      the deployed smoke entry against the deployment's domain; and reads /api/health again to confirm the commit is
-#      still the one served.
+#      settings, failing unless the project trusts cf-connecting-ip and, when the AWS root sets tenant_zone, serves a
+#      project at the deployment's domain; deploys its functions; applies the saved plan, which Terraform refuses when
+#      the state moved after the plan was made; waits until the service's primary deployment, on the task definition
+#      just applied, has completed its rollout; when the entry sets smoke, runs the deployed smoke entry against the
+#      deployment's domain; and reads /api/health again to confirm the commit is still the one served.
 # In the plan and deploy jobs a failed step stops every later one but the cleanup and the alert. When a step fails or
 # the job is cancelled, the job's last step mails the operator through the deployment's topic, naming the deployment
 # and the stage. A deployment without a GitHub Environment has no reviewer: its two jobs run one after the other, each
@@ -69,6 +69,7 @@ jobs:
       github_destroy_environment: ${{ steps.resolve.outputs.github_destroy_environment }}
       domain: ${{ steps.resolve.outputs.domain }}
       smoke: ${{ steps.resolve.outputs.smoke }}
+      smoke_hosts: ${{ steps.resolve.outputs.smoke_hosts }}
       aws_account_id: ${{ steps.resolve.outputs.aws_account_id }}
       aws_region: ${{ steps.resolve.outputs.aws_region }}
       state_bucket: ${{ steps.resolve.outputs.state_bucket }}
@@ -681,7 +682,10 @@ jobs:
       # private.deployment_settings.behind_cloudflare is true, which the operator's bootstrap writes and no migration
       # can. This step reads it after the push, so it sees the state the functions and the rollout will see, and stops
       # the run before both unless it is true. It writes nothing to the database. It passes the row's access_caller_max
-      # to the smoke run as the step's output, so the caller-limit spec counts against the limit the project enforces. Status 3 with an error beginning
+      # to the smoke run as the step's output, so the caller-limit spec counts against the limit the project enforces. When
+      # the AWS root sets a tenant_zone, the apply puts the server in host mode, which answers 404 on a host with no
+      # verified row in public.project_domains, so the step gives the check the deployment's domain as EXPECTED_HOST and
+      # the check fails when no project is served there. Status 3 with an error beginning
       # `check-deployment-settings:` is a finding; status 3 with any other error means the check could not run. The
       # step holds the database password as PGPASSWORD alone. PGSSLMODE=verify-full verifies the server against the
       # Supabase root committed under infra/certs and pinned by supabase-ca.test.ts, refusing a server that root did not
@@ -692,6 +696,8 @@ jobs:
         id: settings
         env:
           REF: ${{ steps.link.outputs.ref }}
+          AWS_ROOT: ${{ needs.resolve.outputs.aws_root }}
+          DOMAIN: ${{ needs.resolve.outputs.domain }}
           PGHOST: ${{ vars.SUPABASE_POOLER_HOST }}
           PGPORT: "5432"
           PGDATABASE: postgres
@@ -708,6 +714,11 @@ jobs:
           fi
           export PGUSER="postgres.$REF"
           unset PGHOSTADDR PGSERVICE
+          . scripts/lib/cli.sh
+          zone=$(tfvar_value "$AWS_ROOT/terraform.tfvars" tenant_zone) || zone=""
+          if [ -n "$zone" ]; then
+            export EXPECTED_HOST="$DOMAIN"
+          fi
           settings_exit=0
           psql -X -f infra/scripts/check-deployment-settings.sql > "$RUNNER_TEMP/settings.txt" || settings_exit=$?
           cat "$RUNNER_TEMP/settings.txt"
@@ -874,6 +885,7 @@ jobs:
           SMOKE_CONTESTANT_EMAIL: ${{ secrets.SMOKE_CONTESTANT_EMAIL }}
           SMOKE_CONTESTANT_PASSWORD: ${{ secrets.SMOKE_CONTESTANT_PASSWORD }}
           SMOKE_ACCESS_CALLER_MAX: ${{ steps.settings.outputs.access_caller_max }}
+          SMOKE_HOSTS: ${{ needs.resolve.outputs.smoke_hosts }}
         run: |
           set -uo pipefail
           smoke_exit=0
@@ -885,27 +897,38 @@ jobs:
             exit 1
           fi
 
-      # The smoke gate read the served build before the specs ran. Reading it again closes the window in which
-      # another apply could have landed while they ran.
+      # The smoke gate read the served build before the specs ran. Reading it again, on the domain and then on each
+      # host the deployment's entry lists in smoke_hosts, closes the window in which another apply could have landed
+      # while they ran.
       - name: "Read the served build again"
         id: served-build
         env:
           DOMAIN: ${{ needs.resolve.outputs.domain }}
+          SMOKE_HOSTS: ${{ needs.resolve.outputs.smoke_hosts }}
         run: |
           set -uo pipefail
-          curl_exit=0
-          curl -fsS --max-time 20 -o "$RUNNER_TEMP/health.json" "https://$DOMAIN/api/health" || curl_exit=$?
-          if [ "$curl_exit" -ne 0 ]; then
-            echo "served_build_after_smoke="
-            echo "::error::Reading /api/health exited $curl_exit."
-            exit 1
-          fi
-          served=$(jq -r '.build // ""' "$RUNNER_TEMP/health.json")
-          echo "served_build_after_smoke=$served"
-          if [ "$served" != "$GITHUB_SHA" ]; then
-            echo "::error::/api/health serves build '$served', not $GITHUB_SHA."
-            exit 1
-          fi
+          # $1 = host, $2 = the prefix of the line that prints the host's build.
+          read_served_build() {
+            local curl_exit=0 served
+            curl -fsS --max-time 20 -o "$RUNNER_TEMP/health.json" "https://$1/api/health" || curl_exit=$?
+            if [ "$curl_exit" -ne 0 ]; then
+              echo "${2% }"
+              echo "::error::Reading /api/health on $1 exited $curl_exit."
+              exit 1
+            fi
+            served=$(jq -r '.build // ""' "$RUNNER_TEMP/health.json")
+            echo "$2$served"
+            if [ "$served" != "$GITHUB_SHA" ]; then
+              echo "::error::$1 serves build '$served' at /api/health, not $GITHUB_SHA."
+              exit 1
+            fi
+          }
+          read_served_build "$DOMAIN" "served_build_after_smoke="
+          [ -n "$SMOKE_HOSTS" ] || exit 0
+          IFS=, read -r -a hosts <<< "$SMOKE_HOSTS"
+          for host in "${hosts[@]}"; do
+            read_served_build "$host" "served_build_after_smoke_host=$host "
+          done
 
       # The push's log directory holds the CLI's unredacted debug output, which names the database's address.
       - name: "Remove the plan, the smoke output and the step files"

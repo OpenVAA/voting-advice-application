@@ -4,7 +4,8 @@
  * scan-and-self-test run of a guard that reads each file whole.
  *
  * Every path taken or returned is relative to the repository root, which is read from this module's own location, so a
- * guard copied into another repository together with this module scans that repository.
+ * guard copied into another repository together with this module scans that repository. `trackedFiles` alone can be given
+ * another checkout's root.
  *
  * Node built-ins only, no build step: the guards that import it run before anything is built.
  */
@@ -19,12 +20,12 @@ const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..
 /**
  * The files `git ls-files` lists under the given trees, minus those `skip` rejects. A git failure is thrown.
  *
- * @param options - `trees`, the pathspecs to list (all of the repository when omitted), and `skip`, which returns true for a file to leave out.
- * @returns The tracked files, repository-relative, in git's order.
+ * @param {{ trees?: ReadonlyArray<string>, skip?: (file: string) => boolean, repoRoot?: string }} [options] - `trees`, the pathspecs to list (all of the repository when omitted); `skip`, which returns true for a file to leave out; and `repoRoot`, the checkout to list (this module's own repository when omitted).
+ * @returns {Array<string>} The tracked files, relative to `repoRoot`, in git's order.
  */
-export function trackedFiles({ trees = [], skip = () => false } = {}) {
+export function trackedFiles({ trees = [], skip = () => false, repoRoot = REPO_ROOT } = {}) {
   return execFileSync('git', ['ls-files', '-z', '--', ...trees], {
-    cwd: REPO_ROOT,
+    cwd: repoRoot,
     encoding: 'utf8',
     maxBuffer: 1 << 28
   })
@@ -32,7 +33,11 @@ export function trackedFiles({ trees = [], skip = () => false } = {}) {
     .filter((file) => file !== '' && !skip(file));
 }
 
-/** Whether nothing, not even a broken symbolic link, is at `file` in the working tree. */
+/**
+ * Whether nothing, not even a broken symbolic link, is at `file` in the working tree.
+ *
+ * @param {string} file
+ */
 function absent(file) {
   try {
     lstatSync(path.join(REPO_ROOT, file));
@@ -50,9 +55,9 @@ function absent(file) {
  * symbolic link to a directory (`EISDIR`), and a tracked path deleted from the working tree, which `git ls-files` lists
  * until the deletion is staged. A broken symbolic link is still in the tree, so it is unreadable.
  *
- * @param files - Repository-relative paths.
- * @param onLine - Called as `onLine(file, line, lineNumber)`, the line number counting from 1.
- * @param options - `label`, the prefix of the stderr line naming an unreadable file (the guard's own path).
+ * @param {ReadonlyArray<string>} files - Repository-relative paths.
+ * @param {(file: string, line: string, lineNumber: number) => void} onLine - Called as `onLine(file, line, lineNumber)`, the line number counting from 1.
+ * @param {{ label?: string }} [options] - `label`, the prefix of the stderr line naming an unreadable file (the guard's own path).
  * @returns `scanned`, the number of files read, and `unreadable`, the number that could not be.
  */
 export function scanLines(files, onLine, { label = 'text-guard' } = {}) {
@@ -63,8 +68,9 @@ export function scanLines(files, onLine, { label = 'text-guard' } = {}) {
     try {
       text = readFileSync(path.join(REPO_ROOT, file), 'utf8');
     } catch (error) {
-      if (error?.code !== 'EISDIR' && !(error?.code === 'ENOENT' && absent(file))) {
-        console.error(`${label}: cannot read ${file}: ${error?.code ?? 'unknown error'}`);
+      const code = errorField(error, 'code');
+      if (code !== 'EISDIR' && !(code === 'ENOENT' && absent(file))) {
+        console.error(`${label}: cannot read ${file}: ${code ?? 'unknown error'}`);
         unreadable += 1;
       }
       continue;
@@ -81,8 +87,8 @@ export function scanLines(files, onLine, { label = 'text-guard' } = {}) {
  * yielded: it sets that path, its first capture group, for the lines after it. Before the first directive the path is
  * the fixture's own.
  *
- * @param file - The fixture, repository-relative.
- * @param directive - The directive's expression, the path as group 1, e.g. `/^\/\/ @as (\S+)\s*$/`.
+ * @param {string} file - The fixture, repository-relative.
+ * @param {RegExp} directive - The directive's expression, the path as group 1, e.g. `/^\/\/ @as (\S+)\s*$/`.
  * @returns A generator of `{ line, lineNumber, asPath }`.
  */
 export function* fixtureLines(file, directive) {
@@ -99,10 +105,10 @@ export function* fixtureLines(file, directive) {
  * Compare a self-test's findings with the committed expected file, whose blank lines and `#` lines are ignored. Each
  * difference is printed on stdout, then any `extraLines`; the closing summary goes to stderr.
  *
- * @param guardName - The guard's name as its summary lines spell it.
- * @param observed - The findings the guard reported on its fixture.
- * @param expectedFile - The expected file, repository-relative.
- * @param options - `where`, how the summary names the fixture (`'on the fixture'`); `extraLines`, further failure lines to print; `extraOk`, a further condition of passing; `suffix`, text appended to the summary before its full stop.
+ * @param {string} guardName - The guard's name as its summary lines spell it.
+ * @param {ReadonlyArray<string>} observed - The findings the guard reported on its fixture.
+ * @param {string} expectedFile - The expected file, repository-relative.
+ * @param {{ where?: string, extraLines?: ReadonlyArray<string>, extraOk?: boolean, suffix?: string }} [options] - `where`, how the summary names the fixture (`'on the fixture'`); `extraLines`, further failure lines to print; `extraOk`, a further condition of passing; `suffix`, text appended to the summary before its full stop.
  * @returns Whether the findings match the expected file exactly and `extraOk` holds.
  */
 export function compareWithExpected(
@@ -132,7 +138,12 @@ export function compareWithExpected(
   return ok;
 }
 
-/** A function from an offset in `text` to its 1-based line number. */
+/**
+ * A function from an offset in `text` to its 1-based line number.
+ *
+ * @param {string} text
+ * @returns {(offset: number) => number}
+ */
 export function lineIndex(text) {
   const starts = [0];
   for (let i = 0; i < text.length; i += 1) if (text[i] === '\n') starts.push(i + 1);
@@ -153,11 +164,12 @@ export function lineIndex(text) {
  * line number in that text is the fixture's own. A block runs from a directive line to the next; the lines before the
  * first directive form a block at the fixture's own path.
  *
- * @param file - The fixture, repository-relative.
- * @param directive - The directive's expression, the path as group 1.
+ * @param {string} file - The fixture, repository-relative.
+ * @param {RegExp} directive - The directive's expression, the path as group 1.
  * @returns A generator of `{ asPath, text }`.
  */
 export function* fixtureSegments(file, directive) {
+  /** @type {{ asPath: string, lines: Array<string>, next: number } | undefined} */
   let segment;
   for (const { line, lineNumber, asPath } of fixtureLines(file, directive)) {
     if (segment && lineNumber === segment.next) {
@@ -183,7 +195,19 @@ const FIXTURE_DIRECTIVE = /^\s*<!-- @as (\S+) -->\s*$/;
  * The self-test splits the fixture at its `<!-- @as <path> -->` lines (see `fixtureSegments`), runs `findings` on each
  * block whose path is in scope, and compares the result with the expected file.
  *
- * @param options - `self`, the guard's repository-relative path; `guardName`, its name in summary lines; `rules`, the
+ * @param {{
+ *   self: string,
+ *   guardName: string,
+ *   rules: ReadonlyArray<string>,
+ *   trees?: ReadonlyArray<string>,
+ *   inScope: (file: string) => boolean,
+ *   findings: (text: string, file: string) => Iterable<{ line: number, rule: string }>,
+ *   fixtureInput: string,
+ *   fixtureExpected: string,
+ *   remedy: string,
+ *   report?: boolean,
+ *   selfTest?: boolean
+ * }} options - `self`, the guard's repository-relative path; `guardName`, its name in summary lines; `rules`, the
  * rule names in summary order; `trees`, the pathspecs to list; `inScope(file)`; `findings(text, file)`, returning
  * `{ line, rule }[]`; `fixtureInput` and `fixtureExpected`, the self-test's files; `remedy`, the line printed after any
  * finding; `report`, whether findings leave the exit status 0; `selfTest`, whether to run the self-test alone.
@@ -202,14 +226,18 @@ export function runWholeFileGuard({
   selfTest = false
 }) {
   function runSelfTest() {
+    /** @type {Array<string>} */
     const observed = [];
+    /** @type {Array<string>} */
     const extraLines = [];
     for (const { asPath, text } of fixtureSegments(fixtureInput, FIXTURE_DIRECTIVE)) {
       if (!inScope(asPath)) continue;
       try {
         for (const { line, rule } of findings(text, asPath)) observed.push(`${fixtureInput}:${line}: ${rule}`);
       } catch (error) {
-        extraLines.push(`self-test: the segment as ${asPath} could not be parsed: ${error?.message ?? error}`);
+        extraLines.push(
+          `self-test: the segment as ${asPath} could not be parsed: ${errorField(error, 'message') ?? error}`
+        );
       }
     }
     return compareWithExpected(guardName, observed, fixtureExpected, { extraLines, extraOk: extraLines.length === 0 });
@@ -221,6 +249,7 @@ export function runWholeFileGuard({
   }
 
   const files = trackedFiles({ trees, skip: (file) => !inScope(file) });
+  /** @type {Record<string, number>} */
   const perRule = Object.fromEntries(rules.map((r) => [r, 0]));
   let total = 0;
   let unreadable = 0;
@@ -229,8 +258,9 @@ export function runWholeFileGuard({
     try {
       text = readFileSync(path.join(REPO_ROOT, file), 'utf8');
     } catch (error) {
-      if (error?.code === 'ENOENT') continue;
-      console.error(`${self}: cannot read ${file}: ${error?.code ?? 'unknown error'}`);
+      const code = errorField(error, 'code');
+      if (code === 'ENOENT') continue;
+      console.error(`${self}: cannot read ${file}: ${code ?? 'unknown error'}`);
       unreadable += 1;
       continue;
     }
@@ -238,7 +268,7 @@ export function runWholeFileGuard({
     try {
       found = findings(text, file);
     } catch (error) {
-      console.error(`${self}: cannot parse ${file}: ${error?.message ?? 'unknown error'}`);
+      console.error(`${self}: cannot parse ${file}: ${errorField(error, 'message') ?? 'unknown error'}`);
       unreadable += 1;
       continue;
     }
@@ -260,4 +290,15 @@ export function runWholeFileGuard({
   if (total > 0) console.error(remedy);
   if (!selfTestPassed) process.exitCode = 1;
   else process.exitCode = (total > 0 || unreadable > 0) && !report ? 1 : 0;
+}
+
+/**
+ * The `code` or `message` of a caught value, undefined when it has none.
+ *
+ * @param {unknown} error
+ * @param {'code' | 'message'} field
+ * @returns {string | undefined}
+ */
+function errorField(error, field) {
+  return /** @type {{ code?: string, message?: string } | null | undefined} */ (error)?.[field];
 }

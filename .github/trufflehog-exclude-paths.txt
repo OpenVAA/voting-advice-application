@@ -1,7 +1,7 @@
 # Paths excluded from the secret scan, as extended-regex patterns matched against the
 # repo-relative file path. Every entry here is a MEASURED false positive from an observed
 # run of this job (Actions runs 33751423659, 2026-09-03, 36429830379, 2026-09-28,
-# 43405262494, 2026-11-13, and 47628579683, 2026-12-06), not a speculative suppression. Keep this list narrow: an exact path, never a directory wildcard.
+# 43405262494, 2026-11-13, 47628579683, 2026-12-06, and 51060921242, 2026-12-22), not a speculative suppression. Keep this list narrow: an exact path, never a directory wildcard.
 #
 # Measured findings this file suppresses, by detector:
 #   3x FlatIO   -> yarn.lock                       (dependency integrity hashes)
@@ -13,6 +13,8 @@
 #   11x JWT (unverified) -> the two rca-traces zips below (run 47628579683)
 #   4x Postgres, 3x URI (unverified) -> the 183 and 260930-gk2 planning files and
 #        packages/dev-seed/tests/localSupabaseUrl.test.ts (run 47628579683)
+#   1x Postgres, 1x URI (unverified) -> apps/supabase/scripts/databaseUrl.test.ts and
+#        apps/frontend/src/lib/server/auth/centralRelay.test.ts (run 51060921242)
 #
 # On the .pem: it is a throwaway 2048-bit RSA keypair generated for the LOCAL mock OIDC
 # issuer (tests/tests/support/mockOidcIssuer.ts) that the bank-auth E2E suite runs against.
@@ -31,6 +33,10 @@
 # apps/supabase/supabase/functions/_shared/signInLink.test.ts, measured in that run's tree, when
 # the file lived in the account-access function directory. Both are localhost callback URL
 # fixtures of the mailed-link tests; neither reaches anything real.
+#
+# On the run 51060921242 entries below: placeholder credentials on hosts that do not exist
+# (db.example.test, t1.zone), in the tests that a connection string's password is not printed
+# and that an origin carrying credentials is refused. Neither authenticates anything.
 ^yarn\.lock$
 ^\.yarn/releases/.*\.cjs$
 ^tests/tests/support/mock-oidc-key\.pem$
@@ -57,3 +63,4 @@
 # apps/supabase/scripts/databaseUrl.test.ts: a placeholder DATABASE_URL with a fake password on
 # db.example.test, the input of the test that the resolved target never shows the password.
 ^apps/supabase/scripts/databaseUrl\.test\.ts$
+^apps/frontend/src/lib/server/auth/centralRelay\.test\.ts$

@@ -3,7 +3,9 @@
  *
  * A cache hit replays `build/` instead of running `vite build`, so the hash must cover every file the build reads: a replayed build must never be older than the messages, static assets and Svelte/Vite/Tailwind/inlang configuration it was built from. The frontend build also writes its generated Paraglide runtime into `src/lib/paraglide/`; hashing that directory would make every build invalidate its own cache entry, while leaving it out of the outputs would make a cache hit skip it, and `typecheck`, `lint:check` and `svelte-check` type-check against it.
  *
- * A deployment's instance overlay lives outside every package, under the repository's `instance/` directory, so it is part of a cache key only where a `$TURBO_ROOT$` input names it: `@openvaa/app-shared#build` reads `instance/staticSettings.json` and keeps its default inputs through `$TURBO_EXTENDS$`, and `@openvaa/frontend#build` reads `instance/static/` and `instance/messages/`. The frontend reads the merged settings through app-shared's dist, which its `^build` dependency already covers, and no other file under `instance/` is a build input.
+ * A deployment's instance overlay lives outside every package, under the repository's `instance/` directory, so it is part of a cache key only where a `$TURBO_ROOT$` input names it: `@openvaa/app-shared#build` reads `instance/staticSettings.json` and keeps its default inputs through `$TURBO_EXTENDS$`, and `@openvaa/frontend#build` reads `instance/static/`, `instance/messages/` and `instance/admin/`. The frontend reads the merged settings through app-shared's dist, which its `^build` dependency already covers, and no other file under `instance/` is a build input.
+ *
+ * `OPENVAA_INSTANCE_DIR` points the frontend's overlay readers at another directory. The frontend build therefore hashes the variable, and the files of the one other overlay the repository holds, `tests/downstream-fixture/instance/`; a build from any other overlay directory is made directly or with `turbo --force`.
  *
  * `apps/frontend/turbo.json`, `apps/docs/turbo.json` and `packages/app-shared/turbo.json` hold the configuration; this spec checks its effect on the resolved task graph rather than the config text, so a change to the root `turbo.json` that alters the merge is caught too.
  *
@@ -36,6 +38,7 @@ interface DryRunTask {
     dependsOn: Array<string>;
     inputs: Array<string>;
     outputs: Array<string>;
+    env: Array<string>;
   };
 }
 
@@ -174,12 +177,29 @@ describe('the instance overlay is part of the build cache key', () => {
     expect(endingWith(inputs, 'instance/messages/**')).toHaveLength(1);
   });
 
-  it('@openvaa/frontend#build hashes nothing under instance/ outside static/ and messages/', () => {
+  it('@openvaa/frontend#build reads instance/admin', () => {
+    expect(endingWith(task('@openvaa/frontend#build').resolvedTaskDefinition.inputs, 'instance/admin/**')).toHaveLength(
+      1
+    );
+  });
+
+  it('@openvaa/frontend#build reads the downstream fixture overlay', () => {
+    expect(
+      endingWith(task('@openvaa/frontend#build').resolvedTaskDefinition.inputs, 'tests/downstream-fixture/instance/**')
+    ).toHaveLength(1);
+  });
+
+  it('@openvaa/frontend#build hashes OPENVAA_INSTANCE_DIR, which names the overlay directory', () => {
+    expect(task('@openvaa/frontend#build').resolvedTaskDefinition.env).toContain('OPENVAA_INSTANCE_DIR');
+  });
+
+  it('@openvaa/frontend#build hashes nothing under instance/ outside static/, messages/ and admin/', () => {
     const outside = Object.keys(task('@openvaa/frontend#build').inputs).filter(
       (path) =>
         path.startsWith(INSTANCE_PREFIX) &&
         !path.startsWith(`${INSTANCE_PREFIX}static/`) &&
-        !path.startsWith(`${INSTANCE_PREFIX}messages/`)
+        !path.startsWith(`${INSTANCE_PREFIX}messages/`) &&
+        !path.startsWith(`${INSTANCE_PREFIX}admin/`)
     );
     expect(outside).toEqual([]);
   });

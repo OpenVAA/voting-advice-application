@@ -32,6 +32,7 @@ const REPO_ROOT = resolve(HERE, '../..');
 const GUARD_PATH = 'scripts/assert-hosted-settings-parity.mjs';
 const SETTINGS_PATH = 'infra/modules/supabase/hosted-settings.json';
 const FIXTURE_MAX_ROWS = 'scripts/fixtures/hosted-settings-parity/hosted-settings.max-rows-49999.json';
+const PAGE_SIZE_PATH = 'apps/frontend/src/lib/api/adapters/supabase/pageSize.ts';
 
 const ROOT_PACKAGE_JSON = JSON.parse(readFileSync(resolve(REPO_ROOT, 'package.json'), 'utf8')) as {
   scripts: Record<string, string>;
@@ -175,6 +176,17 @@ describe('the hosted-settings parity guard still has teeth', { timeout: GUARD_CA
     expect(result.stdout).toContain('api/max_rows');
   });
 
+  it('fails on a page-size module that disagrees with max_rows and names the constant and the file', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'hosted-settings-parity-page-size-'));
+    COPIES.push(dir);
+    const pageSize = join(dir, 'pageSize.ts');
+    copyFileSync(resolve(REPO_ROOT, PAGE_SIZE_PATH), pageSize);
+    edit(pageSize, /^export const SUPABASE_PAGE_SIZE = \d+;$/m, 'export const SUPABASE_PAGE_SIZE = 1000;');
+    const result = runGuard(['--page-size', pageSize]);
+    expect(result.status).toBe(1);
+    expect(result.stdout).toMatch(/pageSize\.ts: api\/max_rows: .*SUPABASE_PAGE_SIZE 1000/);
+  });
+
   it('fails when no Supabase root yields an origin, because a check that examined nothing does not pass', () => {
     const result = runGuard(['--envs-dir', EMPTY_ENVS]);
     expect(result.status).toBe(1);
@@ -230,6 +242,17 @@ describe('the hosted-settings parity guard still has teeth', { timeout: GUARD_CA
     expect(result.stdout).toMatch(/prod\/app\/terraform\.tfvars: auth\.hook\.send_email\/enabled: /);
   });
 
+  it('passes a real root that sets a tenant zone, and fails it when the zone holds a wildcard', () => {
+    const envs = copyOfEnvs();
+    const tfvars = join(envs, 'staging/supabase/terraform.tfvars');
+    writeFileSync(tfvars, `${readFileSync(tfvars, 'utf8')}tenant_zone = "vaa.staging.openvaa.org"\n`);
+    expect(runGuard(['--envs-dir', envs]).status).toBe(0);
+    edit(tfvars, '"vaa.staging.openvaa.org"', '"*.staging.openvaa.org"');
+    const result = runGuard(['--envs-dir', envs]);
+    expect(result.status).toBe(1);
+    expect(result.stdout).toMatch(/staging\/supabase\/terraform\.tfvars: auth\/tenant_zone: /);
+  });
+
   it('passes on an unedited copy of the roots, so the tests above fail on their edit alone', () => {
     expect(runGuard(['--envs-dir', copyOfEnvs()]).status).toBe(0);
   });
@@ -266,12 +289,13 @@ describe('the hosted-settings parity guard still has teeth', { timeout: GUARD_CA
     const result = runGuard(['--no-such-flag']);
     expect(result.status).toBe(2);
     expect(result.stderr).toContain('usage:');
+    expect(result.stderr).toContain('--page-size <file>');
   });
 });
 
 interface ParityResult {
   channelErrors: Array<unknown>;
-  findings: Array<{ file: string; id: string }>;
+  findings: Array<{ file: string; id: string; what: string }>;
   census?: { hookOff: Record<string, Array<string>> };
 }
 
@@ -281,6 +305,8 @@ interface ParityCase {
   expected: Array<string>;
   hookOff?: Record<string, Array<string>>;
   files?: Array<string>;
+  /** Words that the findings, read together, must hold. */
+  says?: Array<string>;
 }
 
 // Imported by URL, so that the type checker does not follow into the untyped modules.
@@ -306,7 +332,7 @@ describe('the hosted-settings parity check over its fixture cases', () => {
   }
 
   it.each(CASES.map((testCase, index) => [testCase.name, index] as const))('%s', (_name, index) => {
-    const { edit, expected, hookOff = {}, files } = CASES[index];
+    const { edit, expected, hookOff = {}, files, says = [] } = CASES[index];
     const inputs = correctInputs();
     edit(inputs);
     // An edit that changes nothing tests nothing.
@@ -316,5 +342,7 @@ describe('the hosted-settings parity check over its fixture cases', () => {
     expect([...observed].sort()).toEqual([...expected].sort());
     if (result.census) expect(offLine(result.census.hookOff)).toBe(offLine(hookOff));
     if (files !== undefined) expect([...new Set(result.findings.map((f) => f.file))].sort()).toEqual([...files].sort());
+    const said = result.findings.map((f) => f.what).join('\n');
+    for (const words of says) expect(said).toContain(words);
   });
 });
