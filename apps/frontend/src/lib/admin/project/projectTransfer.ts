@@ -2,7 +2,7 @@ import { PROJECT_FORMAT } from '@openvaa/app-shared';
 import { TRANSFER_ACTIONS, TRANSFER_SENTENCES } from '#lib/admin/collections/collectionTransfer.ts';
 import { planImport } from '#lib/admin/collections/import/planImport.ts';
 import { IMPORT_LIMITS } from '#lib/admin/collections/import/readImportFile.ts';
-import { ENTITY_CONTENT_OPTIONS, ENTITY_TRANSFER } from '#lib/admin/entities/entityTransfer.ts';
+import { ENTITY_CONTENT_OPTIONS, ENTITY_EXPORT_OPTIONS, ENTITY_TRANSFER } from '#lib/admin/entities/entityTransfer.ts';
 import { QUESTION_TRANSFER, QUESTION_TRANSFER_TEXTS } from '#lib/admin/questions/import/questionTransfer.ts';
 import { STRUCTURE_TRANSFER } from '#lib/admin/structure/structure.ts';
 import { projectRules } from './projectRules';
@@ -27,7 +27,10 @@ export const PROJECT_TRANSFER: CollectionTransfer = {
   fileSlug: 'project',
   fileFormats: ['json'],
   limits: PROJECT_LIMITS,
-  exportOptions: ENTITY_CONTENT_OPTIONS.map((option) => ({ ...option, initial: option.key === 'answers' })),
+  exportOptions: ENTITY_CONTENT_OPTIONS.map((option) =>
+    // The hint is about a table's columns.
+    option.key === ENTITY_EXPORT_OPTIONS.answers ? { ...option, hint: undefined, initial: true } : option
+  ),
   plan: (input) => {
     const { checked, ...rest } = input;
     const plan = planImport({ ...rest, format: PROJECT_FORMAT, stored: checked.stored, rules: projectRules(input) });
