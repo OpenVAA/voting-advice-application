@@ -1,0 +1,17 @@
+{
+  "adminApp.languageFeatures": {
+    "targetLanguage": {
+      "label": "Målspråk",
+      "help": "Språket som innehållet ska genereras på. Frågor kommer att bearbetas och resultat lagras på detta språk."
+    },
+    "generate": {
+      "questionScope": "Frågeval",
+      "loadingQuestionsFailed": "Valets frågor kunde inte läsas in. Ladda om sidan för att försöka igen.",
+      "reasons": {
+        "noLanguage": "Det här verktyget stöder inget av projektets språk.",
+        "noElection": "Välj ett val först.",
+        "noQuestions": "Välj minst en fråga."
+      }
+    }
+  }
+}

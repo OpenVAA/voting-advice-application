@@ -1,0 +1,19 @@
+{
+  "base": "http://t-b.localhost:5173",
+  "routeId": "/(voters)",
+  "locale": "en",
+  "requests": [
+    { "method": "GET", "url": "http://t-b.localhost:5173/", "kind": "page" },
+    { "method": "GET", "url": "http://t-b.localhost:5173/api/health", "kind": "asset" },
+    {
+      "method": "GET",
+      "url": "http://host.docker.internal:54321/rest/v1/app_settings?select=customization&project_id=eq.00000000-0000-0000-0000-0000000000e2",
+      "kind": "data"
+    },
+    {
+      "method": "GET",
+      "url": "http://host.docker.internal:54321/rest/v1/elections?select=*%2Celection_constituency_groups%28constituency_group_id%29&project_id=eq.00000000-0000-0000-0000-0000000000e2&order=sort_order.asc%2Cid.asc&offset=0&limit=50000",
+      "kind": "data"
+    }
+  ]
+}

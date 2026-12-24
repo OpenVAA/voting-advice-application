@@ -1,0 +1,28 @@
+{
+  "about": {
+    "content": "La Boussole électorale compare les opinions que vous saisissez à celles des candidat·es et des partis. Les résultats sont accompagnés d’un score de correspondance : le pourcentage qui indique dans quelle mesure vous êtes d’accord avec eux.\n\n- Un score de 100 signifie que vous êtes entièrement d’accord sur toutes les questions auxquelles vous avez répondu.\n- Un score de 0 signifie que vous êtes en désaccord sur toutes les questions.\n- Un score entre ces deux extrêmes signifie que vous êtes d’accord sur certaines questions et en désaccord sur d’autres.",
+    "feedback": {
+      "title": "Commentaire"
+    },
+    "organizationMatching": {
+      "content": [
+        {
+          "declarations": ["input organizationMatching"],
+          "selectors": ["organizationMatching"],
+          "match": {
+            "organizationMatching=answersOnly": "Les résultats des partis ont été calculés à partir des réponses fournies par les partis.",
+            "organizationMatching=impute": "Les résultats des partis ont été calculés sur la base de leurs réponses ou, si un parti n’a pas répondu aux questions, à partir de la valeur la plus fréquente (mode) ou de la médiane des réponses de ses candidat·es dans la circonscription.\n\nVeuillez noter que les candidat·es d’un parti peuvent être en désaccord avec leur parti sur certaines questions ; cette position calculée peut donc ne pas refléter entièrement la position officielle du parti.",
+            "organizationMatching=*": "Les résultats des partis ont été calculés sur la base de leurs réponses ou, si un parti n’a pas répondu aux questions, sur la base des réponses de ses candidat·es dans la circonscription."
+          }
+        }
+      ],
+      "title": "Correspondance avec les partis"
+    },
+    "source": {
+      "content": "Le code source de l’application est disponible sur",
+      "sitename": "GitHub",
+      "title": "Code source"
+    },
+    "title": "Comment fonctionne cette application ?"
+  }
+}

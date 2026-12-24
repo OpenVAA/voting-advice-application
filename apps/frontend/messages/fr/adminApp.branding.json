@@ -1,0 +1,335 @@
+{
+  "adminApp.branding": {
+    "changed": "Quelqu’un d’autre a modifié l’apparence pendant que vous la modifiiez. La page affiche maintenant les paramètres actuels : refaites vos modifications et enregistrez.",
+    "colors": {
+      "advanced": {
+        "dark": "Remplacements du thème sombre",
+        "info": "Toutes les autres couleurs sont calculées à partir des couleurs ci-dessus. Saisissez ici une valeur pour l’utiliser à la place. Le contraste des couleurs remplacées est contrôlé comme celui des autres. Laissez un champ vide pour garder la couleur calculée. Chaque champ porte le nom technique de la couleur, le même que dans le contrôle du contraste et dans les paramètres importés.",
+        "light": "Remplacements du thème clair",
+        "title": "Avancé : remplacer les couleurs calculées"
+      },
+      "current": {
+        "custom": "L’application utilise des couleurs personnalisées.",
+        "default": "L’application utilise les couleurs par défaut."
+      },
+      "dark": {
+        "custom": "Je définis moi-même les couleurs sombres",
+        "derived": "Dérivées des couleurs claires (recommandé)",
+        "derivedNote": "Les couleurs sombres sont calculées à partir des couleurs claires. Le contrôle du contraste ci-dessous les inclut.",
+        "legend": "Couleurs du thème sombre"
+      },
+      "errors": {
+        "required": "Saisissez une couleur."
+      },
+      "keys": {
+        "accent": "Couleur d’accent",
+        "accentInfo": "Détails qui doivent se distinguer de la couleur principale.",
+        "base100": "Couleur de fond",
+        "base100Info": "Le fond de la page. Le texte s’affiche dessus.",
+        "neutral": "Couleur neutre",
+        "neutralInfo": "Éléments sombres semblables à du texte et contours.",
+        "primary": "Couleur principale",
+        "primaryInfo": "Boutons, liens et mises en évidence.",
+        "secondary": "Couleur secondaire",
+        "secondaryInfo": "Texte secondaire et commandes moins visibles.",
+        "tint": "Teinte",
+        "tintInfo": "La teinte des fonds ombrés. Laissez vide pour utiliser la couleur principale.",
+        "warning": "Couleur d’avertissement",
+        "warningInfo": "Avertissements et erreurs."
+      },
+      "light": {
+        "legend": "Thème clair"
+      },
+      "reset": "Rétablir les couleurs par défaut",
+      "resetConfirm": "Rétablir les couleurs par défaut ? Les électeurs voient les couleurs par défaut la prochaine fois qu’ils ouvrent l’application.",
+      "resetConfirmLabel": "Rétablir les couleurs",
+      "save": "Enregistrer les couleurs",
+      "title": "Couleurs"
+    },
+    "contrast": {
+      "allPass": "Les {count} paires de couleurs ont un contraste suffisant dans les deux thèmes.",
+      "announceFailing": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "1 paire de couleurs échoue au contrôle du contraste.",
+            "count=*": "{count} paires de couleurs échouent au contrôle du contraste."
+          }
+        }
+      ],
+      "announcePass": "Toutes les paires de couleurs réussissent le contrôle du contraste.",
+      "caption": [
+        {
+          "declarations": ["input failing", "input scheme", "input total"],
+          "selectors": ["failing"],
+          "match": {
+            "failing=1": "{scheme} : 1 paire sur {total} échoue",
+            "failing=*": "{scheme} : {failing} paires sur {total} échouent"
+          }
+        }
+      ],
+      "captionPass": "{scheme} : les {total} paires réussissent",
+      "columns": {
+        "minimum": "Requis",
+        "pair": "Paire",
+        "ratio": "Contraste",
+        "result": "Résultat",
+        "sample": "Aperçu"
+      },
+      "fail": "Échec",
+      "failing": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "1 paire de couleurs n’a pas un contraste suffisant. Modifiez les couleurs avant d’enregistrer :",
+            "count=*": "{count} paires de couleurs n’ont pas un contraste suffisant. Modifiez les couleurs avant d’enregistrer :"
+          }
+        }
+      ],
+      "failingPair": "{scheme} : {foreground} sur {background} donne {ratio}:1 ; il faut {minimum}:1.",
+      "overridden": "({key} est remplacée)",
+      "pairName": "{foreground} sur {background}",
+      "pass": "Réussi",
+      "region": "Paires de contraste, {scheme}",
+      "sample": "Aa",
+      "schemes": {
+        "dark": "Thème sombre",
+        "darkDerived": "Thème sombre (dérivé)",
+        "light": "Thème clair"
+      },
+      "showDark": "Afficher toutes les paires, thème sombre",
+      "showDarkDerived": "Afficher toutes les paires, thème sombre (dérivé)",
+      "showLight": "Afficher toutes les paires, thème clair",
+      "title": "Contrôle du contraste",
+      "waiting": "Corrigez les couleurs signalées ci-dessus pour voir le contrôle du contraste."
+    },
+    "font": {
+      "current": {
+        "default": "L’application utilise la police par défaut.",
+        "stylesheet": "L’application utilise {family}, chargée depuis {host}.",
+        "upload": [
+          {
+            "declarations": ["input count", "input family"],
+            "selectors": ["count"],
+            "match": {
+              "count=1": "L’application utilise {family}, à partir d’un fichier téléversé.",
+              "count=*": "L’application utilise {family}, à partir de {count} fichiers téléversés."
+            }
+          }
+        ]
+      },
+      "family": "Nom de la police",
+      "familyInfo": "Le nom de la famille de polices, par exemple Source Sans 3.",
+      "files": {
+        "bold": "Gras (700)",
+        "boldInfo": "Inutile si le fichier normal est une police variable qui couvre les graisses 400 à 700.",
+        "boldItalic": "Gras italique (facultatif)",
+        "info": "Fichiers WOFF2 uniquement, {size} maximum chacun.",
+        "italic": "Italique (facultatif)",
+        "regular": "Normal (400)"
+      },
+      "reset": "Rétablir la police par défaut",
+      "resetConfirm": "Rétablir la police par défaut ? Les fichiers de police téléversés sont supprimés.",
+      "resetConfirmLabel": "Rétablir la police",
+      "save": "Enregistrer la police",
+      "source": {
+        "legend": "Source",
+        "stylesheet": "Charger depuis l’URL d’une feuille de style",
+        "upload": "Téléverser des fichiers de police"
+      },
+      "style": {
+        "info": "Choisit la police de secours affichée pendant le chargement de la police.",
+        "legend": "Style",
+        "sans": "Sans empattement",
+        "serif": "Avec empattement"
+      },
+      "stylesheet": {
+        "info": "Une adresse https d’un fichier CSS qui déclare la police, par exemple celle d’un service de polices.",
+        "privacy": "La police est alors chargée depuis un autre site web chaque fois que quelqu’un ouvre l’application, et ce site peut voir son adresse IP. Téléverser les fichiers de police évite cela.",
+        "url": "URL de la feuille de style"
+      },
+      "title": "Police"
+    },
+    "images": {
+      "alt": {
+        "info": "Décrivez l’image pour les personnes qui ne peuvent pas la voir. Laissez vide si l’image est purement décorative.",
+        "legend": "Texte alternatif"
+      },
+      "chooseDark": "Choisir une image sombre",
+      "chooseLight": "Choisir une image claire",
+      "current": {
+        "custom": "L’application utilise certaines images personnalisées.",
+        "default": "L’application utilise les images par défaut."
+      },
+      "dark": "Sombre (facultatif)",
+      "darkNeedsLight": "Ajoutez d’abord une image claire.",
+      "light": "Clair",
+      "removeDark": "Supprimer l’image sombre",
+      "removeDarkConfirm": "Supprimer l’image sombre ? L’image claire est alors utilisée dans le thème sombre.",
+      "removeLight": "Supprimer l’image claire",
+      "removeLightConfirm": "Supprimer l’image claire ?",
+      "removeLightWithDarkConfirm": "Supprimer l’image claire ? L’image sombre est également supprimée.",
+      "removeLightWithLocalesConfirm": "Supprimer l’image claire ? L’image sombre et les images propres à chaque langue sont également supprimées, s’il y en a.",
+      "removeVariant": "Supprimer {slot}, {variant}",
+      "reset": "Rétablir les images par défaut",
+      "resetConfirm": "Rétablir toutes les images par défaut ? Toutes les images téléversées de cette section sont supprimées, y compris l’image d’aperçu de lien et l’image de la page de connexion de l’application d’administration.",
+      "resetConfirmLabel": "Rétablir les images",
+      "save": "Enregistrer : {slot}",
+      "sizeInfo": "Jusqu’à {size}.",
+      "sizeInfoSvg": "Jusqu’à {size} ; fichiers SVG jusqu’à {svgSize}.",
+      "slots": {
+        "adminPoster": "Image de la page de connexion de l’application d’administration",
+        "adminPosterInfo": "Affichée sur la page de connexion de l’application d’administration. PNG, JPEG ou WebP.",
+        "contestantPoster": "Image de la page de connexion de l’application des candidats",
+        "contestantPosterInfo": "Affichée sur la page de connexion de l’application des candidats. PNG, JPEG ou WebP.",
+        "favicon": "Favicon",
+        "faviconInfo": "La petite icône de l’onglet du navigateur. Une image carrée convient le mieux. PNG, JPEG, WebP ou SVG.",
+        "logo": "Logo",
+        "logoInfo": "Affiché dans la barre supérieure de chaque application. PNG, JPEG, WebP ou SVG.",
+        "logoMailInfo": "Les e-mails de compte affichent le logo clair de la langue de l’e-mail ou, si cette langue n’en a pas, le logo clair par défaut. Seuls les fichiers PNG, JPEG et WebP sont affichés dans les e-mails. En l’absence d’un tel logo, l’e-mail affiche plutôt le nom de l’application.",
+        "poster": "Image de la page d’accueil de l’application des électeurs",
+        "posterInfo": "Affichée sur la page d’accueil de l’application des électeurs. PNG, JPEG ou WebP.",
+        "shareImage": "Image d’aperçu de lien",
+        "shareImageInfo": "Affichée lorsqu’un lien vers l’application des électeurs est partagé. Taille recommandée : 1200 × 630 pixels. PNG ou JPEG uniquement ; les aperçus de liens n’affichent pas les autres formats."
+      },
+      "title": "Images",
+      "variants": {
+        "dark": "sombre",
+        "light": "clair"
+      },
+      "locale": {
+        "dark": "Image pour le thème sombre ({language})",
+        "images": "Image différente pour une langue",
+        "info": "Une langue sans image propre affiche l’image ci-dessus.",
+        "light": "Image ({language})",
+        "needsLocaleImage": "Ajoutez d’abord cette image : {image}.",
+        "needsSlotImage": "Ajoutez d’abord l’image claire ci-dessus.",
+        "remove": "Supprimer : {image}",
+        "removeConfirm": "Supprimer cette image ? {image}",
+        "removeWithDarkConfirm": "Supprimer cette image et son image pour le thème sombre ? {image}"
+      }
+    },
+    "intro": "Modifiez les couleurs, la police et les images des applications de ce projet. Les modifications enregistrées s’appliquent aussitôt : les électeurs les voient la prochaine fois qu’ils ouvrent l’application.",
+    "loadFailed": "Les paramètres d’apparence n’ont pas pu être chargés. Rechargez la page pour réessayer.",
+    "notices": {
+      "colorsSaved": "Les couleurs ont été enregistrées. Les électeurs les voient la prochaine fois qu’ils ouvrent l’application.",
+      "fontSaved": "La police a été enregistrée. Les électeurs la voient la prochaine fois qu’ils ouvrent l’application.",
+      "imageRemoved": "L’image a été supprimée.",
+      "imageSaved": "Enregistré : {slot}.",
+      "pageHeroRemoved": "Supprimé : {slot}.",
+      "pageHeroSaved": "Enregistré : {slot}.",
+      "partnerLogoMoved": "Le logo partenaire a été déplacé.",
+      "partnerLogoRemoved": "Le logo partenaire a été supprimé.",
+      "partnerLogoSaved": "Le logo partenaire a été enregistré.",
+      "resetColors": "Les couleurs par défaut ont été rétablies.",
+      "resetFont": "La police par défaut a été rétablie.",
+      "resetImages": "Les images par défaut ont été rétablies.",
+      "resetPages": "Les images d’en-tête des pages de contenu ont été rétablies.",
+      "resetPartnerLogos": "Tous les logos partenaires ont été supprimés."
+    },
+    "pages": {
+      "current": {
+        "custom": "Certaines pages utilisent des images d’en-tête personnalisées.",
+        "default": "Les pages utilisent leurs images d’en-tête par défaut."
+      },
+      "intro": "Images d’en-tête des pages À propos, Informations sur l’élection, Confidentialité, Introduction et Résultats. Les textes se définissent par des remplacements de traduction.",
+      "reset": "Rétablir les images d’en-tête par défaut",
+      "resetConfirm": "Rétablir l’image d’en-tête par défaut de chaque page ? Les images d’en-tête téléversées sont supprimées, et celles définies par import sont retirées aussi.",
+      "resetConfirmLabel": "Rétablir les images d’en-tête",
+      "slots": {
+        "aboutHero": "Image d’en-tête de la page À propos",
+        "aboutHeroInfo": "Affichée en haut de la page À propos. PNG, JPEG ou WebP.",
+        "infoHero": "Image d’en-tête de la page Informations sur l’élection",
+        "infoHeroInfo": "Affichée en haut de la page Informations sur l’élection. PNG, JPEG ou WebP.",
+        "introHero": "Image d’en-tête de la page d’introduction",
+        "introHeroInfo": "Affichée en haut de la page d’introduction. PNG, JPEG ou WebP.",
+        "privacyHero": "Image d’en-tête de la page Confidentialité",
+        "privacyHeroInfo": "Affichée en haut de la page Confidentialité. PNG, JPEG ou WebP.",
+        "resultsHero": "Image d’en-tête de la page des résultats",
+        "resultsHeroInfo": "Affichée en haut de la page des résultats. PNG, JPEG ou WebP."
+      },
+      "title": "Pages de contenu",
+      "heroNote": {
+        "emoji": "Cette page affiche son émoji, défini par import. Enregistrer une image le remplace.",
+        "none": "Un import a supprimé l’en-tête de cette page. Enregistrer une image en ajoute un.",
+        "video": "Cette page affiche une vidéo, définie par import. Enregistrer une image la remplace."
+      }
+    },
+    "partnerLogos": {
+      "add": "Ajouter un logo de partenaire",
+      "alt": "Texte alternatif",
+      "altInfo": "Décrivez le logo, par exemple avec le nom du partenaire. Ne laissez ce champ vide que pour un logo purement décoratif.",
+      "cancel": "Annuler",
+      "current": {
+        "custom": [
+          {
+            "declarations": ["input count"],
+            "selectors": ["count"],
+            "match": {
+              "count=1": "1 logo de partenaire.",
+              "count=*": "{count} logos de partenaires."
+            }
+          }
+        ],
+        "default": "Aucun logo de partenaire."
+      },
+      "dark": "Logo pour le thème sombre",
+      "edit": "Modifier le logo de partenaire {position}",
+      "empty": "Aucun logo de partenaire pour l’instant.",
+      "entry": "Logo de partenaire {position}",
+      "fileInfo": "{types}. Jusqu’à {size}, SVG jusqu’à {svgSize}.",
+      "href": "Lien (facultatif)",
+      "hrefInfo": "S’ouvre dans un nouvel onglet. Doit commencer par https:// ou http://.",
+      "info": "Les logos des partenaires du projet, affichés dans cet ordre en bas de la page d’accueil de l’application des électeurs et des pages de connexion de l’application des candidats et de l’application d’administration. Les pages de connexion les affichent aussi avant l’ouverture du projet aux électeurs.",
+      "light": "Logo pour le thème clair",
+      "limitReached": "Au plus {max} logos de partenaires.",
+      "localeDark": "Logo pour le thème sombre ({language})",
+      "localeImages": "Logo différent pour une langue",
+      "localeLight": "Logo ({language})",
+      "moveDown": "Descendre le logo de partenaire {position}",
+      "moveUp": "Monter le logo de partenaire {position}",
+      "new": "Nouveau logo de partenaire",
+      "noAlt": "Aucun texte alternatif dans cette langue",
+      "remove": "Supprimer le logo de partenaire {position}",
+      "removeConfirm": "Supprimer le logo de partenaire {position} ? Ses images sont effacées.",
+      "removeConfirmLabel": "Supprimer",
+      "removeImage": "Supprimer : {image}",
+      "removeImageConfirm": "Supprimer cette image ? {image}",
+      "reset": "Supprimer tous les logos des partenaires",
+      "resetConfirm": "Supprimer tous les logos des partenaires ? Leurs images sont effacées.",
+      "resetConfirmLabel": "Tout supprimer",
+      "save": "Enregistrer le logo de partenaire",
+      "title": "Logos des partenaires"
+    },
+    "refusals": {
+      "contrast": "Les couleurs n’ont pas un contraste suffisant, elles n’ont donc pas été enregistrées. Consultez le contrôle du contraste.",
+      "failure": "Un problème est survenu et rien n’a été enregistré. Réessayez ; si cela se reproduit, contactez votre support technique.",
+      "fileSize": "{file} dépasse {size}. Choisissez un fichier plus petit ou compressez l’image.",
+      "fileType": "{file} n’est pas d’un type de fichier accepté. Utilisez {types}.",
+      "fontFile": "{file} n’est pas un fichier de police WOFF2 ou ne peut pas être lu. Convertissez-le en WOFF2 et téléversez-le à nouveau.",
+      "fontWeights": "Les fichiers ne contiennent pas à la fois une graisse normale (400) et une graisse grasse (700). Ajoutez le fichier manquant ou téléversez une police variable qui couvre les deux.",
+      "forbidden": "Vous n’êtes pas autorisé à modifier l’apparence de ce projet. Demandez à un administrateur ou à un éditeur du projet.",
+      "invalid": "Certaines valeurs n’ont pas été acceptées. Vérifiez les champs signalés ci-dessus.",
+      "invalidStored": "Les paramètres enregistrés contiennent des valeurs non valides, ces modifications ne peuvent donc pas être enregistrées. Corrigez-les d’abord, par exemple en important des paramètres corrigés :",
+      "stylesheetUrl": "Saisissez une adresse qui commence par https://.",
+      "svgUnsafe": "{file} contient des éléments interdits dans une image SVG, comme des scripts ou des liens vers d’autres fichiers. Exportez-le à nouveau sans eux ou utilisez un fichier PNG.",
+      "tooLarge": "Le téléversement était trop volumineux pour le serveur. Téléversez un fichier à la fois ou utilisez des fichiers plus petits."
+    },
+    "title": "Apparence",
+    "errors": {
+      "alt": "Le texte alternatif n’a pas été accepté. Saisissez-le à nouveau.",
+      "fontFace": "Ce fichier a la même graisse et le même style qu’un autre fichier. Retirez l’un des deux ou choisissez un autre fichier.",
+      "fontFamily": "Utilisez uniquement les lettres A à Z, des chiffres, des espaces, des traits d’union et des tirets bas.",
+      "href": "Saisissez une adresse complète qui commence par https:// ou http://.",
+      "imageMissing": "Choisissez une image claire.",
+      "stylesheetUrl": "Saisissez une adresse qui commence par https:// et ne contient ni espaces, ni guillemets, ni parenthèses, ni chevrons, ni barres obliques inverses."
+    },
+    "leave": {
+      "body": "Vos modifications de l’apparence n’ont pas été enregistrées. Si vous quittez, elles sont perdues.",
+      "confirm": "Quitter sans enregistrer",
+      "title": "Quitter sans enregistrer ?"
+    }
+  }
+}

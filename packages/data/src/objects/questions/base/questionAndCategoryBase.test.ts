@@ -1,6 +1,6 @@
 import crypto from 'crypto';
 import { describe, expect, test } from 'vitest';
-import { ENTITY_TYPE, QuestionAndCategoryBase } from '../../../internal';
+import { ENTITY_TYPE, OBJECT_TYPE, QuestionAndCategoryBase } from '../../../internal';
 import { contentsMatch, getTestData, getTestDataRoot } from '../../../testUtils';
 import type {
   AnyQuestionVariant,
@@ -38,7 +38,9 @@ test('Should have filterable properties', () => {
 });
 
 describe('AppliesTo should work', () => {
-  class MockQuestionAndCategory extends QuestionAndCategoryBase<QuestionAndCategoryBaseData> {}
+  class MockQuestionAndCategory extends QuestionAndCategoryBase<QuestionAndCategoryBaseData> {
+    readonly objectType = OBJECT_TYPE.QuestionCategory;
+  }
   const election = root.elections?.[0];
   const election2 = root.elections?.[1];
   const constituency = root.constituencies?.[0];

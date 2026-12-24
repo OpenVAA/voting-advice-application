@@ -1,0 +1,224 @@
+{
+  "components": {
+    "accordionSelect": {
+      "collapsedAriaInfo": "Tippt fir all Optiounen ze weisen",
+      "listboxAriaLabel": "Wielt eng Optioun"
+    },
+    "constituencySelector": {
+      "selectPrompt": "Wielt {constituencyGroup} aus"
+    },
+    "headingGroup": {
+      "roleDescription": "Iwwerschrëftgrupp"
+    },
+    "input": {
+      "addImage": "Bild derbäisetzen",
+      "allSelected": "Alles ausgewielt",
+      "changeImage": "Bild änneren",
+      "colorPicker": "Faarfauswiel",
+      "deleteOption": "{option} auswielen ophiewen",
+      "error": {
+        "fileLoadingError": "Datei konnt net geluede ginn.",
+        "invalidColor": "D’Faarf ass net valabel. Gitt en Hex-Code an, z. B. #2546a8.",
+        "invalidDate": "Den Datum ass net valabel.",
+        "invalidEmail": "D'E-Mail-Adress ass net valabel.",
+        "invalidFile": "D’Datei ass net valabel.",
+        "invalidNumber": "D’Zuel ass net valabel.",
+        "invalidUrl": "D’URL ass net valabel.",
+        "oversizeFile": "D’Datei ass ze grouss. Déi maximal Gréisst ass {maxFilesize} MB."
+      },
+      "errorWithLabel": "{label}: {error}",
+      "hideTranslations": "Verstoppen",
+      "hideTranslationsLabel": "Iwwersetzunge verstoppen",
+      "imageInfo": "Déi maximal Bildgréisst ass {maxFilesize} MB. Wärt wgl. e bëssen – d’Bild kann e Moment daueren fir ze lueden.",
+      "itemPosition": "Element {position} vun {count}",
+      "moveOptionDown": "{option} erofréckelen, {position}, {field}",
+      "moveOptionUp": "{option} eropréckelen, {position}, {field}",
+      "multilingualInfo": "Dir kënnt Är Äntwert a sämtleche Sprooche vun der Applikatioun aginn, wann Dir wëllt.",
+      "noColor": "Keng Faarf",
+      "noImage": "Keen Bild",
+      "noneSelected": "Näischt ausgewielt",
+      "optionAdded": "{option} derbäigesat. {selection}",
+      "optionMoved": "{option} op d'Plaz {position} vun {count} geréckelt",
+      "optionRemoved": "{option} ewechgeholl. {selection}",
+      "removeOptionInField": "{option} auswielen ophiewen, {position}, {field}",
+      "requiredLocaleInfo": "Obligatoresch Sprooch: {language}. Déi aner Sprooche sinn optional.",
+      "selectAnother": "Aner auswielen",
+      "selectFirst": "Als éischt auswielen",
+      "selectOne": "Auswielen",
+      "selectedOptions": "Ausgewielt: {options}",
+      "showTranslations": "Iwwersetzungen"
+    },
+    "matchScore": {
+      "label": "Iwwereneestëmmung",
+      "score": "{score}%"
+    },
+    "multipleTextInput": {
+      "add": "Element derbäisetzen",
+      "itemMoved": "Element op d'Plaz {position} vun {count} geréckelt",
+      "itemRemoved": "Element {position} ewechgeholl",
+      "moveDown": "No ënnen réckelen, {position}",
+      "moveUp": "No uewen réckelen, {position}",
+      "namedItemMoved": "„{text}“ op d'Plaz {position} vun {count} geréckelt",
+      "namedItemRemoved": "„{text}“ ewechgeholl",
+      "remove": "Element ewechhuelen, {position}"
+    },
+    "passwordInput": {
+      "showPassword": "Passwuert weisen"
+    },
+    "passwordValidator": {
+      "met": "Erfëllt:",
+      "notMet": "Net erfëllt:",
+      "strength": "Stäerkt vum Passwuert"
+    },
+    "preHeading": {
+      "roleDescription": "Vir-Iwwerschrëft"
+    },
+    "preventNavigation": {
+      "unsavedChanges": "Dir hutt ongespäichert Ännerungen. Sidd Dir sécher, datt Dir dës Säit wëllt verloossen?"
+    },
+    "questionExtendedInfo": {
+      "title": "Méi gewuer ginn"
+    },
+    "ranking": {
+      "added": "{option} op d'Plaz {rank} vun {count} gesat.",
+      "capReached": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "Dir hutt de Maximum vun 1 Optioun klasséiert. Huelt se ewech, fir eng aner ze wielen.",
+            "count=*": "Dir hutt de Maximum vun {count} Optiounen klasséiert. Huelt eng ewech, fir eng aner ze wielen."
+          }
+        }
+      ],
+      "cleared": "Reiefolleg eidel gemaach.",
+      "complete": "D'Reiefolleg ass komplett.",
+      "emptyHint": "Wielt d'Optiounen hei drënner an der Reiefolleg vun Ärer Preferenz.",
+      "left": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "Nach 1 Plaz fräi.",
+            "count=*": "Nach {count} Plazen fräi."
+          }
+        }
+      ],
+      "moveOptionDown": "{option} erofréckelen",
+      "moveOptionUp": "{option} eropréckelen",
+      "moved": "{option} op d'Plaz {rank} vun {count} geréckelt.",
+      "notRanked": "Net klasséiert",
+      "notRankedList": "Net klasséiert: {options}",
+      "poolLabel": "Nach net klasséiert",
+      "rankAll": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "Klasséiert 1 Optioun.",
+            "count=*": "Klasséiert all {count} Optiounen."
+          }
+        }
+      ],
+      "rankAtLeast": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "Klasséiert mindestens 1 Optioun.",
+            "count=*": "Klasséiert mindestens {count} Optiounen."
+          }
+        }
+      ],
+      "rankHeader": "Plaz",
+      "rankOption": "{option} op d'Plaz {rank} setzen, {question}",
+      "rankRange": "Klasséiert {min} bis {max} Optiounen.",
+      "rankTop": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "Wielt Är wichtegst Optioun.",
+            "count=*": "Klasséiert Är {count} wichtegst Optiounen."
+          }
+        }
+      ],
+      "removeOption": "{option} aus der Reiefolleg ewechhuelen",
+      "removed": "{option} aus der Reiefolleg ewechgeholl.",
+      "rowControl": "{action}, Plaz {position} vun {count}, {question}",
+      "sharedCell": "{both}:",
+      "startOver": "Nei ufänken"
+    },
+    "select": {
+      "noMatchingOptions": "Keng entspriechend Optiounen fonnt",
+      "placeholder": "Wielt hei ënnen eng Optioun aus"
+    },
+    "sendFallback": {
+      "copied": "An d’Zwëschenoflag kopéiert.",
+      "copy": "Text kopéieren",
+      "copyFailed": "Den Text konnt net kopéiert ginn. En ass elo ausgewielt, sou datt Dir e selwer kopéiere kënnt.",
+      "messageLabel": "Äre Message",
+      "truncated": "Äre Message war ze laang fir en E-Mail-Link, dofir enthält d’E-Mail nëmmen den Ufank. Kopéiert den Text hei uewen a fügt en an d’E-Mail an."
+    },
+    "share": {
+      "button": "Deelen",
+      "copyFailed": "De Link konnt net kopéiert ginn",
+      "linkCopied": "Link kopéiert"
+    },
+    "timedModal": {
+      "timeLeft": [
+        {
+          "declarations": ["input seconds"],
+          "selectors": ["seconds"],
+          "match": {
+            "seconds=1": "1 Sekonn iwwreg",
+            "seconds=*": "{seconds} Sekonnen iwwreg"
+          }
+        }
+      ]
+    },
+    "video": {
+      "captionBackground": "Hannergrond vun den Ënnertitelen",
+      "captionBackgrounds": {
+        "none": "Keen, Text mat Kontur",
+        "solid": "Deckend",
+        "translucent": "Hallef duerchsichteg"
+      },
+      "captionColor": "Faarf vun den Ënnertitelen",
+      "captionColors": {
+        "black": "Schwaarz op wäiss",
+        "white": "Wäiss op schwaarz",
+        "yellow": "Giel op schwaarz"
+      },
+      "captionSample": "Esou gesinn d’Ënnertitelen aus.",
+      "captionSize": "Gréisst vun den Ënnertitelen",
+      "captions": "Ënnertitelen",
+      "error": "Entschëllegt, et gëtt e Problem mat der Video. Dir kënnt probéieren d’Säit nei ze lueden oder mam Knäppchen hei drënner op d’Textversioun wiesselen.",
+      "exitFullscreen": "Vollbild verloossen",
+      "fullscreen": "Vollbild",
+      "hideCaptions": "Ënnertitelen verstoppen",
+      "jumpBack": "Zréck sprangen",
+      "jumpForward": "Weider sprangen",
+      "mute": "Stomm schalten",
+      "normalSpeed": "Normal",
+      "pause": "Pauséieren",
+      "pauseLoop": "Hannergrondvideo pauséieren",
+      "play": "Ofspillen",
+      "playVideo": "Video ofspillen",
+      "playbackSpeed": "Ofspillvitess",
+      "progressLabel": "Fortschrëtt vum Video",
+      "progressValue": "{current} vun {total}",
+      "replay": "Nach eng Kéier spillen",
+      "resumeLoop": "Hannergrondvideo ofspillen",
+      "settings": "Video-Astellungen",
+      "showCaptions": "Ënnertitelen weisen",
+      "showTranscript": "Video als Text weisen",
+      "showVideo": "Video weisen",
+      "transcript": "Text",
+      "transcriptToggleLabel": "Tëscht Video an Text wiesselen",
+      "unmute": "Toun aktivéieren",
+      "unsupportedWarning": "Leider ënnerstëtzt Äre Browser dës Zort Video net.",
+      "video": "Video"
+    }
+  }
+}
