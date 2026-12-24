@@ -28,7 +28,7 @@ Full details: `.planning/milestones/v2.21-ROADMAP.md` · requirements: `.plannin
 
 ## v2.24 Admin App — Complete
 
-**Milestone goal:** an administrator sets up and runs a whole election project in the Admin App. 56 requirements in 13 phases; `REQUIREMENTS.md` beside this file is the source of truth, with the assumptions A1–A8 that stand unless the operator overrules them.
+**Milestone goal:** an administrator sets up and runs a whole election project in the Admin App. 58 requirements in 13 phases; `REQUIREMENTS.md` beside this file is the source of truth, with the assumptions A1–A8 that stand unless the operator overrules them.
 
 **Base:** `ship/v2.23-13-planning` at `05604c81f` (PR #982), chosen by the operator 2026-12-23. When that stack is re-cut or merged, rebase with `git rebase --onto <new base> 05604c81f`. Never merge the deployment-readiness branch or v2.20 into this one; `DEPLOYMENT-READINESS-FIXES.md` lists what to mind.
 
@@ -148,7 +148,7 @@ Full details: `.planning/milestones/v2.21-ROADMAP.md` · requirements: `.plannin
   3. Two admins who edit different groups both keep their change; the same group gives a conflict.
   4. Contradicting settings are reported with the field that fixes them.
   5. Opening the project to voters, removing a language and changing the default language each state their effect first.
-**Plans**: TBD
+**Plans**: 287-01
 **UI hint**: yes
 
 ### Phase 288: Translation Overrides
@@ -189,12 +189,14 @@ Full details: `.planning/milestones/v2.21-ROADMAP.md` · requirements: `.plannin
 ### Phase 291: Official Nomination List
 **Goal**: An admin brings the project's nominations into line with the authority's official list.
 **Depends on**: 284, 286
-**Requirements**: LIST-01, LIST-02, LIST-03, LIST-04, LIST-05
+**Requirements**: LIST-01, LIST-02, LIST-03, LIST-04, LIST-05, LIST-06, LIST-07
 **Success Criteria** (what must be TRUE):
   1. A sheet with every row state of LIST-02 is sorted correctly, and nothing is written yet.
   2. The admin confirms all matching rows with one action; those nominations are confirmed for voters.
   3. Uploading the same sheet again shows every row as already confirmed.
   4. Nominations absent from the sheet stay as they are unless the admin picks them.
+  5. A candidate who signed in with their bank is matched by identity code; one birth date shared by two candidates confirms neither without the name; no identity code or birth date is in an access token, an export, a log or a public read.
+  6. The same list in three notations of dates, names and codes gives the same matches, and a row that fits two candidates is never confirmed without a choice.
 **Plans**: TBD
 **UI hint**: yes
 
@@ -230,7 +232,7 @@ Full details: `.planning/milestones/v2.21-ROADMAP.md` · requirements: `.plannin
 | 284. Predefined Nominations and Invitations | v2.24 | 4/4 | Complete | 2026-12-24 |
 | 285. Structure Import and Export | v2.24 | 1/1 | Complete | 2026-12-24 |
 | 286. Entity Import and Export | v2.24 | 1/1 | Complete | 2026-12-24 |
-| 287. App and Project Settings | v2.24 | 0/TBD | Not started | - |
+| 287. App and Project Settings | v2.24 | 1/1 | Complete | 2026-12-24 |
 | 288. Translation Overrides | v2.24 | 0/TBD | Not started | - |
 | 289. Contestant Accounts and Filters | v2.24 | 0/TBD | Not started | - |
 | 290. Mass Mail | v2.24 | 0/TBD | Not started | - |

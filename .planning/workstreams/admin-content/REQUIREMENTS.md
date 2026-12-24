@@ -83,11 +83,11 @@
 
 ### App and project settings (SET)
 
-- [ ] **SET-01**: An admin edits every app setting in grouped forms with labels and help in their own language, sees the default beside a changed value, and can return one to its default.
-- [ ] **SET-02**: Only stored differences from the defaults are written, checked by `StoredSettingsSchema`. A stored key the editor does not know survives a save.
-- [ ] **SET-03**: Settings that contradict each other or the project's data (an empty results section, a minimum answer count above the number of questions) are reported before the save.
-- [ ] **SET-04**: An admin edits the project's name, languages, default language and admin contact, and opens or closes the project to voters, with the effect of each stated. What only an account administrator may change is shown but not offered.
-- [ ] **SET-05**: Two admins editing different settings do not overwrite each other.
+- [x] **SET-01**: An admin edits every app setting in grouped forms with labels and help in their own language, sees the default beside a changed value, and can return one to its default.
+- [x] **SET-02**: Only stored differences from the defaults are written, checked by `StoredSettingsSchema`. A stored key the editor does not know survives a save.
+- [x] **SET-03**: Settings that contradict each other or the project's data (an empty results section, a minimum answer count above the number of questions) are reported before the save.
+- [x] **SET-04**: An admin edits the project's name, languages, default language and admin contact, and opens or closes the project to voters, with the effect of each stated. What only an account administrator may change is shown but not offered.
+- [x] **SET-05**: Two admins editing different settings do not overwrite each other.
 
 ### Translation overrides (TRANS)
 
@@ -108,11 +108,13 @@
 
 ### Official nomination list (LIST)
 
-- [ ] **LIST-01**: An admin uploads the official list (CSV or XLSX: candidate identifier, constituency, nominating party, and optionally the election symbol) and maps its columns.
+- [ ] **LIST-01**: An admin uploads the official list (CSV or XLSX: candidate identifier, constituency, nominating party, and optionally the election symbol), maps its columns and says which kind of identifier it holds: personal identity code (the default), birth date, or another one (A6).
 - [ ] **LIST-02**: Each row is matched to stored data and shown as: already confirmed, can be confirmed, differs (what differs), missing nomination, unknown candidate, unknown constituency or party, or duplicate.
 - [ ] **LIST-03**: The admin confirms, adds or corrects nominations in bulk from that result. Nothing is written before they do, and each written batch is all or nothing.
 - [ ] **LIST-04**: Stored nominations that the official list does not have are listed separately, and are only ever changed by an explicit choice.
 - [ ] **LIST-05**: Uploading the same list again changes nothing.
+- [ ] **LIST-06**: The bank sign-in keeps what matching an official list by identity code or birth date needs, outside the access token and every public read, and the privacy texts say so. A candidate who signed in before is matched after their next sign-in, and until then is listed as having no identifier.
+- [ ] **LIST-07**: The matching is flexible (operator, 2026-12-24), since lists come in different formats. The admin picks one or more columns to match by (identity code, birth date, name, constituency, party, election symbol, external id). Values are normalised before they are compared: date and identity code notations, spacing, capitals, Unicode forms and the order of names. An exact match on a unique key can be confirmed in bulk; any other shows its likely candidates for a person to choose. The mapping is remembered for the next list.
 
 ### Close (CLOSE)
 
@@ -130,7 +132,7 @@ Each stands at its ★ unless you overrule it.
 - **A3 Registration codes** are stored only as hashes. ★ Kept so: shown or downloaded once, replaced when lost. Alternative: store them readable, which weakens the sign-in.
 - **A4 Mass mail reaches invited people without an account.** ★ Yes; they are the ones reminders are most often for.
 - **A5 The settings editor is forms**, one group per page section. ★ No raw JSON field. Branding, posters and content pages stay in v2.20's own editor.
-- **A6 "Identifiers" in the official list** means the candidate's external id. ★ External id, with name plus constituency offered as a suggestion that a person confirms. National identity numbers are not accepted, since the application stores none in the clear.
+- **A6 "Identifiers" in the official list** (corrected by the operator, 2026-12-24): the main identifier is the one the bank sign-in gives. By default that is the personal identity code or the birth date, and it may be another one, so the admin says which kind a list holds. The bank sign-in now stores only the provider's pseudonym (`sub`) and discards the identity code and the birth date (`identity-callback/appMetadata.ts`), so LIST-06 comes first. How they are kept is the operator's open decision. Assumed beside it: a birth date is not unique, so it matches only together with the name; the external id, and name plus constituency confirmed by a person, serve candidates without a bank identity.
 - **A7 Candidates in the official list but not in the project** are reported. ★ They can be created from the list by an explicit choice, unconfirmed.
 - **A8 A nomination missing from the official list** ★ is only flagged. Alternative: offer "unconfirm all of these" as a bulk action.
 
@@ -172,7 +174,7 @@ This milestone works inside one project. `vaa-saas` plans everything across proj
 | TRANS-01..04 | 288 |
 | USER-01..03 | 289 |
 | USER-04..07 | 290 |
-| LIST-01..05 | 291 |
+| LIST-01..07 | 291 |
 | CLOSE-01..04 | 292 |
 
-56 requirements, each in one phase.
+58 requirements, each in one phase.
