@@ -1,7 +1,7 @@
 /**
- * Non-text contrast (WCAG 2.1 SC 1.4.11): the border of a control against what surrounds it; and placeholder contrast (WCAG 2.1 SC 1.4.3): a text field's placeholder against the field's fill.
+ * Non-text contrast (WCAG 2.1 SC 1.4.11): the border or the outline of a control against what surrounds it; and placeholder contrast (WCAG 2.1 SC 1.4.3): a text field's placeholder against the field's fill.
  *
- * axe-core has no rule for SC 1.4.11 and does not measure a placeholder, so an axe scan passes a control whose boundary cannot be seen and a field whose placeholder, where it is the field's only visible label, cannot be read. These helpers measure both in the browser instead: the computed colour of the control's top border, or of the field's `::placeholder`, against the background painted behind it.
+ * axe-core has no rule for SC 1.4.11 and does not measure a placeholder, so an axe scan passes a control whose boundary cannot be seen and a field whose placeholder, where it is the field's only visible label, cannot be read. These helpers measure both in the browser instead: the computed colour of the control's top border or outline, or of the field's `::placeholder`, against the background painted behind it.
  *
  * Every colour is resolved to sRGB by painting it onto a 1x1 canvas in the page and reading the pixel back, never by parsing the computed string, because Chromium may serialise a computed colour as `oklch()`, `oklab()` or `color()` rather than `rgb()`. Painting also composites a translucent colour over what lies under it, which is the colour the eye sees.
  */
@@ -35,13 +35,13 @@ export function contrastRatio(a: Rgb, b: Rgb): number {
   return (lighter + 0.05) / (darker + 0.05);
 }
 
-/** Which edge of a control {@link measureEdge} reads: the element's own top border, the boundary the control is seen by, or the colour of the field's placeholder. */
-type EdgeMode = 'ownBorder' | 'boundary' | 'placeholder';
+/** Which edge of a control {@link measureEdge} reads: the element's own top border, the boundary the control is seen by, the colour of the field's placeholder, or the element's own outline. */
+type EdgeMode = 'ownBorder' | 'boundary' | 'placeholder' | 'outline';
 
 /**
  * Measure an edge's contrast against the nearest opaque background behind it, inside the page.
  *
- * In `ownBorder` mode the edge is the element's own top border. In `boundary` mode it is found by walking from the element up through its ancestors, short of the body, to the first element that has a visible top border or an opaque background: the border when it has one, otherwise its background, the fill a borderless control is seen by. In `placeholder` mode it is the colour of the element's `::placeholder`, and the background includes the element's own.
+ * In `ownBorder` mode the edge is the element's own top border. In `boundary` mode it is found by walking from the element up through its ancestors, short of the body, to the first element that has a visible top border or an opaque background: the border when it has one, otherwise its background, the fill a borderless control is seen by. In `placeholder` mode it is the colour of the element's `::placeholder`, and the background includes the element's own. In `outline` mode it is the element's own outline.
  * @param locator - The element, which must be attached.
  * @param mode - Which edge to read.
  * @returns The contrast ratio, or 1 when there is no edge to read, since such an edge draws nothing.
@@ -77,6 +77,12 @@ async function measureEdge(locator: Locator, mode: EdgeMode): Promise<number> {
     if (edgeMode === 'placeholder') {
       target = element;
       edgeColor = getComputedStyle(element, '::placeholder').color;
+    } else if (edgeMode === 'outline') {
+      const { outlineStyle, outlineWidth, outlineColor } = getComputedStyle(element);
+      if (outlineStyle !== 'none' && parseFloat(outlineWidth) > 0) {
+        target = element;
+        edgeColor = outlineColor;
+      }
     } else if (edgeMode === 'ownBorder') {
       const style = getComputedStyle(element);
       if (hasBorder(style)) {
@@ -154,6 +160,15 @@ export async function measureControlBoundaryContrast(locator: Locator): Promise<
  */
 export async function measurePlaceholderContrast(locator: Locator): Promise<number> {
   return measureEdge(locator, 'placeholder');
+}
+
+/**
+ * Measure the contrast of an element's outline against the background behind it: the backgrounds of its ancestors, up to the first opaque one, all over white.
+ * @param locator - The element that draws the outline, which must be attached.
+ * @returns The contrast ratio, or 1 when the element draws no outline.
+ */
+export async function measureOutlineContrast(locator: Locator): Promise<number> {
+  return measureEdge(locator, 'outline');
 }
 
 /**

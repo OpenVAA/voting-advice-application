@@ -51,12 +51,11 @@ import {
 import { createConsentPrompt } from '../../fixtures/voter/consentPrompt.fixture';
 import { createResultsPage } from '../../fixtures/voter/resultsPage.fixture';
 import { answerAndAdvanceToResults } from '../../fixtures/voter/voter-journey.fixture';
-import { createVoterHomePage } from '../../fixtures/voter/voterHomePage.fixture';
 import { TIMEOUTS, waitForNavigationFocusReset } from '../../helpers';
 import { assertAxeScan, assertDarkThemeApplied } from '../../utils/axeScan';
 import { buildRoute } from '../../utils/buildRoute';
 import { testIds } from '../../utils/testIds';
-import { walkVoterStages } from '../../utils/voterNavigation';
+import { startToFirstQuestion } from '../../utils/voterNavigation';
 import type { BrowserContext, Page } from '@playwright/test';
 import type { CapturedRelayEvent, RelayCaptureFixture } from '../../fixtures/shared/relayCapture.fixture';
 import type { ConsentPromptFixture } from '../../fixtures/voter/consentPrompt.fixture';
@@ -93,22 +92,6 @@ function describeEvent(event: CapturedRelayEvent): string {
 async function openVoterHome(page: Page): Promise<void> {
   await page.goto('/en/');
   await expect(page.getByTestId(testIds.voter.home.page)).toBeVisible({ timeout: TIMEOUTS.slowPage });
-}
-
-/** From the front page, start and walk to the first question, whose choices must show. */
-async function startToFirstQuestion(page: Page): Promise<void> {
-  await createVoterHomePage(page).clickStart();
-  await walkVoterStages(page, ['question']);
-  await expect(page.getByTestId(testIds.voter.questions.answerOption).first()).toBeVisible({
-    timeout: TIMEOUTS.slowPage
-  });
-}
-
-/** Open the menu, which buffers a `menu_open` event, and close it again. */
-async function openAndCloseMenu(page: Page): Promise<void> {
-  const navMenu = createNavMenu(page);
-  await navMenu.openMobileNav();
-  await navMenu.closeNav();
 }
 
 /**
@@ -317,7 +300,7 @@ test.describe('voter-prefs-tracking (EFLOW-08)', () => {
     await page.goto('/en/privacy');
     await expect(page.getByTestId(testIds.voter.privacy.content)).toBeVisible({ timeout: TIMEOUTS.slowPage });
     await dismissConsentPrompt(page);
-    await openAndCloseMenu(page);
+    await createNavMenu(page).openAndCloseNav();
     // The grant on the same document, through the page's own consent control; the grant must drop the buffered `menu_open`.
     await page.getByTestId(testIds.voter.privacy.content).getByRole('button', { name: GRANTED_BUTTON }).click();
     await expectStoredConsent(page, 'granted');
@@ -360,7 +343,7 @@ test.describe('voter-prefs-tracking (EFLOW-08)', () => {
 
     // A second batch of the same document.
     capture.clear();
-    await openAndCloseMenu(page);
+    await createNavMenu(page).openAndCloseNav();
     await flushUntil(page, () => capture.getEventNames().includes('menu_open'), 'the menu_open event was not sent');
     expect(visitIds(capture), 'the second batch of the document carries the same visit id').toStrictEqual([firstId]);
 
@@ -368,7 +351,7 @@ test.describe('voter-prefs-tracking (EFLOW-08)', () => {
     capture.clear();
     await page.reload();
     await expect(page.getByTestId(testIds.voter.home.page)).toBeVisible({ timeout: TIMEOUTS.slowPage });
-    await openAndCloseMenu(page);
+    await createNavMenu(page).openAndCloseNav();
     await flushUntil(
       page,
       () => capture.getEventNames().includes('menu_open'),

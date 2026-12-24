@@ -6,12 +6,12 @@
 
 import { themeDeclarations, validateStoredCustomization } from '@openvaa/app-shared';
 import { expect } from '@playwright/test';
+import { COLOR_SCHEMES } from './nonTextContrast';
+import { browserSupabaseUrl } from './supabaseUrl';
 import { testIds } from './testIds';
-import type { ResolvedPalette, ResolvedTheme, StoredCustomization } from '@openvaa/app-shared';
+import type { ResolvedPalette, StoredCustomization } from '@openvaa/app-shared';
 import type { Locator, Page } from '@playwright/test';
-
-/** A colour scheme of the page. */
-export type BrandScheme = keyof ResolvedTheme;
+import type { ColorScheme } from './nonTextContrast';
 
 /** The addresses of an image with a light and a dark file. */
 export interface SchemedUrls {
@@ -53,18 +53,6 @@ export interface BrandingUrls {
   preloadedFace: string;
   /** The family the faces are declared under. */
   fontFamily: string;
-}
-
-/**
- * The URL the browser is given for Supabase: `PUBLIC_SUPABASE_URL`, which the dev server hands the browser and the Playwright config loads from the same environment file, else `SUPABASE_URL`.
- *
- * @returns The URL without a trailing slash.
- * @throws When neither is set, since the address of a stored asset cannot be known then.
- */
-export function browserSupabaseUrl(): string {
-  const url = (process.env.PUBLIC_SUPABASE_URL ?? process.env.SUPABASE_URL)?.trim();
-  if (!url) throw new Error('branding: neither PUBLIC_SUPABASE_URL nor SUPABASE_URL is set');
-  return url.replace(/\/+$/, '');
 }
 
 /**
@@ -188,11 +176,10 @@ export async function expectPalettePainted(page: Page, palette: ResolvedPalette)
  */
 export async function expectSchemedBoxesPainted(
   page: Page,
-  theme: Record<BrandScheme, ResolvedPalette>,
+  theme: Record<ColorScheme, ResolvedPalette>,
   pairs: number
 ): Promise<void> {
-  const schemes: ReadonlyArray<BrandScheme> = ['light', 'dark'];
-  const pair = schemes.map((scheme) => ({
+  const pair = COLOR_SCHEMES.map((scheme) => ({
     scheme,
     background: rgbOf(theme[scheme]['base-100']),
     variables: Object.fromEntries(themeDeclarations(theme[scheme]))
@@ -306,7 +293,7 @@ export async function expectBrandFavicon(page: Page, favicon: SchemedUrls): Prom
  * @param page - The page to read.
  * @param colours - The colour of each scheme as `#rrggbb`.
  */
-export async function expectThemeColors(page: Page, colors: Record<BrandScheme, string>): Promise<void> {
+export async function expectThemeColors(page: Page, colors: Record<ColorScheme, string>): Promise<void> {
   await expect(headElement(page, 'meta[name="theme-color"][media="(prefers-color-scheme: light)"]')).toHaveAttribute(
     'content',
     colors.light
@@ -333,7 +320,7 @@ export async function expectProjectThemeCount(page: Page, count: number): Promis
  * @param image - The image's addresses.
  * @param scheme - The page's colour scheme.
  */
-export function shownUrl(image: ImageUrls, scheme: BrandScheme): string {
+export function shownUrl(image: ImageUrls, scheme: ColorScheme): string {
   return scheme === 'dark' && image.dark ? image.dark : image.light;
 }
 

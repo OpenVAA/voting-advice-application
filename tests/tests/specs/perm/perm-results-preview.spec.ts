@@ -183,9 +183,7 @@ test.describe('perm-org-matching: the live top results on the question pages', (
 
   test.beforeAll(async () => {
     client = new SupabaseAdminClient();
-    const settings = await client.getAppSettings();
-    if (!settings) throw new Error('perm-results-preview: the project has no settings row');
-    seededSettings = settings;
+    seededSettings = await client.requireAppSettings();
   });
 
   test.beforeEach(async ({ page }) => {

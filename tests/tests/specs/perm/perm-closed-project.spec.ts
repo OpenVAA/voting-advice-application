@@ -42,6 +42,7 @@ import {
 import { buildRoute } from '../../utils/buildRoute';
 import { declareEntryScans } from '../../utils/entryAxeScan';
 import { messageOf, messagesOf } from '../../utils/messages';
+import { COLOR_SCHEMES } from '../../utils/nonTextContrast';
 import { PHONE_VIEWPORTS, phoneUse } from '../../utils/phoneViewports';
 import { SupabaseAdminClient } from '../../utils/supabaseAdminClient';
 import { TEST_PASSWORD } from '../../utils/testCredentials';
@@ -49,7 +50,7 @@ import { testIds } from '../../utils/testIds';
 import type { DynamicSettings } from '@openvaa/app-shared';
 import type { Page } from '@playwright/test';
 import type { ContestantRegisterPageFixture } from '../../fixtures/contestant/contestantRegisterPage.fixture';
-import type { BrandingUrls, BrandScheme, ImageUrls } from '../../utils/branding';
+import type { BrandingUrls, ImageUrls } from '../../utils/branding';
 
 /** The candidate the setup project force-registers (its email follows the perm-template fallback contract). */
 const CANDIDATE_EMAIL = 'e2e-perm-closed-project-cand-1@test.openvaa.local';
@@ -75,7 +76,6 @@ const REGISTER_SIGN_IN_ROUTE = buildRoute({ route: 'ContestantAppRegisterCodeSig
 
 /** The brand the closed project carries, derived from the template's inputs. */
 const BRAND_THEME = deriveTheme(PERM_BRANDING_THEME);
-const SCHEMES: ReadonlyArray<BrandScheme> = ['light', 'dark'];
 
 /** The served entity types as the settings store them. */
 type ServedEntityTypes = DynamicSettings['contestantApp']['servedEntityTypes'];
@@ -135,7 +135,7 @@ test.describe("an anonymous visitor sees the project's branding on the entry scr
     urls = brandingUrlsOf(await new SupabaseAdminClient().getAppCustomization());
   });
 
-  for (const scheme of SCHEMES) {
+  for (const scheme of COLOR_SCHEMES) {
     test.describe(`${scheme}, with no script`, () => {
       test.use({ javaScriptEnabled: false, colorScheme: scheme });
 

@@ -43,7 +43,7 @@ export const DEVICE_WALK_STATE_NAMES = [
 /** The name of a state. */
 export type DeviceWalkStateName = (typeof DEVICE_WALK_STATE_NAMES)[number];
 
-/** The page video, on the clip and caption files `device-walk-media.sh` puts in the frontend's static folder. */
+/** The page video, on the clip and caption files `device-walk-media.ts` puts in the frontend's static folder. */
 const PAGE_VIDEO = {
   title: { en: 'Page video' },
   sources: ['/e2e-placeholder/q1.webm', '/e2e-placeholder/q1.mp4'],

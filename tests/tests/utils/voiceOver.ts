@@ -7,6 +7,7 @@
 import { macOSActivateId } from '@guidepup/guidepup';
 import { voiceOverTest } from '@guidepup/playwright';
 import { expect, mergeTests } from '@playwright/test';
+import { walkFocusTo } from './keyboardWalk';
 import { voterJourneyTest } from '../fixtures/voter/voter-journey.fixture';
 import type { VoiceOverPlaywright } from '@guidepup/playwright';
 import type { Locator, TestInfo } from '@playwright/test';
@@ -75,7 +76,7 @@ export async function expectSpoken(voiceOver: VoiceOverPlaywright, pattern: RegE
 const SPEECH_TIMEOUT = 10_000;
 
 /**
- * Press `key` through VoiceOver until `target` has focus, as a keyboard user would.
+ * Press `key` through VoiceOver until `target` has focus, as a keyboard user would. Nothing is pressed when it already has focus.
  *
  * @param key - `Tab` to move forward, `Shift+Tab` to move back.
  */
@@ -84,27 +85,8 @@ export async function tabTo(
   target: Locator,
   key: 'Tab' | 'Shift+Tab' = 'Tab'
 ): Promise<void> {
-  const visited: Array<string> = [];
-  for (let i = 0; i < MAX_TAB_STOPS; i++) {
-    if (await target.evaluate((element) => element === document.activeElement)) return;
-    await voiceOver.press(key);
-    visited.push(await target.page().evaluate(describeActiveElement));
-  }
-  await expect(
-    target,
-    `${key} never reached the control within ${MAX_TAB_STOPS} presses. Focus went to:\n${visited.join('\n')}`
-  ).toBeFocused();
-}
-
-/** The most key presses a walk to one control may take. */
-const MAX_TAB_STOPS = 40;
-
-/** The focused element as a short tag, id, name and text, for a failure message. */
-function describeActiveElement(): string {
-  const element = document.activeElement;
-  if (!element) return '(none)';
-  const label = element.getAttribute('aria-label') ?? element.textContent?.trim().slice(0, 60) ?? '';
-  return `<${element.tagName.toLowerCase()}${element.id ? `#${element.id}` : ''}> ${label}`;
+  if (await target.evaluate((element) => element === document.activeElement)) return;
+  await walkFocusTo({ press: () => voiceOver.press(key), target, what: String(target) });
 }
 
 /**

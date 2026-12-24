@@ -21,24 +21,17 @@
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { deriveTheme, validateStoredCustomization } from '@openvaa/app-shared';
-import {
-  createServiceRoleClient,
-  PERM_BRANDING_MAIL_APP_NAMES,
-  PERM_BRANDING_MAIL_CUSTOMIZATION,
-  PERM_BRANDING_THEME
-} from '@openvaa/dev-seed';
+import { PERM_BRANDING_MAIL_APP_NAMES, PERM_BRANDING_MAIL_CUSTOMIZATION, PERM_BRANDING_THEME } from '@openvaa/dev-seed';
 import { expect, test } from '@playwright/test';
 import { createEmailBucket } from '../../fixtures/shared/emailBucket.fixture';
 import { requestRecovery } from '../../utils/accountAccessClient';
-import { browserSupabaseUrl, publicAssetUrl } from '../../utils/branding';
+import { publicAssetUrl } from '../../utils/branding';
 import { attributeOf, bodyElements, childElements, descendants, textOf } from '../../utils/htmlElements';
 import { BRANDING_MAIL_ADDRESS_PREFIX, freshInvitationAddress } from '../../utils/invitationConstants';
 import { resolveE2eProjectId, SupabaseAdminClient } from '../../utils/supabaseAdminClient';
-import { supabaseSecretKey } from '../../utils/supabaseSecretKey';
-import { supabaseUrl } from '../../utils/supabaseUrl';
+import { browserSupabaseUrl } from '../../utils/supabaseUrl';
 import { TESTS_DIR } from '../../utils/testsDir';
 import type { StoredCustomization } from '@openvaa/app-shared';
-import type { SupabaseClient } from '@supabase/supabase-js';
 import type { EmailRecord } from '../../fixtures/shared/emailBucket.fixture';
 import type { HtmlElement } from '../../utils/htmlElements';
 
@@ -158,7 +151,6 @@ test.describe('perm-branding-mail: the account mails in the project’s brand', 
   const projectId = resolveE2eProjectId();
   /** The service-role client, made in `beforeAll`: its constructor throws when `SUPABASE_URL` is unset, which in a describe body would fail `playwright test --list`. */
   let dataset: SupabaseAdminClient;
-  let service: SupabaseClient;
   /** The branded customization as `beforeAll` stored it. */
   let branded: StoredCustomization;
   /** The public address of the stored light logo. */
@@ -166,24 +158,8 @@ test.describe('perm-branding-mail: the account mails in the project’s brand', 
 
   /** Remove every user and candidate under the spec's prefix, whatever run made them. */
   async function removeEverything(): Promise<void> {
-    const { error } = await service
-      .from('candidates')
-      .delete()
-      .eq('project_id', projectId)
-      .like('last_name', `${BRANDING_MAIL_ADDRESS_PREFIX}%`);
-    if (error) throw new Error(`removeEverything: ${error.message}`);
+    await dataset.removeCandidatesByLastNamePrefix(BRANDING_MAIL_ADDRESS_PREFIX);
     await dataset.removeUsersByEmailPrefix(BRANDING_MAIL_ADDRESS_PREFIX);
-  }
-
-  /** How many candidates under the spec's prefix exist. */
-  async function candidatesLeft(): Promise<number> {
-    const { count, error } = await service
-      .from('candidates')
-      .select('id', { count: 'exact', head: true })
-      .eq('project_id', projectId)
-      .like('last_name', `${BRANDING_MAIL_ADDRESS_PREFIX}%`);
-    if (error) throw new Error(`candidatesLeft: ${error.message}`);
-    return count ?? 0;
   }
 
   /** Upload a committed branding file and return its storage path. */
@@ -221,7 +197,6 @@ test.describe('perm-branding-mail: the account mails in the project’s brand', 
 
   test.beforeAll(async () => {
     dataset = new SupabaseAdminClient();
-    service = createServiceRoleClient(supabaseUrl(), supabaseSecretKey());
     await removeEverything();
     await dataset.removeBrandingObjects();
     const { publisherLogo, ...rest } = PERM_BRANDING_MAIL_CUSTOMIZATION;
@@ -237,7 +212,7 @@ test.describe('perm-branding-mail: the account mails in the project’s brand', 
     await removeEverything();
     expect(await dataset.getAppCustomization()).toEqual({});
     expect(await dataset.countUsersByEmailPrefix(BRANDING_MAIL_ADDRESS_PREFIX)).toBe(0);
-    expect(await candidatesLeft()).toBe(0);
+    expect(await dataset.countCandidatesByLastNamePrefix(BRANDING_MAIL_ADDRESS_PREFIX)).toBe(0);
   });
 
   for (const locale of LOCALES) {

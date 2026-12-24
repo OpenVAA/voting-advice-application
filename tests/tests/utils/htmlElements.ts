@@ -29,6 +29,18 @@ export function attributeOf(element: HtmlElement, name: string): string | undefi
   return element.attrs.find((attribute) => attribute.name === name)?.value;
 }
 
+/**
+ * The `href` of every anchor in an HTML document or fragment, in document order. An anchor with no `href`, or an empty one, is left out.
+ *
+ * @param html - The markup, for instance a mail's HTML body.
+ */
+export function linksInHtml(html: string): Array<string> {
+  return descendants(parse(html))
+    .filter(({ tagName }) => tagName === 'a')
+    .map((anchor) => attributeOf(anchor, 'href'))
+    .filter((href): href is string => !!href);
+}
+
 /** The text inside a node, at any depth, as it is in the document. */
 export function textOf(node: DefaultTreeAdapterTypes.ParentNode): string {
   return node.childNodes

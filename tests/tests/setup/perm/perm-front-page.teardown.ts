@@ -3,21 +3,14 @@
  *
  * Scoped to PREFIX='e2e-perm-front-page-'.
  *
- * It empties the `customization` column, removes the project's branding objects and deletes the prefix. The three steps run independently: a failure in one does not skip the others, because a brand left in the column or in storage would paint every later dataset's pages. Once all three have run, the teardown fails with the one error that occurred, unchanged, or with an `AggregateError` whose message lists every failed step.
+ * `teardownBrandedDataset` empties the `customization` column, removes the project's branding objects and deletes the prefix, because a brand left in the column or in storage would paint every later dataset's pages.
  */
 
 import { test as teardown } from '@playwright/test';
-import { SupabaseAdminClient } from '../../utils/supabaseAdminClient';
-import { runTeardownAsserted } from '../shared/assertTeardown';
-import { runEveryStep } from '../shared/runEveryStep';
+import { teardownBrandedDataset } from '../shared/teardownBrandedDataset';
 
 const PREFIX = 'e2e-perm-front-page-';
 
 teardown('delete perm-front-page dataset and its branding', async () => {
-  const client = new SupabaseAdminClient();
-  await runEveryStep('perm-front-page teardown', [
-    ['empty the customization column', () => client.replaceAppCustomization({})],
-    ['remove the branding objects', async () => void (await client.removeBrandingObjects())],
-    ['delete the prefixed dataset', () => runTeardownAsserted(PREFIX, client)]
-  ]);
+  await teardownBrandedDataset('perm-front-page', PREFIX);
 });

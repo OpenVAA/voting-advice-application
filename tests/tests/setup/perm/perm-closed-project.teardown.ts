@@ -12,6 +12,7 @@ import { test as teardown } from '@playwright/test';
 import { SupabaseAdminClient } from '../../utils/supabaseAdminClient';
 import { runTeardownAsserted } from '../shared/assertTeardown';
 import { runEveryStep } from '../shared/runEveryStep';
+import { brandingSteps } from '../shared/teardownBrandedDataset';
 
 const PREFIX = 'e2e-perm-closed-project-';
 // The auth.users row minted by the setup's forceRegister. runTeardown(PREFIX) deletes the seeded candidate row but NOT the auth user. Idempotent no-op when no matching auth.users row exists.
@@ -23,7 +24,6 @@ teardown('delete perm-closed-project dataset and reopen the project', async () =
     ['unregister the seeded candidate auth user', () => client.unregisterUser(CANDIDATE_EMAIL)],
     ['delete the prefixed dataset', () => runTeardownAsserted(PREFIX, client)],
     ['reopen the project', () => client.ensureProject()],
-    ['empty the customization column', () => client.replaceAppCustomization({})],
-    ['remove the branding objects', async () => void (await client.removeBrandingObjects())]
+    ...brandingSteps(client)
   ]);
 });

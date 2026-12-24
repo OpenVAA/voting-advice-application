@@ -63,6 +63,110 @@ const PARTLY_OVER_OTHERS = 'elmPartiallyObscuring';
 const FRAME_STEP = ' >>> ';
 
 /**
+ * Make the contrast pass and read its result.
+ *
+ * The pass takes several steps, and a page that is still hydrating may replace an element between two of them. The pass is then made again from its start, so that its result is of one page and no element is dropped from it unread.
+ *
+ * @param page - The page, with its animations ended.
+ * @param scan - A run of axe's contrast rule through {@link withUncoveredBackgrounds}: of the page, or of the one element a selector names.
+ * @returns The texts with too little contrast, and those that stay undecided.
+ */
+export async function readTextContrast(
+  page: Page,
+  scan: (alone?: string) => Promise<AxeResults>
+): Promise<TextContrast> {
+  let contrast: TextContrast | undefined;
+  while (contrast === undefined) contrast = await readOnce(page, scan);
+  return contrast;
+}
+
+/**
+ * Assert that no text has too little contrast, that no label of a button or a select is left undecided, and that the text of an open dialog was judged.
+ *
+ * @param contrast - What {@link readTextContrast} read.
+ */
+export function assertTextContrast({ failures, undecidedControls, judgedInDialog }: TextContrast): void {
+  expect.soft(failures, 'text with too little contrast').toEqual([]);
+  expect.soft(undecidedControls, 'labels of buttons and selects whose contrast could not be judged').toEqual([]);
+  if (judgedInDialog !== undefined)
+    expect.soft(judgedInDialog, 'texts of the open dialog whose contrast was judged').toBeGreaterThan(0);
+}
+
+/** Make the pass once. The result is `undefined` when an element that must be looked at again has left the page. */
+async function readOnce(page: Page, scan: (alone?: string) => Promise<AxeResults>): Promise<TextContrast | undefined> {
+  const isGone = (selector: string): Promise<boolean> =>
+    page.evaluate((selector) => document.querySelector(selector) === null, selector);
+  const results = await scan();
+  const failing = nodesOf(results.violations);
+  const passing = nodesOf(results.passes);
+  const undecided: Array<UndecidedNode> = [];
+  for (const node of undecidedNodes(results)) {
+    const { element, reason } = node;
+    if (reason !== PARTLY_OVER_OTHERS || element.includes(FRAME_STEP)) {
+      undecided.push(node);
+      continue;
+    }
+    let again: AxeResults;
+    try {
+      again = await scan(element);
+    } catch (error) {
+      if (await isGone(element)) return undefined;
+      throw error;
+    }
+    const isSame = (other: AxeNode): boolean => selectorOf(other) === element;
+    const [failed, passed] = [nodesOf(again.violations).filter(isSame), nodesOf(again.passes).filter(isSame)];
+    failing.push(...failed);
+    passing.push(...passed);
+    if (failed.length + passed.length === 0) undecided.push(node);
+  }
+  const judged = [...failing, ...passing].map(selectorOf);
+  const { gone, controls, dialogOpen, judgedInDialog } = await page.evaluate(
+    ({ undecided, judged, control, step }) => {
+      // A selector into a frame is of a document this page does not own.
+      const isInside = (selector: string, ancestor: string): boolean =>
+        !selector.includes(step) && document.querySelector(selector)?.closest(ancestor) != null;
+      return {
+        gone: undecided.some((selector) => !selector.includes(step) && document.querySelector(selector) === null),
+        controls: undecided.map((selector) => isInside(selector, control)),
+        dialogOpen: document.querySelector('dialog:modal') !== null,
+        judgedInDialog: judged.filter((selector) => isInside(selector, 'dialog:modal')).length
+      };
+    },
+    { undecided: undecided.map(({ element }) => element), judged, control: CONTROL, step: FRAME_STEP }
+  );
+
+  if (gone) return undefined;
+  return {
+    failures: failing.map(toContrastFailure),
+    undecided,
+    undecidedControls: undecided.filter((_node, index) => controls[index]),
+    judgedInDialog: dialogOpen ? judgedInDialog : undefined
+  };
+}
+
+/**
+ * Run an axe scan of the text contrast with what hides a background from axe taken away, and leave the page as it was found, also when the scan throws.
+ *
+ * @param page - The page, with its animations ended.
+ * @param scan - The scan.
+ * @param alone - The selector of the one element the scan is of, to hide also what an opaque box hides behind it.
+ * @returns The scan's result.
+ */
+export async function withUncoveredBackgrounds<TResult>(
+  page: Page,
+  scan: () => Promise<TResult>,
+  alone: string | null = null
+): Promise<TResult> {
+  const restore = await page.evaluateHandle(uncoverBackgrounds, alone);
+  try {
+    return await scan();
+  } finally {
+    await restore.evaluate((putBack) => putBack());
+    await restore.dispose();
+  }
+}
+
+/**
  * Take away what hides a background from axe, as the file's header lists it.
  *
  * A background image is taken away only when each of its layers is `none`, is sized to nothing in either direction, or is part of a select's arrow: a gradient on a `.select`, not repeated and at most 8 pixels in both directions. That is read from the element's computed style, not from its class, so a button that is given a picture keeps it.
@@ -173,110 +277,6 @@ function uncoverBackgrounds(alone: string | null): () => void {
     observer.disconnect();
     undo.forEach((step) => step());
   };
-}
-
-/**
- * Run an axe scan of the text contrast with what hides a background from axe taken away, and leave the page as it was found, also when the scan throws.
- *
- * @param page - The page, with its animations ended.
- * @param scan - The scan.
- * @param alone - The selector of the one element the scan is of, to hide also what an opaque box hides behind it.
- * @returns The scan's result.
- */
-export async function withUncoveredBackgrounds<TResult>(
-  page: Page,
-  scan: () => Promise<TResult>,
-  alone: string | null = null
-): Promise<TResult> {
-  const restore = await page.evaluateHandle(uncoverBackgrounds, alone);
-  try {
-    return await scan();
-  } finally {
-    await restore.evaluate((putBack) => putBack());
-    await restore.dispose();
-  }
-}
-
-/**
- * Make the contrast pass and read its result.
- *
- * The pass takes several steps, and a page that is still hydrating may replace an element between two of them. The pass is then made again from its start, so that its result is of one page and no element is dropped from it unread.
- *
- * @param page - The page, with its animations ended.
- * @param scan - A run of axe's contrast rule through {@link withUncoveredBackgrounds}: of the page, or of the one element a selector names.
- * @returns The texts with too little contrast, and those that stay undecided.
- */
-export async function readTextContrast(
-  page: Page,
-  scan: (alone?: string) => Promise<AxeResults>
-): Promise<TextContrast> {
-  let contrast: TextContrast | undefined;
-  while (contrast === undefined) contrast = await readOnce(page, scan);
-  return contrast;
-}
-
-/** Make the pass once. The result is `undefined` when an element that must be looked at again has left the page. */
-async function readOnce(page: Page, scan: (alone?: string) => Promise<AxeResults>): Promise<TextContrast | undefined> {
-  const isGone = (selector: string): Promise<boolean> =>
-    page.evaluate((selector) => document.querySelector(selector) === null, selector);
-  const results = await scan();
-  const failing = nodesOf(results.violations);
-  const passing = nodesOf(results.passes);
-  const undecided: Array<UndecidedNode> = [];
-  for (const node of undecidedNodes(results)) {
-    const { element, reason } = node;
-    if (reason !== PARTLY_OVER_OTHERS || element.includes(FRAME_STEP)) {
-      undecided.push(node);
-      continue;
-    }
-    let again: AxeResults;
-    try {
-      again = await scan(element);
-    } catch (error) {
-      if (await isGone(element)) return undefined;
-      throw error;
-    }
-    const isSame = (other: AxeNode): boolean => selectorOf(other) === element;
-    const [failed, passed] = [nodesOf(again.violations).filter(isSame), nodesOf(again.passes).filter(isSame)];
-    failing.push(...failed);
-    passing.push(...passed);
-    if (failed.length + passed.length === 0) undecided.push(node);
-  }
-  const judged = [...failing, ...passing].map(selectorOf);
-  const { gone, controls, dialogOpen, judgedInDialog } = await page.evaluate(
-    ({ undecided, judged, control, step }) => {
-      // A selector into a frame is of a document this page does not own.
-      const isInside = (selector: string, ancestor: string): boolean =>
-        !selector.includes(step) && document.querySelector(selector)?.closest(ancestor) != null;
-      return {
-        gone: undecided.some((selector) => !selector.includes(step) && document.querySelector(selector) === null),
-        controls: undecided.map((selector) => isInside(selector, control)),
-        dialogOpen: document.querySelector('dialog:modal') !== null,
-        judgedInDialog: judged.filter((selector) => isInside(selector, 'dialog:modal')).length
-      };
-    },
-    { undecided: undecided.map(({ element }) => element), judged, control: CONTROL, step: FRAME_STEP }
-  );
-
-  if (gone) return undefined;
-  return {
-    failures: failing.map(toContrastFailure),
-    undecided,
-    undecidedControls: undecided.filter((_node, index) => controls[index]),
-    judgedInDialog: dialogOpen ? judgedInDialog : undefined
-  };
-}
-
-/**
- * Assert that no text has too little contrast, that no label of a button or a select is left undecided, and that the text of an open dialog was judged.
- *
- * @param contrast - What {@link readTextContrast} read.
- */
-export function assertTextContrast({ failures, undecidedControls, judgedInDialog }: TextContrast): void {
-  expect.soft(failures, 'text with too little contrast').toEqual([]);
-  expect.soft(undecidedControls, 'labels of buttons and selects whose contrast could not be judged').toEqual([]);
-  if (judgedInDialog !== undefined)
-    expect.soft(judgedInDialog, 'texts of the open dialog whose contrast was judged').toBeGreaterThan(0);
 }
 
 /**

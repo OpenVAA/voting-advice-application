@@ -17,6 +17,7 @@
  *  - expectNavMenuItems(items)  — assert the menu contains EXACTLY the given item labels, in order.
  *  - closeNav()                  — close the open drawer through its own close item; the dialog closes.
  *  - closeNavByEscape()          — close the open drawer with the Escape key; the dialog closes and focus returns to the menu toggle.
+ *  - openAndCloseNav()          — open the drawer and close it through its close item, which records one `menu_open` usage event.
  *  - expectItemLeadsTo(name, path) — exactly one item has that name, and it is a link to that path.
  *  - expectNoItemLeadsTo(path)  — no item is a link to that path, in any locale.
  *
@@ -75,6 +76,8 @@ export interface NavMenuFixture {
   closeNav(): Promise<void>;
   /** Close the open nav drawer with the Escape key; its dialog closes and focus returns to the menu button. */
   closeNavByEscape(): Promise<void>;
+  /** Open the nav drawer and close it again, which buffers a `menu_open` usage event. */
+  openAndCloseNav(): Promise<void>;
   /**
    * Assert that exactly one item of the open menu has the accessible name `name`, and that it is a link to `path`: the path as the tests' route builder writes it, with or without the base locale's prefix, and nothing after it.
    */
@@ -175,6 +178,11 @@ export function createNavMenu(page: Page): NavMenuFixture {
       await expect(menu).toBeHidden();
       await expect(drawer).toBeHidden();
       await expect(toggle).toBeFocused();
+    },
+
+    async openAndCloseNav(): Promise<void> {
+      await this.openMobileNav();
+      await this.closeNav();
     },
 
     async expectItemLeadsTo(name: string, path: string): Promise<void> {

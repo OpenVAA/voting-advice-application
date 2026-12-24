@@ -68,13 +68,6 @@ async function idOf(client: SupabaseAdminClient, collection: string, suffix: str
   return id as string;
 }
 
-/** The settings the dataset was seeded with, to be restored after a test that changes them. */
-async function seededSettings(client: SupabaseAdminClient): Promise<Record<string, unknown>> {
-  const settings = await client.getAppSettings();
-  if (!settings) throw new Error('perm-missing-nominations: the project has no settings row');
-  return settings;
-}
-
 /** Assert that the results page names el-1, with its info text, in plain text and shows no election picker. */
 async function expectFirstElectionNamed(page: Page): Promise<void> {
   await expect(page.getByTestId(testIds.voter.results.electionName)).toHaveText('[EL1] Election 1');
@@ -206,7 +199,7 @@ test.describe('perm-missing-nominations', () => {
     voterHomePage
   }, testInfo) => {
     const client = new SupabaseAdminClient();
-    const seeded = await seededSettings(client);
+    const seeded = await client.requireAppSettings();
     try {
       await client.updateAppSettings({
         elections: { fewNominationsWarning: { thresholds: { candidate: 2 }, showIn: ['picker'] } }
@@ -243,7 +236,7 @@ test.describe('perm-missing-nominations', () => {
 
   test('the results preview shows the matches of the election the setting names', async ({ page }) => {
     const client = new SupabaseAdminClient();
-    const seeded = await seededSettings(client);
+    const seeded = await client.requireAppSettings();
     const el1 = await idOf(client, 'elections', 'el-1');
     const el3 = await idOf(client, 'elections', 'el-3');
     const co = await idOf(client, 'constituencies', 'co-1a');
@@ -285,7 +278,7 @@ test.describe('perm-missing-nominations', () => {
     }, testInfo) => {
       const client = new SupabaseAdminClient();
       const geometry = createPageGeometry(page);
-      const seeded = await seededSettings(client);
+      const seeded = await client.requireAppSettings();
       const el1 = await idOf(client, 'elections', 'el-1');
       const co = await idOf(client, 'constituencies', 'co-1a');
 

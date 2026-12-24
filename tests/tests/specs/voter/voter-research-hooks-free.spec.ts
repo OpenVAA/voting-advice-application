@@ -20,13 +20,18 @@ import fs from 'node:fs';
 import { expect, test } from '@playwright/test';
 import { isUuidV7 } from '../../../../apps/frontend/src/lib/analytics/uuidv7';
 import { createNavMenu } from '../../fixtures/shared/navMenu.fixture';
-import { createRelayCapture, flushUntil, hasVisitId, visitIdOf } from '../../fixtures/shared/relayCapture.fixture';
-import { createVoterHomePage } from '../../fixtures/voter/voterHomePage.fixture';
+import {
+  createRelayCapture,
+  flushUntil,
+  hasVisitId,
+  researchFields,
+  visitIdOf
+} from '../../fixtures/shared/relayCapture.fixture';
 import { TIMEOUTS, waitForNavigationFocusReset } from '../../helpers';
 import { messageOf } from '../../utils/messages';
 import { SupabaseAdminClient } from '../../utils/supabaseAdminClient';
 import { testIds } from '../../utils/testIds';
-import { walkVoterStages } from '../../utils/voterNavigation';
+import { startToFirstQuestion } from '../../utils/voterNavigation';
 import type { Page } from '@playwright/test';
 import type { RelayBatch, RelayCaptureFixture, RelayEvent } from '../../fixtures/shared/relayCapture.fixture';
 
@@ -46,30 +51,11 @@ async function openHome(page: Page): Promise<void> {
   await waitForNavigationFocusReset(page, { timeout: TIMEOUTS.page });
 }
 
-/** From the front page, start and walk to the first question. */
-async function startToQuestion(page: Page): Promise<void> {
-  await createVoterHomePage(page).clickStart();
-  await walkVoterStages(page, ['question']);
-  await expect(page.getByTestId(testIds.voter.questions.answerOption).first()).toBeVisible({
-    timeout: TIMEOUTS.slowPage
-  });
-}
-
 /** The batches holding an event named `name`, each paired with that event. */
 function batchesWith(capture: RelayCaptureFixture, name: string): Array<{ batch: RelayBatch; event: RelayEvent }> {
   return capture
     .getBatches()
     .flatMap((batch) => batch.events.filter((event) => event.name === name).map((event) => ({ batch, event })));
-}
-
-/** Whether an event named `name` was captured. */
-function captured(capture: RelayCaptureFixture, name: string): boolean {
-  return batchesWith(capture, name).length > 0;
-}
-
-/** The research fields of a batch, `undefined` members dropped. */
-function researchFields(batch: RelayBatch): Settings {
-  return JSON.parse(JSON.stringify({ testCondition: batch.testCondition, trackingId: batch.trackingId })) as Settings;
 }
 
 /** The log provider's records of `name` in the dev server log that hold the run's tracking id. */
@@ -89,9 +75,7 @@ test.describe('research hooks in consent-free mode', () => {
 
   test.beforeAll(async () => {
     client = new SupabaseAdminClient();
-    const settings = await client.getAppSettings();
-    if (!settings) throw new Error('voter-research-hooks-free: the project has no settings row');
-    seeded = settings;
+    seeded = await client.requireAppSettings();
   });
 
   test('a sensitive event carries the tracking id and no visit id', async ({ context, page }) => {
@@ -103,9 +87,9 @@ test.describe('research hooks in consent-free mode', () => {
     });
 
     await openHome(page);
-    await startToQuestion(page);
+    await startToFirstQuestion(page);
     await page.getByTestId(testIds.voter.questions.answerOption).first().click();
-    await flushUntil(page, () => captured(capture, 'answer'), 'the answer was not sent');
+    await flushUntil(page, () => capture.hasEvent('answer'), 'the answer was not sent');
 
     const answers = batchesWith(capture, 'answer');
     expect(answers.map(({ batch }) => batch.trackingId)).toStrictEqual(answers.map(() => RUN_TRACKING_ID));
@@ -123,10 +107,8 @@ test.describe('research hooks in consent-free mode', () => {
   test('a non-sensitive event carries the visit id and the tracking id', async ({ context, page }) => {
     const capture = createRelayCapture(context);
     await openHome(page);
-    const navMenu = createNavMenu(page);
-    await navMenu.openMobileNav();
-    await navMenu.closeNav();
-    await flushUntil(page, () => captured(capture, 'menu_open'), 'the menu_open event was not sent');
+    await createNavMenu(page).openAndCloseNav();
+    await flushUntil(page, () => capture.hasEvent('menu_open'), 'the menu_open event was not sent');
 
     const menus = batchesWith(capture, 'menu_open');
     expect(menus.map(({ batch }) => batch.trackingId)).toStrictEqual(menus.map(() => RUN_TRACKING_ID));
@@ -157,13 +139,13 @@ test.describe('research hooks in consent-free mode', () => {
         }
       });
       await openHome(page);
-      await startToQuestion(page);
+      await startToFirstQuestion(page);
       await page.getByTestId(testIds.voter.questions.answerOption).first().click();
       await page.getByTestId(testIds.voter.questions.previewToggle).click();
       const chip = page.getByTestId(testIds.voter.questions.previewChip).first();
       await expect(chip).toBeVisible({ timeout: TIMEOUTS.slowPage });
       await chip.click();
-      await flushUntil(page, () => captured(capture, 'resultsPreview_entity'), 'resultsPreview_entity was not sent');
+      await flushUntil(page, () => capture.hasEvent('resultsPreview_entity'), 'resultsPreview_entity was not sent');
 
       const entities = batchesWith(capture, 'resultsPreview_entity');
       expect(entities.map(({ batch }) => batch.trackingId)).toStrictEqual(entities.map(() => RUN_TRACKING_ID));

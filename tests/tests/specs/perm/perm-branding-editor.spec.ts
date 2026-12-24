@@ -53,9 +53,10 @@ import {
 } from '../../fixtures/admin/adminContestants.fixture';
 import { createMultilingualTextField } from '../../fixtures/shared/multilingualTextFieldFixture.fixture';
 import { TIMEOUTS, waitForNavigationFocusReset } from '../../helpers';
+import { runEveryStep } from '../../setup/shared/runEveryStep';
+import { brandingSteps } from '../../setup/shared/teardownBrandedDataset';
 import { assertAxeScan, assertDarkThemeApplied } from '../../utils/axeScan';
 import {
-  browserSupabaseUrl,
   expectBrandFavicon,
   expectBrandFont,
   expectHeaderLogo,
@@ -69,11 +70,12 @@ import { homePath, readPreviewTags } from '../../utils/frontPage';
 import { BRANDING_EDITOR_ADDRESS_PREFIX, freshInvitationAddress } from '../../utils/invitationConstants';
 import { localePath } from '../../utils/localePath';
 import { messageOf } from '../../utils/messages';
+import { COLOR_SCHEMES } from '../../utils/nonTextContrast';
 import { attachFullPage } from '../../utils/pageScreenshot';
 import { resolveE2eProjectId, SupabaseAdminClient } from '../../utils/supabaseAdminClient';
 import { supabasePublishableKey } from '../../utils/supabasePublishableKey';
 import { supabaseSecretKey } from '../../utils/supabaseSecretKey';
-import { supabaseUrl } from '../../utils/supabaseUrl';
+import { browserSupabaseUrl, supabaseUrl } from '../../utils/supabaseUrl';
 import { testIds } from '../../utils/testIds';
 import { TESTS_DIR } from '../../utils/testsDir';
 import type { StoredCustomization, ThemeInputKey } from '@openvaa/app-shared';
@@ -81,7 +83,8 @@ import type { Browser, BrowserContext, Locator, Page, TestInfo } from '@playwrig
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { Persona } from '../../fixtures/admin/adminContestants.fixture';
 import type { RawAxeRoute } from '../../utils/axeScan';
-import type { BrandScheme, SchemedUrls } from '../../utils/branding';
+import type { SchemedUrls } from '../../utils/branding';
+import type { ColorScheme } from '../../utils/nonTextContrast';
 
 /** This run's tag, in the candidate's name. */
 const RUN_TAG = crypto.randomUUID().slice(0, 8);
@@ -96,7 +99,6 @@ const EDITOR_ROUTE = buildRoute({ route: 'AdminAppBranding', locale: 'en' });
 const HOME_ROUTE = buildRoute({ route: 'Home', locale: 'en' });
 const CONTESTANT_LOGIN_ROUTE = buildRoute({ route: 'ContestantAppLogin', locale: 'en' });
 const ADMIN_LOGIN_ROUTE = buildRoute({ route: 'AdminAppLogin', locale: 'en' });
-const SCHEMES: ReadonlyArray<BrandScheme> = ['light', 'dark'];
 const LOCALES = ['en', 'fi', 'sv'] as const;
 
 /** The committed branding files the template seeds `perm-branding` with. */
@@ -248,24 +250,8 @@ function lightPathOf(image: { path: string } | null | undefined, member: string)
 
 /** Remove the spec's users and its candidate, whatever run made them. */
 async function removeEverything(): Promise<void> {
-  const { error } = await service
-    .from('candidates')
-    .delete()
-    .eq('project_id', projectId)
-    .like('last_name', `${BRANDING_EDITOR_ADDRESS_PREFIX}%`);
-  if (error) throw new Error(`removeEverything: ${error.message}`);
+  await client.removeCandidatesByLastNamePrefix(BRANDING_EDITOR_ADDRESS_PREFIX);
   await client.removeUsersByEmailPrefix(BRANDING_EDITOR_ADDRESS_PREFIX);
-}
-
-/** How many of the spec's candidates exist. */
-async function candidatesLeft(): Promise<number> {
-  const { count, error } = await service
-    .from('candidates')
-    .select('id', { count: 'exact', head: true })
-    .eq('project_id', projectId)
-    .like('last_name', `${BRANDING_EDITOR_ADDRESS_PREFIX}%`);
-  if (error) throw new Error(`candidatesLeft: ${error.message}`);
-  return count ?? 0;
 }
 
 /** A new persona's address and password. */
@@ -425,7 +411,7 @@ async function expandContrastTables(page: Page): Promise<void> {
 async function freshContext(
   browser: Browser,
   baseURL: string | undefined,
-  colorScheme: BrandScheme
+  colorScheme: ColorScheme
 ): Promise<BrowserContext> {
   return browser.newContext({ baseURL, colorScheme, storageState: { cookies: [], origins: [] } });
 }
@@ -662,16 +648,14 @@ test.describe('perm-branding-editor: the branding editor and the apps on their n
   });
 
   test.beforeEach(async () => {
-    await client.replaceAppCustomization({});
-    await client.removeBrandingObjects();
+    await runEveryStep('perm-branding-editor clearing', brandingSteps(client));
   });
 
   test.afterAll(async () => {
-    await client.replaceAppCustomization({});
-    await client.removeBrandingObjects();
+    await runEveryStep('perm-branding-editor clearing', brandingSteps(client));
     await removeEverything();
     expect(await client.countUsersByEmailPrefix(BRANDING_EDITOR_ADDRESS_PREFIX)).toBe(0);
-    expect(await candidatesLeft()).toBe(0);
+    expect(await client.countCandidatesByLastNamePrefix(BRANDING_EDITOR_ADDRESS_PREFIX)).toBe(0);
     expect(await client.getAppCustomization()).toEqual({});
     expect(await client.listBrandingPaths()).toEqual([]);
   });
@@ -700,7 +684,7 @@ test.describe('perm-branding-editor: the branding editor and the apps on their n
     expect(await client.getAppCustomization()).toEqual({ theme: { light: LIGHT_INPUT } });
 
     const theme = deriveTheme({ light: LIGHT_INPUT });
-    for (const scheme of SCHEMES) {
+    for (const scheme of COLOR_SCHEMES) {
       const context = await freshContext(browser, baseURL, scheme);
       const voter = await context.newPage();
       await openVoterHome(voter);
@@ -709,7 +693,7 @@ test.describe('perm-branding-editor: the branding editor and the apps on their n
     }
 
     await arrangeOnePartnerLogo({ theme: { light: LIGHT_INPUT } });
-    for (const scheme of SCHEMES) {
+    for (const scheme of COLOR_SCHEMES) {
       const context = await freshContext(browser, baseURL, scheme);
       const editor = await context.newPage();
       await signInAndOpenEditor(editor, personas.admin);
@@ -809,7 +793,7 @@ test.describe('perm-branding-editor: the branding editor and the apps on their n
     const contestantPoster = publicAssetUrl(lightPathOf(stored.contestantPoster, 'contestantPoster'));
     expect(await client.listBrandingPaths()).toHaveLength(7);
 
-    for (const scheme of SCHEMES) {
+    for (const scheme of COLOR_SCHEMES) {
       const context = await freshContext(browser, baseURL, scheme);
       const voter = await context.newPage();
       await openVoterHome(voter);
@@ -876,7 +860,7 @@ test.describe('perm-branding-editor: the branding editor and the apps on their n
     const adminPoster = schemedUrlsOf(stored.adminPoster, 'adminPoster');
     const shareImage = publicAssetUrl(lightPathOf(stored.shareImage, 'shareImage'));
 
-    for (const scheme of SCHEMES) {
+    for (const scheme of COLOR_SCHEMES) {
       const context = await freshContext(browser, baseURL, scheme);
       const visitor = await context.newPage();
       await visitor.goto(ADMIN_LOGIN_ROUTE);

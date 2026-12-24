@@ -75,6 +75,7 @@ async function register(role: string, entityExternalId?: string): Promise<Review
       persona.email,
       persona.password
     );
+  else if (role === 'project-editor') await svc().forceRegisterProjectEditor(persona.email, persona.password);
   else await svc().forceRegisterUser(persona.email, persona.password, { entityGrants });
   const user = await svc().getAuthUserByEmail(persona.email);
   if (!user) throw new Error(`adminNominationReview: no user ${persona.email}`);
@@ -87,19 +88,11 @@ async function register(role: string, entityExternalId?: string): Promise<Review
  */
 export async function createReviewPersonas(): Promise<ReviewPersonas> {
   await removeReviewPersonas();
-  const projectEditor = await register('project-editor');
-  const grant = { user_id: projectEditor.id, scope: 'project', target_type: null, role: 'editor' };
-  ok(
-    await svc()
-      .table('grants')
-      .insert({ ...grant, target_id: svc().project }),
-    'granting the project editor'
-  );
   const editors = {} as Record<ReviewCandidateKey, ReviewPersona>;
   for (const key of KEYS) editors[key] = await register(`editor-${key}`, REVIEW_CANDIDATES[key].externalId);
   const personas = {
     admin: await register('admin'),
-    projectEditor,
+    projectEditor: await register('project-editor'),
     otherAdmin: await register('other-admin'),
     editors
   };

@@ -168,9 +168,7 @@ test.describe('perm-front-page: the front page, its link preview and sharing', (
   test.beforeAll(async () => {
     client = new SupabaseAdminClient();
     stored = await client.getAppCustomization();
-    const settings = await client.getAppSettings();
-    if (!settings) throw new Error('perm-front-page: the project has no settings row');
-    seededSettings = settings;
+    seededSettings = await client.requireAppSettings();
     images = frontPageImagesOf(stored);
   });
 

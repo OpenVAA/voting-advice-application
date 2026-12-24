@@ -8,6 +8,7 @@
  *  - container: Locator     — testid-bound `video-container` anchor (the main Layout's `@container` wrapper around the player).
  *  - playButton, loopToggle, loop: Locator — the play control, the waiting-loop pause toggle and the waiting-loop `<video>`.
  *  - expectVideo(present)   — assert the Video element is shown in the viewport, or hidden.
+ *  - servedVideoFiles()     — every served name with its fixture file, which `tests/scripts/device-walk-media.ts` copies for a real device.
  *  - serveVideoMedia(page)  — answer the dev-seed `/e2e-placeholder/**` media URLs from the generated files in `tests/tests/fixtures/media`.
  *
  * **Visibility, not churn:** the Video stays attached across questions, so this reader asserts VISIBILITY, never mount/unmount. The main Layout, shared by the voter and contestant apps, hides the player by collapsing its `@container` wrapper (`max-height: 0`, `overflow: hidden`), making the player transparent and the wrapper `inert`. The Video root's own `hidden` class applies only before the first `load()`; after that a hidden player keeps its box, which is only clipped by the collapsed wrapper.
@@ -30,7 +31,8 @@ import { testIds } from '../../utils/testIds';
 import { TESTS_DIR } from '../../utils/testsDir';
 import type { Locator, Page, Route } from '@playwright/test';
 
-const MEDIA_DIR = path.join(TESTS_DIR, 'fixtures/media');
+/** The folder of the generated media files. */
+export const MEDIA_DIR = path.join(TESTS_DIR, 'fixtures/media');
 
 /** The stems of the generated clips in `tests/tests/fixtures/media`, each present as `.webm` (VP9) and `.mp4` (H.264). */
 export type VideoClipStem = 'main-16x9' | 'main-16x9-8s' | 'loop-9x16' | 'main-0p8';
@@ -104,7 +106,7 @@ export async function serveVideoMedia(page: Page, options: ServeVideoMediaOption
     const label = basename.slice(0, basename.length - extension.length);
     const file = Object.hasOwn(captionOverrides, basename)
       ? captionOverrides[basename]
-      : fixtureFileFor(label, extension, overrides);
+      : fixtureFileFor(basename, overrides);
     if (!file) return route.fulfill({ status: 404 });
     if (hold !== undefined && label === hold) await released;
     if (extension === '.webm' || extension === '.mp4') return fulfillRanged(route, file, CONTENT_TYPES[extension]);
@@ -141,23 +143,29 @@ async function fulfillRanged(route: Route, file: string, contentType: string): P
 }
 
 /**
- * The fixture file that answers a request for `<label><extension>`, or `undefined` when none does.
+ * Every name {@link serveVideoMedia} serves under `/e2e-placeholder/`, with the fixture file in {@link MEDIA_DIR} that answers it.
+ *
+ * @param overrides - Another clip for a clip label, for both its `.webm` and `.mp4` name.
  */
-function fixtureFileFor(
-  label: string,
-  extension: string,
-  overrides: Readonly<Record<string, VideoClipStem>>
-): string | undefined {
-  if (extension === '.webm' || extension === '.mp4') {
-    const stem = Object.hasOwn(overrides, label) ? overrides[label] : DEFAULT_CLIPS[label];
-    return stem ? `${stem}${extension}` : undefined;
+export function servedVideoFiles(overrides: Readonly<Record<string, VideoClipStem>> = {}): Record<string, string> {
+  const files: Record<string, string> = {};
+  for (const [label, stem] of Object.entries({ ...DEFAULT_CLIPS, ...overrides })) {
+    for (const extension of ['.webm', '.mp4']) files[`${label}${extension}`] = `${stem}${extension}`;
   }
-  if (LOCALE_CAPTION_FILES.has(`${label}${extension}`)) return `${label}${extension}`;
-  if (extension === '.vtt') return CAPTIONED_LABELS.has(label) ? 'one-cue.vtt' : undefined;
-  if (extension === '.jpg' && label.endsWith('-poster')) {
-    return CAPTIONED_LABELS.has(label.slice(0, -'-poster'.length)) ? 'poster.jpg' : undefined;
+  for (const label of CAPTIONED_LABELS) {
+    files[`${label}.vtt`] = 'one-cue.vtt';
+    files[`${label}-poster.jpg`] = 'poster.jpg';
   }
-  return undefined;
+  for (const name of LOCALE_CAPTION_FILES) files[name] = name;
+  return files;
+}
+
+/**
+ * The fixture file that answers a request for `basename`, or `undefined` when none does.
+ */
+function fixtureFileFor(basename: string, overrides: Readonly<Record<string, VideoClipStem>>): string | undefined {
+  const files = servedVideoFiles(overrides);
+  return Object.hasOwn(files, basename) ? files[basename] : undefined;
 }
 
 export interface VideoFixture {

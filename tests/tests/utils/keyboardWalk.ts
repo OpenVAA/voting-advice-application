@@ -5,9 +5,10 @@
  */
 
 import { expect } from '@playwright/test';
+import { measureOutlineContrast, NON_TEXT_CONTRAST_MINIMUM } from './nonTextContrast';
 import type { Locator, Page } from '@playwright/test';
 
-/** The most presses {@link tabTo} makes before it gives up. */
+/** The most presses {@link walkFocusTo} makes before it gives up. */
 const MAX_PRESSES = 40;
 
 /**
@@ -24,11 +25,30 @@ export async function tabTo(
   what: string,
   { backwards = false }: { backwards?: boolean } = {}
 ): Promise<void> {
+  await walkFocusTo({ press: () => page.keyboard.press(backwards ? 'Shift+Tab' : 'Tab'), target, what });
+}
+
+/**
+ * Press a key until `target` has focus, starting from where focus is.
+ *
+ * @param press - Presses the key that moves focus once.
+ * @param target - The element the walk must reach.
+ * @param what - What the element is, for the failure message, which also lists what the walk reached instead.
+ */
+export async function walkFocusTo({
+  press,
+  target,
+  what
+}: {
+  press: () => Promise<void>;
+  target: Locator;
+  what: string;
+}): Promise<void> {
   const reached: Array<string> = [];
-  for (let press = 0; press < MAX_PRESSES; press++) {
-    await page.keyboard.press(backwards ? 'Shift+Tab' : 'Tab');
+  for (let presses = 0; presses < MAX_PRESSES; presses++) {
+    await press();
     if (await target.evaluate((element) => element === document.activeElement)) return;
-    reached.push(await describeFocused(page));
+    reached.push(await describeFocused(target.page()));
   }
   expect(reached, `Tab must reach ${what} within ${MAX_PRESSES} presses`).toContain(what);
 }
@@ -52,7 +72,7 @@ function describeFocused(page: Page): Promise<string> {
 export async function expectFocusOutline(drawn: Locator, what: string): Promise<void> {
   await expect(drawn, `${what} is on screen while it has focus`).toBeInViewport();
   const outline = await drawn.evaluate((element) => {
-    const { outlineStyle, outlineWidth, outlineOffset, outlineColor } = getComputedStyle(element);
+    const { outlineStyle, outlineWidth, outlineOffset } = getComputedStyle(element);
     const width = parseFloat(outlineWidth);
     const reach = width + parseFloat(outlineOffset);
     const box = element.getBoundingClientRect();
@@ -69,33 +89,12 @@ export async function expectFocusOutline(drawn: Locator, what: string): Promise<
       for (const [side, beyond] of Object.entries(sides))
         if (beyond > 0.5) cutBy.push(`${side} by <${node.tagName.toLowerCase()} role="${node.getAttribute('role')}">`);
     }
-
-    // A canvas turns a colour of any notation into the sRGB bytes that are painted.
-    const canvas = document.createElement('canvas');
-    canvas.width = canvas.height = 1;
-    const context = canvas.getContext('2d', { willReadFrequently: true })!;
-    const luminanceOf = (...layers: Array<string>): number => {
-      context.clearRect(0, 0, 1, 1);
-      for (const color of layers) {
-        context.fillStyle = color;
-        context.fillRect(0, 0, 1, 1);
-      }
-      const [red, green, blue] = [...context.getImageData(0, 0, 1, 1).data].map((byte) => {
-        const part = byte / 255;
-        return part <= 0.04045 ? part / 12.92 : ((part + 0.055) / 1.055) ** 2.4;
-      });
-      return 0.2126 * red + 0.7152 * green + 0.0722 * blue;
-    };
-    const behind: Array<string> = [];
-    for (let node = element.parentElement; node; node = node.parentElement)
-      behind.unshift(getComputedStyle(node).backgroundColor);
-    const [darker, lighter] = [luminanceOf(...behind), luminanceOf(...behind, outlineColor)].sort((a, b) => a - b);
-    const contrast = Math.round(((lighter + 0.05) / (darker + 0.05)) * 100) / 100;
-    return { drawn: outlineStyle !== 'none' && width > 0, contrast, cutBy };
+    return { drawn: outlineStyle !== 'none' && width > 0, cutBy };
   });
   expect(outline.drawn, `${what} shows a focus outline`).toBe(true);
-  expect(outline.contrast, `${what} shows a focus outline that stands out from its background`).toBeGreaterThanOrEqual(
-    3
-  );
+  expect(
+    await measureOutlineContrast(drawn),
+    `${what} shows a focus outline that stands out from its background`
+  ).toBeGreaterThanOrEqual(NON_TEXT_CONTRAST_MINIMUM);
   expect(outline.cutBy, `${what} shows its whole focus outline`).toEqual([]);
 }

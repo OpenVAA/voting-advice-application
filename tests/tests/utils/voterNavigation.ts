@@ -295,3 +295,16 @@ export async function navigateToFirstQuestion(page: Page): Promise<void> {
   const answerOption = page.getByTestId(testIds.voter.questions.answerOption).first();
   await answerOption.waitFor({ state: 'visible', timeout: TIMEOUTS.element });
 }
+
+/**
+ * From the front page, which must be showing, start and walk to the first question, whose choices must show.
+ *
+ * @param page - Playwright Page, on the voter app's front page.
+ */
+export async function startToFirstQuestion(page: Page): Promise<void> {
+  await createVoterHomePage(page).clickStart();
+  await walkVoterStages(page, ['question']);
+  await expect(page.getByTestId(testIds.voter.questions.answerOption).first()).toBeVisible({
+    timeout: TIMEOUTS.slowPage
+  });
+}

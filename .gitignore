@@ -152,5 +152,5 @@ infra/modules/**/.terraform.lock.hcl
 *.accounts.json
 infra/scripts/load-check/*.accounts.*
 
-# Device-walk media copied by tests/scripts/device-walk-media.sh; never committed.
+# Device-walk media copied by tests/scripts/device-walk-media.ts; never committed.
 apps/frontend/static/e2e-placeholder/

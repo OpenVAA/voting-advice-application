@@ -7,11 +7,9 @@
  */
 
 import { test as setup } from '@playwright/test';
-import { TIMEOUTS } from '../../helpers';
 import { setupFromTemplate } from '../shared/setupFromTemplate';
 
 setup('import the perm-question-video dataset for the VoiceOver walk', async () => {
-  setup.setTimeout(TIMEOUTS.testMax);
   await setupFromTemplate('perm-question-video', {
     extraTeardownPrefix: ['test-', 'e2e-perm-']
   });

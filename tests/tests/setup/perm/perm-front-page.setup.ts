@@ -7,12 +7,9 @@
  */
 
 import { test as setup } from '@playwright/test';
-import { TIMEOUTS } from '../../helpers';
 import { setupFromTemplate } from '../shared/setupFromTemplate';
 
 setup('import perm-front-page dataset', async () => {
-  setup.setTimeout(TIMEOUTS.testMax);
-
   await setupFromTemplate('perm-front-page', {
     extraTeardownPrefix: ['test-', 'e2e-perm-']
   });

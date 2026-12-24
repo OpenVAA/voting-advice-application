@@ -20,7 +20,7 @@
  */
 
 import { expect } from '@playwright/test';
-import { linksInHtml } from '../../utils/linksInHtml';
+import { linksInHtml } from '../../utils/htmlElements';
 import type { Page } from '@playwright/test';
 
 /**

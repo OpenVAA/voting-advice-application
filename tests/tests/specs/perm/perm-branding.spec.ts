@@ -26,7 +26,6 @@ import { expect, minimalVoterResultsTest as test } from '../../fixtures/voter/mi
 import { assertAxeScan, assertDarkThemeApplied } from '../../utils/axeScan';
 import {
   brandingUrlsOf,
-  browserSupabaseUrl,
   expectBrandFavicon,
   expectBrandFont,
   expectHeaderBackground,
@@ -37,17 +36,19 @@ import {
   expectThemeColors
 } from '../../utils/branding';
 import { buildRoute } from '../../utils/buildRoute';
+import { COLOR_SCHEMES } from '../../utils/nonTextContrast';
 import { SupabaseAdminClient } from '../../utils/supabaseAdminClient';
+import { browserSupabaseUrl } from '../../utils/supabaseUrl';
 import { testIds } from '../../utils/testIds';
 import { navigateToFirstQuestion } from '../../utils/voterNavigation';
 import type { ThemeInput } from '@openvaa/app-shared';
 import type { Page } from '@playwright/test';
 import type { AxeRoute } from '../../utils/axeScan';
-import type { BrandingUrls, BrandScheme } from '../../utils/branding';
+import type { BrandingUrls } from '../../utils/branding';
+import type { ColorScheme } from '../../utils/nonTextContrast';
 
 const THEME = deriveTheme(PERM_BRANDING_THEME);
 const HOME_ROUTE = buildRoute({ route: 'Home', locale: 'en' });
-const SCHEMES: ReadonlyArray<BrandScheme> = ['light', 'dark'];
 
 /** The brand's inputs with the light primary set to the light base, which no palette can pass. */
 const FAILING_THEME: ThemeInput = {
@@ -84,7 +85,7 @@ const RESULTS_SCAN: AxeRoute = {
 /**
  * Assert the brand's paint of one scheme on the page: every theme variable, the font, the header bar and the header logo.
  */
-async function expectBrandedPaint(page: Page, scheme: BrandScheme, urls: BrandingUrls): Promise<void> {
+async function expectBrandedPaint(page: Page, scheme: ColorScheme, urls: BrandingUrls): Promise<void> {
   await expectPalettePainted(page, THEME[scheme]);
   await expectBrandFont(page, urls.fontFamily);
   await expectHeaderBackground(page, THEME[scheme]['base-200']);
@@ -113,7 +114,7 @@ test.describe('perm-branding: the project brand on the voter app', () => {
     urls = brandingUrlsOf(stored);
   });
 
-  for (const scheme of SCHEMES) {
+  for (const scheme of COLOR_SCHEMES) {
     test.describe(`first paint with no script, ${scheme}`, () => {
       test.use({ javaScriptEnabled: false, colorScheme: scheme });
 

@@ -112,9 +112,7 @@ test.describe('perm-content-pages: page heroes and trimmed sections', () => {
   test.beforeAll(async () => {
     client = new SupabaseAdminClient();
     stored = await client.getAppCustomization();
-    const settings = await client.getAppSettings();
-    if (!settings) throw new Error('perm-content-pages: the project has no settings row');
-    seededSettings = settings;
+    seededSettings = await client.requireAppSettings();
     poster = stored.poster as StoredImage;
     adminPoster = stored.adminPoster as StoredImage;
     const urls = storedImageUrlsOf(stored);

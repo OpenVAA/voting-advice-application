@@ -18,6 +18,8 @@ import {
   Writer
 } from '@openvaa/dev-seed';
 import { expect } from '@playwright/test';
+import { runEveryStep } from './runEveryStep';
+import { brandingSteps } from './teardownBrandedDataset';
 import { resolveE2eProjectId, SupabaseAdminClient } from '../../utils/supabaseAdminClient';
 import type { Template } from '@openvaa/dev-seed';
 
@@ -192,8 +194,7 @@ export async function setupFromTemplate(
       );
       expect(() => validateStoredCustomization(persisted)).not.toThrow();
     } else {
-      await client.removeBrandingObjects();
-      await client.replaceAppCustomization({});
+      await runEveryStep('setupFromTemplate branding', brandingSteps(client));
       expect(await client.getAppCustomization(), `post-seed customization of ${templateName}`).toEqual({});
     }
   }

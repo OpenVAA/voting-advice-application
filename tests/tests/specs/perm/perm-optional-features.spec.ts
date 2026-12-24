@@ -164,9 +164,7 @@ test.describe('perm-optional-features: small optional features of the voter app'
 
   test.beforeAll(async () => {
     client = new SupabaseAdminClient();
-    const settings = await client.getAppSettings();
-    if (!settings) throw new Error('perm-optional-features: the project has no settings row');
-    seededSettings = settings;
+    seededSettings = await client.requireAppSettings();
     for (const externalId of [INFO_QUESTION, RANKING_QUESTION]) {
       const found = await client.findData('questions', { external_id: { $eq: externalId } });
       const rows = found.type === 'success' ? (found.data ?? []) : [];

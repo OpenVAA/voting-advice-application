@@ -254,6 +254,43 @@ export class SupabaseAdminClient extends DevSeedAdminClient {
   }
 
   /**
+   * Remove, in this client's project, every candidate whose last name begins with a prefix.
+   *
+   * For a spec that names its candidates under a prefix of its own, whichever run made them.
+   *
+   * @param prefix - The beginning of the last names to remove. At least eight characters, as for {@link removeUsersByEmailPrefix}.
+   * @throws Error if the prefix is too short, or if the removal fails.
+   */
+  async removeCandidatesByLastNamePrefix(prefix: string): Promise<void> {
+    if (prefix.length < 8) {
+      throw new Error(`removeCandidatesByLastNamePrefix: the prefix '${prefix}' is shorter than eight characters`);
+    }
+    const { error } = await this.client
+      .from('candidates')
+      .delete()
+      .eq('project_id', this.projectId)
+      .like('last_name', `${prefix}%`);
+    if (error) throw new Error(`removeCandidatesByLastNamePrefix: ${error.message}`);
+  }
+
+  /**
+   * How many candidates of this client's project have a last name that begins with a prefix.
+   *
+   * @param prefix - The beginning of the last names to count.
+   * @throws Error if the count fails; a failed count is never read as "none".
+   */
+  async countCandidatesByLastNamePrefix(prefix: string): Promise<number> {
+    const { count, error } = await this.client
+      .from('candidates')
+      .select('id', { count: 'exact', head: true })
+      .eq('project_id', this.projectId)
+      .like('last_name', `${prefix}%`);
+    if (error || count === null)
+      throw new Error(`countCandidatesByLastNamePrefix: ${error?.message ?? 'no count was returned'}`);
+    return count;
+  }
+
+  /**
    * Remove, in this client's project, every candidate and organization that carries no external id and that a user whose address begins with a prefix edits, with the grants naming it.
    *
    * The `identity-callback` Edge Function creates an identity's own entity with no external id, so no dataset's prefix teardown reaches it. The entity is found through the user's editor grants and through the database's record of registrations, which the test-only `test_identity_registrations` lists for the service role, so an entity whose grant a test removed is found too. That function exists only where the test setup installed `apps/supabase/supabase/tests/fixtures/invitation-link-witness.psql`. Call this before {@link removeUsersByEmailPrefix}: both go with the user. A row with an external id belongs to a dataset and is left to that dataset's teardown.
@@ -656,6 +693,18 @@ export class SupabaseAdminClient extends DevSeedAdminClient {
       throw new Error(`getAppSettings: fetch failed: ${error.message}`);
     }
     return (row?.settings ?? null) as Record<string, unknown> | null;
+  }
+
+  /**
+   * The persisted `app_settings.settings` of this client's project, for a caller that cannot go on without them.
+   *
+   * @returns The settings, as {@link getAppSettings} reads them.
+   * @throws Error naming the project if it has no settings row, or if the read fails.
+   */
+  async requireAppSettings(): Promise<Record<string, unknown>> {
+    const settings = await this.getAppSettings();
+    if (!settings) throw new Error(`requireAppSettings: the project ${this.projectId} has no settings row`);
+    return settings;
   }
 
   /**

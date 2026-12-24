@@ -167,24 +167,8 @@ test.describe('candidate mail in the candidate’s language and the project’s 
 
   /** Remove every user and candidate under the spec's prefix, whatever run made them. */
   async function removeEverything(): Promise<void> {
-    const { error } = await service
-      .from('candidates')
-      .delete()
-      .eq('project_id', projectId)
-      .like('last_name', `${CANDIDATE_MAIL_ADDRESS_PREFIX}%`);
-    if (error) throw new Error(`removeEverything: ${error.message}`);
+    await dataset.removeCandidatesByLastNamePrefix(CANDIDATE_MAIL_ADDRESS_PREFIX);
     await dataset.removeUsersByEmailPrefix(CANDIDATE_MAIL_ADDRESS_PREFIX);
-  }
-
-  /** How many candidates under the spec's prefix exist. */
-  async function candidatesLeft(): Promise<number> {
-    const { count, error } = await service
-      .from('candidates')
-      .select('id', { count: 'exact', head: true })
-      .eq('project_id', projectId)
-      .like('last_name', `${CANDIDATE_MAIL_ADDRESS_PREFIX}%`);
-    if (error) throw new Error(`candidatesLeft: ${error.message}`);
-    return count ?? 0;
   }
 
   test.beforeAll(async () => {
@@ -205,7 +189,7 @@ test.describe('candidate mail in the candidate’s language and the project’s 
     await restoreOverrides();
     await removeEverything();
     expect(await dataset.countUsersByEmailPrefix(CANDIDATE_MAIL_ADDRESS_PREFIX)).toBe(0);
-    expect(await candidatesLeft()).toBe(0);
+    expect(await dataset.countCandidatesByLastNamePrefix(CANDIDATE_MAIL_ADDRESS_PREFIX)).toBe(0);
     if (priorOverrides !== undefined) {
       const overrides = overridesOf(await readCustomization());
       for (const [key, prior] of Object.entries(priorOverrides)) {
