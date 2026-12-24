@@ -415,12 +415,12 @@ export class SupabaseDataProvider extends supabaseAdapterMixin(UniversalAdapter)
     result.poster = parseStoredImage(stored.poster, supabaseUrl);
     result.contestantPoster = parseStoredImage(stored.contestantPoster, supabaseUrl);
 
-    // Localize translation overrides (each value is a LocalizedString)
+    // A text is overridden only in the locales it is stored in: in any other, the application's own text in that locale is nearer than an override in another language.
     if (stored.translationOverrides) {
       const localized: Record<string, string> = {};
       for (const [key, val] of Object.entries(stored.translationOverrides)) {
-        const resolved = getLocalized(val, localeOptions);
-        if (resolved != null) localized[key] = resolved;
+        const text = val[localeOptions.locale];
+        if (text) localized[key] = text;
       }
       // reason: `TranslationKey` is a generated frontend union while the stored keys are arbitrary strings, so this narrowing cannot be decided here and no schema can validate it.
       result.translationOverrides = localized as Record<TranslationKey, string>;

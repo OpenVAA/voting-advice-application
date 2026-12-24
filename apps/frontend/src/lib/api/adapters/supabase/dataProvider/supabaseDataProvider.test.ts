@@ -1380,13 +1380,15 @@ describe('SupabaseDataProvider', () => {
       );
     });
 
-    it('localizes translationOverrides (each override value is a LocalizedString)', async () => {
+    it('gives the translationOverrides of the locale alone, never one stored in another language', async () => {
       mockSupabase._mockResponses['app_settings'] = {
         data: {
           customization: {
             translationOverrides: {
               'common.appTitle': { en: 'My VAA', fi: 'Minun VAA' },
-              'common.startButton': { en: 'Start', fi: 'Aloita' }
+              'common.startButton': { en: 'Start', fi: 'Aloita' },
+              'common.next': { en: 'Onwards' },
+              'common.previous': { en: 'Back', fi: '' }
             }
           }
         },
@@ -1406,8 +1408,7 @@ describe('SupabaseDataProvider', () => {
 
       // reason: tests use string literals not in the strict TranslationKey union; index access requires the same key type
       const overrides = result.translationOverrides as Record<string, string> | undefined;
-      expect(overrides?.['common.appTitle']).toBe('Minun VAA');
-      expect(overrides?.['common.startButton']).toBe('Aloita');
+      expect(overrides).toEqual({ 'common.appTitle': 'Minun VAA', 'common.startButton': 'Aloita' });
     });
 
     it('localizes contestantAppFAQ question and answer fields', async () => {
