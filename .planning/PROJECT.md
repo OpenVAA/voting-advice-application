@@ -69,7 +69,7 @@ A reliable, well-tested VAA framework that developers can confidently extend, cu
 **Owed:**
 - The da, et, fr and lb texts are machine-written and ship without a native speaker's review (operator's decision).
 - Not checked by hand in the device walk: phase 229's `229-WALK.md`, section 8. Android with TalkBack and screen readers on Windows were not covered.
-- The accessibility scans do not judge the contrast of button and select labels: axe leaves them undecided. See the pending todo `2026-12-23-axe-leaves-button-and-select-contrast-undecided`.
+- The accessibility scans judge button and select labels, but leave 595 other texts undecided, none a measured failure; the operator decides whether any should fail (`229-12-CONTRAST.md`). Hovered, pressed and focused buttons are judged only where a scan sets that state.
 - The question import checks neither video content nor the locales of range labels (pending todo `2026-12-23-question-import-video-and-range-label-locales`).
 - After deployment: the share menu on an iPhone, videos and captions from the hosted storage, link previews in social networks.
 - The localized publisher logo is not here; it exists on PR #920.
