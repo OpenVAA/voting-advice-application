@@ -266,11 +266,19 @@ const FAINT = 'color: #ffffff; background-color: #e0e0e0;';
 const CLEAR = 'color: #000000; background-color: #ffffff;';
 const PICTURE = 'background-image: linear-gradient(90deg, #ffffff, #000000); background-size: 100% 100%;';
 
+/** Content of the page that axe takes to lie above an open modal dialog. */
+const RAISED_PAGE = `<div style="position: absolute; top: 0; left: 0; width: 100vw; height: 100vh; z-index: 10; ${CLEAR}">Behind the dialog</div>`;
+
 /** Open the front page and, once it has hydrated, which would remove them, append `html` to its main content. */
 async function openWithSamples(page: Page, html: string): Promise<void> {
   await page.goto(buildRoute({ route: 'Home', locale: 'en' }));
   await waitForNavigationFocusReset(page);
   await page.getByRole('main').evaluate((main, samples) => main.insertAdjacentHTML('beforeend', samples), html);
+}
+
+/** Open the sample dialog as a modal one. */
+async function openSampleDialog(page: Page): Promise<void> {
+  await page.evaluate(() => document.querySelector<HTMLDialogElement>('#sample-dialog')?.showModal());
 }
 
 test('text contrast — the label of a button and of a native select is judged', async ({ page }) => {
@@ -310,7 +318,7 @@ test('text contrast — a label on an opaque bar is judged whatever the bar cove
   await openWithSamples(
     page,
     `<div style="position: relative;">
-       ${'<div style="height: 5px;"></div>'.repeat(20)}
+       <div>${'<div style="height: 5px; transition: all 10s;"></div>'.repeat(20)}</div>
        <div style="position: absolute; inset: 0; ${CLEAR}">
          <button id="faint-on-bar" class="btn" style="height: auto; ${FAINT}">Faint<br>label</button>
          <button id="clear-on-bar" class="btn" style="height: auto; ${CLEAR}">Clear<br>label</button>
@@ -320,6 +328,60 @@ test('text contrast — a label on an opaque bar is judged whatever the bar cove
   const { failures, undecided } = await judgeTextContrast(page);
   expect(undecided).toEqual([]);
   expect(failures.map(({ element, ratio }) => [element, ratio])).toEqual([['#faint-on-bar', 1.32]]);
+});
+
+test('text contrast — a label in a modal dialog is judged whatever the page raises behind it', async ({ page }) => {
+  await openWithSamples(
+    page,
+    `${RAISED_PAGE}
+     <dialog id="sample-dialog" style="position: fixed; inset: 0; ${CLEAR}">
+       <p id="faint-text-in-dialog" style="color: #e0e0e0;">Faint text</p>
+       <button id="faint-in-dialog" class="btn" style="${FAINT}">Faint</button>
+       <button id="clear-in-dialog" class="btn" style="${CLEAR}">Clear</button>
+     </dialog>`
+  );
+  await openSampleDialog(page);
+  const { failures, undecidedControls, judgedInDialog } = await judgeTextContrast(page);
+  expect(failures.map(({ element, ratio }) => [element, ratio])).toEqual([
+    ['#faint-text-in-dialog', 1.32],
+    ['#faint-in-dialog', 1.32]
+  ]);
+  expect(undecidedControls).toEqual([]);
+  expect(judgedInDialog).toBe(3);
+});
+
+test('text contrast — a control the dialog itself covers is named', async ({ page }) => {
+  await openWithSamples(
+    page,
+    `${RAISED_PAGE}
+     <dialog id="sample-dialog" style="position: fixed; inset: 0; ${CLEAR}">
+       <div style="position: relative;">
+         <button id="veiled" class="btn" style="${CLEAR}">Veiled</button>
+         <div style="position: absolute; inset: 0; z-index: 5; background-color: rgb(255 255 255 / 0.85);"></div>
+       </div>
+     </dialog>`
+  );
+  await openSampleDialog(page);
+  const { undecidedControls, judgedInDialog } = await judgeTextContrast(page);
+  expect(undecidedControls.map(({ element, reason }) => [element, reason])).toEqual([['#veiled', 'bgOverlap']]);
+  expect(judgedInDialog).toBe(0);
+});
+
+test('text contrast — a control in a dialog with no background is named when the page raises something behind it', async ({
+  page
+}) => {
+  await openWithSamples(
+    page,
+    `${RAISED_PAGE}
+     <section style="${CLEAR}">
+       <dialog id="sample-dialog" style="position: fixed; inset: 0; background: transparent;">
+         <button id="on-nothing" type="button" style="color: #000000; background: transparent;">Label</button>
+       </dialog>
+     </section>`
+  );
+  await openSampleDialog(page);
+  const { undecidedControls } = await judgeTextContrast(page);
+  expect(undecidedControls.map(({ element, reason }) => [element, reason])).toEqual([['#on-nothing', 'bgOverlap']]);
 });
 
 test('text contrast — the background images stay away through a change of the page, and come back when the scan throws', async ({

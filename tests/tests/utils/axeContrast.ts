@@ -7,7 +7,7 @@
  *
  *   - A background image that lies behind no text. axe stops at any `background-image` other than `none`, whatever the image draws. daisyUI gives a button the two layers `none, var(--fx-noise)`, and sizes the second `calc(var(--noise, 0) * 100%)`: with no `--noise` in the theme it is 0% wide and draws nothing. Its select draws the arrow as two gradients of 4 by 4 pixels in the end padding. {@link uncoverBackgrounds} states what counts as such an image.
  *   - The transparent close button a modal dialog lays over its own contents.
- *   - What lies behind an opaque background. axe gives no verdict on a text whose lines, or whose first letter and the rest, lie over different elements, those that an opaque box hides included: the page behind a dialog or behind a bar that stays at the window's edge. Such a text is scanned once more on its own, with everything outside its nearest opaque box hidden.
+ *   - What lies behind an opaque background. axe gives no verdict on a text whose lines, or whose first letter and the rest, lie over different elements, those that an opaque box hides included: the page behind a dialog or behind a bar that stays at the window's edge. Nor does it give one on a text of a modal dialog when the page behind has a positioned element with a `z-index` there: axe takes that element to lie above the dialog, which the browser always draws on top. Such a text is scanned once more on its own, with everything outside its nearest opaque box hidden, or, in a modal dialog, everything outside the dialog. What covers a text inside its dialog so stays, and with it the lack of a verdict.
  *
  * Every other image stays, so text over a picture, a gradient or a video stays undecided. That is no failure, with one exception: the label of a button or a select must be judged (see {@link assertTextContrast}), so a control cannot leave the judged set unnoticed, as it would if a daisyUI release drew its buttons in another way.
  */
@@ -59,6 +59,12 @@ const CONTROL = 'button, [role="button"], input[type="submit"], input[type="butt
 /** axe's reason for a text whose parts lie over different elements. */
 const PARTLY_OVER_OTHERS = 'elmPartiallyObscuring';
 
+/** axe's reason for a text it takes to lie under another element. */
+const UNDER_ANOTHER = 'bgOverlap';
+
+/** A dialog the browser draws above the whole page. */
+const MODAL = 'dialog:modal';
+
 /** What stands between the steps of a selector that leads into a frame or a shadow root. */
 const FRAME_STEP = ' >>> ';
 
@@ -96,13 +102,18 @@ export function assertTextContrast({ failures, undecidedControls, judgedInDialog
 async function readOnce(page: Page, scan: (alone?: string) => Promise<AxeResults>): Promise<TextContrast | undefined> {
   const isGone = (selector: string): Promise<boolean> =>
     page.evaluate((selector) => document.querySelector(selector) === null, selector);
+  const isInModal = (selector: string): Promise<boolean> =>
+    page.evaluate(([selector, modal]) => document.querySelector(selector)?.closest(modal) != null, [selector, MODAL]);
   const results = await scan();
   const failing = nodesOf(results.violations);
   const passing = nodesOf(results.passes);
   const undecided: Array<UndecidedNode> = [];
   for (const node of undecidedNodes(results)) {
     const { element, reason } = node;
-    if (reason !== PARTLY_OVER_OTHERS || element.includes(FRAME_STEP)) {
+    const mayBeJudgedAlone =
+      !element.includes(FRAME_STEP) &&
+      (reason === PARTLY_OVER_OTHERS || (reason === UNDER_ANOTHER && (await isInModal(element))));
+    if (!mayBeJudgedAlone) {
       undecided.push(node);
       continue;
     }
@@ -121,18 +132,18 @@ async function readOnce(page: Page, scan: (alone?: string) => Promise<AxeResults
   }
   const judged = [...failing, ...passing].map(selectorOf);
   const { gone, controls, dialogOpen, judgedInDialog } = await page.evaluate(
-    ({ undecided, judged, control, step }) => {
+    ({ undecided, judged, control, modal, step }) => {
       // A selector into a frame is of a document this page does not own.
       const isInside = (selector: string, ancestor: string): boolean =>
         !selector.includes(step) && document.querySelector(selector)?.closest(ancestor) != null;
       return {
         gone: undecided.some((selector) => !selector.includes(step) && document.querySelector(selector) === null),
         controls: undecided.map((selector) => isInside(selector, control)),
-        dialogOpen: document.querySelector('dialog:modal') !== null,
-        judgedInDialog: judged.filter((selector) => isInside(selector, 'dialog:modal')).length
+        dialogOpen: document.querySelector(modal) !== null,
+        judgedInDialog: judged.filter((selector) => isInside(selector, modal)).length
       };
     },
-    { undecided: undecided.map(({ element }) => element), judged, control: CONTROL, step: FRAME_STEP }
+    { undecided: undecided.map(({ element }) => element), judged, control: CONTROL, modal: MODAL, step: FRAME_STEP }
   );
 
   if (gone) return undefined;
@@ -171,34 +182,36 @@ export async function withUncoveredBackgrounds<TResult>(
  *
  * A background image is taken away only when each of its layers is `none`, is sized to nothing in either direction, or is part of a select's arrow: a gradient on a `.select`, not repeated and at most 8 pixels in both directions. That is read from the element's computed style, not from its class, so a button that is given a picture keeps it.
  *
- * Every change is an inline style, because axe writes the attributes of an element, but not its style, into the selector it reports it by. `transition-property` is among them so that an element that animates all its properties does not cross-fade its image away, which axe would read as an image.
+ * Every change to an element is an inline style, because axe writes the attributes of an element, but not its style, into the selector it reports it by. No element of the page makes a transition meanwhile: one that animates all its properties would cross-fade its image away, which axe would read as an image, and one inside a hidden element would stay visible until its transition ends.
  *
  * The page may still be hydrating, which resets the attributes of its elements, or may mount an element, so the changes are made again on every change of the document until the page is put back.
  *
  * Runs in the page, so it uses nothing from this module.
  *
- * @param alone - The selector of one element: everything outside the nearest opaque box that holds it is then hidden too. An element that stands in no such box, or in one that an ancestor makes translucent, is left as it is.
+ * @param alone - The selector of one element: everything outside the nearest opaque box that holds it is then hidden too, or everything outside its modal dialog when the box is in one. An element that stands in no such box, or in one that an ancestor makes translucent, is left as it is.
  * @returns A function that puts the page back as it was.
  */
 function uncoverBackgrounds(alone: string | null): () => void {
   const ARROW_MAX = 8;
   const undo: Array<() => void> = [];
 
+  // Adopted rather than added as an element, so that no content security policy refuses it.
+  const noTransitions = new CSSStyleSheet();
+  noTransitions.replaceSync('*, ::before, ::after { transition-property: none !important; }');
+  document.adoptedStyleSheets.push(noTransitions);
+
   const override = (element: Element, property: string, value: string): void => {
     if (!(element instanceof HTMLElement || element instanceof SVGElement)) return;
     const { style } = element;
     if (style.getPropertyValue(property) === value && style.getPropertyPriority(property)) return;
     const hadStyle = element.hasAttribute('style');
-    const overrides = { 'transition-property': 'none', [property]: value };
-    for (const [name, overriding] of Object.entries(overrides)) {
-      const previous = style.getPropertyValue(name);
-      const priority = style.getPropertyPriority(name);
-      style.setProperty(name, overriding, 'important');
-      undo.unshift(() => {
-        if (previous) style.setProperty(name, previous, priority);
-        else style.removeProperty(name);
-      });
-    }
+    const previous = style.getPropertyValue(property);
+    const priority = style.getPropertyPriority(property);
+    style.setProperty(property, value, 'important');
+    undo.unshift(() => {
+      if (previous) style.setProperty(property, previous, priority);
+      else style.removeProperty(property);
+    });
     // Runs last, as the undoing runs in reverse.
     if (!hadStyle) undo.push(() => element.getAttribute('style') === '' && element.removeAttribute('style'));
   };
@@ -235,13 +248,16 @@ function uncoverBackgrounds(alone: string | null): () => void {
     });
   };
 
-  const opaqueBoxOf = (element: Element | null): Element | null => {
+  /** The box outside which nothing shows behind the element. The search ends at a modal dialog, which the browser takes out of its ancestors. */
+  const shieldOf = (element: Element | null): Element | null => {
+    const modal = element?.closest('dialog:modal');
     let box: Element | null = null;
     for (let current = element; current; current = current.parentElement) {
       const { backgroundColor, opacity } = getComputedStyle(current);
       if (opacity !== '1') return null;
       // A computed colour with an alpha below 1 is written `rgba()` or with a slash.
       if (!/^(rgba|transparent)|\//.test(backgroundColor)) box ??= current;
+      if (current === modal) return box && modal;
     }
     return box;
   };
@@ -257,7 +273,7 @@ function uncoverBackgrounds(alone: string | null): () => void {
       .querySelectorAll('dialog[open] > .modal-backdrop')
       .forEach((button) => override(button, 'visibility', 'hidden'));
 
-    for (let inner = opaqueBoxOf(alone ? document.querySelector(alone) : null); inner?.parentElement;) {
+    for (let inner = shieldOf(alone ? document.querySelector(alone) : null); inner?.parentElement;) {
       const outer: Element = inner.parentElement;
       for (const sibling of outer.children) if (sibling !== inner) override(sibling, 'visibility', 'hidden');
       inner = outer;
@@ -276,6 +292,9 @@ function uncoverBackgrounds(alone: string | null): () => void {
   return () => {
     observer.disconnect();
     undo.forEach((step) => step());
+    // The page takes its own styles back before its transitions, so that none runs on the way.
+    document.documentElement.getBoundingClientRect();
+    document.adoptedStyleSheets = document.adoptedStyleSheets.filter((sheet) => sheet !== noTransitions);
   };
 }
 
@@ -318,7 +337,7 @@ function selectorOf({ target }: AxeNode): string {
 /** The start of a node's markup, without the inline style {@link uncoverBackgrounds} set on it, which axe may have cut short. */
 function startOf(html: string): string {
   return html
-    .replace(/ ?(background-image|transition-property):( none !important;|\.\.\.)/g, '')
+    .replace(/ ?background-image:( none !important;|\.\.\.)/g, '')
     .replace(/ style=""/g, '')
     .replace(/\s+/g, ' ')
     .slice(0, 300);
