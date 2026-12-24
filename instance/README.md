@@ -1,0 +1,150 @@
+# Instance overlay
+
+This directory holds a deployment's customisation of OpenVAA. A deployment that keeps its own
+repository on top of this one customises its instance by **adding files here only**: it never edits
+an upstream file, so merging a new upstream release never conflicts with its changes.
+
+Upstream ships this README alone, and with nothing else here the build is the plain OpenVAA build.
+The README is also what keeps the directory present, so the production image's `COPY instance instance`
+never fails.
+
+## Layout
+
+```text
+instance/
+├── staticSettings.json      # merged over packages/app-shared/src/settings/staticSettings.ts
+├── static/                  # laid over apps/frontend/static/
+│   ├── favicon.png
+│   ├── fonts/my-font.css
+│   └── images/logo.svg
+└── messages/
+    ├── en.json              # laid over apps/frontend/messages/en/*.json
+    └── fi.json
+```
+
+Every part is optional. Add only the files and keys you change.
+
+### `staticSettings.json`
+
+```json
+{
+  "admin": { "email": "admin@example.org" },
+  "colors": {
+    "light": { "primary": "#123456", "overrides": { "primary-content": "#ffffff" } }
+  },
+  "font": { "name": "My Font", "url": "/fonts/my-font.css" },
+  "publisherLogo": { "url": "/images/logo.svg", "urlDark": "/images/logo-dark.svg" },
+  "supportedLocales": [
+    { "code": "fi", "name": "Suomi", "isDefault": true },
+    { "code": "sv", "name": "Svenska" }
+  ]
+}
+```
+
+The file is deep-merged over the shipped `staticSettings.ts`: objects are merged key by key, arrays
+(such as `supportedLocales`) replace the shipped array whole. A scheme's colours are brand inputs
+(`primary`, `secondary`, `accent`, `neutral`, `base-100`, `warning` and an optional `tint`), from
+which `deriveTheme` derives the full palette written into the frontend's DaisyUI light and dark
+themes at build time; `success`, `info` and `error` follow `primary`, `accent` and `warning`. A
+derived colour, such as `base-300` or a `*-content` text colour, can only be pinned under
+`overrides`. An unset `*-content` colour is black or white, whichever contrasts more, except
+`base-content`, which is `neutral`. The palette must pass the WCAG AA contrast pairs, or the build
+fails naming the pair. `font.url` is the stylesheet the root layout links, and `publisherLogo` is
+the static fallback for the publisher logo.
+
+The default locale of `supportedLocales`, the one marked `isDefault` or else the first, is served
+without a prefix, at `/`; every other locale, `en` included when it is not the default, is served
+under its prefix, such as `/en/`. With the example above, `/` serves Finnish and `/sv/` Swedish.
+A request for the default locale's own prefix, such as `/fi/` or `/fi/results`, lands on the
+unprefixed address through a 307 redirect. The project's `default_locale` in the database, set by
+`BOOTSTRAP_DEFAULT_LOCALE` at bootstrap, must be the same locale; the server logs an error when it is not.
+
+### `static/`
+
+A file at `instance/static/<path>` replaces `apps/frontend/static/<path>` and is served at
+`/<path>`; a new path is added. Every base file you do not replace is kept. The example above
+replaces the favicon and adds a font stylesheet and a logo, which `staticSettings.json` then points
+at.
+
+### `messages/<locale>.json`
+
+One file per locale, holding only the keys it changes, nested as in the frontend catalogues:
+
+```json
+{ "common": { "closeDialog": "Sulje" } }
+```
+
+See [`apps/frontend/messages/README.md`](../apps/frontend/messages/README.md) for the catalogues
+themselves.
+
+## Precedence
+
+| What             | Wins first                                            | Then                                              | Then                   |
+| ---------------- | ----------------------------------------------------- | ------------------------------------------------- | ---------------------- |
+| A message's text | the backend's `appCustomization.translationOverrides` | `instance/messages/<locale>.json`                 | the frontend catalogue |
+| The logo         | the publisher logo of the backend's app customization | `publisherLogo` in `instance/staticSettings.json` | the OpenVAA logo       |
+| A setting        | `instance/staticSettings.json`                        | `staticSettings.ts`                               |                        |
+| A static file    | `instance/static/<path>`                              | `apps/frontend/static/<path>`                     |                        |
+
+The mails of the `account-access` Edge Function do not read `instance/messages`: an Edge Function is deployed on its own and sees only the database. They take the app name in their subjects, and any rewording, from the backend's stored `translationOverrides` alone, so a deployment that renames its app sets `translationOverrides['dynamic.appName']` there, and the `accountAccess.*` keys to reword a mail.
+
+## Validation
+
+The build checks the overlay and fails, naming the file and the offending key, when:
+
+- `staticSettings.json` holds a key the settings do not have, at any level, or is not a JSON object;
+- a colour is not a six-digit hex colour such as `#2546a8`;
+- a palette, given and derived colours together, misses a WCAG 2.1 AA contrast pair; the message names
+  the scheme, the pair and the ratio;
+- `font.name` is not a plain family name of letters, digits, spaces, `_` and `-`;
+- a URL (`font.url`, `publisherLogo.url`, `publisherLogo.urlDark`) is neither a same-origin path
+  starting with a single `/` (without `..`) nor an `https:` URL, or holds whitespace, quotes, angle
+  brackets, parentheses or backslashes;
+- `supportedLocales` is empty or marks more than one locale `isDefault`;
+- a locale in `supportedLocales`, the default included, has no compiled message catalogue;
+- a message file is for a locale the frontend does not compile, overrides a key the frontend catalogue
+  does not have, or changes a message's `{placeholder}` set or HTML tag set;
+- `instance/static/`, anything under it, `instance/messages/` or a message file is a symbolic link.
+
+An `https:` URL on another host passes, but it makes every voter's browser send its IP address and
+user agent to that host on every page load, before any consent is asked. Prefer a file under
+`instance/static/`, served from the deployment's own origin.
+
+## What cannot be overlaid
+
+- **`dataAdapter`.** The build rejects it in `staticSettings.json`: the hosted-settings guards read the
+  data adapter from `staticSettings.ts` itself.
+- **Dynamic settings.** These are the database's `app_settings`, edited in the Admin App, not files.
+- **The texts of the mails the Edge Functions send.** They live in
+  `apps/supabase/supabase/functions/_shared/mailTemplates.ts` and are deployed with the
+  functions, not with the frontend. The recovery mail names the login pages'
+  `common.account.forgotPassword` label as the frontend catalogue spells it, so overriding that key, in
+  `instance/messages/<locale>.json` or in the backend's `translationOverrides`, makes the mail name a
+  control the pages no longer show.
+
+## Working with the overlay
+
+- **Development.** Restart `yarn dev` after changing anything under `instance/`: the merged static
+  directory and the generated message project are built when the Vite configuration loads. Restart
+  it as well after editing a frontend catalogue file (`apps/frontend/messages/<locale>/<file>.json`)
+  that holds a key `instance/messages` overrides: the generated project compiles a merged copy of
+  that file, written to `apps/frontend/.instance/messages/` when the configuration loads, not the
+  file itself.
+- **Building.** `yarn build` rebuilds `@openvaa/app-shared` and the frontend when an overlay file
+  changes; Turborepo hashes `instance/staticSettings.json`, `instance/static/**` and
+  `instance/messages/**`. A cache hit writes its outputs over `apps/frontend/build/` without
+  removing files that are no longer outputs, so after deleting an overlay file remove
+  `apps/frontend/build/` before you inspect it.
+- **The image.** The production image copies `instance/`. A deployment pipeline that builds from
+  `git archive` of a commit sends only tracked files, so commit every overlay file.
+- **Generated files.** The build writes the merged static directory and the generated message
+  project into `apps/frontend/.instance/`, which is gitignored. Each set of static inputs gets its
+  own `static-<fingerprint>` directory; directories for other inputs are removed once they are more
+  than a day old. A running `yarn dev` refreshes the modification time of the directory it serves
+  every hour, so it is never removed from under the server.
+
+## Running the upstream suites
+
+The upstream unit and E2E suites assert the shipped settings, assets and texts. Run them with the
+overlay files removed, leaving this README, then restore the overlay for the deployment's own
+checks.
