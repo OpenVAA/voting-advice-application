@@ -56,8 +56,8 @@ The dialog that exports every row of described collections as one file, built in
   import type { RadioGroupOption } from '#lib/components/input/index.ts';
   import type { TranslationKey } from '#types/index.ts';
   import type { ActionResult } from '$app/forms';
-  import type { ExportedReply, RefusedRow } from '../importPlan.type';
   import type { TransferFileFormat } from '../importDescription.type';
+  import type { ExportedReply, RefusedRow } from '../importPlan.type';
   import type { ExportDialogProps } from './ExportDialog.type';
 
   let { description, postAction, locales, counts, onExported, ...restProps }: ExportDialogProps = $props();

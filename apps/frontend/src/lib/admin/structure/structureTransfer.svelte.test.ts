@@ -36,8 +36,8 @@ function row(id: string, values: Record<string, unknown> = {}): CollectionRow {
 const ROWS: Record<string, Array<CollectionRow>> = {
   elections: [row('election', { constituency_group_ids: ['id-regions', 'id-cities'] })],
   constituency_groups: [
-    row('regions', { constituency_ids: ['id-north', 'id-south', 'id-west'] }),
-    row('cities', { constituency_ids: ['id-north'] })
+    row('regions', { sort_order: 1, constituency_ids: ['id-north', 'id-south', 'id-west'] }),
+    row('cities', { sort_order: 2, constituency_ids: ['id-north'] })
   ],
   constituencies: [row('north'), row('south'), row('west')]
 };

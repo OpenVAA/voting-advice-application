@@ -1,6 +1,7 @@
 import { PROJECT_FORMAT } from '@openvaa/app-shared';
 import { TRANSFER_ACTIONS, TRANSFER_SENTENCES } from '#lib/admin/collections/collectionTransfer.ts';
 import { planImport } from '#lib/admin/collections/import/planImport.ts';
+import { IMPORT_LIMITS } from '#lib/admin/collections/import/readImportFile.ts';
 import { ENTITY_CONTENT_OPTIONS, ENTITY_TRANSFER } from '#lib/admin/entities/entityTransfer.ts';
 import { QUESTION_TRANSFER, QUESTION_TRANSFER_TEXTS } from '#lib/admin/questions/import/questionTransfer.ts';
 import { STRUCTURE_TRANSFER } from '#lib/admin/structure/structure.ts';
@@ -16,12 +17,16 @@ import type { ImportStoredSnapshot } from '#lib/admin/questions/import/importPla
 /** The words of the parts, in the format's order. */
 const PARTS: ReadonlyArray<TransferTexts> = [STRUCTURE_TRANSFER.texts, QUESTION_TRANSFER_TEXTS, ENTITY_TRANSFER.texts];
 
+/** A larger file than a list takes, since the answers of every entity are in it. The request stays within `BODY_SIZE_LIMIT` and the import's time limit. */
+const PROJECT_LIMITS = { ...IMPORT_LIMITS, maxBytes: 12 * 1024 * 1024 };
+
 /** The export and import of a whole project. */
 export const PROJECT_TRANSFER: CollectionTransfer = {
   format: PROJECT_FORMAT,
   actions: TRANSFER_ACTIONS,
   fileSlug: 'project',
   fileFormats: ['json'],
+  limits: PROJECT_LIMITS,
   exportOptions: ENTITY_CONTENT_OPTIONS.map((option) => ({ ...option, initial: option.key === 'answers' })),
   plan: (input) => {
     const { checked, ...rest } = input;

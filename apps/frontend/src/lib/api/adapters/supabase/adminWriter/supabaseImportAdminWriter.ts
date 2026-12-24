@@ -6,6 +6,7 @@ import { SupabaseNominationAdminWriter } from './supabaseNominationAdminWriter';
 import { SUPABASE_PAGE_SIZE } from '../pageSize';
 import type { ServedEntityType } from '@openvaa/app-shared';
 import type { Json } from '@openvaa/supabase-types';
+import type { PostgrestError } from '@supabase/supabase-js';
 import type { ImportCommit, ImportRowVersion } from '#lib/admin/collections/import/importPlan.type.ts';
 import type { InvitationMode } from '#lib/admin/contestants/invitationModes.ts';
 import type { AdminRpcRefusal } from './adminRpcOutcome';
@@ -112,7 +113,10 @@ export class SupabaseImportAdminWriter extends SupabaseNominationAdminWriter {
    * @param commit - The items, referencing each other by external id, and the version of every row the import touches.
    */
   importEntities(commit: Pick<ImportCommit, 'items' | 'versions'>): Promise<ImportEntitiesOutcome> {
-    return this.#import('admin_import_entities', commit);
+    return importOutcome(
+      'admin_import_entities',
+      this.supabase.rpc('admin_import_entities', { p_project_id: this.projectId, ...argumentsOf(commit) })
+    );
   }
 
   /**
@@ -120,28 +124,36 @@ export class SupabaseImportAdminWriter extends SupabaseNominationAdminWriter {
    * @param commit - The items of all their collections and the versions.
    */
   importProject(commit: Pick<ImportCommit, 'items' | 'versions'>): Promise<ImportEntitiesOutcome> {
-    return this.#import('admin_import_project', commit);
+    return importOutcome(
+      'admin_import_project',
+      this.supabase.rpc('admin_import_project', { p_project_id: this.projectId, ...argumentsOf(commit) })
+    );
   }
+}
 
-  async #import(
-    call: 'admin_import_entities' | 'admin_import_project',
-    { items, versions }: Pick<ImportCommit, 'items' | 'versions'>
-  ): Promise<ImportEntitiesOutcome> {
-    const { data, error } = await this.supabase.rpc(call, {
-      p_project_id: this.projectId,
-      p_data: items as Json,
-      p_versions: versions.filter(isRowOfCollection) as Json
-    });
-    if (error) {
-      reportRpcFailure(call, error.code);
-      const refusal = rpcRefusalOf(error, ['answersInvalidated', 'parentRequired', 'shapeRefused', 'modeNotAllowed']);
-      if (refusal.type === 'answersInvalidated') return { type: 'answersInvalidated' };
-      if (refusal.type !== 'failure') return { type: 'invalid' };
-      return structureRefusalOf(error, ['rowChanged', 'forbidden', 'parentCycle']);
-    }
-    const parsed = EntityImportResultSchema.safeParse(data);
-    return parsed.success ? { type: 'imported', ...parsed.data } : reportAnswerFailure(call, parsed.error);
+/** The items and versions as an import function takes them. */
+function argumentsOf({ items, versions }: Pick<ImportCommit, 'items' | 'versions'>): {
+  p_data: Json;
+  p_versions: Json;
+} {
+  return { p_data: items as Json, p_versions: versions.filter(isRowOfCollection) as Json };
+}
+
+/** What the answer of an import function means. */
+async function importOutcome(
+  call: 'admin_import_entities' | 'admin_import_project',
+  answer: PromiseLike<{ data: unknown; error: PostgrestError | null }>
+): Promise<ImportEntitiesOutcome> {
+  const { data, error } = await answer;
+  if (error) {
+    reportRpcFailure(call, error.code);
+    const refusal = rpcRefusalOf(error, ['answersInvalidated', 'parentRequired', 'shapeRefused', 'modeNotAllowed']);
+    if (refusal.type === 'answersInvalidated') return { type: 'answersInvalidated' };
+    if (refusal.type !== 'failure') return { type: 'invalid' };
+    return structureRefusalOf(error, ['rowChanged', 'forbidden', 'parentCycle']);
   }
+  const parsed = EntityImportResultSchema.safeParse(data);
+  return parsed.success ? { type: 'imported', ...parsed.data } : reportAnswerFailure(call, parsed.error);
 }
 
 /** Whether a version is of a row of a collection. A nomination's version goes with the nomination in its entity's item. */

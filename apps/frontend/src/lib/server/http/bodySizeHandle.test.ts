@@ -34,6 +34,15 @@ describe('bodySizeHandle', () => {
     expect(result).toEqual({ status: 200, resolved: true });
   });
 
+  it.each(['contestants', 'alliances', 'factions', 'project-file'])(
+    'passes an oversized import on the %s route and caps its other actions',
+    async (page) => {
+      const routeId = `/admin/[[project=uuid]]/(protected)/${page}`;
+      expect((await handle(eventFor('/a?/commitImport', routeId, post('/a', oversized)))).status).toBe(200);
+      expect((await handle(eventFor('/a?/other', routeId, post('/a', oversized)))).status).toBe(413);
+    }
+  );
+
   it('caps another action of the questions route', async () => {
     const path = '/admin/questions?/reorder';
     const result = await handle(eventFor(path, '/admin/[[project=uuid]]/(protected)/questions', post(path, oversized)));

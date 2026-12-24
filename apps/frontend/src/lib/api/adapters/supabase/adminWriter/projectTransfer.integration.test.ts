@@ -1,0 +1,388 @@
+// @vitest-environment node
+/**
+ * The export and import of a project against a live local Supabase, called as any server code can call them: with a writer of an explicit project, and with no page and no request.
+ *
+ * What it proves, with `A` and `B` two empty projects the file creates and `ADMIN` an administrator of both:
+ *
+ * 1. **One file fills an empty project**, in one commit: a structure, questions and entities that name each other, with nominations, answers, an invitation by email and a registration code.
+ * 2. **An export holds no code, no identifier and no address that was not asked for.** The export of `A` with its answers is searched as text for each.
+ * 3. **An export holds the addresses when they are asked for, and never a code.**
+ * 4. **The export of `A` imported into `B` shows voters the same content**, read as an anonymous voter through the app's own data provider, and `B` exports the same document.
+ * 5. **Importing the file again changes nothing.**
+ *
+ * Gating and cleaning up are those of `supabaseAdminWriter.integration.test.ts`: the file skips without `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY` and `SUPABASE_SECRET_KEY`, throws instead when `ADMIN_WRITER_INTEGRATION_REQUIRED=1`, and deletes its projects and its user at the end.
+ */
+
+import { parseImportJson, PROJECT_FORMAT } from '@openvaa/app-shared';
+import { createClient } from '@supabase/supabase-js';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { PROJECT_TRANSFER } from '#lib/admin/project/projectTransfer.ts';
+import { checkImport, commitImport, exportRows } from '#lib/server/admin/collectionPages.ts';
+import { projectReader } from '#lib/server/admin/projectTransfer.ts';
+import { SupabaseAdminWriter } from './supabaseAdminWriter';
+import { SupabaseDataProvider } from '../dataProvider/supabaseDataProvider';
+import type { Database } from '@openvaa/supabase-types';
+import type { SupabaseClient } from '@supabase/supabase-js';
+import type { CheckedReply, ExportedReply, ImportedReply } from '#lib/admin/collections/import/importPlan.type.ts';
+
+const SUPABASE_URL = process.env.SUPABASE_URL ?? '';
+const PUBLISHABLE_KEY = process.env.SUPABASE_PUBLISHABLE_KEY ?? '';
+const SECRET_KEY = process.env.SUPABASE_SECRET_KEY ?? '';
+const hasSupabase = Boolean(SUPABASE_URL && PUBLISHABLE_KEY && SECRET_KEY);
+
+if (process.env.ADMIN_WRITER_INTEGRATION_REQUIRED === '1' && !hasSupabase)
+  throw new Error(
+    'ADMIN_WRITER_INTEGRATION_REQUIRED=1 but SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY or SUPABASE_SECRET_KEY is unset, so this file would skip instead of running.'
+  );
+
+/** The project `seed.sql` creates. */
+const DEFAULT_PROJECT_ID = '00000000-0000-0000-0000-000000000001';
+const HANG_GUARD_MS = 120_000;
+const LOCALES = ['en', 'fi'];
+const RUN_ID = crypto.randomUUID();
+const PASSWORD = `Pw-${RUN_ID}`;
+const INVITED_ADDRESS = `transfer-invited-${RUN_ID}@example.test`;
+
+/** A small project whose every kind of row names another one of the same file. */
+const DOCUMENT = {
+  format: PROJECT_FORMAT.format,
+  version: PROJECT_FORMAT.version,
+  elections: [
+    {
+      external_id: 'el-council',
+      name: { en: 'Council election', fi: 'Valtuustovaalit' },
+      election_date: '2027-04-18',
+      nomination_shape: 'organization_list',
+      current_round: 1,
+      constituency_groups: ['cg-towns'],
+      sort_order: 1
+    }
+  ],
+  constituency_groups: [
+    { external_id: 'cg-towns', name: { en: 'Towns', fi: 'Kaupungit' }, constituencies: ['co-north', 'co-south'] }
+  ],
+  constituencies: [
+    { external_id: 'co-north', name: { en: 'North', fi: 'Pohjoinen' }, sort_order: 1 },
+    { external_id: 'co-south', name: { en: 'South', fi: 'Etelä' }, sort_order: 2 }
+  ],
+  question_categories: [
+    {
+      external_id: 'qc-taxes',
+      name: { en: 'Taxes', fi: 'Verot' },
+      category_type: 'opinion',
+      draft: false,
+      sort_order: 1
+    }
+  ],
+  questions: [
+    {
+      external_id: 'q-lower',
+      type: 'singleChoiceOrdinal',
+      category: 'qc-taxes',
+      name: { en: 'Taxes should be lowered.', fi: 'Veroja pitäisi laskea.' },
+      choices: [
+        { id: '1', label: { en: 'Disagree', fi: 'Eri mieltä' }, normalizableValue: 1 },
+        { id: '2', label: { en: 'Agree', fi: 'Samaa mieltä' }, normalizableValue: 2 }
+      ],
+      allow_open: true,
+      elections: ['el-council'],
+      draft: false,
+      sort_order: 1
+    },
+    {
+      external_id: 'q-draft',
+      type: 'text',
+      category: 'qc-taxes',
+      name: { en: 'Not asked yet', fi: 'Ei vielä kysytty' },
+      draft: true,
+      sort_order: 2
+    }
+  ],
+  organizations: [
+    {
+      external_id: 'or-green',
+      name: { en: 'Greens', fi: 'Vihreät' },
+      confirmed: true,
+      nominations: [{ election: 'el-council', constituency: 'co-north', confirmed: true }],
+      answers: { 'q-lower': { value: '1' } }
+    }
+  ],
+  candidates: [
+    {
+      external_id: 'ca-aino',
+      first_name: 'Aino',
+      last_name: 'Virtanen',
+      confirmed: true,
+      nominations: [
+        {
+          election: 'el-council',
+          constituency: 'co-north',
+          organization: 'or-green',
+          election_symbol: '2',
+          confirmed: true
+        }
+      ],
+      answers: { 'q-lower': { value: '2', info: { en: 'Yes, soon.', fi: 'Kyllä, pian.' } } },
+      invitation: INVITED_ADDRESS
+    },
+    {
+      external_id: 'ca-otso',
+      first_name: 'Otso',
+      last_name: 'Niemi',
+      confirmed: true,
+      nominations: [
+        {
+          election: 'el-council',
+          constituency: 'co-north',
+          organization: 'or-green',
+          election_symbol: '3',
+          confirmed: true
+        }
+      ],
+      invitation: 'code'
+    }
+  ],
+  factions: [],
+  alliances: []
+};
+
+describe.skipIf(!hasSupabase)('A project exported and imported against the local database', () => {
+  let service: SupabaseClient<Database>;
+  let client: SupabaseClient<Database>;
+  let A: string;
+  let B: string;
+  let userId: string;
+  let exported: Record<string, unknown>;
+  let code: string;
+
+  function writerOf(projectId: string): SupabaseAdminWriter {
+    return new SupabaseAdminWriter({ fetch, client, projectId });
+  }
+
+  async function createProject(name: string): Promise<string> {
+    const { data: home } = await service.from('projects').select('account_id').eq('id', DEFAULT_PROJECT_ID).single();
+    const { data, error } = await service
+      .from('projects')
+      .insert({
+        account_id: home!.account_id,
+        name: `${name} ${RUN_ID}`,
+        default_locale: 'en',
+        locales: LOCALES,
+        open_for_voters: true
+      })
+      .select('id')
+      .single();
+    if (error) throw new Error(`insert project failed: ${error.message}`);
+    const settings = {
+      access: { contestantEditing: 'open' },
+      contestantApp: { servedEntityTypes: { candidate: { registrationModes: ['email', 'code'] } } }
+    };
+    const { error: settingsError } = await service
+      .from('app_settings')
+      .upsert({ project_id: data.id, settings }, { onConflict: 'project_id' });
+    if (settingsError) throw new Error(`write settings failed: ${settingsError.message}`);
+    const { error: grantError } = await service
+      .from('grants')
+      .insert({ user_id: userId, scope: 'project', role: 'admin', target_id: data.id });
+    if (grantError) throw new Error(`insert grant failed: ${grantError.message}`);
+    return data.id;
+  }
+
+  async function exportOf(projectId: string, options: Array<string>): Promise<Record<string, unknown>> {
+    const form = new FormData();
+    form.set('options', JSON.stringify(options));
+    const writer = writerOf(projectId);
+    const reply = await exportRows(PROJECT_TRANSFER, writer, LOCALES, form, projectReader(writer, LOCALES));
+    expect(reply).toMatchObject({ type: 'exported' });
+    return (reply as ExportedReply).document as Record<string, unknown>;
+  }
+
+  /** Check, plan and commit a document as the dialog does. */
+  async function importInto(projectId: string, document: object) {
+    const writer = writerOf(projectId);
+    const reader = projectReader(writer, LOCALES);
+    const parsed = parseImportJson(PROJECT_FORMAT, JSON.parse(JSON.stringify(document)), { locales: LOCALES });
+    if (!parsed.success) throw new Error(JSON.stringify(parsed.issues));
+    expect(parsed.issues).toEqual([]);
+    const { patch } = parsed;
+    const checked = await checkImport(PROJECT_TRANSFER, writer, payload({ patch }), LOCALES, reader);
+    expect(checked).toMatchObject({ type: 'checked' });
+    const plan = PROJECT_TRANSFER.plan({
+      patch,
+      checked: { stored: (checked as CheckedReply).stored },
+      locales: LOCALES,
+      defaultLocale: LOCALES[0]
+    });
+    expect(plan.rows.flatMap(({ externalId, issues }) => issues.map(({ code }) => [externalId, code]))).toEqual([]);
+    if (!plan.commit) return { plan };
+    const reply = await commitImport(
+      PROJECT_TRANSFER,
+      writer,
+      payload({ patch, versions: plan.commit.versions, confirmed: plan.confirmSet }),
+      LOCALES,
+      (commit) => writer.importProject(commit),
+      reader
+    );
+    return { plan, reply: reply as ImportedReply };
+  }
+
+  function payload(value: object): FormData {
+    const form = new FormData();
+    form.set('payload', JSON.stringify(value));
+    return form;
+  }
+
+  /** What an anonymous voter's app reads of a project, each row named by its external id, or by what it is where it has none. */
+  async function voterContent(projectId: string): Promise<unknown> {
+    const anonymous = createClient<Database>(SUPABASE_URL, PUBLISHABLE_KEY, {
+      auth: { persistSession: false, autoRefreshToken: false }
+    });
+    const provider = new SupabaseDataProvider({ fetch, client: anonymous, projectId });
+    const content = {
+      elections: await provider.getElectionData({ locale: 'fi' }),
+      constituencies: await provider.getConstituencyData({ locale: 'fi' }),
+      questions: await provider.getQuestionData({ locale: 'fi' }),
+      nominations: await provider.getNominationData({ locale: 'fi' })
+    };
+    let text = JSON.stringify(content);
+    for (const table of [
+      'elections',
+      'constituency_groups',
+      'constituencies',
+      'question_categories',
+      'questions',
+      'organizations',
+      'candidates'
+    ] as const) {
+      const { data } = await service.from(table).select('id, external_id').eq('project_id', projectId);
+      for (const { id, external_id } of data ?? []) text = text.replaceAll(id, external_id!);
+    }
+    const { data: nominations } = await service.from('nominations').select('*').eq('project_id', projectId);
+    for (const { id, candidate_id, organization_id } of nominations ?? []) {
+      const { data } = candidate_id
+        ? await service.from('candidates').select('external_id').eq('id', candidate_id).single()
+        : await service.from('organizations').select('external_id').eq('id', organization_id!).single();
+      text = text.replaceAll(id, `nomination of ${data!.external_id}`);
+    }
+    const read = JSON.parse(text.replaceAll(projectId, 'project')) as Record<string, unknown>;
+    return untimed({
+      ...read,
+      constituencies: sorted(read.constituencies),
+      nominations: sorted(read.nominations)
+    });
+  }
+
+  /** Every list in the order of its values, for the nominations without an order and the members of a group, which are answered in that of their identifiers. */
+  function sorted(value: unknown): unknown {
+    if (Array.isArray(value)) {
+      const own = value.map((each) => ({ each: sorted(each), key: JSON.stringify(sorted(each)) }));
+      return own.sort((a, b) => a.key.localeCompare(b.key)).map(({ each }) => each);
+    }
+    if (typeof value !== 'object' || value === null) return value;
+    return Object.fromEntries(Object.entries(value).map(([key, own]) => [key, sorted(own)]));
+  }
+
+  /** Without the times the rows were written at, which are the project's own. */
+  function untimed(value: unknown): unknown {
+    if (Array.isArray(value)) return value.map(untimed);
+    if (typeof value !== 'object' || value === null) return value;
+    return Object.fromEntries(
+      Object.entries(value)
+        .filter(([key]) => key !== 'createdAt' && key !== 'updatedAt')
+        .map(([key, own]) => [key, untimed(own)])
+    );
+  }
+
+  beforeAll(async () => {
+    const auth = { persistSession: false, autoRefreshToken: false };
+    service = createClient<Database>(SUPABASE_URL, SECRET_KEY, { auth });
+    const email = `transfer-admin-${RUN_ID}@example.test`;
+    const { data, error } = await service.auth.admin.createUser({ email, password: PASSWORD, email_confirm: true });
+    if (error) throw new Error(`createUser failed: ${error.message}`);
+    userId = data.user.id;
+    A = await createProject('Transfer A');
+    B = await createProject('Transfer B');
+    client = createClient<Database>(SUPABASE_URL, PUBLISHABLE_KEY, { auth });
+    const { error: signInError } = await client.auth.signInWithPassword({ email, password: PASSWORD });
+    if (signInError) throw new Error(`signInWithPassword failed: ${signInError.message}`);
+  }, HANG_GUARD_MS);
+
+  afterAll(async () => {
+    const { error } = await service
+      .from('projects')
+      .delete()
+      .in(
+        'id',
+        [A, B].filter((id) => id)
+      );
+    await service.auth.admin.deleteUser(userId);
+    expect(error).toBeNull();
+  }, HANG_GUARD_MS);
+
+  it(
+    '1. one file fills an empty project',
+    async () => {
+      const { reply } = await importInto(A, DOCUMENT);
+      expect(reply).toMatchObject({
+        type: 'imported',
+        created: 10,
+        updated: 0,
+        nominations: 3,
+        invited: 1,
+        codes: [{ type: 'candidate', external_id: 'ca-otso' }]
+      });
+      code = reply!.codes![0].code;
+      expect(code).not.toBe('');
+    },
+    HANG_GUARD_MS
+  );
+
+  it(
+    '2. an export holds no code, no identifier and no address',
+    async () => {
+      exported = await exportOf(A, ['answers']);
+      const text = JSON.stringify(exported);
+      expect(exported.candidates).toHaveLength(2);
+      expect(text).toContain('Yes, soon.');
+      expect(text).not.toContain(code);
+      expect(text).not.toContain('@');
+      expect(text).not.toMatch(/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/i);
+      expect(text).not.toContain('invitation');
+    },
+    HANG_GUARD_MS
+  );
+
+  it(
+    '3. an export holds the addresses when they are asked for, and never a code',
+    async () => {
+      const text = JSON.stringify(await exportOf(A, ['addresses']));
+      expect(text).toContain(INVITED_ADDRESS);
+      expect(text).not.toContain(code);
+      expect(text).not.toContain('Yes, soon.');
+    },
+    HANG_GUARD_MS
+  );
+
+  it(
+    '4. the export imported into another project shows voters the same content',
+    async () => {
+      const { reply } = await importInto(B, exported);
+      expect(reply).toMatchObject({ type: 'imported', created: 10, nominations: 3, invited: 0, codes: [] });
+      const content = await voterContent(A);
+      expect(JSON.stringify(content)).toContain('Virtanen');
+      expect(await voterContent(B)).toEqual(content);
+      expect(await exportOf(B, ['answers'])).toEqual(exported);
+    },
+    HANG_GUARD_MS
+  );
+
+  it(
+    '5. importing the file again changes nothing',
+    async () => {
+      const { plan } = await importInto(B, exported);
+      expect(plan.commit).toBeNull();
+      expect(plan.summary).toMatchObject({ create: 0, update: 0, errors: 0 });
+    },
+    HANG_GUARD_MS
+  );
+});

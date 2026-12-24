@@ -95,7 +95,7 @@ export function entityReader(writer: EntityReadWriter, locales: ReadonlyArray<st
       ),
       questions,
       reached: { candidate: reachedOf(reach.reach, 'candidate'), organization: reachedOf(reach.reach, 'organization') },
-      modes: { candidate: reach.reach.modes.candidate ?? [], organization: reach.reach.modes.organization ?? [] },
+      modes: reach.reach.modes,
       mayConfirm: { entities: mayConfirmEntities, nominations: mayConfirmNominations }
     };
     return { ...read, stored: { ...read.stored, context } };

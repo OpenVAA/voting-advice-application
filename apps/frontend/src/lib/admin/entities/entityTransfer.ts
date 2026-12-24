@@ -2,9 +2,9 @@ import { CODE_INVITATION, ENTITY_FORMAT } from '@openvaa/app-shared';
 import { defineCollectionTransfer } from '#lib/admin/collections/collectionTransfer.ts';
 import { ALLIANCES, CANDIDATES, FACTIONS, ORGANIZATIONS } from './entities';
 import { entityRules } from './import/entityRules';
-import type { TranslationKey } from '#types/index.ts';
 import type { ExportOption, OwnMessage, TransferTexts } from '#lib/admin/collections/import/importDescription.type.ts';
 import type { ImportIssue } from '#lib/admin/collections/import/importPlan.type.ts';
+import type { TranslationKey } from '#types/index.ts';
 import type { EntityImportContext } from './import/entityImportContext';
 
 /**

@@ -3,7 +3,13 @@
 import { collectionsOf, interchangeFromStoredRows } from '@openvaa/app-shared';
 import { columnOf } from '#lib/admin/collections/collectionDescription.ts';
 import { externalIdLookup, idToExternalId, refusedRowsOf } from './collectionImport';
-import type { AnyImportPatch, InterchangeFormat, StoredInterchangeRow, StoredUnservedText } from '@openvaa/app-shared';
+import type {
+  AnyImportPatch,
+  InterchangeCollection,
+  InterchangeFormat,
+  StoredInterchangeRow,
+  StoredUnservedText
+} from '@openvaa/app-shared';
 import type { ImportStoredRows, RefusedRow, StoredRecords } from '#lib/admin/collections/import/importPlan.type.ts';
 import type { CollectionRow, CollectionTable, createAdminWriter } from '#lib/api/adminWriter.ts';
 
@@ -82,8 +88,9 @@ export async function readStoredRows(
   const rows: Record<string, Array<CollectionRow>> = {};
   for (const [name, outcome] of reads) {
     if (outcome.type !== 'success') return { type: 'failure' };
-    rows[name] = outcome.rows;
+    rows[name] = outcome.rows.toSorted(byOrder);
   }
+  orderLinks(collections, rows);
   const completed = completion?.complete(rows);
   if (completed && completed.type !== 'success') return completed;
 
@@ -114,4 +121,31 @@ export async function readStoredRows(
     unservedText: read.unservedText,
     imageCount: read.notices.filter(({ code }) => code === 'image_omitted').length
   };
+}
+
+/** In the stored order, and rows without an order of their own by external id, so that the same content always makes the same file. */
+function byOrder(a: CollectionRow, b: CollectionRow): number {
+  function orderOf({ sort_order }: CollectionRow): number {
+    return typeof sort_order === 'number' ? sort_order : Infinity;
+  }
+  const [first, second] = [orderOf(a), orderOf(b)];
+  if (first !== second) return first - second;
+  return (a.external_id ?? '').localeCompare(b.external_id ?? '', 'en', { numeric: true });
+}
+
+/** Put the ids of every list of references in the order of the rows they name, since links are stored in none. */
+function orderLinks(
+  collections: ReadonlyArray<readonly [string, InterchangeCollection]>,
+  rows: Readonly<Record<string, Array<CollectionRow>>>
+): void {
+  for (const [name, collection] of collections)
+    for (const [key, { type, reference }] of Object.entries(collection.fields)) {
+      if (type !== 'referenceList' || !reference) continue;
+      const position = new Map(rows[reference.to].map(({ id }, index) => [id, index]));
+      const column = columnOf(collection, key);
+      for (const row of rows[name]) {
+        const ids = row[column];
+        if (Array.isArray(ids)) row[column] = ids.toSorted((a, b) => (position.get(a) ?? 0) - (position.get(b) ?? 0));
+      }
+    }
 }
