@@ -9,13 +9,17 @@ import {
   CONTESTANT_ACCOUNT_STATES,
   CONTESTANT_ADMIN_OPERATIONS,
   CONTESTANT_ADMIN_REFUSALS,
+  CONTESTANT_LAST_SIGN_INS,
+  CONTESTANT_UNANSWERED,
   MAX_ANNOUNCED,
   parseContestantAdminRequest
 } from './contract.ts';
 import {
   CONTESTANT_ACCOUNT_STATES as SHARED_ACCOUNT_STATES,
   CONTESTANT_ADMIN_REFUSALS as SHARED_REFUSALS,
-  CONTESTANT_ADMIN_RESULT_SCHEMAS
+  CONTESTANT_ADMIN_RESULT_SCHEMAS,
+  CONTESTANT_LAST_SIGN_INS as SHARED_LAST_SIGN_INS,
+  CONTESTANT_UNANSWERED as SHARED_UNANSWERED
 } from '../../../../../packages/app-shared/src/data/schemas/contestantAdminResult.schema.ts';
 
 const PROJECT = '00000000-0000-0000-0000-000000000001';
@@ -54,6 +58,11 @@ describe('parity with @openvaa/app-shared', () => {
 
   it('filters by the account states the Admin App offers', () => {
     expect([...CONTESTANT_ACCOUNT_STATES].sort()).toEqual([...SHARED_ACCOUNT_STATES].sort());
+  });
+
+  it('filters by the times since the last sign-in and by the unanswered questions the Admin App offers', () => {
+    expect(CONTESTANT_LAST_SIGN_INS).toEqual(SHARED_LAST_SIGN_INS);
+    expect(CONTESTANT_UNANSWERED).toEqual(SHARED_UNANSWERED);
   });
 
   it('serves exactly the operations the Admin App validates an answer of', () => {
@@ -122,9 +131,14 @@ describe('parseContestantAdminRequest: list', () => {
         locale: 'fi',
         filters: {
           account_state: 'identity-provider',
+          last_sign_in: 'never',
           confirmed: false,
+          nominated: true,
+          required_info_missing: true,
+          unanswered: 'any',
           election_id: ELECTION,
-          constituency_id: CONSTITUENCY
+          constituency_id: CONSTITUENCY,
+          organization_id: ENTITY
         },
         limit: 500,
         page_size: 500
@@ -138,9 +152,14 @@ describe('parseContestantAdminRequest: list', () => {
         query: 'Virtanen',
         filters: {
           account_state: 'identity-provider',
+          last_sign_in: 'never',
           confirmed: false,
+          nominated: true,
+          required_info_missing: true,
+          unanswered: 'any',
           election_id: ELECTION,
-          constituency_id: CONSTITUENCY
+          constituency_id: CONSTITUENCY,
+          organization_id: ENTITY
         },
         page: 3,
         locale: 'fi'
@@ -195,7 +214,13 @@ describe('parseContestantAdminRequest: list', () => {
     [{ confirmed: 'true' }],
     [{ confirmed: 1 }],
     [{ election_id: 'x' }],
-    [{ constituency_id: 42 }]
+    [{ constituency_id: 42 }],
+    [{ organization_id: 'x' }],
+    [{ last_sign_in: 'yesterday' }],
+    [{ nominated: 'yes' }],
+    [{ required_info_missing: 1 }],
+    [{ unanswered: 'none' }],
+    [{ unanswered: true }]
   ])('refuses the filters %j', (filters) => {
     expect(parseContestantAdminRequest({ ...LIST, filters })).toEqual(BAD_REQUEST);
   });
@@ -290,10 +315,21 @@ describe('parseContestantAdminRequest: send-link and copy-link', () => {
         projectId: PROJECT,
         entityType: 'candidate',
         entityId: ENTITY,
-        target: { kind: 'account', userId: USER }
+        target: { kind: 'account', userId: USER, mail: 'recovery' }
       }
     });
   });
+
+  it.each(['recovery', 'sign-in'])('reads the kind of link asked for an account: %s', (mail) => {
+    expect(parseContestantAdminRequest({ ...SEND_LINK, mail })).toMatchObject({ request: { target: { mail } } });
+  });
+
+  it.each([[{ mail: 'magic' }], [{ mail: 7 }], [{ mail: 'recovery', user_id: undefined, invitation_id: INVITATION }]])(
+    'refuses the kind of link in %j',
+    (fields) => {
+      expect(parseContestantAdminRequest({ ...SEND_LINK, ...fields })).toEqual(BAD_REQUEST);
+    }
+  );
 
   it.each([['send-link'], ['copy-link']])('parses %s for an invitation', (operation) => {
     expect(

@@ -36,6 +36,18 @@ export const CONTESTANT_ACCOUNT_STATES = ['none', 'invited', 'email', 'identity-
 /** An account state. */
 export type ContestantAccountState = (typeof CONTESTANT_ACCOUNT_STATES)[number];
 
+/** The times since the last sign-in the list can be filtered by: no account has signed in, the last one did within seven days, more than seven or more than thirty days ago. */
+export const CONTESTANT_LAST_SIGN_INS = ['never', 'last-7-days', 'over-7-days', 'over-30-days'] as const;
+
+/** A time since the last sign-in. */
+export type ContestantLastSignIn = (typeof CONTESTANT_LAST_SIGN_INS)[number];
+
+/** How far with the opinion questions the list can be filtered by: some of those asked are unanswered, or all of them. */
+export const CONTESTANT_UNANSWERED = ['any', 'all'] as const;
+
+/** How many of the opinion questions are unanswered. */
+export type ContestantUnanswered = (typeof CONTESTANT_UNANSWERED)[number];
+
 /** The rows of one list page. Set here, never taken from a request. */
 export const PAGE_SIZE = 50;
 
@@ -67,11 +79,19 @@ interface RequestBase {
 /** The list's filters, under the keys the list's SQL function reads. An absent filter does not narrow the list. */
 export interface ContestantListFilters {
   account_state?: ContestantAccountState;
+  last_sign_in?: ContestantLastSignIn;
   confirmed?: boolean;
+  /** Whether the entity has any nomination. */
+  nominated?: boolean;
+  /** Whether information the Contestant App requires is missing. */
+  required_info_missing?: boolean;
+  unanswered?: ContestantUnanswered;
   /** Only entities with a nomination in this election, lower-cased. */
   election_id?: string;
   /** Only entities with a nomination in this constituency, lower-cased. */
   constituency_id?: string;
+  /** Only candidates with a nomination under this organization, lower-cased. */
+  organization_id?: string;
 }
 
 /** A parsed `list` request. */
@@ -110,8 +130,9 @@ export interface ChangeAddressRequest extends RequestBase {
   email: string;
 }
 
-/** What a link is for: an account, which gets a recovery link, or an open email invitation, which gets a sign-in link. Ids are lower-cased. */
-export type LinkTarget = { kind: 'account'; userId: string } | { kind: 'invitation'; invitationId: string };
+/** What a link is for, with ids in lower case: an account, which gets the link asked for, a recovery link that sets a new password or a sign-in link; or an open email invitation, which can only get a sign-in link. */
+export type LinkTarget =
+  { kind: 'account'; userId: string; mail: MailKind } | { kind: 'invitation'; invitationId: string };
 
 /** A parsed `send-link` or `copy-link` request. */
 export interface LinkRequest extends RequestBase {
@@ -295,10 +316,12 @@ function parseRequest(body: unknown): ContestantAdminRequest | null {
   if (operation === 'send-link' || operation === 'copy-link') {
     const userId = optional(body.user_id, isUuid);
     const invitationId = optional(body.invitation_id, isUuid);
-    if (userId === MALFORMED || invitationId === MALFORMED) return null;
+    const mail = optional(body.mail, isMailKind);
+    if (userId === MALFORMED || invitationId === MALFORMED || mail === MALFORMED) return null;
     let target: LinkTarget;
-    if (userId !== null && invitationId === null) target = { kind: 'account', userId: userId.toLowerCase() };
-    else if (invitationId !== null && userId === null)
+    if (userId !== null && invitationId === null)
+      target = { kind: 'account', userId: userId.toLowerCase(), mail: mail ?? 'recovery' };
+    else if (invitationId !== null && userId === null && mail !== 'recovery')
       target = { kind: 'invitation', invitationId: invitationId.toLowerCase() };
     else return null;
     return { operation, ...base, entityId, target };
@@ -316,26 +339,31 @@ function queryOf(value: unknown): string | null | typeof MALFORMED {
   return trimmed === '' ? null : trimmed;
 }
 
+/** What a value of each filter must be. */
+const FILTER_CHECKS: Record<keyof ContestantListFilters, (value: unknown) => boolean> = {
+  account_state: isOneOf(CONTESTANT_ACCOUNT_STATES),
+  last_sign_in: isOneOf(CONTESTANT_LAST_SIGN_INS),
+  confirmed: isBoolean,
+  nominated: isBoolean,
+  required_info_missing: isBoolean,
+  unanswered: isOneOf(CONTESTANT_UNANSWERED),
+  election_id: isUuid,
+  constituency_id: isUuid,
+  organization_id: isUuid
+};
+
 /** The filters, or null when they or one of them is malformed. An absent or null filter is left out. */
 function filtersOf(value: unknown): ContestantListFilters | null {
   if (isAbsent(value)) return {};
   if (!isPlainObject(value)) return null;
-  const accountState = optional(value.account_state, isContestantAccountState);
-  const confirmed = isAbsent(value.confirmed)
-    ? null
-    : typeof value.confirmed === 'boolean'
-      ? value.confirmed
-      : MALFORMED;
-  const electionId = optional(value.election_id, isUuid);
-  const constituencyId = optional(value.constituency_id, isUuid);
-  if (accountState === MALFORMED || confirmed === MALFORMED || electionId === MALFORMED || constituencyId === MALFORMED)
-    return null;
-  const filters: ContestantListFilters = {};
-  if (accountState !== null) filters.account_state = accountState;
-  if (confirmed !== null) filters.confirmed = confirmed;
-  if (electionId !== null) filters.election_id = electionId.toLowerCase();
-  if (constituencyId !== null) filters.constituency_id = constituencyId.toLowerCase();
-  return filters;
+  const filters: Record<string, unknown> = {};
+  for (const [key, isValid] of Object.entries(FILTER_CHECKS)) {
+    const filter = value[key];
+    if (isAbsent(filter)) continue;
+    if (!isValid(filter)) return null;
+    filters[key] = isValid === isUuid ? (filter as string).toLowerCase() : filter;
+  }
+  return filters as ContestantListFilters;
 }
 
 /** The page: 1 when absent, at most {@link MAX_PAGE}, null when not an integer of at least 1. */
@@ -349,8 +377,16 @@ function isEntityType(value: unknown): value is ContestantAdminEntityType {
   return typeof value === 'string' && (CONTESTANT_ADMIN_ENTITY_TYPES as ReadonlyArray<string>).includes(value);
 }
 
-function isContestantAccountState(value: unknown): value is ContestantAccountState {
-  return typeof value === 'string' && (CONTESTANT_ACCOUNT_STATES as ReadonlyArray<string>).includes(value);
+function isMailKind(value: unknown): value is MailKind {
+  return value === 'recovery' || value === 'sign-in';
+}
+
+function isBoolean(value: unknown): value is boolean {
+  return typeof value === 'boolean';
+}
+
+function isOneOf(values: ReadonlyArray<string>): (value: unknown) => boolean {
+  return (value) => typeof value === 'string' && values.includes(value);
 }
 
 function isLocale(value: unknown): value is string {

@@ -360,9 +360,9 @@ Five functions under `supabase/functions/`:
 - **`contestant-admin`** — admin-gated. The one privileged path the Admin App uses for contestant
   accounts, their auth users and the private identity values. It asks `public.user_can` for the
   caller's `project.edit_entities` on the named project through `callerAuthority.ts` before it
-  makes the `service_role` client, and serves only the projects of its mode. Seven
-  operations: `list`, `account`, `reveal`, `change-address`, `send-link`, `copy-link` and
-  `notify`. `send-link` and `copy-link` both first make the two deployment checks; a deployment
+  makes the `service_role` client, and serves only the projects of its mode. Eight
+  operations: `list`, `account`, `reveal`, `change-address`, `send-link`, `copy-link`, `notify` and
+  `announce`. `send-link` and `copy-link` both first make the two deployment checks; a deployment
   that fails either takes no slot and is answered 500 `internal`. Reads the mode variables,
   `SITE_URL`, `SMTP_HOST`, `SMTP_PORT`, `SMTP_FROM` and the optional `MAIL_REPLY_TO` and
   `IDENTITY_MATCH_MASK`.

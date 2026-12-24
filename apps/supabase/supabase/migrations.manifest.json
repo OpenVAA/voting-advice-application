@@ -224,6 +224,10 @@
     {
       "file": "00055_admin_text_overrides.sql",
       "sha256": "14a7fe5d50ee38b019a9460d8a5765aa6b270a883ada5e35d87cd56885d02e68"
+    },
+    {
+      "file": "00056_admin_contestant_filters.sql",
+      "sha256": "dcc366c0d03c5a6fe3e9d75134e3802f54e48117d908e6ab92e6d785d5310b28"
     }
   ]
 }

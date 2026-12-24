@@ -188,7 +188,7 @@ function linkRequest(overrides: Partial<LinkRequest> = {}): LinkRequest {
     projectId: PROJECT,
     entityType: 'candidate',
     entityId: ENTITY,
-    target: { kind: 'account', userId: USER },
+    target: { kind: 'account', userId: USER, mail: 'recovery' },
     ...overrides
   };
 }
@@ -489,6 +489,31 @@ describe('send-link and copy-link', () => {
     expect(link.searchParams.has('next')).toBe(false);
   });
 
+  it.each(['send-link', 'copy-link'] as const)(
+    'makes the sign-in link an administrator asks for, for an account: %s',
+    async (operation) => {
+      const { deps, calls, mails } = fake({ rpc: { admin_link_request: { email: OLD, mail: 'recovery' } } });
+      const answer = await runContestantAdminOperation(
+        linkRequest({ operation, target: { kind: 'account', userId: USER, mail: 'sign-in' } }),
+        ACTOR,
+        deps
+      );
+      expect(answer).toMatchObject({ ok: true, result: { mail: 'sign-in' } });
+      expect(names(calls)).toContain('mintMagicLink');
+      expect(names(calls)).not.toContain('mintRecoveryToken');
+      expect(rpcArgs(calls, 'admin_audit_record')).toMatchObject({ p_fields: ['sign-in'] });
+      if (operation === 'copy-link') {
+        const { link } = (answer as { result: { link: string } }).result;
+        expect(new URL(link).searchParams.get('type')).toBe('magiclink');
+        expect(mails).toEqual([]);
+      } else {
+        expect(mails).toHaveLength(1);
+        expect(mails[0].subject).toBe(renderAdminSignInMail(mails[0].locale, '').subject);
+        expect(mails[0].text).toContain('type=magiclink');
+      }
+    }
+  );
+
   it('creates the passwordless user before minting a sign-in link for an invitation, in the project locale', async () => {
     const { deps, calls, mails } = fake({
       rpc: { admin_link_request: { email: NEW, mail: 'sign-in' } },
@@ -526,7 +551,7 @@ describe('send-link and copy-link', () => {
       p_entity_type: 'candidate',
       p_entity_id: ENTITY,
       p_action: 'link.copy',
-      p_fields: []
+      p_fields: ['recovery']
     });
     expect(mails).toEqual([]);
     expect(JSON.stringify(logs)).not.toContain(TOKEN);
@@ -537,7 +562,11 @@ describe('send-link and copy-link', () => {
     await runContestantAdminOperation(linkRequest(), ACTOR, deps);
     const order = names(calls);
     expect(order.indexOf('rpc:admin_audit_record')).toBeGreaterThan(order.indexOf('sendMail'));
-    expect(rpcArgs(calls, 'admin_audit_record')).toMatchObject({ p_actor: ACTOR, p_action: 'link.send', p_fields: [] });
+    expect(rpcArgs(calls, 'admin_audit_record')).toMatchObject({
+      p_actor: ACTOR,
+      p_action: 'link.send',
+      p_fields: ['recovery']
+    });
   });
 
   it('records nothing for a link that could not be minted or mailed', async () => {

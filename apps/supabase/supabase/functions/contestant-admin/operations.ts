@@ -254,14 +254,16 @@ async function link(request: LinkRequest, actorId: string, deps: ContestantAdmin
   const eligible = readLinkEligibility(answer);
   // An answer of no known shape took no slot this function could name, so there is nothing to give back.
   if (eligible === null) return unexpectedAnswer(deps, request.operation);
-  const { address, mail } = eligible;
+  const { address } = eligible;
+  // The database answers whether the account may be mailed at all; which of the two links it gets is the administrator's choice.
+  const mail = request.target.kind === 'account' ? request.target.mail : eligible.mail;
   const record = {
     p_project_id: request.projectId,
     p_actor: actorId,
     p_entity_type: request.entityType,
     p_entity_id: request.entityId,
     p_action: request.operation === 'send-link' ? 'link.send' : 'link.copy',
-    p_fields: []
+    p_fields: [mail]
   };
 
   let url: string;

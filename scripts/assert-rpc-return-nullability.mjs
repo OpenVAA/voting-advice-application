@@ -184,8 +184,8 @@ const FUNCTION_DECL_RE = /^CREATE OR REPLACE FUNCTION\s+public\.([a-z0-9_]+)\s*\
 const NON_PUBLIC_FUNCTION_DECL_RE = /^CREATE OR REPLACE FUNCTION\s+(?!public\.)[a-z0-9_]+\.[a-z0-9_]+\s*\(/i;
 // The leading `)?` is phase 163 (CIGATE-02). Before prettier-plugin-sql, the parameter list's closing paren sat alone on its own line and `RETURNS TABLE (` opened the next one; the formatter fuses them into `) RETURNS TABLE (`. Without the optional paren this harvest silently drops to zero, which check 3 then correctly refuses to report as a clean tree.
 const RETURNS_TABLE_RE = /^\)?\s*RETURNS TABLE\s*\(\s*$/i;
-// A function with a short parameter list is fused onto one line by the formatter: `CREATE OR REPLACE FUNCTION public.<name> (<params>) RETURNS TABLE (`.
-const FUSED_RETURNS_TABLE_RE = /^CREATE OR REPLACE FUNCTION\s+public\.[a-z0-9_]+\s*\(.*\)\s*RETURNS TABLE\s*\(\s*$/i;
+// A function with a short parameter list is fused onto one line by the formatter: `CREATE OR REPLACE FUNCTION <schema>.<name> (<params>) RETURNS TABLE (`.
+const FUSED_RETURNS_TABLE_RE = /^CREATE OR REPLACE FUNCTION\s+[a-z0-9_]+\.[a-z0-9_]+\s*\(.*\)\s*RETURNS TABLE\s*\(\s*$/i;
 const COLUMN_RE = /^([a-z_][a-z0-9_]*)\s+(.+?),?$/;
 // A short output-column list is fused onto the declaration line as well: `... RETURNS TABLE (<column> <type>, …) LANGUAGE …`.
 const INLINE_RETURNS_TABLE_RE = /\bRETURNS TABLE\s*\(([^()]*)\)/i;
