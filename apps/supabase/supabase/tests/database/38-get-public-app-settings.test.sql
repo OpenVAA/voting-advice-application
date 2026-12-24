@@ -40,7 +40,7 @@ SET
     "theme": {"light": {"primary": "#0b5fff", "tint": 0.4}, "dark": {"primary": "#7aa7ff"}},
     "font": {"source": "stylesheet", "family": "Brand Sans", "style": "sans", "stylesheetUrl": "https://fonts.example.org/brand.css"},
     "favicon": {"path": "brand/favicon.png", "pathDark": "brand/favicon-dark.png"},
-    "publisherLogo": {"path": "brand/logo.svg", "pathDark": "brand/logo-dark.svg", "alt": "Brand"},
+    "publisherLogo": {"path": "brand/logo.svg", "pathDark": "brand/logo-dark.svg"},
     "publisherName": {"en": "Brand Elections", "fi": "Brändivaalit"},
     "translationOverrides": {"common.leak-1": {"en": "leak-overrides"}},
     "contestantAppFAQ": [{"question": {"en": "leak-faq"}, "answer": {"en": "leak-faq"}}],
@@ -328,7 +328,7 @@ SELECT
       "theme": {"light": {"primary": "#0b5fff", "tint": 0.4}, "dark": {"primary": "#7aa7ff"}},
       "font": {"source": "stylesheet", "family": "Brand Sans", "style": "sans", "stylesheetUrl": "https://fonts.example.org/brand.css"},
       "favicon": {"path": "brand/favicon.png", "pathDark": "brand/favicon-dark.png"},
-      "publisherLogo": {"path": "brand/logo.svg", "pathDark": "brand/logo-dark.svg", "alt": "Brand"},
+      "publisherLogo": {"path": "brand/logo.svg", "pathDark": "brand/logo-dark.svg"},
       "publisherName": {"en": "Brand Elections", "fi": "Brändivaalit"},
       "poster": {"path": "brand/poster.png", "pathDark": "brand/poster-dark.png", "alt": {"en": "The poster"}},
       "contestantPoster": {"path": "brand/contestant-poster.png"},
@@ -458,7 +458,7 @@ SELECT
 SELECT
   is (
     get_public_app_settings (test_id ('project_b')),
-    '{"access": {"contestantApp": false, "contestantEditing": "locked"}, "analytics": {"trackEvents": true, "enabled": false, "consentMode": "free", "visitIdMode": "none"}, "contestantApp": {"servedEntityTypes": {"organization": {"registrationModes": []}, "candidate": {"registrationModes": ["code", "email", "code"]}}}, "customization": {"theme": {"light": {"primary": "#0b5fff", "tint": 0.4}, "dark": {"primary": "#7aa7ff"}}, "font": {"source": "stylesheet", "family": "Brand Sans", "style": "sans", "stylesheetUrl": "https://fonts.example.org/brand.css"}, "favicon": {"path": "brand/favicon.png", "pathDark": "brand/favicon-dark.png"}, "publisherLogo": {"path": "brand/logo.svg", "pathDark": "brand/logo-dark.svg", "alt": "Brand"}, "publisherName": {"en": "Brand Elections", "fi": "Brändivaalit"}, "poster": {"path": "brand/poster.png", "pathDark": "brand/poster-dark.png", "alt": {"en": "The poster"}}, "contestantPoster": {"path": "brand/contestant-poster.png"}, "adminPoster": {"path": "brand/admin-poster.png", "alt": {"en": "The admin poster", "fi": "Ylläpidon juliste"}}, "shareImage": {"path": "brand/share.png", "alt": {"en": "The share image"}}, "partnerLogos": [{"id": "1b4e28ba-2fa1-41d2-883f-0016d3cca427", "path": "brand/partner.png", "href": "https://partner.example.org/"}]}}'::jsonb,
+    '{"access": {"contestantApp": false, "contestantEditing": "locked"}, "analytics": {"trackEvents": true, "enabled": false, "consentMode": "free", "visitIdMode": "none"}, "contestantApp": {"servedEntityTypes": {"organization": {"registrationModes": []}, "candidate": {"registrationModes": ["code", "email", "code"]}}}, "customization": {"theme": {"light": {"primary": "#0b5fff", "tint": 0.4}, "dark": {"primary": "#7aa7ff"}}, "font": {"source": "stylesheet", "family": "Brand Sans", "style": "sans", "stylesheetUrl": "https://fonts.example.org/brand.css"}, "favicon": {"path": "brand/favicon.png", "pathDark": "brand/favicon-dark.png"}, "publisherLogo": {"path": "brand/logo.svg", "pathDark": "brand/logo-dark.svg"}, "publisherName": {"en": "Brand Elections", "fi": "Brändivaalit"}, "poster": {"path": "brand/poster.png", "pathDark": "brand/poster-dark.png", "alt": {"en": "The poster"}}, "contestantPoster": {"path": "brand/contestant-poster.png"}, "adminPoster": {"path": "brand/admin-poster.png", "alt": {"en": "The admin poster", "fi": "Ylläpidon juliste"}}, "shareImage": {"path": "brand/share.png", "alt": {"en": "The share image"}}, "partnerLogos": [{"id": "1b4e28ba-2fa1-41d2-883f-0016d3cca427", "path": "brand/partner.png", "href": "https://partner.example.org/"}]}}'::jsonb,
     'a signed-in caller with no grants gets, for the closed project B, the answer anon gets'
   );
 

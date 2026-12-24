@@ -909,11 +909,11 @@ export const REQUEST_OUTCOME_NOTICE_MAIL_TEMPLATES: Readonly<Record<MailLocale, 
     da: Object.freeze({
       subject: '{appName}: Din anmodning er behandlet',
       parentLinked:
-        'Valgets administratorer godkendte det parti eller valgforbund, du anmodede om, „{requested}“: din opstilling er nu knyttet til „{party}“.',
+        'Valgets administratorer godkendte det parti eller den valgalliance, du anmodede om, „{requested}“: din opstilling er nu knyttet til „{party}“.',
       parentCreated:
-        'Valgets administratorer godkendte det parti eller valgforbund, du anmodede om, „{requested}“, og tilføjede det som „{party}“. Din opstilling er knyttet til det.',
+        'Valgets administratorer godkendte det parti eller den valgalliance, du anmodede om, „{requested}“, som er tilføjet under navnet „{party}“. Din opstilling er knyttet til „{party}“.',
       parentRejected:
-        'Valgets administratorer godkendte ikke det parti eller valgforbund, du anmodede om, „{requested}“.',
+        'Valgets administratorer godkendte ikke det parti eller den valgalliance, du anmodede om, „{requested}“.',
       parentRemoved: 'Valgets administratorer fjernede „{party}“, som din opstilling var knyttet til.',
       nameApproved: 'Valgets administratorer godkendte den navneændring, du anmodede om.',
       nameRejected: 'Valgets administratorer godkendte ikke den navneændring, du anmodede om.',
@@ -991,10 +991,10 @@ export const REQUEST_OUTCOME_NOTICE_MAIL_TEMPLATES: Readonly<Record<MailLocale, 
     sv: Object.freeze({
       subject: '{appName}: Din begäran har behandlats',
       parentLinked:
-        'Valets administratörer godkände partiet eller valförbundet du begärde, ”{requested}”: din nominering är nu kopplad till ”{party}”.',
+        'Valets administratörer godkände partiet eller valalliansen du begärde, ”{requested}”: din nominering är nu kopplad till ”{party}”.',
       parentCreated:
-        'Valets administratörer godkände partiet eller valförbundet du begärde, ”{requested}”, och lade till det som ”{party}”. Din nominering är kopplad till det.',
-      parentRejected: 'Valets administratörer godkände inte partiet eller valförbundet du begärde, ”{requested}”.',
+        'Valets administratörer godkände partiet eller valalliansen du begärde, ”{requested}”, som har lagts till under namnet ”{party}”. Din nominering är kopplad till ”{party}”.',
+      parentRejected: 'Valets administratörer godkände inte partiet eller valalliansen du begärde, ”{requested}”.',
       parentRemoved: 'Valets administratörer tog bort ”{party}”, som din nominering var kopplad till.',
       nameApproved: 'Valets administratörer godkände namnändringen du begärde.',
       nameRejected: 'Valets administratörer godkände inte namnändringen du begärde.',

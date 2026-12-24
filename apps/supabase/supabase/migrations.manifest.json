@@ -220,6 +220,14 @@
     {
       "file": "00054_contestant_app_nominations_member.sql",
       "sha256": "a8192ed1cac0d1d2a7a700f0ca7c24d751c6d549283f694a799141970d0a7e22"
+    },
+    {
+      "file": "00055_mail_logo_per_locale.sql",
+      "sha256": "73d1f4afa30037d17ae46e6739995f20c26d3b3a7e0376b11ae11cd91e8ec35c"
+    },
+    {
+      "file": "00056_logo_and_favicon_without_alt.sql",
+      "sha256": "ff36649194eebcf231e3cec78b3f85cd60205d8f1806371a198ba09290470210"
     }
   ]
 }

@@ -1,9 +1,9 @@
 /**
- * The project branding of the sign-in and recovery mails: the light logo, shown by its public Storage URL, and the link rendered as a button in the light `primary` with its content colour.
+ * The project branding of the sign-in and recovery mails: the light logo, the mail's language's own when the project stores one, shown by its public Storage URL, and the link rendered as a button in the light `primary` with its content colour.
  *
  * Pure functions with no Deno imports, no URL imports and no reference to the Deno global, so the module can be imported by both the Edge Function and vitest.
  *
- * The values come from `public.account_access_mail_settings`, which answers the stored `customization.theme.light` and `customization.publisherLogo.path` as they are. Anyone who may edit the project's settings can write that column directly, so every colour and path is checked against a pattern here before it enters a `style`, `bgcolor` or `src`, and every value is HTML-escaped. Only a raster logo is shown, because several mail clients do not render a linked SVG image; a mail without one names the app in bold text instead.
+ * The values come from `public.account_access_mail_settings`, which answers the stored `customization.theme.light`, `customization.publisherLogo.path` and the `path` of each `customization.publisherLogo.byLocale` member as they are. Anyone who may edit the project's settings can write that column directly, so every colour and path is checked against a pattern here before it enters a `style`, `bgcolor` or `src`, and every value is HTML-escaped. Only a raster logo is shown, because several mail clients do not render a linked SVG image; a mail without one names the app in bold text instead.
  *
  * The button's text colour follows the rule `@openvaa/app-shared` derives `primary-content` by. An Edge Function cannot import that package, so the rule is restated here, and `mailBranding.test.ts` holds it equal to `evaluateTheme` of that package over a corpus of inputs.
  */
@@ -12,22 +12,29 @@ import { escapeHtml } from './escapeHtml.ts';
 import { isPlainObject } from './guards.ts';
 import type { Log } from './failureDetail.ts';
 
-/** The branding of one mail: each part present only when its stored value passed its checks. */
+/** A logo a mail may show: a raster image in the project's branding folder, by its public URL. */
+export interface MailLogo {
+  readonly url: string;
+}
+
+/** The branding of a project's mails: each part present only when its stored value passed its checks. */
 export interface MailBranding {
-  /** The light logo, a raster image in the project's branding folder. */
-  readonly logo: { readonly url: string } | null;
+  /** The default light logo, for a mail in a locale with no logo of its own. */
+  readonly logo: MailLogo | null;
+  /** The light logo of each locale that has its own. */
+  readonly logoByLocale: Readonly<Record<string, MailLogo>>;
   /** The button's colours: the light `primary` and its content colour, both lowercase `#rrggbb`, reaching 4.5:1. */
   readonly button: { readonly background: string; readonly color: string } | null;
 }
 
 /**
- * Read the branding of a mail from the `branding` member of `public.account_access_mail_settings`: `{ lightTheme, lightLogoPath }`, the stored light theme and the stored light logo path.
+ * Read the branding of a mail from the `branding` member of `public.account_access_mail_settings`: `{ lightTheme, lightLogoPath, lightLogoPathByLocale }`, the stored light theme, the stored light logo path and the stored light logo path of each locale that has its own.
  *
- * The button is kept when `lightTheme.primary` is a six-digit hex and its content colour (see {@link mailContentColor}) reaches 4.5:1 against it. The logo is kept when its path is `<projectId>/project/branding/<lowercase uuid>.<png|jpg|jpeg|webp>`. Never throws.
+ * The button is kept when `lightTheme.primary` is a six-digit hex and its content colour (see {@link mailContentColor}) reaches 4.5:1 against it. A logo, the default one or a locale's, is kept when its path is `<projectId>/project/branding/<lowercase uuid>.<png|jpg|jpeg|webp>`; a locale whose path fails that check has no logo of its own. Never throws.
  *
  * @param raw - The `branding` member, as the client returned it
  * @param options - The project the mail is sent for, and the origin from {@link readAssetsOrigin}, `null` for no logo
- * @returns The branding, or null when neither part is kept
+ * @returns The branding, or null when no part is kept
  */
 export function parseMailBranding(
   raw: unknown,
@@ -35,8 +42,27 @@ export function parseMailBranding(
 ): MailBranding | null {
   if (!isPlainObject(raw)) return null;
   const logo = parseLogo(raw.lightLogoPath, options);
+  const logoByLocale = parseLogoByLocale(raw.lightLogoPathByLocale, options);
   const button = parseButton(raw.lightTheme);
-  return logo === null && button === null ? null : { logo, button };
+  if (logo === null && button === null && Object.keys(logoByLocale).length === 0) return null;
+  return { logo, logoByLocale, button };
+}
+
+/**
+ * The logo of each locale that has its own, from the stored paths per locale.
+ *
+ * @param paths - The stored light logo paths by locale, of any type
+ * @param options - The project the mail is sent for, and the assets origin, or `null` when there is none
+ * @returns The logos whose path {@link parseLogo} keeps, by locale; empty for a value that is not an object
+ */
+function parseLogoByLocale(paths: unknown, options: Parameters<typeof parseLogo>[1]): MailBranding['logoByLocale'] {
+  if (!isPlainObject(paths)) return {};
+  return Object.fromEntries(
+    Object.entries(paths).flatMap(([locale, path]) => {
+      const logo = parseLogo(path, options);
+      return logo === null ? [] : [[locale, logo]];
+    })
+  );
 }
 
 /**
@@ -49,7 +75,7 @@ export function parseMailBranding(
 function parseLogo(
   path: unknown,
   { projectId, assetsOrigin }: { projectId: string; assetsOrigin: string | null }
-): MailBranding['logo'] {
+): MailLogo | null {
   if (assetsOrigin === null || typeof path !== 'string') return null;
   const folder = `${projectId}/project/branding/`;
   if (!path.startsWith(folder) || !LOGO_FILE.test(path.slice(folder.length))) return null;
@@ -127,7 +153,7 @@ function luminance(hex: string): number {
 }
 
 /**
- * Render the html part of a link mail: with a branding, the logo or, when there is none, the app name in bold; the sentence before the link; the link as the branding's button or, without one, as a plain paragraph; and the sentences after it.
+ * Render the html part of a link mail: with a branding, the logo of the mail's locale, else the default logo or, when there is neither, the app name in bold; the sentence before the link; the link as the branding's button or, without one, as a plain paragraph; and the sentences after it.
  *
  * Inline styles only, for mail clients that drop `<style>` elements and classes. Every value is HTML-escaped.
  *
@@ -146,9 +172,11 @@ export function renderLinkMailHtml(parts: {
 }): string {
   const { locale, appName, intro, link, linkLabel, once, ignore, branding } = parts;
   let header = '';
-  if (branding?.logo) {
+  const logo =
+    branding && Object.hasOwn(branding.logoByLocale, locale) ? branding.logoByLocale[locale] : branding?.logo;
+  if (logo) {
     // The white background keeps a transparent light logo readable in a mail client with a dark background.
-    header = `<p style="margin:0 0 24px"><img src="${escapeHtml(branding.logo.url)}" alt="${escapeHtml(appName)}" height="48" style="display:block;border:0;width:auto;height:auto;max-width:240px;max-height:48px;background:#ffffff"></p>`;
+    header = `<p style="margin:0 0 24px"><img src="${escapeHtml(logo.url)}" alt="${escapeHtml(appName)}" height="48" style="display:block;border:0;width:auto;height:auto;max-width:240px;max-height:48px;background:#ffffff"></p>`;
   } else if (branding) {
     header = `<p style="margin:0 0 24px;font-size:20px;font-weight:bold">${escapeHtml(appName)}</p>`;
   }

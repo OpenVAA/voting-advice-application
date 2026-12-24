@@ -348,7 +348,7 @@ The application code of such a repository follows the same rule. It adds Admin A
 
 A deployment that serves one project, whose database ends at migration `00037`, upgrades in the three steps every deploy takes, in this order:
 
-1. **Push the migrations** `00038` to `00054`, with `infra/scripts/push-migrations.sh` as in [The Supabase project](#the-supabase-project), or through the pipeline's confirmed push. The earlier migrations are not changed, so the database takes only these seventeen.
+1. **Push the migrations** `00038` to `00056`, with `infra/scripts/push-migrations.sh` as in [The Supabase project](#the-supabase-project), or through the pipeline's confirmed push. The earlier migrations are not changed, so the database takes only these nineteen.
 2. **Deploy the functions**, all five with one `supabase functions deploy`. `support-notify` is new, and is deployed without JWT verification, as its block of `config.toml` sets.
 3. **Deploy the image** of the new commit.
 
@@ -550,7 +550,7 @@ Both refusals are held by unit tests of the function's modules, with injected an
 
 ### Branding uploads and the mailed logo
 
-- **`BODY_SIZE_LIMIT`.** The Admin App's branding editor posts up to four font files or a light and a dark poster in one request, about 10.25 MiB at most. SvelteKit's Node server refuses a larger body, and its default limit is 512 KiB, so the frontend image sets `ENV BODY_SIZE_LIMIT=16M` in `apps/frontend/Dockerfile`, which the question import needs too, and a guard test fails if it is lowered below the editor's largest form. A proxy or load balancer in front of the container must accept a body of the same size.
+- **`BODY_SIZE_LIMIT`.** The Admin App's branding editor posts up to four font files or a light and a dark poster in one request, up to about 10.25 MiB without language images. SvelteKit's Node server refuses a body over its limit, which is 512 KiB by default, so the frontend image sets `ENV BODY_SIZE_LIMIT=16M` in `apps/frontend/Dockerfile`, which the question import needs too, and a guard test fails if it is lowered below that size. A save with many large language images can exceed the limit; the server refuses it, and the editor asks for fewer files at a time. A proxy or load balancer in front of the container must accept a body of the same size.
 - **`ASSETS_URL`.** The sign-in and recovery mails link the project's logo by its public Storage URL, built on this function secret, the browser-facing origin of the Supabase API. `infra/modules/supabase/function-secrets.tf` writes it as the Supabase root's input `assets_url`, which is null by default and then gives the project's own origin, `https://<ref>.supabase.co`. For a project served through a custom API domain, set `assets_url` to that domain's origin, such as `https://api.example.org`, and apply; otherwise the mails link the logo on the default origin. Do not set the secret by hand, because Terraform is its only writer. Without a valid value the mails go out without the logo, and the function logs a line that names the variable.
 
 ## Feedback rate limit and Cloudflare

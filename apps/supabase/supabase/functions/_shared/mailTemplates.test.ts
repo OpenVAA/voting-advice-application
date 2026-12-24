@@ -644,16 +644,28 @@ describe('a mail without a branding', () => {
   });
 });
 
-/** A branding with both parts, and one with the button only. */
+/** A branding with a logo and a button, one with a logo of its own for some locales, and one with the button only. */
 const BRANDINGS: ReadonlyArray<readonly [string, MailBranding]> = [
   [
     'a logo and a button',
     {
       logo: { url: 'http://127.0.0.1:54321/storage/v1/object/public/public-assets/p/project/branding/a.png' },
+      logoByLocale: {},
       button: { background: '#6b2d7a', color: '#ffffff' }
     }
   ],
-  ['a button only', { logo: null, button: { background: '#f5f5f5', color: '#000000' } }]
+  [
+    'a logo per locale',
+    {
+      logo: { url: 'http://127.0.0.1:54321/storage/v1/object/public/public-assets/p/project/branding/a.png' },
+      logoByLocale: {
+        fi: { url: 'http://127.0.0.1:54321/storage/v1/object/public/public-assets/p/project/branding/fi.png' },
+        sv: { url: 'http://127.0.0.1:54321/storage/v1/object/public/public-assets/p/project/branding/sv.png' }
+      },
+      button: null
+    }
+  ],
+  ['a button only', { logo: null, logoByLocale: {}, button: { background: '#f5f5f5', color: '#000000' } }]
 ];
 
 /** The branded mails, each with its shipped sentences and its override name. */
@@ -700,6 +712,8 @@ describe.each(BRANDED_MAILS)('%s with a branding', (_mail, name, shipped, render
         expect(branded.subject).toBe(plain.subject);
         expect(branded.text).toBe(plain.text);
         expect(branded.locale).toBe(plain.locale);
+        const logo = branding.logoByLocale[locale] ?? branding.logo;
+        expect(/<img src="([^"]*)"/.exec(branded.html)?.[1]).toBe(logo?.url);
       }
     );
   });

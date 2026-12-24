@@ -1,6 +1,6 @@
 ---
 name: database
-description: 'Domain expert for the OpenVAA Supabase backend: 30-table PostgreSQL schema with JSONB localization, 116 RLS policies over a single grant model (four scopes, two role levels, a 23-member permission enum and one user_can predicate), JWT claims via Access Token Hook, invitations that promise a grant ahead of time, nominations held to their election's nomination shape, written by an entity's editor through one function or stated by an admin's invitation, 5 Edge Functions, bulk import/delete RPCs with external_id-based idempotent upsert, a pgTAP estate of 111 files planning 5219 assertions, storage bucket configuration, and a frozen baseline migration, after which a schema change is an appended numbered migration listed in a manifest. Activate when working in apps/supabase/ or packages/supabase-types/, writing migrations, RLS policies, database functions, pgTAP tests, or understanding the Supabase auth and service layer.'
+description: 'Domain expert for the OpenVAA Supabase backend: 30-table PostgreSQL schema with JSONB localization, 116 RLS policies over a single grant model (four scopes, two role levels, a 23-member permission enum and one user_can predicate), JWT claims via Access Token Hook, invitations that promise a grant ahead of time, nominations held to their election's nomination shape, written by an entity's editor through one function or stated by an admin's invitation, 5 Edge Functions, bulk import/delete RPCs with external_id-based idempotent upsert, a pgTAP estate of 112 files planning 5232 assertions, storage bucket configuration, and a frozen baseline migration, after which a schema change is an appended numbered migration listed in a manifest. Activate when working in apps/supabase/ or packages/supabase-types/, writing migrations, RLS policies, database functions, pgTAP tests, or understanding the Supabase auth and service layer.'
 targets:
   - apps/supabase/
   - packages/supabase-types/
@@ -34,8 +34,8 @@ each. A count is a snapshot: re-run its command before relying on it.
   its project allows for that type (RLS and Auth Patterns § 10)
 - 5 Edge Functions: `account-access`, `contestant-admin`, `identity-callback`, `send-email`, `support-notify`
 - Bulk import/delete RPCs with external_id-based idempotent upsert
-- 111 pgTAP files: 110 declare plans summing to 5219, and `00-helpers.test.sql` runs its 9 smoke tests
-  under `no_plan()` (104,331 lines in all; a run on a freshly reset database reads `Files=111, Tests=5228`)
+- 112 pgTAP files: 111 declare plans summing to 5232, and `00-helpers.test.sql` runs its 9 smoke tests
+  under `no_plan()` (104,640 lines in all; a run on a freshly reset database reads `Files=112, Tests=5241`)
 - Schema files: `apps/supabase/supabase/schema/` (43 SQL files, `000-enums.sql` through
   `900-test-helpers.sql`, numbered by **concern**: `0xx` types and functions, `1xx` content tables,
   `200` indexes, `3xx` auth, RLS and the audit triggers, `400` storage, `5xx` RPCs, `900` test helpers)
@@ -1628,7 +1628,8 @@ p_template_subject)` is SECURITY DEFINER (reads auth.users). For each user: look
      `mailSettings.ts` (`fetchMailSettings`, the one read of a project's mail settings, and
      `mailSettingsOrEmpty`, its fallback to the empty settings), `mailBranding.ts` (`parseMailBranding`,
      `readAssetsOrigin` and `renderLinkMailHtml`: the logo and button of the sign-in and recovery mails,
-     from the settings of the project the mail is for, each colour and path checked and a logo kept only
+     from the settings of the project the mail is for, the logo of the mail's locale before the default one,
+     each colour and path checked and a logo kept only
      from that project's own `branding` folder), `escapeHtml.ts` (`escapeHtml`; its cases are in
      `mailTemplates.test.ts`),
      `mailTransport.ts` (`smtpTransportConfig`, `configuredSender`, `mailIdentity`, `composeMessage`), `mailer.ts`
@@ -1668,14 +1669,14 @@ p_template_subject)` is SECURITY DEFINER (reads auth.users). For each user: look
 
 ## pgTAP Testing Conventions
 
-1. **Test infrastructure**: pgTAP extension loaded in `00-helpers.test.sql`. **111** files in
-   `apps/supabase/supabase/tests/database/` (`00` to `99`, two files each numbered `59`, `60`, `61` and `78`, with `00z`, `35a`, the five `39a` to `39e`, `99a` and `99b`;
+1. **Test infrastructure**: pgTAP extension loaded in `00-helpers.test.sql`. **112** files in
+   `apps/supabase/supabase/tests/database/` (`00` to `99`, two files each numbered `59`, `60`, `61` and `78`, with `00z`, `35a`, the five `39a` to `39e`, and `99a` to `99c`;
    there is no file `13` and no `39`), in byte order of their names: `00-helpers` is the
    persistent-helper phase and runs its own smoke tests under `no_plan()`, `00z-invitation-link-witness`
    applies the test-only fixture `../fixtures/invitation-link-witness.psql` outside a transaction (so
    every later file finds `private.invitation_link_witness` and its two functions; the file is listed
-   in `.prettierignore` because it holds a psql `\ir`), and the other **110** declare plans summing to
-   **5219**, `00z` included (measured 2026-12-24). A run reports 5228: those plus the 9 `no_plan()` assertions of `00-helpers`. Run with
+   in `.prettierignore` because it holds a psql `\ir`), and the other **111** declare plans summing to
+   **5232**, `00z` included (measured 2026-12-24). A run reports 5241: those plus the 9 `no_plan()` assertions of `00-helpers`. Run with
    `supabase db reset` to reload helpers, then `supabase test db`. The largest file is
    `23-nominations-write.test.sql`, `plan (141)`; `07-rpc-security.test.sql` is `plan (62)`.
    - `39c-invitations-service-helpers.test.sql` counts only the `private.invitation_link_witness`
@@ -1798,7 +1799,7 @@ scalar-subquery form, or the common-column set. Those are review items, not gate
 - Edge Functions: `apps/supabase/supabase/functions/account-access/`, `apps/supabase/supabase/functions/contestant-admin/`, `identity-callback/`, `send-email/`, `apps/supabase/supabase/functions/support-notify/`
 - Support tickets: `apps/supabase/supabase/schema/113-support-tickets.sql` (the table), `513-support-ticket-rpcs.sql` (filing, queue, resolve, delete, purge, the notification trigger and claim); pgTAP `98-support-tickets.test.sql`, `99-support-queue.test.sql`
 - Bulk RPCs: `apps/supabase/supabase/schema/501-bulk-operations.sql`
-- pgTAP tests: `apps/supabase/supabase/tests/database/` (`00-helpers` through `99b-admin-flows-across-hosts`)
+- pgTAP tests: `apps/supabase/supabase/tests/database/` (`00-helpers` through `99c-logo-and-favicon-without-alt`)
 - Nominations: `apps/supabase/supabase/schema/104-nominations.sql` (table, triggers, the constraint trigger), `011-validation-functions.sql` (the matrix and the trigger functions), `301-auth-functions.sql` (the `private` guards), `302-rls.sql` (the policies), `503-entity-rpcs.sql` (`get_entity_nominations`, `get_nomination_parent_options`, `set_entity_nominations`, `private.nomination_writable`, and the six private write rules `nomination_list_checked`, `nomination_versions_checked`, `nomination_object_checked`, `parent_nomination_resolved`, `nomination_parent_target` and `nomination_change_raised`)
 - Supabase config: `apps/supabase/supabase/config.toml`
 - Generated types: `packages/supabase-types/src/database.ts`
@@ -2163,21 +2164,24 @@ updated. Measured on this date (the new file counted on disk before it was stage
 **Updated 2026-12-24** (branding beside per-project settings): `get_public_app_settings` answers seven
 settings values and ten branding members, and `account_access_mail_settings` answers `branding` beside
 `locales`, `senderName` and `adminContact`; their bodies are those of `schema/` in
-`00053_public_partner_logos.sql` and `00046_per_project_locales.sql`, the last migrations that define them. RLS and
+`00053_public_partner_logos.sql` and `00055_mail_logo_per_locale.sql`, the last migrations that define them. RLS and
 Auth Patterns § 4 and Service Patterns § 7 describe them, `ASSETS_URL` and `mailBranding.ts`. Measured on
 this date:
 
 | Statement | Value | Command |
 |---|---|---|
-| pgTAP files | 111, 110 of them with a plan (`00-helpers` has none) | `git ls-files 'apps/supabase/supabase/tests/database/*.test.sql' \| wc -l`; `git grep -L -E "^  plan \(" -- 'apps/supabase/supabase/tests/database/*.test.sql'` |
-| planned pgTAP assertions | 5219 | `git grep -h -E "^  plan \(" -- 'apps/supabase/supabase/tests/database/*.test.sql'`, summed |
-| pgTAP run | `Files=111, Tests=5228`, PASS: the 5219 planned and the 9 of `00-helpers` | `yarn workspace @openvaa/supabase test:db` on a freshly reset database |
-| lines of the pgTAP files | 104,331 | `git ls-files 'apps/supabase/supabase/tests/database/*.test.sql' \| xargs cat \| wc -l` |
-| migration files, manifest entries | 54, 54 | `ls apps/supabase/supabase/migrations/*.sql \| wc -l`; `migrations.length` of the manifest |
+| pgTAP files | 112, 111 of them with a plan (`00-helpers` has none) | `git ls-files 'apps/supabase/supabase/tests/database/*.test.sql' \| wc -l`; `git grep -L -E "^  plan \(" -- 'apps/supabase/supabase/tests/database/*.test.sql'` |
+| planned pgTAP assertions | 5232 | `git grep -h -E "^  plan \(" -- 'apps/supabase/supabase/tests/database/*.test.sql'`, summed |
+| pgTAP run | `Files=112, Tests=5241`, PASS: the 5232 planned and the 9 of `00-helpers` | `yarn workspace @openvaa/supabase test:db` on a freshly reset database |
+| lines of the pgTAP files | 104,640 | `git ls-files 'apps/supabase/supabase/tests/database/*.test.sql' \| xargs cat \| wc -l` |
+| migration files, manifest entries | 56, 56 | `ls apps/supabase/supabase/migrations/*.sql \| wc -l`; `migrations.length` of the manifest |
 | schema files | 43 | `ls apps/supabase/supabase/schema \| wc -l` |
 | `CREATE POLICY` in the schema files | 116 | `git grep -h -E '^CREATE POLICY' -- apps/supabase/supabase/schema \| wc -l` |
 
 No other count was re-measured.
+
+A data migration is tested in pgTAP by storing the old values and running the migration's own statements
+again, read from `supabase_migrations.schema_migrations`, as `99c-logo-and-favicon-without-alt.test.sql` does.
 
 **Updated 2026-12-23** (tenancy review fixes): Service Patterns § 1 and § 7 name
 `readProjectResolution`, `projectResolution`, `sendMail(mail, sender)`, `hostlessProject` and the

@@ -479,7 +479,7 @@ WHERE
 SELECT
   is (
     public.account_access_mail_settings (test_id ('project_b')),
-    '{"defaultLocale": "sv", "locales": null, "overrides": {}, "branding": {"lightTheme": null, "lightLogoPath": null}, "senderName": null, "adminContact": null}'::jsonb,
+    '{"defaultLocale": "sv", "locales": null, "overrides": {}, "branding": {"lightTheme": null, "lightLogoPath": null, "lightLogoPathByLocale": {}}, "senderName": null, "adminContact": null}'::jsonb,
     'CANDIDATE-MAIL: a project with no settings row answers its own default locale, no locale subset, empty overrides, null branding, and no display name or contact'
   );
 

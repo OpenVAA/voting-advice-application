@@ -343,14 +343,14 @@ SELECT
 SELECT
   is (
     pg_temp.mail_settings (test_id ('project_a')) -> 'branding',
-    '{"lightTheme": {"primary": "#6b2d7a"}, "lightLogoPath": "a/logo.png"}'::jsonb,
+    '{"lightTheme": {"primary": "#6b2d7a"}, "lightLogoPath": "a/logo.png", "lightLogoPathByLocale": {}}'::jsonb,
     'PER-PROJECT: project A''s mails are drawn in project A''s light theme and logo'
   );
 
 SELECT
   is (
     pg_temp.mail_settings (test_id ('project_b')) -> 'branding',
-    '{"lightTheme": {"primary": "#004d40"}, "lightLogoPath": "b/logo.png"}'::jsonb,
+    '{"lightTheme": {"primary": "#004d40"}, "lightLogoPath": "b/logo.png", "lightLogoPathByLocale": {}}'::jsonb,
     'PER-PROJECT: project B''s mails are drawn in project B''s light theme and logo'
   );
 
