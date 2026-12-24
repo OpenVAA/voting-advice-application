@@ -86,7 +86,7 @@ Full details: `.planning/milestones/v2.21-ROADMAP.md` · requirements: `.plannin
   2. A constituency can be taken out of a group and a group out of an election; if nominations depend on the link, the page lists them and the save is refused.
   3. A deletion names the counts of what it removes, and the counts match what is gone afterwards.
   4. A parent cycle and a shape change that stored nominations contradict are refused by the database, proved by pgTAP.
-**Plans**: TBD
+**Plans**: 4
 **UI hint**: yes
 
 ### Phase 283: Organizations, Candidates, Alliances and Factions

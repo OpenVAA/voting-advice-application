@@ -48,11 +48,11 @@
 
 ### Elections, constituency groups and constituencies (STRUCT)
 
-- [ ] **STRUCT-01**: An admin lists, creates, edits and deletes elections: every localized field, dates, round, nomination shape and constituency groups.
-- [ ] **STRUCT-02**: An admin lists, creates, edits and deletes constituency groups, and sets which constituencies belong to each.
-- [ ] **STRUCT-03**: An admin lists, creates, edits and deletes constituencies, with parent and keywords. A parent that would close a cycle is refused.
-- [ ] **STRUCT-04**: Deleting any of the three first names what goes with it (nominations, links, question scopes) and asks for a typed confirmation when nominations or answers would be lost.
-- [ ] **STRUCT-05**: A change that would leave stored nominations invalid (nomination shape, a removed group or constituency) is refused or listed before the save, never applied silently.
+- [x] **STRUCT-01**: An admin lists, creates, edits and deletes elections: every localized field, dates, round, nomination shape and constituency groups.
+- [x] **STRUCT-02**: An admin lists, creates, edits and deletes constituency groups, and sets which constituencies belong to each.
+- [x] **STRUCT-03**: An admin lists, creates, edits and deletes constituencies, with parent and keywords. A parent that would close a cycle is refused.
+- [x] **STRUCT-04**: Deleting any of the three first names what goes with it (nominations, links, question scopes) and asks for a typed confirmation when nominations or answers would be lost.
+- [x] **STRUCT-05**: A change that would leave stored nominations invalid (nomination shape, a removed group or constituency) is refused or listed before the save, never applied silently.
 
 ### Organizations, candidates, alliances and factions (ENT)
 
@@ -72,7 +72,7 @@
 
 ### Import and export (IO)
 
-- [ ] **IO-01**: An admin exports and imports elections, constituency groups and constituencies as JSON, CSV or XLSX keyed by external ids, links included.
+- [ ] **IO-01**: An admin exports and imports elections, constituency groups and constituencies as JSON, CSV or XLSX keyed by external ids, links included. *(Phase 282: built, and the round trip proved in a browser for all three formats. Open for 285: a removed link shown as a removal in the preview and taken out only by choice.)*
 - [ ] **IO-02**: An admin exports and imports organizations, alliances, factions and candidates, with their nominations and optionally their info and opinion answers.
 - [ ] **IO-03**: A candidate or organization import can carry an email address or a request for a code per row, and creates the invitations in the same transaction as the entities.
 - [ ] **IO-04**: Every import shows created, changed, unchanged and refused rows before anything is written, and commits all or nothing.

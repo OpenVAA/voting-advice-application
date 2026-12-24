@@ -87,15 +87,21 @@ write page code only for what is particular to it.
    collection's name is its table; a referenced collection must have a localized `name`.
 3. `defineCollectionTransfer({ format, collections, fileSlug, rules, texts })` makes the `TransferDescription` of the dialogs
    with the generic words of `adminApp.collections.transfer`. `rules` are the planner's `ImportRules`.
-4. The routes render `CollectionPage` and `CollectionEditor` (`collections/components/index.ts`). Their loads and actions call
-   `#lib/server/admin/collectionPages.ts`: `loadCollectionList`, `loadCollectionEditor`, `createRow`, `saveRow`, `deleteRow`,
-   `exportRows`, `checkImport` and `commitImport`, which takes the function that writes the commit. The actions are named
-   `save`, `delete`, `exportRows`, `checkImport` and `commitImport`, each in an `adminFormAction`; after a create, redirect to
-   the list with `?created`. None of the functions takes a request.
+4. The routes render `CollectionPage` and `CollectionEditor` (`collections/components/index.ts`). Each `+page.server.ts`
+   exports the `load` and `actions` of `collectionListRoute`, `collectionNewRoute` or `collectionRowRoute`
+   (`#lib/server/admin/collectionRoutes.ts`); the row page's route parameter is `id`. They call the functions of
+   `#lib/server/admin/collectionPages.ts`, none of which takes a request, so other server code can call those directly.
+   Add the routes to `pageviewRoutes.ts`, and a list's three transfer actions to `UNCAPPED_ACTIONS` in `bodySizeHandle.ts`.
 5. The page gets an entry in `ADMIN_FEATURE_PAGES` with the same permission.
 
 The list reads every row and searches, sorts and pages them on the server, so it suits collections of up to some thousands.
-Not covered yet: an image field, row selection, filters besides the search, and checks across fields.
+
+- A check across fields is the interchange collection's `issues`; the field's `misfit` words it in the editor.
+- `texts.deletion` words the counts of a delete, which is then previewed and made only as shown. The writer behind it covers
+  the electoral structure alone (`isStructureTable`).
+- `lib/admin/structure/structure.ts` is the real example: elections, constituency groups and constituencies in one format.
+
+Not covered yet: an image field, row selection, and filters besides the search.
 `collections/fixtures/sampleCollection.ts` is a whole example, used by the tests.
 
 Conventions:

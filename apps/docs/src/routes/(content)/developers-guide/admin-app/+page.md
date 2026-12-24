@@ -1,6 +1,6 @@
 # Admin app
 
-The Admin App, under `/admin`, holds tools for the people who run an election's VAA. It has the contestant screens, where the project's candidates and parties are looked up and their accounts fixed; Pending tasks, where the parties contestants ask for, their nominations and their name-change requests are reviewed; Support, where the project's support requests are worked through; the question screens, where the project's questions and question categories are written, translated, published, ordered, imported and exported; and experimental tools built on language models: argument condensation and question info generation, with a jobs monitor for both.
+The Admin App, under `/admin`, holds tools for the people who run an election's VAA. It has the contestant screens, where the project's candidates and parties are looked up and their accounts fixed; Pending tasks, where the parties contestants ask for, their nominations and their name-change requests are reviewed; Support, where the project's support requests are worked through; Elections, Constituency groups and Constituencies, where the project's electoral structure is built; the question screens, where the project's questions and question categories are written, translated, published, ordered, imported and exported; and experimental tools built on language models: argument condensation and question info generation, with a jobs monitor for both.
 
 ## Access
 
@@ -104,6 +104,16 @@ A confirmed contestant's names are read-only in the Contestant App. Instead, the
 - **Approve and reject.** Approving writes the names as the contestant page's field save does, guarded by the contestant's and the request's versions and recorded as `entity.update`; a contestant's unsaved profile edit is then refused on save, keeps its draft and shows the new names. Rejecting takes an optional reason and is recorded as `name.reject`, without the reason.
 - **The outcome.** The profile shows the approval or the rejection, with the reason as text, until the contestant dismisses it or their names change, and the decision is mailed as above.
 - **Acting as the contestant.** An admin acting as the contestant sees the pending request and the decided notices read-only, with no request and no dismissal.
+
+## Electoral structure
+
+`/admin/elections`, `/admin/constituency-groups` and `/admin/constituencies` list, create, edit and delete the project's elections, constituency groups and constituencies. They are for the holders of `project.edit_structure` on the project, and the database refuses every write to anyone else. The Admin App opens on a project that has none of them yet, so a project is set up here from the start: the constituencies first, then the groups that hold them, then the election that is held in the groups.
+
+- **The lists.** Every row with a search over names and external ids, sortable columns and pages. The search and the sort are in the address.
+- **The editor.** The name, required in the project's default locale, the short name and the description in every project locale, and a position that orders the rows. An election also has its day and first day of voting, who is nominated, whether it has several rounds and the current one, and its constituency groups; a group its constituencies; a constituency the one it is part of and its search words. The external id may be given when a row is created and is fixed after that; it is generated when left empty. Colours, subtypes and custom data are moved by an import only, and images have no editor yet.
+- **What is refused.** A constituency cannot become part of itself through any chain of parents (`OV014`). A change of who is nominated, or a constituency or group taken out, that a stored nomination contradicts is refused (`OV015`), and the page names up to 50 of the nominations. A save over a row written since it was read is refused with `OV007`, and the editor offers to save again over the newer version.
+- **Deleting.** **Delete** first asks the database what the delete does, and the dialog lists it: the nominations that go with the row, the links it is removed from, the constituencies left without a parent and the questions that no longer name it. When nominations go, the row's name has to be typed. The delete is made only if it still does what was shown. A row is not offered for deletion while a question or category applies to it alone, since an empty scope means everywhere, or while a group's removal would leave a nomination without its constituency.
+- **Import and export.** Each list has **Import** and **Export**, which read and write the three collections in one file, JSON, CSV or XLSX, keyed by external ids. The dialogs and the merge rules are those of the [question import](#import-and-export). A list of links the file gives is the row's whole list; one it leaves out is kept.
 
 ## Questions
 

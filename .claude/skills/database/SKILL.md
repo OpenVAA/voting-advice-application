@@ -784,7 +784,10 @@ Full inventory: `.claude/skills/database/rls-policy-map.md`, derived from the ap
        first frontend caller). `admin_import_questions` raises `OV007` itself
        (`<kind> <external_id> changed since the preview`) when a version entry differs from the stored
        row, names a row the project lacks, or is null for a row that exists, and passes `OV012` through
-       from the trigger. The
+       from the trigger. `OV014` is a constituency that would become its own ancestor (`validate_constituency_parent`,
+       every writer) and `OV015` a change of the electoral structure that stored nominations contradict
+       (`validate_nominations_held`, `validate_election_shape_change`; a signed-in user's statement only),
+       with DETAIL `{"total", "ids"}` of at most 50 nomination ids. The
        frontend names them in `REFUSAL_CODES`, exported from
        `apps/frontend/src/lib/api/adapters/supabase/utils/refusalCodes.ts` (`OV007` as
        `REFUSAL_CODES.rowChanged`), and the data and admin writers match on the code alone, never on the message;
@@ -1785,8 +1788,9 @@ scalar-subquery form, or the common-column set. Those are review items, not gate
 - Validation triggers (nominations, entity immutability, entity type list, entity colour): `apps/supabase/supabase/schema/011-validation-functions.sql`
 - Edge Functions: `apps/supabase/supabase/functions/account-access/`, `apps/supabase/supabase/functions/contestant-admin/`, `identity-callback/`, `send-email/`, `apps/supabase/supabase/functions/support-notify/`
 - Support tickets: `apps/supabase/supabase/schema/113-support-tickets.sql` (the table), `513-support-ticket-rpcs.sql` (filing, queue, resolve, delete, purge, the notification trigger and claim); pgTAP `98-support-tickets.test.sql`, `99-support-queue.test.sql`
+- Electoral structure: `apps/supabase/supabase/schema/514-structure-rpcs.sql` (the parent, link and shape rules, and the save, delete preview, delete and import RPCs); pgTAP `99d-admin-structure.test.sql`
 - Bulk RPCs: `apps/supabase/supabase/schema/501-bulk-operations.sql`
-- pgTAP tests: `apps/supabase/supabase/tests/database/` (`00-helpers` through `99c-content-row-versions`)
+- pgTAP tests: `apps/supabase/supabase/tests/database/` (`00-helpers` through `99d-admin-structure`)
 - Nominations: `apps/supabase/supabase/schema/104-nominations.sql` (table, triggers, the constraint trigger), `011-validation-functions.sql` (the matrix and the trigger functions), `301-auth-functions.sql` (the `private` guards), `302-rls.sql` (the policies), `503-entity-rpcs.sql` (`get_entity_nominations`, `get_nomination_parent_options`, `set_entity_nominations`, `private.nomination_writable`, and the six private write rules `nomination_list_checked`, `nomination_versions_checked`, `nomination_object_checked`, `parent_nomination_resolved`, `nomination_parent_target` and `nomination_change_raised`)
 - Supabase config: `apps/supabase/supabase/config.toml`
 - Generated types: `packages/supabase-types/src/database.ts`
@@ -2448,3 +2452,5 @@ three Edge Function directories are `account-access`, `identity-callback` and
 `send-email`; `schema/` still holds 24 SQL files; `migrations/` still holds 3.
 
 **Reviewed 2026-12-06.** `63a9474c6` runs the `apps/supabase` and `packages/supabase-types` scripts through `scripts/stack-slot.sh exec`, so a checkout with a stack slot drives a stack of its own (project `openvaa-local-s<N>`, ports moved by 100 per slot). Without a slot nothing moves: `DATABASE_URL` still defaults to port `54322`, as § _What `yarn db:lint:sql` does and does not reach_ says, and the schema, migrations and Edge Functions are untouched. `apps/supabase/README.md` § _Local ports_ documents the slot.
+
+**Updated 2026-12-24** (Phase 282): the electoral structure. Migration `00050_admin_structure.sql` and `514-structure-rpcs.sql` add the constraint triggers behind `OV014` and `OV015` and four INVOKER RPCs, `admin_save_structure_row`, `admin_structure_deletion`, `admin_delete_structure_row` and `admin_import_structure`. `private.import_versions_checked` is the version check of an import, over any collections. `schema-reference.md`, `rls-policy-map.md` and this file's refusal codes and source locations are updated. pgTAP run on a freshly reset database: `Files=112, Tests=5246`, PASS. No other count was re-measured.

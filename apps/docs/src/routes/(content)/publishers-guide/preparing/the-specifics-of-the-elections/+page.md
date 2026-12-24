@@ -42,6 +42,8 @@ If your VAA has multiple elections with different constituencies, you will also 
 
 This connection is useful, because then the user can only select their municipality and the region can be deduced from that.
 
+An administrator adds the constituencies, the groups they form (such as municipalities and regions) and the elections in the Admin App, one by one or from a spreadsheet: export the empty or partly filled list to get a file with the right columns, fill it in and import it.
+
 ## Who can be voted for?
 
 <ResearchQuote
