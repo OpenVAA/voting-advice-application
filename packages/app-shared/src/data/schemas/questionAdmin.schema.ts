@@ -1,6 +1,7 @@
 import { ENTITY_TYPE, QUESTION_CATEGORY_TYPE, QUESTION_TYPE } from '@openvaa/data';
 import { z } from 'zod';
 import { LocalizedStringSchema } from './localizedString.schema';
+import { VersionSchema } from './rowFragments.schema';
 
 /**
  * The rows and payloads an administrator's question management reads and sends: a question category and a question as the admin's session selects them, a question as the question editor reads it, both with every column an export or an import reads, the columns a question write may name, the answer counts per question, the reorder payload the list sends, and what the import's answer-fit check and commit answer.
@@ -15,9 +16,6 @@ export const MAX_REORDER_CATEGORIES = 1000;
 
 /** The most questions one category of a reorder names. */
 export const MAX_REORDER_QUESTIONS = 5000;
-
-/** A version: an `updated_at` string as PostgREST delivered it. */
-const VersionSchema = /* @__PURE__ */ z.string().min(1);
 
 /** A list of row ids a category or question is scoped to; null or empty means all. */
 const IdListSchema = /* @__PURE__ */ z.array(/* @__PURE__ */ z.string()).nullable();

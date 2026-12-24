@@ -1,5 +1,6 @@
 export * from './contestantAdminResult.schema';
 export * from './nominationReview.schema';
+export * from './projectAdministration.schema';
 export * from './questionAdmin.schema';
 export * from './sendEmailResult.schema';
 export * from './storedAnswers.schema';
@@ -10,4 +11,5 @@ export * from './storedImage.schema';
 export * from './storedPartnerLogo.schema';
 export * from './storedSettings.schema';
 export * from './storedVideo.schema';
+export * from './supportTicket.schema';
 export * from './validateStoredCustomization';

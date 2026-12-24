@@ -18,7 +18,7 @@ const LocaleSchema = z
      */
     name: z.string().min(1),
     /**
-     * Whether the language is the default language for the application. Only mark one language as the default language for the application.
+     * Whether the locale is the fallback default, used until a project's own default locale is applied, and the build's base locale. Mark at most one.
      */
     isDefault: z.boolean().optional()
   })
@@ -37,7 +37,7 @@ export const StaticSettingsSchema = z
     admin: z
       .strictObject({
         /**
-         * The admin email of the application. When errors occur, users may be asked to contact this address.
+         * The deployment's default contact address, used for a project that stores no `admin.email` of its own. When errors occur, users may be asked to contact it.
          */
         email: z.email()
       })
@@ -62,20 +62,7 @@ export const StaticSettingsSchema = z
       })
       .readonly(),
     /**
-     * Settings of the Supabase data provider.
-     */
-    dataAdapter: z
-      .strictObject({
-        /**
-         * Rows requested per page by the Supabase data provider's paged reads.
-         *
-         * Must equal PostgREST `max_rows` — `apps/supabase/supabase/config.toml` sets `max_rows = 50000` locally, and a hosted project sets it in its API settings. A server cap below this value is caught by the provider's short-page guard, which issues one confirming request and logs a warning rather than truncating the read.
-         */
-        pageSize: z.number().int().positive()
-      })
-      .readonly(),
-    /**
-     * The brand colour inputs of the light and dark schemes, each a six-digit hex value. The complete daisyUI palette and the application's per-scheme variables are derived from them by `deriveTheme` and written into the frontend's themes at build time.
+     * The deployment's default brand colour inputs of the light and dark schemes, each a six-digit hex value, used for a project that stores no theme of its own in its app customization. The complete daisyUI palette and the application's per-scheme variables are derived from them by `deriveTheme` and written into the frontend's themes at build time.
      *
      * - Each scheme gives `primary`, `secondary`, `accent`, `neutral`, `base-100` and `warning`. `success`, `info` and `error` follow `primary`, `accent` and `warning`.
      * - `tint` is the hue of the `base-200` and `base-300` shades; it defaults to `primary`.
@@ -86,7 +73,7 @@ export const StaticSettingsSchema = z
      */
     colors: ThemeInputSchema.superRefine(reportThemeContrastFailures),
     /**
-     * The main font used in the application. Fallback sans-serif and emoji fonts will be added automatically.
+     * The deployment's default font, used for a project that stores no font of its own in its app customization. Fallback sans-serif and emoji fonts will be added automatically.
      */
     font: z
       .strictObject({
@@ -105,7 +92,7 @@ export const StaticSettingsSchema = z
       })
       .readonly(),
     /**
-     * A list of the locales supported by the application, at least one and at most one of them the default.
+     * The pool of locales the deployment supports, from which each project's offered locales are drawn: at least one, with at most one marked as the default.
      */
     supportedLocales: z
       .array(LocaleSchema)
@@ -114,22 +101,6 @@ export const StaticSettingsSchema = z
         (locales) => locales.filter((locale) => locale.isDefault === true).length <= 1,
         'supportedLocales may mark at most one locale as isDefault'
       )
-      .readonly(),
-    /**
-     * The static fallback for the publisher logo, used when the backend's `appCustomization` supplies no `publisherLogo`.
-     */
-    publisherLogo: z
-      .strictObject({
-        /**
-         * A same-origin path (e.g. a file under `instance/static/`) or an `https:` URL. An `https:` URL on another host makes every voter's browser send its IP address and user agent to that host on every page load, before any consent; prefer a file under `instance/static/`.
-         */
-        url: AssetUrlSchema,
-        /**
-         * The version of the logo for a dark background, in the same form as `url`.
-         */
-        urlDark: AssetUrlSchema.optional()
-      })
       .readonly()
-      .optional()
   })
   .readonly();

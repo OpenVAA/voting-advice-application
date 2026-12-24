@@ -9,10 +9,6 @@ export const staticSettings: StaticSettings = {
     requireUserDataVersion: 1,
     source: 'https://github.com/OpenVAA/voting-advice-application'
   },
-  dataAdapter: {
-    // Must equal PostgREST `max_rows` in apps/supabase/supabase/config.toml (50000) or a hosted project's API setting.
-    pageSize: 50000
-  },
   colors: {
     light: {
       primary: '#2546a8',

@@ -2,6 +2,7 @@ import { ENTITY_TYPE } from '@openvaa/data';
 import type { Id } from '@openvaa/core';
 import type { EntityType } from '@openvaa/data';
 import type { LocalizedString } from '../data/localized.type';
+import type { ConsentMode, VisitIdMode } from './analyticsSettings';
 import type { ContestantEditing, RegistrationMode, ServedEntityType } from './contestantAppSettings';
 import type { FewNominationsWarningSettings } from './fewNominationsWarning';
 import type { HeaderBackground } from './headerSettings';
@@ -397,15 +398,51 @@ export type DynamicSettings = {
    */
   analytics: {
     /**
-     * Whether usage events other than the identifier-free page-view count are collected. The analytics provider, the consent mode and the visit-id mode are deployment configuration of the server and are not settings.
+     * Whether usage events other than the identifier-free page-view count are collected. The analytics provider is deployment configuration of the server and is not a setting.
      */
     trackEvents: boolean;
+    /**
+     * Whether the project collects analytics at all. When `false`, nothing of the project is sent to the analytics provider, the page-view count included. A project stores it in its settings; the shipped value is `true`.
+     */
+    enabled: boolean;
+    /**
+     * The project's consent mode, one of `CONSENT_MODES`. A project stores it in its settings; absent, the deployment's environment value applies.
+     */
+    consentMode?: ConsentMode;
+    /**
+     * The project's visit-id mode, one of `VISIT_ID_MODES`. A project stores it in its settings; absent, the deployment's environment value applies.
+     */
+    visitIdMode?: VisitIdMode;
   };
   /**
    * Named setting variants a research deployment selects with `?testCondition=<name>`; a variant is merged over the page settings, lists replace whole. Absent means none.
    */
   testConditions?: TestConditions;
+  /**
+   * Settings related to the mail the project sends.
+   */
+  mail: {
+    /**
+     * The display name the project's mail is sent under, checked by `isMailSenderName`. A project stores it in its settings, `account_access_mail_settings` answers it to the mail functions, and they set it on the From header of every account mail, bulk mail and support notice of the project, with the deployment's one address; absent, the mail is sent from `SMTP_FROM` as written.
+     */
+    senderName?: string;
+  };
+  /**
+   * The project's public contact. When the project stores an explicit contact, the data provider sets this member per request and its `email` replaces the static `admin.email`; with no explicit contact the member is absent and the static address applies. A project admin who opted in to support-ticket notifications is never placed here.
+   */
+  admin?: { email: string };
+  /**
+   * The project's settings of a downstream deployment, an object of arbitrary JSON values the downstream alone defines; absent unless stored. Upstream never reads or writes it and passes it through unchanged. It is as public as the rest of the project's settings, which voters read, so it never holds a secret.
+   *
+   * A downstream writes it by updating `app_settings.settings` through the signed-in caller's own client under RLS, which allows the update to a holder of `project.edit_app_settings` (project editors hold it too): read the row's `settings` and `updated_at`, replace only the `ext` member of the value read, and update with a filter on the `updated_at` read, so a concurrent write of another member is never overwritten; zero updated rows means the row changed meanwhile, so read it again and retry.
+   */
+  ext?: Record<string, JsonValue>;
 };
+
+/**
+ * A JSON value, as a JSONB column holds it.
+ */
+export type JsonValue = string | number | boolean | null | Array<JsonValue> | { [key: string]: JsonValue };
 
 /**
  * The values of `matching.organizationMatching`:

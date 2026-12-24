@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { LocalizedStringSchema } from './localizedString.schema';
+import { CONSENT_MODES, VISIT_ID_MODES } from '../../settings/analyticsSettings';
 import {
   canonicalMembersOf,
   CONTESTANT_EDITING_VALUES,
@@ -13,6 +14,7 @@ import {
 } from '../../settings/dynamicSettings.type';
 import { FEW_NOMINATIONS_ENTITY_TYPES, FEW_NOMINATIONS_PLACEMENTS } from '../../settings/fewNominationsWarning';
 import { HEADER_BACKGROUNDS } from '../../settings/headerSettings';
+import { MailSenderNameSchema } from '../../settings/mailSettings';
 import { QuestionWeightsSettingSchema } from '../../settings/questionWeights';
 import { RESULTS_PREVIEW_ENTITY_TYPES } from '../../settings/resultsPreview';
 import { TEST_CONDITION_NAME_PATTERN } from '../../settings/testConditions';
@@ -82,7 +84,7 @@ const ServedEntityTypesSchema = z
  *
  * ## Strict at EVERY level
  *
- * Strictness is a PER-OBJECT setting in zod and does not descend. This column nests objects three deep, as at `settings` -> `notifications` -> `contestantApp`, and four deep at `settings` -> `contestantApp` -> `servedEntityTypes` -> `candidate` and where a `results.cardContents` list holds a question object, so a top-level-only strict schema would parse an unknown key at any inner level with SUCCESS and silently strip it. Every object in this schema is therefore its own `z.strictObject`. `storedSettings.schema.test.ts` holds an unknown-key rejection case for the top level and for `notifications`, `notifications.contestantApp`, `analytics`, `contestantApp`, `contestantApp.servedEntityTypes`, `contestantApp.servedEntityTypes.candidate`, `video`, `frontPage`, `about`, `info` and `intro`.
+ * Strictness is a PER-OBJECT setting in zod and does not descend. This column nests objects three deep, as at `settings` -> `notifications` -> `contestantApp`, and four deep at `settings` -> `contestantApp` -> `servedEntityTypes` -> `candidate` and where a `results.cardContents` list holds a question object, so a top-level-only strict schema would parse an unknown key at any inner level with SUCCESS and silently strip it. Every object in this schema is therefore its own `z.strictObject`. `storedSettings.schema.test.ts` holds an unknown-key rejection case for the top level and for `notifications`, `notifications.contestantApp`, `analytics`, `mail`, `admin`, `contestantApp`, `contestantApp.servedEntityTypes`, `contestantApp.servedEntityTypes.candidate`, `video`, `frontPage`, `about`, `info` and `intro`. The one deliberate exception is `ext`, a downstream's own object of arbitrary JSON, whose inner keys are open; an unknown key beside it at the top level is still refused.
  *
  * This builds every member except `testConditions`, which {@link StoredSettingsSchema} adds.
  * @param invalidTolerant - What an invalid value of a tolerant member does: `absent` parses it as absent, as the stored row needs so that its other settings survive; `fails` fails the parse, as a test condition's variant needs so that a condition never stays active without its change.
@@ -269,13 +271,42 @@ function buildSettingsBaseSchema(invalidTolerant: 'absent' | 'fails') {
       })
       .optional(),
     /**
-     * `analytics` is a dynamic setting stored in this column. Its one member, `trackEvents`, says whether usage events other than the identifier-free page-view count are collected; `trackingService.svelte.ts` reads it in its gate and `TermsOfUse.svelte` in its usage-data section. The analytics provider is server configuration and has no member here, so a stored row that names one fails this strict object at the path `analytics`, and the provider's partial-preserve parse drops the whole `analytics` member and keeps the sibling settings.
+     * `analytics` is a dynamic setting stored in this column, with four members:
+     *
+     * - `trackEvents` says whether usage events other than the identifier-free page-view count are collected; `trackingService.svelte.ts` reads it in its gate and `TermsOfUse.svelte` in its usage-data section.
+     * - `enabled` switches the project's analytics off entirely when `false`; absent, it is on.
+     * - `consentMode` and `visitIdMode` are the project's choice of the two modes; absent, the deployment's environment value applies.
+     *
+     * The analytics provider is server configuration and has no member here, so a stored row that names one fails this strict object at the path `analytics`. A refused member drops the whole `analytics` root under the provider's partial-preserve parse while its sibling settings survive, so the deployment's modes and the shipped tracking switch apply; a stored `enabled` that is neither `true` nor `null` still keeps the project's analytics off.
      */
     analytics: z
       .strictObject({
-        trackEvents: z.boolean().optional()
+        trackEvents: z.boolean().optional(),
+        enabled: z.boolean().optional(),
+        consentMode: z.enum(CONSENT_MODES).optional(),
+        visitIdMode: z.enum(VISIT_ID_MODES).optional()
       })
-      .optional()
+      .optional(),
+    /**
+     * `mail.senderName` is the display name the project's mail is sent under, checked by `isMailSenderName`. It is stored, answered to the mail functions by `account_access_mail_settings`, and set on the From header of every account mail, bulk mail and support notice of the project, with the deployment's one address; absent, the mail is sent from `SMTP_FROM` as written.
+     */
+    mail: z
+      .strictObject({
+        senderName: MailSenderNameSchema.optional()
+      })
+      .optional(),
+    /**
+     * `admin.email` is the project's published contact, which takes precedence over the static `admin.email`. Anyone who reads the project's settings can read it. A project admin's opt-in to support notifications never publishes their address, so this object has no member for one.
+     */
+    admin: z
+      .strictObject({
+        email: z.email().optional()
+      })
+      .optional(),
+    /**
+     * `ext` is the member a downstream deployment owns: any JSON object, whose inner keys are the downstream's own and are not checked. Upstream never reads or writes it. It is as public as the rest of the row (voters read it), so it never holds a secret. The write route is the one `DynamicSettings.ext` names. A value that is not an object fails at the path `ext`, and partial preserve drops `ext` alone.
+     */
+    ext: z.record(z.string(), z.json()).optional()
   });
 }
 

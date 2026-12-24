@@ -1,22 +1,22 @@
 import { z } from 'zod';
 
 /**
- * One per-recipient outcome, mirroring `RecipientResult` in `apps/supabase/supabase/functions/send-email/index.ts`.
+ * One per-recipient outcome, mirroring `RecipientResult` in `apps/supabase/supabase/functions/send-email/bulkSend.ts`.
  *
- * Every site in that function that builds one sets `user_id` and `email`, so both are required here. The remaining members are per-branch: `status` is `'sent'` on the success path and `'failed'` on the catch path, `error` accompanies `'failed'` only, and `subject` / `body` appear only in the dry run, which sets no `status` at all.
+ * Every entry carries `user_id` and `email`, so both are required here. The remaining members are per outcome: `status` is `'sent'` or `'failed'`, `error` accompanies `'failed'` only, and `subject` / `body` appear only for a message a dry run rendered, which has no `status`. A recipient whose mail is complete in neither their preferred language nor the project's default language is `'failed'` with a fixed `error`, in a send and in a dry run alike.
  */
 const RecipientResultSchema = z.strictObject({
   /** The recipient's auth user id. */
   user_id: z.string(),
   /** The recipient's email address. */
   email: z.string(),
-  /** The outcome discriminant. Absent on the dry-run branch, which sends nothing. */
+  /** The outcome discriminant. Absent for a message a dry run rendered. */
   status: z.enum(['sent', 'failed']).optional(),
-  /** The transport error message, present on the `failed` branch only. */
+  /** Why the recipient failed: the transport's error message, or the fixed error of a mail that is complete in no permitted language. Present with `failed` only. */
   error: z.string().optional(),
-  /** The rendered subject, present on the dry-run branch only. */
+  /** The rendered subject, present for a message a dry run rendered. */
   subject: z.string().optional(),
-  /** The rendered body, present on the dry-run branch only. */
+  /** The rendered body, present for a message a dry run rendered. */
   body: z.string().optional()
 });
 

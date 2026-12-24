@@ -8,6 +8,8 @@ export interface PickLocalizedOptions {
   locale: string;
   /** The project's default locale, used when neither the requested locale nor a soft match of it holds a value. */
   defaultLocale: string;
+  /** The locales a value may be picked in; a key that is neither one of them nor of the same language family as one of them ({@link matchLocale}, so `fi-FI` for an offered `fi`) is never picked, in any tier. Absent: every key. */
+  locales?: ReadonlyArray<string>;
 }
 
 /**
@@ -22,14 +24,16 @@ export interface PickLocalizedOptions {
  *
  * A key whose value is `null`, `undefined` or the empty string holds no value and is skipped in every tier.
  * @param record - The values by locale.
- * @param options - The requested and the default locale.
+ * @param options - The requested and the default locale, and the locales a value may be picked in.
  * @returns The picked key, or `undefined` when no key holds a value.
  */
 export function pickLocalizedKey(
   record: Readonly<Record<string, unknown>>,
-  { locale, defaultLocale }: PickLocalizedOptions
+  { locale, defaultLocale, locales }: PickLocalizedOptions
 ): string | undefined {
-  const keys = Object.keys(record).filter((key) => hasValue(record[key]));
+  const keys = Object.keys(record).filter(
+    (key) => hasValue(record[key]) && (!locales || matchLocale(key, locales) !== undefined)
+  );
   return (
     (keys.includes(locale) ? locale : undefined) ??
     matchLocale(locale, keys) ??
@@ -41,7 +45,7 @@ export function pickLocalizedKey(
 /**
  * Pick the value of a localized record for a locale: the one at the key {@link pickLocalizedKey} picks.
  * @param record - The values by locale.
- * @param options - The requested and the default locale.
+ * @param options - The requested and the default locale, and the locales a value may be picked in.
  * @returns The picked value, or `undefined` when no key holds a value.
  */
 export function pickLocalized<TValue>(
