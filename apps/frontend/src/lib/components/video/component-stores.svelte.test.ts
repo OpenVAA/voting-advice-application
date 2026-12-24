@@ -45,6 +45,14 @@ describe('videoViewerPreferences', () => {
     });
   });
 
+  it('stores nothing until a preference is written', async () => {
+    const { readVideoViewerPreferences, writeVideoViewerPreferences } = await importStores();
+    readVideoViewerPreferences();
+    expect(localStorage.getItem(KEY)).toBeNull();
+    writeVideoViewerPreferences({ captionSize: '150' });
+    expect(localStorage.getItem(KEY)).not.toBeNull();
+  });
+
   it('persists a written member and reads it back', async () => {
     const { readVideoViewerPreferences, writeVideoViewerPreferences } = await importStores();
     writeVideoViewerPreferences({ playbackRate: 1.5 });

@@ -41,9 +41,14 @@ export interface PersistedState<TValue> {
  *
  * @param key - The key to store the value under.
  * @param defaultValue - The default value used when nothing valid is stored.
+ * @param options - See {@link PersistedStateOptions}.
  */
-export function localStorageState<TValue>(key: string, defaultValue: TValue): PersistedState<TValue> {
-  return storageState('localStorage', key, defaultValue);
+export function localStorageState<TValue>(
+  key: string,
+  defaultValue: TValue,
+  options?: PersistedStateOptions
+): PersistedState<TValue> {
+  return storageState('localStorage', key, defaultValue, options);
 }
 
 /**

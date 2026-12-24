@@ -1,3 +1,6 @@
+import { hasOverlay } from '#lib/utils/viewTransition.ts';
+import type { NavigationEnd } from '#lib/utils/viewTransition.ts';
+
 /**
  * What the layout's video player does on a navigation: keep playing, pause but keep its content and stay shown, or pause and clear as on any other page change.
  */
@@ -6,9 +9,8 @@ export type VideoNavigationAction = 'keep' | 'pause' | 'clear';
 /**
  * The part of a SvelteKit `NavigationTarget` the decision reads.
  */
-export interface VideoNavigationEnd {
+export interface VideoNavigationEnd extends NavigationEnd {
   route: { id: string | null };
-  params: Record<string, string | undefined> | null;
 }
 
 /**
@@ -29,10 +31,6 @@ export function videoNavigationAction(
   to: VideoNavigationEnd | null
 ): VideoNavigationAction {
   if (!retainWithin || !to?.route.id?.startsWith(retainWithin)) return 'clear';
-  if (hasDrawer(to) && !hasDrawer(from)) return 'pause';
+  if (hasOverlay(to) && !hasOverlay(from)) return 'pause';
   return 'keep';
-}
-
-function hasDrawer(end: VideoNavigationEnd | null): boolean {
-  return !!(end?.params?.entity && end.params.id);
 }

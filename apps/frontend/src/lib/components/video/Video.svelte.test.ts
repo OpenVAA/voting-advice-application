@@ -214,6 +214,15 @@ async function settleFetch(): Promise<void> {
   flushSync();
 }
 
+/** Mark the analytics event of the current video as finished, by loading another video, and return its data. */
+async function finishedEventOf(player: Player, onTrack: ReturnType<typeof vi.fn>): Promise<Record<string, unknown>> {
+  const loaded = player.load({ ...CONTENT, title: 'Next' });
+  await vi.advanceTimersByTimeAsync(LOAD_DELAY);
+  await loaded;
+  expect(onTrack).toHaveBeenCalledTimes(1);
+  return onTrack.mock.calls[0][0].data;
+}
+
 describe('Video — the public API', () => {
   it('renders the root hidden, not destroyed, without content', () => {
     const { root } = render();
@@ -434,6 +443,21 @@ describe('Video — app-rendered captions', () => {
     expect(cueTextsOf(root)).toEqual([]);
   });
 
+  it.each([
+    ['a network failure', () => Promise.reject(new TypeError('Failed to fetch')), 'CaptionNetworkError'],
+    ['a missing file', () => Promise.resolve(new Response('', { status: 404 })), 'CaptionHttpError'],
+    [
+      'an HTML page served in its place',
+      () => Promise.resolve(new Response('<!doctype html><html><body><p>Home</p></body></html>')),
+      'CaptionFileEmpty'
+    ]
+  ])('reports %s by a name of its own', async (_, answer, name) => {
+    stubFetch(answer);
+    await renderWithCaptions();
+    expect(reportCaughtError).toHaveBeenCalledTimes(1);
+    expect(vi.mocked(reportCaughtError).mock.calls[0][0]).toMatchObject({ name });
+  });
+
   it('feeds the track a blob without `default` and revokes the previous blob on the next load', async () => {
     const { player, root } = await renderWithCaptions();
     const track = root.querySelector('track')!;
@@ -514,6 +538,54 @@ describe('Video — the transcript', () => {
     const region = transcriptOf(root);
     expect(region.textContent).toContain('Hi');
     expect(region.querySelector('[onerror]')).toBeNull();
+  });
+});
+
+describe('Video — the languages of its texts', () => {
+  const TEXTS = {
+    title: 'Muodot',
+    titleLang: 'fi',
+    description: 'Kuvaus',
+    descriptionLang: 'sv',
+    transcript: '<p>Litterointi</p>',
+    transcriptLang: 'da'
+  };
+  const NO_SPEECH = { ...CONTENT, captions: undefined, noSpeech: true, ...TEXTS };
+
+  /** The `lang` the title, the authored transcript and the visually hidden description are marked with. */
+  function langsOf(root: HTMLElement): Array<string | null | undefined> {
+    return [
+      videoOf(root).getAttribute('lang'),
+      transcriptOf(root).querySelector('p')?.closest('[lang]')?.getAttribute('lang'),
+      root.querySelector('[data-testid="video-description"]')?.getAttribute('lang')
+    ];
+  }
+
+  it('marks the title, the transcript and the description, and replaces the languages on load()', async () => {
+    vi.useFakeTimers();
+    const { player, root } = render(NO_SPEECH);
+    expect(langsOf(root)).toEqual(['fi', 'da', 'sv']);
+    async function load(content: Record<string, unknown>): Promise<void> {
+      const loaded = player.load(content);
+      await vi.advanceTimersByTimeAsync(LOAD_DELAY);
+      await loaded;
+      flushSync();
+    }
+    await load({ ...NO_SPEECH, titleLang: 'en', transcriptLang: 'et', descriptionLang: 'fr' });
+    expect(langsOf(root)).toEqual(['en', 'et', 'fr']);
+    await load({ ...NO_SPEECH, titleLang: undefined, transcriptLang: undefined, descriptionLang: undefined });
+    expect(langsOf(root)).toEqual([null, undefined, null]);
+  });
+
+  it('marks the description shown in place of a transcript', async () => {
+    vi.useFakeTimers();
+    const { player, root } = render({ ...NO_SPEECH, transcript: undefined, showTranscript: true });
+    expect(transcriptOf(root).querySelector('p')!.getAttribute('lang')).toBe('sv');
+    const loaded = player.load({ ...NO_SPEECH, transcript: undefined, descriptionLang: 'fr' });
+    await vi.advanceTimersByTimeAsync(LOAD_DELAY);
+    await loaded;
+    flushSync();
+    expect(transcriptOf(root).querySelector('p')!.getAttribute('lang')).toBe('fr');
   });
 });
 
@@ -769,6 +841,33 @@ describe('Video — the start mode and the play button', () => {
     expect(mainCalls(calls).map(({ muted }) => muted)).toEqual([false]);
   });
 
+  it('moves focus from the pressed play button to the play/pause button', async () => {
+    spyPlay();
+    const { root } = await renderLoaded(CONTENT, { startMode: 'click' });
+    playButtonOf(root)!.focus();
+    playButtonOf(root)!.click();
+    await settle();
+    expect(document.activeElement).toBe(root.querySelector('[data-testid="video-toggle-play"]'));
+  });
+
+  it('moves focus to the seek slider when the play/pause button is hidden', async () => {
+    spyPlay();
+    const { root } = await renderLoaded({ ...CONTENT, hideControls: ['pause'] }, { startMode: 'click' });
+    playButtonOf(root)!.focus();
+    playButtonOf(root)!.click();
+    await settle();
+    expect(document.activeElement).toBe(root.querySelector('[data-testid="video-seek"]'));
+  });
+
+  it('leaves focus where it is when the play button did not have it', async () => {
+    spyPlay();
+    const { root } = await renderLoaded(CONTENT, { startMode: 'click' });
+    (document.activeElement as HTMLElement | null)?.blur();
+    playButtonOf(root)!.click();
+    await settle();
+    expect(document.activeElement).toBe(document.body);
+  });
+
   it('disables the play button until the load settles', async () => {
     spyPlay();
     vi.useFakeTimers();
@@ -963,6 +1062,20 @@ describe("Video — the waiting loop's pause toggle", () => {
     expect(loopPausedPreference.current).toBe(false);
     expect(loopToggleOf(root)!.getAttribute('aria-label')).toBe('components.video.pauseLoop');
     expect(mainCalls(calls)).toHaveLength(0);
+  });
+
+  it('offers to resume a loop paused from outside, without recording a choice of the voter', async () => {
+    const calls = spyPlay();
+    spyPause();
+    const { player, root } = await renderLoaded(LOOP_CONTENT);
+    player.togglePlay('pause');
+    flushSync();
+    expect(loopToggleOf(root)!.getAttribute('aria-label')).toBe('components.video.resumeLoop');
+    expect(loopPausedPreference.current).toBe(false);
+    loopToggleOf(root)!.click();
+    await settle();
+    expect(calls.filter(({ element }) => element === loopOf(root))).toHaveLength(2);
+    expect(loopToggleOf(root)!.getAttribute('aria-label')).toBe('components.video.pauseLoop');
   });
 
   it('starts the next looped video paused once the voter has paused a loop', async () => {
@@ -1341,21 +1454,33 @@ describe('Video — fullscreen', () => {
     return track;
   }
 
-  /** Give the main video an iPhone's `webkitEnterFullscreen`, recording the track's mode at each call. */
-  function stubWebkitEnterFullscreen(root: HTMLElement, track: { mode: TextTrackMode }): Array<TextTrackMode> {
+  /** Give every element of a prototype the method `name` for this test, as a browser with that method has it before the player mounts. */
+  function stubMethod(prototype: object, name: string, value: (this: HTMLElement) => unknown): void {
+    Object.defineProperty(prototype, name, { configurable: true, value });
+    teardown.push(() => Reflect.deleteProperty(prototype, name));
+  }
+
+  /** Give videos an iPhone's `webkitEnterFullscreen`, recording the track's mode at each call. */
+  function stubWebkitEnterFullscreen(): Array<TextTrackMode> {
     const modesAtEnter = new Array<TextTrackMode>();
-    Object.defineProperty(videoOf(root), 'webkitEnterFullscreen', {
-      configurable: true,
-      value: vi.fn(() => modesAtEnter.push(track.mode))
+    stubMethod(HTMLVideoElement.prototype, 'webkitEnterFullscreen', function () {
+      modesAtEnter.push(this.querySelector('track')!.track.mode);
     });
     return modesAtEnter;
   }
 
-  it('on an iPhone shows the native track before entering native fullscreen', async () => {
+  it('shows no fullscreen button where the browser offers no way into fullscreen', async () => {
     stubDocument('fullscreenEnabled', false);
     const { root } = await renderWithCaptions();
-    const track = stubTrack(root);
-    const modesAtEnter = stubWebkitEnterFullscreen(root, track);
+    expect(fullscreenButtonOf(root)).toBeNull();
+    expect(root.querySelector('[data-testid="video-toggle-play"]')).not.toBeNull();
+  });
+
+  it('on an iPhone shows the native track before entering native fullscreen', async () => {
+    stubDocument('fullscreenEnabled', false);
+    const modesAtEnter = stubWebkitEnterFullscreen();
+    const { root } = await renderWithCaptions();
+    stubTrack(root);
     fullscreenButtonOf(root)!.click();
     flushSync();
     expect(modesAtEnter).toEqual(['showing']);
@@ -1388,9 +1513,9 @@ describe('Video — fullscreen', () => {
     stubDocument('fullscreenEnabled', true);
     const exitFullscreen = vi.fn(() => Promise.resolve());
     stubDocument('exitFullscreen', exitFullscreen);
-    const { root } = await renderWithCaptions();
     const requestFullscreen = vi.fn(() => Promise.resolve());
-    Object.defineProperty(root, 'requestFullscreen', { configurable: true, value: requestFullscreen });
+    stubMethod(HTMLElement.prototype, 'requestFullscreen', requestFullscreen);
+    const { root } = await renderWithCaptions();
     fullscreenButtonOf(root)!.click();
     expect(requestFullscreen).toHaveBeenCalledTimes(1);
     stubDocument('fullscreenElement', root);
@@ -1405,16 +1530,81 @@ describe('Video — fullscreen', () => {
   it('logs a refused fullscreen request at debug level and stays out of fullscreen', async () => {
     stubDocument('fullscreenEnabled', true);
     const debug = vi.spyOn(log, 'debug');
+    stubMethod(HTMLElement.prototype, 'requestFullscreen', () =>
+      Promise.reject(new DOMException('x', 'NotAllowedError'))
+    );
     const { root } = await renderWithCaptions();
-    Object.defineProperty(root, 'requestFullscreen', {
-      configurable: true,
-      value: vi.fn(() => Promise.reject(new DOMException('x', 'NotAllowedError')))
-    });
     fullscreenButtonOf(root)!.click();
     await settleFetch();
     expect(debug).toHaveBeenCalledTimes(1);
     expect(reportCaughtError).not.toHaveBeenCalled();
     expect(fullscreenButtonOf(root)!.getAttribute('aria-label')).toBe('components.video.fullscreen');
+  });
+});
+
+describe('Video — the analytics event', () => {
+  it.each([
+    ['a pressed start', () => Promise.resolve(), false],
+    [
+      'a pressed start the browser allows only muted',
+      (index: number) => (index === 0 ? rejectWith('NotAllowedError')() : Promise.resolve()),
+      true
+    ]
+  ])('records in startMuted whether %s was muted', async (_, answer, startMuted) => {
+    const onTrack = vi.fn();
+    spyPlay(answer);
+    const { player, root } = await renderLoaded(CONTENT, { startMode: 'click', onTrack });
+    playButtonOf(root)!.click();
+    await settle();
+    expect(await finishedEventOf(player, onTrack)).toMatchObject({ startMuted, started: true });
+  });
+
+  it('is sent without `started` for a video shown and never started', async () => {
+    const onTrack = vi.fn();
+    spyPlay();
+    const { player } = await renderLoaded(CONTENT, { startMode: 'click', onTrack });
+    const data = await finishedEventOf(player, onTrack);
+    expect(data).toMatchObject({ endAt: 0 });
+    expect(data).not.toHaveProperty('started');
+  });
+
+  it('records the skips of a video without captions', async () => {
+    const onTrack = vi.fn();
+    spyPlay();
+    const { player } = await renderLoaded({ ...CONTENT, captions: undefined, noSpeech: true }, { onTrack });
+    player.jump(1);
+    player.jump(-1);
+    expect(await finishedEventOf(player, onTrack)).toMatchObject({ jump: '1,-1,' });
+  });
+
+  it('records a move of the seek slider', async () => {
+    const onTrack = vi.fn();
+    spyPlay();
+    const { player, root } = await renderLoaded(CONTENT, { onTrack });
+    root
+      .querySelector('[data-testid="video-seek"]')!
+      .dispatchEvent(new KeyboardEvent('keydown', { key: 'End', bubbles: true, cancelable: true }));
+    const data = await finishedEventOf(player, onTrack);
+    expect(data).toMatchObject({ seeked: true });
+    expect(data).not.toHaveProperty('fullscreen');
+  });
+
+  it.each([
+    [
+      'the player box',
+      (root: HTMLElement) => {
+        Object.defineProperty(document, 'fullscreenElement', { configurable: true, get: () => root });
+        teardown.push(() => Reflect.deleteProperty(document, 'fullscreenElement'));
+        document.dispatchEvent(new Event('fullscreenchange'));
+      }
+    ],
+    ['the native player', (root: HTMLElement) => videoOf(root).dispatchEvent(new Event('webkitbeginfullscreen'))]
+  ])('records fullscreen of %s', async (_, enter) => {
+    const onTrack = vi.fn();
+    spyPlay();
+    const { player, root } = await renderLoaded(CONTENT, { onTrack });
+    enter(root);
+    expect(await finishedEventOf(player, onTrack)).toMatchObject({ fullscreen: true });
   });
 });
 

@@ -20,6 +20,8 @@
  *
  *  5. WAITING LOOP (unauthenticated). The q3 loop's own pause toggle works by keyboard and its choice outlasts a reload. The loop gives way to the poster and the play button under reduced motion, under data saving and when a phone refuses its `play()`, and the project's `video.waitingLoop: false` removes it, so q3 starts like a video without one.
  *
+ *     LOAD ERROR (unauthenticated, phone). When the main video's `play()` never settles, the error panel shows and its close button takes a real press, above the tap zones of the controls.
+ *
  *  6. SIZING (unauthenticated, desktop and phone). A box with a configured ratio keeps it when the metadata loads, also when the video's own ratio differs and is letterboxed inside it; q5, which has no configured ratio, fills the layout's container, covers it at the centre and keeps its size on load.
  *
  *  7. CAPTIONS (unauthenticated). q1 stores an English VTT and a Finnish SRT file. The player draws the captions itself, in the file's language: Finnish under `/fi/`, the default locale's English under `/sv/`, which has no file. A hostile cue is shown as text, the native track stays `hidden`, and the transcript is built from the same cues.
@@ -599,6 +601,27 @@ test.describe('perm-question-video (waiting loop on a phone — unauthenticated)
 
     await video.playButton.click();
     await expect.poll(() => playsWithSound(mainVideo), { timeout: 5_000 }).toBe(true);
+  });
+});
+
+test.describe('perm-question-video (load error on a phone — unauthenticated)', () => {
+  test.use(phoneUse(COMMON_PHONE));
+
+  test('phone: the panel of a video that never starts can be closed by a press', async ({ page }) => {
+    const panel = page
+      .getByTestId(testIds.shared.video)
+      .getByRole('status')
+      .filter({ hasText: messageOf('components', 'video.error') });
+    await page.addInitScript(() => {
+      HTMLMediaElement.prototype.play = () => new Promise<void>(() => undefined);
+    });
+
+    await walkToQuestion(page, 'q1', { awaitConsentClosed: true });
+
+    await expect(panel).toBeVisible({ timeout: 15_000 });
+    // A real click fails while another element, such as a tap zone of the controls, lies over the button.
+    await panel.getByRole('button', { name: messageOf('common', 'close'), exact: true }).click();
+    await expect(panel).toBeHidden();
   });
 });
 
@@ -1389,11 +1412,9 @@ test.describe('perm-question-video (caption settings — unauthenticated)', () =
 
   test('prefers-contrast more: the caption background is solid whatever the stored choice', async ({ page }) => {
     const video = createVideoReader(page);
-    await page.emulateMedia({ contrast: 'more' });
 
     await walkToQuestion(page, 'q1');
     await video.expectVideo(true);
-    expect(await page.evaluate(() => matchMedia('(prefers-contrast: more)').matches)).toBe(true);
     await expect(bottomCueOf(page)).toBeVisible({ timeout: 15_000 });
 
     await openSettings(page);
@@ -1404,10 +1425,13 @@ test.describe('perm-question-video (caption settings — unauthenticated)', () =
       messageOf('components', 'video.captionBackgrounds.none')
     );
     await closeSettings(page);
+    await expect.poll(async () => alphaOf((await drawnCueStyle(page)).backgroundColor)).toBe(0);
 
-    const style = await drawnCueStyle(page);
-    expect(alphaOf(style.backgroundColor)).toBe(1);
-    expect(style.textShadow).toBe('none');
+    // The dialog does not offer the background while more contrast is preferred, so the choice above comes first.
+    await page.emulateMedia({ contrast: 'more' });
+    expect(await page.evaluate(() => matchMedia('(prefers-contrast: more)').matches)).toBe(true);
+    await expect.poll(async () => alphaOf((await drawnCueStyle(page)).backgroundColor)).toBe(1);
+    expect((await drawnCueStyle(page)).textShadow).toBe('none');
   });
 
   test('axe finds no violations with captions showing and with the settings dialog open', async ({

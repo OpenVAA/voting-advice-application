@@ -6,30 +6,22 @@ import type { ParsedCaptions } from './cue.type';
 export const MAX_CAPTION_BYTES = 1_048_576;
 
 /**
- * Why a caption file could not be loaded.
- * - `http`: the server answered with a non-OK status.
- * - `tooLarge`: the file is larger than `MAX_CAPTION_BYTES`.
- * - `aborted`: the load was aborted through its signal.
- * - `network`: the request or the read failed.
+ * The names of the errors a caption file is reported under.
+ * - `CaptionHttpError`: the server answered with a non-OK status.
+ * - `CaptionTooLargeError`: the file is larger than `MAX_CAPTION_BYTES`.
+ * - `CaptionNetworkError`: the request or the read failed.
+ * - `CaptionTruncatedError`: the file was cut at a parse limit.
+ * - `CaptionFileEmpty`: the file holds no cues.
  */
-export type CaptionLoadErrorReason = 'http' | 'tooLarge' | 'aborted' | 'network';
+export type CaptionErrorName =
+  'CaptionHttpError' | 'CaptionTooLargeError' | 'CaptionNetworkError' | 'CaptionTruncatedError' | 'CaptionFileEmpty';
 
 /**
- * The error a failed caption load rejects with.
+ * An error named after what went wrong with a caption file. It has no message, because the client error reporter keeps only the name of such an error.
+ * @param name - The error's name.
  */
-export class CaptionLoadError extends Error {
-  /** Why the load failed. */
-  readonly reason: CaptionLoadErrorReason;
-
-  /**
-   * @param reason - Why the load failed.
-   * @param message - A description for the logs.
-   */
-  constructor(reason: CaptionLoadErrorReason, message: string = reason) {
-    super(message);
-    this.name = 'CaptionLoadError';
-    this.reason = reason;
-  }
+export function captionError(name: CaptionErrorName): Error {
+  return Object.assign(new Error(), { name });
 }
 
 /**
@@ -50,62 +42,43 @@ export type LoadCaptionCuesOptions = {
  * @param url - The caption file's URL.
  * @param options - The abort signal and an optional fetch.
  * @returns The parsed captions.
- * @throws CaptionLoadError with the reason `http`, `tooLarge`, `aborted` or `network`.
+ * @throws A `CaptionHttpError` or `CaptionTooLargeError` from {@link captionError}, or whatever the request or the read rejects with: an `AbortError` when the signal aborts, a `TypeError` when the network fails.
  */
 export async function loadCaptionCues(
   url: string,
   { signal, fetch: fetchFn = fetch }: LoadCaptionCuesOptions
 ): Promise<ParsedCaptions> {
-  if (signal.aborted) throw new CaptionLoadError('aborted');
-  let response: Response;
-  try {
-    response = await fetchFn(url, { signal });
-  } catch (error) {
-    throw toLoadError(error, signal);
-  }
-  if (signal.aborted) {
-    await response.body?.cancel().catch(() => undefined);
-    throw new CaptionLoadError('aborted');
-  }
+  const response = await fetchFn(url, { signal });
   if (!response.ok) {
     await response.body?.cancel().catch(() => undefined);
-    throw new CaptionLoadError('http', `Caption request failed with status ${response.status}`);
+    throw captionError('CaptionHttpError');
   }
   const declared = Number(response.headers.get('content-length'));
   if (Number.isFinite(declared) && declared > MAX_CAPTION_BYTES) {
     await response.body?.cancel().catch(() => undefined);
-    throw new CaptionLoadError('tooLarge');
+    throw captionError('CaptionTooLargeError');
   }
-  const bytes = await readCapped(response, signal);
+  const bytes = await readCapped(response);
   return parseCaptions(decodeCaptionBytes(bytes));
 }
 
-/** Read the body into one array, stopping past the cap or on abort. */
-async function readCapped(response: Response, signal: AbortSignal): Promise<Uint8Array> {
+/** Read the body into one array, stopping past the cap. */
+async function readCapped(response: Response): Promise<Uint8Array> {
   if (!response.body) return new Uint8Array(0);
   const reader = response.body.getReader();
   const chunks: Array<Uint8Array> = [];
   let size = 0;
-  const { promise: aborted, reject: rejectAborted } = Promise.withResolvers<never>();
-  aborted.catch(() => undefined);
-  function onAbort(): void {
-    rejectAborted(new CaptionLoadError('aborted'));
-  }
-  signal.addEventListener('abort', onAbort, { once: true });
-  if (signal.aborted) onAbort();
   try {
     while (true) {
-      const { done, value } = await Promise.race([reader.read(), aborted]);
+      const { done, value } = await reader.read();
       if (done) break;
       size += value.byteLength;
-      if (size > MAX_CAPTION_BYTES) throw new CaptionLoadError('tooLarge');
+      if (size > MAX_CAPTION_BYTES) throw captionError('CaptionTooLargeError');
       chunks.push(value);
     }
   } catch (error) {
     reader.cancel().catch(() => undefined);
-    throw toLoadError(error, signal);
-  } finally {
-    signal.removeEventListener('abort', onAbort);
+    throw error;
   }
   const bytes = new Uint8Array(size);
   let offset = 0;
@@ -114,11 +87,4 @@ async function readCapped(response: Response, signal: AbortSignal): Promise<Uint
     offset += chunk.byteLength;
   }
   return bytes;
-}
-
-/** The caption load error for anything a request or a read threw. */
-function toLoadError(error: unknown, signal: AbortSignal): CaptionLoadError {
-  if (error instanceof CaptionLoadError) return error;
-  if (signal.aborted) return new CaptionLoadError('aborted');
-  return new CaptionLoadError('network', error instanceof Error ? error.message : 'Caption request failed');
 }

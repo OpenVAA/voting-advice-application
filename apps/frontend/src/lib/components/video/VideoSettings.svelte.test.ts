@@ -157,6 +157,25 @@ describe('VideoSettings', () => {
     expect(sample()).toBeNull();
   });
 
+  it('draws the sample on the chosen background, and offers the background, without a preference for more contrast', () => {
+    const { legends, sample } = renderOpen({ preferences: { ...PREFERENCES, captionBackground: 'none' } });
+    expect(sample()!.style.backgroundColor).toBe('transparent');
+    expect(legends()).toContain('components.video.captionBackground');
+  });
+
+  it('draws the sample and the colour thumbnails solid, and offers no background, when more contrast is preferred', () => {
+    const { legends, sample, radio } = renderOpen({
+      preferences: { ...PREFERENCES, captionBackground: 'none' },
+      prefersMoreContrast: true
+    });
+    const letters = radio('video-caption-color', 'white')
+      .closest('label')!
+      .querySelector<HTMLElement>('[aria-hidden="true"] span')!;
+    expect(sample()!.style.backgroundColor).toBe(rgb(CAPTION_PRESET_COLORS.white.background));
+    expect(letters.style.backgroundColor).toBe(rgb(CAPTION_PRESET_COLORS.white.background));
+    expect(legends()).not.toContain('components.video.captionBackground');
+  });
+
   it('names the normal speed in words and the others as locale numbers', () => {
     const { slider, moveTo } = renderOpen();
     const speed = slider('video-playback-speed');

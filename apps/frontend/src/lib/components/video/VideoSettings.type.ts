@@ -13,6 +13,10 @@ export type VideoSettingsProps = {
    */
   showCaptionOptions: boolean;
   /**
+   * Whether the user agent asks for more contrast. The captions then have a solid background whatever the stored choice, so the sample shows one and the background is not offered. @default false
+   */
+  prefersMoreContrast?: boolean;
+  /**
    * Called with the whole changed preferences each time the viewer chooses an option.
    */
   onChange: (preferences: VideoViewerPreferences) => void;

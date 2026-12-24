@@ -25,7 +25,7 @@ export type VideoTrackingSnapshot = {
 };
 
 /**
- * The analytics event of one video viewing: opened when the video starts, added to while it plays and sent when it ends.
+ * The analytics event of one video shown: opened when the video is loaded, added to while it is shown and sent when it ends or is left, whether or not it was started.
  *
  * ```ts
  * const tracking = new VideoTracking(

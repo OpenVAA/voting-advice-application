@@ -6,10 +6,12 @@ import type { Video } from '#lib/components/video/index.ts';
 
 const locales = vi.hoisted(() => ({ current: 'fi', default: 'en' }));
 const reportCaughtError = vi.hoisted(() => vi.fn());
+const page = vi.hoisted(() => ({ params: {} as Record<string, string | undefined> }));
 
 vi.mock('#lib/paraglide/runtime.js', () => ({ getLocale: () => locales.current }));
 vi.mock('#lib/i18n/index.ts', () => ({ getDefaultLocale: () => locales.default }));
 vi.mock('#lib/clientErrors/reporter.ts', () => ({ reportCaughtError }));
+vi.mock('$app/state', () => ({ page }));
 
 // A minimal `Video` stub: `load` resolves to a configurable boolean and `togglePlay` is a no-op. Only the members `VideoController` touches are implemented; the rest of the `Video` surface is unused here.
 function makePlayer(loadResult: boolean, marker = 'player'): Video {
@@ -41,6 +43,7 @@ describe('VideoController', () => {
     cleanup = undefined;
     locales.current = 'fi';
     locales.default = 'en';
+    page.params = {};
     reportCaughtError.mockClear();
     vi.restoreAllMocks();
   });
@@ -207,6 +210,27 @@ describe('VideoController', () => {
     flushSync();
     await video.load(PROPS, { retainWithin: 'x' });
     expect('retainWithin' in loadedProps(player)).toBe(false);
+  });
+
+  it('load() with `retainWithin` pauses the player when the page already shows the entity drawer', async () => {
+    page.params = { electionTab: 'e1', entity: 'candidate', id: 'c1' };
+    const video = setup();
+    const player = makePlayer(true);
+    video.player = player;
+    flushSync();
+    await video.load(PROPS, { retainWithin: 'x' });
+    expect(player.togglePlay).toHaveBeenCalledExactlyOnceWith('pause');
+    expect(video.show).toBe(true);
+  });
+
+  it('load() with `retainWithin` leaves the player as it is when the page shows no drawer', async () => {
+    page.params = { electionTab: 'e1' };
+    const video = setup();
+    const player = makePlayer(true);
+    video.player = player;
+    flushSync();
+    await video.load(PROPS, { retainWithin: 'x' });
+    expect(player.togglePlay).not.toHaveBeenCalled();
   });
 
   it('a refused value leaves the scope unchanged', async () => {

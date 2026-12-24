@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { cueNodesToText } from './cueText';
-import { CaptionLoadError, loadCaptionCues, MAX_CAPTION_BYTES } from './loadCaptionCues';
+import { loadCaptionCues, MAX_CAPTION_BYTES } from './loadCaptionCues';
 
 /**
- * Specification for the guarded caption fetch: a byte cap, an abort signal and a typed error for each way it can fail.
+ * Specification for the guarded caption fetch: a byte cap, an abort signal and an error named after each way it can fail.
  */
 const SRT = '1\n00:00:01,000 --> 00:00:02,000\nHello\n\n2\n00:00:03,000 --> 00:00:04,000\nWorld\n';
 
@@ -18,17 +18,20 @@ function streamed(chunks: Array<Uint8Array>, init?: ResponseInit): Response {
   return new Response(stream, init);
 }
 
-/** A fetch stub that answers every request with the response the factory builds. */
+/** A fetch stub that answers every request with the response the factory builds, and rejects a request whose signal has aborted, as `fetch` does. */
 function stubFetch(respond: () => Response): typeof fetch {
-  return (() => Promise.resolve(respond())) as typeof fetch;
+  return (async (_input: unknown, init?: RequestInit) => {
+    init?.signal?.throwIfAborted();
+    return respond();
+  }) as typeof fetch;
 }
 
-async function reason(promise: Promise<unknown>): Promise<string | undefined> {
+/** The name of the error a promise rejects with, or `undefined` when it resolves. */
+async function errorNameOf(promise: Promise<unknown>): Promise<string | undefined> {
   try {
     await promise;
   } catch (error) {
-    expect(error).toBeInstanceOf(CaptionLoadError);
-    return (error as CaptionLoadError).reason;
+    return (error as Error).name;
   }
   return undefined;
 }
@@ -63,15 +66,15 @@ describe('loadCaptionCues', () => {
     expect(cueNodesToText(parsed.cues[0].nodes)).toBe('café');
   });
 
-  it('rejects a non-OK response with reason http', async () => {
+  it('rejects a non-OK response with CaptionHttpError', async () => {
     const result = loadCaptionCues('c.srt', {
       signal: new AbortController().signal,
       fetch: stubFetch(() => streamed([new TextEncoder().encode('Not found')], { status: 404 }))
     });
-    expect(await reason(result)).toBe('http');
+    expect(await errorNameOf(result)).toBe('CaptionHttpError');
   });
 
-  it('rejects a body over the cap, streamed in chunks, with reason tooLarge', async () => {
+  it('rejects a body over the cap, streamed in chunks, with CaptionTooLargeError', async () => {
     const chunkSize = 64 * 1024;
     const chunks: Array<Uint8Array> = [];
     for (let left = MAX_CAPTION_BYTES + 1; left > 0; left -= chunkSize) {
@@ -81,7 +84,7 @@ describe('loadCaptionCues', () => {
       signal: new AbortController().signal,
       fetch: stubFetch(() => streamed(chunks))
     });
-    expect(await reason(result)).toBe('tooLarge');
+    expect(await errorNameOf(result)).toBe('CaptionTooLargeError');
   });
 
   it('accepts a body of exactly the cap', async () => {
@@ -93,7 +96,7 @@ describe('loadCaptionCues', () => {
     expect(parsed.cues).toEqual([]);
   });
 
-  it('rejects a content-length over the cap with reason tooLarge without reading the body', async () => {
+  it('rejects a content-length over the cap with CaptionTooLargeError without reading the body', async () => {
     let pulled = false;
     const stream = new ReadableStream<Uint8Array>(
       {
@@ -106,42 +109,43 @@ describe('loadCaptionCues', () => {
     );
     const response = new Response(stream, { headers: { 'content-length': String(MAX_CAPTION_BYTES + 1) } });
     const result = loadCaptionCues('c.srt', { signal: new AbortController().signal, fetch: stubFetch(() => response) });
-    expect(await reason(result)).toBe('tooLarge');
+    expect(await errorNameOf(result)).toBe('CaptionTooLargeError');
     expect(pulled).toBe(false);
   });
 
-  it('rejects an aborted signal with reason aborted', async () => {
+  it('rejects an aborted signal with the AbortError of the request', async () => {
     const controller = new AbortController();
     controller.abort();
     const result = loadCaptionCues('c.srt', {
       signal: controller.signal,
       fetch: stubFetch(() => streamed([new TextEncoder().encode(SRT)]))
     });
-    expect(await reason(result)).toBe('aborted');
+    expect(await errorNameOf(result)).toBe('AbortError');
   });
 
-  it('rejects with reason aborted when the signal aborts during the read', async () => {
+  it('rejects with the AbortError of the read when the signal aborts during it', async () => {
     const controller = new AbortController();
     const stream = new ReadableStream<Uint8Array>({
       start(c) {
         c.enqueue(new TextEncoder().encode('1\n'));
       },
-      pull() {
+      pull(c) {
         controller.abort();
-        return new Promise(() => undefined);
+        c.error(controller.signal.reason);
       }
     });
     const result = loadCaptionCues('c.srt', {
       signal: controller.signal,
       fetch: stubFetch(() => new Response(stream))
     });
-    expect(await reason(result)).toBe('aborted');
+    expect(await errorNameOf(result)).toBe('AbortError');
   });
 
-  it('rejects a failed fetch with reason network', async () => {
-    const failing = (() => Promise.reject(new TypeError('Failed to fetch'))) as typeof fetch;
-    expect(await reason(loadCaptionCues('c.srt', { signal: new AbortController().signal, fetch: failing }))).toBe(
-      'network'
+  it('passes the error of a failed request through', async () => {
+    const error = new TypeError('Failed to fetch');
+    const failing = (() => Promise.reject(error)) as typeof fetch;
+    await expect(loadCaptionCues('c.srt', { signal: new AbortController().signal, fetch: failing })).rejects.toBe(
+      error
     );
   });
 });

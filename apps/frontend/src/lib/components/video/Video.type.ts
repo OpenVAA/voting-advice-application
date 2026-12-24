@@ -105,6 +105,6 @@ export type VideoMode = 'video' | 'text';
 export type VideoControl = 'pause' | 'mute' | 'skip' | 'captions' | 'settings' | 'transcript' | 'fullscreen';
 
 /**
- * The analytics data for a video event: the attributes of the `video` event of the vocabulary, all optional. `duration` is in seconds, `endAt` is a fraction of the duration in [0, 1] or `'end'`, `ended` tells whether the end was reached at any point, `jump` lists the jump steps as `'1,-1,1,'` and `toggleTranscript` the toggle values as `'true,false,true,'`.
+ * The analytics data for a video event: the attributes of the `video` event of the vocabulary, all optional. `duration` is in seconds, `started` tells whether the main video played at any point, `endAt` is a fraction of the duration in [0, 1] or `'end'`, `ended` tells whether the end was reached at any point, `jump` lists the jump steps as `'1,-1,1,'`, `seeked` and `fullscreen` tell whether the visitor moved the seek slider and opened fullscreen, and `toggleTranscript` the toggle values as `'true,false,true,'`.
  */
 export type VideoTrackingEventData = TrackingEventData<'video'>;

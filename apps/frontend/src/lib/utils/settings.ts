@@ -29,8 +29,6 @@ export function mergeAppSettings(
  *
  * With `testCondition`, the variant of that condition in the stored `testConditions` is merged over the stored layer as `mergeAppSettings` merges (lists replace whole), and that layer is validated with `StoredSettingsSchema` before it is used. A name the stored layer does not define, or a layer that fails the schema, leaves the result as it is without a condition. The variant applies to the page settings only: route loads that merge settings on their own call this without a condition (see phase 228).
  *
- * Internal helper (K1-compliant — not a renamed public symbol); it exists so the SSR-init merge can be unit-asserted without a running dev server.
- *
  * @param staticSettings - The static (hardcoded) settings
  * @param dynamicSettings - The dynamic (build-time) settings
  * @param dbData - The DB-sourced `page.data.appSettingsData` (or `Error`/`undefined`)

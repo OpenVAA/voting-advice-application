@@ -113,7 +113,7 @@ export interface VideoController {
    * Change the video contents, i.e. sources, captions, poster and transcript. The stored value is resolved for the current locale, falling back to the project default locale; a refused value is reported and leaves the player untouched.
    * @param content - The stored `custom_data.video` value.
    * @param options.autoshow - If `true`, the video will be shown automatically. @default true
-   * @param options.retainWithin - A route-id prefix inside which navigations keep the video: playing on a tab switch, paused but shown when the results entity drawer opens. A navigation out of it, or a later load without it, ends the retention. @default undefined
+   * @param options.retainWithin - A route-id prefix inside which navigations keep the video: playing on a tab switch, paused but shown when the results entity drawer opens or is already open. A navigation out of it, or a later load without it, ends the retention. @default undefined
    * @param options - Also any optional player properties, passed on to the player.
    * @returns A `Promise` that resolves to `true` if the `video` element was present and the content was valid.
    */

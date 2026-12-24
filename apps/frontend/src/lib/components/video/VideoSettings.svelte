@@ -7,6 +7,7 @@ A choice applies at once through `onChange`; the dialog has no save button, and 
 
 - `preferences`: The viewer's current preferences, shown as the chosen options.
 - `showCaptionOptions`: Whether to offer the caption size, colour and background.
+- `prefersMoreContrast`: Whether the user agent asks for more contrast. The captions then have a solid background whatever the stored choice, so the sample shows one and the background is not offered. Default: `false`
 
 ### Callbacks
 
@@ -29,6 +30,7 @@ A choice applies at once through `onChange`; the dialog has no save button, and 
   bind:this={settings}
   preferences={readVideoViewerPreferences()}
   showCaptionOptions={!noSpeech}
+  prefersMoreContrast={moreContrast?.current ?? false}
   onChange={(next) => writeVideoViewerPreferences(next)} />
 ```
 -->
@@ -61,7 +63,7 @@ A choice applies at once through `onChange`; the dialog has no save button, and 
     none: 'components.video.captionBackgrounds.none'
   };
 
-  let { preferences, showCaptionOptions, onChange }: VideoSettingsProps = $props();
+  let { preferences, showCaptionOptions, prefersMoreContrast = false, onChange }: VideoSettingsProps = $props();
 
   let modalRef: Modal | undefined = $state(undefined);
 
@@ -92,7 +94,7 @@ A choice applies at once through `onChange`; the dialog has no save button, and 
     }));
   });
 
-  const sampleStyle = $derived(captionStyle(shown, { prefersMoreContrast: false }));
+  const sampleStyle = $derived(captionStyle(shown, { prefersMoreContrast }));
 
   /** The sample text of a thumbnail, a pair of letters drawn in the option's style. */
   const THUMBNAIL_TEXT = 'Aa';
@@ -191,17 +193,19 @@ A choice applies at once through `onChange`; the dialog has no save button, and 
         'video-caption-color',
         colorOptions,
         shown.captionColor,
-        (captionColor) => captionStyle({ ...shown, captionColor }, { prefersMoreContrast: false }),
+        (captionColor) => captionStyle({ ...shown, captionColor }, { prefersMoreContrast }),
         (captionColor) => choose({ captionColor })
       )}
-      {@render thumbnails(
-        t('components.video.captionBackground'),
-        'video-caption-background',
-        backgroundOptions,
-        shown.captionBackground,
-        (captionBackground) => captionStyle({ ...shown, captionBackground }, { prefersMoreContrast: false }),
-        (captionBackground) => choose({ captionBackground })
-      )}
+      {#if !prefersMoreContrast}
+        {@render thumbnails(
+          t('components.video.captionBackground'),
+          'video-caption-background',
+          backgroundOptions,
+          shown.captionBackground,
+          (captionBackground) => captionStyle({ ...shown, captionBackground }, { prefersMoreContrast }),
+          (captionBackground) => choose({ captionBackground })
+        )}
+      {/if}
     {/if}
   </div>
 </Modal>

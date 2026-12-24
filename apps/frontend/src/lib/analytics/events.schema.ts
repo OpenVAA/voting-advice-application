@@ -80,11 +80,13 @@ const MAX_VIDEO_SRC_LENGTH = 2048;
 /** The longest list of jumps or transcript toggles a video event may carry. */
 const MAX_VIDEO_LIST_LENGTH = 512;
 
-/** The attributes of a video event. The start flags are set when the video starts; the rest when the event ends. */
+/** The attributes of a video event. A video that is shown sends its event whether or not it is started. The start flags are set when the video is loaded, `startMuted` again when a press starts it; `started`, `seeked`, `fullscreen`, `error`, `ended`, `jump` and `toggleTranscript` when they happen; the rest when the event ends. */
 const VideoAttributesSchema = z.strictObject({
   startMuted: z.boolean().optional(),
   startWithTranscript: z.boolean().optional(),
   startWithCaptions: z.boolean().optional(),
+  /** Whether the main video played at any point. */
+  started: z.boolean().optional(),
   /** The media URL, without its query string or fragment. */
   src: z.string().max(MAX_VIDEO_SRC_LENGTH).transform(stripQueryAndFragment).optional(),
   /** The length of the video in seconds. */
@@ -106,6 +108,10 @@ const VideoAttributesSchema = z.strictObject({
     .max(MAX_VIDEO_LIST_LENGTH)
     .regex(/^(-?\d+(\.\d+)?,)+$/)
     .optional(),
+  /** Whether the visitor moved the seek slider. */
+  seeked: z.boolean().optional(),
+  /** Whether the visitor opened fullscreen. */
+  fullscreen: z.boolean().optional(),
   /** The transcript toggles, each followed by a comma, e.g. `true,false,`. */
   toggleTranscript: z
     .string()

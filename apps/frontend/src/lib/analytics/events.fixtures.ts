@@ -195,6 +195,7 @@ export const VALID_EVENTS = {
       startMuted: true,
       startWithTranscript: false,
       startWithCaptions: true,
+      started: true,
       src: 'https://media.example.org/videos/intro.mp4',
       duration: 94.5,
       endAt: 0.42,
@@ -204,6 +205,8 @@ export const VALID_EVENTS = {
       endWithCaptions: true,
       error: false,
       jump: '1,1,-1,',
+      seeked: true,
+      fullscreen: false,
       toggleTranscript: 'true,false,true,'
     }
   }

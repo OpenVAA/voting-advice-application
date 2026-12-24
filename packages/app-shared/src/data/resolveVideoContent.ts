@@ -19,6 +19,8 @@ export type ResolvedVideoCaptions = {
  */
 export type ResolvedVideoContent = Omit<StoredVideoContent, 'title' | 'captions' | 'description' | 'transcript'> & {
   title: string;
+  /** The locale key `title` was picked from. Absent when the stored value does not tell its language. */
+  titleLang?: string;
   captions?: ResolvedVideoCaptions;
   description?: string;
   /** The locale key `description` was picked from. Absent when the stored value does not tell its language. */
@@ -33,7 +35,7 @@ export type ResolvedVideoContent = Omit<StoredVideoContent, 'title' | 'captions'
  *
  * The value is parsed with {@link StoredVideoFieldSchema} first; a refused value yields `{ success: false, error }` naming the issue paths, and the function never throws.
  *
- * Every per-locale choice — the whole video of a per-locale map, the title, description and transcript, and the caption file — is made with `pickLocalizedKey` from `@openvaa/core` and follows the same order: the locale itself, its language subtag (`fi-FI` matches `fi`), the project default locale, then the first entry in key order. Empty strings are skipped. The chosen caption file's `lang` is the key it was stored under; a legacy caption string is read as the default locale's file. `descriptionLang` and `transcriptLang` are the key the text was stored under, or, for a plain string of a per-locale video, the key of that video.
+ * Every per-locale choice — the whole video of a per-locale map, the title, description and transcript, and the caption file — is made with `pickLocalizedKey` from `@openvaa/core` and follows the same order: the locale itself, its language subtag (`fi-FI` matches `fi`), the project default locale, then the first entry in key order. Empty strings are skipped. The chosen caption file's `lang` is the key it was stored under; a legacy caption string is read as the default locale's file. `titleLang`, `descriptionLang` and `transcriptLang` are the key the text was stored under, or, for a plain string of a per-locale video, the key of that video.
  *
  * @param stored - The stored value, untrusted.
  * @param options.locale - The current locale.
@@ -59,7 +61,9 @@ export function resolveVideoContent(
     content = map[videoLang];
   }
   const { title, captions, description, transcript, ...media } = content;
-  const video: ResolvedVideoContent = { ...media, title: localizeText(title, options).text };
+  const { text: titleText, lang: titleLang = videoLang } = localizeText(title, options);
+  const video: ResolvedVideoContent = { ...media, title: titleText };
+  if (titleLang !== undefined) video.titleLang = titleLang;
   if (typeof captions === 'string') {
     video.captions = { src: captions, lang: options.defaultLocale };
   } else if (captions !== undefined) {

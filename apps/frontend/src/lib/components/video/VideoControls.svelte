@@ -24,6 +24,10 @@ The seek slider is a native range input below the buttons, last in the Tab order
 - `onTryUnmute`: Called on any press of a tap zone, and before the caption, jump and play buttons' own handlers.
 - Any valid attributes of a `<div>` element.
 
+### Bindable functions
+
+- `focusMainControl`: Moves keyboard focus to the play/pause button, or to the seek slider when that button is hidden.
+
 ### Usage
 
 ```tsx
@@ -81,6 +85,16 @@ The seek slider is a native range input below the buttons, last in the Tab order
   }: VideoControlsProps = $props();
 
   const { t } = getComponentContext();
+
+  let root: HTMLDivElement | undefined;
+
+  /**
+   * Move keyboard focus to the play/pause button, or to the seek slider when `hideControls` leaves that button out.
+   */
+  export function focusMainControl(): void {
+    const testId = hideControls?.includes('pause') ? 'video-seek' : 'video-toggle-play';
+    root?.querySelector<HTMLElement>(`[data-testid="${testId}"]`)?.focus();
+  }
 
   /** In a player narrower than 30rem the buttons shrink to 2.25rem, so the row of eight still fits at 320 px. */
   const OVERLAY_BUTTON_CLASS = `@max-[30rem]:min-h-[2.25rem] @max-[30rem]:min-w-[2.25rem] @max-[30rem]:px-0 justify-center shadow-md ${OVERLAY_DISC_CLASS} ${OVERLAY_PRESS_CLASS}`;
@@ -160,7 +174,8 @@ The seek slider is a native range input below the buttons, last in the Tab order
   {/if}
 {/snippet}
 
-<div {...concatClass(restProps, '@container absolute top-0 right-0 bottom-0 left-0 flex flex-col')}>
+<!-- bind: keep — single ref to find the controls in -->
+<div bind:this={root} {...concatClass(restProps, '@container absolute top-0 right-0 bottom-0 left-0 flex flex-col')}>
   <!-- Invisible tap zones -->
   <div class="flex grow flex-row justify-stretch">
     <button
@@ -222,7 +237,7 @@ The seek slider is a native range input below the buttons, last in the Tab order
         onTryUnmute();
         onTogglePlay();
       },
-      { pressed: pressed === 'togglePlay' }
+      { pressed: pressed === 'togglePlay', testId: 'video-toggle-play' }
     )}
     {@render control(
       'skip',

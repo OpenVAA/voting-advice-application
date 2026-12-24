@@ -68,6 +68,8 @@ describe('resolveVideoContent: per-locale video map', () => {
   it('marks the plain strings of a fallback video with its key, and a localized text with its own', () => {
     const fallback = { ...videoA, description: 'Kuvaus', transcript: { sv: 'Utskrift' } };
     expect(resolve({ fi: fallback, en: videoB }, 'da', 'fi')).toMatchObject({
+      title: 'A',
+      titleLang: 'fi',
       description: 'Kuvaus',
       descriptionLang: 'fi',
       transcript: 'Utskrift',
@@ -105,14 +107,16 @@ describe('resolveVideoContent: localized texts', () => {
   });
 
   it('marks each text with the locale key it was picked from', () => {
-    expect(resolve(texts, 'fi', 'en')).toMatchObject({ descriptionLang: 'fi', transcriptLang: 'en' });
+    expect(resolve(texts, 'fi', 'en')).toMatchObject({ titleLang: 'fi', descriptionLang: 'fi', transcriptLang: 'en' });
+    expect(resolve(texts, 'sv', 'en').titleLang).toBe('en');
     expect(resolve(texts, 'sv', 'da')).toMatchObject({ descriptionLang: 'fi', transcriptLang: 'en' });
     expect(resolve({ ...texts, description: { 'fi-FI': 'Kuvaus' } }, 'fi', 'en').descriptionLang).toBe('fi-FI');
   });
 
   it('leaves the language of the plain strings of a single video unset', () => {
-    const video = resolve({ ...texts, description: 'Plain', transcript: 'Plain' }, 'fi', 'en');
+    const video = resolve({ ...texts, title: 'Plain', description: 'Plain', transcript: 'Plain' }, 'fi', 'en');
     expect(video.transcript).toBe('Plain');
+    expect(video).not.toHaveProperty('titleLang');
     expect(video).not.toHaveProperty('descriptionLang');
     expect(video).not.toHaveProperty('transcriptLang');
   });

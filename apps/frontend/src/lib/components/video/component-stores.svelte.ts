@@ -45,11 +45,14 @@ export const loopPausedPreference = sessionStorageState('video-loopPaused', fals
 /**
  * The viewer's caption style and playback speed, kept in `localStorage` and applied to every video on the device.
  *
+ * Nothing is stored until the viewer changes a preference, so a device without a choice follows the current defaults.
+ *
  * The preferences stay on the device: they are never sent to the backend or to analytics, because a caption style or a slower speed may reveal a disability. The stored value is untrusted, so read it through {@link readVideoViewerPreferences} and write it through {@link writeVideoViewerPreferences}, which both sanitise it.
  */
 export const videoViewerPreferences = localStorageState<VideoViewerPreferences>(
   'video-viewerPreferences',
-  DEFAULT_VIDEO_VIEWER_PREFERENCES
+  DEFAULT_VIDEO_VIEWER_PREFERENCES,
+  { persistDefault: false }
 );
 
 /**
