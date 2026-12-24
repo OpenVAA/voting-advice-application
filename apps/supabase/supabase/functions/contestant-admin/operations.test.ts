@@ -305,10 +305,10 @@ describe('reveal', () => {
   };
 
   it('returns the value, with the verified caller as the actor', async () => {
-    const { deps, calls, logs } = fake({ rpc: { admin_identifier_reveal: { value: IDENTIFIER } } });
+    const { deps, calls, logs } = fake({ rpc: { admin_identifier_reveal: { value: IDENTIFIER, identifiers: { birth_date: '1990-01-15' } } } });
     expect(await runContestantAdminOperation(request, ACTOR, deps)).toStrictEqual({
       ok: true,
-      result: { value: IDENTIFIER }
+      result: { value: IDENTIFIER, identifiers: { birth_date: '1990-01-15' } }
     });
     expect(rpcArgs(calls, 'admin_identifier_reveal')).toStrictEqual({
       p_project_id: PROJECT,
@@ -321,10 +321,10 @@ describe('reveal', () => {
   });
 
   it('returns a null value for an account with no identifier', async () => {
-    const { deps } = fake({ rpc: { admin_identifier_reveal: { value: null } } });
+    const { deps } = fake({ rpc: { admin_identifier_reveal: { value: null, identifiers: {} } } });
     expect(await runContestantAdminOperation(request, ACTOR, deps)).toStrictEqual({
       ok: true,
-      result: { value: null }
+      result: { value: null, identifiers: {} }
     });
   });
 

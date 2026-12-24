@@ -183,9 +183,11 @@ async function reveal(
   const refused = refusedOutcome(answer, deps, 'reveal');
   if (refused) return refused;
   if (!isPlainObject(answer) || !Object.hasOwn(answer, 'value')) return unexpectedAnswer(deps, 'reveal');
-  const { value } = answer;
-  if (value !== null && typeof value !== 'string') return unexpectedAnswer(deps, 'reveal');
-  return { ok: true, result: { value } };
+  const { value, identifiers } = answer;
+  if ((value !== null && typeof value !== 'string') || !isPlainObject(identifiers)) {
+    return unexpectedAnswer(deps, 'reveal');
+  }
+  return { ok: true, result: { value, identifiers } };
 }
 
 async function changeAddress(

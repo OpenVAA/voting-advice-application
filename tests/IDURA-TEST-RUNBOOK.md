@@ -343,7 +343,8 @@ the replaced and restored edge runtime, and the rule that a run never reads
 **Expected:** all `bank-auth` tests pass with the keys-configured create path **TAKEN**
 (no skipped / did-not-run). The spec asserts `identity_provider='idura-ftn'`,
 `identity_match_prop='sub'`, `identity_match_value=<sub>`, that `hetu` and `birthdate` are
-**absent** from `app_metadata` (and removed from an older account that still holds them), and
+**absent** from `app_metadata` (and removed from an older account that still holds them) and
+kept in `private.identity_identifiers`, and
 that a success answers exactly `result` and `token`. It also asserts that a call without the
 server's secret, and a call with another secret, answer `401 {"result":"refused"}` and create
 no account. If the keys-configured path did not run, the spec FAILS loudly rather than

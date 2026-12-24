@@ -5,7 +5,7 @@
  * 0. Refuse every caller but the frontend server, which proves itself with the secret it sends in the `x-identity-callback-secret` header.
  * 1. Read the request: the ID token, the project, the intent and the entity type asked for.
  * 2. Decrypt the token when it is a JWE, and verify its signature, audience and issuer against the configured provider.
- * 3. Read the provider's persistent subject identifier and the two name parts from the verified claims, a name sent all in capitals smart-cased.
+ * 3. Read the provider's persistent subject identifier and the two name parts from the verified claims, a name sent all in capitals smart-cased. The personal identifiers of the provider's configuration are read apart, and kept by `public.identity_identifiers_store` once the account is known, in a sign-in and in a registration alike; a failure to keep them is logged by its code and never stops either.
  * 4. Decide the entity type among the types `public.identity_provider_entity_types` allows for the project, before any account or row is touched. The database is the authority on that decision: a caller's own check only selects, and a type the project's registration modes do not allow for the identity provider, or any type while the project's Contestant App is switched off, is refused here whoever asks.
  * 5. Find the account with `public.identity_account_find`, by the subject identifier or by the placeholder email, or create it without a password: an invite for its placeholder email.
  * 6. Find or create the entity, and write the account's identity metadata, with one call of `public.identity_entity_find_or_create`; then confirm the placeholder of an account this identity has not finished yet. The call finds the entity the identity's registration record names for the project and type, confirmed by a live editor grant, or creates the entity, its grant and the record. A candidate is written confirmed with the provider's names; an organization unconfirmed and without a name.
@@ -41,7 +41,7 @@
 
 import * as jose from 'npm:jose@6.2.18';
 import { identityAppMetadata } from './appMetadata.ts';
-import { extractIdentityClaims, resolveProviderConfig } from './claimConfig.ts';
+import { extractIdentifiers, extractIdentityClaims, resolveProviderConfig } from './claimConfig.ts';
 import { findOrCreateOutcome } from './ownEntity.ts';
 import { existingAccountSetup, identityAccountOf } from './placeholderAccount.ts';
 import { allowedEntityTypes, resolveEntityType } from './registrationMatrix.ts';
@@ -62,6 +62,7 @@ import { requireEnv } from '../_shared/envConfig.ts';
 import { makeLog } from '../_shared/failureDetail.ts';
 import { placeholderEmailFor } from '../_shared/placeholderEmail.ts';
 import type { SupabaseClient } from '../_shared/clients.ts';
+import type { IdentifierKind } from './claimConfig.ts';
 import type { IdentityAccount } from './placeholderAccount.ts';
 import type { IdentityCallbackResult } from './requestContract.ts';
 
@@ -168,7 +169,7 @@ async function handleRequest(req: Request, call: CallRecord): Promise<Response> 
       return respond(IDENTITY_CALLBACK_RESULT.invalid_token);
     }
 
-    // 3. The subject identifier and the names. Nothing else of the token is kept.
+    // 3. The subject identifier and the names.
     let claims: { matchValue: string; firstName: string; lastName: string };
     try {
       claims = extractIdentityClaims(payload, config);
@@ -179,6 +180,8 @@ async function handleRequest(req: Request, call: CallRecord): Promise<Response> 
     }
     const { firstName, lastName, matchValue } = claims;
 
+    const identifiers = extractIdentifiers(payload, config);
+
     const supabaseAdmin = secretClient();
 
     // A sign-in leaves the steps below to a registration: see the module header.
@@ -186,7 +189,10 @@ async function handleRequest(req: Request, call: CallRecord): Promise<Response> 
       const signIn = await signInExistingAccount(
         {
           findAccount: (value) => findIdentityAccount(supabaseAdmin, value, placeholderEmailFor(value)),
-          signInToken: (userId) => signInToken(supabaseAdmin, userId)
+          signInToken: async (userId) => {
+            await keepIdentifiers(supabaseAdmin, userId, matchValue, identifiers);
+            return signInToken(supabaseAdmin, userId);
+          }
         },
         matchValue
       );
@@ -255,6 +261,8 @@ async function handleRequest(req: Request, call: CallRecord): Promise<Response> 
     if (entityError?.code === '42501') return respond(IDENTITY_CALLBACK_RESULT.refused);
     if (entityError) throw failure('ERR_ENTITY_RESOLVE_FAILED', `Entity find-or-create failed: ${entityError.message}`);
     const { result } = findOrCreateOutcome(entityAnswer);
+
+    await keepIdentifiers(supabaseAdmin, userId, matchValue, identifiers);
 
     // The placeholder's confirmation, before the link: the only confirmation this function makes, for an account this identity has not finished yet. The update carries nothing else, so it writes no `app_metadata`.
     if (initialise) {
@@ -361,6 +369,33 @@ async function signInToken(supabaseAdmin: SupabaseClient, userId: string): Promi
   const token = actionLinkToken(linkData?.properties?.action_link);
   if (!token) throw failure('ERR_LINK_FAILED', 'The sign-in link carries no token.');
   return token;
+}
+
+/**
+ * Keep the identity's personal identifiers for matching an official nomination list. Never throws: a failure is logged by its code alone, since the database's message could describe the row.
+ *
+ * @param supabaseAdmin - The service-role client.
+ * @param userId - The account's id.
+ * @param matchValue - The identity's match value, which the account must hold.
+ * @param identifiers - The identifiers by kind.
+ */
+async function keepIdentifiers(
+  supabaseAdmin: SupabaseClient,
+  userId: string,
+  matchValue: string,
+  identifiers: Partial<Record<IdentifierKind, string>>
+): Promise<void> {
+  if (!Object.keys(identifiers).length) return;
+  try {
+    const { error } = await supabaseAdmin.rpc('identity_identifiers_store', {
+      p_user_id: userId,
+      p_match_value: matchValue,
+      p_identifiers: identifiers
+    });
+    if (error) console.error(`[identity-callback] identifiers not kept: code=${String(error.code ?? 'none')}`);
+  } catch {
+    console.error('[identity-callback] identifiers not kept: code=none');
+  }
 }
 
 /** An error carrying a code and the client-reported text only: no address, no user id, no project id. */

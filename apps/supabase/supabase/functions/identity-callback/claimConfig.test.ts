@@ -9,7 +9,7 @@
 
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { extractIdentityClaims, PROVIDER_CONFIGS, resolveProviderConfig } from './claimConfig';
+import { extractIdentifiers, extractIdentityClaims, PROVIDER_CONFIGS, resolveProviderConfig } from './claimConfig';
 import type { ProviderKeyword } from './claimConfig';
 
 describe('resolveProviderConfig', () => {
@@ -62,9 +62,10 @@ describe('PROVIDER_CONFIGS', () => {
       expect(PROVIDER_CONFIGS['idura-ftn'].lastNameProp).toBe('family_name');
     });
 
-    it('holds the match property and the two name properties, and no list of claims to keep', () => {
+    it('holds the match property, the two name properties and the claims of the identifiers', () => {
       expect(Object.keys(PROVIDER_CONFIGS['idura-ftn']).sort()).toEqual([
         'firstNameProp',
+        'identifierProps',
         'identityMatchProp',
         'lastNameProp'
       ]);
@@ -207,4 +208,22 @@ describe('identity key uniqueness', () => {
       expect(b.matchValue).not.toBe(twinB.birthdate);
     });
   }
+});
+
+describe('extractIdentifiers', () => {
+  const config = PROVIDER_CONFIGS['idura-ftn'];
+
+  it('answers the identity code and the birth date by kind, trimmed', () => {
+    expect(extractIdentifiers({ sub: 's', hetu: ' 150190-999X ', birthdate: '1990-01-15' }, config)).toStrictEqual({
+      identity_code: '150190-999X',
+      birth_date: '1990-01-15'
+    });
+  });
+
+  it.each([undefined, null, '', '   ', 150190, { value: '150190-999X' }, 'x'.repeat(65)])(
+    'leaves out an identity code of %j',
+    (hetu) => {
+      expect(extractIdentifiers({ hetu, birthdate: '1990-01-15' }, config)).toStrictEqual({ birth_date: '1990-01-15' });
+    }
+  );
 });

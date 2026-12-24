@@ -244,9 +244,10 @@ export const CONTESTANT_ADMIN_ERROR_STATUS = Object.freeze({
 /** A fixed error. */
 export type ContestantAdminError = keyof typeof CONTESTANT_ADMIN_ERROR_STATUS;
 
-/** The answer of `reveal`: the full identifier, or null when the account has none. */
+/** The answer of `reveal`: the full identifier, or null when the account has none, and the personal identifiers its identity provider gave, by kind. */
 export interface ContestantIdentifierReveal {
   value: string | null;
+  identifiers: Record<string, unknown>;
 }
 
 /** The answer of `change-address`: the address now set, whether a notice could not be mailed and whether the change could not be recorded in the audit log. The change stands either way. */

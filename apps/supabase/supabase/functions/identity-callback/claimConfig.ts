@@ -3,7 +3,7 @@
  *
  * Pure functions of the identity-callback Edge Function, kept out of `index.ts` so they can be tested. This module has NO Deno imports (no Deno.env, no Deno.serve, no URL imports from deno.land) so it can be imported by both the Edge Function and vitest.
  *
- * WHAT IS READ FROM A TOKEN. The match value and the two name parts, and nothing else. The account stores the provider, the match property and the match value; the names go to the account's user metadata and to a candidate's row. No other claim of the token -- a personal identity code or a birth date among them -- is read here, so none can reach the account's `app_metadata`, which rides in every access token.
+ * WHAT IS READ FROM A TOKEN. The match value, the two name parts and the configured personal identifiers, and nothing else. The account stores the provider, the match property and the match value; the names go to the account's user metadata and to a candidate's row. The identifiers -- a personal identity code and a birth date -- are answered apart, by {@link extractIdentifiers}, for the one database call that keeps them in a table no API role reads: they never reach the account's `app_metadata`, which rides in every access token, nor a log line or an answer.
  *
  * THE NAMES ARE SMART-CASED. A provider may send a name all in capitals; {@link extractIdentityClaims} answers such a name name-cased, each word upper-case first, and any other name as it was sent (`nameCase.ts`). The match value is never changed.
  */
@@ -21,7 +21,15 @@ export interface ProviderClaimConfig {
   firstNameProp: string;
   /** Which claim maps to last name */
   lastNameProp: string;
+  /** Which claims are kept for matching an official nomination list, by kind of identifier. */
+  identifierProps: Partial<Record<IdentifierKind, string>>;
 }
+
+/** A kind of personal identifier `public.identity_identifiers_store` keeps. */
+export type IdentifierKind = 'identity_code' | 'birth_date' | 'other';
+
+/** The longest identifier `public.identity_identifiers_store` takes. */
+const MAX_IDENTIFIER_LENGTH = 64;
 
 /**
  * The `IDENTITY_PROVIDER_TYPE` keywords this function accepts.
@@ -43,7 +51,8 @@ export const PROVIDER_CONFIGS = {
   'idura-ftn': {
     identityMatchProp: 'sub',
     firstNameProp: 'given_name',
-    lastNameProp: 'family_name'
+    lastNameProp: 'family_name',
+    identifierProps: { identity_code: 'hetu', birth_date: 'birthdate' }
   }
 } satisfies Record<ProviderKeyword, ProviderClaimConfig>;
 
@@ -63,7 +72,7 @@ export function resolveProviderConfig(providerType: string): ProviderClaimConfig
 
 /**
  * Extract the match value and the two name parts from the JWT payload based on provider configuration.
- * Throws if any of the three is missing. No other claim of the payload is read.
+ * Throws if any of the three is missing.
  *
  * @param payload - Decoded JWT payload as a record
  * @param config - Provider-specific claim configuration
@@ -92,4 +101,23 @@ export function extractIdentityClaims(
   }
 
   return { matchValue, firstName: smartNameCase(firstName), lastName: smartNameCase(lastName) };
+}
+
+/**
+ * The personal identifiers the token carries, trimmed, by kind. A claim that is absent, not a string, blank or too long is left out: a sign-in needs none of them.
+ *
+ * @param payload - Decoded JWT payload as a record
+ * @param config - Provider-specific claim configuration
+ */
+export function extractIdentifiers(
+  payload: Record<string, unknown>,
+  config: ProviderClaimConfig
+): Partial<Record<IdentifierKind, string>> {
+  return Object.fromEntries(
+    Object.entries(config.identifierProps).flatMap(([kind, claim]) => {
+      const value = payload[claim];
+      const text = typeof value === 'string' ? value.trim() : '';
+      return text && text.length <= MAX_IDENTIFIER_LENGTH ? [[kind, text]] : [];
+    })
+  );
 }
