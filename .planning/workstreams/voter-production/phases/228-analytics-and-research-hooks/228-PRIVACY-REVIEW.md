@@ -65,6 +65,10 @@ Decision D-09:
 
 Decision D-11: the voters' privacy page (`apps/frontend/src/routes/(voters)/privacy/+page.svelte`) gains a line when a test condition is active and a line when a trackingId is held, following the existing conditional survey and visit-id notice, in all seven catalogues. The trackingId line states that it goes on events that reveal answers, which corrects the consent-free text's "no identifier shared with any other event" claim while one is held.
 
+The contestants' privacy page (`apps/frontend/src/routes/contestant/privacy/+page.svelte`) shows a line of its own for each of the two, below the terms of use, in all seven catalogues (`contestantApp.privacy.testCondition` and `contestantApp.privacy.trackingId`), since the batch fields ride on the Contestant App's events as well. The texts say that the page-view count carries neither.
+
+The consent texts follow `research.holdsTrackingId` too: while a trackingId is held, the consent prompt, its information dialog and the inline consent block show `dynamic.privacy.dataConsentIntro.popupTracked` and `common.privacy.dataCollection.contentTracked`, which say that the data carries the research identifier and make no claim of anonymity.
+
 ## Accepted residuals
 
 - **Shape-only relay check.** The relay has no settings at hand (it reads no cookie and no project row), so it checks both fields by shape only (`[A-Za-z0-9_-]{1,64}`). A hostile client can send any token-shaped label, bounded like an id attribute: no spaces, no `@`, no free text. Analysts filter by the deployment's known condition names. A badly shaped field refuses the whole body (400), as a bad `routeId` does today.

@@ -55,7 +55,7 @@ The Contestant App's entry screen. It offers the ways into the app and holds no 
   // Get contexts
   ////////////////////////////////////////////////////////////////////
 
-  // Stable references are destructured. The settings, dark mode and the answers lock are reactive accessors, read as `contestantCtx.X` inside each tracking scope: see CLAUDE.md "Context Destructuring Rule".
+  // Stable references are destructured. The settings, the customization and the answers lock are read as `contestantCtx.X` inside each tracking scope: see CLAUDE.md "Context Destructuring Rule".
   const contestantCtx = getContestantContext();
   const { getRoute, t } = contestantCtx;
   const contestantAppName = $derived(getContestantAppName({ appSettings: contestantCtx.appSettings, t }));

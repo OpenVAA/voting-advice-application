@@ -12,7 +12,9 @@ vi.mock('#lib/contexts/component/index.ts', () => {
     'questions.weights.legend': () => 'Importance',
     'questions.weights.label': (weight) => `${weight}×`,
     'questions.weights.description': (weight) =>
-      `Weight ${weight}: this question counts ${weight} times as much as a question of normal importance.`,
+      weight === '1'
+        ? 'Weight 1: this question has normal importance.'
+        : `Weight ${weight}: this question counts ${weight} times as much as a question of normal importance.`,
     'questions.weights.yourWeight': (weight) => `Your importance: ${weight}`
   };
   return {
@@ -128,11 +130,13 @@ describe('QuestionWeightInput in answer mode', () => {
 
   it('describes each radio by its tooltip text', () => {
     render();
+    expect(radios().map(descriptionOf)).toEqual([
+      'Weight 0.5: this question counts 0.5 times as much as a question of normal importance.',
+      'Weight 1: this question has normal importance.',
+      'Weight 2: this question counts 2 times as much as a question of normal importance.'
+    ]);
     for (const radio of radios()) {
       const description = descriptionOf(radio);
-      expect(description).toBe(
-        `Weight ${radio.value}: this question counts ${radio.value} times as much as a question of normal importance.`
-      );
       expect(radio.closest('.tooltip')?.querySelector('.tooltip-content')?.textContent?.trim()).toBe(description);
     }
   });

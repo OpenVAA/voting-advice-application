@@ -5,7 +5,7 @@
  *
  * 1. **The three views.** The loading view until the entity's data is loaded, the not-found sentence when it cannot be loaded, and the card otherwise. The line that shows how the entity is marked beside its candidates is rendered with the card alone.
  * 2. **What differs by entity type.** An organization's card begins with that line, its details are given the tabs to leave out and the note is the organization's; a candidate's card has no such line, leaves no tab out and keeps the candidate's note.
- * 3. **The colour.** The entity's data reaches the data root with a colour that is adjusted for contrast, or with none.
+ * 3. **The colour.** The entity's data reaches the data root with a colour that is adjusted for contrast, on the project's own backgrounds when it has a theme, or with none.
  *
  * The fake context is the shared `fakeContestantContext`: its members are reactive behind getters over one raw state box, as the real accessors are. A message is its key.
  */
@@ -14,6 +14,9 @@ import { DataRoot } from '@openvaa/data';
 import { flushSync, mount, unmount } from 'svelte';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { fakeContestantContext } from '#lib/contexts/contestant/contestantContext.testUtils.svelte.ts';
+import { ensureColors, recolorForTheme } from '#lib/utils/color/ensureColors.ts';
+import { STATIC_THEME } from '#lib/utils/color/staticTheme.ts';
+import type { ResolvedTheme } from '@openvaa/app-shared';
 import type { AnyEntityVariant } from '@openvaa/data';
 import type { LocalizedEntityData, UserEntity } from '#lib/api/base/dataWriter.type.ts';
 
@@ -22,6 +25,8 @@ type Box = {
   selectedEntity: UserEntity | undefined;
   /** The entity as the store holds it, once the layout has loaded it. */
   savedEntityData: { type: string; id: string } | undefined;
+  /** The project's theme. Unset for the build-time theme. */
+  theme?: ResolvedTheme;
 };
 
 const EMPTY_BOX: Box = { selectedEntity: undefined, savedEntityData: undefined };
@@ -51,6 +56,11 @@ const { context, box } = fakeContestantContext(EMPTY_BOX, (held) => ({
       return held.current.savedEntityData;
     },
     reloadEntityData
+  },
+  appCustomization: {
+    get current() {
+      return { theme: held.current.theme };
+    }
   },
   get dataRoot() {
     return dataRoot;
@@ -156,10 +166,11 @@ function render(state: Box): HTMLElement {
 async function renderLoaded({
   selectedEntity,
   savedEntityData,
+  theme,
   reloaded
 }: Box & { reloaded: LocalizedEntityData }): Promise<HTMLElement> {
   reloadEntityData.mockResolvedValue(reloaded);
-  const target = render({ selectedEntity, savedEntityData });
+  const target = render({ selectedEntity, savedEntityData, theme });
   await vi.waitFor(() => expect(target.querySelector(LOADING)).toBeNull());
   flushSync();
   return target;
@@ -256,6 +267,23 @@ describe('the contestant preview page — the colour the data root is given', ()
     expect(color?.normal).not.toBe(PALE_YELLOW);
     expect(color?.dark).toMatch(HEX_COLOR);
     expect(dataRoot.getEntity('organization', ENTITY_ID).color).toEqual(color);
+  });
+
+  it("is the voter's colour in a project with a theme of its own", async () => {
+    const provide = vi.spyOn(dataRoot, 'provideEntityData');
+    const theme: ResolvedTheme = {
+      ...STATIC_THEME,
+      light: { ...STATIC_THEME.light, 'base-300': '#d8c49a' }
+    };
+
+    await renderLoaded({ ...PARTY, theme, reloaded: { ...PARTY.reloaded, color: { normal: PALE_YELLOW } } });
+
+    // The data provider adjusts a public colour for the build-time theme, and the voter layout then recolours it for the project's.
+    const provided = { color: ensureColors({ normal: PALE_YELLOW }) };
+    const [voters] = recolorForTheme([provided], theme);
+    const { color } = providedTo(provide);
+    expect(color).toEqual(voters.color);
+    expect(color?.normal).not.toBe(provided.color.normal);
   });
 
   it('is absent for an entity with no colour', async () => {

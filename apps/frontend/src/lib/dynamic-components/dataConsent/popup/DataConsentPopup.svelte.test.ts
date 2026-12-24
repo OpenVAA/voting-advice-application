@@ -1,7 +1,7 @@
 /**
  * `DataConsentPopup`, mounted against a fake app context, with its dialogs' `showModal` and `close` polyfilled.
  *
- * What this file holds: the prompt opens as a modal dialog on mount; every close without a choice (Escape, the close button, the backdrop, a close the platform makes) records `denied` once and then runs the caller's `onClose`; a choice made with the consent control records that choice alone; an Escape meant for the information dialog opened inside the prompt closes only that dialog; and a View Transition started while the prompt is open runs without names, while one started after it closed runs with them.
+ * What this file holds: the prompt opens as a modal dialog on mount; every close without a choice (Escape, the close button, the backdrop, a close the platform makes) records `denied` once and then runs the caller's `onClose`; a choice made with the consent control records that choice alone; an Escape meant for the information dialog opened inside the prompt closes only that dialog; the question says nothing of anonymity but names the research identifier while the tab holds one; and a View Transition started while the prompt is open runs without names, while one started after it closed runs with them.
  *
  * Escape is pressed through `pressEscape` of `dialogPlatform.testUtils.ts`, which models the browser's own Escape handling. The browser itself is exercised by `tests/tests/specs/voter/voter-prefs-tracking.spec.ts`, in `the information dialog inside the consent prompt`.
  */
@@ -11,19 +11,21 @@ import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest
 import { polyfillDialogs, pressEscape } from '#lib/components/modal/dialogPlatform.testUtils.ts';
 import { startViewTransition, VT_NO_NAMES_CLASS } from '#lib/utils/viewTransition.ts';
 
-const { context, route, setDataConsent } = vi.hoisted(() => {
+const { context, research, route, setDataConsent } = vi.hoisted(() => {
+  const research = { testCondition: undefined, holdsTrackingId: false };
   const route: { id: string | null } = { id: '/(voters)' };
   const setDataConsent = vi.fn();
   const context = {
     t: (key: string) => key,
     setDataConsent,
+    research,
     userPreferences: {
       get current() {
         return {};
       }
     }
   };
-  return { context, route, setDataConsent };
+  return { context, research, route, setDataConsent };
 });
 
 vi.mock('$app/state', () => ({ page: { route } }));
@@ -54,6 +56,7 @@ afterEach(() => {
   teardown = [];
   Reflect.deleteProperty(document, 'startViewTransition');
   document.documentElement.classList.remove(VT_NO_NAMES_CLASS);
+  research.holdsTrackingId = false;
   vi.clearAllMocks();
 });
 
@@ -96,6 +99,31 @@ describe('DataConsentPopup — a modal dialog', () => {
     expect(open[0]).toBe(prompt);
     expect(prompt.getAttribute('aria-label')).toBe(TITLE);
     expect(setDataConsent).not.toHaveBeenCalled();
+  });
+});
+
+describe('DataConsentPopup — the question', () => {
+  /** The keys of the texts in the prompt and in the information dialog inside it. */
+  function textKeys(): Array<string> {
+    const { prompt } = mountPrompt();
+    return [...prompt.querySelectorAll('p')].map((p) => p.textContent?.trim() ?? '');
+  }
+
+  it('asks with the anonymous texts while the tab holds no research tracking id', () => {
+    const keys = textKeys();
+    expect(keys).toContain('dynamic.privacy.dataConsentIntro.popup');
+    expect(keys).toContain('common.privacy.dataCollection.content');
+    expect(keys).not.toContain('dynamic.privacy.dataConsentIntro.popupTracked');
+    expect(keys).not.toContain('common.privacy.dataCollection.contentTracked');
+  });
+
+  it('asks with the texts that name the research identifier while the tab holds one', () => {
+    research.holdsTrackingId = true;
+    const keys = textKeys();
+    expect(keys).toContain('dynamic.privacy.dataConsentIntro.popupTracked');
+    expect(keys).toContain('common.privacy.dataCollection.contentTracked');
+    expect(keys).not.toContain('dynamic.privacy.dataConsentIntro.popup');
+    expect(keys).not.toContain('common.privacy.dataCollection.content');
   });
 });
 
