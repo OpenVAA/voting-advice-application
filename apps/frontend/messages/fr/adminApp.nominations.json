@@ -1,0 +1,47 @@
+{
+  "adminApp.nominations": {
+    "add": "Ajouter une candidature",
+    "chooseElection": "Choisissez une élection",
+    "confirmedHint": "Les électeurs ne voient que les candidatures confirmées.",
+    "edit": "Modifier la candidature",
+    "empty": "Il n’y a pas encore de candidatures.",
+    "errors": {
+      "constituency": "Choisissez la circonscription.",
+      "election": "Choisissez l’élection.",
+      "parent": "Choisissez à quoi la candidature est rattachée dans cette élection."
+    },
+    "first": "Candidature",
+    "keepRequest": "{name} (demandé, en attente d’examen)",
+    "listed": [
+      {
+        "declarations": ["input count"],
+        "selectors": ["count"],
+        "match": {
+          "count=1": "Une candidature est rattachée à celle-ci. Déplacez-la ou retirez-la d’abord.",
+          "count=*": "{count} candidatures sont rattachées à celle-ci. Déplacez-les ou retirez-les d’abord."
+        }
+      }
+    ],
+    "noElections": "Aucune élection n’a encore de candidatures de ce type. Définissez celles d’une élection sur sa page.",
+    "notYet": "Pas encore de candidature",
+    "parentHint": "S’il n’a pas encore sa propre candidature dans cette élection et cette circonscription, elle est ajoutée sans être confirmée.",
+    "parentOptionalHint": "Peut rester vide. S’il n’a pas encore sa propre candidature dans cette élection et cette circonscription, elle est ajoutée sans être confirmée.",
+    "partyOrFaction": "Parti ou faction",
+    "refusals": {
+      "changed": "Quelqu’un d’autre a modifié cette candidature. La page affiche maintenant les valeurs actuelles : fermez et refaites votre modification.",
+      "duplicate": "Une telle candidature existe déjà dans cette élection et cette circonscription.",
+      "invalid": "La candidature n’a pas pu être enregistrée ainsi. Vérifiez les choix.",
+      "listed": "D’autres candidatures sont rattachées à celle-ci. Déplacez-les ou retirez-les d’abord.",
+      "notFound": "Un élément auquel la candidature renvoie n’existe plus. Rechargez la page.",
+      "shape": "Cette élection n’autorise pas une telle candidature. Voyez sur sa page comment les candidatures y sont présentées."
+    },
+    "remove": "Retirer la candidature",
+    "removeBody": "{contestant} n’aura plus de candidature : {election}, {constituency}.",
+    "removeTitle": "Retirer cette candidature ?",
+    "removed": "La candidature a été retirée.",
+    "requestedUnconfirmed": "La candidature ne peut pas être confirmée avant que la demande soit traitée.",
+    "save": "Enregistrer la candidature",
+    "saved": "La candidature a été enregistrée.",
+    "savedWithParents": "La candidature a été enregistrée, et une candidature non confirmée a été ajoutée pour ce à quoi elle est rattachée."
+  }
+}

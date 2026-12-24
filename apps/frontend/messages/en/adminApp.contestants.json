@@ -111,6 +111,7 @@
         "entityUpdate": "Details edited",
         "identifierReveal": "Personal identifier shown",
         "invitationAddress": "Invitation address changed",
+        "invitationAnnounce": "Invitation announced by email",
         "invitationCreate": "Invitation created",
         "invitationReissue": "Invitation reissued",
         "linkCopy": "Sign-in link copied",

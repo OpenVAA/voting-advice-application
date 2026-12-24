@@ -58,6 +58,13 @@ export type {
 export { RowDeletionSchema } from './adapters/supabase/adminWriter/supabaseCollectionAdminWriter';
 export type { EntityFiles, VoterVisibility } from './adapters/supabase/adminWriter/supabaseEntityAdminWriter';
 export type {
+  CreateCodesOutcome,
+  CreateContestantOutcome,
+  DeleteNominationOutcome,
+  InvitationAudienceOutcome,
+  SaveNominationOutcome
+} from './adapters/supabase/adminWriter/supabaseNominationAdminWriter';
+export type {
   DeleteSupportTicketsOutcome,
   PendingTasksAcrossOutcome,
   PendingTasksAcrossQuery,

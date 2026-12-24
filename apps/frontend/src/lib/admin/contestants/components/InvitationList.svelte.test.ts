@@ -5,6 +5,7 @@
 import { flushSync, mount, unmount } from 'svelte';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { ContestantInvitationDetail } from '@openvaa/app-shared';
+import type { InvitationMode } from '../invitationModes';
 
 function t(key: string, params?: Record<string, unknown>): string {
   return params ? `${key}${JSON.stringify(params)}` : key;
@@ -47,13 +48,18 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-function render(invitations: Array<ContestantInvitationDetail>, issuedCode: string | null = null): HTMLElement {
+function render(
+  invitations: Array<ContestantInvitationDetail>,
+  issuedCode: string | null = null,
+  modes: Array<InvitationMode> = ['email', 'code']
+): HTMLElement {
   target = document.body.appendChild(document.createElement('div'));
   component = mount(InvitationList, {
     target,
     props: {
       invitations,
       issuedCode,
+      modes,
       contestantName: 'Anna Aalto',
       inviteInputId: 'invite',
       issuedCodeInputId: 'issued-code',
@@ -74,6 +80,21 @@ function press(target: HTMLElement, testId: string): void {
 }
 
 describe('InvitationList', () => {
+  it.each<{ modes: Array<InvitationMode>; shown: Array<string> }>([
+    { modes: ['email', 'code'], shown: ['#invite', '[data-testid="admin-contestant-create-code"]'] },
+    { modes: ['email'], shown: ['#invite'] },
+    { modes: ['code'], shown: ['[data-testid="admin-contestant-create-code"]'] },
+    { modes: [], shown: ['[data-testid="admin-contestant-no-invitation-modes"]'] }
+  ])('offers only the allowed ways of inviting: $modes', ({ modes, shown }) => {
+    const list = render([], null, modes);
+    const all = [
+      '#invite',
+      '[data-testid="admin-contestant-create-code"]',
+      '[data-testid="admin-contestant-no-invitation-modes"]'
+    ];
+    expect(all.filter((selector) => list.querySelector(selector))).toEqual(shown);
+  });
+
   it.each(['email', 'code'] as const)('reissues a %s invitation only once the prompt is confirmed', async (kind) => {
     const requestSubmit = vi.spyOn(HTMLFormElement.prototype, 'requestSubmit').mockImplementation(() => undefined);
     const target = render([invitation({ kind, email: kind === 'email' ? 'anna@example.org' : null })]);

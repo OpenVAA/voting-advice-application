@@ -1,5 +1,5 @@
 /**
- * Load one page of the Admin App's contestant list from the address bar.
+ * Load one page of the Admin App's contestant list from the address bar, and act on many contestants at once.
  *
  * The load reads `url.searchParams` on purpose: the tab, the search, the filters and the page are all in the URL, and every change of them is a round trip to the server, which searches, filters and pages the list. Admin pages are outside the voter app's `(located)` group, so its rule against tracked URL reads does not reach them.
  *
@@ -11,6 +11,9 @@
 import { parseContestantListQuery } from '#lib/admin/contestants/listQuery.ts';
 import { createAdminWriter } from '#lib/api/adminWriter.ts';
 import { getLocale } from '#lib/paraglide/runtime.js';
+import { contestantSelectionActions } from '#lib/server/admin/contestantSelection.ts';
+
+export const actions = contestantSelectionActions;
 
 export async function load({ fetch, locals, parent, url }) {
   const query = parseContestantListQuery(url.searchParams);

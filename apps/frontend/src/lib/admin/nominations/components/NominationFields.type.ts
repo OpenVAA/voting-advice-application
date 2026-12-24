@@ -1,0 +1,25 @@
+import type { EntityType } from '@openvaa/data';
+import type { NominationChoices, NominationDraft, NominationDraftField } from '../nominationDraft';
+
+export type NominationFieldsProps = {
+  /** What can be chosen. */
+  choices: NominationChoices;
+  /** The nominated entity's type. */
+  type: EntityType;
+  /** The choices made so far, bindable. */
+  draft: NominationDraft;
+  /** Whether the entity can be left without a nomination. Then only the election is asked for until one is chosen. @default false */
+  optional?: boolean;
+  /** Whether the caller may confirm nominations. */
+  mayConfirm: boolean;
+  /** The name of the parent the stored nomination asks for, when it asks for one. */
+  requested?: string;
+  /** The fields that were left empty, which say so. */
+  missing?: ReadonlyArray<NominationDraftField>;
+  /** The start of the controls' ids, each followed by a dash and the field. */
+  id: string;
+  /** The start of the controls' `data-testid`s, each followed by a dash and the field. */
+  testId: string;
+  /** Called after every choice. */
+  onChange?: () => void;
+};

@@ -1,0 +1,47 @@
+{
+  "adminApp.nominations": {
+    "add": "Lisää asettaminen",
+    "chooseElection": "Valitse vaali",
+    "confirmedHint": "Äänestäjät näkevät vain vahvistetut asettamiset.",
+    "edit": "Muokkaa asettamista",
+    "empty": "Asettamisia ei vielä ole.",
+    "errors": {
+      "constituency": "Valitse vaalipiiri.",
+      "election": "Valitse vaali.",
+      "parent": "Valitse, minkä alle asettaminen tässä vaalissa kuuluu."
+    },
+    "first": "Asettaminen",
+    "keepRequest": "{name} (pyydetty, odottaa käsittelyä)",
+    "listed": [
+      {
+        "declarations": ["input count"],
+        "selectors": ["count"],
+        "match": {
+          "count=1": "Tämän alla on yksi asettaminen. Siirrä tai poista se ensin.",
+          "count=*": "Tämän alla on {count} asettamista. Siirrä tai poista ne ensin."
+        }
+      }
+    ],
+    "noElections": "Missään vaalissa ei vielä ole tämän tyyppisiä asettamisia. Määritä vaalin asettamiset sen sivulla.",
+    "notYet": "Ei vielä asettamista",
+    "parentHint": "Jos sillä ei vielä ole omaa asettamista tässä vaalissa ja vaalipiirissä, sellainen lisätään vahvistamattomana.",
+    "parentOptionalHint": "Voi jättää tyhjäksi. Jos sillä ei vielä ole omaa asettamista tässä vaalissa ja vaalipiirissä, sellainen lisätään vahvistamattomana.",
+    "partyOrFaction": "Puolue tai ryhmittymä",
+    "refusals": {
+      "changed": "Joku muu muutti tätä asettamista. Sivulla näkyvät nyt nykyiset arvot: sulje tämä ja tee muutos uudelleen.",
+      "duplicate": "Tällainen asettaminen on jo olemassa tässä vaalissa ja vaalipiirissä.",
+      "invalid": "Asettamista ei voitu tallentaa näin. Tarkista valinnat.",
+      "listed": "Tämän asettamisen alla on muita asettamisia. Siirrä tai poista ne ensin.",
+      "notFound": "Jotain asettamiseen kuuluvaa ei enää ole. Lataa sivu uudelleen.",
+      "shape": "Tämä vaali ei salli tällaista asettamista. Tarkista vaalin sivulta, miten vaalissa asetetaan ehdokkaita."
+    },
+    "remove": "Poista asettaminen",
+    "removeBody": "{contestant} ei ole enää asetettuna: {election}, {constituency}.",
+    "removeTitle": "Poistetaanko tämä asettaminen?",
+    "removed": "Asettaminen poistettiin.",
+    "requestedUnconfirmed": "Asettamista ei voi vahvistaa ennen kuin pyyntö on käsitelty.",
+    "save": "Tallenna asettaminen",
+    "saved": "Asettaminen tallennettiin.",
+    "savedWithParents": "Asettaminen tallennettiin, ja sille, jonka alle se kuuluu, lisättiin vahvistamaton asettaminen."
+  }
+}

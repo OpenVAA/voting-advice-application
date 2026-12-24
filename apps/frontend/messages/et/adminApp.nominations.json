@@ -1,0 +1,47 @@
+{
+  "adminApp.nominations": {
+    "add": "Lisa kandideerimine",
+    "chooseElection": "Vali valimised",
+    "confirmedHint": "Valijad näevad ainult kinnitatud kandideerimisi.",
+    "edit": "Muuda kandideerimist",
+    "empty": "Kandideerimisi veel pole.",
+    "errors": {
+      "constituency": "Vali valimisringkond.",
+      "election": "Vali valimised.",
+      "parent": "Vali, mille alla kandideerimine nendel valimistel kuulub."
+    },
+    "first": "Kandideerimine",
+    "keepRequest": "{name} (taotletud, ootab ülevaatust)",
+    "listed": [
+      {
+        "declarations": ["input count"],
+        "selectors": ["count"],
+        "match": {
+          "count=1": "Selle all on üks kandideerimine. Vii see esmalt mujale või eemalda.",
+          "count=*": "Selle all on {count} kandideerimist. Vii need esmalt mujale või eemalda."
+        }
+      }
+    ],
+    "noElections": "Ühelgi valimisel pole veel seda tüüpi kandideerimisi. Määra valimiste kandideerimised nende lehel.",
+    "notYet": "Kandideerimist veel pole",
+    "parentHint": "Kui tal pole nendel valimistel ja selles ringkonnas veel oma kandideerimist, lisatakse see kinnitamata kujul.",
+    "parentOptionalHint": "Võib jääda tühjaks. Kui tal pole nendel valimistel ja selles ringkonnas veel oma kandideerimist, lisatakse see kinnitamata kujul.",
+    "partyOrFaction": "Erakond või fraktsioon",
+    "refusals": {
+      "changed": "Keegi teine muutis seda kandideerimist. Leht näitab nüüd praeguseid väärtusi: sulge ja tee muudatus uuesti.",
+      "duplicate": "Selline kandideerimine on nendel valimistel ja selles ringkonnas juba olemas.",
+      "invalid": "Kandideerimist ei saanud sellisena salvestada. Kontrolli valikuid.",
+      "listed": "Selle all on teisi kandideerimisi. Vii need esmalt mujale või eemalda.",
+      "notFound": "Midagi, millele kandideerimine viitab, pole enam olemas. Laadi leht uuesti.",
+      "shape": "Need valimised ei luba sellist kandideerimist. Vaata valimiste lehelt, kuidas seal kandidaate üles seatakse."
+    },
+    "remove": "Eemalda kandideerimine",
+    "removeBody": "{contestant} ei kandideeri enam: {election}, {constituency}.",
+    "removeTitle": "Kas eemaldada see kandideerimine?",
+    "removed": "Kandideerimine eemaldati.",
+    "requestedUnconfirmed": "Kandideerimist ei saa kinnitada enne, kui taotlus on lahendatud.",
+    "save": "Salvesta kandideerimine",
+    "saved": "Kandideerimine salvestati.",
+    "savedWithParents": "Kandideerimine salvestati ja sellele, mille alla see kuulub, lisati kinnitamata kandideerimine."
+  }
+}

@@ -5,9 +5,9 @@
 One candidate or party, where an admin resolves a support case. Back returns to the contestant list as it was left, its search, filters and page included, when the page was opened from it, and to the list's first page otherwise. Open in Contestant App, beside the title, is a link to the entity's home in the Contestant App, where the admin acts as the entity in the same tab; Edit nominations beside it opens the entity's nominations there. Both are disabled, as are the buttons that send or copy a sign-in link, and a sentence beside the two links says why, when no address was found for the project's Contestant App.
 
 - **Details**: the names, edited per locale for a localized name; the portrait; and whether the contestant is confirmed, set and cleared behind a dialog that says what voters will see. Every write carries the version the page was loaded with, and one over a newer row is refused: the page then says so and reloads, so every form shows the current row and carries its version.
-- **Nominations**: each nomination with its parent's status, symbol and confirmation; a nomination whose parent is requested links to the Pending tasks queue narrowed to that request. A holder of `nomination.confirm` saves a symbol, confirms or unconfirms one nomination, or confirms all that can be; a project editor sees them read-only. A write over a newer nomination is refused, and the panel says so and shows the nominations as they now are.
+- **Nominations**: each nomination with its parent's status, symbol and confirmation, added, edited and removed by an admin who may; a nomination whose parent is requested links to the Pending tasks queue narrowed to that request. A holder of `nomination.confirm` saves a symbol, confirms or unconfirms one nomination, or confirms all that can be; a project editor sees them read-only. A write over a newer nomination is refused, and the panel says so and shows the nominations as they now are.
 - **Accounts**: each account with its support summary and its controls: reveal the identifier, change the address, send or copy a sign-in link, remove access. After access is removed, focus moves to the new-invitation address.
-- **Invitations**: each invitation with its state; reissue, change the address of an unclaimed one, send or copy its link, or invite a new address. A registration code a reissue makes is kept above the list until the admin dismisses it, whatever else is done on the page, and focus moves to it when it is made.
+- **Invitations**: each invitation with its state; reissue, change the address of an unclaimed one, send or copy its link, or invite a new address or by a registration code, where the project lets the contestant register that way. A registration code that is made is kept above the list until the admin dismisses it, whatever else is done on the page, and focus moves to it when it is made.
 - **History**: the administrator actions recorded on the contestant, with the acting admin's address.
 
 Every form is enhanced: a write that landed reloads the page's data, and its result is announced once the reload is done.
@@ -29,6 +29,7 @@ Every form is enhanced: a write that landed reloads the page's data, and its res
     NominationsPanel
   } from '#lib/admin/contestants/components/index.ts';
   import { contestantDisplayName } from '#lib/admin/contestants/contestantDisplayName.ts';
+  import { invitationModes } from '#lib/admin/contestants/invitationModes.ts';
   import { refusalKey } from '#lib/admin/contestants/labels.ts';
   import { parentName } from '#lib/admin/contestants/nominationParent.ts';
   import { ACCEPTED_IMAGE_TYPES } from '#lib/admin/imageUpload.ts';
@@ -59,6 +60,7 @@ Every form is enhanced: a write that landed reloads the page's data, and its res
     detached: 'adminApp.contestants.notices.detached',
     invitationCreated: 'adminApp.contestants.notices.invitationCreated',
     invitationReplaced: 'adminApp.contestants.notices.invitationReplaced',
+    codeCreated: 'adminApp.invitations.codeCreated',
     addressChanged: 'adminApp.contestants.notices.addressChanged',
     addressChangedNoticeFailed: 'adminApp.contestants.notices.addressChangedNoticeFailed',
     addressChangedAuditFailed: 'adminApp.contestants.notices.addressChangedAuditFailed',
@@ -89,7 +91,7 @@ Every form is enhanced: a write that landed reloads the page's data, and its res
   const fieldsStatus = $derived(status?.source === 'saveFields' && !status.conflict ? status : null);
   /** The latest result when another action made it, shown at the top of the page. */
   const pageStatus = $derived(status?.source === 'saveFields' ? null : status);
-  /** The registration code the last reissue made, kept until it is dismissed. */
+  /** The registration code last made, kept until it is dismissed. */
   let issuedCode = $state<string | null>(null);
   /** The full identifiers revealed, by account. */
   let revealed = $state<Record<string, string | null>>({});
@@ -104,11 +106,6 @@ Every form is enhanced: a write that landed reloads the page's data, and its res
     'saveNominationSymbol',
     'confirmAllNominations'
   ]);
-
-  /** The versions the nominations were read at, so the panel is drawn afresh whenever one of them changes. */
-  const nominationVersions = $derived(
-    (data.nominations ?? []).map(({ id, updated_at }) => `${id}@${updated_at}`).join()
-  );
 
   let confirmForm = $state<HTMLFormElement | undefined>();
   let confirmDialog: ConfirmDialog | undefined = $state();
@@ -403,17 +400,20 @@ Every form is enhanced: a write that landed reloads the page's data, and its res
         </div>
       </section>
 
-      {#key nominationVersions}
-        <NominationsPanel
-          nominations={data.nominations ?? null}
-          entityConfirmed={entity.confirmed}
-          mayConfirm={data.mayConfirm ?? false}
-          entityType={entity.entityType}
-          {contestantName}
-          {pendingTasksHref}
-          changed={nominationsChanged}
-          {submit} />
-      {/key}
+      <NominationsPanel
+        nominations={data.nominations ?? null}
+        entityConfirmed={entity.confirmed}
+        mayConfirm={data.mayConfirm ?? false}
+        entityType={entity.entityType}
+        {contestantName}
+        {pendingTasksHref}
+        choices={data.mayEdit ? data.choices : null}
+        changed={nominationsChanged}
+        {submit}
+        onSaved={(text) => {
+          nominationsChanged = false;
+          status = { text, error: false, source: 'nominations' };
+        }} />
 
       <section aria-labelledby="{uid}-accounts" class="gap-md flex flex-col" data-testid="admin-contestant-accounts">
         <h2 id="{uid}-accounts">{t('adminApp.contestants.summary.accounts')}</h2>
@@ -441,6 +441,7 @@ Every form is enhanced: a write that landed reloads the page's data, and its res
           invitations={contestant.summary.invitations}
           bind:issuedCode
           {contestantName}
+          modes={invitationModes(ctx.appSettings, contestant.type)}
           {inviteInputId}
           {issuedCodeInputId}
           noLinkReasonId={noContestantApp ? NO_CONTESTANT_APP_ID : undefined}

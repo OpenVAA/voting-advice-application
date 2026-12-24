@@ -1,0 +1,138 @@
+{
+  "adminApp.invitations": {
+    "added": "The contestant was added",
+    "announce": {
+      "action": "Announce invitations",
+      "audience": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=0": "Nobody would get the message.",
+            "count=1": "The message goes to 1 address.",
+            "count=*": "The message goes to {count} addresses."
+          }
+        }
+      ],
+      "body": "The people invited by email to edit the selected contestants, who have no account yet, get a message that names the application and says where to ask for a sign-in link. The message holds no link that signs anyone in.",
+      "confirm": "Send the messages",
+      "counting": "Counting the recipients…",
+      "left": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "1 selected contestant has an account already or no open invitation by email and is left out.",
+            "count=*": "{count} selected contestants have an account already or no open invitation by email and are left out."
+          }
+        }
+      ],
+      "sent": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "1 message was sent.",
+            "count=*": "{count} messages were sent."
+          }
+        }
+      ],
+      "stopped": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "Something went wrong after 1 message was sent. Try again to go on: nobody gets the message twice.",
+            "count=*": "Something went wrong after {count} messages were sent. Try again to go on: nobody gets the message twice."
+          }
+        }
+      ],
+      "title": "Announce invitations by email",
+      "unsent": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "1 message could not be sent.",
+            "count=*": "{count} messages could not be sent."
+          }
+        }
+      ]
+    },
+    "bulk": {
+      "clear": "Clear the selection",
+      "collecting": "Selecting…",
+      "label": "Actions on the selected contestants",
+      "selectAll": "Select all {count}",
+      "selectPage": "Select every contestant on this page",
+      "selectRow": "Select {name}",
+      "selected": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "1 contestant selected",
+            "count=*": "{count} contestants selected"
+          }
+        }
+      ],
+      "tooMany": "Too many contestants to select at once. Narrow the search first."
+    },
+    "code": "With a registration code",
+    "codeCreated": "The registration code was made. Copy it now: it cannot be shown again.",
+    "codeHint": "The code is shown once, right after you save. Give it to the contestant yourself.",
+    "codeShown": "Copy the registration code now and give it to the contestant: it cannot be shown again. A new code can be made on the contestant's page.",
+    "codes": {
+      "action": "Make registration codes",
+      "body": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "One contestant gets a registration code of their own. The code is downloaded as a spreadsheet; nothing is sent.",
+            "count=*": "{count} contestants each get a registration code of their own. The codes are downloaded as one spreadsheet; nothing is sent."
+          }
+        }
+      ],
+      "confirm": "Make and download",
+      "existing": "A contestant with an open invitation",
+      "left": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "1 contestant already has an account or an invitation and got no code.",
+            "count=*": "{count} contestants already have an account or an invitation and got no code."
+          }
+        }
+      ],
+      "made": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "1 registration code was made. The file was downloaded.",
+            "count=*": "{count} registration codes were made. The file was downloaded."
+          }
+        }
+      ],
+      "none": "No codes were made.",
+      "progress": "{done} of {total} done",
+      "replace": "Gets a new code, and unused old codes stop working",
+      "skip": "Keeps it and gets no new code",
+      "stopped": "Something went wrong after {done} of {total} contestants. The codes made so far were downloaded. Try again to go on with the rest: the next file holds every code.",
+      "title": "Make registration codes",
+      "warning": "The codes cannot be shown again. Keep the file safe: anyone who has a code can register as that contestant."
+    },
+    "email": "By email",
+    "emailHint": "Nothing is sent when you save. Send a sign-in link from the contestant's page, or announce the invitations from the list.",
+    "emailMissing": "Fill in a valid email address.",
+    "how": "How to invite",
+    "later": "Invite later",
+    "makeCode": "Make a registration code",
+    "modeRefused": "The project no longer allows this way of registering. Load the page again.",
+    "notAllowed": "The project's settings do not let contestants of this type register by email or with a code, so nobody can be invited here.",
+    "openContestant": "Open the contestant's page",
+    "title": "Invitation"
+  }
+}

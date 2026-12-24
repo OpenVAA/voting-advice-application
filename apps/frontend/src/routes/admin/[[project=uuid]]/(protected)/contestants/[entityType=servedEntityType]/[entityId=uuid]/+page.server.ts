@@ -1,7 +1,7 @@
 /**
- * Load one contestant for the Admin App's contestant page, and the page's thirteen form actions.
+ * Load one contestant for the Admin App's contestant page, and the page's form actions.
  *
- * The load reads the entity through the admin's own row-level security, the support summary through the `contestant-admin` Edge Function, and the nominations panel with whether the caller holds `nomination.confirm`. An entity this project does not have, or that the admin cannot see, is a 404. Nominations that could not be read are null and the page still renders, and so is what decides whether voters see the contestant. It also answers the origin the project's Contestant App is served on, null when the project has none to link to. A user the protected layout did not admit is answered with nothing and no call is made. The load never returns any part of the session.
+ * The load reads the entity through the admin's own row-level security, the support summary through the `contestant-admin` Edge Function, and the nominations with what they can be made of. An entity this project does not have, or that the admin cannot see, is a 404. Nominations that could not be read are null and the page still renders, and so is what decides whether voters see the contestant. It also answers the origin the project's Contestant App is served on, null when the project has none to link to. A user the protected layout did not admit is answered with nothing and no call is made. The load never returns any part of the session.
  *
  * Every action is an `adminFormAction`, which opens with the admin gate before the form is read and before a writer is built. The form is then parsed with explicit checks, and the writer's outcome is mapped to one of these answers:
  *
@@ -12,10 +12,12 @@
  * - `fail(422, { type: 'refused', reason })` for a refusal the page explains, `name-missing` among them for a fields save that would leave a required name empty;
  * - `fail(400 | 401 | 403 | 500, { type: 'error', error })` with a fixed text otherwise.
  *
- * A copied link and a revealed identifier are returned in that one answer only and are never logged.
+ * `saveNomination` and `deleteNomination` answer as `nominationActions` says.
+ *
+ * A copied link, a registration code and a revealed identifier are each returned in one answer only and are never logged.
  */
 
-import { log, VersionedIdsSchema } from '@openvaa/app-shared';
+import { log, MAX_ELECTION_SYMBOL_LENGTH, VersionedIdsSchema } from '@openvaa/app-shared';
 import { error, fail } from '@sveltejs/kit';
 import { mergeLocalizedField } from '#lib/admin/contestants/localizedField.ts';
 import { CONTESTANTS } from '#lib/admin/entities/entities.ts';
@@ -24,8 +26,9 @@ import { createAdminWriter } from '#lib/api/adminWriter.ts';
 import { getProjectLocales, t } from '#lib/i18n/index.ts';
 import { match as isServedEntityType } from '#lib/routes/matchers/servedEntityType.ts';
 import { adminRpcFailure, badInput, forbidden, internalError } from '#lib/server/admin/actionFailures.ts';
-import { jsonFieldOf, versionOf } from '#lib/server/admin/formFields.ts';
+import { emailOf, jsonFieldOf, versionOf } from '#lib/server/admin/formFields.ts';
 import { mailNominationOutcome } from '#lib/server/admin/mailNominationOutcome.ts';
+import { nominationActions, readEntityNominations } from '#lib/server/admin/nominations.ts';
 import { adminFormAction } from '#lib/server/admin/requireAdminAction.ts';
 import { contestantAppOrigin } from '#lib/server/project/appOrigins.ts';
 import { sameLocalizedName } from '#lib/utils/localizedText.ts';
@@ -48,12 +51,6 @@ const LOG_PREFIX = '[Admin App contestant]';
 /** The longest name or per-locale text the forms accept. */
 const MAX_NAME_LENGTH = 200;
 
-/** The longest address the forms accept, as the Edge Function's contract bounds it. */
-const MAX_EMAIL_LENGTH = 254;
-
-/** The longest election symbol the database accepts. */
-const MAX_SYMBOL_LENGTH = 50;
-
 /** The longest `nominations` field of a Confirm all, checked before it is parsed. */
 const MAX_CONFIRM_ALL_LENGTH = 256 * 1024;
 
@@ -67,11 +64,10 @@ export async function load({ fetch, locals, params, parent, url, untrack }) {
 
   const type = entityTypeOf(params.entityType);
   const writer = createAdminWriter({ fetch, locals });
-  const [entity, account, nominations, mayConfirm, contestantApp, visibility] = await Promise.all([
+  const [entity, account, nominations, contestantApp, visibility] = await Promise.all([
     writer.getContestantEntity(type, params.entityId),
     writer.getContestantAccount(type, params.entityId),
-    readNominations(writer, type, params.entityId),
-    writer.callerMayOnProject('nomination.confirm'),
+    readEntityNominations(writer, type, params.entityId),
     contestantAppOrigin({ url, untrack }, () => writer.getPrimaryHost()),
     writer.getVoterVisibility(CONTESTANTS[type].name as EntityTable, params.entityId)
   ]);
@@ -83,8 +79,7 @@ export async function load({ fetch, locals, params, parent, url, untrack }) {
   }
   return {
     contestant: { type, entity: entity.entity, summary: account.summary },
-    nominations,
-    mayConfirm,
+    ...nominations,
     contestantAppOrigin: contestantApp,
     visibility: visibility.type === 'success' ? visibility.visibility : null
   };
@@ -123,6 +118,16 @@ export const actions = {
     const file = form.get('image');
     if (!expectedVersion || !isAcceptedImage(file)) return badInput();
     return entityWriteAnswer(await writer.uploadEntityImage(type, id, file, expectedVersion), writer, type, id);
+  }),
+
+  createCode: adminFormAction(async (event, _form, writer) => {
+    const { type, id } = target(event);
+    const outcome = await writer.createCodes(type, [id], 'add');
+    if (outcome.type === 'mode') return refused('mode');
+    if (outcome.type !== 'success') return rpcRefusal(outcome.type, 'createCode');
+    const [{ code }] = outcome.codes;
+    if (code === null) return refused('not-found');
+    return { type: 'done' as const, notice: 'codeCreated' as const, code };
   }),
 
   detach: adminFormAction(async (event, form, writer) => {
@@ -200,6 +205,8 @@ export const actions = {
     if (outcome.type !== 'success') return functionRefusal(outcome, 'reveal');
     return { type: 'revealed' as const, userId, value: outcome.value };
   }),
+
+  ...nominationActions<RequestEvent>(target),
 
   setNominationConfirmed: adminFormAction(async (event, form, writer) => {
     const { type, id } = target(event);
@@ -342,16 +349,6 @@ function uuidOf(value: FormDataEntryValue | null): string | null {
   return isCanonicalUuid(value) ? value : null;
 }
 
-/** An address under the Edge Function's rules: trimmed, lower-cased, exactly one `@` with text on both sides, no whitespace, bounded. Otherwise null. */
-function emailOf(value: FormDataEntryValue | null): string | null {
-  if (typeof value !== 'string') return null;
-  const email = value.trim().toLowerCase();
-  if (email.length === 0 || email.length > MAX_EMAIL_LENGTH || /\s/.test(email)) return null;
-  const parts = email.split('@');
-  if (parts.length !== 2 || parts[0] === '' || parts[1] === '') return null;
-  return email;
-}
-
 /** The account (`userId`) or the invitation (`invitationId`) a link is for. Exactly one must be given. */
 function linkTargetOf(form: FormData): ContestantLinkTarget | null {
   const userId = form.get('userId');
@@ -371,7 +368,7 @@ function linkTargetOf(form: FormData): ContestantLinkTarget | null {
 function symbolOf(value: FormDataEntryValue | null): string | null | undefined {
   if (typeof value !== 'string') return undefined;
   const symbol = value.trim();
-  if (symbol.length > MAX_SYMBOL_LENGTH) return undefined;
+  if (symbol.length > MAX_ELECTION_SYMBOL_LENGTH) return undefined;
   return symbol === '' ? null : symbol;
 }
 

@@ -1,11 +1,14 @@
 import type { ContestantInvitationDetail } from '@openvaa/app-shared';
 import type { SvelteHTMLElements } from 'svelte/elements';
 import type { SubmitFunction } from '$app/forms';
+import type { InvitationMode } from '../invitationModes';
 
 export type InvitationListProps = SvelteHTMLElements['div'] & {
   /** The invitations of the contestant. */
   invitations: ReadonlyArray<ContestantInvitationDetail>;
-  /** The registration code a reissue just made, shown until it is dismissed, or `null`. Bindable: dismissing it sets it to `null`. */
+  /** The ways of inviting that the project allows. */
+  modes: ReadonlyArray<InvitationMode>;
+  /** The registration code just made, shown until it is dismissed, or `null`. Bindable: dismissing it sets it to `null`. */
   issuedCode?: string | null;
   /** The contestant's name, which the copy-link warning names. */
   contestantName: string;

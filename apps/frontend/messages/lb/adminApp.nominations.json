@@ -1,0 +1,47 @@
+{
+  "adminApp.nominations": {
+    "add": "Kandidatur derbäisetzen",
+    "chooseElection": "Wielt eng Wal",
+    "confirmedHint": "D’Wieler gesinn nëmme bestätegt Kandidaturen.",
+    "edit": "Kandidatur änneren",
+    "empty": "Et gëtt nach keng Kandidaturen.",
+    "errors": {
+      "constituency": "Wielt de Wahlbezierk.",
+      "election": "Wielt d’Wal.",
+      "parent": "Wielt, wouzou d’Kandidatur an dëser Wal gehéiert."
+    },
+    "first": "Kandidatur",
+    "keepRequest": "{name} (ugefrot, waart op d’Iwwerpréiwung)",
+    "listed": [
+      {
+        "declarations": ["input count"],
+        "selectors": ["count"],
+        "match": {
+          "count=1": "Eng Kandidatur gehéiert zu dëser. Verréckelt oder läscht se fir d’éischt.",
+          "count=*": "{count} Kandidature gehéieren zu dëser. Verréckelt oder läscht se fir d’éischt."
+        }
+      }
+    ],
+    "noElections": "Keng Wal huet nach Kandidaturen vun dësem Typ. Leet d’Kandidature vun enger Wal op hirer Säit fest.",
+    "notYet": "Nach keng Kandidatur",
+    "parentHint": "Wann si nach keng eege Kandidatur an dëser Wal an dësem Bezierk huet, gëtt eng derbäigesat, déi net bestätegt ass.",
+    "parentOptionalHint": "Kann eidel bleiwen. Wann si nach keng eege Kandidatur an dëser Wal an dësem Bezierk huet, gëtt eng derbäigesat, déi net bestätegt ass.",
+    "partyOrFaction": "Partei oder Fraktioun",
+    "refusals": {
+      "changed": "Een aneren huet dës Kandidatur geännert. D’Säit weist elo déi aktuell Wäerter: maacht zou a widderhuelt Är Ännerung.",
+      "duplicate": "Et gëtt schonn esou eng Kandidatur an dëser Wal an dësem Bezierk.",
+      "invalid": "D’Kandidatur konnt esou net gespäichert ginn. Iwwerpréift Är Auswiel.",
+      "listed": "Aner Kandidature gehéieren zu dëser. Verréckelt oder läscht déi fir d’éischt.",
+      "notFound": "Eppes, wouropp d’Kandidatur verweist, gëtt et net méi. Luet d’Säit nei.",
+      "shape": "Dës Wal erlaabt keng esou Kandidatur. Kuckt op hirer Säit, wéi d’Kandidaturen do opgestallt ginn."
+    },
+    "remove": "Kandidatur ewechhuelen",
+    "removeBody": "{contestant} kandidéiert net méi: {election}, {constituency}.",
+    "removeTitle": "Dës Kandidatur ewechhuelen?",
+    "removed": "D’Kandidatur gouf ewechgeholl.",
+    "requestedUnconfirmed": "D’Kandidatur kann net bestätegt ginn, ier d’Ufro behandelt ass.",
+    "save": "Kandidatur späicheren",
+    "saved": "D’Kandidatur gouf gespäichert.",
+    "savedWithParents": "D’Kandidatur gouf gespäichert, an eng net bestätegt Kandidatur gouf fir dat derbäigesat, wouzou si gehéiert."
+  }
+}

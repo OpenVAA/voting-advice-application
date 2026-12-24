@@ -111,6 +111,7 @@
         "entityUpdate": "Oplysninger redigeret",
         "identifierReveal": "Personlig identifikator vist",
         "invitationAddress": "Invitationens adresse skiftet",
+        "invitationAnnounce": "Besked om invitationen sendt med e-mail",
         "invitationCreate": "Invitation oprettet",
         "invitationReissue": "Invitation fornyet",
         "linkCopy": "Login-link kopieret",

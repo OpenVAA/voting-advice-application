@@ -2,9 +2,11 @@
 
 # Nominations panel
 
-A contestant's nominations on the Admin App's contestant page: each one's election, constituency, parent and its status, symbol and confirmation. Editing anything else about a nomination is done acting as the contestant, through the page's Edit nominations link.
+The nominations of an entity on its page in the Admin App: each one's election, constituency, parent and its status, symbol and confirmation.
 
-- With `mayConfirm`, each row has its symbol in a form posted to `saveNominationSymbol`, and Confirm or Remove confirmation, asked inline beside the row with what voters will see, posted to `setNominationConfirmed`. A row whose parent is still requested offers no confirm: a note says the request is resolved in Pending tasks first, and links to the queue narrowed to that request. Confirm all, asked in a dialog, posts every unconfirmed row without a pending request to `confirmAllNominations`.
+- With `choices`, a nomination is added, edited and removed in a dialog. One that others are listed under cannot be removed, and the dialog says so.
+
+- With `mayConfirm` and `submit`, each row has its symbol in a form posted to `saveNominationSymbol`, and Confirm or Remove confirmation, asked inline beside the row with what voters will see, posted to `setNominationConfirmed`. A row whose parent is still requested offers no confirm: a note says the request is resolved in Pending tasks first, and links to the queue narrowed to that request. Confirm all, asked in a dialog, posts every unconfirmed row without a pending request to `confirmAllNominations`.
 - Every form carries the version each row was read at, so a write over a newer nomination is refused. After such a refusal (`changed` set) the panel says so in visible text, the page's status line being what announces it, and the page gives it the nominations as they now are.
 - Without `mayConfirm` the panel is read-only and says so.
 
@@ -13,33 +15,39 @@ A contestant's nominations on the Admin App's contestant page: each one's electi
 - `nominations`: the nominations, or null when they could not be read.
 - `entityConfirmed`: whether the contestant is confirmed, which decides what the confirmations say voters will see.
 - `mayConfirm`: whether the caller holds `nomination.confirm`.
-- `entityType`: the contestant's type; a candidate's parent is a party, an organization's an alliance.
-- `contestantName`: the contestant's name, which the confirmations name.
+- `entityType`: the entity's type; a candidate's parent is a party, an organization's an alliance, and an alliance has none.
+- `contestantName`: the entity's name, which the confirmations name.
+- `choices`: what a nomination can be made of, for a caller who may add, edit and remove them.
 - `pendingTasksHref`: the address of the Pending tasks queue narrowed to a nomination's requested parent, by nomination.
 - `changed`: whether the last write was refused because a nomination had changed.
-- `submit`: the enhance callback of every form.
+- `submit`: the enhance callback of every form. Without it, a nomination is confirmed and given its symbol in the dialog alone.
+- `onSaved`: called with a sentence that says so after a nomination was added, edited or removed and the page's data read again.
 - Any valid attributes of a `<section>` element.
 
 ### Usage
 
 ```tsx
-<NominationsPanel {nominations} {entityConfirmed} {mayConfirm} {entityType} {contestantName} {pendingTasksHref} {changed} {submit} />
+<NominationsPanel {nominations} {entityConfirmed} {mayConfirm} {entityType} {contestantName} {pendingTasksHref} {choices} {changed} {submit} {onSaved} />
 ```
 -->
 
 <script lang="ts">
+  import { tick } from 'svelte';
   import { ConfirmDialog } from '#lib/admin/components/dialog/index.ts';
   import { EmptyState } from '#lib/admin/components/emptyState/index.ts';
   import { FormField } from '#lib/admin/components/formField/index.ts';
   import { StatusBanner } from '#lib/admin/components/statusBanner/index.ts';
-  import { NOMINATION_PARENT_LABEL } from '#lib/admin/contestants/columns.ts';
   import { parentName } from '#lib/admin/contestants/nominationParent.ts';
+  import { NominationDialog } from '#lib/admin/nominations/components/index.ts';
+  import { nominationRefusalKey, PARENT_LABELS } from '#lib/admin/nominations/labels.ts';
+  import { postAction } from '#lib/admin/utils/postAction.ts';
   import { Button } from '#lib/components/button/index.ts';
   import { ButtonWithConfirmation } from '#lib/components/buttonWithConfirmation/index.ts';
   import { getAppContext } from '#lib/contexts/app/index.ts';
   import { translate } from '#lib/i18n/index.ts';
   import { concatClass } from '#lib/utils/components.ts';
   import { enhance } from '$app/forms';
+  import { refreshAll } from '$app/navigation';
   import type { NominationPanelElement } from '@openvaa/app-shared';
   import type { TranslationKey } from '#types/index.ts';
   import type { NominationsPanelProps } from './NominationsPanel.type';
@@ -51,8 +59,10 @@ A contestant's nominations on the Admin App's contestant page: each one's electi
     entityType,
     contestantName,
     pendingTasksHref,
+    choices,
     changed = false,
     submit,
+    onSaved,
     ...restProps
   }: NominationsPanelProps = $props();
 
@@ -69,6 +79,11 @@ A contestant's nominations on the Admin App's contestant page: each one's electi
     none: 'adminApp.contestants.nominations.status.none'
   } as const satisfies Record<NominationPanelElement['parent_status'], TranslationKey>;
 
+  /** Whether each row has its own forms. The words of those forms are a contestant's. */
+  const quickType = $derived(
+    mayConfirm && submit && (entityType === 'candidate' || entityType === 'organization') ? entityType : null
+  );
+
   /** The unconfirmed rows a confirm can be sent for: those without a pending parent request. */
   const confirmable = $derived(
     (nominations ?? []).filter((nomination) => !nomination.confirmed && nomination.parent_status !== 'requested')
@@ -78,6 +93,30 @@ A contestant's nominations on the Admin App's contestant page: each one's electi
   const confirmForms = $state<Record<string, HTMLFormElement>>({});
   let confirmAllForm = $state<HTMLFormElement | undefined>();
   let confirmAllDialog: ConfirmDialog | undefined = $state();
+  let nominationDialog: NominationDialog | undefined = $state();
+  let removeDialog: ConfirmDialog | undefined = $state();
+  /** The nomination Remove asks about. */
+  let removing = $state.raw<NominationPanelElement | undefined>();
+
+  async function askToRemove(nomination: NominationPanelElement): Promise<void> {
+    removing = nomination;
+    await tick();
+    removeDialog?.openModal();
+  }
+
+  async function remove(): Promise<string | void> {
+    const result = await postAction('deleteNomination', { nominationId: removing!.id, version: removing!.updated_at });
+    if (result?.type !== 'success') {
+      const data = result?.type === 'failure' ? result.data : undefined;
+      if (data?.reason === 'changed') await refreshAll();
+      return t(nominationRefusalKey(data));
+    }
+    // The button that opened the dialog goes with its row.
+    removeDialog?.closeModal();
+    await refreshAll();
+    document.getElementById(`${uid}-title`)?.focus();
+    onSaved?.(t('adminApp.nominations.removed'));
+  }
 
   /** The election and the constituency, as the confirmations name them. */
   function placeParams(nomination: NominationPanelElement): Record<string, string> {
@@ -93,7 +132,7 @@ A contestant's nominations on the Admin App's contestant page: each one's electi
   aria-labelledby="{uid}-title"
   {...concatClass(restProps, 'gap-md flex flex-col')}
   data-testid="admin-contestant-nominations">
-  <h2 id="{uid}-title">{t('adminApp.contestants.nominations.title')}</h2>
+  <h2 id="{uid}-title" tabindex="-1">{t('adminApp.contestants.nominations.title')}</h2>
 
   {#if changed}
     <StatusBanner
@@ -111,10 +150,14 @@ A contestant's nominations on the Admin App's contestant page: each one's electi
       data-testid="admin-contestant-nominations-load-failed" />
   {:else if nominations.length === 0}
     <EmptyState
-      message={t('adminApp.contestants.nominations.empty')}
+      message={t(
+        entityType === 'alliance' || entityType === 'faction'
+          ? 'adminApp.nominations.empty'
+          : 'adminApp.contestants.nominations.empty'
+      )}
       data-testid="admin-contestant-nominations-empty" />
   {:else}
-    {#if !mayConfirm}
+    {#if !mayConfirm && !choices}
       <p data-testid="admin-contestant-nominations-read-only">{t('adminApp.contestants.nominations.readOnly')}</p>
     {/if}
 
@@ -124,105 +167,126 @@ A contestant's nominations on the Admin App's contestant page: each one's electi
         <li
           class="gap-sm border-base-300 p-md flex flex-col rounded-lg border"
           data-testid="admin-contestant-nomination">
-          <dl class="gap-x-md gap-y-xs grid grid-cols-[auto_1fr]">
-            <dt class="font-bold">{t('adminApp.contestants.nominations.fields.election')}</dt>
-            <dd>{translate(nomination.election_name, ctx.locale)}</dd>
-            <dt class="font-bold">{t('adminApp.contestants.nominations.fields.constituency')}</dt>
-            <dd>{translate(nomination.constituency_name, ctx.locale)}</dd>
-            <dt class="font-bold">{t(NOMINATION_PARENT_LABEL[entityType])}</dt>
-            <dd>{parent || t('adminApp.contestants.nominations.noParent')}</dd>
-            <dt class="font-bold">{t('adminApp.contestants.nominations.fields.status')}</dt>
-            <dd data-testid="admin-contestant-nomination-status">{t(STATUS_KEYS[nomination.parent_status])}</dd>
-            {#if !mayConfirm}
-              <dt class="font-bold">{t('adminApp.contestants.nominations.fields.symbol')}</dt>
-              <dd>{nomination.election_symbol ?? t('adminApp.contestants.nominations.noSymbol')}</dd>
-            {/if}
-            <dt class="font-bold">{t('adminApp.contestants.columns.confirmed')}</dt>
-            <dd data-testid="admin-contestant-nomination-confirmed">
-              {t(nomination.confirmed ? 'adminApp.contestants.confirmed.yes' : 'adminApp.contestants.confirmed.no')}
-            </dd>
-          </dl>
+          {#key nomination.updated_at}
+            <dl class="gap-x-md gap-y-xs grid grid-cols-[auto_1fr]">
+              <dt class="font-bold">{t('adminApp.contestants.nominations.fields.election')}</dt>
+              <dd>{translate(nomination.election_name, ctx.locale)}</dd>
+              <dt class="font-bold">{t('adminApp.contestants.nominations.fields.constituency')}</dt>
+              <dd>{translate(nomination.constituency_name, ctx.locale)}</dd>
+              {#if entityType !== 'alliance'}
+                <dt class="font-bold">{t(PARENT_LABELS[entityType])}</dt>
+                <dd>{parent || t('adminApp.contestants.nominations.noParent')}</dd>
+                <dt class="font-bold">{t('adminApp.contestants.nominations.fields.status')}</dt>
+                <dd data-testid="admin-contestant-nomination-status">{t(STATUS_KEYS[nomination.parent_status])}</dd>
+              {/if}
+              {#if !quickType}
+                <dt class="font-bold">{t('adminApp.contestants.nominations.fields.symbol')}</dt>
+                <dd>{nomination.election_symbol ?? t('adminApp.contestants.nominations.noSymbol')}</dd>
+              {/if}
+              <dt class="font-bold">{t('adminApp.contestants.columns.confirmed')}</dt>
+              <dd data-testid="admin-contestant-nomination-confirmed">
+                {t(nomination.confirmed ? 'adminApp.contestants.confirmed.yes' : 'adminApp.contestants.confirmed.no')}
+              </dd>
+            </dl>
 
-          {#if mayConfirm}
-            <form
-              method="POST"
-              action="?/saveNominationSymbol"
-              use:enhance={submit}
-              class="gap-sm flex flex-wrap items-end"
-              data-testid="admin-contestant-nomination-symbol">
-              <input type="hidden" name="nominationId" value={nomination.id} />
-              <input type="hidden" name="version" value={nomination.updated_at} />
-              <FormField
-                type="text"
-                id="{uid}-symbol-{nomination.id}"
-                label={t('adminApp.contestants.nominations.fields.symbol')}
-                name="symbol"
-                maxlength={50}
-                value={nomination.election_symbol ?? ''}
-                data-testid="admin-contestant-nomination-symbol-input" />
-              <Button
-                type="submit"
-                text={t('adminApp.contestants.nominations.actions.saveSymbol')}
-                class="w-auto"
-                data-testid="admin-contestant-nomination-symbol-save" />
-            </form>
-
-            {#if nomination.parent_status === 'requested' && !nomination.confirmed}
-              <p data-testid="admin-contestant-nomination-requested">
-                {t(`adminApp.contestants.nominations.requestPending.${entityType}`)}
-                <a class="link" href={pendingTasksHref(nomination)}
-                  >{t('adminApp.contestants.nominations.openPendingTasks')}</a>
-              </p>
-            {:else}
-              <!-- The form holds no button: the confirmation outside it submits it. -->
+            {#if quickType}
               <form
                 method="POST"
-                action="?/setNominationConfirmed"
+                action="?/saveNominationSymbol"
                 use:enhance={submit}
-                bind:this={confirmForms[nomination.id]}
-                class="hidden">
+                class="gap-sm flex flex-wrap items-end"
+                data-testid="admin-contestant-nomination-symbol">
                 <input type="hidden" name="nominationId" value={nomination.id} />
                 <input type="hidden" name="version" value={nomination.updated_at} />
-                <input type="hidden" name="confirmed" value={nomination.confirmed ? 'false' : 'true'} />
+                <FormField
+                  type="text"
+                  id="{uid}-symbol-{nomination.id}"
+                  label={t('adminApp.contestants.nominations.fields.symbol')}
+                  name="symbol"
+                  maxlength={50}
+                  value={nomination.election_symbol ?? ''}
+                  data-testid="admin-contestant-nomination-symbol-input" />
+                <Button
+                  type="submit"
+                  text={t('adminApp.contestants.nominations.actions.saveSymbol')}
+                  class="w-auto"
+                  data-testid="admin-contestant-nomination-symbol-save" />
               </form>
-              <div class="flex flex-wrap">
-                <ButtonWithConfirmation
-                  text={t(
-                    nomination.confirmed
-                      ? 'adminApp.contestants.nominations.actions.unconfirm'
-                      : 'adminApp.contestants.nominations.actions.confirm'
-                  )}
-                  modalTitle={t(
-                    nomination.confirmed
-                      ? 'adminApp.contestants.nominations.dialogs.unconfirm.title'
-                      : 'adminApp.contestants.nominations.dialogs.confirm.title'
-                  )}
-                  confirmLabel={t(
-                    nomination.confirmed
-                      ? 'adminApp.contestants.nominations.actions.unconfirm'
-                      : 'adminApp.contestants.nominations.actions.confirm'
-                  )}
-                  onConfirm={() => confirmForms[nomination.id]?.requestSubmit()}
-                  data-testid="admin-contestant-nomination-confirm">
-                  <p>
-                    {t(
+
+              {#if nomination.parent_status === 'requested' && !nomination.confirmed}
+                <p data-testid="admin-contestant-nomination-requested">
+                  {t(`adminApp.contestants.nominations.requestPending.${quickType}`)}
+                  <a class="link" href={pendingTasksHref?.(nomination)}
+                    >{t('adminApp.contestants.nominations.openPendingTasks')}</a>
+                </p>
+              {:else}
+                <!-- The form holds no button: the confirmation outside it submits it. -->
+                <form
+                  method="POST"
+                  action="?/setNominationConfirmed"
+                  use:enhance={submit}
+                  bind:this={confirmForms[nomination.id]}
+                  class="hidden">
+                  <input type="hidden" name="nominationId" value={nomination.id} />
+                  <input type="hidden" name="version" value={nomination.updated_at} />
+                  <input type="hidden" name="confirmed" value={nomination.confirmed ? 'false' : 'true'} />
+                </form>
+                <div class="flex flex-wrap">
+                  <ButtonWithConfirmation
+                    text={t(
                       nomination.confirmed
-                        ? 'adminApp.contestants.nominations.dialogs.unconfirm.body'
-                        : entityConfirmed
-                          ? `adminApp.contestants.nominations.dialogs.confirm.bodyVisible.${entityType}`
-                          : 'adminApp.contestants.nominations.dialogs.confirm.bodyHidden',
-                      placeParams(nomination)
+                        ? 'adminApp.contestants.nominations.actions.unconfirm'
+                        : 'adminApp.contestants.nominations.actions.confirm'
                     )}
-                  </p>
-                </ButtonWithConfirmation>
-              </div>
+                    modalTitle={t(
+                      nomination.confirmed
+                        ? 'adminApp.contestants.nominations.dialogs.unconfirm.title'
+                        : 'adminApp.contestants.nominations.dialogs.confirm.title'
+                    )}
+                    confirmLabel={t(
+                      nomination.confirmed
+                        ? 'adminApp.contestants.nominations.actions.unconfirm'
+                        : 'adminApp.contestants.nominations.actions.confirm'
+                    )}
+                    onConfirm={() => confirmForms[nomination.id]?.requestSubmit()}
+                    data-testid="admin-contestant-nomination-confirm">
+                    <p>
+                      {t(
+                        nomination.confirmed
+                          ? 'adminApp.contestants.nominations.dialogs.unconfirm.body'
+                          : entityConfirmed
+                            ? `adminApp.contestants.nominations.dialogs.confirm.bodyVisible.${quickType}`
+                            : 'adminApp.contestants.nominations.dialogs.confirm.bodyHidden',
+                        placeParams(nomination)
+                      )}
+                    </p>
+                  </ButtonWithConfirmation>
+                </div>
+              {/if}
             {/if}
+          {/key}
+          {#if choices}
+            <div class="gap-sm flex flex-wrap">
+              <Button
+                type="button"
+                text={t('adminApp.nominations.edit')}
+                class="w-auto"
+                onclick={() => nominationDialog?.open(nomination)}
+                data-testid="admin-nomination-edit" />
+              <Button
+                type="button"
+                text={t('adminApp.nominations.remove')}
+                color="warning"
+                class="w-auto"
+                onclick={() => askToRemove(nomination)}
+                data-testid="admin-nomination-remove" />
+            </div>
           {/if}
         </li>
       {/each}
     </ul>
 
-    {#if mayConfirm && confirmable.length > 0}
+    {#if quickType && confirmable.length > 0}
       <form
         method="POST"
         action="?/confirmAllNominations"
@@ -251,12 +315,48 @@ A contestant's nominations on the Admin App's contestant page: each one's electi
         <p data-testid="admin-contestant-nominations-confirm-all-body">
           {t(
             entityConfirmed
-              ? `adminApp.contestants.nominations.dialogs.confirmAll.bodyVisible.${entityType}`
-              : `adminApp.contestants.nominations.dialogs.confirmAll.bodyHidden.${entityType}`,
+              ? `adminApp.contestants.nominations.dialogs.confirmAll.bodyVisible.${quickType}`
+              : `adminApp.contestants.nominations.dialogs.confirmAll.bodyHidden.${quickType}`,
             { contestant: contestantName, count: confirmable.length }
           )}
         </p>
       </ConfirmDialog>
     {/if}
+  {/if}
+
+  {#if choices}
+    <div class="flex flex-wrap">
+      <Button
+        type="button"
+        text={t('adminApp.nominations.add')}
+        icon="create"
+        class="w-auto"
+        onclick={() => nominationDialog?.open()}
+        data-testid="admin-nomination-add" />
+    </div>
+    <!-- bind: keep — nominationDialog is a $state single ref; read in the triggers' handlers -->
+    <NominationDialog
+      bind:this={nominationDialog}
+      {choices}
+      type={entityType}
+      {mayConfirm}
+      onSaved={(message) => onSaved?.(message)} />
+    <!-- bind: keep — removeDialog is a $state single ref; read in the triggers' handlers -->
+    <ConfirmDialog
+      bind:this={removeDialog}
+      title={t('adminApp.nominations.removeTitle')}
+      confirmLabel={t('adminApp.nominations.remove')}
+      destructive
+      onConfirm={remove}
+      data-testid="admin-nomination-remove-dialog">
+      {#if removing}
+        <p>{t('adminApp.nominations.removeBody', placeParams(removing))}</p>
+        {#if removing.listed_under > 0}
+          <p data-testid="admin-nomination-listed">
+            {t('adminApp.nominations.listed', { count: removing.listed_under })}
+          </p>
+        {/if}
+      {/if}
+    </ConfirmDialog>
   {/if}
 </section>

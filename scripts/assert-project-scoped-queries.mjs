@@ -284,6 +284,11 @@ const NON_PROJECT_SCOPED_TABLES = {
  * parent status to a caller who holds `project.edit_nominations` on that project, only when the
  * entity lies in that project, so it is held to check 4.
  *
+ * `admin_save_nomination`, `admin_delete_nomination`, `admin_create_contestant`, `admin_create_codes`
+ * and `admin_invitation_audience` set nominations and invite people in one project. Each takes the
+ * project as its first argument, refuses with 42501 a caller without the permission on it, and
+ * reads and writes only that project's rows, so each is held to check 4.
+ *
  * `admin_nomination_actions` applies a batch of nomination and name-change decisions in one project.
  * It refuses with 42501 a caller who does not hold `project.edit_entities` on it, and answers
  * `forbidden` for each nomination action of a caller who does not also hold `nomination.confirm`
@@ -409,6 +414,11 @@ const PROJECT_SCOPED_RPCS = {
   get_entity_nominations: 'requires p_project_id',
   get_nomination_parent_options: 'requires p_project_id',
   admin_get_nomination_panel: 'requires p_project_id',
+  admin_save_nomination: 'requires p_project_id',
+  admin_delete_nomination: 'requires p_project_id',
+  admin_create_contestant: 'requires p_project_id',
+  admin_create_codes: 'requires p_project_id',
+  admin_invitation_audience: 'requires p_project_id',
   admin_nomination_actions: 'requires p_project_id',
   admin_pending_tasks: 'requires p_project_id',
   admin_question_answer_counts: 'requires p_project_id',
@@ -519,6 +529,7 @@ const GUARDED_SOURCES = [
   `${ADAPTER_DIR}/adminWriter/supabaseCollectionAdminWriter.ts`,
   `${ADAPTER_DIR}/adminWriter/supabaseProjectAdminWriter.ts`,
   `${ADAPTER_DIR}/adminWriter/supabaseEntityAdminWriter.ts`,
+  `${ADAPTER_DIR}/adminWriter/supabaseNominationAdminWriter.ts`,
   `${ADAPTER_DIR}/adminWriter/supabaseStructureAdminWriter.ts`,
   `${ADAPTER_DIR}/feedbackWriter/supabaseFeedbackWriter.ts`,
   `${ADAPTER_DIR}/supportWriter/supabaseSupportWriter.ts`,

@@ -60,6 +60,7 @@ function nomination(overrides: Partial<NominationPanelElement>): NominationPanel
     parent_nomination_id: 'pn-1',
     parent_confirmed: true,
     parent_required: false,
+    listed_under: 0,
     ...overrides
   };
 }

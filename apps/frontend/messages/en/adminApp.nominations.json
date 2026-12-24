@@ -1,0 +1,47 @@
+{
+  "adminApp.nominations": {
+    "add": "Add nomination",
+    "chooseElection": "Choose an election",
+    "confirmedHint": "Voters see only confirmed nominations.",
+    "edit": "Edit nomination",
+    "empty": "There are no nominations yet.",
+    "errors": {
+      "constituency": "Choose the constituency.",
+      "election": "Choose the election.",
+      "parent": "In this election, choose what the nomination is under."
+    },
+    "first": "Nomination",
+    "keepRequest": "{name} (requested, awaiting review)",
+    "listed": [
+      {
+        "declarations": ["input count"],
+        "selectors": ["count"],
+        "match": {
+          "count=1": "One nomination is listed under this one. Move or remove it first.",
+          "count=*": "{count} nominations are listed under this one. Move or remove them first."
+        }
+      }
+    ],
+    "noElections": "No election has nominations of this type yet. Set an election's nominations on its page.",
+    "notYet": "No nomination yet",
+    "parentHint": "If it has no nomination of its own in this election and constituency yet, one is added for it, not confirmed.",
+    "parentOptionalHint": "Can be left empty. If it has no nomination of its own in this election and constituency yet, one is added for it, not confirmed.",
+    "partyOrFaction": "Party or faction",
+    "refusals": {
+      "changed": "Someone else changed this nomination. The page now shows the current values: close this and make your change again.",
+      "duplicate": "There is already such a nomination in this election and constituency.",
+      "invalid": "The nomination could not be saved as it is. Check the choices.",
+      "listed": "Other nominations are listed under this one. Move or remove them first.",
+      "notFound": "Something the nomination names no longer exists. Load the page again.",
+      "shape": "This election does not allow a nomination like this. See how the election is set to nominate on its page."
+    },
+    "remove": "Remove nomination",
+    "removeBody": "{contestant} will no longer be nominated in {election}, {constituency}.",
+    "removeTitle": "Remove this nomination?",
+    "removed": "The nomination was removed.",
+    "requestedUnconfirmed": "The nomination cannot be confirmed before its request is resolved.",
+    "save": "Save nomination",
+    "saved": "The nomination was saved.",
+    "savedWithParents": "The nomination was saved, and an unconfirmed nomination was added for what it is under."
+  }
+}

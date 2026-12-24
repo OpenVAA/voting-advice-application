@@ -111,6 +111,7 @@
         "entityUpdate": "Tietoja muokattu",
         "identifierReveal": "Henkilötunniste näytetty",
         "invitationAddress": "Kutsun osoite vaihdettu",
+        "invitationAnnounce": "Kutsusta ilmoitettu sähköpostilla",
         "invitationCreate": "Kutsu luotu",
         "invitationReissue": "Kutsu uusittu",
         "linkCopy": "Kirjautumislinkki kopioitu",

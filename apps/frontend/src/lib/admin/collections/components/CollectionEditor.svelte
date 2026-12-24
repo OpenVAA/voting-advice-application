@@ -12,7 +12,9 @@ The page on which a row of a described collection is created or edited: its titl
 - `listHref`: the address of the list, where Back, Cancel and a delete go.
 - `back`: the page Back and Cancel go to instead of the list, with the words of Back.
 - `referenceHref`: the address of the page of a row that a derived field names.
-- The properties of `AdminPage`, apart from `title` and `children`.
+- `extra`: fields of the page's own, saved with the row.
+- `children`: what the page shows below the form.
+- The other properties of `AdminPage`, apart from `title`.
 
 ### Usage
 
@@ -32,7 +34,8 @@ The page on which a row of a described collection is created or edited: its titl
   import { rowName } from '../cellText';
   import type { CollectionEditorProps } from './CollectionEditor.type';
 
-  let { collection, data, form, listHref, back, referenceHref, ...restProps }: CollectionEditorProps = $props();
+  let { collection, data, form, listHref, back, referenceHref, extra, children, ...restProps }: CollectionEditorProps =
+    $props();
 
   // `t` is a stable reference; `locale` is a reactive accessor and is read as `ctx.locale`.
   const ctx = getAppContext();
@@ -84,8 +87,10 @@ The page on which a row of a described collection is created or edited: its titl
           {form}
           {listHref}
           cancelHref={back?.href ?? listHref}
-          {referenceHref} />
+          {referenceHref}
+          {extra} />
       {/key}
     {/if}
+    {@render children?.()}
   </div>
 </AdminPage>

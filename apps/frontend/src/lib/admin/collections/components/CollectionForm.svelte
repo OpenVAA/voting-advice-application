@@ -20,6 +20,7 @@ The form of `CollectionEditor`: an `EditorForm` with one control for every field
 - `listHref`: where a delete goes.
 - `cancelHref`: where Cancel goes.
 - `referenceHref`: the address of the page of a row that a derived field names.
+- `extra`: fields of the page's own, above the external id.
 -->
 
 <script lang="ts">
@@ -47,11 +48,12 @@ The form of `CollectionEditor`: an `EditorForm` with one control for every field
   import type { ErrorSummaryItem } from '#lib/admin/components/errorSummary/index.ts';
   import type { PickerOption } from '#lib/admin/components/picker/index.ts';
   import type { CollectionTable, DeletionCount, NominationName, RowDeletion } from '#lib/api/adminWriter.ts';
+  import type { TranslationKey } from '#types/index.ts';
   import type { ActionResult } from '$app/forms';
   import type { CollectionFormError } from '../collectionForm';
   import type { CollectionFormProps } from './CollectionEditor.type';
 
-  let { collection, row, references, entity, form, listHref, cancelHref, referenceHref }: CollectionFormProps =
+  let { collection, row, references, entity, form, listHref, cancelHref, referenceHref, extra }: CollectionFormProps =
     $props();
 
   // `t` is a stable reference; `locale` is a reactive accessor and is read as `ctx.locale`.
@@ -74,6 +76,17 @@ The form of `CollectionEditor`: an `EditorForm` with one control for every field
   const BLOCKING_COUNTS: ReadonlyArray<DeletionCount> = ['strandedNominations', 'soleScopes', 'listedNominations'];
   /** The counts that make a delete ask for the row's name. */
   const GRAVE_COUNTS: ReadonlyArray<DeletionCount> = ['nominations', 'answers', 'accounts'];
+
+  /** The message of each way a save is refused with no field to name. A save never answers `inUse` or `changed` of a delete. */
+  const REFUSAL_KEYS = {
+    invalid: 'adminApp.collections.editor.refusedValue',
+    'not-found': 'adminApp.collections.editor.notFound',
+    inUse: 'adminApp.collections.editor.inUse',
+    changed: 'adminApp.collections.editor.notFound',
+    'parent-required': 'adminApp.nominations.errors.parent',
+    shape: 'adminApp.nominations.refusals.shape',
+    mode: 'adminApp.invitations.modeRefused'
+  } as const satisfies Record<string, TranslationKey>;
 
   const LOCALE_CODES = projectLocales();
   const localeNames = $derived(projectLocaleNames(ctx.locale));
@@ -100,8 +113,8 @@ The form of `CollectionEditor`: an `EditorForm` with one control for every field
     form?.type === 'changed' && row && form.current.updated_at !== row.updated_at ? form.current : null
   );
   const errors = $derived<Array<CollectionFormError>>(form?.type === 'invalid' ? form.errors : []);
-  /** The entries the answers' controls refused at the last save. */
-  let refusedAnswers = $state<Array<ErrorSummaryItem>>([]);
+  /** The entries that the answers' controls and the page's own fields refused at the last save. */
+  let refusedEntries = $state<Array<ErrorSummaryItem>>([]);
   const summaryItems = $derived([
     ...[...collection.editor, 'external_id'].flatMap((key): Array<ErrorSummaryItem> => {
       const message = errorOn(key);
@@ -110,7 +123,7 @@ The form of `CollectionEditor`: an `EditorForm` with one control for every field
     ...errors
       .filter(({ code }) => code === 'invalidImage')
       .map(({ field }) => ({ fieldId: `${imageIdOf(field)}-image-label`, message: errorOn(field)! })),
-    ...refusedAnswers
+    ...refusedEntries
   ]);
 
   const refusal = $derived.by(() => {
@@ -118,9 +131,7 @@ The form of `CollectionEditor`: an `EditorForm` with one control for every field
     if (form?.type !== 'refused') return undefined;
     if (form.reason === 'nominations')
       return t('adminApp.collections.editor.nominations', { count: form.nominations.total });
-    return t(
-      form.reason === 'invalid' ? 'adminApp.collections.editor.refusedValue' : 'adminApp.collections.editor.notFound'
-    );
+    return t(REFUSAL_KEYS[form.reason]);
   });
   const contradicting = $derived(
     form?.type === 'refused' && form.reason === 'nominations' && form.nominations.items.length > 0
@@ -256,10 +267,10 @@ The form of `CollectionEditor`: an `EditorForm` with one control for every field
     return refusalOf(result);
   }
 
-  /** Keep a save from leaving out an entry that a control refused. */
-  function checkAnswers(): 'invalid' | undefined {
-    refusedAnswers = answers?.refusedEntries() ?? [];
-    return refusedAnswers.length > 0 ? 'invalid' : undefined;
+  /** Keep a save from leaving out an entry that a control refused, and from being sent with the page's own fields wrong. */
+  function checkEntries(): 'invalid' | undefined {
+    refusedEntries = [...(extra?.check?.() ?? []), ...(answers?.refusedEntries() ?? [])];
+    return refusedEntries.length > 0 ? 'invalid' : undefined;
   }
 
   /** Why a delete or its preview was refused. */
@@ -315,7 +326,7 @@ The form of `CollectionEditor`: an `EditorForm` with one control for every field
   submitLabel={t(conflict ? 'adminApp.collections.editor.saveAgain' : 'adminApp.collections.editor.save')}
   {cancelHref}
   enctype={collection.entity ? 'multipart/form-data' : undefined}
-  check={checkAnswers}
+  check={checkEntries}
   onchange={({ target }) => {
     if (target instanceof HTMLInputElement && target.name === 'confirmed') confirmed = target.checked;
   }}
@@ -467,6 +478,8 @@ The form of `CollectionEditor`: an `EditorForm` with one control for every field
           testId="{collection.testId}-answers" />
       {/if}
     {/if}
+
+    {@render extra?.fields(() => editor?.refresh())}
 
     <FormField
       id={idOf('external_id')}

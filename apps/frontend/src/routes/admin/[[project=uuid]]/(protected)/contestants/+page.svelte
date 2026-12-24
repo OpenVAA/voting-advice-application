@@ -8,6 +8,7 @@ The project's candidates and parties, one tab each, searched, filtered and paged
 - The search and the filters are one GET form, which works without JavaScript. A new search or filter starts at the first page.
 - A tab change keeps the search and the filters and starts at the first page.
 - The constituency filter offers the constituencies of the chosen election, or every one when no election is chosen.
+- The ticked contestants, or every one the search matches, can be given registration codes or have their invitations announced. A project that allows neither has no such selection.
 - Add opens the form for a new contestant of the tab's type. After a contestant was deleted, the page says so.
 - An empty list says that there are no contestants of the type yet; a search or filter that finds nothing says that nothing matches; a page past the last links to the first; a list that could not be read says so.
 -->
@@ -17,9 +18,12 @@ The project's candidates and parties, one tab each, searched, filtered and paged
   import { onMount } from 'svelte';
   import { takeOutcome } from '#lib/admin/collections/components/index.ts';
   import { AdminPage } from '#lib/admin/components/page/index.ts';
+  import { createRowSelection } from '#lib/admin/components/selection/index.ts';
   import { StatusBanner } from '#lib/admin/components/statusBanner/index.ts';
   import { contestantColumns } from '#lib/admin/contestants/columns.ts';
-  import { ContestantList } from '#lib/admin/contestants/components/index.ts';
+  import { ContestantBulkActions, ContestantList } from '#lib/admin/contestants/components/index.ts';
+  import { contestantDisplayName } from '#lib/admin/contestants/contestantDisplayName.ts';
+  import { invitationModes } from '#lib/admin/contestants/invitationModes.ts';
   import { ACCOUNT_STATE_KEYS } from '#lib/admin/contestants/labels.ts';
   import {
     contestantListPageCount,
@@ -31,9 +35,9 @@ The project's candidates and parties, one tab each, searched, filtered and paged
   import { tabPanelAttributes, Tabs } from '#lib/components/tabs/index.ts';
   import { getAdminContext } from '#lib/contexts/admin/index.ts';
   import { translate } from '#lib/i18n/index.ts';
-  import { goto } from '$app/navigation';
+  import { goto, refreshAll } from '$app/navigation';
   import { page } from '$app/state';
-  import type { ServedEntityType } from '@openvaa/app-shared';
+  import type { ContestantListRow, ServedEntityType } from '@openvaa/app-shared';
   import type { FilterField } from '#lib/admin/components/filterBar/index.ts';
   import type { ContestantListQuery } from '#lib/admin/contestants/listQuery.ts';
   import type { PageData } from './$types';
@@ -44,10 +48,10 @@ The project's candidates and parties, one tab each, searched, filtered and paged
   const ctx = getAdminContext();
   const { t, getRoute } = ctx;
 
-  /** That a contestant was deleted just before the page was opened. */
-  let status = $state('');
+  /** What was done on the page, or that a contestant was deleted just before it was opened. */
+  let status = $state.raw({ text: '' });
   onMount(() => {
-    if (takeOutcome() === 'deleted') status = t('adminApp.entities.contestantDeleted');
+    if (takeOutcome() === 'deleted') status = { text: t('adminApp.entities.contestantDeleted') };
   });
 
   const uid = $props.id();
@@ -114,6 +118,29 @@ The project's candidates and parties, one tab each, searched, filtered and paged
     ];
   });
 
+  const modes = $derived(invitationModes(ctx.appSettings, data.query.tab));
+  const selection = createRowSelection<ContestantListRow>({
+    rows: () => listPage?.rows ?? [],
+    rowId: ({ id }) => id,
+    queryKey: () => page.url.search,
+    label: (row) =>
+      t('adminApp.invitations.bulk.selectRow', {
+        name: contestantDisplayName(
+          data.query.tab,
+          { firstName: row.first_name, lastName: row.last_name, name: row.name, shortName: row.short_name },
+          ctx.locale,
+          t('adminApp.contestants.noName')
+        )
+      }),
+    selectAllLabel: () => t('adminApp.invitations.bulk.selectPage')
+  });
+
+  /** Say what an action on many did, and read the list again. */
+  async function handleBulkDone(text: string): Promise<void> {
+    status = { text };
+    await refreshAll();
+  }
+
   /** The address of the list for `query`. */
   function listHref(query: ContestantListQuery): string {
     return hrefOf(page.url.pathname, serializeContestantListQuery(query));
@@ -124,13 +151,23 @@ The project's candidates and parties, one tab each, searched, filtered and paged
   }
 </script>
 
+{#snippet bulk()}
+  <ContestantBulkActions
+    type={data.query.tab}
+    {selection}
+    query={page.url.search}
+    total={listPage?.total ?? 0}
+    {modes}
+    onDone={handleBulkDone} />
+{/snippet}
+
 <AdminPage title={t('adminApp.contestants.title')}>
   {#snippet ingress()}
     <p>{t('adminApp.contestants.intro')}</p>
   {/snippet}
 
   <div class="gap-md flex w-full flex-col">
-    <StatusBanner tone="success" message={status} data-testid="admin-contestants-status" />
+    <StatusBanner tone="success" message={status.text} dismissKey={status} data-testid="admin-contestants-status" />
     <Tabs
       id={tabsId}
       {tabs}
@@ -163,6 +200,8 @@ The project's candidates and parties, one tab each, searched, filtered and paged
         totalText={t('adminApp.contestants.pager.total', { total: listPage?.total ?? 0 })}
         loadError={data.error ? t('adminApp.contestants.loadFailed') : undefined}
         {columns}
+        selection={modes.length > 0 ? selection.table : undefined}
+        bulk={modes.length > 0 ? bulk : undefined}
         caption={activeTab.label}
         pagination={{
           page: data.query.page,

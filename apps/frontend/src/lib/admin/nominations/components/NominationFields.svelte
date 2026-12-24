@@ -1,0 +1,167 @@
+<!--@component
+
+# Nomination fields
+
+The controls a nomination is filled in with: the election, the constituency, the party, faction or alliance it is under, the number and whether it is confirmed.
+
+- Only the elections whose nomination shape admits the entity's type are offered, and a parent is asked for only where the chosen election admits one.
+- Choosing an election drops a constituency or a parent that it does not have, and chooses its only constituency.
+- A nomination that asks for a parent can keep asking for it, and cannot be confirmed while it does.
+
+### Properties
+
+- `choices`: what can be chosen.
+- `type`: the nominated entity's type.
+- `draft`: the choices made so far, bindable.
+- `optional`: whether the entity can be left without a nomination. Default: `false`
+- `mayConfirm`: whether the caller may confirm nominations.
+- `requested`: the name of the parent the stored nomination asks for.
+- `missing`: the fields that were left empty.
+- `id`, `testId`: the start of the controls' ids and `data-testid`s.
+- `onChange`: called after every choice.
+
+### Usage
+
+```tsx
+<NominationFields {choices} type="candidate" bind:draft mayConfirm {missing} id="{uid}-nomination" testId="admin-nomination" />
+```
+-->
+
+<script lang="ts">
+  import { MAX_ELECTION_SYMBOL_LENGTH } from '@openvaa/app-shared';
+  import { FormField } from '#lib/admin/components/formField/index.ts';
+  import { Picker } from '#lib/admin/components/picker/index.ts';
+  import { getAppContext } from '#lib/contexts/app/index.ts';
+  import { translate } from '#lib/i18n/index.ts';
+  import { PARENT_LABELS } from '../labels';
+  import { electionOf, KEEP_PARENT, parentRule, parentValue, withElection } from '../nominationDraft';
+  import type { PickerOption } from '#lib/admin/components/picker/index.ts';
+  import type { NominationDraftField } from '../nominationDraft';
+  import type { NominationFieldsProps } from './NominationFields.type';
+
+  let {
+    choices,
+    type,
+    draft = $bindable(),
+    optional = false,
+    mayConfirm,
+    requested,
+    missing = [],
+    id,
+    testId,
+    onChange
+  }: NominationFieldsProps = $props();
+
+  // `t` is a stable reference; `locale` is a reactive accessor and is read as `ctx.locale`.
+  const ctx = getAppContext();
+  const { t } = ctx;
+
+  const election = $derived(electionOf(draft, choices));
+  const rule = $derived(parentRule(election?.shape, type));
+
+  const constituencyOptions = $derived(
+    sorted((election?.constituencies ?? []).map((value) => ({ value, label: nameOf(choices.constituencies[value]) })))
+  );
+  const parentOptions = $derived([
+    ...(requested === undefined
+      ? []
+      : [{ value: KEEP_PARENT, label: t('adminApp.nominations.keepRequest', { name: requested }) }]),
+    ...sorted(
+      choices.parents
+        .filter((parent) => rule.types.includes(parent.type))
+        .map((parent) => ({
+          value: parentValue(parent),
+          label: nameOf(parent.name),
+          description: parent.of === undefined ? undefined : nameOf(parent.of)
+        }))
+    )
+  ]);
+
+  const ERROR_KEYS = {
+    election: 'adminApp.nominations.errors.election',
+    constituency: 'adminApp.nominations.errors.constituency',
+    parent: 'adminApp.nominations.errors.parent'
+  } as const;
+
+  function nameOf(name: Parameters<typeof translate>[0]): string {
+    return translate(name, ctx.locale) || t('adminApp.contestants.noName');
+  }
+
+  function sorted(options: Array<PickerOption>): Array<PickerOption> {
+    const collator = new Intl.Collator(ctx.locale, { numeric: true });
+    return options.sort((a, b) => collator.compare(a.label, b.label));
+  }
+
+  function errorOn(field: NominationDraftField): string | undefined {
+    return missing.includes(field) ? t(ERROR_KEYS[field]) : undefined;
+  }
+
+  function change(next: Partial<typeof draft>): void {
+    draft = { ...draft, ...next };
+    onChange?.();
+  }
+</script>
+
+<div class="gap-md flex flex-col">
+  {#if choices.elections.length === 0}
+    <p data-testid="{testId}-no-elections">{t('adminApp.nominations.noElections')}</p>
+  {:else}
+    <FormField
+      type="select"
+      id="{id}-election"
+      label={t('adminApp.contestants.nominations.fields.election')}
+      required={!optional}
+      value={draft.election}
+      error={errorOn('election')}
+      onchange={(event) => change(withElection(draft, event.currentTarget.value, choices, type))}
+      data-testid="{testId}-election">
+      <option value="">{t(optional ? 'adminApp.nominations.notYet' : 'adminApp.nominations.chooseElection')}</option>
+      {#each choices.elections as { id: value, name } (value)}
+        <option {value}>{nameOf(name)}</option>
+      {/each}
+    </FormField>
+    {#if election}
+      <Picker
+        id="{id}-constituency"
+        label={t('adminApp.contestants.nominations.fields.constituency')}
+        options={constituencyOptions}
+        required
+        value={draft.constituency}
+        error={errorOn('constituency')}
+        onChange={(constituency: string) => change({ constituency })}
+        inputTestId="{testId}-constituency" />
+      {#if rule.types.length > 0}
+        <Picker
+          id="{id}-parent"
+          label={t(PARENT_LABELS[type])}
+          hint={t(rule.required ? 'adminApp.nominations.parentHint' : 'adminApp.nominations.parentOptionalHint')}
+          options={parentOptions}
+          required={rule.required}
+          value={draft.parent}
+          error={errorOn('parent')}
+          onChange={(parent: string) => change({ parent })}
+          inputTestId="{testId}-parent" />
+      {/if}
+      <FormField
+        type="text"
+        id="{id}-symbol"
+        label={t('adminApp.contestants.nominations.fields.symbol')}
+        maxlength={MAX_ELECTION_SYMBOL_LENGTH}
+        value={draft.symbol}
+        oninput={(event) => change({ symbol: event.currentTarget.value })}
+        data-testid="{testId}-symbol" />
+      {#if mayConfirm && draft.parent !== KEEP_PARENT}
+        <FormField
+          type="checkbox"
+          id="{id}-confirmed"
+          label={t('adminApp.contestants.columns.confirmed')}
+          hint={t('adminApp.nominations.confirmedHint')}
+          checked={draft.confirmed}
+          onchange={(event) => change({ confirmed: (event.currentTarget as HTMLInputElement).checked })}
+          data-testid="{testId}-confirmed" />
+      {:else if mayConfirm}
+        <p data-testid="{testId}-requested">{t('adminApp.nominations.requestedUnconfirmed')}</p>
+      {/if}
+    {/if}
+  {/if}
+</div>

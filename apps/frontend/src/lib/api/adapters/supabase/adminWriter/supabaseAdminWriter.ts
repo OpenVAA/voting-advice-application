@@ -44,7 +44,7 @@ import {
   rpcRefusalOf,
   versionedWriteOutcome
 } from './adminRpcOutcome';
-import { SupabaseEntityAdminWriter } from './supabaseEntityAdminWriter';
+import { SupabaseNominationAdminWriter } from './supabaseNominationAdminWriter';
 import { pageOffset, PENDING_TASKS_PAGE_SIZE } from './supabaseProjectAdminWriter';
 import { SUPABASE_PAGE_SIZE } from '../pageSize';
 import { removeUploadedEntityImages, uploadEntityImage as uploadEntityImageFile } from '../utils/entityImageUpload';
@@ -83,6 +83,7 @@ import type {
   ServedEntityType,
   StoredImage
 } from '@openvaa/app-shared';
+import type { EntityType } from '@openvaa/data';
 import type { Enums, Json, TablesUpdate } from '@openvaa/supabase-types';
 import type { AdminFeature } from '#lib/admin/features.ts';
 import type { ImportCommit, ImportRowVersion } from '#lib/admin/questions/import/importPlan.type.ts';
@@ -440,7 +441,7 @@ const ProjectNameRowSchema = z.strictObject({ name: z.string() });
  *
  * TODO: Rename to something more descriptive (future requirement).
  */
-export class SupabaseAdminWriter extends SupabaseEntityAdminWriter {
+export class SupabaseAdminWriter extends SupabaseNominationAdminWriter {
   /**
    * Whether the caller holds `permission` on this adapter's configured project, as the database's `user_can` answers it.
    *
@@ -1029,13 +1030,32 @@ export class SupabaseAdminWriter extends SupabaseEntityAdminWriter {
   }
 
   /**
+   * Mail the next people invited by email to edit the given entities where to ask for a sign-in link. Call it again with the same request id while it answers `more`: nobody is mailed twice for one.
+   * @param type - The entities' type.
+   * @param ids - Up to `MAX_ANNOUNCED_ENTITIES` entities.
+   * @param requestId - The announcement's id, new for each announcement.
+   */
+  async announceInvitations(
+    type: ServedEntityType,
+    ids: ReadonlyArray<string>,
+    requestId: string
+  ): Promise<ContestantAdminOutcome<ContestantAdminResults['announce']>> {
+    const outcome = await this.#invokeContestantAdmin('announce', NotifyReplySchema, {
+      entity_type: type,
+      entity_ids: ids,
+      request_id: requestId
+    });
+    return outcome.type === 'success' ? { type: 'success', ...outcome.result } : outcome;
+  }
+
+  /**
    * The nominations of one entity, each with its parent's status, for the admin panel.
    * @param type - The entity type.
    * @param id - The entity.
    * @returns The nominations, `not-found`, or a failure.
    */
   async getNominationPanel(
-    type: ServedEntityType,
+    type: EntityType,
     id: string
   ): Promise<AdminEntityReadOutcome<{ nominations: Array<NominationPanelElement> }>> {
     const { data, error } = await this.supabase.rpc('admin_get_nomination_panel', {

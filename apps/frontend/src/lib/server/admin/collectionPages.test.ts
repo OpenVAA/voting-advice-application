@@ -90,7 +90,11 @@ describe('loadCollectionEditor', () => {
 describe('createRow', () => {
   it('creates the row and answers its id', async () => {
     const writer = fakeWriter();
-    expect(await createRow(SAMPLES, writer, formOf(VALID), LOCALES)).toEqual({ type: 'created', id: 'new' });
+    expect(await createRow(SAMPLES, writer, formOf(VALID), LOCALES)).toEqual({
+      type: 'created',
+      id: 'new',
+      code: null
+    });
     expect(writer.createCollectionRow).toHaveBeenCalledWith(
       'alliances',
       expect.objectContaining({ name: { en: 'Oak' }, status: 'open', home_id: null })

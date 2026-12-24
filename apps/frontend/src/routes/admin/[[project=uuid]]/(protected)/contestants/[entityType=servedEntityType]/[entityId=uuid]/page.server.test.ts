@@ -10,6 +10,8 @@ const mocks = vi.hoisted(() => {
   const getContestantAccount = vi.fn();
   const getNominationPanel = vi.fn();
   const callerMayOnProject = vi.fn();
+  const listCollectionRows = vi.fn();
+  const createCodes = vi.fn();
   const nominationActions = vi.fn();
   const notifyOutcome = vi.fn();
   const requireAdminIdentity = vi.fn();
@@ -21,6 +23,8 @@ const mocks = vi.hoisted(() => {
     getContestantAccount,
     getNominationPanel,
     callerMayOnProject,
+    listCollectionRows,
+    createCodes,
     nominationActions,
     notifyOutcome,
     requireAdminIdentity,
@@ -32,6 +36,8 @@ const mocks = vi.hoisted(() => {
       getContestantAccount,
       getNominationPanel,
       callerMayOnProject,
+      listCollectionRows,
+      createCodes,
       nominationActions,
       notifyOutcome,
       updateEntity,
@@ -80,7 +86,8 @@ function runLoad(admitted = true) {
   return load(event as unknown as Parameters<typeof load>[0]);
 }
 
-type ActionName = 'setNominationConfirmed' | 'saveNominationSymbol' | 'confirmAllNominations' | 'saveFields';
+type ActionName =
+  'setNominationConfirmed' | 'saveNominationSymbol' | 'confirmAllNominations' | 'saveFields' | 'createCode';
 
 /** Post one of the actions with the given fields, recording when the form is read. */
 async function post(
@@ -114,6 +121,8 @@ beforeEach(() => {
     mocks.getNominationPanel,
     mocks.getVoterVisibility,
     mocks.callerMayOnProject,
+    mocks.listCollectionRows,
+    mocks.createCodes,
     mocks.nominationActions,
     mocks.notifyOutcome,
     mocks.requireAdminIdentity,
@@ -128,6 +137,7 @@ beforeEach(() => {
   mocks.getNominationPanel.mockResolvedValue({ type: 'success', nominations: PANEL });
   mocks.getVoterVisibility.mockResolvedValue({ type: 'success', visibility: VISIBILITY });
   mocks.callerMayOnProject.mockResolvedValue(true);
+  mocks.listCollectionRows.mockResolvedValue({ type: 'success', rows: [] });
   mocks.requireAdminIdentity.mockResolvedValue({ outcome: 'allowed' });
 });
 
@@ -135,14 +145,18 @@ describe('the contestant page load', () => {
   it('answers the contestant, the nominations and mayConfirm from the database', async () => {
     const data = await runLoad();
     expect(Object.keys(data).sort()).toEqual([
+      'choices',
       'contestant',
       'contestantAppOrigin',
       'mayConfirm',
+      'mayEdit',
       'nominations',
       'visibility'
     ]);
     expect(data).toMatchObject({
       nominations: PANEL,
+      choices: { elections: [], constituencies: {}, parents: [] },
+      mayEdit: true,
       mayConfirm: true,
       contestantAppOrigin: '',
       visibility: VISIBILITY
@@ -189,6 +203,22 @@ describe('the contestant page load', () => {
   it('makes no call for a user the layout does not admit', async () => {
     expect(await runLoad(false)).toEqual({ contestant: null });
     expect(mocks.createAdminWriter).not.toHaveBeenCalled();
+  });
+});
+
+describe('a new registration code', () => {
+  it('is told in the answer, beside those there are', async () => {
+    mocks.createCodes.mockResolvedValue({
+      type: 'success',
+      codes: [{ id: ENTITY_ID, outcome: 'created', code: 'ABCD-EFGH' }]
+    });
+    expect(await post('createCode', {})).toEqual({ type: 'done', notice: 'codeCreated', code: 'ABCD-EFGH' });
+    expect(mocks.createCodes).toHaveBeenCalledWith('candidate', [ENTITY_ID], 'add');
+  });
+
+  it('is refused by name where the project does not take codes', async () => {
+    mocks.createCodes.mockResolvedValue({ type: 'mode' });
+    expect(await post('createCode', {})).toMatchObject({ status: 422, data: { type: 'refused', reason: 'mode' } });
   });
 });
 

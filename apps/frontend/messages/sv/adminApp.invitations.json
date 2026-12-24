@@ -1,0 +1,138 @@
+{
+  "adminApp.invitations": {
+    "added": "Kandidaten lades till",
+    "announce": {
+      "action": "Meddela inbjudningar",
+      "audience": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=0": "Ingen skulle få meddelandet.",
+            "count=1": "Meddelandet går till 1 adress.",
+            "count=*": "Meddelandet går till {count} adresser."
+          }
+        }
+      ],
+      "body": "De som med e-post har bjudits in att redigera de valda kandidaterna och ännu inte har något konto får ett meddelande som nämner appen och säger var man ber om en inloggningslänk. Meddelandet innehåller ingen länk som loggar in någon.",
+      "confirm": "Skicka meddelandena",
+      "counting": "Räknar mottagarna…",
+      "left": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "1 vald kandidat har redan ett konto eller ingen öppen e-postinbjudan och utelämnas.",
+            "count=*": "{count} valda kandidater har redan ett konto eller ingen öppen e-postinbjudan och utelämnas."
+          }
+        }
+      ],
+      "sent": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "1 meddelande skickades.",
+            "count=*": "{count} meddelanden skickades."
+          }
+        }
+      ],
+      "stopped": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "Något gick fel efter att 1 meddelande skickats. Försök igen för att fortsätta: ingen får meddelandet två gånger.",
+            "count=*": "Något gick fel efter att {count} meddelanden skickats. Försök igen för att fortsätta: ingen får meddelandet två gånger."
+          }
+        }
+      ],
+      "title": "Meddela inbjudningar med e-post",
+      "unsent": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "1 meddelande kunde inte skickas.",
+            "count=*": "{count} meddelanden kunde inte skickas."
+          }
+        }
+      ]
+    },
+    "bulk": {
+      "clear": "Rensa valet",
+      "collecting": "Väljer…",
+      "label": "Åtgärder för de valda kandidaterna",
+      "selectAll": "Välj alla {count}",
+      "selectPage": "Välj alla kandidater på sidan",
+      "selectRow": "Välj {name}",
+      "selected": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "1 kandidat vald",
+            "count=*": "{count} kandidater valda"
+          }
+        }
+      ],
+      "tooMany": "För många kandidater för att väljas på en gång. Begränsa sökningen först."
+    },
+    "code": "Med en registreringskod",
+    "codeCreated": "Registreringskoden skapades. Kopiera den nu: den kan inte visas igen.",
+    "codeHint": "Koden visas en gång, direkt efter att du sparat. Ge den till kandidaten själv.",
+    "codeShown": "Kopiera registreringskoden nu och ge den till kandidaten: den kan inte visas igen. En ny kod kan skapas på kandidatens sida.",
+    "codes": {
+      "action": "Skapa registreringskoder",
+      "body": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "En kandidat får en egen registreringskod. Koden laddas ner som ett kalkylblad; inget skickas.",
+            "count=*": "{count} kandidater får var sin registreringskod. Koderna laddas ner som ett kalkylblad; inget skickas."
+          }
+        }
+      ],
+      "confirm": "Skapa och ladda ner",
+      "existing": "En kandidat med en öppen inbjudan",
+      "left": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "1 kandidat har redan ett konto eller en inbjudan och fick ingen kod.",
+            "count=*": "{count} kandidater har redan ett konto eller en inbjudan och fick ingen kod."
+          }
+        }
+      ],
+      "made": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "1 registreringskod skapades. Filen laddades ner.",
+            "count=*": "{count} registreringskoder skapades. Filen laddades ner."
+          }
+        }
+      ],
+      "none": "Inga koder skapades.",
+      "progress": "{done} av {total} klara",
+      "replace": "Får en ny kod, och oanvända gamla koder slutar fungera",
+      "skip": "Behåller den och får ingen ny kod",
+      "stopped": "Något gick fel efter {done} av {total} kandidater. Koderna som hann skapas laddades ner. Försök igen för att fortsätta med resten: nästa fil innehåller alla koder.",
+      "title": "Skapa registreringskoder",
+      "warning": "Koderna kan inte visas igen. Förvara filen säkert: den som har en kod kan registrera sig som den kandidaten."
+    },
+    "email": "Med e-post",
+    "emailHint": "Inget skickas när du sparar. Skicka en inloggningslänk från kandidatens sida eller meddela inbjudningarna från listan.",
+    "emailMissing": "Ange en giltig e-postadress.",
+    "how": "Sätt att bjuda in",
+    "later": "Bjud in senare",
+    "makeCode": "Skapa en registreringskod",
+    "modeRefused": "Projektet tillåter inte längre detta sätt att registrera sig. Ladda om sidan.",
+    "notAllowed": "Projektets inställningar låter inte kandidater av denna typ registrera sig med e-post eller kod, så ingen kan bjudas in här.",
+    "openContestant": "Öppna kandidatens sida",
+    "title": "Inbjudan"
+  }
+}

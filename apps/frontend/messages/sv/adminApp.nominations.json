@@ -1,0 +1,47 @@
+{
+  "adminApp.nominations": {
+    "add": "Lägg till nominering",
+    "chooseElection": "Välj ett val",
+    "confirmedHint": "Väljarna ser bara bekräftade nomineringar.",
+    "edit": "Redigera nominering",
+    "empty": "Det finns inga nomineringar ännu.",
+    "errors": {
+      "constituency": "Välj valkretsen.",
+      "election": "Välj valet.",
+      "parent": "Välj vad nomineringen hör under i detta val."
+    },
+    "first": "Nominering",
+    "keepRequest": "{name} (begärt, väntar på granskning)",
+    "listed": [
+      {
+        "declarations": ["input count"],
+        "selectors": ["count"],
+        "match": {
+          "count=1": "En nominering hör under denna. Flytta eller ta bort den först.",
+          "count=*": "{count} nomineringar hör under denna. Flytta eller ta bort dem först."
+        }
+      }
+    ],
+    "noElections": "Inget val har ännu nomineringar av denna typ. Ange ett vals nomineringar på dess sida.",
+    "notYet": "Ingen nominering ännu",
+    "parentHint": "Om det ännu inte har en egen nominering i detta val och denna valkrets läggs en till, obekräftad.",
+    "parentOptionalHint": "Kan lämnas tomt. Om det ännu inte har en egen nominering i detta val och denna valkrets läggs en till, obekräftad.",
+    "partyOrFaction": "Parti eller fraktion",
+    "refusals": {
+      "changed": "Någon annan ändrade nomineringen. Sidan visar nu de aktuella värdena: stäng och gör ändringen igen.",
+      "duplicate": "Det finns redan en sådan nominering i detta val och denna valkrets.",
+      "invalid": "Nomineringen kunde inte sparas så här. Kontrollera valen.",
+      "listed": "Andra nomineringar hör under denna. Flytta eller ta bort dem först.",
+      "notFound": "Något som nomineringen hänvisar till finns inte längre. Ladda om sidan.",
+      "shape": "Detta val tillåter inte en sådan nominering. Se på valets sida hur det nominerar."
+    },
+    "remove": "Ta bort nominering",
+    "removeBody": "{contestant} är inte längre nominerad i {election}, {constituency}.",
+    "removeTitle": "Ta bort nomineringen?",
+    "removed": "Nomineringen togs bort.",
+    "requestedUnconfirmed": "Nomineringen kan inte bekräftas innan begäran har behandlats.",
+    "save": "Spara nominering",
+    "saved": "Nomineringen sparades.",
+    "savedWithParents": "Nomineringen sparades, och en obekräftad nominering lades till för det den hör under."
+  }
+}

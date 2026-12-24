@@ -1,0 +1,156 @@
+import { allowedParentTypes, ENTITY_TYPE, isNominableInShape } from '@openvaa/data';
+import type { LocalizedString, NominationInput, NominationPanelElement } from '@openvaa/app-shared';
+import type { EntityType, NominationShape } from '@openvaa/data';
+
+/**
+ * A nomination while an administrator fills it in: what can be chosen under each election's nomination shape, and how the choices become what `admin_save_nomination` takes. The database holds the same rules and decides.
+ */
+
+/** The value of the parent that a nomination asks for and keeps asking for. */
+export const KEEP_PARENT = 'keep';
+
+/** An election to be nominated in, and the constituencies it is held in. */
+export type NominationElection = {
+  id: string;
+  name: LocalizedString | null;
+  shape: NominationShape;
+  constituencies: Array<string>;
+};
+
+/** An entity to be nominated under. `of`: the party of a faction. */
+export type NominationParent = {
+  type: EntityType;
+  id: string;
+  name: LocalizedString | null;
+  of?: LocalizedString | null;
+};
+
+/** What a nomination of one type of entity can be made of. Only elections that admit the type are among them. */
+export type NominationChoices = {
+  elections: Array<NominationElection>;
+  constituencies: Record<string, LocalizedString | null>;
+  parents: Array<NominationParent>;
+};
+
+/** The choices made so far. An empty text is no choice, and `parent` is a {@link parentValue} or {@link KEEP_PARENT}. */
+export type NominationDraft = {
+  election: string;
+  constituency: string;
+  parent: string;
+  symbol: string;
+  confirmed: boolean;
+};
+
+/** A field of a draft that must be filled. */
+export type NominationDraftField = 'election' | 'constituency' | 'parent';
+
+/** A parent as the value of a choice. */
+export function parentValue({ type, id }: { type: EntityType; id: string }): string {
+  return `${type}:${id}`;
+}
+
+/**
+ * The draft a form starts with.
+ * @param nomination - The stored nomination; none for a new one.
+ */
+export function draftOf(nomination?: NominationPanelElement): NominationDraft {
+  if (!nomination) return { election: '', constituency: '', parent: '', symbol: '', confirmed: false };
+  const { parent } = nomination;
+  return {
+    election: nomination.election_id,
+    constituency: nomination.constituency_id,
+    parent: parent
+      ? parentValue({ type: parent.entity_type, id: parent.entity_id })
+      : nomination.parent_status === 'requested'
+        ? KEEP_PARENT
+        : '',
+    symbol: nomination.election_symbol ?? '',
+    confirmed: nomination.confirmed
+  };
+}
+
+/** Whether an election with a nomination shape admits a type of entity. */
+export function admits(shape: NominationShape, type: EntityType): boolean {
+  return isNominableInShape(shape, type);
+}
+
+/**
+ * The types of parent an administrator chooses among, and whether one must be chosen. A candidate can also be nominated under a faction of a party. A faction's parent is the party it belongs to, which nobody chooses.
+ * @param shape - The election's nomination shape.
+ * @param type - The nominated entity's type.
+ */
+export function parentRule(
+  shape: NominationShape | undefined,
+  type: EntityType
+): { types: ReadonlyArray<EntityType>; required: boolean } {
+  if (!shape || type === ENTITY_TYPE.Faction) return { types: [], required: false };
+  const { types, required } = allowedParentTypes(shape, type);
+  const withFactions = type === ENTITY_TYPE.Candidate && types.length > 0 && admits(shape, ENTITY_TYPE.Faction);
+  return { types: withFactions ? [...types, ENTITY_TYPE.Faction] : types, required };
+}
+
+/** The election a draft names. */
+export function electionOf(draft: NominationDraft, { elections }: NominationChoices): NominationElection | undefined {
+  return elections.find(({ id }) => id === draft.election);
+}
+
+/**
+ * The draft after its election was chosen: a constituency or a parent that the election does not have is dropped, and the only constituency there is chosen.
+ */
+export function withElection(
+  draft: NominationDraft,
+  election: string,
+  choices: NominationChoices,
+  type: EntityType
+): NominationDraft {
+  const next = { ...draft, election };
+  const chosen = electionOf(next, choices);
+  const constituencies = chosen?.constituencies ?? [];
+  const { types } = parentRule(chosen?.shape, type);
+  return {
+    ...next,
+    constituency: constituencies.includes(draft.constituency)
+      ? draft.constituency
+      : constituencies.length === 1
+        ? constituencies[0]
+        : '',
+    parent: types.some((parentType) => draft.parent === KEEP_PARENT || draft.parent.startsWith(`${parentType}:`))
+      ? draft.parent
+      : ''
+  };
+}
+
+/** The fields of a draft that must still be filled. */
+export function missingFields(
+  draft: NominationDraft,
+  choices: NominationChoices,
+  type: EntityType
+): Array<NominationDraftField> {
+  const election = electionOf(draft, choices);
+  if (!election) return ['election'];
+  const missing = new Array<NominationDraftField>();
+  if (!election.constituencies.includes(draft.constituency)) missing.push('constituency');
+  if (parentRule(election.shape, type).required && !draft.parent) missing.push('parent');
+  return missing;
+}
+
+/**
+ * A draft as it is sent.
+ * @param draft - The draft, with nothing missing.
+ * @param mayConfirm - Whether the caller may confirm nominations. Without it, whether the nomination is confirmed is left out.
+ */
+export function nominationInput(draft: NominationDraft, mayConfirm: boolean): NominationInput {
+  const [entityType, entityId] = draft.parent.split(':');
+  return {
+    election_id: draft.election,
+    constituency_id: draft.constituency,
+    election_symbol: draft.symbol.trim() || null,
+    parent:
+      draft.parent === KEEP_PARENT
+        ? { kind: 'keep' }
+        : entityId
+          ? { kind: 'entity', entity_type: entityType as EntityType, entity_id: entityId }
+          : { kind: 'none' },
+    ...(mayConfirm && { confirmed: draft.confirmed && draft.parent !== KEEP_PARENT })
+  };
+}

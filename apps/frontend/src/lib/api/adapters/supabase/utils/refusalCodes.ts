@@ -4,9 +4,12 @@
  * - `answersLocked`: a write while the project's contestant editing is `locked`, raised by `public.upsert_answers`, `public.update_entity_properties` and `public.set_entity_nominations` in `apps/supabase/supabase/schema/503-entity-rpcs.sql`.
  * - `nominationsChanged`: a set of nominations computed from nominations that have changed since they were read, raised by `public.set_entity_nominations`.
  * - `pendingParentCap`: one unconfirmed parent nomination more than a caller may originate, raised by `public.enforce_nomination_confirmation` in `011-validation-functions.sql`.
- * - `listedUnder`: the removal or move of a nomination that other nominations are listed under, raised by `public.set_entity_nominations`.
+ * - `listedUnder`: the removal or move of a nomination that other nominations are listed under, raised by `public.set_entity_nominations`, `public.admin_save_nomination` and `public.admin_delete_nomination`.
  * - `nominationsLocked`: a write of nominations while the project's contestant editing is `nominationsLocked`, raised by `public.set_entity_nominations`.
  * - `rowChanged`: a write built on a version of a row that has been written since: an answer or property write on an entity row, raised by `public.upsert_answers` and `public.update_entity_properties`, which the admin writer calls too; by `public.enforce_row_version` on an update of a content table that names a version the row no longer holds; and by `public.admin_import_questions` in `505-question-rpcs.sql` for an import planned on a version of a category or question that has been written since, or on an external id that has been created since; and by the functions of `514-structure-rpcs.sql` for the same of the electoral structure, and for a delete that does anything else than was shown.
+ * - `parentRequired`: a nomination without the parent its election's shape requires, raised by `public.admin_save_nomination` in `516-admin-nomination-rpcs.sql`.
+ * - `shapeRefused`: a nomination of a type its election's shape does not admit, its own or its parent's, raised by the same function.
+ * - `modeNotAllowed`: an invitation by a registration mode the project does not allow for the type, raised by the inviting functions of the same file.
  * - `nameRequestNotConfirmed`: a name-change request for an entity that is not confirmed, whose editor changes its names directly, raised by `public.request_entity_name_change` in `509-admin-nomination-review-rpcs.sql`.
  * - `forbidden`: a caller without an editor or admin grant on the entity, or a write the row's policies refused, raised by the entity and admin RPCs and by row-level security.
  * - `invalid`: a value or an argument the function does not take, raised by the admin RPCs' argument checks.
@@ -34,6 +37,9 @@ export const REFUSAL_CODES = {
   listedUnder: 'OV005',
   nominationsLocked: 'OV006',
   rowChanged: 'OV007',
+  parentRequired: 'OV008',
+  shapeRefused: 'OV016',
+  modeNotAllowed: 'OV017',
   nameRequestNotConfirmed: 'OV009',
   questionDraft: 'OV011',
   forbidden: '42501',

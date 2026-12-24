@@ -3,7 +3,7 @@
  *
  * Every form action answers a fixed code, and a failed call is logged by its name alone:
  *
- * - `createRow`: `{ type: 'created', id }`, `fail(422, { type: 'invalid', errors, values })`, `fail(422, { type: 'refused', reason: 'invalid' })` for a value the database does not take, 403 or 500.
+ * - `createRow`: `{ type: 'created', id, code }`, the code null but for a contestant invited by one, `fail(422, { type: 'invalid', errors, values })`, `fail(422, { type: 'refused', reason: 'invalid' })` for a value the database does not take, or with `parent-required`, `shape` or `mode` for a contestant's nomination or invitation, 403 or 500.
  * - `saveRow`: `{ type: 'saved', version }`, `fail(409, { type: 'changed', current })` for a row written since it was read, the two 422s of `createRow`, `fail(404, { type: 'refused', reason: 'not-found' })`, 400 without a version, 403 or 500.
  *   A save of the electoral structure or of a faction's organization also answers `fail(422, { type: 'refused', reason: 'nominations', nominations })` when stored nominations contradict it. A save of an entity takes its image and answers too, as `parseEntityForm` reads them.
  * - `previewDelete`: `{ type: 'deletion', deletion }`, or a refusal as `deleteRow` gives it.
@@ -63,6 +63,8 @@ import type {
   CollectionRow,
   CollectionTable,
   createAdminWriter,
+  CreateCollectionRowOutcome,
+  CreateContestantOutcome,
   EntityTable,
   NominationsRefusal
 } from '#lib/api/adminWriter.ts';
@@ -220,12 +222,16 @@ async function readEntity(
  * @param writer - The admin's writer.
  * @param form - The posted form.
  * @param locales - The project's locales, the default first.
+ * @param create - Writes the row from its columns, for one that is created with more than its columns. @default the writer's `createCollectionRow`
  */
 export async function createRow(
   collection: AdminCollection,
   writer: CollectionWriter,
   form: FormData,
-  locales: ReadonlyArray<string>
+  locales: ReadonlyArray<string>,
+  create: (columns: Record<string, unknown>) => Promise<CreateCollectionRowOutcome | CreateContestantOutcome> = (
+    columns
+  ) => writer.createCollectionRow(collection.name, columns)
 ) {
   const names = await readReferenceNames(collection, writer);
   if (!names) return internalError(logPrefix(collection), 'create.read');
@@ -234,10 +240,10 @@ export async function createRow(
 
   // A generated external id that is taken is drawn again, once.
   for (let attempt = 1; ; attempt++) {
-    const outcome = await writer.createCollectionRow(collection.name, newRowColumns(collection, parsed, locales));
+    const outcome = await create(newRowColumns(collection, parsed, locales));
     switch (outcome.type) {
       case 'created':
-        return { type: 'created' as const, id: outcome.id };
+        return { type: 'created' as const, id: outcome.id, code: 'code' in outcome ? outcome.code : null };
       case 'duplicate':
         if (parsed.externalId) return invalid([{ field: 'external_id', code: 'duplicateExternalId' }], parsed.values);
         if (attempt > 1) return internalError(logPrefix(collection), 'create.externalId');
@@ -246,6 +252,10 @@ export async function createRow(
         return forbidden();
       case 'invalid':
         return refusedValue();
+      case 'parent-required':
+      case 'shape':
+      case 'mode':
+        return fail(422, { type: 'refused' as const, reason: outcome.type });
       case 'failure':
         return internalError(logPrefix(collection), 'create.write');
     }

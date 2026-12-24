@@ -1,3 +1,5 @@
+import type { Snippet } from 'svelte';
+import type { ErrorSummaryItem } from '#lib/admin/components/errorSummary/index.ts';
 import type { AdminPageProps } from '#lib/admin/components/page/index.ts';
 import type { CollectionRow, CollectionTable, RowDeletion, VoterVisibility } from '#lib/api/adminWriter.ts';
 import type { DPDataType } from '#lib/api/base/dataTypes.ts';
@@ -13,14 +15,29 @@ export type CollectionEditorReply =
   | { type: 'changed'; current: CollectionRow }
   | { type: 'saved'; version: string }
   | { type: 'refused'; reason: 'not-found' | 'inUse' | 'invalid' | 'changed' }
+  | { type: 'refused'; reason: 'parent-required' | 'shape' | 'mode' }
   | { type: 'refused'; reason: 'nominations'; nominations: ContradictingNominations }
   | { type: 'error'; error: string }
-  // The other actions of the page, and a create, never leave their answer on it.
-  | { type: 'created'; id: string }
+  // The other actions of the page, and a create without a code to show, never leave their answer on it.
+  | { type: 'created'; id: string; code: string | null }
   | { type: 'deletion'; deletion: RowDeletion }
   | { type: 'deleted' }
   | null
   | undefined;
+
+/**
+ * Fields of the page's own in the form, saved with the row.
+ */
+export type CollectionFormExtra = {
+  /**
+   * The fields, given a function to call after a change that no `input` or `change` event tells of.
+   */
+  fields: Snippet<[() => void]>;
+  /**
+   * Called before a save. Answers what is wrong with the fields, which keeps the form from being sent.
+   */
+  check?: () => Array<ErrorSummaryItem>;
+};
 
 /**
  * What the editor of an entity is given besides the row.
@@ -65,9 +82,20 @@ export type CollectionEditorProps = Omit<AdminPageProps, 'title' | 'children'> &
    * The address of the page of a row that a derived field names. Without it the names are plain text.
    */
   referenceHref?: (collection: CollectionTable, id: string) => string;
+  /**
+   * Fields of the page's own.
+   */
+  extra?: CollectionFormExtra;
+  /**
+   * What the page shows below the form.
+   */
+  children?: Snippet;
 };
 
-export type CollectionFormProps = Pick<CollectionEditorProps, 'collection' | 'form' | 'listHref' | 'referenceHref'> & {
+export type CollectionFormProps = Pick<
+  CollectionEditorProps,
+  'collection' | 'form' | 'listHref' | 'referenceHref' | 'extra'
+> & {
   /**
    * Where Cancel goes.
    */
