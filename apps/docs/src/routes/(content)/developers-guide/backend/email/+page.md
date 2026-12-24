@@ -11,6 +11,7 @@ Four Edge Functions send email, and Supabase Auth sends none:
 | The address-change notice                         | the `contestant-admin` Edge Function's `change-address` operation, over SMTP; see [The address-change notice](#the-address-change-notice)                                                                                       |
 | The decision notice                               | the `contestant-admin` Edge Function's `notify` operation, over SMTP; see [The decision notice](#the-decision-notice)                                                                                                           |
 | The announcement | the `contestant-admin` Edge Function's `announce` operation, over SMTP; see [The announcement](#the-announcement) |
+| A mass mail | the `mass-mail` Edge Function, which the database calls for each batch, over SMTP; see [Mass mail](#mass-mail) |
 | Templated messages to a list of users             | the `send-email` Edge Function, over SMTP                                                                                                                                                                                       |
 | The support notice                                | the `support-notify` Edge Function, which the database calls for each new support ticket, over SMTP; see [The support notice](#the-support-notice)                                                                              |
 
@@ -94,6 +95,18 @@ An invitation is announced by nobody until an administrator does it. From the Ad
 - **Recipients.** The addresses of the selected contestants' open invitations by email, each once, while the project allows the `email` registration mode for the contestant's type. A contestant with only a registration code, and an address on the identity provider's placeholder domain, are left out.
 - **Locale.** The preferred locale of an account that has the address, when the project offers it; else the project's default locale; else `en`.
 - **At most once.** The page gives each announcement an id, and the database function `admin_announcement_claim`, which only the service role may call, hands each address over once for it. One call claims at most 25 addresses and answers `{ mailed, failed, more }`; the Admin App calls again while `more` is true. A mail that cannot be sent is counted in `failed` and not retried under the same id. A new announcement mails everybody still invited again.
+
+## Mass mail
+
+An administrator who holds `project.edit_entities` writes a mail to many contestants on the Admin App's [Mass mail](/developers-guide/admin-app#mass-mail) page.
+
+- **Recipients.** The accounts that edit the contestants of the group, and the addresses of their open invitations by email while the project allows the `email` registration mode for the type. Each address gets one mail, whatever number of contestants it edits. Administrators' own accounts and addresses on the identity provider's placeholder domain are left out.
+- **Texts.** A subject and a plain-text body per locale; the project's default locale is needed. A web address in the text becomes a link in the HTML part.
+- **Variables.** `{{candidate.first_name}}`, `{{candidate.last_name}}`, `{{organization.name}}`, `{{nomination.election.name}}`, `{{nomination.constituency.name}}`, `{{account.email}}`, `{{app.name}}` and `{{app.url}}`; a mail to parties has no `candidate` variables. `{{account.email}}` is refused for a group that holds somebody without an account, and `{{app.url}}` gives such a person the page where a sign-in link is asked for. A person who lacks what a variable names gets no mail and is counted before the start.
+- **Locale.** The person's preferred locale when the mail and every name it uses exist in it, else the project's default locale.
+- **At most once.** The recipients are fixed when the administrator starts the sending, and a mail that may have been sent is never sent again.
+- **The record.** One `mail.send` row per contestant in the history, without the address or the text. The recipients are stored with a hash of the address.
+- **The daily limit.** `MASS_MAIL_DAILY_LIMIT`, 10000 unless the deployment sets another, is the most mails one project can send within 24 hours, mass mail, its test copies and `send-email` together. A mailing takes its whole count at the start; stopping it gives the unsent ones back. See [Environment variables](/developers-guide/configuration/environmental-variables#edge-functions).
 
 ## The support notice
 

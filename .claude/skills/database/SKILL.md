@@ -32,7 +32,7 @@ each. A count is a snapshot: re-run its command before relying on it.
   whether each invited entity is confirmed and which nominations it holds, `claim_invitations`
   fulfils, and an open candidate or organization invitation is honoured only under a registration mode
   its project allows for that type (RLS and Auth Patterns § 10)
-- 5 Edge Functions: `account-access`, `contestant-admin`, `identity-callback`, `send-email`, `support-notify`
+- 6 Edge Functions: `account-access`, `contestant-admin`, `identity-callback`, `mass-mail`, `send-email`, `support-notify`
 - Bulk import/delete RPCs with external_id-based idempotent upsert
 - 110 pgTAP files: 109 declare plans summing to 5185, and `00-helpers.test.sql` runs its 9 smoke tests
   under `no_plan()` (103,622 lines in all; a run on a freshly reset database reads `Files=110, Tests=5194`)
@@ -1412,11 +1412,11 @@ Full inventory: `.claude/skills/database/rls-policy-map.md`, derived from the ap
      then decides whether it serves the named project (`servedProject`, asked after the authority gate
      so an unauthenticated caller cannot learn which projects are served). The one exception to that
      decision: in host mode a project that is not archived but has no verified primary host is served
-     every operation that builds no link, all but `send-link`, `copy-link` and `announce` (`hostlessProject`, § 7).
+     every operation that builds no link, all but `send-link`, `copy-link`, `announce` and the three `mailing-` ones (`hostlessProject`, § 7).
      The one privileged path the Admin App uses for contestant accounts, their auth users and the
      private identity values. One `POST` endpoint with the caller's own access token; the body is
-     one of eight operations (`contract.ts`): `list`, `account`, `reveal`, `change-address`,
-     `send-link`, `copy-link`, `notify` and `announce`. `send-link` and `copy-link` ask the two deployment checks
+     one of eleven operations (`contract.ts`): `list`, `account`, `reveal`, `change-address`,
+     `send-link`, `copy-link`, `notify`, `announce`, `mailing-preview`, `mailing-test` and `mailing-start`. `send-link` and `copy-link` ask the two deployment checks
      of `apps/supabase/supabase/functions/_shared/deploymentChecks.ts` before `admin_link_request`, and answer `internal` when either
      is not a clear yes. Every operation carries `operation` and `project_id`,
      every one but `notify` an `entity_type`; `notify` claims the unmailed notices of the caller's
@@ -1425,6 +1425,11 @@ Full inventory: `.claude/skills/database/rls-policy-map.md`, derived from the ap
      records is the verified caller; the body names none. Answers `{ ok: true, result }` or
      `{ ok: false, refused }` with 200, or a fixed error: 400 `bad-request`, 401
      `unauthenticated`, 403 `forbidden`, 405 `method-not-allowed`, 500 `internal`.
+   - `mass-mail`: called by the DATABASE ALONE, through `private.mailing_run` (one `pg_net` request with
+     the mailing id), with `support-notify`'s caller check. One run = claim 25 (`mailing_claim`), send,
+     `mailing_record`, which asks for the next run. A claimed recipient is never sent to again: only a
+     batch given back before any mail was tried returns to `waiting`. `MASS_MAIL_DAILY_LIMIT` is read by
+     `contestant-admin` and `send-email`, which take from one allowance per project (`mail_allowance_take`).
    - `support-notify`: called by the DATABASE ALONE. The AFTER INSERT trigger `support_ticket_notify`
      on `public.support_tickets` calls `private.support_notify_enqueue` (owner-only), which queues one
      `pg_net` POST of `{"ticket_id": <uuid>}` (nothing else) to
@@ -1582,7 +1587,7 @@ p_template_subject)` is SECURITY DEFINER (reads auth.users). For each user: look
      `apps/supabase/supabase/functions/identity-callback/flowConformance.test.ts` reads both files); it is read only for a request that carries the header, so an
      anonymous call is refused before any configuration is read. No `PUBLIC_PROJECT_ID` and no
      `SITE_URL`: the project is the request's, and the sign-in token is handed to the caller, not
-     mailed. The four mailing functions -- `SITE_URL`, `SMTP_HOST`, `SMTP_PORT` and `SMTP_FROM`
+     mailed. The five mailing functions -- `SITE_URL`, `SMTP_HOST`, `SMTP_PORT` and `SMTP_FROM`
      (always the sender's address; `send-email` refuses a request `from` unless it equals it --
      162-REVIEW WR-02). They also read the three mode variables, with a plain environment read,
      because which is required depends on the mode (`readProjectResolution`, `apps/supabase/supabase/functions/_shared/servedProject.ts`):
@@ -1789,13 +1794,14 @@ scalar-subquery form, or the common-column set. Those are review items, not gate
 - RLS policies: `apps/supabase/supabase/schema/302-rls.sql` (main), `303-column-grants.sql` (column restrictions), `400-storage.sql` (storage policies)
 - Auth hooks: `apps/supabase/supabase/schema/301-auth-functions.sql`
 - Validation triggers (nominations, entity immutability, entity type list, entity colour): `apps/supabase/supabase/schema/011-validation-functions.sql`
-- Edge Functions: `apps/supabase/supabase/functions/account-access/`, `apps/supabase/supabase/functions/contestant-admin/`, `identity-callback/`, `send-email/`, `apps/supabase/supabase/functions/support-notify/`
+- Edge Functions: `apps/supabase/supabase/functions/account-access/`, `apps/supabase/supabase/functions/contestant-admin/`, `identity-callback/`, `mass-mail/`, `send-email/`, `apps/supabase/supabase/functions/support-notify/`
 - Support tickets: `apps/supabase/supabase/schema/113-support-tickets.sql` (the table), `513-support-ticket-rpcs.sql` (filing, queue, resolve, delete, purge, the notification trigger and claim); pgTAP `98-support-tickets.test.sql`, `99-support-queue.test.sql`
 - Electoral structure: `apps/supabase/supabase/schema/514-structure-rpcs.sql` (the parent, link and shape rules, and the save, delete preview, delete and import RPCs); pgTAP `99d-admin-structure.test.sql`
 - Entities as an administrator writes them: `apps/supabase/supabase/schema/515-admin-entity-rpcs.sql` (save, delete preview and delete); pgTAP `99e-admin-entities.test.sql`
 - Nominations and invitations as an administrator sets them: `apps/supabase/supabase/schema/516-admin-nomination-rpcs.sql` (save and delete a nomination, codes in bulk, create with nomination and invitation, the announcement's audience and claim); pgTAP `99f-admin-nominations.test.sql`
 - Import of entities and of a whole project: `apps/supabase/supabase/schema/517-admin-entity-import-rpcs.sql` (who can be reached, the two imports); pgTAP `99g-admin-entity-import.test.sql`
 - Saving a project's settings: `apps/supabase/supabase/schema/518-admin-settings-rpcs.sql` (stored app settings member by member, the project's own columns); pgTAP `99h-admin-settings.test.sql`
+- Mass mail: `apps/supabase/supabase/schema/521-admin-mailing-rpcs.sql`, `apps/supabase/supabase/functions/mass-mail/massSend.ts`, `apps/supabase/supabase/functions/_shared/massMail.ts`; pgTAP `99k-admin-mailings.test.sql`
 - Which questions a contestant is asked, and how many are unanswered: `apps/supabase/supabase/schema/520-contestant-question-counts.sql`; pgTAP `99j-contestant-question-counts.test.sql`
 - Saving a project's reworded texts: `apps/supabase/supabase/schema/519-admin-text-rpcs.sql`; pgTAP `99i-admin-texts.test.sql`
 - Bulk RPCs: `apps/supabase/supabase/schema/501-bulk-operations.sql`
@@ -2200,7 +2206,7 @@ migrations and `seed.sql`:
 | planned pgTAP assertions | 5147 | `git grep -h -E "^  plan \(" -- 'apps/supabase/supabase/tests/database/*.test.sql'`, summed |
 | pgTAP run | `Files=108, Tests=5156`, PASS | `yarn workspace @openvaa/supabase test:db` on a freshly reset database |
 | lines of the pgTAP files | 102,432 | `git ls-files 'apps/supabase/supabase/tests/database/*.test.sql' \| xargs cat \| wc -l` |
-| Edge Function directories | 5: `account-access`, `contestant-admin`, `identity-callback`, `send-email`, `support-notify` (beside `_shared` and `deno.json`) | `ls apps/supabase/supabase/functions` |
+| Edge Function directories | 6: `account-access`, `contestant-admin`, `identity-callback`, `mass-mail`, `send-email`, `support-notify` (beside `_shared` and `deno.json`) | `ls apps/supabase/supabase/functions` |
 
 The dated entries below keep the counts of their own dates. No other count was re-measured.
 
@@ -2475,3 +2481,5 @@ three Edge Function directories are `account-access`, `identity-callback` and
 **Updated 2026-12-24** (Phase 287): saving settings. Migration `00054_admin_settings.sql` and `518-admin-settings-rpcs.sql` add `private.jsonb_with_member`, `admin_save_app_settings` and `admin_save_project_settings`. pgTAP: 116 files, 5406 tests, PASS. No other count was re-measured.
 
 **Updated 2026-12-24** (Phase 286): the import of entities and projects. Migration `00053_admin_entity_import.sql` and `517-admin-entity-import-rpcs.sql` add `admin_entity_reach`, `admin_import_entities` and `admin_import_project`; the four entity tables' `external_id` has a generated default and no stored entity is without one. pgTAP: 115 files, 5382 tests, PASS. No other count was re-measured.
+
+**Updated 2026-12-24** (Phase 290): mass mail. Migration `00057_admin_mailings.sql` and `521-admin-mailing-rpcs.sql` add three private tables, seven RPCs for administrators and six for the service role, and the audit action `mail.send`; the sixth Edge Function is `mass-mail`. pgTAP: 119 files, 5507 tests, PASS. No other count was re-measured.

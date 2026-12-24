@@ -43,6 +43,16 @@ A candidate or a party is invited by email or by a registration code, as far as 
 - **The announcement.** An invitation by email mails nothing. **Announce invitations** mails the invited people of the selected contestants where to ask for a sign-in link, after a dialog that says how many addresses it goes to and how many contestants are left out. The mail holds no link that signs anyone in (see [Email](/developers-guide/backend/email#the-announcement)).
 - **The record.** `invitation.create`, `invitation.reissue` and `invitation.announce` in the contestant's history.
 
+### Mass mail
+
+**Mass mail**, `/admin/mailings`, lists the project's mailings, for an admin who holds `project.edit_entities`.
+
+- **The group.** A mail starts from the contestant list: **Write a mail** in the bulk bar, for the selected contestants or for everybody the search and the filters find. A mail to a search looks its people up again each time it is counted.
+- **Writing.** A subject and a message for each of the project's languages, the default one needed, with buttons that add a person's own details to the text.
+- **Before sending.** The page says how many people the mail goes to, in which languages, how many are invited without an account and how much of the [daily limit](/developers-guide/backend/email#mass-mail) is left. It shows any recipient's copy and mails that copy to the admin.
+- **Sending.** **Send to everyone** opens a dialog that states the exact count. If the texts or the group changed since the count, nothing is sent and the page says so. The sending goes on when the browser is closed; the page shows its progress, and **Stop** ends it after the batch under way. When it stands still for five minutes the page offers **Continue**.
+- **Who did not get it.** Each person whose mail failed, or of whom it is not known whether it was sent, with the reason. Nobody is sent a second copy.
+
 ### Importing and exporting entities
 
 The lists of contestants, alliances and factions each have **Import** and **Export**, which read and write the four kinds of entity in one file, JSON, CSV or XLSX, keyed by external ids. The dialogs and the merge rules are those of the [question import](#import-and-export).
