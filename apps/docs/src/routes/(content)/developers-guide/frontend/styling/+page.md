@@ -36,12 +36,10 @@ A project can override this build-time palette at run time with a `theme` stored
 
 #### Color contrast
 
-To meet the app's accessibility requirements, text must reach the [WCAG AA colour contrast](https://www.w3.org/WAI/WCAG21/Understanding/contrast-minimum.html). `deriveTheme` guarantees it for the palette: it checks every palette against a table of pairs (`THEME_CONTRAST_PAIRS`: text at 4.5:1, controls and edges against `base-100` at 3:1) and, since it never alters a brand colour or an override, rejects a palette that fails one, which fails the build with an error naming the scheme, the pair and the measured ratio. The guarantee holds as long as:
+To meet the app's accessibility requirements, text must reach the [WCAG AA colour contrast](https://www.w3.org/WAI/WCAG21/Understanding/contrast-minimum.html). `deriveTheme` guarantees it for the palette: it checks every palette against a table of pairs (`THEME_CONTRAST_PAIRS`: text at 4.5:1, controls and edges against `base-100` at 3:1) and, since it never alters a brand colour or an override, rejects a palette that fails one, which fails the build with an error naming the scheme, the pair and the measured ratio. See [Static settings](/developers-guide/configuration/static-settings). The guarantee holds as long as:
 
 - On any of the base backgrounds, for example `bg-base-100`, `bg-base-200` or `bg-base-300`, you use any of the basic text colours.
 - On any other background, such as `bg-primary`, you use the matching `content` colour for text, for example `text-primary-content`.
-
-The build warns, without failing, about each `*-content` colour below the contrast ratio of 4.5:1 against its colour; meeting it in both themes remains the deployment's responsibility. See [Static settings](/developers-guide/configuration/static-settings).
 
 #### Testing the colors
 
@@ -55,10 +53,13 @@ For basic content, avoid `z-index` and layer elements by their order instead.
 
 Elements that need a `z-index` use these Tailwind classes:
 
-- `z-10`: the navigation drawer, the drawer close buttons, the `<Select>` menu and the `<Term>` tooltip
-- `z-20`: the buttons the [`<Video>`](https://github.com/OpenVAA/voting-advice-application/blob/main/apps/frontend/src/lib/components/video/Video.svelte) component lays over the header
+- `z-10`: the drawer close buttons, the `<Select>` menu, the `<Term>` tooltip, the page header while its "Link copied" message shows, and the sticky row headers and form buttons of the Admin App
+- `z-20`: the insertion line shown while questions are dragged in the Admin App
 - `z-30`: the [`<Alert>`](https://github.com/OpenVAA/voting-advice-application/blob/main/apps/frontend/src/lib/components/alert/Alert.svelte) component
-- `z-40` and `z-50`: not used
+- `z-40`: not used
+- `z-50`: the copy of an item that follows the pointer while it is dragged
+
+The [`<Video>`](https://github.com/OpenVAA/voting-advice-application/blob/main/apps/frontend/src/lib/components/video/Video.svelte) component layers its captions at `z-10` and its buttons at `z-20`. The container of the player is `isolate`, so these levels count only inside it and cover nothing outside the player.
 
 The dialog of the [`<Modal>`](https://github.com/OpenVAA/voting-advice-application/blob/main/apps/frontend/src/lib/components/modal/Modal.svelte) component is placed in the browser's top layer, in front of all other content whatever its `z-index`.
 

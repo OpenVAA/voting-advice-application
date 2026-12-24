@@ -34,7 +34,7 @@ Every URL must be root-relative (`/videos/q1.mp4`, but not the protocol-relative
 
 ### Choosing the locale
 
-Every per-locale choice — the whole video of a per-locale map, the title, the description, the transcript and the caption file — follows the same order: the current locale, its language subtag (`fi-FI` matches `fi`), the project's default locale, then the first entry. Empty strings are skipped.
+Every per-locale choice — the whole video of a per-locale map, the title, the description, the transcript and the caption file — is made with `pickLocalizedKey` from `@openvaa/core` and follows the same order: the current locale, another key of the same language (the bare language first, so `pt-PT` takes `pt` before `pt-BR`, and `fi` takes `fi-FI`), the project's default locale, then the first entry. Empty strings are skipped.
 
 ### Example
 
@@ -82,7 +82,7 @@ Caption text is always shown as text; no markup in a caption file reaches the pa
 
 ### Language
 
-Captions follow the UI locale; the player has no caption-language picker. When the current locale has no caption file, the file of the project's default locale is used. The caption layer's `lang` and the native track's `srclang` are always the language of the file actually shown, never the UI's, so a screen reader or a translation tool reads the captions in the right language.
+Captions follow the UI locale; the player has no caption-language picker. When the current locale has no caption file, another is chosen in the order of [Choosing the locale](#choosing-the-locale). The caption layer's `lang`, the native track's `srclang` and the `lang` of a transcript built from the captions are always the language of the file actually shown, never the UI's. So a translation tool treats the captions, and a screen reader reads that transcript, in the right language; the caption layer itself is hidden from screen readers (see [Transcript](#transcript)).
 
 ### Caption files on another host
 
@@ -117,7 +117,7 @@ The settings button in the video controls opens a dialog where the viewer choose
 - the caption background: solid, semi-transparent, or none, which draws an outline around the text instead;
 - the playback speed: 0.25, 0.5, 0.75, normal, 1.25, 1.5, 1.75 or 2. Captions follow the video's time, so they stay in sync at every speed. The speed applies to the main video only, never to the waiting loop.
 
-A choice applies at once and is kept on the device, in `localStorage` under the key `video-viewerPreferences`, for every later video. The stored value is checked against the allowed values member by member when it is read, and an invalid member falls back to its default. When the user agent asks for more contrast (`prefers-contrast: more`, for example iOS's Increase Contrast), the caption background is solid whatever the stored choice. A video without speech offers only the speed.
+A choice applies at once and is kept on the device, in `localStorage` under the key `video-viewerPreferences`, for every later video. The stored value is checked against the allowed values member by member when it is read, and an invalid member falls back to its default. When the user agent asks for more contrast (`prefers-contrast: more`, for example iOS's Increase Contrast), the caption background is solid whatever the stored choice, and the dialog does not offer it. A video without speech offers only the speed.
 
 These choices could hint at a disability, so they are never sent to the backend and are not part of any analytics event; see [Analytics](/developers-guide/configuration/analytics). The key is on the test suite's allowlist of what the application may leave on the device.
 

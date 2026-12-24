@@ -44,6 +44,12 @@ yarn db:stop && yarn db:start
 
 The functions start with the local stack (`yarn db:start`) and are served under `/functions/v1/<name>` on the API URL. In production, set the same variables as secrets of the hosted project; see [Deployment](/developers-guide/deployment).
 
+## Requests no worker ran
+
+The frontend calls every function through [`invokeWithEdgeRuntimeRetry`](https://github.com/OpenVAA/voting-advice-application/blob/main/apps/frontend/src/lib/api/adapters/supabase/utils/edgeRuntimeRefusal.ts), which sends a request once more, after 250 ms, when the edge runtime itself answers that no worker ran it: 500 with the `code` `Internal Server Error`, or 503 with the `code` `BOOT_ERROR`. The function has done no work then, so nothing is done twice. Every other answer, and the second answer whatever it is, goes to the caller as it came.
+
+A function's own answer must therefore never carry one of those codes with that status: the frontend would take it for the runtime's refusal and send the request again.
+
 ## `account-access`
 
 The endpoint through which an anonymous visitor reaches the invitation model, and through which an account the identity provider created proves the address it gave. It answers whether an invitation code can be used, mails a sign-in link to an invited address, mails a recovery link to an account that holds a grant, signs in the user who has claimed a code, and mails the link that confirms an address. See [Invitation](/developers-guide/contestant-app/invitation) for the model.

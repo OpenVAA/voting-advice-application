@@ -75,6 +75,10 @@ A question interchange file seeds exactly its categories and questions: see [Que
 
 A template's app settings are checked against `StoredSettingsSchema`, the schema the application reads them with (see [App settings](/developers-guide/configuration/app-settings)), before they are written. A setting the schema refuses, such as a misspelt key or a registration mode that does not exist, stops the command with an error naming the template and the path of the setting, and no settings row is written.
 
+A template's `app_settings` row may also declare a `customization`, the project's branding and texts, whose images and fonts name files in [`packages/dev-seed/src/assets/branding/`](https://github.com/OpenVAA/voting-advice-application/tree/main/packages/dev-seed/src/assets/branding). The seed checks it with `validateStoredCustomization` before it writes anything, then replaces the project's branding files and its whole stored customization. See [App customization](/developers-guide/configuration/app-customization) and the package README's [Template shape reference](https://github.com/OpenVAA/voting-advice-application/blob/main/packages/dev-seed/README.md#template-shape-reference).
+
+A video in the `custom_data` of a question or a question category needs caption files, or `noSpeech: true` with a `description`. Otherwise the command stops before it writes anything. See [Video content](/developers-guide/configuration/video-content).
+
 ### Teardown
 
 `yarn db:seed:teardown` deletes every record whose `external_id` starts with a prefix, `seed_` by default, from the content tables, and removes the seeded candidates' portraits from the `public-assets` bucket. It keeps the accounts, projects, app settings and storage settings. Without `--project-id` it clears the default project and reopens it to voters. With `--project-id <uuid>` it clears that project and never reopens a project. A Supabase URL that is not local requires `--project-id`. Pass `--prefix <str>` (at least two characters) to remove the records of a template that uses another prefix. The prefix is the only check: anything else that shares it is deleted too.
