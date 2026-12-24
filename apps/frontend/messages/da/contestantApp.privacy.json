@@ -1,0 +1,9 @@
+{
+  "contestantApp.privacy": {
+    "acceptTermsFirst": "Accepter brugsbetingelserne for at fortsætte.",
+    "shortTitle": "Privatliv",
+    "testCondition": "Denne browserfane er en del af en undersøgelse, hvor grupper af brugere ser applikationen med forskellige indstillinger. Navnet på din gruppe følger med alle de brugsdata, der indsamles om din brug af applikationen, men ikke med optællingen af sidevisninger. Det gemmes i denne browserfane, indtil fanen lukkes.",
+    "title": "Privatliv og brugerbetingelser",
+    "trackingId": "Denne browserfane har en forskningsidentifikator fra det link, der åbnede applikationen. Den gemmes, indtil fanen lukkes, og følger med hver brugshændelse, som applikationen sender, men ikke med optællingen af sidevisninger."
+  }
+}

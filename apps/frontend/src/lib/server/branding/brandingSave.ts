@@ -1,0 +1,292 @@
+/**
+ * The save path every save of the Admin App's branding page shares, over a writer the caller passes.
+ *
+ * A save reads the stored row afresh, refuses a form loaded on another version, merges its one group into the row, validates the whole result with `validateStoredCustomization` and writes it on the version it was loaded with. Members outside the group are kept as they are, and an invalid one refuses the save, because the write would store it again. A file is uploaded only once every check that can refuse it has passed; when the write then does not land the new files are removed, and when it does the files the previous row referenced and the new one does not are removed.
+ */
+
+import { CustomizationValidationError, log, staticSettings, validateStoredCustomization } from '@openvaa/app-shared';
+import { issuesOutsideGroup } from '#lib/admin/branding/brandingGroups.ts';
+import { versionOf } from '#lib/server/admin/formFields.ts';
+import { brandingObjectPath, checkImageUpload, referencedBrandingPaths } from './brandingUpload';
+import type { CustomizationValidationIssue, StoredCustomization } from '@openvaa/app-shared';
+import type {
+  BrandingActionFailure,
+  BrandingActionSuccess,
+  BrandingNotice,
+  RefusedFile
+} from '#lib/admin/branding/brandingAction.type.ts';
+import type { BrandingGroup } from '#lib/admin/branding/brandingGroups.ts';
+import type { createAdminWriter } from '#lib/api/adminWriter.ts';
+import type { UploadedFile } from './brandingUpload';
+
+/** The prefix of every record the branding page's server code logs. */
+export const LOG_PREFIX = '[Admin App branding]';
+
+/**
+ * The admin writer methods the branding page uses.
+ */
+export type CustomizationWriter = Pick<
+  ReturnType<typeof createAdminWriter>,
+  | 'getStoredCustomization'
+  | 'saveCustomization'
+  | 'uploadBrandingObject'
+  | 'removeBrandingObjects'
+  | 'callerMayOnProject'
+>;
+
+/**
+ * What an action is given: the request's writer, the project it is scoped to and the posted form.
+ */
+export type BrandingActionInput = {
+  writer: CustomizationWriter;
+  projectId: string;
+  form: FormData;
+};
+
+/**
+ * What an action answers: the success the page receives, or a refusal with the status the route fails with.
+ */
+export type BrandingActionResult =
+  { ok: true; data: BrandingActionSuccess } | { ok: false; status: 400 | 403 | 409 | 500; data: BrandingActionFailure };
+
+/** The variants of an image slot or a page hero, each a file input of its form. */
+export const IMAGE_VARIANTS = ['light', 'dark'] as const;
+
+/** One of {@link IMAGE_VARIANTS}. */
+export type ImageVariant = (typeof IMAGE_VARIANTS)[number];
+
+/** A file to upload: its fresh path, its bytes and the content type it is served with. */
+export type PendingObject = { path: string; bytes: Uint8Array; contentType: string };
+
+/**
+ * The stored row as a save reads it, with the version the form posted.
+ */
+export type CurrentBranding = {
+  ok: true;
+  customization: Readonly<Record<string, unknown>>;
+  version: string | null;
+};
+
+/**
+ * Read the row for a save, and refuse the save when the row's version is not the one the form was loaded with.
+ * @returns The row, or `changed` (409) or `error` (500).
+ */
+export async function readForSave(
+  writer: CustomizationWriter,
+  form: FormData
+): Promise<CurrentBranding | Extract<BrandingActionResult, { ok: false }>> {
+  const expected = versionOf(form);
+  const current = await readBranding(writer);
+  if (current.type !== 'success') return internalError('getStoredCustomization');
+  if (current.version !== expected) return refused(409, { type: 'changed' });
+  return { ok: true, customization: current.customization, version: current.version };
+}
+
+/**
+ * Validate the next row with the paths its new files will take, upload the files, and write the row on the version it was read with.
+ *
+ * Nothing is uploaded when the row is refused. When an upload fails or the write does not land, the files uploaded for this save are removed. A write that lands removes the files the previous row referenced and the next one does not.
+ * @param options.current - The row as read.
+ * @param options.next - The row to write.
+ * @param options.group - The group being saved, which decides whether an invalid member is the form's or the row's.
+ * @param options.notice - The notice a landed write answers.
+ * @param options.objects - The files to upload for this save.
+ */
+export async function commit({
+  writer,
+  projectId,
+  current,
+  next,
+  group,
+  notice,
+  objects = []
+}: {
+  writer: CustomizationWriter;
+  projectId: string;
+  current: CurrentBranding;
+  next: Readonly<Record<string, unknown>>;
+  group: BrandingGroup;
+  notice: BrandingNotice;
+  objects?: ReadonlyArray<PendingObject>;
+}): Promise<BrandingActionResult> {
+  const checked = checkCustomization(next, group);
+  if (!checked.ok) return checked;
+  const uploads: Array<string> = [];
+  for (const object of objects) {
+    const upload = await writer.uploadBrandingObject(object).catch(() => ({ type: 'failure' as const }));
+    if (upload.type !== 'success') {
+      await removeObjects(writer, uploads);
+      return internalError('uploadBrandingObject');
+    }
+    uploads.push(object.path);
+  }
+  const outcome = await writer.saveCustomization(checked.customization, current.version).catch(() => ({
+    type: 'failure' as const
+  }));
+  if (outcome.type !== 'saved') await removeObjects(writer, uploads);
+  switch (outcome.type) {
+    case 'saved': {
+      const kept = referencedBrandingPaths(checked.customization, projectId);
+      const replaced = [...referencedBrandingPaths(current.customization, projectId)].filter((path) => !kept.has(path));
+      await removeObjects(writer, replaced);
+      return { ok: true, data: { type: 'saved', notice, version: outcome.version } };
+    }
+    case 'changed':
+      return refused(409, { type: 'changed' });
+    case 'forbidden':
+      return refused(403, { type: 'forbidden' });
+    case 'failure':
+      return internalError('saveCustomization');
+  }
+}
+
+/**
+ * Validate a whole row as a save of `group` would write it.
+ * @returns The validated row, or `invalidStored` for issues outside the group, `fontSource` for a refused stylesheet URL or for font files that lack a weight, or `invalid` naming the rest.
+ */
+function checkCustomization(
+  next: Readonly<Record<string, unknown>>,
+  group: BrandingGroup
+): { ok: true; customization: StoredCustomization } | Extract<BrandingActionResult, { ok: false }> {
+  const issues = issuesOf(next);
+  if (issues.length === 0) return { ok: true, customization: validateStoredCustomization(next) };
+  if (issuesOutsideGroup(issues, group).length > 0) return refused(400, { type: 'invalidStored' });
+  if (issues.some(({ path }) => path === 'font.stylesheetUrl'))
+    return refused(400, { type: 'fontSource', reason: 'stylesheetUrl' });
+  if (issues.some(({ path }) => path === 'font.faces'))
+    return refused(400, { type: 'fontSource', reason: 'fontWeights' });
+  return refused(400, { type: 'invalid', issues });
+}
+
+/**
+ * The issues `validateStoredCustomization` names for a row, none when it validates.
+ * @param customization - The row's customization, unvalidated.
+ */
+export function issuesOf(customization: unknown): Array<CustomizationValidationIssue> {
+  try {
+    validateStoredCustomization(customization);
+    return [];
+  } catch (error) {
+    if (error instanceof CustomizationValidationError) return [...error.issues];
+    throw error;
+  }
+}
+
+/**
+ * Read the row, a throw answered as a failure.
+ * @param writer - The request's writer.
+ */
+export async function readBranding(
+  writer: CustomizationWriter
+): ReturnType<CustomizationWriter['getStoredCustomization']> {
+  return writer.getStoredCustomization().catch(() => ({ type: 'failure' as const }));
+}
+
+/** Remove branding files, best effort; the writer logs a failure. */
+async function removeObjects(writer: CustomizationWriter, paths: ReadonlyArray<string>): Promise<void> {
+  if (paths.length === 0) return;
+  await writer.removeBrandingObjects(paths).catch(() => undefined);
+}
+
+/**
+ * Read and check the posted image files of a form, before any is uploaded. An absent or empty file is skipped.
+ * @param options.form - The posted form.
+ * @param options.projectId - The project the files are stored under.
+ * @param options.slot - The slot whose rule every file is checked by.
+ * @param options.names - The names of the file inputs.
+ * @param options.targetOf - The file as a refusal names it, by its input's name.
+ * @returns The files to upload by input name, each with a fresh path, or `file` (400) naming the first refused one.
+ */
+export async function checkedImages<TName extends string>({
+  form,
+  projectId,
+  slot,
+  names,
+  targetOf
+}: {
+  form: FormData;
+  projectId: string;
+  slot: Parameters<typeof checkImageUpload>[0];
+  names: ReadonlyArray<TName>;
+  targetOf: (name: TName) => RefusedFile;
+}): Promise<
+  { ok: true; objects: Partial<Record<TName, PendingObject>> } | Extract<BrandingActionResult, { ok: false }>
+> {
+  const objects: Partial<Record<TName, PendingObject>> = {};
+  for (const name of names) {
+    const file = await uploadedFileOf(form, name);
+    if (!file) continue;
+    const checked = checkImageUpload(slot, file);
+    if (checked.type === 'refused')
+      return refused(400, { type: 'file', reason: checked.reason, target: targetOf(name) });
+    objects[name] = {
+      path: brandingObjectPath(projectId, checked.ext),
+      bytes: checked.bytes,
+      contentType: checked.contentType
+    };
+  }
+  return { ok: true, objects };
+}
+
+/**
+ * The posted alt text by supported locale, read from the `alt.<locale>` fields.
+ * @param form - The posted form.
+ * @returns The texts, the empty ones left out, or undefined when every one is empty.
+ */
+export function altOf(form: FormData): Record<string, string> | undefined {
+  const alt: Record<string, string> = {};
+  for (const { code } of staticSettings.supportedLocales) {
+    const text = textOf(form, `alt.${code}`);
+    if (text !== '') alt[code] = text;
+  }
+  return Object.keys(alt).length > 0 ? alt : undefined;
+}
+
+/**
+ * A posted file that is not empty, with its bytes.
+ * @param form - The posted form.
+ * @param name - The file input's name.
+ * @returns The file, or undefined when absent, empty or not a file.
+ */
+export async function uploadedFileOf(form: FormData, name: string): Promise<UploadedFile | undefined> {
+  const value = form.get(name);
+  if (!(value instanceof File) || value.size === 0) return undefined;
+  return { name: value.name, bytes: new Uint8Array(await value.arrayBuffer()) };
+}
+
+/**
+ * A posted text field, trimmed.
+ * @param form - The posted form.
+ * @param name - The field's name.
+ * @returns The text, or `''` when absent or a file.
+ */
+export function textOf(form: FormData, name: string): string {
+  const value = form.get(name);
+  return typeof value === 'string' ? value.trim() : '';
+}
+
+/**
+ * A stored value that is a non-empty string.
+ * @param value - The value as read.
+ * @returns The string, or undefined.
+ */
+export function stringOf(value: unknown): string | undefined {
+  return typeof value === 'string' && value !== '' ? value : undefined;
+}
+
+/**
+ * A refusal with the status the route fails with.
+ * @param status - The HTTP status.
+ * @param data - The failure the page receives.
+ */
+export function refused(
+  status: 400 | 403 | 409 | 500,
+  data: BrandingActionFailure
+): Extract<BrandingActionResult, { ok: false }> {
+  return { ok: false, status, data };
+}
+
+function internalError(call: string): Extract<BrandingActionResult, { ok: false }> {
+  log.error(`${LOG_PREFIX} An action did not complete.`, { call });
+  return refused(500, { type: 'error' });
+}

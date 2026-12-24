@@ -1,5 +1,6 @@
 /**
  * Used when an explicitly missing value is needed.
+ * NB. `@openvaa/filters` marks a missing value with its own sentinel, `MISSING_FILTER_VALUE`, which never equals this one.
  */
 export const MISSING_VALUE = undefined;
 

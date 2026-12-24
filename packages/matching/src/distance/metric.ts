@@ -11,7 +11,7 @@ import type { MatchingSpace, Position } from '../space';
 /**
  * Available distance measurement metrics. The  values contain both a function for measuring the distance using the metric as well as one for finding the maximum available distance for the metric.
  */
-export const DISTANCE_METRIC: Record<string, MetricFunction> = {
+export const DISTANCE_METRIC = {
   /**
    * Sum of the distances in each dimension. The most commonly used metric in VAAs.
    */
@@ -27,9 +27,8 @@ export const DISTANCE_METRIC: Record<string, MetricFunction> = {
    * An Euclidean distance is the square root of the sum of the squares of the distances in each dimension.
    */
   Euclidean: euclideanDistance
-  // MendezHybrid, // This should be easy to implement, just take a 50/50 average of Manhattan and Directional
-  // Mahalonobis
-};
+  // MendezHybrid, // This should be easy to implement, just take a 50/50 average of Manhattan and Directional Mahalonobis
+} as const satisfies Record<string, MetricFunction>;
 
 /**
  * Any available distance metric function.
@@ -217,8 +216,7 @@ export function distance({
 }): NormalizedDistance {
   space ??= a.space;
   if (!space.isCompatible(b.space)) throw new Error('The shapes of the parameters are incompatible.');
-  // TODO: In theory, we could precompute `aFlat` and `weights` for the entire run of the matching algorithm, but it seems it would not provide much of a speed benefit because the operations involved are simple
-  // Flatten the positions for easier mapping
+  // TODO: In theory, we could precompute `aFlat` and `weights` for the entire run of the matching algorithm, but it seems it would not provide much of a speed benefit because the operations involved are simple Flatten the positions for easier mapping
   const aFlat = flatten(a.coordinates);
   const bFlat = flatten(b.coordinates);
   // Compute weights
@@ -232,8 +230,7 @@ export function distance({
     .flat();
   if (weights.length !== aFlat.length || weights.length !== bFlat.length)
     throw new Error('The shapes of the parameters are incompatible after weigthing.');
-  // Compute the distances and maximum weights for each dimension
-  // Ignore dimensions with missing coordinates if `allowMissing` is false
+  // Compute the distances and maximum weights for each dimension Ignore dimensions with missing coordinates if `allowMissing` is false
   const distances = new Array<number>();
   const maxima = new Array<number>();
   for (let i = 0; i < weights.length; i++) {

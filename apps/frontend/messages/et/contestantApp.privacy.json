@@ -1,0 +1,9 @@
+{
+  "contestantApp.privacy": {
+    "acceptTermsFirst": "Jätkamiseks nõustu kasutustingimustega.",
+    "shortTitle": "Andmekaitse",
+    "testCondition": "See brauseri vahekaart on osa uuringust, milles kasutajate rühmad näevad rakendust erinevate seadetega. Sinu rühma nimi lisatakse kõigile kasutusandmetele, mida sinu rakenduse kasutamise kohta kogutakse, kuid mitte lehevaatamiste loendusele. Seda hoitakse selles brauseri vahekaardis, kuni vahekaart suletakse.",
+    "title": "Andmekaitse ja kasutustingimused",
+    "trackingId": "See brauseri vahekaart hoiab uurimistunnust lingist, millega rakendus avati. Seda hoitakse, kuni vahekaart suletakse, ja see lisatakse igale kasutussündmusele, mille see rakendus saadab, kuid mitte lehevaatamiste loendusele."
+  }
+}

@@ -1,0 +1,39 @@
+import { describe, expect, it } from 'vitest';
+import { localizeCustomDataLists } from './localizeCustomDataLists';
+
+const FI = [{ type: 'likertPros', arguments: [{ content: 'Puolesta' }] }];
+const SV = [{ type: 'likertPros', arguments: [{ content: 'För' }] }];
+
+describe('localizeCustomDataLists', () => {
+  it('resolves each locale-keyed list to the requested locale and keeps the other keys', () => {
+    const customData = {
+      arguments: { fi: FI, sv: SV },
+      terms: { fi: [], sv: [{ triggers: ['x'], content: 'y' }] },
+      allowOpen: true
+    };
+    expect(localizeCustomDataLists(customData, 'sv', 'fi')).toEqual({
+      arguments: SV,
+      terms: [{ triggers: ['x'], content: 'y' }],
+      allowOpen: true
+    });
+  });
+
+  it('falls back to the default locale, then to the first locale stored', () => {
+    expect(localizeCustomDataLists({ arguments: { fi: FI, sv: SV } }, 'en', 'sv')).toEqual({ arguments: SV });
+    expect(localizeCustomDataLists({ infoSections: { fi: FI } }, 'en', 'sv')).toEqual({ infoSections: FI });
+  });
+
+  it('keeps a list stored without locales as it is, for every locale', () => {
+    expect(localizeCustomDataLists({ arguments: FI }, 'sv', 'fi')).toEqual({ arguments: FI });
+  });
+
+  it('leaves out a value that is neither a list nor a locale-keyed list', () => {
+    expect(localizeCustomDataLists({ terms: { fi: 'text' }, infoSections: null }, 'fi', 'fi')).toEqual({});
+  });
+
+  it('does not mutate its input', () => {
+    const customData = { arguments: { fi: FI } };
+    localizeCustomDataLists(customData, 'fi', 'fi');
+    expect(customData).toEqual({ arguments: { fi: FI } });
+  });
+});

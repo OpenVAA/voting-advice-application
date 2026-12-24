@@ -1,0 +1,9 @@
+{
+  "contestantApp.privacy": {
+    "acceptTermsFirst": "Akzeptéiert d’Notzungsbedingunge fir weiderzefueren.",
+    "shortTitle": "Dateschutz",
+    "testCondition": "Dëse Browser-Tab ass Deel vun enger Studie, an där Gruppe vu Benotzer d’Applikatioun mat ënnerschiddlechen Astellunge gesinn. Den Numm vun Ärem Grupp geet mat all den Notzungsdaten, déi iwwer Är Notzung vun der Applikatioun gesammelt ginn, awer net mat der Zielung vun de Säitenopruffer. E gëtt an dësem Browser-Tab gehalen, bis den Tab zougemaach gëtt.",
+    "title": "Dateschutz a Notzungsbedingunge",
+    "trackingId": "Dëse Browser-Tab hält en Identifiant fir d’Fuerschung aus dem Link, mat deem d’Applikatioun opgemaach gouf. E gëtt gehalen, bis den Tab zougemaach gëtt, a geet mat all Notzungsevenement, dat dës Applikatioun schéckt, awer net mat der Zielung vun de Säitenopruffer."
+  }
+}
