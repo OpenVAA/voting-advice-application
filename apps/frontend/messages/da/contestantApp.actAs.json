@@ -7,6 +7,7 @@
       "nominationsLocked": "Opstillinger er låst for denne kandidat."
     },
     "names": "Navne og bekræftelse redigeres på kandidatens side i admin-appen.",
+    "staysSignedIn": "Når du går tilbage, er du stadig logget ind som administrator på dette websted. Du bliver ikke logget ud her, når du logger ud af admin-appen.",
     "title": "Du redigerer som administrator: {name}"
   }
 }

@@ -7,6 +7,7 @@
       "nominationsLocked": "Nomineringarna är låsta för den här kandidaten."
     },
     "names": "Namn och bekräftelse redigeras på kandidatens sida i administrationsvyn.",
+    "staysSignedIn": "När du går tillbaka är du fortfarande inloggad som administratör på den här webbplatsen. Du loggas inte ut här när du loggar ut från administrationsvyn.",
     "title": "Du redigerar som administratör: {name}"
   }
 }

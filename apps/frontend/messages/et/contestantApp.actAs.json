@@ -7,6 +7,7 @@
       "nominationsLocked": "Kandidatuurid on selle kandidaadi jaoks lukustatud."
     },
     "names": "Nimesid ja kinnitust muudetakse haldusvaates kandidaadi lehel.",
+    "staysSignedIn": "Väljudes jääd sellel saidil administraatorina sisse logituks. Haldusvaatest väljalogimine ei logi sind siit välja.",
     "title": "Muudad administraatorina: {name}"
   }
 }

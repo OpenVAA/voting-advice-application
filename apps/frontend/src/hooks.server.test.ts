@@ -1,16 +1,18 @@
 /**
- * The server's hooks: the Supabase session handler and the error hook.
+ * The server's hooks: the logger configuration, the Supabase session handler, the error hook and the HTML root's placeholders.
  *
  * `supabaseHandle` reads the request's session before it resolves the request, so a refresh of an expired session writes its cookies on this request's response. The client it builds is the real one from `createSupabaseServerClient`, writing through the real cookie adapter; only the project URL, the publishable key and the global `fetch` are replaced, so no request leaves the test. One case swaps in a client whose session read fails.
  *
  * `handleError` answers the error the error page renders: its `message` is the response's status, which the page replaces with that status's translated message, `error.default` when there is none. A server error is logged through the shared logger and never reaches the page; a missing page is not logged; an error the app throws with `error(...)` is left as it was thrown.
+ *
+ * `renderHtmlRoot` writes the request's locale, project id and the project's locale routing into the HTML root, and writes no locale attribute value that is not a compiled locale.
  *
  * @vitest-environment node
  */
 
 import { log } from '@openvaa/app-shared';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { handleError, supabaseHandle } from './hooks.server';
+import { handleError, renderHtmlRoot, supabaseHandle } from './hooks.server';
 import type { RequestEvent } from '@sveltejs/kit';
 import type { Handle } from '@sveltejs/kit/hooks';
 import type { MockInstance } from 'vitest';
@@ -22,7 +24,9 @@ vi.mock('#lib/supabase/server.ts', async (importOriginal) => {
   return {
     ...actual,
     createSupabaseServerClient: (event: RequestEvent) =>
-      clientOverride.client ?? actual.createSupabaseServerClient(event)
+      clientOverride.client
+        ? { client: clientOverride.client, appendWrittenCookies: () => undefined }
+        : actual.createSupabaseServerClient(event)
   };
 });
 
@@ -32,6 +36,7 @@ vi.mock('#lib/utils/constants.ts', async (importOriginal) => {
     ...actual,
     constants: {
       ...actual.constants,
+      PUBLIC_LOG_LEVEL: 'info',
       PUBLIC_SUPABASE_URL: 'http://127.0.0.1:54321',
       PUBLIC_SUPABASE_PUBLISHABLE_KEY: 'sb_publishable_the-test-key'
     }
@@ -39,6 +44,26 @@ vi.mock('#lib/utils/constants.ts', async (importOriginal) => {
 });
 
 const event = {} as RequestEvent;
+
+describe('the logger configuration', () => {
+  it('writes each record as one JSON line, warnings and errors to stderr and the rest to stdout', () => {
+    const stdout = vi.spyOn(process.stdout, 'write').mockReturnValue(true);
+    const stderr = vi.spyOn(process.stderr, 'write').mockReturnValue(true);
+    let written: Array<Array<string>>;
+    try {
+      log.info('a');
+      log.warn('b');
+      log.error('c');
+      written = [stdout, stderr].map((stream) => stream.mock.calls.map(([line]) => String(line)));
+    } finally {
+      stdout.mockRestore();
+      stderr.mockRestore();
+    }
+
+    for (const line of written.flat()) expect(line).toMatch(/^[^\n]+\n$/);
+    expect(written.map((lines) => lines.map((line) => JSON.parse(line).msg))).toEqual([['a'], ['b', 'c']]);
+  });
+});
 
 describe('handleError', () => {
   let logError: MockInstance<typeof log.error>;
@@ -122,7 +147,7 @@ describe('supabaseHandle', () => {
       order.push(`set ${name}`);
     });
     const event = {
-      cookies: { getAll: () => cookies, set },
+      cookies: { getAll: () => cookies, set, serialize: (name: string, value: string) => `${name}=${value}` },
       setHeaders: vi.fn(),
       locals: {}
     } as unknown as RequestEvent;
@@ -179,6 +204,30 @@ describe('supabaseHandle', () => {
     expect(logWarn).not.toHaveBeenCalled();
   });
 
+  it('gives a bare 404 the refreshed cookies', async () => {
+    fetchSpy.mockImplementation(refreshedSession);
+    const { input, set, resolve } = requestWith([expiredSessionCookie()]);
+    resolve.mockResolvedValue(new Response(null, { status: 404 }));
+
+    const response = await supabaseHandle(input);
+
+    expect(response.status).toBe(404);
+    const [name, value] = set.mock.calls[0] as unknown as [string, string];
+    expect(response.headers.getSetCookie()).toEqual([`${name}=${value}`]);
+    expect(response.headers.get('cache-control')).toBe('private, no-store');
+  });
+
+  it('adds no second copy to a response that already sets the refreshed cookies', async () => {
+    fetchSpy.mockImplementation(refreshedSession);
+    const { input, resolve } = requestWith([expiredSessionCookie()]);
+    const cookie = `${COOKIE_NAME}=the-new-session; Path=/`;
+    resolve.mockResolvedValue(new Response('ok', { headers: { 'set-cookie': cookie } }));
+
+    const response = await supabaseHandle(input);
+
+    expect(response.headers.getSetCookie()).toEqual([cookie]);
+  });
+
   it('makes no auth request and writes no cookie for a request without a session cookie', async () => {
     const { input, resolve, set } = requestWith([]);
 
@@ -215,5 +264,39 @@ describe('supabaseHandle', () => {
     await supabaseHandle(input);
 
     expect(seen).toEqual({ supabase: expect.anything(), safeGetSession: expect.any(Function) });
+  });
+});
+
+describe('renderHtmlRoot', () => {
+  const template =
+    '<html lang="%lang%" data-default-locale="%defaultLocale%" data-locales="%locales%"><body data-project-id="%projectId%">';
+
+  it("writes the locale, the project id and the project's locale routing", () => {
+    const html = renderHtmlRoot(template, {
+      lang: 'fi',
+      projectId: 'P',
+      routing: { defaultLocale: 'fi', locales: ['fi', 'en'] }
+    });
+    expect(html).toBe('<html lang="fi" data-default-locale="fi" data-locales="fi,en"><body data-project-id="P">');
+  });
+
+  it('writes the empty string for a request with no project', () => {
+    const html = renderHtmlRoot(template, {
+      lang: 'en',
+      projectId: undefined,
+      routing: { defaultLocale: 'en', locales: ['en'] }
+    });
+    expect(html).toContain('data-project-id=""');
+  });
+
+  it('writes no value that is not a compiled locale', () => {
+    const html = renderHtmlRoot(template, {
+      lang: 'fi',
+      projectId: 'P',
+      routing: { defaultLocale: 'x" onload="', locales: ['fi', 'x" onload="', 'en'] }
+    });
+    expect(html).toContain('data-default-locale=""');
+    expect(html).toContain('data-locales="fi,en"');
+    expect(html).not.toContain('onload');
   });
 });

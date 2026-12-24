@@ -8,6 +8,7 @@
       "questionScope": "Spørgsmålsvalg",
       "loadingQuestionsFailed": "Valgets spørgsmål kunne ikke indlæses. Genindlæs siden for at prøve igen.",
       "reasons": {
+        "noLanguage": "Dette værktøj understøtter ingen af projektets sprog.",
         "noElection": "Vælg først et valg.",
         "noQuestions": "Vælg mindst ét spørgsmål."
       }

@@ -8,6 +8,7 @@
       "questionScope": "Kysymysten valinta",
       "loadingQuestionsFailed": "Vaalin kysymyksiä ei voitu ladata. Yritä uudelleen lataamalla sivu uudelleen.",
       "reasons": {
+        "noLanguage": "Tämä työkalu ei tue mitään projektin kielistä.",
         "noElection": "Valitse ensin vaalit.",
         "noQuestions": "Valitse vähintään yksi kysymys."
       }

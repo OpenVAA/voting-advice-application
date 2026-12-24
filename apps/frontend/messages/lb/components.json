@@ -76,31 +76,11 @@
     "preventNavigation": {
       "unsavedChanges": "Dir hutt ongespäichert Ännerungen. Sidd Dir sécher, datt Dir dës Säit wëllt verloossen?"
     },
+    "questionExtendedInfo": {
+      "title": "Méi gewuer ginn"
+    },
     "ranking": {
-      "poolLabel": "Nach net klasséiert",
-      "emptyHint": "Wielt d'Optiounen hei drënner an der Reiefolleg vun Ärer Preferenz.",
-      "rankOption": "{option} op d'Plaz {rank} setzen, {question}",
-      "rowControl": "{action}, Plaz {position} vun {count}, {question}",
-      "moveOptionUp": "{option} eropréckelen",
-      "moveOptionDown": "{option} erofréckelen",
-      "sharedCell": "{both}:",
-      "removeOption": "{option} aus der Reiefolleg ewechhuelen",
-      "startOver": "Nei ufänken",
       "added": "{option} op d'Plaz {rank} vun {count} gesat.",
-      "moved": "{option} op d'Plaz {rank} vun {count} geréckelt.",
-      "removed": "{option} aus der Reiefolleg ewechgeholl.",
-      "cleared": "Reiefolleg eidel gemaach.",
-      "left": [
-        {
-          "declarations": ["input count"],
-          "selectors": ["count"],
-          "match": {
-            "count=1": "Nach 1 Plaz fräi.",
-            "count=*": "Nach {count} Plazen fräi."
-          }
-        }
-      ],
-      "complete": "D'Reiefolleg ass komplett.",
       "capReached": [
         {
           "declarations": ["input count"],
@@ -111,6 +91,25 @@
           }
         }
       ],
+      "cleared": "Reiefolleg eidel gemaach.",
+      "complete": "D'Reiefolleg ass komplett.",
+      "emptyHint": "Wielt d'Optiounen hei drënner an der Reiefolleg vun Ärer Preferenz.",
+      "left": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "Nach 1 Plaz fräi.",
+            "count=*": "Nach {count} Plazen fräi."
+          }
+        }
+      ],
+      "moveOptionDown": "{option} erofréckelen",
+      "moveOptionUp": "{option} eropréckelen",
+      "moved": "{option} op d'Plaz {rank} vun {count} geréckelt.",
+      "notRanked": "Net klasséiert",
+      "notRankedList": "Net klasséiert: {options}",
+      "poolLabel": "Nach net klasséiert",
       "rankAll": [
         {
           "declarations": ["input count"],
@@ -118,16 +117,6 @@
           "match": {
             "count=1": "Klasséiert 1 Optioun.",
             "count=*": "Klasséiert all {count} Optiounen."
-          }
-        }
-      ],
-      "rankTop": [
-        {
-          "declarations": ["input count"],
-          "selectors": ["count"],
-          "match": {
-            "count=1": "Wielt Är wichtegst Optioun.",
-            "count=*": "Klasséiert Är {count} wichtegst Optiounen."
           }
         }
       ],
@@ -141,14 +130,35 @@
           }
         }
       ],
+      "rankHeader": "Plaz",
+      "rankOption": "{option} op d'Plaz {rank} setzen, {question}",
       "rankRange": "Klasséiert {min} bis {max} Optiounen.",
-      "notRanked": "Net klasséiert",
-      "notRankedList": "Net klasséiert: {options}",
-      "rankHeader": "Plaz"
+      "rankTop": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "Wielt Är wichtegst Optioun.",
+            "count=*": "Klasséiert Är {count} wichtegst Optiounen."
+          }
+        }
+      ],
+      "removeOption": "{option} aus der Reiefolleg ewechhuelen",
+      "removed": "{option} aus der Reiefolleg ewechgeholl.",
+      "rowControl": "{action}, Plaz {position} vun {count}, {question}",
+      "sharedCell": "{both}:",
+      "startOver": "Nei ufänken"
     },
     "select": {
       "noMatchingOptions": "Keng entspriechend Optiounen fonnt",
       "placeholder": "Wielt hei ënnen eng Optioun aus"
+    },
+    "sendFallback": {
+      "copied": "An d’Zwëschenoflag kopéiert.",
+      "copy": "Text kopéieren",
+      "copyFailed": "Den Text konnt net kopéiert ginn. En ass elo ausgewielt, sou datt Dir e selwer kopéiere kënnt.",
+      "messageLabel": "Äre Message",
+      "truncated": "Äre Message war ze laang fir en E-Mail-Link, dofir enthält d’E-Mail nëmmen den Ufank. Kopéiert den Text hei uewen a fügt en an d’E-Mail an."
     },
     "share": {
       "button": "Deelen",
@@ -209,9 +219,6 @@
       "unmute": "Toun aktivéieren",
       "unsupportedWarning": "Leider ënnerstëtzt Äre Browser dës Zort Video net.",
       "video": "Video"
-    },
-    "questionExtendedInfo": {
-      "title": "Méi gewuer ginn"
     }
   }
 }

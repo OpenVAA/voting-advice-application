@@ -22,6 +22,7 @@
       "./messages/{locale}/adminApp.pendingTasks.json",
       "./messages/{locale}/adminApp.questionInfo.json",
       "./messages/{locale}/adminApp.questions.json",
+      "./messages/{locale}/adminApp.support.json",
       "./messages/{locale}/authConfirm.json",
       "./messages/{locale}/contestantApp.actAs.json",
       "./messages/{locale}/contestantApp.basicInfo.json",
@@ -58,7 +59,8 @@
       "./messages/{locale}/maintenance.json",
       "./messages/{locale}/privacy.json",
       "./messages/{locale}/questions.json",
-      "./messages/{locale}/results.json"
+      "./messages/{locale}/results.json",
+      "./messages/{locale}/support.json"
     ]
   }
 }

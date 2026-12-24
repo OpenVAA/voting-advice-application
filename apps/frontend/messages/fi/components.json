@@ -76,31 +76,11 @@
     "preventNavigation": {
       "unsavedChanges": "Sinulla on tallentamattomia muutoksia. Haluatko varmasti jatkaa?"
     },
+    "questionExtendedInfo": {
+      "title": "Tutustu aiheeseen"
+    },
     "ranking": {
-      "poolLabel": "Ei vielä järjestetty",
-      "emptyHint": "Valitse alla olevat vaihtoehdot mieluisuusjärjestyksessä.",
-      "rankOption": "Aseta {option} sijalle {rank}, {question}",
-      "rowControl": "{action}, sija {position}/{count}, {question}",
-      "moveOptionUp": "Siirrä {option} ylös",
-      "moveOptionDown": "Siirrä {option} alas",
-      "sharedCell": "{both}:",
-      "removeOption": "Poista {option} järjestyksestä",
-      "startOver": "Aloita alusta",
       "added": "{option} lisätty sijalle {rank}/{count}.",
-      "moved": "{option} siirretty sijalle {rank}/{count}.",
-      "removed": "{option} poistettu järjestyksestä.",
-      "cleared": "Järjestys tyhjennetty.",
-      "left": [
-        {
-          "declarations": ["input count"],
-          "selectors": ["count"],
-          "match": {
-            "count=1": "Vielä 1 sija jäljellä.",
-            "count=*": "Vielä {count} sijaa jäljellä."
-          }
-        }
-      ],
-      "complete": "Järjestys on valmis.",
       "capReached": [
         {
           "declarations": ["input count"],
@@ -111,6 +91,25 @@
           }
         }
       ],
+      "cleared": "Järjestys tyhjennetty.",
+      "complete": "Järjestys on valmis.",
+      "emptyHint": "Valitse alla olevat vaihtoehdot mieluisuusjärjestyksessä.",
+      "left": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "Vielä 1 sija jäljellä.",
+            "count=*": "Vielä {count} sijaa jäljellä."
+          }
+        }
+      ],
+      "moveOptionDown": "Siirrä {option} alas",
+      "moveOptionUp": "Siirrä {option} ylös",
+      "moved": "{option} siirretty sijalle {rank}/{count}.",
+      "notRanked": "Ei järjestetty",
+      "notRankedList": "Ei järjestetty: {options}",
+      "poolLabel": "Ei vielä järjestetty",
       "rankAll": [
         {
           "declarations": ["input count"],
@@ -118,16 +117,6 @@
           "match": {
             "count=1": "Järjestä 1 vaihtoehto.",
             "count=*": "Järjestä kaikki {count} vaihtoehtoa."
-          }
-        }
-      ],
-      "rankTop": [
-        {
-          "declarations": ["input count"],
-          "selectors": ["count"],
-          "match": {
-            "count=1": "Valitse tärkein vaihtoehtosi.",
-            "count=*": "Järjestä {count} tärkeintä vaihtoehtoasi."
           }
         }
       ],
@@ -141,14 +130,35 @@
           }
         }
       ],
+      "rankHeader": "Sija",
+      "rankOption": "Aseta {option} sijalle {rank}, {question}",
       "rankRange": "Järjestä {min}–{max} vaihtoehtoa.",
-      "notRanked": "Ei järjestetty",
-      "notRankedList": "Ei järjestetty: {options}",
-      "rankHeader": "Sija"
+      "rankTop": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "Valitse tärkein vaihtoehtosi.",
+            "count=*": "Järjestä {count} tärkeintä vaihtoehtoasi."
+          }
+        }
+      ],
+      "removeOption": "Poista {option} järjestyksestä",
+      "removed": "{option} poistettu järjestyksestä.",
+      "rowControl": "{action}, sija {position}/{count}, {question}",
+      "sharedCell": "{both}:",
+      "startOver": "Aloita alusta"
     },
     "select": {
       "noMatchingOptions": "Ei hakuasi vastaavia vaihtoehtoja",
       "placeholder": "Valitse vaihtoehto alta"
+    },
+    "sendFallback": {
+      "copied": "Kopioitu leikepöydälle.",
+      "copy": "Kopioi teksti",
+      "copyFailed": "Tekstiä ei voitu kopioida. Se on nyt valittuna, joten voit kopioida sen itse.",
+      "messageLabel": "Viestisi",
+      "truncated": "Viestisi oli liian pitkä sähköpostilinkkiin, joten sähköpostissa on vain sen alku. Kopioi yllä oleva teksti ja liitä se sähköpostiin."
     },
     "share": {
       "button": "Jaa",
@@ -209,9 +219,6 @@
       "unmute": "Äänet päälle",
       "unsupportedWarning": "Selaimesi ei valitettavasti voi näyttää tätä videota.",
       "video": "Video"
-    },
-    "questionExtendedInfo": {
-      "title": "Tutustu aiheeseen"
     }
   }
 }

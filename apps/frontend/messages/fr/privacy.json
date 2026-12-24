@@ -49,6 +49,7 @@
       "denied": "Je ne souhaite pas partager mes données",
       "granted": "Oui, j’accepte de partager mes données"
     },
+    "supportTickets": "Lorsque vous contactez l’assistance, votre message est enregistré avec l’adresse de réponse que vous indiquez et le fait qu’elle soit ou non celle de votre compte, les informations listées dans le formulaire, l’identification de votre navigateur et, si vous êtes connecté·e, votre compte. Les administrateur·rice·s et rédacteur·rice·s de l’application le lisent. Une copie, avec votre adresse de réponse, peut également être envoyée par e-mail à des administrateur·rice·s et à l’adresse de contact de l’application. Les données personnelles enregistrées avec le message sont effacées 180 jours après son traitement ; les copies envoyées par e-mail ne sont pas effacées automatiquement.",
     "title": "Confidentialité",
     "trackingOptOut": {
       "label": "Ne pas collecter de données d’utilisation sur mon usage de l’application"

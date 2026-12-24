@@ -1,0 +1,92 @@
+{
+  "adminApp.support": {
+    "bulk": {
+      "delete": "Läschen",
+      "deleteBody": "Déi gewielten Ufroe ginn definitiv geläscht: {count}. Dat kann net réckgängeg gemaach ginn.",
+      "deleteConfirm": "Ufroe läschen",
+      "deleteTitle": "Déi gewielten Ufroe läschen?",
+      "label": "Aktioune fir déi gewielten Ufroen",
+      "note": "Notiz zur Léisung (fakultativ)",
+      "noteHint": "Gëtt mat den Ufroe gespäichert, déi Dir léist, nees opmaacht oder als ongewollt markéiert. Nëmmen d’Administrateuren an d’Redaktere vun der Applikatioun gesinn se.",
+      "reopen": "Nees opmaachen",
+      "resolve": "Als geléist markéieren",
+      "selected": "Gewielt Ufroen: {count}",
+      "spam": "Als ongewollt markéieren"
+    },
+    "columns": {
+      "category": "Kategorie",
+      "created": "Empfaangen",
+      "details": "Message an Detailer",
+      "notification": "Benoriichtegung per E-Mail",
+      "reference": "Referenz",
+      "status": "Zoustand"
+    },
+    "details": {
+      "context": "Detailer, déi mam Message geschéckt goufen",
+      "entity": "Kandidat",
+      "message": "Text vum Message",
+      "noReply": "De Sender huet keng Äntwertadress uginn.",
+      "note": "Notiz zur Léisung",
+      "purged": "Déi perséinlech Donnéeë vun dëser Ufro goufe geläscht.",
+      "replyEmail": "Äntwertadress",
+      "signedIn": "Vun engem ugemellte Benotzer geschéckt.",
+      "summary": "Message an Detailer: {reference}",
+      "unverified": "net confirméiert",
+      "userAgent": "Webbrowser",
+      "verified": "confirméiert"
+    },
+    "empty": "Et gëtt keng oppe Supportufroen.",
+    "filters": {
+      "allCategories": "All Kategorien",
+      "apply": "Ufroe weisen",
+      "category": "Kategorie",
+      "status": "Zoustand"
+    },
+    "intro": "Messagen, déi mam Supportformular geschéckt goufen, déi eelst als éischt. Äntwert dem Sender per E-Mail, wann en eng Adress uginn huet.",
+    "loadFailed": "D’Supportufroe konnten net geluede ginn.",
+    "noResults": "Keng Ufro passt zu dëser Usiicht.",
+    "notify": {
+      "deferred": "Net geschéckt: ze vill Ufroen an enger Stonn",
+      "failed": "Net geschéckt: d’E-Mail ass feelgeschloen",
+      "noRecipient": "Net geschéckt: keen huet ëm eng Benoriichtegung gefrot",
+      "pending": "Waart drop, geschéckt ze ginn",
+      "sending": "Gëtt geschéckt",
+      "sent": "Geschéckt"
+    },
+    "optIn": {
+      "hint": "Dir kritt eng E-Mail iwwer nei Ufroe vun dësem Projet. Wa bannent enger Stonn vill Ufroen erakommen, gëtt fir verschiddener keng eegen E-Mail geschéckt, an eng spéider E-Mail seet, wéi vill der waarden.",
+      "label": "Schéckt mir eng E-Mail iwwer nei Ufroen",
+      "off": "Dir kritt keng E-Mail méi iwwer nei Ufroen.",
+      "on": "Dir kritt elo eng E-Mail iwwer nei Ufroen."
+    },
+    "pageOutOfRange": "Op dëser Säit gëtt et keng Ufroen.",
+    "pager": {
+      "firstPage": "Op déi éischt Säit goen"
+    },
+    "regionLabel": "Supportufroen",
+    "result": {
+      "changed": "Zënter dem Luede vun der Säit geännert, esou gelooss: {references}.",
+      "deleted": "Geläscht Ufroen: {count}.",
+      "done": "Aktualiséiert Ufroen: {count}.",
+      "failed": "D’Aktioun ass net fäerdeg ginn. Probéiert w.e.g. nach eng Kéier.",
+      "forbidden": "Dir däerft keng Supportufroen änneren.",
+      "invalid": "D’Aktioun gouf net ugeholl. Luet d’Säit nei a probéiert nach eng Kéier.",
+      "notFound": "Net méi an der Schlaang vun dësem Projet: {references}."
+    },
+    "search": {
+      "placeholder": "Referenz, Message oder E-Mail-Adress"
+    },
+    "select": {
+      "all": "All Ufroen op dëser Säit auswielen",
+      "row": "Ufro {reference} auswielen"
+    },
+    "status": {
+      "all": "All Zoustänn",
+      "open": "Op",
+      "resolved": "Geléist",
+      "spam": "Ongewollt"
+    },
+    "title": "Supportufroen",
+    "total": "Ufroen: {total}"
+  }
+}

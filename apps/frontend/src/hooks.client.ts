@@ -1,13 +1,15 @@
 /* eslint-disable func-style -- SvelteKit hooks use typed const exports by convention */
 import { configureLogger, log } from '@openvaa/app-shared';
 import { installClientErrorReporter, reportNavigationError } from '#lib/clientErrors/reporter.ts';
+import { PROJECT_STRATEGY, projectLocaleOfUrl, seedBrowserLocaleRouting } from '#lib/i18n/strategy.ts';
+import * as paraglideRuntime from '#lib/paraglide/runtime.js';
 import { constants } from '#lib/utils/constants.ts';
 import { resolveLogLevel } from '#lib/utils/logLevel.ts';
 import type { ClientInit, HandleClientError } from '@sveltejs/kit/hooks';
 
 // Configure the shared logger for the BROWSER module graph.
-// The logger's enablement is module-scope state and SvelteKit runs the client and the server as separate module graphs, so this call configures only the browser half; `hooks.server.ts` makes the matching call for SSR.
-// THE ORDER OF THE THREE STATEMENTS BELOW IS LOAD-BEARING: resolve, then configure, and only then emit. `emit` early-returns while the threshold is still `'silent'` (`packages/app-shared/src/logging/logger.ts:67`), so a record emitted before `configureLogger` would be dropped and the message about silence would itself be silent. The three statements are byte-identical in the other entry point because the browser and the server must run at the same level.
+// The logger's enablement is module-scope state and SvelteKit runs the client and the server as separate module graphs, so this call configures only the browser half; `hooks.server.ts` configures the SSR half.
+// Resolve, configure, then emit, in that order: the logger drops records while its threshold is still `'silent'`, so a problem reported before `configureLogger` would be lost. `hooks.server.ts` resolves the level the same way, so the browser and the server run at the same level; only the server sets a sink.
 const { level: logLevel, problem: logLevelProblem } = resolveLogLevel(
   constants.PUBLIC_LOG_LEVEL,
   import.meta.env.DEV,
@@ -22,6 +24,13 @@ if (logLevelProblem) {
     level: logLevel
   });
 }
+
+// The tab's locale routing and Paraglide's `custom-project` strategy must be in place before the app's first `getLocale()`: Paraglide resolves the strategies on every call, but the first call also runs a one-time `setLocale` with its answer, and the app renders before a root layout load could provide the routing. The routing is read from the attributes the server wrote on `<html>`; the strategy reads `window.location`, never the page state's URL, which a load would track. Switching the language follows a localized href, so `setLocale` has nothing to do.
+seedBrowserLocaleRouting(document.documentElement);
+paraglideRuntime.defineCustomClientStrategy(PROJECT_STRATEGY, {
+  getLocale: () => projectLocaleOfUrl(window.location.href),
+  setLocale: () => {}
+});
 
 /**
  * Install the client error reporter once the app starts in the browser, so that uncaught errors and unhandled rejections are reported to the server's log.

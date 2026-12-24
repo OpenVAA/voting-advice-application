@@ -7,6 +7,7 @@
       "nominationsLocked": "Les candidatures sont verrouillées pour ce candidat ou cette candidate."
     },
     "names": "Les noms et la confirmation se modifient sur la page du candidat ou de la candidate dans l’application d’administration.",
+    "staysSignedIn": "Lorsque vous retournez à l’application d’administration, vous restez connecté·e en tant qu’administrateur·rice sur ce site. Vous déconnecter de l’application d’administration ne vous déconnecte pas ici.",
     "title": "Modification en tant qu’administrateur·rice : {name}"
   }
 }

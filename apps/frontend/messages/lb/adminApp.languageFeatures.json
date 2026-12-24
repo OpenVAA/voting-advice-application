@@ -8,6 +8,7 @@
       "questionScope": "Auswiel vun de Froen",
       "loadingQuestionsFailed": "D’Froe vun dëser Wal konnten net geluede ginn. Luet d’Säit nei fir et nach eng Kéier ze probéieren.",
       "reasons": {
+        "noLanguage": "Dësen Tool ënnerstëtzt keng vun de Sprooche vum Projet.",
         "noElection": "Wielt fir d’éischt eng Wal.",
         "noQuestions": "Wielt mindestens eng Fro."
       }

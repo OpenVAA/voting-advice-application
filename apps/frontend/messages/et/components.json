@@ -76,31 +76,11 @@
     "preventNavigation": {
       "unsavedChanges": "Sul on salvestamata muudatusi. Kas oled kindel, et soovid sellelt lehelt lahkuda?"
     },
+    "questionExtendedInfo": {
+      "title": "Tutvu teemaga"
+    },
     "ranking": {
-      "poolLabel": "Veel järjestamata",
-      "emptyHint": "Vali allolevad valikud eelistuse järjekorras.",
-      "rankOption": "Pane {option} kohale {rank}, {question}",
-      "rowControl": "{action}, koht {position}/{count}, {question}",
-      "moveOptionUp": "Liiguta {option} üles",
-      "moveOptionDown": "Liiguta {option} alla",
-      "sharedCell": "{both}:",
-      "removeOption": "Eemalda {option} järjestusest",
-      "startOver": "Alusta otsast",
       "added": "{option} lisatud kohale {rank}/{count}.",
-      "moved": "{option} viidud kohale {rank}/{count}.",
-      "removed": "{option} eemaldatud järjestusest.",
-      "cleared": "Järjestus tühjendatud.",
-      "left": [
-        {
-          "declarations": ["input count"],
-          "selectors": ["count"],
-          "match": {
-            "count=1": "Jäänud on 1 koht.",
-            "count=*": "Jäänud on {count} kohta."
-          }
-        }
-      ],
-      "complete": "Järjestus on valmis.",
       "capReached": [
         {
           "declarations": ["input count"],
@@ -111,6 +91,25 @@
           }
         }
       ],
+      "cleared": "Järjestus tühjendatud.",
+      "complete": "Järjestus on valmis.",
+      "emptyHint": "Vali allolevad valikud eelistuse järjekorras.",
+      "left": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "Jäänud on 1 koht.",
+            "count=*": "Jäänud on {count} kohta."
+          }
+        }
+      ],
+      "moveOptionDown": "Liiguta {option} alla",
+      "moveOptionUp": "Liiguta {option} üles",
+      "moved": "{option} viidud kohale {rank}/{count}.",
+      "notRanked": "Järjestamata",
+      "notRankedList": "Järjestamata: {options}",
+      "poolLabel": "Veel järjestamata",
       "rankAll": [
         {
           "declarations": ["input count"],
@@ -118,16 +117,6 @@
           "match": {
             "count=1": "Järjesta 1 valik.",
             "count=*": "Järjesta kõik {count} valikut."
-          }
-        }
-      ],
-      "rankTop": [
-        {
-          "declarations": ["input count"],
-          "selectors": ["count"],
-          "match": {
-            "count=1": "Vali oma kõige olulisem valik.",
-            "count=*": "Järjesta oma {count} kõige olulisemat valikut."
           }
         }
       ],
@@ -141,14 +130,35 @@
           }
         }
       ],
+      "rankHeader": "Koht",
+      "rankOption": "Pane {option} kohale {rank}, {question}",
       "rankRange": "Järjesta {min}–{max} valikut.",
-      "notRanked": "Järjestamata",
-      "notRankedList": "Järjestamata: {options}",
-      "rankHeader": "Koht"
+      "rankTop": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "Vali oma kõige olulisem valik.",
+            "count=*": "Järjesta oma {count} kõige olulisemat valikut."
+          }
+        }
+      ],
+      "removeOption": "Eemalda {option} järjestusest",
+      "removed": "{option} eemaldatud järjestusest.",
+      "rowControl": "{action}, koht {position}/{count}, {question}",
+      "sharedCell": "{both}:",
+      "startOver": "Alusta otsast"
     },
     "select": {
       "noMatchingOptions": "Sinu otsingule vastavaid valikuid ei leitud",
       "placeholder": "Vali allpool olev valik"
+    },
+    "sendFallback": {
+      "copied": "Kopeeritud lõikelauale.",
+      "copy": "Kopeeri tekst",
+      "copyFailed": "Teksti ei saanud kopeerida. See on nüüd valitud, nii et saad selle ise kopeerida.",
+      "messageLabel": "Sinu sõnum",
+      "truncated": "Sinu sõnum oli e-kirja lingi jaoks liiga pikk, seega sisaldab e-kiri ainult selle algust. Kopeeri ülal olev tekst ja kleebi see e-kirja."
     },
     "share": {
       "button": "Jaga",
@@ -209,9 +219,6 @@
       "unmute": "Heli sisse",
       "unsupportedWarning": "Kahjuks ei toeta sinu brauser seda tüüpi videot.",
       "video": "Video"
-    },
-    "questionExtendedInfo": {
-      "title": "Tutvu teemaga"
     }
   }
 }
