@@ -15,6 +15,8 @@ export type {
   ContestantLinkTarget,
   CreateCategoryOutcome,
   CreateQuestionOutcome,
+  CustomizationReadOutcome,
+  CustomizationSaveOutcome,
   DeleteCategoryOutcome,
   DeleteOutcome,
   ImportQuestionsOutcome,
@@ -35,6 +37,7 @@ export type {
   VersionedWriteOutcome
 } from './adapters/supabase/adminWriter/supabaseAdminWriter';
 export { PENDING_TASKS_PAGE_SIZE } from './adapters/supabase/adminWriter/supabaseAdminWriter';
+export { toPublicAssetUrl } from './adapters/supabase/utils/storageUrl';
 
 /**
  * Obtain an `AdminWriter` for ONE request, or for ONE job.

@@ -1,11 +1,11 @@
 /**
  * The browser's analytics send policy: which sends are allowed and which prompts are shown.
  *
- * Every rule is a pure function of its input. Nothing here reads a global; the caller passes in the projection the server sent, the Global Privacy Control signal, the `trackEvents` setting and the visitor's stored consent choice.
+ * Every rule is a pure function of its input. Nothing here reads a global; the caller passes in the projection the server sent, the Global Privacy Control signal, the `trackEvents` setting and the visitor's consent that applies.
  */
 import { appOfRoute } from '#lib/analytics/appOfRoute.ts';
 import type { AnalyticsProjection } from '#lib/analytics/modes.ts';
-import type { ConsentPreferenceKey, ConsentStatus } from '../userPreferences.type';
+import type { ConsentChoice, ConsentPreferenceKey, ConsentStatus } from '../userPreferences.type';
 
 /**
  * The member of `UserPreferences` holding the consent choice that applies on a route. The Contestant App keeps its own choice, made when accepting the terms of use, so that it never answers the voter app's consent prompt; every other route reads the choice made in the voter app.
@@ -16,6 +16,30 @@ export function consentPreferenceKey(routeId: string | null | undefined): Consen
   return routeId != null && appOfRoute(routeId) === 'contestant' ? 'contestantDataConsent' : 'dataCollection';
 }
 
+/**
+ * The consent that applies in the tab, given the stored choice.
+ *
+ * A grant of the voter app's choice that was not made while a research tracking id was held was given under the text that calls the data anonymous. While the tab holds a tracking id such a grant reads as not made, so nothing is sent under it and the voter is asked again. A refusal always stands, and so does the Contestant App's own choice.
+ *
+ * @param input.key - The member of `UserPreferences` the choice is stored under.
+ * @param input.choice - The stored choice, if any.
+ * @param input.holdsTrackingId - Whether the tab holds a research tracking id.
+ * @returns The consent that applies, or `undefined` when no choice does.
+ */
+export function applicableConsent({
+  key,
+  choice,
+  holdsTrackingId
+}: {
+  key: ConsentPreferenceKey;
+  choice: ConsentChoice | undefined;
+  holdsTrackingId: boolean;
+}): ConsentStatus | undefined {
+  if (key === 'dataCollection' && holdsTrackingId && choice?.consent === 'granted' && !choice.coversTrackingId)
+    return undefined;
+  return choice?.consent;
+}
+
 /** Everything the send policy decides on. */
 export type SendPolicyInput = {
   /** What the server tells the browser about analytics. */
@@ -24,7 +48,7 @@ export type SendPolicyInput = {
   globalPrivacyControl: boolean;
   /** The `trackEvents` application setting. */
   trackEvents: boolean;
-  /** The visitor's stored consent choice for the app of the current route (`consentPreferenceKey`), or `undefined` when none is stored. */
+  /** The visitor's consent that applies on the current route (`applicableConsent`), or `undefined` when no choice does. */
   consent: ConsentStatus | undefined;
 };
 

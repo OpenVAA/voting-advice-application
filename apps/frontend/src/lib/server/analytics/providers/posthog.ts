@@ -6,7 +6,7 @@
  * A failed forward is logged with a closed whitelist of facts: the transport error's symbolic code, or the HTTP status. Never the host, the key, the request body or the response body.
  */
 import { log } from '@openvaa/app-shared';
-import type { AnalyticsEvent } from '#lib/analytics/analyticsEvent.type.ts';
+import type { AnalyticsEvent, EventTags } from '#lib/analytics/analyticsEvent.type.ts';
 import type { AnalyticsProvider, AnalyticsProviderDeps } from './provider.type';
 
 /** The path of PostHog's batch capture endpoint, joined to the configured host. */
@@ -33,14 +33,15 @@ export type PostHogBatchItem = {
 /**
  * Map one event to a PostHog batch item. This is the one place an event becomes a PostHog item.
  *
- * The id is the event's visit id when it has one, otherwise one fresh value from `randomId`. A pageview always gets a fresh value, so it is never linked to the visit's other events. `$session_id` is set only from a visit id. The id is written at the top level of the item and inside `properties`, with the same value, because which of the two placements the batch endpoint reads is not settled.
+ * The id is the event's visit id when it has one, otherwise one fresh value from `randomId`. A pageview always gets a fresh value, so it is never linked to the visit's other events. `$session_id` is set only from a visit id. The test condition and the research tracking id become the properties `openvaa.testCondition` and `openvaa.trackingId`, never on a pageview, and the tracking id is never the person id. The id is written at the top level of the item and inside `properties`, with the same value, because which of the two placements the batch endpoint reads is not settled.
  *
  * @param event - The event as the relay keeps it. It is not changed.
  * @param randomId - Returns a fresh random id; called at most once.
  * @returns The item.
  */
 export function toPostHogBatchItem(event: AnalyticsEvent, randomId: () => string): PostHogBatchItem {
-  const visitId = event.name === PAGEVIEW ? undefined : event.visitId;
+  const tags: EventTags = event.name === PAGEVIEW ? {} : event;
+  const { visitId, testCondition, trackingId } = tags;
   const distinctId = visitId ?? randomId();
   return {
     event: event.name,
@@ -51,6 +52,8 @@ export function toPostHogBatchItem(event: AnalyticsEvent, randomId: () => string
       'openvaa.app': event.app,
       distinct_id: distinctId,
       ...(visitId === undefined ? {} : { $session_id: visitId }),
+      ...(testCondition === undefined ? {} : { 'openvaa.testCondition': testCondition }),
+      ...(trackingId === undefined ? {} : { 'openvaa.trackingId': trackingId }),
       $process_person_profile: false,
       $geoip_disable: true
     }

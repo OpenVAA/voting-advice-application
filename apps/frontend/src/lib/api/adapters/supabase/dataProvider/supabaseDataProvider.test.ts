@@ -1,4 +1,4 @@
-import { configureLogger, dynamicSettings } from '@openvaa/app-shared';
+import { configureLogger, deriveTheme, dynamicSettings } from '@openvaa/app-shared';
 import {
   DataRoot,
   ENTITY_TYPE,
@@ -9,11 +9,23 @@ import {
 import { Constants } from '@openvaa/supabase-types';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { SupabaseDataProvider } from './supabaseDataProvider';
-import type { DynamicSettings, LogRecord } from '@openvaa/app-shared';
+import {
+  CUSTOMIZATION_PARSE_FAILURE_MESSAGE,
+  THEME_CONTRAST_FAILURE_MESSAGE,
+  THEME_DERIVATION_FAILURE_MESSAGE
+} from '../utils/parseFailureMessages';
+import type * as AppShared from '@openvaa/app-shared';
+import type { LogRecord, StoredFont, ThemeColorInput, ThemeInput } from '@openvaa/app-shared';
 import type { Database } from '@openvaa/supabase-types';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { ParseAnswersOptions } from '#lib/api/utils/parseAnswers.ts';
 import type { SupabaseAdapterConfig } from '../supabaseAdapter.type';
+
+// A pass-through `deriveTheme`, so that one case can make it throw an error other than a contrast failure.
+vi.mock('@openvaa/app-shared', async (importOriginal) => {
+  const actual = await importOriginal<typeof AppShared>();
+  return { ...actual, deriveTheme: vi.fn(actual.deriveTheme) };
+});
 
 // Mock the public environment record before any imports that depend on it
 vi.mock('#lib/utils/publicEnv.ts', () => ({
@@ -197,15 +209,6 @@ async function withCapturedLogs<TResult>(
   }
 }
 
-// Local narrow type for assertion casts in this file (replaces `(result as any)` patterns).
-// reason: assertions read into nested JSONB shapes that aren't in DynamicSettings's strict typing
-type DynamicSettingsTestNarrow = Partial<DynamicSettings> & {
-  notifications?: {
-    contestantApp?: { title?: string; content?: string };
-    voterApp?: { title?: string; content?: string };
-  };
-};
-
 // Local narrow for entity/nomination test assertions — tests read fields the variant types make optional.
 // reason: AnyEntityVariantData / AnyNominationVariantPublicData are discriminated unions; tests read across variants
 type EntityTestNarrow = {
@@ -277,6 +280,24 @@ describe('SupabaseDataProvider', () => {
     provider = new SupabaseDataProvider(config);
   });
 
+  /**
+   * Mock a project that is closed for voters and whose settings row the caller cannot read.
+   * @param publicSettings - What `get_public_app_settings` answers.
+   */
+  function mockClosedProject(publicSettings: unknown): void {
+    mockSupabase._mockResponses['app_settings'] = { data: null, error: null };
+    mockSupabase._mockRpcResponses['project_open_for_voters'] = { data: false, error: null };
+    mockSupabase._mockRpcResponses['get_public_app_settings'] = { data: publicSettings, error: null };
+  }
+
+  /**
+   * The names of the RPCs the provider has called, in call order.
+   * @returns One name per call.
+   */
+  function rpcNamesCalled(): Array<string> {
+    return mockSupabase.rpc.mock.calls.map(([fnName]) => fnName);
+  }
+
   describe('getProjectDefaultLocale', () => {
     it("asks the database for its own project's default locale and answers it", async () => {
       mockSupabase._mockRpcResponses['project_default_locale'] = { data: 'fi', error: null };
@@ -308,24 +329,6 @@ describe('SupabaseDataProvider', () => {
       contestantApp: { servedEntityTypes: null }
     };
 
-    /**
-     * Mock a project that is closed for voters and whose settings row the caller cannot read.
-     * @param publicSettings - What `get_public_app_settings` answers.
-     */
-    function mockClosedProject(publicSettings: unknown): void {
-      mockSupabase._mockResponses['app_settings'] = { data: null, error: null };
-      mockSupabase._mockRpcResponses['project_open_for_voters'] = { data: false, error: null };
-      mockSupabase._mockRpcResponses['get_public_app_settings'] = { data: publicSettings, error: null };
-    }
-
-    /**
-     * The names of the RPCs the provider has called, in call order.
-     * @returns One name per call.
-     */
-    function rpcNamesCalled(): Array<string> {
-      return mockSupabase.rpc.mock.calls.map(([fnName]) => fnName);
-    }
-
     it('fetches from app_settings table and returns the validated settings JSONB', async () => {
       const mockSettings = {
         access: { contestantApp: true, underMaintenance: false },
@@ -342,65 +345,57 @@ describe('SupabaseDataProvider', () => {
       expect(result).toEqual(mockSettings);
     });
 
-    it('localizes notification title and content fields when locale provided', async () => {
+    it('returns notification titles and contents as the locale objects they are stored as, at the root and in a test condition', async () => {
       const mockSettings = {
         notifications: {
-          contestantApp: {
-            show: true,
-            title: { en: 'English title', fi: 'Finnish title' },
-            content: { en: 'English content', fi: 'Finnish content' }
-          },
-          voterApp: {
-            show: true,
-            title: { en: 'Voter EN', fi: 'Voter FI' },
-            content: { en: 'Content EN', fi: 'Content FI' }
-          }
+          voterApp: { show: true, title: { en: 'Root EN', fi: 'Root FI' }, content: { en: 'Body', fi: 'Teksti' } }
+        },
+        testConditions: {
+          B: { notifications: { voterApp: { show: true, title: { en: 'Hi', fi: 'Moi' } } } }
         }
       };
-      mockSupabase._mockResponses['app_settings'] = {
-        data: { settings: mockSettings },
-        error: null
-      };
+      mockSupabase._mockResponses['app_settings'] = { data: { settings: mockSettings }, error: null };
 
-      // Create a provider with fi locale
-      const fiConfig: SupabaseAdapterConfig = {
-        fetch: vi.fn(),
-        client: asSupabaseMock(mockSupabase),
-        locale: 'fi',
-        defaultLocale: 'en'
-      };
-      const fiProvider = new SupabaseDataProvider(fiConfig);
+      const { result, records } = await withCapturedLogs(() => provider.getAppSettings());
 
-      const result = await fiProvider.getAppSettings();
-
-      const r = result as DynamicSettingsTestNarrow;
-      expect(r.notifications?.contestantApp?.title).toBe('Finnish title');
-      expect(r.notifications?.contestantApp?.content).toBe('Finnish content');
-      expect(r.notifications?.voterApp?.title).toBe('Voter FI');
-      expect(r.notifications?.voterApp?.content).toBe('Content FI');
+      expect(result).toEqual(mockSettings);
+      expect(records).toHaveLength(0);
     });
 
-    // `routes/+layout.ts` passes `{ locale: lang }` to `getAppSettings()`, as its two siblings in the same `Promise.all` do; without a locale the notification banners render in English — or in whichever key comes first, for a column with no `en` entry — for every user on every route. Two paths reach the Finnish copy, and BOTH are asserted, because the request-level locale and the construction-level fallback are independent and either one silently going away would restore the defect.
-    it('localizes notifications from the per-call `options.locale`, which overrides the construction locale', async () => {
-      const mockSettings = {
-        notifications: {
-          voterApp: {
-            show: true,
-            title: { en: 'Voter EN', fi: 'Voter FI' },
-            content: { en: 'Content EN', fi: 'Content FI' }
+    it.each([
+      [
+        'question weights',
+        { matching: { minimumAnswers: 3, questionWeights: 'half-normal-duoble' } },
+        { matching: { minimumAnswers: 3 } },
+        'matching.questionWeights'
+      ],
+      [
+        'a test condition variant',
+        {
+          testConditions: {
+            A: { matching: { minimumAnswers: 2 } },
+            weights: { matching: { questionWeights: 'half-normal-duoble' } }
           }
-        }
-      };
-      mockSupabase._mockResponses['app_settings'] = {
-        data: { settings: mockSettings },
-        error: null
-      };
+        },
+        { testConditions: { A: { matching: { minimumAnswers: 2 } } } },
+        'testConditions.weights'
+      ]
+    ])('drops invalid %s alone and reports the path once', async (_case, settings, kept, path) => {
+      mockSupabase._mockResponses['app_settings'] = { data: { settings }, error: null };
 
-      // `provider` is built with NO construction locale, exactly as a caller that names the language per call would have it.
-      const result = (await provider.getAppSettings({ locale: 'fi' })) as DynamicSettingsTestNarrow;
+      const { result, records } = await withCapturedLogs(() => provider.getAppSettings());
 
-      expect(result.notifications?.voterApp?.title).toBe('Voter FI');
-      expect(result.notifications?.voterApp?.content).toBe('Content FI');
+      expect(result).toEqual(kept);
+      expect(records).toHaveLength(1);
+      expect(records[0].severityText).toBe('ERROR');
+      expect(records[0].attributes).toEqual({
+        column: 'app_settings.settings',
+        id: undefined,
+        issues: [path],
+        rejectedKeys: [],
+        preserved: true
+      });
+      expect(JSON.stringify(records[0])).not.toContain('duoble');
     });
 
     // REGRESSION. Zero `app_settings` rows is what anon reads on a project that is not open for voters. Mapped to `{}`, the empty election data would be rejected in the voter app's root layout, and every route including both login pages would render the global error page. Zero rows asks the project's own openness, and only that answer decides.
@@ -903,6 +898,161 @@ describe('SupabaseDataProvider', () => {
       );
     });
 
+    it('localizes the alt of both posters into the requested locale', async () => {
+      mockSupabase._mockResponses['app_settings'] = {
+        data: {
+          customization: {
+            poster: { path: 'proj/poster.jpg', alt: { en: 'Poster EN', fi: 'Poster FI' } },
+            contestantPoster: { path: 'proj/cand.png', alt: { en: 'Candidate poster EN' } }
+          }
+        },
+        error: null
+      };
+      const fiProvider = new SupabaseDataProvider({
+        fetch: vi.fn(),
+        client: asSupabaseMock(mockSupabase),
+        locale: 'fi',
+        defaultLocale: 'en'
+      });
+
+      const result = await fiProvider.getAppCustomization();
+
+      expect(result.poster?.alt).toBe('Poster FI');
+      expect(result.contestantPoster?.alt).toBe('Candidate poster EN');
+      expect(result.poster?.url).toBe('http://localhost:54321/storage/v1/object/public/public-assets/proj/poster.jpg');
+    });
+
+    it('resolves the admin poster, the share image and the partner logos in the requested locale', async () => {
+      mockSupabase._mockResponses['app_settings'] = {
+        data: {
+          customization: {
+            adminPoster: { path: 'proj/admin.png', pathDark: 'proj/admin-dark.png', alt: { en: 'Admin EN' } },
+            shareImage: { path: 'proj/share.png', alt: { en: 'Share EN', fi: 'Share FI' } },
+            partnerLogos: [
+              {
+                id: '1b4e28ba-2fa1-41d2-883f-0016d3cca427',
+                path: 'proj/eu-en.png',
+                byLocale: { fi: { path: 'proj/eu-fi.png' } },
+                alt: { en: 'EU EN', fi: 'EU FI' },
+                href: 'https://european-union.europa.eu/'
+              },
+              { id: '6fa459ea-ee8a-4ca4-894e-db77e160355e', path: 'proj/partner.svg' }
+            ]
+          }
+        },
+        error: null
+      };
+      const fiProvider = new SupabaseDataProvider({
+        fetch: vi.fn(),
+        client: asSupabaseMock(mockSupabase),
+        locale: 'fi',
+        defaultLocale: 'en'
+      });
+
+      const result = await fiProvider.getAppCustomization();
+
+      const storage = 'http://localhost:54321/storage/v1/object/public/public-assets';
+      expect(result.adminPoster?.url).toBe(`${storage}/proj/admin.png`);
+      expect(result.adminPoster?.urlDark).toBe(`${storage}/proj/admin-dark.png`);
+      expect(result.adminPoster?.alt).toBe('Admin EN');
+      expect(result.shareImage?.url).toBe(`${storage}/proj/share.png`);
+      expect(result.shareImage?.alt).toBe('Share FI');
+      expect(result.partnerLogos).toEqual([
+        {
+          id: '1b4e28ba-2fa1-41d2-883f-0016d3cca427',
+          url: `${storage}/proj/eu-fi.png`,
+          alt: 'EU FI',
+          href: 'https://european-union.europa.eu/'
+        },
+        { id: '6fa459ea-ee8a-4ca4-894e-db77e160355e', url: `${storage}/proj/partner.svg`, alt: '' }
+      ]);
+    });
+
+    it('drops partner logos with a link that is not an http(s) URL alone, with one parse-failure record', async () => {
+      mockSupabase._mockResponses['app_settings'] = {
+        data: {
+          customization: {
+            publisherName: { en: 'Publisher EN' },
+            shareImage: { path: 'proj/share.png' },
+            partnerLogos: [
+              { id: '1b4e28ba-2fa1-41d2-883f-0016d3cca427', path: 'proj/eu.png', href: 'javascript:alert(1)' }
+            ]
+          }
+        },
+        error: null
+      };
+
+      const { result, records } = await withCapturedLogs(() => provider.getAppCustomization());
+
+      expect(result.partnerLogos).toBeUndefined();
+      expect(result.publisherName).toBe('Publisher EN');
+      expect(result.shareImage?.url).toBe(
+        'http://localhost:54321/storage/v1/object/public/public-assets/proj/share.png'
+      );
+      expect(records).toHaveLength(1);
+      expect(records[0].msg).toBe(CUSTOMIZATION_PARSE_FAILURE_MESSAGE);
+      const issues = records[0].attributes?.issues as Array<string>;
+      expect(issues.every((issue) => issue.split('.')[0] === 'partnerLogos')).toBe(true);
+    });
+
+    it('resolves the content page heroes in the requested locale', async () => {
+      mockSupabase._mockResponses['app_settings'] = {
+        data: {
+          customization: {
+            pages: {
+              about: {
+                hero: {
+                  type: 'image',
+                  image: {
+                    path: 'proj/about-en.png',
+                    alt: { en: 'About EN', fi: 'About FI' },
+                    byLocale: { fi: { path: 'proj/about-fi.png' } }
+                  }
+                }
+              },
+              info: { hero: { type: 'none' } }
+            }
+          }
+        },
+        error: null
+      };
+      const fiProvider = new SupabaseDataProvider({
+        fetch: vi.fn(),
+        client: asSupabaseMock(mockSupabase),
+        locale: 'fi',
+        defaultLocale: 'en'
+      });
+
+      const result = await fiProvider.getAppCustomization();
+
+      const hero = result.pages?.about?.hero;
+      expect(hero?.type === 'image' && hero.image.url).toBe(
+        'http://localhost:54321/storage/v1/object/public/public-assets/proj/about-fi.png'
+      );
+      expect(hero?.type === 'image' && hero.image.alt).toBe('About FI');
+      expect(result.pages?.info).toEqual({ hero: { type: 'none' } });
+    });
+
+    it('drops a malformed `pages` member alone, with one parse-failure record', async () => {
+      mockSupabase._mockResponses['app_settings'] = {
+        data: {
+          customization: {
+            poster: { path: 'proj/poster.jpg' },
+            pages: { about: { hero: { type: 'gallery' } } }
+          }
+        },
+        error: null
+      };
+
+      const { result, records } = await withCapturedLogs(() => provider.getAppCustomization());
+
+      expect(result.pages).toBeUndefined();
+      expect(result.poster?.url).toBe('http://localhost:54321/storage/v1/object/public/public-assets/proj/poster.jpg');
+      expect(records).toHaveLength(1);
+      const issues = records[0].attributes?.issues as Array<string>;
+      expect(issues.every((issue) => issue.split('.')[0] === 'pages')).toBe(true);
+    });
+
     it('localizes translationOverrides (each override value is a LocalizedString)', async () => {
       mockSupabase._mockResponses['app_settings'] = {
         data: {
@@ -961,13 +1111,14 @@ describe('SupabaseDataProvider', () => {
       expect(result.contestantAppFAQ?.[0].answer).toBe('Nain');
     });
 
-    it('returns an empty customization without asking the openness RPC when zero rows come back', async () => {
+    it('returns an empty customization for an open project with no readable row, asking no second RPC', async () => {
       mockSupabase._mockResponses['app_settings'] = { data: null, error: null };
+      mockSupabase._mockRpcResponses['project_open_for_voters'] = { data: true, error: null };
 
       const result = await provider.getAppCustomization();
 
       expect(result).toEqual({});
-      expect(mockSupabase.rpc).not.toHaveBeenCalled();
+      expect(rpcNamesCalled()).toEqual(['project_open_for_voters']);
     });
 
     it('returns empty object if customization column is empty/null', async () => {
@@ -1030,6 +1181,262 @@ describe('SupabaseDataProvider', () => {
       expect(records).toHaveLength(1);
       expect(records[0].severityText).toBe('ERROR');
       expect(records[0].attributes?.rejectedKeys).toEqual(['bogusTopLevelKey']);
+    });
+
+    describe('branding', () => {
+      const LIGHT: ThemeColorInput = {
+        primary: '#2546a8',
+        secondary: '#666666',
+        accent: '#0a716b',
+        neutral: '#333333',
+        'base-100': '#ffffff',
+        warning: '#a82525',
+        tint: '#d1ebee'
+      };
+      const DARK: ThemeColorInput = {
+        primary: '#6887e3',
+        secondary: '#8c8c8c',
+        accent: '#11a8a0',
+        neutral: '#cccccc',
+        'base-100': '#000000',
+        warning: '#e16060',
+        tint: '#1f2324'
+      };
+      const THEME: ThemeInput = { light: LIGHT, dark: DARK };
+      // `secondary` falls below 4.5:1 on the light base-200 and base-300.
+      const LOW_CONTRAST_THEME: ThemeInput = { light: { ...LIGHT, secondary: '#707070' }, dark: DARK };
+      const PROJECT = '11111111-2222-4333-8444-555555555555';
+      const REGULAR = `${PROJECT}/project/branding/aaaaaaaa-0000-4000-8000-000000000001.woff2`;
+      const BOLD = `${PROJECT}/project/branding/aaaaaaaa-0000-4000-8000-000000000002.woff2`;
+      const FONT: StoredFont = {
+        source: 'upload',
+        family: 'Brand Sans',
+        style: 'sans',
+        faces: [
+          { path: REGULAR, weight: 400 },
+          { path: BOLD, weight: 700 }
+        ],
+        metrics: { unitsPerEm: 2048, ascent: 1984, descent: -494, lineGap: 0, xWidthAvg: 1000 }
+      };
+      const FAVICON = { path: 'proj/favicon.png', pathDark: 'proj/favicon-dark.png' };
+      const LOGO = { path: 'proj/logo.png' };
+      const STORAGE = 'http://localhost:54321/storage/v1/object/public/public-assets';
+      const HEX = /#[0-9a-fA-F]{6}/;
+
+      beforeEach(() => {
+        // Restores the pass-through, so a once-implementation a case left unconsumed cannot reach the next case.
+        vi.mocked(deriveTheme).mockReset();
+      });
+
+      /**
+       * A `get_public_app_settings` answer for a closed project carrying the given customization.
+       * @param customization - The answer's `customization` member.
+       * @returns The whole answer, its four settings values unset.
+       */
+      function publicAnswer(customization: unknown): Record<string, unknown> {
+        return {
+          access: { contestantApp: null, contestantEditing: null },
+          analytics: { trackEvents: null },
+          contestantApp: { servedEntityTypes: null },
+          customization
+        };
+      }
+
+      it('derives the stored theme and resolves the favicon and the font of a readable row', async () => {
+        mockSupabase._mockResponses['app_settings'] = {
+          data: { customization: { theme: THEME, font: FONT, favicon: FAVICON } },
+          error: null
+        };
+
+        const { result, records } = await withCapturedLogs(() => provider.getAppCustomization());
+
+        expect(result.theme).toEqual(deriveTheme(THEME));
+        expect(result.favicon?.url).toBe(`${STORAGE}/proj/favicon.png`);
+        expect(result.favicon?.urlDark).toBe(`${STORAGE}/proj/favicon-dark.png`);
+        expect(result.font).toMatchObject({
+          source: 'upload',
+          family: 'Brand Sans',
+          preloadUrl: `${STORAGE}/${REGULAR}`,
+          faces: [
+            { url: `${STORAGE}/${REGULAR}`, weight: 400, italic: false },
+            { url: `${STORAGE}/${BOLD}`, weight: 700, italic: false }
+          ]
+        });
+        expect(records).toHaveLength(0);
+      });
+
+      it('drops a theme that fails contrast alone, with one record naming the pairs and no colour', async () => {
+        mockSupabase._mockResponses['app_settings'] = {
+          data: {
+            customization: { theme: LOW_CONTRAST_THEME, publisherName: { en: 'Publisher EN' }, publisherLogo: LOGO }
+          },
+          error: null
+        };
+
+        const { result, records } = await withCapturedLogs(() => provider.getAppCustomization());
+
+        expect(result.theme).toBeUndefined();
+        expect(result.publisherName).toBe('Publisher EN');
+        expect(result.publisherLogo?.url).toBe(`${STORAGE}/proj/logo.png`);
+        expect(records).toHaveLength(1);
+        expect(records[0].severityText).toBe('ERROR');
+        expect(records[0].msg).toBe(THEME_CONTRAST_FAILURE_MESSAGE);
+        expect(records[0].attributes?.column).toBe('app_settings.customization');
+        expect(records[0].attributes?.pairs).toEqual(['light:secondary/base-200', 'light:secondary/base-300']);
+        expect(JSON.stringify(records)).not.toMatch(HEX);
+      });
+
+      it('drops a theme deriveTheme cannot derive for any other reason, logging only the error name', async () => {
+        vi.mocked(deriveTheme).mockImplementationOnce(() => {
+          throw new RangeError('cannot derive #2546a8');
+        });
+        mockSupabase._mockResponses['app_settings'] = {
+          data: { customization: { theme: THEME, font: FONT, publisherName: { en: 'Publisher EN' } } },
+          error: null
+        };
+
+        const { result, records } = await withCapturedLogs(() => provider.getAppCustomization());
+
+        expect(result.theme).toBeUndefined();
+        expect(result.publisherName).toBe('Publisher EN');
+        expect(result.font?.family).toBe('Brand Sans');
+        expect(records).toHaveLength(1);
+        expect(records[0].severityText).toBe('ERROR');
+        expect(records[0].msg).toBe(THEME_DERIVATION_FAILURE_MESSAGE);
+        expect(records[0].attributes?.column).toBe('app_settings.customization');
+        expect(records[0].attributes?.error).toBe('RangeError');
+        expect(JSON.stringify(records)).not.toMatch(HEX);
+      });
+
+      it('drops a font without its bold weight alone and keeps the theme', async () => {
+        mockSupabase._mockResponses['app_settings'] = {
+          data: { customization: { theme: THEME, font: { ...FONT, faces: [{ path: REGULAR, weight: 400 }] } } },
+          error: null
+        };
+
+        const { result, records } = await withCapturedLogs(() => provider.getAppCustomization());
+
+        expect(result.font).toBeUndefined();
+        expect(result.theme).toEqual(deriveTheme(THEME));
+        expect(records).toHaveLength(1);
+        expect(records[0].msg).toBe(CUSTOMIZATION_PARSE_FAILURE_MESSAGE);
+        const issues = records[0].attributes?.issues as Array<string>;
+        expect(issues.length).toBeGreaterThan(0);
+        expect(issues.every((issue) => issue.split('.')[0] === 'font')).toBe(true);
+      });
+
+      it('reads the branding subset of a closed project through get_public_app_settings', async () => {
+        mockClosedProject(
+          publicAnswer({
+            theme: THEME,
+            font: FONT,
+            favicon: FAVICON,
+            publisherLogo: LOGO,
+            publisherName: { en: 'Publisher EN', fi: 'Publisher FI' }
+          })
+        );
+        const fiProvider = new SupabaseDataProvider({
+          fetch: vi.fn(),
+          client: asSupabaseMock(mockSupabase),
+          locale: 'fi',
+          defaultLocale: 'en'
+        });
+
+        const { result, records } = await withCapturedLogs(() => fiProvider.getAppCustomization());
+
+        expect(rpcNamesCalled()).toEqual(['project_open_for_voters', 'get_public_app_settings']);
+        expect(result.theme).toEqual(deriveTheme(THEME));
+        expect(result.font?.source).toBe('upload');
+        expect(result.font?.family).toBe('Brand Sans');
+        expect(result.favicon?.url).toBe(`${STORAGE}/proj/favicon.png`);
+        expect(result.publisherLogo?.url).toBe(`${STORAGE}/proj/logo.png`);
+        expect(result.publisherName).toBe('Publisher FI');
+        expect(records).toHaveLength(0);
+      });
+
+      it('drops a closed project theme answered as "invalid" alone, with one parse-failure record', async () => {
+        mockClosedProject(publicAnswer({ theme: 'invalid', favicon: FAVICON, publisherName: { en: 'Publisher EN' } }));
+
+        const { result, records } = await withCapturedLogs(() => provider.getAppCustomization());
+
+        expect(result.theme).toBeUndefined();
+        expect(result.favicon?.url).toBe(`${STORAGE}/proj/favicon.png`);
+        expect(result.publisherName).toBe('Publisher EN');
+        expect(records).toHaveLength(1);
+        expect(records[0].msg).toBe(CUSTOMIZATION_PARSE_FAILURE_MESSAGE);
+        expect(records[0].attributes?.issues).toEqual(['theme']);
+      });
+
+      it('resolves the four public images of a closed project', async () => {
+        mockClosedProject(
+          publicAnswer({
+            poster: { path: 'proj/poster.jpg', alt: { en: 'Poster EN' } },
+            contestantPoster: { path: 'proj/cand.png' },
+            adminPoster: { path: 'proj/admin.png', pathDark: 'proj/admin-dark.png' },
+            shareImage: { path: 'proj/share.png', alt: { en: 'Share EN' } }
+          })
+        );
+
+        const { result, records } = await withCapturedLogs(() => provider.getAppCustomization());
+
+        expect(result.poster?.url).toBe(`${STORAGE}/proj/poster.jpg`);
+        expect(result.poster?.alt).toBe('Poster EN');
+        expect(result.contestantPoster?.url).toBe(`${STORAGE}/proj/cand.png`);
+        expect(result.adminPoster?.urlDark).toBe(`${STORAGE}/proj/admin-dark.png`);
+        expect(result.shareImage?.url).toBe(`${STORAGE}/proj/share.png`);
+        expect(result.shareImage?.alt).toBe('Share EN');
+        expect(records).toHaveLength(0);
+      });
+
+      it('copies no customization member of a closed project beyond the nine public ones', async () => {
+        mockClosedProject(
+          publicAnswer({
+            publisherName: { en: 'Publisher EN' },
+            publisherLogo: null,
+            poster: { path: 'proj/poster.jpg' },
+            translationOverrides: { 'common.appTitle': { en: 'Leaked' } },
+            contestantAppFAQ: [{ question: { en: 'Q' }, answer: { en: 'A' } }],
+            partnerLogos: [{ id: '1b4e28ba-2fa1-41d2-883f-0016d3cca427', path: 'proj/eu.png' }]
+          })
+        );
+
+        const { result, records } = await withCapturedLogs(() => provider.getAppCustomization());
+
+        expect(result.publisherName).toBe('Publisher EN');
+        expect(result.publisherLogo).toBeUndefined();
+        expect(result.poster?.url).toBe(`${STORAGE}/proj/poster.jpg`);
+        expect(result.translationOverrides).toBeUndefined();
+        expect(result.contestantAppFAQ).toBeUndefined();
+        expect(result.partnerLogos).toBeUndefined();
+        expect(records).toHaveLength(0);
+      });
+
+      it('throws, naming the method, when get_public_app_settings fails', async () => {
+        mockClosedProject(null);
+        mockSupabase._mockRpcResponses['get_public_app_settings'] = { data: null, error: { message: 'rpc-boom' } };
+
+        await expect(provider.getAppCustomization()).rejects.toThrow(/^getAppCustomization: rpc-boom/);
+      });
+
+      it('throws, naming the method, when project_open_for_voters fails', async () => {
+        mockClosedProject(null);
+        mockSupabase._mockRpcResponses['project_open_for_voters'] = { data: null, error: { message: 'open-boom' } };
+
+        await expect(provider.getAppCustomization()).rejects.toThrow(/^getAppCustomization: open-boom/);
+      });
+
+      it('throws when get_public_app_settings answers a non-object', async () => {
+        mockClosedProject(['not', 'an', 'object']);
+
+        await expect(provider.getAppCustomization()).rejects.toThrow(/^getAppCustomization: /);
+      });
+
+      it('throws when project_open_for_voters answers a non-boolean', async () => {
+        mockClosedProject(publicAnswer({}));
+        mockSupabase._mockRpcResponses['project_open_for_voters'] = { data: null, error: null };
+
+        await expect(provider.getAppCustomization()).rejects.toThrow(/^getAppCustomization: /);
+      });
     });
   });
 
@@ -1442,6 +1849,116 @@ describe('SupabaseDataProvider', () => {
       expect(result.constituencies[0].image?.url).toBe(
         'http://localhost:54321/storage/v1/object/public/public-assets/proj/const/c1/img.png'
       );
+    });
+  });
+
+  describe('getNominationCounts', () => {
+    const PROJECT_ID = '00000000-0000-0000-0000-000000000001';
+
+    /**
+     * One nominations row as the counts read selects it.
+     * @param election_id - The election.
+     * @param constituency_id - The constituency.
+     * @param entity_type - The nominated entity's type.
+     * @param election_round - The election round, `null` as the column allows.
+     * @returns The row.
+     */
+    function countRow(
+      election_id: string,
+      constituency_id: string,
+      entity_type: string,
+      election_round: number | null = 1
+    ): Record<string, unknown> {
+      return { election_id, constituency_id, entity_type, election_round };
+    }
+
+    it('counts the rows per election, constituency, entity type and round', async () => {
+      mockSupabase._mockResponses['nominations'] = {
+        data: [
+          countRow('e1', 'c1', 'candidate'),
+          countRow('e1', 'c1', 'candidate'),
+          countRow('e1', 'c1', 'candidate'),
+          countRow('e1', 'c1', 'organization'),
+          countRow('e1', 'c2', 'candidate'),
+          countRow('e1', 'c1', 'candidate', 2)
+        ],
+        error: null
+      };
+
+      const result = await provider.getNominationCounts();
+
+      expect(result).toHaveLength(4);
+      expect(result).toEqual(
+        expect.arrayContaining([
+          { electionId: 'e1', constituencyId: 'c1', entityType: ENTITY_TYPE.Candidate, electionRound: 1, count: 3 },
+          { electionId: 'e1', constituencyId: 'c1', entityType: ENTITY_TYPE.Organization, electionRound: 1, count: 1 },
+          { electionId: 'e1', constituencyId: 'c2', entityType: ENTITY_TYPE.Candidate, electionRound: 1, count: 1 },
+          { electionId: 'e1', constituencyId: 'c1', entityType: ENTITY_TYPE.Candidate, electionRound: 2, count: 1 }
+        ])
+      );
+    });
+
+    it('counts a row without a round as round 1, as the data model reads it', async () => {
+      mockSupabase._mockResponses['nominations'] = {
+        data: [countRow('e1', 'c1', 'candidate', null), countRow('e1', 'c1', 'candidate', 1)],
+        error: null
+      };
+
+      expect(await provider.getNominationCounts()).toEqual([
+        { electionId: 'e1', constituencyId: 'c1', entityType: ENTITY_TYPE.Candidate, electionRound: 1, count: 2 }
+      ]);
+    });
+
+    it('selects only the four counted columns of confirmed rows of the project, ordered by id', async () => {
+      mockSupabase._mockResponses['nominations'] = { data: [], error: null };
+
+      await provider.getNominationCounts();
+
+      const chains = mockSupabase._chains.filter((entry) => entry.table === 'nominations');
+      expect(chains).toHaveLength(1);
+      expect(chains[0].chain.select).toHaveBeenCalledWith('election_id, constituency_id, entity_type, election_round');
+      expect(eqCallsFor(mockSupabase, 'nominations')).toEqual(
+        expect.arrayContaining([
+          ['confirmed', true],
+          ['project_id', PROJECT_ID]
+        ])
+      );
+      expect(orderCallsFor(mockSupabase, 'nominations').map((call) => call[0])).toEqual(['id']);
+      expect(rangeCallsFor(mockSupabase, 'nominations')).toEqual([[0, 49999]]);
+    });
+
+    it('reads past a full first page with a second ranged request and counts both pages', async () => {
+      mockSupabase._mockResponseQueues['nominations'] = [
+        { data: Array.from({ length: 50000 }, () => countRow('e1', 'c1', 'candidate')), error: null },
+        { data: [countRow('e1', 'c1', 'candidate'), countRow('e1', 'c1', 'organization')], error: null }
+      ];
+
+      const result = await provider.getNominationCounts();
+
+      expect(rangeCallsFor(mockSupabase, 'nominations')).toEqual([
+        [0, 49999],
+        [50000, 99999]
+      ]);
+      for (const { chain } of mockSupabase._chains.filter((entry) => entry.table === 'nominations')) {
+        expect(chain.eq).toHaveBeenCalledWith('confirmed', true);
+      }
+      expect(result).toEqual(
+        expect.arrayContaining([
+          { electionId: 'e1', constituencyId: 'c1', entityType: ENTITY_TYPE.Candidate, electionRound: 1, count: 50001 },
+          { electionId: 'e1', constituencyId: 'c1', entityType: ENTITY_TYPE.Organization, electionRound: 1, count: 1 }
+        ])
+      );
+      expect(result).toHaveLength(2);
+    });
+
+    it('resolves to an empty list when there are no rows', async () => {
+      mockSupabase._mockResponses['nominations'] = { data: [], error: null };
+      expect(await provider.getNominationCounts()).toEqual([]);
+    });
+
+    it('rejects on a query error', async () => {
+      mockSupabase._mockResponses['nominations'] = { data: null, error: { message: 'boom' } };
+      await expect(provider.getNominationCounts()).rejects.toThrow('getNominationCounts: boom');
     });
   });
 
@@ -2546,6 +3063,50 @@ describe('SupabaseDataProvider', () => {
         expect(data.min).toBeUndefined();
         expect(data.minSelections).toBeUndefined();
         expect(question.type).toBe('singleChoiceCategorical');
+      });
+    });
+
+    describe('ranking range labels', () => {
+      const categories = [{ id: 'cat1', name: { en: 'C' }, sort_order: 1, category_type: 'opinion' }];
+      const storedRangeLabels = { top: { en: 'Most important', fi: 'Tärkein' }, bottom: { en: 'Least important' } };
+
+      /**
+       * Read the question of `type` whose stored custom data carries `storedRangeLabels`, in Finnish.
+       * @param type - The question type of the row.
+       * @returns The resolved custom data of the question.
+       */
+      async function customDataOf(type: string): Promise<Record<string, unknown>> {
+        mockSupabase._mockRpcResponses['get_questions'] = rpcPayload({
+          categories,
+          questions: [
+            {
+              id: 'q1',
+              name: { en: 'Q1' },
+              sort_order: 1,
+              type,
+              category_id: 'cat1',
+              choices: [
+                { id: 'a', label: { en: 'A' }, normalizableValue: 1 },
+                { id: 'b', label: { en: 'B' }, normalizableValue: 2 }
+              ],
+              custom_data: { rangeLabels: storedRangeLabels },
+              allow_open: false
+            }
+          ]
+        });
+        const result = await provider.getQuestionData({ locale: 'fi' });
+        return (result.questions[0] as { customData: Record<string, unknown> }).customData;
+      }
+
+      it('resolves the range labels of a preferenceOrder question to the requested locale', async () => {
+        expect((await customDataOf('preferenceOrder')).rangeLabels).toEqual({
+          top: 'Tärkein',
+          bottom: 'Least important'
+        });
+      });
+
+      it('passes a rangeLabels key on a question of another type through unresolved, like any other key', async () => {
+        expect((await customDataOf('singleChoiceOrdinal')).rangeLabels).toEqual(storedRangeLabels);
       });
     });
 

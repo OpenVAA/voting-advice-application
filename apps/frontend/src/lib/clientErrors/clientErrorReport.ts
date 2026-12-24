@@ -32,6 +32,11 @@ export const CLIENT_ERROR_REFILL_PER_SECOND = 1;
 /** The most reports one page load sends. */
 export const MAX_REPORTS_PER_PAGE = 10;
 
+/**
+ * How long after `beforeunload` the browser reporter drops what it catches. Leaving a page cancels its pending loads, and WebKit rejects a module import cancelled that way, which is no error of the app. A navigation that does not leave the page, such as a download link, is reported again after this time.
+ */
+export const LEAVING_WINDOW_MS = 1_000;
+
 /** What raised the report: an uncaught error, an unhandled promise rejection, or an unexpected error while navigating or rendering. */
 export const CLIENT_ERROR_KINDS = ['error', 'rejection', 'navigation'] as const;
 

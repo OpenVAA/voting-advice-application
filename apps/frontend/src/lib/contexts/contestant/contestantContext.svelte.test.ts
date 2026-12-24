@@ -96,7 +96,7 @@ const PAGE_ADDRESS = 'http://localhost/route/ContestantAppEntityHome';
 
 // What the provider calls beside the page: the navigation, and the reset of the store it holds. A case that reads the order fills these with spies of its own; the default `goto` moves the page, as a navigation that went ahead does.
 const { navigationBox, storeBox } = vi.hoisted(() => ({
-  navigationBox: { goto: vi.fn(), invalidate: vi.fn() },
+  navigationBox: { goto: vi.fn(), invalidate: vi.fn(), beforeNavigate: vi.fn() },
   storeBox: {
     reset: (() => undefined) as () => void,
     // The options the provider built the store with.
@@ -115,6 +115,7 @@ function resetWorld(): void {
   storeBox.reset = () => undefined;
   navigationBox.goto.mockReset();
   navigationBox.invalidate.mockReset();
+  navigationBox.beforeNavigate.mockReset();
   navigationBox.goto.mockImplementation(async (address: string) => {
     pageBox.page.url = new URL(address, PAGE_ADDRESS);
   });
@@ -206,7 +207,8 @@ vi.mock('./entityUserDataState.svelte', () => ({
 vi.mock('$app/navigation', async (importOriginal) => ({
   ...(await importOriginal<Record<string, unknown>>()),
   goto: (...args: Array<unknown>) => navigationBox.goto(...args),
-  invalidate: (...args: Array<unknown>) => navigationBox.invalidate(...args)
+  invalidate: (...args: Array<unknown>) => navigationBox.invalidate(...args),
+  beforeNavigate: (...args: Array<unknown>) => navigationBox.beforeNavigate(...args)
 }));
 
 // The full load is the case's: a real one never settles, so a case holds its promise and resolves it at its end, which brings the guards back up.
@@ -2848,6 +2850,23 @@ describe('contestantContext — a sign-out made in another tab', () => {
     await subscribedSignedIn();
 
     expect(announcementBox.listen).toHaveBeenCalledTimes(1);
+  });
+
+  it('registers one navigation callback, which drops a link clicked before the move to the login page and leaves any other navigation alone', async () => {
+    const { announce } = await subscribedSignedIn();
+    const click = new MouseEvent('click');
+    window.dispatchEvent(click);
+    announce('elsewhere');
+    await vi.waitFor(() => expect(navigationBox.goto).toHaveBeenCalledTimes(1));
+    await vi.waitFor(() => expect(isLeavingUnasked()).toBe(false));
+
+    const cancel = vi.fn();
+    expect(navigationBox.beforeNavigate).toHaveBeenCalledTimes(1);
+    const [callback] = navigationBox.beforeNavigate.mock.calls[0];
+    callback({ type: 'link', event: new MouseEvent('click'), cancel });
+    expect(cancel).not.toHaveBeenCalled();
+    callback({ type: 'link', event: click, cancel });
+    expect(cancel).toHaveBeenCalledTimes(1);
   });
 
   it('after another tab announced its Log out, leaves to the login route with errorMessage=loggedOutElsewhere', async () => {

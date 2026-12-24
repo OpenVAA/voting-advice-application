@@ -24,6 +24,12 @@ export const VALID_EVENTS = {
       duration: 12_300
     }
   },
+  adminBranding_saved: {
+    name: 'adminBranding_saved',
+    ago: 200,
+    visitId: SAMPLE_VISIT_ID,
+    attributes: { group: 'colors', action: 'save' }
+  },
   adminQuestions_exported: {
     name: 'adminQuestions_exported',
     ago: 200,
@@ -49,6 +55,18 @@ export const VALID_EVENTS = {
     attributes: { questionId: SAMPLE_ID }
   },
   answer_resetAll: { name: 'answer_resetAll', ago: 900, visitId: SAMPLE_VISIT_ID, attributes: {} },
+  answer_setWeight: {
+    name: 'answer_setWeight',
+    ago: 850,
+    visitId: SAMPLE_VISIT_ID,
+    attributes: { questionId: SAMPLE_ID, weight: 2 }
+  },
+  answer_resetWeight: {
+    name: 'answer_resetWeight',
+    ago: 800,
+    visitId: SAMPLE_VISIT_ID,
+    attributes: { questionId: SAMPLE_ID }
+  },
   contestantAnswer_saved: {
     name: 'contestantAnswer_saved',
     ago: 300,
@@ -113,6 +131,25 @@ export const VALID_EVENTS = {
     visitId: SAMPLE_VISIT_ID,
     attributes: { mode: 'email' }
   },
+  resultsPreview_open: {
+    name: 'resultsPreview_open',
+    ago: 700,
+    visitId: SAMPLE_VISIT_ID,
+    attributes: { trigger: 'voter' }
+  },
+  resultsPreview_close: { name: 'resultsPreview_close', ago: 600, visitId: SAMPLE_VISIT_ID, attributes: {} },
+  resultsPreview_shown: {
+    name: 'resultsPreview_shown',
+    ago: 700,
+    visitId: SAMPLE_VISIT_ID,
+    attributes: { answerCount: 5 }
+  },
+  resultsPreview_entity: {
+    name: 'resultsPreview_entity',
+    ago: 500,
+    visitId: SAMPLE_VISIT_ID,
+    attributes: { entityType: 'candidate', score: 64 }
+  },
   results_browse: {
     name: 'results_browse',
     ago: 800,
@@ -149,6 +186,12 @@ export const VALID_EVENTS = {
     visitId: SAMPLE_VISIT_ID,
     attributes: { entityType: 'candidate', score: 73 }
   },
+  share: {
+    name: 'share',
+    ago: 800,
+    visitId: SAMPLE_VISIT_ID,
+    attributes: { method: 'sheet', outcome: 'completed' }
+  },
   survey_opened: { name: 'survey_opened', ago: 0, visitId: SAMPLE_VISIT_ID, attributes: {} },
   video: {
     name: 'video',
@@ -158,6 +201,7 @@ export const VALID_EVENTS = {
       startMuted: true,
       startWithTranscript: false,
       startWithCaptions: true,
+      started: true,
       src: 'https://media.example.org/videos/intro.mp4',
       duration: 94.5,
       endAt: 0.42,
@@ -167,6 +211,8 @@ export const VALID_EVENTS = {
       endWithCaptions: true,
       error: false,
       jump: '1,1,-1,',
+      seeked: true,
+      fullscreen: false,
       toggleTranscript: 'true,false,true,'
     }
   }

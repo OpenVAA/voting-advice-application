@@ -105,6 +105,19 @@ const REJECTED_TWINS: Record<EventName, Array<{ why: string; input: unknown; pat
       path: 'attributes.params'
     }
   ],
+  adminBranding_saved: [
+    { why: 'no group', input: withoutAttribute('adminBranding_saved', 'group'), path: 'attributes.group' },
+    {
+      why: 'an action outside save, move, remove and reset',
+      input: withAttributes('adminBranding_saved', { action: 'publish' }),
+      path: 'attributes.action'
+    },
+    {
+      why: 'a font name',
+      input: withAttributes('adminBranding_saved', { font: 'Inter' }),
+      path: 'attributes.font'
+    }
+  ],
   adminQuestions_exported: [
     { why: 'no format', input: withoutAttribute('adminQuestions_exported', 'format'), path: 'attributes.format' },
     {
@@ -165,6 +178,38 @@ const REJECTED_TWINS: Record<EventName, Array<{ why: string; input: unknown; pat
   ],
   answer_resetAll: [
     { why: 'an attribute', input: withAttributes('answer_resetAll', { count: 1 }), path: 'attributes.count' }
+  ],
+  answer_setWeight: [
+    { why: 'a weight of 0', input: withAttributes('answer_setWeight', { weight: 0 }), path: 'attributes.weight' },
+    { why: 'a negative weight', input: withAttributes('answer_setWeight', { weight: -1 }), path: 'attributes.weight' },
+    {
+      why: 'a weight that is a word',
+      input: withAttributes('answer_setWeight', { weight: 'high' }),
+      path: 'attributes.weight'
+    },
+    {
+      why: 'an answer value',
+      input: withAttributes('answer_setWeight', { value: 'choice_1' }),
+      path: 'attributes.value'
+    },
+    {
+      why: 'a question id of 65 characters',
+      input: withAttributes('answer_setWeight', { questionId: overLong(64) }),
+      path: 'attributes.questionId'
+    },
+    {
+      why: 'a question id with a slash',
+      input: withAttributes('answer_setWeight', { questionId: 'a/b' }),
+      path: 'attributes.questionId'
+    }
+  ],
+  answer_resetWeight: [
+    { why: 'a weight', input: withAttributes('answer_resetWeight', { weight: 2 }), path: 'attributes.weight' },
+    {
+      why: 'a question id with a slash',
+      input: withAttributes('answer_resetWeight', { questionId: 'a/b' }),
+      path: 'attributes.questionId'
+    }
   ],
   contestantAnswer_saved: [
     { why: 'no origin', input: withoutAttribute('contestantAnswer_saved', 'from'), path: 'attributes.from' },
@@ -373,6 +418,81 @@ const REJECTED_TWINS: Record<EventName, Array<{ why: string; input: unknown; pat
       path: 'attributes.code'
     }
   ],
+  resultsPreview_open: [
+    { why: 'no trigger', input: withoutAttribute('resultsPreview_open', 'trigger'), path: 'attributes.trigger' },
+    {
+      why: 'a trigger outside voter and auto',
+      input: withAttributes('resultsPreview_open', { trigger: 'click' }),
+      path: 'attributes.trigger'
+    },
+    {
+      why: 'an unknown attribute',
+      input: withAttributes('resultsPreview_open', { answerCount: 3 }),
+      path: 'attributes.answerCount'
+    }
+  ],
+  resultsPreview_close: [
+    {
+      why: 'an attribute',
+      input: withAttributes('resultsPreview_close', { trigger: 'voter' }),
+      path: 'attributes.trigger'
+    }
+  ],
+  resultsPreview_shown: [
+    {
+      why: 'no answer count',
+      input: withoutAttribute('resultsPreview_shown', 'answerCount'),
+      path: 'attributes.answerCount'
+    },
+    {
+      why: 'a fractional answer count',
+      input: withAttributes('resultsPreview_shown', { answerCount: 2.5 }),
+      path: 'attributes.answerCount'
+    },
+    {
+      why: 'a negative answer count',
+      input: withAttributes('resultsPreview_shown', { answerCount: -1 }),
+      path: 'attributes.answerCount'
+    },
+    {
+      why: 'an unknown attribute',
+      input: withAttributes('resultsPreview_shown', { score: 50 }),
+      path: 'attributes.score'
+    }
+  ],
+  resultsPreview_entity: [
+    { why: 'no score', input: withoutAttribute('resultsPreview_entity', 'score'), path: 'attributes.score' },
+    {
+      why: 'a score above 100',
+      input: withAttributes('resultsPreview_entity', { score: 101 }),
+      path: 'attributes.score'
+    },
+    {
+      why: 'a negative score',
+      input: withAttributes('resultsPreview_entity', { score: -1 }),
+      path: 'attributes.score'
+    },
+    {
+      why: 'a fractional score',
+      input: withAttributes('resultsPreview_entity', { score: 73.5 }),
+      path: 'attributes.score'
+    },
+    {
+      why: 'an entity type outside the four',
+      input: withAttributes('resultsPreview_entity', { entityType: 'voter' }),
+      path: 'attributes.entityType'
+    },
+    {
+      why: 'the id of the entity the voter opened',
+      input: withAttributes('resultsPreview_entity', { entityId: SAMPLE_ID }),
+      path: 'attributes.entityId'
+    },
+    {
+      why: 'the name of the entity the voter opened',
+      input: withAttributes('resultsPreview_entity', { name: 'Jane Doe' }),
+      path: 'attributes.name'
+    }
+  ],
   results_browse: [
     {
       why: 'an election id of 65 characters',
@@ -464,6 +584,29 @@ const REJECTED_TWINS: Record<EventName, Array<{ why: string; input: unknown; pat
       why: 'an entity type outside the four',
       input: withAttributes('results_ranked_entity', { entityType: 'party' }),
       path: 'attributes.entityType'
+    }
+  ],
+  share: [
+    {
+      why: 'a cancelled copy, which cannot occur',
+      input: withAttributes('share', { method: 'clipboard', outcome: 'cancelled' }),
+      path: 'attributes.outcome'
+    },
+    { why: 'an unknown method', input: withAttributes('share', { method: 'email' }), path: 'attributes.method' },
+    { why: 'no outcome', input: withoutAttribute('share', 'outcome'), path: 'attributes.outcome' },
+    {
+      why: 'the shared address',
+      input: withAttributes('share', { url: 'https://vaa.example.org/fi' }),
+      path: 'attributes.url'
+    },
+    {
+      why: 'the shared address of a copied link',
+      input: withAttributes('share', {
+        method: 'clipboard',
+        outcome: 'completed',
+        url: 'https://vaa.example.org/fi'
+      }),
+      path: 'attributes.url'
     }
   ],
   survey_opened: [
@@ -638,6 +781,35 @@ describe('EventSchema', () => {
     expect(rejectedAt(withAttributes('logout_warned', { proceeded }))).toEqual([]);
   });
 
+  describe('the results preview', () => {
+    it.each(['voter', 'auto'])('resultsPreview_open admits the trigger %s', (trigger) => {
+      expect(rejectedAt(withAttributes('resultsPreview_open', { trigger }))).toEqual([]);
+    });
+
+    it('accepts resultsPreview_close with no attributes', () => {
+      expect(rejectedAt({ name: 'resultsPreview_close', ago: 0, attributes: {} })).toEqual([]);
+    });
+
+    it.each([0, 12])('resultsPreview_shown admits the answer count %s', (answerCount) => {
+      expect(rejectedAt(withAttributes('resultsPreview_shown', { answerCount }))).toEqual([]);
+    });
+
+    it.each([
+      ['candidate', 0],
+      ['organization', 100]
+    ])('resultsPreview_entity admits the entity type %s with the score %s', (entityType, score) => {
+      expect(rejectedAt(withAttributes('resultsPreview_entity', { entityType, score }))).toEqual([]);
+    });
+  });
+
+  it.each([
+    ['sheet', 'completed'],
+    ['sheet', 'cancelled'],
+    ['clipboard', 'completed']
+  ])('share admits the method %s with the outcome %s', (method, outcome) => {
+    expect(rejectedAt(withAttributes('share', { method, outcome }))).toEqual([]);
+  });
+
   describe('the members beside the attributes', () => {
     it('admits a visit id on every event but the pageview', () => {
       for (const name of EVENT_NAMES) {
@@ -684,10 +856,13 @@ describe('SENSITIVE_EVENTS', () => {
       [
         'answer',
         'answer_delete',
+        'answer_resetWeight',
+        'answer_setWeight',
         'filters_active',
         'question_skip',
         'results_browse_entity',
-        'results_ranked_entity'
+        'results_ranked_entity',
+        'resultsPreview_entity'
       ].sort()
     );
   });
@@ -705,6 +880,21 @@ describe('SENSITIVE_EVENTS', () => {
       expect(isSensitiveEvent(name)).toBe(false);
     }
   );
+
+  it.each(['resultsPreview_open', 'resultsPreview_close', 'resultsPreview_shown'] as const)(
+    'does not hold %s, which says how the preview was used and nothing of a match',
+    (name) => {
+      expect(isSensitiveEvent(name)).toBe(false);
+    }
+  );
+
+  it('does not hold share, which says how the front page was shared and nothing of an answer or a match', () => {
+    expect(isSensitiveEvent('share')).toBe(false);
+  });
+
+  it('holds resultsPreview_entity, which says which match the voter opened and how well it matched', () => {
+    expect(isSensitiveEvent('resultsPreview_entity')).toBe(true);
+  });
 
   it('never holds the pageview', () => {
     expect(SENSITIVE_EVENTS.has('pageview')).toBe(false);

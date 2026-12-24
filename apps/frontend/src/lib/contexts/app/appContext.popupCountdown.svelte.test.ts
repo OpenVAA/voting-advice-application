@@ -121,7 +121,9 @@ vi.mock('./survey.svelte', () => ({ surveyLink: () => stubs.survey }));
 vi.mock('./popup', () => ({ popupState: () => stubs.popup }));
 vi.mock('./getRoute.svelte', () => ({ createGetRoute: () => stubs.getRoute }));
 vi.mock('../utils/persistedState.svelte', () => ({
-  localStorageState: () => stubs.userPreferences
+  localStorageState: () => stubs.userPreferences,
+  // The research session's handles: nothing kept.
+  sessionStorageState: () => ({ current: null, set: () => {}, update: () => {} })
 }));
 
 // `AppContextProvider` is exported as a documented test seam; production code uses the `initAppContext()` / `getAppContext()` factory wrappers.

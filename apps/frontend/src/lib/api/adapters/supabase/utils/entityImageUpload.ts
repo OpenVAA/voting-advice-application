@@ -62,11 +62,33 @@ export async function removeUploadedEntityImages(
   client: SupabaseClient<Database>,
   paths: ReadonlyArray<string>
 ): Promise<void> {
+  await removePublicAssets({
+    client,
+    paths,
+    failureMessage: 'Uploaded entity images could not be removed after their write did not land.'
+  });
+}
+
+/**
+ * Remove files from the `public-assets` bucket, best effort, in one call. An empty list makes no call. A failure is logged with the caller's fixed message and never thrown.
+ * @param options.client - The Supabase client the removal is made with, whose session Storage's policies judge.
+ * @param options.paths - The object paths to remove.
+ * @param options.failureMessage - The message a failure is logged with, naming no path.
+ */
+export async function removePublicAssets({
+  client,
+  paths,
+  failureMessage
+}: {
+  client: SupabaseClient<Database>;
+  paths: ReadonlyArray<string>;
+  failureMessage: string;
+}): Promise<void> {
   if (paths.length === 0) return;
   try {
     const { error } = await client.storage.from('public-assets').remove([...paths]);
-    if (error) log.warn('Uploaded entity images could not be removed after their write did not land.');
+    if (error) log.warn(failureMessage);
   } catch {
-    log.warn('Uploaded entity images could not be removed after their write did not land.');
+    log.warn(failureMessage);
   }
 }

@@ -136,6 +136,109 @@ describe('buildBatch', () => {
     });
   });
 
+  describe('the research fields', () => {
+    const CONDITION = 'B';
+    const TRACKING_ID = 'r_1';
+
+    it('go on an envelope holding an event other than the pageview', () => {
+      const body = buildBatch({
+        view: VIEW,
+        pageview: PAGEVIEW,
+        events: [buffered('menu_open')],
+        testCondition: CONDITION,
+        trackingId: TRACKING_ID,
+        projection: projection(),
+        now: NOW
+      });
+      const parsed = parse(body);
+      expect(parsed.testCondition).toBe(CONDITION);
+      expect(parsed.trackingId).toBe(TRACKING_ID);
+      expect(parsed.events.map((e) => e.name)).toEqual(['pageview', 'menu_open']);
+    });
+
+    it('stay off a lone pageview', () => {
+      const body = buildBatch({
+        view: VIEW,
+        pageview: PAGEVIEW,
+        events: [],
+        testCondition: CONDITION,
+        trackingId: TRACKING_ID,
+        projection: projection(),
+        now: NOW
+      });
+      const raw = JSON.parse(body ?? '{}') as Record<string, unknown>;
+      expect(Object.hasOwn(raw, 'testCondition')).toBe(false);
+      expect(Object.hasOwn(raw, 'trackingId')).toBe(false);
+      expect(parse(body).events.map((e) => e.name)).toEqual(['pageview']);
+    });
+
+    it('stay off a pageview whose events all fail the vocabulary', () => {
+      const body = buildBatch({
+        view: VIEW,
+        pageview: PAGEVIEW,
+        events: [{ name: 'answer', attributes: { questionId: 'q', value: { free: 'text' } }, at: NOW }],
+        testCondition: CONDITION,
+        trackingId: TRACKING_ID,
+        projection: projection(),
+        now: NOW
+      });
+      const raw = JSON.parse(body ?? '{}') as Record<string, unknown>;
+      expect(Object.hasOwn(raw, 'testCondition')).toBe(false);
+      expect(Object.hasOwn(raw, 'trackingId')).toBe(false);
+      expect(parse(body).events.map((e) => e.name)).toEqual(['pageview']);
+    });
+
+    it('are counted in the byte cap', () => {
+      const condition = 'c'.repeat(64);
+      const trackingId = 't'.repeat(64);
+      const longValue = Array.from({ length: 25 }, (_, i) => `choice_${String(i).padStart(2, '0')}`).join(',');
+      const events = Array.from({ length: MAX_BATCH_EVENTS - 1 }, (_, i) => ({
+        name: 'answer' as const,
+        attributes: { questionId: `question-${i}`, value: longValue },
+        at: NOW
+      }));
+      const body = buildBatch({
+        view: VIEW,
+        pageview: PAGEVIEW,
+        events,
+        visitId: SAMPLE_VISIT_ID,
+        testCondition: condition,
+        trackingId,
+        projection: projection(),
+        now: NOW
+      });
+      const bytes = new TextEncoder().encode(body).length;
+      expect(bytes).toBeLessThanOrEqual(MAX_BATCH_BYTES);
+      const parsed = parse(body);
+      expect(parsed.testCondition).toBe(condition);
+      expect(parsed.trackingId).toBe(trackingId);
+      const kept = parsed.events.length - 1;
+      expect(kept).toBeGreaterThan(0);
+      expect(kept).toBeLessThan(events.length);
+      // The next event would not have fitted.
+      const next = events[kept];
+      const nextSize = new TextEncoder().encode(
+        JSON.stringify({ name: next.name, ago: 0, visitId: SAMPLE_VISIT_ID, attributes: next.attributes })
+      ).length;
+      expect(bytes + 1 + nextSize).toBeGreaterThan(MAX_BATCH_BYTES);
+    });
+
+    it.each([undefined, ''])('stay off when given as %j', (value) => {
+      const body = buildBatch({
+        view: VIEW,
+        events: [buffered('menu_open')],
+        testCondition: value,
+        trackingId: value,
+        projection: projection(),
+        now: NOW
+      });
+      expect(parse(body).events).toHaveLength(1);
+      const raw = JSON.parse(body ?? '{}') as Record<string, unknown>;
+      expect(Object.hasOwn(raw, 'testCondition')).toBe(false);
+      expect(Object.hasOwn(raw, 'trackingId')).toBe(false);
+    });
+  });
+
   it('sets ago to now minus the buffered time, never below zero', () => {
     const body = buildBatch({
       view: VIEW,

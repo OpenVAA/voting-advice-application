@@ -14,6 +14,7 @@ import { ENTITY_TYPE } from '@openvaa/data';
 import { z } from 'zod';
 import { CLIENT_ERROR_KINDS } from '#lib/clientErrors/clientErrorReport.ts';
 import { ID_PATTERN, MAX_EVENT_AGE_MS } from './constants';
+import { stripQueryAndFragment } from './stripQueryAndFragment';
 import { isUuidV7 } from './uuidv7';
 
 /** The event's age in whole milliseconds at send time. */
@@ -79,22 +80,13 @@ const MAX_VIDEO_SRC_LENGTH = 2048;
 /** The longest list of jumps or transcript toggles a video event may carry. */
 const MAX_VIDEO_LIST_LENGTH = 512;
 
-/**
- * Remove the query string and the fragment of a URL: everything from the first `?` or `#` on.
- *
- * @param url - A URL or any string.
- * @returns The part before the first `?` or `#`.
- */
-function stripQueryAndFragment(url: string): string {
-  const cut = url.search(/[?#]/);
-  return cut === -1 ? url : url.slice(0, cut);
-}
-
-/** The attributes of a video event. The start flags are set when the video starts; the rest when the event ends. */
+/** The attributes of a video event. A video that is shown sends its event whether or not it is started. The start flags are set when the video is loaded, `startMuted` again when a press starts it; `started`, `seeked`, `fullscreen`, `error`, `ended`, `jump` and `toggleTranscript` when they happen; the rest when the event ends. */
 const VideoAttributesSchema = z.strictObject({
   startMuted: z.boolean().optional(),
   startWithTranscript: z.boolean().optional(),
   startWithCaptions: z.boolean().optional(),
+  /** Whether the main video played at any point. */
+  started: z.boolean().optional(),
   /** The media URL, without its query string or fragment. */
   src: z.string().max(MAX_VIDEO_SRC_LENGTH).transform(stripQueryAndFragment).optional(),
   /** The length of the video in seconds. */
@@ -116,6 +108,10 @@ const VideoAttributesSchema = z.strictObject({
     .max(MAX_VIDEO_LIST_LENGTH)
     .regex(/^(-?\d+(\.\d+)?,)+$/)
     .optional(),
+  /** Whether the visitor moved the seek slider. */
+  seeked: z.boolean().optional(),
+  /** Whether the visitor opened fullscreen. */
+  fullscreen: z.boolean().optional(),
   /** The transcript toggles, each followed by a comma, e.g. `true,false,`. */
   toggleTranscript: z
     .string()
@@ -138,6 +134,15 @@ export const EventSchema = z.discriminatedUnion('name', [
       params: PageviewParamsSchema,
       /** The visible time spent on the view, in milliseconds. */
       duration: z.number().int().min(0)
+    })
+  }),
+  /** An administrator's save, move, removal or reset on the branding page landed: in which group. */
+  z.strictObject({
+    name: z.literal('adminBranding_saved'),
+    ...COMMON,
+    attributes: z.strictObject({
+      group: z.enum(['colors', 'font', 'images', 'pages', 'partnerLogos']),
+      action: z.enum(['save', 'move', 'remove', 'reset'])
     })
   }),
   /** An administrator downloaded the project's questions, in one of the export formats. */
@@ -166,6 +171,18 @@ export const EventSchema = z.discriminatedUnion('name', [
     attributes: z.strictObject({ questionId: IdSchema })
   }),
   z.strictObject({ name: z.literal('answer_resetAll'), ...COMMON, attributes: NO_ATTRIBUTES }),
+  /** The voter gave a question a weight other than the default. */
+  z.strictObject({
+    name: z.literal('answer_setWeight'),
+    ...COMMON,
+    attributes: z.strictObject({ questionId: IdSchema, weight: z.number().positive() })
+  }),
+  /** The voter put a question's weight back to the default, or deleted the answer of a question that had a weight. */
+  z.strictObject({
+    name: z.literal('answer_resetWeight'),
+    ...COMMON,
+    attributes: z.strictObject({ questionId: IdSchema })
+  }),
   /** A contestant's answer stored, on the questions list or on the question's own page. It carries no answer value. */
   z.strictObject({
     name: z.literal('contestantAnswer_saved'),
@@ -256,6 +273,30 @@ export const EventSchema = z.discriminatedUnion('name', [
     ...COMMON,
     attributes: z.strictObject({ mode: RegistrationModeSchema })
   }),
+  /** The voter opened the results preview on the question pages, by hand or by itself once enough questions were answered. */
+  z.strictObject({
+    name: z.literal('resultsPreview_open'),
+    ...COMMON,
+    attributes: z.strictObject({ trigger: z.enum(['voter', 'auto']) })
+  }),
+  /** The voter collapsed the results preview. */
+  z.strictObject({ name: z.literal('resultsPreview_close'), ...COMMON, attributes: NO_ATTRIBUTES }),
+  /** The results preview first showed matches in this page life, with how many questions the voter had answered then. */
+  z.strictObject({
+    name: z.literal('resultsPreview_shown'),
+    ...COMMON,
+    attributes: z.strictObject({ answerCount: NumAnswersSchema })
+  }),
+  /** A match in the results preview opened its details. */
+  z.strictObject({
+    name: z.literal('resultsPreview_entity'),
+    ...COMMON,
+    attributes: z.strictObject({
+      entityType: EntityTypeSchema,
+      /** The match score, a whole percentage. */
+      score: z.number().int().min(0).max(100)
+    })
+  }),
   z.strictObject({
     name: z.literal('results_browse'),
     ...COMMON,
@@ -298,6 +339,15 @@ export const EventSchema = z.discriminatedUnion('name', [
       score: z.number().int().min(0).max(100)
     })
   }),
+  /** The voter shared the front page's link: by which means, and whether the share went through. A copy that failed is not reported, so a copied link is always completed. It carries no address, page, app or recipient. */
+  z.strictObject({
+    name: z.literal('share'),
+    ...COMMON,
+    attributes: z.discriminatedUnion('method', [
+      z.strictObject({ method: z.literal('sheet'), outcome: z.enum(['completed', 'cancelled']) }),
+      z.strictObject({ method: z.literal('clipboard'), outcome: z.literal('completed') })
+    ])
+  }),
   z.strictObject({ name: z.literal('survey_opened'), ...COMMON, attributes: NO_ATTRIBUTES }),
   z.strictObject({ name: z.literal('video'), ...COMMON, attributes: VideoAttributesSchema })
 ]);
@@ -322,14 +372,17 @@ export const EVENT_NAMES: ReadonlyArray<EventName> = Object.freeze(
 /**
  * The events that reveal a visitor's answer or political leaning.
  *
- * An event in this set is sensitive: it says how the visitor answered, which answer they removed or skipped, which entity they looked at in the results and how well it matched them, or that they narrowed the results by filters. A deployment that collects without consent never links such an event to the visit; the pageview is never in this set. The events of signing up, signing in and logging out (`registration_modeChosen`, `emailSent_resend`, `logout_warned`) say how an account was reached or left and nothing of an opinion, so they are not in it. Nor are the contestant's own edits (`contestantAnswer_saved`, `nameChange_requested`, `notice_dismissed`), which say where an answer was stored or that a request or dismissal happened, and carry no answer, name or reason. Nor are the administrator's question export and import (`adminQuestions_exported`, `adminQuestions_imported`), which carry a file format or two counts and no question text, answer or user id.
+ * An event in this set is sensitive: it says how the visitor answered, which answer they removed or skipped, how much a question matters to them, which entity they looked at in the results or opened from the results preview and how well it matched them, or that they narrowed the results by filters. A deployment that collects without consent never links such an event to the visit; the pageview is never in this set. The events of signing up, signing in and logging out (`registration_modeChosen`, `emailSent_resend`, `logout_warned`) say how an account was reached or left and nothing of an opinion, so they are not in it. Nor are the contestant's own edits (`contestantAnswer_saved`, `nameChange_requested`, `notice_dismissed`), which say where an answer was stored or that a request or dismissal happened, and carry no answer, name or reason. Nor are the administrator's question export and import (`adminQuestions_exported`, `adminQuestions_imported`), which carry a file format or two counts and no question text, answer or user id. Nor is the administrator's branding change (`adminBranding_saved`), which carries a group and an action and no colour, font, file, address or text. Nor is `share`, which says how the front page's link was shared, never a result page's, and carries no address, app or recipient.
  */
 export const SENSITIVE_EVENTS: ReadonlySet<EventName> = new Set<EventName>([
   'answer',
   'answer_delete',
+  'answer_setWeight',
+  'answer_resetWeight',
   'question_skip',
   'results_ranked_entity',
   'results_browse_entity',
+  'resultsPreview_entity',
   'filters_active'
 ]);
 

@@ -199,6 +199,8 @@ export const ROUTE = {
   AdminAppQuestionCategoryNew: `${ADMIN_PROT}/questions/categories/new`,
   /** One question category: its localized names and description, its type and its scope. */
   AdminAppQuestionCategory: `${ADMIN_PROT}/questions/categories/[categoryId=uuid]`,
+  /** The branding editor: the project's colours, font, logos, favicon and front page images. */
+  AdminAppBranding: `${ADMIN_PROT}/branding`,
   AdminAppLogin: `${ADMIN}/login`,
   AdminAppForgotPassword: `${ADMIN}/forgot-password`,
   AdminAppEmailSent: `${ADMIN}/email-sent`,

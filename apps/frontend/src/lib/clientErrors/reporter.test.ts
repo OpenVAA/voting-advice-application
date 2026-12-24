@@ -1,8 +1,18 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { page } from '$app/state';
-import { CLIENT_ERROR_PATH, MAX_CLIENT_ERROR_REPORT_BYTES } from './clientErrorReport';
-import { createClientErrorReporter, setClientErrorForwardPolicy } from './reporter';
+import {
+  CLIENT_ERROR_PATH,
+  ERROR_TYPE_PATTERN,
+  LEAVING_WINDOW_MS,
+  MAX_CLIENT_ERROR_REPORT_BYTES,
+  MAX_REPORTS_PER_PAGE
+} from './clientErrorReport';
+import { createClientErrorReporter, setClientErrorForwardPolicy, toReportableMediaError } from './reporter';
+import type * as ReporterModuleNamespace from './reporter';
 import type { ClientErrorReporter } from './reporter';
+
+/** The reporter module's exports. */
+type ReporterModule = typeof ReporterModuleNamespace;
 
 /**
  * The browser reporter: what it catches, what it sends, what it drops, and that reporting never raises an error of its own.
@@ -203,6 +213,28 @@ describe('what is dropped', () => {
     for (let i = 0; i < 11; i++) raiseError(new TypeError(`distinct ${'x'.repeat(i + 1)}`));
     expect(fetchStub).toHaveBeenCalledTimes(10);
   });
+
+  describe('while the page is being left', () => {
+    afterEach(() => {
+      vi.useRealTimers();
+    });
+
+    it('drops what the browser raises as it cancels the page loads, between beforeunload and the next page', () => {
+      vi.useFakeTimers();
+      window.dispatchEvent(new Event('beforeunload'));
+      raiseRejection(new TypeError('Importing a module script failed.'));
+      raiseError(new TypeError('cancelled'));
+      expect(fetchStub).not.toHaveBeenCalled();
+    });
+
+    it('reports again once a navigation that did not leave the page has had time to settle', () => {
+      vi.useFakeTimers();
+      window.dispatchEvent(new Event('beforeunload'));
+      vi.advanceTimersByTime(LEAVING_WINDOW_MS);
+      raiseRejection(new TypeError('after a download link'));
+      expect(fetchStub).toHaveBeenCalledTimes(1);
+    });
+  });
 });
 
 describe('reporting never raises an error of its own', () => {
@@ -268,5 +300,96 @@ describe('the installer', () => {
     const types = added.mock.calls.map(([type]) => type);
     expect(types.filter((type) => type === 'error')).toHaveLength(1);
     expect(types.filter((type) => type === 'unhandledrejection')).toHaveLength(1);
+  });
+});
+
+describe('reportCaughtError', () => {
+  /**
+   * A fresh copy of the module, so each case starts with an empty page reporter, and the `$app/state` stub that copy reads.
+   */
+  async function freshModule(): Promise<ReporterModule> {
+    reporter.uninstall();
+    vi.resetModules();
+    const state = await import('$app/state');
+    state.page.route.id = VOTER_ROUTE;
+    return import('./reporter');
+  }
+
+  it('sends a caught error under the given kind', async () => {
+    const { reportCaughtError } = await freshModule();
+    reportCaughtError(new DOMException('x', 'NotSupportedError'), 'rejection');
+    expect(fetchStub).toHaveBeenCalledTimes(1);
+    expect(sentBodies()[0]).toMatchObject({
+      kind: 'rejection',
+      routeId: VOTER_ROUTE,
+      error: { type: 'NotSupportedError' }
+    });
+  });
+
+  it('defaults to kind rejection', async () => {
+    const { reportCaughtError } = await freshModule();
+    reportCaughtError(new TypeError('x'));
+    expect(sentBodies()[0].kind).toBe('rejection');
+  });
+
+  it('sends the same error once', async () => {
+    const { reportCaughtError } = await freshModule();
+    const error = new DOMException('x', 'NotSupportedError');
+    reportCaughtError(error, 'rejection');
+    reportCaughtError(error, 'rejection');
+    expect(fetchStub).toHaveBeenCalledTimes(1);
+  });
+
+  it('drops an aborted request', async () => {
+    const { reportCaughtError } = await freshModule();
+    reportCaughtError(new DOMException('aborted', 'AbortError'), 'rejection');
+    expect(fetchStub).not.toHaveBeenCalled();
+  });
+
+  it('sends at most MAX_REPORTS_PER_PAGE reports per page', async () => {
+    const { reportCaughtError } = await freshModule();
+    for (let i = 0; i <= MAX_REPORTS_PER_PAGE; i++) reportCaughtError(new TypeError(`distinct ${'x'.repeat(i + 1)}`));
+    expect(fetchStub).toHaveBeenCalledTimes(MAX_REPORTS_PER_PAGE);
+  });
+
+  it('sends a media error under its code-derived name, without its message or URL', async () => {
+    const { reportCaughtError, toReportableMediaError } = await freshModule();
+    const mediaError = { code: 4, message: 'https://cdn.example/v.mp4?token=abc' };
+    reportCaughtError(toReportableMediaError(mediaError), 'error');
+    const [body] = sentBodies();
+    expect(body).toMatchObject({ kind: 'error', error: { type: 'MediaErrSrcNotSupported' } });
+    expect(body.error).not.toHaveProperty('message');
+    const text = fetchStub.mock.calls[0][1].body as string;
+    expect(text).not.toContain('cdn.example');
+    expect(text).not.toContain('token');
+  });
+});
+
+describe('toReportableMediaError', () => {
+  it.each([
+    [1, 'MediaErrAborted'],
+    [2, 'MediaErrNetwork'],
+    [3, 'MediaErrDecode'],
+    [4, 'MediaErrSrcNotSupported'],
+    [0, 'MediaErrUnknown'],
+    [5, 'MediaErrUnknown'],
+    [undefined, 'MediaErrUnknown']
+  ])('names code %s %s', (code, name) => {
+    const error = toReportableMediaError(code === undefined ? {} : { code });
+    expect(error).toBeInstanceOf(Error);
+    expect(error.name).toBe(name);
+    expect(error.name).toMatch(ERROR_TYPE_PATTERN);
+  });
+
+  it.each([null, undefined])('names a missing media error (%s) MediaErrNoSource', (value) => {
+    const error = toReportableMediaError(value);
+    expect(error.name).toBe('MediaErrNoSource');
+    expect(error.name).toMatch(ERROR_TYPE_PATTERN);
+  });
+
+  it('never copies the media error message', () => {
+    const mediaError = { code: 2, message: 'https://cdn.example/v.mp4?token=abc' };
+    const error = toReportableMediaError(mediaError);
+    expect(error.message).toBe('');
   });
 });

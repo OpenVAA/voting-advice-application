@@ -3,7 +3,12 @@ import { DEFAULT_NOMINATION_SHAPE } from '@openvaa/data';
 import { onMount } from 'svelte';
 import { EntryFlowHolder } from '#lib/auth/entryFlow/index.ts';
 import { heardLogoutAnnouncement, listenForLogoutAnnouncements } from '#lib/auth/logoutAnnouncement.ts';
-import { discardGuardedEdits, leaveTo, leaveUnasked } from '#lib/components/preventNavigation/navigationGuards.ts';
+import {
+  discardGuardedEdits,
+  dropLinksOfPageLeft,
+  leaveTo,
+  leaveUnasked
+} from '#lib/components/preventNavigation/navigationGuards.ts';
 import { effectiveLocksOf, nominationEntryOfferedOf } from '#lib/contestant/nominations/index.ts';
 import {
   hasNomination,
@@ -340,9 +345,10 @@ export class ContestantContextProvider implements ContestantContext {
   readonly openFeedbackModal!: AppContext['openFeedbackModal'];
   readonly locale!: AppContext['locale'];
   readonly locales!: AppContext['locales'];
-  readonly darkMode!: AppContext['darkMode'];
   readonly getRoute!: AppContext['getRoute'];
   readonly surveyLink!: AppContext['surveyLink'];
+  readonly research!: AppContext['research'];
+  readonly applyResearchParams!: AppContext['applyResearchParams'];
   readonly userPreferences!: AppContext['userPreferences'];
   readonly t!: AppContext['t'];
   readonly translate!: AppContext['translate'];
@@ -378,7 +384,7 @@ export class ContestantContextProvider implements ContestantContext {
     //
     // LANDMINE: `logout` is overridden by a getter-ONLY prototype accessor (no setter — see the `get logout()` block below). Under SSR the server renderer executes in strict-mode ESM, where `Object.assign` ATTEMPTING to write the authContext's own-enumerable `logout` arrow onto a getter-only accessor throws `TypeError: Cannot set property logout ... which has only a getter`. "A prototype getter is not clobbered" is only half the story: the getter survives, but the WRITE itself throws. So we copy every authContext member EXCEPT `logout`; the inherited logout is already captured in `#authLogout` and wrapped by the prototype getter.
 
-    // Use inheritContextMembers (NOT Object.assign) so the bare reactive accessors (appSettings / dataRoot / darkMode) are forwarded as LIVE accessors; Object.assign would snapshot and freeze their reactivity for consumers.
+    // Use inheritContextMembers (NOT Object.assign) so the bare reactive accessors (appSettings / dataRoot) are forwarded as LIVE accessors; Object.assign would snapshot and freeze their reactivity for consumers.
     inheritContextMembers(this, this.#appContext);
     // `isAuthenticated` and `logoutFailed` are left out as well: copying either would freeze the value read at construction, so a change that keeps this context mounted would never reach a consumer. Each is forwarded live by a prototype getter below, and assigning to that getter-only accessor here would throw as `logout` does.
     const {
@@ -480,6 +486,7 @@ export class ContestantContextProvider implements ContestantContext {
       })
     );
     onMount(listenForLogoutAnnouncements);
+    dropLinksOfPageLeft();
   }
 
   /**
@@ -656,7 +663,7 @@ export class ContestantContextProvider implements ContestantContext {
   };
 
   /**
-   * Go to the login page after the session has ended, with the guards stood down. The browser always leaves: a navigation that did not move it, or that rejected, is followed by the reset and a full load of the login page. The reset comes first because the drafts must go before the document does, and nothing after the full load runs.
+   * Go to the login page after the session has ended, with the guards stood down. The browser always gets there: a navigation that did not bring it there, because it moved nothing or another overtook it, or that rejected, is followed by the reset and a full load of the login page. The reset comes first because the drafts must go before the document does, and nothing after the full load runs.
    * @param loginRoute - The login page's address.
    * @param addressBefore - The address the page stood at when the session ended.
    */

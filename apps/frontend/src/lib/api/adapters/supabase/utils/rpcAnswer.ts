@@ -1,3 +1,4 @@
+import { formatIssuePath } from '@openvaa/app-shared';
 import type { z } from 'zod';
 
 /**
@@ -17,7 +18,7 @@ export function parseRpcAnswer<TSchema extends z.ZodType>(
 ): z.infer<TSchema> {
   const result = schema.safeParse(raw);
   if (!result.success) {
-    const paths = new Set(result.error.issues.map((issue) => issue.path.join('.') || '(root)'));
+    const paths = new Set(result.error.issues.map((issue) => formatIssuePath(issue)));
     throw new Error(`The answer of ${call} did not match its schema at: ${[...paths].join(', ')}`);
   }
   return result.data;

@@ -26,6 +26,10 @@ export type UserPreferences = {
 export type ConsentChoice = {
   consent: ConsentStatus;
   date: string;
+  /**
+   * Whether the choice was made while the tab held a research tracking id, so under the text that mentions one. A choice stored without it does not cover a tracking id. Kept for `dataCollection` only.
+   */
+  coversTrackingId?: boolean;
 };
 
 /**

@@ -3,6 +3,7 @@ import { browser } from '$app/env';
 import { buildBatch } from './batchBuilder';
 import { sendBatch } from './relayTransport';
 import {
+  applicableConsent,
   consentPreferenceKey,
   isGlobalPrivacyControlSet,
   mayFillVisitId,
@@ -35,6 +36,14 @@ export type TrackingServiceInputs = {
    * Whether an administrator is acting as an entity, read at each `startPageview` and `track` and by the client error forward policy. While it is, neither records anything and no client error is forwarded: the administrator's visits are not counted as the entity's user's, and nothing is left buffered for a later flush to send. Default: never.
    */
   actingAs?: () => boolean;
+  /**
+   * The test condition of the visitor's tab, read at each flush. It goes on the batch only when events may be sent, whatever the visit-id mode, and never on a batch holding only the pageview. Default: none.
+   */
+  testCondition?: () => string | undefined;
+  /**
+   * The research tracking id the visitor's tab holds, read at each flush and inside the send-policy input's `$derived`: while one is held, a voter consent that does not cover it does not apply (`applicableConsent`). It goes on the batch only when events may be sent, whatever the visit-id mode, and never on a batch holding only the pageview. Default: none.
+   */
+  trackingId?: () => string | undefined;
 };
 
 /**
@@ -46,7 +55,7 @@ export type TrackingServiceInputs = {
  *   - The event buffer holds the events buffered with `track` until the next flush.
  *   - While an administrator acts as an entity (`actingAs`), `startPageview` and `track` record nothing, so no view or event of theirs is ever sent.
  *   - `submitAllEvents` is the flush: it applies the send policy (`sendPolicy.ts`), builds one body with `buildBatch` (`batchBuilder.ts`) and hands it to `sendBatch` (`relayTransport.ts`), one keepalive request to the same-origin relay. Events the send policy does not allow are discarded, never kept for a later flush.
- *   - The visit id comes from `getVisitId()` (`visitId.ts`), a module variable. Nothing is written to or read from a browser store.
+ *   - The visit id comes from `getVisitId()` (`visitId.ts`), a module variable. The test condition and tracking id come from the `testCondition` and `trackingId` inputs, read at each flush and put on the batch only when events may be sent. Nothing is written to or read from a browser store.
  *   - In the browser it registers `maySendEvents` over the send-policy input as the client error reporter's forward policy (`setClientErrorForwardPolicy`), so a browser error is forwarded to the analytics provider only when this visitor's events may be sent on the current route and no administrator is acting as an entity.
  *
  * ONE TYPE, ONE IMPLEMENTATION: this class implements `TrackingService` (`trackingService.type.ts`) directly.
@@ -72,6 +81,8 @@ export class TrackingServiceImpl implements TrackingService {
   readonly #locale: () => string;
   readonly #routeId: () => string | null | undefined;
   readonly #actingAs: () => boolean;
+  readonly #testCondition: () => string | undefined;
+  readonly #trackingId: () => string | undefined;
 
   /** Whether the browser sends the Global Privacy Control signal, read once at construction. */
   readonly #globalPrivacyControl: boolean;
@@ -106,7 +117,9 @@ export class TrackingServiceImpl implements TrackingService {
     projection,
     locale,
     routeId = () => undefined,
-    actingAs = () => false
+    actingAs = () => false,
+    testCondition = () => undefined,
+    trackingId = () => undefined
   }: TrackingServiceInputs) {
     this.#appSettings = appSettings;
     this.#userPreferences = userPreferences;
@@ -114,14 +127,23 @@ export class TrackingServiceImpl implements TrackingService {
     this.#locale = locale;
     this.#routeId = routeId;
     this.#actingAs = actingAs;
+    this.#testCondition = testCondition;
+    this.#trackingId = trackingId;
     this.#globalPrivacyControl = browser ? isGlobalPrivacyControlSet(navigator) : false;
 
     // Install the send-policy input as a `$derived` AFTER the input handles are assigned (field-init order). No `$effect`.
-    this.#policyValue = $derived({
-      projection: this.#projection.current,
-      globalPrivacyControl: this.#globalPrivacyControl,
-      trackEvents: this.#appSettings.current.analytics.trackEvents,
-      consent: this.#userPreferences.current[consentPreferenceKey(this.#routeId())]?.consent
+    this.#policyValue = $derived.by(() => {
+      const key = consentPreferenceKey(this.#routeId());
+      return {
+        projection: this.#projection.current,
+        globalPrivacyControl: this.#globalPrivacyControl,
+        trackEvents: this.#appSettings.current.analytics.trackEvents,
+        consent: applicableConsent({
+          key,
+          choice: this.#userPreferences.current[key],
+          holdsTrackingId: this.#trackingId() !== undefined
+        })
+      };
     });
 
     // Capture `this` so the handle-object getters reach the private backing field. The handle objects are OWN-ENUMERABLE field VALUES, so the `{ ...instance }` spread copies them intact.
@@ -173,6 +195,8 @@ export class TrackingServiceImpl implements TrackingService {
       pageview,
       events: sendEvents ? buffered : [],
       visitId: sendEvents && input.projection.visitIdMode === 'memory' ? getVisitId() : undefined,
+      testCondition: sendEvents ? this.#testCondition() : undefined,
+      trackingId: sendEvents ? this.#trackingId() : undefined,
       projection: input.projection,
       now: this.#now()
     });

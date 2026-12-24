@@ -3,10 +3,10 @@ import type {
   EntityNotices,
   LocalizedAnswer,
   LocalizedString,
-  LocalizedVideoContent,
   QuestionArguments,
   QuestionInfoSection,
   ServedEntityType,
+  StoredVideoField,
   TermDefinition
 } from '@openvaa/app-shared';
 import type { Id, Serializable } from '@openvaa/core';
@@ -981,7 +981,7 @@ export type WithUserSettings = {
  */
 export type TemporarySetQuestionData = {
   customData: {
-    video?: LocalizedVideoContent;
+    video?: StoredVideoField;
   };
 };
 
