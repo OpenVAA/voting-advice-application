@@ -1,0 +1,332 @@
+{
+  "adminApp.branding": {
+    "changed": "Een anere huet d’Ausgesinn geännert, während Dir et beaarbecht hutt. D’Säit weist elo déi aktuell Astellungen: maacht Är Ännerungen nach eng Kéier a späichert.",
+    "colors": {
+      "advanced": {
+        "dark": "Ersatzfaarwe vum donkelen Thema",
+        "info": "All aner Faarwe ginn aus de Faarwen uewendriwwer berechent. Gitt hei e Wäert an, fir en amplaz ze benotzen. De Kontrast vun ersate Faarwe gëtt wéi bei deenen aneren iwwerpréift. Loosst e Feld eidel, fir déi berechent Faarf ze halen. All Feld huet den techneschen Numm vun der Faarf als Bezeechnung, dee selwechten Numm wéi am Kontrasttest an an importéierten Astellungen.",
+        "light": "Ersatzfaarwe vum helle Thema",
+        "title": "Erweidert: berechent Faarwen ersetzen"
+      },
+      "current": {
+        "custom": "D’App benotzt eege Faarwen.",
+        "default": "D’App benotzt d’Standardfaarwen."
+      },
+      "dark": {
+        "custom": "Ech setzen déi donkel Faarwe selwer",
+        "derived": "Vun den helle Faarwen ofgeleet (recommandéiert)",
+        "derivedNote": "Déi donkel Faarwe ginn aus den helle Faarwe berechent. De Kontrasttest hei ënnendrënner ëmfaasst se.",
+        "legend": "Faarwe vum donkelen Thema"
+      },
+      "errors": {
+        "required": "Gitt eng Faarf an."
+      },
+      "keys": {
+        "accent": "Akzentfaarf",
+        "accentInfo": "Detailer, déi sech vun der Haaptfaarf ofhiewe mussen.",
+        "base100": "Hannergrondfaarf",
+        "base100Info": "Den Hannergrond vun der Säit. Den Text gëtt drop gewisen.",
+        "neutral": "Neutral Faarf",
+        "neutralInfo": "Donkel textänlech Elementer a Konturen.",
+        "primary": "Haaptfaarf",
+        "primaryInfo": "Knäppercher, Linken an Ervirhiewungen.",
+        "secondary": "Zweetfaarf",
+        "secondaryInfo": "Zweetrangegen Text a manner opfälleg Bedienelementer.",
+        "tint": "Toun",
+        "tintInfo": "De Faarftoun vun de schattéierten Hannergrënn. Eidel loossen, fir d’Haaptfaarf ze benotzen.",
+        "warning": "Warnfaarf",
+        "warningInfo": "Warnungen a Feeler."
+      },
+      "light": {
+        "legend": "Hellt Thema"
+      },
+      "reset": "Standardfaarwen zrécksetzen",
+      "resetConfirm": "D’Standardfaarwen zrécksetzen? D’Wieler gesinn d’Standardfaarwen, wann se d’App déi nächst Kéier opmaachen.",
+      "resetConfirmLabel": "Faarwen zrécksetzen",
+      "save": "Faarwe späicheren",
+      "title": "Faarwen"
+    },
+    "contrast": {
+      "allPass": "All {count} Faarfpuer hu genuch Kontrast an deenen zwee Themen.",
+      "announceFailing": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "1 Faarfpuer besteet de Kontrasttest net.",
+            "count=*": "{count} Faarfpuer bestinn de Kontrasttest net."
+          }
+        }
+      ],
+      "announcePass": "All Faarfpuer bestinn de Kontrasttest.",
+      "caption": [
+        {
+          "declarations": ["input failing", "input scheme", "input total"],
+          "selectors": ["failing"],
+          "match": {
+            "failing=1": "{scheme}: 1 vu {total} Puer besteet net",
+            "failing=*": "{scheme}: {failing} vu {total} Puer bestinn net"
+          }
+        }
+      ],
+      "captionPass": "{scheme}: all {total} Puer bestinn",
+      "columns": {
+        "minimum": "Erfuerdert",
+        "pair": "Puer",
+        "ratio": "Kontrast",
+        "result": "Resultat",
+        "sample": "Beispill"
+      },
+      "fail": "Net bestanen",
+      "failing": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "1 Faarfpuer huet net genuch Kontrast. Ännert d’Faarwe virum Späicheren:",
+            "count=*": "{count} Faarfpuer hunn net genuch Kontrast. Ännert d’Faarwe virum Späicheren:"
+          }
+        }
+      ],
+      "failingPair": "{scheme}: {foreground} op {background} ass {ratio}:1; et brauch {minimum}:1.",
+      "overridden": "({key} ass ersat)",
+      "pairName": "{foreground} op {background}",
+      "pass": "Bestanen",
+      "region": "Kontrastpuer, {scheme}",
+      "sample": "Aa",
+      "schemes": {
+        "dark": "Donkelt Thema",
+        "darkDerived": "Donkelt Thema (ofgeleet)",
+        "light": "Hellt Thema"
+      },
+      "showDark": "All Puer weisen, donkelt Thema",
+      "showDarkDerived": "All Puer weisen, donkelt Thema (ofgeleet)",
+      "showLight": "All Puer weisen, hellt Thema",
+      "title": "Kontrasttest",
+      "waiting": "Verbessert déi uewe markéiert Faarwen, fir de Kontrasttest ze gesinn."
+    },
+    "font": {
+      "current": {
+        "default": "D’App benotzt d’Standardschrëft.",
+        "stylesheet": "D’App benotzt {family}, gelueden vun {host}.",
+        "upload": [
+          {
+            "declarations": ["input count", "input family"],
+            "selectors": ["count"],
+            "match": {
+              "count=1": "D’App benotzt {family}, aus engem eropgeluedene Fichier.",
+              "count=*": "D’App benotzt {family}, aus {count} eropgeluedene Fichieren."
+            }
+          }
+        ]
+      },
+      "family": "Numm vun der Schrëft",
+      "familyInfo": "Den Numm vun der Schrëftfamill, zum Beispill Source Sans 3.",
+      "files": {
+        "bold": "Fett (700)",
+        "boldInfo": "Net néideg, wann den normale Fichier eng variabel Schrëft ass, déi d’Gewiichter 400 bis 700 ofdeckt.",
+        "boldItalic": "Fett kursiv (fakultativ)",
+        "info": "Nëmme WOFF2-Fichieren, all bis zu {size}.",
+        "italic": "Kursiv (fakultativ)",
+        "regular": "Normal (400)"
+      },
+      "reset": "Standardschrëft zrécksetzen",
+      "resetConfirm": "D’Standardschrëft zrécksetzen? Déi eropgeluede Schrëftfichiere ginn geläscht.",
+      "resetConfirmLabel": "Schrëft zrécksetzen",
+      "save": "Schrëft späicheren",
+      "source": {
+        "legend": "Quell",
+        "stylesheet": "Vun enger Stylesheet-URL lueden",
+        "upload": "Schrëftfichieren eroplueden"
+      },
+      "style": {
+        "info": "Wielt d’Ersatzschrëft, déi gewise gëtt, während d’Schrëft gelueden gëtt.",
+        "legend": "Stil",
+        "sans": "Ouni Serifen",
+        "serif": "Mat Serifen"
+      },
+      "stylesheet": {
+        "info": "Eng https-Adress vun engem CSS-Fichier, deen d’Schrëft deklaréiert, zum Beispill vun engem Schrëftendéngscht.",
+        "privacy": "D’Schrëft gëtt dann all Kéier, wann een d’App opmécht, vun enger anerer Websäit gelueden, an déi Websäit kann seng IP-Adress gesinn. Wann Dir d’Schrëftfichieren eroplued, vermeit Dir dat.",
+        "url": "URL vum Stylesheet"
+      },
+      "title": "Schrëft"
+    },
+    "images": {
+      "alt": {
+        "info": "Beschreift d’Bild fir Leit, déi et net gesi kënnen. Loosst et eidel, wann d’Bild nëmmen Dekoratioun ass.",
+        "legend": "Alternativen Text"
+      },
+      "chooseDark": "En donkelt Bild auswielen",
+      "chooseLight": "E hellt Bild auswielen",
+      "current": {
+        "custom": "D’App benotzt e puer eege Biller.",
+        "default": "D’App benotzt d’Standardbiller."
+      },
+      "dark": "Donkel (fakultativ)",
+      "darkNeedsLight": "Setzt fir d’éischt e hellt Bild derbäi.",
+      "light": "Hell",
+      "removeDark": "Donkelt Bild läschen",
+      "removeDarkConfirm": "Dat donkelt Bild läschen? Dat hellt Bild gëtt dann am donkelen Thema benotzt.",
+      "removeLight": "Hellt Bild läschen",
+      "removeLightConfirm": "Dat hellt Bild läschen?",
+      "removeLightWithDarkConfirm": "Dat hellt Bild läschen? Dat donkelt Bild gëtt och geläscht.",
+      "removeVariant": "{slot} läschen, {variant}",
+      "reset": "Standardbiller zrécksetzen",
+      "resetConfirm": "All Standardbiller zrécksetzen? All eropgeluede Biller an dëser Sektioun gi geläscht, och d’Bild fir d’Linkvirschau an d’Bild vun der Umeldungssäit vun der Administratiouns-App.",
+      "resetConfirmLabel": "Biller zrécksetzen",
+      "save": "Späicheren: {slot}",
+      "sizeInfo": "Bis zu {size}.",
+      "sizeInfoSvg": "Bis zu {size}; SVG-Fichieren bis zu {svgSize}.",
+      "slots": {
+        "adminPoster": "Bild vun der Umeldungssäit vun der Administratiouns-App",
+        "adminPosterInfo": "Gëtt op der Umeldungssäit vun der Administratiouns-App gewisen. PNG, JPEG oder WebP.",
+        "contestantPoster": "Bild vun der Umeldungssäit vun der Kandidaten-App",
+        "contestantPosterInfo": "Gëtt op der Umeldungssäit vun der Kandidaten-App gewisen. PNG, JPEG oder WebP.",
+        "favicon": "Favicon",
+        "faviconInfo": "Dat klengt Symbol vum Browser-Tab. E quadratescht Bild passt am beschten. PNG, JPEG, WebP oder SVG.",
+        "logo": "Logo",
+        "logoInfo": "Gëtt an der ieweschter Leescht vun all App gewisen. PNG, JPEG, WebP oder SVG.",
+        "logoMailInfo": "Konto-E-Maile weisen dat hellt Logo, wann et e PNG-, JPEG- oder WebP-Fichier ass. Mat engem SVG-Logo weist d’E-Mail amplaz den Numm vun der App.",
+        "poster": "Bild vun der Startsäit vun der Wieler-App",
+        "posterInfo": "Gëtt op der Startsäit vun der Wieler-App gewisen. PNG, JPEG oder WebP.",
+        "shareImage": "Bild fir d’Linkvirschau",
+        "shareImageInfo": "Gëtt gewisen, wann e Link op d’Wieler-App gedeelt gëtt. Recommandéiert Gréisst 1200 × 630 Pixel. Nëmme PNG oder JPEG; aner Formater ginn an der Linkvirschau net gewisen."
+      },
+      "title": "Biller",
+      "variants": {
+        "dark": "donkel",
+        "light": "hell"
+      },
+      "locale": {
+        "dark": "Bild fir dat donkelt Thema op {language}",
+        "images": "Anert Bild fir eng Sprooch",
+        "info": "Eng Sprooch ouni eegent Bild weist d’Bild hei driwwer.",
+        "light": "Bild op {language}",
+        "remove": "{image} ewechhuelen",
+        "removeConfirm": "{image} ewechhuelen?",
+        "removeWithDarkConfirm": "{image} ewechhuelen? Säi Bild fir dat donkelt Thema gëtt och geläscht."
+      }
+    },
+    "intro": "Ännert d’Faarwen, d’Schrëft an d’Biller vun den Appe vun dësem Projet. Gespäichert Ännerunge gëllen direkt: d’Wieler gesinn se, wann se d’App déi nächst Kéier opmaachen.",
+    "loadFailed": "D’Astellunge vum Ausgesinn konnten net gelueden ginn. Luet d’Säit nei, fir et nach eng Kéier ze probéieren.",
+    "notices": {
+      "colorsSaved": "D’Faarwe goufe gespäichert. D’Wieler gesinn se, wann se d’App déi nächst Kéier opmaachen.",
+      "fontSaved": "D’Schrëft gouf gespäichert. D’Wieler gesinn se, wann se d’App déi nächst Kéier opmaachen.",
+      "imageRemoved": "D’Bild gouf geläscht.",
+      "imageSaved": "Gespäichert: {slot}.",
+      "pageHeroRemoved": "Ewechgeholl: {slot}.",
+      "pageHeroSaved": "Gespäichert: {slot}.",
+      "partnerLogoMoved": "De Partnerlogo gouf verréckelt.",
+      "partnerLogoRemoved": "De Partnerlogo gouf geläscht.",
+      "partnerLogoSaved": "De Partnerlogo gouf gespäichert.",
+      "resetColors": "D’Standardfaarwe goufen zréckgesat.",
+      "resetFont": "D’Standardschrëft gouf zréckgesat.",
+      "resetImages": "D’Standardbiller goufen zréckgesat.",
+      "resetPages": "D’Standard-Kappbiller vun den Inhaltssäite goufen zréckgesat.",
+      "resetPartnerLogos": "All d'Partnerlogoe goufe geläscht."
+    },
+    "pages": {
+      "current": {
+        "custom": "E puer Säite benotzen eege Kappbiller.",
+        "default": "D’Säite benotzen hir Standard-Kappbiller."
+      },
+      "intro": "D’Kappbiller vun de Säiten Iwwer, Walinformatioun, Dateschutz, Aféierung a Resultater. D’Texter gi mat Iwwersetzungsersatzer agestallt.",
+      "reset": "Standard-Kappbiller vun de Säiten zrécksetzen",
+      "resetConfirm": "D’Kappbild vun all Säit op de Standard zrécksetzen? Déi eropgeluede Kappbiller ginn geläscht, an d’Kappbiller, déi per Import gesat goufen, ginn och ewechgeholl.",
+      "resetConfirmLabel": "Kappbiller zrécksetzen",
+      "slots": {
+        "aboutHero": "Kappbild vun der Säit Iwwer",
+        "aboutHeroInfo": "Gëtt uewen op der Säit Iwwer gewisen. PNG, JPEG oder WebP.",
+        "infoHero": "Kappbild vun der Säit Walinformatioun",
+        "infoHeroInfo": "Gëtt uewen op der Säit Walinformatioun gewisen. PNG, JPEG oder WebP.",
+        "introHero": "Kappbild vun der Aféierungssäit",
+        "introHeroInfo": "Gëtt uewen op der Aféierungssäit gewisen. PNG, JPEG oder WebP.",
+        "privacyHero": "Kappbild vun der Säit Dateschutz",
+        "privacyHeroInfo": "Gëtt uewen op der Säit Dateschutz gewisen. PNG, JPEG oder WebP.",
+        "resultsHero": "Kappbild vun der Resultatsäit",
+        "resultsHeroInfo": "Gëtt uewen op der Resultatsäit gewisen. PNG, JPEG oder WebP."
+      },
+      "title": "Inhaltssäiten",
+      "heroNote": {
+        "emoji": "Dës Säit weist hiren Emoji, deen per Import gesat gouf. Wann Dir e Bild späichert, gëtt en ersat.",
+        "none": "En Import huet d’Kappbild vun dëser Säit ewechgeholl. Wann Dir e Bild späichert, gëtt eent derbäigesat.",
+        "video": "Dës Säit weist e Video, deen per Import gesat gouf. Wann Dir e Bild späichert, gëtt en ersat."
+      }
+    },
+    "partnerLogos": {
+      "add": "E Partnerlogo derbäisetzen",
+      "alt": "Alternativen Text",
+      "altInfo": "Beschreift de Logo, zum Beispill mam Numm vum Partner. Loosst et just eidel fir e reng dekorative Logo.",
+      "cancel": "Ofbriechen",
+      "current": {
+        "custom": [
+          {
+            "declarations": ["input count"],
+            "selectors": ["count"],
+            "match": {
+              "count=1": "1 Partnerlogo.",
+              "count=*": "{count} Partnerlogoen."
+            }
+          }
+        ],
+        "default": "Keng Partnerlogoen."
+      },
+      "dark": "Logo fir dat donkelt Thema",
+      "edit": "Partnerlogo {position} änneren",
+      "empty": "Nach keng Partnerlogoen.",
+      "entry": "Partnerlogo {position}",
+      "fileInfo": "{types}. Bis zu {size}, SVG bis zu {svgSize}.",
+      "href": "Link (fakultativ)",
+      "hrefInfo": "Gëtt an engem neien Tab opgemaach. Muss mat https:// oder http:// ufänken.",
+      "info": "D'Logoe vun de Partner vum Projet, déi ënnen op der Startsäit vun der Wieler-App an dëser Reiefolleg gewise ginn.",
+      "light": "Logo fir dat hellt Thema",
+      "limitReached": "Héchstens {max} Partnerlogoen.",
+      "localeDark": "Logo fir dat donkelt Thema op {language}",
+      "localeImages": "Anere Logo fir eng Sprooch",
+      "localeLight": "Logo op {language}",
+      "moveDown": "Partnerlogo {position} no ënne réckelen",
+      "moveUp": "Partnerlogo {position} no uewen réckelen",
+      "new": "Neie Partnerlogo",
+      "noAlt": "Keen alternativen Text an dëser Sprooch",
+      "remove": "Partnerlogo {position} ewechhuelen",
+      "removeConfirm": "Partnerlogo {position} ewechhuelen? Seng Biller ginn geläscht.",
+      "removeConfirmLabel": "Ewechhuelen",
+      "removeImage": "{image} ewechhuelen",
+      "removeImageConfirm": "{image} ewechhuelen?",
+      "reset": "All Partnerlogoen ewechhuelen",
+      "resetConfirm": "All Partnerlogoen ewechhuelen? Hir Biller ginn geläscht.",
+      "resetConfirmLabel": "All ewechhuelen",
+      "save": "Partnerlogo späicheren",
+      "title": "Partnerlogoen"
+    },
+    "refusals": {
+      "contrast": "D’Faarwen hunn net genuch Kontrast, dofir goufen se net gespäichert. Kuckt de Kontrasttest.",
+      "failure": "Eppes ass schifgaang an näischt gouf gespäichert. Probéiert et nach eng Kéier; wann et erëm geschitt, kontaktéiert Ären techneschen Support.",
+      "fileSize": "{file} ass méi grouss wéi {size}. Wielt e méi klenge Fichier oder kompriméiert d’Bild.",
+      "fileType": "{file} ass keen akzeptéierte Fichierstyp. Benotzt {types}.",
+      "fontFile": "{file} ass kee WOFF2-Schrëftfichier oder kann net gelies ginn. Konvertéiert en an WOFF2 a luet en nach eng Kéier erop.",
+      "fontWeights": "D’Fichieren enthalen net souwuel e normaalt (400) wéi och e fett (700) Gewiicht. Setzt de feelende Fichier derbäi oder luet eng variabel Schrëft erop, déi déi zwee ofdeckt.",
+      "forbidden": "Dir däerft d’Ausgesinn vun dësem Projet net änneren. Frot en Administrateur oder Editeur vum Projet.",
+      "invalid": "E puer Wäerter goufen net akzeptéiert. Kuckt déi uewe markéiert Felder no.",
+      "invalidStored": "Déi gespäichert Astellungen enthalen ongëlteg Wäerter, dofir kënnen dës Ännerungen net gespäichert ginn. Verbessert se fir d’éischt, zum Beispill andeems Dir korrigéiert Astellungen importéiert:",
+      "stylesheetUrl": "Gitt eng Adress an, déi mat https:// ufänkt.",
+      "svgUnsafe": "{file} enthält Inhalt, deen an engem SVG-Bild net erlaabt ass, zum Beispill Skripter oder Linken op aner Fichieren. Exportéiert en nach eng Kéier ouni se oder benotzt e PNG-Fichier.",
+      "tooLarge": "Den Upload war ze grouss fir de Server. Luet ee Fichier op eemol erop oder benotzt méi kleng Fichieren."
+    },
+    "title": "Ausgesinn",
+    "errors": {
+      "alt": "Den alternativen Text gouf net akzeptéiert. Gitt en nach eng Kéier an.",
+      "fontFace": "Dëse Fichier huet datselwecht Gewiicht an deeselwechte Stil wéi en anere Fichier. Huelt ee vun deenen zwee ewech oder wielt en anere Fichier.",
+      "fontFamily": "Benotzt nëmmen d’Buschtawen A bis Z, Zifferen, Espacen, Bindestrécher an Ënnerstrécher.",
+      "href": "Gitt eng komplett Adress an, déi mat https:// oder http:// ufänkt.",
+      "imageMissing": "Wielt en hellt Bild aus.",
+      "stylesheetUrl": "Gitt eng Adress an, déi mat https:// ufänkt a keng Espacen, Gänseféisercher, Klameren oder Backslashen enthält."
+    },
+    "leave": {
+      "body": "Är Ännerungen um Ausgesinn sinn net gespäichert. Wann Dir erausgitt, gi se verluer.",
+      "confirm": "Ouni Späicheren erausgoen",
+      "title": "Ouni Späicheren erausgoen?"
+    }
+  }
+}

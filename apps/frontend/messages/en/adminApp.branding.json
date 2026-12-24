@@ -1,0 +1,332 @@
+{
+  "adminApp.branding": {
+    "changed": "Someone else changed the branding while you were editing. The page now shows the current settings: make your changes again and save.",
+    "colors": {
+      "advanced": {
+        "dark": "Dark scheme overrides",
+        "info": "Every other colour is calculated from the colours above. Enter a value here to use it instead. Overridden colours are checked for contrast like the others. Leave a field empty to keep the calculated colour. Each field is labelled with the colour's technical name, the same name used in the contrast check and in imported settings.",
+        "light": "Light scheme overrides",
+        "title": "Advanced: override calculated colours"
+      },
+      "current": {
+        "custom": "The app uses custom colours.",
+        "default": "The app uses the default colours."
+      },
+      "dark": {
+        "custom": "Set the dark colours myself",
+        "derived": "Derived from the light colours (recommended)",
+        "derivedNote": "The dark colours are calculated from the light colours. The contrast check below includes them.",
+        "legend": "Dark scheme colours"
+      },
+      "errors": {
+        "required": "Enter a colour."
+      },
+      "keys": {
+        "accent": "Accent colour",
+        "accentInfo": "Details that need to stand out from the primary colour.",
+        "base100": "Background colour",
+        "base100Info": "The page background. Text is shown on it.",
+        "neutral": "Neutral colour",
+        "neutralInfo": "Dark text-like elements and outlines.",
+        "primary": "Primary colour",
+        "primaryInfo": "Buttons, links and highlights.",
+        "secondary": "Secondary colour",
+        "secondaryInfo": "Secondary text and less prominent controls.",
+        "tint": "Tint",
+        "tintInfo": "The hue of the shaded backgrounds. Leave empty to use the primary colour.",
+        "warning": "Warning colour",
+        "warningInfo": "Warnings and errors."
+      },
+      "light": {
+        "legend": "Light scheme"
+      },
+      "reset": "Reset colours to default",
+      "resetConfirm": "Reset the colours to the default? Voters see the default colours the next time they open the app.",
+      "resetConfirmLabel": "Reset colours",
+      "save": "Save colours",
+      "title": "Colours"
+    },
+    "contrast": {
+      "allPass": "All {count} colour pairs have enough contrast in both schemes.",
+      "announceFailing": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "1 colour pair fails the contrast check.",
+            "count=*": "{count} colour pairs fail the contrast check."
+          }
+        }
+      ],
+      "announcePass": "All colour pairs pass the contrast check.",
+      "caption": [
+        {
+          "declarations": ["input failing", "input scheme", "input total"],
+          "selectors": ["failing"],
+          "match": {
+            "failing=1": "{scheme}: 1 of {total} pairs fails",
+            "failing=*": "{scheme}: {failing} of {total} pairs fail"
+          }
+        }
+      ],
+      "captionPass": "{scheme}: all {total} pairs pass",
+      "columns": {
+        "minimum": "Required",
+        "pair": "Pair",
+        "ratio": "Contrast",
+        "result": "Result",
+        "sample": "Sample"
+      },
+      "fail": "Fails",
+      "failing": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "1 colour pair does not have enough contrast. Change the colours before saving:",
+            "count=*": "{count} colour pairs do not have enough contrast. Change the colours before saving:"
+          }
+        }
+      ],
+      "failingPair": "{scheme}: {foreground} on {background} is {ratio}:1; it needs {minimum}:1.",
+      "overridden": "({key} is overridden)",
+      "pairName": "{foreground} on {background}",
+      "pass": "Pass",
+      "region": "Contrast pairs, {scheme}",
+      "sample": "Aa",
+      "schemes": {
+        "dark": "Dark scheme",
+        "darkDerived": "Dark scheme (derived)",
+        "light": "Light scheme"
+      },
+      "showDark": "Show all pairs, dark scheme",
+      "showDarkDerived": "Show all pairs, dark scheme (derived)",
+      "showLight": "Show all pairs, light scheme",
+      "title": "Contrast check",
+      "waiting": "Correct the colours marked above to see the contrast check."
+    },
+    "font": {
+      "current": {
+        "default": "The app uses the default font.",
+        "stylesheet": "The app uses {family}, loaded from {host}.",
+        "upload": [
+          {
+            "declarations": ["input count", "input family"],
+            "selectors": ["count"],
+            "match": {
+              "count=1": "The app uses {family}, from 1 uploaded file.",
+              "count=*": "The app uses {family}, from {count} uploaded files."
+            }
+          }
+        ]
+      },
+      "family": "Font name",
+      "familyInfo": "The name of the font family, for example Source Sans 3.",
+      "files": {
+        "bold": "Bold (700)",
+        "boldInfo": "Not needed when the regular file is a variable font that covers weights 400 to 700.",
+        "boldItalic": "Bold italic (optional)",
+        "info": "WOFF2 files only, up to {size} each.",
+        "italic": "Italic (optional)",
+        "regular": "Regular (400)"
+      },
+      "reset": "Reset font to default",
+      "resetConfirm": "Reset the font to the default? The uploaded font files are deleted.",
+      "resetConfirmLabel": "Reset font",
+      "save": "Save font",
+      "source": {
+        "legend": "Source",
+        "stylesheet": "Load from a stylesheet URL",
+        "upload": "Upload font files"
+      },
+      "style": {
+        "info": "Chooses the fallback font shown while the font loads.",
+        "legend": "Style",
+        "sans": "Sans-serif",
+        "serif": "Serif"
+      },
+      "stylesheet": {
+        "info": "An https address of a CSS file that declares the font, such as one from a font service.",
+        "privacy": "The font is then loaded from another website each time someone opens the app, and that website can see their IP address. Uploading the font files avoids this.",
+        "url": "Stylesheet URL"
+      },
+      "title": "Font"
+    },
+    "images": {
+      "alt": {
+        "info": "Describe the image for people who cannot see it. Leave it empty if the image is only decorative.",
+        "legend": "Alt text"
+      },
+      "chooseDark": "Choose a dark image",
+      "chooseLight": "Choose a light image",
+      "current": {
+        "custom": "The app uses some custom images.",
+        "default": "The app uses the default images."
+      },
+      "dark": "Dark (optional)",
+      "darkNeedsLight": "Add a light image first.",
+      "light": "Light",
+      "removeDark": "Remove dark image",
+      "removeDarkConfirm": "Remove the dark image? The light image is then used in the dark scheme.",
+      "removeLight": "Remove light image",
+      "removeLightConfirm": "Remove the light image?",
+      "removeLightWithDarkConfirm": "Remove the light image? The dark image is removed too.",
+      "removeVariant": "Remove {slot}, {variant}",
+      "reset": "Reset images to default",
+      "resetConfirm": "Reset all images to the default? All uploaded images in this section are deleted, including the link preview image and the Admin App sign-in page image.",
+      "resetConfirmLabel": "Reset images",
+      "save": "Save {slot}",
+      "sizeInfo": "Up to {size}.",
+      "sizeInfoSvg": "Up to {size}; SVG files up to {svgSize}.",
+      "slots": {
+        "adminPoster": "Admin App sign-in page image",
+        "adminPosterInfo": "Shown on the Admin App's sign-in page. PNG, JPEG or WebP.",
+        "contestantPoster": "Contestant App sign-in page image",
+        "contestantPosterInfo": "Shown on the Contestant App's sign-in page. PNG, JPEG or WebP.",
+        "favicon": "Favicon",
+        "faviconInfo": "The small icon of the browser tab. A square image works best. PNG, JPEG, WebP or SVG.",
+        "logo": "Logo",
+        "logoInfo": "Shown in the top bar of every app. PNG, JPEG, WebP or SVG.",
+        "logoMailInfo": "Account e-mails show the light logo when it is a PNG, JPEG or WebP file. With an SVG logo, the e-mail shows the app name instead.",
+        "poster": "Voter App front page image",
+        "posterInfo": "Shown on the Voter App's front page. PNG, JPEG or WebP.",
+        "shareImage": "Link preview image",
+        "shareImageInfo": "Shown when a link to the Voter App is shared. Recommended size 1200 × 630 pixels. PNG or JPEG only; other formats are not shown by link previews."
+      },
+      "title": "Images",
+      "variants": {
+        "dark": "dark",
+        "light": "light"
+      },
+      "locale": {
+        "dark": "{language} image for the dark scheme",
+        "images": "Different image for a language",
+        "info": "A language without its own image shows the image above.",
+        "light": "{language} image",
+        "remove": "Remove {image}",
+        "removeConfirm": "Remove {image}?",
+        "removeWithDarkConfirm": "Remove {image}? Its image for the dark scheme is removed too."
+      }
+    },
+    "intro": "Change the colours, font and images of this project's apps. Saved changes go live at once: voters see them the next time they open the app.",
+    "loadFailed": "The branding settings could not be loaded. Reload the page to try again.",
+    "notices": {
+      "colorsSaved": "The colours were saved. Voters see them the next time they open the app.",
+      "fontSaved": "The font was saved. Voters see it the next time they open the app.",
+      "imageRemoved": "The image was removed.",
+      "imageSaved": "{slot} saved.",
+      "pageHeroRemoved": "{slot} removed.",
+      "pageHeroSaved": "{slot} saved.",
+      "partnerLogoMoved": "Partner logo moved.",
+      "partnerLogoRemoved": "Partner logo removed.",
+      "partnerLogoSaved": "Partner logo saved.",
+      "resetColors": "The colours were reset to the default.",
+      "resetFont": "The font was reset to the default.",
+      "resetImages": "The images were reset to the default.",
+      "resetPages": "Content page hero images reset to default.",
+      "resetPartnerLogos": "All partner logos removed."
+    },
+    "pages": {
+      "current": {
+        "custom": "Some pages use custom heroes.",
+        "default": "The pages use their default heroes."
+      },
+      "intro": "Hero images of the About, Election information, Privacy, Introduction and Results pages. Texts are set with translation overrides.",
+      "reset": "Reset page heroes to default",
+      "resetConfirm": "Reset every page's hero to its default? Uploaded hero images are deleted, and heroes set by import are removed too.",
+      "resetConfirmLabel": "Reset page heroes",
+      "slots": {
+        "aboutHero": "About page hero",
+        "aboutHeroInfo": "Shown at the top of the About page. PNG, JPEG or WebP.",
+        "infoHero": "Election information page hero",
+        "infoHeroInfo": "Shown at the top of the Election information page. PNG, JPEG or WebP.",
+        "introHero": "Introduction page hero",
+        "introHeroInfo": "Shown at the top of the Introduction page. PNG, JPEG or WebP.",
+        "privacyHero": "Privacy page hero",
+        "privacyHeroInfo": "Shown at the top of the Privacy page. PNG, JPEG or WebP.",
+        "resultsHero": "Results page hero",
+        "resultsHeroInfo": "Shown at the top of the Results page. PNG, JPEG or WebP."
+      },
+      "title": "Content pages",
+      "heroNote": {
+        "emoji": "This page shows its emoji, set by import. Saving an image replaces it.",
+        "none": "An import has removed this page's hero. Saving an image adds one.",
+        "video": "This page shows a video, set by import. Saving an image replaces it."
+      }
+    },
+    "partnerLogos": {
+      "add": "Add a partner logo",
+      "alt": "Alt text",
+      "altInfo": "Describe the logo, for example with the partner's name. Leave it empty only for a purely decorative logo.",
+      "cancel": "Cancel",
+      "current": {
+        "custom": [
+          {
+            "declarations": ["input count"],
+            "selectors": ["count"],
+            "match": {
+              "count=1": "1 partner logo.",
+              "count=*": "{count} partner logos."
+            }
+          }
+        ],
+        "default": "No partner logos."
+      },
+      "dark": "Logo for the dark scheme",
+      "edit": "Edit partner logo {position}",
+      "empty": "No partner logos yet.",
+      "entry": "Partner logo {position}",
+      "fileInfo": "{types}. Up to {size}, SVG up to {svgSize}.",
+      "href": "Link (optional)",
+      "hrefInfo": "Opens in a new tab. Must begin with https:// or http://.",
+      "info": "The logos of the project's partners, shown at the bottom of the Voter App's front page in this order.",
+      "light": "Logo",
+      "limitReached": "At most {max} partner logos.",
+      "localeDark": "{language} logo for the dark scheme",
+      "localeImages": "Different logo for a language",
+      "localeLight": "{language} logo",
+      "moveDown": "Move partner logo {position} down",
+      "moveUp": "Move partner logo {position} up",
+      "new": "New partner logo",
+      "noAlt": "No alt text in this language",
+      "remove": "Remove partner logo {position}",
+      "removeConfirm": "Remove partner logo {position}? Its images are deleted.",
+      "removeConfirmLabel": "Remove",
+      "removeImage": "Remove {image}",
+      "removeImageConfirm": "Remove {image}?",
+      "reset": "Remove all partner logos",
+      "resetConfirm": "Remove all partner logos? Their images are deleted.",
+      "resetConfirmLabel": "Remove all",
+      "save": "Save partner logo",
+      "title": "Partner logos"
+    },
+    "refusals": {
+      "contrast": "The colours do not have enough contrast, so they were not saved. See the contrast check.",
+      "failure": "Something went wrong and nothing was saved. Try again; if it happens again, contact your technical support.",
+      "fileSize": "{file} is larger than {size}. Choose a smaller file or compress the image.",
+      "fileType": "{file} is not an accepted file type. Use {types}.",
+      "fontFile": "{file} is not a WOFF2 font file, or it cannot be read. Convert it to WOFF2 and upload it again.",
+      "fontWeights": "The files do not include both a regular (400) and a bold (700) weight. Add the missing file, or upload a variable font that covers both.",
+      "forbidden": "You are not allowed to change this project's branding. Ask a project administrator or editor.",
+      "invalid": "Some values were not accepted. Check the fields marked above.",
+      "invalidStored": "The saved settings contain values that are not valid, so these changes cannot be saved. Fix them first, for example by importing corrected settings:",
+      "stylesheetUrl": "Enter an address that starts with https://.",
+      "svgUnsafe": "{file} contains content that is not allowed in an SVG image, such as scripts or links to other files. Export it again without them, or use a PNG file.",
+      "tooLarge": "The upload was too large for the server. Upload one file at a time, or use smaller files."
+    },
+    "title": "Branding",
+    "errors": {
+      "alt": "The alt text was not accepted. Enter it again.",
+      "fontFace": "This file has a weight and style that another file already has. Remove one of them, or choose another file.",
+      "fontFamily": "Use only the letters A to Z, digits, spaces, hyphens and underscores.",
+      "href": "Enter a full address that starts with https:// or http://.",
+      "imageMissing": "Choose a light image.",
+      "stylesheetUrl": "Enter an address that starts with https:// and has no spaces, quotation marks, brackets or backslashes."
+    },
+    "leave": {
+      "body": "Your changes to the branding have not been saved. If you leave, they are lost.",
+      "confirm": "Leave without saving",
+      "title": "Leave without saving?"
+    }
+  }
+}

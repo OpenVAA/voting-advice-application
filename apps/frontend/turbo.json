@@ -1,0 +1,19 @@
+{
+  "$schema": "https://turbo.build/schema.json",
+  "extends": ["//"],
+  "tasks": {
+    "build": {
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "data/**",
+        "!src/lib/paraglide/**",
+        "$TURBO_ROOT$/instance/static/**",
+        "$TURBO_ROOT$/instance/messages/**",
+        "$TURBO_ROOT$/instance/admin/**",
+        "$TURBO_ROOT$/tests/downstream-fixture/instance/**"
+      ],
+      "outputs": ["build/**", "src/lib/paraglide/**"],
+      "env": ["BUILD_SHA", "OPENVAA_INSTANCE_DIR"]
+    }
+  }
+}

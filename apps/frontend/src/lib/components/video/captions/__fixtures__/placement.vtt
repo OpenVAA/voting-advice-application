@@ -1,0 +1,16 @@
+WEBVTT
+
+00:00:01.000 --> 00:00:02.000 line:0
+Top by line number
+
+00:00:03.000 --> 00:00:04.000 position:10% line:10%
+Top by percentage
+
+00:00:05.000 --> 00:00:06.000 line:-1
+Bottom by line number
+
+00:00:07.000 --> 00:00:08.000 line:90%,end align:start
+Bottom by percentage
+
+00:00:09.000 --> 00:00:10.000 size:50%
+No line setting

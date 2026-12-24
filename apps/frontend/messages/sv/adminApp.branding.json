@@ -1,0 +1,332 @@
+{
+  "adminApp.branding": {
+    "changed": "Någon annan ändrade utseendet medan du redigerade. Sidan visar nu de aktuella inställningarna: gör dina ändringar igen och spara.",
+    "colors": {
+      "advanced": {
+        "dark": "Ersättningar i mörkt tema",
+        "info": "Alla andra färger beräknas från färgerna ovan. Ange ett värde här för att använda det i stället. Ersatta färger kontrolleras för kontrast som de andra. Lämna ett fält tomt för att behålla den beräknade färgen. Varje fält har färgens tekniska namn som etikett, samma namn som används i kontrastkontrollen och i importerade inställningar.",
+        "light": "Ersättningar i ljust tema",
+        "title": "Avancerat: ersätt beräknade färger"
+      },
+      "current": {
+        "custom": "Appen använder egna färger.",
+        "default": "Appen använder standardfärgerna."
+      },
+      "dark": {
+        "custom": "Jag anger de mörka färgerna själv",
+        "derived": "Härleds från de ljusa färgerna (rekommenderas)",
+        "derivedNote": "De mörka färgerna beräknas från de ljusa färgerna. Kontrastkontrollen nedan omfattar dem.",
+        "legend": "Färger för mörkt tema"
+      },
+      "errors": {
+        "required": "Ange en färg."
+      },
+      "keys": {
+        "accent": "Accentfärg",
+        "accentInfo": "Detaljer som ska skilja sig från primärfärgen.",
+        "base100": "Bakgrundsfärg",
+        "base100Info": "Sidans bakgrund. Text visas på den.",
+        "neutral": "Neutral färg",
+        "neutralInfo": "Mörka textliknande element och konturer.",
+        "primary": "Primärfärg",
+        "primaryInfo": "Knappar, länkar och markeringar.",
+        "secondary": "Sekundärfärg",
+        "secondaryInfo": "Sekundär text och mindre framträdande kontroller.",
+        "tint": "Nyans",
+        "tintInfo": "Färgtonen i de skuggade bakgrunderna. Lämna tomt för att använda primärfärgen.",
+        "warning": "Varningsfärg",
+        "warningInfo": "Varningar och fel."
+      },
+      "light": {
+        "legend": "Ljust tema"
+      },
+      "reset": "Återställ standardfärgerna",
+      "resetConfirm": "Återställa standardfärgerna? Väljarna ser standardfärgerna nästa gång de öppnar appen.",
+      "resetConfirmLabel": "Återställ färgerna",
+      "save": "Spara färgerna",
+      "title": "Färger"
+    },
+    "contrast": {
+      "allPass": "Alla {count} färgpar har tillräcklig kontrast i båda temana.",
+      "announceFailing": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "Ett färgpar klarar inte kontrastkontrollen.",
+            "count=*": "{count} färgpar klarar inte kontrastkontrollen."
+          }
+        }
+      ],
+      "announcePass": "Alla färgpar klarar kontrastkontrollen.",
+      "caption": [
+        {
+          "declarations": ["input failing", "input scheme", "input total"],
+          "selectors": ["failing"],
+          "match": {
+            "failing=1": "{scheme}: 1 av {total} par klarar inte kontrollen",
+            "failing=*": "{scheme}: {failing} av {total} par klarar inte kontrollen"
+          }
+        }
+      ],
+      "captionPass": "{scheme}: alla {total} par klarar kontrollen",
+      "columns": {
+        "minimum": "Krav",
+        "pair": "Par",
+        "ratio": "Kontrast",
+        "result": "Resultat",
+        "sample": "Exempel"
+      },
+      "fail": "Underkänd",
+      "failing": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "Ett färgpar har inte tillräcklig kontrast. Ändra färgerna innan du sparar:",
+            "count=*": "{count} färgpar har inte tillräcklig kontrast. Ändra färgerna innan du sparar:"
+          }
+        }
+      ],
+      "failingPair": "{scheme}: {foreground} på {background} är {ratio}:1; det krävs {minimum}:1.",
+      "overridden": "({key} är ersatt)",
+      "pairName": "{foreground} på {background}",
+      "pass": "Godkänd",
+      "region": "Kontrastpar, {scheme}",
+      "sample": "Aa",
+      "schemes": {
+        "dark": "Mörkt tema",
+        "darkDerived": "Mörkt tema (härlett)",
+        "light": "Ljust tema"
+      },
+      "showDark": "Visa alla par, mörkt tema",
+      "showDarkDerived": "Visa alla par, mörkt tema (härlett)",
+      "showLight": "Visa alla par, ljust tema",
+      "title": "Kontrastkontroll",
+      "waiting": "Rätta de färger som markerats ovan för att se kontrastkontrollen."
+    },
+    "font": {
+      "current": {
+        "default": "Appen använder standardtypsnittet.",
+        "stylesheet": "Appen använder {family}, som läses in från {host}.",
+        "upload": [
+          {
+            "declarations": ["input count", "input family"],
+            "selectors": ["count"],
+            "match": {
+              "count=1": "Appen använder {family}, från en uppladdad fil.",
+              "count=*": "Appen använder {family}, från {count} uppladdade filer."
+            }
+          }
+        ]
+      },
+      "family": "Typsnittets namn",
+      "familyInfo": "Namnet på typsnittsfamiljen, till exempel Source Sans 3.",
+      "files": {
+        "bold": "Fet (700)",
+        "boldInfo": "Behövs inte när den normala filen är ett variabelt typsnitt som täcker vikterna 400 till 700.",
+        "boldItalic": "Fet kursiv (valfri)",
+        "info": "Endast WOFF2-filer, högst {size} per fil.",
+        "italic": "Kursiv (valfri)",
+        "regular": "Normal (400)"
+      },
+      "reset": "Återställ standardtypsnittet",
+      "resetConfirm": "Återställa standardtypsnittet? De uppladdade typsnittsfilerna raderas.",
+      "resetConfirmLabel": "Återställ typsnittet",
+      "save": "Spara typsnittet",
+      "source": {
+        "legend": "Källa",
+        "stylesheet": "Läs in från en stilmalls-URL",
+        "upload": "Ladda upp typsnittsfiler"
+      },
+      "style": {
+        "info": "Väljer det reservtypsnitt som visas medan typsnittet läses in.",
+        "legend": "Stil",
+        "sans": "Sans serif",
+        "serif": "Serif"
+      },
+      "stylesheet": {
+        "info": "En https-adress till en CSS-fil som deklarerar typsnittet, till exempel från en typsnittstjänst.",
+        "privacy": "Typsnittet läses då in från en annan webbplats varje gång någon öppnar appen, och den webbplatsen kan se deras IP-adress. Det undviker du genom att ladda upp typsnittsfilerna.",
+        "url": "Stilmallens URL"
+      },
+      "title": "Typsnitt"
+    },
+    "images": {
+      "alt": {
+        "info": "Beskriv bilden för den som inte kan se den. Lämna tomt om bilden bara är dekorativ.",
+        "legend": "Alternativ text"
+      },
+      "chooseDark": "Välj en mörk bild",
+      "chooseLight": "Välj en ljus bild",
+      "current": {
+        "custom": "Appen använder några egna bilder.",
+        "default": "Appen använder standardbilderna."
+      },
+      "dark": "Mörk (valfri)",
+      "darkNeedsLight": "Lägg först till en ljus bild.",
+      "light": "Ljus",
+      "removeDark": "Ta bort den mörka bilden",
+      "removeDarkConfirm": "Ta bort den mörka bilden? Den ljusa bilden används då i det mörka temat.",
+      "removeLight": "Ta bort den ljusa bilden",
+      "removeLightConfirm": "Ta bort den ljusa bilden?",
+      "removeLightWithDarkConfirm": "Ta bort den ljusa bilden? Den mörka bilden tas också bort.",
+      "removeVariant": "Ta bort {slot}, {variant}",
+      "reset": "Återställ standardbilderna",
+      "resetConfirm": "Återställa alla standardbilder? Alla uppladdade bilder i det här avsnittet raderas, även förhandsgranskningsbilden för länkar och bilden på administrationsappens inloggningssida.",
+      "resetConfirmLabel": "Återställ bilderna",
+      "save": "Spara: {slot}",
+      "sizeInfo": "Högst {size}.",
+      "sizeInfoSvg": "Högst {size}; SVG-filer högst {svgSize}.",
+      "slots": {
+        "adminPoster": "Bild på administrationsappens inloggningssida",
+        "adminPosterInfo": "Visas på administrationsappens inloggningssida. PNG, JPEG eller WebP.",
+        "contestantPoster": "Bild på kandidatappens inloggningssida",
+        "contestantPosterInfo": "Visas på kandidatappens inloggningssida. PNG, JPEG eller WebP.",
+        "favicon": "Favikon",
+        "faviconInfo": "Den lilla ikonen på webbläsarfliken. En kvadratisk bild fungerar bäst. PNG, JPEG, WebP eller SVG.",
+        "logo": "Logotyp",
+        "logoInfo": "Visas i det övre fältet i varje app. PNG, JPEG, WebP eller SVG.",
+        "logoMailInfo": "Kontomejl visar den ljusa logotypen när den är en PNG-, JPEG- eller WebP-fil. Med en SVG-logotyp visar mejlet i stället appens namn.",
+        "poster": "Bild på väljarappens startsida",
+        "posterInfo": "Visas på väljarappens startsida. PNG, JPEG eller WebP.",
+        "shareImage": "Förhandsgranskningsbild för länkar",
+        "shareImageInfo": "Visas när en länk till väljarappen delas. Rekommenderad storlek 1200 × 630 pixlar. Endast PNG eller JPEG; andra format visas inte i förhandsgranskningar av länkar."
+      },
+      "title": "Bilder",
+      "variants": {
+        "dark": "mörk",
+        "light": "ljus"
+      },
+      "locale": {
+        "dark": "Bild för mörkt tema på {language}",
+        "images": "Annan bild för ett språk",
+        "info": "Ett språk utan egen bild visar bilden ovan.",
+        "light": "Bild på {language}",
+        "remove": "Ta bort {image}",
+        "removeConfirm": "Ta bort {image}?",
+        "removeWithDarkConfirm": "Ta bort {image}? Dess bild för mörkt tema tas också bort."
+      }
+    },
+    "intro": "Ändra färgerna, typsnittet och bilderna i det här projektets appar. Sparade ändringar gäller genast: väljarna ser dem nästa gång de öppnar appen.",
+    "loadFailed": "Inställningarna för utseendet kunde inte läsas in. Ladda om sidan för att försöka igen.",
+    "notices": {
+      "colorsSaved": "Färgerna sparades. Väljarna ser dem nästa gång de öppnar appen.",
+      "fontSaved": "Typsnittet sparades. Väljarna ser det nästa gång de öppnar appen.",
+      "imageRemoved": "Bilden togs bort.",
+      "imageSaved": "Sparat: {slot}.",
+      "pageHeroRemoved": "Borttaget: {slot}.",
+      "pageHeroSaved": "Sparat: {slot}.",
+      "partnerLogoMoved": "Partnerlogotypen flyttades.",
+      "partnerLogoRemoved": "Partnerlogotypen togs bort.",
+      "partnerLogoSaved": "Partnerlogotypen sparades.",
+      "resetColors": "Standardfärgerna återställdes.",
+      "resetFont": "Standardtypsnittet återställdes.",
+      "resetImages": "Standardbilderna återställdes.",
+      "resetPages": "Innehållssidornas standardtoppbilder återställdes.",
+      "resetPartnerLogos": "Alla partnerlogotyper togs bort."
+    },
+    "pages": {
+      "current": {
+        "custom": "Några sidor använder egna toppbilder.",
+        "default": "Sidorna använder sina standardtoppbilder."
+      },
+      "intro": "Toppbilderna på sidorna Om, Valinformation, Integritet, Introduktion och Resultat. Texterna ställs in med översättningsersättningar.",
+      "reset": "Återställ sidornas standardtoppbilder",
+      "resetConfirm": "Återställa alla sidors toppbilder till standard? De uppladdade toppbilderna raderas, och toppbilder som ställts in genom import tas också bort.",
+      "resetConfirmLabel": "Återställ toppbilderna",
+      "slots": {
+        "aboutHero": "Toppbild på sidan Om",
+        "aboutHeroInfo": "Visas överst på sidan Om. PNG, JPEG eller WebP.",
+        "infoHero": "Toppbild på sidan Valinformation",
+        "infoHeroInfo": "Visas överst på sidan Valinformation. PNG, JPEG eller WebP.",
+        "introHero": "Toppbild på introduktionssidan",
+        "introHeroInfo": "Visas överst på introduktionssidan. PNG, JPEG eller WebP.",
+        "privacyHero": "Toppbild på sidan Integritet",
+        "privacyHeroInfo": "Visas överst på sidan Integritet. PNG, JPEG eller WebP.",
+        "resultsHero": "Toppbild på resultatsidan",
+        "resultsHeroInfo": "Visas överst på resultatsidan. PNG, JPEG eller WebP."
+      },
+      "title": "Innehållssidor",
+      "heroNote": {
+        "emoji": "Den här sidan visar sin emoji, som har ställts in genom import. Om du sparar en bild ersätts den.",
+        "none": "En import har tagit bort den här sidans toppbild. Om du sparar en bild läggs en till.",
+        "video": "Den här sidan visar en video, som har ställts in genom import. Om du sparar en bild ersätts den."
+      }
+    },
+    "partnerLogos": {
+      "add": "Lägg till en partnerlogotyp",
+      "alt": "Alternativ text",
+      "altInfo": "Beskriv logotypen, till exempel med partnerns namn. Lämna tomt endast om logotypen är rent dekorativ.",
+      "cancel": "Avbryt",
+      "current": {
+        "custom": [
+          {
+            "declarations": ["input count"],
+            "selectors": ["count"],
+            "match": {
+              "count=1": "1 partnerlogotyp.",
+              "count=*": "{count} partnerlogotyper."
+            }
+          }
+        ],
+        "default": "Inga partnerlogotyper."
+      },
+      "dark": "Logotyp för mörkt tema",
+      "edit": "Redigera partnerlogotyp {position}",
+      "empty": "Inga partnerlogotyper ännu.",
+      "entry": "Partnerlogotyp {position}",
+      "fileInfo": "{types}. Högst {size}, SVG högst {svgSize}.",
+      "href": "Länk (valfri)",
+      "hrefInfo": "Öppnas i en ny flik. Måste börja med https:// eller http://.",
+      "info": "Logotyperna för projektets partner, som visas längst ner på väljarappens startsida i denna ordning.",
+      "light": "Logotyp",
+      "limitReached": "Högst {max} partnerlogotyper.",
+      "localeDark": "Logotyp för mörkt tema på {language}",
+      "localeImages": "Annan logotyp för ett språk",
+      "localeLight": "Logotyp på {language}",
+      "moveDown": "Flytta partnerlogotyp {position} nedåt",
+      "moveUp": "Flytta partnerlogotyp {position} uppåt",
+      "new": "Ny partnerlogotyp",
+      "noAlt": "Ingen alternativ text på det här språket",
+      "remove": "Ta bort partnerlogotyp {position}",
+      "removeConfirm": "Ta bort partnerlogotyp {position}? Dess bilder raderas.",
+      "removeConfirmLabel": "Ta bort",
+      "removeImage": "Ta bort {image}",
+      "removeImageConfirm": "Ta bort {image}?",
+      "reset": "Ta bort alla partnerlogotyper",
+      "resetConfirm": "Ta bort alla partnerlogotyper? Deras bilder raderas.",
+      "resetConfirmLabel": "Ta bort alla",
+      "save": "Spara partnerlogotypen",
+      "title": "Partnerlogotyper"
+    },
+    "refusals": {
+      "contrast": "Färgerna har inte tillräcklig kontrast, så de sparades inte. Se kontrastkontrollen.",
+      "failure": "Något gick fel och ingenting sparades. Försök igen; om det händer igen, kontakta er tekniska support.",
+      "fileSize": "{file} är större än {size}. Välj en mindre fil eller komprimera bilden.",
+      "fileType": "{file} är inte en godtagen filtyp. Använd {types}.",
+      "fontFile": "{file} är inte en WOFF2-typsnittsfil, eller så kan den inte läsas. Konvertera den till WOFF2 och ladda upp den igen.",
+      "fontWeights": "Filerna innehåller inte både en normal (400) och en fet (700) vikt. Lägg till den saknade filen eller ladda upp ett variabelt typsnitt som täcker båda.",
+      "forbidden": "Du har inte rätt att ändra utseendet i det här projektet. Be en administratör eller redaktör för projektet.",
+      "invalid": "Några värden godtogs inte. Kontrollera fälten som markerats ovan.",
+      "invalidStored": "De sparade inställningarna innehåller ogiltiga värden, så de här ändringarna kan inte sparas. Rätta dem först, till exempel genom att importera korrigerade inställningar:",
+      "stylesheetUrl": "Ange en adress som börjar med https://.",
+      "svgUnsafe": "{file} innehåller sådant som inte är tillåtet i en SVG-bild, till exempel skript eller länkar till andra filer. Exportera den igen utan dem eller använd en PNG-fil.",
+      "tooLarge": "Uppladdningen var för stor för servern. Ladda upp en fil i taget eller använd mindre filer."
+    },
+    "title": "Utseende",
+    "errors": {
+      "alt": "Den alternativa texten godtogs inte. Skriv den igen.",
+      "fontFace": "Den här filen har samma vikt och stil som en annan fil. Ta bort en av dem eller välj en annan fil.",
+      "fontFamily": "Använd bara bokstäverna A till Z, siffror, mellanslag, bindestreck och understreck.",
+      "href": "Ange en fullständig adress som börjar med https:// eller http://.",
+      "imageMissing": "Välj en ljus bild.",
+      "stylesheetUrl": "Ange en adress som börjar med https:// och inte innehåller mellanslag, citattecken, parenteser eller omvända snedstreck."
+    },
+    "leave": {
+      "body": "Dina ändringar av utseendet har inte sparats. Om du lämnar går de förlorade.",
+      "confirm": "Lämna utan att spara",
+      "title": "Lämna utan att spara?"
+    }
+  }
+}

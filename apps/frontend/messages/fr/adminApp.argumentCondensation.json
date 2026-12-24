@@ -1,0 +1,18 @@
+{
+  "adminApp.argumentCondensation": {
+    "title": "Synthèse des arguments",
+    "description": "Synthétisez et gérez les arguments relatifs aux questions de l’élection.",
+    "generate": {
+      "allQuestions": "Générer des arguments pour toutes les questions d’opinion",
+      "button": "Générer les arguments",
+      "buttonLoading": "Génération…",
+      "noQuestionsForElection": "Aucune question d’opinion n’a été trouvée pour l’élection sélectionnée.",
+      "selectElection": "Sélectionner une élection",
+      "selectElectionPlaceholder": "Choisissez une élection…",
+      "selectedQuestions": "Générer des arguments uniquement pour les questions sélectionnées",
+      "selectAll": "Tout sélectionner",
+      "unselectAll": "Tout désélectionner",
+      "failed": "La tâche n’a pas pu être lancée. Réessayez."
+    }
+  }
+}

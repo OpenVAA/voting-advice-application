@@ -1,12 +1,15 @@
-import { OBJECT_TYPE } from '../internal';
+import { CHOICE_QUESTION_TYPE, isEntityType, OBJECT_TYPE, SINGLE_CHOICE_QUESTION_TYPE } from '../internal';
 import type {
   AnyEntityVariant,
   AnyNominationVariant,
   AnyQuestionVariant,
+  BooleanQuestion,
   DataObject,
   MultipleChoiceCategoricalQuestion,
+  NumberQuestion,
   ObjectType,
   ObjectTypeMap,
+  PreferenceOrderQuestion,
   SingleChoiceCategoricalQuestion,
   SingleChoiceOrdinalQuestion
 } from '../internal';
@@ -26,24 +29,44 @@ export function isQuestion(obj: unknown): obj is AnyQuestionVariant {
 }
 
 /**
+ * Check if an object is a `BooleanQuestion`.
+ */
+export function isBooleanQuestion(obj: unknown): obj is BooleanQuestion {
+  return isDataObject(obj) && obj.objectType === OBJECT_TYPE.BooleanQuestion;
+}
+
+/**
  * Check if an object is a any subtype of `ChoiceQuestion`.
  */
 export function isChoiceQuestion(
   obj: unknown
-): obj is MultipleChoiceCategoricalQuestion | SingleChoiceCategoricalQuestion | SingleChoiceOrdinalQuestion {
-  return (
-    isDataObject(obj) &&
-    (obj.objectType === OBJECT_TYPE.MultipleChoiceCategoricalQuestion ||
-      obj.objectType === OBJECT_TYPE.SingleChoiceCategoricalQuestion ||
-      obj.objectType === OBJECT_TYPE.SingleChoiceOrdinalQuestion)
-  );
+): obj is
+  | MultipleChoiceCategoricalQuestion
+  | PreferenceOrderQuestion
+  | SingleChoiceCategoricalQuestion
+  | SingleChoiceOrdinalQuestion {
+  return isQuestion(obj) && (Object.values(CHOICE_QUESTION_TYPE) as Array<string>).includes(obj.type);
 }
 
 /**
- * Check if an object is a any subtype of `MultipleChoiceQuestion`.
+ * Check if an object is a `MultipleChoiceCategoricalQuestion`.
  */
-export function isMultipleChoiceQuestion(obj: unknown): obj is MultipleChoiceCategoricalQuestion {
+export function isMultipleChoiceCategoricalQuestion(obj: unknown): obj is MultipleChoiceCategoricalQuestion {
   return isDataObject(obj) && obj.objectType === OBJECT_TYPE.MultipleChoiceCategoricalQuestion;
+}
+
+/**
+ * Check if an object is a `NumberQuestion`.
+ */
+export function isNumberQuestion(obj: unknown): obj is NumberQuestion {
+  return isDataObject(obj) && obj.objectType === OBJECT_TYPE.NumberQuestion;
+}
+
+/**
+ * Check if an object is a `PreferenceOrderQuestion`.
+ */
+export function isPreferenceOrderQuestion(obj: unknown): obj is PreferenceOrderQuestion {
+  return isDataObject(obj) && obj.objectType === OBJECT_TYPE.PreferenceOrderQuestion;
 }
 
 /**
@@ -52,24 +75,14 @@ export function isMultipleChoiceQuestion(obj: unknown): obj is MultipleChoiceCat
 export function isSingleChoiceQuestion(
   obj: unknown
 ): obj is SingleChoiceCategoricalQuestion | SingleChoiceOrdinalQuestion {
-  return (
-    isDataObject(obj) &&
-    (obj.objectType === OBJECT_TYPE.SingleChoiceCategoricalQuestion ||
-      obj.objectType === OBJECT_TYPE.SingleChoiceOrdinalQuestion)
-  );
+  return isQuestion(obj) && (Object.values(SINGLE_CHOICE_QUESTION_TYPE) as Array<string>).includes(obj.type);
 }
 
 /**
  * Check if an object is a any subtype of `Entity`.
  */
 export function isEntity(obj: unknown): obj is AnyEntityVariant {
-  return (
-    isDataObject(obj) &&
-    (obj.objectType === OBJECT_TYPE.Alliance ||
-      obj.objectType === OBJECT_TYPE.Candidate ||
-      obj.objectType === OBJECT_TYPE.Faction ||
-      obj.objectType === OBJECT_TYPE.Organization)
-  );
+  return isDataObject(obj) && isEntityType(obj.objectType);
 }
 
 /**

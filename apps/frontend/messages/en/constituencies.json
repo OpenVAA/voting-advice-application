@@ -1,0 +1,12 @@
+{
+  "constituencies": {
+    "fewNominations": {
+      "candidate": "{election}: only a few candidates are standing in {constituency}.",
+      "organization": "{election}: only a few parties are standing in {constituency}."
+    },
+    "multipleGroupsInfo": "There are multiple groups of constituencies in these elections. Please select your constituency from one of the groups.",
+    "noElectionHeld": "None of the elections is held in the selected constituency. Select another one to continue.",
+    "selectionRequired": "Select your constituency to continue.",
+    "title": "Select your constituency"
+  }
+}
