@@ -13,24 +13,22 @@ Each option's label is its configured `label` or the weight formatted for the lo
 - `options`: The weight options, one of which has the default weight 1.
 - `selected`: The weight currently chosen.
 - `mode`: `'answer'` to pick a weight, `'display'` to show the chosen one. Default: `'answer'`
-- `name`: The name the radios share, unique on the page.
 - Any valid attributes of the root element, a `<fieldset>` in answer mode and a `<div>` in display mode.
 
 ### Callbacks
 
-- `onChange`: Called with the weight of the option the voter picks.
+- `onChange`: Called with the weight of the option the voter picks, in answer mode only.
 
 ### Accessibility
 
 - Answer mode: a `<fieldset>` named by its visible `<legend>`, holding native radios that are visually hidden but focusable. The group is one tab stop; the arrow keys, Home and End move to an option and pick it, and Space or Enter picks the focused one.
-- Each radio is described (`aria-describedby`) by its option's explanation, which is also its tooltip. The tooltip shows on hover and keyboard focus, stays while the pointer is over it, and hides on Escape until focus or the pointer leaves the option (WCAG 2.1 SC 1.4.13).
+- Each radio is described (`aria-describedby`) by its option's explanation, which is also its tooltip. The tooltip shows on hover and keyboard focus, stays while the pointer is over it, and hides on Escape, wherever the focus is, until focus or the pointer leaves the option (WCAG 2.1 SC 1.4.13). That press of Escape is default-prevented, so a drawer around the control stays open.
 - Display mode: the line is focusable so that keyboard users reach its tooltip, and is described by the same explanation.
 
 ### Usage
 
 ```tsx
 <QuestionWeightInput
-  name="questionWeight-{question.id}"
   options={voterCtx.questionWeights.options}
   selected={voterCtx.questionWeights.getWeight(question.id)}
   onChange={(weight) => voterCtx.questionWeights.setWeight(question.id, weight)}

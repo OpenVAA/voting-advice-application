@@ -65,7 +65,8 @@
       "heroEmoji": "🗳️",
       "ingress": {
         "multipleElections": "Vælg de valg, du vil finde kandidater eller partier til.",
-        "singleElection": "Der afholdes kun ét valg i din valgte valgkreds."
+        "singleElection": "Der afholdes kun ét valg i din valgte valgkreds.",
+        "singleSelectable": "Kun ét af valgene i din valgkreds kan vælges indtil videre."
       }
     },
     "error": {

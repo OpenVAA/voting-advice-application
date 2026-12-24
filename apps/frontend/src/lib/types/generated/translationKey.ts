@@ -1745,6 +1745,7 @@ export type TranslationKey =
   | 'dynamic.elections.heroEmoji'
   | 'dynamic.elections.ingress.multipleElections'
   | 'dynamic.elections.ingress.singleElection'
+  | 'dynamic.elections.ingress.singleSelectable'
   | 'dynamic.error.heroEmoji'
   | 'dynamic.frontPage.ingress'
   | 'dynamic.frontPage.partnerLink'

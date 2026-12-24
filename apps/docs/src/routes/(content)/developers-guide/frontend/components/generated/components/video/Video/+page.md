@@ -22,7 +22,7 @@ The fullscreen button in the controls puts the player's own box in fullscreen th
 
 The settings button in the controls opens `VideoSettings`, where the viewer chooses the caption size, colour and background and the playback speed. A choice applies at once and is kept on the device, in `localStorage`, for every later video; it is never sent to the backend or to analytics. The speed applies to the main video only, never to the waiting loop. When the user agent asks for more contrast (`prefers-contrast: more`), the caption background is solid whatever the stored choice. A video without speech offers only the speed.
 
-User choices are held in the in-memory `videoPreferences` rune handle for the page session; a page reload starts afresh. The preferences included are `muted`, `textTracksHidden` and `transcriptVisible`. Until the user has shown or hidden the captions or the transcript, `showCaptions` and `showTranscript` decide; a `showCaptions` or `showTranscript` given to `load` applies to the video it loads.
+User choices are held in the in-memory `videoSessionChoices` rune handle for the page session; a page reload starts afresh. The preferences included are `muted`, `captionsHidden` and `transcriptVisible`. Until the user has shown or hidden the captions or the transcript, `showCaptions` and `showTranscript` decide; a `showCaptions` or `showTranscript` given to `load` applies to the video it loads.
 
 ### Content properties
 

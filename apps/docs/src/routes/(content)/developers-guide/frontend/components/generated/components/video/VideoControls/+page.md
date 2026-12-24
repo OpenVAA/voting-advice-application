@@ -14,11 +14,11 @@ The seek slider is a native range input below the buttons, last in the Tab order
 - `duration`: The length of the video in seconds. May be `NaN` or `Infinity` before the metadata has loaded.
 - `atEnd`: Whether the video is at the end (with a small margin).
 - `muted`: Whether the sound is off.
-- `textTracksHidden`: Whether the captions are hidden.
+- `captionsHidden`: Whether the captions are hidden.
 - `playButtonAction`: The current action of the combined play/pause/replay button.
 - `fullscreen`: Whether the player is in fullscreen. The fullscreen button is named and drawn by the action it performs.
 - `hideControls`: The controls to hide. All are shown if the list is not defined. Default: `undefined`
-- `jumpBackPressed`, `jumpForwardPressed`, `togglePlayPressed`: Whether to highlight the matching button while a tap zone is pressed. Default: `false`
+- `pressed`: The button to highlight while the tap zone with the same action is pressed: `'jumpBack'`, `'togglePlay'` or `'jumpForward'`. Default: `undefined`
 - `onTranscript`, `onCaptions`, `onSettings`, `onJump`, `onTogglePlay`, `onSound`, `onFullscreen`: Called when the matching button is pressed. The settings button opens the caption and playback speed settings and follows the caption button.
 - `onSeek`: Called with the time in seconds, within the video, that the seek slider is moved to.
 - `onScreenJump`: Called in the capture phase when a tap zone is pressed with `-1`, `0` or `1` for the left, middle or right zone.
@@ -33,7 +33,7 @@ The seek slider is a native range input below the buttons, last in the Tab order
   {duration}
   atEnd={!!atEnd}
   {muted}
-  {textTracksHidden}
+  {captionsHidden}
   {playButtonAction}
   fullscreen={boxFullscreen}
   onTranscript={() => toggleTranscript(true)}

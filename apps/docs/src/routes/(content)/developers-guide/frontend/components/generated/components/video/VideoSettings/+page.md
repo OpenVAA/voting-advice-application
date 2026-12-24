@@ -12,12 +12,10 @@ A choice applies at once through `onChange`; the dialog has no save button, and 
 ### Callbacks
 
 - `onChange`: Called with the whole changed preferences each time the viewer chooses an option.
-- `onClose`: Called when the dialog closes.
 
 ### Bindable functions
 
 - `openModal`: Opens the dialog
-- `closeModal`: Closes the dialog
 
 ### Accessibility
 

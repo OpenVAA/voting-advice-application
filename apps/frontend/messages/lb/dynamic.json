@@ -65,7 +65,8 @@
       "heroEmoji": "🗳️",
       "ingress": {
         "multipleElections": "Wielt d’Wahlen, fir déi Dir Kandidat*inne oder Parteien fanne wëllt.",
-        "singleElection": "An Ärem ausgewielten Walbezierk fënnt just eng eenzeg Wahl statt."
+        "singleElection": "An Ärem ausgewielten Walbezierk fënnt just eng eenzeg Wahl statt.",
+        "singleSelectable": "Nëmmen eng vun de Wahlen an Ärem Walbezierk ka bis elo ausgewielt ginn."
       }
     },
     "error": {

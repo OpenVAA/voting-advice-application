@@ -65,7 +65,8 @@
       "heroEmoji": "🗳️",
       "ingress": {
         "multipleElections": "Valitse ne vaalit, joiden ehdokkaita tai puolueita haluat löytää.",
-        "singleElection": "Valitsemassasi vaalipiirissä järjestetään vain yhdet vaalit."
+        "singleElection": "Valitsemassasi vaalipiirissä järjestetään vain yhdet vaalit.",
+        "singleSelectable": "Vaalipiirisi vaaleista voi toistaiseksi valita vain yhdet."
       }
     },
     "error": {

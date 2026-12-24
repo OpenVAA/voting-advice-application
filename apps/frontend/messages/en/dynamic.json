@@ -65,7 +65,8 @@
       "heroEmoji": "🗳️",
       "ingress": {
         "multipleElections": "Select the elections for which you want to find candidates or parties.",
-        "singleElection": "Only one election is held in your selected constituency."
+        "singleElection": "Only one election is held in your selected constituency.",
+        "singleSelectable": "Only one of the elections in your constituency can be selected so far."
       }
     },
     "error": {

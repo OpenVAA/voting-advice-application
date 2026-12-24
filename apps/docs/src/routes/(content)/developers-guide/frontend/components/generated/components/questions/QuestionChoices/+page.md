@@ -2,7 +2,7 @@
 
 Display the buttons used for answering Likert and other single choice questions.
 
-The buttons are rendered as `<input type="radio">` elements contained inside a `<fieldset>`. Consider passing an `aria-labelledby` pointing to the question or an `aria-label`.
+The buttons are rendered as `<input type="radio">` elements contained inside a `<fieldset>`. The group is named by its visually hidden legend, the question's text; pass `aria-labelledby` to name it by a visible element instead.
 
 The buttons for ordinal questions are by default displayed horizontally and with a line connecting them, while categorical ones are displayed vertically using a larger text size and without a line. These can be overridden by setting the relevant properties. The vertical layout should always be used for choices with long labels.
 

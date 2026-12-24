@@ -65,7 +65,8 @@
       "heroEmoji": "🗳️",
       "ingress": {
         "multipleElections": "Vali valimised, mille kandidaate või erakondi soovid leida.",
-        "singleElection": "Sinu valitud valimisringkonnas toimub ainult ühed valimised."
+        "singleElection": "Sinu valitud valimisringkonnas toimub ainult ühed valimised.",
+        "singleSelectable": "Sinu valimisringkonna valimistest saab seni valida ainult ühed."
       }
     },
     "error": {

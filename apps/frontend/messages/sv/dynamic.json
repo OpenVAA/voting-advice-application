@@ -65,7 +65,8 @@
       "heroEmoji": "🗳️",
       "ingress": {
         "multipleElections": "Välj de val som du vill hitta kandidater eller partier till.",
-        "singleElection": "Endast ett val hålls i din valda valkretsen."
+        "singleElection": "Endast ett val hålls i din valda valkretsen.",
+        "singleSelectable": "Endast ett av valen i din valkrets kan väljas än så länge."
       }
     },
     "error": {

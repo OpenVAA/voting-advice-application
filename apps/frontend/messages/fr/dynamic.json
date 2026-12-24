@@ -65,7 +65,8 @@
       "heroEmoji": "🗳️",
       "ingress": {
         "multipleElections": "Sélectionnez les élections pour lesquelles vous souhaitez trouver des candidat·es ou des partis.",
-        "singleElection": "Une seule élection a lieu dans la circonscription sélectionnée."
+        "singleElection": "Une seule élection a lieu dans la circonscription sélectionnée.",
+        "singleSelectable": "Une seule des élections de votre circonscription peut être sélectionnée pour le moment."
       }
     },
     "error": {
