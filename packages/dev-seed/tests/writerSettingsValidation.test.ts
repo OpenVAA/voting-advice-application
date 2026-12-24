@@ -1,7 +1,7 @@
 /**
  * The writer validates every `app_settings` row it writes with the shared `StoredSettingsSchema`.
  *
- * A settings value the schema refuses is a defect of the template that wrote it: the frontend parses the stored column with the same schema and drops the top-level member a failed parse lies under, so a mistyped seed setting would silently fall back to the shipped default. The writer therefore throws before its first write of any kind, naming the template and the path of each refused value: no entity row, answer, link, portrait or settings row is written, so a refused template leaves the project as it was. Every built-in template must pass.
+ * A settings value the schema refuses is a defect of the template that wrote it: the frontend parses the stored column with the same schema and drops the top-level member a failed parse lies under, so a mistyped seed setting would silently fall back to the shipped default. The writer therefore throws before its first write of any kind, naming the template and the path of each refused value, a value the schema drops alone included: no entity row, answer, link, portrait or settings row is written, so a refused template leaves the project as it was. Every built-in template must pass.
  *
  * Pattern: the admin client is mocked, as in `writer.test.ts`; no Supabase contact.
  */
@@ -22,6 +22,10 @@ interface MockedAdminClient {
   uploadPortrait: ReturnType<typeof vi.fn>;
   updateCandidateImage: ReturnType<typeof vi.fn>;
   setProjectOpenForVoters: ReturnType<typeof vi.fn>;
+  uploadBrandingAsset: ReturnType<typeof vi.fn>;
+  replaceAppCustomization: ReturnType<typeof vi.fn>;
+  listBrandingPaths: ReturnType<typeof vi.fn>;
+  removeBrandingObjects: ReturnType<typeof vi.fn>;
 }
 
 const mockState = vi.hoisted(() => {
@@ -45,7 +49,14 @@ vi.mock('../src/supabaseAdminClient', () => ({
       selectCandidatesForPortraitUpload: vi.fn(async () => []),
       uploadPortrait: vi.fn(async () => 'mock-path'),
       updateCandidateImage: vi.fn(async () => undefined),
-      setProjectOpenForVoters: vi.fn(async () => undefined)
+      setProjectOpenForVoters: vi.fn(async () => undefined),
+      uploadBrandingAsset: vi.fn(
+        async (_bytes: Uint8Array, ext: string) =>
+          `00000000-0000-0000-0000-000000000001/project/branding/${crypto.randomUUID()}.${ext}`
+      ),
+      replaceAppCustomization: vi.fn(async () => undefined),
+      listBrandingPaths: vi.fn(async () => []),
+      removeBrandingObjects: vi.fn(async () => 0)
     };
     mockState.instance = instance;
     return instance;
@@ -66,7 +77,10 @@ function expectNothingWritten(): void {
     'uploadPortrait',
     'updateCandidateImage',
     'updateAppSettings',
-    'setProjectOpenForVoters'
+    'setProjectOpenForVoters',
+    'uploadBrandingAsset',
+    'replaceAppCustomization',
+    'removeBrandingObjects'
   ] as const) {
     expect(client[method], `${method} was not called`).not.toHaveBeenCalled();
   }
@@ -134,6 +148,28 @@ describe('Writer validates app_settings with StoredSettingsSchema before it writ
     expectNothingWritten();
   });
 
+  it.each([
+    ['question weights', { matching: { questionWeights: 'half-normal-duoble' } }, 'matching.questionWeights'],
+    [
+      'a test condition variant',
+      { testConditions: { weights: { matching: { questionWeights: 'half-normal-duoble' } } } },
+      'testConditions.weights'
+    ]
+  ])(
+    'refuses invalid %s, which the application would ignore, naming the path, and writes nothing at all',
+    async (_case, settings, path) => {
+      const write = new Writer().write(
+        { ...ENTITY_ROWS, app_settings: [{ external_id: 'settings-1', settings }] },
+        'seed_',
+        { templateName: 'ignored-value-template' }
+      );
+
+      await expect(write).rejects.toThrow('ignored-value-template');
+      await expect(write).rejects.toThrow(`${path}: `);
+      expectNothingWritten();
+    }
+  );
+
   it('refuses a row whose question references are well-formed and whose other setting is not, before the questions exist, and writes nothing at all', async () => {
     const writer = new Writer();
     const write = writer.write(
@@ -182,19 +218,25 @@ describe('Writer validates app_settings with StoredSettingsSchema before it writ
     });
   });
 
-  it.each(Object.keys(BUILT_IN_TEMPLATES))('writes the settings of the built-in template %s', async (name) => {
-    const template = BUILT_IN_TEMPLATES[name];
-    const rows = runPipeline(template, BUILT_IN_OVERRIDES[name] ?? {});
-    fanOutLocales(rows, template, template.seed ?? 42);
-    mockState.questionIds = new Map(
-      (rows.questions ?? []).map((row, index) => [String(row.external_id), `question-uuid-${index}`])
-    );
-    const writer = new Writer();
+  it.each(Object.keys(BUILT_IN_TEMPLATES))(
+    'accepts the settings, the customization and the videos of the built-in template %s',
+    async (name) => {
+      const template = BUILT_IN_TEMPLATES[name];
+      const rows = runPipeline(template, BUILT_IN_OVERRIDES[name] ?? {});
+      fanOutLocales(rows, template, template.seed ?? 42);
+      mockState.questionIds = new Map(
+        (rows.questions ?? []).map((row, index) => [String(row.external_id), `question-uuid-${index}`])
+      );
+      const writer = new Writer();
 
-    await writer.write(rows, template.externalIdPrefix ?? 'seed_', { templateName: name });
+      await writer.write(rows, template.externalIdPrefix ?? 'seed_', { templateName: name });
 
-    expect(adminClient().updateAppSettings).toHaveBeenCalledTimes((rows.app_settings ?? []).length);
-  });
+      expect(adminClient().updateAppSettings).toHaveBeenCalledTimes((rows.app_settings ?? []).length);
+      expect(adminClient().replaceAppCustomization).toHaveBeenCalledTimes(
+        (rows.app_settings ?? []).filter((row) => Object.hasOwn(row, 'customization')).length
+      );
+    }
+  );
 
   it('covers a non-empty registry', () => {
     expect(Object.keys(BUILT_IN_TEMPLATES).length).toBeGreaterThan(10);

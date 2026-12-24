@@ -10,7 +10,7 @@
  *   4. Construct the client with {@link createTeardownClient} for the named project, or the default project without `--project-id`, which reads `SUPABASE_URL` and `SUPABASE_SECRET_KEY` when it is called, after the repo-root `.env` load and the `PUBLIC_SUPABASE_URL` fallback above. An unset `SUPABASE_URL` or `SUPABASE_SECRET_KEY` throws, naming the variable. The client refuses a non-local host unless `--allow-remote` or `DEV_SEED_ALLOW_REMOTE=1` opts out.
  *   5. Read the prefix's rows of the 10 tables, candidates with their `image`, then `bulkDelete` them: at most `BULK_CALL_MAX_ROWS` rows in all go in one call naming each table by the prefix, and the RPC enforces reverse-dependency order server-side; more go in calls of ids planned by `planTeardownDeletes` (`../bulkCalls`), each its own transaction.
  *   6. Storage Path 2 cleanup: list + remove portraits (authoritative — the pg_net trigger, Path 1, is async-racy).
- *   6b. Without `--project-id`, reopen the default project to voters (`open_for_voters = true`), which undoes `perm-closed-project`. The CLI asks for this through `runTeardown(prefix, client, { reopenProject: true })`; with `--project-id` it never reopens a project, so clearing a load project's rows cannot open a project to voters; `runTeardown` never reopens on its own, so the E2E teardowns (`runTeardownAsserted`) cannot reopen the E2E project mid-run.
+ *   6b. Without `--project-id`, reopen the default project to voters (`open_for_voters = true`), which undoes the closure of a `perm-closed-project` seed, not its branding. The CLI asks for this through `runTeardown(prefix, client, { reopenProject: true })`; with `--project-id` it never reopens a project, so clearing a load project's rows cannot open a project to voters; `runTeardown` never reopens on its own, so the E2E teardowns (`runTeardownAsserted`) cannot reopen the E2E project mid-run.
  *   7. Print summary to stdout (rows deleted + storage objects removed +
  *      echo the prefix used), exit 0.
  *   8. On any error: rephrase `fetch failed`/`ECONNREFUSED`/`ENOTFOUND` to actionable form, stderr + exit 1.
@@ -109,7 +109,7 @@ interface TeardownClient {
   bulkDelete(collections: BulkDeleteCollections): Promise<Record<string, unknown>>;
   listTeardownRows(table: TeardownTable, prefix: string): Promise<Array<TeardownRow>>;
   listCandidatePortraitPaths(candidateIds?: Array<string>): Promise<Array<string>>;
-  removePortraitStorageObjects(paths: Array<string>): Promise<number>;
+  removeStorageObjects(paths: Array<string>): Promise<number>;
   setProjectOpenForVoters(open: boolean, projectId?: string): Promise<void>;
 }
 
@@ -177,7 +177,7 @@ export async function runTeardown(
   // Step 3: Storage Path 2 — explicit list + remove; this is the primary path.
   // Path 1 (AFTER-DELETE trigger + pg_net) fires asynchronously; we do NOT rely on it for deterministic teardown. The candidates from step 1 that have an image scope the cleanup to exactly the portraits this prefix owned.
   const portraitPaths = await client.listCandidatePortraitPaths(candidateIds);
-  const storageRemoved = await client.removePortraitStorageObjects(portraitPaths);
+  const storageRemoved = await client.removeStorageObjects(portraitPaths);
 
   // Step 4: reopen the project to voters — only when the caller asks, so E2E teardowns never reopen the project mid-run.
   if (options.reopenProject) {
@@ -257,7 +257,7 @@ if (isDirectInvocation) {
 
   try {
     const client = createTeardownClient({ allowRemote: values['allow-remote'] === true }, target.projectId);
-    // Without --project-id the CLI reopens the default project, which undoes a `perm-closed-project` seed; a named project is never reopened.
+    // Without --project-id the CLI reopens the default project, which undoes the closure of a `perm-closed-project` seed, not its branding; a named project is never reopened.
     const { rowsDeleted, storageRemoved } = await runTeardown(prefix, client, { reopenProject: target.reopenProject });
     process.stdout.write(
       `Teardown complete: ${rowsDeleted} rows deleted, ${storageRemoved} storage objects removed.\n` +

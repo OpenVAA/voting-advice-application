@@ -155,18 +155,6 @@ export const BASE_APP_SETTINGS = {
     showFeedback: true,
     showHelp: true
   },
-  headerStyle: {
-    dark: {
-      bgColor: 'var(--color-base-300)',
-      overImgBgColor: 'transparent'
-    },
-    light: {
-      bgColor: 'var(--color-base-300)',
-      overImgBgColor: 'transparent'
-    },
-    imgSize: 'cover',
-    imgPosition: 'center'
-  },
   entities: {
     hideIfMissingAnswers: {
       candidate: false
@@ -2096,7 +2084,8 @@ export const baseTemplate: Template = {
     fixed: [
       {
         external_id: 'app-settings-base',
-        settings: BASE_APP_SETTINGS
+        settings: BASE_APP_SETTINGS,
+        customization: {}
       }
     ]
   }

@@ -17,13 +17,18 @@ import { perm2eSharedTemplate } from './e2e/perm/perm-2e-shared';
 import { permAccessDisableTemplate } from './e2e/perm/perm-access-disable';
 import { permAnalyticsTrackingTemplate } from './e2e/perm/perm-analytics-tracking';
 import { permAnswersLockedTemplate } from './e2e/perm/perm-answers-locked';
+import { permBrandingTemplate } from './e2e/perm/perm-branding';
+import { permBrandingEditorTemplate } from './e2e/perm/perm-branding-editor';
+import { permBrandingMailTemplate } from './e2e/perm/perm-branding-mail';
 import { permCandidateEditingTemplate } from './e2e/perm/perm-candidate-editing';
 import { permClosedProjectTemplate } from './e2e/perm/perm-closed-project';
+import { permContentPagesTemplate } from './e2e/perm/perm-content-pages';
 import { permContestantNominationsTemplate } from './e2e/perm/perm-contestant-nominations';
 import { permDisableAllowOpenTemplate } from './e2e/perm/perm-disable-allow-open';
 import { permDisableElection1coTemplate } from './e2e/perm/perm-disable-election-1co';
 import { permDisableElection2coTemplate } from './e2e/perm/perm-disable-election-2co';
 import { permDisjoint1coTemplate } from './e2e/perm/perm-disjoint-1co';
+import { permFrontPageTemplate } from './e2e/perm/perm-front-page';
 import { permHeaderShowHelpTemplate } from './e2e/perm/perm-header-show-help';
 import { permHideAllNominationsTemplate } from './e2e/perm/perm-hide-all-nominations';
 import { permHideCategoryTagsTemplate } from './e2e/perm/perm-hide-category-tags';
@@ -35,11 +40,13 @@ import { permInteractiveInfoTemplate } from './e2e/perm/perm-interactive-info';
 import { permLocalizationPositiveTemplate } from './e2e/perm/perm-localisation-positive';
 import { permMissingNominationsTemplate } from './e2e/perm/perm-missing-nominations';
 import { permNotLocated2e2cgTemplate } from './e2e/perm/perm-not-located-2e2cg';
+import { permOptionalFeaturesTemplate } from './e2e/perm/perm-optional-features';
 import { permOrgMatchingTemplate } from './e2e/perm/perm-org-matching';
 import { permOrganizationEditingTemplate } from './e2e/perm/perm-organization-editing';
 import { permPerAppNotificationsTemplate } from './e2e/perm/perm-per-app-notifications';
 import { permQuestionDraftsTemplate } from './e2e/perm/perm-question-drafts';
 import { permQuestionVideoTemplate } from './e2e/perm/perm-question-video';
+import { permQuestionWeightsTemplate } from './e2e/perm/perm-question-weights';
 import { permStartfromcgTemplate } from './e2e/perm/perm-startfromcg';
 import { permUnnominatedEntitiesTemplate } from './e2e/perm/perm-unnominated-entities';
 import { showFeedbackSurveyTemplate } from './e2e/perm/show-feedback-survey';
@@ -119,6 +126,27 @@ export const BUILT_IN_TEMPLATES: Record<string, Template> = {
   // Closed-project perm: leaves its project with open_for_voters = false. Distinct externalIdPrefix 'e2e-perm-closed-project-'.
   'perm-closed-project': permClosedProjectTemplate,
 
+  // Branded perm: a non-default theme, an uploaded font, logo, favicon and poster with dark variants, written to the project's customization. Distinct externalIdPrefix 'e2e-perm-branding-'.
+  'perm-branding': permBrandingTemplate,
+
+  // The dataset the branding editor's spec brands through the Admin App; it declares no customization, so its setup empties the column. Distinct externalIdPrefix 'e2e-perm-brand-editor-'.
+  'perm-branding-editor': permBrandingEditorTemplate,
+
+  // Branded with a raster light logo, the perm-branding theme and an app name per locale, for the account mails' branding. Distinct externalIdPrefix 'e2e-perm-brand-mail-'.
+  'perm-branding-mail': permBrandingMailTemplate,
+
+  // The front pages and sharing: steps and skip on, the share action, posters, a share image, partner logos and text overrides. Distinct externalIdPrefix 'e2e-perm-front-page-'.
+  'perm-front-page': permFrontPageTemplate,
+
+  // The content pages: two stored poster pairs a spec points page heroes at, and no page hero of its own. Distinct externalIdPrefix 'e2e-perm-content-'.
+  'perm-content-pages': permContentPagesTemplate,
+
+  // Question weights: two Likert-5 questions in one category and two candidates who give both the neutral answer, with weights off. Distinct externalIdPrefix 'e2e-perm-weights-'.
+  'perm-question-weights': permQuestionWeightsTemplate,
+
+  // The voter app's small optional features: two constituencies, a Likert-5 and a ranking question, and candidate answers on which the metrics give different scores. Distinct externalIdPrefix 'e2e-perm-optional-features-'.
+  'perm-optional-features': permOptionalFeaturesTemplate,
+
   // Hosted-project smoke dataset: 1001 candidates and 1001 nominations in one project, no auth user. Prefix 'smoke_'.
   smoke: smokeTemplate,
 
@@ -149,13 +177,35 @@ export { perm2eSharedTemplate } from './e2e/perm/perm-2e-shared';
 export { permAccessDisableTemplate } from './e2e/perm/perm-access-disable';
 export { permAnalyticsTrackingTemplate } from './e2e/perm/perm-analytics-tracking';
 export { permAnswersLockedTemplate } from './e2e/perm/perm-answers-locked';
+export {
+  PERM_BRANDING_ADMIN_POSTER_ALT,
+  PERM_BRANDING_CONTESTANT_POSTER_ALT,
+  PERM_BRANDING_FONT_FAMILY,
+  PERM_BRANDING_POSTER_ALT,
+  PERM_BRANDING_THEME,
+  permBrandingTemplate
+} from './e2e/perm/perm-branding';
+export { permBrandingEditorTemplate } from './e2e/perm/perm-branding-editor';
+export {
+  PERM_BRANDING_MAIL_APP_NAMES,
+  PERM_BRANDING_MAIL_CUSTOMIZATION,
+  permBrandingMailTemplate
+} from './e2e/perm/perm-branding-mail';
 export { permCandidateEditingTemplate } from './e2e/perm/perm-candidate-editing';
 export { permClosedProjectTemplate } from './e2e/perm/perm-closed-project';
+export { permContentPagesTemplate } from './e2e/perm/perm-content-pages';
 export { permContestantNominationsTemplate } from './e2e/perm/perm-contestant-nominations';
 export { permDisableAllowOpenTemplate } from './e2e/perm/perm-disable-allow-open';
 export { permDisableElection1coTemplate } from './e2e/perm/perm-disable-election-1co';
 export { permDisableElection2coTemplate } from './e2e/perm/perm-disable-election-2co';
 export { permDisjoint1coTemplate } from './e2e/perm/perm-disjoint-1co';
+export {
+  PERM_FRONT_PAGE_CUSTOMIZATION,
+  PERM_FRONT_PAGE_OVERRIDES,
+  PERM_FRONT_PAGE_PARTNERS,
+  PERM_FRONT_PAGE_SHARE_ALT,
+  permFrontPageTemplate
+} from './e2e/perm/perm-front-page';
 export { permHeaderShowHelpTemplate } from './e2e/perm/perm-header-show-help';
 export { permHideAllNominationsTemplate } from './e2e/perm/perm-hide-all-nominations';
 export { permHideCategoryTagsTemplate } from './e2e/perm/perm-hide-category-tags';
@@ -167,11 +217,13 @@ export { permInteractiveInfoTemplate } from './e2e/perm/perm-interactive-info';
 export { permLocalizationPositiveTemplate } from './e2e/perm/perm-localisation-positive';
 export { permMissingNominationsTemplate } from './e2e/perm/perm-missing-nominations';
 export { permNotLocated2e2cgTemplate } from './e2e/perm/perm-not-located-2e2cg';
+export { PERM_OPTIONAL_FEATURES_PREFIX, permOptionalFeaturesTemplate } from './e2e/perm/perm-optional-features';
 export { permOrgMatchingTemplate } from './e2e/perm/perm-org-matching';
 export { permOrganizationEditingTemplate } from './e2e/perm/perm-organization-editing';
 export { permPerAppNotificationsTemplate } from './e2e/perm/perm-per-app-notifications';
 export { permQuestionDraftsTemplate } from './e2e/perm/perm-question-drafts';
 export { permQuestionVideoTemplate } from './e2e/perm/perm-question-video';
+export { PERM_QUESTION_WEIGHTS_PREFIX, permQuestionWeightsTemplate } from './e2e/perm/perm-question-weights';
 export { permStartfromcgTemplate } from './e2e/perm/perm-startfromcg';
 export { permUnnominatedEntitiesTemplate } from './e2e/perm/perm-unnominated-entities';
 export { showFeedbackSurveyTemplate } from './e2e/perm/show-feedback-survey';

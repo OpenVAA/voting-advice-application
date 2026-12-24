@@ -7,7 +7,7 @@
  *   - 1  boolean
  *   - 1  number (custom_data min/max, matchable)
  *   - 1  multipleChoiceCategorical (4 choices, minSelections 2 / maxSelections 3)
- *   - 2  preferenceOrder opinion questions: a partial ranking (5 choices, custom_data maxSelections 3) and a complete one (4 choices, no bounds)
+ *   - 2  preferenceOrder opinion questions: a partial ranking (5 choices, custom_data maxSelections 3) and a complete one (4 choices, no bounds, with custom_data rangeLabels in en, fi and sv)
  *   - 1  preferenceOrder info question: a complete ranking (4 choices, no bounds)
  *
  * Total: 29
@@ -27,15 +27,22 @@
 
 import type { Faker } from '@faker-js/faker';
 import type { Enums, TablesInsert } from '@openvaa/supabase-types';
+import type { LocaleCode } from '../../locales';
 import type { Ctx } from '../../types';
 
 type QuestionType = Enums<'question_type'>;
 
-/** The choice count and `custom_data` bounds of a ranking question. A ranking with no bounds is complete. */
+/** The choice count and `custom_data` of a ranking question: its bounds and the labels of its two ends. A ranking with no bounds is complete. */
 interface RankingPlan {
   choiceCount: number;
-  customData?: { maxSelections: number };
+  customData?: {
+    maxSelections?: number;
+    rangeLabels?: { top: SeedLocalizedLabel; bottom: SeedLocalizedLabel };
+  };
 }
+
+/** A label in every locale of `LOCALES`; the locale fan-out does not reach `custom_data`. */
+type SeedLocalizedLabel = Record<LocaleCode, string>;
 
 /** A plan entry: a ranking carries its ranking plan, every other type none. */
 type PlanEntry =
@@ -56,7 +63,7 @@ function opinion(type: Exclude<QuestionType, 'preferenceOrder'>): PlanEntry {
  *   Index      24  →  1 × number
  *   Index      25  →  1 × multipleChoiceCategorical
  *   Index      26  →  1 × preferenceOrder, partial (5 choices, at most 3 ranked)
- *   Index      27  →  1 × preferenceOrder, complete (4 choices)
+ *   Index      27  →  1 × preferenceOrder, complete (4 choices), with range labels
  *   Index      28  →  1 × preferenceOrder, complete (4 choices), info
  */
 const QUESTION_PLAN: ReadonlyArray<PlanEntry> = [
@@ -66,7 +73,19 @@ const QUESTION_PLAN: ReadonlyArray<PlanEntry> = [
   opinion('number'),
   opinion('multipleChoiceCategorical'),
   { type: 'preferenceOrder', categoryType: 'opinion', ranking: { choiceCount: 5, customData: { maxSelections: 3 } } },
-  { type: 'preferenceOrder', categoryType: 'opinion', ranking: { choiceCount: 4 } },
+  {
+    type: 'preferenceOrder',
+    categoryType: 'opinion',
+    ranking: {
+      choiceCount: 4,
+      customData: {
+        rangeLabels: {
+          top: { en: 'Most important', fi: 'Tärkein', sv: 'Viktigast' },
+          bottom: { en: 'Least important', fi: 'Vähiten tärkeä', sv: 'Minst viktig' }
+        }
+      }
+    }
+  },
   { type: 'preferenceOrder', categoryType: 'info', ranking: { choiceCount: 4 } }
 ];
 
