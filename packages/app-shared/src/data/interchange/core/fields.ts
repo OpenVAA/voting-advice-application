@@ -24,7 +24,9 @@ export type InterchangeFieldType =
   | 'object'
   | 'choices'
   | 'reference'
-  | 'referenceList';
+  | 'referenceList'
+  | 'records'
+  | 'answers';
 
 /** How a table cell holds a field's value. */
 export type InterchangeCodec = 'text' | 'boolean' | 'number' | 'json';
@@ -45,6 +47,8 @@ export type InterchangeField<TSchema extends z.ZodType = z.ZodType, TPatch exten
   reference?: { to: string; column: string };
   /** For a JSON object, the keys whose values are records keyed by locale. */
   localizedKeys?: ReadonlyArray<string>;
+  /** For a list of records, the fields of one record. A table holds each in a numbered column of its own, such as `nominations.1.election`. */
+  members?: Readonly<Record<string, InterchangeField>>;
 };
 
 /** A uuid-shaped string, in any letter case. */
@@ -256,4 +260,41 @@ export function reference(to: string, column: string) {
  */
 export function referenceList(to: string, column: string) {
   return { ...optionalField('referenceList', 'json', z.array(ReferenceSchema)), reference: { to, column } };
+}
+
+/**
+ * A list of flat records, such as an entity's nominations. How an import matches them to the stored ones is decided by the import's own rules, and clearing is offered for a record's values only.
+ * @param members - The fields of a record, each with a scalar value.
+ */
+export function records<const TMembers extends Readonly<Record<string, InterchangeField>>>(members: TMembers) {
+  const entries = Object.entries<InterchangeField>(members);
+  type Document = { [K in keyof TMembers]: TMembers[K]['schema'] };
+  type Patch = { [K in keyof TMembers]: TMembers[K]['patch'] };
+  const schema = z.strictObject(Object.fromEntries(entries.map(([key, member]) => [key, member.schema])) as Document);
+  const patch = z.strictObject(Object.fromEntries(entries.map(([key, member]) => [key, member.patch])) as Patch);
+  return {
+    type: 'records',
+    codec: 'json',
+    clearable: false,
+    schema: z.array(schema).optional(),
+    patch: refusingClear(z.array(patch), 'clear_not_allowed').optional(),
+    members
+  } as const satisfies InterchangeField;
+}
+
+/**
+ * The answers to questions, by the questions' external ids, each a value with an optional comment. An import gives some of them, clears one with the clear token and leaves the others as they are. A table holds each value in a column `<field>.<question>` and each comment in `<field>.<question>.info.<locale>`; such a value is read as text, whose type only the question tells.
+ */
+export function answers() {
+  const info = z.union([z.string(), LocalizedStringSchema]);
+  return {
+    type: 'answers',
+    codec: 'json',
+    clearable: false,
+    schema: z.record(z.string(), z.strictObject({ value: z.json(), info: info.optional() })).optional(),
+    patch: refusingClear(
+      z.record(z.string(), clearable(z.strictObject({ value: z.json().optional(), info: info.optional() }))),
+      'clear_not_allowed'
+    ).optional()
+  } as const satisfies InterchangeField;
 }

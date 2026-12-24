@@ -20,7 +20,17 @@ type ItemColumn = { codec: InterchangeCodec; kinds: ReadonlyArray<string> };
 export type NamedColumn =
   | { kind: 'item'; column: string }
   | { kind: 'localized'; field: string; locale: string }
-  | { kind: 'path'; dotted: InterchangeDottedColumn };
+  | { kind: 'path'; dotted: InterchangeDottedColumn }
+  /** A value of the record at the 0-based `index` of a list. */
+  | { kind: 'record'; field: string; index: number; member: string }
+  /** The value of an answer, or its comment in one locale. */
+  | { kind: 'answer'; field: string; question: string; locale?: string };
+
+/** The column of a record's value: the field, the record's 1-based number and the value's key. */
+const RECORD_COLUMN = /^([^.]+)\.([1-9]\d{0,3})\.([^.]+)$/;
+
+/** The part of an answer's column after its field, when it holds a comment. */
+const ANSWER_INFO = /^(.+)\.info\.([^.]+)$/;
 
 /** The columns of a format's table. */
 export type TableLayout = {
@@ -36,6 +46,10 @@ export type TableLayout = {
   columns: ReadonlyMap<string, ItemColumn>;
   /** The fields a dotted column may name. */
   pathRoots: ReadonlyArray<string>;
+  /** The columns of a record's values, by the list's field. */
+  records: ReadonlyMap<string, ReadonlyMap<string, ItemColumn>>;
+  /** The fields that hold answers. */
+  answers: ReadonlyArray<string>;
 };
 
 /**
@@ -51,14 +65,19 @@ export function tableLayout(
   const columns = new Map<string, ItemColumn>();
   const localized = new Set<string>();
   const pathRoots = new Set<string>();
-  for (const { kind, fields, localizedKeys, pathRoots: roots } of Object.values(collections)) {
-    for (const [key, { codec }] of Object.entries(fields)) {
-      const seen = columns.get(key);
-      if (seen && seen.codec !== codec) throw new Error(`The collections give the column ${key} different codecs`);
-      columns.set(key, { codec, kinds: [...(seen?.kinds ?? []), kind] });
+  const records = new Map<string, Map<string, ItemColumn>>();
+  const answers = new Set<string>();
+  for (const { kind, fields, localizedKeys, pathRoots: roots, answerKeys } of Object.values(collections)) {
+    for (const [key, { codec, members }] of Object.entries(fields)) {
+      addColumn(columns, key, codec, kind);
+      if (!members) continue;
+      const own = records.get(key) ?? new Map<string, ItemColumn>();
+      records.set(key, own);
+      for (const [member, field] of Object.entries(members)) addColumn(own, member, field.codec, kind);
     }
     for (const key of localizedKeys) localized.add(key);
     for (const root of roots) pathRoots.add(root);
+    for (const key of answerKeys) answers.add(key);
   }
   const fixed = [...columns].filter(([key]) => !localized.has(key));
   const { leading, trailing } = order ?? {
@@ -73,8 +92,17 @@ export function tableLayout(
     localized: [...localized],
     trailing,
     columns,
-    pathRoots: [...pathRoots]
+    pathRoots: [...pathRoots],
+    records,
+    answers: [...answers]
   };
+}
+
+/** Add a kind of row to a column, which every kind reads in the same way. */
+function addColumn(columns: Map<string, ItemColumn>, key: string, codec: InterchangeCodec, kind: string): void {
+  const seen = columns.get(key);
+  if (seen && seen.codec !== codec) throw new Error(`The collections give the column ${key} different codecs`);
+  columns.set(key, { codec, kinds: [...(seen?.kinds ?? []), kind] });
 }
 
 /**
@@ -88,17 +116,29 @@ export function itemColumn({ columns }: TableLayout, key: string): ItemColumn {
 }
 
 /**
- * What a header text names: an item's key, one locale of a localized field (`name.fi`) or a value inside a JSON column (`custom_data.a`).
+ * What a header text names: an item's key, one locale of a localized field (`name.fi`), a value of a numbered record (`nominations.1.election`), an answer or its comment (`answers.q1`, `answers.q1.info.fi`) or a value inside a JSON column (`custom_data.a`). An answer's column is parsed from the right, because a question's external id may contain `.` while a locale never does.
  * @param layout - The table's columns.
  * @param text - A header text.
  * @returns The column, or `undefined` for one the table does not know.
  */
-export function namedColumn({ columns, localized, pathRoots }: TableLayout, text: string): NamedColumn | undefined {
+export function namedColumn(
+  { columns, localized, pathRoots, records, answers }: TableLayout,
+  text: string
+): NamedColumn | undefined {
   if (columns.has(text)) return { kind: 'item', column: text };
   const separator = text.indexOf('.');
   const field = text.slice(0, separator);
   if (separator > 0 && separator < text.length - 1 && localized.includes(field))
     return { kind: 'localized', field, locale: text.slice(separator + 1) };
+  const record = RECORD_COLUMN.exec(text);
+  if (record && records.get(record[1])?.has(record[3]))
+    return { kind: 'record', field: record[1], index: parseInt(record[2], 10) - 1, member: record[3] };
+  if (separator > 0 && separator < text.length - 1 && answers.includes(field)) {
+    const [, question, locale] = ANSWER_INFO.exec(text.slice(separator + 1)) ?? [];
+    return question === undefined
+      ? { kind: 'answer', field, question: text.slice(separator + 1) }
+      : { kind: 'answer', field, question, locale };
+  }
   const dotted = parsePathColumn(text, pathRoots);
   return dotted && { kind: 'path', dotted };
 }
@@ -107,7 +147,9 @@ export function namedColumn({ columns, localized, pathRoots }: TableLayout, text
  * Which values a flatten writes in columns of their own.
  * - `default`: one column per locale for each localized field, and one per choice id and locale for a choice label; the choice ids, their order and `normalizableValue` stay in the `choices` cell.
  * - `all`: as `default`, and also one column per leaf key of each JSON object and one per choice id for `normalizableValue`.
- * - `none`: each localized field and `choices` as one JSON cell.
+ * - `none`: each localized field, `choices`, each list of records and the answers as one JSON cell.
+ *
+ * `default` and `all` write one column per value of each record, and one per answer and per locale of its comments.
  */
 export type TableExpansion = 'default' | 'all' | 'none';
 
@@ -125,6 +167,10 @@ export type TableOptions = {
    * The expansion of a flatten, `default` by default; see {@link TableExpansion}. Every expansion reads back to the same document. The reader takes whichever columns the header has. Unflatten ignores it.
    */
   expansion?: TableExpansion;
+  /**
+   * The external ids of the questions that get a column in a flatten even when no item answers them, first and in this order.
+   */
+  questions?: ReadonlyArray<string>;
 };
 
 /** The options of {@link readTableRows}. */

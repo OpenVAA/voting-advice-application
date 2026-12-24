@@ -5,8 +5,10 @@
 import { describe, expect, it } from 'vitest';
 import { bulkImportItems } from './core/bulkItems';
 import { parseInterchange } from './core/parse';
+import { parseImportJson, parseImportTable } from './core/parseImport';
 import { flattenTable, unflattenTable } from './core/table';
 import { ENTITY_FORMAT } from './entityInterchange.schema';
+import { PROJECT_FORMAT } from './projectInterchange.schema';
 
 const document = {
   format: 'openvaa-entities',
@@ -28,5 +30,120 @@ describe('ENTITY_FORMAT', () => {
 
   it("names a faction's organization as bulk_import does", () => {
     expect(bulkImportItems(ENTITY_FORMAT, document).factions[0].organization).toEqual({ external_id: 'o1' });
+  });
+});
+
+describe('nominations and answers in a table', () => {
+  const candidate = {
+    external_id: 'c1',
+    first_name: 'Aino',
+    last_name: 'Example',
+    nominations: [
+      { election: 'e1', constituency: 'k1', organization: 'o1', election_symbol: '007', confirmed: true },
+      { election: 'e2', constituency: 'k2', election_round: 2 }
+    ],
+    answers: {
+      'q.1': { value: '=1+1', info: { en: 'Why', fi: 'Miksi' } },
+      q2: { value: 'plain', info: 'One text' }
+    }
+  };
+  const full = {
+    ...document,
+    candidates: [candidate, { external_id: 'c2', first_name: 'B', last_name: 'B' }]
+  };
+
+  /** The rows of a table, each as a record of its filled cells. */
+  function filled([header, ...rows]: Array<Array<string>>): Array<Record<string, string>> {
+    return rows.map((row) => Object.fromEntries(header.map((key, i) => [key, row[i]]).filter(([, cell]) => cell)));
+  }
+
+  /** A patch import of one candidate row. */
+  function importRow(cells: Record<string, string>) {
+    const row: Record<string, string> = { format_version: '1', kind: 'candidate', external_id: 'c1', ...cells };
+    return parseImportTable(ENTITY_FORMAT, [Object.keys(row), Object.values(row)], { locales: ['en', 'fi'] });
+  }
+
+  it.each(['default', 'all', 'none'] as const)('reads back the %s expansion', (expansion) => {
+    const table = flattenTable(ENTITY_FORMAT, full, { locales: ['en', 'fi'], expansion });
+    expect(unflattenTable(ENTITY_FORMAT, table, { locales: ['en', 'fi'] })).toMatchObject({
+      success: true,
+      data: full
+    });
+  });
+
+  it('writes each value of a nomination and each answer in a column of its own', () => {
+    const [, row] = filled(flattenTable(ENTITY_FORMAT, full, { locales: ['en', 'fi'] }));
+    expect(row).toMatchObject({
+      'nominations.1.organization': 'o1',
+      'nominations.1.election_symbol': '007',
+      'nominations.2.election_round': '2',
+      'answers.q.1': "'=1+1",
+      'answers.q.1.info.fi': 'Miksi',
+      answers: '{"q2":{"info":"One text"}}'
+    });
+    expect(row).not.toHaveProperty('nominations');
+  });
+
+  it('writes the columns of one nomination, and of the named questions, when nothing holds them', () => {
+    const [header] = flattenTable(ENTITY_FORMAT, document, { questions: ['q9'] });
+    expect(header).toContain('nominations.1.election');
+    expect(header).not.toContain('nominations.2.election');
+    expect(header).toContain('answers.q9');
+    expect(header).not.toContain('answers');
+  });
+
+  it('reads the filled numbers of a row as one list, each value with its column', () => {
+    const read = importRow({
+      'nominations.1.election': '',
+      'nominations.3.election': 'e1',
+      'nominations.3.organization': '#CLEAR',
+      'answers.q1': '3',
+      'answers.q2': '#CLEAR'
+    });
+    expect(read).toMatchObject({ success: true, issues: [] });
+    const [{ item, source }] = read.success ? read.patch.candidates : [];
+    expect(item).toMatchObject({
+      nominations: [{ election: 'e1', organization: '#CLEAR' }],
+      answers: { q1: { value: '3' }, q2: '#CLEAR' }
+    });
+    expect(source.columns).toMatchObject({
+      'nominations.0.election': 'nominations.3.election',
+      'answers.q1': 'answers.q1'
+    });
+  });
+
+  it.each([
+    [{ 'nominations.1.confirmed': 'maybe' }, 'invalid_boolean', 'nominations.1.confirmed'],
+    [{ 'nominations.1.election': '#CLEAR' }, 'clear_required', 'nominations.1.election'],
+    [{ 'nominations.1.alliance': 'a1' }, 'cell_not_allowed_for_kind', 'nominations.1.alliance'],
+    [{ nominations: '[]', 'nominations.1.election': 'e1' }, 'conflicting_value', 'nominations.1.election'],
+    [{ answers: '{"q1":{"value":1}}', 'answers.q1': '2' }, 'conflicting_value', 'answers.q1']
+  ])('refuses %o', (cells, code, column) => {
+    expect(importRow(cells)).toMatchObject({ issues: [{ code, column, row: 1 }] });
+  });
+
+  it('refuses an unknown value of a nomination and of an answer in JSON', () => {
+    const read = parseImportJson(ENTITY_FORMAT, {
+      format: 'openvaa-entities',
+      version: 1,
+      candidates: [{ external_id: 'c1', nominations: [{ alliance: 'a1' }], answers: { q1: { by: 'x' } } }]
+    });
+    expect(read).toMatchObject({ issues: [{ code: 'unknown_key' }, {}] });
+  });
+});
+
+describe('PROJECT_FORMAT', () => {
+  it('holds every collection of the other formats', () => {
+    expect(Object.keys(PROJECT_FORMAT.collections)).toEqual([
+      'elections',
+      'constituency_groups',
+      'constituencies',
+      'question_categories',
+      'questions',
+      'organizations',
+      'candidates',
+      'factions',
+      'alliances'
+    ]);
   });
 });

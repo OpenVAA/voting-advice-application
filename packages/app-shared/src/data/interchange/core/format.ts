@@ -81,7 +81,11 @@ export function defineInterchangeCollection<const TFields extends InterchangeFie
     /** The keys whose values a table can also hold in dotted columns. */
     pathRoots: keysOf('choices', 'object', 'color'),
     /** The keys of the lists of references. */
-    referenceListKeys: keysOf('referenceList')
+    referenceListKeys: keysOf('referenceList'),
+    /** The keys of the lists of records. */
+    recordKeys: keysOf('records'),
+    /** The keys of the answers. */
+    answerKeys: keysOf('answers')
   };
 }
 
@@ -99,6 +103,8 @@ export type InterchangeCollection = {
   localizedKeys: ReadonlyArray<string>;
   pathRoots: ReadonlyArray<string>;
   referenceListKeys: ReadonlyArray<string>;
+  recordKeys: ReadonlyArray<string>;
+  answerKeys: ReadonlyArray<string>;
 };
 
 /** The collections of a format by their names, which are their tables' and their keys in a document. */
