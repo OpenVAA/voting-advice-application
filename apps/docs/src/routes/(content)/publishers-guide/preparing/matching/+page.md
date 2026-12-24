@@ -75,7 +75,7 @@ Both Euclidean and Manhattan distance metrics ignore possible correlations of VA
 
 </ResearchQuote>
 
-The application uses the commonly used Manhattan or ‘city block’ metric. The matching algorithm also supports other metrics, but changing the metric requires a change to the application’s source code.
+By default, the application uses the commonly used Manhattan or ‘city block’ metric. A project can choose between Manhattan and Euclidean distance with the `matching.distanceMetric` setting, `manhattan` (the default) or `euclidean`; see [App settings](/publishers-guide/app-settings). The matching algorithm also supports a directional metric, but it is not offered as a setting.
 
 If you’re unsure, it’s best not to change the metric.
 
@@ -98,7 +98,7 @@ A partial ranking cannot disagree with another as much as a complete one can. Wh
 | 5             | 0.400 | 0.700 | 0.900 | 1.000       |
 | 10            | 0.200 | 0.378 | 0.533 | 1.000       |
 
-A ‘pick your favourite’ ranking, where only one option is ranked, reaches at most 2/_n_, exactly like a categorical question with _n_ options. Such a question therefore affects the match scores less than a Likert question does. The matching algorithm accepts a weight for each question, and a weight of about _n_/2 makes a ‘pick your favourite’ question count as much as the other questions, as it does for categorical questions. The application does not set per-question weights today, so using them requires a change to its source code.
+A ‘pick your favourite’ ranking, where only one option is ranked, reaches at most 2/_n_, exactly like a categorical question with _n_ options. Such a question therefore affects the match scores less than a Likert question does. The matching algorithm accepts a weight for each question, and a weight of about _n_/2 makes a ‘pick your favourite’ question count as much as the other questions, as it does for categorical questions. Voters can weight questions when the project enables `matching.questionWeights`, but the application sets no weight of its own for a question, so a per-question weight like this requires a change to its source code.
 
 ## Should matches be calculated for statement categories?
 

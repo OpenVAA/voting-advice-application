@@ -35,7 +35,7 @@ export async function load({ data, fetch }) {
   const lang = getLocale();
   const supabaseClient = createSupabaseUniversalClient({ fetch, cookies: data.supabaseCookies });
   const dataProvider = createDataProvider({ fetch, client: supabaseClient, locale: lang });
-  const appSettingsData = await dataProvider.getAppSettings({ locale: lang }).catch((e) => e);
+  const appSettingsData = await dataProvider.getAppSettings().catch((e) => e);
   // …
 }
 ```

@@ -2,21 +2,22 @@
 
 Display the buttons used for answering Likert and other single choice questions.
 
-The buttons are rendered as `<input type="radio">` elements contained inside a `<fieldset>`. Consider passing an `aria-labelledby` pointing to the question or an `aria-label`.
+The buttons are rendered as `<input type="radio">` elements contained inside a `<fieldset>`. The group is named by its visually hidden legend, the question's text; pass `aria-labelledby` to name it by a visible element instead.
 
 The buttons for ordinal questions are by default displayed horizontally and with a line connecting them, while categorical ones are displayed vertically using a larger text size and without a line. These can be overridden by setting the relevant properties. The vertical layout should always be used for choices with long labels.
 
-The radio buttons' behaviour is as follows when using a pointer or touch device:
+A horizontal scale of more than five choices is a vertical list on screens narrower than 576 px, where a label would be narrower than its longest word. Setting `variant` turns this off.
 
-1. Selecting an option triggers the `onChange` callback
-2. Clicking on the selected radio button triggers the `onReselect` callback
+In answer mode, the radio buttons form a radiogroup named by the question. Their behaviour is as follows when using a pointer or touch device, or assistive technology such as VoiceOver:
+
+1. Selecting an option triggers the `onChange` callback and then `onConfirm`
+2. Clicking on the selected radio button triggers the `onReselect` callback and then `onConfirm`
 
 Keyboard navigation works in the following way:
 
-1. `Tab` focuses the whole radio group
-2. The arrow keys change the focused radio button and _select_ it at the same time
-3. When the keyboard focus leaves the radio group, either of the callbacks is triggered, depending on whether value has been changed or not
-4. The event is also dispatched when the user presses the `Space` or `Enter` key
+1. `Tab` focuses the whole radio group, and leaving it with `Tab` triggers no callback
+2. The arrow keys, `Home` and `End` change the focused radio button and _select_ it at the same time, triggering `onChange` (or `onReselect` when moving back to the initially selected option) but never `onConfirm`
+3. `Space` or `Enter` selects the focused radio button if it is not yet selected, triggering `onChange`, and then triggers `onConfirm`
 
 ### Display mode
 
@@ -36,7 +37,7 @@ The same component can also be used to display the answers of the voter and anot
 - `showLine`: Whether to show a line connecting the choices. @default `true` for ordinal questions, and `false` for categorical questions
 - `onShadedBg`: Set to `true` if using the component on a dark (`base-300`) background. @default `false`
 - `warnUnmetConstraint`: Whether the sentence stating how many choices a multiple-choice question takes is drawn in the warning colour while the number chosen is outside it. @default `false`
-- `variant`: Defines the layout variant of the buttons. The `vertical` variant can be used for questions with longer labels. @default `'horizontal'` for ordinal questions, and `'vertical'` for categorical questions.
+- `variant`: Defines the layout variant of the buttons. The `vertical` variant can be used for questions with longer labels. Applies at every screen width. @default `'horizontal'` for ordinal questions, on narrow screens only up to five choices, and `'vertical'` for categorical questions.
 - Any valid attributes of a `<fieldset>` element
 
 ### Accessibility
@@ -47,6 +48,7 @@ The same component can also be used to display the answers of the voter and anot
 
 - `onReselect`: Triggered when user has clicked on the same radio button that was initially selected.
 - `onChange`: Triggered when the user has clicked on a different radio button than which was initially selected or there was no selected value initially.
+- `onConfirm`: Triggered after a selection with a pointer or assistive technology and when `Space` or `Enter` is pressed on a choice. The arrow keys select without confirming.
 
 ### Usage
 

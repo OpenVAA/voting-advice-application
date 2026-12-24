@@ -10,7 +10,25 @@ The application's functionality is affected by different types of settings:
 
 In addition to these, the application's text contents and appearance can be changed with [App customization](/developers-guide/configuration/app-customization).
 
+The app's look can also be branded per project, without a new build; see [Branding](#branding) below.
+
 Below, the dynamic App Settings are explained in detail. For more information about the environment variables and static settings, see [Configuration](/developers-guide/configuration/intro) in the Developers' Guide.
+
+## Branding
+
+Open **Branding** in the Admin App's navigation. Project admins and editors can change it. The page has five parts, each saved on its own:
+
+- **Colours**: the colours of the light and the dark mode. Each time you change a colour, the page shows whether every text stays readable on its background, and a colour theme that would make text hard to read cannot be saved.
+- **Font**: upload the font's files (woff2) or name a font stylesheet. Uploading is the better choice: a font loaded from an outside font service lets that service see every visitor's IP address.
+- **Images**: the logo, the favicon, the Voter App's front page image, the Contestant App's and the Admin App's sign-in page images and the link preview image, each with an optional version for dark mode. Give an image an alt text, a description read out by screen readers, in each language when it shows something a reader needs, such as text; leave it empty when the image is only decorative. The logo and the favicon have no alt text field. The link preview image is what messaging apps and social media show when a link to the Voter App is shared; upload it as PNG or JPEG, 1200 × 630 pixels, because link previews do not show WebP. Without it, a preview shows the Voter App's front page image, unless that is a WebP file, or else the app's default image.
+- **Partner logos**: up to 12 logos of the project's partners, shown at the bottom of the Voter App's front page in the order you set. Each has a logo, an optional version for dark mode, an optional different logo for any language, an alt text in each language and an optional link, which opens in a new tab.
+- **Content pages**: a hero image for each of the About, election information, Privacy, intro and results pages, with an optional version for dark mode and an alt text in each language. A page's texts are changed with translation overrides, and a video hero is set by your developers; see [Content pages](/developers-guide/configuration/app-customization#content-pages).
+
+A saved change shows in the apps the next time a page is loaded. **Reset to default** returns a part to the app's built-in look and deletes its files.
+
+The sign-in and password-reset e-mails sent to candidates and administrators show your logo and a button in your primary colour. E-mail programs do not reliably show SVG images, so upload the logo as PNG, JPEG or WebP if you want it in the e-mails; with an SVG logo the e-mails show the app's name instead.
+
+Your developers can find the technical details in [Branding](/developers-guide/configuration/app-customization#branding).
 
 ## App Settings
 
@@ -24,7 +42,7 @@ The settings and their types are documented in [dynamicSettings.type.ts](https:/
 
 Settings related to a user survey. If not defined, no survey will be shown. Not defined by default.
 
-- `linkTemplate`: The link to the survey, required when `survey` is set: a `survey` without it is ignored. This is passed to the translation function, which will replace `{sessionId}` with the URL-encoded session id if available or an empty string otherwise.
+- `linkTemplate`: The link to the survey, required when `survey` is set: a `survey` without it is ignored. This is passed to the translation function, which will replace `{sessionId}` with the URL-encoded session id if available, and `{trackingId}` with the research tracking id the voter's link carried (see [`testConditions`](#testconditions)), each with an empty string otherwise.
 - `showIn`: Where the survey prompt should be shown: any of `frontpage`, `entityDetails`, `navigation` and `resultsPopup`. The `resultsPopup` option means that the survey will be shown in a popup after a timeout starting when the user reaches the results page. Use `results.showSurveyPopup` to set the delay.
 
 ### `entityDetails`
@@ -51,19 +69,45 @@ Settings related to the actions in the app header.
 
 - `showFeedback`: Whether to show the feedback icon by default in the header. Default: `true`.
 - `showHelp`: Whether to show the help icon by default in the header. Default: `true`.
+- `showShare`: Whether to show the share icon in the Voter App's header. Pressing it opens the device's share menu with the address of the front page, or, where the browser has none, copies the address and says so. Default: `true`.
+- `background`: The base shade of the theme painted behind the header: `base-100`, `base-200` or `base-300`. It follows the light and dark colour schemes by itself. Default: `base-300`.
 
-### `headerStyle`
+### `frontPage`
 
-> These will be moved to App customization in the future.
+Settings related to the Voter App's front page.
 
-Settings related to app header styling.
+- `showSteps`: Whether to list the steps the voter will take, the same list as on the intro page, below the front page's text. Default: `false`.
+- `skipIntro`: Whether the front page's start button skips the intro page and leads straight to where the intro page's button leads. The intro page can still be opened by its address. Default: `false`.
 
-- `dark`: Background colors for the header in dark mode.
-  - `bgColor`: Default background color of the header. Default: the theme's `base-300` colour.
-  - `overImgBgColor`: Background color of the header's top bar on a page that sets a header image. The image is drawn below the top bar, in the header. Default: `transparent`.
-- `light`: Background colors for the header in light mode, with the same two settings and defaults.
-- `imgSize`: The size of the background image in the header. E.g. `cover`, `contain`, or specific sizes like `100% 50%`. Default: `cover`.
-- `imgPosition`: The positioning of the background image in the header. E.g. `center`, `top`, `bottom`, `left`, `right`, or specific positions like `50% 25%`. Default: `center`.
+### `intro`
+
+Settings related to the Voter App's intro page.
+
+- `showSteps`: Whether the intro page lists the steps the voter will take. Default: `true`.
+
+The intro page shows its steps whether or not it has a video hero, unless `intro.showSteps` is `false`. To skip the intro page altogether, use `frontPage.skipIntro`. The page's hero is set in the app customization; see [Content pages](/developers-guide/configuration/app-customization#content-pages).
+
+### `about`
+
+Settings related to the Voter App's About page.
+
+- `showOrganizationMatching`: Whether to show the section that explains how parties are matched, below the page's text. It is never shown when `matching.organizationMatching` is `none`. Default: `true`.
+- `showSource`: Whether to show the section that links to the application's source code. Default: `true`.
+
+### `info`
+
+Settings related to the Voter App's election information page.
+
+- `showElectionDate`: Whether to show each election's date in its section. Default: `true`.
+
+### `video`
+
+Settings for the videos shown with questions and categories.
+
+- `waitingLoop`: Whether a video's waiting loop plays before the voter presses play. When off, every video behaves as if it had no waiting loop. Default: `true`.
+- `startMode`: How a video without a waiting loop starts: `autoplay` (muted autoplay) or `click` (the poster with a play button). Default: `autoplay`.
+
+Regardless of these settings, a voter who prefers reduced motion, has data saving on, or whose browser blocks autoplay sees the poster and a play button instead of the loop.
 
 ### `entities`
 
@@ -78,16 +122,30 @@ Settings controlling which entities are shown in the app.
 
 Settings related to the matching algorithm.
 
+- `distanceMetric`: How the per-statement distances between the voter and a candidate or party are added up into the match score. The options are:
+  - `manhattan`: the distances are summed. This is the default.
+  - `euclidean`: the square root of the sum of the squared distances. One large disagreement weighs more than several small ones of the same total.
+
+  The directional metric the matching algorithm also supports is not offered. A value other than these two is ignored and the default applies. See [Matching](/publishers-guide/preparing/matching) for which metric suits which kind of VAA. There is no Admin App control for this setting yet.
+
 - `minimumAnswers`: The minimum number of voter answers needed before matching results are available. Default: `5`.
 - `organizationMatching`: The method with which parties are matched, and with them factions and electoral alliances. The options are:
   - `none`: parties, factions and alliances are listed without a match score
   - `answersOnly`: they are matched on their own explicit answers only
   - `impute`: a party's or faction's missing answers are substituted with an answer imputed from its candidates' answers, and an alliance's from its member parties' answers. This is the default.
+- `questionWeights`: Whether voters can say how important each statement is to them, and with which options. While weights are on, each statement page shows an Importance control above the answer options, the intro steps mention it and a candidate's or party's page shows the voter's importance on a statement they did not leave at normal. A weight multiplies the statement's effect on both the overall and the category match scores. Weights never count as answers, so they do not help reach `minimumAnswers`. Deleting an answer clears its weight, and starting over clears all weights. The options are:
+  - `none`: no weights. This is the default.
+  - `half-normal-double`: the weights 0.5×, 1× and 2×.
+  - `normal-double`: the weights 1× and 2×.
+  - a list of your own options, each `{ "weight": <number>, "label": <optional text in each language> }`, such as `[{ "weight": 1 }, { "weight": 3, "label": { "en": "Very important" } }]`. The list needs at least two options, every weight must be a positive number and different from the others, and exactly one option must have the weight 1, which is the one selected by default.
+
+  An option without a label is labelled with its weight written in the language's number format followed by ×, e.g. `0,5×` in Finnish. Each option also has a tooltip, read out by screen readers, naming its weight. A value that breaks any of these rules is ignored and weights stay off. There is no Admin App control for this setting yet.
 
 ### `questions`
 
 Settings related to the question view.
 
+- `autoAdvance`: Whether answering a single-choice or yes/no statement moves on to the next statement by itself. When it is not set, it is on while `matching.questionWeights` is `none` and off while weights are on, so that the voter can set the importance after answering; the voter then moves on with the Next button. Choosing an answer with the arrow keys never moves on: pressing Enter or Space, or clicking or tapping an answer, does. Default: not set.
 - `categoryIntros`: Settings related to the optional category intro pages.
   - `allowSkip`: Whether to allow the user to skip the whole category. Default: `true`.
   - `show`: Whether to show category intro pages before the first question of each category. Default: `true`.
@@ -96,7 +154,22 @@ Settings related to the question view.
 - `questionsIntro`: Settings related to the optional questions intro page, shown before going to questions.
   - `allowCategorySelection`: Whether to allow the user to select which categories to answer if there are more than one. NB. If the app has multiple elections with different questions applicable to each, category selection may result in cases where the user does not select enough questions to get any results for one or more elections, regardless of the minimum number of answers required. In such cases, consider setting this to `false`. Default: `true`.
   - `show`: Whether to show the questions intro page. Default: `true`.
+- `resultsPreview`: Settings for the results preview, a short list of the voter's best matches so far shown above each statement while the voter answers.
+  - `enabled`: Whether the preview is shown. Default: `false`.
+  - `entityType`: Whether the preview lists candidates or parties, `candidate` or `organization`. Default: `candidate`.
+  - `numResults`: How many top matches are listed, a whole number from 1 to 10. Default: `3`.
+  - `minimumAnswers`: How many statements the voter must answer before the matches are shown. It is never lower than `matching.minimumAnswers`. Default: `matching.minimumAnswers`.
+  - `electionId`: The id of the election whose matches are shown when the voter has several elections. When it is not set, names an unknown election or one the voter has not selected, or that election has no matches of the `entityType`, the preview takes the election whose results are shown, or else the first of the voter's elections that has such matches. A [test condition](#testconditions) may set it. Default: not set.
+  - `contents`: What is shown for each match besides its rank, picture and name. `['score']` adds the match percentage, and `[]` shows the rank, picture and name without percentages. Default: `['score']`.
+  - `initiallyOpen`: Whether the preview opens by itself. With `true`, it opens on the statement after the voter reaches `minimumAnswers`. With `false`, it never opens by itself, and the voter opens it when they want to. Default: `true`.
+
+  The `entityType` must be one of `results.sections`, or the preview is not shown. A `numResults` above 10 is treated as 10, and a `minimumAnswers` below `matching.minimumAnswers` is raised to it. A value of the wrong kind, such as an unknown `entityType` or a `numResults` below 1, turns the preview off. If the voter opens the preview before reaching `minimumAnswers`, it says how many more answers are needed. The voter's own choice to open or close it lasts until they start over.
+
+  Showing match percentages after only a few answers can anchor the voter to an early favourite or steer their answers toward that candidate or party. This is why the preview is off by default. Setting `contents` to `[]` hides the percentages, and a higher `minimumAnswers` reduces the noise of the early matches. There is no Admin App control for this setting yet.
+
+- `showArgumentsInBasicInfo`: Whether a statement's pros and cons are also shown inside the basic "Read more" info on the voter's statement page, after the info text. A statement with pros and cons but no info text then gets the "Read more" button too. The extended info dialog shows the pros and cons either way. Only applies to the Voter App. Default: `false`.
 - `showCategoryTags`: Whether to show the category tag along the question text. Default: `true`.
+- `showQuestionNumber`: Whether the statement heading shows the statement's overall number, such as "Question 3/20", after the category tag, in place of the statement's number within its category. While `showCategoryTags` is off, the heading shows the overall number whatever this setting is. Applies in both the Voter App and the Contestant App. Default: `false`.
 - `showResultsLink`: Whether to show the link to results in the header when answering questions if enough answers are provided. Default: `true`.
 
 ### `results`
@@ -123,9 +196,19 @@ Settings related to the results view.
 
 ### `elections`
 
-Settings related to election and constituency selection in VAAs with multiple elections. These have no effect if there is just one election.
+Settings related to election and constituency selection. Apart from `fewNominationsWarning`, these have no effect if there is just one election.
 
 - `disallowSelection`: If `true`, all elections are selected by default. Default: `false`.
+- `fewNominationsWarning`: A warning shown where an election has few candidates or parties, so that the voter knows the results cover only a few of them. It is off until a threshold is set.
+  - `thresholds`: The threshold per entity type, `candidate` and `organization`, each a whole number of at least 1. A threshold means "fewer than": with `{ "candidate": 6 }`, the warning shows when 1 to 5 candidates are nominated. A type without a threshold never warns, and an election with no nominations of a type gets no few-candidates warning for it. Default: `{}`, no thresholds.
+  - `showIn`: Where the warning is shown, any of:
+    - `results`: a warning line above the election's results.
+    - `picker`: beside the election on the election picker and beside the constituency on the constituency picker. On the election picker it shows only where the voter's constituency is already known, that is, when the constituency is chosen first or the election has a single constituency.
+
+    Default: `["results", "picker"]`. An empty list shows the warning nowhere.
+
+  On the pickers, the count is the published nominations in the constituency. In the results, it is the candidates or parties the list actually shows, after `entities.hideIfMissingAnswers` has hidden those with missing answers, so the two counts can differ for the same election. A value that breaks any of these rules is ignored and no warning is shown. There is no Admin App control for this setting yet.
+
 - `showElectionTags`: Whether to show the election tags along the question text. Default: `true`.
 - `startFromConstituencyGroup`: If set to the id of a `ConstituencyGroup` and there are multiple elections, the constituency selection page with this group as the only option will be shown first and the possible election selection only afterwards. Only those elections that are applicable to the selected constituency or its ancestors are shown. Election selection will be bypassed the same way as normally. Not set by default.
 
@@ -193,3 +276,28 @@ What the login page offers follows the `registrationModes` of the served types:
 Settings related to collecting data about how voters use the app. See [What data should be collected from voters’ use of the VAA?](/publishers-guide/preparing/what-data-should-be-collected).
 
 - `trackEvents`: Whether usage events other than the anonymous page-view count are collected. By default, voters are asked for their consent first, and their events are collected only if they grant it. The analytics provider is chosen by the server configuration, not by this setting, and without a provider nothing is collected. Default: `false`.
+
+### `testConditions`
+
+Test conditions for a research study in which groups of visitors see the app with different settings. Not defined by default, and no condition applies then.
+
+`testConditions` maps each condition's name to its variant: the settings that differ for that group, written like the settings on this page. A visitor who opens the app with a link such as `https://vaa.example.org/?testCondition=B&trackingId=<respondent id>` sees the app with condition `B`'s variant merged over the project's settings, in every part of the app, for as long as the browser tab is open, reloads included. A later link with another valid condition name replaces it. A name the project does not define is ignored: a tab without a condition stays without one, and a tab that already has one keeps it. Nobody is assigned to a group at random; the link decides. The optional `trackingId` is a respondent id of your research panel: it goes with the visitor's usage events and fills the `{trackingId}` placeholder of `survey.linkTemplate`. See [Research hooks](/developers-guide/configuration/analytics#research-hooks) in the Developers' Guide for what is sent and when.
+
+For example, to show group `B` the results preview and group `C` only candidates in the results:
+
+```json
+{
+  "testConditions": {
+    "B": { "questions": { "resultsPreview": { "enabled": true } } },
+    "C": { "results": { "sections": ["candidate"] } }
+  }
+}
+```
+
+- **Names.** A name has 1 to 64 letters, digits, underscores or hyphens, such as `B` or `short_intro`. A name that breaks this rule, or a `testConditions` that is not a map, makes the app ignore all the conditions; the project's other settings are still read.
+- **Variants.** A variant may change any setting on this page except `testConditions` itself. It is merged like the stored settings: it changes only the values it names, and a list, such as `results.sections`, replaces the list whole. So does `contestantApp.servedEntityTypes`: name every type the app serves, because a type the variant leaves out is not served. A variant with an invalid value is ignored on its own, and the other conditions still apply. A variant is checked like the stored settings, so one that sets `survey` must include `linkTemplate`, or the condition is ignored.
+- **Where it applies.** The variant changes what the pages show. The election and constituency selection and the check whether the all-nominations page is open follow the project's own settings, so a variant that changes `elections` or `entities.showAllNominations` does not change them.
+- **On a reload.** When a voter reloads a page whose address no longer carries `testCondition`, the page shows the project's own settings for a moment before the condition's settings apply. A link that carries the parameter shows the condition's settings from the start.
+- **Analytics and access.** A variant can change any setting, including those that are not about what the group sees: `analytics.trackEvents: false` in a variant means no usage events are collected from that group at all, and `access.underMaintenance: true` closes the app for that group. Check each variant before you send its links.
+- **Closed projects.** While the project is closed for voters, the app reads no conditions for them.
+- **Privacy.** The privacy pages of the Voter App and the Contestant App say when the tab is in a test condition and when it holds a tracking id, and the consent prompt mentions the research identifier when the tab holds one. The tracking id stays in the address bar, so a respondent who forwards their link forwards their id with it; send each respondent their own link.

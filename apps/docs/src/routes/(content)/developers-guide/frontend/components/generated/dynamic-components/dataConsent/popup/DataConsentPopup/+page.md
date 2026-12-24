@@ -6,7 +6,7 @@ Choosing in its consent control records that choice and closes the dialog. Closi
 
 ### Dynamic component
 
-Accesses `AppContext` for the translations and `setDataConsent`.
+Accesses `AppContext` for the translations, `setDataConsent` and `research`: the question is `dynamic.privacy.dataConsentIntro.popup`, or `dynamic.privacy.dataConsentIntro.popupTracked` while the tab holds a research tracking id.
 
 ### Properties
 

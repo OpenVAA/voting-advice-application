@@ -13,7 +13,7 @@ Supabase deploys each function directory on its own. A helper that more than one
 
 ## Configuration
 
-A function reads every variable it needs through `requireEnv` (`_shared/envConfig.ts`), which throws when the variable is unset or empty. The function then answers HTTP 500 with a fixed message, and the variable's name appears only in the function's log. There are no fallback values.
+A function reads every variable it needs through `requireEnv` (`_shared/envConfig.ts`), which throws when the variable is unset or empty. The function then answers HTTP 500 with a fixed message, and the variable's name appears only in the function's log. There are no fallback values. An unset `ASSETS_URL` stops nothing: without a valid value the sign-in and recovery mails go out without the project's logo, and the function logs a line that names the variable; see [Branded mail](/developers-guide/backend/email#branded-mail).
 
 The `request-link` and `request-recovery` operations of `account-access` differ in both respects. Each has answered before it reads `SITE_URL` or an SMTP variable, so the caller's answer is unchanged and no link is mailed. Its log line holds the error code `ERR_ENV_UNCONFIGURED` and not the variable's name; see [The two deployment checks](#the-two-deployment-checks).
 
@@ -29,6 +29,7 @@ The Edge runtime sets `SUPABASE_URL` and the project's API keys itself. The func
 | `IDENTITY_CALLBACK_SERVER_SECRET`                                                                                                                      | `identity-callback`, and the frontend server       |
 | `PUBLIC_PROJECT_ID`                                                                                                                                    | `send-email`, `account-access`, `contestant-admin` |
 | `SITE_URL`                                                                                                                                             | `account-access`, `contestant-admin`               |
+| `ASSETS_URL`, optional                                                                                                                                 | `account-access`, `contestant-admin`               |
 | `IDENTITY_MATCH_MASK`, optional                                                                                                                        | `contestant-admin`                                 |
 | `SMTP_HOST`, `SMTP_PORT`, `SMTP_FROM`, and optionally `SMTP_USER` and `SMTP_PASS`                                                                      | `send-email`, `account-access`, `contestant-admin` |
 
@@ -42,6 +43,12 @@ yarn db:stop && yarn db:start
 `config.toml` also passes `PUBLIC_PROJECT_ID` to the functions from the environment in which the stack is started, under `[edge_runtime.secrets]`; `send-email` and `account-access` read it, and each serves that project alone. `IDENTITY_CALLBACK_SERVER_SECRET` must hold the same value in the function environment and in the frontend server's environment (the root `.env` locally), and is not a `PUBLIC_` variable. Three variables exist twice, once with a `PUBLIC_` prefix for the frontend and once without it for the functions, and the two must hold the same value: `SUPABASE_URL`, `IDENTITY_PROVIDER_CLIENT_ID` and `IDENTITY_PROVIDER_TYPE`. No Supabase key is among them: the functions take theirs from the runtime. With both env files in place, `yarn check:env-local` compares the twins in the root `.env` with those in `functions/.env`, and checks that `functions/.env` declares every variable the functions require. It also compares the four variables that both sides read under the same name, `IDENTITY_CALLBACK_SERVER_SECRET`, `IDENTITY_PROVIDER_DECRYPTION_JWKS`, `IDENTITY_PROVIDER_ISSUER` and `IDENTITY_PROVIDER_JWKS_URI`, between the root `.env` and `functions/.env`.
 
 The functions start with the local stack (`yarn db:start`) and are served under `/functions/v1/<name>` on the API URL. In production, set the same variables as secrets of the hosted project; see [Deployment](/developers-guide/deployment).
+
+## Requests no worker ran
+
+The frontend calls every function through [`invokeWithEdgeRuntimeRetry`](https://github.com/OpenVAA/voting-advice-application/blob/main/apps/frontend/src/lib/api/adapters/supabase/utils/edgeRuntimeRefusal.ts), which sends a request once more, after 250 ms, when the edge runtime itself answers that no worker ran it: 500 with the `code` `Internal Server Error`, or 503 with the `code` `BOOT_ERROR`. The function has done no work then, so nothing is done twice. Every other answer, and the second answer whatever it is, goes to the caller as it came.
+
+A function's own answer must therefore never carry one of those codes with that status: the frontend would take it for the runtime's refusal and send the request again.
 
 ## `account-access`
 

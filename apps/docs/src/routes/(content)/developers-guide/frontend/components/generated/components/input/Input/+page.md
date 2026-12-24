@@ -48,8 +48,13 @@ Multilingual features are only available if the `locales` store contains more th
 - `minItems`: The minimum number of rows for a `multiple-text` input, or the fewest choices to rank for a `ranking` input. @default 1
 - `maxItems`: The maximum number of rows for a `multiple-text` input, or the most choices to rank for a `ranking` input.
 - `warnUnmetConstraint`: Whether the sentence of a `ranking` input stating how many choices to rank is drawn in the warning colour while the number ranked is outside the bounds. @default false
+- `rangeLabels`: The labels of the two ends of a `ranking` input, shown above and below the ranking when given and not blank.
 - `maxFilesize`: The maximum file size for `image` inputs. @default `20 * 1024**2` (20MB)
 - `multilingualInfo`: Additional info displayed below the input for multilingual input together with possible `info`. @default t('components.input.multilingualInfo')
+- `accept`: The file types the `image` kind's file dialog offers. @default `'image/jpeg, image/png, image/gif'`
+- `imageFit`: How the `image` kind's preview fits its square, `cover` or `contain`. @default `'cover'`
+- `imageInfo`: The sentence on the `image` kind's size limit in its info line. @default `t('components.input.imageInfo', { maxFilesize })`
+- `form`: The id of the form the `image` kind's file input belongs to; with `name`, the chosen file is posted as that form's field.
 - Any valid attributes of the HTML element (`input` or `textarea`) used for the input, except in the case of `image` whose input is hidden. For the `select` and `select-multiple` kinds, they reach the combobox's text input.
 
 ### Snippets

@@ -109,6 +109,10 @@ export const navigation: Navigation = [
           {
             title: 'Analytics',
             route: '/developers-guide/configuration/analytics'
+          },
+          {
+            title: 'Video content',
+            route: '/developers-guide/configuration/video-content'
           }
         ]
       },

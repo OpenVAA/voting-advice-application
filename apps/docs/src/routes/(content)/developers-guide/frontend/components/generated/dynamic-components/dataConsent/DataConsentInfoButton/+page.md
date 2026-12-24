@@ -4,7 +4,7 @@ Show a button that opens a modal describing the data the app collects.
 
 ### Dynamic component
 
-Accesses `AppContext` for the translations. The modal shows `common.privacy.dataCollection.content` and `privacy.dataCollection.info`, which name no analytics provider.
+Accesses `AppContext` for the translations and `research`. The modal shows `common.privacy.dataCollection.content`, or `common.privacy.dataCollection.contentTracked` while the tab holds a research tracking id, and `privacy.dataCollection.info`. None of them names an analytics provider.
 
 ### Properties
 
