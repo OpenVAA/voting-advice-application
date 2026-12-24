@@ -16,14 +16,16 @@
  * WHY THE PROJECT MUST BE THE ACCOUNT'S. The mail and the change of address are the same whatever project a request names, so a project the caller could choose freely would bound nothing. `public.email_confirmation_request` takes the slot only for a project the account's identity registration names, and keys neither slot on the project; a request for any other project is answered `refused`.
  */
 
-import { describeFailure, say } from '../_shared/failureDetail.ts';
+import { describeFailure, say, sendLogged } from '../_shared/failureDetail.ts';
 import { isPlainObject } from '../_shared/guards.ts';
-import { EMPTY_MAIL_SETTINGS, renderAddressConfirmationMail, resolveMailLocale } from '../_shared/mailTemplates.ts';
+import { mailSettingsOrEmpty } from '../_shared/mailSettings.ts';
+import { renderAddressConfirmationMail, resolveMailLocale } from '../_shared/mailTemplates.ts';
 import { isPlaceholderEmail } from '../_shared/placeholderEmail.ts';
 import { buildSignInLink, confirmPageUrl } from '../_shared/signInLink.ts';
-import type { LogDetail } from '../_shared/failureDetail.ts';
+import type { Log } from '../_shared/failureDetail.ts';
 import type { OutgoingMail } from '../_shared/mailer.ts';
 import type { MailSettings } from '../_shared/mailTemplates.ts';
+import type { MailSender } from '../_shared/mailTransport.ts';
 import type { AddressConfirmationOutcome, ConfirmAddressRequest } from './contract.ts';
 
 /** What the operation reads of the account the caller's access token names. */
@@ -52,11 +54,11 @@ export interface EmailChangeTokens {
 
 /** Every effect an address confirmation has. */
 export interface AddressConfirmationDeps {
-  /** The configured site origin the mailed link points at. */
-  siteUrl: string;
+  /** The project's own origin, where the mailed link, a Contestant App link, starts. */
+  origin: string;
   /** The account a caller's access token names, or null when the auth service refuses the token. Rejects for any other failure. */
   callerAccount(token: string): Promise<CallerAccount | null>;
-  /** The project's default locale and mail overrides. Rejects when they cannot be read. */
+  /** The project's mail settings. Rejects when they cannot be read. */
   mailSettings(projectId: string): Promise<MailSettings>;
   /** Take the account's slot and then the address's slot, neither of them per project. True only when both were taken; false, with nothing taken, for a project the account's identity registration does not name. */
   takeSlot(slot: { projectId: string; userId: string; email: string }): Promise<boolean>;
@@ -73,16 +75,16 @@ export interface AddressConfirmationDeps {
   verifyCurrent(tokenHash: string): Promise<'confirmed' | 'completed'>;
   /** Put an account's own placeholder address back, confirmed, after a change of address that completed without the mailed link. */
   restoreAddress(restoration: { userId: string; email: string }): Promise<void>;
-  /** Hand one mail to the transport. Resolves once the transport has accepted it. */
-  sendMail(mail: OutgoingMail): Promise<void>;
-  /** Write one log line. It never receives an address, a token, a token hash, a link, a locale or a user id. */
-  log(message: string, detail?: LogDetail): void;
+  /** Hand one mail to the transport, sent as the given sender. Resolves once the transport has accepted it. */
+  sendMail(mail: OutgoingMail, sender: MailSender): Promise<void>;
+  /** Write one log line. It never receives an address, a token, a token hash, a link or a user id; only a `mail` line names the mail's locale. */
+  log: Log;
 }
 
 /**
  * Prove a typed address for the signed-in account of an identity provider.
  *
- * The order: (a) the caller read from their own token, (b) the account and the typed address judged, then the project's mail settings read, which decide the mail's locale when the request names none and whose failure leaves the shipped texts, (c) the slot, which the database does not take for a project the account registered no entity in, (d) which hold an open invitation of the project has on the address, (e) the current address's link, (f) the new address's link, (g) the current token verified, (h) the new link mailed to the typed address. An invitation the project would honour at (d) gives the address's slot back and is `invited`, and one it would not gives it back and is `in-use`; an answer that the address exists at (e) or (f) gives it back and is `in-use`; a verification at (g) that completed the change puts the placeholder back and is `refused`; any failure after (c), an answer at (d) that is none of the three included, gives the slot back and is `refused`.
+ * The order: (a) the caller read from their own token, (b) the account and the typed address judged, then the project's mail settings read, which decide the mail's locale when the request names none the project offers and whose failure leaves the shipped texts, (c) the slot, which the database does not take for a project the account registered no entity in, (d) which hold an open invitation of the project has on the address, (e) the current address's link, (f) the new address's link, (g) the current token verified, (h) the new link mailed to the typed address. An invitation the project would honour at (d) gives the address's slot back and is `invited`, and one it would not gives it back and is `in-use`; an answer that the address exists at (e) or (f) gives it back and is `in-use`; a verification at (g) that completed the change puts the placeholder back and is `refused`; any failure after (c), an answer at (d) that is none of the three included, gives the slot back and is `refused`.
  *
  * @param request - The parsed `confirm-address` body
  * @param callerToken - The access token of the request's `Authorization` header, or null when it carried none
@@ -110,15 +112,12 @@ export async function confirmAddress(
   const typed = request.email.trim();
   if (isPlaceholderEmail(typed)) return 'refused';
 
-  const settings = await deps.mailSettings(request.projectId).catch((error) => {
-    say(deps, 'the mail settings could not be read; the shipped texts are used', describeFailure(error));
-    return EMPTY_MAIL_SETTINGS;
-  });
-  const locale = resolveMailLocale(request.locale, settings.defaultLocale);
+  const settings = await mailSettingsOrEmpty(deps, () => deps.mailSettings(request.projectId));
+  const locale = resolveMailLocale(request.locale, settings);
   try {
-    confirmPageUrl({ siteUrl: deps.siteUrl, locale });
+    confirmPageUrl({ origin: deps.origin, locale });
   } catch (error) {
-    say(deps, 'SITE_URL cannot carry a link; nothing changed', describeFailure(error));
+    say(deps, 'the project origin cannot carry a link; nothing changed', describeFailure(error));
     return 'refused';
   }
 
@@ -150,13 +149,16 @@ export async function confirmAddress(
       return undoCompletedChange(deps, { userId: account.id, email: currentEmail }, slot);
     }
     const link = buildSignInLink({
-      siteUrl: deps.siteUrl,
+      origin: deps.origin,
       locale,
       tokenHash: tokenOf(next.actionLinkToken),
       type: 'email_change',
       app: 'contestant'
     });
-    await deps.sendMail({ to: typed, ...renderAddressConfirmationMail(locale, link, settings) });
+    const rendered = renderAddressConfirmationMail(locale, link, settings);
+    await sendLogged(deps, { mail: 'addressConfirmation', locale }, () =>
+      deps.sendMail({ to: typed, ...rendered }, settings)
+    );
     return 'sent';
   } catch (error) {
     say(deps, 'an address confirmation could not be issued or mailed; its slot is given back', describeFailure(error));
@@ -204,19 +206,6 @@ async function undoCompletedChange(
     say(deps, 'the placeholder could not be put back', describeFailure(error));
   }
   return giveBack(deps, slot, 'refused');
-}
-
-const BEARER = /^Bearer ([^\s]+)$/i;
-
-/**
- * The access token of an `Authorization` header.
- *
- * @param header - The header's value, or null when the request carried none
- * @returns The token of a `Bearer` header with exactly one token, and null for anything else
- */
-export function bearerToken(header: string | null | undefined): string | null {
-  if (typeof header !== 'string') return null;
-  return BEARER.exec(header)?.[1] ?? null;
 }
 
 /**

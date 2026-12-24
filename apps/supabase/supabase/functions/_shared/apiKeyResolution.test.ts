@@ -5,7 +5,7 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import { API_KEY_VARIABLES, apiKeyReader, resolveApiKey } from './apiKeyResolution.ts';
+import { API_KEY_VARIABLES, apiKeyReader, resolveApiKey, serviceRoleCandidates } from './apiKeyResolution.ts';
 import type { ApiKeyKind } from './apiKeyResolution.ts';
 
 const SECRET = 'sb_' + 'secret_' + 'dictionaryDefault0123456789';
@@ -243,5 +243,23 @@ describe('apiKeyReader', () => {
 
     read('secret', { dictionary: undefined, legacy: LEGACY, entry: 'default' });
     expect(lines).toHaveLength(1);
+  });
+});
+
+describe('serviceRoleCandidates', () => {
+  it('answers the secret key alone when no legacy key is set', () => {
+    expect(serviceRoleCandidates({ secret: SECRET, legacyServiceRole: undefined })).toEqual([SECRET]);
+  });
+
+  it('answers the secret key and a different legacy key, in that order', () => {
+    expect(serviceRoleCandidates({ secret: SECRET, legacyServiceRole: LEGACY })).toEqual([SECRET, LEGACY]);
+  });
+
+  it('answers a key set under both names once', () => {
+    expect(serviceRoleCandidates({ secret: LEGACY, legacyServiceRole: LEGACY })).toEqual([LEGACY]);
+  });
+
+  it('leaves out an empty legacy key', () => {
+    expect(serviceRoleCandidates({ secret: SECRET, legacyServiceRole: '' })).toEqual([SECRET]);
   });
 });

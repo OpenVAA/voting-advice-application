@@ -18,6 +18,8 @@ import { readFileSync } from 'node:fs';
 import { beforeAll, describe, expect, it } from 'vitest';
 
 const INDEX_SOURCE = readFileSync(new URL('./index.ts', import.meta.url), 'utf8');
+const BULK_SOURCE = readFileSync(new URL('./bulkSend.ts', import.meta.url), 'utf8');
+const TEMPLATE_SOURCE = readFileSync(new URL('./templateVars.ts', import.meta.url), 'utf8');
 const ENUM_SOURCE = readFileSync(new URL('../../schema/000-enums.sql', import.meta.url), 'utf8');
 
 /** The 23 permission verbs, derived from the declarative enum declaration at run time. */
@@ -40,6 +42,13 @@ const PERMISSION_SHAPED = /\b(?:feedback|account|project|entity|nomination)\.[a-
  * The NEGATIVE check (`names no permission literal outside the derived enum`) keeps reading the raw text on purpose: a permission named only in prose, and not a member of the 23, is a documentation defect this file should still catch.
  */
 const CODE_ONLY = INDEX_SOURCE.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
+
+/** `bulkSend.ts` with its comments removed. */
+const BULK_CODE = BULK_SOURCE.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
+
+/** The arguments of the one `call` line: bulk or dry-run and the answered status, and nothing else. */
+const CALL_LINE =
+  "'call', { event: 'call', operation: dry_run === true ? 'dry-run' : 'bulk', status: response.status }";
 
 const RETIRED_CLAIM_KEYS = ['user_roles', 'user_role_type', 'role_scope_type'] as const;
 
@@ -120,18 +129,87 @@ describe('send-email flow conformance', () => {
     expect(adminAt).toBeGreaterThan(refusal!.index! + refusal![0].length);
   });
 
-  it('binds bulk send to the configured project after the gate, and resolves recipients only in that project', () => {
+  it('binds bulk send to the served project after the gate, and resolves recipients only in that project', () => {
     // Guards a REQUEST-CHOSEN project: a caller who passes the gate for one project could otherwise resolve another project's recipients through the service-role client.
-    const gateRefusalAt = INDEX_SOURCE.indexOf('Forbidden: caller may not send bulk email for this project');
-    const configuredAt = INDEX_SOURCE.indexOf("requireEnv('PUBLIC_PROJECT_ID'", gateRefusalAt);
-    const mismatchAt = INDEX_SOURCE.indexOf("jsonAnswer({ error: 'Invalid project_id' }, 400)", configuredAt);
-    const resolveAt = INDEX_SOURCE.indexOf("rpc('resolve_email_variables'", mismatchAt);
+    const gateRefusalAt = CODE_ONLY.indexOf('Forbidden: caller may not send bulk email for this project');
+    const adminAt = CODE_ONLY.indexOf('const supabaseAdmin = secretClient();', gateRefusalAt);
+    const decidedAt = CODE_ONLY.indexOf('servedProject(project_id, supabaseAdmin)', adminAt);
+    const refusedAt = CODE_ONLY.indexOf(
+      "if (!served.served) return jsonAnswer({ error: 'Invalid project_id' }, 400);",
+      decidedAt
+    );
+    const fromAt = CODE_ONLY.indexOf("jsonAnswer({ error: 'Invalid from' }, 400)", refusedAt);
+    const resolveAt = CODE_ONLY.indexOf("rpc('resolve_email_variables'", fromAt);
     expect(gateRefusalAt).toBeGreaterThan(-1);
-    expect(configuredAt).toBeGreaterThan(gateRefusalAt);
-    expect(mismatchAt).toBeGreaterThan(configuredAt);
-    expect(resolveAt).toBeGreaterThan(mismatchAt);
-    expect(INDEX_SOURCE).toContain('p_project_id: configuredProjectId');
-    expect(INDEX_SOURCE).not.toContain('p_project_id: project_id');
+    expect(adminAt).toBeGreaterThan(gateRefusalAt);
+    expect(decidedAt).toBeGreaterThan(adminAt);
+    expect(refusedAt).toBeGreaterThan(decidedAt);
+    expect(fromAt).toBeGreaterThan(refusedAt);
+    expect(resolveAt).toBeGreaterThan(fromAt);
+    expect(CODE_ONLY).toContain('p_project_id: projectId,');
+    expect(CODE_ONLY).not.toContain('p_project_id: project_id');
+    expect(CODE_ONLY).toMatch(/^import \{ servedProject \} from '\.\.\/_shared\/servedProjectEnv\.ts';$/m);
+    expect(CODE_ONLY).not.toMatch(/PUBLIC_PROJECT_ID|'SITE_URL'|'ADMIN_ORIGIN'|requireEnv/);
+  });
+
+  it('answers a served-project decision that throws with the fixed internal error and a line holding only the failure', () => {
+    const decision = CODE_ONLY.slice(CODE_ONLY.indexOf('servedProject(project_id, supabaseAdmin)'));
+    const catchArm = decision.slice(decision.indexOf('} catch (error) {'), decision.indexOf('if (!served.served)'));
+    expect(catchArm).toContain("log('the served project could not be decided; nothing sent', describeFailure(error));");
+    expect(catchArm).toContain("return jsonAnswer({ error: 'Internal server error' }, 500);");
+  });
+
+  it('accepts a caller sender that is the configured one as written or its bare address, and refuses any other', () => {
+    expect(CODE_ONLY).toMatch(/const accepted = \[sender, bareAddress\(sender\)\]/);
+    expect(CODE_ONLY).toMatch(/!accepted\.includes\(from\.trim\(\)\.toLowerCase\(\)\)/);
+  });
+
+  it('sends as the served project: its settings read once for the served project, the identity composed on the configured sender', () => {
+    expect(CODE_ONLY).toContain('mailSettings: () => fetchMailSettings(supabaseAdmin, projectId),');
+    expect(CODE_ONLY).toContain('smtpFrom: configuredSender(smtp),');
+    expect(CODE_ONLY).toContain('defaultReplyTo: defaultReplyTo(),');
+    expect(BULK_CODE).toMatch(/mailIdentity\(\{\s*smtpFrom: deps\.smtpFrom,/);
+    expect(BULK_CODE).toContain('mailSettingsOrEmpty(deps, () => deps.mailSettings())');
+  });
+
+  it('binds its logger to the served project right after the decision, and writes no line after it through the unbound one', () => {
+    expect(CODE_ONLY).toMatch(/^const log = makeLog\('send-email'\);$/m);
+    const bind = 'const requestLog = bindLog(log, { project: served.projectId });';
+    expect(CODE_ONLY.split(bind).length - 1).toBe(1);
+    const boundAt = CODE_ONLY.indexOf(bind);
+    expect(boundAt).toBeGreaterThan(
+      CODE_ONLY.indexOf("if (!served.served) return jsonAnswer({ error: 'Invalid project_id' }, 400);")
+    );
+    const afterBind = CODE_ONLY.slice(boundAt, CODE_ONLY.indexOf('} catch (err) {', boundAt));
+    expect(afterBind).not.toMatch(/(?<![\w.])log\(/);
+    const served = CODE_ONLY.slice(CODE_ONLY.indexOf('async function sendForProject('));
+    expect(served).not.toMatch(/(?<![\w.])log\(/);
+    expect(CODE_ONLY).toContain('log: requestLog');
+  });
+
+  it('writes one call line per served request, with bulk or dry-run and the answered status, and logs no value', () => {
+    const line = `requestLog(${CALL_LINE});`;
+    expect(CODE_ONLY.split(line).length - 1).toBe(1);
+    expect(CODE_ONLY.indexOf(line)).toBeGreaterThan(CODE_ONLY.indexOf('const response = await sendForProject('));
+    expect(CODE_ONLY).not.toContain('console.');
+    expect(BULK_CODE).not.toContain('console.');
+    for (const call of CODE_ONLY.matchAll(/(?<![\w.])(?:log|requestLog)\((.*)\);$/gm)) {
+      if (call[1] === CALL_LINE) continue;
+      expect(call[1]).toMatch(/^'[^'$]*', describeFailure\((error|err|rpcError)\)$/);
+    }
+  });
+
+  it('logs a failure to resolve the variables and answers it without the database’s message', () => {
+    expect(CODE_ONLY).toMatch(
+      /if \(rpcError\) \{\s*requestLog\('the template variables could not be resolved', describeFailure\(rpcError\)\);\s*return jsonAnswer\(\{ error: 'Failed to resolve template variables' \}, 500\);/
+    );
+    expect(CODE_ONLY).not.toContain('rpcError.message');
+  });
+
+  it('renders each recipient in one language or not at all, and answers a dry run from the same batch it would send', () => {
+    expect(CODE_ONLY).toContain('...(mail ?? { error: INCOMPLETE_MAIL_ERROR })');
+    expect(CODE_ONLY).toContain('results: dryRunResults(renderedEmails)');
+    expect(CODE_ONLY).toContain('await sendBulk(renderedEmails, {');
   });
 
   it('asks the gate through the CALLER client, before the service-role client exists', () => {
@@ -155,15 +233,19 @@ describe('send-email flow conformance', () => {
   });
 
   it('sends the HTML part with escaped variables and never as a caller-chosen sender (162-REVIEW WR-02)', () => {
-    expect(INDEX_SOURCE).toContain('html: rendered.html');
-    expect(INDEX_SOURCE).toContain('renderTemplateHtml(template.body, vars)');
-    expect(INDEX_SOURCE).toContain('const senderAddress = configuredSender(smtp);');
+    expect(TEMPLATE_SOURCE).toContain('html: renderTemplateHtml(body, vars)');
+    expect(CODE_ONLY).toContain('renderInOneLanguage({');
     expect(INDEX_SOURCE).toContain("jsonAnswer({ error: 'Invalid from' }, 400)");
-    // THE SENDER ACTUALLY USED, POSITIVELY. A negative check alone, such as `not.toMatch(/from\s*\|\|\s*requireEnv/)`, catches ONE spelling of a caller-chosen sender: `from ?? senderAddress`, `from || senderAddress` and `from: body.from` at the `transport.sendMail` call all pass it. The positive assertion binds the property that holds: the envelope sender is the configured one at the one line that decides it.
-    expect(CODE_ONLY).toMatch(/await transport\.sendMail\(\{\s*from: senderAddress,/);
-    // Exactly one `from:` in executable code, so a second send site -- or a caller-chosen sender added beside this one -- reddens rather than hiding behind the assertion above.
-    expect(CODE_ONLY.split(/\bfrom:\s/).length - 1).toBe(1);
-    expect(CODE_ONLY).not.toMatch(/from:\s*(?:from\b|body\.|req\b|[a-zA-Z_$][\w$]*\s*(?:\?\?|\|\|))/);
+    // THE SENDER ACTUALLY USED, POSITIVELY: the envelope sender is the identity composed on the configured sender at the one send site.
+    // It sits inside `sendLogged`, which writes the mail's one line.
+    expect(BULK_CODE).toMatch(
+      /await sendLogged\(deps, \{ mail: 'bulk', locale: mail\.locale \}, \(\) =>\s*deps\.transport\.sendMail\(composeMessage\(\{ \.\.\.mail, html, to: mail\.email \}, identity\)\)\s*\);/
+    );
+    expect(BULK_CODE.split('.sendMail(').length - 1).toBe(1);
+    // No `from:` in executable code of either module, so a caller-chosen sender added beside the identity reddens.
+    expect(BULK_CODE.split(/\bfrom:\s/).length - 1).toBe(0);
+    expect(CODE_ONLY.split(/\bfrom:\s/).length - 1).toBe(0);
+    expect(`${CODE_ONLY}${BULK_CODE}`).not.toMatch(/from:\s*(?:from\b|body\.|req\b|[a-zA-Z_$][\w$]*\s*(?:\?\?|\|\|))/);
   });
 
   it('writes no grant at all — it is an authorisation gate, not an identity entry point', () => {

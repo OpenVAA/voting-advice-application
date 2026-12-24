@@ -1,9 +1,20 @@
 /**
- * The shared type guards, over the values a request body or a stored record can hold.
+ * The shared type guards, over the values a request, a stored record or the configuration can hold.
  */
 
 import { describe, expect, it } from 'vitest';
-import { EMAIL_MAX_LENGTH, isAbsent, isPlainObject, isUuid, MALFORMED, normalizedEmail, optional } from './guards.ts';
+import {
+  bearerToken,
+  EMAIL_MAX_LENGTH,
+  isAbsent,
+  isBareAddress,
+  isPlainObject,
+  isUuid,
+  MALFORMED,
+  normalizedEmail,
+  optional,
+  parseBareOrigin
+} from './guards.ts';
 
 describe('isUuid', () => {
   it.each([
@@ -91,4 +102,52 @@ describe('normalizedEmail', () => {
   ])('refuses %j', (value) => {
     expect(normalizedEmail(value)).toBeNull();
   });
+});
+
+describe('isBareAddress', () => {
+  it.each([['contact@example.org'], ['a@b']])('accepts %j', (value) => {
+    expect(isBareAddress(value)).toBe(true);
+  });
+
+  it.each([[''], ['contact.example.org'], ['a@b@c'], ['a b@c'], ['Name <a@b>'], ['"a"@b'], ['a@b,c'], [null], [7]])(
+    'refuses %j',
+    (value) => {
+      expect(isBareAddress(value)).toBe(false);
+    }
+  );
+});
+
+describe('parseBareOrigin', () => {
+  it.each([
+    ['https://vaa.example', 'https://vaa.example'],
+    ['http://localhost:5173/', 'http://localhost:5173']
+  ])('reads the origin of %j', (value, origin) => {
+    expect(parseBareOrigin(value)?.origin).toBe(origin);
+  });
+
+  it.each([
+    [''],
+    ['vaa.example'],
+    ['ftp://vaa.example'],
+    ['https://user@vaa.example'],
+    ['https://vaa.example/app'],
+    ['https://vaa.example/?a=b'],
+    ['https://vaa.example/#a']
+  ])('answers null for %j', (value) => {
+    expect(parseBareOrigin(value)).toBeNull();
+  });
+});
+
+describe('bearerToken', () => {
+  it('reads the token of a bearer header, whatever the case of the scheme', () => {
+    expect(bearerToken('Bearer abc.def.ghi')).toBe('abc.def.ghi');
+    expect(bearerToken('bearer abc.def.ghi')).toBe('abc.def.ghi');
+  });
+
+  it.each([[null], [undefined], [''], ['Bearer'], ['Bearer '], ['Basic abc'], ['abc.def.ghi'], ['Bearer a b']])(
+    'reads no token from %j',
+    (header) => {
+      expect(bearerToken(header)).toBeNull();
+    }
+  );
 });

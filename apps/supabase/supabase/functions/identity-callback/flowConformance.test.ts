@@ -390,6 +390,36 @@ describe('identity-callback flow conformance', () => {
     });
   });
 
+  describe('the call line', () => {
+    const LINE = "log('call', { event: 'call', project: call.project, status: response.status });";
+
+    it('is written once per request, by the wrapper Deno serves, from the answered status', () => {
+      expect(CODE).toMatch(/^const log = makeLog\('identity-callback'\);$/m);
+      expect(CODE).toMatch(/^import \{ makeLog \} from '\.\.\/_shared\/failureDetail\.ts';$/m);
+      expect(occurrences('makeLog(')).toBe(1);
+      expect(occurrences(LINE)).toBe(1);
+      expect(occurrences('log(')).toBe(1);
+      const serveAt = firstAt('async function serveRequest(req: Request): Promise<Response> {');
+      const serveBody = CODE.slice(serveAt, CODE.indexOf('\n}\n', serveAt));
+      expect(serveBody).toContain('const call: CallRecord = {};');
+      expect(serveBody).toContain('const response = await handleRequest(req, call);');
+      expect(serveBody.indexOf(LINE)).toBeGreaterThan(
+        serveBody.indexOf('const response = await handleRequest(req, call);')
+      );
+      expect(CODE).toContain('Deno.serve(serveRequest);');
+      expect(occurrences('Deno.serve(')).toBe(1);
+    });
+
+    it('names the project only after the server credential is checked and the body parsed, and nothing about the token, the identity or the user', () => {
+      expect(occurrences('call.project =')).toBe(1);
+      const setAt = firstAt('call.project = request.projectId;');
+      expect(setAt).toBeGreaterThan(firstAt('presentsServerCredential('));
+      expect(setAt).toBeGreaterThan(firstAt('if (!request) return respond(IDENTITY_CALLBACK_RESULT.bad_request);'));
+      expect(setAt).toBeLessThan(firstAt('isJweToken('));
+      expect(CODE).toMatch(/^interface CallRecord \{\n {2}project\?: string;\n\}$/m);
+    });
+  });
+
   describe('the answers', () => {
     it('builds every answer body with resultBody, in one place', () => {
       expect(occurrences('new Response(')).toBe(occurrences("new Response('ok'"));

@@ -25,6 +25,8 @@
  *
  * Every answer is one result of the closed set in `requestContract.ts`, built by `resultBody` and sent with `resultStatus`: `created`, `found`, `no_entity` and `signed_in` (200) carry the sign-in token; `refused` (401), `mode_not_allowed` (403), `no_account` (404), `invalid_token` (401), `bad_request` (400), `configuration` (500) and `unavailable` (503) carry nothing else. No caught message leaves the function.
  *
+ * Each request writes one JSON `call` line (`fn`, `event`, `status`) and, once the server credential is checked and the body parsed, the project the request names; the line carries nothing about the token, the identity or the user.
+ *
  * Environment variables (set via Supabase secrets):
  * - IDENTITY_PROVIDER_TYPE: Provider type; required, and 'idura-ftn', the one keyword `PROVIDER_CONFIGS` holds (there is no default -- an unset value throws, and an unknown one is logged and answered as `configuration`)
  * - IDENTITY_PROVIDER_DECRYPTION_JWKS: JSON string array of private JWK objects for JWE decryption (required; an unset value throws)
@@ -57,6 +59,7 @@ import { actionLinkToken } from '../_shared/actionLink.ts';
 import { secretClient } from '../_shared/clients.ts';
 import { BASE_CORS_HEADERS, jsonAnswer } from '../_shared/cors.ts';
 import { requireEnv } from '../_shared/envConfig.ts';
+import { makeLog } from '../_shared/failureDetail.ts';
 import { placeholderEmailFor } from '../_shared/placeholderEmail.ts';
 import type { SupabaseClient } from '../_shared/clients.ts';
 import type { IdentityAccount } from './placeholderAccount.ts';
@@ -74,8 +77,24 @@ const CONFIGURATION_FAILURE_CODES: ReadonlyArray<string> = [
   'ERR_ISSUER_UNCONFIGURED'
 ];
 
+/** The function's logger, the writer of its one `call` line per request. */
+const log = makeLog('identity-callback');
+
+/** What a request records for its `call` line: the project it names, once the server credential is checked and the body parsed. */
+interface CallRecord {
+  project?: string;
+}
+
+/** Serve one request and write its one `call` line: the answered status and, when the request got that far, its project. */
+async function serveRequest(req: Request): Promise<Response> {
+  const call: CallRecord = {};
+  const response = await handleRequest(req, call);
+  log('call', { event: 'call', project: call.project, status: response.status });
+  return response;
+}
+
 /** Answer one request, along the steps of the module header. */
-async function handleRequest(req: Request): Promise<Response> {
+async function handleRequest(req: Request, call: CallRecord): Promise<Response> {
   if (req.method === 'OPTIONS') {
     return new Response('ok', { headers: corsHeaders });
   }
@@ -114,6 +133,7 @@ async function handleRequest(req: Request): Promise<Response> {
     if (!request) return respond(IDENTITY_CALLBACK_RESULT.bad_request);
 
     const projectId = request.projectId;
+    call.project = request.projectId;
 
     // 2. The token -- both JWE (5-part) and plain JWT (3-part). A configuration failure inside either step is rethrown, so it is answered as `configuration` and not as a bad token.
     let innerJwt: string;
@@ -369,4 +389,4 @@ async function findIdentityAccount(
   return identityAccountOf(data);
 }
 
-Deno.serve(handleRequest);
+Deno.serve(serveRequest);

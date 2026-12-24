@@ -9,7 +9,7 @@
  */
 
 import { escapeHtml } from './escapeHtml.ts';
-import { isPlainObject } from './guards.ts';
+import { isBareAddress, isPlainObject } from './guards.ts';
 import { renderLinkMailHtml } from './mailBranding.ts';
 import type { MailBranding } from './mailBranding.ts';
 
@@ -87,25 +87,34 @@ export interface RenderedMail {
 }
 
 /**
- * A project's settings for the account mails, as {@link parseMailSettings} reads them: the project's default locale, and the overrides that passed their checks, each in the locales it was given in.
+ * A project's settings for the account mails, as {@link parseMailSettings} reads them: the project's default locale, the locales it offers, and the overrides that passed their checks, each in the locales it was given in.
  */
 export interface MailSettings {
   /** The project's default locale, or `null` when it was not read. Only a locale of the set is ever used. */
   defaultLocale: string | null;
+  /** The project's offered locales that are mail locales, or `null` when the project offers every locale. */
+  locales: ReadonlyArray<MailLocale> | null;
   /** The app name per locale. */
   appNames: Readonly<Partial<Record<MailLocale, string>>>;
   /** The sentence overrides per key, each per locale. */
   sentences: Readonly<Partial<Record<MailOverrideKey, Readonly<Partial<Record<MailLocale, string>>>>>>;
   /** The project's branding of the sign-in and recovery mails, the administrators' two included, or `null` for the plain html. */
   branding: MailBranding | null;
+  /** The project's display name for the From header, or `null`. Kept only under the rule of {@link isMailSenderName}, the rule of `public.account_access_mail_settings`. */
+  senderName: string | null;
+  /** The project's explicit public contact, a bare address, or `null`, on which the deployment's default contact applies. */
+  adminContact: string | null;
 }
 
 /** The settings of a project that overrides nothing, and of a read that failed. */
 export const EMPTY_MAIL_SETTINGS: MailSettings = Object.freeze({
   defaultLocale: null,
+  locales: null,
   appNames: Object.freeze({}),
   sentences: Object.freeze({}),
-  branding: null
+  branding: null,
+  senderName: null,
+  adminContact: null
 });
 
 /** One locale's sentences of the address-change notice: the subject line, the sentences saying what changed, and the sentence for a recipient who did not expect it. */
@@ -147,22 +156,29 @@ export interface RequestOutcomeValues {
 }
 
 /**
- * Resolve the locale of a mail against the closed set: the request's locale, else the fallback, else the default.
+ * Resolve the locale of a mail against the closed set and the project's offered locales: the request's locale when the project offers it, else the project's default, else the shipped default.
  *
- * @param input - Whatever the request carried as its locale
- * @param fallback - The project's default locale, when it was read
- * @returns The input when it is exactly one of the seven locales, else the fallback when it is, else the default: an unknown code, a non-string and a property name every object inherits never resolve as themselves
+ * @param input - Whatever the request carried as its locale, or the recipient's stored preferred locale
+ * @param settings - The project's default locale and offered locales, when they were read
+ * @returns The input when it is exactly one of the seven locales and the project offers it (no settings, or no subset, offers every one), else the project's default when it is one of the seven, else the shipped default: an unknown code, a non-string and a property name every object inherits never resolve as themselves
  */
-export function resolveMailLocale(input: unknown, fallback?: unknown): MailLocale {
-  if (isMailLocale(input)) return input;
-  if (isMailLocale(fallback)) return fallback;
+export function resolveMailLocale(
+  input: unknown,
+  settings?: Pick<MailSettings, 'defaultLocale' | 'locales'>
+): MailLocale {
+  if (isMailLocale(input) && (!settings?.locales || settings.locales.includes(input))) return input;
+  if (isMailLocale(settings?.defaultLocale)) return settings.defaultLocale;
   return DEFAULT_MAIL_LOCALE;
 }
 
 /**
- * Read a project's mail settings from the answer of `public.account_access_mail_settings`: `{ defaultLocale, overrides }`, where `overrides` maps a translation key to an object of locale to text.
+ * Read a project's mail settings from the answer of `public.account_access_mail_settings`: `{ defaultLocale, locales, overrides }`, where `locales` is the project's stored subset or `null` when it offers every locale, and `overrides` maps a translation key to an object of locale to text.
  *
- * Only `dynamic.appName`, the keys `accountAccess.<mail>.<part>` of the five link mails and their five parts, and the keys `accountAccess.addressChangeNotice.<part>` and `accountAccess.requestOutcomeNotice.<part>` of the two notices' sentences are kept, each only in the locales of the set and only as strings. A value is trimmed and then kept only when it is not empty and within its bound: the app name and a subject on one line, at most 100 and 200 characters, any other sentence at most 1000. A value that breaks its rule is left out, so its mail uses the shipped sentence. Never throws: an answer of any other shape reads as the empty settings.
+ * `locales` keeps the members of a list that are mail locales, in order and once each; a list that keeps none, `null`, an absent member and any other value read as `null`.
+ *
+ * Only `dynamic.appName`, the keys `accountAccess.<mail>.<part>` of the five link mails and their five parts, and the keys `accountAccess.addressChangeNotice.<part>` and `accountAccess.requestOutcomeNotice.<part>` of the two notices' sentences are kept, each only in the locales of the set and only as strings. A value is trimmed and then kept only when it is not empty and within its bound: the app name and a subject on one line, at most 100 and 200 characters, any other sentence at most 1000. A value that breaks its rule is left out, so its mail uses the shipped sentence.
+ *
+ * `senderName` is kept only when {@link isMailSenderName} admits it, and `adminContact` only when it is `{ email }` with a bare address ({@link isBareAddress}); either is `null` otherwise. Never throws: an answer of any other shape reads as the empty settings.
  *
  * @param raw - The function's answer, as the client returned it
  * @returns The settings, with `branding` always `null`: `fetchMailSettings` in `mailSettings.ts` reads that member of the answer for a branded mail
@@ -170,6 +186,7 @@ export function resolveMailLocale(input: unknown, fallback?: unknown): MailLocal
 export function parseMailSettings(raw: unknown): MailSettings {
   if (!isPlainObject(raw)) return EMPTY_MAIL_SETTINGS;
   const defaultLocale = typeof raw.defaultLocale === 'string' ? raw.defaultLocale : null;
+  const locales = offeredMailLocales(raw.locales);
   const overrides = isPlainObject(raw.overrides) ? raw.overrides : {};
   const appNames = localizedOverride(overrides, APP_NAME_KEY, MAX_APP_NAME_LENGTH, true);
   const keys: ReadonlyArray<readonly [MailOverrideKey, boolean]> = [
@@ -188,7 +205,36 @@ export function parseMailSettings(raw: unknown): MailSettings {
     const value = localizedOverride(overrides, key, subject ? MAX_SUBJECT_LENGTH : MAX_SENTENCE_LENGTH, subject);
     if (Object.keys(value).length > 0) parsed[key] = value;
   }
-  return { defaultLocale, appNames, sentences: parsed, branding: null };
+  const senderName = isMailSenderName(raw.senderName) ? raw.senderName : null;
+  const contact = isPlainObject(raw.adminContact) ? raw.adminContact.email : undefined;
+  const adminContact = isBareAddress(contact) ? contact : null;
+  return { defaultLocale, locales, appNames, sentences: parsed, branding: null, senderName, adminContact };
+}
+
+/** The longest display name a From header carries, in characters (code points). */
+const MAX_SENDER_NAME_LENGTH = 64;
+
+/** A control character (Unicode's `Cc`, U+0000 to U+001F and U+007F to U+009F), or one of the characters that would end or escape a display name. */
+const UNSAFE_SENDER_NAME_CHARACTER = /[\p{Cc}<>"\\]/u;
+
+/** A name made of white space alone: what `trim` removes, less the control characters already refused. */
+const BLANK_SENDER_NAME = /^[ \u00a0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000\ufeff]*$/;
+
+/**
+ * Whether a value is a display name a From header may carry: a string of 1 to 64 characters (code points), holding no control character and none of `<`, `>`, `"` and backslash, and not white space alone. The character sets are written as code points, as the rule's other copy in `public.account_access_mail_settings` writes them, so both apply the same rule; `isMailSenderName` in `@openvaa/app-shared` applies it where the name is stored.
+ *
+ * @param value - The answered `senderName`
+ * @returns Whether the name is kept
+ */
+function isMailSenderName(value: unknown): value is string {
+  if (typeof value !== 'string') return false;
+  const length = [...value].length;
+  return (
+    length >= 1 &&
+    length <= MAX_SENDER_NAME_LENGTH &&
+    !UNSAFE_SENDER_NAME_CHARACTER.test(value) &&
+    !BLANK_SENDER_NAME.test(value)
+  );
 }
 
 /**
@@ -306,14 +352,16 @@ export function renderAddressChangeNotice({
 }
 
 /**
- * Render the request-outcome notice for a locale: one paragraph per resolved request in the order given, each followed by the administrators' reason when the request was rejected or its parent removed and a reason was given, then the closing.
+ * Render the request-outcome notice, wholly in one locale: one paragraph per resolved request in the order given, each followed by the administrators' reason when the request was rejected or its parent removed and a reason was given, then the closing.
  *
- * Each sentence is the project's override in exactly that locale, else the shipped one. Every placeholder is replaced in one pass through a replacer function, so a requested name, a party name or a reason holding `$&` or a placeholder is inserted as written and never read again. The text part holds every value as written; the html part holds it HTML-escaped, its line breaks as `<br>`. Only `{appName}` is replaced in the subject, so no requested name, party name or reason reaches a header, an override's included.
+ * The locale is the given one when every party name the notices hold exists in it, else the project's default locale when every one exists in that, else the given one, with each missing name in the default locale or any other it has. A notice whose party has no name in any locale does not count.
  *
- * @param locale - The locale to render; a value outside the set renders the default locale
+ * Each sentence is the project's override in exactly the chosen locale, else the shipped one. Every placeholder is replaced in one pass through a replacer function, so a requested name, a party name or a reason holding `$&` or a placeholder is inserted as written and never read again. The text part holds every value as written; the html part holds it HTML-escaped, its line breaks as `<br>`. Only `{appName}` is replaced in the subject, so no requested name, party name or reason reaches a header, an override's included.
+ *
+ * @param locale - The reader's locale, the first choice; a value outside the set counts as the default mail locale
  * @param notices - The resolved requests, in the order they are stated
- * @param settings - The project's mail settings, of which the default locale is also the second choice for a party's name after the rendered locale
- * @returns The locale, the subject, the text part and the html part
+ * @param settings - The project's mail settings, of which the default locale is the second choice
+ * @returns The chosen locale, the subject, the text part and the html part
  */
 export function renderRequestOutcomeNotice({
   locale,
@@ -324,7 +372,7 @@ export function renderRequestOutcomeNotice({
   notices: ReadonlyArray<RequestOutcomeNotice>;
   settings?: MailSettings;
 }): RenderedMail {
-  const resolved = resolveMailLocale(locale);
+  const resolved = outcomeNoticeLocale(resolveMailLocale(locale), notices, settings.defaultLocale);
   const appName = settings.appNames[resolved] ?? DEFAULT_APP_NAMES[resolved];
   const shipped = REQUEST_OUTCOME_NOTICE_MAIL_TEMPLATES[resolved];
   function sentence(name: RequestOutcomeNoticePart): string {
@@ -355,6 +403,21 @@ export function renderRequestOutcomeNotice({
   };
 }
 
+/** The one locale a request-outcome notice is written in: the reader's when every party name exists in it, else the project's default when every one exists in that, else the reader's. */
+function outcomeNoticeLocale(
+  locale: MailLocale,
+  notices: ReadonlyArray<RequestOutcomeNotice>,
+  defaultLocale: string | null
+): MailLocale {
+  const names = notices
+    .map(({ parentName }) => parentName)
+    .filter((name) => localizedName(name, locale, defaultLocale) !== null);
+  function holdsAll(candidate: MailLocale): boolean {
+    return names.every((name) => nameIn(name, candidate) !== null);
+  }
+  return !holdsAll(locale) && isMailLocale(defaultLocale) && holdsAll(defaultLocale) ? defaultLocale : locale;
+}
+
 /** The sentence that states a resolved request. */
 function outcomeSentence(
   notice: RequestOutcomeNotice
@@ -382,21 +445,21 @@ function localizedName(
   locale: string,
   fallback: string | null
 ): string | null {
-  if (!isPlainObject(name)) return null;
-  const names: Readonly<Record<string, unknown>> = name;
-  function usable(key: string | null): string | null {
-    if (key === null || !Object.hasOwn(names, key)) return null;
-    const value = names[key];
-    return typeof value === 'string' && value.trim() !== '' ? value : null;
-  }
   return (
-    usable(locale) ??
-    usable(fallback) ??
-    Object.keys(names)
-      .map(usable)
+    nameIn(name, locale) ??
+    nameIn(name, fallback) ??
+    Object.keys(name ?? {})
+      .map((key) => nameIn(name, key))
       .find((value) => value !== null) ??
     null
   );
+}
+
+/** A localized name in exactly one locale, or null when it holds no non-blank string there. */
+function nameIn(name: Readonly<Record<string, unknown>> | null, locale: string | null): string | null {
+  if (!isPlainObject(name) || locale === null || !Object.hasOwn(name, locale)) return null;
+  const value = name[locale];
+  return typeof value === 'string' && value.trim() !== '' ? value : null;
 }
 
 /**
@@ -467,8 +530,15 @@ function localizedOverride(
 }
 
 /** Whether a value is one of the seven locales. */
-function isMailLocale(value: unknown): value is MailLocale {
+export function isMailLocale(value: unknown): value is MailLocale {
   return typeof value === 'string' && (MAIL_LOCALES as ReadonlyArray<string>).includes(value);
+}
+
+/** The mail locales of a stored subset, in order and once each, or `null` when the value is not a list or keeps none. */
+function offeredMailLocales(value: unknown): ReadonlyArray<MailLocale> | null {
+  if (!Array.isArray(value)) return null;
+  const locales = [...new Set(value.filter(isMailLocale))];
+  return locales.length > 0 ? locales : null;
 }
 
 /**

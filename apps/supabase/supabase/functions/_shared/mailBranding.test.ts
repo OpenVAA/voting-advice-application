@@ -4,7 +4,7 @@
  * The content colour is compared with `evaluateTheme` of `@openvaa/app-shared`, read from source by relative path, so a change to the application's rule fails here.
  */
 
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import {
   mailContentColor,
   parseAssetsOrigin,
@@ -188,12 +188,10 @@ describe('parseAssetsOrigin', () => {
 });
 
 describe('readAssetsOrigin', () => {
-  afterEach(() => vi.restoreAllMocks());
-
   it('answers the origin and logs nothing', () => {
-    const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {});
-    expect(readAssetsOrigin('https://abc.supabase.co/', 'a-function:')).toBe('https://abc.supabase.co');
-    expect(consoleError).not.toHaveBeenCalled();
+    const log = vi.fn();
+    expect(readAssetsOrigin('https://abc.supabase.co/', log)).toBe('https://abc.supabase.co');
+    expect(log).not.toHaveBeenCalled();
   });
 
   it.each([
@@ -203,12 +201,13 @@ describe('readAssetsOrigin', () => {
   ])(
     'answers null for a value that is %s, with one log line that names the variable and not the value',
     (_name, value) => {
-      const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {});
-      expect(readAssetsOrigin(value, 'a-function:')).toBeNull();
-      expect(consoleError).toHaveBeenCalledTimes(1);
-      const [line] = consoleError.mock.calls[0];
-      expect(line).toMatch(/^a-function: ASSETS_URL /);
-      if (value) expect(line).not.toContain(value);
+      const log = vi.fn();
+      expect(readAssetsOrigin(value, log)).toBeNull();
+      expect(log).toHaveBeenCalledTimes(1);
+      const [message, fields] = log.mock.calls[0];
+      expect(message).toMatch(/^ASSETS_URL /);
+      expect(fields).toEqual({ variable: 'ASSETS_URL' });
+      if (value) expect(message).not.toContain(value);
     }
   );
 });

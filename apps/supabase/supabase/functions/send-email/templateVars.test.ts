@@ -5,16 +5,14 @@
  *
  * SO THE FIXTURE IS ENUMERATED FROM THE TREE, NOT FROM THE EXAMPLES. `REAL_VARS` below is the complete set of keys `public.resolve_email_variables` can emit, read off `apps/supabase/supabase/schema/502-email-helpers.sql` rather than paraphrased: two candidate keys, one organization key and two nomination keys. Two of the five are THREE segments deep (`nomination.constituency.name`, `nomination.election.name`), and a pattern written against two-segment examples alone would reject a live production key that nothing else would catch.
  *
- * No mocks and no network: `renderTemplate` is a pure string function.
+ * No mocks and no network: every function here is pure.
  */
 
 import { describe, expect, it } from 'vitest';
-import { pickTemplateLocale, renderTemplate, renderTemplateHtml } from './templateVars';
+import { renderInOneLanguage, renderTemplate, renderTemplateHtml } from './templateVars';
 
 /**
- * Every key `resolve_email_variables` can put in the `variables` JSONB, verbatim from the SQL that builds it.
- *
- * Source lines, so a future reader can re-derive rather than trust: `502-email-helpers.sql` builds `'candidate.first_name'` and `'candidate.last_name'` together, `'organization.name'` at two separate sites (the CANDIDATE branch, which reaches it through the parent nomination on the same `nominations` join that supplies the two keys below rather than off a column on the candidate, and the organization role's own branch), `'nomination.constituency.name'` and `'nomination.election.name'` from that nomination join.
+ * Every key `resolve_email_variables` can put in the `variables` JSONB, each with a text in one language, as `renderInOneLanguage` hands them to the renderers.
  */
 const REAL_VARS: Record<string, string> = {
   'candidate.first_name': 'Ada',
@@ -123,34 +121,119 @@ describe('renderTemplateHtml (162-REVIEW WR-02)', () => {
   });
 });
 
-describe('pickTemplateLocale', () => {
-  const available = ['fi', 'en', 'sv'];
+describe('renderInOneLanguage', () => {
+  const templates = {
+    sv: { subject: 'Val', body: '<p>Hej {{ candidate.first_name }}, {{organization.name}}</p>' },
+    en: { subject: 'Election', body: '<p>Hello {{ candidate.first_name }}, {{organization.name}}</p>' },
+    fi: { subject: 'Vaalit', body: '<p>Hei {{ candidate.first_name }}, {{organization.name}}</p>' }
+  };
+  /** A recipient who prefers Swedish in a project whose default is Finnish. */
+  function render(organizationName: unknown, sent: Record<string, { subject: string; body: string }> = templates) {
+    return renderInOneLanguage({
+      preferred: 'sv',
+      projectDefault: 'fi',
+      templates: sent,
+      variables: { 'candidate.first_name': 'Ada', 'organization.name': organizationName }
+    });
+  }
 
-  it("picks the recipient's locale when the caller sent a template for it", () => {
-    expect(pickTemplateLocale({ preferred: 'sv', projectDefault: 'en', available })).toBe('sv');
+  it('writes the mail in the preferred locale when the template and every name exist in it', () => {
+    expect(render({ fi: 'Puolue', sv: 'Partiet' })).toEqual({
+      locale: 'sv',
+      subject: 'Val',
+      text: '<p>Hej Ada, Partiet</p>',
+      html: '<p>Hej Ada, Partiet</p>'
+    });
   });
 
-  it("picks the project's default locale when there is no template in the recipient's locale", () => {
-    expect(pickTemplateLocale({ preferred: 'da', projectDefault: 'en', available })).toBe('en');
+  it('writes the whole mail in the default locale when a name it uses is missing in the preferred one', () => {
+    expect(render({ fi: 'Puolue', en: 'Party' })).toMatchObject({
+      locale: 'fi',
+      subject: 'Vaalit',
+      text: '<p>Hei Ada, Puolue</p>'
+    });
   });
 
-  it("picks the first template when neither the recipient's nor the project's locale has one", () => {
-    expect(pickTemplateLocale({ preferred: 'da', projectDefault: 'et', available })).toBe('fi');
+  it('writes the whole mail in the default locale when there is no template in the preferred one', () => {
+    expect(render({ fi: 'Puolue', sv: 'Partiet' }, { en: templates.en, fi: templates.fi })).toMatchObject({
+      locale: 'fi',
+      text: '<p>Hei Ada, Puolue</p>'
+    });
   });
 
-  it('ignores a preferred locale or project default that is not a string', () => {
-    expect(pickTemplateLocale({ preferred: 7, projectDefault: 'sv', available })).toBe('sv');
-    expect(pickTemplateLocale({ preferred: undefined, projectDefault: null, available })).toBe('fi');
+  it('gives no mail when a name is missing in the default locale too, whatever other language holds it', () => {
+    expect(render({ en: 'Party' })).toBeNull();
+    expect(render({})).toBeNull();
+    expect(render(null)).toBeNull();
   });
 
-  it('never picks a prototype member name that is not a template key', () => {
-    expect(pickTemplateLocale({ preferred: '__proto__', projectDefault: 'constructor', available })).toBe('fi');
-    expect(pickTemplateLocale({ preferred: 'toString', projectDefault: 'en', available })).toBe('en');
+  it('gives no mail when neither locale has a template, rather than sending another language', () => {
+    expect(render({ fi: 'Puolue', sv: 'Partiet' }, { en: templates.en })).toBeNull();
   });
 
-  it('picks a prototype member name only when it is literally a template key', () => {
+  it('gives no mail when the preferred locale lacks a name and the default lacks a template', () => {
+    expect(render({ fi: 'Puolue' }, { sv: templates.sv })).toBeNull();
+  });
+
+  it('looks at the names of the subject as well as of the body', () => {
+    const subjects = {
+      sv: { subject: '{{nomination.election.name}}', body: 'Hej' },
+      fi: { subject: '{{nomination.election.name}}', body: 'Hei' }
+    };
+    function inSubject(name: Record<string, string>) {
+      return renderInOneLanguage({
+        preferred: 'sv',
+        projectDefault: 'fi',
+        templates: subjects,
+        variables: { 'nomination.election.name': name }
+      });
+    }
+    expect(inSubject({ fi: 'Vaalit' })).toMatchObject({ locale: 'fi', subject: 'Vaalit', text: 'Hei' });
+    expect(inSubject({ en: 'Election' })).toBeNull();
+  });
+
+  it('ignores a missing name the template does not use', () => {
+    const plain = { sv: { subject: 'Val', body: 'Hej {{candidate.first_name}}' } };
+    expect(render({}, plain)).toMatchObject({ locale: 'sv', text: 'Hej Ada' });
+  });
+
+  it('leaves the placeholder of a recipient without the entity as written, in the preferred locale', () => {
+    expect(renderInOneLanguage({ preferred: 'sv', projectDefault: 'fi', templates, variables: {} })).toMatchObject({
+      locale: 'sv',
+      text: '<p>Hej {{ candidate.first_name }}, {{organization.name}}</p>'
+    });
+  });
+
+  it('counts a blank or non-string text as missing', () => {
+    expect(render({ sv: ' ', fi: 'Puolue' })).toMatchObject({ locale: 'fi' });
+    expect(render({ sv: 7, fi: 'Puolue' })).toMatchObject({ locale: 'fi' });
+  });
+
+  it('reads a name under another region of the same language, never under another language', () => {
+    expect(render({ 'sv-FI': 'Partiet', fi: 'Puolue' })).toMatchObject({
+      locale: 'sv',
+      text: '<p>Hej Ada, Partiet</p>'
+    });
+    const regional = renderInOneLanguage({
+      preferred: 'es-CO',
+      projectDefault: 'en',
+      templates: { 'es-CO': { subject: '{{organization.name}}', body: '' } },
+      variables: { 'organization.name': { est: 'Erakond', 'es-ES': 'Región', es: 'Partido' } }
+    });
+    expect(regional).toMatchObject({ locale: 'es-CO', subject: 'Partido' });
+    expect(render({ svx: 'Annat' })).toBeNull();
+  });
+
+  it('escapes a name in the HTML part alone', () => {
+    expect(render({ sv: 'A & B' })).toMatchObject({
+      text: '<p>Hej Ada, A & B</p>',
+      html: '<p>Hej Ada, A &amp; B</p>'
+    });
+  });
+
+  it('never takes a prototype member for a template', () => {
     expect(
-      pickTemplateLocale({ preferred: 'constructor', projectDefault: 'en', available: ['en', 'constructor'] })
-    ).toBe('constructor');
+      renderInOneLanguage({ preferred: 'constructor', projectDefault: 'toString', templates, variables: {} })
+    ).toBeNull();
   });
 });

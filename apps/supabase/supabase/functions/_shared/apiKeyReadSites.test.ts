@@ -76,6 +76,16 @@ describe('apiKeys.ts read sites', () => {
     }
   );
 
+  it('serviceRoleKeys lists the configured secret key and the legacy service-role key, reading no name variable of its own', () => {
+    const body = functionBody('serviceRoleKeys');
+
+    expect(body).toMatch(/secretKey\(\)/);
+    expect(body).toMatch(new RegExp(`Deno\\.env\\.get\\('${API_KEY_VARIABLES.secret.legacy}'\\)`));
+    expect(body.split('Deno.env.get(').length - 1).toBe(1);
+    expect(body).not.toContain('requireEnv(');
+    expect(body).toContain('serviceRoleCandidates(');
+  });
+
   it('keeps one reader for the module, so each kind of key is logged once per worker', () => {
     expect(CODE.split('apiKeyReader(').length - 1).toBe(1);
     expect(CODE).toMatch(/^const \w+ = apiKeyReader\(/m);
