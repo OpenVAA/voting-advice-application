@@ -1,0 +1,92 @@
+{
+  "adminApp.support": {
+    "bulk": {
+      "delete": "Slet",
+      "deleteBody": "De valgte henvendelser slettes for altid: {count}. Det kan ikke fortrydes.",
+      "deleteConfirm": "Slet henvendelser",
+      "deleteTitle": "Slet de valgte henvendelser?",
+      "label": "Handlinger for de valgte henvendelser",
+      "note": "Note om løsningen (valgfri)",
+      "noteHint": "Gemmes med de henvendelser, du løser, genåbner eller markerer som uønskede. Kun applikationens administratorer og redaktører kan se den.",
+      "reopen": "Genåbn",
+      "resolve": "Markér som løst",
+      "selected": "Valgte henvendelser: {count}",
+      "spam": "Markér som uønsket"
+    },
+    "columns": {
+      "category": "Kategori",
+      "created": "Modtaget",
+      "details": "Besked og oplysninger",
+      "notification": "E-mailnotifikation",
+      "reference": "Referencenummer",
+      "status": "Tilstand"
+    },
+    "details": {
+      "context": "Oplysninger sendt med beskeden",
+      "entity": "Kandidat",
+      "message": "Besked",
+      "noReply": "Afsenderen angav ingen svaradresse.",
+      "note": "Note om løsningen",
+      "purged": "Personoplysningerne i denne henvendelse er slettet.",
+      "replyEmail": "Svaradresse",
+      "signedIn": "Sendt af en indlogget bruger.",
+      "summary": "Besked og oplysninger: {reference}",
+      "unverified": "ikke bekræftet",
+      "userAgent": "Webbrowser",
+      "verified": "bekræftet"
+    },
+    "empty": "Der er ingen åbne supporthenvendelser.",
+    "filters": {
+      "allCategories": "Alle kategorier",
+      "apply": "Vis henvendelser",
+      "category": "Kategori",
+      "status": "Tilstand"
+    },
+    "intro": "Beskeder sendt med supportformularen, ældste først. Svar afsenderen pr. e-mail, hvis vedkommende angav en adresse.",
+    "loadFailed": "Supporthenvendelserne kunne ikke indlæses.",
+    "noResults": "Ingen henvendelser passer til denne visning.",
+    "notify": {
+      "deferred": "Ikke sendt: for mange henvendelser inden for en time",
+      "failed": "Ikke sendt: e-mailen mislykkedes",
+      "noRecipient": "Ikke sendt: ingen har bedt om besked",
+      "pending": "Venter på at blive sendt",
+      "sending": "Sendes",
+      "sent": "Sendt"
+    },
+    "optIn": {
+      "hint": "Du får en e-mail om nye henvendelser i dette projekt. Når der kommer mange inden for en time, får nogle ikke deres egen e-mail, og en senere e-mail oplyser, hvor mange der venter.",
+      "label": "Send mig en e-mail om nye henvendelser",
+      "off": "Du får ikke længere e-mails om nye henvendelser.",
+      "on": "Du får nu e-mails om nye henvendelser."
+    },
+    "pageOutOfRange": "Denne side har ingen henvendelser.",
+    "pager": {
+      "firstPage": "Gå til første side"
+    },
+    "regionLabel": "Supporthenvendelser",
+    "result": {
+      "changed": "Ændret siden siden blev indlæst, ladt være som de var: {references}.",
+      "deleted": "Slettede henvendelser: {count}.",
+      "done": "Opdaterede henvendelser: {count}.",
+      "failed": "Handlingen blev ikke gennemført. Prøv igen.",
+      "forbidden": "Du må ikke ændre supporthenvendelser.",
+      "invalid": "Handlingen blev ikke godtaget. Genindlæs siden, og prøv igen.",
+      "notFound": "Ikke længere i projektets kø: {references}."
+    },
+    "search": {
+      "placeholder": "Referencenummer, besked eller e-mailadresse"
+    },
+    "select": {
+      "all": "Vælg alle henvendelser på denne side",
+      "row": "Vælg henvendelse {reference}"
+    },
+    "status": {
+      "all": "Alle tilstande",
+      "open": "Åben",
+      "resolved": "Løst",
+      "spam": "Uønsket"
+    },
+    "title": "Supporthenvendelser",
+    "total": "Henvendelser: {total}"
+  }
+}

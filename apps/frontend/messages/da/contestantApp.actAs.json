@@ -1,0 +1,13 @@
+{
+  "contestantApp.actAs": {
+    "exit": "Gå tilbage til admin-appen",
+    "lock": {
+      "closed": "Kandidatmodulet er lukket for denne kandidat.",
+      "locked": "Redigering er låst for denne kandidat.",
+      "nominationsLocked": "Opstillinger er låst for denne kandidat."
+    },
+    "names": "Navne og bekræftelse redigeres på kandidatens side i admin-appen.",
+    "staysSignedIn": "Når du går tilbage, er du stadig logget ind som administrator på dette websted. Du bliver ikke logget ud her, når du logger ud af admin-appen.",
+    "title": "Du redigerer som administrator: {name}"
+  }
+}

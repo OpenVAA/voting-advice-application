@@ -1,0 +1,33 @@
+{
+  "feedback": {
+    "description": {
+      "counter": "Caractères restants : {remaining}",
+      "label": "Autres commentaires",
+      "placeholder": "Autres commentaires ou suggestions"
+    },
+    "emailIntro": "Si vous le souhaitez, vous pouvez également nous contacter par e-mail à",
+    "error": {
+      "emailIntro": "Vous pouvez copier ce que vous avez écrit et nous l’envoyer par e-mail. Un long message peut être raccourci dans l’e-mail ; collez-y donc le texte copié.",
+      "emailSubject": "Commentaires : {appName}",
+      "message": "Nous sommes désolé·es, une erreur s’est produite lors de l’envoi de vos commentaires."
+    },
+    "popupTitle": "Pourriez-vous évaluer l’application {appName} ?",
+    "rating": {
+      "label": "Évaluation globale de l’application",
+      "valueLabel": [
+        {
+          "declarations": ["input rating", "input ratingMax"],
+          "selectors": ["rating"],
+          "match": {
+            "rating=0": "Aucune note",
+            "rating=*": "Note {rating} sur {ratingMax}"
+          }
+        }
+      ]
+    },
+    "send": "Envoyer vos commentaires",
+    "sending": "Envoi…",
+    "thanks": "Merci pour votre retour !",
+    "title": "Commentaires"
+  }
+}

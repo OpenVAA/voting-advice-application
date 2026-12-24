@@ -1,0 +1,28 @@
+{
+  "about": {
+    "content": "Valimiskompass võrdleb sinu arvamusi nendega, mida kandidaadid ja erakonnad on samadele küsimustele esitanud. Pärast vastamist arvutatakse sobivustulemus, mis näitab, kui palju te nõustute.\n\n- Tulemus 100 tähendab, et olete täielikult nõus küsimustes, millele oled vastanud.\n- Tulemus 0 tähendab, et olete kõigis küsimustes, millele oled vastanud, täiesti eri meelt.\n- Tulemused nende vahel tähendavad, et mõnes küsimuses olete nõus, mõnes mitte.",
+    "feedback": {
+      "title": "Tagasiside"
+    },
+    "organizationMatching": {
+      "content": [
+        {
+          "declarations": ["input organizationMatching"],
+          "selectors": ["organizationMatching"],
+          "match": {
+            "organizationMatching=answersOnly": "Erakondade tulemused on arvutatud erakondade antud vastuste põhjal.",
+            "organizationMatching=impute": "Erakondade tulemused on arvutatud nende antud vastuste põhjal või, kui erakond ei ole küsimustele vastanud, selle kandidaatide valimisringkonna vastuste mediaani või moodi põhjal.\n\nPane tähele, et erakonna kandidaadid võivad küsimustes oma erakonnaga eriarvamusel olla, seega ei pruugi nii arvutatud seisukoht vastata erakonna seisukohale.",
+            "organizationMatching=*": "Erakondade tulemused on arvutatud nende antud vastuste põhjal või, kui erakond ei ole küsimustele vastanud, selle kandidaatide valimisringkonna vastuste põhjal."
+          }
+        }
+      ],
+      "title": "Erakondade tulemused"
+    },
+    "source": {
+      "content": "Valimiskompassi lähtekood on saadaval",
+      "sitename": "GitHubis",
+      "title": "Lähtekood"
+    },
+    "title": "Kuidas valimiskompass töötab?"
+  }
+}

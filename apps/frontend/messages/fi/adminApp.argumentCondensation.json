@@ -1,0 +1,18 @@
+{
+  "adminApp.argumentCondensation": {
+    "title": "Perustelujen tiivistäminen",
+    "description": "Tiivistä ja hallinnoi väittämien perusteluja.",
+    "generate": {
+      "allQuestions": "Luo perusteluja kaikille väittämille",
+      "button": "Luo perustelut",
+      "buttonLoading": "Luodaan...",
+      "noQuestionsForElection": "Valitulle vaalille ei löytynyt väittämiä.",
+      "selectElection": "Valitse vaalit",
+      "selectElectionPlaceholder": "Valitse vaalit...",
+      "selectedQuestions": "Luo perusteluja vain valituille väittämille",
+      "selectAll": "Valitse kaikki",
+      "unselectAll": "Poista kaikki valinnat",
+      "failed": "Tehtävää ei voitu käynnistää. Yritä uudelleen."
+    }
+  }
+}

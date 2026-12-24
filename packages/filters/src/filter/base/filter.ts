@@ -1,6 +1,6 @@
 import { getEntity, hasAnswers } from '@openvaa/core';
 import { castValue } from './castValue';
-import { MISSING_VALUE } from '../../missingValue';
+import { MISSING_FILTER_VALUE } from '../../missingValue';
 import { copyRules, matchRules, ruleIsActive } from '../rules';
 import type { MaybeWrappedEntity } from '@openvaa/core';
 import type { MaybeMissing } from '../../missingValue';
@@ -54,29 +54,33 @@ export abstract class Filter<TTarget extends MaybeWrappedEntity = MaybeWrappedEn
   /////////////////////////////////////////////////////////////////////////////////
 
   /**
-   * Ge the value from an entity.
+   * Get the value from an entity. A question's answer is read through the question's `ensureAnswer`, so an answer the question rejects, such as a choice id it does not list, is `MISSING_FILTER_VALUE`. A property's value is cast to `this.options.type`.
    * @param target - The target entity.
-   * @returns The value to filter on or `MISSING_VALUE` or an array of these if `this.options.multipleValues` is true.
+   * @returns The value to filter on or `MISSING_FILTER_VALUE` or an array of these if `this.options.multipleValues` is true.
    */
   getValue(target: TTarget): MaybeMissing<TValue> | Array<MaybeMissing<TValue>> {
     const entity = (this.options.entityGetter ?? getEntity)(target);
-    let value: unknown;
-    if (this.options.question) {
+    const { multipleValues, question } = this.options;
+    if (question) {
       if (!hasAnswers(entity)) throw new Error('Entity does not have answers.');
-      value = entity.answers[this.options.question.id]?.value;
-    } else if (this.options.property != null) {
+      const value = question.ensureAnswer(entity.answers[question.id])?.value;
+      if (value == null) return multipleValues ? [MISSING_FILTER_VALUE] : MISSING_FILTER_VALUE;
+      return value as TValue | Array<TValue>;
+    }
+    let value: unknown;
+    if (this.options.property != null) {
       value = entity[this.options.property as keyof typeof entity];
       if (this.options.subProperty && typeof value === 'object' && value !== null)
         value = value[this.options.subProperty as keyof typeof value];
     } else {
       throw new Error('No value could be gotten with the filter.');
     }
-    return this.options.multipleValues
+    return multipleValues
       ? value == null
-        ? [MISSING_VALUE]
+        ? [MISSING_FILTER_VALUE]
         : castValue<TValue>(value, this.options.type, true)
       : value == null
-        ? MISSING_VALUE
+        ? MISSING_FILTER_VALUE
         : castValue<TValue>(value, this.options.type);
   }
 

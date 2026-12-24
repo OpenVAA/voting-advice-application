@@ -1,0 +1,33 @@
+{
+  "feedback": {
+    "description": {
+      "counter": "Zeechen iwwreg: {remaining}",
+      "label": "Weider Bemierkungen",
+      "placeholder": "Weider Bemierkungen oder Virschléi"
+    },
+    "emailIntro": "Wann Dir wëllt, kënnt Dir eis och per E-Mail kontaktéieren op",
+    "error": {
+      "emailIntro": "Dir kënnt kopéieren, wat Dir geschriwwen hutt, an et eis amplaz per E-Mail schécken. E laange Message kann an der E-Mail gekierzt ginn, dofir fügt de kopéierten Text do an.",
+      "emailSubject": "Feedback: {appName}",
+      "message": "Et deet eis leed, et gouf e Feeler beim Schécken vum Feedback."
+    },
+    "popupTitle": "Kënnt Dir d’Applikatioun {appName} bewäerten?",
+    "rating": {
+      "label": "Allgemeng Bewäertung vun der App",
+      "valueLabel": [
+        {
+          "declarations": ["input rating", "input ratingMax"],
+          "selectors": ["rating"],
+          "match": {
+            "rating=0": "Keng Bewäertung",
+            "rating=*": "Bewäertung {rating} vun {ratingMax}"
+          }
+        }
+      ]
+    },
+    "send": "Feedback schécken",
+    "sending": "Schécken…",
+    "thanks": "Merci fir Äre Feedback!",
+    "title": "Feedback"
+  }
+}

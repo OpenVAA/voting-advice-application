@@ -1,0 +1,63 @@
+{
+  "support": {
+    "category": {
+      "legend": "Millega su küsimus seotud on?",
+      "signIn": "Sisselogimine",
+      "registration": "Registreerumine",
+      "profile": "Minu profiil",
+      "nominations": "Kandideerimised",
+      "results": "Tulemused",
+      "technicalError": "Tehniline viga",
+      "accessibility": "Ligipääsetavus",
+      "other": "Midagi muud"
+    },
+    "close": "Sulge",
+    "contactSupport": "Võta ühendust toega",
+    "details": {
+      "heading": "Sõnumiga saadetavad andmed",
+      "intro": "Need andmed aitavad meil probleemi leida. Need ei sisalda sinu vastuseid valimiskompassi küsimustele.",
+      "key": {
+        "app": "Rakendus",
+        "routeId": "Leht",
+        "locale": "Keel",
+        "build": "Järk",
+        "appVersion": "Rakenduse versioon",
+        "viewport": "Ekraani suurus",
+        "clientTime": "Aeg",
+        "electionIds": "Valimised",
+        "constituencyIds": "Valimisringkonnad",
+        "errorStatus": "Veakood",
+        "failure": "Kust vorm avati",
+        "clientErrors": "Veateated",
+        "signedIn": "Sisse logitud",
+        "hasPassword": "Parool määratud"
+      },
+      "no": "Ei",
+      "yes": "Jah"
+    },
+    "emailSubject": "Tugipöördumine: {appName}",
+    "error": {
+      "archived": "See teenus ei võta praegu tugipöördumisi vastu. Võid saata oma sõnumi e-postiga.",
+      "failure": "Sinu sõnumit ei saanud saata. Proovi uuesti või saada see e-postiga.",
+      "noProject": "Sellelt lehelt ei saa sõnumeid saata. Võid saata oma sõnumi e-postiga.",
+      "throttled": "Siit on saadetud liiga palju sõnumeid. Proovi hiljem uuesti või saada oma sõnum e-postiga.",
+      "timeout": "Saatmine võttis liiga kaua aega. Proovi uuesti või saada oma sõnum e-postiga."
+    },
+    "errorPageLead": "Kui probleem püsib, kirjuta meile, mida sa tegid, kui see juhtus.",
+    "intro": "Kirjelda probleemi ja me uurime seda. Ära kirjuta sõnumisse parooli ega muud salajast teavet.",
+    "message": {
+      "counter": "Märke jäänud: {remaining}",
+      "label": "Sinu sõnum",
+      "required": "Kirjuta sõnum, et seda saata."
+    },
+    "replyEmail": {
+      "hint": "Kasutame seda ainult sulle vastamiseks.",
+      "label": "Sinu e-posti aadress (valikuline)"
+    },
+    "retry": "Proovi uuesti",
+    "send": "Saada",
+    "sending": "Saatmine…",
+    "sent": "Aitäh, sinu sõnum on kätte saadud. Selle viide on {reference}.",
+    "title": "Võta ühendust toega"
+  }
+}
