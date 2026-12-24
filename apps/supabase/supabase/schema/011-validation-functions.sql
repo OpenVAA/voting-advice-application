@@ -358,7 +358,7 @@ $$;
 -- Nomination-shape rule:
 --   The row's entity type must be one its election's nomination shape admits, as `nomination_shape_rule` answers. A refusal is `Nomination shape refused: ...` with SQLSTATE 23514.
 --   It binds every writer, on INSERT and on UPDATE: an entity's own editor, an admin, the service role and the owner of the tables alike. The function reads no role.
---   It is asked when a nomination is written. Nothing re-checks the nominations an election holds when its nomination shape is changed, so a later write of a row the new shape refuses is refused.
+--   It is asked when a nomination is written. A signed-in user's change of an election's nomination shape is refused while a stored nomination contradicts it (validate_election_shape_change, 514-structure-rpcs.sql). The service role and the owner may change it all the same, and then a later write of a row the new shape refuses is refused.
 --   Whether a candidate that needs a parent has one is not asked here: `validate_nomination_parent_required` asks it when the transaction ends.
 --
 -- Hierarchy rules:

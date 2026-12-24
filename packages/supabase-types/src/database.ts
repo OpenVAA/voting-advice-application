@@ -1577,6 +1577,10 @@ export type Database = {
         };
         Returns: Json;
       };
+      admin_delete_structure_row: {
+        Args: { p_collection: string; p_expected: Json; p_id: string; p_project_id: string };
+        Returns: undefined;
+      };
       admin_delete_support_tickets: { Args: { p_ids: string[]; p_project_id: string }; Returns: number };
       admin_detach_entity_editor: {
         Args: { p_entity_id: string; p_entity_type: Database['public']['Enums']['entity_type']; p_user_id: string };
@@ -1597,6 +1601,7 @@ export type Database = {
         Returns: Json;
       };
       admin_import_questions: { Args: { p_data: Json; p_project_id: string; p_versions: Json }; Returns: Json };
+      admin_import_structure: { Args: { p_data: Json; p_project_id: string; p_versions: Json }; Returns: Json };
       admin_link_request: {
         Args: {
           p_entity_id: string;
@@ -1675,6 +1680,11 @@ export type Database = {
         Returns: Json;
       };
       admin_revoke_grant: { Args: { p_grant_id: string; p_project_id: string }; Returns: undefined };
+      admin_save_structure_row: {
+        Args: { p_collection: string; p_expected_version?: string; p_id: string; p_project_id: string; p_values: Json };
+        Returns: Json;
+      };
+      admin_structure_deletion: { Args: { p_collection: string; p_id: string; p_project_id: string }; Returns: Json };
       admin_support_tickets: {
         Args: {
           p_category: string;

@@ -1695,7 +1695,7 @@ SELECT
 -- ---------------------------------------------------------------------
 -- 12e: an election's nomination shape is changed
 --
--- Nothing re-checks the nominations an election holds when its nomination shape changes. The rule is asked when a nomination is written, so a later write of a row the new shape refuses is refused.
+-- The owner may change the shape under stored nominations, which are kept. A later write of a row the new shape refuses is refused. A signed-in user's change is refused: see 99d-admin-structure.test.sql.
 -- ---------------------------------------------------------------------
 SELECT
   lives_ok (
