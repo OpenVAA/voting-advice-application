@@ -55,19 +55,36 @@ export function confirmPageUrl({ origin, locale }: { origin: string; locale: Mai
   return `${assertOrigin(origin)}/${locale}${LINK_PATH}`;
 }
 
-/** The registration page with its email panel open, where an invited person asks for a sign-in link. The page and its parameter are the frontend's `ContestantAppRegister`. */
-const REGISTRATION_PATH = '/contestant/register?mode=email';
+/** The Contestant App's pages a mail that holds no token links to: its front page, and the registration page with its email panel open, where an invited person asks for a sign-in link. The paths are the frontend's `ContestantAppHome` and `ContestantAppRegister`. */
+const APP_PAGE_PATHS = Object.freeze({
+  home: '/contestant',
+  register: '/contestant/register?mode=email'
+});
 
 /**
- * The URL of the page where an invited person asks for a sign-in link. It carries no token.
+ * The URL of a Contestant App page. It carries no token.
  *
  * @param origin - The project's origin
  * @param locale - One of the locales the mail exists in
- * @returns `<origin>/<locale>/contestant/register?mode=email`
+ * @param page - The page
+ * @returns `<origin>/<locale>` and the page's path
  * @throws {Error} When `origin` is not a bare `http:` or `https:` origin
  */
+export function appPageUrl({
+  origin,
+  locale,
+  page
+}: {
+  origin: string;
+  locale: MailLocale;
+  page: keyof typeof APP_PAGE_PATHS;
+}): string {
+  return `${assertOrigin(origin)}/${locale}${APP_PAGE_PATHS[page]}`;
+}
+
+/** The URL of the page where an invited person asks for a sign-in link; see {@link appPageUrl}. */
 export function registrationPageUrl({ origin, locale }: { origin: string; locale: MailLocale }): string {
-  return `${assertOrigin(origin)}/${locale}${REGISTRATION_PATH}`;
+  return appPageUrl({ origin, locale, page: 'register' });
 }
 
 /**

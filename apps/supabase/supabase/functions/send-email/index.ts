@@ -11,12 +11,12 @@
  * - PROJECT_RESOLUTION, PUBLIC_PROJECT_ID, ADMIN_ORIGIN, SITE_URL: read by the served-project decision (`_shared/servedProjectEnv.ts`); a mode it cannot read, or an unset SITE_URL, answers every authorised call with the internal error
  * - SMTP_HOST, SMTP_PORT, SMTP_FROM: the mail transport and the sender; SMTP_USER, SMTP_PASS optional
  * - MAIL_REPLY_TO: the deployment's default contact (optional)
+ * - MASS_MAIL_DAILY_LIMIT: the mails a project can send to many in 24 hours, shared with the mass mail; a batch that does not fit is answered 429 (optional)
  * - SUPABASE_URL and the platform's key dictionaries, read through `_shared/clients.ts`
  */
 
 import nodemailer from 'npm:nodemailer@10.6.1';
 import { dryRunResults, INCOMPLETE_MAIL_ERROR, sendBulk } from './bulkSend.ts';
-import { renderInOneLanguage } from './templateVars.ts';
 import { callerMayOnProject } from '../_shared/callerAuthority.ts';
 import { publishableClient, secretClient } from '../_shared/clients.ts';
 import { BASE_CORS_HEADERS, jsonAnswer } from '../_shared/cors.ts';
@@ -24,12 +24,14 @@ import { bindLog, describeFailure, makeLog } from '../_shared/failureDetail.ts';
 import { defaultReplyTo, smtpEnv } from '../_shared/mailer.ts';
 import { fetchMailSettings } from '../_shared/mailSettings.ts';
 import { bareAddress, configuredSender, smtpTransportConfig } from '../_shared/mailTransport.ts';
+import { dailyLimit } from '../_shared/massMail.ts';
 import { servedProject } from '../_shared/servedProjectEnv.ts';
+import { renderInOneLanguage } from '../_shared/templateVars.ts';
 import type { SupabaseClient } from '../_shared/clients.ts';
 import type { Log } from '../_shared/failureDetail.ts';
 import type { ServedProjectDecision } from '../_shared/servedProject.ts';
+import type { MailTemplate } from '../_shared/templateVars.ts';
 import type { BulkMail, IncompleteMail, RecipientResult } from './bulkSend.ts';
-import type { MailTemplate } from './templateVars.ts';
 
 interface SendEmailRequest {
   templates: Record<string, MailTemplate>;
@@ -219,6 +221,14 @@ async function sendForProject(
     // -------------------------------------------------------------------------
     // 6. Send emails via SMTP, as the served project
     // -------------------------------------------------------------------------
+    const { data: admitted, error: limitError } = await supabaseAdmin.rpc('mail_allowance_take', {
+      p_project_id: projectId,
+      p_mails: renderedEmails.filter((mail) => !('error' in mail)).length,
+      p_limit: dailyLimit(Deno.env.get('MASS_MAIL_DAILY_LIMIT'))
+    });
+    if (limitError) throw limitError;
+    if (admitted !== true) return jsonAnswer({ error: "The project's daily mail limit is reached" }, 429);
+
     const smtp = smtpEnv();
     const outcomes = await sendBulk(renderedEmails, {
       mailSettings: () => fetchMailSettings(supabaseAdmin, projectId),

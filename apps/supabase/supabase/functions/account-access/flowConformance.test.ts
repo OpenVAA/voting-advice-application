@@ -266,12 +266,15 @@ describe('account-access flow conformance', () => {
   });
 
   describe('the mail', () => {
-    it('cannot bypass the configured transport: the function makes no transport, and every transport and every send of the shared mailer is in its one sendMail function', () => {
+    it('cannot bypass the configured transport: the function makes no transport, every send of the shared mailer is in its one sendMail function, and its one other transport only asks whether the server is reachable', () => {
       expect(count(CODE, 'createTransport(')).toBe(0);
       expect(count(CODE, '.sendMail(')).toBe(0);
       const send = functionBody('sendMail', MAILER_CODE);
       expect(count(send, 'createTransport(')).toBeGreaterThan(0);
-      expect(count(send, 'createTransport(')).toBe(count(MAILER_CODE, 'createTransport('));
+      expect(count(send, 'createTransport(') + 1).toBe(count(MAILER_CODE, 'createTransport('));
+      expect(functionBody('verifyTransport', MAILER_CODE)).toContain(
+        'createTransport(requireSmtpTransport().config).verify()'
+      );
       expect(count(send, '.sendMail(')).toBe(count(MAILER_CODE, '.sendMail('));
     });
 

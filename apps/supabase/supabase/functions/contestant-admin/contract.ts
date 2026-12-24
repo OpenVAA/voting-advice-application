@@ -1,15 +1,16 @@
 /**
- * The wire contract of the contestant-admin Edge Function: the eight operations an admin of a project asks it for, how a request body is parsed, and the closed set of answers.
+ * The wire contract of the contestant-admin Edge Function: the eleven operations an admin of a project asks it for, how a request body is parsed, and the closed set of answers.
  *
  * Pure functions and constants with no Deno imports, no URL imports and no reference to the Deno global, so the module can be imported by both the Edge Function and vitest.
  *
- * A body is parsed strictly: every operation carries `operation` and `project_id`, every operation but `notify` also `entity_type`, uuids are lower-cased, and an optional field that is present with the wrong type or out of its bounds makes the whole body a bad request. Keys an operation does not read are ignored. The size of a page is never read from a request.
+ * A body is parsed strictly: every operation carries `operation` and `project_id`, every operation but `notify` and those of a mailing also `entity_type`, uuids are lower-cased, and an optional field that is present with the wrong type or out of its bounds makes the whole body a bad request. Keys an operation does not read are ignored. The size of a page is never read from a request.
  */
 
 import { isAbsent, isPlainObject, isUuid, MALFORMED, normalizedEmail, optional } from '../_shared/guards.ts';
 import type { MailKind } from '../_shared/linkEligibility.ts';
+import type { MassMailProblem } from '../_shared/massMail.ts';
 
-/** The operations, in the order an admin meets them: the list, the account summary, the identifier reveal, the address change, the two link deliveries, the mailing of resolved requests' outcomes and the announcement to invited people. */
+/** The operations, in the order an admin meets them: the list, the account summary, the identifier reveal, the address change, the two link deliveries, the mailing of resolved requests' outcomes, the announcement to invited people, and the preview, the test copy and the start of a mass mail. */
 export const CONTESTANT_ADMIN_OPERATIONS = [
   'list',
   'account',
@@ -18,7 +19,10 @@ export const CONTESTANT_ADMIN_OPERATIONS = [
   'send-link',
   'copy-link',
   'notify',
-  'announce'
+  'announce',
+  'mailing-preview',
+  'mailing-test',
+  'mailing-start'
 ] as const;
 
 /** An operation's name. */
@@ -159,9 +163,49 @@ export interface AnnounceRequest extends RequestBase {
   entityIds: Array<string>;
 }
 
+/** What the requests about a mailing name. */
+interface MailingRequestBase {
+  /** The project, lower-cased. */
+  projectId: string;
+  /** The mailing, a draft of the project, lower-cased. */
+  mailingId: string;
+}
+
+/** A parsed `mailing-preview` request: whom the saved draft would go to now, and one recipient's copy of it. */
+export interface MailingPreviewRequest extends MailingRequestBase {
+  operation: 'mailing-preview';
+  /** The recipient the copy is rendered for, by its place among the recipients, from 0. */
+  recipient: number;
+}
+
+/** A parsed `mailing-test` request: mail the caller the recipient's copy of the saved draft. */
+export interface MailingTestRequest extends MailingRequestBase {
+  operation: 'mailing-test';
+  recipient: number;
+}
+
+/** A parsed `mailing-start` request: send the draft to the recipients a preview counted. */
+export interface MailingStartRequest extends MailingRequestBase {
+  operation: 'mailing-start';
+  /** The preview's `digest`. */
+  digest: string;
+  /** The preview's `updated_at`. */
+  updatedAt: string;
+}
+
+/** A parsed request about a mailing. */
+export type MailingRequest = MailingPreviewRequest | MailingTestRequest | MailingStartRequest;
+
 /** A parsed request, discriminated by `operation`. */
 export type ContestantAdminRequest =
-  ListRequest | AccountRequest | RevealRequest | ChangeAddressRequest | LinkRequest | NotifyRequest | AnnounceRequest;
+  | ListRequest
+  | AccountRequest
+  | RevealRequest
+  | ChangeAddressRequest
+  | LinkRequest
+  | NotifyRequest
+  | AnnounceRequest
+  | MailingRequest;
 
 /** The one error a body can be refused with. */
 export const BAD_REQUEST = 'bad-request';
@@ -170,7 +214,7 @@ export const BAD_REQUEST = 'bad-request';
 export type ParsedContestantAdminRequest =
   { ok: true; request: ContestantAdminRequest } | { ok: false; error: typeof BAD_REQUEST };
 
-/** The reasons an operation refuses: the address is another account's, a placeholder, or a privileged account's; the invitation is open but not honoured while its way of registering is off or the Contestant App is closed; the address had a link within the minute; the account or invitation has no address a link can go to; the entity, account or invitation is not the project's. */
+/** The reasons an operation refuses: the address is another account's, a placeholder, or a privileged account's; the invitation is open but not honoured while its way of registering is off or the Contestant App is closed; the address had a link within the minute; the account or invitation has no address a link can go to; the entity, account, invitation or draft is not the project's; the mailing's texts cannot be sent as they are; the texts or the recipients changed since the preview; nobody would get the mail; the mails do not fit in the project's daily limit. */
 export const CONTESTANT_ADMIN_REFUSALS = [
   'in-use',
   'placeholder',
@@ -178,7 +222,11 @@ export const CONTESTANT_ADMIN_REFUSALS = [
   'suspended',
   'throttled',
   'no-address',
-  'not-found'
+  'not-found',
+  'not-ready',
+  'changed',
+  'empty',
+  'limit'
 ] as const;
 
 /** A refusal reason. */
@@ -226,6 +274,42 @@ export interface ContestantNotifyResult {
   more: boolean;
 }
 
+/** The answer of `mailing-preview`. */
+export interface MailingPreview {
+  updated_at: string;
+  /** Names the recipients; it changes when one of them does. */
+  digest: string;
+  /** The contestants of the group, and how many of them have no address to mail. */
+  contestants: number;
+  unreached: number;
+  /** How many people get the mail, and how many do not because no language gives them a complete one. */
+  recipients: number;
+  incomplete: number;
+  /** How many of the people have no account yet. */
+  without_account: number;
+  /** How many get the mail in each language. */
+  locales: Record<string, number>;
+  /** The project's daily limit and what is left of it now. */
+  limit: number;
+  left: number;
+  /** What keeps the texts from being sent. */
+  problems: Array<MassMailProblem>;
+  /** Everyone the mail goes to, those with no complete mail included, in their order. */
+  people: Array<{ name: string; email: string }>;
+  /** The copy of the recipient asked for, or null when there is none. */
+  sample: { locale: string; subject: string; text: string; html: string } | null;
+}
+
+/** The answer of `mailing-test`: the address the copy was mailed to. */
+export interface MailingTest {
+  email: string;
+}
+
+/** The answer of `mailing-start`: how many people it is being sent to. */
+export interface MailingStart {
+  recipients: number;
+}
+
 /** The result of each operation. */
 export interface ContestantAdminResults {
   /** The list's SQL function's JSON, passed through as it is; `contestantAdminResult.schema.ts` in `@openvaa/app-shared` gives its shape. */
@@ -238,6 +322,9 @@ export interface ContestantAdminResults {
   'copy-link': ContestantLinkCopy;
   notify: ContestantNotifyResult;
   announce: ContestantNotifyResult;
+  'mailing-preview': MailingPreview;
+  'mailing-test': MailingTest;
+  'mailing-start': MailingStart;
 }
 
 /** An operation's answer with status 200: its result, or a refusal. */
@@ -252,7 +339,7 @@ export interface ContestantAdminErrorBody {
 const REFUSED: ParsedContestantAdminRequest = Object.freeze({ ok: false, error: BAD_REQUEST });
 
 /**
- * Parse a request body into one of the eight operations.
+ * Parse a request body into one of the eleven operations.
  *
  * @param body - The decoded JSON body, of any shape
  * @returns The typed request, or `{ ok: false, error: 'bad-request' }` when the body is not an object, names no known operation, carries no uuid as `project_id`, names an entity type other than candidate or organization for an operation that reads one, lacks a field its operation requires, or has a field of the wrong type or out of bounds
@@ -271,6 +358,9 @@ function parseRequest(body: unknown): ContestantAdminRequest | null {
     if (!isUuid(body.batch_id)) return null;
     return { operation, projectId: body.project_id.toLowerCase(), batchId: body.batch_id.toLowerCase() };
   }
+
+  if (operation === 'mailing-preview' || operation === 'mailing-test' || operation === 'mailing-start')
+    return mailingRequest(operation, body.project_id, body);
 
   if (!isEntityType(body.entity_type)) return null;
   const base: RequestBase = { projectId: body.project_id.toLowerCase(), entityType: body.entity_type };
@@ -328,6 +418,26 @@ function parseRequest(body: unknown): ContestantAdminRequest | null {
   }
 
   return null;
+}
+
+/** A request about a mailing, or null when it is malformed. The recipient is the first when absent. */
+function mailingRequest(
+  operation: MailingRequest['operation'],
+  projectId: string,
+  body: Record<string, unknown>
+): MailingRequest | null {
+  if (!isUuid(body.mailing_id)) return null;
+  const base = { projectId: projectId.toLowerCase(), mailingId: body.mailing_id.toLowerCase() };
+  if (operation === 'mailing-start') {
+    const { digest, updated_at: updatedAt } = body;
+    if (typeof digest !== 'string' || !/^[0-9a-f]{32}$/.test(digest)) return null;
+    if (typeof updatedAt !== 'string' || !/^[0-9T:.+Z-]{10,40}$/.test(updatedAt) || Number.isNaN(Date.parse(updatedAt)))
+      return null;
+    return { operation, ...base, digest, updatedAt };
+  }
+  const recipient = isAbsent(body.recipient) ? 0 : body.recipient;
+  if (typeof recipient !== 'number' || !Number.isInteger(recipient) || recipient < 0) return null;
+  return { operation, ...base, recipient };
 }
 
 /** The search text: trimmed, null when absent or empty, malformed when not a string or longer than {@link QUERY_MAX_LENGTH}. */

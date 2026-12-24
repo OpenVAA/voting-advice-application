@@ -131,6 +131,9 @@ verify_jwt = false
 
 [functions.support-notify]
 verify_jwt = false
+
+[functions.mass-mail]
+verify_jwt = false
 `;
 
 const CORRECT_SETTINGS = {

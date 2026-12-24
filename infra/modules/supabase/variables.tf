@@ -102,6 +102,17 @@ variable "mail_reply_to" {
   }
 }
 
+variable "mass_mail_daily_limit" {
+  description = "The most mails a project's administrators can send to many people within 24 hours, with the Admin App's mass mail and the send-email function together, test mails included. Sent to the functions as MASS_MAIL_DAILY_LIMIT only when set; null, the default, leaves the functions' own limit of 10000. Keep it under the SMTP provider's daily quota, which every project and the sign-in mails share."
+  type        = number
+  default     = null
+
+  validation {
+    condition     = var.mass_mail_daily_limit == null || try(floor(var.mass_mail_daily_limit) == var.mass_mail_daily_limit && var.mass_mail_daily_limit >= 1 && var.mass_mail_daily_limit <= 1000000, false)
+    error_message = "mass_mail_daily_limit must be a whole number from 1 to 1000000."
+  }
+}
+
 variable "smtp_user" {
   description = "SMTP user name, taken from TF_VAR_smtp_user in the operator's shell and never written to a tracked file. For SES it is the access key id of the SMTP user, half of the mail credential. Used only when smtp is set, and then required. It is sent to the Edge Functions as SMTP_USER and, only while enable_send_email_hook is false, to the auth service with the password through the settings resource of its own, so it appears in no plan diff and in no tracked file."
   type        = string

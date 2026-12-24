@@ -7,10 +7,12 @@
 import { authServiceAccess } from '../_shared/clients.ts';
 import { createRedirectCheck, createSignUpCheck } from '../_shared/deploymentChecks.ts';
 import { makeLog } from '../_shared/failureDetail.ts';
+import { normalizedEmail } from '../_shared/guards.ts';
 import { resolveIdentityMask } from '../_shared/identityMask.ts';
 import { linkMinter } from '../_shared/linkMinter.ts';
 import { sendMail } from '../_shared/mailer.ts';
 import { fetchMailSettings } from '../_shared/mailSettings.ts';
+import { dailyLimit } from '../_shared/massMail.ts';
 import type { SupabaseClient } from '../_shared/clients.ts';
 import type { Log } from '../_shared/failureDetail.ts';
 import type { ContestantAdminDeps } from './operations.ts';
@@ -72,6 +74,14 @@ export function contestantAdminDeps(
       const preferred = data.user?.user_metadata?.preferred_locale;
       return typeof preferred === 'string' ? preferred : null;
     },
+
+    async accountAddress(userId) {
+      const { data, error } = await admin.auth.admin.getUserById(userId);
+      if (error) throw error;
+      return normalizedEmail(data.user?.email);
+    },
+
+    dailyLimit: dailyLimit(Deno.env.get('MASS_MAIL_DAILY_LIMIT')),
 
     signUpClosed,
 

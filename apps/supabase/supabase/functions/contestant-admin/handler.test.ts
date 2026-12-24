@@ -69,7 +69,10 @@ const READS: Array<[string, Record<string, unknown>, string]> = [
 const LINKS: Array<[string, Record<string, unknown>]> = [
   ['send-link', { entity_id: ENTITY, user_id: USER }],
   ['copy-link', { entity_id: ENTITY, user_id: USER }],
-  ['announce', { request_id: USER, entity_ids: [ENTITY] }]
+  ['announce', { request_id: USER, entity_ids: [ENTITY] }],
+  ['mailing-preview', { mailing_id: ENTITY }],
+  ['mailing-test', { mailing_id: ENTITY }],
+  ['mailing-start', { mailing_id: ENTITY, digest: '0'.repeat(32), updated_at: '2026-12-24T10:00:00+00:00' }]
 ];
 
 describe('contestant-admin for a project with no verified primary host', () => {

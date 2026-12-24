@@ -94,6 +94,12 @@ variable "mail_reply_to" {
   default     = null
 }
 
+variable "mass_mail_daily_limit" {
+  description = "The most mails a project's administrators can send to many people within 24 hours. Sent to the Edge Functions as MASS_MAIL_DAILY_LIMIT only when set; null, the default, leaves their own limit of 10000."
+  type        = number
+  default     = null
+}
+
 variable "public_project_id" {
   description = "Id of this deployment's project: the same value as the frontend's PUBLIC_PROJECT_ID and the one the bootstrap creates. It is not a secret."
   type        = string

@@ -1,12 +1,13 @@
 /**
- * The eight operations of contestant-admin, each a function of a parsed request, the verified caller and injected effects.
+ * The eleven operations of contestant-admin, each a function of a parsed request, the verified caller and injected effects.
  *
  * Pure: no Deno imports, no URL imports, no reference to the Deno global and no client, so every path is a unit test. The handler has already checked the caller's authority on the project; the actor every audited SQL call records is the caller the handler verified, never a value the body carried.
  *
- * THE ORDER IS THE CONTRACT. An address change asks the database whether the new address may be set before the auth API is called, records the change after it succeeded, and only then mails the notices; a notice that fails is reported and the change stands. A record of a change already made is attempted up to {@link AUDIT_ATTEMPTS} times; when every attempt fails, a fixed `audit-missing` line is logged and the change is answered with `audit_failed`, since it stands. A link is asked of the database only on a deployment whose auth service has public sign-up closed and admits the confirm page of the locale the link is built in as a redirect target, the two checks `account-access` asks before a contestant's own link; on any other deployment the request is answered with the internal error and takes no slot. A link is minted only after the database answered that the account or the invitation earns one, which has taken the address's link slots; a failure after that gives the slots back. A link is recorded only once it exists: a sent link after it was mailed, when a record that cannot be written is logged as `audit-missing` and the send stands, and a copied link before it is shown, which is withheld, its slots given back, when its record cannot be written. The outcome notices of a resolution are mailed only after the database has recorded the resolution and claimed its unmailed notices for the caller, which marks them mailed: each claimed contestant's editors get one mail each, a mail that fails is counted and not retried, and the resolution stands. One call claims the notices of at most {@link NOTICE_CLAIM_LIMIT} contestants and answers `more` while others of the batch remain. An announcement goes the same way: its addresses are claimed under the request's id before any is mailed, at most {@link ANNOUNCEMENT_CLAIM_LIMIT} a call, and its link opens the registration page and holds no token. No log line receives an address, a link, a token hash, an identifier, a name, a reason or the request: only fixed messages and the name and code of a failure.
+ * THE ORDER IS THE CONTRACT. An address change asks the database whether the new address may be set before the auth API is called, records the change after it succeeded, and only then mails the notices; a notice that fails is reported and the change stands. A record of a change already made is attempted up to {@link AUDIT_ATTEMPTS} times; when every attempt fails, a fixed `audit-missing` line is logged and the change is answered with `audit_failed`, since it stands. A link is asked of the database only on a deployment whose auth service has public sign-up closed and admits the confirm page of the locale the link is built in as a redirect target, the two checks `account-access` asks before a contestant's own link; on any other deployment the request is answered with the internal error and takes no slot. A link is minted only after the database answered that the account or the invitation earns one, which has taken the address's link slots; a failure after that gives the slots back. A link is recorded only once it exists: a sent link after it was mailed, when a record that cannot be written is logged as `audit-missing` and the send stands, and a copied link before it is shown, which is withheld, its slots given back, when its record cannot be written. The outcome notices of a resolution are mailed only after the database has recorded the resolution and claimed its unmailed notices for the caller, which marks them mailed: each claimed contestant's editors get one mail each, a mail that fails is counted and not retried, and the resolution stands. One call claims the notices of at most {@link NOTICE_CLAIM_LIMIT} contestants and answers `more` while others of the batch remain. An announcement goes the same way: its addresses are claimed under the request's id before any is mailed, at most {@link ANNOUNCEMENT_CLAIM_LIMIT} a call, and its link opens the registration page and holds no token. The three operations of a mass mail are in `mailings.ts`. No log line receives an address, a link, a token hash, an identifier, a name, a reason or the request: only fixed messages and the name and code of a failure.
  */
 
 import { ANNOUNCEMENT_CLAIM_LIMIT, CONTESTANT_ADMIN_REFUSALS, NOTICE_CLAIM_LIMIT, PAGE_SIZE } from './contract.ts';
+import { previewMailing, startMailing, testMailing } from './mailings.ts';
 import { describeFailure, say, sendLogged } from '../_shared/failureDetail.ts';
 import { isPlainObject } from '../_shared/guards.ts';
 import { readLinkEligibility } from '../_shared/linkEligibility.ts';
@@ -49,7 +50,11 @@ export type ContestantAdminRpc =
   | 'admin_address_change_check'
   | 'admin_audit_record'
   | 'admin_request_notice_claim'
-  | 'admin_announcement_claim';
+  | 'admin_announcement_claim'
+  | 'admin_mailing_audience'
+  | 'admin_mailing_start'
+  | 'mail_allowance_left'
+  | 'mail_allowance_take';
 
 /** Every effect an operation has: the minting effects of {@link LinkMinter} and the rest. */
 export interface ContestantAdminDeps extends LinkMinter {
@@ -63,6 +68,10 @@ export interface ContestantAdminDeps extends LinkMinter {
   updateUserEmail(userId: string, email: string): Promise<'updated' | 'email-exists'>;
   /** The locale an account stored as its preferred one, or null. */
   accountLocale(userId: string): Promise<string | null>;
+  /** An account's own address, or null when it has none. */
+  accountAddress(userId: string): Promise<string | null>;
+  /** The mails to many the project may send in 24 hours. */
+  dailyLimit: number;
   /** Whether the served auth settings say public sign-up is disabled and addresses are confirmed by mail only. */
   signUpClosed(): Promise<boolean>;
   /** Whether the auth service admits the confirm page URL as a redirect target. */
@@ -118,6 +127,12 @@ export async function runContestantAdminOperation(
         return await notify(request, actorId, deps);
       case 'announce':
         return await announce(request, actorId, deps);
+      case 'mailing-preview':
+        return await previewMailing(request, deps);
+      case 'mailing-test':
+        return await testMailing(request, actorId, deps);
+      case 'mailing-start':
+        return await startMailing(request, actorId, deps);
     }
   } catch (error) {
     say(deps, `the ${request.operation} operation failed`, describeFailure(error));

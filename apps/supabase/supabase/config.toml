@@ -434,9 +434,9 @@ deno_version = 2
 
 [edge_runtime.secrets]
 # The entry names an environment variable and carries no value, so nothing secret enters git.
-# send-email, account-access, contestant-admin and support-notify read this variable in single
-# mode and answer their internal error without it; in host mode (PROJECT_RESOLUTION=host) they
-# do not read it.
+# send-email, account-access, contestant-admin, support-notify and mass-mail read this variable
+# in single mode and answer their internal error without it; in host mode
+# (PROJECT_RESOLUTION=host) they do not read it.
 PUBLIC_PROJECT_ID = "env(PUBLIC_PROJECT_ID)"
 
 [functions.identity-callback]
@@ -457,6 +457,12 @@ verify_jwt = false
 # The gateway does not verify a JWT for this function. Its only caller, the database trigger,
 # presents the key `storage_config` holds, a secret key (`sb_secret_...`, not a JWT) on a
 # deployment; the function refuses every request that presents no service-role key itself.
+# `supabase functions deploy` reads this setting, so a deploy needs no flag for it.
+verify_jwt = false
+
+[functions.mass-mail]
+# As support-notify: called by the database alone, with the key `storage_config` holds, and the
+# function refuses every request that presents no service-role key itself.
 # `supabase functions deploy` reads this setting, so a deploy needs no flag for it.
 verify_jwt = false
 

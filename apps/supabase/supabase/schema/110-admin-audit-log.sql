@@ -39,6 +39,7 @@ CREATE TABLE public.admin_audit_log (
       'invitation.address',
       'invitation.create',
       'invitation.announce',
+      'mail.send',
       'editor.detach',
       'identifier.reveal',
       'answers.write',

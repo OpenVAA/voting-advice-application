@@ -499,6 +499,34 @@ run "identity_provider_without_a_module_is_refused" {
   expect_failures = [var.identity_provider]
 }
 
+run "mass_mail_daily_limit_is_sent_only_when_set" {
+  command = plan
+
+  variables {
+    mass_mail_daily_limit = 2500
+  }
+
+  assert {
+    condition     = [for s in supabase_edge_function_secrets.this.secrets : nonsensitive(s.value) if s.name == "MASS_MAIL_DAILY_LIMIT"] == ["2500"]
+    error_message = "MASS_MAIL_DAILY_LIMIT is not sent once with mass_mail_daily_limit's value."
+  }
+
+  assert {
+    condition     = contains(output.managed_function_secret_names, "MASS_MAIL_DAILY_LIMIT")
+    error_message = "managed_function_secret_names does not name MASS_MAIL_DAILY_LIMIT although it is sent."
+  }
+}
+
+run "mass_mail_daily_limit_refuses_a_fraction" {
+  command = plan
+
+  variables {
+    mass_mail_daily_limit = 0.5
+  }
+
+  expect_failures = [var.mass_mail_daily_limit]
+}
+
 run "identity_match_mask_is_sent_only_when_set" {
   command = plan
 

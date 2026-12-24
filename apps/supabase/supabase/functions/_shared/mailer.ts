@@ -68,3 +68,12 @@ export async function sendMail(mail: OutgoingMail, sender: MailSender): Promise<
   const transport = nodemailer.createTransport(config);
   await transport.sendMail(composeMessage(mail, identity));
 }
+
+/**
+ * Whether the configured transport takes mail: resolves once the server accepted a connection and, when they are set, the credentials. Nothing is sent.
+ *
+ * @throws {Error & { code: string; variable: string }} As {@link sendMail} does
+ */
+export async function verifyTransport(): Promise<void> {
+  await nodemailer.createTransport(requireSmtpTransport().config).verify();
+}

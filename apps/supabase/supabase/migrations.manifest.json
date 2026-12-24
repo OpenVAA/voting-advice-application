@@ -228,6 +228,10 @@
     {
       "file": "00056_admin_contestant_filters.sql",
       "sha256": "dcc366c0d03c5a6fe3e9d75134e3802f54e48117d908e6ab92e6d785d5310b28"
+    },
+    {
+      "file": "00057_admin_mailings.sql",
+      "sha256": "a6259463106a743855eb61548781808d4b430b53c5f3b78505f0454443c93b64"
     }
   ]
 }

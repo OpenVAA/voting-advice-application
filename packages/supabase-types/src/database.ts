@@ -1579,6 +1579,7 @@ export type Database = {
         };
         Returns: Json;
       };
+      admin_continue_mailing: { Args: { p_mailing_id: string; p_project_id: string }; Returns: undefined };
       admin_create_codes: {
         Args: {
           p_entity_type: Database['public']['Enums']['entity_type'];
@@ -1601,10 +1602,21 @@ export type Database = {
         };
         Returns: Json;
       };
+      admin_create_mailing: {
+        Args: {
+          p_entity_type: Database['public']['Enums']['entity_type'];
+          p_filters: Json;
+          p_ids: string[];
+          p_project_id: string;
+          p_query: string;
+        };
+        Returns: string;
+      };
       admin_delete_entity: {
         Args: { p_collection: string; p_expected: Json; p_id: string; p_project_id: string };
         Returns: undefined;
       };
+      admin_delete_mailing: { Args: { p_mailing_id: string; p_project_id: string }; Returns: undefined };
       admin_delete_nomination: {
         Args: { p_expected_version: string; p_id: string; p_project_id: string };
         Returns: undefined;
@@ -1620,6 +1632,7 @@ export type Database = {
       };
       admin_entity_deletion: { Args: { p_collection: string; p_id: string; p_project_id: string }; Returns: Json };
       admin_entity_reach: { Args: { p_project_id: string }; Returns: Json };
+      admin_get_mailing: { Args: { p_mailing_id: string; p_project_id: string }; Returns: Json };
       admin_get_nomination_panel: {
         Args: { p_entity_id: string; p_entity_type: Database['public']['Enums']['entity_type']; p_project_id: string };
         Returns: Json;
@@ -1650,6 +1663,21 @@ export type Database = {
           p_kind: string;
           p_project_id: string;
           p_user_id: string;
+        };
+        Returns: Json;
+      };
+      admin_list_mailings: { Args: { p_limit: number; p_offset: number; p_project_id: string }; Returns: Json };
+      admin_mailing_audience: { Args: { p_mailing_id: string; p_mask: Json; p_project_id: string }; Returns: Json };
+      admin_mailing_start: {
+        Args: {
+          p_actor: string;
+          p_digest: string;
+          p_expected_updated_at: string;
+          p_incomplete: string[];
+          p_limit: number;
+          p_mailing_id: string;
+          p_mask: Json;
+          p_project_id: string;
         };
         Returns: Json;
       };
@@ -1728,6 +1756,10 @@ export type Database = {
         Args: { p_collection: string; p_expected_version?: string; p_id: string; p_project_id: string; p_values: Json };
         Returns: Json;
       };
+      admin_save_mailing: {
+        Args: { p_expected_updated_at: string; p_mailing_id: string; p_project_id: string; p_templates: Json };
+        Returns: string;
+      };
       admin_save_nomination: {
         Args: {
           p_entity_id: string;
@@ -1751,6 +1783,7 @@ export type Database = {
         Args: { p_changes: Json; p_expected: Json; p_project_id: string };
         Returns: undefined;
       };
+      admin_stop_mailing: { Args: { p_mailing_id: string; p_project_id: string }; Returns: undefined };
       admin_structure_deletion: { Args: { p_collection: string; p_id: string; p_project_id: string }; Returns: Json };
       admin_support_tickets: {
         Args: {
@@ -1949,6 +1982,13 @@ export type Database = {
       is_localized_string: { Args: { p_val: Json }; Returns: boolean };
       is_valid_choice_id: { Args: { p_valid_choices: Json; p_value: Json }; Returns: boolean };
       jsonb_recursive_merge: { Args: { p_base: Json; p_patch: Json }; Returns: Json };
+      mail_allowance_left: { Args: { p_limit: number; p_project_id: string }; Returns: number };
+      mail_allowance_take: {
+        Args: { p_limit: number; p_mailing_id?: string; p_mails: number; p_project_id: string };
+        Returns: boolean;
+      };
+      mailing_claim: { Args: { p_limit: number; p_mailing_id: string }; Returns: Json };
+      mailing_record: { Args: { p_continue: boolean; p_mailing_id: string; p_outcomes: Json }; Returns: undefined };
       merge_jsonb_column: {
         Args: { p_column_name: string; p_partial_data: Json; p_row_id: string; p_table_name: string };
         Returns: undefined;

@@ -1,13 +1,13 @@
 /**
  * Template placeholder substitution for transactional email, and the choice of the one language a recipient's mail is written in.
  *
- * Pure functions extracted from the send-email Edge Function for testability. This module has no Deno imports, no URL imports and no reference to the Deno global, so it can be imported by both the Edge Function and vitest.
+ * Pure functions with no Deno imports, no URL imports and no reference to the Deno global, so the module can be imported by both the Edge Functions and vitest.
  *
- * Used by one function only, so it lives in that function's directory rather than in `functions/_shared/`.
+ * SHARED. `send-email` renders the templates of its request through it, and `massMail.ts` those of a mailing.
  */
 
-import { isPlainObject } from '../_shared/guards.ts';
-import { escapeHtml } from '../_shared/mailTemplates.ts';
+import { isPlainObject } from './guards.ts';
+import { escapeHtml } from './mailTemplates.ts';
 
 /**
  * The placeholder pattern.
@@ -18,7 +18,7 @@ import { escapeHtml } from '../_shared/mailTemplates.ts';
  *
  * `\w+` requires at least one character, so `{{}}` and `{{ }}` are not placeholders and pass through untouched.
  */
-const PLACEHOLDER_PATTERN = /\{\{\s*(\w+(?:\.\w+)*)\s*\}\}/g;
+export const PLACEHOLDER_PATTERN = /\{\{\s*(\w+(?:\.\w+)*)\s*\}\}/g;
 
 /**
  * Replace every `{{ key }}` placeholder in `text` with its value from `vars`.
@@ -106,7 +106,7 @@ export function renderInOneLanguage({
 }
 
 /** The variables `text` uses, each in `locale`; null when one the recipient has is missing in it. */
-function varsInLocale(
+export function varsInLocale(
   text: string,
   variables: Readonly<Record<string, unknown>>,
   locale: string

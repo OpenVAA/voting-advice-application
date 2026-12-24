@@ -19,7 +19,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
 
 const INDEX_SOURCE = readFileSync(new URL('./index.ts', import.meta.url), 'utf8');
 const BULK_SOURCE = readFileSync(new URL('./bulkSend.ts', import.meta.url), 'utf8');
-const TEMPLATE_SOURCE = readFileSync(new URL('./templateVars.ts', import.meta.url), 'utf8');
+const TEMPLATE_SOURCE = readFileSync(new URL('../_shared/templateVars.ts', import.meta.url), 'utf8');
 const ENUM_SOURCE = readFileSync(new URL('../../schema/000-enums.sql', import.meta.url), 'utf8');
 
 /** The 23 permission verbs, derived from the declarative enum declaration at run time. */

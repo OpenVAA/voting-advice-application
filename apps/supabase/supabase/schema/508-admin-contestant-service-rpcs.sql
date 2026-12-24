@@ -192,7 +192,7 @@ FROM
 --------------------------------------------------------------------------------
 -- admin_contestant_page: one page of a project's candidates or organizations
 --
--- Arguments: the project; the entity type, `candidate` or `organization` (any other raises 22023); a free-text query; the filters, an object of the optional members below, a malformed one raising 22023; the page size, clamped to 1..50; the offset, at least 0; the identifier mask spec (private.mask_identity_value); and the locale that orders organizations by name.
+-- Arguments: the project; the entity type, `candidate` or `organization` (any other raises 22023); a free-text query; the filters, an object of the optional members below, a malformed one raising 22023; the page size, clamped to 1..50, or 0 for no page and the ids of every match; the offset, at least 0; the identifier mask spec (private.mask_identity_value); and the locale that orders organizations by name.
 --
 -- The filters, all of which a listed row passes:
 -- - `account_state`: `identity-provider`, `email`, `invited` or `none`.
@@ -208,6 +208,7 @@ FROM
 -- - `elections`: every election of the project, `{ "id", "name", "sort_order" }`.
 -- - `constituencies`: every constituency of the project, `{ "id", "name", "election_ids" }`, the elections whose constituency groups hold it.
 -- - `organizations`: when candidates are listed, the organizations of the project that are nominated anywhere, by name, `{ "id", "name" }`.
+-- - `ids`: with a page size of 0 alone, the id of every match, in the list's order.
 --
 -- The account state is `identity-provider` when the first editor account (by grant creation, then user id) was made by an identity provider, `email` when there is an editor account otherwise, which signs in by email, `invited` when there is none and an unclaimed invitation exists, expired or not, and `none` otherwise.
 --
@@ -230,7 +231,8 @@ SET
 DECLARE
   v_filters jsonb := CASE WHEN jsonb_typeof(p_filters) = 'object' THEN p_filters ELSE '{}'::jsonb END;
   v_query text := NULLIF(lower(btrim(p_query)), '');
-  v_limit integer := least(greatest(COALESCE(p_limit, 50), 1), 50);
+  v_ids_only boolean := COALESCE(p_limit = 0, false);
+  v_limit integer := CASE WHEN p_limit = 0 THEN 0 ELSE least(greatest(COALESCE(p_limit, 50), 1), 50) END;
   v_offset integer := greatest(COALESCE(p_offset, 0), 0);
   v_state text;
   v_confirmed boolean;
@@ -492,7 +494,10 @@ BEGIN
         AND o.project_id = p_project_id
         AND EXISTS (SELECT 1 FROM public.nominations n WHERE n.organization_id = o.id AND n.project_id = p_project_id)
     ), '[]'::jsonb)
-  ) INTO v_result;
+  ) || CASE
+    WHEN v_ids_only THEN jsonb_build_object('ids', COALESCE((SELECT jsonb_agg(matched.id ORDER BY matched.sort_a, matched.sort_b, matched.id) FROM matched), '[]'::jsonb))
+    ELSE '{}'::jsonb
+  END INTO v_result;
 
   RETURN v_result;
 END;

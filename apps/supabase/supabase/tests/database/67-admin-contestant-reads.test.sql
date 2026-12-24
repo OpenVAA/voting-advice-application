@@ -1987,7 +1987,7 @@ SELECT
 SELECT
   is (
     jsonb_array_length(
-      pg_temp.page ('candidate', NULL, NULL, 0, 0) -> 'rows'
+      pg_temp.page ('candidate', NULL, NULL, -1, 0) -> 'rows'
     ),
     1,
     'ADMIN-READS: a page size below 1 is raised to 1'

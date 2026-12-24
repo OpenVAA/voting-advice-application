@@ -1,5 +1,5 @@
 /**
- * The eight operations of contestant-admin over fake dependencies: the arguments each SQL function is called with, the actor, the refusals passed through, the order of the address change and of a link, the slot given back after a failure, the outcome notices and the announcement mailed once per recipient, and logs that carry no address, link, token, identifier, name or reason.
+ * The operations of contestant-admin but those of a mailing (`mailings.test.ts`) over fake dependencies: the arguments each SQL function is called with, the actor, the refusals passed through, the order of the address change and of a link, the slot given back after a failure, the outcome notices and the announcement mailed once per recipient, and logs that carry no address, link, token, identifier, name or reason.
  */
 
 import { describe, expect, it } from 'vitest';
@@ -95,6 +95,11 @@ function fake(options: FakeOptions = {}): Fake {
       calls.push(['accountLocale', userId]);
       return options.accountLocale ?? null;
     },
+    async accountAddress(userId) {
+      calls.push(['accountAddress', userId]);
+      return null;
+    },
+    dailyLimit: 10000,
     async signUpClosed() {
       calls.push(['signUpClosed']);
       return options.signUpClosed ?? true;

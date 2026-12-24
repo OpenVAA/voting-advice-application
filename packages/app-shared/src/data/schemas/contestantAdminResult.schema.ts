@@ -1,10 +1,11 @@
 import { z } from 'zod';
 import { LocalizedStringSchema } from './localizedString.schema';
+import { MailingPreviewSchema, MailingStartSchema, MailingTestSchema } from './mailing.schema';
 import { NotifyReplySchema } from './nominationReview.schema';
 import { StoredImageSchema } from './storedImage.schema';
 
 /**
- * The answers an administrator's contestant management reads: the seven answers of the `contestant-admin` Edge Function (`apps/supabase/supabase/functions/contestant-admin/contract.ts`), the replies of the admin write RPCs and the entity row the admin page edits.
+ * The answers an administrator's contestant management reads: the answers of the `contestant-admin` Edge Function (`apps/supabase/supabase/functions/contestant-admin/contract.ts`), the replies of the admin write RPCs and the entity row the admin page edits.
  *
  * The shapes of the `list` and `account` answers are stated here alone: the function passes the JSON of their SQL functions through as it is.
  *
@@ -19,7 +20,11 @@ export const CONTESTANT_ADMIN_REFUSALS = [
   'suspended',
   'throttled',
   'no-address',
-  'not-found'
+  'not-found',
+  'not-ready',
+  'changed',
+  'empty',
+  'limit'
 ] as const;
 
 /** A refusal reason of a `contestant-admin` operation. */
@@ -56,6 +61,7 @@ export const CONTESTANT_AUDIT_ACTIONS = [
   'invitation.address',
   'invitation.create',
   'invitation.announce',
+  'mail.send',
   'editor.detach',
   'identifier.reveal',
   'answers.write',
@@ -192,7 +198,10 @@ export const CONTESTANT_ADMIN_RESULT_SCHEMAS = {
   'send-link': ContestantLinkSentSchema,
   'copy-link': ContestantLinkCopySchema,
   notify: NotifyReplySchema,
-  announce: NotifyReplySchema
+  announce: NotifyReplySchema,
+  'mailing-preview': MailingPreviewSchema,
+  'mailing-test': MailingTestSchema,
+  'mailing-start': MailingStartSchema
 } as const;
 
 /** A `contestant-admin` operation's name. */
