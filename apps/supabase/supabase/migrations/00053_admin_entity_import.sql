@@ -6,9 +6,9 @@
 -- WHAT IT LEAVES. Every table, policy and stored row, and every function that was there.
 --------------------------------------------------------------------------------
 --------------------------------------------------------------------------------
--- admin_entity_reach: which candidates and organizations of a project can already be reached
+-- admin_entity_reach: which candidates and organizations of a project can already be reached, and how others can be invited
 --
--- Returns an array of `{"type", "external_id", "account", "email"}`, one per candidate and organization with an external id that has an editor's account or an open invitation: whether it has an account, and the address of the first account, or else of the first open invitation, null when neither shows one. A code is told nowhere and an address on the placeholder domain is left out.
+-- Returns `{"modes", "reached"}`. `modes` holds for each of the two types the ways of inviting that the project allows, among `email` and `code`: none while its Contestant App is closed. `reached` is an array of `{"type", "external_id", "account", "email"}`, one per candidate and organization with an external id that has an editor's account or an open invitation: whether it has an account, and the address of the first account, or else of the first open invitation, null when neither shows one. A code is told nowhere and an address on the placeholder domain is left out.
 --
 -- 42501 without `project.edit_entities`. SECURITY DEFINER with an empty search_path, because no API role may read public.grants and auth.users.
 --------------------------------------------------------------------------------
@@ -20,32 +20,43 @@ BEGIN
     RAISE EXCEPTION 'admin_entity_reach: reading the invitations of the project is not allowed' USING ERRCODE = '42501';
   END IF;
 
-  RETURN (
-    WITH entities AS (
-      SELECT 'candidate'::public.entity_type AS type, c.id, c.external_id FROM public.candidates c WHERE c.project_id = p_project_id
-      UNION ALL
-      SELECT 'organization', o.id, o.external_id FROM public.organizations o WHERE o.project_id = p_project_id
+  RETURN jsonb_build_object(
+    'modes', (
+      SELECT jsonb_object_agg(t.type, COALESCE((
+        SELECT jsonb_agg(m.mode ORDER BY m.mode DESC)
+        FROM unnest(ARRAY['email', 'code']) AS m(mode)
+        WHERE NOT private.project_contestant_app_closed(p_project_id)
+          AND private.registration_mode_allowed(p_project_id, t.type, m.mode)
+      ), '[]'::jsonb))
+      FROM unnest(ARRAY['candidate', 'organization']) AS t(type)
     ),
-    reached AS (
-      SELECT g.target_type AS type, g.target_id AS id, true AS account, private.shown_email(u.email) AS email, g.created_at
-      FROM public.grants g
-      JOIN auth.users u ON u.id = g.user_id
-      WHERE g.scope = 'entity' AND g.role = 'editor'
-      UNION ALL
-      SELECT i.target_type, i.target_id, false, private.shown_email(i.email), i.created_at
-      FROM public.invitations i
-      WHERE i.project_id = p_project_id AND i.scope = 'entity' AND private.invitation_is_open(i)
+    'reached', (
+      WITH entities AS (
+        SELECT 'candidate'::public.entity_type AS type, c.id, c.external_id FROM public.candidates c WHERE c.project_id = p_project_id
+        UNION ALL
+        SELECT 'organization', o.id, o.external_id FROM public.organizations o WHERE o.project_id = p_project_id
+      ),
+      reached AS (
+        SELECT g.target_type AS type, g.target_id AS id, true AS account, private.shown_email(u.email) AS email, g.created_at
+        FROM public.grants g
+        JOIN auth.users u ON u.id = g.user_id
+        WHERE g.scope = 'entity' AND g.role = 'editor'
+        UNION ALL
+        SELECT i.target_type, i.target_id, false, private.shown_email(i.email), i.created_at
+        FROM public.invitations i
+        WHERE i.project_id = p_project_id AND i.scope = 'entity' AND private.invitation_is_open(i)
+      )
+      SELECT COALESCE(jsonb_agg(jsonb_build_object('type', x.type, 'external_id', x.external_id, 'account', x.account, 'email', x.email)), '[]'::jsonb)
+      FROM (
+        SELECT
+          e.type, e.external_id, bool_or(r.account) AS account,
+          (array_agg(r.email ORDER BY r.account DESC, r.created_at) FILTER (WHERE r.email IS NOT NULL))[1] AS email
+        FROM entities e
+        JOIN reached r ON r.type = e.type AND r.id = e.id
+        WHERE e.external_id IS NOT NULL
+        GROUP BY e.type, e.id, e.external_id
+      ) x
     )
-    SELECT COALESCE(jsonb_agg(jsonb_build_object('type', x.type, 'external_id', x.external_id, 'account', x.account, 'email', x.email)), '[]'::jsonb)
-    FROM (
-      SELECT
-        e.type, e.external_id, bool_or(r.account) AS account,
-        (array_agg(r.email ORDER BY r.account DESC, r.created_at) FILTER (WHERE r.email IS NOT NULL))[1] AS email
-      FROM entities e
-      JOIN reached r ON r.type = e.type AND r.id = e.id
-      WHERE e.external_id IS NOT NULL
-      GROUP BY e.type, e.id, e.external_id
-    ) x
   );
 END;
 $$;
@@ -55,7 +66,11 @@ $$;
 --
 -- p_reference is `{"external_id"}`. 22023 for one that names no row of the collection in the project.
 --------------------------------------------------------------------------------
-CREATE OR REPLACE FUNCTION private.import_reference (p_project_id uuid, p_collection text, p_reference jsonb) RETURNS uuid LANGUAGE plpgsql STABLE SECURITY INVOKER
+CREATE OR REPLACE FUNCTION private.import_reference (
+  p_project_id uuid,
+  p_collection text,
+  p_reference jsonb
+) RETURNS uuid LANGUAGE plpgsql STABLE SECURITY INVOKER
 SET
   search_path = '' AS $$
 DECLARE

@@ -12,7 +12,7 @@ SET
   extensions;
 
 SELECT
-  plan (30);
+  plan (31);
 
 SELECT
   create_test_data ();
@@ -160,7 +160,10 @@ SELECT
     (pg_temp.candidate ('c1')).answers,
     (
       SELECT
-        jsonb_build_object(q.id, '{"value": "Yes", "info": {"en": "Because"}}'::jsonb)
+        jsonb_build_object(
+          q.id,
+          '{"value": "Yes", "info": {"en": "Because"}}'::jsonb
+        )
       FROM
         public.questions q
       WHERE
@@ -237,9 +240,7 @@ SELECT
             r.value ->> 'external_id'
         )
       FROM
-        jsonb_array_elements(
-          pg_temp.reach ('admin_a')
-        ) AS r (value)
+        jsonb_array_elements(pg_temp.reach ('admin_a') -> 'reached') AS r (value)
       WHERE
         r.value ->> 'external_id' IN ('c1', 'c2')
     ),
@@ -248,6 +249,13 @@ SELECT
       {"type": "candidate", "external_id": "c2", "account": false, "email": "ben@example.org"}
     ]'::jsonb,
     'ENTITY IMPORT: the invited are told, an address where there is one and never a code'
+  );
+
+SELECT
+  is (
+    pg_temp.reach ('admin_a') -> 'modes',
+    '{"candidate": ["email", "code"], "organization": []}'::jsonb,
+    'ENTITY IMPORT: the ways of inviting are those the project allows'
   );
 
 SELECT
@@ -267,7 +275,10 @@ SELECT
 -- Changes to stored rows
 --------------------------------------------------------------------------------
 SELECT
-  test_backdate_version ('candidates', ARRAY[(pg_temp.candidate ('c1')).id]);
+  test_backdate_version (
+    'candidates',
+    ARRAY[(pg_temp.candidate ('c1')).id]
+  );
 
 CREATE TEMP TABLE before AS
 SELECT
