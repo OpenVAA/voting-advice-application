@@ -102,7 +102,8 @@
             "categories=*, questions=*": "Filen innehåller alla projektets kategorier och frågor, utkast medräknade, oavsett vad filtren visar: {categories} kategorier och {questions} frågor."
           }
         }
-      ]
+      ],
+      "options": "Vad filen innehåller"
     },
     "import": {
       "title": "Importera frågor",
@@ -115,7 +116,8 @@
       "intro": "Raderna matchas mot de sparade kategorierna och frågorna via externt id. En rad med ett nytt externt id skapas; en matchande rad uppdateras. Tomma celler lämnar sparade värden oförändrade, och inget raderas.",
       "file": {
         "label": "Fil att importera",
-        "hint": "En JSON-, CSV- eller Excel-fil som exporterats från den här sidan eller skrivits i samma format. Högst {maxMb} MB och {maxRows} rader."
+        "hint": "En JSON-, CSV- eller Excel-fil som exporterats från den här sidan eller skrivits i samma format. Högst {maxMb} MB och {maxRows} rader.",
+        "hintJson": "En JSON-fil som exporterats från den här sidan. Högst {maxMb} MB och {maxRows} rader totalt."
       },
       "check": "Kontrollera filen",
       "checking": "Filen jämförs med de sparade frågorna…",
@@ -135,7 +137,8 @@
       "readXlsx": "{fileName}: Excel-arbetsbok, {rows} rader.",
       "separatorComma": "kommatecken",
       "separatorSemicolon": "semikolon",
-      "separatorTab": "tabbar"
+      "separatorTab": "tabbar",
+      "notJson": "Välj en JSON-fil."
     },
     "summary": {
       "create": "Skapas",
@@ -207,7 +210,10 @@
       "empty": "(tom)",
       "cleared": "(rensad)",
       "true": "Ja",
-      "false": "Nej"
+      "false": "Nej",
+      "record": "{field} {number}: {member}",
+      "answer": "Svar på frågan {question}",
+      "answerInfo": "Kommentar till {question} ({language})"
     },
     "notices": {
       "emptyOverStored": "{field} är tom i filen, så det sparade värdet behålls. Skriv {token} i cellen för att ta bort det.",

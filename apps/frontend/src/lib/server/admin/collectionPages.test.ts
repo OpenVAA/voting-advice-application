@@ -357,7 +357,7 @@ describe('the export and the import', () => {
 
   it('finds nothing to import in its own export', async () => {
     const answer = await exportRows(SAMPLE_TRANSFER, fakeWriter(), LOCALES);
-    const { alliances } = (answer as { document: { alliances: Array<object> } }).document;
+    const { alliances } = (answer as unknown as { document: { alliances: Array<object> } }).document;
     const form = await commitForm(patchOf(alliances));
     expect(await commitImport(SAMPLE_TRANSFER, fakeWriter(), form, LOCALES, imported)).toMatchObject({
       status: 400,

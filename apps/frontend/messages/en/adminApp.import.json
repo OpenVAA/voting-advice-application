@@ -102,7 +102,8 @@
             "categories=*, questions=*": "The file holds every category and question of the project, drafts included, whatever the filters show: {categories} categories and {questions} questions."
           }
         }
-      ]
+      ],
+      "options": "What the file holds"
     },
     "import": {
       "title": "Import questions",
@@ -115,7 +116,8 @@
       "intro": "Rows are matched to the stored categories and questions by external id. A row with a new external id is created; a matching row is updated. Empty cells leave stored values unchanged, and nothing is deleted.",
       "file": {
         "label": "File to import",
-        "hint": "A JSON, CSV or Excel file exported from this page, or one written in the same format. At most {maxMb} MB and {maxRows} rows."
+        "hint": "A JSON, CSV or Excel file exported from this page, or one written in the same format. At most {maxMb} MB and {maxRows} rows.",
+        "hintJson": "A JSON file exported from this page. At most {maxMb} MB and {maxRows} rows in all."
       },
       "check": "Check file",
       "checking": "Comparing the file with the stored questions…",
@@ -135,7 +137,8 @@
       "readXlsx": "{fileName}: Excel workbook, {rows} rows.",
       "separatorComma": "commas",
       "separatorSemicolon": "semicolons",
-      "separatorTab": "tabs"
+      "separatorTab": "tabs",
+      "notJson": "Choose a JSON file."
     },
     "summary": {
       "create": "To create",
@@ -207,7 +210,10 @@
       "empty": "(empty)",
       "cleared": "(cleared)",
       "true": "Yes",
-      "false": "No"
+      "false": "No",
+      "record": "{field} {number}: {member}",
+      "answer": "Answer to {question}",
+      "answerInfo": "Comment on {question} ({language})"
     },
     "notices": {
       "emptyOverStored": "{field} is empty in the file, so the stored value is kept. To remove it, write {token} in the cell.",

@@ -126,6 +126,13 @@ export const ADMIN_FEATURE_PAGES: ReadonlyArray<AdminFeaturePage> = [
     permission: 'project.edit_questions'
   },
   {
+    route: 'AdminAppProjectFile',
+    titleKey: 'adminApp.project.transfer.title',
+    icon: 'download',
+    group: 'tools',
+    permission: 'project.edit_structure'
+  },
+  {
     route: 'AdminAppJobs',
     titleKey: 'adminApp.jobs.title',
     icon: 'list',

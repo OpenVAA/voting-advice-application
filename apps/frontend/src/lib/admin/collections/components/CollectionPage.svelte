@@ -34,21 +34,16 @@ The list page of a described collection: its title, its rows with a search, sort
   import { CollectionList } from '#lib/admin/components/collectionList/index.ts';
   import { AdminPage } from '#lib/admin/components/page/index.ts';
   import { StatusBanner } from '#lib/admin/components/statusBanner/index.ts';
-  import { projectLocales } from '#lib/admin/utils/localeNames.ts';
-  import { postAction } from '#lib/admin/utils/postAction.ts';
   import { Button } from '#lib/components/button/index.ts';
   import { getAppContext } from '#lib/contexts/app/index.ts';
-  import { refreshAll } from '$app/navigation';
   import { page } from '$app/state';
+  import CollectionTransferActions from './CollectionTransferActions.svelte';
   import { takeOutcome } from './outcomeParameter';
   import { cellText, rowName } from '../cellText';
-  import { ExportDialog, ImportDialog } from '../import/components';
   import type { AdminColumn } from '#lib/admin/components/table/index.ts';
   import type { CollectionRow } from '#lib/api/adminWriter.ts';
   import type { CellContext } from '../cellText';
   import type { CollectionQuery } from '../collectionDescription';
-  import type { ExportOutcome } from '../import/components';
-  import type { ImportResult } from '../import/importSession.svelte';
   import type { CollectionPageProps } from './CollectionPage.type';
 
   let { collection, transfer, data, newHref, rowHref, ...restProps }: CollectionPageProps = $props();
@@ -57,12 +52,8 @@ The list page of a described collection: its title, its rows with a search, sort
   const ctx = getAppContext();
   const { t } = ctx;
 
-  const locales = projectLocales();
-
   /** The latest outcome, as the page banner shows it. */
   let status = $state('');
-  let importDialog = $state<ImportDialog | undefined>();
-  let exportDialog = $state<ExportDialog | undefined>();
 
   const cellContext = $derived<CellContext>({ t, locale: ctx.locale, names: data.page?.names ?? {} });
 
@@ -88,15 +79,6 @@ The list page of a described collection: its title, its rows with a search, sort
     const outcome = takeOutcome();
     if (outcome) status = t(`adminApp.collections.list.${outcome}`);
   });
-
-  async function handleImported({ created, updated }: ImportResult): Promise<void> {
-    await refreshAll();
-    status = t('adminApp.collections.list.imported', { created, updated });
-  }
-
-  function handleExported({ fileName }: ExportOutcome): void {
-    status = t('adminApp.collections.list.exported', { fileName });
-  }
 </script>
 
 {#snippet nameCell(row: CollectionRow)}
@@ -137,24 +119,11 @@ The list page of a described collection: its title, its rows with a search, sort
       <div class="gap-md flex flex-wrap items-center">
         {@render addButton()}
         {#if transfer}
-          <Button
-            type="button"
-            icon="upload"
-            iconPos="left"
-            class="w-auto"
-            text={t('adminApp.collections.list.import')}
-            onclick={() => importDialog?.openModal()}
-            data-testid="{collection.testId}-import" />
-          {#if data.page.stored > 0}
-            <Button
-              type="button"
-              icon="download"
-              iconPos="left"
-              class="w-auto"
-              text={t('adminApp.collections.list.export')}
-              onclick={() => exportDialog?.openModal()}
-              data-testid="{collection.testId}-export" />
-          {/if}
+          <CollectionTransferActions
+            {transfer}
+            testId={collection.testId}
+            exportable={data.page.stored > 0}
+            onDone={(message) => (status = message)} />
         {/if}
       </div>
     {/if}
@@ -193,26 +162,4 @@ The list page of a described collection: its title, its rows with a search, sort
         href: (pageNumber) => listHref({ ...data.query, page: pageNumber })
       }} />
   </div>
-
-  {#if transfer}
-    <!-- bind: keep — importDialog is a $state single ref; the toolbar's Import opens it imperatively -->
-    <ImportDialog
-      bind:this={importDialog}
-      description={transfer}
-      {postAction}
-      {locales}
-      defaultLocale={locales[0]}
-      onImported={handleImported}
-      data-testid="{collection.testId}-import-dialog" />
-
-    <!-- bind: keep — exportDialog is a $state single ref; the toolbar's Export opens it imperatively -->
-    <ExportDialog
-      bind:this={exportDialog}
-      description={transfer}
-      {postAction}
-      {locales}
-      counts={{}}
-      onExported={handleExported}
-      data-testid="{collection.testId}-export-dialog" />
-  {/if}
 </AdminPage>

@@ -81,8 +81,11 @@ export function planQuestionImport(input: PlanQuestionImportInput): ImportPlan {
   return { ...plan, rows, summary } as ImportPlan;
 }
 
-/** The rules of categories and questions, over the planner's input. */
-function questionRules(input: PlanQuestionImportInput): ImportRules {
+/**
+ * The rules of categories and questions, over the planner's input. They take rows of these two collections alone.
+ * @param input - See {@link planQuestionImport}.
+ */
+export function questionRules(input: PlanQuestionImportInput) {
   return {
     plannerKeys: QUESTION_PLANNER_KEYS,
     changeOrder: QUESTION_CHANGE_ORDER,
@@ -106,7 +109,7 @@ function questionRules(input: PlanQuestionImportInput): ImportRules {
           (row as ImportPlanRow).categoryExternalId = merged.category;
       semanticConfirmation(rows, input);
     }
-  };
+  } satisfies ImportRules;
 }
 
 /** The snapshot as the shared planner reads it. */

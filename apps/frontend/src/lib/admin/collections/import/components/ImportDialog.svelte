@@ -55,10 +55,11 @@ The dialog that imports the rows of described collections from a file, one step 
   import { Button } from '#lib/components/button/index.ts';
   import { getAppContext } from '#lib/contexts/app/index.ts';
   import { translate } from '#lib/i18n/index.ts';
+  import ImportCodes from './ImportCodes.svelte';
   import ImportPreview from './ImportPreview.svelte';
   import { commitRefusalKey, issueMessage, refusedRowsMessage } from '../importMessages';
   import { createImportSession } from '../importSession.svelte';
-  import { IMPORT_ACCEPT, MAX_IMPORT_BYTES, MAX_IMPORT_ROWS } from '../readImportFile';
+  import { IMPORT_ACCEPT, IMPORT_LIMITS } from '../readImportFile';
   import type { TranslationKey } from '#types/index.ts';
   import type { ImportMessageContext } from '../importMessages';
   import type { ImportStep } from '../importSession.svelte';
@@ -74,6 +75,8 @@ The dialog that imports the rows of described collections from a file, one step 
   const FILE_ID = `${uid}-file`;
   const HEADING_ID = `${uid}-step`;
   const REASON_ID = `${uid}-commit-reason`;
+  const limits = $derived(description.limits ?? IMPORT_LIMITS);
+  const jsonOnly = $derived(!!description.fileFormats);
   const localeNames = $derived(projectLocaleNames(ctx.locale));
 
   const STEP_KEYS: Readonly<Record<ImportStep, TranslationKey>> = {
@@ -234,12 +237,12 @@ The dialog that imports the rows of described collections from a file, one step 
       type="file"
       id={FILE_ID}
       label={t('adminApp.import.import.file.label')}
-      hint={t('adminApp.import.import.file.hint', {
-        maxMb: MAX_IMPORT_BYTES / 1024 / 1024,
-        maxRows: MAX_IMPORT_ROWS
+      hint={t(jsonOnly ? 'adminApp.import.import.file.hintJson' : 'adminApp.import.import.file.hint', {
+        maxMb: limits.maxBytes / 1024 / 1024,
+        maxRows: limits.maxRows
       })}
       required
-      accept={IMPORT_ACCEPT.join(',')}
+      accept={jsonOnly ? '.json,application/json' : IMPORT_ACCEPT.join(',')}
       error={fileError}
       onchange={handleFile}
       data-testid="admin-import-file" />
@@ -292,6 +295,9 @@ The dialog that imports the rows of described collections from a file, one step 
         {/each}
       </ul>
     </StatusBanner>
+    {#if session.codes.length && session.plan}
+      <ImportCodes codes={session.codes} plan={session.plan} projectName={session.projectName} />
+    {/if}
   {/if}
 
   {#snippet actions()}

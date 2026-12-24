@@ -4,8 +4,8 @@ import type { Handle } from '@sveltejs/kit/hooks';
 /** The largest request body, in bytes, this server accepts outside the Admin App's uncapped actions: adapter-node's default of 512K. */
 export const BODY_SIZE_CAP = 512 * 1024;
 
-/** The actions of a list page that exports and imports the electoral structure. */
-const STRUCTURE_TRANSFER_ACTIONS: ReadonlySet<string> = new Set(['?/exportRows', '?/checkImport', '?/commitImport']);
+/** The actions of a page that exports and imports described collections. */
+const TRANSFER_ACTIONS: ReadonlySet<string> = new Set(['?/exportRows', '?/checkImport', '?/commitImport']);
 
 /** The action of an entity's editor that takes its images. */
 const ENTITY_SAVE_ACTIONS: ReadonlySet<string> = new Set(['?/save']);
@@ -13,9 +13,13 @@ const ENTITY_SAVE_ACTIONS: ReadonlySet<string> = new Set(['?/save']);
 /** The Admin App's actions held only to `BODY_SIZE_LIMIT`, by route id: the imports and the image uploads. */
 const UNCAPPED_ACTIONS: Readonly<Record<string, ReadonlySet<string>>> = {
   [ROUTE.AdminAppQuestions]: new Set(['?/exportQuestions', '?/checkImport', '?/commitImport']),
-  [ROUTE.AdminAppElections]: STRUCTURE_TRANSFER_ACTIONS,
-  [ROUTE.AdminAppConstituencyGroups]: STRUCTURE_TRANSFER_ACTIONS,
-  [ROUTE.AdminAppConstituencies]: STRUCTURE_TRANSFER_ACTIONS,
+  [ROUTE.AdminAppElections]: TRANSFER_ACTIONS,
+  [ROUTE.AdminAppConstituencyGroups]: TRANSFER_ACTIONS,
+  [ROUTE.AdminAppConstituencies]: TRANSFER_ACTIONS,
+  [ROUTE.AdminAppContestants]: TRANSFER_ACTIONS,
+  [ROUTE.AdminAppAlliances]: TRANSFER_ACTIONS,
+  [ROUTE.AdminAppFactions]: TRANSFER_ACTIONS,
+  [ROUTE.AdminAppProjectFile]: TRANSFER_ACTIONS,
   [ROUTE.AdminAppContestant]: new Set(['?/uploadImage']),
   [ROUTE.AdminAppContestantEdit]: ENTITY_SAVE_ACTIONS,
   [ROUTE.AdminAppAlliance]: ENTITY_SAVE_ACTIONS,

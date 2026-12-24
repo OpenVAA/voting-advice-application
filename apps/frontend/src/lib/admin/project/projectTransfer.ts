@@ -1,0 +1,76 @@
+import { PROJECT_FORMAT } from '@openvaa/app-shared';
+import { TRANSFER_ACTIONS, TRANSFER_SENTENCES } from '#lib/admin/collections/collectionTransfer.ts';
+import { planImport } from '#lib/admin/collections/import/planImport.ts';
+import { ENTITY_CONTENT_OPTIONS, ENTITY_TRANSFER } from '#lib/admin/entities/entityTransfer.ts';
+import { QUESTION_TRANSFER, QUESTION_TRANSFER_TEXTS } from '#lib/admin/questions/import/questionTransfer.ts';
+import { STRUCTURE_TRANSFER } from '#lib/admin/structure/structure.ts';
+import { projectRules } from './projectRules';
+import type { CollectionTransfer } from '#lib/admin/collections/collectionTransfer.ts';
+import type { TransferTexts } from '#lib/admin/collections/import/importDescription.type.ts';
+import type { ImportStoredSnapshot } from '#lib/admin/questions/import/importPlan.type.ts';
+
+/**
+ * The export and import of a whole project: its electoral structure, questions and entities in one JSON file, each collection with the words and rules of its own export and import.
+ */
+
+/** The words of the parts, in the format's order. */
+const PARTS: ReadonlyArray<TransferTexts> = [STRUCTURE_TRANSFER.texts, QUESTION_TRANSFER_TEXTS, ENTITY_TRANSFER.texts];
+
+/** The export and import of a whole project. */
+export const PROJECT_TRANSFER: CollectionTransfer = {
+  format: PROJECT_FORMAT,
+  actions: TRANSFER_ACTIONS,
+  fileSlug: 'project',
+  fileFormats: ['json'],
+  exportOptions: ENTITY_CONTENT_OPTIONS.map((option) => ({ ...option, initial: option.key === 'answers' })),
+  plan: (input) => {
+    const { checked, ...rest } = input;
+    const plan = planImport({ ...rest, format: PROJECT_FORMAT, stored: checked.stored, rules: projectRules(input) });
+    const autoCategories = plan.rows.filter(({ kind }) => kind === 'autoCategory').length;
+    return { ...plan, summary: { ...plan.summary, autoCategories } };
+  },
+  rowReference: {
+    ...QUESTION_TRANSFER.rowReference!,
+    names: (checked, plan, text) =>
+      QUESTION_TRANSFER.rowReference!.names(
+        checked && {
+          stored: { categories: checked.stored.items.question_categories } as unknown as ImportStoredSnapshot,
+          counts: {},
+          answersFit: {}
+        },
+        plan,
+        text
+      )
+  },
+  RowDetails: QUESTION_TRANSFER.RowDetails,
+  texts: {
+    sentences: {
+      ...TRANSFER_SENTENCES,
+      exportTitle: 'adminApp.project.transfer.exportTitle',
+      exportScope: 'adminApp.project.transfer.exportScope',
+      importTitle: 'adminApp.project.transfer.importTitle',
+      importIntro: 'adminApp.project.transfer.importIntro'
+    },
+    kinds: merged(({ kinds }) => kinds),
+    fieldLabel: (field, kind) => PARTS.find(({ kinds }) => Object.hasOwn(kinds, kind))?.fieldLabel(field, kind),
+    valueLabel: (ref, value) => {
+      for (const { valueLabel } of PARTS) {
+        const label = valueLabel?.(ref, value);
+        if (label) return label;
+      }
+    },
+    issues: merged(({ issues }) => issues),
+    notices: merged(({ notices }) => notices),
+    refusals: merged(({ refusals }) => refusals),
+    summary: QUESTION_TRANSFER_TEXTS.summary,
+    result: ENTITY_TRANSFER.texts.result,
+    confirm: QUESTION_TRANSFER_TEXTS.confirm
+  }
+};
+
+/** One group of words of every part together. */
+function merged<TValue>(
+  of: (texts: TransferTexts) => Readonly<Record<string, TValue>> | undefined
+): Record<string, TValue> {
+  return Object.assign({}, ...PARTS.map(of));
+}

@@ -99,6 +99,110 @@
     },
     "backToContestant": "Tillbaka till kandidatens eller partiets sida",
     "editAll": "Redigera alla uppgifter",
-    "contestantDeleted": "Kandidaten eller partiet har raderats."
+    "contestantDeleted": "Kandidaten eller partiet har raderats.",
+    "transfer": {
+      "exportTitle": "Exportera kandidater och partier",
+      "exportScope": "Filen innehåller allt av de valda slagen med nomineringar, oavsett vad filtren visar.",
+      "importTitle": "Importera kandidater och partier",
+      "importIntro": "En fil kan innehålla kandidater, partier, valallianser och fraktioner med nomineringar, svar och inbjudningar. Raderna matchas mot de sparade via externt id: en ny skapas, en matchande uppdateras. Tomma celler lämnar sparade värden oförändrade, inget raderas och ingen e-post skickas.",
+      "options": {
+        "answers": "Svar och kommentarer",
+        "answersHint": "En kolumn för varje fråga. Bilder utelämnas.",
+        "addresses": "E-postadresser",
+        "addressesHint": "Adresserna till konton och öppna inbjudningar. De är personuppgifter: markera bara om du behöver dem, och förvara filen säkert."
+      },
+      "fields": {
+        "nomination": "Nominering",
+        "answers": "Svar",
+        "invitation": "Inbjudan"
+      },
+      "issues": {
+        "nomination_ambiguous": "Flera sparade nomineringar passar den här raden. Ange partiet eller valalliansen för att visa vilken som avses.",
+        "nomination_duplicate": "Raden innehåller samma nominering två gånger.",
+        "nomination_not_admitted": "Valet {id} tar inte emot nomineringar av det här slaget.",
+        "constituency_not_in_election": "Valkretsen {id} hör inte till valet {election}.",
+        "nomination_two_parents": "Ange antingen partiet eller fraktionen, inte båda. En fraktion visar redan sitt parti.",
+        "nomination_parent_refused": "I valet {id} kan en nominering av det här slaget inte stå under detta.",
+        "nomination_parent_required": "I valet {id} måste varje kandidat vara nominerad av ett parti. Ange partiet.",
+        "symbol_too_long": "Numret eller symbolen har fler än {max} tecken.",
+        "confirm_not_allowed": "Du har inte behörighet att ändra om detta är bekräftat. Lämna cellen tom.",
+        "unknown_question": "Projektet har ingen fråga med externt id {id}.",
+        "draft_question": "Frågan {id} är ett utkast och tar inte emot svar. Publicera den först, eller lämna cellen tom.",
+        "image_answer": "Frågan {id} besvaras med en bild, som en fil inte kan innehålla.",
+        "invalid_answer": "Detta är inte ett svar som frågan {id} tar emot. Skriv alternativens id, inte deras text.",
+        "comment_without_answer": "Det finns en kommentar till frågan {id} men inget svar.",
+        "invalid_invitation": "Skriv en e-postadress eller ordet {code} för en registreringskod.",
+        "invitation_email_off": "Projektets inställningar tillåter inte inbjudan via e-post här.",
+        "invitation_code_off": "Projektets inställningar tillåter inte registreringskoder här."
+      },
+      "notices": {
+        "nominationsKept": [
+          {
+            "declarations": ["input count"],
+            "selectors": ["count"],
+            "match": {
+              "count=1": "1 sparad nominering finns inte i filen. Den behålls: en import tar aldrig bort en nominering.",
+              "count=*": "{count} sparade nomineringar finns inte i filen. De behålls: en import tar aldrig bort en nominering."
+            }
+          }
+        ],
+        "invitationsSkipped": [
+          {
+            "declarations": ["input count"],
+            "selectors": ["count"],
+            "match": {
+              "count=1": "1 rad anger en inbjudan till någon som redan har ett konto eller en öppen inbjudan. Den bjuds inte in igen.",
+              "count=*": "{count} rader anger en inbjudan till någon som redan har ett konto eller en öppen inbjudan. De bjuds inte in igen."
+            }
+          }
+        ]
+      },
+      "result": {
+        "nominations": [
+          {
+            "declarations": ["input count"],
+            "selectors": ["count"],
+            "match": {
+              "count=1": "1 nominering tillagd eller ändrad",
+              "count=*": "{count} nomineringar tillagda eller ändrade"
+            }
+          }
+        ],
+        "invited": [
+          {
+            "declarations": ["input count"],
+            "selectors": ["count"],
+            "match": {
+              "count=1": "1 inbjudan via e-post skapad. Den skickas först när du meddelar om den.",
+              "count=*": "{count} inbjudningar via e-post skapade. De skickas först när du meddelar om dem."
+            }
+          }
+        ]
+      },
+      "codes": {
+        "warning": [
+          {
+            "declarations": ["input count"],
+            "selectors": ["count"],
+            "match": {
+              "count=1": "1 registreringskod skapades och laddades ner som ett kalkylblad. Den kan inte visas igen när du har stängt.",
+              "count=*": "{count} registreringskoder skapades och laddades ner som ett kalkylblad. De kan inte visas igen när du har stängt."
+            }
+          }
+        ],
+        "download": "Ladda ner koderna igen",
+        "failed": "Filen kunde inte skapas. Försök igen innan du stänger."
+      },
+      "pendingParents": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "1 nominering utelämnas: den ber om ett parti som projektet inte har. Lös den under väntande uppgifter.",
+            "count=*": "{count} nomineringar utelämnas: de ber om ett parti som projektet inte har. Lös dem under väntande uppgifter."
+          }
+        }
+      ]
+    }
   }
 }

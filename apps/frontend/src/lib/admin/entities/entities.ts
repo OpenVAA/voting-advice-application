@@ -6,7 +6,7 @@ import type { AdminCollection, AdminCollectionField } from '#lib/admin/collectio
 /**
  * The entities in the Admin App: the organizations, candidates, factions and alliances of a project, each a described collection. The contestant list and page show organizations and candidates with their accounts and nominations; the pages made from these descriptions edit every stored field.
  *
- * Custom data is moved by an import only.
+ * Custom data, nominations, answers and invitations are moved by an import and an export only; the pages have editors of their own for the last three.
  */
 
 /** The fields that the four collections share. */
@@ -17,7 +17,15 @@ const SHARED_FIELDS = {
   confirmed: { label: 'adminApp.entities.fields.confirmed', hint: 'adminApp.entities.fields.confirmedHint' },
   sort_order: { label: 'adminApp.structure.fields.position', hint: 'adminApp.structure.fields.positionHint' },
   subtype: { label: 'adminApp.import.changes.fields.subtype' },
-  custom_data: { label: 'adminApp.import.changes.fields.customData' }
+  custom_data: { label: 'adminApp.import.changes.fields.customData' },
+  nominations: { label: 'adminApp.entities.transfer.fields.nomination' }
+} as const satisfies Record<string, AdminCollectionField>;
+
+/** The fields of the entities that have editors of their own, which an import and an export move. */
+const CONTESTANT_FIELDS = {
+  ...SHARED_FIELDS,
+  answers: { label: 'adminApp.entities.transfer.fields.answers' },
+  invitation: { label: 'adminApp.entities.transfer.fields.invitation' }
 } as const satisfies Record<string, AdminCollectionField>;
 
 /** What every entity's delete can take with it, or be stopped by. */
@@ -50,7 +58,7 @@ export const CANDIDATES = defineAdminCollection({
     deleteBody: 'adminApp.entities.candidates.deleteBody',
     deletion: CONTESTANT_DELETION
   },
-  fields: { ...SHARED_FIELDS, first_name: { label: 'common.firstName' }, last_name: { label: 'common.lastName' } },
+  fields: { ...CONTESTANT_FIELDS, first_name: { label: 'common.firstName' }, last_name: { label: 'common.lastName' } },
   columns: ['last_name', 'first_name', 'confirmed', 'external_id'],
   nameFields: ['first_name', 'last_name'],
   editor: ['first_name', 'last_name', 'short_name', 'info', 'color', 'subtype', 'sort_order', 'confirmed'],
@@ -77,7 +85,7 @@ export const ORGANIZATIONS = defineAdminCollection({
     deleteBody: 'adminApp.entities.organizations.deleteBody',
     deletion: { ...CONTESTANT_DELETION, factions: 'adminApp.entities.deletion.factions' }
   },
-  fields: { ...SHARED_FIELDS, name: { label: 'common.name' } },
+  fields: { ...CONTESTANT_FIELDS, name: { label: 'common.name' } },
   columns: ['name', 'confirmed', 'external_id'],
   editor: ['name', 'short_name', 'info', 'color', 'subtype', 'sort_order', 'confirmed'],
   entity: {

@@ -10,49 +10,44 @@
  * `checkImport` and `commitImport` answer `fail(422, { type: 'refusedRows', items })` as the export does when a stored row cannot be read in the interchange format, because the import cannot be planned against it, and `fail(500, { type: 'failed' })` for a failed read. Either action, like the export, answers 401 or 403 from the gate.
  */
 
-import { QUESTION_FORMAT, questionInterchangeFromStoredRows, withStoredUnservedText } from '@openvaa/app-shared';
+import { QUESTION_FORMAT, withStoredUnservedText } from '@openvaa/app-shared';
 import { fail } from '@sveltejs/kit';
 import { z } from 'zod';
-import { answerFitItems } from '#lib/admin/questions/import/answersFit.ts';
 import { planQuestionImport } from '#lib/admin/questions/import/planQuestionImport.ts';
 import { projectLocales } from '#lib/admin/utils/localeNames.ts';
 import { failed, forbidden } from '#lib/server/admin/actionFailures.ts';
 import {
   ConfirmedIdsSchema,
-  externalIdLookup,
-  idToExternalId,
   planRefusal,
   refusedRows,
-  refusedRowsOf,
   rowVersionsSchema,
   stale
 } from '#lib/server/admin/collectionImport.ts';
 import { jsonFieldOf } from '#lib/server/admin/formFields.ts';
-import type { InterchangeIssue, QuestionImportPatch, StoredUnservedText } from '@openvaa/app-shared';
+import {
+  answersFitOf,
+  inCategoryOrder,
+  interchangeOf,
+  readQuestionSnapshot,
+  refusedQuestionRows
+} from '#lib/server/admin/questionTransfer.ts';
+import type { QuestionImportPatch } from '@openvaa/app-shared';
 import type { RequestEvent } from '@sveltejs/kit';
 import type {
   CheckedReply,
   ExportedReply,
   ImportedReply,
   ImportPlan,
-  ImportStoredSnapshot,
-  RefusedRow
+  ImportStoredSnapshot
 } from '#lib/admin/questions/import/importPlan.type.ts';
-import type {
-  AnswerTotal,
-  createAdminWriter,
-  QuestionCategoryInterchangeRow,
-  QuestionInterchangeRow
-} from '#lib/api/adminWriter.ts';
+import type { createAdminWriter } from '#lib/api/adminWriter.ts';
+import type { ImportCheckCounts } from '#lib/server/admin/questionTransfer.ts';
 
 /** The prefix of every record the question list's actions log. */
 export const LOG_PREFIX = '[Admin App questions]';
 
 /** The admin writer the gate hands an action. */
 type AdminWriter = ReturnType<typeof createAdminWriter>;
-
-/** The answer counts of a check, by question external id. */
-export type ImportCheckCounts = Record<string, AnswerTotal | null>;
 
 /** The body of a check. */
 const CheckPayloadSchema = z.strictObject({ patch: QUESTION_FORMAT.importSchema });
@@ -63,12 +58,6 @@ const CommitPayloadSchema = z.strictObject({
   versions: rowVersionsSchema(QUESTION_FORMAT),
   confirmed: ConfirmedIdsSchema
 });
-
-/** The rows an import is planned against, or why they could not be read. */
-type SnapshotRead =
-  | { type: 'success'; stored: ImportStoredSnapshot; counts: ImportCheckCounts; unservedText: StoredUnservedText }
-  | { type: 'refusedRows'; items: Array<RefusedRow> }
-  | { type: 'failure' };
 
 /**
  * Export every category and question of the project as one interchange document.
@@ -110,7 +99,7 @@ export async function checkImport(_event: RequestEvent, form: FormData, writer: 
   const payload = jsonFieldOf(form.get('payload'), CheckPayloadSchema);
   if (!payload) return fail(400, { type: 'invalid' as const });
   const locales = projectLocales();
-  const read = await readSnapshot(writer, locales);
+  const read = await readQuestionSnapshot(writer, locales);
   if (read.type === 'refusedRows') return refusedRows(read.items);
   if (read.type !== 'success') return failed(LOG_PREFIX, 'checkImport.read');
   const answersFit = await answersFitOf(writer, payload.patch, read.stored, read.counts, locales);
@@ -129,7 +118,7 @@ export async function commitImport(_event: RequestEvent, form: FormData, writer:
   const payload = jsonFieldOf(form.get('payload'), CommitPayloadSchema);
   if (!payload) return fail(400, { type: 'invalid' as const });
   const locales = projectLocales();
-  const read = await readSnapshot(writer, locales);
+  const read = await readQuestionSnapshot(writer, locales);
   if (read.type === 'refusedRows') return refusedRows(read.items);
   if (read.type !== 'success') return failed(LOG_PREFIX, 'commitImport.read');
   const answersFit = await answersFitOf(writer, payload.patch, read.stored, read.counts, locales);
@@ -163,89 +152,6 @@ export async function commitImport(_event: RequestEvent, form: FormData, writer:
   }
 }
 
-/** Read the stored rows, the scope ids and the answer counts, and build the snapshot and the counts by external id an import is planned against. */
-async function readSnapshot(writer: AdminWriter, locales: ReadonlyArray<string>): Promise<SnapshotRead> {
-  const [rows, scope, answerCounts] = await Promise.all([
-    writer.listQuestionInterchangeRows(),
-    writer.listScopeExternalIds(),
-    writer.getQuestionAnswerCounts()
-  ]);
-  if (rows.type !== 'success' || scope.type !== 'success' || answerCounts.type !== 'success')
-    return { type: 'failure' };
-  const categories = rows.categories;
-  const questions = inCategoryOrder(rows.questions, categories);
-  const read = interchangeOf(categories, questions, scope, locales);
-  if (!read.success) return { type: 'refusedRows', items: refusedQuestionRows(read.issues, categories, questions) };
-
-  const counts: ImportCheckCounts = {};
-  const stored: ImportStoredSnapshot = {
-    categories: read.data.question_categories.map((item, index) => ({
-      item,
-      id: categories[index].id,
-      updated_at: categories[index].updated_at,
-      draft: categories[index].draft
-    })),
-    questions: read.data.questions.map((item, index) => {
-      const {
-        color: _color,
-        subtype: _subtype,
-        settings: _settings,
-        election_rounds: _rounds,
-        ...editorRow
-      } = questions[index];
-      counts[item.external_id] = answerCounts.counts.get(editorRow.id) ?? null;
-      return { item, editorRow };
-    }),
-    scope: {
-      elections: externalIdLookup(scope.elections),
-      constituencies: externalIdLookup(scope.constituencies)
-    },
-    unservedLocales: read.unservedLocales
-  };
-  return { type: 'success', stored, counts, unservedText: read.unservedText };
-}
-
-/** The stored rows as an interchange document, scope lists mapped to external ids. */
-function interchangeOf(
-  categories: ReadonlyArray<QuestionCategoryInterchangeRow>,
-  questions: ReadonlyArray<QuestionInterchangeRow>,
-  scope: {
-    elections: ReadonlyArray<{ id: string; external_id: string | null }>;
-    constituencies: ReadonlyArray<{ id: string; external_id: string | null }>;
-  },
-  locales: ReadonlyArray<string>
-) {
-  return questionInterchangeFromStoredRows({
-    categories: categories.map((row) => ({ ...row, image: null })),
-    questions: questions.map((row) => ({ ...row, image: null })),
-    electionExternalIds: idToExternalId(scope.elections),
-    constituencyExternalIds: idToExternalId(scope.constituencies),
-    locales,
-    unservedLocales: 'drop'
-  });
-}
-
-/** The questions grouped by their category's position, each category's questions keeping their stored order. */
-function inCategoryOrder(
-  questions: ReadonlyArray<QuestionInterchangeRow>,
-  categories: ReadonlyArray<QuestionCategoryInterchangeRow>
-): Array<QuestionInterchangeRow> {
-  const position = new Map(categories.map(({ id }, index) => [id, index]));
-  function rank(row: QuestionInterchangeRow): number {
-    return position.get(row.category_id) ?? categories.length;
-  }
-  return [...questions].sort((a, b) => rank(a) - rank(b));
-}
-
-/** The rows an export's issues name, once each per code. */
-function refusedQuestionRows(
-  issues: ReadonlyArray<InterchangeIssue>,
-  categories: ReadonlyArray<QuestionCategoryInterchangeRow>,
-  questions: ReadonlyArray<QuestionInterchangeRow>
-): Array<RefusedRow> {
-  return refusedRowsOf(QUESTION_FORMAT, issues, { question_categories: categories, questions }) as Array<RefusedRow>;
-}
-
 /** Plan the import with the project's locales. */
 function planOf(
   patch: QuestionImportPatch,
@@ -255,25 +161,6 @@ function planOf(
   answersFit: Record<string, boolean>
 ): ImportPlan {
   return planQuestionImport({ patch, stored, counts, answersFit, locales, defaultLocale: locales[0] });
-}
-
-/**
- * The database's answer-fit verdicts for the import's answered questions whose type, choices or selection bounds change, asked with the items of `answerFitItems`. The fits check is not asked when there is no item.
- * @returns The verdicts by external id, or null when the check failed.
- */
-async function answersFitOf(
-  writer: AdminWriter,
-  patch: QuestionImportPatch,
-  stored: ImportStoredSnapshot,
-  counts: ImportCheckCounts,
-  locales: ReadonlyArray<string>
-): Promise<Record<string, boolean> | null> {
-  const items = answerFitItems(patch, stored, counts, locales);
-  if (items.length === 0) return {};
-  const outcome = await writer.questionAnswersFit(items);
-  if (outcome.type !== 'success') return null;
-  const asked = new Set(items.map(({ external_id }) => external_id));
-  return Object.fromEntries(Object.entries(outcome.fits).filter(([externalId]) => asked.has(externalId)));
 }
 
 /** How many questions the plan creates as drafts. */

@@ -102,7 +102,8 @@
             "categories=*, questions=*": "Filen indeholder alle projektets kategorier og spørgsmål, kladder medregnet, uanset hvad filtrene viser: {categories} kategorier og {questions} spørgsmål."
           }
         }
-      ]
+      ],
+      "options": "Hvad filen indeholder"
     },
     "import": {
       "title": "Importér spørgsmål",
@@ -115,7 +116,8 @@
       "intro": "Rækkerne matches med de gemte kategorier og spørgsmål via eksternt id. En række med et nyt eksternt id oprettes; en matchende række opdateres. Tomme celler lader gemte værdier være uændrede, og intet slettes.",
       "file": {
         "label": "Fil, der skal importeres",
-        "hint": "En JSON-, CSV- eller Excel-fil eksporteret fra denne side eller skrevet i samme format. Højst {maxMb} MB og {maxRows} rækker."
+        "hint": "En JSON-, CSV- eller Excel-fil eksporteret fra denne side eller skrevet i samme format. Højst {maxMb} MB og {maxRows} rækker.",
+        "hintJson": "En JSON-fil eksporteret fra denne side. Højst {maxMb} MB og {maxRows} rækker i alt."
       },
       "check": "Kontrollér fil",
       "checking": "Filen sammenlignes med de gemte spørgsmål…",
@@ -135,7 +137,8 @@
       "readXlsx": "{fileName}: Excel-projektmappe, {rows} rækker.",
       "separatorComma": "kommaer",
       "separatorSemicolon": "semikoloner",
-      "separatorTab": "tabulatorer"
+      "separatorTab": "tabulatorer",
+      "notJson": "Vælg en JSON-fil."
     },
     "summary": {
       "create": "Oprettes",
@@ -207,7 +210,10 @@
       "empty": "(tom)",
       "cleared": "(ryddet)",
       "true": "Ja",
-      "false": "Nej"
+      "false": "Nej",
+      "record": "{field} {number}: {member}",
+      "answer": "Svar på {question}",
+      "answerInfo": "Kommentar til {question} ({language})"
     },
     "notices": {
       "emptyOverStored": "{field} er tom i filen, så den gemte værdi bevares. Skriv {token} i cellen for at fjerne den.",

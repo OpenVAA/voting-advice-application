@@ -5,7 +5,7 @@
 import { collectionsOf, IMPORT_MAX_ITEMS } from '@openvaa/app-shared';
 import { fail } from '@sveltejs/kit';
 import { z } from 'zod';
-import type { InterchangeFormat, InterchangeIssue } from '@openvaa/app-shared';
+import type { InterchangeCollection, InterchangeFormat, InterchangeIssue } from '@openvaa/app-shared';
 import type { ImportPlan, ImportRowVersion, RefusedRow } from '#lib/admin/collections/import/importPlan.type.ts';
 
 /**
@@ -21,19 +21,25 @@ export type PostedCommit = {
 /**
  * The schema of the versions a commit posts.
  * @param format - The interchange format, whose kinds the versions name.
- * @returns The schema, which holds at most the format's item limit for each of its collections.
+ * @returns The schema, which holds at most the format's item limit for each of its collections, and as many again for the rows of its records.
  */
 export function rowVersionsSchema(format: InterchangeFormat) {
-  const collections = collectionsOf(format);
+  const collections = collectionsOf(format).map(([, collection]) => collection);
+  const kinds = [...collections.map(({ kind }) => kind), ...recordKinds(collections)];
   return z
     .array(
       z.strictObject({
-        kind: z.enum(collections.map(([, { kind }]) => kind)),
+        kind: z.enum(kinds),
         external_id: z.string().min(1),
         updated_at: z.string().min(1).nullable()
       }) satisfies z.ZodType<ImportRowVersion>
     )
-    .max(IMPORT_MAX_ITEMS * collections.length);
+    .max(IMPORT_MAX_ITEMS * kinds.length);
+}
+
+/** The kinds of the rows that the collections' records are stored as. */
+function recordKinds(collections: ReadonlyArray<InterchangeCollection>): Array<string> {
+  return collections.some(({ recordKeys }) => recordKeys.includes('nominations')) ? ['nomination'] : [];
 }
 
 /** The schema of the confirmed external ids a commit posts. */

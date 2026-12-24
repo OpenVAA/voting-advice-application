@@ -1,0 +1,13 @@
+{
+  "adminApp.project": {
+    "transfer": {
+      "title": "Koko projekti",
+      "intro": "Siirrä projektin vaalit, vaalipiirit, kysymykset, ehdokkaat, puolueet, vaaliliitot ja ryhmittymät yhtenä tiedostona varmuuskopioksi tai toiseen projektiin.",
+      "leftOut": "Kuvat, asetukset, sovelluksen omien tekstien käännökset ja käyttäjätilit eivät ole tiedostossa.",
+      "exportTitle": "Vie koko projekti",
+      "exportScope": "Tiedostossa ovat vaalien rakenne, kaikki kysymykset luonnokset mukaan lukien sekä kaikki ehdokkaat, puolueet, vaaliliitot ja ryhmittymät asettamisineen.",
+      "importTitle": "Tuo koko projekti",
+      "importIntro": "Valitse tältä sivulta viety JSON-tiedosto. Rivit yhdistetään tallennettuihin ulkoisen tunnisteen perusteella: uusi luodaan, vastaava päivitetään. Mitään ei poisteta, sähköpostia ei lähetetä, ja tiedosto tuodaan joko kokonaan tai ei lainkaan."
+    }
+  }
+}

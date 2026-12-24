@@ -19,6 +19,7 @@ import type { ImportItem } from './importValues';
  * - A JSON object merges key by key, so keys the file does not carry, such as the admin app's job keys, survive.
  * - A `choices` cell gives the structure: the ids, their order and the values. Each choice keeps the label of the stored choice with the same id, with the cell's label merged into it per locale.
  * - A dotted value sets one nested value: a choice's label locale or value, matched by its id, or one key path of an object or a colour.
+ * - A list of records and the answers to questions are left to the collection's import rules.
  * - A list of links is joined with the stored one, or replaces it when the admin chose to remove the links the file leaves out.
  * - Every other key is replaced, apart from the keys the collection's import rules decide, which are left as stored.
  *

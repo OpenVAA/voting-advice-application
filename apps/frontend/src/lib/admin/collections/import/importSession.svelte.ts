@@ -3,7 +3,7 @@ import { readImportFile } from './readImportFile';
 import type { InterchangeIssue } from '@openvaa/app-shared';
 import type { ActionResult } from '$app/forms';
 import type { TransferDescription } from './importDescription.type';
-import type { ImportPlan, ImportPlanRow, RefusedRow } from './importPlan.type';
+import type { ImportedCode, ImportPlan, ImportPlanRow, RefusedRow } from './importPlan.type';
 import type { ImportFileRead } from './readImportFile';
 
 /**
@@ -76,6 +76,10 @@ export class ImportSession {
   pending = $state(false);
   /** The counts of the saved import. */
   result = $state.raw<ImportResult | null>(null);
+  /** The registration codes the saved import made, which are kept nowhere else. */
+  codes = $state.raw<ReadonlyArray<ImportedCode>>([]);
+  /** The project's name, once an import that made codes is saved. */
+  projectName = $state.raw<string | null>(null);
 
   /** Why the commit is disabled, or `null` when it is enabled. */
   commitReason = $derived.by((): ImportCommitReason | null => {
@@ -110,7 +114,9 @@ export class ImportSession {
     this.pending = true;
     const read = await readImportFile(file, {
       format: this.#options.description.format,
-      locales: this.#options.locales
+      locales: this.#options.locales,
+      fileFormats: this.#options.description.fileFormats,
+      limits: this.#options.description.limits
     });
     if (run !== this.#run) return;
     if (read.type !== 'parsed') return this.#refuse(read);
@@ -169,6 +175,8 @@ export class ImportSession {
       return;
     }
     this.result = result;
+    this.codes = codesOf(reply);
+    this.projectName = projectNameOf(reply);
     this.step = 'result';
     this.#options.onImported?.(result);
   }
@@ -199,6 +207,7 @@ export class ImportSession {
     this.removeLinks = false;
     this.banner = null;
     this.result = null;
+    this.codes = [];
     this.pending = false;
     return this.#run;
   }
@@ -276,6 +285,16 @@ function importedOf(reply: ActionResult | null, { texts }: TransferDescription):
   const { created, updated } = reply.data;
   const added = Object.keys(texts.result ?? {}).map((key) => [key, reply.data?.[key]]);
   return { created, updated, ...Object.fromEntries(added) };
+}
+
+/** The registration codes a saved commit answered. */
+function codesOf(reply: ActionResult | null): ReadonlyArray<ImportedCode> {
+  return reply?.type === 'success' && Array.isArray(reply.data?.codes) ? reply.data.codes : [];
+}
+
+/** The project's name, where a saved commit answered it. */
+function projectNameOf(reply: ActionResult | null): string | null {
+  return reply?.type === 'success' && typeof reply.data?.projectName === 'string' ? reply.data.projectName : null;
 }
 
 /**

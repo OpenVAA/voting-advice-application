@@ -7,18 +7,26 @@ import type { ImportItem } from './importValues';
  */
 
 /** A stored row in its interchange form with its version, the string exactly as PostgREST delivered it, never passed through `Date`, so the commit can compare it in SQL. */
-export type ImportStoredItem = { item: ImportItem; updated_at: string };
+export type ImportStoredItem = { item: ImportItem; updated_at: string; records?: StoredRecords };
+
+/** For each list of records an item holds, the row each of its records is stored as, in the list's order. */
+export type StoredRecords = Readonly<Record<string, ReadonlyArray<StoredRecord>>>;
+
+/** A record's own row, with its version. `requestsParent`: a nomination that asks for a parent the project does not have. */
+export type StoredRecord = { id: string; updated_at: string; requestsParent?: boolean };
 
 /**
  * The stored rows an import is planned against, read in one go.
  * - `items`: every stored row of each of the format's collections, by collection name.
  * - `references`: for each other collection the format refers to, the uuid of each of its rows by external id.
  * - `unservedLocales`: the locales of stored text the items leave out because the project does not serve them.
+ * - `context`: what the collections' own rules read besides the rows.
  */
 export type ImportStoredRows = {
   items: Readonly<Record<string, ReadonlyArray<ImportStoredItem>>>;
   references: Readonly<Record<string, Readonly<Record<string, string>>>>;
   unservedLocales?: ReadonlyArray<string>;
+  context?: object;
 };
 
 /**
@@ -152,10 +160,24 @@ export type ExportedReply<TDocument extends object = object> = {
   imageCount: number;
   unservedLocales: Array<string>;
   projectName: string | null;
+  /** How many nominations the file leaves out because they ask for a parent the project does not have. */
+  pendingParents?: number;
 };
 
 /** The reply of a check: the stored rows the browser plans against. */
 export type CheckedReply = { type: 'checked'; stored: ImportStoredRows };
 
-/** The reply of a commit: the rows created and updated. */
-export type ImportedReply = { type: 'imported'; created: number; updated: number };
+/** A registration code an import made, with whom it is for. It can be read nowhere else. */
+export type ImportedCode = { type: string; external_id: string; code: string };
+
+/** The reply of a commit: the rows created and updated, and for entities the nominations written, the addresses invited and the registration codes made. */
+export type ImportedReply = {
+  type: 'imported';
+  created: number;
+  updated: number;
+  nominations?: number;
+  invited?: number;
+  codes?: Array<ImportedCode>;
+  /** The project's name, answered with codes, whose file it names. */
+  projectName?: string | null;
+};

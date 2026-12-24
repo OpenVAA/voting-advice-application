@@ -99,6 +99,21 @@ export type PlanImportInput<TChecked> = {
 /** What the preview needs to show one row beyond the row itself. */
 export type ImportRowDetailsProps = { row: ImportPlanRow };
 
+/** A choice of what an export holds, posted by its key. `rows`: a kind of rows, of which at least one must be chosen; any other is something more about them. */
+export type ExportOption = {
+  key: string;
+  label: TranslationKey;
+  hint?: TranslationKey;
+  rows?: boolean;
+  initial: boolean;
+};
+
+/** A file format of an export and an import. */
+export type TransferFileFormat = 'xlsx' | 'csv' | 'json';
+
+/** The largest file an import takes: its bytes, and its rows or items. */
+export type ImportLimits = { maxBytes: number; maxRows: number };
+
 /** The description of the export and import of one format's collections. `TChecked` is the data of the check action's reply. */
 export type TransferDescription<TChecked extends object = object> = {
   format: InterchangeFormat;
@@ -106,6 +121,12 @@ export type TransferDescription<TChecked extends object = object> = {
   actions: { export: string; check: string; commit: string };
   /** What the file's name says it holds, in lower-case ASCII. */
   fileSlug: string;
+  /** What the admin chooses that the export holds. Without it the export holds everything. */
+  exportOptions?: ReadonlyArray<ExportOption>;
+  /** The file formats of the export and the import, the first chosen at first. @defaultValue all */
+  fileFormats?: ReadonlyArray<TransferFileFormat>;
+  /** @defaultValue `IMPORT_LIMITS` */
+  limits?: ImportLimits;
   /** Plan an import over the reply of the check action. */
   plan(input: PlanImportInput<TChecked>): ImportPlan;
   /** The row that an updated row's meta line names besides itself, such as the category a question is in. */

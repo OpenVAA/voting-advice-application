@@ -188,6 +188,8 @@ export const ROUTE = {
   // Admin App
   /** The Admin App's home, the protected root. Built on a page whose URL names a project it keeps that project; built with none it is `/admin`. */
   AdminAppHome: ADMIN_PROT,
+  /** The export and import of the whole project as one file. */
+  AdminAppProjectFile: `${ADMIN_PROT}/project-file`,
   AdminAppJobs: `${ADMIN_PROT}/jobs`,
   AdminAppQuestionInfoGeneration: `${ADMIN_PROT}/question-info`,
   AdminAppArgumentCondensation: `${ADMIN_PROT}/argument-condensation`,

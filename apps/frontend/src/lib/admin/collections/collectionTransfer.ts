@@ -2,7 +2,12 @@ import { planImport } from './import/planImport';
 import type { InterchangeFormat } from '@openvaa/app-shared';
 import type { TranslationKey } from '#types/index.ts';
 import type { AdminCollection } from './collectionDescription';
-import type { TransferDescription, TransferTexts } from './import/importDescription.type';
+import type {
+  ExportOption,
+  PlanImportInput,
+  TransferDescription,
+  TransferTexts
+} from './import/importDescription.type';
 import type { CheckedReply } from './import/importPlan.type';
 import type { ImportRules } from './import/planImport';
 
@@ -13,18 +18,23 @@ export type CollectionTransferInput = {
   collections: ReadonlyArray<AdminCollection>;
   /** What the file's name says it holds, in lower-case ASCII. */
   fileSlug: string;
-  /** The rules the collections add to the planner's. */
-  rules?: ImportRules;
+  /** The rules the collections add to the planner's, or a function from what a plan is made of to them. */
+  rules?: ImportRules | ((input: PlanImportInput<Pick<CheckedReply, 'stored'>>) => ImportRules);
+  /** See {@link TransferDescription.exportOptions}. */
+  exportOptions?: ReadonlyArray<ExportOption>;
+  /** The labels of the members of the collections' records, each by `<field>.<member>`. */
+  memberLabels?: Readonly<Record<string, TranslationKey>>;
   /** The words that differ from the generic ones, such as those of the rules' own issues. */
   texts?: Partial<Omit<TransferTexts, 'sentences' | 'kinds' | 'fieldLabel'>> & {
     sentences?: Partial<TransferTexts['sentences']>;
   };
 };
 
-/** The description of the export and import of described collections, with what the server needs to serve it. */
-export type CollectionTransfer = TransferDescription<Pick<CheckedReply, 'stored'>> & {
-  collections: ReadonlyArray<AdminCollection>;
-};
+/** The description of an export and import that the shared pages and server functions take. */
+export type CollectionTransfer = TransferDescription<Pick<CheckedReply, 'stored'>>;
+
+/** The form actions of a page with an export and import, as `transferActions` makes them. */
+export const TRANSFER_ACTIONS = { export: 'exportRows', check: 'checkImport', commit: 'commitImport' } as const;
 
 /** The labels of the fields every collection has. */
 const SHARED_FIELDS: Readonly<Record<string, TranslationKey>> = {
@@ -36,7 +46,7 @@ const SHARED_FIELDS: Readonly<Record<string, TranslationKey>> = {
 };
 
 /** The generic sentences of the dialogs. */
-const SENTENCES: TransferTexts['sentences'] = {
+export const TRANSFER_SENTENCES: TransferTexts['sentences'] = {
   exportTitle: 'adminApp.collections.transfer.exportTitle',
   exportScope: 'adminApp.collections.transfer.exportScope',
   importTitle: 'adminApp.collections.transfer.importTitle',
@@ -68,6 +78,8 @@ export function defineCollectionTransfer({
   collections,
   fileSlug,
   rules,
+  exportOptions,
+  memberLabels = {},
   texts
 }: CollectionTransferInput): CollectionTransfer {
   const byName = new Map<string, AdminCollection>(collections.map((collection) => [collection.name, collection]));
@@ -77,20 +89,25 @@ export function defineCollectionTransfer({
 
   return {
     format,
-    collections,
-    actions: { export: 'exportRows', check: 'checkImport', commit: 'commitImport' },
+    actions: TRANSFER_ACTIONS,
     fileSlug,
-    plan: ({ checked, ...input }) => planImport({ ...input, format, stored: checked.stored, rules }),
+    exportOptions,
+    plan: (input) => {
+      const { checked, ...rest } = input;
+      const own = typeof rules === 'function' ? rules(input) : rules;
+      return planImport({ ...rest, format, stored: checked.stored, rules: own });
+    },
     texts: {
       ...texts,
-      sentences: { ...SENTENCES, ...texts?.sentences },
+      sentences: { ...TRANSFER_SENTENCES, ...texts?.sentences },
       kinds: Object.fromEntries(
         collections.map(({ interchange, texts: { kind, title } }) => [
           interchange.kind,
           { name: kind, collection: title, refused: 'adminApp.collections.transfer.refused' }
         ])
       ),
-      fieldLabel: (field, kind) => byKind.get(kind)?.fields[field]?.label ?? SHARED_FIELDS[field],
+      fieldLabel: (field, kind) =>
+        byKind.get(kind)?.fields[field]?.label ?? SHARED_FIELDS[field] ?? memberLabels[field],
       valueLabel: (ref, value) => texts?.valueLabel?.(ref, value) ?? optionLabel(collections, ref, value)
     }
   };

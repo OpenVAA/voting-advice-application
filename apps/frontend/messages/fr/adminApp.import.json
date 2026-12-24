@@ -102,7 +102,8 @@
             "categories=*, questions=*": "Le fichier contient toutes les catégories et questions du projet, brouillons compris, quels que soient les filtres : {categories} catégories et {questions} questions."
           }
         }
-      ]
+      ],
+      "options": "Contenu du fichier"
     },
     "import": {
       "title": "Importer des questions",
@@ -115,7 +116,8 @@
       "intro": "Les lignes sont associées aux catégories et questions enregistrées par leur identifiant externe. Une ligne avec un nouvel identifiant externe est créée ; une ligne correspondante est mise à jour. Les cellules vides laissent les valeurs enregistrées inchangées, et rien n’est supprimé.",
       "file": {
         "label": "Fichier à importer",
-        "hint": "Un fichier JSON, CSV ou Excel exporté depuis cette page, ou rédigé dans le même format. Au plus {maxMb} Mo et {maxRows} lignes."
+        "hint": "Un fichier JSON, CSV ou Excel exporté depuis cette page, ou rédigé dans le même format. Au plus {maxMb} Mo et {maxRows} lignes.",
+        "hintJson": "Un fichier JSON exporté depuis cette page. Au plus {maxMb} Mo et {maxRows} lignes au total."
       },
       "check": "Vérifier le fichier",
       "checking": "Comparaison du fichier avec les questions enregistrées…",
@@ -135,7 +137,8 @@
       "readXlsx": "{fileName} : classeur Excel, {rows} lignes.",
       "separatorComma": "virgules",
       "separatorSemicolon": "points-virgules",
-      "separatorTab": "tabulations"
+      "separatorTab": "tabulations",
+      "notJson": "Choisissez un fichier JSON."
     },
     "summary": {
       "create": "À créer",
@@ -207,7 +210,10 @@
       "empty": "(vide)",
       "cleared": "(effacé)",
       "true": "Oui",
-      "false": "Non"
+      "false": "Non",
+      "record": "{field} {number}: {member}",
+      "answer": "Réponse à {question}",
+      "answerInfo": "Commentaire sur {question} ({language})"
     },
     "notices": {
       "emptyOverStored": "{field} est vide dans le fichier, donc la valeur enregistrée est conservée. Pour la supprimer, écrivez {token} dans la cellule.",

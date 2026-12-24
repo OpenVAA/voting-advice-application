@@ -145,12 +145,15 @@ export const CONSTITUENCIES = defineAdminCollection({
   editor: ['name', 'short_name', 'info', 'parent', 'keywords', 'sort_order']
 });
 
+/** The lists of the structure that are links between rows. */
+export const STRUCTURE_LINK_KEYS: ReadonlyArray<string> = ['constituency_groups', 'constituencies'];
+
 /** The export and import of the three collections in one file, offered on each one's list. */
 export const STRUCTURE_TRANSFER = defineCollectionTransfer({
   format: STRUCTURE_FORMAT,
   collections: [ELECTIONS, CONSTITUENCY_GROUPS, CONSTITUENCIES],
   fileSlug: 'structure',
-  rules: { linkKeys: ['constituency_groups', 'constituencies'] },
+  rules: { linkKeys: STRUCTURE_LINK_KEYS },
   texts: {
     sentences: { exportScope: 'adminApp.structure.transfer.exportScope' },
     refusals: { cycle: 'adminApp.structure.transfer.cycle', nominations: 'adminApp.structure.transfer.nominations' }

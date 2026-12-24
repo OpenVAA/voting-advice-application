@@ -28,6 +28,7 @@ import type { CollectionTransfer } from '#lib/admin/collections/collectionTransf
 import type { ImportCommit } from '#lib/admin/collections/import/importPlan.type.ts';
 import type { Route, RouteOptions } from '#lib/routes/index.ts';
 import type { CommitWriter, PageAccess } from './collectionPages';
+import type { StoredReader } from './storedRows';
 
 type Params = Partial<Record<string, string>>;
 type LoadEvent = ServerLoadEvent<Params, PageAccess & Record<string, unknown>>;
@@ -41,6 +42,12 @@ export type TransferWriter = (
   writer: ReturnType<typeof createAdminWriter>,
   commit: ImportCommit
 ) => ReturnType<CommitWriter>;
+
+/** Makes what reads a transfer's stored rows with the admin's writer. @default the rows of the format's collections */
+export type TransferReader = (
+  writer: ReturnType<typeof createAdminWriter>,
+  locales: ReadonlyArray<string>
+) => StoredReader;
 
 /**
  * The list page's load, which reads the query from the address.
@@ -56,21 +63,41 @@ export function collectionListLoad(collection: AdminCollection) {
  * @param collection - The collection.
  * @param transfer - Its export and import.
  * @param write - See {@link TransferWriter}.
+ * @param reader - See {@link TransferReader}.
  */
-export function collectionListRoute(collection: AdminCollection, transfer: CollectionTransfer, write: TransferWriter) {
+export function collectionListRoute(
+  collection: AdminCollection,
+  transfer: CollectionTransfer,
+  write: TransferWriter,
+  reader?: TransferReader
+) {
+  return { load: collectionListLoad(collection), actions: transferActions(transfer, write, reader) };
+}
+
+/**
+ * The actions of an export and import: `exportRows`, `checkImport` and `commitImport`.
+ * @param transfer - The export and import.
+ * @param write - See {@link TransferWriter}.
+ * @param reader - See {@link TransferReader}.
+ */
+export function transferActions(transfer: CollectionTransfer, write: TransferWriter, reader?: TransferReader) {
   return {
-    load: collectionListLoad(collection),
-    actions: {
-      exportRows: adminFormAction((_event: ActionEvent, _form, writer) =>
-        exportRows(transfer, writer, projectLocales())
-      ),
-      checkImport: adminFormAction((_event: ActionEvent, form, writer) =>
-        checkImport(transfer, writer, form, projectLocales())
-      ),
-      commitImport: adminFormAction((_event: ActionEvent, form, writer) =>
-        commitImport(transfer, writer, form, projectLocales(), (commit) => write(writer, commit))
+    exportRows: adminFormAction((_event: ActionEvent, form, writer) =>
+      exportRows(transfer, writer, projectLocales(), form, reader?.(writer, projectLocales()))
+    ),
+    checkImport: adminFormAction((_event: ActionEvent, form, writer) =>
+      checkImport(transfer, writer, form, projectLocales(), reader?.(writer, projectLocales()))
+    ),
+    commitImport: adminFormAction((_event: ActionEvent, form, writer) =>
+      commitImport(
+        transfer,
+        writer,
+        form,
+        projectLocales(),
+        (commit) => write(writer, commit),
+        reader?.(writer, projectLocales())
       )
-    }
+    )
   };
 }
 

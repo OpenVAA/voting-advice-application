@@ -102,7 +102,8 @@
             "categories=*, questions=*": "Tiedostossa on kaikki projektin kategoriat ja kysymykset luonnokset mukaan lukien, suodattimista riippumatta: {categories} kategoriaa ja {questions} kysymystä."
           }
         }
-      ]
+      ],
+      "options": "Mitä tiedostossa on"
     },
     "import": {
       "title": "Tuo kysymyksiä",
@@ -115,7 +116,8 @@
       "intro": "Rivit yhdistetään tallennettuihin kategorioihin ja kysymyksiin ulkoisen tunnisteen perusteella. Rivi, jolla on uusi ulkoinen tunniste, luodaan; vastaava rivi päivitetään. Tyhjät solut jättävät tallennetut arvot ennalleen, eikä mitään poisteta.",
       "file": {
         "label": "Tuotava tiedosto",
-        "hint": "Tältä sivulta viety tai samassa muodossa kirjoitettu JSON-, CSV- tai Excel-tiedosto. Enintään {maxMb} Mt ja {maxRows} riviä."
+        "hint": "Tältä sivulta viety tai samassa muodossa kirjoitettu JSON-, CSV- tai Excel-tiedosto. Enintään {maxMb} Mt ja {maxRows} riviä.",
+        "hintJson": "Tältä sivulta viety JSON-tiedosto. Enintään {maxMb} Mt ja yhteensä {maxRows} riviä."
       },
       "check": "Tarkista tiedosto",
       "checking": "Tiedostoa verrataan tallennettuihin kysymyksiin…",
@@ -135,7 +137,8 @@
       "readXlsx": "{fileName}: Excel-työkirja, {rows} riviä.",
       "separatorComma": "pilkku",
       "separatorSemicolon": "puolipiste",
-      "separatorTab": "sarkain"
+      "separatorTab": "sarkain",
+      "notJson": "Valitse JSON-tiedosto."
     },
     "summary": {
       "create": "Luotavat",
@@ -207,7 +210,10 @@
       "empty": "(tyhjä)",
       "cleared": "(tyhjennetty)",
       "true": "Kyllä",
-      "false": "Ei"
+      "false": "Ei",
+      "record": "{field} {number}: {member}",
+      "answer": "Vastaus kysymykseen {question}",
+      "answerInfo": "Perustelu kysymykseen {question} ({language})"
     },
     "notices": {
       "emptyOverStored": "{field} on tiedostossa tyhjä, joten tallennettu arvo säilyy. Poista se kirjoittamalla soluun {token}.",

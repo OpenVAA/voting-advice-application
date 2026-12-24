@@ -102,7 +102,8 @@
             "categories=*, questions=*": "Fail sisaldab kõiki projekti kategooriaid ja küsimusi koos mustanditega, olenemata sellest, mida filtrid näitavad: {categories} kategooriat ja {questions} küsimust."
           }
         }
-      ]
+      ],
+      "options": "Mida fail sisaldab"
     },
     "import": {
       "title": "Impordi küsimused",
@@ -115,7 +116,8 @@
       "intro": "Read seotakse salvestatud kategooriate ja küsimustega välise tunnuse järgi. Uue välise tunnusega rida luuakse; vastav rida uuendatakse. Tühjad lahtrid jätavad salvestatud väärtused muutmata ja midagi ei kustutata.",
       "file": {
         "label": "Imporditav fail",
-        "hint": "Sellelt lehelt eksporditud või samas vormingus kirjutatud JSON-, CSV- või Exceli fail. Kuni {maxMb} MB ja {maxRows} rida."
+        "hint": "Sellelt lehelt eksporditud või samas vormingus kirjutatud JSON-, CSV- või Exceli fail. Kuni {maxMb} MB ja {maxRows} rida.",
+        "hintJson": "Sellelt lehelt eksporditud JSON-fail. Kokku kõige rohkem {maxMb} MB ja {maxRows} rida."
       },
       "check": "Kontrolli faili",
       "checking": "Faili võrreldakse salvestatud küsimustega…",
@@ -135,7 +137,8 @@
       "readXlsx": "{fileName}: Exceli töövihik, {rows} rida.",
       "separatorComma": "koma",
       "separatorSemicolon": "semikoolon",
-      "separatorTab": "tabulaator"
+      "separatorTab": "tabulaator",
+      "notJson": "Vali JSON-fail."
     },
     "summary": {
       "create": "Luuakse",
@@ -207,7 +210,10 @@
       "empty": "(tühi)",
       "cleared": "(tühjendatud)",
       "true": "Jah",
-      "false": "Ei"
+      "false": "Ei",
+      "record": "{field} {number}: {member}",
+      "answer": "Vastus küsimusele {question}",
+      "answerInfo": "Kommentaar küsimusele {question} ({language})"
     },
     "notices": {
       "emptyOverStored": "{field} on failis tühi, seega salvestatud väärtus jääb alles. Selle eemaldamiseks kirjuta lahtrisse {token}.",

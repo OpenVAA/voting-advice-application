@@ -102,7 +102,8 @@
             "categories=*, questions=*": "D’Datei enthält all Kategorien a Froe vum Projet, Entwërf inklusiv, egal wat d’Filteren uweisen: {categories} Kategorien an {questions} Froen."
           }
         }
-      ]
+      ],
+      "options": "Wat an der Datei steet"
     },
     "import": {
       "title": "Froen importéieren",
@@ -115,7 +116,8 @@
       "intro": "D’Zeile ginn iwwer d’extern ID de gespäicherte Kategorien a Froe zougeuerdnet. Eng Zeil mat enger neier externer ID gëtt erstallt; eng passend Zeil gëtt aktualiséiert. Eidel Zellen loossen déi gespäichert Wäerter onverännert, an et gëtt näischt geläscht.",
       "file": {
         "label": "Datei fir ze importéieren",
-        "hint": "Eng JSON-, CSV- oder Excel-Datei, déi vun dëser Säit exportéiert oder am selwechte Format geschriwwe gouf. Maximal {maxMb} MB a {maxRows} Zeilen."
+        "hint": "Eng JSON-, CSV- oder Excel-Datei, déi vun dëser Säit exportéiert oder am selwechte Format geschriwwe gouf. Maximal {maxMb} MB a {maxRows} Zeilen.",
+        "hintJson": "Eng JSON-Datei, déi vun dëser Säit exportéiert gouf. Héchstens {maxMb} MB a {maxRows} Zeilen am Ganzen."
       },
       "check": "Datei kontrolléieren",
       "checking": "D’Datei gëtt mat de gespäicherte Froe verglach…",
@@ -135,7 +137,8 @@
       "readXlsx": "{fileName}: Excel-Classeur, {rows} Zeilen.",
       "separatorComma": "Kommaen",
       "separatorSemicolon": "Semikolonen",
-      "separatorTab": "Tabulatoren"
+      "separatorTab": "Tabulatoren",
+      "notJson": "Wielt eng JSON-Datei."
     },
     "summary": {
       "create": "Ze erstellen",
@@ -207,7 +210,10 @@
       "empty": "(eidel)",
       "cleared": "(geläscht)",
       "true": "Jo",
-      "false": "Nee"
+      "false": "Nee",
+      "record": "{field} {number}: {member}",
+      "answer": "Äntwert op {question}",
+      "answerInfo": "Kommentar zu {question} ({language})"
     },
     "notices": {
       "emptyOverStored": "{field} ass an der Datei eidel, dofir bleift de gespäicherte Wäert. Fir en ewechzehuelen, schreift {token} an d’Zell.",

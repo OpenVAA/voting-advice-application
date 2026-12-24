@@ -99,6 +99,110 @@
     },
     "backToContestant": "Tagasi kandidaadi või erakonna lehele",
     "editAll": "Muuda kõiki andmeid",
-    "contestantDeleted": "Kandidaat või erakond on kustutatud."
+    "contestantDeleted": "Kandidaat või erakond on kustutatud.",
+    "transfer": {
+      "exportTitle": "Ekspordi kandidaadid ja erakonnad",
+      "exportScope": "Failis on kõik valitud liiki read koos kandideerimistega, olenemata sellest, mida filtrid näitavad.",
+      "importTitle": "Impordi kandidaadid ja erakonnad",
+      "importIntro": "Üks fail võib sisaldada kandidaate, erakondi, valimisliite ja rühmitusi koos kandideerimiste, vastuste ja kutsetega. Read seotakse salvestatud ridadega välise tunnuse järgi: uus luuakse, vastav uuendatakse. Tühjad lahtrid jätavad salvestatud väärtused muutmata, midagi ei kustutata ja ühtegi kirja ei saadeta.",
+      "options": {
+        "answers": "Vastused ja kommentaarid",
+        "answersHint": "Iga küsimuse kohta üks veerg. Pildid jäetakse välja.",
+        "addresses": "E-posti aadressid",
+        "addressesHint": "Kontode ja avatud kutsete aadressid. Need on isikuandmed: märgi see ainult siis, kui neid vajad, ja hoia faili turvaliselt."
+      },
+      "fields": {
+        "nomination": "Kandideerimine",
+        "answers": "Vastused",
+        "invitation": "Kutse"
+      },
+      "issues": {
+        "nomination_ambiguous": "Sellele reale vastab mitu salvestatud kandideerimist. Nimeta erakond või valimisliit, et oleks selge, millist mõeldakse.",
+        "nomination_duplicate": "Real on sama kandideerimine kaks korda.",
+        "nomination_not_admitted": "Valimised {id} ei võta seda liiki kandideerimisi vastu.",
+        "constituency_not_in_election": "Valimisringkond {id} ei kuulu valimiste {election} juurde.",
+        "nomination_two_parents": "Nimeta kas erakond või rühmitus, mitte mõlemat. Rühmitus näitab juba oma erakonda.",
+        "nomination_parent_refused": "Valimistel {id} ei saa seda liiki kandideerimine selle all olla.",
+        "nomination_parent_required": "Valimistel {id} peab iga kandidaadi üles seadma erakond. Nimeta erakond.",
+        "symbol_too_long": "Numbris või sümbolis on üle {max} tähemärgi.",
+        "confirm_not_allowed": "Sul ei ole õigust muuta, kas see on kinnitatud. Jäta lahter tühjaks.",
+        "unknown_question": "Projektis ei ole küsimust välise tunnusega {id}.",
+        "draft_question": "Küsimus {id} on mustand ega võta vastuseid vastu. Avalda see enne või jäta lahter tühjaks.",
+        "image_answer": "Küsimusele {id} vastatakse pildiga, mida fail kanda ei saa.",
+        "invalid_answer": "See ei ole vastus, mida küsimus {id} vastu võtab. Kirjuta valikute tunnused, mitte nende tekstid.",
+        "comment_without_answer": "Küsimusel {id} on kommentaar, kuid vastust ei ole.",
+        "invalid_invitation": "Kirjuta e-posti aadress või registreerimiskoodi saamiseks sõna {code}.",
+        "invitation_email_off": "Projekti seaded ei luba siin e-postiga kutsuda.",
+        "invitation_code_off": "Projekti seaded ei luba siin registreerimiskoode."
+      },
+      "notices": {
+        "nominationsKept": [
+          {
+            "declarations": ["input count"],
+            "selectors": ["count"],
+            "match": {
+              "count=1": "1 salvestatud kandideerimist ei ole failis. See jäetakse alles: import ei eemalda kunagi kandideerimist.",
+              "count=*": "{count} salvestatud kandideerimist ei ole failis. Need jäetakse alles: import ei eemalda kunagi kandideerimist."
+            }
+          }
+        ],
+        "invitationsSkipped": [
+          {
+            "declarations": ["input count"],
+            "selectors": ["count"],
+            "match": {
+              "count=1": "1 real on kutse kellelegi, kellel on juba konto või avatud kutse. Teda ei kutsuta uuesti.",
+              "count=*": "{count} real on kutse kellelegi, kellel on juba konto või avatud kutse. Neid ei kutsuta uuesti."
+            }
+          }
+        ]
+      },
+      "result": {
+        "nominations": [
+          {
+            "declarations": ["input count"],
+            "selectors": ["count"],
+            "match": {
+              "count=1": "1 kandideerimine lisatud või muudetud",
+              "count=*": "{count} kandideerimist lisatud või muudetud"
+            }
+          }
+        ],
+        "invited": [
+          {
+            "declarations": ["input count"],
+            "selectors": ["count"],
+            "match": {
+              "count=1": "1 e-posti kutse loodud. See saadetakse alles siis, kui sellest teada annad.",
+              "count=*": "{count} e-posti kutset loodud. Need saadetakse alles siis, kui neist teada annad."
+            }
+          }
+        ]
+      },
+      "codes": {
+        "warning": [
+          {
+            "declarations": ["input count"],
+            "selectors": ["count"],
+            "match": {
+              "count=1": "1 registreerimiskood loodi ja laaditi alla tabelina. Pärast sulgemist ei saa seda uuesti näidata.",
+              "count=*": "{count} registreerimiskoodi loodi ja laaditi alla tabelina. Pärast sulgemist ei saa neid uuesti näidata."
+            }
+          }
+        ],
+        "download": "Laadi koodid uuesti alla",
+        "failed": "Faili ei saanud luua. Proovi enne sulgemist uuesti."
+      },
+      "pendingParents": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "1 kandideerimine on välja jäetud: see soovib erakonda, mida projektis ei ole. Lahenda see ootel ülesannete all.",
+            "count=*": "{count} kandideerimist on välja jäetud: need soovivad erakonda, mida projektis ei ole. Lahenda need ootel ülesannete all."
+          }
+        }
+      ]
+    }
   }
 }

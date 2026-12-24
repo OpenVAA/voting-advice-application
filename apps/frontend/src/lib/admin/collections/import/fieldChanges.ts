@@ -13,6 +13,8 @@ import type { ImportItem } from './importValues';
  * - `field`: an item key as a whole.
  * - `locale`: one locale of a localized field.
  * - `path`: one key path of an object or a colour.
+ * - `record`: one value of a record of a list, by the record's 0-based place after the import.
+ * - `answer`: the answer to a question, or its comment in one locale.
  * - `choiceLabel`, `choiceValue`: one locale of a choice's label, or its value, by the choice's id.
  * - `choiceOrder`: the list of choice ids, whose `before` and `after` are those ids.
  */
@@ -20,6 +22,8 @@ export type FieldRef =
   | { at: 'field'; field: string }
   | { at: 'locale'; field: string; locale: string }
   | { at: 'path'; field: string; path: ReadonlyArray<string> }
+  | { at: 'record'; field: string; index: number; member: string }
+  | { at: 'answer'; field: string; question: string; locale?: string }
   | { at: 'choiceLabel'; choiceId: string; locale: string }
   | { at: 'choiceValue'; choiceId: string }
   | { at: 'choiceOrder' };
@@ -42,7 +46,12 @@ export type FieldChangesOptions = {
   locales: ReadonlyArray<string>;
   /** The locale a plain-text choice label is read in. */
   defaultLocale: string;
+  /** For each list of records, the place of each merged record among the stored ones, `undefined` for a new one. A list left out is compared place by place. */
+  recordPairs?: RecordPairs;
 };
+
+/** See {@link FieldChangesOptions.recordPairs}. */
+export type RecordPairs = Readonly<Record<string, ReadonlyArray<number | undefined>>>;
 
 /** Which keys of a format's items are compared in parts, and the order changes are listed in. */
 export type ChangeShape = {
@@ -52,6 +61,10 @@ export type ChangeShape = {
   objectKeys: ReadonlyArray<string>;
   /** The lists of references, whose order means nothing. */
   referenceListKeys: ReadonlyArray<string>;
+  /** The lists of records, compared record by record. */
+  recordKeys: ReadonlyArray<string>;
+  /** The answers, compared question by question. */
+  answerKeys: ReadonlyArray<string>;
   /** The item keys in the order their changes are listed; any other key follows alphabetically. */
   order: ReadonlyArray<string>;
 };
@@ -67,6 +80,8 @@ export function changeShape({ collections }: Pick<InterchangeFormat, 'collection
     localizedKeys: [...new Set(all.flatMap(({ localizedKeys }) => localizedKeys))],
     objectKeys: [...new Set(all.flatMap(({ pathRoots }) => pathRoots))].filter((key) => key !== 'choices'),
     referenceListKeys: [...new Set(all.flatMap(({ referenceListKeys }) => referenceListKeys))],
+    recordKeys: [...new Set(all.flatMap(({ recordKeys }) => recordKeys))],
+    answerKeys: [...new Set(all.flatMap(({ answerKeys }) => answerKeys))],
     order: order ?? [...new Set(all.flatMap(({ fields }) => Object.keys(fields)))]
   } satisfies ChangeShape;
 }
@@ -100,6 +115,10 @@ export function fieldChanges(
       );
     else if (shape.objectKeys.includes(field))
       changes.push(...objectChanges(field, canonical(before[field]), canonical(merged[field]), []));
+    else if (shape.recordKeys.includes(field))
+      changes.push(...recordChanges(field, before[field], merged[field], options.recordPairs?.[field]));
+    else if (shape.answerKeys.includes(field))
+      changes.push(...answerChanges(field, before[field], merged[field], options));
     else if (field === 'choices') changes.push(...choiceChanges(before.choices, merged.choices, options));
     else {
       const from = canonicalValue(before[field]);
@@ -180,6 +199,50 @@ function objectChanges(field: string, before: unknown, after: unknown, path: Arr
     }
   }
   return [change({ at: 'path', field, path }, before, after)];
+}
+
+/** The changed values of each record of a list; a stored record that no merged one is paired with is not listed. */
+function recordChanges(
+  field: string,
+  before: unknown,
+  after: unknown,
+  pairs?: ReadonlyArray<number | undefined>
+): Array<FieldChange> {
+  const from = (Array.isArray(before) ? before : []) as Array<ImportItem>;
+  const to = (Array.isArray(after) ? after : []) as Array<ImportItem>;
+  return to.flatMap((record, index) => {
+    const position = pairs ? pairs[index] : index;
+    const stored = (position === undefined ? undefined : from[position]) ?? {};
+    return [...new Set([...Object.keys(stored), ...Object.keys(record)])]
+      .filter((member) => !isEqualJson(canonical(stored[member]), canonical(record[member])))
+      .map((member) =>
+        change({ at: 'record', field, index, member }, canonical(stored[member]), canonical(record[member]))
+      );
+  });
+}
+
+/** The changed answers and comments, by question. */
+function answerChanges(
+  field: string,
+  before: unknown,
+  after: unknown,
+  options: FieldChangesOptions
+): Array<FieldChange> {
+  const from = (isPlainObject(before) ? before : {}) as Record<string, ImportItem | undefined>;
+  const to = (isPlainObject(after) ? after : {}) as Record<string, ImportItem | undefined>;
+  return [...new Set([...Object.keys(from), ...Object.keys(to)])].flatMap((question) => {
+    const values = [canonical(from[question]?.value), canonical(to[question]?.value)];
+    return [
+      ...(isEqualJson(values[0], values[1]) ? [] : [change({ at: 'answer', field, question }, values[0], values[1])]),
+      ...localeChanges(
+        from[question]?.info,
+        to[question]?.info,
+        options,
+        (locale) => ({ at: 'answer', field, question, locale }),
+        options.defaultLocale
+      )
+    ];
+  });
 }
 
 /** The changes of two choice lists: the id order, then each merged choice's label locales and value. */

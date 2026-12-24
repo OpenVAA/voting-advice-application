@@ -1,0 +1,13 @@
+{
+  "adminApp.project": {
+    "transfer": {
+      "title": "Projet entier",
+      "intro": "Déplacez les élections, circonscriptions, questions, candidats, partis, alliances et factions d’un projet dans un seul fichier, pour une sauvegarde ou vers un autre projet.",
+      "leftOut": "Les images, les paramètres, les traductions des textes de l’application et les comptes des utilisateurs ne sont pas dans le fichier.",
+      "exportTitle": "Exporter le projet entier",
+      "exportScope": "Le fichier contient la structure électorale, toutes les questions, brouillons compris, et tous les candidats, partis, alliances et factions avec leurs candidatures.",
+      "importTitle": "Importer un projet entier",
+      "importIntro": "Choisissez un fichier JSON exporté depuis cette page. Les lignes sont associées à celles enregistrées par leur identifiant externe : une nouvelle est créée, une ligne correspondante est mise à jour. Rien n’est supprimé, aucun e-mail n’est envoyé, et le fichier est importé en entier ou pas du tout."
+    }
+  }
+}

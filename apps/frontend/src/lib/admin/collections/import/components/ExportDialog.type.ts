@@ -1,13 +1,10 @@
 import type { AdminDialogProps } from '#lib/admin/components/dialog/index.ts';
-import type { TransferDescription } from '../importDescription.type';
+import type { TransferDescription, TransferFileFormat } from '../importDescription.type';
 import type { ExportedReply } from '../importPlan.type';
 import type { ImportPostAction } from '../importSession.svelte';
 
-/** A file format the export writes. */
-export type ExportFormat = 'xlsx' | 'csv' | 'json';
-
 /** What an export saved: the file's name and format, and the reply it was made from. */
-export type ExportOutcome = { fileName: string; format: ExportFormat; reply: ExportedReply };
+export type ExportOutcome = { fileName: string; format: TransferFileFormat; reply: ExportedReply };
 
 export type ExportDialogProps = Omit<
   AdminDialogProps,

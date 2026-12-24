@@ -9,6 +9,7 @@ The project's candidates and parties, one tab each, searched, filtered and paged
 - A tab change keeps the search and the filters and starts at the first page.
 - The constituency filter offers the constituencies of the chosen election, or every one when no election is chosen.
 - The ticked contestants, or every one the search matches, can be given registration codes or have their invitations announced. A project that allows neither has no such selection.
+- Import and Export move all candidates and parties, with alliances and factions, whichever tab is open.
 - Add opens the form for a new contestant of the tab's type. After a contestant was deleted, the page says so.
 - An empty list says that there are no contestants of the type yet; a search or filter that finds nothing says that nothing matches; a page past the last links to the first; a list that could not be read says so.
 -->
@@ -16,7 +17,7 @@ The project's candidates and parties, one tab each, searched, filtered and paged
 <script lang="ts">
   import { CONTESTANT_ACCOUNT_STATES } from '@openvaa/app-shared';
   import { onMount } from 'svelte';
-  import { takeOutcome } from '#lib/admin/collections/components/index.ts';
+  import { CollectionTransferActions, takeOutcome } from '#lib/admin/collections/components/index.ts';
   import { AdminPage } from '#lib/admin/components/page/index.ts';
   import { createRowSelection } from '#lib/admin/components/selection/index.ts';
   import { StatusBanner } from '#lib/admin/components/statusBanner/index.ts';
@@ -30,6 +31,7 @@ The project's candidates and parties, one tab each, searched, filtered and paged
     parseContestantListQuery,
     serializeContestantListQuery
   } from '#lib/admin/contestants/listQuery.ts';
+  import { ENTITY_TRANSFER } from '#lib/admin/entities/entityTransfer.ts';
   import { listHref as hrefOf } from '#lib/admin/utils/urlList.ts';
   import { Button } from '#lib/components/button/index.ts';
   import { tabPanelAttributes, Tabs } from '#lib/components/tabs/index.ts';
@@ -178,7 +180,7 @@ The project's candidates and parties, one tab each, searched, filtered and paged
 
     <div {...panel}>
       {#if listPage}
-        <div class="mb-md flex">
+        <div class="mb-md gap-md flex flex-wrap items-center">
           <Button
             href={getRoute.current({ route: 'AdminAppContestantNew', entityType: data.query.tab })}
             variant="main"
@@ -186,6 +188,10 @@ The project's candidates and parties, one tab each, searched, filtered and paged
             class="w-auto"
             text={t(`adminApp.entities.${data.query.tab}s.newTitle`)}
             data-testid="admin-contestants-add" />
+          <CollectionTransferActions
+            transfer={ENTITY_TRANSFER}
+            testId="admin-contestants"
+            onDone={(text) => (status = { text })} />
         </div>
       {/if}
       <ContestantList

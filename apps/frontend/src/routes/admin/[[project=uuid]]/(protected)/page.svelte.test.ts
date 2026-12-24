@@ -63,6 +63,7 @@ describe('the Admin App home page', () => {
       '/AdminAppConstituencyGroups',
       '/AdminAppConstituencies',
       '/AdminAppQuestions',
+      '/AdminAppProjectFile',
       '/AdminAppJobs'
     ]);
   });

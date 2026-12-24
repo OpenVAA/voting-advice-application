@@ -99,6 +99,110 @@
     },
     "backToContestant": "Back to the contestant",
     "editAll": "Edit all details",
-    "contestantDeleted": "The contestant was deleted."
+    "contestantDeleted": "The contestant was deleted.",
+    "transfer": {
+      "exportTitle": "Export candidates and parties",
+      "exportScope": "The file holds everything of the chosen kinds with their nominations, whatever the filters show.",
+      "importTitle": "Import candidates and parties",
+      "importIntro": "One file can hold candidates, parties, alliances and factions with their nominations, answers and invitations. Rows are matched to the stored ones by external id: a new one is created, a matching one is updated. Empty cells leave stored values unchanged, nothing is deleted, and no mail is sent.",
+      "options": {
+        "answers": "Answers and comments",
+        "answersHint": "One column for each question. Images are left out.",
+        "addresses": "Email addresses",
+        "addressesHint": "The addresses of accounts and open invitations. They are personal data: tick this only when you need them, and keep the file safe."
+      },
+      "fields": {
+        "nomination": "Nomination",
+        "answers": "Answers",
+        "invitation": "Invitation"
+      },
+      "issues": {
+        "nomination_ambiguous": "Several stored nominations fit this row. Name the party or alliance to tell which one is meant.",
+        "nomination_duplicate": "The row holds the same nomination twice.",
+        "nomination_not_admitted": "The election {id} does not take nominations of this kind.",
+        "constituency_not_in_election": "The constituency {id} is not one of the election {election}.",
+        "nomination_two_parents": "Give either the party or the faction, not both. A faction already tells its party.",
+        "nomination_parent_refused": "In the election {id}, a nomination of this kind cannot be under this.",
+        "nomination_parent_required": "In the election {id}, every candidate must be nominated by a party. Name the party.",
+        "symbol_too_long": "The number or symbol has more than {max} characters.",
+        "confirm_not_allowed": "You are not allowed to change whether this is confirmed. Leave the cell empty.",
+        "unknown_question": "The project has no question with the external id {id}.",
+        "draft_question": "The question {id} is a draft and takes no answers. Publish it first, or leave the cell empty.",
+        "image_answer": "The question {id} is answered with an image, which a file cannot carry.",
+        "invalid_answer": "This is not an answer the question {id} takes. Write the ids of choices, not their labels.",
+        "comment_without_answer": "There is a comment on the question {id} but no answer to it.",
+        "invalid_invitation": "Write an email address, or the word {code} for a registration code.",
+        "invitation_email_off": "The project’s settings do not allow inviting by email here.",
+        "invitation_code_off": "The project’s settings do not allow registration codes here."
+      },
+      "notices": {
+        "nominationsKept": [
+          {
+            "declarations": ["input count"],
+            "selectors": ["count"],
+            "match": {
+              "count=1": "1 stored nomination is not in the file. It is kept: an import never removes a nomination.",
+              "count=*": "{count} stored nominations are not in the file. They are kept: an import never removes a nomination."
+            }
+          }
+        ],
+        "invitationsSkipped": [
+          {
+            "declarations": ["input count"],
+            "selectors": ["count"],
+            "match": {
+              "count=1": "1 row names an invitation for somebody who already has an account or an open invitation. It is not invited again.",
+              "count=*": "{count} rows name an invitation for somebody who already has an account or an open invitation. They are not invited again."
+            }
+          }
+        ]
+      },
+      "result": {
+        "nominations": [
+          {
+            "declarations": ["input count"],
+            "selectors": ["count"],
+            "match": {
+              "count=1": "1 nomination added or changed",
+              "count=*": "{count} nominations added or changed"
+            }
+          }
+        ],
+        "invited": [
+          {
+            "declarations": ["input count"],
+            "selectors": ["count"],
+            "match": {
+              "count=1": "1 invitation by email made. It is sent only when you announce it.",
+              "count=*": "{count} invitations by email made. They are sent only when you announce them."
+            }
+          }
+        ]
+      },
+      "codes": {
+        "warning": [
+          {
+            "declarations": ["input count"],
+            "selectors": ["count"],
+            "match": {
+              "count=1": "1 registration code was made and downloaded as a spreadsheet. It cannot be shown again once you close this.",
+              "count=*": "{count} registration codes were made and downloaded as a spreadsheet. They cannot be shown again once you close this."
+            }
+          }
+        ],
+        "download": "Download the codes again",
+        "failed": "The file could not be made. Try again before you close this."
+      },
+      "pendingParents": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "1 nomination is left out: it asks for a party the project does not have. Resolve it under Pending tasks.",
+            "count=*": "{count} nominations are left out: they ask for a party the project does not have. Resolve them under Pending tasks."
+          }
+        }
+      ]
+    }
   }
 }

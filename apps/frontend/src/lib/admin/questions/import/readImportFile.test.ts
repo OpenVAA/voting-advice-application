@@ -6,11 +6,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { QUESTION_FORMAT } from '@openvaa/app-shared';
 import { describe, expect, it } from 'vitest';
-import {
-  MAX_IMPORT_BYTES,
-  MAX_IMPORT_ROWS,
-  readImportFile as readFile
-} from '#lib/admin/collections/import/readImportFile.ts';
+import { IMPORT_LIMITS, readImportFile as readFile } from '#lib/admin/collections/import/readImportFile.ts';
 import { writeXlsxBlob, XLSX_MIME_TYPE } from '#lib/admin/collections/import/xlsx.ts';
 import type { QuestionImportPatch } from '@openvaa/app-shared';
 import type { ImportFileRead } from '#lib/admin/collections/import/readImportFile.ts';
@@ -65,7 +61,7 @@ describe('readImportFile limits', () => {
   });
 
   it('refuses a file one byte over 5 MB before reading it', async () => {
-    const big = file(new Uint8Array(MAX_IMPORT_BYTES + 1), 'big.csv', 'text/csv');
+    const big = file(new Uint8Array(IMPORT_LIMITS.maxBytes + 1), 'big.csv', 'text/csv');
     expect(await readImportFile(big, { locales: LOCALES })).toEqual({
       type: 'refused',
       key: 'adminApp.import.file.tooLarge',
@@ -237,11 +233,17 @@ describe('readImportFile XLSX', () => {
   });
 
   it('refuses a workbook of more than 5,000 data rows', async () => {
-    const rows = Array.from({ length: MAX_IMPORT_ROWS + 1 }, (_, i) => ['1', 'category', `c${i}`, `C ${i}`, 'opinion']);
+    const rows = Array.from({ length: IMPORT_LIMITS.maxRows + 1 }, (_, i) => [
+      '1',
+      'category',
+      `c${i}`,
+      `C ${i}`,
+      'opinion'
+    ]);
     expect(await readImportFile(await workbook(rows), { locales: LOCALES })).toEqual({
       type: 'refused',
       key: 'adminApp.import.file.tooManyRows',
-      params: { maxRows: MAX_IMPORT_ROWS }
+      params: { maxRows: IMPORT_LIMITS.maxRows }
     });
   });
 

@@ -1,7 +1,7 @@
 import { INTERCHANGE_CLEAR_TOKEN, namedColumn } from '@openvaa/app-shared';
 import { isEmptyValue } from './importValues';
 import type { ImportPathValue, ImportSource, InterchangeFormat } from '@openvaa/app-shared';
-import type { FieldRef } from './fieldChanges';
+import type { FieldRef, RecordPairs } from './fieldChanges';
 import type { ImportIssue, ImportNotice, ImportPlanRow, ImportStoredItem } from './importPlan.type';
 import type { ImportItem } from './importValues';
 
@@ -17,6 +17,7 @@ import type { ImportItem } from './importValues';
  * - `stored`: the stored item with its version, absent for a create.
  * - `merged`: the item after the merge, which a collection's own rules may complete.
  * - `cleared`: the values the clear token removed.
+ * - `recordPairs`: for each list of records the rules merged, the place of each record among the stored ones.
  */
 export type PlanningRow = {
   row: ImportPlanRow;
@@ -26,6 +27,7 @@ export type PlanningRow = {
   stored?: ImportStoredItem;
   merged: ImportItem;
   cleared: ReadonlyArray<string>;
+  recordPairs?: RecordPairs;
 };
 
 /** An issue with its path relative to the item. */
@@ -97,6 +99,13 @@ export function addCellNotices(
   storedItems: Readonly<Record<string, ReadonlyArray<ImportStoredItem>>>,
   defaultLocale: string
 ): void {
+  /** The stored external ids of digits only, by collection and without their leading zeros. */
+  const digitIds = new Map(
+    Object.entries(storedItems).map(([name, items]) => {
+      const ids = items.map(({ item }) => String(item.external_id)).filter((id) => DIGITS.test(id));
+      return [name, new Map(ids.reverse().map((id) => [withoutZeros(id), id]))];
+    })
+  );
   for (const planned of rows) {
     const { source, externalId } = planned.row;
     if (planned.stored && source)
@@ -105,9 +114,7 @@ export function addCellNotices(
         if (notice) planned.row.notices.push(source.row === undefined ? notice : { ...notice, column: entry });
       }
     if (!planned.stored && DIGITS.test(externalId)) {
-      const stored = storedItems[planned.collection]
-        .map(({ item }) => String(item.external_id))
-        .find((id) => DIGITS.test(id) && id !== externalId && withoutZeros(id) === withoutZeros(externalId));
+      const stored = digitIds.get(planned.collection)?.get(withoutZeros(externalId));
       if (stored !== undefined) planned.row.notices.push({ code: 'digitsId', params: { id: externalId, stored } });
     }
   }
@@ -147,16 +154,19 @@ function emptyOverStored(
     : undefined;
 }
 
-/** The table column a value at an item path came from: its localized column, its dotted column or its key's column. */
+/** The table column a value at an item path came from: the column of the longest part of its path, its dotted column or its key's column. */
 function columnOf(
   path: ReadonlyArray<string | number>,
   source: ImportSource,
   paths: ReadonlyArray<ImportPathValue>
 ): string | undefined {
   const text = path.map(String);
-  const [key, next] = text;
+  const [key] = text;
   if (key === undefined) return undefined;
-  if (next !== undefined && Object.hasOwn(source.columns, `${key}.${next}`)) return source.columns[`${key}.${next}`];
+  for (let length = text.length; length > 1; length--) {
+    const part = text.slice(0, length).join('.');
+    if (Object.hasOwn(source.columns, part)) return source.columns[part];
+  }
   const dotted = paths.find((entry) => {
     const full = [entry.root, ...entry.path];
     const length = Math.min(full.length, text.length);

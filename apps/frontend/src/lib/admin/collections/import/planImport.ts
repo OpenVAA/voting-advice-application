@@ -17,6 +17,7 @@ import type {
   ImportNotice,
   ImportPlan,
   ImportPlanRow,
+  ImportRowVersion,
   ImportStoredRows
 } from './importPlan.type';
 import type { ImportItem } from './importValues';
@@ -28,12 +29,15 @@ import type { ItemIssue, PlanningRow } from './planRows';
  * The browser runs it for the preview and the server runs it again, on rows it has just read, as the authority for the check and the commit, so the two never disagree. It answers codes and data, never text.
  */
 
+/** Item keys, or a function from a collection's name to its own when they differ. */
+export type KeysByCollection = ReadonlyArray<string> | ((collection: string) => ReadonlyArray<string>);
+
 /** The rules an import of particular collections adds to the planner's. Each step writes into the working rows. */
 export type ImportRules = {
   /** The keys the rules decide, which the merge leaves as stored. */
-  plannerKeys?: ReadonlyArray<string>;
+  plannerKeys?: KeysByCollection;
   /** The lists of references that are links between rows. The links a file leaves out are removed only when the admin chooses it; any other list is replaced whole. */
-  linkKeys?: ReadonlyArray<string>;
+  linkKeys?: KeysByCollection;
   /** The order changes are listed in. @defaultValue the order of the collections' fields */
   changeOrder?: ReadonlyArray<string>;
   /** The key whose change can make a stored value invalid, such as a type. */
@@ -61,6 +65,19 @@ export type ImportRules = {
    * @param rows - Every row.
    */
   confirm?: (rows: ReadonlyArray<PlanningRow>) => void;
+  /** The notices about the file as a whole, asked once every row is planned. */
+  fileNotices?: () => ReadonlyArray<ImportNotice>;
+  /**
+   * What the commit writes for a row, when it is not the item as the shared planner makes it.
+   * @param planned - The row, which is created or updated.
+   * @param item - The planner's item.
+   */
+  commitItem?: (planned: PlanningRow, item: ImportCommitItem) => ImportCommitItem;
+  /**
+   * The versions of the rows a row's item writes besides its own, such as its nominations.
+   * @param planned - The row, which is created or updated.
+   */
+  versions?: (planned: PlanningRow) => ReadonlyArray<ImportRowVersion>;
 };
 
 /** What {@link planImport} reads. */
@@ -93,7 +110,7 @@ export function planImport({
   removeLinks = false,
   rules = {}
 }: PlanInput): ImportPlan {
-  const { plannerKeys, linkKeys, decidingKey } = rules;
+  const { decidingKey } = rules;
   let leftOutLinks = 0;
   const options = { locales, defaultLocale };
   const shape = changeShape(format, rules.changeOrder);
@@ -131,6 +148,8 @@ export function planImport({
     const externalId = item.external_id;
     const storedEntry = storedByName.get(name)!.get(externalId);
     const storedItem = storedEntry?.item;
+    const plannerKeys = keysOf(rules.plannerKeys, name);
+    const linkKeys = keysOf(rules.linkKeys, name);
     const merge = mergeItem(collection, storedItem, entry, { defaultLocale, plannerKeys, linkKeys, removeLinks });
     leftOutLinks += merge.leftOutLinks.reduce((sum, { ids }) => sum + ids.length, 0);
     const nameKey = Object.hasOwn(collection.fields, 'name') ? 'name' : collection.localizedKeys[0];
@@ -183,7 +202,10 @@ export function planImport({
           locateIssue(missingAsType(issue, merged), planned, { decidingKey })
         )
       );
-    else if (rules.itemIssues && !isUnchanged(shape, storedItem, merged, options))
+    else if (
+      rules.itemIssues &&
+      !isUnchanged(shape, storedItem, merged, { ...options, recordPairs: planned.recordPairs })
+    )
       issues.push(...rules.itemIssues(planned).map((issue) => locateIssue(issue, planned, { decidingKey })));
     issues.push(
       ...referenceIssues(collection, merged, resolves).map((issue) => locateIssue(issue, planned, { decidingKey }))
@@ -196,12 +218,12 @@ export function planImport({
   );
   const planning = rules.complete?.(fileRows) ?? fileRows;
   addCellNotices(format, planning, stored.items, defaultLocale);
-  const fileNotices = attachParseNotices(planning, patch.notices);
+  const fileNotices = [...attachParseNotices(planning, patch.notices), ...(rules.fileNotices?.() ?? [])];
   if (stored.unservedLocales?.length)
     fileNotices.push({ code: 'storedUnservedLocales', params: { languages: [...stored.unservedLocales] } });
 
-  for (const { row, stored: storedEntry, merged } of planning) {
-    row.changes = fieldChanges(shape, storedEntry?.item, merged, options);
+  for (const { row, stored: storedEntry, merged, recordPairs } of planning) {
+    row.changes = fieldChanges(shape, storedEntry?.item, merged, { ...options, recordPairs });
     row.outcome =
       row.issues.length > 0 ? 'error' : !storedEntry ? 'create' : row.changes.length === 0 ? 'unchanged' : 'update';
   }
@@ -228,8 +250,12 @@ export function planImport({
       notices: fileNotices.length + rows.reduce((sum, { notices }) => sum + notices.length, 0)
     },
     confirmSet,
-    commit: buildCommit(format, planning, confirmSet)
+    commit: buildCommit(format, planning, confirmSet, rules)
   };
+}
+
+function keysOf(keys: KeysByCollection | undefined, collection: string): ReadonlyArray<string> | undefined {
+  return typeof keys === 'function' ? keys(collection) : keys;
 }
 
 /** The entries of a patch under a collection's key. */
@@ -251,7 +277,16 @@ function referenceIssues(
   merged: ImportItem,
   resolves: (to: string, externalId: string) => boolean
 ): Array<ItemIssue> {
-  return Object.entries(fields).flatMap(([key, { reference }]) => {
+  return Object.entries(fields).flatMap(([key, { reference, members }]) => {
+    if (members)
+      return ((merged[key] ?? []) as Array<ImportItem>).flatMap((record, index) =>
+        Object.entries(members).flatMap(([member, { reference: to }]) => {
+          const id = record[member];
+          return to && typeof id === 'string' && !resolves(to.to, id)
+            ? [{ code: 'unresolved_reference' as const, path: [key, index, member], params: { id } }]
+            : [];
+        })
+      );
     if (!reference) return [];
     const value = merged[key];
     const ids = Array.isArray(value) ? value : [value];
@@ -278,11 +313,13 @@ function attachParseNotices(
   notices: AnyImportPatch['notices']
 ): Array<ImportNotice> {
   const fileNotices: Array<ImportNotice> = [];
+  if (notices.length === 0) return fileNotices;
+  const byRow = new Map(planning.map((planned) => [planned.row.source?.row, planned]));
   for (const { code, row, column, params } of notices) {
     const notice: ImportNotice = { code, params: { ...params }, ...(column === undefined ? {} : { column }) };
     const target =
       row !== undefined
-        ? planning.find(({ row: planned }) => planned.source?.row === row)
+        ? byRow.get(row)
         : code === 'scientificId'
           ? planning.find(({ row: planned }) => planned.externalId === params.external_id)
           : undefined;
@@ -310,7 +347,8 @@ function count(rows: ReadonlyArray<ImportPlanRow>, outcome: ImportPlanRow['outco
 function buildCommit(
   format: InterchangeFormat,
   planning: ReadonlyArray<PlanningRow>,
-  confirmed: ReadonlyArray<string>
+  confirmed: ReadonlyArray<string>,
+  { commitItem, versions: ownVersions }: ImportRules
 ): ImportCommit | null {
   if (planning.some(({ row }) => row.outcome === 'error')) return null;
   const touched = planning.filter(({ row }) => row.outcome === 'create' || row.outcome === 'update');
@@ -328,16 +366,21 @@ function buildCommit(
       name,
       touched
         .filter(({ collection }) => collection === name)
-        .map(({ row }, index) =>
-          row.outcome === 'create' ? whole[name][index] : changedValues(whole[name][index], row)
-        )
+        .map((planned, index) => {
+          const { row } = planned;
+          const item = row.outcome === 'create' ? whole[name][index] : changedValues(whole[name][index], row);
+          return commitItem ? commitItem(planned, item) : item;
+        })
     ])
   );
-  const versions = touched.map(({ row, collection, stored }) => ({
-    kind: format.collections[collection].kind,
-    external_id: row.externalId,
-    updated_at: stored?.updated_at ?? null
-  }));
+  const versions = touched.flatMap((planned) => [
+    {
+      kind: format.collections[planned.collection].kind,
+      external_id: planned.row.externalId,
+      updated_at: planned.stored?.updated_at ?? null
+    },
+    ...(ownVersions?.(planned) ?? [])
+  ]);
   return { items, versions, confirmed: [...confirmed] };
 }
 

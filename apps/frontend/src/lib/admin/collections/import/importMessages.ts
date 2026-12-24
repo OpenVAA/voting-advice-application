@@ -358,6 +358,19 @@ function fieldLabel(ref: FieldRef, kind: string, ctx: ImportMessageContext): str
         field: keyLabel(ref.field, kind, ctx),
         language: languageName(ref.locale, ctx)
       });
+    case 'record':
+      return t('adminApp.import.changes.record', {
+        field: keyLabel(ref.field, kind, ctx),
+        number: ref.index + 1,
+        member: keyLabel(`${ref.field}.${ref.member}`, kind, ctx)
+      });
+    case 'answer':
+      return ref.locale === undefined
+        ? t('adminApp.import.changes.answer', { question: ref.question })
+        : t('adminApp.import.changes.answerInfo', {
+            question: ref.question,
+            language: languageName(ref.locale, ctx)
+          });
     case 'path':
       return ref.path.length
         ? t('adminApp.import.changes.path', { field: keyLabel(ref.field, kind, ctx), path: ref.path.join('.') })
@@ -377,6 +390,10 @@ function keyLabel(field: string, kind: string, { t, description }: ImportMessage
 function columnRef(text: string, { description }: ImportMessageContext): FieldRef {
   const column = namedColumn(description.format.table, text);
   if (column?.kind === 'localized') return { at: 'locale', field: column.field, locale: column.locale };
+  if (column?.kind === 'record')
+    return { at: 'record', field: column.field, index: column.index, member: column.member };
+  if (column?.kind === 'answer')
+    return { at: 'answer', field: column.field, question: column.question, locale: column.locale };
   if (column?.kind !== 'path') return { at: 'field', field: text };
   const { dotted } = column;
   if (dotted.choiceId === undefined) return { at: 'path', field: dotted.root, path: dotted.path };
@@ -390,8 +407,10 @@ function issueFieldLabel(issue: ImportIssue, ctx: ImportMessageContext): string 
   const collection = collectionOf(issue.path, ctx);
   const kind = collection?.kind ?? kindOf(ctx);
   if (issue.column !== undefined) return fieldLabel(columnRef(issue.column, ctx), kind, ctx);
-  const [field, next] = collection ? issue.path.slice(2) : issue.path;
+  const [field, next, member] = collection ? issue.path.slice(2) : issue.path;
   if (typeof field !== 'string') return '';
+  if (typeof next === 'number' && typeof member === 'string' && collection?.recordKeys.includes(field))
+    return fieldLabel({ at: 'record', field, index: next, member }, kind, ctx);
   const isLocalized = ctx.description.format.table.localized.includes(field);
   return fieldLabel(
     isLocalized && typeof next === 'string' ? { at: 'locale', field, locale: next } : { at: 'field', field },

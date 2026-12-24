@@ -99,6 +99,110 @@
     },
     "backToContestant": "Takaisin ehdokkaan tai puolueen sivulle",
     "editAll": "Muokkaa kaikkia tietoja",
-    "contestantDeleted": "Ehdokas tai puolue poistettiin."
+    "contestantDeleted": "Ehdokas tai puolue poistettiin.",
+    "transfer": {
+      "exportTitle": "Vie ehdokkaat ja puolueet",
+      "exportScope": "Tiedostossa ovat kaikki valittujen tyyppien rivit asettamisineen suodattimista riippumatta.",
+      "importTitle": "Tuo ehdokkaat ja puolueet",
+      "importIntro": "Samassa tiedostossa voi olla ehdokkaita, puolueita, vaaliliittoja ja ryhmittymiä asettamisineen, vastauksineen ja kutsuineen. Rivit yhdistetään tallennettuihin ulkoisen tunnisteen perusteella: uusi luodaan, vastaava päivitetään. Tyhjät solut jättävät tallennetut arvot ennalleen, mitään ei poisteta eikä sähköpostia lähetetä.",
+      "options": {
+        "answers": "Vastaukset ja perustelut",
+        "answersHint": "Yksi sarake kysymystä kohti. Kuvat jätetään pois.",
+        "addresses": "Sähköpostiosoitteet",
+        "addressesHint": "Käyttäjätilien ja avoimien kutsujen osoitteet. Ne ovat henkilötietoja: valitse tämä vain, jos tarvitset niitä, ja säilytä tiedosto turvallisesti."
+      },
+      "fields": {
+        "nomination": "Asettaminen",
+        "answers": "Vastaukset",
+        "invitation": "Kutsu"
+      },
+      "issues": {
+        "nomination_ambiguous": "Useampi tallennettu asettaminen vastaa tätä riviä. Kerro puolue tai vaaliliitto, jotta tiedetään, mitä niistä tarkoitetaan.",
+        "nomination_duplicate": "Rivillä on sama asettaminen kahdesti.",
+        "nomination_not_admitted": "Vaaliin {id} ei voi asettaa tämän tyyppistä ehdokasta tai listaa.",
+        "constituency_not_in_election": "Vaalipiiri {id} ei kuulu vaaliin {election}.",
+        "nomination_two_parents": "Anna joko puolue tai ryhmittymä, ei molempia. Ryhmittymä kertoo jo puolueensa.",
+        "nomination_parent_refused": "Vaalissa {id} tämän tyyppinen asettaminen ei voi olla tämän alla.",
+        "nomination_parent_required": "Vaalissa {id} jokaisella ehdokkaalla on oltava asettajapuolue. Kerro puolue.",
+        "symbol_too_long": "Numerossa tai tunnuksessa on yli {max} merkkiä.",
+        "confirm_not_allowed": "Sinulla ei ole oikeutta muuttaa vahvistusta. Jätä solu tyhjäksi.",
+        "unknown_question": "Projektissa ei ole kysymystä, jonka ulkoinen tunniste on {id}.",
+        "draft_question": "Kysymys {id} on luonnos, eikä siihen voi vastata. Julkaise se ensin tai jätä solu tyhjäksi.",
+        "image_answer": "Kysymykseen {id} vastataan kuvalla, jota tiedosto ei voi sisältää.",
+        "invalid_answer": "Tämä ei käy vastaukseksi kysymykseen {id}. Kirjoita vaihtoehtojen tunnisteet, ei niiden tekstejä.",
+        "comment_without_answer": "Kysymykseen {id} on perustelu mutta ei vastausta.",
+        "invalid_invitation": "Kirjoita sähköpostiosoite tai sana {code}, jos haluat rekisteröintikoodin.",
+        "invitation_email_off": "Projektin asetukset eivät salli kutsumista sähköpostilla tässä.",
+        "invitation_code_off": "Projektin asetukset eivät salli rekisteröintikoodeja tässä."
+      },
+      "notices": {
+        "nominationsKept": [
+          {
+            "declarations": ["input count"],
+            "selectors": ["count"],
+            "match": {
+              "count=1": "1 tallennettu asettaminen puuttuu tiedostosta. Se säilytetään: tuonti ei koskaan poista asettamista.",
+              "count=*": "{count} tallennettua asettamista puuttuu tiedostosta. Ne säilytetään: tuonti ei koskaan poista asettamista."
+            }
+          }
+        ],
+        "invitationsSkipped": [
+          {
+            "declarations": ["input count"],
+            "selectors": ["count"],
+            "match": {
+              "count=1": "1 rivillä on kutsu, vaikka saajalla on jo käyttäjätili tai avoin kutsu. Häntä ei kutsuta uudelleen.",
+              "count=*": "{count} rivillä on kutsu, vaikka saajalla on jo käyttäjätili tai avoin kutsu. Heitä ei kutsuta uudelleen."
+            }
+          }
+        ]
+      },
+      "result": {
+        "nominations": [
+          {
+            "declarations": ["input count"],
+            "selectors": ["count"],
+            "match": {
+              "count=1": "1 asettaminen lisätty tai muutettu",
+              "count=*": "{count} asettamista lisätty tai muutettu"
+            }
+          }
+        ],
+        "invited": [
+          {
+            "declarations": ["input count"],
+            "selectors": ["count"],
+            "match": {
+              "count=1": "1 sähköpostikutsu luotu. Se lähetetään vasta, kun ilmoitat siitä.",
+              "count=*": "{count} sähköpostikutsua luotu. Ne lähetetään vasta, kun ilmoitat niistä."
+            }
+          }
+        ]
+      },
+      "codes": {
+        "warning": [
+          {
+            "declarations": ["input count"],
+            "selectors": ["count"],
+            "match": {
+              "count=1": "1 rekisteröintikoodi luotiin ja ladattiin taulukkotiedostona. Sitä ei voi näyttää uudelleen, kun suljet tämän.",
+              "count=*": "{count} rekisteröintikoodia luotiin ja ladattiin taulukkotiedostona. Niitä ei voi näyttää uudelleen, kun suljet tämän."
+            }
+          }
+        ],
+        "download": "Lataa koodit uudelleen",
+        "failed": "Tiedostoa ei voitu luoda. Yritä uudelleen ennen kuin suljet tämän."
+      },
+      "pendingParents": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "1 asettaminen jätetään pois: siinä pyydetään puoluetta, jota projektissa ei ole. Ratkaise se odottavissa tehtävissä.",
+            "count=*": "{count} asettamista jätetään pois: niissä pyydetään puoluetta, jota projektissa ei ole. Ratkaise ne odottavissa tehtävissä."
+          }
+        }
+      ]
+    }
   }
 }
