@@ -20,14 +20,10 @@ export type Cue = {
 
 /**
  * The result of parsing a caption file.
- * - `format`: the format detected from the content.
  * - `cues`: the valid cues, sorted by start and then end.
- * - `skipped`: the number of broken cues left out.
  * - `truncated`: whether parsing stopped at a size or cue-count limit.
  */
 export type ParsedCaptions = {
-  format: 'vtt' | 'srt';
   cues: Array<Cue>;
-  skipped: number;
   truncated: boolean;
 };

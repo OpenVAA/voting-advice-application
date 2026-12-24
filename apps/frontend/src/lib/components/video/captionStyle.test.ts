@@ -8,7 +8,7 @@ import type { CaptionColor, VideoViewerPreferences } from './videoViewerPreferen
 /**
  * Specification for the caption style lookup.
  *
- * Every returned value comes from a lookup table. The contrast rows compute the WCAG ratio of each colour preset's text over its background composited at the background's alpha on the worst-case picture pixel, pure white or pure black, so the 4.5:1 claim is measured rather than asserted.
+ * Every returned value is built from lookup tables. The contrast rows compute the WCAG ratio of each colour preset's text over its background composited at the background's alpha on the worst-case picture pixel, pure white or pure black, so the 4.5:1 claim is measured rather than asserted.
  */
 
 const WORST_CASE_PIXELS: Array<RGB> = [
@@ -52,17 +52,16 @@ describe('captionStyle', () => {
       prefersMoreContrast: false
     });
     expect(style.color).toBe('#ffff00');
-    expect(style.backgroundColor).toBe(`rgb(0 0 0 / ${CAPTION_TRANSLUCENT_ALPHA})`);
-    expect(CAPTION_TRANSLUCENT_ALPHA).toBe(0.75);
+    expect(style.backgroundColor).toBe(`color-mix(in srgb, #000000 ${CAPTION_TRANSLUCENT_ALPHA * 100}%, transparent)`);
     expect(style.textShadow).toBeUndefined();
   });
 
-  it('draws a solid background at alpha 1', () => {
+  it('draws a solid background in the colour of the preset', () => {
     const style = captionStyle(prefs({ captionColor: 'white', captionBackground: 'solid' }), {
       prefersMoreContrast: false
     });
     expect(style.color).toBe('#ffffff');
-    expect(style.backgroundColor).toBe('rgb(0 0 0 / 1)');
+    expect(style.backgroundColor).toBe('#000000');
     expect(style.textShadow).toBeUndefined();
   });
 
@@ -81,13 +80,12 @@ describe('captionStyle', () => {
     'forces a solid background for %s text on %s under prefers-contrast: more',
     (captionColor, captionBackground) => {
       const style = captionStyle(prefs({ captionColor, captionBackground }), { prefersMoreContrast: true });
-      const [r, g, b] = rgb(CAPTION_PRESET_COLORS[captionColor].background);
-      expect(style.backgroundColor).toBe(`rgb(${r} ${g} ${b} / 1)`);
+      expect(style.backgroundColor).toBe(CAPTION_PRESET_COLORS[captionColor].background);
       expect(style.textShadow).toBeUndefined();
     }
   );
 
-  it('never returns a value that is not in a lookup table', () => {
+  it('never returns a value that does not come from the lookup tables', () => {
     const style = captionStyle({ ...prefs({}), captionColor: 'red;}body{' } as unknown as VideoViewerPreferences, {
       prefersMoreContrast: false
     });

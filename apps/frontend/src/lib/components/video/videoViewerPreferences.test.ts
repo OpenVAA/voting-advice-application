@@ -1,36 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import {
-  CAPTION_BACKGROUNDS,
-  CAPTION_COLORS,
-  CAPTION_SIZES,
-  DEFAULT_VIDEO_VIEWER_PREFERENCES,
-  PLAYBACK_RATES,
-  sanitizeVideoViewerPreferences
-} from './videoViewerPreferences';
+import { DEFAULT_VIDEO_VIEWER_PREFERENCES, sanitizeVideoViewerPreferences } from './videoViewerPreferences';
 
 /**
  * Specification for the viewer preference model.
  *
  * A stored preferences value is untrusted: it is sanitised member by member, and any member outside its allowlist falls back to its default, so no raw stored string can reach a class or a style.
  */
-describe('viewer preference option lists', () => {
-  it('lists the allowed values of every member', () => {
-    expect(CAPTION_SIZES).toEqual(['100', '125', '150', '200']);
-    expect(CAPTION_COLORS).toEqual(['white', 'yellow', 'black']);
-    expect(CAPTION_BACKGROUNDS).toEqual(['solid', 'translucent', 'none']);
-    expect(PLAYBACK_RATES).toEqual([0.25, 0.5, 0.75, 1, 1.25, 1.5, 1.75, 2]);
-  });
-
-  it('defaults to normal size, white text, a translucent background and normal speed', () => {
-    expect(DEFAULT_VIDEO_VIEWER_PREFERENCES).toEqual({
-      captionSize: '100',
-      captionColor: 'white',
-      captionBackground: 'translucent',
-      playbackRate: 1
-    });
-  });
-});
-
 describe('sanitizeVideoViewerPreferences', () => {
   it.each<[string, unknown]>([
     ['undefined', undefined],

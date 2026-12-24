@@ -1,5 +1,5 @@
 /**
- * The voter's choices in the video player: `videoPreferences`, held in memory for the page session, `loopPausedPreference`, kept in `sessionStorage` for the tab's session, and `videoViewerPreferences`, the caption style and playback speed kept in `localStorage` on the device.
+ * The viewer's choices in the video player: `videoSessionChoices`, held in memory for the page session, `loopPausedPreference`, kept in `sessionStorage` for the tab's session, and `videoViewerPreferences`, the caption style and playback speed kept in `localStorage` on the device.
  */
 
 import { localStorageState, sessionStorageState } from '#lib/contexts/utils/persistedState.svelte.ts';
@@ -7,38 +7,38 @@ import { DEFAULT_VIDEO_VIEWER_PREFERENCES, sanitizeVideoViewerPreferences } from
 import type { VideoViewerPreferences } from './videoViewerPreferences';
 
 /**
- * The voter's choices in the video player, held in memory for the page session.
+ * The viewer's choices in the video player, held in memory for the page session.
  *
- * `muted` is whether the voter turned the sound off. `textTracksHidden` and `transcriptVisible` are `undefined` until the voter makes a choice, so a player falls back to its own `showCaptions` and `showTranscript` until then. The choices are kept in module state only: a page reload starts from these defaults.
+ * `muted` is whether the viewer turned the sound off. `captionsHidden` and `transcriptVisible` are `undefined` until the viewer makes a choice, so a player falls back to its own `showCaptions` and `showTranscript` until then. The choices are kept in module state only: a page reload starts from these defaults.
  *
  * Exposes a `{ current, set, update }` rune handle.
  */
-export type VideoPreferences = {
+export type VideoSessionChoices = {
   muted: boolean;
-  textTracksHidden: boolean | undefined;
+  captionsHidden: boolean | undefined;
   transcriptVisible: boolean | undefined;
 };
 
-let prefs = $state<VideoPreferences>({
+let prefs = $state<VideoSessionChoices>({
   muted: false,
-  textTracksHidden: undefined,
+  captionsHidden: undefined,
   transcriptVisible: undefined
 });
 
-export const videoPreferences = {
-  get current(): VideoPreferences {
+export const videoSessionChoices = {
+  get current(): VideoSessionChoices {
     return prefs;
   },
-  set(v: VideoPreferences): void {
+  set(v: VideoSessionChoices): void {
     prefs = v;
   },
-  update(fn: (p: VideoPreferences) => VideoPreferences): void {
+  update(fn: (p: VideoSessionChoices) => VideoSessionChoices): void {
     prefs = fn(prefs);
   }
 };
 
 /**
- * Whether the voter paused the waiting loop. The choice lasts for the tab's session, in `sessionStorage`, so a paused loop stays paused on every later video and after a reload, until the tab is closed.
+ * Whether the viewer paused the waiting loop. The choice lasts for the tab's session, in `sessionStorage`, so a paused loop stays paused on every later video and after a reload, until the tab is closed.
  */
 export const loopPausedPreference = sessionStorageState('video-loopPaused', false);
 

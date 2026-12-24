@@ -8,15 +8,6 @@
 export const END_EPS = 0.05;
 
 /**
- * The media URL as tracked: everything from the first `?` or `#` on is removed.
- * @param url - The media URL, if any.
- * @returns The URL without its query and fragment.
- */
-export function stripQueryAndFragment(url: string | undefined): string | undefined {
-  return url?.split(/[?#]/, 1)[0];
-}
-
-/**
  * Get the source type of a video source from its file extension.
  * @param src - The source URL.
  * @returns The MIME type, e.g. `video/webm`, or `undefined` if the URL has no extension.

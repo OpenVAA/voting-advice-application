@@ -1,4 +1,4 @@
-import { stripQueryAndFragment } from './videoCues';
+import { stripQueryAndFragment } from '#lib/analytics/stripQueryAndFragment.ts';
 import type { TrackingEvent } from '#lib/contexts/app/tracking/index.ts';
 import type { VideoTrackingEventData } from './Video.type';
 
@@ -80,7 +80,7 @@ export class VideoTracking {
     else if (knownDuration !== undefined) endAt = knownDuration !== 0 ? currentTime / knownDuration : 0;
     event.data = {
       ...event.data,
-      src: stripQueryAndFragment(src),
+      src: src === undefined ? undefined : stripQueryAndFragment(src),
       duration: knownDuration,
       endAt,
       endMuted: muted,

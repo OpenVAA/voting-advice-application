@@ -6,7 +6,7 @@ import { flushSync, mount, unmount } from 'svelte';
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { expectNoAxeViolations } from '#lib/testing/axe.ts';
 import { CAPTION_PRESET_COLORS } from './captionStyle';
-import { DEFAULT_VIDEO_VIEWER_PREFERENCES } from './videoViewerPreferences';
+import { CAPTION_SIZES, DEFAULT_VIDEO_VIEWER_PREFERENCES, PLAYBACK_RATES } from './videoViewerPreferences';
 import { polyfillDialogs, pressEscape } from '../modal/dialogPlatform.testUtils';
 import type { Component } from 'svelte';
 import type { VideoViewerPreferences } from './videoViewerPreferences';
@@ -37,13 +37,12 @@ const PREFERENCES: VideoViewerPreferences = { ...DEFAULT_VIDEO_VIEWER_PREFERENCE
 /** Mount the dialog, open it, and return what a case drives it through. */
 function renderOpen(props: Record<string, unknown> = {}) {
   const onChange = vi.fn();
-  const onClose = vi.fn();
   const target = document.createElement('div');
   document.body.appendChild(target);
   const component = mount(VideoSettings as Component<never>, {
     target,
-    props: { preferences: PREFERENCES, showCaptionOptions: true, onChange, onClose, ...props } as never
-  }) as { openModal: () => void; closeModal: () => void };
+    props: { preferences: PREFERENCES, showCaptionOptions: true, onChange, ...props } as never
+  }) as { openModal: () => void };
   flushSync();
   component.openModal();
   flushSync();
@@ -86,7 +85,6 @@ function renderOpen(props: Record<string, unknown> = {}) {
     target,
     dialog,
     onChange,
-    onClose,
     radio,
     checked,
     legends,
@@ -123,8 +121,8 @@ describe('VideoSettings', () => {
 
   it('steps the speed slider through every playback rate and the size slider through every caption size', () => {
     const { slider } = renderOpen();
-    expect(slider('video-playback-speed').max).toBe('7');
-    expect(slider('video-caption-size').max).toBe('3');
+    expect(slider('video-playback-speed').max).toBe(String(PLAYBACK_RATES.length - 1));
+    expect(slider('video-caption-size').max).toBe(String(CAPTION_SIZES.length - 1));
   });
 
   it('applies a colour at once, to the sample too', () => {
@@ -187,11 +185,10 @@ describe('VideoSettings', () => {
     expect(sample()!.getAttribute('aria-hidden')).toBe('true');
   });
 
-  it('closes on Escape and reports the close', () => {
-    const { dialog, onClose } = renderOpen();
+  it('closes on Escape', () => {
+    const { dialog } = renderOpen();
     pressEscape();
     expect(dialog.hasAttribute('open')).toBe(false);
-    expect(onClose).toHaveBeenCalledTimes(1);
   });
 
   it('has no axe violations while open', async () => {

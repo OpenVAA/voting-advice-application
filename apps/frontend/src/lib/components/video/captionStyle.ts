@@ -1,7 +1,7 @@
 /**
  * The inline style of the caption overlay, built from the viewer's preferences.
  *
- * Every returned value comes from a lookup table keyed by a sanitised preference member, so no stored value ever reaches a style.
+ * Every returned value is built from lookup tables keyed by a sanitised preference member, so no stored value ever reaches a style.
  */
 
 import { sanitizeVideoViewerPreferences } from './videoViewerPreferences';
@@ -29,17 +29,6 @@ const FONT_SIZE: Readonly<Record<CaptionSize, string>> = Object.freeze({
   '200': '2em'
 });
 
-const BACKGROUND_RGB: Readonly<Record<CaptionColor, string>> = Object.freeze({
-  white: '0 0 0',
-  yellow: '0 0 0',
-  black: '255 255 255'
-});
-
-const BACKGROUND_ALPHA: Readonly<Record<Exclude<CaptionBackground, 'none'>, string>> = Object.freeze({
-  solid: '1',
-  translucent: String(CAPTION_TRANSLUCENT_ALPHA)
-});
-
 const OUTLINE_OFFSETS = ['-1px -1px', '0 -1px', '1px -1px', '-1px 0', '1px 0', '-1px 1px', '0 1px', '1px 1px'];
 
 function outline(color: string): string {
@@ -51,6 +40,12 @@ const OUTLINE: Readonly<Record<CaptionColor, string>> = Object.freeze({
   yellow: outline(CAPTION_PRESET_COLORS.yellow.background),
   black: outline(CAPTION_PRESET_COLORS.black.background)
 });
+
+function backgroundColor(color: string, background: CaptionBackground): string {
+  if (background === 'none') return 'transparent';
+  if (background === 'solid') return color;
+  return `color-mix(in srgb, ${color} ${CAPTION_TRANSLUCENT_ALPHA * 100}%, transparent)`;
+}
 
 /**
  * The caption overlay's inline style properties.
@@ -66,7 +61,7 @@ export type CaptionStyle = {
  * The caption style for the viewer's preferences. With `prefersMoreContrast` the background is solid whatever the stored choice.
  * @param prefs - The viewer's preferences; sanitised again here, so an unchecked value yields the defaults per member.
  * @param options - `prefersMoreContrast`: whether the user agent reports `prefers-contrast: more`.
- * @returns The style properties, each taken from a lookup table.
+ * @returns The style properties, each built from the lookup tables.
  */
 export function captionStyle(
   prefs: VideoViewerPreferences,
@@ -77,8 +72,7 @@ export function captionStyle(
   return {
     fontSize: FONT_SIZE[captionSize],
     color: CAPTION_PRESET_COLORS[captionColor].text,
-    backgroundColor:
-      background === 'none' ? 'transparent' : `rgb(${BACKGROUND_RGB[captionColor]} / ${BACKGROUND_ALPHA[background]})`,
+    backgroundColor: backgroundColor(CAPTION_PRESET_COLORS[captionColor].background, background),
     textShadow: background === 'none' ? OUTLINE[captionColor] : undefined
   };
 }

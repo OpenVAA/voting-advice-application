@@ -15,6 +15,7 @@
  *
  * Raise an error of its own: a failed or throwing send is swallowed, and an error raised while a report is being built is not reported.
  */
+import { errorName } from '#lib/utils/errorName.ts';
 import { postKeepalive } from '#lib/utils/postKeepalive.ts';
 import { version } from '$app/env';
 import { page } from '$app/state';
@@ -335,18 +336,6 @@ function sameOriginPath(url: string, origin: string): string | undefined {
  */
 function isSameOrigin(url: string, origin: string): boolean {
   return sameOriginPath(url, origin) !== undefined;
-}
-
-/**
- * The `name` of an error-like value.
- *
- * @param value - Any value.
- * @returns The name when the value is an object with a string `name`, otherwise `undefined`.
- */
-function errorName(value: unknown): string | undefined {
-  if (typeof value !== 'object' || value === null) return undefined;
-  const { name } = value as { name?: unknown };
-  return typeof name === 'string' ? name : undefined;
 }
 
 /**

@@ -7,31 +7,21 @@
  * - `loop-paused`: the waiting loop is shown but paused, with the play button over it.
  * - `poster`: the poster is shown with the play button.
  * - `starting-main`: the main video has been asked to play and its `play()` promise is pending.
- * - `playing`: the main video plays.
- * - `paused`: the main video is paused.
- * - `ended`: the main video has played to its end.
+ * - `main`: the main video is shown; whether it plays is read from the media element.
  *
  * Whether the video is buffering or has failed (`normal`, `buffering`, `error-pending`, `error`) is a separate status owned by the stall watchdog, not a phase here.
  *
- * A phase reaches `playing` only from a resolved `play()` promise, or from a media `playing` event on an element that was paused or had ended: a `playing` event during `poster` or `starting-main` is ignored, because a browser can fire it without any playback actually starting. Every asynchronous result carries the load token it was issued under, and a result from an earlier load changes nothing.
+ * The phase reaches `main` only from a resolved `play()` promise, never from a media event, because a browser can fire `playing` without any playback actually starting. Every asynchronous result carries the load token it was issued under, and a result from an earlier load changes nothing.
  */
 
+import { errorName } from '#lib/utils/errorName.ts';
 import { prefersReducedMotion } from '#lib/utils/motion.ts';
 import type { VideoStartMode } from '@openvaa/app-shared';
 
 /**
  * Every phase a video can be in, as seen by the voter.
  */
-export const PLAYBACK_PHASES = [
-  'idle',
-  'loop',
-  'loop-paused',
-  'poster',
-  'starting-main',
-  'playing',
-  'paused',
-  'ended'
-] as const;
+export const PLAYBACK_PHASES = ['idle', 'loop', 'loop-paused', 'poster', 'starting-main', 'main'] as const;
 
 /**
  * A phase a video can be in, as seen by the voter.
@@ -41,15 +31,10 @@ export type PlaybackPhase = (typeof PLAYBACK_PHASES)[number];
 /**
  * Why a `play()` call was rejected: `policy` when the browser refused to play without a user gesture, `abort` when a later load or pause interrupted it, `other` for anything else.
  */
-export const PLAY_REJECTION_KINDS = ['policy', 'abort', 'other'] as const;
+export type PlayRejectionKind = 'policy' | 'abort' | 'other';
 
 /**
- * Why a `play()` call was rejected.
- */
-export type PlayRejectionKind = (typeof PLAY_REJECTION_KINDS)[number];
-
-/**
- * The playback state: the current phase and the token of the current load, which only `load` and `unload` change.
+ * The playback state: the current phase and the token of the current load, which only `load` changes.
  */
 export type PlaybackState = { phase: PlaybackPhase; loadToken: number };
 
@@ -61,7 +46,7 @@ export const INITIAL_PLAYBACK_STATE: PlaybackState = { phase: 'idle', loadToken:
 /**
  * An event that can move the playback state.
  *
- * `load` carries everything the start decision depends on. `loopRejected`, `playResolved` and `playRejected` carry the load token current when their `play()` call was made. `paused`, `playing` and `ended` mirror the media element's events.
+ * `load` carries everything the start decision depends on. `loopRejected`, `playResolved` and `playRejected` carry the load token current when their `play()` call was made.
  */
 export type PlaybackEvent =
   | {
@@ -72,17 +57,12 @@ export type PlaybackEvent =
       startMode: VideoStartMode;
       loopPausedBySession: boolean;
     }
-  | { type: 'unload' }
   | { type: 'loopRejected'; token: number }
   | { type: 'toggleLoop' }
   | { type: 'pressPlay' }
   | { type: 'playResolved'; token: number }
-  | { type: 'playRejected'; token: number; kind: PlayRejectionKind }
-  | { type: 'paused' }
-  | { type: 'playing' }
-  | { type: 'ended' };
+  | { type: 'playRejected'; token: number; kind: PlayRejectionKind };
 
-const PRESSABLE: ReadonlySet<PlaybackPhase> = new Set(['poster', 'loop', 'loop-paused', 'paused', 'ended']);
 const LOOP_PHASES: ReadonlySet<PlaybackPhase> = new Set(['loop', 'loop-paused']);
 const PLAY_BUTTON_PHASES: ReadonlySet<PlaybackPhase> = new Set(['poster', 'loop', 'loop-paused']);
 
@@ -98,8 +78,6 @@ export function transition(state: PlaybackState, event: PlaybackEvent): Playback
   switch (event.type) {
     case 'load':
       return { phase: startPhase(event), loadToken: loadToken + 1 };
-    case 'unload':
-      return { phase: 'idle', loadToken: loadToken + 1 };
     case 'loopRejected':
       return event.token === loadToken && LOOP_PHASES.has(phase) ? moveTo(state, 'poster') : state;
     case 'toggleLoop':
@@ -107,19 +85,13 @@ export function transition(state: PlaybackState, event: PlaybackEvent): Playback
       if (phase === 'loop-paused') return moveTo(state, 'loop');
       return state;
     case 'pressPlay':
-      return PRESSABLE.has(phase) ? moveTo(state, 'starting-main') : state;
+      return PLAY_BUTTON_PHASES.has(phase) ? moveTo(state, 'starting-main') : state;
     case 'playResolved':
-      return event.token === loadToken && phase === 'starting-main' ? moveTo(state, 'playing') : state;
+      return event.token === loadToken && phase === 'starting-main' ? moveTo(state, 'main') : state;
     case 'playRejected':
       return event.token === loadToken && phase === 'starting-main' && event.kind !== 'abort'
         ? moveTo(state, 'poster')
         : state;
-    case 'paused':
-      return phase === 'playing' || phase === 'starting-main' ? moveTo(state, 'paused') : state;
-    case 'playing':
-      return phase === 'paused' || phase === 'ended' ? moveTo(state, 'playing') : state;
-    case 'ended':
-      return phase === 'playing' ? moveTo(state, 'ended') : state;
   }
 }
 
@@ -146,12 +118,6 @@ export function classifyPlayRejection(error: unknown): PlayRejectionKind {
   if (name === 'NotAllowedError') return 'policy';
   if (name === 'AbortError') return 'abort';
   return 'other';
-}
-
-function errorName(value: unknown): string | undefined {
-  if (typeof value !== 'object' || value === null) return undefined;
-  const { name } = value as { name?: unknown };
-  return typeof name === 'string' ? name : undefined;
 }
 
 /**

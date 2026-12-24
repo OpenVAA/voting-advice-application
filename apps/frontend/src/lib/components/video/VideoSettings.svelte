@@ -11,12 +11,10 @@ A choice applies at once through `onChange`; the dialog has no save button, and 
 ### Callbacks
 
 - `onChange`: Called with the whole changed preferences each time the viewer chooses an option.
-- `onClose`: Called when the dialog closes.
 
 ### Bindable functions
 
 - `openModal`: Opens the dialog
-- `closeModal`: Closes the dialog
 
 ### Accessibility
 
@@ -48,7 +46,7 @@ A choice applies at once through `onChange`; the dialog has no save button, and 
     sanitizeVideoViewerPreferences
   } from './videoViewerPreferences';
   import type { TranslationKey } from '#lib/types/generated/translationKey.ts';
-  import type { VideoSettingsDialogProps } from './VideoSettings.type';
+  import type { VideoSettingsProps } from './VideoSettings.type';
   import type { CaptionBackground, CaptionColor, VideoViewerPreferences } from './videoViewerPreferences';
 
   const COLOR_LABELS: Readonly<Record<CaptionColor, TranslationKey>> = {
@@ -63,18 +61,13 @@ A choice applies at once through `onChange`; the dialog has no save button, and 
     none: 'components.video.captionBackgrounds.none'
   };
 
-  let { preferences, showCaptionOptions, onChange, onClose }: VideoSettingsDialogProps = $props();
+  let { preferences, showCaptionOptions, onChange }: VideoSettingsProps = $props();
 
   let modalRef: Modal | undefined = $state(undefined);
 
   /** Bind to open the dialog */
   export function openModal() {
     modalRef?.openModal();
-  }
-
-  /** Bind to close the dialog */
-  export function closeModal() {
-    modalRef?.closeModal();
   }
 
   const ctx = getComponentContext();
@@ -144,7 +137,7 @@ A choice applies at once through `onChange`; the dialog has no save button, and 
     <div class="gap-md flex flex-wrap">
       {#each options as { value, label } (value)}
         {@const style = styleOf(value)}
-        <label class="gap-xs flex w-[4.5rem] cursor-pointer flex-col items-center text-center text-sm leading-tight">
+        <label class="gap-xs flex w-[4.5rem] cursor-pointer flex-col items-center text-center text-sm">
           <input
             type="radio"
             class="peer sr-only"
@@ -156,7 +149,7 @@ A choice applies at once through `onChange`; the dialog has no save button, and 
             aria-hidden="true"
             class="bg-neutral ring-offset-base-100 peer-checked:ring-primary peer-focus-visible:outline-primary flex size-[3.5rem] items-center justify-center rounded-sm text-lg ring-offset-2 peer-checked:ring-3 peer-focus-visible:outline-2 peer-focus-visible:outline-offset-4">
             <span
-              class="px-xs rounded-sm leading-snug"
+              class="px-xs rounded-sm"
               style:color={style.color}
               style:background-color={style.backgroundColor}
               style:text-shadow={style.textShadow}>{THUMBNAIL_TEXT}</span>
@@ -168,7 +161,7 @@ A choice applies at once through `onChange`; the dialog has no save button, and 
   </fieldset>
 {/snippet}
 
-<Modal bind:this={modalRef} title={t('components.video.settings')} data-testid="video-settings" {onClose}>
+<Modal bind:this={modalRef} title={t('components.video.settings')} data-testid="video-settings">
   <div class="gap-lg flex flex-col">
     <StepSlider
       label={t('components.video.playbackSpeed')}
@@ -177,8 +170,7 @@ A choice applies at once through `onChange`; the dialog has no save button, and 
       selected={String(shown.playbackRate)}
       onchoose={(rate) => choose({ playbackRate: Number(rate) as VideoViewerPreferences['playbackRate'] })} />
     {#if showCaptionOptions}
-      <div
-        class="bg-neutral px-md py-md flex min-h-24 items-center justify-center rounded-md text-center text-lg leading-snug">
+      <div class="bg-neutral px-md py-md flex min-h-24 items-center justify-center rounded-md text-center text-lg">
         <span
           data-testid="video-settings-sample"
           aria-hidden="true"

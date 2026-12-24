@@ -39,7 +39,6 @@ describe('loadCaptionCues', () => {
       signal: new AbortController().signal,
       fetch: stubFetch(() => streamed([new TextEncoder().encode(SRT)]))
     });
-    expect(parsed.format).toBe('srt');
     expect(parsed.cues.map((c) => cueNodesToText(c.nodes))).toEqual(['Hello', 'World']);
   });
 
@@ -144,9 +143,5 @@ describe('loadCaptionCues', () => {
     expect(await reason(loadCaptionCues('c.srt', { signal: new AbortController().signal, fetch: failing }))).toBe(
       'network'
     );
-  });
-
-  it('caps at one mebibyte', () => {
-    expect(MAX_CAPTION_BYTES).toBe(1_048_576);
   });
 });

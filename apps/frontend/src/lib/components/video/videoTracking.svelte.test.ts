@@ -1,8 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { VideoTracking } from './useVideoTracking.svelte';
+import { VideoTracking } from './videoTracking.svelte';
 import type { Mock } from 'vitest';
 import type { TrackingEvent } from '#lib/contexts/app/tracking/index.ts';
-import type { VideoTrackingSnapshot } from './useVideoTracking.svelte';
+import type { VideoTrackingSnapshot } from './videoTracking.svelte';
 
 type Emit = (event: TrackingEvent<'video'>) => void;
 

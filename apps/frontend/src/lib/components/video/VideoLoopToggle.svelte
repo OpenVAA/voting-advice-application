@@ -20,6 +20,7 @@ The button has no visible text: its accessible name and tooltip name the action 
   import { Button } from '#lib/components/button/index.ts';
   import { getComponentContext } from '#lib/contexts/component/index.ts';
   import { concatClass } from '#lib/utils/components.ts';
+  import { OVERLAY_DISC_CLASS, OVERLAY_PRESS_CLASS } from './overlayButton';
   import type { VideoLoopToggleProps } from './VideoLoopToggle.type';
 
   let { paused, onToggle, ...restProps }: VideoLoopToggleProps = $props();
@@ -36,5 +37,5 @@ The button has no visible text: its accessible name and tooltip name the action 
   data-testid="video-loop-toggle"
   {...concatClass(
     restProps,
-    '!absolute bottom-4 left-4 z-20 rounded-full bg-black/60 ring-2 ring-white shadow-md hover:bg-black/75 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-black focus-visible:ring-offset-2 focus-visible:ring-offset-black'
+    `!absolute bottom-4 left-4 z-20 shadow-md ${OVERLAY_DISC_CLASS} ${OVERLAY_PRESS_CLASS}`
   )} />

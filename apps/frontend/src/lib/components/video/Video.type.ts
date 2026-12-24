@@ -9,13 +9,14 @@ import type { BeforeNavigate } from '$app/navigation';
 export type VideoProps = SvelteHTMLElements['div'] &
   Partial<ResolvedVideoContent> &
   OptionalVideoProps &
-  VideoSettingsProps &
+  VideoStartProps &
+  VideoCallbackProps &
   BindableVideoProps;
 
 /**
- * The project's settings for how videos start, which apply to every video the player loads.
+ * How the project starts and tracks its videos.
  */
-export type VideoSettingsProps = {
+export type VideoStartProps = {
   /**
    * How the main video of content without a waiting loop starts: `'autoplay'` starts it muted, `'click'` shows its poster and a play button. @default 'autoplay'
    */
@@ -24,6 +25,20 @@ export type VideoSettingsProps = {
    * Whether a video's waiting loop may play. When `false`, videos behave as if they had no `waitingSources`. @default true
    */
   waitingLoop?: boolean;
+};
+
+/**
+ * The host's callbacks, which are given to the component and not to `load`.
+ */
+export type VideoCallbackProps = {
+  /**
+   * A callback triggered when the `video` element’s `ended` event is triggered.
+   */
+  onEnded?: () => void;
+  /**
+   * A callback triggered when the video tracking event should be sent. Send to `TrackingService.track` to track.
+   */
+  onTrack?: (event: TrackingEvent<'video'>) => void;
   /**
    * Whether a navigation ends the open video tracking event. A host that keeps the video playing through some navigations returns `false` for them, so one viewing stays one event. @default every navigation ends it
    */
@@ -58,14 +73,6 @@ export type OptionalVideoProps = {
    * The amount in seconds to skip if not using cues. @default 10
    */
   skipAmount?: number;
-  /**
-   * A callback triggered when the `video` element’s `ended` event is triggered.
-   */
-  onEnded?: () => void;
-  /**
-   * A callback triggered when the video tracking event should be sent. Send to `TrackingService.track` to track.
-   */
-  onTrack?: (event: TrackingEvent<'video'>) => void;
 };
 
 /**

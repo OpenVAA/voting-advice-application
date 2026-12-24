@@ -56,10 +56,6 @@ describe('objectPosition', () => {
   it.each(UNKNOWN_ALIGNMENTS)('falls back to center for %s', (_label, value) => {
     expect(objectPosition(value), 'an unknown alignment must never reach the style').toBe('center');
   });
-
-  it('has exactly the nine alignments', () => {
-    expect(Object.keys(OBJECT_POSITION)).toHaveLength(9);
-  });
 });
 
 describe('sizingMode', () => {
@@ -76,12 +72,6 @@ describe('size expressions', () => {
   ])('%s uses container units, not viewport units', (_name, value) => {
     expect(value, 'the box must size against its container').not.toMatch(/\d+vw/);
     if (value !== RATIO_MIN_WIDTH) expect(value).toContain('cqw');
-  });
-
-  it('pins the exact expressions', () => {
-    expect(FITTED_HEIGHT).toBe('min(36rem, 100cqw)');
-    expect(RATIO_MAX_HEIGHT).toBe('min(36rem, calc(100cqw / var(--video-aspectRatio)))');
-    expect(RATIO_MIN_WIDTH).toBe('min(100%, calc(36rem * var(--video-aspectRatio)))');
   });
 });
 

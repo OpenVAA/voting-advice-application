@@ -21,7 +21,7 @@ export type VideoControlsProps = SvelteHTMLElements['div'] & {
   /**
    * Whether the captions are hidden.
    */
-  textTracksHidden: boolean;
+  captionsHidden: boolean;
   /**
    * The current action of the combined play/pause/replay button.
    */
@@ -35,17 +35,9 @@ export type VideoControlsProps = SvelteHTMLElements['div'] & {
    */
   hideControls?: Array<VideoControl>;
   /**
-   * Whether to highlight the jump back button, while the left tap zone is pressed. @default false
+   * The button to highlight, while the tap zone with the same action is pressed. @default undefined
    */
-  jumpBackPressed?: boolean;
-  /**
-   * Whether to highlight the jump forward button, while the right tap zone is pressed. @default false
-   */
-  jumpForwardPressed?: boolean;
-  /**
-   * Whether to highlight the play button, while the middle tap zone is pressed. @default false
-   */
-  togglePlayPressed?: boolean;
+  pressed?: 'jumpBack' | 'togglePlay' | 'jumpForward';
   /**
    * Called when the transcript button is pressed.
    */

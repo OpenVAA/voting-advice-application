@@ -14,6 +14,7 @@ import { ENTITY_TYPE } from '@openvaa/data';
 import { z } from 'zod';
 import { CLIENT_ERROR_KINDS } from '#lib/clientErrors/clientErrorReport.ts';
 import { ID_PATTERN, MAX_EVENT_AGE_MS } from './constants';
+import { stripQueryAndFragment } from './stripQueryAndFragment';
 import { isUuidV7 } from './uuidv7';
 
 /** The event's age in whole milliseconds at send time. */
@@ -78,17 +79,6 @@ const MAX_VIDEO_SRC_LENGTH = 2048;
 
 /** The longest list of jumps or transcript toggles a video event may carry. */
 const MAX_VIDEO_LIST_LENGTH = 512;
-
-/**
- * Remove the query string and the fragment of a URL: everything from the first `?` or `#` on.
- *
- * @param url - A URL or any string.
- * @returns The part before the first `?` or `#`.
- */
-function stripQueryAndFragment(url: string): string {
-  const cut = url.search(/[?#]/);
-  return cut === -1 ? url : url.slice(0, cut);
-}
 
 /** The attributes of a video event. The start flags are set when the video starts; the rest when the event ends. */
 const VideoAttributesSchema = z.strictObject({

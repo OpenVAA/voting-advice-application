@@ -43,10 +43,6 @@ describe('transition: phase × event matrix', () => {
     expect(next.phase, `load from ${from}`).toBe(to);
   });
 
-  it.each(PLAYBACK_PHASES.map((phase) => [phase, 'idle']))('%s + unload → %s', (from, to) => {
-    expect(transition(stateIn(from as PlaybackPhase), { type: 'unload' }).phase).toBe(to);
-  });
-
   it.each(phaseTable({ loop: 'poster', 'loop-paused': 'poster' }))('%s + loopRejected → %s', (from, to) => {
     expect(transition(stateIn(from), { type: 'loopRejected', token: TOKEN }).phase).toBe(to);
   });
@@ -59,15 +55,13 @@ describe('transition: phase × event matrix', () => {
     phaseTable({
       poster: 'starting-main',
       loop: 'starting-main',
-      'loop-paused': 'starting-main',
-      paused: 'starting-main',
-      ended: 'starting-main'
+      'loop-paused': 'starting-main'
     })
   )('%s + pressPlay → %s', (from, to) => {
     expect(transition(stateIn(from), { type: 'pressPlay' }).phase).toBe(to);
   });
 
-  it.each(phaseTable({ 'starting-main': 'playing' }))('%s + playResolved → %s', (from, to) => {
+  it.each(phaseTable({ 'starting-main': 'main' }))('%s + playResolved → %s', (from, to) => {
     expect(transition(stateIn(from), { type: 'playResolved', token: TOKEN }).phase).toBe(to);
   });
 
@@ -83,26 +77,11 @@ describe('transition: phase × event matrix', () => {
     expect(transition(stateIn(from), { type: 'playRejected', token: TOKEN, kind: 'abort' }).phase).toBe(to);
   });
 
-  it.each(phaseTable({ playing: 'paused', 'starting-main': 'paused' }))('%s + paused → %s', (from, to) => {
-    expect(transition(stateIn(from), { type: 'paused' }).phase).toBe(to);
-  });
-
-  it.each(phaseTable({ paused: 'playing', ended: 'playing' }))('%s + playing → %s', (from, to) => {
-    expect(
-      transition(stateIn(from), { type: 'playing' }).phase,
-      'only the promise starts poster or starting-main'
-    ).toBe(to);
-  });
-
-  it.each(phaseTable({ playing: 'ended' }))('%s + ended → %s', (from, to) => {
-    expect(transition(stateIn(from), { type: 'ended' }).phase).toBe(to);
-  });
-
   it('returns the same reference when nothing changes', () => {
-    const state = stateIn('playing');
+    const state = stateIn('main');
     expect(transition(state, { type: 'toggleLoop' })).toBe(state);
     expect(transition(state, { type: 'pressPlay' })).toBe(state);
-    expect(transition(state, { type: 'playing' })).toBe(state);
+    expect(transition(state, { type: 'playResolved', token: TOKEN })).toBe(state);
   });
 });
 
@@ -153,22 +132,16 @@ describe('transition: stale tokens', () => {
 });
 
 describe('transition: load token', () => {
-  it.each([['load', loadEvent()] as const, ['unload', { type: 'unload' } as const]])(
-    '%s increments it',
-    (_l, event) => {
-      expect(transition(stateIn('playing'), event).loadToken).toBe(TOKEN + 1);
-    }
-  );
+  it('load increments it', () => {
+    expect(transition(stateIn('main'), loadEvent()).loadToken).toBe(TOKEN + 1);
+  });
 
   const OTHERS: Array<[PlaybackPhase, PlaybackEvent]> = [
     ['loop', { type: 'toggleLoop' }],
     ['loop', { type: 'loopRejected', token: TOKEN }],
     ['poster', { type: 'pressPlay' }],
     ['starting-main', { type: 'playResolved', token: TOKEN }],
-    ['starting-main', { type: 'playRejected', token: TOKEN, kind: 'policy' }],
-    ['playing', { type: 'paused' }],
-    ['paused', { type: 'playing' }],
-    ['playing', { type: 'ended' }]
+    ['starting-main', { type: 'playRejected', token: TOKEN, kind: 'policy' }]
   ];
 
   it.each(OTHERS)('%s + %o keeps it', (phase, event) => {
@@ -181,18 +154,14 @@ describe('transition: load token', () => {
 });
 
 describe('transition: a scenario', () => {
-  it('walks a rejected autoplay through to a replay', () => {
+  it('walks a rejected autoplay through to a press that plays', () => {
     let state = transition(INITIAL_PLAYBACK_STATE, loadEvent({ hasLoop: false, startMode: 'autoplay' }));
     expect(state.phase).toBe('starting-main');
     const token = state.loadToken;
     const steps: Array<[PlaybackEvent, PlaybackPhase]> = [
       [{ type: 'playRejected', token, kind: 'policy' }, 'poster'],
       [{ type: 'pressPlay' }, 'starting-main'],
-      [{ type: 'playResolved', token }, 'playing'],
-      [{ type: 'paused' }, 'paused'],
-      [{ type: 'playing' }, 'playing'],
-      [{ type: 'ended' }, 'ended'],
-      [{ type: 'pressPlay' }, 'starting-main']
+      [{ type: 'playResolved', token }, 'main']
     ];
     for (const [event, expected] of steps) {
       state = transition(state, event);

@@ -21,7 +21,7 @@ The fullscreen button in the controls puts the player's own box in fullscreen th
 
 The settings button in the controls opens `VideoSettings`, where the viewer chooses the caption size, colour and background and the playback speed. A choice applies at once and is kept on the device, in `localStorage`, for every later video; it is never sent to the backend or to analytics. The speed applies to the main video only, never to the waiting loop. When the user agent asks for more contrast (`prefers-contrast: more`), the caption background is solid whatever the stored choice. A video without speech offers only the speed.
 
-User choices are held in the in-memory `videoPreferences` rune handle for the page session; a page reload starts afresh. The preferences included are `muted`, `textTracksHidden` and `transcriptVisible`. Until the user has shown or hidden the captions or the transcript, `showCaptions` and `showTranscript` decide; a `showCaptions` or `showTranscript` given to `load` applies to the video it loads.
+User choices are held in the in-memory `videoSessionChoices` rune handle for the page session; a page reload starts afresh. The preferences included are `muted`, `captionsHidden` and `transcriptVisible`. Until the user has shown or hidden the captions or the transcript, `showCaptions` and `showTranscript` decide; a `showCaptions` or `showTranscript` given to `load` applies to the video it loads.
 
 ### Content properties
 
@@ -121,16 +121,15 @@ Pressing the play button starts the main video from the beginning with sound and
   import {
     loopPausedPreference,
     readVideoViewerPreferences,
-    videoPreferences,
+    videoSessionChoices,
     writeVideoViewerPreferences
   } from './component-stores.svelte';
   import CueText from './CueText.svelte';
-  import { VideoErrorWatchdog } from './useVideoErrorWatchdog.svelte';
-  import { VideoTracking } from './useVideoTracking.svelte';
   import VideoCaptions from './VideoCaptions.svelte';
   import VideoControls from './VideoControls.svelte';
-  import { END_EPS, getVideoType, isAtEnd } from './videoCues';
+  import { VideoErrorWatchdog } from './videoErrorWatchdog.svelte';
   import VideoLoopToggle from './VideoLoopToggle.svelte';
+  import { END_EPS, getVideoType, isAtEnd } from './videoMedia';
   import {
     classifyPlayRejection,
     INITIAL_PLAYBACK_STATE,
@@ -150,9 +149,11 @@ Pressing the play button starts the main video from the beginning with sound and
     RATIO_MIN_WIDTH,
     sizingMode
   } from './videoSizing';
+  import { VideoTracking } from './videoTracking.svelte';
   import type { ResolvedVideoContent } from '@openvaa/app-shared';
   import type { Cue } from './captions/cue.type';
   import type { OptionalVideoProps, PlayButtonAction, VideoControl, VideoProps } from './Video.type';
+  import type { VideoControlsProps } from './VideoControls.type';
   import type { PlaybackEvent, PlaybackState } from './videoPlayback';
   import type { PlaybackRate } from './videoViewerPreferences';
 
@@ -229,13 +230,13 @@ Pressing the play button starts the main video from the beginning with sound and
   let sizing = $derived(sizingMode(aspectRatio));
 
   ////////////////////////////////////////////////////////////////////////////////
-  // TEXT TRACKS
+  // CAPTIONS
   ////////////////////////////////////////////////////////////////////////////////
 
   /**
    * Whether the captions are hidden
    */
-  let textTracksHidden = $state(videoPreferences.current.textTracksHidden ?? !showCaptions);
+  let captionsHidden = $state(videoSessionChoices.current.captionsHidden ?? !showCaptions);
 
   /**
    * The parsed cues of the current caption file, empty until it has loaded.
@@ -457,7 +458,7 @@ Pressing the play button starts the main video from the beginning with sound and
   // TRANSCRIPT
   ////////////////////////////////////////////////////////////////////////////////
 
-  let transcriptVisible = $state(videoPreferences.current.transcriptVisible ?? showTranscript);
+  let transcriptVisible = $state(videoSessionChoices.current.transcriptVisible ?? showTranscript);
   $effect(() => {
     mode = transcriptVisible ? 'text' : 'video';
   });
@@ -477,26 +478,26 @@ Pressing the play button starts the main video from the beginning with sound and
   let showsSpinner = $derived(watchdog.status === 'buffering' || watchdog.status === 'error-pending');
 
   /**
-   * Used to highlight the jump buttons when the corresponding invisible screen area is pressed
+   * The control highlighted because the invisible screen area with the same action was pressed.
    */
-  let jumpBackPressed = $state(false);
+  let pressed = $state<VideoControlsProps['pressed']>();
+
+  let pressedTimer: ReturnType<typeof setTimeout> | undefined;
 
   /**
-   * Used to highlight the jump buttons when the corresponding invisible screen area is pressed
+   * Highlight a control briefly.
    */
-  let jumpForwardPressed = $state(false);
-
-  /**
-   * Used to highlight the toggle play button when the corresponding invisible screen area is pressed
-   */
-  let togglePlayPressed = $state(false);
+  function flash(control: NonNullable<VideoControlsProps['pressed']>): void {
+    clearTimeout(pressedTimer);
+    pressed = control;
+    pressedTimer = setTimeout(() => (pressed = undefined), 125);
+  }
 
   ////////////////////////////////////////////////////////////////////////////////
   // EVENTS
   ////////////////////////////////////////////////////////////////////////////////
 
   function handleEnded(): void {
-    dispatch({ type: 'ended' });
     tracking.add({ ended: true });
     onEnded?.();
   }
@@ -517,7 +518,7 @@ Pressing the play button starts the main video from the beginning with sound and
       atEnd: !!atEnd,
       muted,
       transcriptVisible,
-      captionsShown: !noSpeech && !textTracksHidden
+      captionsShown: !noSpeech && !captionsHidden
     }),
     () => onTrack
   );
@@ -567,7 +568,7 @@ Pressing the play button starts the main video from the beginning with sound and
     if (!element) return;
     function onBegin(): void {
       nativeFullscreen = true;
-      if (!textTracksHidden) setTrackMode('showing');
+      if (!captionsHidden) setTrackMode('showing');
     }
     function onEnd(): void {
       nativeFullscreen = false;
@@ -609,7 +610,7 @@ Pressing the play button starts the main video from the beginning with sound and
     const element: WebkitFullscreenVideo | undefined = video;
     if (typeof element?.webkitEnterFullscreen !== 'function') return;
     // WebKit applies a track mode changed during native fullscreen late (WebKit bug 258116), so the track shows before it opens.
-    if (!textTracksHidden) setTrackMode('showing');
+    if (!captionsHidden) setTrackMode('showing');
     element.webkitEnterFullscreen();
   }
 
@@ -617,7 +618,7 @@ Pressing the play button starts the main video from the beginning with sound and
    * On the first interaction, try to unmute the video
    */
   function tryUnmute(): void {
-    if (!muted || !autoUnmute || videoPreferences.current.muted) return;
+    if (!muted || !autoUnmute || videoSessionChoices.current.muted) return;
     muted = false;
   }
 
@@ -628,18 +629,10 @@ Pressing the play button starts the main video from the beginning with sound and
   function screenJump(steps: number): void {
     if (!playing || steps === 0) {
       togglePlay();
-      togglePlayPressed = true;
-      setTimeout(() => (togglePlayPressed = false), 125);
+      flash('togglePlay');
       return;
     }
-    // Use the `jumpBack/ForwardPressed` variables to temporarily highlight the buttons doing the same action
-    if (steps < 0) {
-      jumpBackPressed = true;
-      setTimeout(() => (jumpBackPressed = false), 125);
-    } else {
-      jumpForwardPressed = true;
-      setTimeout(() => (jumpForwardPressed = false), 125);
-    }
+    flash(steps < 0 ? 'jumpBack' : 'jumpForward');
     jump(steps);
   }
 
@@ -668,7 +661,7 @@ Pressing the play button starts the main video from the beginning with sound and
   export function toggleSound(unmute?: boolean): void {
     unmute ??= muted;
     muted = !unmute;
-    videoPreferences.update((p) => ({ ...p, muted }));
+    videoSessionChoices.update((p) => ({ ...p, muted }));
   }
 
   /**
@@ -677,9 +670,9 @@ Pressing the play button starts the main video from the beginning with sound and
    */
   export function toggleCaptions(show?: boolean): void {
     if (noSpeech) return;
-    show ??= textTracksHidden;
-    textTracksHidden = !show;
-    videoPreferences.update((p) => ({ ...p, textTracksHidden }));
+    show ??= captionsHidden;
+    captionsHidden = !show;
+    videoSessionChoices.update((p) => ({ ...p, captionsHidden }));
   }
 
   /**
@@ -695,10 +688,8 @@ Pressing the play button starts the main video from the beginning with sound and
     tracking.add((data) => ({
       toggleTranscript: `${data.toggleTranscript ?? ''}${show ? 'true' : 'false'},`
     }));
-    videoPreferences.update((p) => ({ ...p, transcriptVisible }));
+    videoSessionChoices.update((p) => ({ ...p, transcriptVisible }));
   }
-
-  let seekTarget = $state<number | undefined>(undefined);
 
   /**
    * Skip the video a number of steps based on the caption cues or `skipAmount` if cues are not available. If the video is at the end, a `steps` of `-1` skips to the beginning of the last cue. If `steps` would result in a negative index or one greater than the number of cues, the video will be scrolled to the beginning or the end.
@@ -712,9 +703,9 @@ Pressing the play button starts the main video from the beginning with sound and
       return;
     }
     const index = (atEnd ? cues.length : findCueIndex(cues, effectiveTime)) + steps;
-    seekTarget = index < 0 ? 0 : index >= cues.length ? duration : cues[index].start;
+    const target = index < 0 ? 0 : index >= cues.length ? duration : cues[index].start;
     tracking.add((data) => ({ jump: `${data.jump ?? ''}${steps},` }));
-    gotoAndPlay(seekTarget);
+    gotoAndPlay(target);
   }
 
   /**
@@ -883,12 +874,11 @@ Pressing the play button starts the main video from the beginning with sound and
           ...props
         });
         // Until the voter shows or hides the captions, the loaded content's `showCaptions` decides.
-        if (videoPreferences.current.textTracksHidden === undefined) textTracksHidden = !showCaptions;
+        if (videoSessionChoices.current.captionsHidden === undefined) captionsHidden = !showCaptions;
         // Likewise for the transcript, which also keeps the main video from starting.
-        if (videoPreferences.current.transcriptVisible === undefined) transcriptVisible = showTranscript;
+        if (videoSessionChoices.current.transcriptVisible === undefined) transcriptVisible = showTranscript;
         atEnd = false;
         mediaRatio = undefined;
-        seekTarget = undefined;
         watchdog.stop();
         const environment = readLoopEnvironment();
         saveData = environment.saveData;
@@ -987,10 +977,7 @@ Pressing the play button starts the main video from the beginning with sound and
       bind:duration
       bind:muted
       onplay={syncPaused}
-      onpause={() => {
-        syncPaused();
-        dispatch({ type: 'paused' });
-      }}
+      onpause={syncPaused}
       onemptied={() => {
         syncPaused();
         resetProgress();
@@ -1004,7 +991,6 @@ Pressing the play button starts the main video from the beginning with sound and
       onplaying={() => {
         syncPaused();
         watchdog.markNormal();
-        dispatch({ type: 'playing' });
       }}
       onloadedmetadata={() => {
         applyPlaybackRate();
@@ -1049,7 +1035,7 @@ Pressing the play button starts the main video from the beginning with sound and
     </video>
 
     <!-- The captions, drawn over the picture -->
-    {#if !noSpeech && captions && !textTracksHidden && !transcriptVisible && !nativeFullscreen && cues.length > 0}
+    {#if !noSpeech && captions && !captionsHidden && !transcriptVisible && !nativeFullscreen && cues.length > 0}
       <VideoCaptions
         {cues}
         {currentTime}
@@ -1098,13 +1084,11 @@ Pressing the play button starts the main video from the beginning with sound and
         {duration}
         atEnd={!!atEnd}
         {muted}
-        {textTracksHidden}
+        {captionsHidden}
         {playButtonAction}
         fullscreen={boxFullscreen}
         hideControls={hiddenControls}
-        {jumpBackPressed}
-        {jumpForwardPressed}
-        {togglePlayPressed}
+        {pressed}
         onTranscript={() => toggleTranscript(true)}
         onCaptions={() => toggleCaptions()}
         onSettings={() => settingsDialog?.openModal()}

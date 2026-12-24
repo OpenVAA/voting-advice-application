@@ -31,17 +31,13 @@ const CLEAN: Array<[number, number, string, Cue['placement']]> = [
 describe('parseCaptions: the clean files', () => {
   it('parses an SRT file into sorted cues', () => {
     const parsed = parseCaptions(fixture('clean.srt'));
-    expect(parsed.format).toBe('srt');
     expect(summary(parsed.cues)).toEqual(CLEAN);
-    expect(parsed.skipped).toBe(0);
     expect(parsed.truncated).toBe(false);
   });
 
   it('parses a VTT file into the same cues, skipping its header, STYLE, REGION and NOTE blocks', () => {
     const parsed = parseCaptions(fixture('clean.vtt'));
-    expect(parsed.format).toBe('vtt');
     expect(summary(parsed.cues), 'no block other than a cue may become a cue').toEqual(CLEAN);
-    expect(parsed.skipped).toBe(0);
   });
 
   it('keeps the <i> markup of a payload as an element node', () => {
@@ -70,8 +66,9 @@ describe('parseCaptions: encodings and line endings', () => {
     ['CR-only line endings', (text) => text.replace(/\n/g, '\r')]
   ])('a VTT file with %s parses like the clean file', (_label, transform) => {
     const parsed = parseCaptions(transform(fixture('clean.vtt')));
-    expect(parsed.format, 'the BOM must not hide the header').toBe('vtt');
     expect(summary(parsed.cues)).toEqual(CLEAN);
+    const placed = parseCaptions(transform(fixture('placement.vtt')));
+    expect(placed.cues[0].placement, 'the header is still recognised, so VTT settings are read').toBe('top');
   });
 });
 
@@ -103,7 +100,6 @@ describe('parseCaptions: blank lines and cue numbers', () => {
   it('keeps every cue with no blank line between cues, several blank lines and missing cue numbers', () => {
     const parsed = parseCaptions(fixture('blank-lines.srt'));
     expect(summary(parsed.cues), 'the cue number "2" before a timing line must not become text').toEqual(CLEAN);
-    expect(parsed.skipped).toBe(0);
   });
 
   it('keeps a last payload line "42" that a blank line separates from the next cue, and drops a bare cue number', () => {
@@ -123,13 +119,11 @@ describe('parseCaptions: broken cues', () => {
       [1, 2, 'Kept before', 'bottom'],
       [10, 11, 'Kept after', 'bottom']
     ]);
-    expect(parsed.skipped, 'every skipped cue is counted').toBe(3);
   });
 
   it('skips a cue whose end equals its start', () => {
     const parsed = parseCaptions(srtCue('00:00:01,000 --> 00:00:01,000'));
     expect(parsed.cues).toEqual([]);
-    expect(parsed.skipped).toBe(1);
   });
 
   it('keeps a payload line containing --> that is not a whole timing line', () => {
@@ -180,19 +174,18 @@ describe('parseCaptions: content detection', () => {
   it('parses a file that starts with WEBVTT as VTT, whatever its name', () => {
     const misnamed = { name: 'captions.srt', text: fixture('placement.vtt') };
     const parsed = parseCaptions(misnamed.text);
-    expect(parsed.format).toBe('vtt');
     expect(parsed.cues[0].placement, 'VTT settings are read').toBe('top');
   });
 
   it('parses a file without the header as SRT', () => {
     const misnamed = { name: 'captions.vtt', text: fixture('placement.srt') };
     const parsed = parseCaptions(misnamed.text);
-    expect(parsed.format).toBe('srt');
     expect(parsed.cues[0].placement, 'SRT overrides are read').toBe('top');
   });
 
   it('does not take a later WEBVTT line for the header', () => {
-    expect(parseCaptions(`\n\n${srtCue('00:00:01,000 --> 00:00:02,000', 'WEBVTT')}`).format).toBe('srt');
+    const parsed = parseCaptions(`\n\n${srtCue('00:00:01,000 --> 00:00:02,000', 'WEBVTT\n{\\an8}Text')}`);
+    expect(summary(parsed.cues), 'SRT overrides are read').toEqual([[1, 2, 'WEBVTT\nText', 'top']]);
   });
 });
 

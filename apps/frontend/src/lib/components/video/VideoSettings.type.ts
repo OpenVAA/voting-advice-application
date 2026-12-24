@@ -1,9 +1,9 @@
 import type { VideoViewerPreferences } from './videoViewerPreferences';
 
 /**
- * The settings dialog's properties. Named apart from `VideoSettingsProps`, the project's start settings of `Video`.
+ * The settings dialog's properties.
  */
-export type VideoSettingsDialogProps = {
+export type VideoSettingsProps = {
   /**
    * The viewer's current preferences, shown as the chosen options.
    */
@@ -16,8 +16,4 @@ export type VideoSettingsDialogProps = {
    * Called with the whole changed preferences each time the viewer chooses an option.
    */
   onChange: (preferences: VideoViewerPreferences) => void;
-  /**
-   * Called when the dialog closes. Note that the dialog may still be transitioning to `hidden`.
-   */
-  onClose?: () => void;
 };

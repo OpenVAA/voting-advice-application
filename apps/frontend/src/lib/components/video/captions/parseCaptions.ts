@@ -41,8 +41,8 @@ type PendingCue = {
  *   separated from the next timing line by a blank line stays in its cue's text.
  * - A cue's text runs to the next blank line or the next whole timing line, so missing or extra blank lines are fine.
  *   A line containing an arrow that is not a whole timing line is text.
- * - A broken cue, whose timestamps do not parse, whose end is not after its start or whose text is empty, is left out
- *   and counted in `skipped`; the rest of the file still parses. Text that is not captions yields no cues.
+ * - A broken cue, whose timestamps do not parse, whose end is not after its start or whose text is empty, is left out;
+ *   the rest of the file still parses. Text that is not captions yields no cues.
  * - VTT `NOTE`, `STYLE` and `REGION` blocks are skipped. Of the VTT cue settings only `line` is read: a non-negative
  *   line number or a percentage below 50 places the cue at the top, anything else at the bottom.
  * - SRT `{\an7}`, `{\an8}` and `{\an9}` place the cue at the top; every `{\...}` override is removed from the text and
@@ -51,16 +51,15 @@ type PendingCue = {
  * - At most `MAX_CAPTION_TEXT_LENGTH` characters and `MAX_CAPTION_CUES` cues are read; `truncated` reports a cut.
  *
  * @param text - The decoded text of the file.
- * @returns The format, the cues, the count of skipped cues and whether the input was truncated.
+ * @returns The cues and whether the input was truncated.
  */
 export function parseCaptions(text: string): ParsedCaptions {
   let truncated = text.length > MAX_CAPTION_TEXT_LENGTH;
   const input = truncated ? text.slice(0, MAX_CAPTION_TEXT_LENGTH) : text;
   const normalized = input.replace(BYTE_ORDER_MARK, '').replace(/\r\n?/g, '\n');
-  const format: ParsedCaptions['format'] = VTT_HEADER.test(normalized.trimStart()) ? 'vtt' : 'srt';
+  const format: 'vtt' | 'srt' = VTT_HEADER.test(normalized.trimStart()) ? 'vtt' : 'srt';
 
   const cues: Array<Cue> = [];
-  let skipped = 0;
   let cue: PendingCue | undefined;
   // A block whose lines are not cue text: the VTT header, a NOTE, STYLE or REGION block, or a broken cue's text.
   let skipping = false;
@@ -71,9 +70,8 @@ export function parseCaptions(text: string): ParsedCaptions {
     if (!cue) return;
     const built = buildCue(cue, format);
     cue = undefined;
-    if (!built) {
-      skipped++;
-    } else if (cues.length >= MAX_CAPTION_CUES) {
+    if (!built) return;
+    if (cues.length >= MAX_CAPTION_CUES) {
       full = true;
       truncated = true;
     } else {
@@ -112,14 +110,13 @@ export function parseCaptions(text: string): ParsedCaptions {
     if (format === 'vtt' && VTT_BLOCK.test(line)) {
       skipping = true;
     } else if (BROKEN_TIMING_LINE.test(line)) {
-      skipped++;
       skipping = true;
     }
   }
   if (!full) finish();
 
   cues.sort((a, b) => a.start - b.start || a.end - b.end);
-  return { format, cues, skipped, truncated };
+  return { cues, truncated };
 }
 
 /** The pending cue of a matched timing line, with `NaN` times when a timestamp is out of range. */
@@ -141,7 +138,7 @@ function toSeconds(hours: string | undefined, minutes: string, seconds: string, 
 }
 
 /** The finished cue, or `undefined` when it is broken. */
-function buildCue({ start, end, settings, lines }: PendingCue, format: ParsedCaptions['format']): Cue | undefined {
+function buildCue({ start, end, settings, lines }: PendingCue, format: 'vtt' | 'srt'): Cue | undefined {
   if (!Number.isFinite(start) || !Number.isFinite(end) || end <= start) return undefined;
   let payload = lines.join('\n');
   let placement: CuePlacement = 'bottom';

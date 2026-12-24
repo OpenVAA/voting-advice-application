@@ -74,7 +74,7 @@ It reads the media time only, so it follows any playback rate and any seek. Size
 {/snippet}
 
 <div
-  {...concatClass(restProps, 'pointer-events-none absolute z-10 text-center text-lg leading-snug')}
+  {...concatClass(restProps, 'pointer-events-none absolute z-10 text-center text-lg')}
   data-testid="video-captions"
   aria-hidden="true"
   {lang}

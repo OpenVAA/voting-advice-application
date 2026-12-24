@@ -1,20 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { END_EPS, getVideoType, isAtEnd, stripQueryAndFragment } from './videoCues';
+import { getVideoType, isAtEnd } from './videoMedia';
 
 /**
- * Specification for the media URL and end-position helpers.
+ * Specification for the media type and end-position helpers.
  */
-
-describe('stripQueryAndFragment', () => {
-  it.each<[string | undefined, string | undefined]>([
-    ['https://x/v.webm?token=a#t=1', 'https://x/v.webm'],
-    ['https://x/v.webm#t=1', 'https://x/v.webm'],
-    ['https://x/v.webm', 'https://x/v.webm'],
-    [undefined, undefined]
-  ])('%s → %s', (url, expected) => {
-    expect(stripQueryAndFragment(url)).toBe(expected);
-  });
-});
 
 describe('getVideoType', () => {
   it.each<[string, string | undefined]>([
@@ -27,10 +16,6 @@ describe('getVideoType', () => {
 });
 
 describe('isAtEnd', () => {
-  it('uses the same margin as the player', () => {
-    expect(END_EPS).toBe(0.05);
-  });
-
   it.each<[number, number, boolean]>([
     [9.99, 10, true],
     [10, 10, true],

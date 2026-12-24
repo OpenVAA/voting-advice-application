@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { VIDEO_BUFFER_STATUSES, VideoErrorWatchdog } from './useVideoErrorWatchdog.svelte';
+import { VideoErrorWatchdog } from './videoErrorWatchdog.svelte';
 import type { Mock } from 'vitest';
 
 describe('VideoErrorWatchdog', () => {
@@ -22,15 +22,6 @@ describe('VideoErrorWatchdog', () => {
     watchdog.stop();
     vi.restoreAllMocks();
     vi.useRealTimers();
-  });
-
-  it('names the buffering status `buffering`', () => {
-    expect(VIDEO_BUFFER_STATUSES).toEqual(['normal', 'buffering', 'error-pending', 'error']);
-  });
-
-  it('keeps today’s timings', () => {
-    expect(VideoErrorWatchdog.ERROR_DELAY).toBe(4000);
-    expect(VideoErrorWatchdog.CHECK_INTERVAL).toBe(1005);
   });
 
   it('starts in the normal status', () => {

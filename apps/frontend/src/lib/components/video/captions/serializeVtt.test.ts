@@ -34,8 +34,6 @@ describe('serializeVtt: round trip', () => {
     const first = parseCaptions(fixture(name)).cues;
     expect(first.length).toBeGreaterThan(0);
     const again = parseCaptions(serializeVtt(first));
-    expect(again.format).toBe('vtt');
-    expect(again.skipped).toBe(0);
     expect(again.cues).toEqual(first);
   });
 
@@ -91,7 +89,6 @@ describe('serializeVtt: output', () => {
     const vtt = serializeVtt([textCue(1, 2, 'first\n\n  \nsecond'), textCue(3, 4, 'next')]);
     const again = parseCaptions(vtt);
     expect(again.cues).toHaveLength(2);
-    expect(again.skipped).toBe(0);
     expect(cueNodesToText(again.cues[0].nodes)).toBe('first\nsecond');
   });
 

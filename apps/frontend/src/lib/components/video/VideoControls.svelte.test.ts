@@ -32,7 +32,7 @@ function baseProps(): Record<string, unknown> {
     duration: 10,
     atEnd: false,
     muted: false,
-    textTracksHidden: false,
+    captionsHidden: false,
     playButtonAction: 'pause',
     onTranscript: () => undefined,
     onCaptions: () => undefined,
@@ -87,6 +87,24 @@ describe('VideoControls — the settings button', () => {
     const target = render();
     const labels = [...target.querySelectorAll('button[aria-label]')].map((b) => b.getAttribute('aria-label'));
     expect(labels.indexOf('components.video.settings')).toBe(labels.indexOf('components.video.hideCaptions') + 1);
+  });
+});
+
+/** The accessible names of the buttons drawn as pressed. */
+function highlighted(target: HTMLElement): Array<string | null> {
+  return [...target.querySelectorAll('button[aria-label]')]
+    .filter((button) => button.classList.contains('!bg-white'))
+    .map((button) => button.getAttribute('aria-label'));
+}
+
+describe('VideoControls — the highlighted button', () => {
+  it.each([
+    ['jumpBack', ['components.video.jumpBack']],
+    ['togglePlay', ['components.video.pause']],
+    ['jumpForward', ['components.video.jumpForward']],
+    [undefined, []]
+  ])('highlights only the button of the pressed action %s', (pressed, expected) => {
+    expect(highlighted(render({ pressed }))).toEqual(expected);
   });
 });
 

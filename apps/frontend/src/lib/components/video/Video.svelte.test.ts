@@ -12,11 +12,12 @@ import { expectNoAxeViolations } from '#lib/testing/axe.ts';
 import { rejectWith, setVideoDimensions, stubMediaPlayback } from '#lib/testing/media.ts';
 import {
   loopPausedPreference,
-  videoPreferences,
+  videoSessionChoices,
   videoViewerPreferences,
   writeVideoViewerPreferences
 } from './component-stores.svelte';
-import { VideoErrorWatchdog } from './useVideoErrorWatchdog.svelte';
+import { VideoErrorWatchdog } from './videoErrorWatchdog.svelte';
+import { FITTED_HEIGHT } from './videoSizing';
 import { DEFAULT_VIDEO_VIEWER_PREFERENCES } from './videoViewerPreferences';
 import { polyfillDialogs } from '../modal/dialogPlatform.testUtils';
 import type * as ReporterModule from '#lib/clientErrors/reporter.ts';
@@ -78,7 +79,7 @@ afterAll(() => {
 });
 
 beforeEach(() => {
-  videoPreferences.set({ muted: false, textTracksHidden: undefined, transcriptVisible: undefined });
+  videoSessionChoices.set({ muted: false, captionsHidden: undefined, transcriptVisible: undefined });
   loopPausedPreference.set(false);
   videoViewerPreferences.set({ ...DEFAULT_VIDEO_VIEWER_PREFERENCES });
   vi.mocked(reportCaughtError).mockClear();
@@ -286,7 +287,7 @@ describe('Video — the public API', () => {
   });
 
   it('keeps the voter’s caption choice over showCaptions given to load()', async () => {
-    videoPreferences.set({ muted: false, textTracksHidden: false, transcriptVisible: undefined });
+    videoSessionChoices.set({ muted: false, captionsHidden: false, transcriptVisible: undefined });
     const { root } = await renderWithCaptions({ ...CONTENT, showCaptions: false });
     expect(cueTextsOf(root)).toEqual(['Default caption']);
   });
@@ -303,7 +304,7 @@ describe('Video — the public API', () => {
   });
 
   it('keeps the voter’s transcript choice over showTranscript given to load()', async () => {
-    videoPreferences.set({ muted: false, textTracksHidden: undefined, transcriptVisible: false });
+    videoSessionChoices.set({ muted: false, captionsHidden: undefined, transcriptVisible: false });
     vi.useFakeTimers();
     const { player, root, bound } = render();
     const loaded = player.load({ ...CONTENT, showTranscript: true, transcript: '<p>Hello</p>' });
@@ -801,7 +802,7 @@ describe('Video — the start mode and the play button', () => {
 });
 
 describe('Video — mute rules', () => {
-  beforeEach(() => videoPreferences.set({ muted: true, textTracksHidden: undefined, transcriptVisible: undefined }));
+  beforeEach(() => videoSessionChoices.set({ muted: true, captionsHidden: undefined, transcriptVisible: undefined }));
 
   it('keeps the voter’s mute choice when resuming and replaying', async () => {
     const calls = spyPlay();
@@ -1203,7 +1204,7 @@ describe('Video — sizing', () => {
   it('fills its container without a configured ratio and covers it at the centre', async () => {
     const { root } = await renderLoaded(FITTED_CONTENT);
     const main = videoOf(root);
-    expect(customProperty(root, '--video-fittedHeight')).toBe('min(36rem, 100cqw)');
+    expect(customProperty(root, '--video-fittedHeight')).toBe(FITTED_HEIGHT);
     expect(customProperty(root, '--video-aspectRatio')).toBe('');
     expect(main.classList.contains('object-cover')).toBe(true);
     expect(main.classList.contains('object-contain')).toBe(false);
@@ -1232,7 +1233,7 @@ describe('Video — sizing', () => {
     const { aspectRatio: _omitted, ...withoutRatio } = CONTENT;
     await loadInto(player, withoutRatio);
     expect(customProperty(root, '--video-aspectRatio')).toBe('');
-    expect(customProperty(root, '--video-fittedHeight')).toBe('min(36rem, 100cqw)');
+    expect(customProperty(root, '--video-fittedHeight')).toBe(FITTED_HEIGHT);
   });
 });
 

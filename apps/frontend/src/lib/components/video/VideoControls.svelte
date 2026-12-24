@@ -13,11 +13,11 @@ The seek slider is a native range input below the buttons, last in the Tab order
 - `duration`: The length of the video in seconds. May be `NaN` or `Infinity` before the metadata has loaded.
 - `atEnd`: Whether the video is at the end (with a small margin).
 - `muted`: Whether the sound is off.
-- `textTracksHidden`: Whether the captions are hidden.
+- `captionsHidden`: Whether the captions are hidden.
 - `playButtonAction`: The current action of the combined play/pause/replay button.
 - `fullscreen`: Whether the player is in fullscreen. The fullscreen button is named and drawn by the action it performs.
 - `hideControls`: The controls to hide. All are shown if the list is not defined. Default: `undefined`
-- `jumpBackPressed`, `jumpForwardPressed`, `togglePlayPressed`: Whether to highlight the matching button while a tap zone is pressed. Default: `false`
+- `pressed`: The button to highlight while the tap zone with the same action is pressed: `'jumpBack'`, `'togglePlay'` or `'jumpForward'`. Default: `undefined`
 - `onTranscript`, `onCaptions`, `onSettings`, `onJump`, `onTogglePlay`, `onSound`, `onFullscreen`: Called when the matching button is pressed. The settings button opens the caption and playback speed settings and follows the caption button.
 - `onSeek`: Called with the time in seconds, within the video, that the seek slider is moved to.
 - `onScreenJump`: Called in the capture phase when a tap zone is pressed with `-1`, `0` or `1` for the left, middle or right zone.
@@ -32,7 +32,7 @@ The seek slider is a native range input below the buttons, last in the Tab order
   {duration}
   atEnd={!!atEnd}
   {muted}
-  {textTracksHidden}
+  {captionsHidden}
   {playButtonAction}
   fullscreen={boxFullscreen}
   onTranscript={() => toggleTranscript(true)}
@@ -52,6 +52,9 @@ The seek slider is a native range input below the buttons, last in the Tab order
   import { Button } from '#lib/components/button/index.ts';
   import { getComponentContext } from '#lib/contexts/component/index.ts';
   import { concatClass } from '#lib/utils/components.ts';
+  import { OVERLAY_DISC_CLASS, OVERLAY_PRESS_CLASS } from './overlayButton';
+  import type { IconName } from '#lib/components/icon/index.ts';
+  import type { VideoControl } from './Video.type';
   import type { VideoControlsProps } from './VideoControls.type';
 
   let {
@@ -59,13 +62,11 @@ The seek slider is a native range input below the buttons, last in the Tab order
     duration,
     atEnd,
     muted,
-    textTracksHidden,
+    captionsHidden,
     playButtonAction,
     fullscreen,
     hideControls = undefined,
-    jumpBackPressed = false,
-    jumpForwardPressed = false,
-    togglePlayPressed = false,
+    pressed = undefined,
     onTranscript,
     onCaptions,
     onSettings,
@@ -81,9 +82,8 @@ The seek slider is a native range input below the buttons, last in the Tab order
 
   const { t } = getComponentContext();
 
-  /** A dark disc inside a white ring, so each button keeps at least 3:1 against any picture: the ring against dark areas, the disc against light ones. The same treatment as the play button and the loop toggle. In a player narrower than 30rem the buttons shrink to 2.25rem, so the row of eight still fits at 320 px. */
-  const OVERLAY_BUTTON_CLASS =
-    '@max-[30rem]:min-h-[2.25rem] @max-[30rem]:min-w-[2.25rem] @max-[30rem]:px-0 justify-center rounded-full bg-black/60 ring-2 ring-white shadow-md hover:bg-black/75 active:bg-white active:!text-black focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-black focus-visible:ring-offset-2 focus-visible:ring-offset-black';
+  /** In a player narrower than 30rem the buttons shrink to 2.25rem, so the row of eight still fits at 320 px. */
+  const OVERLAY_BUTTON_CLASS = `@max-[30rem]:min-h-[2.25rem] @max-[30rem]:min-w-[2.25rem] @max-[30rem]:px-0 justify-center shadow-md ${OVERLAY_DISC_CLASS} ${OVERLAY_PRESS_CLASS}`;
 
   /** The look of a button while its tap zone is pressed, the same as the button's own `active` look. */
   const PRESSED_CLASS = '!bg-white !text-black';
@@ -141,6 +141,25 @@ The seek slider is a native range input below the buttons, last in the Tab order
   }
 </script>
 
+{#snippet control(
+  id: VideoControl,
+  icon: IconName,
+  text: string,
+  onclick: () => void,
+  { pressed = false, testId }: { pressed?: boolean; testId?: string } = {}
+)}
+  {#if !hideControls?.includes(id)}
+    <Button
+      variant="icon"
+      color="white"
+      {icon}
+      {onclick}
+      {text}
+      data-testid={testId}
+      class="{OVERLAY_BUTTON_CLASS} {pressed ? PRESSED_CLASS : ''}" />
+  {/if}
+{/snippet}
+
 <div {...concatClass(restProps, '@container absolute top-0 right-0 bottom-0 left-0 flex flex-col')}>
   <!-- Invisible tap zones -->
   <div class="flex grow flex-row justify-stretch">
@@ -172,92 +191,62 @@ The seek slider is a native range input below the buttons, last in the Tab order
     class="px-sm flex items-center justify-between pt-4 {!hideControls || hideControls.length === 0
       ? "before:from-neutral before:absolute before:right-0 before:bottom-0 before:left-0 before:h-[4rem] before:bg-gradient-to-t before:from-50% before:opacity-50 before:content-['']"
       : ''}">
-    {#if !hideControls?.includes('transcript')}
-      <Button
-        variant="icon"
-        color="white"
-        icon="videoOn"
-        onclick={onTranscript}
-        text={t('components.video.showTranscript')}
-        class={OVERLAY_BUTTON_CLASS} />
-    {/if}
-    {#if !hideControls?.includes('captions')}
-      <Button
-        variant="icon"
-        color="white"
-        icon={textTracksHidden ? 'subtitlesOff' : 'subtitlesOn'}
-        onclick={() => {
-          onTryUnmute();
-          onCaptions();
-        }}
-        text={t(`components.video.${textTracksHidden ? 'showCaptions' : 'hideCaptions'}`)}
-        class="relative {OVERLAY_BUTTON_CLASS}" />
-    {/if}
-    {#if !hideControls?.includes('settings')}
-      <Button
-        variant="icon"
-        color="white"
-        icon="settings"
-        onclick={onSettings}
-        text={t('components.video.settings')}
-        data-testid="video-settings-button"
-        class="relative {OVERLAY_BUTTON_CLASS}" />
-    {/if}
-    {#if !hideControls?.includes('skip')}
-      <Button
-        variant="icon"
-        color="white"
-        icon="skipPrevious"
-        onclick={() => {
-          onTryUnmute();
-          onJump(-1);
-        }}
-        text={t('components.video.jumpBack')}
-        class="relative {OVERLAY_BUTTON_CLASS} {jumpBackPressed ? PRESSED_CLASS : ''}" />
-    {/if}
-    {#if !hideControls?.includes('pause')}
-      <Button
-        variant="icon"
-        color="white"
-        icon={playButtonAction}
-        onclick={() => {
-          onTryUnmute();
-          onTogglePlay();
-        }}
-        text={t(`components.video.${playButtonAction}`)}
-        class="relative {OVERLAY_BUTTON_CLASS} {togglePlayPressed ? PRESSED_CLASS : ''}" />
-    {/if}
-    {#if !hideControls?.includes('skip')}
-      <Button
-        variant="icon"
-        color="white"
-        icon="skipNext"
-        onclick={() => {
-          onTryUnmute();
-          onJump(1);
-        }}
-        text={t('components.video.jumpForward')}
-        class="relative {OVERLAY_BUTTON_CLASS} {jumpForwardPressed ? PRESSED_CLASS : ''}" />
-    {/if}
-    {#if !hideControls?.includes('mute')}
-      <Button
-        variant="icon"
-        color="white"
-        icon={muted ? 'soundOff' : 'soundOn'}
-        onclick={onSound}
-        text={t(`components.video.${muted ? 'unmute' : 'mute'}`)}
-        class="relative {OVERLAY_BUTTON_CLASS}" />
-    {/if}
-    {#if !hideControls?.includes('fullscreen')}
-      <Button
-        variant="icon"
-        color="white"
-        icon={fullscreen ? 'fullscreenExit' : 'fullscreen'}
-        onclick={onFullscreen}
-        text={t(`components.video.${fullscreen ? 'exitFullscreen' : 'fullscreen'}`)}
-        data-testid="video-fullscreen-button"
-        class="relative {OVERLAY_BUTTON_CLASS}" />
-    {/if}
+    {@render control('transcript', 'videoOn', t('components.video.showTranscript'), onTranscript)}
+    {@render control(
+      'captions',
+      captionsHidden ? 'subtitlesOff' : 'subtitlesOn',
+      t(`components.video.${captionsHidden ? 'showCaptions' : 'hideCaptions'}`),
+      () => {
+        onTryUnmute();
+        onCaptions();
+      }
+    )}
+    {@render control('settings', 'settings', t('components.video.settings'), onSettings, {
+      testId: 'video-settings-button'
+    })}
+    {@render control(
+      'skip',
+      'skipPrevious',
+      t('components.video.jumpBack'),
+      () => {
+        onTryUnmute();
+        onJump(-1);
+      },
+      { pressed: pressed === 'jumpBack' }
+    )}
+    {@render control(
+      'pause',
+      playButtonAction,
+      t(`components.video.${playButtonAction}`),
+      () => {
+        onTryUnmute();
+        onTogglePlay();
+      },
+      { pressed: pressed === 'togglePlay' }
+    )}
+    {@render control(
+      'skip',
+      'skipNext',
+      t('components.video.jumpForward'),
+      () => {
+        onTryUnmute();
+        onJump(1);
+      },
+      { pressed: pressed === 'jumpForward' }
+    )}
+    {@render control(
+      'mute',
+      muted ? 'soundOff' : 'soundOn',
+      t(`components.video.${muted ? 'unmute' : 'mute'}`),
+      onSound
+    )}
+    {@render control(
+      'fullscreen',
+      fullscreen ? 'fullscreenExit' : 'fullscreen',
+      t(`components.video.${fullscreen ? 'exitFullscreen' : 'fullscreen'}`),
+      onFullscreen,
+      { testId: 'video-fullscreen-button' }
+    )}
   </div>
 
   <!-- Seek slider -->
