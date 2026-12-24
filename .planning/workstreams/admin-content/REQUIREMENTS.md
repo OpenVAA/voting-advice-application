@@ -101,10 +101,10 @@
 - [x] **USER-01**: From a contestant's page or the list, an admin sends a password reset link or a sign-in link, or copies it to send by hand. The action is named by what the recipient will get.
 - [x] **USER-02**: An admin filters contestants by: account state, last sign-in, confirmed, has nominations, required info missing, unanswered opinion questions (any, or none answered), election, constituency and party.
 - [x] **USER-03**: "Unanswered" means what the Contestant App means by it: only questions the entity's own nominations, type and categories bring in, drafts left out. One rule decides both.
-- [ ] **USER-04**: An admin writes a mail in every project language, with variables, previews it as a chosen recipient, sends a test to themselves, and then sends it to a filtered or selected group after confirming the count.
-- [ ] **USER-05**: People who are invited but have no account can be mailed too.
-- [ ] **USER-06**: A mass mail runs in batches, shows progress, survives a closed browser, sends each person at most one copy, and reports each failure. It is recorded in the audit log without addresses.
-- [ ] **USER-07**: Only a caller with the permission `send-email` asks for can send, and the daily or per-project limit the deployment sets is enforced and shown.
+- [x] **USER-04**: An admin writes a mail in every project language, with variables, previews it as a chosen recipient, sends a test to themselves, and then sends it to a filtered or selected group after confirming the count.
+- [x] **USER-05**: People who are invited but have no account can be mailed too.
+- [x] **USER-06**: A mass mail runs in batches, shows progress, survives a closed browser, sends each person at most one copy, and reports each failure. It is recorded in the audit log without addresses.
+- [x] **USER-07**: Only a caller with the permission `send-email` asks for can send, and the daily or per-project limit the deployment sets is enforced and shown.
 
 ### Official nomination list (LIST)
 

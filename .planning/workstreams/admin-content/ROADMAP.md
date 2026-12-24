@@ -183,7 +183,7 @@ Full details: `.planning/milestones/v2.21-ROADMAP.md` · requirements: `.plannin
   2. Closing the browser during a send of 500 does not stop it, and starting it again sends nobody a second copy.
   3. Nothing is sent without a confirmation that states the exact count; a group that changed since the preview is reported.
   4. An invited person without an account receives the mail, and the variables that need an account are refused for that group.
-**Plans**: TBD
+**Plans**: 290-01
 **UI hint**: yes
 
 ### Phase 291: Official Nomination List
@@ -235,6 +235,6 @@ Full details: `.planning/milestones/v2.21-ROADMAP.md` · requirements: `.plannin
 | 287. App and Project Settings | v2.24 | 1/1 | Complete | 2026-12-24 |
 | 288. Translation Overrides | v2.24 | 1/1 | Complete | 2026-12-24 |
 | 289. Contestant Accounts and Filters | v2.24 | 1/1 | Complete | 2026-12-24 |
-| 290. Mass Mail | v2.24 | 0/TBD | Not started | - |
+| 290. Mass Mail | v2.24 | 1/1 | Complete | 2026-12-24 |
 | 291. Official Nomination List | v2.24 | 0/TBD | Not started | - |
 | 292. Admin App End to End — Sign-off and Docs | v2.24 | 0/TBD | Not started | - |
