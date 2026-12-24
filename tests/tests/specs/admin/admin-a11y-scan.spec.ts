@@ -230,9 +230,9 @@ declareLightAndDarkScans({
 declareLightAndDarkScans({
   name: 'admin-branding',
   routeId: 'AdminAppBranding',
-  contentTestId: testIds.admin.branding.colours,
+  contentTestId: testIds.admin.branding.colors,
   open: (page) => signInAndOpen(page, 'AdminAppBranding'),
-  reach: (page) => expectShown(page, testIds.admin.branding.colours),
+  reach: (page) => expectShown(page, testIds.admin.branding.colors),
   proveReach: (page) => expectHeading(page, messageOf('adminApp.branding', 'title'))
 });
 
@@ -306,7 +306,7 @@ const LOCALE_PAGES: ReadonlyArray<LocalePage> = [
   {
     label: 'admin-branding',
     path: () => buildRoute({ route: 'AdminAppBranding', locale: 'en' }),
-    contentTestId: testIds.admin.branding.colours
+    contentTestId: testIds.admin.branding.colors
   }
 ];
 

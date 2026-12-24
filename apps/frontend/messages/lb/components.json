@@ -174,8 +174,8 @@
         "solid": "Deckend",
         "translucent": "Hallef duerchsichteg"
       },
-      "captionColour": "Faarf vun den Ënnertitelen",
-      "captionColours": {
+      "captionColor": "Faarf vun den Ënnertitelen",
+      "captionColors": {
         "black": "Schwaarz op wäiss",
         "white": "Wäiss op schwaarz",
         "yellow": "Giel op schwaarz"

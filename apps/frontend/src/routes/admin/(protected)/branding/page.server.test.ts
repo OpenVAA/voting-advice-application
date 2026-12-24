@@ -12,7 +12,7 @@ const mocks = vi.hoisted(() => {
     createAdminWriter: vi.fn(() => writer),
     requireBrandingEditor: vi.fn(),
     loadBranding: vi.fn(),
-    saveColours: vi.fn(),
+    saveColors: vi.fn(),
     saveFont: vi.fn(),
     saveImage: vi.fn(),
     removeImage: vi.fn(),
@@ -32,7 +32,7 @@ vi.mock('#lib/server/branding/requireBrandingEditor.ts', () => ({
 }));
 vi.mock('#lib/server/branding/brandingActions.ts', () => ({
   loadBranding: mocks.loadBranding,
-  saveColours: mocks.saveColours,
+  saveColors: mocks.saveColors,
   saveFont: mocks.saveFont,
   saveImage: mocks.saveImage,
   removeImage: mocks.removeImage,
@@ -58,7 +58,7 @@ const ACTIONS = Object.keys(actions) as Array<ActionName>;
 
 /** The actions the page posts, each named as the action logic it calls. */
 const NAMES = [
-  'saveColours',
+  'saveColors',
   'saveFont',
   'saveImage',
   'removeImage',
@@ -137,7 +137,7 @@ describe('the branding actions', () => {
     async (name) => {
       if (!(name in actions)) throw new Error(`no ${name} action`);
       mocks.requireBrandingEditor.mockResolvedValue(undefined);
-      const success = { type: 'saved', notice: 'coloursSaved', version: 'v2' };
+      const success = { type: 'saved', notice: 'colorsSaved', version: 'v2' };
       mocks[name].mockResolvedValue({ ok: true, data: success });
       const { form, result } = run(name);
       expect(await result).toEqual(success);
@@ -152,7 +152,7 @@ describe('the branding actions', () => {
     [500, { type: 'error' }]
   ])('answers a refusal of the action logic as fail(%i)', async (status, data) => {
     mocks.requireBrandingEditor.mockResolvedValue(undefined);
-    mocks.saveColours.mockResolvedValue({ ok: false, status, data });
-    expect(await run('saveColours').result).toMatchObject({ status, data });
+    mocks.saveColors.mockResolvedValue({ ok: false, status, data });
+    expect(await run('saveColors').result).toMatchObject({ status, data });
   });
 });

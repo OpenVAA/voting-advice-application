@@ -568,7 +568,7 @@ describe('StoredSettingsSchema — questions.resultsPreview', () => {
         enabled: true,
         entityType: 'organization',
         numResults: 5,
-        minAnswers: 3,
+        minimumAnswers: 3,
         contents: [],
         initiallyOpen: false
       }
@@ -586,7 +586,7 @@ describe('StoredSettingsSchema — questions.resultsPreview', () => {
     ['an unknown entity type', { entityType: 'party' }],
     ['zero results', { numResults: 0 }],
     ['a fractional number of results', { numResults: 2.5 }],
-    ['a negative threshold', { minAnswers: -1 }],
+    ['a negative threshold', { minimumAnswers: -1 }],
     ['a non-object', 'on']
   ])('parses %s as absent and keeps `autoAdvance` beside it', (_case, resultsPreview) => {
     const result = StoredSettingsSchema.safeParse({ questions: { autoAdvance: false, resultsPreview } });

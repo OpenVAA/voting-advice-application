@@ -8,6 +8,7 @@
 
 import { createRawSnippet, flushSync, mount, unmount } from 'svelte';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { stubMatchMedia } from '#lib/testing/matchMedia.ts';
 import type { ResolvedPageHero } from '#lib/contexts/app/appCustomization.type.ts';
 
 const VIDEO = {
@@ -104,22 +105,7 @@ vi.mock('$app/state', () => ({
 }));
 vi.mock('$app/navigation', () => ({ goto: vi.fn() }));
 
-// jsdom has no `window.matchMedia`, and `svelte/motion` reads it when the `#layouts/main` barrel loads the header. The stub answers "no preference".
-if (typeof window.matchMedia !== 'function') {
-  Object.defineProperty(window, 'matchMedia', {
-    writable: true,
-    value: (query: string) => ({
-      matches: false,
-      media: query,
-      onchange: null,
-      addEventListener: () => undefined,
-      removeEventListener: () => undefined,
-      addListener: () => undefined,
-      removeListener: () => undefined,
-      dispatchEvent: () => false
-    })
-  });
-}
+stubMatchMedia();
 
 const Layout = (await import('./+layout.svelte')).default;
 

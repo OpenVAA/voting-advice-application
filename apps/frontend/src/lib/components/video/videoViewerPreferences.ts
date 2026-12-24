@@ -17,12 +17,12 @@ export type CaptionSize = (typeof CAPTION_SIZES)[number];
 /**
  * The caption colour presets, named by their text colour.
  */
-export const CAPTION_COLOURS = ['white', 'yellow', 'black'] as const;
+export const CAPTION_COLORS = ['white', 'yellow', 'black'] as const;
 
 /**
  * A caption colour preset.
  */
-export type CaptionColour = (typeof CAPTION_COLOURS)[number];
+export type CaptionColor = (typeof CAPTION_COLORS)[number];
 
 /**
  * The caption backgrounds: opaque, semi-transparent, or none with an outline around the text.
@@ -49,7 +49,7 @@ export type PlaybackRate = (typeof PLAYBACK_RATES)[number];
  */
 export type VideoViewerPreferences = {
   captionSize: CaptionSize;
-  captionColour: CaptionColour;
+  captionColor: CaptionColor;
   captionBackground: CaptionBackground;
   playbackRate: PlaybackRate;
 };
@@ -59,7 +59,7 @@ export type VideoViewerPreferences = {
  */
 export const DEFAULT_VIDEO_VIEWER_PREFERENCES: Readonly<VideoViewerPreferences> = Object.freeze({
   captionSize: '100',
-  captionColour: 'white',
+  captionColor: 'white',
   captionBackground: 'translucent',
   playbackRate: 1
 });
@@ -79,7 +79,7 @@ export function sanitizeVideoViewerPreferences(value: unknown): VideoViewerPrefe
   const defaults = DEFAULT_VIDEO_VIEWER_PREFERENCES;
   return {
     captionSize: pick(CAPTION_SIZES, source.captionSize, defaults.captionSize),
-    captionColour: pick(CAPTION_COLOURS, source.captionColour, defaults.captionColour),
+    captionColor: pick(CAPTION_COLORS, source.captionColor, defaults.captionColor),
     captionBackground: pick(CAPTION_BACKGROUNDS, source.captionBackground, defaults.captionBackground),
     playbackRate: pick(PLAYBACK_RATES, source.playbackRate, defaults.playbackRate)
   };

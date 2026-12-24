@@ -103,8 +103,8 @@ const LOCALES = ['en', 'fi', 'sv'] as const;
 const ASSETS_DIR = path.join(TESTS_DIR, '../../packages/dev-seed/src/assets/branding');
 
 /** A colour the brand's inputs must hold. */
-function definedColour(value: string | undefined, key: string): string {
-  if (!value) throw new Error(`definedColour: the brand's light scheme has no ${key}`);
+function definedColor(value: string | undefined, key: string): string {
+  if (!value) throw new Error(`definedColor: the brand's light scheme has no ${key}`);
   return value;
 }
 
@@ -116,7 +116,7 @@ const LIGHT_INPUT: Record<ThemeInputKey | 'tint', string> = {
   neutral: PERM_BRANDING_THEME.light.neutral,
   'base-100': PERM_BRANDING_THEME.light['base-100'],
   warning: PERM_BRANDING_THEME.light.warning,
-  tint: definedColour(PERM_BRANDING_THEME.light.tint, 'tint')
+  tint: definedColor(PERM_BRANDING_THEME.light.tint, 'tint')
 };
 
 /** The brand's light colours with the primary set to the background, which no palette can pass. */
@@ -126,14 +126,14 @@ const FAILING_LIGHT_INPUT: Record<ThemeInputKey | 'tint', string> = {
 };
 
 /** The catalogue key of each colour field's label. */
-const COLOUR_LABEL_KEYS: Record<ThemeInputKey | 'tint', string> = {
-  primary: 'colours.keys.primary',
-  secondary: 'colours.keys.secondary',
-  accent: 'colours.keys.accent',
-  neutral: 'colours.keys.neutral',
-  'base-100': 'colours.keys.base100',
-  warning: 'colours.keys.warning',
-  tint: 'colours.keys.tint'
+const COLOR_LABEL_KEYS: Record<ThemeInputKey | 'tint', string> = {
+  primary: 'colors.keys.primary',
+  secondary: 'colors.keys.secondary',
+  accent: 'colors.keys.accent',
+  neutral: 'colors.keys.neutral',
+  'base-100': 'colors.keys.base100',
+  warning: 'colors.keys.warning',
+  tint: 'colors.keys.tint'
 };
 
 /** The editor's image slots, by their stored member, with the catalogue key of each one's name. */
@@ -180,7 +180,7 @@ const EDITOR_SCAN: RawAxeRoute = {
   name: 'branding-editor',
   fixture: 'raw',
   routeId: 'AdminAppBranding',
-  contentTestId: testIds.admin.branding.colours
+  contentTestId: testIds.admin.branding.colors
 };
 
 /**
@@ -294,7 +294,7 @@ async function createPersonas(): Promise<Personas> {
 /** Open the editor and wait until it has hydrated. */
 async function openEditor(page: Page): Promise<void> {
   await page.goto(EDITOR_ROUTE);
-  await expect(page.getByTestId(testIds.admin.branding.colours)).toBeVisible({ timeout: TIMEOUTS.slowPage });
+  await expect(page.getByTestId(testIds.admin.branding.colors)).toBeVisible({ timeout: TIMEOUTS.slowPage });
   await waitForNavigationFocusReset(page);
 }
 
@@ -310,15 +310,15 @@ function statusLine(page: Page): Locator {
 }
 
 /** The colours' Save button. */
-function saveColoursButton(page: Page): Locator {
-  return page.getByRole('button', { name: branding('colours.save'), exact: true });
+function saveColorsButton(page: Page): Locator {
+  return page.getByRole('button', { name: branding('colors.save'), exact: true });
 }
 
 /** Enter the light colours into the colour form, committing each field. */
-async function fillLightColours(page: Page, colours: Record<ThemeInputKey | 'tint', string>): Promise<void> {
-  const scheme = page.getByRole('group', { name: branding('colours.light.legend'), exact: true });
-  for (const [key, value] of Object.entries(colours) as Array<[ThemeInputKey | 'tint', string]>) {
-    const field = scheme.getByRole('textbox', { name: branding(COLOUR_LABEL_KEYS[key]), exact: true });
+async function fillLightColors(page: Page, colors: Record<ThemeInputKey | 'tint', string>): Promise<void> {
+  const scheme = page.getByRole('group', { name: branding('colors.light.legend'), exact: true });
+  for (const [key, value] of Object.entries(colors) as Array<[ThemeInputKey | 'tint', string]>) {
+    const field = scheme.getByRole('textbox', { name: branding(COLOR_LABEL_KEYS[key]), exact: true });
     await field.fill(value);
     await field.press('Tab');
     await expect(field).toHaveValue(value);
@@ -342,11 +342,11 @@ async function saveAndAwait(page: Page, button: Locator, notice: string): Promis
 }
 
 /** Save the light colours through the colour form. */
-async function saveLightColours(page: Page): Promise<void> {
-  await fillLightColours(page, LIGHT_INPUT);
-  const save = saveColoursButton(page);
+async function saveLightColors(page: Page): Promise<void> {
+  await fillLightColors(page, LIGHT_INPUT);
+  const save = saveColorsButton(page);
   await expect(save).not.toHaveAttribute('aria-disabled', 'true');
-  await saveAndAwait(page, save, branding('notices.coloursSaved'));
+  await saveAndAwait(page, save, branding('notices.colorsSaved'));
 }
 
 /** An image slot's fieldset. */
@@ -403,8 +403,8 @@ async function uploadImage(
  * @param page - The editor.
  * @param group - The group.
  */
-async function resetGroup(page: Page, group: 'colours' | 'font' | 'images'): Promise<void> {
-  const notices = { colours: 'notices.resetColours', font: 'notices.resetFont', images: 'notices.resetImages' };
+async function resetGroup(page: Page, group: 'colors' | 'font' | 'images'): Promise<void> {
+  const notices = { colors: 'notices.resetColors', font: 'notices.resetFont', images: 'notices.resetImages' };
   await page.getByRole('button', { name: branding(`${group}.reset`), exact: true }).click();
   const confirm = page
     .getByRole('dialog')
@@ -468,7 +468,7 @@ function stylesheetLinks(page: Page, href: string): Locator {
 }
 
 /** The colour form's fields of a passing light palette, as a crafted save posts them. */
-function colourFields(expectedVersion: string): Record<string, string> {
+function colorFields(expectedVersion: string): Record<string, string> {
   return {
     ...Object.fromEntries(Object.entries(LIGHT_INPUT).map(([key, value]) => [`light.${key}`, value])),
     darkMode: 'derived',
@@ -678,9 +678,9 @@ test.describe('perm-branding-editor: the branding editor and the apps on their n
 
   test('a palette that fails contrast cannot be saved, and the failing pair is named', async ({ page }) => {
     await signInAndOpenEditor(page, personas.admin);
-    await fillLightColours(page, FAILING_LIGHT_INPUT);
+    await fillLightColors(page, FAILING_LIGHT_INPUT);
 
-    const save = saveColoursButton(page);
+    const save = saveColorsButton(page);
     await expect(save).toHaveAttribute('aria-disabled', 'true');
     await expect(save).toHaveAccessibleDescription(/primary on base-100/);
 
@@ -696,7 +696,7 @@ test.describe('perm-branding-editor: the branding editor and the apps on their n
     baseURL
   }, testInfo) => {
     await signInAndOpenEditor(page, personas.admin);
-    await saveLightColours(page);
+    await saveLightColors(page);
     expect(await client.getAppCustomization()).toEqual({ theme: { light: LIGHT_INPUT } });
 
     const theme = deriveTheme({ light: LIGHT_INPUT });
@@ -980,7 +980,7 @@ test.describe('perm-branding-editor: the branding editor and the apps on their n
     await client.replaceAppCustomization(customization);
     await signInAndOpenEditor(page, personas.admin);
 
-    await resetGroup(page, 'colours');
+    await resetGroup(page, 'colors');
     expect(Object.keys(await client.getAppCustomization()).sort()).toEqual([
       'favicon',
       'font',
@@ -1035,7 +1035,7 @@ test.describe('perm-branding-editor: the branding editor and the apps on their n
 
   test('a project editor saves the colours', async ({ page }) => {
     await signInAndOpenEditor(page, personas.editor);
-    await saveLightColours(page);
+    await saveLightColors(page);
     expect(await client.getAppCustomization()).toEqual({ theme: { light: LIGHT_INPUT } });
   });
 
@@ -1046,7 +1046,7 @@ test.describe('perm-branding-editor: the branding editor and the apps on their n
     for (const outsider of [personas.candidate, personas.noGrant]) {
       const context = await sessionContextOf(browser, outsider, cookieName);
       const outsiderPage = await context.newPage();
-      const answer = await actionPost(outsiderPage, EDITOR_ROUTE, 'saveColours', colourFields(await storedVersion()));
+      const answer = await actionPost(outsiderPage, EDITOR_ROUTE, 'saveColors', colorFields(await storedVersion()));
       expect(await client.getAppCustomization()).toEqual({});
       expect(answer).toEqual({ httpStatus: 403, type: 'failure', status: 403 });
       await context.close();
@@ -1079,11 +1079,11 @@ test.describe('perm-branding-editor: the branding editor and the apps on their n
     await signInAndOpenEditor(page, personas.admin);
 
     await expect(page.getByTestId(testIds.admin.branding.invalidStored)).toContainText('contestantAppFAQ');
-    const save = saveColoursButton(page);
+    const save = saveColorsButton(page);
     await expect(save).toHaveAttribute('aria-disabled', 'true');
     await expect(save).toHaveAccessibleDescription(/contestantAppFAQ/);
 
-    const answer = await actionPost(page, EDITOR_ROUTE, 'saveColours', colourFields(await storedVersion()));
+    const answer = await actionPost(page, EDITOR_ROUTE, 'saveColors', colorFields(await storedVersion()));
     expect(answer).toEqual({ httpStatus: 400, type: 'failure', status: 400 });
     expect(await client.getAppCustomization()).toEqual(invalid);
 
@@ -1095,8 +1095,8 @@ test.describe('perm-branding-editor: the branding editor and the apps on their n
     const elsewhere = { publisherName: { en: 'Changed elsewhere' } };
     await client.replaceAppCustomization(elsewhere);
 
-    await fillLightColours(page, LIGHT_INPUT);
-    await saveColoursButton(page).click();
+    await fillLightColors(page, LIGHT_INPUT);
+    await saveColorsButton(page).click();
 
     const changed = page.getByTestId(testIds.admin.branding.changed);
     await expect(changed).toHaveText(branding('changed'), { timeout: TIMEOUTS.slowPage });

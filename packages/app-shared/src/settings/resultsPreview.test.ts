@@ -13,7 +13,7 @@ describe('resolveResultsPreview', () => {
     expect(resolveResultsPreview({ resultsPreview: { enabled: true, numResults: 3 }, minimumAnswers: 5 })).toEqual({
       entityType: 'candidate',
       numResults: 3,
-      minAnswers: 5,
+      minimumAnswers: 5,
       contents: ['score'],
       initiallyOpen: true
     });
@@ -30,12 +30,12 @@ describe('resolveResultsPreview', () => {
     ).toBe(expected);
   });
 
-  it('never lets minAnswers fall below the matching threshold', () => {
+  it('never lets minimumAnswers fall below the matching threshold', () => {
     expect(
-      resolveResultsPreview({ resultsPreview: { enabled: true, minAnswers: 2 }, minimumAnswers: 5 })?.minAnswers
+      resolveResultsPreview({ resultsPreview: { enabled: true, minimumAnswers: 2 }, minimumAnswers: 5 })?.minimumAnswers
     ).toBe(5);
     expect(
-      resolveResultsPreview({ resultsPreview: { enabled: true, minAnswers: 8 }, minimumAnswers: 5 })?.minAnswers
+      resolveResultsPreview({ resultsPreview: { enabled: true, minimumAnswers: 8 }, minimumAnswers: 5 })?.minimumAnswers
     ).toBe(8);
   });
 

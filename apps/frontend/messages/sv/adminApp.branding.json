@@ -1,7 +1,7 @@
 {
   "adminApp.branding": {
     "changed": "Någon annan ändrade utseendet medan du redigerade. Sidan visar nu de aktuella inställningarna: gör dina ändringar igen och spara.",
-    "colours": {
+    "colors": {
       "advanced": {
         "dark": "Ersättningar i mörkt tema",
         "info": "Alla andra färger beräknas från färgerna ovan. Ange ett värde här för att använda det i stället. Ersatta färger kontrolleras för kontrast som de andra. Lämna ett fält tomt för att behålla den beräknade färgen. Varje fält har färgens tekniska namn som etikett, samma namn som används i kontrastkontrollen och i importerade inställningar.",
@@ -203,7 +203,7 @@
     "intro": "Ändra färgerna, typsnittet och bilderna i det här valets appar. Sparade ändringar gäller genast: väljarna ser dem nästa gång de öppnar appen.",
     "loadFailed": "Inställningarna för utseendet kunde inte läsas in. Ladda om sidan för att försöka igen.",
     "notices": {
-      "coloursSaved": "Färgerna sparades. Väljarna ser dem nästa gång de öppnar appen.",
+      "colorsSaved": "Färgerna sparades. Väljarna ser dem nästa gång de öppnar appen.",
       "fontSaved": "Typsnittet sparades. Väljarna ser det nästa gång de öppnar appen.",
       "imageRemoved": "Bilden togs bort.",
       "imageSaved": "Sparat: {slot}.",
@@ -212,7 +212,7 @@
       "partnerLogoMoved": "Partnerlogotypen flyttades.",
       "partnerLogoRemoved": "Partnerlogotypen togs bort.",
       "partnerLogoSaved": "Partnerlogotypen sparades.",
-      "resetColours": "Standardfärgerna återställdes.",
+      "resetColors": "Standardfärgerna återställdes.",
       "resetFont": "Standardtypsnittet återställdes.",
       "resetImages": "Standardbilderna återställdes.",
       "resetPages": "Innehållssidornas standardtoppbilder återställdes.",

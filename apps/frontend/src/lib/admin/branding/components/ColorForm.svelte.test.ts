@@ -1,5 +1,5 @@
 /**
- * `ColourForm.svelte`: the colours group of the branding editor. What the form posts is read from the DOM through `FormData`, as the browser would submit it, and the contrast check and the Save gating are read from the rendered markup.
+ * `ColorForm.svelte`: the colours group of the branding editor. What the form posts is read from the DOM through `FormData`, as the browser would submit it, and the contrast check and the Save gating are read from the rendered markup.
  *
  * The context's `t` returns its key followed by its parameters.
  */
@@ -10,7 +10,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { expectNoAxeViolations } from '#lib/testing/axe.ts';
 import { themeFormValues } from '../themeForm';
 import type { ThemeInput } from '@openvaa/app-shared';
-import type { ColourFormProps } from './ColourForm.type';
+import type { ColorFormProps } from './ColorForm.type';
 
 function t(key: string, params?: Record<string, unknown>): string {
   return params ? `${key}${JSON.stringify(params)}` : key;
@@ -39,7 +39,7 @@ vi.mock('#lib/contexts/component/index.ts', () => ({
   })
 }));
 
-const { ColourForm } = await import('./index');
+const { ColorForm } = await import('./index');
 
 const KEY = 'adminApp.branding';
 const VERSION = '7f2c1d40-0000-4000-8000-000000000001';
@@ -54,10 +54,10 @@ afterEach(() => {
   target?.remove();
 });
 
-function render(theme: ThemeInput | undefined, props: Partial<ColourFormProps> = {}) {
+function render(theme: ThemeInput | undefined, props: Partial<ColorFormProps> = {}) {
   target = document.body.appendChild(document.createElement('div'));
   submitted = 0;
-  component = mount(ColourForm, {
+  component = mount(ColorForm, {
     target,
     props: {
       values: themeFormValues(theme),
@@ -65,13 +65,13 @@ function render(theme: ThemeInput | undefined, props: Partial<ColourFormProps> =
       pending: false,
       version: VERSION,
       method: 'POST',
-      action: '?/saveColours',
+      action: '?/saveColors',
       onsubmit: (event: SubmitEvent) => {
         event.preventDefault();
         submitted++;
       },
       ...props
-    } as ColourFormProps
+    } as ColorFormProps
   });
   flushSync();
 }
@@ -135,7 +135,7 @@ describe('the dark scheme', () => {
     render(undefined);
     expect(form().querySelector<HTMLInputElement>('input[value="derived"]')?.checked).toBe(true);
     expect(form().querySelector('[name^="dark."]')).toBeNull();
-    expect(textOf(form())).toContain(`${KEY}.colours.dark.derivedNote`);
+    expect(textOf(form())).toContain(`${KEY}.colors.dark.derivedNote`);
     const values = posted();
     expect(values.darkMode).toBe('derived');
     expect(values.expectedVersion).toBe(VERSION);
@@ -201,7 +201,7 @@ describe('the contrast check and Save', () => {
   it('marks an emptied brand colour as required and waits', () => {
     render(undefined);
     enter('light.neutral', '');
-    expect(textOf(form())).toContain(`${KEY}.colours.errors.required`);
+    expect(textOf(form())).toContain(`${KEY}.colors.errors.required`);
     expect(textOf(summary())).toBe(`${KEY}.contrast.waiting`);
     expect(save().getAttribute('aria-disabled')).toBe('true');
   });
@@ -243,7 +243,7 @@ describe('the Advanced section', () => {
   it('is collapsed with no stored override', () => {
     render(undefined);
     const toggle = form().querySelector('button[aria-expanded]');
-    expect(textOf(toggle)).toBe(`${KEY}.colours.advanced.title`);
+    expect(textOf(toggle)).toBe(`${KEY}.colors.advanced.title`);
     expect(toggle?.getAttribute('aria-expanded')).toBe('false');
     expect(form().querySelector('[name*=".overrides."]')).toBeNull();
   });

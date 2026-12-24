@@ -174,8 +174,8 @@
         "solid": "Läbipaistmatu",
         "translucent": "Poolläbipaistev"
       },
-      "captionColour": "Subtiitrite värv",
-      "captionColours": {
+      "captionColor": "Subtiitrite värv",
+      "captionColors": {
         "black": "Must valgel",
         "white": "Valge mustal",
         "yellow": "Kollane mustal"

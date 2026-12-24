@@ -174,8 +174,8 @@
         "solid": "Peittävä",
         "translucent": "Läpikuultava"
       },
-      "captionColour": "Tekstityksen väri",
-      "captionColours": {
+      "captionColor": "Tekstityksen väri",
+      "captionColors": {
         "black": "Musta valkoisella",
         "white": "Valkoinen mustalla",
         "yellow": "Keltainen mustalla"

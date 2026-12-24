@@ -68,7 +68,7 @@ The preview is off unless the project enables it. Below the minimum number of an
   const answeredCount = $derived(
     settings && election ? voterCtx.getMatchAnswerCount(election.id, settings.entityType) : undefined
   );
-  const threshold = $derived(settings?.minAnswers ?? 0);
+  const threshold = $derived(settings?.minimumAnswers ?? 0);
   const reached = $derived(answeredCount !== undefined && answeredCount >= threshold);
 
   // The auto-open is decided when a question appears, not on each answer, so the strip does not open and move the answer buttons under the pointer; it opens as the next question appears.

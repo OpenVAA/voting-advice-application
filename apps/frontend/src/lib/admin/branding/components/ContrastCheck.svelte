@@ -68,7 +68,7 @@ The contrast check of the branding editor's colour form: a summary of the failin
       ? (['light', 'dark'] as const).map((palette) => ({
           palette,
           contrast: tableEvaluation.contrast[palette],
-          colours: tableEvaluation.theme[palette]
+          colors: tableEvaluation.theme[palette]
         }))
       : []
   );
@@ -155,13 +155,13 @@ The contrast check of the branding editor's colour form: a summary of the failin
   ]);
 
   /** A measured pair with the colours of its palette, so its sample can be drawn. */
-  type ContrastRow = ContrastResult & { foregroundColour: string; backgroundColour: string };
+  type ContrastRow = ContrastResult & { foregroundColor: string; backgroundColor: string };
 
   function rowsOf(table: (typeof tables)[number]): Array<ContrastRow> {
     return table.contrast.results.map((result) => ({
       ...result,
-      foregroundColour: table.colours[result.foreground],
-      backgroundColour: table.colours[result.background]
+      foregroundColor: table.colors[result.foreground],
+      backgroundColor: table.colors[result.background]
     }));
   }
 
@@ -180,11 +180,11 @@ The contrast check of the branding editor's colour form: a summary of the failin
   <span
     aria-hidden="true"
     class="flex h-24 w-48 items-center justify-center rounded-md"
-    style:background-color={row.backgroundColour}>
+    style:background-color={row.backgroundColor}>
     {#if row.kind === 'text'}
-      <span class="text-md font-bold" style:color={row.foregroundColour}>{t('adminApp.branding.contrast.sample')}</span>
+      <span class="text-md font-bold" style:color={row.foregroundColor}>{t('adminApp.branding.contrast.sample')}</span>
     {:else}
-      <span class="size-16 rounded-full" style:background-color={row.foregroundColour}></span>
+      <span class="size-16 rounded-full" style:background-color={row.foregroundColor}></span>
     {/if}
   </span>
 {/snippet}

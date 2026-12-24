@@ -18,7 +18,7 @@ const ELECTION = { id: 'e1', name: 'Election' };
 const SETTINGS: ResolvedResultsPreview = {
   entityType: 'candidate',
   numResults: 3,
-  minAnswers: 2,
+  minimumAnswers: 2,
   contents: ['score'],
   initiallyOpen: true
 };
@@ -312,7 +312,7 @@ describe('ResultsPreview', () => {
   });
 
   it('shows how many answers are missing when opened early, and the list in its place at the threshold', async () => {
-    box.settings = { ...SETTINGS, minAnswers: 3, initiallyOpen: false };
+    box.settings = { ...SETTINGS, minimumAnswers: 3, initiallyOpen: false };
     box.count = 1;
     render();
     toggle().click();
@@ -484,7 +484,7 @@ describe('ResultsPreview', () => {
     });
 
     it('sends no shown below the threshold or without matches, and sends it when the first matches appear', () => {
-      box.settings = { ...SETTINGS, minAnswers: 3, initiallyOpen: false };
+      box.settings = { ...SETTINGS, minimumAnswers: 3, initiallyOpen: false };
       box.count = 1;
       cell = [];
       render();

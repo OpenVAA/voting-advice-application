@@ -25,7 +25,7 @@ One image slot of the branding editor (the logo, the favicon, one of the three a
 ### Usage
 
 ```tsx
-<ImageSlot
+<ImageSlotForm
   imageSlot="poster"
   current={data.images.poster}
   pending={submitting === 'saveImage:poster'}
@@ -45,12 +45,21 @@ One image slot of the branding editor (the logo, the favicon, one of the three a
   import { imageMaxBytes, imageSizeText, imageTypes, SLOT_LABELS } from './imageSlotInfo';
   import { isPageHeroSlot } from '../brandingGroups';
   import type { TranslationKey } from '#types/generated/translationKey.ts';
-  import type { ImageSlotProps } from './ImageSlot.type';
+  import type { ImageSlotFormProps } from './ImageSlotForm.type';
 
   type Variant = 'light' | 'dark';
 
-  let { imageSlot, current, pending, version, blockedReasonId, submit, note, status, ...restProps }: ImageSlotProps =
-    $props();
+  let {
+    imageSlot,
+    current,
+    pending,
+    version,
+    blockedReasonId,
+    submit,
+    note,
+    status,
+    ...restProps
+  }: ImageSlotFormProps = $props();
 
   // `t` is a stable reference; `locale` is a reactive accessor and is read as `ctx.locale`.
   const ctx = getAppContext();

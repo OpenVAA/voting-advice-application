@@ -2,7 +2,7 @@ import type { SvelteHTMLElements } from 'svelte/elements';
 import type { FormStatus } from '#lib/admin/components/formActions/index.ts';
 import type { ThemeFormValues } from '../themeForm';
 
-export type ColourFormProps = SvelteHTMLElements['form'] & {
+export type ColorFormProps = SvelteHTMLElements['form'] & {
   /**
    * The form's initial values, from `themeFormValues` of the stored theme. Read once, when the form is created.
    */

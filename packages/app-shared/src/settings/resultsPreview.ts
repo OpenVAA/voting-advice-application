@@ -48,7 +48,7 @@ export type ResultsPreviewSettings = {
   /**
    * The number of answers after which the preview lists entities. It is never below `matching.minimumAnswers`, which it equals when absent.
    */
-  minAnswers?: number;
+  minimumAnswers?: number;
   /**
    * The parts each listed entity shows beside its name, see {@link RESULTS_PREVIEW_CONTENTS}.
    */
@@ -62,18 +62,18 @@ export type ResultsPreviewSettings = {
 /**
  * A results preview setting resolved for use: enabled, with an integer number of results within bounds, a threshold no lower than `matching.minimumAnswers` and only known content parts.
  */
-export type ResolvedResultsPreview = Omit<ResultsPreviewSettings, 'enabled' | 'minAnswers'> & {
+export type ResolvedResultsPreview = Omit<ResultsPreviewSettings, 'enabled' | 'minimumAnswers'> & {
   /**
    * The number of answers after which the preview lists entities.
    */
-  minAnswers: number;
+  minimumAnswers: number;
 };
 
 /**
  * Resolve the results preview setting for use.
  * @param resultsPreview - The `questions.resultsPreview` setting
  * @param minimumAnswers - The `matching.minimumAnswers` setting
- * @returns `undefined` when the preview is disabled or absent; otherwise the setting with `numResults` floored and clamped to 1–{@link RESULTS_PREVIEW_MAX} (a non-finite one becomes {@link RESULTS_PREVIEW_DEFAULT_NUM_RESULTS}), `minAnswers` lifted to `minimumAnswers`, unknown content parts dropped, and the defaults `candidate`, `['score']` and initially open for absent members
+ * @returns `undefined` when the preview is disabled or absent; otherwise the setting with `numResults` floored and clamped to 1–{@link RESULTS_PREVIEW_MAX} (a non-finite one becomes {@link RESULTS_PREVIEW_DEFAULT_NUM_RESULTS}), the preview's `minimumAnswers` lifted to `matching.minimumAnswers`, unknown content parts dropped, and the defaults `candidate`, `['score']` and initially open for absent members
  */
 export function resolveResultsPreview({
   resultsPreview,
@@ -94,7 +94,7 @@ export function resolveResultsPreview({
   return {
     entityType: resultsPreview.entityType ?? 'candidate',
     numResults,
-    minAnswers: Math.max(resultsPreview.minAnswers ?? minimumAnswers, minimumAnswers),
+    minimumAnswers: Math.max(resultsPreview.minimumAnswers ?? minimumAnswers, minimumAnswers),
     contents,
     initiallyOpen: resultsPreview.initiallyOpen ?? true
   };

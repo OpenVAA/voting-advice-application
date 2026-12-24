@@ -1101,11 +1101,11 @@ async function drawnCueStyle(page: Page): Promise<DrawnCueStyle> {
 }
 
 /** The alpha of a computed CSS colour: `transparent` is 0, an `rgb()` colour with no alpha is 1. */
-function alphaOf(colour: string): number {
-  if (colour === 'transparent') return 0;
+function alphaOf(color: string): number {
+  if (color === 'transparent') return 0;
   const channels =
     /^rgba?\(([^)]*)\)$/
-      .exec(colour)?.[1]
+      .exec(color)?.[1]
       .split(/[\s,/]+/)
       .filter(Boolean) ?? [];
   return channels.length === 4 ? parseFloat(channels[3]) : 1;
@@ -1297,9 +1297,9 @@ test.describe('perm-question-video (caption settings — unauthenticated)', () =
     await stepByKeyboard(page, 'video.captionSize', 'End', '200%');
     await chooseByKeyboard(
       page,
-      'video.captionColour',
+      'video.captionColor',
       'ArrowDown',
-      messageOf('components', 'video.captionColours.yellow')
+      messageOf('components', 'video.captionColors.yellow')
     );
     await chooseByKeyboard(
       page,
@@ -1331,9 +1331,9 @@ test.describe('perm-question-video (caption settings — unauthenticated)', () =
     await openSettings(page);
     await chooseByKeyboard(
       page,
-      'video.captionColour',
+      'video.captionColor',
       'ArrowDown',
-      messageOf('components', 'video.captionColours.yellow')
+      messageOf('components', 'video.captionColors.yellow')
     );
     await stepByKeyboard(page, 'video.playbackSpeed', 'ArrowRight', '1.5×', 2);
     await closeSettings(page);

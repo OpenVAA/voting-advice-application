@@ -105,7 +105,7 @@ Pressing the play button starts the main video from the beginning with sound and
   import { onDestroy, onMount, untrack } from 'svelte';
   import { MediaQuery } from 'svelte/reactivity';
   import { fade } from 'svelte/transition';
-  import { reportClientError, toReportableMediaError } from '#lib/clientErrors/reporter.ts';
+  import { reportCaughtError, toReportableMediaError } from '#lib/clientErrors/reporter.ts';
   import { Button } from '#lib/components/button/index.ts';
   import { Icon } from '#lib/components/icon/index.ts';
   import { Loading } from '#lib/components/loading/index.ts';
@@ -270,7 +270,7 @@ Pressing the play button starts the main video from the beginning with sound and
     loadCaptionCues(src, { signal: controller.signal }).then(
       (parsed) => {
         if (controller.signal.aborted || token !== playback.loadToken) return;
-        if (parsed.truncated) reportClientError(new Error(`The caption file was truncated at a parse limit: ${src}`));
+        if (parsed.truncated) reportCaughtError(new Error(`The caption file was truncated at a parse limit: ${src}`));
         cues = parsed.cues;
         if (parsed.cues.length) {
           trackUrl = URL.createObjectURL(new Blob([serializeVtt(parsed.cues)], { type: 'text/vtt' }));
@@ -279,7 +279,7 @@ Pressing the play button starts the main video from the beginning with sound and
       (error: unknown) => {
         if (error instanceof CaptionLoadError && error.reason === 'aborted') return;
         if (token !== playback.loadToken) return;
-        reportClientError(error);
+        reportCaughtError(error);
       }
     );
   }
@@ -796,7 +796,7 @@ Pressing the play button starts the main video from the beginning with sound and
       return playMain('auto');
     }
     if (kind === 'policy') log.debug("Video playback was blocked by the browser's autoplay policy");
-    else if (kind === 'other') reportClientError(error, 'rejection');
+    else if (kind === 'other') reportCaughtError(error, 'rejection');
     if (kind !== 'abort' && current) watchdog.setShouldPlay(false);
     dispatch({ type: 'playRejected', token, kind });
   }
@@ -808,7 +808,7 @@ Pressing the play button starts the main video from the beginning with sound and
     const kind = classifyPlayRejection(error);
     if (kind === 'abort') return;
     if (kind === 'policy') log.debug("The video's waiting loop was blocked by the browser's autoplay policy");
-    else reportClientError(error, 'rejection');
+    else reportCaughtError(error, 'rejection');
     dispatch({ type: 'loopRejected', token });
   }
 
@@ -837,7 +837,7 @@ Pressing the play button starts the main video from the beginning with sound and
    */
   function onMediaError(mediaError: MediaError | null | undefined): void {
     watchdog.markPending();
-    reportClientError(toReportableMediaError(mediaError), 'error');
+    reportCaughtError(toReportableMediaError(mediaError), 'error');
   }
 
   /**

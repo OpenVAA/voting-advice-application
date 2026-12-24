@@ -8,7 +8,7 @@ import type { ContentPage, CustomizationValidationIssue, StoredCustomization } f
  * The customization members each branding group saves. A group's save replaces exactly these members and keeps every other.
  */
 export const BRANDING_GROUPS = {
-  colours: ['theme'],
+  colors: ['theme'],
   font: ['font'],
   images: ['publisherLogo', 'favicon', 'poster', 'contestantPoster', 'adminPoster', 'shareImage'],
   partnerLogos: ['partnerLogos'],

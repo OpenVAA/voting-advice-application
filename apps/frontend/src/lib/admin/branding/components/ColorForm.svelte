@@ -23,13 +23,13 @@ The colours group of the branding editor: the six brand colours and the tint of 
 ### Usage
 
 ```tsx
-<ColourForm
-  values={data.colours}
+<ColorForm
+  values={data.colors}
   hasStoredOverrides={data.hasStoredOverrides}
-  pending={submitting === 'colours'}
+  pending={submitting === 'colors'}
   version={data.version}
   method="POST"
-  action="?/saveColours"
+  action="?/saveColors"
   {@attach (form) => enhance(form, submit).destroy} />
 ```
 -->
@@ -47,9 +47,9 @@ The colours group of the branding editor: the six brand colours and the tint of 
   import type { ThemeInputKey, ThemeScheme } from '@openvaa/app-shared';
   import type { TranslationKey } from '#types/generated/translationKey.ts';
   import type { DarkMode, ThemeFieldError } from '../themeForm';
-  import type { ColourFormProps } from './ColourForm.type';
+  import type { ColorFormProps } from './ColorForm.type';
 
-  let { values, hasStoredOverrides, pending, version, blockedReasonId, status, ...restProps }: ColourFormProps =
+  let { values, hasStoredOverrides, pending, version, blockedReasonId, status, ...restProps }: ColorFormProps =
     $props();
 
   const { t } = getAppContext();
@@ -58,23 +58,23 @@ The colours group of the branding editor: the six brand colours and the tint of 
   const summaryId = `${uid}-contrast-summary`;
 
   const KEY_LABELS: Record<ThemeInputKey | 'tint', { label: TranslationKey; info: TranslationKey }> = {
-    primary: { label: 'adminApp.branding.colours.keys.primary', info: 'adminApp.branding.colours.keys.primaryInfo' },
+    primary: { label: 'adminApp.branding.colors.keys.primary', info: 'adminApp.branding.colors.keys.primaryInfo' },
     secondary: {
-      label: 'adminApp.branding.colours.keys.secondary',
-      info: 'adminApp.branding.colours.keys.secondaryInfo'
+      label: 'adminApp.branding.colors.keys.secondary',
+      info: 'adminApp.branding.colors.keys.secondaryInfo'
     },
-    accent: { label: 'adminApp.branding.colours.keys.accent', info: 'adminApp.branding.colours.keys.accentInfo' },
-    neutral: { label: 'adminApp.branding.colours.keys.neutral', info: 'adminApp.branding.colours.keys.neutralInfo' },
+    accent: { label: 'adminApp.branding.colors.keys.accent', info: 'adminApp.branding.colors.keys.accentInfo' },
+    neutral: { label: 'adminApp.branding.colors.keys.neutral', info: 'adminApp.branding.colors.keys.neutralInfo' },
     'base-100': {
-      label: 'adminApp.branding.colours.keys.base100',
-      info: 'adminApp.branding.colours.keys.base100Info'
+      label: 'adminApp.branding.colors.keys.base100',
+      info: 'adminApp.branding.colors.keys.base100Info'
     },
-    warning: { label: 'adminApp.branding.colours.keys.warning', info: 'adminApp.branding.colours.keys.warningInfo' },
-    tint: { label: 'adminApp.branding.colours.keys.tint', info: 'adminApp.branding.colours.keys.tintInfo' }
+    warning: { label: 'adminApp.branding.colors.keys.warning', info: 'adminApp.branding.colors.keys.warningInfo' },
+    tint: { label: 'adminApp.branding.colors.keys.tint', info: 'adminApp.branding.colors.keys.tintInfo' }
   };
 
   const FIELD_ERRORS: Record<ThemeFieldError, TranslationKey> = {
-    required: 'adminApp.branding.colours.errors.required',
+    required: 'adminApp.branding.colors.errors.required',
     invalidColor: 'components.input.error.invalidColor'
   };
 
@@ -155,7 +155,7 @@ The colours group of the branding editor: the six brand colours and the tint of 
   }
 </script>
 
-{#snippet colourInput(name: string, label: string, info: string | undefined, required: boolean, wide = false)}
+{#snippet colorInput(name: string, label: string, info: string | undefined, required: boolean, wide = false)}
   <Input
     type="color"
     id={fieldId(name)}
@@ -171,15 +171,9 @@ The colours group of the branding editor: the six brand colours and the tint of 
 {#snippet schemeInputs(scheme: ThemeScheme)}
   <div class="gap-lg grid sm:grid-cols-2">
     {#each THEME_INPUT_KEYS as key (key)}
-      {@render colourInput(themeFieldName(scheme, key), t(KEY_LABELS[key].label), t(KEY_LABELS[key].info), true)}
+      {@render colorInput(themeFieldName(scheme, key), t(KEY_LABELS[key].label), t(KEY_LABELS[key].info), true)}
     {/each}
-    {@render colourInput(
-      themeFieldName(scheme, 'tint'),
-      t(KEY_LABELS.tint.label),
-      t(KEY_LABELS.tint.info),
-      false,
-      true
-    )}
+    {@render colorInput(themeFieldName(scheme, 'tint'), t(KEY_LABELS.tint.label), t(KEY_LABELS.tint.info), false, true)}
   </div>
 {/snippet}
 
@@ -187,7 +181,7 @@ The colours group of the branding editor: the six brand colours and the tint of 
   {#if mode === 'custom'}
     <div class="mt-lg">{@render schemeInputs('dark')}</div>
   {:else}
-    <p class="text-secondary mt-sm text-sm">{t('adminApp.branding.colours.dark.derivedNote')}</p>
+    <p class="text-secondary mt-sm text-sm">{t('adminApp.branding.colors.dark.derivedNote')}</p>
   {/if}
 {/snippet}
 
@@ -195,38 +189,36 @@ The colours group of the branding editor: the six brand colours and the tint of 
   <input type="hidden" name="expectedVersion" value={version ?? ''} />
 
   <fieldset class="gap-lg flex min-w-0 flex-col">
-    <legend class="mb-md font-bold">{t('adminApp.branding.colours.light.legend')}</legend>
+    <legend class="mb-md font-bold">{t('adminApp.branding.colors.light.legend')}</legend>
     {@render schemeInputs('light')}
   </fieldset>
 
   <RadioGroup
     bind:selected={darkMode}
-    legend={t('adminApp.branding.colours.dark.legend')}
+    legend={t('adminApp.branding.colors.dark.legend')}
     name="darkMode"
     options={[
-      { value: 'derived', label: t('adminApp.branding.colours.dark.derived') },
-      { value: 'custom', label: t('adminApp.branding.colours.dark.custom') }
+      { value: 'derived', label: t('adminApp.branding.colors.dark.derived') },
+      { value: 'custom', label: t('adminApp.branding.colors.dark.custom') }
     ]}
     option={darkOption} />
 
   <Expander
-    title={t('adminApp.branding.colours.advanced.title')}
+    title={t('adminApp.branding.colors.advanced.title')}
     defaultExpanded={advancedOpen}
     onExpand={() => (advancedOpen = true)}
     onCollapse={collapseAdvanced}>
     <div class="gap-lg flex flex-col">
-      <p class="text-sm">{t('adminApp.branding.colours.advanced.info')}</p>
+      <p class="text-sm">{t('adminApp.branding.colors.advanced.info')}</p>
       {#each schemes as scheme (scheme)}
         <fieldset class="gap-sm flex min-w-0 flex-col">
           <legend class="mb-sm font-bold">
             {t(
-              scheme === 'light'
-                ? 'adminApp.branding.colours.advanced.light'
-                : 'adminApp.branding.colours.advanced.dark'
+              scheme === 'light' ? 'adminApp.branding.colors.advanced.light' : 'adminApp.branding.colors.advanced.dark'
             )}
           </legend>
           {#each DERIVED_KEYS as key (key)}
-            {@render colourInput(overrideFieldName(scheme, key), key, undefined, false)}
+            {@render colorInput(overrideFieldName(scheme, key), key, undefined, false)}
           {/each}
         </fieldset>
       {/each}
@@ -246,7 +238,7 @@ The colours group of the branding editor: the six brand colours and the tint of 
   <ContrastCheck {evaluation} {summaryId} />
 
   <FormActions
-    submitLabel={t('adminApp.branding.colours.save')}
+    submitLabel={t('adminApp.branding.colors.save')}
     {pending}
     submitDisabled={blocked}
     submitDisabledReasonId={reasonId}
@@ -254,5 +246,5 @@ The colours group of the branding editor: the six brand colours and the tint of 
     onDisabledPress={handleBlockedSave}
     {status}
     statusLive={false}
-    statusTestId="branding-colours-save-status" />
+    statusTestId="branding-colors-save-status" />
 </form>

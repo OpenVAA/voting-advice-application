@@ -4,7 +4,7 @@ import type { SubmitFunction } from '$app/forms';
 import type { BrandingImageSummary } from '../brandingAction.type';
 import type { ImageSlot, PageHeroSlot } from '../brandingGroups';
 
-export type ImageSlotProps = HTMLFieldsetAttributes & {
+export type ImageSlotFormProps = HTMLFieldsetAttributes & {
   /**
    * The image slot or content page hero slot the component edits.
    */

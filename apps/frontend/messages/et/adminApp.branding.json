@@ -1,7 +1,7 @@
 {
   "adminApp.branding": {
     "changed": "Keegi teine muutis kujundust sel ajal, kui sina seda muutsid. Lehel on nüüd kehtivad seaded: tee oma muudatused uuesti ja salvesta.",
-    "colours": {
+    "colors": {
       "advanced": {
         "dark": "Tumeda teema asendused",
         "info": "Kõik ülejäänud värvid arvutatakse ülaltoodud värvidest. Sisesta siia väärtus, et seda arvutatud värvi asemel kasutada. Asendatud värvide kontrastsust kontrollitakse nagu teistelgi. Jäta väli tühjaks, et arvutatud värv alles jääks. Iga välja nimi on värvi tehniline nimi, sama mis kontrastsuse kontrollis ja imporditud seadetes.",
@@ -203,7 +203,7 @@
     "intro": "Muuda selle valimise rakenduste värve, fonti ja pilte. Salvestatud muudatused jõustuvad kohe: valijad näevad neid järgmisel korral, kui nad rakenduse avavad.",
     "loadFailed": "Kujunduse seadeid ei õnnestunud laadida. Proovimiseks laadi leht uuesti.",
     "notices": {
-      "coloursSaved": "Värvid salvestati. Valijad näevad neid järgmisel korral, kui nad rakenduse avavad.",
+      "colorsSaved": "Värvid salvestati. Valijad näevad neid järgmisel korral, kui nad rakenduse avavad.",
       "fontSaved": "Font salvestati. Valijad näevad seda järgmisel korral, kui nad rakenduse avavad.",
       "imageRemoved": "Pilt eemaldati.",
       "imageSaved": "Salvestatud: {slot}.",
@@ -212,7 +212,7 @@
       "partnerLogoMoved": "Partneri logo teisaldati.",
       "partnerLogoRemoved": "Partneri logo eemaldati.",
       "partnerLogoSaved": "Partneri logo salvestati.",
-      "resetColours": "Vaikevärvid taastati.",
+      "resetColors": "Vaikevärvid taastati.",
       "resetFont": "Vaikefont taastati.",
       "resetImages": "Vaikepildid taastati.",
       "resetPages": "Sisulehtede vaikimisi päisepildid taastati.",

@@ -1,7 +1,7 @@
 /**
  * The results entity-tab layout, mounted for real against a fake voter context, with the real `Tabs` and `Warning` below it.
  *
- * What this file holds: the few-candidates warning above the list of the tab in view, shown when the setting shows it in the results, the tab's entity type has a threshold and the election has more than none and fewer than that many entities of the type; it is a sibling before the list inside the tab panel, carries no view transition name, and its appearing and disappearing never remount the list. Without an election in the address, the only selected election with nominations is the active one.
+ * What this file holds: the few-nominations warning above the list of the tab in view, shown when the setting shows it in the results, the tab's entity type has a threshold and the election has more than none and fewer than that many entities of the type; it is a sibling before the list inside the tab panel, carries no view transition name, and its appearing and disappearing never remount the list. Without an election in the address, the only selected election with nominations is the active one.
  *
  * The fake context's members are getters over one `$state` box, as the real accessors are. Messages are their keys.
  */
@@ -97,7 +97,7 @@ function render(): HTMLElement {
   return target;
 }
 
-describe('the few-candidates warning in the results', () => {
+describe('the few-nominations warning in the results', () => {
   it('is shown before the list inside the tab panel for an election with few candidates', () => {
     const root = render();
     const warnings = root.querySelectorAll<HTMLElement>(WARNING);

@@ -174,8 +174,8 @@
         "solid": "Opaque",
         "translucent": "Translucide"
       },
-      "captionColour": "Couleur des sous-titres",
-      "captionColours": {
+      "captionColor": "Couleur des sous-titres",
+      "captionColors": {
         "black": "Noir sur blanc",
         "white": "Blanc sur noir",
         "yellow": "Jaune sur noir"

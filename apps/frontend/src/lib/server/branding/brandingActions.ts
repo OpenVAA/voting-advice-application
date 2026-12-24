@@ -92,7 +92,7 @@ export type BrandingPageData =
       mayEdit: true;
       loadFailed: false;
       version: string | null;
-      colours: ThemeFormValues;
+      colors: ThemeFormValues;
       font: BrandingFontSummary | null;
       images: Record<ImageSlot, BrandingImageSummary>;
       partnerLogos: Array<BrandingPartnerLogoSummary>;
@@ -103,7 +103,7 @@ export type BrandingPageData =
 
 /** The notice each group's reset shows. */
 const RESET_NOTICES: Readonly<Record<BrandingGroup, BrandingNotice>> = {
-  colours: 'resetColours',
+  colors: 'resetColors',
   font: 'resetFont',
   images: 'resetImages',
   partnerLogos: 'resetPartnerLogos',
@@ -147,7 +147,7 @@ export async function loadBranding({
     mayEdit: true,
     loadFailed: false,
     version,
-    colours: themeFormValues(theme.success ? theme.data : undefined),
+    colors: themeFormValues(theme.success ? theme.data : undefined),
     font: fontSummary(customization.font),
     images,
     partnerLogos: partnerLogoSummaries(customization.partnerLogos, supabaseUrl),
@@ -160,9 +160,9 @@ export async function loadBranding({
 /**
  * Save the colours: the posted theme replaces the stored `theme`. The dark scheme is stored only when it is set in the form, not derived.
  * @param input - The writer, the project and the form.
- * @returns `coloursSaved`, or `invalid` naming the colour fields at fault, `contrast` with the failing pairs, or a refusal of the save.
+ * @returns `colorsSaved`, or `invalid` naming the colour fields at fault, `contrast` with the failing pairs, or a refusal of the save.
  */
-export async function saveColours({ writer, projectId, form }: BrandingActionInput): Promise<BrandingActionResult> {
+export async function saveColors({ writer, projectId, form }: BrandingActionInput): Promise<BrandingActionResult> {
   const current = await readForSave(writer, form);
   if (!current.ok) return current;
 
@@ -176,8 +176,8 @@ export async function saveColours({ writer, projectId, form }: BrandingActionInp
     projectId,
     current,
     next: { ...current.customization, theme: parsed.input },
-    group: 'colours',
-    notice: 'coloursSaved'
+    group: 'colors',
+    notice: 'colorsSaved'
   });
 }
 

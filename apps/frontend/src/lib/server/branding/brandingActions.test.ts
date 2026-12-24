@@ -9,7 +9,7 @@ import { fileURLToPath } from 'node:url';
 import { evaluateTheme } from '@openvaa/app-shared';
 import { describe, expect, it, vi } from 'vitest';
 import { themeFormValues } from '#lib/admin/branding/themeForm.ts';
-import { loadBranding, removeImage, reset, saveColours, saveFont, saveImage } from './brandingActions';
+import { loadBranding, removeImage, reset, saveColors, saveFont, saveImage } from './brandingActions';
 import type { StoredCustomization } from '@openvaa/app-shared';
 import type { BrandingSaveOutcome } from '#lib/api/adminWriter.ts';
 import type { BrandingWriter } from './brandingActions';
@@ -112,7 +112,7 @@ function formOf(fields: Record<string, string>): FormData {
 }
 
 /** The colour form's fields for a light scheme and a derived dark one. */
-function colourFields(light: Record<string, string> = LIGHT, expectedVersion = VERSION): Record<string, string> {
+function colorFields(light: Record<string, string> = LIGHT, expectedVersion = VERSION): Record<string, string> {
   return {
     expectedVersion,
     darkMode: 'derived',
@@ -141,7 +141,7 @@ describe('loadBranding', () => {
       mayEdit: true,
       loadFailed: false,
       version: null,
-      colours: themeFormValues(undefined),
+      colors: themeFormValues(undefined),
       font: null,
       images: {
         publisherLogo: { url: null, urlDark: null, alt: null },
@@ -159,7 +159,7 @@ describe('loadBranding', () => {
         introHero: { url: null, urlDark: null, alt: null, heroType: undefined },
         resultsHero: { url: null, urlDark: null, alt: null, heroType: undefined }
       },
-      customized: { colours: false, font: false, images: false, partnerLogos: false, pages: false },
+      customized: { colors: false, font: false, images: false, partnerLogos: false, pages: false },
       invalidMembers: []
     });
   });
@@ -169,7 +169,7 @@ describe('loadBranding', () => {
     const data = await loadBranding({ writer, supabaseUrl: SUPABASE_URL });
     if (!data.mayEdit || data.loadFailed) throw new Error('expected a loaded page');
     expect(data.version).toBe(VERSION);
-    expect(data.colours).toEqual(themeFormValues({ light: LIGHT }));
+    expect(data.colors).toEqual(themeFormValues({ light: LIGHT }));
     expect(data.font).toEqual({ source: 'upload', family: 'Brand', style: 'sans', faces: 2 });
     expect(data.images.publisherLogo).toEqual({
       url: url(branding('a1', 'svg')),
@@ -181,7 +181,7 @@ describe('loadBranding', () => {
       urlDark: url(branding('c2')),
       alt: { en: 'Poster', fi: 'Juliste' }
     });
-    expect(data.customized).toEqual({ colours: true, font: true, images: true, partnerLogos: false, pages: false });
+    expect(data.customized).toEqual({ colors: true, font: true, images: true, partnerLogos: false, pages: false });
     expect(data.invalidMembers).toEqual([]);
   });
 
@@ -206,7 +206,7 @@ describe('loadBranding', () => {
       },
       { id: PARTNER_B, url: url(branding('p5')), urlDark: null, byLocale: {}, alt: null, href: null }
     ]);
-    expect(data.customized).toEqual({ colours: false, font: false, images: true, partnerLogos: true, pages: false });
+    expect(data.customized).toEqual({ colors: false, font: false, images: true, partnerLogos: true, pages: false });
   });
 
   it('answers each page hero: an image with its URLs and alt, another type with its type and no URL', async () => {
@@ -278,18 +278,18 @@ describe('loadBranding', () => {
     const writer = fakeWriter({ contestantAppFAQ: 'oops', theme: { light: { primary: 'red' } } });
     const data = await loadBranding({ writer, supabaseUrl: SUPABASE_URL });
     if (!data.mayEdit || data.loadFailed) throw new Error('expected a loaded page');
-    expect(data.colours).toEqual(themeFormValues(undefined));
-    expect(data.customized.colours).toBe(true);
+    expect(data.colors).toEqual(themeFormValues(undefined));
+    expect(data.customized.colors).toBe(true);
     const members = data.invalidMembers.map(({ path }) => path.split('.')[0]);
     expect(members).toContain('contestantAppFAQ');
     expect(members).toContain('theme');
   });
 });
 
-describe('saveColours', () => {
+describe('saveColors', () => {
   it('keeps the partner logos and removes none of their files', async () => {
     const writer = fakeWriter({ partnerLogos: PARTNERS });
-    const result = await saveColours({ writer, projectId: PROJECT, form: formOf(colourFields()) });
+    const result = await saveColors({ writer, projectId: PROJECT, form: formOf(colorFields()) });
     expect(result).toMatchObject({ ok: true });
     expect(writer.saveBranding).toHaveBeenCalledWith({ partnerLogos: PARTNERS, theme: { light: LIGHT } }, VERSION);
     expect(writer.removeBrandingObjects).not.toHaveBeenCalled();
@@ -297,8 +297,8 @@ describe('saveColours', () => {
 
   it('merges the theme into the stored row, keeping the other members, and saves at the posted version', async () => {
     const writer = fakeWriter({ translationOverrides: OVERRIDES, contestantAppFAQ: FAQ });
-    const result = await saveColours({ writer, projectId: PROJECT, form: formOf(colourFields()) });
-    expect(result).toEqual({ ok: true, data: { type: 'saved', notice: 'coloursSaved', version: NEW_VERSION } });
+    const result = await saveColors({ writer, projectId: PROJECT, form: formOf(colorFields()) });
+    expect(result).toEqual({ ok: true, data: { type: 'saved', notice: 'colorsSaved', version: NEW_VERSION } });
     expect(writer.saveBranding).toHaveBeenCalledWith(
       { translationOverrides: OVERRIDES, contestantAppFAQ: FAQ, theme: { light: LIGHT } },
       VERSION
@@ -308,7 +308,7 @@ describe('saveColours', () => {
   it('refuses a palette that fails contrast with the failing pairs the grid shows, and saves nothing', async () => {
     const writer = fakeWriter({});
     const light = { ...LIGHT, primary: '#ffffff' };
-    const result = await saveColours({ writer, projectId: PROJECT, form: formOf(colourFields(light)) });
+    const result = await saveColors({ writer, projectId: PROJECT, form: formOf(colorFields(light)) });
     const { failures } = evaluateTheme({ light });
     expect(failures.length).toBeGreaterThan(0);
     expect(result).toEqual({ ok: false, status: 400, data: { type: 'contrast', failures } });
@@ -317,10 +317,10 @@ describe('saveColours', () => {
 
   it('refuses a field that is not a colour, naming the field', async () => {
     const writer = fakeWriter({});
-    const result = await saveColours({
+    const result = await saveColors({
       writer,
       projectId: PROJECT,
-      form: formOf(colourFields({ ...LIGHT, accent: 'teal' }))
+      form: formOf(colorFields({ ...LIGHT, accent: 'teal' }))
     });
     expect(result).toEqual({
       ok: false,
@@ -332,7 +332,7 @@ describe('saveColours', () => {
 
   it('refuses to save over an invalid member outside the colours, naming it, and writes nothing', async () => {
     const writer = fakeWriter({ contestantAppFAQ: 'oops' });
-    const result = await saveColours({ writer, projectId: PROJECT, form: formOf(colourFields()) });
+    const result = await saveColors({ writer, projectId: PROJECT, form: formOf(colorFields()) });
     expect(result).toMatchObject({ ok: false, status: 400, data: { type: 'invalidStored' } });
     if (result.ok || result.data.type !== 'invalidStored') throw new Error('expected invalidStored');
     expect(result.data.issues.map(({ path }) => path)).toEqual(['contestantAppFAQ']);
@@ -341,21 +341,21 @@ describe('saveColours', () => {
 
   it('replaces an invalid stored theme', async () => {
     const writer = fakeWriter({ theme: { light: { primary: 'red' } } });
-    const result = await saveColours({ writer, projectId: PROJECT, form: formOf(colourFields()) });
+    const result = await saveColors({ writer, projectId: PROJECT, form: formOf(colorFields()) });
     expect(result).toMatchObject({ ok: true });
     expect(writer.saveBranding).toHaveBeenCalledWith({ theme: { light: LIGHT } }, VERSION);
   });
 
   it('answers 409 before any write when the row changed since the form was loaded', async () => {
     const writer = fakeWriter({}, { version: NEW_VERSION });
-    const result = await saveColours({ writer, projectId: PROJECT, form: formOf(colourFields()) });
+    const result = await saveColors({ writer, projectId: PROJECT, form: formOf(colorFields()) });
     expect(result).toEqual({ ok: false, status: 409, data: { type: 'changed' } });
     expect(writer.saveBranding).not.toHaveBeenCalled();
   });
 
   it('inserts with no version when the form was loaded with no row and there is still none', async () => {
     const writer = fakeWriter({}, { version: null });
-    const result = await saveColours({ writer, projectId: PROJECT, form: formOf(colourFields(LIGHT, '')) });
+    const result = await saveColors({ writer, projectId: PROJECT, form: formOf(colorFields(LIGHT, '')) });
     expect(result).toMatchObject({ ok: true });
     expect(writer.saveBranding).toHaveBeenCalledWith({ theme: { light: LIGHT } }, null);
   });
@@ -366,7 +366,7 @@ describe('saveColours', () => {
     ['failure', 500, { type: 'error' }]
   ] as const)('answers the writer’s %s with %i', async (outcome, status, data) => {
     const writer = fakeWriter({}, { save: { type: outcome } });
-    expect(await saveColours({ writer, projectId: PROJECT, form: formOf(colourFields()) })).toEqual({
+    expect(await saveColors({ writer, projectId: PROJECT, form: formOf(colorFields()) })).toEqual({
       ok: false,
       status,
       data
@@ -377,7 +377,7 @@ describe('saveColours', () => {
   it('answers 500 when the row cannot be read', async () => {
     const writer = fakeWriter({});
     writer.getBranding.mockResolvedValue({ type: 'failure' } as never);
-    expect(await saveColours({ writer, projectId: PROJECT, form: formOf(colourFields()) })).toEqual({
+    expect(await saveColors({ writer, projectId: PROJECT, form: formOf(colorFields()) })).toEqual({
       ok: false,
       status: 500,
       data: { type: 'error' }
@@ -424,9 +424,9 @@ describe('reset', () => {
     const result = await reset({
       writer,
       projectId: PROJECT,
-      form: formOf({ group: 'colours', expectedVersion: VERSION })
+      form: formOf({ group: 'colors', expectedVersion: VERSION })
     });
-    expect(result).toMatchObject({ ok: true, data: { notice: 'resetColours' } });
+    expect(result).toMatchObject({ ok: true, data: { notice: 'resetColors' } });
     expect(writer.saveBranding).toHaveBeenCalledWith({ ...IMAGES }, VERSION);
     expect(writer.removeBrandingObjects).not.toHaveBeenCalled();
   });

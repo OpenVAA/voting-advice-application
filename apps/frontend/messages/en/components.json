@@ -174,8 +174,8 @@
         "solid": "Solid",
         "translucent": "Semi-transparent"
       },
-      "captionColour": "Caption colour",
-      "captionColours": {
+      "captionColor": "Caption colour",
+      "captionColors": {
         "black": "Black on white",
         "white": "White on black",
         "yellow": "Yellow on black"

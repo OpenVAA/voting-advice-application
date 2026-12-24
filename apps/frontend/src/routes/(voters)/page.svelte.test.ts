@@ -10,6 +10,7 @@ import { dynamicSettings, staticSettings } from '@openvaa/app-shared';
 import { DataRoot } from '@openvaa/data';
 import { flushSync, mount, unmount } from 'svelte';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { stubMatchMedia } from '#lib/testing/matchMedia.ts';
 import type { AppCustomization } from '#lib/contexts/app/appCustomization.type.ts';
 
 /** Two elections held by region, so both the elections and the constituency are a choice. */
@@ -87,22 +88,7 @@ vi.mock('#lib/contexts/layout/index.ts', () => ({
   })
 }));
 
-// jsdom has no `window.matchMedia`, and `svelte/motion` reads it when the `#layouts/main` barrel loads the header. The stub answers "no preference".
-if (typeof window.matchMedia !== 'function') {
-  Object.defineProperty(window, 'matchMedia', {
-    writable: true,
-    value: (query: string) => ({
-      matches: false,
-      media: query,
-      onchange: null,
-      addEventListener: () => undefined,
-      removeEventListener: () => undefined,
-      addListener: () => undefined,
-      removeListener: () => undefined,
-      dispatchEvent: () => false
-    })
-  });
-}
+stubMatchMedia();
 
 const Page = (await import('./+page.svelte')).default;
 

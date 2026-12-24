@@ -175,7 +175,7 @@ const StoredSettingsBaseSchema = z.strictObject({
           enabled: z.boolean().optional(),
           entityType: z.enum(RESULTS_PREVIEW_ENTITY_TYPES).optional(),
           numResults: z.number().int().min(1).optional(),
-          minAnswers: z.number().int().min(0).optional(),
+          minimumAnswers: z.number().int().min(0).optional(),
           contents: z.array(z.string()).optional(),
           initiallyOpen: z.boolean().optional()
         })

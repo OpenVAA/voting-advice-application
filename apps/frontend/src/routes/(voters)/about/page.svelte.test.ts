@@ -13,6 +13,7 @@
 
 import { flushSync, mount, unmount } from 'svelte';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { stubMatchMedia } from '#lib/testing/matchMedia.ts';
 import type { ResolvedPageHero } from '#lib/contexts/app/appCustomization.type.ts';
 
 const VIDEO = {
@@ -65,22 +66,7 @@ vi.mock('#lib/contexts/layout/index.ts', () => ({
   })
 }));
 
-// jsdom ships no `window.matchMedia`, and `svelte/motion` reads it when it is imported. The page reaches it through the `#layouts/main` barrel, so without this the file fails at import. The stub answers "no preference".
-if (typeof window.matchMedia !== 'function') {
-  Object.defineProperty(window, 'matchMedia', {
-    writable: true,
-    value: (query: string) => ({
-      matches: false,
-      media: query,
-      onchange: null,
-      addEventListener: () => undefined,
-      removeEventListener: () => undefined,
-      addListener: () => undefined,
-      removeListener: () => undefined,
-      dispatchEvent: () => false
-    })
-  });
-}
+stubMatchMedia();
 
 const AboutPage = (await import('./+page.svelte')).default;
 

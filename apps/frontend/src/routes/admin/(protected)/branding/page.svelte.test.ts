@@ -80,7 +80,7 @@ function editorData(overrides: Record<string, unknown> = {}) {
     mayEdit: true,
     loadFailed: false,
     version: VERSION,
-    colours: themeFormValues(undefined),
+    colors: themeFormValues(undefined),
     font: null,
     images: {
       publisherLogo: EMPTY_IMAGE,
@@ -98,7 +98,7 @@ function editorData(overrides: Record<string, unknown> = {}) {
       introHero: EMPTY_HERO,
       resultsHero: EMPTY_HERO
     },
-    customized: { colours: false, font: false, images: false, partnerLogos: false, pages: false },
+    customized: { colors: false, font: false, images: false, partnerLogos: false, pages: false },
     invalidMembers: [],
     ...overrides
   };
@@ -203,20 +203,20 @@ describe('the page states', () => {
     const { target } = render(editorData());
     const headings = [...target.querySelectorAll('h2')];
     expect(headings.map((heading) => textOf(heading))).toEqual([
-      `${KEY}.colours.title`,
+      `${KEY}.colors.title`,
       `${KEY}.font.title`,
       `${KEY}.images.title`,
       `${KEY}.pages.title`,
       `${KEY}.partnerLogos.title`
     ]);
     for (const heading of headings) expect(heading.getAttribute('tabindex')).toBe('-1');
-    expect(target.querySelectorAll('form[action="?/saveColours"]').length).toBe(1);
+    expect(target.querySelectorAll('form[action="?/saveColors"]').length).toBe(1);
     expect(target.querySelectorAll('form[action="?/saveFont"]').length).toBe(1);
     expect(target.querySelectorAll('form[action="?/saveImage"]').length).toBe(6);
-    expect(textOf(target)).toContain(`${KEY}.colours.current.default`);
+    expect(textOf(target)).toContain(`${KEY}.colors.current.default`);
     expect(textOf(target)).toContain(`${KEY}.font.current.default`);
     expect(textOf(target)).toContain(`${KEY}.images.current.default`);
-    expect(byTestId(target, 'branding-reset-colours')).toBeNull();
+    expect(byTestId(target, 'branding-reset-colors')).toBeNull();
     expect(byTestId(target, 'branding-status')?.getAttribute('aria-live')).toBe('polite');
   });
 
@@ -226,7 +226,7 @@ describe('the page states', () => {
     async () => {
       const { target } = render(
         editorData({
-          customized: { colours: true, font: true, images: true, partnerLogos: false },
+          customized: { colors: true, font: true, images: true, partnerLogos: false },
           invalidMembers: [{ path: 'favicon', message: 'Expected an object' }]
         })
       );
@@ -237,14 +237,14 @@ describe('the page states', () => {
   it('offers a Reset for each customized group and says what the font is', () => {
     const { target } = render(
       editorData({
-        customized: { colours: true, font: true, images: false, partnerLogos: false },
+        customized: { colors: true, font: true, images: false, partnerLogos: false },
         font: { source: 'stylesheet', family: 'Inter', style: 'sans', stylesheetUrl: 'https://fonts.example/a.css' }
       })
     );
-    expect(byTestId(target, 'branding-reset-colours')).not.toBeNull();
+    expect(byTestId(target, 'branding-reset-colors')).not.toBeNull();
     expect(byTestId(target, 'branding-reset-font')).not.toBeNull();
     expect(byTestId(target, 'branding-reset-images')).toBeNull();
-    expect(textOf(target)).toContain(`${KEY}.colours.current.custom`);
+    expect(textOf(target)).toContain(`${KEY}.colors.current.custom`);
     expect(textOf(target)).toContain(`${KEY}.font.current.stylesheet{"family":"Inter","host":"fonts.example"}`);
   });
 
@@ -256,7 +256,7 @@ describe('the page states', () => {
       `${KEY}.refusals.invalidMember{"member":"font.faces","problem":"Expected an array"}`
     );
     const blocked = [
-      saveOf(target, '?/saveColours'),
+      saveOf(target, '?/saveColors'),
       ...[...target.querySelectorAll<HTMLFormElement>('form[action="?/saveImage"]')].map(saveOfForm)
     ];
     for (const button of blocked) {
@@ -270,17 +270,17 @@ describe('the page states', () => {
 describe('the action results', () => {
   it('announces a save, shows it above the same Save, reloads the data and leaves focus where it was', async () => {
     const { target } = render(editorData());
-    const save = saveOf(target, '?/saveColours');
+    const save = saveOf(target, '?/saveColors');
     save.focus();
-    await deliver('form[action="?/saveColours"]', {
+    await deliver('form[action="?/saveColors"]', {
       type: 'success',
       status: 200,
-      data: { type: 'saved', notice: 'coloursSaved', version: 'v2' }
+      data: { type: 'saved', notice: 'colorsSaved', version: 'v2' }
     });
     expect(mocks.invalidateAll).toHaveBeenCalledTimes(1);
-    expect(textOf(byTestId(target, 'branding-status'))).toBe(`${KEY}.notices.coloursSaved`);
-    const shown = byTestId(target, 'branding-colours-save-status')!;
-    expect(textOf(shown)).toContain(`${KEY}.notices.coloursSaved`);
+    expect(textOf(byTestId(target, 'branding-status'))).toBe(`${KEY}.notices.colorsSaved`);
+    const shown = byTestId(target, 'branding-colors-save-status')!;
+    expect(textOf(shown)).toContain(`${KEY}.notices.colorsSaved`);
     expect(save.closest('[role="group"]')!.contains(shown)).toBe(true);
     expect(shown.querySelector('.border-success')).not.toBeNull();
     expect(shown.querySelector('.border-error')).toBeNull();
@@ -394,20 +394,20 @@ describe('the action results', () => {
 
   it('asks before a Reset in a dialog, which submits the group’s reset form when confirmed', () => {
     const { target } = render(
-      editorData({ customized: { colours: true, font: false, images: false, partnerLogos: false } })
+      editorData({ customized: { colors: true, font: false, images: false, partnerLogos: false } })
     );
     const form = target.querySelector<HTMLFormElement>('form[action="?/reset"]')!;
     const requestSubmit = vi.spyOn(form, 'requestSubmit').mockImplementation(() => undefined);
     expect(document.querySelector('dialog[open]')).toBeNull();
 
-    byTestId(target, 'branding-reset-colours')!.click();
+    byTestId(target, 'branding-reset-colors')!.click();
     flushSync();
     const dialog = document.querySelector<HTMLDialogElement>('dialog[open]')!;
-    expect(textOf(dialog)).toContain(`${KEY}.colours.resetConfirm`);
+    expect(textOf(dialog)).toContain(`${KEY}.colors.resetConfirm`);
     expect(requestSubmit).not.toHaveBeenCalled();
 
     const confirm = [...dialog.querySelectorAll('button')].find((button) =>
-      textOf(button).includes(`${KEY}.colours.resetConfirmLabel`)
+      textOf(button).includes(`${KEY}.colors.resetConfirmLabel`)
     )!;
     confirm.click();
     flushSync();
@@ -415,21 +415,21 @@ describe('the action results', () => {
   });
 
   it('moves focus to the group heading when a Reset hides its button', async () => {
-    const customized = editorData({ customized: { colours: true, font: false, images: false, partnerLogos: false } });
+    const customized = editorData({ customized: { colors: true, font: false, images: false, partnerLogos: false } });
     const { target, setData } = render(customized);
     mocks.invalidateAll.mockImplementation(async () => {
       setData(editorData());
       return undefined;
     });
-    byTestId(target, 'branding-reset-colours')!.focus();
+    byTestId(target, 'branding-reset-colors')!.focus();
     await deliver('form[action="?/reset"]', {
       type: 'success',
       status: 200,
-      data: { type: 'saved', notice: 'resetColours', version: 'v2' }
+      data: { type: 'saved', notice: 'resetColors', version: 'v2' }
     });
-    expect(byTestId(target, 'branding-reset-colours')).toBeNull();
-    expect(textOf(byTestId(target, 'branding-status'))).toBe(`${KEY}.notices.resetColours`);
-    expect(textOf(byTestId(target, 'branding-colours-head-status'))).toContain(`${KEY}.notices.resetColours`);
+    expect(byTestId(target, 'branding-reset-colors')).toBeNull();
+    expect(textOf(byTestId(target, 'branding-status'))).toBe(`${KEY}.notices.resetColors`);
+    expect(textOf(byTestId(target, 'branding-colors-head-status'))).toContain(`${KEY}.notices.resetColors`);
     expect(document.activeElement).toBe(target.querySelector('h2'));
   });
 });
@@ -445,7 +445,7 @@ const PARTNERS = [partner('a'), partner('b'), partner('c')];
 function withPartners(entries: Array<ReturnType<typeof partner>>, overrides: Record<string, unknown> = {}) {
   return editorData({
     partnerLogos: entries,
-    customized: { colours: false, font: false, images: false, partnerLogos: entries.length > 0 },
+    customized: { colors: false, font: false, images: false, partnerLogos: entries.length > 0 },
     ...overrides
   });
 }
@@ -513,7 +513,7 @@ describe('the content pages group', () => {
 
   it('offers a Reset of the pages when customized, asking with its confirmation', () => {
     const { target } = render(
-      editorData({ customized: { colours: false, font: false, images: false, partnerLogos: false, pages: true } })
+      editorData({ customized: { colors: false, font: false, images: false, partnerLogos: false, pages: true } })
     );
     expect(textOf(byTestId(target, 'branding-pages-state'))).toBe(`${KEY}.pages.current.custom`);
     expect(textOf(byTestId(target, 'branding-reset-pages'))).toContain(`${KEY}.pages.reset`);
@@ -545,7 +545,7 @@ describe('the content pages group', () => {
   it('has no axe violations with the group customized and a note', async () => {
     const { target } = render(
       editorData({
-        customized: { colours: false, font: false, images: false, partnerLogos: false, pages: true },
+        customized: { colors: false, font: false, images: false, partnerLogos: false, pages: true },
         pageHeroes: {
           aboutHero: { ...EMPTY_IMAGE, heroType: 'video' },
           infoHero: EMPTY_HERO,
@@ -564,7 +564,7 @@ describe('the partner logos group', () => {
     const { target } = render(editorData());
     const sections = [...target.querySelectorAll('section')].map((section) => section.dataset.testid);
     expect(sections).toEqual([
-      'branding-colours',
+      'branding-colors',
       'branding-font',
       'branding-images',
       'branding-pages',
@@ -749,7 +749,7 @@ describe('the partner logos group', () => {
     const { target } = render(
       withPartners(PARTNERS, { invalidMembers: [{ path: 'partnerLogos.0.href', message: 'Invalid URL' }] })
     );
-    expect(saveOf(target, '?/saveColours').getAttribute('aria-disabled')).toBe('true');
+    expect(saveOf(target, '?/saveColors').getAttribute('aria-disabled')).toBe('true');
     const up = partnerItem(target, 'b').querySelector('[data-testid="branding-partner-logo-up"]')!;
     expect(up.getAttribute('aria-disabled')).toBeNull();
   });

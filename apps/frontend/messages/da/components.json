@@ -174,8 +174,8 @@
         "solid": "Dækkende",
         "translucent": "Halvgennemsigtig"
       },
-      "captionColour": "Farve på undertekster",
-      "captionColours": {
+      "captionColor": "Farve på undertekster",
+      "captionColors": {
         "black": "Sort på hvid",
         "white": "Hvid på sort",
         "yellow": "Gul på sort"

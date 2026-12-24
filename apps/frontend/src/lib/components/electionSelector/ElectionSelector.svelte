@@ -68,7 +68,7 @@ Each election is a checkbox with the election's name beside it. A name longer th
   }
 
   function warningId(id: Id, index: number): string {
-    return `${groupName}-${id}-few-${index}`;
+    return `${groupName}-${id}-warning-${index}`;
   }
 
   /** The ids of an election's notes, or `undefined` when it has none. */
@@ -99,7 +99,7 @@ Each election is a checkbox with the election's name beside it. A name longer th
           </p>
         {/if}
         {#each notes?.warnings ?? [] as warning, i}
-          <Warning id={warningId(id, i)} class="pl-32 text-sm" data-testid="election-selector-option-few-warning">
+          <Warning id={warningId(id, i)} class="pl-32 text-sm" data-testid="election-selector-option-warning">
             {warning}
           </Warning>
         {/each}

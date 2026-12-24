@@ -78,7 +78,7 @@ When the active entity type cannot be resolved — no nominations for the active
   const drawerVisible = $derived<boolean>(!!(page.params.entity && page.params.id));
 
   ////////////////////////////////////////////////////////////////////
-  // Few-candidates warning
+  // Few-nominations warning
   ////////////////////////////////////////////////////////////////////
 
   // The entity type of the tab in view when the active election has more than none and fewer than its threshold of that type in the results, and `elections.fewNominationsWarning` shows the warning in the results.

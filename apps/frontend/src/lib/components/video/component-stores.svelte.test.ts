@@ -33,13 +33,13 @@ describe('videoViewerPreferences', () => {
       KEY,
       JSON.stringify({
         version: staticSettings.appVersion.version,
-        data: { captionSize: '150', captionColour: 'red;}', captionBackground: 'solid', playbackRate: 1 }
+        data: { captionSize: '150', captionColor: 'red;}', captionBackground: 'solid', playbackRate: 1 }
       })
     );
     const { readVideoViewerPreferences } = await importStores();
     expect(readVideoViewerPreferences()).toStrictEqual({
       captionSize: '150',
-      captionColour: 'white',
+      captionColor: 'white',
       captionBackground: 'solid',
       playbackRate: 1
     });

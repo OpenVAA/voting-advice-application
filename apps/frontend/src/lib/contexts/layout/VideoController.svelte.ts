@@ -1,5 +1,5 @@
 import { resolveVideoContent } from '@openvaa/app-shared';
-import { reportClientError } from '#lib/clientErrors/reporter.ts';
+import { reportCaughtError } from '#lib/clientErrors/reporter.ts';
 import { getDefaultLocale } from '#lib/i18n/index.ts';
 import { getLocale } from '#lib/paraglide/runtime.js';
 import type { StoredVideoField } from '@openvaa/app-shared';
@@ -13,7 +13,7 @@ import type { VideoController as VideoControllerApi } from './layoutContext.type
  *
  * `retainWithin` (an option of `load`, kept in the field of the same name) names a route-id prefix inside which the host's navigation hooks keep the video, through `videoNavigationAction`.
  *
- * `load` is an ARROW-FUNCTION FIELD so it survives `const { load } = video` detach (it captures `this`). It takes the stored `custom_data.video` value and resolves it with `resolveVideoContent` for the current locale and the project default locale: the locale's video, texts and caption file, with the caption file's own language. It returns `false` when there is no `player` ref, and when the stored value is refused, which it logs and reports with `reportClientError` without touching the player. Otherwise it awaits `player.load` with the resolved content and the optional props; on a truthy result it clears `shouldClearContent`, sets `hasContent = true`, and (default `autoshow:true`) sets `show = true`.
+ * `load` is an ARROW-FUNCTION FIELD so it survives `const { load } = video` detach (it captures `this`). It takes the stored `custom_data.video` value and resolves it with `resolveVideoContent` for the current locale and the project default locale: the locale's video, texts and caption file, with the caption file's own language. It returns `false` when there is no `player` ref, and when the stored value is refused, which it logs and reports with `reportCaughtError` without touching the player. Otherwise it awaits `player.load` with the resolved content and the optional props; on a truthy result it clears `shouldClearContent`, sets `hasContent = true`, and (default `autoshow:true`) sets `show = true`.
  *
  * There is NO `$effect` here: the navigation-driven auto-hide stays in the host's `beforeNavigate` / `afterNavigate` hooks in `initLayoutContext()`, which toggle the public `shouldClearContent` field and drive the instance. That field is NOT part of the public `VideoController` interface, so it is kept off the typed surface (the class still satisfies `implements VideoControllerApi`).
  */
@@ -46,7 +46,7 @@ export class VideoController implements VideoControllerApi {
     const resolved = resolveVideoContent(content, { locale: getLocale(), defaultLocale: getDefaultLocale() });
     if (!resolved.success) {
       console.warn('Invalid video content:', resolved.error);
-      reportClientError(new Error(`Invalid video content: ${resolved.error}`));
+      reportCaughtError(new Error(`Invalid video content: ${resolved.error}`));
       return false;
     }
     const result = await player.load({ ...resolved.video, ...optionalProps });

@@ -25,7 +25,7 @@ export interface ContrastFailure {
   /** The start of the element's markup, which holds its classes. */
   html: string;
   /** The text's colour, and the colour behind it. */
-  colours: string;
+  colors: string;
   /** The measured ratio. */
   ratio: number;
   /** The least ratio the text's size and weight allow, as axe writes it, for example `4.5:1`. */
@@ -299,7 +299,7 @@ function toContrastFailure(node: AxeNode): ContrastFailure {
   return {
     element: selectorOf(node),
     html: startOf(node.html),
-    colours: `${fgColor} on ${bgColor}`,
+    colors: `${fgColor} on ${bgColor}`,
     ratio: contrastRatio,
     required: expectedContrastRatio
   };

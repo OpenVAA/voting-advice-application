@@ -303,7 +303,7 @@ describe('the installer', () => {
   });
 });
 
-describe('reportClientError', () => {
+describe('reportCaughtError', () => {
   /**
    * A fresh copy of the module, so each case starts with an empty page reporter, and the `$app/state` stub that copy reads.
    */
@@ -316,8 +316,8 @@ describe('reportClientError', () => {
   }
 
   it('sends a caught error under the given kind', async () => {
-    const { reportClientError } = await freshModule();
-    reportClientError(new DOMException('x', 'NotSupportedError'), 'rejection');
+    const { reportCaughtError } = await freshModule();
+    reportCaughtError(new DOMException('x', 'NotSupportedError'), 'rejection');
     expect(fetchStub).toHaveBeenCalledTimes(1);
     expect(sentBodies()[0]).toMatchObject({
       kind: 'rejection',
@@ -327,35 +327,35 @@ describe('reportClientError', () => {
   });
 
   it('defaults to kind rejection', async () => {
-    const { reportClientError } = await freshModule();
-    reportClientError(new TypeError('x'));
+    const { reportCaughtError } = await freshModule();
+    reportCaughtError(new TypeError('x'));
     expect(sentBodies()[0].kind).toBe('rejection');
   });
 
   it('sends the same error once', async () => {
-    const { reportClientError } = await freshModule();
+    const { reportCaughtError } = await freshModule();
     const error = new DOMException('x', 'NotSupportedError');
-    reportClientError(error, 'rejection');
-    reportClientError(error, 'rejection');
+    reportCaughtError(error, 'rejection');
+    reportCaughtError(error, 'rejection');
     expect(fetchStub).toHaveBeenCalledTimes(1);
   });
 
   it('drops an aborted request', async () => {
-    const { reportClientError } = await freshModule();
-    reportClientError(new DOMException('aborted', 'AbortError'), 'rejection');
+    const { reportCaughtError } = await freshModule();
+    reportCaughtError(new DOMException('aborted', 'AbortError'), 'rejection');
     expect(fetchStub).not.toHaveBeenCalled();
   });
 
   it('sends at most MAX_REPORTS_PER_PAGE reports per page', async () => {
-    const { reportClientError } = await freshModule();
-    for (let i = 0; i <= MAX_REPORTS_PER_PAGE; i++) reportClientError(new TypeError(`distinct ${'x'.repeat(i + 1)}`));
+    const { reportCaughtError } = await freshModule();
+    for (let i = 0; i <= MAX_REPORTS_PER_PAGE; i++) reportCaughtError(new TypeError(`distinct ${'x'.repeat(i + 1)}`));
     expect(fetchStub).toHaveBeenCalledTimes(MAX_REPORTS_PER_PAGE);
   });
 
   it('sends a media error under its code-derived name, without its message or URL', async () => {
-    const { reportClientError, toReportableMediaError } = await freshModule();
+    const { reportCaughtError, toReportableMediaError } = await freshModule();
     const mediaError = { code: 4, message: 'https://cdn.example/v.mp4?token=abc' };
-    reportClientError(toReportableMediaError(mediaError), 'error');
+    reportCaughtError(toReportableMediaError(mediaError), 'error');
     const [body] = sentBodies();
     expect(body).toMatchObject({ kind: 'error', error: { type: 'MediaErrSrcNotSupported' } });
     expect(body.error).not.toHaveProperty('message');

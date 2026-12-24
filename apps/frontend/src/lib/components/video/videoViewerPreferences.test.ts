@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   CAPTION_BACKGROUNDS,
-  CAPTION_COLOURS,
+  CAPTION_COLORS,
   CAPTION_SIZES,
   DEFAULT_VIDEO_VIEWER_PREFERENCES,
   PLAYBACK_RATES,
@@ -16,7 +16,7 @@ import {
 describe('viewer preference option lists', () => {
   it('lists the allowed values of every member', () => {
     expect(CAPTION_SIZES).toEqual(['100', '125', '150', '200']);
-    expect(CAPTION_COLOURS).toEqual(['white', 'yellow', 'black']);
+    expect(CAPTION_COLORS).toEqual(['white', 'yellow', 'black']);
     expect(CAPTION_BACKGROUNDS).toEqual(['solid', 'translucent', 'none']);
     expect(PLAYBACK_RATES).toEqual([0.25, 0.5, 0.75, 1, 1.25, 1.5, 1.75, 2]);
   });
@@ -24,7 +24,7 @@ describe('viewer preference option lists', () => {
   it('defaults to normal size, white text, a translucent background and normal speed', () => {
     expect(DEFAULT_VIDEO_VIEWER_PREFERENCES).toEqual({
       captionSize: '100',
-      captionColour: 'white',
+      captionColor: 'white',
       captionBackground: 'translucent',
       playbackRate: 1
     });
@@ -43,7 +43,7 @@ describe('sanitizeVideoViewerPreferences', () => {
   });
 
   it('keeps a fully valid value unchanged', () => {
-    const value = { captionSize: '150', captionColour: 'yellow', captionBackground: 'none', playbackRate: 1.5 };
+    const value = { captionSize: '150', captionColor: 'yellow', captionBackground: 'none', playbackRate: 1.5 };
     expect(sanitizeVideoViewerPreferences(value)).toEqual(value);
   });
 
@@ -51,13 +51,13 @@ describe('sanitizeVideoViewerPreferences', () => {
     expect(
       sanitizeVideoViewerPreferences({
         captionSize: '999',
-        captionColour: 'red;}body{',
+        captionColor: 'red;}body{',
         captionBackground: 'solid',
         playbackRate: 3
       })
     ).toEqual({
       captionSize: '100',
-      captionColour: 'white',
+      captionColor: 'white',
       captionBackground: 'solid',
       playbackRate: 1
     });
@@ -66,7 +66,7 @@ describe('sanitizeVideoViewerPreferences', () => {
   it('rejects a playback rate stored as a string and drops unknown keys', () => {
     const result = sanitizeVideoViewerPreferences({ playbackRate: '1.5', extra: 'x', style: 'color:red' });
     expect(result).toEqual(DEFAULT_VIDEO_VIEWER_PREFERENCES);
-    expect(Object.keys(result).sort()).toEqual(['captionBackground', 'captionColour', 'captionSize', 'playbackRate']);
+    expect(Object.keys(result).sort()).toEqual(['captionBackground', 'captionColor', 'captionSize', 'playbackRate']);
   });
 
   it('returns a fresh object, not the shared defaults', () => {

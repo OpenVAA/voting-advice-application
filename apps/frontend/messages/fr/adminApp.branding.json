@@ -1,7 +1,7 @@
 {
   "adminApp.branding": {
     "changed": "Quelqu’un d’autre a modifié l’apparence pendant que vous la modifiiez. La page affiche maintenant les paramètres actuels : refaites vos modifications et enregistrez.",
-    "colours": {
+    "colors": {
       "advanced": {
         "dark": "Remplacements du thème sombre",
         "info": "Toutes les autres couleurs sont calculées à partir des couleurs ci-dessus. Saisissez ici une valeur pour l’utiliser à la place. Le contraste des couleurs remplacées est contrôlé comme celui des autres. Laissez un champ vide pour garder la couleur calculée. Chaque champ porte le nom technique de la couleur, le même que dans le contrôle du contraste et dans les paramètres importés.",
@@ -203,7 +203,7 @@
     "intro": "Modifiez les couleurs, la police et les images des applications de cette élection. Les modifications enregistrées s’appliquent aussitôt : les électeurs les voient la prochaine fois qu’ils ouvrent l’application.",
     "loadFailed": "Les paramètres d’apparence n’ont pas pu être chargés. Rechargez la page pour réessayer.",
     "notices": {
-      "coloursSaved": "Les couleurs ont été enregistrées. Les électeurs les voient la prochaine fois qu’ils ouvrent l’application.",
+      "colorsSaved": "Les couleurs ont été enregistrées. Les électeurs les voient la prochaine fois qu’ils ouvrent l’application.",
       "fontSaved": "La police a été enregistrée. Les électeurs la voient la prochaine fois qu’ils ouvrent l’application.",
       "imageRemoved": "L’image a été supprimée.",
       "imageSaved": "Enregistré : {slot}.",
@@ -212,7 +212,7 @@
       "partnerLogoMoved": "Le logo partenaire a été déplacé.",
       "partnerLogoRemoved": "Le logo partenaire a été supprimé.",
       "partnerLogoSaved": "Le logo partenaire a été enregistré.",
-      "resetColours": "Les couleurs par défaut ont été rétablies.",
+      "resetColors": "Les couleurs par défaut ont été rétablies.",
       "resetFont": "La police par défaut a été rétablie.",
       "resetImages": "Les images par défaut ont été rétablies.",
       "resetPages": "Les images d’en-tête des pages de contenu ont été rétablies.",

@@ -47,7 +47,7 @@ type EdgeMode = 'ownBorder' | 'boundary' | 'placeholder';
  * @returns The contrast ratio, or 1 when there is no edge to read, since such an edge draws nothing.
  */
 async function measureEdge(locator: Locator, mode: EdgeMode): Promise<number> {
-  const colours = await locator.evaluate((element, edgeMode): { edge: Rgb; background: Rgb } | null => {
+  const colors = await locator.evaluate((element, edgeMode): { edge: Rgb; background: Rgb } | null => {
     const canvas = document.createElement('canvas');
     canvas.width = 1;
     canvas.height = 1;
@@ -58,42 +58,42 @@ async function measureEdge(locator: Locator, mode: EdgeMode): Promise<number> {
       const [r, g, b, a] = context.getImageData(0, 0, 1, 1).data;
       return [r, g, b, a];
     };
-    const paint = (colour: string): void => {
+    const paint = (color: string): void => {
       // A string the canvas cannot parse leaves the previous fill style, so it is reset to transparent first.
       context.fillStyle = 'rgba(0, 0, 0, 0)';
-      context.fillStyle = colour;
+      context.fillStyle = color;
       context.fillRect(0, 0, 1, 1);
     };
-    const alphaOf = (colour: string): number => {
+    const alphaOf = (color: string): number => {
       context.clearRect(0, 0, 1, 1);
-      paint(colour);
+      paint(color);
       return read()[3];
     };
     const hasBorder = (style: CSSStyleDeclaration): boolean =>
       parseFloat(style.borderTopWidth) > 0 && !['none', 'hidden'].includes(style.borderTopStyle);
 
     let target: Element | null = null;
-    let edgeColour = '';
+    let edgeColor = '';
     if (edgeMode === 'placeholder') {
       target = element;
-      edgeColour = getComputedStyle(element, '::placeholder').color;
+      edgeColor = getComputedStyle(element, '::placeholder').color;
     } else if (edgeMode === 'ownBorder') {
       const style = getComputedStyle(element);
       if (hasBorder(style)) {
         target = element;
-        edgeColour = style.borderTopColor;
+        edgeColor = style.borderTopColor;
       }
     } else {
       for (let node: Element | null = element; node && node !== document.body; node = node.parentElement) {
         const style = getComputedStyle(node);
         if (hasBorder(style) && alphaOf(style.borderTopColor) > 0) {
           target = node;
-          edgeColour = style.borderTopColor;
+          edgeColor = style.borderTopColor;
           break;
         }
         if (alphaOf(style.backgroundColor) === 255) {
           target = node;
-          edgeColour = style.backgroundColor;
+          edgeColor = style.backgroundColor;
           break;
         }
       }
@@ -107,22 +107,22 @@ async function measureEdge(locator: Locator, mode: EdgeMode): Promise<number> {
       node;
       node = node.parentElement
     ) {
-      const colour = getComputedStyle(node).backgroundColor;
-      const alpha = alphaOf(colour);
+      const color = getComputedStyle(node).backgroundColor;
+      const alpha = alphaOf(color);
       if (alpha === 0) continue;
-      layers.push(colour);
+      layers.push(color);
       if (alpha === 255) break;
     }
 
     context.clearRect(0, 0, 1, 1);
     paint('#ffffff');
-    for (const colour of layers.reverse()) paint(colour);
+    for (const color of layers.reverse()) paint(color);
     const [br, bg, bb] = read();
-    paint(edgeColour);
+    paint(edgeColor);
     const [r, g, b] = read();
     return { edge: [r, g, b], background: [br, bg, bb] };
   }, mode);
-  return colours ? contrastRatio(colours.edge, colours.background) : 1;
+  return colors ? contrastRatio(colors.edge, colors.background) : 1;
 }
 
 /**

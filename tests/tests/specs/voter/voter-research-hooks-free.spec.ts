@@ -153,7 +153,7 @@ test.describe('research hooks in consent-free mode', () => {
         questions: {
           ...(seeded.questions as Settings),
           autoAdvance: false,
-          resultsPreview: { enabled: true, minAnswers: 1, initiallyOpen: false }
+          resultsPreview: { enabled: true, minimumAnswers: 1, initiallyOpen: false }
         }
       });
       await openHome(page);

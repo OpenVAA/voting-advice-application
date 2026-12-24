@@ -306,14 +306,14 @@ export async function expectBrandFavicon(page: Page, favicon: SchemedUrls): Prom
  * @param page - The page to read.
  * @param colours - The colour of each scheme as `#rrggbb`.
  */
-export async function expectThemeColors(page: Page, colours: Record<BrandScheme, string>): Promise<void> {
+export async function expectThemeColors(page: Page, colors: Record<BrandScheme, string>): Promise<void> {
   await expect(headElement(page, 'meta[name="theme-color"][media="(prefers-color-scheme: light)"]')).toHaveAttribute(
     'content',
-    colours.light
+    colors.light
   );
   await expect(headElement(page, 'meta[name="theme-color"][media="(prefers-color-scheme: dark)"]')).toHaveAttribute(
     'content',
-    colours.dark
+    colors.dark
   );
 }
 

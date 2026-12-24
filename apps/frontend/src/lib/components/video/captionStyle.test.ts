@@ -1,9 +1,9 @@
 import { calcContrast, parseColorString } from '@openvaa/app-shared';
 import { describe, expect, it } from 'vitest';
-import { CAPTION_PRESET_COLOURS, CAPTION_TRANSLUCENT_ALPHA, captionStyle } from './captionStyle';
-import { CAPTION_BACKGROUNDS, CAPTION_COLOURS, DEFAULT_VIDEO_VIEWER_PREFERENCES } from './videoViewerPreferences';
+import { CAPTION_PRESET_COLORS, CAPTION_TRANSLUCENT_ALPHA, captionStyle } from './captionStyle';
+import { CAPTION_BACKGROUNDS, CAPTION_COLORS, DEFAULT_VIDEO_VIEWER_PREFERENCES } from './videoViewerPreferences';
 import type { RGB } from '@openvaa/app-shared';
-import type { CaptionColour, VideoViewerPreferences } from './videoViewerPreferences';
+import type { CaptionColor, VideoViewerPreferences } from './videoViewerPreferences';
 
 /**
  * Specification for the caption style lookup.
@@ -26,8 +26,8 @@ function composite(top: RGB, alpha: number, bottom: RGB): RGB {
   return top.map((channel, i) => channel * alpha + bottom[i] * (1 - alpha)) as RGB;
 }
 
-function worstContrast(colour: CaptionColour, alpha: number): number {
-  const { text, background } = CAPTION_PRESET_COLOURS[colour];
+function worstContrast(color: CaptionColor, alpha: number): number {
+  const { text, background } = CAPTION_PRESET_COLORS[color];
   return Math.min(
     ...WORST_CASE_PIXELS.map((pixel) => calcContrast(rgb(text), composite(rgb(background), alpha, pixel)).contrast)
   );
@@ -48,7 +48,7 @@ describe('captionStyle', () => {
   });
 
   it('draws yellow text on a translucent black background without an outline', () => {
-    const style = captionStyle(prefs({ captionColour: 'yellow', captionBackground: 'translucent' }), {
+    const style = captionStyle(prefs({ captionColor: 'yellow', captionBackground: 'translucent' }), {
       prefersMoreContrast: false
     });
     expect(style.color).toBe('#ffff00');
@@ -58,7 +58,7 @@ describe('captionStyle', () => {
   });
 
   it('draws a solid background at alpha 1', () => {
-    const style = captionStyle(prefs({ captionColour: 'white', captionBackground: 'solid' }), {
+    const style = captionStyle(prefs({ captionColor: 'white', captionBackground: 'solid' }), {
       prefersMoreContrast: false
     });
     expect(style.color).toBe('#ffffff');
@@ -67,7 +67,7 @@ describe('captionStyle', () => {
   });
 
   it('draws black text with no background inside a white outline', () => {
-    const style = captionStyle(prefs({ captionColour: 'black', captionBackground: 'none' }), {
+    const style = captionStyle(prefs({ captionColor: 'black', captionBackground: 'none' }), {
       prefersMoreContrast: false
     });
     expect(style.color).toBe('#000000');
@@ -77,18 +77,18 @@ describe('captionStyle', () => {
     expect(style.textShadow).not.toContain('#000000');
   });
 
-  it.each(CAPTION_BACKGROUNDS.flatMap((background) => CAPTION_COLOURS.map((colour) => [colour, background] as const)))(
+  it.each(CAPTION_BACKGROUNDS.flatMap((background) => CAPTION_COLORS.map((color) => [color, background] as const)))(
     'forces a solid background for %s text on %s under prefers-contrast: more',
-    (captionColour, captionBackground) => {
-      const style = captionStyle(prefs({ captionColour, captionBackground }), { prefersMoreContrast: true });
-      const [r, g, b] = rgb(CAPTION_PRESET_COLOURS[captionColour].background);
+    (captionColor, captionBackground) => {
+      const style = captionStyle(prefs({ captionColor, captionBackground }), { prefersMoreContrast: true });
+      const [r, g, b] = rgb(CAPTION_PRESET_COLORS[captionColor].background);
       expect(style.backgroundColor).toBe(`rgb(${r} ${g} ${b} / 1)`);
       expect(style.textShadow).toBeUndefined();
     }
   );
 
   it('never returns a value that is not in a lookup table', () => {
-    const style = captionStyle({ ...prefs({}), captionColour: 'red;}body{' } as unknown as VideoViewerPreferences, {
+    const style = captionStyle({ ...prefs({}), captionColor: 'red;}body{' } as unknown as VideoViewerPreferences, {
       prefersMoreContrast: false
     });
     expect(JSON.stringify(style)).not.toContain('body');
@@ -96,12 +96,12 @@ describe('captionStyle', () => {
 });
 
 describe('caption preset contrast against the worst-case picture pixel', () => {
-  it.each(CAPTION_COLOURS)('%s text on a solid background reaches 4.5:1', (colour) => {
-    expect(worstContrast(colour, 1)).toBeGreaterThanOrEqual(4.5);
+  it.each(CAPTION_COLORS)('%s text on a solid background reaches 4.5:1', (color) => {
+    expect(worstContrast(color, 1)).toBeGreaterThanOrEqual(4.5);
   });
 
-  it.each(CAPTION_COLOURS)('%s text on a translucent background reaches 4.5:1', (colour) => {
-    expect(worstContrast(colour, CAPTION_TRANSLUCENT_ALPHA)).toBeGreaterThanOrEqual(4.5);
+  it.each(CAPTION_COLORS)('%s text on a translucent background reaches 4.5:1', (color) => {
+    expect(worstContrast(color, CAPTION_TRANSLUCENT_ALPHA)).toBeGreaterThanOrEqual(4.5);
   });
 
   it('measures a failure for white text at alpha 0.5', () => {

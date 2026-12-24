@@ -103,7 +103,7 @@ describe('ElectionSelector', () => {
     expect(selected()).not.toContain('e2');
   });
 
-  it('links a few-candidates warning, and both notes when an election has both', () => {
+  it('links a few-nominations warning, and both notes when an election has both', () => {
     const { target } = render({
       elections: electionsOf('e1', 'e2', 'e3'),
       disabledIds: ['e3'],
@@ -113,14 +113,14 @@ describe('ElectionSelector', () => {
       }
     });
     const [warning] = describedBy(target, checkbox(target, 'e1'));
-    expect(warning.getAttribute('data-testid')).toBe('election-selector-option-few-warning');
+    expect(warning.getAttribute('data-testid')).toBe('election-selector-option-warning');
     expect(warning.textContent?.trim()).toBe('Only a few candidates are standing.');
     expect(warning.previousElementSibling?.tagName).toBe('LABEL');
 
     const notes = describedBy(target, checkbox(target, 'e3'));
     expect(notes.map((n) => n.getAttribute('data-testid'))).toEqual([
       'election-selector-option-unavailable',
-      'election-selector-option-few-warning'
+      'election-selector-option-warning'
     ]);
     expect(new Set(notes.map((n) => n.id)).size).toBe(2);
   });
@@ -142,7 +142,7 @@ describe('ElectionSelector', () => {
     await expectNoAxeViolations(target);
   });
 
-  it('passes axe with a few-candidates warning', async () => {
+  it('passes axe with a few-nominations warning', async () => {
     const { target } = render({
       elections: electionsOf('e1', 'e2'),
       optionNotes: { e1: { warnings: ['Only a few candidates are standing.'] } }

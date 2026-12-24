@@ -7,7 +7,7 @@
 import { log } from '@openvaa/app-shared';
 import { flushSync, mount, unmount } from 'svelte';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
-import { reportClientError } from '#lib/clientErrors/reporter.ts';
+import { reportCaughtError } from '#lib/clientErrors/reporter.ts';
 import { expectNoAxeViolations } from '#lib/testing/axe.ts';
 import { rejectWith, setVideoDimensions, stubMediaPlayback } from '#lib/testing/media.ts';
 import {
@@ -28,7 +28,7 @@ vi.mock('#lib/contexts/component/index.ts', () => ({
 
 vi.mock('#lib/clientErrors/reporter.ts', async (importOriginal) => ({
   ...(await importOriginal<typeof ReporterModule>()),
-  reportClientError: vi.fn()
+  reportCaughtError: vi.fn()
 }));
 
 const { Video, VideoPlayButton } = await import('.');
@@ -81,7 +81,7 @@ beforeEach(() => {
   videoPreferences.set({ muted: false, textTracksHidden: undefined, transcriptVisible: undefined });
   loopPausedPreference.set(false);
   videoViewerPreferences.set({ ...DEFAULT_VIDEO_VIEWER_PREFERENCES });
-  vi.mocked(reportClientError).mockClear();
+  vi.mocked(reportCaughtError).mockClear();
   createdUrls = [];
   revokedUrls = [];
   stubFetch(() => Promise.resolve(new Response(DEFAULT_VTT)));
@@ -428,7 +428,7 @@ describe('Video — app-rendered captions', () => {
   it('reports a failed caption request once and still loads the video', async () => {
     stubFetch(() => Promise.reject(new TypeError('Failed to fetch')));
     const { root } = await renderWithCaptions();
-    expect(reportClientError).toHaveBeenCalledTimes(1);
+    expect(reportCaughtError).toHaveBeenCalledTimes(1);
     expect(root.classList.contains('hidden')).toBe(false);
     expect(cueTextsOf(root)).toEqual([]);
   });
@@ -681,7 +681,7 @@ describe('Video — play() rejections', () => {
     spyPlay(rejectWith('NotAllowedError'));
     const { root } = await renderLoaded(CONTENT);
     expect(playButtonOf(root)).not.toBeNull();
-    expect(reportClientError).not.toHaveBeenCalled();
+    expect(reportCaughtError).not.toHaveBeenCalled();
     expect(debug).toHaveBeenCalledTimes(1);
   });
 
@@ -690,15 +690,15 @@ describe('Video — play() rejections', () => {
     spyPlay(() => Promise.reject(error));
     const { root } = await renderLoaded(CONTENT);
     expect(playButtonOf(root)).not.toBeNull();
-    expect(reportClientError).toHaveBeenCalledTimes(1);
-    expect(reportClientError).toHaveBeenCalledWith(error, 'rejection');
+    expect(reportCaughtError).toHaveBeenCalledTimes(1);
+    expect(reportCaughtError).toHaveBeenCalledWith(error, 'rejection');
   });
 
   it('neither reports nor shows the play button for an aborted play()', async () => {
     spyPlay(rejectWith('AbortError'));
     const { root } = await renderLoaded(CONTENT);
     expect(playButtonOf(root)).toBeNull();
-    expect(reportClientError).not.toHaveBeenCalled();
+    expect(reportCaughtError).not.toHaveBeenCalled();
   });
 
   it('retries a pressed play once muted when the policy refuses sound', async () => {
@@ -727,8 +727,8 @@ describe('Video — play() rejections', () => {
     act(player);
     await settle();
     await new Promise((resolve) => setTimeout(resolve, 0));
-    expect(reportClientError).toHaveBeenCalledTimes(1);
-    expect(reportClientError).toHaveBeenCalledWith(error, 'rejection');
+    expect(reportCaughtError).toHaveBeenCalledTimes(1);
+    expect(reportCaughtError).toHaveBeenCalledWith(error, 'rejection');
     expect(unhandled).toEqual([]);
   });
 
@@ -741,7 +741,7 @@ describe('Video — play() rejections', () => {
     setDuration(videoOf(root), 100);
     act(player);
     await settle();
-    expect(reportClientError).not.toHaveBeenCalled();
+    expect(reportCaughtError).not.toHaveBeenCalled();
   });
 
   it('ignores the play outcome of an earlier load', async () => {
@@ -1045,8 +1045,8 @@ describe('Video — media attributes and errors', () => {
     const { root } = render({ ...CONTENT });
     const sources = root.querySelectorAll('source');
     sources[sources.length - 1].dispatchEvent(new Event('error'));
-    expect(reportClientError).toHaveBeenCalledTimes(1);
-    const [error, kind] = vi.mocked(reportClientError).mock.calls[0];
+    expect(reportCaughtError).toHaveBeenCalledTimes(1);
+    const [error, kind] = vi.mocked(reportCaughtError).mock.calls[0];
     expect((error as Error).name).toBe('MediaErrNoSource');
     expect(kind).toBe('error');
   });
@@ -1290,7 +1290,7 @@ describe('Video — the viewer preferences', () => {
   });
 
   it('draws the captions with the stored preferences', async () => {
-    writeVideoViewerPreferences({ captionColour: 'yellow', captionSize: '200', captionBackground: 'none' });
+    writeVideoViewerPreferences({ captionColor: 'yellow', captionSize: '200', captionBackground: 'none' });
     const { root } = await renderWithCaptions();
     const cue = firstCueOf(root);
     expect(cue.style.color).toBe('rgb(255, 255, 0)');
@@ -1412,7 +1412,7 @@ describe('Video — fullscreen', () => {
     fullscreenButtonOf(root)!.click();
     await settleFetch();
     expect(debug).toHaveBeenCalledTimes(1);
-    expect(reportClientError).not.toHaveBeenCalled();
+    expect(reportCaughtError).not.toHaveBeenCalled();
     expect(fullscreenButtonOf(root)!.getAttribute('aria-label')).toBe('components.video.fullscreen');
   });
 });

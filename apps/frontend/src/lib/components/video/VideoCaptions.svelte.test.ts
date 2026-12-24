@@ -6,7 +6,7 @@ import { flushSync, mount, unmount } from 'svelte';
 import { afterEach, describe, expect, it } from 'vitest';
 import { expectNoAxeViolations } from '#lib/testing/axe.ts';
 import { parseCueText } from './captions/cueText';
-import { CAPTION_PRESET_COLOURS } from './captionStyle';
+import { CAPTION_PRESET_COLORS } from './captionStyle';
 import { DEFAULT_VIDEO_VIEWER_PREFERENCES } from './videoViewerPreferences';
 import type { Component } from 'svelte';
 import type { Cue } from './captions/cue.type';
@@ -68,7 +68,7 @@ function render(overrides: Record<string, unknown> = {}): Rendered {
 }
 
 /** The colour a style declaration normalises a CSS colour value to. */
-function normalisedColour(value: string): string {
+function normalisedColor(value: string): string {
   const probe = document.createElement('div');
   probe.style.color = value;
   return probe.style.color;
@@ -101,12 +101,12 @@ describe('VideoCaptions', () => {
     const preferences: VideoViewerPreferences = {
       ...DEFAULT_VIDEO_VIEWER_PREFERENCES,
       captionSize: '200',
-      captionColour: 'yellow',
+      captionColor: 'yellow',
       captionBackground: 'translucent'
     };
     const block = render({ preferences }).cueBlocks()[0];
     expect(block.style.fontSize).toBe('2em');
-    expect(block.style.color).toBe(normalisedColour(CAPTION_PRESET_COLOURS.yellow.text));
+    expect(block.style.color).toBe(normalisedColor(CAPTION_PRESET_COLORS.yellow.text));
     expect(block.style.backgroundColor).not.toBe('');
     expect(block.style.backgroundColor).not.toMatch(/\/\s*1\)$/);
   });

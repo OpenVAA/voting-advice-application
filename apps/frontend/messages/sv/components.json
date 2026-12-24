@@ -174,8 +174,8 @@
         "solid": "Heltäckande",
         "translucent": "Halvgenomskinlig"
       },
-      "captionColour": "Färg på undertexter",
-      "captionColours": {
+      "captionColor": "Färg på undertexter",
+      "captionColors": {
         "black": "Svart på vitt",
         "white": "Vit på svart",
         "yellow": "Gul på svart"

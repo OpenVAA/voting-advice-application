@@ -74,8 +74,8 @@ export function themeInputFromFields(fields: Readonly<Record<string, string>>): 
   }
 
   function readScheme(scheme: ThemeScheme): ThemeColorInput {
-    const colours: Record<string, string | undefined> = {};
-    for (const key of THEME_INPUT_KEYS) colours[key] = read(themeFieldName(scheme, key), true);
+    const colors: Record<string, string | undefined> = {};
+    for (const key of THEME_INPUT_KEYS) colors[key] = read(themeFieldName(scheme, key), true);
     const tint = read(themeFieldName(scheme, 'tint'), false);
     const overrides: Partial<Record<DerivedKey, string>> = {};
     for (const key of DERIVED_KEYS) {
@@ -83,7 +83,7 @@ export function themeInputFromFields(fields: Readonly<Record<string, string>>): 
       if (value) overrides[key] = value;
     }
     return {
-      ...(colours as Record<ThemeInputKey, string>),
+      ...(colors as Record<ThemeInputKey, string>),
       ...(tint ? { tint } : {}),
       ...(Object.keys(overrides).length > 0 ? { overrides } : {})
     };
@@ -108,10 +108,10 @@ export function themeFormValues(theme: ThemeInput | undefined): ThemeFormValues 
   };
   const values: Record<string, string> = {};
   for (const scheme of ['light', 'dark'] as const) {
-    const colours = schemes[scheme];
-    for (const key of THEME_INPUT_KEYS) values[themeFieldName(scheme, key)] = colours[key];
-    values[themeFieldName(scheme, 'tint')] = colours.tint ?? '';
-    for (const key of DERIVED_KEYS) values[overrideFieldName(scheme, key)] = colours.overrides?.[key] ?? '';
+    const colors = schemes[scheme];
+    for (const key of THEME_INPUT_KEYS) values[themeFieldName(scheme, key)] = colors[key];
+    values[themeFieldName(scheme, 'tint')] = colors.tint ?? '';
+    for (const key of DERIVED_KEYS) values[overrideFieldName(scheme, key)] = colors.overrides?.[key] ?? '';
   }
   return { ...values, darkMode: theme?.dark ? 'custom' : 'derived' };
 }

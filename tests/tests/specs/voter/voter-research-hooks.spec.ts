@@ -69,7 +69,7 @@ const CONDITIONS: Settings = {
   testConditions: {
     B: {
       frontPage: { showSteps: true, skipIntro: true },
-      questions: { resultsPreview: { enabled: true, minAnswers: 1 } }
+      questions: { resultsPreview: { enabled: true, minimumAnswers: 1 } }
     }
   }
 };
@@ -396,7 +396,7 @@ test.describe('research hooks: test conditions, tracking id and preview events',
 
   test('the results preview sends shown, open, close and entity events', async ({ browser, context, page }) => {
     const capture = createRelayCapture(context);
-    const preview = { enabled: true, minAnswers: 1, initiallyOpen: false };
+    const preview = { enabled: true, minimumAnswers: 1, initiallyOpen: false };
     try {
       await write({ questions: { autoAdvance: false, resultsPreview: preview } });
       await openAndGrant(page, '/en/');

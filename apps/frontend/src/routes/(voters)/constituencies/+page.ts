@@ -15,7 +15,7 @@
  *
  * The rows are decided by `constituenciesStepOutcome` of `#lib/routes`, the shared module for the order of the selection; this load maps its outcome to the Voter App's routes.
  *
- * When the selector is shown and the few-candidates warning is shown on the picker, the load returns the confirmed nomination counts, from which the page warns about an election with few nominations in the constituency chosen for it. The counts are not read otherwise, and a failed read returns none, so the page shows no warning.
+ * When the selector is shown and the few-nominations warning is shown on the picker, the load returns the confirmed nomination counts, from which the page warns about an election with few nominations in the constituency chosen for it. The counts are not read otherwise, and a failed read returns none, so the page shows no warning.
  */
 
 import { fewNominationsWarningOn, log } from '@openvaa/app-shared';
@@ -60,7 +60,7 @@ export async function load({ fetch, parent, params, route, url }) {
     try {
       nominationCounts = await createDataProvider({ fetch, client: supabaseClient }).getNominationCounts();
     } catch (e) {
-      log.error('Could not read the nomination counts; no few-candidates warning is shown.', { err: e });
+      log.error('Could not read the nomination counts; no few-nominations warning is shown.', { err: e });
     }
   }
   return { nominationCounts };

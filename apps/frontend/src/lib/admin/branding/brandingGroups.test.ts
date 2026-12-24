@@ -11,7 +11,7 @@ import {
 
 describe('groupOfMember', () => {
   test('names the group each branding member belongs to', () => {
-    expect(groupOfMember('theme')).toBe('colours');
+    expect(groupOfMember('theme')).toBe('colors');
     expect(groupOfMember('font')).toBe('font');
     expect(groupOfMember('publisherLogo')).toBe('images');
     expect(groupOfMember('favicon')).toBe('images');

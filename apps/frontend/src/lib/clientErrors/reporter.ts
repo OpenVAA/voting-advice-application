@@ -3,7 +3,7 @@
  *
  * ## What it catches
  *
- * Uncaught errors (`error` on the window) and unhandled promise rejections (`unhandledrejection`), once the client `init` hook has installed the listeners, the unexpected navigation and render errors the client `handleError` hook hands to {@link reportNavigationError}, and the errors code catches and handles but still wants seen, which it hands to {@link reportClientError}; {@link toReportableMediaError} turns a media element's `MediaError` into such an error. It drops an opaque cross-origin error (no error object), an error raised by a script of another origin or scheme, such as a browser extension, an aborted request, and what the window raises in the {@link LEAVING_WINDOW_MS} after `beforeunload`, while the browser cancels the page's loads.
+ * Uncaught errors (`error` on the window) and unhandled promise rejections (`unhandledrejection`), once the client `init` hook has installed the listeners, the unexpected navigation and render errors the client `handleError` hook hands to {@link reportNavigationError}, and the errors code catches and handles but still wants seen, which it hands to {@link reportCaughtError}; {@link toReportableMediaError} turns a media element's `MediaError` into such an error. It drops an opaque cross-origin error (no error object), an error raised by a script of another origin or scheme, such as a browser extension, an aborted request, and what the window raises in the {@link LEAVING_WINDOW_MS} after `beforeunload`, while the browser cancels the page's loads.
  *
  * ## What it sends
  *
@@ -87,7 +87,7 @@ export type ClientErrorReporter = {
    * @param error - The error.
    * @param kind - Whether it was thrown (`error`) or a promise rejected with it (`rejection`).
    */
-  reportCaught(error: unknown, kind: 'error' | 'rejection'): void;
+  reportCaughtError(error: unknown, kind: 'error' | 'rejection'): void;
 };
 
 /**
@@ -178,7 +178,7 @@ export function createClientErrorReporter(): ClientErrorReporter {
     reportNavigationError(error, routeId, status) {
       report('navigation', error, routeId, status);
     },
-    reportCaught(error, kind) {
+    reportCaughtError(error, kind) {
       report(kind, error, page.route.id);
     }
   };
@@ -213,9 +213,9 @@ export function reportNavigationError(error: unknown, routeId: string | null, st
  * @param error - The error.
  * @param kind - Whether it was thrown (`error`) or a promise rejected with it (`rejection`, the default).
  */
-export function reportClientError(error: unknown, kind: 'error' | 'rejection' = 'rejection'): void {
+export function reportCaughtError(error: unknown, kind: 'error' | 'rejection' = 'rejection'): void {
   pageReporter ??= createClientErrorReporter();
-  pageReporter.reportCaught(error, kind);
+  pageReporter.reportCaughtError(error, kind);
 }
 
 /** The error names of the `MediaError` codes. Each matches the scrubber's error type pattern. */

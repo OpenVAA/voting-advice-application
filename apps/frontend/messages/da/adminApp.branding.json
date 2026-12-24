@@ -1,7 +1,7 @@
 {
   "adminApp.branding": {
     "changed": "En anden ændrede udseendet, mens du redigerede. Siden viser nu de aktuelle indstillinger: foretag dine ændringer igen, og gem.",
-    "colours": {
+    "colors": {
       "advanced": {
         "dark": "Erstatninger i mørkt tema",
         "info": "Alle andre farver beregnes ud fra farverne ovenfor. Angiv en værdi her for at bruge den i stedet. Erstattede farver kontrolleres for kontrast ligesom de andre. Lad et felt stå tomt for at beholde den beregnede farve. Hvert felt har farvens tekniske navn som etiket, det samme navn som i kontrasttjekket og i importerede indstillinger.",
@@ -203,7 +203,7 @@
     "intro": "Skift farverne, skrifttypen og billederne i dette valgs apps. Gemte ændringer gælder med det samme: vælgerne ser dem, næste gang de åbner appen.",
     "loadFailed": "Indstillingerne for udseendet kunne ikke indlæses. Genindlæs siden for at prøve igen.",
     "notices": {
-      "coloursSaved": "Farverne blev gemt. Vælgerne ser dem, næste gang de åbner appen.",
+      "colorsSaved": "Farverne blev gemt. Vælgerne ser dem, næste gang de åbner appen.",
       "fontSaved": "Skrifttypen blev gemt. Vælgerne ser den, næste gang de åbner appen.",
       "imageRemoved": "Billedet blev fjernet.",
       "imageSaved": "Gemt: {slot}.",
@@ -212,7 +212,7 @@
       "partnerLogoMoved": "Partnerlogoet blev flyttet.",
       "partnerLogoRemoved": "Partnerlogoet blev fjernet.",
       "partnerLogoSaved": "Partnerlogoet blev gemt.",
-      "resetColours": "Standardfarverne blev gendannet.",
+      "resetColors": "Standardfarverne blev gendannet.",
       "resetFont": "Standardskrifttypen blev gendannet.",
       "resetImages": "Standardbillederne blev gendannet.",
       "resetPages": "Indholdssidernes standardtopbilleder blev gendannet.",

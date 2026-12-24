@@ -42,19 +42,19 @@ A choice applies at once through `onChange`; the dialog has no save button, and 
   import { captionStyle } from './captionStyle';
   import {
     CAPTION_BACKGROUNDS,
-    CAPTION_COLOURS,
+    CAPTION_COLORS,
     CAPTION_SIZES,
     PLAYBACK_RATES,
     sanitizeVideoViewerPreferences
   } from './videoViewerPreferences';
   import type { TranslationKey } from '#lib/types/generated/translationKey.ts';
   import type { VideoSettingsDialogProps } from './VideoSettings.type';
-  import type { CaptionBackground, CaptionColour, VideoViewerPreferences } from './videoViewerPreferences';
+  import type { CaptionBackground, CaptionColor, VideoViewerPreferences } from './videoViewerPreferences';
 
-  const COLOUR_LABELS: Readonly<Record<CaptionColour, TranslationKey>> = {
-    white: 'components.video.captionColours.white',
-    yellow: 'components.video.captionColours.yellow',
-    black: 'components.video.captionColours.black'
+  const COLOR_LABELS: Readonly<Record<CaptionColor, TranslationKey>> = {
+    white: 'components.video.captionColors.white',
+    yellow: 'components.video.captionColors.yellow',
+    black: 'components.video.captionColors.black'
   };
 
   const BACKGROUND_LABELS: Readonly<Record<CaptionBackground, TranslationKey>> = {
@@ -87,7 +87,7 @@ A choice applies at once through `onChange`; the dialog has no save button, and 
     const format = new Intl.NumberFormat(ctx.locale, { style: 'percent' });
     return CAPTION_SIZES.map((size) => ({ value: size, label: format.format(Number(size) / 100) }));
   });
-  const colourOptions = $derived(CAPTION_COLOURS.map((colour) => ({ value: colour, label: t(COLOUR_LABELS[colour]) })));
+  const colorOptions = $derived(CAPTION_COLORS.map((color) => ({ value: color, label: t(COLOR_LABELS[color]) })));
   const backgroundOptions = $derived(
     CAPTION_BACKGROUNDS.map((background) => ({ value: background, label: t(BACKGROUND_LABELS[background]) }))
   );
@@ -195,12 +195,12 @@ A choice applies at once through `onChange`; the dialog has no save button, and 
         selected={shown.captionSize}
         onchoose={(captionSize) => choose({ captionSize })} />
       {@render thumbnails(
-        t('components.video.captionColour'),
-        'video-caption-colour',
-        colourOptions,
-        shown.captionColour,
-        (captionColour) => captionStyle({ ...shown, captionColour }, { prefersMoreContrast: false }),
-        (captionColour) => choose({ captionColour })
+        t('components.video.captionColor'),
+        'video-caption-color',
+        colorOptions,
+        shown.captionColor,
+        (captionColor) => captionStyle({ ...shown, captionColor }, { prefersMoreContrast: false }),
+        (captionColor) => choose({ captionColor })
       )}
       {@render thumbnails(
         t('components.video.captionBackground'),

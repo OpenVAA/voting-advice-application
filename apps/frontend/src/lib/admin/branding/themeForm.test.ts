@@ -21,12 +21,12 @@ const DARK = {
   warning: '#E16060'
 };
 
-function schemeFields(scheme: 'light' | 'dark', colours: Record<string, string>): Record<string, string> {
-  return Object.fromEntries(Object.entries(colours).map(([key, value]) => [`${scheme}.${key}`, value]));
+function schemeFields(scheme: 'light' | 'dark', colors: Record<string, string>): Record<string, string> {
+  return Object.fromEntries(Object.entries(colors).map(([key, value]) => [`${scheme}.${key}`, value]));
 }
 
-function lowercased(colours: Record<string, string>): Record<string, string> {
-  return Object.fromEntries(Object.entries(colours).map(([key, value]) => [key, value.toLowerCase()]));
+function lowercased(colors: Record<string, string>): Record<string, string> {
+  return Object.fromEntries(Object.entries(colors).map(([key, value]) => [key, value.toLowerCase()]));
 }
 
 describe('themeFieldName and overrideFieldName', () => {

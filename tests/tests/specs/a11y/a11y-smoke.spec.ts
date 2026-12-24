@@ -283,9 +283,9 @@ test('text contrast — the label of a button and of a native select is judged',
   );
   const { failures, undecided } = await judgeTextContrast(page);
   expect(undecided).toEqual([]);
-  expect(failures.map(({ element, colours, ratio, required }) => ({ element, colours, ratio, required }))).toEqual([
-    { element: '#faint-button', colours: '#ffffff on #e0e0e0', ratio: 1.32, required: '4.5:1' },
-    { element: '#faint-select', colours: '#ffffff on #e0e0e0', ratio: 1.32, required: '4.5:1' }
+  expect(failures.map(({ element, colors, ratio, required }) => ({ element, colors, ratio, required }))).toEqual([
+    { element: '#faint-button', colors: '#ffffff on #e0e0e0', ratio: 1.32, required: '4.5:1' },
+    { element: '#faint-select', colors: '#ffffff on #e0e0e0', ratio: 1.32, required: '4.5:1' }
   ]);
 });
 

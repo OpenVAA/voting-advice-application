@@ -1,7 +1,7 @@
 {
   "adminApp.branding": {
     "changed": "Joku muu muutti ulkoasua sillä aikaa, kun muokkasit sitä. Sivulla näkyvät nyt nykyiset asetukset: tee muutoksesi uudelleen ja tallenna.",
-    "colours": {
+    "colors": {
       "advanced": {
         "dark": "Tumman teeman korvaavat värit",
         "info": "Kaikki muut värit lasketaan yllä olevista väreistä. Anna tähän arvo, niin sitä käytetään lasketun sijaan. Korvattujen värien kontrasti tarkistetaan kuten muidenkin. Jätä kenttä tyhjäksi, niin laskettu väri säilyy. Kunkin kentän nimenä on värin tekninen nimi, sama kuin kontrastitarkistuksessa ja tuoduissa asetuksissa.",
@@ -203,7 +203,7 @@
     "intro": "Muuta tämän vaalin sovellusten värejä, fonttia ja kuvia. Tallennetut muutokset tulevat voimaan heti: äänestäjät näkevät ne, kun he seuraavan kerran avaavat sovelluksen.",
     "loadFailed": "Ulkoasun asetuksia ei voitu ladata. Yritä uudelleen lataamalla sivu uudelleen.",
     "notices": {
-      "coloursSaved": "Värit tallennettiin. Äänestäjät näkevät ne, kun he seuraavan kerran avaavat sovelluksen.",
+      "colorsSaved": "Värit tallennettiin. Äänestäjät näkevät ne, kun he seuraavan kerran avaavat sovelluksen.",
       "fontSaved": "Fontti tallennettiin. Äänestäjät näkevät sen, kun he seuraavan kerran avaavat sovelluksen.",
       "imageRemoved": "Kuva poistettiin.",
       "imageSaved": "Tallennettiin: {slot}.",
@@ -212,7 +212,7 @@
       "partnerLogoMoved": "Kumppanilogo siirrettiin.",
       "partnerLogoRemoved": "Kumppanilogo poistettiin.",
       "partnerLogoSaved": "Kumppanilogo tallennettiin.",
-      "resetColours": "Oletusvärit palautettiin.",
+      "resetColors": "Oletusvärit palautettiin.",
       "resetFont": "Oletusfontti palautettiin.",
       "resetImages": "Oletuskuvat palautettiin.",
       "resetPages": "Sisältösivujen oletuskärkikuvat palautettiin.",

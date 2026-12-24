@@ -20,7 +20,7 @@
 
 import fs from 'node:fs';
 import path from 'node:path';
-import { COLOUR, readReport, ReportError, resolveFromRepo, VOID_MARKER } from './e2e-report.mjs';
+import { COLOR, readReport, ReportError, resolveFromRepo, VOID_MARKER } from './e2e-report.mjs';
 
 const args = process.argv.slice(2);
 let runDir = '';
@@ -223,7 +223,7 @@ if (referenceDir !== '') {
 
 // devserver
 const DURATION = /^(\d+(?:\.\d+)?)(ms|s)$/;
-const devLines = readOr('devserver.log', '').replace(COLOUR, '').split('\n');
+const devLines = readOr('devserver.log', '').replace(COLOR, '').split('\n');
 let firstLogMs = Number.NaN;
 let viteTimeLines = 0;
 let viteDepsLines = 0;

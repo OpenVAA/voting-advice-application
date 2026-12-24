@@ -1,5 +1,5 @@
 /**
- * The constituency step's load: the redirects it keeps and the nomination counts it hands the page for the few-candidates warning.
+ * The constituency step's load: the redirects it keeps and the nomination counts it hands the page for the few-nominations warning.
  *
  * The tests drive `load` directly with a mocked data provider whose `getNominationCounts` is a spy.
  */
@@ -86,7 +86,7 @@ async function outcomeOf(
   }
 }
 
-describe('(voters)/constituencies/+page.ts — nomination counts for the few-candidates warning', () => {
+describe('(voters)/constituencies/+page.ts — nomination counts for the few-nominations warning', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     getNominationCounts.mockImplementation(async () => COUNTS);

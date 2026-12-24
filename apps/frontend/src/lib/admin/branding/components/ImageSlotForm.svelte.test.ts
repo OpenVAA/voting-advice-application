@@ -1,5 +1,5 @@
 /**
- * `ImageSlot.svelte`: one image slot of the branding editor. What the save and the removal forms post is read through `FormData` of each form, as the browser would submit it, so the inputs that belong to the save form by their `form` attribute are included.
+ * `ImageSlotForm.svelte`: one image slot of the branding editor. What the save and the removal forms post is read through `FormData` of each form, as the browser would submit it, so the inputs that belong to the save form by their `form` attribute are included.
  *
  * The context's `t` returns its key followed by its parameters.
  */
@@ -9,8 +9,8 @@ import { flushSync, mount, tick, unmount } from 'svelte';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { expectNoAxeViolations } from '#lib/testing/axe.ts';
 import type { BrandingImageSummary } from '../brandingAction.type';
-import type { ImageSlot as ImageSlotName, PageHeroSlot } from '../brandingGroups';
-import type { ImageSlotProps } from './ImageSlot.type';
+import type { ImageSlot, PageHeroSlot } from '../brandingGroups';
+import type { ImageSlotFormProps } from './ImageSlotForm.type';
 
 function t(key: string, params?: Record<string, unknown>): string {
   return params ? `${key}${JSON.stringify(params)}` : key;
@@ -36,7 +36,7 @@ vi.mock('#lib/contexts/component/index.ts', () => ({
   })
 }));
 
-const { ImageSlot } = await import('./index');
+const { ImageSlotForm } = await import('./index');
 
 const KEY = 'adminApp.branding.images';
 const VERSION = '7f2c1d40-0000-4000-8000-000000000003';
@@ -68,14 +68,14 @@ afterEach(() => {
 });
 
 function render(
-  imageSlot: ImageSlotName | PageHeroSlot,
+  imageSlot: ImageSlot | PageHeroSlot,
   current: BrandingImageSummary,
-  props: Partial<ImageSlotProps> = {}
+  props: Partial<ImageSlotFormProps> = {}
 ) {
   target = document.body.appendChild(document.createElement('div'));
   submissions = [];
   document.addEventListener('submit', captureSubmit, true);
-  component = mount(ImageSlot, {
+  component = mount(ImageSlotForm, {
     target,
     props: {
       imageSlot,
@@ -84,7 +84,7 @@ function render(
       version: VERSION,
       submit: () => undefined,
       ...props
-    } as ImageSlotProps
+    } as ImageSlotFormProps
   });
   flushSync();
 }
@@ -189,13 +189,13 @@ describe('a front page image slot', () => {
     target = document.body.appendChild(document.createElement('div'));
     submissions = [];
     const props = $state({
-      imageSlot: 'poster' as ImageSlotName,
+      imageSlot: 'poster' as ImageSlot,
       current: { url: LIGHT_URL, urlDark: null, alt: null } as BrandingImageSummary,
       pending: false,
       version: VERSION,
       submit: () => undefined
     });
-    component = mount(ImageSlot, { target, props });
+    component = mount(ImageSlotForm, { target, props });
     flushSync();
     const field = target.querySelector<HTMLInputElement>('[data-testid="branding-image-alt"] input[lang="en"]')!;
     field.value = 'Candidates';

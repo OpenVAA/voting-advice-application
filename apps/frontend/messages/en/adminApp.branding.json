@@ -1,7 +1,7 @@
 {
   "adminApp.branding": {
     "changed": "Someone else changed the branding while you were editing. The page now shows the current settings: make your changes again and save.",
-    "colours": {
+    "colors": {
       "advanced": {
         "dark": "Dark scheme overrides",
         "info": "Every other colour is calculated from the colours above. Enter a value here to use it instead. Overridden colours are checked for contrast like the others. Leave a field empty to keep the calculated colour. Each field is labelled with the colour's technical name, the same name used in the contrast check and in imported settings.",
@@ -203,7 +203,7 @@
     "intro": "Change the colours, font and images of this election's apps. Saved changes go live at once: voters see them the next time they open the app.",
     "loadFailed": "The branding settings could not be loaded. Reload the page to try again.",
     "notices": {
-      "coloursSaved": "The colours were saved. Voters see them the next time they open the app.",
+      "colorsSaved": "The colours were saved. Voters see them the next time they open the app.",
       "fontSaved": "The font was saved. Voters see it the next time they open the app.",
       "imageRemoved": "The image was removed.",
       "imageSaved": "The {slot} was saved.",
@@ -212,7 +212,7 @@
       "partnerLogoMoved": "Partner logo moved.",
       "partnerLogoRemoved": "Partner logo removed.",
       "partnerLogoSaved": "Partner logo saved.",
-      "resetColours": "The colours were reset to the default.",
+      "resetColors": "The colours were reset to the default.",
       "resetFont": "The font was reset to the default.",
       "resetImages": "The images were reset to the default.",
       "resetPages": "Content page hero images reset to default.",

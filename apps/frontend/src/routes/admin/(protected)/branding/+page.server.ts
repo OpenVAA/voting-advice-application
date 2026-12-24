@@ -12,7 +12,7 @@ import {
   loadBranding,
   removeImage,
   reset,
-  saveColours,
+  saveColors,
   saveFont,
   saveImage
 } from '#lib/server/branding/brandingActions.ts';
@@ -35,10 +35,10 @@ export async function load({ fetch, locals, parent }) {
 }
 
 export const actions = {
-  saveColours: async (event) => {
+  saveColors: async (event) => {
     const denied = await requireBrandingEditor(event);
     if (denied) return denied;
-    return respond(saveColours(await inputOf(event)));
+    return respond(saveColors(await inputOf(event)));
   },
 
   saveFont: async (event) => {

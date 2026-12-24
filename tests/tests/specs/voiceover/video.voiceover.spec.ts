@@ -172,7 +172,7 @@ test('VoiceOver names the settings dialog and each option group, and focus retur
     });
   }
 
-  for (const legendKey of ['captionColour', 'captionBackground']) {
+  for (const legendKey of ['captionColor', 'captionBackground']) {
     await test.step(`the ${legendKey} group is spoken by its legend`, async () => {
       const legend = videoMessage(legendKey);
       const chosen = dialog.getByRole('group', { name: legend, exact: true }).getByRole('radio', { checked: true });

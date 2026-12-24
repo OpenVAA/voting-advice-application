@@ -76,8 +76,8 @@ export async function expectFocusOutline(drawn: Locator, what: string): Promise<
     const context = canvas.getContext('2d', { willReadFrequently: true })!;
     const luminanceOf = (...layers: Array<string>): number => {
       context.clearRect(0, 0, 1, 1);
-      for (const colour of layers) {
-        context.fillStyle = colour;
+      for (const color of layers) {
+        context.fillStyle = color;
         context.fillRect(0, 0, 1, 1);
       }
       const [red, green, blue] = [...context.getImageData(0, 0, 1, 1).data].map((byte) => {

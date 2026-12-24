@@ -5,7 +5,7 @@
 import { flushSync, mount, unmount } from 'svelte';
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { expectNoAxeViolations } from '#lib/testing/axe.ts';
-import { CAPTION_PRESET_COLOURS } from './captionStyle';
+import { CAPTION_PRESET_COLORS } from './captionStyle';
 import { DEFAULT_VIDEO_VIEWER_PREFERENCES } from './videoViewerPreferences';
 import { polyfillDialogs, pressEscape } from '../modal/dialogPlatform.testUtils';
 import type { Component } from 'svelte';
@@ -112,8 +112,8 @@ describe('VideoSettings', () => {
       'components.video.normalSpeed',
       '125%'
     ]);
-    expect(legends()).toStrictEqual(['components.video.captionColour', 'components.video.captionBackground']);
-    expect(checked('video-caption-colour')).toBe('white');
+    expect(legends()).toStrictEqual(['components.video.captionColor', 'components.video.captionBackground']);
+    expect(checked('video-caption-color')).toBe('white');
     expect(checked('video-caption-background')).toBe('translucent');
     const [speed, size] = sliders();
     const firstGroup = dialog.querySelector('fieldset')!;
@@ -129,11 +129,11 @@ describe('VideoSettings', () => {
 
   it('applies a colour at once, to the sample too', () => {
     const { radio, onChange, sample } = renderOpen();
-    radio('video-caption-colour', 'yellow').click();
+    radio('video-caption-color', 'yellow').click();
     flushSync();
     expect(onChange).toHaveBeenCalledTimes(1);
-    expect(onChange).toHaveBeenCalledWith({ ...PREFERENCES, captionColour: 'yellow' });
-    expect(sample()!.style.color).toBe(rgb(CAPTION_PRESET_COLOURS.yellow.text));
+    expect(onChange).toHaveBeenCalledWith({ ...PREFERENCES, captionColor: 'yellow' });
+    expect(sample()!.style.color).toBe(rgb(CAPTION_PRESET_COLORS.yellow.text));
   });
 
   it('applies a playback speed as a number as soon as the slider moves', () => {
@@ -169,17 +169,17 @@ describe('VideoSettings', () => {
 
   it("names each thumbnail's radio by its option, with the sample letters hidden from assistive technology", () => {
     const { radio, labelOf } = renderOpen();
-    const yellow = radio('video-caption-colour', 'yellow');
-    expect(labelOf(yellow)).toContain('components.video.captionColours.yellow');
+    const yellow = radio('video-caption-color', 'yellow');
+    expect(labelOf(yellow)).toContain('components.video.captionColors.yellow');
     expect(yellow.closest('label')!.querySelector('[aria-hidden="true"]')?.textContent?.trim()).toBe('Aa');
   });
 
   it("draws each thumbnail's letters in its own option's style", () => {
     const { radio } = renderOpen();
-    const letters = radio('video-caption-colour', 'yellow')
+    const letters = radio('video-caption-color', 'yellow')
       .closest('label')!
       .querySelector<HTMLElement>('[aria-hidden="true"] span')!;
-    expect(letters.style.color).toBe(rgb(CAPTION_PRESET_COLOURS.yellow.text));
+    expect(letters.style.color).toBe(rgb(CAPTION_PRESET_COLORS.yellow.text));
   });
 
   it('hides the sample from assistive technology', () => {

@@ -1,7 +1,7 @@
 /**
  * The voter app's constituency page, mounted for real against a fake voter context, with the real `MainContent`, `ConstituencySelector`, `Select` and `Button` below it.
  *
- * What this file holds: while a constituency group is chosen first, Continue is disabled for a selected constituency in which none of the elections is held, nor in a constituency it lies in, and enabled, going on with the implied constituency, for one in which an election is held. The sentence that says why Continue is disabled is one status region, rendered before its text changes. With the few-candidates warning shown on the picker, a status region that exists before any choice holds one line per election and entity type with few nominations in the constituency chosen for that election.
+ * What this file holds: while a constituency group is chosen first, Continue is disabled for a selected constituency in which none of the elections is held, nor in a constituency it lies in, and enabled, going on with the implied constituency, for one in which an election is held. The sentence that says why Continue is disabled is one status region, rendered before its text changes. With the few-nominations warning shown on the picker, a status region that exists before any choice holds one line per election and entity type with few nominations in the constituency chosen for that election.
  *
  * The fake context's members are getters over one box, as the real accessors are, and its data root is a real `DataRoot`. A constituency is selected as a user selects it: the selector's field is focused and an option of its list is pressed. Messages are their keys, followed by their parameters when they have any, and a route is the options it was asked for.
  */
@@ -11,6 +11,7 @@ import { DataRoot } from '@openvaa/data';
 import { flushSync, mount, tick, unmount } from 'svelte';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { expectNoAxeViolations } from '#lib/testing/axe.ts';
+import { stubMatchMedia } from '#lib/testing/matchMedia.ts';
 import type { FewNominationsWarningSettings } from '@openvaa/app-shared';
 import type { NominationCount } from '#lib/api/base/dataTypes.ts';
 import type { RouteOptions } from '#lib/routes/index.ts';
@@ -42,7 +43,7 @@ function dataRootOf(): DataRoot {
   return dataRoot;
 }
 
-/** The few-candidates warning as the project leaves it: shown nowhere, because no threshold is set. */
+/** The few-nominations warning as the project leaves it: shown nowhere, because no threshold is set. */
 const WARNING_OFF: FewNominationsWarningSettings = dynamicSettings.elections.fewNominationsWarning;
 
 const box = { dataRoot: new DataRoot(), fewNominationsWarning: WARNING_OFF };
@@ -89,22 +90,7 @@ vi.mock('#lib/contexts/layout/index.ts', () => ({
   })
 }));
 
-// jsdom has no `window.matchMedia`, and `svelte/motion` reads it when the `#layouts/main` barrel loads the header. The stub answers "no preference".
-if (typeof window.matchMedia !== 'function') {
-  Object.defineProperty(window, 'matchMedia', {
-    writable: true,
-    value: (query: string) => ({
-      matches: false,
-      media: query,
-      onchange: null,
-      addEventListener: () => undefined,
-      removeEventListener: () => undefined,
-      addListener: () => undefined,
-      removeListener: () => undefined,
-      dispatchEvent: () => false
-    })
-  });
-}
+stubMatchMedia();
 
 const Page = (await import('./+page.svelte')).default;
 
@@ -207,7 +193,7 @@ describe('while a constituency group is chosen first', () => {
   });
 });
 
-describe('the few-candidates warning on the picker', () => {
+describe('the few-nominations warning on the picker', () => {
   const FEW = '[data-testid="voter-constituencies-few-nominations"]';
   const LINE = '[data-testid="voter-constituencies-few-nominations-warning"]';
   const WARNING_ON: FewNominationsWarningSettings = { thresholds: { candidate: 6 }, showIn: ['picker'] };

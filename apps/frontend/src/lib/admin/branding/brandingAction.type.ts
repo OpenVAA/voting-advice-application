@@ -44,7 +44,7 @@ export type BrandingPartnerLogoSummary = {
  * The notice a saved action shows in the page's status line.
  */
 export type BrandingNotice =
-  | 'coloursSaved'
+  | 'colorsSaved'
   | 'fontSaved'
   | 'imageSaved'
   | 'imageRemoved'
@@ -53,7 +53,7 @@ export type BrandingNotice =
   | 'partnerLogoRemoved'
   | 'pageHeroSaved'
   | 'pageHeroRemoved'
-  | 'resetColours'
+  | 'resetColors'
   | 'resetFont'
   | 'resetImages'
   | 'resetPartnerLogos'

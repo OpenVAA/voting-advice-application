@@ -5,11 +5,11 @@ import type { StoredVideoContent } from '@openvaa/app-shared';
 import type { Video } from '#lib/components/video/index.ts';
 
 const locales = vi.hoisted(() => ({ current: 'fi', default: 'en' }));
-const reportClientError = vi.hoisted(() => vi.fn());
+const reportCaughtError = vi.hoisted(() => vi.fn());
 
 vi.mock('#lib/paraglide/runtime.js', () => ({ getLocale: () => locales.current }));
 vi.mock('#lib/i18n/index.ts', () => ({ getDefaultLocale: () => locales.default }));
-vi.mock('#lib/clientErrors/reporter.ts', () => ({ reportClientError }));
+vi.mock('#lib/clientErrors/reporter.ts', () => ({ reportCaughtError }));
 
 // A minimal `Video` stub: `load` resolves to a configurable boolean and `togglePlay` is a no-op. Only the members `VideoController` touches are implemented; the rest of the `Video` surface is unused here.
 function makePlayer(loadResult: boolean, marker = 'player'): Video {
@@ -41,7 +41,7 @@ describe('VideoController', () => {
     cleanup = undefined;
     locales.current = 'fi';
     locales.default = 'en';
-    reportClientError.mockClear();
+    reportCaughtError.mockClear();
     vi.restoreAllMocks();
   });
 
@@ -177,8 +177,8 @@ describe('VideoController', () => {
     expect(player.load).not.toHaveBeenCalled();
     expect(video.hasContent).toBe(false);
     expect(warn).toHaveBeenCalledTimes(1);
-    expect(reportClientError).toHaveBeenCalledTimes(1);
-    expect((reportClientError.mock.calls[0][0] as Error).message).toMatch(/^Invalid video content/);
+    expect(reportCaughtError).toHaveBeenCalledTimes(1);
+    expect((reportCaughtError.mock.calls[0][0] as Error).message).toMatch(/^Invalid video content/);
   });
 
   it('load() forwards optional player props given in the options', async () => {

@@ -125,7 +125,7 @@ export function createContestantHomePage(page: Page) {
    * Run a step in the light and in the dark colour scheme, and end on the scheme the page started on. The page is reloaded after each change of scheme, because emulating a scheme on a drawn page leaves the computed colours of some of its elements in the previous one (see `assertDarkThemeApplied`).
    * @param step - The step, given the scheme it runs in.
    */
-  async function inEachColourScheme(step: (scheme: 'light' | 'dark') => Promise<void>): Promise<void> {
+  async function inEachColorScheme(step: (scheme: 'light' | 'dark') => Promise<void>): Promise<void> {
     const prefersDark = (): Promise<boolean> =>
       page.evaluate(() => window.matchMedia('(prefers-color-scheme: dark)').matches);
     const renderIn = async (scheme: 'light' | 'dark'): Promise<void> => {
@@ -146,13 +146,13 @@ export function createContestantHomePage(page: Page) {
    * Read an entry's colours once the list says it is ready and the entry's icon is drawn.
    * @param entry - The entry's test id.
    */
-  async function drawnColoursOf(entry: string): Promise<EntryColours> {
+  async function drawnColorsOf(entry: string): Promise<EntryColors> {
     await expect(taskList).toHaveAttribute('data-task-state', 'ready', { timeout: TIMEOUTS.slowPage });
     const button = page.getByTestId(entry);
     await expect
       .poll(() => iconPathOf(button), { message: `the icon of ${entry} is drawn`, timeout: TIMEOUTS.slowPage })
       .not.toBeNull();
-    return coloursOf(button);
+    return colorsOf(button);
   }
 
   return {
@@ -290,16 +290,16 @@ export function createContestantHomePage(page: Page) {
      * @param entry - The task whose row's button is read, or the preview entry.
      */
     async expectClosedEntryIconDimmed(entry: ContestantHomeClosableEntry): Promise<void> {
-      const labelColours: Array<string> = [];
-      await inEachColourScheme(async (scheme) => {
+      const labelColors: Array<string> = [];
+      await inEachColorScheme(async (scheme) => {
         await expect(page.getByTestId(ENTRY_TESTIDS[entry])).toBeDisabled({ timeout: TIMEOUTS.slowPage });
-        const { fill, labelColour } = await drawnColoursOf(ENTRY_TESTIDS[entry]);
+        const { fill, labelColor } = await drawnColorsOf(ENTRY_TESTIDS[entry]);
         expect(fill, `the icon of the closed ${entry} has the colour of its label in the ${scheme} scheme`).toBe(
-          labelColour
+          labelColor
         );
-        labelColours.push(labelColour);
+        labelColors.push(labelColor);
       });
-      expect(new Set(labelColours).size, `the label of the closed ${entry} differs between the schemes`).toBe(2);
+      expect(new Set(labelColors).size, `the label of the closed ${entry} differs between the schemes`).toBe(2);
     },
 
     /**
@@ -311,13 +311,13 @@ export function createContestantHomePage(page: Page) {
       openEntry: ContestantHomeListTask | 'preview',
       closedEntry: ContestantHomeClosableEntry
     ): Promise<void> {
-      await inEachColourScheme(async (scheme) => {
+      await inEachColorScheme(async (scheme) => {
         await expect(page.getByTestId(ENTRY_TESTIDS[openEntry])).toBeEnabled({ timeout: TIMEOUTS.slowPage });
         await expect(page.getByTestId(ENTRY_TESTIDS[closedEntry])).toBeDisabled({ timeout: TIMEOUTS.slowPage });
-        const { fill } = await drawnColoursOf(ENTRY_TESTIDS[openEntry]);
-        const { labelColour } = await drawnColoursOf(ENTRY_TESTIDS[closedEntry]);
+        const { fill } = await drawnColorsOf(ENTRY_TESTIDS[openEntry]);
+        const { labelColor } = await drawnColorsOf(ENTRY_TESTIDS[closedEntry]);
         expect(fill, `the icon of the open ${openEntry} keeps its own colour in the ${scheme} scheme`).not.toBe(
-          labelColour
+          labelColor
         );
       });
     },
@@ -410,20 +410,20 @@ function iconPathOf(entry: Locator): Promise<string | null> {
 }
 
 /** The computed fill of the icon an entry leads with and the computed colour of its label. */
-interface EntryColours {
+interface EntryColors {
   fill: string;
-  labelColour: string;
+  labelColor: string;
 }
 
 /**
  * Read an entry's colours in one evaluation, so that both come from the same style.
  * @param entry - The entry's button.
  */
-function coloursOf(entry: Locator): Promise<EntryColours> {
+function colorsOf(entry: Locator): Promise<EntryColors> {
   return entry.evaluate((element) => {
     const icon = element.querySelector('svg');
     const label = [...element.children].find((child) => !child.querySelector('svg'));
     if (!icon || !label) throw new Error('the entry holds no icon or no label');
-    return { fill: getComputedStyle(icon).fill, labelColour: getComputedStyle(label).color };
+    return { fill: getComputedStyle(icon).fill, labelColor: getComputedStyle(label).color };
   });
 }
