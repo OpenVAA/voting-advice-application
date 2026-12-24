@@ -117,7 +117,7 @@ for (const [rel, budget] of Object.entries(SOFT_ASSERTION_BUDGETS)) {
  *
  * The guard scans every `*.teardown.ts` file's `const PREFIX = '...'` declaration and throws at config-load time if any two are equal OR one is a string-prefix of another, because a `LIKE '<prefix>%'` scan of the shorter prefix also matches the longer one's rows. A shared prefix is otherwise invisible: the two counts race rather than failing on a fixed value. A comment asking future authors to pick a distinct prefix would be the same non-guard this file's other two checks exist to remove.
  *
- * Deliberately excludes files with no `const PREFIX = '...'` declaration AND no `runTeardownAsserted(` call (e.g. `contestant-journey.teardown.ts`, which performs no prefix-scoped delete — see `assertTeardown.ts`'s docblock). A file that DOES call `runTeardownAsserted(` but whose `const PREFIX` this guard fails to parse is a completeness failure, not a legitimate exclusion — see the `unparsed` check below (an enumeration guard with no completeness check fails the same way the orphan-probe guard above prevents).
+ * Deliberately excludes files with no `const PREFIX = '...'` declaration AND no call of `runTeardownAsserted(` or of `teardownBrandedDataset(`, which wraps it (e.g. `contestant-journey.teardown.ts`, which performs no prefix-scoped delete — see `assertTeardown.ts`'s docblock). A file that DOES call either one but whose `const PREFIX` this guard fails to parse is a completeness failure, not a legitimate exclusion — see the `unparsed` check below (an enumeration guard with no completeness check fails the same way the orphan-probe guard above prevents).
  *
  * ENUMERATION SCOPE. Scans all of `TESTS_DIR`, not `TESTS_DIR/setup`, even though all 28 `*.teardown.ts` files live under `setup/` today. The teardown projects' `testMatch` patterns are unanchored regexes (e.g. `/base\.teardown\.ts/`) evaluated against the inherited `testDir` — which is `TESTS_DIR` — so a `*.teardown.ts` added anywhere under it would be PICKED UP AND RUN by Playwright. Scoping the scan to `setup/` would leave exactly that file invisible to the uniqueness check: the same enumeration drift the orphan-probe guard above prevents. Matching the scan to the runner's own scope keeps the two from drifting apart, which a convention ("put teardowns in setup/") would not.
  */
@@ -141,15 +141,15 @@ for (const rel of fs
   const match = /^\s*(?:export\s+)?const PREFIX(?:\s*:\s*string)?\s*=\s*['"]([^'"]+)['"]/m.exec(source);
   if (match) {
     teardownPrefixDeclarations.push({ file: rel, prefix: match[1] });
-  } else if (source.includes('runTeardownAsserted(')) {
+  } else if (/\b(?:runTeardownAsserted|teardownBrandedDataset)\(/.test(source)) {
     unparsedTeardownPrefixFiles.push(rel);
   }
 }
 if (unparsedTeardownPrefixFiles.length > 0) {
   throw new Error(
     "Teardown prefix guard could not parse a `const PREFIX = '...'` declaration in " +
-      `${unparsedTeardownPrefixFiles.join(', ')}, but the file calls runTeardownAsserted — so its ` +
-      'prefix is NOT covered by the uniqueness/overlap check below and a collision could reappear ' +
+      `${unparsedTeardownPrefixFiles.join(', ')}, but the file calls runTeardownAsserted or ` +
+      'teardownBrandedDataset — so its prefix is NOT covered by the uniqueness/overlap check below and a collision could reappear ' +
       'silently. Make ' +
       "the declaration match `const PREFIX = '...'` (a plain top-level string literal), or widen the " +
       'regex above to cover the new shape.'
@@ -667,7 +667,7 @@ const BASE_PROJECTS: Array<Project> = [
     dependencies: ['data-setup-base', 'auth-setup']
   },
 
-  // voter-dark-mode — LEAF. Read-only dark-scheme regression on the base dataset. Theme is driven via emulateMedia (prefers-color-scheme) — there is NO toggle and NO localStorage write (darkMode.svelte.ts derives from matchMedia only). `testMatch` is scoped to the dark-mode spec; sibling voter-* projects' exact testMatch excludes it.
+  // voter-dark-mode — LEAF. Read-only dark-scheme regression on the base dataset. Theme is driven via emulateMedia (prefers-color-scheme) — there is NO toggle and NO localStorage write (the app's theme follows the prefers-color-scheme media query in CSS and in <picture>). `testMatch` is scoped to the dark-mode spec; sibling voter-* projects' exact testMatch excludes it.
   {
     name: 'voter-dark-mode',
     testDir: './tests/specs/voter',

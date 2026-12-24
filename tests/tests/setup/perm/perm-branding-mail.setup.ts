@@ -1,7 +1,7 @@
 /**
  * perm-branding-mail data-setup project.
  *
- * Invokes setupFromTemplate('perm-branding-mail'). The template brands the project with the `perm-branding` theme, a raster light logo and an app name per locale, which the writer stores after removing the project's earlier branding objects. The spec makes and removes its own users, so no session is stored.
+ * Invokes setupFromTemplate('perm-branding-mail'). The template brands the project with the `perm-branding` theme, a raster light logo and an app name per locale, which the writer stores before it removes the project's earlier branding objects. The spec makes and removes its own users, so no session is stored.
  *
  * Prefix: 'e2e-perm-brand-mail-'.
  */

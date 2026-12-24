@@ -315,7 +315,7 @@ export async function expectBrandFavicon(page: Page, favicon: SchemedUrls): Prom
  * Assert that both `theme-color` metas carry the colour of their scheme.
  *
  * @param page - The page to read.
- * @param colours - The colour of each scheme as `#rrggbb`.
+ * @param colors - The colour of each scheme as `#rrggbb`.
  */
 export async function expectThemeColors(page: Page, colors: Record<ColorScheme, string>): Promise<void> {
   await expect(headElement(page, 'meta[name="theme-color"][media="(prefers-color-scheme: light)"]')).toHaveAttribute(
