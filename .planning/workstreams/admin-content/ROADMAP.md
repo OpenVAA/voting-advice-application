@@ -160,7 +160,7 @@ Full details: `.planning/milestones/v2.21-ROADMAP.md` · requirements: `.plannin
   2. An override that drops a parameter or breaks a plural form is refused; one already stored broken is flagged.
   3. A translator's sheet round-trips with only the changed texts stored.
   4. The catalogue reaches only the Admin App's page: the voter bundle does not grow.
-**Plans**: TBD
+**Plans**: 288-01
 **UI hint**: yes
 
 ### Phase 289: Contestant Accounts and Filters
@@ -233,7 +233,7 @@ Full details: `.planning/milestones/v2.21-ROADMAP.md` · requirements: `.plannin
 | 285. Structure Import and Export | v2.24 | 1/1 | Complete | 2026-12-24 |
 | 286. Entity Import and Export | v2.24 | 1/1 | Complete | 2026-12-24 |
 | 287. App and Project Settings | v2.24 | 1/1 | Complete | 2026-12-24 |
-| 288. Translation Overrides | v2.24 | 0/TBD | Not started | - |
+| 288. Translation Overrides | v2.24 | 1/1 | Complete | 2026-12-24 |
 | 289. Contestant Accounts and Filters | v2.24 | 0/TBD | Not started | - |
 | 290. Mass Mail | v2.24 | 0/TBD | Not started | - |
 | 291. Official Nomination List | v2.24 | 0/TBD | Not started | - |

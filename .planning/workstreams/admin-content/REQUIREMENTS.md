@@ -91,10 +91,10 @@
 
 ### Translation overrides (TRANS)
 
-- [ ] **TRANS-01**: An admin searches the application's texts by key or by content, sees the shipped text in every project language, and overrides or restores each.
-- [ ] **TRANS-02**: An override that lacks a parameter the shipped text uses, or breaks its format, is refused with the reason.
-- [ ] **TRANS-03**: Overrides are exported and imported as a table with one column per language.
-- [ ] **TRANS-04**: An override whose key the application no longer has is listed and can be removed.
+- [x] **TRANS-01**: An admin searches the application's texts by key or by content, sees the shipped text in every project language, and overrides or restores each.
+- [x] **TRANS-02**: An override that lacks a parameter the shipped text uses, or breaks its format, is refused with the reason.
+- [x] **TRANS-03**: Overrides are exported and imported as a table with one column per language.
+- [x] **TRANS-04**: An override whose key the application no longer has is listed and can be removed.
 
 ### Contestant user management and mail (USER)
 
