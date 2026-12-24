@@ -146,6 +146,7 @@ describe('parseQuestionInterchange', () => {
                 infoSections: { en: [], fl: [] },
                 terms: { xx: [] },
                 arguments: { yy: [] },
+                rangeLabels: { top: { en: 'Top', ww: 'T' }, bottom: 'Bottom' },
                 other: { zz: 1 }
               }
             }
@@ -159,7 +160,12 @@ describe('parseQuestionInterchange', () => {
           params: { locale: 'fl' }
         },
         { code: 'invalid_locale', path: ['questions', 0, 'custom_data', 'terms', 'xx'], params: { locale: 'xx' } },
-        { code: 'invalid_locale', path: ['questions', 0, 'custom_data', 'arguments', 'yy'], params: { locale: 'yy' } }
+        { code: 'invalid_locale', path: ['questions', 0, 'custom_data', 'arguments', 'yy'], params: { locale: 'yy' } },
+        {
+          code: 'invalid_locale',
+          path: ['questions', 0, 'custom_data', 'rangeLabels', 'top', 'ww'],
+          params: { locale: 'ww' }
+        }
       ]);
     });
 

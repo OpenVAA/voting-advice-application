@@ -65,6 +65,16 @@ describe('resolveVideoContent: per-locale video map', () => {
     expect(video.sources).toEqual(['/a.webm']);
   });
 
+  it('marks the plain strings of a fallback video with its key, and a localized text with its own', () => {
+    const fallback = { ...videoA, description: 'Kuvaus', transcript: { sv: 'Utskrift' } };
+    expect(resolve({ fi: fallback, en: videoB }, 'da', 'fi')).toMatchObject({
+      description: 'Kuvaus',
+      descriptionLang: 'fi',
+      transcript: 'Utskrift',
+      transcriptLang: 'sv'
+    });
+  });
+
   it('soft-matches a region-tagged locale to its language key', () => {
     expect(resolve({ fi: videoA, en: videoB }, 'en-GB', 'fi').title).toBe('B');
   });
@@ -92,6 +102,23 @@ describe('resolveVideoContent: localized texts', () => {
 
   it('falls back to the first non-empty string', () => {
     expect(resolve({ ...texts, title: { fi: '', sv: 'Rubrik' } }, 'da', 'en').title).toBe('Rubrik');
+  });
+
+  it('marks each text with the locale key it was picked from', () => {
+    expect(resolve(texts, 'fi', 'en')).toMatchObject({ descriptionLang: 'fi', transcriptLang: 'en' });
+    expect(resolve(texts, 'sv', 'da')).toMatchObject({ descriptionLang: 'fi', transcriptLang: 'en' });
+    expect(resolve({ ...texts, description: { 'fi-FI': 'Kuvaus' } }, 'fi', 'en').descriptionLang).toBe('fi-FI');
+  });
+
+  it('leaves the language of the plain strings of a single video unset', () => {
+    const video = resolve({ ...texts, description: 'Plain', transcript: 'Plain' }, 'fi', 'en');
+    expect(video.transcript).toBe('Plain');
+    expect(video).not.toHaveProperty('descriptionLang');
+    expect(video).not.toHaveProperty('transcriptLang');
+  });
+
+  it('prefers the bare language over another region of it', () => {
+    expect(resolve({ ...texts, title: { 'pt-BR': 'BR', pt: 'PT' } }, 'pt-PT', 'en').title).toBe('PT');
   });
 
   it('passes a plain string through', () => {

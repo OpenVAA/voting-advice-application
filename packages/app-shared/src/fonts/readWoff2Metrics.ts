@@ -15,11 +15,6 @@ import type { FontMetrics } from '../data/schemas/storedFont.schema';
 export const WOFF2_MAX_BYTES = 2 * 1024 * 1024;
 
 /**
- * The largest decompressed table data the reader accepts, in bytes.
- */
-const MAX_DECOMPRESSED_BYTES = 32 * 1024 * 1024;
-
-/**
  * The metrics of one font face: the fallback-sizing metrics, the weight class and, for a variable font, its `wght` axis range.
  */
 export type ReadFontMetrics = FontMetrics & {
@@ -28,118 +23,6 @@ export type ReadFontMetrics = FontMetrics & {
   /** The `wght` axis range of a variable font (`fvar`). */
   wghtRange?: { min: number; max: number };
 };
-
-/**
- * English letter frequencies (Lewand, in percent of letters) plus the space at weight 18. `xWidthAvg` is the advance average under these weights, rounded to an integer.
- */
-const X_WIDTH_WEIGHTS: ReadonlyArray<readonly [string, number]> = [
-  ['a', 8.167],
-  ['b', 1.492],
-  ['c', 2.782],
-  ['d', 4.253],
-  ['e', 12.702],
-  ['f', 2.228],
-  ['g', 2.015],
-  ['h', 6.094],
-  ['i', 6.966],
-  ['j', 0.153],
-  ['k', 0.772],
-  ['l', 4.025],
-  ['m', 2.406],
-  ['n', 6.749],
-  ['o', 7.507],
-  ['p', 1.929],
-  ['q', 0.095],
-  ['r', 5.987],
-  ['s', 6.327],
-  ['t', 9.056],
-  ['u', 2.758],
-  ['v', 0.978],
-  ['w', 2.36],
-  ['x', 0.15],
-  ['y', 1.974],
-  ['z', 0.074],
-  [' ', 18]
-];
-
-/**
- * The WOFF2 known-table tags, indexed by the low 6 bits of a directory entry's flags byte.
- */
-const KNOWN_TAGS = [
-  'cmap', 'head', 'hhea', 'hmtx', 'maxp', 'name', 'OS/2', 'post', 'cvt ', 'fpgm', 'glyf', 'loca', 'prep', 'CFF ', 'VORG', 'EBDT',
-  'EBLC', 'gasp', 'hdmx', 'kern', 'LTSH', 'PCLT', 'VDMX', 'vhea', 'vmtx', 'BASE', 'GDEF', 'GPOS', 'GSUB', 'EBSC', 'JSTF', 'MATH',
-  'CBDT', 'CBLC', 'COLR', 'CPAL', 'SVG ', 'sbix', 'acnt', 'avar', 'bdat', 'bloc', 'bsln', 'cvar', 'fdsc', 'feat', 'fmtx', 'fvar',
-  'gvar', 'hsty', 'just', 'lcar', 'mort', 'morx', 'opbd', 'prop', 'trak', 'Zapf', 'Silf', 'Glat', 'Gloc', 'Feat', 'Sill'
-]; // prettier-ignore
-
-/** The flags-byte tag index that means an explicit 4-byte tag follows. */
-const EXPLICIT_TAG = 63;
-
-/** The `ttcf` flavor of a WOFF2 font collection, which the reader does not read. */
-const COLLECTION_FLAVOR = 0x74746366;
-
-/** The sfnt version tags of a plain TrueType or OpenType file. */
-const SFNT_VERSIONS = new Set([0x00010000, 0x74727565, 0x4f54544f]);
-
-/** A table's bytes, with whether WOFF2 stored it transformed. */
-type FontTable = { bytes: Uint8Array; transformed: boolean };
-
-/**
- * A bounds-checked big-endian reader over one byte range. Every read past the range throws naming the file and the part being read.
- */
-class BoundedReader {
-  readonly #view: DataView;
-
-  constructor(
-    readonly bytes: Uint8Array,
-    readonly file: string,
-    readonly part: string
-  ) {
-    this.#view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
-  }
-
-  #check(offset: number, size: number): void {
-    if (!Number.isInteger(offset) || offset < 0 || offset + size > this.bytes.byteLength)
-      throw new Error(
-        `${this.file}: ${this.part} is truncated (read of ${size} bytes at ${offset} past its ${this.bytes.byteLength} bytes)`
-      );
-  }
-
-  u8(offset: number): number {
-    this.#check(offset, 1);
-    return this.#view.getUint8(offset);
-  }
-
-  u16(offset: number): number {
-    this.#check(offset, 2);
-    return this.#view.getUint16(offset);
-  }
-
-  i16(offset: number): number {
-    this.#check(offset, 2);
-    return this.#view.getInt16(offset);
-  }
-
-  u32(offset: number): number {
-    this.#check(offset, 4);
-    return this.#view.getUint32(offset);
-  }
-
-  i32(offset: number): number {
-    this.#check(offset, 4);
-    return this.#view.getInt32(offset);
-  }
-
-  tag(offset: number): string {
-    this.#check(offset, 4);
-    return String.fromCharCode(...this.bytes.subarray(offset, offset + 4));
-  }
-
-  slice(offset: number, length: number): Uint8Array {
-    this.#check(offset, length);
-    return this.bytes.subarray(offset, offset + length);
-  }
-}
 
 /**
  * Read the metrics of a WOFF2 font.
@@ -185,6 +68,9 @@ export function parseFvarWghtRange(fvar: Uint8Array, name: string): { min: numbe
 ////////////////////////////////////////////////////////////////////////
 // Containers
 ////////////////////////////////////////////////////////////////////////
+
+/** A table's bytes, with whether WOFF2 stored it transformed. */
+type FontTable = { bytes: Uint8Array; transformed: boolean };
 
 function readWoff2Tables(bytes: Uint8Array, name: string): Map<string, FontTable> {
   const file = new BoundedReader(bytes, name, 'the WOFF2 header');
@@ -262,6 +148,27 @@ function readWoff2Tables(bytes: Uint8Array, name: string): Map<string, FontTable
   return tables;
 }
 
+/**
+ * The WOFF2 known-table tags, indexed by the low 6 bits of a directory entry's flags byte.
+ */
+const KNOWN_TAGS = [
+  'cmap', 'head', 'hhea', 'hmtx', 'maxp', 'name', 'OS/2', 'post', 'cvt ', 'fpgm', 'glyf', 'loca', 'prep', 'CFF ', 'VORG', 'EBDT',
+  'EBLC', 'gasp', 'hdmx', 'kern', 'LTSH', 'PCLT', 'VDMX', 'vhea', 'vmtx', 'BASE', 'GDEF', 'GPOS', 'GSUB', 'EBSC', 'JSTF', 'MATH',
+  'CBDT', 'CBLC', 'COLR', 'CPAL', 'SVG ', 'sbix', 'acnt', 'avar', 'bdat', 'bloc', 'bsln', 'cvar', 'fdsc', 'feat', 'fmtx', 'fvar',
+  'gvar', 'hsty', 'just', 'lcar', 'mort', 'morx', 'opbd', 'prop', 'trak', 'Zapf', 'Silf', 'Glat', 'Gloc', 'Feat', 'Sill'
+]; // prettier-ignore
+
+/** The flags-byte tag index that means an explicit 4-byte tag follows. */
+const EXPLICIT_TAG = 63;
+
+/** The `ttcf` flavor of a WOFF2 font collection, which the reader does not read. */
+const COLLECTION_FLAVOR = 0x74746366;
+
+/**
+ * The largest decompressed table data the reader accepts, in bytes.
+ */
+const MAX_DECOMPRESSED_BYTES = 32 * 1024 * 1024;
+
 function readSfntTables(bytes: Uint8Array, name: string): Map<string, FontTable> {
   const file = new BoundedReader(bytes, name, 'the sfnt table directory');
   if (!SFNT_VERSIONS.has(file.u32(0)))
@@ -276,6 +183,9 @@ function readSfntTables(bytes: Uint8Array, name: string): Map<string, FontTable>
   }
   return tables;
 }
+
+/** The sfnt version tags of a plain TrueType or OpenType file. */
+const SFNT_VERSIONS = new Set([0x00010000, 0x74727565, 0x4f54544f]);
 
 ////////////////////////////////////////////////////////////////////////
 // Tables
@@ -329,6 +239,39 @@ function metricsFromTables(tables: Map<string, FontTable>, name: string): ReadFo
     ...(wghtRange ? { wghtRange } : {})
   };
 }
+
+/**
+ * English letter frequencies (Lewand, in percent of letters) plus the space at weight 18. `xWidthAvg` is the advance average under these weights, rounded to an integer.
+ */
+const X_WIDTH_WEIGHTS: ReadonlyArray<readonly [string, number]> = [
+  ['a', 8.167],
+  ['b', 1.492],
+  ['c', 2.782],
+  ['d', 4.253],
+  ['e', 12.702],
+  ['f', 2.228],
+  ['g', 2.015],
+  ['h', 6.094],
+  ['i', 6.966],
+  ['j', 0.153],
+  ['k', 0.772],
+  ['l', 4.025],
+  ['m', 2.406],
+  ['n', 6.749],
+  ['o', 7.507],
+  ['p', 1.929],
+  ['q', 0.095],
+  ['r', 5.987],
+  ['s', 6.327],
+  ['t', 9.056],
+  ['u', 2.758],
+  ['v', 0.978],
+  ['w', 2.36],
+  ['x', 0.15],
+  ['y', 1.974],
+  ['z', 0.074],
+  [' ', 18]
+];
 
 /**
  * Map code points to glyph ids through a `cmap` subtable of format 12, else format 4, on platform 3 or 0. A code point without a glyph maps to 0.
@@ -387,4 +330,61 @@ function glyphIds(cmap: BoundedReader, codePoints: Array<number>): Map<number, n
     }
   }
   return glyphs;
+}
+
+/**
+ * A bounds-checked big-endian reader over one byte range. Every read past the range throws naming the file and the part being read.
+ */
+class BoundedReader {
+  readonly #view: DataView;
+
+  constructor(
+    readonly bytes: Uint8Array,
+    readonly file: string,
+    readonly part: string
+  ) {
+    this.#view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  }
+
+  #check(offset: number, size: number): void {
+    if (!Number.isInteger(offset) || offset < 0 || offset + size > this.bytes.byteLength)
+      throw new Error(
+        `${this.file}: ${this.part} is truncated (read of ${size} bytes at ${offset} past its ${this.bytes.byteLength} bytes)`
+      );
+  }
+
+  u8(offset: number): number {
+    this.#check(offset, 1);
+    return this.#view.getUint8(offset);
+  }
+
+  u16(offset: number): number {
+    this.#check(offset, 2);
+    return this.#view.getUint16(offset);
+  }
+
+  i16(offset: number): number {
+    this.#check(offset, 2);
+    return this.#view.getInt16(offset);
+  }
+
+  u32(offset: number): number {
+    this.#check(offset, 4);
+    return this.#view.getUint32(offset);
+  }
+
+  i32(offset: number): number {
+    this.#check(offset, 4);
+    return this.#view.getInt32(offset);
+  }
+
+  tag(offset: number): string {
+    this.#check(offset, 4);
+    return String.fromCharCode(...this.bytes.subarray(offset, offset + 4));
+  }
+
+  slice(offset: number, length: number): Uint8Array {
+    this.#check(offset, length);
+    return this.bytes.subarray(offset, offset + length);
+  }
 }

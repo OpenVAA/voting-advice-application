@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { LocalizedStringSchema } from './localizedString.schema';
 
 /**
  * The `Cache-Control` lifetime every stored image is uploaded with.
@@ -43,13 +44,13 @@ export const StoredImageSchema = z.strictObject({
 export type StoredImage = z.infer<typeof StoredImageSchema>;
 
 /**
- * The stored shape of a poster: the Voter App's `poster` and the Contestant App's `contestantPoster` in the project's customization.
+ * The stored shape of an image whose alt text is localized.
  *
- * It is {@link StoredImageSchema} with one difference: `alt` is a localized object keyed by locale, because a poster may carry content that has to be described in the reader's language. Every other image, including the publisher logo, the favicon and the content-table images, keeps a string `alt`. `.extend` keeps the top level strict, and `focalPoint` keeps its own strict setting.
+ * It is {@link StoredImageSchema} with one difference: `alt` is a localized object keyed by locale, because the image may carry content that has to be described in the reader's language. `.extend` keeps the top level strict, and `focalPoint` keeps its own strict setting.
  */
 export const StoredPosterSchema = StoredImageSchema.extend({
   /** The alt text per locale. An absent or empty text makes the poster decorative. */
-  alt: z.record(z.string(), z.string()).optional()
+  alt: LocalizedStringSchema.optional()
 });
 
 /**
@@ -62,18 +63,7 @@ export type StoredPoster = z.infer<typeof StoredPosterSchema>;
  *
  * It is the shared shape of every image that has per-locale files (the partner logos and the content-page heroes), keyed by locale in a `byLocale` record beside the default image. The alt text is not part of it: an image's alt is resolved separately, from its own localized `alt`. Strict at both levels, because strictness does not descend into `focalPoint`.
  */
-export const StoredLocalizedImageSchema = z.strictObject({
-  /** The storage path of the locale's image, relative to the `public-assets` bucket. */
-  path: z.string(),
-  /** The storage path of the locale's dark-mode variant. */
-  pathDark: z.string().optional(),
-  /** The intrinsic width in pixels. */
-  width: z.number().optional(),
-  /** The intrinsic height in pixels. */
-  height: z.number().optional(),
-  /** The focal point used when the image is cropped. */
-  focalPoint: z.strictObject({ x: z.number(), y: z.number() }).optional()
-});
+export const StoredLocalizedImageSchema = StoredImageSchema.omit({ alt: true });
 
 /**
  * The stored shape of one locale's replacement image.

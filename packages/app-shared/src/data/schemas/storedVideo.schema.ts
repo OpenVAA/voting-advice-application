@@ -28,7 +28,7 @@ const VideoCaptionsSchema = z
   });
 
 /**
- * The stored shape of one video in a question's `custom_data.video`.
+ * The stored shape of one video in a stored video field.
  *
  * Every level is `z.strictObject`, because strictness does not descend: an unknown key anywhere is refused rather than silently stripped.
  *
@@ -85,12 +85,12 @@ export const StoredVideoLocaleMapSchema = z
   .refine((value) => Object.keys(value).length > 0, { message: 'Expected at least one locale' });
 
 /**
- * The stored shape of a question's `custom_data.video`.
+ * The shape of a stored video field.
  */
 export type StoredVideoField = StoredVideoContent | z.infer<typeof StoredVideoLocaleMapSchema>;
 
 /**
- * The stored shape of a question's `custom_data.video`: either one video ({@link StoredVideoContentSchema}) or a whole video per locale ({@link StoredVideoLocaleMapSchema}).
+ * The shape of a stored video field: either one video ({@link StoredVideoContentSchema}) or a whole video per locale ({@link StoredVideoLocaleMapSchema}). Questions, question categories and content pages store it.
  *
  * An object with a `sources` key is the single form, anything else the per-locale map. Dispatching on that key, rather than trying both forms, keeps the issue paths of a refused value to the form it was meant as.
  */

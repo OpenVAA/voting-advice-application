@@ -1,5 +1,6 @@
+import { mapLocalizedCustomData } from './localizedCustomData';
 import { mapLocalizedValues } from './localizedValues';
-import { crossItemIssues, LOCALIZED_CUSTOM_DATA_KEYS } from './parseQuestionInterchange';
+import { crossItemIssues } from './parseQuestionInterchange';
 import {
   CategoryPatchSchema,
   ImportPathValueSchema,
@@ -238,17 +239,10 @@ function servedLocalesOnly<TItem extends CategoryPatch | QuestionPatch>(
     return Object.keys(kept).length ? kept : undefined;
   }
   const result = mapLocalizedValues(item, servedOf);
-  if (isQuestion && isPlainObject(result.custom_data)) {
-    const customData: Record<string, unknown> = { ...result.custom_data };
-    for (const key of LOCALIZED_CUSTOM_DATA_KEYS) {
-      const value = customData[key];
-      if (!isPlainObject(value)) continue;
-      const kept = servedOf(value, ['custom_data', key]);
-      if (kept) customData[key] = kept;
-      else delete customData[key];
-    }
-    (result as Record<string, unknown>).custom_data = customData;
-  }
+  if (isQuestion && isPlainObject(result.custom_data))
+    (result as Record<string, unknown>).custom_data = mapLocalizedCustomData(result.custom_data, (value, path) =>
+      servedOf(value, ['custom_data', ...path])
+    );
   return { item: result, issues };
 }
 

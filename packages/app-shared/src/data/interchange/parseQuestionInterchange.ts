@@ -1,3 +1,4 @@
+import { mapLocalizedCustomData } from './localizedCustomData';
 import { forEachLocalizedValue, mapLocalizedValues } from './localizedValues';
 import {
   INTERCHANGE_FORBIDDEN_KEYS,
@@ -24,9 +25,6 @@ export type ParseQuestionInterchangeOptions = {
   /** The locales a localized value may name. @defaultValue the codes of `staticSettings.supportedLocales` */
   locales?: ReadonlyArray<string>;
 };
-
-/** The keys of a question's `custom_data` whose values are records keyed by locale. */
-export const LOCALIZED_CUSTOM_DATA_KEYS = ['infoSections', 'terms', 'arguments'] as const;
 
 /** The reference lists of a category or a question. */
 const REFERENCE_LIST_KEYS = ['elections', 'constituencies'] as const;
@@ -116,10 +114,10 @@ function localizedValues(
   const values: Array<{ path: Array<string | number>; value: Record<string, unknown> }> = [];
   forEachLocalizedValue(item, (value, path) => values.push({ path, value }));
   if (isQuestion && isPlainObject(item.custom_data))
-    for (const key of LOCALIZED_CUSTOM_DATA_KEYS) {
-      const value = item.custom_data[key];
-      if (isPlainObject(value)) values.push({ path: ['custom_data', key], value });
-    }
+    mapLocalizedCustomData(item.custom_data, (value, path) => {
+      values.push({ path: ['custom_data', ...path], value });
+      return value;
+    });
   return values;
 }
 

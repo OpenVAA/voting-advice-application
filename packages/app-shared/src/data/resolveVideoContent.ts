@@ -1,5 +1,6 @@
+import { pickLocalizedKey } from '@openvaa/core';
 import { StoredVideoFieldSchema } from './schemas/storedVideo.schema';
-import type { VideoAlignment } from '../settings/videoSettings';
+import type { PickLocalizedOptions } from '@openvaa/core';
 import type { StoredVideoContent } from './schemas/storedVideo.schema';
 
 /**
@@ -13,27 +14,25 @@ export type ResolvedVideoCaptions = {
 };
 
 /**
- * A stored video resolved for one locale.
+ * A stored video resolved for one locale: the locale-dependent fields hold the text or file chosen for it, the others are as stored.
  */
-export type ResolvedVideoContent = {
+export type ResolvedVideoContent = Omit<StoredVideoContent, 'title' | 'captions' | 'description' | 'transcript'> & {
   title: string;
-  sources: Array<string>;
-  poster: string;
   captions?: ResolvedVideoCaptions;
-  noSpeech?: true;
   description?: string;
+  /** The locale key `description` was picked from. Absent when the stored value does not tell its language. */
+  descriptionLang?: string;
   transcript?: string;
-  waitingSources?: Array<string>;
-  aspectRatio?: number;
-  alignment?: VideoAlignment;
+  /** The locale key `transcript` was picked from. Absent when the stored value does not tell its language. */
+  transcriptLang?: string;
 };
 
 /**
- * Resolve a stored `custom_data.video` value for one locale.
+ * Resolve a stored video field for one locale.
  *
  * The value is parsed with {@link StoredVideoFieldSchema} first; a refused value yields `{ success: false, error }` naming the issue paths, and the function never throws.
  *
- * Every per-locale choice — the whole video of a per-locale map, the title, description and transcript, and the caption file — follows the same order: the locale itself, its language subtag (`fi-FI` matches `fi`), the project default locale, then the first entry in key order. Empty strings are skipped. The chosen caption file's `lang` is the key it was stored under; a legacy caption string is read as the default locale's file.
+ * Every per-locale choice — the whole video of a per-locale map, the title, description and transcript, and the caption file — is made with `pickLocalizedKey` from `@openvaa/core` and follows the same order: the locale itself, its language subtag (`fi-FI` matches `fi`), the project default locale, then the first entry in key order. Empty strings are skipped. The chosen caption file's `lang` is the key it was stored under; a legacy caption string is read as the default locale's file. `descriptionLang` and `transcriptLang` are the key the text was stored under, or, for a plain string of a per-locale video, the key of that video.
  *
  * @param stored - The stored value, untrusted.
  * @param options.locale - The current locale.
@@ -41,7 +40,7 @@ export type ResolvedVideoContent = {
  */
 export function resolveVideoContent(
   stored: unknown,
-  { locale, defaultLocale }: { locale: string; defaultLocale: string }
+  options: PickLocalizedOptions
 ): { success: true; video: ResolvedVideoContent } | { success: false; error: string } {
   const parsed = StoredVideoFieldSchema.safeParse(stored);
   if (!parsed.success) {
@@ -52,58 +51,43 @@ export function resolveVideoContent(
   }
   const field = parsed.data;
   let content: StoredVideoContent;
+  let videoLang: string | undefined;
   if ('sources' in field) {
     content = field as StoredVideoContent;
   } else {
     const map = field as Record<string, StoredVideoContent>;
-    content = map[pickLocale(Object.keys(map), locale, defaultLocale)!];
+    videoLang = pickLocalizedKey(map, options)!;
+    content = map[videoLang];
   }
-  const video: ResolvedVideoContent = {
-    title: localizeText(content.title, locale, defaultLocale),
-    sources: content.sources,
-    poster: content.poster
-  };
-  if (content.captions !== undefined) {
-    if (typeof content.captions === 'string') {
-      video.captions = { src: content.captions, lang: defaultLocale };
-    } else {
-      const captions = content.captions;
-      const key = pickLocale(nonEmptyKeys(captions), locale, defaultLocale);
-      if (key !== undefined) video.captions = { src: captions[key], lang: key };
-    }
+  const { title, captions, description, transcript, ...media } = content;
+  const video: ResolvedVideoContent = { ...media, title: localizeText(title, options).text };
+  if (typeof captions === 'string') {
+    video.captions = { src: captions, lang: options.defaultLocale };
+  } else if (captions !== undefined) {
+    const key = pickLocalizedKey(captions, options);
+    if (key !== undefined) video.captions = { src: captions[key], lang: key };
   }
-  if (content.noSpeech) video.noSpeech = true;
-  if (content.description !== undefined) video.description = localizeText(content.description, locale, defaultLocale);
-  if (content.transcript !== undefined) video.transcript = localizeText(content.transcript, locale, defaultLocale);
-  if (content.waitingSources !== undefined) video.waitingSources = content.waitingSources;
-  if (content.aspectRatio !== undefined) video.aspectRatio = content.aspectRatio;
-  if (content.alignment !== undefined) video.alignment = content.alignment;
+  if (description !== undefined) {
+    const { text, lang = videoLang } = localizeText(description, options);
+    video.description = text;
+    if (lang !== undefined) video.descriptionLang = lang;
+  }
+  if (transcript !== undefined) {
+    const { text, lang = videoLang } = localizeText(transcript, options);
+    video.transcript = text;
+    if (lang !== undefined) video.transcriptLang = lang;
+  }
   return { success: true, video };
 }
 
-function localizeText(text: string | Record<string, string>, locale: string, defaultLocale: string): string {
-  if (typeof text === 'string') return text;
-  const key = pickLocale(nonEmptyKeys(text), locale, defaultLocale);
-  return key === undefined ? '' : text[key];
-}
-
-function nonEmptyKeys(map: Record<string, string>): Array<string> {
-  return Object.keys(map).filter((key) => map[key] !== '');
-}
-
 /**
- * Pick the key for `locale`: the exact key, a key with the same language subtag, the same two for `defaultLocale`, then the first key.
+ * The text for the locale with the key it was picked from; a plain string has none.
  */
-function pickLocale(keys: Array<string>, locale: string, defaultLocale: string): string | undefined {
-  for (const wanted of [locale, defaultLocale]) {
-    if (keys.includes(wanted)) return wanted;
-    const language = languageOf(wanted);
-    const match = keys.find((key) => languageOf(key) === language);
-    if (match !== undefined) return match;
-  }
-  return keys[0];
-}
-
-function languageOf(locale: string): string {
-  return locale.split('-')[0].toLowerCase();
+function localizeText(
+  text: string | Record<string, string>,
+  options: PickLocalizedOptions
+): { text: string; lang?: string } {
+  if (typeof text === 'string') return { text };
+  const key = pickLocalizedKey(text, options);
+  return key === undefined ? { text: '' } : { text: text[key], lang: key };
 }
