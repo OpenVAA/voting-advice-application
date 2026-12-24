@@ -44,53 +44,43 @@ export const StoredImageSchema = z.strictObject({
 export type StoredImage = z.infer<typeof StoredImageSchema>;
 
 /**
- * The per-locale replacement of a stored image: the files, size and focal point one locale shows instead of the default image's.
+ * The image files of one locale: their paths, size and focal point, with no alt text and no replacements per locale.
  *
- * It is the shared shape of every image that has per-locale files (the publisher logo, the posters, the partner logos and the content-page heroes), keyed by locale in a `byLocale` record beside the default image. The alt text is not part of it: an image's alt is resolved separately, from its own localized `alt`. Strict at both levels, because strictness does not descend into `focalPoint`.
+ * It is the shape of each replacement in the `byLocale` record of an image that has per-locale files (the publisher logo, the posters, the partner logos and the content-page heroes), and of the favicon, which has one image for every locale. The alt text is not part of it: an image's alt is resolved separately, from its own localized `alt`. Strict at both levels, because strictness does not descend into `focalPoint`.
  */
-export const StoredLocalizedImageSchema = StoredImageSchema.omit({ alt: true });
+export const StoredLocaleImageSchema = StoredImageSchema.omit({ alt: true });
 
 /**
- * The stored shape of one locale's replacement image.
+ * The stored shape of the image files of one locale.
+ */
+export type StoredLocaleImage = z.infer<typeof StoredLocaleImageSchema>;
+
+/**
+ * The stored shape of an image with a replacement per locale: the default files, with optional replacement files keyed by locale for an image whose lettering differs by language.
+ *
+ * The customization's `publisherLogo` has this shape, with no `alt`, because the logo is named by the publisher's name. {@link StoredPosterSchema} extends it with a localized `alt`. The content tables' `image` columns keep {@link StoredImageSchema}, which has no `byLocale`.
+ */
+export const StoredLocalizedImageSchema = StoredLocaleImageSchema.extend({
+  /** Replacement images keyed by locale. A locale without one shows the default image. */
+  byLocale: z.record(z.string(), StoredLocaleImageSchema).optional()
+});
+
+/**
+ * The stored shape of an image JSONB value with a replacement per locale.
  */
 export type StoredLocalizedImage = z.infer<typeof StoredLocalizedImageSchema>;
 
 /**
- * The stored shape of the publisher logo in the project's customization.
+ * The stored shape of an image whose alt text is localized: the customization's `poster`, `contestantPoster`, `adminPoster` and `shareImage`, and the content-page heroes.
  *
- * It is {@link StoredImageSchema} with optional replacement images keyed by locale, for a logo whose lettering differs by language. The content tables' `image` columns keep {@link StoredImageSchema}, which has no `byLocale`.
+ * It is {@link StoredLocalizedImageSchema} with an `alt` keyed by locale, because the image may carry content that has to be described in the reader's language. `.extend` keeps the top level strict, and `focalPoint` keeps its own strict setting.
  */
-export const StoredBrandingImageSchema = StoredImageSchema.extend({
-  /** Replacement images keyed by locale. A locale without one shows the default image. */
-  byLocale: z.record(z.string(), StoredLocalizedImageSchema).optional()
-});
-
-/**
- * The stored shape of the publisher logo JSONB value.
- */
-export type StoredBrandingImage = z.infer<typeof StoredBrandingImageSchema>;
-
-/**
- * The stored shape of a poster: the Voter App's `poster`, the Contestant App's `contestantPoster`, the Admin App's `adminPoster` and the `shareImage` of link previews, in the project's customization.
- *
- * It is {@link StoredBrandingImageSchema}, replacement images per locale included, with one difference: `alt` is a localized object keyed by locale, because a poster may carry content that has to be described in the reader's language. Every other image, including the publisher logo, the favicon and the content-table images, keeps a string `alt`. `.extend` keeps the top level strict, and `focalPoint` keeps its own strict setting.
- */
-export const StoredPosterSchema = StoredBrandingImageSchema.extend({
+export const StoredPosterSchema = StoredLocalizedImageSchema.extend({
   /** The alt text per locale. An absent or empty text makes the poster decorative. */
-  alt: z.record(z.string(), z.string()).optional()
+  alt: LocalizedStringSchema.optional()
 });
 
 /**
  * The stored shape of a poster JSONB value.
  */
 export type StoredPoster = z.infer<typeof StoredPosterSchema>;
-
-/**
- * A poster with per-locale replacement images. Every poster carries `byLocale`, so this is {@link StoredPosterSchema} under the name the content-page heroes use.
- */
-export const StoredLocalizedPosterSchema = StoredPosterSchema;
-
-/**
- * The stored shape of a poster with per-locale replacement images.
- */
-export type StoredLocalizedPoster = StoredPoster;

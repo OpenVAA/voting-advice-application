@@ -32,12 +32,13 @@
   import { Hero } from '#lib/components/hero/index.ts';
   import { HeroEmoji } from '#lib/components/heroEmoji/index.ts';
   import { Loading } from '#lib/components/loading/index.ts';
-  import { OpinionQuestionInput, QuestionActions } from '#lib/components/questions/index.ts';
+  import { OpinionQuestionInput, QuestionActions, QuestionWeightInput } from '#lib/components/questions/index.ts';
   import { getLayoutContext } from '#lib/contexts/layout/index.ts';
   import { getVoterContext } from '#lib/contexts/voter/index.ts';
   import { openEntityDrawer } from '#lib/dynamic-components/entityDetails/index.ts';
   import { QuestionHeading } from '#lib/dynamic-components/questionHeading/index.ts';
   import { QuestionInfo } from '#lib/dynamic-components/questionInfo/index.ts';
+  import { ResultsPreview } from '#lib/dynamic-components/resultsPreview/index.ts';
   import { FIRST_QUESTION_ID, parseParams } from '#lib/routes/index.ts';
   import { DELAY } from '#lib/utils/timing.ts';
   import { goto } from '$app/navigation';
@@ -54,7 +55,6 @@
   const { answers, getRoute, track, t } = voterCtx;
   // appSettings/dataRoot are reactive accessors — read via voterCtx.X, never destructure.
   const appSettings = $derived(voterCtx.appSettings);
-  const showArgs = $derived(!!appSettings.questions.showArgumentsInBasicInfo);
   // dataRoot is identity-stable (#version-bridge): read `voterCtx.dataRoot.<prop>` directly in the tracking scope, never via an intermediate `$derived` alias (stale on cold entry). See CLAUDE.md "Context Destructuring Rule" and the stable-reference alias anti-pattern.
   const { topBarSettings, progress, video } = getLayoutContext();
 
@@ -283,11 +283,7 @@
       {#if !customData.video}
         <QuestionInfo
           {question}
-          onOpen={() => track('questionExtendedInfo_open')}
-          onSectionCollapse={(title) => track('questionExtendedInfo_collapseSection', { title })}
-          onSectionExpand={(title) => track('questionExtendedInfo_expandSection', { title })}
-          onCollapse={() => track('questionInfo_collapse')}
-          onExpand={() => track('questionInfo_expand')}
+          showArguments={appSettings.questions.showArgumentsInBasicInfo}
           data-testid="voter-questions-info-button" />
       {/if}
 

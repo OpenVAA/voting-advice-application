@@ -178,7 +178,39 @@ describe('a front page image slot', () => {
     expect(fileInput('dark').disabled).toBe(false);
   });
 
-  it('posts the alt text of every supported locale, prefilled from the stored alt, and edits it in one multilingual input', () => {
+  it('disables the dark input again when the light image is saved and then removed', async () => {
+    const reload = renderReloadable(EMPTY);
+    chooseFile(fileInput('light'), 'front.png');
+    await vi.waitFor(() => expect(fileInput('dark').disabled).toBe(false));
+    reload({ url: LIGHT_URL, urlDark: null, byLocale: {}, alt: null });
+    expect(fileInput('dark').disabled).toBe(false);
+    reload({ url: null, urlDark: null, byLocale: {}, alt: null });
+    expect(fileInput('dark').disabled).toBe(true);
+  });
+
+  it('keeps the chosen light file when the data reloads with the same address', async () => {
+    const reload = renderReloadable(EMPTY);
+    chooseFile(fileInput('light'), 'front.png');
+    await vi.waitFor(() => expect(fileInput('dark').disabled).toBe(false));
+    const light = fileInput('light');
+    reload({ url: null, urlDark: null, byLocale: {}, alt: { en: 'Front' } });
+    expect(fileInput('light')).toBe(light);
+    expect(target.querySelector('[data-testid="branding-image-file-light"] img[src^="data:"]')).not.toBeNull();
+    expect(fileInput('dark').disabled).toBe(false);
+  });
+
+  it('gives an empty file input when the stored address changes', async () => {
+    const reload = renderReloadable({ url: LIGHT_URL, urlDark: null, byLocale: {}, alt: null });
+    chooseFile(fileInput('light'), 'front.png');
+    await vi.waitFor(() =>
+      expect(target.querySelector('[data-testid="branding-image-file-light"] img[src^="data:"]')).not.toBeNull()
+    );
+    reload({ url: DARK_URL, urlDark: null, byLocale: {}, alt: null });
+    expect(fileInput('light').files).toHaveLength(0);
+    expect(target.querySelector(`img[src="${DARK_URL}"]`)).not.toBeNull();
+  });
+
+  it('posts the alt text of every locale the project offers, prefilled from the stored alt, and edits it in one multilingual input', () => {
     render('contestantPoster', { url: LIGHT_URL, urlDark: null, byLocale: {}, alt: { fi: 'Kuva' } });
     const hidden = [...target.querySelectorAll<HTMLInputElement>('input[type="hidden"][name^="alt."]')];
     const codes = staticSettings.supportedLocales.map(({ code }) => code);
@@ -193,7 +225,7 @@ describe('a front page image slot', () => {
 
   it('shows and posts only the locales the project offers', () => {
     setProjectLocales(['en', 'sv']);
-    render('poster', { url: LIGHT_URL, urlDark: null, alt: { en: 'Poster', fi: 'Juliste' } });
+    render('poster', { url: LIGHT_URL, urlDark: null, byLocale: {}, alt: { en: 'Poster', fi: 'Juliste' } });
     const hidden = [...target.querySelectorAll<HTMLInputElement>('input[type="hidden"][name^="alt."]')];
     expect(hidden.map((input) => input.name).sort()).toEqual(['alt.en', 'alt.sv']);
   });
@@ -216,7 +248,7 @@ describe('a front page image slot', () => {
     target = document.body.appendChild(document.createElement('div'));
     submissions = [];
     const props = $state({
-      imageSlot: 'poster' as ImageSlotName,
+      imageSlot: 'poster' as ImageSlot,
       current: { url: LIGHT_URL, urlDark: null, byLocale: {}, alt: null } as BrandingImageSummary,
       pending: false,
       version: VERSION,
@@ -333,7 +365,11 @@ describe('Save', () => {
 
 describe('Remove', () => {
   it('is blocked by a given reason, described by it, and a press asks nothing', async () => {
-    render('poster', { url: LIGHT_URL, urlDark: DARK_URL, alt: null }, { blockedReasonId: 'invalid-stored' });
+    render(
+      'poster',
+      { url: LIGHT_URL, urlDark: DARK_URL, byLocale: {}, alt: null },
+      { blockedReasonId: 'invalid-stored' }
+    );
     for (const variant of ['light', 'dark']) {
       const remove = target.querySelector<HTMLButtonElement>(`[data-testid="branding-image-remove-${variant}"]`)!;
       expect(remove.getAttribute('aria-disabled')).toBe('true');
@@ -403,7 +439,7 @@ describe('Replacements per locale', () => {
     return target.querySelector<HTMLInputElement>(`input[type="file"][name="${name}"]`);
   }
 
-  it('offers a light and a dark input per supported locale, bound to the save form, for the logo and every poster', () => {
+  it('offers a light and a dark input per locale the project offers, bound to the save form, for the logo and every poster', () => {
     for (const slot of ['publisherLogo', 'poster', 'contestantPoster', 'adminPoster', 'shareImage'] as const) {
       render(slot, { ...EMPTY, url: LIGHT_URL });
       for (const code of codes) {
@@ -414,6 +450,14 @@ describe('Replacements per locale', () => {
       component = undefined;
       target.remove();
     }
+  });
+
+  it('offers inputs only for the locales the project offers', () => {
+    setProjectLocales(['en', 'sv']);
+    render('poster', { ...EMPTY, url: LIGHT_URL, byLocale: { fi: { url: SV_URL, urlDark: null } } });
+    expect(localeInput('locale.sv.light')).not.toBeNull();
+    expect(localeInput('locale.fi.light')).toBeNull();
+    expect(target.querySelector('[data-testid="branding-image-remove-locale-fi"]')).toBeNull();
   });
 
   it('offers none for the favicon', () => {
@@ -477,6 +521,17 @@ describe('the issues of a refused save', () => {
     expect(target.textContent).toContain('adminApp.branding.errors.imageMissing');
     expect(document.activeElement).toBe(upload);
     await expectNoAxeViolations(target);
+  });
+
+  it("at a locale's light image mark its input, open the disclosure and focus it", () => {
+    render(
+      'poster',
+      { ...EMPTY, url: LIGHT_URL },
+      { issues: [{ path: 'poster.byLocale.fi.path', message: 'Expected a light image' }] }
+    );
+    expect(target.textContent).toContain('adminApp.branding.errors.imageMissing');
+    expect(target.querySelector<HTMLDetailsElement>('[data-testid="branding-image-locales"]')!.open).toBe(true);
+    expect(document.activeElement).toBe(uploadOf('branding-image-file-locale-fi-light'));
   });
 
   it('at another slot are listed above Save and mark no field', () => {

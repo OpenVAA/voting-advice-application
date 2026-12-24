@@ -17,6 +17,8 @@ import { defineConfig } from 'vitest/config';
 export default defineConfig({
   // `include` is read against this directory whichever directory the run is started from.
   root: fileURLToPath(new URL('.', import.meta.url)),
+  // The tests import modules from `apps/frontend/src`, whose own tsconfig extends `$app/tsconfig`, a file only `svelte-kit sync` writes. Pinning the shared base keeps the transform from looking for it, so the tests run on a fresh install.
+  tsconfig: '../packages/shared-config/tsconfig.base.json',
   test: {
     globals: true,
     environment: 'node',

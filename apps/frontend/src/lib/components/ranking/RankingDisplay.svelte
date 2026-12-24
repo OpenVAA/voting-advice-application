@@ -21,11 +21,12 @@
 <script lang="ts">
   import { getComponentContext } from '#lib/contexts/component/index.ts';
   import { cn, concatClass } from '#lib/utils/components.ts';
-  import { RANK_LIST_CLASS, RANK_ROW_CLASS, rankCardClass } from './rankingClasses';
+  import { shownRangeLabels } from './rangeLabels';
+  import { RANGE_LABEL_CLASS, RANK_LIST_CLASS, RANK_ROW_CLASS, rankCardClass } from './rankingClasses';
   import RankNumber from './RankNumber.svelte';
   import type { RankingDisplayProps } from './RankingDisplay.type';
 
-  let { options, ranked, onShadedBg = false, ...restProps }: RankingDisplayProps = $props();
+  let { options, ranked, rangeLabels, onShadedBg = false, ...restProps }: RankingDisplayProps = $props();
 
   const { t } = getComponentContext();
 

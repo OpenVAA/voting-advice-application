@@ -1,5 +1,6 @@
 import { fontFallbackFace, getLocalized, pickLocaleImage } from '@openvaa/app-shared';
-import type { StoredBrandingImage, StoredFont, StoredImage, StoredPoster } from '@openvaa/app-shared';
+import type { StoredFont, StoredImage, StoredLocalizedImage, StoredPoster } from '@openvaa/app-shared';
+import type { PickLocalizedOptions } from '@openvaa/core';
 import type { Image } from '@openvaa/data';
 import type { ResolvedFont } from '#lib/contexts/app/appCustomization.type.ts';
 
@@ -68,44 +69,39 @@ export function parseStoredImage(stored: StoredImage | null | undefined, supabas
 }
 
 /**
- * Convert the stored publisher logo to an `Image` for one locale.
+ * Convert a stored image with a replacement per locale and no alt text, such as the publisher logo, to an `Image` for one locale.
  *
- * The file is chosen by {@link pickLocaleImage}, and the URLs are those of {@link parseStoredImage}.
- * @param stored - The stored logo, if any.
- * @param supabaseUrl - The Supabase API URL.
- * @param locale - The locale to choose the file for.
- * @returns The logo, or `undefined` when none is stored.
+ * The files are chosen by {@link pickLocaleImage}, and the URLs are those of {@link parseStoredImage}.
+ * @param stored - The stored image, if any.
+ * @param context - The API URL and the locale to choose the files for.
+ * @returns The image, or `undefined` when none is stored.
  */
-export function parseStoredBrandingImage(
-  stored: StoredBrandingImage | null | undefined,
-  supabaseUrl: string,
-  locale: string
+export function parseStoredLocalizedImage(
+  stored: StoredLocalizedImage | null | undefined,
+  { supabaseUrl, locale }: Pick<StoredAssetContext, 'supabaseUrl' | 'locale'>
 ): Image | undefined {
   if (!stored) return undefined;
-  const files = pickLocaleImage(stored, locale);
-  return parseStoredImage(stored.alt === undefined ? files : { ...files, alt: stored.alt }, supabaseUrl);
+  return parseStoredImage(pickLocaleImage(stored, locale), supabaseUrl);
 }
 
 /**
- * Convert a stored poster to an `Image` for one locale: its file chosen by {@link pickLocaleImage} and its alt text in that locale.
+ * Convert a stored image whose alt text is stored per locale, such as a poster, the share image or a page hero, to an `Image` for one locale: its files chosen by {@link pickLocaleImage} and its alt text in that locale.
  *
- * The URLs are those of {@link parseStoredImage}. The alt is the text of `locale`, falling back to `defaultLocale` and then to any locale holding a text; when there is none, or it is empty, the image has no alt and the poster is decorative.
- * @param stored - The stored poster, if any.
- * @param supabaseUrl - The Supabase API URL.
- * @param locale - The locale to choose the file and the alt text for.
- * @param defaultLocale - The locale to fall back to for the alt text.
- * @returns The poster, or `undefined` when none is stored.
+ * The URLs are those of {@link parseStoredImage}. The alt is the text of `locale`, falling back to `defaultLocale` and then to any of `locales` holding a text; when there is none, or it is empty, the image has no alt and is decorative.
+ * @param stored - The stored image, if any.
+ * @param context - The API URL and the locales to resolve with.
+ * @returns The image, or `undefined` when none is stored.
  */
 export function parseStoredImageWithAlt(
   stored: StoredPoster | null | undefined,
   { supabaseUrl, ...localeOptions }: StoredAssetContext
 ): Image | undefined {
   if (!stored) return undefined;
-  const poster = parseStoredImage(pickLocaleImage(stored, locale), supabaseUrl);
-  if (!poster) return undefined;
-  const text = getLocalized(stored.alt, locale, defaultLocale);
-  if (text) poster.alt = text;
-  return poster;
+  const image = parseStoredImage(pickLocaleImage(stored, localeOptions.locale), supabaseUrl);
+  if (!image) return undefined;
+  const text = getLocalized(stored.alt, localeOptions);
+  if (text) image.alt = text;
+  return image;
 }
 
 /**

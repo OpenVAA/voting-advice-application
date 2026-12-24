@@ -4,7 +4,7 @@ Display an opinion `Question`'s answering input. Shows an error if the question 
 
 NB. The layout differs from the `QuestionInput` component, which is used for info questions.
 
-A preference-order question renders `RankingInput` with its choices and effective bounds. In answer mode the input keeps its in-progress ranking per question, so a parent that clears an incomplete answer does not take the picks with it. In display mode both rankings are shown side by side with `RankingCompare` when `answer` and `otherAnswer` both hold one, and otherwise the one there is with `RankingDisplay`. When `otherLabel` is given, that one ranking is headed by whose it is: `questions.answers.yourAnswer` for `answer`, `otherLabel` for `otherAnswer`.
+A preference-order question renders `RankingInput` with its choices and effective bounds, centred, and passes it `onShadedBg`. In answer mode the input keeps its in-progress ranking per question, so a parent that clears an incomplete answer does not take the picks with it. In display mode both rankings are shown side by side with `RankingCompare` when `answer` and `otherAnswer` both hold one, and otherwise the one there is with `RankingDisplay`. When `otherLabel` is given, that one ranking is headed by whose it is: `questions.answers.yourAnswer` for `answer`, `otherLabel` for `otherAnswer`.
 
 ### Properties
 
@@ -15,6 +15,7 @@ A preference-order question renders `RankingInput` with its choices and effectiv
 - `otherLabel`: The label for the entity's answer. Be sure to supply this if `otherSelected` is supplied.
 - `valid`: Bindable: whether the current selection is a saveable answer. The multiple-choice and ranking branches compute it with `isMultiChoiceCountValid` from `@openvaa/app-shared`, which checks the number chosen against the question's effective bounds, and assign it synchronously before the bubbled `onChange`. Every other type leaves it `true`. @default `true`
 - `onConfirm`: Called with the question when a single-choice or boolean answer is confirmed by a pointer selection, `Enter` or `Space`; never by the arrow keys or by the other input types. @default undefined
+- `fillingInfo`: Instructions for filling in the answer, shown below the input of every supported type in answer mode only, and named as a description of the control or the group. Pass it only where a contestant answers, such as a question's `customData.fillingInfo`. @default undefined
 - `warnUnmetConstraint`: Whether a multiple-choice question's sentence stating how many choices it takes, or a ranking question's sentence stating how many choices to rank, is drawn in the warning colour while the number chosen is outside it. @default `false`
 - Any properties of `QuestionInput`.
 

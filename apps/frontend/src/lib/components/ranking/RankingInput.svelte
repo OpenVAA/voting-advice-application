@@ -6,7 +6,7 @@ How many choices must be ranked follows the effective bounds of `minSelections` 
 - Where a partial ranking is allowed each ranked row has a Remove button. Where every choice must be ranked a ranked choice cannot be removed, and a Start over button empties the ranking while anything is ranked.
 - At the effective maximum the pool is hidden and a sentence names the cap and how to rank another choice.
 - A sentence below the input states how many choices to rank, until every choice is ranked. With `warnUnmetConstraint` it is drawn in the warning colour while the number ranked is outside the bounds.
-- While nothing is ranked a hint says to pick the choices in order of preference, followed by `hint` when it is given.
+- While nothing is ranked a hint says to pick the choices in order of preference.
 - `locked` shows the ranking as `RankingDisplay` does, with no control. `disabled` renders every control disabled.
 - `rangeLabels`, when given and not blank, are shown above and below the ranking, outside the area a drag drops on.
 
@@ -43,7 +43,8 @@ See `RankingInput.type.ts`. Any valid attributes of a `<div>` element are passed
   import { getComponentContext } from '#lib/contexts/component/index.ts';
   import { cn, concatClass, idRefs } from '#lib/utils/components.ts';
   import { MultiSelection } from '#lib/utils/multiSelection.svelte.ts';
-  import { RANK_LIST_CLASS, RANK_ROW_CLASS, rankCardClass } from './rankingClasses';
+  import { shownRangeLabels } from './rangeLabels';
+  import { RANGE_LABEL_CLASS, RANK_LIST_CLASS, RANK_ROW_CLASS, rankCardClass } from './rankingClasses';
   import RankingDisplay from './RankingDisplay.svelte';
   import RankNumber from './RankNumber.svelte';
   import { createPointerSortable } from './sortable.svelte';
@@ -63,8 +64,8 @@ See `RankingInput.type.ts`. Any valid attributes of a `<div>` element are passed
     describedBy,
     'aria-describedby': ariaDescribedBy,
     warnUnmetConstraint = false,
+    rangeLabels,
     onShadedBg = false,
-    hint,
     ...restProps
   }: RankingInputProps = $props();
 
@@ -115,11 +116,20 @@ See `RankingInput.type.ts`. Any valid attributes of a `<div>` element are passed
 
   const countId = $derived(`${baseId}-count`);
   const capId = $derived(`${baseId}-cap`);
+  const rangeTopId = $derived(`${baseId}-range-top`);
+  const rangeBottomId = $derived(`${baseId}-range-bottom`);
   /** Whether the count sentence is shown: until every choice is ranked. */
   const showCount = $derived(!selection.complete);
-  const poolDescription = $derived(joinIds(describedBy, countId));
+  const poolDescription = $derived(idRefs(describedBy, countId));
   const groupDescription = $derived(
-    joinIds(ariaDescribedBy ?? undefined, describedBy, !locked && showCount && countId, !locked && capReached && capId)
+    idRefs(
+      ariaDescribedBy,
+      describedBy,
+      !locked && !!range.top && rangeTopId,
+      !locked && !!range.bottom && rangeBottomId,
+      !locked && showCount && countId,
+      !locked && capReached && capId
+    )
   );
 
   /** The sentence stating how many choices to rank. */
@@ -262,7 +272,7 @@ See `RankingInput.type.ts`. Any valid attributes of a `<div>` element are passed
   aria-describedby={groupDescription}
   {...concatClass(restProps, 'max-w-md')}>
   {#if locked}
-    <RankingDisplay {options} ranked={selection.selected} {onShadedBg} />
+    <RankingDisplay {options} ranked={selection.selected} {rangeLabels} {onShadedBg} />
   {:else}
     {#if range.top}
       <p id={rangeTopId} class={cn(RANGE_LABEL_CLASS, 'mb-sm')} data-testid="ranking-range-top">
@@ -278,7 +288,7 @@ See `RankingInput.type.ts`. Any valid attributes of a `<div>` element are passed
             <li class={RANK_ROW_CLASS}>
               <RankNumber rank={index + 1} max={rankCount} />
               <div
-                class={cn(rankCardClass(onShadedBg), 'gap-sm relative flex min-h-32 grow items-center')}
+                class={cn(rankCardClass(onShadedBg), 'gap-x-sm relative flex min-h-32 grow items-center')}
                 class:opacity-40={sortable.draggingId === choice.id}
                 data-ranked-item
                 data-drag-source
@@ -340,7 +350,7 @@ See `RankingInput.type.ts`. Any valid attributes of a `<div>` element are passed
         </ol>
       {:else}
         <p class="p-sm text-secondary relative">
-          {t('components.ranking.emptyHint')}{#if hint}{' '}{hint}{/if}
+          {t('components.ranking.emptyHint')}
           {#if sortable.gap === 0}
             {@render dropCue('bottom-0')}
           {/if}

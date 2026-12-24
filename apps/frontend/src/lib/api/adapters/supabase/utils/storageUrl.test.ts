@@ -2,34 +2,38 @@ import { fontFallbackFace } from '@openvaa/app-shared';
 import { describe, expect, it } from 'vitest';
 import { getImageUrl } from '#lib/utils/image.ts';
 import {
-  parseStoredBrandingImage,
   parseStoredFont,
   parseStoredImage,
-  parseStoredPoster,
+  parseStoredImageWithAlt,
+  parseStoredLocalizedImage,
   toPublicAssetUrl
 } from '../utils/storageUrl';
 import type { FontMetrics, StoredFont } from '@openvaa/app-shared';
 
-describe('parseStoredBrandingImage', () => {
+/** The locales the project offers. */
+const LOCALES = ['en', 'fi', 'sv'];
+
+describe('parseStoredLocalizedImage', () => {
   const supabaseUrl = 'http://localhost:54321';
-  const stored = { path: 'p/logo.png', alt: 'Publisher', byLocale: { sv: { path: 'p/logo-sv.png' } } };
+  const stored = { path: 'p/logo.png', byLocale: { sv: { path: 'p/logo-sv.png' } } };
 
   it("resolves the locale's replacement to its public URL", () => {
-    const logo = parseStoredBrandingImage(stored, supabaseUrl, 'sv');
+    const logo = parseStoredLocalizedImage(stored, { supabaseUrl, locale: 'sv' });
     expect(logo?.url).toBe(toPublicAssetUrl('p/logo-sv.png', supabaseUrl));
-    expect(logo?.alt).toBe('Publisher');
   });
 
   it('resolves the default image for another locale', () => {
-    expect(parseStoredBrandingImage(stored, supabaseUrl, 'fi')?.url).toBe(toPublicAssetUrl('p/logo.png', supabaseUrl));
+    expect(parseStoredLocalizedImage(stored, { supabaseUrl, locale: 'fi' })?.url).toBe(
+      toPublicAssetUrl('p/logo.png', supabaseUrl)
+    );
   });
 
   it('is undefined when nothing is stored', () => {
-    expect(parseStoredBrandingImage(null, supabaseUrl, 'fi')).toBeUndefined();
+    expect(parseStoredLocalizedImage(null, { supabaseUrl, locale: 'fi' })).toBeUndefined();
   });
 });
 
-describe('parseStoredPoster', () => {
+describe('parseStoredImageWithAlt', () => {
   const supabaseUrl = 'http://localhost:54321';
   const stored = { path: 'proj/poster.png', pathDark: 'proj/poster-dark.png', alt: { en: 'A', fi: 'B' } };
 
@@ -53,11 +57,9 @@ describe('parseStoredPoster', () => {
   });
 
   it("takes the locale's replacement image with the locale's alt", () => {
-    const poster = parseStoredPoster(
+    const poster = parseStoredImageWithAlt(
       { ...stored, byLocale: { fi: { path: 'proj/juliste.png' } } },
-      supabaseUrl,
-      'fi',
-      'en'
+      { supabaseUrl, locale: 'fi', defaultLocale: 'en', locales: LOCALES }
     );
     expect(poster?.url).toBe(toPublicAssetUrl('proj/juliste.png', supabaseUrl));
     expect(poster?.urlDark).toBeUndefined();

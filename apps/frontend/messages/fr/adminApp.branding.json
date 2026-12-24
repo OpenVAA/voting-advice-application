@@ -166,16 +166,6 @@
       "dark": "Sombre (facultatif)",
       "darkNeedsLight": "Ajoutez d’abord une image claire.",
       "light": "Clair",
-      "locale": {
-        "dark": "Image pour le mode sombre en {language}",
-        "images": "Image différente pour une langue",
-        "info": "Une langue sans image propre affiche l’image ci-dessus.",
-        "light": "Image en {language}",
-        "remove": "Supprimer {image}",
-        "removeConfirm": "Supprimer {image} ?",
-        "removeWithDarkConfirm": "Supprimer {image} ? Son image pour le mode sombre est également supprimée."
-      },
-      "remove": "Supprimer",
       "removeDark": "Supprimer l’image sombre",
       "removeDarkConfirm": "Supprimer l’image sombre ? L’image claire est alors utilisée dans le thème sombre.",
       "removeLight": "Supprimer l’image claire",
@@ -207,6 +197,15 @@
       "variants": {
         "dark": "sombre",
         "light": "clair"
+      },
+      "locale": {
+        "dark": "Image pour le thème sombre en {language}",
+        "images": "Image différente pour une langue",
+        "info": "Une langue sans image propre affiche l’image ci-dessus.",
+        "light": "Image en {language}",
+        "remove": "Supprimer {image}",
+        "removeConfirm": "Supprimer {image} ?",
+        "removeWithDarkConfirm": "Supprimer {image} ? Son image pour le thème sombre est également supprimée."
       }
     },
     "intro": "Modifiez les couleurs, la police et les images des applications de ce projet. Les modifications enregistrées s’appliquent aussitôt : les électeurs les voient la prochaine fois qu’ils ouvrent l’application.",

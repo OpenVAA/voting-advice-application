@@ -4,19 +4,33 @@
  * A save reads the stored row afresh, refuses a form loaded on another version, merges its one group into the row, validates the whole result with `validateStoredCustomization` and writes it on the version it was loaded with. Members outside the group are kept as they are, and an invalid one refuses the save, because the write would store it again. A file is uploaded only once every check that can refuse it has passed; when the write then does not land the new files are removed, and when it does the files the previous row referenced and the new one does not are removed.
  */
 
-import { CustomizationValidationError, isPlainObject, log, validateStoredCustomization } from '@openvaa/app-shared';
-import { issuesOutsideGroup } from '#lib/admin/branding/brandingGroups.ts';
+import {
+  CustomizationValidationError,
+  isPlainObject,
+  log,
+  StoredBrandingImageSchema,
+  StoredImageSchema,
+  StoredPosterSchema,
+  validateStoredCustomization
+} from '@openvaa/app-shared';
+import { isLocalizedSlot, isPosterSlot, issuesOutsideGroup } from '#lib/admin/branding/brandingGroups.ts';
 import { getProjectLocales, isProjectLocale } from '#lib/i18n/index.ts';
 import { versionOf } from '#lib/server/admin/formFields.ts';
 import { brandingObjectPath, checkImageUpload, referencedBrandingPaths } from './brandingUpload';
-import type { CustomizationValidationIssue, StoredCustomization } from '@openvaa/app-shared';
+import type {
+  CustomizationValidationIssue,
+  StoredBrandingImage,
+  StoredCustomization,
+  StoredLocalizedImage,
+  StoredPoster
+} from '@openvaa/app-shared';
 import type {
   BrandingActionFailure,
   BrandingActionSuccess,
   BrandingNotice,
   RefusedFile
 } from '#lib/admin/branding/brandingAction.type.ts';
-import type { BrandingGroup } from '#lib/admin/branding/brandingGroups.ts';
+import type { BrandingGroup, ImageSlot } from '#lib/admin/branding/brandingGroups.ts';
 import type { createAdminWriter } from '#lib/api/adminWriter.ts';
 import type { UploadedFile } from './brandingUpload';
 
@@ -230,6 +244,99 @@ export async function checkedImages<TName extends string>({
 }
 
 /**
+ * A stored image slot parsed with the slot's schema.
+ * @param slot - The image slot.
+ * @param stored - The slot's stored member as read, unvalidated.
+ * @returns The image, or undefined when absent or out of shape.
+ */
+export function storedImageOf(slot: ImageSlot, stored: unknown): StoredBrandingImage | StoredPoster | undefined {
+  const schema = isPosterSlot(slot)
+    ? StoredPosterSchema
+    : isLocalizedSlot(slot)
+      ? StoredBrandingImageSchema
+      : StoredImageSchema;
+  const parsed = schema.safeParse(stored);
+  return parsed.success ? parsed.data : undefined;
+}
+
+/**
+ * The file inputs of a form that takes a replacement image per locale: the light and dark images, and both for each locale the project offers.
+ * @returns The names, `light`, `dark`, `locale.<code>.light` and `locale.<code>.dark`.
+ */
+export function localizedFileNames(): Array<string> {
+  return [...IMAGE_VARIANTS, ...getProjectLocales().flatMap((code) => [`locale.${code}.light`, `locale.${code}.dark`])];
+}
+
+/**
+ * The per-locale replacement images to store: a posted file replaces the stored one of its locale and variant, and the images of a locale the project does not offer, which the form does not show, are kept. A new light file drops that image's stored size and focal point, which described the old file.
+ * @param options.objects - The checked files by input name, as {@link localizedFileNames} names them.
+ * @param options.stored - The stored `byLocale` as read, unvalidated.
+ * @param options.path - The path of `byLocale` in the customization, by which a refusal names a missing light image.
+ * @returns The images by locale, undefined when none is left, or `invalid` (400) for a dark image of a locale without a light one, posted or stored.
+ */
+export function localeImagesOf({
+  objects,
+  stored,
+  path
+}: {
+  objects: Readonly<Partial<Record<string, PendingObject>>>;
+  stored: unknown;
+  path: string;
+}):
+  | { ok: true; byLocale: Record<string, StoredLocalizedImage> | undefined }
+  | Extract<BrandingActionResult, { ok: false }> {
+  const byLocale = storedLocaleImages(stored);
+  for (const code of getProjectLocales()) {
+    const light = objects[`locale.${code}.light`];
+    const dark = objects[`locale.${code}.dark`];
+    if (!light && !dark) continue;
+    const storedImage = byLocale[code];
+    const localePath = light?.path ?? storedImage?.path;
+    if (!localePath) return invalidAt(`${path}.${code}.path`, 'Expected a light image');
+    const localeDark = dark?.path ?? storedImage?.pathDark;
+    byLocale[code] = {
+      ...(light ? {} : storedImage),
+      path: localePath,
+      ...(localeDark ? { pathDark: localeDark } : {})
+    };
+  }
+  return { ok: true, byLocale: Object.keys(byLocale).length > 0 ? byLocale : undefined };
+}
+
+/**
+ * A stored image without one of its per-locale replacement images: a locale's replacement with its dark image, or the dark image alone. `byLocale` goes with its last locale.
+ * @param image - The stored image as read, unvalidated.
+ * @param variant - The variant to remove, `locale.<code>` or `locale.<code>.dark`.
+ * @returns The image, or undefined for any other variant, a locale the project does not offer or an image that is not stored.
+ */
+export function withoutLocaleImage(
+  image: Readonly<Record<string, unknown>>,
+  variant: string
+): Record<string, unknown> | undefined {
+  const [, code, dark] = /^locale\.([^.]+)(\.dark)?$/.exec(variant) ?? [];
+  if (!code || !isProjectLocale(code)) return undefined;
+  const { byLocale: storedImages, ...rest } = image;
+  const byLocale = isPlainObject(storedImages) ? { ...storedImages } : {};
+  const replacement = byLocale[code];
+  if (!isPlainObject(replacement) || (dark && replacement.pathDark === undefined)) return undefined;
+  if (dark) {
+    const { pathDark: _pathDark, ...light } = replacement;
+    byLocale[code] = light;
+  } else delete byLocale[code];
+  return Object.keys(byLocale).length > 0 ? { ...rest, byLocale } : rest;
+}
+
+/** The stored replacement images that hold a string light path, each copied whole; the save validates the row they go into. */
+function storedLocaleImages(stored: unknown): Record<string, StoredLocalizedImage> {
+  if (!isPlainObject(stored)) return {};
+  return Object.fromEntries(
+    Object.entries(stored)
+      .filter(([, image]) => isPlainObject(image) && typeof image.path === 'string')
+      .map(([code, image]) => [code, { ...(image as StoredLocalizedImage) }])
+  );
+}
+
+/**
  * The alt text to store: the posted text of each locale the project offers, read from the `alt.<locale>` fields, and the stored text of every other locale, which the form does not show.
  * @param form - The posted form.
  * @param stored - The stored alt text as read, unvalidated.
@@ -289,6 +396,15 @@ export function refused(
   data: BrandingActionFailure
 ): Extract<BrandingActionResult, { ok: false }> {
   return { ok: false, status, data };
+}
+
+/**
+ * An `invalid` refusal with one issue.
+ * @param path - The customization's path at fault.
+ * @param message - What was expected there.
+ */
+export function invalidAt(path: string, message: string): Extract<BrandingActionResult, { ok: false }> {
+  return refused(400, { type: 'invalid', issues: [{ path, message }] });
 }
 
 function internalError(call: string): Extract<BrandingActionResult, { ok: false }> {

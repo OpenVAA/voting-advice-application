@@ -11,7 +11,7 @@
  * - With no script, the front page and a deep page carry the overridden share title and description, the stored share image as an absolute address with its alt, the localized front page as `og:url` and a large-image Twitter card; with no share image stored the preview takes the poster, and with neither the shipped 1200 × 630 default.
  * - The share button hands the front page's address to `navigator.share` when there is one, and otherwise copies it and announces it for 4 s; `header.showShare: false` hides it.
  * - At 320 px the toast that shows the copied link is painted above the page.
- * - With no script, the Contestant App and Admin App logins show their stored posters, the Admin App's dark file in the dark scheme, and the header logo.
+ * - With no script, the Contestant App and Admin App logins show their stored posters, the Admin App's dark file in the dark scheme, the header logo and the partner logos.
  * - axe finds no violation on the front page in light and in a born-dark context.
  * - At 320 px the front page with its steps, its partner logos and a publisher logo twelve times as wide as high does not scroll sideways or cut a text, and the logo stays clear of the share button.
  * - By keyboard: the Tab key passes the top bar's controls in their visual order, each with a visible focus outline, and Enter on Share copies the link and announces it.
@@ -352,16 +352,18 @@ test.describe('perm-front-page: the front page, its link preview and sharing', (
   test.describe('login posters with no script', () => {
     test.use({ javaScriptEnabled: false });
 
-    test('the login pages show their posters and the logo', async ({ page }) => {
+    test('the login pages show their posters, the logo and the partner logos', async ({ page }) => {
       await page.goto(CONTESTANT_LOGIN_ROUTE);
       await expect(page.getByTestId(testIds.contestant.login.page)).toBeVisible();
       await expectPoster(page, images.contestantPoster, images.contestantPoster.light, CONTESTANT_POSTER_ALT);
       await expectHeaderLogo(page, images.logo.light);
+      await expect(page.getByTestId(testIds.voter.home.partnerLogo)).toHaveCount(PERM_FRONT_PAGE_PARTNERS.length);
 
       await page.goto(ADMIN_LOGIN_ROUTE);
       await expect(page.getByTestId(testIds.shared.account.password.field)).toBeVisible();
       await expectPoster(page, images.adminPoster, images.adminPoster.light, ADMIN_POSTER_ALT);
       await expectHeaderLogo(page, images.logo.light);
+      await expect(page.getByTestId(testIds.voter.home.partnerLogo)).toHaveCount(PERM_FRONT_PAGE_PARTNERS.length);
 
       await page.emulateMedia({ colorScheme: 'dark' });
       await page.reload();

@@ -868,7 +868,7 @@ describe('unsaved edits', () => {
   });
 
   it('are none in a slot whose image removal has landed', async () => {
-    const poster = { url: 'http://x/a.png', urlDark: 'http://x/b.png', alt: { en: 'A poster' } };
+    const poster = { url: 'http://x/a.png', urlDark: 'http://x/b.png', alt: { en: 'A poster' }, byLocale: {} };
     const data = editorData();
     const { target, setData } = render({ ...data, images: { ...data.images, poster } });
     await settle();
@@ -882,7 +882,7 @@ describe('unsaved edits', () => {
   });
 
   it('stay in a slot whose dark image removal has landed', async () => {
-    const poster = { url: 'http://x/a.png', urlDark: 'http://x/b.png', alt: { en: 'A poster' } };
+    const poster = { url: 'http://x/a.png', urlDark: 'http://x/b.png', alt: { en: 'A poster' }, byLocale: {} };
     const data = editorData();
     const { target, setData } = render({ ...data, images: { ...data.images, poster } });
     await settle();

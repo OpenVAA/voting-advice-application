@@ -115,7 +115,6 @@
     "missingAnswer": "—",
     "multipleAnswerSeparator": " • ",
     "name": "Nimi",
-    "nomination": "Ehdokkuus",
     "openCloseMenu": "Avaa tai sulje valikko",
     "openMenu": "Avaa valikko",
     "menu": "Valikko",
@@ -130,8 +129,8 @@
     "primaryActions": "Ensijaiset toiminnot",
     "privacy": {
       "dataCollection": {
-        "content": "Haluaisimme kerätä koneen käyttötietoja täysin nimettömästi tutkimusta ja sovelluksen kehittämistä varten. Kerättäviin tietoihin sisältyvät muun muassa vaalikonevastaukset, kysymyksille mahdollisesti antamasi painotukset, vastaamiseen käytetty aika ja mitä tuloksia on katseltu, mutta tietoja ei voi yhdistää sinuun.",
-        "contentTracked": "Haluaisimme kerätä koneen käyttötietoja tutkimusta ja sovelluksen kehittämistä varten. Kerättäviin tietoihin sisältyvät muun muassa vaalikonevastaukset, kysymyksille mahdollisesti antamasi painotukset, vastaamiseen käytetty aika ja mitä tuloksia on katseltu. Tietoihin liitetään tutkimustunniste linkistä, jolla sovellus avattiin.",
+        "content": "Haluaisimme kerätä koneen käyttötietoja täysin nimettömästi tutkimusta ja sovelluksen kehittämistä varten. Kerättäviin tietoihin sisältyvät muun muassa vaalikonevastaukset, väittämille mahdollisesti antamasi painotukset, vastaamiseen käytetty aika ja mitä tuloksia on katseltu, mutta tietoja ei voi yhdistää sinuun.",
+        "contentTracked": "Haluaisimme kerätä koneen käyttötietoja tutkimusta ja sovelluksen kehittämistä varten. Kerättäviin tietoihin sisältyvät muun muassa vaalikonevastaukset, väittämille mahdollisesti antamasi painotukset, vastaamiseen käytetty aika ja mitä tuloksia on katseltu. Tietoihin liitetään tutkimustunniste linkistä, jolla sovellus avattiin.",
         "title": "Vastausten ja käyttötietojen kerääminen"
       }
     },

@@ -80,7 +80,7 @@ export const PARTNER_LOGO_RULES: ImageRule = { png: 512 * KIB, jpeg: 512 * KIB, 
 export const PARTNER_LOGO_FORM_MAX_BYTES = 16 * 512 * KIB + 256 * KIB;
 
 /**
- * The largest request body a branding form posts, in bytes: the larger of the font form with four faces and an image slot with a light and a dark poster, plus 256 KiB for the other fields and the multipart framing. The production server's `BODY_SIZE_LIMIT` must be at least this.
+ * The largest request body a branding form posts, in bytes: the larger of the font form with four faces and an image slot with a light and a dark poster, plus 256 KiB for the other fields and the multipart framing. The production server's `BODY_SIZE_LIMIT` must be at least this. An image slot saved with many large locale replacements at once can be larger; the server then refuses it with 413 and the page asks for fewer files at a time.
  */
 export const BRANDING_FORM_MAX_BYTES = Math.max(4 * WOFF2_MAX_BYTES, 2 * POSTER_MAX_BYTES) + 256 * KIB;
 

@@ -11,3 +11,6 @@ export const RANK_ROW_CLASS = 'col-span-2 grid grid-cols-subgrid items-center';
 export function rankCardClass(onShadedBg = false): string {
   return `${onShadedBg ? 'bg-base-100' : 'bg-base-200'} px-sm py-xs rounded-md`;
 }
+
+/** The classes of the label of a ranking's end, without the margin its place asks for. */
+export const RANGE_LABEL_CLASS = 'small-label text-start wrap-anywhere';

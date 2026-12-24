@@ -4,7 +4,7 @@ App customization is the publisher's own content, as opposed to settings that ch
 
 - the publisher's name and logo
 - the poster images of the Voter App's front page and of the Contestant App's and the Admin App's sign-in pages
-- the image a link preview shows, and the partner logos of the Voter App's front page
+- the image a link preview shows, and the partner logos of the Voter App's front page and the two sign-in pages
 - the heroes of the Voter App's content pages: About, election information, Privacy, intro and results
 - the project's branding: its colour theme, font and favicon
 - translation overrides
@@ -17,8 +17,8 @@ Each project's customization is one JSON value in the `customization` column of 
 The stored shape is `StoredCustomizationSchema` in [`storedCustomization.schema.ts`](https://github.com/OpenVAA/voting-advice-application/blob/main/packages/app-shared/src/data/schemas/storedCustomization.schema.ts):
 
 - `publisherName`: a localized string, an object keyed by locale.
-- `publisherLogo`, `poster`, `contestantPoster`, `adminPoster`, `shareImage`: images, stored as paths in the `public-assets` storage bucket. `publisherLogo` is the project's logo, shown in the app's header; without it the OpenVAA logo is shown. The alt text of the posters and of the link preview image is a localized string; see [Poster alt text](#poster-alt-text).
-- `partnerLogos`: the partner logos of the Voter App's front page, in display order; see [Partner logos](#partner-logos).
+- `publisherLogo`, `poster`, `contestantPoster`, `adminPoster`, `shareImage`: images, stored as paths in the `public-assets` storage bucket. `publisherLogo` is the project's logo, shown in the app's header; without it the OpenVAA logo is shown. Each may have a replacement image for any locale; see [Per-locale images](#per-locale-images). The alt text of the posters and of the link preview image is a localized string; see [Poster alt text](#poster-alt-text).
+- `partnerLogos`: the partner logos of the Voter App's front page and of the Contestant App's and the Admin App's sign-in pages, in display order; see [Partner logos](#partner-logos).
 - `pages`: the hero of each content page; see [Content pages](#content-pages).
 - `translationOverrides`: an object from translation key to localized string.
 - `contestantAppFAQ`: a list of `{ question, answer }` entries, each a localized string.
@@ -55,16 +55,19 @@ The project's branding, its colours, font and images, is edited in the Admin App
   | Content page hero image                            | PNG, JPEG, WebP         | 5 MiB                |
   | Font                                               | woff2, up to four faces | 2 MiB each           |
 
+  A replacement image for a locale takes the types and the limits of its slot. Save large replacement images a few at a time: one save may not exceed the server's `BODY_SIZE_LIMIT`.
+
   The link preview image takes no WebP, because several services that draw link previews do not show it. 1200 × 630 pixels is the recommended size.
 
   An SVG is sanitised before it is stored: scripts and event handlers are stripped, and an SVG that refers to anything outside itself is refused.
 
 - **Replaced files.** A file that a save or a reset leaves unreferenced is deleted from Storage once the write lands.
 - **An invalid stored member.** If a member outside the group being saved fails validation, for example a theme written directly that fails contrast, the save is refused and the page names that member. Fix or reset its group first, so that a save never writes an invalid customization.
-- **Locales.** The editor's per-locale alt texts and images are those of the locales the project offers. What is stored for any other locale is kept when an alt text is saved.
+- **Locales.** The editor's per-locale alt texts and images are those of the locales the project offers. What is stored for any other locale is kept when an alt text or an image is saved.
+- **Images per locale.** The logo, the posters, the link preview image and the content pages' hero images each take a light and a dark replacement for any locale, removed one by one; removing the slot's light image removes its replacements with it. The favicon has none. See [Per-locale images](#per-locale-images).
 - **Poster alt.** The alt text of each poster and of the link preview image is entered per locale; see [Poster alt text](#poster-alt-text).
 - **Partner logos.** Up to 12 entries, each added, edited, moved up or down and removed on its own, with a light image, an optional dark one, a replacement image for any language, alt text per locale and an optional link. Removing an entry or one of its images deletes the files. See [Partner logos](#partner-logos).
-- **Content pages.** One hero image slot for each of the About, election information, Privacy, intro and results pages, with a dark image and alt text per locale. A page whose hero was set by import to a video, an emoji or no hero says so, and saving an image replaces it. Per-locale replacement images, videos and the page texts are not edited here; see [Content pages](#content-pages).
+- **Content pages.** One hero image slot for each of the About, election information, Privacy, intro and results pages, with a dark image, replacement images per locale and alt text per locale. A page whose hero was set by import to a video, an emoji or no hero says so, and saving an image replaces it. Videos and the page texts are not edited here; see [Content pages](#content-pages).
 
 Two saves of the same project do not overwrite each other: a save made on a stale page is refused, and the page reloads the current values.
 
@@ -82,7 +85,7 @@ A project can carry its own colour theme, font, favicon and logo and poster vari
 - `font`: one of two sources, never both.
   - `source: 'upload'`: woff2 files uploaded to Storage, with the `family` name, a `style` of `sans` or `serif` (which picks the local fallback face), the `faces` and the `metrics` of the regular face. The faces must cover the normal style at weights 400 and 700, either as two static faces or as one variable face whose weight range covers 400-700. Italic faces are optional, and no two faces may serve the same weight and style. The metrics size a local fallback face, so text keeps its width and line height while the font loads.
   - `source: 'stylesheet'`: an `https:` stylesheet URL, with the `family` name the stylesheet declares and its `style`. See [Fonts from a stylesheet](#fonts-from-a-stylesheet) before choosing this.
-- `favicon`, `publisherLogo`, `poster`, `contestantPoster`, `adminPoster`, `shareImage`: images, each with an optional `pathDark` variant for the dark scheme. Without a dark variant the light file serves both schemes. The `poster` is the Voter App's front page image, `contestantPoster` the Contestant App's sign-in page image and `adminPoster` the Admin App's sign-in page image; without one, the page shows the app's default image. `shareImage` is the image of a link preview, which uses only its light file; see [Link previews](#link-previews).
+- `favicon`, `publisherLogo`, `poster`, `contestantPoster`, `adminPoster`, `shareImage`: images, each with an optional `pathDark` variant for the dark scheme. Without a dark variant the light file serves both schemes. The `poster` is the Voter App's front page image, `contestantPoster` the Contestant App's sign-in page image and `adminPoster` the Admin App's sign-in page image; without one, the page shows the app's default image. All but the favicon may have replacement images per locale; see [Per-locale images](#per-locale-images). `shareImage` is the image of a link preview, which uses only its light file; see [Link previews](#link-previews).
 - `partnerLogos`: a list of at most 12 partner logos; see [Partner logos](#partner-logos).
 
 The files of a project's branding live in the `public-assets` bucket under `<project id>/project/branding/<file uuid>.<ext>`. A font path must have exactly this shape, because it is written into the page's CSS. Every upload gets a fresh name and is served with `Cache-Control: max-age=31536000, immutable`, so a changed file is a new path, never a changed object. The branding editor deletes the files it replaces; after a direct write, remove the old objects yourself.
@@ -103,19 +106,25 @@ The data provider derives the theme, resolves the font's and the images' storage
 
 The logo and the posters are `<picture>` elements with a `<source>` for the dark scheme, so the browser, not JavaScript, chooses the light or dark file. Safari ignores `media` on favicon links and shows the light favicon in both schemes.
 
+### Per-locale images
+
+`publisherLogo`, `poster`, `contestantPoster`, `adminPoster` and `shareImage`, each entry of `partnerLogos` and the image hero of a [content page](#content-pages) take an optional `byLocale` record of replacement images keyed by locale, for an image whose lettering differs by language. The favicon has none. Each entry is `StoredLocaleImageSchema` from [`storedImage.schema.ts`](https://github.com/OpenVAA/voting-advice-application/blob/main/packages/app-shared/src/data/schemas/storedImage.schema.ts): `{ path, pathDark?, width?, height?, focalPoint? }`, strict, with no `alt`.
+
+`pickLocaleImage(image, locale)` from `@openvaa/app-shared` picks the files a locale shows: the locale's `byLocale` entry, when there is one, replaces the light and dark files, the size and the focal point together; otherwise the default image's own are used. An entry without `pathDark` therefore shows its light file in both schemes. The alt text is resolved separately, from the image's own `alt`, in the current locale with the default locale as fallback, exactly as for a [poster](#poster-alt-text).
+
 ### Poster alt text
 
 The `alt` of `poster`, `contestantPoster`, `adminPoster` and `shareImage` is a localized string, an object keyed by locale, such as `{ "en": "Candidates at the debate", "fi": "Ehdokkaat vaalitentissä" }`. The page shows the text of the current locale, falling back to the default locale and then to any locale that has a text. A poster with no `alt`, or with no text in any locale, is decorative: its image gets an empty `alt` and screen readers skip it. Give a poster an `alt` when it carries content a reader needs, such as text in the image.
 
-A plain string is refused as a poster's `alt`. `validateStoredCustomization` names `poster.alt` (or the `alt` of the other poster-shaped member) in its error, and the read side drops that poster alone and keeps the rest of the customization. The other images, the logo and the favicon, keep a plain string `alt`.
+A plain string is refused as a poster's `alt`. `validateStoredCustomization` names `poster.alt` (or the `alt` of the other poster-shaped member) in its error, and the read side drops that poster alone and keeps the rest of the customization.
 
 ### Partner logos
 
-`partnerLogos` is a list of at most 12 entries, shown at the bottom of the Voter App's front page in their stored order. The shape is `StoredPartnerLogosSchema` in [`storedPartnerLogo.schema.ts`](https://github.com/OpenVAA/voting-advice-application/blob/main/packages/app-shared/src/data/schemas/storedPartnerLogo.schema.ts). Each entry has:
+`partnerLogos` is a list of at most 12 entries, shown in their stored order at the bottom of the Voter App's front page, of the Contestant App's sign-in page and of the Admin App's. The Admin App's sign-in page on the central host names no project and shows none. The shape is `StoredPartnerLogosSchema` in [`storedPartnerLogo.schema.ts`](https://github.com/OpenVAA/voting-advice-application/blob/main/packages/app-shared/src/data/schemas/storedPartnerLogo.schema.ts). Each entry has:
 
 - `id`: a UUID, unique in the list.
 - `path` and an optional `pathDark`: the light and dark image.
-- `byLocale`: optional replacement images keyed by locale, each with its own `path` and optional `pathDark`. In a locale that has one, the replacement is shown instead of `path` and `pathDark`, so a replacement without a dark image shows its light image in both schemes.
+- `byLocale`: optional replacement images keyed by locale, each with its own `path` and optional `pathDark`; see [Per-locale images](#per-locale-images).
 - `alt`: a localized string, shown in the current locale with the default locale as fallback. A logo with no alt text is decorative.
 - `href`: an optional link, which must be an `http:` or `https:` address. A linked logo opens the page in a new tab with `rel="noopener noreferrer"`; when it has no alt text, the link is named `Partner: <host>`.
 
@@ -138,7 +147,7 @@ A project changes the title and the description per locale with [translation ove
 
 ### Branded account mail
 
-The sign-in and recovery mails, both those of the `account-access` Edge Function and those an administrator sends through `contestant-admin`, carry the project's branding: the light logo at the top and the link as a button in the light scheme's `primary`, with the text colour the theme derives for it. Only a raster logo (PNG, JPEG or WebP) is shown, because several mail clients do not render a linked SVG; a project whose light logo is an SVG, or that has none, gets its app name in bold text instead. When the button's text would fall below 4.5:1 on its colour, the mail shows the link as a plain text link instead of a button. The logo is linked by its public Storage URL on `ASSETS_URL`, a function secret described in [Deployment](/developers-guide/deployment#branding-uploads-and-the-mailed-logo).
+The sign-in and recovery mails, both those of the `account-access` Edge Function and those an administrator sends through `contestant-admin`, carry the project's branding: the light logo of the mail's locale, else the default light logo, at the top and the link as a button in the light scheme's `primary`, with the text colour the theme derives for it. Only a raster logo (PNG, JPEG or WebP) is shown, because several mail clients do not render a linked SVG; a mail for which neither is a raster image gets the app name in bold text instead. When the button's text would fall below 4.5:1 on its colour, the mail shows the link as a plain text link instead of a button. The logo is linked by its public Storage URL on `ASSETS_URL`, a function secret described in [Deployment](/developers-guide/deployment#branding-uploads-and-the-mailed-logo).
 
 ### Fonts from a stylesheet
 
@@ -146,7 +155,7 @@ A stylesheet font is a request to a third-party host. Every visitor's browser fe
 
 ### Before the project opens
 
-While a project is closed to voters, an anonymous visitor (on the Contestant App's and the Admin App's sign-in pages, and on the maintenance page) reads no settings row. The `get_public_app_settings` function answers the branding subset instead: `theme`, `font`, `favicon`, `publisherLogo` and `publisherName`, and the four images `poster`, `contestantPoster`, `adminPoster` and `shareImage`, so the sign-in pages show their posters and a link to the closed project still previews with its image. Translation overrides, the FAQ, the partner logos and every other member reach visitors only once the project opens.
+While a project is closed to voters, an anonymous visitor (on the Contestant App's and the Admin App's sign-in pages, and on the maintenance page) reads no settings row. The `get_public_app_settings` function answers the branding subset instead: `theme`, `font`, `favicon`, `publisherLogo` and `publisherName`, the four images `poster`, `contestantPoster`, `adminPoster` and `shareImage`, and `partnerLogos`, so the sign-in pages show their posters and the partner logos, and a link to the closed project still previews with its image. Translation overrides, the FAQ and every other member reach visitors only once the project opens.
 
 ### Hosting checks
 
@@ -232,12 +241,6 @@ An example with an image hero on the About page and a portrait video on the intr
 ```
 
 A stored hero that fails the schema drops the whole `pages` member on the read side, and the pages show their emojis; the rest of the customization still applies. The hero image files live in the `public-assets` bucket like the other branding images.
-
-### Per-locale images
-
-An image hero's `image` is `StoredLocalizedPosterSchema`: a poster (`path`, optional `pathDark`, `width`, `height`, `focalPoint`, and a localized `alt`) with an optional `byLocale` record keyed by locale. Each entry is `StoredLocalizedImageSchema` from [`storedImage.schema.ts`](https://github.com/OpenVAA/voting-advice-application/blob/main/packages/app-shared/src/data/schemas/storedImage.schema.ts): `{ path, pathDark?, width?, height?, focalPoint? }`, strict, with no `alt`. The partner logos use the same entry shape.
-
-`pickLocaleImage(image, locale)` from `@openvaa/app-shared` picks the files a locale shows: the locale's `byLocale` entry, when there is one, replaces the light and dark files, the size and the focal point together; otherwise the default image's own are used. An entry without `pathDark` therefore shows its light file in both schemes. The alt text is resolved separately, from the image's own `alt`, in the current locale with the default locale as fallback, exactly as for a [poster](#poster-alt-text).
 
 ### Page texts
 

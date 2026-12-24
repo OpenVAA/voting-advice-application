@@ -1,23 +1,18 @@
 {
   "adminApp.argumentCondensation": {
-    "title": "Argumenttien tiivistäminen",
-    "description": "Tiivistä ja hallinnoi väittämien argumentteja.",
+    "title": "Perustelujen tiivistäminen",
+    "description": "Tiivistä ja hallinnoi väittämien perusteluja.",
     "generate": {
-      "allQuestions": "Luo argumentteja kaikille väittämille",
-      "button": "Luo argumentit",
+      "allQuestions": "Luo perusteluja kaikille väittämille",
+      "button": "Luo perustelut",
       "buttonLoading": "Luodaan...",
       "noQuestionsForElection": "Valitulle vaalille ei löytynyt väittämiä.",
       "selectElection": "Valitse vaalit",
       "selectElectionPlaceholder": "Valitse vaalit...",
-      "selectedQuestions": "Luo argumentteja vain valituille väittämille",
-      "questionType": "Väittämien valinta",
+      "selectedQuestions": "Luo perusteluja vain valituille väittämille",
       "selectAll": "Valitse kaikki",
       "unselectAll": "Poista kaikki valinnat",
-      "loadingQuestionsFailed": "Vaalin väittämiä ei voitu ladata. Yritä uudelleen lataamalla sivu uudelleen.",
-      "reasons": {
-        "noElection": "Valitse ensin vaalit.",
-        "noQuestions": "Valitse vähintään yksi väittämä."
-      }
+      "failed": "Tehtävää ei voitu käynnistää. Yritä uudelleen."
     }
   }
 }

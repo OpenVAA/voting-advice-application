@@ -47,7 +47,7 @@ The Contestant App's entry screen. It offers the ways into the app and holds no 
   import { getContestantContext } from '#lib/contexts/contestant/index.ts';
   import { getLayoutContext } from '#lib/contexts/layout/index.ts';
   import { Footer } from '#lib/dynamic-components/footer/index.ts';
-  import { PartnerLogoStrip } from '#lib/dynamic-components/partnerLogos/index.ts';
+  import { PartnerLogoStrip } from '#lib/dynamic-components/partnerLogoStrip/index.ts';
   import { goto } from '$app/navigation';
   import { page } from '$app/state';
   import type { PageData } from './$types';
@@ -187,7 +187,7 @@ The Contestant App's entry screen. It offers the ways into the app and holds no 
         data-testid="login-identity-provider-sign-in" />
     {/if}
     {#if registerOffered}
-      <TextDivider text={t('common.or')} class="my-sm" />
+      <TextDivider text={t('common.or')} />
       <Button
         variant="main"
         href={getRoute.current('ContestantAppRegister')}
@@ -205,9 +205,7 @@ The Contestant App's entry screen. It offers the ways into the app and holds no 
         text={t('contestantApp.common.voterApp')}
         data-testid="login-voter-app-link" />
     {/if}
-    {#if contestantCtx.appCustomization.current.partnerLogos?.length}
-      <PartnerLogoStrip logos={contestantCtx.appCustomization.current.partnerLogos} class="mt-xl" />
-    {/if}
+    <PartnerLogoStrip logos={contestantCtx.appCustomization.current.partnerLogos} class="mt-xl" />
     <Footer />
   {/snippet}
 </MainContent>

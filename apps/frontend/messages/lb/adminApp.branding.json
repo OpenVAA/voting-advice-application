@@ -166,16 +166,6 @@
       "dark": "Donkel (fakultativ)",
       "darkNeedsLight": "Setzt fir d’éischt e hellt Bild derbäi.",
       "light": "Hell",
-      "locale": {
-        "dark": "Bild fir den donkele Modus op {language}",
-        "images": "Anert Bild fir eng Sprooch",
-        "info": "Eng Sprooch ouni eegent Bild weist d’Bild hei driwwer.",
-        "light": "Bild op {language}",
-        "remove": "{image} ewechhuelen",
-        "removeConfirm": "{image} ewechhuelen?",
-        "removeWithDarkConfirm": "{image} ewechhuelen? Säi Bild fir den donkele Modus gëtt och geläscht."
-      },
-      "remove": "Läschen",
       "removeDark": "Donkelt Bild läschen",
       "removeDarkConfirm": "Dat donkelt Bild läschen? Dat hellt Bild gëtt dann am donkelen Thema benotzt.",
       "removeLight": "Hellt Bild läschen",
@@ -207,9 +197,18 @@
       "variants": {
         "dark": "donkel",
         "light": "hell"
+      },
+      "locale": {
+        "dark": "Bild fir dat donkelt Thema op {language}",
+        "images": "Anert Bild fir eng Sprooch",
+        "info": "Eng Sprooch ouni eegent Bild weist d’Bild hei driwwer.",
+        "light": "Bild op {language}",
+        "remove": "{image} ewechhuelen",
+        "removeConfirm": "{image} ewechhuelen?",
+        "removeWithDarkConfirm": "{image} ewechhuelen? Säi Bild fir dat donkelt Thema gëtt och geläscht."
       }
     },
-    "intro": "Ännert d’Faarwen, d’Schrëft an d’Biller vun den Appe vun dëse Walen. Gespäichert Ännerunge gëllen direkt: d’Wieler gesinn se, wann se d’App déi nächst Kéier opmaachen.",
+    "intro": "Ännert d’Faarwen, d’Schrëft an d’Biller vun den Appe vun dësem Projet. Gespäichert Ännerunge gëllen direkt: d’Wieler gesinn se, wann se d’App déi nächst Kéier opmaachen.",
     "loadFailed": "D’Astellunge vum Ausgesinn konnten net gelueden ginn. Luet d’Säit nei, fir et nach eng Kéier ze probéieren.",
     "notices": {
       "colorsSaved": "D’Faarwe goufe gespäichert. D’Wieler gesinn se, wann se d’App déi nächst Kéier opmaachen.",

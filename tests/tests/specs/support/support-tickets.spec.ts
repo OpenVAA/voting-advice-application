@@ -42,7 +42,7 @@ import type { SupabaseClient } from '@supabase/supabase-js';
  * 2. An admin of the project finds both on the Support page by searching, with their details; a page past the last shows the empty page with a link back to the first. The paging itself is proven by the unit and pgTAP tests.
  * 3. The admin resolves both tickets at once with the versions the page listed, and each resolve leaves an audit row that holds no address.
  * 4. A contestant gets no Support page, and the RPC refuses their session.
- * 5. The error page, both sign-in screens, both forgot-password screens and the email-sent screen each open the support form.
+ * 5. The error page, the admin sign-in screen, both forgot-password screens and the email-sent screen each open the support form; the contestant login screen has no support button and leads to the help page.
  * 6. Sending feedback keeps the page's address.
  * 7. With two admins of the project opted in to the ticket notifications, neither address is in the settings, the form's answer, the HTML of the Voter App's front page, the contestant login, the Help page or the error page, or any `mailto:` link, read signed out and as the reporter, from the server's answer and from the hydrated page. It runs last, so that a failure of it skips nothing after it.
  *
@@ -439,7 +439,7 @@ test('refusal: a user without feedback.read gets no Support page and no ticket',
   expect(JSON.stringify(answer.body).includes(references.voter), 'the refusal lists no ticket').toBe(false);
 });
 
-test('entry points: the error page, the admin sign-in screen, both forgot-password screens and the email-sent screen open the support form, and the contestant sign-in screen leads to the help page', async ({
+test('entry points: the error page, the admin sign-in screen, both forgot-password screens and the email-sent screen open the support form, and the contestant login screen leads to the help page', async ({
   page
 }) => {
   const disclosure = await openErrorPageSupport(page);

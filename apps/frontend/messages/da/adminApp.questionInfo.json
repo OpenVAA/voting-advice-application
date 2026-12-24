@@ -1,15 +1,16 @@
 {
   "adminApp.questionInfo": {
     "title": "Spørgsmålsinformation",
-    "description": "Generér kontekstuel information til valgspørgsmål, herunder termdefinitioner og informative sektioner for at hjælpe vælgere med bedre at forstå spørgsmålene.",
+    "description": "Generér kontekstuel information til valgtestens spørgsmål, herunder termdefinitioner og informative sektioner for at hjælpe vælgere med bedre at forstå spørgsmålene.",
     "selectElection": "Vælg valg",
     "selectQuestions": "Vælg spørgsmål",
-    "noQuestions": "Ingen meningsspørgsmål fundet for dette valg",
+    "noQuestions": "Ingen holdningsspørgsmål fundet for dette valg",
     "generate": {
       "button": "Generér spørgsmålsinformation",
       "buttonLoading": "Genererer...",
       "allQuestions": "Alle holdningsspørgsmål",
-      "selectedQuestions": "Valgte spørgsmål"
+      "selectedQuestions": "Valgte spørgsmål",
+      "failed": "Jobbet kunne ikke startes. Prøv igen."
     },
     "options": {
       "heading": "Genereringsindstillinger",

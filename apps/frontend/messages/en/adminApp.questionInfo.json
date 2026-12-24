@@ -1,7 +1,7 @@
 {
   "adminApp.questionInfo": {
     "title": "Question Info",
-    "description": "Generate contextual information for VAA questions including term definitions and informational sections to help voters better understand the questions.",
+    "description": "Generate contextual information for Election Compass questions, including term definitions and informational sections to help voters better understand the questions.",
     "selectElection": "Select Election",
     "selectQuestions": "Select Questions",
     "noQuestions": "No opinion questions found for this election",

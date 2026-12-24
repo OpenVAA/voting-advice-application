@@ -20,7 +20,7 @@ Accesses `AppContext` (the app, the locale, the contact) and the support writer.
 
 ### Accessibility
 
-The category is a radio group named by its legend; the message has a visible label, a limit of 4,000 characters and a counter; Send stays reachable while the message is blank and says why. The honeypot field is out of the tab order and hidden from assistive technology. While a request is being sent, the message and reply fields are read-only and a visually hidden status region says so and takes focus. The reference is shown in a status region that takes focus; a failure is shown in an alert that takes focus.
+The category is a select named by its visible label; the message has a visible label, a limit of 4,000 characters and a counter; Send stays reachable while the message is blank and says why. The honeypot field is out of the tab order and hidden from assistive technology. While a request is being sent, the message and reply fields are read-only and a visually hidden status region says so and takes focus. The reference is shown in a status region that takes focus; a failure is shown in an alert that takes focus.
 
 ### Tracking events
 

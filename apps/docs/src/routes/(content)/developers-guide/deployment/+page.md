@@ -348,7 +348,7 @@ The application code of such a repository follows the same rule. It adds Admin A
 
 A deployment that serves one project, whose database ends at migration `00037`, upgrades in the three steps every deploy takes, in this order:
 
-1. **Push the migrations** `00038` to `00052`, with `infra/scripts/push-migrations.sh` as in [The Supabase project](#the-supabase-project), or through the pipeline's confirmed push. The earlier migrations are not changed, so the database takes only these fifteen.
+1. **Push the migrations** `00038` to `00054`, with `infra/scripts/push-migrations.sh` as in [The Supabase project](#the-supabase-project), or through the pipeline's confirmed push. The earlier migrations are not changed, so the database takes only these seventeen.
 2. **Deploy the functions**, all five with one `supabase functions deploy`. `support-notify` is new, and is deployed without JWT verification, as its block of `config.toml` sets.
 3. **Deploy the image** of the new commit.
 

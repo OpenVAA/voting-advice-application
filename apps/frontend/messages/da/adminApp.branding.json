@@ -166,16 +166,6 @@
       "dark": "Mørkt (valgfrit)",
       "darkNeedsLight": "Tilføj først et lyst billede.",
       "light": "Lyst",
-      "locale": {
-        "dark": "Billede til mørk tilstand på {language}",
-        "images": "Andet billede for et sprog",
-        "info": "Et sprog uden eget billede viser billedet ovenfor.",
-        "light": "Billede på {language}",
-        "remove": "Fjern {image}",
-        "removeConfirm": "Vil du fjerne {image}?",
-        "removeWithDarkConfirm": "Vil du fjerne {image}? Dets billede til mørk tilstand fjernes også."
-      },
-      "remove": "Fjern",
       "removeDark": "Fjern det mørke billede",
       "removeDarkConfirm": "Fjern det mørke billede? Det lyse billede bruges så i det mørke tema.",
       "removeLight": "Fjern det lyse billede",
@@ -207,6 +197,15 @@
       "variants": {
         "dark": "mørkt",
         "light": "lyst"
+      },
+      "locale": {
+        "dark": "Billede til mørkt tema på {language}",
+        "images": "Andet billede for et sprog",
+        "info": "Et sprog uden eget billede viser billedet ovenfor.",
+        "light": "Billede på {language}",
+        "remove": "Fjern {image}",
+        "removeConfirm": "Vil du fjerne {image}?",
+        "removeWithDarkConfirm": "Vil du fjerne {image}? Dets billede til mørkt tema fjernes også."
       }
     },
     "intro": "Skift farverne, skrifttypen og billederne i dette projekts apps. Gemte ændringer gælder med det samme: vælgerne ser dem, næste gang de åbner appen.",

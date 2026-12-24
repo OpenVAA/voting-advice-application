@@ -36,7 +36,23 @@
       ],
       "unservedLocales": "Teksti kielillä {languages}, joita tämä projekti ei käytä, jätetään tiedostosta pois. Kun tiedosto tuodaan myöhemmin, tallennettu teksti säilyy.",
       "download": "Lataa tiedosto",
-      "done": "Viety {fileName}: {categories} teemaa ja {questions} kysymystä.",
+      "done": [
+        {
+          "declarations": ["input fileName", "input categories", "input questions"],
+          "selectors": ["categories", "questions"],
+          "match": {
+            "categories=0, questions=0": "Viety {fileName}: ei teemoja ja ei kysymyksiä.",
+            "categories=0, questions=1": "Viety {fileName}: ei teemoja ja 1 kysymys.",
+            "categories=0, questions=*": "Viety {fileName}: ei teemoja ja {questions} kysymystä.",
+            "categories=1, questions=0": "Viety {fileName}: 1 teema ja ei kysymyksiä.",
+            "categories=1, questions=1": "Viety {fileName}: 1 teema ja 1 kysymys.",
+            "categories=1, questions=*": "Viety {fileName}: 1 teema ja {questions} kysymystä.",
+            "categories=*, questions=0": "Viety {fileName}: {categories} teemaa ja ei kysymyksiä.",
+            "categories=*, questions=1": "Viety {fileName}: {categories} teemaa ja 1 kysymys.",
+            "categories=*, questions=*": "Viety {fileName}: {categories} teemaa ja {questions} kysymystä."
+          }
+        }
+      ],
       "doneImages": [
         {
           "declarations": ["input count"],
@@ -55,8 +71,8 @@
           "declarations": ["input count"],
           "selectors": ["count"],
           "match": {
-            "count=1": "1 kategoria",
-            "count=*": "{count} kategoriaa"
+            "count=1": "1 teema",
+            "count=*": "{count} teemaa"
           }
         }
       ],
@@ -127,7 +143,7 @@
       "confirm": "Vaativat vahvistuksesi",
       "unchanged": "Ennallaan",
       "errors": "Virheelliset",
-      "draftCategories": "Uudet luonnosteemat",
+      "autoCategories": "Automaattisesti luodut teemat",
       "notices": "Huomautukset",
       "absent": [
         {
@@ -200,17 +216,24 @@
           "declarations": ["input kind", "input status"],
           "selectors": ["kind", "status"],
           "match": {
-            "kind=category, status=draft": "Luonnossolu ohitetaan: olemassa oleva kategoria säilyttää tilansa ja pysyy luonnoksena. Julkaise se listassa.",
-            "kind=category, status=visible": "Luonnossolu ohitetaan: olemassa oleva kategoria säilyttää tilansa ja näkyy edelleen äänestäjille. Peru sen julkaisu listassa.",
+            "kind=category, status=draft": "Luonnossolu ohitetaan: olemassa oleva teema säilyttää tilansa ja pysyy luonnoksena. Julkaise se listassa.",
+            "kind=category, status=visible": "Luonnossolu ohitetaan: olemassa oleva teema säilyttää tilansa ja näkyy edelleen äänestäjille. Peru sen julkaisu listassa.",
             "kind=question, status=draft": "Luonnossolu ohitetaan: olemassa oleva kysymys säilyttää tilansa ja pysyy luonnoksena. Julkaise se listassa.",
             "kind=question, status=visible": "Luonnossolu ohitetaan: olemassa oleva kysymys säilyttää tilansa ja näkyy edelleen äänestäjille. Peru sen julkaisu listassa."
           }
         }
       ],
       "newDraftDefault": "Tulee luonnoksena, koska sen luonnossolu on tyhjä. Kirjoita siihen false, niin se julkaistaan tuonnissa.",
-      "newPublished": "Julkaistaan tuonnissa: äänestäjät näkevät sen {whenClause}.",
-      "whenNow": "heti",
-      "whenCategory": "kun sen teema {category} on julkaistu",
+      "newPublished": [
+        {
+          "declarations": ["input when", "input category"],
+          "selectors": ["when"],
+          "match": {
+            "when=now": "Julkaistaan tuonnissa: äänestäjät näkevät sen heti.",
+            "when=category": "Julkaistaan tuonnissa: äänestäjät näkevät sen, kun sen teema {category} on julkaistu."
+          }
+        }
+      ],
       "categoryPublishes": [
         {
           "declarations": ["input count"],
@@ -307,9 +330,9 @@
           "declarations": ["input count"],
           "selectors": ["count"],
           "match": {
-            "count=0": "Luonnosteemoja ei luotu",
-            "count=1": "1 luonnosteema luotu",
-            "count=*": "{count} luonnosteemaa luotu"
+            "count=0": "Teemoja ei luotu automaattisesti",
+            "count=1": "1 teema luotu automaattisesti (luonnoksena)",
+            "count=*": "{count} teemaa luotu automaattisesti (luonnoksina)"
           }
         }
       ],
@@ -344,7 +367,7 @@
           "declarations": ["input kind"],
           "selectors": ["kind"],
           "match": {
-            "kind=category": "Kategoriarivillä ei voi olla arvoa tässä sarakkeessa.",
+            "kind=category": "Teemarivillä ei voi olla arvoa tässä sarakkeessa.",
             "kind=question": "Kysymysrivillä ei voi olla arvoa tässä sarakkeessa."
           }
         }

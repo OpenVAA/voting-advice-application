@@ -164,8 +164,9 @@ const CONTESTANT_POSTER_ALT: Record<(typeof LOCALES)[number], string> = {
 /** The two partner logos the editor adds: the first with a dark file and a link, the second with a Finnish replacement. */
 const [PARTNER_A, PARTNER_B] = PERM_FRONT_PAGE_PARTNERS;
 
-/** The light and dark image boxes of the editor with one partner logo: a pair per image slot and page hero slot, and one of the logo. */
-const EDITOR_BOX_PAIRS = IMAGE_SLOTS.length + PAGE_HERO_SLOTS.length + 1;
+/** The light and dark image boxes of the editor with one partner logo: a pair per image slot and page hero slot, a pair per locale in every image slot but the favicon, and one of the logo. */
+const EDITOR_BOX_PAIRS =
+  IMAGE_SLOTS.length + PAGE_HERO_SLOTS.length + (IMAGE_SLOTS.length - 1) * staticSettings.supportedLocales.length + 1;
 
 /** The same with that logo's form open, which adds a pair per locale. */
 const EDITOR_BOX_PAIRS_WITH_FORM = EDITOR_BOX_PAIRS + staticSettings.supportedLocales.length;

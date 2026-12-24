@@ -33,7 +33,15 @@ import { answersOf, imageOf, parseAnswersColumn, parseImageColumn } from '../uti
 import { parseWithPartialPreserve, reportParseFailure } from '../utils/parseOutcome';
 import { parseStoredContentPages } from '../utils/parseStoredContentPages';
 import { parseStoredCustomization } from '../utils/parseStoredCustomization';
-import { parseStoredBrandingImage, parseStoredFont, parseStoredImage, parseStoredPoster } from '../utils/storageUrl';
+import { parseStoredPartnerLogos } from '../utils/parseStoredPartnerLogos';
+import { PUBLIC_CUSTOMIZATION_KEYS } from '../utils/publicCustomizationKeys';
+import { parseRpcAnswer } from '../utils/rpcAnswer';
+import {
+  parseStoredFont,
+  parseStoredImage,
+  parseStoredImageWithAlt,
+  parseStoredLocalizedImage
+} from '../utils/storageUrl';
 import { toDataObject } from '../utils/toDataObject';
 import type { LocalizedChoice, StoredImage, StoredSettings, ThemeInput } from '@openvaa/app-shared';
 import type {
@@ -113,30 +121,6 @@ function storedPublicSettings(answer: Record<string, unknown>): Record<string, u
 function answerImageResolver(supabaseUrl: string): (stored: StoredImage) => Image | undefined {
   return (stored) => parseStoredImage(stored, supabaseUrl);
 }
-
-/**
- * Report the stored analytics members `getPublicAnalyticsSettings` refused, under the event name every settings refusal is reported under, with their paths and never their values.
- * @param issues - The issues the read answered.
- */
-export function reportPublicAnalyticsRefusal(issues: Array<ParseIssue>): void {
-  reportParseFailure(SETTINGS_PARSE_FAILURE_MESSAGE, { column: 'app_settings.settings' }, issues, false);
-}
-
-/**
- * The customization members `get_public_app_settings` answers for a closed project: the branding, the posters, the share image and the partner logos a caller who can read no settings row of it still sees.
- */
-const PUBLIC_CUSTOMIZATION_KEYS = [
-  'theme',
-  'font',
-  'favicon',
-  'publisherLogo',
-  'publisherName',
-  'poster',
-  'contestantPoster',
-  'adminPoster',
-  'shareImage',
-  'partnerLogos'
-] as const;
 
 /**
  * Copy the branding members of the `get_public_app_settings` answer, as a value for `StoredCustomizationSchema` to validate.
@@ -516,15 +500,15 @@ export class SupabaseDataProvider extends supabaseAdapterMixin(UniversalAdapter)
     }
 
     // Convert image storage paths to URLs and localize the posters' and partner logos' alt. The images are already validated members of the parsed value, so each parser receives its declared type with no cast.
-    result.publisherLogo = parseStoredBrandingImage(stored.publisherLogo, supabaseUrl, locale);
-    result.poster = parseStoredPoster(stored.poster, supabaseUrl, locale, this.defaultLocale);
-    result.contestantPoster = parseStoredPoster(stored.contestantPoster, supabaseUrl, locale, this.defaultLocale);
-    result.adminPoster = parseStoredPoster(stored.adminPoster, supabaseUrl, locale, this.defaultLocale);
-    result.shareImage = parseStoredPoster(stored.shareImage, supabaseUrl, locale, this.defaultLocale);
-    result.partnerLogos = parseStoredPartnerLogos(stored.partnerLogos, supabaseUrl, locale, this.defaultLocale);
-    result.pages = parseStoredContentPages(stored.pages, supabaseUrl, locale, this.defaultLocale);
-    result.favicon = parseStoredImage(stored.favicon, supabaseUrl);
-    result.font = parseStoredFont(stored.font, supabaseUrl);
+    result.publisherLogo = parseStoredLocalizedImage(stored.publisherLogo, context);
+    result.poster = parseStoredImageWithAlt(stored.poster, context);
+    result.contestantPoster = parseStoredImageWithAlt(stored.contestantPoster, context);
+    result.adminPoster = parseStoredImageWithAlt(stored.adminPoster, context);
+    result.shareImage = parseStoredImageWithAlt(stored.shareImage, context);
+    result.partnerLogos = parseStoredPartnerLogos(stored.partnerLogos, context);
+    result.pages = parseStoredContentPages(stored.pages, context);
+    result.favicon = parseStoredImage(stored.favicon, context.supabaseUrl);
+    result.font = parseStoredFont(stored.font, context.supabaseUrl);
     if (stored.theme) result.theme = deriveStoredTheme(stored.theme);
 
     // Localize translation overrides (each value is a LocalizedString)

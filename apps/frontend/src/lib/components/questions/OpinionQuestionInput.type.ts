@@ -39,7 +39,12 @@ export type OpinionQuestionInputProps = QuestionInputProps & {
    */
   onChange?: (details: { value: unknown; question: AnyQuestionVariant }) => void;
   /**
-   * Instructions for filling in the answer, shown in answer mode only. Pass it only where a contestant answers. @default undefined
+   * Event handler triggered when a single-choice or boolean answer is confirmed by a pointer selection, Enter or Space. It is never fired by the arrow keys or by the other input types.
+   * @param question - The `Question` whose answer was confirmed.
+   */
+  onConfirm?: (details: { question: AnyQuestionVariant }) => void;
+  /**
+   * Instructions for filling in the answer, shown below the input in answer mode only, where they describe the control or the group. Pass it only where a contestant answers. @default undefined
    */
   fillingInfo?: string;
 };

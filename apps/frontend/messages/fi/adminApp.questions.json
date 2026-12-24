@@ -2,9 +2,6 @@
   "adminApp.questions": {
     "title": "Kysymykset",
     "intro": "Kysymykset, joihin äänestäjät vastaavat, teemoittain. Täällä voit julkaista, järjestää ja poistaa niitä.",
-    "frontPage": {
-      "description": "Hallinnoi kysymyksiä ja niiden teemoja."
-    },
     "list": {
       "total": [
         {
@@ -57,7 +54,7 @@
       "opinion": "Mielipide",
       "info": "Taustatieto",
       "opinionHint": "Väittämät, joiden perusteella äänestäjiä verrataan ehdokkaisiin ja puolueisiin.",
-      "infoHint": "Taustakysymykset, kuten ikä tai ammatti. Niitä ei käytetä vertailussa."
+      "infoHint": "Taustatietokysymykset, kuten ikä tai ammatti. Niitä ei käytetä vertailussa."
     },
     "types": {
       "text": "Teksti",
@@ -106,6 +103,11 @@
       "questionsNotReady": "keskeneräiset kysymykset: {questions}"
     },
     "category": {
+      "leave": {
+        "title": "Poistutaanko tallentamatta?",
+        "body": "Tähän teemaan tekemiäsi muutoksia ei ole tallennettu. Jos poistut, ne menetetään.",
+        "confirm": "Poistu tallentamatta"
+      },
       "untitled": "Nimetön teema",
       "meta": [
         {
@@ -135,6 +137,7 @@
       "created": "Teema {category} lisättiin luonnoksena.",
       "saved": "Teema {category} tallennettiin.",
       "conflict": "Joku muutti tätä teemaa sen jälkeen, kun avasit sen. Lataa sivu uudelleen nähdäksesi hänen versionsa, tai tallenna uudelleen korvataksesi sen.",
+      "notReady": "Ei tallennettu: julkaistun teeman ja sen julkaistujen kysymysten on pysyttävä valmiina: {reasons}.",
       "reload": "Lataa teema uudelleen",
       "typeChangeTitle": "Muutetaanko teeman {category} tyyppi?",
       "typeChangeBody": [

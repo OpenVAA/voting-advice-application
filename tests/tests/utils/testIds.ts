@@ -438,6 +438,10 @@ export const testIds = {
       imageFile: { light: 'branding-image-file-light', dark: 'branding-image-file-dark' },
       // A poster slot's multilingual alt-text input, on the input's container.
       imageAlt: 'branding-image-alt',
+      // The `<details>` disclosure of a slot's per-locale replacement images, in every slot but the favicon.
+      imageLocales: 'branding-image-locales',
+      // What the test id of a locale's image input begins with, on the input's container: `<prefix>-<code>-light` or `<prefix>-<code>-dark`.
+      imageLocaleFilePrefix: 'branding-image-file-locale',
       // The Partner logos group (PartnerLogoList.svelte, PartnerLogoForm.svelte).
       partnerLogos: {
         // The group's section.
@@ -623,6 +627,7 @@ export const testIds = {
       //  - popupInfoModal: the modal/drawer body (QuestionExtendedInfo root rendered inside the Drawer) so expectInfoMode(q,'popup') can assert the open modal.
       //  - infoSection: per-customData.infoSections section (keyed by index) on QuestionExtendedInfo.svelte so expectInfoSections([...]) can enumerate.
       //  - argumentsExpander: the collapsible Arguments block wrapper on QuestionExtendedInfo.svelte (sibling to the per-index infoSection blocks). Its content (the per-group blocks) mounts only when expanded, so expectArguments expands it before reading the group.
+      //  - termsExpander: the collapsible Terms block wrapper on QuestionExtendedInfo.svelte, beside the Arguments block. Its definition list mounts only when expanded.
       //  - argumentGroup: per-argument group on QuestionArguments.svelte. For categorical questions the group is keyed by choiceId (mirrors the keyed feedback-rating-{value} pattern); non-categorical groups fall back to the argument type. So expectArguments(q,type) can target a group.
       //  - termTrigger: the in-text <Term> trigger span (QuestionHeading.svelte) and
       //  - termPopup: its definition popup (Term.svelte) — so the voter journey can hover/read the term affordance + definition.
@@ -630,6 +635,7 @@ export const testIds = {
       popupInfoModal: 'voter-questions-popup-info-modal',
       infoSection: 'voter-questions-info-section',
       argumentsExpander: 'voter-questions-arguments',
+      termsExpander: 'voter-questions-terms',
       argumentGroup: 'voter-questions-argument-group',
       termTrigger: 'voter-questions-term-trigger',
       termPopup: 'voter-questions-term-popup'
@@ -740,7 +746,7 @@ export const testIds = {
     support: {
       // The support form, in its dialog, on the Help page and on the error page.
       form: 'support-form',
-      // The category select.
+      // The category select, whose options' values are the categories.
       category: 'support-category',
       message: 'support-message',
       replyEmail: 'support-reply-email',

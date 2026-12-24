@@ -3,6 +3,15 @@
     "targetLanguage": {
       "label": "Kohdekieli",
       "help": "Kieli, jolla sisältö luodaan. Väittämät käsitellään ja tulokset tallennetaan tällä kielellä."
+    },
+    "generate": {
+      "questionScope": "Väittämien valinta",
+      "loadingQuestionsFailed": "Vaalin väittämiä ei voitu ladata. Yritä uudelleen lataamalla sivu uudelleen.",
+      "reasons": {
+        "noLanguage": "Tämä työkalu ei tue mitään projektin kielistä.",
+        "noElection": "Valitse ensin vaalit.",
+        "noQuestions": "Valitse vähintään yksi väittämä."
+      }
     }
   }
 }

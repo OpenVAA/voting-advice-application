@@ -1,8 +1,7 @@
 /**
  * Check whether we have the necessary electionId and constituencyId parameters or if we can imply them:
- * 1. If they name an election or a constituency the application does not hold, redirect to the same address without it.
- * 2. If we don't have them, redirect to the necessary selection page.
- * 3. If we do, download the question and nomination data.
+ * 1. If we don't have them, redirect to the necessary selection page.
+ * 2. If we do, download the question and nomination data.
  *
  * Load the data used by the located parts of the voter app, i.e. those requiring the elections and constituencies to be selected.
  *
@@ -14,7 +13,6 @@ import { createDataProvider, createSupabaseUniversalClient } from '#lib/api/data
 import { t } from '#lib/i18n/index.ts';
 import { getLocale } from '#lib/paraglide/runtime.js';
 import {
-  addressWithoutUnknownIds,
   buildRoute,
   getImpliedConstituencyIds,
   getImpliedElectionIds,
@@ -24,9 +22,7 @@ import {
   selectionDataOf
 } from '#lib/routes/index.ts';
 import { projectOfLoad } from '#lib/utils/loadProject.ts';
-import { browser } from '$app/env';
 import type { Id } from '@openvaa/core';
-import type { DataRoot } from '@openvaa/data';
 
 /**
  * Whether an id parameter names an actual selection.
@@ -64,113 +60,75 @@ export async function load({ data, fetch, parent, untrack, url }) {
     return nextKv ? `${base}${base.includes('?') ? '&' : '?'}${nextKv}` : base;
   }
 
-  if (hasSelection(electionId) && hasSelection(constituencyId)) {
-    const locatedData = readLocatedData({ electionId, constituencyId });
-    // An address opened directly may hold ids of another application, such as an old link's. They are checked on the server, where the page waits for the root load in any case, and beside the reads, which have started. In the browser the selection comes from the application's own pages and `parent()` would delay the page.
-    if (!browser) {
-      const selectionData = await readSelectionData();
-      if (selectionData) redirectFromUnknownIds(selectionData.dataRoot);
-    }
-    return locatedData;
-  }
-
   // Try to imply ids if not provided
-  const selectionData = await readSelectionData();
-  if (!selectionData) error(500, t('error.default'));
-  const { appSettings, dataRoot } = selectionData;
-  redirectFromUnknownIds(dataRoot);
-  if (!hasSelection(electionId)) {
-    electionId = getImpliedElectionIds({
-      appSettings,
-      dataRoot,
-      selectedConstituencyIds: hasSelection(constituencyId) ? [constituencyId].flat() : undefined
-    });
-    if (!hasSelection(electionId)) {
-      redirect(
-        307,
-        withNext(
-          buildRoute({
-            route: 'Elections',
-            locale: lang
-          })
-        )
-      );
-    }
-  }
-
-  if (!hasSelection(constituencyId)) {
-    constituencyId = getImpliedConstituencyIds({
-      dataRoot,
-      selectedElectionIds: [electionId].flat()
-    });
-    if (!hasSelection(constituencyId)) {
-      redirect(
-        307,
-        withNext(
-          buildRoute({
-            route: 'Constituencies',
-            electionId,
-            locale: lang
-          })
-        )
-      );
-    }
-  }
-
-  return readLocatedData({ electionId, constituencyId });
-
-  /**
-   * The settings, elections and constituencies of the root load, as a temporary data root the selection is decided from.
-   */
-  async function readSelectionData() {
+  if (!hasSelection(electionId) || !hasSelection(constituencyId)) {
     const { appSettingsData, constituencyData, electionData } = await parent();
-    return selectionDataOf({
+    // A temporary data root we use for implication
+    const selectionData = selectionDataOf({
       appSettingsData: await appSettingsData,
       electionData: await electionData,
       constituencyData: await constituencyData
     });
+    if (!selectionData) error(500, t('error.default'));
+    const { appSettings, dataRoot } = selectionData;
+    if (!hasSelection(electionId)) {
+      electionId = getImpliedElectionIds({
+        appSettings,
+        dataRoot,
+        selectedConstituencyIds: hasSelection(constituencyId) ? [constituencyId].flat() : undefined
+      });
+      if (!hasSelection(electionId)) {
+        redirect(
+          307,
+          withNext(
+            buildRoute({
+              route: 'Elections',
+              locale: lang,
+              ...researchParams
+            })
+          )
+        );
+      }
+    }
+
+    if (!hasSelection(constituencyId)) {
+      constituencyId = getImpliedConstituencyIds({
+        dataRoot,
+        selectedElectionIds: [electionId].flat()
+      });
+      if (!hasSelection(constituencyId)) {
+        redirect(
+          307,
+          withNext(
+            buildRoute({
+              route: 'Constituencies',
+              electionId,
+              locale: lang,
+              ...researchParams
+            })
+          )
+        );
+      }
+    }
   }
 
-  /**
-   * Redirect to the address without its unknown election and constituency ids, when it holds any.
-   */
-  function redirectFromUnknownIds(dataRoot: DataRoot): void {
-    const known = addressWithoutUnknownIds({ dataRoot, pathname, search });
-    if (known) redirect(307, known);
-  }
-
-  /**
-   * Start reading the question and nomination data of the selection.
-   */
-  function readLocatedData({
-    electionId,
-    constituencyId
-  }: {
-    electionId: Id | Array<Id>;
-    constituencyId: Id | Array<Id>;
-  }) {
-    // The client is built from this route's OWN server-load data rather than taken from `await parent()` on purpose: `parent()` does not resolve until the root load's four Supabase round-trips have finished, and the two calls below used to run in parallel with them. Blocking them behind the root measurably broke `afterNavigate`'s single-`requestAnimationFrame` focus reset, which finds no question heading yet and never retries. See this route's `+layout.server.ts` for the full reasoning and for the cost the operator accepted.
-    const supabaseClient = createSupabaseUniversalClient({ fetch, cookies: data.supabaseCookies });
-    const dataProvider = createDataProvider({
-      fetch,
-      client: supabaseClient,
-      projectId: projectOfLoad(data.projectId)
-    });
-    return {
-      // Both promises below are returned UNAWAITED on purpose: they stream, and SvelteKit resolves them after this load returns. That is safe under per-request instancing because the promise captures THIS request's own adapter, which nothing else can rebind; do not "fix" it by awaiting.
-      questionData: dataProvider
-        .getQuestionData({
-          electionId,
-          locale: lang
-        })
-        .catch((e) => e),
-      nominationData: dataProvider
-        .getNominationData({
-          electionId,
-          constituencyId,
-          locale: lang
-        })
-        .catch((e) => e)
-    };
-  }
+  // The client is built from this route's own server-load data, not taken from `await parent()`: `parent()` resolves only when the root load's four Supabase round-trips have finished, and these reads run in parallel with them. Waiting would also delay the question heading past `afterNavigate`'s single-`requestAnimationFrame` focus reset, which does not retry. See this route's `+layout.server.ts`.
+  const supabaseClient = createSupabaseUniversalClient({ fetch, cookies: data.supabaseCookies });
+  const dataProvider = createDataProvider({ fetch, client: supabaseClient, projectId: projectOfLoad(data.projectId) });
+  return {
+    // Both promises below are returned UNAWAITED on purpose: they stream, and SvelteKit resolves them after this load returns. That is safe under per-request instancing because the promise captures THIS request's own adapter, which nothing else can rebind; do not "fix" it by awaiting.
+    questionData: dataProvider
+      .getQuestionData({
+        electionId,
+        locale: lang
+      })
+      .catch((e) => e),
+    nominationData: dataProvider
+      .getNominationData({
+        electionId,
+        constituencyId,
+        locale: lang
+      })
+      .catch((e) => e)
+  };
 }

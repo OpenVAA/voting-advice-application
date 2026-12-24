@@ -24,10 +24,9 @@ import { page } from '$app/state';
 import type { AppCustomization } from '#lib/contexts/app/appCustomization.type.ts';
 import type { RouteOptions } from '#lib/routes/index.ts';
 
-const { goto, leaveByFullLoad, openSupportModal } = vi.hoisted(() => ({
+const { goto, leaveByFullLoad } = vi.hoisted(() => ({
   goto: vi.fn(),
-  leaveByFullLoad: vi.fn(),
-  openSupportModal: vi.fn()
+  leaveByFullLoad: vi.fn()
 }));
 
 // The other members stay the resolvable stubs: components the page reaches import them too.
@@ -73,14 +72,13 @@ const { context, box } = fakeContestantContext(DEFAULT_SETTINGS, (held) => ({
 
 vi.mock('#lib/contexts/contestant/index.ts', () => ({ getContestantContext: () => context }));
 
-// The app half the support block reads: the Contestant App, with the opener of the support dialog.
+// The app context the page's components read: the Contestant App's.
 vi.mock('#lib/contexts/app/index.ts', () => ({
   getAppContext: () => ({
     t: (key: string) => key,
     appCustomization: { current: {} },
     appType: { current: 'contestant' },
-    getRoute: { current: (options: RouteOptions) => buildRoute(options, { params: {} }) },
-    openSupportModal: { current: openSupportModal }
+    getRoute: { current: (options: RouteOptions) => buildRoute(options, { params: {} }) }
   })
 }));
 
@@ -682,6 +680,5 @@ describe('support', () => {
     expect(one(target, HELP).getAttribute('href')).toBe(buildRoute({ route: 'ContestantAppHelp' }, { params: {} }));
     expect(target.querySelector('[data-testid="contestant-contact-support"]')).toBeNull();
     expect(target.querySelector('[href^="mailto:"]')).toBeNull();
-    expect(openSupport).not.toHaveBeenCalled();
   });
 });

@@ -166,16 +166,6 @@
       "dark": "Tumma (valinnainen)",
       "darkNeedsLight": "Lisää ensin vaalea kuva.",
       "light": "Vaalea",
-      "locale": {
-        "dark": "Tumman tilan kuva kielelle {language}",
-        "images": "Eri kuva jollekin kielelle",
-        "info": "Kieli, jolla ei ole omaa kuvaa, näyttää yllä olevan kuvan.",
-        "light": "Kuva kielelle {language}",
-        "remove": "Poista {image}",
-        "removeConfirm": "Poistetaanko {image}?",
-        "removeWithDarkConfirm": "Poistetaanko {image}? Myös sen tumman tilan kuva poistetaan."
-      },
-      "remove": "Poista",
       "removeDark": "Poista tumma kuva",
       "removeDarkConfirm": "Poistetaanko tumma kuva? Tummassa teemassa käytetään silloin vaaleaa kuvaa.",
       "removeLight": "Poista vaalea kuva",
@@ -207,6 +197,15 @@
       "variants": {
         "dark": "tumma",
         "light": "vaalea"
+      },
+      "locale": {
+        "dark": "Tumman teeman kuva kielelle {language}",
+        "images": "Eri kuva jollekin kielelle",
+        "info": "Kieli, jolla ei ole omaa kuvaa, näyttää yllä olevan kuvan.",
+        "light": "Kuva kielelle {language}",
+        "remove": "Poista {image}",
+        "removeConfirm": "Poistetaanko {image}?",
+        "removeWithDarkConfirm": "Poistetaanko {image}? Myös sen tumman teeman kuva poistetaan."
       }
     },
     "intro": "Muuta tämän projektin sovellusten värejä, fonttia ja kuvia. Tallennetut muutokset tulevat voimaan heti: äänestäjät näkevät ne, kun he seuraavan kerran avaavat sovelluksen.",

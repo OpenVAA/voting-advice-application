@@ -36,7 +36,8 @@
 <script lang="ts">
   import { getComponentContext } from '#lib/contexts/component/index.ts';
   import { cn, concatClass } from '#lib/utils/components.ts';
-  import { rankCardClass } from './rankingClasses';
+  import { shownRangeLabels } from './rangeLabels';
+  import { RANGE_LABEL_CLASS, rankCardClass } from './rankingClasses';
   import RankNumber from './RankNumber.svelte';
   import type { AnyChoice } from '@openvaa/data';
   import type { RankingCompareProps } from './RankingCompare.type';
@@ -47,6 +48,7 @@
     otherRanked,
     otherLabel,
     caption,
+    rangeLabels,
     onShadedBg = false,
     ...restProps
   }: RankingCompareProps = $props();

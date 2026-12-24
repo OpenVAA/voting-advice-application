@@ -13,8 +13,6 @@
  * Not implied = Set or not set as long as not implied. `startFromConstituencyGroup` names a group when `usesSingleConstituencyGroup` finds it among the constituency groups.
  * If `startFromConstituencyGroup` is set and both ids can be implied, the Election selector route will redirect to Questions, but we leave the decision to that route.
  *
- * An address that names an election or a constituency the application does not hold is first redirected to itself without it.
- *
  * The rows are decided by `constituenciesStepOutcome` of `#lib/routes`, the shared module for the order of the selection; this load maps its outcome to the Voter App's routes.
  *
  * When the selector is shown and the few-nominations warning is shown on the picker, the load returns the confirmed nomination counts, from which the page warns about an election with few nominations in the constituency chosen for it. The counts are not read otherwise, and a failed read returns none, so the page shows no warning.
@@ -25,12 +23,14 @@ import { error, redirect } from '@sveltejs/kit';
 import { createDataProvider } from '#lib/api/dataProvider.ts';
 import { t } from '#lib/i18n/index.ts';
 import {
-  addressWithoutUnknownIds,
   buildRoute,
   constituenciesStepOutcome,
   parseParams,
+  researchParamsOf,
   selectionDataOf
 } from '#lib/routes/index.ts';
+import { projectOfLoad } from '#lib/utils/loadProject.ts';
+import type { NominationCount } from '#lib/api/base/dataTypes.ts';
 import type { Route } from '#lib/routes/index.ts';
 
 export async function load({ fetch, parent, params, route, url }) {
@@ -43,10 +43,6 @@ export async function load({ fetch, parent, params, route, url }) {
   });
   if (!selectionData) error(500, t('error.default'));
   const { appSettings, dataRoot } = selectionData;
-
-  // The voter context reads the ids from the address, so one that names nothing would leave the page without a selection.
-  const known = addressWithoutUnknownIds({ dataRoot, pathname: url.pathname, search: url.search });
-  if (known) redirect(307, known);
 
   // Every election is on offer and `elections.disallowSelection` is honoured. A constituency is never implied while `startFromConstituencyGroup` is set: the constituency must then be selected, and the election selection comes after this page.
   const { electionId } = parseParams({ params, url });

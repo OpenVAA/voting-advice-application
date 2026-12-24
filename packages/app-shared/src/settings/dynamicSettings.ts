@@ -67,7 +67,15 @@ export const dynamicSettings: DynamicSettings = {
     },
     showCategoryTags: true,
     showResultsLink: true,
-    showQuestionNumber: false
+    resultsPreview: {
+      enabled: false,
+      entityType: 'candidate',
+      numResults: 3,
+      contents: ['score'],
+      initiallyOpen: true
+    },
+    showQuestionNumber: false,
+    showArgumentsInBasicInfo: false
   },
   results: {
     cardContents: {

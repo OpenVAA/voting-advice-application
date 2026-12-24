@@ -5,12 +5,12 @@
     "selectElection": "Valitse vaali",
     "selectQuestions": "Valitse väittämät",
     "noQuestions": "Tälle vaalille ei löytynyt väittämiä",
-    "errorLoadingQuestions": "Vaalin väittämiä ei voitu ladata. Yritä uudelleen lataamalla sivu uudelleen.",
     "generate": {
       "button": "Luo väittämien tiedot",
       "buttonLoading": "Luodaan...",
       "allQuestions": "Kaikki väittämät",
-      "selectedQuestions": "Valitut väittämät"
+      "selectedQuestions": "Valitut väittämät",
+      "failed": "Tehtävää ei voitu käynnistää. Yritä uudelleen."
     },
     "options": {
       "heading": "Luomisasetukset",
@@ -34,8 +34,6 @@
       "placeholder": "Suomen kuntavaalit 2025"
     },
     "validation": {
-      "noElection": "Valitse vaali",
-      "noQuestions": "Valitse vähintään yksi väittämä",
       "noOperations": "Valitse vähintään yksi luomisvaihtoehto"
     }
   }

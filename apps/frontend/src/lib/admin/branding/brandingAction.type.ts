@@ -66,11 +66,11 @@ export type BrandingNotice =
 export type BrandingActionSuccess = { type: 'saved'; notice: BrandingNotice; version: string };
 
 /**
- * The file a refusal names, by the form it was posted in: a file of the font form, the light or dark image of an image or page hero slot, or a partner logo's file by its input's name, e.g. `dark` or `locale.fi.light`.
+ * The file a refusal names, by the form it was posted in: a file of the font form, or a file of an image or page hero slot or of a partner logo by its input's name, e.g. `dark` or `locale.fi.light`.
  */
 export type RefusedFile =
   | { kind: 'font'; file: FontSlot }
-  | { kind: 'image'; slot: ImageSlot | PageHeroSlot; file: 'light' | 'dark' }
+  | { kind: 'image'; slot: ImageSlot | PageHeroSlot; file: string }
   | { kind: 'partnerLogo'; file: string };
 
 /**

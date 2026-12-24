@@ -84,9 +84,41 @@
     "remove": "Slet svar",
     "skip": "Spring over",
     "skipToResults": "Gå direkte til resultater",
+    "title": "Holdninger",
+    "weights": {
+      "description": [
+        {
+          "declarations": ["input weight"],
+          "selectors": ["weight"],
+          "match": {
+            "weight=1": "Vægt 1: dette spørgsmål har normal betydning.",
+            "weight=*": "Vægt {weight}: dette spørgsmål tæller {weight} gange så meget som et spørgsmål af normal betydning."
+          }
+        }
+      ],
+      "label": "{weight}×",
+      "legend": "Betydning",
+      "yourWeight": "Din vægtning: {weight}"
+    },
+    "resultsPreview": {
+      "answerMore": [
+        {
+          "declarations": ["input numQuestions"],
+          "selectors": ["numQuestions"],
+          "match": {
+            "numQuestions=1": "Besvar 1 spørgsmål mere for at se en forhåndsvisning af dine resultater",
+            "numQuestions=*": "Besvar {numQuestions} spørgsmål mere for at se en forhåndsvisning af dine resultater"
+          }
+        }
+      ],
+      "chipLabel": "{rank}. {name}",
+      "chipLabelWithScore": "{rank}. {name}, {score} match",
+      "empty": "Der er ingen match at forhåndsvise.",
+      "rank": "{rank}.",
+      "title": "Dine bedste match indtil videre"
+    },
     "terms": {
       "title": "Termdefinitioner"
-    },
-    "title": "Holdninger"
+    }
   }
 }

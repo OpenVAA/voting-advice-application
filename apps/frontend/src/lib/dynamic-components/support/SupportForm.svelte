@@ -19,7 +19,11 @@ Accesses `AppContext` (the app, the locale, the contact) and the support writer.
 
 ### Accessibility
 
-The category is a select named by its visible label; the message has a visible label, a limit of 4,000 characters and a counter; Send stays reachable while the message is blank and says why. The honeypot field is out of the tab order and hidden from assistive technology. The reference is shown in a status region that takes focus; a failure is shown in an alert that takes focus.
+The category is a select named by its visible label; the message has a visible label, a limit of 4,000 characters and a counter; Send stays reachable while the message is blank and says why. The honeypot field is out of the tab order and hidden from assistive technology. While a request is being sent, the message and reply fields are read-only and a visually hidden status region says so and takes focus. The reference is shown in a status region that takes focus; a failure is shown in an alert that takes focus.
+
+### Tracking events
+
+- `support_error`: A request could not be filed. Contains the `reason` only. A filed request sends no event, so that the time of an ordinary ticket matches no event of a visit.
 
 ### Usage
 
@@ -40,6 +44,7 @@ The category is a select named by its visible label; the message has a visible l
   import { createSupportWriter } from '#lib/api/supportWriter.ts';
   import { recentClientErrors } from '#lib/clientErrors/reporter.ts';
   import { Button } from '#lib/components/button/index.ts';
+  import { CountedTextarea, Input } from '#lib/components/input/index.ts';
   import { Select } from '#lib/components/select/index.ts';
   import { getAppContext } from '#lib/contexts/app/index.ts';
   import { SendFallback } from '#lib/dynamic-components/sendFallback/index.ts';
@@ -91,7 +96,8 @@ The category is a select named by its visible label; the message has a visible l
 
   const projectId = $derived(page.data?.projectId === undefined ? bodyProjectId() : page.data.projectId);
 
-  let category = $state<SupportTicketCategory | undefined>(undefined);
+  // Starts from the choice made in the server-rendered select, which the binding of the select would otherwise empty.
+  let category = $state<SupportTicketCategory | undefined>(categoryInDocument());
   let message = $state('');
   let replyEmail = $state('');
   let clientToken = $state('');
@@ -269,6 +275,23 @@ The category is a select named by its visible label; the message has a visible l
   }
 
   /**
+   * The value as a category, or `undefined` when it is none.
+   * @param value - The value of the select.
+   */
+  function asCategory(value: string | undefined): SupportTicketCategory | undefined {
+    return SUPPORT_TICKET_CATEGORIES.find((c) => c === value);
+  }
+
+  /**
+   * The category chosen in the server-rendered form before the page's script ran.
+   */
+  function categoryInDocument(): SupportTicketCategory | undefined {
+    if (typeof document === 'undefined') return undefined;
+    const select = document.getElementById(`${id}-category`);
+    return select instanceof HTMLSelectElement ? asCategory(select.value) : undefined;
+  }
+
+  /**
    * The project written on the document's body, when it is a canonical uuid.
    */
   function bodyProjectId(): string | null {
@@ -300,41 +323,36 @@ The category is a select named by its visible label; the message has a visible l
         id="{id}-category"
         aria-labelledby="{id}-category-label"
         placeholder={t('components.select.placeholder')}
-        options={SUPPORT_TICKET_CATEGORIES.map((value) => ({ id: value, label: t(CATEGORY_LABELS[value]) }))}
-        bind:selected={() => category ?? '', (value) => (category = SUPPORT_TICKET_CATEGORIES.find((c) => c === value))}
+        options={SUPPORT_TICKET_CATEGORIES.map((value) => ({ id: value, label: t(CATEGORY_KEYS[value]) }))}
+        bind:selected={() => category ?? '', (value) => (category = asCategory(value))}
         autoSelectSingle={false}
         class="max-w-none"
         data-testid="support-category" />
     </div>
 
-    <div class="gap-sm grid">
-      <label for="{id}-message" class="font-bold">{t('support.message.label')}</label>
-      <textarea
-        bind:this={messageElement}
-        bind:value={message}
-        id="{id}-message"
-        maxlength={SUPPORT_MESSAGE_MAX}
-        aria-describedby="{id}-counter"
-        data-testid="support-message"
-        class="textarea vaa-control-edge min-h-[8rem] w-full resize-y"></textarea>
-      <p id="{id}-counter" class="text-secondary small-label mb-0 text-end">
-        {t('support.message.counter', { remaining: SUPPORT_MESSAGE_MAX - message.length })}
-      </p>
-    </div>
+    <CountedTextarea
+      bind:element={messageElement}
+      bind:value={message}
+      id="{id}-message"
+      label={t('support.message.label')}
+      maxlength={SUPPORT_MESSAGE_MAX_LENGTH}
+      counterText={(remaining) => t('support.message.counter', { remaining })}
+      readonly={formState.status === 'sending'}
+      data-testid="support-message"
+      class="min-h-[8rem] resize-y" />
 
-    <div class="gap-sm grid">
-      <label for="{id}-reply" class="font-bold">{t('support.replyEmail.label')}</label>
-      <input
-        bind:value={replyEmail}
-        id="{id}-reply"
-        type="email"
-        autocomplete="email"
-        maxlength={SUPPORT_REPLY_EMAIL_MAX}
-        aria-describedby="{id}-reply-hint"
-        data-testid="support-reply-email"
-        class="input vaa-control-edge w-full" />
-      <p id="{id}-reply-hint" class="text-secondary small-label mb-0">{t('support.replyEmail.hint')}</p>
-    </div>
+    <Input
+      type="email"
+      validate={false}
+      commitOn="input"
+      bind:value={replyEmail}
+      id="{id}-reply"
+      label={t('support.replyEmail.label')}
+      info={t('support.replyEmail.hint')}
+      autocomplete="email"
+      maxlength={SUPPORT_REPLY_EMAIL_MAX_LENGTH}
+      readonly={formState.status === 'sending'}
+      data-testid="support-reply-email" />
 
     <div aria-hidden="true" class="pointer-events-none sr-only">
       <input bind:value={trap} name="website" type="text" tabindex="-1" autocomplete="off" />

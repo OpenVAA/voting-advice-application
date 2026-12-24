@@ -7,9 +7,19 @@
  */
 
 import { isPlainObject, PARTNER_LOGOS_MAX } from '@openvaa/app-shared';
-import { getProjectLocales, isProjectLocale } from '#lib/i18n/index.ts';
-import { altOf, checkedImages, commit, readForSave, refused, stringOf, textOf } from './brandingSave';
-import type { StoredLocalizedImage } from '@openvaa/app-shared';
+import {
+  altOf,
+  checkedImages,
+  commit,
+  invalidAt,
+  localeImagesOf,
+  localizedFileNames,
+  readForSave,
+  refused,
+  stringOf,
+  textOf,
+  withoutLocaleImage
+} from './brandingSave';
 import type { BrandingActionInput, BrandingActionResult, CurrentBranding } from './brandingSave';
 
 /** A stored entry as read, unvalidated. */
@@ -45,7 +55,7 @@ export async function savePartnerLogo({ writer, projectId, form }: BrandingActio
     form,
     projectId,
     slot: 'partnerLogo',
-    names: fileVariants(),
+    names: localizedFileNames(),
     targetOf: (file) => ({ kind: 'partnerLogo', file })
   });
   if (!checked.ok) return checked;
@@ -55,21 +65,9 @@ export async function savePartnerLogo({ writer, projectId, form }: BrandingActio
   if (!path) return invalidAt(`partnerLogos.${index}.path`, 'Expected a light image');
   const pathDark = objects.dark?.path ?? stringOf(stored?.pathDark);
 
-  const byLocale = storedByLocale(stored);
-  for (const code of getProjectLocales()) {
-    const light = objects[`locale.${code}.light`];
-    const dark = objects[`locale.${code}.dark`];
-    if (!light && !dark) continue;
-    const storedImage = byLocale[code];
-    const localePath = light?.path ?? storedImage?.path;
-    if (!localePath) return invalidAt(`partnerLogos.${index}.byLocale.${code}.path`, 'Expected a light image');
-    const localeDark = dark?.path ?? storedImage?.pathDark;
-    byLocale[code] = {
-      ...(light ? {} : storedImage),
-      path: localePath,
-      ...(localeDark ? { pathDark: localeDark } : {})
-    };
-  }
+  const locales = localeImagesOf({ objects, stored: stored?.byLocale, path: `partnerLogos.${index}.byLocale` });
+  if (!locales.ok) return locales;
+  const { byLocale } = locales;
 
   const alt = altOf(form, stored?.alt);
   const href = textOf(form, 'href');
@@ -77,7 +75,7 @@ export async function savePartnerLogo({ writer, projectId, form }: BrandingActio
     id: postedId || crypto.randomUUID(),
     path,
     ...(pathDark ? { pathDark } : {}),
-    ...(Object.keys(byLocale).length > 0 ? { byLocale } : {}),
+    ...(byLocale ? { byLocale } : {}),
     ...(alt ? { alt } : {}),
     ...(href ? { href } : {})
   };
@@ -163,25 +161,14 @@ export async function removePartnerLogoImage({
   const list = storedList(current);
   const index = indexOf(list, textOf(form, 'id'));
   if (index < 0) return refused(400, { type: 'invalid' });
-  const entry = { ...list[index] };
+  const stored = list[index];
   const variant = textOf(form, 'variant');
-  const locale = /^locale\.([^.]+)(\.dark)?$/.exec(variant);
-
+  let entry: RawEntry | undefined;
   if (variant === 'dark') {
-    if (entry.pathDark === undefined) return refused(400, { type: 'invalid' });
-    delete entry.pathDark;
-  } else if (locale && isProjectLocale(locale[1])) {
-    const [, code, dark] = locale;
-    const byLocale = isPlainObject(entry.byLocale) ? { ...entry.byLocale } : {};
-    const image = byLocale[code];
-    if (!isPlainObject(image) || (dark && image.pathDark === undefined)) return refused(400, { type: 'invalid' });
-    if (dark) {
-      const { pathDark: _pathDark, ...rest } = image;
-      byLocale[code] = rest;
-    } else delete byLocale[code];
-    if (Object.keys(byLocale).length > 0) entry.byLocale = byLocale;
-    else delete entry.byLocale;
-  } else return refused(400, { type: 'invalid' });
+    const { pathDark, ...rest } = stored;
+    entry = pathDark === undefined ? undefined : rest;
+  } else entry = withoutLocaleImage(stored, variant);
+  if (!entry) return refused(400, { type: 'invalid' });
 
   const next = [...list];
   next[index] = entry;
@@ -193,11 +180,6 @@ export async function removePartnerLogoImage({
     group: 'partnerLogos',
     notice: 'imageRemoved'
   });
-}
-
-/** The file inputs of a partner logo form: the light and dark images, and both for each locale the project offers. */
-function fileVariants(): Array<string> {
-  return ['light', 'dark', ...getProjectLocales().flatMap((code) => [`locale.${code}.light`, `locale.${code}.dark`])];
 }
 
 /** The stored list as read: the entries that are objects, or none when the member is absent or not a list. */
@@ -215,19 +197,4 @@ function indexOf(list: ReadonlyArray<RawEntry>, id: string): number {
 function withList(current: CurrentBranding, list: Array<RawEntry>): Readonly<Record<string, unknown>> {
   const { partnerLogos: _partnerLogos, ...rest } = current.customization;
   return list.length > 0 ? { ...rest, partnerLogos: list } : rest;
-}
-
-/** A stored entry's locale images that hold a string light path, each copied whole; the save validates the row they go into. */
-function storedByLocale(entry: RawEntry | undefined): Record<string, StoredLocalizedImage> {
-  if (!entry || !isPlainObject(entry.byLocale)) return {};
-  return Object.fromEntries(
-    Object.entries(entry.byLocale)
-      .filter(([, image]) => isPlainObject(image) && typeof image.path === 'string')
-      .map(([code, image]) => [code, { ...(image as StoredLocalizedImage) }])
-  );
-}
-
-/** An `invalid` refusal with one issue. */
-function invalidAt(path: string, message: string): Extract<BrandingActionResult, { ok: false }> {
-  return refused(400, { type: 'invalid', issues: [{ path, message }] });
 }

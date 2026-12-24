@@ -15,7 +15,7 @@ SET
 DROP TABLE IF EXISTS __tcache__;
 
 SELECT
-  plan (46);
+  plan (42);
 
 SELECT
   create_test_data ();

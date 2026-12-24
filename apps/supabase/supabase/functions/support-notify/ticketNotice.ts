@@ -294,7 +294,7 @@ export const SUPPORT_TICKET_NOTICE_MAIL_TEMPLATES: Readonly<Record<MailLocale, S
         'sign-in': 'Sisselogimine',
         registration: 'Registreerumine',
         profile: 'Minu profiil',
-        nominations: 'Kandidatuurid',
+        nominations: 'Kandideerimised',
         results: 'Tulemused',
         'technical-error': 'Tehniline viga',
         accessibility: 'Ligipääsetavus',

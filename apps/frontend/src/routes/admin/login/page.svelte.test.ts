@@ -1,7 +1,7 @@
 /**
  * The Admin App login page's message, mounted for real: it is the kit's status banner, an alert mounted before any message, which the heading names by its sentence alone, that can be dismissed and that comes back on the next refusal even with the same sentence.
  *
- * It also holds the page's hero: the project's admin poster pair with its alt, or the default poster, decorative, when the project has none.
+ * It also holds the page's hero: the project's admin poster pair with its alt, or the default poster, decorative, when the project has none; and its partner logos.
  *
  * A sign-in on the central host, whose page has no project, leaves by a full load; on a project's host it is one client-side navigation.
  *
@@ -220,6 +220,19 @@ describe('the admin login hero', () => {
     expect(img?.getAttribute('src')).toBe('/images/hero-admin.png');
     expect(img?.getAttribute('alt')).toBe('');
     expect(target.querySelector('picture source')).toBeNull();
+  });
+});
+
+describe('the admin login partner logos', () => {
+  it("shows the project's partner logos when it has any, and no list when it has none", () => {
+    customization.current = { partnerLogos: [{ id: 'eu', url: '/eu.png', alt: 'Co-funded by the European Union' }] };
+    const target = render();
+    expect(target.querySelectorAll('[data-testid="voter-home-partner-logo"]')).toHaveLength(1);
+    expect(target.querySelector('[data-testid="voter-home-partner-logo"] img')?.getAttribute('alt')).toBe(
+      'Co-funded by the European Union'
+    );
+    customization.current = {};
+    expect(render().querySelector('[data-testid="voter-home-partner-logos"]')).toBeNull();
   });
 });
 

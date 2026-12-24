@@ -2,9 +2,6 @@
   "adminApp.questions": {
     "title": "Küsimused",
     "intro": "Küsimused, millele valijad vastavad, rühmitatud teemade kaupa. Siin saad neid avaldada, ümber järjestada ja kustutada.",
-    "frontPage": {
-      "description": "Halda küsimusi ja nende teemasid."
-    },
     "list": {
       "total": [
         {
@@ -57,7 +54,7 @@
       "opinion": "Arvamus",
       "info": "Taustateave",
       "opinionHint": "Küsimused, mille alusel valijaid kandidaatide ja erakondadega võrreldakse.",
-      "infoHint": "Taustaküsimused, näiteks vanus või amet. Neid ei kasutata võrdlemisel."
+      "infoHint": "Taustaküsimused, näiteks vanus või amet. Neid ei kasutata sobitamisel."
     },
     "types": {
       "text": "Tekst",
@@ -106,6 +103,11 @@
       "questionsNotReady": "valmimata küsimused: {questions}"
     },
     "category": {
+      "leave": {
+        "title": "Kas lahkuda salvestamata?",
+        "body": "Sinu muudatusi selles teemas ei ole salvestatud. Kui lahkud, lähevad need kaotsi.",
+        "confirm": "Lahku salvestamata"
+      },
       "untitled": "Pealkirjata teema",
       "meta": [
         {
@@ -135,6 +137,7 @@
       "created": "Teema {category} lisati mustandina.",
       "saved": "Teema {category} salvestati.",
       "conflict": "Keegi muutis seda teemat pärast seda, kui sa selle avasid. Laadi uuesti, et näha tema versiooni, või salvesta uuesti, et see asendada.",
+      "notReady": "Ei salvestatud: avaldatud teema ja selle avaldatud küsimused peavad jääma täielikuks: {reasons}.",
       "reload": "Laadi teema uuesti",
       "typeChangeTitle": "Kas muuta teema {category} tüüpi?",
       "typeChangeBody": [
@@ -142,13 +145,13 @@
           "declarations": ["input total"],
           "selectors": ["total"],
           "match": {
-            "total=0": "Selle küsimustel pole veel vastuseid. Arvamusküsimusi kasutatakse võrdlemisel ja taustaküsimusi mitte, seega muudab see, millel valijate tulemused põhinevad.",
-            "total=1": "Selle küsimustel on 1 vastus. Arvamusküsimusi kasutatakse võrdlemisel ja taustaküsimusi mitte, seega muudab see, millel valijate tulemused põhinevad.",
-            "total=*": "Selle küsimustel on {total} vastust. Arvamusküsimusi kasutatakse võrdlemisel ja taustaküsimusi mitte, seega muudab see, millel valijate tulemused põhinevad."
+            "total=0": "Selle küsimustel pole veel vastuseid. Arvamusküsimusi kasutatakse sobitamisel ja taustaküsimusi mitte, seega muudab see, millel valijate tulemused põhinevad.",
+            "total=1": "Selle küsimustel on 1 vastus. Arvamusküsimusi kasutatakse sobitamisel ja taustaküsimusi mitte, seega muudab see, millel valijate tulemused põhinevad.",
+            "total=*": "Selle küsimustel on {total} vastust. Arvamusküsimusi kasutatakse sobitamisel ja taustaküsimusi mitte, seega muudab see, millel valijate tulemused põhinevad."
           }
         }
       ],
-      "typeChangeBodyUnknown": "Selle küsimuste vastuste arvu ei õnnestunud lugeda, seega võib neil olla vastuseid. Arvamusküsimusi kasutatakse võrdlemisel ja taustaküsimusi mitte, seega muudab see, millel valijate tulemused põhinevad.",
+      "typeChangeBodyUnknown": "Selle küsimuste vastuste arvu ei õnnestunud lugeda, seega võib neil olla vastuseid. Arvamusküsimusi kasutatakse sobitamisel ja taustaküsimusi mitte, seega muudab see, millel valijate tulemused põhinevad.",
       "typeChangeConfirm": "Muuda tüüpi",
       "errors": {
         "nameMissing": "Kirjuta nimi keeles: {language}.",
@@ -317,7 +320,7 @@
         "requiredHint": "Kandidaatidel ja erakondadel palutakse sellele vastata enne lõpetamist.",
         "category": "Teema",
         "categoryPlaceholder": "Vali teema",
-        "categoryHint": "Arvamusteemasid kasutatakse sobitamisel, teabeteemasid mitte.",
+        "categoryHint": "Arvamusteemasid kasutatakse sobitamisel, taustateemasid mitte.",
         "categoryOption": "{category} ({type})",
         "categoryOptionDraft": "{category} ({type}, mustand)"
       },
@@ -430,7 +433,7 @@
       },
       "changes": {
         "type": "Vastuse tüüp, {from} → {to}.",
-        "categoryType": "Teema tüüp, {from} → {to}: arvamusküsimusi kasutatakse sobitamisel, teabeküsimusi mitte.",
+        "categoryType": "Teema tüüp, {from} → {to}: arvamusküsimusi kasutatakse sobitamisel, taustaküsimusi mitte.",
         "choiceLabel": "Valiku {position} silt ({label}).",
         "choiceValue": "Valiku {position} väärtus, {from} → {to}.",
         "choiceRemoved": "Valik {label} eemaldatakse.",

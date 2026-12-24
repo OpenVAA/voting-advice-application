@@ -30,7 +30,8 @@ A non-exhaustive list of the application features.
 ### Customization
 
 - Fonts, colors, logos and images, editable per project in the Admin App with a contrast check
-- Partner logos on the front page
+- Partner logos on the front page and the sign-in pages
+- A different logo or image for any language
 - Share button and link previews with the project's own image
 - Questions and question categories
 - Available entity types
@@ -56,7 +57,7 @@ A non-exhaustive list of the application features.
 - Hierarchical constituencies, e.g. regions containing municipalities
   - When users select their constituency, the hierarchies are used to automatically select parent constituencies
 
-### Statements or Questions
+### Questions
 
 - Support for separate info and opinion questions
   - Opinion questions are used in calculating the matches
@@ -109,8 +110,8 @@ A non-exhaustive list of the application features.
   - Euclidean
 - Manhattan or Euclidean distance chosen per project with a setting
 - Sub-category matching, e.g., by Question category
-- Optional results preview: real-time display of the top results while answering statements
-- Optional statement weighting by voters, with preset or configurable weight options that apply to both the overall and the category match scores
+- Optional results preview: real-time display of the top results while answering questions
+- Optional opinion question weighting by voters, with preset or configurable weight options that apply to both the overall and the category match scores
 
 ### Contestant application
 
@@ -119,7 +120,7 @@ A non-exhaustive list of the application features.
 - Optional support for self-registration using bank authentication
 - Profile questions grouped under their categories when they span more than one category
 - Long text answers saved as they are typed, with no separate save step
-- All opinion statements answerable on one page, saved with one press
+- All opinion questions answerable on one page, saved with one press
 - The chosen values of an ordered multiple choice reorderable with Move up and Move down buttons, by pointer or keyboard
 
 ### Feedback and analytics

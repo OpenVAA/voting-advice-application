@@ -36,7 +36,23 @@
       ],
       "unservedLocales": "Tekst keeltes {languages}, mida see projekt ei kasuta, jäetakse failist välja. Kui faili hiljem imporditakse, salvestatud tekst säilib.",
       "download": "Laadi fail alla",
-      "done": "Eksporditud {fileName}: {categories} teemat ja {questions} küsimust.",
+      "done": [
+        {
+          "declarations": ["input fileName", "input categories", "input questions"],
+          "selectors": ["categories", "questions"],
+          "match": {
+            "categories=0, questions=0": "Eksporditud {fileName}: teemasid pole ja küsimusi pole.",
+            "categories=0, questions=1": "Eksporditud {fileName}: teemasid pole ja 1 küsimus.",
+            "categories=0, questions=*": "Eksporditud {fileName}: teemasid pole ja {questions} küsimust.",
+            "categories=1, questions=0": "Eksporditud {fileName}: 1 teema ja küsimusi pole.",
+            "categories=1, questions=1": "Eksporditud {fileName}: 1 teema ja 1 küsimus.",
+            "categories=1, questions=*": "Eksporditud {fileName}: 1 teema ja {questions} küsimust.",
+            "categories=*, questions=0": "Eksporditud {fileName}: {categories} teemat ja küsimusi pole.",
+            "categories=*, questions=1": "Eksporditud {fileName}: {categories} teemat ja 1 küsimus.",
+            "categories=*, questions=*": "Eksporditud {fileName}: {categories} teemat ja {questions} küsimust."
+          }
+        }
+      ],
       "doneImages": [
         {
           "declarations": ["input count"],
@@ -55,8 +71,8 @@
           "declarations": ["input count"],
           "selectors": ["count"],
           "match": {
-            "count=1": "1 kategooria",
-            "count=*": "{count} kategooriat"
+            "count=1": "1 teema",
+            "count=*": "{count} teemat"
           }
         }
       ],
@@ -127,7 +143,7 @@
       "confirm": "Vajavad sinu kinnitust",
       "unchanged": "Muutmata",
       "errors": "Vigadega",
-      "draftCategories": "Uued mustandteemad",
+      "autoCategories": "Automaatselt loodud teemad",
       "notices": "Märkused",
       "absent": [
         {
@@ -200,17 +216,24 @@
           "declarations": ["input kind", "input status"],
           "selectors": ["kind", "status"],
           "match": {
-            "kind=category, status=draft": "Mustandi lahtrit eiratakse: olemasolev kategooria säilitab oma oleku ja jääb mustandiks. Avalda see loendis.",
-            "kind=category, status=visible": "Mustandi lahtrit eiratakse: olemasolev kategooria säilitab oma oleku ja jääb valijatele nähtavaks. Peida see loendis.",
+            "kind=category, status=draft": "Mustandi lahtrit eiratakse: olemasolev teema säilitab oma oleku ja jääb mustandiks. Avalda see loendis.",
+            "kind=category, status=visible": "Mustandi lahtrit eiratakse: olemasolev teema säilitab oma oleku ja jääb valijatele nähtavaks. Peida see loendis.",
             "kind=question, status=draft": "Mustandi lahtrit eiratakse: olemasolev küsimus säilitab oma oleku ja jääb mustandiks. Avalda see loendis.",
             "kind=question, status=visible": "Mustandi lahtrit eiratakse: olemasolev küsimus säilitab oma oleku ja jääb valijatele nähtavaks. Peida see loendis."
           }
         }
       ],
       "newDraftDefault": "Lisandub mustandina, sest selle mustandi lahter on tühi. Kirjuta sinna false, et see impordil avaldada.",
-      "newPublished": "Avaldatakse impordil: valijad näevad seda {whenClause}.",
-      "whenNow": "kohe",
-      "whenCategory": "kui selle teema {category} on avaldatud",
+      "newPublished": [
+        {
+          "declarations": ["input when", "input category"],
+          "selectors": ["when"],
+          "match": {
+            "when=now": "Avaldatakse impordil: valijad näevad seda kohe.",
+            "when=category": "Avaldatakse impordil: valijad näevad seda, kui selle teema {category} on avaldatud."
+          }
+        }
+      ],
       "categoryPublishes": [
         {
           "declarations": ["input count"],
@@ -307,9 +330,9 @@
           "declarations": ["input count"],
           "selectors": ["count"],
           "match": {
-            "count=0": "Mustandteemasid ei loodud",
-            "count=1": "1 mustandteema loodud",
-            "count=*": "{count} mustandteemat loodud"
+            "count=0": "Teemasid ei loodud automaatselt",
+            "count=1": "1 teema loodud automaatselt (mustandina)",
+            "count=*": "{count} teemat loodud automaatselt (mustanditena)"
           }
         }
       ],
@@ -344,7 +367,7 @@
           "declarations": ["input kind"],
           "selectors": ["kind"],
           "match": {
-            "kind=category": "Kategooria real ei saa selles veerus väärtust olla.",
+            "kind=category": "Teema real ei saa selles veerus väärtust olla.",
             "kind=question": "Küsimuse real ei saa selles veerus väärtust olla."
           }
         }

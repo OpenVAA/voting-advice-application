@@ -84,9 +84,41 @@
     "remove": "Kustuta vastus",
     "skip": "Jäta vahele",
     "skipToResults": "Hüppa tulemusteni",
+    "title": "Sinu arvamused",
+    "weights": {
+      "description": [
+        {
+          "declarations": ["input weight"],
+          "selectors": ["weight"],
+          "match": {
+            "weight=1": "Kaal 1: see küsimus on tavalise olulisusega.",
+            "weight=*": "Kaal {weight}: see küsimus loeb {weight} korda nii palju kui tavalise olulisusega küsimus."
+          }
+        }
+      ],
+      "label": "{weight}×",
+      "legend": "Olulisus",
+      "yourWeight": "Sinu kaal: {weight}"
+    },
+    "resultsPreview": {
+      "answerMore": [
+        {
+          "declarations": ["input numQuestions"],
+          "selectors": ["numQuestions"],
+          "match": {
+            "numQuestions=1": "Vasta veel 1 küsimusele, et näha oma tulemuste eelvaadet",
+            "numQuestions=*": "Vasta veel {numQuestions} küsimusele, et näha oma tulemuste eelvaadet"
+          }
+        }
+      ],
+      "chipLabel": "{rank}. {name}",
+      "chipLabelWithScore": "{rank}. {name}, sobivus {score}",
+      "empty": "Eelvaates pole ühtegi vastet.",
+      "rank": "{rank}.",
+      "title": "Sinu parimad vasted seni"
+    },
     "terms": {
       "title": "Terminite definitsioonid"
-    },
-    "title": "Sinu arvamused"
+    }
   }
 }

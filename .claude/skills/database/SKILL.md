@@ -1,6 +1,6 @@
 ---
 name: database
-description: 'Domain expert for the OpenVAA Supabase backend: 30-table PostgreSQL schema with JSONB localization, 116 RLS policies over a single grant model (four scopes, two role levels, a 23-member permission enum and one user_can predicate), JWT claims via Access Token Hook, invitations that promise a grant ahead of time, nominations held to their election's nomination shape, written by an entity's editor through one function or stated by an admin's invitation, 5 Edge Functions, bulk import/delete RPCs with external_id-based idempotent upsert, a pgTAP estate of 111 files planning 5216 assertions, storage bucket configuration, and a frozen baseline migration, after which a schema change is an appended numbered migration listed in a manifest. Activate when working in apps/supabase/ or packages/supabase-types/, writing migrations, RLS policies, database functions, pgTAP tests, or understanding the Supabase auth and service layer.'
+description: 'Domain expert for the OpenVAA Supabase backend: 30-table PostgreSQL schema with JSONB localization, 116 RLS policies over a single grant model (four scopes, two role levels, a 23-member permission enum and one user_can predicate), JWT claims via Access Token Hook, invitations that promise a grant ahead of time, nominations held to their election's nomination shape, written by an entity's editor through one function or stated by an admin's invitation, 5 Edge Functions, bulk import/delete RPCs with external_id-based idempotent upsert, a pgTAP estate of 111 files planning 5219 assertions, storage bucket configuration, and a frozen baseline migration, after which a schema change is an appended numbered migration listed in a manifest. Activate when working in apps/supabase/ or packages/supabase-types/, writing migrations, RLS policies, database functions, pgTAP tests, or understanding the Supabase auth and service layer.'
 targets:
   - apps/supabase/
   - packages/supabase-types/
@@ -34,8 +34,8 @@ each. A count is a snapshot: re-run its command before relying on it.
   its project allows for that type (RLS and Auth Patterns § 10)
 - 5 Edge Functions: `account-access`, `contestant-admin`, `identity-callback`, `send-email`, `support-notify`
 - Bulk import/delete RPCs with external_id-based idempotent upsert
-- 111 pgTAP files: 110 declare plans summing to 5216, and `00-helpers.test.sql` runs its 9 smoke tests
-  under `no_plan()` (104,284 lines in all; a run on a freshly reset database reads `Files=111, Tests=5225`)
+- 111 pgTAP files: 110 declare plans summing to 5219, and `00-helpers.test.sql` runs its 9 smoke tests
+  under `no_plan()` (104,331 lines in all; a run on a freshly reset database reads `Files=111, Tests=5228`)
 - Schema files: `apps/supabase/supabase/schema/` (43 SQL files, `000-enums.sql` through
   `900-test-helpers.sql`, numbered by **concern**: `0xx` types and functions, `1xx` content tables,
   `200` indexes, `3xx` auth, RLS and the audit triggers, `400` storage, `5xx` RPCs, `900` test helpers)
@@ -520,12 +520,13 @@ Full inventory: `.claude/skills/database/rls-policy-map.md`, derived from the ap
      `access.contestantEditing`, `contestantApp.servedEntityTypes`, `analytics.trackEvents`,
      `analytics.enabled`, `analytics.consentMode` and `analytics.visitIdMode`, each as stored when its
      shape is one the frontend's parse accepts and otherwise the string `"invalid"`; and a
-     `customization` object holding exactly the nine branding members of the `customization` column,
+     `customization` object holding exactly the ten branding members of the `customization` column,
      `theme`, `font`, `favicon`, `publisherLogo`, `publisherName`, `poster`, `contestantPoster`,
-     `adminPoster` and `shareImage`, each as stored when it is an object (the six images also when it is
-     a JSON null) and otherwise `"invalid"`, so the entry screens of a closed project can be branded and
-     a link to it previews with its share image. The translation overrides, the FAQ and
-     the partner logos stay out: they may hold unpublished content. It answers the same all-null object
+     `adminPoster`, `shareImage` and `partnerLogos`, each as stored when it is an object (the partner
+     logos when they are an array; those and the six images also when it is a JSON null) and otherwise
+     `"invalid"`, so the entry screens of a closed project can be branded and show its partner logos, and
+     a link to it previews with its share image. The translation overrides and the FAQ stay out: they may
+     hold unpublished content. It answers the same all-null object
      for a project with no row, a project that declares nothing and an id that names no project.
      `anon_select_app_settings` is not widened by it. A later anon-readable value is added as a member
      of that object, at its storage path, never as a second function.
@@ -1674,7 +1675,7 @@ p_template_subject)` is SECURITY DEFINER (reads auth.users). For each user: look
    applies the test-only fixture `../fixtures/invitation-link-witness.psql` outside a transaction (so
    every later file finds `private.invitation_link_witness` and its two functions; the file is listed
    in `.prettierignore` because it holds a psql `\ir`), and the other **110** declare plans summing to
-   **5216**, `00z` included (measured 2026-12-24). A run reports 5225: those plus the 9 `no_plan()` assertions of `00-helpers`. Run with
+   **5219**, `00z` included (measured 2026-12-24). A run reports 5228: those plus the 9 `no_plan()` assertions of `00-helpers`. Run with
    `supabase db reset` to reload helpers, then `supabase test db`. The largest file is
    `23-nominations-write.test.sql`, `plan (141)`; `07-rpc-security.test.sql` is `plan (62)`.
    - `39c-invitations-service-helpers.test.sql` counts only the `private.invitation_link_witness`
@@ -2160,19 +2161,19 @@ updated. Measured on this date (the new file counted on disk before it was stage
 | schema files, migration files | 30, 8 | `ls apps/supabase/supabase/schema \| wc -l`; the same over `migrations/*.sql` |
 
 **Updated 2026-12-24** (branding beside per-project settings): `get_public_app_settings` answers seven
-settings values and nine branding members, and `account_access_mail_settings` answers `branding` beside
-`locales`, `senderName` and `adminContact`; both bodies are those of `schema/` in
-`00045_per_project_settings.sql` and `00046_per_project_locales.sql`, the last migrations that define them. RLS and
+settings values and ten branding members, and `account_access_mail_settings` answers `branding` beside
+`locales`, `senderName` and `adminContact`; their bodies are those of `schema/` in
+`00053_public_partner_logos.sql` and `00046_per_project_locales.sql`, the last migrations that define them. RLS and
 Auth Patterns § 4 and Service Patterns § 7 describe them, `ASSETS_URL` and `mailBranding.ts`. Measured on
 this date:
 
 | Statement | Value | Command |
 |---|---|---|
 | pgTAP files | 111, 110 of them with a plan (`00-helpers` has none) | `git ls-files 'apps/supabase/supabase/tests/database/*.test.sql' \| wc -l`; `git grep -L -E "^  plan \(" -- 'apps/supabase/supabase/tests/database/*.test.sql'` |
-| planned pgTAP assertions | 5216 | `git grep -h -E "^  plan \(" -- 'apps/supabase/supabase/tests/database/*.test.sql'`, summed |
-| pgTAP run | `Files=111, Tests=5225`, PASS: the 5216 planned and the 9 of `00-helpers` | `yarn workspace @openvaa/supabase test:db` on a freshly reset database |
-| lines of the pgTAP files | 104,284 | `git ls-files 'apps/supabase/supabase/tests/database/*.test.sql' \| xargs cat \| wc -l` |
-| migration files, manifest entries | 52, 52 | `ls apps/supabase/supabase/migrations/*.sql \| wc -l`; `migrations.length` of the manifest |
+| planned pgTAP assertions | 5219 | `git grep -h -E "^  plan \(" -- 'apps/supabase/supabase/tests/database/*.test.sql'`, summed |
+| pgTAP run | `Files=111, Tests=5228`, PASS: the 5219 planned and the 9 of `00-helpers` | `yarn workspace @openvaa/supabase test:db` on a freshly reset database |
+| lines of the pgTAP files | 104,331 | `git ls-files 'apps/supabase/supabase/tests/database/*.test.sql' \| xargs cat \| wc -l` |
+| migration files, manifest entries | 54, 54 | `ls apps/supabase/supabase/migrations/*.sql \| wc -l`; `migrations.length` of the manifest |
 | schema files | 43 | `ls apps/supabase/supabase/schema \| wc -l` |
 | `CREATE POLICY` in the schema files | 116 | `git grep -h -E '^CREATE POLICY' -- apps/supabase/supabase/schema \| wc -l` |
 
