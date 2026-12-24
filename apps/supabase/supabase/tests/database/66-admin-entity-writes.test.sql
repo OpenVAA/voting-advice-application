@@ -912,6 +912,7 @@ SELECT
         unnest(fields) AS f
       WHERE
         project_id IN (test_id ('project_a'), test_id ('project_b'))
+        AND entity_id IS NOT NULL
         AND (
           f NOT IN (
             'first_name',

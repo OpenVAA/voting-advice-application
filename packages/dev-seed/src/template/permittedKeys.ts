@@ -304,7 +304,18 @@ const TABLE_COLUMNS = {
  */
 const PASS_THROUGH_COLUMNS = {
   accounts: ['created_at', 'id', 'name', 'updated_at'],
-  projects: ['account_id', 'created_at', 'default_locale', 'id', 'name', 'open_for_voters', 'updated_at']
+  projects: [
+    'account_id',
+    'created_at',
+    'default_locale',
+    'features',
+    'id',
+    'locales',
+    'name',
+    'open_for_voters',
+    'status',
+    'updated_at'
+  ]
 } as const satisfies { [C in PassThroughCollectionKey]: ReadonlyArray<Extract<keyof TablesInsert<C>, string>> };
 
 /** `true` when `TValue` is exactly `never`; the compile-time completeness probe below. */

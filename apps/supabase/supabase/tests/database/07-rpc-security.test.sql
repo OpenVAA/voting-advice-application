@@ -6,7 +6,8 @@
 -- - resolve_email_variables is SECURITY DEFINER (can read auth.users)
 -- - resolve_email_variables is executable by service_role only (anon and authenticated refused)
 -- - account_access_mail_settings is executable by service_role only (anon and authenticated refused); it runs with its caller's rights, so it is outside the SECURITY DEFINER censuses
--- - resolve_email_variables resolves entity variables only for the project it was asked for, and refuses the call outright when the project is omitted
+-- - project_primary_host is executable by service_role only (anon and authenticated refused); it runs with its caller's rights, so it is outside the SECURITY DEFINER censuses
+-- - resolve_email_variables resolves entity variables only for the project it was asked for, also for a user who edits entities of two projects, and refuses the call outright when the project is omitted
 -- - the SECURITY DEFINER functions in `public` that anon and authenticated can execute are pinned by census, and so are those the service role alone can execute
 -- - the auth service's hooks are pinned by census, and the mail hook is executable by supabase_auth_admin and by no API role
 -- - get_nominations partitions its result by the required p_project_id rather than merely filtering it, including when two projects share an external_id, and refuses the call outright when the project is omitted
@@ -25,7 +26,7 @@ SET
 DROP TABLE IF EXISTS __tcache__;
 
 SELECT
-  plan (51);
+  plan (62);
 
 -- Create test fixture data
 SELECT
@@ -268,6 +269,46 @@ SELECT
     'account_access_mail_settings is executable by service_role'
   );
 
+-- project_primary_host answers a project's verified primary host to the Edge Functions' service-role clients and to no API role, read the same way.
+SELECT
+  ok (
+    COALESCE(
+      NOT has_function_privilege(
+        'anon',
+        to_regprocedure('public.project_primary_host(uuid)'),
+        'EXECUTE'
+      ),
+      false
+    ),
+    'project_primary_host is NOT executable by anon'
+  );
+
+SELECT
+  ok (
+    COALESCE(
+      NOT has_function_privilege(
+        'authenticated',
+        to_regprocedure('public.project_primary_host(uuid)'),
+        'EXECUTE'
+      ),
+      false
+    ),
+    'project_primary_host is NOT executable by authenticated'
+  );
+
+SELECT
+  ok (
+    COALESCE(
+      has_function_privilege(
+        'service_role',
+        to_regprocedure('public.project_primary_host(uuid)'),
+        'EXECUTE'
+      ),
+      false
+    ),
+    'project_primary_host is executable by service_role'
+  );
+
 -- =====================================================================
 -- Section 8: resolve_email_variables cannot cross a project boundary
 --
@@ -344,6 +385,119 @@ SELECT
     'resolve_email_variables asked for project B resolves no entity variable for a user whose candidate row belongs to project A'
   );
 
+-- One user may edit entities of several projects. candidate_a is given an editor grant on a candidate of project B, then one on project B's organization in its place, so its candidate grant of project A must be passed over in project B whichever kind stands beside it. The rows are written as the owner and taken away again, and the section's role is put back.
+SELECT
+  reset_role ();
+
+INSERT INTO
+  public.candidates (id, project_id, first_name, last_name)
+VALUES
+  (
+    '07070707-0707-0707-0707-0000000000b1'::uuid,
+    test_id ('project_b'),
+    'Alicia',
+    'InB'
+  );
+
+INSERT INTO
+  public.grants (user_id, scope, target_type, target_id, role)
+VALUES
+  (
+    test_user_id ('candidate_a'),
+    'entity',
+    'candidate',
+    '07070707-0707-0707-0707-0000000000b1'::uuid,
+    'editor'
+  );
+
+SELECT
+  is (
+    (
+      SELECT
+        r.variables ->> 'candidate.first_name'
+      FROM
+        resolve_email_variables (
+          test_id ('project_a'),
+          ARRAY[test_user_id ('candidate_a')]
+        ) r
+    ),
+    'Alice',
+    'resolve_email_variables answers project A''s candidate for a user who edits a candidate in each of two projects'
+  );
+
+SELECT
+  is (
+    (
+      SELECT
+        r.variables ->> 'candidate.first_name'
+      FROM
+        resolve_email_variables (
+          test_id ('project_b'),
+          ARRAY[test_user_id ('candidate_a')]
+        ) r
+    ),
+    'Alicia',
+    'resolve_email_variables answers project B''s candidate for a user who edits a candidate in each of two projects'
+  );
+
+DELETE FROM public.grants
+WHERE
+  user_id = test_user_id ('candidate_a')
+  AND target_id = '07070707-0707-0707-0707-0000000000b1'::uuid;
+
+DELETE FROM public.candidates
+WHERE
+  id = '07070707-0707-0707-0707-0000000000b1'::uuid;
+
+INSERT INTO
+  public.grants (user_id, scope, target_type, target_id, role)
+VALUES
+  (
+    test_user_id ('candidate_a'),
+    'entity',
+    'organization',
+    test_id ('org_b'),
+    'editor'
+  );
+
+SELECT
+  is (
+    (
+      SELECT
+        r.variables
+      FROM
+        resolve_email_variables (
+          test_id ('project_b'),
+          ARRAY[test_user_id ('candidate_a')]
+        ) r
+    ),
+    '{"organization.name": {"en": "Org B"}}'::jsonb,
+    'resolve_email_variables answers project B''s organization, and nothing of project A''s candidate, for a user who edits one of each'
+  );
+
+SELECT
+  is (
+    (
+      SELECT
+        r.variables ->> 'candidate.first_name'
+      FROM
+        resolve_email_variables (
+          test_id ('project_a'),
+          ARRAY[test_user_id ('candidate_a')]
+        ) r
+    ),
+    'Alice',
+    'resolve_email_variables answers project A''s candidate for a user who also edits an organization of project B'
+  );
+
+DELETE FROM public.grants
+WHERE
+  user_id = test_user_id ('candidate_a')
+  AND target_id = test_id ('org_b');
+
+SELECT
+  set_config('role', 'service_role', true);
+
 -- The parameter is genuinely required, not defaulted: with the user-id array alone there is no such function to call.
 SELECT
   throws_ok (
@@ -415,8 +569,8 @@ SELECT
         AND p.proname NOT LIKE 'test\_%'
         AND has_function_privilege('anon', p.oid, 'EXECUTE')
     ),
-    'get_public_app_settings,project_default_locale,project_open_for_voters,storage_path_can,storage_path_is_public,user_can,user_has_account_grant',
-    'census: the SECURITY DEFINER functions in public that anon can execute are exactly the seven allow-listed ones'
+    'effective_contestant_editing,file_support_ticket,get_public_app_settings,project_admin_contact,project_default_locale,project_for_host,project_locale_settings,project_open_for_voters,storage_path_can,storage_path_is_public,user_can,user_has_account_grant',
+    'census: the SECURITY DEFINER functions in public that anon can execute are exactly the listed ones; add a new one here only after checking what it lets anon do'
   );
 
 SELECT
@@ -439,11 +593,11 @@ SELECT
         AND p.proname NOT LIKE 'test\_%'
         AND has_function_privilege('authenticated', p.oid, 'EXECUTE')
     ),
-    'admin_detach_entity_editor,admin_get_nomination_panel,admin_pending_tasks,claim_invitations,dismiss_contestant_notice,get_entity_basic_data,get_entity_nominations,get_nomination_parent_options,get_public_app_settings,get_user_project_grants,project_default_locale,project_open_for_voters,request_entity_name_change,storage_path_can,storage_path_is_public,user_can,user_has_account_grant',
-    'census: the SECURITY DEFINER functions in public that authenticated can execute are the same seven plus admin_detach_entity_editor, admin_get_nomination_panel, admin_pending_tasks, claim_invitations, dismiss_contestant_notice, get_entity_basic_data, get_entity_nominations, get_nomination_parent_options, get_user_project_grants and request_entity_name_change'
+    'admin_delete_support_tickets,admin_detach_entity_editor,admin_get_nomination_panel,admin_pending_tasks,admin_pending_tasks_across,admin_project_host,admin_project_people,admin_resolve_support_tickets,admin_revoke_grant,admin_support_tickets,admin_support_tickets_across,claim_admin_invitations,claim_invitations,create_project,dismiss_contestant_notice,effective_contestant_editing,file_support_ticket,get_entity_basic_data,get_entity_nominations,get_nomination_parent_options,get_public_app_settings,get_user_project_grants,get_user_projects,project_admin_contact,project_default_locale,project_features,project_for_host,project_locale_settings,project_open_for_voters,request_entity_name_change,set_admin_contact_opt_in,set_project_features,set_project_locales,set_project_status,storage_path_can,storage_path_is_public,user_can,user_has_account_grant',
+    'census: the SECURITY DEFINER functions in public that authenticated can execute are exactly the listed ones; add a new one here only after checking what it lets any signed-in user do'
   );
 
--- The definer functions that are RPC endpoints for the service role alone: each reads or writes what no API role may, and checks nothing about its caller, so each is safe only while both API roles stay refused.
+-- The definer functions that are RPC endpoints for the service role alone: each reads or writes what no API role may, and checks nothing about its caller, so each is safe only while both API roles stay refused. The two witness functions in the list are installed by the test setup.
 SELECT
   is (
     (
@@ -466,8 +620,8 @@ SELECT
         AND NOT has_function_privilege('anon', p.oid, 'EXECUTE')
         AND NOT has_function_privilege('authenticated', p.oid, 'EXECUTE')
     ),
-    'access_caller_take,admin_address_change_check,admin_audit_record,admin_contestant_account,admin_contestant_page,admin_identifier_reveal,admin_link_request,admin_request_notice_claim,delete_storage_object,email_confirmation_release,email_confirmation_request,email_invitation_hold,identity_account_find,identity_entity_find_or_create,identity_provider_entity_types,invitation_code_claimant_email,invitation_code_status,invitation_link_release,invitation_link_request,invitation_link_witness,invitation_link_witness_open,recovery_link_request,resolve_email_variables',
-    'census: the SECURITY DEFINER functions in public that service_role can execute and neither anon nor authenticated can are exactly the twenty-three listed: the two witness functions among them, which the test setup installs'
+    'access_caller_take,access_caller_take_central,admin_address_change_check,admin_audit_record,admin_contestant_account,admin_contestant_page,admin_identifier_reveal,admin_link_request,admin_recovery_link_release,admin_recovery_link_request,admin_request_notice_claim,delete_storage_object,email_confirmation_release,email_confirmation_request,email_invitation_hold,identity_account_find,identity_entity_find_or_create,identity_provider_entity_types,invitation_code_claimant_email,invitation_code_status,invitation_link_release,invitation_link_request,invitation_link_witness,invitation_link_witness_open,purge_support_tickets,recovery_link_request,resolve_email_variables,support_ticket_claim_notification,support_ticket_notification_failed,support_ticket_notification_sent',
+    'census: the SECURITY DEFINER functions in public that service_role can execute and neither anon nor authenticated can are exactly the listed ones; add a new one here only after checking that no API role needs it'
   );
 
 -- The private definer functions that answer what an API role must not ask directly: they sit outside the public census above and outside 60-function-hardening.test.sql, which reads only `public`, so their hardening is pinned here.
@@ -550,6 +704,96 @@ SELECT
         )
     ),
     'private.contestant_notice_record, private.name_request_decided and private.nomination_provisional_checked are SECURITY DEFINER with an empty search_path, executable by authenticated and service_role and not by anon'
+  );
+
+-- The retention purge of the support tickets runs only from the owner's definer functions, file_support_ticket and public.purge_support_tickets, so no API role executes it.
+SELECT
+  ok (
+    (
+      SELECT
+        p.prosecdef
+        AND p.proconfig @> ARRAY['search_path=""']
+        AND NOT has_function_privilege('public', p.oid, 'EXECUTE')
+        AND NOT has_function_privilege('anon', p.oid, 'EXECUTE')
+        AND NOT has_function_privilege('authenticated', p.oid, 'EXECUTE')
+        AND NOT has_function_privilege('service_role', p.oid, 'EXECUTE')
+      FROM
+        pg_proc p
+      WHERE
+        p.oid = 'private.purge_support_tickets()'::regprocedure
+    ),
+    'private.purge_support_tickets is SECURITY DEFINER with an empty search_path, and neither PUBLIC nor any API role can execute it'
+  );
+
+-- The notification request of a filed ticket carries the service role's secret key, so only the owner's trigger on public.support_tickets calls it.
+SELECT
+  ok (
+    (
+      SELECT
+        p.prosecdef
+        AND p.proconfig @> ARRAY['search_path=""']
+        AND NOT has_function_privilege('public', p.oid, 'EXECUTE')
+        AND NOT has_function_privilege('anon', p.oid, 'EXECUTE')
+        AND NOT has_function_privilege('authenticated', p.oid, 'EXECUTE')
+        AND NOT has_function_privilege('service_role', p.oid, 'EXECUTE')
+      FROM
+        pg_proc p
+        JOIN pg_namespace n ON n.oid = p.pronamespace
+      WHERE
+        n.nspname = 'private'
+        AND p.proname = 'support_notify_enqueue'
+        AND pg_get_function_identity_arguments(p.oid) = 'p_ticket_id uuid'
+    ),
+    'private.support_notify_enqueue is SECURITY DEFINER with an empty search_path, and neither PUBLIC nor any API role can execute it'
+  );
+
+-- The answer of private.platform_request holds the service role's secret key, so only the owner's definer functions call it.
+SELECT
+  ok (
+    (
+      SELECT
+        p.proconfig @> ARRAY['search_path=""']
+        AND NOT has_function_privilege('public', p.oid, 'EXECUTE')
+        AND NOT has_function_privilege('anon', p.oid, 'EXECUTE')
+        AND NOT has_function_privilege('authenticated', p.oid, 'EXECUTE')
+        AND NOT has_function_privilege('service_role', p.oid, 'EXECUTE')
+      FROM
+        pg_proc p
+      WHERE
+        p.oid = 'private.platform_request()'::regprocedure
+    ),
+    'private.platform_request has an empty search_path, and neither PUBLIC nor any API role can execute it'
+  );
+
+-- private.pending_tasks_page asks no authority of its own, and the two throttle functions write the counters, so only the owner's definer functions call them.
+SELECT
+  is (
+    (
+      SELECT
+        string_agg(
+          p.proname,
+          ','
+          ORDER BY
+            p.proname
+        )
+      FROM
+        pg_proc p
+        JOIN pg_namespace n ON n.oid = p.pronamespace
+      WHERE
+        n.nspname = 'private'
+        AND p.proname IN (
+          'access_caller_take_in',
+          'access_throttle_take_swept',
+          'pending_tasks_page'
+        )
+        AND p.proconfig @> ARRAY['search_path=""']
+        AND NOT has_function_privilege('public', p.oid, 'EXECUTE')
+        AND NOT has_function_privilege('anon', p.oid, 'EXECUTE')
+        AND NOT has_function_privilege('authenticated', p.oid, 'EXECUTE')
+        AND NOT has_function_privilege('service_role', p.oid, 'EXECUTE')
+    ),
+    'access_caller_take_in,access_throttle_take_swept,pending_tasks_page',
+    'private.access_caller_take_in, private.access_throttle_take_swept and private.pending_tasks_page have an empty search_path, and neither PUBLIC nor any API role can execute them'
   );
 
 -- =====================================================================

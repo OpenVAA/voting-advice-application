@@ -10,11 +10,12 @@
 --
 -- Provides:
 -- - the pg_net extension, for async HTTP from triggers
--- - storage_config - the Storage API URL and the secret key the cleanup triggers use
+-- - storage_config - the platform's URL and the secret key of the requests the database sends
 -- - the storage.buckets row public-assets - the public bucket
 -- - the storage.buckets row private-assets - the private bucket
 -- - storage_path_can() - may this caller do this verb to this path; the storage layer's authority decision, delegated to user_can
 -- - storage_path_is_public() - whether the object at a path is anon-readable; the tables' visibility rule, asked of a path
+-- - private.platform_request() - the base URL and the key header of a request the database sends to the platform's own API
 -- - delete_storage_object() - delete one whitelisted object via the Storage API (pg_net)
 -- - referenced_storage_paths() - the object paths a row still references
 -- - cleanup_entity_storage_files() - AFTER DELETE trigger for entity tables
@@ -29,9 +30,9 @@ WITH
   SCHEMA extensions;
 
 --------------------------------------------------------------------------------
--- storage_config: configuration table for storage cleanup triggers
+-- storage_config: the platform's URL and the secret key of the requests the database sends
 --
--- One row per setting: `key` names it, `supabase_url` or `secret_key`, and `value` holds it. The pg_net cleanup triggers read both to call the Storage API. `secret_key` holds a key with the service role's access: a secret key (`sb_secret_...`) or a legacy service-role JWT. seed.sql writes the local stack's two rows, with the local legacy service-role JWT. A deployment's are written by the bootstrap script `infra/scripts/bootstrap.sql`, with the project's own Supabase URL and secret key.
+-- One row per setting: `key` names it, `supabase_url` or `secret_key`, and `value` holds it. private.platform_request reads both, for the pg_net cleanup triggers, which call the Storage API, and for private.support_notify_enqueue (513-support-ticket-rpcs.sql), which calls the support-notify Edge Function. `secret_key` holds a key with the service role's access: a secret key (`sb_secret_...`) or a legacy service-role JWT. seed.sql writes the local stack's two rows, with the local legacy service-role JWT. A deployment's are written by the bootstrap script `infra/scripts/bootstrap.sql`, with the project's own Supabase URL and secret key.
 --------------------------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS public.storage_config (key text PRIMARY KEY, value text NOT NULL);
 
@@ -80,7 +81,7 @@ ON CONFLICT (id) DO NOTHING;
 --
 -- The row must exist in the table the type segment names, and its own project must be the project the path claims. Without the lookup, a path could claim one entity type while carrying another type's id, and a project-scope caller could write into a path that names their project but carries another project's entity id.
 --
--- An entity-scope write is refused while the project's contestant editing is `locked` (the app setting `access.contestantEditing`, read as `private.project_contestant_editing` reads it); a project-scope write is not, so a project editor and a project admin still store files while contestant editing is locked. A read is not affected.
+-- An entity-scope write is refused while the project's contestant editing is `locked` (the app setting `access.contestantEditing`, read as `private.project_contestant_editing` reads it) and while the project's lifecycle status is not `active`; a project-scope write is not, so a project editor and a project admin still store files while contestant editing is locked. A read is not affected.
 --
 -- SECURITY DEFINER with an empty search_path, so the type/id lookup reads the table itself rather than the rows the caller's row-level security admits; the authority answer still comes from `user_can`, which reads the caller's own rows of public.grants. `%I` quotes a table name the CASE has already restricted to ten literals, so the dynamic name is not caller-controlled.
 --------------------------------------------------------------------------------
@@ -172,6 +173,16 @@ BEGIN
       FROM public.app_settings s
       WHERE s.project_id = v_project_id
         AND private.contestant_editing_in(s.settings) = 'locked'
+    ) THEN
+      RETURN false;
+    END IF;
+
+    -- The lifecycle status: an entity-scope write is refused while the project is not `active`. The status is read inline, like the setting above.
+    IF p_verb = 'write' AND NOT EXISTS (
+      SELECT 1
+      FROM public.projects p
+      WHERE p.id = v_project_id
+        AND p.status = 'active'
     ) THEN
       RETURN false;
     END IF;
@@ -660,9 +671,46 @@ CREATE POLICY "project_delete_private_assets" ON storage.objects FOR DELETE TO a
 -- Storage file deletion helper (via pg_net async HTTP)
 -- =====================================================================
 --------------------------------------------------------------------------------
+-- private.platform_request: the base URL and the key header of a request the database sends to the platform's own API
+--
+-- `base_url` is `storage_config.supabase_url`. `headers` is one header carrying `storage_config.secret_key`: a value beginning `sb_`, a secret key, as `apikey: <value>`, since the platform refuses a key that is not a JWT as a Bearer; any other value, a legacy service-role JWT, as `Authorization: Bearer <value>`. Both are NULL when either row is missing, and the caller then sends nothing.
+--
+-- The answer holds the secret key, so no API role may execute it: only owner-owned definer functions call it, and it runs as its caller.
+--------------------------------------------------------------------------------
+CREATE OR REPLACE FUNCTION private.platform_request (OUT base_url text, OUT headers jsonb) LANGUAGE plpgsql STABLE
+SET
+  search_path = '' AS $$
+DECLARE
+  v_secret_key text;
+BEGIN
+  SELECT c.value INTO base_url FROM public.storage_config c WHERE c.key = 'supabase_url';
+  SELECT c.value INTO v_secret_key FROM public.storage_config c WHERE c.key = 'secret_key';
+
+  IF base_url IS NULL OR v_secret_key IS NULL THEN
+    base_url := NULL;
+    RETURN;
+  END IF;
+
+  headers := CASE
+    WHEN left(v_secret_key, 3) = 'sb_' THEN jsonb_build_object('apikey', v_secret_key)
+    ELSE jsonb_build_object('Authorization', 'Bearer ' || v_secret_key)
+  END;
+END;
+$$;
+
+-- PostgreSQL gives PUBLIC EXECUTE on every new function, and the blanket grant on the `private` schema in 301-auth-functions.sql does not reach a function defined after it, so the REVOKE names every role.
+REVOKE
+EXECUTE ON FUNCTION private.platform_request ()
+FROM
+  PUBLIC,
+  anon,
+  authenticated,
+  service_role;
+
+--------------------------------------------------------------------------------
 -- delete_storage_object: delete one object via the Storage API
 --
--- One object per call, through the single-object route: `DELETE <storage_config.supabase_url>/storage/v1/object/<bucket>/<path>`, sent by pg_net with one header carrying `storage_config.secret_key`: a value beginning `sb_`, a secret key, as `apikey: <value>`, since Storage refuses a key that is not a JWT as a Bearer; any other value, a legacy service-role JWT, as `Authorization: Bearer <value>`. The bulk route accepts only a DELETE with a JSON body, which pg_net's `http_delete` cannot send. Storage never expands a folder prefix, so a caller that means a folder enumerates its objects and calls this once per object.
+-- One object per call, through the single-object route: `DELETE <storage_config.supabase_url>/storage/v1/object/<bucket>/<path>`, sent by pg_net with the key header of private.platform_request. The bulk route accepts only a DELETE with a JSON body, which pg_net's `http_delete` cannot send. Storage never expands a folder prefix, so a caller that means a folder enumerates its objects and calls this once per object.
 --
 -- The path is untrusted and goes into a URL sent with the secret key: a stored image path is written by the entity's own editor, and pg_net (libcurl) resolves `..` segments before sending and keeps a query string, so an unchecked path could reach any Storage route, or with enough `..` any Kong route, as a service-role request. So before any URL is built, the bucket must be `public-assets` or `private-assets` and the path must match the upload convention exactly: `<uuid>/<table>/<uuid>/<uuid>.<ext>`, every uuid canonical lowercase, `<table>` one of the ten tables that carry the cleanup triggers, and `<ext>` one of `jpg jpeg png webp gif avif` (the `ALLOWED_IMAGE_EXTENSIONS` set in `supabaseDataWriter.ts`). Anything else, including a folder prefix, a dev-seed name that is not a uuid, an uppercase uuid or a trailing slash, raises a WARNING and sends nothing. A legitimate object under another name is therefore never deleted: that leak is recoverable, where a forged delete is not.
 --
@@ -678,8 +726,8 @@ CREATE OR REPLACE FUNCTION public.delete_storage_object (p_bucket text, p_file_p
 SET
   search_path = '' AS $$
 DECLARE
-  base_url text;
-  secret_key text;
+  v_base_url text;
+  v_headers jsonb;
 BEGIN
   -- The whitelist runs before anything reads the config or builds a URL.
   IF p_bucket IS NULL
@@ -691,20 +739,16 @@ BEGIN
     RETURN;
   END IF;
 
-  SELECT value INTO base_url FROM public.storage_config WHERE key = 'supabase_url';
-  SELECT value INTO secret_key FROM public.storage_config WHERE key = 'secret_key';
+  SELECT r.base_url, r.headers INTO v_base_url, v_headers FROM private.platform_request() r;
 
-  IF base_url IS NULL OR secret_key IS NULL THEN
+  IF v_base_url IS NULL THEN
     RAISE WARNING 'Storage cleanup skipped: missing supabase_url or secret_key in storage_config';
     RETURN;
   END IF;
 
   PERFORM net.http_delete(
-    url := base_url || '/storage/v1/object/' || p_bucket || '/' || p_file_path,
-    headers := CASE
-      WHEN left(secret_key, 3) = 'sb_' THEN jsonb_build_object('apikey', secret_key)
-      ELSE jsonb_build_object('Authorization', 'Bearer ' || secret_key)
-    END
+    url := v_base_url || '/storage/v1/object/' || p_bucket || '/' || p_file_path,
+    headers := v_headers
   );
 EXCEPTION
   WHEN OTHERS THEN

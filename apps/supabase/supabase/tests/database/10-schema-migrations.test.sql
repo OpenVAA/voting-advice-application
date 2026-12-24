@@ -6,6 +6,7 @@
 -- - the upsert_answers RPC (merge/overwrite modes, null stripping, RLS), for candidates and organizations
 -- - the admin_jobs table with admin-only RLS
 -- - the merge_question_custom_data RPC for question custom_data JSONB merge, and merge_question_custom_data_locale for one locale's entry
+-- - jsonb_recursive_merge of empty objects
 -- - the entity display-name columns, the entity_type labels and the absence of the role vocabulary and its predicates
 -- - the nominations.election_round lower bound and the app_settings project cascade
 --
@@ -22,7 +23,7 @@ SET
 DROP TABLE IF EXISTS __tcache__;
 
 SELECT
-  plan (100);
+  plan (103);
 
 -- Create test fixture data
 SELECT
@@ -1350,6 +1351,30 @@ SELECT
     'public',
     'merge_custom_data',
     'no function named merge_custom_data exists in public, so merge_question_custom_data is the only definition of the merge'
+  );
+
+-- =====================================================================
+-- jsonb_recursive_merge of empty objects
+-- =====================================================================
+SELECT
+  is (
+    jsonb_recursive_merge ('{}'::jsonb, '{}'::jsonb),
+    '{}'::jsonb,
+    'jsonb_recursive_merge of two empty objects is an empty object, not NULL'
+  );
+
+SELECT
+  is (
+    jsonb_recursive_merge ('{"a": {}}'::jsonb, '{"a": {}}'::jsonb),
+    '{"a": {}}'::jsonb,
+    'jsonb_recursive_merge of two nested empty objects keeps an empty object, not null'
+  );
+
+SELECT
+  is (
+    jsonb_recursive_merge ('{"a": 1}'::jsonb, '{}'::jsonb),
+    '{"a": 1}'::jsonb,
+    'jsonb_recursive_merge with an empty patch keeps the base'
   );
 
 -- =====================================================================

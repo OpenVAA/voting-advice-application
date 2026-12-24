@@ -235,7 +235,7 @@ UPDATE (
 --
 -- Allowed on UPDATE: name, default_locale, open_for_voters.
 -- Protected: id, account_id, created_at, updated_at (the set_updated_at trigger writes updated_at without needing a column privilege).
--- INSERT is not restricted here: `admin_insert_projects` asks `account.manage_projects` of the new row's `account_id`.
+-- Allowed on INSERT: id, account_id, name, default_locale, open_for_voters. The rest take their defaults: `status`, `locales` and `features` are set only by functions whose writes the audit log records, and `created_at` and `updated_at` are audit fields. `admin_insert_projects` asks `account.manage_projects` of the new row's `account_id`.
 REVOKE
 UPDATE ON public.projects
 FROM
@@ -243,3 +243,15 @@ FROM
 
 GRANT
 UPDATE (name, default_locale, open_for_voters) ON public.projects TO authenticated;
+
+REVOKE INSERT ON public.projects
+FROM
+  authenticated;
+
+GRANT INSERT (
+  id,
+  account_id,
+  name,
+  default_locale,
+  open_for_voters
+) ON public.projects TO authenticated;
