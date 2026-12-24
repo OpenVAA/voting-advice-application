@@ -60,9 +60,6 @@ const CONTINUE_LABEL = messageOf('authConfirm', 'continue');
 /** The confirm page's path, matched against a request's address without its query. */
 const CONFIRM_PATH_RE = /\/auth\/confirm$/;
 
-/** How long each of the page's scripts is held back while the early press is made, in milliseconds. */
-const SCRIPT_DELAY_MS = 4000;
-
 /**
  * Whether the page has hydrated, read from the root layout's post-navigation focus reset, the sign `waitForNavigationFocusReset` waits for.
  *
@@ -340,11 +337,12 @@ test.describe('a mailed link on the confirm page', () => {
     page.on('request', (sent) => {
       if (sent.method() === 'POST' && CONFIRM_PATH_RE.test(new URL(sent.url()).pathname)) confirmPosts += 1;
     });
-    let delayScripts = true;
+    let releaseScripts = (): void => undefined;
+    const scriptsReleased = new Promise<void>((resolve) => {
+      releaseScripts = resolve;
+    });
     await page.route('**/*', async (route) => {
-      if (delayScripts && route.request().resourceType() === 'script') {
-        await new Promise((resolve) => setTimeout(resolve, SCRIPT_DELAY_MS));
-      }
+      if (route.request().resourceType() === 'script') await scriptsReleased;
       await route.fallback();
     });
 
@@ -354,7 +352,7 @@ test.describe('a mailed link on the confirm page', () => {
     await expect(continueButton).toBeVisible();
     expect(await hasHydrated(page), 'the page had hydrated when Continue was pressed').toBe(false);
     await continueButton.click();
-    delayScripts = false;
+    releaseScripts();
 
     await expect
       .poll(async () => confirmPosts > 0 || (await hasHydrated(page)), {
