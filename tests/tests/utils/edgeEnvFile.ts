@@ -12,6 +12,8 @@ export interface EdgeEnvInput {
   projectId: string;
   /** The dev server's origin. */
   siteUrl: string;
+  /** The browser-facing origin of the Supabase API, which a mailed logo is fetched from. */
+  assetsUrl: string;
   /** Where the edge runtime fetches the identity provider's signing keys. */
   jwksUri: string;
   /** The secret the frontend server proves itself to `identity-callback` with. */
@@ -23,7 +25,7 @@ export interface EdgeEnvInput {
 }
 
 /**
- * The lines of the generated Edge file, in order: the identity provider's entries, `PUBLIC_PROJECT_ID`, `SITE_URL`, then `SMTP_HOST`, `SMTP_PORT`, `SMTP_FROM`, `FUNCTIONS_SECRET_KEY_NAME` and `FUNCTIONS_PUBLISHABLE_KEY_NAME` from the template. In host mode the same list is followed by `PROJECT_RESOLUTION=host`, `ADMIN_ORIGIN` and the template's `MAIL_REPLY_TO` line.
+ * The lines of the generated Edge file, in order: the identity provider's entries, `PUBLIC_PROJECT_ID`, `SITE_URL`, `ASSETS_URL`, then `SMTP_HOST`, `SMTP_PORT`, `SMTP_FROM`, `FUNCTIONS_SECRET_KEY_NAME` and `FUNCTIONS_PUBLISHABLE_KEY_NAME` from the template. In host mode the same list is followed by `PROJECT_RESOLUTION=host`, `ADMIN_ORIGIN` and the template's `MAIL_REPLY_TO` line.
  *
  * @param input - What the file is built from
  * @returns The lines, without line ends
@@ -40,6 +42,7 @@ export function edgeEnvLines(input: EdgeEnvInput): Array<string> {
     `IDENTITY_CALLBACK_SERVER_SECRET=${input.serverSecret}`,
     `PUBLIC_PROJECT_ID=${input.projectId}`,
     `SITE_URL=${input.siteUrl}`,
+    `ASSETS_URL=${input.assetsUrl}`,
     fromTemplate(template, 'SMTP_HOST'),
     fromTemplate(template, 'SMTP_PORT'),
     fromTemplate(template, 'SMTP_FROM'),

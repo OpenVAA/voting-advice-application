@@ -1,7 +1,7 @@
 --------------------------------------------------------------------------------
 -- Project audit, column grants, reserved labels, the authority of the project functions, the rate limits, the pending tasks, the support tickets and the bulk mail's names
 --
--- WHAT IT ADDS. private.require_project_permission(), the one gate of the functions that act on a named project. private.access_throttle_take_swept(), one take of a rate limit followed by the sweep of its key form; private.access_caller_take_in(), the one body of the two per-caller limits; private.pending_tasks_page(), the one query of the two pending-task lists; private.platform_request(), the base URL and key header of a request the database sends; private.is_direct_project_admin(); private.is_mail_address(); and private.support_ticket_categories(), the closed category list; no API role executes any of the eight. public.effective_contestant_editing(), the contestant editing the database applies in a project, and public.get_public_app_branding(), the publisher name and logo a project stores; both are executable by anon and authenticated. Two CHECKs of public.support_tickets, which hold `status` to `resolved_at` and `notify_state` to the claim time. Two actions of the audit log's rows without an entity: `project.delete`, one row of the account when a project is deleted, and `project.open`, one row when `open_for_voters` changes.
+-- WHAT IT ADDS. private.require_project_permission(), the one gate of the functions that act on a named project. private.access_throttle_take_swept(), one take of a rate limit followed by the sweep of its key form; private.access_caller_take_in(), the one body of the two per-caller limits; private.pending_tasks_page(), the one query of the two pending-task lists; private.platform_request(), the base URL and key header of a request the database sends; private.is_direct_project_admin(); private.is_mail_address(); and private.support_ticket_categories(), the closed category list; no API role executes any of the eight. public.effective_contestant_editing(), the contestant editing the database applies in a project, executable by anon and authenticated. Two CHECKs of public.support_tickets, which hold `status` to `resolved_at` and `notify_state` to the claim time. Two actions of the audit log's rows without an entity: `project.delete`, one row of the account when a project is deleted, and `project.open`, one row when `open_for_voters` changes.
 --
 -- WHAT IT CHANGES.
 -- - public.record_project_audit() writes both, its trigger fires on DELETE and on an UPDATE of `open_for_voters` too, and a `project.locales` row names the default `default_locale` in `details`, as in `fields`.
@@ -1976,20 +1976,6 @@ $$;
 
 GRANT
 EXECUTE ON FUNCTION public.effective_contestant_editing (uuid) TO anon,
-authenticated;
-
-CREATE OR REPLACE FUNCTION public.get_public_app_branding (p_project_id uuid) RETURNS jsonb LANGUAGE sql STABLE SECURITY DEFINER
-SET
-  search_path = '' AS $$
-  SELECT jsonb_build_object(
-    'publisherName', v.customization -> 'publisherName',
-    'publisherLogo', v.customization -> 'publisherLogo'
-  )
-  FROM (SELECT (SELECT s.customization FROM public.app_settings s WHERE s.project_id = p_project_id) AS customization) v;
-$$;
-
-GRANT
-EXECUTE ON FUNCTION public.get_public_app_branding (uuid) TO anon,
 authenticated;
 
 CREATE OR REPLACE FUNCTION public.resolve_email_variables (

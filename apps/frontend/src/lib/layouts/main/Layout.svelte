@@ -76,7 +76,7 @@ Defines the outer layout for the application, including the header and menu.
 <a href="#{mainContentId}" tabindex="1" class="sr-only focus:not-sr-only">{t('common.skipToMain')}</a>
 
 <div class="flex min-h-dvh w-full flex-col {pageStyles.current.drawer.background}">
-  <Header {menuId} {openDrawer} {isDrawerOpen} bind:drawerOpenElement />
+  <Header {menuId} {openDrawer} {isDrawerOpen} {actions} bind:drawerOpenElement />
   <main id={mainContentId} class="flex flex-grow flex-col items-stretch">
     <!-- Video, in an inline-size query container whose width the player's `cqw` sizes resolve against. `isolate` keeps the player's own levels inside it, so that none of them covers what the header raises above the page. -->
     <div

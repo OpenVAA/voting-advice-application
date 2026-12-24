@@ -27,7 +27,7 @@
 
 ### Known Gaps
 
-- **STATIC-04, STATIC-05** (Phase 269): colours, font and logo per project wait for v2.20's BRAND-01/02 on this branch's base.
+- **STATIC-04, STATIC-05** (Phase 269): closed on 2026-12-24, when v2.20's BRAND-01/02 came into this branch's base.
 - **INFRA-01, INFRA-02, INFRA-03** (Phase 264): the wildcard tenant zone is built and tested, and its hosted applies are pending (`264-HUMAN-UAT.md`).
 - **Hosted checks:** bank-ID sign-in through the central callback, the hosted smoke and the load run (`272-HUMAN-UAT.md` 1 to 3); the v2.21 upgrade on staging (`274-HUMAN-UAT.md` 1); the log queries (`270-VERIFICATION.md`); a support notice on a hosted deployment and in a real mail client (`270.1-VERIFICATION.md`).
 - **Translations:** no native speaker is recorded as having reviewed the Danish, Estonian, French, Luxembourgish or Swedish support texts.

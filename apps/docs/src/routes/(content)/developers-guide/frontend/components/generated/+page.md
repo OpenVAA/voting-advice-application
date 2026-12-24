@@ -48,6 +48,10 @@ It lists every component with such a docstring in `apps/frontend/src/lib/compone
 
   `import { CountedTextarea } from '#lib/components/input/index.ts';`
 
+- [CueText](/developers-guide/frontend/components/generated/components/video/CueText)
+
+  `import { CueText } from '#lib/components/video/index.ts';`
+
 - [Drawer](/developers-guide/frontend/components/generated/components/modal/drawer/Drawer)
 
   `import { Drawer } from '#lib/components/modal/drawer/index.ts';`
@@ -534,6 +538,14 @@ It lists every component with such a docstring in `apps/frontend/src/lib/compone
 
   `import { QuestionHeading } from '#lib/dynamic-components/questionHeading/index.ts';`
 
+- [ResultsPreview](/developers-guide/frontend/components/generated/dynamic-components/resultsPreview/ResultsPreview)
+
+  `import { ResultsPreview } from '#lib/dynamic-components/resultsPreview/index.ts';`
+
+- [ReturnAction](/developers-guide/frontend/components/generated/dynamic-components/topBarActions/ReturnAction)
+
+  `import { ReturnAction } from '#lib/dynamic-components/topBarActions/index.ts';`
+
 - [SendFallback](/developers-guide/frontend/components/generated/dynamic-components/sendFallback/SendFallback)
 
   `import { SendFallback } from '#lib/dynamic-components/sendFallback/index.ts';`
@@ -541,6 +553,10 @@ It lists every component with such a docstring in `apps/frontend/src/lib/compone
 - [SetPasswordGate](/developers-guide/frontend/components/generated/dynamic-components/gates/SetPasswordGate)
 
   `import { SetPasswordGate } from '#lib/dynamic-components/gates/index.ts';`
+
+- [ShareAction](/developers-guide/frontend/components/generated/dynamic-components/topBarActions/ShareAction)
+
+  `import { ShareAction } from '#lib/dynamic-components/topBarActions/index.ts';`
 
 - [SupportForm](/developers-guide/frontend/components/generated/dynamic-components/support/SupportForm)
 
@@ -642,4 +658,4 @@ It lists every component with such a docstring in `apps/frontend/src/lib/compone
 
 ---
 
-Total: 136 components
+Total: 161 components

@@ -124,6 +124,16 @@ describe('the registry guard derives same-name pairs', () => {
   });
 });
 
+describe('the registry guard scans source, not generated output', () => {
+  it('enumerates no file of the generated Paraglide output, which a concurrent frontend build rewrites', async () => {
+    const { enumerateFrontendFiles } = await loadRegistry();
+    const files = enumerateFrontendFiles();
+    expect(files).not.toBeNull();
+    expect(files).toContain('apps/frontend/src/lib/server/privateEnv.ts');
+    expect(files?.filter((file) => file.startsWith('apps/frontend/src/lib/paraglide/'))).toEqual([]);
+  });
+});
+
 describe('the registry guard walks a tree that changes under it', () => {
   const ROOT = 'apps/frontend/src';
   const rootAbs = resolve(REPO_ROOT, ROOT);

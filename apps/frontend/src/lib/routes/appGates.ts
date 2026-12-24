@@ -21,7 +21,7 @@ import type { Route } from './route';
  * The two applications bounce an unauthenticated caller differently:
  *
  * - The **candidate** row bounces with **303** to the candidate login page, carrying the path and query the visitor was trying to reach as `redirectTo`, which is validated through `safeRedirectTarget` where it is consumed.
- * - The **admin** row bounces with **307** to the admin login page, carrying the `errorMessage` value the admin protected layout redirects with, so the login page renders the same state for both, and the requested path and query as `redirectTo`, as the candidate row does.
+ * - The **admin** row bounces with **307** to the admin login page, carrying the requested path and query as `redirectTo`, as the candidate row does, and no error message, as the admin protected layout sends none for a request without a session, so the login page shows no error.
  *
  * The status code therefore lives in the row rather than in the handler, so the difference is declared rather than branched on.
  *
@@ -124,9 +124,9 @@ const CONTESTANT_GATE: AppGate = Object.freeze({
 });
 
 /**
- * The Admin App's gate, whose status, route and error message are those of the admin protected layout's own unauthenticated bounce.
+ * The Admin App's gate, whose status and route are those of the admin protected layout's own unauthenticated bounce.
  *
- * The layout's bounce is `redirect(307, buildRoute({ route: 'AdminAppLogin', locale, errorMessage: 'loginFailed' }))`. This row adds the requested path to it, so an unauthenticated admin request stops at the hook and lands on the login page state the layout's bounce leads to, and a sign-in there returns the admin to the page they asked for.
+ * The layout's bounce is `redirect(307, buildRoute({ route: 'AdminAppLogin', locale }))`. This row adds the requested path to it, so an unauthenticated admin request stops at the hook and lands on the login page, which shows no error, as nobody has tried to sign in, and a sign-in there returns the admin to the page they asked for.
  */
 const ADMIN_GATE: AppGate = Object.freeze({
   name: 'Admin App',
@@ -140,7 +140,7 @@ const ADMIN_GATE: AppGate = Object.freeze({
   whenUnauthenticatedInProtectedGroup: Object.freeze({
     status: 307,
     route: 'AdminAppLogin',
-    params: ({ redirectTo }: GateRedirectContext) => ({ errorMessage: 'loginFailed', redirectTo })
+    params: ({ redirectTo }: GateRedirectContext) => ({ redirectTo })
   })
 });
 

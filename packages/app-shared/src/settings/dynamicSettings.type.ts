@@ -415,6 +415,10 @@ export type DynamicSettings = {
     visitIdMode?: VisitIdMode;
   };
   /**
+   * Named setting variants a research deployment selects with `?testCondition=<name>`; a variant is merged over the page settings, lists replace whole. Absent means none.
+   */
+  testConditions?: TestConditions;
+  /**
    * Settings related to the mail the project sends.
    */
   mail: {

@@ -1831,7 +1831,6 @@ export type Database = {
           subtype: string;
         }[];
       };
-      get_public_app_branding: { Args: { p_project_id: string }; Returns: Json };
       get_public_app_settings: { Args: { p_project_id: string }; Returns: Json };
       get_questions: {
         Args: { p_constituency_id?: string; p_election_id?: string; p_election_round?: number; p_project_id: string };

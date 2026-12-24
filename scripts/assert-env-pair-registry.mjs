@@ -236,6 +236,11 @@ export function enumerateFiles(rootRel, extensions, excludedDirs = [], readdir =
   return files.sort();
 }
 
+/** The frontend's source files, as {@link enumerateFiles} returns them, without the generated Paraglide output. */
+export function enumerateFrontendFiles() {
+  return enumerateFiles(FRONTEND_ROOT, FRONTEND_EXTENSIONS, [FRONTEND_GENERATED]);
+}
+
 /**
  * Read a file, or fail closed. A file this guard cannot read is a property it cannot verify.
  * With `vanished` given, a file that is gone by the time it is read (ENOENT) answers `vanished`

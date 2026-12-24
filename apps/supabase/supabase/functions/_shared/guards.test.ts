@@ -129,7 +129,7 @@ describe('parseBareOrigin', () => {
     [''],
     ['vaa.example'],
     ['ftp://vaa.example'],
-    ['https://user:secret@vaa.example'],
+    ['https://user@vaa.example'],
     ['https://vaa.example/app'],
     ['https://vaa.example/?a=b'],
     ['https://vaa.example/#a']

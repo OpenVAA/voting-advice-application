@@ -29,7 +29,7 @@ const context = {
 type Enhanced = { form: HTMLFormElement; submit: (input: unknown) => unknown };
 
 const mocks = vi.hoisted(() => ({
-  invalidateAll: vi.fn(async () => undefined),
+  refreshAll: vi.fn(async () => undefined),
   applyAction: vi.fn(),
   goto: vi.fn(async () => undefined),
   /** The callbacks the page registered with `beforeNavigate`. */
@@ -49,7 +49,7 @@ vi.mock('#layouts/main/index.ts', () => ({
 vi.mock('$app/navigation', () => ({
   beforeNavigate: (guard: (navigation: unknown) => void) => mocks.navigationGuards.push(guard),
   goto: mocks.goto,
-  invalidateAll: mocks.invalidateAll
+  refreshAll: mocks.refreshAll
 }));
 vi.mock('$app/forms', () => ({
   applyAction: mocks.applyAction,
@@ -83,8 +83,8 @@ afterEach(() => {
   mocks.navigationGuards.length = 0;
   mocks.goto.mockClear();
   context.track.mockClear();
-  mocks.invalidateAll.mockReset();
-  mocks.invalidateAll.mockImplementation(async () => undefined);
+  mocks.refreshAll.mockReset();
+  mocks.refreshAll.mockImplementation(async () => undefined);
 });
 
 function editorData(overrides: Record<string, unknown> = {}) {
@@ -304,7 +304,7 @@ describe('the action results', () => {
       status: 200,
       data: { type: 'saved', notice: 'colorsSaved', version: 'v2' }
     });
-    expect(mocks.invalidateAll).toHaveBeenCalledTimes(1);
+    expect(mocks.refreshAll).toHaveBeenCalledTimes(1);
     expect(textOf(byTestId(target, 'branding-status'))).toBe(`${KEY}.notices.colorsSaved`);
     const shown = byTestId(target, 'branding-colors-save-status')!;
     expect(textOf(shown)).toContain(`${KEY}.notices.colorsSaved`);
@@ -372,12 +372,12 @@ describe('the action results', () => {
   it('reloads before showing a changed refusal, then moves focus to the changed alert', async () => {
     const { target } = render(editorData());
     let alertWhenReloaded: HTMLElement | null | undefined;
-    mocks.invalidateAll.mockImplementation(async () => {
+    mocks.refreshAll.mockImplementation(async () => {
       alertWhenReloaded = byTestId(target, 'branding-changed');
       return undefined;
     });
     await deliver('form[action="?/saveFont"]', { type: 'failure', status: 409, data: { type: 'changed' } });
-    expect(mocks.invalidateAll).toHaveBeenCalledTimes(1);
+    expect(mocks.refreshAll).toHaveBeenCalledTimes(1);
     expect(alertWhenReloaded).toBeNull();
     const alert = byTestId(target, 'branding-changed')!;
     expect(alert.getAttribute('role')).toBe('alert');
@@ -408,7 +408,7 @@ describe('the action results', () => {
     expect(textOf(shown)).toContain(text);
     expect(shown.querySelector('.border-error')).not.toBeNull();
     expect(document.activeElement).toBe(saveOf(target, '?/saveFont'));
-    expect(mocks.invalidateAll).not.toHaveBeenCalled();
+    expect(mocks.refreshAll).not.toHaveBeenCalled();
   });
 
   it('asks before a Reset in a dialog, which submits the group’s reset form when confirmed', () => {
@@ -436,7 +436,7 @@ describe('the action results', () => {
   it('moves focus to the group heading when a Reset hides its button', async () => {
     const customized = editorData({ customized: { colors: true, font: false, images: false, partnerLogos: false } });
     const { target, setData } = render(customized);
-    mocks.invalidateAll.mockImplementation(async () => {
+    mocks.refreshAll.mockImplementation(async () => {
       setData(editorData());
       return undefined;
     });
@@ -615,7 +615,7 @@ describe('the partner logos group', () => {
         (each) => new FormData(each).get('group') === 'partnerLogos'
       )!;
     await deliver(form, { type: 'success', status: 200, data: { type: 'saved', notice, version: 'v2' } });
-    expect(mocks.invalidateAll).toHaveBeenCalledTimes(1);
+    expect(mocks.refreshAll).toHaveBeenCalledTimes(1);
     expect(textOf(byTestId(target, 'branding-status'))).toBe(`${KEY}.notices.${notice}`);
     const shown =
       action === 'movePartnerLogo'
@@ -662,7 +662,7 @@ describe('the partner logos group', () => {
 
   it('keeps focus on the moved entry’s same button, or on its other move button at an end', async () => {
     const { target, setData } = render(withPartners(PARTNERS));
-    mocks.invalidateAll.mockImplementation(async () => {
+    mocks.refreshAll.mockImplementation(async () => {
       setData(withPartners([partner('b'), partner('a'), partner('c')]));
       return undefined;
     });
@@ -677,7 +677,7 @@ describe('the partner logos group', () => {
       partnerItem(target, 'a').querySelector('[data-testid="branding-partner-logo-down"]')
     );
 
-    mocks.invalidateAll.mockImplementation(async () => {
+    mocks.refreshAll.mockImplementation(async () => {
       setData(withPartners([partner('a'), partner('b'), partner('c')]));
       return undefined;
     });
@@ -694,7 +694,7 @@ describe('the partner logos group', () => {
 
   it('moves focus to the group heading when a removal removes the focused entry', async () => {
     const { target, setData } = render(withPartners(PARTNERS));
-    mocks.invalidateAll.mockImplementation(async () => {
+    mocks.refreshAll.mockImplementation(async () => {
       setData(withPartners([partner('a'), partner('c')]));
       return undefined;
     });
@@ -873,7 +873,7 @@ describe('unsaved edits', () => {
     const { target, setData } = render({ ...data, images: { ...data.images, poster } });
     await settle();
     const slot = byTestId(target, 'branding-image-slot-poster')!;
-    mocks.invalidateAll.mockImplementation(async () => {
+    mocks.refreshAll.mockImplementation(async () => {
       setData(editorData());
       return undefined;
     });
@@ -889,7 +889,7 @@ describe('unsaved edits', () => {
     const slot = byTestId(target, 'branding-image-slot-poster')!;
     const alt = byTestId(slot, 'branding-image-alt')!.querySelector<HTMLInputElement>('input[lang="en"]')!;
     type(alt, 'Another poster');
-    mocks.invalidateAll.mockImplementation(async () => {
+    mocks.refreshAll.mockImplementation(async () => {
       setData({ ...data, images: { ...data.images, poster: { ...poster, urlDark: null } } });
       return undefined;
     });
@@ -909,7 +909,7 @@ describe('unsaved edits', () => {
     await settle();
     const link = byTestId(target, 'branding-partner-logo-href')!.querySelector('input')!;
     type(link, 'https://b.example');
-    mocks.invalidateAll.mockImplementation(async () => {
+    mocks.refreshAll.mockImplementation(async () => {
       setData(withPartners([{ ...stored, urlDark: null }]));
       return undefined;
     });

@@ -148,7 +148,7 @@ export async function saveFont({ writer, projectId, form }: BrandingActionInput)
 
 /**
  * Save an image slot: a posted light or dark file replaces the stored one, and a poster's alt text is replaced by the posted one, the empty locales left out. A slot needs a light image, posted or stored. Every posted file is checked, and the whole row validated with the new paths, before any is uploaded.
- * @param input - The writer, the project and the form: `slot`, the files `light` and `dark`, and for a poster `alt.<locale>` for each supported locale.
+ * @param input - The writer, the project and the form: `slot`, the files `light` and `dark`, and for a poster `alt.<locale>` for each locale the project offers.
  * @returns `imageSaved`, or `file` naming a refused file, `invalid`, or a refusal of the save.
  */
 export async function saveImage({ writer, projectId, form }: BrandingActionInput): Promise<BrandingActionResult> {
@@ -177,7 +177,7 @@ export async function saveImage({ writer, projectId, form }: BrandingActionInput
     const { path: _path, pathDark: _pathDark, alt, ...rest } = stored;
     Object.assign(kept, rest, isPosterSlot(slot) || alt === undefined ? {} : { alt });
   }
-  const alt = isPosterSlot(slot) ? altOf(form) : undefined;
+  const alt = isPosterSlot(slot) ? altOf(form, stored?.alt) : undefined;
   const image = { ...kept, path, ...(pathDark ? { pathDark } : {}), ...(alt ? { alt } : {}) };
 
   return commit({

@@ -74,7 +74,14 @@ The project's support tickets, oldest first, in one table: each ticket's referen
       const cellTestId = `admin-support-cell-${id}`;
       switch (id) {
         case 'reference':
-          return { id, header, rowHeader: true, cell: referenceCell, cellTestId, cellClass: 'font-mono' };
+          return {
+            id,
+            header,
+            rowHeader: true,
+            cell: referenceCell,
+            cellTestId,
+            cellClass: 'tabular-nums whitespace-nowrap'
+          };
         case 'category':
           return { id, header, cell: categoryCell, cellTestId };
         case 'created':

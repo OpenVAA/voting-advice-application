@@ -4,12 +4,15 @@ import { VideoController } from './VideoController.svelte';
 import type { StoredVideoContent } from '@openvaa/app-shared';
 import type { Video } from '#lib/components/video/index.ts';
 
-const locales = vi.hoisted(() => ({ current: 'fi', default: 'en' }));
+const locales = vi.hoisted(() => ({ current: 'fi', default: 'en', offered: ['en', 'fi', 'sv'] }));
 const reportCaughtError = vi.hoisted(() => vi.fn());
 const page = vi.hoisted(() => ({ params: {} as Record<string, string | undefined> }));
 
 vi.mock('#lib/paraglide/runtime.js', () => ({ getLocale: () => locales.current }));
-vi.mock('#lib/i18n/index.ts', () => ({ getDefaultLocale: () => locales.default }));
+vi.mock('#lib/i18n/index.ts', () => ({
+  getDefaultLocale: () => locales.default,
+  getProjectLocales: () => locales.offered
+}));
 vi.mock('#lib/clientErrors/reporter.ts', () => ({ reportCaughtError }));
 vi.mock('$app/state', () => ({ page }));
 
@@ -166,6 +169,15 @@ describe('VideoController', () => {
       en: { ...PROPS, sources: ['/en.webm'] }
     });
     expect(loadedProps(player).sources).toEqual(['/en.webm']);
+  });
+
+  it('load() picks no video stored only in locales the project does not offer', async () => {
+    const video = setup();
+    const player = makePlayer(true);
+    video.player = player;
+    vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    await expect(video.load({ et: PROPS })).resolves.toBe(false);
+    expect(player.load).not.toHaveBeenCalled();
   });
 
   it('load() refuses invalid content: returns false, skips the player and reports the error', async () => {

@@ -127,8 +127,8 @@ jobs:
 
   frontend-and-shared-module-validation:
     runs-on: ubuntu-latest
-    # Slowest observed CI run 9 min 45 s.
-    timeout-minutes: 15
+    # Slowest observed CI run 13 min 9 s, with 17,055 frontend unit tests; sized for 18,900.
+    timeout-minutes: 25
     env:
       TURBO_TOKEN: ${{ secrets.TURBO_TOKEN }}
       TURBO_TEAM: ${{ vars.TURBO_TEAM }}
@@ -571,8 +571,8 @@ jobs:
 
   e2e-tests:
     runs-on: ubuntu-latest
-    # Slowest observed CI run 70 min 14 s, cut off by a limit of 70 before its last steps.
-    timeout-minutes: 110
+    # Slowest observed CI run 73 min 42 s with 1199 tests; sized for 1409.
+    timeout-minutes: 130
 
     steps:
       # Linux draws outbound ports from a range holding the stack's ports; see scripts/tests/ciStackPortsGate.test.ts.

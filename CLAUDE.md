@@ -204,7 +204,7 @@ When adding interdependencies:
 
 **Settings Architecture**:
 
-- `StaticSettings` - hardcoded in `packages/app-shared/src/settings/staticSettings.ts`, five keys: `admin.email` (a default a project's own contact replaces) and the deployment-wide `appVersion`, `colors`, `font` and `supportedLocales` (the pool every project's locales are drawn from): the upstream defaults. A deployment overrides them without editing upstream files through `instance/staticSettings.json` at the repository root, which the `@openvaa/app-shared` build merges over them and validates with `resolveStaticSettings` (see `instance/README.md`)
+- `StaticSettings` - hardcoded in `packages/app-shared/src/settings/staticSettings.ts`, five keys: `admin.email` (a default a project's own contact replaces), `colors` and `font` (defaults a project's stored Branding replaces) and the deployment-wide `appVersion` and `supportedLocales` (the pool every project's locales are drawn from): the upstream defaults. A deployment overrides them without editing upstream files through `instance/staticSettings.json` at the repository root, which the `@openvaa/app-shared` build merges over them and validates with `resolveStaticSettings` (see `instance/README.md`)
 - `DynamicSettings` - loaded from the backend (election data, feature flags)
 - **Downstream additions** - a deployment's own repository adds Admin App pages (`instance/admin/pages/<page>/`, with modules the pages share under `instance/admin/lib/`), navigation entries (`instance/admin/nav.json`), `ext.` message namespaces (`instance/messages/<locale>.json`), the `ext` member of the stored settings (public, never a secret), static assets under `instance/static/ext/` (served at `/ext/`) and the Admin App's project selection (`instance/admin/ProjectSelection.svelte`) by adding files under `instance/` only, never by editing an upstream file. The rules are the downstream contract page, `apps/docs/src/routes/(content)/developers-guide/configuration/downstream-contract/+page.md`, held to the code by `yarn assert:downstream-contract` (in `lint:check`); `tests/downstream-fixture/instance/` uses every one of them except the `ext` member of the stored settings
 
@@ -241,7 +241,7 @@ The development stack uses Supabase CLI for backend services:
 - Downstream Admin pages: one dispatcher route, `apps/frontend/src/routes/admin/[[project=uuid]]/(protected)/ext/[extPage=extPage]/[...extRest]/` (`ROUTE.AdminAppExtension`), serves every page of the overlay's `admin/pages/`; the Admin route segment `ext` is reserved for it
 - Route constants, the route builder and the app gates live in `apps/frontend/src/lib/routes/` and are imported as `#lib/routes/index.ts`; the param matchers are declared in `apps/frontend/src/params.ts`
 
-**Styling**: Tailwind CSS + DaisyUI components. Theme colors defined in `packages/app-shared/src/settings/staticSettings.ts`; a deployment sets its own colours in `instance/staticSettings.json`.
+**Styling**: Tailwind CSS + DaisyUI components. Theme colors defined in `packages/app-shared/src/settings/staticSettings.ts`; a deployment sets its own colours in `instance/staticSettings.json`, and a project's stored Branding replaces them per request.
 
 **Path aliases** — subpath imports declared in the `imports` field of `apps/frontend/package.json`, four in all, each written with the file's extension (`#lib/utils/constants.ts`, `#layouts/main/index.ts`); `#lib` reaches everything under `apps/frontend/src/lib/`, and the other three are:
 

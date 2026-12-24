@@ -33,7 +33,8 @@ import {
   QuestionAnswerCountsSchema,
   QuestionAnswersFitSchema,
   QuestionImportResultSchema,
-  SendEmailResultSchema
+  SendEmailResultSchema,
+  STORED_IMAGE_CACHE_CONTROL
 } from '@openvaa/app-shared';
 import { z } from 'zod';
 import { generateCategoryExternalId, generateQuestionExternalId } from '#lib/admin/questions/externalId.ts';
@@ -41,7 +42,12 @@ import { constants } from '#lib/utils/constants.ts';
 import { reportAnswerFailure, reportRpcFailure, rpcRefusalOf } from './adminRpcOutcome';
 import { pageOffset, PENDING_TASKS_PAGE_SIZE, SupabaseProjectAdminWriter } from './supabaseProjectAdminWriter';
 import { SUPABASE_PAGE_SIZE } from '../pageSize';
-import { removeUploadedEntityImages, uploadEntityImage as uploadEntityImageFile } from '../utils/entityImageUpload';
+import { invokeWithEdgeRuntimeRetry } from '../utils/edgeRuntimeRefusal';
+import {
+  removePublicAssets,
+  removeUploadedEntityImages,
+  uploadEntityImage as uploadEntityImageFile
+} from '../utils/entityImageUpload';
 import { mapRowToDb } from '../utils/mapRow';
 import { parseWithPartialPreserve, reportParseFailure } from '../utils/parseOutcome';
 import { isRefusal } from '../utils/refusalCodes';
@@ -75,6 +81,7 @@ import type {
   QuestionReorderPayload,
   SendEmailResult,
   ServedEntityType,
+  StoredCustomization,
   StoredImage
 } from '@openvaa/app-shared';
 import type { Enums, Json, TablesUpdate } from '@openvaa/supabase-types';
@@ -119,6 +126,9 @@ export type SendEmailOutcome =
 
 /** The event name of a `contestant-admin` call that answered with no usable result. A constant, so a sink keys on it; the operation and the status go in the attributes. */
 const CONTESTANT_ADMIN_FAILURE_MESSAGE = 'A contestant-admin call did not answer with a usable result.';
+
+/** The event name of replaced branding files that could not be removed. */
+const ORPHAN_BRANDING_MESSAGE = 'Replaced branding files could not be removed.';
 
 /** The table of each entity type the admin pages serve, which is also the folder segment of its image uploads. */
 const ADMIN_ENTITY_TABLES = {

@@ -282,6 +282,24 @@ describe('SupabaseDataProvider', () => {
     provider = new SupabaseDataProvider(config);
   });
 
+  /**
+   * Mock a project that is closed for voters and whose settings row the caller cannot read.
+   * @param publicSettings - What `get_public_app_settings` answers.
+   */
+  function mockClosedProject(publicSettings: unknown): void {
+    mockSupabase._mockResponses['app_settings'] = { data: null, error: null };
+    mockSupabase._mockRpcResponses['project_open_for_voters'] = { data: false, error: null };
+    mockSupabase._mockRpcResponses['get_public_app_settings'] = { data: publicSettings, error: null };
+  }
+
+  /**
+   * The names of the RPCs the provider has called, in call order.
+   * @returns One name per call.
+   */
+  function rpcNamesCalled(): Array<string> {
+    return mockSupabase.rpc.mock.calls.map(([fnName]) => fnName);
+  }
+
   describe('getProjectLocaleSettings', () => {
     it("asks the database for its own project's locale columns and answers them", async () => {
       mockSupabase._mockRpcResponses['project_locale_settings'] = {
@@ -448,15 +466,7 @@ describe('SupabaseDataProvider', () => {
       };
       mockSupabase._mockResponses['app_settings'] = { data: { settings: mockSettings }, error: null };
 
-      // Create a provider with fi locale
-      const fiConfig: SupabaseAdapterConfig = {
-        fetch: vi.fn(),
-        client: asSupabaseMock(mockSupabase),
-        projectId: TEST_PROJECT_ID,
-        locale: 'fi',
-        defaultLocale: 'en'
-      };
-      const fiProvider = new SupabaseDataProvider(fiConfig);
+      const { result, records } = await withCapturedLogs(() => provider.getAppSettings());
 
       expect(result).toEqual(mockSettings);
       expect(records).toHaveLength(0);
@@ -1377,6 +1387,7 @@ describe('SupabaseDataProvider', () => {
       const fiProvider = new SupabaseDataProvider({
         fetch: vi.fn(),
         client: asSupabaseMock(mockSupabase),
+        projectId: TEST_PROJECT_ID,
         locale: 'fi',
         defaultLocale: 'en'
       });
@@ -1411,6 +1422,7 @@ describe('SupabaseDataProvider', () => {
       const fiProvider = new SupabaseDataProvider({
         fetch: vi.fn(),
         client: asSupabaseMock(mockSupabase),
+        projectId: TEST_PROJECT_ID,
         locale: 'fi',
         defaultLocale: 'en'
       });
@@ -1485,6 +1497,7 @@ describe('SupabaseDataProvider', () => {
       const fiProvider = new SupabaseDataProvider({
         fetch: vi.fn(),
         client: asSupabaseMock(mockSupabase),
+        projectId: TEST_PROJECT_ID,
         locale: 'fi',
         defaultLocale: 'en'
       });
@@ -1579,15 +1592,23 @@ describe('SupabaseDataProvider', () => {
       expect(result.contestantAppFAQ?.[0].answer).toBe('Nain');
     });
 
-    describe('when the caller can read no settings row', () => {
+    it('returns an empty customization for an open project with no readable row, asking no second RPC', async () => {
+      mockSupabase._mockResponses['app_settings'] = { data: null, error: null };
+      mockSupabase._mockRpcResponses['project_open_for_voters'] = { data: true, error: null };
+
+      const result = await provider.getAppCustomization();
+
+      expect(result).toEqual({});
+      expect(rpcNamesCalled()).toEqual(['project_open_for_voters']);
+    });
+
+    describe('when the caller can read no settings row of a closed project', () => {
       /**
-       * Mock zero settings rows and the answer of `get_public_app_branding`.
-       * @param data - What the function answers.
-       * @param error - The RPC error, if any.
+       * Mock a closed project and the customization `get_public_app_settings` answers.
+       * @param data - The answer's `customization`.
        */
-      function mockBranding(data: unknown, error: unknown = null): void {
-        mockSupabase._mockResponses['app_settings'] = { data: null, error: null };
-        mockSupabase._mockRpcResponses['get_public_app_branding'] = { data, error };
+      function mockBranding(data: unknown): void {
+        mockClosedProject({ customization: data });
       }
 
       it("answers the publisher name and logo of the provider's own project, localized and with public URLs", async () => {
@@ -1605,7 +1626,10 @@ describe('SupabaseDataProvider', () => {
         expect(result.publisherLogo?.urlDark).toBe(
           'http://localhost:54321/storage/v1/object/public/public-assets/proj/logo-dark.png'
         );
-        expect(mockSupabase.rpc.mock.calls).toEqual([['get_public_app_branding', { p_project_id: TEST_PROJECT_ID }]]);
+        expect(mockSupabase.rpc.mock.calls).toEqual([
+          ['project_open_for_voters', { p_project_id: TEST_PROJECT_ID }],
+          ['get_public_app_settings', { p_project_id: TEST_PROJECT_ID }]
+        ]);
       });
 
       it('answers an empty customization, with nothing reported, when the project stores neither', async () => {
@@ -1618,13 +1642,17 @@ describe('SupabaseDataProvider', () => {
       });
 
       it('throws a getAppCustomization error when the branding RPC fails', async () => {
-        mockBranding(null, { message: 'branding-boom' });
+        mockClosedProject(null);
+        mockSupabase._mockRpcResponses['get_public_app_settings'] = {
+          data: null,
+          error: { message: 'branding-boom' }
+        };
 
         await expect(provider.getAppCustomization()).rejects.toThrow('getAppCustomization: branding-boom');
       });
 
       it('throws when the branding RPC answers something that is not an object', async () => {
-        mockBranding(null);
+        mockClosedProject(null);
 
         await expect(provider.getAppCustomization()).rejects.toThrow('non-object');
       });
@@ -1855,6 +1883,7 @@ describe('SupabaseDataProvider', () => {
         const fiProvider = new SupabaseDataProvider({
           fetch: vi.fn(),
           client: asSupabaseMock(mockSupabase),
+          projectId: TEST_PROJECT_ID,
           locale: 'fi',
           defaultLocale: 'en'
         });

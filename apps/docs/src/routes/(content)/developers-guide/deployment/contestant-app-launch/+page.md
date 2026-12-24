@@ -51,7 +51,7 @@ When a change reaches whom:
 
 Three more things the command does not change:
 
-- The project's `open_for_voters` is not a setting. It is a column of the project's row of `public.projects`: while it is false, an anonymous visitor reads none of the project's content and only seven of its settings values, beside its published contact and its publisher's name and logo, and the Voter App shows its maintenance page. The command prints `open_for_voters` and does not write it.
+- The project's `open_for_voters` is not a setting. It is a column of the project's row of `public.projects`: while it is false, an anonymous visitor reads none of the project's content and only seven of its settings values, beside its published contact and [its branding](/developers-guide/configuration/app-customization#before-the-project-opens), and the Voter App shows its maintenance page. The command prints `open_for_voters` and does not write it.
 - A project made by `infra/scripts/bootstrap.sql` holds no `access` member, so until the first write it serves an open Contestant App with editing `open`. Closing it is the first step [before launch](#before-launch).
 - The Contestant App's notification, `notifications.contestantApp`, is optional and is not a key of the command, because its value is a translated object rather than a word. It is set in Supabase Studio's table editor, as [App settings § notifications](/publishers-guide/app-settings#notifications) describes.
 

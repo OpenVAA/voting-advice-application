@@ -54,7 +54,7 @@ Elsewhere in `apps/frontend`:
 
 [`hooks.server.ts`](https://github.com/OpenVAA/voting-advice-application/blob/main/apps/frontend/src/hooks.server.ts) runs these handlers in sequence on every request. The order matters: the project the host serves is known before the session is read, and a project named in the path before the locale and the gate are decided.
 
-1. `bodySizeHandle` answers 413 to a request body over 512 KiB or of undeclared length, except on the Admin App's question import and image uploads.
+1. `bodySizeHandle` answers 413 to a request body over 512 KiB or of undeclared length, except on the Admin App's question import, image uploads and branding uploads.
 2. `inFlightHandle` counts the requests being handled, for the line the server logs as it exits.
 3. `projectResolutionHandle` sets `event.locals.projectId` and `event.locals.hostClass`, or refuses a host that does not serve the route. See [The project](/developers-guide/frontend/data-api-and-adapters#the-project).
 4. `supabaseHandle` creates a Supabase server client for the request, with cookie-based auth. It puts the client on `event.locals` together with `safeGetSession`, which verifies the access token once per request.

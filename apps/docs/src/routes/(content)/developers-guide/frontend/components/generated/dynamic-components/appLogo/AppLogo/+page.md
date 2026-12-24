@@ -2,7 +2,7 @@
 
 A template part that is used to show the application's logo.
 
-The logo is the project's app-customization `publisherLogo` when one is set, otherwise the bundled OpenVAA logo. Logo files for use on a light and a dark background can be defined, and the one that suits the active mode is shown. A logo with no dark version is shown as it is, with no filter, in either mode and with `inverse`.
+The logo is the project's app-customization `publisherLogo` when one is set, otherwise the bundled OpenVAA logo. Logo files for use on a light and a dark background can be defined. When both are, the browser picks one by `prefers-color-scheme`, so the first server-rendered paint already shows the right one. Without a dark file the light one is shown in both schemes.
 
 ### Dynamic component
 
@@ -11,7 +11,6 @@ The logo is the project's app-customization `publisherLogo` when one is set, oth
 ### Properties
 
 - `alt`: The `alt` text for the logo image. If missing, the publisher name is used; the OpenVAA logo falls back to 'OpenVAA'.
-- `inverse`: If `true`, the light and dark versions of the logo will be reversed. Set to `true` if using the logo on a dark background. Default: `false`
 - `size`: The size of the logo as one of the predefined sizes 'sm', 'md' or 'lg'. For arbitrary values, you can supply a `class` attribute, such as `class="h-[3.5rem]"`. Default: `'md'`
 - Any valid attributes of a `<div>` element
 

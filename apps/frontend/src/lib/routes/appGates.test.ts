@@ -206,7 +206,7 @@ describe('the two rows carry their genuinely different redirect shapes as data (
     ).toEqual({ redirectTo: 'contestant/profile' });
   });
 
-  it('bounces an unauthenticated admin with 307 to the admin login page, carrying the error message and the requested path', () => {
+  it('bounces an unauthenticated admin with 307 to the admin login page, carrying the requested path and no error message', () => {
     const admin = APP_GATES[1];
     expect(
       admin.whenUnauthenticatedInProtectedGroup.status,
@@ -215,8 +215,8 @@ describe('the two rows carry their genuinely different redirect shapes as data (
     expect(admin.whenUnauthenticatedInProtectedGroup.route).toBe('AdminAppLogin');
     expect(
       protectedBounceParams(admin, 'admin/jobs'),
-      'The admin row must reproduce the error-message value the admin protected layout redirects with, and carry the path the visitor was trying to reach, so that a sign-in returns them to it.'
-    ).toEqual({ errorMessage: 'loginFailed', redirectTo: 'admin/jobs' });
+      'The admin row must carry the path the visitor was trying to reach, so that a sign-in returns them to it, and no error message, as the admin protected layout sends none: a visitor who has not tried to sign in is shown no error.'
+    ).toEqual({ redirectTo: 'admin/jobs' });
   });
 
   it('sends an authenticated caller away from each app login page to that app home', () => {

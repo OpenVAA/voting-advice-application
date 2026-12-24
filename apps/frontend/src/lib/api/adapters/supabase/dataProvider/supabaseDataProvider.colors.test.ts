@@ -35,7 +35,13 @@ const LOW_CONTRAST = '#ffffff';
  * A provider whose readers return the rows it was constructed with instead of reading the database.
  */
 class TestProvider extends SupabaseDataProvider {
-  constructor(private readonly stored: { elections?: Array<ElectionData>; entities?: Array<AnyEntityVariantData> }) {
+  constructor(
+    private readonly stored: {
+      elections?: Array<ElectionData>;
+      entities?: Array<AnyEntityVariantData>;
+      customization?: () => Promise<DPDataType['appCustomization']>;
+    }
+  ) {
     super({
       fetch: vi.fn<typeof fetch>(),
       client: {} as SupabaseClient<SupabaseDatabase>,

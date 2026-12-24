@@ -1,5 +1,5 @@
 import { log } from '@openvaa/app-shared';
-import { parseParams } from '#lib/routes/index.ts';
+import { entityTypeForPlural, parseParams } from '#lib/routes/index.ts';
 import { page } from '$app/state';
 import { defineContext } from '../utils/defineContext';
 import type { FilterGroup } from '@openvaa/filters';

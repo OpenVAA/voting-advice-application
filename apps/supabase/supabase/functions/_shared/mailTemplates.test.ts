@@ -34,6 +34,7 @@ import {
   SIGN_IN_MAIL_TEMPLATES
 } from './mailTemplates.ts';
 import { staticSettings } from '../../../../../packages/app-shared/src/settings/staticSettings.ts';
+import type { MailBranding } from './mailBranding.ts';
 import type { MailLocale, MailSettings, RequestOutcomeNotice } from './mailTemplates.ts';
 
 /** The subjects the auth service uses for its own mails. A mail of this function must be told apart from each. */
@@ -399,6 +400,7 @@ describe('parseMailSettings', () => {
       locales: null,
       appNames: { fi: 'Nimi' },
       sentences: {},
+      branding: null,
       senderName: null,
       adminContact: null
     });
@@ -455,6 +457,7 @@ describe('parseMailSettings', () => {
         'accountAccess.recovery.intro': { sv: 'Hej' },
         'accountAccess.signIn.subject': { fi: '{appName} – linkki' }
       },
+      branding: null,
       senderName: null,
       adminContact: null
     });

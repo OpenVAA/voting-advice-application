@@ -37,11 +37,17 @@ describe('StaticSettingsSchema', () => {
     expect(result.success && result.data).toEqual(staticSettings);
   });
 
-  it('accepts the optional content colours when valid', () => {
+  it('holds the brand colour inputs of each scheme in the shipped settings', () => {
+    const inputKeys = ['primary', 'secondary', 'accent', 'neutral', 'base-100', 'warning', 'tint'];
+    expect(Object.keys(staticSettings.colors.light).sort()).toEqual([...inputKeys].sort());
+    expect(Object.keys(staticSettings.colors.dark ?? {}).sort()).toEqual([...inputKeys].sort());
+  });
+
+  it('accepts overrides of derived colours when valid', () => {
     const result = parseWith({
       colors: {
-        light: { 'primary-content': '#000000', 'warning-content': '#FFFFFF' },
-        dark: { 'base-content': '#eeeeee' }
+        light: { overrides: { 'base-200': '#eeeeee', 'primary-content': '#FFFFFF' } },
+        dark: { overrides: { 'line-color': '#333333' } }
       }
     });
     expect(result.success === false ? result.error.issues : result.success).toBe(true);

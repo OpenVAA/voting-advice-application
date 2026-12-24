@@ -103,6 +103,20 @@ describe('(voters)/(located)/+layout.ts — an empty id array is not a selection
   });
 });
 
+describe('(voters)/(located)/+layout.ts — research parameters', () => {
+  it.each([
+    ['the elections', /elections/, []],
+    ['the constituencies', /constituencies/, [{ id: 'e1', name: 'Election 1', constituencyGroupIds: ['g12'] }]]
+  ])('are carried over the redirect to %s, beside `next`', async (_, target, elections) => {
+    const redirected = await redirectOf(runLoad('?testCondition=B&trackingId=r_1', elections));
+    const { pathname, searchParams } = new URL(redirected!.location, 'https://vaa.test');
+    expect(pathname).toMatch(target);
+    expect(searchParams.get('testCondition')).toBe('B');
+    expect(searchParams.get('trackingId')).toBe('r_1');
+    expect(searchParams.get('next')).toMatch(/^\/results/);
+  });
+});
+
 describe("the located layout and the request's project", () => {
   it('the server load returns the project beside the cookies, and `null` for a request that names none', async () => {
     const { load: serverLoad } = await import('./+layout.server');

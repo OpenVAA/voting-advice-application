@@ -181,7 +181,8 @@ beforeEach(() => {
     appType: { current: 'voter' },
     getRoute: { current: (route: string) => `/route/${route}` },
     openSupportModal: { current: openSupportModal },
-    appSettings: { projectClosed: true, access: {} },
+    appSettings: { projectClosed: true, access: {}, header: { background: 'base-300' } },
+    appCustomization: { current: {} },
     t: (key: string) => key,
     setDataRoot: () => undefined,
     openFeedbackModal: { set: () => undefined },
@@ -263,6 +264,21 @@ describe('the root layout starts a view after every navigation', () => {
     const [body] = relayBodies();
     expect(body?.routeId).toBe(ROUTE.Question);
     expect(body?.events[0]).toMatchObject({ name: 'pageview', attributes: { params: { questionId: 'question-1' } } });
+  });
+});
+
+describe('the root layout applies the research parameters after every navigation', () => {
+  it('applies the page URL before starting the view, on enter and on a client navigation', () => {
+    setPage(ROUTE.Home, {}, '/en/?testCondition=B&trackingId=r_1');
+    enter();
+    navigate(ROUTE.Intro, {}, '/en/intro');
+
+    expect(hookCalls).toStrictEqual([
+      'applyResearchParams /en/?testCondition=B&trackingId=r_1',
+      'startPageview',
+      'applyResearchParams /en/intro',
+      'startPageview'
+    ]);
   });
 });
 

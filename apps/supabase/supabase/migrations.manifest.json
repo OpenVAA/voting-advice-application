@@ -154,48 +154,64 @@
       "sha256": "e57eb085b1dbd1801870a31b0586929e910d02ddae2fbb17d20040e665d112cf"
     },
     {
-      "file": "00038_tenancy_data_model.sql",
+      "file": "00038_public_branding.sql",
+      "sha256": "a595525abed4b1610d0c56f622cadbec2202d31803407e1c01a2e0e3261d03df"
+    },
+    {
+      "file": "00039_account_mail_branding.sql",
+      "sha256": "f5ab8f6fbe7fbdd8eeb5bb6bcbdbd643af4baeaee80b275a329957ea8a56644f"
+    },
+    {
+      "file": "00040_public_posters.sql",
+      "sha256": "9a9a15b7a87edbafca9477b713a229a1048dfa22843ae82fd0f63ca94827c16e"
+    },
+    {
+      "file": "00041_branding_read_cleanup.sql",
+      "sha256": "ac3a84a63bd19075282b8d52d9c0ab0fc3dde453032a19b0de7ea5fe91b45d6e"
+    },
+    {
+      "file": "00042_tenancy_data_model.sql",
       "sha256": "9314b2635166d60bf20a1715941be256020ba6a1ef922b1bd9e9e2a6224c6a73"
     },
     {
-      "file": "00039_feedback_refused_when_archived.sql",
+      "file": "00043_feedback_refused_when_archived.sql",
       "sha256": "c4adb1d7b1f987ab8b19a792f33d01e743e34dbc7aef0e2faa570c5abfc7344c"
     },
     {
-      "file": "00040_authority_queue_and_audit.sql",
+      "file": "00044_authority_queue_and_audit.sql",
       "sha256": "3b09312d1a7ce8b16e035af732a16fbe9748a55ebfb5fa1d49f8501ead490847"
     },
     {
-      "file": "00041_per_project_settings.sql",
-      "sha256": "368a7ccd779c9436641da04d38f31418264703ba7078eb71c6181205a983342e"
+      "file": "00045_per_project_settings.sql",
+      "sha256": "c9fb7975c9ab8655075115e7bbc3167c6d32188aca39ce656a303504af2f9564"
     },
     {
-      "file": "00042_per_project_locales.sql",
-      "sha256": "b68955a86081cd98acf6d609445c6066f24f0a2749f75c75f4d9953a0f2ea8ab"
+      "file": "00046_per_project_locales.sql",
+      "sha256": "00c9429755b63a92b3589c02623f523bbd6f8d471e467799c0ba34e51174ae04"
     },
     {
-      "file": "00043_mail_names_in_project_locales.sql",
+      "file": "00047_mail_names_in_project_locales.sql",
       "sha256": "7b94ffb5521e122a544208a83b13bd0e48a0a0cf7d24c79ca67dea625741e250"
     },
     {
-      "file": "00044_project_primary_host.sql",
+      "file": "00048_project_primary_host.sql",
       "sha256": "ebec230bd0346a47f1d644cc4817750c9fc77068ca123d95ce115de33ca7a2bf"
     },
     {
-      "file": "00045_support_tickets.sql",
+      "file": "00049_support_tickets.sql",
       "sha256": "e4f6c66d04e20b26b5a5fd7bbb666854cb520f0a4514b253a9812615f59eac15"
     },
     {
-      "file": "00046_central_admin_recovery.sql",
+      "file": "00050_central_admin_recovery.sql",
       "sha256": "7480ade39d144a875611f48e6e73e45760ad5947b190e037244f80e63a1c48ea"
     },
     {
-      "file": "00047_admin_flows_across_hosts.sql",
+      "file": "00051_admin_flows_across_hosts.sql",
       "sha256": "a8cb02b771f3c9ab9c7f68ad1ee36c27a95f9b95405dff89d5283fa3b308f1f4"
     },
     {
-      "file": "00048_tenancy_review_fixes.sql",
-      "sha256": "fce68cbf98e14bc4023e213e2377ec5a3e35ccef0fc69e53c0461577651d9c93"
+      "file": "00052_tenancy_review_fixes.sql",
+      "sha256": "0390ad7c9a91fe8931987ebbe12d548b197956004e5b7f6646d5160f47fd5db4"
     }
   ]
 }

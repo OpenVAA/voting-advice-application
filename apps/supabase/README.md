@@ -357,8 +357,10 @@ Five functions under `supabase/functions/`:
   `sent`, `in-use`, `invited` or `refused`, and mails a `type=email_change` link. It serves the
   projects of its mode (see below) and refuses a request for another; `email_confirmation_request`
   refuses a project the account registered no entity in, and neither slot is per project. Reads
-  the mode variables, `SITE_URL`, `SMTP_HOST`, `SMTP_PORT`, `SMTP_FROM` and the optional
-  `MAIL_REPLY_TO`.
+  the mode variables, `SITE_URL`, `ASSETS_URL`, `SMTP_HOST`, `SMTP_PORT`, `SMTP_FROM` and the
+  optional `MAIL_REPLY_TO`. The sign-in and recovery mails are drawn in the light logo and primary
+  colour of the project they are for, in either mode; without a valid `ASSETS_URL` they carry no
+  logo, and a recovery that names no project carries no project's branding.
 - **`contestant-admin`** — admin-gated. The one privileged path the Admin App uses for contestant
   accounts, their auth users and the private identity values. It asks `public.user_can` for the
   caller's `project.edit_entities` on the named project through `callerAuthority.ts` before it
@@ -366,8 +368,8 @@ Five functions under `supabase/functions/`:
   operations: `list`, `account`, `reveal`, `change-address`, `send-link`, `copy-link` and
   `notify`. `send-link` and `copy-link` both first make the two deployment checks; a deployment
   that fails either takes no slot and is answered 500 `internal`. Reads the mode variables,
-  `SITE_URL`, `SMTP_HOST`, `SMTP_PORT`, `SMTP_FROM` and the optional `MAIL_REPLY_TO` and
-  `IDENTITY_MATCH_MASK`.
+  `SITE_URL`, `ASSETS_URL`, `SMTP_HOST`, `SMTP_PORT`, `SMTP_FROM` and the optional `MAIL_REPLY_TO`
+  and `IDENTITY_MATCH_MASK`. Without a valid `ASSETS_URL` the mails carry no logo.
 - **`identity-callback`** — **server-only**. Refuses every caller without the frontend server's
   `x-identity-callback-secret`; accepts a bank-authentication `id_token` with the request's
   `project_id` and entity type, verifies it against the provider's JWKS, chooses the type among those

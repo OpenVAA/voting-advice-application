@@ -9,7 +9,7 @@
  *
  * ## What it keeps
  *
- * Only events rebuilt from the fields the closed vocabulary admits. The pageview is built here from the batch's route id and locale, its allowed parameters and a coarsened duration, and it never has a visit id. Every other event keeps its visit id only when the project's modes allow it, each mode the project stores or else the deployment's, and the visit id is a current UUIDv7, whatever the browser sent. Every event is given the project and the host the route's caller supplies; the relay reads no configuration and no part of the request for them, and a request with no project keeps nothing. Nothing at all is kept for a project whose analytics switch is off, or whose stored settings have never been read; the server decides that from the project's settings, whatever the browser sent.
+ * Only events rebuilt from the fields the closed vocabulary admits. The pageview is built here from the batch's route id and locale, its allowed parameters and a coarsened duration, and it never has a visit id. Every other event keeps its visit id only when the project's modes allow it, each mode the project stores or else the deployment's, and the visit id is a current UUIDv7, whatever the browser sent. Every other event also carries the batch's test condition and research tracking id when the batch has them, whatever the event's sensitivity and the visit-id mode; the pageview never does. Every event is given the project and the host the route's caller supplies; the relay reads no configuration and no part of the request for them, and a request with no project keeps nothing. Nothing at all is kept for a project whose analytics switch is off, or whose stored settings have never been read; the server decides that from the project's settings, whatever the browser sent.
  *
  * ## When it answers
  *
@@ -30,6 +30,7 @@ import { allowedPageviewParams } from '#lib/analytics/pageviewRoutes.ts';
 import { isUuidV7, uuidV7TimestampMs } from '#lib/analytics/uuidv7.ts';
 import { isSameOriginRequest, readSameOriginJson } from '#lib/server/http/sameOriginJson.ts';
 import type { AnalyticsEvent } from '#lib/analytics/analyticsEvent.type.ts';
+import type { ResearchFields } from '#lib/analytics/batch.schema.ts';
 import type { ProjectAnalyticsSettings } from '#lib/analytics/effectiveProjection.ts';
 import type { WireEvent } from '#lib/analytics/events.schema.ts';
 import type { AnalyticsApp } from '#lib/analytics/modes.ts';
@@ -110,6 +111,8 @@ export async function relay(
     ...stamp,
     routeId: batch.routeId,
     locale: batch.locale,
+    testCondition: batch.testCondition,
+    trackingId: batch.trackingId,
     receivedAt
   };
   enqueue(batch.events.map((event) => buildEvent(event, context)));
@@ -132,11 +135,11 @@ type BuildContext = {
  * Rebuild one parsed event as the event the relay keeps.
  *
  * @param event - An event that passed the vocabulary.
- * @param context - The batch's effective configuration, app, project, host, route id, locale and receive time.
+ * @param context - The batch's effective configuration, app, project, host, route id, locale, research fields and receive time.
  */
 function buildEvent(
   event: WireEvent,
-  { config, app, project, host, routeId, locale, receivedAt }: BuildContext
+  { config, app, project, host, routeId, locale, testCondition, trackingId, receivedAt }: BuildContext
 ): AnalyticsEvent {
   const time = receivedAt - event.ago;
   if (event.name === 'pageview') {

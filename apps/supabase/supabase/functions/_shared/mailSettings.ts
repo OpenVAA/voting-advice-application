@@ -5,6 +5,8 @@
  */
 
 import { describeFailure, say } from './failureDetail.ts';
+import { isPlainObject } from './guards.ts';
+import { parseMailBranding } from './mailBranding.ts';
 import { EMPTY_MAIL_SETTINGS, parseMailSettings } from './mailTemplates.ts';
 import type { SupabaseClient } from './clients.ts';
 import type { Log } from './failureDetail.ts';

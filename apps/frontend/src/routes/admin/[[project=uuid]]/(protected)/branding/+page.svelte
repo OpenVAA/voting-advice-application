@@ -41,7 +41,7 @@ The project's colours, font, images, content page heroes and partner logos, in f
   import { Button } from '#lib/components/button/index.ts';
   import { getAdminContext } from '#lib/contexts/admin/index.ts';
   import { applyAction, enhance } from '$app/forms';
-  import { invalidateAll } from '$app/navigation';
+  import { refreshAll } from '$app/navigation';
   import type { CustomizationValidationIssue } from '@openvaa/app-shared';
   import type {
     BrandingActionFailure,
@@ -310,7 +310,7 @@ The project's colours, font, images, content page heroes and partner logos, in f
         changed = false;
         if (name === 'saveFont' || name === 'saveImage' || name === 'savePageHero')
           clearFiles(formElement, name === 'saveFont');
-        await invalidateAll();
+        await refreshAll();
         if ((name === 'reset' || name === 'savePartnerLogo') && group) generations[group]++;
         const actionKind = /^(?:save|move|remove|reset)/.exec(name)?.[0] as
           'save' | 'move' | 'remove' | 'reset' | undefined;
@@ -338,7 +338,7 @@ The project's colours, font, images, content page heroes and partner logos, in f
       // A refusal over a newer row reloads the page's data and is shown only then, so by the time it is shown every form shows the current row and carries its version.
       if (body?.type === 'changed') {
         try {
-          await invalidateAll();
+          await refreshAll();
         } finally {
           for (const each of GROUPS) generations[each]++;
           changed = true;

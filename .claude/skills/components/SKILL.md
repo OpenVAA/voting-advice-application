@@ -286,6 +286,43 @@ App, so neither app grows a second copy:
   picks a nomination's newest parent notice, and `parentNoticeSentence` its message key and values
   for the nominations page's card.
 
+## Voter components a project turns on
+
+Four components of the Voter App, each with the setting that controls it and the rule it keeps. The
+settings are described in the developers' guide,
+`apps/docs/src/routes/(content)/developers-guide/configuration/app-settings/+page.md`.
+
+- **`Video`** (`apps/frontend/src/lib/components/video/Video.svelte`): one instance, mounted by the main
+  `Layout`, which passes it `video.waitingLoop` and `video.startMode`; a page loads its video through
+  the layout context's `video` controller, never by mounting a second player. The app draws the captions
+  itself in an `aria-hidden` layer that is never a live region: the transcript is the text path to the
+  same words, so a new video feature keeps both. Cue text is rendered as text with only `<i>`, `<b>` and
+  `<u>` built as elements, never as HTML. The main video starts through the player's `load`, never through
+  an `autoplay` attribute, and under reduced motion or data saving no waiting loop plays.
+- **`PageHero`** (`apps/frontend/src/lib/dynamic-components/pageHero`): the hero of About, Info, Privacy,
+  the intro and the results, from `appCustomization.current.pages.<page>.hero`, a customization and not an
+  app setting. A page looks it up once, `const hero = usePageHero(() => ctx.appCustomization.current.pages?.about?.hero)`
+  during initialisation, passes `hero.current` to `PageHero` and passes the snippet to `MainContent` only
+  while `hero.inFigure`, which holds for an absent, `emoji` or `image` hero. Both members are getters, so
+  never destructure `hero`. A `video` hero plays in the layout's player, into which `usePageHero` loads it;
+  give it `retainWithin` where the video must survive navigations inside a route group, as the results
+  layout does. An image without alt text is decorative, and the figure is then presentational.
+- **`QuestionWeightInput`** (`apps/frontend/src/lib/components/questions`): how much a question matters to
+  the voter, shown while `matching.questionWeights` offers options. It is a `<fieldset>` of native radios
+  whose keys go through `handleRadioGroupKeydown`, and it stores nothing: read and write through
+  `voterCtx.questionWeights` (`apps/frontend/src/lib/contexts/voter/questionWeightState.svelte.ts`), which
+  drops a stored weight the current options do not offer. `btn-ghost` belongs to the unchosen options
+  alone; together with `btn-primary` it takes the chosen one's fill away. `mode="display"` is the line on
+  an entity's page, rendered only for a weight other than the default.
+- **`ResultsPreview`** (`apps/frontend/src/lib/dynamic-components/resultsPreview`): the live top results on
+  the question pages, off unless `questions.resultsPreview.enabled`. It has no live region, so a re-rank is
+  not announced. It opens by itself only as a question appears, never under the pointer while the voter
+  answers, and the voter's own choice then wins. It reads the matches only while it is open, so that a
+  closed preview costs nothing; keep any new read behind `open`. The accessors and functions it reads are in
+  [context-reactivity.md](context-reactivity.md). Its chip opens the entity drawer without a route change,
+  so the prohibition on named View Transitions under an open modal applies to it (`CLAUDE.md` § Results
+  Navigation Invariants).
+
 ## Support and feedback forms
 
 Three components and one context handle make up the support path; reuse them rather than writing a
@@ -466,6 +503,13 @@ back to the bundled OpenVAA logo, and `resolveStaticSettings` refuses `publisher
 `locales`, which `contexts/i18n/i18nContext.ts` takes from `getProjectLocales()`. Added the two lines
 under § Library Purpose. Both are behaviour changes, not convention changes: no convention or count
 in this file or in `context-reactivity.md` moved, and convention counts were not re-measured.
+
+**Reviewed 2026-12-23.** The audit reported `DRIFT 8 commits, 7 files`. The section on the voter components
+a project turns on is new; `QuestionWeightInput`'s chosen option keeps its fill (`357198e41`), which that
+section states as a rule. `ShareAction` sends a `share` event (`b49f6eb58`), recorded in its docstring and the
+event catalogue. The other six commits are layout and focus-ring fixes at 320 px in `QuestionChoices`,
+`RankingInput`, `EntityCard`, `Tabs` and the weight tooltips, and move no convention here. Convention 1's
+and convention 3's counts were re-measured.
 
 **Reviewed 2026-12-23** (support opener names). § Support and feedback forms follows the tree: the app
 context's handle is `openSupportModal`, `ContactSupport`'s action that opens the form is `'form'`, and

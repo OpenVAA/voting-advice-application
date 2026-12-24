@@ -949,7 +949,7 @@ generate_identity_provider_files() {
     cd "$REPO_ROOT" &&
       IDP_OUT="$IDP_DIR" IDP_PROJECT_ID="$E2E_PROJECT_ID_RESOLVED" IDP_SITE_URL="http://127.0.0.1:$FRONTEND_PORT" \
         IDP_EDGE_HOST_MODE="$( [ "$EDGE_HOST_MODE" = true ] && echo 1 || echo 0 )" IDP_ADMIN_ORIGIN="http://admin.localhost:$FRONTEND_PORT" \
-        IDP_JWKS_URI="http://host.docker.internal:$IDP_JWKS_PORT/jwks" npx --no-install tsx -e '
+        IDP_ASSETS_URL="$(read_env_var PUBLIC_SUPABASE_URL)" IDP_JWKS_URI="http://host.docker.internal:$IDP_JWKS_PORT/jwks" npx --no-install tsx -e '
 import { randomBytes } from "node:crypto";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -967,6 +967,7 @@ writeFileSync(
     template,
     projectId: process.env.IDP_PROJECT_ID,
     siteUrl: process.env.IDP_SITE_URL,
+    assetsUrl: process.env.IDP_ASSETS_URL,
     jwksUri: process.env.IDP_JWKS_URI,
     serverSecret,
     provider: { decryptionJwks, clientId: MOCK_AUDIENCE, issuer: MOCK_ISSUER },

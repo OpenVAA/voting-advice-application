@@ -131,7 +131,7 @@ describe('contestant-admin flow conformance', () => {
   it('reads the assets origin only for the settings of a branded mail, so that a request without one logs nothing about it', () => {
     expect(DEPS.match(/readAssetsOrigin\(/g)).toHaveLength(1);
     expect(DEPS).toMatch(
-      /mailSettings: \(projectId, \{ branded \}\) =>\s*fetchMailSettings\(\s*admin,\s*projectId,\s*branded \? readAssetsOrigin\(Deno\.env\.get\('ASSETS_URL'\), 'contestant-admin:'\) : undefined\s*\)/
+      /mailSettings: \(projectId, \{ branded \}\) =>\s*fetchMailSettings\(\s*admin,\s*projectId,\s*branded \? readAssetsOrigin\(Deno\.env\.get\('ASSETS_URL'\), requestLog\) : undefined\s*\)/
     );
   });
 

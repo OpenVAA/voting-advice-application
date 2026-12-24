@@ -5,7 +5,8 @@
  */
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { setProjectLocales } from '#lib/i18n/index.ts';
 import {
   ASSETS,
   branding,
@@ -19,6 +20,10 @@ import {
   uploadedPaths
 } from './branding.testUtils';
 import { movePartnerLogo, removePartnerLogo, removePartnerLogoImage, savePartnerLogo } from './partnerLogoActions';
+
+afterEach(() => {
+  setProjectLocales(null);
+});
 
 const A = '3f1c9a52-0000-4000-8000-000000009c01';
 const B = '8b2d4e6f-0000-4000-8000-000000003f02';
@@ -91,6 +96,25 @@ describe('savePartnerLogo', () => {
     expect(saved(writer)).toEqual({ partnerLogos: [{ ...ENTRY_A, alt: { en: 'Renamed' } }, ENTRY_B] });
     expect(writer.uploadBrandingObject).not.toHaveBeenCalled();
     expect(writer.removeBrandingObjects).not.toHaveBeenCalled();
+  });
+
+  it('keeps the images and alt texts of a locale the project does not offer, and takes none posted for it', async () => {
+    setProjectLocales(['en', 'sv']);
+    const stored = { ...ENTRY_A, alt: { en: 'Partner A', fi: 'Kumppani A' } };
+    const writer = fakeWriter({ partnerLogos: [stored] });
+    await savePartnerLogo({
+      writer,
+      projectId: PROJECT,
+      form: formOf({
+        id: A,
+        'alt.en': 'Renamed',
+        'alt.fi': 'Ohi',
+        'locale.fi.light': fileOf('partner-b-fi.png'),
+        href: ENTRY_A.href
+      })
+    });
+    expect(saved(writer)).toEqual({ partnerLogos: [{ ...stored, alt: { en: 'Renamed', fi: 'Kumppani A' } }] });
+    expect(writer.uploadBrandingObject).not.toHaveBeenCalled();
   });
 
   it('keeps the size and focal point of a locale image when its light file stays', async () => {

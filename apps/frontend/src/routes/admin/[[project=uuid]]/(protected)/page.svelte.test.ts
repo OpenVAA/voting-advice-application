@@ -55,6 +55,7 @@ describe('the Admin App home page', () => {
       '/AdminAppPendingTasks',
       '/AdminAppSupport',
       '/AdminAppQuestions',
+      '/AdminAppBranding',
       '/AdminAppJobs'
     ]);
   });

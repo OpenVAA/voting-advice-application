@@ -35,15 +35,16 @@ export type ResolvedVideoContent = Omit<StoredVideoContent, 'title' | 'captions'
  *
  * The value is parsed with {@link StoredVideoFieldSchema} first; a refused value yields `{ success: false, error }` naming the issue paths, and the function never throws.
  *
- * Every per-locale choice — the whole video of a per-locale map, the title, description and transcript, and the caption file — is made with `pickLocalizedKey` from `@openvaa/core` and follows the same order: the locale itself, its language subtag (`fi-FI` matches `fi`), the project default locale, then the first entry in key order. Empty strings are skipped. The chosen caption file's `lang` is the key it was stored under; a plain caption URL is read as the file of the per-locale video's key, or of the default locale for a single video. `titleLang`, `descriptionLang` and `transcriptLang` are the key the text was stored under, or, for a plain string of a per-locale video, the key of that video.
+ * Every per-locale choice — the whole video of a per-locale map, the title, description and transcript, and the caption file — is made with `pickLocalizedKey` from `@openvaa/core` and follows the same order: the locale itself, its language subtag (`fi-FI` matches `fi`), the project default locale, then the first entry in key order. Empty strings are skipped, and so is, in every tier, a key that is neither one of `locales` nor of the same language family as one of them: a per-locale map with no video in those locales yields `{ success: false, error }`, a title without one is empty, and captions, a description or a transcript without one are absent. The chosen caption file's `lang` is the key it was stored under; a plain caption URL is read as the file of the per-locale video's key, or of the default locale for a single video. `titleLang`, `descriptionLang` and `transcriptLang` are the key the text was stored under, or, for a plain string of a per-locale video, the key of that video.
  *
  * @param stored - The stored value, untrusted.
  * @param options.locale - The current locale.
  * @param options.defaultLocale - The project's default locale.
+ * @param options.locales - The locales the project offers.
  */
 export function resolveVideoContent(
   stored: unknown,
-  options: PickLocalizedOptions
+  options: Required<PickLocalizedOptions>
 ): { success: true; video: ResolvedVideoContent } | { success: false; error: string } {
   const parsed = StoredVideoFieldSchema.safeParse(stored);
   if (!parsed.success) {
@@ -57,7 +58,9 @@ export function resolveVideoContent(
     content = field as StoredVideoContent;
   } else {
     const map = field as Record<string, StoredVideoContent>;
-    videoLang = pickLocalizedKey(map, options)!;
+    videoLang = pickLocalizedKey(map, options);
+    if (videoLang === undefined)
+      return { success: false, error: `no video in the project's locales, only in ${Object.keys(map).join(', ')}` };
     content = map[videoLang];
   }
   const { title, captions, description, transcript, ...media } = content;
@@ -72,13 +75,13 @@ export function resolveVideoContent(
   }
   if (description !== undefined) {
     const { text, lang = videoLang } = localizeText(description, options);
-    video.description = text;
-    if (lang !== undefined) video.descriptionLang = lang;
+    if (text) video.description = text;
+    if (text && lang !== undefined) video.descriptionLang = lang;
   }
   if (transcript !== undefined) {
     const { text, lang = videoLang } = localizeText(transcript, options);
-    video.transcript = text;
-    if (lang !== undefined) video.transcriptLang = lang;
+    if (text) video.transcript = text;
+    if (text && lang !== undefined) video.transcriptLang = lang;
   }
   return { success: true, video };
 }
@@ -88,7 +91,7 @@ export function resolveVideoContent(
  */
 function localizeText(
   text: string | Record<string, string>,
-  options: PickLocalizedOptions
+  options: Required<PickLocalizedOptions>
 ): { text: string; lang?: string } {
   if (typeof text === 'string') return { text };
   const key = pickLocalizedKey(text, options);

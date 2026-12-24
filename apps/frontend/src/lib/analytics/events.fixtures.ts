@@ -186,6 +186,12 @@ export const VALID_EVENTS = {
     visitId: SAMPLE_VISIT_ID,
     attributes: { entityType: 'candidate', score: 73 }
   },
+  share: {
+    name: 'share',
+    ago: 800,
+    visitId: SAMPLE_VISIT_ID,
+    attributes: { method: 'sheet', outcome: 'completed' }
+  },
   support_error: { name: 'support_error', ago: 50, visitId: SAMPLE_VISIT_ID, attributes: { reason: 'timeout' } },
   survey_opened: { name: 'survey_opened', ago: 0, visitId: SAMPLE_VISIT_ID, attributes: {} },
   video: {

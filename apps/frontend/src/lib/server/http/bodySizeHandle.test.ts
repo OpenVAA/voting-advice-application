@@ -67,14 +67,16 @@ describe('bodySizeHandle', () => {
     'passes an oversized %s POST on the branding route',
     async (action) => {
       const path = `/admin/branding?/${action}`;
-      const result = await handle(eventFor(path, '/admin/(protected)/branding', post(path, oversized)));
+      const result = await handle(
+        eventFor(path, '/admin/[[project=uuid]]/(protected)/branding', post(path, oversized))
+      );
       expect(result).toEqual({ status: 200, resolved: true });
     }
   );
 
   it('caps an action of the branding route that carries no file', async () => {
     const path = '/admin/branding?/saveColors';
-    const result = await handle(eventFor(path, '/admin/(protected)/branding', post(path, oversized)));
+    const result = await handle(eventFor(path, '/admin/[[project=uuid]]/(protected)/branding', post(path, oversized)));
     expect(result.status).toBe(413);
   });
 

@@ -7,6 +7,7 @@
 import { staticSettings } from '@openvaa/app-shared';
 import { flushSync, mount, tick, unmount } from 'svelte';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { setProjectLocales } from '#lib/i18n/index.ts';
 import { expectNoAxeViolations } from '#lib/testing/axe.ts';
 import type { BrandingPartnerLogoSummary } from '../brandingAction.type';
 import type { PartnerLogoFormProps } from './PartnerLogoForm.type';
@@ -69,6 +70,7 @@ function captureSubmit(event: Event): void {
 }
 
 afterEach(() => {
+  setProjectLocales(null);
   if (component) unmount(component);
   component = undefined;
   target?.remove();
@@ -205,6 +207,19 @@ describe('PartnerLogoForm — a new partner logo', () => {
     const values = stringsOf(saveForm());
     for (const code of LOCALES) expect(values).toHaveProperty(`alt.${code}`, '');
     expect(values.href).toBe('https://partner.example/');
+  });
+
+  it('shows and posts only the locales the project offers', () => {
+    setProjectLocales(['en', 'sv']);
+    render();
+    const names = [...saveForm().elements].map((element) => (element as HTMLInputElement).name);
+    expect(names.filter((name) => name.startsWith('alt.')).sort()).toEqual(['alt.en', 'alt.sv']);
+    expect(names.filter((name) => name.startsWith('locale.')).sort()).toEqual([
+      'locale.en.dark',
+      'locale.en.light',
+      'locale.sv.dark',
+      'locale.sv.light'
+    ]);
   });
 
   it('calls onCancel from Cancel', () => {

@@ -19,7 +19,7 @@ for r in old:
     o.write(b'0 '+b'0'*40+b'\t'+p+b'\0'+mode+b' '+oid+b'\t'+q+b'\0'); n+=1
 sys.stderr.write('moved=%d\n'%n)
 P
-MSG_TAIL=$'\n\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>\nClaude-Session: https://claude.ai/code/session_011oCVHY7hVvXvPSFKmXQHBe'
+MSG_TAIL=$'\n\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>\nClaude-Session: https://claude.ai/code/session_011oCVHX7M8xWqzMjcRMZokv'
 TIP=$(git commit-tree "$(git write-tree)" -p "$BASE" -m "refactor: move the Admin App's pages under an optional project segment, no other change$MSG_TAIL")
 printf '01\tadmin-route-move\t%s\n' "$TIP" >> "$OUT"
 while IFS= read -r line; do

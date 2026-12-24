@@ -10,4 +10,6 @@ export * from './storedFont.schema';
 export * from './storedImage.schema';
 export * from './storedPartnerLogo.schema';
 export * from './storedSettings.schema';
+export * from './storedVideo.schema';
 export * from './supportTicket.schema';
+export * from './validateStoredCustomization';

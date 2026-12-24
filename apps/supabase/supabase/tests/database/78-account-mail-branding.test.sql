@@ -1,6 +1,6 @@
 -- 78-account-mail-branding.test.sql: the branding the account-access mails read, and who may write a project's branding
 --
--- `account_access_mail_settings` answers, beside `defaultLocale` and `overrides`, a `branding` object with exactly two members: `lightTheme`, the stored `customization.theme.light` object, and `lightLogoPath`, the stored `customization.publisherLogo.path` string. Each is JSON null when it is absent or of another JSON type, and the other member is still answered. Nothing else of the customisation reaches the answer, so the fixture stores every other branding value (the dark theme, the font, the favicon, the dark logo, both posters, the publisher name, an unread translation override and an unknown root member) beside the answered ones, and the whole answer but its locale is compared with the exact object expected.
+-- `account_access_mail_settings` answers, beside `defaultLocale`, `locales`, `overrides`, `senderName` and `adminContact`, a `branding` object with exactly two members: `lightTheme`, the stored `customization.theme.light` object, and `lightLogoPath`, the stored `customization.publisherLogo.path` string. Each is JSON null when it is absent or of another JSON type, and the other member is still answered. Nothing else of the customisation reaches the answer, so the fixture stores every other branding value (the dark theme, the font, the favicon, the dark logo, both posters, the publisher name, an unread translation override and an unknown root member) beside the answered ones, and the whole answer but its locale is compared with the exact object expected.
 --
 -- A project's branding is written through two doors: an UPDATE of `app_settings.customization`, which `admin_update_app_settings` admits for holders of `project.edit_app_settings`, and an upload under `<project>/project/` in `public-assets`, which `storage_path_can` maps to the same permission. Three non-holders are refused at both doors (an entity editor of the same project, a signed-in user with no grant, and the project admin of another project) and two holders are admitted (the project's admin and a project editor). An UPDATE refused by row-level security affects no row silently, so the refusal is asserted by its affected-row count and by the column read back as `postgres`.
 --
@@ -88,8 +88,15 @@ SELECT
           public.account_access_mail_settings (test_id ('project_a'))
         ) k
     ),
-    ARRAY['branding', 'defaultLocale', 'overrides'],
-    'MAIL-BRANDING: the answer has exactly the keys branding, defaultLocale and overrides'
+    ARRAY[
+      'adminContact',
+      'branding',
+      'defaultLocale',
+      'locales',
+      'overrides',
+      'senderName'
+    ],
+    'MAIL-BRANDING: the answer has exactly the keys adminContact, branding, defaultLocale, locales, overrides and senderName'
   );
 
 SELECT
@@ -105,12 +112,15 @@ SELECT
         },
         "lightLogoPath": "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa/project/branding/logo-light.png"
       },
+      "locales": null,
       "overrides": {
         "dynamic.appName": {"fi": "Nimi"},
         "accountAccess.signIn.subject": {"fi": "Aihe"}
-      }
+      },
+      "senderName": null,
+      "adminContact": null
     }'::jsonb,
-    'MAIL-BRANDING: beside the locale the answer is exactly the stored light theme, the light logo path and the overrides the mails read'
+    'MAIL-BRANDING: beside the default locale the answer is exactly the stored light theme, the light logo path, the overrides the mails read and three nulls for the locale subset, sender name and contact the project does not store'
   );
 
 -- =====================================================================

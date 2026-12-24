@@ -29,6 +29,17 @@ variable "public_origin" {
   }
 }
 
+variable "assets_url" {
+  description = "Browser-facing origin of the Supabase API, on which a mailed logo's address is built. Set it when the project is served through a custom API domain, for example https://api.example.org; null sends the project's own https://<ref>.supabase.co."
+  type        = string
+  default     = null
+
+  validation {
+    condition     = var.assets_url == null || can(regex("^https://[^/?#\\s]+$", var.assets_url))
+    error_message = "assets_url must start with https:// and hold only a host (and an optional port): no path, no query and no trailing slash."
+  }
+}
+
 variable "tenant_zone" {
   description = "The zone whose every subdomain's confirm page is an allowed redirect, for example vaa.staging.example.org: the allow list gains https://*.<tenant_zone> followed by each callback path. The auth service's * stops at a dot, so of the zone's hosts exactly one label in front of the zone is admitted; it does not stop at a query mark, so the list is not the boundary of a tenant host and a redirect target taken from a request is checked by its parsed host first. Null for a single-domain deployment. The deployment's AWS root takes the same value."
   type        = string

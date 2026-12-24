@@ -9,9 +9,14 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { NominationCount } from '#lib/api/base/dataTypes.ts';
 
 const getNominationCounts = vi.fn<() => Promise<Array<NominationCount>>>();
+/** Records the source each provider is created with. */
+const createDataProvider = vi.fn<(source: unknown) => void>();
 
 vi.mock('#lib/api/dataProvider.ts', () => ({
-  createDataProvider: () => ({ getNominationCounts: () => getNominationCounts() }),
+  createDataProvider: (source: unknown) => {
+    createDataProvider(source);
+    return { getNominationCounts: () => getNominationCounts() };
+  },
   createSupabaseUniversalClient: vi.fn()
 }));
 
@@ -33,6 +38,7 @@ function runCounts({
       appSettingsData: Promise.resolve({}),
       constituencyData: Promise.resolve(constituencyData),
       electionData: Promise.resolve(elections.map((id) => ({ id, name: id, constituencyGroupIds: ['g'] }))),
+      projectId: 'P',
       supabaseClient: {}
     }),
     showSteps: () => showSteps
@@ -48,8 +54,9 @@ describe('introStepsCounts', () => {
     vi.restoreAllMocks();
   });
 
-  it('returns the nomination counts when the steps are shown and there are several elections', async () => {
+  it("returns the nomination counts when the steps are shown and there are several elections, read for the page's project", async () => {
     expect(await runCounts()).toEqual({ nominationCounts: COUNTS });
+    expect(createDataProvider).toHaveBeenCalledWith(expect.objectContaining({ projectId: 'P' }));
   });
 
   it.each([

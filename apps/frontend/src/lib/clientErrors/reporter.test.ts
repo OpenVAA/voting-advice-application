@@ -1,7 +1,19 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { page } from '$app/state';
-import { CLIENT_ERROR_PATH, MAX_CLIENT_ERROR_REPORT_BYTES } from './clientErrorReport';
-import { createClientErrorReporter, recentClientErrors, setClientErrorForwardPolicy } from './reporter';
+import {
+  CLIENT_ERROR_PATH,
+  ERROR_TYPE_PATTERN,
+  LEAVING_WINDOW_MS,
+  MAX_CLIENT_ERROR_REPORT_BYTES,
+  MAX_REPORTS_PER_PAGE
+} from './clientErrorReport';
+import {
+  createClientErrorReporter,
+  recentClientErrors,
+  setClientErrorForwardPolicy,
+  toReportableMediaError
+} from './reporter';
+import type * as ReporterModuleNamespace from './reporter';
 import type { ClientErrorReporter } from './reporter';
 
 /** The reporter module's exports. */

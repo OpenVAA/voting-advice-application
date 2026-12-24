@@ -208,10 +208,10 @@ describe("the Admin App's protected server load", () => {
     expect(createDataWriter).not.toHaveBeenCalled();
   });
 
-  it('redirects a request with no project and no session to the login page', async () => {
+  it('redirects a request with no project and no session to the login page, with no error', async () => {
     const thrown = await thrownBy(makeEvent(null, undefined, true));
 
-    expect(isRedirect(thrown) && thrown.location).toBe(LOGIN_FAILED_ROUTE);
+    expect(isRedirect(thrown) && thrown.location).toBe(buildRoute({ route: 'AdminAppLogin', locale: 'en' }));
     expect(createDataWriter).not.toHaveBeenCalled();
   });
 

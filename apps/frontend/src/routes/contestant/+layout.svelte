@@ -24,6 +24,7 @@
   import { initContestantContext } from '#lib/contexts/contestant/index.ts';
   import { getLayoutContext } from '#lib/contexts/layout/index.ts';
   import { ContestantNav } from '#lib/dynamic-components/navigation/contestant/index.ts';
+  import { ContestantTopBarActions } from '#lib/dynamic-components/topBarActions/index.ts';
   import { isEntryRoute, namesContestantPage, ROUTE } from '#lib/routes/index.ts';
   import { page } from '$app/state';
   import type { Snippet } from 'svelte';

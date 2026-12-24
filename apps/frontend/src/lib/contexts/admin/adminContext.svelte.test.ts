@@ -47,7 +47,7 @@ const PAGE_ADDRESS = 'http://localhost/route/AdminAppHome';
 
 // `page` is the one the box holds; the default `goto` moves it, as a navigation that went ahead does.
 const { navigationBox, pageBox } = vi.hoisted(() => ({
-  navigationBox: { goto: vi.fn() },
+  navigationBox: { goto: vi.fn(), beforeNavigate: vi.fn() },
   pageBox: { page: { url: new URL('http://localhost/'), data: {} as { projectId?: string | null } } }
 }));
 

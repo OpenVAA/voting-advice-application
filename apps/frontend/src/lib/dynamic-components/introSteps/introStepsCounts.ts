@@ -1,14 +1,15 @@
 import { log } from '@openvaa/app-shared';
 import { createDataProvider } from '#lib/api/dataProvider.ts';
 import { selectionDataOf } from '#lib/routes/index.ts';
+import { projectOfLoad } from '#lib/utils/loadProject.ts';
 import type { NominationCount } from '#lib/api/base/dataTypes.ts';
 import type { AdapterSource } from '#lib/api/dataProvider.ts';
 import type { RootSelectionData } from '#lib/routes/index.ts';
 
-/** The root load's data that `introStepsCounts` reads: the members `selectionDataOf` takes, each as a promise or a value, and the pass's Supabase client. */
+/** The root load's data that `introStepsCounts` reads: the members `selectionDataOf` takes, each as a promise or a value, the request's project and the pass's Supabase client. */
 type IntroStepsParentData = {
   [K in keyof RootSelectionData]: RootSelectionData[K] | Promise<RootSelectionData[K]>;
-} & { supabaseClient: Extract<AdapterSource, { client: unknown }>['client'] };
+} & { projectId?: string | null; supabaseClient: Extract<AdapterSource, { client: unknown }>['client'] };
 
 /**
  * Load the nomination counts from which `IntroSteps` lists only the selection steps the voter will meet, for the `load` of a page that shows it.
@@ -30,7 +31,7 @@ export async function introStepsCounts({
   parent: () => Promise<IntroStepsParentData>;
   showSteps: (settings: AppSettings) => boolean;
 }): Promise<{ nominationCounts?: Array<NominationCount> }> {
-  const { appSettingsData, constituencyData, electionData, supabaseClient } = await parent();
+  const { appSettingsData, constituencyData, electionData, projectId, supabaseClient } = await parent();
   const selectionData = selectionDataOf({
     appSettingsData: await appSettingsData,
     electionData: await electionData,
@@ -38,7 +39,13 @@ export async function introStepsCounts({
   });
   if (!selectionData || !showSteps(selectionData.appSettings) || selectionData.dataRoot.elections.length < 2) return {};
   try {
-    return { nominationCounts: await createDataProvider({ fetch, client: supabaseClient }).getNominationCounts() };
+    return {
+      nominationCounts: await createDataProvider({
+        fetch,
+        client: supabaseClient,
+        projectId: projectOfLoad(projectId)
+      }).getNominationCounts()
+    };
   } catch (e) {
     log.error('Could not read the nomination counts; the steps are listed for every election.', { err: e });
     return {};

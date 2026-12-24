@@ -127,6 +127,27 @@ export const BUILT_IN_TEMPLATES: Record<string, Template> = {
   // Closed-project perm: leaves its project with open_for_voters = false. Distinct externalIdPrefix 'e2e-perm-closed-project-'.
   'perm-closed-project': permClosedProjectTemplate,
 
+  // Branded perm: a non-default theme, an uploaded font, logo, favicon and poster with dark variants, written to the project's customization. Distinct externalIdPrefix 'e2e-perm-branding-'.
+  'perm-branding': permBrandingTemplate,
+
+  // The dataset the branding editor's spec brands through the Admin App; it declares no customization, so its setup empties the column. Distinct externalIdPrefix 'e2e-perm-brand-editor-'.
+  'perm-branding-editor': permBrandingEditorTemplate,
+
+  // Branded with a raster light logo, the perm-branding theme and an app name per locale, for the account mails' branding. Distinct externalIdPrefix 'e2e-perm-brand-mail-'.
+  'perm-branding-mail': permBrandingMailTemplate,
+
+  // The front pages and sharing: steps and skip on, the share action, posters, a share image, partner logos and text overrides. Distinct externalIdPrefix 'e2e-perm-front-page-'.
+  'perm-front-page': permFrontPageTemplate,
+
+  // The content pages: two stored poster pairs a spec points page heroes at, and no page hero of its own. Distinct externalIdPrefix 'e2e-perm-content-'.
+  'perm-content-pages': permContentPagesTemplate,
+
+  // Question weights: two Likert-5 questions in one category and two candidates who give both the neutral answer, with weights off. Distinct externalIdPrefix 'e2e-perm-weights-'.
+  'perm-question-weights': permQuestionWeightsTemplate,
+
+  // The voter app's small optional features: two constituencies, a Likert-5 and a ranking question, and candidate answers on which the metrics give different scores. Distinct externalIdPrefix 'e2e-perm-optional-features-'.
+  'perm-optional-features': permOptionalFeaturesTemplate,
+
   // Locale-subset perm: questions written in chosen locales only, read while the spec changes the E2E project's offered locales. Distinct externalIdPrefix 'e2e-perm-locale-subset-'.
   'perm-locale-subset': permLocaleSubsetTemplate,
 

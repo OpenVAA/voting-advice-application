@@ -3,7 +3,7 @@
 --
 -- WHAT IT ADDS. private.feature_keywords_valid answers whether a list of feature keywords is one a project or a deployment may store: no NULL entry, no repeat, every entry one lower-case letter followed by at most 31 lower-case letters, digits, underscores and hyphens, the empty list included; the keywords themselves are not fixed in the database. public.projects gains `features text[]`, appended last and NULL by default, a NULL list following the deployment's default, with projects_features_check refusing a malformed list with 23514; the table-level INSERT of `authenticated` on public.projects becomes a column grant of every column but `features`, so no API role sets a list in a new row. private.deployment_settings gains `default_features text[] NOT NULL DEFAULT '{llm}'`, appended last, with deployment_settings_default_features_check, so the existing row and every project with no list of its own keep `llm` enabled. public.set_project_features, the only writer of the column for an API role, `authenticated` alone executing it, sets a project's list or resets it to the default with NULL for a caller who holds `account.manage_projects` on the project's account, an account admin or a global admin: 42501 for every other caller, P0002 for a project that does not exist only to a global holder, 22023 for a NULL project id, 23514 for a malformed list. public.project_features, `authenticated` alone executing it, answers the project's list, else the deployment's `default_features`, else `{llm}` when the deployment has no settings row, to a caller who holds `project.read_structure` on the project: 42501 for every other caller, P0002 for a project that does not exist only to a global holder, 22023 for a NULL project id. admin_audit_log_scope_action_check admits `project.features` on a row without an entity, its other fourteen actions kept. public.record_project_audit is re-issued and its trigger re-created to fire after an UPDATE of `features` as well: one `project.features` row with `fields` `{features}` and the old and the new list in `details` when the list changed, independently of the `project.status` row, so an UPDATE that changed both writes both. private.admin_contact_opt_ins, keyed by project and user with the time of the first opt-in, records the project admins who ask to be notified of the project's support requests, and holds no address; row-level security is on with no policy and every API role's privileges are revoked. public.set_admin_contact_opt_in, `authenticated` alone executing it, writes or deletes the caller's own row for a caller who holds a direct `(project, admin)` grant on the project, locking that grant row FOR KEY SHARE so that a concurrent deletion of it waits and its trigger ends the opt-in: 42501 for every other caller, an account or a global admin included, 22023 for a NULL argument; each change of the state writes one `contact.opt_in` audit row naming the caller as actor and subject, with `{opted_in}` in its details, which admin_audit_log_scope_action_check admits after `project.features`. private.project_contact_recipients, which no API role executes, lists for the owner's code the trimmed addresses of the opted-in users who still hold a direct `(project, admin)` grant on the project, with a confirmed, non-blank address off the placeholder domain, in the order of their first opt-in, then by user id; it is the only reader of an admin's address for the opt-in. public.project_admin_contact, executed by anon, authenticated and the service role, answers `{"email": ...}` for the project's explicit `admin.email` when it is a string of at most 254 characters passing the zod address rule, which admits no character that adds a parameter, a recipient or a fragment to a `mailto:` link, else NULL, a NULL id and an id naming no project included; it reads public.app_settings alone, never an opted-in admin. The trigger end_admin_contact_opt_in on public.grants, AFTER DELETE or UPDATE OF user_id, scope, role and target_id, through the definer function of the same name, deletes a user's opt-in for a project when their last `(project, admin)` grant there is deleted or updated into another grant. public.get_public_app_settings is re-issued with its signature, volatility, definer mode and grants unchanged, answering `analytics.enabled`, `analytics.consentMode` and `analytics.visitIdMode` beside `analytics.trackEvents`: each as stored when it is a boolean or a JSON null for the switch, `gated`, `free` or a JSON null for the consent mode, `memory`, `none` or a JSON null for the visit-id mode, else the JSON string `invalid`; no other member of `analytics` is answered. public.account_access_mail_settings is re-issued in PL/pgSQL, its signature, volatility, invoker mode and grants unchanged, answering `senderName` and `adminContact` beside `defaultLocale` and `overrides`: `senderName` is the stored `mail.senderName` when it is a JSON string of 1 to 64 characters with no control character (U+0001 to U+001F, U+007F to U+009F), none of `<`, `>`, `"` and backslash, and not made of white space alone as JavaScript's `trim` reads it, else null; `adminContact` is the answer of public.project_admin_contact, the explicit contact or null, never an opted-in admin's address.
 --
--- WHAT IT LEAVES. The UPDATE column grant on public.projects, which does not name `features`, so with the INSERT column grant no API role writes the column through the table; public.set_project_status; public.create_project and private.project_create, which do not write the column, so a new project follows the deployment's default. The `project.create` and `project.status` rows of public.record_project_audit, written as before; private.audit_append; the 23 contestant actions of admin_audit_log_action_check. public.grants and its other triggers; public.admin_project_people and public.admin_revoke_grant; the other four values public.get_public_app_settings answers, and their rules; the `defaultLocale` and `overrides` of public.account_access_mail_settings, and its NULL for an unknown project. No published answer holds an opted-in admin's address.
+-- WHAT IT LEAVES. The UPDATE column grant on public.projects, which does not name `features`, so with the INSERT column grant no API role writes the column through the table; public.set_project_status; public.create_project and private.project_create, which do not write the column, so a new project follows the deployment's default. The `project.create` and `project.status` rows of public.record_project_audit, written as before; private.audit_append; the 23 contestant actions of admin_audit_log_action_check. public.grants and its other triggers; public.admin_project_people and public.admin_revoke_grant; the other four settings values and the nine `customization` members public.get_public_app_settings answers, and their rules; the `defaultLocale` and `overrides` of public.account_access_mail_settings, and its NULL for an unknown project. Its `branding` object is left out here and answered again by 00046_per_project_locales.sql. No published answer holds an opted-in admin's address.
 --------------------------------------------------------------------------------
 CREATE OR REPLACE FUNCTION private.feature_keywords_valid (p_features text[]) RETURNS boolean LANGUAGE sql IMMUTABLE
 SET
@@ -403,8 +403,13 @@ SET
         v.settings #> '{analytics,consentMode}' AS consent_mode,
         v.settings #> '{analytics,visitIdMode}' AS visit_id_mode,
         v.settings #> '{contestantApp,servedEntityTypes}' AS served_entity_types,
-        private.contestant_app_served_entity_types_valid(v.settings) AS served_entity_types_valid
-      FROM (SELECT (SELECT s.settings FROM public.app_settings s WHERE s.project_id = p_project_id) AS settings) v
+        private.contestant_app_served_entity_types_valid(v.settings) AS served_entity_types_valid,
+        v.customization
+      FROM (
+        SELECT
+          (SELECT s.settings FROM public.app_settings s WHERE s.project_id = p_project_id) AS settings,
+          (SELECT s.customization FROM public.app_settings s WHERE s.project_id = p_project_id) AS customization
+      ) v
     )
   SELECT jsonb_build_object(
     'access', jsonb_build_object(
@@ -419,6 +424,28 @@ SET
     ),
     'contestantApp', jsonb_build_object(
       'servedEntityTypes', CASE WHEN a.served_entity_types_valid THEN a.served_entity_types ELSE '"invalid"'::jsonb END
+    ),
+    'customization', (
+      SELECT
+        jsonb_object_agg(
+          m.key,
+          CASE WHEN m.value IS NULL OR jsonb_typeof(m.value) = 'object' OR (m.nullable AND jsonb_typeof(m.value) = 'null') THEN m.value ELSE '"invalid"'::jsonb END
+        )
+      FROM (
+        SELECT k.key, k.nullable, a.customization -> k.key AS value
+        FROM (
+          VALUES
+            ('theme', false),
+            ('font', false),
+            ('publisherName', false),
+            ('favicon', true),
+            ('publisherLogo', true),
+            ('poster', true),
+            ('contestantPoster', true),
+            ('adminPoster', true),
+            ('shareImage', true)
+        ) AS k (key, nullable)
+      ) m
     )
   )
   FROM stored a;

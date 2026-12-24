@@ -586,6 +586,29 @@ const REJECTED_TWINS: Record<EventName, Array<{ why: string; input: unknown; pat
       path: 'attributes.entityType'
     }
   ],
+  share: [
+    {
+      why: 'a cancelled copy, which cannot occur',
+      input: withAttributes('share', { method: 'clipboard', outcome: 'cancelled' }),
+      path: 'attributes.outcome'
+    },
+    { why: 'an unknown method', input: withAttributes('share', { method: 'email' }), path: 'attributes.method' },
+    { why: 'no outcome', input: withoutAttribute('share', 'outcome'), path: 'attributes.outcome' },
+    {
+      why: 'the shared address',
+      input: withAttributes('share', { url: 'https://vaa.example.org/fi' }),
+      path: 'attributes.url'
+    },
+    {
+      why: 'the shared address of a copied link',
+      input: withAttributes('share', {
+        method: 'clipboard',
+        outcome: 'completed',
+        url: 'https://vaa.example.org/fi'
+      }),
+      path: 'attributes.url'
+    }
+  ],
   support_error: [
     { why: 'no reason', input: withoutAttribute('support_error', 'reason'), path: 'attributes.reason' },
     {
@@ -885,6 +908,21 @@ describe('SENSITIVE_EVENTS', () => {
       expect(isSensitiveEvent(name)).toBe(false);
     }
   );
+
+  it.each(['resultsPreview_open', 'resultsPreview_close', 'resultsPreview_shown'] as const)(
+    'does not hold %s, which says how the preview was used and nothing of a match',
+    (name) => {
+      expect(isSensitiveEvent(name)).toBe(false);
+    }
+  );
+
+  it('does not hold share, which says how the front page was shared and nothing of an answer or a match', () => {
+    expect(isSensitiveEvent('share')).toBe(false);
+  });
+
+  it('holds resultsPreview_entity, which says which match the voter opened and how well it matched', () => {
+    expect(isSensitiveEvent('resultsPreview_entity')).toBe(true);
+  });
 
   it('does not hold support_error, which says only why a support request could not be filed', () => {
     expect(isSensitiveEvent('support_error')).toBe(false);

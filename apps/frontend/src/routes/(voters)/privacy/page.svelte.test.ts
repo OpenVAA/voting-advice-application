@@ -6,8 +6,9 @@
  * What this file holds:
  *
  * 1. **The heading** — the page's one heading can take focus, and the root layout's post-navigation focus reset lands on it.
- * 2. **The analytics section** — the description of the usage events is shown only with `trackEvents` on, while the page-view count and the Global Privacy Control rule are shown either way. The survey notice is shown only when the survey link template holds the `{sessionId}` placeholder, the visit-id mode is `memory` and `trackEvents` is on. Each case has its control.
- * 3. **Support messages** — what a support message holds, who reads it and when its personal fields are erased, under its own heading, whether or not usage data is collected.
+ * 2. **The analytics section** — the description of the usage events is shown only with `trackEvents` on, while the page-view count and the Global Privacy Control rule are shown either way. The survey notice is shown only when the survey link template holds the `{sessionId}` placeholder, the visit-id mode is `memory` and `trackEvents` is on. The test-condition line follows `research.testCondition` and the tracking-id line `research.holdsTrackingId`, whether or not the provider is active, and the Analytics heading shows when either does. Each case has its control.
+ * 3. **The project's content** — the hero follows `customization.pages.privacy.hero` (the emoji by default, nothing for `none`, the image with its alt, a video loaded into the layout player), and the project's text renders as Markdown through the content allow-list, while the cookie text still goes through `sanitizeHtml`.
+ * 4. **Support messages** — what a support message holds, who reads it and when its personal fields are erased, under its own heading, whether or not usage data is collected.
  */
 
 import { flushSync, mount, unmount } from 'svelte';
@@ -175,6 +176,95 @@ describe('the analytics section', () => {
       expect(text.includes('privacy.analytics.survey'), 'privacy.analytics.survey').toBe(shown);
     }
   );
+});
+
+describe('the research lines', () => {
+  it.each([
+    { active: true, testCondition: 'B', holdsTrackingId: false },
+    { active: true, testCondition: undefined, holdsTrackingId: true },
+    { active: true, testCondition: 'B', holdsTrackingId: true },
+    { active: true, testCondition: undefined, holdsTrackingId: false },
+    { active: false, testCondition: 'B', holdsTrackingId: true },
+    { active: false, testCondition: 'B', holdsTrackingId: false },
+    { active: false, testCondition: undefined, holdsTrackingId: true }
+  ])(
+    'provider active $active, test condition $testCondition, tracking id held $holdsTrackingId',
+    ({ active, testCondition, holdsTrackingId }) => {
+      box.active = active;
+      box.testCondition = testCondition;
+      box.holdsTrackingId = holdsTrackingId;
+
+      const target = render();
+      const conditionLine = target.querySelector('[data-testid="voter-privacy-test-condition"]');
+      const trackingIdLine = target.querySelector('[data-testid="voter-privacy-tracking-id"]');
+      const text = target.textContent ?? '';
+
+      expect(conditionLine !== null, 'test-condition line').toBe(testCondition !== undefined);
+      expect(trackingIdLine !== null, 'tracking-id line').toBe(holdsTrackingId);
+      if (conditionLine) expect(conditionLine.textContent).toBe('privacy.analytics.testCondition');
+      if (trackingIdLine) expect(trackingIdLine.textContent).toBe('privacy.analytics.trackingId');
+      expect(text, 'the Analytics heading').toContain('privacy.analytics.title');
+      expect(text.includes('privacy.analytics.pageviews'), 'the provider paragraphs').toBe(active);
+    }
+  );
+
+  it('renders no Analytics heading with neither held and the provider inactive', () => {
+    box.active = false;
+    const target = render();
+    expect(target.textContent).not.toContain('privacy.analytics.title');
+    expect(target.querySelector('[data-testid="voter-privacy-test-condition"]')).toBeNull();
+    expect(target.querySelector('[data-testid="voter-privacy-tracking-id"]')).toBeNull();
+  });
+
+  it('passes axe with both lines', async () => {
+    box.testCondition = 'B';
+    box.holdsTrackingId = true;
+    await expectNoAxeViolations(render());
+  });
+});
+
+describe("the project's content", () => {
+  it('shows the emoji hero by default', () => {
+    const hero = render().querySelector('[data-testid="voter-privacy-hero"]');
+    expect(hero?.getAttribute('data-hero-type')).toBe('emoji');
+    expect(hero?.textContent).toContain('dynamic.privacy.heroEmoji');
+  });
+
+  it('renders no hero for none', () => {
+    box.hero = { type: 'none' };
+    const target = render();
+    expect(target.querySelector('[data-testid="voter-privacy-hero"]')).toBeNull();
+    expect(target.querySelector('figure')).toBeNull();
+  });
+
+  it('shows an image hero with its alt', () => {
+    box.hero = { type: 'image', image: { url: '/privacy.png', alt: 'A lock' } };
+    const img = render().querySelector('[data-testid="voter-privacy-hero"] img');
+    expect(img?.getAttribute('src')).toBe('/privacy.png');
+    expect(img?.getAttribute('alt')).toBe('A lock');
+  });
+
+  it('loads a video hero into the layout player and renders no figure', () => {
+    box.hero = { type: 'video', video: VIDEO } as ResolvedPageHero;
+    const target = render();
+    expect(target.querySelector('figure')).toBeNull();
+    expect(videoLoad).toHaveBeenCalledWith(VIDEO, undefined);
+  });
+
+  it("renders the project's text as Markdown through the content allow-list, first in the content", () => {
+    box.texts['dynamic.privacy.content'] = 'We keep **nothing** <img src=x onerror=alert(1)> [policy](https://e.org)';
+    const first = render().querySelector('[data-testid="voter-privacy-content"]')?.firstElementChild;
+    expect(first?.querySelector('strong')?.textContent).toBe('nothing');
+    expect(first?.querySelector('img')).toBeNull();
+    expect(first?.innerHTML).not.toContain('onerror');
+    expect(first?.querySelector('a')?.getAttribute('rel')).toBe('noopener noreferrer');
+  });
+
+  it('still sends the cookie text through sanitizeHtml, which keeps an image', () => {
+    box.texts['privacy.cookies.content'] = '<p>Cookies <img src="/c.png" alt="c"></p>';
+    const content = render().querySelector('[data-testid="voter-privacy-content"]');
+    expect(content?.querySelector('img[src="/c.png"]')).not.toBeNull();
+  });
 });
 
 describe('the support messages section', () => {

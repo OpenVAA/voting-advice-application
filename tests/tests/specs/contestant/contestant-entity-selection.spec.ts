@@ -1662,7 +1662,7 @@ test.describe('contestant entity selection', () => {
             contestantLoginPage,
             selectionEntities
           });
-          await contestantEntityPages.openProfileFromHomeAndSettle();
+          await contestantEntityPages.clickHomeProfileEntryAndSettle();
           await contestantEntityPages.expectOnProfile(candidateB);
         });
 
@@ -1708,7 +1708,7 @@ test.describe('contestant entity selection', () => {
             contestantLoginPage,
             selectionEntities
           });
-          await contestantEntityPages.openProfileFromHomeAndSettle();
+          await contestantEntityPages.clickHomeProfileEntryAndSettle();
           await contestantEntityPages.expectOnProfile(candidateB);
         });
 

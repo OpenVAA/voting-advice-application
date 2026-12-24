@@ -276,15 +276,6 @@ const APP_SUBTREE_ROUTE_IDS = Array.from(
   )
 ).sort();
 
-/** The admin protected layout, whose own unauthenticated bounce the admin gate row has to reproduce. */
-const ADMIN_PROTECTED_LAYOUT_FILE = path.join(
-  ROUTE_TREE_ROOT,
-  'admin',
-  '[[project=uuid]]',
-  PROTECTED_GROUP,
-  '+layout.ts'
-);
-
 const ROUTE_URL_PATHS = Object.entries(ROUTE).map(([key, value]) => ({ key, value, urlPath: toUrlPath(value) }));
 
 const PROTECTED_ROUTE_ENTRIES = ROUTE_URL_PATHS.filter((entry) => entry.value.split('/').includes(PROTECTED_GROUP));

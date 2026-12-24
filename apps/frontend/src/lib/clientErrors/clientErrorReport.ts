@@ -27,6 +27,11 @@ export const CLIENT_ERROR_REFILL_PER_SECOND = 1;
 export const MAX_REPORTS_PER_PAGE = 10;
 
 /**
+ * How long after `beforeunload` the browser reporter drops what it catches. Leaving a page cancels its pending loads, and WebKit rejects a module import cancelled that way, which is no error of the app. A navigation that does not leave the page, such as a download link, is reported again after this time.
+ */
+export const LEAVING_WINDOW_MS = 1_000;
+
+/**
  * The error classes whose message is kept. The JavaScript engine composes their messages from code; any other class's message is composed by application code, which may interpolate user data, so it is dropped.
  */
 export const ENGINE_ERROR_TYPES: ReadonlyArray<string> = Object.freeze([

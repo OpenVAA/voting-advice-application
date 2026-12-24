@@ -46,10 +46,15 @@ Every part is optional. Add only the files and keys you change.
 ```
 
 The file is deep-merged over the shipped `staticSettings.ts`: objects are merged key by key, arrays
-(such as `supportedLocales`) replace the shipped array whole. The colours are written into the
-frontend's DaisyUI light and dark themes at build time: `primary` also sets `success`, `accent` also
-sets `info` and `warning` also sets `error`, and each of the optional `*-content` keys sets the text
-colour drawn on its colour. `font.url` is the stylesheet the root layout links.
+(such as `supportedLocales`) replace the shipped array whole. A scheme's colours are brand inputs
+(`primary`, `secondary`, `accent`, `neutral`, `base-100`, `warning` and an optional `tint`), from
+which `deriveTheme` derives the full palette written into the frontend's DaisyUI light and dark
+themes at build time; `success`, `info` and `error` follow `primary`, `accent` and `warning`. A
+derived colour, such as `base-300` or a `*-content` text colour, can only be pinned under
+`overrides`. An unset `*-content` colour is black or white, whichever contrasts more, except
+`base-content`, which is `neutral`. The palette must pass the WCAG AA contrast pairs, or the build
+fails naming the pair. `font.url` is the stylesheet the root layout links for a project that stores
+no font of its own.
 
 `supportedLocales` is the pool each project's locales are drawn from. Its default, the one marked
 `isDefault` or else the first, is the static default: the messages' fallback, and the locale a
@@ -64,19 +69,23 @@ locales page.
 
 #### Which keys a project can override
 
-The static settings hold five keys. One is a default a project replaces with its own value; the
+The static settings hold five keys. Three are defaults a project replaces with its own value; the
 others apply to every project the deployment serves.
 
-| Key                | Scope                      | Meaning                                                                                                                                                                                                   |
-| ------------------ | -------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `admin.email`      | default                    | the contact a project uses when it sets none of its own                                                                                                                                                   |
-| `appVersion`       | deployment-wide            | the build's version and the saved-data version every voter's stored answers are checked against                                                                                                           |
-| `colors`           | deployment-wide (compiled) | the theme of every project                                                                                                                                                                                |
-| `font`             | deployment-wide (compiled) | the font of every project                                                                                                                                                                                 |
-| `supportedLocales` | deployment-wide pool       | the locales any project may offer; a project's subset is drawn from it, and an entry outside it is refused by the writers (`createProject`, `setProjectLocales`) before the request and dropped when read |
+| Key                | Scope                | Meaning                                                                                                                                                                                                   |
+| ------------------ | -------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `admin.email`      | default              | the contact a project uses when it sets none of its own                                                                                                                                                   |
+| `appVersion`       | deployment-wide      | the build's version and the saved-data version every voter's stored answers are checked against                                                                                                           |
+| `colors`           | default (compiled)   | the theme of a project that stores none of its own, and of the pages of no project                                                                                                                        |
+| `font`             | default              | the font of a project that stores none of its own, and of the pages of no project                                                                                                                         |
+| `supportedLocales` | deployment-wide pool | the locales any project may offer; a project's subset is drawn from it, and an entry outside it is refused by the writers (`createProject`, `setProjectLocales`) before the request and dropped when read |
 
-Per-project colours and fonts are not available in this release. A project's logo is the publisher
-logo of its app customization, stored per project; without one the OpenVAA logo is shown.
+A project's colours, font, favicon and logo are its app customization, edited on the Admin App's
+Branding page and read on every request, so a change needs no rebuild. The project's theme and font
+are written into the page head over the compiled ones; a stored theme that misses a contrast pair is
+ignored and the default colours apply. The pages of no project are those of the central admin host
+before a project is chosen, such as its login page. A project without a publisher logo shows the
+OpenVAA logo.
 
 ### `static/`
 
@@ -127,7 +136,9 @@ page, a `lib/` module or `ProjectSelection.svelte`, or editing `nav.json`.
 | ---------------- | ----------------------------------------------------- | --------------------------------- | ---------------------- |
 | A message's text | the backend's `appCustomization.translationOverrides` | `instance/messages/<locale>.json` | the frontend catalogue |
 | The logo         | the publisher logo of the project's app customization | the OpenVAA logo                  |                        |
-| A setting        | `instance/staticSettings.json`                        | `staticSettings.ts`               |                        |
+| Colours and font | the theme and font of the project's app customization | `instance/staticSettings.json`    | `staticSettings.ts`    |
+| The favicon      | the favicon of the project's app customization        | `instance/static/favicon.png`     | the shipped favicon    |
+| Another setting  | `instance/staticSettings.json`                        | `staticSettings.ts`               |                        |
 | A static file    | `instance/static/<path>`                              | `apps/frontend/static/<path>`     |                        |
 
 The mails of the `account-access` Edge Function do not read `instance/messages`: an Edge Function is deployed on its own and sees only the database. They take the app name in their subjects, and any rewording, from the backend's stored `translationOverrides` alone, so a deployment that renames its app sets `translationOverrides['dynamic.appName']` there, and the `accountAccess.*` keys to reword a mail.

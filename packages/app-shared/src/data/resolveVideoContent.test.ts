@@ -11,8 +11,11 @@ const base = {
   poster: '/p.jpg'
 };
 
-function resolve(stored: unknown, locale: string, defaultLocale: string) {
-  const result = resolveVideoContent(stored, { locale, defaultLocale });
+/** Every locale the cases below store a value in, offered unless a case narrows them. */
+const LOCALES = ['en', 'fi', 'sv', 'da', 'pt'];
+
+function resolve(stored: unknown, locale: string, defaultLocale: string, locales: ReadonlyArray<string> = LOCALES) {
+  const result = resolveVideoContent(stored, { locale, defaultLocale, locales });
   if (!result.success) throw new Error(result.error);
   return result.video;
 }
@@ -149,6 +152,40 @@ describe('resolveVideoContent: localized texts', () => {
   });
 });
 
+describe('resolveVideoContent: the offered locales', () => {
+  const finnish = { ...base, title: 'A', captions: '/a.vtt' };
+  const swedish = { ...base, title: 'B', captions: '/b.vtt' };
+
+  it('never picks a video of a locale the project does not offer', () => {
+    expect(resolve({ sv: swedish, fi: finnish }, 'en', 'en', ['en', 'fi']).title).toBe('A');
+  });
+
+  it('refuses a per-locale map with no video in the offered locales, naming the stored ones', () => {
+    const result = resolveVideoContent(
+      { sv: swedish, da: finnish },
+      { locale: 'en', defaultLocale: 'en', locales: ['en'] }
+    );
+    expect(result.success).toBe(false);
+    expect(!result.success && result.error).toContain('sv, da');
+  });
+
+  it('leaves out captions, a description and a transcript stored in no offered locale', () => {
+    const texts = {
+      ...base,
+      title: { sv: 'Rubrik' },
+      captions: { sv: '/sv.vtt' },
+      description: { sv: 'Beskrivning' },
+      transcript: { sv: 'Utskrift' }
+    };
+    const video = resolve(texts, 'en', 'en', ['en']);
+    expect(video).toEqual({ sources: base.sources, poster: base.poster, title: '' });
+  });
+
+  it('picks a key of an offered locale’s family', () => {
+    expect(resolve({ ...finnish, title: { 'fi-FI': 'Otsikko' } }, 'fi', 'en', ['en', 'fi']).titleLang).toBe('fi-FI');
+  });
+});
+
 describe('resolveVideoContent: noSpeech', () => {
   it('returns noSpeech, the localized description and no captions', () => {
     const video = resolve({ ...base, noSpeech: true, description: { fi: 'Kuvaus', en: 'Description' } }, 'en', 'fi');
@@ -160,18 +197,18 @@ describe('resolveVideoContent: noSpeech', () => {
 
 describe('resolveVideoContent: invalid input', () => {
   it.each([[null], ['a string'], [42], [undefined]])('refuses %j without throwing', (stored) => {
-    const result = resolveVideoContent(stored, { locale: 'fi', defaultLocale: 'en' });
+    const result = resolveVideoContent(stored, { locale: 'fi', defaultLocale: 'en', locales: LOCALES });
     expect(result.success).toBe(false);
   });
 
   it('names the issue paths of a refused video', () => {
-    const result = resolveVideoContent({ ...base }, { locale: 'fi', defaultLocale: 'en' });
+    const result = resolveVideoContent({ ...base }, { locale: 'fi', defaultLocale: 'en', locales: LOCALES });
     expect(result.success).toBe(false);
     expect(!result.success && result.error).toContain('captions');
   });
 
   it('names the locale in the path of a refused per-locale video', () => {
-    const result = resolveVideoContent({ fi: { ...base } }, { locale: 'fi', defaultLocale: 'en' });
+    const result = resolveVideoContent({ fi: { ...base } }, { locale: 'fi', defaultLocale: 'en', locales: LOCALES });
     expect(result.success).toBe(false);
     expect(!result.success && result.error).toMatch(/fi\.captions/);
   });

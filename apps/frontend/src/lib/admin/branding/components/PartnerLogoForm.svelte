@@ -2,7 +2,7 @@
 
 # Partner logo form
 
-The form of one partner logo of the branding editor, new or stored: image inputs for the light and the dark logo, each previewed in its own scheme, a disclosure with a light and a dark replacement for each supported locale, the alt text in a multilingual input and the link in a URL input. Save posts the entry to the page's `savePartnerLogo` action; each stored dark or locale image has its own Remove, which posts to `removePartnerLogoImage` after a confirmation.
+The form of one partner logo of the branding editor, new or stored: image inputs for the light and the dark logo, each previewed in its own scheme, a disclosure with a light and a dark replacement for each locale the project offers, the alt text in a multilingual input and the link in a URL input. Save posts the entry to the page's `savePartnerLogo` action; each stored dark or locale image has its own Remove, which posts to `removePartnerLogoImage` after a confirmation.
 
 - Each image is a `BrandingImageField`, whose input belongs to the save form and whose Remove posts a form of its own. The alt text and the link are posted by hidden fields of the save form.
 - A new entry needs a light logo. A dark input is disabled until its light image exists, stored or chosen, as the server requires.
@@ -30,10 +30,10 @@ The form of one partner logo of the branding editor, new or stored: image inputs
 -->
 
 <script lang="ts">
-  import { staticSettings } from '@openvaa/app-shared';
   import { untrack } from 'svelte';
   import { FormActions } from '#lib/admin/components/formActions/index.ts';
   import { StatusBanner } from '#lib/admin/components/statusBanner/index.ts';
+  import { projectLocales } from '#lib/admin/utils/localeNames.ts';
   import { Input } from '#lib/components/input/index.ts';
   import { getAppContext } from '#lib/contexts/app/index.ts';
   import { assertTranslationKey } from '#lib/i18n/utils/index.ts';
@@ -79,7 +79,8 @@ The form of one partner logo of the branding editor, new or stored: image inputs
   const formId = `${uid}-save`;
 
   const accept = partnerLogoTypes().accept;
-  const locales = staticSettings.supportedLocales.map(({ code }) => code);
+  /** The locales the project offers. */
+  const locales = projectLocales();
 
   /** The types and size limits of every file, as each file input states them. */
   const fileInfo = $derived(

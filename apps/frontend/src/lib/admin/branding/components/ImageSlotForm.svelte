@@ -36,10 +36,10 @@ One image slot of the branding editor (the logo, the favicon, one of the three a
 -->
 
 <script lang="ts">
-  import { staticSettings } from '@openvaa/app-shared';
   import { untrack } from 'svelte';
   import { FormActions } from '#lib/admin/components/formActions/index.ts';
   import { StatusBanner } from '#lib/admin/components/statusBanner/index.ts';
+  import { projectLocales } from '#lib/admin/utils/localeNames.ts';
   import { Input } from '#lib/components/input/index.ts';
   import { getAppContext } from '#lib/contexts/app/index.ts';
   import { concatClass } from '#lib/utils/components.ts';
@@ -95,8 +95,8 @@ One image slot of the branding editor (the logo, the favicon, one of the three a
   const sizeText = $derived(imageSizeText(imageSlot, ctx.locale, t));
   const maxFilesize = $derived(imageMaxBytes(imageSlot));
 
-  /** The supported locales, whose alt text each posts as a field of the save form. */
-  const altLocales = staticSettings.supportedLocales.map(({ code }) => code);
+  /** The locales the project offers, whose alt text each posts as a field of the save form. */
+  const altLocales = projectLocales();
 
   /** The stored alt text, compared by content: reloaded data with the same alt leaves an edit in progress alone. */
   const storedAlt = $derived(JSON.stringify(current.alt ?? {}));

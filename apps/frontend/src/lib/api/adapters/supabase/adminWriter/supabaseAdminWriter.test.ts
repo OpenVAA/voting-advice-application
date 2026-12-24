@@ -5,7 +5,8 @@ import {
   ADMIN_QUESTION_EDITOR_COLUMNS,
   ADMIN_QUESTION_INTERCHANGE_COLUMNS,
   configureLogger,
-  GRANT_PERMISSIONS
+  GRANT_PERMISSIONS,
+  STORED_IMAGE_CACHE_CONTROL
 } from '@openvaa/app-shared';
 import { Constants } from '@openvaa/supabase-types';
 import { beforeEach, describe, expect, it, vi } from 'vitest';

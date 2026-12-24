@@ -6,8 +6,8 @@
  * Used by one function only, so it lives in that function's directory rather than in `functions/_shared/`.
  */
 
+import { escapeHtml } from '../_shared/escapeHtml.ts';
 import { isPlainObject } from '../_shared/guards.ts';
-import { escapeHtml } from '../_shared/mailTemplates.ts';
 
 /**
  * The placeholder pattern.

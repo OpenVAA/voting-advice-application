@@ -10,11 +10,14 @@ import type { ConstituencyData, ConstituencyGroupData, ElectionData } from '@ope
 import type { NominationCount } from '#lib/api/base/dataTypes.ts';
 
 const getNominationCounts = vi.fn<() => Promise<Array<NominationCount>>>(async () => []);
+/** Records the source each provider is created with. */
+const createDataProvider = vi.fn<(source: unknown) => void>();
 
 vi.mock('#lib/api/dataProvider.ts', () => ({
-  createDataProvider: () => ({
-    getNominationCounts: () => getNominationCounts()
-  }),
+  createDataProvider: (source: unknown) => {
+    createDataProvider(source);
+    return { getNominationCounts: () => getNominationCounts() };
+  },
   createSupabaseUniversalClient: vi.fn()
 }));
 
@@ -63,6 +66,7 @@ function runLoad({
       appSettingsData: Promise.resolve(appSettings),
       constituencyData: Promise.resolve(CONSTITUENCY_DATA),
       electionData: Promise.resolve(elections),
+      projectId: 'P',
       supabaseClient: {}
     }),
     route: { id: '/(voters)/constituencies' },
@@ -117,6 +121,7 @@ describe('(voters)/constituencies/+page.ts — nomination counts for the few-nom
     expect(redirect).toBeUndefined();
     expect(getNominationCounts).toHaveBeenCalledTimes(1);
     expect(data).toEqual({ nominationCounts: COUNTS });
+    expect(createDataProvider).toHaveBeenCalledWith(expect.objectContaining({ projectId: 'P' }));
   });
 
   it('returns no counts and logs once when they cannot be read', async () => {

@@ -9,8 +9,8 @@
  */
 
 import { escapeHtml } from './escapeHtml.ts';
-import { makeLog } from './failureDetail.ts';
 import { isPlainObject } from './guards.ts';
+import type { Log } from './failureDetail.ts';
 
 /** The branding of one mail: each part present only when its stored value passed its checks. */
 export interface MailBranding {
@@ -193,14 +193,14 @@ export function parseAssetsOrigin(value: string): string {
  * Read the origin a mailed logo's URL is built on, or none: a mail goes out without its logo when the origin is missing, and one log line names the variable.
  *
  * @param value - The configured value of `ASSETS_URL`, `undefined` when it is unset
- * @param logPrefix - The prefix of the function's log lines
+ * @param log - The logger of the request, bound to the project it is served for
  * @returns The origin from {@link parseAssetsOrigin}, or `null` when the value is unset or is not a bare `http` or `https` origin
  */
-export function readAssetsOrigin(value: string | undefined, logPrefix: string): string | null {
+export function readAssetsOrigin(value: string | undefined, log: Log): string | null {
   try {
     return parseAssetsOrigin(value ?? '');
   } catch {
-    makeLog(logPrefix)('ASSETS_URL is not set to a bare http or https origin; mails carry no logo');
+    log('ASSETS_URL is not set to a bare http or https origin; mails carry no logo', { variable: 'ASSETS_URL' });
     return null;
   }
 }

@@ -209,6 +209,8 @@ export const ROUTE = {
   AdminAppQuestionCategoryNew: `${ADMIN_PROT}/questions/categories/new`,
   /** One question category: its localized names and description, its type and its scope. */
   AdminAppQuestionCategory: `${ADMIN_PROT}/questions/categories/[categoryId=uuid]`,
+  /** The branding editor: the project's colours, font, logos, favicon and front page images. */
+  AdminAppBranding: `${ADMIN_PROT}/branding`,
   /** The one dispatcher of a downstream's Admin pages: `extPage` names the page registered under the overlay's `admin/pages/`, `extRest` is the rest of the path, which the page reads itself. */
   AdminAppExtension: `${ADMIN_PROT}/${EXTENSION_ROUTE_SEGMENT}/[extPage=extPage]/[...extRest]`,
   AdminAppLogin: `${ADMIN}/login`,

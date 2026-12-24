@@ -17,7 +17,7 @@ type RawObject = Record<string, unknown>;
 
 /**
  * Save one page's hero image: a posted light or dark file replaces the stored one, and the alt text is replaced by the posted one, the empty locales left out. The hero needs a light image, posted or stored as an image hero. A new light file drops the stored size and focal point, which described the old file.
- * @param input - The writer, the project and the form: `slot`, the files `light` and `dark`, and `alt.<locale>` for each supported locale.
+ * @param input - The writer, the project and the form: `slot`, the files `light` and `dark`, and `alt.<locale>` for each locale the project offers.
  * @returns `pageHeroSaved`, or `file` naming a refused file and the slot, `invalid`, or a refusal of the save.
  */
 export async function savePageHero({ writer, projectId, form }: BrandingActionInput): Promise<BrandingActionResult> {
@@ -50,7 +50,7 @@ export async function savePageHero({ writer, projectId, form }: BrandingActionIn
     const { path: _path, pathDark: _pathDark, alt: _alt, width, height, focalPoint, ...rest } = stored;
     Object.assign(kept, rest, objects.light ? {} : definedOf({ width, height, focalPoint }));
   }
-  const alt = altOf(form);
+  const alt = altOf(form, stored?.alt);
   const image = { ...kept, path, ...(pathDark ? { pathDark } : {}), ...(alt ? { alt } : {}) };
 
   return commit({

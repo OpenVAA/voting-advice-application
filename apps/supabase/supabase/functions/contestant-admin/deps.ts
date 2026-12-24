@@ -92,7 +92,7 @@ export function contestantAdminDeps(
       fetchMailSettings(
         admin,
         projectId,
-        branded ? readAssetsOrigin(Deno.env.get('ASSETS_URL'), 'contestant-admin:') : undefined
+        branded ? readAssetsOrigin(Deno.env.get('ASSETS_URL'), requestLog) : undefined
       ),
 
     log: requestLog

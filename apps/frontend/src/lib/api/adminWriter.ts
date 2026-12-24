@@ -56,6 +56,7 @@ export {
   PENDING_TASKS_PAGE_SIZE,
   SUPPORT_TICKETS_PAGE_SIZE
 } from './adapters/supabase/adminWriter/supabaseProjectAdminWriter';
+export { toPublicAssetUrl } from './adapters/supabase/utils/storageUrl';
 export type { UserProjectsOutcome } from './adapters/supabase/utils/userProjects';
 
 /** The admin writer {@link createAdminWriter} returns. */

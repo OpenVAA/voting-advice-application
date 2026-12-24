@@ -38,6 +38,26 @@ describe('pickLocalizedKey', () => {
   test('answers undefined when no key holds a value', () => {
     expect(pickLocalizedKey({ fi: '', en: null }, { locale: 'fi', defaultLocale })).toBeUndefined();
   });
+
+  describe('with the offered locales', () => {
+    test('never answers a key outside them, in any tier', () => {
+      expect(pickLocalizedKey({ sv: 'S', fi: 'F' }, { locale: 'sv', defaultLocale, locales: ['en', 'fi'] })).toBe('fi');
+      expect(pickLocalizedKey({ sv: 'S', fi: 'F' }, { locale: 'de', defaultLocale: 'sv', locales: ['de', 'fi'] })).toBe(
+        'fi'
+      );
+      expect(pickLocalizedKey({ sv: 'S' }, { locale: 'en', defaultLocale, locales: ['en', 'fi'] })).toBeUndefined();
+    });
+
+    test('answers the key as stored for a key of an offered locale family', () => {
+      expect(pickLocalizedKey({ sv: 'S', 'fi-FI': 'F' }, { locale: 'en', defaultLocale, locales: ['en', 'fi'] })).toBe(
+        'fi-FI'
+      );
+    });
+
+    test('answers undefined when no locale is offered', () => {
+      expect(pickLocalizedKey({ en: 'Hello' }, { locale: 'en', defaultLocale, locales: [] })).toBeUndefined();
+    });
+  });
 });
 
 describe('pickLocalized', () => {

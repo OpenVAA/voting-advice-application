@@ -368,6 +368,81 @@ describe('navigationGuards — leaveTo', () => {
   });
 });
 
+describe('navigationGuards — dropLinksOfPageLeft', () => {
+  const BEFORE = 'http://localhost/home';
+  let instance: Record<string, unknown>;
+
+  beforeEach(() => {
+    navigationCallbacks.length = 0;
+    instance = mount(LateLinksHarness, { target: document.body, props: { register: dropLinksOfPageLeft } });
+    flushSync();
+  });
+
+  afterEach(() => {
+    unmount(instance);
+    pageBox.url = new URL(BEFORE);
+    goto.mockReset();
+    goto.mockImplementation(async () => undefined);
+  });
+
+  /** Click a link of the page and return the click's event, which the framework hands on with the navigation it makes a moment later. */
+  function clickLink(): Event {
+    let clicked: Event | undefined;
+    const link = document.createElement('a');
+    link.addEventListener('click', (event) => {
+      event.preventDefault();
+      clicked = event;
+    });
+    document.body.append(link);
+    link.click();
+    link.remove();
+    return clicked!;
+  }
+
+  /** Make the navigation of a click and return whether it was cancelled. */
+  function follow(event?: Event): boolean {
+    let cancelled = false;
+    for (const callback of navigationCallbacks)
+      callback({ type: event ? 'link' : 'goto', event, cancel: () => (cancelled = true) });
+    return cancelled;
+  }
+
+  /** Leave for the address, with a step made while the navigation runs. */
+  async function leave(during: () => void = () => undefined): Promise<void> {
+    goto.mockImplementationOnce(async (address: string) => {
+      during();
+      pageBox.url = new URL(address, BEFORE);
+    });
+    await leaveTo(ADDRESS, BEFORE);
+  }
+
+  it('cancels the navigation of a link clicked before the page arrived, whether before or during the leave', async () => {
+    const before = clickLink();
+    await leave();
+    expect(follow(before)).toBe(true);
+
+    pageBox.url = new URL(BEFORE);
+    let during: Event | undefined;
+    await leave(() => (during = clickLink()));
+    expect(follow(during)).toBe(true);
+  });
+
+  it('lets a link clicked after the arrival, a navigation with no click and a link on a page nothing was left from through', async () => {
+    expect(follow(clickLink())).toBe(false);
+    await leave();
+    expect(follow()).toBe(false);
+    expect(follow(clickLink())).toBe(false);
+  });
+
+  it('forgets the click after its component is destroyed', async () => {
+    unmount(instance);
+    const click = clickLink();
+    await leave();
+    expect(follow(click)).toBe(false);
+    instance = mount(LateLinksHarness, { target: document.body, props: { register: dropLinksOfPageLeft } });
+  });
+});
+
 describe('navigationGuards — replaceByFullLoad', () => {
   /** Stub `location` at an address, replace the page by `address`, and read what was called and whether the promise settled. */
   async function replaceAt(current: string, address: string) {

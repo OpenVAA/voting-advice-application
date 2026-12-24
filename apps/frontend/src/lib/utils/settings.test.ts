@@ -391,6 +391,32 @@ describe('mergeInitialAppSettings with a test condition', () => {
     });
   });
 
+  it('keeps the analytics switch and modes the project stores, and none it does not store, whatever a variant sets', () => {
+    const variant = { analytics: { trackEvents: true, enabled: true, consentMode: 'free', visitIdMode: 'memory' } };
+    const storing = stored({ analytics: { enabled: false, consentMode: 'gated' }, testConditions: { F: variant } });
+    expect(mergeInitialAppSettings(staticSettings, dynamicSettings, storing, 'F').analytics).toEqual({
+      ...dynamicSettings.analytics,
+      trackEvents: true,
+      enabled: false,
+      consentMode: 'gated'
+    });
+    const storingNone = stored({ testConditions: { F: variant } });
+    expect(mergeInitialAppSettings(staticSettings, dynamicSettings, storingNone, 'F').analytics).toEqual({
+      ...dynamicSettings.analytics,
+      trackEvents: true
+    });
+  });
+
+  it('keeps a contestant editing lock whatever a variant sets', () => {
+    const locked = stored({
+      access: { contestantEditing: 'locked' },
+      testConditions: { E: { access: { contestantEditing: 'open' } } }
+    });
+    expect(mergeInitialAppSettings(staticSettings, dynamicSettings, locked, 'E').access.contestantEditing).toBe(
+      'locked'
+    );
+  });
+
   it('applies a variant that sets a complete survey', () => {
     const survey = { linkTemplate: 'https://survey.example.org/?s={sessionId}', showIn: ['resultsPopup'] };
     const data = stored({ testConditions: { S: { survey } } });

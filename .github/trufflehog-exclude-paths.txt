@@ -58,5 +58,9 @@
 ^\.planning/quick/260930-gk2-revalidate-then-fix-packages-dev-seed-seed-and-teardown-clis/260930-gk2-PLAN\.md$
 ^\.planning/quick/260930-gk2-revalidate-then-fix-packages-dev-seed-seed-and-teardown-clis/260930-gk2-VERIFICATION\.md$
 ^packages/dev-seed/tests/localSupabaseUrl\.test\.ts$
+#
+# Run 50164087957 (2026-12-17) reported one unverified Postgres finding at line 25 of
+# apps/supabase/scripts/databaseUrl.test.ts: a placeholder DATABASE_URL with a fake password on
+# db.example.test, the input of the test that the resolved target never shows the password.
 ^apps/supabase/scripts/databaseUrl\.test\.ts$
 ^apps/frontend/src/lib/server/auth/centralRelay\.test\.ts$

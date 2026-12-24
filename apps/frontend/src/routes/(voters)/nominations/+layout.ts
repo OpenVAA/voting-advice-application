@@ -7,7 +7,7 @@ import { dynamicSettings, staticSettings } from '@openvaa/app-shared';
 import { redirect } from '@sveltejs/kit';
 import { createDataProvider } from '#lib/api/dataProvider.ts';
 import { getLocale } from '#lib/paraglide/runtime.js';
-import { buildRoute } from '#lib/routes/index.ts';
+import { buildRoute, researchParamsOf } from '#lib/routes/index.ts';
 import { projectOfLoad } from '#lib/utils/loadProject.ts';
 import { mergeInitialAppSettings } from '#lib/utils/settings.ts';
 

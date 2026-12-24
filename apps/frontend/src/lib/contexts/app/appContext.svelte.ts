@@ -71,6 +71,19 @@ export class AppContextProvider implements AppContext {
   // Private $state backings + persisted handles
   ////////////////////////////////////////////////////////////////////
 
+  /** The test condition and research tracking id the tab keeps. Its reads are `undefined` until the first `applyResearchParams`, which runs after hydration. */
+  #research = researchSession();
+
+  /**
+   * The name of the test condition whose variant `#appSettingsValue` holds. Initialised from the URL alone, so the server and the hydrating client apply the same variant; after hydration `applyResearchParams` follows the research session, which also keeps the condition for the tab. Declared before `#appSettingsValue`, whose initializer reads it.
+   */
+  #activeCondition = $state<string | undefined>(
+    readTestConditionParam({
+      searchParams: new URLSearchParams(page.url.search),
+      conditions: storedSettings(page.data?.appSettingsData)?.testConditions
+    })
+  );
+
   /**
    * The effective settings: the static settings, the shipped dynamic defaults and the stored settings, merged in that order member by member at every depth, with lists, scalars and `contestantApp.servedEntityTypes` replaced whole (`mergeAppSettings`). A stored value that names one member of a settings group leaves the group's other members at their shipped values.
    *
@@ -120,7 +133,6 @@ export class AppContextProvider implements AppContext {
   readonly appCustomization!: AppContext['appCustomization'];
   readonly openFeedbackModal!: AppContext['openFeedbackModal'];
   readonly openSupportModal!: AppContext['openSupportModal'];
-  readonly darkMode!: AppContext['darkMode'];
   readonly getRoute!: { readonly current: RouteBuilder };
   readonly surveyLink!: AppContext['surveyLink'];
   readonly research!: AppContext['research'];
@@ -174,10 +186,9 @@ export class AppContextProvider implements AppContext {
     this.openFeedbackModal = writableHandle<(() => void) | undefined>(undefined);
     this.openSupportModal = writableHandle<((input?: SupportOpenInput) => void) | undefined>(undefined);
 
-    // BARE own-enumerable reactive accessor over ComponentContext's `darkMode`, the same shape ComponentContext gives it: read `ctx.darkMode` directly, never destructured. Installed via Object.defineProperty(enumerable:true) so it survives the downstream spreads, and `inheritContextMembers` forwards it live to the voter, contestant and admin contexts.
-    Object.defineProperty(this, 'darkMode', {
-      get() {
-        return self.#componentCtx.darkMode;
+    this.research = {
+      get testCondition() {
+        return self.#activeCondition;
       },
       get holdsTrackingId() {
         return self.#research.trackingId !== undefined;

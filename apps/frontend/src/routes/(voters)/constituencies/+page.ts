@@ -29,11 +29,12 @@ import {
   researchParamsOf,
   selectionDataOf
 } from '#lib/routes/index.ts';
+import { projectOfLoad } from '#lib/utils/loadProject.ts';
 import type { NominationCount } from '#lib/api/base/dataTypes.ts';
 import type { Route } from '#lib/routes/index.ts';
 
 export async function load({ fetch, parent, params, route, url }) {
-  const { appSettingsData, constituencyData, electionData, supabaseClient } = await parent();
+  const { appSettingsData, constituencyData, electionData, projectId, supabaseClient } = await parent();
   // A temporary data root we use for implication
   const selectionData = selectionDataOf({
     appSettingsData: await appSettingsData,
@@ -64,7 +65,11 @@ export async function load({ fetch, parent, params, route, url }) {
   let nominationCounts: Array<NominationCount> | undefined;
   if (fewNominationsWarningOn({ setting: appSettings.elections.fewNominationsWarning, place: 'picker' })) {
     try {
-      nominationCounts = await createDataProvider({ fetch, client: supabaseClient }).getNominationCounts();
+      nominationCounts = await createDataProvider({
+        fetch,
+        client: supabaseClient,
+        projectId: projectOfLoad(projectId)
+      }).getNominationCounts();
     } catch (e) {
       log.error('Could not read the nomination counts; no few-nominations warning is shown.', { err: e });
     }

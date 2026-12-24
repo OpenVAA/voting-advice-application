@@ -224,17 +224,14 @@ const NON_PROJECT_SCOPED_TABLES = {
  * `project_locale_settings` returns only the project's `default_locale` and `locales`, for the id
  * the adapter already holds. It takes the project as a required argument, so it is held to check 4.
  *
- * `get_public_app_settings` returns seven stored settings values of one project and never a
- * row: whether the Contestant app is accessible, how far contestants may edit their own data
- * (`access.contestantEditing`), the entity types it serves with the registration modes of each, and
- * the four analytics values (whether usage events are tracked, the project's analytics switch and its
- * consent and visit-id modes). The adapter asks it when the caller can read no `app_settings` row and
- * the project is not open for voters, and the server's analytics memo asks it for the project a
- * request was stamped with. It takes the project as a required argument, so it is held to check 4.
- *
- * `get_public_app_branding` returns the publisher name and logo one project stores and never a row.
- * The adapter asks it when the caller can read no `app_settings` row. It takes the project as a
- * required argument, so it is held to check 4.
+ * `get_public_app_settings` returns seven stored settings values and the nine branding members of
+ * the customization of one project, and never a row. The settings values are whether the Contestant
+ * app is accessible, how far contestants may edit their own data (`access.contestantEditing`), the
+ * entity types it serves with the registration modes of each, and the four analytics values
+ * (whether usage events are tracked, the project's analytics switch and its consent and visit-id
+ * modes). The adapter asks it when the caller can read no `app_settings` row and the project is not
+ * open for voters, and the server's analytics memo asks it for the project a request was stamped
+ * with. It takes the project as a required argument, so it is held to check 4.
  *
  * `effective_contestant_editing` returns one word, how far contestants may edit in the project as
  * the database applies it. The adapter asks it with every settings read. It takes the project as a
@@ -439,7 +436,6 @@ const PROJECT_SCOPED_RPCS = {
   project_default_locale: 'requires p_project_id',
   project_locale_settings: 'requires p_project_id',
   get_public_app_settings: 'requires p_project_id',
-  get_public_app_branding: 'requires p_project_id',
   effective_contestant_editing: 'requires p_project_id',
   project_admin_contact: 'requires p_project_id',
   project_for_host: 'scoped-by-identity: the host it is given; answers one project id or NULL and no row',
@@ -521,6 +517,7 @@ const GUARDED_SOURCES = [
   `${ADAPTER_DIR}/utils/parseOutcome.ts`,
   `${ADAPTER_DIR}/utils/parseStoredContentPages.ts`,
   `${ADAPTER_DIR}/utils/parseStoredCustomization.ts`,
+  `${ADAPTER_DIR}/utils/parseStoredPartnerLogos.ts`,
   `${ADAPTER_DIR}/utils/projectForHost.ts`,
   `${ADAPTER_DIR}/utils/refusalCodes.ts`,
   `${ADAPTER_DIR}/utils/rpcAnswer.ts`,

@@ -8,7 +8,10 @@
  * The html part of the sign-in and recovery mails, the administrators' two included, carries the project's branding when the settings hold one, built by `mailBranding.ts`; the text part never changes.
  */
 
+import { escapeHtml } from './escapeHtml.ts';
 import { isBareAddress, isPlainObject } from './guards.ts';
+import { renderLinkMailHtml } from './mailBranding.ts';
+import type { MailBranding } from './mailBranding.ts';
 
 /**
  * The locales the account mails exist in: one per message directory of the frontend, which covers every locale `staticSettings.supportedLocales` of `@openvaa/app-shared` can name.
@@ -95,6 +98,8 @@ export interface MailSettings {
   appNames: Readonly<Partial<Record<MailLocale, string>>>;
   /** The sentence overrides per key, each per locale. */
   sentences: Readonly<Partial<Record<MailOverrideKey, Readonly<Partial<Record<MailLocale, string>>>>>>;
+  /** The project's branding of the sign-in and recovery mails, the administrators' two included, or `null` for the plain html. */
+  branding: MailBranding | null;
   /** The project's display name for the From header, or `null`. Kept only under the rule of {@link isMailSenderName}, the rule of `public.account_access_mail_settings`. */
   senderName: string | null;
   /** The project's explicit public contact, a bare address, or `null`, on which the deployment's default contact applies. */
@@ -107,6 +112,7 @@ export const EMPTY_MAIL_SETTINGS: MailSettings = Object.freeze({
   locales: null,
   appNames: Object.freeze({}),
   sentences: Object.freeze({}),
+  branding: null,
   senderName: null,
   adminContact: null
 });
@@ -202,7 +208,7 @@ export function parseMailSettings(raw: unknown): MailSettings {
   const senderName = isMailSenderName(raw.senderName) ? raw.senderName : null;
   const contact = isPlainObject(raw.adminContact) ? raw.adminContact.email : undefined;
   const adminContact = isBareAddress(contact) ? contact : null;
-  return { defaultLocale, locales, appNames, sentences: parsed, senderName, adminContact };
+  return { defaultLocale, locales, appNames, sentences: parsed, branding: null, senderName, adminContact };
 }
 
 /** The longest display name a From header carries, in characters (code points). */

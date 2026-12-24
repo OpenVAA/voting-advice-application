@@ -41,8 +41,6 @@ export type UntaggedEvent<TName extends string, TAttributes extends Record<strin
   project: string;
   /** The host the server served the request on. Set by the server, never taken from the browser. */
   host: string;
-  /** The visit id, present only when the event may carry it. */
-  visitId?: string;
   /** The event's attributes, as its vocabulary entry admits them. */
   attributes: TAttributes;
 };

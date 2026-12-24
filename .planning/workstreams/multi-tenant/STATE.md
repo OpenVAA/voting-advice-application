@@ -4,16 +4,16 @@ milestone: v2.23
 milestone_name: Multi-Tenant Foundations
 status: completed
 stopped_at: "Milestone v2.23 completed and archived (audit tech_debt, Known Gaps)"
-last_updated: "2026-12-23T11:43:34.027Z"
+last_updated: "2026-12-24T17:30:00.000Z"
 last_activity: 2026-12-23
 last_activity_desc: Milestone v2.23 completed and archived
 state_head: d02609b23e00e747c425f512375c81f87256aa45
 progress:
   total_phases: 17
-  completed_phases: 15
+  completed_phases: 16
   total_plans: 131
   completed_plans: 131
-  percent: 88
+  percent: 94
 ---
 
 # Project State
@@ -31,6 +31,8 @@ Phase: Milestone v2.23 complete
 Plan: —
 Status: Awaiting next milestone
 Last activity: 2026-12-23 — Milestone v2.23 completed and archived
+
+**On v2.20 (2026-12-24):** the branch is rebased on `akita-ship-wip` with #961 in it; `restack/RESTACK.md` § _On v2.20_ has the refs, the resolutions and the runs. STATIC-04 and STATIC-05 are closed. Older notes below give the migration numbers from before that rebase; add 4 to them.
 
 **Last full run:** CI run 51303701576 on the tree of `7987581bf7`: 12 of 12 jobs, 1199 passed in `e2e-tests`, every opt-in project green. Each phase's close is in its SUMMARY under `.planning/milestones/v2.23-phases/`; the paths `phases/…` below are there too.
 
