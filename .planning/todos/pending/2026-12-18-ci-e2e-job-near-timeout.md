@@ -30,4 +30,4 @@ The limit was 70 minutes. It is now 125: 1.5 times the scaled 82 minutes, rounde
 
 ## Remaining
 
-A verdict that takes 80 minutes is late, and the limit has to grow with every added test (`ciJobTimeoutsGate` accepts at most 180). Shard the suite across two or more jobs (Playwright `--shard`), or move a slow, self-contained group of projects into its own job, as `webkit-video` already is. The permutation projects are one serial chain, so `--shard` alone may not divide them evenly; measure first.
+A verdict that takes 80 minutes is late, and the limit has to grow with every added test (`ciJobTimeoutsGate` accepts at most 180). Shard the suite across two or more jobs (Playwright `--shard`), or move a slow, self-contained group of projects into its own job, as `e2e-video-webkit` already is. The permutation projects are one serial chain, so `--shard` alone may not divide them evenly; measure first.

@@ -38,7 +38,8 @@ on:
 permissions:
   contents: read
 
-# Each job's timeout-minutes is 1.5 times its slowest observed CI run, rounded up to a multiple of 5, with a floor of 10.
+# Each job's timeout-minutes is 1.5 times its slowest observed CI run, rounded up to a multiple of 5, with a floor of 10;
+# for a job whose suite has grown since that run, the run's time is first scaled by the number of tests.
 jobs:
   skill-drift-check:
     runs-on: ubuntu-latest
@@ -360,7 +361,7 @@ jobs:
         if: ${{ !cancelled() && steps.stack.outcome == 'success' }}
         run: |
           if ! git diff --exit-code -- packages/supabase-types/src/database.ts; then
-            echo "::error::yarn db:types produced a different packages/supabase-types/src/database.ts than the one committed. Commit the regenerated file, then re-check packages/supabase-types/src/database.overrides.ts, because a renamed or dropped RPC return column must be reflected there or an override widens a column that no longer exists."
+            echo "::error::yarn db:types produced a different packages/supabase-types/src/database.ts than the one committed. Regenerate it with yarn db:reset followed by yarn db:types, because a database the pgTAP or E2E tests have run against also holds their helper functions. Commit the regenerated file, then re-check packages/supabase-types/src/database.overrides.ts, because a renamed or dropped RPC return column must be reflected there or an override widens a column that no longer exists."
             exit 1
           fi
 
@@ -559,8 +560,7 @@ jobs:
 
   e2e-tests:
     runs-on: ubuntu-latest
-    # Slowest observed CI run 73 min 42 s, with 1199 tests. The suite now has 1346, which makes that run
-    # about 83 min, and the limit is 1.5 times that.
+    # Slowest observed CI run 73 min 42 s with 1199 tests; sized for 1346.
     timeout-minutes: 125
 
     steps:
@@ -731,17 +731,16 @@ jobs:
         run: supabase stop
 
   # WebKit evidence for the video player. The `perm-question-video-webkit` project runs the
-  # `perm-question-video` spec in Desktop Safari after the Chromium project, and is declared only when
-  # PLAYWRIGHT_WEBKIT is set, because WebKit cannot be installed in every development environment;
+  # `perm-question-video` spec in Desktop Safari on a dataset its own setup seeds, and is declared only
+  # when PLAYWRIGHT_WEBKIT is set, because WebKit cannot be installed in every development environment;
   # `yarn playwright install --with-deps` provides it here. Blocking. It runs on every event this
-  # workflow runs on, `ci-evidence/**` pushes included. `scripts/assert-video-webkit-wiring.mjs`, a link
-  # of `lint:check`, fails if the project loses its gate or this step stops running it.
-  webkit-video:
-    name: webkit-video
+  # workflow runs on, `ci-evidence/**` pushes included. `infra/scripts/main-e2e-workflow.test.ts` fails
+  # if this job stops running the project or stops blocking, and `scripts/assert-video-webkit-wiring.mjs`,
+  # a link of `lint:check`, fails if the project loses its gate.
+  e2e-video-webkit:
     runs-on: ubuntu-latest
-    # Slowest observed green CI run 35 min 19 s, with 594 tests. `--project` pulls in the perm chain before
-    # the video dataset, now 756 tests, which makes that run about 45 min, and the limit is 1.5 times that.
-    timeout-minutes: 70
+    # Sized from 3 min 43 s of CI time around the tests and a 4 min 40 s local run of the spec's 39 tests in Chromium.
+    timeout-minutes: 15
 
     steps:
       # Linux draws outbound ports from a range holding the stack's ports; see scripts/tests/ciStackPortsGate.test.ts.
@@ -789,17 +788,16 @@ jobs:
         run: tests/scripts/ci-write-local-keys.sh
 
       # The same wrapper and flags as `e2e-tests`, restricted to the WebKit video project; Playwright
-      # runs the projects it depends on, the Chromium `perm-question-video` among them.
-      # `--no-restore`: the job's last step stops the stack.
+      # runs its setup and teardown projects with it. `--no-restore`: the job's last step stops the stack.
       - name: "Run the WebKit video tests (blocking)"
-        run: PLAYWRIGHT_WEBKIT=1 tests/scripts/e2e-run.sh --run-dir tests/e2e-runs/ci-webkit-video --no-db-reset --no-watch --project perm-question-video-webkit --no-restore
+        run: PLAYWRIGHT_WEBKIT=1 tests/scripts/e2e-run.sh --run-dir tests/e2e-runs/ci-video-webkit --no-db-reset --no-watch --project perm-question-video-webkit --no-restore
 
       - name: "Upload the WebKit video run directory"
         uses: actions/upload-artifact@v7
         if: always()
         with:
-          name: e2e-run-webkit-video
-          path: tests/e2e-runs/ci-webkit-video/
+          name: e2e-run-video-webkit
+          path: tests/e2e-runs/ci-video-webkit/
           retention-days: 30
 
       - name: "Stop Supabase"

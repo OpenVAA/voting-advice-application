@@ -70,6 +70,7 @@
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { codeOnly } from './lib/playwright-config.mjs';
 import { scanLines, trackedFiles } from './lib/text-guard.mjs';
 
 const SELF = 'scripts/assert-a11y-scan-wiring.mjs';
@@ -124,11 +125,6 @@ const GATED_FILES = [
     ...fromSpec('contestantAxeScan', 'declareScans')
   }
 ];
-
-/** A source with its block comments and whole-line `//` comments removed, so a doc mention is not read as code. */
-function codeOnly(src) {
-  return src.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
-}
 
 /**
  * Every tracked text file under `tests/tests/`, as a map from its repository-relative path to its contents, or null

@@ -1,10 +1,16 @@
 /**
- * The Edge Functions' environment of the `e2e-tests` job of `main.yaml`.
+ * The Edge Functions' environment of the `e2e-tests` job of `main.yaml`, and the run of the `e2e-video-webkit` job.
  *
- * The local edge runtime reads `apps/supabase/supabase/functions/.env` when the stack starts and does not inherit the root env file, and a running edge runtime keeps the environment it booted with. Without the file, `account-access` throws at request time on its first required variable and every mailed-link flow of the suite times out. Two rules hold the job to that:
+ * The local edge runtime reads `apps/supabase/supabase/functions/.env` when the stack starts and does not inherit the root env file, and a running edge runtime keeps the environment it booted with. Without the file, `account-access` throws at request time on its first required variable and every mailed-link flow of the suite times out. Two rules hold the `e2e-tests` job to that:
  *
  * - **env-before-start** — a step copies the tracked template `functions/.env.example` to `functions/.env` before the step that starts Supabase.
  * - **functions-log-on-failure** — a step guarded by `if: failure()` prints the run's functions log after the E2E run and before the stack is stopped, so that a failed run shows what the functions threw. The log is the file `tests/scripts/e2e-run.sh` writes into the run directory, and the run directory is the one the E2E run step passes as `--run-dir`. No step prints `docker logs` of the edge runtime container instead: by then the wrapper has restored the stack, so that container is a fresh one that served none of the run. The container is named after `project_id` of the stack's `config.toml`.
+ *
+ * The video player's WebKit tests run in the `e2e-video-webkit` job alone, so without it nothing would report that they did not run. Three rules hold the job to them:
+ *
+ * - **runs-the-project** — one step sets `PLAYWRIGHT_WEBKIT=1` and names exactly one project, `perm-question-video-webkit`.
+ * - **browser-before-run** — a step before it runs `yarn playwright install --with-deps`, which installs WebKit.
+ * - **blocking** — neither the job nor that step has an `if` or a `continue-on-error` key, so it runs on every event the workflow runs on and a failure fails the build.
  *
  * Each rule is shown red on a mutated in-memory copy, so that its green result on the real file means something.
  */
@@ -14,7 +20,7 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { jobSteps, parseWorkflow, workflowJobs } from './workflowGuards';
-import type { WorkflowStep } from './workflowGuards';
+import type { WorkflowJob, WorkflowStep } from './workflowGuards';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = resolve(HERE, '../..');
@@ -48,11 +54,11 @@ function functionsLogName(wrapper: string): string {
 
 const FUNCTIONS_LOG_NAME = functionsLogName(E2E_RUN_TEXT);
 
-/** The steps of the `e2e-tests` job of a workflow text. */
-function e2eSteps(text: string): Array<WorkflowStep> {
-  const job = workflowJobs(parseWorkflow(text)).find(([id]) => id === JOB_ID)?.[1];
-  if (!job) throw new Error(`the workflow has no job ${JOB_ID}`);
-  return jobSteps(job);
+/** The job of the given id of a workflow text. */
+function jobOf(text: string, jobId: string): WorkflowJob {
+  const job = workflowJobs(parseWorkflow(text)).find(([id]) => id === jobId)?.[1];
+  if (!job) throw new Error(`the workflow has no job ${jobId}`);
+  return job;
 }
 
 /** The index of the step of the given name, or -1. */
@@ -101,7 +107,7 @@ function runDirOf(step: WorkflowStep): string | undefined {
   return /--run-dir\s+(\S+)/.exec(step.run)?.[1].replace(/\/+$/, '');
 }
 
-const STEPS = e2eSteps(MAIN_YAML_TEXT);
+const STEPS = jobSteps(jobOf(MAIN_YAML_TEXT, JOB_ID));
 
 /** A copy of the job's steps, each step copied too, so that a mutation leaves the parsed real file as it is. */
 function stepsCopy(): Array<WorkflowStep> {
@@ -158,5 +164,98 @@ describe('main.yaml e2e-tests: the Edge Functions environment', () => {
     expect(violations(steps)).toEqual([
       'functions-log-on-failure: no step prints tests/e2e-runs/ci-other/idp-functions.log'
     ]);
+  });
+});
+
+const WEBKIT_JOB_ID = 'e2e-video-webkit';
+const WEBKIT_PROJECT = 'perm-question-video-webkit';
+const INSTALL_COMMAND = 'yarn playwright install --with-deps';
+const BLOCKING_KEYS = ['if', 'continue-on-error'];
+
+/** The index of the step that runs the WebKit project with its variable set, or -1. */
+function webkitRunIndex(steps: Array<WorkflowStep>): number {
+  return steps.findIndex(
+    ({ run }) =>
+      typeof run === 'string' && /\bPLAYWRIGHT_WEBKIT=1\s/.test(run) && projectsOf(run).includes(WEBKIT_PROJECT)
+  );
+}
+
+/** The values of a command's `--project` flags. */
+function projectsOf(command: string): Array<string> {
+  return [...command.matchAll(/--project[ =](\S+)/g)].map((match) => match[1]);
+}
+
+/** The violations of the three rules in the WebKit job, as `<rule>: <what>` strings. */
+function webkitViolations(job: WorkflowJob): Array<string> {
+  const steps = jobSteps(job);
+  const at = webkitRunIndex(steps);
+  if (at === -1) return [`runs-the-project: no step sets PLAYWRIGHT_WEBKIT=1 and passes --project ${WEBKIT_PROJECT}`];
+  const found: Array<string> = [];
+  const run = steps[at];
+  const projects = projectsOf(String(run.run));
+  if (projects.length !== 1) found.push(`runs-the-project: the run names ${projects.join(' and ')}`);
+  if (!steps.slice(0, at).some((step) => typeof step.run === 'string' && step.run.trim() === INSTALL_COMMAND))
+    found.push(`browser-before-run: no step before the run runs ${INSTALL_COMMAND}`);
+  for (const key of BLOCKING_KEYS) {
+    if (key in job) found.push(`blocking: the job has ${key}`);
+    if (key in run) found.push(`blocking: the run step has ${key}`);
+  }
+  return found;
+}
+
+/** A copy of the real WebKit job, mutated. The real job stays as it is. */
+function mutatedWebkitJob(mutate: (job: WorkflowJob, steps: Array<WorkflowStep>, runStep: WorkflowStep) => void) {
+  const job = jobOf(MAIN_YAML_TEXT, WEBKIT_JOB_ID);
+  const steps = jobSteps(job);
+  mutate(job, steps, steps[webkitRunIndex(steps)]);
+  return { ...job, steps };
+}
+
+describe('main.yaml e2e-video-webkit: the WebKit video tests', () => {
+  it('finds no violation in the real file', () => {
+    expect(webkitViolations(jobOf(MAIN_YAML_TEXT, WEBKIT_JOB_ID))).toEqual([]);
+  });
+
+  it.each([
+    ['PLAYWRIGHT_WEBKIT=1 ', ''],
+    [`--project ${WEBKIT_PROJECT}`, '--project perm-question-video']
+  ])('is red on a copy whose run has %j replaced with %j', (from, to) => {
+    const job = mutatedWebkitJob((_job, _steps, runStep) => {
+      runStep.run = String(runStep.run).replace(from, to);
+    });
+    expect(webkitViolations(job)).toEqual([
+      `runs-the-project: no step sets PLAYWRIGHT_WEBKIT=1 and passes --project ${WEBKIT_PROJECT}`
+    ]);
+  });
+
+  it('is red on a copy whose run names a second project', () => {
+    const job = mutatedWebkitJob((_job, _steps, runStep) => {
+      runStep.run = `${String(runStep.run)} --project perm-question-video`;
+    });
+    expect(webkitViolations(job)).toEqual([
+      `runs-the-project: the run names ${WEBKIT_PROJECT} and perm-question-video`
+    ]);
+  });
+
+  it('is red on a copy that installs the browsers after the run', () => {
+    const job = mutatedWebkitJob((_job, steps) => {
+      const [install] = steps.splice(
+        steps.findIndex((step) => step.run === INSTALL_COMMAND),
+        1
+      );
+      steps.push(install);
+    });
+    expect(webkitViolations(job)).toEqual([`browser-before-run: no step before the run runs ${INSTALL_COMMAND}`]);
+  });
+
+  it.each(BLOCKING_KEYS)('is red on a copy with %s on the job, and on one with it on the run step', (key) => {
+    const onJob = mutatedWebkitJob((job) => {
+      job[key] = true;
+    });
+    expect(webkitViolations(onJob)).toEqual([`blocking: the job has ${key}`]);
+    const onStep = mutatedWebkitJob((_job, _steps, runStep) => {
+      runStep[key] = true;
+    });
+    expect(webkitViolations(onStep)).toEqual([`blocking: the run step has ${key}`]);
   });
 });
