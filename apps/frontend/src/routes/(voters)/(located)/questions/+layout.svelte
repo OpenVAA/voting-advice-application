@@ -307,7 +307,6 @@
           <QuestionWeightInput
             options={voterCtx.questionWeights.options}
             selected={voterCtx.questionWeights.getWeight(question!.id)}
-            name="questionWeight-{question!.id}"
             onChange={(weight) => voterCtx.questionWeights.setWeight(question!.id, weight)}
             data-testid="voter-questions-weight"
             class="mb-md" />

@@ -12,6 +12,7 @@
  * - A tampered stored weight 3 is shown as 1× and scored as the default.
  * - With `questions.autoAdvance: true` a click on a choice advances even with weights on.
  * - axe finds no WCAG 2.1 AA violation on a question with a weight chosen, in light and in dark.
+ * - At 320 px a stored list of five labelled weights wraps onto several rows: nothing scrolls sideways or is cut, and each option and its tooltip stay on screen.
  * - At 320 px neither the question with the weight control nor the entity's opinions with the weight line scrolls sideways or cuts a text, and each weight's tooltip stays on screen. At every phone width no word of the five answer labels is split.
  * - A scale of seven answers is a column at every phone width and a row from 576 px up, on the question and in the entity's opinions, with whole words, the line through the choices and each display label at its choice. In the column the arrow keys check and save the next choice, and axe finds no violation.
  *
@@ -48,6 +49,18 @@ const Q1_NAME = /\[QU-OPIN-L5-1\]/;
 const Q2_NAME = /\[QU-OPIN-L5-2\]/;
 const WEIGHTS_STEP = 'You can also say how important each question is to you';
 const WEIGHTS_ON = { matching: { questionWeights: 'half-normal-double' } };
+/** A list of weights whose labels do not fit one row of a phone. */
+const LABELLED_WEIGHTS = {
+  matching: {
+    questionWeights: [
+      { weight: 0.25, label: { en: 'Not important' } },
+      { weight: 0.5, label: { en: 'Only slightly important' } },
+      { weight: 1, label: { en: 'Important' } },
+      { weight: 2, label: { en: 'Quite important' } },
+      { weight: 4, label: { en: 'Very important' } }
+    ]
+  }
+};
 /** The narrowest screen on which a scale of seven answers stands in a row. */
 const ROW_WIDTH = 576;
 
@@ -474,6 +487,19 @@ test.describe('perm-question-weights: question weights and answering by keyboard
           page.getByTestId(testIds.voter.results.entityDetails),
           "the entity's details"
         );
+      });
+
+      test('320 px: five labelled weights wrap within the screen', async ({ page }, testInfo) => {
+        await client.updateAppSettings(LABELLED_WEIGHTS);
+        const geometry = createPageGeometry(page);
+        await navigateToFirstQuestion(page);
+        await expectOnQuestion(page, Q1_NAME);
+        await expect(importance(page).getByRole('radio')).toHaveCount(5);
+        await pickWeight(page, 'Very important');
+        await attachFullPage(page, testInfo, 'weights-labelled-320');
+        await geometry.expectNoHorizontalOverflow();
+        await geometry.expectNothingClipped();
+        await geometry.expectContentsWithinViewport(importance(page), 'the five labelled weights and their tooltips');
       });
     });
   });

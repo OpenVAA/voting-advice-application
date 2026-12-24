@@ -55,9 +55,9 @@ Native `<input type="range">` is chosen deliberately so keyboard-arrow exact-val
 
   const labelId = $props.id();
 
-  // The 2.75rem height gives the range thumb a touch target of at least 44px (WCAG 2.1 AA) without shrinking the track. `vaa-range-line` (app.css) draws the track as the line behind an ordinal question's choices.
+  // The `touch` height gives the range thumb a touch target of at least 44px (WCAG 2.1 AA) without shrinking the track. `vaa-range-line` (app.css) draws the track as the line behind an ordinal question's choices.
   const RANGE_CLASS =
-    'range range-primary vaa-range-line h-[2.75rem] w-full cursor-pointer disabled:cursor-default disabled:opacity-100';
+    'range range-primary vaa-range-line h-touch w-full cursor-pointer disabled:cursor-default disabled:opacity-100';
 
   /** How the thumb is drawn while no value is set; see `vaa-range-unset` in app.css. */
   const UNSET_THUMB_CLASS = 'vaa-range-unset';

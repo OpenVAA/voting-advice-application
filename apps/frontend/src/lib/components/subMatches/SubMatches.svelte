@@ -25,7 +25,7 @@
   const LABEL_MIN_CHARS = 15;
 
   /** The gap between a gauge's ring and its label, as in `ScoreGauge`'s `gap-4`. */
-  const RING_LABEL_GAP = '1rem';
+  const RING_LABEL_GAP = 'var(--spacing-4)';
 
   // Each column fits a ring and a label of about `LABEL_MIN_CHARS` characters; `auto-fit` stretches the columns to fill the row. The grid's `text-sm` is the label's font size, so `ch` counts the label's characters.
   let gridStyle = $derived.by(() => {

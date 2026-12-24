@@ -62,7 +62,6 @@ An answer the question does not accept, such as a ranking of choices the questio
           mode="display"
           options={questionWeights.options}
           selected={questionWeights.getWeight(id)}
-          name="entityWeight-{id}"
           data-testid="entity-opinion-weight"
           class="mb-md justify-self-center" />
       {/if}

@@ -1,7 +1,7 @@
 <!--
 @component Display the buttons used for answering Likert and other single choice questions.
 
-The buttons are rendered as `<input type="radio">` elements contained inside a `<fieldset>`. Consider passing an `aria-labelledby` pointing to the question or an `aria-label`.
+The buttons are rendered as `<input type="radio">` elements contained inside a `<fieldset>`. The group is named by its visually hidden legend, the question's text; pass `aria-labelledby` to name it by a visible element instead.
 
 The buttons for ordinal questions are by default displayed horizontally and with a line connecting them, while categorical ones are displayed vertically using a larger text size and without a line. These can be overridden by setting the relevant properties. The vertical layout should always be used for choices with long labels.
 
@@ -191,11 +191,10 @@ The same component can also be used to display the answers of the voter and anot
   };
   // The line joins the middles of the first and the last choice. `--line-gap` is the gap between the choices.
   const LINE_CLASS = {
-    vertical:
-      '[--line-gap:var(--spacing-md)] col-start-2 left-16 top-(--line-start) h-(--line-length) w-4 -translate-x-1/2',
-    horizontal: '[--line-gap:0px] row-start-2 left-(--line-start) top-16 h-4 w-(--line-length) -translate-y-1/2',
+    vertical: '[--line-gap:var(--spacing-md)] col-start-2 start-14 top-(--line-start) h-(--line-length) w-4',
+    horizontal: '[--line-gap:0px] row-start-2 start-(--line-start) top-16 h-4 w-(--line-length) -translate-y-1/2',
     responsive:
-      '[--line-gap:var(--spacing-md)] match-w-xl:[--line-gap:0px] col-start-2 left-16 top-(--line-start) h-(--line-length) w-4 -translate-x-1/2 match-w-xl:col-start-auto match-w-xl:row-start-2 match-w-xl:left-(--line-start) match-w-xl:top-16 match-w-xl:h-4 match-w-xl:w-(--line-length) match-w-xl:translate-x-0 match-w-xl:-translate-y-1/2'
+      '[--line-gap:var(--spacing-md)] match-w-xl:[--line-gap:0px] col-start-2 start-14 top-(--line-start) h-(--line-length) w-4 match-w-xl:col-start-auto match-w-xl:row-start-2 match-w-xl:start-(--line-start) match-w-xl:top-16 match-w-xl:h-4 match-w-xl:w-(--line-length) match-w-xl:-translate-y-1/2'
   };
   let fieldsetClass = $derived(cn('relative grid w-full grid-flow-row', FIELDSET_CLASS[layout]));
   let labelClass = $derived(cn('gap-md grid', LABEL_CLASS[layout]));
@@ -365,17 +364,9 @@ The same component can also be used to display the answers of the voter and anot
   ////////////////////////////////////////////////////////////////////
 
   /**
-   * Trigger a callback depending on either the value passed or the radio group's value if no value is supplied.
-   *
-   * NB. The event will only be dispatched if a valid value is either supplied or selected in the radio group.
-   *
-   * @param value - Optional value that overrides the current value of the radio group. This should be passed when invoking this function from the `click` event handler, because it is fired before the radio group's value is updated. @default undefined
+   * Dispatch `onReselect` when `value` is the saved answer, otherwise `onChange`.
    */
-  function triggerCallback(value?: Id | null): void {
-    // Use the selected value if no value is supplied
-    value ??= selected;
-    // Only dispatch the event if the value is defined
-    if (value == null) return;
+  function triggerCallback(value: Id): void {
     const details = { question, value };
     lastDispatched = value;
     if (selectedId != null && value == selectedId) {
@@ -385,6 +376,21 @@ The same component can also be used to display the answers of the voter and anot
     }
   }
 </script>
+
+<!-- Whose answer the choice at `index` is: the voter's own, the other entity's or both. -->
+{#snippet answerer(own: boolean, other: boolean, index: number)}
+  {#if own || other}
+    <div class={displayLabelClass} style:--choice={index + 1} data-testid="question-choice-answerer">
+      {#if own && other}
+        {t('questions.answers.yourAndOtherAnswer', { other: otherLabel })}
+      {:else if own}
+        {t('questions.answers.yourAnswer')}
+      {:else}
+        {otherLabel}
+      {/if}
+    </div>
+  {/if}
+{/snippet}
 
 <!-- svelte-warning: accepted — the keydown handler serves the arrow keys of the radios inside, whose events bubble to the fieldset; the radios stay the interactive elements. -->
 <!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
@@ -427,18 +433,7 @@ The same component can also be used to display the answers of the voter and anot
 
       <!-- The voter's and entity's answers in `display` mode -->
       {#if mode === 'display'}
-        {@const style = `--choice: ${i + 1};`}
-        {#if voterSelected && entitySelected}
-          <div class={displayLabelClass} {style} data-testid="question-choice-answerer">
-            {t('questions.answers.yourAndOtherAnswer', { other: otherLabel })}
-          </div>
-        {:else if voterSelected}
-          <div class={displayLabelClass} {style} data-testid="question-choice-answerer">
-            {t('questions.answers.yourAnswer')}
-          </div>
-        {:else if entitySelected}
-          <div class={displayLabelClass} {style} data-testid="question-choice-answerer">{otherLabel}</div>
-        {/if}
+        {@render answerer(voterSelected, entitySelected, i)}
       {/if}
 
       <!-- The checkbox. The `<label>` widens the click target; a checkbox's
@@ -479,18 +474,7 @@ The same component can also be used to display the answers of the voter and anot
 
       <!-- The voter's and entity's answers in `display` mode -->
       {#if mode === 'display'}
-        {@const style = `--choice: ${i + 1};`}
-        {#if selectedId == id && otherSelected == id}
-          <div class={displayLabelClass} {style} data-testid="question-choice-answerer">
-            {t('questions.answers.yourAndOtherAnswer', { other: otherLabel })}
-          </div>
-        {:else if selectedId == id}
-          <div class={displayLabelClass} {style} data-testid="question-choice-answerer">
-            {t('questions.answers.yourAnswer')}
-          </div>
-        {:else if otherSelected == id}
-          <div class={displayLabelClass} {style} data-testid="question-choice-answerer">{otherLabel}</div>
-        {/if}
+        {@render answerer(selectedId == id, otherSelected == id, i)}
       {/if}
 
       <!-- The button -->

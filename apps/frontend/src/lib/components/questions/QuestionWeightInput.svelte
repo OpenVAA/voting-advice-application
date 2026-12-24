@@ -12,24 +12,22 @@ Each option's label is its configured `label` or the weight formatted for the lo
 - `options`: The weight options, one of which has the default weight 1.
 - `selected`: The weight currently chosen.
 - `mode`: `'answer'` to pick a weight, `'display'` to show the chosen one. Default: `'answer'`
-- `name`: The name the radios share, unique on the page.
 - Any valid attributes of the root element, a `<fieldset>` in answer mode and a `<div>` in display mode.
 
 ### Callbacks
 
-- `onChange`: Called with the weight of the option the voter picks.
+- `onChange`: Called with the weight of the option the voter picks, in answer mode only.
 
 ### Accessibility
 
 - Answer mode: a `<fieldset>` named by its visible `<legend>`, holding native radios that are visually hidden but focusable. The group is one tab stop; the arrow keys, Home and End move to an option and pick it, and Space or Enter picks the focused one.
-- Each radio is described (`aria-describedby`) by its option's explanation, which is also its tooltip. The tooltip shows on hover and keyboard focus, stays while the pointer is over it, and hides on Escape until focus or the pointer leaves the option (WCAG 2.1 SC 1.4.13).
+- Each radio is described (`aria-describedby`) by its option's explanation, which is also its tooltip. The tooltip shows on hover and keyboard focus, stays while the pointer is over it, and hides on Escape, wherever the focus is, until focus or the pointer leaves the option (WCAG 2.1 SC 1.4.13). That press of Escape is default-prevented, so a drawer around the control stays open.
 - Display mode: the line is focusable so that keyboard users reach its tooltip, and is described by the same explanation.
 
 ### Usage
 
 ```tsx
 <QuestionWeightInput
-  name="questionWeight-{question.id}"
   options={voterCtx.questionWeights.options}
   selected={voterCtx.questionWeights.getWeight(question.id)}
   onChange={(weight) => voterCtx.questionWeights.setWeight(question.id, weight)} />
@@ -43,10 +41,12 @@ Each option's label is its configured `label` or the weight formatted for the lo
   import { questionWeightDescription, questionWeightLabel } from '#lib/utils/questionWeights.ts';
   import type { QuestionWeightInputProps } from './QuestionWeightInput.type';
 
-  let { options, selected, mode = 'answer', name, onChange, ...restProps }: QuestionWeightInputProps = $props();
+  let { options, selected, mode = 'answer', onChange, ...restProps }: QuestionWeightInputProps = $props();
 
   const ctx = getComponentContext();
   const uid = $props.id();
+  /** The radios' shared name, which `handleRadioGroupKeydown` finds them by. */
+  const name = `${uid}-weight`;
 
   /** The options with their labels and explanations. */
   const items = $derived(
@@ -66,17 +66,39 @@ Each option's label is its configured `label` or the weight formatted for the lo
     }
   );
 
+  // Whether a tooltip is showing: DaisyUI shows it while its wrapper is hovered or holds the keyboard focus.
+  let hovered = $state(false);
+  let focused = $state(false);
   /** Whether the voter has hidden the tooltips with Escape. Cleared when focus or the pointer leaves an option. */
   let dismissed = $state(false);
 
   /**
-   * Pick an option from the keyboard, and hide the tooltips on Escape.
+   * Hide the tooltip on Escape wherever the focus is, as the pointer alone may have opened it. The key is taken in the capture phase and its default prevented, so that `DrawerHost`, which skips a prevented event, does not also close.
+   */
+  function handleEscape(event: KeyboardEvent): void {
+    if (event.key !== 'Escape' || !(hovered || focused) || dismissed) return;
+    dismissed = true;
+    event.preventDefault();
+  }
+
+  function handleFocusIn({ target }: FocusEvent): void {
+    focused = target instanceof Element && target.matches(':focus-visible');
+  }
+
+  function handleFocusOut(): void {
+    focused = false;
+    dismissed = false;
+  }
+
+  function handlePointerLeave(): void {
+    hovered = false;
+    dismissed = false;
+  }
+
+  /**
+   * Pick an option from the keyboard.
    */
   function handleKeydown(event: KeyboardEvent): void {
-    if (event.key === 'Escape') {
-      dismissed = true;
-      return;
-    }
     handleRadioGroupKeydown(event, name, (radio) => {
       radio.checked = true;
       onChange?.(Number(radio.value));
@@ -84,25 +106,31 @@ Each option's label is its configured `label` or the weight formatted for the lo
   }
 </script>
 
+<svelte:document onkeydowncapture={handleEscape} />
+
 {#snippet tooltip(description: string)}
-  <!-- The tooltip is centred on its option, so on a phone it may take only the width that keeps the outermost option's tooltip on screen. -->
-  <span aria-hidden="true" class="tooltip-content pointer-events-auto max-w-[min(20rem,60vw)]" class:hidden={dismissed}
-    >{description}</span>
+  <!-- The tooltip is centred on its option and takes part in the page's width also while hidden, so below `md`, where the options may fill the screen, it is narrow enough to keep the outermost option's tooltip on screen. -->
+  <span
+    aria-hidden="true"
+    class="tooltip-content pointer-events-auto max-w-[9rem] md:max-w-[20rem]"
+    class:hidden={dismissed}>{description}</span>
 {/snippet}
 
 {#if mode === 'answer'}
   <fieldset onkeydown={handleKeydown} {...concatClass(restProps, 'flex flex-col items-center')}>
     <legend class="small-label mb-sm text-center">{ctx.t('questions.weights.legend')}</legend>
-    <div class="join">
+    <div class="gap-xs flex w-full flex-wrap justify-center">
       {#each items as { weight, label, description, descriptionId } (weight)}
-        <!-- svelte-warning: accepted — the focus and pointer handlers only clear the Escape dismissal of the tooltip; the radio inside is the interactive element. -->
+        <!-- svelte-warning: accepted — the focus and pointer handlers only track whether the tooltip is showing; the radio inside is the interactive element. -->
         <!-- svelte-ignore a11y_no_static_element_interactions -->
         <div
           class={['tooltip tooltip-top', dismissed && 'after:hidden']}
-          onfocusout={() => (dismissed = false)}
-          onpointerleave={() => (dismissed = false)}>
+          onfocusin={handleFocusIn}
+          onfocusout={handleFocusOut}
+          onpointerenter={() => (hovered = true)}
+          onpointerleave={handlePointerLeave}>
           <label
-            class="join-item btn btn-sm min-h-touch min-w-touch border-base-300 not-has-[:checked]:btn-ghost has-[:checked]:btn-primary has-[:checked]:border-primary has-[:focus-visible]:outline-primary border has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2">
+            class="btn btn-sm min-h-touch min-w-touch border-base-300 not-has-[:checked]:btn-ghost has-[:checked]:btn-primary has-[:checked]:border-primary has-[:focus-visible]:outline-primary h-auto max-w-full border whitespace-normal has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2">
             <input
               type="radio"
               class="sr-only"
@@ -122,15 +150,14 @@ Each option's label is its configured `label` or the weight formatted for the lo
   </fieldset>
 {:else}
   <div {...concatClass(restProps, 'flex justify-center')}>
-    <!-- svelte-warning: accepted — the handlers only manage the Escape dismissal of the tooltip; the focusable line inside is what the keyboard reaches. -->
+    <!-- svelte-warning: accepted — the focus and pointer handlers only track whether the tooltip is showing; the focusable line inside is what the keyboard reaches. -->
     <!-- svelte-ignore a11y_no_static_element_interactions -->
     <span
       class={['tooltip tooltip-top', dismissed && 'after:hidden']}
-      onkeydown={(event) => {
-        if (event.key === 'Escape') dismissed = true;
-      }}
-      onfocusout={() => (dismissed = false)}
-      onpointerleave={() => (dismissed = false)}>
+      onfocusin={handleFocusIn}
+      onfocusout={handleFocusOut}
+      onpointerenter={() => (hovered = true)}
+      onpointerleave={handlePointerLeave}>
       <!-- svelte-warning: accepted — the line is focusable so that keyboard users reach its tooltip, which shows while it has focus. -->
       <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
       <span class="small-label text-secondary" tabindex="0" aria-describedby="{uid}-description"

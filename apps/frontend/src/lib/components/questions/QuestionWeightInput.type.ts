@@ -18,11 +18,7 @@ export type QuestionWeightInputProps = HTMLAttributes<HTMLElement> & {
    */
   mode?: 'answer' | 'display';
   /**
-   * The name the radios share, which must be unique on the page, e.g. `questionWeight-${question.id}`.
-   */
-  name: string;
-  /**
-   * Called with the weight of the option the voter picks, by pointer, Space, Enter or the arrow, Home and End keys.
+   * Called with the weight of the option the voter picks, by pointer, Space, Enter or the arrow, Home and End keys. Called in answer mode only.
    */
   onChange?: (weight: number) => void;
 };

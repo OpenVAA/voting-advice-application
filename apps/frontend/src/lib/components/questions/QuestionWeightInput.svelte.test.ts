@@ -45,7 +45,6 @@ function render(overrides: Partial<QuestionWeightInputProps> = {}) {
   const props: QuestionWeightInputProps = $state({
     options: OPTIONS,
     selected: 1,
-    name: 'questionWeight-q1',
     onChange,
     ...overrides
   });
@@ -81,6 +80,41 @@ function keydown(element: HTMLElement, key: string): void {
   element.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }));
   flushSync();
 }
+
+/** Dispatch Escape on the body, as the browser does when nothing is focused, and return the event. */
+function escapeOnBody(): KeyboardEvent {
+  const event = new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true });
+  document.body.dispatchEvent(event);
+  flushSync();
+  return event;
+}
+
+/** Move the pointer onto a tooltip's wrapper, or off it. */
+function pointer(type: 'pointerenter' | 'pointerleave', wrapper: Element): void {
+  wrapper.dispatchEvent(new PointerEvent(type));
+  flushSync();
+}
+
+describe.each(['answer', 'display'] as const)('QuestionWeightInput tooltip dismissal in %s mode', (mode) => {
+  it('hides a hovered tooltip on Escape while the focus is elsewhere, until the pointer leaves', () => {
+    render({ mode, selected: 2 });
+    const wrapper = target.querySelector('.tooltip')!;
+    const content = wrapper.querySelector('.tooltip-content')!;
+    pointer('pointerenter', wrapper);
+    expect(escapeOnBody().defaultPrevented).toBe(true);
+    expect(content.classList.contains('hidden')).toBe(true);
+    // The tooltip is already hidden, so the next press is left to others.
+    expect(escapeOnBody().defaultPrevented).toBe(false);
+    pointer('pointerleave', wrapper);
+    expect(content.classList.contains('hidden')).toBe(false);
+  });
+
+  it('leaves Escape alone while no tooltip is showing', () => {
+    render({ mode, selected: 2 });
+    expect(escapeOnBody().defaultPrevented).toBe(false);
+    expect(target.querySelector('.tooltip-content')!.classList.contains('hidden')).toBe(false);
+  });
+});
 
 describe('QuestionWeightInput in answer mode', () => {
   it('is a group named Importance of radios named by their labels, the chosen one checked', () => {
@@ -153,6 +187,8 @@ describe('QuestionWeightInput in answer mode', () => {
     render();
     const normal = radios()[1]!;
     const content = normal.closest('.tooltip')!.querySelector('.tooltip-content')!;
+    // The focus comes from the keyboard, so the radio matches `:focus-visible`.
+    keydown(document.body, 'Tab');
     normal.focus();
     keydown(normal, 'Escape');
     expect(content.classList.contains('hidden')).toBe(true);

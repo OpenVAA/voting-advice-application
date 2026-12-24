@@ -29,6 +29,10 @@ describe('hasExtendedInfo', () => {
   test('is false for a question with empty info, info sections and arguments', () => {
     expect(hasExtendedInfo(question('', { infoSections: [], arguments: [] }))).toBe(false);
   });
+
+  test('is false for a question whose only argument group is empty', () => {
+    expect(hasExtendedInfo(question('', { arguments: [{ type: 'likertPros', arguments: [] }] }))).toBe(false);
+  });
 });
 
 describe('hasArguments', () => {

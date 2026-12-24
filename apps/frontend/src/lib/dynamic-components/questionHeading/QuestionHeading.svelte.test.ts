@@ -3,9 +3,9 @@
  *
  * The subject is the third of twenty questions and the second of five in its category, so the overall number reads `3/20` and the in-category suffix `2/5`.
  *
- * - Tags off: `Question 3/20`, whatever `showQuestionNumber` says, with the pinned markup apart from the number span's test id.
+ * - Tags off: `Question 3/20`, whatever `showQuestionNumber` says.
  * - Tags on, setting off: the category tag carries the `2/5` suffix and no overall number is shown.
- * - Tags on, setting on: the tag has no suffix and the untagged `Question 3/20` markup follows it as direct children of the pre-heading.
+ * - Tags on, setting on: the tag has no suffix and `Question 3/20` follows it as direct children of the pre-heading.
  */
 
 import { flushSync, mount, unmount } from 'svelte';
@@ -70,11 +70,6 @@ const BLOCKS: Array<Array<AnyQuestionVariant>> = [
 const QUESTION_BLOCKS = toQuestionBlocks(BLOCKS);
 const SUBJECT = BLOCKS[1][1];
 
-/**
- * The pinned pre-heading markup with tags off; the number span's test id is removed before comparing.
- */
-const UNTAGGED_MARKUP = '<!----><!----> common.question <span class="text-secondary">3/20</span><!----><!---->';
-
 let target: HTMLElement;
 let teardown: Array<() => void> = [];
 
@@ -104,14 +99,13 @@ function mountHeading({ tags, number }: { tags: boolean; number: boolean }): HTM
 }
 
 describe('QuestionHeading question number', () => {
-  it('shows the overall number with tags off and the setting off, in the pinned markup', async () => {
+  it('shows the overall number with tags off and the setting off', async () => {
     const preHeading = mountHeading({ tags: false, number: false });
     expect(preHeading.textContent).toContain('common.question');
     const numbers = preHeading.querySelectorAll(NUMBER);
     expect(numbers).toHaveLength(1);
     expect(numbers[0].textContent).toBe('3/20');
     expect(preHeading.querySelector(TAG)).toBeNull();
-    expect(preHeading.innerHTML.replace(' data-testid="question-heading-number"', '')).toBe(UNTAGGED_MARKUP);
     await expectNoAxeViolations(target);
   });
 

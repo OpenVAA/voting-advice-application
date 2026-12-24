@@ -72,10 +72,9 @@ The preview is off unless the project enables it. Below the minimum number of an
   const reached = $derived(answeredCount !== undefined && answeredCount >= threshold);
 
   // The auto-open is decided when a question appears, not on each answer, so the strip does not open and move the answer buttons under the pointer; it opens as the next question appears.
-  let reachedAtQuestionStart = $state(false);
-  $effect.pre(() => {
+  const reachedAtQuestionStart = $derived.by(() => {
     void questionId;
-    reachedAtQuestionStart = untrack(() => reached);
+    return untrack(() => reached);
   });
 
   const open = $derived(voterCtx.resultsPreviewOpen ?? (!!settings?.initiallyOpen && reachedAtQuestionStart));
@@ -160,7 +159,9 @@ The preview is off unless the project enables it. Below the minimum number of an
             {t('questions.resultsPreview.empty')}
           </p>
         {:else}
+          <!-- `role="list"` keeps the list's semantics in WebKit, which drops them from a list styled `list-none` -->
           <ol
+            role="list"
             data-testid="voter-questions-preview-list"
             class="gap-xs m-0 flex list-none flex-col p-0 sm:mx-auto sm:max-w-md">
             {#each top as match, i (keyOf(match))}
@@ -168,7 +169,7 @@ The preview is off unless the project enables it. Below the minimum number of an
               <li
                 animate:flip={{ duration: prefersReducedMotion() ? 0 : DELAY.sm }}
                 data-testid="voter-questions-preview-item"
-                class="gap-sm bg-base-200 hover:bg-base-300 pl-sm pr-md py-xs min-h-touch has-[:focus-visible]:outline-base-content relative flex items-center rounded-lg has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2">
+                class="gap-sm bg-base-200 hover:bg-base-300 ps-sm pe-md py-xs min-h-touch has-[:focus-visible]:outline-base-content relative flex items-center rounded-lg has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2">
                 <span aria-hidden="true" class="text-base-content w-24 shrink-0 text-center text-sm font-bold">
                   {t('questions.resultsPreview.rank', { rank: i + 1 })}
                 </span>
@@ -179,7 +180,7 @@ The preview is off unless the project enables it. Below the minimum number of an
                   data-testid="voter-questions-preview-chip"
                   aria-label={chipLabel(match, i + 1)}
                   onclick={() => openEntity(match)}
-                  class="text-md text-base-content min-w-0 grow cursor-pointer text-left font-normal break-words outline-none after:absolute after:inset-0 after:content-['']">
+                  class="text-md text-base-content min-w-0 grow cursor-pointer text-start font-normal break-words outline-none after:absolute after:inset-0 after:content-['']">
                   <span>{entity.name}</span>
                 </button>
                 {#if settings.contents.includes('score') && matchResult}

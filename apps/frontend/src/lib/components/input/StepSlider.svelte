@@ -53,14 +53,14 @@
     {id}
     {name}
     type="range"
-    class="range range-primary vaa-range-line h-[2.75rem] w-full cursor-pointer"
+    class="range range-primary vaa-range-line h-touch w-full cursor-pointer"
     min="0"
     max={options.length - 1}
     step="1"
     value={index}
     aria-valuetext={current?.label}
     oninput={handleInput} />
-  <div class="-mt-sm flex justify-between px-[0.75rem]" aria-hidden="true">
+  <div class="-mt-sm flex justify-between px-12" aria-hidden="true">
     {#each options as option (option.value)}
       <span class="bg-base-content/40 h-6 w-px"></span>
     {/each}

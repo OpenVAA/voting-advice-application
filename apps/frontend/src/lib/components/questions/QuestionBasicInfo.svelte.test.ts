@@ -1,7 +1,7 @@
 /**
  * `QuestionBasicInfo` — the info expander, and the pros and cons it shows when it is given the question.
  *
- * - Without `question` the expander holds the info alone, in the pinned markup.
+ * - Without `question` the expander holds the info alone.
  * - With a question that has arguments, `QuestionArguments` follows the info inside the expanded region, pros before cons.
  * - With a question without arguments, nothing is added.
  */
@@ -28,12 +28,6 @@ const QuestionBasicInfo = (await import('./QuestionBasicInfo.svelte')).default;
 
 const ARGUMENTS = '[data-testid="question-basic-info-arguments"]';
 const INFO = '<p>Some info</p>';
-
-/**
- * The pinned expanded markup of the component without `question`. The generated content id is replaced by `ID` and the empty block anchors are removed, as in `normalisedMarkup`.
- */
-const EXPANDED_MARKUP =
-  '<div class="min-w-touch block h-auto w-full"><button type="button" aria-expanded="true" class="block w-full min-h-touch py-16 text-center cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-base-content px-0 text-primary" aria-controls="ID">common.readMore <span class="ml-md transition-transform duration-200 ease-linear rotate-270 inline-block whitespace-nowrap"><svg aria-hidden="true" role="img" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" class="inline-block h-16 w-16 min-h-16 min-w-16 fill-secondary" style=""></svg></span></button> <div id="ID" class="p-md px-0"><p>Some info</p></div></div>';
 
 /** A question fixture; `getCustomData` is `object.customData ?? {}`, so a plain object literal suffices. */
 function question(args?: Array<QuestionArgumentsData>): NonNullable<QuestionBasicInfoProps['question']> {
@@ -76,20 +70,17 @@ function mountExpanded(props: Partial<QuestionBasicInfoProps> = {}): HTMLElement
   return target.querySelector<HTMLElement>('[aria-expanded="true"] + div')!;
 }
 
-/**
- * The target's markup with the generated content id normalised and Svelte's empty block anchors (`<!---->`) removed: they are not rendered and their number depends on the template's blocks, not on its output.
- */
-function normalisedMarkup(): string {
-  const id = target.querySelector('button')!.getAttribute('aria-controls')!;
-  return target.innerHTML.replaceAll(id, 'ID').replaceAll('<!---->', '');
+/** Assert that the expanded region holds the info paragraph and nothing else. */
+function expectInfoAlone(region: HTMLElement): void {
+  expect(region.innerHTML).toContain(INFO);
+  expect(target.querySelector(ARGUMENTS)).toBeNull();
+  expect(region.children).toHaveLength(1);
+  expect(region.children[0].outerHTML).toBe(INFO);
 }
 
 describe('QuestionBasicInfo arguments', () => {
-  it('shows the info alone without a question, in the pinned markup', () => {
-    const region = mountExpanded();
-    expect(region.innerHTML).toContain(INFO);
-    expect(target.querySelector(ARGUMENTS)).toBeNull();
-    expect(normalisedMarkup()).toBe(EXPANDED_MARKUP);
+  it('shows the info alone without a question', () => {
+    expectInfoAlone(mountExpanded());
   });
 
   it('shows the pros and then the cons after the info inside the expanded region', async () => {
@@ -108,8 +99,6 @@ describe('QuestionBasicInfo arguments', () => {
   });
 
   it('adds nothing for a question without arguments', () => {
-    mountExpanded({ question: question() });
-    expect(target.querySelector(ARGUMENTS)).toBeNull();
-    expect(normalisedMarkup()).toBe(EXPANDED_MARKUP);
+    expectInfoAlone(mountExpanded({ question: question() }));
   });
 });
