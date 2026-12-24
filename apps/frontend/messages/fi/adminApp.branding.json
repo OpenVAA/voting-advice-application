@@ -180,7 +180,7 @@
       "sizeInfoSvg": "Enintään {size}; SVG-tiedostot enintään {svgSize}.",
       "slots": {
         "adminPoster": "Ylläpitosovelluksen kirjautumissivun kuva",
-        "adminPosterInfo": "Näytetään ylläpitosovelluksen kirjautumissivulla.",
+        "adminPosterInfo": "Näytetään ylläpitosovelluksen kirjautumissivulla. PNG, JPEG tai WebP.",
         "contestantPoster": "Ehdokassovelluksen kirjautumissivun kuva",
         "contestantPosterInfo": "Näytetään ehdokassovelluksen kirjautumissivulla. PNG, JPEG tai WebP.",
         "favicon": "Sivustokuvake",

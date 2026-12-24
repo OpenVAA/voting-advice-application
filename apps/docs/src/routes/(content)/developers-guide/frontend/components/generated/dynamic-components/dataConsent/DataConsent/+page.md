@@ -4,7 +4,7 @@ Show buttons opting in or out of data collection and possibly information about 
 
 ### Dynamic component
 
-Accesses `AppContext` to set and read `userPreferences`. The choice shown and changed is the one of the app the current route belongs to (`consentPreferenceKey`): the Contestant App's own choice on its routes, the voter app's elsewhere. The description is `common.privacy.dataCollection.content`, or `common.privacy.dataCollection.contentTracked` while the tab holds a research tracking id (`research.holdsTrackingId`), with `privacy.dataCollection.info` as its note. It names no analytics provider. Whether the component is offered at all is decided by the page that renders it.
+Accesses `AppContext` to read and set the consent. The choice shown and changed is the one that applies on the current route (`analyticsPolicy.current.consent`): the Contestant App's own choice on its routes, the voter app's elsewhere. A voter grant that does not cover the research tracking id the tab holds is shown as no choice, so that it can be given again. The description is `common.privacy.dataCollection.content`, or `common.privacy.dataCollection.contentTracked` while the tab holds a research tracking id (`research.holdsTrackingId`), with `privacy.dataCollection.info` as its note. It names no analytics provider. Whether the component is offered at all is decided by the page that renders it.
 
 ### Properties
 

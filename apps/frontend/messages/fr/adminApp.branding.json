@@ -180,18 +180,18 @@
       "sizeInfoSvg": "Jusqu’à {size} ; fichiers SVG jusqu’à {svgSize}.",
       "slots": {
         "adminPoster": "Image de la page de connexion de l’application d’administration",
-        "adminPosterInfo": "Affichée sur la page de connexion de l’application d’administration.",
-        "contestantPoster": "Image de la page de connexion de l’application candidats",
-        "contestantPosterInfo": "Affichée sur la page de connexion de l’application candidats. PNG, JPEG ou WebP.",
+        "adminPosterInfo": "Affichée sur la page de connexion de l’application d’administration. PNG, JPEG ou WebP.",
+        "contestantPoster": "Image de la page de connexion de l’application des candidats",
+        "contestantPosterInfo": "Affichée sur la page de connexion de l’application des candidats. PNG, JPEG ou WebP.",
         "favicon": "Favicon",
         "faviconInfo": "La petite icône de l’onglet du navigateur. Une image carrée convient le mieux. PNG, JPEG, WebP ou SVG.",
         "logo": "Logo",
         "logoInfo": "Affiché dans la barre supérieure de chaque application. PNG, JPEG, WebP ou SVG.",
         "logoMailInfo": "Les e-mails de compte affichent le logo clair lorsqu’il s’agit d’un fichier PNG, JPEG ou WebP. Avec un logo SVG, l’e-mail affiche plutôt le nom de l’application.",
-        "poster": "Image de la page d’accueil de l’application électeurs",
-        "posterInfo": "Affichée sur la page d’accueil de l’application électeurs. PNG, JPEG ou WebP.",
+        "poster": "Image de la page d’accueil de l’application des électeurs",
+        "posterInfo": "Affichée sur la page d’accueil de l’application des électeurs. PNG, JPEG ou WebP.",
         "shareImage": "Image d’aperçu de lien",
-        "shareImageInfo": "Affichée lorsqu’un lien vers l’application des électeur·ices est partagé. Taille recommandée : 1200 × 630 pixels. PNG ou JPEG uniquement ; les aperçus de liens n’affichent pas les autres formats."
+        "shareImageInfo": "Affichée lorsqu’un lien vers l’application des électeurs est partagé. Taille recommandée : 1200 × 630 pixels. PNG ou JPEG uniquement ; les aperçus de liens n’affichent pas les autres formats."
       },
       "title": "Images",
       "variants": {
@@ -270,7 +270,7 @@
       "fileInfo": "{types}. Jusqu’à {size}, SVG jusqu’à {svgSize}.",
       "href": "Lien (facultatif)",
       "hrefInfo": "S’ouvre dans un nouvel onglet. Doit commencer par https:// ou http://.",
-      "info": "Les logos des partenaires du projet, affichés en bas de la page d’accueil de l’application pour les électeurs dans cet ordre.",
+      "info": "Les logos des partenaires du projet, affichés en bas de la page d’accueil de l’application des électeurs dans cet ordre.",
       "light": "Logo pour le thème clair",
       "limitReached": "Au plus {max} logos de partenaires.",
       "localeDark": "Logo pour le thème sombre en {language}",

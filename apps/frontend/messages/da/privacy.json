@@ -8,7 +8,7 @@
       "gpc": "Hvis din browser sender signalet Global Privacy Control, indsamles intet, heller ikke optællingen af sidevisninger, og du bliver ikke spurgt. Intet gemmes for at huske signalet.",
       "pageviews": "Sidevisninger tælles, også når der ikke indsamles andre brugsdata: hvilken slags side der blev åbnet, på hvilket sprog og hvor længe. Oplysningerne omfatter dog for eksempel ikke, hvilket partis eller hvilken kandidats oplysninger der er blevet set. Optællingen har ingen identifikator.",
       "survey": "Hvis du åbner brugerundersøgelsen, tilføjes besøgets identifikator til linket til undersøgelsen, så dine svar i undersøgelsen kan forbindes med dette besøgs brugsdata.",
-      "testCondition": "Dette besøg er en del af en undersøgelse, hvor grupper af besøgende ser applikationen med forskellige indstillinger. Navnet på din gruppe følger med alle de brugsdata, som applikationen sender, og det gemmes i denne browserfane, indtil fanen lukkes.",
+      "testCondition": "Dette besøg er en del af en undersøgelse, hvor grupper af besøgende ser applikationen med forskellige indstillinger. Navnet på din gruppe følger med alle de brugsdata, som applikationen sender, men ikke med optællingen af sidevisninger. Det gemmes i denne browserfane, indtil fanen lukkes.",
       "trackingId": "Denne browserfane har en forskningsidentifikator fra det link, der åbnede applikationen. Den gemmes, indtil fanen lukkes, følger med hver brugshændelse, som applikationen sender, også dem, der afslører dine svar, og tilføjes til linket til brugerundersøgelsen, når undersøgelsen beder om den.",
       "title": "Analyse"
     },

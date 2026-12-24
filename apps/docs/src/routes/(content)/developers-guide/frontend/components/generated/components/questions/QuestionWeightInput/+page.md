@@ -6,7 +6,7 @@ In answer mode the options are a row of segments, one native radio each, under t
 
 In display mode the chosen weight is one line, "Your importance: 2×", with the same explanation.
 
-Each option's label is its configured `label` or the weight formatted for the locale followed by `×`. Each option has an explanation naming its numeric weight, shown as a tooltip.
+Each option's label is its configured `label` or the weight formatted for the locale followed by `×`. Each option has an explanation naming its numeric weight, shown as a tooltip above all the options, so that it covers none of them when they wrap onto several rows.
 
 ### Properties
 

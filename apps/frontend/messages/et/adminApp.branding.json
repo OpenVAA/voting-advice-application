@@ -180,7 +180,7 @@
       "sizeInfoSvg": "Kuni {size}; SVG-failid kuni {svgSize}.",
       "slots": {
         "adminPoster": "Administraatori rakenduse sisselogimislehe pilt",
-        "adminPosterInfo": "Kuvatakse administraatori rakenduse sisselogimislehel.",
+        "adminPosterInfo": "Kuvatakse administraatori rakenduse sisselogimislehel. PNG, JPEG või WebP.",
         "contestantPoster": "Kandidaadirakenduse sisselogimislehe pilt",
         "contestantPosterInfo": "Kuvatakse kandidaadirakenduse sisselogimislehel. PNG, JPEG või WebP.",
         "favicon": "Saidi ikoon",

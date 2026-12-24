@@ -8,7 +8,7 @@
       "gpc": "Om din webbläsare skickar signalen Global Privacy Control samlas ingenting in, inte ens antalet sidvisningar, och du tillfrågas inte. Ingenting lagras för att komma ihåg signalen.",
       "pageviews": "Sidvisningar räknas även när inga andra användningsdata samlas in: vilken typ av sida som öppnades, på vilket språk och hur länge. Uppgifterna omfattar dock inte till exempel vilket partis eller vilken kandidats uppgifter som har visats. Räkningen har ingen identifierare.",
       "survey": "Om du öppnar användarenkäten läggs besökets identifierare till i enkätlänken, så att dina enkätsvar kan kopplas till det här besökets användningsdata.",
-      "testCondition": "Det här besöket är en del av en studie där grupper av besökare ser applikationen med olika inställningar. Namnet på din grupp följer med all användningsdata som applikationen skickar, och det sparas i den här webbläsarfliken tills fliken stängs.",
+      "testCondition": "Det här besöket är en del av en studie där grupper av besökare ser applikationen med olika inställningar. Namnet på din grupp följer med all användningsdata som applikationen skickar, men inte med räkningen av sidvisningar. Det sparas i den här webbläsarfliken tills fliken stängs.",
       "trackingId": "Den här webbläsarfliken har en forskningsidentifierare från länken som öppnade applikationen. Den sparas tills fliken stängs, följer med varje användningshändelse som applikationen skickar, även de som avslöjar dina svar, och läggs till i länken till användarenkäten när enkäten ber om den.",
       "title": "Analys"
     },

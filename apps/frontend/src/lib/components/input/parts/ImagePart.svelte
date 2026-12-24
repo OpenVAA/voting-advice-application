@@ -90,6 +90,7 @@ See `ImagePart.type.ts`.
           <img
             src={url}
             alt=""
+            data-testid="input-image-preview"
             class="h-full w-full"
             class:object-cover={fit === 'cover'}
             class:object-contain={fit === 'contain'}

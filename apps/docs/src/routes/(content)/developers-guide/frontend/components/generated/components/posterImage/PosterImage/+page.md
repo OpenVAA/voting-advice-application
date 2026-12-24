@@ -1,6 +1,6 @@
 # PosterImage
 
-Display a poster across the width of its container, in its dark variant when the system prefers the dark colour scheme. The variant is chosen by the browser, so the first server-rendered paint is already the right one.
+Display a poster that fills the width of its container, or in a container that centers its items is no wider than its file. It shows its dark variant when the system prefers the dark colour scheme. The variant is chosen by the browser, so the first server-rendered paint is already the right one.
 
 ### Properties
 

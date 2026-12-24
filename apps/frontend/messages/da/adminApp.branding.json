@@ -180,7 +180,7 @@
       "sizeInfoSvg": "Højst {size}; SVG-filer højst {svgSize}.",
       "slots": {
         "adminPoster": "Billede på admin-appens loginside",
-        "adminPosterInfo": "Vises på admin-appens loginside.",
+        "adminPosterInfo": "Vises på admin-appens loginside. PNG, JPEG eller WebP.",
         "contestantPoster": "Billede på kandidatappens loginside",
         "contestantPosterInfo": "Vises på kandidatappens loginside. PNG, JPEG eller WebP.",
         "favicon": "Favicon",
@@ -191,7 +191,7 @@
         "poster": "Billede på vælgerappens forside",
         "posterInfo": "Vises på vælgerappens forside. PNG, JPEG eller WebP.",
         "shareImage": "Billede til linkforhåndsvisning",
-        "shareImageInfo": "Vises, når et link til vælgermodulet deles. Anbefalet størrelse 1200 × 630 pixels. Kun PNG eller JPEG; andre formater vises ikke i linkforhåndsvisninger."
+        "shareImageInfo": "Vises, når et link til vælgerappen deles. Anbefalet størrelse 1200 × 630 pixels. Kun PNG eller JPEG; andre formater vises ikke i linkforhåndsvisninger."
       },
       "title": "Billeder",
       "variants": {

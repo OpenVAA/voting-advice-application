@@ -180,7 +180,7 @@
       "sizeInfoSvg": "Up to {size}; SVG files up to {svgSize}.",
       "slots": {
         "adminPoster": "Admin App sign-in page image",
-        "adminPosterInfo": "Shown on the Admin App's sign-in page.",
+        "adminPosterInfo": "Shown on the Admin App's sign-in page. PNG, JPEG or WebP.",
         "contestantPoster": "Contestant App sign-in page image",
         "contestantPosterInfo": "Shown on the Contestant App's sign-in page. PNG, JPEG or WebP.",
         "favicon": "Favicon",
@@ -307,7 +307,7 @@
     },
     "title": "Branding",
     "errors": {
-      "alt": "The alternative text was not accepted. Enter it again.",
+      "alt": "The alt text was not accepted. Enter it again.",
       "fontFace": "This file has a weight and style that another file already has. Remove one of them, or choose another file.",
       "fontFamily": "Use only the letters A to Z, digits, spaces, hyphens and underscores.",
       "href": "Enter a full address that starts with https:// or http://.",

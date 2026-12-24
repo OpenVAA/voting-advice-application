@@ -155,7 +155,7 @@
     "images": {
       "alt": {
         "info": "Beschreift d’Bild fir Leit, déi et net gesi kënnen. Loosst et eidel, wann d’Bild nëmmen Dekoratioun ass.",
-        "legend": "Alternativtext"
+        "legend": "Alternativen Text"
       },
       "chooseDark": "En donkelt Bild auswielen",
       "chooseLight": "E hellt Bild auswielen",
@@ -180,7 +180,7 @@
       "sizeInfoSvg": "Bis zu {size}; SVG-Fichieren bis zu {svgSize}.",
       "slots": {
         "adminPoster": "Bild vun der Umeldungssäit vun der Administratiouns-App",
-        "adminPosterInfo": "Gëtt op der Umeldungssäit vun der Administratiouns-App gewisen.",
+        "adminPosterInfo": "Gëtt op der Umeldungssäit vun der Administratiouns-App gewisen. PNG, JPEG oder WebP.",
         "contestantPoster": "Bild vun der Umeldungssäit vun der Kandidaten-App",
         "contestantPosterInfo": "Gëtt op der Umeldungssäit vun der Kandidaten-App gewisen. PNG, JPEG oder WebP.",
         "favicon": "Favicon",

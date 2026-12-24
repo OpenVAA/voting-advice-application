@@ -2,7 +2,7 @@
 
 # Intro steps
 
-The numbered list of the steps a voter takes in the Voter App: choosing the elections and the constituency, when each is a choice among the elections on offer (see `selectionStepsOf` of `#lib/routes`), then answering the opinion questions, saying how important each question is while the project offers question weights, seeing the results and reading the details. Shown on `/intro` and, with `frontPage.showSteps`, on the front page.
+The numbered list of the steps a voter takes in the Voter App: choosing the elections and the constituency, when the voter will meet each step (see `selectionStepsOf` of `#lib/routes`), then answering the opinion questions, saying how important each question is while the project offers question weights, seeing the results and reading the details. Shown on `/intro` and, with `frontPage.showSteps`, on the front page.
 
 The wording is the `dynamic.intro.list.*` messages. The list depends on the elections the data root holds, so it renders nothing until the election data has loaded, as on a server render.
 
@@ -14,7 +14,7 @@ The wording is the `dynamic.intro.list.*` messages. The list depends on the elec
 ### Settings
 
 - `elections.disallowSelection`: Affects whether the select elections step is shown.
-- `elections.startFromConstituencyGroup`: Affects whether the elections are chosen before or after the constituency.
+- `elections.startFromConstituencyGroup`: Affects whether the elections are chosen before or after the constituency. While it names a constituency group, the constituency step is always listed; otherwise it is listed only when the constituency is a choice.
 - `results.sections`: The entity types whose nominations put an election on offer.
 - `matching.questionWeights`: When it offers weight options, the step about the importance of each question is shown after the opinions step.
 

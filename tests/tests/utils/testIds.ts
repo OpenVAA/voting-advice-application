@@ -828,6 +828,8 @@ export const testIds = {
     inputOptionStatus: 'input-option-status',
     // testid on the button of Input's image kind that opens the file dialog. Shared across every image Input, so chain it inside the owning Input's containerProps testid.
     inputImageUpload: 'input-image-upload',
+    // testid on the preview of Input's image kind, shown while it holds an image. Chain it inside the owning Input's containerProps testid.
+    inputImagePreview: 'input-image-preview',
     // testid on the root <span> of ElectionTag.svelte. Consumed by perm-hide-election-tags spec to assert absence when elections.showElectionTags=false.
     electionTag: 'election-tag',
     // testid on the root <span> of CategoryTag.svelte. Consumed by perm-hide-category-tags spec to assert absence when questions.showCategoryTags=false.

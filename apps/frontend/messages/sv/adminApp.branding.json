@@ -180,7 +180,7 @@
       "sizeInfoSvg": "Högst {size}; SVG-filer högst {svgSize}.",
       "slots": {
         "adminPoster": "Bild på administrationsappens inloggningssida",
-        "adminPosterInfo": "Visas på administrationsappens inloggningssida.",
+        "adminPosterInfo": "Visas på administrationsappens inloggningssida. PNG, JPEG eller WebP.",
         "contestantPoster": "Bild på kandidatappens inloggningssida",
         "contestantPosterInfo": "Visas på kandidatappens inloggningssida. PNG, JPEG eller WebP.",
         "favicon": "Favikon",
@@ -307,7 +307,7 @@
     },
     "title": "Utseende",
     "errors": {
-      "alt": "Alternativtexten godtogs inte. Skriv den igen.",
+      "alt": "Den alternativa texten godtogs inte. Skriv den igen.",
       "fontFace": "Den här filen har samma vikt och stil som en annan fil. Ta bort en av dem eller välj en annan fil.",
       "fontFamily": "Använd bara bokstäverna A till Z, siffror, mellanslag, bindestreck och understreck.",
       "href": "Ange en fullständig adress som börjar med https:// eller http://.",
