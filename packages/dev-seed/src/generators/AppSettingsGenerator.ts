@@ -58,8 +58,7 @@ export class AppSettingsGenerator {
       rows.push({
         external_id: `${externalIdPrefix}appsettings`,
         project_id: projectId,
-        settings: {},
-        customization: {}
+        settings: {}
       });
     }
 

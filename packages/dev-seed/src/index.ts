@@ -61,6 +61,7 @@
  *   - `TableName` — union of the 14 table names in TOPO_ORDER.
  *   - `LatentHooks` — swappable seam on `ctx.latent`.
  *   - `LocaleCode` — union of the `LOCALES` entries.
+ *   - `TemplateCustomization` — the `customization` of an `app_settings` row, its images and font faces named by asset file.
  *   - `SummaryInput` — argument shape of `formatSummary`.
  *   - `TeardownResult` — `{ rowsDeleted, storageRemoved }` from `runTeardown`.
  *
@@ -129,10 +130,12 @@ export {
   PERM_FRONT_PAGE_PREFIX,
   PERM_FRONT_PAGE_SHARE_ALT,
   PERM_OPTIONAL_FEATURES_PREFIX,
-  PERM_QUESTION_WEIGHTS_PREFIX} from './templates';
+  PERM_QUESTION_WEIGHTS_PREFIX
+} from './templates';
 export { Writer } from './writer';
 
 // Type exports
+export type { TemplateCustomization } from './brandingAssets';
 export type { SummaryInput } from './cli/summary';
 export type { TeardownResult } from './cli/teardown';
 export type { Ctx } from './ctx';

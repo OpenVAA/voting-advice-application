@@ -27,6 +27,7 @@
 
 import type { Faker } from '@faker-js/faker';
 import type { Enums, TablesInsert } from '@openvaa/supabase-types';
+import type { LocaleCode } from '../../locales';
 import type { Ctx } from '../../types';
 
 type QuestionType = Enums<'question_type'>;
@@ -40,8 +41,8 @@ interface RankingPlan {
   };
 }
 
-/** A label in the template's three hand-written locales; the locale fan-out does not reach `custom_data`. */
-type SeedLocalizedLabel = { en: string; fi: string; sv: string };
+/** A label in every locale of `LOCALES`; the locale fan-out does not reach `custom_data`. */
+type SeedLocalizedLabel = Record<LocaleCode, string>;
 
 /** A plan entry: a ranking carries its ranking plan, every other type none. */
 type PlanEntry =

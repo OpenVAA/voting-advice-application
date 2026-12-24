@@ -109,7 +109,7 @@ interface TeardownClient {
   bulkDelete(collections: BulkDeleteCollections): Promise<Record<string, unknown>>;
   listTeardownRows(table: TeardownTable, prefix: string): Promise<Array<TeardownRow>>;
   listCandidatePortraitPaths(candidateIds?: Array<string>): Promise<Array<string>>;
-  removePortraitStorageObjects(paths: Array<string>): Promise<number>;
+  removeStorageObjects(paths: Array<string>): Promise<number>;
   setProjectOpenForVoters(open: boolean, projectId?: string): Promise<void>;
 }
 
@@ -177,7 +177,7 @@ export async function runTeardown(
   // Step 3: Storage Path 2 — explicit list + remove; this is the primary path.
   // Path 1 (AFTER-DELETE trigger + pg_net) fires asynchronously; we do NOT rely on it for deterministic teardown. The candidates from step 1 that have an image scope the cleanup to exactly the portraits this prefix owned.
   const portraitPaths = await client.listCandidatePortraitPaths(candidateIds);
-  const storageRemoved = await client.removePortraitStorageObjects(portraitPaths);
+  const storageRemoved = await client.removeStorageObjects(portraitPaths);
 
   // Step 4: reopen the project to voters — only when the caller asks, so E2E teardowns never reopen the project mid-run.
   if (options.reopenProject) {

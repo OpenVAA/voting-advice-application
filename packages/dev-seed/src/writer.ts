@@ -36,7 +36,7 @@ import {
   validateStoredCustomization
 } from '@openvaa/app-shared';
 import { assertKnownRowProps } from './assertKnownRowProps';
-import { resolveBrandingAssets } from './brandingAssets';
+import { placeholderBrandingPath, resolveBrandingAssets } from './brandingAssets';
 import { resolveAppSettingsExternalIds, settingsContainsExternalIdRefs } from './resolveAppSettingsExternalIds';
 import { SupabaseAdminClient, supabaseSecretKey } from './supabaseAdminClient';
 import type { StoredCustomization } from '@openvaa/app-shared';
@@ -262,7 +262,7 @@ export class Writer {
     place: PlaceBrandingAsset
   ): Promise<StoredCustomization> {
     let stored: unknown = customization;
-    if (customization && typeof customization === 'object' && !Array.isArray(customization)) {
+    if (isPlainObject(customization)) {
       try {
         stored = await resolveBrandingAssets(customization as TemplateCustomization, place);
       } catch (error) {
@@ -376,22 +376,30 @@ function writtenExternalIds(rows: Array<Record<string, unknown>> | undefined): S
 const QUESTION_ID_PLACEHOLDER = '00000000-0000-0000-0000-000000000000';
 
 /**
- * A `place` callback that stores nothing and returns a placeholder branding path, distinct per call, of the shape `validateStoredCustomization` accepts. Pass 0c validates with these paths because the real ones exist only once the assets are uploaded.
- * @returns The callback.
- */
-function placeholderBrandingPath(): PlaceBrandingAsset {
-  let index = 0;
-  return async (_bytes, ext) =>
-    `00000000-0000-4000-8000-000000000000/project/branding/00000000-0000-4000-8000-${(index++).toString(16).padStart(12, '0')}.${ext}`;
-}
-
-/**
  * How a message names the template.
  * @param templateName - the template's name or path, when the caller gave it.
  * @returns The label.
  */
 function templateLabel(templateName: string | undefined): string {
   return templateName ? `Template '${templateName}'` : 'The template';
+}
+
+/**
+ * How a message names a row, after the word it follows.
+ * @param row - the row.
+ * @returns ` '<external_id>'`, or an empty string for a row without one.
+ */
+function rowLabel(row: Record<string, unknown>): string {
+  return typeof row.external_id === 'string' ? ` '${row.external_id}'` : '';
+}
+
+/**
+ * The refused paths of a value, each with the schema's reason.
+ * @param issues - the schema's issues.
+ * @returns the paths joined with `; `.
+ */
+function issueList(issues: ReadonlyArray<{ path: ReadonlyArray<PropertyKey>; message: string }>): string {
+  return issues.map((issue) => `${formatIssuePath(issue)}: ${issue.message}`).join('; ');
 }
 
 /**
@@ -419,10 +427,7 @@ function videoRefusal(
   row: Record<string, unknown>,
   issues: ReadonlyArray<{ path: ReadonlyArray<PropertyKey>; message: string }>
 ): string {
-  const template = templateName ? `Template "${templateName}"` : 'The template';
-  const rowName = typeof row.external_id === 'string' ? ` "${row.external_id}"` : '';
-  const refused = issues.map((issue) => `${formatIssuePath(issue)}: ${issue.message}`).join('; ');
-  return `${template}: ${collection} row${rowName} has an invalid custom_data.video: ${refused}`;
+  return `${templateLabel(templateName)}: ${collection} row${rowLabel(row)} has an invalid custom_data.video: ${issueList(issues)}`;
 }
 
 /**
@@ -438,11 +443,8 @@ function settingsRefusal(
   row: Record<string, unknown>,
   issues: ReadonlyArray<{ path: ReadonlyArray<PropertyKey>; message: string }>
 ): string {
-  const template = templateLabel(templateName);
-  const rowName = typeof row.external_id === 'string' ? ` '${row.external_id}'` : '';
-  const refused = issues.map((issue) => `${formatIssuePath(issue)}: ${issue.message}`).join('; ');
   return (
-    `${template} writes app_settings row${rowName} with settings the shared StoredSettingsSchema refuses, ` +
-    `so nothing was written: ${refused}. Correct the template; the application reads the stored settings with this schema.`
+    `${templateLabel(templateName)} writes app_settings row${rowLabel(row)} with settings the shared StoredSettingsSchema refuses, ` +
+    `so nothing was written: ${issueList(issues)}. Correct the template; the application reads the stored settings with this schema.`
   );
 }

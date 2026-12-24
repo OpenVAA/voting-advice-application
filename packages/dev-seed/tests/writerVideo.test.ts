@@ -73,7 +73,7 @@ describe('Writer validates custom_data.video with StoredVideoFieldSchema before 
       { templateName: 'video-template' }
     );
     await expect(write).rejects.toThrow(/video-template/);
-    await expect(write).rejects.toThrow(/questions row "seed_qu-1"/);
+    await expect(write).rejects.toThrow(/questions row 'seed_qu-1'/);
     await expect(write).rejects.toThrow(/captions/);
     expect(bulkImport()).not.toHaveBeenCalled();
   });
@@ -94,7 +94,7 @@ describe('Writer validates custom_data.video with StoredVideoFieldSchema before 
       { templateName: 'video-template' }
     );
     await expect(write).rejects.toThrow(/video-template/);
-    await expect(write).rejects.toThrow(/question_categories row "seed_qc-1"/);
+    await expect(write).rejects.toThrow(/question_categories row 'seed_qc-1'/);
     await expect(write).rejects.toThrow(/description/);
     expect(bulkImport()).not.toHaveBeenCalled();
   });

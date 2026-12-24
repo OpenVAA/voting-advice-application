@@ -30,7 +30,7 @@ import {
   MINIMAL_BASE_APP_SETTINGS
 } from './shared';
 import { SEED_ELECTION_DATE } from '../../../ctx';
-import type { StoredVideoContent, VideoAlignment } from '@openvaa/app-shared';
+import type { StoredVideoContent } from '@openvaa/app-shared';
 import type { Template } from '../../../template/types';
 
 const P = 'e2e-perm-qvid-';
@@ -44,8 +44,6 @@ interface PlaceholderVideoOptions {
   waitingSources?: Array<string>;
   /** The configured ratio. Default `16 / 9`; `null` omits the key, so the video is fitted to its container. */
   aspectRatio?: number | null;
-  /** Which part of a fitted video stays visible. Omitted by default. */
-  alignment?: VideoAlignment;
   /** The caption files: by default the single `/e2e-placeholder/<label>.vtt`; a locale map is stored as given; `false` omits the key, as a `noSpeech` video needs. */
   captions?: false | Record<string, string>;
 }
@@ -54,15 +52,14 @@ interface PlaceholderVideoOptions {
  * A placeholder `StoredVideoContent` whose URLs are `/e2e-placeholder/<label>.*`. Distinct titles per carrier so a spec can disambiguate which question's video rendered.
  */
 function placeholderVideo(label: string, options: PlaceholderVideoOptions = {}): StoredVideoContent {
-  const { waitingSources, aspectRatio = 16 / 9, alignment, captions = `/e2e-placeholder/${label}.vtt` } = options;
+  const { waitingSources, aspectRatio = 16 / 9, captions = `/e2e-placeholder/${label}.vtt` } = options;
   return {
     title: `[VIDEO-${label}] Placeholder question video ${label}`,
     sources: [`/e2e-placeholder/${label}.webm`, `/e2e-placeholder/${label}.mp4`],
     ...(captions ? { captions } : {}),
     poster: `/e2e-placeholder/${label}-poster.jpg`,
     ...(waitingSources ? { waitingSources } : {}),
-    ...(aspectRatio === null ? {} : { aspectRatio }),
-    ...(alignment ? { alignment } : {})
+    ...(aspectRatio === null ? {} : { aspectRatio })
   };
 }
 

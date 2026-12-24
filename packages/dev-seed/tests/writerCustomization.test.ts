@@ -332,7 +332,7 @@ describe('resolveBrandingAssets: the front-page members', () => {
       {
         id: PARTNER_B,
         asset: 'partner-b.png',
-        byLocale: { fi: { asset: 'partner-b-fi.png' } },
+        byLocale: { fi: { asset: 'partner-b-fi.png', width: 96 } },
         alt: { en: 'Partner B' }
       }
     ]
@@ -379,7 +379,7 @@ describe('resolveBrandingAssets: the front-page members', () => {
       {
         id: PARTNER_B,
         path: path('partner-b.png'),
-        byLocale: { fi: { path: path('partner-b-fi.png') } },
+        byLocale: { fi: { path: path('partner-b-fi.png'), width: 96 } },
         alt: { en: 'Partner B' }
       }
     ]);

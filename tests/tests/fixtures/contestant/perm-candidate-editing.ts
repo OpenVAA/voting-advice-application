@@ -315,5 +315,5 @@ export async function clearImage(): Promise<void> {
   const entityId = await admin.entityId(CANDIDATE_EDITOR.grant);
   await attempt(step, 'writing the image', () => admin.update('candidates', entityId, { image: null }));
   const paths = await attempt(step, 'listing the stored objects', () => admin.listCandidatePortraitPaths([entityId]));
-  if (paths.length) await attempt(step, 'removing the stored objects', () => admin.removePortraitStorageObjects(paths));
+  if (paths.length) await attempt(step, 'removing the stored objects', () => admin.removeStorageObjects(paths));
 }

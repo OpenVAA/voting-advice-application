@@ -13,6 +13,7 @@
 import { PERM_BRANDING_THEME } from './perm-branding';
 import { buildMinimal } from '../../_helpers/buildMinimal';
 import type { TemplateCustomization } from '../../../brandingAssets';
+import type { LocaleCode } from '../../../locales';
 import type { Template } from '../../../template/types';
 
 const P = 'e2e-perm-brand-mail-';
@@ -24,7 +25,7 @@ export const PERM_BRANDING_MAIL_APP_NAMES: Record<string, string> = {
   en: 'E2E Brand Mail',
   fi: 'E2E Brändiposti',
   sv: 'E2E Varumärkespost'
-};
+} satisfies Record<LocaleCode, string>;
 
 /**
  * The customization the template writes, its logo named by file.

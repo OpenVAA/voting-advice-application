@@ -8,67 +8,89 @@ import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { readWoff2Metrics } from '@openvaa/app-shared/fonts';
-import type { FontMetrics, StoredCustomization, StoredFont } from '@openvaa/app-shared';
-import type { BrandingAssetExtension } from './supabaseAdminClient';
+import type {
+  ContentPage,
+  FontMetrics,
+  StoredCustomization,
+  StoredFont,
+  StoredFontFace,
+  StoredImage,
+  StoredLocalizedImage,
+  StoredPageHero,
+  StoredPartnerLogo,
+  StoredPoster
+} from '@openvaa/app-shared';
 
 /**
  * Absolute path to the committed branding assets directory, resolved from `import.meta.url` so it is stable whichever workspace runs the seed.
  */
 export const BRANDING_ASSETS_DIR = join(dirname(fileURLToPath(import.meta.url)), 'assets', 'branding');
 
+/** The content type each branding asset extension is stored with. */
+export const BRANDING_CONTENT_TYPES = {
+  woff2: 'font/woff2',
+  svg: 'image/svg+xml',
+  png: 'image/png'
+} as const;
+
 /**
- * An image a template names by its file in {@link BRANDING_ASSETS_DIR}, with an optional dark-scheme variant.
+ * The extensions a branding asset may have.
  */
-export type TemplateImageRef = {
+export type BrandingAssetExtension = keyof typeof BRANDING_CONTENT_TYPES;
+
+/**
+ * A stored image as a template declares it: its files named by their names in {@link BRANDING_ASSETS_DIR} instead of by storage path. The other members are stored unchanged.
+ */
+type AssetRef<TStored extends { path: string; pathDark?: string }> = Omit<TStored, 'path' | 'pathDark'> & {
   asset: string;
   assetDark?: string;
-  alt?: string;
 };
 
 /**
- * A poster a template names by its file in {@link BRANDING_ASSETS_DIR}. Its `alt` is a locale object, as a stored poster's is, and the writer stores it unchanged.
+ * An image a template names by its file, with an optional dark-scheme variant.
  */
-export type TemplatePosterRef = Omit<TemplateImageRef, 'alt'> & {
-  alt?: Record<string, string>;
-};
+export type TemplateImageRef = AssetRef<StoredImage>;
 
 /**
- * A partner logo a template names by its files in {@link BRANDING_ASSETS_DIR}: a light image, an optional dark one and optional replacements per locale. `id`, `alt` and `href` are stored unchanged.
+ * A poster a template names by its file. Its `alt` is a locale object, as a stored poster's is.
  */
-export type TemplatePartnerLogoRef = {
-  id: string;
-  asset: string;
-  assetDark?: string;
-  byLocale?: Record<string, { asset: string; assetDark?: string }>;
-  alt?: Record<string, string>;
-  href?: string;
+export type TemplatePosterRef = AssetRef<StoredPoster>;
+
+/**
+ * A partner logo a template names by its files: a light image, an optional dark one and optional replacements per locale.
+ */
+export type TemplatePartnerLogoRef = Omit<AssetRef<StoredPartnerLogo>, 'byLocale'> & {
+  byLocale?: Record<string, AssetRef<StoredLocalizedImage>>;
 };
 
 /**
  * One woff2 face a template names by its file in {@link BRANDING_ASSETS_DIR}.
  */
-export type TemplateFontFaceRef = {
-  asset: string;
-  weight: 400 | 700 | { min: number; max: number };
-  italic?: boolean;
-};
+export type TemplateFontFaceRef = Omit<StoredFontFace, 'path'> & { asset: string };
 
 /**
  * An uploaded font as a template declares it: its faces named by file, and no metrics, which are read from the regular face.
  */
-export type TemplateUploadFont = {
-  source: 'upload';
-  family: string;
-  style: 'sans' | 'serif';
+export type TemplateUploadFont = Omit<Extract<StoredFont, { source: 'upload' }>, 'faces' | 'metrics'> & {
   faces: Array<TemplateFontFaceRef>;
 };
 
 /**
  * The `customization` of a template's `app_settings` row: the stored customization with its images and uploaded font faces named by asset file instead of by storage path.
+ *
+ * A template sets no hero image in `pages`, because {@link resolveBrandingAssets} does not upload one.
  */
 export type TemplateCustomization = Omit<
   StoredCustomization,
-  'publisherLogo' | 'poster' | 'contestantPoster' | 'adminPoster' | 'shareImage' | 'partnerLogos' | 'favicon' | 'font'
+  | 'publisherLogo'
+  | 'poster'
+  | 'contestantPoster'
+  | 'adminPoster'
+  | 'shareImage'
+  | 'partnerLogos'
+  | 'favicon'
+  | 'font'
+  | 'pages'
 > & {
   publisherLogo?: TemplateImageRef | null;
   poster?: TemplatePosterRef | null;
@@ -78,6 +100,7 @@ export type TemplateCustomization = Omit<
   partnerLogos?: Array<TemplatePartnerLogoRef>;
   favicon?: TemplateImageRef | null;
   font?: TemplateUploadFont | Extract<StoredFont, { source: 'stylesheet' }>;
+  pages?: Partial<Record<ContentPage, { hero?: Exclude<StoredPageHero, { type: 'image' }> }>>;
 };
 
 /**
@@ -88,11 +111,18 @@ export type TemplateCustomization = Omit<
  */
 export type PlaceBrandingAsset = (bytes: Uint8Array, ext: BrandingAssetExtension, asset: string) => Promise<string>;
 
+/**
+ * A `place` callback that stores nothing and returns a placeholder branding path, distinct per call, of the shape `validateStoredCustomization` accepts. It lets a customization be validated before its assets are uploaded, when the real paths do not exist yet.
+ * @returns The callback.
+ */
+export function placeholderBrandingPath(): PlaceBrandingAsset {
+  let index = 0;
+  return async (_bytes, ext) =>
+    `00000000-0000-4000-8000-000000000000/project/branding/00000000-0000-4000-8000-${(index++).toString(16).padStart(12, '0')}.${ext}`;
+}
+
 /** The image members of a customization. */
 const IMAGE_MEMBERS = ['publisherLogo', 'poster', 'contestantPoster', 'adminPoster', 'shareImage', 'favicon'] as const;
-
-/** The extensions a branding asset may have. */
-const ASSET_EXTENSIONS: ReadonlyArray<BrandingAssetExtension> = ['woff2', 'svg', 'png'];
 
 /**
  * Resolve the asset refs of a template's customization to storage paths.
@@ -126,31 +156,34 @@ export async function resolveBrandingAssets(
     return entry;
   }
 
+  async function resolveImage({
+    asset,
+    assetDark,
+    ...rest
+  }: AssetRef<StoredLocalizedImage>): Promise<Record<string, unknown>> {
+    const { path } = await resolve(asset);
+    const pathDark = assetDark !== undefined ? (await resolve(assetDark)).path : undefined;
+    return { path, ...(pathDark !== undefined ? { pathDark } : {}), ...rest };
+  }
+
   const stored: Record<string, unknown> = { ...customization };
 
   for (const member of IMAGE_MEMBERS) {
     const ref = customization[member];
-    if (ref == null) continue;
-    const { asset, assetDark, ...rest } = ref;
-    const image: Record<string, unknown> = { path: (await resolve(asset)).path };
-    if (assetDark !== undefined) image.pathDark = (await resolve(assetDark)).path;
-    stored[member] = { ...image, ...rest };
+    if (ref != null) stored[member] = await resolveImage(ref);
   }
 
   if (customization.partnerLogos) {
     const logos: Array<Record<string, unknown>> = [];
-    for (const { asset, assetDark, byLocale, ...rest } of customization.partnerLogos) {
-      const logo: Record<string, unknown> = { id: rest.id, path: (await resolve(asset)).path };
-      if (assetDark !== undefined) logo.pathDark = (await resolve(assetDark)).path;
+    for (const { byLocale, ...image } of customization.partnerLogos) {
+      const logo = await resolveImage(image);
       if (byLocale) {
-        const replacements: Record<string, { path: string; pathDark?: string }> = {};
-        for (const [locale, image] of Object.entries(byLocale)) {
-          replacements[locale] = { path: (await resolve(image.asset)).path };
-          if (image.assetDark !== undefined) replacements[locale].pathDark = (await resolve(image.assetDark)).path;
-        }
+        const replacements: Record<string, Record<string, unknown>> = {};
+        for (const [locale, replacement] of Object.entries(byLocale))
+          replacements[locale] = await resolveImage(replacement);
         logo.byLocale = replacements;
       }
-      logos.push({ ...logo, ...rest });
+      logos.push(logo);
     }
     stored.partnerLogos = logos;
   }
@@ -185,10 +218,12 @@ export async function resolveBrandingAssets(
 function assetExtension(asset: string): BrandingAssetExtension {
   if (asset.length === 0 || asset.includes('/') || asset.includes('\\') || asset.includes('..'))
     throw new Error(`Branding asset '${asset}' must be a plain file name in ${BRANDING_ASSETS_DIR}`);
-  const ext = asset.slice(asset.lastIndexOf('.') + 1) as BrandingAssetExtension;
-  if (!asset.includes('.') || !ASSET_EXTENSIONS.includes(ext))
-    throw new Error(`Branding asset '${asset}' has an unsupported extension (expected ${ASSET_EXTENSIONS.join(', ')})`);
-  return ext;
+  const ext = asset.slice(asset.lastIndexOf('.') + 1);
+  if (!asset.includes('.') || !Object.hasOwn(BRANDING_CONTENT_TYPES, ext))
+    throw new Error(
+      `Branding asset '${asset}' has an unsupported extension (expected ${Object.keys(BRANDING_CONTENT_TYPES).join(', ')})`
+    );
+  return ext as BrandingAssetExtension;
 }
 
 /**

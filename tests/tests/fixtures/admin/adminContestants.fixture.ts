@@ -290,7 +290,7 @@ export function createAdminContestants(admin: AdminContestantsClient = new Admin
         answers: seeded.answers.get(String(organization.id)) ?? null
       });
       const portraits = await admin.listCandidatePortraitPaths(await reservedCandidateIds());
-      if (portraits.length) await admin.removePortraitStorageObjects(portraits);
+      if (portraits.length) await admin.removeStorageObjects(portraits);
 
       const nominations = await readRows(admin, STEP, 'nominations', {
         external_id: { $in: RESERVED_NOMINATIONS.map((n) => n.externalId) }

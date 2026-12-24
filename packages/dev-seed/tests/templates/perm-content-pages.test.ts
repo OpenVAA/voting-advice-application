@@ -6,7 +6,7 @@
 
 import { StoredSettingsSchema, validateStoredCustomization } from '@openvaa/app-shared';
 import { describe, expect, it } from 'vitest';
-import { resolveBrandingAssets } from '../../src/brandingAssets';
+import { placeholderBrandingPath, resolveBrandingAssets } from '../../src/brandingAssets';
 import { BUILT_IN_TEMPLATES } from '../../src/templates';
 import {
   PERM_CONTENT_PAGES_CUSTOMIZATION,
@@ -38,13 +38,8 @@ describe('perm-content-pages', () => {
 
   it('stores a light and dark file of both posters and no page hero, in a customization the write validator accepts', async () => {
     expect(firstRow('app_settings').customization).toEqual(PERM_CONTENT_PAGES_CUSTOMIZATION);
-    let index = 0;
     const valid = validateStoredCustomization(
-      await resolveBrandingAssets(
-        PERM_CONTENT_PAGES_CUSTOMIZATION,
-        async (_bytes, ext) =>
-          `00000000-0000-4000-8000-000000000000/project/branding/00000000-0000-4000-8000-${String(index++).padStart(12, '0')}.${ext}`
-      )
+      await resolveBrandingAssets(PERM_CONTENT_PAGES_CUSTOMIZATION, placeholderBrandingPath())
     );
     const paths = [valid.poster?.path, valid.poster?.pathDark, valid.adminPoster?.path, valid.adminPoster?.pathDark];
     for (const path of paths) expect(path).toBeDefined();

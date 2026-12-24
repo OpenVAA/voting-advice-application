@@ -8,7 +8,7 @@
 
 import { deriveTheme, staticSettings, validateStoredCustomization } from '@openvaa/app-shared';
 import { describe, expect, it } from 'vitest';
-import { resolveBrandingAssets } from '../../src/brandingAssets';
+import { placeholderBrandingPath, resolveBrandingAssets } from '../../src/brandingAssets';
 import { BUILT_IN_TEMPLATES } from '../../src/templates';
 import { baseTemplate } from '../../src/templates/e2e/base';
 import {
@@ -38,12 +38,7 @@ describe('perm-branding', () => {
   });
 
   it('passes validateStoredCustomization once its asset refs are stood in for by placeholder paths and the font metrics', async () => {
-    let index = 0;
-    const stored = await resolveBrandingAssets(
-      PERM_BRANDING_CUSTOMIZATION,
-      async (_bytes, ext) =>
-        `00000000-0000-4000-8000-000000000000/project/branding/00000000-0000-4000-8000-${String(index++).padStart(12, '0')}.${ext}`
-    );
+    const stored = await resolveBrandingAssets(PERM_BRANDING_CUSTOMIZATION, placeholderBrandingPath());
     const valid = validateStoredCustomization(stored);
     expect(valid.font).toMatchObject({ source: 'upload', family: PERM_BRANDING_FONT_FAMILY, style: 'sans' });
     expect(valid.publisherLogo?.pathDark).toBeDefined();

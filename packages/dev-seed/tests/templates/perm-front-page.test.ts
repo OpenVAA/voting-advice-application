@@ -8,7 +8,7 @@
 
 import { staticSettings, StoredSettingsSchema, validateStoredCustomization } from '@openvaa/app-shared';
 import { describe, expect, it } from 'vitest';
-import { resolveBrandingAssets } from '../../src/brandingAssets';
+import { placeholderBrandingPath, resolveBrandingAssets } from '../../src/brandingAssets';
 import { BUILT_IN_TEMPLATES } from '../../src/templates';
 import {
   PERM_BRANDING_ADMIN_POSTER_ALT,
@@ -36,12 +36,7 @@ function settingsRow(template: unknown): Record<string, unknown> {
 
 /** Resolve a template customization against placeholder paths. */
 async function resolved(customization: Parameters<typeof resolveBrandingAssets>[0]): Promise<Record<string, unknown>> {
-  let index = 0;
-  return resolveBrandingAssets(
-    customization,
-    async (_bytes, ext) =>
-      `00000000-0000-4000-8000-000000000000/project/branding/00000000-0000-4000-8000-${String(index++).padStart(12, '0')}.${ext}`
-  );
+  return resolveBrandingAssets(customization, placeholderBrandingPath());
 }
 
 describe('perm-front-page', () => {

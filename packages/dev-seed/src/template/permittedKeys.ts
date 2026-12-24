@@ -31,6 +31,7 @@ import { resolveCollectionName } from './collectionNames';
 import { LINK_SENTINELS } from './linkSentinels';
 import type { BulkImportReference } from '@openvaa/app-shared';
 import type { Enums, TablesInsert } from '@openvaa/supabase-types';
+import type { TemplateCustomization } from '../brandingAssets';
 import type { SCOPE_PARENT_COLLECTIONS, ScopeLinkKey, SentinelPayload } from './linkSentinels';
 
 // -----------------------------------------------------------------------------
@@ -844,6 +845,7 @@ export type EntityTypeList = Array<Enums<'entity_type'>>;
 type NarrowedColumns = {
   question_categories: { entity_type?: EntityTypeList | null };
   questions: { entity_type?: EntityTypeList | null };
+  app_settings: { customization?: TemplateCustomization };
 };
 
 /** The DB columns of `TCollection`, every one optional, with the columns {@link NarrowedColumns} names for it replaced by their narrower types. */

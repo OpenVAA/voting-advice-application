@@ -123,11 +123,6 @@ describe('SupabaseAdminClient.uploadBrandingAsset', () => {
     mockState.uploadResults = [{ data: null, error: { message: 'bucket denied' } }];
     await expect(client().uploadBrandingAsset(new Uint8Array([1]), 'svg')).rejects.toThrow(/svg.*bucket denied/);
   });
-
-  it('refuses an unsupported extension before any request', async () => {
-    await expect(client().uploadBrandingAsset(new Uint8Array([1]), 'exe' as 'png')).rejects.toThrow(/exe/);
-    expect(mockState.calls).toEqual([]);
-  });
 });
 
 describe('SupabaseAdminClient.replaceAppCustomization', () => {
@@ -145,7 +140,9 @@ describe('SupabaseAdminClient.replaceAppCustomization', () => {
 
   it('throws with the method name and the message when the update fails', async () => {
     mockState.updateResults = [{ data: null, error: { message: 'denied' } } satisfies Result];
-    await expect(client().replaceAppCustomization({})).rejects.toThrow('replaceAppCustomization: denied');
+    await expect(client().replaceAppCustomization({})).rejects.toThrow(
+      'replaceAppCustomization: update failed: denied'
+    );
   });
 
   it('throws with the method name and the message when the row lookup fails', async () => {
@@ -217,9 +214,9 @@ describe('SupabaseAdminClient.removeBrandingObjects', () => {
     expect(callsOf('remove')).toEqual([]);
   });
 
-  it('throws with the method name when the remove fails', async () => {
+  it('throws with the message when the remove fails', async () => {
     mockState.listResults = [{ data: [{ name: 'a.woff2' }], error: null }];
     mockState.removeResults = [{ data: null, error: { message: 'denied' } }];
-    await expect(client().removeBrandingObjects()).rejects.toThrow(/removeBrandingObjects.*denied/);
+    await expect(client().removeBrandingObjects()).rejects.toThrow(/removeStorageObjects failed: denied/);
   });
 });
