@@ -1,0 +1,133 @@
+{
+  "adminApp.texts": {
+    "title": "Texts",
+    "intro": "The words of the apps and of the emails they send. Search for a text by what it says and reword it in the languages of the project. Only what you reword is stored.",
+    "columns": {
+      "text": "Text",
+      "app": "Where",
+      "state": "State"
+    },
+    "searchPlaceholder": "Search by text or key",
+    "show": "Show in the list",
+    "unused": {
+      "removeAll": "Remove all of them",
+      "count": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "1 stored text is no longer in the apps.",
+            "count=*": "{count} stored texts are no longer in the apps."
+          }
+        }
+      ],
+      "explanation": "The apps no longer have this text, so what is stored for it is shown nowhere.",
+      "remove": "Remove",
+      "removeTitle": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "Remove 1 stored text?",
+            "count=*": "Remove {count} stored texts?"
+          }
+        }
+      ],
+      "consequence": "The apps do not show it, so nothing changes in them. The wording cannot be brought back.",
+      "removed": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "1 stored text was removed.",
+            "count=*": "{count} stored texts were removed."
+          }
+        }
+      ],
+      "changed": "Somebody else has changed these texts. Reload the page and try again."
+    },
+    "total": [
+      {
+        "declarations": ["input count"],
+        "selectors": ["count"],
+        "match": {
+          "count=1": "1 text",
+          "count=*": "{count} texts"
+        }
+      }
+    ],
+    "changedIn": "Reworded: {languages}",
+    "brokenIn": "Has a problem: {languages}",
+    "broken": [
+      {
+        "declarations": ["input count"],
+        "selectors": ["count"],
+        "match": {
+          "count=1": "1 reworded text has a problem.",
+          "count=*": "{count} reworded texts have a problem."
+        }
+      }
+    ],
+    "apps": {
+      "voter": "Voter App",
+      "contestant": "Contestant App",
+      "admin": "Admin App",
+      "mail": "Account emails",
+      "extension": "Additions of this deployment"
+    },
+    "states": {
+      "changed": "Reworded",
+      "broken": "Has a problem",
+      "unused": "No longer in the apps"
+    },
+    "editor": {
+      "title": "Reword a text",
+      "shipped": "Original text:",
+      "useShipped": "Use the original",
+      "useShippedOf": "Use the original: {language}",
+      "parameters": "The app fills in {names}. Keep them as they are, wherever they fit in the sentence.",
+      "forms": "This text has several forms, such as one for a single item and one for many. Change only the words inside the inner braces, and keep the form named other.",
+      "brokenStored": "This text has a problem, and the apps may show it wrongly or show the original."
+    },
+    "problems": {
+      "syntax": "The braces or the forms are not written correctly near character {position}.",
+      "missingOther": "A text with several forms needs the form named other.",
+      "missingParameters": "Something the app fills in is missing: {names}.",
+      "unknownParameters": "The app cannot fill in {names}.",
+      "misusedParameters": "Use {names} in the same way as the original text.",
+      "quoted": "A straight apostrophe before a brace keeps {names} from being filled in. Use a curly apostrophe.",
+      "unknownTags": "The original text does not use these tags: {names}.",
+      "unbalancedTags": "These tags are not opened and closed in pairs: {names}.",
+      "tooLong": "The text can have at most {max} characters.",
+      "lineBreak": "The text must be on one line."
+    },
+    "transfer": {
+      "exportTitle": "Export texts for translation",
+      "exportScope": "The file has a row for each text of the chosen apps and a column for each language, as the apps show them now, whatever the filters show.",
+      "importTitle": "Import translated texts",
+      "importIntro": "Choose a file exported from this page. Only the texts that differ from the originals are stored, and you see the changes before anything is saved.",
+      "absent": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "1 text is not in the file and stays as it is.",
+            "count=*": "{count} texts are not in the file and stay as they are."
+          }
+        }
+      ],
+      "noChanges": "The file matches the texts the apps show: importing it would change nothing.",
+      "kind": "Text",
+      "unknownTexts": [
+        {
+          "declarations": ["input count", "input keys"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "1 text in the file is not in the apps and is left out: {keys}.",
+            "count=*": "{count} texts in the file are not in the apps and are left out, such as {keys}."
+          }
+        }
+      ]
+    }
+  }
+}

@@ -4,6 +4,7 @@ import { svelte } from '@sveltejs/vite-plugin-svelte';
 import { configDefaults, defineConfig } from 'vitest/config';
 import { VIRTUAL_MODULES } from './extensionContract.js';
 import { exactly, extensionAliases } from './vite.extensionAliases';
+import { TEXT_CATALOG_MODULE } from './vite.textCatalog';
 
 // `apps/frontend/package.json` declares `type: module`, so `__dirname` does not exist here and this file only ever saw one because Vite's config bundler injects a definition for it. That shim is an implementation detail of the loader, not a property of the module, so derive the directory from `import.meta.url` instead of depending on it.
 const here = fileURLToPath(new URL('.', import.meta.url));
@@ -131,7 +132,12 @@ export default defineConfig({
       ).map(([id, stub]) => ({
         find: exactly(id),
         replacement: path.resolve(here, 'src/lib/testing/__mocks__', stub)
-      }))
+      })),
+      // The catalogue of every text, a few of them
+      {
+        find: exactly(TEXT_CATALOG_MODULE),
+        replacement: path.resolve(here, 'src/lib/testing/__mocks__/text-catalog.ts')
+      }
     ]
   },
   test: {

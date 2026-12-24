@@ -21,6 +21,9 @@ export type ProjectSettings = z.infer<typeof ProjectSettingsSchema>;
 /** A stored member of the app settings at a path; one without a `value` is not stored. */
 export type SettingMember = { path: Array<string>; value?: unknown };
 
+/** Texts of the applications by locale, by key; null for one the project does not override. */
+export type TextOverrides = Record<string, Record<string, string | null>>;
+
 /** The outcome of a save of settings. `changed`: a setting that the save names has been stored with another value since it was read, and nothing was saved. */
 export type SaveSettingsOutcome = { type: 'saved' } | { type: 'changed' } | AdminRpcRefusal;
 
@@ -98,6 +101,33 @@ export class SupabaseSettingsAdminWriter extends SupabaseImportAdminWriter {
       p_changes: changes as Json
     });
     return saveOutcome('admin_save_app_settings', error);
+  }
+
+  /**
+   * Read the stored customization as it is, unchecked.
+   * @returns The stored object, empty for a project without one, or a failure.
+   */
+  async getStoredCustomization(): Promise<{ type: 'success'; customization: unknown } | { type: 'failure' }> {
+    const { data, error } = await this.scopedFrom('app_settings').select('customization').maybeSingle();
+    if (error) {
+      reportRpcFailure('app_settings.select', error.code);
+      return { type: 'failure' };
+    }
+    return { type: 'success', customization: data?.customization ?? {} };
+  }
+
+  /**
+   * Set and remove texts of the project's stored translation overrides. Every other text is kept.
+   * @param expected - The texts the save was made against, at least those of `changes`.
+   * @param changes - The texts to write; null removes one.
+   */
+  async saveTextOverrides(expected: TextOverrides, changes: TextOverrides): Promise<SaveSettingsOutcome> {
+    const { error } = await this.supabase.rpc('admin_save_text_overrides', {
+      p_project_id: this.projectId,
+      p_expected: expected,
+      p_changes: changes
+    });
+    return saveOutcome('admin_save_text_overrides', error);
   }
 
   /**

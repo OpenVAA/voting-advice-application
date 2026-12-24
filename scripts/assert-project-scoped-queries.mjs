@@ -444,6 +444,7 @@ const PROJECT_SCOPED_RPCS = {
   admin_import_project: 'requires p_project_id',
   admin_save_app_settings: 'requires p_project_id',
   admin_save_project_settings: 'requires p_project_id',
+  admin_save_text_overrides: 'requires p_project_id',
   fail_stale_admin_jobs: 'requires p_project_id',
   admin_pending_tasks_across:
     'scoped-by-identity: a project list, each entry kept only where user_can grants project.edit_entities',

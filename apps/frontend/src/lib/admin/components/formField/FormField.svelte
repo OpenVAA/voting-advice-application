@@ -20,6 +20,7 @@ One labelled control of an Admin form: the label, the control, an optional hint 
 - `value`: the bindable value of every type but `file` and `checkbox`.
 - `checked`: the bindable state of a `checkbox`.
 - `selectOnFocus`: select the control's text when it takes focus. Default: `false`
+- `rows`: the height of a `textarea`, in lines. Default: `3`
 - `labelClass`: classes of the label.
 - `aria-describedby`: further descriptions, listed before the hint and the error.
 - `containerProps`: attributes of the wrapping `<div>`.
@@ -64,6 +65,7 @@ One labelled control of an Admin form: the label, the control, an optional hint 
     value = $bindable(),
     checked = $bindable(false),
     selectOnFocus = false,
+    rows = 3,
     labelClass,
     'aria-describedby': callerDescribedBy,
     containerProps = {},
@@ -135,7 +137,7 @@ One labelled control of an Admin form: the label, the control, an optional hint 
         {...concatClass(restProps, 'textarea w-full vaa-control-edge')}
         {...controlAria}
         {id}
-        rows="3"
+        {rows}
         {required}
         aria-required={ariaRequired}
         bind:value

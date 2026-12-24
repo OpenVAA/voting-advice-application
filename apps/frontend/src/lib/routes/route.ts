@@ -194,6 +194,8 @@ export const ROUTE = {
   AdminAppSettings: `${ADMIN_PROT}/settings`,
   /** One group of settings, named by its id. */
   AdminAppSettingsGroup: `${ADMIN_PROT}/settings/[group]`,
+  AdminAppText: `${ADMIN_PROT}/texts/[id]`,
+  AdminAppTexts: `${ADMIN_PROT}/texts`,
   AdminAppJobs: `${ADMIN_PROT}/jobs`,
   AdminAppQuestionInfoGeneration: `${ADMIN_PROT}/question-info`,
   AdminAppArgumentCondensation: `${ADMIN_PROT}/argument-condensation`,

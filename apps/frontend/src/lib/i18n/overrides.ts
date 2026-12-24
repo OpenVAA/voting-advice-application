@@ -99,9 +99,12 @@ function describeWithoutMessage(err: unknown): string {
 }
 
 /**
- * The name and element type of every argument in an ICU message, including those nested in select and plural options and in tags.
+ * The name and element type of every argument in an ICU message, including those nested in select and plural options and in tags. A name used with several types is given as one that needs a value, where it has one.
  */
-function collectArguments(elements: ReadonlyArray<MessageElement>, found = new Map<string, TYPE>()): Map<string, TYPE> {
+export function collectArguments(
+  elements: ReadonlyArray<MessageElement>,
+  found = new Map<string, TYPE>()
+): Map<string, TYPE> {
   for (const element of elements) {
     if (ARGUMENT_TYPES.has(element.type) && 'value' in element && typeof element.value === 'string') {
       if (!found.has(element.value) || REQUIRED_TYPES.has(element.type)) found.set(element.value, element.type);

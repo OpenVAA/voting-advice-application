@@ -20,6 +20,7 @@ const UNCAPPED_ACTIONS: Readonly<Record<string, ReadonlySet<string>>> = {
   [ROUTE.AdminAppAlliances]: TRANSFER_ACTIONS,
   [ROUTE.AdminAppFactions]: TRANSFER_ACTIONS,
   [ROUTE.AdminAppProjectFile]: TRANSFER_ACTIONS,
+  [ROUTE.AdminAppTexts]: TRANSFER_ACTIONS,
   [ROUTE.AdminAppContestant]: new Set(['?/uploadImage']),
   [ROUTE.AdminAppContestantEdit]: ENTITY_SAVE_ACTIONS,
   [ROUTE.AdminAppAlliance]: ENTITY_SAVE_ACTIONS,

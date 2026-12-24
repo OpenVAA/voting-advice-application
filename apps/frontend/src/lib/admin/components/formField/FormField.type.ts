@@ -74,6 +74,10 @@ export type FormFieldProps = Omit<
    */
   selectOnFocus?: boolean;
   /**
+   * The height of a `textarea`, in lines of text. @default 3
+   */
+  rows?: number;
+  /**
    * Classes of the label, merged after the default ones.
    */
   labelClass?: string;

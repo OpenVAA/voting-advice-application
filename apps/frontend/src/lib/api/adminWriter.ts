@@ -90,7 +90,8 @@ export {
 export type {
   ProjectSettings,
   SaveSettingsOutcome,
-  SettingMember
+  SettingMember,
+  TextOverrides
 } from './adapters/supabase/adminWriter/supabaseSettingsAdminWriter';
 export type {
   ImportStructureOutcome,

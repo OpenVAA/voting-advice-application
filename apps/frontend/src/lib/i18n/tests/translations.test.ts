@@ -177,6 +177,41 @@ const SAME_AS_BASE_LOCALE: ReadonlyArray<SameAsBaseLocale> = [
     value: 'Administration',
     reason: 'the same word in French'
   },
+  {
+    locale: 'lb',
+    file: 'adminApp.texts.json',
+    key: 'adminApp.texts.columns.text',
+    value: 'Text',
+    reason: 'the same word in Luxembourgish'
+  },
+  {
+    locale: 'lb',
+    file: 'adminApp.texts.json',
+    key: 'adminApp.texts.transfer.kind',
+    value: 'Text',
+    reason: 'the same word in Luxembourgish'
+  },
+  {
+    locale: 'sv',
+    file: 'adminApp.texts.json',
+    key: 'adminApp.texts.columns.text',
+    value: 'Text',
+    reason: 'the same word in Swedish'
+  },
+  {
+    locale: 'sv',
+    file: 'adminApp.texts.json',
+    key: 'adminApp.texts.transfer.kind',
+    value: 'Text',
+    reason: 'the same word in Swedish'
+  },
+  {
+    locale: 'sv',
+    file: 'adminApp.texts.json',
+    key: 'adminApp.texts.total#0/count=1',
+    value: '1 text',
+    reason: 'the same word in Swedish'
+  },
   { locale: 'fr', file: 'common.json', key: 'common.info', value: 'Info', reason: 'the same word in French' },
   { locale: 'fr', file: 'common.json', key: 'common.menu', value: 'Menu', reason: 'the same word in French' },
   {

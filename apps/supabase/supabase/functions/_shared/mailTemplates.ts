@@ -580,16 +580,16 @@ export const DEFAULT_APP_NAMES: Readonly<Record<MailLocale, string>> = Object.fr
 });
 
 /** The translation-override key of the app name. */
-const APP_NAME_KEY = 'dynamic.appName';
+export const APP_NAME_KEY = 'dynamic.appName';
 
 /** The longest app name, after trimming. */
-const MAX_APP_NAME_LENGTH = 100;
+export const MAX_APP_NAME_LENGTH = 100;
 
 /** The longest subject override, after trimming. */
-const MAX_SUBJECT_LENGTH = 200;
+export const MAX_SUBJECT_LENGTH = 200;
 
 /** The longest override of any other sentence, after trimming. */
-const MAX_SENTENCE_LENGTH = 1000;
+export const MAX_SENTENCE_LENGTH = 1000;
 
 /**
  * Freeze one locale's sentences of a link mail.

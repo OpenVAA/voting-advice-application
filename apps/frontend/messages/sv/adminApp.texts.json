@@ -1,0 +1,133 @@
+{
+  "adminApp.texts": {
+    "title": "Texter",
+    "intro": "Orden i apparna och i e-posten de skickar. Sök en text efter vad som står i den och formulera om den på projektets språk. Bara det du formulerar om sparas.",
+    "columns": {
+      "text": "Text",
+      "app": "Var",
+      "state": "Status"
+    },
+    "searchPlaceholder": "Sök efter text eller nyckel",
+    "show": "Visa i listan",
+    "unused": {
+      "removeAll": "Ta bort alla",
+      "count": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "1 sparad text finns inte längre i apparna.",
+            "count=*": "{count} sparade texter finns inte längre i apparna."
+          }
+        }
+      ],
+      "explanation": "Apparna har inte längre den här texten, så det som är sparat visas ingenstans.",
+      "remove": "Ta bort",
+      "removeTitle": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "Ta bort 1 sparad text?",
+            "count=*": "Ta bort {count} sparade texter?"
+          }
+        }
+      ],
+      "consequence": "Apparna visar det inte, så inget ändras i dem. Formuleringen kan inte återställas.",
+      "removed": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "1 sparad text togs bort.",
+            "count=*": "{count} sparade texter togs bort."
+          }
+        }
+      ],
+      "changed": "Någon annan har ändrat de här texterna. Ladda om sidan och försök igen."
+    },
+    "total": [
+      {
+        "declarations": ["input count"],
+        "selectors": ["count"],
+        "match": {
+          "count=1": "1 text",
+          "count=*": "{count} texter"
+        }
+      }
+    ],
+    "changedIn": "Omformulerad: {languages}",
+    "brokenIn": "Har ett fel: {languages}",
+    "broken": [
+      {
+        "declarations": ["input count"],
+        "selectors": ["count"],
+        "match": {
+          "count=1": "1 omformulerad text har ett fel.",
+          "count=*": "{count} omformulerade texter har ett fel."
+        }
+      }
+    ],
+    "apps": {
+      "voter": "Väljarappen",
+      "contestant": "Kandidatappen",
+      "admin": "Administrationsappen",
+      "mail": "Konto-e-post",
+      "extension": "Tillägg i den här installationen"
+    },
+    "states": {
+      "changed": "Omformulerad",
+      "broken": "Har ett fel",
+      "unused": "Finns inte längre i apparna"
+    },
+    "editor": {
+      "title": "Formulera om en text",
+      "shipped": "Ursprunglig text:",
+      "useShipped": "Använd originalet",
+      "useShippedOf": "Använd originalet: {language}",
+      "parameters": "Appen fyller i {names}. Behåll dem som de är, var de än passar i meningen.",
+      "forms": "Den här texten har flera former, till exempel en för en enda och en för flera. Ändra bara orden inom de innersta klammerparenteserna och behåll formen other.",
+      "brokenStored": "Den här texten har ett fel, och apparna kan visa den fel eller visa originalet."
+    },
+    "problems": {
+      "syntax": "Klammerparenteserna eller formerna är felskrivna nära tecken {position}.",
+      "missingOther": "En text med flera former behöver formen other.",
+      "missingParameters": "Något som appen fyller i saknas: {names}.",
+      "unknownParameters": "Appen kan inte fylla i {names}.",
+      "misusedParameters": "Använd {names} på samma sätt som i den ursprungliga texten.",
+      "quoted": "En rak apostrof före en klammerparentes hindrar att {names} fylls i. Använd en böjd apostrof.",
+      "unknownTags": "Den ursprungliga texten använder inte dessa taggar: {names}.",
+      "unbalancedTags": "Dessa taggar öppnas och stängs inte parvis: {names}.",
+      "tooLong": "Texten får ha högst {max} tecken.",
+      "lineBreak": "Texten måste stå på en rad."
+    },
+    "transfer": {
+      "exportTitle": "Exportera texter för översättning",
+      "exportScope": "Filen har en rad för varje text i de valda apparna och en kolumn för varje språk, så som apparna visar dem nu, oavsett filter.",
+      "importTitle": "Importera översatta texter",
+      "importIntro": "Välj en fil som exporterats från den här sidan. Bara texter som skiljer sig från originalen sparas, och du ser ändringarna innan något sparas.",
+      "absent": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "1 text finns inte i filen och förblir oförändrad.",
+            "count=*": "{count} texter finns inte i filen och förblir oförändrade."
+          }
+        }
+      ],
+      "noChanges": "Filen motsvarar de texter som apparna visar: en import skulle inte ändra något.",
+      "kind": "Text",
+      "unknownTexts": [
+        {
+          "declarations": ["input count", "input keys"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "1 text i filen finns inte i apparna och utelämnas: {keys}.",
+            "count=*": "{count} texter i filen finns inte i apparna och utelämnas, till exempel {keys}."
+          }
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,133 @@
+{
+  "adminApp.texts": {
+    "title": "Textes",
+    "intro": "Les textes des applications et des e-mails qu’elles envoient. Cherchez un texte d’après ce qu’il dit et reformulez-le dans les langues du projet. Seul ce que vous reformulez est enregistré.",
+    "columns": {
+      "text": "Texte",
+      "app": "Où",
+      "state": "État"
+    },
+    "searchPlaceholder": "Rechercher par texte ou par clé",
+    "show": "Afficher dans la liste",
+    "unused": {
+      "removeAll": "Tout supprimer",
+      "count": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "1 texte enregistré n’existe plus dans les applications.",
+            "count=*": "{count} textes enregistrés n’existent plus dans les applications."
+          }
+        }
+      ],
+      "explanation": "Les applications n’ont plus ce texte : ce qui est enregistré n’est affiché nulle part.",
+      "remove": "Supprimer",
+      "removeTitle": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "Supprimer 1 texte enregistré ?",
+            "count=*": "Supprimer {count} textes enregistrés ?"
+          }
+        }
+      ],
+      "consequence": "Les applications ne l’affichent pas : rien n’y change. La formulation ne peut pas être récupérée.",
+      "removed": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "1 texte enregistré a été supprimé.",
+            "count=*": "{count} textes enregistrés ont été supprimés."
+          }
+        }
+      ],
+      "changed": "Quelqu’un d’autre a modifié ces textes. Rechargez la page et réessayez."
+    },
+    "total": [
+      {
+        "declarations": ["input count"],
+        "selectors": ["count"],
+        "match": {
+          "count=1": "1 texte",
+          "count=*": "{count} textes"
+        }
+      }
+    ],
+    "changedIn": "Reformulé : {languages}",
+    "brokenIn": "Problème : {languages}",
+    "broken": [
+      {
+        "declarations": ["input count"],
+        "selectors": ["count"],
+        "match": {
+          "count=1": "1 texte reformulé présente un problème.",
+          "count=*": "{count} textes reformulés présentent un problème."
+        }
+      }
+    ],
+    "apps": {
+      "voter": "Application des électeurs",
+      "contestant": "Application des candidats",
+      "admin": "Application d’administration",
+      "mail": "E-mails de compte",
+      "extension": "Ajouts de cette installation"
+    },
+    "states": {
+      "changed": "Reformulé",
+      "broken": "Présente un problème",
+      "unused": "Absent des applications"
+    },
+    "editor": {
+      "title": "Reformuler un texte",
+      "shipped": "Texte d’origine :",
+      "useShipped": "Utiliser l’original",
+      "useShippedOf": "Utiliser l’original : {language}",
+      "parameters": "L’application remplit {names}. Conservez-les tels quels, où que ce soit dans la phrase.",
+      "forms": "Ce texte a plusieurs formes, par exemple une pour un seul élément et une pour plusieurs. Ne modifiez que les mots entre les accolades intérieures et conservez la forme other.",
+      "brokenStored": "Ce texte présente un problème : les applications peuvent mal l’afficher ou afficher l’original."
+    },
+    "problems": {
+      "syntax": "Les accolades ou les formes sont mal écrites vers le caractère {position}.",
+      "missingOther": "Un texte à plusieurs formes doit avoir la forme other.",
+      "missingParameters": "Il manque un élément que l’application remplit : {names}.",
+      "unknownParameters": "L’application ne peut pas remplir {names}.",
+      "misusedParameters": "Utilisez {names} de la même manière que dans le texte d’origine.",
+      "quoted": "Une apostrophe droite avant une accolade empêche de remplir {names}. Utilisez une apostrophe courbe.",
+      "unknownTags": "Le texte d’origine n’utilise pas ces balises : {names}.",
+      "unbalancedTags": "Ces balises ne sont pas ouvertes et fermées par paires : {names}.",
+      "tooLong": "Le texte peut avoir au plus {max} caractères.",
+      "lineBreak": "Le texte doit tenir sur une seule ligne."
+    },
+    "transfer": {
+      "exportTitle": "Exporter les textes à traduire",
+      "exportScope": "Le fichier contient une ligne par texte des applications choisies et une colonne par langue, tels que les applications les affichent, quels que soient les filtres.",
+      "importTitle": "Importer les textes traduits",
+      "importIntro": "Choisissez un fichier exporté depuis cette page. Seuls les textes différents des originaux sont enregistrés, et vous voyez les modifications avant l’enregistrement.",
+      "absent": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "1 texte n’est pas dans le fichier et reste inchangé.",
+            "count=*": "{count} textes ne sont pas dans le fichier et restent inchangés."
+          }
+        }
+      ],
+      "noChanges": "Le fichier correspond aux textes affichés par les applications : l’importer ne changerait rien.",
+      "kind": "Texte",
+      "unknownTexts": [
+        {
+          "declarations": ["input count", "input keys"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "1 texte du fichier n’existe pas dans les applications et est ignoré : {keys}.",
+            "count=*": "{count} textes du fichier n’existent pas dans les applications et sont ignorés, par exemple {keys}."
+          }
+        }
+      ]
+    }
+  }
+}

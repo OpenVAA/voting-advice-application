@@ -14,6 +14,7 @@ import { ignoreUnchangedGenerated } from './vite.ignoreUnchangedGenerated.ts';
 import { resolveProjectIdEnv } from './vite.projectIdEnv.ts';
 import { restartOnRootEnv } from './vite.restartOnRootEnv.ts';
 import { settingsTheme } from './vite.settingsTheme.ts';
+import { textCatalog } from './vite.textCatalog.ts';
 
 // The root `.env` lives two levels above `apps/frontend`. `apps/frontend/package.json` declares `type: module`, so `__dirname` is unavailable here — derive the repo root from `import.meta.url`.
 const repoRoot = fileURLToPath(new URL('../../', import.meta.url));
@@ -44,6 +45,7 @@ export default defineConfig(({ mode }) => {
       tailwindcss(),
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       paraglideVitePlugin(PARAGLIDE_OPTIONS) as any,
+      textCatalog({ frontendDir: fileURLToPath(new URL('./', import.meta.url)), project: PARAGLIDE_OPTIONS.project }),
       {
         name: 'openvaa:assert-compiled-messages',
         apply: 'build',

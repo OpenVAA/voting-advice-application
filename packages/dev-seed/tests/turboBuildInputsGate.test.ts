@@ -189,6 +189,12 @@ describe('the instance overlay is part of the build cache key', () => {
     ).toHaveLength(1);
   });
 
+  it('@openvaa/frontend#build reads the account mails, whose sentences are among the texts an admin rewords', () => {
+    expect(
+      endingWith(task('@openvaa/frontend#build').resolvedTaskDefinition.inputs, '_shared/mailTemplates.ts')
+    ).toHaveLength(1);
+  });
+
   it('@openvaa/frontend#build hashes OPENVAA_INSTANCE_DIR, which names the overlay directory', () => {
     expect(task('@openvaa/frontend#build').resolvedTaskDefinition.env).toContain('OPENVAA_INSTANCE_DIR');
   });
