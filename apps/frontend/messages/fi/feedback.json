@@ -1,0 +1,33 @@
+{
+  "feedback": {
+    "description": {
+      "counter": "Merkkejä jäljellä: {remaining}",
+      "label": "Muut kommentit",
+      "placeholder": "Muut kommentit tai ehdotukset"
+    },
+    "emailIntro": "Voit halutessasi myös lähettää meille sähköpostia osoitteeseen",
+    "error": {
+      "emailIntro": "Voit kopioida kirjoittamasi tekstin ja lähettää sen meille sähköpostilla. Pitkä viesti voi lyhentyä sähköpostissa, joten liitä kopioitu teksti siihen.",
+      "emailSubject": "Palaute: {appName}",
+      "message": "Anteeksi, palautteen lähettämisessä tapahtui virhe."
+    },
+    "popupTitle": "Mitä mieltä olet palvelusta {appName}?",
+    "rating": {
+      "label": "Yleisarvio vaalikoneesta",
+      "valueLabel": [
+        {
+          "declarations": ["input rating", "input ratingMax"],
+          "selectors": ["rating"],
+          "match": {
+            "rating=0": "Ei arviota",
+            "rating=*": "Arvio {rating} maksimista {ratingMax}"
+          }
+        }
+      ]
+    },
+    "send": "Anna palautetta",
+    "sending": "Lähetetään…",
+    "thanks": "Kiitos palautteestasi!",
+    "title": "Palaute"
+  }
+}

@@ -1,0 +1,414 @@
+{
+  "adminApp.import": {
+    "actions": {
+      "import": "Tuo kysymyksiä",
+      "export": "Vie kysymykset"
+    },
+    "export": {
+      "nothing": "Vietäviä teemoja tai kysymyksiä ei vielä ole.",
+      "title": "Vie kysymykset",
+      "format": {
+        "legend": "Tiedostomuoto",
+        "json": "JSON-tiedosto",
+        "jsonHint": "Säilyttää kaiken täsmälleen. Käytä sitä varmuuskopioihin ja kysymysten siirtämiseen toiseen projektiin.",
+        "csv": "CSV-tiedosto",
+        "csvHint": "Taulukko-ohjelmille: yksi rivi kutakin teemaa tai kysymystä kohden. Tallennetaan UTF-8-muodossa BOM-merkillä, jotta Excel lukee kaikkien kielten kirjaimet.",
+        "xlsx": "Excel-työkirja (XLSX)",
+        "xlsxHint": "Samat sarakkeet kuin CSV:ssä, ilman erotin- ja merkistöongelmia, joita CSV:llä on Excelissä."
+      },
+      "expansion": {
+        "label": "Sarakkeet",
+        "default": "Oletus: yksi sarake kieltä kohden jokaiselle tekstille, vastausvaihtoehtojen nimet mukaan lukien",
+        "all": "Kaikki: yksi sarake jokaiselle arvolle, mukautetut tiedot ja asetukset mukaan lukien",
+        "none": "Ei mitään: yksi sarake kenttää kohden, tekstit ja vastausvaihtoehdot JSON-muodossa",
+        "hint": "Jokainen asetus tuodaan takaisin muuttumattomana. Oletus sopii kääntäjille; Ei mitään tuottaa vähiten sarakkeita."
+      },
+      "imagesOmitted": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=0": "Tiedostosta ei jätetä pois kuvia.",
+            "count=1": "1 kuvaa ei viedä: tiedostomuoto ei sisällä kuvia. Kun tiedosto myöhemmin tuodaan, tallennettu kuva säilyy.",
+            "count=*": "{count} kuvaa ei viedä: tiedostomuoto ei sisällä kuvia. Kun tiedosto myöhemmin tuodaan, tallennetut kuvat säilyvät."
+          }
+        }
+      ],
+      "unservedLocales": "Teksti kielillä {languages}, joita tämä projekti ei käytä, jätetään tiedostosta pois. Kun tiedosto tuodaan myöhemmin, tallennettu teksti säilyy.",
+      "download": "Lataa tiedosto",
+      "done": [
+        {
+          "declarations": ["input fileName", "input categories", "input questions"],
+          "selectors": ["categories", "questions"],
+          "match": {
+            "categories=0, questions=0": "Viety {fileName}: ei teemoja ja ei kysymyksiä.",
+            "categories=0, questions=1": "Viety {fileName}: ei teemoja ja 1 kysymys.",
+            "categories=0, questions=*": "Viety {fileName}: ei teemoja ja {questions} kysymystä.",
+            "categories=1, questions=0": "Viety {fileName}: 1 teema ja ei kysymyksiä.",
+            "categories=1, questions=1": "Viety {fileName}: 1 teema ja 1 kysymys.",
+            "categories=1, questions=*": "Viety {fileName}: 1 teema ja {questions} kysymystä.",
+            "categories=*, questions=0": "Viety {fileName}: {categories} teemaa ja ei kysymyksiä.",
+            "categories=*, questions=1": "Viety {fileName}: {categories} teemaa ja 1 kysymys.",
+            "categories=*, questions=*": "Viety {fileName}: {categories} teemaa ja {questions} kysymystä."
+          }
+        }
+      ],
+      "doneImages": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=0": "Kuvia ei jätetty pois.",
+            "count=1": "1 kuva jätettiin pois.",
+            "count=*": "{count} kuvaa jätettiin pois."
+          }
+        }
+      ],
+      "failed": "Tiedostoa ei voitu luoda, eikä mitään ladattu. Yritä uudelleen.",
+      "refusedRows": "Tiedostoa ei voitu luoda: {items} ei voi viedä. {reason}",
+      "refusedCategories": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "1 teema",
+            "count=*": "{count} teemaa"
+          }
+        }
+      ],
+      "refusedQuestions": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "1 kysymys",
+            "count=*": "{count} kysymystä"
+          }
+        }
+      ],
+      "scope": [
+        {
+          "declarations": ["input categories", "input questions"],
+          "selectors": ["categories", "questions"],
+          "match": {
+            "categories=0, questions=0": "Tiedostossa on kaikki projektin teemat ja kysymykset luonnokset mukaan lukien, suodattimista riippumatta: ei teemoja ja ei kysymyksiä.",
+            "categories=0, questions=1": "Tiedostossa on kaikki projektin teemat ja kysymykset luonnokset mukaan lukien, suodattimista riippumatta: ei teemoja ja 1 kysymys.",
+            "categories=0, questions=*": "Tiedostossa on kaikki projektin teemat ja kysymykset luonnokset mukaan lukien, suodattimista riippumatta: ei teemoja ja {questions} kysymystä.",
+            "categories=1, questions=0": "Tiedostossa on kaikki projektin teemat ja kysymykset luonnokset mukaan lukien, suodattimista riippumatta: 1 teema ja ei kysymyksiä.",
+            "categories=1, questions=1": "Tiedostossa on kaikki projektin teemat ja kysymykset luonnokset mukaan lukien, suodattimista riippumatta: 1 teema ja 1 kysymys.",
+            "categories=1, questions=*": "Tiedostossa on kaikki projektin teemat ja kysymykset luonnokset mukaan lukien, suodattimista riippumatta: 1 teema ja {questions} kysymystä.",
+            "categories=*, questions=0": "Tiedostossa on kaikki projektin teemat ja kysymykset luonnokset mukaan lukien, suodattimista riippumatta: {categories} teemaa ja ei kysymyksiä.",
+            "categories=*, questions=1": "Tiedostossa on kaikki projektin teemat ja kysymykset luonnokset mukaan lukien, suodattimista riippumatta: {categories} teemaa ja 1 kysymys.",
+            "categories=*, questions=*": "Tiedostossa on kaikki projektin teemat ja kysymykset luonnokset mukaan lukien, suodattimista riippumatta: {categories} teemaa ja {questions} kysymystä."
+          }
+        }
+      ]
+    },
+    "import": {
+      "title": "Tuo kysymyksiä",
+      "steps": {
+        "choose": "Valitse tiedosto",
+        "checking": "Tiedostoa tarkistetaan",
+        "preview": "Tarkista muutokset",
+        "done": "Tuonti tallennettu"
+      },
+      "intro": "Rivit yhdistetään tallennettuihin teemoihin ja kysymyksiin ulkoisen tunnisteen perusteella. Rivi, jolla on uusi ulkoinen tunniste, luodaan; vastaava rivi päivitetään. Tyhjät solut jättävät tallennetut arvot ennalleen, eikä mitään poisteta.",
+      "file": {
+        "label": "Tuotava tiedosto",
+        "hint": "Tältä sivulta viety tai samassa muodossa kirjoitettu JSON-, CSV- tai Excel-tiedosto. Enintään {maxMb} Mt ja {maxRows} riviä."
+      },
+      "check": "Tarkista tiedosto",
+      "checking": "Tiedostoa verrataan tallennettuihin kysymyksiin…",
+      "checkFailed": "Tiedostoa ei voitu tarkistaa tallennettuja kysymyksiä vasten, eikä mitään tuotu. Yritä uudelleen.",
+      "chooseAnother": "Valitse toinen tiedosto",
+      "previewRegion": "Tiedoston rivit",
+      "commit": "Tuo muutokset"
+    },
+    "file": {
+      "missing": "Valitse tuotava tiedosto.",
+      "wrongType": "Valitse JSON-, CSV- tai Excel-tiedosto.",
+      "tooLarge": "Tiedosto on suurempi kuin {maxMb} Mt. Jaa se pienempiin tiedostoihin.",
+      "tooManyRows": "Tiedostossa on yli {maxRows} riviä. Jaa se pienempiin tiedostoihin.",
+      "empty": "Tiedosto on tyhjä.",
+      "readJson": "{fileName}: JSON, muotoversio {version}.",
+      "readCsv": "{fileName}: CSV, arvojen erottimena {separator}, {rows} riviä.",
+      "readXlsx": "{fileName}: Excel-työkirja, {rows} riviä.",
+      "separatorComma": "pilkku",
+      "separatorSemicolon": "puolipiste",
+      "separatorTab": "sarkain"
+    },
+    "summary": {
+      "create": "Luotavat",
+      "update": "Päivitettävät",
+      "confirm": "Vaativat vahvistuksesi",
+      "unchanged": "Ennallaan",
+      "errors": "Virheelliset",
+      "autoCategories": "Automaattisesti luodut teemat",
+      "notices": "Huomautukset",
+      "absent": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=0": "Kaikki tallennetut teemat ja kysymykset ovat tiedostossa.",
+            "count=1": "1 tallennettu teema tai kysymys puuttuu tiedostosta. Se jätetään ennalleen: tuonti ei koskaan poista eikä peru julkaisua.",
+            "count=*": "{count} tallennettua teemaa ja kysymystä puuttuu tiedostosta. Ne jätetään ennalleen: tuonti ei koskaan poista eikä peru julkaisua."
+          }
+        }
+      ],
+      "noChanges": "Tiedosto vastaa tallennettuja kysymyksiä: sen tuominen ei muuttaisi mitään.",
+      "serverCheckPending": "Tiedosto tarkistetaan tallennettuja kysymyksiä vasten, kun nämä virheet on korjattu."
+    },
+    "sections": {
+      "errors": "Virheet ({count})",
+      "confirm": "Vaativat vahvistuksen ({count})",
+      "create": "Luodaan ({count})",
+      "update": "Päivitetään ({count})",
+      "unchanged": "Ennallaan ({count})",
+      "errorsIntro": "Mitään ei voi tuoda ennen kuin nämä on korjattu. Korjaa ne tiedostossa ja valitse se sitten uudelleen.",
+      "confirmIntro": "Näihin kysymyksiin on vastattu, ja tuonti muuttaa vastausten merkitystä. Muutokset näkyvät kunkin kysymyksen kohdalla."
+    },
+    "row": {
+      "meta": "{kind} · {externalId} · {location}",
+      "inCategory": "teemassa {category}",
+      "kindQuestion": "Kysymys",
+      "kindCategory": "Teema",
+      "kindAutoCategory": "Teema, luotu automaattisesti",
+      "locationTable": "rivi {row}",
+      "locationJson": "kohde {position} kokoelmassa {collection}",
+      "collectionQuestions": "kysymykset",
+      "collectionCategories": "teemat"
+    },
+    "issue": {
+      "errorPrefix": "Virhe:",
+      "noticePrefix": "Huomautus:",
+      "atColumn": "Sarake {column}: {message}",
+      "atPath": "Kohdassa {path}: {message}"
+    },
+    "changes": {
+      "caption": "Muutokset: {name}",
+      "field": "Kenttä",
+      "before": "Nyt",
+      "after": "Tuonnin jälkeen",
+      "value": "Arvo",
+      "fieldLocale": "{field} ({language})",
+      "choiceLabel": "Vastausvaihtoehdon {choiceId} nimi ({language})",
+      "choiceValue": "Vastausvaihtoehdon {choiceId} arvo",
+      "path": "{field}: {path}",
+      "fields": {
+        "sortOrder": "Sijainti",
+        "color": "Väri",
+        "subtype": "Alatyyppi",
+        "electionRounds": "Vaalikierrokset",
+        "customData": "Mukautetut tiedot",
+        "settings": "Asetukset",
+        "draft": "Tila"
+      },
+      "empty": "(tyhjä)",
+      "cleared": "(tyhjennetty)",
+      "true": "Kyllä",
+      "false": "Ei"
+    },
+    "notices": {
+      "emptyOverStored": "{field} on tiedostossa tyhjä, joten tallennettu arvo säilyy. Poista se kirjoittamalla soluun {token}.",
+      "draftIgnored": [
+        {
+          "declarations": ["input kind", "input status"],
+          "selectors": ["kind", "status"],
+          "match": {
+            "kind=category, status=draft": "Luonnossolu ohitetaan: olemassa oleva teema säilyttää tilansa ja pysyy luonnoksena. Julkaise se listassa.",
+            "kind=category, status=visible": "Luonnossolu ohitetaan: olemassa oleva teema säilyttää tilansa ja näkyy edelleen äänestäjille. Peru sen julkaisu listassa.",
+            "kind=question, status=draft": "Luonnossolu ohitetaan: olemassa oleva kysymys säilyttää tilansa ja pysyy luonnoksena. Julkaise se listassa.",
+            "kind=question, status=visible": "Luonnossolu ohitetaan: olemassa oleva kysymys säilyttää tilansa ja näkyy edelleen äänestäjille. Peru sen julkaisu listassa."
+          }
+        }
+      ],
+      "newDraftDefault": "Tulee luonnoksena, koska sen luonnossolu on tyhjä. Kirjoita siihen false, niin se julkaistaan tuonnissa.",
+      "newPublished": [
+        {
+          "declarations": ["input when", "input category"],
+          "selectors": ["when"],
+          "match": {
+            "when=now": "Julkaistaan tuonnissa: äänestäjät näkevät sen heti.",
+            "when=category": "Julkaistaan tuonnissa: äänestäjät näkevät sen, kun sen teema {category} on julkaistu."
+          }
+        }
+      ],
+      "categoryPublishes": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=0": "Julkaistaan tuonnissa; yksikään sen kysymys ei tule äänestäjien näkyviin.",
+            "count=1": "Julkaistaan tuonnissa, mikä tuo 1 sen kysymyksen äänestäjien näkyviin.",
+            "count=*": "Julkaistaan tuonnissa, mikä tuo {count} sen kysymystä äänestäjien näkyviin."
+          }
+        }
+      ],
+      "autoCategory": "Luo luonnosteeman {category}, jota projektissa ei ole. Lähin olemassa oleva: {closest}. Jos haluat käyttää sitä, muuta tiedostoa ja valitse se uudelleen.",
+      "autoCategoryNoMatch": "Luo luonnosteeman {category}, jota projektissa ei ole. Projektissa ei ole teemaa, jolla olisi samankaltainen ulkoinen tunniste.",
+      "unservedLocales": "Tiedostossa on tekstiä kielillä {languages}, joita tämä projekti ei käytä. Sitä ei tuoda.",
+      "storedUnservedLocales": "Tallennetuissa kysymyksissä on tekstiä myös kielillä {languages}, joita tämä projekti ei käytä. Sitä ei näytetä tässä, ja tuonti säilyttää sen ennallaan.",
+      "sortOrderAppended": "Sijoitetaan viimeiseksi teemaan {category}.",
+      "sortOrderAppendedCategory": "Sijoitetaan viimeisen teeman jälkeen.",
+      "digitsId": "Ulkoinen tunniste {id} sisältää vain numeroita, ja tallennettu {stored} eroaa siitä vain alun nollien osalta. Taulukko-ohjelma on ehkä poistanut ne, joten tämä rivi luo uuden kohteen eikä päivitä kohdetta {stored}.",
+      "decimalComma": "{value} luettiin lukuna {number}.",
+      "scientificId": "Ulkoinen tunniste {id} näyttää luvulta, jonka taulukko-ohjelma on kirjoittanut uudelleen, esimerkiksi 1.23E+15. Tarkista, että se on tarkoittamasi tunniste.",
+      "clearOnEmptyStored": "{field} on jo tyhjä, joten {token} ei muuta mitään."
+    },
+    "confirm": {
+      "label": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=0": "Tuo vastattuihin kysymyksiin tehdyt muutokset",
+            "count=1": "Tuo muutokset 1 vastattuun kysymykseen",
+            "count=*": "Tuo muutokset {count} vastattuun kysymykseen"
+          }
+        }
+      ],
+      "hint": "Niiden tallennetut vastaukset säilyvät, mutta ne eivät ehkä enää kerro, mitä ehdokkaat ja puolueet tarkoittivat. Jokainen muutos näkyy kohdassa Vaativat vahvistuksen."
+    },
+    "commit": {
+      "reasonErrors": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=0": "Korjaa tiedoston virheet ja valitse se uudelleen.",
+            "count=1": "Korjaa tiedoston virheet ja valitse se uudelleen: 1 rivillä on virheitä.",
+            "count=*": "Korjaa tiedoston virheet ja valitse se uudelleen: {count} rivillä on virheitä."
+          }
+        }
+      ],
+      "reasonNothing": "Tuotavaa ei ole: tiedosto vastaa tallennettuja kysymyksiä.",
+      "reasonConfirm": "Rastita ensin vastattujen kysymysten vahvistus.",
+      "stale": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=0": "Mitään ei tuotu: teemat ja kysymykset muuttuivat tarkistuksen jälkeen. Tarkista tiedosto uudelleen nähdäksesi nykyiset muutokset.",
+            "count=1": "Mitään ei tuotu: 1 näistä teemoista ja kysymyksistä muuttui tarkistuksen jälkeen. Tarkista tiedosto uudelleen nähdäksesi nykyiset muutokset.",
+            "count=*": "Mitään ei tuotu: {count} näistä teemoista ja kysymyksistä muuttui tarkistuksen jälkeen. Tarkista tiedosto uudelleen nähdäksesi nykyiset muutokset."
+          }
+        }
+      ],
+      "recheck": "Tarkista tiedosto uudelleen",
+      "refusedAnswers": "Mitään ei tuotu: muutos tekisi jo annetuista vastauksista virheellisiä. Tarkista tiedosto uudelleen nähdäksesi, mitkä rivit.",
+      "refusedInvalid": "Mitään ei tuotu: tietokanta hylkäsi kysymyksen vastausvaihtoehdot, rajat tai teeman. Tarkista tiedosto uudelleen nähdäksesi, mitkä rivit.",
+      "refusedForbidden": "Mitään ei tuotu: sinulla ei ole enää oikeutta muokata projektin kysymyksiä.",
+      "failed": "Mitään ei tuotu virheen vuoksi. Yritä uudelleen."
+    },
+    "result": {
+      "done": "Tuonti on tallennettu.",
+      "created": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=0": "Teemoja tai kysymyksiä ei luotu",
+            "count=1": "1 teema tai kysymys luotu",
+            "count=*": "{count} teemaa ja kysymystä luotu"
+          }
+        }
+      ],
+      "updated": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=0": "Mitään ei päivitetty",
+            "count=1": "1 päivitetty",
+            "count=*": "{count} päivitetty"
+          }
+        }
+      ],
+      "autoCategories": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=0": "Teemoja ei luotu automaattisesti",
+            "count=1": "1 teema luotu automaattisesti (luonnoksena)",
+            "count=*": "{count} teemaa luotu automaattisesti (luonnoksina)"
+          }
+        }
+      ],
+      "drafts": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=0": "Yksikään uusi kysymys ei ole luonnos.",
+            "count=1": "1 uusi kysymys on luonnos: julkaise se listassa, kun se on valmis.",
+            "count=*": "{count} uutta kysymystä on luonnoksia: julkaise ne listassa, kun ne ovat valmiita."
+          }
+        }
+      ],
+      "pageBanner": "Tuonti tallennettu: {created} luotu, {updated} päivitetty."
+    },
+    "issues": {
+      "not_an_object": "Tiedosto ei ole kysymysvienti: sen sisältö ei ole JSON-objekti.",
+      "unsupported_format": "Tiedosto ei ole tämän sovelluksen kysymysvienti.",
+      "unsupported_version": "Muotoversiota {version} ei tueta. Vie tältä sivulta uusi tiedosto ja käytä sen rakennetta.",
+      "missing_version": "Tiedostossa ei ole muotoversiota.",
+      "mixed_versions": "Riveillä on eri muotoversiot.",
+      "not_utf8": "Tiedostoa ei ole tallennettu UTF-8-tekstinä. Tallenna se Excelissä muodossa \"CSV UTF-8\".",
+      "unclosed_quote": "Lainausmerkeissä olevaa arvoa ei ole suljettu, joten tiedoston loppua ei voi lukea.",
+      "missing_column": "Tiedostosta puuttuu sarake {column}, joka jokaisessa tiedostossa on oltava.",
+      "unknown_column": "{column} ei ole muodon sarake.",
+      "duplicate_column": "Sarake {column} esiintyy kahdesti.",
+      "ragged_row": "Rivillä on {count} arvoa, mutta otsikkorivillä {expected}.",
+      "unknown_kind": "Kirjoita kind-sarakkeeseen category tai question.",
+      "cell_not_allowed_for_kind": [
+        {
+          "declarations": ["input kind"],
+          "selectors": ["kind"],
+          "match": {
+            "kind=category": "Teemarivillä ei voi olla arvoa tässä sarakkeessa.",
+            "kind=question": "Kysymysrivillä ei voi olla arvoa tässä sarakkeessa."
+          }
+        }
+      ],
+      "invalid_json_cell": "Solu ei ole kelvollista JSONia.",
+      "invalid_boolean": "Kirjoita true tai false.",
+      "invalid_integer": "Kirjoita kokonaisluku.",
+      "invalid_number": "Kirjoita luku, esimerkiksi 2 tai -1.5.",
+      "invalid_type": "Arvo on väärää tyyppiä tälle kentälle.",
+      "invalid_value": "Arvo ei ole sallittu tässä.",
+      "out_of_range": "Arvo on sallitun alueen ulkopuolella.",
+      "invalid_format": "Arvo ei ole odotetussa muodossa.",
+      "unknown_key": "{key} ei ole muodon kenttä.",
+      "forbidden_key": "Kenttää {key} ei voi tuoda.",
+      "null_value": "Tyhjä arvo (null) ei ole sallittu tässä. Jätä kenttä pois, niin tallennettu arvo säilyy.",
+      "invalid_locale": "{locale} ei ole tämän sovelluksen tuntema kielikoodi.",
+      "empty_external_id": "Ulkoinen tunniste on tyhjä. Jokainen rivi tarvitsee sellaisen.",
+      "missing_external_id": "Kohteella {item} ei ole ulkoista tunnistetta, joten sitä ei voi viedä.",
+      "uuid_reference": "Viittaa siihen sen ulkoisella tunnisteella, ei sisäisellä tunnisteella.",
+      "duplicate_external_id": "Ulkoinen tunniste {id} esiintyy tiedostossa useammin kuin kerran.",
+      "duplicate_reference": "{id} on mainittu kahdesti.",
+      "unresolved_reference": "{id} ei ole tässä projektissa.",
+      "choices_required": "Tämä vastaustyyppi tarvitsee vastausvaihtoehdot.",
+      "choices_not_allowed": "Tällä vastaustyypillä ei ole vastausvaihtoehtoja.",
+      "too_few_choices": "Tämän tyyppinen kysymys tarvitsee vähintään kaksi vastausvaihtoehtoa.",
+      "duplicate_choice_id": "Kahdella vastausvaihtoehdolla on tunniste {id}.",
+      "blank_choice_id": "Vastausvaihtoehdon tunniste on tyhjä.",
+      "invalid_selection_bounds": "Vastausten rajat eivät kelpaa: pienempi ei saa olla suurempaa suurempi, ja molempien on sovittava vastausvaihtoehtojen määrään.",
+      "missing_normalizable_value": "Asteikkokysymyksen jokaisella vastausvaihtoehdolla on oltava arvo.",
+      "zero_value_range": "Arvojen on erottava toisistaan: asteikolla on oltava vähintään kaksi eri arvoa, ja lukuvälin pienimmän ja suurimman arvon on oltava eri.",
+      "image_omitted": "Kuvaa ei viedä.",
+      "conflicting_value": "Sarake {column} ja JSON-solu {cell} antavat eri arvot kohdalle {path}.",
+      "unknown_choice_id": "Kysymyksellä ei ole vastausvaihtoehtoa, jonka tunniste on {id}.",
+      "clear_required": "Kenttää {field} ei voi tyhjentää: se on pakollinen.",
+      "clear_not_allowed": "Kenttää {field} ei voi tyhjentää tuonnilla.",
+      "not_ready": "Ei voi julkaista tuonnissa. Ei valmis: {reasons}. Jätä luonnossolu tyhjäksi, niin se tuodaan luonnoksena.",
+      "refused_answers": "Muutos tekisi jo annetuista vastauksista virheellisiä. Säilytä vastatut vaihtoehdot, aseta rajat, joihin vastaukset mahtuvat, tai säilytä tyyppi.",
+      "unknown": "Tätä arvoa ei voi tuoda.",
+      "near_clear_token": "Tämä solu on melkein tyhjennysmerkki {token}. Kirjoita täsmälleen {token} poistaaksesi tallennetun arvon, tai kirjoita muuta tekstiä.",
+      "min_above_max": "Pienin arvo on suurempi kuin suurin.",
+      "ranking_ids_not_text": "Järjestyskysymyksen vastausvaihtoehtojen tunnisteiden on oltava tekstiä."
+    }
+  }
+}

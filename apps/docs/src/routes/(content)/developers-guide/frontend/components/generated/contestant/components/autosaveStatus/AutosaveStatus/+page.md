@@ -1,0 +1,30 @@
+# AutosaveStatus
+
+The status line of a field whose text is saved as it is typed: whether the text is being saved, is saved, could not be saved yet, or was not saved because the data changed elsewhere meanwhile. In the last two cases a button that saves the text again follows the line.
+
+The line is always rendered, empty while nothing has been staged, so that what is put into it is announced. A saved text is marked with a check icon.
+
+"Saving…" stays for at least `MIN_SAVING_MS` (500 ms), so that a quick save, and each of several in a row, is seen: a state that arrives sooner is shown once that time is up, and a save that starts while the line still says "Saving…" starts the time again.
+
+### Properties
+
+- `status`: Where the autosave of the field stands: `'idle'`, `'saving'`, `'saved'`, `'failed'` or `'changed'`.
+- `onSaveAgain`: Store the field's text again. The button that calls it is shown while `status` is `'failed'` or `'changed'`.
+- `floating`: Whether the line takes no room while it says that the text is being saved or is saved: it is aligned to the end and hangs below the place it is rendered in, over the space that follows, so that nothing around it moves when it appears, changes or disappears. A sentence that the text was not saved takes its room. Use it only where the space below holds no content. Default: `false`
+- Any valid attributes of a `<p>` element.
+
+### Accessibility
+
+- The line has `role="status"`, a polite live region. The save-again button is outside it, so that the region's text is all that is announced. The check icon is hidden from assistive technology.
+
+### Usage
+
+```tsx
+<AutosaveStatus status={autosave.status(question.id)} onSaveAgain={() => autosave.saveAgain(question.id)} />
+<AutosaveStatus status={autosave.status(question.id)} floating />
+```
+
+## Source
+
+- Component: [apps/frontend/src/lib/contestant/components/autosaveStatus/AutosaveStatus.svelte](https://github.com/OpenVAA/voting-advice-application/blob/main/apps/frontend/src/lib/contestant/components/autosaveStatus/AutosaveStatus.svelte)
+- Types: [apps/frontend/src/lib/contestant/components/autosaveStatus/AutosaveStatus.type.ts](https://github.com/OpenVAA/voting-advice-application/blob/main/apps/frontend/src/lib/contestant/components/autosaveStatus/AutosaveStatus.type.ts)

@@ -1,0 +1,44 @@
+{
+  "ext": {
+    "fixture": {
+      "nav": "Fixture overview",
+      "title": "Fixture overview",
+      "intro": "This page belongs to the downstream test fixture. It lists your projects and the tasks waiting in them.",
+      "failure": "Some of this page could not be loaded. Try again later.",
+      "projects": {
+        "heading": "Your projects",
+        "caption": "Projects you administer",
+        "name": "Name",
+        "status": "Status",
+        "empty": "You administer no projects."
+      },
+      "status": {
+        "active": "Active",
+        "suspended": "Suspended",
+        "archived": "Archived"
+      },
+      "queue": {
+        "heading": "Pending tasks",
+        "total": "Pending tasks in all your projects: {total}",
+        "caption": "The first pending tasks",
+        "project": "Project",
+        "kind": "Kind",
+        "empty": "Nothing is waiting."
+      },
+      "kind": {
+        "requestedParty": "Requested party",
+        "requestedAlliance": "Requested alliance",
+        "provisional": "Unconfirmed party",
+        "unconfirmed": "Unconfirmed nomination",
+        "nameChange": "Name change"
+      },
+      "ping": {
+        "heading": "Server check",
+        "button": "Ping the server",
+        "answer": "The server answered."
+      },
+      "mark": "The fixture mark: a square with a check mark",
+      "selection": "Your projects"
+    }
+  }
+}

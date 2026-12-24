@@ -1,0 +1,17 @@
+{
+  "extends": "../../apps/frontend/tsconfig.json",
+  "compilerOptions": {
+    "composite": false,
+    "declarationMap": false,
+    "incremental": false,
+    "typeRoots": ["../../apps/frontend/node_modules", "../../node_modules/@types"],
+    "types": ["$app/types"],
+    "paths": {
+      "$extension": ["../../apps/frontend/src/lib/extension/index.ts"],
+      "$extension-server": ["../../apps/frontend/src/lib/server/extension/index.ts"]
+    }
+  },
+  "include": ["instance/**/*.ts", "instance/**/*.svelte", "../../apps/frontend/src/**/*.d.ts"],
+  "files": [],
+  "references": []
+}
