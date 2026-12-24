@@ -27,3 +27,4 @@ export * from './projectInterchange.schema';
 export * from './questionInterchange';
 export * from './questionInterchange.schema';
 export * from './structureInterchange.schema';
+export * from './textInterchange.schema';
