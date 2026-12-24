@@ -29,6 +29,8 @@ export type RowSelection<TRow> = {
   readonly rows: Array<TRow>;
   /** The selection as an `AdminTable` takes it. */
   readonly table: AdminTableSelection<TRow>;
+  /** Select every row on the page that may be selected. */
+  selectPage: () => void;
   /** Drop the selection. */
   clear: () => void;
 };
@@ -73,6 +75,9 @@ export function createRowSelection<TRow>({
           for (const id of next) ids.add(id);
         }
       };
+    },
+    selectPage() {
+      for (const row of rows()) if (isSelectable?.(row) ?? true) ids.add(rowId(row));
     },
     clear: () => ids.clear()
   };

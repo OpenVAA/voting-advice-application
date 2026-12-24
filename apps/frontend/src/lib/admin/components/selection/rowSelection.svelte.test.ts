@@ -38,6 +38,8 @@ describe('createRowSelection', () => {
     expect(idsOf(selection)).toEqual(['a', 'b']);
     selection.clear();
     expect(idsOf(selection)).toEqual([]);
+    selection.selectPage();
+    expect([...selection.ids]).toEqual(['a', 'b']);
   });
 
   it('keeps the selection when the rows are read again, without a row that has left', () => {

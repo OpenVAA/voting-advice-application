@@ -4,7 +4,7 @@
 
 The selection bar of the contestant list: make registration codes for the selected contestants, or announce their invitations by email.
 
-- The rows of the page are selected in the table. When the search has more pages, every contestant it matches can be selected instead; that selection ends when the search or the page changes, or when a row is ticked or unticked.
+- The rows of the page are selected in the table. When the search has more pages, every contestant it matches can be selected instead, which ticks the rows of the page as well; that selection ends when the search or the page changes, or when a row is ticked or unticked.
 - An action is offered only for a way of registering that the project allows.
 
 ### Properties
@@ -61,9 +61,11 @@ The selection bar of the contestant list: make registration codes for the select
     const asked = { query, ticked };
     const result = await postAction('collectContestants', { query });
     collecting = false;
-    if (result?.type === 'success' && result.data)
-      matched = { ...asked, contestants: result.data.contestants as Array<ContestantTarget> };
-    else
+    if (result?.type === 'success' && result.data) {
+      if (query !== asked.query || ticked !== asked.ticked) return;
+      selection.selectPage();
+      matched = { query, ticked, contestants: result.data.contestants as Array<ContestantTarget> };
+    } else
       problem = t(
         result?.type === 'failure' && result.data?.reason === 'too-many'
           ? 'adminApp.invitations.bulk.tooMany'

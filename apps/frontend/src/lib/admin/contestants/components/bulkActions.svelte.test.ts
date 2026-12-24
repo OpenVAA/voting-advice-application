@@ -69,6 +69,7 @@ function render(ids: Array<string>, { total = ids.length, modes = ['email', 'cod
         get rows() {
           return state.rows;
         },
+        selectPage: () => (state.rows = ['a', 'b'].map(row)),
         clear
       } as unknown as RowSelection<ContestantListRow>,
       get query() {
@@ -108,16 +109,17 @@ describe('the selection', () => {
     await expectNoAxeViolations(document.body);
   });
 
-  it('takes every match in place of the ticked rows, until the search or a tick changes', async () => {
+  it('takes every match in place of the ticked rows and ticks the page, until the search or a tick changes', async () => {
     const { state } = render(['a'], { total: 3 });
     mocks.postAction.mockResolvedValue({ type: 'success', data: { contestants: ['a', 'b', 'c'].map(row) } });
     await press('admin-contestants-bulk-all');
     await vi.waitFor(() => expect(count()).toContain('"count":3'));
     expect(mocks.postAction).toHaveBeenCalledWith('collectContestants', { query: '?q=a' });
     expect(byTestId('admin-contestants-bulk-all')).toBeNull();
-    state.rows = ['a', 'b'].map(row);
+    expect(state.rows.map(({ id }) => id)).toEqual(['a', 'b']);
+    state.rows = ['a'].map(row);
     flushSync();
-    expect(count()).toContain('"count":2');
+    expect(count()).toContain('"count":1');
   });
 
   it('says that there are too many to take', async () => {
