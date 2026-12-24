@@ -197,7 +197,7 @@ Full details: `.planning/milestones/v2.21-ROADMAP.md` · requirements: `.plannin
   4. Nominations absent from the sheet stay as they are unless the admin picks them.
   5. A candidate who signed in with their bank is matched by identity code; one birth date shared by two candidates confirms neither without the name; no identity code or birth date is in an access token, an export, a log or a public read.
   6. The same list in three notations of dates, names and codes gives the same matches, and a row that fits two candidates is never confirmed without a choice.
-**Plans**: TBD
+**Plans**: 291-01
 **UI hint**: yes
 
 ### Phase 292: Admin App End to End — Sign-off and Docs
@@ -236,5 +236,5 @@ Full details: `.planning/milestones/v2.21-ROADMAP.md` · requirements: `.plannin
 | 288. Translation Overrides | v2.24 | 1/1 | Complete | 2026-12-24 |
 | 289. Contestant Accounts and Filters | v2.24 | 1/1 | Complete | 2026-12-24 |
 | 290. Mass Mail | v2.24 | 1/1 | Complete | 2026-12-24 |
-| 291. Official Nomination List | v2.24 | 0/TBD | Not started | - |
+| 291. Official Nomination List | v2.24 | 1/1 | Complete | 2026-12-24 |
 | 292. Admin App End to End — Sign-off and Docs | v2.24 | 0/TBD | Not started | - |

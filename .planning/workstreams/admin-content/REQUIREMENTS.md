@@ -108,13 +108,13 @@
 
 ### Official nomination list (LIST)
 
-- [ ] **LIST-01**: An admin uploads the official list (CSV or XLSX: candidate identifier, constituency, nominating party, and optionally the election symbol), maps its columns and says which kind of identifier it holds: personal identity code (the default), birth date, or another one (A6).
-- [ ] **LIST-02**: Each row is matched to stored data and shown as: already confirmed, can be confirmed, differs (what differs), missing nomination, unknown candidate, unknown constituency or party, or duplicate.
-- [ ] **LIST-03**: The admin confirms, adds or corrects nominations in bulk from that result. Nothing is written before they do, and each written batch is all or nothing.
-- [ ] **LIST-04**: Stored nominations that the official list does not have are listed separately, and are only ever changed by an explicit choice.
-- [ ] **LIST-05**: Uploading the same list again changes nothing.
-- [ ] **LIST-06**: The bank sign-in keeps the identity code and the birth date, readable, in a `private` table that only the server reads, never in the access token, a log, an export or a public read. An admin's look-up of one is recorded in the audit log, they are deleted with the account, and the privacy texts and the guides that now say they are not stored are changed. A candidate who signed in before is matched after their next sign-in, and until then is listed as having no identifier.
-- [ ] **LIST-07**: The matching is flexible (operator, 2026-12-24), since lists come in different formats. The admin picks one or more columns to match by (identity code, birth date, name, constituency, party, election symbol, external id). Values are normalised before they are compared: date and identity code notations, spacing, capitals, Unicode forms and the order of names. An exact match on a unique key can be confirmed in bulk; any other shows its likely candidates for a person to choose. The mapping is remembered for the next list.
+- [x] **LIST-01**: An admin uploads the official list (CSV or XLSX: candidate identifier, constituency, nominating party, and optionally the election symbol), maps its columns and says which kind of identifier it holds: personal identity code (the default), birth date, or another one (A6).
+- [x] **LIST-02**: Each row is matched to stored data and shown as: already confirmed, can be confirmed, differs (what differs), missing nomination, unknown candidate, unknown constituency or party, or duplicate.
+- [x] **LIST-03**: The admin confirms, adds or corrects nominations in bulk from that result. Nothing is written before they do, and each written batch is all or nothing.
+- [x] **LIST-04**: Stored nominations that the official list does not have are listed separately, and are only ever changed by an explicit choice.
+- [x] **LIST-05**: Uploading the same list again changes nothing.
+- [x] **LIST-06**: The bank sign-in keeps the identity code and the birth date, readable, in a `private` table that only the server reads, never in the access token, a log, an export or a public read. An admin's look-up of one is recorded in the audit log, they are deleted with the account, and the privacy texts and the guides that now say they are not stored are changed. A candidate who signed in before is matched after their next sign-in, and until then is listed as having no identifier.
+- [x] **LIST-07**: The matching is flexible (operator, 2026-12-24), since lists come in different formats. The admin picks one or more columns to match by (identity code, birth date, name, constituency, party, election symbol, external id). Values are normalised before they are compared: date and identity code notations, spacing, capitals, Unicode forms and the order of names. An exact match on a unique key can be confirmed in bulk; any other shows its likely candidates for a person to choose. The mapping is remembered for the next list.
 
 ### Close (CLOSE)
 
