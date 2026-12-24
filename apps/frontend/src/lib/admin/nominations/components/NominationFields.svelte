@@ -35,7 +35,7 @@ The controls a nomination is filled in with: the election, the constituency, the
   import { getAppContext } from '#lib/contexts/app/index.ts';
   import { translate } from '#lib/i18n/index.ts';
   import { PARENT_LABELS } from '../labels';
-  import { electionOf, KEEP_PARENT, parentRule, parentValue, withElection } from '../nominationDraft';
+  import { electionOf, isRound, KEEP_PARENT, parentRule, parentValue, withElection } from '../nominationDraft';
   import type { PickerOption } from '#lib/admin/components/picker/index.ts';
   import type { NominationDraftField } from '../nominationDraft';
   import type { NominationFieldsProps } from './NominationFields.type';
@@ -95,7 +95,9 @@ The controls a nomination is filled in with: the election, the constituency, the
   }
 
   function errorOn(field: NominationDraftField): string | undefined {
-    return missing.includes(field) && (field === 'round' || !draft[field]) ? t(ERROR_KEYS[field]) : undefined;
+    return missing.includes(field) && !(field === 'round' ? isRound(draft.round) : draft[field])
+      ? t(ERROR_KEYS[field])
+      : undefined;
   }
 
   function change(next: Partial<typeof draft>): void {

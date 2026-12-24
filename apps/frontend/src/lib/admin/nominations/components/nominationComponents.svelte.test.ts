@@ -149,6 +149,10 @@ describe("an alliance's nominations", () => {
     await press('admin-nomination-save');
     await vi.waitFor(() => expect(document.body.textContent).toContain('adminApp.nominations.errors.round'));
     expect(mocks.postAction).not.toHaveBeenCalled();
+    expect(round.getAttribute('aria-invalid')).toBe('true');
+    round.value = '3';
+    round.dispatchEvent(new Event('input', { bubbles: true }));
+    await vi.waitFor(() => expect(round.getAttribute('aria-invalid')).not.toBe('true'));
   });
 
   it('are only shown to a caller who may not edit them', () => {

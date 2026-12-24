@@ -47,8 +47,10 @@ export type NominationDraft = {
 /** A field of a draft that must be filled. */
 export type NominationDraftField = 'election' | 'constituency' | 'round' | 'parent';
 
-/** What a round is written as: a whole number, 1 or more. */
-const ROUND = /^[1-9]\d{0,3}$/;
+/** Whether text is a round: a whole number, 1 or more. */
+export function isRound(text: string): boolean {
+  return /^[1-9]\d{0,3}$/.test(text);
+}
 
 /** A parent as the value of a choice. */
 export function parentValue({ type, id }: { type: EntityType; id: string }): string {
@@ -138,7 +140,7 @@ export function missingFields(
   if (!election) return ['election'];
   const missing = new Array<NominationDraftField>();
   if (!election.constituencies.includes(draft.constituency)) missing.push('constituency');
-  if (!ROUND.test(draft.round)) missing.push('round');
+  if (!isRound(draft.round)) missing.push('round');
   if (parentRule(election.shape, type).required && !draft.parent) missing.push('parent');
   return missing;
 }
