@@ -32,8 +32,12 @@ export const TIMEOUTS = {
   click: 2_000,
   /** URL-change / route-transition wait (single navigation). */
   page: 5_000,
-  /** Multi-network-roundtrip + render boundary; cold-start friendly. Use sparingly. */
-  slowPage: 10_000,
+  /**
+   * Multi-network-roundtrip + render boundary; cold-start friendly. Use sparingly.
+   *
+   * reason: a declared slow host gets twice the time. With three workers on 4 CPUs, a reload of a Contestant App page takes 8 to 11 s there, most of it the dev server handing out the page's modules.
+   */
+  slowPage: ON_SLOW_HOST ? 20_000 : 10_000,
   /**
    * Per-test total ceiling, and the playwright.config global timeout. Values above this require an inline `test.setTimeout(...)` + `// reason:` exception.
    *
