@@ -77,6 +77,10 @@ export type {
   SaveNominationOutcome
 } from './adapters/supabase/adminWriter/supabaseNominationAdminWriter';
 export type {
+  ApplyOfficialListOutcome,
+  OfficialListRefusal
+} from './adapters/supabase/adminWriter/supabaseOfficialListAdminWriter';
+export type {
   DeleteSupportTicketsOutcome,
   PendingTasksAcrossOutcome,
   PendingTasksAcrossQuery,

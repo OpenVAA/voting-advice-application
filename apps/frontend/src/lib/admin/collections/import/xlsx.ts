@@ -20,11 +20,12 @@ export type XlsxRowsRead =
 /**
  * Read the first sheet of a workbook as text rows.
  *
- * Text is kept untrimmed, a number is its text in the file, a boolean is `TRUE` or `FALSE` and an empty cell is `''`. All-empty rows are dropped, and the first row left is the header. A date cell answers `invalid_value` with its 1-based data row and the header text of its column (a date in the header, without either); bytes that are no workbook answer `unsupported_format`.
+ * Text is kept untrimmed, a number is its text in the file, a boolean is `TRUE` or `FALSE` and an empty cell is `''`. All-empty rows are dropped, and the first row left is the header. Unless `isoDates` is set, a date cell answers `invalid_value` with its 1-based data row and the header text of its column (a date in the header, without either); bytes that are no workbook answer `unsupported_format`.
  * @param file - The workbook.
+ * @param options - `isoDates`: read a date cell of a data row as `YYYY-MM-DD`.
  * @returns The header and data rows, or the issues.
  */
-export async function readXlsxRows(file: Blob): Promise<XlsxRowsRead> {
+export async function readXlsxRows(file: Blob, { isoDates = false } = {}): Promise<XlsxRowsRead> {
   const { readSheet } = await import('read-excel-file/browser');
   let sheet: Array<Array<XlsxCell>>;
   try {
@@ -38,6 +39,7 @@ export async function readXlsxRows(file: Blob): Promise<XlsxRowsRead> {
   const rows = data.map((row, index) =>
     row.map((cell, column) => {
       if (cell instanceof Date) {
+        if (isoDates) return cell.toISOString().slice(0, 10);
         issues.push({ code: 'invalid_value', path: [], row: index + 1, column: headerText[column] ?? '' });
         return '';
       }

@@ -703,8 +703,8 @@ describe('SupabaseAdminWriter', () => {
         [
           () => writer.revealIdentifier('candidate', ENTITY, USER),
           { operation: 'reveal', entity_id: ENTITY, user_id: USER },
-          { value: '010190-123A' },
-          { type: 'success', value: '010190-123A' }
+          { value: '010190-123A', identifiers: { birth_date: '1990-01-01' } },
+          { type: 'success', value: '010190-123A', identifiers: { birth_date: '1990-01-01' } }
         ],
         [
           () => writer.changeAddress('candidate', ENTITY, USER, 'new@example.test'),

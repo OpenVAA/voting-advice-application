@@ -48,7 +48,7 @@ import {
   versionedWriteOutcome
 } from './adminRpcOutcome';
 import { contestantFilterFields } from './contestantFilters';
-import { SupabaseMailingAdminWriter } from './supabaseMailingAdminWriter';
+import { SupabaseOfficialListAdminWriter } from './supabaseOfficialListAdminWriter';
 import { pageOffset, PENDING_TASKS_PAGE_SIZE } from './supabaseProjectAdminWriter';
 import { SUPABASE_PAGE_SIZE } from '../pageSize';
 import { removeUploadedEntityImages, uploadEntityImage as uploadEntityImageFile } from '../utils/entityImageUpload';
@@ -435,7 +435,7 @@ const ProjectNameRowSchema = z.strictObject({ name: z.string() });
  *
  * TODO: Rename to something more descriptive (future requirement).
  */
-export class SupabaseAdminWriter extends SupabaseMailingAdminWriter {
+export class SupabaseAdminWriter extends SupabaseOfficialListAdminWriter {
   /**
    * Whether the caller holds `permission` on this adapter's configured project, as the database's `user_can` answers it.
    *

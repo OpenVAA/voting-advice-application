@@ -186,7 +186,7 @@ export const actions = {
     if (!userId) return badInput();
     const outcome = await writer.revealIdentifier(type, id, userId);
     if (outcome.type !== 'success') return contestantAdminFailure(outcome, LOG_PREFIX, 'reveal');
-    return { type: 'revealed' as const, userId, value: outcome.value };
+    return { type: 'revealed' as const, userId, value: outcome.value, identifiers: outcome.identifiers };
   }),
 
   ...nominationActions<RequestEvent>(target),

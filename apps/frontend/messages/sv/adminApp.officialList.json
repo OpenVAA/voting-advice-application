@@ -1,0 +1,247 @@
+{
+  "adminApp.officialList": {
+    "title": "Officiell kandidatlista",
+    "intro": "Jämför valmyndighetens publicerade lista med nomineringarna här och bekräfta, rätta eller lägg till dem. Inget ändras förrän du väljer det.",
+    "noPermission": "Bara en administratör som får bekräfta nomineringar kan använda den här sidan.",
+    "noElection": "Lägg först till ett val. En lista jämförs med nomineringarna i ett val.",
+    "election": "Val",
+    "file": {
+      "label": "Listfil",
+      "hint": "En CSV- eller Excelfil med en kandidat per rad, högst {maxMb} MB och {maxRows} rader. Filen stannar i din webbläsare. Dess personliga identifierare används bara för sökning och sparas eller loggas aldrig.",
+      "wrongType": "Välj en CSV- eller Excelfil (.xlsx).",
+      "unreadable": "Filen kunde inte läsas. Öppna den i ett kalkylprogram, spara den som .xlsx och försök igen.",
+      "empty": "Filen har inga rader under rubrikraden."
+    },
+    "mapping": {
+      "title": "Vad kolumnerna innehåller",
+      "hint": "Kontrollera de föreslagna kolumnerna. Dina val sparas på den här enheten till nästa lista, men inget om personerna i listan.",
+      "none": "Finns inte i listan",
+      "unnamed": "Kolumn {column}",
+      "column": "{header} (till exempel {sample})",
+      "matchBy": "Matcha efter",
+      "matchByHint": "En unik identifierare räcker ensam för att matcha en kandidat. Ett födelsedatum gör det bara tillsammans med namnet. Övriga uppgifter skiljer åt kandidater som har dessa gemensamt.",
+      "compare": "Jämför",
+      "comparing": "Jämför…",
+      "problems": {
+        "people": "Välj en kolumn som visar vem varje kandidat är, ett namn eller en identifierare, och matcha efter den.",
+        "constituency": "Välj kolumnen med valkrets. Det här valet har fler än en valkrets.",
+        "party": "Välj kolumnen med parti. Varje nominering i det här valet behöver ett parti."
+      }
+    },
+    "fields": {
+      "identity_code": "Personbeteckning",
+      "birth_date": "Födelsedatum",
+      "other": "En annan identifierare från bankinloggningen",
+      "external_id": "Externt id",
+      "name": "Fullständigt namn",
+      "first_name": "Förnamn",
+      "last_name": "Efternamn",
+      "constituency": "Valkrets",
+      "party": "Nominerande parti",
+      "symbol": "Kandidatnummer"
+    },
+    "criteria": {
+      "name": "Namn"
+    },
+    "statuses": {
+      "choose": "Välj kandidaten",
+      "unknown": "Okända kandidater",
+      "unknown_value": "Okänd valkrets eller okänt parti",
+      "duplicate": "Finns med flera gånger",
+      "differs": "Avviker från listan",
+      "missing": "Ingen nominering här",
+      "confirmable": "Kan bekräftas",
+      "confirmed": "Redan bekräftad"
+    },
+    "hints": {
+      "choose": "Ingen kandidat matchar säkert. Välj vem raden gäller eller lämna den.",
+      "unknown": "Ingen här liknar personen på raden. Välj en kandidat eller skapa en ny.",
+      "unknown_value": "Ange ovan vad dessa valkretsar och partier är här. Om någon saknas, lägg först till den i valet.",
+      "duplicate": "De här raderna upprepar eller motsäger en annan rad om samma kandidat, så de skrivs inte. Rätta listan eller ångra ett val.",
+      "differs": "Kandidaten är nominerad här, men inte så som listan anger.",
+      "missing": "Listan nominerar dessa kandidater, men de har ingen sådan nominering här.",
+      "confirmable": "Nomineringen här stämmer med listan, men väljarna ser den inte ännu.",
+      "confirmed": "Inget att göra: väljarna ser dessa nomineringar så som listan anger."
+    },
+    "columns": {
+      "name": "Kandidat",
+      "listed": "I listan",
+      "project": "Här"
+    },
+    "rowNumber": "Rad {row}",
+    "notNominated": "Inte nominerad",
+    "otherName": "Namnet avviker från listan. Kontrollera att det är samma person.",
+    "differences": {
+      "none": "ingen",
+      "constituency": "Valkrets: {now} här, {listed} i listan",
+      "party": "Parti: {now} här, {listed} i listan",
+      "symbol": "Kandidatnummer: {now} här, {listed} i listan"
+    },
+    "unknownValue": {
+      "constituency": "Valkretsen finns inte i det här valet.",
+      "party": "Partiet finns inte i det här projektet."
+    },
+    "choose": {
+      "this": "Den här personen",
+      "thisFor": "Den här personen: {candidate} för {name}",
+      "other": "Välj eller skapa",
+      "otherFor": "Välj eller skapa en kandidat för {name}",
+      "undo": "Ångra valet",
+      "undoFor": "Ångra valet för {name}",
+      "willCreate": "Ny kandidat: {name}",
+      "acceptAll": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "Godta 1 trolig kandidat",
+            "count=*": "Godta {count} troliga kandidater"
+          }
+        }
+      ],
+      "title": "Vem är {name}?",
+      "candidate": "Kandidat",
+      "createHint": "Om personen inte finns här ännu, skapa en kandidat med namnet i listan. Den skrivs med de andra saknade nomineringarna när du lägger till dem.",
+      "create": "Skapa som ny kandidat"
+    },
+    "actions": {
+      "confirm": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "Bekräfta 1 nominering",
+            "count=*": "Bekräfta {count} nomineringar"
+          }
+        }
+      ],
+      "correct": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "Rätta och bekräfta 1 nominering",
+            "count=*": "Rätta och bekräfta {count} nomineringar"
+          }
+        }
+      ],
+      "add": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "Lägg till 1 nominering",
+            "count=*": "Lägg till {count} nomineringar"
+          }
+        }
+      ],
+      "confirmBody": "Väljarna ser dessa kandidater direkt. Kandidater, partier, fraktioner och allianser bakom nomineringarna som inte har bekräftats ännu bekräftas också.",
+      "correctBody": "Nomineringarna ändras till det som listan anger och väljarna ser dem direkt. Deras kandidater och partier som inte har bekräftats ännu bekräftas också.",
+      "addBody": "Nomineringarna läggs till så som listan anger. De som gäller kandidater som redan finns här bekräftas, så väljarna ser dem direkt.",
+      "createBody": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "1 ny kandidat skapas utan att bekräftas. Kandidaten kan bekräftas från listan efteråt.",
+            "count=*": "{count} nya kandidater skapas utan att bekräftas. De kan bekräftas från listan efteråt."
+          }
+        }
+      ]
+    },
+    "selected": [
+      {
+        "declarations": ["input count"],
+        "selectors": ["count"],
+        "match": {
+          "count=1": "1 vald",
+          "count=*": "{count} valda"
+        }
+      }
+    ],
+    "selectAll": "Välj alla visade rader",
+    "more": [
+      {
+        "declarations": ["input count"],
+        "selectors": ["count"],
+        "match": {
+          "count=1": "Visa 1 till",
+          "count=*": "Visa {count} till"
+        }
+      }
+    ],
+    "summary": "Rader i listan: {rows}. Redan bekräftade: {confirmed}.",
+    "compareFailed": "Listan kunde inte jämföras. Försök igen.",
+    "writeFailed": "Ändringarna kunde inte sparas. Försök igen.",
+    "writeRefused": "{name}: {reason} Därför ändrades ingen av de rader som sparas tillsammans med den.",
+    "partlyWritten": "{refusal} Sparade innan dess: {count}.",
+    "written": [
+      {
+        "declarations": ["input count"],
+        "selectors": ["count"],
+        "match": {
+          "count=1": "1 nominering sparades.",
+          "count=*": "{count} nomineringar sparades."
+        }
+      }
+    ],
+    "unidentified": {
+      "identity_code": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "1 kandidat här har ingen personbeteckning ännu",
+            "count=*": "{count} kandidater här har ingen personbeteckning ännu"
+          }
+        }
+      ],
+      "birth_date": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "1 kandidat här har inget födelsedatum ännu",
+            "count=*": "{count} kandidater här har inget födelsedatum ännu"
+          }
+        }
+      ],
+      "other": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "1 kandidat här har ingen sådan identifierare ännu",
+            "count=*": "{count} kandidater här har ingen sådan identifierare ännu"
+          }
+        }
+      ],
+      "hint": "De har inte loggat in med sin bank sedan uppgiften började sparas, så deras rader kan bara matchas efter de andra uppgifterna. Den kan användas efter nästa inloggning."
+    },
+    "values": {
+      "title": "Valkretsar och partier med andra namn i listan",
+      "hint": "Ange vad var och en är här. Valet sparas på den här enheten till nästa lista.",
+      "constituency": "Valkrets ”{text}” (rader: {count})",
+      "party": "Parti ”{text}” (rader: {count})",
+      "unset": "Inte valt",
+      "noParty": "Inget parti"
+    },
+    "absent": {
+      "title": "Finns inte i listan",
+      "hint": "Dessa nomineringar finns här, men ingen rad i listan matchar dem. De förblir som de är om du inte väljer dem.",
+      "none": "Alla nomineringar här finns i listan.",
+      "unconfirm": "Ta bort bekräftelsen",
+      "unconfirmBody": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "Väljarna ser inte längre 1 nominering. Den finns kvar här och kan bekräftas igen.",
+            "count=*": "Väljarna ser inte längre {count} nomineringar. De finns kvar här och kan bekräftas igen."
+          }
+        }
+      ]
+    },
+    "jump": "Gå till en del av resultatet"
+  }
+}

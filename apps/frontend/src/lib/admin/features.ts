@@ -91,6 +91,13 @@ export const ADMIN_FEATURE_PAGES: ReadonlyArray<AdminFeaturePage> = [
     permission: 'project.edit_entities'
   },
   {
+    route: 'AdminAppOfficialList',
+    titleKey: 'adminApp.officialList.title',
+    icon: 'checkAll',
+    group: 'people',
+    permission: 'nomination.confirm'
+  },
+  {
     route: 'AdminAppPendingTasks',
     titleKey: 'adminApp.pendingTasks.title',
     icon: 'list',

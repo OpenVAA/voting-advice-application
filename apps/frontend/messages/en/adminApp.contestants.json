@@ -16,7 +16,12 @@
       "passwordNotSet": "No password",
       "passwordSet": "Password set",
       "privileged": "This account has, or has been invited to, more access than a contestant, so it cannot be changed here.",
-      "signInMethod": "Signs in with"
+      "signInMethod": "Signs in with",
+      "identifiers": {
+        "identity_code": "Personal identity code",
+        "birth_date": "Birth date",
+        "other": "Another identifier"
+      }
     },
     "actions": {
       "changeAddress": "Change address",

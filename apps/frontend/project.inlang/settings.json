@@ -18,6 +18,7 @@
       "./messages/{locale}/adminApp.languageFeatures.json",
       "./messages/{locale}/adminApp.login.json",
       "./messages/{locale}/adminApp.mailings.json",
+      "./messages/{locale}/adminApp.officialList.json",
       "./messages/{locale}/adminApp.nominations.json",
       "./messages/{locale}/adminApp.notSupported.json",
       "./messages/{locale}/adminApp.pendingTasks.json",

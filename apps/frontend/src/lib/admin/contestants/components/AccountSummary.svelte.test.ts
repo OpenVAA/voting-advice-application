@@ -5,6 +5,7 @@
 import { flushSync, mount, unmount } from 'svelte';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { ContestantAccountDetail } from '@openvaa/app-shared';
+import type { AccountSummaryProps } from './AccountSummary.type';
 
 function t(key: string, params?: Record<string, unknown>): string {
   return params ? `${key}${JSON.stringify(params)}` : key;
@@ -54,7 +55,7 @@ afterEach(() => {
   ui.locale = 'en';
 });
 
-function render(detail: ContestantAccountDetail, revealed?: string | null): HTMLElement {
+function render(detail: ContestantAccountDetail, revealed?: AccountSummaryProps['revealed']): HTMLElement {
   target = document.body.appendChild(document.createElement('div'));
   component = mount(AccountSummary, {
     target,
@@ -120,11 +121,13 @@ describe('AccountSummary', () => {
     component = undefined;
     target.remove();
 
-    const revealed = render(
-      account({ sign_in_method: 'identity-provider', masked_identifier: '123***89' }),
-      '12345689'
-    );
+    const revealed = render(account({ sign_in_method: 'identity-provider', masked_identifier: '123***89' }), {
+      value: '12345689',
+      identifiers: { birth_date: '1990-01-15' }
+    });
     expect(field(revealed, 'identifier')).toBe('12345689');
+    expect(field(revealed, 'birth_date')).toBe('1990-01-15');
+    expect(revealed.querySelector('[data-testid="admin-contestant-account-identity_code"]')).toBeNull();
     expect(revealed.querySelector('[data-testid="admin-contestant-reveal"]')).toBeNull();
   });
 

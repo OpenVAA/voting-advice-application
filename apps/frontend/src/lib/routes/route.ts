@@ -197,6 +197,7 @@ export const ROUTE = {
   /** One mass mail: its texts, preview and sending. */
   AdminAppMailing: `${ADMIN_PROT}/mailings/[id=uuid]`,
   AdminAppMailings: `${ADMIN_PROT}/mailings`,
+  AdminAppOfficialList: `${ADMIN_PROT}/official-list`,
   AdminAppText: `${ADMIN_PROT}/texts/[id]`,
   AdminAppTexts: `${ADMIN_PROT}/texts`,
   AdminAppJobs: `${ADMIN_PROT}/jobs`,

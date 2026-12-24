@@ -290,6 +290,11 @@ const NON_PROJECT_SCOPED_TABLES = {
  * caller without `project.edit_entities` on it, and reaches only that project's mailings, so each
  * is held to check 4.
  *
+ * `admin_official_list_data`, `admin_match_identifiers` and `admin_apply_official_list` compare an
+ * official nomination list with one project and write the choices made from it. Each takes the
+ * project as its first argument, refuses with 42501 a caller who may not confirm its nominations,
+ * and reaches only that project's rows, so each is held to check 4.
+ *
  * `admin_save_nomination`, `admin_delete_nomination`, `admin_create_contestant`, `admin_create_codes`
  * and `admin_invitation_audience` set nominations and invite people in one project. Each takes the
  * project as its first argument, refuses with 42501 a caller without the permission on it, and
@@ -458,6 +463,9 @@ const PROJECT_SCOPED_RPCS = {
   admin_get_mailing: 'requires p_project_id',
   admin_stop_mailing: 'requires p_project_id',
   admin_continue_mailing: 'requires p_project_id',
+  admin_official_list_data: 'requires p_project_id',
+  admin_match_identifiers: 'requires p_project_id',
+  admin_apply_official_list: 'requires p_project_id',
   fail_stale_admin_jobs: 'requires p_project_id',
   admin_pending_tasks_across:
     'scoped-by-identity: a project list, each entry kept only where user_can grants project.edit_entities',
@@ -559,6 +567,7 @@ const GUARDED_SOURCES = [
   `${ADAPTER_DIR}/adminWriter/supabaseImportAdminWriter.ts`,
   `${ADAPTER_DIR}/adminWriter/supabaseMailingAdminWriter.ts`,
   `${ADAPTER_DIR}/adminWriter/supabaseNominationAdminWriter.ts`,
+  `${ADAPTER_DIR}/adminWriter/supabaseOfficialListAdminWriter.ts`,
   `${ADAPTER_DIR}/adminWriter/supabaseSettingsAdminWriter.ts`,
   `${ADAPTER_DIR}/adminWriter/supabaseStructureAdminWriter.ts`,
   `${ADAPTER_DIR}/feedbackWriter/supabaseFeedbackWriter.ts`,

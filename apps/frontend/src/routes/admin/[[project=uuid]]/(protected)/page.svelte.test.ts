@@ -58,6 +58,7 @@ describe('the Admin App home page', () => {
       '/AdminAppAlliances',
       '/AdminAppFactions',
       '/AdminAppMailings',
+      '/AdminAppOfficialList',
       '/AdminAppPendingTasks',
       '/AdminAppSupport',
       '/AdminAppElections',

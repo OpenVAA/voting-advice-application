@@ -16,7 +16,12 @@
       "passwordNotSet": "Aucun mot de passe",
       "passwordSet": "Mot de passe défini",
       "privileged": "Ce compte a, ou est invité à avoir, plus d’accès qu’un candidat et ne peut donc pas être modifié ici.",
-      "signInMethod": "Se connecte avec"
+      "signInMethod": "Se connecte avec",
+      "identifiers": {
+        "identity_code": "Numéro d’identification personnel",
+        "birth_date": "Date de naissance",
+        "other": "Autre identifiant"
+      }
     },
     "actions": {
       "changeAddress": "Changer l’adresse",

@@ -16,7 +16,12 @@
       "passwordNotSet": "Parool puudub",
       "passwordSet": "Parool määratud",
       "privileged": "Sellel kontol on kandidaadist laiem ligipääs või kutse selleks, mistõttu seda siin muuta ei saa.",
-      "signInMethod": "Sisselogimise viis"
+      "signInMethod": "Sisselogimise viis",
+      "identifiers": {
+        "identity_code": "Isikukood",
+        "birth_date": "Sünniaeg",
+        "other": "Muu tunnus"
+      }
     },
     "actions": {
       "changeAddress": "Muuda aadressi",

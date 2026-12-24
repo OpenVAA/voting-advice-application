@@ -41,6 +41,7 @@ Every form is enhanced: a write that landed reloads the page's data, and its res
   import { applyAction, enhance } from '$app/forms';
   import { afterNavigate, refreshAll } from '$app/navigation';
   import type { NominationPanelElement } from '@openvaa/app-shared';
+  import type { AccountSummaryProps } from '#lib/admin/contestants/components/index.ts';
   import type { ActionRefusal } from '#lib/admin/utils/actionRefusal.ts';
   import type { TranslationKey } from '#types/index.ts';
   import type { SubmitFunction } from '$app/forms';
@@ -95,7 +96,7 @@ Every form is enhanced: a write that landed reloads the page's data, and its res
   /** The registration code last made, kept until it is dismissed. */
   let issuedCode = $state<string | null>(null);
   /** The full identifiers revealed, by account. */
-  let revealed = $state<Record<string, string | null>>({});
+  let revealed = $state<Record<string, AccountSummaryProps['revealed']>>({});
   /** Whether the last fields save was refused because the entity had changed. */
   let fieldsChanged = $state(false);
   /** Whether the last nomination write was refused because a nomination had changed. */
@@ -162,7 +163,7 @@ Every form is enhanced: a write that landed reloads the page's data, and its res
           fieldsChanged = false;
           announcements.push(['adminApp.contestants.notices.saved']);
         } else if (body?.type === 'revealed' && typeof body.userId === 'string') {
-          revealed[body.userId] = typeof body.value === 'string' ? body.value : null;
+          revealed[body.userId] = body as unknown as AccountSummaryProps['revealed'];
         } else if (body?.type === 'done') {
           const notice =
             typeof body.notice === 'string' && Object.hasOwn(NOTICE_KEYS, body.notice) ? body.notice : null;

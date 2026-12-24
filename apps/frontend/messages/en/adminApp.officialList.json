@@ -1,0 +1,247 @@
+{
+  "adminApp.officialList": {
+    "title": "Official nomination list",
+    "intro": "Compare the list published by the election authority with the nominations here, and confirm, correct or add them. Nothing is changed until you choose to.",
+    "noPermission": "Only an administrator who may confirm nominations can use this page.",
+    "noElection": "Add an election first. A list is compared with the nominations of one election.",
+    "election": "Election",
+    "file": {
+      "label": "List file",
+      "hint": "A CSV or Excel file with one candidate per row, up to {maxMb} MB and {maxRows} rows. The file stays in your browser. Its personal identifiers are only looked up, never stored or logged.",
+      "wrongType": "Choose a CSV or Excel (.xlsx) file.",
+      "unreadable": "The file could not be read. Open it in a spreadsheet program, save it as .xlsx and try again.",
+      "empty": "The file has no rows below its header."
+    },
+    "mapping": {
+      "title": "What the columns hold",
+      "hint": "Check the suggested columns. Your choices are remembered on this device for the next list, but nothing about the people in the list.",
+      "none": "Not in the list",
+      "unnamed": "Column {column}",
+      "column": "{header} (for example {sample})",
+      "matchBy": "Match by",
+      "matchByHint": "A unique identifier matches a candidate by itself. A birth date does so only together with the name. The other details tell apart candidates that share these.",
+      "compare": "Compare",
+      "comparing": "Comparing…",
+      "problems": {
+        "people": "Choose a column that says who each candidate is, a name or an identifier, and match by it.",
+        "constituency": "Choose the constituency column. This election has more than one constituency.",
+        "party": "Choose the party column. Every nomination in this election needs a party."
+      }
+    },
+    "fields": {
+      "identity_code": "Personal identity code",
+      "birth_date": "Birth date",
+      "other": "Another identifier of the bank sign-in",
+      "external_id": "External id",
+      "name": "Full name",
+      "first_name": "First name",
+      "last_name": "Last name",
+      "constituency": "Constituency",
+      "party": "Nominating party",
+      "symbol": "Election symbol"
+    },
+    "criteria": {
+      "name": "Name"
+    },
+    "statuses": {
+      "choose": "Choose the candidate",
+      "unknown": "Unknown candidates",
+      "unknown_value": "Unknown constituency or party",
+      "duplicate": "Listed more than once",
+      "differs": "Differs from the list",
+      "missing": "No nomination here",
+      "confirmable": "Can be confirmed",
+      "confirmed": "Already confirmed"
+    },
+    "hints": {
+      "choose": "No candidate is matched for certain. Choose who the row is about, or leave it.",
+      "unknown": "Nobody here is like the person in the row. Choose a candidate, or create a new one.",
+      "unknown_value": "Say above what these constituencies and parties are here. If one is missing, add it to the election first.",
+      "duplicate": "These rows repeat or contradict another row about the same candidate, so they are not written. Correct the list, or undo a choice.",
+      "differs": "The candidate is nominated here, but not as the list says.",
+      "missing": "The list nominates these candidates, but they have no such nomination here.",
+      "confirmable": "The nomination here is as the list says, but voters do not see it yet.",
+      "confirmed": "Nothing to do: voters see these nominations as the list says."
+    },
+    "columns": {
+      "name": "Candidate",
+      "listed": "In the list",
+      "project": "Here"
+    },
+    "rowNumber": "Row {row}",
+    "notNominated": "Not nominated",
+    "otherName": "The name differs from the list. Check that this is the same person.",
+    "differences": {
+      "none": "none",
+      "constituency": "Constituency: {now} here, {listed} in the list",
+      "party": "Party: {now} here, {listed} in the list",
+      "symbol": "Election symbol: {now} here, {listed} in the list"
+    },
+    "unknownValue": {
+      "constituency": "The constituency is not in this election.",
+      "party": "The party is not in this project."
+    },
+    "choose": {
+      "this": "This person",
+      "thisFor": "This person: {candidate} for {name}",
+      "other": "Choose or create",
+      "otherFor": "Choose or create a candidate for {name}",
+      "undo": "Undo the choice",
+      "undoFor": "Undo the choice for {name}",
+      "willCreate": "New candidate: {name}",
+      "acceptAll": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "Accept 1 likely candidate",
+            "count=*": "Accept {count} likely candidates"
+          }
+        }
+      ],
+      "title": "Who is {name}?",
+      "candidate": "Candidate",
+      "createHint": "If the person is not here yet, create a candidate with the name in the list. It is written with the other missing nominations when you add them.",
+      "create": "Create as a new candidate"
+    },
+    "actions": {
+      "confirm": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "Confirm 1 nomination",
+            "count=*": "Confirm {count} nominations"
+          }
+        }
+      ],
+      "correct": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "Correct and confirm 1 nomination",
+            "count=*": "Correct and confirm {count} nominations"
+          }
+        }
+      ],
+      "add": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "Add 1 nomination",
+            "count=*": "Add {count} nominations"
+          }
+        }
+      ],
+      "confirmBody": "Voters see these candidates at once. A candidate, party, faction or alliance of the nominations that is not confirmed yet is confirmed too.",
+      "correctBody": "The nominations are changed to what the list says and voters see them at once. A candidate or party of theirs that is not confirmed yet is confirmed too.",
+      "addBody": "The nominations are added as the list says. Those of candidates who are already here are confirmed, so voters see them at once.",
+      "createBody": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "1 new candidate is created, not confirmed. It can be confirmed from the list afterwards.",
+            "count=*": "{count} new candidates are created, not confirmed. They can be confirmed from the list afterwards."
+          }
+        }
+      ]
+    },
+    "selected": [
+      {
+        "declarations": ["input count"],
+        "selectors": ["count"],
+        "match": {
+          "count=1": "1 selected",
+          "count=*": "{count} selected"
+        }
+      }
+    ],
+    "selectAll": "Select all shown rows",
+    "more": [
+      {
+        "declarations": ["input count"],
+        "selectors": ["count"],
+        "match": {
+          "count=1": "Show 1 more",
+          "count=*": "Show {count} more"
+        }
+      }
+    ],
+    "summary": "Rows in the list: {rows}. Already confirmed: {confirmed}.",
+    "compareFailed": "The list could not be compared. Try again.",
+    "writeFailed": "The changes could not be saved. Try again.",
+    "writeRefused": "{name}: {reason} Because of it, none of the rows saved together with it were changed.",
+    "partlyWritten": "{refusal} Saved before that: {count}.",
+    "written": [
+      {
+        "declarations": ["input count"],
+        "selectors": ["count"],
+        "match": {
+          "count=1": "1 nomination was saved.",
+          "count=*": "{count} nominations were saved."
+        }
+      }
+    ],
+    "unidentified": {
+      "identity_code": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "1 candidate here has no personal identity code yet",
+            "count=*": "{count} candidates here have no personal identity code yet"
+          }
+        }
+      ],
+      "birth_date": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "1 candidate here has no birth date yet",
+            "count=*": "{count} candidates here have no birth date yet"
+          }
+        }
+      ],
+      "other": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "1 candidate here has no such identifier yet",
+            "count=*": "{count} candidates here have no such identifier yet"
+          }
+        }
+      ],
+      "hint": "They have not signed in with their bank since these began to be kept, so their rows can only be matched by the other details. They are matched by it after their next sign-in."
+    },
+    "values": {
+      "title": "Constituencies and parties the list calls something else",
+      "hint": "Say what each is here. The choice is remembered on this device for the next list.",
+      "constituency": "Constituency “{text}” (rows: {count})",
+      "party": "Party “{text}” (rows: {count})",
+      "unset": "Not chosen",
+      "noParty": "No party"
+    },
+    "absent": {
+      "title": "Not in the list",
+      "hint": "These nominations are here, but no row of the list is matched with them. They stay as they are unless you select them.",
+      "none": "Every nomination here is in the list.",
+      "unconfirm": "Remove confirmation",
+      "unconfirmBody": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "Voters no longer see 1 nomination. It is kept here and can be confirmed again.",
+            "count=*": "Voters no longer see {count} nominations. They are kept here and can be confirmed again."
+          }
+        }
+      ]
+    },
+    "jump": "Go to a part of the result"
+  }
+}

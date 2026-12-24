@@ -13,7 +13,7 @@ One account of a contestant as the Admin App's contestant page shows it: the sup
 
 - `account`: the account.
 - `contestantName`: the contestant's name, which the confirmations name.
-- `revealed`: the full identifier, once revealed.
+- `revealed`: the full identifier and the personal identifiers the identity provider gave, once revealed.
 - `noLinkReasonId`: the id of the visible sentence that says why no link can be made; while it is set, the buttons that send or copy one are disabled and described by it.
 - `submit`: the enhance callback of every form.
 - Any valid attributes of a `<section>` element.
@@ -26,7 +26,7 @@ One account of a contestant as the Admin App's contestant page shows it: the sup
 -->
 
 <script lang="ts">
-  import { CONTESTANT_LINK_MAILS } from '@openvaa/app-shared';
+  import { CONTESTANT_LINK_MAILS, PERSONAL_IDENTIFIER_KINDS } from '@openvaa/app-shared';
   import { FormField } from '#lib/admin/components/formField/index.ts';
   import { localeName } from '#lib/admin/utils/localeNames.ts';
   import { Button } from '#lib/components/button/index.ts';
@@ -52,7 +52,7 @@ One account of a contestant as the Admin App's contestant page shows it: the sup
   let changeAddressForm = $state<HTMLFormElement | undefined>();
 
   const person = $derived(account.email ?? t('adminApp.contestants.account.noEmail'));
-  const identifier = $derived(revealed ?? account.masked_identifier);
+  const identifier = $derived(revealed?.value ?? account.masked_identifier);
   const lastSignIn = $derived(
     account.last_sign_in_at
       ? new Date(account.last_sign_in_at).toLocaleString(ctx.locale)
@@ -105,12 +105,18 @@ One account of a contestant as the Admin App's contestant page shows it: the sup
       <dt class="font-bold">{t('adminApp.contestants.account.identifier')}</dt>
       <dd data-testid="admin-contestant-account-identifier" class="break-all">{identifier}</dd>
     {/if}
+    {#each PERSONAL_IDENTIFIER_KINDS as kind (kind)}
+      {#if revealed?.identifiers[kind]}
+        <dt class="font-bold">{t(`adminApp.contestants.account.identifiers.${kind}`)}</dt>
+        <dd data-testid="admin-contestant-account-{kind}">{revealed.identifiers[kind]}</dd>
+      {/if}
+    {/each}
   </dl>
 
   {#if account.privileged}
     <p data-testid="admin-contestant-account-privileged">{t('adminApp.contestants.account.privileged')}</p>
   {:else}
-    {#if account.masked_identifier !== null && revealed == null}
+    {#if account.masked_identifier !== null && !revealed}
       <form method="POST" action="?/reveal" use:enhance={submit}>
         <input type="hidden" name="userId" value={account.user_id} />
         <Button

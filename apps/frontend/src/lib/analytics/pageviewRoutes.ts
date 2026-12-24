@@ -117,6 +117,7 @@ export const PAGEVIEW_ROUTES: Readonly<Record<string, Readonly<Record<string, Pa
   [ROUTE.AdminAppSettingsGroup]: NO_PARAMS,
   [ROUTE.AdminAppMailing]: NO_PARAMS,
   [ROUTE.AdminAppMailings]: NO_PARAMS,
+  [ROUTE.AdminAppOfficialList]: NO_PARAMS,
   [ROUTE.AdminAppText]: NO_PARAMS,
   [ROUTE.AdminAppTexts]: NO_PARAMS,
   [ROUTE.AdminAppProjectFile]: NO_PARAMS,
