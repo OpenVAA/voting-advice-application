@@ -6,13 +6,6 @@ export type AppLogoProps = SvelteHTMLElements['div'] & {
    */
   alt?: string;
   /**
-   * If `true`, the light and dark versions of the logo will be reversed.
-   * Set to `true` if using the logo on a dark background.
-   *
-   * @default false
-   */
-  inverse?: boolean | null;
-  /**
    * The size of the logo as one of the predefined sizes 'sm', 'md' or 'lg'.
    * For arbitrary values, you can supply a `class` attribute, such as class="h-[3.5rem]"`.
    *

@@ -1,6 +1,7 @@
 import { log } from '@openvaa/app-shared';
+import { onMount } from 'svelte';
 import { SvelteSet } from 'svelte/reactivity';
-import { goto } from '$app/navigation';
+import { beforeNavigate, goto } from '$app/navigation';
 import { page } from '$app/state';
 import { leaveByFullLoad } from './fullLoad';
 import type { BeforeNavigate } from '$app/navigation';
@@ -36,6 +37,10 @@ interface HeldNavigation {
 // The runs `holdNavigationWhile` is waiting for, and the last navigation held during them.
 let holdingRuns = 0;
 let heldNavigation: HeldNavigation | undefined;
+
+// The last click in the document and, once a sign-out has led to the login page, the last one made before that. Written only while `dropLinksOfPageLeft` listens.
+let lastClick: Event | undefined;
+let lastClickOnPageLeft: Event | undefined;
 
 /**
  * Make a guard known to the functions of this module.
@@ -86,24 +91,58 @@ export async function leaveUnasked(navigate: () => Promise<void>): Promise<void>
 }
 
 /**
- * Leave the page for the address after a sign-out: by a navigation or, when that rejects or does not move the page, by a full load. A page that did not move would go on reading as signed in, with no session behind it.
+ * Leave the page for the address after a sign-out: by a navigation or, when that rejects or does not bring the page to the address, by a full load. A page that did not move would go on reading as signed in, with no session behind it. One that moved elsewhere was moved by a navigation that overtook this one, such as a link or Back while the login page's data was on its way: the framework asks no `beforeNavigate` callback about a navigation made while another runs, and the server answers it with a login page that does not say why the session ended.
  * @param address - Where to go.
  * @param addressBefore - The page's address when the sign-out started, which the navigation must have moved away from.
- * @param onStuck - Called before the full load, when the navigation did not move the page.
- * @returns A `Promise` resolving once the navigation has moved the page, and never settling when the full load is made.
+ * @param onStuck - Called before the full load, when the navigation did not bring the page to the address.
+ * @returns A `Promise` resolving once the page is at the address, and never settling when the full load is made.
  */
 export async function leaveTo(address: string, addressBefore: string, onStuck?: () => void): Promise<void> {
-  let moved = false;
+  let arrived = false;
   try {
     await goto(address, { refreshAll: true });
-    moved = page.url.href !== addressBefore;
+    arrived = page.url.href !== addressBefore && isPageAt(address);
   } catch (e) {
     // A rejection can come after the address changed, so the address says nothing here.
     log.error(`Error navigating after a sign-out: ${(e as Error)?.message}`);
   }
-  if (moved) return;
+  if (arrived) {
+    lastClickOnPageLeft = lastClick;
+    return;
+  }
   onStuck?.();
   await leaveByFullLoad(address);
+}
+
+/**
+ * Whether the page is at the address: on its path, with every parameter the address has. The page may have parameters of its own.
+ */
+function isPageAt(address: string): boolean {
+  const { pathname, searchParams } = new URL(address, page.url.href);
+  return page.url.pathname === pathname && [...searchParams].every(([k, v]) => page.url.searchParams.get(k) === v);
+}
+
+/**
+ * Do not follow a link that was clicked before {@link leaveTo} arrived. The framework lets the browser paint between a link's click and the navigation it makes, so without this a link clicked on the page being left could replace the login page, and what it says, right after it is shown.
+ *
+ * Call it while a component that outlives the move to the login page initialises. It listens until that component is destroyed.
+ */
+export function dropLinksOfPageLeft(): void {
+  beforeNavigate((navigation) => {
+    if (navigation.type === 'link' && navigation.event === lastClickOnPageLeft) navigation.cancel();
+  });
+  onMount(() => {
+    function remember(event: Event): void {
+      lastClick = event;
+    }
+    // On the way down, so that a handler that stops the event does not hide it.
+    window.addEventListener('click', remember, { capture: true });
+    return () => {
+      window.removeEventListener('click', remember, { capture: true });
+      lastClick = undefined;
+      lastClickOnPageLeft = undefined;
+    };
+  });
 }
 
 /**

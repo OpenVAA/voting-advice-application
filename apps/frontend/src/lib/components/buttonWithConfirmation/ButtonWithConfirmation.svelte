@@ -11,7 +11,7 @@ Use it for a destructive action on one item among several shown together, such a
 - `cancelLabel`: The label for the cancel button. @default t('common.cancel')
 - `confirmLabel`: The label for the confirm button. @default t('common.continue')
 - `open`: Bindable. Whether the prompt is shown in place of the button. @default false
-- Any valid properties of a `<Button>` component except `href`, `onclick` and the disabled reason ones.
+- Any valid properties of a `<Button>` component except `href`, `onclick`, `disabledReason` and `onDisabledPress`.
 
 ### Confirmation
 

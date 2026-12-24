@@ -8,6 +8,7 @@ Defines the outer layout for the application, including the header and menu.
 
 - `children`: `main` content of the page, normally a `MainContent` component.
 - `menu`: the navigation menu, normally a `VoterNav` or `ContestantNav` component.
+- `actions`: the app's top-bar actions, rendered in the header, normally a `VoterTopBarActions`, `ContestantTopBarActions` or `AdminTopBarActions` component.
 
 ### Properties
 
@@ -24,11 +25,11 @@ Defines the outer layout for the application, including the header and menu.
   import { ModalContainer } from '#lib/components/modal/index.ts';
   import { Video } from '#lib/components/video/index.ts';
   import { getAppContext } from '#lib/contexts/app/index.ts';
-  import { getLayoutContext } from '#lib/contexts/layout/index.ts';
+  import { getLayoutContext, videoNavigationAction } from '#lib/contexts/layout/index.ts';
   import Header from './Header.svelte';
   import type { LayoutProps } from './Layout.type';
 
-  let { menuId, isDrawerOpen = $bindable(false), menu, children }: LayoutProps = $props();
+  let { menuId, isDrawerOpen = $bindable(false), menu, actions, children }: LayoutProps = $props();
 
   ////////////////////////////////////////////////////////////////////
   // Constants
@@ -40,7 +41,8 @@ Defines the outer layout for the application, including the header and menu.
   // Layout and navigation menu management
   ////////////////////////////////////////////////////////////////////
 
-  const { t, track } = getAppContext();
+  const appCtx = getAppContext();
+  const { t, track } = appCtx;
   const { pageStyles, navigation, navigationSettings, video } = getLayoutContext();
   navigation.close = closeDrawer;
 
@@ -73,19 +75,23 @@ Defines the outer layout for the application, including the header and menu.
 <!-- svelte-ignore a11y_positive_tabindex -->
 <a href="#{mainContentId}" tabindex="1" class="sr-only focus:not-sr-only">{t('common.skipToMain')}</a>
 
-<div class="flex min-h-dvh flex-col {pageStyles.current.drawer.background}">
-  <Header {menuId} {openDrawer} {isDrawerOpen} bind:drawerOpenElement />
+<div class="flex min-h-dvh w-full flex-col {pageStyles.current.drawer.background}">
+  <Header {menuId} {openDrawer} {isDrawerOpen} {actions} bind:drawerOpenElement />
   <main id={mainContentId} class="flex flex-grow flex-col items-stretch">
-    <!-- Video -->
+    <!-- Video, in an inline-size query container whose width the player's `cqw` sizes resolve against. `isolate` keeps the player's own levels inside it, so that none of them covers what the header raises above the page. -->
     <div
-      class="flex max-h-dvh w-screen justify-center overflow-hidden transition-all sm:mt-[1.75rem] sm:w-full sm:grow-0"
+      class="@container isolate flex max-h-dvh w-screen justify-center overflow-hidden transition-all sm:mt-[1.75rem] sm:w-full sm:grow-0"
       class:!max-h-[0]={!video.show}
-      inert={!video.show}>
+      inert={!video.show}
+      data-testid="video-container">
       <Video
         bind:this={video.player}
         bind:mode={video.mode}
         onTrack={({ data }) => track('video', data)}
+        endTrackingOnNavigate={({ from, to }) => videoNavigationAction(video.retainWithin, from, to) === 'clear'}
         hideControls={['transcript']}
+        startMode={appCtx.appSettings.video.startMode}
+        waitingLoop={appCtx.appSettings.video.waitingLoop}
         class="transition-opacity {video.show ? '' : 'opacity-0'}" />
     </div>
 

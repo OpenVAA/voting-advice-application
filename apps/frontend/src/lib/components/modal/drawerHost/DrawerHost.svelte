@@ -8,7 +8,7 @@ Shows `drawerHost.current` (see `drawerHostState.svelte.ts`) in ONE persistent `
 
 - **open**: `showModal()`, then the panel slides up and the backdrop fades in (CSS transitions, one frame after `showModal`).
 - **payload change while open** (entity A → entity B, or entity → question info): content swaps; the dialog is not reopened, so nothing behind it repaints and no backdrop flash.
-- **close**: panel slides down and backdrop fades out, THEN `dialog.close()`, so the out-animation plays in full (under reduced motion the dialog closes at once).
+- **close**: panel slides down and backdrop fades out, THEN `dialog.close()`, so the out-animation plays in full (under reduced motion, or when closed with `instant`, the dialog closes at once).
 
 User dismissal (close button, backdrop click, Escape) calls the payload's `onDismiss` — routed openers navigate back, and their unmount closes the host.
 
@@ -92,8 +92,8 @@ The hosted payload is wrapped in `<svelte:boundary>` — the only valid attribut
       } else if (shown) {
         clearTimeout(focusTimer);
         visible = false;
-        // Under reduced motion both transitions are off, so waiting out the animation would leave the dialog sitting there with no motion at all.
-        if (prefersReducedMotion()) {
+        // Under reduced motion both transitions are off, so waiting out the animation would leave the dialog sitting there with no motion at all. An instant close must have the dialog gone before a navigation moves focus.
+        if (drawerHost.instant || prefersReducedMotion()) {
           dialog.close();
           removeOpenDialog(dialog);
           shown = null;

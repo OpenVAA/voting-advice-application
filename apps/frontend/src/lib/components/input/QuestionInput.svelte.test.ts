@@ -1,13 +1,14 @@
 /**
  * `QuestionInput` with a ranking question and with a multiple-choice categorical one.
  *
- * A ranking question renders the `ranking` kind of `Input` with its choices and its effective bounds, never the multi-select combobox or the unsupported-question message, and reports every change as `{ value, question }`. Its `focus` moves to the input's control. A multiple-choice categorical question still renders its multi-select input.
+ * A ranking question renders the `ranking` kind of `Input` with its choices, its effective bounds and its range labels, never the multi-select combobox or the unsupported-question message, and reports every change as `{ value, question }`. Its `focus` moves to the input's control. A multiple-choice categorical question still renders its multi-select input.
  */
 
 import { DataRoot, MultipleChoiceCategoricalQuestion, PreferenceOrderQuestion, QUESTION_TYPE } from '@openvaa/data';
 import { flushSync, mount, unmount } from 'svelte';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { poolButton, poolButtons, press, rankedLabels } from '../ranking/__tests__/rankingTestHarness.svelte';
+import type { CustomData } from '@openvaa/app-shared';
 import type { AnyQuestionVariant } from '@openvaa/data';
 
 vi.mock('#lib/contexts/component/index.ts', () => ({
@@ -53,7 +54,9 @@ afterEach(() => {
 
 describe('QuestionInput', () => {
   const root = new DataRoot();
-  function rankingQuestion(bounds: { minSelections?: number; maxSelections?: number } = {}): PreferenceOrderQuestion {
+  function rankingQuestion(
+    options: { minSelections?: number; maxSelections?: number; customData?: CustomData['Question'] } = {}
+  ): PreferenceOrderQuestion {
     return new PreferenceOrderQuestion({
       data: {
         id: 'question-ranking',
@@ -61,7 +64,7 @@ describe('QuestionInput', () => {
         name: 'Ranking',
         categoryId: 'X',
         choices: CHOICES,
-        ...bounds
+        ...options
       },
       root
     });
@@ -110,6 +113,15 @@ describe('QuestionInput', () => {
     await press(poolButton(target, 'One'));
 
     expect(unmet()).toBeNull();
+  });
+
+  it('shows both range labels of a ranking question', () => {
+    const rangeLabels = { top: 'Most important', bottom: 'Least important' };
+    mountInput(rankingQuestion({ customData: { rangeLabels } }));
+    function shown(end: 'top' | 'bottom'): string | undefined {
+      return target.querySelector(`[data-testid="ranking-range-${end}"]`)?.textContent?.trim();
+    }
+    expect({ top: shown('top'), bottom: shown('bottom') }).toEqual(rangeLabels);
   });
 
   it('reports every change as the ranked ids with the question', async () => {

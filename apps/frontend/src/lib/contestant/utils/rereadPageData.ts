@@ -23,20 +23,17 @@ export async function rereadPageData(logLabel: string): Promise<void> {
 /**
  * Whether a save that was not stored was refused because answers are locked. A refusal that does not name the lock is asked of the stored settings alone. Where answers are locked the page's data is read again, so that every view shows the lock.
  * @param options.refusedByLock - Whether the save's own refusal named the lock.
- * @param options.locale - The locale the settings are read in.
  * @param options.logLabel - The label a failure of the re-read is logged with.
  * @returns `true` when answers are locked, after the page's data was read again.
  */
 export async function lockedAfterRefusedSave({
   refusedByLock,
-  locale,
   logLabel
 }: {
   refusedByLock: boolean;
-  locale: string;
   logLabel: string;
 }): Promise<boolean> {
-  const locked = refusedByLock || (await readAnswersLocked({ locale })) === true;
+  const locked = refusedByLock || (await readAnswersLocked()) === true;
   if (locked) await rereadPageData(logLabel);
   return locked;
 }

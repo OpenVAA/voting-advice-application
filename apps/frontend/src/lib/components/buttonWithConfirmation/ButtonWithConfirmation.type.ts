@@ -3,7 +3,7 @@ import type { ButtonProps } from '#lib/components/button/index.ts';
 
 export type ButtonWithConfirmationProps = Omit<
   ButtonProps,
-  'href' | 'on:click' | 'disabledReason' | 'disabledReasonId' | 'onDisabledPress'
+  'href' | 'onclick' | 'disabledReason' | 'onDisabledPress'
 > & {
   /**
    * The question the confirmation asks, shown in place of the button.

@@ -21,7 +21,7 @@ export function createLiveAnnouncer(): LiveAnnouncer {
 }
 
 /**
- * The message of an assertive live region that is rendered from the start, and the function that changes it.
+ * The message of a live region, assertive or polite, that is rendered from the start, and the function that changes it.
  */
 export type LiveAnnouncer = {
   /** The text to render inside the live region. */
