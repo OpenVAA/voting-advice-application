@@ -22,8 +22,8 @@
           "declarations": ["input count"],
           "selectors": ["count"],
           "match": {
-            "count=1": "1 valitud kandidaadil on juba konto või pole avatud e-posti kutset ja ta jäetakse välja.",
-            "count=*": "{count} valitud kandidaadil on juba konto või pole avatud e-posti kutset ja nad jäetakse välja."
+            "count=1": "1 valitud kandidaadil pole avatud e-posti kutset ja ta jäetakse välja.",
+            "count=*": "{count} valitud kandidaadil pole avatud e-posti kutset ja nad jäetakse välja."
           }
         }
       ],

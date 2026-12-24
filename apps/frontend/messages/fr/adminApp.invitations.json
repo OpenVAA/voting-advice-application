@@ -22,8 +22,8 @@
           "declarations": ["input count"],
           "selectors": ["count"],
           "match": {
-            "count=1": "1 candidat sélectionné a déjà un compte ou n’a pas d’invitation ouverte par e-mail et n’est pas concerné.",
-            "count=*": "{count} candidats sélectionnés ont déjà un compte ou n’ont pas d’invitation ouverte par e-mail et ne sont pas concernés."
+            "count=1": "1 candidat sélectionné n’a pas d’invitation ouverte par e-mail et n’est pas concerné.",
+            "count=*": "{count} candidats sélectionnés n’ont pas d’invitation ouverte par e-mail et ne sont pas concernés."
           }
         }
       ],

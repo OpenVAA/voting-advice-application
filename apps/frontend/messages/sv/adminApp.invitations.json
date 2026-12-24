@@ -22,8 +22,8 @@
           "declarations": ["input count"],
           "selectors": ["count"],
           "match": {
-            "count=1": "1 vald kandidat har redan ett konto eller ingen öppen e-postinbjudan och utelämnas.",
-            "count=*": "{count} valda kandidater har redan ett konto eller ingen öppen e-postinbjudan och utelämnas."
+            "count=1": "1 vald kandidat har ingen öppen e-postinbjudan och utelämnas.",
+            "count=*": "{count} valda kandidater har ingen öppen e-postinbjudan och utelämnas."
           }
         }
       ],

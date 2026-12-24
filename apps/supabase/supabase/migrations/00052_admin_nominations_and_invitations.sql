@@ -629,7 +629,7 @@ $$;
 --------------------------------------------------------------------------------
 -- admin_invitation_audience: how the named candidates or organizations can be reached
 --
--- Returns the counts `{"entities", "accounts", "codes", "emails", "addresses"}`: the entities of the project among p_ids; those with an editor's account; those of the rest with an open invitation by code; those of the rest with one by email; and the different addresses admin_announcement_claim would mail to.
+-- Returns the counts `{"entities", "accounts", "codes", "emails", "addresses"}`: the entities of the project among p_ids; those with an editor's account; those of the rest with an open invitation by code; those with one by email, with an account or not; and the different addresses admin_announcement_claim would mail to.
 --
 -- Refusals: 42501 without `project.edit_entities`, 22023 for another type of entity or more than 5000 ids.
 --
@@ -674,7 +674,7 @@ BEGIN
       'entities', count(*),
       'accounts', count(*) FILTER (WHERE r.account),
       'codes', count(*) FILTER (WHERE r.code AND NOT r.account),
-      'emails', count(*) FILTER (WHERE r.email AND NOT r.account),
+      'emails', count(*) FILTER (WHERE r.email),
       'addresses', (SELECT count(DISTINCT a.email) FROM private.announcement_addresses(p_project_id, p_entity_type, p_ids) a)
     )
     FROM reach r

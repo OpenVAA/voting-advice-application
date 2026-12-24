@@ -22,8 +22,8 @@
           "declarations": ["input count"],
           "selectors": ["count"],
           "match": {
-            "count=1": "1 ausgewielte Kandidat huet schonn e Kont oder keng oppen E-Mail-Invitatioun a gëtt ausgelooss.",
-            "count=*": "{count} ausgewielt Kandidaten hu schonn e Kont oder keng oppen E-Mail-Invitatioun a ginn ausgelooss."
+            "count=1": "1 ausgewielte Kandidat huet keng oppen E-Mail-Invitatioun a gëtt ausgelooss.",
+            "count=*": "{count} ausgewielt Kandidaten hu keng oppen E-Mail-Invitatioun a ginn ausgelooss."
           }
         }
       ],

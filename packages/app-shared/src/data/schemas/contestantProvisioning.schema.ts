@@ -67,7 +67,7 @@ export const CodesReplySchema = z.array(
   ])
 );
 
-/** The answer of `admin_invitation_audience`: of the entities asked for, how many there are, how many have an account, an open code and an open invitation by email, and how many addresses those invitations go to. */
+/** The answer of `admin_invitation_audience`: of the entities asked for, how many there are, how many have an account, an open code and an open invitation by email (with an account or not), and how many addresses those invitations go to. */
 export const InvitationAudienceSchema = z.strictObject({
   entities: z.number().int().nonnegative(),
   accounts: z.number().int().nonnegative(),

@@ -22,8 +22,8 @@
           "declarations": ["input count"],
           "selectors": ["count"],
           "match": {
-            "count=1": "1 valitulla ehdokkaalla on jo käyttäjätili tai ei avointa sähköpostikutsua, joten hänet jätetään pois.",
-            "count=*": "{count} valitulla ehdokkaalla on jo käyttäjätili tai ei avointa sähköpostikutsua, joten heidät jätetään pois."
+            "count=1": "1 valitulla ehdokkaalla ei ole avointa sähköpostikutsua, joten hänet jätetään pois.",
+            "count=*": "{count} valitulla ehdokkaalla ei ole avointa sähköpostikutsua, joten heidät jätetään pois."
           }
         }
       ],

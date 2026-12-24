@@ -93,7 +93,7 @@ The controls a nomination is filled in with: the election, the constituency, the
   }
 
   function errorOn(field: NominationDraftField): string | undefined {
-    return missing.includes(field) ? t(ERROR_KEYS[field]) : undefined;
+    return missing.includes(field) && !draft[field] ? t(ERROR_KEYS[field]) : undefined;
   }
 
   function change(next: Partial<typeof draft>): void {

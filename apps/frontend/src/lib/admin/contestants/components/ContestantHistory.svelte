@@ -20,6 +20,7 @@ The administrator actions recorded on a contestant, newest first: what was done,
 <script lang="ts">
   import { getAppContext } from '#lib/contexts/app/index.ts';
   import { concatClass } from '#lib/utils/components.ts';
+  import { isCanonicalUuid } from '#lib/utils/uuid.ts';
   import { FIELD_KEYS, historyActionKey } from '../labels';
   import type { ContestantHistoryProps } from './ContestantHistory.type';
 
@@ -34,8 +35,12 @@ The administrator actions recorded on a contestant, newest first: what was done,
     return key ? t(key) : action;
   }
 
+  /** The changed fields in words. An entry on a nomination names it by its id, which says nothing to a reader and is left out. */
   function fieldLabels(fields: ReadonlyArray<string>): string {
-    return fields.map((field) => (Object.hasOwn(FIELD_KEYS, field) ? t(FIELD_KEYS[field]) : field)).join(', ');
+    return fields
+      .filter((field) => !isCanonicalUuid(field))
+      .map((field) => (Object.hasOwn(FIELD_KEYS, field) ? t(FIELD_KEYS[field]) : field))
+      .join(', ');
   }
 </script>
 
@@ -45,10 +50,11 @@ The administrator actions recorded on a contestant, newest first: what was done,
   {:else}
     <ol class="gap-sm flex flex-col">
       {#each history as entry, index (index)}
+        {@const changed = fieldLabels(entry.fields)}
         <li data-testid="admin-contestant-history-entry" data-action={entry.action}>
           <span class="font-bold" data-testid="admin-contestant-history-action">{actionLabel(entry.action)}</span>
-          {#if entry.fields.length > 0}
-            · <span>{t('adminApp.contestants.history.changedFields', { fields: fieldLabels(entry.fields) })}</span>
+          {#if changed}
+            · <span>{t('adminApp.contestants.history.changedFields', { fields: changed })}</span>
           {/if}
           · <time datetime={entry.created_at}>{new Date(entry.created_at).toLocaleString(ctx.locale)}</time>
           ·

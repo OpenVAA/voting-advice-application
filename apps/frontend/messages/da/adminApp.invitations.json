@@ -22,8 +22,8 @@
           "declarations": ["input count"],
           "selectors": ["count"],
           "match": {
-            "count=1": "1 valgt kandidat har allerede en konto eller ingen åben e-mailinvitation og udelades.",
-            "count=*": "{count} valgte kandidater har allerede en konto eller ingen åben e-mailinvitation og udelades."
+            "count=1": "1 valgt kandidat har ingen åben e-mailinvitation og udelades.",
+            "count=*": "{count} valgte kandidater har ingen åben e-mailinvitation og udelades."
           }
         }
       ],

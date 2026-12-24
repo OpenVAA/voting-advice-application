@@ -22,8 +22,8 @@
           "declarations": ["input count"],
           "selectors": ["count"],
           "match": {
-            "count=1": "1 selected contestant has an account already or no open invitation by email and is left out.",
-            "count=*": "{count} selected contestants have an account already or no open invitation by email and are left out."
+            "count=1": "1 selected contestant has no open invitation by email and is left out.",
+            "count=*": "{count} selected contestants have no open invitation by email and are left out."
           }
         }
       ],
