@@ -17,7 +17,7 @@
  *  - expectPasswordFieldInRow() — the password's label is in the same row as its control.
  *  - pageScriptLoaded()      — wait until the login page's script has loaded.
  *  - expectFieldLabelsOnOneLine() — the email and the password labels are each drawn on one line.
- *  - expectIllustrationClearOfLogo() — no opaque pixel of the illustration the header paints lies under the header's logo.
+ *  - expectIllustrationBelowHeader() — the header paints no image, and the page's illustration is drawn at a size below the header.
  *  - goBackToHomeOrLoginForm() — go back in the browser's history, and wait until the page has settled on the home or on the login form.
  *  - goBackFromLoginFormToLoginForm() — go back in the browser's history from the login form, and wait until the router has drawn the login form again.
  *  - expectHomeShownAtAnyAddress() — the content behind the gate is visible and the login form is not, whatever the address reads.
@@ -27,7 +27,7 @@
  *  - expectErrorPageSays(key, locale) — the error page's title is that key's text in that locale, and the login form is not there.
  *  - expectNoLoginPageRequest() — no data request for the login page has been sent since the fixture was created.
  *  - expectLoginFormStandsWithNoMessage() — the login form is visible and holds no message that the login failed.
- *  - expectLoginAddressSaysLoginFailed() — the address is the login page's and carries the code of that message.
+ *  - expectLoginAddressGivesNoReason() — the address is the login page's and carries the code of no message.
  *  - expectLoginAddressSaysNotAuthorized() — the address is the login page's and carries the code of the message that the user is not authorized.
  *  - expectSaysWhy(reason)   — the login page's notice holds the sentence of a sign-out the user did not make on the page, and its focused heading has that sentence as its description.
  *  - expectSaysLinkFailed()  — the address is the login page's, and its notice holds the sentence of a mailed link that could not be used.
@@ -36,6 +36,7 @@
  *  - writeRunOutCount()      — write a count whose deadline the browser has already dropped, as a tab closed during the Contestant App's logout modal leaves it.
  *  - reload()                — reload the page.
  *  - followLinkInsideTheApp(address) — follow a link to that address, as the application's router takes it.
+ *  - followLinkBackToLoginForm(address) — follow a link from the login form to a protected page, and wait until the server has answered it.
  *
  * **Rigidity contract:** NO `expect.soft`, NO `try/catch` wrapping `expect(...)`, NO `.catch(() => null)` on assertion-bearing locator interactions.
  */
@@ -219,18 +220,19 @@ export function createAdminLoginPage(page: Page) {
     },
 
     /**
-     * Assert that the illustration the header paints on the login page leaves the header's logo clear: the header paints an image, and none of its opaque pixels lies under the logo's box.
+     * Assert that the login page's illustration leaves the header's logo clear: nothing in the header paints an image, and the illustration the page draws is painted at a size and starts below the header.
      */
-    async expectIllustrationClearOfLogo(): Promise<void> {
+    async expectIllustrationBelowHeader(): Promise<void> {
       const menuToggle = page.getByTestId(testIds.shared.navigation.menuToggle);
       await expect(menuToggle).toBeVisible();
-      const illustration = await readIllustrationOverLogo(menuToggle);
-      expect(illustration.image, 'the header paints an illustration').not.toBeNull();
+      const placement = await readIllustrationPlacement(menuToggle);
+      expect(placement.headerImage, 'the image the header paints').toBeNull();
+      expect(placement.illustration, 'the illustration the page draws').not.toBeNull();
       expect(
-        illustration.painted.width * illustration.painted.height,
+        placement.illustration!.width * placement.illustration!.height,
         'the illustration is painted at a size'
       ).toBeGreaterThan(0);
-      expect(illustration.opaqueUnderLogo, `the opaque pixels of ${illustration.image} under the logo`).toBe(0);
+      expect(placement.illustration!.top, 'the top of the illustration').toBeGreaterThanOrEqual(placement.headerBottom);
     },
 
     /**
@@ -336,12 +338,10 @@ export function createAdminLoginPage(page: Page) {
     },
 
     /**
-     * Assert that the address is the login page's and carries the code of the message that the login failed.
-     *
-     * The address is what settles a link here, because the form does not change.
+     * Assert that the address is the login page's and carries the code of no message, as for a visitor who has not tried to sign in.
      */
-    async expectLoginAddressSaysLoginFailed(): Promise<void> {
-      await expectAddress(new RegExp(`${adminLogin}\\?.*errorMessage=loginFailed`));
+    async expectLoginAddressGivesNoReason(): Promise<void> {
+      await expectAddress((url) => url.pathname.endsWith(adminLogin) && !url.searchParams.has('errorMessage'));
     },
 
     /**
@@ -422,92 +422,62 @@ export function createAdminLoginPage(page: Page) {
      */
     async followLinkInsideTheApp(address: string): Promise<void> {
       await followLinkInsideTheApp(page, address);
+    },
+
+    /**
+     * Follow a link from the login form to a protected page that sends the visitor back to the form, and wait until the server has answered the page's data request.
+     *
+     * The answer is what settles the link, because neither the form nor its address changes.
+     *
+     * @param address - The address of the protected page.
+     */
+    async followLinkBackToLoginForm(address: string): Promise<void> {
+      const answered = page.waitForResponse(
+        (response) => new URL(response.url()).pathname.endsWith(`${address}/__data.json`),
+        { timeout: ADMIN_LOGIN_REDIRECT_TIMEOUT }
+      );
+      await followLinkInsideTheApp(page, address);
+      await answered;
     }
   };
 }
 
 export type AdminLoginPageFixture = ReturnType<typeof createAdminLoginPage>;
 
-/** Where the header paints its illustration, and how many of the illustration's opaque pixels lie under the logo. */
-type IllustrationOverLogo = {
-  /** The address of the image the header paints, or `null` when nothing in the header paints one. */
-  image: string | null;
-  /** The width and height in pixels of the rectangle the image is painted in. */
-  painted: { width: number; height: number };
-  /** The number of the image's pixels with an alpha above 0 that are painted inside the logo's box. */
-  opaqueUnderLogo: number;
+/** What the header paints, and where the page draws its illustration. */
+type IllustrationPlacement = {
+  /** The address of an image painted by the header or an element inside it, as a background or an `<img>`, or `null` when there is none. */
+  headerImage: string | null;
+  /** The bottom edge of the header, in viewport pixels. */
+  headerBottom: number;
+  /** The box of the page's illustration, the first `picture img` outside the header, or `null` when the page draws none. */
+  illustration: { top: number; width: number; height: number } | null;
 };
 
 /**
- * Count, in the page, the opaque pixels of the image the header paints that fall under the header's logo.
- *
- * The image is the background of the header or of an element inside it. It is drawn on a canvas at the size and position the computed `background-size` and `background-position` give it inside the element's padding box, clipped to that box, and the canvas is read over the logo's box. The image is served by the application's own origin, so the canvas can be read.
+ * Read, in the page, whether the header paints an image and where the page's illustration is drawn.
  *
  * @param menuToggle - The header's menu button, which holds the logo.
- * @returns What is painted, with the count.
+ * @returns The header's image, its bottom edge and the illustration's box.
  */
-async function readIllustrationOverLogo(menuToggle: Locator): Promise<IllustrationOverLogo> {
+async function readIllustrationPlacement(menuToggle: Locator): Promise<IllustrationPlacement> {
   return menuToggle.evaluate(async (toggle) => {
     const header = toggle.closest('header');
-    const logo = toggle.querySelector(':scope > div');
-    if (!header || !logo) throw new Error('the header or its logo is missing');
-    const painter = [header, ...header.querySelectorAll('*')].find((element) =>
-      getComputedStyle(element).backgroundImage.startsWith('url(')
-    );
-    if (!painter) return { image: null, painted: { width: 0, height: 0 }, opaqueUnderLogo: 0 };
-
-    const style = getComputedStyle(painter);
-    const url = style.backgroundImage.slice(4, -1).replace(/^"|"$/g, '');
-    const image = new Image();
-    image.src = url;
-    await image.decode();
-    const naturalWidth = image.naturalWidth;
-    const naturalHeight = image.naturalHeight;
-
-    const rect = painter.getBoundingClientRect();
-    const area = {
-      x: rect.x + parseFloat(style.borderLeftWidth),
-      y: rect.y + parseFloat(style.borderTopWidth),
-      width: painter.clientWidth,
-      height: painter.clientHeight
-    };
-    const length = (value: string, reference: number) =>
-      value.endsWith('%') ? (parseFloat(value) / 100) * reference : parseFloat(value);
-    let width: number;
-    let height: number;
-    const size = style.backgroundSize.trim();
-    if (size === 'cover' || size === 'contain') {
-      const scale = (size === 'cover' ? Math.max : Math.min)(area.width / naturalWidth, area.height / naturalHeight);
-      width = naturalWidth * scale;
-      height = naturalHeight * scale;
-    } else {
-      const [sizeX, sizeY = 'auto'] = size.split(/\s+/);
-      const givenWidth = sizeX === 'auto' ? null : length(sizeX, area.width);
-      const givenHeight = sizeY === 'auto' ? null : length(sizeY, area.height);
-      width = givenWidth ?? (givenHeight === null ? naturalWidth : (naturalWidth * givenHeight) / naturalHeight);
-      height = givenHeight ?? (naturalHeight * width) / naturalWidth;
+    if (!header) throw new Error('the header is missing');
+    const inHeader = [header, ...header.querySelectorAll('*')];
+    const painter = inHeader.find((element) => getComputedStyle(element).backgroundImage.startsWith('url('));
+    const headerImg = header.querySelector('img');
+    const headerImage = painter
+      ? getComputedStyle(painter).backgroundImage.slice(4, -1).replace(/^"|"$/g, '')
+      : (headerImg?.currentSrc ?? null);
+    const img = [...document.querySelectorAll('picture img')].find((element) => !header.contains(element));
+    let illustration: IllustrationPlacement['illustration'] = null;
+    if (img instanceof HTMLImageElement) {
+      await img.decode();
+      const box = img.getBoundingClientRect();
+      illustration = { top: box.top, width: box.width, height: box.height };
     }
-    const [positionX = '50%', positionY = '50%'] = style.backgroundPosition.split(',')[0].trim().split(/\s+/);
-    const left = area.x + length(positionX, area.width - width);
-    const top = area.y + length(positionY, area.height - height);
-
-    const box = logo.getBoundingClientRect();
-    const x0 = Math.max(Math.floor(box.left), Math.ceil(area.x));
-    const y0 = Math.max(Math.floor(box.top), Math.ceil(area.y));
-    const x1 = Math.min(Math.ceil(box.right), Math.floor(area.x + area.width));
-    const y1 = Math.min(Math.ceil(box.bottom), Math.floor(area.y + area.height));
-    let opaqueUnderLogo = 0;
-    if (x1 > x0 && y1 > y0) {
-      const canvas = document.createElement('canvas');
-      canvas.width = x1 - x0;
-      canvas.height = y1 - y0;
-      const context = canvas.getContext('2d');
-      if (!context) throw new Error('no canvas context');
-      context.drawImage(image, left - x0, top - y0, width, height);
-      const pixels = context.getImageData(0, 0, canvas.width, canvas.height).data;
-      for (let alpha = 3; alpha < pixels.length; alpha += 4) if (pixels[alpha] > 0) opaqueUnderLogo += 1;
-    }
-    return { image: url, painted: { width, height }, opaqueUnderLogo };
+    return { headerImage, headerBottom: header.getBoundingClientRect().bottom, illustration };
   });
 }
 

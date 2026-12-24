@@ -25,6 +25,7 @@
  *  - expectOnQuestion(entity, question) — the URL is the page of that question under that entity and its answer input is shown.
  *  - expectOnPreview(entity)        — the URL is that entity's preview and the preview's container is shown.
  *  - clickHomeProfileEntry()        — click the home's profile entry, a navigation inside the application.
+ *  - clickHomeProfileEntryAndSettle() — click the home's profile entry, and wait for the refresh of the entity's data that follows.
  *  - clickHomePreviewEntry()        — click the home's preview entry, a navigation inside the application.
  *  - draftQuestionIds(entity)       — the ids of the questions the entity's draft holds an unsaved answer to.
  *
@@ -36,6 +37,7 @@
 import { expect } from '@playwright/test';
 import { escapeRegExp } from '../../../../apps/frontend/src/lib/utils/regexp';
 import {
+  CONTESTANT_HOME_SHOWN_TIMEOUT,
   followLinkInsideTheApp,
   PROFILE_SAVE_TIMEOUT,
   SIGN_IN_REDIRECT_TIMEOUT,
@@ -75,6 +77,18 @@ const ROUTE_OF: Readonly<Record<ContestantEntityPage, Route>> = Object.freeze({
   questions: 'ContestantAppQuestions',
   preview: 'ContestantAppPreview'
 });
+
+/** The position of the entity layout's load among the loads of a page of an entity, below the root's, the Contestant App's and the protected layout's. */
+const ENTITY_LOAD_INDEX = 3;
+
+/** Whether the address is a client-side read on the profile that runs the entity layout's load again. The framework marks each load it asks for with a `1`. */
+function isProfileRefresh(url: string): boolean {
+  const { pathname, searchParams } = new URL(url);
+  return (
+    pathname.endsWith('/profile/__data.json') &&
+    searchParams.get('x-sveltekit-invalidated')?.[ENTITY_LOAD_INDEX] === '1'
+  );
+}
 
 /**
  * Create the fixture for the pages of one entity of the Contestant App.
@@ -208,7 +222,7 @@ export function createContestantEntityPages(page: Page, admin: SupabaseAdminClie
      */
     async expectHomeShownAtAnyAddress(): Promise<void> {
       await expect(page.getByTestId(testIds.contestant.home.statusMessage)).toBeVisible({
-        timeout: TIMEOUTS.slowPage
+        timeout: CONTESTANT_HOME_SHOWN_TIMEOUT
       });
     },
 
@@ -300,6 +314,21 @@ export function createContestantEntityPages(page: Page, admin: SupabaseAdminClie
     async clickHomeProfileEntry(): Promise<void> {
       await waitForNavigationFocusReset(page);
       await page.getByTestId(testIds.contestant.home.profile).click({ timeout: TIMEOUTS.slowPage });
+    },
+
+    /**
+     * Click the home's profile entry, as `clickHomeProfileEntry` does, and wait until the server has answered the refresh of the entity's data that follows the move to another section.
+     *
+     * A step that ends the session on the server needs this: a refresh the server answers after the session has ended leads the page to the login screen.
+     *
+     * The wait ends when the response arrives and not when its body has: the loads the refresh runs return no promise, so the server has decided the whole answer before it sends the headers. `Response.finished()` is no substitute, because it never settles, not even with an error, for a request that fails after its headers have arrived.
+     */
+    async clickHomeProfileEntryAndSettle(): Promise<void> {
+      const refreshed = page.waitForResponse((response) => isProfileRefresh(response.url()), {
+        timeout: TIMEOUTS.slowPage
+      });
+      await this.clickHomeProfileEntry();
+      await refreshed;
     },
 
     /**

@@ -5,7 +5,7 @@
  *
  * ## Mechanism (VERIFIED against the source)
  *
- * Dark mode derives SOLELY from `window.matchMedia('(prefers-color-scheme: dark)')` (`darkMode.svelte.ts`). There is NO dark-mode TOGGLE button and NO localStorage/web-storage write. Therefore the theme is driven via `page.emulateMedia({ colorScheme })` (the `theme` fixture's `setColorScheme`), NOT a toggle click, and the rendered theme signal is the `prefers-color-scheme` media match itself (the same query the app reads). The emulated media preference survives `page.reload()` automatically, so "persists across reload" is asserted by re-reading the dark signal after a reload — there is NO storage assertion (and none is possible).
+ * The app's theme follows the `prefers-color-scheme` media query in CSS and in `<picture>`, and nothing else. There is NO dark-mode TOGGLE button and NO localStorage/web-storage write. Therefore the theme is driven via `page.emulateMedia({ colorScheme })` (the `theme` fixture's `setColorScheme`), NOT a toggle click, and the rendered theme signal is the `prefers-color-scheme` media match itself (the same query the app uses). The emulated media preference survives `page.reload()` automatically, so "persists across reload" is asserted by re-reading the dark signal after a reload — there is NO storage assertion (and none is possible).
  *
  * ## Rigidity contract (project E2E Hard Rule)
  *
@@ -19,7 +19,7 @@ test.describe('voter-dark-mode', () => {
   test('dark theme is applied and persists across reload; light is restored', async ({ page }) => {
     const theme = createThemeReader(page);
 
-    // Dark: emulate prefers-color-scheme:dark, load the voter landing, assert the rendered dark signal (the matchMedia match darkMode.svelte.ts reads).
+    // Dark: emulate prefers-color-scheme:dark, load the voter landing, assert the rendered dark signal (the `prefers-color-scheme` match the app's CSS and `<picture>` sources follow).
     await theme.setColorScheme('dark');
     await page.goto('/en');
     await theme.expectTheme('dark');

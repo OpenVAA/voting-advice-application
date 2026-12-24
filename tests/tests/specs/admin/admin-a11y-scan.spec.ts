@@ -17,6 +17,7 @@ import { ADMIN_A11Y_SCAN_ADDRESS_PREFIX, freshInvitationAddress } from '../../ut
 import { localePath } from '../../utils/localePath';
 import { messageOf } from '../../utils/messages';
 import { SupabaseAdminClient } from '../../utils/supabaseAdminClient';
+import { testIds } from '../../utils/testIds';
 import { declareLightAndDarkScans } from '../../utils/themedAxeScans';
 import type { Page } from '@playwright/test';
 import type { Route } from '../../../../apps/frontend/src/lib/routes/route';
@@ -25,7 +26,7 @@ import type { Persona } from '../../fixtures/admin/adminContestants.fixture';
 /**
  * # The Admin App's accessibility scans
  *
- * The nine protected pages of the Admin App, each scanned as it loads, in the light theme and in a browser context created dark, through the shared scan core: the home, the contestant list, a contestant's page, Pending tasks, the question list, a question's editor, the jobs page, question info and argument condensation. Then the same nine pages opened in every supported locale but English, each checked with the English-leak scan, which fails on any English catalogue string the locale translates differently: one test per locale, two with the upstream settings, so twenty tests in all.
+ * The ten protected pages of the Admin App, each scanned as it loads, in the light theme and in a browser context created dark, through the shared scan core: the home, the contestant list, a contestant's page, Pending tasks, the question list, a question's editor, the jobs page, question info, argument condensation and branding. Then the same ten pages opened in every supported locale but English, each checked with the English-leak scan, which fails on any English catalogue string the locale translates differently: one test per locale, two with the upstream settings, so twenty-two tests in all.
  *
  * The scans read and write nothing on the dataset. The contestant page scanned is that of a base-dataset candidate no other spec names, and the question editor scanned is that of a base-dataset question no other spec edits, each found by its external id. On the question-info page the scan first chooses an election and "Selected questions", so that the scrolling question list is laid out, and asserts that the list is capped at half the viewport's height.
  *
@@ -47,13 +48,13 @@ const SUBJECT_EXTERNAL_ID = 'test-e2e-base-ca-ba-1';
 /** External id of the base-dataset question whose editor is scanned. */
 const QUESTION_SUBJECT_EXTERNAL_ID = 'test-e2e-base-qu-info-singleChoiceCategorical';
 
-const svc = new SupabaseAdminClient();
-
+let svc: SupabaseAdminClient;
 let persona: Persona;
 let subjectId = '';
 let questionSubjectId = '';
 
 test.beforeAll(async () => {
+  svc = new SupabaseAdminClient();
   await svc.removeUsersByEmailPrefix(ADMIN_A11Y_SCAN_ADDRESS_PREFIX);
   persona = {
     email: freshInvitationAddress(ADMIN_A11Y_SCAN_ADDRESS_PREFIX),
@@ -226,6 +227,15 @@ declareLightAndDarkScans({
   proveReach: (page) => expectHeading(page, messageOf('adminApp.argumentCondensation', 'title'))
 });
 
+declareLightAndDarkScans({
+  name: 'admin-branding',
+  routeId: 'AdminAppBranding',
+  contentTestId: testIds.admin.branding.colors,
+  open: (page) => signInAndOpen(page, 'AdminAppBranding'),
+  reach: (page) => expectShown(page, testIds.admin.branding.colors),
+  proveReach: (page) => expectHeading(page, messageOf('adminApp.branding', 'title'))
+});
+
 /** A page of the Admin App the locale tests open, the test id it is settled on and, as `dataRegionTestIds`, the test ids of its data regions. */
 interface LocalePage {
   readonly label: string;
@@ -292,6 +302,11 @@ const LOCALE_PAGES: ReadonlyArray<LocalePage> = [
     label: 'admin-argument-condensation',
     path: () => buildRoute({ route: 'AdminAppArgumentCondensation', locale: 'en' }),
     contentTestId: 'admin-argument-condensation-form'
+  },
+  {
+    label: 'admin-branding',
+    path: () => buildRoute({ route: 'AdminAppBranding', locale: 'en' }),
+    contentTestId: testIds.admin.branding.colors
   }
 ];
 

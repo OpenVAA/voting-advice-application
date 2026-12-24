@@ -1,12 +1,12 @@
 /**
- * Non-text contrast (WCAG 2.1 SC 1.4.11): the border of a control against what surrounds it; and placeholder contrast (WCAG 2.1 SC 1.4.3): a text field's placeholder against the field's fill.
+ * Non-text contrast (WCAG 2.1 SC 1.4.11): the border or the outline of a control against what surrounds it; and placeholder contrast (WCAG 2.1 SC 1.4.3): a text field's placeholder against the field's fill.
  *
- * axe-core has no rule for SC 1.4.11 and does not measure a placeholder, so an axe scan passes a control whose boundary cannot be seen and a field whose placeholder, where it is the field's only visible label, cannot be read. These helpers measure both in the browser instead: the computed colour of the control's top border, or of the field's `::placeholder`, against the background painted behind it.
+ * axe-core has no rule for SC 1.4.11 and does not measure a placeholder, so an axe scan passes a control whose boundary cannot be seen and a field whose placeholder, where it is the field's only visible label, cannot be read. These helpers measure both in the browser instead: the computed colour of the control's top border or outline, or of the field's `::placeholder`, against the background painted behind it.
  *
  * Every colour is resolved to sRGB by painting it onto a 1x1 canvas in the page and reading the pixel back, never by parsing the computed string, because Chromium may serialise a computed colour as `oklch()`, `oklab()` or `color()` rather than `rgb()`. Painting also composites a translucent colour over what lies under it, which is the colour the eye sees.
  */
 
-import { luminance } from '../../../apps/frontend/src/lib/utils/color/luminance';
+import { luminance } from '@openvaa/app-shared';
 import type { Locator, Page } from '@playwright/test';
 
 /** An sRGB colour as three bytes, each 0-255. */
@@ -35,19 +35,19 @@ export function contrastRatio(a: Rgb, b: Rgb): number {
   return (lighter + 0.05) / (darker + 0.05);
 }
 
-/** Which edge of a control {@link measureEdge} reads: the element's own top border, the boundary the control is seen by, or the colour of the field's placeholder. */
-type EdgeMode = 'ownBorder' | 'boundary' | 'placeholder';
+/** Which edge of a control {@link measureEdge} reads: the element's own top border, the boundary the control is seen by, the colour of the field's placeholder, or the element's own outline. */
+type EdgeMode = 'ownBorder' | 'boundary' | 'placeholder' | 'outline';
 
 /**
  * Measure an edge's contrast against the nearest opaque background behind it, inside the page.
  *
- * In `ownBorder` mode the edge is the element's own top border. In `boundary` mode it is found by walking from the element up through its ancestors, short of the body, to the first element that has a visible top border or an opaque background: the border when it has one, otherwise its background, the fill a borderless control is seen by. In `placeholder` mode it is the colour of the element's `::placeholder`, and the background includes the element's own.
+ * In `ownBorder` mode the edge is the element's own top border. In `boundary` mode it is found by walking from the element up through its ancestors, short of the body, to the first element that has a visible top border or an opaque background: the border when it has one, otherwise its background, the fill a borderless control is seen by. In `placeholder` mode it is the colour of the element's `::placeholder`, and the background includes the element's own. In `outline` mode it is the element's own outline.
  * @param locator - The element, which must be attached.
  * @param mode - Which edge to read.
  * @returns The contrast ratio, or 1 when there is no edge to read, since such an edge draws nothing.
  */
 async function measureEdge(locator: Locator, mode: EdgeMode): Promise<number> {
-  const colours = await locator.evaluate((element, edgeMode): { edge: Rgb; background: Rgb } | null => {
+  const colors = await locator.evaluate((element, edgeMode): { edge: Rgb; background: Rgb } | null => {
     const canvas = document.createElement('canvas');
     canvas.width = 1;
     canvas.height = 1;
@@ -58,42 +58,48 @@ async function measureEdge(locator: Locator, mode: EdgeMode): Promise<number> {
       const [r, g, b, a] = context.getImageData(0, 0, 1, 1).data;
       return [r, g, b, a];
     };
-    const paint = (colour: string): void => {
+    const paint = (color: string): void => {
       // A string the canvas cannot parse leaves the previous fill style, so it is reset to transparent first.
       context.fillStyle = 'rgba(0, 0, 0, 0)';
-      context.fillStyle = colour;
+      context.fillStyle = color;
       context.fillRect(0, 0, 1, 1);
     };
-    const alphaOf = (colour: string): number => {
+    const alphaOf = (color: string): number => {
       context.clearRect(0, 0, 1, 1);
-      paint(colour);
+      paint(color);
       return read()[3];
     };
     const hasBorder = (style: CSSStyleDeclaration): boolean =>
       parseFloat(style.borderTopWidth) > 0 && !['none', 'hidden'].includes(style.borderTopStyle);
 
     let target: Element | null = null;
-    let edgeColour = '';
+    let edgeColor = '';
     if (edgeMode === 'placeholder') {
       target = element;
-      edgeColour = getComputedStyle(element, '::placeholder').color;
+      edgeColor = getComputedStyle(element, '::placeholder').color;
+    } else if (edgeMode === 'outline') {
+      const { outlineStyle, outlineWidth, outlineColor } = getComputedStyle(element);
+      if (outlineStyle !== 'none' && parseFloat(outlineWidth) > 0) {
+        target = element;
+        edgeColor = outlineColor;
+      }
     } else if (edgeMode === 'ownBorder') {
       const style = getComputedStyle(element);
       if (hasBorder(style)) {
         target = element;
-        edgeColour = style.borderTopColor;
+        edgeColor = style.borderTopColor;
       }
     } else {
       for (let node: Element | null = element; node && node !== document.body; node = node.parentElement) {
         const style = getComputedStyle(node);
         if (hasBorder(style) && alphaOf(style.borderTopColor) > 0) {
           target = node;
-          edgeColour = style.borderTopColor;
+          edgeColor = style.borderTopColor;
           break;
         }
         if (alphaOf(style.backgroundColor) === 255) {
           target = node;
-          edgeColour = style.backgroundColor;
+          edgeColor = style.backgroundColor;
           break;
         }
       }
@@ -107,22 +113,22 @@ async function measureEdge(locator: Locator, mode: EdgeMode): Promise<number> {
       node;
       node = node.parentElement
     ) {
-      const colour = getComputedStyle(node).backgroundColor;
-      const alpha = alphaOf(colour);
+      const color = getComputedStyle(node).backgroundColor;
+      const alpha = alphaOf(color);
       if (alpha === 0) continue;
-      layers.push(colour);
+      layers.push(color);
       if (alpha === 255) break;
     }
 
     context.clearRect(0, 0, 1, 1);
     paint('#ffffff');
-    for (const colour of layers.reverse()) paint(colour);
+    for (const color of layers.reverse()) paint(color);
     const [br, bg, bb] = read();
-    paint(edgeColour);
+    paint(edgeColor);
     const [r, g, b] = read();
     return { edge: [r, g, b], background: [br, bg, bb] };
   }, mode);
-  return colours ? contrastRatio(colours.edge, colours.background) : 1;
+  return colors ? contrastRatio(colors.edge, colors.background) : 1;
 }
 
 /**
@@ -154,6 +160,15 @@ export async function measureControlBoundaryContrast(locator: Locator): Promise<
  */
 export async function measurePlaceholderContrast(locator: Locator): Promise<number> {
   return measureEdge(locator, 'placeholder');
+}
+
+/**
+ * Measure the contrast of an element's outline against the background behind it: the backgrounds of its ancestors, up to the first opaque one, all over white.
+ * @param locator - The element that draws the outline, which must be attached.
+ * @returns The contrast ratio, or 1 when the element draws no outline.
+ */
+export async function measureOutlineContrast(locator: Locator): Promise<number> {
+  return measureEdge(locator, 'outline');
 }
 
 /**

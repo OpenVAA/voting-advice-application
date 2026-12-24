@@ -33,11 +33,10 @@ import {
   PREFS_KEY
 } from '../../fixtures/shared/relayCapture.fixture';
 import { answerAndAdvanceToResults } from '../../fixtures/voter/voter-journey.fixture';
-import { createVoterHomePage } from '../../fixtures/voter/voterHomePage.fixture';
 import { settleNetworkIdle, TIMEOUTS, waitForNavigationFocusReset } from '../../helpers';
 import { messageOf } from '../../utils/messages';
 import { testIds } from '../../utils/testIds';
-import { walkVoterStages } from '../../utils/voterNavigation';
+import { startToFirstQuestion } from '../../utils/voterNavigation';
 import type { Page } from '@playwright/test';
 import type { RelayCaptureFixture } from '../../fixtures/shared/relayCapture.fixture';
 
@@ -51,15 +50,6 @@ const RELAY_INACTIVE_MESSAGE = `no request to the relay path ${RELAY_PATH} was c
 async function openVoterHome(page: Page): Promise<void> {
   await page.goto('/en/');
   await expect(page.getByTestId(testIds.voter.home.page)).toBeVisible({ timeout: TIMEOUTS.slowPage });
-}
-
-/** From the front page, start and walk to the first question, whose choices must show. */
-async function startToFirstQuestion(page: Page): Promise<void> {
-  await createVoterHomePage(page).clickStart();
-  await walkVoterStages(page, ['question']);
-  await expect(page.getByTestId(testIds.voter.questions.answerOption).first()).toBeVisible({
-    timeout: TIMEOUTS.slowPage
-  });
 }
 
 /** Assert that no consent prompt and no control that grants consent is on the page. */

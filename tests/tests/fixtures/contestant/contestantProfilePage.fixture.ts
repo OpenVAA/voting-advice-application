@@ -156,9 +156,9 @@ export function createContestantProfilePage(page: Page) {
   const colorHexInput = page.getByTestId(testIds.contestant.profile.colorHex);
   const submitButton = page.getByTestId(testIds.contestant.profile.submit);
   const saveMessage = page.getByTestId(testIds.contestant.profile.saveMessage);
-  /** The thumbnail of the image field, shown while the field holds an image. */
-  const imageThumbnail = page.getByTestId(testIds.contestant.profile.imageUpload).getByRole('img');
   const imageField = page.getByTestId(testIds.contestant.profile.imageUpload);
+  /** The thumbnail of the image field, shown while the field holds an image. */
+  const imageThumbnail = imageField.getByTestId(testIds.shared.inputImagePreview);
   const imageRemoveButton = page.getByTestId(testIds.contestant.profile.imageRemove);
 
   /**
@@ -458,9 +458,7 @@ export function createContestantProfilePage(page: Page) {
      * Assert that the image field shows an image.
      */
     async expectLogo(): Promise<void> {
-      await expect(page.getByTestId(testIds.contestant.profile.imageUpload).getByRole('img')).toBeVisible({
-        timeout: TIMEOUTS.page
-      });
+      await expect(imageThumbnail).toBeVisible({ timeout: TIMEOUTS.page });
     },
 
     /**

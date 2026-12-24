@@ -39,7 +39,7 @@
  */
 
 import { expect } from '@playwright/test';
-import { TIMEOUTS } from '../../helpers';
+import { CONTESTANT_PAGE_SHOWN_TIMEOUT, TIMEOUTS } from '../../helpers';
 import { buildEntityLessRoute } from '../../utils/contestantEntityUrl';
 import { disclosureToggle, expandDisclosure } from '../../utils/disclosure';
 import { expectDocumentLocale } from '../../utils/documentLocale';
@@ -89,11 +89,11 @@ export function createContestantQuestionsOverviewPage(page: Page) {
   }
 
   /**
-   * Expect the page to be visible. The page shows a loading view until the question data reaches it, which after a full page load waits for hydration, so the wait is that of a page load.
+   * Expect the page to be visible. The page shows a loading view until the question data reaches it, which after a full page load waits for hydration and then the data, so the wait holds both.
    */
   async function expectPageVisible(visible = true): Promise<void> {
     const pageLocator = page.getByTestId(testIds.contestant.questions.intro);
-    await expect(pageLocator).toBeVisible({ visible, timeout: TIMEOUTS.slowPage });
+    await expect(pageLocator).toBeVisible({ visible, timeout: CONTESTANT_PAGE_SHOWN_TIMEOUT });
   }
 
   return {

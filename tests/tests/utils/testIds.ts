@@ -419,6 +419,58 @@ export const testIds = {
     setPasswordGate: {
       // The Admin App's set-password view's root. Carries data-set-password-state="idle" | "saving" | "failed".
       container: 'admin-set-password-gate'
+    },
+    branding: {
+      // The branding page's polite live region, visually hidden, which announces each save's notice or refusal. A visible copy stands above the Save it concerns.
+      status: 'branding-status',
+      // The Colours group's section, rendered once the editor's data has loaded.
+      colors: 'branding-colors',
+      // The alert naming the stored members that do not validate, which blocks the Save of every group they lie outside of.
+      invalidStored: 'branding-invalid-stored',
+      // The alert shown when a save was refused because the branding changed elsewhere since the page loaded.
+      changed: 'branding-changed',
+      // The font form's family name, its Regular and Bold file inputs and its stylesheet address.
+      fontFamily: 'branding-font-family',
+      fontFileRegular: 'branding-font-file-regular',
+      fontFileBold: 'branding-font-file-bold',
+      fontStylesheet: 'branding-font-stylesheet',
+      // An image slot's image input of each variant, on the input's container.
+      imageFile: { light: 'branding-image-file-light', dark: 'branding-image-file-dark' },
+      // A poster slot's multilingual alt-text input, on the input's container.
+      imageAlt: 'branding-image-alt',
+      // The Partner logos group (PartnerLogoList.svelte, PartnerLogoForm.svelte).
+      partnerLogos: {
+        // The group's section.
+        section: 'branding-partner-logos',
+        // The ordered list of the stored entries, and the note shown instead when there is none.
+        list: 'branding-partner-logos-list',
+        empty: 'branding-partner-logos-empty',
+        // One entry's `<li>`. Carries data-partner-id, the stored entry's id.
+        entry: 'branding-partner-logo',
+        // An entry's Edit, Move up, Move down and Remove buttons; Move up is absent on the first entry and Move down on the last. Remove asks inline, its confirm carrying `-confirm`.
+        edit: 'branding-partner-logo-edit',
+        up: 'branding-partner-logo-up',
+        down: 'branding-partner-logo-down',
+        remove: 'branding-partner-logo-remove',
+        removeConfirm: 'branding-partner-logo-remove-confirm',
+        // Add a partner logo, below the list; disabled at the limit.
+        add: 'branding-partner-logo-add',
+        // The open form's save `<form>`, which is not visible, and its Save and Cancel buttons.
+        form: 'branding-partner-logo-form',
+        save: 'branding-partner-logo-save',
+        cancel: 'branding-partner-logo-cancel',
+        // The open form's image inputs, on each input's container: the light and dark logo and a Finnish replacement inside the locale disclosure.
+        file: {
+          light: 'branding-partner-logo-file-light',
+          dark: 'branding-partner-logo-file-dark',
+          fiLight: 'branding-partner-logo-file-locale-fi-light'
+        },
+        // The `<details>` disclosure holding the per-locale replacement images.
+        locales: 'branding-partner-logo-locales',
+        // The open form's multilingual alt text and its link, on each input's container.
+        alt: 'branding-partner-logo-alt',
+        href: 'branding-partner-logo-href'
+      }
     }
   },
   auth: {
@@ -439,33 +491,76 @@ export const testIds = {
     home: {
       startButton: 'voter-home-start',
       // stable page-content load anchor on the home `MainContent` root <div> (apps/frontend/src/routes/(voters)/+page.svelte). Unlike `startButton` (an action that is HIDDEN on the maintenance page of a closed project), this anchor confirms "the home page content loaded" so `voterHomePage.expectPageVisible()` checks page-load, not action presence.
-      page: 'voter-home'
+      page: 'voter-home',
+      // The front page's links to Info and About, below the steps.
+      infoLink: 'voter-home-info-link',
+      aboutLink: 'voter-home-about-link',
+      // The `<ol>` of the steps the voter will take (IntroSteps), shown with `frontPage.showSteps` once election data has loaded.
+      steps: 'voter-home-steps',
+      // The partner logo strip's `<ul>` (PartnerLogoStrip.svelte) and each of its `<li>` items.
+      partnerLogos: 'voter-home-partner-logos',
+      partnerLogo: 'voter-home-partner-logo'
     },
     elections: {
       list: 'voter-elections-list',
       selector: 'election-selector',
       label: 'election-selector-option-label',
       option: 'election-selector-option',
+      // The "No candidates yet" note below an election that has no nominations, which is listed disabled.
+      optionUnavailable: 'election-selector-option-unavailable',
+      // One election's row: its checkbox, label and notes.
+      optionRow: 'election-selector-option-row',
+      // The few-nominations warning below an election, shown when `elections.fewNominationsWarning` applies to the picker.
+      optionWarning: 'election-selector-option-warning',
       continue: 'voter-elections-continue',
       continueReason: 'voter-elections-continue-reason'
     },
     constituencies: {
       list: 'voter-constituencies-list',
       selector: 'constituency-selector',
-      continue: 'voter-constituencies-continue'
+      continue: 'voter-constituencies-continue',
+      // The status region of the few-nominations warnings, rendered while `elections.fewNominationsWarning` applies to the picker, and each warning in it.
+      fewNominations: 'voter-constituencies-few-nominations',
+      fewNominationsWarning: 'voter-constituencies-few-nominations-warning'
     },
     // Shown by (voters)/(located)/+layout.svelte when one or more selected elections lacks any nomination in the selected constituency — opens automatically on first /questions or /results entry after the layout's nomination-availability check settles.
     missingNominationsModal: 'voter-missing-nominations-modal',
     intro: {
       startButton: 'voter-intro-start',
       // stable page-content load anchor on the intro `MainContent` root <div> (apps/frontend/src/routes/(voters)/intro/+page.svelte). Confirms the intro page content loaded, independent of the action button.
-      page: 'voter-intro'
+      page: 'voter-intro',
+      // The `<ol>` of the steps on /intro (IntroSteps), the same list the front page shows.
+      steps: 'voter-intro-steps',
+      // The hero in the page's hero figure (PageHero), which carries data-hero-type. Absent for a video hero, which plays in the layout's player, and for none.
+      hero: 'voter-intro-hero',
+      // The intro text, rendered as Markdown above the steps.
+      ingress: 'voter-intro-ingress'
     },
     questions: {
       answerOption: 'question-choice',
+      // The group of the choices where answers are shown; where a question is answered the group is `answerInput`.
+      answerChoices: 'question-choices',
+      // The line that joins the choices of a scale, and, where answers are shown, the words that say whose answer a choice is.
+      answerLine: 'question-choices-line',
+      answererLabel: 'question-choice-answerer',
       heading: 'voter-questions-heading',
+      // The question's number among all questions, in the heading; beside a category tag only while `questions.showQuestionNumber` is on.
+      headingNumber: 'question-heading-number',
       // The opinion question's input on the question page; a ranking question's ranking input carries it on its group.
       answerInput: 'voter-questions-input',
+      // The importance control above the answer options, rendered while `matching.questionWeights` offers options.
+      weight: 'voter-questions-weight',
+      // The live top results above the question (ResultsPreview.svelte), rendered while `questions.resultsPreview` is on. The toggle is always there; the list and its items while the preview is open and enough questions are answered, the placeholder while it is open and too few are.
+      preview: 'voter-questions-preview',
+      previewToggle: 'voter-questions-preview-toggle',
+      previewList: 'voter-questions-preview-list',
+      // One row of the list: rank, avatar, chip and score.
+      previewItem: 'voter-questions-preview-item',
+      // The row's button, which opens the entity's details.
+      previewChip: 'voter-questions-preview-chip',
+      previewPlaceholder: 'voter-questions-preview-placeholder',
+      // The unrouted entity drawer a chip opens, named by the questions layout so it differs from `voter.results.drawer`.
+      previewDrawer: 'voter-questions-preview-drawer',
       nextButton: 'question-next',
       previousButton: 'question-previous',
       // Question-input locators, used by the answerNumberScale / answerMultiChoice fixtures, the MultipleText round-trip and the voter-journey answer walk. Values match the component-side data-testid strings:
@@ -495,6 +590,8 @@ export const testIds = {
       hero: 'voter-questions-hero',
       categoryHero: 'voter-questions-category-hero',
       infoButton: 'voter-questions-info-button',
+      // The question's arguments inside that expander (QuestionBasicInfo.svelte), rendered while `questions.showArgumentsInBasicInfo` is on.
+      basicInfoArguments: 'question-basic-info-arguments',
       // Extended-info / arguments / terms surface (consumed by the expectInfoMode / expectInfoSections / expectArguments readers).
       //  - popupInfoButton: the <Button> on QuestionExtendedInfoButton.svelte that opens the interactiveInfo modal/drawer (popup mode). Renders only when appSettings.questions.interactiveInfo.enabled && !customData.video.
       //  - popupInfoModal: the modal/drawer body (QuestionExtendedInfo root rendered inside the Drawer) so expectInfoMode(q,'popup') can assert the open modal.
@@ -516,6 +613,8 @@ export const testIds = {
       // The results list's OUTER container — the node ABOVE the deliberate `{#key}` remount in the results leaf `+page.svelte`. `list` beside it sits on `EntityListWithControls`, which that `{#key}` remounts ON PURPOSE when the `election:entityType` scope tuple changes, so per-scope filter UI state is discarded. A did-not-remount (node-identity) assertion across an ENTITY-TAB SWITCH must therefore target THIS id; aiming it at `list` produces a test that fails for a correct reason and then gets "fixed" by weakening it. For the entity open/close case `list` is the right node — nothing keys on the `entity`/`id` params.
       listContainer: 'voter-results-list-container',
       noNominationsWarning: 'voter-results-no-nominations-warning',
+      // The few-nominations warning above the list, shown when `elections.fewNominationsWarning` applies to the results and to the tab in view.
+      fewNominationsWarning: 'voter-results-few-nominations-warning',
       card: 'entity-card',
       cardTitle: 'entity-card-title',
       // The card's type label, e.g. "candidate" or "party"; rendered only by a card that shows its type.
@@ -527,7 +626,12 @@ export const testIds = {
       allianceSection: 'voter-results-alliance-section',
       entityTabs: 'voter-results-entity-tabs',
       ingress: 'voter-results-ingress',
+      // The results page's hero, under the same rule as `voter.intro.hero`.
+      hero: 'voter-results-hero',
       electionAccordion: 'voter-results-election-select',
+      // The plain name, and the info text below it, of the election shown when a project has several elections and only one of the voter's has nominations. They stand where the accordion otherwise is.
+      electionName: 'voter-results-election-name',
+      electionInfo: 'voter-results-election-info',
       // testids for the resultsPage / entityFilters / entityDetails fixture surface.
       listControls: 'entity-list-controls',
       listSearch: 'entity-list-search',
@@ -560,6 +664,8 @@ export const testIds = {
       // Wraps a single opinion-question display block inside EntityOpinions.svelte (heading + optional missing-answer message + optional OpinionQuestionInput).
       // Consumed by the entityDetails fixture's expectQuestionDisplay.
       opinionQuestion: 'entity-opinion-question',
+      // The voter's weight under a question's heading in EntityOpinions.svelte, rendered only for a weight other than the default.
+      opinionWeight: 'entity-opinion-weight',
       // sr-only sibling marker on QuestionChoices.svelte's radio whose `otherSelected == id` (i.e. the entity's chosen answer in display mode).
       // Used by the voter-journey classifyVoterEntityRows helper.
       entitySelectedAnswer: 'entity-selected-answer',
@@ -574,18 +680,27 @@ export const testIds = {
       returnButton: 'voter-about-return',
       // Dedicated testid on the about.organizationMatching disclosure block on the About page (rendered only when matching.organizationMatching !== 'none').
       // Tighter than the coarse voter-about-content anchor, so a spec can assert the org-matching disclosure specifically.
-      organizationMatching: 'voter-about-organization-matching'
+      organizationMatching: 'voter-about-organization-matching',
+      // The page's hero, under the same rule as `voter.intro.hero`.
+      hero: 'voter-about-hero',
+      // The link to the source code, shown while `about.showSource` is on.
+      sourceLink: 'voter-about-source-link'
     },
     info: {
       content: 'voter-info-content',
       returnButton: 'voter-info-return',
       // Data-dependent anchor on the info page's `{#each ctx.dataRoot.elections}` election region (apps/frontend/src/routes/(voters)/info/+page.svelte).
       // Distinct from the static `voter-info-content` {@html} div — this region is EMPTY when dataRoot.elections is stale, so it is the correct cold-entry regression anchor.
-      electionList: 'voter-info-election-list'
+      electionList: 'voter-info-election-list',
+      // The page's hero, under the same rule as `voter.intro.hero`.
+      hero: 'voter-info-hero'
     },
     privacy: {
       content: 'voter-privacy-content',
-      returnButton: 'voter-privacy-return'
+      returnButton: 'voter-privacy-return',
+      // The paragraphs that name the tab's test condition and its research tracking id, each rendered while the tab has one.
+      testCondition: 'voter-privacy-test-condition',
+      trackingId: 'voter-privacy-tracking-id'
     },
     nominations: {
       list: 'voter-nominations-list',
@@ -686,7 +801,12 @@ export const testIds = {
       // RankingDisplay's line naming the choices left unranked.
       displayUnranked: 'ranking-display-unranked',
       // RankingCompare's choice labels.
-      compareLabel: 'ranking-compare-label'
+      compareLabel: 'ranking-compare-label',
+      // The labels of the ranking's two ends, set by the question's `rangeLabels`: above and below the input's list, and the first and last row of RankingCompare's table.
+      rangeTop: 'ranking-range-top',
+      rangeBottom: 'ranking-range-bottom',
+      compareRangeTop: 'ranking-compare-range-top',
+      compareRangeBottom: 'ranking-compare-range-bottom'
     },
     navigation: {
       menu: 'nav-menu',
@@ -708,6 +828,10 @@ export const testIds = {
     inputOptionStatus: 'input-option-status',
     // testid on the button of Input's image kind that opens the file dialog. Shared across every image Input, so chain it inside the owning Input's containerProps testid.
     inputImageUpload: 'input-image-upload',
+    // testid on the hidden file input of Input's image kind, which shares its label with the button. Chain it inside the owning Input's containerProps testid.
+    inputImageFile: 'input-image-file',
+    // testid on the preview of Input's image kind, shown while it holds an image. Chain it inside the owning Input's containerProps testid.
+    inputImagePreview: 'input-image-preview',
     // testid on the root <span> of ElectionTag.svelte. Consumed by perm-hide-election-tags spec to assert absence when elections.showElectionTags=false.
     electionTag: 'election-tag',
     // testid on the root <span> of CategoryTag.svelte. Consumed by perm-hide-category-tags spec to assert absence when questions.showCategoryTags=false.
@@ -717,7 +841,10 @@ export const testIds = {
       feedback: 'header-feedback',
       help: 'header-help',
       // The Log out button in Banner.svelte, shown to a signed-in user of the Contestant App or the Admin App. Consumed by the headerLogout fixture.
-      logout: 'header-logout'
+      logout: 'header-logout',
+      // The share button of ShareAction.svelte, shown on Voter App pages while `header.showShare` is on, and the polite status beside it that announces a copied link.
+      share: 'header-share',
+      shareStatus: 'header-share-status'
     },
     entitySelector: {
       // The group. Carries data-selected-kind="entity" | "none" | "other" | "unlisted" | "".
@@ -734,13 +861,39 @@ export const testIds = {
     },
     // Used in image-type Hero and necessary because the img tag cannot be located by role due to empty alt text
     image: 'image-img',
-    // Generic Video component root <div> testid (Video.svelte). Shared between the voter + contestant apps. The element is class:hidden-not-destroyed (hidden when !hasContent), so expectVideo(true) asserts toBeVisible() and expectVideo(false) asserts not.toBeVisible() — NOT mount/unmount churn.
+    // Generic Video component root <div> testid (Video.svelte). Shared between the voter + contestant apps. The element stays attached across questions: its `hidden` class applies only before the first load().
     video: 'video',
+    // The main Layout's `@container` wrapper around the Video. It hides the player by collapsing to `max-height: 0` and turning `inert`, so expectVideo(false) asserts on it rather than on the Video root.
+    videoContainer: 'video-container',
+    // The play control over the video (VideoPlayButton).
+    videoPlayButton: 'video-play-button',
+    // The control that pauses and resumes the waiting loop (VideoLoopToggle).
+    videoLoopToggle: 'video-loop-toggle',
+    // The waiting-loop <video> element in Video.
+    videoLoop: 'video-loop',
+    // The app-drawn caption overlay (VideoCaptions), its top and bottom stacks and each cue block in them.
+    videoCaptions: 'video-captions',
+    videoCaptionsTop: 'video-captions-top',
+    videoCaptionsBottom: 'video-captions-bottom',
+    videoCaptionCue: 'video-caption-cue',
+    // The settings button in the video controls (VideoControls) and the settings dialog it opens (VideoSettings).
+    videoSettingsButton: 'video-settings-button',
+    videoSettings: 'video-settings',
+    // The fullscreen button in the video controls (VideoControls).
+    videoFullscreenButton: 'video-fullscreen-button',
+    // The seek slider in the video controls (VideoControls).
+    videoSeek: 'video-seek',
+    // The transcript region (Video), shown in place of the video.
+    videoTranscript: 'video-transcript',
+    // The panel shown over a video that does not play (Video).
+    videoError: 'video-error',
     // Distinct root testids on the results feedback + survey popups (FeedbackPopup / SurveyPopup Alert roots). Distinct so the dismiss-and-reload helper can assert each popup's dismiss-persistence independently.
     feedbackPopup: 'feedback-popup',
     surveyPopup: 'survey-popup',
     // Root <div> testid on SurveyBanner.svelte — the survey prompt rendered on the frontpage / entityDetails surfaces when survey.showIn includes that surface.
     // Consumed by the perm-show-feedback-survey showIn-surface audit.
-    surveyBanner: 'survey-banner'
+    surveyBanner: 'survey-banner',
+    // The link of SurveyButton.svelte to the survey.
+    surveyButton: 'survey-button'
   }
 } as const;

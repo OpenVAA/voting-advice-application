@@ -6,6 +6,7 @@
  * The returned `cleanup` function re-invokes `runTeardown(prefix, client)` — idempotent and safe to call from `afterAll`. The dedicated `data-teardown-base` playwright project (base.teardown.ts) also invokes runTeardown, so calling cleanup() is optional for the base-journey chain.
  */
 
+import { validateStoredCustomization } from '@openvaa/app-shared';
 import {
   BUILT_IN_OVERRIDES,
   BUILT_IN_TEMPLATES,
@@ -17,6 +18,8 @@ import {
   Writer
 } from '@openvaa/dev-seed';
 import { expect } from '@playwright/test';
+import { runEveryStep } from './runEveryStep';
+import { brandingSteps } from './teardownBrandedDataset';
 import { resolveE2eProjectId, SupabaseAdminClient } from '../../utils/supabaseAdminClient';
 import type { Template } from '@openvaa/dev-seed';
 
@@ -178,6 +181,22 @@ export async function setupFromTemplate(
   // 3b. (Optional) Scenario-scoped app_settings overlay. Applied after the exact post-seed assertion, so that assertion compares the row with the template's settings and not with the overlaid ones. `updateAppSettings` merges the overlay into the row: objects recursively, a list, a scalar or a `SETTINGS_REPLACED_WHOLE` member replacing the stored one. The next `setupFromTemplate` call replaces the row, so nothing restores it.
   if (options?.appSettingsOverride) {
     await client.updateAppSettings(options.appSettingsOverride);
+  }
+
+  // 3c. Authoritative app_settings.customization replace-and-assert. The `customization` column is a second singleton every setup shares: a template that declares no customization leaves the column and the branding objects as the writer found them, so a brand written by one dataset would paint every later dataset's pages. A template without its own `customization` therefore gets the column replaced with `{}` and the project's branding objects removed, asserted exact; a template that declares one was written whole by the writer, and the persisted column must carry the template's keys exactly and pass the application's own stored-customization validator.
+  {
+    const fixedRow = template!.app_settings?.fixed?.[0] as Record<string, unknown> | undefined;
+    if (fixedRow && Object.hasOwn(fixedRow, 'customization')) {
+      const declared = fixedRow.customization as Record<string, unknown>;
+      const persisted = await client.getAppCustomization();
+      expect(Object.keys(persisted).sort(), `post-seed customization keys of ${templateName}`).toEqual(
+        Object.keys(declared).sort()
+      );
+      expect(() => validateStoredCustomization(persisted)).not.toThrow();
+    } else {
+      await runEveryStep('setupFromTemplate branding', brandingSteps(client));
+      expect(await client.getAppCustomization(), `post-seed customization of ${templateName}`).toEqual({});
+    }
   }
 
   // 4. Optional template-specific assertions hook.

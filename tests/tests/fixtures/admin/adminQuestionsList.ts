@@ -93,6 +93,12 @@ export function createAdminQuestionsList(page: Page, locale = 'en') {
         .filter({ has: page.getByRole('rowheader', { name: new RegExp(`^${escapeRegExp(name)}`) }) });
     },
 
+    /** Every column header and data cell of the question tables: all their cells but the row headers, which hold the questions' names and external ids. */
+    labelCells(): Locator {
+      const tables = page.getByTestId(LIST_TEST_IDS.table);
+      return tables.getByRole('columnheader').or(tables.getByRole('cell'));
+    },
+
     /** A row's status cell. */
     async statusOf(row: Locator): Promise<Locator> {
       return cell(row, 'status');

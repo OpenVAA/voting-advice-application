@@ -28,10 +28,13 @@ function allowedState(): DeviceState {
     localStorage: [
       'appContext-userPreferences',
       'VoterContext-answerStore',
+      'VoterContext-questionWeights',
       'contestantContext-userData-editedAnswers-candidate-3f2a8c1e'
     ],
     sessionStorage: [
       'voterContext-firstQuestionId',
+      'voterContext-resultsPreviewOpen',
+      'video-loopPaused',
       'sveltekit:snapshot',
       'sveltekit:navigation-snapshot',
       'sveltekit:history-info'
@@ -59,6 +62,12 @@ describe('findUnexpectedDeviceState', () => {
 
   it('accepts every key the application writes for a purpose other than analytics', () => {
     expect(findUnexpectedDeviceState(allowedState())).toStrictEqual([]);
+  });
+
+  it("accepts the video player's viewer preferences in localStorage", () => {
+    const state = emptyState();
+    state.localStorage.push('video-viewerPreferences');
+    expect(findUnexpectedDeviceState(state)).toStrictEqual([]);
   });
 
   it('reports the tracking session id in sessionStorage, naming the key and its store', () => {

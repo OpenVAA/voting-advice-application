@@ -5,7 +5,7 @@
  *
  * ## Capture seam
  *
- * Every batch is one `POST` to `RELAY_PATH` on the app's origin with a JSON body `{ routeId, locale, events }`. The fixture listens on the BROWSER CONTEXT's `request` event, not on a page's, so that a batch a page sends at a client navigation is seen whichever page object it belongs to. The body is read from the request itself, so the capture does not depend on a response arriving.
+ * Every batch is one `POST` to `RELAY_PATH` on the app's origin with a JSON body `{ routeId, locale, testCondition?, trackingId?, events }`; the two research fields are present only when the batch holds an event other than the pageview and the tab holds them. The fixture listens on the BROWSER CONTEXT's `request` event, not on a page's, so that a batch a page sends at a client navigation is seen whichever page object it belongs to. The body is read from the request itself, so the capture does not depend on a response arriving.
  *
  * ## What it does not see
  *
@@ -21,6 +21,7 @@
  *  - `getBatches()`    — the parsed bodies, in the order sent.
  *  - `getEvents()`     — the events of all batches, flattened, each with its batch's `routeId`.
  *  - `getEventNames()` — the names of those events, in the same order.
+ *  - `getEventsNamed()` — the events of one name, in the order sent; `hasEvent()` tells whether there is one.
  *  - `clear()`         — forget everything captured so far.
  *
  * Beside the capture, this module holds what the usage-data specs share about the events and the consent surface: `flushTrackingBuffer` and `flushUntil` reach the hidden flush point, `hasVisitId` and `visitIdOf` read an event's visit id through the one key `VISIT_ID_KEY`, and `PREFS_KEY` names the stored user preferences. `CONSENT_PROMPT` and `GRANTED_BUTTON`, the consent prompt and its granting button, are re-exported from `consentPrompt.fixture.ts`, where the prompt's surface lives.
@@ -98,6 +99,10 @@ export async function flushUntil(page: Page, arrived: () => boolean, message: st
 export interface RelayBatch {
   routeId: string;
   locale: string;
+  /** The test condition of the visitor's tab, when it is in one and the batch holds an event other than the pageview. */
+  testCondition?: string;
+  /** The research tracking id the visitor's tab holds, when it holds one and the batch holds an event other than the pageview. */
+  trackingId?: string;
   events: Array<RelayEvent>;
 }
 
@@ -111,6 +116,10 @@ export interface RelayCaptureFixture {
   getEvents(): Array<CapturedRelayEvent>;
   /** The names of the events of all batches, in order. */
   getEventNames(): Array<string>;
+  /** The events named `name`, in order, each with its batch's `routeId`. */
+  getEventsNamed(name: string): Array<CapturedRelayEvent>;
+  /** Whether an event named `name` was captured. */
+  hasEvent(name: string): boolean;
   /** Forget every batch captured so far. */
   clear(): void;
 }
@@ -144,12 +153,31 @@ export function createRelayCapture(context: BrowserContext): RelayCaptureFixture
       return fixture.getEvents().map((event) => event.name);
     },
 
+    getEventsNamed(name: string): Array<CapturedRelayEvent> {
+      return fixture.getEvents().filter((event) => event.name === name);
+    },
+
+    hasEvent(name: string): boolean {
+      return fixture.getEventsNamed(name).length > 0;
+    },
+
     clear(): void {
       bodies.length = 0;
     }
   };
 
   return fixture;
+}
+
+/**
+ * The research fields of a batch, `undefined` members dropped, so an absent field and an absent member read alike.
+ * @param batch - The batch, as captured.
+ */
+export function researchFields(batch: RelayBatch): Record<string, unknown> {
+  return JSON.parse(JSON.stringify({ testCondition: batch.testCondition, trackingId: batch.trackingId })) as Record<
+    string,
+    unknown
+  >;
 }
 
 /** True when `request` is a batch sent to the relay. */

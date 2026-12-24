@@ -310,9 +310,9 @@ describe('--failure-contains', () => {
   });
 
   it('finds the text through colour sequences', () => {
-    const coloured = `${ESC}[31mfound appContext-${ESC}[2msessionId${ESC}[22m in storage${ESC}[39m`;
+    const colored = `${ESC}[31mfound appContext-${ESC}[2msessionId${ESC}[22m in storage${ESC}[39m`;
     const r = verdict([
-      runDir(report([{ error: { message: coloured } }])),
+      runDir(report([{ error: { message: colored } }])),
       '--failed-test',
       CONTROL,
       '--failure-contains',

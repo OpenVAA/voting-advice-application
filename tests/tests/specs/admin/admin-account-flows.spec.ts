@@ -339,7 +339,7 @@ test.describe("the Admin App's account flows", () => {
     await adminLoginPage.expectSaysNotAuthorized();
 
     await adminLoginPage.goToHome();
-    await adminLoginPage.expectLoginAddressSaysLoginFailed();
+    await adminLoginPage.expectLoginAddressGivesNoReason();
   });
 
   test("a candidate signed in to the Contestant App who opens the Admin App by its address is sent to the Contestant App's home, still signed in", async ({

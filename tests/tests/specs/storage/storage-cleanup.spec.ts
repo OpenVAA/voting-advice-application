@@ -68,7 +68,7 @@ async function uploadObject(client: SupabaseAdminClient, candidateId: string, ex
  */
 async function removeLeftovers(client: SupabaseAdminClient): Promise<void> {
   const ids = await client.listCandidateIdsByPrefix(STORAGE_CLEANUP_EXTERNAL_ID_PREFIX);
-  await client.removePortraitStorageObjects([...(await client.listCandidatePortraitPaths(ids)), ...uploadedPaths]);
+  await client.removeStorageObjects([...(await client.listCandidatePortraitPaths(ids)), ...uploadedPaths]);
   await client.bulkDelete({ candidates: { prefix: STORAGE_CLEANUP_EXTERNAL_ID_PREFIX } });
   await client.bulkDelete({ questions: { prefix: STORAGE_CLEANUP_EXTERNAL_ID_PREFIX } });
   await client.bulkDelete({ question_categories: { prefix: STORAGE_CLEANUP_EXTERNAL_ID_PREFIX } });

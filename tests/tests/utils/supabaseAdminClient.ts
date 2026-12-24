@@ -72,6 +72,11 @@ export type { FindDataResult };
  */
 const TEST_ADMIN_GRANT: (typeof ADMIN_GRANTS)[number] = { scope: 'project', role: 'admin' };
 
+/**
+ * The project editor grant shape `forceRegisterProjectEditor` mints, typed as `ADMIN_GRANTS`'s element type for the same compile-time membership check as {@link TEST_ADMIN_GRANT}.
+ */
+const TEST_PROJECT_EDITOR_GRANT: (typeof ADMIN_GRANTS)[number] = { scope: 'project', role: 'editor' };
+
 /** How often {@link SupabaseAdminClient.awaitLinkWitness} reads a witness. */
 const LINK_WITNESS_POLL_INTERVAL_MS = 250;
 
@@ -246,6 +251,43 @@ export class SupabaseAdminClient extends DevSeedAdminClient {
       await this.removeUser(user, 'removeUsersByEmailPrefix');
     }
     return users.length;
+  }
+
+  /**
+   * Remove, in this client's project, every candidate whose last name begins with a prefix.
+   *
+   * For a spec that names its candidates under a prefix of its own, whichever run made them.
+   *
+   * @param prefix - The beginning of the last names to remove. At least eight characters, as for {@link removeUsersByEmailPrefix}.
+   * @throws Error if the prefix is too short, or if the removal fails.
+   */
+  async removeCandidatesByLastNamePrefix(prefix: string): Promise<void> {
+    if (prefix.length < 8) {
+      throw new Error(`removeCandidatesByLastNamePrefix: the prefix '${prefix}' is shorter than eight characters`);
+    }
+    const { error } = await this.client
+      .from('candidates')
+      .delete()
+      .eq('project_id', this.projectId)
+      .like('last_name', `${prefix}%`);
+    if (error) throw new Error(`removeCandidatesByLastNamePrefix: ${error.message}`);
+  }
+
+  /**
+   * How many candidates of this client's project have a last name that begins with a prefix.
+   *
+   * @param prefix - The beginning of the last names to count.
+   * @throws Error if the count fails; a failed count is never read as "none".
+   */
+  async countCandidatesByLastNamePrefix(prefix: string): Promise<number> {
+    const { count, error } = await this.client
+      .from('candidates')
+      .select('id', { count: 'exact', head: true })
+      .eq('project_id', this.projectId)
+      .like('last_name', `${prefix}%`);
+    if (error || count === null)
+      throw new Error(`countCandidatesByLastNamePrefix: ${error?.message ?? 'no count was returned'}`);
+    return count;
   }
 
   /**
@@ -651,6 +693,18 @@ export class SupabaseAdminClient extends DevSeedAdminClient {
       throw new Error(`getAppSettings: fetch failed: ${error.message}`);
     }
     return (row?.settings ?? null) as Record<string, unknown> | null;
+  }
+
+  /**
+   * The persisted `app_settings.settings` of this client's project, for a caller that cannot go on without them.
+   *
+   * @returns The settings, as {@link getAppSettings} reads them.
+   * @throws Error naming the project if it has no settings row, or if the read fails.
+   */
+  async requireAppSettings(): Promise<Record<string, unknown>> {
+    const settings = await this.getAppSettings();
+    if (!settings) throw new Error(`requireAppSettings: the project ${this.projectId} has no settings row`);
+    return settings;
   }
 
   /**
@@ -1278,6 +1332,30 @@ export class SupabaseAdminClient extends DevSeedAdminClient {
         userId,
         { scope: TEST_ADMIN_GRANT.scope, target_type: null, target_id: this.projectId, role: TEST_ADMIN_GRANT.role },
         'forceRegisterAdmin'
+      )
+    );
+  }
+
+  /**
+   * Force-register a PROJECT EDITOR: create the auth user, then write one project-scoped editor grant row on this client's project.
+   *
+   * The sibling of {@link forceRegisterAdmin} with `TEST_PROJECT_EDITOR_GRANT`, a member of the application's own `ADMIN_GRANTS`: the user enters the Admin App and holds the project's editor permissions, not its admin ones.
+   *
+   * @param email - Email address for the new auth user.
+   * @param password - Password for the new auth user.
+   * @throws Error if account creation or the grant insert fails. On a grant-insert failure the account is rolled back and the original cause is re-thrown.
+   */
+  async forceRegisterProjectEditor(email: string, password: string): Promise<void> {
+    await this.registerWithGrants('forceRegisterProjectEditor', email, password, (userId) =>
+      this.insertGrant(
+        userId,
+        {
+          scope: TEST_PROJECT_EDITOR_GRANT.scope,
+          target_type: null,
+          target_id: this.projectId,
+          role: TEST_PROJECT_EDITOR_GRANT.role
+        },
+        'forceRegisterProjectEditor'
       )
     );
   }
