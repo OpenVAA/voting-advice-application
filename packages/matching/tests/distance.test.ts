@@ -185,18 +185,9 @@ describe('metric: measure', () => {
       measureDistance({ reference: minPos, target: otherPos, options }),
       'to impute missing correctly'
     ).toBeCloseTo(expectedA);
-    const expectedB = (0 + half + full + 0) / 3;
-    expect(
-      measureDistance({
-        reference: otherPos,
-        target: minPos,
-        options: { ...options, allowMissingReference: true }
-      }),
-      'to skip the missing reference dimension'
-    ).toBeCloseTo(expectedB);
     expect(
       () => measureDistance({ reference: otherPos, target: minPos, options }),
-      'to disallow missing reference values by default'
+      'to disallow missing reference values'
     ).toThrow();
   });
 

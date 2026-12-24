@@ -1,0 +1,16 @@
+{
+  "adminApp.languageFeatures": {
+    "targetLanguage": {
+      "label": "Langue cible",
+      "help": "La langue dans laquelle le contenu est généré. Les questions seront traitées et les résultats enregistrés dans cette langue."
+    },
+    "generate": {
+      "questionScope": "Sélection des questions",
+      "loadingQuestionsFailed": "Les questions de l’élection n’ont pas pu être chargées. Rechargez la page pour réessayer.",
+      "reasons": {
+        "noElection": "Sélectionnez d’abord une élection.",
+        "noQuestions": "Sélectionnez au moins une question."
+      }
+    }
+  }
+}
