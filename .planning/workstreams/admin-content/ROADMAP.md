@@ -122,7 +122,7 @@ Full details: `.planning/milestones/v2.21-ROADMAP.md` · requirements: `.plannin
   1. A structure exported as JSON, CSV or XLSX and imported into an empty project gives the same structure, links included.
   2. The preview shows a link the file leaves out as a removal, and removes it only when the admin chooses that.
   3. A file with one bad row changes nothing, and the row is named.
-**Plans**: TBD
+**Plans**: 285-01
 **UI hint**: yes
 
 ### Phase 286: Entity Import and Export
@@ -228,7 +228,7 @@ Full details: `.planning/milestones/v2.21-ROADMAP.md` · requirements: `.plannin
 | 282. Elections, Constituency Groups and Constituencies | v2.24 | 4/4 | Complete | 2026-12-24 |
 | 283. Organizations, Candidates, Alliances and Factions | v2.24 | 4/4 | Complete | 2026-12-24 |
 | 284. Predefined Nominations and Invitations | v2.24 | 4/4 | Complete | 2026-12-24 |
-| 285. Structure Import and Export | v2.24 | 0/TBD | Not started | - |
+| 285. Structure Import and Export | v2.24 | 1/1 | Complete | 2026-12-24 |
 | 286. Entity Import and Export | v2.24 | 0/TBD | Not started | - |
 | 287. App and Project Settings | v2.24 | 0/TBD | Not started | - |
 | 288. Translation Overrides | v2.24 | 0/TBD | Not started | - |

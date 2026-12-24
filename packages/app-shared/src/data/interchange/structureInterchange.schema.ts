@@ -6,7 +6,7 @@ import type { InterchangeDocument, InterchangeItemIssue } from './core/format';
 /**
  * The structure interchange format, version 1: one document of a project's elections, constituency groups and constituencies, which refer to each other by external id.
  *
- * An election's `constituency_groups` and a group's `constituencies` are the whole set of its links, which the database keeps in join tables. The columns their references name, `constituency_group_ids` and `constituency_ids`, are therefore the admin writer's, not the tables'.
+ * An election's `constituency_groups` and a group's `constituencies` are its links, which the database keeps in join tables. The columns their references name, `constituency_group_ids` and `constituency_ids`, are therefore the admin writer's, not the tables'.
  *
  * Every top-level construction is marked pure, as in the question format.
  */

@@ -89,7 +89,9 @@ write page code only for what is particular to it.
    columns and the editor's fields. It throws at load for a field without a control, a cell or words for a choice. The
    collection's name is its table; a referenced collection must have a localized `name`.
 3. `defineCollectionTransfer({ format, collections, fileSlug, rules, texts })` makes the `TransferDescription` of the dialogs
-   with the generic words of `adminApp.collections.transfer`. `rules` are the planner's `ImportRules`.
+   with the generic words of `adminApp.collections.transfer`. `rules` are the planner's `ImportRules`;
+   `rules.linkKeys` names the reference lists that are links, which the preview keeps when a file leaves them out and
+   offers to remove.
 4. The routes render `CollectionPage` and `CollectionEditor` (`collections/components/index.ts`). Each `+page.server.ts`
    exports the `load` and `actions` of `collectionListRoute`, `collectionNewRoute` or `collectionRowRoute`
    (`#lib/server/admin/collectionRoutes.ts`; `collectionListLoad` alone for a list without a transfer). The row page's
