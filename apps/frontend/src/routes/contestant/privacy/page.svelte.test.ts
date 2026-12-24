@@ -6,6 +6,7 @@ import { flushSync, mount, unmount } from 'svelte';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { INACTIVE_PROJECTION } from '#lib/analytics/modes.ts';
 import { fakeContestantContext } from '#lib/contexts/contestant/contestantContext.testUtils.svelte.ts';
+import { stubMatchMedia } from '#lib/testing/matchMedia.ts';
 import type { FakeBox } from '#lib/contexts/contestant/contestantContext.testUtils.svelte.ts';
 import type { ContestantContext } from '#lib/contexts/contestant/index.ts';
 
@@ -42,22 +43,7 @@ vi.mock('#contestant/components/termsOfUse/index.ts', () => ({
 }));
 vi.mock('#lib/dynamic-components/dataConsent/index.ts', () => ({ DataConsent: () => undefined }));
 
-// jsdom has no `window.matchMedia`, and `svelte/motion` reads it when the `#layouts/main` barrel loads the header. The stub answers "no preference".
-if (typeof window.matchMedia !== 'function') {
-  Object.defineProperty(window, 'matchMedia', {
-    writable: true,
-    value: (query: string) => ({
-      matches: false,
-      media: query,
-      onchange: null,
-      addEventListener: () => undefined,
-      removeEventListener: () => undefined,
-      addListener: () => undefined,
-      removeListener: () => undefined,
-      dispatchEvent: () => false
-    })
-  });
-}
+stubMatchMedia();
 
 const Page = (await import('./+page.svelte')).default;
 

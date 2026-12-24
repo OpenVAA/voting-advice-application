@@ -51,7 +51,6 @@ import type { DPDataType } from '#lib/api/base/dataTypes.ts';
 import type {
   GetAppCustomizationOptions,
   GetConstituenciesOptions,
-  GetDataOptionsBase,
   GetElectionsOptions,
   GetEntitiesOptions,
   GetNominationsOptions,
@@ -181,10 +180,7 @@ export class SupabaseDataProvider extends supabaseAdapterMixin(UniversalAdapter)
   // PUBLIC DATA GETTERS
   /////////////////////////////////////////////////////////////////////
 
-  /**
-   * The interface's options are accepted and not read: every localized value of the settings is returned with all its languages.
-   */
-  getAppSettings(_options?: GetDataOptionsBase): DPReturnType<'appSettings'> {
+  getAppSettings(): DPReturnType<'appSettings'> {
     return this._getAppSettings();
   }
 

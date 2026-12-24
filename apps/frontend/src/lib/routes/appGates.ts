@@ -21,7 +21,7 @@ import type { Route } from './route';
  * The two applications bounce an unauthenticated caller differently:
  *
  * - The **candidate** row bounces with **303** to the candidate login page, carrying the path the visitor was trying to reach as `redirectTo`, which is validated through `safeRedirectTarget` where it is consumed.
- * - The **admin** row bounces with **307** to the admin login page, carrying the `errorMessage` value the admin protected layout redirects with, so the login page renders the same state for both. Nothing in the app produces a `redirectTo` for the admin login page, so the admin row deliberately carries none.
+ * - The **admin** row bounces with **307** to the admin login page with no parameter, as the admin protected layout does for a request without a session, so the login page shows no error. Nothing in the app produces a `redirectTo` for the admin login page.
  *
  * The status code therefore lives in the row rather than in the handler, so the difference is declared rather than branched on.
  *

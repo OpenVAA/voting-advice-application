@@ -7,6 +7,7 @@
  */
 
 import { FEW_NOMINATIONS_ENTITY_TYPES, fewNominationTypes } from '@openvaa/app-shared';
+import { usesSingleConstituencyGroup } from './selectionOrder';
 import type { FewNominationsEntityType, FewNominationsWarningSettings } from '@openvaa/app-shared';
 import type { Constituency, DataRoot, Election, EntityType } from '@openvaa/data';
 import type { NominationCount } from '#lib/api/base/dataTypes.ts';
@@ -55,9 +56,9 @@ export function electionsOnOfferByNominations({
 /**
  * Which steps of the selection a voter who has chosen nothing yet will meet, for the list of steps shown before it. Judged over the elections on offer, so that an election the selection leaves out adds no step.
  * @param dataRoot - The data root that holds the elections and the constituencies.
- * @param appSettings - The application settings. `elections.disallowSelection` and `results.sections` are read.
+ * @param appSettings - The application settings. `elections.disallowSelection`, `elections.startFromConstituencyGroup` and `results.sections` are read.
  * @param counts - The nomination counts, or `undefined` when they were not read; every election is then on offer.
- * @returns `elections`: whether the elections are a choice, which takes more than one on offer and `elections.disallowSelection` off. `constituencies`: whether a constituency is a choice, which takes an election on offer without a single constituency.
+ * @returns `elections`: whether the elections are a choice, which takes more than one on offer and `elections.disallowSelection` off. `constituencies`: whether the constituency step is met. It always is while `elections.startFromConstituencyGroup` names a group of the data root, and otherwise when a constituency is a choice, which takes an election on offer without a single constituency.
  */
 export function selectionStepsOf({
   dataRoot,
@@ -76,7 +77,9 @@ export function selectionStepsOf({
   });
   return {
     elections: offered.length > 1 && !appSettings.elections.disallowSelection,
-    constituencies: offered.some((e) => !e.singleConstituency)
+    constituencies:
+      !!usesSingleConstituencyGroup({ appSettings, constituencyGroups: dataRoot.constituencyGroups }) ||
+      offered.some((e) => !e.singleConstituency)
   };
 }
 

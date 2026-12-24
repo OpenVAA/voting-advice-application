@@ -30,11 +30,11 @@ describe('readAnswersLocked', () => {
   ])('answers whether answers are locked for settings that are %s', async (_kind, settings, locked) => {
     getAppSettings.mockResolvedValue(settings);
 
-    await expect(readAnswersLocked({ locale: 'fi' })).resolves.toBe(locked);
+    await expect(readAnswersLocked()).resolves.toBe(locked);
 
     expect(createDataProvider).toHaveBeenCalledTimes(1);
-    expect(createDataProvider.mock.calls[0][0]).toMatchObject({ browser: true, locale: 'fi' });
-    expect(getAppSettings).toHaveBeenCalledWith({ locale: 'fi' });
+    expect(createDataProvider.mock.calls[0][0]).toMatchObject({ browser: true });
+    expect(getAppSettings).toHaveBeenCalledTimes(1);
   });
 
   it('answers undefined, and logs the failure by its name alone, when the settings cannot be read', async () => {

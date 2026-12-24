@@ -194,12 +194,15 @@ describe('electionsOnOfferByNominations', () => {
 });
 
 describe('selectionStepsOf', () => {
-  /** The shipped settings, with candidates in the results and `elections.disallowSelection` as given. */
-  function settingsWith({ disallowSelection = false }: { disallowSelection?: boolean } = {}): AppSettings {
+  /** The shipped settings, with candidates in the results and the two `elections` settings as given. */
+  function settingsWith({
+    disallowSelection = false,
+    startFromConstituencyGroup
+  }: { disallowSelection?: boolean; startFromConstituencyGroup?: string } = {}): AppSettings {
     return {
       ...staticSettings,
       ...dynamicSettings,
-      elections: { ...dynamicSettings.elections, disallowSelection },
+      elections: { ...dynamicSettings.elections, disallowSelection, startFromConstituencyGroup },
       results: { ...dynamicSettings.results, sections: ['candidate'] }
     };
   }
@@ -232,6 +235,16 @@ describe('selectionStepsOf', () => {
         counts: [row('e4', 'c3', 'candidate', 1)]
       })
     ).toEqual({ elections: false, constituencies: false });
+  });
+
+  it('names the constituency step while a constituency group comes first, even when no election on offer needs it', () => {
+    expect(
+      selectionStepsOf({
+        dataRoot: rootWith('e1', 'e4'),
+        appSettings: settingsWith({ startFromConstituencyGroup: 'g12' }),
+        counts: [row('e4', 'c3', 'candidate', 1)]
+      })
+    ).toEqual({ elections: false, constituencies: true });
   });
 
   it('names no election step while the settings disallow the selection', () => {

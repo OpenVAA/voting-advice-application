@@ -2,7 +2,6 @@ import type { DPDataType } from './dataTypes';
 import type {
   GetAppCustomizationOptions,
   GetConstituenciesOptions,
-  GetDataOptionsBase,
   GetElectionsOptions,
   GetEntitiesOptions,
   GetNominationsOptions,
@@ -18,7 +17,7 @@ export interface DataProvider {
    * @returns A `Promise` resolving to `DynamicSettings`.
    * @throws Error on failure.
    */
-  getAppSettings: (options?: GetDataOptionsBase) => DPReturnType<'appSettings'>;
+  getAppSettings: () => DPReturnType<'appSettings'>;
 
   /**
    * Get application customization options, including overriden translations.

@@ -40,7 +40,7 @@ describe('rereadPageData', () => {
 });
 
 describe('lockedAfterRefusedSave', () => {
-  const options = { locale: 'en', logLabel: '[Page]' };
+  const options = { logLabel: '[Page]' };
 
   it('trusts a refusal that names the lock without reading the settings, and reads the data again', async () => {
     expect(await lockedAfterRefusedSave({ ...options, refusedByLock: true })).toBe(true);
@@ -51,7 +51,7 @@ describe('lockedAfterRefusedSave', () => {
   it('asks the stored settings of a refusal that does not name the lock', async () => {
     readAnswersLocked.mockResolvedValue(true);
     expect(await lockedAfterRefusedSave({ ...options, refusedByLock: false })).toBe(true);
-    expect(readAnswersLocked).toHaveBeenCalledWith({ locale: 'en' });
+    expect(readAnswersLocked).toHaveBeenCalledTimes(1);
     expect(refreshAll).toHaveBeenCalledTimes(1);
   });
 

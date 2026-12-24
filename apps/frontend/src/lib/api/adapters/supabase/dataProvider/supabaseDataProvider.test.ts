@@ -345,7 +345,7 @@ describe('SupabaseDataProvider', () => {
       expect(result).toEqual(mockSettings);
     });
 
-    it('returns notification titles and contents as the locale objects they are stored as, at the root and in a test condition, whatever locale is asked for', async () => {
+    it('returns notification titles and contents as the locale objects they are stored as, at the root and in a test condition', async () => {
       const mockSettings = {
         notifications: {
           voterApp: { show: true, title: { en: 'Root EN', fi: 'Root FI' }, content: { en: 'Body', fi: 'Teksti' } }
@@ -356,7 +356,7 @@ describe('SupabaseDataProvider', () => {
       };
       mockSupabase._mockResponses['app_settings'] = { data: { settings: mockSettings }, error: null };
 
-      const { result, records } = await withCapturedLogs(() => provider.getAppSettings({ locale: 'fi' }));
+      const { result, records } = await withCapturedLogs(() => provider.getAppSettings());
 
       expect(result).toEqual(mockSettings);
       expect(records).toHaveLength(0);

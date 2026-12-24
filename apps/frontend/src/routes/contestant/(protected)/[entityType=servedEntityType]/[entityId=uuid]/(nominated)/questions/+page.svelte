@@ -91,7 +91,6 @@ A write refused because the entity was changed elsewhere since it was read says 
   async function handleFailedWrite(_questionId: Id, details: { refusedByLock: boolean }): Promise<void> {
     const locked = await lockedAfterRefusedSave({
       refusedByLock: details.refusedByLock,
-      locale: contestantCtx.locale,
       logLabel: '[Contestant app questions page]'
     });
     if (locked) refusedByLock = true;

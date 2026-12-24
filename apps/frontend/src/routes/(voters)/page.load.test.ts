@@ -1,11 +1,10 @@
 /**
- * The load of `(voters)/+page.ts`: when it reads the nomination counts for the list of steps, and that a failed read leaves the page without them.
+ * The load of `(voters)/+page.ts` follows its own setting, `frontPage.showSteps`. When the counts are read otherwise is tested in `introStepsCounts.test.ts`.
  *
  * The tests drive `load` directly with a mocked data provider whose `getNominationCounts` is a spy.
  */
 
-import { log } from '@openvaa/app-shared';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { NominationCount } from '#lib/api/base/dataTypes.ts';
 
 const getNominationCounts = vi.fn<() => Promise<Array<NominationCount>>>();
@@ -21,18 +20,17 @@ const COUNTS: Array<NominationCount> = [
   { electionId: 'e1', constituencyId: 'c1', entityType: 'candidate', electionRound: 1, count: 2 }
 ];
 
-/** Call `load` with the root data of a project that holds the given elections. It is handed no `url`, `params` or `route`, so a load that read one would fail. */
-function runLoad({
-  elections = ['e1', 'e2'],
-  showSteps = true,
-  constituencyData = { groups: [{ id: 'g', constituencyIds: ['c1'] }], constituencies: [{ id: 'c1', name: 'C1' }] }
-}: { elections?: Array<string>; showSteps?: boolean; constituencyData?: unknown } = {}) {
+/** Call `load` with the root data of a project that holds two elections, with the page's own setting as given and the other page's setting the opposite. It is handed no `url`, `params` or `route`, so a load that read one would fail. */
+function runLoad(showSteps: boolean) {
   return load({
     fetch: vi.fn(),
     parent: async () => ({
-      appSettingsData: Promise.resolve({ frontPage: { showSteps } }),
-      constituencyData: Promise.resolve(constituencyData),
-      electionData: Promise.resolve(elections.map((id) => ({ id, name: id, constituencyGroupIds: ['g'] }))),
+      appSettingsData: Promise.resolve({ frontPage: { showSteps }, intro: { showSteps: !showSteps } }),
+      constituencyData: Promise.resolve({
+        groups: [{ id: 'g', constituencyIds: ['c1'] }],
+        constituencies: [{ id: 'c1', name: 'C1' }]
+      }),
+      electionData: Promise.resolve(['e1', 'e2'].map((id) => ({ id, name: id, constituencyGroupIds: ['g'] }))),
       supabaseClient: {}
     })
   } as unknown as Parameters<typeof load>[0]);
@@ -43,27 +41,12 @@ describe('(voters)/+page.ts', () => {
     getNominationCounts.mockReset().mockResolvedValue(COUNTS);
   });
 
-  afterEach(() => {
-    vi.restoreAllMocks();
+  it('returns the nomination counts while `frontPage.showSteps` is on', async () => {
+    expect(await runLoad(true)).toEqual({ nominationCounts: COUNTS });
   });
 
-  it('returns the nomination counts when the steps are shown and there are several elections', async () => {
-    expect(await runLoad()).toEqual({ nominationCounts: COUNTS });
-  });
-
-  it.each([
-    ['the steps are not shown', { showSteps: false }],
-    ['there is a single election', { elections: ['e1'] }],
-    ['the root data could not be read', { constituencyData: new Error('read failed') }]
-  ])('reads no counts when %s', async (_, options) => {
-    expect(await runLoad(options)).toEqual({});
+  it('reads no counts while `frontPage.showSteps` is off', async () => {
+    expect(await runLoad(false)).toEqual({});
     expect(getNominationCounts).not.toHaveBeenCalled();
-  });
-
-  it('returns no counts and logs the error when the read fails', async () => {
-    const logged = vi.spyOn(log, 'error').mockImplementation(() => undefined);
-    getNominationCounts.mockRejectedValue(new Error('down'));
-    expect(await runLoad()).toEqual({});
-    expect(logged).toHaveBeenCalledTimes(1);
   });
 });
