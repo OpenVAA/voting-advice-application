@@ -339,15 +339,14 @@ function imageSlot(page: Page, slot: SlotName): Locator {
   return page.getByRole('group', { name: branding(SLOT_NAME_KEYS[slot]), exact: true });
 }
 
-/**
- * The file input of an image slot's variant, found inside that variant's image input by its label.
- * @param group - The image slot.
- * @param variant - The light or the dark image.
- */
+/** The file input of an image slot's light or dark image. */
 function imageFileInput(group: Locator, variant: 'light' | 'dark'): Locator {
-  return group
-    .getByTestId(testIds.admin.branding.imageFile[variant])
-    .getByLabel(branding(variant === 'light' ? 'images.light' : 'images.dark'));
+  return fileInputIn(group, testIds.admin.branding.imageFile[variant]);
+}
+
+/** The file input of the image input whose container carries `testId`. */
+function fileInputIn(owner: Locator, testId: string): Locator {
+  return owner.getByTestId(testId).getByTestId(testIds.shared.inputImageFile);
 }
 
 /**
@@ -531,17 +530,6 @@ interface PartnerInput {
 }
 
 /**
- * The file input of a partner logo form's image, found inside its image input by its label.
- *
- * @param form - The open partner logo form's fieldset.
- * @param testId - The test id of the image input's container.
- * @param label - The image input's label.
- */
-function partnerFileInput(form: Locator, testId: string, label: string): Locator {
-  return form.getByTestId(testId).getByLabel(label, { exact: true });
-}
-
-/**
  * Add a partner logo through the editor's Add button and its form, and wait until the save has landed.
  *
  * @param page - The editor.
@@ -550,15 +538,13 @@ function partnerFileInput(form: Locator, testId: string, label: string): Locator
 async function addPartnerLogo(page: Page, input: PartnerInput): Promise<void> {
   await page.getByTestId(PARTNER_IDS.add).click();
   const form = page.getByRole('group', { name: branding('partnerLogos.new'), exact: true });
-  await partnerFileInput(form, PARTNER_IDS.file.light, branding('partnerLogos.light')).setInputFiles(input.light);
-  if (input.dark)
-    await partnerFileInput(form, PARTNER_IDS.file.dark, branding('partnerLogos.dark')).setInputFiles(input.dark);
+  await fileInputIn(form, PARTNER_IDS.file.light).setInputFiles(input.light);
+  if (input.dark) await fileInputIn(form, PARTNER_IDS.file.dark).setInputFiles(input.dark);
   if (input.fiLight) {
     // reason: a `<summary>` has no role Playwright's role queries take and carries no test id; a tag sub-locator scoped to the disclosure's test id is locale-stable, and the disclosure holds one summary.
     // eslint-disable-next-line playwright/no-restricted-locators, playwright/no-raw-locators
     await form.getByTestId(PARTNER_IDS.locales).locator('summary').click();
-    const fiLabel = branding('partnerLogos.localeLight', { language: messageOf('lang', 'fi') });
-    await partnerFileInput(form, PARTNER_IDS.file.fiLight, fiLabel).setInputFiles(input.fiLight);
+    await fileInputIn(form, PARTNER_IDS.file.fiLight).setInputFiles(input.fiLight);
   }
   const multilingualTextField = createMultilingualTextField(page);
   const altInput = form.getByTestId(PARTNER_IDS.alt);
