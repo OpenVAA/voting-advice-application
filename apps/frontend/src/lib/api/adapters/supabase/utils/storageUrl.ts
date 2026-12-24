@@ -1,5 +1,6 @@
 import { fontFallbackFace, getLocalized } from '@openvaa/app-shared';
 import type { StoredFont, StoredImage, StoredPoster } from '@openvaa/app-shared';
+import type { PickLocalizedOptions } from '@openvaa/core';
 import type { Image } from '@openvaa/data';
 import type { ResolvedFont } from '#lib/contexts/app/appCustomization.type.ts';
 
@@ -9,15 +10,11 @@ import type { ResolvedFont } from '#lib/contexts/app/appCustomization.type.ts';
 const THUMBNAIL_RENDITION_QUERY = 'width=100&height=100&resize=cover';
 
 /**
- * What a stored asset with localized content is resolved against.
+ * What a stored asset with localized content is resolved against: the requested locale, the locale to fall back to for the alt text and the locales an alt text may be picked in.
  */
-export type StoredAssetContext = {
+export type StoredAssetContext = Required<PickLocalizedOptions> & {
   /** The Supabase API URL. */
   supabaseUrl: string;
-  /** The locale to resolve for. */
-  locale: string;
-  /** The locale to fall back to for the alt text. */
-  defaultLocale: string;
 };
 
 /**
@@ -74,20 +71,20 @@ export function parseStoredImage(stored: StoredImage | null | undefined, supabas
 /**
  * Convert a stored image whose alt text is stored per locale, such as a poster, the share image or a page hero, to an `Image` with its alt text in one locale.
  *
- * The URLs are those of {@link parseStoredImage}. The alt is the text of `locale`, falling back to `defaultLocale` and then to any locale holding a text; when there is none, or it is empty, the image has no alt and is decorative.
+ * The URLs are those of {@link parseStoredImage}. The alt is the text of `locale`, falling back to `defaultLocale` and then to any of `locales` holding a text; when there is none, or it is empty, the image has no alt and is decorative.
  * @param stored - The stored image, if any.
  * @param context - The API URL and the locales to resolve with.
  * @returns The image, or `undefined` when none is stored.
  */
 export function parseStoredImageWithAlt(
   stored: StoredPoster | null | undefined,
-  { supabaseUrl, locale, defaultLocale }: StoredAssetContext
+  { supabaseUrl, ...localeOptions }: StoredAssetContext
 ): Image | undefined {
   if (!stored) return undefined;
   const { alt, ...files } = stored;
   const image = parseStoredImage(files, supabaseUrl);
   if (!image) return undefined;
-  const text = getLocalized(alt, locale, defaultLocale);
+  const text = getLocalized(alt, localeOptions);
   if (text) image.alt = text;
   return image;
 }

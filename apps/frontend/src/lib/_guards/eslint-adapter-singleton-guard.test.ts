@@ -20,7 +20,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
  * This is the single most surprising thing about the assertions below, so it is stated before them rather than discovered inside them.
  *
  * - **The BROAD form** (`SELECTORS.S2_BROAD`) keys on the MEMBER NAME alone: any `init` in any class body. It was measured firing on the abstract base, on the Supabase mixin's inner class — whose name carries no adapter suffix — AND on the live `init` member of `src/lib/contexts/contestant/entityUserDataState.svelte.ts`, a store with nothing to do with adapters. That last one is a FALSE POSITIVE, so the broad form ships in the ADAPTER BLOCK ONLY, where every class is an adapter. Zone C is that block.
- * - **The SCOPED form** (`SELECTORS.S2_SCOPED`) additionally keys on the CLASS'S OWN NAME ending in one of the same five adapter suffixes the instance clause uses. It is silent on the store and on the mixin's inner class, and it ships in ALL THREE blocks.
+ * - **The SCOPED form** (`SELECTORS.S2_SCOPED`) additionally keys on the CLASS'S OWN NAME ending in one of the same six adapter suffixes the instance clause uses. It is silent on the store and on the mixin's inner class, and it ships in ALL THREE blocks.
  *
  * The abstract base and the store resolve to the SAME effective zone (B), so no block placement can catch one without the other — which is why two forms exist rather than one placed cleverly. The consequence for this file: the five generic-named clause-2 fixtures (`CLAUSE2_VIOLATIONS`, class `A` / `WithMixin`) fire at zone C and ONLY at zone C, while the five adapter-suffixed ones (`CLAUSE2_VIOLATIONS_SCOPED`) fire at all three. Both sets are asserted, in the form that actually ships at each zone.
  *
@@ -50,7 +50,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
  * FIVE forms are not caught, and none is a gap this file may paper over. The same five are written into the config's own comment, which is the copy a future editor will read first. The namespaced callee, the container literal and the static class field are CLOSED by clause-1 arms (fixtures V8, V8b, V9, V10, V11 below), and forms 4 and 5 are the residue those arms do not reach. An understated list is worse than none.
  *
  * 1. **Lazy module-level memoization.** `let c; export function get(){ c ??= new SupabaseDataProvider(); return c; }` — the `new` is syntactically inside a function, so no module-scope selector reaches it, and the singleton-ness lives in the module-scope `let`, which esquery cannot correlate with it. **Measured silent.**
- * 2. **A renamed class.** `export const dp = new Foo();` — every clause keys on a naming convention, so a future adapter class whose name ends in none of the five suffixes evades them entirely. **Measured silent.**
+ * 2. **A renamed class.** `export const dp = new Foo();` — every clause keys on a naming convention, so a future adapter class whose name ends in none of the six suffixes evades them entirely. **Measured silent.**
  * 3. **Outside the adapter tree, a configuration member on a non-adapter-named class.** `class Thing { init(c) {} }` under `src/lib/contexts/**` or `src/routes/**` is not caught, because only the SCOPED declaration form ships there. This follows from the two-form asymmetry above and is the price of not firing on the live candidate user-data store. It is measured, not assumed: the five generic-named clause-2 fixtures are asserted SILENT at zones A and B below, which makes the hole a recorded property rather than an oversight.
  * 4. **A container nested more than one level, or one that is not a literal.** `S1d` and `S1e` are CHILD combinators by design, so `export const c = { a: { dp: new SupabaseDataProvider() } }` and `export const c = new Map([['dp', new SupabaseDataProvider()]])` both evade them. A descendant combinator would span every depth but was rejected on measurement: it also fires on `export const createDataProvider = (c) => new SupabaseDataProvider(c)`, the factory shape the tree uses. Fixture C10 is that boundary, asserted silent.
  * 5. **A static ACCESSOR rather than a static field.** `static get dp() { return (this.#c ??= new SupabaseDataProvider()); }` is form 1 wearing a class: the `new` is inside a function body and the sharing lives in the static private field.
@@ -101,11 +101,11 @@ function probePath(zone: ZoneId): string {
  *
  * Clause 1 needs THREE selectors rather than one because a module-scope `new` can be written as a variable declarator, as a default export, or as an assignment to a previously declared binding, and no single esquery expression spans all three.
  *
- * Clause 2 needs TWO because of the zone asymmetry documented at the head of this file. `S2_BROAD` is the measured selector. `S2_SCOPED` is a COMPOSITION of two measured fragments — `S2_BROAD`'s clause-2 body and the same five-suffix predicate clause 1 keys on, read off `id.name` rather than `callee.name` — rather than a new invention.
+ * Clause 2 needs TWO because of the zone asymmetry documented at the head of this file. `S2_BROAD` is the measured selector. `S2_SCOPED` is a COMPOSITION of two measured fragments — `S2_BROAD`'s clause-2 body and the same six-suffix predicate clause 1 keys on, read off `id.name` rather than `callee.name` — rather than a new invention.
  */
 
-/** The adapter naming convention clause 1 keys on, and the same predicate `S2_SCOPED` reuses. Its blind spot — a class named outside these five suffixes — is stated in the docstring. */
-const ADAPTER_SUFFIXES = '/(Adapter|DataProvider|DataWriter|AdminWriter|FeedbackWriter)$/';
+/** The adapter naming convention clause 1 keys on, and the same predicate `S2_SCOPED` reuses. Its blind spot — a class named outside these six suffixes — is stated in the docstring. */
+const ADAPTER_SUFFIXES = '/(Adapter|DataProvider|DataWriter|AdminWriter|FeedbackWriter|SupportWriter)$/';
 
 /** The module-scope declaration prefix three of the clause-1 arms share. */
 const MODULE_SCOPE_DECLARATION =
@@ -114,7 +114,7 @@ const MODULE_SCOPE_DECLARATION =
 /**
  * The callee predicate every clause-1 arm is read through.
  *
- * `callee.name` is `undefined` for a `MemberExpression` callee, so an arm keyed on it alone is silent on `new adapters.SupabaseDataProvider(cfg)` — and `import * as adapters from './...'` is idiomatic. The `callee.property.name` alternative was measured on the same fixture matrix as the rest of this file: it fires on the namespaced form of each shape and stays silent on `new lib.DataRoot()`, so the discrimination is still on the five suffixes and not on the presence of a namespace.
+ * `callee.name` is `undefined` for a `MemberExpression` callee, so an arm keyed on it alone is silent on `new adapters.SupabaseDataProvider(cfg)` — and `import * as adapters from './...'` is idiomatic. The `callee.property.name` alternative was measured on the same fixture matrix as the rest of this file: it fires on the namespaced form of each shape and stays silent on `new lib.DataRoot()`, so the discrimination is still on the six suffixes and not on the presence of a namespace.
  */
 const ADAPTER_CALLEE = `:matches([callee.name=${ADAPTER_SUFFIXES}], [callee.property.name=${ADAPTER_SUFFIXES}])`;
 
@@ -181,6 +181,7 @@ const PRELUDE = [
   'declare class SupabaseDataWriter { constructor(c?: unknown); }',
   'declare class SupabaseAdminWriter { constructor(c?: unknown); }',
   'declare class SupabaseFeedbackWriter { constructor(c?: unknown); }',
+  'declare class SupabaseSupportWriter { constructor(c?: unknown); }',
   'declare class DataRoot { constructor(); }',
   'declare class Foo { constructor(); }',
   'declare const Base: new () => object;',
@@ -204,6 +205,11 @@ const CLAUSE1_VIOLATIONS = [
     name: 'V3 — the feedback writer, the fourth adapter class',
     selectorIds: ['S1'],
     source: 'export const feedbackWriter = new SupabaseFeedbackWriter();\n'
+  },
+  {
+    name: 'V3b — the support writer, the fifth adapter class',
+    selectorIds: ['S1'],
+    source: 'export const supportWriter = new SupabaseSupportWriter();\n'
   },
   {
     name: 'V4 — declared with `let` rather than `const`',
@@ -271,7 +277,7 @@ const CLAUSE1_CLEAN = [
     source: 'export class Holder {\n  p = new SupabaseDataProvider();\n}\n'
   },
   {
-    name: 'C9 — a NAMESPACED `new` of a NON-adapter class; the namespaced arm must still discriminate on the five suffixes',
+    name: 'C9 — a NAMESPACED `new` of a NON-adapter class; the namespaced arm must still discriminate on the six suffixes',
     source: "import * as lib from './lib';\nexport const dataRoot = new lib.DataRoot();\n"
   },
   {
@@ -729,7 +735,7 @@ describe('adapter-singleton ESLint guard — criterion C6, D1/D2', () => {
       CASE_TIMEOUT
     );
 
-    // The composition check, kept because it is about the SHAPE of the transcription rather than its presence: the scoped form is the broad form's clause-2 body plus the same five-suffix predicate clause 1 keys on, read off `id.name` rather than `callee.name`.
+    // The composition check, kept because it is about the SHAPE of the transcription rather than its presence: the scoped form is the broad form's clause-2 body plus the same six-suffix predicate clause 1 keys on, read off `id.name` rather than `callee.name`.
     it('keeps the scoped form a composition of the two measured fragments', () => {
       expect(SELECTORS.S2_SCOPED).toContain(SELECTORS.S2_BROAD);
       expect(SELECTORS.S2_SCOPED).toContain(`[id.name=${ADAPTER_SUFFIXES}]`);

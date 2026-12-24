@@ -1,5 +1,6 @@
 import { log } from '@openvaa/app-shared';
 import { fail } from '@sveltejs/kit';
+import type { AdminRpcRefusal } from '#lib/api/adminWriter.ts';
 
 /** A 400 for form input an Admin App form action does not accept. */
 export function badInput() {
@@ -19,6 +20,23 @@ export function forbidden() {
 export function internalError(logPrefix: string, call: string) {
   log.error(`${logPrefix} An action did not complete.`, { call });
   return fail(500, { type: 'error' as const, error: 'Internal server error' });
+}
+
+/**
+ * The answer of an Admin App form action to an admin write RPC's refusal: 403 for `forbidden`, 400 for `invalid` and a logged 500 for `failure`.
+ * @param outcome - The refusal.
+ * @param logPrefix - The prefix of the page's log records.
+ * @param call - The call that was refused.
+ */
+export function adminRpcFailure(outcome: AdminRpcRefusal, logPrefix: string, call: string) {
+  switch (outcome.type) {
+    case 'forbidden':
+      return forbidden();
+    case 'invalid':
+      return badInput();
+    case 'failure':
+      return internalError(logPrefix, call);
+  }
 }
 
 /**

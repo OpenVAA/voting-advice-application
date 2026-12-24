@@ -7,7 +7,7 @@
  * ```typescript
  * import { getActiveProvider } from '#lib/api/utils/auth/providers/index.ts';
  * const provider = getActiveProvider();
- * const result = await provider.getAuthorizeUrl({ redirectUri });
+ * const result = await provider.getAuthorizeUrl({ redirectUri, state });
  * ```
  */
 

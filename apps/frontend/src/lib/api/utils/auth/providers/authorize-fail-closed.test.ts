@@ -105,7 +105,7 @@ describe('iduraProvider.getAuthorizeUrl — fail-closed on blank configuration',
 
       // The guard is ordered before `getSigningKey()` precisely so this reports the domain. With the mock's empty `IDURA_SIGNING_JWKS`, a guard placed after it would instead say "Idura signing key not found for kid: ", sending the reader to JWKS parsing when the real problem is that no env file was read. Asserting on the caught message rather than with `.rejects.not.toThrow` so that BOTH halves — what it says and what it must not say — are read off one rejection.
       const error = await iduraProvider
-        .getAuthorizeUrl({ redirectUri: REDIRECT_URI })
+        .getAuthorizeUrl({ redirectUri: REDIRECT_URI, state: 'test-state' })
         .then(() => null)
         .catch((e: Error) => e);
 
@@ -119,7 +119,7 @@ describe('iduraProvider.getAuthorizeUrl — fail-closed on blank configuration',
     it('throws naming PUBLIC_IDENTITY_PROVIDER_CLIENT_ID', async () => {
       mockPublicConstants.PUBLIC_IDENTITY_PROVIDER_CLIENT_ID = value as string;
 
-      await expect(iduraProvider.getAuthorizeUrl({ redirectUri: REDIRECT_URI })).rejects.toThrow(
+      await expect(iduraProvider.getAuthorizeUrl({ redirectUri: REDIRECT_URI, state: 'test-state' })).rejects.toThrow(
         /PUBLIC_IDENTITY_PROVIDER_CLIENT_ID/
       );
     });
@@ -130,7 +130,7 @@ describe('iduraProvider.getAuthorizeUrl — fail-closed on blank configuration',
 
     let resolved: string | undefined;
     try {
-      resolved = (await iduraProvider.getAuthorizeUrl({ redirectUri: REDIRECT_URI })).authorizeUrl;
+      resolved = (await iduraProvider.getAuthorizeUrl({ redirectUri: REDIRECT_URI, state: 'test-state' })).authorizeUrl;
     } catch {
       // Throwing is the pass condition.
     }
@@ -145,7 +145,7 @@ describe('requireConfigured — the error message contract', () => {
     mockPublicConstants.PUBLIC_IDENTITY_PROVIDER_CLIENT_ID = '';
 
     const error = await iduraProvider
-      .getAuthorizeUrl({ redirectUri: REDIRECT_URI })
+      .getAuthorizeUrl({ redirectUri: REDIRECT_URI, state: 'test-state' })
       .then(() => null)
       .catch((e: Error) => e);
 

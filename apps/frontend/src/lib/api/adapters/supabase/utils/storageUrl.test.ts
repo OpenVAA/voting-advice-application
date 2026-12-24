@@ -4,21 +4,38 @@ import { getImageUrl } from '#lib/utils/image.ts';
 import { parseStoredFont, parseStoredImage, parseStoredImageWithAlt, toPublicAssetUrl } from '../utils/storageUrl';
 import type { FontMetrics, StoredFont } from '@openvaa/app-shared';
 
+/** The locales the project offers. */
+const LOCALES = ['en', 'fi', 'sv'];
+
 describe('parseStoredImageWithAlt', () => {
   const supabaseUrl = 'http://localhost:54321';
   const stored = { path: 'proj/poster.png', pathDark: 'proj/poster-dark.png', alt: { en: 'A', fi: 'B' } };
 
   it('takes the alt of the requested locale', () => {
-    expect(parseStoredImageWithAlt(stored, { supabaseUrl, locale: 'fi', defaultLocale: 'en' })?.alt).toBe('B');
+    expect(
+      parseStoredImageWithAlt(stored, { supabaseUrl, locale: 'fi', defaultLocale: 'en', locales: LOCALES })?.alt
+    ).toBe('B');
   });
 
   it("falls back to the default locale's alt", () => {
-    expect(parseStoredImageWithAlt(stored, { supabaseUrl, locale: 'sv', defaultLocale: 'en' })?.alt).toBe('A');
+    expect(
+      parseStoredImageWithAlt(stored, { supabaseUrl, locale: 'sv', defaultLocale: 'en', locales: LOCALES })?.alt
+    ).toBe('A');
+  });
+
+  it('never takes the alt of a locale the project does not offer', () => {
+    const unoffered = { path: 'proj/poster.png', alt: { et: 'C' } };
+    expect(
+      parseStoredImageWithAlt(unoffered, { supabaseUrl, locale: 'et', defaultLocale: 'en', locales: LOCALES })
+    ).not.toHaveProperty('alt');
   });
 
   it('has no alt when none is stored', () => {
     expect(
-      parseStoredImageWithAlt({ path: 'proj/poster.png' }, { supabaseUrl, locale: 'fi', defaultLocale: 'en' })
+      parseStoredImageWithAlt(
+        { path: 'proj/poster.png' },
+        { supabaseUrl, locale: 'fi', defaultLocale: 'en', locales: LOCALES }
+      )
     ).not.toHaveProperty('alt');
   });
 
@@ -26,22 +43,28 @@ describe('parseStoredImageWithAlt', () => {
     expect(
       parseStoredImageWithAlt(
         { path: 'proj/poster.png', alt: { en: '' } },
-        { supabaseUrl, locale: 'en', defaultLocale: 'en' }
+        { supabaseUrl, locale: 'en', defaultLocale: 'en', locales: LOCALES }
       )
     ).not.toHaveProperty('alt');
   });
 
   it('resolves the same URLs as `parseStoredImage`', () => {
     const { alt: _alt, ...image } = stored;
-    expect(parseStoredImageWithAlt(stored, { supabaseUrl, locale: 'fi', defaultLocale: 'en' })).toEqual({
+    expect(
+      parseStoredImageWithAlt(stored, { supabaseUrl, locale: 'fi', defaultLocale: 'en', locales: LOCALES })
+    ).toEqual({
       ...parseStoredImage(image, supabaseUrl),
       alt: 'B'
     });
   });
 
   it('returns undefined for an absent image', () => {
-    expect(parseStoredImageWithAlt(null, { supabaseUrl, locale: 'fi', defaultLocale: 'en' })).toBeUndefined();
-    expect(parseStoredImageWithAlt(undefined, { supabaseUrl, locale: 'fi', defaultLocale: 'en' })).toBeUndefined();
+    expect(
+      parseStoredImageWithAlt(null, { supabaseUrl, locale: 'fi', defaultLocale: 'en', locales: LOCALES })
+    ).toBeUndefined();
+    expect(
+      parseStoredImageWithAlt(undefined, { supabaseUrl, locale: 'fi', defaultLocale: 'en', locales: LOCALES })
+    ).toBeUndefined();
   });
 });
 

@@ -22,10 +22,18 @@ function url(path: string): string {
   return toPublicAssetUrl(path, SUPABASE_URL);
 }
 
+/** The locales the project offers. */
+const LOCALES = ['en', 'fi', 'sv'];
+
 describe('parseStoredPartnerLogos', () => {
   it("takes a locale's replacement image and alt, and the default image with an empty alt where there is none", () => {
     expect(
-      parseStoredPartnerLogos([LOGO_A, LOGO_B], { supabaseUrl: SUPABASE_URL, locale: 'fi', defaultLocale: 'en' })
+      parseStoredPartnerLogos([LOGO_A, LOGO_B], {
+        supabaseUrl: SUPABASE_URL,
+        locale: 'fi',
+        defaultLocale: 'en',
+        locales: LOCALES
+      })
     ).toEqual([
       {
         id: ID_A,
@@ -39,31 +47,56 @@ describe('parseStoredPartnerLogos', () => {
   });
 
   it('takes the default image for a locale without a replacement', () => {
-    expect(parseStoredPartnerLogos([LOGO_A], { supabaseUrl: SUPABASE_URL, locale: 'en', defaultLocale: 'en' })).toEqual(
-      [
-        {
-          id: ID_A,
-          url: url('proj/eu-en.png'),
-          urlDark: url('proj/eu-en-dark.png'),
-          alt: 'Co-funded by the European Union',
-          href: 'https://european-union.europa.eu/'
-        }
-      ]
-    );
+    expect(
+      parseStoredPartnerLogos([LOGO_A], {
+        supabaseUrl: SUPABASE_URL,
+        locale: 'en',
+        defaultLocale: 'en',
+        locales: LOCALES
+      })
+    ).toEqual([
+      {
+        id: ID_A,
+        url: url('proj/eu-en.png'),
+        urlDark: url('proj/eu-en-dark.png'),
+        alt: 'Co-funded by the European Union',
+        href: 'https://european-union.europa.eu/'
+      }
+    ]);
   });
 
   it("falls back to the default locale's alt", () => {
     const logo = { ...LOGO_B, alt: { en: 'Partner' } };
     expect(
-      parseStoredPartnerLogos([logo], { supabaseUrl: SUPABASE_URL, locale: 'sv', defaultLocale: 'en' })?.[0].alt
+      parseStoredPartnerLogos([logo], {
+        supabaseUrl: SUPABASE_URL,
+        locale: 'sv',
+        defaultLocale: 'en',
+        locales: LOCALES
+      })?.[0].alt
     ).toBe('Partner');
+  });
+
+  it('has an empty alt when it is stored only in a locale the project does not offer', () => {
+    const logo = { ...LOGO_B, alt: { et: 'Partner' } };
+    expect(
+      parseStoredPartnerLogos([logo], {
+        supabaseUrl: SUPABASE_URL,
+        locale: 'fi',
+        defaultLocale: 'en',
+        locales: LOCALES
+      })?.[0].alt
+    ).toBe('');
   });
 
   it('keeps the stored order', () => {
     expect(
-      parseStoredPartnerLogos([LOGO_B, LOGO_A], { supabaseUrl: SUPABASE_URL, locale: 'en', defaultLocale: 'en' })?.map(
-        ({ id }) => id
-      )
+      parseStoredPartnerLogos([LOGO_B, LOGO_A], {
+        supabaseUrl: SUPABASE_URL,
+        locale: 'en',
+        defaultLocale: 'en',
+        locales: LOCALES
+      })?.map(({ id }) => id)
     ).toEqual([ID_B, ID_A]);
   });
 
@@ -71,7 +104,8 @@ describe('parseStoredPartnerLogos', () => {
     const logo = parseStoredPartnerLogos([LOGO_B], {
       supabaseUrl: SUPABASE_URL,
       locale: 'en',
-      defaultLocale: 'en'
+      defaultLocale: 'en',
+      locales: LOCALES
     })?.[0];
     expect(logo).not.toHaveProperty('urlDark');
     expect(logo).not.toHaveProperty('href');
@@ -79,13 +113,23 @@ describe('parseStoredPartnerLogos', () => {
 
   it.each([undefined, []])('gives undefined for %j', (stored) => {
     expect(
-      parseStoredPartnerLogos(stored, { supabaseUrl: SUPABASE_URL, locale: 'en', defaultLocale: 'en' })
+      parseStoredPartnerLogos(stored, {
+        supabaseUrl: SUPABASE_URL,
+        locale: 'en',
+        defaultLocale: 'en',
+        locales: LOCALES
+      })
     ).toBeUndefined();
   });
 
   it('builds absolute public asset URLs', () => {
     expect(
-      parseStoredPartnerLogos([LOGO_B], { supabaseUrl: SUPABASE_URL, locale: 'en', defaultLocale: 'en' })?.[0].url
+      parseStoredPartnerLogos([LOGO_B], {
+        supabaseUrl: SUPABASE_URL,
+        locale: 'en',
+        defaultLocale: 'en',
+        locales: LOCALES
+      })?.[0].url
     ).toBe('http://localhost:54321/storage/v1/object/public/public-assets/proj/partner.svg');
   });
 });

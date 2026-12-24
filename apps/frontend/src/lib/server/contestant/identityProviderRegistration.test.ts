@@ -146,6 +146,24 @@ describe('who is served', () => {
     expect(deps.deleteArrivalMarker).not.toHaveBeenCalled();
   });
 
+  it('accepts a request from the origin the server was asked on and refuses another tenant’s origin', async () => {
+    const deps = depsWith({ origin: 'https://t1.vaalit.example' });
+
+    expect(
+      await handleIdentityProviderRegistration(
+        post({ intent: 'acknowledge' }, { origin: 'https://t1.vaalit.example' }),
+        deps
+      )
+    ).toEqual({ status: 200, body: { result: 'acknowledged' } });
+    expect(
+      await handleIdentityProviderRegistration(
+        post({ intent: 'acknowledge' }, { origin: 'https://t2.vaalit.example' }),
+        deps
+      )
+    ).toEqual({ status: 403, body: { result: 'failed' } });
+    expect(deps.deleteArrivalMarker).toHaveBeenCalledTimes(1);
+  });
+
   it('answers 413 failed for a body over the cap, with or without a declared length, and does nothing', async () => {
     const body = JSON.stringify({ intent: 'acknowledge', padding: 'x'.repeat(MAX_REGISTRATION_BODY_BYTES) });
     const declared = post(body, { 'content-length': String(body.length) });
@@ -212,6 +230,35 @@ describe('who is served', () => {
     expect(deps.updateEntityProperties).not.toHaveBeenCalled();
     expect(deps.requestAddressConfirmation).not.toHaveBeenCalled();
     expect(deps.deleteArrivalMarker).not.toHaveBeenCalled();
+  });
+});
+
+describe("the project's offered locales", () => {
+  const offered = { defaultLocale: 'fi', supportedLocales: ['fi', 'en'] };
+
+  it.each([
+    ['a name', { intent: 'save', name: { fi: 'A', sv: 'B' } }],
+    ['a short name', { intent: 'save', name: { fi: 'A' }, shortName: { sv: 'B' } }]
+  ])(
+    'answers 400 failed for %s with text in a pool locale the project does not offer, writing nothing',
+    async (_label, body) => {
+      const deps = depsWith(offered);
+
+      expect(await handleIdentityProviderRegistration(post(body), deps)).toEqual({
+        status: 400,
+        body: { result: 'failed' }
+      });
+      expect(deps.readOrganizationNames).not.toHaveBeenCalled();
+      expect(deps.updateEntityProperties).not.toHaveBeenCalled();
+    }
+  );
+
+  it('saves a name whose texts are all in locales the project offers', async () => {
+    const deps = depsWith(offered);
+    const name = { fi: 'A', en: 'B' };
+
+    expect((await handleIdentityProviderRegistration(post({ intent: 'save', name }), deps)).body.result).toBe('saved');
+    expect(deps.updateEntityProperties.mock.calls[0][0].properties).toEqual({ name });
   });
 });
 

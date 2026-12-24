@@ -3,7 +3,8 @@
  *
  * @vitest-environment node
  */
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
+import { setProjectLocales } from '#lib/i18n/index.ts';
 import {
   branding,
   fakeWriter,
@@ -21,6 +22,10 @@ import {
   VERSION
 } from './branding.testUtils';
 import { removeImage, reset, saveColors, saveFont, saveImage } from './brandingActions';
+
+afterEach(() => {
+  setProjectLocales(null);
+});
 
 const OVERRIDES = { 'translationKey.one': { en: 'One', fi: 'Yksi' } };
 const FAQ = [{ question: { en: 'Q' }, answer: { en: 'A' } }];
@@ -489,6 +494,17 @@ describe('saveImage', () => {
       data: { type: 'file', reason: 'fileType', target: { kind: 'image', slot: 'shareImage', file: 'light' } }
     });
     expect(writer.uploadBrandingObject).not.toHaveBeenCalled();
+  });
+
+  it('writes the alt text of the locales the project offers alone and keeps the stored text of the others', async () => {
+    setProjectLocales(['en', 'sv']);
+    const writer = fakeWriter({ poster: { path: branding('c1'), alt: { en: 'Old', fi: 'Juliste', sv: 'Gammal' } } });
+    await saveImage({
+      writer,
+      projectId: PROJECT,
+      form: formOf({ slot: 'poster', 'alt.en': 'New', 'alt.sv': '', 'alt.fi': 'Ohi' })
+    });
+    expect(saved(writer)).toEqual({ poster: { path: branding('c1'), alt: { en: 'New', fi: 'Juliste' } } });
   });
 
   it('saves the alt text alone and keeps the stored files', async () => {

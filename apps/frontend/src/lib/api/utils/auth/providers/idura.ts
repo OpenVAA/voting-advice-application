@@ -63,7 +63,9 @@ export const iduraProvider: IdentityProvider = {
 
   authConfig: IDURA_FTN_AUTH_CONFIG,
 
-  async getAuthorizeUrl({ redirectUri, locale }: AuthorizeParams): Promise<AuthorizeResult> {
+  async getAuthorizeUrl({ redirectUri, state, locale }: AuthorizeParams): Promise<AuthorizeResult> {
+    if (!state) throw new Error('A bank-ID flow cannot be started without a state.');
+
     const clientId = publicConstants.PUBLIC_IDENTITY_PROVIDER_CLIENT_ID;
 
     // Ordered BEFORE `getSigningKey()` deliberately. Both can fail on missing configuration, and when several variables are unset at once the first error a caller sees should name the plain missing ones rather than the signing key — "Idura signing key not found for kid: " with an empty kid sends you looking at JWKS parsing when the real problem is that no env file was read at all. An empty `IDURA_DOMAIN` would otherwise build `https:///oauth2/authorize` and an empty `clientId` would sign a JAR with `iss: ''`, both of which fail much later and much less legibly.
@@ -74,7 +76,6 @@ export const iduraProvider: IdentityProvider = {
 
     const { key: signingKey, jwk: signingJwk } = await getSigningKey();
 
-    const state = crypto.randomUUID();
     const nonce = crypto.randomUUID();
     const uiLocales = uiLocalesFor(locale);
 
@@ -99,7 +100,7 @@ export const iduraProvider: IdentityProvider = {
       `?client_id=${encodeURIComponent(clientId)}` +
       `&request=${requestObject}`;
 
-    return { authorizeUrl, clientSideRedirect: false, state, nonce };
+    return { authorizeUrl, clientSideRedirect: false, nonce };
   },
 
   async exchangeCodeForToken({ authorizationCode, redirectUri }: TokenExchangeParams): Promise<TokenExchangeResult> {

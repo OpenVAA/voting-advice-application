@@ -3,6 +3,7 @@
  */
 
 import { describe, expect, test, vi } from 'vitest';
+import { TEST_PROJECT_ID } from '#lib/testing/testProject.ts';
 import { ensureColors } from '#lib/utils/color/ensureColors.ts';
 import { STATIC_THEME } from '#lib/utils/color/staticTheme.ts';
 import { SupabaseDataProvider } from './supabaseDataProvider';
@@ -15,8 +16,7 @@ import type { SupabaseDatabase } from '../supabaseAdapter.type';
 vi.mock('#lib/utils/publicEnv.ts', () => ({
   env: {
     PUBLIC_SUPABASE_URL: 'http://localhost:54321',
-    PUBLIC_SUPABASE_PUBLISHABLE_KEY: 'test-publishable-key',
-    PUBLIC_PROJECT_ID: '00000000-0000-0000-0000-000000000001'
+    PUBLIC_SUPABASE_PUBLISHABLE_KEY: 'test-publishable-key'
   }
 }));
 
@@ -42,7 +42,12 @@ class TestProvider extends SupabaseDataProvider {
       customization?: () => Promise<DPDataType['appCustomization']>;
     }
   ) {
-    super({ fetch: vi.fn<typeof fetch>(), client: {} as SupabaseClient<SupabaseDatabase>, defaultLocale: 'en' });
+    super({
+      fetch: vi.fn<typeof fetch>(),
+      client: {} as SupabaseClient<SupabaseDatabase>,
+      projectId: TEST_PROJECT_ID,
+      defaultLocale: 'en'
+    });
   }
 
   protected _getAppCustomization(): Promise<DPDataType['appCustomization']> {

@@ -1,14 +1,7 @@
-/** The consent modes a deployment can run in: `gated` asks the visitor before any event other than the pageview is sent, `free` sends without asking and keeps no visit id on sensitive events. */
-export const CONSENT_MODES = ['gated', 'free'] as const;
+import type { ConsentMode, VisitIdMode } from '@openvaa/app-shared';
 
-/** One of {@link CONSENT_MODES}. */
-export type ConsentMode = (typeof CONSENT_MODES)[number];
-
-/** The visit-id modes a deployment can run in: `memory` keeps one visit id in memory for the life of the page, `none` sends no visit id at all. */
-export const VISIT_ID_MODES = ['memory', 'none'] as const;
-
-/** One of {@link VISIT_ID_MODES}. */
-export type VisitIdMode = (typeof VISIT_ID_MODES)[number];
+export type { ConsentMode, VisitIdMode } from '@openvaa/app-shared';
+export { CONSENT_MODES, VISIT_ID_MODES } from '@openvaa/app-shared';
 
 /** The apps an event can belong to. */
 export const ANALYTICS_APPS = ['voter', 'contestant', 'admin'] as const;
@@ -16,15 +9,15 @@ export const ANALYTICS_APPS = ['voter', 'contestant', 'admin'] as const;
 /** One of {@link ANALYTICS_APPS}. */
 export type AnalyticsApp = (typeof ANALYTICS_APPS)[number];
 
-/** What the server tells the browser about analytics. The provider itself is never part of it. */
+/** The analytics state the browser acts on: as the server sends it, the deployment's values; in the send policy, those values with the project's stored settings applied by `effectiveProjection`. The provider itself is never part of it. */
 export type AnalyticsProjection = {
-  /** Whether a provider is configured, i.e. whether anything the browser sends is kept. */
+  /** Whether analytics is on. `false` when no provider is configured, on the deployment's own hosts in `host` mode, and, once the project's settings are applied, when the project has switched analytics off. */
   active: boolean;
-  /** The consent mode of the deployment. */
+  /** The consent mode: the deployment's, or the project's own once its settings are applied. */
   consentMode: ConsentMode;
-  /** The visit-id mode of the deployment. */
+  /** The visit-id mode: the deployment's, or the project's own once its settings are applied. */
   visitIdMode: VisitIdMode;
 };
 
-/** The projection of a deployment with no provider: nothing is kept, and the modes hold their defaults. */
+/** The projection where nothing is sent: no provider, a host of the deployment itself, or a page whose data holds no projection. The modes hold their defaults. */
 export const INACTIVE_PROJECTION: AnalyticsProjection = { active: false, consentMode: 'gated', visitIdMode: 'memory' };

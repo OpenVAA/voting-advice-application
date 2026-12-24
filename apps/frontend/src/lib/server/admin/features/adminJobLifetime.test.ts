@@ -10,9 +10,13 @@ import { generateQuestionInfo } from './generateQuestionInfo';
  *
  * **Fixture shape.** It follows the adapter specs: module mocks declared through `vi.hoisted` so a test can reconfigure them per case, and a timer-free `deferred()` gate as the only ordering mechanism.
  *
- * ## Why the interleaving point is `await loadElectionData(…)` and nowhere else
+ * ## Why the writer cases interleave at `await loadElectionData(…)`
  *
- * `condenseArguments` builds its writer once, near the top, and then runs for MINUTES across many questions — so the rebind window is not the gap between two statements, it is the whole job. `generateQuestionInfo` has the identical shape. The job's own first `await` after that construction is `loadElectionData`, which makes it the only place an interleave can be driven that is both AFTER the construction and BEFORE any writer call. An interleave placed earlier precedes the construction and proves nothing; one placed later is unobservable, because the job has already made the writer calls that would have shown the bleed.
+ * `condenseArguments` builds its writer once, near the top, and then runs for MINUTES across many questions — so the rebind window is not the gap between two statements, it is the whole job. `generateQuestionInfo` has the identical shape. The job's first `await` after that construction is `loadElectionData`, which makes it the only place an interleave can be driven that is both AFTER the construction and BEFORE any writer call. An interleave placed earlier precedes the construction and proves nothing about a rebound writer; one placed later is unobservable, because the job has already made the writer calls that would have shown the bleed.
+ *
+ * ## Why the project case holds the session lookup instead
+ *
+ * That case asks which project each job builds its source for, not whether a built writer is rebound. Job A is therefore held at `safeGetSession`, its first `await` and ahead of its source and writer, while job B runs to its end: a project fixed for the process, or left behind by B, would show in the source A builds afterwards. The lookup waits on the `held` promise a case passes to `startJob`.
  *
  * ## The observation point, and why it is the error path
  *
@@ -196,18 +200,22 @@ function deferred(): { promise: Promise<void>; resolve: () => void } {
  *
  * The session helper is what makes the job's credential traceable to an ADMIN rather than to a call: the token it answers with names the admin, the job's client is built from that token, and the tag the writer reports is therefore the whole chain rather than a label attached at the end.
  * @param tag - The admin's identity, as it will be read back off a writer call.
+ * @param projectId - The request's project, `null` for a request that names none.
+ * @param held - A promise the session lookup waits on before it answers.
  * @returns The request context, in the shape both features take.
  */
-function taggedSource(tag: string): JobSource {
+function taggedSource(tag: string, projectId: string | null = projectOf(tag), held?: Promise<void>): JobSource {
   const fetch = Object.assign(() => Promise.reject(new Error('the tagged fetch is an identity, not a transport')), {
     adminTag: tag
   }) as unknown as Fetch;
   return {
     fetch,
     locals: {
+      projectId: projectId ?? undefined,
       supabase: { adminTag: tag },
       safeGetSession: async () => {
         mocks.resolutions.push(tag);
+        await held;
         return { session: { access_token: `session-token-of-${tag}` }, user: { id: tag } };
       }
     }
@@ -215,18 +223,39 @@ function taggedSource(tag: string): JobSource {
 }
 
 /**
+ * The project a tagged admin's request names.
+ * @param tag - The admin's identity.
+ * @returns The project id.
+ */
+function projectOf(tag: string): string {
+  return `project-of-${tag}`;
+}
+
+/**
  * Start one admin job for one tagged admin and hand back its promise WITHOUT awaiting it.
  *
  * THE ONLY PLACE either job's parameter shape appears. When that shape changes, this body is what changes; every assertion below is written against `mocks.writes` and `mocks.reached` and so cannot move with it.
  * @param feature - Which of the two long-running admin features to drive.
- * @param args - The admin's tag, the job id the writer call will carry, and the election id the data-load mock branches on.
+ * @param args - The admin's tag, the job id the writer call will carry, the election id the data-load mock branches on, the request's project and the promise its session lookup waits on.
  * @returns The running job's promise, which always rejects because the mocked data load rejects.
  */
 function startJob(
   feature: 'condensation' | 'questionInfo',
-  { tag, jobId, electionId }: { tag: string; jobId: string | undefined; electionId: string }
+  {
+    tag,
+    jobId,
+    electionId,
+    projectId = projectOf(tag),
+    held
+  }: {
+    tag: string;
+    jobId: string | undefined;
+    electionId: string;
+    projectId?: string | null;
+    held?: Promise<void>;
+  }
 ): Promise<unknown> {
-  const source = taggedSource(tag);
+  const source = taggedSource(tag, projectId, held);
   const common = { electionId, questionIds: [], source, locale: 'en', jobId: jobId as string };
   return feature === 'condensation' ? condenseArguments(common) : generateQuestionInfo({ ...common, operations: [] });
 }
@@ -403,6 +432,67 @@ describe('admin job lifetime — criterion C4, B4/D11', () => {
           { jobId: 'job-A', observedTag: 'job:session-token-of-A', carriesJarAdapter: false }
         ]);
         expect(mocks.loadElectionData).toHaveBeenCalledTimes(1);
+      }
+    );
+  });
+
+  describe('a job acts for the request’s project', () => {
+    const FEATURES = ['condensation', 'questionInfo'] as const;
+
+    it.each([
+      ['condensation', 'condensation'],
+      ['questionInfo', 'questionInfo'],
+      ['condensation', 'questionInfo']
+    ] as const)('two interleaved jobs (%s, %s) each build, read and write for their own project', async (a, b) => {
+      resetRecords();
+      const gate = deferred();
+      mocks.loadElectionData.mockImplementation(async ({ electionId }: { electionId: string }) => {
+        mocks.reached.push(electionId);
+        throw new Error(`election data unavailable for ${electionId}`);
+      });
+
+      // Job A stops at its session lookup, before it has a source or a writer, and job B runs to its end inside that hold.
+      const jobA = startJob(a, { tag: 'A', jobId: 'job-A', electionId: 'election-A', held: gate.promise }).catch(
+        () => undefined
+      );
+      await startJob(b, { tag: 'B', jobId: 'job-B', electionId: 'election-B' }).catch(() => undefined);
+
+      // DRIVER: A is held at its session lookup, so only B has built a writer.
+      expect(mocks.resolutions).toEqual(['A', 'B']);
+      expect(mocks.createAdminWriter).toHaveBeenCalledTimes(1);
+
+      gate.resolve();
+      await jobA;
+
+      expect(mocks.reached).toEqual(['election-B', 'election-A']);
+      expect(mocks.writes).toEqual([
+        { jobId: 'job-B', observedTag: 'job:session-token-of-B', carriesJarAdapter: false },
+        { jobId: 'job-A', observedTag: 'job:session-token-of-A', carriesJarAdapter: false }
+      ]);
+      expect(
+        mocks.createAdminWriter.mock.calls.map(([source]) => (source as { projectId?: unknown }).projectId)
+      ).toEqual([projectOf('B'), projectOf('A')]);
+      expect(
+        mocks.loadElectionData.mock.calls.map(
+          ([args]) => (args as { source: { projectId?: unknown } }).source.projectId
+        )
+      ).toEqual([projectOf('B'), projectOf('A')]);
+    });
+
+    it.each(FEATURES)(
+      '%s: a request that names no project is refused before any job machinery exists',
+      async (feature) => {
+        resetRecords();
+
+        await expect(
+          startJob(feature, { tag: 'A', jobId: 'job-A', electionId: 'election-A', projectId: null })
+        ).rejects.toThrow(/No project/);
+
+        expect(mocks.resolutions).toEqual([]);
+        expect(mocks.constructed).toEqual([]);
+        expect(mocks.createAdminWriter).not.toHaveBeenCalled();
+        expect(mocks.writes).toEqual([]);
+        expect(mocks.loadElectionData).not.toHaveBeenCalled();
       }
     );
   });

@@ -4,8 +4,9 @@
  * A save reads the stored row afresh, refuses a form loaded on another version, merges its one group into the row, validates the whole result with `validateStoredCustomization` and writes it on the version it was loaded with. Members outside the group are kept as they are, and an invalid one refuses the save, because the write would store it again. A file is uploaded only once every check that can refuse it has passed; when the write then does not land the new files are removed, and when it does the files the previous row referenced and the new one does not are removed.
  */
 
-import { CustomizationValidationError, log, staticSettings, validateStoredCustomization } from '@openvaa/app-shared';
+import { CustomizationValidationError, isPlainObject, log, validateStoredCustomization } from '@openvaa/app-shared';
 import { issuesOutsideGroup } from '#lib/admin/branding/brandingGroups.ts';
+import { getProjectLocales, isProjectLocale } from '#lib/i18n/index.ts';
 import { versionOf } from '#lib/server/admin/formFields.ts';
 import { brandingObjectPath, checkImageUpload, referencedBrandingPaths } from './brandingUpload';
 import type { CustomizationValidationIssue, StoredCustomization } from '@openvaa/app-shared';
@@ -229,13 +230,17 @@ export async function checkedImages<TName extends string>({
 }
 
 /**
- * The posted alt text by supported locale, read from the `alt.<locale>` fields.
+ * The alt text to store: the posted text of each locale the project offers, read from the `alt.<locale>` fields, and the stored text of every other locale, which the form does not show.
  * @param form - The posted form.
- * @returns The texts, the empty ones left out, or undefined when every one is empty.
+ * @param stored - The stored alt text as read, unvalidated.
+ * @returns The texts, the empty ones left out, or undefined when none is left.
  */
-export function altOf(form: FormData): Record<string, string> | undefined {
+export function altOf(form: FormData, stored: unknown): Record<string, string> | undefined {
   const alt: Record<string, string> = {};
-  for (const { code } of staticSettings.supportedLocales) {
+  if (isPlainObject(stored))
+    for (const [code, text] of Object.entries(stored))
+      if (!isProjectLocale(code) && typeof text === 'string') alt[code] = text;
+  for (const code of getProjectLocales()) {
     const text = textOf(form, `alt.${code}`);
     if (text !== '') alt[code] = text;
   }

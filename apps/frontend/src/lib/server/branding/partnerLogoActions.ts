@@ -6,7 +6,8 @@
  * The safety order is the image slots': the row is read and a form loaded on another version is refused before any file is read; every posted file is checked by its bytes and size; the whole row is validated with `validateStoredCustomization`, which also refuses a link that is not `http:` or `https:`; only then are the files uploaded; and once the write lands, the files the previous row referenced and the new one does not are removed.
  */
 
-import { isPlainObject, PARTNER_LOGOS_MAX, staticSettings } from '@openvaa/app-shared';
+import { isPlainObject, PARTNER_LOGOS_MAX } from '@openvaa/app-shared';
+import { getProjectLocales, isProjectLocale } from '#lib/i18n/index.ts';
 import { altOf, checkedImages, commit, readForSave, refused, stringOf, textOf } from './brandingSave';
 import type { StoredLocalizedImage } from '@openvaa/app-shared';
 import type { BrandingActionInput, BrandingActionResult, CurrentBranding } from './brandingSave';
@@ -15,8 +16,8 @@ import type { BrandingActionInput, BrandingActionResult, CurrentBranding } from 
 type RawEntry = Record<string, unknown>;
 
 /**
- * Save one partner logo: create it when the form names no `id`, or update the entry with that `id`. A posted file replaces the stored one of its variant; the alt text and the link are replaced by the posted ones, the empty ones left out. A new light file of a locale drops that image's stored size and focal point, which described the old file. A new entry needs a light file, and a locale's dark image needs a light image for that locale, posted or stored.
- * @param input - The writer, the project and the form: `id`, the files `light`, `dark`, `locale.<code>.light` and `locale.<code>.dark` for each supported locale, `alt.<code>` and `href`.
+ * Save one partner logo: create it when the form names no `id`, or update the entry with that `id`. A posted file replaces the stored one of its variant; the alt text and the link are replaced by the posted ones, the empty ones left out. The images and alt texts of a locale the project does not offer are kept. A new light file of a locale drops that image's stored size and focal point, which described the old file. A new entry needs a light file, and a locale's dark image needs a light image for that locale, posted or stored.
+ * @param input - The writer, the project and the form: `id`, the files `light`, `dark`, `locale.<code>.light` and `locale.<code>.dark` for each locale the project offers, `alt.<code>` and `href`.
  * @returns `partnerLogoSaved`, or `file` naming a refused file, `invalid`, or a refusal of the save.
  */
 export async function savePartnerLogo({ writer, projectId, form }: BrandingActionInput): Promise<BrandingActionResult> {
@@ -55,7 +56,7 @@ export async function savePartnerLogo({ writer, projectId, form }: BrandingActio
   const pathDark = objects.dark?.path ?? stringOf(stored?.pathDark);
 
   const byLocale = storedByLocale(stored);
-  for (const { code } of staticSettings.supportedLocales) {
+  for (const code of getProjectLocales()) {
     const light = objects[`locale.${code}.light`];
     const dark = objects[`locale.${code}.dark`];
     if (!light && !dark) continue;
@@ -70,7 +71,7 @@ export async function savePartnerLogo({ writer, projectId, form }: BrandingActio
     };
   }
 
-  const alt = altOf(form);
+  const alt = altOf(form, stored?.alt);
   const href = textOf(form, 'href');
   const entry = {
     id: postedId || crypto.randomUUID(),
@@ -169,7 +170,7 @@ export async function removePartnerLogoImage({
   if (variant === 'dark') {
     if (entry.pathDark === undefined) return refused(400, { type: 'invalid' });
     delete entry.pathDark;
-  } else if (locale && staticSettings.supportedLocales.some(({ code }) => code === locale[1])) {
+  } else if (locale && isProjectLocale(locale[1])) {
     const [, code, dark] = locale;
     const byLocale = isPlainObject(entry.byLocale) ? { ...entry.byLocale } : {};
     const image = byLocale[code];
@@ -194,13 +195,9 @@ export async function removePartnerLogoImage({
   });
 }
 
-/** The file inputs of a partner logo form: the light and dark images, and both for each supported locale. */
+/** The file inputs of a partner logo form: the light and dark images, and both for each locale the project offers. */
 function fileVariants(): Array<string> {
-  return [
-    'light',
-    'dark',
-    ...staticSettings.supportedLocales.flatMap(({ code }) => [`locale.${code}.light`, `locale.${code}.dark`])
-  ];
+  return ['light', 'dark', ...getProjectLocales().flatMap((code) => [`locale.${code}.light`, `locale.${code}.dark`])];
 }
 
 /** The stored list as read: the entries that are objects, or none when the member is absent or not a list. */

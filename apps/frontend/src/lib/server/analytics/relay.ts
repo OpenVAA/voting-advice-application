@@ -9,7 +9,7 @@
  *
  * ## What it keeps
  *
- * Only events rebuilt from the fields the closed vocabulary admits. The pageview is built here from the batch's route id and locale, its allowed parameters and a coarsened duration, and it never has a visit id. Every other event keeps its visit id only when the deployment's modes allow it and the visit id is a current UUIDv7, whatever the browser sent. Every other event also carries the batch's test condition and research tracking id when the batch has them, whatever the event's sensitivity and the visit-id mode; the pageview never does.
+ * Only events rebuilt from the fields the closed vocabulary admits. The pageview is built here from the batch's route id and locale, its allowed parameters and a coarsened duration, and it never has a visit id. Every other event keeps its visit id only when the project's modes allow it, each mode the project stores or else the deployment's, and the visit id is a current UUIDv7, whatever the browser sent. Every other event also carries the batch's test condition and research tracking id when the batch has them, whatever the event's sensitivity and the visit-id mode; the pageview never does. Every event is given the project and the host the route's caller supplies; the relay reads no configuration and no part of the request for them, and a request with no project keeps nothing. Nothing at all is kept for a project whose analytics switch is off, or whose stored settings have never been read; the server decides that from the project's settings, whatever the browser sent.
  *
  * ## When it answers
  *
@@ -24,15 +24,18 @@ import {
   MAX_VISIT_ID_SKEW_MS,
   PAGEVIEW_DURATION_ROUNDING_MS
 } from '#lib/analytics/constants.ts';
+import { effectiveModes } from '#lib/analytics/effectiveProjection.ts';
 import { isSensitiveEvent } from '#lib/analytics/events.schema.ts';
 import { allowedPageviewParams } from '#lib/analytics/pageviewRoutes.ts';
 import { isUuidV7, uuidV7TimestampMs } from '#lib/analytics/uuidv7.ts';
-import { readSameOriginJson } from '#lib/server/http/sameOriginJson.ts';
+import { isSameOriginRequest, readSameOriginJson } from '#lib/server/http/sameOriginJson.ts';
 import type { AnalyticsEvent } from '#lib/analytics/analyticsEvent.type.ts';
 import type { ResearchFields } from '#lib/analytics/batch.schema.ts';
+import type { ProjectAnalyticsSettings } from '#lib/analytics/effectiveProjection.ts';
 import type { WireEvent } from '#lib/analytics/events.schema.ts';
 import type { AnalyticsApp } from '#lib/analytics/modes.ts';
 import type { AnalyticsConfig } from './config';
+import type { EventStamp } from './stamp';
 
 /** What the route hands the relay. */
 export type RelayInput = {
@@ -40,6 +43,8 @@ export type RelayInput = {
   request: Request;
   /** The server's own origin, e.g. `https://vaa.example.org`, against which the request's origin is checked. */
   origin: string;
+  /** The project and host every event of the request is stamped with; `undefined` when the request has no project, which the relay drops. */
+  stamp: EventStamp | undefined;
 };
 
 /** What the relay may use from its surroundings. */
@@ -48,6 +53,11 @@ export type RelayDeps = {
   config: AnalyticsConfig;
   /** Puts events in the queue without waiting and returns how many were kept. */
   enqueue: (events: ReadonlyArray<AnalyticsEvent>) => number;
+  /**
+   * The stored analytics settings of the project a request is stamped with: its switch and its consent and visit-id modes. It never rejects.
+   * @returns The settings, or `undefined` while none has ever been read for the project, in which case the relay keeps nothing.
+   */
+  settingsFor: (project: string) => Promise<ProjectAnalyticsSettings | undefined>;
   /** The relay's clock in epoch milliseconds; `Date.now` by default. */
   now?: () => number;
 };
@@ -58,20 +68,30 @@ export type RelayStatus = 204 | 400 | 403 | 413 | 415;
 /**
  * Judge one usage request and queue the events it carries.
  *
- * The steps run in order and each returns as soon as it decides: provider `none`, `Sec-GPC`, same origin, media type and size, the batch, the rebuilt events, the queue.
+ * The steps run in order and each returns as soon as it decides: provider `none`, `Sec-GPC`, same origin, a request with no project, the project's analytics switch, media type and size, the batch, the rebuilt events, the queue. The two header checks come before the switch because they read no body and no project state, so a request they refuse waits on no settings read.
  *
- * @param input - The request and the server's own origin.
- * @param deps - The configuration, the queue's `enqueue` and an optional clock.
+ * @param input - The request, the server's own origin, and the stamp of its events.
+ * @param deps - The configuration, the queue's `enqueue`, the project's stored analytics settings and an optional clock.
  * @returns The status to answer with. It never throws for anything a client sends.
  */
 export async function relay(
-  { request, origin }: RelayInput,
-  { config, enqueue, now = Date.now }: RelayDeps
+  { request, origin, stamp }: RelayInput,
+  { config, enqueue, settingsFor, now = Date.now }: RelayDeps
 ): Promise<RelayStatus> {
   // Nothing is kept, so nothing of the request is read.
   if (config.provider === 'none') return 204;
 
-  if (request.headers.get('sec-gpc') !== null) return 204;
+  const { headers } = request;
+  if (headers.get('sec-gpc') !== null) return 204;
+  if (!isSameOriginRequest(headers, origin)) return 403;
+
+  // A request served for no project has no project to stamp or settings to read, so nothing more of it is read.
+  if (!stamp) return 204;
+
+  // A project with analytics off, or whose settings are not known, keeps nothing, so nothing more of the request is read.
+  const projectSettings = await settingsFor(stamp.project);
+  if (projectSettings === undefined || projectSettings.enabled === false) return 204;
+
   const body = await readSameOriginJson(request, origin, MAX_BODY_BYTES);
   if ('status' in body) return body.status;
   const batch = parseBatch(body.json);
@@ -86,8 +106,9 @@ export async function relay(
 
   const receivedAt = now();
   const context: BuildContext = {
-    config,
+    config: { ...config, ...effectiveModes(config, projectSettings) },
     app,
+    ...stamp,
     routeId: batch.routeId,
     locale: batch.locale,
     testCondition: batch.testCondition,
@@ -100,8 +121,11 @@ export async function relay(
 
 /** What every event of one batch is built with. */
 type BuildContext = {
+  /** The deployment's configuration with the project's stored modes applied. */
   config: AnalyticsConfig;
   app: AnalyticsApp;
+  project: string;
+  host: string;
   routeId: string;
   locale: string;
   receivedAt: number;
@@ -111,11 +135,11 @@ type BuildContext = {
  * Rebuild one parsed event as the event the relay keeps.
  *
  * @param event - An event that passed the vocabulary.
- * @param context - The batch's configuration, app, route id, locale, research fields and receive time.
+ * @param context - The batch's effective configuration, app, project, host, route id, locale, research fields and receive time.
  */
 function buildEvent(
   event: WireEvent,
-  { config, app, routeId, locale, testCondition, trackingId, receivedAt }: BuildContext
+  { config, app, project, host, routeId, locale, testCondition, trackingId, receivedAt }: BuildContext
 ): AnalyticsEvent {
   const time = receivedAt - event.ago;
   if (event.name === 'pageview') {
@@ -123,6 +147,8 @@ function buildEvent(
       name: event.name,
       time,
       app,
+      project,
+      host,
       attributes: {
         routeId,
         locale,
@@ -131,7 +157,7 @@ function buildEvent(
       }
     };
   }
-  const built: AnalyticsEvent = { name: event.name, time, app, attributes: { ...event.attributes } };
+  const built: AnalyticsEvent = { name: event.name, time, app, project, host, attributes: { ...event.attributes } };
   const visitId = keptVisitId(event, config, receivedAt);
   if (visitId !== undefined) built.visitId = visitId;
   // Unlike the visit id, the research fields go on sensitive events and in visit-id mode none too; see phase 228.
@@ -141,10 +167,10 @@ function buildEvent(
 }
 
 /**
- * The visit id an event may keep under the deployment's modes, whatever the browser decided.
+ * The visit id an event may keep under the project's effective modes, whatever the browser decided.
  *
  * @param event - An event other than the pageview.
- * @param config - The configuration, for its two modes.
+ * @param config - The effective configuration, for its two modes.
  * @param receivedAt - The relay's clock.
  * @returns The visit id, or `undefined` when the event has none or must not keep it.
  */

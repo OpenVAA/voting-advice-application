@@ -14,7 +14,7 @@ export type AdminActionFailure = { type: 'error'; error: string };
 /**
  * The FORM-ACTION presentation of {@link requireAdminIdentity}: the same decision, a different rejection.
  *
- * This is one of exactly two wrappers over the shared decision, and the only thing it contains is the shape of the refusal. Its sibling `requireVerifiedAdmin` returns a JSON `Response` for the five `/api/admin/jobs/**` endpoints; this one returns a SvelteKit action failure for every Admin App form action. Neither re-derives what "admin" means, which is what makes every call site say the same thing.
+ * This is one of exactly two wrappers over the shared decision, and the only thing it contains is the shape of the refusal. Its sibling `requireVerifiedAdmin` returns a JSON `Response` for the five `/api/admin/[[project=uuid]]/jobs/**` endpoints; this one returns a SvelteKit action failure for every Admin App form action. Neither re-derives what "admin" means, which is what makes every call site say the same thing.
  *
  * ## Why the two statuses are the ones they are, and must stay split
  *

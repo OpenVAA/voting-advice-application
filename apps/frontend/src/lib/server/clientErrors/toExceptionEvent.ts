@@ -1,7 +1,7 @@
 /**
  * The mapping of a client error line's record to an `$exception` usage event, for an analytics provider that tracks errors.
  *
- * It copies a closed set of fields from the record, which the handler has already rebuilt from the scrubbed report: the error's type, message and path-only frames, the kind, the route id, the status of a navigation error and the two build ids. It adds nothing that identifies the visitor or the visit: the event has no visit id, so a provider gives it a fresh random id of its own.
+ * It copies a closed set of fields from the record, which the handler has already rebuilt from the scrubbed report: the error's type, message and path-only frames, the kind, the route id, the status of a navigation error and the two build ids. The event's project and host are the stamp its caller hands it. It adds nothing that identifies the visitor or the visit: the event has no visit id, so a provider gives it a fresh random id of its own.
  *
  * A record whose route is not a page of the apps has no app, which every usage event requires; it is not mapped, and stays in the server log only. Nor is a record whose attributes fall outside {@link ExceptionEventAttributesSchema}.
  */
@@ -12,6 +12,7 @@ import type { LogRecord } from '@openvaa/app-shared';
 import type { ExceptionEvent } from '#lib/analytics/analyticsEvent.type.ts';
 import type { ExceptionFrame } from '#lib/analytics/events.schema.ts';
 import type { AnalyticsApp } from '#lib/analytics/modes.ts';
+import type { EventStamp } from '#lib/server/analytics/stamp.ts';
 
 /** One line of the record's stack: a function name, possibly empty, a path, the line and the column. */
 const FRAME_LINE = /^(.*) (\/\S+):(\d+):(\d+)$/;
@@ -20,9 +21,10 @@ const FRAME_LINE = /^(.*) (\/\S+):(\d+):(\d+)$/;
  * Map a client error record to an `$exception` event. Pure: it reads no clock, never throws and does not change its input.
  *
  * @param record - A record the client error handler wrote.
- * @returns The event, or `undefined` for a record that is not a client error line, has no app or has attributes outside the event's vocabulary.
+ * @param stamp - The project and host of the request the record was written for.
+ * @returns The event, carrying the stamp, or `undefined` for a record that is not a client error line, has no app or has attributes outside the event's vocabulary.
  */
-export function toExceptionEvent(record: LogRecord): ExceptionEvent | undefined {
+export function toExceptionEvent(record: LogRecord, stamp: EventStamp): ExceptionEvent | undefined {
   if (record.msg !== CLIENT_ERROR_LOG_MESSAGE || record.err === undefined) return undefined;
   const attributes = record.attributes ?? {};
   const app = attributes.app;
@@ -46,7 +48,14 @@ export function toExceptionEvent(record: LogRecord): ExceptionEvent | undefined 
     clientBuild: attributes.clientBuild
   });
   if (!parsed.success) return undefined;
-  return { name: EXCEPTION_EVENT, time: record.time, app, attributes: parsed.data };
+  return {
+    name: EXCEPTION_EVENT,
+    time: record.time,
+    app,
+    project: stamp.project,
+    host: stamp.host,
+    attributes: parsed.data
+  };
 }
 
 /**

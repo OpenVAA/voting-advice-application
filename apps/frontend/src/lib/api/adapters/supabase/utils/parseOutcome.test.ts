@@ -1,7 +1,7 @@
 import { configureLogger } from '@openvaa/app-shared';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { z } from 'zod';
-import { parseWithPartialPreserve } from './parseOutcome';
+import { parseWithPartialPreserve, reportAnswerMismatch } from './parseOutcome';
 import type { LogRecord } from '@openvaa/app-shared';
 
 /**
@@ -174,5 +174,18 @@ describe('the malformed outcome, and what its record may carry', () => {
 
     expect(malformed.status).not.toBe(absent.status);
     expect(malformed).not.toEqual(absent);
+  });
+});
+
+describe('reportAnswerMismatch', () => {
+  it('answers the failure and records the call, the paths and the unrecognised keys, never a value', () => {
+    const { error } = ProbeSchema.safeParse({ access: { contestantApp: 'do-not-log-me' }, secretKey: 'do-not-log-me' });
+
+    expect(reportAnswerMismatch('An answer did not match.', 'some_call', error!)).toEqual({ type: 'failure' });
+    expect(records).toHaveLength(1);
+    expect(records[0].msg).toBe('An answer did not match.');
+    expect(records[0].attributes).toMatchObject({ column: 'some_call', rejectedKeys: ['secretKey'], preserved: false });
+    expect(records[0].attributes?.issues).toContain('access.contestantApp');
+    expect(JSON.stringify(records[0])).not.toContain('do-not-log-me');
   });
 });

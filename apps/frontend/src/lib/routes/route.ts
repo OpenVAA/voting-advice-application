@@ -1,3 +1,4 @@
+import { EXTENSION_ROUTE_SEGMENT } from '../../../extensionContract.js';
 import { API_ROOT, UNIVERSAL_API_ROUTES } from '../api/base/universalApiRoutes';
 
 /**
@@ -52,8 +53,12 @@ export const VOTER = '/(voters)';
 export const VOTER_LOCATED = `${VOTER}/(located)`;
 /** Root route id of the Admin App. */
 export const ADMIN = '/admin';
-/** Route-id prefix of the Admin App routes that require the admin role. */
-export const ADMIN_PROT = `${ADMIN}/${PROTECTED_GROUP}`;
+/**
+ * Route-id prefix of the Admin App routes that require the admin role.
+ *
+ * The optional `project` segment, admitted by the `uuid` matcher, names the project the Admin App serves on the central host. It is absent in `single` mode, where the project is the deployment's pinned one, so every URL there reads `/admin/<page>`.
+ */
+export const ADMIN_PROT = `${ADMIN}/[[project=uuid]]/${PROTECTED_GROUP}`;
 
 /**
  * True when `routeId` names a route inside the Voter App.
@@ -154,8 +159,10 @@ export const ROUTE = {
   ContestantAppQuestions: `${CONTESTANT_NOMINATED}/questions`,
   /** The endpoint that starts the identity provider's flow. The registration screen posts the chosen entity type to it under the page's locale, which it asks the provider to show its screens in, and leaves for the address it answers. */
   ContestantAppIdentityProviderAuthorize: `${API_ROOT}/oidc/authorize`,
-  /** The identity provider's callback, where the provider sends the browser back after identification. The authorize endpoint gives the provider this path on its own origin. */
+  /** The identity provider's callback, where a flow is completed after identification. In `single` mode the provider sends the browser here; in `host` mode the central callback does. */
   ContestantAppIdentityProviderCallback: `${API_ROOT}/oidc/callback`,
+  /** The identity provider's one callback in `host` mode, on the central host: it checks the signed state and sends the browser on to the callback of the tenant host the flow started on. */
+  ContestantAppIdentityProviderCentralCallback: `${API_ROOT}/oidc/central-callback`,
   ContestantAppLogin: `${CONTESTANT}/login`,
   /** The sign-in screen: the email and password form, and the request for a mailed sign-in link. */
   ContestantAppLoginEmail: `${CONTESTANT}/login/email`,
@@ -179,7 +186,8 @@ export const ROUTE = {
   AuthLogout: UNIVERSAL_API_ROUTES.logout,
 
   // Admin App
-  AdminAppHome: ADMIN,
+  /** The Admin App's home, the protected root. Built on a page whose URL names a project it keeps that project; built with none it is `/admin`. */
+  AdminAppHome: ADMIN_PROT,
   AdminAppJobs: `${ADMIN_PROT}/jobs`,
   AdminAppQuestionInfoGeneration: `${ADMIN_PROT}/question-info`,
   AdminAppArgumentCondensation: `${ADMIN_PROT}/argument-condensation`,
@@ -189,6 +197,8 @@ export const ROUTE = {
   AdminAppContestant: `${ADMIN_PROT}/contestants/[entityType=servedEntityType]/[entityId=uuid]`,
   /** The pending-tasks queue: requested parties and alliances, unconfirmed parties and nominations, and name changes that wait for an administrator, filtered, searched and paged by the address bar's query. */
   AdminAppPendingTasks: `${ADMIN_PROT}/pending-tasks`,
+  /** The support queue: the project's support tickets, filtered, searched and paged by the address bar's query, and one ticket opened from it. */
+  AdminAppSupport: `${ADMIN_PROT}/support`,
   /** The question list: the project's categories and questions, drafts included, with each question's answer counts, filtered by the address bar's query. */
   AdminAppQuestions: `${ADMIN_PROT}/questions`,
   /** A new question: its localized texts, type, choices, answer settings, category and scope. */
@@ -201,6 +211,8 @@ export const ROUTE = {
   AdminAppQuestionCategory: `${ADMIN_PROT}/questions/categories/[categoryId=uuid]`,
   /** The branding editor: the project's colours, font, logos, favicon and front page images. */
   AdminAppBranding: `${ADMIN_PROT}/branding`,
+  /** The one dispatcher of a downstream's Admin pages: `extPage` names the page registered under the overlay's `admin/pages/`, `extRest` is the rest of the path, which the page reads itself. */
+  AdminAppExtension: `${ADMIN_PROT}/${EXTENSION_ROUTE_SEGMENT}/[extPage=extPage]/[...extRest]`,
   AdminAppLogin: `${ADMIN}/login`,
   AdminAppForgotPassword: `${ADMIN}/forgot-password`,
   AdminAppEmailSent: `${ADMIN}/email-sent`,
@@ -221,5 +233,6 @@ export const FIRST_QUESTION_ID = '__first__';
  * Route parameters automatically added to certain routes.
  */
 export const DEFAULT_PARAMS: Partial<Record<Route, Record<string, string>>> = {
+  AdminAppExtension: { extRest: '' },
   Question: { questionId: FIRST_QUESTION_ID }
 };

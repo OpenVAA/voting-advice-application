@@ -5,16 +5,20 @@ import {
   ADMIN_QUESTION_EDITOR_COLUMNS,
   ADMIN_QUESTION_INTERCHANGE_COLUMNS,
   configureLogger,
+  GRANT_PERMISSIONS,
   STORED_IMAGE_CACHE_CONTROL
 } from '@openvaa/app-shared';
+import { Constants } from '@openvaa/supabase-types';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { CATEGORY_EXTERNAL_ID_PATTERN, QUESTION_EXTERNAL_ID_PATTERN } from '#lib/admin/questions/externalId.ts';
+import { TEST_PROJECT_ID } from '#lib/testing/testProject.ts';
 import { QUESTION_FIELD_KEYS, SupabaseAdminWriter } from './supabaseAdminWriter';
 import type {
   AdminQuestionCategoryRow,
   AdminQuestionEditorRow,
   AdminQuestionFields,
   AdminQuestionRow,
+  GrantPermission,
   LogRecord,
   NominationAction,
   StoredCustomization
@@ -28,13 +32,12 @@ import type { SupabaseAdapterConfig } from '../supabaseAdapter.type';
 vi.mock('#lib/utils/publicEnv.ts', () => ({
   env: {
     PUBLIC_SUPABASE_URL: 'http://localhost:54321',
-    PUBLIC_SUPABASE_PUBLISHABLE_KEY: 'test-publishable-key',
-    PUBLIC_PROJECT_ID: '00000000-0000-0000-0000-000000000001'
+    PUBLIC_SUPABASE_PUBLISHABLE_KEY: 'test-publishable-key'
   }
 }));
 
-/** The project the adapter under test is configured for, and therefore the one its insert must carry. It is the same value the `#lib/utils/publicEnv.ts` mock above supplies; it is repeated rather than read from it because `vi.mock` is hoisted above every declaration. */
-const PROJECT_ID = '00000000-0000-0000-0000-000000000001';
+/** The project the writer under test is built for, and therefore the one its project-scoped calls must carry. */
+const PROJECT_ID = TEST_PROJECT_ID;
 
 /**
  * Creates a mock Supabase client with chainable PostgREST query patterns and Edge Function invocation support.
@@ -74,6 +77,7 @@ function createMockSupabaseClient() {
       updateChain,
       select: vi.fn().mockReturnThis(),
       eq: vi.fn().mockReturnThis(),
+      is: vi.fn().mockReturnThis(),
       single: vi.fn().mockImplementation(() => Promise.resolve(mockResponses[table] ?? { data: null, error: null })),
       maybeSingle: vi
         .fn()
@@ -213,7 +217,8 @@ describe('SupabaseAdminWriter', () => {
     mockSupabase = createMockSupabaseClient();
     const config: SupabaseAdapterConfig = {
       fetch: vi.fn(),
-      client: asSupabaseMock(mockSupabase)
+      client: asSupabaseMock(mockSupabase),
+      projectId: TEST_PROJECT_ID
     };
     writer = new SupabaseAdminWriter(config);
   });
@@ -2728,5 +2733,13 @@ describe('SupabaseAdminWriter', () => {
         await expect(writer.importQuestions(ITEMS, VERSIONS)).resolves.toEqual({ type: 'failure' });
       });
     });
+  });
+});
+
+describe('GRANT_PERMISSIONS', () => {
+  it('is the generated grant_permission enum, member for member and in order', () => {
+    const declared: ReadonlyArray<Database['public']['Enums']['grant_permission']> = GRANT_PERMISSIONS;
+    const generated: ReadonlyArray<GrantPermission> = Constants.public.Enums.grant_permission;
+    expect(declared).toEqual(generated);
   });
 });

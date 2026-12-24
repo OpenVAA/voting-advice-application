@@ -37,7 +37,8 @@ describe('postKeepalive', () => {
     const unhandled = vi.fn();
     process.on('unhandledRejection', unhandled);
     try {
-      vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new TypeError('Failed to fetch')));
+      // A plain function, not `vi.fn`: a spy attaches its own handler to the promise it returns, which would hide an unhandled rejection.
+      vi.stubGlobal('fetch', () => Promise.reject(new TypeError('Failed to fetch')));
       expect(postKeepalive(PATH, '{}')).toBeUndefined();
       await settle();
     } finally {

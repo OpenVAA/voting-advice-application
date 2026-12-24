@@ -3,16 +3,25 @@ import { missingRequiredEnv, REQUIRED_ENV } from './requiredEnv';
 import type { StartupEnv, StartupRule } from './requiredEnv';
 
 /**
- * Specification for `missingRequiredEnv`: it returns the name of every required variable that is unset, where an empty, whitespace-only or non-string value counts as unset, and of `PUBLIC_PROJECT_ID` when it is also not a canonical uuid, in rule order with each name once, and it never throws or returns a value from the environment.
+ * Specification for `missingRequiredEnv`: it returns the name of every required variable that is unset, where an empty, whitespace-only or non-string value counts as unset, and the names the project-resolution rule reports for the mode in force (in `single` mode `PUBLIC_PROJECT_ID` when it is unset or not a canonical uuid and `ORIGIN` when it is unset; in `host` mode `HOST_HEADER` when it is unset and `ORIGIN` when it is set), in rule order with each name once, and it never throws or returns a value from the environment.
  */
 
-/** The three names `REQUIRED_ENV` holds, restated locally so the cases assert against the contract rather than against the implementation's own export. */
-const REQUIRED_NAMES: ReadonlyArray<string> = ['PUBLIC_SUPABASE_URL', 'PUBLIC_SUPABASE_PUBLISHABLE_KEY', 'ORIGIN'];
+/** The two names `REQUIRED_ENV` holds, restated locally so the cases assert against the contract rather than against the implementation's own export. */
+const REQUIRED_NAMES: ReadonlyArray<string> = ['PUBLIC_SUPABASE_URL', 'PUBLIC_SUPABASE_PUBLISHABLE_KEY'];
 
-/** Every name the start-up check refuses to start without, in the order it reports them: the project id's own rule runs after the rule over `REQUIRED_ENV`. */
-const STARTUP_NAMES: ReadonlyArray<string> = [...REQUIRED_NAMES, 'PUBLIC_PROJECT_ID'];
+/** Every name the start-up check refuses to start without in `single` mode, in the order it reports them: the project-resolution rule runs after the rule over `REQUIRED_ENV`. */
+const STARTUP_NAMES: ReadonlyArray<string> = [...REQUIRED_NAMES, 'PUBLIC_PROJECT_ID', 'ORIGIN'];
 
-/** An environment in which every required variable is set, each to a value no other variable has, the project id to a canonical uuid. */
+/** A `host`-mode environment the start-up check accepts: no `ORIGIN` and no project id. */
+const HOST_MODE_ENV: Readonly<Record<string, string>> = {
+  PUBLIC_SUPABASE_URL: 'value-of-supabase-url',
+  PUBLIC_SUPABASE_PUBLISHABLE_KEY: 'value-of-publishable-key',
+  PROJECT_RESOLUTION: 'host',
+  DEPLOYMENT_HOSTS: 'admin.vaalit.example',
+  HOST_HEADER: 'x-forwarded-host'
+};
+
+/** A `single`-mode environment in which every required variable is set, each to a value no other variable has, the project id to a canonical uuid. */
 const COMPLETE_ENV: Readonly<Record<string, string>> = {
   PUBLIC_SUPABASE_URL: 'value-of-supabase-url',
   PUBLIC_SUPABASE_PUBLISHABLE_KEY: 'value-of-publishable-key',
@@ -46,11 +55,11 @@ function absentRequiredNames(env: StartupEnv): Array<string> {
  * @returns The two names.
  */
 function extraNames(): Array<string> {
-  return ['EXTRA_KEY', 'ORIGIN'];
+  return ['EXTRA_KEY', 'PUBLIC_SUPABASE_URL'];
 }
 
 describe('REQUIRED_ENV', () => {
-  it('holds exactly the three required names, in order', () => {
+  it('holds exactly the two required names, in order', () => {
     expect(REQUIRED_ENV).toEqual(REQUIRED_NAMES);
   });
 });
@@ -64,7 +73,7 @@ describe('missingRequiredEnv', () => {
     expect(missingRequiredEnv(envWithout(name))).toEqual([name]);
   });
 
-  it('returns two absent names in the order of `REQUIRED_ENV`, whatever order they were removed in', () => {
+  it('returns two absent names in rule order, whatever order they were removed in', () => {
     expect(missingRequiredEnv(envWithout('ORIGIN', 'PUBLIC_SUPABASE_URL'))).toEqual(['PUBLIC_SUPABASE_URL', 'ORIGIN']);
   });
 
@@ -107,8 +116,8 @@ describe('missingRequiredEnv', () => {
   it('appends the names of a later rule after those of an earlier one, and lists a name both return once', () => {
     const rules: ReadonlyArray<StartupRule> = [absentRequiredNames, extraNames];
 
-    expect(missingRequiredEnv(envWithout('ORIGIN'), rules)).toEqual(['ORIGIN', 'EXTRA_KEY']);
-    expect(missingRequiredEnv(COMPLETE_ENV, rules)).toEqual(['EXTRA_KEY', 'ORIGIN']);
+    expect(missingRequiredEnv(envWithout('PUBLIC_SUPABASE_URL'), rules)).toEqual(['PUBLIC_SUPABASE_URL', 'EXTRA_KEY']);
+    expect(missingRequiredEnv(COMPLETE_ENV, rules)).toEqual(['EXTRA_KEY', 'PUBLIC_SUPABASE_URL']);
   });
 
   it('returns names only, never a value from the environment', () => {
@@ -178,5 +187,13 @@ describe('missingRequiredEnv', () => {
     const env = { ...COMPLETE_ENV } as Record<string, string | undefined>;
     if (clientId !== undefined) env.PUBLIC_IDENTITY_PROVIDER_CLIENT_ID = clientId;
     expect(missingRequiredEnv(env)).toEqual([]);
+  });
+
+  it('accepts a host-mode environment with no ORIGIN and no PUBLIC_PROJECT_ID', () => {
+    expect(missingRequiredEnv(HOST_MODE_ENV)).toEqual([]);
+  });
+
+  it('reports ORIGIN in a host-mode environment that sets it', () => {
+    expect(missingRequiredEnv({ ...HOST_MODE_ENV, ORIGIN: 'value-of-origin' })).toEqual(['ORIGIN']);
   });
 });

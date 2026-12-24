@@ -33,8 +33,11 @@ export const ROUTE_PARAMS = [
   'entityId',
   'entityTab',
   'entityType',
+  'extPage',
+  'extRest',
   'id',
   'jobId',
+  'project',
   'questionId'
 ] as const;
 

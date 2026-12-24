@@ -7,7 +7,12 @@ import {
   MAX_CLIENT_ERROR_REPORT_BYTES,
   MAX_REPORTS_PER_PAGE
 } from './clientErrorReport';
-import { createClientErrorReporter, setClientErrorForwardPolicy, toReportableMediaError } from './reporter';
+import {
+  createClientErrorReporter,
+  recentClientErrors,
+  setClientErrorForwardPolicy,
+  toReportableMediaError
+} from './reporter';
 import type * as ReporterModuleNamespace from './reporter';
 import type { ClientErrorReporter } from './reporter';
 
@@ -286,6 +291,29 @@ describe('reportNavigationError', () => {
     page.route.id = null;
     reporter.reportNavigationError(new TypeError('y'), VOTER_ROUTE, 500);
     expect(sentBodies()[0]).toMatchObject({ kind: 'navigation', status: 500, routeId: VOTER_ROUTE });
+  });
+});
+
+describe('recentClientErrors', () => {
+  it('answers the last five reports sent, in the order sent, each as it was posted', () => {
+    for (let i = 0; i < 6; i++) raiseError(new RangeError(`recent ${i}`));
+
+    const recent = recentClientErrors();
+
+    expect(recent).toHaveLength(5);
+    expect(recent).toEqual(sentBodies().slice(-5));
+    expect(recent.map((report) => report.error.message)).toEqual([1, 2, 3, 4, 5].map((i) => `recent ${i}`));
+  });
+
+  it('answers a copy, so a change to it leaves the record as it was', () => {
+    raiseError(new RangeError('kept as sent'));
+    const before = recentClientErrors();
+
+    (before as Array<unknown>).length = 0;
+    const again = recentClientErrors();
+    (again[again.length - 1].error as { message?: string }).message = 'changed';
+
+    expect(recentClientErrors().at(-1)!.error.message).toBe('kept as sent');
   });
 });
 

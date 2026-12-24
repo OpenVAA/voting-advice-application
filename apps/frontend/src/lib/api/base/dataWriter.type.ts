@@ -14,14 +14,7 @@ import type { AllianceData, CandidateData, Colors, EntityType, Image, Organizati
 import type { AdminFeature } from '#lib/admin/features.ts';
 import type { GrantClaim } from '#lib/auth/roles.ts';
 import type { AddressState } from '#lib/contestant/utils/identityProviderAccount.ts';
-import type {
-  ActiveJobQueryParams,
-  JobInfo,
-  JobMessage,
-  JobStatus,
-  PastJobQueryParams,
-  PastJobStatus
-} from '#lib/server/admin/jobs/jobInfo.type.ts';
+import type { JobInfo, JobMessage, JobStatus, PastJobStatus } from '#lib/server/admin/jobs/jobInfo.type.ts';
 import type { IdentityProviderRegistrationResult } from '#lib/server/contestant/identityProviderRegistration.ts';
 import type { DataApiActionResult } from './actionResult.type';
 
@@ -88,6 +81,12 @@ export interface DataWriter {
    * @throws An error if the claim fails or its answer does not have the expected shape. A failed claim is never reported as an empty one.
    */
   claimInvitations: () => DWReturnType<InvitationClaimResult>;
+  /**
+   * Turn the signed-in user’s open invitations to administer a project into grants, in every project of the deployment. For a request that names no project, so it is available on a writer with none. An invitation to a candidate or an organization stays open. The backend decides whose invitations they are from the session alone, and a grant written here is not in the session’s access token until the session is refreshed.
+   * @returns A `Promise` resolving to the grants written and the promises left open.
+   * @throws An error if the claim fails or its answer does not have the expected shape.
+   */
+  claimAdminInvitations: () => DWReturnType<InvitationClaimResult>;
 
   ////////////////////////////////////////////////////////////////////
   // Logging in and out
@@ -277,11 +276,8 @@ export interface DataWriter {
   ////////////////////////////////////////////////////////////////////
 
   // Job management methods for the Admin App. A job is started by the feature's form action, not through this interface.
-  getActiveJobs: (opts: GetActiveJobsOptions) => DWReturnType<Array<JobInfo>>;
-  getPastJobs: (opts: GetPastJobsOptions) => DWReturnType<Array<JobInfo>>;
-  getJobProgress: (opts: GetJobProgressOptions) => DWReturnType<JobInfo>;
   abortJob: (opts: AbortJobOptions) => DWReturnType<DataApiActionResult>;
-  abortAllJobs: () => DWReturnType<DataApiActionResult>;
+  abortAllJobs: (opts?: AbortAllJobsOptions) => DWReturnType<DataApiActionResult>;
 }
 
 ////////////////////////////////////////////////////////////////////
@@ -994,14 +990,15 @@ export type QuestionLocaleCustomData = {
   terms?: Array<TermDefinition>;
 };
 
-export type GetActiveJobsOptions = ActiveJobQueryParams;
+/**
+ * The project a job endpoint is addressed under: the `project` route param of the Admin App page making the call. Absent in `single` mode, where the URL names no project.
+ */
+export type JobProjectOption = {
+  project?: string;
+};
 
-export type GetPastJobsOptions = PastJobQueryParams;
-
-export type GetJobProgressOptions = {
+export type AbortJobOptions = JobProjectOption & {
   jobId: string;
 };
 
-export type AbortJobOptions = {
-  jobId: string;
-};
+export type AbortAllJobsOptions = JobProjectOption;

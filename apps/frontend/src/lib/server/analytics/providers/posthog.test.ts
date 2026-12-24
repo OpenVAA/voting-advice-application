@@ -12,6 +12,7 @@ import { toExceptionEvent } from '#lib/server/clientErrors/toExceptionEvent.ts';
 import { createPostHogProvider, toPostHogBatchItem } from './posthog';
 import type { LogRecord } from '@openvaa/app-shared';
 import type { AnalyticsEvent } from '#lib/analytics/analyticsEvent.type.ts';
+import type { EventStamp } from '../stamp';
 import type { AnalyticsProvider } from './provider.type';
 
 const HOST = 'https://posthog-zz9plural.example';
@@ -58,17 +59,22 @@ const FORBIDDEN_MEMBERS = ['$ip', '$raw_user_agent', '$current_url', '$referrer'
 /** A planted attribute value, used to show that a failure record holds no event content. */
 const ATTRIBUTE_MARKER = 'attr-zz9plural-marker';
 
+/** The project and host every fixture event is stamped with. */
+const STAMP: EventStamp = { project: '00000000-0000-0000-0000-0000000000c1', host: 'vaa.example.org' };
+
 const EVENTS: ReadonlyArray<AnalyticsEvent> = [
   {
     name: 'pageview',
     time: Date.UTC(2026, 9, 19, 10, 0, 0, 0),
     app: 'voter',
+    ...STAMP,
     attributes: { params: { entityTab: 'candidates' }, duration: 4_200 }
   },
   {
     name: 'answer',
     time: Date.UTC(2026, 9, 19, 10, 0, 1, 500),
     app: 'voter',
+    ...STAMP,
     visitId: VISIT_ID,
     attributes: { questionId: '3b241101-e2bb-4255-8caf-4136c566a962', value: ATTRIBUTE_MARKER }
   },
@@ -76,9 +82,20 @@ const EVENTS: ReadonlyArray<AnalyticsEvent> = [
     name: 'answer_delete',
     time: Date.UTC(2026, 9, 19, 10, 0, 2, 0),
     app: 'contestant',
+    ...STAMP,
     attributes: { questionId: '3b241101-e2bb-4255-8caf-4136c566a962' }
   }
 ];
+
+/** Values under the names of the envelope members, as an event's attributes could hold them. */
+const FORGED_ENVELOPE = {
+  'openvaa.project': 'zz9plural-forged-project',
+  'openvaa.host': 'zz9plural-forged-host',
+  'openvaa.app': 'zz9plural-forged-app'
+};
+
+/** An event whose attributes hold the forged envelope values. */
+const FORGED_EVENT: AnalyticsEvent = { ...EVENTS[1], attributes: { ...EVENTS[1].attributes, ...FORGED_ENVELOPE } };
 
 type FetchCall = { url: string; init: RequestInit };
 
@@ -220,6 +237,8 @@ describe('toPostHogBatchItem', () => {
         questionId: '3b241101-e2bb-4255-8caf-4136c566a962',
         value: ATTRIBUTE_MARKER,
         'openvaa.app': 'voter',
+        'openvaa.project': STAMP.project,
+        'openvaa.host': STAMP.host,
         distinct_id: VISIT_ID,
         $session_id: VISIT_ID,
         $process_person_profile: false,
@@ -277,6 +296,20 @@ describe('toPostHogBatchItem', () => {
     expect(item.properties).not.toHaveProperty(['openvaa.trackingId']);
   });
 
+  it('gives a pageview the project and host of its envelope', () => {
+    const item = toPostHogBatchItem(EVENTS[0], () => 'fresh-random-id');
+    expect(item.properties).toMatchObject({ 'openvaa.project': STAMP.project, 'openvaa.host': STAMP.host });
+  });
+
+  it('writes the envelope app, project and host whatever the attributes hold under those names', () => {
+    const item = toPostHogBatchItem(FORGED_EVENT, () => 'x');
+    expect(item.properties).toMatchObject({
+      'openvaa.app': FORGED_EVENT.app,
+      'openvaa.project': FORGED_EVENT.project,
+      'openvaa.host': FORGED_EVENT.host
+    });
+  });
+
   it('does not change the event it maps', () => {
     const event = structuredClone(EVENTS[1]);
     toPostHogBatchItem(event, () => 'x');
@@ -292,7 +325,7 @@ describe('toPostHogBatchItem', () => {
       err: { type: 'TypeError', message: 'x is not a function', stack: 'load /_app/x.js:2:3' },
       attributes: { kind: 'error', app: 'voter', routeId: '/(voters)/elections', build: 'b1', clientBuild: 'b1' }
     };
-    const event = toExceptionEvent(record);
+    const event = toExceptionEvent(record, STAMP);
     expect(event).toBeDefined();
     const item = toPostHogBatchItem(event!, () => 'fresh-id');
     expect(item.event).toBe('$exception');
@@ -342,6 +375,8 @@ describe('createPostHogProvider', () => {
       expect(item.properties).toMatchObject({
         ...EVENTS[i].attributes,
         'openvaa.app': EVENTS[i].app,
+        'openvaa.project': EVENTS[i].project,
+        'openvaa.host': EVENTS[i].host,
         $process_person_profile: false,
         $geoip_disable: true
       });

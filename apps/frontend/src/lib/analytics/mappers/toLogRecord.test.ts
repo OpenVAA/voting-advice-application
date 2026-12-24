@@ -8,17 +8,39 @@ import type { EventName } from '../events.schema';
 /** A fixed relay time, so every expected value is a literal. */
 const FIXED_TIME = 1_792_400_000_123;
 
+/** The project and host every event is stamped with. */
+const STAMP = { project: '00000000-0000-0000-0000-0000000000c1', host: 'vaa.example.org' };
+
 /**
- * Turn a wire sample of the vocabulary into the event the relay keeps, with a fixed time and app.
+ * Turn a wire sample of the vocabulary into the event the relay keeps, with a fixed time, app, project and host.
  *
  * @param name - The name of the sample.
  * @returns The event, carrying the sample's visit id when the sample has one.
  */
 function eventOf(name: EventName): AnalyticsEvent {
   const sample: { name: string; visitId?: string; attributes: Record<string, JSONData> } = VALID_EVENTS[name];
-  const event: AnalyticsEvent = { name: sample.name, time: FIXED_TIME, app: 'voter', attributes: sample.attributes };
+  const event: AnalyticsEvent = {
+    name: sample.name,
+    time: FIXED_TIME,
+    app: 'voter',
+    ...STAMP,
+    attributes: sample.attributes
+  };
   if (sample.visitId !== undefined) event.visitId = sample.visitId;
   return event;
+}
+
+/** Values under the names of the envelope members, as an event's attributes could hold them. */
+const FORGED_ENVELOPE = {
+  'openvaa.project': 'zz9plural-forged-project',
+  'openvaa.host': 'zz9plural-forged-host',
+  'openvaa.app': 'zz9plural-forged-app'
+};
+
+/** An event whose attributes hold the forged envelope values. */
+function forgedEvent(): AnalyticsEvent {
+  const event = eventOf('answer');
+  return { ...event, attributes: { ...event.attributes, ...FORGED_ENVELOPE } };
 }
 
 describe('toLogRecord', () => {
@@ -30,6 +52,8 @@ describe('toLogRecord', () => {
       msg: 'answer',
       attributes: {
         'openvaa.app': 'voter',
+        'openvaa.project': STAMP.project,
+        'openvaa.host': STAMP.host,
         'session.id': SAMPLE_VISIT_ID,
         questionId: SAMPLE_ID,
         value: 'choice_1,choice_3'
@@ -42,6 +66,8 @@ describe('toLogRecord', () => {
     expect(record.msg).toBe('pageview');
     expect(record.attributes).toEqual({
       'openvaa.app': 'contestant',
+      'openvaa.project': STAMP.project,
+      'openvaa.host': STAMP.host,
       params: VALID_EVENTS.pageview.attributes.params,
       duration: 12_300
     });
@@ -52,6 +78,8 @@ describe('toLogRecord', () => {
     const record = toLogRecord({ ...eventOf('menu_open'), testCondition: 'B', trackingId: 'r_123' });
     expect(record.attributes).toEqual({
       'openvaa.app': 'voter',
+      'openvaa.project': STAMP.project,
+      'openvaa.host': STAMP.host,
       'session.id': SAMPLE_VISIT_ID,
       'openvaa.testCondition': 'B',
       'openvaa.trackingId': 'r_123'
@@ -62,6 +90,14 @@ describe('toLogRecord', () => {
     const record = toLogRecord(eventOf('menu_open'));
     expect(record.attributes).not.toHaveProperty(['openvaa.testCondition']);
     expect(record.attributes).not.toHaveProperty(['openvaa.trackingId']);
+  });
+
+  it('writes the envelope app, project and host whatever the attributes hold under those names', () => {
+    expect(toLogRecord(forgedEvent()).attributes).toMatchObject({
+      'openvaa.app': 'voter',
+      'openvaa.project': STAMP.project,
+      'openvaa.host': STAMP.host
+    });
   });
 
   it('does not change the event it maps', () => {
@@ -79,7 +115,12 @@ describe('toLogRecord', () => {
       expect(record.severityText).toBe('INFO');
       expect(record.time).toBe(FIXED_TIME);
       expect(record.msg).toBe(name);
-      expect(record.attributes).toMatchObject({ ...event.attributes, 'openvaa.app': 'voter' });
+      expect(record.attributes).toMatchObject({
+        ...event.attributes,
+        'openvaa.app': 'voter',
+        'openvaa.project': STAMP.project,
+        'openvaa.host': STAMP.host
+      });
       if (event.visitId === undefined) expect(record.attributes).not.toHaveProperty(['session.id']);
       else expect(record.attributes).toHaveProperty(['session.id'], event.visitId);
     });

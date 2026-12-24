@@ -30,32 +30,36 @@ describe('bodySizeHandle', () => {
 
   it('passes an oversized commitImport POST on the questions route', async () => {
     const path = '/fi/admin/questions?/commitImport';
-    const result = await handle(eventFor(path, '/admin/(protected)/questions', post(path, oversized)));
+    const result = await handle(eventFor(path, '/admin/[[project=uuid]]/(protected)/questions', post(path, oversized)));
     expect(result).toEqual({ status: 200, resolved: true });
   });
 
   it('caps another action of the questions route', async () => {
     const path = '/admin/questions?/reorder';
-    const result = await handle(eventFor(path, '/admin/(protected)/questions', post(path, oversized)));
+    const result = await handle(eventFor(path, '/admin/[[project=uuid]]/(protected)/questions', post(path, oversized)));
     expect(result.status).toBe(413);
   });
 
   it('passes an oversized uploadImage POST on the contestant page route', async () => {
     const path = '/admin/contestants/candidate/00000000-0000-0000-0000-000000000001?/uploadImage';
-    const routeId = '/admin/(protected)/contestants/[entityType=servedEntityType]/[entityId=uuid]';
+    const routeId = '/admin/[[project=uuid]]/(protected)/contestants/[entityType=servedEntityType]/[entityId=uuid]';
     const result = await handle(eventFor(path, routeId, post(path, oversized)));
     expect(result).toEqual({ status: 200, resolved: true });
   });
 
   it('passes an oversized uploadPartyImage POST on the pending-tasks route', async () => {
     const path = '/admin/pending-tasks?/uploadPartyImage';
-    const result = await handle(eventFor(path, '/admin/(protected)/pending-tasks', post(path, oversized)));
+    const result = await handle(
+      eventFor(path, '/admin/[[project=uuid]]/(protected)/pending-tasks', post(path, oversized))
+    );
     expect(result).toEqual({ status: 200, resolved: true });
   });
 
   it('caps another action of the pending-tasks route', async () => {
     const path = '/admin/pending-tasks?/apply';
-    const result = await handle(eventFor(path, '/admin/(protected)/pending-tasks', post(path, oversized)));
+    const result = await handle(
+      eventFor(path, '/admin/[[project=uuid]]/(protected)/pending-tasks', post(path, oversized))
+    );
     expect(result.status).toBe(413);
   });
 
@@ -63,14 +67,16 @@ describe('bodySizeHandle', () => {
     'passes an oversized %s POST on the branding route',
     async (action) => {
       const path = `/admin/branding?/${action}`;
-      const result = await handle(eventFor(path, '/admin/(protected)/branding', post(path, oversized)));
+      const result = await handle(
+        eventFor(path, '/admin/[[project=uuid]]/(protected)/branding', post(path, oversized))
+      );
       expect(result).toEqual({ status: 200, resolved: true });
     }
   );
 
   it('caps an action of the branding route that carries no file', async () => {
     const path = '/admin/branding?/saveColors';
-    const result = await handle(eventFor(path, '/admin/(protected)/branding', post(path, oversized)));
+    const result = await handle(eventFor(path, '/admin/[[project=uuid]]/(protected)/branding', post(path, oversized)));
     expect(result.status).toBe(413);
   });
 

@@ -1,5 +1,5 @@
 /**
- * Specification for the frontend task's environment list, `infra/modules/frontend-service/task-environment.json`: one entry per variable, each with a unique name, a source of `value` (set by the root) or `parameter` (read from the parameter store), a boolean `required` and a non-empty description. An entry of bank authentication also carries `identity_providers`, a non-empty list of the provider types that need it, and is never required: the task receives it only from a root whose `identity_provider_type` is one of them. Its required entries are exactly the names the start-up check reports for an empty environment, it holds every name of `ANALYTICS_ENV`, and every name it holds appears in the root `.env.example`, on a live or a commented line. No name contains `SERVICE_ROLE` or `SUPABASE_SECRET_KEY`, because the privileged Supabase key must reach the task in no form, under its secret-key name or its legacy service-role name, and every name ending in `KEY`, `SECRET`, `PASSWORD`, `TOKEN` or `JWKS` has source `parameter`, so no secret is ever a tracked value. The `environment_values` block of every AWS root's `terraform.tfvars` sets every `value` name the root's task receives, sets no `parameter` name, no identity-provider name its `identity_provider_type` does not select and never `PUBLIC_IDENTITY_PROVIDER_TYPE`, which the module sets from that type, and sets no name the list does not hold. Each AWS root agrees with the `terraform.tfvars` of its sibling Supabase root, `infra/envs/<env>/supabase/`: its `PUBLIC_PROJECT_ID` is that root's `public_project_id`, its `ORIGIN` is that root's `public_origin`, and its `PUBLIC_SUPABASE_URL` is `https://`, that root's `project_ref` and `.supabase.co`. Both roots turn bank authentication on or neither does: an AWS root that sets `identity_provider_type` has a sibling that sets the `identity_provider` object, whose `type` is that type and whose `client_id`, `jwks_uri` and `issuer` are the AWS root's `PUBLIC_IDENTITY_PROVIDER_CLIENT_ID`, `IDENTITY_PROVIDER_JWKS_URI` and `IDENTITY_PROVIDER_ISSUER`; a commented-out block or line sets nothing. Every problem found names the variable or the file it concerns.
+ * Specification for the frontend task's environment list, `infra/modules/frontend-service/task-environment.json`: one entry per variable, each with a unique name, a source of `value` (set by the root) or `parameter` (read from the parameter store), a boolean `required` and a non-empty description. An entry of bank authentication also carries `identity_providers`, a non-empty list of the provider types that need it, and is never required: the task receives it only from a root whose `identity_provider_type` is one of them. An entry of one project resolution carries `project_resolution`: the task receives a `host` entry only with `tenant_zone` set and a `single` entry only without it. Its required entries are exactly the names the start-up check reports for an empty environment, it holds every name of `ANALYTICS_ENV`, and every name it holds appears in the root `.env.example`, on a live or a commented line. No name contains `SERVICE_ROLE` or `SUPABASE_SECRET_KEY`, because the privileged Supabase key must reach the task in no form, under its secret-key name or its legacy service-role name, and every name ending in `KEY`, `SECRET`, `PASSWORD`, `TOKEN` or `JWKS` has source `parameter`, so no secret is ever a tracked value. The `environment_values` block of every AWS root's `terraform.tfvars` sets every `value` name the root's task receives, sets no `parameter` name, no identity-provider name its `identity_provider_type` does not select and never `PUBLIC_IDENTITY_PROVIDER_TYPE`, which the module sets from that type, nor a `host` entry, which it sets from `tenant_zone`, and sets no name the list does not hold. Each AWS root agrees with the `terraform.tfvars` of its sibling Supabase root, `infra/envs/<env>/supabase/`: its `PUBLIC_PROJECT_ID` is that root's `public_project_id`, its `ORIGIN` is that root's `public_origin`, and its `PUBLIC_SUPABASE_URL` is `https://`, that root's `project_ref` and `.supabase.co`. Both roots turn bank authentication on or neither does: an AWS root that sets `identity_provider_type` has a sibling that sets the `identity_provider` object, whose `type` is that type and whose `client_id`, `jwks_uri` and `issuer` are the AWS root's `PUBLIC_IDENTITY_PROVIDER_CLIENT_ID`, `IDENTITY_PROVIDER_JWKS_URI` and `IDENTITY_PROVIDER_ISSUER`; a commented-out block or line sets nothing. Every problem found names the variable or the file it concerns.
  *
  * @vitest-environment node
  */
@@ -18,8 +18,18 @@ const SECRET_SUFFIXES: ReadonlyArray<string> = ['KEY', 'SECRET', 'PASSWORD', 'TO
 /** The identity-provider types an entry's `identity_providers` may name, the values of a root's `identity_provider_type`. */
 const IDENTITY_PROVIDERS: ReadonlyArray<string> = ['idura-ftn'];
 
-/** The names the module sets itself, which a root's `environment_values` never gives. */
-const DERIVED_NAMES: ReadonlyArray<string> = ['PUBLIC_IDENTITY_PROVIDER_TYPE'];
+/** The values of an entry's `project_resolution`: `host` for an entry of a task with `tenant_zone` set, `single` for one of a task without it. */
+const PROJECT_RESOLUTIONS: ReadonlyArray<string> = ['host', 'single'];
+
+/** The name the module sets from `identity_provider_type`, which a root's `environment_values` never gives. */
+const PROVIDER_TYPE_NAME = 'PUBLIC_IDENTITY_PROVIDER_TYPE';
+
+/** The values the module gives a host-mode task, one with `tenant_zone` set, restated locally from the module's derivation. */
+const HOST_MODE_VALUES: Readonly<Record<string, string>> = {
+  PROJECT_RESOLUTION: 'host',
+  DEPLOYMENT_HOSTS: 'admin.vaa.example.org',
+  HOST_HEADER: 'x-forwarded-host'
+};
 
 /** The fragments no variable of the task may contain: the privileged Supabase key's legacy service-role name and its secret-key name. */
 const FORBIDDEN_FRAGMENTS: ReadonlyArray<string> = ['SERVICE_ROLE', 'SUPABASE_SECRET_KEY'];
@@ -300,13 +310,22 @@ function taskEnvironmentProblems({
   const valueNames: Array<string> = [];
   const parameterNames: Array<string> = [];
   const providersOf = new Map<string, ReadonlyArray<string>>();
+  // The names the module sets itself: the provider type, and the host-mode entries from `tenant_zone`.
+  const derivedNames = new Set([PROVIDER_TYPE_NAME]);
 
   entries.forEach((entry, index) => {
     if (!isRecord(entry) || typeof entry.name !== 'string' || entry.name.trim() === '') {
       problems.push(`entry ${index}: has no name`);
       return;
     }
-    const { name, source, required, description, identity_providers: providers } = entry;
+    const {
+      name,
+      source,
+      required,
+      description,
+      identity_providers: providers,
+      project_resolution: resolution
+    } = entry;
 
     if (seen.has(name)) problems.push(`${name}: listed more than once`);
     seen.add(name);
@@ -330,6 +349,9 @@ function taskEnvironmentProblems({
       else providersOf.set(name, providers);
       if (required === true) problems.push(`${name}: names identity providers, so it cannot be required`);
     }
+    if (resolution !== undefined && (typeof resolution !== 'string' || !PROJECT_RESOLUTIONS.includes(resolution)))
+      problems.push(`${name}: project_resolution must be one of ${PROJECT_RESOLUTIONS.join(', ')}`);
+    if (resolution === 'host') derivedNames.add(name);
     if (source === 'value') valueNames.push(name);
     if (source === 'parameter') parameterNames.push(name);
   });
@@ -343,9 +365,8 @@ function taskEnvironmentProblems({
     const setNames = new Set(setValues.keys());
     const providerType = tfvarsTopLevelString(text, 'identity_provider_type');
     for (const name of valueNames) {
-      if (DERIVED_NAMES.includes(name)) {
-        if (setNames.has(name))
-          problems.push(`${name}: is set by the module from identity_provider_type, not in ${path}`);
+      if (derivedNames.has(name)) {
+        if (setNames.has(name)) problems.push(`${name}: is set by the module, not in ${path}`);
       } else if (!receivedWith(providersOf.get(name), providerType)) {
         if (setNames.has(name))
           problems.push(`${name}: is set in ${path}, whose identity_provider_type does not select it`);
@@ -384,6 +405,7 @@ type FixtureEntry = {
   required: boolean;
   description: string;
   identity_providers?: ReadonlyArray<string>;
+  project_resolution?: string;
 };
 
 /**
@@ -873,6 +895,36 @@ describe('taskEnvironmentProblems for the identity-provider entries', () => {
   });
 });
 
+describe('taskEnvironmentProblems for the project-resolution entries', () => {
+  const name = 'HOST_HEADER';
+  const envExample = `${SOUND_ENV_EXAMPLE}\n${name}=x`;
+
+  /** The sound list with one more `value` entry, of the given `project_resolution`, checked against a first root that sets `names`. */
+  function problemsWith(resolution: string, names: ReadonlyArray<string>): Array<string> {
+    const entries = [...SOUND_ENTRIES, { ...entry(name, 'value', false), project_resolution: resolution }];
+    const tfvars = [awsTfvars(AWS_ROOT_TFVARS_PATHS[0], tfvarsSetting(names))];
+    return fixtureProblems(entries, envExample, { tfvars });
+  }
+
+  it('asks no root for a host entry, and names one a root sets', () => {
+    expect(problemsWith('host', SOUND_VALUE_NAMES)).toEqual([]);
+    expect(problemsWith('host', [...SOUND_VALUE_NAMES, name])).toEqual([
+      `${name}: is set by the module, not in ${AWS_ROOT_TFVARS_PATHS[0]}`
+    ]);
+  });
+
+  it('asks a root for a single entry', () => {
+    expect(problemsWith('single', [...SOUND_VALUE_NAMES, name])).toEqual([]);
+    expect(problemsWith('single', SOUND_VALUE_NAMES)).toEqual([expect.stringContaining(name)]);
+  });
+
+  it('names an entry with an unknown project_resolution', () => {
+    expect(problemsWith('central', [...SOUND_VALUE_NAMES, name])).toEqual([
+      `${name}: project_resolution must be one of host, single`
+    ]);
+  });
+});
+
 /**
  * Check an arbitrary parsed value as the list, against the sound fixture env example and variable files.
  *
@@ -915,5 +967,23 @@ describe('the task environment list in the repository', () => {
       analyticsNames: Object.values(ANALYTICS_ENV)
     });
     expect(problems).toEqual([]);
+  });
+
+  it('starts a host-mode task, which receives the required entries less ORIGIN and PUBLIC_PROJECT_ID, plus the host-mode values', () => {
+    const spec = JSON.parse(readFileSync(specPath, 'utf8')) as {
+      variables: Array<{ name: string; required: boolean; project_resolution?: string }>;
+    };
+    const received = spec.variables
+      .filter(({ required, project_resolution }) => required && project_resolution !== 'single')
+      .map(({ name }) => name);
+    expect(received).toEqual(['PUBLIC_SUPABASE_URL', 'PUBLIC_SUPABASE_PUBLISHABLE_KEY']);
+    const hostNames = spec.variables.filter((v) => v.project_resolution === 'host').map(({ name }) => name);
+    expect(hostNames.sort()).toEqual(Object.keys(HOST_MODE_VALUES).sort());
+    const env = {
+      PUBLIC_SUPABASE_URL: 'https://example.supabase.co',
+      PUBLIC_SUPABASE_PUBLISHABLE_KEY: 'sb_publishable_value',
+      ...HOST_MODE_VALUES
+    };
+    expect(missingRequiredEnv(env)).toEqual([]);
   });
 });

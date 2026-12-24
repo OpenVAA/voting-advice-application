@@ -192,6 +192,7 @@ export const VALID_EVENTS = {
     visitId: SAMPLE_VISIT_ID,
     attributes: { method: 'sheet', outcome: 'completed' }
   },
+  support_error: { name: 'support_error', ago: 50, visitId: SAMPLE_VISIT_ID, attributes: { reason: 'timeout' } },
   survey_opened: { name: 'survey_opened', ago: 0, visitId: SAMPLE_VISIT_ID, attributes: {} },
   video: {
     name: 'video',
@@ -225,6 +226,8 @@ export const VALID_EXCEPTION_EVENT: ExceptionEvent = {
   name: '$exception',
   time: 1_792_400_000_000,
   app: 'voter',
+  project: '00000000-0000-0000-0000-0000000000c1',
+  host: 'vaa.example.org',
   attributes: {
     $exception_list: [
       {

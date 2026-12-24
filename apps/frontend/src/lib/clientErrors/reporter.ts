@@ -9,6 +9,8 @@
  *
  * Only what the scrubber of `scrub.ts` admits: the kind, the page's route id when it is a page route of the apps, the browser's build id, a navigation status, the error's type, its message only for an engine error class and redacted, and at most five same-origin frames reduced to their paths. It never reads the page's URL, query, fragment, route parameters, locale or cookies, and sends without credentials. At most {@link MAX_REPORTS_PER_PAGE} reports leave one page, and the same error is sent once.
  *
+ * The last {@link RECENT_REPORTS} reports sent are kept for the page, as they were sent, so that a support request can carry them: see {@link recentClientErrors}.
+ *
  * Each report also says whether the server may forward it to the analytics provider: the policy registered with {@link setClientErrorForwardPolicy}, which the tracking service sets to its own event send policy. Until one is registered, no report may be forwarded.
  *
  * ## What it never does
@@ -43,6 +45,31 @@ const FIREFOX_FRAME = /^(.*?)@(\S+?):(\d+):(\d+)$/;
 /** The forward policy until one is registered: no report may be forwarded. */
 function forwardNothing(): boolean {
   return false;
+}
+
+/** How many of the reports sent last {@link recentClientErrors} answers. */
+export const RECENT_REPORTS = 5;
+
+/** The last reports sent from this page, oldest first, as their posted JSON. */
+const recentReports = new Array<string>();
+
+/**
+ * The last {@link RECENT_REPORTS} reports this page sent, oldest first, each a copy of what was posted.
+ *
+ * @returns A new array of new objects; changing it changes nothing kept.
+ */
+export function recentClientErrors(): ReadonlyArray<WireReport> {
+  return recentReports.map((body) => JSON.parse(body) as WireReport);
+}
+
+/**
+ * Keep a sent report's body among the recent ones.
+ *
+ * @param body - The posted JSON.
+ */
+function rememberReport(body: string): void {
+  recentReports.push(body);
+  if (recentReports.length > RECENT_REPORTS) recentReports.splice(0, recentReports.length - RECENT_REPORTS);
 }
 
 /** Whether the server may forward a report to the analytics provider; read once per report. */
@@ -120,7 +147,9 @@ export function createClientErrorReporter(): ClientErrorReporter {
       const fingerprint = [kind, wire.error.type, wire.error.message ?? '', wire.error.frames[0] ?? ''].join('|');
       if (fingerprints.has(fingerprint)) return;
       fingerprints.add(fingerprint);
-      postKeepalive(CLIENT_ERROR_PATH, JSON.stringify(wire));
+      const body = JSON.stringify(wire);
+      postKeepalive(CLIENT_ERROR_PATH, body);
+      rememberReport(body);
     } catch {
       // A report that cannot be built is dropped.
     } finally {

@@ -3,7 +3,8 @@
  *
  * @vitest-environment node
  */
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { setProjectLocales } from '#lib/i18n/index.ts';
 import {
   branding,
   fakeWriter,
@@ -17,6 +18,10 @@ import {
   VERSION
 } from './branding.testUtils';
 import { removePageHero, savePageHero } from './pageHeroActions';
+
+afterEach(() => {
+  setProjectLocales(null);
+});
 
 const VIDEO = {
   title: { en: 'Intro' },
@@ -53,6 +58,20 @@ describe('savePageHero', () => {
     });
     expect(writer.saveCustomization.mock.calls[0][1]).toBe(VERSION);
     expect(writer.removeBrandingObjects).not.toHaveBeenCalled();
+  });
+
+  it('keeps the stored alt text of a locale the project does not offer', async () => {
+    setProjectLocales(['en', 'sv']);
+    const light = { path: branding('h1'), alt: { en: 'About', fi: 'Tietoa' } };
+    const writer = fakeWriter({ pages: { about: { hero: { type: 'image', image: light } } } });
+    await savePageHero({ writer, projectId: PROJECT, form: formOf({ slot: 'aboutHero', 'alt.en': 'About us' }) });
+    expect(saved(writer)).toEqual({
+      pages: {
+        about: {
+          hero: { type: 'image', image: { path: branding('h1'), alt: { en: 'About us', fi: 'Tietoa' } } }
+        }
+      }
+    });
   });
 
   it('a dark file alone keeps the light image and adds the dark one', async () => {

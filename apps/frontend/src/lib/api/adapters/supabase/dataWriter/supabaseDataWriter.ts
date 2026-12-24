@@ -16,7 +16,7 @@ import {
   hasDefaultLocaleName,
   isPlaceholderAddress
 } from '#lib/contestant/utils/identityProviderAccount.ts';
-import { isOfferedLocale } from '#lib/i18n/index.ts';
+import { isPoolLocale } from '#lib/i18n/index.ts';
 import { ROUTE } from '#lib/routes/index.ts';
 import { ensureColors } from '#lib/utils/color/ensureColors.ts';
 import { toHexColor } from '#lib/utils/color/toHexColor.ts';
@@ -54,6 +54,7 @@ import { parseSetEntityNominationsAnswer } from '../utils/setEntityNominationsAn
 import { toDataObject } from '../utils/toDataObject';
 import { parseCallerAccountState, parseRegisteredOrganization, parseUserEntities } from '../utils/userEntities';
 import type { EntityNotices, LocalizedString, ServedEntityType } from '@openvaa/app-shared';
+import type { PickLocalizedOptions } from '@openvaa/core';
 import type { Colors, EntityType } from '@openvaa/data';
 import type { Json } from '@openvaa/supabase-types';
 import type { Session, User } from '@supabase/supabase-js';
@@ -103,7 +104,7 @@ import type {
 } from '#lib/api/base/dataWriter.type.ts';
 import type { GrantClaim } from '#lib/auth/roles.ts';
 import type { AddressState } from '#lib/contestant/utils/identityProviderAccount.ts';
-import type { SupabaseAdapterConfig } from '../supabaseAdapter.type';
+import type { DataWriterConfig } from '../supabaseAdapter.type';
 import type { EntityNominationRow } from '../utils/entityNominations';
 import type { NominationParentOptionRow } from '../utils/nominationParentOptions';
 import type { ParseSource } from '../utils/parseOutcome.type';
@@ -181,13 +182,13 @@ export class SupabaseDataWriter extends supabaseAdapterMixin(UniversalDataWriter
    *
    * Declared explicitly rather than inherited: the mixin's construct signature erases its parameter types, so without this signature an adapter built from any argument at all would typecheck.
    */
-  constructor(config: SupabaseAdapterConfig) {
+  constructor(config: DataWriterConfig) {
     super(config);
     this.#verifySession = config.verifySession;
   }
 
   /** The request's own verification, when the writer was built over one; see `_getBasicUserData`. */
-  readonly #verifySession: SupabaseAdapterConfig['verifySession'];
+  readonly #verifySession: DataWriterConfig['verifySession'];
 
   ////////////////////////////////////////////////////////////////////
   // AUTH METHODS
@@ -270,7 +271,7 @@ export class SupabaseDataWriter extends supabaseAdapterMixin(UniversalDataWriter
 
   protected async _updateUserSettings({ settings }: WithUserSettings): DWReturnType<UserSettings> {
     const requested = settings?.preferredLocale;
-    const preferredLocale = isOfferedLocale(requested) ? requested : undefined;
+    const preferredLocale = isPoolLocale(requested) ? requested : undefined;
     if (!preferredLocale) throw new Error('updateUserSettings: the preferred locale is not a supported locale');
     const { error } = await this.supabase.auth.updateUser({ data: { [PREFERRED_LOCALE_KEY]: preferredLocale } });
     if (error) throw new Error(`updateUserSettings: ${error.message}`);
@@ -294,17 +295,19 @@ export class SupabaseDataWriter extends supabaseAdapterMixin(UniversalDataWriter
    * The one site that invokes the function, so every operation names its project the same way. `operation` and `project_id` are written after the operation's own fields, so no field can replace either.
    * @param operation - The operation to call.
    * @param fields - The operation's own fields.
+   * @param scope - `'project'`, the default, names this adapter's project and throws `No project for this page` before any request on a projectless writer; `'deployment'` names no project and is used only by {@link _requestPasswordRecovery} for an Admin App recovery on a projectless page.
    * @returns The function's answer, not yet validated.
    * @throws TooManyRequestsError when the function refuses the caller with HTTP 429.
    * @throws Error naming the operation when the function cannot be reached or answers with any other error status.
    */
   async #accountAccess(
     operation: 'check-code' | 'request-link' | 'code-sign-in' | 'request-recovery' | 'confirm-address',
-    fields: Record<string, string>
+    fields: Record<string, string>,
+    scope: 'project' | 'deployment' = 'project'
   ): Promise<unknown> {
     const { data, error } = await invokeWithEdgeRuntimeRetry(() =>
       this.supabase.functions.invoke('account-access', {
-        body: { ...fields, operation, project_id: this.projectId }
+        body: scope === 'deployment' ? { ...fields, operation } : { ...fields, operation, project_id: this.projectId }
       })
     );
     if (error) {
@@ -329,9 +332,15 @@ export class SupabaseDataWriter extends supabaseAdapterMixin(UniversalDataWriter
     return { type: 'success' as const };
   }
 
+  /**
+   * Ask for a password-recovery mail. A writer with a project names it, for either app.
+   *
+   * A writer without a project (see {@link DataWriterConfig}) sends an Admin App recovery that names no project, which the function serves as the deployment in `host` mode and refuses in `single` mode. Its Contestant App recovery still throws `No project for this page` before any request.
+   */
   protected async _requestPasswordRecovery({ email, locale, app }: RequestPasswordRecoveryOptions) {
+    const scope = !this.hasProject && app === 'admin' ? 'deployment' : 'project';
     parsePasswordRecoveryRequest(
-      await this.#accountAccess('request-recovery', app ? { email, locale, app } : { email, locale })
+      await this.#accountAccess('request-recovery', app ? { email, locale, app } : { email, locale }, scope)
     );
     return { type: 'success' as const };
   }
@@ -375,12 +384,19 @@ export class SupabaseDataWriter extends supabaseAdapterMixin(UniversalDataWriter
     return parseInvitationClaim(data);
   }
 
+  protected async _claimAdminInvitations(): DWReturnType<InvitationClaimResult> {
+    // No argument, and so no read of `this.projectId`, which throws on the writer of a request with no project.
+    const { data, error } = await this.supabase.rpc('claim_admin_invitations');
+    if (error) throw new Error(`claimAdminInvitations: ${error.message}`);
+    return parseInvitationClaim(data);
+  }
+
   ////////////////////////////////////////////////////////////////////
   // USER DATA METHODS
   ////////////////////////////////////////////////////////////////////
 
   protected async _getBasicUserData(): DWReturnType<BasicUserData> {
-    // The authority claim decoded below is read only from a VERIFIED session. `getSession()` alone reads the session straight out of the configured storage, the request's `sb-*` cookies, and checks only its self-reported `expires_at`, so a claim decoded from it is attacker-suppliable. On the server the request's `safeGetSession` supplies the pair: it is verified once per request with `getUser()` and pairs the user only with a token storage held both before and after the verification. Elsewhere the writer verifies on its own, `getUser()` first and only then the session. Either way `user` is the verified one from the same pair, never the session's own unverified proxy, and the order is what lets `requireVerifiedAdmin` gate the `/api/admin/jobs/**` endpoints on a role rather than on a claim.
+    // The authority claim decoded below is read only from a VERIFIED session. `getSession()` alone reads the session straight out of the configured storage, the request's `sb-*` cookies, and checks only its self-reported `expires_at`, so a claim decoded from it is attacker-suppliable. On the server the request's `safeGetSession` supplies the pair: it is verified once per request with `getUser()` and pairs the user only with a token storage held both before and after the verification. Elsewhere the writer verifies on its own, `getUser()` first and only then the session. Either way `user` is the verified one from the same pair, never the session's own unverified proxy, and the order is what lets `requireVerifiedAdmin` gate the `/api/admin/[[project=uuid]]/jobs/**` endpoints on a role rather than on a claim.
     const { session, user } = this.#verifySession ? await this.#verifySession() : await this.#verifyOwnSession();
     if (!session || !user) throw new Error('No active session');
 
@@ -399,7 +415,7 @@ export class SupabaseDataWriter extends supabaseAdapterMixin(UniversalDataWriter
 
     // The verified user's metadata is the auth service's current row, not the token's copy.
     const stored: unknown = user.user_metadata?.[PREFERRED_LOCALE_KEY];
-    const preferredLocale = isOfferedLocale(stored) ? stored : undefined;
+    const preferredLocale = isPoolLocale(stored) ? stored : undefined;
 
     // At most one row comes back: row-level security returns only the caller's own rows, the scoped helper adds this adapter's project, and the user and project pair is the table's primary key.
     const { data: acceptance, error: acceptanceError } = await this.scopedFrom('terms_of_use_acceptances')
@@ -521,10 +537,10 @@ export class SupabaseDataWriter extends supabaseAdapterMixin(UniversalDataWriter
     });
     if (error) throw new Error(`Failed to list the user's entities: ${error.message}`);
 
-    const effectiveLocale = locale ?? this.defaultLocale;
+    const localeOptions = this.localeOptions(locale ?? this.defaultLocale);
     // A malformed answer throws inside the narrowing, so it is a failed read and never an empty list.
     return parseUserEntities(listed).map((entry) => {
-      const localized = localizeRow(entry, ['name', 'short_name'], effectiveLocale, this.defaultLocale);
+      const localized = localizeRow(entry, ['name', 'short_name'], localeOptions);
       const table = ENTITY_TABLES[entry.entity_type];
       // The listed colour is painted by the entity list, so it is handed on as the public data's colours are: parsed, adjusted for contrast, and left out when it is not a colour.
       const color = shownColorsOf(entry.color, { column: `${table}.color`, id: entry.id });
@@ -568,7 +584,7 @@ export class SupabaseDataWriter extends supabaseAdapterMixin(UniversalDataWriter
     // Neither uuid is interpolated. The message names the condition, which is what an operator needs to act on; the pair of ids is exactly what a deployment in this state should not be putting into logs and error reporters.
     if (entityRow.project_id !== this.projectId)
       throw new Error(
-        'getEntityUserData: the authenticated entity belongs to a different project than this deployment is configured for. Check PUBLIC_PROJECT_ID against the account this session was issued for.'
+        "getEntityUserData: the authenticated entity belongs to a different project than this request's."
       );
 
     // The version every write of the entity carries. It is handed on exactly as received and compared by the database, never parsed here.
@@ -576,10 +592,10 @@ export class SupabaseDataWriter extends supabaseAdapterMixin(UniversalDataWriter
     if (typeof version !== 'string' || version === '')
       throw new Error('getEntityUserData: the entity row holds no version, so no write of it could be made');
 
-    const effectiveLocale = locale ?? this.defaultLocale;
+    const localeOptions = this.localeOptions(locale ?? this.defaultLocale);
     // The four columns the RPC may answer null for are read here at their declared type rather than through the untyped mapping, and given the column map's property names. `first_name` and `last_name` are null only in the organization branch: the candidate branch selects them from `candidates`, where both are NOT NULL.
     const { first_name: firstName, last_name: lastName, subtype, sort_order: order, ...mappable } = entityRow;
-    const mapped = toDataObject(mappable, effectiveLocale, this.defaultLocale);
+    const mapped = toDataObject(mappable, localeOptions);
 
     const entity = {
       ...mapped,
@@ -628,7 +644,7 @@ export class SupabaseDataWriter extends supabaseAdapterMixin(UniversalDataWriter
       const rows = parseEntityNominations(listed);
       // A refused nominations read and a missing entity row are one outcome: the backend holds no such entity for this user. An empty list would say instead that the user's own entity has no nomination.
       if (rows === null) return undefined;
-      nominations = rows.map((row) => entityNominationOf(row, effectiveLocale, this.defaultLocale));
+      nominations = rows.map((row) => entityNominationOf(row, localeOptions));
     }
 
     return { entity, ...(localizedNames && { localizedNames }), nominations, version } as EntityUserData<TNominations>;
@@ -773,7 +789,7 @@ export class SupabaseDataWriter extends supabaseAdapterMixin(UniversalDataWriter
     if (typeof version !== 'string' || version === '')
       throw new Error('updateEntityProperties: the reply holds no version of the stored row');
 
-    const effectiveLocale = locale ?? this.defaultLocale;
+    const localeOptions = this.localeOptions(locale ?? this.defaultLocale);
     const saved: AnySavedProps = {};
     const localizedNames: Partial<LocalizedEntityNames> = {};
     for (const [property, column] of columns) {
@@ -785,11 +801,11 @@ export class SupabaseDataWriter extends supabaseAdapterMixin(UniversalDataWriter
           break;
         case 'name':
           localizedNames.name = localizedStringOf(parseLocalizedStringColumn(stored, source));
-          saved.name = getLocalized(localizedNames.name, effectiveLocale, this.defaultLocale) ?? '';
+          saved.name = getLocalized(localizedNames.name, localeOptions) ?? '';
           break;
         case 'shortName':
           localizedNames.shortName = localizedStringOf(parseLocalizedStringColumn(stored, source));
-          saved.shortName = getLocalized(localizedNames.shortName, effectiveLocale, this.defaultLocale);
+          saved.shortName = getLocalized(localizedNames.shortName, localeOptions);
           break;
         case 'color':
           saved.color = colorOf(parseColorColumn(stored, source));
@@ -862,7 +878,8 @@ export class SupabaseDataWriter extends supabaseAdapterMixin(UniversalDataWriter
     const rows = parseNominationParentOptions(data);
     // A refused read is not an empty list: an empty list says that the project lists nothing the entity may be nominated under.
     if (rows === null) return undefined;
-    return rows.map((row) => nominationParentOptionOf(row, locale, this.defaultLocale));
+    const localeOptions = this.localeOptions(locale);
+    return rows.map((row) => nominationParentOptionOf(row, localeOptions));
   }
 
   ////////////////////////////////////////////////////////////////////
@@ -971,13 +988,12 @@ function servedEntityType(type: EntityType): ServedEntityType {
 /**
  * One nomination of an entity in the form its editor is shown it, from the row the nominations read states it in.
  * @param row - The narrowed row.
- * @param locale - The locale the election's, the constituency's and the parent's names are translated to.
- * @param defaultLocale - The locale a name is read in when it has no entry for `locale`.
+ * @param localeOptions - The locale the election's, the constituency's and the parent's names are translated to, the default one and the ones a name may be read in: the adapter's `localeOptions`.
  * @returns The nomination. A name no locale holds is empty, a round that is not stored is 1, a symbol that is not stored is empty, and custom data that is not an object is `null`.
  */
-function entityNominationOf(row: EntityNominationRow, locale: string, defaultLocale: string): EntityNomination {
-  const names = localizeRow(row, ['election_name', 'constituency_name'], locale, defaultLocale);
-  const parentNames = row.parent ? localizeRow(row.parent, ['name', 'short_name'], locale, defaultLocale) : undefined;
+function entityNominationOf(row: EntityNominationRow, localeOptions: Required<PickLocalizedOptions>): EntityNomination {
+  const names = localizeRow(row, ['election_name', 'constituency_name'], localeOptions);
+  const parentNames = row.parent ? localizeRow(row.parent, ['name', 'short_name'], localeOptions) : undefined;
   const customData = row.custom_data;
   return {
     id: row.id,
@@ -1111,16 +1127,14 @@ function parentArgumentOf(parent: NominationParentChoice): Record<string, string
 /**
  * One entity a nomination may be placed under, as the entity data a `DataRoot` is given, from the row the options read states it in.
  * @param row - The narrowed row.
- * @param locale - The locale the entity's names are translated to.
- * @param defaultLocale - The locale a name is read in when it has no entry for `locale`.
+ * @param localeOptions - The locale the entity's names are translated to, the default one and the ones a name may be read in: the adapter's `localeOptions`.
  * @returns The option. A name no locale holds is empty, and a short name, a colour and an image that are not stored are left out.
  */
 function nominationParentOptionOf(
   row: NominationParentOptionRow,
-  locale: string,
-  defaultLocale: string
+  localeOptions: Required<PickLocalizedOptions>
 ): NominationParentOption {
-  const names = localizeRow(row, ['name', 'short_name'], locale, defaultLocale);
+  const names = localizeRow(row, ['name', 'short_name'], localeOptions);
   const image = imageOf(
     parseImageColumn(row.image, constants.PUBLIC_SUPABASE_URL, {
       column: 'get_nomination_parent_options.image',

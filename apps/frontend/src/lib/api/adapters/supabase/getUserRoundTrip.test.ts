@@ -10,7 +10,8 @@ import { describe, expect, it, vi } from 'vitest';
 import { getDefaultLocale } from '#lib/i18n/init.ts';
 import { sessionProjectionLoad } from '#lib/server/auth/accountLoads.ts';
 import { createSafeGetSession } from '#lib/supabase/safeGetSession.ts';
-import { load as adminProtectedLoad } from '../../../../routes/admin/(protected)/+layout.server';
+import { TEST_PROJECT_ID } from '#lib/testing/testProject.ts';
+import { load as adminProtectedLoad } from '../../../../routes/admin/[[project=uuid]]/(protected)/+layout.server';
 import { load as contestantProtectedLoad } from '../../../../routes/contestant/(protected)/+layout.server';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { GrantShape } from '#lib/auth/index.ts';
@@ -19,8 +20,7 @@ import type { SupabaseDatabase } from './supabaseAdapter.type';
 vi.mock('#lib/utils/publicEnv.ts', () => ({
   env: {
     PUBLIC_SUPABASE_URL: 'http://localhost:54321',
-    PUBLIC_SUPABASE_PUBLISHABLE_KEY: 'test-publishable-key',
-    PUBLIC_PROJECT_ID: '00000000-0000-0000-0000-000000000001'
+    PUBLIC_SUPABASE_PUBLISHABLE_KEY: 'test-publishable-key'
   }
 }));
 
@@ -123,7 +123,13 @@ async function runProtectedRequest(
   const supabase = client as unknown as SupabaseClient<SupabaseDatabase>;
   const { safeGetSession, endRequest } = createSafeGetSession(supabase);
   // reason: App.Locals also declares members this request never reads.
-  const locals = { supabase, safeGetSession, currentLocale: getDefaultLocale() } as unknown as App.Locals;
+  const locals = {
+    supabase,
+    safeGetSession,
+    currentLocale: getDefaultLocale(),
+    localesKnown: true,
+    projectId: TEST_PROJECT_ID
+  } as unknown as App.Locals;
   try {
     // The request hook's gate.
     await locals.safeGetSession();

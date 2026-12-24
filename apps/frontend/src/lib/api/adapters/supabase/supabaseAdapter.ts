@@ -1,40 +1,26 @@
-import { getDefaultLocale } from '#lib/i18n/index.ts';
-import { constants } from '#lib/utils/constants.ts';
+import { getDefaultLocale, getProjectLocales } from '#lib/i18n/index.ts';
 import { normaliseProjectId, projectIdProblem } from '#lib/utils/projectId.ts';
+import type { PickLocalizedOptions } from '@openvaa/core';
 import type { Database } from '@openvaa/supabase-types';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { UniversalAdapter } from '#lib/api/base/universalAdapter.ts';
-import type {
-  ProjectScopedTable,
-  ScopedTableAccess,
-  SupabaseAdapter,
-  SupabaseAdapterConfig
-} from './supabaseAdapter.type';
-
-/** The project id created by `apps/supabase/supabase/seed.sql`, quoted in the throw below so an operator reading the error knows what to put in the file. It is a message ingredient only, and is never used as a value. */
-const DOCUMENTED_DEFAULT_PROJECT_ID = '00000000-0000-0000-0000-000000000001';
-
-/** The remedy every project-id throw ends with, so the two messages cannot drift apart. */
-const PROJECT_ID_REMEDY =
-  'Set PUBLIC_PROJECT_ID in the repo-root `.env`, copied from `.env.example`. ' +
-  `For a normal local stack the value is ${DOCUMENTED_DEFAULT_PROJECT_ID}.`;
+import type { DataWriterConfig, ProjectScopedTable, ScopedTableAccess, SupabaseAdapter } from './supabaseAdapter.type';
 
 /**
- * Resolve the project this adapter is scoped to, from the constructor config first and the environment second.
+ * Resolve the project this adapter is scoped to, from the constructor config alone.
  *
- * There is deliberately NO fallback value: an unset or malformed project id throws here rather than quietly resolving to the default project, because a silently-defaulted id produces queries that succeed while reading somebody else's rows.
- * @param configured - The `projectId` the caller passed, if any.
- * @returns The trimmed, lower-cased project id.
+ * There is deliberately NO fallback value: an empty or malformed project throws here rather than quietly resolving to some other project, because a silently-defaulted id produces queries that succeed while reading somebody else's rows. Every adapter is built for the request's project, and none reads one from the environment.
+ * @param configured - The `projectId` the caller passed; `null` only for a data writer built without one, see {@link DataWriterConfig}.
+ * @returns The trimmed, lower-cased project id, or `null` when there is none.
  */
-function resolveProjectId(configured: string | undefined): string {
-  const raw = configured && configured.trim() !== '' ? configured : constants.PUBLIC_PROJECT_ID;
-  const problem = projectIdProblem(raw);
-  if (problem === 'missing') throw new Error(`PUBLIC_PROJECT_ID is required but not set. ${PROJECT_ID_REMEDY}`);
-  const normalised = normaliseProjectId(raw);
+function resolveProjectId(configured: string | null): string | null {
+  if (configured === null) return null;
+  const problem = projectIdProblem(configured);
+  if (problem === 'missing')
+    throw new Error("This adapter was constructed with no project; every adapter is built for the request's project.");
+  const normalised = normaliseProjectId(configured);
   if (problem === 'invalid')
-    throw new Error(
-      `PUBLIC_PROJECT_ID must be a canonical 8-4-4-4-12 hexadecimal uuid; got '${normalised}'. ${PROJECT_ID_REMEDY}`
-    );
+    throw new Error(`An adapter's project must be a canonical 8-4-4-4-12 hexadecimal uuid; got '${normalised}'.`);
   return normalised;
 }
 
@@ -55,7 +41,7 @@ type Constructor<TClass = UniversalAdapter> = abstract new (...args: Array<any>)
 
 /**
  * A mixin for all Supabase Data API services.
- * Provides a typed SupabaseClient<Database>, locale, and defaultLocale.
+ * Provides a typed SupabaseClient<Database>, locale, defaultLocale and the offered locales.
  * This exposes the Supabase client directly -- the PostgREST query builder IS the abstraction.
  *
  * The client is an INPUT, never an inference: the mixin builds none of its own and reads no environment flag to decide which one it should have. Whoever constructs the adapter has already named the client, and a caller who names none does not compile.
@@ -65,18 +51,20 @@ type Constructor<TClass = UniversalAdapter> = abstract new (...args: Array<any>)
 export function supabaseAdapterMixin<TBase extends Constructor>(base: TBase): Constructor<SupabaseAdapter> & TBase {
   abstract class WithMixin extends base {
     readonly #supabase: SupabaseClient<Database>;
-    readonly #projectId: string;
+    readonly #projectId: string | null;
     #locale = '';
     readonly #defaultLocale: string;
+    readonly #locales: ReadonlyArray<string>;
 
-    // reason: TS2545 requires a mixin class to declare exactly one rest parameter of type `any[]`, so this signature cannot name its own parameter; the `any` is exempted by `ignoreRestArgs: true` for the reason given on `Constructor` above. It is what makes the explicit `constructor(config: SupabaseAdapterConfig)` on each of the four concrete adapter classes load-bearing rather than decorative — a subclass's own signature is what every caller is checked against.
+    // reason: TS2545 requires a mixin class to declare exactly one rest parameter of type `any[]`, so this signature cannot name its own parameter; the `any` is exempted by `ignoreRestArgs: true` for the reason given on `Constructor` above. It is what makes the explicit `constructor(config: …)` on each concrete adapter class load-bearing rather than decorative — a subclass's own signature is what every caller is checked against.
     constructor(...args: Array<any>) {
       super(...args);
-      const config = args[0] as SupabaseAdapterConfig;
+      const config = args[0] as DataWriterConfig;
       this.#supabase = config.client;
       this.#projectId = resolveProjectId(config.projectId);
       if (config.locale) this.#locale = config.locale;
       this.#defaultLocale = config.defaultLocale || getDefaultLocale();
+      this.#locales = getProjectLocales();
     }
 
     get supabase(): SupabaseClient<Database> {
@@ -91,8 +79,36 @@ export function supabaseAdapterMixin<TBase extends Constructor>(base: TBase): Co
       return this.#defaultLocale;
     }
 
+    /**
+     * The locales the project offers, read from the i18n scope at construction: a localized column is resolved only among them, so a value stored in another locale is never shown.
+     */
+    get locales(): ReadonlyArray<string> {
+      return this.#locales;
+    }
+
+    /**
+     * The options every localized read of this adapter resolves with.
+     * @param locale - The requested locale. Default: the adapter's own.
+     * @returns The requested locale with the adapter's default locale and offered locales.
+     */
+    localeOptions(locale = this.locale): Required<PickLocalizedOptions> {
+      return { locale, defaultLocale: this.defaultLocale, locales: this.locales };
+    }
+
+    /**
+     * The project every query of this adapter is scoped to, read when a method needs it.
+     * @throws When the adapter is a data writer built without a project, so a project-scoped method fails before any request.
+     */
     get projectId(): string {
+      if (this.#projectId === null) throw new Error('No project for this page');
       return this.#projectId;
+    }
+
+    /**
+     * Whether this adapter has a project, read without throwing: `false` only for a data writer built without one, see {@link DataWriterConfig}.
+     */
+    get hasProject(): boolean {
+      return this.#projectId !== null;
     }
 
     /**
@@ -103,15 +119,15 @@ export function supabaseAdapterMixin<TBase extends Constructor>(base: TBase): Co
      * @returns The five operations, each already carrying this adapter's project.
      */
     scopedFrom<TTable extends ProjectScopedTable>(table: TTable): ScopedTableAccess<TTable> {
+      const projectId = this.projectId;
       const builder = tableBuilder(this.#supabase, table);
-      const projectId = this.#projectId;
       /**
        * Append this adapter's project filter to a builder, returning it unchanged in type.
        * @param builderToScope - The builder to filter.
        * @returns The same builder, now carrying the project filter.
        */
       function scoped<TBuilder>(builderToScope: TBuilder): TBuilder {
-        // reason: the ONE cast, and it is deliberately the narrowest possible. Inside a method generic over `TTable` the builder's row type is the UNION of all fourteen scoped tables, so PostgREST's `eq(column, value)` resolves its value parameter to an unresolvable conditional and rejects a plain `string`. The cast names only the call being made and returns `TBuilder` unchanged, so the builder's own static type — the caller's real table, its real columns — survives untouched. Widening to `any` here would erase it.
+        // reason: the ONE cast, and it is deliberately the narrowest possible. Inside a method generic over `TTable` the builder's row type is the UNION of every scoped table, so PostgREST's `eq(column, value)` resolves its value parameter to an unresolvable conditional and rejects a plain `string`. The cast names only the call being made and returns `TBuilder` unchanged, so the builder's own static type — the caller's real table, its real columns — survives untouched. Widening to `any` here would erase it.
         return (builderToScope as unknown as { eq: (column: string, value: string) => TBuilder }).eq(
           'project_id',
           projectId
