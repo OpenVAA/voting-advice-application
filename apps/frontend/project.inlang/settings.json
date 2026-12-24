@@ -9,6 +9,7 @@
     "pathPattern": [
       "./messages/{locale}/about.json",
       "./messages/{locale}/adminApp.argumentCondensation.json",
+      "./messages/{locale}/adminApp.branding.json",
       "./messages/{locale}/adminApp.common.json",
       "./messages/{locale}/adminApp.contestants.json",
       "./messages/{locale}/adminApp.error.json",

@@ -84,6 +84,38 @@
     "remove": "Supprimer la réponse",
     "skip": "Passer",
     "skipToResults": "Passer aux résultats",
-    "title": "Opinions"
+    "title": "Opinions",
+    "weights": {
+      "description": [
+        {
+          "declarations": ["input weight"],
+          "selectors": ["weight"],
+          "match": {
+            "weight=1": "Poids 1 : cette question a une importance normale.",
+            "weight=*": "Poids {weight} : cette question compte {weight} fois autant qu’une question d’importance normale."
+          }
+        }
+      ],
+      "label": "{weight}×",
+      "legend": "Importance",
+      "yourWeight": "Votre importance : {weight}"
+    },
+    "resultsPreview": {
+      "answerMore": [
+        {
+          "declarations": ["input numQuestions"],
+          "selectors": ["numQuestions"],
+          "match": {
+            "numQuestions=1": "Répondez à 1 question de plus pour prévisualiser vos résultats",
+            "numQuestions=*": "Répondez à {numQuestions} questions de plus pour prévisualiser vos résultats"
+          }
+        }
+      ],
+      "chipLabel": "{rank}. {name}",
+      "chipLabelWithScore": "{rank}. {name}, {score} de correspondance",
+      "empty": "Aucune correspondance à prévisualiser.",
+      "rank": "{rank}.",
+      "title": "Vos meilleures correspondances pour l’instant"
+    }
   }
 }

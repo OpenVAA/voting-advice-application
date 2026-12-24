@@ -2,6 +2,8 @@
   "contestantApp.privacy": {
     "acceptTermsFirst": "Hyväksy käyttöehdot jatkaaksesi.",
     "shortTitle": "Tietosuoja",
-    "title": "Tietosuoja ja käyttöehdot"
+    "testCondition": "Tämä selaimen välilehti on osa tutkimusta, jossa eri käyttäjäryhmät näkevät sovelluksen eri asetuksin. Ryhmäsi nimi liitetään kaikkiin käyttötietoihin, joita kerätään siitä, miten käytät sovellusta, mutta ei sivujen katselukertojen laskentaan. Se säilyy tässä selaimen välilehdessä, kunnes välilehti suljetaan.",
+    "title": "Tietosuoja ja käyttöehdot",
+    "trackingId": "Tämä selaimen välilehti säilyttää tutkimustunnisteen linkistä, jolla sovellus avattiin. Se säilyy, kunnes välilehti suljetaan, ja se liitetään jokaiseen tämän sovelluksen lähettämään käyttötapahtumaan, mutta ei sivujen katselukertojen laskentaan."
   }
 }

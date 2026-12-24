@@ -64,6 +64,10 @@
         }
       ]
     },
+    "fewNominations": {
+      "candidate": "An dëse Resultater sinn nëmme wéineg Kandidat*inne berécksiichtegt. Liest se mat Virsiicht: si ginn eventuell kee vollstännegt Bild vun allen, déi bei dëse Walen undrieden.",
+      "organization": "An dëse Resultater sinn nëmme wéineg Parteien berécksiichtegt. Liest se mat Virsiicht: si ginn eventuell kee vollstännegt Bild vun allen, déi bei dëse Walen undrieden."
+    },
     "inConstituency": "am Walbezierk",
     "ingress": {
       "questionsLinkText": [

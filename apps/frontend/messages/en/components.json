@@ -150,6 +150,11 @@
       "noMatchingOptions": "No matching options found",
       "placeholder": "Select an option below"
     },
+    "share": {
+      "button": "Share",
+      "copyFailed": "The link could not be copied",
+      "linkCopied": "Link copied"
+    },
     "timedModal": {
       "timeLeft": [
         {
@@ -163,21 +168,42 @@
       ]
     },
     "video": {
+      "captionBackground": "Caption background",
+      "captionBackgrounds": {
+        "none": "None, outlined text",
+        "solid": "Solid",
+        "translucent": "Semi-transparent"
+      },
+      "captionColor": "Caption colour",
+      "captionColors": {
+        "black": "Black on white",
+        "white": "White on black",
+        "yellow": "Yellow on black"
+      },
+      "captionSample": "This is how captions look.",
+      "captionSize": "Caption size",
       "captions": "Captions",
       "error": "Sorry, there seems to be some trouble with the video. You can try to reload the page or use the button below to switch to a text view.",
-      "hideCaptions": "Hide subtitles",
+      "exitFullscreen": "Exit full screen",
+      "fullscreen": "Full screen",
+      "hideCaptions": "Hide captions",
       "jumpBack": "Jump back",
       "jumpForward": "Jump forward",
       "mute": "Mute",
+      "normalSpeed": "Normal",
       "pause": "Pause",
+      "pauseLoop": "Pause background video",
       "play": "Play",
+      "playVideo": "Play video",
+      "playbackSpeed": "Playback speed",
       "progressLabel": "Video progress",
-      "progressValue": "{elapsed} of {total}",
+      "progressValue": "{current} of {total}",
       "replay": "Replay",
-      "showCaptions": "Show subtitles",
+      "resumeLoop": "Play background video",
+      "settings": "Video settings",
+      "showCaptions": "Show captions",
       "showTranscript": "Show video as text",
       "showVideo": "Show video",
-      "subtitles": "Subtitles",
       "transcript": "Text",
       "transcriptToggleLabel": "Switch between video and text",
       "unmute": "Unmute",

@@ -64,6 +64,10 @@
         }
       ]
     },
+    "fewNominations": {
+      "candidate": "Kun få kandidater indgår i disse resultater. Læs dem med forsigtighed: de giver måske ikke et fuldt billede af alle, der stiller op ved dette valg.",
+      "organization": "Kun få partier indgår i disse resultater. Læs dem med forsigtighed: de giver måske ikke et fuldt billede af alle, der stiller op ved dette valg."
+    },
     "inConstituency": "i valgkreds",
     "ingress": {
       "questionsLinkText": [

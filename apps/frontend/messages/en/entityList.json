@@ -3,7 +3,8 @@
     "controls": {
       "noFilterResults": "The filters yielded no matches. You can try changing them.",
       "noSearchResults": "The search yielded no matches. You can try changing it.",
-      "searchPlaceholder": "Search by name",
+      "searchLabel": "Search by name",
+      "searchPlaceholder": "Search",
       "showingNumResults": [
         {
           "declarations": ["input numShown"],

@@ -150,6 +150,11 @@
       "noMatchingOptions": "Inga alternativ matchade din sökning",
       "placeholder": "Välj ett alternativ nedan"
     },
+    "share": {
+      "button": "Dela",
+      "copyFailed": "Länken kunde inte kopieras",
+      "linkCopied": "Länken kopierades"
+    },
     "timedModal": {
       "timeLeft": [
         {
@@ -163,21 +168,42 @@
       ]
     },
     "video": {
-      "captions": "Bildtexter",
+      "captionBackground": "Bakgrund för undertexter",
+      "captionBackgrounds": {
+        "none": "Ingen, text med kontur",
+        "solid": "Heltäckande",
+        "translucent": "Halvgenomskinlig"
+      },
+      "captionColor": "Färg på undertexter",
+      "captionColors": {
+        "black": "Svart på vitt",
+        "white": "Vit på svart",
+        "yellow": "Gul på svart"
+      },
+      "captionSample": "Så här ser undertexterna ut.",
+      "captionSize": "Storlek på undertexter",
+      "captions": "Undertexter",
       "error": "Tyvärr, det verkar vara några problem med videon. Du kan försöka ladda om sidan eller använda knappen nedan för att växla till en textvy.",
+      "exitFullscreen": "Avsluta helskärm",
+      "fullscreen": "Helskärm",
       "hideCaptions": "Dölj undertexter",
       "jumpBack": "Hoppa tillbaka",
       "jumpForward": "Hoppa framåt",
       "mute": "Ljud av",
+      "normalSpeed": "Normal",
       "pause": "Paus",
+      "pauseLoop": "Pausa bakgrundsvideon",
       "play": "Spela",
+      "playVideo": "Spela upp videon",
+      "playbackSpeed": "Uppspelningshastighet",
       "progressLabel": "Videons förlopp",
-      "progressValue": "{elapsed} av {total}",
+      "progressValue": "{current} av {total}",
       "replay": "Spela igen",
+      "resumeLoop": "Spela upp bakgrundsvideon",
+      "settings": "Videoinställningar",
       "showCaptions": "Visa undertexter",
       "showTranscript": "Visa video som text",
       "showVideo": "Visa video",
-      "subtitles": "Undertexter",
       "transcript": "Text",
       "transcriptToggleLabel": "Växla mellan video och text",
       "unmute": "Avslöja",

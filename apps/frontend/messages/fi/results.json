@@ -64,6 +64,10 @@
         }
       ]
     },
+    "fewNominations": {
+      "candidate": "Näissä tuloksissa on mukana vain muutama ehdokas. Tulkitse niitä varoen: ne eivät välttämättä anna kattavaa kuvaa kaikista näissä vaaleissa ehdolla olevista.",
+      "organization": "Näissä tuloksissa on mukana vain muutama puolue. Tulkitse niitä varoen: ne eivät välttämättä anna kattavaa kuvaa kaikista näissä vaaleissa ehdolla olevista."
+    },
     "inConstituency": "vaalipiirissä",
     "ingress": {
       "questionsLinkText": [

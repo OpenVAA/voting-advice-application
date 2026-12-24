@@ -130,7 +130,8 @@
     "primaryActions": "Primary actions",
     "privacy": {
       "dataCollection": {
-        "content": "We would like to collected usage data anonymously for research purposes and to improve the application. The data to collect includes your answers to the questions, the time spent answering the questions and in other sections and the results viewed, but the data cannot be connected to you.",
+        "content": "We would like to collect usage data anonymously for research purposes and to improve the application. The data to collect includes your answers to the questions, any importance you give to a question, the time spent answering the questions and in other sections and the results viewed, but the data cannot be connected to you.",
+        "contentTracked": "We would like to collect usage data for research purposes and to improve the application. The data to collect includes your answers to the questions, any importance you give to a question, the time spent answering the questions and in other sections and the results viewed. The data carries the research identifier from the link that opened the application.",
         "title": "Collecting Usage Data"
       }
     },

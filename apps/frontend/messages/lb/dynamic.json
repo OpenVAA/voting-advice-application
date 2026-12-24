@@ -65,7 +65,8 @@
       "heroEmoji": "🗳️",
       "ingress": {
         "multipleElections": "Wielt d’Wahlen, fir déi Dir Kandidat*inne oder Parteien fanne wëllt.",
-        "singleElection": "An Ärem ausgewielten Walbezierk fënnt just eng eenzeg Wahl statt."
+        "singleElection": "An Ärem ausgewielten Walbezierk fënnt just eng eenzeg Wahl statt.",
+        "singleSelectable": "Nëmmen eng vun de Wahlen an Ärem Walbezierk ka bis elo ausgewielt ginn."
       }
     },
     "error": {
@@ -73,6 +74,8 @@
     },
     "frontPage": {
       "ingress": "Mat dëser Applikatioun kënnt Dir lëtzebuergesch  Parteien no hire politesche Positiounen vergläichen. ",
+      "partnerLink": "Partner: {host}",
+      "partnerLogos": "Partner",
       "startButton": "Fannt Parteien déi Är Meenungen deelen!"
     },
     "info": {
@@ -99,6 +102,7 @@
         "details": "Kuckt Iech méi detailléiert Resultater un",
         "elections": "Eng Wahl auswielen",
         "opinions": "Gitt Är Meenung zu 20 Themen an",
+        "questionWeights": "Dir kënnt och uginn, wéi wichteg all Fro fir Iech ass",
         "results": "Entdeckt déi Parteien, déi am beschte mat Iech iwwereneestëmmen Parteien gesinn"
       },
       "title": "Loosst eis ufänken!"
@@ -115,7 +119,8 @@
     "privacy": {
       "content": "Hei ënnen ass d’Privatsphär an d’Datensammele vun der Applikatioun erkläert.",
       "dataConsentIntro": {
-        "popup": "Dierfe mir Är Donnéeën komplett anonym fir Fuerschung an d’Verbesserung vun der Applikatioun sammelen? Mir benotze keng Cookien, an d’Donnéeë kënnen net mat Iech verbonne ginn."
+        "popup": "Dierfe mir Är Donnéeën komplett anonym fir Fuerschung an d’Verbesserung vun der Applikatioun sammelen? Mir benotze keng Cookien, an d’Donnéeë kënnen net mat Iech verbonne ginn.",
+        "popupTracked": "Dierfe mir Är Donnéeë fir Fuerschung an d’Verbesserung vun der Applikatioun sammelen? Mir benotzen dofir keng Cookien. D’Donnéeën droen den Identifiant fir d’Fuerschung aus dem Link, mat deem d’Applikatioun opgemaach gouf."
       },
       "heroEmoji": "🛡️"
     },
@@ -129,6 +134,10 @@
         "results": "Hei sinn Är Resultater mat lëtzebuergesche politesche Parteien. Déi bescht Resultater erschéngen als éischt. Klickt op den Numm vun der Partei fir méi detailléiert Vergläicher an fir Zougang zu de Kommentarer vun de politesche Parteien zu all Fro ze kréien. "
       },
       "multipleElections": "Wielt fir d’éischt hei drënner, vun wéi enger Wahl Dir Kandidat*inne an Parteien wëllt gesinn, a wielt duerno ob Kandidat*inne oder Parteien."
+    },
+    "share": {
+      "description": "Vergläicht Är Meenunge mat de Kandidaten a Parteien, déi bei de Wale kandidéieren.",
+      "title": "Fannt Är Kandidaten"
     },
     "success": {
       "heroEmoji": "🎉"

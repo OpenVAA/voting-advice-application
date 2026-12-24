@@ -2,6 +2,8 @@
   "contestantApp.privacy": {
     "acceptTermsFirst": "Accept the terms of use to continue.",
     "shortTitle": "Privacy",
-    "title": "Privacy and terms of use"
+    "testCondition": "This browser tab is part of a study in which groups of users see the application with different settings. The name of your group goes with any usage data collected about your use of the application, but not with the page-view count. It is kept in this browser tab until the tab is closed.",
+    "title": "Privacy and terms of use",
+    "trackingId": "This browser tab holds a research identifier from the link that opened the application. It is kept until the tab is closed and goes with every usage event this application sends, but not with the page-view count."
   }
 }

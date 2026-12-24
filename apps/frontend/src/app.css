@@ -20,8 +20,8 @@
   --color-neutral: #333333;
   --color-neutral-content: #ffffff;
   --color-base-100: #ffffff;
-  --color-base-200: #e8f5f6;
-  --color-base-300: #d1ebee;
+  --color-base-200: #e8f6f7;
+  --color-base-300: #d1ebed;
   --color-base-content: #333333;
   --color-info: #0a716b;
   --color-info-content: #ffffff;
@@ -51,8 +51,8 @@
   --color-neutral: #cccccc;
   --color-neutral-content: #000000;
   --color-base-100: #000000;
-  --color-base-200: #101212;
-  --color-base-300: #1f2324;
+  --color-base-200: #0f1111;
+  --color-base-300: #1a1e1f;
   --color-base-content: #cccccc;
   --color-info: #11a8a0;
   --color-info-content: #000000;
@@ -68,20 +68,27 @@
   --border: 0px;
 }
 
-/* Custom non-DaisyUI variables per theme */
-/* `--control-edge-color` is the edge of a form control. It follows the light and the dark theme through `--color-secondary`. */
+/* Custom non-DaisyUI variables per theme. The settings theme plugin writes the values of `--line-color`, `--progress-color` and `--progress-label-color` from the derived palette; the dark values apply under the dark `data-theme` and, as daisyUI's own dark theme does, when the system prefers dark and no theme is set. */
+/* `--control-edge-color` is the edge of a form control. It is written by hand, not by the plugin, and follows the light and the dark theme through `--color-secondary`. */
 :root,
 [data-theme='light'] {
   --line-color: #d9d9d9;
-  --progress-color: var(--color-neutral);
-  --progress-label-color: var(--color-neutral);
+  --progress-color: #333333;
+  --progress-label-color: #333333;
   --control-edge-color: var(--color-secondary);
 }
 [data-theme='dark'] {
-  --line-color: #262626;
-  --progress-color: var(--color-neutral);
-  --progress-label-color: var(--color-neutral);
+  --line-color: #272727;
+  --progress-color: #cccccc;
+  --progress-label-color: #cccccc;
   --control-edge-color: var(--color-secondary);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]) {
+    --line-color: #272727;
+    --progress-color: #cccccc;
+    --progress-label-color: #cccccc;
+  }
 }
 
 /* rem-based custom screen breakpoint */
@@ -429,6 +436,20 @@
   }
 }
 
+/**
+ * WCAG 2.1 AA fix (SC 1.4.3, text contrast): the fill of a hovered or pressed ghost button. daisyUI 5 mixes black into `base-200` for it, which gives a shade the theme's contrast table does not check and takes a secondary-coloured label below 4.5:1. `base-300` is the base shade furthest from `base-100`, and the table holds every text colour to both, in a project's own colours too. The fill depends on the surface the button sits on, through the inherited `--ghost-fill`: on a `base-300` surface a `base-300` fill would not show, so the fill there is `base-100`. As a `@utility`, the rule is also generated for every variant of the class, such as `not-has-[:checked]:btn-ghost`, and it wins over daisyUI's nested `@layer utilities { @layer daisyui.l1 }` by cascade order. As in daisyUI, the hover fill is for devices that can hover, so a tap leaves none behind.
+ */
+@utility btn-ghost {
+  &:active {
+    --btn-bg: var(--ghost-fill, var(--color-base-300));
+  }
+  @media (hover: hover) {
+    &:hover {
+      --btn-bg: var(--ghost-fill, var(--color-base-300));
+    }
+  }
+}
+
 @layer utilities {
   /* Define custom named styles here */
 
@@ -453,6 +474,18 @@
    */
   :where(.btn, .input, .textarea, .select) {
     @apply text-md;
+  }
+
+  /**
+   * The fill of a hovered or pressed ghost button on each base surface, inherited by the buttons inside it and read by `@utility btn-ghost`. `.modal-box` is listed because daisyUI gives it `base-100` without the class.
+   */
+  .bg-base-300 {
+    --ghost-fill: var(--color-base-100);
+  }
+  .bg-base-100,
+  .bg-base-200,
+  .modal-box {
+    --ghost-fill: var(--color-base-300);
   }
 
   /**

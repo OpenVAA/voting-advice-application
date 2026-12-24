@@ -56,11 +56,9 @@ overrides back to it.
 
 ## Why these four and no others
 
-`apps/frontend/src/app.css:93` sets `--font-weight-*: initial` and re-declares only `normal: 400` and
-`bold: 700`. Tailwind v4 therefore emits **no** `font-medium` or `font-semibold` utility at all, so the
-source's 15 such usages are dead classes, and there are zero italic usages. Weights 400 + 700 across
-`latin` + `latin-ext` is the complete rendering surface; vendoring weight 500, 600, any italic face or a
-variable face would smuggle a visual design change into a test-infrastructure change.
-
-The 15 dead weight classes are a **deferred** design decision with a todo filed in `146-09` (D-09), not
-an oversight.
+The `@theme` block of `apps/frontend/src/app.css` sets `--font-weight-*: initial` and re-declares only
+`normal: 400` and `bold: 700`. Tailwind v4 therefore emits **no** `font-medium` or `font-semibold`
+utility at all, and `apps/frontend/fontUtilities.test.ts` fails on any `font-*` class the theme does not
+declare. There are zero italic usages. Weights 400 + 700 across `latin` + `latin-ext` is the complete
+rendering surface; vendoring weight 500, 600, any italic face or a variable face would smuggle a visual
+design change into a test-infrastructure change.

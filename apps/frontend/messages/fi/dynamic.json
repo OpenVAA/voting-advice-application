@@ -65,7 +65,8 @@
       "heroEmoji": "🗳️",
       "ingress": {
         "multipleElections": "Valitse ne vaalit, joiden ehdokkaita tai puolueita haluat löytää.",
-        "singleElection": "Valitsemassasi vaalipiirissä järjestetään vain yhdet vaalit."
+        "singleElection": "Valitsemassasi vaalipiirissä järjestetään vain yhdet vaalit.",
+        "singleSelectable": "Vaalipiirisi vaaleista voi toistaiseksi valita vain yhdet."
       }
     },
     "error": {
@@ -73,6 +74,8 @@
     },
     "frontPage": {
       "ingress": "Vaalikoneen avulla voit etsiä ehdokkaita ja puolueita sen mukaan, miten paljon he ovat samaa mieltä kanssasi.",
+      "partnerLink": "Kumppani: {host}",
+      "partnerLogos": "Kumppanit",
       "startButton": "Löydä sopivimmat ehdokkaat ja puolueet!"
     },
     "info": {
@@ -99,6 +102,7 @@
         "details": "Tarkastele ehdokkaita ja puolueita tarkemmin",
         "elections": "Valitse vaalit",
         "opinions": "Kerro mielipiteesi",
+        "questionWeights": "Voit myös kertoa, kuinka tärkeä kukin kysymys sinulle on",
         "results": "Näe kanssasi eniten samaa mieltä olevat ehdokkaat ja puolueet"
       },
       "title": "Aloitetaan!"
@@ -115,7 +119,8 @@
     "privacy": {
       "content": "Tälle sivulle on koottu sovelluksen yksityisyyteen ja tiedon keräämiseen liittyviä tietoja.",
       "dataConsentIntro": {
-        "popup": "Voisimmeko kerätä tietoja vaalikoneen käytöstäsi täysin nimettömästi tutkimusta ja vaalikoneiden kehittämistä varten? Emme käytä tähän evästeitä eikä tietoja voi yhdistää sinuun."
+        "popup": "Voisimmeko kerätä tietoja vaalikoneen käytöstäsi täysin nimettömästi tutkimusta ja vaalikoneiden kehittämistä varten? Emme käytä tähän evästeitä eikä tietoja voi yhdistää sinuun.",
+        "popupTracked": "Voisimmeko kerätä tietoja vaalikoneen käytöstäsi tutkimusta ja vaalikoneiden kehittämistä varten? Emme käytä tähän evästeitä. Tietoihin liitetään tutkimustunniste linkistä, jolla sovellus avattiin."
       },
       "heroEmoji": "🛡️"
     },
@@ -129,6 +134,10 @@
         "results": "Alla ovat näiden vaalien ehdokkaat ja puolueet. Eniten samaa mieltä kanssasi olevat ovat ensimmäisenä listalla. Voit lisäksi käyttää suodattimia tulosten karsimiseen."
       },
       "multipleElections": "Valitse alta ensin, minkä vaalin ehdokkaat ja puolueet haluat nähdä ja sen jälkeen, haluatko katsoa ehdokkaita vai puolueita."
+    },
+    "share": {
+      "description": "Vertaa mielipiteitäsi vaaleissa ehdolla olevien ehdokkaiden ja puolueiden kanssa.",
+      "title": "Löydä ehdokkaasi"
     },
     "success": {
       "heroEmoji": "🎉"
