@@ -1,0 +1,9 @@
+{
+  "contestantApp.privacy": {
+    "acceptTermsFirst": "Acceptez les conditions d’utilisation pour continuer.",
+    "shortTitle": "Confidentialité",
+    "testCondition": "Cet onglet du navigateur fait partie d’une étude dans laquelle des groupes d’utilisateurs voient l’application avec des paramètres différents. Le nom de votre groupe accompagne toutes les données d’utilisation collectées sur votre utilisation de l’application, mais pas le comptage des pages vues. Il est conservé dans cet onglet du navigateur jusqu’à sa fermeture.",
+    "title": "Confidentialité et conditions d’utilisation",
+    "trackingId": "Cet onglet du navigateur conserve un identifiant de recherche provenant du lien qui a ouvert l’application. Il est conservé jusqu’à la fermeture de l’onglet et accompagne chaque événement d’utilisation que cette application envoie, mais pas le comptage des pages vues."
+  }
+}

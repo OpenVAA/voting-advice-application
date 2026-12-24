@@ -1,0 +1,343 @@
+import { planQuestionImport } from '#lib/admin/questions/import/planQuestionImport.ts';
+import { readImportFile } from '#lib/admin/questions/import/readImportFile.ts';
+import type { InterchangeIssue } from '@openvaa/app-shared';
+import type { ImportCommitRefusal } from '#lib/admin/questions/import/importMessages.ts';
+import type {
+  CheckedReply,
+  ImportedReply,
+  ImportPlan,
+  ImportPlanRow,
+  ImportStoredSnapshot,
+  RefusedRow
+} from '#lib/admin/questions/import/importPlan.type.ts';
+import type { ImportFileRead } from '#lib/admin/questions/import/readImportFile.ts';
+import type { ActionResult } from '$app/forms';
+
+/**
+ * The import dialog's steps as state, apart from the DOM: the file is read and parsed in the browser, a clean parse is checked by the server and planned over its snapshot, the preview's commit is enabled or disabled with a reason, and the commit is one request whose reply becomes the result, a stale banner or a refusal banner. The module posts through the `postAction` it is given and imports no `$app` module.
+ */
+
+/** Post a form action of the questions page, answering `null` when the request itself failed. */
+export type ImportPostAction = (action: string, fields: Record<string, string>) => Promise<ActionResult | null>;
+
+/** The step the dialog shows. */
+export type ImportStep = 'choose' | 'checking' | 'preview' | 'result';
+
+/** A file the first step refuses: a check before the parse failed, or the file could not be read item by item. */
+export type ImportFileError = Exclude<ImportFileRead, { type: 'parsed' }>;
+
+/** A file that was read and parsed. */
+export type ImportParsedFile = Extract<ImportFileRead, { type: 'parsed' }>;
+
+/** The banner a refused commit shows over the preview. */
+export type ImportBanner = { kind: 'stale'; count: number } | { kind: Exclude<ImportCommitRefusal, 'stale'> };
+
+/** The counts of a saved import. */
+export type ImportResult = Omit<ImportedReply, 'type'>;
+
+/** Why the server check did not answer a snapshot: the request failed, the admin may not import, or stored rows the format cannot carry. */
+export type ImportCheckRefusal =
+  { kind: 'failed' } | { kind: 'forbidden' } | { kind: 'refusedRows'; items: Array<Pick<RefusedRow, 'kind' | 'code'>> };
+
+/** Why the commit is disabled, the first that applies: errors in the file, the server check running, nothing to import, or the confirmation not ticked. */
+export type ImportCommitReason =
+  { kind: 'errors'; count: number } | { kind: 'checking' } | { kind: 'nothing' } | { kind: 'confirm' };
+
+/** What a session needs. */
+export type ImportSessionOptions = {
+  /** Posts a form action of the questions page. */
+  postAction: ImportPostAction;
+  /** The project's locales, default first. */
+  locales: ReadonlyArray<string>;
+  /** The project's default locale. */
+  defaultLocale: string;
+  /** Called once a commit is saved, with its counts. */
+  onImported?: (result: ImportResult) => void;
+};
+
+/** The collections of an interchange document. */
+const COLLECTIONS = ['question_categories', 'questions'] as const;
+
+/** The step state of one import dialog. */
+export class ImportSession {
+  /** The step the dialog shows. */
+  step = $state<ImportStep>('choose');
+  /** The refusal of the chosen file, shown as the file field's error. */
+  fileError = $state.raw<ImportFileError | null>(null);
+  /** The parsed file. */
+  read = $state.raw<ImportParsedFile | null>(null);
+  /** The stored rows the server check answered. */
+  stored = $state.raw<ImportStoredSnapshot | null>(null);
+  /** The plan the preview shows. */
+  plan = $state.raw<ImportPlan | null>(null);
+  /** Whether the server check waits for the file's parse errors to be fixed. */
+  serverCheckPending = $state(false);
+  /** Why the last server check answered no snapshot, or `null`. */
+  checkRefusal = $state.raw<ImportCheckRefusal | null>(null);
+  /** Whether the admin ticked the confirmation of the answered questions' changes. */
+  confirmed = $state(false);
+  /** The banner of a refused commit. */
+  banner = $state.raw<ImportBanner | null>(null);
+  /** Whether a read, a check or a commit is running. */
+  pending = $state(false);
+  /** The counts of the saved import. */
+  result = $state.raw<ImportResult | null>(null);
+
+  /** Why the commit is disabled, or `null` when it is enabled. */
+  commitReason = $derived.by((): ImportCommitReason | null => {
+    if (this.plan && this.plan.summary.errors > 0) return { kind: 'errors', count: this.plan.summary.errors };
+    if (this.step === 'checking') return { kind: 'checking' };
+    if (!this.plan?.commit) return { kind: 'nothing' };
+    if (this.plan.confirmSet.length > 0 && !this.confirmed) return { kind: 'confirm' };
+    return null;
+  });
+
+  #options: ImportSessionOptions;
+  #file: File | undefined;
+  /** Counts the runs, so a reply that answers after a newer run or a reset is dropped. */
+  #run = 0;
+
+  constructor(options: ImportSessionOptions) {
+    this.#options = options;
+  }
+
+  /**
+   * Read a chosen file: a refused file stays on the first step with its error; a file with parse errors is previewed at once with the server check pending; a clean file is checked by the server and previewed with the plan over its snapshot.
+   * @param file - The chosen file, or `undefined` when none is chosen.
+   */
+  async choose(file: File | undefined): Promise<void> {
+    const run = this.#start();
+    this.#file = file;
+    this.pending = true;
+    const read = await readImportFile(file, { locales: this.#options.locales });
+    if (run !== this.#run) return;
+    if (read.type !== 'parsed') return this.#refuse(read);
+    const fileIssues = read.result.issues.filter((issue) => !itemOf(issue));
+    if (fileIssues.length) return this.#refuse({ type: 'fileIssues', issues: fileIssues });
+    this.read = read;
+    if (read.result.issues.length) {
+      this.plan = parseErrorPlan(read);
+      this.serverCheckPending = true;
+      this.pending = false;
+      this.step = 'preview';
+      return;
+    }
+    await this.#check(run);
+  }
+
+  /**
+   * Tick or untick the confirmation of the answered questions' changes.
+   * @param value - Whether it is ticked.
+   */
+  setConfirmed(value: boolean): void {
+    this.confirmed = value;
+  }
+
+  /** Commit the previewed plan in one request, unless a reason disables it. */
+  async commit(): Promise<void> {
+    const plan = this.plan;
+    const read = this.read;
+    if (this.commitReason || this.pending || !plan?.commit || !read) return;
+    const run = this.#run;
+    this.pending = true;
+    this.banner = null;
+    const reply = await this.#options.postAction('commitImport', {
+      payload: JSON.stringify({
+        patch: read.result.patch,
+        versions: plan.commit.versions,
+        confirmed: plan.confirmSet
+      })
+    });
+    if (run !== this.#run) return;
+    this.pending = false;
+    const result = importedOf(reply);
+    if (!result) {
+      this.banner = bannerOf(reply);
+      return;
+    }
+    this.result = result;
+    this.step = 'result';
+    this.#options.onImported?.(result);
+  }
+
+  /** Read and check the same file again, rebuilding the preview. */
+  async recheck(): Promise<void> {
+    if (this.pending) return;
+    await this.choose(this.#file);
+  }
+
+  /** Forget the file and every result, back on the first step; a reply still on its way is dropped. */
+  reset(): void {
+    this.#start();
+    this.#file = undefined;
+    this.step = 'choose';
+  }
+
+  /** Start a run: forget the previous one's results and return its number. */
+  #start(): number {
+    this.#run += 1;
+    this.read = null;
+    this.fileError = null;
+    this.stored = null;
+    this.plan = null;
+    this.serverCheckPending = false;
+    this.checkRefusal = null;
+    this.confirmed = false;
+    this.banner = null;
+    this.result = null;
+    this.pending = false;
+    return this.#run;
+  }
+
+  #refuse(error: ImportFileError): void {
+    this.fileError = error;
+    this.pending = false;
+    this.step = 'choose';
+  }
+
+  /** Post the server check of the parsed file and plan over its reply. */
+  async #check(run: number): Promise<void> {
+    const read = this.read;
+    if (!read) return;
+    this.step = 'checking';
+    this.checkRefusal = null;
+    this.pending = true;
+    const reply = await this.#options.postAction('checkImport', {
+      payload: JSON.stringify({ patch: read.result.patch })
+    });
+    if (run !== this.#run) return;
+    this.pending = false;
+    const checked = checkedOf(reply);
+    if (!checked) {
+      this.checkRefusal = checkRefusalOf(reply);
+      return;
+    }
+    this.stored = checked.stored;
+    this.plan = planQuestionImport({
+      patch: read.result.patch,
+      stored: checked.stored,
+      counts: checked.counts,
+      answersFit: checked.answersFit,
+      locales: this.#options.locales,
+      defaultLocale: this.#options.defaultLocale
+    });
+    this.confirmed = false;
+    this.step = 'preview';
+  }
+}
+
+/**
+ * Create the step state of one import dialog.
+ * @param options - The action poster, the project's locales and the callback of a saved import.
+ * @returns The session.
+ */
+export function createImportSession(options: ImportSessionOptions): ImportSession {
+  return new ImportSession(options);
+}
+
+/** The reply of a successful check, or `null` for any other reply. */
+function checkedOf(reply: ActionResult | null): CheckedReply | null {
+  if (reply?.type !== 'success' || reply.data?.type !== 'checked') return null;
+  const { stored, counts, answersFit } = reply.data;
+  return { type: 'checked', stored, counts, answersFit };
+}
+
+/** Why a check answered no snapshot, chosen by the reply's type and status alone. */
+function checkRefusalOf(reply: ActionResult | null): ImportCheckRefusal {
+  if (reply?.type !== 'failure') return { kind: 'failed' };
+  if (reply.status === 403) return { kind: 'forbidden' };
+  if (reply.data?.type === 'refusedRows' && Array.isArray(reply.data.items))
+    return { kind: 'refusedRows', items: reply.data.items };
+  return { kind: 'failed' };
+}
+
+/** The counts of a saved commit, or `null` for any other reply. */
+function importedOf(reply: ActionResult | null): ImportResult | null {
+  if (reply?.type !== 'success' || reply.data?.type !== 'imported') return null;
+  const { created, updated, autoCategories, drafts } = reply.data;
+  return { created, updated, autoCategories, drafts };
+}
+
+/**
+ * The banner of a refused commit, chosen by the reply's type and status alone. A plan the server finds errors in or nothing to commit for means the stored rows moved, worded as the database's refusal and as stale.
+ */
+function bannerOf(reply: ActionResult | null): ImportBanner {
+  if (reply?.type !== 'failure') return { kind: 'failed' };
+  if (reply.status === 403) return { kind: 'forbidden' };
+  switch (reply.data?.type) {
+    case 'stale':
+      return { kind: 'stale', count: Number(reply.data.count) || 0 };
+    case 'nothing':
+      return { kind: 'stale', count: 0 };
+    case 'refusedAnswers':
+      return { kind: 'refusedAnswers' };
+    case 'refusedInvalid':
+    case 'invalid':
+    case 'refusedRows':
+      return { kind: 'refusedInvalid' };
+    default:
+      return { kind: 'failed' };
+  }
+}
+
+/** The item of the file an issue concerns: its collection and position, or its table row; `null` for an issue of the file as a whole. */
+function itemOf(
+  issue: InterchangeIssue
+): { collection?: (typeof COLLECTIONS)[number]; position?: number; row?: number } | null {
+  const [collection, position] = issue.path;
+  if ((COLLECTIONS as ReadonlyArray<unknown>).includes(collection) && typeof position === 'number')
+    return { collection: collection as (typeof COLLECTIONS)[number], position, row: issue.row };
+  if (issue.row !== undefined) return { row: issue.row };
+  return null;
+}
+
+/**
+ * The plan of a file whose parse refused some items: one error row per refused item, in file order, with its issues; the file's notices; no commit. The rows the parse accepted are planned only once the server check runs.
+ */
+function parseErrorPlan(read: ImportParsedFile): ImportPlan {
+  const rows = new Map<string, ImportPlanRow & { order: [number, number] }>();
+  for (const issue of read.result.issues) {
+    const item = itemOf(issue);
+    if (!item) continue;
+    const key = item.row !== undefined ? `row:${item.row}` : `${item.collection}:${item.position}`;
+    let row = rows.get(key);
+    if (!row) {
+      const externalId = issue.params?.external_id;
+      row = {
+        kind: item.collection === 'question_categories' ? 'category' : 'question',
+        externalId: typeof externalId === 'string' ? externalId : '',
+        source: { row: item.row, position: item.position ?? 0, columns: {}, empty: [] },
+        outcome: 'error',
+        changes: [],
+        issues: [],
+        notices: [],
+        names: {},
+        order: [item.row ?? COLLECTIONS.indexOf(item.collection!), item.position ?? 0]
+      };
+      rows.set(key, row);
+    }
+    row.issues.push(issue);
+  }
+  const ordered = [...rows.values()]
+    .sort((a, b) => a.order[0] - b.order[0] || a.order[1] - b.order[1])
+    .map(({ order: _order, ...row }) => row);
+  const fileNotices = read.result.patch.notices
+    .filter(({ row }) => row === undefined)
+    .map(({ code, params, column }) => ({ code, params: { ...params }, ...(column === undefined ? {} : { column }) }));
+  return {
+    rows: ordered,
+    fileNotices,
+    absentCount: 0,
+    summary: {
+      create: 0,
+      update: 0,
+      confirm: 0,
+      unchanged: 0,
+      errors: ordered.length,
+      autoCategories: 0,
+      notices: fileNotices.length
+    },
+    confirmSet: [],
+    commit: null
+  };
+}

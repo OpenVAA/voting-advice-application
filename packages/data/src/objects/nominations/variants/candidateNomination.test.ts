@@ -12,7 +12,7 @@ const nominationData = parseNestedNominations(parseNominationTree(data.nominatio
 
 test('Should have nomination objects for all candidate nominations with the correct parent nominations', () => {
   nominationData.forEach((objData) => {
-    const found = findNominations(root.candidateNominations ?? [], objData);
+    const found = findNominations(root.candidateNominations, objData);
     expect(found.length, 'To find one and only one matching candidate nomination').toBe(1);
     const obj = found[0];
     // The checks below are in effect already handled by findNominations, but double-checking doesn't hurt either
@@ -28,6 +28,18 @@ test('Should have nomination objects for all candidate nominations with the corr
       expect(obj.parentNomination, 'Parent nomination to be null').toBeNull();
     }
   });
+});
+
+test('Should return the organizationNomination both directly and via a faction', () => {
+  const onFaction = root.candidateNominations.find((n) => n.factionList);
+  if (!onFaction) throw new Error('Test-setup error: No CandidateNomination on a faction found');
+  expect(onFaction.list).toBeNull();
+  expect(onFaction.organizationNomination).toBe(onFaction.factionList!.list);
+  const onList = root.candidateNominations.find((n) => n.list);
+  if (!onList) throw new Error('Test-setup error: No CandidateNomination on a list found');
+  expect(onList.organizationNomination).toBe(onList.list);
+  const standalone = root.candidateNominations.find((n) => !n.parentNomination);
+  if (standalone) expect(standalone.organizationNomination).toBeNull();
 });
 
 /**

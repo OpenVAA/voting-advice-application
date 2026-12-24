@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { COORDINATE, MISSING_VALUE, NumberQuestion, QUESTION_TYPE } from '../../../internal';
+import { COORDINATE, MISSING_VALUE, NumberQuestion, numberRangeIssues, QUESTION_TYPE } from '../../../internal';
 import { getTestData, getTestDataRoot } from '../../../testUtils';
 
 const root = getTestDataRoot();
@@ -36,6 +36,23 @@ test('Should assert and normalize value', () => {
   expect(obj.normalizeValue(obj.data.max)).toEqual(COORDINATE.Max);
   expect(obj.normalizeValue(number)).toBeGreaterThan(COORDINATE.Min);
   expect(obj.normalizeValue(number)).toBeLessThan(COORDINATE.Max);
-  expect(() => obj.normalizeValue(-100), 'Value out of bounds').toThrow();
-  expect(() => obj.normalizeValue(200), 'Value out of bounds').toThrow();
+});
+
+test('Should normalize a value outside min and max as missing but keep it as an answer', () => {
+  const obj = root.getQuestion(objData.id) as NumberQuestion;
+
+  obj.data.min = 0;
+  obj.data.max = 100;
+  expect(obj.ensureValue(200)).toBe(200);
+  expect(obj.normalizeValue(-100)).toEqual(MISSING_VALUE);
+  expect(obj.normalizeValue(200)).toEqual(MISSING_VALUE);
+  expect(obj.isAnswered({ value: 200 })).toBe(true);
+});
+
+test('numberRangeIssues refuses only an empty range', () => {
+  expect(numberRangeIssues(3, 3)).toEqual([{ code: 'zeroRange' }]);
+  expect(numberRangeIssues(0, 10)).toEqual([]);
+  expect(numberRangeIssues(10, 0)).toEqual([]);
+  expect(numberRangeIssues(3)).toEqual([]);
+  expect(numberRangeIssues(null, null)).toEqual([]);
 });

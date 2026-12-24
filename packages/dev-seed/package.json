@@ -1,0 +1,40 @@
+{
+  "private": true,
+  "name": "@openvaa/dev-seed",
+  "version": "0.1.0",
+  "description": "Template-driven dev data generator for OpenVAA local development.",
+  "type": "module",
+  "main": "./src/index.ts",
+  "types": "./src/index.ts",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "build": "echo 'Nothing to build.'",
+    "lint": "eslint .",
+    "typecheck": "tsc --noEmit",
+    "test:unit": "../../scripts/stack-slot.sh exec vitest run",
+    "seed": "../../scripts/stack-slot.sh exec tsx src/cli/seed.ts",
+    "seed:teardown": "../../scripts/stack-slot.sh exec tsx src/cli/teardown.ts",
+    "load-accounts": "../../scripts/stack-slot.sh exec tsx src/cli/load-accounts.ts"
+  },
+  "dependencies": {
+    "@faker-js/faker": "catalog:",
+    "@openvaa/app-shared": "workspace:^",
+    "@openvaa/core": "workspace:^",
+    "@openvaa/data": "workspace:^",
+    "@openvaa/matching": "workspace:^",
+    "@openvaa/supabase-types": "workspace:^",
+    "@supabase/supabase-js": "catalog:",
+    "zod": "catalog:"
+  },
+  "devDependencies": {
+    "@openvaa/shared-config": "workspace:^",
+    "@types/node": "catalog:",
+    "eslint": "catalog:",
+    "tsx": "catalog:",
+    "typescript": "catalog:",
+    "vite": "catalog:",
+    "vitest": "catalog:"
+  }
+}

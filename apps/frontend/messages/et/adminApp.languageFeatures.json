@@ -1,0 +1,16 @@
+{
+  "adminApp.languageFeatures": {
+    "targetLanguage": {
+      "label": "Sihtkeel",
+      "help": "Keel, milles sisu luuakse. Küsimused töödeldakse ja tulemused salvestatakse selles keeles."
+    },
+    "generate": {
+      "questionScope": "Küsimuste valik",
+      "loadingQuestionsFailed": "Valimiste küsimusi ei õnnestunud laadida. Laadi leht uuesti, et uuesti proovida.",
+      "reasons": {
+        "noElection": "Valige kõigepealt valimised.",
+        "noQuestions": "Valige vähemalt üks küsimus."
+      }
+    }
+  }
+}
