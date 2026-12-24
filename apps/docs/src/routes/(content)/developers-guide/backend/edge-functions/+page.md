@@ -13,7 +13,7 @@ Supabase deploys each function directory on its own. A helper that more than one
 
 ## Configuration
 
-A function reads every variable it needs through `requireEnv` (`_shared/envConfig.ts`), which throws when the variable is unset or empty. The function then answers HTTP 500 with a fixed message, and the variable's name appears only in the function's log. There are no fallback values.
+A function reads every variable it needs through `requireEnv` (`_shared/envConfig.ts`), which throws when the variable is unset or empty. The function then answers HTTP 500 with a fixed message, and the variable's name appears only in the function's log. There are no fallback values. An unset `ASSETS_URL` stops nothing: without a valid value the sign-in and recovery mails go out without the project's logo, and the function logs a line that names the variable; see [Branded mail](/developers-guide/backend/email#branded-mail).
 
 The `request-link` and `request-recovery` operations of `account-access` differ in both respects. Each has answered before it reads `SITE_URL` or an SMTP variable, so the caller's answer is unchanged and no link is mailed. Its log line holds the error code `ERR_ENV_UNCONFIGURED` and not the variable's name; see [The two deployment checks](#the-two-deployment-checks).
 
@@ -29,7 +29,7 @@ The Edge runtime sets `SUPABASE_URL` and the project's API keys itself. The func
 | `IDENTITY_CALLBACK_SERVER_SECRET`                                                                                                                      | `identity-callback`, and the frontend server       |
 | `PUBLIC_PROJECT_ID`                                                                                                                                    | `send-email`, `account-access`, `contestant-admin` |
 | `SITE_URL`                                                                                                                                             | `account-access`, `contestant-admin`               |
-| `PUBLIC_ASSETS_URL`                                                                                                                                    | `account-access`                                   |
+| `ASSETS_URL`, optional                                                                                                                                 | `account-access`, `contestant-admin`               |
 | `IDENTITY_MATCH_MASK`, optional                                                                                                                        | `contestant-admin`                                 |
 | `SMTP_HOST`, `SMTP_PORT`, `SMTP_FROM`, and optionally `SMTP_USER` and `SMTP_PASS`                                                                      | `send-email`, `account-access`, `contestant-admin` |
 

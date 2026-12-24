@@ -133,7 +133,7 @@ A project changes the title and the description per locale with [translation ove
 
 ### Branded account mail
 
-The sign-in and recovery mails of the `account-access` Edge Function carry the project's branding: the light logo at the top and the link as a button in the light scheme's `primary`, with the text colour the theme derives for it. Only a raster logo (PNG, JPEG or WebP) is shown, because several mail clients do not render a linked SVG; a project whose light logo is an SVG, or that has none, gets its app name in bold text instead. A button colour whose text would fall below 4.5:1 is dropped, and the mail keeps its default button. The logo is linked by its public Storage URL on `PUBLIC_ASSETS_URL`, a function secret described in [Deployment](/developers-guide/deployment#branding-uploads-and-the-mailed-logo).
+The sign-in and recovery mails, both those of the `account-access` Edge Function and those an administrator sends through `contestant-admin`, carry the project's branding: the light logo at the top and the link as a button in the light scheme's `primary`, with the text colour the theme derives for it. Only a raster logo (PNG, JPEG or WebP) is shown, because several mail clients do not render a linked SVG; a project whose light logo is an SVG, or that has none, gets its app name in bold text instead. A button colour whose text would fall below 4.5:1 is dropped, and the mail keeps its default button. The logo is linked by its public Storage URL on `ASSETS_URL`, a function secret described in [Deployment](/developers-guide/deployment#branding-uploads-and-the-mailed-logo).
 
 ### Fonts from a stylesheet
 
