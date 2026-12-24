@@ -38,6 +38,7 @@ export const ADMIN_FEATURE_PAGES: ReadonlyArray<{ route: Route; titleKey: Transl
   { route: 'AdminAppContestants', titleKey: 'adminApp.contestants.title', icon: 'list' },
   { route: 'AdminAppPendingTasks', titleKey: 'adminApp.pendingTasks.title', icon: 'list' },
   { route: 'AdminAppQuestions', titleKey: 'adminApp.questions.title', icon: 'list' },
+  { route: 'AdminAppBranding', titleKey: 'adminApp.branding.title', icon: 'settings' },
   { route: 'AdminAppJobs', titleKey: 'adminApp.jobs.title', icon: 'list' },
   { route: 'AdminAppQuestionInfoGeneration', titleKey: 'adminApp.questionInfo.title', icon: 'create' },
   { route: 'AdminAppArgumentCondensation', titleKey: 'adminApp.argumentCondensation.title', icon: 'create' }

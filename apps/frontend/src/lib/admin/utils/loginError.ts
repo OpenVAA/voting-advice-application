@@ -26,7 +26,7 @@ const LOGIN_ERROR: Record<LoginError, TranslationKey> = {
 /**
  * The reasons the Admin App's login page shows a message for, as the `errorMessage` search parameter or the login page's load names them:
  *
- * - `loginFailed`: the session was not there, or the user's data could not be read.
+ * - `loginFailed`: the user's data could not be read and no session was left.
  * - `userNotAuthorized`: the signed-in user may not use the Admin App.
  * - `loggedOutAutomatically`: a logout count ran out with no one to cancel it, and the session was ended.
  * - `loggedOutElsewhere`: the user logged out in another tab or window.

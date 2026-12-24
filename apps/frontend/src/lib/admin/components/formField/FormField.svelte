@@ -4,7 +4,7 @@
 
 One labelled control of an Admin form: the label, the control, an optional hint and an optional error, the hint and the error tied to the control by `aria-describedby`.
 
-- `type` chooses the control: a text-like `input` (`text`, `email`, `search`, `number`), a `select` with the caller's options, a `textarea`, a `file` input or a `checkbox`, whose label sits beside the box.
+- `type` chooses the control: a text-like `input` (`text`, `email`, `url`, `search`, `number`), a `select` with the caller's options, a `textarea`, a `file` input or a `checkbox`, whose label sits beside the box.
 - While `error` is non-empty the control has `aria-invalid="true"` and the error is shown below it with a warning icon.
 - `required` sets the native attribute and shows a visible marker after the label; it is hidden from assistive technology, which announces the attribute.
 - Every other property, `name` and `data-testid` included, goes to the control, not to the wrapper.

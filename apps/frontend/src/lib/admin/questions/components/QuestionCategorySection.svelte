@@ -147,7 +147,7 @@ One category of the Admin App's question list: a header band with the category's
       rowHeader: true,
       sticky: true,
       cell: questionCell,
-      cellClass: 'wrap-anywhere'
+      cellClass: 'wrap-anywhere hyphens-auto'
     },
     { id: 'type', header: t('adminApp.questions.columns.type'), cell: typeCell },
     {
@@ -259,7 +259,9 @@ One category of the Admin App's question list: a header band with the category's
     {/if}
   </div>
   {#if tableRows.length > 0}
+    <!-- A hyphenated column may shrink to a part of a word, so only the names, which are of any length, are hyphenated. -->
     <AdminTable
+      class="hyphens-none"
       rows={tableRows}
       rowId={(row) => (reorder ? String(row.position) : row.question.id)}
       {columns}

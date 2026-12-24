@@ -108,7 +108,7 @@
     <div class="mb-md flex items-start justify-between">
       <div class="gap-sm flex items-center">
         <span
-          class="badge badge-lg font-medium {job.status === 'completed'
+          class="badge badge-lg font-normal {job.status === 'completed'
             ? 'badge-success'
             : job.status === 'failed'
               ? 'badge-error'
@@ -145,17 +145,17 @@
     <!-- Job metadata in a clean grid -->
     <div class="mb-md gap-md grid grid-cols-1 md:grid-cols-3">
       <div class="flex flex-col">
-        <span class="text-secondary text-sm font-medium tracking-wide uppercase">{t('adminApp.jobs.author')}</span>
-        <span class="mt-xs text-sm font-medium">{job.author}</span>
+        <span class="text-secondary text-sm font-normal tracking-wide uppercase">{t('adminApp.jobs.author')}</span>
+        <span class="mt-xs text-sm font-normal">{job.author}</span>
       </div>
       <div class="flex flex-col">
-        <span class="text-secondary text-sm font-medium tracking-wide uppercase">{t('adminApp.jobs.started')}</span>
-        <time class="mt-xs text-sm font-medium" datetime={job.startTime}>{startTime}</time>
+        <span class="text-secondary text-sm font-normal tracking-wide uppercase">{t('adminApp.jobs.started')}</span>
+        <time class="mt-xs text-sm font-normal" datetime={job.startTime}>{startTime}</time>
       </div>
       {#if job.endTime}
         <div class="flex flex-col">
-          <span class="text-secondary text-sm font-medium tracking-wide uppercase">{t('adminApp.jobs.duration')}</span>
-          <span class="mt-xs text-sm font-medium">{formatJobDuration(job)}</span>
+          <span class="text-secondary text-sm font-normal tracking-wide uppercase">{t('adminApp.jobs.duration')}</span>
+          <span class="mt-xs text-sm font-normal">{formatJobDuration(job)}</span>
         </div>
       {/if}
     </div>
@@ -168,7 +168,7 @@
         <div class="mb-sm flex items-center justify-between">
           <div class="gap-sm flex items-center">
             <span class="loading loading-spinner loading-sm text-warning"></span>
-            <span class="text-warning text-sm font-medium">{t('adminApp.jobs.aborting')}</span>
+            <span class="text-warning text-sm font-normal">{t('adminApp.jobs.aborting')}</span>
           </div>
           <span class="text-secondary text-xs">{abortingProgress}</span>
         </div>

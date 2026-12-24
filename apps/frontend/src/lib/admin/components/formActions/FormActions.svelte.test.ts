@@ -162,6 +162,15 @@ describe('FormActions', () => {
     expect(byTestId(target, 'save')!.getAttribute('aria-describedby')?.split(' ')[0]).toBe('elsewhere');
   });
 
+  it('describes Save by `submitDescribedBy` in every state, after the reason while disabled', async () => {
+    const { target, props } = await render({ submitDescribedBy: 'summary' });
+    expect(byTestId(target, 'save')!.getAttribute('aria-describedby')).toBe('summary');
+    props.submitDisabled = true;
+    props.submitDisabledReasonId = 'elsewhere';
+    flushSync();
+    expect(byTestId(target, 'save')!.getAttribute('aria-describedby')).toBe('elsewhere summary');
+  });
+
   it('renders no reason line while Save is enabled', async () => {
     const { target } = await render({ submitDisabledReason: 'No changes to save.' });
     expect(target.textContent).not.toContain('No changes to save.');

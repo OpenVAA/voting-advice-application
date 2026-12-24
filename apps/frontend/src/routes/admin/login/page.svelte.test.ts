@@ -1,17 +1,24 @@
 /**
  * The Admin App login page's message, mounted for real: it is the kit's status banner, an alert mounted before any message, which the heading names by its sentence alone, that can be dismissed and that comes back on the next refusal even with the same sentence.
+ *
+ * It also holds the page's hero: the project's admin poster pair with its alt, or the default poster, decorative, when the project has none.
  */
 
 import { flushSync, mount, tick, unmount } from 'svelte';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { Component } from 'svelte';
+import type { AppCustomization } from '#lib/contexts/app/appCustomization.type.ts';
 
 function t(key: string, params?: Record<string, unknown>): string {
   return params ? `${key}${JSON.stringify(params)}` : key;
 }
 
+/** The customization the fake context answers with. */
+const customization: { current: AppCustomization } = { current: {} };
+
 const context = {
   t,
+  appCustomization: customization,
   getRoute: { current: () => '/admin/login' },
   appSettings: { projectClosed: false },
   darkMode: false,
@@ -42,8 +49,13 @@ vi.mock('#lib/contexts/layout/index.ts', () => ({
 vi.mock('#layouts/main/index.ts', () => ({
   MainContent: (
     anchor: unknown,
-    props: { heading?: (anchor: unknown) => void; children?: (anchor: unknown) => void }
+    props: {
+      hero?: (anchor: unknown) => void;
+      heading?: (anchor: unknown) => void;
+      children?: (anchor: unknown) => void;
+    }
   ) => {
+    props.hero?.(anchor);
     props.heading?.(anchor);
     props.children?.(anchor);
   }
@@ -67,6 +79,7 @@ afterEach(() => {
   for (const fn of teardown.reverse()) fn();
   teardown = [];
   mocks.submit = undefined;
+  customization.current = {};
 });
 
 function render(signedOutReason?: string): HTMLElement {
@@ -125,5 +138,28 @@ describe('the admin login page message', () => {
     expect(notice(target).textContent).not.toContain('error.wrongEmailOrPassword');
     await refuse(400);
     expect(notice(target).textContent).toContain('error.wrongEmailOrPassword');
+  });
+});
+
+describe('the admin login hero', () => {
+  it("shows the project's admin poster, its dark variant by colour scheme and its alt", () => {
+    customization.current = {
+      adminPoster: { url: 'https://x/a.png', urlDark: 'https://x/a-dark.png', alt: 'Admin poster' }
+    };
+    const target = render();
+    const img = target.querySelector('picture img');
+    expect(img?.getAttribute('src')).toBe('https://x/a.png');
+    expect(img?.getAttribute('alt')).toBe('Admin poster');
+    const source = target.querySelector('picture source');
+    expect(source?.getAttribute('media')).toBe('(prefers-color-scheme: dark)');
+    expect(source?.getAttribute('srcset')).toBe('https://x/a-dark.png');
+  });
+
+  it('shows the default admin poster, decorative and with no dark variant, when the project has none', () => {
+    const target = render();
+    const img = target.querySelector('picture img');
+    expect(img?.getAttribute('src')).toBe('/images/hero-admin.png');
+    expect(img?.getAttribute('alt')).toBe('');
+    expect(target.querySelector('picture source')).toBeNull();
   });
 });

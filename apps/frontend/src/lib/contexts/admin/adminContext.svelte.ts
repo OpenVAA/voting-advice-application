@@ -1,7 +1,7 @@
 import { onMount } from 'svelte';
 import { EntryFlowHolder } from '#lib/auth/entryFlow/index.ts';
 import { heardLogoutAnnouncement, listenForLogoutAnnouncements } from '#lib/auth/logoutAnnouncement.ts';
-import { leaveTo, leaveUnasked } from '#lib/components/preventNavigation/navigationGuards.ts';
+import { dropLinksOfPageLeft, leaveTo, leaveUnasked } from '#lib/components/preventNavigation/navigationGuards.ts';
 import { page } from '$app/state';
 import { adminContext } from './getAdminContext';
 import { jobStates } from './jobStates.svelte';
@@ -59,9 +59,10 @@ export class AdminContextProvider implements AdminContext {
   readonly openFeedbackModal!: AppContext['openFeedbackModal'];
   readonly locale!: AppContext['locale'];
   readonly locales!: AppContext['locales'];
-  readonly darkMode!: AppContext['darkMode'];
   readonly getRoute!: AppContext['getRoute'];
   readonly surveyLink!: AppContext['surveyLink'];
+  readonly research!: AppContext['research'];
+  readonly applyResearchParams!: AppContext['applyResearchParams'];
   readonly userPreferences!: AppContext['userPreferences'];
   readonly t!: AppContext['t'];
   readonly translate!: AppContext['translate'];
@@ -189,7 +190,7 @@ export class AdminContextProvider implements AdminContext {
     // Forward appContext INSTEAD of spreading it: appContext is an own-enumerable class instance, so every member can be copied onto this instance.
     // authContext is NOT assigned — its members are forwarded individually above. appContext carries NO auth key, so this forward cannot overwrite isAuthenticated (a getter-only accessor) or the auth arrow fields — no exclusion needed.
     //
-    // Use inheritContextMembers (NOT Object.assign) so the bare reactive accessors (appSettings / dataRoot / darkMode) are forwarded as LIVE accessors; Object.assign would snapshot and freeze their reactivity for consumers.
+    // Use inheritContextMembers (NOT Object.assign) so the bare reactive accessors (appSettings / dataRoot) are forwarded as LIVE accessors; Object.assign would snapshot and freeze their reactivity for consumers.
     inheritContextMembers(this, this.#appContext);
 
     onMount(() =>
@@ -200,6 +201,7 @@ export class AdminContextProvider implements AdminContext {
       })
     );
     onMount(listenForLogoutAnnouncements);
+    dropLinksOfPageLeft();
   }
 
   /**
@@ -211,7 +213,7 @@ export class AdminContextProvider implements AdminContext {
   };
 
   /**
-   * Go to the login page after the session has ended, with the guards stood down, so that a navigation held while a Log out runs does not hold this one. The browser always leaves: a navigation that did not move it, or that rejected, is followed by a full load of the login page.
+   * Go to the login page after the session has ended, with the guards stood down, so that a navigation held while a Log out runs does not hold this one. The browser always gets there: a navigation that did not bring it there, because it moved nothing or another overtook it, or that rejected, is followed by a full load of the login page.
    * @param reason - Why the session ended, which the login page receives as its `errorMessage`, if the login screen is to say so.
    * @param addressBefore - The address the page stood at when the session ended.
    */
