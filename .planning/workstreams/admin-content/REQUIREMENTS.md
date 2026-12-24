@@ -118,10 +118,10 @@
 
 ### Close (CLOSE)
 
-- [ ] **CLOSE-01**: Every new page passes the WCAG 2.1 AA axe gate in light and dark, works by keyboard alone and at 320 px, and ships in all seven locales.
-- [ ] **CLOSE-02**: The new features' tests join the canonical E2E suite, and one full run is green.
-- [ ] **CLOSE-03**: The publishers' guide explains setting up an election in the Admin App from an empty project to a confirmed official list. The developers' guide covers adding a collection.
-- [ ] **CLOSE-04**: An E2E test builds a project from nothing in the Admin App alone and a voter gets results from it.
+- [x] **CLOSE-01**: Every new page passes the WCAG 2.1 AA axe gate in light and dark, works by keyboard alone and at 320 px, and ships in all seven locales.
+- [x] **CLOSE-02**: The new features' tests join the canonical E2E suite, and one full run is green.
+- [x] **CLOSE-03**: The publishers' guide explains setting up an election in the Admin App from an empty project to a confirmed official list. The developers' guide covers adding a collection.
+- [x] **CLOSE-04**: An E2E test builds a project from nothing in the Admin App alone and a voter gets results from it.
 
 ## Assumptions for the operator
 

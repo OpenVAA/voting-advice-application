@@ -5,7 +5,7 @@ This file is the roadmap of the `admin-content` workstream (branch `feat/admin-c
 ## Milestones
 
 - ✅ **v2.21 Admin App — Component Harmonisation & Question Editing** — Phases 240-248 (shipped 2026-12-18; audit `tech_debt`, no gaps)
-- 📋 **v2.24 Admin App — Complete** — Phases 280-292 (planned 2026-12-23)
+- 📋 **v2.24 Admin App — Complete** — Phases 280-292 (built 2026-12-24, awaiting the operator's review)
 
 ## Phases
 
@@ -209,7 +209,7 @@ Full details: `.planning/milestones/v2.21-ROADMAP.md` · requirements: `.plannin
   2. The new specs are in the canonical suite and one full run is green.
   3. Accessibility, 320 px and locale checks cover every new page.
   4. The guides are published with screenshots.
-**Plans**: TBD
+**Plans**: 292-01
 **UI hint**: yes
 
 ## Progress
@@ -237,4 +237,4 @@ Full details: `.planning/milestones/v2.21-ROADMAP.md` · requirements: `.plannin
 | 289. Contestant Accounts and Filters | v2.24 | 1/1 | Complete | 2026-12-24 |
 | 290. Mass Mail | v2.24 | 1/1 | Complete | 2026-12-24 |
 | 291. Official Nomination List | v2.24 | 1/1 | Complete | 2026-12-24 |
-| 292. Admin App End to End — Sign-off and Docs | v2.24 | 0/TBD | Not started | - |
+| 292. Admin App End to End — Sign-off and Docs | v2.24 | 1/1 | Complete | 2026-12-24 |
