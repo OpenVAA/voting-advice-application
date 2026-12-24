@@ -113,7 +113,6 @@ export type TranslationKey =
   | 'adminApp.branding.images.dark'
   | 'adminApp.branding.images.darkNeedsLight'
   | 'adminApp.branding.images.light'
-  | 'adminApp.branding.images.remove'
   | 'adminApp.branding.images.removeDark'
   | 'adminApp.branding.images.removeDarkConfirm'
   | 'adminApp.branding.images.removeLight'

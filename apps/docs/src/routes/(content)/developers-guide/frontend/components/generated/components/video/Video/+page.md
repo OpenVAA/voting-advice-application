@@ -8,7 +8,7 @@ It's best to supply a number of sources, such as `mp4` and `webm` to support dif
 
 ### Captions
 
-The player fetches the caption file itself, parses it and draws the active cues over the picture. The overlay is hidden from assistive technology and is never a live region: the transcript is the text path to the same words. Cue text is rendered as text, with only `<i>`, `<b>` and `<u>` built as elements, so no markup in a caption file reaches the page. The native `<track>` is fed a WebVTT file generated from the same cues and is kept `hidden`, so the browser draws no captions of its own; it serves the native fullscreen player of an iPhone (see Fullscreen). A caption load belongs to the `load` that started it and is aborted by the next one. A file that cannot be loaded is reported to the client error relay and the video plays without captions.
+The player fetches the caption file itself, parses it and draws the active cues over the picture. The overlay is hidden from assistive technology and is never a live region: the transcript is the text path to the same words. Cue text is rendered as text, with only `<i>`, `<b>` and `<u>` built as elements, so no markup in a caption file reaches the page. The native `<track>` is fed a WebVTT file generated from the same cues and is kept `hidden`, so the browser draws no captions of its own; it serves the native fullscreen player of an iPhone (see Fullscreen). A caption load belongs to the `load` that started it and is aborted by the next one. A file that cannot be loaded, is truncated or holds no cues is reported to the client error relay and the video plays without captions.
 
 You can hide some of the controls using the `hideControls` property, in which case you should implement the functionality otherwise by binding to the control functions (see below).
 
@@ -16,11 +16,11 @@ The player will try to unmute the video when the user first interacts with it. Y
 
 ### Fullscreen
 
-The fullscreen button in the controls puts the player's own box in fullscreen through the Fullscreen API, so the app's captions, controls and settings stay; the box then fills the screen and letterboxes the video. Where the API is missing but the video has `webkitEnterFullscreen`, as on an iPhone, the button opens the native fullscreen player instead: the native track is set `showing` first when the captions are on, and the app's caption layer hides while the native player is open. When the native player closes, the track returns to `hidden` and the app's captions show again. A refused request is logged at debug level and changes nothing.
+The fullscreen button in the controls puts the player's own box in fullscreen through the Fullscreen API, so the app's captions, controls and settings stay; the box then fills the screen and letterboxes the video. Where the API is missing but the video has `webkitEnterFullscreen`, as on an iPhone, the button opens the native fullscreen player instead: the native track is set `showing` first when the captions are on, and the app's caption layer hides while the native player is open. When the native player closes, the track returns to `hidden` and the app's captions show again. A refused request is logged at debug level and changes nothing. Where the browser offers neither way, the button is not shown.
 
 ### Viewer settings
 
-The settings button in the controls opens `VideoSettings`, where the viewer chooses the caption size, colour and background and the playback speed. A choice applies at once and is kept on the device, in `localStorage`, for every later video; it is never sent to the backend or to analytics. The speed applies to the main video only, never to the waiting loop. When the user agent asks for more contrast (`prefers-contrast: more`), the caption background is solid whatever the stored choice. A video without speech offers only the speed.
+The settings button in the controls opens `VideoSettings`, where the viewer chooses the caption size, colour and background and the playback speed. A choice applies at once and is kept on the device, in `localStorage`, for every later video; it is never sent to the backend or to analytics. The speed applies to the main video only, never to the waiting loop. When the user agent asks for more contrast (`prefers-contrast: more`), the caption background is solid whatever the stored choice, and the dialog does not offer it. A video without speech offers only the speed.
 
 User choices are held in the in-memory `videoSessionChoices` rune handle for the page session; a page reload starts afresh. The preferences included are `muted`, `captionsHidden` and `transcriptVisible`. Until the user has shown or hidden the captions or the transcript, `showCaptions` and `showTranscript` decide; a `showCaptions` or `showTranscript` given to `load` applies to the video it loads.
 
@@ -29,6 +29,7 @@ User choices are held in the in-memory `videoSessionChoices` rune handle for the
 If not provided, the `video` element will be hidden until these properties are provided using the `load` function.
 
 - `title`: The title of the video for labelling.
+- `titleLang`, `descriptionLang`, `transcriptLang`: Optional languages of the `title`, `description` and `transcript`, set as the `lang` of the elements that carry them, for a text that fell back to another language than the UI's.
 - `sources`: The source URLs of the video.
 - `captions`: The caption file as an object `{ src, lang }`: its URL and the language of the file itself, resolved from the stored per-locale caption map. The file may be WebVTT or SRT. The overlay's `lang` and the native track's `srclang` are that language, not the UI locale.
 - `poster`: The poster image URL for the video.
@@ -45,7 +46,7 @@ The main video never starts by itself through the `autoplay` attribute: `load` d
 
 While the loop shows, a toggle in its bottom-left corner pauses and resumes it. Once the voter pauses a loop, every later loop starts paused for the rest of the tab's session, also after a reload.
 
-Pressing the play button starts the main video from the beginning with sound and removes the loop. While the button is shown, nothing else starts the main video. Resuming, replaying and the controls' play button keep the voter's mute choice.
+Pressing the play button starts the main video from the beginning with sound and removes the loop. Focus on the button moves to the controls that replace it. While the button is shown, nothing else starts the main video. Resuming, replaying and the controls' play button keep the voter's mute choice.
 
 ### Other properties
 
@@ -83,7 +84,7 @@ Pressing the play button starts the main video from the beginning with sound and
 
 ### Tracking events
 
-- `video`: The video player creates an analytics event for each video viewed which combines a number of properties. See the `VideoTrackingEventData` in `Video.type.ts` for a complete description. The event is started and submitted when:
+- `video`: The video player creates an analytics event for each video shown, whether or not it is started, which combines a number of properties. See the `VideoTrackingEventData` in `Video.type.ts` for a complete description. The event is started and submitted when:
   - the component is created/destroyed
   - when the video shown is changed with `load`
   - when the page's visibility changes to `hidden`.

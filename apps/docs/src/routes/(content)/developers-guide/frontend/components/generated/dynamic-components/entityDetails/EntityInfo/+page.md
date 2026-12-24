@@ -10,11 +10,12 @@ This is a dynamic component, because it accesses `appSettings` and `dataRoot` fr
 
 - `entity`: A possibly wrapped entity, e.g. a candidate or a party, or its `Match`.
 - `questions`: An array of `info` questions.
+- `linkParent`: Whether the nominating organization links to its results page. Default: `true`
 - Any valid attributes of a `<div>` element
 
 ### Settings
 
-- `results.sections: 'organization'`: Whether to show a link to the nominating organization.
+- `results.sections: 'organization'`: Whether to show a link to the nominating organization, unless `linkParent` is `false`.
 - `survey.showIn: 'entityDetails'`: Whether to show the survey banner.
 
 ### Usage

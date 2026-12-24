@@ -8,6 +8,7 @@ A choice applies at once through `onChange`; the dialog has no save button, and 
 
 - `preferences`: The viewer's current preferences, shown as the chosen options.
 - `showCaptionOptions`: Whether to offer the caption size, colour and background.
+- `prefersMoreContrast`: Whether the user agent asks for more contrast. The captions then have a solid background whatever the stored choice, so the sample shows one and the background is not offered. Default: `false`
 
 ### Callbacks
 
@@ -30,6 +31,7 @@ A choice applies at once through `onChange`; the dialog has no save button, and 
   bind:this={settings}
   preferences={readVideoViewerPreferences()}
   showCaptionOptions={!noSpeech}
+  prefersMoreContrast={moreContrast?.current ?? false}
   onChange={(next) => writeVideoViewerPreferences(next)}
 />
 ```

@@ -8,6 +8,12 @@ The top-bar button that cancels what the page is doing, shown while the page's `
 
 Accesses `AppContext` and `LayoutContext`.
 
+### Usage
+
+```tsx
+<CancelAction />
+```
+
 ## Source
 
 - Component: [apps/frontend/src/lib/dynamic-components/topBarActions/CancelAction.svelte](https://github.com/OpenVAA/voting-advice-application/blob/main/apps/frontend/src/lib/dynamic-components/topBarActions/CancelAction.svelte)

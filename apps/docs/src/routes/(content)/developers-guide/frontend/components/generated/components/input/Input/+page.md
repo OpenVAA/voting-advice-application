@@ -48,6 +48,7 @@ Multilingual features are only available if the `locales` store contains more th
 - `minItems`: The minimum number of rows for a `multiple-text` input, or the fewest choices to rank for a `ranking` input. @default 1
 - `maxItems`: The maximum number of rows for a `multiple-text` input, or the most choices to rank for a `ranking` input.
 - `warnUnmetConstraint`: Whether the sentence of a `ranking` input stating how many choices to rank is drawn in the warning colour while the number ranked is outside the bounds. @default false
+- `rangeLabels`: The labels of the two ends of a `ranking` input, shown above and below the ranking when given and not blank.
 - `maxFilesize`: The maximum file size for `image` inputs. @default `20 * 1024**2` (20MB)
 - `multilingualInfo`: Additional info displayed below the input for multilingual input together with possible `info`. @default t('components.input.multilingualInfo')
 - `accept`: The file types the `image` kind's file dialog offers. @default `'image/jpeg, image/png, image/gif'`

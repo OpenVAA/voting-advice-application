@@ -25,6 +25,10 @@ The seek slider is a native range input below the buttons, last in the Tab order
 - `onTryUnmute`: Called on any press of a tap zone, and before the caption, jump and play buttons' own handlers.
 - Any valid attributes of a `<div>` element.
 
+### Bindable functions
+
+- `focusMainControl`: Moves keyboard focus to the play/pause button, or to the seek slider when that button is hidden.
+
 ### Usage
 
 ```tsx

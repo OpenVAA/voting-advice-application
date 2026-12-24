@@ -15,8 +15,6 @@ import type { AppGate } from './appGates';
  * 3. **The table is frozen.** A request handler that could rewrite its own gate mid-request is a worse shape than two conditionals. The freeze is asserted, including that a write throws, rather than assumed from the `Object.freeze` call being visible in the source.
  * 4. **The two rows' redirect descriptors differ, deliberately.** The candidate row bounces an unauthenticated caller with 303 and a redirect target; the admin row bounces with 307 and the error-message value its protected layout already uses. Those are the shapes each side uses, and the table carries the difference as data so the hook does not have to branch on it.
  * 5. **A descriptor names a route KEY, never a path.** Route strings have one producer in this app; a descriptor holding a pre-built path would be a second one.
- *
- * The cross-file half of point 4 — that the admin row's error-message value is the SAME value the admin protected layout redirects with — is asserted in `routeConsistency.test.ts`, which is the file that already reads the tree from disk.
  */
 
 /** A route id shaped like an admin route's neighbour: its first segment begins with the admin segment but is not it. This is the substring-match escalation case, spelled out rather than generated. */

@@ -25,6 +25,7 @@
     "../supabase/supabase/functions/_shared/mailTemplates.ts",
     "../supabase/supabase/functions/_shared/mailBranding.ts",
     "../supabase/supabase/functions/_shared/escapeHtml.ts",
+    "../supabase/supabase/functions/_shared/failureDetail.ts",
     "../supabase/supabase/functions/_shared/guards.ts",
     "scripts/i18n/instanceMessages.ts",
     "scripts/i18n/instanceMessages.test.ts",

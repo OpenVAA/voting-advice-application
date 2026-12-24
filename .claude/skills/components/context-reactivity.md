@@ -58,7 +58,7 @@ colour-scheme preference. Plus: `selectedElections`,
 `nominationCounts` (voter: the nomination counts per selected election and entity type, at the
 voter's most specific constituency; read `ctx.nominationCounts[electionId]?.[type]`),
 `electionsWithNominations` (voter: the selected elections that have nominations, empty until
-nominations settle), `resultsAvailable`, `resultsPreview`, `resultsPreviewOpen`, `idTokenClaims`,
+nominations settle), `resultsAvailable`, `resultsPreview`, `resultsPreviewElection`, `resultsPreviewOpen`, `idTokenClaims`,
 `isPreregistered`, `isAuthenticated`, `preregistrationElections`,
 `preregistrationNominations`, and on the app context (so every context) `research`, the tab's research
 state, read as `ctx.research.testCondition` (the active test condition's name or `undefined`) and
