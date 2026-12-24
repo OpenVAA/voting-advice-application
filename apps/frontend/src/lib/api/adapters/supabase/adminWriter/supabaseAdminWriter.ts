@@ -21,6 +21,7 @@ import {
   ContestantLinkSentSchema,
   ContestantListPageSchema,
   fetchAllRows,
+  isPlainObject,
   log,
   NominationActionsReplySchema,
   NominationPanelSchema,
@@ -42,7 +43,11 @@ import { UniversalAdapter } from '#lib/api/base/universalAdapter.ts';
 import { constants } from '#lib/utils/constants.ts';
 import { supabaseAdapterMixin } from '../supabaseAdapter';
 import { invokeWithEdgeRuntimeRetry } from '../utils/edgeRuntimeRefusal';
-import { removeUploadedEntityImages, uploadEntityImage as uploadEntityImageFile } from '../utils/entityImageUpload';
+import {
+  removePublicAssets,
+  removeUploadedEntityImages,
+  uploadEntityImage as uploadEntityImageFile
+} from '../utils/entityImageUpload';
 import { mapRowToDb } from '../utils/mapRow';
 import { parseWithPartialPreserve, reportParseFailure } from '../utils/parseOutcome';
 import { isRefusal } from '../utils/refusalCodes';
@@ -192,13 +197,13 @@ export type VersionedWriteOutcome =
 export type AdminEntityUpdateOutcome = VersionedWriteOutcome;
 
 /**
- * The outcome of reading the project's branding: the stored `customization` as it is, unvalidated, so the editor can show a member that no longer passes, with the row's `updated_at` as the version a save carries. `version` is null when the project has no settings row yet.
+ * The outcome of reading the project's stored customization: the column as it is, unvalidated, so the editor can show a member that no longer passes, with the row's `updated_at` as the version a save carries. `version` is null when the project has no settings row yet.
  */
-export type BrandingReadOutcome =
-  { type: 'ok'; customization: Record<string, unknown>; version: string | null } | { type: 'failure' };
+export type CustomizationReadOutcome =
+  { type: 'success'; customization: Record<string, unknown>; version: string | null } | { type: 'failure' };
 
-/** The outcome of saving the project's branding, a {@link VersionedWriteOutcome}. */
-export type BrandingSaveOutcome = VersionedWriteOutcome;
+/** The outcome of saving the project's customization, a {@link VersionedWriteOutcome}. */
+export type CustomizationSaveOutcome = VersionedWriteOutcome;
 
 /** An entity as the admin page edits it, with `version` the exact `updated_at` string every write of it carries. */
 export type AdminContestantEntity =
@@ -478,7 +483,7 @@ export class SupabaseAdminWriter extends supabaseAdapterMixin(UniversalAdapter) 
    *
    * Asked through this adapter's own client, so the answer is about the request's verified session and its `grants` claim -- the same claim every RLS policy reads -- and the matrix is never re-derived in TypeScript. The project is the adapter's configured one, never a caller-supplied id.
    *
-   * Fails closed: an RPC error or any answer other than a literal `true` is `false`.
+   * Fails closed: an RPC error, which is logged by its SQLSTATE, or any answer other than a literal `true` is `false`.
    * @param permission - A member of the database's `grant_permission` enum.
    * @returns `true` only when `user_can` answers `true`.
    */
@@ -488,7 +493,11 @@ export class SupabaseAdminWriter extends supabaseAdapterMixin(UniversalAdapter) 
       p_target_id: this.projectId,
       p_permission: permission
     });
-    return !error && data === true;
+    if (error) {
+      reportRpcFailure('user_can', error.code);
+      return false;
+    }
+    return data === true;
   }
 
   /**
@@ -1752,64 +1761,55 @@ export class SupabaseAdminWriter extends supabaseAdapterMixin(UniversalAdapter) 
   }
 
   /**
-   * Read the project's branding: its settings row's `customization` and `updated_at`, through the caller's own client.
+   * Read the project's stored customization: its settings row's `customization` and `updated_at`, through the caller's own client.
    *
    * The column is returned unvalidated: a member the read side would drop is still shown to the editor, who can then correct or reset it. A column that is not an object is answered as an empty customization.
    * @returns The customization and its version, null when the project has no settings row, or a failure.
    */
-  async getBranding(): Promise<BrandingReadOutcome> {
+  async getStoredCustomization(): Promise<CustomizationReadOutcome> {
     const { data, error } = await this.scopedFrom('app_settings').select('customization, updated_at').maybeSingle();
     if (error) {
       reportRpcFailure('app_settings.select', error.code);
       return { type: 'failure' };
     }
-    if (!data) return { type: 'ok', customization: {}, version: null };
-    const { customization } = data;
+    if (!data) return { type: 'success', customization: {}, version: null };
     return {
-      type: 'ok',
-      customization:
-        typeof customization === 'object' && customization !== null && !Array.isArray(customization)
-          ? customization
-          : {},
+      type: 'success',
+      customization: isPlainObject(data.customization) ? data.customization : {},
       version: data.updated_at
     };
   }
 
   /**
-   * Write the project's branding, while its settings row still holds the version the edit was made on.
+   * Write the project's customization, while its settings row still holds the version the edit was made on.
    *
    * The update is filtered by the project and by `updated_at`, so a row written since it was read matches nothing and is never overwritten. Row-level security refuses an update silently as well, by matching no row, so when nothing matched the caller's `project.edit_app_settings` is asked through `user_can` to tell a concurrent edit (`changed`) from a refusal (`forbidden`). With no version the project has no row yet and one is inserted: a row inserted meanwhile answers `changed`, a refusal `forbidden`.
    *
    * A failure is logged by the call and its SQLSTATE alone, never the customization.
    * @param customization - The whole customization to store, already validated.
-   * @param expectedVersion - The `updated_at` the branding was read with, or null when it was read with no row.
+   * @param expectedVersion - The `updated_at` the customization was read with, or null when it was read with no row.
    * @returns The outcome, `saved` carrying the row's new version.
    */
-  async saveBranding(customization: StoredCustomization, expectedVersion: string | null): Promise<BrandingSaveOutcome> {
+  async saveCustomization(
+    customization: StoredCustomization,
+    expectedVersion: string | null
+  ): Promise<CustomizationSaveOutcome> {
     if (expectedVersion === null) {
       const { data, error } = await this.scopedFrom('app_settings')
         .insert({ customization })
         .select('updated_at')
         .single();
-      if (error) {
-        if (isRefusal(error, 'duplicate')) return { type: 'changed' };
-        reportRpcFailure('app_settings.insert', error.code);
-        return isRefusal(error, 'forbidden') ? { type: 'forbidden' } : { type: 'failure' };
-      }
-      return savedBranding('app_settings.insert', data);
+      if (error && isRefusal(error, 'duplicate')) return { type: 'changed' };
+      return versionedWriteOutcome('app_settings.insert', error, data);
     }
     const { data, error } = await this.scopedFrom('app_settings')
       .update({ customization })
       .eq('updated_at', expectedVersion)
       .select('updated_at');
-    if (error) {
-      reportRpcFailure('app_settings.update', error.code);
-      return { type: 'failure' };
-    }
     const [row] = data ?? [];
-    if (!row)
+    if (!error && !row)
       return (await this.callerMayOnProject('project.edit_app_settings')) ? { type: 'changed' } : { type: 'forbidden' };
-    return savedBranding('app_settings.update', row);
+    return versionedWriteOutcome('app_settings.update', error, row ?? null);
   }
 
   /**
@@ -1830,14 +1830,14 @@ export class SupabaseAdminWriter extends supabaseAdapterMixin(UniversalAdapter) 
     path: string;
     bytes: Uint8Array;
     contentType: string;
-  }): Promise<{ type: 'ok'; path: string } | { type: 'failure' }> {
+  }): Promise<{ type: 'success'; path: string } | { type: 'failure' }> {
     if (!this.#isBrandingPath(path))
       throw new Error("uploadBrandingObject: the path is not under the project's branding prefix");
     try {
       const { error } = await this.supabase.storage
         .from('public-assets')
         .upload(path, bytes, { contentType, upsert: false, cacheControl: STORED_IMAGE_CACHE_CONTROL });
-      if (!error) return { type: 'ok', path };
+      if (!error) return { type: 'success', path };
     } catch {
       // A transport failure is answered as a refusal is.
     }
@@ -1848,18 +1848,15 @@ export class SupabaseAdminWriter extends supabaseAdapterMixin(UniversalAdapter) 
   /**
    * Remove branding files no longer referenced, best effort, in one call.
    *
-   * Only the paths of files directly under this project's branding prefix are removed; any other path is ignored. A failure is logged by its step alone and never thrown: the save it follows has already landed.
+   * Only the paths of files directly under this project's branding prefix are removed; any other path is ignored. A failure is logged with a fixed message and never thrown: the save it follows has already landed.
    * @param paths - The object paths to remove.
    */
   async removeBrandingObjects(paths: ReadonlyArray<string>): Promise<void> {
-    const removable = paths.filter((path) => this.#isBrandingPath(path));
-    if (removable.length === 0) return;
-    try {
-      const { error } = await this.supabase.storage.from('public-assets').remove(removable);
-      if (error) log.warn(ORPHAN_BRANDING_MESSAGE, { step: 'remove-branding' });
-    } catch {
-      log.warn(ORPHAN_BRANDING_MESSAGE, { step: 'remove-branding' });
-    }
+    await removePublicAssets({
+      client: this.supabase,
+      paths: paths.filter((path) => this.#isBrandingPath(path)),
+      failureMessage: ORPHAN_BRANDING_MESSAGE
+    });
   }
 
   /** Whether a path names a file directly under this project's branding prefix. */
@@ -1978,28 +1975,16 @@ function reportRpcFailure(call: string, code: string | undefined): void {
 }
 
 /**
- * The saved outcome of a branding write's returned row, or a failure, logged by the call, when the row carries no version.
- * @param call - The write, for the failure record.
- * @param row - The row the write returned.
- * @returns The outcome.
- */
-function savedBranding(call: string, row: { updated_at: unknown } | null): BrandingSaveOutcome {
-  if (typeof row?.updated_at === 'string') return { type: 'saved', version: row.updated_at };
-  reportRpcFailure(call, 'reply');
-  return { type: 'failure' };
-}
-
-/**
- * The outcome of a version-guarded table update: the version the row now holds, or the refusal its SQLSTATE names.
+ * The outcome of a version-guarded table write: the version the row now holds, or the refusal its SQLSTATE names.
  * @param call - The table and operation, for the failure record.
- * @param error - The update's error.
- * @param data - The updated row's `updated_at`, or null when no row was updated.
+ * @param error - The write's error.
+ * @param data - The written row's `updated_at`, or null when no row was written. A value that is not a string is a failure.
  * @returns `saved`, `changed`, `forbidden` or a failure.
  */
 function versionedWriteOutcome(
   call: string,
   error: { code?: string } | null,
-  data: { updated_at: string } | null
+  data: { updated_at: unknown } | null
 ): VersionedWriteOutcome {
   if (error) {
     const refusal = rpcRefusalOf(error, ['rowChanged', 'forbidden']);
@@ -2008,6 +1993,10 @@ function versionedWriteOutcome(
   }
   if (data == null) {
     reportRpcFailure(call, 'no-row');
+    return { type: 'failure' };
+  }
+  if (typeof data.updated_at !== 'string') {
+    reportRpcFailure(call, 'reply');
     return { type: 'failure' };
   }
   return { type: 'saved', version: data.updated_at };

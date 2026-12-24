@@ -7,18 +7,15 @@
  */
 
 import { isPlainObject, PARTNER_LOGOS_MAX, staticSettings } from '@openvaa/app-shared';
-import { altOf, commit, readForSave, refused, textOf, uploadAndCommit, uploadedFileOf } from './brandingActions';
-import { brandingObjectPath, checkImageUpload } from './brandingUpload';
-import type { BrandingActionInput, BrandingActionResult, CurrentBranding, PendingObject } from './brandingActions';
+import { altOf, checkedImages, commit, readForSave, refused, stringOf, textOf } from './brandingSave';
+import type { StoredLocalizedImage } from '@openvaa/app-shared';
+import type { BrandingActionInput, BrandingActionResult, CurrentBranding } from './brandingSave';
 
 /** A stored entry as read, unvalidated. */
 type RawEntry = Record<string, unknown>;
 
-/** A stored locale image as written: a light path and an optional dark one. */
-type LocaleImage = { path: string; pathDark?: string };
-
 /**
- * Save one partner logo: create it when the form names no `id`, or update the entry with that `id`. A posted file replaces the stored one of its variant; the alt text and the link are replaced by the posted ones, the empty ones left out. A new entry needs a light file, and a locale's dark image needs a light image for that locale, posted or stored.
+ * Save one partner logo: create it when the form names no `id`, or update the entry with that `id`. A posted file replaces the stored one of its variant; the alt text and the link are replaced by the posted ones, the empty ones left out. A new light file of a locale drops that image's stored size and focal point, which described the old file. A new entry needs a light file, and a locale's dark image needs a light image for that locale, posted or stored.
  * @param input - The writer, the project and the form: `id`, the files `light`, `dark`, `locale.<code>.light` and `locale.<code>.dark` for each supported locale, `alt.<code>` and `href`.
  * @returns `partnerLogoSaved`, or `file` naming a refused file (and the entry, for an update), `invalid`, or a refusal of the save.
  */
@@ -43,24 +40,15 @@ export async function savePartnerLogo({ writer, projectId, form }: BrandingActio
     index = list.length;
   }
 
-  const objects: Record<string, PendingObject> = {};
-  for (const variant of fileVariants()) {
-    const file = await uploadedFileOf(form, variant);
-    if (!file) continue;
-    const checked = checkImageUpload('partnerLogo', file);
-    if (checked.type === 'refused')
-      return refused(400, {
-        type: 'file',
-        reason: checked.reason,
-        file: variant,
-        ...(postedId ? { entry: postedId } : {})
-      });
-    objects[variant] = {
-      path: brandingObjectPath(projectId, checked.ext),
-      bytes: checked.bytes,
-      contentType: checked.contentType
-    };
-  }
+  const checked = await checkedImages({
+    form,
+    projectId,
+    slot: 'partnerLogo',
+    names: fileVariants(),
+    refusal: postedId ? { entry: postedId } : {}
+  });
+  if (!checked.ok) return checked;
+  const { objects } = checked;
 
   const path = objects.light?.path ?? stringOf(stored?.path);
   if (!path) return invalidAt(`partnerLogos.${index}.path`, 'Expected a light image');
@@ -71,10 +59,15 @@ export async function savePartnerLogo({ writer, projectId, form }: BrandingActio
     const light = objects[`locale.${code}.light`];
     const dark = objects[`locale.${code}.dark`];
     if (!light && !dark) continue;
-    const localePath = light?.path ?? byLocale[code]?.path;
+    const storedImage = byLocale[code];
+    const localePath = light?.path ?? storedImage?.path;
     if (!localePath) return invalidAt(`partnerLogos.${index}.byLocale.${code}.path`, 'Expected a light image');
-    const localeDark = dark?.path ?? byLocale[code]?.pathDark;
-    byLocale[code] = { path: localePath, ...(localeDark ? { pathDark: localeDark } : {}) };
+    const localeDark = dark?.path ?? storedImage?.pathDark;
+    byLocale[code] = {
+      ...(light ? {} : storedImage),
+      path: localePath,
+      ...(localeDark ? { pathDark: localeDark } : {})
+    };
   }
 
   const alt = altOf(form);
@@ -90,14 +83,14 @@ export async function savePartnerLogo({ writer, projectId, form }: BrandingActio
   const next = [...list];
   next[index] = entry;
 
-  return uploadAndCommit({
+  return commit({
     writer,
     projectId,
     current,
     next: { ...current.customization, partnerLogos: next },
     group: 'partnerLogos',
     notice: 'partnerLogoSaved',
-    objects: Object.values(objects)
+    objects: Object.values(objects).filter((object) => object !== undefined)
   });
 }
 
@@ -227,21 +220,14 @@ function withList(current: CurrentBranding, list: Array<RawEntry>): Readonly<Rec
   return list.length > 0 ? { ...rest, partnerLogos: list } : rest;
 }
 
-/** A stored entry's locale images that hold a string light path, copied. */
-function storedByLocale(entry: RawEntry | undefined): Record<string, LocaleImage> {
-  const byLocale: Record<string, LocaleImage> = {};
-  if (!entry || !isPlainObject(entry.byLocale)) return byLocale;
-  for (const [code, image] of Object.entries(entry.byLocale)) {
-    if (!isPlainObject(image) || typeof image.path !== 'string') continue;
-    const pathDark = stringOf(image.pathDark);
-    byLocale[code] = { path: image.path, ...(pathDark ? { pathDark } : {}) };
-  }
-  return byLocale;
-}
-
-/** A value that is a non-empty string, or undefined. */
-function stringOf(value: unknown): string | undefined {
-  return typeof value === 'string' && value !== '' ? value : undefined;
+/** A stored entry's locale images that hold a string light path, each copied whole; the save validates the row they go into. */
+function storedByLocale(entry: RawEntry | undefined): Record<string, StoredLocalizedImage> {
+  if (!entry || !isPlainObject(entry.byLocale)) return {};
+  return Object.fromEntries(
+    Object.entries(entry.byLocale)
+      .filter(([, image]) => isPlainObject(image) && typeof image.path === 'string')
+      .map(([code, image]) => [code, { ...(image as StoredLocalizedImage) }])
+  );
 }
 
 /** An `invalid` refusal with one issue. */

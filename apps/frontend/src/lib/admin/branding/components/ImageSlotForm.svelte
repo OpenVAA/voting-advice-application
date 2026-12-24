@@ -43,7 +43,7 @@ One image slot of the branding editor (the logo, the favicon, one of the three a
   import { concatClass } from '#lib/utils/components.ts';
   import { enhance } from '$app/forms';
   import { imageMaxBytes, imageSizeText, imageTypes, SLOT_LABELS } from './imageSlotInfo';
-  import { isPageHeroSlot } from '../brandingGroups';
+  import { isPageHeroSlot, isPosterSlot } from '../brandingGroups';
   import type { TranslationKey } from '#types/generated/translationKey.ts';
   import type { ImageSlotFormProps } from './ImageSlotForm.type';
 
@@ -82,13 +82,7 @@ One image slot of the branding editor (the logo, the favicon, one of the three a
   };
 
   const isPageHero = $derived(isPageHeroSlot(imageSlot));
-  const isPoster = $derived(
-    isPageHero ||
-      imageSlot === 'poster' ||
-      imageSlot === 'contestantPoster' ||
-      imageSlot === 'adminPoster' ||
-      imageSlot === 'shareImage'
-  );
+  const isPoster = $derived(isPageHero || isPosterSlot(imageSlot));
   const saveAction = $derived(isPageHero ? '?/savePageHero' : '?/saveImage');
   const removeAction = $derived(isPageHero ? '?/removePageHero' : '?/removeImage');
   const slotName = $derived(t(SLOT_LABELS[imageSlot].name));

@@ -3,6 +3,7 @@ import {
   BRANDING_GROUPS,
   groupOfMember,
   IMAGE_SLOTS,
+  isImageSlot,
   isPageHeroSlot,
   issuesOutsideGroup,
   PAGE_HERO_SLOTS,
@@ -68,6 +69,16 @@ describe('IMAGE_SLOTS', () => {
       'adminPoster',
       'shareImage'
     ]);
+  });
+});
+
+describe('isImageSlot', () => {
+  test('tells an image slot from any other value', () => {
+    expect(isImageSlot('poster')).toBe(true);
+    expect(isImageSlot('aboutHero')).toBe(false);
+    expect(isImageSlot('theme')).toBe(false);
+    expect(isImageSlot(undefined)).toBe(false);
+    expect(isImageSlot(7)).toBe(false);
   });
 });
 

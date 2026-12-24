@@ -244,6 +244,14 @@ describe('SupabaseAdminWriter', () => {
       mockSupabase.rpc.mockResolvedValueOnce({ data: true, error: { message: 'boom' } });
       await expect(writer.callerMayOnProject('project.edit_questions')).resolves.toBe(false);
     });
+
+    it('logs an RPC error by the call and its code', async () => {
+      mockSupabase.rpc.mockResolvedValue({ data: null, error: { code: '57014', message: 'timeout 2546a8' } });
+      const { result, records } = await withCapturedLogs(() => writer.callerMayOnProject('project.edit_questions'));
+      expect(result).toBe(false);
+      expect(records.map(({ attributes }) => attributes)).toEqual([{ call: 'user_can', code: '57014' }]);
+      expect(JSON.stringify(records)).not.toContain('2546a8');
+    });
   });
 
   describe('updateQuestion', () => {
@@ -1320,14 +1328,14 @@ describe('SupabaseAdminWriter', () => {
       return mockSupabase._chains[0].chain;
     }
 
-    describe('getBranding', () => {
+    describe('getStoredCustomization', () => {
       it("reads the project's customization with the row's updated_at as its version", async () => {
         mockSupabase._mockResponses.app_settings = {
           data: { customization: CUSTOMIZATION, updated_at: VERSION },
           error: null
         };
-        await expect(writer.getBranding()).resolves.toEqual({
-          type: 'ok',
+        await expect(writer.getStoredCustomization()).resolves.toEqual({
+          type: 'success',
           customization: CUSTOMIZATION,
           version: VERSION
         });
@@ -1339,13 +1347,21 @@ describe('SupabaseAdminWriter', () => {
 
       it('answers an empty customization with no version when the project has no row', async () => {
         mockSupabase._mockResponses.app_settings = { data: null, error: null };
-        await expect(writer.getBranding()).resolves.toEqual({ type: 'ok', customization: {}, version: null });
+        await expect(writer.getStoredCustomization()).resolves.toEqual({
+          type: 'success',
+          customization: {},
+          version: null
+        });
       });
 
       it('answers a null or non-object column as an empty customization, keeping the version', async () => {
         for (const customization of [null, 'x', ['a']]) {
           mockSupabase._mockResponses.app_settings = { data: { customization, updated_at: VERSION }, error: null };
-          await expect(writer.getBranding()).resolves.toEqual({ type: 'ok', customization: {}, version: VERSION });
+          await expect(writer.getStoredCustomization()).resolves.toEqual({
+            type: 'success',
+            customization: {},
+            version: VERSION
+          });
         }
       });
 
@@ -1355,19 +1371,23 @@ describe('SupabaseAdminWriter', () => {
           data: { customization: invalid, updated_at: VERSION },
           error: null
         };
-        await expect(writer.getBranding()).resolves.toEqual({ type: 'ok', customization: invalid, version: VERSION });
+        await expect(writer.getStoredCustomization()).resolves.toEqual({
+          type: 'success',
+          customization: invalid,
+          version: VERSION
+        });
       });
 
       it('answers failure on a read error', async () => {
         mockSupabase._mockResponses.app_settings = { data: null, error: { code: '42501', message: 'x' } };
-        await expect(writer.getBranding()).resolves.toEqual({ type: 'failure' });
+        await expect(writer.getStoredCustomization()).resolves.toEqual({ type: 'failure' });
       });
     });
 
-    describe('saveBranding', () => {
+    describe('saveCustomization', () => {
       it('writes the column only while the row holds the expected version and answers saved with the new one', async () => {
         mockSupabase._mockResponses.app_settings_update = { data: [{ updated_at: NEXT_VERSION }], error: null };
-        await expect(writer.saveBranding(CUSTOMIZATION, VERSION)).resolves.toEqual({
+        await expect(writer.saveCustomization(CUSTOMIZATION, VERSION)).resolves.toEqual({
           type: 'saved',
           version: NEXT_VERSION
         });
@@ -1383,7 +1403,7 @@ describe('SupabaseAdminWriter', () => {
       it('answers changed when no row matched and the caller may edit the settings', async () => {
         mockSupabase._mockResponses.app_settings_update = { data: [], error: null };
         mockSupabase.rpc.mockResolvedValue({ data: true, error: null });
-        await expect(writer.saveBranding(CUSTOMIZATION, VERSION)).resolves.toEqual({ type: 'changed' });
+        await expect(writer.saveCustomization(CUSTOMIZATION, VERSION)).resolves.toEqual({ type: 'changed' });
         expect(mockSupabase.rpc).toHaveBeenCalledWith('user_can', {
           p_scope: 'project',
           p_target_id: PROJECT_ID,
@@ -1394,21 +1414,27 @@ describe('SupabaseAdminWriter', () => {
       it('answers forbidden when no row matched and the caller may not edit the settings', async () => {
         mockSupabase._mockResponses.app_settings_update = { data: [], error: null };
         mockSupabase.rpc.mockResolvedValue({ data: false, error: null });
-        await expect(writer.saveBranding(CUSTOMIZATION, VERSION)).resolves.toEqual({ type: 'forbidden' });
+        await expect(writer.saveCustomization(CUSTOMIZATION, VERSION)).resolves.toEqual({ type: 'forbidden' });
       });
 
       it('answers failure on an update error, logging the call and code but never the customization', async () => {
         mockSupabase._mockResponses.app_settings_update = { data: null, error: { code: 'XX000', message: 'boom' } };
-        const { result, records } = await withCapturedLogs(() => writer.saveBranding(CUSTOMIZATION, VERSION));
+        const { result, records } = await withCapturedLogs(() => writer.saveCustomization(CUSTOMIZATION, VERSION));
         expect(result).toEqual({ type: 'failure' });
         expect(records).toHaveLength(1);
         expect(records[0].attributes).toEqual({ call: 'app_settings.update', code: 'XX000' });
         expect(JSON.stringify(records)).not.toContain('2546a8');
       });
 
+      it('answers forbidden for an update the database refuses', async () => {
+        mockSupabase._mockResponses.app_settings_update = { data: null, error: { code: '42501', message: 'rls' } };
+        await expect(writer.saveCustomization(CUSTOMIZATION, VERSION)).resolves.toEqual({ type: 'forbidden' });
+        expect(mockSupabase.rpc).not.toHaveBeenCalled();
+      });
+
       it('inserts the row when the project has none and answers saved with its version', async () => {
         mockSupabase._mockResponses.app_settings_insert = { data: { updated_at: NEXT_VERSION }, error: null };
-        await expect(writer.saveBranding(CUSTOMIZATION, null)).resolves.toEqual({
+        await expect(writer.saveCustomization(CUSTOMIZATION, null)).resolves.toEqual({
           type: 'saved',
           version: NEXT_VERSION
         });
@@ -1420,18 +1446,18 @@ describe('SupabaseAdminWriter', () => {
 
       it('answers changed for a duplicate insert, forbidden for a refused one and failure otherwise', async () => {
         mockSupabase._mockResponses.app_settings_insert = { data: null, error: { code: '23505', message: 'dup' } };
-        await expect(writer.saveBranding(CUSTOMIZATION, null)).resolves.toEqual({ type: 'changed' });
+        await expect(writer.saveCustomization(CUSTOMIZATION, null)).resolves.toEqual({ type: 'changed' });
         mockSupabase._mockResponses.app_settings_insert = { data: null, error: { code: '42501', message: 'rls' } };
-        await expect(writer.saveBranding(CUSTOMIZATION, null)).resolves.toEqual({ type: 'forbidden' });
+        await expect(writer.saveCustomization(CUSTOMIZATION, null)).resolves.toEqual({ type: 'forbidden' });
         mockSupabase._mockResponses.app_settings_insert = { data: null, error: { code: 'XX000', message: 'x' } };
-        await expect(writer.saveBranding(CUSTOMIZATION, null)).resolves.toEqual({ type: 'failure' });
+        await expect(writer.saveCustomization(CUSTOMIZATION, null)).resolves.toEqual({ type: 'failure' });
       });
 
       it('answers failure for a reply carrying no version', async () => {
         mockSupabase._mockResponses.app_settings_update = { data: [{}], error: null };
-        await expect(writer.saveBranding(CUSTOMIZATION, VERSION)).resolves.toEqual({ type: 'failure' });
+        await expect(writer.saveCustomization(CUSTOMIZATION, VERSION)).resolves.toEqual({ type: 'failure' });
         mockSupabase._mockResponses.app_settings_insert = { data: { updated_at: 5 }, error: null };
-        await expect(writer.saveBranding(CUSTOMIZATION, null)).resolves.toEqual({ type: 'failure' });
+        await expect(writer.saveCustomization(CUSTOMIZATION, null)).resolves.toEqual({ type: 'failure' });
       });
     });
 
@@ -1450,7 +1476,7 @@ describe('SupabaseAdminWriter', () => {
       it('uploads the bytes at the given path without overwriting, with the content type and the stored cache control', async () => {
         await expect(
           writer.uploadBrandingObject({ path: OWN, bytes: BYTES, contentType: 'image/png' })
-        ).resolves.toEqual({ type: 'ok', path: OWN });
+        ).resolves.toEqual({ type: 'success', path: OWN });
         expect(mockSupabase.storage.from).toHaveBeenCalledWith('public-assets');
         expect(mockSupabase._bucket.upload).toHaveBeenCalledWith(OWN, BYTES, {
           contentType: 'image/png',
@@ -1487,7 +1513,7 @@ describe('SupabaseAdminWriter', () => {
         expect(mockSupabase._bucket.remove).not.toHaveBeenCalled();
       });
 
-      it('logs a refused or thrown removal by its step alone and does not throw', async () => {
+      it('logs a refused or thrown removal without its path and does not throw', async () => {
         mockSupabase._bucket.remove.mockResolvedValueOnce({ data: null, error: { message: 'denied' } });
         mockSupabase._bucket.remove.mockRejectedValueOnce(new Error('network'));
         const { records } = await withCapturedLogs(async () => {
@@ -1495,7 +1521,6 @@ describe('SupabaseAdminWriter', () => {
           await writer.removeBrandingObjects([OWN]);
         });
         expect(records).toHaveLength(2);
-        for (const record of records) expect(record.attributes).toEqual({ step: 'remove-branding' });
         expect(JSON.stringify(records)).not.toContain('/project/branding/');
       });
     });

@@ -2,6 +2,7 @@
  * The groups of the Admin App's branding editor and the stored customization members each one saves: the colours, the font, the six image slots, the five page hero slots and the partner logo list.
  */
 
+import { CONTENT_PAGES } from '@openvaa/app-shared';
 import type { ContentPage, CustomizationValidationIssue, StoredCustomization } from '@openvaa/app-shared';
 
 /**
@@ -31,14 +32,24 @@ export const IMAGE_SLOTS = BRANDING_GROUPS.images;
 export type ImageSlot = (typeof IMAGE_SLOTS)[number];
 
 /**
- * The hero image slots of the content pages, one per page, in the editor's order. Each saves `customization.pages.<page>.hero`.
+ * The poster-shaped image slots, whose alt text is stored by locale.
  */
-export const PAGE_HERO_SLOTS = ['aboutHero', 'infoHero', 'privacyHero', 'introHero', 'resultsHero'] as const;
+export const POSTER_SLOTS = [
+  'poster',
+  'contestantPoster',
+  'adminPoster',
+  'shareImage'
+] as const satisfies ReadonlyArray<ImageSlot>;
 
 /**
  * A content page's hero image slot, see {@link PAGE_HERO_SLOTS}.
  */
-export type PageHeroSlot = (typeof PAGE_HERO_SLOTS)[number];
+export type PageHeroSlot = `${ContentPage}Hero`;
+
+/**
+ * The hero image slots of the content pages, one per page, in the order of `CONTENT_PAGES`. Each saves `customization.pages.<page>.hero`.
+ */
+export const PAGE_HERO_SLOTS: ReadonlyArray<PageHeroSlot> = CONTENT_PAGES.map((page) => `${page}Hero` as const);
 
 /**
  * The content page a hero image slot belongs to.
@@ -47,6 +58,22 @@ export type PageHeroSlot = (typeof PAGE_HERO_SLOTS)[number];
  */
 export function pageOfHeroSlot(slot: PageHeroSlot): ContentPage {
   return slot.slice(0, -'Hero'.length) as ContentPage;
+}
+
+/**
+ * Whether a value names an image slot.
+ * @param value - Any value, e.g. a posted form field.
+ */
+export function isImageSlot(value: unknown): value is ImageSlot {
+  return typeof value === 'string' && (IMAGE_SLOTS as ReadonlyArray<string>).includes(value);
+}
+
+/**
+ * Whether a slot is one of the {@link POSTER_SLOTS}.
+ * @param slot - An image slot or a page hero slot.
+ */
+export function isPosterSlot(slot: ImageSlot | PageHeroSlot): boolean {
+  return (POSTER_SLOTS as ReadonlyArray<string>).includes(slot);
 }
 
 /**

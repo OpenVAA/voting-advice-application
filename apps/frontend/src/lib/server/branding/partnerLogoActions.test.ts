@@ -4,26 +4,25 @@
  * @vitest-environment node
  */
 import { readFileSync } from 'node:fs';
-import { dirname, join } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { join } from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
+import {
+  ASSETS,
+  branding,
+  fakeWriter,
+  fileOf,
+  formOf,
+  NEW_VERSION,
+  PROJECT,
+  removedPaths,
+  saved,
+  uploadedPaths
+} from './branding.testUtils';
 import { movePartnerLogo, removePartnerLogo, removePartnerLogoImage, savePartnerLogo } from './partnerLogoActions';
-import type { StoredCustomization } from '@openvaa/app-shared';
-import type { BrandingSaveOutcome } from '#lib/api/adminWriter.ts';
-import type { BrandingWriter } from './brandingActions';
-
-const PROJECT = '00000000-0000-4000-8000-0000000000aa';
-const VERSION = '2026-12-18T10:00:00.123456+00:00';
-const NEW_VERSION = '2026-12-18T10:05:00.654321+00:00';
 
 const A = '3f1c9a52-0000-4000-8000-000000009c01';
 const B = '8b2d4e6f-0000-4000-8000-000000003f02';
 const C = '1a2b3c4d-0000-4000-8000-00000000c003';
-
-/** A branding object path of this project. */
-function branding(name: string, ext = 'png'): string {
-  return `${PROJECT}/project/branding/00000000-0000-4000-8000-${name.padStart(12, '0')}.${ext}`;
-}
 
 const ENTRY_A = {
   id: A,
@@ -35,54 +34,6 @@ const ENTRY_A = {
 };
 const ENTRY_B = { id: B, path: branding('b1') };
 const ENTRY_C = { id: C, path: branding('c1') };
-
-/** A writer whose stored row is `customization` at `version`. */
-function fakeWriter(
-  customization: Record<string, unknown>,
-  { version = VERSION as string | null, save = { type: 'saved', version: NEW_VERSION } as BrandingSaveOutcome } = {}
-) {
-  return {
-    getBranding: vi.fn(async () => ({ type: 'ok' as const, customization, version })),
-    saveBranding: vi.fn(async (_customization: StoredCustomization, _version: string | null) => save),
-    uploadBrandingObject: vi.fn(async ({ path }: { path: string; bytes: Uint8Array; contentType: string }) => ({
-      type: 'ok' as const,
-      path
-    })),
-    removeBrandingObjects: vi.fn(async (_paths: ReadonlyArray<string>) => undefined),
-    callerMayOnProject: vi.fn(async () => true)
-  } satisfies BrandingWriter;
-}
-
-/** The dev-seed branding assets. */
-const ASSETS = join(dirname(fileURLToPath(import.meta.url)), '../../../../../../packages/dev-seed/src/assets/branding');
-
-/** A file of a dev-seed asset, or of the given text. */
-function fileOf(name: string, text?: string): File {
-  return new File([text ?? new Uint8Array(readFileSync(join(ASSETS, name)))], name);
-}
-
-/** A form of string fields and files, posted on the stored version unless it names another. */
-function formOf(fields: Record<string, string | File>): FormData {
-  const form = new FormData();
-  form.set('expectedVersion', VERSION);
-  for (const [name, value] of Object.entries(fields)) form.set(name, value);
-  return form;
-}
-
-/** The paths the writer was asked to upload, in order. */
-function uploadedPaths(writer: ReturnType<typeof fakeWriter>): Array<string> {
-  return writer.uploadBrandingObject.mock.calls.map(([{ path }]) => path);
-}
-
-/** The paths the writer was asked to remove, over every call, sorted. */
-function removedPaths(writer: ReturnType<typeof fakeWriter>): Array<string> {
-  return writer.removeBrandingObjects.mock.calls.flatMap(([paths]) => [...paths]).sort();
-}
-
-/** The customization the writer was asked to save. */
-function saved(writer: ReturnType<typeof fakeWriter>): Record<string, unknown> {
-  return writer.saveBranding.mock.calls[0][0] as Record<string, unknown>;
-}
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 
@@ -142,6 +93,43 @@ describe('savePartnerLogo', () => {
     expect(writer.removeBrandingObjects).not.toHaveBeenCalled();
   });
 
+  it('keeps the size and focal point of a locale image when its light file stays', async () => {
+    const fi = { ...ENTRY_A.byLocale.fi, width: 300, height: 100, focalPoint: { x: 0.2, y: 0.8 } };
+    const writer = fakeWriter({ partnerLogos: [{ ...ENTRY_A, byLocale: { fi } }] });
+    await savePartnerLogo({
+      writer,
+      projectId: PROJECT,
+      form: formOf({ id: A, 'alt.en': 'Partner A', href: 'https://example.org/b' })
+    });
+    expect(saved(writer)).toEqual({
+      partnerLogos: [{ ...ENTRY_A, byLocale: { fi }, href: 'https://example.org/b' }]
+    });
+
+    await savePartnerLogo({
+      writer,
+      projectId: PROJECT,
+      form: formOf({ id: A, 'locale.fi.dark': fileOf('partner-b-fi.png') })
+    });
+    const [pathDark] = uploadedPaths(writer);
+    expect(writer.saveCustomization.mock.calls[1][0].partnerLogos?.[0].byLocale).toEqual({ fi: { ...fi, pathDark } });
+  });
+
+  it('a new light file of a locale drops the size and focal point and keeps the dark image', async () => {
+    const fi = { ...ENTRY_A.byLocale.fi, width: 300, height: 100, focalPoint: { x: 0.2, y: 0.8 } };
+    const writer = fakeWriter({ partnerLogos: [{ ...ENTRY_A, byLocale: { fi } }] });
+    await savePartnerLogo({
+      writer,
+      projectId: PROJECT,
+      form: formOf({ id: A, 'locale.fi.light': fileOf('partner-b-fi.png') })
+    });
+    const [path] = uploadedPaths(writer);
+    expect(saved(writer)).toMatchObject({ partnerLogos: [{ id: A }] });
+    expect(writer.saveCustomization.mock.calls[0][0].partnerLogos?.[0].byLocale).toEqual({
+      fi: { path, pathDark: branding('a4') }
+    });
+    expect(removedPaths(writer)).toEqual([branding('a3')]);
+  });
+
   it('drops the alt text and the link when they are posted empty', async () => {
     const writer = fakeWriter({ partnerLogos: [ENTRY_A] });
     await savePartnerLogo({ writer, projectId: PROJECT, form: formOf({ id: A, 'alt.en': ' ', href: '' }) });
@@ -173,7 +161,7 @@ describe('savePartnerLogo', () => {
     if (result.ok || result.data.type !== 'invalid') throw new Error('expected invalid');
     expect(result.data.issues?.map(({ path }) => path)).toContain('partnerLogos.1.href');
     expect(writer.uploadBrandingObject).not.toHaveBeenCalled();
-    expect(writer.saveBranding).not.toHaveBeenCalled();
+    expect(writer.saveCustomization).not.toHaveBeenCalled();
   });
 
   it('refuses a create on twelve entries', async () => {
@@ -203,7 +191,7 @@ describe('savePartnerLogo', () => {
       status: 400,
       data: { type: 'invalid', issues: [{ path: 'partnerLogos.1.path', message: expect.any(String) }] }
     });
-    expect(writer.saveBranding).not.toHaveBeenCalled();
+    expect(writer.saveCustomization).not.toHaveBeenCalled();
   });
 
   it('refuses a locale dark image with no light image for that locale', async () => {
@@ -242,7 +230,7 @@ describe('savePartnerLogo', () => {
     const writer = fakeWriter({ partnerLogos: [ENTRY_A] });
     const result = await savePartnerLogo({ writer, projectId: PROJECT, form: formOf({ id: C, 'alt.en': 'X' }) });
     expect(result).toMatchObject({ ok: false, status: 400, data: { type: 'invalid' } });
-    expect(writer.saveBranding).not.toHaveBeenCalled();
+    expect(writer.saveCustomization).not.toHaveBeenCalled();
   });
 
   it('answers 409 before any file is read when the row changed since the form was loaded', async () => {
@@ -302,7 +290,7 @@ describe('movePartnerLogo', () => {
     const writer = fakeWriter({ partnerLogos: [ENTRY_A, ENTRY_B, ENTRY_C] });
     const result = await movePartnerLogo({ writer, projectId: PROJECT, form: formOf(fields) });
     expect(result).toMatchObject({ ok: false, status: 400, data: { type: 'invalid' } });
-    expect(writer.saveBranding).not.toHaveBeenCalled();
+    expect(writer.saveCustomization).not.toHaveBeenCalled();
   });
 
   it('answers 409 when the row changed', async () => {
@@ -337,7 +325,7 @@ describe('removePartnerLogo', () => {
     const writer = fakeWriter({ partnerLogos: [ENTRY_A] });
     const result = await removePartnerLogo({ writer, projectId: PROJECT, form: formOf({ id: B }) });
     expect(result).toMatchObject({ ok: false, status: 400, data: { type: 'invalid' } });
-    expect(writer.saveBranding).not.toHaveBeenCalled();
+    expect(writer.saveCustomization).not.toHaveBeenCalled();
     expect(writer.removeBrandingObjects).not.toHaveBeenCalled();
   });
 
@@ -387,6 +375,6 @@ describe('removePartnerLogoImage', () => {
     const writer = fakeWriter({ partnerLogos: [ENTRY_A] });
     const result = await removePartnerLogoImage({ writer, projectId: PROJECT, form: formOf(fields) });
     expect(result).toMatchObject({ ok: false, status: 400, data: { type: 'invalid' } });
-    expect(writer.saveBranding).not.toHaveBeenCalled();
+    expect(writer.saveCustomization).not.toHaveBeenCalled();
   });
 });

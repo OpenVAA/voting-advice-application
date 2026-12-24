@@ -18,6 +18,7 @@ The project's colours, font, images, content page heroes and partner logos, in f
   import { tick } from 'svelte';
   import {
     IMAGE_SLOTS,
+    isImageSlot,
     isPageHeroSlot,
     issuesOutsideGroup,
     PAGE_HERO_SLOTS
@@ -47,7 +48,7 @@ The project's colours, font, images, content page heroes and partner logos, in f
     BrandingNotice,
     BrandingPageHeroSummary
   } from '#lib/admin/branding/brandingAction.type.ts';
-  import type { BrandingGroup, ImageSlot } from '#lib/admin/branding/brandingGroups.ts';
+  import type { BrandingGroup } from '#lib/admin/branding/brandingGroups.ts';
   import type { FormStatus } from '#lib/admin/components/formActions/index.ts';
   import type { TranslationKey } from '#types/index.ts';
   import type { SubmitFunction } from '$app/forms';
@@ -261,10 +262,6 @@ The project's colours, font, images, content page heroes and partner logos, in f
     if (PARTNER_ACTIONS.includes(action)) return 'partnerLogos';
     const group = formData.get('group');
     return GROUPS.find((each) => each === group);
-  }
-
-  function isImageSlot(value: unknown): value is ImageSlot {
-    return (IMAGE_SLOTS as ReadonlyArray<unknown>).includes(value);
   }
 
   /** The note of a page hero slot whose stored hero is not an image, set by import. */

@@ -8,16 +8,9 @@
 
 import { isPlainObject } from '@openvaa/app-shared';
 import { isPageHeroSlot, pageOfHeroSlot } from '#lib/admin/branding/brandingGroups.ts';
-import { altOf, commit, readForSave, refused, textOf, uploadAndCommit, uploadedFileOf } from './brandingActions';
-import { brandingObjectPath, checkImageUpload } from './brandingUpload';
+import { altOf, checkedImages, commit, IMAGE_VARIANTS, readForSave, refused, stringOf, textOf } from './brandingSave';
 import type { ContentPage } from '@openvaa/app-shared';
-import type { BrandingActionInput, BrandingActionResult, CurrentBranding, PendingObject } from './brandingActions';
-
-/** The variants of a page hero image, each a file input of its form. */
-const HERO_VARIANTS = ['light', 'dark'] as const;
-
-/** A variant of a page hero image. */
-type HeroVariant = (typeof HERO_VARIANTS)[number];
+import type { BrandingActionInput, BrandingActionResult, CurrentBranding } from './brandingSave';
 
 /** A stored value as read, unvalidated. */
 type RawObject = Record<string, unknown>;
@@ -34,18 +27,9 @@ export async function savePageHero({ writer, projectId, form }: BrandingActionIn
   const slot = form.get('slot');
   if (!isPageHeroSlot(slot)) return refused(400, { type: 'invalid' });
   const page = pageOfHeroSlot(slot);
-  const objects: Partial<Record<HeroVariant, PendingObject>> = {};
-  for (const variant of HERO_VARIANTS) {
-    const file = await uploadedFileOf(form, variant);
-    if (!file) continue;
-    const checked = checkImageUpload(slot, file);
-    if (checked.type === 'refused') return refused(400, { type: 'file', reason: checked.reason, file: variant, slot });
-    objects[variant] = {
-      path: brandingObjectPath(projectId, checked.ext),
-      bytes: checked.bytes,
-      contentType: checked.contentType
-    };
-  }
+  const checked = await checkedImages({ form, projectId, slot, names: IMAGE_VARIANTS, refusal: { slot } });
+  if (!checked.ok) return checked;
+  const { objects } = checked;
 
   const stored = storedHeroImage(current, page);
   const path = objects.light?.path ?? stringOf(stored?.path);
@@ -63,7 +47,7 @@ export async function savePageHero({ writer, projectId, form }: BrandingActionIn
   const alt = altOf(form);
   const image = { ...kept, path, ...(pathDark ? { pathDark } : {}), ...(alt ? { alt } : {}) };
 
-  return uploadAndCommit({
+  return commit({
     writer,
     projectId,
     current,
@@ -85,7 +69,7 @@ export async function removePageHero({ writer, projectId, form }: BrandingAction
 
   const slot = form.get('slot');
   const variant = textOf(form, 'variant');
-  if (!isPageHeroSlot(slot) || !(HERO_VARIANTS as ReadonlyArray<string>).includes(variant))
+  if (!isPageHeroSlot(slot) || !(IMAGE_VARIANTS as ReadonlyArray<string>).includes(variant))
     return refused(400, { type: 'invalid' });
   const page = pageOfHeroSlot(slot);
   const stored = storedHeroImage(current, page);
@@ -132,9 +116,4 @@ function withPageHero(current: CurrentBranding, page: ContentPage, hero: RawObje
 /** The entries whose value is defined. */
 function definedOf(values: RawObject): RawObject {
   return Object.fromEntries(Object.entries(values).filter(([, value]) => value !== undefined));
-}
-
-/** A value that is a non-empty string, or undefined. */
-function stringOf(value: unknown): string | undefined {
-  return typeof value === 'string' && value !== '' ? value : undefined;
 }

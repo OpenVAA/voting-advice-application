@@ -30,8 +30,8 @@ vi.mock('#lib/api/adminWriter.ts', () => ({ createAdminWriter: mocks.createAdmin
 vi.mock('#lib/server/branding/requireBrandingEditor.ts', () => ({
   requireBrandingEditor: mocks.requireBrandingEditor
 }));
+vi.mock('#lib/server/branding/loadBranding.ts', () => ({ loadBranding: mocks.loadBranding }));
 vi.mock('#lib/server/branding/brandingActions.ts', () => ({
-  loadBranding: mocks.loadBranding,
   saveColors: mocks.saveColors,
   saveFont: mocks.saveFont,
   saveImage: mocks.saveImage,

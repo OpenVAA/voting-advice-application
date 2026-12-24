@@ -3,7 +3,9 @@
  *
  * @vitest-environment node
  */
+import { configureLogger } from '@openvaa/app-shared';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import type { LogRecord } from '@openvaa/app-shared';
 
 const mocks = vi.hoisted(() => {
   const callerMayOnProject = vi.fn();
@@ -53,10 +55,17 @@ describe('requireBrandingEditor', () => {
     expect(mocks.callerMayOnProject).toHaveBeenCalledWith('project.edit_app_settings');
   });
 
-  it('answers 403 when the permission cannot be asked', async () => {
+  it('answers 403 when the permission cannot be asked, and logs it', async () => {
     mocks.requireAdminAction.mockResolvedValue(undefined);
     mocks.callerMayOnProject.mockRejectedValue(new Error('network'));
-    expect(await requireBrandingEditor(EVENT)).toMatchObject({ status: 403, data: { type: 'forbidden' } });
+    const records: Array<LogRecord> = [];
+    configureLogger({ level: 'error', sink: (record) => records.push(record) });
+    try {
+      expect(await requireBrandingEditor(EVENT)).toMatchObject({ status: 403, data: { type: 'forbidden' } });
+    } finally {
+      configureLogger({ level: 'silent', sink: undefined });
+    }
+    expect(records).toMatchObject([{ severityText: 'ERROR', attributes: { call: 'user_can' } }]);
   });
 
   it('admits a holder of the permission', async () => {

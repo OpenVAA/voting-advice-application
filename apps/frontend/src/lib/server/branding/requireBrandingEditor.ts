@@ -1,6 +1,8 @@
+import { log } from '@openvaa/app-shared';
 import { fail } from '@sveltejs/kit';
 import { createAdminWriter } from '#lib/api/adminWriter.ts';
 import { requireAdminAction } from '#lib/server/admin/requireAdminAction.ts';
+import { LOG_PREFIX } from './brandingSave';
 import type { ActionFailure } from '@sveltejs/kit';
 import type { BrandingActionFailure } from '#lib/admin/branding/brandingAction.type.ts';
 
@@ -12,7 +14,7 @@ import type { BrandingActionFailure } from '#lib/admin/branding/brandingAction.t
  * Call it first in the action, before the form body is read: the order is the property.
  * @param source.fetch - The action's request-scoped `fetch`.
  * @param source.locals - The action's `event.locals`.
- * @returns `fail(401, { type: 'forbidden' })` for a missing or unverifiable session, `fail(403, { type: 'forbidden' })` for a caller without the admin decision or the permission, or for a permission that cannot be asked, and `undefined` for a holder.
+ * @returns `fail(401, { type: 'forbidden' })` for a missing or unverifiable session, `fail(403, { type: 'forbidden' })` for a caller without the admin decision or the permission, or for a permission that cannot be asked, which is also logged, and `undefined` for a holder.
  */
 export async function requireBrandingEditor({
   fetch,
@@ -27,7 +29,7 @@ export async function requireBrandingEditor({
   try {
     mayEdit = await createAdminWriter({ fetch, locals }).callerMayOnProject('project.edit_app_settings');
   } catch {
-    // Fails closed: a permission that cannot be asked is not held.
+    log.error(`${LOG_PREFIX} The permission check did not complete.`, { call: 'user_can' });
   }
   return mayEdit ? undefined : fail(403, { type: 'forbidden' });
 }

@@ -3,22 +3,20 @@
  *
  * @vitest-environment node
  */
-import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
+import {
+  branding,
+  fakeWriter,
+  fileOf,
+  formOf,
+  NEW_VERSION,
+  PROJECT,
+  removedPaths,
+  saved,
+  uploadedPaths,
+  VERSION
+} from './branding.testUtils';
 import { removePageHero, savePageHero } from './pageHeroActions';
-import type { StoredCustomization } from '@openvaa/app-shared';
-import type { BrandingSaveOutcome } from '#lib/api/adminWriter.ts';
-import type { BrandingWriter } from './brandingActions';
-
-const PROJECT = '00000000-0000-4000-8000-0000000000aa';
-const VERSION = '2026-12-19T10:00:00.123456+00:00';
-const NEW_VERSION = '2026-12-19T10:05:00.654321+00:00';
-
-/** A branding object path of this project. */
-function branding(name: string, ext = 'png'): string {
-  return `${PROJECT}/project/branding/00000000-0000-4000-8000-${name.padStart(12, '0')}.${ext}`;
-}
 
 const VIDEO = {
   title: { en: 'Intro' },
@@ -34,54 +32,6 @@ const ABOUT_IMAGE = {
   alt: { en: 'About', fi: 'Tietoa' },
   byLocale: { fi: { path: branding('h3'), pathDark: branding('h4') } }
 };
-
-/** A writer whose stored row is `customization` at `version`. */
-function fakeWriter(
-  customization: Record<string, unknown>,
-  { version = VERSION as string | null, save = { type: 'saved', version: NEW_VERSION } as BrandingSaveOutcome } = {}
-) {
-  return {
-    getBranding: vi.fn(async () => ({ type: 'ok' as const, customization, version })),
-    saveBranding: vi.fn(async (_customization: StoredCustomization, _version: string | null) => save),
-    uploadBrandingObject: vi.fn(async ({ path }: { path: string; bytes: Uint8Array; contentType: string }) => ({
-      type: 'ok' as const,
-      path
-    })),
-    removeBrandingObjects: vi.fn(async (_paths: ReadonlyArray<string>) => undefined),
-    callerMayOnProject: vi.fn(async () => true)
-  } satisfies BrandingWriter;
-}
-
-/** The dev-seed branding assets. */
-const ASSETS = join(__dirname, '../../../../../../packages/dev-seed/src/assets/branding');
-
-/** A file of a dev-seed asset. */
-function fileOf(name: string): File {
-  return new File([new Uint8Array(readFileSync(join(ASSETS, name)))], name);
-}
-
-/** A form of string fields and files, posted on the stored version unless it names another. */
-function formOf(fields: Record<string, string | File>): FormData {
-  const form = new FormData();
-  form.set('expectedVersion', VERSION);
-  for (const [name, value] of Object.entries(fields)) form.set(name, value);
-  return form;
-}
-
-/** The paths the writer was asked to upload, in order. */
-function uploadedPaths(writer: ReturnType<typeof fakeWriter>): Array<string> {
-  return writer.uploadBrandingObject.mock.calls.map(([{ path }]) => path);
-}
-
-/** The paths the writer was asked to remove, over every call, sorted. */
-function removedPaths(writer: ReturnType<typeof fakeWriter>): Array<string> {
-  return writer.removeBrandingObjects.mock.calls.flatMap(([paths]) => [...paths]).sort();
-}
-
-/** The customization the writer was asked to save. */
-function saved(writer: ReturnType<typeof fakeWriter>): Record<string, unknown> {
-  return writer.saveBranding.mock.calls[0][0] as Record<string, unknown>;
-}
 
 describe('savePageHero', () => {
   it("writes the page's image hero with its alt and keeps every other page and member", async () => {
@@ -101,7 +51,7 @@ describe('savePageHero', () => {
         about: { hero: { type: 'image', image: { path, alt: { en: 'About us', fi: 'Meistä' } } } }
       }
     });
-    expect(writer.saveBranding.mock.calls[0][1]).toBe(VERSION);
+    expect(writer.saveCustomization.mock.calls[0][1]).toBe(VERSION);
     expect(writer.removeBrandingObjects).not.toHaveBeenCalled();
   });
 
@@ -164,7 +114,7 @@ describe('savePageHero', () => {
       data: { type: 'invalid', issues: [{ path: 'pages.intro.hero.image.path', message: 'Expected a light image' }] }
     });
     expect(writer.uploadBrandingObject).not.toHaveBeenCalled();
-    expect(writer.saveBranding).not.toHaveBeenCalled();
+    expect(writer.saveCustomization).not.toHaveBeenCalled();
   });
 
   it('refuses a stale version before any file is read', async () => {
@@ -202,7 +152,7 @@ describe('savePageHero', () => {
       });
       expect(result).toEqual({ ok: false, status: 400, data: { type: 'invalid' } });
     }
-    expect(writer.saveBranding).not.toHaveBeenCalled();
+    expect(writer.saveCustomization).not.toHaveBeenCalled();
   });
 
   it('refuses while an invalid member lies outside the pages group, and uploads nothing', async () => {
@@ -276,7 +226,7 @@ describe('removePageHero', () => {
       const result = await removePageHero({ writer, projectId: PROJECT, form: formOf(fields) });
       expect(result).toEqual({ ok: false, status: 400, data: { type: 'invalid' } });
     }
-    expect(writer.saveBranding).not.toHaveBeenCalled();
+    expect(writer.saveCustomization).not.toHaveBeenCalled();
   });
 
   it('refuses a stale version', async () => {
@@ -287,6 +237,6 @@ describe('removePageHero', () => {
       form: formOf({ slot: 'aboutHero', variant: 'light' })
     });
     expect(result).toEqual({ ok: false, status: 409, data: { type: 'changed' } });
-    expect(writer.saveBranding).not.toHaveBeenCalled();
+    expect(writer.saveCustomization).not.toHaveBeenCalled();
   });
 });
