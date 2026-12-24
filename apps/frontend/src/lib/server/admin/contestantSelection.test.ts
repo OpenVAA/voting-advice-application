@@ -14,7 +14,8 @@ const writer = {
   createCodes: vi.fn(),
   getProjectName: vi.fn(),
   getInvitationAudience: vi.fn(),
-  announceInvitations: vi.fn()
+  announceInvitations: vi.fn(),
+  createMailing: vi.fn()
 };
 vi.mock('#lib/api/adminWriter.ts', () => ({ createAdminWriter: () => writer }));
 vi.mock('#lib/server/admin/requireAdminIdentity.ts', () => ({
@@ -128,5 +129,26 @@ describe('getAudience and announce', () => {
     expect(await post('announce', fields)).toEqual({ type: 'announced', mailed: 25, failed: 1, more: true });
     expect(writer.announceInvitations).toHaveBeenCalledWith('organization', [idOf(1)], REQUEST);
     expect(await post('announce', { ...fields, requestId: 'x' })).toMatchObject({ status: 400 });
+  });
+});
+
+describe('writeMail', () => {
+  it('starts a draft to the posted contestants, or to everyone the search finds', async () => {
+    writer.createMailing.mockResolvedValue({ type: 'success', id: 'm' });
+    expect(await post('writeMail', { entityType: 'candidate', ids: JSON.stringify([idOf(1)]) })).toEqual({
+      type: 'created',
+      id: 'm'
+    });
+    expect(writer.createMailing).toHaveBeenLastCalledWith('candidate', { type: 'candidate', ids: [idOf(1)] });
+    await post('writeMail', { query: '?tab=organization&q=oak&unanswered=all' });
+    expect(writer.createMailing).toHaveBeenLastCalledWith(
+      'organization',
+      expect.objectContaining({ q: 'oak', filters: { unanswered: 'all' } })
+    );
+  });
+
+  it('refuses a malformed form before any write', async () => {
+    expect(await post('writeMail', { entityType: 'candidate', ids: '[]' })).toMatchObject({ status: 400 });
+    expect(writer.createMailing).not.toHaveBeenCalled();
   });
 });

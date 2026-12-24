@@ -149,7 +149,8 @@
         "nominationsWrite": "Kandidature geännert",
         "profileWrite": "Profil geännert",
         "resetCopy": "Link fir d’Passwuert zréckzesetze kopéiert",
-        "resetSend": "Link fir d’Passwuert zréckzesetze geschéckt"
+        "resetSend": "Link fir d’Passwuert zréckzesetze geschéckt",
+        "mailSend": "Massemail geschéckt"
       },
       "actor": "vun {actor}",
       "changedFields": "Geännert: {fields}",

@@ -284,6 +284,12 @@ const NON_PROJECT_SCOPED_TABLES = {
  * parent status to a caller who holds `project.edit_nominations` on that project, only when the
  * entity lies in that project, so it is held to check 4.
  *
+ * `admin_create_mailing`, `admin_save_mailing`, `admin_delete_mailing`, `admin_list_mailings`,
+ * `admin_get_mailing`, `admin_stop_mailing` and `admin_continue_mailing` write, read and control the
+ * mass mails of one project. Each takes the project as its first argument, refuses with 42501 a
+ * caller without `project.edit_entities` on it, and reaches only that project's mailings, so each
+ * is held to check 4.
+ *
  * `admin_save_nomination`, `admin_delete_nomination`, `admin_create_contestant`, `admin_create_codes`
  * and `admin_invitation_audience` set nominations and invite people in one project. Each takes the
  * project as its first argument, refuses with 42501 a caller without the permission on it, and
@@ -445,6 +451,13 @@ const PROJECT_SCOPED_RPCS = {
   admin_save_app_settings: 'requires p_project_id',
   admin_save_project_settings: 'requires p_project_id',
   admin_save_text_overrides: 'requires p_project_id',
+  admin_create_mailing: 'requires p_project_id',
+  admin_save_mailing: 'requires p_project_id',
+  admin_delete_mailing: 'requires p_project_id',
+  admin_list_mailings: 'requires p_project_id',
+  admin_get_mailing: 'requires p_project_id',
+  admin_stop_mailing: 'requires p_project_id',
+  admin_continue_mailing: 'requires p_project_id',
   fail_stale_admin_jobs: 'requires p_project_id',
   admin_pending_tasks_across:
     'scoped-by-identity: a project list, each entry kept only where user_can grants project.edit_entities',
@@ -538,11 +551,13 @@ const GUARDED_SOURCES = [
   `${ADAPTER_DIR}/dataProvider/supabaseDataProvider.ts`,
   `${ADAPTER_DIR}/dataWriter/supabaseDataWriter.ts`,
   `${ADAPTER_DIR}/adminWriter/adminRpcOutcome.ts`,
+  `${ADAPTER_DIR}/adminWriter/contestantFilters.ts`,
   `${ADAPTER_DIR}/adminWriter/supabaseAdminWriter.ts`,
   `${ADAPTER_DIR}/adminWriter/supabaseCollectionAdminWriter.ts`,
   `${ADAPTER_DIR}/adminWriter/supabaseProjectAdminWriter.ts`,
   `${ADAPTER_DIR}/adminWriter/supabaseEntityAdminWriter.ts`,
   `${ADAPTER_DIR}/adminWriter/supabaseImportAdminWriter.ts`,
+  `${ADAPTER_DIR}/adminWriter/supabaseMailingAdminWriter.ts`,
   `${ADAPTER_DIR}/adminWriter/supabaseNominationAdminWriter.ts`,
   `${ADAPTER_DIR}/adminWriter/supabaseSettingsAdminWriter.ts`,
   `${ADAPTER_DIR}/adminWriter/supabaseStructureAdminWriter.ts`,

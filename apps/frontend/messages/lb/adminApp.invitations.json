@@ -76,7 +76,7 @@
           }
         }
       ],
-      "tooMany": "Ze vill Kandidaten fir se op eemol auszewielen. Schränkt d’Sich fir d’éischt an."
+      "tooMany": "{count} Kandidaten ausgewielt. Fir esou vill op eemol kann nëmmen eng E-Mail geschriwwe ginn."
     },
     "code": "Mat engem Registréierungscode",
     "codeCreated": "De Registréierungscode gouf erstallt. Kopéiert en elo: e kann net nach eng Kéier gewise ginn.",

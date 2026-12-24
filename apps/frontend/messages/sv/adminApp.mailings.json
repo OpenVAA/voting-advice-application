@@ -1,0 +1,239 @@
+{
+  "adminApp.mailings": {
+    "title": "Massutskick",
+    "intro": "Mejl som skrivs till många kandidater eller partier på en gång. Välj mottagarna i kandidatlistan, till exempel de som inte har besvarat någon fråga, och börja mejlet där.",
+    "choose": "Välj mottagare",
+    "write": "Skriv ett mejl",
+    "empty": "Inget mejl har skrivits än.",
+    "total": [
+      {
+        "declarations": ["input count"],
+        "selectors": ["count"],
+        "match": {
+          "count=1": "1 mejl",
+          "count=*": "{count} mejl"
+        }
+      }
+    ],
+    "noSubject": "Inget ämne än",
+    "deleted": "Utkastet raderades.",
+    "columns": {
+      "subject": "Ämne",
+      "to": "Till",
+      "state": "Status",
+      "author": "Av"
+    },
+    "statuses": {
+      "draft": "Utkast",
+      "sending": "Skickas",
+      "sent": "Skickat",
+      "stopped": "Stoppat"
+    },
+    "group": {
+      "chosen": {
+        "candidate": [
+          {
+            "declarations": ["input count"],
+            "selectors": ["count"],
+            "match": {
+              "count=1": "Till 1 vald kandidat.",
+              "count=*": "Till {count} valda kandidater."
+            }
+          }
+        ],
+        "organization": [
+          {
+            "declarations": ["input count"],
+            "selectors": ["count"],
+            "match": {
+              "count=1": "Till 1 valt parti.",
+              "count=*": "Till {count} valda partier."
+            }
+          }
+        ]
+      },
+      "search": {
+        "candidate": "Till alla kandidater som sökningen hittar när mejlet skickas.",
+        "organization": "Till alla partier som sökningen hittar när mejlet skickas."
+      },
+      "show": "Visa sökningen"
+    },
+    "editor": {
+      "title": "Mejl till många",
+      "save": "Spara och förhandsgranska",
+      "languages": "Varje person får mejlet på sitt eget språk om det är skrivet på det språket, annars på {language}. {language} behövs, de andra är valfria.",
+      "subject": "Ämne: {language}",
+      "body": "Meddelande: {language}"
+    },
+    "variables": {
+      "title": "Personliga uppgifter i texten",
+      "hint": "Tryck på en för att lägga till den där markören står i texten. Varje persons egen uppgift sätts in i dess ställe.",
+      "firstName": "Förnamn",
+      "lastName": "Efternamn",
+      "organization": "Parti",
+      "election": "Val",
+      "constituency": "Valkrets",
+      "email": "Inloggningsadress",
+      "appName": "Applikationens namn",
+      "appUrl": "Länk för att logga in"
+    },
+    "problems": {
+      "defaultMissing": "Mejlet behöver ett ämne och ett meddelande på detta språk: {language}.",
+      "halfWritten": "Ämnet eller meddelandet saknas: {language}.",
+      "unknownVariable": "Den personliga uppgiften finns inte: {variable} ({language}).",
+      "needsAccount": "Några mottagare har bjudits in men har inget konto än, så {variable} kan inte användas ({language}). Ta bort den eller välj bara personer med konto."
+    },
+    "send": {
+      "title": "Förhandsgranska och skicka",
+      "saveFirst": "Spara texterna för att se vem mejlet går till och för att skicka det.",
+      "counting": "Räknar mottagarna…",
+      "outdated": "Någon annan har ändrat texterna sedan sidan öppnades. Ladda om sidan för att se dem.",
+      "contestants": {
+        "candidate": [
+          {
+            "declarations": ["input count"],
+            "selectors": ["count"],
+            "match": {
+              "count=1": "Gruppen har 1 kandidat.",
+              "count=*": "Gruppen har {count} kandidater."
+            }
+          }
+        ],
+        "organization": [
+          {
+            "declarations": ["input count"],
+            "selectors": ["count"],
+            "match": {
+              "count=1": "Gruppen har 1 parti.",
+              "count=*": "Gruppen har {count} partier."
+            }
+          }
+        ]
+      },
+      "recipients": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=0": "Mejlet går inte till någon.",
+            "count=1": "Mejlet går till 1 person.",
+            "count=*": "Mejlet går till {count} personer."
+          }
+        }
+      ],
+      "languages": "Personer per språk: {languages}.",
+      "unreached": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "1 av dem har ingen adress eller bara en administratörs egen och utelämnas.",
+            "count=*": "{count} av dem har ingen adress eller bara en administratörs egen och utelämnas."
+          }
+        }
+      ],
+      "incomplete": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "1 person utelämnas, eftersom en personlig uppgift som texten använder saknas för personen.",
+            "count=*": "{count} personer utelämnas, eftersom en personlig uppgift som texten använder saknas för dem."
+          }
+        }
+      ],
+      "withoutAccount": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "1 person har bjudits in men har inget konto än.",
+            "count=*": "{count} personer har bjudits in men har inget konto än."
+          }
+        }
+      ],
+      "limit": "Projektet har {left} av {limit} mejl per dygn kvar.",
+      "recipient": "Visa exemplaret till",
+      "copy": "Mejlet som den här personen får det",
+      "noCopy": "Den här personen skulle inte få mejlet: en personlig uppgift som texten använder saknas, eller så är texterna inte klara.",
+      "countAgain": "Räkna igen",
+      "test": "Skicka det här exemplaret till mig",
+      "tested": "Ett testexemplar skickades till {email}.",
+      "send": "Skicka till alla…",
+      "confirmTitle": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "Skicka mejlet till 1 person?",
+            "count=*": "Skicka mejlet till {count} personer?"
+          }
+        }
+      ],
+      "confirm": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "Skicka till 1 person",
+            "count=*": "Skicka till {count} personer"
+          }
+        }
+      ],
+      "consequence": "Ett skickat mejl kan inte tas tillbaka. Utskicket fortsätter även om du stänger sidan, och varje person får mejlet en gång.",
+      "changed": "Inget skickades, eftersom gruppen eller en uppgift i den har ändrats sedan du räknade. Mejlet skulle ha gått till så här många: {before}. Nu går det till: {now}. Kontrollera och skicka igen."
+    },
+    "refusals": {
+      "notFound": "Mejlet hittades inte eller har redan skickats. Ladda om sidan.",
+      "notReady": "Rätta texterna innan du skickar.",
+      "noAddress": "Ditt eget konto har ingen adress som testet kan skickas till.",
+      "empty": "Det finns ingen att skicka mejlet till.",
+      "limit": "De mejl som är kvar i dag räcker inte. Välj en mindre grupp eller skicka i morgon.",
+      "failure": "Något gick fel. Försök igen."
+    },
+    "progress": {
+      "sent": "Skickade: {sent} av {total}",
+      "started": "Startat {time} av {author}",
+      "background": "Utskicket fortsätter även om du stänger sidan.",
+      "unsent": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "Inte skickat, eller osäkert om skickat, till 1 person.",
+            "count=*": "Inte skickat, eller osäkert om skickat, till {count} personer."
+          }
+        }
+      ],
+      "never": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "Utskicket stoppades innan det blev 1 persons tur.",
+            "count=*": "Utskicket stoppades innan det blev {count} personers tur."
+          }
+        }
+      ],
+      "stalled": "Utskicket har stått stilla i några minuter. Fortsätt det: ingen får mejlet två gånger.",
+      "continue": "Fortsätt utskicket",
+      "stop": "Stoppa utskicket",
+      "stopTitle": "Stoppa utskicket av mejlet?",
+      "stopConsequence": "De vars tur inte har kommit får inte mejlet, och mejlet kan inte startas igen. Det som har skickats förblir skickat.",
+      "texts": "Vad som skrevs",
+      "problems": {
+        "title": "Inte skickat eller osäkert",
+        "first": "De första {count} visas.",
+        "failed": "mejlservern tog inte emot mejlet",
+        "incomplete": "en personlig uppgift som texten använder saknades",
+        "gone": "adressen togs bort innan det blev deras tur",
+        "unknown": "utskicket avbröts, så det är inte känt om mejlet skickades"
+      }
+    },
+    "delete": {
+      "action": "Radera utkastet",
+      "title": "Radera det här utkastet?",
+      "consequence": "Inget av det har skickats. Texterna kan inte återställas."
+    }
+  }
+}

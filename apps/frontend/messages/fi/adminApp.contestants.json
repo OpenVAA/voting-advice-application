@@ -149,7 +149,8 @@
         "nominationsWrite": "Asettamisia muokattu",
         "profileWrite": "Profiilia muokattu",
         "resetCopy": "Salasanan vaihtolinkki kopioitu",
-        "resetSend": "Salasanan vaihtolinkki lähetetty"
+        "resetSend": "Salasanan vaihtolinkki lähetetty",
+        "mailSend": "Joukkoviesti lähetetty"
       },
       "actor": "tekijä {actor}",
       "changedFields": "Muutettu: {fields}",

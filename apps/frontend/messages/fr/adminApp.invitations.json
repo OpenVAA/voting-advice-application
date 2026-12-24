@@ -76,7 +76,7 @@
           }
         }
       ],
-      "tooMany": "Trop de candidats pour les sélectionner en une fois. Affinez d’abord la recherche."
+      "tooMany": "{count} candidats sélectionnés. Pour autant à la fois, seul un e-mail peut être écrit."
     },
     "code": "Avec un code d’inscription",
     "codeCreated": "Le code d’inscription a été créé. Copiez-le maintenant : il ne pourra plus être affiché.",

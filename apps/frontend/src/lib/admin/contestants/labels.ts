@@ -14,8 +14,13 @@ import type { TranslationKey } from '#types/index.ts';
  * The message keys of the contestant page, for the values its data carries in their hyphenated or dotted form.
  */
 
-/** Why a write on the contestant page was refused: a refusal of the Edge Function or of an admin write RPC, `mode` being a way of registering that the project does not allow, or a fields save that would leave a required name empty. */
-export type ContestantPageRefusal = ContestantAdminRefusal | 'invalid' | 'duplicate' | 'mode' | 'name-missing';
+/** Why a write on the contestant page was refused: a refusal of the Edge Function, those of a mass mail aside, or of an admin write RPC, `mode` being a way of registering that the project does not allow, or a fields save that would leave a required name empty. */
+export type ContestantPageRefusal =
+  | Exclude<ContestantAdminRefusal, 'not-ready' | 'changed' | 'empty' | 'limit'>
+  | 'invalid'
+  | 'duplicate'
+  | 'mode'
+  | 'name-missing';
 
 /** The message of each refusal. */
 export const REFUSAL_KEYS: Readonly<Record<ContestantPageRefusal, TranslationKey>> = {
@@ -87,6 +92,7 @@ export const HISTORY_ACTION_KEYS: Readonly<Record<ContestantAuditAction, Transla
   'invitation.address': 'adminApp.contestants.history.actions.invitationAddress',
   'invitation.announce': 'adminApp.contestants.history.actions.invitationAnnounce',
   'invitation.create': 'adminApp.contestants.history.actions.invitationCreate',
+  'mail.send': 'adminApp.contestants.history.actions.mailSend',
   'editor.detach': 'adminApp.contestants.history.actions.editorDetach',
   'identifier.reveal': 'adminApp.contestants.history.actions.identifierReveal',
   'answers.write': 'adminApp.contestants.history.actions.answersWrite',

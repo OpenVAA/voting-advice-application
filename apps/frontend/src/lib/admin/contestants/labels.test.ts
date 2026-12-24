@@ -60,10 +60,16 @@ describe('HISTORY_ACTION_KEYS', () => {
 });
 
 describe('refusalKey', () => {
-  it.each(CONTESTANT_ADMIN_REFUSALS)('gives the refusal %s a key of its own', (reason) => {
-    expect(refusalKey(reason)).toMatch(/^adminApp\.contestants\.refusals\./);
-    expect(refusalKey(reason)).not.toBe('adminApp.contestants.refusals.failure');
-  });
+  /** The refusals of a mass mail, whose page has its own sentences. */
+  const MAIL_REFUSALS: ReadonlyArray<string> = ['not-ready', 'changed', 'empty', 'limit'];
+
+  it.each(CONTESTANT_ADMIN_REFUSALS.filter((reason) => !MAIL_REFUSALS.includes(reason)))(
+    'gives the refusal %s a key of its own',
+    (reason) => {
+      expect(refusalKey(reason)).toMatch(/^adminApp\.contestants\.refusals\./);
+      expect(refusalKey(reason)).not.toBe('adminApp.contestants.refusals.failure');
+    }
+  );
 
   it('falls back to the generic failure for a reason it does not know', () => {
     expect(refusalKey('taken')).toBe('adminApp.contestants.refusals.failure');

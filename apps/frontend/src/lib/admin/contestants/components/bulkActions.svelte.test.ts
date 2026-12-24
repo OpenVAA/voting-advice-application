@@ -14,10 +14,15 @@ function t(key: string, params?: Record<string, unknown>): string {
 
 const mocks = vi.hoisted(() => ({
   postAction: vi.fn(),
+  goto: vi.fn(),
   writeXlsxBlob: vi.fn(async (_header: unknown, _rows: Array<Array<string>>) => new Blob()),
   downloadBlob: vi.fn()
 }));
 vi.mock('#lib/contexts/app/index.ts', () => ({ getAppContext: () => ({ t, locale: 'en' }) }));
+vi.mock('#lib/contexts/admin/index.ts', () => ({
+  getAdminContext: () => ({ t, locale: 'en', getRoute: { current: ({ id }: { id: string }) => `/mailings/${id}` } })
+}));
+vi.mock('$app/navigation', () => ({ goto: mocks.goto }));
 vi.mock('#lib/contexts/component/index.ts', () => ({ getComponentContext: () => ({ t, locale: 'en' }) }));
 vi.mock('#lib/admin/utils/postAction.ts', () => ({ postAction: mocks.postAction }));
 vi.mock('#lib/admin/collections/import/xlsx.ts', () => ({ writeXlsxBlob: mocks.writeXlsxBlob }));
@@ -122,11 +127,23 @@ describe('the selection', () => {
     expect(count()).toContain('"count":1');
   });
 
-  it('says that there are too many to take', async () => {
+  it('takes too many to list for a mail alone', async () => {
     render([], { total: 9000 });
     mocks.postAction.mockResolvedValue({ type: 'failure', data: { reason: 'too-many' } });
     await press('admin-contestants-bulk-all');
-    await vi.waitFor(() => expect(count()).toContain('tooMany'));
+    await vi.waitFor(() => expect(count()).toContain('tooMany{"count":9000}'));
+    expect(byTestId('admin-contestants-bulk-codes')!.getAttribute('aria-disabled')).toBe('true');
+    mocks.postAction.mockResolvedValue({ type: 'success', data: { id: 'm' } });
+    await press('admin-contestants-bulk-mail');
+    expect(mocks.postAction).toHaveBeenLastCalledWith('writeMail', { query: '?q=a' });
+    await vi.waitFor(() => expect(mocks.goto).toHaveBeenCalledWith('/mailings/m'));
+  });
+
+  it('can be written a mail in a project that allows no way of registering', async () => {
+    render(['a', 'b'], { modes: [] });
+    mocks.postAction.mockResolvedValue({ type: 'success', data: { id: 'm' } });
+    await press('admin-contestants-bulk-mail');
+    expect(mocks.postAction).toHaveBeenCalledWith('writeMail', { entityType: 'candidate', ids: '["a","b"]' });
   });
 });
 

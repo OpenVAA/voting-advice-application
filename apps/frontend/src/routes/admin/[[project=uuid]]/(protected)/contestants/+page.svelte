@@ -9,7 +9,7 @@ The project's candidates and parties, one tab each, searched, filtered and paged
 - A tab change keeps the search and the filters and starts at the first page.
 - The constituency filter offers the constituencies of the chosen election, or every one when no election is chosen.
 - Send a link, on a contestant's row, opens a dialog that sends or copies a password reset or a sign-in link.
-- The ticked contestants, or every one the search matches, can be given registration codes or have their invitations announced. A project that allows neither has no such selection.
+- The ticked contestants, or every one the search matches, can be written a mail, given registration codes or have their invitations announced, the last two in a project that allows those ways of registering.
 - Import and Export move all candidates and parties, with alliances and factions, whichever tab is open.
 - Add opens the form for a new contestant of the tab's type. After a contestant was deleted, the page says so.
 - An empty list says that there are no contestants of the type yet; a search or filter that finds nothing says that nothing matches; a page past the last links to the first; a list that could not be read says so.
@@ -261,8 +261,8 @@ The project's candidates and parties, one tab each, searched, filtered and paged
         loadError={data.error ? t('adminApp.contestants.loadFailed') : undefined}
         {columns}
         onLinkSent={(text) => (status = { text })}
-        selection={modes.length > 0 ? selection.table : undefined}
-        bulk={modes.length > 0 ? bulk : undefined}
+        selection={selection.table}
+        {bulk}
         caption={activeTab.label}
         pagination={{
           page: data.query.page,

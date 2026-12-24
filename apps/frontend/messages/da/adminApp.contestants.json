@@ -149,7 +149,8 @@
         "nominationsWrite": "Opstillinger redigeret",
         "profileWrite": "Profil redigeret",
         "resetCopy": "Link til nulstilling af adgangskode kopieret",
-        "resetSend": "Link til nulstilling af adgangskode sendt"
+        "resetSend": "Link til nulstilling af adgangskode sendt",
+        "mailSend": "Masseudsendelse sendt"
       },
       "actor": "af {actor}",
       "changedFields": "Ændret: {fields}",

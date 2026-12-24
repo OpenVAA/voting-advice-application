@@ -149,7 +149,8 @@
         "nominationsWrite": "Nomineringar redigerade",
         "profileWrite": "Profil redigerad",
         "resetCopy": "Länk för lösenordsåterställning kopierad",
-        "resetSend": "Länk för lösenordsåterställning skickad"
+        "resetSend": "Länk för lösenordsåterställning skickad",
+        "mailSend": "Massutskick skickat"
       },
       "actor": "av {actor}",
       "changedFields": "Ändrat: {fields}",

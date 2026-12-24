@@ -76,7 +76,7 @@
           }
         }
       ],
-      "tooMany": "Korraga valimiseks on kandidaate liiga palju. Kitsenda esmalt otsingut."
+      "tooMany": "{count} kandidaati valitud. Nii paljudele korraga saab ainult kirja kirjutada."
     },
     "code": "Registreerimiskoodiga",
     "codeCreated": "Registreerimiskood loodi. Kopeeri see kohe: seda ei saa uuesti näidata.",

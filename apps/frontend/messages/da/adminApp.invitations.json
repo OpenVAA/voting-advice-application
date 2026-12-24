@@ -76,7 +76,7 @@
           }
         }
       ],
-      "tooMany": "For mange kandidater til at vælge på én gang. Afgræns søgningen først."
+      "tooMany": "{count} kandidater valgt. Til så mange på én gang kan der kun skrives en mail."
     },
     "code": "Med en registreringskode",
     "codeCreated": "Registreringskoden blev oprettet. Kopiér den nu: den kan ikke vises igen.",

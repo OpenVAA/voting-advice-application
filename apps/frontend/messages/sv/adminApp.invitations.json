@@ -76,7 +76,7 @@
           }
         }
       ],
-      "tooMany": "För många kandidater för att väljas på en gång. Begränsa sökningen först."
+      "tooMany": "{count} kandidater valda. För så många på en gång kan bara ett mejl skrivas."
     },
     "code": "Med en registreringskod",
     "codeCreated": "Registreringskoden skapades. Kopiera den nu: den kan inte visas igen.",

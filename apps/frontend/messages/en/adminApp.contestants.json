@@ -149,7 +149,8 @@
         "nominationsWrite": "Nominations edited",
         "profileWrite": "Profile edited",
         "resetCopy": "Password reset link copied",
-        "resetSend": "Password reset link sent"
+        "resetSend": "Password reset link sent",
+        "mailSend": "Mass mail sent"
       },
       "actor": "by {actor}",
       "changedFields": "Changed: {fields}",

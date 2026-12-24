@@ -11,6 +11,8 @@ export type {
   DeleteOutcome,
   VersionedWriteOutcome
 } from './adapters/supabase/adminWriter/adminRpcOutcome';
+export type { ContestantListFilters } from './adapters/supabase/adminWriter/contestantFilters';
+export { contestantFiltersOf } from './adapters/supabase/adminWriter/contestantFilters';
 export type {
   AdminContestantEntity,
   AdminEntityChanges,
@@ -22,7 +24,6 @@ export type {
   AnswersFitOutcome,
   AnswerTotal,
   ContestantLinkTarget,
-  ContestantListFilters,
   CreateCategoryOutcome,
   CreateQuestionOutcome,
   DeleteCategoryOutcome,
@@ -66,6 +67,8 @@ export type {
   NominationRow,
   NominationRowsOutcome
 } from './adapters/supabase/adminWriter/supabaseImportAdminWriter';
+export type { MailingGroup, MailingWriteOutcome } from './adapters/supabase/adminWriter/supabaseMailingAdminWriter';
+export { MAILINGS_PAGE_SIZE } from './adapters/supabase/adminWriter/supabaseMailingAdminWriter';
 export type {
   CreateCodesOutcome,
   CreateContestantOutcome,

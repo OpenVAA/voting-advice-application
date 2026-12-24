@@ -149,7 +149,8 @@
         "nominationsWrite": "Candidatures modifiées",
         "profileWrite": "Profil modifié",
         "resetCopy": "Lien de réinitialisation du mot de passe copié",
-        "resetSend": "Lien de réinitialisation du mot de passe envoyé"
+        "resetSend": "Lien de réinitialisation du mot de passe envoyé",
+        "mailSend": "E-mail groupé envoyé"
       },
       "actor": "par {actor}",
       "changedFields": "Modifié : {fields}",

@@ -22,6 +22,9 @@ import {
   ContestantListPageSchema,
   fetchAllRows,
   log,
+  MailingPreviewSchema,
+  MailingStartSchema,
+  MailingTestSchema,
   NominationActionsReplySchema,
   NominationPanelSchema,
   NotifyReplySchema,
@@ -44,8 +47,9 @@ import {
   rpcRefusalOf,
   versionedWriteOutcome
 } from './adminRpcOutcome';
+import { contestantFilterFields } from './contestantFilters';
+import { SupabaseMailingAdminWriter } from './supabaseMailingAdminWriter';
 import { pageOffset, PENDING_TASKS_PAGE_SIZE } from './supabaseProjectAdminWriter';
-import { SupabaseSettingsAdminWriter } from './supabaseSettingsAdminWriter';
 import { SUPABASE_PAGE_SIZE } from '../pageSize';
 import { removeUploadedEntityImages, uploadEntityImage as uploadEntityImageFile } from '../utils/entityImageUpload';
 import { mapRowToDb } from '../utils/mapRow';
@@ -62,15 +66,12 @@ import type {
   AdminQuestionFields,
   AdminQuestionInterchangeRow,
   AdminQuestionRow,
-  ContestantAccountState,
   ContestantAccountSummary,
   ContestantAdminOperation,
   ContestantAdminRefusal,
   ContestantAdminResults,
-  ContestantLastSignIn,
   ContestantLinkMail,
   ContestantListPage,
-  ContestantUnanswered,
   LocalizedString,
   NominationAction,
   NominationActionResult,
@@ -108,6 +109,7 @@ import type {
   RefusalType,
   VersionedWriteOutcome
 } from './adminRpcOutcome';
+import type { ContestantListFilters } from './contestantFilters';
 
 /**
  * The event name a malformed or absent `send-email` result is reported under.
@@ -150,25 +152,6 @@ export type ContestantAdminOutcome<TOk extends object> =
   | ({ type: 'success' } & TOk)
   | { type: 'refused'; reason: ContestantAdminRefusal }
   | { type: 'failure'; status?: number };
-
-/** The list's filters as the list query holds them. An absent filter does not narrow the list. */
-export interface ContestantListFilters {
-  state?: ContestantAccountState;
-  lastSignIn?: ContestantLastSignIn;
-  confirmed?: boolean;
-  /** Whether the contestant has a nomination. */
-  nominated?: boolean;
-  /** Whether information the Contestant App requires of the contestant is missing. */
-  infoMissing?: boolean;
-  /** How many of the opinion questions the Contestant App asks the contestant are unanswered. */
-  unanswered?: ContestantUnanswered;
-  /** An election id. */
-  election?: string;
-  /** A constituency id. */
-  constituency?: string;
-  /** The id of the party a candidate is nominated by, itself or through a faction. */
-  party?: string;
-}
 
 /** What one list page is asked with. The page size is the Edge Function's and is never sent. */
 export interface ListContestantsOptions {
@@ -448,11 +431,11 @@ const ProjectNameRowSchema = z.strictObject({ name: z.string() });
  * - Question management: the draft-inclusive category and question reads, the answer counts, the version-guarded draft and category writes, category creation and the question and category deletes, and the reorder, which writes only the order keys of the rows that move; and for export and import, the full-column reads of every category and question, the external ids of the elections and constituencies, the project's name, the read-only answer-fit check and the one-transaction import
  * - The question editor: the question read with the editor's columns, the category list, the order key that places a new row last, question creation and the version-guarded question save
  *
- * The methods over the rows of a described collection are inherited from {@link SupabaseEntityAdminWriter}, those of the nominations, the entities' import and the settings from the classes that extend it, and those that administer projects and the support queue from the class that one extends.
+ * The methods over the rows of a described collection are inherited from {@link SupabaseEntityAdminWriter}, those of the nominations, the entities' import, the settings and the mass mails from the classes that extend it, and those that administer projects and the support queue from the class that one extends.
  *
  * TODO: Rename to something more descriptive (future requirement).
  */
-export class SupabaseAdminWriter extends SupabaseSettingsAdminWriter {
+export class SupabaseAdminWriter extends SupabaseMailingAdminWriter {
   /**
    * Whether the caller holds `permission` on this adapter's configured project, as the database's `user_can` answers it.
    *
@@ -679,17 +662,7 @@ export class SupabaseAdminWriter extends SupabaseSettingsAdminWriter {
     const outcome = await this.#invokeContestantAdmin('list', ContestantListPageSchema, {
       entity_type: tab,
       query: q ?? null,
-      filters: {
-        account_state: filters.state,
-        last_sign_in: filters.lastSignIn,
-        confirmed: filters.confirmed,
-        nominated: filters.nominated,
-        required_info_missing: filters.infoMissing,
-        unanswered: filters.unanswered,
-        election_id: filters.election,
-        constituency_id: filters.constituency,
-        organization_id: filters.party
-      },
+      filters: contestantFilterFields(filters),
       page,
       locale
     });
@@ -1060,6 +1033,52 @@ export class SupabaseAdminWriter extends SupabaseSettingsAdminWriter {
       entity_type: type,
       entity_ids: ids,
       request_id: requestId
+    });
+    return outcome.type === 'success' ? { type: 'success', ...outcome.result } : outcome;
+  }
+
+  /**
+   * Whom a saved draft would go to now, what keeps it from being sent, and one recipient's copy.
+   * @param id - The mailing.
+   * @param recipient - The recipient whose copy is shown, by its place among the preview's `people`.
+   */
+  async previewMailing(
+    id: string,
+    recipient: number
+  ): Promise<ContestantAdminOutcome<{ preview: ContestantAdminResults['mailing-preview'] }>> {
+    const outcome = await this.#invokeContestantAdmin('mailing-preview', MailingPreviewSchema, {
+      mailing_id: id,
+      recipient
+    });
+    return outcome.type === 'success' ? { type: 'success', preview: outcome.result } : outcome;
+  }
+
+  /**
+   * Mail one recipient's copy of a saved draft to the caller's own address.
+   * @param id - The mailing.
+   * @param recipient - The recipient, by its place among the preview's `people`.
+   */
+  async testMailing(
+    id: string,
+    recipient: number
+  ): Promise<ContestantAdminOutcome<ContestantAdminResults['mailing-test']>> {
+    const outcome = await this.#invokeContestantAdmin('mailing-test', MailingTestSchema, { mailing_id: id, recipient });
+    return outcome.type === 'success' ? { type: 'success', ...outcome.result } : outcome;
+  }
+
+  /**
+   * Send a draft to the recipients of its preview. The function sends nothing when the texts or the recipients have changed since.
+   * @param id - The mailing.
+   * @param preview - The `digest` and the `updated_at` of the preview that was confirmed.
+   */
+  async startMailing(
+    id: string,
+    preview: { digest: string; updated_at: string }
+  ): Promise<ContestantAdminOutcome<ContestantAdminResults['mailing-start']>> {
+    const outcome = await this.#invokeContestantAdmin('mailing-start', MailingStartSchema, {
+      mailing_id: id,
+      digest: preview.digest,
+      updated_at: preview.updated_at
     });
     return outcome.type === 'success' ? { type: 'success', ...outcome.result } : outcome;
   }

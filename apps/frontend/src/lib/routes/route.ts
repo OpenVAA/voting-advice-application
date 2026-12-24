@@ -194,6 +194,9 @@ export const ROUTE = {
   AdminAppSettings: `${ADMIN_PROT}/settings`,
   /** One group of settings, named by its id. */
   AdminAppSettingsGroup: `${ADMIN_PROT}/settings/[group]`,
+  /** One mass mail: its texts, preview and sending. */
+  AdminAppMailing: `${ADMIN_PROT}/mailings/[id=uuid]`,
+  AdminAppMailings: `${ADMIN_PROT}/mailings`,
   AdminAppText: `${ADMIN_PROT}/texts/[id]`,
   AdminAppTexts: `${ADMIN_PROT}/texts`,
   AdminAppJobs: `${ADMIN_PROT}/jobs`,

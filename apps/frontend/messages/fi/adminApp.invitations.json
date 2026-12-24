@@ -76,7 +76,7 @@
           }
         }
       ],
-      "tooMany": "Liian monta ehdokasta valittavaksi kerralla. Rajaa ensin hakua."
+      "tooMany": "{count} ehdokasta valittu. Näin monelle kerralla voi vain kirjoittaa viestin."
     },
     "code": "Rekisteröintikoodilla",
     "codeCreated": "Rekisteröintikoodi luotiin. Kopioi se nyt: sitä ei voi näyttää uudelleen.",

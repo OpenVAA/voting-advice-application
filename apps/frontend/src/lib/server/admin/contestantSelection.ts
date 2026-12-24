@@ -5,11 +5,17 @@
  * - `createCodes`: `{ type: 'codes', codes, projectName }` for the posted `ids`. The codes are told in this answer alone and are never logged.
  * - `getAudience`: `{ type: 'audience', audience }`, whom an announcement to the posted `ids` reaches.
  * - `announce`: `{ type: 'announced', mailed, failed, more }`. It mails some of the recipients at a time: it is posted again with the same `requestId` while `more` is true, and nobody is mailed twice for one.
+ * - `writeMail`: `{ type: 'created', id }`, a new draft of a mass mail to the posted `ids`, or, for a posted `query`, to everyone that search finds until the mail is sent.
  *
  * Each answers `fail(422, { type: 'refused', reason: 'mode' })` for a way of registering that the project does not allow, 400 for a malformed form, 403 or 500.
  */
 
-import { EXISTING_INVITATION_CHOICES, MAX_ANNOUNCED_ENTITIES, SERVED_ENTITY_TYPES } from '@openvaa/app-shared';
+import {
+  EXISTING_INVITATION_CHOICES,
+  MAX_ANNOUNCED_ENTITIES,
+  MAX_MAILING_IDS,
+  SERVED_ENTITY_TYPES
+} from '@openvaa/app-shared';
 import { fail } from '@sveltejs/kit';
 import { z } from 'zod';
 import { CODES_BATCH_SIZE, targetOf } from '#lib/admin/contestants/contestantTargets.ts';
@@ -88,6 +94,21 @@ export const contestantSelectionActions = {
     }
     const { mailed, failed, more } = outcome;
     return { type: 'announced' as const, mailed, failed, more };
+  }),
+
+  writeMail: adminFormAction(async (_event: RequestEvent, form, writer) => {
+    const search = form.get('query');
+    const query = typeof search === 'string' ? parseContestantListQuery(new URLSearchParams(search)) : null;
+    const selection = query ? { type: query.tab, group: query } : selectionOf(form, MAX_MAILING_IDS);
+    if (!selection) return badInput();
+    const outcome = await writer.createMailing(selection.type, 'group' in selection ? selection.group : selection);
+    if (outcome.type === 'success') return { type: 'created' as const, id: outcome.id };
+    // A new draft has no earlier version and no row to miss.
+    return adminRpcFailure(
+      outcome.type === 'changed' || outcome.type === 'not-found' ? { type: 'failure' } : outcome,
+      LOG_PREFIX,
+      'writeMail'
+    );
   })
 };
 

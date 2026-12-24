@@ -76,7 +76,7 @@
           }
         }
       ],
-      "tooMany": "Too many contestants to select at once. Narrow the search first."
+      "tooMany": "{count} contestants selected. For this many at once, only a mail can be written."
     },
     "code": "With a registration code",
     "codeCreated": "The registration code was made. Copy it now: it cannot be shown again.",
