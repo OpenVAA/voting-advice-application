@@ -254,7 +254,23 @@
       "digitsId": "Déi extern ID {id} besteet nëmmen aus Zifferen, an déi gespäichert {stored} ënnerscheet sech nëmmen duerch Nullen um Ufank. En Tabelleprogramm kéint se ewechgeholl hunn, dofir erstellt dës Zeil en neit Element amplaz {stored} ze aktualiséieren.",
       "decimalComma": "{value} gouf als d’Zuel {number} gelies.",
       "scientificId": "Déi extern ID {id} gesäit aus wéi eng Zuel, déi en Tabelleprogramm ëmgeschriwwen huet, zum Beispill 1.23E+15. Kontrolléiert, ob et déi ID ass, déi Dir gemengt hutt.",
-      "clearOnEmptyStored": "{field} ass schonn eidel, dofir ännert {token} näischt."
+      "clearOnEmptyStored": "{field} ass schonn eidel, dofir ännert {token} näischt.",
+      "linksKept": "{field}: an der Datei feelt {ids}. Déi gespäichert Linke bleiwen erhalen.",
+      "linksRemoved": "{field}: an der Datei feelt {ids}, dofir ginn dës Linken ewechgeholl."
+    },
+    "links": {
+      "remove": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "Och de Link ewechhuelen, deen an der Datei feelt",
+            "count=*": "Och déi {count} Linken ewechhuelen, déi an der Datei feelen"
+          }
+        }
+      ],
+      "removeHint": "D’Linke bleiwen erhalen, ausser wann dëst ugekräizt ass. All Zeil seet, wéi eng vun hire Linken an der Datei feelen.",
+      "nothing": "Näischt géif änneren: an der Datei feelen nëmme gespäichert Linken, an déi bleiwen erhalen."
     },
     "confirm": {
       "label": [

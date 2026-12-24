@@ -254,7 +254,23 @@
       "digitsId": "Det externa id:t {id} består bara av siffror, och det sparade {stored} skiljer sig bara genom inledande nollor. Ett kalkylblad kan ha tagit bort dem, så den här raden skapar ett nytt objekt i stället för att uppdatera {stored}.",
       "decimalComma": "{value} lästes som talet {number}.",
       "scientificId": "Det externa id:t {id} ser ut som ett tal som ett kalkylblad har skrivit om, till exempel 1.23E+15. Kontrollera att det är det id du menade.",
-      "clearOnEmptyStored": "{field} är redan tom, så {token} ändrar ingenting."
+      "clearOnEmptyStored": "{field} är redan tom, så {token} ändrar ingenting.",
+      "linksKept": "{field}: i filen saknas {ids}. De sparade länkarna behålls.",
+      "linksRemoved": "{field}: i filen saknas {ids}, så länkarna tas bort."
+    },
+    "links": {
+      "remove": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "Ta också bort den länk som saknas i filen",
+            "count=*": "Ta också bort de {count} länkar som saknas i filen"
+          }
+        }
+      ],
+      "removeHint": "Länkarna behålls om detta inte är markerat. Varje rad anger vilka av dess länkar som saknas i filen.",
+      "nothing": "Ingenting skulle ändras: i filen saknas bara sparade länkar, och de behålls."
     },
     "confirm": {
       "label": [

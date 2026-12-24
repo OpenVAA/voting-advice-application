@@ -254,7 +254,23 @@
       "digitsId": "Väline tunnus {id} koosneb ainult numbritest ja salvestatud {stored} erineb sellest vaid algusnullide poolest. Arvutustabel võis need eemaldada, seega loob see rida uue elemendi, mitte ei uuenda elementi {stored}.",
       "decimalComma": "{value} loeti arvuna {number}.",
       "scientificId": "Väline tunnus {id} näeb välja nagu arv, mille arvutustabel on ümber kirjutanud, näiteks 1.23E+15. Kontrolli, et see on tunnus, mida mõtlesid.",
-      "clearOnEmptyStored": "{field} on juba tühi, seega {token} ei muuda midagi."
+      "clearOnEmptyStored": "{field} on juba tühi, seega {token} ei muuda midagi.",
+      "linksKept": "{field}: failist puudub {ids}. Salvestatud seosed jäävad alles.",
+      "linksRemoved": "{field}: failist puudub {ids}, seega need seosed eemaldatakse."
+    },
+    "links": {
+      "remove": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "Eemalda ka 1 seos, mis failist puudub",
+            "count=*": "Eemalda ka {count} seost, mis failist puuduvad"
+          }
+        }
+      ],
+      "removeHint": "Seosed jäävad alles, kui see pole märgitud. Iga rea juures on öeldud, millised selle seosed failist puuduvad.",
+      "nothing": "Midagi ei muutuks: failist puuduvad ainult salvestatud seosed ja need jäävad alles."
     },
     "confirm": {
       "label": [

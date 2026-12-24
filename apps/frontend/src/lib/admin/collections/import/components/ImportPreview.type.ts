@@ -24,6 +24,14 @@ export type ImportPreviewProps = SvelteHTMLElements['div'] & {
    */
   onConfirm?: (checked: boolean) => void;
   /**
+   * Whether the links the file leaves out are removed. @default false
+   */
+  removeLinks?: boolean;
+  /**
+   * Called with the choice's new state when the admin chooses to remove or to keep the links the file leaves out.
+   */
+  onRemoveLinks?: (checked: boolean) => void;
+  /**
    * Whether the file is compared with the stored rows only once its errors are fixed. @default false
    */
   serverCheckPending?: boolean;

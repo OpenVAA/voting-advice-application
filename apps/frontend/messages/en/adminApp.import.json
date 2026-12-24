@@ -254,7 +254,23 @@
       "digitsId": "The external id {id} is only digits, and the stored {stored} differs only by leading zeros. A spreadsheet may have removed them, so this row creates a new item instead of updating {stored}.",
       "decimalComma": "{value} was read as the number {number}.",
       "scientificId": "The external id {id} looks like a number a spreadsheet rewrote, such as 1.23E+15. Check that it is the id you meant.",
-      "clearOnEmptyStored": "{field} is already empty, so {token} changes nothing."
+      "clearOnEmptyStored": "{field} is already empty, so {token} changes nothing.",
+      "linksKept": "{field}: the file leaves out {ids}. The stored links are kept.",
+      "linksRemoved": "{field}: the file leaves out {ids}, so the links are removed."
+    },
+    "links": {
+      "remove": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "Also remove the 1 link the file leaves out",
+            "count=*": "Also remove the {count} links the file leaves out"
+          }
+        }
+      ],
+      "removeHint": "Links are kept unless this is ticked. Each row says which of its links the file leaves out.",
+      "nothing": "Nothing would change: the file only leaves out stored links, and they are kept."
     },
     "confirm": {
       "label": [

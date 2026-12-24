@@ -19,6 +19,7 @@ import type { ImportItem } from './importValues';
  * - A JSON object merges key by key, so keys the file does not carry, such as the admin app's job keys, survive.
  * - A `choices` cell gives the structure: the ids, their order and the values. Each choice keeps the label of the stored choice with the same id, with the cell's label merged into it per locale.
  * - A dotted value sets one nested value: a choice's label locale or value, matched by its id, or one key path of an object or a colour.
+ * - A list of links is joined with the stored one, or replaces it when the admin chose to remove the links the file leaves out.
  * - Every other key is replaced, apart from the keys the collection's import rules decide, which are left as stored.
  *
  * The merged item is not validated here; the planner runs it through the collection's schema.
@@ -39,12 +40,14 @@ export type MergeNoticeCandidate = {
  * - `cleared`: the values the clear token removed, each as an item key, `<field>.<locale>` or `choices.<id>.label.<locale>`.
  * - `issues`: dotted values that could not be applied.
  * - `noticeCandidates`: clears of values that were already empty.
+ * - `leftOutLinks`: the stored links that a given list of links does not name, by item key.
  */
 export type MergeResult = {
   merged: ImportItem;
   cleared: Array<string>;
   issues: Array<InterchangeIssue>;
   noticeCandidates: Array<MergeNoticeCandidate>;
+  leftOutLinks: Array<{ key: string; ids: Array<string> }>;
 };
 
 /** What a merge reads besides the items. */
@@ -53,6 +56,10 @@ export type MergeOptions = {
   defaultLocale: string;
   /** The keys left as stored, because the collection's import rules decide them. */
   plannerKeys?: ReadonlyArray<string>;
+  /** The lists of references that are links between rows. */
+  linkKeys?: ReadonlyArray<string>;
+  /** Whether the links the file leaves out are removed. @defaultValue false */
+  removeLinks?: boolean;
 };
 
 /** What a merge reads of the import's entry. */
@@ -69,7 +76,7 @@ export type MergeEntry = {
  * @param stored - The stored item in its interchange form, or `undefined` for a create, which merges onto an empty base.
  * @param entry - The item with its dotted values and the header text of the column of each key and localized key it came from.
  * @param options - The default locale and the keys left as stored.
- * @returns The merged item, what was cleared, the issues and the notice candidates.
+ * @returns The merged item, what was cleared, the issues, the notice candidates and the links left out.
  */
 export function mergeItem(
   collection: InterchangeCollection,
@@ -79,7 +86,7 @@ export function mergeItem(
 ): MergeResult {
   const { fields, kind, localizedKeys, pathRoots } = collection;
   const merged: ImportItem = stored ? structuredClone(stored) : { external_id: patch.external_id };
-  const result: MergeResult = { merged, cleared: [], issues: [], noticeCandidates: [] };
+  const result: MergeResult = { merged, cleared: [], issues: [], noticeCandidates: [], leftOutLinks: [] };
 
   function clearValue(
     target: ImportItem,
@@ -132,6 +139,14 @@ export function mergeItem(
     return next;
   }
 
+  /** A given list of links, joined with the stored links it leaves out unless they are to be removed. */
+  function mergeLinks(key: string, given: ReadonlyArray<string>): Array<string> {
+    const storedLinks = Array.isArray(merged[key]) ? (merged[key] as Array<string>) : [];
+    const ids = storedLinks.filter((id) => !given.includes(id));
+    if (ids.length > 0) result.leftOutLinks.push({ key, ids });
+    return options.removeLinks ? [...given] : [...given, ...ids];
+  }
+
   for (const [key, value] of Object.entries(patch)) {
     if (value === undefined || key === 'external_id' || options.plannerKeys?.includes(key) || key === 'choices')
       continue;
@@ -146,7 +161,9 @@ export function mergeItem(
       else delete merged[key];
     } else if (fields[key]?.type === 'object' && isPlainObject(value)) {
       if (Object.keys(value).length > 0) merged[key] = { ...(isPlainObject(merged[key]) ? merged[key] : {}), ...value };
-    } else if (!isEmptyValue(value)) defineKey(merged, key, structuredClone(value));
+    } else if (options.linkKeys?.includes(key) && Array.isArray(value) && value.length > 0)
+      merged[key] = mergeLinks(key, value);
+    else if (!isEmptyValue(value)) defineKey(merged, key, structuredClone(value));
   }
 
   const storedChoices = Array.isArray(merged.choices) ? (merged.choices as Array<InterchangeChoice>) : [];

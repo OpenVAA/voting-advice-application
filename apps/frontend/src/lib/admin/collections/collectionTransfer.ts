@@ -80,8 +80,7 @@ export function defineCollectionTransfer({
     collections,
     actions: { export: 'exportRows', check: 'checkImport', commit: 'commitImport' },
     fileSlug,
-    plan: ({ patch, checked, locales, defaultLocale }) =>
-      planImport({ format, patch, stored: checked.stored, locales, defaultLocale, rules }),
+    plan: ({ checked, ...input }) => planImport({ ...input, format, stored: checked.stored, rules }),
     texts: {
       ...texts,
       sentences: { ...SENTENCES, ...texts?.sentences },

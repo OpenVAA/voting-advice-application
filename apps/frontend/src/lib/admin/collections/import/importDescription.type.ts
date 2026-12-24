@@ -92,6 +92,8 @@ export type PlanImportInput<TChecked> = {
   /** The project's locales, default first. */
   locales: ReadonlyArray<string>;
   defaultLocale: string;
+  /** Whether the links the file leaves out are removed. @defaultValue false */
+  removeLinks?: boolean;
 };
 
 /** What the preview needs to show one row beyond the row itself. */

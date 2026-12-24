@@ -68,6 +68,8 @@ export class ImportSession {
   checkRefusal = $state.raw<ImportCheckRefusal | null>(null);
   /** Whether the admin ticked the confirmation of the changes that need one. */
   confirmed = $state(false);
+  /** Whether the admin chose to remove the links the file leaves out. */
+  removeLinks = $state(false);
   /** The banner of a refused commit. */
   banner = $state.raw<ImportBanner | null>(null);
   /** Whether a read, a check or a commit is running. */
@@ -133,6 +135,16 @@ export class ImportSession {
     this.confirmed = value;
   }
 
+  /**
+   * Choose whether the links the file leaves out are removed, and plan the import again.
+   * @param value - Whether they are removed.
+   */
+  setRemoveLinks(value: boolean): void {
+    if (this.pending) return;
+    this.removeLinks = value;
+    this.#plan();
+  }
+
   /** Commit the previewed plan in one request, unless a reason disables it. */
   async commit(): Promise<void> {
     const plan = this.plan;
@@ -145,7 +157,8 @@ export class ImportSession {
       payload: JSON.stringify({
         patch: read.result.patch,
         versions: plan.commit.versions,
-        confirmed: plan.confirmSet
+        confirmed: plan.confirmSet,
+        ...(this.removeLinks ? { removeLinks: true } : {})
       })
     });
     if (run !== this.#run) return;
@@ -183,6 +196,7 @@ export class ImportSession {
     this.serverCheckPending = false;
     this.checkRefusal = null;
     this.confirmed = false;
+    this.removeLinks = false;
     this.banner = null;
     this.result = null;
     this.pending = false;
@@ -213,14 +227,21 @@ export class ImportSession {
       return;
     }
     this.checked = checked;
+    this.#plan();
+    this.step = 'preview';
+  }
+
+  /** Plan the parsed file over the checked rows. */
+  #plan(): void {
+    if (!this.read || !this.checked) return;
     this.plan = this.#options.description.plan({
-      patch: read.result.patch,
-      checked,
+      patch: this.read.result.patch,
+      checked: this.checked,
       locales: this.#options.locales,
-      defaultLocale: this.#options.defaultLocale
+      defaultLocale: this.#options.defaultLocale,
+      removeLinks: this.removeLinks
     });
     this.confirmed = false;
-    this.step = 'preview';
   }
 }
 
@@ -331,6 +352,7 @@ function parseErrorPlan(read: ImportParsedFile, { format, texts }: TransferDescr
     rows: ordered,
     fileNotices,
     absentCount: 0,
+    leftOutLinks: 0,
     summary: {
       create: 0,
       update: 0,

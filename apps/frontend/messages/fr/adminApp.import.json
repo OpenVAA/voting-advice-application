@@ -254,7 +254,23 @@
       "digitsId": "L’identifiant externe {id} ne contient que des chiffres, et l’identifiant enregistré {stored} n’en diffère que par des zéros en tête. Un tableur les a peut-être supprimés : cette ligne crée donc un nouvel élément au lieu de mettre à jour {stored}.",
       "decimalComma": "{value} a été lu comme le nombre {number}.",
       "scientificId": "L’identifiant externe {id} ressemble à un nombre réécrit par un tableur, comme 1.23E+15. Vérifiez qu’il s’agit bien de l’identifiant voulu.",
-      "clearOnEmptyStored": "{field} est déjà vide, donc {token} ne change rien."
+      "clearOnEmptyStored": "{field} est déjà vide, donc {token} ne change rien.",
+      "linksKept": "{field} : le fichier ne contient pas {ids}. Les liens enregistrés sont conservés.",
+      "linksRemoved": "{field} : le fichier ne contient pas {ids}, donc ces liens sont supprimés."
+    },
+    "links": {
+      "remove": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "Supprimer aussi le lien absent du fichier",
+            "count=*": "Supprimer aussi les {count} liens absents du fichier"
+          }
+        }
+      ],
+      "removeHint": "Les liens sont conservés tant que cette case n’est pas cochée. Chaque ligne indique lesquels de ses liens sont absents du fichier.",
+      "nothing": "Rien ne changerait : seuls des liens enregistrés sont absents du fichier, et ils sont conservés."
     },
     "confirm": {
       "label": [

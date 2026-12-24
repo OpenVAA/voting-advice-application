@@ -16,6 +16,10 @@ export type ImportSummaryProps = SvelteHTMLElements['div'] & {
    */
   absentCount: number;
   /**
+   * The number of stored links the file's lists leave out. @default 0
+   */
+  leftOutLinks?: number;
+  /**
    * Whether the file is compared with the stored rows only once its errors are fixed. @default false
    */
   serverCheckPending?: boolean;

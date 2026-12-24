@@ -6,7 +6,8 @@ The body of an import's preview: what the file would change, row by row, and the
 
 - The file line names the file, its format and its size; the file's own notices follow it once.
 - The summary band counts what the import would do.
-- The rows are in a region of their own that scrolls and takes focus. In a dialog it gives up height first, down to 10rem, so the summary, the confirmation and the dialog's actions stay in view; it is never taller than its rows. Its sections come in a fixed order — Errors, Needs confirmation, Create, Update, Unchanged — each shown only when it has rows, the Needs confirmation heading in the error colour with a warning icon; a row is in exactly one of them, in file order. Unchanged is an expander, closed by default, and its rows are one line each unless they carry notices.
+- The rows are in a region of their own that scrolls and takes focus. In a dialog it gives up height first, down to 10rem, so the summary, the confirmation and the dialog's actions stay in view; it is never taller than its rows. Its sections come in a fixed order — Errors, Needs confirmation, Create, Update, Unchanged — each shown only when it has rows, the Needs confirmation heading in the error colour with a warning icon; a row is in exactly one of them, in file order. Unchanged is an expander, closed by default unless one of its rows leaves out stored links, and its rows are one line each unless they carry notices.
+- When the file leaves out stored links, a checkbox lets the admin remove them; unticked, they are kept. The rows say which links they are.
 - The confirmation checkbox shows only when a row needs confirmation; one tick covers every listed row.
 
 ### Properties
@@ -14,6 +15,7 @@ The body of an import's preview: what the file would change, row by row, and the
 - `plan`: the plan to show.
 - `read`: the parsed file's name, format and size.
 - `confirmed`: whether the confirmation is ticked. @default false
+- `removeLinks`: whether the links the file leaves out are removed. @default false
 - `serverCheckPending`: whether the server check waits for the errors to be fixed. @default false
 - `referenceNames`: the display names of the rows the plan's rows refer to, by external id.
 - `description`: the import.
@@ -22,6 +24,7 @@ The body of an import's preview: what the file would change, row by row, and the
 ### Callbacks
 
 - `onConfirm`: called with the confirmation's new state when it is ticked or unticked.
+- `onRemoveLinks`: called with the choice's new state when it is ticked or unticked.
 
 ### Usage
 
@@ -31,7 +34,9 @@ The body of an import's preview: what the file would change, row by row, and the
   plan={session.plan}
   read={session.read}
   confirmed={session.confirmed}
-  onConfirm={(checked) => session.setConfirmed(checked)} />
+  onConfirm={(checked) => session.setConfirmed(checked)}
+  removeLinks={session.removeLinks}
+  onRemoveLinks={(checked) => session.setRemoveLinks(checked)} />
 ```
 -->
 
@@ -55,6 +60,8 @@ The body of an import's preview: what the file would change, row by row, and the
     read,
     confirmed = false,
     onConfirm,
+    removeLinks = false,
+    onRemoveLinks,
     serverCheckPending = false,
     referenceNames = {},
     description,
@@ -103,9 +110,17 @@ The body of an import's preview: what the file would change, row by row, and the
     return grouped;
   });
 
+  const unchangedLeavesOutLinks = $derived(
+    sections.unchanged.some(({ notices }) => notices.some(({ code }) => code === 'linksKept'))
+  );
+
   function referenceNameOf(row: ImportPlanRow): string | undefined {
     const reference = description.rowReference?.of(row);
     return reference ? referenceNames[reference] : undefined;
+  }
+
+  function handleRemoveLinks(event: Event): void {
+    onRemoveLinks?.((event.currentTarget as HTMLInputElement).checked);
   }
 
   function handleConfirm(event: Event): void {
@@ -128,7 +143,12 @@ The body of an import's preview: what the file would change, row by row, and the
     </ul>
   {/if}
 
-  <ImportSummary texts={description.texts} summary={plan.summary} absentCount={plan.absentCount} {serverCheckPending} />
+  <ImportSummary
+    texts={description.texts}
+    summary={plan.summary}
+    absentCount={plan.absentCount}
+    leftOutLinks={plan.leftOutLinks}
+    {serverCheckPending} />
 
   <!-- svelte-warning: accepted — a region that scrolls must take focus so a keyboard user can scroll it (WCAG 2.1.1, axe scrollable-region-focusable). -->
   <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
@@ -175,6 +195,7 @@ The body of an import's preview: what the file would change, row by row, and the
         <Expander
           title={t('adminApp.import.sections.unchanged', { count: sections.unchanged.length })}
           titleClass="min-h-touch font-bold"
+          defaultExpanded={unchangedLeavesOutLinks}
           data-testid="admin-import-section-unchanged">
           <ul class="gap-md flex flex-col">
             {#each sections.unchanged as row (row)}
@@ -186,6 +207,16 @@ The body of an import's preview: what the file would change, row by row, and the
     </div>
   </div>
 
+  {#if plan.leftOutLinks > 0}
+    <FormField
+      type="checkbox"
+      id="{uid}-remove-links"
+      label={t('adminApp.import.links.remove', { count: plan.leftOutLinks })}
+      hint={t('adminApp.import.links.removeHint')}
+      checked={removeLinks}
+      onchange={handleRemoveLinks}
+      data-testid="admin-import-remove-links" />
+  {/if}
   {#if plan.confirmSet.length && description.texts.confirm}
     <FormField
       type="checkbox"

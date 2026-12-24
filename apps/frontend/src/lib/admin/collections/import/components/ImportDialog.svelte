@@ -8,6 +8,7 @@ The dialog that imports the rows of described collections from a file, one step 
 - A file the browser refuses, or one that cannot be read item by item, is the file field's error, and focus returns to the field.
 - A clean file is checked by the server at once and previewed with its results; a file with parse errors is previewed at once, the server check waiting for them to be fixed. A check that failed to run says so, and Check file runs it again; a check refused for want of permission, or because stored rows cannot be read in the file format, says why and offers no retry.
 - The preview offers Choose another file, which returns to the first step with no file chosen.
+- When the file leaves out stored links, the preview lets the admin remove them, which plans the import again over the same check.
 - Import changes is disabled with a visible reason, shown in the actions above it, while the file has errors, would change nothing, or needs the confirmation of changes that need one.
 - The dialog is as tall as its content; with a long file the preview's rows give up height first, so the actions stay in view.
 - A commit is one request. A stale plan shows a warning and a refused one an error, both with Check the file again, which rebuilds the preview from the same file; a commit refused for want of permission has no recheck.
@@ -136,7 +137,9 @@ The dialog that imports the rows of described collections from a file, one step 
       case 'errors':
         return t('adminApp.import.commit.reasonErrors', { count: reason.count });
       case 'nothing':
-        return t(description.texts.sentences.reasonNothing);
+        return t(
+          session.plan?.leftOutLinks ? 'adminApp.import.links.nothing' : description.texts.sentences.reasonNothing
+        );
       case 'confirm':
         return description.texts.confirm ? t(description.texts.confirm.reason) : '';
       default:
@@ -270,6 +273,8 @@ The dialog that imports the rows of described collections from a file, one step 
       read={session.read}
       confirmed={session.confirmed}
       onConfirm={(checked) => session.setConfirmed(checked)}
+      removeLinks={session.removeLinks}
+      onRemoveLinks={(checked) => session.setRemoveLinks(checked)}
       serverCheckPending={session.serverCheckPending}
       {referenceNames} />
   {:else if session.step === 'result' && session.result}

@@ -254,7 +254,23 @@
       "digitsId": "Det eksterne id {id} består kun af cifre, og det gemte {stored} adskiller sig kun ved foranstillede nuller. Et regneark kan have fjernet dem, så denne række opretter et nyt element i stedet for at opdatere {stored}.",
       "decimalComma": "{value} blev læst som tallet {number}.",
       "scientificId": "Det eksterne id {id} ligner et tal, som et regneark har omskrevet, f.eks. 1.23E+15. Kontrollér, at det er det id, du mente.",
-      "clearOnEmptyStored": "{field} er allerede tom, så {token} ændrer intet."
+      "clearOnEmptyStored": "{field} er allerede tom, så {token} ændrer intet.",
+      "linksKept": "{field}: i filen mangler {ids}. De gemte links bevares.",
+      "linksRemoved": "{field}: i filen mangler {ids}, så disse links fjernes."
+    },
+    "links": {
+      "remove": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "Fjern også det 1 link, der mangler i filen",
+            "count=*": "Fjern også de {count} links, der mangler i filen"
+          }
+        }
+      ],
+      "removeHint": "Links bevares, medmindre dette er markeret. Hver række viser, hvilke af dens links der mangler i filen.",
+      "nothing": "Intet ville blive ændret: i filen mangler kun gemte links, og de bevares."
     },
     "confirm": {
       "label": [

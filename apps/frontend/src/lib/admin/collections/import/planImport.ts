@@ -32,6 +32,8 @@ import type { ItemIssue, PlanningRow } from './planRows';
 export type ImportRules = {
   /** The keys the rules decide, which the merge leaves as stored. */
   plannerKeys?: ReadonlyArray<string>;
+  /** The lists of references that are links between rows. The links a file leaves out are removed only when the admin chooses it; any other list is replaced whole. */
+  linkKeys?: ReadonlyArray<string>;
   /** The order changes are listed in. @defaultValue the order of the collections' fields */
   changeOrder?: ReadonlyArray<string>;
   /** The key whose change can make a stored value invalid, such as a type. */
@@ -70,6 +72,8 @@ export type PlanInput = {
   /** The project's locales, default first. */
   locales: ReadonlyArray<string>;
   defaultLocale: string;
+  /** Whether the links the file leaves out are removed. @defaultValue false */
+  removeLinks?: boolean;
   rules?: ImportRules;
 };
 
@@ -80,8 +84,17 @@ export type PlanInput = {
  * @param input - See {@link PlanInput}.
  * @returns The plan.
  */
-export function planImport({ format, patch, stored, locales, defaultLocale, rules = {} }: PlanInput): ImportPlan {
-  const { plannerKeys, decidingKey } = rules;
+export function planImport({
+  format,
+  patch,
+  stored,
+  locales,
+  defaultLocale,
+  removeLinks = false,
+  rules = {}
+}: PlanInput): ImportPlan {
+  const { plannerKeys, linkKeys, decidingKey } = rules;
+  let leftOutLinks = 0;
   const options = { locales, defaultLocale };
   const shape = changeShape(format, rules.changeOrder);
   const collections = collectionsOf(format);
@@ -118,7 +131,8 @@ export function planImport({ format, patch, stored, locales, defaultLocale, rule
     const externalId = item.external_id;
     const storedEntry = storedByName.get(name)!.get(externalId);
     const storedItem = storedEntry?.item;
-    const merge = mergeItem(collection, storedItem, entry, { defaultLocale, plannerKeys });
+    const merge = mergeItem(collection, storedItem, entry, { defaultLocale, plannerKeys, linkKeys, removeLinks });
+    leftOutLinks += merge.leftOutLinks.reduce((sum, { ids }) => sum + ids.length, 0);
     const nameKey = Object.hasOwn(collection.fields, 'name') ? 'name' : collection.localizedKeys[0];
     const storedName = storedItem?.[nameKey] as LocalizedString | undefined;
     const fileName = fileTexts(item[nameKey]);
@@ -136,11 +150,17 @@ export function planImport({ format, patch, stored, locales, defaultLocale, rule
         outcome: 'unchanged',
         changes: [],
         issues: [],
-        notices: merge.noticeCandidates.map(({ code, ref, column }) => ({
-          code,
-          params: { ref },
-          ...(column ? { column } : {})
-        })),
+        notices: [
+          ...merge.noticeCandidates.map(({ code, ref, column }) => ({
+            code,
+            params: { ref },
+            ...(column ? { column } : {})
+          })),
+          ...merge.leftOutLinks.map(({ key, ids }) => ({
+            code: removeLinks ? 'linksRemoved' : 'linksKept',
+            params: { ref: { at: 'field', field: key }, ids }
+          }))
+        ],
         names: { ...(fileName ? { file: fileName } : {}), ...(storedName ? { stored: storedName } : {}) }
       }
     };
@@ -198,6 +218,7 @@ export function planImport({ format, patch, stored, locales, defaultLocale, rule
     rows,
     fileNotices,
     absentCount,
+    leftOutLinks,
     summary: {
       create: count(rows, 'create'),
       update: count(rows, 'update'),

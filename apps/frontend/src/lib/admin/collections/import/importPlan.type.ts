@@ -42,6 +42,7 @@ export type ImportIssue<TCode extends string = string> =
  * - `digitsId`: a new external id of digits only differs from a stored one only by leading zeros.
  * - `decimalComma`, `scientificId`: a spreadsheet rewrote a number or an external id.
  * - `clearOnEmptyStored`: the clear token on a value that is already empty.
+ * - `linksKept`, `linksRemoved`: stored links that the file's list leaves out, by what the admin chose for them.
  */
 export const SHARED_NOTICE_CODES = [
   'emptyOverStored',
@@ -50,7 +51,9 @@ export const SHARED_NOTICE_CODES = [
   'digitsId',
   'decimalComma',
   'scientificId',
-  'clearOnEmptyStored'
+  'clearOnEmptyStored',
+  'linksKept',
+  'linksRemoved'
 ] as const;
 
 /** A notice code of every import. */
@@ -123,6 +126,7 @@ export type ImportSummaryCounts = {
  * - `rows`: the rows the import creates by itself first, then the file's in document order.
  * - `fileNotices`: notices about the file as a whole.
  * - `absentCount`: the stored rows the file does not name, which the import leaves alone.
+ * - `leftOutLinks`: how many stored links the file's lists leave out, whether they are kept or removed.
  * - `confirmSet`: the external ids of the rows needing confirmation.
  * - `commit`: what to write, or `null` when a row has an error or nothing would change.
  */
@@ -130,6 +134,7 @@ export type ImportPlan = {
   rows: Array<ImportPlanRow>;
   fileNotices: Array<ImportNotice>;
   absentCount: number;
+  leftOutLinks: number;
   summary: ImportSummaryCounts;
   confirmSet: Array<string>;
   commit: ImportCommit | null;

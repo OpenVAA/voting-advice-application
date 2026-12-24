@@ -246,8 +246,18 @@ const NOTICE_PARAMS: Readonly<Record<SharedNoticeCode, ParamsOf<ImportNotice>>> 
   clearOnEmptyStored: (notice, ctx) => ({
     field: noticeFieldLabel(notice, ctx),
     token: INTERCHANGE_CLEAR_TOKEN
-  })
+  }),
+  linksKept: linksParams,
+  linksRemoved: linksParams
 };
+
+/** The parameters of a notice about links: their field, and the external ids of the rows they lead to. */
+function linksParams(notice: ImportNotice, ctx: ImportMessageContext): Record<string, unknown> {
+  return {
+    field: noticeFieldLabel(notice, ctx),
+    ids: new Intl.ListFormat(ctx.locale, { type: 'conjunction' }).format(notice.params.ids as Array<string>)
+  };
+}
 
 /** The parameters of a message that has none. */
 function NONE(): Record<string, unknown> {

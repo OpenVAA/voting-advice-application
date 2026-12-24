@@ -119,7 +119,8 @@ function commitSchema({ format }: CollectionTransfer) {
   return z.strictObject({
     patch: format.importSchema,
     versions: rowVersionsSchema(format),
-    confirmed: ConfirmedIdsSchema
+    confirmed: ConfirmedIdsSchema,
+    removeLinks: z.boolean().optional()
   });
 }
 
@@ -418,7 +419,7 @@ export async function checkImport(
  * Commit an import: plan it again on rows read now, compare the plan with what the admin previewed and confirmed, and write the server's own plan.
  * @param transfer - The transfer.
  * @param writer - The admin's writer.
- * @param form - The posted form, whose `payload` holds the JSON of `{ patch, versions, confirmed }`.
+ * @param form - The posted form, whose `payload` holds the JSON of `{ patch, versions, confirmed, removeLinks? }`.
  * @param locales - The project's locales, the default first.
  * @param write - Writes the commit in one transaction.
  */
@@ -439,7 +440,8 @@ export async function commitImport(
     patch: payload.patch as AnyImportPatch,
     checked: { stored: read.stored },
     locales,
-    defaultLocale: locales[0]
+    defaultLocale: locales[0],
+    removeLinks: payload.removeLinks
   });
   const refusal = planRefusal(plan, payload);
   if (refusal) return refusal;

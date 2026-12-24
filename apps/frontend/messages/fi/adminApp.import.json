@@ -254,7 +254,23 @@
       "digitsId": "Ulkoinen tunniste {id} sisältää vain numeroita, ja tallennettu {stored} eroaa siitä vain alun nollien osalta. Taulukko-ohjelma on ehkä poistanut ne, joten tämä rivi luo uuden kohteen eikä päivitä kohdetta {stored}.",
       "decimalComma": "{value} luettiin lukuna {number}.",
       "scientificId": "Ulkoinen tunniste {id} näyttää luvulta, jonka taulukko-ohjelma on kirjoittanut uudelleen, esimerkiksi 1.23E+15. Tarkista, että se on tarkoittamasi tunniste.",
-      "clearOnEmptyStored": "{field} on jo tyhjä, joten {token} ei muuta mitään."
+      "clearOnEmptyStored": "{field} on jo tyhjä, joten {token} ei muuta mitään.",
+      "linksKept": "{field}: tiedostosta puuttuu {ids}. Tallennetut yhteydet säilyvät.",
+      "linksRemoved": "{field}: tiedostosta puuttuu {ids}, joten yhteydet poistetaan."
+    },
+    "links": {
+      "remove": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "Poista myös 1 yhteys, joka puuttuu tiedostosta",
+            "count=*": "Poista myös {count} yhteyttä, jotka puuttuvat tiedostosta"
+          }
+        }
+      ],
+      "removeHint": "Yhteydet säilyvät, ellei tätä ole valittu. Kunkin rivin kohdalla kerrotaan, mitkä sen yhteyksistä puuttuvat tiedostosta.",
+      "nothing": "Mikään ei muuttuisi: tiedostosta vain puuttuu tallennettuja yhteyksiä, ja ne säilyvät."
     },
     "confirm": {
       "label": [

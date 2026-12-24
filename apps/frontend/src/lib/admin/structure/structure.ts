@@ -150,6 +150,7 @@ export const STRUCTURE_TRANSFER = defineCollectionTransfer({
   format: STRUCTURE_FORMAT,
   collections: [ELECTIONS, CONSTITUENCY_GROUPS, CONSTITUENCIES],
   fileSlug: 'structure',
+  rules: { linkKeys: ['constituency_groups', 'constituencies'] },
   texts: {
     sentences: { exportScope: 'adminApp.structure.transfer.exportScope' },
     refusals: { cycle: 'adminApp.structure.transfer.cycle', nominations: 'adminApp.structure.transfer.nominations' }
