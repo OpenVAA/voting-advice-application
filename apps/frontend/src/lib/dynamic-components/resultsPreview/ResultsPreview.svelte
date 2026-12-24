@@ -14,7 +14,7 @@ The preview is off unless the project enables it. Below the minimum number of an
 
 ### Settings
 
-- `questions.resultsPreview`: Whether the preview is shown, for which entity type, how many matches, whether with the score, from how many answers and whether it opens by itself.
+- `questions.resultsPreview`: Whether the preview is shown, for which entity type, how many matches, whether with the score, from how many answers and whether it opens by itself. When the voter has several elections, its `electionId` names the one whose matches are shown; without it, or when that election is not selected or has no nominations of the entity type, the preview shows the election whose results are in view, or else the first selected one with such nominations.
 - `matching.minimumAnswers`: The lowest number of answers from which the preview lists matches.
 
 ### Tracking events
@@ -55,7 +55,7 @@ The preview is off unless the project enables it. Below the minimum number of an
 
   let { questionId, onOpenEntity, ...restProps }: ResultsPreviewProps = $props();
 
-  // `t` and `track` are stable references; `resultsPreview`, `resultsPreviewOpen`, `currentResultsElection`, `selectedElections` and `locale` are reactive accessors and are read as `voterCtx.X`.
+  // `t` and `track` are stable references; `resultsPreview`, `resultsPreviewElection`, `resultsPreviewOpen` and `locale` are reactive accessors and are read as `voterCtx.X`.
   const voterCtx = getVoterContext();
   const { t, track } = voterCtx;
 
@@ -64,7 +64,7 @@ The preview is off unless the project enables it. Below the minimum number of an
   const panelId = `${id}-panel`;
 
   const settings = $derived(voterCtx.resultsPreview);
-  const election = $derived(voterCtx.currentResultsElection ?? voterCtx.selectedElections[0]);
+  const election = $derived(voterCtx.resultsPreviewElection);
   const answeredCount = $derived(
     settings && election ? voterCtx.getMatchAnswerCount(election.id, settings.entityType) : undefined
   );

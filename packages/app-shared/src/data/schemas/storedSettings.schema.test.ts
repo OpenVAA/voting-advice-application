@@ -544,11 +544,13 @@ describe('StoredSettingsSchema — questions.resultsPreview', () => {
         entityType: 'organization',
         numResults: 5,
         minimumAnswers: 3,
+        electionId: 'election-1',
         contents: [],
         initiallyOpen: false
       }
     ],
     ['a partial value', { enabled: true }],
+    ['an empty election id', { enabled: true, electionId: '' }],
     ['an unknown content part', { contents: ['score', 'party'] }]
   ])('accepts %s unchanged', (_case, resultsPreview) => {
     const value = { questions: { resultsPreview } };
@@ -562,6 +564,7 @@ describe('StoredSettingsSchema — questions.resultsPreview', () => {
     ['zero results', { numResults: 0 }],
     ['a fractional number of results', { numResults: 2.5 }],
     ['a negative threshold', { minimumAnswers: -1 }],
+    ['an election id that is no text', { electionId: 1 }],
     ['a non-object', 'on']
   ])('parses %s as absent and keeps `autoAdvance` beside it', (_case, resultsPreview) => {
     const result = StoredSettingsSchema.safeParse({ questions: { autoAdvance: false, resultsPreview } });

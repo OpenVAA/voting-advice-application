@@ -1,7 +1,7 @@
 /**
  * The tabs of `EntityDetails`, with and without its `excludeTabs` prop.
  *
- * The component is the voter app's entity detail and the Contestant App's preview, so the first group pins what it renders when the prop is not passed: the tabs the `entityDetails.contents` setting names for the entity's type, in the setting's order. The second group holds the prop to its contract: it filters that list, a single tab left renders no tab bar, and nothing left renders the `info` and `opinions` tabs.
+ * The component is the voter app's entity detail and the Contestant App's preview, so the first group pins what it renders when the prop is not passed: the tabs the `entityDetails.contents` setting names for the entity's type, in the setting's order. The second group holds the prop to its contract: it filters that list, a single tab left renders no tab bar, and nothing left renders the `info` and `opinions` tabs. A group of its own pins `linkParent`: the info tab names the nominating party, as a link to its results page unless the prop is `false`.
  *
  * The third group pins how a ranking question reads: on the opinions tab, through the opinion question input like every other question, the Contestant App's preview shows the candidate's own ranking, and the voter app the candidate's ranking beside the voter's as a table, or the one ranking there is, headed by whose it is, under the notice naming the missing side; on the info tab a ranking is an ordered list in a vertical info item.
  *
@@ -28,7 +28,9 @@ const fake = vi.hoisted(() => ({
   voterAnswers: {} as Record<string, { value: unknown }>,
   /** The voter's non-default question weights, by question id, and whether weights are on, for the faked voter context. */
   voterWeights: {} as Record<string, number>,
-  weightsEnabled: false
+  weightsEnabled: false,
+  /** The `results.sections` setting the faked app context answers with. */
+  sections: [] as Array<string>
 }));
 
 const dataRoot = new DataRoot();
@@ -104,6 +106,13 @@ dataRoot.provideNominationData([
     entityId: 'candidate-unranked',
     electionId: 'election-1',
     constituencyId: 'constituency-1'
+  },
+  {
+    entityType: 'organization',
+    entityId: 'organization-1',
+    electionId: 'election-1',
+    constituencyId: 'constituency-1',
+    candidates: [{ entityId: 'candidate-1' }]
   }
 ]);
 
@@ -124,7 +133,7 @@ vi.mock('#lib/contexts/app/index.ts', () => ({
           showMissingElectionSymbol: { candidate: false, organization: false },
           showMissingAnswers: { candidate: false, organization: false }
         },
-        results: { cardContents: { candidate: [], organization: [] }, sections: [] },
+        results: { cardContents: { candidate: [], organization: [] }, sections: fake.sections },
         questions: { showCategoryTags: false }
       };
     },
@@ -198,6 +207,7 @@ afterEach(() => {
   fake.voterAnswers = {};
   fake.voterWeights = {};
   fake.weightsEnabled = false;
+  fake.sections = [];
 });
 
 /** Mount the details of an entity of the data root under a setting, and return the element they were mounted into. */
@@ -290,6 +300,35 @@ describe('EntityDetails with excludeTabs', () => {
 
     expect(tabsOf(target)).toEqual([]);
     expect(shownContentsOf(target)).toEqual(['opinions']);
+  });
+});
+
+describe('EntityDetails with a nominating party', () => {
+  /** Mount the info tab of the candidate the party nominates, with organizations among the results sections. */
+  function renderNominated(linkParent?: boolean): HTMLElement {
+    fake.contents = { candidate: ['info'] };
+    fake.sections = ['candidate', 'organization'];
+    const target = document.createElement('div');
+    document.body.appendChild(target);
+    teardown.push(() => target.remove());
+    const entity = dataRoot.findNominations({ entityType: 'candidate', entityId: 'candidate-1' })[0];
+    const props = { entity, ...(linkParent === undefined ? {} : { linkParent }) };
+    const component = mount(EntityDetails, { target, props: props as never });
+    flushSync();
+    teardown.push(() => unmount(component));
+    return target.querySelector<HTMLElement>(CONTENT.info)!;
+  }
+
+  it('links the party to its results page', () => {
+    const link = renderNominated().querySelector('a');
+    expect(link?.getAttribute('href')).toBe('/results/somewhere');
+    expect(link?.textContent).toContain('Test Party');
+  });
+
+  it('names the party without a link when linkParent is false', () => {
+    const info = renderNominated(false);
+    expect(info.textContent).toContain('Test Party');
+    expect(info.querySelector('a')).toBeNull();
   });
 });
 

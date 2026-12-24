@@ -1,5 +1,5 @@
 /**
- * `DrawerHost.svelte` timing: focus enters the dialog only while it still shows the payload it opened with, the close waits out the CSS animation unless the user prefers reduced motion — regardless of View Transitions support — and a drawer closed within its first two frames keeps its closed-state styles, so its next open slides up again. User dismissal calls the payload's `onDismiss` once per open: Escape, the backdrop and the close button do nothing while the drawer is closing. An Escape the drawer takes has its default action cancelled, so the browser's own Escape handling closes no other dialog, and the drawer takes an Escape only while it is the topmost open modal: a `Modal` opened above it takes the key first, and one under it is left open; tests/tests/specs/voter/voter-prefs-tracking.spec.ts drives the consent prompt open under a drawer in a browser.
+ * `DrawerHost.svelte` timing: focus enters the dialog only while it still shows the payload it opened with, the close waits out the CSS animation unless the user prefers reduced motion or the close is instant — regardless of View Transitions support — and a drawer closed within its first two frames keeps its closed-state styles, so its next open slides up again. User dismissal calls the payload's `onDismiss` once per open: Escape, the backdrop and the close button do nothing while the drawer is closing. An Escape the drawer takes has its default action cancelled, so the browser's own Escape handling closes no other dialog, and the drawer takes an Escape only while it is the topmost open modal: a `Modal` opened above it takes the key first, and one under it is left open; tests/tests/specs/voter/voter-prefs-tracking.spec.ts drives the consent prompt open under a drawer in a browser.
  */
 
 import { createRawSnippet, flushSync, mount, unmount } from 'svelte';
@@ -110,6 +110,22 @@ describe('DrawerHost', () => {
     openPayload();
     drawerHost.close();
     flushSync();
+    expect(dialog.open).toBe(false);
+  });
+
+  it('closes at once when asked to, and animates the close after a reopening', () => {
+    const dialog = mountHost();
+    openPayload();
+    drawerHost.close('test', { instant: true });
+    flushSync();
+    expect(dialog.open).toBe(false);
+
+    openPayload();
+    expect(dialog.open).toBe(true);
+    drawerHost.close('test');
+    flushSync();
+    expect(dialog.open).toBe(true);
+    vi.advanceTimersByTime(DELAY.xs);
     expect(dialog.open).toBe(false);
   });
 

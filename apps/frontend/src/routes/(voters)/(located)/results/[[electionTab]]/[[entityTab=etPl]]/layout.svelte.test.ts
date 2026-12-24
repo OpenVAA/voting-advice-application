@@ -9,6 +9,7 @@
 import { dynamicSettings } from '@openvaa/app-shared';
 import { createRawSnippet, flushSync, mount, unmount } from 'svelte';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { currentResultsElectionOf } from '#lib/contexts/voter/nominationAndQuestionState.svelte.ts';
 import { expectNoAxeViolations } from '#lib/testing/axe.ts';
 import type { FewNominationsWarningSettings } from '@openvaa/app-shared';
 
@@ -43,6 +44,13 @@ const context = {
   },
   get electionsWithNominations() {
     return box.electionsWithNominations;
+  },
+  get currentResultsElection() {
+    return currentResultsElectionOf({
+      tab: box.electionTab,
+      selectedElections: box.selectedElections as never,
+      electionsWithNominations: box.electionsWithNominations as never
+    });
   },
   get nominationCounts() {
     return box.counts;

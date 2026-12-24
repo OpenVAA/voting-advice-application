@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { dynamicSettings } from './dynamicSettings';
-import { resolveResultsPreview,RESULTS_PREVIEW_MAX } from './resultsPreview';
+import { resolveResultsPreview, RESULTS_PREVIEW_MAX } from './resultsPreview';
 import type { ResultsPreviewSettings } from './resultsPreview';
 
 /** The shipped preview, switched on. */
@@ -54,5 +54,14 @@ describe('resolveResultsPreview', () => {
         minimumAnswers: 5
       })
     ).toMatchObject({ entityType: 'organization', initiallyOpen: false });
+  });
+
+  it('passes the election id through and reads an empty one as unset', () => {
+    expect(
+      resolveResultsPreview({ resultsPreview: { ...ENABLED, electionId: 'election-1' }, minimumAnswers: 5 })?.electionId
+    ).toBe('election-1');
+    expect(
+      resolveResultsPreview({ resultsPreview: { ...ENABLED, electionId: '' }, minimumAnswers: 5 })
+    ).not.toHaveProperty('electionId');
   });
 });

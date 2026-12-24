@@ -42,7 +42,7 @@ export type FewNominationsWarningSettings = {
  * @param threshold - That type's threshold
  * @returns `true` only when the threshold is set and the count is above zero and below it; zero nominations is not "few"
  */
-export function isFewNominations(count: number, threshold?: number): boolean {
+function isFewNominations(count: number, threshold?: number): boolean {
   return threshold != null && count > 0 && count < threshold;
 }
 

@@ -14,6 +14,7 @@ import type { ResolvedResultsPreview } from '@openvaa/app-shared';
 const motion = vi.hoisted(() => ({ reduced: false }));
 
 const ELECTION = { id: 'e1', name: 'Election' };
+const ELECTION_2 = { id: 'e2', name: 'Election 2' };
 
 const SETTINGS: ResolvedResultsPreview = {
   entityType: 'candidate',
@@ -57,6 +58,7 @@ function rankedCell(): Array<MaybeWrappedEntityVariant> {
 const box = $state({
   settings: SETTINGS as ResolvedResultsPreview | undefined,
   choice: null as boolean | null,
+  election: ELECTION as typeof ELECTION | undefined,
   count: 0 as number | undefined
 });
 let cell = $state.raw<Array<MaybeWrappedEntityVariant> | undefined>(undefined);
@@ -87,11 +89,11 @@ const context = {
   get locale() {
     return 'en';
   },
-  get currentResultsElection() {
-    return undefined;
-  },
   get selectedElections() {
-    return [ELECTION];
+    return [ELECTION, ELECTION_2];
+  },
+  get resultsPreviewElection() {
+    return box.election;
   },
   get resultsPreview() {
     return box.settings;
@@ -165,10 +167,11 @@ function scoreLabel(distance: number): string {
 beforeEach(() => {
   box.settings = SETTINGS;
   box.choice = null;
+  box.election = ELECTION;
   box.count = 0;
   cell = rankedCell();
   motion.reduced = false;
-  getMatches.mockClear();
+  getMatches.mockReset().mockImplementation(() => cell);
   track.mockClear();
   resetPreviewEventsForTests();
   setResultsPreviewOpen.mockClear();
@@ -195,6 +198,28 @@ describe('ResultsPreview', () => {
     box.count = undefined;
     render();
     expect(q('voter-questions-preview')).toBeNull();
+  });
+
+  it('renders nothing when no selected election has a list', () => {
+    box.election = undefined;
+    box.count = 5;
+    render();
+    expect(q('voter-questions-preview')).toBeNull();
+  });
+
+  it('lists the matches of the preview election when another election is selected first, and follows a change of it', () => {
+    box.election = ELECTION_2;
+    box.count = 2;
+    getMatches.mockImplementation((electionId) =>
+      electionId === 'e2'
+        ? [match(NOMINATIONS.dan, 0.1), match(NOMINATIONS.ann, 0.2)]
+        : [match(NOMINATIONS.ann, 0.1), match(NOMINATIONS.dan, 0.2)]
+    );
+    render();
+    expect(chips().map((chip) => chip.textContent?.trim())).toEqual(['Dan', 'Ann']);
+    box.election = ELECTION;
+    flushSync();
+    expect(chips().map((chip) => chip.textContent?.trim())).toEqual(['Ann', 'Dan']);
   });
 
   it('stays closed below the threshold at mount and reads no matches', async () => {

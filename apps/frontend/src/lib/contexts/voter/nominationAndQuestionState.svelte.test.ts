@@ -1,9 +1,12 @@
+import { log } from '@openvaa/app-shared';
 import { DataRoot, ENTITY_TYPE, QUESTION_CATEGORY_TYPE, QUESTION_TYPE } from '@openvaa/data';
-import { describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   currentResultsElectionOf,
   nominationAndQuestionState,
-  nominationCountsOf
+  nominationCountsOf,
+  reportUnknownPreviewElection,
+  resultsPreviewElectionOf
 } from './nominationAndQuestionState.svelte';
 import type { Constituency, Election, EntityType, OrganizationNomination, QuestionCategoryType } from '@openvaa/data';
 import type { NominationAndQuestionTree } from './nominationAndQuestionState.svelte';
@@ -544,5 +547,77 @@ describe('currentResultsElectionOf', () => {
     expect(
       currentResultsElectionOf({ tab: undefined, selectedElections: [e1], electionsWithNominations: [] })
     ).toBeUndefined();
+  });
+});
+
+describe('resultsPreviewElectionOf', () => {
+  /** The preview election of the selected `e1` and `e2`, each with candidates unless `options` says otherwise. */
+  function electionOf(options: Partial<Parameters<typeof resultsPreviewElectionOf>[0]>): Election | undefined {
+    return resultsPreviewElectionOf({
+      electionId: undefined,
+      currentElection: undefined,
+      selectedElections: [e1, e2],
+      counts: { e1: { candidate: 2 }, e2: { candidate: 3 } },
+      entityType: ENTITY_TYPE.Candidate,
+      ...options
+    });
+  }
+
+  it('picks the election the setting names, before the one whose results are shown', () => {
+    expect(electionOf({ electionId: 'e2', currentElection: e1 })).toBe(e2);
+  });
+
+  it.each([
+    ['is not selected', { electionId: 'e2', selectedElections: [e1] }],
+    ['has no nominations', { electionId: 'e2', counts: { e1: { candidate: 2 }, e2: { candidate: 0 } } }],
+    ['is unknown', { electionId: 'gone' }]
+  ])('falls back to the first selected election with a list when the named one %s', (_case, options) => {
+    expect(electionOf(options)).toBe(e1);
+  });
+
+  it('picks the election whose results are shown when the setting names none', () => {
+    expect(electionOf({ currentElection: e2 })).toBe(e2);
+  });
+
+  it('passes over an election whose results are shown when it has no list', () => {
+    expect(electionOf({ currentElection: e2, counts: { e1: { candidate: 2 } } })).toBe(e1);
+  });
+
+  it('passes over a first election without nominations', () => {
+    expect(electionOf({ counts: { e1: {}, e2: { candidate: 1 } } })).toBe(e2);
+  });
+
+  it('passes over a first election with organizations only while the preview lists candidates', () => {
+    const counts = { e1: { organization: 4 }, e2: { candidate: 1 } };
+    expect(electionOf({ counts })).toBe(e2);
+    expect(electionOf({ counts, entityType: ENTITY_TYPE.Organization })).toBe(e1);
+  });
+
+  it('picks none when no selected election has a list', () => {
+    expect(electionOf({ electionId: 'e1', currentElection: e1, counts: { e1: { organization: 1 } } })).toBeUndefined();
+  });
+});
+
+describe('reportUnknownPreviewElection', () => {
+  beforeEach(() => {
+    vi.spyOn(log, 'warn').mockImplementation(() => undefined);
+  });
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it('logs an id that names no election once, and only when there are elections', () => {
+    reportUnknownPreviewElection({ electionId: 'unknown', elections: [] });
+    expect(log.warn).not.toHaveBeenCalled();
+    reportUnknownPreviewElection({ electionId: 'unknown', elections: [e1, e2] });
+    reportUnknownPreviewElection({ electionId: 'unknown', elections: [e1, e2] });
+    expect(log.warn).toHaveBeenCalledTimes(1);
+    expect(log.warn).toHaveBeenCalledWith(expect.stringContaining('"unknown"'));
+  });
+
+  it('logs nothing for a known id or an unset one', () => {
+    reportUnknownPreviewElection({ electionId: 'e2', elections: [e1, e2] });
+    reportUnknownPreviewElection({ electionId: undefined, elections: [e1, e2] });
+    expect(log.warn).not.toHaveBeenCalled();
   });
 });

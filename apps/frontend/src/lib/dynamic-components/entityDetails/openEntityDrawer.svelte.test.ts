@@ -1,5 +1,5 @@
 /**
- * `openEntityDrawer`: opens once per open transition, swaps entities in place, closes on undefined and on teardown, and renders from the last defined entity.
+ * `openEntityDrawer`: opens once per open transition, swaps entities in place, closes on undefined and on teardown, renders from the last defined entity, and with `closeOnNavigation` closes at once before a navigation.
  */
 
 import { flushSync } from 'svelte';
@@ -17,12 +17,17 @@ const mocks = vi.hoisted(() => {
     EntityDetailsStub,
     newKey: vi.fn((prefix: string) => `${prefix}-${++counter}`),
     open: vi.fn(),
-    close: vi.fn()
+    close: vi.fn(),
+    /** The callbacks registered with `beforeNavigate`. */
+    navigationCallbacks: new Array<() => void>()
   };
 });
 
 vi.mock('#lib/components/modal/drawerHost/index.ts', () => ({
   drawerHost: { newKey: mocks.newKey, open: mocks.open, close: mocks.close }
+}));
+vi.mock('$app/navigation', () => ({
+  beforeNavigate: (callback: () => void) => mocks.navigationCallbacks.push(callback)
 }));
 vi.mock('./EntityDetails.svelte', () => ({ default: mocks.EntityDetailsStub }));
 vi.mock('#lib/utils/entities.ts', () => ({ unwrapEntity: (e: unknown) => ({ entity: e }) }));
@@ -41,6 +46,7 @@ afterEach(() => {
   mocks.newKey.mockClear();
   mocks.open.mockClear();
   mocks.close.mockClear();
+  mocks.navigationCallbacks.length = 0;
 });
 
 /**
@@ -142,6 +148,38 @@ describe('openEntityDrawer', () => {
     const payload = openedPayload(0);
     expect(payload.testId).toBe('voter-questions-preview-drawer');
     expect(payload.props()).toEqual({ entity: A, class: 'min-h-full', excludeTabs: ['children'] });
+  });
+
+  it('passes linkParent into the payload', () => {
+    const { set } = setup({ linkParent: false });
+    set(A);
+    expect(openedPayload(0).props()).toEqual({ entity: A, class: 'min-h-full', linkParent: false });
+  });
+
+  it('closes at once and calls onClose before a navigation while open with closeOnNavigation', () => {
+    const { set, onClose } = setup({ closeOnNavigation: true });
+    expect(mocks.navigationCallbacks).toHaveLength(1);
+    const [navigate] = mocks.navigationCallbacks;
+    navigate();
+    expect(mocks.close).not.toHaveBeenCalled();
+    expect(onClose).not.toHaveBeenCalled();
+
+    set(A);
+    navigate();
+    expect(mocks.close).toHaveBeenCalledOnce();
+    expect(mocks.close).toHaveBeenCalledWith(openedPayload(0).key, { instant: true });
+    expect(onClose).toHaveBeenCalledOnce();
+
+    set(undefined);
+    mocks.close.mockClear();
+    navigate();
+    expect(mocks.close).not.toHaveBeenCalled();
+    expect(onClose).toHaveBeenCalledOnce();
+  });
+
+  it('leaves navigations alone without closeOnNavigation', () => {
+    setup();
+    expect(mocks.navigationCallbacks).toEqual([]);
   });
 
   it('keeps the default test id when only excluded tabs are given', () => {

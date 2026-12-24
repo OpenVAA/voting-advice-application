@@ -13,6 +13,7 @@ This is a dynamic component, because it accesses the `dataRoot` and other proper
 
 - `entity`: A possibly ranked entity, e.g. candidate or a party.
 - `excludeTabs`: Tabs to leave out of the configured contents, e.g. `['children']` where the nomination graph is not loaded. When nothing is left, the `info` and `opinions` tabs are shown. Default: `[]`
+- `linkParent`: Whether the `info` tab links the electoral list or party that nominates the entity to its results page. Default: `true`
 - Any valid attributes of an `<article>` element.
 
 ### Tracking events
@@ -45,7 +46,7 @@ This is a dynamic component, because it accesses the `dataRoot` and other proper
   import type { VoterContext } from '#lib/contexts/voter/voterContext.type.ts';
   import type { EntityDetailsProps } from './EntityDetails.type';
 
-  let { entity, excludeTabs = [], ...restProps }: EntityDetailsProps = $props();
+  let { entity, excludeTabs = [], linkParent = true, ...restProps }: EntityDetailsProps = $props();
 
   const tabsId = $props.id();
 
@@ -160,7 +161,7 @@ This is a dynamic component, because it accesses the `dataRoot` and other proper
   {/if}
   <div {...contentTabs.length > 1 ? tabPanelAttributes(tabsId, contentTabs, activeTab) : {}}>
     {#if activeContent === 'info'}
-      <div data-testid="voter-entity-detail-info"><EntityInfo {entity} questions={infoQuestions} /></div>
+      <div data-testid="voter-entity-detail-info"><EntityInfo {entity} questions={infoQuestions} {linkParent} /></div>
     {:else if activeContent === 'opinions'}
       <div data-testid="voter-entity-detail-opinions">
         <EntityOpinions {entity} questions={opinionQuestions} {answers} {questionWeights} />

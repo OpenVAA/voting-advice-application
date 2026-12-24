@@ -207,6 +207,7 @@ function buildSettingsBaseSchema(invalidTolerant: 'absent' | 'fails') {
             entityType: z.enum(RESULTS_PREVIEW_ENTITY_TYPES).optional(),
             numResults: z.number().int().min(1).optional(),
             minimumAnswers: z.number().int().min(0).optional(),
+            electionId: z.string().optional(),
             contents: z.array(z.string()).optional(),
             initiallyOpen: z.boolean().optional()
           })

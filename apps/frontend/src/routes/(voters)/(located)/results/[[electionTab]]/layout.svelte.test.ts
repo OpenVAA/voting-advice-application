@@ -1,13 +1,14 @@
 /**
  * The results election-tab layout, mounted for real against a fake voter context, with the real `MainContent`, `PageHero` and `Markdown` below it.
  *
- * What this file holds: the hero follows `customization.pages.results.hero` (the emoji by default, the image with its alt, nothing for `none`), and a video hero renders no figure and is loaded once into the layout player, kept within the results routes; the ingress renders as Markdown in `voter-results-ingress`, and the browse ingress's questions link is a Markdown link to the Questions route; the election picker lists only the selected elections that have nominations, is shown only when more than one has them, and without an election in the address the only one with nominations is the active one; when the project has several elections and only one of the selected has nominations, the shown election's name and info are plain text in the picker's place.
+ * What this file holds: the hero follows `customization.pages.results.hero` (the emoji by default, the image with its alt, nothing for `none`), and a video hero renders no figure and is loaded once into the layout player, kept within the results routes; the ingress renders as Markdown in `voter-results-ingress`, and the browse ingress's questions link is a Markdown link to the Questions route; the election picker lists only the selected elections that have nominations, is shown only when more than one has them, and without an election in the address the only one with nominations is the active one; when the project has several elections and only one of the selected has nominations, the shown election's name is plain text in the picker's place; the info text of the election in view follows the picker or the name.
  *
  * The fake context's members are getters over one box. Messages are their keys unless a test sets a text, and a route is its name.
  */
 
 import { createRawSnippet, flushSync, mount, unmount } from 'svelte';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { currentResultsElectionOf } from '#lib/contexts/voter/nominationAndQuestionState.svelte.ts';
 import { stubMatchMedia } from '#lib/testing/matchMedia.ts';
 import type { ResolvedPageHero } from '#lib/contexts/app/appCustomization.type.ts';
 
@@ -61,6 +62,13 @@ const context = {
   },
   get electionsWithNominations() {
     return box.electionsWithNominations;
+  },
+  get currentResultsElection() {
+    return currentResultsElectionOf({
+      tab: box.electionTab,
+      selectedElections: box.selectedElections as never,
+      electionsWithNominations: box.electionsWithNominations as never
+    });
   },
   get nominationCounts() {
     return Object.fromEntries(box.electionsWithNominations.map((e) => [e.id, { candidate: 3 }]));
@@ -279,14 +287,14 @@ describe('the election picker', () => {
     expect(byTestId(root, PICKER)).toBeNull();
   });
 
-  it('is shown without the plain name and info when several elections have nominations', () => {
+  it('is shown without the plain name, and with the info text of the active election, when several elections have nominations', () => {
     box.allElections = [ELECTION_WITH_INFO, ELECTION_2_WITH_INFO];
     box.selectedElections = box.allElections;
     box.electionsWithNominations = box.allElections;
     const root = render();
     expect(byTestId(root, PICKER)).not.toBeNull();
     expect(byTestId(root, NAME)).toBeNull();
-    expect(byTestId(root, INFO)).toBeNull();
+    expect(byTestId(root, INFO)?.textContent?.trim()).toBe('About <b>the election</b>');
   });
 
   it('is not shown, nor a name, when no selected election has nominations', () => {

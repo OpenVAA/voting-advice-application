@@ -14,6 +14,7 @@
 
 ## Settings
 
+- `questions.questionsIntro.show` and `frontPage.skipIntro`: Where Back on the first question leads: the questions intro, otherwise the front page when the main intro is skipped, or the main intro.
 - `questions.interactiveInfo.enabled`: Whether to display interactive information popup or just a basic info expander.
 - `questions.showArgumentsInBasicInfo`: Whether the basic info expander also shows the question's pros and cons. A question with arguments but no info text then still gets the expander.
 - `matching.questionWeights`: When it offers weight options, the importance control is shown above the answer options.
@@ -46,7 +47,7 @@
   import { FIRST_QUESTION_ID, parseParams } from '#lib/routes/index.ts';
   import { hasArguments, hasExtendedInfo } from '#lib/utils/questions/index.ts';
   import { DELAY } from '#lib/utils/timing.ts';
-  import { beforeNavigate, goto } from '$app/navigation';
+  import { goto } from '$app/navigation';
   import { page } from '$app/state';
   import type { AnyQuestionVariant } from '@openvaa/data';
   import type { Snippet } from 'svelte';
@@ -149,13 +150,14 @@
   openEntityDrawer(
     () => previewEntity,
     () => (previewEntity = undefined),
-    { testId: 'voter-questions-preview-drawer', excludeTabs: ['children'] }
+    // The drawer keeps the voter on the question, so it leaves out the links to the results. It is unrouted, so it closes before any navigation and before that navigation's view transition.
+    {
+      testId: 'voter-questions-preview-drawer',
+      excludeTabs: ['children'],
+      linkParent: false,
+      closeOnNavigation: true
+    }
   );
-
-  // The preview drawer is unrouted, so it closes before any navigation and before that navigation's view transition.
-  beforeNavigate(() => {
-    previewEntity = undefined;
-  });
 
   ////////////////////////////////////////////////////////////////////
   // Anwering and moving between questions
@@ -222,9 +224,11 @@
     const newIndex = questionBlock.index + steps;
     let url: string;
     let reset = true;
-    // Go back to the questions are main intro if moving back from the first question
+    // Moving back from the first question leads to the questions intro when it is shown, otherwise to the main intro, or to the front page when the project skips the main intro
     if (newIndex < 0) {
-      url = getRoute.current(appSettings.questions.questionsIntro.show ? 'Questions' : 'Intro');
+      url = getRoute.current(
+        appSettings.questions.questionsIntro.show ? 'Questions' : appSettings.frontPage.skipIntro ? 'Home' : 'Intro'
+      );
       // Go to results if moving forward from the last question
     } else if (newIndex >= voterCtx.selectedQuestionBlocks.questions.length) {
       url = getRoute.current('Results');

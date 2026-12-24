@@ -1,6 +1,7 @@
 import { untrack } from 'svelte';
 import { drawerHost } from '#lib/components/modal/drawerHost/index.ts';
 import { unwrapEntity } from '#lib/utils/entities.ts';
+import { beforeNavigate } from '$app/navigation';
 import EntityDetails from './EntityDetails.svelte';
 import type { EntityDetailsProps } from './EntityDetails.type';
 
@@ -16,11 +17,18 @@ import type { EntityDetailsProps } from './EntityDetails.type';
  * @param options - Optional drawer settings.
  * @param options.testId - The drawer's test id. An unrouted caller passes its own, so specs can tell its drawer from the results drawer. @default 'voter-results-drawer'
  * @param options.excludeTabs - Tabs `EntityDetails` leaves out, e.g. `['children']` where the child cards' links would leave the current flow.
+ * @param options.linkParent - Whether the info tab links the nominating party to its results page. Pass `false` where that link would leave the current flow. @default true
+ * @param options.closeOnNavigation - Whether any navigation closes the drawer, calling `onClose`. It then closes without its animation, so the dialog is gone before the navigation moves focus to the new page's heading, which cannot take focus behind an open modal. For an unrouted caller; a routed one leaves it off, so its drawer animates and focus returns to the element that opened it. @default false
  */
 export function openEntityDrawer(
   getEntity: () => MaybeWrappedEntityVariant | undefined,
   onClose: () => void,
-  options: { testId?: string; excludeTabs?: EntityDetailsProps['excludeTabs'] } = {}
+  options: {
+    testId?: string;
+    excludeTabs?: EntityDetailsProps['excludeTabs'];
+    linkParent?: EntityDetailsProps['linkParent'];
+    closeOnNavigation?: boolean;
+  } = {}
 ): void {
   let latched = $state.raw<MaybeWrappedEntityVariant | undefined>();
   $effect.pre(() => {
@@ -35,9 +43,20 @@ export function openEntityDrawer(
 
   const isOpen = $derived(!!getEntity());
 
+  /** The key of the drawer while it is open. */
+  let openKey: string | undefined;
+
+  if (options.closeOnNavigation)
+    beforeNavigate(() => {
+      if (!openKey) return;
+      drawerHost.close(openKey, { instant: true });
+      onClose();
+    });
+
   $effect(() => {
     if (!isOpen) return;
     const key = drawerHost.newKey('entity');
+    openKey = key;
     untrack(() =>
       drawerHost.open({
         key,
@@ -46,13 +65,17 @@ export function openEntityDrawer(
         props: () => ({
           entity: shownEntity(),
           class: 'min-h-full',
-          ...(options.excludeTabs ? { excludeTabs: options.excludeTabs } : {})
+          ...(options.excludeTabs ? { excludeTabs: options.excludeTabs } : {}),
+          ...(options.linkParent === undefined ? {} : { linkParent: options.linkParent })
         }),
         onDismiss: onClose,
         // The results specs locate the drawer by the default id.
         testId: options.testId ?? 'voter-results-drawer'
       })
     );
-    return () => drawerHost.close(key);
+    return () => {
+      openKey = undefined;
+      drawerHost.close(key);
+    };
   });
 }

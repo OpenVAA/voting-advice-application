@@ -16,7 +16,7 @@ When the active entity type cannot be resolved — no nominations for the active
 -->
 
 <script lang="ts">
-  import { FEW_NOMINATIONS_ENTITY_TYPES, isFewNominations } from '@openvaa/app-shared';
+  import { fewNominationTypes } from '@openvaa/app-shared';
   import { tabPanelAttributes, Tabs } from '#lib/components/tabs/index.ts';
   import { Warning } from '#lib/components/warning/index.ts';
   import { getVoterContext } from '#lib/contexts/voter/index.ts';
@@ -36,13 +36,11 @@ When the active entity type cannot be resolved — no nominations for the active
   // Get contexts
   ////////////////////////////////////////////////////////////////////
 
-  // The reactive context getters (currentResultsEntityType, electionsWithNominations, matches, nominationCounts) are read via voterCtx.X. Genuinely stable members (track, t) remain destructured.
+  // The reactive context getters (currentResultsElection, currentResultsEntityType, matches, nominationCounts) are read via voterCtx.X. Genuinely stable members (track, t) remain destructured.
   //
   // dataRoot is NOT in that set, and neither is appSettings. Both are bare reactive accessors, so per CLAUDE.md's Context Destructuring Rule neither may be destructured: appSettings is value-replacing, so a destructured local stops updating, and dataRoot is identity-stable behind a #version bridge, so the destructure takes the version dependency once at init and never again. dataRoot must be read as `voterCtx.dataRoot.<prop>` directly inside the consuming tracking scope, never through an intermediate $derived alias — referential equality would suppress downstream notification and the cold/direct-URL snapshot would stay empty. This level reads appSettings in place and does not read dataRoot, but the rule is restated here because the rule travels with the file, not with the one file that happens to break it. See CLAUDE.md "Context Destructuring Rule" and its stable-reference carve-out.
   const voterCtx = getVoterContext();
   const { track, t } = voterCtx;
-  // Local alias for template readability. `electionsWithNominations` is value-replacing, so a $derived read alias is safe and correct.
-  const electionsWithNominations = $derived(voterCtx.electionsWithNominations);
 
   ////////////////////////////////////////////////////////////////////
   // URL-derived state
@@ -50,12 +48,8 @@ When the active entity type cannot be resolved — no nominations for the active
   //
   // Each level RE-DERIVES what it needs from the route params and the context rather than receiving it as a prop from the level above. That is what keeps "the URL is the single source of truth" true across three files instead of one: a prop-drilled `activeElectionId` would make this layout's correctness depend on its parent's derivation staying in step with the URL.
 
-  const _urlElectionTab = $derived(page.params.electionTab);
-
-  // Single-election fallback: when the route segment is absent AND exactly one of the available elections has nominations, auto-select it. The server guard in `[[electionTab]]/+layout.ts` canonicalizes only a URL that names exactly one election, because it reads no nominations, so this fallback is the client-side rule for the rest.
-  const activeElectionId = $derived<string | undefined>(
-    _urlElectionTab ?? (electionsWithNominations.length === 1 ? electionsWithNominations[0].id : undefined)
-  );
+  // Without the route segment, `voterCtx.currentResultsElection` is the only selected election with nominations. The segment comes first, so that a segment naming no selected election still renders the children and the drawer.
+  const activeElectionId = $derived<string | undefined>(page.params.electionTab ?? voterCtx.currentResultsElection?.id);
 
   // The map of plurals available for the active election (possibly just candidates, possibly just organizations, possibly both). Computed from matches so we always render consistent tab labels without going through a separate $state twin.
   type EntityTab = { id: EntityType; label: string };
@@ -83,12 +77,12 @@ When the active entity type cannot be resolved — no nominations for the active
 
   // The entity type of the tab in view when the active election has more than none and fewer than its threshold of that type in the results, and `elections.fewNominationsWarning` shows the warning in the results.
   const fewNominationsType = $derived.by<FewNominationsEntityType | undefined>(() => {
-    const type = FEW_NOMINATIONS_ENTITY_TYPES.find((fewType) => fewType === activeEntityType);
-    if (!activeElectionId || !type) return undefined;
-    const setting = voterCtx.appSettings.elections.fewNominationsWarning;
-    if (!setting.showIn.includes('results')) return undefined;
-    const count = voterCtx.nominationCounts[activeElectionId]?.[type] ?? 0;
-    return isFewNominations(count, setting.thresholds[type]) ? type : undefined;
+    if (!activeElectionId) return undefined;
+    return fewNominationTypes({
+      counts: voterCtx.nominationCounts[activeElectionId] ?? {},
+      setting: voterCtx.appSettings.elections.fewNominationsWarning,
+      place: 'results'
+    }).find((type) => type === activeEntityType);
   });
 
   ////////////////////////////////////////////////////////////////////

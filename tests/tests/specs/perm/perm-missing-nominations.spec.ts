@@ -8,13 +8,16 @@
  * 4. With `elections.fewNominationsWarning: { thresholds: { candidate: 2 }, showIn: ['picker'] }`, el-1 and el-3 (one candidate each) carry the few-nominations warning on the election picker and el-2 does not; axe finds no WCAG 2.1 AA violation there.
  * 5. In a dark context at 320 px, that election picker and the results with el-1's name and info text each pass axe, do not scroll sideways and cut no text.
  *
- * Tests 3 to 5 change the shared dataset and restore it in `finally`; the file's tests run one after the other.
+ * 6. With `questions.resultsPreview.electionId` naming el-3, the results preview on a question lists el-3's match although el-1 is selected first: the drawer of its chip names el-3.
+ *
+ * Tests 3 to 6 change the shared dataset and restore it in `finally`; the file's tests run one after the other.
  *
  * Rigidity contract: every assertion is HARD — no expect.soft, no try/catch wrapping expect(), no .catch fallbacks.
  *
- * Navigation shape: test 1 walks the voter flow from the front page: Start, the intro, the election picker, then the single CG/CO, which the constituency step passes without a choice, to the first question. Test 2 opens the results directly with `electionId` and `constituencyId` in the URL, so neither picker runs. Test 3 walks to the first question and then opens the results with the selection the flow put in the URL. Test 4 walks to the picker. Test 5 does the same and then opens the results with el-1 alone in the URL. The modal opens on the first entry to the `(located)` routes for a selection that lacks nominations.
+ * Navigation shape: test 1 walks the voter flow from the front page: Start, the intro, the election picker, then the single CG/CO, which the constituency step passes without a choice, to the first question. Test 2 opens the results directly with `electionId` and `constituencyId` in the URL, so neither picker runs. Test 3 walks to the first question and then opens the results with the selection the flow put in the URL. Test 4 walks to the picker. Test 5 does the same and then opens the results with el-1 alone in the URL. Test 6 opens the first question directly with el-1 and el-3 in the URL. The modal opens on the first entry to the `(located)` routes for a selection that lacks nominations.
  */
 
+import { FIRST_QUESTION_ID } from '../../../../apps/frontend/src/lib/routes/route';
 import { createPageGeometry } from '../../fixtures/shared/pageGeometry.fixture';
 import { expect, test } from '../../fixtures/voter/views';
 import { expectLandedOn } from '../../helpers';
@@ -222,6 +225,41 @@ test.describe('perm-missing-nominations', () => {
       await expect(options.nth(2)).toHaveAccessibleDescription('Only a few candidates are standing.');
 
       await assertAxeScan(page, FEW_WARNING_SCAN, testInfo, FEW_WARNING_SCAN.name);
+    } finally {
+      await client.replaceAppSettings(seeded);
+    }
+  });
+
+  test('the results preview shows the matches of the election the setting names', async ({ page }) => {
+    const client = new SupabaseAdminClient();
+    const seeded = await seededSettings(client);
+    const el1 = await idOf(client, 'elections', 'el-1');
+    const el3 = await idOf(client, 'elections', 'el-3');
+    const co = await idOf(client, 'constituencies', 'co-1a');
+    try {
+      await client.updateAppSettings({
+        questions: { autoAdvance: false, resultsPreview: { enabled: true, initiallyOpen: false, electionId: el3 } }
+      });
+
+      const search = new URLSearchParams([
+        ['electionId', el1],
+        ['electionId', el3],
+        ['constituencyId', co]
+      ]);
+      const question = buildRoute({ route: 'Question', locale: 'en', params: { questionId: FIRST_QUESTION_ID } });
+      // reason: a deep link with runtime-discovered ids in the query, which puts el-1 before el-3 whatever their ids are.
+      await page.goto(`${localePath('en')}${question}?${search}`);
+      const option = page.getByTestId(testIds.voter.questions.answerOption).first();
+      await option.click();
+      await expect(option).toBeChecked();
+      await page.getByTestId(testIds.voter.questions.previewToggle).click();
+
+      // The one candidate is nominated in both elections, so the election its drawer names tells whose list this is.
+      await page.getByTestId(testIds.voter.questions.previewChip).first().click();
+      const drawer = page.getByTestId(testIds.voter.questions.previewDrawer);
+      await expect(drawer).toBeVisible();
+      await expect(drawer).toContainText('[EL3] Election 3');
+      await expect(drawer).not.toContainText('[EL1]');
     } finally {
       await client.replaceAppSettings(seeded);
     }

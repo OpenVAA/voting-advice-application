@@ -2,7 +2,7 @@
 
 # Results election-tab layout
 
-The outermost of the three results route levels. It owns the page chrome — the hero, the ingress and the whole-page empty state — plus the election picker or, when only one election has results to show, that election's name and info text, the page-entry analytics event and both popup countdowns. The entity-tab layout below it owns the type tabs; the innermost page below that owns the list and the drawer opener.
+The outermost of the three results route levels. It owns the page chrome — the hero, the ingress and the whole-page empty state — plus the election picker or, when only one election has results to show, that election's name, then the info text of the election in view, the page-entry analytics event and both popup countdowns. The entity-tab layout below it owns the type tabs; the innermost page below that owns the list and the drawer opener.
 
 ## Architecture
 
@@ -31,7 +31,7 @@ Sibling tracking concerns:
   import { Markdown } from '#lib/components/markdown/index.ts';
   import { getVoterContext } from '#lib/contexts/voter/index.ts';
   import { loadPageHeroVideo, PageHero, pageHeroInFigure } from '#lib/dynamic-components/pageHero/index.ts';
-  import { buildListRoute, narrowEntityPlural, pluralForEntityType } from '#lib/routes/index.ts';
+  import { buildListRoute, narrowEntityPlural, pluralForEntityType, ROUTE } from '#lib/routes/index.ts';
   import { markdownLink } from '#lib/utils/markdown.ts';
   import { DELAY } from '#lib/utils/timing.ts';
   import { goto } from '$app/navigation';
@@ -45,7 +45,7 @@ Sibling tracking concerns:
   // Get contexts
   ////////////////////////////////////////////////////////////////////
 
-  // The reactive context getters (currentResultsEntityType, electionsWithNominations, matches, nominationsAvailable, resultsAvailable, selectedElections) are read via voterCtx.X.
+  // The reactive context getters (currentResultsElection, currentResultsEntityType, electionsWithNominations, nominationsAvailable, resultsAvailable) are read via voterCtx.X.
   // Genuinely stable members (getRoute, t, answers, track, *Countdown) remain destructured.
   //
   // appSettings and dataRoot are NOT in that set. Both are bare reactive accessors, so per CLAUDE.md's Context Destructuring Rule neither may be destructured: appSettings is value-replacing, so a destructured local stops updating, and dataRoot is identity-stable behind a #version bridge, so the destructure takes the version dependency once at init and never again.
@@ -54,8 +54,7 @@ Sibling tracking concerns:
   // appSettings is value-replacing: a $derived read alias is safe and correct.
   const appSettings = $derived(voterCtx.appSettings);
   // dataRoot is identity-stable: read `voterCtx.dataRoot.<prop>` directly inside the consuming tracking scope, never through an intermediate $derived alias (referential equality would suppress downstream notification and the cold/direct-URL snapshot would stay empty). See CLAUDE.md "Context Destructuring Rule" and its stable-reference carve-out.
-  // Local aliases for template readability. Both are value-replacing, so a $derived read alias is safe and correct.
-  const elections = $derived(voterCtx.selectedElections);
+  // Local alias for template readability. It is value-replacing, so a $derived read alias is safe and correct.
   const electionsWithNominations = $derived(voterCtx.electionsWithNominations);
 
   ////////////////////////////////////////////////////////////////////
@@ -69,17 +68,11 @@ Sibling tracking concerns:
   //
   // entityTab + entity + id are route params, gated by the etPl / etSg short-name matchers. They are read at the levels that own them (the entity-tab layout and the innermost page), not here.
   //
-  // Single-election fallback: when the route segment is absent AND exactly one of the available elections has nominations, auto-select it. An election without nominations gets no results of its own (see phase 227). The server guard in `[[electionTab]]/+layout.ts` canonicalizes only a URL that names exactly one election, because it reads no nominations, so this fallback is the client-side rule for the rest.
+  // Without the route segment, `voterCtx.currentResultsElection` is the only selected election with nominations. The segment comes first, so that a segment naming no selected election still renders the children and the drawer.
 
-  const _urlElectionTab = $derived(page.params.electionTab);
+  const activeElectionId = $derived<string | undefined>(page.params.electionTab ?? voterCtx.currentResultsElection?.id);
 
-  const activeElectionId = $derived<string | undefined>(
-    _urlElectionTab ?? (electionsWithNominations.length === 1 ? electionsWithNominations[0].id : undefined)
-  );
-
-  const activeElection = $derived<Election | undefined>(
-    activeElectionId ? elections.find((e) => e.id === activeElectionId) : undefined
-  );
+  const activeElection = $derived(voterCtx.currentResultsElection);
 
   const _urlPlural = $derived(narrowEntityPlural(page.params.entityTab));
 
@@ -90,13 +83,8 @@ Sibling tracking concerns:
   // Page hero
   ////////////////////////////////////////////////////////////////////
 
-  /**
-   * The route-id prefix of every results route. A video hero is kept in the layout's player through navigations inside it.
-   */
-  const RESULTS_ROUTE_SCOPE = '/(voters)/(located)/results';
-
   loadPageHeroVideo(() => voterCtx.appCustomization.current.pages?.results?.hero, {
-    retainWithin: RESULTS_ROUTE_SCOPE
+    retainWithin: ROUTE.Results
   });
 
   ////////////////////////////////////////////////////////////////////
@@ -169,8 +157,8 @@ Sibling tracking concerns:
       {/if}
     </div>
 
-    <!-- In a project with several elections, the picker lists only the selected elections with nominations, and only when there is more than one to choose from. When there is just one, the shown election's name and info stand in its place as plain text, without a view-transition name. -->
-    {#if voterCtx.dataRoot.elections.length > 1}
+    <!-- In a project with several elections, the picker lists only the selected elections with nominations, and only when there is more than one to choose from. When there is just one, the shown election's name stands in its place as plain text, without a view-transition name. The info text of the election in view follows either. -->
+    {#if voterCtx.dataRoot.elections.length > 1 && electionsWithNominations.length}
       {#if electionsWithNominations.length > 1}
         {@const activeIndex = electionsWithNominations.findIndex((e) => e.id === activeElectionId)}
         <AccordionSelect
@@ -181,19 +169,16 @@ Sibling tracking concerns:
           class="-mt-md mb-lg"
           style="view-transition-name: results-election-select"
           data-testid="voter-results-election-select" />
-
-        {#if activeElection?.info}
-          <p transition:slide={{ duration: DELAY.sm }} class="text-secondary text-center text-sm">
-            {activeElection.info}
-          </p>
-        {/if}
-      {:else if electionsWithNominations.length === 1 && activeElection}
+      {:else if activeElection}
         <p class="mb-sm text-center font-bold" data-testid="voter-results-election-name">{activeElection.name}</p>
-        {#if activeElection.info}
-          <p class="text-secondary text-center text-sm" data-testid="voter-results-election-info">
-            {activeElection.info}
-          </p>
-        {/if}
+      {/if}
+      {#if activeElection?.info}
+        <p
+          transition:slide={{ duration: DELAY.sm }}
+          class="text-secondary text-center text-sm"
+          data-testid="voter-results-election-info">
+          {activeElection.info}
+        </p>
       {/if}
     {/if}
 

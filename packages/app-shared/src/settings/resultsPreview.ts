@@ -1,3 +1,4 @@
+import type { Id } from '@openvaa/core';
 import type { EntityType } from '@openvaa/data';
 
 /**
@@ -47,6 +48,10 @@ export type ResultsPreviewSettings = {
    */
   minimumAnswers?: number;
   /**
+   * The id of the election whose matches the preview shows when the voter has several. When it is unset, or the voter has not selected that election or it has no nominations of `entityType`, the preview shows the election whose results are in view, or else the first selected election with such nominations.
+   */
+  electionId?: Id;
+  /**
    * The parts each listed entity shows beside its name, see {@link RESULTS_PREVIEW_CONTENTS}.
    */
   contents: Array<ResultsPreviewContent>;
@@ -57,7 +62,7 @@ export type ResultsPreviewSettings = {
 };
 
 /**
- * A results preview setting resolved for use: enabled, with a number of results no larger than {@link RESULTS_PREVIEW_MAX}, a threshold no lower than `matching.minimumAnswers` and only known content parts.
+ * A results preview setting resolved for use: enabled, with a number of results no larger than {@link RESULTS_PREVIEW_MAX}, a threshold no lower than `matching.minimumAnswers`, no empty election id and only known content parts.
  */
 export type ResolvedResultsPreview = Omit<ResultsPreviewSettings, 'enabled' | 'minimumAnswers'> & {
   /**
@@ -70,7 +75,7 @@ export type ResolvedResultsPreview = Omit<ResultsPreviewSettings, 'enabled' | 'm
  * Resolve the results preview setting for use.
  * @param resultsPreview - The `questions.resultsPreview` setting, merged over the shipped defaults
  * @param minimumAnswers - The `matching.minimumAnswers` setting
- * @returns `undefined` when the preview is disabled; otherwise the setting with `numResults` capped at {@link RESULTS_PREVIEW_MAX}, the preview's `minimumAnswers` lifted to `matching.minimumAnswers` and unknown content parts dropped
+ * @returns `undefined` when the preview is disabled; otherwise the setting with `numResults` capped at {@link RESULTS_PREVIEW_MAX}, the preview's `minimumAnswers` lifted to `matching.minimumAnswers`, and an empty `electionId` and unknown content parts dropped
  */
 export function resolveResultsPreview({
   resultsPreview,
@@ -79,10 +84,11 @@ export function resolveResultsPreview({
   resultsPreview: ResultsPreviewSettings;
   minimumAnswers: number;
 }): ResolvedResultsPreview | undefined {
-  const { enabled, ...preview } = resultsPreview;
+  const { enabled, electionId, ...preview } = resultsPreview;
   if (!enabled) return undefined;
   return {
     ...preview,
+    ...(electionId ? { electionId } : {}),
     numResults: Math.min(preview.numResults, RESULTS_PREVIEW_MAX),
     minimumAnswers: Math.max(preview.minimumAnswers ?? minimumAnswers, minimumAnswers),
     contents: preview.contents.filter((part) => RESULTS_PREVIEW_CONTENTS.includes(part))

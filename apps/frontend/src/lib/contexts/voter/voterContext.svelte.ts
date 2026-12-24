@@ -17,7 +17,9 @@ import { matchState } from './matchState.svelte';
 import {
   currentResultsElectionOf,
   nominationAndQuestionState,
-  nominationCountsOf
+  nominationCountsOf,
+  reportUnknownPreviewElection,
+  resultsPreviewElectionOf
 } from './nominationAndQuestionState.svelte';
 import { questionWeightState } from './questionWeightState.svelte';
 import { resolveResultsEntityType } from './resultsEntityType';
@@ -222,6 +224,21 @@ export class VoterContextProvider implements VoterContext {
 
   /** The selected elections that have nominations, in the order of `selectedElections`. */
   #electionsWithNominations = $derived(this.#selectedElections.filter((e) => this.#nominationsAvailable[e.id]));
+
+  /** The election whose matches the results preview shows, or `undefined` while the preview is off or no selected election has nominations of its entity type. */
+  #resultsPreviewElection = $derived.by<Election | undefined>(() => {
+    const preview = this.#resultsPreview;
+    if (!preview) return undefined;
+    const { electionId, entityType } = preview;
+    reportUnknownPreviewElection({ electionId, elections: this.#dataRoot.elections });
+    return resultsPreviewElectionOf({
+      electionId,
+      currentElection: this.#currentResultsElection,
+      selectedElections: this.#selectedElections,
+      counts: this.#nominationCounts,
+      entityType
+    });
+  });
 
   #minAnswers = $derived(this.#appSettings.matching.minimumAnswers);
 
@@ -514,6 +531,9 @@ export class VoterContextProvider implements VoterContext {
   }
   get resultsPreview() {
     return this.#resultsPreview;
+  }
+  get resultsPreviewElection() {
+    return this.#resultsPreviewElection;
   }
   get resultsPreviewOpen() {
     return this.#resultsPreviewOpen.current;

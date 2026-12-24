@@ -9,11 +9,12 @@ This is a dynamic component, because it accesses `appSettings` and `dataRoot` fr
 
 - `entity`: A possibly wrapped entity, e.g. a candidate or a party, or its `Match`.
 - `questions`: An array of `info` questions.
+- `linkParent`: Whether the nominating organization links to its results page. Default: `true`
 - Any valid attributes of a `<div>` element
 
 ### Settings
 
-- `results.sections: 'organization'`: Whether to show a link to the nominating organization.
+- `results.sections: 'organization'`: Whether to show a link to the nominating organization, unless `linkParent` is `false`.
 - `survey.showIn: 'entityDetails'`: Whether to show the survey banner.
 
 ### Usage
@@ -37,7 +38,7 @@ This is a dynamic component, because it accesses `appSettings` and `dataRoot` fr
   import type { AnyEntityVariant, AnyNominationVariant, EntityType } from '@openvaa/data';
   import type { EntityInfoProps } from './EntityInfo.type';
 
-  let { entity, questions }: EntityInfoProps = $props();
+  let { entity, questions, linkParent = true }: EntityInfoProps = $props();
 
   const ctx = getAppContext();
   const { getRoute, t } = ctx;
@@ -74,7 +75,7 @@ This is a dynamic component, because it accesses `appSettings` and `dataRoot` fr
       {#if parentNomination}
         <InfoItem
           label={entityType === ENTITY_TYPE.Organization ? t('common.alliance.singular') : t('common.electionList')}>
-          {#if appSettings.results.sections?.includes(ENTITY_TYPE.Organization) && parentNomination.entityType === ENTITY_TYPE.Organization}
+          {#if linkParent && appSettings.results.sections?.includes(ENTITY_TYPE.Organization) && parentNomination.entityType === ENTITY_TYPE.Organization}
             <a
               href={getRoute.current({
                 route: 'ResultEntity',

@@ -35,6 +35,9 @@ let nextKey = 0;
 class DrawerHostState {
   current = $state<HostedDrawerPayload | null>(null);
 
+  /** Whether the last close skips the close animation. Read by the host as it closes; `open` resets it. */
+  instant = false;
+
   /** The number of mounted `DrawerHost`s. Exactly one while an app with drawers is mounted, zero otherwise. */
   #hosts = 0;
 
@@ -47,12 +50,20 @@ class DrawerHostState {
       log.warn(
         `drawerHost.open('${payload.key}') was called, but no <DrawerHost /> is mounted: mount one in this app's root layout.`
       );
+    this.instant = false;
     // Sound: this signature has already checked that `props` returns what `component` accepts, and `Component` is contravariant in its props, so no cast-free widening exists.
     this.current = payload as unknown as HostedDrawerPayload;
   };
 
-  close = (key?: string): void => {
-    if (!key || this.current?.key === key) this.current = null;
+  /**
+   * Close the drawer.
+   * @param key - The payload to close. Nothing happens when the drawer shows another one; without it any payload is closed.
+   * @param options.instant - Whether the dialog closes at once, without its animation, e.g. before a navigation that moves focus to the new page. @default false
+   */
+  close = (key?: string, { instant = false }: { instant?: boolean } = {}): void => {
+    if (!this.current || (key && this.current.key !== key)) return;
+    this.instant = instant;
+    this.current = null;
   };
 
   /**

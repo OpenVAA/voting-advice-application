@@ -1,3 +1,4 @@
+import { log } from '@openvaa/app-shared';
 import { ENTITY_TYPE, QUESTION_CATEGORY_TYPE } from '@openvaa/data';
 import type { Id } from '@openvaa/core';
 import type {
@@ -178,4 +179,56 @@ export function currentResultsElectionOf({
   if (tab) return selectedElections.find((e) => e.id === tab);
   if (electionsWithNominations.length === 1) return electionsWithNominations[0];
   return undefined;
+}
+
+/**
+ * The election whose matches the results preview shows. An election has a list when it has nominations of the preview's entity type. The first of these that is selected and has a list:
+ *   1. the election `questions.resultsPreview.electionId` names;
+ *   2. the election whose results are shown (see {@link currentResultsElectionOf});
+ *   3. the first selected election with a list;
+ *   4. otherwise `undefined`.
+ * @param electionId - The election id of the setting, if any.
+ * @param currentElection - The election whose results are shown, if any.
+ * @param selectedElections - The selected elections.
+ * @param counts - The nomination counts by election id and entity type (see {@link nominationCountsOf}).
+ * @param entityType - The entity type the preview lists.
+ */
+export function resultsPreviewElectionOf({
+  electionId,
+  currentElection,
+  selectedElections,
+  counts,
+  entityType
+}: {
+  electionId: Id | undefined;
+  currentElection: Election | undefined;
+  selectedElections: Array<Election>;
+  counts: ReturnType<typeof nominationCountsOf>;
+  entityType: EntityType;
+}): Election | undefined {
+  const withList = selectedElections.filter((e) => (counts[e.id]?.[entityType] ?? 0) > 0);
+  return withList.find((e) => e.id === electionId) ?? withList.find((e) => e.id === currentElection?.id) ?? withList[0];
+}
+
+/** The unknown `questions.resultsPreview.electionId` values already logged. */
+const reportedElectionIds = new Set<Id>();
+
+/**
+ * Log once an election id of `questions.resultsPreview.electionId` that names none of the project's elections. Before the elections are provided, nothing is logged.
+ * @param electionId - The election id of the setting, if any.
+ * @param elections - The elections of the data root.
+ */
+export function reportUnknownPreviewElection({
+  electionId,
+  elections
+}: {
+  electionId: Id | undefined;
+  elections: Array<Election>;
+}): void {
+  if (!electionId || !elections.length || reportedElectionIds.has(electionId)) return;
+  if (elections.some((e) => e.id === electionId)) return;
+  reportedElectionIds.add(electionId);
+  log.warn(
+    `Unknown questions.resultsPreview.electionId value "${electionId}", showing the matches of another selected election.`
+  );
 }

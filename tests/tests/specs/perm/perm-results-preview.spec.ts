@@ -12,6 +12,7 @@
  * - `contents: []` shows no score, neither on a chip nor in its accessible name.
  * - With `initiallyOpen: false` it stays closed also when the threshold is met. Opened below `minimumAnswers` the preview says how many answers are missing and lists the matches as soon as the threshold is met; the voter's closed choice lasts across questions and clearing the answers forgets it.
  * - A candidate chip opens the unrouted drawer: the URL, the heading node and the network stay as they are; Escape closes it and returns focus to the chip.
+ * - Back with the drawer open closes it and moves focus to the heading of the question it leads to.
  * - An organization chip's drawer has no Members tab.
  * - A question-to-question navigation runs a view transition naming `results-preview`; opening and closing the drawer runs none.
  * - A re-rank animates the chips, and does not under reduced motion.
@@ -387,6 +388,23 @@ test.describe('perm-org-matching: the live top results on the question pages', (
       expect(page.url()).toBe(url);
       expect(requests).toEqual([]);
       expect(await heading(page).evaluate((el) => (el as HTMLElement & { __mark?: string }).__mark)).toBe('heading');
+    } finally {
+      await restore();
+    }
+  });
+
+  test('Back with the drawer open closes it and focuses the heading of the question', async ({ page }) => {
+    try {
+      await client.updateAppSettings({ questions: { ...NO_ADVANCE, resultsPreview: { enabled: true } } });
+      await reachQ2WithChips(page);
+      await chips(page).nth(0).click();
+      await expect(drawer(page)).toBeVisible();
+
+      await page.goBack();
+      await onQuestion(page, 1);
+      await expect(drawer(page)).toBeHidden();
+      await waitForNavigationFocusReset(page);
+      await expect(heading(page).getByRole('heading', { level: 1 })).toBeFocused();
     } finally {
       await restore();
     }

@@ -1,23 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { fewNominationsWarningOn, fewNominationTypes, isFewNominations } from './fewNominationsWarning';
-
-describe('isFewNominations', () => {
-  it('is true when the count is below the threshold', () => {
-    expect(isFewNominations(3, 6)).toBe(true);
-  });
-
-  it('is false when the count reaches the threshold', () => {
-    expect(isFewNominations(6, 6)).toBe(false);
-  });
-
-  it('is false for zero nominations', () => {
-    expect(isFewNominations(0, 6)).toBe(false);
-  });
-
-  it('is false when no threshold is set', () => {
-    expect(isFewNominations(3, undefined)).toBe(false);
-  });
-});
+import { fewNominationsWarningOn, fewNominationTypes } from './fewNominationsWarning';
 
 describe('fewNominationTypes', () => {
   const setting = { thresholds: { candidate: 6, organization: 3 }, showIn: ['results' as const] };
@@ -41,6 +23,16 @@ describe('fewNominationTypes', () => {
     expect(fewNominationTypes({ counts: { candidate: 5 }, setting: candidateOnly, place: 'results' })).toEqual([
       'candidate'
     ]);
+  });
+
+  it.each([
+    ['the count reaches the threshold', 6, { candidate: 6 }],
+    ['there are no nominations', 0, { candidate: 6 }],
+    ['no threshold is set', 3, {}]
+  ])('lists nothing when %s', (_case, candidate, thresholds) => {
+    expect(
+      fewNominationTypes({ counts: { candidate }, setting: { thresholds, showIn: ['results'] }, place: 'results' })
+    ).toEqual([]);
   });
 
   it('never warns for a type missing from the counts', () => {

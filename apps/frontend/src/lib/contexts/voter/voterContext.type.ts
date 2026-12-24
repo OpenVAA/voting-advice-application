@@ -71,6 +71,12 @@ export type VoterContext = AppContext & {
    */
   resultsPreview: ResolvedResultsPreview | undefined;
   /**
+   * The election whose matches the results preview shows: the first with nominations of the preview's entity type among the election `questions.resultsPreview.electionId` names, `currentResultsElection` and the `selectedElections` in their order. An election the voter has not selected is passed over. `undefined` when the preview is off or no selected election has such nominations. Computes no matches.
+   *
+   * A reactive accessor: read it as `ctx.resultsPreviewElection` and never destructure it from the context (CLAUDE.md Context Destructuring Rule).
+   */
+  resultsPreviewElection: Election | undefined;
+  /**
    * The voter's own choice for the results preview in this session: `true` when they opened it, `false` when they closed it, `null` when they have not chosen. `resetVoterData` clears it.
    *
    * A reactive accessor: read it as `ctx.resultsPreviewOpen` and never destructure it from the context (CLAUDE.md Context Destructuring Rule).
