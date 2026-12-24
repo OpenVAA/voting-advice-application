@@ -39,7 +39,30 @@
       "yes": "Kyllä",
       "no": "Ei",
       "notSet": "Ei asetettu",
-      "refusedValue": "Tietokanta ei hyväksynyt jotakin arvoa. Tarkista kentät ja tallenna uudelleen."
+      "refusedValue": "Tietokanta ei hyväksynyt jotakin arvoa. Tarkista kentät ja tallenna uudelleen.",
+      "nominations": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "Muutosta ei tallennettu: 1 tallennettu ehdokkuus on ristiriidassa sen kanssa. Muuta tai poista ehdokkuus ensin.",
+            "count=*": "Muutosta ei tallennettu: {count} tallennettua ehdokkuutta on ristiriidassa sen kanssa. Muuta tai poista ne ensin."
+          }
+        }
+      ],
+      "nominationIn": "{nominee}, {constituency}",
+      "moreNominations": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "ja 1 muu",
+            "count=*": "ja {count} muuta"
+          }
+        }
+      ],
+      "deleteChanged": "Poistamisen vaikutukset ovat muuttuneet. Tarkista ne ennen poistamista.",
+      "deleteAlone": "Mikään muu ei muutu."
     },
     "errors": {
       "missing": "Täytä tämä kenttä.",
@@ -47,7 +70,8 @@
       "tooLong": "Lyhennä tekstiä: enintään {max} merkkiä.",
       "invalid": "Arvo ei ole oikeassa muodossa.",
       "unknownReference": "Osa valinnoista ei kuulu tähän projektiin. Lataa sivu uudelleen ja valitse uudestaan.",
-      "duplicateExternalId": "Projektin toisella rivillä on jo tämä ulkoinen tunniste."
+      "duplicateExternalId": "Projektin toisella rivillä on jo tämä ulkoinen tunniste.",
+      "cycle": "Vaalipiiristä tulisi oma osansa. Valitse toinen."
     },
     "transfer": {
       "exportTitle": "Vie tiedostoon",

@@ -8,6 +8,7 @@ import {
   NORTH,
   ROW_1,
   ROW_2,
+  SAMPLE_DELETION,
   SAMPLE_FORMAT,
   SAMPLE_TRANSFER,
   sampleRows,
@@ -16,6 +17,7 @@ import {
   VERSION_1,
   VERSION_2
 } from '#lib/admin/collections/fixtures/sampleCollection.ts';
+import { CONSTITUENCIES } from '#lib/admin/structure/structure.ts';
 import {
   checkImport,
   commitImport,
@@ -24,6 +26,7 @@ import {
   exportRows,
   loadCollectionEditor,
   loadCollectionList,
+  previewDelete,
   saveRow
 } from './collectionPages';
 import type { AnyImportPatch } from '@openvaa/app-shared';
@@ -159,6 +162,62 @@ describe('saveRow', () => {
   });
 });
 
+describe('saveRow over the electoral structure', () => {
+  const form = formOf({ ...VALID, expectedVersion: VERSION_1 });
+
+  it('puts a nesting in a circle on the parent', async () => {
+    const writer = fakeWriter();
+    writer.saveCollectionRow.mockResolvedValue({ type: 'cycle' });
+    expect(await saveRow(SAMPLES, writer, form, ROW_1, LOCALES)).toMatchObject({
+      status: 422,
+      data: { type: 'invalid', errors: [{ field: 'parent', code: 'cycle' }] }
+    });
+  });
+
+  it('names the nominations that contradict the save, and only counts them when they cannot be read', async () => {
+    const writer = fakeWriter();
+    writer.saveCollectionRow.mockResolvedValue({ type: 'nominations', total: 7, ids: ['n1'] });
+    expect(await saveRow(SAMPLES, writer, form, ROW_1, LOCALES)).toMatchObject({
+      status: 422,
+      data: { reason: 'nominations', nominations: { total: 7, items: [{ id: 'n1', name: 'Nominee n1' }] } }
+    });
+    writer.listNominationNames.mockResolvedValue({ type: 'failure' });
+    expect(await saveRow(SAMPLES, writer, form, ROW_1, LOCALES)).toMatchObject({
+      data: { nominations: { total: 7, items: [] } }
+    });
+  });
+});
+
+describe('a previewed delete', () => {
+  const expected = formOf({ expected: JSON.stringify(SAMPLE_DELETION) });
+
+  it('answers what the delete does', async () => {
+    const writer = fakeWriter();
+    expect(await previewDelete(CONSTITUENCIES, writer, NORTH)).toEqual({ type: 'deletion', deletion: SAMPLE_DELETION });
+    expect(writer.getStructureDeletion).toHaveBeenCalledWith('constituencies', NORTH);
+    writer.getStructureDeletion.mockResolvedValue({ type: 'not-found' });
+    expect(await previewDelete(CONSTITUENCIES, writer, NORTH)).toMatchObject({ status: 404 });
+  });
+
+  it('is made only as it was shown', async () => {
+    const writer = fakeWriter();
+    expect(await deleteRow(CONSTITUENCIES, writer, expected, NORTH)).toEqual({ type: 'deleted' });
+    expect(writer.deleteStructureRow).toHaveBeenCalledWith('constituencies', NORTH, SAMPLE_DELETION);
+    writer.deleteStructureRow.mockResolvedValue({ type: 'changed' });
+    expect(await deleteRow(CONSTITUENCIES, writer, expected, NORTH)).toMatchObject({
+      status: 409,
+      data: { reason: 'changed' }
+    });
+  });
+
+  it('is refused without what was shown', async () => {
+    const writer = fakeWriter();
+    for (const form of [formOf({}), formOf({ expected: '{"nominations":0}' })])
+      expect(await deleteRow(CONSTITUENCIES, writer, form, NORTH)).toMatchObject({ status: 400 });
+    expect(writer.deleteStructureRow).not.toHaveBeenCalled();
+  });
+});
+
 describe('deleteRow', () => {
   it.each([
     ['notEmpty', 422, 'inUse'],
@@ -168,13 +227,13 @@ describe('deleteRow', () => {
   ] as const)('answers %s with %i', async (type, status, reason) => {
     const writer = fakeWriter();
     writer.deleteCollectionRow.mockResolvedValue({ type });
-    const answer = await deleteRow(SAMPLES, writer, ROW_1);
+    const answer = await deleteRow(SAMPLES, writer, formOf({}), ROW_1);
     expect(answer).toMatchObject({ status });
     expect((answer as { data: { reason?: string } }).data.reason).toBe(reason);
   });
 
   it('deletes the row', async () => {
-    expect(await deleteRow(SAMPLES, fakeWriter(), ROW_1)).toEqual({ type: 'deleted' });
+    expect(await deleteRow(SAMPLES, fakeWriter(), formOf({}), ROW_1)).toEqual({ type: 'deleted' });
   });
 });
 
@@ -281,5 +340,20 @@ describe('the export and the import', () => {
     expect(
       await checkImport(SAMPLE_TRANSFER, fakeWriter(), formOf({ payload: '{"patch":{}}' }), LOCALES)
     ).toMatchObject({ status: 400 });
+  });
+
+  it.each(['cycle', 'nominations'] as const)('answers an import refused over its %s by that code', async (type) => {
+    const form = await commitForm(patchOf([{ external_id: 'sample-1', seats: 3 }]));
+    expect(await commitImport(SAMPLE_TRANSFER, fakeWriter(), form, LOCALES, async () => ({ type }))).toMatchObject({
+      status: 422,
+      data: { type }
+    });
+  });
+
+  it('finds nothing to import in a list of references in another order', async () => {
+    const form = await commitForm(patchOf([{ external_id: 'sample-1', regions: ['south', 'north'] }]));
+    expect(await commitImport(SAMPLE_TRANSFER, fakeWriter(), form, LOCALES, imported)).toMatchObject({
+      data: { type: 'nothing' }
+    });
   });
 });

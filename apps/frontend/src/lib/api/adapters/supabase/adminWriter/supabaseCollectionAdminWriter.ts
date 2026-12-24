@@ -40,11 +40,26 @@ export type CreateCollectionRowOutcome =
   | { type: 'forbidden' }
   | { type: 'failure' };
 
-/** The outcome of saving a row, a {@link VersionedWriteOutcome}, or a refusal as {@link CreateCollectionRowOutcome} tells it. */
-export type SaveCollectionRowOutcome = VersionedWriteOutcome | { type: 'duplicate' } | { type: 'invalid' };
+/** A change of the electoral structure that stored nominations contradict: how many, and the ids of the first of them. */
+export type NominationsRefusal = { type: 'nominations'; total: number; ids: ReadonlyArray<string> };
+
+/** The outcome of saving a row, a {@link VersionedWriteOutcome}, or a refusal as {@link CreateCollectionRowOutcome} tells it. `cycle`: a constituency would be nested in itself. */
+export type SaveCollectionRowOutcome =
+  VersionedWriteOutcome | { type: 'duplicate' } | { type: 'invalid' } | { type: 'cycle' } | NominationsRefusal;
 
 /** The outcome of deleting a row. `notEmpty`: other rows still refer to it. */
 export type DeleteCollectionRowOutcome = DeleteOutcome | { type: 'notEmpty' };
+
+/** The link tables that hold a list of ids of a collection's rows, each read as one more column of the row. */
+const LINK_COLUMNS: Readonly<Record<string, Readonly<Record<string, { table: string; column: string }>> | undefined>> =
+  {
+    elections: {
+      constituency_group_ids: { table: 'election_constituency_groups', column: 'constituency_group_id' }
+    },
+    constituency_groups: {
+      constituency_ids: { table: 'constituency_group_constituencies', column: 'constituency_id' }
+    }
+  } satisfies Partial<Record<CollectionTable, unknown>>;
 
 /**
  * Supabase implementation of reading and writing the rows of the collections the Admin App describes, each on the admin's own session under row-level security and within this adapter's project.
@@ -65,7 +80,7 @@ export class SupabaseCollectionAdminWriter extends SupabaseProjectAdminWriter {
       rows = await fetchAllRows<unknown>(
         (from, to) =>
           this.scopedFrom(table)
-            .select(selectOf(columns))
+            .select(selectOf(table, columns))
             .order('sort_order', { nullsFirst: false })
             .order('id')
             .range(from, to),
@@ -75,7 +90,7 @@ export class SupabaseCollectionAdminWriter extends SupabaseProjectAdminWriter {
       reportRpcFailure(call, 'read');
       return { type: 'failure' };
     }
-    const parsed = CollectionRowSchema.array().safeParse(rows);
+    const parsed = CollectionRowSchema.array().safeParse(rows.map((row) => withLinks(table, row)));
     return parsed.success ? { type: 'success', rows: parsed.data } : reportAnswerFailure(call, parsed.error);
   }
 
@@ -92,13 +107,13 @@ export class SupabaseCollectionAdminWriter extends SupabaseProjectAdminWriter {
     columns: ReadonlyArray<string>
   ): Promise<CollectionRowOutcome> {
     const call = `${table}.select`;
-    const { data, error } = await this.scopedFrom(table).select(selectOf(columns)).eq('id', id).maybeSingle();
+    const { data, error } = await this.scopedFrom(table).select(selectOf(table, columns)).eq('id', id).maybeSingle();
     if (error) {
       reportRpcFailure(call, error.code);
       return { type: 'failure' };
     }
     if (data == null) return { type: 'not-found' };
-    const parsed = CollectionRowSchema.safeParse(data);
+    const parsed = CollectionRowSchema.safeParse(withLinks(table, data));
     return parsed.success ? { type: 'success', row: parsed.data } : reportAnswerFailure(call, parsed.error);
   }
 
@@ -166,7 +181,22 @@ export class SupabaseCollectionAdminWriter extends SupabaseProjectAdminWriter {
   }
 }
 
-/** The select list of a read: the columns every row has, then the given ones. */
-function selectOf(columns: ReadonlyArray<string>): string {
-  return [...new Set(['id', 'external_id', 'updated_at', ...columns])].join(', ');
+/** The select list of a read: the columns every row has, then the given ones, a column of links as the rows of its link table. */
+function selectOf(table: CollectionTable, columns: ReadonlyArray<string>): string {
+  const links = LINK_COLUMNS[table] ?? {};
+  return [...new Set(['id', 'external_id', 'updated_at', ...columns])]
+    .map((name) => (links[name] ? `${links[name].table}(${links[name].column})` : name))
+    .join(', ');
+}
+
+/** A row as read, the rows of each link table replaced by a sorted list of ids, or null for none. */
+function withLinks(table: CollectionTable, row: unknown): unknown {
+  const result = { ...(row as Record<string, unknown>) };
+  for (const [name, link] of Object.entries(LINK_COLUMNS[table] ?? {})) {
+    const linked = result[link.table] as ReadonlyArray<Record<string, string>> | undefined;
+    if (!linked) continue;
+    delete result[link.table];
+    result[name] = linked.length > 0 ? linked.map((entry) => entry[link.column]).sort() : null;
+  }
+  return result;
 }

@@ -84,6 +84,27 @@ export const ADMIN_FEATURE_PAGES: ReadonlyArray<AdminFeaturePage> = [
     permission: 'feedback.read'
   },
   {
+    route: 'AdminAppElections',
+    titleKey: 'adminApp.structure.elections.title',
+    icon: 'list',
+    group: 'content',
+    permission: 'project.edit_structure'
+  },
+  {
+    route: 'AdminAppConstituencyGroups',
+    titleKey: 'adminApp.structure.constituencyGroups.title',
+    icon: 'list',
+    group: 'content',
+    permission: 'project.edit_structure'
+  },
+  {
+    route: 'AdminAppConstituencies',
+    titleKey: 'adminApp.structure.constituencies.title',
+    icon: 'list',
+    group: 'content',
+    permission: 'project.edit_structure'
+  },
+  {
     route: 'AdminAppQuestions',
     titleKey: 'adminApp.questions.title',
     icon: 'list',

@@ -1,8 +1,8 @@
 import type { AdminPageProps } from '#lib/admin/components/page/index.ts';
-import type { CollectionRow } from '#lib/api/adminWriter.ts';
+import type { CollectionRow, StructureDeletion } from '#lib/api/adminWriter.ts';
 import type { ReferenceNames } from '../cellText';
 import type { AdminCollection } from '../collectionDescription';
-import type { CollectionFormError, CollectionFormValues } from '../collectionForm';
+import type { CollectionFormError, CollectionFormValues, ContradictingNominations } from '../collectionForm';
 
 /**
  * What the page's `save` action last answered, as the page's `form` prop holds it.
@@ -11,10 +11,12 @@ export type CollectionEditorReply =
   | { type: 'invalid'; errors: Array<CollectionFormError>; values: CollectionFormValues }
   | { type: 'changed'; current: CollectionRow }
   | { type: 'saved'; version: string }
-  | { type: 'refused'; reason: 'not-found' | 'inUse' | 'invalid' }
+  | { type: 'refused'; reason: 'not-found' | 'inUse' | 'invalid' | 'changed' }
+  | { type: 'refused'; reason: 'nominations'; nominations: ContradictingNominations }
   | { type: 'error'; error: string }
   // The other actions of the page, and a create, never leave their answer on it.
   | { type: 'created'; id: string }
+  | { type: 'deletion'; deletion: StructureDeletion }
   | { type: 'deleted' }
   | null
   | undefined;

@@ -5,10 +5,12 @@
  *
  * - `createRow`: `{ type: 'created', id }`, `fail(422, { type: 'invalid', errors, values })`, `fail(422, { type: 'refused', reason: 'invalid' })` for a value the database does not take, 403 or 500.
  * - `saveRow`: `{ type: 'saved', version }`, `fail(409, { type: 'changed', current })` for a row written since it was read, the two 422s of `createRow`, `fail(404, { type: 'refused', reason: 'not-found' })`, 400 without a version, 403 or 500.
- * - `deleteRow`: `{ type: 'deleted' }`, `fail(422, { type: 'refused', reason: 'inUse' })`, `fail(404, { type: 'refused', reason: 'not-found' })`, 403 or 500.
+ *   A save of the electoral structure also answers `fail(422, { type: 'refused', reason: 'nominations', nominations })` when stored nominations contradict it.
+ * - `previewDelete`: `{ type: 'deletion', deletion }`, or a refusal as `deleteRow` gives it.
+ * - `deleteRow`: `{ type: 'deleted' }`, `fail(422, { type: 'refused', reason: 'inUse' })`, `fail(409, { type: 'refused', reason: 'changed' })` when the delete would do anything else than was shown, `fail(404, { type: 'refused', reason: 'not-found' })`, 403 or 500.
  * - `exportRows`: `{ type: 'exported', … }`, `fail(422, { type: 'refusedRows', items })` or 500.
  * - `checkImport`: `{ type: 'checked', stored }`, `fail(400, { type: 'invalid' })`, `fail(422, { type: 'refusedRows', items })` or 500.
- * - `commitImport`: `{ type: 'imported', created, updated }`, a refusal of `planRefusal`, `fail(422, { type: 'refusedInvalid' })`, or a refusal as the check gives it.
+ * - `commitImport`: `{ type: 'imported', created, updated }`, a refusal of `planRefusal`, `fail(422, { type: 'refusedInvalid' | 'cycle' | 'nominations' })`, or a refusal as the check gives it.
  */
 
 import { collectionsOf, interchangeFromStoredRows, withUnservedText } from '@openvaa/app-shared';
@@ -17,6 +19,7 @@ import { z } from 'zod';
 import { columnOf } from '#lib/admin/collections/collectionDescription.ts';
 import { changedColumns, newRowColumns, parseCollectionForm } from '#lib/admin/collections/collectionForm.ts';
 import { collectionListPage } from '#lib/admin/collections/collectionPage.ts';
+import { isStructureTable, StructureDeletionSchema } from '#lib/api/adminWriter.ts';
 import { getLocale, t } from '#lib/i18n/index.ts';
 import { badInput, failed, forbidden, internalError } from './actionFailures';
 import {
@@ -39,7 +42,11 @@ import type {
 } from '@openvaa/app-shared';
 import type { ReferenceNames } from '#lib/admin/collections/cellText.ts';
 import type { AdminCollection, CollectionQuery } from '#lib/admin/collections/collectionDescription.ts';
-import type { CollectionFormError, CollectionFormValues } from '#lib/admin/collections/collectionForm.ts';
+import type {
+  CollectionFormError,
+  CollectionFormValues,
+  ContradictingNominations
+} from '#lib/admin/collections/collectionForm.ts';
 import type { CollectionListPage } from '#lib/admin/collections/collectionPage.ts';
 import type { CollectionTransfer } from '#lib/admin/collections/collectionTransfer.ts';
 import type {
@@ -50,7 +57,14 @@ import type {
   ImportStoredRows,
   RefusedRow
 } from '#lib/admin/collections/import/importPlan.type.ts';
-import type { CollectionRow, CollectionTable, createAdminWriter } from '#lib/api/adminWriter.ts';
+import type {
+  CollectionRow,
+  CollectionTable,
+  createAdminWriter,
+  DeleteStructureRowOutcome,
+  NominationsRefusal,
+  StructureTable
+} from '#lib/api/adminWriter.ts';
 
 /** The writer's methods over collections. */
 export type CollectionWriter = Pick<
@@ -60,6 +74,9 @@ export type CollectionWriter = Pick<
   | 'createCollectionRow'
   | 'saveCollectionRow'
   | 'deleteCollectionRow'
+  | 'getStructureDeletion'
+  | 'deleteStructureRow'
+  | 'listNominationNames'
   | 'getProjectName'
 >;
 
@@ -76,7 +93,8 @@ export type PageAccess = { admitted: boolean; permissions?: ReadonlyArray<GrantP
 export type CommitWriter = (
   commit: ImportCommit
 ) => Promise<
-  { type: 'imported'; created: number; updated: number } | { type: 'changed' | 'invalid' | 'forbidden' | 'failure' }
+  | { type: 'imported'; created: number; updated: number }
+  | { type: 'changed' | 'invalid' | 'cycle' | 'nominations' | 'forbidden' | 'failure' }
 >;
 
 /** The body of a check. */
@@ -227,6 +245,14 @@ export async function saveRow(
     }
     case 'duplicate':
       return invalid([{ field: 'external_id', code: 'duplicateExternalId' }], parsed.values);
+    case 'cycle':
+      return invalid([{ field: 'parent', code: 'cycle' }], parsed.values);
+    case 'nominations':
+      return fail(422, {
+        type: 'refused' as const,
+        reason: 'nominations' as const,
+        nominations: await contradictingNominations(writer, outcome)
+      });
     case 'forbidden':
       return forbidden();
     case 'invalid':
@@ -237,14 +263,42 @@ export async function saveRow(
 }
 
 /**
- * Delete a row. The database decides whether it may go: a row that others refer to is refused, never counted first.
- * @param collection - The collection.
+ * Tell what deleting a row of the electoral structure does.
+ * @param collection - The collection, whose description words the counts.
  * @param writer - The admin's writer.
  * @param id - The row.
  */
-export async function deleteRow(collection: AdminCollection, writer: CollectionWriter, id: string) {
-  const outcome = await writer.deleteCollectionRow(collection.name, id);
+export async function previewDelete(collection: AdminCollection, writer: CollectionWriter, id: string) {
+  const outcome = await writer.getStructureDeletion(structureTableOf(collection), id);
   switch (outcome.type) {
+    case 'success':
+      return { type: 'deletion' as const, deletion: outcome.deletion };
+    case 'not-found':
+      return notFound();
+    case 'forbidden':
+      return forbidden();
+    case 'failure':
+      return internalError(logPrefix(collection), 'delete.preview');
+  }
+}
+
+/**
+ * Delete a row. The database decides whether it may go: a row that others refer to is refused, and so is a previewed delete that does anything else than was shown.
+ * @param collection - The collection.
+ * @param writer - The admin's writer.
+ * @param form - The posted form, whose `expected` holds the JSON of what the preview showed, for a collection whose deletes are previewed.
+ * @param id - The row.
+ */
+export async function deleteRow(collection: AdminCollection, writer: CollectionWriter, form: FormData, id: string) {
+  let outcome: DeleteStructureRowOutcome;
+  if (collection.texts.deletion) {
+    const expected = jsonFieldOf(form.get('expected'), StructureDeletionSchema);
+    if (!expected) return badInput();
+    outcome = await writer.deleteStructureRow(structureTableOf(collection), id, expected);
+  } else outcome = await writer.deleteCollectionRow(collection.name, id);
+  switch (outcome.type) {
+    case 'changed':
+      return fail(409, { type: 'refused' as const, reason: 'changed' as const });
     case 'deleted':
       return { type: 'deleted' as const };
     case 'notEmpty':
@@ -342,6 +396,9 @@ export async function commitImport(
       return stale(0);
     case 'invalid':
       return fail(422, { type: 'refusedInvalid' as const });
+    case 'cycle':
+    case 'nominations':
+      return fail(422, { type: outcome.type });
     case 'forbidden':
       return forbidden();
     case 'failure':
@@ -425,6 +482,21 @@ async function readReferenceNames(
     names[name] = Object.fromEntries(outcome.rows.map((row) => [row.id, row.name as LocalizedString | null]));
   }
   return names;
+}
+
+/** Who the nominations that contradict a save nominate; when they cannot be read, only how many there are. */
+async function contradictingNominations(
+  writer: CollectionWriter,
+  { total, ids }: NominationsRefusal
+): Promise<ContradictingNominations> {
+  const read = ids.length > 0 ? await writer.listNominationNames(ids) : undefined;
+  return { total, items: read?.type === 'success' ? read.nominations : [] };
+}
+
+/** The table of a collection whose deletes are previewed. */
+function structureTableOf({ name }: AdminCollection): StructureTable {
+  if (!isStructureTable(name)) throw new Error(`The deletes of ${name} cannot be previewed.`);
+  return name;
 }
 
 /** The ids of the rows that names were read of, by collection. */

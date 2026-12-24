@@ -29,6 +29,8 @@ const REFUSAL_OUTCOMES = {
   answersInvalidated: 'answersInvalidated',
   questionSetChanged: 'stale',
   referenced: 'notEmpty',
+  parentCycle: 'cycle',
+  nominationsContradict: 'nominations',
   notFound: 'not-found',
   ownAuthority: 'own-authority',
   duplicate: 'duplicate',

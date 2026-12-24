@@ -2,6 +2,7 @@
  * The editor form of a described collection on the server: every kind of input parsed, every error code, a new row's columns and the columns a save changes.
  */
 import { describe, expect, it } from 'vitest';
+import { ELECTIONS } from '#lib/admin/structure/structure.ts';
 import { changedColumns, newRowColumns, parseCollectionForm } from './collectionForm';
 import { NORTH, sampleRows, SAMPLES, SOUTH } from './fixtures/sampleCollection';
 import type { ParsedCollectionForm } from './collectionForm';
@@ -54,6 +55,20 @@ describe('parseCollectionForm', () => {
       founded: '2020-02-03',
       home_id: SOUTH,
       region_ids: [SOUTH, NORTH]
+    });
+  });
+
+  it('puts a value that contradicts another on the field the collection names', () => {
+    const form = new FormData();
+    const inputs = { 'name.en': 'Vote', nomination_shape: 'organization_list', election_date: '2027-04-18' };
+    for (const [name, value] of Object.entries(inputs)) form.set(name, value);
+    const context = { locales: LOCALES, references: { constituency_groups: new Set<string>() } };
+    form.set('election_start_date', '2027-04-07');
+    expect(parseCollectionForm(ELECTIONS, form, context).type).toBe('ok');
+    form.set('election_start_date', '2027-04-19');
+    expect(parseCollectionForm(ELECTIONS, form, context)).toMatchObject({
+      type: 'invalid',
+      errors: [{ field: 'election_start_date', code: 'misfit' }]
     });
   });
 

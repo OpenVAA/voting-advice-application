@@ -16,7 +16,9 @@ export type CollectionTransferInput = {
   /** The rules the collections add to the planner's. */
   rules?: ImportRules;
   /** The words that differ from the generic ones, such as those of the rules' own issues. */
-  texts?: Partial<Omit<TransferTexts, 'sentences' | 'kinds' | 'fieldLabel'>>;
+  texts?: Partial<Omit<TransferTexts, 'sentences' | 'kinds' | 'fieldLabel'>> & {
+    sentences?: Partial<TransferTexts['sentences']>;
+  };
 };
 
 /** The description of the export and import of described collections, with what the server needs to serve it. */
@@ -29,6 +31,7 @@ const SHARED_FIELDS: Readonly<Record<string, TranslationKey>> = {
   external_id: 'adminApp.collections.editor.externalId',
   sort_order: 'adminApp.import.changes.fields.sortOrder',
   color: 'adminApp.import.changes.fields.color',
+  subtype: 'adminApp.import.changes.fields.subtype',
   custom_data: 'adminApp.import.changes.fields.customData'
 };
 
@@ -81,7 +84,7 @@ export function defineCollectionTransfer({
       planImport({ format, patch, stored: checked.stored, locales, defaultLocale, rules }),
     texts: {
       ...texts,
-      sentences: SENTENCES,
+      sentences: { ...SENTENCES, ...texts?.sentences },
       kinds: Object.fromEntries(
         collections.map(({ interchange, texts: { kind, title } }) => [
           interchange.kind,

@@ -209,6 +209,24 @@ export const ROUTE = {
   AdminAppQuestionCategoryNew: `${ADMIN_PROT}/questions/categories/new`,
   /** One question category: its localized names and description, its type and its scope. */
   AdminAppQuestionCategory: `${ADMIN_PROT}/questions/categories/[categoryId=uuid]`,
+  /** The elections: the list, searched, sorted and paged by the address bar's query, and the export and import of the electoral structure. */
+  AdminAppElections: `${ADMIN_PROT}/elections`,
+  /** A new election. */
+  AdminAppElectionNew: `${ADMIN_PROT}/elections/new`,
+  /** One election. */
+  AdminAppElection: `${ADMIN_PROT}/elections/[id=uuid]`,
+  /** The constituency groups: the list, searched, sorted and paged by the address bar's query, and the export and import of the electoral structure. */
+  AdminAppConstituencyGroups: `${ADMIN_PROT}/constituency-groups`,
+  /** A new constituency group. */
+  AdminAppConstituencyGroupNew: `${ADMIN_PROT}/constituency-groups/new`,
+  /** One constituency group. */
+  AdminAppConstituencyGroup: `${ADMIN_PROT}/constituency-groups/[id=uuid]`,
+  /** The constituencies: the list, searched, sorted and paged by the address bar's query, and the export and import of the electoral structure. */
+  AdminAppConstituencies: `${ADMIN_PROT}/constituencies`,
+  /** A new constituency. */
+  AdminAppConstituencyNew: `${ADMIN_PROT}/constituencies/new`,
+  /** One constituency. */
+  AdminAppConstituency: `${ADMIN_PROT}/constituencies/[id=uuid]`,
   /** The one dispatcher of a downstream's Admin pages: `extPage` names the page registered under the overlay's `admin/pages/`, `extRest` is the rest of the path, which the page reads itself. */
   AdminAppExtension: `${ADMIN_PROT}/${EXTENSION_ROUTE_SEGMENT}/[extPage=extPage]/[...extRest]`,
   AdminAppLogin: `${ADMIN}/login`,

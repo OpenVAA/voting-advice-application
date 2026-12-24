@@ -24,8 +24,8 @@ The list page of a described collection: its title, its rows with a search, sort
   collection={ELECTIONS}
   transfer={ELECTION_TRANSFER}
   {data}
-  newHref={getRoute.current('AdminAppNewElection')}
-  rowHref={(electionId) => getRoute.current({ route: 'AdminAppElection', electionId })} />
+  newHref={getRoute.current('AdminAppElectionNew')}
+  rowHref={(id) => getRoute.current({ route: 'AdminAppElection', id })} />
 ```
 -->
 
@@ -109,7 +109,12 @@ The list page of a described collection: its title, its rows with a search, sort
 {/snippet}
 
 {#snippet valueCell(row: CollectionRow, key: string)}
-  {cellText(collection, row, key, cellContext)}
+  {@const text = cellText(collection, row, key, cellContext)}
+  {#if collection.interchange.fields[key].type === 'referenceList'}
+    <span class="line-clamp-2">{text}</span>
+  {:else}
+    {text}
+  {/if}
 {/snippet}
 
 {#snippet addButton()}

@@ -42,7 +42,7 @@ export function cellText(
     return translate(names[reference!.to]?.[String(id)], locale) || String(id);
   }
   function listOf(words: Array<string>): string {
-    return new Intl.ListFormat(locale, { style: 'narrow', type: 'unit' }).format(words);
+    return new Intl.ListFormat(locale, { style: 'short', type: 'unit' }).format(words);
   }
 
   switch (type) {

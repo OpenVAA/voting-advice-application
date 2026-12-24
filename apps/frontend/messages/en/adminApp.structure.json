@@ -1,0 +1,156 @@
+{
+  "adminApp.structure": {
+    "elections": {
+      "title": "Elections",
+      "intro": "The elections of the project. An election is held in the constituencies of its constituency groups.",
+      "newTitle": "Add an election",
+      "editTitle": "Edit election: {name}",
+      "untitled": "Untitled election",
+      "kind": "Election",
+      "deleteBody": "The election is deleted for good."
+    },
+    "constituencyGroups": {
+      "title": "Constituency groups",
+      "intro": "A constituency group holds constituencies of one kind, such as municipalities. An election is held in the constituencies of the groups chosen for it.",
+      "newTitle": "Add a constituency group",
+      "editTitle": "Edit constituency group: {name}",
+      "untitled": "Untitled constituency group",
+      "kind": "Constituency group",
+      "deleteBody": "The group is deleted for good. Its constituencies are kept."
+    },
+    "constituencies": {
+      "title": "Constituencies",
+      "intro": "The areas in which candidates and parties are nominated. An election uses a constituency only when it is in one of the election's constituency groups.",
+      "newTitle": "Add a constituency",
+      "editTitle": "Edit constituency: {name}",
+      "untitled": "Untitled constituency",
+      "kind": "Constituency",
+      "deleteBody": "The constituency is deleted for good."
+    },
+    "fields": {
+      "name": "Name",
+      "shortName": "Short name",
+      "info": "Description",
+      "position": "Position",
+      "positionHint": "Smaller numbers are shown first.",
+      "startDate": "First day of voting",
+      "startDateHint": "Leave it empty when all voting is on the election day.",
+      "startAfterEnd": "The first day of voting cannot be after the election day.",
+      "date": "Election day",
+      "shape": "Who is nominated",
+      "multipleRounds": "The election has several rounds",
+      "currentRound": "Current round",
+      "currentRoundHint": "A whole number, 1 or more. New nominations are made for this round.",
+      "groups": "Constituency groups",
+      "groupsHint": "The election is held in the constituencies of these groups.",
+      "constituencies": "Constituencies",
+      "keywords": "Search words",
+      "keywordsHint": "Other words voters can find the constituency by, such as villages, separated by commas.",
+      "parent": "Part of",
+      "parentHint": "The larger constituency this one belongs to, if any."
+    },
+    "nominationShapes": {
+      "organizationOnly": "Parties and alliances only",
+      "candidateOnly": "Candidates only",
+      "organizationList": "Candidates on party lists",
+      "organizationListAndIndependents": "Candidates on party lists and independent candidates"
+    },
+    "deletion": {
+      "nominations": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "1 nomination is deleted with it.",
+            "count=*": "{count} nominations are deleted with it."
+          }
+        }
+      ],
+      "electionLinks": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "It is removed from 1 constituency group. The group is kept.",
+            "count=*": "It is removed from {count} constituency groups. The groups are kept."
+          }
+        }
+      ],
+      "groupLinks": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "1 election loses the group and its constituencies.",
+            "count=*": "{count} elections lose the group and its constituencies."
+          }
+        }
+      ],
+      "constituencyLinks": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "It is removed from 1 constituency group.",
+            "count=*": "It is removed from {count} constituency groups."
+          }
+        }
+      ],
+      "members": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "1 constituency is no longer in the group.",
+            "count=*": "{count} constituencies are no longer in the group."
+          }
+        }
+      ],
+      "nested": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "1 constituency that is part of it no longer belongs to a larger one.",
+            "count=*": "{count} constituencies that are part of it no longer belong to a larger one."
+          }
+        }
+      ],
+      "scopes": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "1 question or category no longer applies to it, only to the others chosen.",
+            "count=*": "{count} questions or categories no longer apply to it, only to the others chosen."
+          }
+        }
+      ],
+      "stranded": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "It cannot be deleted: 1 nomination depends on it for its constituency.",
+            "count=*": "It cannot be deleted: {count} nominations depend on it for their constituency."
+          }
+        }
+      ],
+      "sole": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "It cannot be deleted: 1 question or category applies to it alone. Change where the question or category applies first.",
+            "count=*": "It cannot be deleted: {count} questions or categories apply to it alone. Change where they apply first."
+          }
+        }
+      ]
+    },
+    "transfer": {
+      "exportScope": "The file holds every election, constituency group and constituency of the project, whatever the filters show.",
+      "cycle": "Nothing was imported: a constituency would become part of itself. Check the column for the larger constituency.",
+      "nominations": "Nothing was imported: stored nominations contradict a change of an election or a constituency group."
+    }
+  }
+}

@@ -6,6 +6,8 @@ The form of `CollectionEditor`: an `EditorForm` with one control for every field
 
 - A new row's external id may be given, and is made when it is left empty; a stored one is shown read-only.
 - A row that others refer to is not deleted, and the dialog says so.
+- A save that stored nominations contradict lists them.
+- Where the description words a delete's counts, Delete first asks what it does. The dialog lists the counts, and asks for the row's name when nominations go with it. A row that nominations or questions depend on alone is not offered for deletion.
 
 ### Properties
 
@@ -17,13 +19,14 @@ The form of `CollectionEditor`: an `EditorForm` with one control for every field
 -->
 
 <script lang="ts">
-  import { untrack } from 'svelte';
+  import { tick, untrack } from 'svelte';
   import { DateField } from '#lib/admin/components/dateField/index.ts';
   import { ConfirmDialog } from '#lib/admin/components/dialog/index.ts';
   import { EditorForm } from '#lib/admin/components/editorForm/index.ts';
   import { CheckboxGroup, FormField } from '#lib/admin/components/formField/index.ts';
   import { LocalizedField } from '#lib/admin/components/localizedField/index.ts';
   import { Picker } from '#lib/admin/components/picker/index.ts';
+  import { StatusBanner } from '#lib/admin/components/statusBanner/index.ts';
   import { projectLocaleNames, projectLocales } from '#lib/admin/utils/localeNames.ts';
   import { postAction } from '#lib/admin/utils/postAction.ts';
   import { Button } from '#lib/components/button/index.ts';
@@ -33,6 +36,8 @@ The form of `CollectionEditor`: an `EditorForm` with one control for every field
   import { choiceValuesOf, columnOf, isRequired } from '../collectionDescription';
   import type { ErrorSummaryItem } from '#lib/admin/components/errorSummary/index.ts';
   import type { PickerOption } from '#lib/admin/components/picker/index.ts';
+  import type { NominationName, StructureCount, StructureDeletion } from '#lib/api/adminWriter.ts';
+  import type { ActionResult } from '$app/forms';
   import type { CollectionFormError } from '../collectionForm';
   import type { CollectionFormProps } from './CollectionEditor.type';
 
@@ -44,6 +49,10 @@ The form of `CollectionEditor`: an `EditorForm` with one control for every field
 
   const uid = $props.id();
 
+  /** The counts of a delete that change something else, and those that stand in its way. */
+  const CHANGING_COUNTS: ReadonlyArray<StructureCount> = ['nominations', 'links', 'constituencies', 'scopes'];
+  const BLOCKING_COUNTS: ReadonlyArray<StructureCount> = ['strandedNominations', 'soleScopes'];
+
   const LOCALE_CODES = projectLocales();
   const localeNames = $derived(projectLocaleNames(ctx.locale));
   const locales = $derived(LOCALE_CODES.map((code) => ({ code, name: localeNames[code] ?? code })));
@@ -54,7 +63,7 @@ The form of `CollectionEditor`: an `EditorForm` with one control for every field
     return Object.fromEntries(
       [...collection.editor, 'external_id'].map((key) => [
         key,
-        posted ? posted[key] : row?.[columnOf(collection.interchange, key)]
+        posted ? posted[key] : row ? row[columnOf(collection.interchange, key)] : collection.fields[key]?.initial
       ])
     );
   });
@@ -79,16 +88,28 @@ The form of `CollectionEditor`: an `EditorForm` with one control for every field
   const refusal = $derived.by(() => {
     if (form?.type === 'error') return t('adminApp.collections.editor.writeFailed');
     if (form?.type !== 'refused') return undefined;
+    if (form.reason === 'nominations')
+      return t('adminApp.collections.editor.nominations', { count: form.nominations.total });
     return t(
       form.reason === 'invalid' ? 'adminApp.collections.editor.refusedValue' : 'adminApp.collections.editor.notFound'
     );
   });
+  const contradicting = $derived(
+    form?.type === 'refused' && form.reason === 'nominations' && form.nominations.items.length > 0
+      ? form.nominations
+      : null
+  );
 
   const name = $derived(row ? rowName(collection, row, { t, locale: ctx.locale, names: references }) : '');
 
   let editor = $state<EditorForm | undefined>();
   let deleteDialog = $state<ConfirmDialog | undefined>();
   let deleted = false;
+  /** What the delete does, as last shown. */
+  let deletion = $state<StructureDeletion | undefined>();
+  /** Why the row is not offered for deletion. */
+  let deleteRefusal = $state('');
+  let previewing = $state(false);
 
   function listOf(value: unknown): Array<string> {
     return Array.isArray(value) ? value.map(String) : typeof value === 'string' && value ? [value] : [];
@@ -117,6 +138,8 @@ The form of `CollectionEditor`: an `EditorForm` with one control for every field
         return t('adminApp.collections.errors.missingLanguage', {
           language: localeNames[LOCALE_CODES[0]] ?? LOCALE_CODES[0]
         });
+      case 'misfit':
+        return t(collection.fields[key].misfit ?? 'adminApp.collections.errors.invalid');
       case 'tooLong':
         return t('adminApp.collections.errors.tooLong', { max: collection.fields[key].maxLength ?? 0 });
       default:
@@ -124,26 +147,90 @@ The form of `CollectionEditor`: an `EditorForm` with one control for every field
     }
   }
 
-  /** The rows a reference can name, by name. */
+  /** The rows a reference can name, by name, without the row itself. */
   function referenceOptions(to: string): Array<PickerOption> {
     const collator = new Intl.Collator(ctx.locale, { numeric: true });
     return Object.entries(references[to] ?? {})
+      .filter(([value]) => to !== collection.name || value !== row?.id)
       .map(([value, text]) => ({ value, label: translate(text, ctx.locale) || value }))
       .sort((a, b) => collator.compare(a.label, b.label));
   }
 
+  /** A nomination that contradicts the save, by who is nominated and where. */
+  function nominationText({ id, name, constituency }: NominationName): string {
+    const nominee = (typeof name === 'string' ? name : translate(name, ctx.locale)) || id;
+    const place = translate(constituency, ctx.locale);
+    return place ? t('adminApp.collections.editor.nominationIn', { nominee, constituency: place }) : nominee;
+  }
+
+  /** The words of the given counts of a delete, for those that are not zero. */
+  function deletionTexts(counts: StructureDeletion, keys: ReadonlyArray<StructureCount>): Array<string> {
+    return keys.flatMap((key) => {
+      const text = collection.texts.deletion?.[key];
+      return text && counts[key] > 0 ? [t(text, { count: counts[key] })] : [];
+    });
+  }
+
+  /** Ask what the delete does. Answers whether the row may be deleted; `deleteRefusal` says why not. */
+  async function preview(): Promise<boolean> {
+    deleteRefusal = '';
+    const result = await postAction('previewDelete', {});
+    if (result?.type !== 'success' || !result.data) {
+      deleteRefusal = refusalOf(result);
+      return false;
+    }
+    const counts = result.data.deletion as StructureDeletion;
+    deletion = counts;
+    deleteRefusal = deletionTexts(counts, BLOCKING_COUNTS).join(' ');
+    return !deleteRefusal;
+  }
+
+  async function askToDelete(): Promise<void> {
+    if (previewing) return;
+    if (collection.texts.deletion) {
+      previewing = true;
+      const offered = await preview();
+      previewing = false;
+      if (!offered) return;
+      await tick();
+    }
+    deleteDialog?.openModal();
+  }
+
   async function remove(): Promise<string | void> {
-    const result = await postAction('delete', {});
+    const result = await postAction('delete', deletion ? { expected: JSON.stringify(deletion) } : {});
     if (result?.type === 'success') {
       deleted = true;
       return;
     }
+    if (result?.type === 'failure' && result.data?.reason === 'changed')
+      return (await preview()) ? t('adminApp.collections.editor.deleteChanged') : deleteRefusal;
+    return refusalOf(result);
+  }
+
+  /** Why a delete or its preview was refused. */
+  function refusalOf(result: ActionResult | null): string {
     const reason = result?.type === 'failure' ? result.data?.reason : undefined;
     if (reason === 'inUse') return t('adminApp.collections.editor.inUse');
     if (reason === 'not-found') return t('adminApp.collections.editor.notFound');
     return t('adminApp.collections.editor.writeFailed');
   }
 </script>
+
+{#snippet nominationList()}
+  <ul class="ps-lg list-disc" data-testid="{collection.testId}-nominations">
+    {#each contradicting!.items as nomination (nomination.id)}
+      <li>{nominationText(nomination)}</li>
+    {/each}
+    {#if contradicting!.total > contradicting!.items.length}
+      <li>
+        {t('adminApp.collections.editor.moreNominations', {
+          count: contradicting!.total - contradicting!.items.length
+        })}
+      </li>
+    {/if}
+  </ul>
+{/snippet}
 
 <!-- bind: keep — editor is a $state single ref; compared again when a control changes without an event, and left once the row is deleted -->
 <EditorForm
@@ -157,6 +244,7 @@ The form of `CollectionEditor`: an `EditorForm` with one control for every field
   saved={form?.type === 'saved'}
   errors={summaryItems}
   {refusal}
+  refusalAction={contradicting ? nominationList : undefined}
   reply={form}
   status={form?.type === 'saved' ? { message: t('adminApp.collections.editor.saved'), key: form } : undefined}>
   <div class="gap-lg flex flex-col">
@@ -269,8 +357,13 @@ The form of `CollectionEditor`: an `EditorForm` with one control for every field
         color="warning"
         class="w-auto self-start"
         text={t('adminApp.collections.editor.delete')}
-        onclick={() => deleteDialog?.openModal()}
+        onclick={askToDelete}
         data-testid="{collection.testId}-delete" />
+      <StatusBanner
+        mode="alert"
+        tone="error"
+        message={deleteRefusal}
+        data-testid="{collection.testId}-delete-refusal" />
     {/if}
   </div>
 </EditorForm>
@@ -282,11 +375,21 @@ The form of `CollectionEditor`: an `EditorForm` with one control for every field
     destructive
     title={t('adminApp.collections.editor.deleteTitle', { name })}
     confirmLabel={t('adminApp.collections.editor.delete')}
+    typeToConfirm={deletion?.nominations ? name : undefined}
     onConfirm={remove}
     onClose={() => {
       if (deleted) editor?.leave(`${listHref}?deleted`);
     }}
     confirmTestId="{collection.testId}-delete-confirm">
     <p>{t(collection.texts.deleteBody)}</p>
+    {#if deletion}
+      <ul class="ps-lg list-disc" data-testid="{collection.testId}-deletion">
+        {#each deletionTexts(deletion, CHANGING_COUNTS) as text (text)}
+          <li>{text}</li>
+        {:else}
+          <li>{t('adminApp.collections.editor.deleteAlone')}</li>
+        {/each}
+      </ul>
+    {/if}
   </ConfirmDialog>
 {/if}

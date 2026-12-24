@@ -5,7 +5,7 @@ import type { ImportItem } from './importValues';
 /**
  * The field-level changes an import makes to one item: only the paths whose value changes, each with its value before and after.
  *
- * Values are compared in a canonical form, so an unchanged re-import of an export lists nothing: `null` is the same as absent, an empty translation, an empty object and an empty list are the same as absent, objects are equal whatever their key order, a plain-text choice label is the same as that text in the default locale, and lists are compared in order.
+ * Values are compared in a canonical form, so an unchanged re-import of an export lists nothing: `null` is the same as absent, an empty translation, an empty object and an empty list are the same as absent, objects are equal whatever their key order, a plain-text choice label is the same as that text in the default locale, a list of references is the same in any order, and other lists are compared in order.
  */
 
 /**
@@ -50,6 +50,8 @@ export type ChangeShape = {
   localizedKeys: ReadonlyArray<string>;
   /** The objects compared per key path. */
   objectKeys: ReadonlyArray<string>;
+  /** The lists of references, whose order means nothing. */
+  referenceListKeys: ReadonlyArray<string>;
   /** The item keys in the order their changes are listed; any other key follows alphabetically. */
   order: ReadonlyArray<string>;
 };
@@ -64,6 +66,7 @@ export function changeShape({ collections }: Pick<InterchangeFormat, 'collection
   return {
     localizedKeys: [...new Set(all.flatMap(({ localizedKeys }) => localizedKeys))],
     objectKeys: [...new Set(all.flatMap(({ pathRoots }) => pathRoots))].filter((key) => key !== 'choices'),
+    referenceListKeys: [...new Set(all.flatMap(({ referenceListKeys }) => referenceListKeys))],
     order: order ?? [...new Set(all.flatMap(({ fields }) => Object.keys(fields)))]
   } satisfies ChangeShape;
 }
@@ -101,7 +104,10 @@ export function fieldChanges(
     else {
       const from = canonicalValue(before[field]);
       const to = canonicalValue(merged[field]);
-      if (!isEqualJson(from, to)) changes.push(change({ at: 'field', field }, from, to));
+      const same = shape.referenceListKeys.includes(field)
+        ? isEqualJson(sorted(from), sorted(to))
+        : isEqualJson(from, to);
+      if (!same) changes.push(change({ at: 'field', field }, from, to));
     }
   }
   return changes;
@@ -215,6 +221,11 @@ function choiceList(value: unknown): Array<InterchangeChoice> {
 /** A whole item value in canonical form: as {@link canonical}, and an empty list, such as an empty scope list, is `undefined`. */
 function canonicalValue(value: unknown): unknown {
   return Array.isArray(value) && value.length === 0 ? undefined : canonical(value);
+}
+
+/** A list of references in one order; any other value as it is. */
+function sorted(value: unknown): unknown {
+  return Array.isArray(value) ? [...value].sort() : value;
 }
 
 /** A JSON value in canonical form: `null` and an empty object become `undefined`, and an object loses its keys whose value does. Lists are kept as they are, and key order is left alone; {@link isEqualJson} ignores it. */

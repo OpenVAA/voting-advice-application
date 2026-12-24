@@ -39,7 +39,30 @@
       "yes": "Jah",
       "no": "Ei",
       "notSet": "Määramata",
-      "refusedValue": "Andmebaas lükkas ühe väärtuse tagasi. Kontrolli välju ja salvesta uuesti."
+      "refusedValue": "Andmebaas lükkas ühe väärtuse tagasi. Kontrolli välju ja salvesta uuesti.",
+      "nominations": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "Muudatust ei salvestatud: 1 salvestatud kandideerimine on sellega vastuolus. Muuda või eemalda enne see kandideerimine.",
+            "count=*": "Muudatust ei salvestatud: {count} salvestatud kandideerimist on sellega vastuolus. Muuda või eemalda need enne."
+          }
+        }
+      ],
+      "nominationIn": "{nominee}, {constituency}",
+      "moreNominations": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "ja veel 1",
+            "count=*": "ja veel {count}"
+          }
+        }
+      ],
+      "deleteChanged": "Kustutamise tagajärjed on muutunud. Vaata need enne kustutamist üle.",
+      "deleteAlone": "Midagi muud ei muutu."
     },
     "errors": {
       "missing": "Täida see väli.",
@@ -47,7 +70,8 @@
       "tooLong": "Lühenda teksti: kuni {max} märki.",
       "invalid": "Väärtus pole õigel kujul.",
       "unknownReference": "Mõned valikud ei kuulu sellesse projekti. Laadi leht uuesti ja vali uuesti.",
-      "duplicateExternalId": "Projekti teisel real on see väline tunnus juba olemas."
+      "duplicateExternalId": "Projekti teisel real on see väline tunnus juba olemas.",
+      "cycle": "Valimisringkond muutuks iseenda osaks. Vali mõni muu."
     },
     "transfer": {
       "exportTitle": "Ekspordi faili",

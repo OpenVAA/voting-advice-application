@@ -37,6 +37,7 @@
   import { FeedbackModal } from '#lib/dynamic-components/feedback/modal/index.ts';
   import { SupportModal } from '#lib/dynamic-components/support/index.ts';
   import { prefixedHref } from '#lib/i18n/routing.ts';
+  import { isAdminRoute } from '#lib/routes/index.ts';
   import { focusNavigationTarget } from '#lib/utils/focusNavigationTarget.ts';
   import { isOverlayNavigation, shouldAnimate, startViewTransition } from '#lib/utils/viewTransition.ts';
   import { afterNavigate, beforeNavigate, onNavigate } from '$app/navigation';
@@ -78,8 +79,13 @@
   //
   // A request that names no project (a deployment host's projectless pages) carries empty data by design too: the root universal load built no adapter for it.
   //
+  // The Admin App opens on a project with no elections or constituencies, since it is where they are added.
+  //
   // Read through the `appSettings` alias above, never destructured (CLAUDE.md's Context Destructuring Rule). `validity` depends on the settings alias and on nothing derived from `validity`, so there is no cycle.
   const voterAppInaccessible = $derived(appSettings.projectClosed === true);
+  const structureMayBeEmpty = $derived(
+    voterAppInaccessible || data.projectId === null || isAdminRoute(page.route.id ?? '')
+  );
 
   const validity:
     | { error: Error }
@@ -92,9 +98,9 @@
       return { error: new Error('Error loading app settings data') };
     if (!isValidResult(data.appCustomizationData, { allowEmpty: true }))
       return { error: new Error('Error loading app customization data') };
-    if (!isValidResult(data.electionData, { allowEmpty: voterAppInaccessible || data.projectId === null }))
+    if (!isValidResult(data.electionData, { allowEmpty: structureMayBeEmpty }))
       return { error: new Error('Error loading election data') };
-    if (!isValidResult(data.constituencyData, { allowEmpty: voterAppInaccessible || data.projectId === null }))
+    if (!isValidResult(data.constituencyData, { allowEmpty: structureMayBeEmpty }))
       return { error: new Error('Error loading constituency data') };
     return {
       appSettingsData: data.appSettingsData as DPDataType['appSettings'],

@@ -48,6 +48,7 @@ export type {
   CollectionTable,
   CreateCollectionRowOutcome,
   DeleteCollectionRowOutcome,
+  NominationsRefusal,
   SaveCollectionRowOutcome
 } from './adapters/supabase/adminWriter/supabaseCollectionAdminWriter';
 export type {
@@ -65,6 +66,20 @@ export {
   PENDING_TASKS_PAGE_SIZE,
   SUPPORT_TICKETS_PAGE_SIZE
 } from './adapters/supabase/adminWriter/supabaseProjectAdminWriter';
+export type {
+  DeleteStructureRowOutcome,
+  ImportStructureOutcome,
+  NominationName,
+  NominationNamesOutcome,
+  StructureCount,
+  StructureDeletion,
+  StructureDeletionOutcome,
+  StructureTable
+} from './adapters/supabase/adminWriter/supabaseStructureAdminWriter';
+export {
+  isStructureTable,
+  StructureDeletionSchema
+} from './adapters/supabase/adminWriter/supabaseStructureAdminWriter';
 export type { UserProjectsOutcome } from './adapters/supabase/utils/userProjects';
 
 /** The admin writer {@link createAdminWriter} returns. */

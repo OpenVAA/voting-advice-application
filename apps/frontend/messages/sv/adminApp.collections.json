@@ -39,7 +39,30 @@
       "yes": "Ja",
       "no": "Nej",
       "notSet": "Inte angivet",
-      "refusedValue": "Databasen godtog inte ett värde. Kontrollera fälten och spara igen."
+      "refusedValue": "Databasen godtog inte ett värde. Kontrollera fälten och spara igen.",
+      "nominations": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "Ändringen sparades inte: 1 sparad nominering strider mot den. Ändra eller ta bort nomineringen först.",
+            "count=*": "Ändringen sparades inte: {count} sparade nomineringar strider mot den. Ändra eller ta bort dem först."
+          }
+        }
+      ],
+      "nominationIn": "{nominee}, {constituency}",
+      "moreNominations": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "och 1 till",
+            "count=*": "och {count} till"
+          }
+        }
+      ],
+      "deleteChanged": "Det som raderingen leder till har ändrats. Kontrollera det innan du raderar.",
+      "deleteAlone": "Inget annat ändras."
     },
     "errors": {
       "missing": "Fyll i det här fältet.",
@@ -47,7 +70,8 @@
       "tooLong": "Korta texten: högst {max} tecken.",
       "invalid": "Värdet har inte rätt form.",
       "unknownReference": "Några av valen hör inte till det här projektet. Ladda om sidan och välj igen.",
-      "duplicateExternalId": "En annan rad i projektet har redan detta externa id."
+      "duplicateExternalId": "En annan rad i projektet har redan detta externa id.",
+      "cycle": "Valkretsen skulle bli en del av sig själv. Välj en annan."
     },
     "transfer": {
       "exportTitle": "Exportera till en fil",

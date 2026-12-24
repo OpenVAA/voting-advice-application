@@ -1,7 +1,7 @@
 import { defineListQuery, pageKey, searchKey, sortKey } from '#lib/admin/utils/listQuery.ts';
 import type { GrantPermission, InterchangeCollection, InterchangeField, InterchangeFormat } from '@openvaa/app-shared';
 import type { ListQueryOf } from '#lib/admin/utils/listQuery.ts';
-import type { CollectionTable } from '#lib/api/adminWriter.ts';
+import type { CollectionTable, StructureCount } from '#lib/api/adminWriter.ts';
 import type { TranslationKey } from '#types/index.ts';
 
 /**
@@ -19,6 +19,10 @@ export type AdminCollectionField = {
   maxLength?: number;
   /** For a choice or a list of choices: the words of every value. */
   options?: Readonly<Record<string, TranslationKey>>;
+  /** What the control of a new row is filled with. */
+  initial?: string | number;
+  /** What is said when the value is right by itself and contradicts another field. */
+  misfit?: TranslationKey;
 };
 
 /** The words of a collection. */
@@ -34,6 +38,8 @@ export type AdminCollectionTexts = {
   untitled: TranslationKey;
   /** What deleting a row does; without it no row can be deleted here. */
   deleteBody?: TranslationKey;
+  /** For a collection of the electoral structure: what each count of a delete's preview says, taking `count`; a count that is always zero for the collection is left out. The collection's deletes are then previewed, and made only as they were shown. */
+  deletion?: Readonly<Partial<Record<StructureCount, TranslationKey>>>;
   /** One row's kind, as an import's meta line names it. */
   kind: TranslationKey;
 };

@@ -3,10 +3,21 @@
  */
 import { flushSync, mount, tick, unmount } from 'svelte';
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
+import { CONSTITUENCIES, ELECTIONS } from '#lib/admin/structure/structure.ts';
 import { polyfillDialogs } from '#lib/components/modal/dialogPlatform.testUtils.ts';
 import { expectNoAxeViolations } from '#lib/testing/axe.ts';
 import { collectionListPage } from '../collectionPage';
-import { NORTH, ROW_1, SAMPLE_TRANSFER, sampleRows, SAMPLES, SOUTH, VERSION_2 } from '../fixtures/sampleCollection';
+import {
+  NORTH,
+  ROW_1,
+  SAMPLE_DELETION,
+  SAMPLE_TRANSFER,
+  sampleConstituencies,
+  sampleRows,
+  SAMPLES,
+  SOUTH,
+  VERSION_2
+} from '../fixtures/sampleCollection';
 import type { CollectionQuery } from '../collectionDescription';
 import type { CollectionEditorProps } from './CollectionEditor.type';
 
@@ -206,5 +217,99 @@ describe('CollectionEditor', () => {
     byTestId('admin-samples-delete-confirm')?.click();
     await vi.waitFor(() => expect(mocks.goto).toHaveBeenCalled());
     expect(String(mocks.goto.mock.calls[0][0])).toContain('/admin/samples?deleted');
+  });
+});
+
+describe('CollectionEditor of the electoral structure', () => {
+  const NOTHING = { ...SAMPLE_DELETION, nominations: 0, links: 0 };
+
+  function answer(type: 'success' | 'failure', data: object): void {
+    mocks.postAction.mockResolvedValueOnce({ type, status: type === 'success' ? 200 : 409, data });
+  }
+
+  async function renderConstituency(form?: CollectionEditorProps['form']): Promise<void> {
+    await renderEditor({
+      collection: CONSTITUENCIES,
+      data: { row: sampleConstituencies()[0], references: names },
+      form
+    });
+  }
+
+  it('starts a new election with its usual values, and shows a start after the end on the start', async () => {
+    const references = { constituency_groups: {} };
+    await renderEditor({ collection: ELECTIONS, data: { row: null, references } });
+    const posted = new FormData(byTestId<HTMLFormElement>('admin-elections-form')!);
+    expect(posted.get('nomination_shape')).toBeTruthy();
+    expect(posted.get('current_round')).toBe('1');
+    await expectNoAxeViolations(document.body);
+    unmount(component!);
+    await renderEditor({
+      collection: ELECTIONS,
+      data: { row: null, references },
+      form: { type: 'invalid', errors: [{ field: 'election_start_date', code: 'misfit' }], values: {} }
+    });
+    expect(byTestId('admin-elections-errors')?.textContent).toContain('adminApp.structure.fields.startAfterEnd');
+  });
+
+  it('does not offer a constituency as its own parent', async () => {
+    await renderConstituency();
+    byTestId('admin-constituencies-field-parent')?.click();
+    await tick();
+    const options = [...document.querySelectorAll('[role="option"]')].map((option) => option.textContent?.trim());
+    expect(options.join()).toContain('South');
+    expect(options.join()).not.toContain('North');
+  });
+
+  it('shows what a delete does and asks for the name when nominations go with it', async () => {
+    await renderConstituency();
+    answer('success', { type: 'deletion', deletion: SAMPLE_DELETION });
+    byTestId('admin-constituencies-delete')?.click();
+    await vi.waitFor(() => expect(byTestId('admin-constituencies-deletion')).not.toBeNull());
+    expect([...byTestId('admin-constituencies-deletion')!.querySelectorAll('li')].map((li) => li.textContent)).toEqual([
+      'adminApp.structure.deletion.nominations{"count":2}',
+      'adminApp.structure.deletion.constituencyLinks{"count":1}'
+    ]);
+    expect(byTestId('admin-constituencies-delete-confirm')?.getAttribute('aria-disabled')).toBe('true');
+    await expectNoAxeViolations(document.body);
+  });
+
+  it('shows the delete again when it changed since, and sends back what was shown', async () => {
+    await renderConstituency();
+    answer('success', { type: 'deletion', deletion: NOTHING });
+    byTestId('admin-constituencies-delete')?.click();
+    await vi.waitFor(() =>
+      expect(byTestId('admin-constituencies-deletion')?.textContent).toContain('editor.deleteAlone')
+    );
+    answer('failure', { type: 'refused', reason: 'changed' });
+    answer('success', { type: 'deletion', deletion: { ...NOTHING, links: 3 } });
+    byTestId('admin-constituencies-delete-confirm')?.click();
+    await vi.waitFor(() => expect(document.body.textContent).toContain('adminApp.collections.editor.deleteChanged'));
+    expect(mocks.postAction).toHaveBeenCalledWith('delete', { expected: JSON.stringify(NOTHING) });
+    expect(byTestId('admin-constituencies-deletion')?.textContent).toContain('constituencyLinks{"count":3}');
+  });
+
+  it('says what stands in the way of a delete instead of offering it', async () => {
+    await renderConstituency();
+    answer('success', { type: 'deletion', deletion: { ...NOTHING, soleScopes: 1 } });
+    byTestId('admin-constituencies-delete')?.click();
+    await vi.waitFor(() =>
+      expect(byTestId('admin-constituencies-delete-refusal')?.textContent).toContain('deletion.sole{"count":1}')
+    );
+    expect(document.querySelector('dialog[open]')).toBeNull();
+    await expectNoAxeViolations(document.body);
+  });
+
+  it('lists the nominations that contradict a save', async () => {
+    await renderConstituency({
+      type: 'refused',
+      reason: 'nominations',
+      nominations: { total: 3, items: [{ id: 'n1', name: 'Aino Example', constituency: { en: 'North' } }] }
+    });
+    const items = [...byTestId('admin-constituencies-nominations')!.querySelectorAll('li')];
+    expect(items.map((li) => li.textContent?.trim())).toEqual([
+      'adminApp.collections.editor.nominationIn{"nominee":"Aino Example","constituency":"North"}',
+      'adminApp.collections.editor.moreNominations{"count":2}'
+    ]);
+    await expectNoAxeViolations(document.body);
   });
 });

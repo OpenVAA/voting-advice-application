@@ -39,7 +39,30 @@
       "yes": "Yes",
       "no": "No",
       "notSet": "Not set",
-      "refusedValue": "The database refused a value. Check the fields and save again."
+      "refusedValue": "The database refused a value. Check the fields and save again.",
+      "nominations": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "The change was not saved: 1 stored nomination contradicts it. Change or remove the nomination first.",
+            "count=*": "The change was not saved: {count} stored nominations contradict it. Change or remove them first."
+          }
+        }
+      ],
+      "nominationIn": "{nominee}, {constituency}",
+      "moreNominations": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "and 1 more",
+            "count=*": "and {count} more"
+          }
+        }
+      ],
+      "deleteChanged": "What the deletion does has changed. Check it again before you delete.",
+      "deleteAlone": "Nothing else changes."
     },
     "errors": {
       "missing": "Fill in this field.",
@@ -47,7 +70,8 @@
       "tooLong": "Shorten the text: at most {max} characters.",
       "invalid": "The value is not in the right form.",
       "unknownReference": "Some of the choices are not in this project. Reload the page and choose again.",
-      "duplicateExternalId": "Another row of the project already has this external id."
+      "duplicateExternalId": "Another row of the project already has this external id.",
+      "cycle": "The constituency would become part of itself. Choose another one."
     },
     "transfer": {
       "exportTitle": "Export to a file",

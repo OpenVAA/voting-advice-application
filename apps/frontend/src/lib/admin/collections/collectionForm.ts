@@ -6,7 +6,7 @@ import { sameLocalizedName } from '#lib/utils/localizedText.ts';
 import { isCanonicalUuid } from '#lib/utils/uuid.ts';
 import { columnOf, isRequired } from './collectionDescription';
 import type { InterchangeField, LocalizedString } from '@openvaa/app-shared';
-import type { CollectionRow } from '#lib/api/adminWriter.ts';
+import type { CollectionRow, NominationName } from '#lib/api/adminWriter.ts';
 import type { AdminCollection } from './collectionDescription';
 
 /**
@@ -17,10 +17,20 @@ import type { AdminCollection } from './collectionDescription';
 
 /** What is wrong with a field. */
 export type CollectionFormCode =
-  'missing' | 'missingLanguage' | 'tooLong' | 'invalid' | 'unknownReference' | 'duplicateExternalId';
+  | 'missing'
+  | 'missingLanguage'
+  | 'tooLong'
+  | 'invalid'
+  | 'misfit'
+  | 'cycle'
+  | 'unknownReference'
+  | 'duplicateExternalId';
 
 /** One error of the form: at most one per field. */
 export type CollectionFormError = { field: string; code: CollectionFormCode };
+
+/** The stored nominations that contradict a save: how many, and who the first of them nominate and where. */
+export type ContradictingNominations = { total: number; items: ReadonlyArray<NominationName> };
 
 /** One field as it was posted. */
 type PostedValue = string | boolean | Array<string> | Record<string, string>;
@@ -70,6 +80,7 @@ export function parseCollectionForm(
     if ('code' in read) errors.push({ field: key, code: read.code });
     else columns[columnOf(collection.interchange, key)] = read.value;
   }
+  if (errors.length === 0) errors.push(...misfits(collection, columns));
 
   const externalId = textOf(form.get('external_id'))?.trim() || null;
   values.external_id = externalId ?? '';
@@ -123,6 +134,21 @@ export function changedColumns(
   }
   if (stored.external_id === null && externalId) changes.external_id = externalId;
   return changes;
+}
+
+/** One error for every field whose value contradicts another, as the collection's own rule tells it. */
+function misfits(
+  { interchange, editor }: AdminCollection,
+  columns: Record<string, unknown>
+): Array<CollectionFormError> {
+  const item = Object.fromEntries(
+    editor.flatMap((key) => {
+      const value = columns[columnOf(interchange, key)];
+      return value === null ? [] : [[key, value]];
+    })
+  );
+  const found = new Set(interchange.issues?.(item).map(({ path }) => String(path[0])));
+  return editor.filter((key) => found.has(key)).map((field) => ({ field, code: 'misfit' }));
 }
 
 /** One field as the form posted it. */

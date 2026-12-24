@@ -39,7 +39,30 @@
       "yes": "Oui",
       "no": "Non",
       "notSet": "Non défini",
-      "refusedValue": "La base de données a refusé une valeur. Vérifiez les champs et enregistrez à nouveau."
+      "refusedValue": "La base de données a refusé une valeur. Vérifiez les champs et enregistrez à nouveau.",
+      "nominations": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "La modification n’a pas été enregistrée : 1 candidature enregistrée la contredit. Modifiez ou supprimez d’abord cette candidature.",
+            "count=*": "La modification n’a pas été enregistrée : {count} candidatures enregistrées la contredisent. Modifiez-les ou supprimez-les d’abord."
+          }
+        }
+      ],
+      "nominationIn": "{nominee}, {constituency}",
+      "moreNominations": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "et 1 autre",
+            "count=*": "et {count} autres"
+          }
+        }
+      ],
+      "deleteChanged": "Les effets de la suppression ont changé. Vérifiez-les avant de supprimer.",
+      "deleteAlone": "Rien d’autre ne change."
     },
     "errors": {
       "missing": "Remplissez ce champ.",
@@ -47,7 +70,8 @@
       "tooLong": "Raccourcissez le texte : {max} caractères au plus.",
       "invalid": "La valeur n’a pas la bonne forme.",
       "unknownReference": "Certains des choix n’appartiennent pas à ce projet. Rechargez la page et choisissez à nouveau.",
-      "duplicateExternalId": "Une autre ligne du projet a déjà cet identifiant externe."
+      "duplicateExternalId": "Une autre ligne du projet a déjà cet identifiant externe.",
+      "cycle": "La circonscription ferait partie d’elle-même. Choisissez-en une autre."
     },
     "transfer": {
       "exportTitle": "Exporter vers un fichier",

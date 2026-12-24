@@ -128,6 +128,16 @@ export function sampleConstituencies(): Array<CollectionRow> {
   ];
 }
 
+/** What deleting a sample would do. */
+export const SAMPLE_DELETION = {
+  nominations: 2,
+  links: 1,
+  constituencies: 0,
+  scopes: 0,
+  strandedNominations: 0,
+  soleScopes: 0
+};
+
 /** A writer over `rows` whose writes succeed. */
 export function fakeWriter(rows: Array<CollectionRow> = sampleRows()) {
   return {
@@ -145,6 +155,15 @@ export function fakeWriter(rows: Array<CollectionRow> = sampleRows()) {
       version: VERSION_2
     })),
     deleteCollectionRow: vi.fn<CollectionWriter['deleteCollectionRow']>(async () => ({ type: 'deleted' })),
+    getStructureDeletion: vi.fn<CollectionWriter['getStructureDeletion']>(async () => ({
+      type: 'success',
+      deletion: SAMPLE_DELETION
+    })),
+    deleteStructureRow: vi.fn<CollectionWriter['deleteStructureRow']>(async () => ({ type: 'deleted' })),
+    listNominationNames: vi.fn<CollectionWriter['listNominationNames']>(async (ids) => ({
+      type: 'success',
+      nominations: ids.map((id) => ({ id, name: `Nominee ${id}`, constituency: { en: 'North' } }))
+    })),
     getProjectName: vi.fn<CollectionWriter['getProjectName']>(async () => 'Sample project')
   };
 }

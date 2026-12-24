@@ -30,7 +30,7 @@ describe('cellText', () => {
     ['seats', '12'],
     ['founded', 'Feb 3, 2020'],
     ['home', 'South'],
-    ['regions', 'North South'],
+    ['regions', 'North, South'],
     ['external_id', 'sample-1']
   ])('writes %s as %s', (key, text) => {
     expect(cellText(SAMPLES, row, key, context)).toBe(text);

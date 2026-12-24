@@ -1,0 +1,156 @@
+{
+  "adminApp.structure": {
+    "elections": {
+      "title": "Valg",
+      "intro": "Projektets valg. Et valg afholdes i valgkredsene i de valgkredsgrupper, der er valgt til det.",
+      "newTitle": "Tilføj et valg",
+      "editTitle": "Rediger valg: {name}",
+      "untitled": "Unavngivet valg",
+      "kind": "Valg",
+      "deleteBody": "Valget slettes permanent."
+    },
+    "constituencyGroups": {
+      "title": "Valgkredsgrupper",
+      "intro": "En valgkredsgruppe indeholder valgkredse af samme slags, for eksempel kommuner. Et valg afholdes i valgkredsene i de grupper, der er valgt til det.",
+      "newTitle": "Tilføj en valgkredsgruppe",
+      "editTitle": "Rediger valgkredsgruppe: {name}",
+      "untitled": "Unavngivet valgkredsgruppe",
+      "kind": "Valgkredsgruppe",
+      "deleteBody": "Gruppen slettes permanent. Dens valgkredse bevares."
+    },
+    "constituencies": {
+      "title": "Valgkredse",
+      "intro": "De områder, hvor kandidater og partier opstilles. En valgkreds indgår kun i et valg, hvis den er i en af valgets valgkredsgrupper.",
+      "newTitle": "Tilføj en valgkreds",
+      "editTitle": "Rediger valgkreds: {name}",
+      "untitled": "Unavngivet valgkreds",
+      "kind": "Valgkreds",
+      "deleteBody": "Valgkredsen slettes permanent."
+    },
+    "fields": {
+      "name": "Navn",
+      "shortName": "Kort navn",
+      "info": "Beskrivelse",
+      "position": "Placering",
+      "positionHint": "Mindre tal vises først.",
+      "startDate": "Første afstemningsdag",
+      "startDateHint": "Lad feltet være tomt, hvis der kun stemmes på valgdagen.",
+      "startAfterEnd": "Den første afstemningsdag kan ikke være efter valgdagen.",
+      "date": "Valgdag",
+      "shape": "Hvem der opstilles",
+      "multipleRounds": "Valget har flere runder",
+      "currentRound": "Nuværende runde",
+      "currentRoundHint": "Et helt tal, mindst 1. Nye nomineringer gælder denne runde.",
+      "groups": "Valgkredsgrupper",
+      "groupsHint": "Valget afholdes i disse gruppers valgkredse.",
+      "constituencies": "Valgkredse",
+      "keywords": "Søgeord",
+      "keywordsHint": "Andre ord, som vælgerne kan finde valgkredsen med, for eksempel landsbyer. Adskil ordene med kommaer.",
+      "parent": "Del af",
+      "parentHint": "Den større valgkreds, som denne hører til, hvis der er en."
+    },
+    "nominationShapes": {
+      "organizationOnly": "Kun partier og valgalliancer",
+      "candidateOnly": "Kun kandidater",
+      "organizationList": "Kandidater på partilister",
+      "organizationListAndIndependents": "Kandidater på partilister og uafhængige kandidater"
+    },
+    "deletion": {
+      "nominations": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "1 nominering slettes samtidig.",
+            "count=*": "{count} nomineringer slettes samtidig."
+          }
+        }
+      ],
+      "electionLinks": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "Det fjernes fra 1 valgkredsgruppe. Gruppen bevares.",
+            "count=*": "Det fjernes fra {count} valgkredsgrupper. Grupperne bevares."
+          }
+        }
+      ],
+      "groupLinks": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "1 valg mister gruppen og dens valgkredse.",
+            "count=*": "{count} valg mister gruppen og dens valgkredse."
+          }
+        }
+      ],
+      "constituencyLinks": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "Den fjernes fra 1 valgkredsgruppe.",
+            "count=*": "Den fjernes fra {count} valgkredsgrupper."
+          }
+        }
+      ],
+      "members": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "1 valgkreds er ikke længere i gruppen.",
+            "count=*": "{count} valgkredse er ikke længere i gruppen."
+          }
+        }
+      ],
+      "nested": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "1 valgkreds, der er en del af den, hører ikke længere til en større.",
+            "count=*": "{count} valgkredse, der er en del af den, hører ikke længere til en større."
+          }
+        }
+      ],
+      "scopes": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "1 spørgsmål eller kategori gælder ikke længere her, kun for de andre valgte.",
+            "count=*": "{count} spørgsmål eller kategorier gælder ikke længere her, kun for de andre valgte."
+          }
+        }
+      ],
+      "stranded": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "Gruppen kan ikke slettes: 1 nominering afhænger af den for sin valgkreds.",
+            "count=*": "Gruppen kan ikke slettes: {count} nomineringer afhænger af den for deres valgkreds."
+          }
+        }
+      ],
+      "sole": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "Sletningen er ikke mulig: 1 spørgsmål eller kategori gælder kun her. Ret først, hvor spørgsmålet eller kategorien gælder.",
+            "count=*": "Sletningen er ikke mulig: {count} spørgsmål eller kategorier gælder kun her. Ret først, hvor de gælder."
+          }
+        }
+      ]
+    },
+    "transfer": {
+      "exportScope": "Filen indeholder alle projektets valg, valgkredsgrupper og valgkredse, uanset hvad filtrene viser.",
+      "cycle": "Intet blev importeret: en valgkreds ville blive en del af sig selv. Kontrollér kolonnen med den større valgkreds.",
+      "nominations": "Intet blev importeret: gemte nomineringer strider mod en ændring af et valg eller en valgkredsgruppe."
+    }
+  }
+}

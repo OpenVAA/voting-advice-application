@@ -1,0 +1,156 @@
+{
+  "adminApp.structure": {
+    "elections": {
+      "title": "Élections",
+      "intro": "Les élections du projet. Une élection se tient dans les circonscriptions des groupes choisis pour elle.",
+      "newTitle": "Ajouter une élection",
+      "editTitle": "Modifier l’élection : {name}",
+      "untitled": "Élection sans titre",
+      "kind": "Une élection",
+      "deleteBody": "L’élection est supprimée définitivement."
+    },
+    "constituencyGroups": {
+      "title": "Groupes de circonscriptions",
+      "intro": "Un groupe réunit des circonscriptions de même nature, par exemple des communes. Une élection se tient dans les circonscriptions des groupes choisis pour elle.",
+      "newTitle": "Ajouter un groupe de circonscriptions",
+      "editTitle": "Modifier le groupe de circonscriptions : {name}",
+      "untitled": "Groupe de circonscriptions sans titre",
+      "kind": "Un groupe de circonscriptions",
+      "deleteBody": "Le groupe est supprimé définitivement. Ses circonscriptions sont conservées."
+    },
+    "constituencies": {
+      "title": "Circonscriptions",
+      "intro": "Les territoires où se présentent les candidats et les partis. Une circonscription ne participe à une élection que si elle appartient à l’un des groupes de celle-ci.",
+      "newTitle": "Ajouter une circonscription",
+      "editTitle": "Modifier la circonscription : {name}",
+      "untitled": "Circonscription sans titre",
+      "kind": "Une circonscription",
+      "deleteBody": "La circonscription est supprimée définitivement."
+    },
+    "fields": {
+      "name": "Nom",
+      "shortName": "Nom court",
+      "info": "Descriptif",
+      "position": "Rang",
+      "positionHint": "Les plus petits nombres sont affichés en premier.",
+      "startDate": "Premier jour de vote",
+      "startDateHint": "Laissez vide si l’on ne vote que le jour de l’élection.",
+      "startAfterEnd": "Le premier jour de vote ne peut pas être postérieur au jour de l’élection.",
+      "date": "Jour de l’élection",
+      "shape": "Qui se présente",
+      "multipleRounds": "L’élection comporte plusieurs tours",
+      "currentRound": "Tour actuel",
+      "currentRoundHint": "Un nombre entier, au moins 1. Les nouvelles candidatures sont faites pour ce tour.",
+      "groups": "Groupes de circonscriptions",
+      "groupsHint": "L’élection se tient dans les circonscriptions de ces groupes.",
+      "constituencies": "Circonscriptions",
+      "keywords": "Mots de recherche",
+      "keywordsHint": "D’autres mots pour trouver la circonscription, par exemple des villages, séparés par des virgules.",
+      "parent": "Fait partie de",
+      "parentHint": "La circonscription plus grande à laquelle celle-ci appartient, le cas échéant."
+    },
+    "nominationShapes": {
+      "organizationOnly": "Partis et alliances uniquement",
+      "candidateOnly": "Candidats uniquement",
+      "organizationList": "Candidats sur des listes de partis",
+      "organizationListAndIndependents": "Candidats sur des listes de partis et candidats indépendants"
+    },
+    "deletion": {
+      "nominations": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "1 candidature est supprimée en même temps.",
+            "count=*": "{count} candidatures sont supprimées en même temps."
+          }
+        }
+      ],
+      "electionLinks": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "Elle est retirée de 1 groupe de circonscriptions. Le groupe est conservé.",
+            "count=*": "Elle est retirée de {count} groupes de circonscriptions. Les groupes sont conservés."
+          }
+        }
+      ],
+      "groupLinks": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "1 élection perd le groupe et ses circonscriptions.",
+            "count=*": "{count} élections perdent le groupe et ses circonscriptions."
+          }
+        }
+      ],
+      "constituencyLinks": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "Elle est retirée de 1 groupe de circonscriptions.",
+            "count=*": "Elle est retirée de {count} groupes de circonscriptions."
+          }
+        }
+      ],
+      "members": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "1 circonscription n’est plus dans le groupe.",
+            "count=*": "{count} circonscriptions ne sont plus dans le groupe."
+          }
+        }
+      ],
+      "nested": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "1 circonscription qui en fait partie n’appartient plus à une plus grande.",
+            "count=*": "{count} circonscriptions qui en font partie n’appartiennent plus à une plus grande."
+          }
+        }
+      ],
+      "scopes": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "1 question ou catégorie ne s’y applique plus, mais seulement aux autres choix.",
+            "count=*": "{count} questions ou catégories ne s’y appliquent plus, mais seulement aux autres choix."
+          }
+        }
+      ],
+      "stranded": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "Le groupe ne peut pas être supprimé : 1 candidature en dépend pour sa circonscription.",
+            "count=*": "Le groupe ne peut pas être supprimé : {count} candidatures en dépendent pour leur circonscription."
+          }
+        }
+      ],
+      "sole": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "La suppression est impossible : 1 question ou catégorie ne s’applique qu’ici. Modifiez d’abord où elle s’applique.",
+            "count=*": "La suppression est impossible : {count} questions ou catégories ne s’appliquent qu’ici. Modifiez d’abord où elles s’appliquent."
+          }
+        }
+      ]
+    },
+    "transfer": {
+      "exportScope": "Le fichier contient toutes les élections, tous les groupes de circonscriptions et toutes les circonscriptions du projet, quels que soient les filtres.",
+      "cycle": "Rien n’a été importé : une circonscription ferait partie d’elle-même. Vérifiez la colonne de la circonscription plus grande.",
+      "nominations": "Rien n’a été importé : des candidatures enregistrées contredisent une modification d’une élection ou d’un groupe de circonscriptions."
+    }
+  }
+}

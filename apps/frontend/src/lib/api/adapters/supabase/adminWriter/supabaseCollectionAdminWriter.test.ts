@@ -59,6 +59,27 @@ describe('listCollectionRows', () => {
     );
   });
 
+  it('reads the links of a row as a sorted list of ids, or null', async () => {
+    const { writer, calls } = writerAnswering({
+      data: [
+        { ...ROW, election_constituency_groups: [{ constituency_group_id: 'b' }, { constituency_group_id: 'a' }] },
+        { ...ROW, election_constituency_groups: [] }
+      ],
+      error: null
+    });
+    expect(await writer.listCollectionRows('elections', ['constituency_group_ids'])).toEqual({
+      type: 'success',
+      rows: [
+        { ...ROW, constituency_group_ids: ['a', 'b'] },
+        { ...ROW, constituency_group_ids: null }
+      ]
+    });
+    expect(calls).toContainEqual([
+      'select',
+      'id, external_id, updated_at, election_constituency_groups(constituency_group_id)'
+    ]);
+  });
+
   it('fails for a read error and for a row out of shape', async () => {
     expect(await refusing('42501').listCollectionRows('elections', [])).toEqual({ type: 'failure' });
     const { writer } = writerAnswering({ data: [{ id: ID }], error: null });
@@ -99,7 +120,7 @@ describe('createCollectionRow', () => {
 describe('saveCollectionRow', () => {
   it('sends the changes with the version the row was read with', async () => {
     const { writer, calls } = writerAnswering({ data: { updated_at: 'newer' }, error: null });
-    expect(await writer.saveCollectionRow('constituencies', ID, { name: null }, VERSION)).toEqual({
+    expect(await writer.saveCollectionRow('organizations', ID, { name: null }, VERSION)).toEqual({
       type: 'saved',
       version: 'newer'
     });
@@ -114,7 +135,7 @@ describe('saveCollectionRow', () => {
     ['42501', 'forbidden'],
     ['XX000', 'failure']
   ])('answers %s as %s', async (code, type) => {
-    expect(await refusing(code).saveCollectionRow('constituencies', ID, {}, VERSION)).toEqual({ type });
+    expect(await refusing(code).saveCollectionRow('organizations', ID, {}, VERSION)).toEqual({ type });
   });
 });
 

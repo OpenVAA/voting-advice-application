@@ -128,7 +128,7 @@ describe('ImportChangeTable', () => {
         new Intl.NumberFormat('fi').format(1),
         new Intl.NumberFormat('fi').format(2.5)
       ],
-      [`${Q}.fields.elections`, JSON.stringify(['e1']), JSON.stringify(['e1', 'e2'])],
+      [`${Q}.fields.elections`, 'e1', 'e1, e2'],
       [
         `${C}.path${JSON.stringify({ field: `${C}.fields.settings`, path: 'limits' })}`,
         JSON.stringify({ min: 1 }, null, 2),
@@ -138,13 +138,12 @@ describe('ImportChangeTable', () => {
     await expectNoAxeViolations(target);
   });
 
-  it('renders markers as words and lists and objects as code', () => {
+  it('renders markers as words and objects as code', () => {
     const target = render({ changes: UPDATE, mode: 'update', name: 'Taxes', kind: 'question' });
     const rows = [...target.querySelectorAll('tbody tr')];
     expect(rows[1].querySelectorAll('td')[0].textContent?.trim()).toBe(`${C}.empty`);
     expect(rows[2].querySelectorAll('td')[1].textContent?.trim()).toBe(`${C}.cleared`);
-    for (const index of [5, 6])
-      for (const td of rows[index].querySelectorAll('td')) expect(td.querySelector('code')).not.toBeNull();
+    for (const td of rows[6].querySelectorAll('td')) expect(td.querySelector('code')).not.toBeNull();
   });
 
   it('marks a localized text with its language, and a marker or a non-text value with none', () => {

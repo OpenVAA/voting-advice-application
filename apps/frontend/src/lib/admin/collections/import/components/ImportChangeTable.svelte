@@ -6,7 +6,7 @@ The field-level changes of one row of an import's preview.
 
 - A visually hidden caption names the row; each change is one row whose header is the field's label, a localized value one row per locale.
 - An update has the columns Field, Now and After import; a create has Field and Value and lists every value it sets.
-- Text is shown verbatim and keeps its line breaks, a localized text marked with its language; numbers are written in the UI locale; booleans as Yes and No, and a value the description names, such as a status, by its name; lists and objects as code.
+- Text is shown verbatim and keeps its line breaks, a localized text marked with its language; numbers are written in the UI locale; booleans as Yes and No, and a value the description names, such as a status, by its name; a list of texts, such as external ids, with commas; objects and other lists as code.
 - An empty stored value and a cleared value are marked in words.
 
 ### Properties
@@ -67,6 +67,8 @@ The field-level changes of one row of an import's preview.
     if (typeof value === 'number') return { as: 'text', text: numberFormat.format(value) };
     if (typeof value === 'string')
       return { as: 'text', text: value, lang: 'locale' in change.ref ? change.ref.locale : undefined };
+    if (Array.isArray(value) && value.every((item) => typeof item === 'string'))
+      return { as: 'text', text: new Intl.ListFormat(ctx.locale, { style: 'short', type: 'unit' }).format(value) };
     return { as: 'code', text: Array.isArray(value) ? JSON.stringify(value) : JSON.stringify(value, null, 2) };
   }
 </script>

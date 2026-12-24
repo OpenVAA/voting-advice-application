@@ -1,0 +1,156 @@
+{
+  "adminApp.structure": {
+    "elections": {
+      "title": "Val",
+      "intro": "Projektets val. Ett val hålls i valkretsarna i de valkretsgrupper som valts för det.",
+      "newTitle": "Lägg till ett val",
+      "editTitle": "Redigera val: {name}",
+      "untitled": "Namnlöst val",
+      "kind": "Val",
+      "deleteBody": "Valet raderas permanent."
+    },
+    "constituencyGroups": {
+      "title": "Valkretsgrupper",
+      "intro": "En valkretsgrupp innehåller valkretsar av samma slag, till exempel kommuner. Ett val hålls i valkretsarna i de grupper som valts för det.",
+      "newTitle": "Lägg till en valkretsgrupp",
+      "editTitle": "Redigera valkretsgrupp: {name}",
+      "untitled": "Namnlös valkretsgrupp",
+      "kind": "Valkretsgrupp",
+      "deleteBody": "Gruppen raderas permanent. Dess valkretsar finns kvar."
+    },
+    "constituencies": {
+      "title": "Valkretsar",
+      "intro": "De områden där kandidater och partier nomineras. En valkrets ingår i ett val bara om den hör till någon av valets valkretsgrupper.",
+      "newTitle": "Lägg till en valkrets",
+      "editTitle": "Redigera valkrets: {name}",
+      "untitled": "Namnlös valkrets",
+      "kind": "Valkrets",
+      "deleteBody": "Valkretsen raderas permanent."
+    },
+    "fields": {
+      "name": "Namn",
+      "shortName": "Kortnamn",
+      "info": "Beskrivning",
+      "position": "Placering",
+      "positionHint": "Mindre tal visas först.",
+      "startDate": "Första röstningsdag",
+      "startDateHint": "Lämna tomt om man röstar bara på valdagen.",
+      "startAfterEnd": "Den första röstningsdagen kan inte vara efter valdagen.",
+      "date": "Valdag",
+      "shape": "Vilka som nomineras",
+      "multipleRounds": "Valet har flera omgångar",
+      "currentRound": "Nuvarande omgång",
+      "currentRoundHint": "Ett heltal, minst 1. Nya nomineringar görs för den här omgången.",
+      "groups": "Valkretsgrupper",
+      "groupsHint": "Valet hålls i valkretsarna i dessa grupper.",
+      "constituencies": "Valkretsar",
+      "keywords": "Sökord",
+      "keywordsHint": "Andra ord som väljarna kan hitta valkretsen med, till exempel byar. Skilj orden åt med kommatecken.",
+      "parent": "Del av",
+      "parentHint": "Den större valkrets som den här hör till, om det finns en."
+    },
+    "nominationShapes": {
+      "organizationOnly": "Endast partier och valallianser",
+      "candidateOnly": "Endast kandidater",
+      "organizationList": "Kandidater på partilistor",
+      "organizationListAndIndependents": "Kandidater på partilistor och oberoende kandidater"
+    },
+    "deletion": {
+      "nominations": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "1 nominering raderas samtidigt.",
+            "count=*": "{count} nomineringar raderas samtidigt."
+          }
+        }
+      ],
+      "electionLinks": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "Det tas bort från 1 valkretsgrupp. Gruppen finns kvar.",
+            "count=*": "Det tas bort från {count} valkretsgrupper. Grupperna finns kvar."
+          }
+        }
+      ],
+      "groupLinks": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "1 val förlorar gruppen och dess valkretsar.",
+            "count=*": "{count} val förlorar gruppen och dess valkretsar."
+          }
+        }
+      ],
+      "constituencyLinks": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "Den tas bort från 1 valkretsgrupp.",
+            "count=*": "Den tas bort från {count} valkretsgrupper."
+          }
+        }
+      ],
+      "members": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "1 valkrets hör inte längre till gruppen.",
+            "count=*": "{count} valkretsar hör inte längre till gruppen."
+          }
+        }
+      ],
+      "nested": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "1 valkrets som är en del av den hör inte längre till en större valkrets.",
+            "count=*": "{count} valkretsar som är delar av den hör inte längre till en större valkrets."
+          }
+        }
+      ],
+      "scopes": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "1 fråga eller kategori gäller inte längre här, bara för de övriga som valts.",
+            "count=*": "{count} frågor eller kategorier gäller inte längre här, bara för de övriga som valts."
+          }
+        }
+      ],
+      "stranded": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "Gruppen kan inte raderas: 1 nominering är beroende av den för sin valkrets.",
+            "count=*": "Gruppen kan inte raderas: {count} nomineringar är beroende av den för sin valkrets."
+          }
+        }
+      ],
+      "sole": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "Raderingen är inte möjlig: 1 fråga eller kategori gäller bara här. Ändra först var frågan eller kategorin gäller.",
+            "count=*": "Raderingen är inte möjlig: {count} frågor eller kategorier gäller bara här. Ändra först var de gäller."
+          }
+        }
+      ]
+    },
+    "transfer": {
+      "exportScope": "Filen innehåller projektets alla val, valkretsgrupper och valkretsar, oavsett vad filtren visar.",
+      "cycle": "Inget importerades: en valkrets skulle bli en del av sig själv. Kontrollera kolumnen för den större valkretsen.",
+      "nominations": "Inget importerades: sparade nomineringar strider mot en ändring av ett val eller en valkretsgrupp."
+    }
+  }
+}
