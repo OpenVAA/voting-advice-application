@@ -218,6 +218,7 @@ The rows of an official list that share a state, with what can be done about the
       bind:this={dialog}
       title={t(action.button, { count: chosen.length })}
       confirmLabel={t(action.button, { count: chosen.length })}
+      confirmTestId="admin-list-write-confirm"
       onConfirm={async () => {
         const refusal = await onWrite(chosen);
         if (!refusal) picked = new Set();

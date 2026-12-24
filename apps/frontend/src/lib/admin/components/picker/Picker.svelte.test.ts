@@ -159,6 +159,16 @@ describe('Picker', () => {
     expect(document.activeElement).toBe(box());
   });
 
+  it('keeps the search of a multiple picker after a choice, selected, so that typing replaces it', async () => {
+    render({ type: 'multiple' } as Partial<PickerProps>);
+    box().focus();
+    await type('hel');
+    await press('ArrowDown');
+    await press('Enter');
+    expect(box().value).toBe('hel');
+    expect([box().selectionStart, box().selectionEnd]).toEqual([0, 3]);
+  });
+
   it('lists ten chips and the number of the rest, and posts them all', () => {
     const options = Array.from({ length: 14 }, (_, i) => ({ value: `v${i}`, label: `Option ${i}` }));
     const host = render({

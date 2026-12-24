@@ -42,7 +42,7 @@ One text of the apps, reworded in every language of the project. A text that the
 
 <AdminPage title={t('adminApp.texts.editor.title')}>
   {#snippet ingress()}
-    <p class="font-mono break-all" data-testid="admin-text-key">{data.text?.key}</p>
+    <p><code class="break-all" data-testid="admin-text-key">{data.text?.key}</code></p>
   {/snippet}
 
   <div class="gap-lg flex w-full flex-col">

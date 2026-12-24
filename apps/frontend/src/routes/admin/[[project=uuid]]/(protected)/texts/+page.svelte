@@ -77,7 +77,7 @@ The words of the apps, searched by what they say or by key. Each text links to t
   <a class="link line-clamp-2" href={getRoute.current({ route: 'AdminAppText', id: key })} lang={locale}>
     {text || key}
   </a>
-  <span class="small-info block font-mono break-all">{key}</span>
+  <code class="small-info block break-all">{key}</code>
   {#if locale !== ctx.locale}
     <span class="small-info block">{localeName(locale, ctx.locale)}</span>
   {/if}

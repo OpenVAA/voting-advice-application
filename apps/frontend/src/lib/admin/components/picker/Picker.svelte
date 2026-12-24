@@ -25,7 +25,7 @@ A labelled field for choosing one or several of many options by typing part of t
 
 ### Keyboard
 
-- Typing or the down arrow opens the list; the arrows and Page Up and Page Down move in it; Enter chooses; Escape and Tab close it.
+- Typing or the down arrow opens the list; the arrows and Page Up and Page Down move in it; Enter chooses; Escape and Tab close it. A multiple picker keeps the search after a choice, selected, so that typing starts the next one.
 
 ### Usage
 
@@ -111,6 +111,8 @@ A labelled field for choosing one or several of many options by typing part of t
     if (type === 'multiple') {
       value = next;
       (onChange as ((value: Array<string>) => void) | undefined)?.(next);
+      // The search stays, so that more of its matches can be chosen, and typing replaces it.
+      if (open) input?.select();
     } else {
       value = next[0] ?? '';
       (onChange as ((value: string) => void) | undefined)?.(value);
