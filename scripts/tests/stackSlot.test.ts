@@ -122,16 +122,24 @@ describe('stack slot', () => {
 
   it("admits every slot's dev-server confirm page, so a slotted checkout's mailed links are issued", () => {
     const redirectLine = CONFIG_TOML.match(/^additional_redirect_urls\s*=.*$/m)?.[0] ?? '';
-    const devServerPorts = [5173];
-    for (let slot = 1; slot <= 9; slot++) {
-      expect(run('set', String(slot)).status).toBe(0);
-      const result = run('exec', 'bash', '-c', `. "${join(root, 'scripts/lib/stack-slot.sh')}"; stack_slot_port 5173`);
-      expect(result.status).toBe(0);
-      const port = Number(result.stdout.trim());
+    // One shell reads every slot, because a process per slot can outlast the test's time limit on a busy host.
+    const result = spawnSync(
+      'bash',
+      [
+        '-c',
+        '. "$0/scripts/lib/stack-slot.sh"; for slot in {1..9}; do echo "$slot" > "$STACK_SLOT_FILE"; stack_slot_port 5173; done',
+        root
+      ],
+      { encoding: 'utf8' }
+    );
+    expect(result.status).toBe(0);
+    const slotPorts = result.stdout.trim().split('\n').map(Number);
+    expect(slotPorts).toHaveLength(9);
+    for (const port of slotPorts) {
       expect(redirectLine).toContain(`"http://localhost:${port}/auth/confirm"`);
       expect(redirectLine).toContain(`"http://localhost:${port}/*/auth/confirm"`);
-      devServerPorts.push(port);
     }
+    const devServerPorts = [5173, ...slotPorts];
     const listedPorts = [...redirectLine.matchAll(/http:\/\/localhost:(\d+)\//g)].map((m) => Number(m[1]));
     for (const port of listedPorts) expect(devServerPorts).toContain(port);
   });

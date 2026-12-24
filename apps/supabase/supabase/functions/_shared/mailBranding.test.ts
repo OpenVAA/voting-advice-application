@@ -171,7 +171,7 @@ describe('parseAssetsOrigin', () => {
     'https://x/path',
     'https://x?q',
     'https://x#f',
-    'https://user:pass@x',
+    'https://user@x',
     'not a url',
     'javascript:alert(1)',
     ''
