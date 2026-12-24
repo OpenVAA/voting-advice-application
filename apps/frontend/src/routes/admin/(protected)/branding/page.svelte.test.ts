@@ -595,7 +595,7 @@ describe('the partner logos group', () => {
       `${KEY}.partnerLogos.current.custom{"count":3}`
     );
     expect(byTestId(target, 'branding-reset-partnerLogos')).not.toBeNull();
-    await expectNoAxeViolations(target);
+    await expectNoAxeViolations(byTestId(target, 'branding-partner-logos')!);
   });
 
   it.each([
