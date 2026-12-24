@@ -8,6 +8,7 @@ The project's candidates and parties, one tab each, searched, filtered and paged
 - The search and the filters are one GET form, which works without JavaScript. A new search or filter starts at the first page.
 - A tab change keeps the search and the filters and starts at the first page.
 - The constituency filter offers the constituencies of the chosen election, or every one when no election is chosen.
+- Send a link, on a contestant's row, opens a dialog that sends or copies a password reset or a sign-in link.
 - The ticked contestants, or every one the search matches, can be given registration codes or have their invitations announced. A project that allows neither has no such selection.
 - Import and Export move all candidates and parties, with alliances and factions, whichever tab is open.
 - Add opens the form for a new contestant of the tab's type. After a contestant was deleted, the page says so.
@@ -15,7 +16,7 @@ The project's candidates and parties, one tab each, searched, filtered and paged
 -->
 
 <script lang="ts">
-  import { CONTESTANT_ACCOUNT_STATES } from '@openvaa/app-shared';
+  import { CONTESTANT_ACCOUNT_STATES, CONTESTANT_LAST_SIGN_INS, CONTESTANT_UNANSWERED } from '@openvaa/app-shared';
   import { onMount } from 'svelte';
   import { CollectionTransferActions, takeOutcome } from '#lib/admin/collections/components/index.ts';
   import { AdminPage } from '#lib/admin/components/page/index.ts';
@@ -25,7 +26,7 @@ The project's candidates and parties, one tab each, searched, filtered and paged
   import { ContestantBulkActions, ContestantList } from '#lib/admin/contestants/components/index.ts';
   import { contestantDisplayName } from '#lib/admin/contestants/contestantDisplayName.ts';
   import { invitationModes } from '#lib/admin/contestants/invitationModes.ts';
-  import { ACCOUNT_STATE_KEYS } from '#lib/admin/contestants/labels.ts';
+  import { ACCOUNT_STATE_KEYS, LAST_SIGN_IN_KEYS, UNANSWERED_KEYS } from '#lib/admin/contestants/labels.ts';
   import {
     contestantListPageCount,
     parseContestantListQuery,
@@ -79,6 +80,11 @@ The project's candidates and parties, one tab each, searched, filtered and paged
       : []
   );
 
+  /** A filter that is on, off or not set, as its field holds it. */
+  function flag(value: boolean | undefined): 'yes' | 'no' | undefined {
+    return value === undefined ? undefined : value ? 'yes' : 'no';
+  }
+
   const filterFields = $derived.by((): Array<FilterField> => {
     const { q, filters } = data.query;
     return [
@@ -92,13 +98,47 @@ The project's candidates and parties, one tab each, searched, filtered and paged
       },
       {
         type: 'select',
+        name: 'lastSignIn',
+        label: t('adminApp.contestants.account.lastSignIn'),
+        value: filters.lastSignIn,
+        options: CONTESTANT_LAST_SIGN_INS.map((value) => ({ value, label: t(LAST_SIGN_IN_KEYS[value]) }))
+      },
+      {
+        type: 'select',
         name: 'confirmed',
         label: t('adminApp.contestants.filters.confirmed'),
-        value: filters.confirmed === undefined ? undefined : filters.confirmed ? 'yes' : 'no',
+        value: flag(filters.confirmed),
         options: [
           { value: 'yes', label: t('adminApp.contestants.confirmed.yes') },
           { value: 'no', label: t('adminApp.contestants.confirmed.no') }
         ]
+      },
+      {
+        type: 'select',
+        name: 'nominated',
+        label: t('adminApp.contestants.nominations.title'),
+        value: flag(filters.nominated),
+        options: [
+          { value: 'yes', label: t('adminApp.contestants.filters.nominatedYes') },
+          { value: 'no', label: t('adminApp.contestants.filters.nominatedNo') }
+        ]
+      },
+      {
+        type: 'select',
+        name: 'infoMissing',
+        label: t('adminApp.contestants.filters.requiredInfo'),
+        value: flag(filters.infoMissing),
+        options: [
+          { value: 'yes', label: t('adminApp.contestants.filters.infoMissing') },
+          { value: 'no', label: t('adminApp.contestants.filters.infoComplete') }
+        ]
+      },
+      {
+        type: 'select',
+        name: 'unanswered',
+        label: t('adminApp.contestants.filters.opinions'),
+        value: filters.unanswered,
+        options: CONTESTANT_UNANSWERED.map((value) => ({ value, label: t(UNANSWERED_KEYS[value]) }))
       },
       {
         type: 'select',
@@ -116,7 +156,21 @@ The project's candidates and parties, one tab each, searched, filtered and paged
           (listPage?.constituencies ?? [])
             .filter(({ election_ids }) => !election || election_ids.includes(election))
             .map(({ id, name }) => ({ value: id, label: translate(name, ctx.locale) }))
-      }
+      },
+      ...(data.query.tab === 'candidate'
+        ? [
+            {
+              type: 'select' as const,
+              name: 'party',
+              label: t('adminApp.contestants.columns.party'),
+              value: filters.party,
+              options: (listPage?.organizations ?? []).map(({ id, name }) => ({
+                value: id,
+                label: translate(name, ctx.locale)
+              }))
+            }
+          ]
+        : [])
     ];
   });
 
@@ -206,6 +260,7 @@ The project's candidates and parties, one tab each, searched, filtered and paged
         totalText={t('adminApp.contestants.pager.total', { total: listPage?.total ?? 0 })}
         loadError={data.error ? t('adminApp.contestants.loadFailed') : undefined}
         {columns}
+        onLinkSent={(text) => (status = { text })}
         selection={modes.length > 0 ? selection.table : undefined}
         bulk={modes.length > 0 ? bulk : undefined}
         caption={activeTab.label}

@@ -8,6 +8,10 @@ export { default as ContestantBulkActions } from './ContestantBulkActions.svelte
 export * from './ContestantBulkActions.type';
 export { default as ContestantHistory } from './ContestantHistory.svelte';
 export * from './ContestantHistory.type';
+export { default as ContestantLinkButtons } from './ContestantLinkButtons.svelte';
+export * from './ContestantLinkButtons.type';
+export { default as ContestantLinkDialog } from './ContestantLinkDialog.svelte';
+export * from './ContestantLinkDialog.type';
 export { default as ContestantList } from './ContestantList.svelte';
 export * from './ContestantList.type';
 export { default as CopyableValue } from './CopyableValue.svelte';

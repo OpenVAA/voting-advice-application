@@ -630,7 +630,7 @@ describe('SupabaseAdminWriter', () => {
     const ENTITY = '11111111-1111-4111-8111-111111111111';
     const USER = '22222222-2222-4222-8222-222222222222';
     const INVITATION = '33333333-3333-4333-8333-333333333333';
-    const PAGE = { total: 0, rows: [], elections: [], constituencies: [] };
+    const PAGE = { total: 0, rows: [], elections: [], constituencies: [], organizations: [] };
 
     /** The body of the one `contestant-admin` invocation the call made. */
     function invokedBody(): Record<string, unknown> {
@@ -649,7 +649,17 @@ describe('SupabaseAdminWriter', () => {
         tab: 'organization',
         q: 'Anna',
         page: 3,
-        filters: { state: 'invited', confirmed: false, election: ENTITY, constituency: USER },
+        filters: {
+          state: 'invited',
+          lastSignIn: 'never',
+          confirmed: false,
+          nominated: true,
+          infoMissing: true,
+          unanswered: 'any',
+          election: ENTITY,
+          constituency: USER,
+          party: INVITATION
+        },
         locale: 'fi'
       });
       expect(result).toEqual({ type: 'success', page: PAGE });
@@ -658,7 +668,17 @@ describe('SupabaseAdminWriter', () => {
         project_id: PROJECT_ID,
         entity_type: 'organization',
         query: 'Anna',
-        filters: { account_state: 'invited', confirmed: false, election_id: ENTITY, constituency_id: USER },
+        filters: {
+          account_state: 'invited',
+          last_sign_in: 'never',
+          confirmed: false,
+          nominated: true,
+          required_info_missing: true,
+          unanswered: 'any',
+          election_id: ENTITY,
+          constituency_id: USER,
+          organization_id: INVITATION
+        },
         page: 3,
         locale: 'fi'
       });
@@ -693,13 +713,13 @@ describe('SupabaseAdminWriter', () => {
           { type: 'success', email: 'new@example.test', noticeFailed: false, auditFailed: true }
         ],
         [
-          () => writer.sendSignInLink('organization', ENTITY, { userId: USER }),
-          { operation: 'send-link', entity_id: ENTITY, user_id: USER },
+          () => writer.sendLink('organization', ENTITY, { userId: USER, mail: 'recovery' }),
+          { operation: 'send-link', entity_id: ENTITY, user_id: USER, mail: 'recovery' },
           { mail: 'recovery' },
           { type: 'success', mail: 'recovery' }
         ],
         [
-          () => writer.copySignInLink('organization', ENTITY, { invitationId: INVITATION }),
+          () => writer.copyLink('organization', ENTITY, { invitationId: INVITATION }),
           { operation: 'copy-link', entity_id: ENTITY, invitation_id: INVITATION },
           { mail: 'sign-in', link: 'https://example.test/auth/confirm?token_hash=t' },
           { type: 'success', mail: 'sign-in', link: 'https://example.test/auth/confirm?token_hash=t' }
@@ -715,7 +735,7 @@ describe('SupabaseAdminWriter', () => {
 
     it('maps a refusal to the refused arm with its reason', async () => {
       mockSupabase.functions.invoke.mockResolvedValue({ data: { ok: false, refused: 'throttled' }, error: null });
-      await expect(writer.sendSignInLink('candidate', ENTITY, { userId: USER })).resolves.toEqual({
+      await expect(writer.sendLink('candidate', ENTITY, { userId: USER, mail: 'sign-in' })).resolves.toEqual({
         type: 'refused',
         reason: 'throttled'
       });
@@ -739,7 +759,7 @@ describe('SupabaseAdminWriter', () => {
         error: null
       });
       const { result, records } = await withCapturedLogs(() =>
-        writer.copySignInLink('candidate', ENTITY, { userId: USER })
+        writer.copyLink('candidate', ENTITY, { userId: USER, mail: 'sign-in' })
       );
       expect(result).toEqual({ type: 'failure' });
       expect(records.length).toBeGreaterThan(0);
@@ -751,7 +771,9 @@ describe('SupabaseAdminWriter', () => {
         data: { ok: true, result: { mail: 'recovery', link: 'https://example.test/sentinel-link' } },
         error: null
       });
-      const { records } = await withCapturedLogs(() => writer.copySignInLink('candidate', ENTITY, { userId: USER }));
+      const { records } = await withCapturedLogs(() =>
+        writer.copyLink('candidate', ENTITY, { userId: USER, mail: 'sign-in' })
+      );
       expect(JSON.stringify(records)).not.toContain('sentinel-link');
     });
   });

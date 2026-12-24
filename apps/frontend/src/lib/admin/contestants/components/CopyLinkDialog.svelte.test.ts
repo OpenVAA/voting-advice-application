@@ -66,7 +66,7 @@ function render(): HTMLElement {
   const target = document.body.appendChild(document.createElement('div'));
   const component = mount(CopyLinkDialog, {
     target,
-    props: { target: { userId: 'u1' }, contestantName: 'Anna Aalto', 'data-testid': TEST_ID }
+    props: { target: { userId: 'u1', mail: 'recovery' }, contestantName: 'Anna Aalto', 'data-testid': TEST_ID }
   });
   flushSync();
   teardown.push(() => {
@@ -90,11 +90,15 @@ async function settle(): Promise<void> {
 }
 
 describe('CopyLinkDialog', () => {
-  it('shows the link the action answered', async () => {
+  it('shows the link the action answered, asked for with its kind', async () => {
     const release = deferredAnswer();
     const target = render();
+    expect(target.querySelector(`[data-testid="${TEST_ID}"]`)?.textContent).toContain('actions.copyReset');
     click(target, TEST_ID);
+    expect(target.textContent).toContain('dialogs.copyLink.resetBody');
     click(target, `${TEST_ID}-show`);
+    const body = vi.mocked(fetch).mock.calls[0][1]?.body as FormData;
+    expect(Object.fromEntries(body)).toEqual({ userId: 'u1', mail: 'recovery' });
     release({ type: 'success', status: 200, data: { type: 'link', link: LINK } });
     await settle();
     expect(target.querySelector<HTMLInputElement>(`[data-testid="${TEST_ID}-value"]`)?.value).toBe(LINK);

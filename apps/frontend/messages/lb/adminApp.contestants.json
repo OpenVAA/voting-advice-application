@@ -23,6 +23,7 @@
       "confirm": "Bestätegen",
       "copy": "Kopéieren",
       "copyLink": "Login-Link kopéieren",
+      "copyReset": "Link fir d’Passwuert zréckzesetze kopéieren",
       "createInvitation": "Invitéieren",
       "detach": "Zougang ewechhuelen",
       "replaceInvitation": "Invitatioun erneieren",
@@ -30,6 +31,7 @@
       "save": "Nimm späicheren",
       "saveAgain": "Nimm nach eng Kéier späicheren",
       "sendLink": "Login-Link schécken",
+      "sendReset": "Link fir d’Passwuert zréckzesetze schécken",
       "unconfirm": "Bestätegung ewechhuelen",
       "uploadImage": "Bild eroplueden"
     },
@@ -40,6 +42,7 @@
       "email": "E-Mail",
       "externalId": "Externen Identifiant",
       "identifier": "Perséinlechen Identifiant",
+      "links": "Hëllef beim Aloggen",
       "name": "Numm",
       "nominationsRegion": "Kandidature pro Wal",
       "party": "Partei",
@@ -66,6 +69,8 @@
       "copyLink": {
         "body": "Jiddereen, deen dëse Link huet, kann sech als {contestant} aloggen. Behandelt en wéi e Passwuert: gitt en nëmmen hinnen, iwwer e Kanal, deem Dir vertraut. E funktionéiert eng Kéier an nëmme bis en neie Link gemaach gëtt.",
         "label": "Login-Link",
+        "resetBody": "Jiddereen, deen dëse Link huet, kann en neit Passwuert setzen a sech als {contestant} aloggen. Behandelt en wéi e Passwuert: gitt en nëmmen hinnen, iwwer e Kanal, deem Dir vertraut. E funktionéiert eng Kéier an nëmme bis en neie Link gemaach gëtt.",
+        "resetLabel": "Link fir d’Passwuert zréckzesetzen",
         "show": "De Link weisen",
         "title": "Login-Link kopéieren"
       },
@@ -96,7 +101,22 @@
     },
     "filters": {
       "confirmed": "Bestätegung",
-      "state": "Kont"
+      "infoComplete": "Alles uginn",
+      "infoMissing": "Eppes feelt",
+      "lastSignIns": {
+        "last7Days": "An de leschte 7 Deeg",
+        "over30Days": "Virun méi wéi 30 Deeg",
+        "over7Days": "Virun méi wéi 7 Deeg"
+      },
+      "nominatedNo": "Keng Nominatiounen",
+      "nominatedYes": "Huet Nominatiounen",
+      "opinions": "Meenungsfroen",
+      "requiredInfo": "Obligatoresch Informatiounen",
+      "state": "Kont",
+      "unansweredCounts": {
+        "all": "Keng beäntwert",
+        "any": "E puer ouni Äntwert"
+      }
     },
     "history": {
       "actions": {
@@ -127,7 +147,9 @@
         "nominationSymbol": "Huet de Symbol vun enger Kandidatur geännert",
         "nominationUnconfirm": "Huet d'Bestätegung vun enger Kandidatur ewechgeholl",
         "nominationsWrite": "Kandidature geännert",
-        "profileWrite": "Profil geännert"
+        "profileWrite": "Profil geännert",
+        "resetCopy": "Link fir d’Passwuert zréckzesetze kopéiert",
+        "resetSend": "Link fir d’Passwuert zréckzesetze geschéckt"
       },
       "actor": "vun {actor}",
       "changedFields": "Geännert: {fields}",
@@ -151,6 +173,13 @@
         "open": "Op",
         "suspended": "Op Halt, bis dës Aart vun Aschreiwung ageschalt ass an d'Kandidaten-App op ass"
       }
+    },
+    "links": {
+      "noContestantApp": "Fir d’Kandidaten-App vun dësem Projet gouf keng Adress fonnt, dofir ka kee Link gemaach ginn. Wann de Projet eng huet, luet d’Säit nei.",
+      "none": "Et gëtt keng Adress, un déi e Link geschéckt kéint ginn. Maacht d’Säit vum Kandidat op, fir eng anzelueden.",
+      "open": "E Link schécken",
+      "openFor": "E Link schécken: {name}",
+      "title": "E Link schécken oder kopéieren: {name}"
     },
     "loadFailed": "D'Kandidaten konnten net gelueden ginn. Probéiert w.e.g. nach eng Kéier.",
     "noName": "Keen Numm",
@@ -251,6 +280,7 @@
       "invitationReplaced": "D'Invitatioun gouf erneiert.",
       "linkCopied": "De Link gouf kopéiert.",
       "linkSent": "De Login-Link gouf geschéckt.",
+      "resetSent": "De Link fir d’Passwuert zréckzesetze gouf geschéckt.",
       "saved": "Gespäichert."
     },
     "page": {

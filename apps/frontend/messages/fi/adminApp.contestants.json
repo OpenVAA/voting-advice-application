@@ -23,6 +23,7 @@
       "confirm": "Vahvista",
       "copy": "Kopioi",
       "copyLink": "Kopioi kirjautumislinkki",
+      "copyReset": "Kopioi salasanan vaihtolinkki",
       "createInvitation": "Kutsu",
       "detach": "Poista oikeus",
       "replaceInvitation": "Uusi kutsu",
@@ -30,6 +31,7 @@
       "save": "Tallenna nimet",
       "saveAgain": "Tallenna nimet uudelleen",
       "sendLink": "Lähetä kirjautumislinkki",
+      "sendReset": "Lähetä salasanan vaihtolinkki",
       "unconfirm": "Poista vahvistus",
       "uploadImage": "Lataa kuva"
     },
@@ -40,6 +42,7 @@
       "email": "Sähköposti",
       "externalId": "Ulkoinen tunnus",
       "identifier": "Henkilötunniste",
+      "links": "Kirjautumisapu",
       "name": "Nimi",
       "nominationsRegion": "Asettamiset vaaleittain",
       "party": "Puolue",
@@ -66,6 +69,8 @@
       "copyLink": {
         "body": "Kuka tahansa, jolla on tämä linkki, voi kirjautua ehdokkaana {contestant}. Käsittele sitä kuin salasanaa: anna se vain hänelle luotettavaa kanavaa pitkin. Linkki toimii kerran ja vain siihen asti, kunnes uudempi linkki luodaan.",
         "label": "Kirjautumislinkki",
+        "resetBody": "Kuka tahansa, jolla on tämä linkki, voi asettaa uuden salasanan ja kirjautua ehdokkaana {contestant}. Käsittele sitä kuin salasanaa: anna se vain hänelle luotettavaa kanavaa pitkin. Linkki toimii kerran ja vain siihen asti, kunnes uudempi linkki luodaan.",
+        "resetLabel": "Salasanan vaihtolinkki",
         "show": "Näytä linkki",
         "title": "Kopioi kirjautumislinkki"
       },
@@ -96,7 +101,22 @@
     },
     "filters": {
       "confirmed": "Vahvistus",
-      "state": "Tili"
+      "infoComplete": "Kaikki annettu",
+      "infoMissing": "Jotain puuttuu",
+      "lastSignIns": {
+        "last7Days": "Viimeisten 7 päivän aikana",
+        "over30Days": "Yli 30 päivää sitten",
+        "over7Days": "Yli 7 päivää sitten"
+      },
+      "nominatedNo": "Ei asettamisia",
+      "nominatedYes": "On asettamisia",
+      "opinions": "Mielipidekysymykset",
+      "requiredInfo": "Pakolliset tiedot",
+      "state": "Tili",
+      "unansweredCounts": {
+        "all": "Yhteenkään ei ole vastattu",
+        "any": "Osa vastaamatta"
+      }
     },
     "history": {
       "actions": {
@@ -127,7 +147,9 @@
         "nominationSymbol": "Muutti ehdokkuuden tunnusta",
         "nominationUnconfirm": "Poisti ehdokkuuden vahvistuksen",
         "nominationsWrite": "Asettamisia muokattu",
-        "profileWrite": "Profiilia muokattu"
+        "profileWrite": "Profiilia muokattu",
+        "resetCopy": "Salasanan vaihtolinkki kopioitu",
+        "resetSend": "Salasanan vaihtolinkki lähetetty"
       },
       "actor": "tekijä {actor}",
       "changedFields": "Muutettu: {fields}",
@@ -151,6 +173,13 @@
         "open": "Avoin",
         "suspended": "Odottaa, kunnes tämä rekisteröitymistapa otetaan käyttöön ja ehdokassovellus on avoinna"
       }
+    },
+    "links": {
+      "noContestantApp": "Tämän projektin ehdokassovellukselle ei löytynyt osoitetta, joten linkkiä ei voi luoda. Jos projektilla on osoite, lataa sivu uudelleen.",
+      "none": "Linkille ei ole osoitetta. Avaa ehdokkaan sivu ja lähetä kutsu.",
+      "open": "Lähetä linkki",
+      "openFor": "Lähetä linkki: {name}",
+      "title": "Lähetä tai kopioi linkki: {name}"
     },
     "loadFailed": "Ehdokkaita ei voitu ladata. Yritä uudelleen.",
     "noName": "Ei nimeä",
@@ -251,6 +280,7 @@
       "invitationReplaced": "Kutsu uusittiin.",
       "linkCopied": "Linkki kopioitiin.",
       "linkSent": "Kirjautumislinkki lähetettiin.",
+      "resetSent": "Salasanan vaihtolinkki lähetettiin.",
       "saved": "Tallennettu."
     },
     "page": {

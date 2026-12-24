@@ -5,16 +5,16 @@
  *
  * Every action is an `adminFormAction`, which opens with the admin gate before the form is read and before a writer is built. The form is then parsed with explicit checks, and the writer's outcome is mapped to one of these answers:
  *
- * - `{ type: 'saved', version }` for an entity write, `{ type: 'done', … }` for the other writes, `{ type: 'link', link }` for a copied link and `{ type: 'revealed', userId, value }` for a revealed identifier;
+ * - `{ type: 'saved', version }` for an entity write, `{ type: 'done', … }` for the other writes and `{ type: 'revealed', userId, value }` for a revealed identifier;
  * - for a nomination write, `{ type: 'done', notice, nominations }` or, for a Confirm all of which only some landed, `{ type: 'partial', results, nominations }`, with the nominations read afresh;
  * - `fail(409, { type: 'changed', current })` when the entity was written since the page read it, with the entity as it now is, and `fail(409, { type: 'changed', nominations })` when a nomination was;
  * - `fail(422, { type: 'nominationRefused', outcome, nominations })` for a nomination write the database refused for another reason;
  * - `fail(422, { type: 'refused', reason })` for a refusal the page explains, `name-missing` among them for a fields save that would leave a required name empty;
  * - `fail(400 | 401 | 403 | 500, { type: 'error', error })` with a fixed text otherwise.
  *
- * `saveNomination` and `deleteNomination` answer as `nominationActions` says.
+ * `saveNomination` and `deleteNomination` answer as `nominationActions` says, `sendLink` and `copyLink` as `contestantLinkActions` does.
  *
- * A copied link, a registration code and a revealed identifier are each returned in one answer only and are never logged.
+ * A registration code and a revealed identifier are each returned in one answer only and are never logged.
  */
 
 import { log, MAX_ELECTION_SYMBOL_LENGTH, VersionedIdsSchema } from '@openvaa/app-shared';
@@ -26,6 +26,7 @@ import { createAdminWriter } from '#lib/api/adminWriter.ts';
 import { getProjectLocales, t } from '#lib/i18n/index.ts';
 import { match as isServedEntityType } from '#lib/routes/matchers/servedEntityType.ts';
 import { adminRpcFailure, badInput, forbidden, internalError } from '#lib/server/admin/actionFailures.ts';
+import { contestantAdminFailure, contestantLinkActions } from '#lib/server/admin/contestantLinks.ts';
 import { emailOf, jsonFieldOf, versionOf } from '#lib/server/admin/formFields.ts';
 import { mailNominationOutcome } from '#lib/server/admin/mailNominationOutcome.ts';
 import { nominationActions, readEntityNominations } from '#lib/server/admin/nominations.ts';
@@ -33,13 +34,12 @@ import { adminFormAction } from '#lib/server/admin/requireAdminAction.ts';
 import { contestantAppOrigin } from '#lib/server/project/appOrigins.ts';
 import { sameLocalizedName } from '#lib/utils/localizedText.ts';
 import { isCanonicalUuid } from '#lib/utils/uuid.ts';
-import type { ContestantAdminRefusal, NominationAction, ServedEntityType } from '@openvaa/app-shared';
+import type { NominationAction, ServedEntityType } from '@openvaa/app-shared';
 import type { ContestantPageRefusal } from '#lib/admin/contestants/labels.ts';
 import type {
   AdminContestantEntity,
   AdminEntityChanges,
   AdminEntityUpdateOutcome,
-  ContestantLinkTarget,
   EntityTable,
   NominationActionsOutcome
 } from '#lib/api/adminWriter.ts';
@@ -56,7 +56,6 @@ const MAX_CONFIRM_ALL_LENGTH = 256 * 1024;
 
 /** The admin writer the helpers below take. */
 type AdminWriter = ReturnType<typeof createAdminWriter>;
-type FunctionRefusal = { type: 'refused'; reason: ContestantAdminRefusal } | { type: 'failure'; status?: number };
 
 export async function load({ fetch, locals, params, parent, url, untrack }) {
   const { admitted } = await parent();
@@ -168,7 +167,7 @@ export const actions = {
     const email = emailOf(form.get('email'));
     if (!userId || !email) return badInput();
     const outcome = await writer.changeAddress(type, id, userId, email);
-    if (outcome.type !== 'success') return functionRefusal(outcome, 'changeAddress');
+    if (outcome.type !== 'success') return contestantAdminFailure(outcome, LOG_PREFIX, 'changeAddress');
     return {
       type: 'done' as const,
       notice: outcome.auditFailed
@@ -179,30 +178,14 @@ export const actions = {
     };
   }),
 
-  sendLink: adminFormAction(async (event, form, writer) => {
-    const { type, id } = target(event);
-    const linkTarget = linkTargetOf(form);
-    if (!linkTarget) return badInput();
-    const outcome = await writer.sendSignInLink(type, id, linkTarget);
-    if (outcome.type !== 'success') return functionRefusal(outcome, 'sendLink');
-    return { type: 'done' as const, notice: 'linkSent' as const };
-  }),
-
-  copyLink: adminFormAction(async (event, form, writer) => {
-    const { type, id } = target(event);
-    const linkTarget = linkTargetOf(form);
-    if (!linkTarget) return badInput();
-    const outcome = await writer.copySignInLink(type, id, linkTarget);
-    if (outcome.type !== 'success') return functionRefusal(outcome, 'copyLink');
-    return { type: 'link' as const, link: outcome.link };
-  }),
+  ...contestantLinkActions<RequestEvent>(target),
 
   reveal: adminFormAction(async (event, form, writer) => {
     const { type, id } = target(event);
     const userId = uuidOf(form.get('userId'));
     if (!userId) return badInput();
     const outcome = await writer.revealIdentifier(type, id, userId);
-    if (outcome.type !== 'success') return functionRefusal(outcome, 'reveal');
+    if (outcome.type !== 'success') return contestantAdminFailure(outcome, LOG_PREFIX, 'reveal');
     return { type: 'revealed' as const, userId, value: outcome.value };
   }),
 
@@ -313,13 +296,6 @@ async function nominationWriteAnswer(
   return { type: 'partial' as const, results, nominations };
 }
 
-/** The answer to a `contestant-admin` operation that did not succeed. A 403 from the function is a refusal for the caller. */
-function functionRefusal(outcome: FunctionRefusal, call: string) {
-  if (outcome.type === 'refused') return refused(outcome.reason);
-  if (outcome.status === 401 || outcome.status === 403) return forbidden();
-  return internalError(LOG_PREFIX, call);
-}
-
 /** The answer to an admin write RPC's refusal. */
 function rpcRefusal(type: 'forbidden' | 'invalid' | 'failure', call: string) {
   if (type === 'forbidden') return forbidden();
@@ -347,21 +323,6 @@ function booleanOf(value: FormDataEntryValue | null): boolean | null {
 /** A canonical uuid, or null. */
 function uuidOf(value: FormDataEntryValue | null): string | null {
   return isCanonicalUuid(value) ? value : null;
-}
-
-/** The account (`userId`) or the invitation (`invitationId`) a link is for. Exactly one must be given. */
-function linkTargetOf(form: FormData): ContestantLinkTarget | null {
-  const userId = form.get('userId');
-  const invitationId = form.get('invitationId');
-  if (userId !== null && invitationId === null) {
-    const id = uuidOf(userId);
-    return id ? { userId: id } : null;
-  }
-  if (invitationId !== null && userId === null) {
-    const id = uuidOf(invitationId);
-    return id ? { invitationId: id } : null;
-  }
-  return null;
 }
 
 /** An election symbol, trimmed; a blank one is null, which clears it. `undefined` when absent or longer than the database accepts. */

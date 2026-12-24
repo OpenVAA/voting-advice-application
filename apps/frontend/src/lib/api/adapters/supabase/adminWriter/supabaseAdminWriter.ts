@@ -67,8 +67,10 @@ import type {
   ContestantAdminOperation,
   ContestantAdminRefusal,
   ContestantAdminResults,
+  ContestantLastSignIn,
   ContestantLinkMail,
   ContestantListPage,
+  ContestantUnanswered,
   LocalizedString,
   NominationAction,
   NominationActionResult,
@@ -152,11 +154,20 @@ export type ContestantAdminOutcome<TOk extends object> =
 /** The list's filters as the list query holds them. An absent filter does not narrow the list. */
 export interface ContestantListFilters {
   state?: ContestantAccountState;
+  lastSignIn?: ContestantLastSignIn;
   confirmed?: boolean;
+  /** Whether the contestant has a nomination. */
+  nominated?: boolean;
+  /** Whether information the Contestant App requires of the contestant is missing. */
+  infoMissing?: boolean;
+  /** How many of the opinion questions the Contestant App asks the contestant are unanswered. */
+  unanswered?: ContestantUnanswered;
   /** An election id. */
   election?: string;
   /** A constituency id. */
   constituency?: string;
+  /** The id of the party a candidate is nominated by, itself or through a faction. */
+  party?: string;
 }
 
 /** What one list page is asked with. The page size is the Edge Function's and is never sent. */
@@ -172,8 +183,8 @@ export interface ListContestantsOptions {
   locale?: string;
 }
 
-/** The account or the open invitation a link is for: a recovery link for an account, a sign-in link for an invitation. */
-export type ContestantLinkTarget = { userId: string } | { invitationId: string };
+/** What a link is made for: an account, with the kind of link it gets, or an open invitation, which only gets a sign-in link. */
+export type ContestantLinkTarget = { userId: string; mail: ContestantLinkMail } | { invitationId: string };
 
 /** The properties an administrator sets on an entity through `update_entity_properties`, the one writer of an entity's properties, mapped to their columns on the way. A candidate takes the person names, an organization `name`; both take the rest. */
 export type AdminEntityChanges = {
@@ -670,9 +681,14 @@ export class SupabaseAdminWriter extends SupabaseSettingsAdminWriter {
       query: q ?? null,
       filters: {
         account_state: filters.state,
+        last_sign_in: filters.lastSignIn,
         confirmed: filters.confirmed,
+        nominated: filters.nominated,
+        required_info_missing: filters.infoMissing,
+        unanswered: filters.unanswered,
         election_id: filters.election,
-        constituency_id: filters.constituency
+        constituency_id: filters.constituency,
+        organization_id: filters.party
       },
       page,
       locale
@@ -748,13 +764,13 @@ export class SupabaseAdminWriter extends SupabaseSettingsAdminWriter {
   }
 
   /**
-   * Mail a recovery link to an account of the entity, or a sign-in link to an open invitation of it.
+   * Mail a password reset or a sign-in link to an account of the entity, or a sign-in link to an open invitation of it.
    * @param type - The entity type.
    * @param id - The entity.
    * @param target - The account or the invitation.
    * @returns The mail sent, or `throttled`, `no-address`, `privileged` or `not-found`, or a failure.
    */
-  async sendSignInLink(
+  async sendLink(
     type: ServedEntityType,
     id: string,
     target: ContestantLinkTarget
@@ -768,13 +784,13 @@ export class SupabaseAdminWriter extends SupabaseSettingsAdminWriter {
   }
 
   /**
-   * Make the link {@link sendSignInLink} would mail and return it instead, once. The link is as good as a password: it is returned only inside the `success` arm and is never logged here.
+   * Make the link {@link sendLink} would mail and return it instead, once. The link is as good as a password: it is returned only inside the `success` arm and is never logged here.
    * @param type - The entity type.
    * @param id - The entity.
    * @param target - The account or the invitation.
-   * @returns The mail kind and the link, or the refusals of {@link sendSignInLink}, or a failure.
+   * @returns The mail kind and the link, or the refusals of {@link sendLink}, or a failure.
    */
-  async copySignInLink(
+  async copyLink(
     type: ServedEntityType,
     id: string,
     target: ContestantLinkTarget
@@ -932,7 +948,7 @@ export class SupabaseAdminWriter extends SupabaseSettingsAdminWriter {
   }
 
   /**
-   * Invite an address to edit the entity. Nothing is mailed: {@link sendSignInLink} mails the invitation's link.
+   * Invite an address to edit the entity. Nothing is mailed: {@link sendLink} mails the invitation's link.
    * @param type - The entity type.
    * @param id - The entity.
    * @param email - The address.
@@ -1747,10 +1763,10 @@ export class SupabaseAdminWriter extends SupabaseSettingsAdminWriter {
   }
 }
 
-/** The body fields of a link operation: exactly one of the account and the invitation. */
+/** The body fields of a link operation: the account and its kind of link, or the invitation. */
 function linkBody(type: ServedEntityType, id: string, target: ContestantLinkTarget): Record<string, unknown> {
   return 'userId' in target
-    ? { entity_type: type, entity_id: id, user_id: target.userId }
+    ? { entity_type: type, entity_id: id, user_id: target.userId, mail: target.mail }
     : { entity_type: type, entity_id: id, invitation_id: target.invitationId };
 }
 

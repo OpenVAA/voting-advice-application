@@ -5,7 +5,7 @@
 One account of a contestant as the Admin App's contestant page shows it: the support summary and the controls an admin uses on the account.
 
 - The summary: the address and whether it is confirmed, whether a password is set, the sign-in method, the last sign-in, the preferred language and the masked identifier, or the full one once revealed.
-- The controls: reveal the identifier, change the address, send or copy a sign-in link, and remove the account's access to the contestant. Changing the address and removing access ask first, in a prompt in place of the button that names the person; copying a link warns first, in a dialog, that the link is as good as a password.
+- The controls: reveal the identifier, change the address, send or copy a password reset link or a sign-in link, and remove the account's access to the contestant. Changing the address and removing access ask first, in a prompt in place of the button that names the person; copying a link warns first, in a dialog, that the link is as good as a password.
 - A privileged account, one that holds or has been invited to more access than a contestant, shows why it cannot be changed here, and none of the controls: the database refuses each of them for such an account.
 - Every control is a form posted to one of the page's actions, enhanced with `submit`.
 
@@ -14,7 +14,7 @@ One account of a contestant as the Admin App's contestant page shows it: the sup
 - `account`: the account.
 - `contestantName`: the contestant's name, which the confirmations name.
 - `revealed`: the full identifier, once revealed.
-- `noLinkReasonId`: the id of the visible sentence that says why no sign-in link can be made; while it is set, the buttons that send or copy one are disabled and described by it.
+- `noLinkReasonId`: the id of the visible sentence that says why no link can be made; while it is set, the buttons that send or copy one are disabled and described by it.
 - `submit`: the enhance callback of every form.
 - Any valid attributes of a `<section>` element.
 
@@ -26,6 +26,7 @@ One account of a contestant as the Admin App's contestant page shows it: the sup
 -->
 
 <script lang="ts">
+  import { CONTESTANT_LINK_MAILS } from '@openvaa/app-shared';
   import { FormField } from '#lib/admin/components/formField/index.ts';
   import { localeName } from '#lib/admin/utils/localeNames.ts';
   import { Button } from '#lib/components/button/index.ts';
@@ -33,7 +34,7 @@ One account of a contestant as the Admin App's contestant page shows it: the sup
   import { getAppContext } from '#lib/contexts/app/index.ts';
   import { concatClass } from '#lib/utils/components.ts';
   import { enhance } from '$app/forms';
-  import CopyLinkDialog from './CopyLinkDialog.svelte';
+  import ContestantLinkButtons from './ContestantLinkButtons.svelte';
   import { preventImplicitSubmit, submitIfValid } from '../confirmedForm';
   import type { AccountSummaryProps } from './AccountSummary.type';
 
@@ -140,6 +141,7 @@ One account of a contestant as the Admin App's contestant page shows it: the sup
         modalTitle={t('adminApp.contestants.dialogs.changeAddress.title')}
         confirmLabel={t('adminApp.contestants.actions.changeAddress')}
         onConfirm={() => submitIfValid(changeAddressForm)}
+        class="w-auto"
         data-testid="admin-contestant-change-address">
         <p data-testid="admin-contestant-change-address-body">
           {t('adminApp.contestants.dialogs.changeAddress.current', { person })}
@@ -149,22 +151,14 @@ One account of a contestant as the Admin App's contestant page shows it: the sup
     </div>
 
     <div class="gap-sm flex flex-wrap">
-      <form method="POST" action="?/sendLink" use:enhance={submit}>
-        <input type="hidden" name="userId" value={account.user_id} />
-        <Button
-          type="submit"
-          text={t('adminApp.contestants.actions.sendLink')}
-          disabled={!!noLinkReasonId}
-          disabledReasonId={noLinkReasonId}
-          class="w-auto"
-          data-testid="admin-contestant-send-link" />
-      </form>
-
-      <CopyLinkDialog
-        target={{ userId: account.user_id }}
-        {contestantName}
-        {noLinkReasonId}
-        data-testid="admin-contestant-copy-link" />
+      {#each CONTESTANT_LINK_MAILS as mail (mail)}
+        <ContestantLinkButtons
+          target={{ userId: account.user_id, mail }}
+          {contestantName}
+          {noLinkReasonId}
+          {submit}
+          testIdPrefix="admin-contestant" />
+      {/each}
 
       <!-- The form holds no button: the confirmation outside it submits it, so no button of the dialog can. -->
       <form method="POST" action="?/detach" use:enhance={submit} bind:this={detachForm} class="hidden">
@@ -176,6 +170,7 @@ One account of a contestant as the Admin App's contestant page shows it: the sup
         modalTitle={t('adminApp.contestants.dialogs.detach.title')}
         confirmLabel={t('adminApp.contestants.actions.detach')}
         onConfirm={() => detachForm?.requestSubmit()}
+        class="w-auto"
         data-testid="admin-contestant-detach">
         <p data-testid="admin-contestant-detach-body">
           {t('adminApp.contestants.dialogs.detach.body', { person, contestant: contestantName })}

@@ -83,7 +83,7 @@ function render(
   });
   component = mount(ContestantList, {
     target,
-    props: { type, rows, columns, caption: 'The contestants', ...extra }
+    props: { type, rows, columns, caption: 'The contestants', onLinkSent: () => {}, ...extra }
   });
   flushSync();
   return target;
@@ -101,13 +101,14 @@ describe('ContestantList', () => {
     expect(table.getAttribute('data-testid')).toBe('admin-contestants-table');
     expect(table.querySelector('caption')?.textContent?.trim()).toBe('The contestants');
     const headers = Array.from(table.querySelectorAll('thead th'));
-    expect(headers).toHaveLength(7);
+    expect(headers).toHaveLength(8);
     for (const header of headers) expect(header.getAttribute('scope')).toBe('col');
     expect(headers.map((h) => h.textContent?.trim())).toEqual([
       'adminApp.contestants.columns.name',
       'adminApp.contestants.columns.state',
       'adminApp.contestants.columns.confirmed',
       'adminApp.contestants.columns.email',
+      'adminApp.contestants.columns.links',
       'adminApp.contestants.columns.identifier',
       'Regional election',
       'Municipal election'
@@ -177,6 +178,9 @@ describe('ContestantList', () => {
     expect(email).toContain('first@example.org');
     expect(email).toContain('adminApp.contestants.emailMore{"count":2}');
     expect(email).not.toContain('second@example.org');
+    expect(cells(target, 0)[4].querySelector('button')?.getAttribute('aria-label')).toBe(
+      'adminApp.contestants.links.openFor{"name":"Test Party"}'
+    );
   });
 
   it('shows no address and the masked identifier for an identity-provider account', () => {
@@ -189,14 +193,15 @@ describe('ContestantList', () => {
     ]);
     const row0 = cells(target, 0);
     expect(row0[3].textContent?.trim()).toBe('');
-    expect(row0[4].textContent?.trim()).toBe('010190-***X');
+    expect(row0[4].querySelector('button'), 'nobody to send a link to').toBeNull();
+    expect(row0[5].textContent?.trim()).toBe('010190-***X');
   });
 
   it('adds the external id column when a row has one', () => {
     const target = render('candidate', [row({ external_id: 'ext-1' })]);
     const headers = Array.from(target.querySelectorAll('thead th')).map((h) => h.textContent?.trim());
     expect(headers).toContain('adminApp.contestants.columns.externalId');
-    expect(cells(target, 0)[5].textContent?.trim()).toBe('ext-1');
+    expect(cells(target, 0)[6].textContent?.trim()).toBe('ext-1');
   });
 
   it('passes the pagination and the texts of an empty list', () => {

@@ -2,11 +2,11 @@
 
 # Admin contestant page
 
-One candidate or party, where an admin resolves a support case. Back returns to the contestant list as it was left, its search, filters and page included, when the page was opened from it, and to the list's first page otherwise. Open in Contestant App, beside the title, is a link to the entity's home in the Contestant App, where the admin acts as the entity in the same tab; Edit nominations beside it opens the entity's nominations there. Both are disabled, as are the buttons that send or copy a sign-in link, and a sentence beside the two links says why, when no address was found for the project's Contestant App.
+One candidate or party, where an admin resolves a support case. Back returns to the contestant list as it was left, its search, filters and page included, when the page was opened from it, and to the list's first page otherwise. Open in Contestant App, beside the title, is a link to the entity's home in the Contestant App, where the admin acts as the entity in the same tab; Edit nominations beside it opens the entity's nominations there. Both are disabled, as are the buttons that send or copy a link, and a sentence beside the two links says why, when no address was found for the project's Contestant App.
 
 - **Details**: the names, edited per locale for a localized name; the portrait; and whether the contestant is confirmed, set and cleared behind a dialog that says what voters will see. Every write carries the version the page was loaded with, and one over a newer row is refused: the page then says so and reloads, so every form shows the current row and carries its version.
 - **Nominations**: each nomination with its parent's status, symbol and confirmation, added, edited and removed by an admin who may; a nomination whose parent is requested links to the Pending tasks queue narrowed to that request. A holder of `nomination.confirm` saves a symbol, confirms or unconfirms one nomination, or confirms all that can be; a project editor confirms nothing. A write over a newer nomination is refused, and the panel says so and shows the nominations as they now are.
-- **Accounts**: each account with its support summary and its controls: reveal the identifier, change the address, send or copy a sign-in link, remove access. After access is removed, focus moves to the new-invitation address.
+- **Accounts**: each account with its support summary and its controls: reveal the identifier, change the address, send or copy a password reset link or a sign-in link, remove access. After access is removed, focus moves to the new-invitation address.
 - **Invitations**: each invitation with its state; reissue, change the address of an unclaimed one, send or copy its link, or invite a new address or by a registration code, where the project lets the contestant register that way. A registration code that is made is kept above the list until the admin dismisses it, whatever else is done on the page, and focus moves to it when it is made.
 - **History**: the administrator actions recorded on the contestant, with the acting admin's address.
 
@@ -30,7 +30,7 @@ Every form is enhanced: a write that landed reloads the page's data, and its res
   } from '#lib/admin/contestants/components/index.ts';
   import { contestantDisplayName } from '#lib/admin/contestants/contestantDisplayName.ts';
   import { invitationModes } from '#lib/admin/contestants/invitationModes.ts';
-  import { refusalKey } from '#lib/admin/contestants/labels.ts';
+  import { LINK_KEYS, refusalKey } from '#lib/admin/contestants/labels.ts';
   import { parentName } from '#lib/admin/contestants/nominationParent.ts';
   import { ACCEPTED_IMAGE_TYPES } from '#lib/admin/imageUpload.ts';
   import { serializePendingTasksQuery } from '#lib/admin/pendingTasks/listQuery.ts';
@@ -64,7 +64,8 @@ Every form is enhanced: a write that landed reloads the page's data, and its res
     addressChanged: 'adminApp.contestants.notices.addressChanged',
     addressChangedNoticeFailed: 'adminApp.contestants.notices.addressChangedNoticeFailed',
     addressChangedAuditFailed: 'adminApp.contestants.notices.addressChangedAuditFailed',
-    linkSent: 'adminApp.contestants.notices.linkSent',
+    linkSent: LINK_KEYS['sign-in'].sent,
+    resetSent: LINK_KEYS.recovery.sent,
     nominationConfirmed: 'adminApp.contestants.nominations.notices.nominationConfirmed',
     nominationUnconfirmed: 'adminApp.contestants.nominations.notices.nominationUnconfirmed',
     symbolSaved: 'adminApp.contestants.nominations.notices.symbolSaved',

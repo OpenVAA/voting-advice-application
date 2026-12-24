@@ -14,4 +14,8 @@ export type ContestantListProps = Omit<
    * The columns, as `contestantColumns` makes them for the page.
    */
   columns: ReadonlyArray<ContestantColumn>;
+  /**
+   * Called with the sentence that says a password reset or a sign-in link was sent.
+   */
+  onLinkSent: (message: string) => void;
 };

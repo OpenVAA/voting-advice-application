@@ -6,18 +6,20 @@ One page of the Admin App's contestant list as a `CollectionList`, with a row pe
 
 - The name column stays in view while the table scrolls sideways, which the nomination columns, one per election, can make it do.
 - The email column shows the first address the contestant's accounts have and how many accounts more; an address an identity provider made is never delivered, so such an account shows none.
+- The links column has a button that opens a `ContestantLinkDialog`, on the row of a contestant whom a link can reach.
 - The identifier column shows the first masked identifier of the accounts.
 
 ### Properties
 
 - `type`: the entity type of the rows.
+- `onLinkSent`: called with the sentence that says a link was sent.
 - `columns`: the columns, as `contestantColumns` makes them.
 - Any other property of a `CollectionList`.
 
 ### Usage
 
 ```tsx
-<ContestantList type="candidate" rows={page.rows} {columns} caption={t('adminApp.contestants.tabs.candidate')} />
+<ContestantList type="candidate" rows={page.rows} {columns} {onLinkSent} caption={t('adminApp.contestants.tabs.candidate')} />
 ```
 -->
 
@@ -25,15 +27,17 @@ One page of the Admin App's contestant list as a `CollectionList`, with a row pe
   import { CollectionList } from '#lib/admin/components/collectionList/index.ts';
   import { contestantDisplayName } from '#lib/admin/contestants/contestantDisplayName.ts';
   import { ACCOUNT_STATE_KEYS } from '#lib/admin/contestants/labels.ts';
+  import { Button } from '#lib/components/button/index.ts';
   import { getAppContext } from '#lib/contexts/app/index.ts';
   import { translate } from '#lib/i18n/index.ts';
+  import ContestantLinkDialog from './ContestantLinkDialog.svelte';
   import NominationCell from './NominationCell.svelte';
   import type { ContestantListRow } from '@openvaa/app-shared';
   import type { AdminColumn } from '#lib/admin/components/table/index.ts';
   import type { ContestantColumn } from '../columns';
   import type { ContestantListProps } from './ContestantList.type';
 
-  let { type, columns, ...restProps }: ContestantListProps = $props();
+  let { type, columns, onLinkSent, ...restProps }: ContestantListProps = $props();
 
   // `t` and `getRoute` are stable references; `locale` is a reactive accessor and is read as `ctx.locale`.
   const ctx = getAppContext();
@@ -60,6 +64,13 @@ One page of the Admin App's contestant list as a `CollectionList`, with a row pe
     return row.accounts.find((account) => account.masked_identifier)?.masked_identifier ?? '';
   }
 
+  /** Whether the contestant has an address or an invitation that a link could be made for. */
+  function reachable(row: ContestantListRow): boolean {
+    return row.account_state === 'invited' || firstAddress(row) !== undefined;
+  }
+
+  let linkDialog = $state<ContestantLinkDialog | undefined>();
+
   /** The nomination columns by election id, which is the column's `id`. */
   const nominationColumns = $derived(
     new Map(columns.flatMap((column) => (column.kind === 'nomination' ? [[column.electionId, column] as const] : [])))
@@ -84,6 +95,8 @@ One page of the Admin App's contestant list as a `CollectionList`, with a row pe
           };
         case 'email':
           return { id: column.kind, header, sticky, cell: emailCell, cellTestId: 'admin-contestants-cell-email' };
+        case 'links':
+          return { id: column.kind, header, sticky, cell: linksCell, cellTestId: 'admin-contestants-cell-links' };
         case 'identifier':
           return {
             id: column.kind,
@@ -133,6 +146,19 @@ One page of the Admin App's contestant list as a `CollectionList`, with a row pe
       >{/if}{/if}
 {/snippet}
 
+{#snippet linksCell(row: ContestantListRow)}
+  {#if reachable(row)}
+    {@const name = nameOf(row)}
+    <Button
+      type="button"
+      text={t('adminApp.contestants.links.open')}
+      aria-label={t('adminApp.contestants.links.openFor', { name })}
+      class="w-auto whitespace-nowrap"
+      onclick={() => linkDialog?.open(row.id, name)}
+      data-testid="admin-contestants-links-open" />
+  {/if}
+{/snippet}
+
 {#snippet nominationCell(row: ContestantListRow, electionId: string)}
   <NominationCell
     nominations={row.nominations.filter((nomination) => nomination.election_id === electionId)}
@@ -151,3 +177,6 @@ One page of the Admin App's contestant list as a `CollectionList`, with a row pe
   regionLabel={t('adminApp.contestants.columns.nominationsRegion')}
   emptyText={t('adminApp.contestants.empty')}
   noResultsText={t('adminApp.contestants.noResults')} />
+
+<!-- bind: keep — linkDialog is a $state single ref; read in the row buttons' handlers -->
+<ContestantLinkDialog bind:this={linkDialog} {type} onSent={onLinkSent} />

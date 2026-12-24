@@ -1,5 +1,12 @@
 import { isKeyOf } from '#lib/admin/utils/isKeyOf.ts';
-import type { ContestantAccountState, ContestantAdminRefusal, ContestantAuditAction } from '@openvaa/app-shared';
+import type {
+  ContestantAccountState,
+  ContestantAdminRefusal,
+  ContestantAuditAction,
+  ContestantLastSignIn,
+  ContestantLinkMail,
+  ContestantUnanswered
+} from '@openvaa/app-shared';
 import type { EntityType } from '@openvaa/data';
 import type { TranslationKey } from '#types/index.ts';
 
@@ -31,6 +38,40 @@ export const ACCOUNT_STATE_KEYS: Readonly<Record<ContestantAccountState, Transla
   invited: 'adminApp.contestants.states.invited',
   email: 'adminApp.contestants.states.email',
   'identity-provider': 'adminApp.contestants.states.identityProvider'
+};
+
+/** The label of each time since the last sign-in that the list is filtered by. */
+export const LAST_SIGN_IN_KEYS: Readonly<Record<ContestantLastSignIn, TranslationKey>> = {
+  never: 'adminApp.contestants.account.neverSignedIn',
+  'last-7-days': 'adminApp.contestants.filters.lastSignIns.last7Days',
+  'over-7-days': 'adminApp.contestants.filters.lastSignIns.over7Days',
+  'over-30-days': 'adminApp.contestants.filters.lastSignIns.over30Days'
+};
+
+/** The label of each number of unanswered opinion questions that the list is filtered by. */
+export const UNANSWERED_KEYS: Readonly<Record<ContestantUnanswered, TranslationKey>> = {
+  any: 'adminApp.contestants.filters.unansweredCounts.any',
+  all: 'adminApp.contestants.filters.unansweredCounts.all'
+};
+
+/** What each kind of link is called: on the buttons that send and copy one, beside a copied one, and once it was sent. */
+export const LINK_KEYS: Readonly<
+  Record<ContestantLinkMail, Record<'send' | 'copy' | 'label' | 'warning' | 'sent', TranslationKey>>
+> = {
+  recovery: {
+    send: 'adminApp.contestants.actions.sendReset',
+    copy: 'adminApp.contestants.actions.copyReset',
+    label: 'adminApp.contestants.dialogs.copyLink.resetLabel',
+    warning: 'adminApp.contestants.dialogs.copyLink.resetBody',
+    sent: 'adminApp.contestants.notices.resetSent'
+  },
+  'sign-in': {
+    send: 'adminApp.contestants.actions.sendLink',
+    copy: 'adminApp.contestants.actions.copyLink',
+    label: 'adminApp.contestants.dialogs.copyLink.label',
+    warning: 'adminApp.contestants.dialogs.copyLink.body',
+    sent: 'adminApp.contestants.notices.linkSent'
+  }
 };
 
 /** The label of each audit action. A nomination merge or delete is labelled here as done on a party; `ALLIANCE_ACTION_KEYS` labels it on an alliance. */
@@ -69,6 +110,12 @@ export const ALLIANCE_ACTION_KEYS: Readonly<Partial<Record<ContestantAuditAction
   'nomination.delete': 'adminApp.contestants.history.actions.nominationDeleteAlliance'
 };
 
+/** The labels of the link actions when the link was a password reset. */
+export const RESET_ACTION_KEYS: Readonly<Partial<Record<ContestantAuditAction, TranslationKey>>> = {
+  'link.send': 'adminApp.contestants.history.actions.resetSend',
+  'link.copy': 'adminApp.contestants.history.actions.resetCopy'
+};
+
 /** The label of each entity column an audit entry can name. */
 export const FIELD_KEYS: Readonly<Record<string, TranslationKey>> = {
   first_name: 'common.firstName',
@@ -100,9 +147,18 @@ export function refusalKey(reason: unknown): TranslationKey {
  * The label key of an audit action, or `undefined` for an action this list does not know.
  * @param action - The action as the history carries it.
  * @param entityType - The type of the entity the entry was recorded on.
+ * @param fields - The entry's fields, which hold the kind of link for a link action.
  * @returns The key, or `undefined`.
  */
-export function historyActionKey(action: string, entityType: EntityType): TranslationKey | undefined {
+export function historyActionKey(
+  action: string,
+  entityType: EntityType,
+  fields: ReadonlyArray<string> = []
+): TranslationKey | undefined {
   if (!isKeyOf(HISTORY_ACTION_KEYS, action)) return undefined;
-  return (entityType === 'alliance' ? ALLIANCE_ACTION_KEYS[action] : undefined) ?? HISTORY_ACTION_KEYS[action];
+  return (
+    (fields.includes('recovery') ? RESET_ACTION_KEYS[action] : undefined) ??
+    (entityType === 'alliance' ? ALLIANCE_ACTION_KEYS[action] : undefined) ??
+    HISTORY_ACTION_KEYS[action]
+  );
 }

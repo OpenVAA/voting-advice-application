@@ -23,6 +23,7 @@
       "confirm": "Bekræft",
       "copy": "Kopiér",
       "copyLink": "Kopiér login-link",
+      "copyReset": "Kopiér link til nulstilling af adgangskode",
       "createInvitation": "Inviter",
       "detach": "Fjern adgang",
       "replaceInvitation": "Forny invitation",
@@ -30,6 +31,7 @@
       "save": "Gem navnene",
       "saveAgain": "Gem navnene igen",
       "sendLink": "Send login-link",
+      "sendReset": "Send nulstilling af adgangskode",
       "unconfirm": "Fjern bekræftelse",
       "uploadImage": "Upload billede"
     },
@@ -40,6 +42,7 @@
       "email": "E-mail",
       "externalId": "Eksternt id",
       "identifier": "Personlig identifikator",
+      "links": "Hjælp til login",
       "name": "Navn",
       "nominationsRegion": "Opstillinger pr. valg",
       "party": "Parti",
@@ -66,6 +69,8 @@
       "copyLink": {
         "body": "Alle, der har dette link, kan logge ind som {contestant}. Behandl det som en adgangskode: giv det kun til dem, via en kanal du stoler på. Det virker én gang og kun indtil et nyere link oprettes.",
         "label": "Login-link",
+        "resetBody": "Alle, der har dette link, kan vælge en ny adgangskode og logge ind som {contestant}. Behandl det som en adgangskode: giv det kun til dem, via en kanal du stoler på. Det virker én gang og kun indtil et nyere link oprettes.",
+        "resetLabel": "Link til nulstilling af adgangskode",
         "show": "Vis linket",
         "title": "Kopiér login-link"
       },
@@ -96,7 +101,22 @@
     },
     "filters": {
       "confirmed": "Bekræftelse",
-      "state": "Konto"
+      "infoComplete": "Alt er udfyldt",
+      "infoMissing": "Noget mangler",
+      "lastSignIns": {
+        "last7Days": "Inden for de sidste 7 dage",
+        "over30Days": "For mere end 30 dage siden",
+        "over7Days": "For mere end 7 dage siden"
+      },
+      "nominatedNo": "Ingen opstillinger",
+      "nominatedYes": "Har opstillinger",
+      "opinions": "Holdningsspørgsmål",
+      "requiredInfo": "Påkrævede oplysninger",
+      "state": "Konto",
+      "unansweredCounts": {
+        "all": "Ingen er besvaret",
+        "any": "Nogle er ubesvarede"
+      }
     },
     "history": {
       "actions": {
@@ -127,7 +147,9 @@
         "nominationSymbol": "Ændrede en opstillings symbol",
         "nominationUnconfirm": "Fjernede bekræftelsen af en opstilling",
         "nominationsWrite": "Opstillinger redigeret",
-        "profileWrite": "Profil redigeret"
+        "profileWrite": "Profil redigeret",
+        "resetCopy": "Link til nulstilling af adgangskode kopieret",
+        "resetSend": "Link til nulstilling af adgangskode sendt"
       },
       "actor": "af {actor}",
       "changedFields": "Ændret: {fields}",
@@ -151,6 +173,13 @@
         "open": "Åben",
         "suspended": "Afventer, indtil denne måde at registrere sig på slås til, og kandidatmodulet er åbent"
       }
+    },
+    "links": {
+      "noContestantApp": "Der blev ikke fundet nogen adresse til projektets kandidatmodul, så der kan ikke laves et link. Hvis projektet har en adresse, så genindlæs siden.",
+      "none": "Der er ingen adresse, et link kan sendes til. Åbn kandidatens side for at invitere en.",
+      "open": "Send et link",
+      "openFor": "Send et link: {name}",
+      "title": "Send eller kopiér et link: {name}"
     },
     "loadFailed": "Kandidaterne kunne ikke indlæses. Prøv igen.",
     "noName": "Intet navn",
@@ -251,6 +280,7 @@
       "invitationReplaced": "Invitationen blev fornyet.",
       "linkCopied": "Linket blev kopieret.",
       "linkSent": "Login-linket blev sendt.",
+      "resetSent": "Linket til nulstilling af adgangskoden blev sendt.",
       "saved": "Gemt."
     },
     "page": {

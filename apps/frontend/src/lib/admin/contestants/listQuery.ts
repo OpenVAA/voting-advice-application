@@ -1,12 +1,23 @@
-import { CONTESTANT_ACCOUNT_STATES, SERVED_ENTITY_TYPES } from '@openvaa/app-shared';
+import {
+  CONTESTANT_ACCOUNT_STATES,
+  CONTESTANT_LAST_SIGN_INS,
+  CONTESTANT_UNANSWERED,
+  SERVED_ENTITY_TYPES
+} from '@openvaa/app-shared';
 import { choiceKey, defineListQuery, flagKey, pageKey, searchKey, uuidKey } from '#lib/admin/utils/listQuery.ts';
 import { listHref, pageCount } from '#lib/admin/utils/urlList.ts';
-import type { ContestantAccountState, ServedEntityType } from '@openvaa/app-shared';
+import type {
+  ContestantAccountState,
+  ContestantLastSignIn,
+  ContestantUnanswered,
+  ServedEntityType
+} from '@openvaa/app-shared';
+import type { ContestantListFilters } from '#lib/api/adminWriter.ts';
 
 /**
  * The contestant list's state as the address bar carries it, so a list view can be bookmarked, shared and reloaded.
  *
- * The keys are `tab`, `q`, `state`, `confirmed`, `election`, `constituency` and `page`. The page size is the Edge Function's and is never in the URL. The shape is the admin writer's list options without the locale, so a parsed query is passed to it as it is.
+ * The keys are `tab`, `q`, `page` and the names of the filters. The party filter is of candidates alone and is dropped on the other tab. The page size is the Edge Function's and is never in the URL. The shape is the admin writer's list options without the locale, so a parsed query is passed to it as it is.
  */
 export interface ContestantListQuery {
   /** The entity type listed. */
@@ -16,35 +27,34 @@ export interface ContestantListQuery {
   /** The page, from 1. */
   page: number;
   /** The filters set; an absent one does not narrow the list. */
-  filters: {
-    state?: ContestantAccountState;
-    confirmed?: boolean;
-    /** An election id, in lower case. */
-    election?: string;
-    /** A constituency id, in lower case. */
-    constituency?: string;
-  };
+  filters: ContestantListFilters;
 }
 
 const QUERY = defineListQuery({
   tab: choiceKey<ServedEntityType>(SERVED_ENTITY_TYPES, 'candidate'),
   q: searchKey(),
   state: choiceKey<ContestantAccountState>(CONTESTANT_ACCOUNT_STATES),
+  lastSignIn: choiceKey<ContestantLastSignIn>(CONTESTANT_LAST_SIGN_INS),
   confirmed: flagKey(),
+  nominated: flagKey(),
+  infoMissing: flagKey(),
+  unanswered: choiceKey<ContestantUnanswered>(CONTESTANT_UNANSWERED),
   election: uuidKey(),
   constituency: uuidKey(),
+  party: uuidKey(),
   page: pageKey()
 });
 
 /**
  * Read the list query from the address bar.
  *
- * The parameters are any text at all: a value that is not one this list knows is dropped to its default, so every address parses to a query the Edge Function accepts. The tab is `candidate` or `organization`, the page an integer from 1 up to the highest the function reads, the search trimmed and cut to the length it accepts, the account state and the confirmation one of their known values, and the election and constituency uuids in lower case.
+ * The parameters are any text at all: a value that is not one this list knows is dropped to its default, so every address parses to a query the Edge Function accepts. The tab is `candidate` or `organization`, the page an integer from 1 up to the highest the function reads, the search trimmed and cut to the length it accepts, every filter with fixed values one of them, and the election, constituency and party uuids in lower case.
  * @param params - The URL's search parameters.
  * @returns The query, with absent keys for the filters and the search it does not set.
  */
 export function parseContestantListQuery(params: URLSearchParams): ContestantListQuery {
   const { tab, q, page, ...filters } = QUERY.parse(params);
+  if (tab !== 'candidate') delete filters.party;
   return { tab, page, filters, ...(q && { q }) };
 }
 

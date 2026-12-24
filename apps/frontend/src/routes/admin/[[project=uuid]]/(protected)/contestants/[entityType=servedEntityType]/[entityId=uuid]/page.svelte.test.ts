@@ -266,8 +266,10 @@ describe('the links into the Contestant App', () => {
     }
   });
 
-  it('come with buttons that send or copy a sign-in link, disabled for the same reason when the project has no address', () => {
+  it('come with buttons that send or copy a link, disabled for the same reason when the project has no address', () => {
     const buttons = [
+      'admin-contestant-send-reset',
+      'admin-contestant-copy-reset',
       'admin-contestant-send-link',
       'admin-contestant-copy-link',
       'admin-contestant-invitation-send-link',

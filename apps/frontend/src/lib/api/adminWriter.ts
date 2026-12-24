@@ -22,6 +22,7 @@ export type {
   AnswersFitOutcome,
   AnswerTotal,
   ContestantLinkTarget,
+  ContestantListFilters,
   CreateCategoryOutcome,
   CreateQuestionOutcome,
   DeleteCategoryOutcome,

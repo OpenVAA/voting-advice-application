@@ -128,15 +128,20 @@ describe('AccountSummary', () => {
     expect(revealed.querySelector('[data-testid="admin-contestant-reveal"]')).toBeNull();
   });
 
-  it('offers reveal, change address, send link, copy link and detach for an account that is not privileged', () => {
+  it('offers reveal, change address, detach and both kinds of link, sent or copied, for an account that is not privileged', () => {
     const target = render(account({ masked_identifier: '123***89' }));
-    for (const control of ['reveal', 'change-address', 'send-link', 'copy-link', 'detach'])
+    for (const control of ['reveal', 'change-address', 'send-reset', 'copy-reset', 'send-link', 'copy-link', 'detach'])
       expect(target.querySelector(`[data-testid="admin-contestant-${control}"]`), control).not.toBeNull();
     const userIds = Array.from(target.querySelectorAll<HTMLInputElement>('input[type="hidden"][name="userId"]')).map(
       (input) => input.value
     );
     expect(userIds.length).toBeGreaterThanOrEqual(4);
     expect(new Set(userIds)).toEqual(new Set([USER]));
+    const mails = Array.from(target.querySelectorAll<HTMLInputElement>('form[action="?/sendLink"] [name="mail"]'));
+    expect(mails.map(({ value, form }) => [value, form?.textContent.trim()])).toEqual([
+      ['recovery', 'adminApp.contestants.actions.sendReset'],
+      ['sign-in', 'adminApp.contestants.actions.sendLink']
+    ]);
   });
 
   it('names the person and the contestant in the detach prompt, in place of the button, and posts only on Confirm', async () => {
@@ -200,7 +205,7 @@ describe('AccountSummary', () => {
   it('shows a privileged account without the controls that would change it', () => {
     const target = render(account({ privileged: true, masked_identifier: '123***89' }));
     expect(target.textContent).toContain('adminApp.contestants.account.privileged');
-    for (const control of ['reveal', 'change-address', 'send-link', 'copy-link', 'detach'])
+    for (const control of ['reveal', 'change-address', 'send-reset', 'copy-reset', 'send-link', 'copy-link', 'detach'])
       expect(target.querySelector(`[data-testid="admin-contestant-${control}"]`), control).toBeNull();
   });
 });

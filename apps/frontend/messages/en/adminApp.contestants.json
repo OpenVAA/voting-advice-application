@@ -23,6 +23,7 @@
       "confirm": "Confirm",
       "copy": "Copy",
       "copyLink": "Copy sign-in link",
+      "copyReset": "Copy password reset link",
       "createInvitation": "Invite",
       "detach": "Remove access",
       "replaceInvitation": "Reissue invitation",
@@ -30,6 +31,7 @@
       "save": "Save names",
       "saveAgain": "Save names again",
       "sendLink": "Send sign-in link",
+      "sendReset": "Send password reset",
       "unconfirm": "Remove confirmation",
       "uploadImage": "Upload image"
     },
@@ -40,6 +42,7 @@
       "email": "Email",
       "externalId": "External id",
       "identifier": "Personal identifier",
+      "links": "Sign-in help",
       "name": "Name",
       "nominationsRegion": "Nominations by election",
       "party": "Party",
@@ -66,6 +69,8 @@
       "copyLink": {
         "body": "Anyone who has this link can sign in as {contestant}. Treat it like a password: give it only to them, through a channel you trust. It works once, and only until a newer link is made.",
         "label": "Sign-in link",
+        "resetBody": "Anyone who has this link can set a new password and sign in as {contestant}. Treat it like a password: give it only to them, through a channel you trust. It works once, and only until a newer link is made.",
+        "resetLabel": "Password reset link",
         "show": "Show the link",
         "title": "Copy sign-in link"
       },
@@ -96,7 +101,22 @@
     },
     "filters": {
       "confirmed": "Confirmation",
-      "state": "Account"
+      "infoComplete": "All given",
+      "infoMissing": "Some is missing",
+      "lastSignIns": {
+        "last7Days": "In the last 7 days",
+        "over30Days": "More than 30 days ago",
+        "over7Days": "More than 7 days ago"
+      },
+      "nominatedNo": "No nominations",
+      "nominatedYes": "Has nominations",
+      "opinions": "Opinion questions",
+      "requiredInfo": "Required information",
+      "state": "Account",
+      "unansweredCounts": {
+        "all": "None answered",
+        "any": "Some unanswered"
+      }
     },
     "history": {
       "actions": {
@@ -127,7 +147,9 @@
         "nominationSymbol": "Changed a nomination's symbol",
         "nominationUnconfirm": "Unconfirmed a nomination",
         "nominationsWrite": "Nominations edited",
-        "profileWrite": "Profile edited"
+        "profileWrite": "Profile edited",
+        "resetCopy": "Password reset link copied",
+        "resetSend": "Password reset link sent"
       },
       "actor": "by {actor}",
       "changedFields": "Changed: {fields}",
@@ -151,6 +173,13 @@
         "open": "Open",
         "suspended": "On hold until this way of registering is turned on and the Contestant App is open"
       }
+    },
+    "links": {
+      "noContestantApp": "No address was found for this project’s Contestant App, so no link can be made. If the project has one, reload the page.",
+      "none": "There is no address a link could be sent to. Open the contestant’s page to invite one.",
+      "open": "Send a link",
+      "openFor": "Send a link: {name}",
+      "title": "Send or copy a link: {name}"
     },
     "loadFailed": "The contestants could not be loaded. Please try again.",
     "noName": "No name",
@@ -251,6 +280,7 @@
       "invitationReplaced": "The invitation was reissued.",
       "linkCopied": "The link was copied.",
       "linkSent": "The sign-in link was sent.",
+      "resetSent": "The password reset link was sent.",
       "saved": "Saved."
     },
     "page": {

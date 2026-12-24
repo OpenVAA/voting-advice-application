@@ -7,7 +7,14 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { CONTESTANT_ADMIN_REFUSALS, CONTESTANT_AUDIT_ACTIONS } from '@openvaa/app-shared';
 import { describe, expect, it } from 'vitest';
-import { ALLIANCE_ACTION_KEYS, FIELD_KEYS, HISTORY_ACTION_KEYS, historyActionKey, refusalKey } from './labels';
+import {
+  ALLIANCE_ACTION_KEYS,
+  FIELD_KEYS,
+  HISTORY_ACTION_KEYS,
+  historyActionKey,
+  refusalKey,
+  RESET_ACTION_KEYS
+} from './labels';
 
 /** The schema file whose check constraint lists the actions the audit log records. */
 const AUDIT_LOG_SCHEMA = fileURLToPath(
@@ -37,6 +44,13 @@ describe('HISTORY_ACTION_KEYS', () => {
     expect(historyActionKey('nomination.delete', 'alliance')).toBe(ALLIANCE_ACTION_KEYS['nomination.delete']);
     expect(historyActionKey('nomination.delete', 'organization')).toBe(HISTORY_ACTION_KEYS['nomination.delete']);
     expect(historyActionKey('entity.update', 'alliance')).toBe(HISTORY_ACTION_KEYS['entity.update']);
+  });
+
+  it('names a link that was sent or copied by its kind', () => {
+    expect(historyActionKey('link.send', 'candidate', ['recovery'])).toBe(RESET_ACTION_KEYS['link.send']);
+    expect(historyActionKey('link.copy', 'candidate', ['recovery'])).toBe(RESET_ACTION_KEYS['link.copy']);
+    expect(historyActionKey('link.send', 'candidate', ['sign-in'])).toBe(HISTORY_ACTION_KEYS['link.send']);
+    expect(historyActionKey('link.send', 'candidate', [])).toBe(HISTORY_ACTION_KEYS['link.send']);
   });
 
   it('knows no action outside the list, nor a name every object inherits', () => {

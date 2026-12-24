@@ -38,8 +38,8 @@ The invitations of a contestant on the Admin App's contestant page, the form tha
   import { getAppContext } from '#lib/contexts/app/index.ts';
   import { concatClass } from '#lib/utils/components.ts';
   import { enhance } from '$app/forms';
+  import ContestantLinkButtons from './ContestantLinkButtons.svelte';
   import CopyableValue from './CopyableValue.svelte';
-  import CopyLinkDialog from './CopyLinkDialog.svelte';
   import { preventImplicitSubmit, submitIfValid } from '../confirmedForm';
   import type { ContestantInvitationDetail } from '@openvaa/app-shared';
   import type { TranslationKey } from '#types/index.ts';
@@ -155,6 +155,7 @@ The invitations of a contestant on the Admin App's contestant page, the form tha
                 modalTitle={t('adminApp.contestants.dialogs.replaceInvitation.title')}
                 confirmLabel={t('adminApp.contestants.actions.replaceInvitation')}
                 onConfirm={() => submitIfValid(replaceForms[invitation.id])}
+                class="w-auto"
                 data-testid="admin-contestant-replace-invitation">
                 <p data-testid="admin-contestant-replace-invitation-body">
                   {t('adminApp.contestants.dialogs.replaceInvitation.body')}
@@ -163,20 +164,12 @@ The invitations of a contestant on the Admin App's contestant page, the form tha
             </div>
             {#if invitation.kind === 'email' && invitation.state === 'open'}
               <div class="gap-sm flex flex-wrap">
-                <form method="POST" action="?/sendLink" use:enhance={submit}>
-                  <input type="hidden" name="invitationId" value={invitation.id} />
-                  <Button
-                    type="submit"
-                    text={t('adminApp.contestants.actions.sendLink')}
-                    disabled={!!noLinkReasonId}
-                    disabledReasonId={noLinkReasonId}
-                    data-testid="admin-contestant-invitation-send-link" />
-                </form>
-                <CopyLinkDialog
+                <ContestantLinkButtons
                   target={{ invitationId: invitation.id }}
                   {contestantName}
                   {noLinkReasonId}
-                  data-testid="admin-contestant-invitation-copy-link" />
+                  {submit}
+                  testIdPrefix="admin-contestant-invitation" />
               </div>
             {/if}
           {/if}

@@ -23,6 +23,7 @@
       "confirm": "Confirmer",
       "copy": "Copier",
       "copyLink": "Copier le lien de connexion",
+      "copyReset": "Copier le lien de réinitialisation du mot de passe",
       "createInvitation": "Inviter",
       "detach": "Retirer l’accès",
       "replaceInvitation": "Renouveler l’invitation",
@@ -30,6 +31,7 @@
       "save": "Enregistrer les noms",
       "saveAgain": "Enregistrer à nouveau les noms",
       "sendLink": "Envoyer le lien de connexion",
+      "sendReset": "Envoyer la réinitialisation du mot de passe",
       "unconfirm": "Retirer la confirmation",
       "uploadImage": "Téléverser une image"
     },
@@ -40,6 +42,7 @@
       "email": "E-mail",
       "externalId": "Identifiant externe",
       "identifier": "Identifiant personnel",
+      "links": "Aide à la connexion",
       "name": "Nom",
       "nominationsRegion": "Candidatures par élection",
       "party": "Parti",
@@ -66,6 +69,8 @@
       "copyLink": {
         "body": "Toute personne disposant de ce lien peut se connecter en tant que {contestant}. Traitez-le comme un mot de passe : ne le donnez qu’à cette personne, par un canal de confiance. Il ne fonctionne qu’une fois, et seulement jusqu’à la création d’un lien plus récent.",
         "label": "Lien de connexion",
+        "resetBody": "Toute personne disposant de ce lien peut définir un nouveau mot de passe et se connecter en tant que {contestant}. Traitez-le comme un mot de passe : ne le donnez qu’à cette personne, par un canal de confiance. Il ne fonctionne qu’une fois, et seulement jusqu’à la création d’un lien plus récent.",
+        "resetLabel": "Lien de réinitialisation du mot de passe",
         "show": "Afficher le lien",
         "title": "Copier le lien de connexion"
       },
@@ -96,7 +101,22 @@
     },
     "filters": {
       "confirmed": "État de confirmation",
-      "state": "Compte"
+      "infoComplete": "Complètes",
+      "infoMissing": "Incomplètes",
+      "lastSignIns": {
+        "last7Days": "Au cours des 7 derniers jours",
+        "over30Days": "Il y a plus de 30 jours",
+        "over7Days": "Il y a plus de 7 jours"
+      },
+      "nominatedNo": "Aucune candidature",
+      "nominatedYes": "A des candidatures",
+      "opinions": "Questions d’opinion",
+      "requiredInfo": "Informations obligatoires",
+      "state": "Compte",
+      "unansweredCounts": {
+        "all": "Aucune réponse",
+        "any": "Certaines sans réponse"
+      }
     },
     "history": {
       "actions": {
@@ -127,7 +147,9 @@
         "nominationSymbol": "A modifié le symbole d’une candidature",
         "nominationUnconfirm": "A retiré la confirmation d’une candidature",
         "nominationsWrite": "Candidatures modifiées",
-        "profileWrite": "Profil modifié"
+        "profileWrite": "Profil modifié",
+        "resetCopy": "Lien de réinitialisation du mot de passe copié",
+        "resetSend": "Lien de réinitialisation du mot de passe envoyé"
       },
       "actor": "par {actor}",
       "changedFields": "Modifié : {fields}",
@@ -151,6 +173,13 @@
         "open": "Ouverte",
         "suspended": "En attente jusqu’à ce que ce mode d’inscription soit activé et que l’application des candidats soit ouverte"
       }
+    },
+    "links": {
+      "noContestantApp": "Aucune adresse n’a été trouvée pour l’application des candidats de ce projet : aucun lien ne peut être créé. Si le projet en a une, rechargez la page.",
+      "none": "Il n’y a aucune adresse à laquelle envoyer un lien. Ouvrez la page du candidat pour en inviter une.",
+      "open": "Envoyer un lien",
+      "openFor": "Envoyer un lien : {name}",
+      "title": "Envoyer ou copier un lien : {name}"
     },
     "loadFailed": "Les candidats n’ont pas pu être chargés. Veuillez réessayer.",
     "noName": "Sans nom",
@@ -251,6 +280,7 @@
       "invitationReplaced": "L’invitation a été renouvelée.",
       "linkCopied": "Le lien a été copié.",
       "linkSent": "Le lien de connexion a été envoyé.",
+      "resetSent": "Le lien de réinitialisation du mot de passe a été envoyé.",
       "saved": "Enregistré."
     },
     "page": {

@@ -21,7 +21,6 @@ import { createContestantEntityHomePage } from '../../fixtures/contestant/contes
 import { createContestantEntityPages } from '../../fixtures/contestant/contestantEntityPages.fixture';
 import { createContestantLoginPage } from '../../fixtures/contestant/contestantLoginPage.fixture';
 import { createContestantNominationEditor } from '../../fixtures/contestant/contestantNominationEditor.fixture';
-import { createContestantPasswordResetPage } from '../../fixtures/contestant/contestantPasswordResetPage.fixture';
 import { createContestantProfilePage } from '../../fixtures/contestant/contestantProfilePage.fixture';
 import { createContestantQuestionPage } from '../../fixtures/contestant/contestantQuestionPage.fixture';
 import { createNavMenu } from '../../fixtures/shared/navMenu.fixture';
@@ -870,7 +869,7 @@ test.describe('the contestant page', () => {
     );
     await expect(dialog.getByTestId(`${PAGE_TEST_IDS.copyLink}-value`)).toHaveCount(0);
     const link = await contestant.showCopiedLink(dialog);
-    assertSignInLinkShape(link, { locale: 'en', type: 'recovery' });
+    assertSignInLinkShape(link, { locale: 'en', type: 'magiclink' });
     await contestant.closeCopyLinkDialog(dialog);
     await expect(contestant.historyEntries().first()).toContainText(messageOf(MESSAGES, 'history.actions.linkCopy'), {
       timeout: TIMEOUTS.slowPage
@@ -880,7 +879,10 @@ test.describe('the contestant page', () => {
     const firstContext = await browser.newContext({ storageState: { cookies: [], origins: [] } });
     const firstPage = await firstContext.newPage();
     await openMailedLink(firstPage, runLink);
-    await createContestantPasswordResetPage(firstPage).expectShown();
+    await createContestantEntityHomePage(firstPage, new SupabaseAdminClient()).expectLanded({
+      entityType: 'candidate',
+      externalId: CANDIDATE_FIX.externalId
+    });
     await firstContext.close();
 
     const secondContext = await browser.newContext({ storageState: { cookies: [], origins: [] } });

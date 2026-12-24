@@ -24,3 +24,21 @@ it('names the changed fields and leaves out the id of a nomination', () => {
   expect(details).toContain('changedFields');
   unmount(component);
 });
+
+it('names a link by its kind and not as a changed field', () => {
+  const component = mount(ContestantHistory, {
+    target: document.body,
+    props: {
+      history: [
+        { created_at: '2026-12-24T10:00:00Z', actor_email: null, action: 'link.send', fields: ['recovery'] },
+        { created_at: '2026-12-24T10:00:00Z', actor_email: null, action: 'link.copy', fields: ['sign-in'] }
+      ]
+    }
+  });
+  flushSync();
+  const [reset, signIn] = [...document.querySelectorAll('li')].map(({ textContent }) => textContent);
+  expect(reset).toContain('actions.resetSend');
+  expect(signIn).toContain('actions.linkCopy');
+  expect(`${reset}${signIn}`).not.toContain('changedFields');
+  unmount(component);
+});

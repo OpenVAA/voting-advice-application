@@ -17,6 +17,7 @@ describe('contestantColumns', () => {
       'state',
       'confirmed',
       'email',
+      'links',
       'identifier',
       'nomination',
       'nomination'
@@ -52,6 +53,7 @@ describe('contestantColumns', () => {
       'state',
       'confirmed',
       'email',
+      'links',
       'identifier',
       'externalId'
     ]);

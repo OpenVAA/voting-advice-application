@@ -23,6 +23,7 @@
       "confirm": "Kinnita",
       "copy": "Kopeeri",
       "copyLink": "Kopeeri sisselogimislink",
+      "copyReset": "Kopeeri parooli lähtestamise link",
       "createInvitation": "Kutsu",
       "detach": "Eemalda juurdepääs",
       "replaceInvitation": "Uuenda kutset",
@@ -30,6 +31,7 @@
       "save": "Salvesta nimed",
       "saveAgain": "Salvesta nimed uuesti",
       "sendLink": "Saada sisselogimislink",
+      "sendReset": "Saada parooli lähtestamise link",
       "unconfirm": "Eemalda kinnitus",
       "uploadImage": "Laadi pilt üles"
     },
@@ -40,6 +42,7 @@
       "email": "E-post",
       "externalId": "Väline ID",
       "identifier": "Isikutunnus",
+      "links": "Abi sisselogimisel",
       "name": "Nimi",
       "nominationsRegion": "Kandideerimised valimiste kaupa",
       "party": "Erakond",
@@ -66,6 +69,8 @@
       "copyLink": {
         "body": "Igaüks, kellel on see link, saab sisse logida kui {contestant}. Käsitle seda nagu parooli: anna see ainult neile, usaldusväärse kanali kaudu. See töötab ühe korra ja ainult seni, kuni luuakse uuem link.",
         "label": "Sisselogimislink",
+        "resetBody": "Igaüks, kellel on see link, saab määrata uue parooli ja sisse logida kui {contestant}. Käsitle seda nagu parooli: anna see ainult neile, usaldusväärse kanali kaudu. See töötab ühe korra ja ainult seni, kuni luuakse uuem link.",
+        "resetLabel": "Parooli lähtestamise link",
         "show": "Näita linki",
         "title": "Kopeeri sisselogimislink"
       },
@@ -96,7 +101,22 @@
     },
     "filters": {
       "confirmed": "Kinnitus",
-      "state": "Konto"
+      "infoComplete": "Kõik on antud",
+      "infoMissing": "Midagi on puudu",
+      "lastSignIns": {
+        "last7Days": "Viimase 7 päeva jooksul",
+        "over30Days": "Rohkem kui 30 päeva tagasi",
+        "over7Days": "Rohkem kui 7 päeva tagasi"
+      },
+      "nominatedNo": "Kandideerimisi pole",
+      "nominatedYes": "On kandideerimisi",
+      "opinions": "Seisukohaküsimused",
+      "requiredInfo": "Kohustuslikud andmed",
+      "state": "Konto",
+      "unansweredCounts": {
+        "all": "Ühelegi pole vastatud",
+        "any": "Mõni on vastamata"
+      }
     },
     "history": {
       "actions": {
@@ -127,7 +147,9 @@
         "nominationSymbol": "Muutis kandideerimise sümbolit",
         "nominationUnconfirm": "Eemaldas kandideerimise kinnituse",
         "nominationsWrite": "Kandideerimisi muudeti",
-        "profileWrite": "Profiili muudeti"
+        "profileWrite": "Profiili muudeti",
+        "resetCopy": "Parooli lähtestamise link kopeeritud",
+        "resetSend": "Parooli lähtestamise link saadetud"
       },
       "actor": "tegija {actor}",
       "changedFields": "Muudetud: {fields}",
@@ -151,6 +173,13 @@
         "open": "Avatud",
         "suspended": "Ootel, kuni see registreerimisviis lülitatakse sisse ja kandidaatide rakendus on avatud"
       }
+    },
+    "links": {
+      "noContestantApp": "Selle projekti kandidaatide rakendusele ei leitud aadressi, seega ei saa linki luua. Kui projektil on aadress, laadi leht uuesti.",
+      "none": "Pole aadressi, kuhu linki saata. Kutse tegemiseks ava kandidaadi leht.",
+      "open": "Saada link",
+      "openFor": "Saada link: {name}",
+      "title": "Saada või kopeeri link: {name}"
     },
     "loadFailed": "Kandidaate ei õnnestunud laadida. Proovi uuesti.",
     "noName": "Nimi puudub",
@@ -251,6 +280,7 @@
       "invitationReplaced": "Kutse uuendati.",
       "linkCopied": "Link kopeeriti.",
       "linkSent": "Sisselogimislink saadeti.",
+      "resetSent": "Parooli lähtestamise link saadeti.",
       "saved": "Salvestatud."
     },
     "page": {

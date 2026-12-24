@@ -5,7 +5,7 @@ import type { TranslationKey } from '#types/index.ts';
 
 /** The kinds of column the contestant list shows. Every kind but `nomination` appears at most once. */
 export type ContestantColumnKind =
-  'name' | 'state' | 'confirmed' | 'email' | 'identifier' | 'externalId' | 'nomination';
+  'name' | 'state' | 'confirmed' | 'email' | 'links' | 'identifier' | 'externalId' | 'nomination';
 
 /** A column whose content is one field of the row. */
 export interface ContestantFieldColumn {
@@ -70,6 +70,7 @@ const FIELD_COLUMNS: ReadonlyArray<ContestantFieldColumn> = [
   { kind: 'state', label: 'adminApp.contestants.columns.state' },
   { kind: 'confirmed', label: 'adminApp.contestants.columns.confirmed' },
   { kind: 'email', label: 'adminApp.contestants.columns.email' },
+  { kind: 'links', label: 'adminApp.contestants.columns.links' },
   { kind: 'identifier', label: 'adminApp.contestants.columns.identifier' }
 ];
 
