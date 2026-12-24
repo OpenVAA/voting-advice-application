@@ -13,17 +13,35 @@ import type { Plugin } from 'vite';
 /** The settings the theme transform reads. */
 type ThemeSettings = Pick<StaticSettings, 'colors' | 'font'>;
 
-/** The prefix of the daisyUI colour variables, which live in the `@plugin 'daisyui/theme'` blocks. */
-const DAISYUI_PREFIX = '--color-';
-
-/** The selector of the rule holding the dark custom variables when the system prefers dark and no theme is set, the condition daisyUI's `prefersdark` theme applies under. */
-const PREFERS_DARK_ROOT = ':root:not([data-theme])';
-
-/** The first emoji family of `--font-base`, where its fallback list ends. */
-const FIRST_EMOJI_FAMILY = EMOJI_FONT_STACK.split(',')[0];
-
 /** A span of text in a string. */
 type Span = { start: number; end: number };
+
+/**
+ * Options of {@link settingsTheme}.
+ */
+export type SettingsThemeOptions = {
+  /** The absolute path of `app.css`, the only module the plugin transforms. */
+  appCssPath: string;
+  /** The settings whose colours and font are written into `app.css`. */
+  settings: ThemeSettings;
+};
+
+/**
+ * A Vite plugin that writes the colours and font of the merged static settings into `app.css` with {@link applyThemeToAppCss}. It is `enforce: 'pre'` and must be listed before Tailwind, so that the DaisyUI themes are compiled from the transformed text.
+ * @param options - The path of `app.css` and the settings.
+ * @returns The Vite plugin.
+ */
+export function settingsTheme({ appCssPath, settings }: SettingsThemeOptions): Plugin {
+  const target = resolve(appCssPath);
+  return {
+    name: 'openvaa:settings-theme',
+    enforce: 'pre',
+    transform(code, id) {
+      if (resolve(id.split('?')[0]) !== target) return undefined;
+      return { code: applyThemeToAppCss({ css: code, settings }), map: null };
+    }
+  };
+}
 
 /**
  * Options of {@link applyThemeToAppCss}.
@@ -66,68 +84,8 @@ export function applyThemeToAppCss({ css, settings }: ApplyThemeToAppCssOptions)
   return applyFont(out, settings.font);
 }
 
-/**
- * Options of {@link settingsTheme}.
- */
-export type SettingsThemeOptions = {
-  /** The absolute path of `app.css`, the only module the plugin transforms. */
-  appCssPath: string;
-  /** The settings whose colours and font are written into `app.css`. */
-  settings: ThemeSettings;
-};
-
-/**
- * A Vite plugin that writes the colours and font of the merged static settings into `app.css` with {@link applyThemeToAppCss}. It is `enforce: 'pre'` and must be listed before Tailwind, so that the DaisyUI themes are compiled from the transformed text.
- * @param options - The path of `app.css` and the settings.
- * @returns The Vite plugin.
- */
-export function settingsTheme({ appCssPath, settings }: SettingsThemeOptions): Plugin {
-  const target = resolve(appCssPath);
-  return {
-    name: 'openvaa:settings-theme',
-    enforce: 'pre',
-    transform(code, id) {
-      if (resolve(id.split('?')[0]) !== target) return undefined;
-      return { code: applyThemeToAppCss({ css: code, settings }), map: null };
-    }
-  };
-}
-
-/**
- * Require every `--color-*` declaration of a daisyUI theme block to be one the map sets.
- * @param body - The block body.
- * @param scheme - The scheme, for the error message.
- */
-function assertOnlyMapped(body: string, scheme: ThemeScheme): void {
-  const mapped = new Set(Object.values(THEME_VARIABLES));
-  for (const [, name] of body.matchAll(/(?<![\w-])(--color-[\w-]+)\s*:/g))
-    if (!mapped.has(name))
-      throw new Error(
-        `app.css declares ${name} in the '${scheme}' theme, which the theme variable map does not set: add it to THEME_VARIABLES or remove it`
-      );
-}
-
-/**
- * Find the body of the single `:root:not([data-theme])` rule inside a `@media (prefers-color-scheme: dark)` block.
- * @param css - The CSS to search.
- * @returns The span of the rule body.
- */
-function findPrefersDarkBlock(css: string): Span {
-  const blocks = [
-    ...css.matchAll(
-      new RegExp(
-        `(@media \\(prefers-color-scheme: dark\\)\\s*\\{\\s*${escapeRegExp(PREFERS_DARK_ROOT)}\\s*\\{)([^}]*)\\}`,
-        'g'
-      )
-    )
-  ];
-  if (blocks.length !== 1)
-    throw new Error(
-      `app.css must have exactly one ${PREFERS_DARK_ROOT} rule inside @media (prefers-color-scheme: dark) for the 'dark' theme, found ${blocks.length}`
-    );
-  const start = (blocks[0].index ?? 0) + blocks[0][1].length;
-  return { start, end: start + blocks[0][2].length };
-}
+/** The prefix of the daisyUI colour variables, which live in the `@plugin 'daisyui/theme'` blocks. */
+const DAISYUI_PREFIX = '--color-';
 
 /**
  * Find the body of the single `@plugin 'daisyui/theme'` block named `theme`.
@@ -145,27 +103,27 @@ function findThemeBlock(css: string, theme: ThemeScheme): Span {
 }
 
 /**
- * Find the body of the single rule whose selector list ends with `selector`.
- * @param css - The CSS to search.
- * @param selector - The last selector of the rule.
- * @param theme - The theme the rule belongs to, for the error message.
- * @returns The span of the rule body.
- */
-function findSelectorBlock(css: string, selector: string, theme: ThemeScheme): Span {
-  const blocks = [...css.matchAll(new RegExp(`${escapeRegExp(selector)}\\s*\\{([^}]*)\\}`, 'g'))];
-  if (blocks.length !== 1)
-    throw new Error(`app.css must have exactly one ${selector} block for the '${theme}' theme, found ${blocks.length}`);
-  return bodySpan(blocks[0]);
-}
-
-/**
- * The span of the first capture group of a block match.
- * @param match - A match whose first group is the block body and ends one character before the match.
- * @returns The span of the body.
+ * The span of the first capture group of a match: the body of a block or the value of a declaration.
+ * @param match - A match that ends one character after its first group, with the closing `}` or `;`.
+ * @returns The span of the group.
  */
 function bodySpan(match: RegExpExecArray | RegExpMatchArray): Span {
   const end = (match.index ?? 0) + match[0].length - 1;
   return { start: end - match[1].length, end };
+}
+
+/**
+ * Require every `--color-*` declaration of a daisyUI theme block to be one the map sets.
+ * @param body - The block body.
+ * @param scheme - The scheme, for the error message.
+ */
+function assertOnlyMapped(body: string, scheme: ThemeScheme): void {
+  const mapped = new Set(Object.values(THEME_VARIABLES));
+  for (const [, name] of body.matchAll(/(?<![\w-])(--color-[\w-]+)\s*:/g))
+    if (!mapped.has(name))
+      throw new Error(
+        `app.css declares ${name} in the '${scheme}' theme, which the theme variable map does not set: add it to THEME_VARIABLES or remove it`
+      );
 }
 
 /**
@@ -192,13 +150,50 @@ function replaceInBlock({
         `app.css must declare ${name} exactly once in each '${scheme}' theme block, found ${matches.length}: the settings theme transform cannot set it`
       );
     const [match] = matches;
-    const valueEnd = (match.index ?? 0) + match[0].length - 1;
-    const valueStart = valueEnd - match[1].length;
     if (match[1] === value) continue;
+    const { start: valueStart, end: valueEnd } = bodySpan(match);
     body = body.slice(0, valueStart) + value + body.slice(valueEnd);
   }
   return css.slice(0, block.start) + body + css.slice(block.end);
 }
+
+/**
+ * Find the body of the single rule whose selector list ends with `selector`.
+ * @param css - The CSS to search.
+ * @param selector - The last selector of the rule.
+ * @param theme - The theme the rule belongs to, for the error message.
+ * @returns The span of the rule body.
+ */
+function findSelectorBlock(css: string, selector: string, theme: ThemeScheme): Span {
+  const blocks = [...css.matchAll(new RegExp(`${escapeRegExp(selector)}\\s*\\{([^}]*)\\}`, 'g'))];
+  if (blocks.length !== 1)
+    throw new Error(`app.css must have exactly one ${selector} block for the '${theme}' theme, found ${blocks.length}`);
+  return bodySpan(blocks[0]);
+}
+
+/**
+ * Find the body of the single `:root:not([data-theme])` rule inside a `@media (prefers-color-scheme: dark)` block.
+ * @param css - The CSS to search.
+ * @returns The span of the rule body.
+ */
+function findPrefersDarkBlock(css: string): Span {
+  const blocks = [
+    ...css.matchAll(
+      new RegExp(
+        `@media \\(prefers-color-scheme: dark\\)\\s*\\{\\s*${escapeRegExp(PREFERS_DARK_ROOT)}\\s*\\{([^}]*)\\}`,
+        'g'
+      )
+    )
+  ];
+  if (blocks.length !== 1)
+    throw new Error(
+      `app.css must have exactly one ${PREFERS_DARK_ROOT} rule inside @media (prefers-color-scheme: dark) for the 'dark' theme, found ${blocks.length}`
+    );
+  return bodySpan(blocks[0]);
+}
+
+/** The selector of the rule holding the dark custom variables when the system prefers dark and no theme is set, the condition daisyUI's `prefersdark` theme applies under. */
+const PREFERS_DARK_ROOT = ':root:not([data-theme])';
 
 /**
  * Write the font family name, and for a serif font the serif fallback list, into the single `--font-base` declaration.
@@ -210,7 +205,7 @@ function applyFont(css: string, font: ThemeSettings['font']): string {
   const matches = [...css.matchAll(/(?<![\w-])--font-base:([^;]*);/g)];
   if (matches.length !== 1) throw new Error(`app.css must declare --font-base exactly once, found ${matches.length}`);
   const [match] = matches;
-  const valueStart = (match.index ?? 0) + match[0].length - 1 - match[1].length;
+  const { start: valueStart } = bodySpan(match);
   const value = match[1];
   const family = value.match(/'[^']*'/);
   if (!family || family.index === undefined)
@@ -227,3 +222,6 @@ function applyFont(css: string, font: ThemeSettings['font']): string {
   if (newValue === value) return css;
   return css.slice(0, valueStart) + newValue + css.slice(valueStart + value.length);
 }
+
+/** The first emoji family of `--font-base`, where its fallback list ends. */
+const FIRST_EMOJI_FAMILY = EMOJI_FONT_STACK.split(',')[0];

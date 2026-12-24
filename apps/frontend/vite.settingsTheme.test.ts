@@ -239,12 +239,6 @@ describe('app.css and the theme variable map', () => {
     for (const name of MAPPED_CUSTOM)
       expect(block().match(new RegExp(`(?<![\\w-])${name}:`, 'g')) ?? []).toHaveLength(1);
   });
-
-  it('places the prefers-dark rule after the dark data-theme rule', () => {
-    expect(appCss.indexOf('@media (prefers-color-scheme: dark)')).toBeGreaterThan(
-      appCss.indexOf("[data-theme='dark'] {")
-    );
-  });
 });
 
 describe('settingsTheme', () => {

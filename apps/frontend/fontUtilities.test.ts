@@ -21,9 +21,29 @@ const EXCLUDED_DIRECTORIES = [join(srcRoot, 'lib', 'paraglide')];
 const SCANNED_EXTENSIONS = ['.svelte', '.ts', '.css'];
 
 /**
- * A `font-<name>` class token. A token preceded by a word character or a hyphen is part of a longer name (`--font-base`), one preceded by `@` is an at-rule (`@font-face`), one preceded by `style:` is a Svelte style directive (`style:font-size`), one followed by a colon is a CSS property (`font-variant-emoji:`), and `font-[…]` is an arbitrary value with no theme utility to check.
+ * A `font-<name>` class token. A token preceded by a word character or a hyphen is part of a longer name (`--font-base`), one followed by a colon is a CSS property (`font-variant-emoji:`), and `font-[…]` is an arbitrary value with no theme utility to check. A token naming a CSS property or at-rule is skipped by {@link isCssName}.
  */
-const FONT_CLASS = /(?<![\w@-]|style:)!?font-([a-z0-9]+(?:-[a-z0-9]+)*)(?![\w-]|\s*:|\[)/g;
+const FONT_CLASS = /(?<![\w-])!?font-([a-z0-9]+(?:-[a-z0-9]+)*)(?![\w-]|\s*:|\[)/g;
+
+/** What follows `font-` in the names of CSS properties, descriptors and at-rules, which are no utility classes. */
+const CSS_FONT_NAMES = new Set([
+  'family',
+  'size',
+  'weight',
+  'style',
+  'face',
+  'src',
+  'display',
+  'stretch',
+  'kerning',
+  'variant',
+  'feature-settings',
+  'variation-settings',
+  'optical-sizing',
+  'size-adjust',
+  'synthesis',
+  'palette'
+]);
 
 /**
  * The names the theme declares a font utility for.
@@ -50,6 +70,15 @@ function themeFontNames(css: string): Set<string> {
 }
 
 /**
+ * Whether `font-<name>` is a name of CSS itself, such as `font-size` or `font-variant-emoji`.
+ * @param name - The part after `font-`.
+ * @returns `true` for a CSS name.
+ */
+function isCssName(name: string): boolean {
+  return CSS_FONT_NAMES.has(name) || name.startsWith('variant-');
+}
+
+/**
  * The `font-*` class names in a text, with their line numbers.
  * @param text - The source text.
  * @returns One entry per token.
@@ -57,7 +86,8 @@ function themeFontNames(css: string): Set<string> {
 function fontClasses(text: string): Array<{ line: number; name: string }> {
   return text
     .split('\n')
-    .flatMap((content, index) => [...content.matchAll(FONT_CLASS)].map(([, name]) => ({ line: index + 1, name })));
+    .flatMap((content, index) => [...content.matchAll(FONT_CLASS)].map(([, name]) => ({ line: index + 1, name })))
+    .filter(({ name }) => !isCssName(name));
 }
 
 /**
@@ -86,6 +116,8 @@ describe('font utility classes', () => {
     expect(fontClasses('<span style="font-variant-emoji: emoji;">')).toEqual([]);
     expect(fontClasses('font-family: var(--font-base);')).toEqual([]);
     expect(fontClasses('class="font-[650]"')).toEqual([]);
+    expect(fontClasses("const property = 'font-weight';")).toEqual([]);
+    expect(fontClasses('// The font-size follows the body.')).toEqual([]);
   });
 
   it('uses no font class the theme does not declare', () => {
@@ -97,6 +129,9 @@ describe('font utility classes', () => {
         .filter(({ name }) => !allowed.has(name))
         .map(({ line, name }) => `${relative(appRoot, file)}:${line} font-${name}`)
     );
-    expect(offenders).toEqual([]);
+    expect(
+      offenders,
+      'These classes generate no CSS. Use `font-normal` or `font-bold`, or declare the weight or family in the `@theme` block of `src/app.css`.'
+    ).toEqual([]);
   });
 });
