@@ -5,9 +5,9 @@ milestone_name: Admin App — Complete
 current_phase: 292
 current_plan: None
 status: complete
-stopped_at: Phase 292 complete; the milestone awaits the operator's review
-last_updated: "2026-12-24T20:00:00.000Z"
-last_activity: 2026-12-24 — Phase 292 completed
+stopped_at: Milestone built and cut into a review stack; it awaits the operator's review
+last_updated: "2026-12-24T22:00:00.000Z"
+last_activity: 2026-12-24 — merged with v2.20 and v2.23 and cut into the slices ship/v2.24-01 to 15
 progress:
   total_phases: 13
   completed_phases: 13
@@ -29,13 +29,20 @@ See `REQUIREMENTS.md` (rulings R1–R4, assumptions A1–A8), `ROADMAP.md` § v2
 
 Phase: 292 of 280–292
 Plan: 292-01, complete
-Status: Built, waiting for the operator's review; no pull request. Phases 280 to 292 are recorded in their `<phase>-SUMMARY.md`
-Branch: `claude/project-thread-qscwke`, cut from `ship/v2.23-13-planning` at `05604c81f`
+Status: Built, waiting for the operator's review in fifteen stacked draft pull requests, `ship/v2.24-01-db` to `ship/v2.24-15-planning`. Phases 280 to 292 are recorded in their `<phase>-SUMMARY.md`
+Branch: `claude/project-thread-qscwke`, cut from `ship/v2.23-13-planning` at `05604c81f`; merged on 2026-12-24 with `akita-ship-wip` at `acfa9dcb3`, which holds v2.20 and v2.23
 
 ## Progress
 
 **Phases Complete:** 13 of 13
 **Last full run on record:** `292-full3` on `26b722d16`, 2026-12-24, 1238 passed.
+
+## The merge with v2.20 and v2.23 (2026-12-24)
+
+- **Migrations renumbered.** Ours are now `00053` to `00062`; the phase records name them `00049` to `00058`. v2.18 (`feat/v2.18-contestant-production`, #920) also holds a `00053` and a `00054`: whichever merges second renumbers. So do `00049` to `00051` of the SaaS upstream branch.
+- **Settings.** The 25 settings v2.20 added have fields in `lib/admin/settings/settingsFields.ts`, in the new group `pages` and in `questions`, `matching` and `header`. The retired `headerStyle` and its `css` kind of field are gone. `testConditions` has no field, with the reason stated there.
+- **Shared code.** The question format takes the base's nested localized paths, the editor form the base's leave dialog, and the branding editor is an entry of the Admin App's menu.
+- **The stack.** Cut by `ship-review-stack` from one partition; each slice's pathspec is in its pull request. Fixes go to this branch first, then the slices are cut again.
 
 ## Accumulated Context
 
@@ -207,4 +214,4 @@ Items acknowledged and deferred at milestone close on 2026-12-18 (pre-close arti
 ## Operator Next Steps
 
 - Overrule any of A1–A8 in `REQUIREMENTS.md`.
-- Merge order of v2.23 (#970–#982), v2.20 (#961) and the deployment-readiness branch (#920).
+- Merge order of this stack and the deployment-readiness branch (#920).
