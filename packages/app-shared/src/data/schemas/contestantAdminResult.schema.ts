@@ -168,8 +168,15 @@ export const ContestantAccountSummarySchema = z.strictObject({
   history: z.array(ContestantHistoryEntrySchema)
 });
 
-/** The answer of `reveal`: the full identifier, or null when the account has none. */
-export const ContestantIdentifierRevealSchema = z.strictObject({ value: z.string().nullable() });
+/** The kinds of personal identifier an identity provider gives and the project keeps. */
+export const PERSONAL_IDENTIFIER_KINDS = ['identity_code', 'birth_date', 'other'] as const;
+export type PersonalIdentifierKind = (typeof PERSONAL_IDENTIFIER_KINDS)[number];
+
+/** The answer of `reveal`: the full identifier, or null when the account has none, and the personal identifiers its identity provider gave, by kind. */
+export const ContestantIdentifierRevealSchema = z.strictObject({
+  value: z.string().nullable(),
+  identifiers: z.partialRecord(z.enum(PERSONAL_IDENTIFIER_KINDS), z.string()).default({})
+});
 
 /** The answer of `change-address`: the address now set, whether a notice could not be mailed and whether the change could not be recorded in the audit log. The change stands either way. */
 export const ContestantAddressChangeSchema = z.strictObject({
