@@ -100,7 +100,7 @@ SELECT
 
 SELECT
   throws_ok (
-    $$SELECT private.audit_record (test_id ('project_a'), 'candidate', test_id ('candidate_a'), 'entity.delete', '{}')$$,
+    $$SELECT private.audit_record (test_id ('project_a'), 'candidate', test_id ('candidate_a'), 'entity.unknown', '{}')$$,
     '23514',
     NULL,
     'AUDIT-LOG: the action CHECK refuses an unknown action'

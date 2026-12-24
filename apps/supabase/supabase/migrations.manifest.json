@@ -204,6 +204,10 @@
     {
       "file": "00050_admin_structure.sql",
       "sha256": "49355c2c7d9a49851ea1aa732fd531bf2b04f968b2be018f89abe2a65307d3a1"
+    },
+    {
+      "file": "00051_admin_entities.sql",
+      "sha256": "47c34a084dcd3e7791e5f03210f8b899307ecef64ad8be3cef953ba447f9e7b2"
     }
   ]
 }

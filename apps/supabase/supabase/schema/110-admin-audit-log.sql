@@ -50,6 +50,7 @@ CREATE TABLE public.admin_audit_log (
       'nomination.merge',
       'nomination.delete',
       'entity.create',
+      'entity.delete',
       'name.reject',
       'name.approve'
     )
