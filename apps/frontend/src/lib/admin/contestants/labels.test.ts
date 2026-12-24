@@ -40,7 +40,7 @@ describe('HISTORY_ACTION_KEYS', () => {
   });
 
   it('knows no action outside the list, nor a name every object inherits', () => {
-    expect(historyActionKey('entity.delete', 'organization')).toBeUndefined();
+    expect(historyActionKey('entity.unknown', 'organization')).toBeUndefined();
     expect(historyActionKey('toString', 'alliance')).toBeUndefined();
   });
 });

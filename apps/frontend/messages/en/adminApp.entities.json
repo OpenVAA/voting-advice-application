@@ -1,0 +1,104 @@
+{
+  "adminApp.entities": {
+    "candidates": {
+      "newTitle": "Add a candidate",
+      "editTitle": "Edit candidate: {name}",
+      "kind": "Candidate",
+      "newName": "New candidate",
+      "created": "The candidate was added. You can now add a portrait and answers.",
+      "deleteBody": "The candidate is deleted for good, with their portrait."
+    },
+    "organizations": {
+      "newTitle": "Add a party",
+      "editTitle": "Edit party: {name}",
+      "kind": "Party",
+      "newName": "New party",
+      "created": "The party was added. You can now add a logo and answers.",
+      "deleteBody": "The party is deleted for good, with its logo."
+    },
+    "alliances": {
+      "title": "Alliances",
+      "intro": "An alliance is a group of parties nominated together.",
+      "newTitle": "Add an alliance",
+      "editTitle": "Edit alliance: {name}",
+      "kind": "Alliance",
+      "newName": "New alliance",
+      "created": "The alliance was added. You can now add a logo.",
+      "deleteBody": "The alliance is deleted for good, with its logo."
+    },
+    "factions": {
+      "title": "Factions",
+      "intro": "A faction is a group of candidates within a party.",
+      "newTitle": "Add a faction",
+      "editTitle": "Edit faction: {name}",
+      "kind": "Faction",
+      "newName": "New faction",
+      "created": "The faction was added. You can now add a logo.",
+      "deleteBody": "The faction is deleted for good, with its logo."
+    },
+    "fields": {
+      "confirmed": "Confirmed",
+      "confirmedHint": "Once confirmed, contestants can no longer change their own names.",
+      "organization": "Party",
+      "membersHint": "The parties nominated under the alliance. The list follows their nominations."
+    },
+    "deletion": {
+      "answers": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "1 answer is deleted with it.",
+            "count=*": "{count} answers are deleted with it."
+          }
+        }
+      ],
+      "accounts": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "1 account can no longer edit it. The account is kept.",
+            "count=*": "{count} accounts can no longer edit it. The accounts are kept."
+          }
+        }
+      ],
+      "factions": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "1 faction is deleted with it.",
+            "count=*": "{count} factions are deleted with it."
+          }
+        }
+      ],
+      "invitations": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "1 unused invitation is deleted with it.",
+            "count=*": "{count} unused invitations are deleted with it."
+          }
+        }
+      ],
+      "listed": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "It cannot be deleted: 1 other nomination is listed under it. Move or remove that nomination first.",
+            "count=*": "It cannot be deleted: {count} other nominations are listed under it. Move or remove them first."
+          }
+        }
+      ]
+    },
+    "answers": {
+      "title": "Answers to information questions"
+    },
+    "backToContestant": "Back to the contestant",
+    "editAll": "Edit all details",
+    "contestantDeleted": "The contestant was deleted."
+  }
+}

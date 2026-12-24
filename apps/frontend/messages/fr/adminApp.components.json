@@ -54,6 +54,22 @@
         "body": "Vos modifications n’ont pas été enregistrées. Si vous quittez, elles sont perdues.",
         "confirm": "Quitter sans enregistrer"
       }
+    },
+    "imageField": {
+      "remove": "Supprimer : {label}"
+    },
+    "colorField": {
+      "dark": "{label}, mode sombre"
+    },
+    "visibilityNote": {
+      "see": "Visible pour les électeurs : {name}.",
+      "doNotSee": "Non visible pour les électeurs : {name}.",
+      "willSee": "Sera visible pour les électeurs : {name}.",
+      "willNotSee": "Ne sera pas visible pour les électeurs : {name}.",
+      "notConfirmed": "La fiche n’est pas confirmée.",
+      "noNomination": "Il n’y a aucune candidature confirmée.",
+      "parentNotConfirmed": "Le parti ou l’alliance dont dépend la candidature n’est pas confirmé.",
+      "notOpen": "L’application n’est pas ouverte aux électeurs."
     }
   }
 }

@@ -188,7 +188,15 @@ describe('AdminNav: the groups', () => {
     fake.data = { permissions: ['project.edit_entities'] };
     render();
     expect(groups()).toEqual([
-      ['adminApp.common.groups.people', ['adminApp.contestants.title', 'adminApp.pendingTasks.title']]
+      [
+        'adminApp.common.groups.people',
+        [
+          'adminApp.contestants.title',
+          'adminApp.entities.alliances.title',
+          'adminApp.entities.factions.title',
+          'adminApp.pendingTasks.title'
+        ]
+      ]
     ]);
   });
 

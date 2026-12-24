@@ -62,7 +62,8 @@
         }
       ],
       "deleteChanged": "Det som raderingen leder till har ändrats. Kontrollera det innan du raderar.",
-      "deleteAlone": "Inget annat ändras."
+      "deleteAlone": "Inget annat ändras.",
+      "none": "Inga"
     },
     "errors": {
       "missing": "Fyll i det här fältet.",
@@ -71,7 +72,8 @@
       "invalid": "Värdet har inte rätt form.",
       "unknownReference": "Några av valen hör inte till det här projektet. Ladda om sidan och välj igen.",
       "duplicateExternalId": "En annan rad i projektet har redan detta externa id.",
-      "cycle": "Valkretsen skulle bli en del av sig själv. Välj en annan."
+      "cycle": "Valkretsen skulle bli en del av sig själv. Välj en annan.",
+      "invalidImage": "Filen är inte en godkänd bild, eller så är den för stor."
     },
     "transfer": {
       "exportTitle": "Exportera till en fil",

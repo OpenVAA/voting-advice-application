@@ -17,6 +17,7 @@ import {
   VERSION_1,
   VERSION_2
 } from '#lib/admin/collections/fixtures/sampleCollection.ts';
+import { CANDIDATES } from '#lib/admin/entities/entities.ts';
 import { CONSTITUENCIES } from '#lib/admin/structure/structure.ts';
 import {
   checkImport,
@@ -42,6 +43,9 @@ function formOf(fields: Record<string, string>): FormData {
   for (const [name, value] of Object.entries(fields)) form.set(name, value);
   return form;
 }
+
+/** The form of a delete made as it was shown. */
+const EXPECTED = formOf({ expected: JSON.stringify(SAMPLE_DELETION) });
 
 const VALID = { 'name.en': 'Oak', status: 'open' };
 
@@ -137,7 +141,7 @@ describe('saveRow', () => {
     const writer = fakeWriter();
     const form = formOf({ ...same, seats: '4' });
     expect(await saveRow(SAMPLES, writer, form, ROW_2, LOCALES)).toEqual({ type: 'saved', version: VERSION_2 });
-    expect(writer.saveCollectionRow).toHaveBeenCalledWith('alliances', ROW_2, { seats: 4 }, VERSION_2);
+    expect(writer.saveCollectionRow).toHaveBeenCalledWith('alliances', ROW_2, { seats: 4 }, VERSION_2, {});
   });
 
   it('writes nothing when nothing changed', async () => {
@@ -159,6 +163,69 @@ describe('saveRow', () => {
   it('refuses a form without a version and a row that is gone', async () => {
     expect(await saveRow(SAMPLES, fakeWriter(), formOf(VALID), ROW_2, LOCALES)).toMatchObject({ status: 400 });
     expect(await saveRow(SAMPLES, fakeWriter(), formOf(same), NORTH, LOCALES)).toMatchObject({ status: 404 });
+  });
+});
+
+describe('the editor of an entity', () => {
+  const QUESTION = '00000000-0000-4000-8000-00000000d001';
+  const png = new File([new Uint8Array([0x89, 0x50])], 'a.png', { type: 'image/png' });
+  const candidate = {
+    id: ROW_1,
+    external_id: 'c-1',
+    updated_at: VERSION_1,
+    first_name: 'Aino',
+    last_name: 'Example',
+    confirmed: false,
+    image: { path: 'p.png' },
+    answers: { [QUESTION]: { value: { path: 'q.png' } } }
+  };
+  const same = { first_name: 'Aino', last_name: 'Example', expectedVersion: VERSION_1 };
+
+  it('is given what voters see, the questions, and the address of each stored image', async () => {
+    const questions = { categories: [], questions: [] };
+    const writer = fakeWriter([candidate]);
+    const read = vi.fn(async () => questions);
+    expect(await loadCollectionEditor(CANDIDATES, writer, ADMITTED, ROW_1, read)).toMatchObject({
+      entity: {
+        visibility: { open: true, nomination: 'shown' },
+        questions,
+        imageUrls: { image: '/storage/p.png', [`answer.${QUESTION}`]: '/storage/q.png' }
+      }
+    });
+    expect((await loadCollectionEditor(CANDIDATES, writer, ADMITTED, undefined, read)).entity).toMatchObject({
+      questions: null
+    });
+    expect(read).toHaveBeenCalledOnce();
+    await expect(
+      loadCollectionEditor(CANDIDATES, writer, ADMITTED, ROW_1, () => Promise.reject(new Error('no')))
+    ).rejects.toMatchObject({ status: 500 });
+  });
+
+  it('saves the image and the answers with the fields', async () => {
+    const writer = fakeWriter([candidate]);
+    const form = formOf({ ...same, confirmed: 'on', answers: JSON.stringify({ [QUESTION]: null }) });
+    form.set('image', png);
+    expect(await saveRow(CANDIDATES, writer, form, ROW_1, LOCALES)).toMatchObject({ type: 'saved' });
+    expect(writer.saveCollectionRow).toHaveBeenCalledWith(
+      'candidates',
+      ROW_1,
+      { confirmed: true, answers: { [QUESTION]: null } },
+      VERSION_1,
+      { image: expect.any(File) }
+    );
+  });
+
+  it('saves nothing for a file that is not an image, or answers that are none', async () => {
+    const writer = fakeWriter([candidate]);
+    const form = formOf(same);
+    form.set('image', new File(['x'], 'a.txt', { type: 'text/plain' }));
+    expect(await saveRow(CANDIDATES, writer, form, ROW_1, LOCALES)).toMatchObject({
+      status: 422,
+      data: { errors: [{ field: 'image', code: 'invalidImage' }] }
+    });
+    const wrong = formOf({ ...same, answers: '{"x":1}' });
+    expect(await saveRow(CANDIDATES, writer, wrong, ROW_1, LOCALES)).toMatchObject({ status: 400 });
+    expect(writer.saveCollectionRow).not.toHaveBeenCalled();
   });
 });
 
@@ -189,22 +256,20 @@ describe('saveRow over the electoral structure', () => {
 });
 
 describe('a previewed delete', () => {
-  const expected = formOf({ expected: JSON.stringify(SAMPLE_DELETION) });
-
   it('answers what the delete does', async () => {
     const writer = fakeWriter();
     expect(await previewDelete(CONSTITUENCIES, writer, NORTH)).toEqual({ type: 'deletion', deletion: SAMPLE_DELETION });
-    expect(writer.getStructureDeletion).toHaveBeenCalledWith('constituencies', NORTH);
-    writer.getStructureDeletion.mockResolvedValue({ type: 'not-found' });
+    expect(writer.getRowDeletion).toHaveBeenCalledWith('constituencies', NORTH);
+    writer.getRowDeletion.mockResolvedValue({ type: 'not-found' });
     expect(await previewDelete(CONSTITUENCIES, writer, NORTH)).toMatchObject({ status: 404 });
   });
 
   it('is made only as it was shown', async () => {
     const writer = fakeWriter();
-    expect(await deleteRow(CONSTITUENCIES, writer, expected, NORTH)).toEqual({ type: 'deleted' });
-    expect(writer.deleteStructureRow).toHaveBeenCalledWith('constituencies', NORTH, SAMPLE_DELETION);
-    writer.deleteStructureRow.mockResolvedValue({ type: 'changed' });
-    expect(await deleteRow(CONSTITUENCIES, writer, expected, NORTH)).toMatchObject({
+    expect(await deleteRow(CONSTITUENCIES, writer, EXPECTED, NORTH)).toEqual({ type: 'deleted' });
+    expect(writer.deleteCollectionRow).toHaveBeenCalledWith('constituencies', NORTH, SAMPLE_DELETION);
+    writer.deleteCollectionRow.mockResolvedValue({ type: 'changed' });
+    expect(await deleteRow(CONSTITUENCIES, writer, EXPECTED, NORTH)).toMatchObject({
       status: 409,
       data: { reason: 'changed' }
     });
@@ -214,7 +279,7 @@ describe('a previewed delete', () => {
     const writer = fakeWriter();
     for (const form of [formOf({}), formOf({ expected: '{"nominations":0}' })])
       expect(await deleteRow(CONSTITUENCIES, writer, form, NORTH)).toMatchObject({ status: 400 });
-    expect(writer.deleteStructureRow).not.toHaveBeenCalled();
+    expect(writer.deleteCollectionRow).not.toHaveBeenCalled();
   });
 });
 
@@ -227,13 +292,13 @@ describe('deleteRow', () => {
   ] as const)('answers %s with %i', async (type, status, reason) => {
     const writer = fakeWriter();
     writer.deleteCollectionRow.mockResolvedValue({ type });
-    const answer = await deleteRow(SAMPLES, writer, formOf({}), ROW_1);
+    const answer = await deleteRow(SAMPLES, writer, EXPECTED, ROW_1);
     expect(answer).toMatchObject({ status });
     expect((answer as { data: { reason?: string } }).data.reason).toBe(reason);
   });
 
   it('deletes the row', async () => {
-    expect(await deleteRow(SAMPLES, fakeWriter(), formOf({}), ROW_1)).toEqual({ type: 'deleted' });
+    expect(await deleteRow(SAMPLES, fakeWriter(), EXPECTED, ROW_1)).toEqual({ type: 'deleted' });
   });
 });
 

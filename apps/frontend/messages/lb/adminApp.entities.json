@@ -1,0 +1,104 @@
+{
+  "adminApp.entities": {
+    "candidates": {
+      "newTitle": "E Kandidat bäifügen",
+      "editTitle": "Kandidat änneren: {name}",
+      "kind": "Kandidat",
+      "newName": "Neie Kandidat",
+      "created": "De Kandidat gouf derbäigesat. Elo kënnt Dir e Porträtt an Äntwerte bäifügen.",
+      "deleteBody": "De Kandidat an de Porträtt gi definitiv geläscht."
+    },
+    "organizations": {
+      "newTitle": "Eng Partei bäifügen",
+      "editTitle": "Partei änneren: {name}",
+      "kind": "Partei",
+      "newName": "Nei Partei",
+      "created": "D’Partei gouf derbäigesat. Elo kënnt Dir e Logo an Äntwerte bäifügen.",
+      "deleteBody": "D’Partei an hire Logo gi definitiv geläscht."
+    },
+    "alliances": {
+      "title": "Allianzen",
+      "intro": "Eng Allianz ass eng Grupp vu Parteien, déi zesummen untrieden.",
+      "newTitle": "Eng Allianz bäifügen",
+      "editTitle": "Allianz änneren: {name}",
+      "kind": "Allianz",
+      "newName": "Nei Allianz",
+      "created": "D’Allianz gouf derbäigesat. Elo kënnt Dir e Logo bäifügen.",
+      "deleteBody": "D’Allianz an hire Logo gi definitiv geläscht."
+    },
+    "factions": {
+      "title": "Fraktiounen",
+      "intro": "Eng Fraktioun ass eng Grupp vu Kandidaten an enger Partei.",
+      "newTitle": "Eng Fraktioun bäifügen",
+      "editTitle": "Fraktioun änneren: {name}",
+      "kind": "Fraktioun",
+      "newName": "Nei Fraktioun",
+      "created": "D’Fraktioun gouf derbäigesat. Elo kënnt Dir e Logo bäifügen.",
+      "deleteBody": "D’Fraktioun an hire Logo gi definitiv geläscht."
+    },
+    "fields": {
+      "confirmed": "Bestätegt",
+      "confirmedHint": "No der Bestätegung kënne Kandidaten a Parteien hiren eegenen Numm net méi änneren.",
+      "organization": "Partei",
+      "membersHint": "D’Parteien, déi an der Allianz untrieden. D’Lëscht follegt hire Kandidaturen."
+    },
+    "deletion": {
+      "answers": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "1 Äntwert gëtt mat geläscht.",
+            "count=*": "{count} Äntwerte gi mat geläscht."
+          }
+        }
+      ],
+      "accounts": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "1 Kont kann d’Donnéeën net méi änneren. De Kont bleift bestoen.",
+            "count=*": "{count} Konte kënnen d’Donnéeën net méi änneren. D’Konte bleiwe bestoen."
+          }
+        }
+      ],
+      "factions": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "1 Fraktioun gëtt mat geläscht.",
+            "count=*": "{count} Fraktioune gi mat geläscht."
+          }
+        }
+      ],
+      "invitations": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "1 onbenotzt Invitatioun gëtt mat geläscht.",
+            "count=*": "{count} onbenotzt Invitatioune gi mat geläscht."
+          }
+        }
+      ],
+      "listed": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "Läschen ass net méiglech: 1 aner Kandidatur steet op der Lëscht. Verréckelt oder läscht se fir d’éischt.",
+            "count=*": "Läschen ass net méiglech: {count} aner Kandidature stinn op der Lëscht. Verréckelt oder läscht se fir d’éischt."
+          }
+        }
+      ]
+    },
+    "answers": {
+      "title": "Äntwerten op Informatiounsfroen"
+    },
+    "backToContestant": "Zréck op d’Säit vum Kandidat oder vun der Partei",
+    "editAll": "All Donnéeën änneren",
+    "contestantDeleted": "De Kandidat oder d’Partei gouf geläscht."
+  }
+}

@@ -7,6 +7,9 @@ export const BODY_SIZE_CAP = 512 * 1024;
 /** The actions of a list page that exports and imports the electoral structure. */
 const STRUCTURE_TRANSFER_ACTIONS: ReadonlySet<string> = new Set(['?/exportRows', '?/checkImport', '?/commitImport']);
 
+/** The action of an entity's editor that takes its images. */
+const ENTITY_SAVE_ACTIONS: ReadonlySet<string> = new Set(['?/save']);
+
 /** The Admin App's actions held only to `BODY_SIZE_LIMIT`, by route id: the imports and the image uploads. */
 const UNCAPPED_ACTIONS: Readonly<Record<string, ReadonlySet<string>>> = {
   [ROUTE.AdminAppQuestions]: new Set(['?/exportQuestions', '?/checkImport', '?/commitImport']),
@@ -14,6 +17,9 @@ const UNCAPPED_ACTIONS: Readonly<Record<string, ReadonlySet<string>>> = {
   [ROUTE.AdminAppConstituencyGroups]: STRUCTURE_TRANSFER_ACTIONS,
   [ROUTE.AdminAppConstituencies]: STRUCTURE_TRANSFER_ACTIONS,
   [ROUTE.AdminAppContestant]: new Set(['?/uploadImage']),
+  [ROUTE.AdminAppContestantEdit]: ENTITY_SAVE_ACTIONS,
+  [ROUTE.AdminAppAlliance]: ENTITY_SAVE_ACTIONS,
+  [ROUTE.AdminAppFaction]: ENTITY_SAVE_ACTIONS,
   [ROUTE.AdminAppPendingTasks]: new Set(['?/uploadPartyImage'])
 };
 const BODY_METHODS = new Set(['POST', 'PUT', 'PATCH']);

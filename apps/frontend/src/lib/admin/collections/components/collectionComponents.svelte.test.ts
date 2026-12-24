@@ -3,6 +3,7 @@
  */
 import { flushSync, mount, tick, unmount } from 'svelte';
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
+import { ALLIANCES, CANDIDATES } from '#lib/admin/entities/entities.ts';
 import { CONSTITUENCIES, ELECTIONS } from '#lib/admin/structure/structure.ts';
 import { polyfillDialogs } from '#lib/components/modal/dialogPlatform.testUtils.ts';
 import { expectNoAxeViolations } from '#lib/testing/axe.ts';
@@ -32,7 +33,9 @@ const mocks = vi.hoisted(() => ({
 }));
 
 vi.mock('#lib/contexts/app/index.ts', () => ({ getAppContext: () => ({ t, locale: 'en', track: vi.fn() }) }));
-vi.mock('#lib/contexts/component/index.ts', () => ({ getComponentContext: () => ({ t, darkMode: false }) }));
+vi.mock('#lib/contexts/component/index.ts', () => ({
+  getComponentContext: () => ({ t, darkMode: false, locale: 'en', locales: ['en'] })
+}));
 vi.mock('#lib/contexts/layout/index.ts', () => ({ getLayoutContext: () => ({}) }));
 vi.mock('#lib/admin/utils/postAction.ts', () => ({ postAction: mocks.postAction }));
 vi.mock('$app/state', () => ({ page: mocks.page }));
@@ -86,7 +89,7 @@ async function renderEditor(props: Partial<CollectionEditorProps> = {}): Promise
     target: document.body,
     props: {
       collection: SAMPLES,
-      data: { row: sampleRows()[0], references: names },
+      data: { row: sampleRows()[0], references: names, entity: null },
       listHref: '/admin/samples',
       ...props
     }
@@ -156,13 +159,15 @@ describe('CollectionEditor', () => {
     expect(postedOf('founded')).toEqual(['2020-02-03']);
     expect(postedOf('home')).toEqual([SOUTH]);
     expect(postedOf('regions')).toEqual([NORTH, SOUTH]);
+    expect(postedOf('shade.normal')).toEqual(['#112233']);
+    expect(postedOf('shade.dark')).toEqual(['#445566']);
     expect(byTestId<HTMLInputElement>('admin-samples-field-external_id')?.readOnly).toBe(true);
     expect(byTestId('admin-samples-save')?.getAttribute('aria-disabled')).toBe('true');
     await expectNoAxeViolations(document.body);
   });
 
   it('starts a new row empty, with an external id to give and nothing to delete', async () => {
-    await renderEditor({ data: { row: null, references: names } });
+    await renderEditor({ data: { row: null, references: names, entity: null } });
     expect(postedOf('name.en')).toEqual(['']);
     expect(postedOf('status')).toEqual(['']);
     expect(postedOf('expectedVersion')).toEqual([]);
@@ -203,8 +208,10 @@ describe('CollectionEditor', () => {
 
   it('keeps the delete dialog open with the reason a row cannot go, and leaves once it is deleted', async () => {
     await renderEditor();
+    const deletion = { ...SAMPLE_DELETION, nominations: 0 };
+    mocks.postAction.mockResolvedValueOnce({ type: 'success', status: 200, data: { type: 'deletion', deletion } });
     byTestId('admin-samples-delete')?.click();
-    await tick();
+    await vi.waitFor(() => expect(byTestId('admin-samples-deletion')).not.toBeNull());
     mocks.postAction.mockResolvedValueOnce({
       type: 'failure',
       status: 422,
@@ -230,14 +237,14 @@ describe('CollectionEditor of the electoral structure', () => {
   async function renderConstituency(form?: CollectionEditorProps['form']): Promise<void> {
     await renderEditor({
       collection: CONSTITUENCIES,
-      data: { row: sampleConstituencies()[0], references: names },
+      data: { row: sampleConstituencies()[0], references: names, entity: null },
       form
     });
   }
 
   it('starts a new election with its usual values, and shows a start after the end on the start', async () => {
     const references = { constituency_groups: {} };
-    await renderEditor({ collection: ELECTIONS, data: { row: null, references } });
+    await renderEditor({ collection: ELECTIONS, data: { row: null, references, entity: null } });
     const posted = new FormData(byTestId<HTMLFormElement>('admin-elections-form')!);
     expect(posted.get('nomination_shape')).toBeTruthy();
     expect(posted.get('current_round')).toBe('1');
@@ -245,7 +252,7 @@ describe('CollectionEditor of the electoral structure', () => {
     unmount(component!);
     await renderEditor({
       collection: ELECTIONS,
-      data: { row: null, references },
+      data: { row: null, references, entity: null },
       form: { type: 'invalid', errors: [{ field: 'election_start_date', code: 'misfit' }], values: {} }
     });
     expect(byTestId('admin-elections-errors')?.textContent).toContain('adminApp.structure.fields.startAfterEnd');
@@ -310,6 +317,98 @@ describe('CollectionEditor of the electoral structure', () => {
       'adminApp.collections.editor.nominationIn{"nominee":"Aino Example","constituency":"North"}',
       'adminApp.collections.editor.moreNominations{"count":2}'
     ]);
+    await expectNoAxeViolations(document.body);
+  });
+});
+
+describe('CollectionEditor of an entity', () => {
+  const ALLIANCE = {
+    id: ROW_1,
+    external_id: 'a-1',
+    updated_at: VERSION_2,
+    name: { en: 'Forest' },
+    confirmed: false,
+    member_ids: [NORTH],
+    image: { path: 'a.png' }
+  };
+  const visibility = { open: true, nomination: 'none' } as const;
+
+  async function renderAlliance(change: Partial<CollectionEditorProps> = {}): Promise<void> {
+    await renderEditor({
+      collection: ALLIANCES,
+      data: {
+        row: ALLIANCE,
+        references: { organizations: { [NORTH]: { en: 'Birch party' } } },
+        entity: { visibility, questions: null, imageUrls: { image: '/storage/a.png' } }
+      },
+      referenceHref: (_collection, id) => `/admin/parties/${id}`,
+      ...change
+    });
+  }
+
+  it('shows the image, the members and why voters do not see it', async () => {
+    await renderAlliance();
+    expect(document.querySelector('img')?.getAttribute('src')).toBe('/storage/a.png');
+    expect(document.querySelector(`a[href="/admin/parties/${NORTH}"]`)?.textContent).toContain('Birch party');
+    const note = byTestId('admin-alliances-visibility')!;
+    expect(note.textContent).toContain('visibilityNote.doNotSee{"name":"Forest"}');
+    expect(note.textContent).toContain('visibilityNote.notConfirmed');
+    byTestId('admin-alliances-field-confirmed')?.click();
+    flushSync();
+    expect(note.textContent).toContain('visibilityNote.willNotSee');
+    expect(note.textContent).not.toContain('visibilityNote.notConfirmed');
+    expect(note.textContent).toContain('visibilityNote.noNomination');
+    await expectNoAxeViolations(document.body);
+  });
+
+  it('offers the information questions of the type, and posts only the changed answers', async () => {
+    const question = {
+      id: 'q1',
+      type: 'text',
+      name: 'Motto',
+      categoryId: 'c1',
+      order: 0
+    };
+    const opinion = { ...question, id: 'q2', categoryId: 'c2', name: 'Taxes' };
+    await renderEditor({
+      collection: CANDIDATES,
+      data: {
+        row: {
+          id: ROW_1,
+          external_id: 'c-1',
+          updated_at: VERSION_2,
+          first_name: 'Aino',
+          last_name: 'Example',
+          confirmed: true,
+          image: null,
+          answers: {}
+        },
+        references: {},
+        entity: {
+          visibility: { open: true, nomination: 'shown' },
+          questions: {
+            categories: [
+              { id: 'c1', type: 'info', name: 'About', order: 0 },
+              { id: 'c2', type: 'opinion', name: 'Views', order: 1 }
+            ],
+            questions: [question, opinion]
+          } as never,
+          imageUrls: {}
+        }
+      }
+    });
+    const answers = byTestId('admin-candidates-answers')!;
+    expect(answers.textContent).toContain('Motto');
+    expect(answers.textContent).not.toContain('Taxes');
+    expect(byTestId('admin-candidates-visibility')?.textContent).toContain('visibilityNote.see{"name":"Aino Example"}');
+    const form = byTestId<HTMLFormElement>('admin-candidates-form')!;
+    expect(new FormData(form).has('answers')).toBe(false);
+    const input = answers.querySelector<HTMLInputElement>('input[type="text"]')!;
+    input.value = 'Onwards';
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+    input.dispatchEvent(new Event('change', { bubbles: true }));
+    flushSync();
+    expect(JSON.stringify(JSON.parse(String(new FormData(form).get('answers'))))).toContain('Onwards');
     await expectNoAxeViolations(document.body);
   });
 });

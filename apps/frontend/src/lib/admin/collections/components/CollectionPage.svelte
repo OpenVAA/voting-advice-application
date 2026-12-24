@@ -38,8 +38,9 @@ The list page of a described collection: its title, its rows with a search, sort
   import { postAction } from '#lib/admin/utils/postAction.ts';
   import { Button } from '#lib/components/button/index.ts';
   import { getAppContext } from '#lib/contexts/app/index.ts';
-  import { goto, refreshAll } from '$app/navigation';
+  import { refreshAll } from '$app/navigation';
   import { page } from '$app/state';
+  import { takeOutcome } from './outcomeParameter';
   import { cellText, rowName } from '../cellText';
   import { ExportDialog, ImportDialog } from '../import/components';
   import type { AdminColumn } from '#lib/admin/components/table/index.ts';
@@ -84,14 +85,8 @@ The list page of a described collection: its title, its rows with a search, sort
   const keptSort = $derived(collection.query.toParams({ sort: data.query.sort }).get('sort'));
 
   onMount(() => {
-    const url = new URL(page.url.href);
-    if (url.searchParams.has('created')) status = t('adminApp.collections.list.created');
-    else if (url.searchParams.has('deleted')) status = t('adminApp.collections.list.deleted');
-    else return;
-    url.searchParams.delete('created');
-    url.searchParams.delete('deleted');
-    // A task, not a microtask: on a page loaded with the parameter, the router starts only after the first mount.
-    setTimeout(() => goto(url, { replace: true, shallow: true, state: page.state }));
+    const outcome = takeOutcome();
+    if (outcome) status = t(`adminApp.collections.list.${outcome}`);
   });
 
   async function handleImported({ created, updated }: ImportResult): Promise<void> {

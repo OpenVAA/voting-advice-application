@@ -1,5 +1,5 @@
 import { pageCount } from '#lib/admin/utils/urlList.ts';
-import { cellText } from './cellText';
+import { cellText, rowName } from './cellText';
 import { columnOf } from './collectionDescription';
 import type { CollectionRow } from '#lib/api/adminWriter.ts';
 import type { CellContext, ReferenceNames } from './cellText';
@@ -36,7 +36,7 @@ export function collectionListPage(
   { q, sort, page }: CollectionQuery,
   context: CellContext
 ): CollectionListPage {
-  const found = q ? rows.filter((row) => matches(collection, row, q, context.locale)) : [...rows];
+  const found = q ? rows.filter((row) => matches(collection, row, q, context)) : [...rows];
   const ordered = sort ? sortRows(collection, found, sort, context) : found;
   const shown = ordered.slice((page - 1) * COLLECTION_PAGE_SIZE, page * COLLECTION_PAGE_SIZE);
   return {
@@ -49,11 +49,14 @@ export function collectionListPage(
 }
 
 /** Whether a row's name, in any locale, or its external id holds the search text. */
-function matches(collection: AdminCollection, row: CollectionRow, q: string, locale: string): boolean {
-  const name = row[collection.nameField];
-  const texts = typeof name === 'object' && name !== null ? Object.values(name) : [name];
+function matches(collection: AdminCollection, row: CollectionRow, q: string, context: CellContext): boolean {
+  const { locale } = context;
+  const texts = collection.nameFields.flatMap((key) => {
+    const name = row[columnOf(collection.interchange, key)];
+    return typeof name === 'object' && name !== null ? Object.values(name) : [name];
+  });
   const sought = q.toLocaleLowerCase(locale);
-  return [...texts, row.external_id].some(
+  return [...texts, rowName(collection, row, context), row.external_id].some(
     (text) => typeof text === 'string' && text.toLocaleLowerCase(locale).includes(sought)
   );
 }

@@ -54,6 +54,22 @@
         "body": "Sinu muudatusi ei ole salvestatud. Kui lahkud, lähevad need kaotsi.",
         "confirm": "Lahku salvestamata"
       }
+    },
+    "imageField": {
+      "remove": "Eemalda: {label}"
+    },
+    "colorField": {
+      "dark": "{label}, tume režiim"
+    },
+    "visibilityNote": {
+      "see": "Valijatele nähtav: {name}.",
+      "doNotSee": "Valijatele ei ole nähtav: {name}.",
+      "willSee": "Muutub valijatele nähtavaks: {name}.",
+      "willNotSee": "Ei muutu valijatele nähtavaks: {name}.",
+      "notConfirmed": "Andmed ei ole kinnitatud.",
+      "noNomination": "Kinnitatud kandideerimist ei ole.",
+      "parentNotConfirmed": "Erakond või valimisliit, mille nimekirjas kandideerimine on, ei ole kinnitatud.",
+      "notOpen": "Valimiskompass ei ole valijatele avatud."
     }
   }
 }

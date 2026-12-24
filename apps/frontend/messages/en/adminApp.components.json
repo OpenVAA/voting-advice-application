@@ -54,6 +54,22 @@
         "body": "Your changes have not been saved. If you leave, they are lost.",
         "confirm": "Leave without saving"
       }
+    },
+    "imageField": {
+      "remove": "Remove: {label}"
+    },
+    "colorField": {
+      "dark": "{label}, dark mode"
+    },
+    "visibilityNote": {
+      "see": "Voters see {name}.",
+      "doNotSee": "Voters do not see {name}.",
+      "willSee": "Voters will see {name}.",
+      "willNotSee": "Voters will not see {name}.",
+      "notConfirmed": "It is not confirmed.",
+      "noNomination": "It has no confirmed nomination.",
+      "parentNotConfirmed": "The party or alliance it is nominated under is not confirmed.",
+      "notOpen": "The Voter App is not open."
     }
   }
 }

@@ -9,6 +9,7 @@
       "./messages/{locale}/adminApp.collections.json",
       "./messages/{locale}/adminApp.common.json",
       "./messages/{locale}/adminApp.contestants.json",
+      "./messages/{locale}/adminApp.entities.json",
       "./messages/{locale}/adminApp.error.json",
       "./messages/{locale}/adminApp.import.json",
       "./messages/{locale}/adminApp.jobs.json",

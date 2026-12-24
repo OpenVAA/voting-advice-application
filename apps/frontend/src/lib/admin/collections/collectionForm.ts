@@ -2,6 +2,7 @@ import { mergeLocalizedField } from '#lib/admin/contestants/localizedField.ts';
 import { randomId } from '#lib/admin/questions/externalId.ts';
 import { listInputs, textOf } from '#lib/admin/questions/formInputs.ts';
 import { sameIdList } from '#lib/admin/questions/scopeFields.ts';
+import { HEX_COLOR } from '#lib/utils/color/toHexColor.ts';
 import { sameLocalizedName } from '#lib/utils/localizedText.ts';
 import { isCanonicalUuid } from '#lib/utils/uuid.ts';
 import { columnOf, isRequired } from './collectionDescription';
@@ -12,7 +13,7 @@ import type { AdminCollection } from './collectionDescription';
 /**
  * The editor of a described collection, read on the server: the posted inputs parsed into column values or into codes, and the columns a save changes.
  *
- * A localized field is posted as `<field>.<locale>` inputs, a list as one input per value, a true or false as a checkbox and any other field as one input, each under the field's key. Errors are codes, never text: the page maps them to its messages.
+ * A localized field is posted as `<field>.<locale>` inputs, a colour as `<field>.normal` and `<field>.dark`, a list as one input per value, a true or false as a checkbox and any other field as one input, each under the field's key. Errors are codes, never text: the page maps them to its messages.
  */
 
 /** What is wrong with a field. */
@@ -23,10 +24,12 @@ export type CollectionFormCode =
   | 'invalid'
   | 'misfit'
   | 'cycle'
+  | 'invalidDark'
+  | 'invalidImage'
   | 'unknownReference'
   | 'duplicateExternalId';
 
-/** One error of the form: at most one per field. */
+/** One error of the form: at most one per field. An image that answers a question is the field `answer.<question id>`. */
 export type CollectionFormError = { field: string; code: CollectionFormCode };
 
 /** The stored nominations that contradict a save: how many, and who the first of them nominate and where. */
@@ -53,6 +56,9 @@ export type CollectionFormResult =
 
 /** A form without errors. */
 export type ParsedCollectionForm = Extract<CollectionFormResult, { type: 'ok' }>;
+
+/** The colours a colour field holds, the first of them required for the other. */
+export const COLOR_PARTS = ['normal', 'dark'] as const;
 
 /** The number of random characters in a generated external id. */
 const EXTERNAL_ID_LENGTH = 10;
@@ -166,6 +172,10 @@ function postedValue(
           return form.has(name) ? [[locale, (textOf(form.get(name)) ?? '').trim()]] : [];
         })
       );
+    case 'color':
+      return Object.fromEntries(
+        COLOR_PARTS.map((part) => [part, (textOf(form.get(`${key}.${part}`)) ?? '').trim().toLowerCase()])
+      );
     case 'choiceList':
     case 'referenceList':
       return listInputs(form, key);
@@ -189,6 +199,7 @@ function readValue(
     if (isRequired(field) && !texts[locales[0]]) return { code: 'missingLanguage' };
     return Object.values(texts).some(({ length }) => length > maxLength) ? { code: 'tooLong' } : { value: texts };
   }
+  if (field.type === 'color') return readColor(posted as Record<string, string>);
   if (posted.length === 0) return isRequired(field) ? { code: 'missing' } : { value: null };
   if (field.reference) {
     const known = references[field.reference.to];
@@ -199,6 +210,13 @@ function readValue(
   if (typeof posted === 'string' && posted.length > maxLength) return { code: 'tooLong' };
   const parsed = field.schema.safeParse(field.type === 'number' ? Number(posted) : posted);
   return parsed.success ? { value: parsed.data } : { code: 'invalid' };
+}
+
+/** The value of a posted colour. The dark one replaces the other in dark mode, so it is not given alone. */
+function readColor({ normal, dark }: Record<string, string>): { value: unknown } | { code: CollectionFormCode } {
+  if (dark && !HEX_COLOR.test(dark)) return { code: 'invalidDark' };
+  if (!normal) return dark ? { code: 'missing' } : { value: null };
+  return HEX_COLOR.test(normal) ? { value: { normal, ...(dark ? { dark } : {}) } } : { code: 'invalid' };
 }
 
 /** A value as it is stored: a localized one merged over the stored texts. */
@@ -221,9 +239,16 @@ function sameValue({ type }: InterchangeField, a: unknown, b: unknown): boolean 
     case 'choiceList':
     case 'referenceList':
       return sameIdList((a ?? null) as Array<string> | null, (b ?? null) as Array<string> | null);
+    case 'color':
+      return COLOR_PARTS.every((part) => colorPart(a, part) === colorPart(b, part));
     case 'boolean':
       return Boolean(a) === Boolean(b);
     default:
       return (a ?? null) === (b ?? null);
   }
+}
+
+/** One of the colours of a stored colour, in lower case; empty for none. */
+function colorPart(color: unknown, part: (typeof COLOR_PARTS)[number]): string {
+  return String((color as Record<string, string | undefined> | null)?.[part] ?? '').toLowerCase();
 }

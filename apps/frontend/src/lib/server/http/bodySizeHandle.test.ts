@@ -47,6 +47,16 @@ describe('bodySizeHandle', () => {
     expect(result).toEqual({ status: 200, resolved: true });
   });
 
+  it.each([
+    'alliances/[id=uuid]',
+    'factions/[id=uuid]',
+    'contestants/[entityType=servedEntityType]/[entityId=uuid]/edit'
+  ])("passes an oversized save POST of an entity's editor, %s, and caps its other actions", async (route) => {
+    const routeId = `/admin/[[project=uuid]]/(protected)/${route}`;
+    expect((await handle(eventFor('/a?/save', routeId, post('/a', oversized)))).status).toBe(200);
+    expect((await handle(eventFor('/a?/delete', routeId, post('/a', oversized)))).status).toBe(413);
+  });
+
   it('passes an oversized uploadPartyImage POST on the pending-tasks route', async () => {
     const path = '/admin/pending-tasks?/uploadPartyImage';
     const result = await handle(

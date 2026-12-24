@@ -1,7 +1,7 @@
 /**
  * Load one contestant for the Admin App's contestant page, and the page's thirteen form actions.
  *
- * The load reads the entity through the admin's own row-level security, the support summary through the `contestant-admin` Edge Function, and the nominations panel with whether the caller holds `nomination.confirm`. An entity this project does not have, or that the admin cannot see, is a 404. Nominations that could not be read are null and the page still renders. It also answers the origin the project's Contestant App is served on, null when the project has none to link to. A user the protected layout did not admit is answered with nothing and no call is made. The load never returns any part of the session.
+ * The load reads the entity through the admin's own row-level security, the support summary through the `contestant-admin` Edge Function, and the nominations panel with whether the caller holds `nomination.confirm`. An entity this project does not have, or that the admin cannot see, is a 404. Nominations that could not be read are null and the page still renders, and so is what decides whether voters see the contestant. It also answers the origin the project's Contestant App is served on, null when the project has none to link to. A user the protected layout did not admit is answered with nothing and no call is made. The load never returns any part of the session.
  *
  * Every action is an `adminFormAction`, which opens with the admin gate before the form is read and before a writer is built. The form is then parsed with explicit checks, and the writer's outcome is mapped to one of these answers:
  *
@@ -18,6 +18,7 @@
 import { log, VersionedIdsSchema } from '@openvaa/app-shared';
 import { error, fail } from '@sveltejs/kit';
 import { mergeLocalizedField } from '#lib/admin/contestants/localizedField.ts';
+import { CONTESTANTS } from '#lib/admin/entities/entities.ts';
 import { isAcceptedImage } from '#lib/admin/imageUpload.ts';
 import { createAdminWriter } from '#lib/api/adminWriter.ts';
 import { getProjectLocales, t } from '#lib/i18n/index.ts';
@@ -36,6 +37,7 @@ import type {
   AdminEntityChanges,
   AdminEntityUpdateOutcome,
   ContestantLinkTarget,
+  EntityTable,
   NominationActionsOutcome
 } from '#lib/api/adminWriter.ts';
 import type { Actions, RequestEvent } from './$types';
@@ -65,12 +67,13 @@ export async function load({ fetch, locals, params, parent, url, untrack }) {
 
   const type = entityTypeOf(params.entityType);
   const writer = createAdminWriter({ fetch, locals });
-  const [entity, account, nominations, mayConfirm, contestantApp] = await Promise.all([
+  const [entity, account, nominations, mayConfirm, contestantApp, visibility] = await Promise.all([
     writer.getContestantEntity(type, params.entityId),
     writer.getContestantAccount(type, params.entityId),
     readNominations(writer, type, params.entityId),
     writer.callerMayOnProject('nomination.confirm'),
-    contestantAppOrigin({ url, untrack }, () => writer.getPrimaryHost())
+    contestantAppOrigin({ url, untrack }, () => writer.getPrimaryHost()),
+    writer.getVoterVisibility(CONTESTANTS[type].name as EntityTable, params.entityId)
   ]);
   if (entity.type === 'not-found' || (account.type === 'refused' && account.reason === 'not-found'))
     error(404, t('error.404'));
@@ -82,7 +85,8 @@ export async function load({ fetch, locals, params, parent, url, untrack }) {
     contestant: { type, entity: entity.entity, summary: account.summary },
     nominations,
     mayConfirm,
-    contestantAppOrigin: contestantApp
+    contestantAppOrigin: contestantApp,
+    visibility: visibility.type === 'success' ? visibility.visibility : null
   };
 }
 

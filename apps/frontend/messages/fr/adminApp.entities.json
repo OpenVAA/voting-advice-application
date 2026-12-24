@@ -1,0 +1,104 @@
+{
+  "adminApp.entities": {
+    "candidates": {
+      "newTitle": "Ajouter un candidat",
+      "editTitle": "Modifier le candidat : {name}",
+      "kind": "Candidat",
+      "newName": "Nouveau candidat",
+      "created": "Le candidat a été ajouté. Vous pouvez maintenant ajouter un portrait et des réponses.",
+      "deleteBody": "Le candidat et son portrait sont supprimés définitivement."
+    },
+    "organizations": {
+      "newTitle": "Ajouter un parti",
+      "editTitle": "Modifier le parti : {name}",
+      "kind": "Parti",
+      "newName": "Nouveau parti",
+      "created": "Le parti a été ajouté. Vous pouvez maintenant ajouter un logo et des réponses.",
+      "deleteBody": "Le parti et son logo sont supprimés définitivement."
+    },
+    "alliances": {
+      "title": "Alliances",
+      "intro": "Une alliance est un groupe de partis présentés ensemble.",
+      "newTitle": "Ajouter une alliance",
+      "editTitle": "Modifier l’alliance : {name}",
+      "kind": "Alliance",
+      "newName": "Nouvelle alliance",
+      "created": "L’alliance a été ajoutée. Vous pouvez maintenant ajouter un logo.",
+      "deleteBody": "L’alliance et son logo sont supprimés définitivement."
+    },
+    "factions": {
+      "title": "Factions",
+      "intro": "Une faction est un groupe de candidats au sein d’un parti.",
+      "newTitle": "Ajouter une faction",
+      "editTitle": "Modifier la faction : {name}",
+      "kind": "Faction",
+      "newName": "Nouvelle faction",
+      "created": "La faction a été ajoutée. Vous pouvez maintenant ajouter un logo.",
+      "deleteBody": "La faction et son logo sont supprimés définitivement."
+    },
+    "fields": {
+      "confirmed": "Confirmé",
+      "confirmedHint": "Après la confirmation, les candidats et les partis ne peuvent plus modifier leur propre nom.",
+      "organization": "Parti",
+      "membersHint": "Les partis présentés au sein de l’alliance. La liste suit leurs candidatures."
+    },
+    "deletion": {
+      "answers": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "1 réponse est supprimée en même temps.",
+            "count=*": "{count} réponses sont supprimées en même temps."
+          }
+        }
+      ],
+      "accounts": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "1 compte ne pourra plus modifier la fiche. Le compte est conservé.",
+            "count=*": "{count} comptes ne pourront plus modifier la fiche. Les comptes sont conservés."
+          }
+        }
+      ],
+      "factions": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "1 faction est supprimée en même temps.",
+            "count=*": "{count} factions sont supprimées en même temps."
+          }
+        }
+      ],
+      "invitations": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "1 invitation non utilisée est supprimée en même temps.",
+            "count=*": "{count} invitations non utilisées sont supprimées en même temps."
+          }
+        }
+      ],
+      "listed": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "Suppression impossible : 1 autre candidature figure sur sa liste. Déplacez-la ou supprimez-la d’abord.",
+            "count=*": "Suppression impossible : {count} autres candidatures figurent sur sa liste. Déplacez-les ou supprimez-les d’abord."
+          }
+        }
+      ]
+    },
+    "answers": {
+      "title": "Réponses aux questions d’information"
+    },
+    "backToContestant": "Retour à la page du candidat ou du parti",
+    "editAll": "Modifier toutes les informations",
+    "contestantDeleted": "Le candidat ou le parti a été supprimé."
+  }
+}

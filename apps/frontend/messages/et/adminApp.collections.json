@@ -62,7 +62,8 @@
         }
       ],
       "deleteChanged": "Kustutamise tagajärjed on muutunud. Vaata need enne kustutamist üle.",
-      "deleteAlone": "Midagi muud ei muutu."
+      "deleteAlone": "Midagi muud ei muutu.",
+      "none": "Puuduvad"
     },
     "errors": {
       "missing": "Täida see väli.",
@@ -71,7 +72,8 @@
       "invalid": "Väärtus pole õigel kujul.",
       "unknownReference": "Mõned valikud ei kuulu sellesse projekti. Laadi leht uuesti ja vali uuesti.",
       "duplicateExternalId": "Projekti teisel real on see väline tunnus juba olemas.",
-      "cycle": "Valimisringkond muutuks iseenda osaks. Vali mõni muu."
+      "cycle": "Valimisringkond muutuks iseenda osaks. Vali mõni muu.",
+      "invalidImage": "Fail ei ole lubatud pilt või on see liiga suur."
     },
     "transfer": {
       "exportTitle": "Ekspordi faili",

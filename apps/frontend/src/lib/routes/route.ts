@@ -195,6 +195,22 @@ export const ROUTE = {
   AdminAppContestants: `${ADMIN_PROT}/contestants`,
   /** One contestant's page: the entity's fields, its accounts, invitations and history, and the actions an administrator takes on them. */
   AdminAppContestant: `${ADMIN_PROT}/contestants/[entityType=servedEntityType]/[entityId=uuid]`,
+  /** Every stored field, the image and the answers of one candidate or party. */
+  AdminAppContestantEdit: `${ADMIN_PROT}/contestants/[entityType=servedEntityType]/[entityId=uuid]/edit`,
+  /** A new candidate or party. */
+  AdminAppContestantNew: `${ADMIN_PROT}/contestants/[entityType=servedEntityType]/new`,
+  /** The alliances: the list, searched, sorted and paged by the address bar's query. */
+  AdminAppAlliances: `${ADMIN_PROT}/alliances`,
+  /** A new alliance. */
+  AdminAppAllianceNew: `${ADMIN_PROT}/alliances/new`,
+  /** One alliance. */
+  AdminAppAlliance: `${ADMIN_PROT}/alliances/[id=uuid]`,
+  /** The factions: the list, searched, sorted and paged by the address bar's query. */
+  AdminAppFactions: `${ADMIN_PROT}/factions`,
+  /** A new faction. */
+  AdminAppFactionNew: `${ADMIN_PROT}/factions/new`,
+  /** One faction. */
+  AdminAppFaction: `${ADMIN_PROT}/factions/[id=uuid]`,
   /** The pending-tasks queue: requested parties and alliances, unconfirmed parties and nominations, and name changes that wait for an administrator, filtered, searched and paged by the address bar's query. */
   AdminAppPendingTasks: `${ADMIN_PROT}/pending-tasks`,
   /** The support queue: the project's support tickets, filtered, searched and paged by the address bar's query, and one ticket opened from it. */

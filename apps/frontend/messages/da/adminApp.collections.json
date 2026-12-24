@@ -62,7 +62,8 @@
         }
       ],
       "deleteChanged": "Det, som sletningen medfører, er ændret. Kontrollér det, før du sletter.",
-      "deleteAlone": "Intet andet ændres."
+      "deleteAlone": "Intet andet ændres.",
+      "none": "Ingen"
     },
     "errors": {
       "missing": "Udfyld dette felt.",
@@ -71,7 +72,8 @@
       "invalid": "Værdien har ikke den rette form.",
       "unknownReference": "Nogle af valgene hører ikke til dette projekt. Genindlæs siden, og vælg igen.",
       "duplicateExternalId": "En anden række i projektet har allerede dette eksterne id.",
-      "cycle": "Valgkredsen ville blive en del af sig selv. Vælg en anden."
+      "cycle": "Valgkredsen ville blive en del af sig selv. Vælg en anden.",
+      "invalidImage": "Filen er ikke et godkendt billede, eller den er for stor."
     },
     "transfer": {
       "exportTitle": "Eksportér til en fil",

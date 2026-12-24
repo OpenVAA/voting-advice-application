@@ -29,6 +29,7 @@ export const SAMPLE_FORMAT = defineInterchangeFormat({
         founded: field.date(),
         home: field.reference('constituencies', 'home_id'),
         regions: field.referenceList('constituencies', 'region_ids'),
+        shade: field.color(),
         custom_data: field.object()
       }
     })
@@ -51,7 +52,11 @@ export const SAMPLES = defineAdminCollection({
     editTitle: 'adminApp.collections.editor.deleteTitle',
     untitled: 'adminApp.questions.category.untitled',
     deleteBody: 'adminApp.questions.errors.writeFailed',
-    kind: 'adminApp.import.row.kindCategory'
+    kind: 'adminApp.import.row.kindCategory',
+    deletion: {
+      nominations: 'adminApp.structure.deletion.nominations',
+      links: 'adminApp.structure.deletion.constituencyLinks'
+    }
   },
   fields: {
     name: { label: 'adminApp.questions.fields.name' },
@@ -63,10 +68,11 @@ export const SAMPLES = defineAdminCollection({
     founded: { label: 'adminApp.import.changes.fields.electionRounds' },
     home: { label: 'adminApp.common.filters.constituency' },
     regions: { label: 'adminApp.questions.fields.constituencies' },
+    shade: { label: 'common.color' },
     custom_data: { label: 'adminApp.import.changes.fields.customData' }
   },
   columns: ['name', 'seats', 'founded', 'status', 'home', 'regions', 'external_id'],
-  editor: ['name', 'note', 'status', 'moods', 'active', 'seats', 'founded', 'home', 'regions']
+  editor: ['name', 'note', 'status', 'moods', 'active', 'seats', 'founded', 'home', 'regions', 'shade']
 });
 
 export const SAMPLE_TRANSFER = defineCollectionTransfer({
@@ -98,6 +104,7 @@ export function sampleRows(): Array<CollectionRow> {
       founded: '2020-02-03',
       home_id: SOUTH,
       region_ids: [NORTH, SOUTH],
+      shade: { normal: '#112233', dark: '#445566' },
       custom_data: null,
       image: null
     },
@@ -114,6 +121,7 @@ export function sampleRows(): Array<CollectionRow> {
       founded: null,
       home_id: null,
       region_ids: null,
+      shade: null,
       custom_data: null,
       image: { path: 'a.png' }
     }
@@ -155,11 +163,17 @@ export function fakeWriter(rows: Array<CollectionRow> = sampleRows()) {
       version: VERSION_2
     })),
     deleteCollectionRow: vi.fn<CollectionWriter['deleteCollectionRow']>(async () => ({ type: 'deleted' })),
-    getStructureDeletion: vi.fn<CollectionWriter['getStructureDeletion']>(async () => ({
+    getRowDeletion: vi.fn<CollectionWriter['getRowDeletion']>(async () => ({
       type: 'success',
       deletion: SAMPLE_DELETION
     })),
-    deleteStructureRow: vi.fn<CollectionWriter['deleteStructureRow']>(async () => ({ type: 'deleted' })),
+    getVoterVisibility: vi.fn<CollectionWriter['getVoterVisibility']>(async () => ({
+      type: 'success',
+      visibility: { open: true, nomination: 'shown' }
+    })),
+    storedImageUrl: vi.fn<CollectionWriter['storedImageUrl']>((stored) =>
+      stored && typeof stored === 'object' && 'path' in stored ? `/storage/${stored.path}` : null
+    ),
     listNominationNames: vi.fn<CollectionWriter['listNominationNames']>(async (ids) => ({
       type: 'success',
       nominations: ids.map((id) => ({ id, name: `Nominee ${id}`, constituency: { en: 'North' } }))

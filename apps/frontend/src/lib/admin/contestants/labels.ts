@@ -56,6 +56,7 @@ export const HISTORY_ACTION_KEYS: Readonly<Record<ContestantAuditAction, Transla
   'nomination.merge': 'adminApp.contestants.history.actions.nominationMergeParty',
   'nomination.delete': 'adminApp.contestants.history.actions.nominationDeleteParty',
   'entity.create': 'adminApp.contestants.history.actions.entityCreate',
+  'entity.delete': 'adminApp.contestants.history.actions.entityDelete',
   'name.approve': 'adminApp.contestants.history.actions.nameApprove',
   'name.reject': 'adminApp.contestants.history.actions.nameReject'
 };
@@ -73,7 +74,13 @@ export const FIELD_KEYS: Readonly<Record<string, TranslationKey>> = {
   name: 'common.name',
   short_name: 'common.shortName',
   image: 'adminApp.contestants.history.fields.image',
-  color: 'common.color'
+  color: 'common.color',
+  info: 'adminApp.structure.fields.info',
+  sort_order: 'adminApp.structure.fields.position',
+  subtype: 'adminApp.import.changes.fields.subtype',
+  custom_data: 'adminApp.import.changes.fields.customData',
+  organization_id: 'adminApp.entities.fields.organization',
+  external_id: 'adminApp.collections.editor.externalId'
 };
 
 /**

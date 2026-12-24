@@ -1,19 +1,19 @@
 import { fetchAllRows } from '@openvaa/app-shared';
 import { z } from 'zod';
-import {
-  isInvalidValue,
-  reportAnswerFailure,
-  reportRpcFailure,
-  rpcRefusalOf,
-  versionedWriteOutcome
-} from './adminRpcOutcome';
+import { isInvalidValue, reportAnswerFailure, reportRpcFailure, rpcRefusalOf } from './adminRpcOutcome';
 import { SupabaseProjectAdminWriter } from './supabaseProjectAdminWriter';
 import { SUPABASE_PAGE_SIZE } from '../pageSize';
+import type { Json } from '@openvaa/supabase-types';
 import type { DeleteOutcome, VersionedWriteOutcome } from './adminRpcOutcome';
 
+/** The tables of the electoral structure, whose rows are written with their links. */
+const STRUCTURE_TABLES = ['elections', 'constituency_groups', 'constituencies'] as const;
+
+/** The tables of the entities. */
+export type EntityTable = 'organizations' | 'candidates' | 'factions' | 'alliances';
+
 /** The tables whose rows are read and written as those of a described collection. */
-export type CollectionTable =
-  'elections' | 'constituency_groups' | 'constituencies' | 'organizations' | 'candidates' | 'factions' | 'alliances';
+export type CollectionTable = (typeof STRUCTURE_TABLES)[number] | EntityTable;
 
 /** The columns every row of a collection has. */
 const CollectionRowSchema = z.looseObject({
@@ -47,8 +47,47 @@ export type NominationsRefusal = { type: 'nominations'; total: number; ids: Read
 export type SaveCollectionRowOutcome =
   VersionedWriteOutcome | { type: 'duplicate' } | { type: 'invalid' } | { type: 'cycle' } | NominationsRefusal;
 
-/** The outcome of deleting a row. `notEmpty`: other rows still refer to it. */
-export type DeleteCollectionRowOutcome = DeleteOutcome | { type: 'notEmpty' };
+/** What a saved row is answered with. */
+const SavedRowSchema = z.object({ id: z.string(), updated_at: z.string() });
+
+/** The detail of a refusal over stored nominations. */
+const NominationsDetailSchema = z.object({ total: z.number(), ids: z.array(z.string()) });
+
+/** What deleting a row of the structure does, as `admin_structure_deletion` in `514-structure-rpcs.sql` counts it: the nominations that go with it, the links and the nested or grouped constituencies that lose it, and the questions and categories that apply to it among others. `strandedNominations` and `soleScopes` are what stands in the way of the delete. */
+const StructureDeletionSchema = z.strictObject({
+  nominations: z.number(),
+  links: z.number(),
+  constituencies: z.number(),
+  scopes: z.number(),
+  strandedNominations: z.number(),
+  soleScopes: z.number()
+});
+
+/** What deleting an entity does, as `admin_entity_deletion` in `515-admin-entity-rpcs.sql` counts it: the answers, nominations, factions and invitations that go with it, and the accounts that can no longer edit it. `listedNominations` is what stands in the way of the delete. */
+const EntityDeletionSchema = z.strictObject({
+  answers: z.number(),
+  nominations: z.number(),
+  factions: z.number(),
+  accounts: z.number(),
+  invitations: z.number(),
+  listedNominations: z.number()
+});
+
+/** What deleting a row does. */
+export const RowDeletionSchema = z.union([StructureDeletionSchema, EntityDeletionSchema]);
+
+/** What deleting a row does. */
+export type RowDeletion = z.infer<typeof RowDeletionSchema>;
+
+/** One of the counts of a {@link RowDeletion}. */
+export type DeletionCount = keyof z.infer<typeof StructureDeletionSchema> | keyof z.infer<typeof EntityDeletionSchema>;
+
+/** The outcome of asking what a delete does. */
+export type RowDeletionOutcome =
+  { type: 'success'; deletion: RowDeletion } | { type: 'not-found' } | { type: 'forbidden' } | { type: 'failure' };
+
+/** The outcome of deleting a row. `changed`: the delete would do anything else than was shown. `notEmpty`: other rows depend on it. */
+export type DeleteCollectionRowOutcome = DeleteOutcome | { type: 'changed' } | { type: 'notEmpty' };
 
 /** The link tables that hold a list of ids of a collection's rows, each read as one more column of the row. */
 const LINK_COLUMNS: Readonly<Record<string, Readonly<Record<string, { table: string; column: string }>> | undefined>> =
@@ -62,7 +101,7 @@ const LINK_COLUMNS: Readonly<Record<string, Readonly<Record<string, { table: str
   } satisfies Partial<Record<CollectionTable, unknown>>;
 
 /**
- * Supabase implementation of reading and writing the rows of the collections the Admin App describes, each on the admin's own session under row-level security and within this adapter's project.
+ * Supabase implementation of reading and writing the rows of the collections the Admin App describes, each on the admin's own session and within this adapter's project. Rows are read under row-level security. They are written, and deleted only as was shown, by a function of the database for the electoral structure and by one for the entities, which take the same arguments.
  *
  * The table and the columns are the description's, never anything a browser posted.
  */
@@ -127,16 +166,16 @@ export class SupabaseCollectionAdminWriter extends SupabaseProjectAdminWriter {
     table: CollectionTable,
     values: Record<string, unknown>
   ): Promise<CreateCollectionRowOutcome> {
-    // reason: the values are checked with the collection's field schemas, which the table's generated insert type does not know
-    const { data, error } = await this.scopedFrom(table)
-      .insert(values as never)
-      .select('id')
-      .single();
-    if (!error) return { type: 'created', id: data.id };
-    if (isInvalidValue(error)) return { type: 'invalid' };
-    const refusal = rpcRefusalOf(error, ['duplicate', 'forbidden']);
-    if (refusal.type !== 'duplicate') reportRpcFailure(`${table}.insert`, error.code);
-    return refusal;
+    // reason: the generated argument type leaves out that a new row's id is null
+    const { data, error } = await this.#save(table, null as unknown as string, values);
+    if (error) {
+      const refusal = rpcRefusalOf(error, ['duplicate', 'forbidden']);
+      if (refusal.type !== 'failure') return refusal;
+      reportRpcFailure(`${table}.create`, error.code);
+      return isInvalidValue(error) ? { type: 'invalid' } : refusal;
+    }
+    const saved = SavedRowSchema.safeParse(data);
+    return saved.success ? { type: 'created', id: saved.data.id } : reportAnswerFailure(`${table}.create`, saved.error);
   }
 
   /**
@@ -145,7 +184,7 @@ export class SupabaseCollectionAdminWriter extends SupabaseProjectAdminWriter {
    * @param id - The row.
    * @param changes - The columns to set; a column left out keeps its value.
    * @param expectedVersion - The `updated_at` the row was read with.
-   * @returns `saved` with the new version, `changed` (OV007) when the row was written since it was read, `duplicate`, `invalid`, `forbidden` (42501), or a failure.
+   * @returns `saved` with the new version, `changed` (OV007) when the row was written since it was read, `duplicate`, `cycle`, `nominations`, `invalid`, `forbidden` (42501), or a failure.
    */
   async saveCollectionRow(
     table: CollectionTable,
@@ -153,31 +192,98 @@ export class SupabaseCollectionAdminWriter extends SupabaseProjectAdminWriter {
     changes: Record<string, unknown>,
     expectedVersion: string
   ): Promise<SaveCollectionRowOutcome> {
-    // reason: as in `createCollectionRow`
-    const { data, error } = await this.scopedFrom(table)
-      .update({ ...changes, updated_at: expectedVersion } as never)
-      .eq('id', id)
-      .select('updated_at')
-      .maybeSingle();
-    if (error && isInvalidValue(error)) return { type: 'invalid' };
-    if (error && rpcRefusalOf(error, ['duplicate']).type === 'duplicate') return { type: 'duplicate' };
-    return versionedWriteOutcome(`${table}.update`, error, data);
+    const { data, error } = await this.#save(table, id, changes, expectedVersion);
+    if (error) {
+      const refusal = structureRefusalOf(error, ['rowChanged', 'duplicate', 'forbidden', 'parentCycle']);
+      if (refusal.type === 'failure' || refusal.type === 'invalid') reportRpcFailure(`${table}.save`, error.code);
+      return refusal;
+    }
+    const saved = SavedRowSchema.safeParse(data);
+    return saved.success
+      ? { type: 'saved', version: saved.data.updated_at }
+      : reportAnswerFailure(`${table}.save`, saved.error);
   }
 
   /**
-   * Delete a row of a collection. What the database deletes with it is the schema's to say.
+   * Ask what deleting a row does, without deleting it.
    * @param table - The collection's table.
    * @param id - The row.
-   * @returns `deleted`, `notEmpty` (23503) while other rows refer to it, `not-found`, `forbidden` (42501), or a failure.
+   * @returns The counts, `not-found`, `forbidden` (42501), or a failure.
    */
-  async deleteCollectionRow(table: CollectionTable, id: string): Promise<DeleteCollectionRowOutcome> {
-    const { data, error } = await this.scopedFrom(table).delete().eq('id', id).select('id');
+  async getRowDeletion(table: CollectionTable, id: string): Promise<RowDeletionOutcome> {
+    const args = { p_collection: table, p_id: id };
+    const { data, error } = await (isStructureTable(table)
+      ? this.supabase.rpc('admin_structure_deletion', { p_project_id: this.projectId, ...args })
+      : this.supabase.rpc('admin_entity_deletion', { p_project_id: this.projectId, ...args }));
     if (error) {
-      const refusal = rpcRefusalOf(error, ['referenced', 'forbidden']);
-      if (refusal.type !== 'notEmpty') reportRpcFailure(`${table}.delete`, error.code);
+      const refusal = rpcRefusalOf(error, ['notFound', 'forbidden']);
+      if (refusal.type !== 'not-found') reportRpcFailure(`${table}.deletion`, error.code);
       return refusal;
     }
-    return data.length > 0 ? { type: 'deleted' } : { type: 'not-found' };
+    const parsed = RowDeletionSchema.safeParse(data);
+    return parsed.success
+      ? { type: 'success', deletion: parsed.data }
+      : reportAnswerFailure(`${table}.deletion`, parsed.error);
+  }
+
+  /**
+   * Delete a row, if the delete still does what was shown.
+   * @param table - The collection's table.
+   * @param id - The row.
+   * @param expected - What {@link getRowDeletion} answered when it was shown.
+   */
+  async deleteCollectionRow(
+    table: CollectionTable,
+    id: string,
+    expected: RowDeletion
+  ): Promise<DeleteCollectionRowOutcome> {
+    const args = { p_collection: table, p_id: id, p_expected: expected };
+    const { error } = await (isStructureTable(table)
+      ? this.supabase.rpc('admin_delete_structure_row', { p_project_id: this.projectId, ...args })
+      : this.supabase.rpc('admin_delete_entity', { p_project_id: this.projectId, ...args }));
+    if (!error) return { type: 'deleted' };
+    const refusal = rpcRefusalOf(error, ['rowChanged', 'referenced', 'notFound', 'forbidden']);
+    if (refusal.type === 'failure' || refusal.type === 'forbidden') reportRpcFailure(`${table}.delete`, error.code);
+    return refusal;
+  }
+
+  /** Create or save a row with the function that writes its table. */
+  #save(table: CollectionTable, id: string, values: Record<string, unknown>, expectedVersion?: string) {
+    const args = { p_collection: table, p_id: id, p_values: values as Json, p_expected_version: expectedVersion };
+    return isStructureTable(table)
+      ? this.supabase.rpc('admin_save_structure_row', { p_project_id: this.projectId, ...args })
+      : this.supabase.rpc('admin_save_entity', { p_project_id: this.projectId, ...args });
+  }
+}
+
+/**
+ * The outcome of a refused write of the structure or of a faction's organization: the nominations that stand in its way, an accepted refusal, a value the database does not take, or a failure.
+ * @param error - The write's error.
+ * @param accepted - The refusals the write answers with an outcome of their own.
+ */
+export function structureRefusalOf<TKey extends 'rowChanged' | 'duplicate' | 'forbidden' | 'parentCycle'>(
+  error: { code?: string; details?: string | null },
+  accepted: ReadonlyArray<TKey>
+) {
+  if (rpcRefusalOf(error, ['nominationsContradict']).type === 'nominations') {
+    const detail = NominationsDetailSchema.safeParse(jsonOf(error.details));
+    return { type: 'nominations' as const, ...(detail.success ? detail.data : { total: 0, ids: [] }) };
+  }
+  const refusal = rpcRefusalOf(error, accepted);
+  return refusal.type === 'failure' && isInvalidValue(error) ? { type: 'invalid' as const } : refusal;
+}
+
+/** Whether a table holds a part of the electoral structure. */
+function isStructureTable(table: string): table is (typeof STRUCTURE_TABLES)[number] {
+  return (STRUCTURE_TABLES as ReadonlyArray<string>).includes(table);
+}
+
+/** The value of a JSON text, or undefined when it is not one. */
+function jsonOf(text: string | null | undefined): unknown {
+  try {
+    return JSON.parse(text ?? '');
+  } catch {
+    return undefined;
   }
 }
 

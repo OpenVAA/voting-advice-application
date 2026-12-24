@@ -62,7 +62,8 @@
         }
       ],
       "deleteChanged": "Poistamisen vaikutukset ovat muuttuneet. Tarkista ne ennen poistamista.",
-      "deleteAlone": "Mikään muu ei muutu."
+      "deleteAlone": "Mikään muu ei muutu.",
+      "none": "Ei yhtään"
     },
     "errors": {
       "missing": "Täytä tämä kenttä.",
@@ -71,7 +72,8 @@
       "invalid": "Arvo ei ole oikeassa muodossa.",
       "unknownReference": "Osa valinnoista ei kuulu tähän projektiin. Lataa sivu uudelleen ja valitse uudestaan.",
       "duplicateExternalId": "Projektin toisella rivillä on jo tämä ulkoinen tunniste.",
-      "cycle": "Vaalipiiristä tulisi oma osansa. Valitse toinen."
+      "cycle": "Vaalipiiristä tulisi oma osansa. Valitse toinen.",
+      "invalidImage": "Tiedosto ei ole hyväksytty kuva, tai se on liian suuri."
     },
     "transfer": {
       "exportTitle": "Vie tiedostoon",

@@ -62,7 +62,8 @@
         }
       ],
       "deleteChanged": "What the deletion does has changed. Check it again before you delete.",
-      "deleteAlone": "Nothing else changes."
+      "deleteAlone": "Nothing else changes.",
+      "none": "None"
     },
     "errors": {
       "missing": "Fill in this field.",
@@ -71,7 +72,8 @@
       "invalid": "The value is not in the right form.",
       "unknownReference": "Some of the choices are not in this project. Reload the page and choose again.",
       "duplicateExternalId": "Another row of the project already has this external id.",
-      "cycle": "The constituency would become part of itself. Choose another one."
+      "cycle": "The constituency would become part of itself. Choose another one.",
+      "invalidImage": "The file is not an accepted image, or it is too large."
     },
     "transfer": {
       "exportTitle": "Export to a file",

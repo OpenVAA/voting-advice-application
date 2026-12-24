@@ -21,7 +21,8 @@ function described(change: object) {
 
 describe('defineAdminCollection', () => {
   it('derives the name field, the columns to read and the collections to name rows of', () => {
-    expect(SAMPLES.nameField).toBe('name');
+    expect(SAMPLES.nameFields).toEqual(['name']);
+    expect(SAMPLES.listColumns).toEqual(['name', 'seats', 'founded', 'status', 'home_id', 'region_ids']);
     expect(SAMPLES.rowColumns).toEqual([
       'name',
       'seats',
@@ -31,7 +32,8 @@ describe('defineAdminCollection', () => {
       'region_ids',
       'note',
       'moods',
-      'active'
+      'active',
+      'shade'
     ]);
     expect(SAMPLES.references).toEqual(['constituencies']);
   });

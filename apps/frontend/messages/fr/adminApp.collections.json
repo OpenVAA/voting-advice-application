@@ -62,7 +62,8 @@
         }
       ],
       "deleteChanged": "Les effets de la suppression ont changé. Vérifiez-les avant de supprimer.",
-      "deleteAlone": "Rien d’autre ne change."
+      "deleteAlone": "Rien d’autre ne change.",
+      "none": "Aucun"
     },
     "errors": {
       "missing": "Remplissez ce champ.",
@@ -71,7 +72,8 @@
       "invalid": "La valeur n’a pas la bonne forme.",
       "unknownReference": "Certains des choix n’appartiennent pas à ce projet. Rechargez la page et choisissez à nouveau.",
       "duplicateExternalId": "Une autre ligne du projet a déjà cet identifiant externe.",
-      "cycle": "La circonscription ferait partie d’elle-même. Choisissez-en une autre."
+      "cycle": "La circonscription ferait partie d’elle-même. Choisissez-en une autre.",
+      "invalidImage": "Le fichier n’est pas une image acceptée ou il est trop volumineux."
     },
     "transfer": {
       "exportTitle": "Exporter vers un fichier",

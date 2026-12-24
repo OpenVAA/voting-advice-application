@@ -54,6 +54,22 @@
         "body": "Dine ændringer er ikke gemt. Hvis du forlader siden, går de tabt.",
         "confirm": "Forlad uden at gemme"
       }
+    },
+    "imageField": {
+      "remove": "Fjern: {label}"
+    },
+    "colorField": {
+      "dark": "{label}, mørk tilstand"
+    },
+    "visibilityNote": {
+      "see": "Vises for vælgerne: {name}.",
+      "doNotSee": "Vises ikke for vælgerne: {name}.",
+      "willSee": "Vil blive vist for vælgerne: {name}.",
+      "willNotSee": "Vil ikke blive vist for vælgerne: {name}.",
+      "notConfirmed": "Oplysningerne er ikke bekræftet.",
+      "noNomination": "Der er ingen bekræftet opstilling.",
+      "parentNotConfirmed": "Partiet eller valgalliancen, som opstillingen hører under, er ikke bekræftet.",
+      "notOpen": "Kandidattesten er ikke åben for vælgerne."
     }
   }
 }

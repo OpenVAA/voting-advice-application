@@ -1,5 +1,5 @@
 /**
- * The writer's calls over the electoral structure: the function, the project and the arguments each carries, and what each database answer becomes.
+ * The writer's calls over the rows of the electoral structure and the entities: the function, the project and the arguments each carries, and what each database answer becomes.
  */
 import { describe, expect, it, vi } from 'vitest';
 import { TEST_PROJECT_ID } from '#lib/testing/testProject.ts';
@@ -42,7 +42,7 @@ function refusing(code: string, details?: string) {
   return writerAnswering({ data: null, error: { code, details } }).writer;
 }
 
-describe('writing a row of the structure', () => {
+describe('writing a row', () => {
   const saved = { data: { id: ID, updated_at: VERSION }, error: null };
 
   it('creates and saves through the function, a save over the version it was read with', async () => {
@@ -63,6 +63,16 @@ describe('writing a row of the structure', () => {
       'admin_save_structure_row',
       expect.objectContaining({ p_id: ID, p_expected_version: VERSION })
     );
+  });
+
+  it('writes and deletes an entity through the functions for entities', async () => {
+    const { writer, rpc } = writerAnswering(saved);
+    await writer.createCollectionRow('factions', {});
+    expect(rpc).toHaveBeenLastCalledWith('admin_save_entity', expect.objectContaining({ p_collection: 'factions' }));
+    await writer.getRowDeletion('factions', ID);
+    expect(rpc).toHaveBeenLastCalledWith('admin_entity_deletion', expect.objectContaining({ p_id: ID }));
+    await writer.deleteCollectionRow('factions', ID, DELETION);
+    expect(rpc).toHaveBeenLastCalledWith('admin_delete_entity', expect.objectContaining({ p_expected: DELETION }));
   });
 
   it.each([
@@ -100,11 +110,11 @@ describe('writing a row of the structure', () => {
   });
 });
 
-describe('deleting a row of the structure', () => {
+describe('deleting a row', () => {
   it('asks what the delete does, and sends that back with the delete', async () => {
     const { writer, rpc } = writerAnswering({ data: DELETION, error: null });
-    expect(await writer.getStructureDeletion('elections', ID)).toEqual({ type: 'success', deletion: DELETION });
-    expect(await writer.deleteStructureRow('elections', ID, DELETION)).toEqual({ type: 'deleted' });
+    expect(await writer.getRowDeletion('elections', ID)).toEqual({ type: 'success', deletion: DELETION });
+    expect(await writer.deleteCollectionRow('elections', ID, DELETION)).toEqual({ type: 'deleted' });
     expect(rpc).toHaveBeenLastCalledWith('admin_delete_structure_row', {
       p_project_id: TEST_PROJECT_ID,
       p_collection: 'elections',
@@ -115,7 +125,7 @@ describe('deleting a row of the structure', () => {
 
   it('fails for counts out of shape', async () => {
     const { writer } = writerAnswering({ data: { nominations: 1 }, error: null });
-    expect(await writer.getStructureDeletion('elections', ID)).toEqual({ type: 'failure' });
+    expect(await writer.getRowDeletion('elections', ID)).toEqual({ type: 'failure' });
   });
 
   it.each([
@@ -124,7 +134,7 @@ describe('deleting a row of the structure', () => {
     ['42501', 'forbidden'],
     ['XX000', 'failure']
   ])('answers a delete refused with %s as %s', async (code, type) => {
-    expect(await refusing(code).deleteStructureRow('elections', ID, DELETION)).toEqual({ type });
+    expect(await refusing(code).deleteCollectionRow('elections', ID, DELETION)).toEqual({ type });
   });
 });
 

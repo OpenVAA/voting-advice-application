@@ -4,7 +4,13 @@
  * @vitest-environment node
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { fakeWriter, ROW_1, SAMPLE_TRANSFER, SAMPLES } from '#lib/admin/collections/fixtures/sampleCollection.ts';
+import {
+  fakeWriter,
+  ROW_1,
+  SAMPLE_DELETION,
+  SAMPLE_TRANSFER,
+  SAMPLES
+} from '#lib/admin/collections/fixtures/sampleCollection.ts';
 
 const PROJECT_ID = '00000000-0000-0000-0000-000000000002';
 
@@ -82,7 +88,26 @@ describe('the pages of a described collection', () => {
   });
 
   it('delete the row the address names', async () => {
-    expect(await inProject(async () => row.actions.delete(eventOf({ id: ROW_1 })))).toEqual({ type: 'deleted' });
-    expect(writer.deleteCollectionRow).toHaveBeenCalledWith('alliances', ROW_1);
+    const fields = { expected: JSON.stringify(SAMPLE_DELETION) };
+    expect(await inProject(async () => row.actions.delete(eventOf({ id: ROW_1 }, fields)))).toEqual({
+      type: 'deleted'
+    });
+    expect(writer.deleteCollectionRow).toHaveBeenCalledWith('alliances', ROW_1, SAMPLE_DELETION);
+  });
+
+  it('serve the collection that the address names, and open the page of a new row', async () => {
+    const of = vi.fn(() => SAMPLES);
+    const entity = { entityType: 'candidate', entityId: ROW_1 };
+    const edit = collectionRowRoute(of, 'entityId');
+    expect((await inProject(() => edit.load(eventOf(entity)))).row?.id).toBe(ROW_1);
+    expect(of).toHaveBeenCalledWith(entity);
+    const added = collectionNewRoute(of, (entityId) => ({
+      route: 'AdminAppContestantEdit',
+      entityType: 'candidate',
+      entityId
+    }));
+    await expect(
+      inProject(async () => added.actions.save(eventOf(entity, { 'name.en': 'Oak', status: 'open' })))
+    ).rejects.toMatchObject({ status: 303, location: '/admin/contestants/candidate/new/edit?created=new' });
   });
 });

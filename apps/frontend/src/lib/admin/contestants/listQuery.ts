@@ -1,6 +1,6 @@
 import { CONTESTANT_ACCOUNT_STATES, SERVED_ENTITY_TYPES } from '@openvaa/app-shared';
 import { choiceKey, defineListQuery, flagKey, pageKey, searchKey, uuidKey } from '#lib/admin/utils/listQuery.ts';
-import { pageCount } from '#lib/admin/utils/urlList.ts';
+import { listHref, pageCount } from '#lib/admin/utils/urlList.ts';
 import type { ContestantAccountState, ServedEntityType } from '@openvaa/app-shared';
 
 /**
@@ -57,6 +57,15 @@ export function parseContestantListQuery(params: URLSearchParams): ContestantLis
  */
 export function serializeContestantListQuery({ filters, ...query }: ContestantListQuery): string {
   return QUERY.serialize({ ...query, ...filters });
+}
+
+/**
+ * The address of the list on one of its tabs.
+ * @param href - The address of the list.
+ * @param tab - The tab.
+ */
+export function contestantListHref(href: string, tab: ContestantListQuery['tab']): string {
+  return listHref(href, serializeContestantListQuery({ tab, page: 1, filters: {} }));
 }
 
 /** The rows on one page of the list: the `contestant-admin` Edge Function's page size, which an agreement test pins. */

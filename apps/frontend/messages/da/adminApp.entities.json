@@ -1,0 +1,104 @@
+{
+  "adminApp.entities": {
+    "candidates": {
+      "newTitle": "Tilføj en kandidat",
+      "editTitle": "Rediger kandidat: {name}",
+      "kind": "Kandidat",
+      "newName": "Ny kandidat",
+      "created": "Kandidaten er tilføjet. Nu kan du tilføje et portræt og svar.",
+      "deleteBody": "Kandidaten og portrættet slettes permanent."
+    },
+    "organizations": {
+      "newTitle": "Tilføj et parti",
+      "editTitle": "Rediger parti: {name}",
+      "kind": "Parti",
+      "newName": "Nyt parti",
+      "created": "Partiet er tilføjet. Nu kan du tilføje et logo og svar.",
+      "deleteBody": "Partiet og dets logo slettes permanent."
+    },
+    "alliances": {
+      "title": "Valgalliancer",
+      "intro": "En valgalliance er en gruppe partier, der opstilles sammen.",
+      "newTitle": "Tilføj en valgalliance",
+      "editTitle": "Rediger valgalliance: {name}",
+      "kind": "Valgalliance",
+      "newName": "Ny valgalliance",
+      "created": "Valgalliancen er tilføjet. Nu kan du tilføje et logo.",
+      "deleteBody": "Valgalliancen og dens logo slettes permanent."
+    },
+    "factions": {
+      "title": "Fraktioner",
+      "intro": "En fraktion er en gruppe kandidater i et parti.",
+      "newTitle": "Tilføj en fraktion",
+      "editTitle": "Rediger fraktion: {name}",
+      "kind": "Fraktion",
+      "newName": "Ny fraktion",
+      "created": "Fraktionen er tilføjet. Nu kan du tilføje et logo.",
+      "deleteBody": "Fraktionen og dens logo slettes permanent."
+    },
+    "fields": {
+      "confirmed": "Bekræftet",
+      "confirmedHint": "Efter bekræftelsen kan kandidater og partier ikke længere selv ændre deres navn.",
+      "organization": "Parti",
+      "membersHint": "Partierne, der er opstillet i valgalliancen. Listen følger deres opstillinger."
+    },
+    "deletion": {
+      "answers": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "1 svar slettes samtidig.",
+            "count=*": "{count} svar slettes samtidig."
+          }
+        }
+      ],
+      "accounts": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "1 konto kan ikke længere redigere oplysningerne. Kontoen bevares.",
+            "count=*": "{count} konti kan ikke længere redigere oplysningerne. Kontiene bevares."
+          }
+        }
+      ],
+      "factions": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "1 fraktion slettes samtidig.",
+            "count=*": "{count} fraktioner slettes samtidig."
+          }
+        }
+      ],
+      "invitations": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "1 ubrugt invitation slettes samtidig.",
+            "count=*": "{count} ubrugte invitationer slettes samtidig."
+          }
+        }
+      ],
+      "listed": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "Den kan ikke slettes: 1 anden opstilling står på listen. Flyt eller fjern den først.",
+            "count=*": "Den kan ikke slettes: {count} andre opstillinger står på listen. Flyt eller fjern dem først."
+          }
+        }
+      ]
+    },
+    "answers": {
+      "title": "Svar på baggrundsspørgsmål"
+    },
+    "backToContestant": "Tilbage til kandidatens eller partiets side",
+    "editAll": "Rediger alle oplysninger",
+    "contestantDeleted": "Kandidaten eller partiet er slettet."
+  }
+}

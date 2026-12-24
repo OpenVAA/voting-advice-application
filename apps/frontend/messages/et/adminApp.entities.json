@@ -1,0 +1,104 @@
+{
+  "adminApp.entities": {
+    "candidates": {
+      "newTitle": "Lisa kandidaat",
+      "editTitle": "Muuda kandidaati: {name}",
+      "kind": "Kandidaat",
+      "newName": "Uus kandidaat",
+      "created": "Kandidaat on lisatud. Nüüd saad lisada portree ja vastused.",
+      "deleteBody": "Kandidaat ja portree kustutatakse jäädavalt."
+    },
+    "organizations": {
+      "newTitle": "Lisa erakond",
+      "editTitle": "Muuda erakonda: {name}",
+      "kind": "Erakond",
+      "newName": "Uus erakond",
+      "created": "Erakond on lisatud. Nüüd saad lisada logo ja vastused.",
+      "deleteBody": "Erakond ja selle logo kustutatakse jäädavalt."
+    },
+    "alliances": {
+      "title": "Valimisliidud",
+      "intro": "Valimisliit on koos üles seatud erakondade rühm.",
+      "newTitle": "Lisa valimisliit",
+      "editTitle": "Muuda valimisliitu: {name}",
+      "kind": "Valimisliit",
+      "newName": "Uus valimisliit",
+      "created": "Valimisliit on lisatud. Nüüd saad lisada logo.",
+      "deleteBody": "Valimisliit ja selle logo kustutatakse jäädavalt."
+    },
+    "factions": {
+      "title": "Rühmitused",
+      "intro": "Rühmitus on kandidaatide rühm erakonna sees.",
+      "newTitle": "Lisa rühmitus",
+      "editTitle": "Muuda rühmitust: {name}",
+      "kind": "Rühmitus",
+      "newName": "Uus rühmitus",
+      "created": "Rühmitus on lisatud. Nüüd saad lisada logo.",
+      "deleteBody": "Rühmitus ja selle logo kustutatakse jäädavalt."
+    },
+    "fields": {
+      "confirmed": "Kinnitatud",
+      "confirmedHint": "Pärast kinnitamist ei saa kandidaadid ja erakonnad enam ise oma nime muuta.",
+      "organization": "Erakond",
+      "membersHint": "Valimisliidus üles seatud erakonnad. Loend järgib nende kandideerimisi."
+    },
+    "deletion": {
+      "answers": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "Koos sellega kustutatakse 1 vastus.",
+            "count=*": "Koos sellega kustutatakse {count} vastust."
+          }
+        }
+      ],
+      "accounts": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "1 konto ei saa seda enam muuta. Konto säilib.",
+            "count=*": "{count} kontot ei saa seda enam muuta. Kontod säilivad."
+          }
+        }
+      ],
+      "factions": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "Koos sellega kustutatakse 1 rühmitus.",
+            "count=*": "Koos sellega kustutatakse {count} rühmitust."
+          }
+        }
+      ],
+      "invitations": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "Koos sellega kustutatakse 1 kasutamata kutse.",
+            "count=*": "Koos sellega kustutatakse {count} kasutamata kutset."
+          }
+        }
+      ],
+      "listed": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "Seda ei saa kustutada: nimekirjas on 1 muu kandideerimine. Vii see mujale või eemalda see enne.",
+            "count=*": "Seda ei saa kustutada: nimekirjas on {count} muud kandideerimist. Vii need mujale või eemalda need enne."
+          }
+        }
+      ]
+    },
+    "answers": {
+      "title": "Vastused taustaküsimustele"
+    },
+    "backToContestant": "Tagasi kandidaadi või erakonna lehele",
+    "editAll": "Muuda kõiki andmeid",
+    "contestantDeleted": "Kandidaat või erakond on kustutatud."
+  }
+}

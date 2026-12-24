@@ -8,12 +8,16 @@ The project's candidates and parties, one tab each, searched, filtered and paged
 - The search and the filters are one GET form, which works without JavaScript. A new search or filter starts at the first page.
 - A tab change keeps the search and the filters and starts at the first page.
 - The constituency filter offers the constituencies of the chosen election, or every one when no election is chosen.
+- Add opens the form for a new contestant of the tab's type. After a contestant was deleted, the page says so.
 - An empty list says that there are no contestants of the type yet; a search or filter that finds nothing says that nothing matches; a page past the last links to the first; a list that could not be read says so.
 -->
 
 <script lang="ts">
   import { CONTESTANT_ACCOUNT_STATES } from '@openvaa/app-shared';
+  import { onMount } from 'svelte';
+  import { takeOutcome } from '#lib/admin/collections/components/index.ts';
   import { AdminPage } from '#lib/admin/components/page/index.ts';
+  import { StatusBanner } from '#lib/admin/components/statusBanner/index.ts';
   import { contestantColumns } from '#lib/admin/contestants/columns.ts';
   import { ContestantList } from '#lib/admin/contestants/components/index.ts';
   import { ACCOUNT_STATE_KEYS } from '#lib/admin/contestants/labels.ts';
@@ -23,6 +27,7 @@ The project's candidates and parties, one tab each, searched, filtered and paged
     serializeContestantListQuery
   } from '#lib/admin/contestants/listQuery.ts';
   import { listHref as hrefOf } from '#lib/admin/utils/urlList.ts';
+  import { Button } from '#lib/components/button/index.ts';
   import { tabPanelAttributes, Tabs } from '#lib/components/tabs/index.ts';
   import { getAdminContext } from '#lib/contexts/admin/index.ts';
   import { translate } from '#lib/i18n/index.ts';
@@ -35,9 +40,15 @@ The project's candidates and parties, one tab each, searched, filtered and paged
 
   let { data }: { data: PageData } = $props();
 
-  // `t` is a stable reference; `locale` is a reactive accessor and is read as `ctx.locale`.
+  // `t` and `getRoute` are stable references; `locale` is a reactive accessor and is read as `ctx.locale`.
   const ctx = getAdminContext();
-  const { t } = ctx;
+  const { t, getRoute } = ctx;
+
+  /** That a contestant was deleted just before the page was opened. */
+  let status = $state('');
+  onMount(() => {
+    if (takeOutcome() === 'deleted') status = t('adminApp.entities.contestantDeleted');
+  });
 
   const uid = $props.id();
   const tabsId = `${uid}-tabs`;
@@ -119,6 +130,7 @@ The project's candidates and parties, one tab each, searched, filtered and paged
   {/snippet}
 
   <div class="gap-md flex w-full flex-col">
+    <StatusBanner tone="success" message={status} data-testid="admin-contestants-status" />
     <Tabs
       id={tabsId}
       {tabs}
@@ -128,6 +140,17 @@ The project's candidates and parties, one tab each, searched, filtered and paged
       data-testid="admin-contestants-tabs" />
 
     <div {...panel}>
+      {#if listPage}
+        <div class="mb-md flex">
+          <Button
+            href={getRoute.current({ route: 'AdminAppContestantNew', entityType: data.query.tab })}
+            variant="main"
+            icon="create"
+            class="w-auto"
+            text={t(`adminApp.entities.${data.query.tab}s.newTitle`)}
+            data-testid="admin-contestants-add" />
+        </div>
+      {/if}
       <ContestantList
         type={data.query.tab}
         filters={{

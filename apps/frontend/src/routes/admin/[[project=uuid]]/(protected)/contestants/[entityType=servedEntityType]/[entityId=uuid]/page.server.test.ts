@@ -15,6 +15,7 @@ const mocks = vi.hoisted(() => {
   const requireAdminIdentity = vi.fn();
   const updateEntity = vi.fn();
   const getPrimaryHost = vi.fn();
+  const getVoterVisibility = vi.fn();
   return {
     getContestantEntity,
     getContestantAccount,
@@ -25,6 +26,7 @@ const mocks = vi.hoisted(() => {
     requireAdminIdentity,
     updateEntity,
     getPrimaryHost,
+    getVoterVisibility,
     createAdminWriter: vi.fn(() => ({
       getContestantEntity,
       getContestantAccount,
@@ -33,7 +35,8 @@ const mocks = vi.hoisted(() => {
       nominationActions,
       notifyOutcome,
       updateEntity,
-      getPrimaryHost
+      getPrimaryHost,
+      getVoterVisibility
     }))
   };
 });
@@ -102,11 +105,14 @@ async function post(
   return actions[name](event as unknown as Parameters<(typeof actions)[ActionName]>[0]);
 }
 
+const VISIBILITY = { open: true, nomination: 'shown' };
+
 beforeEach(() => {
   for (const mock of [
     mocks.getContestantEntity,
     mocks.getContestantAccount,
     mocks.getNominationPanel,
+    mocks.getVoterVisibility,
     mocks.callerMayOnProject,
     mocks.nominationActions,
     mocks.notifyOutcome,
@@ -120,6 +126,7 @@ beforeEach(() => {
   mocks.getContestantEntity.mockResolvedValue({ type: 'success', entity: ENTITY });
   mocks.getContestantAccount.mockResolvedValue({ type: 'success', summary: SUMMARY });
   mocks.getNominationPanel.mockResolvedValue({ type: 'success', nominations: PANEL });
+  mocks.getVoterVisibility.mockResolvedValue({ type: 'success', visibility: VISIBILITY });
   mocks.callerMayOnProject.mockResolvedValue(true);
   mocks.requireAdminIdentity.mockResolvedValue({ outcome: 'allowed' });
 });
@@ -127,8 +134,20 @@ beforeEach(() => {
 describe('the contestant page load', () => {
   it('answers the contestant, the nominations and mayConfirm from the database', async () => {
     const data = await runLoad();
-    expect(Object.keys(data).sort()).toEqual(['contestant', 'contestantAppOrigin', 'mayConfirm', 'nominations']);
-    expect(data).toMatchObject({ nominations: PANEL, mayConfirm: true, contestantAppOrigin: '' });
+    expect(Object.keys(data).sort()).toEqual([
+      'contestant',
+      'contestantAppOrigin',
+      'mayConfirm',
+      'nominations',
+      'visibility'
+    ]);
+    expect(data).toMatchObject({
+      nominations: PANEL,
+      mayConfirm: true,
+      contestantAppOrigin: '',
+      visibility: VISIBILITY
+    });
+    expect(mocks.getVoterVisibility).toHaveBeenCalledWith('candidates', ENTITY_ID);
     expect(mocks.getPrimaryHost, 'one host serves both apps').not.toHaveBeenCalled();
     expect(mocks.getContestantAccount).toHaveBeenCalledWith('candidate', ENTITY_ID);
     expect(mocks.getNominationPanel).toHaveBeenCalledWith('candidate', ENTITY_ID);

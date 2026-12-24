@@ -48,9 +48,15 @@ export type {
   CollectionTable,
   CreateCollectionRowOutcome,
   DeleteCollectionRowOutcome,
+  DeletionCount,
+  EntityTable,
   NominationsRefusal,
+  RowDeletion,
+  RowDeletionOutcome,
   SaveCollectionRowOutcome
 } from './adapters/supabase/adminWriter/supabaseCollectionAdminWriter';
+export { RowDeletionSchema } from './adapters/supabase/adminWriter/supabaseCollectionAdminWriter';
+export type { EntityFiles, VoterVisibility } from './adapters/supabase/adminWriter/supabaseEntityAdminWriter';
 export type {
   DeleteSupportTicketsOutcome,
   PendingTasksAcrossOutcome,
@@ -67,18 +73,9 @@ export {
   SUPPORT_TICKETS_PAGE_SIZE
 } from './adapters/supabase/adminWriter/supabaseProjectAdminWriter';
 export type {
-  DeleteStructureRowOutcome,
   ImportStructureOutcome,
   NominationName,
-  NominationNamesOutcome,
-  StructureCount,
-  StructureDeletion,
-  StructureDeletionOutcome,
-  StructureTable
-} from './adapters/supabase/adminWriter/supabaseStructureAdminWriter';
-export {
-  isStructureTable,
-  StructureDeletionSchema
+  NominationNamesOutcome
 } from './adapters/supabase/adminWriter/supabaseStructureAdminWriter';
 export type { UserProjectsOutcome } from './adapters/supabase/utils/userProjects';
 

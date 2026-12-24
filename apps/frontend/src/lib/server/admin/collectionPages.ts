@@ -5,7 +5,7 @@
  *
  * - `createRow`: `{ type: 'created', id }`, `fail(422, { type: 'invalid', errors, values })`, `fail(422, { type: 'refused', reason: 'invalid' })` for a value the database does not take, 403 or 500.
  * - `saveRow`: `{ type: 'saved', version }`, `fail(409, { type: 'changed', current })` for a row written since it was read, the two 422s of `createRow`, `fail(404, { type: 'refused', reason: 'not-found' })`, 400 without a version, 403 or 500.
- *   A save of the electoral structure also answers `fail(422, { type: 'refused', reason: 'nominations', nominations })` when stored nominations contradict it.
+ *   A save of the electoral structure or of a faction's organization also answers `fail(422, { type: 'refused', reason: 'nominations', nominations })` when stored nominations contradict it. A save of an entity takes its image and answers too, as `parseEntityForm` reads them.
  * - `previewDelete`: `{ type: 'deletion', deletion }`, or a refusal as `deleteRow` gives it.
  * - `deleteRow`: `{ type: 'deleted' }`, `fail(422, { type: 'refused', reason: 'inUse' })`, `fail(409, { type: 'refused', reason: 'changed' })` when the delete would do anything else than was shown, `fail(404, { type: 'refused', reason: 'not-found' })`, 403 or 500.
  * - `exportRows`: `{ type: 'exported', … }`, `fail(422, { type: 'refusedRows', items })` or 500.
@@ -16,10 +16,11 @@
 import { collectionsOf, interchangeFromStoredRows, withUnservedText } from '@openvaa/app-shared';
 import { error, fail } from '@sveltejs/kit';
 import { z } from 'zod';
-import { columnOf } from '#lib/admin/collections/collectionDescription.ts';
+import { columnOf, hasAnswers } from '#lib/admin/collections/collectionDescription.ts';
 import { changedColumns, newRowColumns, parseCollectionForm } from '#lib/admin/collections/collectionForm.ts';
 import { collectionListPage } from '#lib/admin/collections/collectionPage.ts';
-import { isStructureTable, StructureDeletionSchema } from '#lib/api/adminWriter.ts';
+import { answerImageName, parseEntityForm } from '#lib/admin/collections/entityForm.ts';
+import { RowDeletionSchema } from '#lib/api/adminWriter.ts';
 import { getLocale, t } from '#lib/i18n/index.ts';
 import { badInput, failed, forbidden, internalError } from './actionFailures';
 import {
@@ -49,6 +50,7 @@ import type {
 } from '#lib/admin/collections/collectionForm.ts';
 import type { CollectionListPage } from '#lib/admin/collections/collectionPage.ts';
 import type { CollectionTransfer } from '#lib/admin/collections/collectionTransfer.ts';
+import type { EntityEditorData } from '#lib/admin/collections/components/CollectionEditor.type.ts';
 import type {
   CheckedReply,
   ExportedReply,
@@ -61,10 +63,10 @@ import type {
   CollectionRow,
   CollectionTable,
   createAdminWriter,
-  DeleteStructureRowOutcome,
-  NominationsRefusal,
-  StructureTable
+  EntityTable,
+  NominationsRefusal
 } from '#lib/api/adminWriter.ts';
+import type { DPDataType } from '#lib/api/base/dataTypes.ts';
 
 /** The writer's methods over collections. */
 export type CollectionWriter = Pick<
@@ -74,8 +76,9 @@ export type CollectionWriter = Pick<
   | 'createCollectionRow'
   | 'saveCollectionRow'
   | 'deleteCollectionRow'
-  | 'getStructureDeletion'
-  | 'deleteStructureRow'
+  | 'getRowDeletion'
+  | 'getVoterVisibility'
+  | 'storedImageUrl'
   | 'listNominationNames'
   | 'getProjectName'
 >;
@@ -83,8 +86,15 @@ export type CollectionWriter = Pick<
 /** What a list page loads. `page` is null when nothing was read, `error` true when a read failed. */
 export type CollectionListData = { query: CollectionQuery; page: CollectionListPage | null; error: boolean };
 
-/** What an editor page loads: the row, null for a new one, and the rows its fields can refer to, or null when nothing was read. */
-export type CollectionEditorData = { row: CollectionRow | null; references: ReferenceNames | null };
+/** What an editor page loads: the row, null for a new one, the rows its fields can refer to, or null when nothing was read, and what the editor of an entity is given besides. */
+export type CollectionEditorData = {
+  row: CollectionRow | null;
+  references: ReferenceNames | null;
+  entity: EntityEditorData | null;
+};
+
+/** Reads the project's questions, for the editor of an entity that answers them. */
+export type QuestionReader = () => Promise<DPDataType['questions']>;
 
 /** Whether the parent load admits the user, and the user's permissions on the project, null when they could not be read; the database then decides. */
 export type PageAccess = { admitted: boolean; permissions?: ReadonlyArray<GrantPermission> | null };
@@ -133,7 +143,7 @@ export async function loadCollectionList(
   if (!access.admitted) return { query, page: null, error: false };
   requirePermission(collection, access);
   const [rows, names] = await Promise.all([
-    writer.listCollectionRows(collection.name, collection.rowColumns),
+    writer.listCollectionRows(collection.name, collection.listColumns),
     readReferenceNames(collection, writer)
   ]);
   if (rows.type !== 'success' || !names) return { query, page: null, error: true };
@@ -147,15 +157,17 @@ export async function loadCollectionList(
  * @param writer - The admin's writer.
  * @param access - See {@link PageAccess}.
  * @param id - The row; none for a new one.
+ * @param readQuestions - See {@link QuestionReader}.
  * @throws A 404 for a row the project does not have or the admin cannot see, a 403 without the permission, a 500 for a failed read.
  */
 export async function loadCollectionEditor(
   collection: AdminCollection,
   writer: CollectionWriter,
   access: PageAccess,
-  id?: string
+  id?: string,
+  readQuestions?: QuestionReader
 ): Promise<CollectionEditorData> {
-  if (!access.admitted) return { row: null, references: null };
+  if (!access.admitted) return { row: null, references: null, entity: null };
   requirePermission(collection, access);
   const [read, references] = await Promise.all([
     id === undefined ? null : writer.getCollectionRow(collection.name, id, collection.rowColumns),
@@ -163,7 +175,43 @@ export async function loadCollectionEditor(
   ]);
   if (read?.type === 'not-found') error(404, t('error.404'));
   if (read?.type === 'failure' || !references) error(500, t('error.500'));
-  return { row: read?.row ?? null, references };
+  const row = read?.row ?? null;
+  return {
+    row,
+    references,
+    entity: collection.entity ? await readEntity(collection, writer, row, readQuestions) : null
+  };
+}
+
+/** What the editor of an entity is given besides the row. A failed read is a 500. */
+async function readEntity(
+  { name, entity }: AdminCollection,
+  writer: CollectionWriter,
+  row: CollectionRow | null,
+  readQuestions?: QuestionReader
+): Promise<EntityEditorData> {
+  const answered = row && hasAnswers(entity!) && readQuestions;
+  const [visibility, questions] = await Promise.all([
+    writer.getVoterVisibility(name as EntityTable, row?.id),
+    answered ? readQuestions().catch(() => undefined) : null
+  ]);
+  if (visibility.type !== 'success' || questions === undefined) error(500, t('error.500'));
+  const images: Array<[string, unknown]> = [
+    ['image', row?.image],
+    ...Object.entries((row?.answers ?? {}) as Record<string, { value?: unknown } | null>).map(
+      ([questionId, answer]): [string, unknown] => [answerImageName(questionId), answer?.value]
+    )
+  ];
+  return {
+    visibility: visibility.visibility,
+    questions,
+    imageUrls: Object.fromEntries(
+      images.flatMap(([input, stored]) => {
+        const url = writer.storedImageUrl(stored);
+        return url ? [[input, url]] : [];
+      })
+    )
+  };
 }
 
 /**
@@ -229,12 +277,16 @@ export async function saveRow(
   if (stored.type !== 'success' || !names) return internalError(logPrefix(collection), 'save.read');
 
   const parsed = parseCollectionForm(collection, form, { locales, references: idsOf(names) });
-  if (parsed.type === 'invalid') return invalid(parsed.errors, parsed.values);
+  const parts = parseEntityForm(collection, form);
+  if (!parts) return badInput();
+  const errors = [...(parsed.type === 'invalid' ? parsed.errors : []), ...parts.errors];
+  if (parsed.type === 'invalid' || errors.length > 0) return invalid(errors, parsed.values);
   if (stored.row.updated_at !== expectedVersion) return changed(stored.row);
-  const changes = changedColumns(collection, stored.row, parsed, locales);
-  if (Object.keys(changes).length === 0) return { type: 'saved' as const, version: stored.row.updated_at };
+  const changes = { ...changedColumns(collection, stored.row, parsed, locales), ...parts.changes };
+  if (Object.keys(changes).length === 0 && Object.keys(parts.files).length === 0)
+    return { type: 'saved' as const, version: stored.row.updated_at };
 
-  const outcome = await writer.saveCollectionRow(collection.name, id, changes, expectedVersion);
+  const outcome = await writer.saveCollectionRow(collection.name, id, changes, expectedVersion, parts.files);
   switch (outcome.type) {
     case 'saved':
       return { type: 'saved' as const, version: outcome.version };
@@ -263,13 +315,13 @@ export async function saveRow(
 }
 
 /**
- * Tell what deleting a row of the electoral structure does.
- * @param collection - The collection, whose description words the counts.
+ * Tell what deleting a row does.
+ * @param collection - The collection.
  * @param writer - The admin's writer.
  * @param id - The row.
  */
 export async function previewDelete(collection: AdminCollection, writer: CollectionWriter, id: string) {
-  const outcome = await writer.getStructureDeletion(structureTableOf(collection), id);
+  const outcome = await writer.getRowDeletion(collection.name, id);
   switch (outcome.type) {
     case 'success':
       return { type: 'deletion' as const, deletion: outcome.deletion };
@@ -283,19 +335,16 @@ export async function previewDelete(collection: AdminCollection, writer: Collect
 }
 
 /**
- * Delete a row. The database decides whether it may go: a row that others refer to is refused, and so is a previewed delete that does anything else than was shown.
+ * Delete a row, as it was shown. The database decides whether it may go: a row that others depend on is refused, and so is a delete that does anything else than was shown.
  * @param collection - The collection.
  * @param writer - The admin's writer.
- * @param form - The posted form, whose `expected` holds the JSON of what the preview showed, for a collection whose deletes are previewed.
+ * @param form - The posted form, whose `expected` holds the JSON of what the preview showed.
  * @param id - The row.
  */
 export async function deleteRow(collection: AdminCollection, writer: CollectionWriter, form: FormData, id: string) {
-  let outcome: DeleteStructureRowOutcome;
-  if (collection.texts.deletion) {
-    const expected = jsonFieldOf(form.get('expected'), StructureDeletionSchema);
-    if (!expected) return badInput();
-    outcome = await writer.deleteStructureRow(structureTableOf(collection), id, expected);
-  } else outcome = await writer.deleteCollectionRow(collection.name, id);
+  const expected = jsonFieldOf(form.get('expected'), RowDeletionSchema);
+  if (!expected) return badInput();
+  const outcome = await writer.deleteCollectionRow(collection.name, id, expected);
   switch (outcome.type) {
     case 'changed':
       return fail(409, { type: 'refused' as const, reason: 'changed' as const });
@@ -491,12 +540,6 @@ async function contradictingNominations(
 ): Promise<ContradictingNominations> {
   const read = ids.length > 0 ? await writer.listNominationNames(ids) : undefined;
   return { total, items: read?.type === 'success' ? read.nominations : [] };
-}
-
-/** The table of a collection whose deletes are previewed. */
-function structureTableOf({ name }: AdminCollection): StructureTable {
-  if (!isStructureTable(name)) throw new Error(`The deletes of ${name} cannot be previewed.`);
-  return name;
 }
 
 /** The ids of the rows that names were read of, by collection. */

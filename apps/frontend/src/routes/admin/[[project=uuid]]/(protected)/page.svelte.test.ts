@@ -55,6 +55,8 @@ describe('the Admin App home page', () => {
   it('leaves out the pages of a disabled feature', () => {
     expect(linksWith({ disabledFeatures: ['llm'] })).toEqual([
       '/AdminAppContestants',
+      '/AdminAppAlliances',
+      '/AdminAppFactions',
       '/AdminAppPendingTasks',
       '/AdminAppSupport',
       '/AdminAppElections',
@@ -68,6 +70,8 @@ describe('the Admin App home page', () => {
   it("lists a project editor's pages in their groups, without those that need another permission", () => {
     expect(linksWith({ permissions: ['project.edit_questions', 'project.edit_entities'] })).toEqual([
       '/AdminAppContestants',
+      '/AdminAppAlliances',
+      '/AdminAppFactions',
       '/AdminAppPendingTasks',
       '/AdminAppQuestions',
       '/AdminAppJobs',

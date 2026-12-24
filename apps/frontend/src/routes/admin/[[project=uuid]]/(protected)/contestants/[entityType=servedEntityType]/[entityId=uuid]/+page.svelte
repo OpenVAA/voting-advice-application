@@ -20,6 +20,7 @@ Every form is enhanced: a write that landed reloads the page's data, and its res
   import { FormField } from '#lib/admin/components/formField/index.ts';
   import { AdminPage } from '#lib/admin/components/page/index.ts';
   import { StatusBanner } from '#lib/admin/components/statusBanner/index.ts';
+  import { VisibilityNote } from '#lib/admin/components/visibilityNote/index.ts';
   import {
     AccountSummary,
     ContestantHistory,
@@ -246,6 +247,15 @@ Every form is enhanced: a write that landed reloads the page's data, and its res
       <div class="gap-sm flex min-h-12 min-w-12 flex-wrap" data-testid="admin-contestant-title-actions">
         {#if contestant}
           <Button
+            href={getRoute.current({
+              route: 'AdminAppContestantEdit',
+              entityType: contestant.type,
+              entityId: contestant.entity.id
+            })}
+            text={t('adminApp.entities.editAll')}
+            class="w-auto"
+            data-testid="admin-contestant-edit-all" />
+          <Button
             href={contestantAppHref('ContestantAppNominations')}
             disabled={noContestantApp}
             disabledReasonId={noContestantApp ? NO_CONTESTANT_APP_ID : undefined}
@@ -380,6 +390,15 @@ Every form is enhanced: a write that landed reloads the page's data, and its res
                 }
               )}
             </p>
+            {#if data.visibility}
+              <VisibilityNote
+                class="mt-md"
+                name={contestantName}
+                visibility={data.visibility}
+                confirmed={!entity.confirmed}
+                pending
+                data-testid="admin-contestant-visibility" />
+            {/if}
           </ConfirmDialog>
         </div>
       </section>

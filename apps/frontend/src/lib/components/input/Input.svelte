@@ -49,7 +49,7 @@ Multilingual features are only available if the `locales` store contains more th
 - `warnUnmetConstraint`: Whether the sentence of a `ranking` input stating how many choices to rank is drawn in the warning colour while the number ranked is outside the bounds. @default false
 - `maxFilesize`: The maximum file size for `image` inputs. @default `20 * 1024**2` (20MB)
 - `multilingualInfo`: Additional info displayed below the input for multilingual input together with possible `info`. @default t('components.input.multilingualInfo')
-- Any valid attributes of the HTML element (`input` or `textarea`) used for the input, except in the case of `image` whose input is hidden. For the `select` and `select-multiple` kinds, they reach the combobox's text input.
+- Any valid attributes of the HTML element (`input` or `textarea`) used for the input, except in the case of `image`, whose hidden input takes `name` alone. For the `select` and `select-multiple` kinds, they reach the combobox's text input.
 
 ### Snippets
 
@@ -774,6 +774,7 @@ Multilingual features are only available if the `locales` store contains more th
   {:else if type === 'image'}
     <ImagePart
       id={effectiveId}
+      name={restProps.name ?? undefined}
       {label}
       {value}
       {isLoading}

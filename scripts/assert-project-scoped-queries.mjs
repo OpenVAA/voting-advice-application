@@ -339,6 +339,11 @@ const NON_PROJECT_SCOPED_TABLES = {
  * project, and refuse a caller who does not hold `project.edit_structure` on it. Each takes the project
  * as a required argument and touches no row outside it, so each is held to check 4.
  *
+ * `admin_save_entity`, `admin_entity_deletion` and `admin_delete_entity` read and write the
+ * organizations, candidates, factions and alliances of one project, and refuse a caller who does not hold
+ * `project.edit_entities` on it. Each takes the project as a required argument and touches no row outside
+ * it, so each is held to check 4.
+ *
  * `update_entity_properties` writes the names, image, colour and confirmation of the one candidate
  * or organization named by its type and id. It takes no project: it runs with the caller's own
  * rights, and the entity tables' row-level security admits only an entity the caller edits or whose
@@ -414,6 +419,9 @@ const PROJECT_SCOPED_RPCS = {
   admin_structure_deletion: 'requires p_project_id',
   admin_delete_structure_row: 'requires p_project_id',
   admin_import_structure: 'requires p_project_id',
+  admin_save_entity: 'requires p_project_id',
+  admin_entity_deletion: 'requires p_project_id',
+  admin_delete_entity: 'requires p_project_id',
   fail_stale_admin_jobs: 'requires p_project_id',
   admin_pending_tasks_across:
     'scoped-by-identity: a project list, each entry kept only where user_can grants project.edit_entities',
@@ -510,6 +518,7 @@ const GUARDED_SOURCES = [
   `${ADAPTER_DIR}/adminWriter/supabaseAdminWriter.ts`,
   `${ADAPTER_DIR}/adminWriter/supabaseCollectionAdminWriter.ts`,
   `${ADAPTER_DIR}/adminWriter/supabaseProjectAdminWriter.ts`,
+  `${ADAPTER_DIR}/adminWriter/supabaseEntityAdminWriter.ts`,
   `${ADAPTER_DIR}/adminWriter/supabaseStructureAdminWriter.ts`,
   `${ADAPTER_DIR}/feedbackWriter/supabaseFeedbackWriter.ts`,
   `${ADAPTER_DIR}/supportWriter/supabaseSupportWriter.ts`,

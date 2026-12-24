@@ -62,7 +62,8 @@
         }
       ],
       "deleteChanged": "Wat d’Läschen bewierkt, huet sech geännert. Kontrolléiert et, ier Dir läscht.",
-      "deleteAlone": "Soss ännert sech näischt."
+      "deleteAlone": "Soss ännert sech näischt.",
+      "none": "Keng"
     },
     "errors": {
       "missing": "Fëllt dëst Feld aus.",
@@ -71,7 +72,8 @@
       "invalid": "De Wäert huet net déi richteg Form.",
       "unknownReference": "E puer vun de Choixe gehéieren net zu dësem Projet. Luet d’Säit nei a wielt nach eng Kéier.",
       "duplicateExternalId": "Eng aner Zeil vum Projet huet dës extern ID schonn.",
-      "cycle": "De Wahlbezierk géif en Deel vu sech selwer ginn. Wielt en aneren."
+      "cycle": "De Wahlbezierk géif en Deel vu sech selwer ginn. Wielt en aneren.",
+      "invalidImage": "De Fichier ass keen akzeptéiert Bild oder en ass ze grouss."
     },
     "transfer": {
       "exportTitle": "An eng Datei exportéieren",

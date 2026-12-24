@@ -54,6 +54,22 @@
         "body": "Muutoksiasi ei ole tallennettu. Jos poistut, ne menetetään.",
         "confirm": "Poistu tallentamatta"
       }
+    },
+    "imageField": {
+      "remove": "Poista: {label}"
+    },
+    "colorField": {
+      "dark": "{label}, tumma tila"
+    },
+    "visibilityNote": {
+      "see": "Näkyy äänestäjille: {name}.",
+      "doNotSee": "Ei näy äänestäjille: {name}.",
+      "willSee": "Tulee näkymään äänestäjille: {name}.",
+      "willNotSee": "Ei tule näkymään äänestäjille: {name}.",
+      "notConfirmed": "Tietoja ei ole vahvistettu.",
+      "noNomination": "Vahvistettua ehdokkuutta ei ole.",
+      "parentNotConfirmed": "Puoluetta tai vaaliliittoa, jonka listalla ehdokkuus on, ei ole vahvistettu.",
+      "notOpen": "Vaalikone ei ole avoinna äänestäjille."
     }
   }
 }

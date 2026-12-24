@@ -16,7 +16,7 @@ export const ALLOWED_IMAGE_EXTENSIONS: ReadonlySet<string> = new Set(['jpg', 'jp
 /**
  * A table that holds the rows of an entity type with stored images, which is also the folder segment of its uploads.
  */
-export type EntityImageTable = 'candidates' | 'organizations';
+export type EntityImageTable = 'candidates' | 'organizations' | 'factions' | 'alliances';
 
 /**
  * Upload one file supplied for an entity to the `public-assets` bucket and return the object path it was stored at.

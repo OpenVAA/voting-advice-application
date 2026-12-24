@@ -1,5 +1,5 @@
 /**
- * The writer's reads and writes of a described collection's rows: the columns and the project each carries, and what each database answer becomes.
+ * The writer's reads of a described collection's rows: the columns and the project each carries, and what each database answer becomes.
  */
 import { describe, expect, it, vi } from 'vitest';
 import { TEST_PROJECT_ID } from '#lib/testing/testProject.ts';
@@ -22,7 +22,7 @@ function writerAnswering(answer: Answer) {
   const chain: Record<string, unknown> = {
     then: (resolve: (value: Answer) => unknown) => Promise.resolve(answer).then(resolve)
   };
-  for (const method of ['select', 'eq', 'order', 'range', 'insert', 'update', 'delete', 'single', 'maybeSingle'])
+  for (const method of ['select', 'eq', 'order', 'range', 'maybeSingle'])
     chain[method] = (...args: Array<unknown>) => {
       calls.push([method, ...args]);
       return chain;
@@ -96,62 +96,5 @@ describe('getCollectionRow', () => {
     const none = writerAnswering({ data: null, error: null }).writer;
     expect(await none.getCollectionRow('factions', ID, [])).toEqual({ type: 'not-found' });
     expect(await refusing('XX000').getCollectionRow('factions', ID, [])).toEqual({ type: 'failure' });
-  });
-});
-
-describe('createCollectionRow', () => {
-  it('inserts the values into the project', async () => {
-    const { writer, calls } = writerAnswering({ data: { id: ID }, error: null });
-    expect(await writer.createCollectionRow('alliances', { name: { en: 'New' } })).toEqual({ type: 'created', id: ID });
-    expect(calls).toContainEqual(['insert', { name: { en: 'New' }, project_id: TEST_PROJECT_ID }]);
-  });
-
-  it.each([
-    ['23505', 'duplicate'],
-    ['23514', 'invalid'],
-    ['P0001', 'invalid'],
-    ['42501', 'forbidden'],
-    ['XX000', 'failure']
-  ])('answers %s as %s', async (code, type) => {
-    expect(await refusing(code).createCollectionRow('alliances', {})).toEqual({ type });
-  });
-});
-
-describe('saveCollectionRow', () => {
-  it('sends the changes with the version the row was read with', async () => {
-    const { writer, calls } = writerAnswering({ data: { updated_at: 'newer' }, error: null });
-    expect(await writer.saveCollectionRow('organizations', ID, { name: null }, VERSION)).toEqual({
-      type: 'saved',
-      version: 'newer'
-    });
-    expect(calls).toContainEqual(['update', { name: null, updated_at: VERSION }]);
-    expect(calls).toContainEqual(['eq', 'project_id', TEST_PROJECT_ID]);
-  });
-
-  it.each([
-    ['OV007', 'changed'],
-    ['23505', 'duplicate'],
-    ['23514', 'invalid'],
-    ['42501', 'forbidden'],
-    ['XX000', 'failure']
-  ])('answers %s as %s', async (code, type) => {
-    expect(await refusing(code).saveCollectionRow('organizations', ID, {}, VERSION)).toEqual({ type });
-  });
-});
-
-describe('deleteCollectionRow', () => {
-  it('tells a deleted row from one that is not there', async () => {
-    const gone = writerAnswering({ data: [{ id: ID }], error: null }).writer;
-    expect(await gone.deleteCollectionRow('organizations', ID)).toEqual({ type: 'deleted' });
-    const none = writerAnswering({ data: [], error: null }).writer;
-    expect(await none.deleteCollectionRow('organizations', ID)).toEqual({ type: 'not-found' });
-  });
-
-  it.each([
-    ['23503', 'notEmpty'],
-    ['42501', 'forbidden'],
-    ['XX000', 'failure']
-  ])('answers %s as %s', async (code, type) => {
-    expect(await refusing(code).deleteCollectionRow('organizations', ID)).toEqual({ type });
   });
 });

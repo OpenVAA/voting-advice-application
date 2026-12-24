@@ -70,6 +70,20 @@ export const ADMIN_FEATURE_PAGES: ReadonlyArray<AdminFeaturePage> = [
     permission: 'project.edit_entities'
   },
   {
+    route: 'AdminAppAlliances',
+    titleKey: 'adminApp.entities.alliances.title',
+    icon: 'list',
+    group: 'people',
+    permission: 'project.edit_entities'
+  },
+  {
+    route: 'AdminAppFactions',
+    titleKey: 'adminApp.entities.factions.title',
+    icon: 'list',
+    group: 'people',
+    permission: 'project.edit_entities'
+  },
+  {
     route: 'AdminAppPendingTasks',
     titleKey: 'adminApp.pendingTasks.title',
     icon: 'list',

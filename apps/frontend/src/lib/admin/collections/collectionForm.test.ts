@@ -24,6 +24,8 @@ function posted(changes: Record<string, string | Array<string> | null> = {}): Fo
     founded: '2020-02-03',
     home: SOUTH,
     regions: [SOUTH, NORTH],
+    'shade.normal': '#112233',
+    'shade.dark': '#445566',
     external_id: 'sample-1',
     ...changes
   };
@@ -54,7 +56,8 @@ describe('parseCollectionForm', () => {
       seats: 12,
       founded: '2020-02-03',
       home_id: SOUTH,
-      region_ids: [SOUTH, NORTH]
+      region_ids: [SOUTH, NORTH],
+      shade: { normal: '#112233', dark: '#445566' }
     });
   });
 
@@ -128,7 +131,9 @@ describe('changedColumns', () => {
       seats: '',
       founded: '',
       home: '',
-      regions: null
+      regions: null,
+      'shade.normal': '',
+      'shade.dark': ''
     });
     expect(changedColumns(SAMPLES, bare, form, LOCALES)).toEqual({});
   });

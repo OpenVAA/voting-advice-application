@@ -11,6 +11,10 @@ export type ImagePartProps = {
    */
   id: string;
   /**
+   * The name the file is submitted under in a form. @default undefined
+   */
+  name?: string;
+  /**
    * The label shown beside the preview, and used as the preview image's alternative text.
    */
   label: string;

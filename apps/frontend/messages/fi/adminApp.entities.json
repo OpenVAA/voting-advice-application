@@ -1,0 +1,104 @@
+{
+  "adminApp.entities": {
+    "candidates": {
+      "newTitle": "Lisää ehdokas",
+      "editTitle": "Muokkaa ehdokasta: {name}",
+      "kind": "Ehdokas",
+      "newName": "Uusi ehdokas",
+      "created": "Ehdokas lisättiin. Voit nyt lisätä omakuvan ja vastaukset.",
+      "deleteBody": "Ehdokas ja omakuva poistetaan pysyvästi."
+    },
+    "organizations": {
+      "newTitle": "Lisää puolue",
+      "editTitle": "Muokkaa puoluetta: {name}",
+      "kind": "Puolue",
+      "newName": "Uusi puolue",
+      "created": "Puolue lisättiin. Voit nyt lisätä logon ja vastaukset.",
+      "deleteBody": "Puolue ja sen logo poistetaan pysyvästi."
+    },
+    "alliances": {
+      "title": "Vaaliliitot",
+      "intro": "Vaaliliitto on yhdessä asetettujen puolueiden ryhmä.",
+      "newTitle": "Lisää vaaliliitto",
+      "editTitle": "Muokkaa vaaliliittoa: {name}",
+      "kind": "Vaaliliitto",
+      "newName": "Uusi vaaliliitto",
+      "created": "Vaaliliitto lisättiin. Voit nyt lisätä logon.",
+      "deleteBody": "Vaaliliitto ja sen logo poistetaan pysyvästi."
+    },
+    "factions": {
+      "title": "Ryhmittymät",
+      "intro": "Ryhmittymä on ehdokkaiden ryhmä puolueen sisällä.",
+      "newTitle": "Lisää ryhmittymä",
+      "editTitle": "Muokkaa ryhmittymää: {name}",
+      "kind": "Ryhmittymä",
+      "newName": "Uusi ryhmittymä",
+      "created": "Ryhmittymä lisättiin. Voit nyt lisätä logon.",
+      "deleteBody": "Ryhmittymä ja sen logo poistetaan pysyvästi."
+    },
+    "fields": {
+      "confirmed": "Vahvistettu",
+      "confirmedHint": "Vahvistamisen jälkeen ehdokkaat ja puolueet eivät voi enää itse muuttaa nimeään.",
+      "organization": "Puolue",
+      "membersHint": "Vaaliliitossa asetetut puolueet. Luettelo seuraa niiden ehdokkuuksia."
+    },
+    "deletion": {
+      "answers": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "Sen mukana poistetaan 1 vastaus.",
+            "count=*": "Sen mukana poistetaan {count} vastausta."
+          }
+        }
+      ],
+      "accounts": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "1 käyttäjätili ei voi enää muokata sitä. Tili säilyy.",
+            "count=*": "{count} käyttäjätiliä ei voi enää muokata sitä. Tilit säilyvät."
+          }
+        }
+      ],
+      "factions": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "Sen mukana poistetaan 1 ryhmittymä.",
+            "count=*": "Sen mukana poistetaan {count} ryhmittymää."
+          }
+        }
+      ],
+      "invitations": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "Sen mukana poistetaan 1 käyttämätön kutsu.",
+            "count=*": "Sen mukana poistetaan {count} käyttämätöntä kutsua."
+          }
+        }
+      ],
+      "listed": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "Sitä ei voi poistaa: 1 muu ehdokkuus on sen listalla. Siirrä tai poista ehdokkuus ensin.",
+            "count=*": "Sitä ei voi poistaa: {count} muuta ehdokkuutta on sen listalla. Siirrä tai poista ne ensin."
+          }
+        }
+      ]
+    },
+    "answers": {
+      "title": "Vastaukset taustakysymyksiin"
+    },
+    "backToContestant": "Takaisin ehdokkaan tai puolueen sivulle",
+    "editAll": "Muokkaa kaikkia tietoja",
+    "contestantDeleted": "Ehdokas tai puolue poistettiin."
+  }
+}

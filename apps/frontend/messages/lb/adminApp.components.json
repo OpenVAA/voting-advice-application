@@ -54,6 +54,22 @@
         "body": "Är Ännerungen sinn net gespäichert. Wann Dir erausgitt, gi se verluer.",
         "confirm": "Ouni Späicheren erausgoen"
       }
+    },
+    "imageField": {
+      "remove": "Ewechhuelen: {label}"
+    },
+    "colorField": {
+      "dark": "{label}, donkele Modus"
+    },
+    "visibilityNote": {
+      "see": "Fir d’Wieler siichtbar: {name}.",
+      "doNotSee": "Fir d’Wieler net siichtbar: {name}.",
+      "willSee": "Wäert fir d’Wieler siichtbar sinn: {name}.",
+      "willNotSee": "Wäert fir d’Wieler net siichtbar sinn: {name}.",
+      "notConfirmed": "D’Donnéeë sinn net bestätegt.",
+      "noNomination": "Et gëtt keng bestätegt Kandidatur.",
+      "parentNotConfirmed": "D’Partei oder d’Allianz, zu där d’Kandidatur gehéiert, ass net bestätegt.",
+      "notOpen": "D’App ass net op fir d’Wieler."
     }
   }
 }

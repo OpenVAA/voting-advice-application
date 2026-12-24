@@ -1,0 +1,104 @@
+{
+  "adminApp.entities": {
+    "candidates": {
+      "newTitle": "Lägg till en kandidat",
+      "editTitle": "Redigera kandidat: {name}",
+      "kind": "Kandidat",
+      "newName": "Ny kandidat",
+      "created": "Kandidaten har lagts till. Nu kan du lägga till ett porträtt och svar.",
+      "deleteBody": "Kandidaten och porträttet raderas permanent."
+    },
+    "organizations": {
+      "newTitle": "Lägg till ett parti",
+      "editTitle": "Redigera parti: {name}",
+      "kind": "Parti",
+      "newName": "Nytt parti",
+      "created": "Partiet har lagts till. Nu kan du lägga till en logotyp och svar.",
+      "deleteBody": "Partiet och dess logotyp raderas permanent."
+    },
+    "alliances": {
+      "title": "Valallianser",
+      "intro": "En valallians är en grupp partier som nomineras tillsammans.",
+      "newTitle": "Lägg till en valallians",
+      "editTitle": "Redigera valallians: {name}",
+      "kind": "Valallians",
+      "newName": "Ny valallians",
+      "created": "Valalliansen har lagts till. Nu kan du lägga till en logotyp.",
+      "deleteBody": "Valalliansen och dess logotyp raderas permanent."
+    },
+    "factions": {
+      "title": "Fraktioner",
+      "intro": "En fraktion är en grupp kandidater inom ett parti.",
+      "newTitle": "Lägg till en fraktion",
+      "editTitle": "Redigera fraktion: {name}",
+      "kind": "Fraktion",
+      "newName": "Ny fraktion",
+      "created": "Fraktionen har lagts till. Nu kan du lägga till en logotyp.",
+      "deleteBody": "Fraktionen och dess logotyp raderas permanent."
+    },
+    "fields": {
+      "confirmed": "Bekräftad",
+      "confirmedHint": "Efter bekräftelsen kan kandidater och partier inte längre ändra sitt eget namn.",
+      "organization": "Parti",
+      "membersHint": "Partierna som är nominerade inom valalliansen. Listan följer deras nomineringar."
+    },
+    "deletion": {
+      "answers": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "1 svar raderas samtidigt.",
+            "count=*": "{count} svar raderas samtidigt."
+          }
+        }
+      ],
+      "accounts": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "1 konto kan inte längre redigera uppgifterna. Kontot finns kvar.",
+            "count=*": "{count} konton kan inte längre redigera uppgifterna. Kontona finns kvar."
+          }
+        }
+      ],
+      "factions": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "1 fraktion raderas samtidigt.",
+            "count=*": "{count} fraktioner raderas samtidigt."
+          }
+        }
+      ],
+      "invitations": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "1 oanvänd inbjudan raderas samtidigt.",
+            "count=*": "{count} oanvända inbjudningar raderas samtidigt."
+          }
+        }
+      ],
+      "listed": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "Det går inte att radera: 1 annan nominering finns på listan. Flytta eller ta bort den först.",
+            "count=*": "Det går inte att radera: {count} andra nomineringar finns på listan. Flytta eller ta bort dem först."
+          }
+        }
+      ]
+    },
+    "answers": {
+      "title": "Svar på bakgrundsfrågor"
+    },
+    "backToContestant": "Tillbaka till kandidatens eller partiets sida",
+    "editAll": "Redigera alla uppgifter",
+    "contestantDeleted": "Kandidaten eller partiet har raderats."
+  }
+}

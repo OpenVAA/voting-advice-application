@@ -54,6 +54,22 @@
         "body": "Dina ändringar har inte sparats. Om du lämnar går de förlorade.",
         "confirm": "Lämna utan att spara"
       }
+    },
+    "imageField": {
+      "remove": "Ta bort: {label}"
+    },
+    "colorField": {
+      "dark": "{label}, mörkt läge"
+    },
+    "visibilityNote": {
+      "see": "Visas för väljarna: {name}.",
+      "doNotSee": "Visas inte för väljarna: {name}.",
+      "willSee": "Kommer att visas för väljarna: {name}.",
+      "willNotSee": "Kommer inte att visas för väljarna: {name}.",
+      "notConfirmed": "Uppgifterna är inte bekräftade.",
+      "noNomination": "Det finns ingen bekräftad nominering.",
+      "parentNotConfirmed": "Partiet eller valalliansen som nomineringen hör till är inte bekräftad.",
+      "notOpen": "Valkompassen är inte öppen för väljarna."
     }
   }
 }

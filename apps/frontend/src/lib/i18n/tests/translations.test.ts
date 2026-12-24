@@ -181,6 +181,34 @@ const SAME_AS_BASE_LOCALE: ReadonlyArray<SameAsBaseLocale> = [
   { locale: 'fr', file: 'common.json', key: 'common.menu', value: 'Menu', reason: 'the same word in French' },
   {
     locale: 'fr',
+    file: 'adminApp.entities.json',
+    key: 'adminApp.entities.alliances.title',
+    value: 'Alliances',
+    reason: 'the same word in French'
+  },
+  {
+    locale: 'fr',
+    file: 'adminApp.entities.json',
+    key: 'adminApp.entities.alliances.kind',
+    value: 'Alliance',
+    reason: 'the same word in French'
+  },
+  {
+    locale: 'fr',
+    file: 'adminApp.entities.json',
+    key: 'adminApp.entities.factions.title',
+    value: 'Factions',
+    reason: 'the same word in French'
+  },
+  {
+    locale: 'fr',
+    file: 'adminApp.entities.json',
+    key: 'adminApp.entities.factions.kind',
+    value: 'Faction',
+    reason: 'the same word in French'
+  },
+  {
+    locale: 'fr',
     file: 'common.json',
     key: 'common.alliance.singular',
     value: 'alliance',

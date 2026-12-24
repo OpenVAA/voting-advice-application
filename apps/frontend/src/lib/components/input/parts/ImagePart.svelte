@@ -22,6 +22,7 @@ See `ImagePart.type.ts`.
 
   let {
     id,
+    name,
     label,
     value,
     isLoading,
@@ -101,6 +102,7 @@ See `ImagePart.type.ts`.
       bind:this={fileInput}
       type="file"
       {id}
+      {name}
       aria-labelledby="{id}-label {id}-image-label"
       aria-describedby={describedBy}
       aria-invalid={invalid ? 'true' : undefined}

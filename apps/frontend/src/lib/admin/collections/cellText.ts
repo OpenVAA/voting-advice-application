@@ -71,8 +71,9 @@ export function cellText(
 
 /**
  * The name of a row in the UI locale.
- * @returns The first column's text, or the collection's words for a row without a name.
+ * @returns The texts of the fields that name it, or the collection's words for a row without a name.
  */
 export function rowName(collection: AdminCollection, row: CollectionRow, context: CellContext): string {
-  return cellText(collection, row, collection.nameField, context) || context.t(collection.texts.untitled);
+  const name = collection.nameFields.map((key) => cellText(collection, row, key, context)).join(' ');
+  return name.trim() || context.t(collection.texts.untitled);
 }

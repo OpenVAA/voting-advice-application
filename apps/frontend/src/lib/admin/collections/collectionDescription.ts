@@ -1,7 +1,8 @@
 import { defineListQuery, pageKey, searchKey, sortKey } from '#lib/admin/utils/listQuery.ts';
 import type { GrantPermission, InterchangeCollection, InterchangeField, InterchangeFormat } from '@openvaa/app-shared';
+import type { EntityType } from '@openvaa/data';
 import type { ListQueryOf } from '#lib/admin/utils/listQuery.ts';
-import type { CollectionTable, StructureCount } from '#lib/api/adminWriter.ts';
+import type { CollectionTable, DeletionCount } from '#lib/api/adminWriter.ts';
 import type { TranslationKey } from '#types/index.ts';
 
 /**
@@ -34,18 +35,27 @@ export type AdminCollectionTexts = {
   newTitle: TranslationKey;
   /** The title of the page a row is edited on; takes `name`. */
   editTitle: TranslationKey;
+  /** What the editor says once a row was added; that the row was, when left out. */
+  created?: TranslationKey;
   /** The name of a row without one. */
   untitled: TranslationKey;
-  /** What deleting a row does; without it no row can be deleted here. */
-  deleteBody?: TranslationKey;
-  /** For a collection of the electoral structure: what each count of a delete's preview says, taking `count`; a count that is always zero for the collection is left out. The collection's deletes are then previewed, and made only as they were shown. */
-  deletion?: Readonly<Partial<Record<StructureCount, TranslationKey>>>;
+  /** What deleting a row does. */
+  deleteBody: TranslationKey;
+  /** What each count of a delete's preview says, taking `count`; a count that is always zero for the collection is left out. */
+  deletion: Readonly<Partial<Record<DeletionCount, TranslationKey>>>;
   /** One row's kind, as an import's meta line names it. */
   kind: TranslationKey;
 };
 
+/** A field that other tables tell, which is shown and never edited or exchanged. */
+export type DerivedCollectionField = AdminCollectionField & { field: InterchangeField };
+
 /** What a collection is described by. */
-export type AdminCollectionInput<TFormat extends InterchangeFormat, TName extends keyof TFormat['collections']> = {
+export type AdminCollectionInput<
+  TFormat extends InterchangeFormat,
+  TName extends keyof TFormat['collections'],
+  TDerived extends string = never
+> = {
   format: TFormat;
   /** The collection's name in the format, which is its table. */
   name: TName & CollectionTable;
@@ -59,9 +69,23 @@ export type AdminCollectionInput<TFormat extends InterchangeFormat, TName extend
     Record<Exclude<keyof TFormat['collections'][TName]['fields'] & string, 'external_id'>, AdminCollectionField>
   >;
   /** The fields of the list's columns, in order; the external id may be one. The first names the row and links to its page. */
-  columns: ReadonlyArray<keyof TFormat['collections'][TName]['fields'] & string>;
+  columns: ReadonlyArray<(keyof TFormat['collections'][TName]['fields'] & string) | NoInfer<TDerived>>;
   /** The fields of the editor, in order, the external id apart, which it always shows last. */
   editor: ReadonlyArray<Exclude<keyof TFormat['collections'][TName]['fields'] & string, 'external_id'>>;
+  /** The fields whose texts, joined, name a row; the first column when left out. */
+  nameFields?: ReadonlyArray<keyof TFormat['collections'][TName]['fields'] & string>;
+  /** The fields the editor shows without a control. */
+  derived?: Readonly<Record<TDerived, DerivedCollectionField>>;
+  /** For a collection of entities. The editor then edits the image and, of a candidate or an organization, the answers to the info questions, and tells whether voters see the entity. */
+  entity?: AdminCollectionEntity;
+};
+
+/** What a collection of entities is described by besides its fields. */
+export type AdminCollectionEntity = {
+  type: EntityType;
+  imageLabel: TranslationKey;
+  /** What an entity that is being added is called. */
+  newName: TranslationKey;
 };
 
 /** A described collection. */
@@ -70,14 +94,19 @@ export type AdminCollection = {
   testId: string;
   permission: GrantPermission;
   texts: AdminCollectionTexts;
-  /** What the format says of the collection. */
+  /** What the format says of the collection, with the derived fields. */
   interchange: InterchangeCollection;
   fields: Readonly<Record<string, AdminCollectionField>>;
   columns: ReadonlyArray<string>;
   editor: ReadonlyArray<string>;
-  /** The field that names a row. */
-  nameField: string;
-  /** The columns of the table that the list and the editor read. */
+  /** The fields whose texts, joined, name a row. */
+  nameFields: ReadonlyArray<string>;
+  /** The fields the editor shows without a control. */
+  derived: ReadonlyArray<string>;
+  entity?: AdminCollectionEntity;
+  /** The columns of the table that the list reads. */
+  listColumns: ReadonlyArray<string>;
+  /** The columns of the table that the editor reads. */
   rowColumns: ReadonlyArray<string>;
   /** The collections the list and the editor name rows of, each a table with a localized `name`. */
   references: ReadonlyArray<CollectionTable>;
@@ -101,12 +130,16 @@ const EDITABLE_TYPES: ReadonlyArray<InterchangeField['type']> = [
   'number',
   'date',
   'localized',
+  'color',
   'reference',
   'referenceList'
 ];
 
 /** The kinds of field a list can show in a cell. */
-const LISTED_TYPES: ReadonlyArray<InterchangeField['type']> = [...EDITABLE_TYPES, 'externalId'];
+const LISTED_TYPES: ReadonlyArray<InterchangeField['type']> = [
+  ...EDITABLE_TYPES.filter((type) => type !== 'color'),
+  'externalId'
+];
 
 /**
  * Describe a collection. A description that asks for a control or a cell that a field's type has none of, or leaves a value of a choice without words, is a mistake in the code and throws.
@@ -115,7 +148,8 @@ const LISTED_TYPES: ReadonlyArray<InterchangeField['type']> = [...EDITABLE_TYPES
  */
 export function defineAdminCollection<
   const TFormat extends InterchangeFormat,
-  const TName extends keyof TFormat['collections'] & string
+  const TName extends keyof TFormat['collections'] & string,
+  const TDerived extends string = never
 >({
   format,
   name,
@@ -124,9 +158,17 @@ export function defineAdminCollection<
   texts,
   fields,
   columns,
-  editor
-}: AdminCollectionInput<TFormat, TName>): AdminCollection {
-  const interchange: InterchangeCollection = format.collections[name];
+  editor,
+  nameFields = [columns[0] as keyof TFormat['collections'][TName]['fields'] & string],
+  derived,
+  entity
+}: AdminCollectionInput<TFormat, TName, TDerived>): AdminCollection {
+  const derivedFields = Object.entries<DerivedCollectionField>(derived ?? {});
+  const own: InterchangeCollection = format.collections[name];
+  const interchange: InterchangeCollection = {
+    ...own,
+    fields: { ...own.fields, ...Object.fromEntries(derivedFields.map(([key, { field }]) => [key, field])) }
+  };
 
   function refuse(key: string, reason: string): never {
     throw new Error(`The description of ${name} is wrong: ${key} ${reason}.`);
@@ -140,23 +182,34 @@ export function defineAdminCollection<
     if (values.some((value) => !field.options?.[value])) refuse(key, 'has a value without words');
   }
 
-  const shown = [...new Set([...columns, ...editor])].filter((key) => key !== 'external_id');
+  const listed = [...new Set<string>([...columns, ...nameFields])].filter((key) => key !== 'external_id');
+  const derivedKeys = derivedFields.map(([key]) => key);
+  const shown = [...new Set([...listed, ...editor, ...derivedKeys])];
+  const entityColumns = entity ? ['image', ...(hasAnswers(entity) ? ['answers'] : [])] : [];
   return {
     name,
     testId,
     permission,
     texts,
     interchange,
-    fields,
+    fields: { ...fields, ...derived },
     columns,
     editor,
-    nameField: columns[0],
-    rowColumns: shown.map((key) => columnOf(interchange, key)),
+    nameFields,
+    derived: derivedKeys,
+    entity,
+    listColumns: listed.map((key) => columnOf(interchange, key)),
+    rowColumns: [...shown.map((key) => columnOf(interchange, key)), ...entityColumns],
     references: [
       ...new Set(shown.flatMap((key) => interchange.fields[key].reference?.to ?? []))
     ] as Array<CollectionTable>,
     query: collectionQuery(columns)
   };
+}
+
+/** Whether entities of the type have answers of their own. */
+export function hasAnswers({ type }: AdminCollectionEntity): boolean {
+  return type === 'candidate' || type === 'organization';
 }
 
 /** The table column a field is stored in: a reference's holds the ids of the rows it names. */
