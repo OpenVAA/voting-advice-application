@@ -20,7 +20,7 @@ Started on the coordinator's go-ahead (2026-12-24), not the operator's own; it w
 **Success criteria**
 1. One browser test does it all in the Admin App, and the voter sees the two confirmed candidates in the order of agreement.
 2. The new specs are in the suite, and one full run is green: 1238 of 1238 (`292-full3`, 2026-12-24, 1.7 h on 4 CPUs).
-3. The scans cover every new page. The suite works one form with the keyboard alone. A script, not kept in the suite, pressed Tab through 38 of the new pages with the demo data: every control was reached and none held the focus. Tab skips only a picker's arrow button, whose text field opens the same list, and the unselected tab of a tab list.
+3. The scans cover every new page. The suite works one form with the keyboard alone. A script, not kept in the suite, pressed Tab through 37 pages with the demo data: every control was reached and none held the focus. Tab skips only a picker's arrow button, whose text field opens the same list, and the unselected tab of a tab list.
 4. The guides are written with screenshots, and the docs site builds. They are published with the next docs release.
 
 **Limits to know**
