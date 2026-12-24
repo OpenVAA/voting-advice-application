@@ -89,6 +89,39 @@ describe('Runtime override wrapper', () => {
     expect(getOverride('when')).toBeUndefined();
   });
 
+  test('getOverride formats an override whose omitted date argument is only in a branch the params do not select', () => {
+    setOverrides(locale, { status: '{mode, select, dated {On {d, date, short}} other {Ready}}' });
+    expect(getOverride('status', { mode: 'other' })).toBe('Ready');
+    expect(getOverride('status')).toBe('Ready');
+    expect(getOverride('status', { mode: 'dated' })).toBeUndefined();
+  });
+
+  test('getOverride formats an override whose omitted number argument is only in a plural branch the params do not select', () => {
+    setOverrides(locale, {
+      exact: '{n, plural, =0 {None} other {# of {total, number}}}',
+      offset: '{n, plural, offset:1 one {One more} other {# of {total, number}}}',
+      ordinal: '{n, selectordinal, other {Rank {n} {name}} =9 {Last of {total, number}}}'
+    });
+    expect(getOverride('exact', { n: 0 })).toBe('None');
+    expect(getOverride('exact', { n: 5 })).toBeUndefined();
+    expect(getOverride('exact', { n: 5, total: 9 })).toBe('5 of 9');
+    expect(getOverride('offset', { n: 2 })).toBe('One more');
+    expect(getOverride('offset', { n: 1 })).toBeUndefined();
+    expect(getOverride('ordinal', { n: 4 })).toBe('Rank 4 ');
+    expect(getOverride('ordinal', { n: 9 })).toBeUndefined();
+  });
+
+  test('getOverride returns undefined when a plural nested in the selected branch lacks its count', () => {
+    setOverrides(locale, { nestedPlural: '{mode, select, list {{n, plural, one {#} other {#}}} other {Ready}}' });
+    expect(getOverride('nestedPlural', { mode: 'other' })).toBe('Ready');
+    expect(getOverride('nestedPlural', { mode: 'list' })).toBeUndefined();
+  });
+
+  test('getOverride fills a plain argument that is a date only in a branch the params do not select', () => {
+    setOverrides(locale, { both: '{mode, select, dated {On {d, date, short}} other {Ready {d}}}' });
+    expect(getOverride('both', { mode: 'other' })).toBe('Ready ');
+  });
+
   test('getOverride returns an override without arguments as written', () => {
     setOverrides(locale, { plain: "It's fine" });
     expect(getOverride('plain')).toBe("It's fine");

@@ -1,4 +1,4 @@
-import { TYPE } from '@formatjs/icu-messageformat-parser';
+import { isPluralElement, isSelectElement, TYPE } from '@formatjs/icu-messageformat-parser';
 import { log } from '@openvaa/app-shared';
 import { IntlMessageFormat } from 'intl-messageformat';
 import { getLocale } from '#lib/paraglide/runtime.js';
@@ -42,7 +42,7 @@ export function clearOverrides(): void {
  *
  * The override is an ICU message formatted with intl-messageformat; HTML tags in it are kept as literal text and ICU quoting is resolved, so `It''s` renders as `It's`. A plain or select argument the template names but `params` omits, or gives as `null` or `undefined`, renders as an empty string.
  *
- * A template that cannot be parsed or formatted, or whose number, date, time or plural argument is missing, returns undefined, so the caller falls back to the compiled message. One that cannot be parsed or formatted is also logged at warn with its key, never with the params, once per locale, key and template.
+ * A template that cannot be parsed or formatted, or that needs a missing number, date, time or plural argument in the branches the params select, returns undefined, so the caller falls back to the compiled message. One that cannot be parsed or formatted is also logged at warn with its key, never with the params, once per locale, key and template.
  */
 export function getOverride(key: string, params?: Record<string, unknown>): string | undefined {
   const locale = getLocale();
@@ -58,10 +58,10 @@ export function getOverride(key: string, params?: Record<string, unknown>): stri
     return warnUnformattable(locale, key, template, err instanceof Error ? `${err.name}: ${err.message}` : String(err));
   }
   try {
-    const args = collectArguments(format.getAst());
+    const given = Object.fromEntries(Object.entries(params ?? {}).filter(([, value]) => value != null));
+    const args = collectArguments(format.getAst(), given, locale);
     if (args.size === 0) return String(format.format());
 
-    const given = Object.fromEntries(Object.entries(params ?? {}).filter(([, value]) => value != null));
     for (const [name, type] of args) {
       if (REQUIRED_TYPES.has(type) && !(name in given)) return undefined;
     }
@@ -99,19 +99,49 @@ function describeWithoutMessage(err: unknown): string {
 }
 
 /**
- * The name and element type of every argument in an ICU message, including those nested in select and plural options and in tags.
+ * The name and element type of every argument formatting an ICU message reads, including those nested in tags and in the select and plural options the given arguments select. An argument read both as a plain one and as a number, date, time or plural has the latter type.
+ * @param elements - The elements of the message.
+ * @param given - The arguments given, without the nullish ones.
+ * @param locale - The locale whose plural rules select an option.
+ * @param found - The arguments found so far, which the result extends.
  */
-function collectArguments(elements: ReadonlyArray<MessageElement>, found = new Map<string, TYPE>()): Map<string, TYPE> {
+function collectArguments(
+  elements: ReadonlyArray<MessageElement>,
+  given: Record<string, unknown>,
+  locale: string,
+  found = new Map<string, TYPE>()
+): Map<string, TYPE> {
   for (const element of elements) {
     if (ARGUMENT_TYPES.has(element.type) && 'value' in element && typeof element.value === 'string') {
       if (!found.has(element.value) || REQUIRED_TYPES.has(element.type)) found.set(element.value, element.type);
     }
-    if ('options' in element) {
-      for (const option of Object.values(element.options)) collectArguments(option.value, found);
-    }
-    if ('children' in element) collectArguments(element.children, found);
+    collectArguments(selectedOption(element, given, locale), given, locale, found);
+    if ('children' in element) collectArguments(element.children, given, locale, found);
   }
   return found;
+}
+
+/**
+ * The elements of the option intl-messageformat formats for a select or plural element: the one named by the value (`=n` for a plural), else the plural category's, else `other`.
+ * @returns The option's elements, or none for another kind of element and for a plural without a value.
+ */
+function selectedOption(
+  element: MessageElement,
+  given: Record<string, unknown>,
+  locale: string
+): ReadonlyArray<MessageElement> {
+  let keys: Array<string>;
+  if (isSelectElement(element)) {
+    keys = [String(given[element.value] ?? '')];
+  } else if (isPluralElement(element) && element.value in given) {
+    const value = given[element.value];
+    const category = new Intl.PluralRules(locale, { type: element.pluralType }).select(Number(value) - element.offset);
+    keys = [`=${value}`, category];
+  } else {
+    return [];
+  }
+  const key = [...keys, 'other'].find((name) => Object.hasOwn(element.options, name));
+  return key === undefined ? [] : element.options[key].value;
 }
 
 /** Flatten nested object to dot-notation keys */
