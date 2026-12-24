@@ -1,15 +1,16 @@
 /**
- * `IntroSteps`, mounted against a fake voter context, for which steps it lists and in which order: choosing the elections and the constituency when each is a choice, the elections after the constituency while a constituency group comes first, then the opinions, the importance of each question while weights are on, the results and the details. It renders nothing until the data root holds elections, and renders the list once they are provided.
+ * `IntroSteps`, mounted against a fake voter context, for which steps it lists and in which order: choosing the elections and the constituency when each is a choice among the elections on offer, the elections after the constituency while a constituency group comes first, then the opinions, the importance of each question while weights are on, the results and the details. It renders nothing until the data root holds elections, and renders the list once they are provided.
  *
  * The fake context's members are getters over one box, as the real accessors are; its data root is a real `DataRoot` whose updates bump a `$state` version, as the data context's does. Messages are their keys.
  */
 
-import { dynamicSettings, staticSettings } from '@openvaa/app-shared';
+import { dynamicSettings, getQuestionWeightOptions, staticSettings } from '@openvaa/app-shared';
 import { DataRoot } from '@openvaa/data';
 import { flushSync, mount, unmount } from 'svelte';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { expectNoAxeViolations } from '#lib/testing/axe.ts';
 import type { ElectionData } from '@openvaa/data';
+import type { NominationCount } from '#lib/api/base/dataTypes.ts';
 
 const KEY = 'dynamic.intro.list';
 
@@ -60,11 +61,10 @@ const context = {
     void version;
     return box.dataRoot;
   },
-  get electionsSelectable() {
-    return !box.appSettings.elections.disallowSelection && this.dataRoot.elections.length !== 1;
-  },
-  get constituenciesSelectable() {
-    return this.dataRoot.elections.some((e) => !e.singleConstituency);
+  questionWeights: {
+    get enabled() {
+      return getQuestionWeightOptions(box.appSettings.matching.questionWeights).length > 0;
+    }
   }
 };
 
@@ -126,6 +126,15 @@ describe('IntroSteps', () => {
     provide(freshRoot(), [ELECTIONS.national]);
     render();
     expect(items()).toEqual([`${KEY}.opinions`, `${KEY}.results`, `${KEY}.details`]);
+  });
+
+  it('lists no step for choosing the elections when only one has nominations', () => {
+    const nominationCounts: Array<NominationCount> = [
+      { electionId: 'county', constituencyId: 'region-1', entityType: 'candidate', electionRound: 1, count: 2 }
+    ];
+    provide(freshRoot(), [ELECTIONS.regional, ELECTIONS.county]);
+    render({ nominationCounts });
+    expect(items()).toEqual([`${KEY}.constituencies`, `${KEY}.opinions`, `${KEY}.results`, `${KEY}.details`]);
   });
 
   it('renders no list until the data root holds elections, then the list', () => {

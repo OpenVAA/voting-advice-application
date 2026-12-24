@@ -22,30 +22,27 @@ Shown after the front page in the voter app, unless `frontPage.skipIntro` sends 
   import { Markdown } from '#lib/components/markdown/index.ts';
   import { getVoterContext } from '#lib/contexts/voter/index.ts';
   import { IntroSteps } from '#lib/dynamic-components/introSteps/index.ts';
-  import { loadPageHeroVideo, PageHero, pageHeroInFigure } from '#lib/dynamic-components/pageHero/index.ts';
+  import { PageHero, usePageHero } from '#lib/dynamic-components/pageHero/index.ts';
   import { introContinueRoute } from '#lib/routes/index.ts';
+  import type { PageData } from './$types';
+
+  let { data }: { data: PageData } = $props();
 
   // `getRoute` and `t` are stable references; `appSettings`, `appCustomization` and `dataRoot` are reactive accessors and are read as `voterCtx.X`.
   const voterCtx = getVoterContext();
   const { getRoute, t } = voterCtx;
 
-  loadPageHeroVideo(() => voterCtx.appCustomization.current.pages?.intro?.hero);
+  const hero = usePageHero(() => voterCtx.appCustomization.current.pages?.intro?.hero);
 </script>
 
 {#snippet pageHero()}
-  <PageHero
-    hero={voterCtx.appCustomization.current.pages?.intro?.hero}
-    emoji={t('dynamic.intro.heroEmoji')}
-    data-testid="voter-intro-hero" />
+  <PageHero hero={hero.current} emoji={t('dynamic.intro.heroEmoji')} data-testid="voter-intro-hero" />
 {/snippet}
 
-<MainContent
-  title={t('dynamic.intro.title')}
-  hero={pageHeroInFigure(voterCtx.appCustomization.current.pages?.intro?.hero) ? pageHero : undefined}
-  data-testid="voter-intro">
+<MainContent title={t('dynamic.intro.title')} hero={hero.inFigure ? pageHero : undefined} data-testid="voter-intro">
   <Markdown text={t('dynamic.intro.ingress')} class="text-center not-last:mb-16" data-testid="voter-intro-ingress" />
   {#if voterCtx.appSettings.intro.showSteps}
-    <IntroSteps data-testid="voter-intro-steps" />
+    <IntroSteps nominationCounts={data.nominationCounts} data-testid="voter-intro-steps" />
   {/if}
 
   {#snippet primaryActions()}

@@ -1,11 +1,12 @@
 <!--
-@component Display an `@openvaa/data: Image` object, automatically switching between dark and normal variants if available.
+@component Display an `@openvaa/data: Image` object, in its dark variant when it has one and the system prefers the dark colour scheme. The variant is chosen by the browser through a `<picture>`, so the first server-rendered paint is already the right one. The `<picture>` generates no box: the `<img>` is laid out as a child of the parent element.
 
 ### Properties
 
 - `image`: The `Image` object to display.
 - `format`: The preferred format of the image. The default one will be used if the format is not defined or not available.
-- Any valid attributes of a `<img>` element
+- `alt`: The alt text. When it is absent or empty, the image object's own `alt` is used, and without that the image is decorative.
+- Any valid attributes of an `<img>` element
 
 ### Usage
 
@@ -15,22 +16,18 @@
 -->
 
 <script lang="ts">
-  import { getComponentContext } from '#lib/contexts/component/index.ts';
   import { getImageUrl } from '#lib/utils/image.ts';
   import type { ImageProps } from './Image.type';
 
   let { image, format, alt, ...restProps }: ImageProps = $props();
 
-  ////////////////////////////////////////////////////////////////////
-  // Get contexts
-  ////////////////////////////////////////////////////////////////////
-
-  // `darkMode` is a reactive accessor that follows the OS colour-scheme preference: read it through the context, never destructured, or the image keeps the variant chosen at mount.
-  const componentCtx = getComponentContext();
+  const src = $derived(getImageUrl({ image, format }));
+  const srcDark = $derived(getImageUrl({ image, format, dark: true }));
 </script>
 
-<img
-  data-testid="image-img"
-  {...restProps}
-  alt={alt || (image.alt ?? '')}
-  src={getImageUrl({ image, format, dark: componentCtx.darkMode })} />
+<picture class="contents">
+  {#if srcDark !== src}
+    <source media="(prefers-color-scheme: dark)" srcset={srcDark} />
+  {/if}
+  <img {...restProps} alt={alt || (image.alt ?? '')} {src} />
+</picture>

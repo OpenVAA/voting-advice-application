@@ -11,7 +11,6 @@ The logo is the backend's publisher logo when one is set, otherwise `staticSetti
 ### Properties
 
 - `alt`: The `alt` text for the logo image. If missing, the publisher name is used; failing that, the application name for the static logo or 'OpenVAA' for the OpenVAA logo.
-- `inverse`: If `true`, the light and dark versions of the logo will be reversed. Set to `true` if using the logo on a dark background. Default: `false`
 - `size`: The size of the logo as one of the predefined sizes 'sm', 'md' or 'lg'. For arbitrary values, you can supply a `class` attribute, such as `class="h-[3.5rem]"`. Default: `'md'`
 - Any valid attributes of a `<div>` element
 
@@ -19,19 +18,17 @@ The logo is the backend's publisher logo when one is set, otherwise `staticSetti
 
 ```tsx
 <AppLogo size="lg"/>
-<div class="bg-primary">
-  <AppLogo inverse/>
-</div>
 ```
 -->
 
 <script lang="ts">
   import { staticSettings } from '@openvaa/app-shared';
+  import { Image } from '#lib/components/image/index.ts';
   import { getAppContext } from '#lib/contexts/app/index.ts';
   import { concatClass } from '#lib/utils/components.ts';
   import type { AppLogoProps } from './AppLogo.type';
 
-  let { alt, inverse = false, size = 'md', ...restProps }: AppLogoProps = $props();
+  let { alt, size = 'md', ...restProps }: AppLogoProps = $props();
 
   ////////////////////////////////////////////////////////////////////
   // Get contexts
@@ -47,13 +44,9 @@ The logo is the backend's publisher logo when one is set, otherwise `staticSetti
   const isStaticTier = $derived(!appCustomization.current.publisherLogo?.url && !!staticSettings.publisherLogo?.url);
   const logo = $derived(isStaticTier ? staticSettings.publisherLogo : appCustomization.current.publisherLogo);
   const logoSrc = $derived(logo?.url);
-  const logoSrcDark = $derived(logo?.urlDark);
   const effectiveAlt = $derived(
     alt ?? appCustomization.current.publisherName ?? (isStaticTier ? t('dynamic.appName') : undefined)
   );
-
-  // The dark file is shown in the dark scheme, or in the light one for an inverse logo
-  const darkFileMedia = $derived(inverse ? '(prefers-color-scheme: light)' : '(prefers-color-scheme: dark)');
 
   ////////////////////////////////////////////////////////////////////
   // Styling
@@ -63,13 +56,11 @@ The logo is the backend's publisher logo when one is set, otherwise `staticSetti
 </script>
 
 <div {...concatClass(restProps, classes)}>
-  {#if logoSrc && logoSrcDark}
-    <picture class="block h-full">
-      <source media={darkFileMedia} srcset={logoSrcDark} />
-      <img src={logoSrc} alt={effectiveAlt ?? ''} class="h-full max-w-full object-contain object-left" />
-    </picture>
-  {:else if logoSrc}
-    <img src={logoSrc} alt={effectiveAlt ?? ''} class="h-full max-w-full object-contain object-left" />
+  {#if logoSrc}
+    <Image
+      image={{ url: logoSrc, urlDark: logo?.urlDark }}
+      alt={effectiveAlt ?? ''}
+      class="h-full max-w-full object-contain object-left" />
   {:else}
     {#await import('#lib/components/openVAALogo/index.ts') then { OpenVAALogo }}
       <OpenVAALogo
@@ -77,7 +68,7 @@ The logo is the backend's publisher logo when one is set, otherwise `staticSetti
         {size}
         class="max-w-full"
         preserveAspectRatio="xMinYMid meet"
-        color={inverse ? 'primary-content' : 'neutral'} />
+        color="neutral" />
     {/await}
   {/if}
 </div>

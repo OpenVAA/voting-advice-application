@@ -23,14 +23,14 @@ Displays information about the application.
   import { Markdown } from '#lib/components/markdown/index.ts';
   import { getAppContext } from '#lib/contexts/app/index.ts';
   import { getLayoutContext } from '#lib/contexts/layout/index.ts';
-  import { loadPageHeroVideo, PageHero, pageHeroInFigure } from '#lib/dynamic-components/pageHero/index.ts';
+  import { PageHero, usePageHero } from '#lib/dynamic-components/pageHero/index.ts';
 
   const ctx = getAppContext();
   const { getRoute, t } = ctx;
   // appSettings is a reactive accessor — read via ctx.X, never destructure.
   const appSettings = $derived(ctx.appSettings);
 
-  loadPageHeroVideo(() => ctx.appCustomization.current.pages?.about?.hero);
+  const hero = usePageHero(() => ctx.appCustomization.current.pages?.about?.hero);
 
   const { topBarSettings } = getLayoutContext();
   topBarSettings.use({
@@ -42,15 +42,10 @@ Displays information about the application.
 </script>
 
 {#snippet pageHero()}
-  <PageHero
-    hero={ctx.appCustomization.current.pages?.about?.hero}
-    emoji={t('dynamic.about.heroEmoji')}
-    data-testid="voter-about-hero" />
+  <PageHero hero={hero.current} emoji={t('dynamic.about.heroEmoji')} data-testid="voter-about-hero" />
 {/snippet}
 
-<MainContent
-  title={t('about.title')}
-  hero={pageHeroInFigure(ctx.appCustomization.current.pages?.about?.hero) ? pageHero : undefined}>
+<MainContent title={t('about.title')} hero={hero.inFigure ? pageHero : undefined}>
   {#snippet heading()}
     <HeadingGroup>
       <PreHeading class="text-primary">{t('dynamic.appName')}</PreHeading>

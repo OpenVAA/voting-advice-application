@@ -36,7 +36,7 @@ Read from `ctx.analyticsPolicy.current` and `ctx.research`:
   import { relayUsable } from '#lib/contexts/app/tracking/sendPolicy.ts';
   import { getLayoutContext } from '#lib/contexts/layout/index.ts';
   import { DataConsent } from '#lib/dynamic-components/dataConsent/index.ts';
-  import { loadPageHeroVideo, PageHero, pageHeroInFigure } from '#lib/dynamic-components/pageHero/index.ts';
+  import { PageHero, usePageHero } from '#lib/dynamic-components/pageHero/index.ts';
   import { sanitizeHtml } from '#lib/utils/sanitize.ts';
 
   const ctx = getAppContext();
@@ -57,7 +57,7 @@ Read from `ctx.analyticsPolicy.current` and `ctx.research`:
   // research is a reactive handle — read via ctx.research.testCondition and ctx.research.holdsTrackingId, never destructure. The settings variant and the survey fill apply whether or not events are tracked, so the lines do not depend on the policy.
   const showResearchNotice = $derived(ctx.research.testCondition !== undefined || ctx.research.holdsTrackingId);
 
-  loadPageHeroVideo(() => ctx.appCustomization.current.pages?.privacy?.hero);
+  const hero = usePageHero(() => ctx.appCustomization.current.pages?.privacy?.hero);
 
   const { topBarSettings } = getLayoutContext();
   topBarSettings.use({
@@ -69,15 +69,10 @@ Read from `ctx.analyticsPolicy.current` and `ctx.research`:
 </script>
 
 {#snippet pageHero()}
-  <PageHero
-    hero={ctx.appCustomization.current.pages?.privacy?.hero}
-    emoji={t('dynamic.privacy.heroEmoji')}
-    data-testid="voter-privacy-hero" />
+  <PageHero hero={hero.current} emoji={t('dynamic.privacy.heroEmoji')} data-testid="voter-privacy-hero" />
 {/snippet}
 
-<MainContent
-  title={t('privacy.title')}
-  hero={pageHeroInFigure(ctx.appCustomization.current.pages?.privacy?.hero) ? pageHero : undefined}>
+<MainContent title={t('privacy.title')} hero={hero.inFigure ? pageHero : undefined}>
   {#snippet heading()}
     <HeadingGroup>
       <PreHeading class="text-primary">{t('dynamic.appName')}</PreHeading>

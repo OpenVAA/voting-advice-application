@@ -19,9 +19,12 @@ The frontpage of the app for voters. Below the links to Info and About it lists 
   import { getVoterContext } from '#lib/contexts/voter/index.ts';
   import { Footer } from '#lib/dynamic-components/footer/index.ts';
   import { IntroSteps } from '#lib/dynamic-components/introSteps/index.ts';
-  import { PartnerLogoStrip } from '#lib/dynamic-components/partnerLogos/index.ts';
+  import { PartnerLogoStrip } from '#lib/dynamic-components/partnerLogoStrip/index.ts';
   import { SurveyBanner } from '#lib/dynamic-components/survey/banner/index.ts';
   import { introContinueRoute } from '#lib/routes/index.ts';
+  import type { PageData } from './$types';
+
+  let { data }: { data: PageData } = $props();
 
   ////////////////////////////////////////////////////////////////////
   // Get contexts
@@ -68,7 +71,7 @@ The frontpage of the app for voters. Below the links to Info and About it lists 
   </p>
 
   {#if voterCtx.appSettings.frontPage.showSteps}
-    <IntroSteps class="my-lg mx-auto" data-testid="voter-home-steps" />
+    <IntroSteps nominationCounts={data.nominationCounts} class="my-lg mx-auto" data-testid="voter-home-steps" />
   {/if}
 
   <a href={getRoute.current('Info')} class="btn btn-ghost w-full max-w-md" data-testid="voter-home-info-link"

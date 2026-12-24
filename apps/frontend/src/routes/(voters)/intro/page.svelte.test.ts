@@ -1,16 +1,17 @@
 /**
  * The voter app's intro page, mounted for real against a fake voter context, with the real `MainContent`, `PageHero`, `Markdown`, `IntroSteps` and `Button` below it.
  *
- * What this file holds: the hero follows `customization.pages.intro.hero` (the emoji by default, the image with its alt, nothing for `none`, a video loaded into the layout player with no figure); the ingress renders as Markdown; the steps list shows while `intro.showSteps` is true, with or without a video, and is absent when it is false, while the ingress and the continue button stay.
+ * What this file holds: the hero follows `customization.pages.intro.hero` (the emoji by default, the image with its alt, nothing for `none`, a video loaded into the layout player with no figure); the ingress renders as Markdown; the steps list shows while `intro.showSteps` is true, with or without a video, and is absent when it is false, while the ingress and the continue button stay; the list follows the load's nomination counts.
  *
  * The fake context's members are getters over one box, as the real accessors are, and its data root is a real `DataRoot`. Messages are their keys unless a test sets a text, and a route is the JSON of what it was asked for.
  */
 
-import { dynamicSettings, staticSettings } from '@openvaa/app-shared';
+import { dynamicSettings, getQuestionWeightOptions, staticSettings } from '@openvaa/app-shared';
 import { DataRoot } from '@openvaa/data';
 import { flushSync, mount, unmount } from 'svelte';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { stubMatchMedia } from '#lib/testing/matchMedia.ts';
+import type { NominationCount } from '#lib/api/base/dataTypes.ts';
 import type { AppCustomization, ResolvedPageHero } from '#lib/contexts/app/appCustomization.type.ts';
 
 /** Two elections held by region, so both the elections and the constituency are a choice. */
@@ -61,11 +62,10 @@ const context = {
   get dataRoot() {
     return box.dataRoot;
   },
-  get electionsSelectable() {
-    return !box.appSettings.elections.disallowSelection && box.dataRoot.elections.length !== 1;
-  },
-  get constituenciesSelectable() {
-    return box.dataRoot.elections.some((e) => !e.singleConstituency);
+  questionWeights: {
+    get enabled() {
+      return getQuestionWeightOptions(box.appSettings.matching.questionWeights).length > 0;
+    }
   },
   appCustomization: {
     get current() {
@@ -104,12 +104,16 @@ afterEach(() => {
   videoLoad.mockClear();
 });
 
-function render({ showSteps = true, hero }: { showSteps?: boolean; hero?: ResolvedPageHero } = {}): HTMLElement {
+function render({
+  showSteps = true,
+  hero,
+  nominationCounts
+}: { showSteps?: boolean; hero?: ResolvedPageHero; nominationCounts?: Array<NominationCount> } = {}): HTMLElement {
   box.appSettings = settingsWith({ showSteps });
   box.customization = hero ? { pages: { intro: { hero } } } : {};
   const target = document.createElement('div');
   document.body.appendChild(target);
-  const component = mount(Page, { target, props: { data: {} as never } });
+  const component = mount(Page, { target, props: { data: { nominationCounts } as never } });
   flushSync();
   teardown.push(() => {
     unmount(component);
@@ -131,6 +135,17 @@ describe('the intro page', () => {
     expect(root.textContent).toContain('dynamic.intro.ingress');
     expect(byTestId(root, 'voter-intro-steps')).not.toBeNull();
     expect(byTestId(root, 'voter-intro-start')).not.toBeNull();
+  });
+
+  it('lists no step for choosing the elections when the counts leave one on offer', () => {
+    const root = render({
+      nominationCounts: [
+        { electionId: 'county', constituencyId: 'region-1', entityType: 'candidate', electionRound: 1, count: 1 }
+      ]
+    });
+    const steps = byTestId(root, 'voter-intro-steps')!;
+    expect(steps.textContent).toContain('dynamic.intro.list.constituencies');
+    expect(steps.textContent).not.toContain('dynamic.intro.list.elections');
   });
 
   it('renders the ingress as Markdown', () => {

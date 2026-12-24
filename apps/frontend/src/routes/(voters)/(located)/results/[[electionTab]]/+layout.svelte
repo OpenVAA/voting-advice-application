@@ -30,7 +30,7 @@ Sibling tracking concerns:
   import { HeroEmoji } from '#lib/components/heroEmoji/index.ts';
   import { Markdown } from '#lib/components/markdown/index.ts';
   import { getVoterContext } from '#lib/contexts/voter/index.ts';
-  import { loadPageHeroVideo, PageHero, pageHeroInFigure } from '#lib/dynamic-components/pageHero/index.ts';
+  import { PageHero, usePageHero } from '#lib/dynamic-components/pageHero/index.ts';
   import { buildListRoute, narrowEntityPlural, pluralForEntityType, ROUTE } from '#lib/routes/index.ts';
   import { markdownLink } from '#lib/utils/markdown.ts';
   import { DELAY } from '#lib/utils/timing.ts';
@@ -83,7 +83,7 @@ Sibling tracking concerns:
   // Page hero
   ////////////////////////////////////////////////////////////////////
 
-  loadPageHeroVideo(() => voterCtx.appCustomization.current.pages?.results?.hero, {
+  const hero = usePageHero(() => voterCtx.appCustomization.current.pages?.results?.hero, {
     retainWithin: ROUTE.Results
   });
 
@@ -129,16 +129,13 @@ Sibling tracking concerns:
 </script>
 
 {#snippet pageHero()}
-  <PageHero
-    hero={voterCtx.appCustomization.current.pages?.results?.hero}
-    emoji={t('dynamic.results.heroEmoji')}
-    data-testid="voter-results-hero" />
+  <PageHero hero={hero.current} emoji={t('dynamic.results.heroEmoji')} data-testid="voter-results-hero" />
 {/snippet}
 
 {#if Object.values(voterCtx.nominationsAvailable).some(Boolean)}
   <MainContent
     title={voterCtx.resultsAvailable ? t('results.title.results') : t('results.title.browse')}
-    hero={pageHeroInFigure(voterCtx.appCustomization.current.pages?.results?.hero) ? pageHero : undefined}>
+    hero={hero.inFigure ? pageHero : undefined}>
     <div class="mb-xl text-center" data-testid="voter-results-ingress">
       {#if voterCtx.resultsAvailable}
         <Markdown text={t('dynamic.results.ingress.results')} class="not-last:mb-16" />

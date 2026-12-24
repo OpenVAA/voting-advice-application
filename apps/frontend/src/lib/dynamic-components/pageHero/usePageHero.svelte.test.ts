@@ -1,5 +1,5 @@
 /**
- * `loadPageHeroVideo` loads a page's video hero into the layout's player, once per video.
+ * `usePageHero` loads a page's video hero into the layout's player, once per video, and returns the hero and whether it is shown in the figure, following the hero as it changes.
  */
 
 import { flushSync, mount, unmount } from 'svelte';
@@ -11,7 +11,7 @@ const video = vi.hoisted(() => ({ load: vi.fn(async (..._args: Array<unknown>) =
 
 vi.mock('#lib/contexts/layout/index.ts', () => ({ getLayoutContext: () => ({ video }) }));
 
-const { default: Harness } = await import('./__tests__/PageHeroVideoHarness.svelte');
+const { default: Harness } = await import('./__tests__/UsePageHeroHarness.svelte');
 
 const VIDEO: StoredVideoField = { title: 'T', sources: ['/v.webm'], poster: '/p.jpg', captions: '/c.vtt' };
 const OTHER: StoredVideoField = { title: 'U', sources: ['/u.webm'], poster: '/u.jpg', captions: '/u.vtt' };
@@ -28,7 +28,7 @@ afterEach(() => {
 function render(
   initial: ResolvedPageHero | undefined,
   retainWithin?: string
-): { set: (hero: ResolvedPageHero) => void } {
+): { set: (hero: ResolvedPageHero) => void; returned: () => { current: string; inFigure: string | null } } {
   const target = document.body.appendChild(document.createElement('div'));
   const props = $state<{ hero?: ResolvedPageHero; retainWithin?: string }>({ hero: initial, retainWithin });
   const component = mount(Harness, { target, props });
@@ -38,6 +38,10 @@ function render(
     target.remove();
   };
   return {
+    returned() {
+      const output = target.querySelector('output')!;
+      return { current: output.textContent!, inFigure: output.getAttribute('data-in-figure') };
+    },
     set(hero) {
       props.hero = hero;
       flushSync();
@@ -45,7 +49,7 @@ function render(
   };
 }
 
-describe('loadPageHeroVideo', () => {
+describe('usePageHero', () => {
   it('loads a video hero once', () => {
     render({ type: 'video', video: VIDEO });
     expect(video.load).toHaveBeenCalledTimes(1);
@@ -82,6 +86,15 @@ describe('loadPageHeroVideo', () => {
     video.hasContent = false;
     harness.set({ type: 'video', video: { ...VIDEO } });
     expect(video.load).toHaveBeenCalledTimes(2);
+  });
+
+  it('returns the current hero and whether it is shown in the figure', () => {
+    const harness = render(undefined);
+    expect(harness.returned()).toEqual({ current: 'absent', inFigure: 'true' });
+    harness.set({ type: 'image', image: { url: '/i.png' } });
+    expect(harness.returned()).toEqual({ current: 'image', inFigure: 'true' });
+    harness.set({ type: 'video', video: VIDEO });
+    expect(harness.returned()).toEqual({ current: 'video', inFigure: 'false' });
   });
 
   it('loads a different video', async () => {

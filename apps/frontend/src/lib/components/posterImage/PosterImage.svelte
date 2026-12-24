@@ -17,15 +17,14 @@
 -->
 
 <script lang="ts">
+  import { Image } from '#lib/components/image/index.ts';
   import { concatClass } from '#lib/utils/components.ts';
   import type { PosterImageProps } from './PosterImage.type';
 
   let { src, srcDark, alt, ...restProps }: PosterImageProps = $props();
 </script>
 
-<picture>
-  {#if srcDark}
-    <source media="(prefers-color-scheme: dark)" srcset={srcDark} />
-  {/if}
-  <img {...concatClass(restProps, 'max-h-[40vh] w-full object-cover')} {src} alt={alt ?? ''} />
-</picture>
+<Image
+  image={{ url: src, urlDark: srcDark }}
+  alt={alt ?? ''}
+  {...concatClass(restProps, 'max-h-[40vh] w-full object-cover')} />

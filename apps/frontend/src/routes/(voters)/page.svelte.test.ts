@@ -1,16 +1,17 @@
 /**
  * The voter app's front page, mounted for real against a fake voter context, with the real `MainContent`, `IntroSteps` and `Button` below it.
  *
- * What this file holds: the front page keeps its test ids, title and ingress in every case; with `frontPage.showSteps` it shows the steps `IntroSteps` lists; Start goes to `/intro`, or with `frontPage.skipIntro` where `/intro`'s Continue goes; and the project's partner logos are listed after the About link and before the footer.
+ * What this file holds: the front page keeps its test ids, title and ingress in every case; with `frontPage.showSteps` it shows the steps `IntroSteps` lists, given the load's nomination counts; Start goes to `/intro`, or with `frontPage.skipIntro` where `/intro`'s Continue goes; and the project's partner logos are listed after the About link and before the footer.
  *
  * The fake context's members are getters over one box, as the real accessors are, and its data root is a real `DataRoot`. Messages are their keys, and a route is the JSON of what it was asked for.
  */
 
-import { dynamicSettings, staticSettings } from '@openvaa/app-shared';
+import { dynamicSettings, getQuestionWeightOptions, staticSettings } from '@openvaa/app-shared';
 import { DataRoot } from '@openvaa/data';
 import { flushSync, mount, unmount } from 'svelte';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { stubMatchMedia } from '#lib/testing/matchMedia.ts';
+import type { NominationCount } from '#lib/api/base/dataTypes.ts';
 import type { AppCustomization } from '#lib/contexts/app/appCustomization.type.ts';
 
 /** Two elections held by region, so both the elections and the constituency are a choice. */
@@ -61,11 +62,10 @@ const context = {
   get dataRoot() {
     return box.dataRoot;
   },
-  get electionsSelectable() {
-    return !box.appSettings.elections.disallowSelection && box.dataRoot.elections.length !== 1;
-  },
-  get constituenciesSelectable() {
-    return box.dataRoot.elections.some((e) => !e.singleConstituency);
+  questionWeights: {
+    get enabled() {
+      return getQuestionWeightOptions(box.appSettings.matching.questionWeights).length > 0;
+    }
   },
   appCustomization: {
     get current() {
@@ -102,11 +102,14 @@ afterEach(() => {
   box.customization = {};
 });
 
-function render(appSettings: AppSettings = settingsWith()): HTMLElement {
+function render(
+  appSettings: AppSettings = settingsWith(),
+  data: { nominationCounts?: Array<NominationCount> } = {}
+): HTMLElement {
   box.appSettings = appSettings;
   const target = document.createElement('div');
   document.body.appendChild(target);
-  const component = mount(Page, { target, props: { data: {} as never } });
+  const component = mount(Page, { target, props: { data: data as never } });
   flushSync();
   teardown.push(() => {
     unmount(component);
@@ -148,6 +151,17 @@ describe('the voter front page', () => {
       'dynamic.intro.list.details'
     ]);
     expect(byTestId(root, 'voter-home-start')!.getAttribute('href')).toBe(JSON.stringify('Intro'));
+  });
+
+  it('lists no step for choosing the elections when the counts leave one on offer', () => {
+    const root = render(settingsWith({ frontPage: { showSteps: true } }), {
+      nominationCounts: [
+        { electionId: 'county', constituencyId: 'region-1', entityType: 'candidate', electionRound: 1, count: 1 }
+      ]
+    });
+    const steps = byTestId(root, 'voter-home-steps')!;
+    expect(steps.textContent).toContain('dynamic.intro.list.constituencies');
+    expect(steps.textContent).not.toContain('dynamic.intro.list.elections');
   });
 
   it('starts at the elections with frontPage.skipIntro', () => {

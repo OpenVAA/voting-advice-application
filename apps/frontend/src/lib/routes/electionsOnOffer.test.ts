@@ -1,6 +1,12 @@
+import { dynamicSettings, staticSettings } from '@openvaa/app-shared';
 import { DataRoot } from '@openvaa/data';
 import { describe, expect, it } from 'vitest';
-import { countNominations, electionsOnOfferByNominations, fewNominationTypesOf } from './electionsOnOffer';
+import {
+  countNominations,
+  electionsOnOfferByNominations,
+  fewNominationTypesOf,
+  selectionStepsOf
+} from './electionsOnOffer';
 import type { FewNominationsWarningSettings } from '@openvaa/app-shared';
 import type { Constituency, Election, ElectionData } from '@openvaa/data';
 import type { NominationCount } from '#lib/api/base/dataTypes.ts';
@@ -184,6 +190,64 @@ describe('electionsOnOfferByNominations', () => {
       elections: [dataRoot.getElection('e3'), dataRoot.getElection('e2')]
     });
     expect(ids(offered)).toEqual(['e3']);
+  });
+});
+
+describe('selectionStepsOf', () => {
+  /** The shipped settings, with candidates in the results and `elections.disallowSelection` as given. */
+  function settingsWith({ disallowSelection = false }: { disallowSelection?: boolean } = {}): AppSettings {
+    return {
+      ...staticSettings,
+      ...dynamicSettings,
+      elections: { ...dynamicSettings.elections, disallowSelection },
+      results: { ...dynamicSettings.results, sections: ['candidate'] }
+    };
+  }
+
+  it('names both steps while several elections with several constituencies are on offer', () => {
+    expect(
+      selectionStepsOf({
+        dataRoot: rootWith('e1', 'e2'),
+        appSettings: settingsWith(),
+        counts: [row('e1', 'c1', 'candidate', 1), row('e2', 'c1', 'candidate', 1)]
+      })
+    ).toEqual({ elections: true, constituencies: true });
+  });
+
+  it('names no election step when only one election is on offer', () => {
+    expect(
+      selectionStepsOf({
+        dataRoot: rootWith('e1', 'e2'),
+        appSettings: settingsWith(),
+        counts: [row('e1', 'c1', 'candidate', 1), row('e2', 'c1', 'organization', 1)]
+      })
+    ).toEqual({ elections: false, constituencies: true });
+  });
+
+  it('names no constituency step when the only election with several constituencies is not on offer', () => {
+    expect(
+      selectionStepsOf({
+        dataRoot: rootWith('e1', 'e4'),
+        appSettings: settingsWith(),
+        counts: [row('e4', 'c3', 'candidate', 1)]
+      })
+    ).toEqual({ elections: false, constituencies: false });
+  });
+
+  it('names no election step while the settings disallow the selection', () => {
+    expect(
+      selectionStepsOf({
+        dataRoot: rootWith('e1', 'e2'),
+        appSettings: settingsWith({ disallowSelection: true }),
+        counts: undefined
+      })
+    ).toEqual({ elections: false, constituencies: true });
+  });
+
+  it('judges every election when no counts were read', () => {
+    expect(
+      selectionStepsOf({ dataRoot: rootWith('e1', 'e2'), appSettings: settingsWith(), counts: undefined })
+    ).toEqual({ elections: true, constituencies: true });
   });
 });
 

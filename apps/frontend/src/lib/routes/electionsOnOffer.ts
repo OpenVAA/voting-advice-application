@@ -1,5 +1,5 @@
 /**
- * Which elections the Voter App's election step offers, judged by the confirmed nominations the elections have, and which of them have only a few.
+ * Which elections the Voter App's election step offers, judged by the confirmed nominations the elections have, which steps of the selection that leaves, and which of the elections have only a few nominations.
  *
  * An election that is held in the chosen constituencies, or any election when none is chosen, and has no nomination of the entity types the results show is left out of the offer. Its count is taken in the constituency the voter's choice resolves it to (see `Election.resolveConstituency`), and over the whole election when the choice resolves it to none, because no nomination overall means none anywhere. When no election so judged has a nomination, or the counts could not be read, every election stays on offer, so that the voter is never left with nothing to choose.
  *
@@ -8,37 +8,8 @@
 
 import { FEW_NOMINATIONS_ENTITY_TYPES, fewNominationTypes } from '@openvaa/app-shared';
 import type { FewNominationsEntityType, FewNominationsWarningSettings } from '@openvaa/app-shared';
-import type { Constituency, Election, EntityType } from '@openvaa/data';
+import type { Constituency, DataRoot, Election, EntityType } from '@openvaa/data';
 import type { NominationCount } from '#lib/api/base/dataTypes.ts';
-
-/**
- * The number of confirmed nominations of the given entity types in an election at its round.
- * @param counts - The nomination counts.
- * @param election - The election.
- * @param constituency - The constituency to count in. The whole election is counted when absent.
- * @param entityTypes - The entity types counted.
- * @returns The number of nominations.
- */
-export function countNominations({
-  counts,
-  election,
-  constituency,
-  entityTypes
-}: {
-  counts: Array<NominationCount>;
-  election: Election;
-  constituency?: Constituency;
-  entityTypes: ReadonlyArray<EntityType>;
-}): number {
-  let total = 0;
-  for (const row of counts) {
-    if (row.electionId !== election.id || row.electionRound !== election.round) continue;
-    if (constituency && row.constituencyId !== constituency.id) continue;
-    if (!entityTypes.includes(row.entityType)) continue;
-    total += row.count;
-  }
-  return total;
-}
 
 /**
  * The elections on offer at the election step: those given, less any election that is held in the chosen constituencies (or any election when none is chosen) and has no confirmed nomination of `entityTypes` in the constituency the choice resolves it to (see `Election.resolveConstituency`). When none of those so judged has a nomination, or `counts` is absent, every election given is on offer.
@@ -79,6 +50,63 @@ export function electionsOnOfferByNominations({
       }) === 0
     );
   }
+}
+
+/**
+ * Which steps of the selection a voter who has chosen nothing yet will meet, for the list of steps shown before it. Judged over the elections on offer, so that an election the selection leaves out adds no step.
+ * @param dataRoot - The data root that holds the elections and the constituencies.
+ * @param appSettings - The application settings. `elections.disallowSelection` and `results.sections` are read.
+ * @param counts - The nomination counts, or `undefined` when they were not read; every election is then on offer.
+ * @returns `elections`: whether the elections are a choice, which takes more than one on offer and `elections.disallowSelection` off. `constituencies`: whether a constituency is a choice, which takes an election on offer without a single constituency.
+ */
+export function selectionStepsOf({
+  dataRoot,
+  appSettings,
+  counts
+}: {
+  dataRoot: DataRoot;
+  appSettings: AppSettings;
+  counts: Array<NominationCount> | undefined;
+}): { elections: boolean; constituencies: boolean } {
+  const offered = electionsOnOfferByNominations({
+    counts,
+    constituencies: [],
+    entityTypes: appSettings.results.sections,
+    elections: dataRoot.elections
+  });
+  return {
+    elections: offered.length > 1 && !appSettings.elections.disallowSelection,
+    constituencies: offered.some((e) => !e.singleConstituency)
+  };
+}
+
+/**
+ * The number of confirmed nominations of the given entity types in an election at its round.
+ * @param counts - The nomination counts.
+ * @param election - The election.
+ * @param constituency - The constituency to count in. The whole election is counted when absent.
+ * @param entityTypes - The entity types counted.
+ * @returns The number of nominations.
+ */
+export function countNominations({
+  counts,
+  election,
+  constituency,
+  entityTypes
+}: {
+  counts: Array<NominationCount>;
+  election: Election;
+  constituency?: Constituency;
+  entityTypes: ReadonlyArray<EntityType>;
+}): number {
+  let total = 0;
+  for (const row of counts) {
+    if (row.electionId !== election.id || row.electionRound !== election.round) continue;
+    if (constituency && row.constituencyId !== constituency.id) continue;
+    if (!entityTypes.includes(row.entityType)) continue;
+    total += row.count;
+  }
+  return total;
 }
 
 /**

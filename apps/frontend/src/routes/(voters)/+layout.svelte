@@ -31,7 +31,7 @@
   import { initVoterContext } from '#lib/contexts/voter/index.ts';
   import { DataConsentPopup } from '#lib/dynamic-components/dataConsent/popup/index.ts';
   import { VoterNav } from '#lib/dynamic-components/navigation/voter/index.ts';
-  import { OpenGraphTags } from '#lib/dynamic-components/openGraph/index.ts';
+  import { OpenGraphTags } from '#lib/dynamic-components/openGraphTags/index.ts';
   import { VoterTopBarActions } from '#lib/dynamic-components/topBarActions/index.ts';
   import type { Snippet } from 'svelte';
 

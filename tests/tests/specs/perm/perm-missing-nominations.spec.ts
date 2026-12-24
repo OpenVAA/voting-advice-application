@@ -2,9 +2,9 @@
  * Topology: 3 elections, 1 shared CG/CO, 1 candidate nominated in el-1 and el-3 only; el-2 has no nominations. el-1 has an info text.
  *
  * What it proves (see phase 227):
- * 1. The election picker lists every election in data order, shows el-2 disabled with its "No candidates yet" note (the checkbox described by the note) and selects el-1 and el-3; axe finds no WCAG 2.1 AA violation on the picker; Continue reaches the questions with el-1 and el-3 and no missing-nominations modal.
+ * 1. The steps list of the intro names the election step. The election picker lists every election in data order, shows el-2 disabled with its "No candidates yet" note (the checkbox described by the note) and selects el-1 and el-3; axe finds no WCAG 2.1 AA violation on the picker; Continue reaches the questions with el-1 and el-3 and no missing-nominations modal.
  * 2. A deep link to the results that names el-1 and el-2 bypasses the picker and shows the missing-nominations modal's 'some' variant with el-2 "not available"; once it is closed, the results show el-1's name, info text and list with no election picker.
- * 3. With el-3's nominations unconfirmed, el-1 is the only election with nominations: Start goes past the election picker with `electionId` holding el-1 alone, no missing-nominations modal opens, and the results show el-1's name, info text and list with no election picker.
+ * 3. With el-3's nominations unconfirmed, el-1 is the only election with nominations: the steps list of the intro names no election step, and Start goes past the election picker with `electionId` holding el-1 alone, no missing-nominations modal opens, and the results show el-1's name, info text and list with no election picker.
  * 4. With `elections.fewNominationsWarning: { thresholds: { candidate: 2 }, showIn: ['picker'] }`, el-1 and el-3 (one candidate each) carry the few-nominations warning on the election picker and el-2 does not; axe finds no WCAG 2.1 AA violation there.
  * 5. In a dark context at 320 px, that election picker and the results with el-1's name and info text each pass axe, do not scroll sideways and cut no text.
  *
@@ -23,7 +23,9 @@ import { expect, test } from '../../fixtures/voter/views';
 import { expectLandedOn } from '../../helpers';
 import { assertAxeScan, assertDarkThemeApplied } from '../../utils/axeScan';
 import { buildRoute } from '../../utils/buildRoute';
+import { stepTexts } from '../../utils/frontPage';
 import { localePath } from '../../utils/localePath';
+import { messageOf } from '../../utils/messages';
 import { attachFullPage } from '../../utils/pageScreenshot';
 import { NARROW_PHONE, phoneUse } from '../../utils/phoneViewports';
 import { SupabaseAdminClient } from '../../utils/supabaseAdminClient';
@@ -32,6 +34,9 @@ import type { Page } from '@playwright/test';
 import type { RawAxeRoute } from '../../utils/axeScan';
 
 const P = 'e2e-perm-missnoms-';
+
+/** The step of the intro's list that names the election choice. */
+const ELECTIONS_STEP = messageOf('dynamic', 'intro.list.elections');
 
 const ELECTIONS_SCAN: RawAxeRoute = {
   name: 'perm-missing-nominations-elections',
@@ -96,6 +101,8 @@ test.describe('perm-missing-nominations', () => {
 
     await voterHomePage.goToPage('en');
     await page.getByTestId(testIds.voter.home.startButton).click();
+    await expect(page.getByTestId(testIds.voter.intro.steps)).toBeVisible();
+    expect(await stepTexts(page, testIds.voter.intro.steps)).toContain(ELECTIONS_STEP);
     await page.getByTestId(testIds.voter.intro.startButton).click();
 
     // The picker lists all three elections in data order.
@@ -171,6 +178,10 @@ test.describe('perm-missing-nominations', () => {
 
       await voterHomePage.goToPage('en');
       await page.getByTestId(testIds.voter.home.startButton).click();
+      await expect(page.getByTestId(testIds.voter.intro.steps)).toBeVisible();
+      const steps = await stepTexts(page, testIds.voter.intro.steps);
+      expect(steps.length).toBeGreaterThan(0);
+      expect(steps).not.toContain(ELECTIONS_STEP);
       await page.getByTestId(testIds.voter.intro.startButton).click();
       await expectLandedOn(page, /\/questions/);
       await expect(page.getByTestId(testIds.voter.questions.heading)).toBeVisible();

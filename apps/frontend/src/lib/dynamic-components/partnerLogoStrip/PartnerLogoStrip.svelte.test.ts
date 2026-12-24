@@ -50,6 +50,7 @@ describe('PartnerLogoStrip', () => {
   it('lists the logos in their order in a labelled list', async () => {
     render([LINKED, LINKED_NO_ALT, DECORATIVE]);
     const list = target.querySelector('ul[data-testid="voter-home-partner-logos"]');
+    expect(list?.getAttribute('role')).toBe('list');
     expect(list?.getAttribute('aria-label')).toBe('dynamic.frontPage.partnerLogos');
     expect(items().map((item) => item.querySelector('img')?.getAttribute('src'))).toEqual([
       'https://x/a.svg',
@@ -59,14 +60,14 @@ describe('PartnerLogoStrip', () => {
     await expectNoAxeViolations(target);
   });
 
-  it('shows the dark image by colour scheme when there is one, and a bare image otherwise', () => {
+  it('shows the dark image by colour scheme when there is one', () => {
     render([LINKED, DECORATIVE]);
     const [linked, decorative] = items();
     const source = linked.querySelector('picture source');
     expect(source?.getAttribute('media')).toBe('(prefers-color-scheme: dark)');
     expect(source?.getAttribute('srcset')).toBe('https://x/a-dark.svg');
     expect(linked.querySelector('picture img')?.getAttribute('alt')).toBe('Partner A');
-    expect(decorative.querySelector('picture')).toBeNull();
+    expect(decorative.querySelector('source')).toBeNull();
     expect(decorative.querySelector('img')?.getAttribute('alt')).toBe('');
   });
 

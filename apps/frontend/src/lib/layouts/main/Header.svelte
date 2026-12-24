@@ -82,7 +82,7 @@ Accesses `AppContext` and renders the static `Banner` component with the actions
       disabled={navigationSettings.current.hide}
       class="btn btn-ghost gap-md text-neutral flex min-w-0 shrink cursor-pointer items-center">
       <Icon name="menu" class={navigationSettings.current.hide ? 'hidden' : undefined} />
-      <AppLogo inverse={false} aria-hidden="true" class="min-w-0" />
+      <AppLogo aria-hidden="true" class="min-w-0" />
     </button>
     <Banner {actions} />
   </div>

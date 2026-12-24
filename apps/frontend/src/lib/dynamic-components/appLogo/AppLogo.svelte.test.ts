@@ -6,7 +6,7 @@ import { flushSync, mount, unmount } from 'svelte';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type * as AppShared from '@openvaa/app-shared';
 
-type Logo = { url?: string; urlDark?: string };
+type Logo = { url?: string; urlDark?: string; alt?: string };
 
 const { box, context } = vi.hoisted(() => {
   const box = {
@@ -81,19 +81,9 @@ describe('AppLogo — the logo tier, its dark version and its alt text', () => {
     expect(img?.getAttribute('src')).toBe('/db.png');
   });
 
-  it('swaps the schemes for an inverse logo: the dark file in the light scheme, the light file in the dark one', () => {
-    box.publisherLogo = { url: '/db.png', urlDark: '/db-dark.png' };
-    const img = render({ inverse: true });
-    const source = target.querySelector('picture > source');
-    expect(source?.getAttribute('media')).toBe('(prefers-color-scheme: light)');
-    expect(source?.getAttribute('srcset')).toBe('/db-dark.png');
-    expect(img?.getAttribute('src')).toBe('/db.png');
-  });
-
-  it('shows a logo with no dark file as a plain image in both schemes, without an invert filter', () => {
+  it('shows a logo with no dark file in both schemes, without an invert filter', () => {
     box.publisherLogo = { url: '/db.png' };
-    const img = render({ inverse: true });
-    expect(target.querySelector('picture')).toBeNull();
+    const img = render();
     expect(target.querySelector('source')).toBeNull();
     expect(img?.getAttribute('src')).toBe('/db.png');
     expect(target.innerHTML).not.toContain('invert');
@@ -108,10 +98,10 @@ describe('AppLogo — the logo tier, its dark version and its alt text', () => {
     expect(img?.getAttribute('src')).toBe('/static.png');
   });
 
-  it('shows a static logo with no dark file as a plain image', () => {
+  it('shows a static logo with no dark file in both schemes', () => {
     box.staticLogo = { url: '/static.png' };
     const img = render();
-    expect(target.querySelector('picture')).toBeNull();
+    expect(target.querySelector('source')).toBeNull();
     expect(img?.getAttribute('src')).toBe('/static.png');
   });
 
@@ -146,6 +136,11 @@ describe('AppLogo — the logo tier, its dark version and its alt text', () => {
   it('keeps the empty alt of a publisher logo with no publisher name', () => {
     box.publisherLogo = { url: '/db.png' };
     box.staticLogo = { url: '/static.png' };
+    expect(render()?.getAttribute('alt')).toBe('');
+  });
+
+  it('keeps the empty alt when the stored logo has an alt of its own', () => {
+    box.publisherLogo = { url: '/db.png', alt: 'Stored alt' };
     expect(render()?.getAttribute('alt')).toBe('');
   });
 });

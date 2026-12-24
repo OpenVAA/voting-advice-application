@@ -278,10 +278,12 @@ settings are described in the developers' guide,
   an `autoplay` attribute, and under reduced motion or data saving no waiting loop plays.
 - **`PageHero`** (`apps/frontend/src/lib/dynamic-components/pageHero`): the hero of About, Info, Privacy,
   the intro and the results, from `appCustomization.current.pages.<page>.hero`, a customization and not an
-  app setting. Render it only when `pageHeroInFigure(hero)` is true, which holds for an absent, `emoji` or
-  `image` hero. A `video` hero plays in the layout's player: call `loadPageHeroVideo(() => hero)` during
-  initialisation, with `retainWithin` where the video must survive navigations inside a route group, as
-  the results layout does. An image without alt text is decorative, and the figure is then presentational.
+  app setting. A page looks it up once, `const hero = usePageHero(() => ctx.appCustomization.current.pages?.about?.hero)`
+  during initialisation, passes `hero.current` to `PageHero` and passes the snippet to `MainContent` only
+  while `hero.inFigure`, which holds for an absent, `emoji` or `image` hero. Both members are getters, so
+  never destructure `hero`. A `video` hero plays in the layout's player, into which `usePageHero` loads it;
+  give it `retainWithin` where the video must survive navigations inside a route group, as the results
+  layout does. An image without alt text is decorative, and the figure is then presentational.
 - **`QuestionWeightInput`** (`apps/frontend/src/lib/components/questions`): how much a question matters to
   the voter, shown while `matching.questionWeights` offers options. It is a `<fieldset>` of native radios
   whose keys go through `handleRadioGroupKeydown`, and it stores nothing: read and write through
