@@ -12,8 +12,10 @@ import {
   partnerLogoMaxSizeText,
   partnerLogoTypesText
 } from './components/imageSlotInfo';
+import { parseLocaleFileName } from './imageFileName';
 import type { TranslationKey } from '#types/index.ts';
 import type { BrandingActionFailure, RefusedFile } from './brandingAction.type';
+import type { ImageFileName } from './imageFileName';
 
 type Translate = (key: TranslationKey, params?: Record<string, unknown>) => string;
 
@@ -108,13 +110,13 @@ const PARTNER_FILE_LABELS: FileLabels = {
   localeDark: 'adminApp.branding.partnerLogos.localeDark'
 };
 
-/** The label of an image file input: `light`, `dark`, or `locale.<code>.light` or `.dark`. */
-function imageFileLabel(file: string, labels: FileLabels, t: Translate): string {
+/** The label of an image file input, or the file's name for a locale the project does not offer. */
+function imageFileLabel(file: ImageFileName, labels: FileLabels, t: Translate): string {
   if (file === 'light' || file === 'dark') return t(labels[file]);
-  const match = /^locale\.([^.]+)\.(light|dark)$/.exec(file);
-  if (!match || !isProjectLocale(match[1])) return file;
-  const language = t(assertTranslationKey(`lang.${match[1]}`));
-  return t(match[2] === 'light' ? labels.localeLight : labels.localeDark, { language });
+  const parsed = parseLocaleFileName(file);
+  if (!parsed || !isProjectLocale(parsed.code)) return file;
+  const language = t(assertTranslationKey(`lang.${parsed.code}`));
+  return t(parsed.variant === 'light' ? labels.localeLight : labels.localeDark, { language });
 }
 
 /** The file types the refused file's input accepts. */

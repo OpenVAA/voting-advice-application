@@ -10,32 +10,25 @@ import {
   isLocalizedSlot,
   isPosterSlot
 } from '#lib/admin/branding/brandingGroups.ts';
+import { IMAGE_VARIANTS } from '#lib/admin/branding/imageFileName.ts';
 import { themeInputFromFields } from '#lib/admin/branding/themeForm.ts';
 import {
   altOf,
   checkedImages,
   commit,
-  IMAGE_VARIANTS,
-  invalidAt,
-  localeImagesOf,
   localizedFileNames,
+  nextImageOf,
   readForSave,
   refused,
   storedImageOf,
   textOf,
   uploadedFileOf,
-  withoutLocaleImage
+  withoutImageVariant
 } from './brandingSave';
 import { BRANDING_CONTENT_TYPES, brandingObjectPath, describeFontUpload } from './brandingUpload';
 import type { BrandingNotice } from '#lib/admin/branding/brandingAction.type.ts';
 import type { BrandingGroup, FontSlot } from '#lib/admin/branding/brandingGroups.ts';
-import type {
-  BrandingActionInput,
-  BrandingActionResult,
-  CurrentBranding,
-  ImageVariant,
-  PendingObject
-} from './brandingSave';
+import type { BrandingActionInput, BrandingActionResult, CurrentBranding, PendingObject } from './brandingSave';
 import type { UploadedFile } from './brandingUpload';
 
 /** The notice each group's reset shows. */
@@ -178,31 +171,19 @@ export async function saveImage({ writer, projectId, form }: BrandingActionInput
   const { objects } = checked;
 
   const stored = storedImageOf(slot, current.customization[slot]);
-  const path = objects.light?.path ?? stored?.path;
-  if (!path) return invalidAt(`${slot}.path`, 'Expected a light image');
-  const pathDark = objects.dark?.path ?? stored?.pathDark;
-  const locales = localeImagesOf({ objects, stored: stored?.byLocale, path: `${slot}.byLocale` });
-  if (!locales.ok) return locales;
-  const { byLocale } = locales;
-  const kept: Record<string, unknown> = {};
-  if (stored && !objects.light) {
-    const { path: _path, pathDark: _pathDark, alt, byLocale: _byLocale, ...rest } = stored;
-    Object.assign(kept, rest, isPosterSlot(slot) || alt === undefined ? {} : { alt });
-  }
-  const alt = isPosterSlot(slot) ? altOf(form, stored?.alt) : undefined;
-  const image = {
-    ...kept,
-    path,
-    ...(pathDark ? { pathDark } : {}),
-    ...(byLocale ? { byLocale } : {}),
-    ...(alt ? { alt } : {})
-  };
+  const next = nextImageOf({
+    objects,
+    stored,
+    path: slot,
+    alt: isPosterSlot(slot) ? altOf(form, stored?.alt) : undefined
+  });
+  if (!next.ok) return next;
 
   return commit({
     writer,
     projectId,
     current,
-    next: { ...current.customization, [slot]: image },
+    next: { ...current.customization, [slot]: next.image },
     group: 'images',
     notice: 'imageSaved',
     objects: Object.values(objects).filter((object) => object !== undefined)
@@ -211,8 +192,8 @@ export async function saveImage({ writer, projectId, form }: BrandingActionInput
 
 /**
  * Remove an image of a slot: the light image removes the slot's member, its dark variant and its replacements per locale with it, because a stored image needs a light path; the dark image removes the variant alone; a locale's replacement goes with its dark image, or that dark image alone. Once the write lands, the removed files are deleted.
- * @param input - The writer, the project and the form: `slot` and `variant`, `light`, `dark`, `locale.<code>` or `locale.<code>.dark`.
- * @returns `imageRemoved`, or `invalid` for an unknown slot or variant or a replacement that is not stored, or a refusal of the save.
+ * @param input - The writer, the project and the form: `slot` and `variant`, `light`, `dark`, `locale.<code>.light` or `locale.<code>.dark`.
+ * @returns `imageRemoved`, or `invalid` for an unknown slot or variant or a dark image or replacement that is not stored, or a refusal of the save.
  */
 export async function removeImage({ writer, projectId, form }: BrandingActionInput): Promise<BrandingActionResult> {
   const current = await readForSave(writer, form);
@@ -222,26 +203,16 @@ export async function removeImage({ writer, projectId, form }: BrandingActionInp
   const variant = textOf(form, 'variant');
   if (!isImageSlot(slot)) return refused(400, { type: 'invalid' });
   let next: Readonly<Record<string, unknown>>;
-  if (!isImageVariant(variant)) {
-    const stored = current.customization[slot];
-    const image = isLocalizedSlot(slot) && isPlainObject(stored) ? withoutLocaleImage(stored, variant) : undefined;
-    if (!image) return refused(400, { type: 'invalid' });
-    next = { ...current.customization, [slot]: image };
-  } else if (variant === 'light') {
+  if (variant === 'light') {
     next = Object.fromEntries(Object.entries(current.customization).filter(([member]) => member !== slot));
   } else {
-    const stored = storedImageOf(slot, current.customization[slot]);
-    if (stored) {
-      const { pathDark: _pathDark, ...rest } = stored;
-      next = { ...current.customization, [slot]: rest };
-    } else next = current.customization;
+    const stored = current.customization[slot];
+    const slotHasVariant = variant === 'dark' || isLocalizedSlot(slot);
+    const image = slotHasVariant && isPlainObject(stored) ? withoutImageVariant(stored, variant) : undefined;
+    if (!image) return refused(400, { type: 'invalid' });
+    next = { ...current.customization, [slot]: image };
   }
   return commit({ writer, projectId, current, next, group: 'images', notice: 'imageRemoved' });
-}
-
-/** Whether a form value names an image variant. */
-function isImageVariant(value: unknown): value is ImageVariant {
-  return typeof value === 'string' && (IMAGE_VARIANTS as ReadonlyArray<string>).includes(value);
 }
 
 /** Whether a form value names a branding group. */

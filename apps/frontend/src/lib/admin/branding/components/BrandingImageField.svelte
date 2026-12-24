@@ -2,7 +2,7 @@
 
 # Branding image field
 
-One light or dark image of a branding form: an image input that previews the image in its own scheme, and for a stored image a Remove, which submits a hidden form of its own after a confirmation. Used by `ImageSlotForm` and `PartnerLogoForm`.
+One light or dark image of a branding form: an image input that previews the image in its own scheme, and for a stored image a Remove, which submits a hidden form of its own after a confirmation. Used by `ImageSlotForm`, `PartnerLogoForm` and `BrandingLocaleImages`.
 
 - The input belongs to the save form through its `form` attribute, so the removal form sits beside it without submitting it.
 - A chosen file stays until the stored address changes; the input is then drawn afresh, empty, over the new image.
@@ -20,7 +20,7 @@ One light or dark image of a branding form: an image input that previews the ima
 - `maxFilesize`: the largest file the input takes, in bytes.
 - `sizeText`: the sentence on the size limits.
 - `required`: whether an image must be chosen. Default: `false`
-- `needsLight`: whether the image waits for its light one, which disables the input and says why. Default: `false`
+- `needsImage`: the sentence naming the image that has to be added first. While given, the input is disabled and described by it. Default: `undefined`
 - `blockedReasonId`: the id of the box saying why the image cannot be removed.
 - `error`: the error shown at the input.
 - `describedBy`: the ids of further texts that describe the input.
@@ -41,7 +41,7 @@ One light or dark image of a branding form: an image input that previews the ima
   {accept}
   {maxFilesize}
   {sizeText}
-  needsLight={!current.url}
+  needsImage={current.url ? undefined : t('adminApp.branding.images.darkNeedsLight')}
   testId="branding-image-file-dark" />
 ```
 -->
@@ -49,7 +49,6 @@ One light or dark image of a branding form: an image input that previews the ima
 <script lang="ts">
   import { ButtonWithConfirmation } from '#lib/components/buttonWithConfirmation/index.ts';
   import { Input } from '#lib/components/input/index.ts';
-  import { getAppContext } from '#lib/contexts/app/index.ts';
   import { enhance } from '$app/forms';
   import type { BrandingImageFieldProps } from './BrandingImageField.type';
 
@@ -64,7 +63,7 @@ One light or dark image of a branding form: an image input that previews the ima
     maxFilesize,
     sizeText,
     required = false,
-    needsLight = false,
+    needsImage,
     blockedReasonId,
     error,
     describedBy,
@@ -72,9 +71,6 @@ One light or dark image of a branding form: an image input that previews the ima
     testId,
     removal
   }: BrandingImageFieldProps = $props();
-
-  // `t` is a stable reference.
-  const { t } = getAppContext();
 
   /** The stored address, compared by value: reloaded data with the same address must not give `Input` a new `value`, which would replace the chosen image. */
   const storedUrl = $derived(url);
@@ -96,9 +92,9 @@ One light or dark image of a branding form: an image input that previews the ima
       {accept}
       imageFit="contain"
       {maxFilesize}
-      imageInfo={needsLight ? `${t('adminApp.branding.images.darkNeedsLight')} ${sizeText}` : sizeText}
+      imageInfo={needsImage ? `${needsImage} ${sizeText}` : sizeText}
       {required}
-      disabled={needsLight}
+      disabled={!!needsImage}
       {error}
       aria-describedby={describedBy}
       {onChange}

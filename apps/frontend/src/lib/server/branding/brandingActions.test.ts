@@ -520,6 +520,26 @@ describe('saveImage', () => {
     expect(writer.removeBrandingObjects).not.toHaveBeenCalled();
   });
 
+  it('keeps the stored size and focal point with a new dark file, and drops them with a new light one', async () => {
+    const poster = { path: branding('c1'), width: 1200, height: 800, focalPoint: { x: 0.5, y: 0.25 } };
+    const darkWriter = fakeWriter({ poster });
+    await saveImage({
+      writer: darkWriter,
+      projectId: PROJECT,
+      form: formOf({ slot: 'poster', dark: fileOf('poster-dark.png') })
+    });
+    const [pathDark] = uploadedPaths(darkWriter);
+    expect(saved(darkWriter)).toEqual({ poster: { ...poster, pathDark } });
+    const lightWriter = fakeWriter({ poster });
+    await saveImage({
+      writer: lightWriter,
+      projectId: PROJECT,
+      form: formOf({ slot: 'poster', light: fileOf('poster.png') })
+    });
+    const [path] = uploadedPaths(lightWriter);
+    expect(saved(lightWriter)).toEqual({ poster: { path } });
+  });
+
   it('stores a sanitised SVG logo with its content type', async () => {
     const writer = fakeWriter({});
     const result = await saveImage({
@@ -761,7 +781,7 @@ describe('removeImage — replacements per locale', () => {
     const result = await removeImage({
       writer,
       projectId: PROJECT,
-      form: formOf({ slot: 'publisherLogo', variant: 'locale.fi' })
+      form: formOf({ slot: 'publisherLogo', variant: 'locale.fi.light' })
     });
     expect(result).toMatchObject({ ok: true, data: { notice: 'imageRemoved' } });
     expect(saved(writer)).toEqual({
@@ -791,7 +811,7 @@ describe('removeImage — replacements per locale', () => {
     await removeImage({
       writer,
       projectId: PROJECT,
-      form: formOf({ slot: 'poster', variant: 'locale.sv' })
+      form: formOf({ slot: 'poster', variant: 'locale.sv.light' })
     });
     expect(saved(writer)).toEqual({ poster: { path: branding('c1') } });
   });
@@ -817,7 +837,7 @@ describe('removeImage — replacements per locale', () => {
     const result = await removeImage({
       writer,
       projectId: PROJECT,
-      form: formOf({ slot: 'poster', variant: 'locale.fi' })
+      form: formOf({ slot: 'poster', variant: 'locale.fi.light' })
     });
     expect(result).toMatchObject({ ok: true });
     expect(writer.removeBrandingObjects).not.toHaveBeenCalled();
@@ -829,17 +849,17 @@ describe('removeImage — replacements per locale', () => {
     const result = await removeImage({
       writer,
       projectId: PROJECT,
-      form: formOf({ slot: 'publisherLogo', variant: 'locale.sv' })
+      form: formOf({ slot: 'publisherLogo', variant: 'locale.sv.light' })
     });
     expect(result).toMatchObject({ ok: false, status: 400, data: { type: 'invalid' } });
     expect(writer.saveCustomization).not.toHaveBeenCalled();
   });
 
   it.each([
-    ['a locale with no replacement', { slot: 'publisherLogo', variant: 'locale.en' }],
+    ['a locale with no replacement', { slot: 'publisherLogo', variant: 'locale.en.light' }],
     ['a dark file the locale does not hold', { slot: 'publisherLogo', variant: 'locale.sv.dark' }],
-    ['an unsupported locale', { slot: 'publisherLogo', variant: 'locale.xx' }],
-    ['the favicon', { slot: 'favicon', variant: 'locale.fi' }]
+    ['an unsupported locale', { slot: 'publisherLogo', variant: 'locale.xx.light' }],
+    ['the favicon', { slot: 'favicon', variant: 'locale.fi.light' }]
   ])('refuses %s', async (_, fields) => {
     const writer = fakeWriter({
       ...stored,
@@ -886,7 +906,9 @@ describe('removeImage', () => {
 
   it.each([
     ['an unknown slot', { slot: 'banner', variant: 'light' }],
-    ['an unknown variant', { slot: 'poster', variant: 'both' }]
+    ['an unknown variant', { slot: 'poster', variant: 'both' }],
+    ['a dark image that is not stored', { slot: 'contestantPoster', variant: 'dark' }],
+    ['a dark image of a slot with none stored', { slot: 'shareImage', variant: 'dark' }]
   ])('refuses %s', async (_, fields) => {
     const writer = fakeWriter({ ...IMAGES });
     const result = await removeImage({

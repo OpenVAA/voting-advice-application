@@ -14,7 +14,7 @@ import type {
   StoredCustomization,
   StoredFont,
   StoredFontFace,
-  StoredImage,
+  StoredLocaleImage,
   StoredLocalizedImage,
   StoredPageHero,
   StoredPartnerLogo,
@@ -24,7 +24,7 @@ import type {
 /**
  * Resolve the asset refs of a template's customization to storage paths.
  *
- * Each distinct file is read once and placed once, in order, with sequential awaits. The partner logos are resolved after the image members, keeping their order, `id`, `alt` and `href`, with each `byLocale` replacement resolved like the default image. The font's `metrics` are read from its regular face (weight 400, normal style), or from its single variable normal face, and carry exactly the members the stored metrics schema allows. The result is not validated; the caller validates it.
+ * Each distinct file is read once and placed once, in order, with sequential awaits. The partner logos are resolved after the image members, keeping their order, `id`, `alt` and `href`. The `byLocale` replacements of every image are resolved like its default image. The font's `metrics` are read from its regular face (weight 400, normal style), or from its single variable normal face, and carry exactly the members the stored metrics schema allows. The result is not validated; the caller validates it.
  *
  * @param customization - The template's customization.
  * @param place - Stores one file and returns its storage path.
@@ -56,11 +56,19 @@ export async function resolveBrandingAssets(
   async function resolveImage({
     asset,
     assetDark,
+    byLocale,
     ...rest
-  }: AssetRef<StoredLocalizedImage>): Promise<Record<string, unknown>> {
+  }: LocalizedAssetRef<StoredLocaleImage>): Promise<Record<string, unknown>> {
     const { path } = await resolve(asset);
     const pathDark = assetDark !== undefined ? (await resolve(assetDark)).path : undefined;
-    return { path, ...(pathDark !== undefined ? { pathDark } : {}), ...rest };
+    const image: Record<string, unknown> = { path, ...(pathDark !== undefined ? { pathDark } : {}), ...rest };
+    if (byLocale) {
+      const replacements: Record<string, Record<string, unknown>> = {};
+      for (const [locale, replacement] of Object.entries(byLocale))
+        replacements[locale] = await resolveImage(replacement);
+      image.byLocale = replacements;
+    }
+    return image;
   }
 
   const stored: Record<string, unknown> = { ...customization };
@@ -72,16 +80,7 @@ export async function resolveBrandingAssets(
 
   if (customization.partnerLogos) {
     const logos: Array<Record<string, unknown>> = [];
-    for (const { byLocale, ...image } of customization.partnerLogos) {
-      const logo = await resolveImage(image);
-      if (byLocale) {
-        const replacements: Record<string, Record<string, unknown>> = {};
-        for (const [locale, replacement] of Object.entries(byLocale))
-          replacements[locale] = await resolveImage(replacement);
-        logo.byLocale = replacements;
-      }
-      logos.push(logo);
-    }
+    for (const logo of customization.partnerLogos) logos.push(await resolveImage(logo));
     stored.partnerLogos = logos;
   }
 
@@ -124,7 +123,7 @@ export type TemplateCustomization = Omit<
   | 'font'
   | 'pages'
 > & {
-  publisherLogo?: TemplateImageRef | null;
+  publisherLogo?: LocalizedAssetRef<StoredLocalizedImage> | null;
   poster?: TemplatePosterRef | null;
   contestantPoster?: TemplatePosterRef | null;
   adminPoster?: TemplatePosterRef | null;
@@ -136,29 +135,34 @@ export type TemplateCustomization = Omit<
 };
 
 /**
- * A stored image as a template declares it: its files named by their names in {@link BRANDING_ASSETS_DIR} instead of by storage path. The other members are stored unchanged.
+ * A stored image as a template declares it: its files named by their names in {@link BRANDING_ASSETS_DIR} instead of by storage path, and no replacements per locale, which {@link LocalizedAssetRef} adds. The other members are stored unchanged.
  */
-type AssetRef<TStored extends { path: string; pathDark?: string }> = Omit<TStored, 'path' | 'pathDark'> & {
+type AssetRef<TStored extends { path: string; pathDark?: string }> = Omit<TStored, 'path' | 'pathDark' | 'byLocale'> & {
   asset: string;
   assetDark?: string;
 };
 
 /**
- * An image a template names by its file, with an optional dark-scheme variant.
+ * A stored image with a replacement per locale as a template declares it: the replacements name their files as the default image does.
  */
-export type TemplateImageRef = AssetRef<StoredImage>;
+type LocalizedAssetRef<TStored extends { path: string; pathDark?: string }> = AssetRef<TStored> & {
+  byLocale?: Record<string, AssetRef<StoredLocaleImage>>;
+};
 
 /**
- * A poster a template names by its file. Its `alt` is a locale object, as a stored poster's is.
+ * An image a template names by its file, with an optional dark-scheme variant, no alt text and no replacements per locale.
  */
-export type TemplatePosterRef = AssetRef<StoredPoster>;
+export type TemplateImageRef = AssetRef<StoredLocaleImage>;
+
+/**
+ * A poster a template names by its files, with optional replacements per locale. Its `alt` is a locale object, as a stored poster's is.
+ */
+export type TemplatePosterRef = LocalizedAssetRef<StoredPoster>;
 
 /**
  * A partner logo a template names by its files: a light image, an optional dark one and optional replacements per locale.
  */
-export type TemplatePartnerLogoRef = Omit<AssetRef<StoredPartnerLogo>, 'byLocale'> & {
-  byLocale?: Record<string, AssetRef<StoredLocalizedImage>>;
-};
+export type TemplatePartnerLogoRef = LocalizedAssetRef<StoredPartnerLogo>;
 
 /**
  * An uploaded font as a template declares it: its faces named by file, and no metrics, which are read from the regular face.

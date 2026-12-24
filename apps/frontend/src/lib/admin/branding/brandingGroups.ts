@@ -87,11 +87,11 @@ export function isPosterSlot(slot: ImageSlot | PageHeroSlot): boolean {
 }
 
 /**
- * Whether a slot may hold a replacement image per locale: every image slot but the favicon. A page hero's replacements come from an import, and the editor keeps them.
+ * Whether a slot may hold a replacement image per locale: every image slot and page hero slot but the favicon.
  * @param slot - An image slot or a page hero slot.
  */
 export function isLocalizedSlot(slot: ImageSlot | PageHeroSlot): boolean {
-  return isImageSlot(slot) && slot !== 'favicon';
+  return slot !== 'favicon';
 }
 
 /**

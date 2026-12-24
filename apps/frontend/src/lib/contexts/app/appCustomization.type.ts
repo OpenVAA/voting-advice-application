@@ -51,7 +51,7 @@ export type AppCustomization = {
    */
   shareImage?: Image;
   /**
-   * The partner logos of the Voter App front page, in their order, resolved for the current locale.
+   * The partner logos of the project, in their order, resolved for the current locale.
    */
   partnerLogos?: Array<PartnerLogo>;
   /**
@@ -69,7 +69,7 @@ export type ResolvedPageHero =
   { type: 'emoji' } | { type: 'image'; image: Image } | { type: 'video'; video: StoredVideoField } | { type: 'none' };
 
 /**
- * One partner logo of the Voter App front page, resolved for the current locale.
+ * One partner logo of the project, resolved for the current locale.
  */
 export type PartnerLogo = {
   /** The stable identifier of the stored entry. */

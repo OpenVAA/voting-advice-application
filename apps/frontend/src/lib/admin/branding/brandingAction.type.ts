@@ -4,6 +4,7 @@
 
 import type { CustomizationValidationIssue } from '@openvaa/app-shared';
 import type { FontSlot, ImageSlot, PageHeroSlot } from './brandingGroups';
+import type { ImageFileName } from './imageFileName';
 
 /**
  * The stored font, summarised for the page's current-state line and the font form.
@@ -32,12 +33,9 @@ export type BrandingPageHeroSummary = BrandingImageSummary & {
 /**
  * One stored partner logo for the page: its id, the public URLs of its light and dark images and of each locale's replacements, its alt text by locale and its link.
  */
-export type BrandingPartnerLogoSummary = {
+export type BrandingPartnerLogoSummary = BrandingImageSummary & {
   id: string;
   url: string;
-  urlDark: string | null;
-  byLocale: Record<string, { url: string; urlDark: string | null }>;
-  alt: Record<string, string> | null;
   href: string | null;
 };
 
@@ -70,8 +68,8 @@ export type BrandingActionSuccess = { type: 'saved'; notice: BrandingNotice; ver
  */
 export type RefusedFile =
   | { kind: 'font'; file: FontSlot }
-  | { kind: 'image'; slot: ImageSlot | PageHeroSlot; file: string }
-  | { kind: 'partnerLogo'; file: string };
+  | { kind: 'image'; slot: ImageSlot | PageHeroSlot; file: ImageFileName }
+  | { kind: 'partnerLogo'; file: ImageFileName };
 
 /**
  * A refused action.

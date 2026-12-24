@@ -65,7 +65,7 @@ export const IMAGE_SLOT_RULES: Readonly<Record<ImageSlot, ImageRule>> = {
 };
 
 /**
- * The image types a content page's hero image accepts and the largest file of each, in bytes: the posters' rule. Every file of a hero, its light and dark images, takes it.
+ * The image types a content page's hero image accepts and the largest file of each, in bytes: the posters' rule. Every file of a hero, its light, dark and per-locale images, takes it.
  */
 export const PAGE_HERO_RULE: ImageRule = { png: POSTER_MAX_BYTES, jpeg: POSTER_MAX_BYTES, webp: POSTER_MAX_BYTES };
 
@@ -80,7 +80,7 @@ export const PARTNER_LOGO_RULES: ImageRule = { png: 512 * KIB, jpeg: 512 * KIB, 
 export const PARTNER_LOGO_FORM_MAX_BYTES = 16 * 512 * KIB + 256 * KIB;
 
 /**
- * The largest request body a branding form posts, in bytes: the larger of the font form with four faces and an image slot with a light and a dark poster, plus 256 KiB for the other fields and the multipart framing. The production server's `BODY_SIZE_LIMIT` must be at least this. An image slot saved with many large locale replacements at once can be larger; the server then refuses it with 413 and the page asks for fewer files at a time.
+ * The request body the server must admit from a branding form, in bytes: the larger of the font form with four faces and an image slot with a light and a dark poster, plus 256 KiB for the other fields and the multipart framing. The production server's `BODY_SIZE_LIMIT` must be at least this. An image slot or a page hero saved with many large locale replacements at once can be larger; the server then refuses it with 413 and the page asks for fewer files at a time.
  */
 export const BRANDING_FORM_MAX_BYTES = Math.max(4 * WOFF2_MAX_BYTES, 2 * POSTER_MAX_BYTES) + 256 * KIB;
 
@@ -224,7 +224,7 @@ export function brandingPrefix(projectId: string): string {
 const LOWERCASE_UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 
 /**
- * Every branding file a customization references under the project's branding prefix: the light and dark paths of the image slots, of each partner logo and of each of its locale replacements, of each content page's image hero and of each of its locale replacements, and the paths of an uploaded font's faces. A path outside the prefix is not the project's branding file and is left out.
+ * Every branding file a customization references under the project's branding prefix: the light and dark paths of the image slots, of each partner logo and of each content page's image hero, and of each of their locale replacements, and the paths of an uploaded font's faces. A path outside the prefix is not the project's branding file and is left out.
  *
  * The customization may be the stored row as read, unvalidated: a member out of shape contributes the string paths it holds where a valid one would hold them, and nothing else.
  * @param customization - The customization, validated or as read.
@@ -237,38 +237,25 @@ export function referencedBrandingPaths(
 ): Set<string> {
   const prefix = brandingPrefix(projectId);
   const paths: Array<unknown> = [];
-  for (const member of IMAGE_SLOTS) {
-    const image: unknown = customization[member];
-    if (!isPlainObject(image)) continue;
-    paths.push(image.path, image.pathDark);
-    if (isPlainObject(image.byLocale))
-      for (const replacement of Object.values(image.byLocale))
-        if (isPlainObject(replacement)) paths.push(replacement.path, replacement.pathDark);
-  }
+  for (const member of IMAGE_SLOTS) paths.push(...imagePathsOf(customization[member]));
   const partnerLogos: unknown = customization.partnerLogos;
-  if (Array.isArray(partnerLogos))
-    for (const logo of partnerLogos as Array<unknown>) {
-      if (!isPlainObject(logo)) continue;
-      paths.push(logo.path, logo.pathDark);
-      if (isPlainObject(logo.byLocale))
-        for (const image of Object.values(logo.byLocale))
-          if (isPlainObject(image)) paths.push(image.path, image.pathDark);
-    }
+  if (Array.isArray(partnerLogos)) for (const logo of partnerLogos as Array<unknown>) paths.push(...imagePathsOf(logo));
   const pages: unknown = customization.pages;
   if (isPlainObject(pages))
-    for (const page of Object.values(pages)) {
-      if (!isPlainObject(page) || !isPlainObject(page.hero) || page.hero.type !== 'image') continue;
-      const image = page.hero.image;
-      if (!isPlainObject(image)) continue;
-      paths.push(image.path, image.pathDark);
-      if (isPlainObject(image.byLocale))
-        for (const localeImage of Object.values(image.byLocale))
-          if (isPlainObject(localeImage)) paths.push(localeImage.path, localeImage.pathDark);
-    }
+    for (const page of Object.values(pages))
+      if (isPlainObject(page) && isPlainObject(page.hero) && page.hero.type === 'image')
+        paths.push(...imagePathsOf(page.hero.image));
   const font: unknown = customization.font;
   if (isPlainObject(font) && font.source === 'upload' && Array.isArray(font.faces))
     for (const face of font.faces as Array<unknown>) if (isPlainObject(face)) paths.push(face.path);
   return new Set(paths.filter((path): path is string => typeof path === 'string' && path.startsWith(prefix)));
+}
+
+/** The light and dark paths of a stored image as read and of each of its locale replacements, unvalidated; none when it is not an object. */
+function imagePathsOf(image: unknown): Array<unknown> {
+  if (!isPlainObject(image)) return [];
+  const replacements = isPlainObject(image.byLocale) ? Object.values(image.byLocale).filter(isPlainObject) : [];
+  return [image, ...replacements].flatMap(({ path, pathDark }) => [path, pathDark]);
 }
 
 function ascii(text: string): Array<number> {

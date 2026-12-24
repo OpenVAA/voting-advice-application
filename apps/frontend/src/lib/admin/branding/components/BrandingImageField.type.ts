@@ -42,9 +42,9 @@ export type BrandingImageFieldProps = {
    */
   required?: boolean;
   /**
-   * Whether the image waits for its light one: the input is then disabled, and says why before `sizeText`. @default false
+   * The sentence naming the image that has to be added first. While given, the input is disabled, and says so before `sizeText`. @default undefined
    */
-  needsLight?: boolean;
+  needsImage?: string;
   /**
    * The id of the visible box that says why the image cannot be removed. While given, Remove is blocked and described by that box.
    */

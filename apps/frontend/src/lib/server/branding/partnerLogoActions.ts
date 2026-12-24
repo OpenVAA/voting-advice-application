@@ -11,14 +11,12 @@ import {
   altOf,
   checkedImages,
   commit,
-  invalidAt,
-  localeImagesOf,
   localizedFileNames,
+  nextImageOf,
   readForSave,
   refused,
-  stringOf,
   textOf,
-  withoutLocaleImage
+  withoutImageVariant
 } from './brandingSave';
 import type { BrandingActionInput, BrandingActionResult, CurrentBranding } from './brandingSave';
 
@@ -61,26 +59,16 @@ export async function savePartnerLogo({ writer, projectId, form }: BrandingActio
   if (!checked.ok) return checked;
   const { objects } = checked;
 
-  const path = objects.light?.path ?? stringOf(stored?.path);
-  if (!path) return invalidAt(`partnerLogos.${index}.path`, 'Expected a light image');
-  const pathDark = objects.dark?.path ?? stringOf(stored?.pathDark);
-
-  const locales = localeImagesOf({ objects, stored: stored?.byLocale, path: `partnerLogos.${index}.byLocale` });
-  if (!locales.ok) return locales;
-  const { byLocale } = locales;
-
-  const alt = altOf(form, stored?.alt);
+  const image = nextImageOf({
+    objects,
+    stored,
+    path: `partnerLogos.${index}`,
+    alt: altOf(form, stored?.alt)
+  });
+  if (!image.ok) return image;
   const href = textOf(form, 'href');
-  const entry = {
-    id: postedId || crypto.randomUUID(),
-    path,
-    ...(pathDark ? { pathDark } : {}),
-    ...(byLocale ? { byLocale } : {}),
-    ...(alt ? { alt } : {}),
-    ...(href ? { href } : {})
-  };
   const next = [...list];
-  next[index] = entry;
+  next[index] = { id: postedId || crypto.randomUUID(), ...image.image, ...(href ? { href } : {}) };
 
   return commit({
     writer,
@@ -147,7 +135,7 @@ export async function removePartnerLogo({
 
 /**
  * Remove one image of a partner logo: its dark image, a locale's replacement (with that locale's dark image), or a locale's dark image. The light image is removed only with the entry. Once the write lands, the removed files are deleted.
- * @param input - The writer, the project and the form: `id` and `variant`, `dark`, `locale.<code>` or `locale.<code>.dark`.
+ * @param input - The writer, the project and the form: `id` and `variant`, `dark`, `locale.<code>.light` or `locale.<code>.dark`.
  * @returns `imageRemoved`, or `invalid` for an unknown entry or variant or an image the entry does not hold, or a refusal of the save.
  */
 export async function removePartnerLogoImage({
@@ -161,13 +149,7 @@ export async function removePartnerLogoImage({
   const list = storedList(current);
   const index = indexOf(list, textOf(form, 'id'));
   if (index < 0) return refused(400, { type: 'invalid' });
-  const stored = list[index];
-  const variant = textOf(form, 'variant');
-  let entry: RawEntry | undefined;
-  if (variant === 'dark') {
-    const { pathDark, ...rest } = stored;
-    entry = pathDark === undefined ? undefined : rest;
-  } else entry = withoutLocaleImage(stored, variant);
+  const entry = withoutImageVariant(list[index], textOf(form, 'variant'));
   if (!entry) return refused(400, { type: 'invalid' });
 
   const next = [...list];

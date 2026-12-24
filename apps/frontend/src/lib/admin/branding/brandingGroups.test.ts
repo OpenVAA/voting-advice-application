@@ -1,7 +1,9 @@
 import { describe, expect, test } from 'vitest';
 import {
   groupOfMember,
+  IMAGE_SLOTS,
   isImageSlot,
+  isLocalizedSlot,
   isPageHeroSlot,
   issuesOutsideGroup,
   PAGE_HERO_SLOTS,
@@ -60,6 +62,12 @@ describe('isImageSlot', () => {
     expect(isImageSlot('theme')).toBe(false);
     expect(isImageSlot(undefined)).toBe(false);
     expect(isImageSlot(7)).toBe(false);
+  });
+});
+
+describe('isLocalizedSlot', () => {
+  test('is true of every image slot and page hero slot but the favicon', () => {
+    expect([...IMAGE_SLOTS, ...PAGE_HERO_SLOTS].filter((slot) => !isLocalizedSlot(slot))).toEqual(['favicon']);
   });
 });
 

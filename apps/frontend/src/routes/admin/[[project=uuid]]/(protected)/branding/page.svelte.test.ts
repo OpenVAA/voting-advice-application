@@ -233,15 +233,24 @@ describe('the page states', () => {
   });
 
   it(
-    'has no axe violations with every group customized and an invalid member',
+    'has no axe violations with the groups customized, a page hero’s note and an invalid member',
     { timeout: AXE_TIMEOUT_MS },
     async () => {
       const { target } = render(
         editorData({
-          customized: { colors: true, font: true, images: true, partnerLogos: false },
+          customized: { colors: true, font: true, images: true, partnerLogos: false, pages: true },
+          pageHeroes: {
+            aboutHero: { ...EMPTY_IMAGE, heroType: 'video' },
+            infoHero: EMPTY_HERO,
+            privacyHero: EMPTY_HERO,
+            introHero: EMPTY_HERO,
+            resultsHero: EMPTY_HERO
+          },
           invalidMembers: [{ path: 'favicon', message: 'Expected an object' }]
         })
       );
+      expect(byTestId(target, 'branding-reset-pages')).not.toBeNull();
+      expect(textOf(target)).toContain(`${KEY}.pages.heroNote.video`);
       await expectNoAxeViolations(target);
     }
   );
@@ -549,22 +558,6 @@ describe('the content pages group', () => {
     expect(textOf(byTestId(target, 'branding-status'))).toBe(
       `${KEY}.notices.pageHeroSaved{"slot":"${KEY}.pages.slots.resultsHero"}`
     );
-  });
-
-  it('has no axe violations with the group customized and a note', async () => {
-    const { target } = render(
-      editorData({
-        customized: { colors: false, font: false, images: false, partnerLogos: false, pages: true },
-        pageHeroes: {
-          aboutHero: { ...EMPTY_IMAGE, heroType: 'video' },
-          infoHero: EMPTY_HERO,
-          privacyHero: EMPTY_HERO,
-          introHero: EMPTY_HERO,
-          resultsHero: EMPTY_HERO
-        }
-      })
-    );
-    await expectNoAxeViolations(byTestId(target, 'branding-pages')!);
   });
 });
 
