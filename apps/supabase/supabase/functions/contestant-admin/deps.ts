@@ -34,8 +34,6 @@ const redirectAdmitted = createRedirectCheck({ access: authServiceAccess });
  * @throws {Error} `ERR_ENV_UNCONFIGURED` when SITE_URL is unset
  */
 export function contestantAdminDeps(admin: AdminClient): ContestantAdminDeps {
-  const assetsOrigin = readAssetsOrigin(Deno.env.get('ASSETS_URL'), 'contestant-admin:');
-
   return {
     siteUrl: requireEnv('SITE_URL', Deno.env.get('SITE_URL')),
 
@@ -78,7 +76,13 @@ export function contestantAdminDeps(admin: AdminClient): ContestantAdminDeps {
       if (error) throw error;
     },
 
-    mailSettings: (projectId) => fetchMailSettings(admin, projectId, assetsOrigin),
+    // The assets origin is read for a branded mail only, as reading an unset one writes a log line.
+    mailSettings: (projectId, { branded }) =>
+      fetchMailSettings(
+        admin,
+        projectId,
+        branded ? readAssetsOrigin(Deno.env.get('ASSETS_URL'), 'contestant-admin:') : undefined
+      ),
 
     log
   };

@@ -48,6 +48,12 @@ Each option's label is its configured `label` or the weight formatted for the lo
   /** The radios' shared name, which `handleRadioGroupKeydown` finds them by. */
   const name = `${uid}-weight`;
 
+  /**
+   * The wrapper of an option and its tooltip. It is not positioned, so the tooltip and its tail take their horizontal bounds from the container around it, while the flex alignment puts both at the wrapper's own top and the tail at its centre.
+   */
+  const tooltipWrapperClass =
+    'tooltip group/weight static flex items-start justify-center [--tt-trans:0px] after:inset-auto after:-translate-y-[calc(0.5rem+var(--tt-overlap))]';
+
   /** The options with their labels and explanations. */
   const items = $derived(
     options.map((option, index) => ({
@@ -109,22 +115,22 @@ Each option's label is its configured `label` or the weight formatted for the lo
 <svelte:document onkeydowncapture={handleEscape} />
 
 {#snippet tooltip(description: string)}
-  <!-- The tooltip is centred on its option and takes part in the page's width also while hidden, so below `md`, where the options may fill the screen, it is narrow enough to keep the outermost option's tooltip on screen. -->
+  <!-- The tooltip spans the nearest positioned ancestor, the options' row container or the line's, so it never leaves the screen, whichever option it belongs to. It takes the pointer only while its option is hovered, so a hidden one covers nothing; its `after` bridges the gap to the option. -->
   <span
     aria-hidden="true"
-    class="tooltip-content pointer-events-auto max-w-[9rem] md:max-w-[20rem]"
+    class="tooltip-content inset-x-0 bottom-auto w-full max-w-none -translate-y-[calc(100%+0.5rem)] group-hover/weight:pointer-events-auto after:absolute after:inset-x-0 after:top-full after:h-[0.5rem]"
     class:hidden={dismissed}>{description}</span>
 {/snippet}
 
 {#if mode === 'answer'}
-  <fieldset onkeydown={handleKeydown} {...concatClass(restProps, 'flex flex-col items-center')}>
+  <fieldset onkeydown={handleKeydown} {...concatClass(restProps, 'flex w-full flex-col items-center')}>
     <legend class="small-label mb-sm text-center">{ctx.t('questions.weights.legend')}</legend>
-    <div class="gap-xs flex w-full flex-wrap justify-center">
+    <div class="gap-xs relative flex w-full flex-wrap justify-center">
       {#each items as { weight, label, description, descriptionId } (weight)}
         <!-- svelte-warning: accepted — the focus and pointer handlers only track whether the tooltip is showing; the radio inside is the interactive element. -->
         <!-- svelte-ignore a11y_no_static_element_interactions -->
         <div
-          class={['tooltip tooltip-top', dismissed && 'after:hidden']}
+          class={[tooltipWrapperClass, dismissed && 'after:hidden']}
           onfocusin={handleFocusIn}
           onfocusout={handleFocusOut}
           onpointerenter={() => (hovered = true)}
@@ -149,11 +155,11 @@ Each option's label is its configured `label` or the weight formatted for the lo
     </div>
   </fieldset>
 {:else}
-  <div {...concatClass(restProps, 'flex justify-center')}>
+  <div {...concatClass(restProps, 'relative flex w-full justify-center')}>
     <!-- svelte-warning: accepted — the focus and pointer handlers only track whether the tooltip is showing; the focusable line inside is what the keyboard reaches. -->
     <!-- svelte-ignore a11y_no_static_element_interactions -->
     <span
-      class={['tooltip tooltip-top', dismissed && 'after:hidden']}
+      class={[tooltipWrapperClass, dismissed && 'after:hidden']}
       onfocusin={handleFocusIn}
       onfocusout={handleFocusOut}
       onpointerenter={() => (hovered = true)}

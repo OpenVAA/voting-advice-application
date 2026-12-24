@@ -13,6 +13,7 @@
  * - With `questions.autoAdvance: true` a click on a choice advances even with weights on.
  * - axe finds no WCAG 2.1 AA violation on a question with a weight chosen, in light and in dark.
  * - At 320 px a stored list of five labelled weights wraps onto several rows: nothing scrolls sideways or is cut, and each option and its tooltip stay on screen.
+ * - Five weights with short labels: at every phone width hovering a weight shows its tooltip and the tooltip stays on screen, that of the outermost weight included.
  * - At 320 px neither the question with the weight control nor the entity's opinions with the weight line scrolls sideways or cuts a text, and each weight's tooltip stays on screen. At every phone width no word of the five answer labels is split.
  * - A scale of seven answers is a column at every phone width and a row from 576 px up, on the question and in the entity's opinions, with whole words, the line through the choices and each display label at its choice. In the column the arrow keys check and save the next choice, and axe finds no violation.
  *
@@ -58,6 +59,18 @@ const LABELLED_WEIGHTS = {
       { weight: 1, label: { en: 'Important' } },
       { weight: 2, label: { en: 'Quite important' } },
       { weight: 4, label: { en: 'Very important' } }
+    ]
+  }
+};
+/** Five weights whose labels are short, so that on a phone they fill a row or nearly so and the outermost option is narrow. */
+const SHORT_LABELLED_WEIGHTS = {
+  matching: {
+    questionWeights: [
+      { weight: 0.25, label: { en: 'No' } },
+      { weight: 0.5, label: { en: 'Little' } },
+      { weight: 1, label: { en: 'Some' } },
+      { weight: 2, label: { en: 'Quite' } },
+      { weight: 4, label: { en: 'Very much' } }
     ]
   }
 };
@@ -123,6 +136,22 @@ function weightButton(page: Page, label: string): Locator {
 async function pickWeight(page: Page, label: string): Promise<void> {
   await weightButton(page, label).click();
   await expect(weightRadio(page, label)).toBeChecked();
+}
+
+/** Assert that the explanation of each of the `count` weights lies between the viewport's left and right edges, shown or not, and that hovering the weight shows it. */
+async function expectTooltipsOnScreen(page: Page, count: number): Promise<void> {
+  const geometry = createPageGeometry(page);
+  // The same sentence also describes the radio, in a visually hidden element, so the tooltip is read by its class.
+  // eslint-disable-next-line playwright/no-restricted-locators, playwright/no-raw-locators
+  const tooltips = importance(page).locator('.tooltip-content');
+  // eslint-disable-next-line playwright/no-restricted-locators, playwright/no-raw-locators
+  const buttons = importance(page).locator('label');
+  await expect(tooltips).toHaveCount(count);
+  for (let index = 0; index < count; index++) {
+    await buttons.nth(index).hover();
+    await expect(tooltips.nth(index)).toHaveCSS('opacity', '1');
+    await geometry.expectWithinViewportWidth(tooltips.nth(index), `the tooltip of weight ${index + 1}`);
+  }
 }
 
 /** The voter's stored weights, or `null` when nothing is stored. */
@@ -500,6 +529,21 @@ test.describe('perm-question-weights: question weights and answering by keyboard
         await geometry.expectNoHorizontalOverflow();
         await geometry.expectNothingClipped();
         await geometry.expectContentsWithinViewport(importance(page), 'the five labelled weights and their tooltips');
+        await expectTooltipsOnScreen(page, 5);
+      });
+
+      test('320 px: the tooltip of every shortly labelled weight stays within the screen, at every phone width', async ({
+        page
+      }) => {
+        await client.updateAppSettings(SHORT_LABELLED_WEIGHTS);
+        const geometry = createPageGeometry(page);
+        await navigateToFirstQuestion(page);
+        await expectOnQuestion(page, Q1_NAME);
+        for (const width of PHONE_WIDTHS) {
+          await page.setViewportSize({ width, height: NARROW_PHONE.height });
+          await geometry.expectNoHorizontalOverflow();
+          await expectTooltipsOnScreen(page, 5);
+        }
       });
     });
   });

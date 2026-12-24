@@ -75,9 +75,11 @@ describe('contestant-admin flow conformance', () => {
     expect(DEPS).toContain("resolveIdentityMask(Deno.env.get('IDENTITY_MATCH_MASK'))");
   });
 
-  it('reads the mail settings with the assets origin, so the sign-in and recovery mails carry the branding', () => {
-    expect(DEPS).toContain("const assetsOrigin = readAssetsOrigin(Deno.env.get('ASSETS_URL'), ");
-    expect(DEPS).toContain('fetchMailSettings(admin, projectId, assetsOrigin)');
+  it('reads the assets origin only for the settings of a branded mail, so that a request without one logs nothing about it', () => {
+    expect(DEPS.match(/readAssetsOrigin\(/g)).toHaveLength(1);
+    expect(DEPS).toMatch(
+      /mailSettings: \(projectId, \{ branded \}\) =>\s*fetchMailSettings\(\s*admin,\s*projectId,\s*branded \? readAssetsOrigin\(Deno\.env\.get\('ASSETS_URL'\), 'contestant-admin:'\) : undefined\s*\)/
+    );
   });
 
   it('writes to the console only in the logger, and logs only describeFailure output', () => {

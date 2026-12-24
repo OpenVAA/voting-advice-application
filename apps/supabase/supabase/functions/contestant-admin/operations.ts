@@ -67,8 +67,8 @@ export interface ContestantAdminDeps extends LinkMinter {
   sendMail(mail: OutgoingMail): Promise<void>;
   /** Give back the link slots a link request took for the address. */
   release(slot: { projectId: string; address: string }): Promise<void>;
-  /** The project's default locale and mail overrides. Rejects when they cannot be read. */
-  mailSettings(projectId: string): Promise<MailSettings>;
+  /** The project's default locale and mail overrides, with its branding only when `branded`, for a sign-in or recovery mail. Rejects when they cannot be read. */
+  mailSettings(projectId: string, options: { branded: boolean }): Promise<MailSettings>;
   /** Write one log line. It never receives an address, a link, a token hash, an identifier or a request. */
   log(message: string, detail?: LogDetail): void;
 }
@@ -221,7 +221,7 @@ async function link(request: LinkRequest, actorId: string, deps: ContestantAdmin
     say(deps, 'public sign-up is not disabled on this deployment; no link issued');
     return { ...INTERNAL };
   }
-  const settings = await readMailSettings(request.projectId, deps);
+  const settings = await readMailSettings(request.projectId, deps, { branded: request.operation === 'send-link' });
   const preferred =
     request.target.kind === 'account' ? await deps.accountLocale(request.target.userId).catch(() => null) : null;
   const locale = resolveMailLocale(preferred, settings.defaultLocale);
@@ -425,9 +425,13 @@ async function recordCompleted(
 }
 
 /** The project's mail settings, or the empty settings when they cannot be read: a failed read sends the shipped texts. */
-async function readMailSettings(projectId: string, deps: ContestantAdminDeps): Promise<MailSettings> {
+async function readMailSettings(
+  projectId: string,
+  deps: ContestantAdminDeps,
+  { branded = false }: { branded?: boolean } = {}
+): Promise<MailSettings> {
   try {
-    return await deps.mailSettings(projectId);
+    return await deps.mailSettings(projectId, { branded });
   } catch (error) {
     say(deps, 'the mail settings could not be read; the shipped texts are used', describeFailure(error));
     return EMPTY_MAIL_SETTINGS;

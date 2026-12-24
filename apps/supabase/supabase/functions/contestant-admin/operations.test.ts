@@ -107,8 +107,8 @@ function fake(options: FakeOptions = {}): Fake {
     async release(slot) {
       calls.push(['release', slot]);
     },
-    async mailSettings(projectId) {
-      calls.push(['mailSettings', projectId]);
+    async mailSettings(projectId, { branded }) {
+      calls.push(['mailSettings', projectId, { branded }]);
       if (options.settings instanceof Error) throw options.settings;
       return options.settings ?? EMPTY_MAIL_SETTINGS;
     },
@@ -617,6 +617,15 @@ describe('send-link and copy-link', () => {
       expect(logs).toEqual([['SITE_URL is not admitted by the auth redirect allowlist; no link issued']]);
     }
   );
+
+  it.each([
+    ['send-link', true],
+    ['copy-link', false]
+  ] as const)('reads the project’s branding for %s: %s', async (operation, branded) => {
+    const { deps, calls } = fake({ rpc: { admin_link_request: { email: OLD, mail: 'recovery' } } });
+    await runContestantAdminOperation(linkRequest({ operation }), ACTOR, deps);
+    expect(calls.filter(([name]) => name === 'mailSettings')).toEqual([['mailSettings', PROJECT, { branded }]]);
+  });
 
   it('asks the redirect allowlist about the confirm page of the locale the link is built in, the account’s own', async () => {
     const { deps, calls } = fake({
