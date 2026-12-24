@@ -787,7 +787,9 @@ Full inventory: `.claude/skills/database/rls-policy-map.md`, derived from the ap
        from the trigger. `OV014` is a constituency that would become its own ancestor (`validate_constituency_parent`,
        every writer) and `OV015` a change of the electoral structure that stored nominations contradict
        (`validate_nominations_held`, `validate_election_shape_change`; a signed-in user's statement only),
-       with DETAIL `{"total", "ids"}` of at most 50 nomination ids. The
+       with DETAIL `{"total", "ids"}` of at most 50 nomination ids. `OV016` is a nomination, or a parent, of a type
+       the election's nomination shape does not admit (`admin_save_nomination`) and `OV017` an invitation in a
+       registration mode the project does not allow for the type (`516-admin-nomination-rpcs.sql`). The
        frontend names them in `REFUSAL_CODES`, exported from
        `apps/frontend/src/lib/api/adapters/supabase/utils/refusalCodes.ts` (`OV007` as
        `REFUSAL_CODES.rowChanged`), and the data and admin writers match on the code alone, never on the message;
@@ -1410,15 +1412,16 @@ Full inventory: `.claude/skills/database/rls-policy-map.md`, derived from the ap
      then decides whether it serves the named project (`servedProject`, asked after the authority gate
      so an unauthenticated caller cannot learn which projects are served). The one exception to that
      decision: in host mode a project that is not archived but has no verified primary host is served
-     every operation that builds no link, all but `send-link` and `copy-link` (`hostlessProject`, § 7).
+     every operation that builds no link, all but `send-link`, `copy-link` and `announce` (`hostlessProject`, § 7).
      The one privileged path the Admin App uses for contestant accounts, their auth users and the
      private identity values. One `POST` endpoint with the caller's own access token; the body is
-     one of seven operations (`contract.ts`): `list`, `account`, `reveal`, `change-address`,
-     `send-link`, `copy-link` and `notify`. `send-link` and `copy-link` ask the two deployment checks
+     one of eight operations (`contract.ts`): `list`, `account`, `reveal`, `change-address`,
+     `send-link`, `copy-link`, `notify` and `announce`. `send-link` and `copy-link` ask the two deployment checks
      of `apps/supabase/supabase/functions/_shared/deploymentChecks.ts` before `admin_link_request`, and answer `internal` when either
      is not a clear yes. Every operation carries `operation` and `project_id`,
      every one but `notify` an `entity_type`; `notify` claims the unmailed notices of the caller's
-     own resolution batch through `admin_request_notice_claim`. The actor every audited call
+     own resolution batch through `admin_request_notice_claim`, and `announce` the invited addresses
+     through `admin_announcement_claim`. The actor every audited call
      records is the verified caller; the body names none. Answers `{ ok: true, result }` or
      `{ ok: false, refused }` with 200, or a fixed error: 400 `bad-request`, 401
      `unauthenticated`, 403 `forbidden`, 405 `method-not-allowed`, 500 `internal`.
@@ -1790,8 +1793,9 @@ scalar-subquery form, or the common-column set. Those are review items, not gate
 - Support tickets: `apps/supabase/supabase/schema/113-support-tickets.sql` (the table), `513-support-ticket-rpcs.sql` (filing, queue, resolve, delete, purge, the notification trigger and claim); pgTAP `98-support-tickets.test.sql`, `99-support-queue.test.sql`
 - Electoral structure: `apps/supabase/supabase/schema/514-structure-rpcs.sql` (the parent, link and shape rules, and the save, delete preview, delete and import RPCs); pgTAP `99d-admin-structure.test.sql`
 - Entities as an administrator writes them: `apps/supabase/supabase/schema/515-admin-entity-rpcs.sql` (save, delete preview and delete); pgTAP `99e-admin-entities.test.sql`
+- Nominations and invitations as an administrator sets them: `apps/supabase/supabase/schema/516-admin-nomination-rpcs.sql` (save and delete a nomination, codes in bulk, create with nomination and invitation, the announcement's audience and claim); pgTAP `99f-admin-nominations.test.sql`
 - Bulk RPCs: `apps/supabase/supabase/schema/501-bulk-operations.sql`
-- pgTAP tests: `apps/supabase/supabase/tests/database/` (`00-helpers` through `99d-admin-structure`)
+- pgTAP tests: `apps/supabase/supabase/tests/database/` (`00-helpers` through `99f-admin-nominations`)
 - Nominations: `apps/supabase/supabase/schema/104-nominations.sql` (table, triggers, the constraint trigger), `011-validation-functions.sql` (the matrix and the trigger functions), `301-auth-functions.sql` (the `private` guards), `302-rls.sql` (the policies), `503-entity-rpcs.sql` (`get_entity_nominations`, `get_nomination_parent_options`, `set_entity_nominations`, `private.nomination_writable`, and the six private write rules `nomination_list_checked`, `nomination_versions_checked`, `nomination_object_checked`, `parent_nomination_resolved`, `nomination_parent_target` and `nomination_change_raised`)
 - Supabase config: `apps/supabase/supabase/config.toml`
 - Generated types: `packages/supabase-types/src/database.ts`
@@ -2457,3 +2461,5 @@ three Edge Function directories are `account-access`, `identity-callback` and
 **Updated 2026-12-24** (Phase 282): the electoral structure. Migration `00050_admin_structure.sql` and `514-structure-rpcs.sql` add the constraint triggers behind `OV014` and `OV015` and four INVOKER RPCs, `admin_save_structure_row`, `admin_structure_deletion`, `admin_delete_structure_row` and `admin_import_structure`. `private.import_versions_checked` is the version check of an import, over any collections. `schema-reference.md`, `rls-policy-map.md` and this file's refusal codes and source locations are updated. pgTAP run on a freshly reset database: `Files=112, Tests=5246`, PASS. No other count was re-measured.
 
 **Updated 2026-12-24** (Phase 283): the entities. Migration `00051_admin_entities.sql` and `515-admin-entity-rpcs.sql` add three DEFINER RPCs, `admin_save_entity`, `admin_entity_deletion` and `admin_delete_entity`, and the audit action `entity.delete`. `schema-reference.md`, `rls-policy-map.md` and this file's source locations are updated. pgTAP run on a freshly reset database: `Files=113, Tests=5288`, PASS. No other count was re-measured.
+
+**Updated 2026-12-24** (Phase 284): nominations and invitations. Migration `00052_admin_nominations_and_invitations.sql` and `516-admin-nomination-rpcs.sql` add six public RPCs, the table `private.announcement_recipients`, the refusal codes `OV016` and `OV017` and the audit action `invitation.announce`; `contestant-admin` has an eighth operation, `announce`. pgTAP run on a freshly reset database: `Files=114, Tests=5350`, PASS. No other count was re-measured.

@@ -28,10 +28,20 @@ The database's row-level security decides what an admin may read or write (see [
 **Add** on each tab of the contestant list, and **Edit all details** on the contestant page, open one form for every stored field of a candidate or a party. `/admin/alliances` and `/admin/factions` list the project's alliances and factions and open the same form for them. All of it is for the holders of `project.edit_entities`.
 
 - **The form.** The name, the short name and the description, the colour with one for dark mode, the subtype, the position, the confirmation, the portrait or logo, and, for a candidate or a party, the answers to the information questions that apply to it. A faction also has its party, which is required. The image and the answers are added once the entity is created: its form opens again for them. Custom data has no field here.
-- **An alliance's parties** are listed on its page and in the list. They are the parties nominated under it, so they are changed by changing the nominations.
+- **An alliance's parties** are listed on its page and in the list. They are the parties nominated under it, so they are changed by changing the nominations, on the party's page.
 - **What voters see.** Beside the confirmation the form says whether voters see the entity, or will once it is saved, and every reason why not: it is not confirmed, it has no confirmed nomination, the party or alliance above its nomination is not confirmed, or the Voter App is not open. The confirmation dialog of the contestant page says the same.
 - **Deleting.** **Delete** lists what goes with the entity: its answers, nominations, unused invitations and, for a party, factions, and the accounts that can no longer edit it, which are kept. When answers or nominations go, the name has to be typed. The delete is made only if it still does what was shown, and takes the entity's stored files along. An entity under whose nomination others are listed is not offered for deletion.
 - **The record.** A create, a save and a delete add rows to `admin_audit_log` with the names of the columns or the ids of the questions written, a delete as `entity.delete`.
+
+### Inviting contestants
+
+A candidate or a party is invited by email or by a registration code, as far as the project's registration modes allow each for its type; a mode that is not allowed is not offered, and the database refuses it with `OV017`.
+
+- **One at a time.** The form that adds a candidate or a party also takes its first nomination and its invitation, and creates all three or none. The contestant page adds an invitation later.
+- **A registration code** is shown once, with a button that copies it, because the database keeps only its hash. A code that is replaced by a new one stops working.
+- **Many at once.** Rows of the contestant list are selected one by one, by the page, or all that the filters match. **Make registration codes** makes a code for each selected contestant that has no account and no open invitation and downloads the names, the external ids and the codes as an XLSX file. The dialog says that the codes cannot be shown again, and offers new codes in place of the open ones.
+- **The announcement.** An invitation by email mails nothing. **Announce invitations** mails the invited people of the selected contestants where to ask for a sign-in link, after a dialog that says how many addresses it goes to and how many contestants are left out. The mail holds no link that signs anyone in (see [Email](/developers-guide/backend/email#the-announcement)).
+- **The record.** `invitation.create`, `invitation.reissue` and `invitation.announce` in the contestant's history.
 
 ## Acting as a contestant
 
@@ -100,11 +110,12 @@ The form is in a dialog the root layout mounts once, opened from the Admin App's
 
 The contestant page shows the contestant's nominations between its details and its accounts, read through `admin_get_nomination_panel`. Each nomination shows its election, constituency, party (an alliance, for a party's nomination), the party's status (requested, unconfirmed party made by a contestant, linked or none), its election symbol and whether it is confirmed. A requested party shows the name the contestant asked for and offers no confirmation: a note says the request is resolved first and links to Pending tasks.
 
-- **Who.** A holder of `nomination.confirm` saves the symbol inline, confirms or unconfirms one nomination after an inline prompt that says what voters will see (now, when the contestant is confirmed, or once the contestant is confirmed too), and confirms every confirmable nomination at once with **Confirm all**, which lists them in a dialog. A project editor sees the panel read-only, with no symbol field and no confirmation controls.
-- **Editing.** **Edit nominations** opens the contestant's nomination editor by acting as the contestant (above), so there is one nomination editor. The panel's own writes are an admin's and are not bound by the contestant editing lock.
+- **Adding, editing and removing.** A holder of `project.edit_nominations` adds, edits and removes nominations in a dialog: the election, the constituency, the round where the election has several, the party or alliance, the number and the confirmation. The pages of alliances and factions have the same panel. Only elections whose nomination shape admits the entity's type are offered, and the database refuses the rest with `OV016`. A party or alliance with no nomination of its own at that place gets one, not confirmed. Neither the shape's required party (`OV008`) nor a nomination that others are listed under (`OV005`) can be taken away.
+- **Who confirms.** A holder of `nomination.confirm` saves the symbol inline, confirms or unconfirms one nomination after an inline prompt that says what voters will see (now, when the contestant is confirmed, or once the contestant is confirmed too), and confirms every confirmable nomination at once with **Confirm all**, which lists them in a dialog. A project editor has no confirmation controls.
+- **Editing.** **Edit nominations** opens the contestant's nomination editor by acting as the contestant (above), under the contestant's own rules. The panel's own writes are an admin's and are not bound by the contestant editing lock.
 - **Confirmation stays.** An admin's symbol change keeps a confirmed nomination confirmed; a contestant's own change unconfirms it, so it comes back for review.
 - **Conflicts.** Every write carries the version the panel read. A write over a newer nomination is refused and the panel reloads; a partial Confirm all says how many of the nominations it confirmed. A contestant's nomination editor opened before an admin's panel write, or before a Pending tasks resolution, is refused on its next save and then shows the admin's version.
-- **The audit.** `nomination.symbol`, `nomination.confirm` and `nomination.unconfirm`, naming the nomination; the history lists them.
+- **The audit.** `nominations.write`, `nomination.delete`, `nomination.symbol`, `nomination.confirm` and `nomination.unconfirm`, naming the nomination; the history lists them.
 
 ## Name-change requests
 

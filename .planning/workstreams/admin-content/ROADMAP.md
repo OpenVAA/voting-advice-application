@@ -227,7 +227,7 @@ Full details: `.planning/milestones/v2.21-ROADMAP.md` · requirements: `.plannin
 | 281. Shared Collection Tooling | v2.24 | 5/5 | Complete | 2026-12-24 |
 | 282. Elections, Constituency Groups and Constituencies | v2.24 | 4/4 | Complete | 2026-12-24 |
 | 283. Organizations, Candidates, Alliances and Factions | v2.24 | 4/4 | Complete | 2026-12-24 |
-| 284. Predefined Nominations and Invitations | v2.24 | 0/TBD | Not started | - |
+| 284. Predefined Nominations and Invitations | v2.24 | 4/4 | Complete | 2026-12-24 |
 | 285. Structure Import and Export | v2.24 | 0/TBD | Not started | - |
 | 286. Entity Import and Export | v2.24 | 0/TBD | Not started | - |
 | 287. App and Project Settings | v2.24 | 0/TBD | Not started | - |

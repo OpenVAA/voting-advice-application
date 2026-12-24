@@ -64,11 +64,11 @@
 
 ### Predefined nominations and invitations (NOM)
 
-- [ ] **NOM-01**: An admin adds, edits and removes an entity's nominations (election, constituency, round, parent, symbol, confirmed) from the entity's page, under the election's nomination shape.
-- [ ] **NOM-02**: An admin invites an entity by email or by registration code when creating it or later. A code is shown once, can be copied, and can be replaced by a new one.
-- [ ] **NOM-03**: An admin invites many selected entities at once. The generated codes are downloaded as a file, and the page says that they cannot be shown again.
-- [ ] **NOM-04**: Only the registration modes the project allows for the entity type are offered.
-- [ ] **NOM-05**: An admin can mail an announcement to invited people. It names the application and where to ask for a link, and carries no sign-in token.
+- [x] **NOM-01**: An admin adds, edits and removes an entity's nominations (election, constituency, round, parent, symbol, confirmed) from the entity's page, under the election's nomination shape.
+- [x] **NOM-02**: An admin invites an entity by email or by registration code when creating it or later. A code is shown once, can be copied, and can be replaced by a new one.
+- [x] **NOM-03**: An admin invites many selected entities at once. The generated codes are downloaded as a file, and the page says that they cannot be shown again.
+- [x] **NOM-04**: Only the registration modes the project allows for the entity type are offered.
+- [x] **NOM-05**: An admin can mail an announcement to invited people. It names the application and where to ask for a link, and carries no sign-in token.
 
 ### Import and export (IO)
 

@@ -111,7 +111,15 @@ The list reads every row and searches, sorts and pages them on the server, so it
   `entityForm.ts` reads what they post, and the row's route needs `?/save` in `UNCAPPED_ACTIONS`.
 - `lib/admin/structure/structure.ts` and `lib/admin/entities/entities.ts` are the real examples.
 
-Not covered yet: row selection, and filters besides the search.
+Not covered yet: row selection, and filters besides the search. The contestant list has both; its bulk actions
+(`lib/admin/contestants/components/ContestantBulkActions.svelte`) are the example of a `bulk` snippet with `createRowSelection`.
+
+### Nominations of an entity
+
+`EntityNominations` (`lib/admin/nominations/components/index.ts`) is the panel of any entity's nominations, with the dialog that
+adds and edits one; `NominationFields` is the form inside it, used by the page that creates a contestant as well. The server side is
+`lib/server/admin/nominations.ts` (the choices, the save and the delete), and `entityRoutes.ts` adds it to the row page of a
+described entity collection. `nominationDraft.ts` holds the draft, its rules under the nomination shape and what is sent.
 `collections/fixtures/sampleCollection.ts` is a whole example, used by the tests.
 
 Conventions:

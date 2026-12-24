@@ -2,18 +2,18 @@
 gsd_state_version: 1.0
 milestone: v2.24
 milestone_name: Admin App — Complete
-current_phase: 284
+current_phase: 285
 current_plan: None
 status: planning
-stopped_at: Phase 283 complete; Phase 284 awaits the operator's go-ahead
-last_updated: "2026-12-24T02:00:00.000Z"
-last_activity: 2026-12-24 — Phase 283 completed
+stopped_at: Phase 284 complete; Phase 285 awaits the operator's go-ahead
+last_updated: "2026-12-24T05:00:00.000Z"
+last_activity: 2026-12-24 — Phase 284 completed
 progress:
   total_phases: 13
-  completed_phases: 4
-  total_plans: 20
-  completed_plans: 20
-  percent: 31
+  completed_phases: 5
+  total_plans: 24
+  completed_plans: 24
+  percent: 38
 ---
 
 # Project State
@@ -23,18 +23,18 @@ progress:
 See `REQUIREMENTS.md` (rulings R1–R4, assumptions A1–A8), `ROADMAP.md` § v2.24 and `DEPLOYMENT-READINESS-FIXES.md` beside this file.
 
 **Core value:** A reliable, well-tested VAA framework that developers can confidently extend, customize, and deploy for real elections.
-**Current focus:** Phase 284, Predefined Nominations and Invitations.
+**Current focus:** Phase 285, Structure Import and Export.
 
 ## Current Position
 
-Phase: 284 of 280–292
+Phase: 285 of 280–292
 Plan: not planned
-Status: Waiting for the operator's go-ahead. Phases 280 to 283 are recorded in their `28N-SUMMARY.md`
+Status: Waiting for the operator's go-ahead. Phases 280 to 284 are recorded in their `28N-SUMMARY.md`
 Branch: `claude/project-thread-qscwke`, cut from `ship/v2.23-13-planning` at `05604c81f`
 
 ## Progress
 
-**Phases Complete:** 4 of 13
+**Phases Complete:** 5 of 13
 **Last full run on record (the base's):** CI run 51303701576 on the tree of `7987581bf7`, 1199 passed in `e2e-tests`. The base has later commits.
 
 ## Accumulated Context
