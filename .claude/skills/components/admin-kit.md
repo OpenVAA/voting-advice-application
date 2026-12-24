@@ -69,11 +69,14 @@ Conventions:
   link focuses the exact control. A new sub-editor takes the same `id` base prop. `ScopeFields` derives
   its group ids with `scopeGroupIds(id)` and the group a scope error links to with `scopeErrorGroup`, both
   in `scopeFields.ts`, which the forms call too.
-- **Unsaved work is held through `holdUnsavedNavigation`** (`#lib/components/preventNavigation`): the
-  question editor, the category form and the list's reorder mode call it at init with `isActive`, `ask`
-  (open the page's Leave without saving dialog), `keep` and `discard`, and follow an agreed navigation
-  with the returned `follow`. It registers the guard Log out reads, so none of them writes its own
-  `beforeNavigate` or `beforeunload`.
+- **Unsaved work is held through `holdUnsavedNavigation`** (`#lib/components/preventNavigation`), which
+  `LeaveDialog` (`apps/frontend/src/lib/admin/components/dialog/index.ts`) calls at init and joins to the
+  Leave without saving dialog. The question editor, the category form, the list's reorder mode and the
+  Branding page each render one, with `isActive`, `keep` (focuses the unsaved work), an optional
+  `onDiscard` for Log out, and the dialog's texts; its exported `follow` leaves without asking. It
+  registers the guard Log out reads, so no page writes its own `beforeNavigate` or `beforeunload`. A page
+  of several forms, such as Branding, has one guard whose `isActive` compares each save form with what it
+  held when it was drawn or last saved.
 - **The dialogs post with `postAction` and read replies with `deserialize`.** The questions page passes
   a `postAction(action, fields)` (an `ImportPostAction`) that `fetch`es `?/<action>` with the
   `x-sveltekit-action: true` header and returns `deserialize(await response.text())`, or `null` when

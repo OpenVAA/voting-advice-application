@@ -5,7 +5,7 @@
 The project's colours, font, images, content page heroes and partner logos, in five groups that save and reset independently: Colours (`ColorForm`), Font (`FontForm`), Images (six `ImageSlotForm`s), Content pages (five page hero `ImageSlotForm`s) and Partner logos (`PartnerLogoList`). Each group's head says whether the app uses the default or custom values and, while it does not use the default, offers a Reset behind a dialog.
 
 - A caller without the permission sees the forbidden notice and no form; a load that failed says so and shows no group.
-- A stored member that does not validate is named in an alert above the groups, and every Save, image Remove and Reset of a group it lies outside of is blocked and described by that alert: writing such a group would write the invalid member back. Saving the group that holds it replaces it.
+- A stored member that does not validate is named in an alert above the groups, and every Save, image Remove and Reset of a group it lies outside of is blocked and described by that alert: writing such a group would write the invalid member back. Saving the colours, the font or the image slot that holds it replaces it. Partner logos are saved one at a time into the stored list, so an invalid one blocks them until the group is reset.
 - Every form is enhanced: its result is announced in the page's one polite live region and shown where the user is. The result of a save stands above its Save, in the kit's sticky save row (`FormActions`), as does that of an image slot's Remove; that of a Reset, and of a partner logo's save or removal that landed, in the group's head; and that of a partner logo's move, or refused removal, under its buttons.
 - A write that landed reloads the page's data while focus stays where it was. When nothing holds the focus after a write or a refusal, such as when a Remove removed its image, focus moves to the Save of the same form or slot, or to the group's heading where there is none, such as after a Reset that hid its button.
 - A content page hero slot whose stored hero is an emoji, a video or none (set by import) says so in a note; saving an image replaces it.
@@ -35,11 +35,10 @@ The project's colours, font, images, content page heroes and partner logos, in f
     SLOT_LABELS
   } from '#lib/admin/branding/components/index.ts';
   import { PARTNER_ACTIONS, refusalText } from '#lib/admin/branding/refusalText.ts';
-  import { ConfirmDialog } from '#lib/admin/components/dialog/index.ts';
+  import { ConfirmDialog, LeaveDialog } from '#lib/admin/components/dialog/index.ts';
   import { AdminPage } from '#lib/admin/components/page/index.ts';
   import { StatusBanner } from '#lib/admin/components/statusBanner/index.ts';
   import { Button } from '#lib/components/button/index.ts';
-  import { holdUnsavedNavigation } from '#lib/components/preventNavigation/index.ts';
   import { getAdminContext } from '#lib/contexts/admin/index.ts';
   import { applyAction, enhance } from '$app/forms';
   import { invalidateAll } from '$app/navigation';
@@ -51,7 +50,6 @@ The project's colours, font, images, content page heroes and partner logos, in f
   } from '#lib/admin/branding/brandingAction.type.ts';
   import type { BrandingGroup } from '#lib/admin/branding/brandingGroups.ts';
   import type { FormStatus } from '#lib/admin/components/formActions/index.ts';
-  import type { HeldLeave } from '#lib/components/preventNavigation/index.ts';
   import type { SubmitFunction } from '$app/forms';
   import type { PageData } from './$types';
 
@@ -121,6 +119,12 @@ The project's colours, font, images, content page heroes and partner logos, in f
   function blockedReasonOf(group: BrandingGroup): string | undefined {
     return editor && issuesOutsideGroup(editor.invalidMembers, group).length > 0 ? invalidStoredId : undefined;
   }
+
+  /** The id of the alert that blocks the partner logos: a save of one goes into the stored list, which is refused while any entry of it is invalid. */
+  const partnerLogosBlockedId = $derived(
+    blockedReasonOf('partnerLogos') ??
+      (editor?.invalidMembers.some(({ path }) => path.split('.')[0] === 'partnerLogos') ? invalidStoredId : undefined)
+  );
 
   function headingId(group: BrandingGroup): string {
     return `${uid}-${group}`;
@@ -215,7 +219,7 @@ The project's colours, font, images, content page heroes and partner logos, in f
     return undefined;
   }
 
-  /** What each save form held when it was drawn or last saved, see {@link editsOf}. */
+  /** What each save form held when it was drawn or when an action in it last landed, see {@link editsOf}. The removal of an image other than the light one changes no posted field, so when it lands in a form with unsaved edits, the form keeps its baseline and the edits stay unsaved. */
   const baselines = new WeakMap<HTMLFormElement, string>();
   /** The forms whose edits a leave would lose. */
   const SAVE_FORMS = 'form[action^="?/save"]';
@@ -243,47 +247,20 @@ The project's colours, font, images, content page heroes and partner logos, in f
     return node.closest('fieldset')?.querySelector<HTMLFormElement>(SAVE_FORMS) ?? null;
   }
 
+  /** Whether a save form differs from its baseline. */
+  function isChanged(form: HTMLFormElement): boolean {
+    const baseline = baselines.get(form);
+    return baseline !== undefined && editsOf(form) !== baseline;
+  }
+
   /** The first save form on the page that differs from its baseline. */
   function firstChangedForm(): HTMLFormElement | undefined {
-    return [...document.querySelectorAll<HTMLFormElement>(SAVE_FORMS)].find((form) => {
-      const baseline = baselines.get(form);
-      return baseline !== undefined && editsOf(form) !== baseline;
-    });
+    return [...document.querySelectorAll<HTMLFormElement>(SAVE_FORMS)].find(isChanged);
   }
 
   function focusChangedForm(): void {
     const form = firstChangedForm();
     if (form) saveButtonOf(form)?.focus();
-  }
-
-  /** Where a navigation held by the leave guard was going. */
-  let pendingLeave = $state<HeldLeave | null>(null);
-  /** Whether the admin chose to leave without saving. */
-  let leaving = false;
-  let leaveDialog = $state<ConfirmDialog | undefined>();
-
-  const leaveGuard = holdUnsavedNavigation({
-    isActive: () => !submitting && !!firstChangedForm(),
-    ask: (leave) => {
-      pendingLeave = leave;
-      leaveDialog?.openModal();
-    },
-    keep: focusChangedForm,
-    discard: () => {
-      leaving = true;
-    }
-  });
-
-  /** Once the leave dialog has closed: go on to where the navigation was going, or, after Cancel, focus the Save of the first changed form. */
-  function handleLeaveClose(): void {
-    const target = pendingLeave;
-    pendingLeave = null;
-    if (leaving && target) {
-      leaveGuard.follow(target);
-      return;
-    }
-    leaving = false;
-    focusChangedForm();
   }
 
   /** Empty a saved form's file inputs, including those tied to it by its id, and with `notify` tell each of the change. An image `Input` is not told, because it reads an empty change as an invalid file; the reloaded data gives it the stored image. */
@@ -297,7 +274,11 @@ The project's colours, font, images, content page heroes and partner logos, in f
   }
 
   /** The enhance callback of every form on the page. */
-  function submit({ action, formData }: Parameters<SubmitFunction>[0]): ReturnType<SubmitFunction> {
+  function submit({
+    action,
+    formData,
+    formElement: submitted
+  }: Parameters<SubmitFunction>[0]): ReturnType<SubmitFunction> {
     status = null;
     const name = action.search.replace(/^\?\//, '');
     const group = groupOf(name, formData);
@@ -316,6 +297,9 @@ The project's colours, font, images, content page heroes and partner logos, in f
       name === 'movePartnerLogo' && typeof partnerId === 'string'
         ? { id: partnerId, direction: formData.get('direction') === 'up' ? 'up' : 'down' }
         : undefined;
+    const editedForm = saveFormOf(submitted);
+    const keepsBaseline =
+      name.startsWith('remove') && formData.get('variant') !== 'light' && !!editedForm && isChanged(editedForm);
     return async ({ result, formElement }) => {
       submitting = null;
       if (result.type === 'redirect') return applyAction(result);
@@ -344,7 +328,7 @@ The project's colours, font, images, content page heroes and partner logos, in f
         }
         await tick();
         const saved = formElement.isConnected ? saveFormOf(formElement) : null;
-        if (saved) baselines.set(saved, editsOf(saved));
+        if (saved && !keepsBaseline) baselines.set(saved, editsOf(saved));
         if (moved) focusMoved(moved.id, moved.direction);
         if (group && focusIsLost()) (saveButtonOf(formElement) ?? document.getElementById(headingId(group)))?.focus();
         return;
@@ -587,7 +571,7 @@ The project's colours, font, images, content page heroes and partner logos, in f
             entries={editor.partnerLogos}
             version={editor.version}
             {submitting}
-            blockedReasonId={blockedReasonOf('partnerLogos')}
+            blockedReasonId={partnerLogosBlockedId}
             statusOf={(id) => statusAt(partnerPlace(id))}
             issuesOf={(id) => issuesAt(partnerPlace(id))}
             formAttachment={recordWhenDrawn}
@@ -599,18 +583,11 @@ The project's colours, font, images, content page heroes and partner logos, in f
   {/if}
 </AdminPage>
 
-{#if editor}
-  <!-- bind: keep — leaveDialog is a $state single ref; opened by the leave guard while a form has unsaved changes -->
-  <ConfirmDialog
-    bind:this={leaveDialog}
-    destructive
-    title={t('adminApp.branding.leave.title')}
-    confirmLabel={t('adminApp.branding.leave.confirm')}
-    onConfirm={() => {
-      leaving = true;
-    }}
-    onClose={handleLeaveClose}
-    confirmTestId="branding-leave-confirm">
-    <p>{t('adminApp.branding.leave.body')}</p>
-  </ConfirmDialog>
-{/if}
+<LeaveDialog
+  isActive={() => !submitting && !!firstChangedForm()}
+  keep={focusChangedForm}
+  title={t('adminApp.branding.leave.title')}
+  confirmLabel={t('adminApp.branding.leave.confirm')}
+  confirmTestId="branding-leave-confirm">
+  <p>{t('adminApp.branding.leave.body')}</p>
+</LeaveDialog>

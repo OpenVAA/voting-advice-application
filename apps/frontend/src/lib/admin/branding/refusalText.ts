@@ -14,7 +14,6 @@ import {
 } from './components/imageSlotInfo';
 import type { TranslationKey } from '#types/index.ts';
 import type { BrandingActionFailure, RefusedFile } from './brandingAction.type';
-import type { FontSlot } from './brandingGroups';
 
 type Translate = (key: TranslationKey, params?: Record<string, unknown>) => string;
 
@@ -84,20 +83,13 @@ function fileName(target: RefusedFile, formData: FormData, t: Translate): string
   if (posted instanceof File && posted.name) return posted.name;
   switch (target.kind) {
     case 'font':
-      return t(FONT_FILE_LABELS[target.file]);
+      return t(`adminApp.branding.font.files.${target.file}`);
     case 'image':
       return t(IMAGE_VARIANT_LABELS[target.file]);
     case 'partnerLogo':
       return partnerFileLabel(target.file, t);
   }
 }
-
-const FONT_FILE_LABELS: Record<FontSlot, TranslationKey> = {
-  regular: 'adminApp.branding.font.files.regular',
-  bold: 'adminApp.branding.font.files.bold',
-  italic: 'adminApp.branding.font.files.italic',
-  boldItalic: 'adminApp.branding.font.files.boldItalic'
-};
 
 const IMAGE_VARIANT_LABELS: Record<'light' | 'dark', TranslationKey> = {
   light: 'adminApp.branding.images.chooseLight',

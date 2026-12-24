@@ -97,8 +97,10 @@ The form of one partner logo of the branding editor, new or stored: image inputs
   const storedAlt = $derived(JSON.stringify(entry?.alt ?? {}));
   /** The alt text as edited, reset to the stored one whenever that changes. */
   let altText = $derived<LocalizedString>(JSON.parse(storedAlt));
+  /** The stored link, compared by content: reloaded data with the same link leaves an edit in progress alone. */
+  const storedHref = $derived(entry?.href ?? '');
   /** The link as edited, reset to the stored one whenever that changes. */
-  let href = $derived(entry?.href ?? '');
+  let href = $derived(storedHref);
 
   const mainFields = $derived<Array<FileField>>([
     { name: 'light', label: t('adminApp.branding.partnerLogos.light'), url: entry?.url ?? null },

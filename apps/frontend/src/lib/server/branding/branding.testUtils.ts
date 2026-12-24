@@ -24,6 +24,53 @@ export function branding(name: string, ext = 'png'): string {
   return `${PROJECT}/project/branding/00000000-0000-4000-8000-${name.padStart(12, '0')}.${ext}`;
 }
 
+/** A light scheme that passes the contrast checks. */
+export const LIGHT = {
+  primary: '#6b2d7a',
+  secondary: '#555555',
+  accent: '#0a716b',
+  neutral: '#333333',
+  'base-100': '#ffffff',
+  warning: '#a82525'
+};
+
+/** An uploaded font of two stored faces. */
+export const UPLOAD_FONT = {
+  source: 'upload',
+  family: 'Brand',
+  style: 'sans',
+  faces: [
+    { path: branding('f400', 'woff2'), weight: 400 },
+    { path: branding('f700', 'woff2'), weight: 700 }
+  ],
+  metrics: { unitsPerEm: 1000, ascent: 900, descent: -250, lineGap: 0, xWidthAvg: 500 }
+};
+
+/** A stored image for four of the image slots. */
+export const IMAGES = {
+  publisherLogo: { path: branding('a1', 'svg'), pathDark: branding('a2', 'svg') },
+  favicon: { path: branding('b1') },
+  poster: { path: branding('c1'), pathDark: branding('c2'), alt: { en: 'Poster', fi: 'Juliste' } },
+  contestantPoster: { path: branding('d1') }
+};
+
+/** The id of the first stored partner logo. */
+export const PARTNER_A = '3f1c9a52-0000-4000-8000-000000009c01';
+/** The id of the second stored partner logo. */
+export const PARTNER_B = '8b2d4e6f-0000-4000-8000-000000003f02';
+/** Two stored partner logos: one with every member, one with a light image alone. */
+export const PARTNERS = [
+  {
+    id: PARTNER_A,
+    path: branding('p1', 'svg'),
+    pathDark: branding('p2', 'svg'),
+    byLocale: { fi: { path: branding('p3'), pathDark: branding('p4') } },
+    alt: { en: 'Partner A' },
+    href: 'https://example.org/a'
+  },
+  { id: PARTNER_B, path: branding('p5') }
+];
+
 /** A writer whose stored row is `customization` at `version`, whose write answers `save` and whose caller holds the permission when `may`. */
 export function fakeWriter(
   customization: Record<string, unknown>,

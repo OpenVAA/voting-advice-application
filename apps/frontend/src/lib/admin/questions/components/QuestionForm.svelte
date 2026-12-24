@@ -43,7 +43,7 @@ A question as an admin creates or edits it, posted to the page's `save` action.
 <script lang="ts">
   import { SINGLE_CHOICE_QUESTION_TYPE } from '@openvaa/data';
   import { onMount, tick, untrack } from 'svelte';
-  import { ConfirmDialog } from '#lib/admin/components/dialog/index.ts';
+  import { ConfirmDialog, LeaveDialog } from '#lib/admin/components/dialog/index.ts';
   import { ErrorSummary } from '#lib/admin/components/errorSummary/index.ts';
   import { FormActions } from '#lib/admin/components/formActions/index.ts';
   import { FormField } from '#lib/admin/components/formField/index.ts';
@@ -68,7 +68,6 @@ A question as an admin creates or edits it, posted to the page's `save` action.
   import { projectLocaleNames, projectLocales } from '#lib/admin/utils/localeNames.ts';
   import { Button } from '#lib/components/button/index.ts';
   import { Icon } from '#lib/components/icon/index.ts';
-  import { holdUnsavedNavigation } from '#lib/components/preventNavigation/index.ts';
   import { getAppContext } from '#lib/contexts/app/index.ts';
   import { concatClass } from '#lib/utils/components.ts';
   import { isBlankText } from '#lib/utils/localizedText.ts';
@@ -91,7 +90,6 @@ A question as an admin creates or edits it, posted to the page's `save` action.
   import type { ReadinessReason } from '#lib/admin/questions/readiness.ts';
   import type { CategoryType, SemanticChange } from '#lib/admin/questions/semanticDiff.ts';
   import type { AnswerTotal } from '#lib/api/adminWriter.ts';
-  import type { HeldLeave } from '#lib/components/preventNavigation/index.ts';
   import type { TranslationKey } from '#types/index.ts';
   import type { SubmitFunction } from '$app/forms';
   import type { QuestionFormActionResult, QuestionFormProps } from './QuestionForm.type';
@@ -199,23 +197,7 @@ A question as an admin creates or edits it, posted to the page's `save` action.
     untrack(() => openConfirmation(reply.changes, reply.counts));
   });
 
-  /** Where a navigation held by the leave guard was going. */
-  let pendingLeave = $state<HeldLeave | null>(null);
-  /** Whether the admin chose to leave without saving. */
-  let leaving = false;
-  let leaveDialog = $state<ConfirmDialog | undefined>();
-
-  const leaveGuard = holdUnsavedNavigation({
-    isActive: () => dirty && !saving,
-    ask: (leave) => {
-      pendingLeave = leave;
-      leaveDialog?.openModal();
-    },
-    keep: focusSave,
-    discard: () => {
-      leaving = true;
-    }
-  });
+  let leaveDialog = $state<LeaveDialog | undefined>();
 
   const expectedVersion = $derived(newer?.row.updated_at ?? question?.updated_at ?? '');
   const answerTotal = $derived(totalOf(counts));
@@ -590,18 +572,6 @@ A question as an admin creates or edits it, posted to the page's `save` action.
     formElement?.requestSubmit();
   }
 
-  /** Once the leave dialog has closed: go on to where the navigation was going, or, after Cancel, focus Save question. */
-  function handleLeaveClose(): void {
-    const target = pendingLeave;
-    pendingLeave = null;
-    if (leaving && target) {
-      leaveGuard.follow(target);
-      return;
-    }
-    leaving = false;
-    focusSave();
-  }
-
   function categoryTypeOf(categoryId: string): CategoryType | undefined {
     return categories.find(({ id }) => id === categoryId)?.category_type;
   }
@@ -625,7 +595,7 @@ A question as an admin creates or edits it, posted to the page's `save` action.
 
   /** Leave for the questions list, discarding the changes, without the leave dialog. A button, so no modified click can open the list elsewhere and leave the guard released. */
   function cancel(): void {
-    leaveGuard.follow({ url: new URL(getRoute.current('AdminAppQuestions'), window.location.href) });
+    leaveDialog?.follow({ url: new URL(getRoute.current('AdminAppQuestions'), window.location.href) });
   }
 
   function changedOf(
@@ -935,16 +905,13 @@ A question as an admin creates or edits it, posted to the page's `save` action.
   <p>{t('adminApp.questions.editor.confirm.consequence')}</p>
 </ConfirmDialog>
 
-<!-- bind: keep — leaveDialog is a $state single ref; opened by the leave guard while the form has unsaved changes -->
-<ConfirmDialog
+<!-- bind: keep — leaveDialog is a $state single ref; followed by the form's Cancel -->
+<LeaveDialog
   bind:this={leaveDialog}
-  destructive
+  isActive={() => dirty && !saving}
+  keep={focusSave}
   title={t('adminApp.questions.editor.leave.title')}
   confirmLabel={t('adminApp.questions.editor.leave.confirm')}
-  onConfirm={() => {
-    leaving = true;
-  }}
-  onClose={handleLeaveClose}
   confirmTestId="admin-question-editor-leave-confirm">
   <p>{t('adminApp.questions.editor.leave.body')}</p>
-</ConfirmDialog>
+</LeaveDialog>

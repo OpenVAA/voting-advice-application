@@ -34,7 +34,7 @@ A question category as an admin creates or edits it, posted to the page's `save`
 <script lang="ts">
   import { QUESTION_CATEGORY_TYPE } from '@openvaa/data';
   import { onMount, tick, untrack } from 'svelte';
-  import { ConfirmDialog } from '#lib/admin/components/dialog/index.ts';
+  import { ConfirmDialog, LeaveDialog } from '#lib/admin/components/dialog/index.ts';
   import { ErrorSummary } from '#lib/admin/components/errorSummary/index.ts';
   import { FormActions } from '#lib/admin/components/formActions/index.ts';
   import { FormField } from '#lib/admin/components/formField/index.ts';
@@ -47,7 +47,6 @@ A question category as an admin creates or edits it, posted to the page's `save`
   import { projectLocaleNames, projectLocales } from '#lib/admin/utils/localeNames.ts';
   import { Button } from '#lib/components/button/index.ts';
   import { RadioGroup } from '#lib/components/input/index.ts';
-  import { holdUnsavedNavigation } from '#lib/components/preventNavigation/index.ts';
   import { getAppContext } from '#lib/contexts/app/index.ts';
   import { concatClass } from '#lib/utils/components.ts';
   import { enhance } from '$app/forms';
@@ -57,7 +56,6 @@ A question category as an admin creates or edits it, posted to the page's `save`
   import type { QuestionCategoryType } from '@openvaa/data';
   import type { ErrorSummaryItem } from '#lib/admin/components/errorSummary/index.ts';
   import type { CategoryFormError, CategoryFormField } from '#lib/admin/questions/categoryForm.ts';
-  import type { HeldLeave } from '#lib/components/preventNavigation/index.ts';
   import type { TranslationKey } from '#types/index.ts';
   import type { SubmitFunction } from '$app/forms';
   import type { CategoryFormProps } from './CategoryForm.type';
@@ -232,23 +230,7 @@ A question category as an admin creates or edits it, posted to the page's `save`
     category ? categoryTitle(category, ctx.locale, t) : t('adminApp.questions.category.untitled')
   );
 
-  /** Where a navigation held by the leave guard was going. */
-  let pendingLeave = $state<HeldLeave | null>(null);
-  /** Whether the admin chose to leave without saving. */
-  let leaving = false;
-  let leaveDialog = $state<ConfirmDialog | undefined>();
-
-  const leaveGuard = holdUnsavedNavigation({
-    isActive: () => dirty && !saving,
-    ask: (leave) => {
-      pendingLeave = leave;
-      leaveDialog?.openModal();
-    },
-    keep: () => saveElement()?.focus(),
-    discard: () => {
-      leaving = true;
-    }
-  });
+  let leaveDialog = $state<LeaveDialog | undefined>();
 
   onMount(async () => {
     await tick();
@@ -290,21 +272,9 @@ A question category as an admin creates or edits it, posted to the page's `save`
     };
   }
 
-  /** Once the leave dialog has closed: go on to where the navigation was going, or, after Cancel, focus Save category. */
-  function handleLeaveClose(): void {
-    const target = pendingLeave;
-    pendingLeave = null;
-    if (leaving && target) {
-      leaveGuard.follow(target);
-      return;
-    }
-    leaving = false;
-    saveElement()?.focus();
-  }
-
   /** Leave for the questions list, discarding the changes, without the leave dialog. */
   function cancel(): void {
-    leaveGuard.follow({ url: new URL(getRoute.current('AdminAppQuestions'), window.location.href) });
+    leaveDialog?.follow({ url: new URL(getRoute.current('AdminAppQuestions'), window.location.href) });
   }
 
   async function confirmTypeChange(): Promise<void> {
@@ -478,16 +448,13 @@ A question category as an admin creates or edits it, posted to the page's `save`
   </p>
 </ConfirmDialog>
 
-<!-- bind: keep — leaveDialog is a $state single ref; opened by the leave guard while the form has unsaved changes -->
-<ConfirmDialog
+<!-- bind: keep — leaveDialog is a $state single ref; followed by the form's Cancel -->
+<LeaveDialog
   bind:this={leaveDialog}
-  destructive
+  isActive={() => dirty && !saving}
+  keep={() => saveElement()?.focus()}
   title={t('adminApp.questions.category.leave.title')}
   confirmLabel={t('adminApp.questions.category.leave.confirm')}
-  onConfirm={() => {
-    leaving = true;
-  }}
-  onClose={handleLeaveClose}
   confirmTestId="admin-question-category-leave-confirm">
   <p>{t('adminApp.questions.category.leave.body')}</p>
-</ConfirmDialog>
+</LeaveDialog>

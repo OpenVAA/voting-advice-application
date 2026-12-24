@@ -8,6 +8,7 @@ import { themeFormValues } from '#lib/admin/branding/themeForm.ts';
 import { polyfillDialogs } from '#lib/components/modal/dialogPlatform.testUtils.ts';
 import { expectNoAxeViolations } from '#lib/testing/axe.ts';
 import type { Component } from 'svelte';
+import type { BrandingPartnerLogoSummary } from '#lib/admin/branding/brandingAction.type.ts';
 
 function t(key: string, params?: Record<string, unknown>): string {
   return params ? `${key}${JSON.stringify(params)}` : key;
@@ -207,7 +208,7 @@ describe('the page states', () => {
     const { target } = render({ mayEdit: true, loadFailed: true });
     expect(textOf(byTestId(target, 'branding-load-failed'))).toBe(`${KEY}.loadFailed`);
     expect(target.querySelector('form')).toBeNull();
-    expect(target.querySelector('h2')).toBeNull();
+    expect(target.querySelector('section')).toBeNull();
   });
 
   it('shows the five groups, each headed by a focusable h2, with their forms', () => {
@@ -454,7 +455,7 @@ describe('the action results', () => {
 
 const BASE = 'http://127.0.0.1:54321/storage/v1/object/public/public-assets/p/project/branding';
 
-function partner(id: string) {
+function partner(id: string): BrandingPartnerLogoSummary {
   return { id, url: `${BASE}/${id}.png`, urlDark: null, byLocale: {}, alt: { en: `Partner ${id}` }, href: null };
 }
 
@@ -719,13 +720,17 @@ describe('the partner logos group', () => {
     expect(save.getAttribute('aria-disabled')).toBe('true');
   });
 
-  it('blocks the other groups, not its own, while a partner logo is invalid', () => {
+  it('blocks every group’s Save and the list, but not the partner logos’ Reset, while a partner logo is invalid', () => {
     const { target } = render(
       withPartners(PARTNERS, { invalidMembers: [{ path: 'partnerLogos.0.href', message: 'Invalid URL' }] })
     );
     expect(saveOf(target, '?/saveColors').getAttribute('aria-disabled')).toBe('true');
     const up = partnerItem(target, 'b').querySelector('[data-testid="branding-partner-logo-up"]')!;
-    expect(up.getAttribute('aria-disabled')).toBeNull();
+    expect(up.getAttribute('aria-disabled')).toBe('true');
+    expect(up.getAttribute('aria-describedby')).toContain(byTestId(target, 'branding-invalid-stored')!.id);
+    openAddForm(target);
+    expect(byTestId(target, 'branding-partner-logo-save')!.getAttribute('aria-disabled')).toBe('true');
+    expect(byTestId(target, 'branding-reset-partnerLogos')!.getAttribute('aria-disabled')).toBeNull();
   });
 });
 
@@ -874,6 +879,43 @@ describe('unsaved edits', () => {
     });
     await deliver(slot.querySelector<HTMLFormElement>('form[action="?/removeImage"]')!, saved('imageRemoved'));
     expect(leave()).toBe(false);
+  });
+
+  it('stay in a slot whose dark image removal has landed', async () => {
+    const poster = { url: 'http://x/a.png', urlDark: 'http://x/b.png', alt: { en: 'A poster' } };
+    const data = editorData();
+    const { target, setData } = render({ ...data, images: { ...data.images, poster } });
+    await settle();
+    const slot = byTestId(target, 'branding-image-slot-poster')!;
+    const alt = byTestId(slot, 'branding-image-alt')!.querySelector<HTMLInputElement>('input[lang="en"]')!;
+    type(alt, 'Another poster');
+    mocks.invalidateAll.mockImplementation(async () => {
+      setData({ ...data, images: { ...data.images, poster: { ...poster, urlDark: null } } });
+      return undefined;
+    });
+    const removal = [...slot.querySelectorAll<HTMLFormElement>('form[action="?/removeImage"]')].find(
+      (form) => new FormData(form).get('variant') === 'dark'
+    )!;
+    await deliver(removal, saved('imageRemoved'));
+    expect(alt.value).toBe('Another poster');
+    expect(leave()).toBe(true);
+  });
+
+  it('stay in a partner logo form whose dark image removal has landed', async () => {
+    const stored = { ...partner('a'), urlDark: 'http://x/dark.png' };
+    const { target, setData } = render(withPartners([stored]));
+    await settle();
+    byTestId(partnerItem(target, 'a'), 'branding-partner-logo-edit')!.click();
+    await settle();
+    const link = byTestId(target, 'branding-partner-logo-href')!.querySelector('input')!;
+    type(link, 'https://b.example');
+    mocks.invalidateAll.mockImplementation(async () => {
+      setData(withPartners([{ ...stored, urlDark: null }]));
+      return undefined;
+    });
+    await deliver('form[action="?/removePartnerLogoImage"]', saved('partnerLogoImageRemoved'));
+    expect(link.value).toBe('https://b.example');
+    expect(leave()).toBe(true);
   });
 
   it('are none while a save is in progress', async () => {
