@@ -1,0 +1,18 @@
+{
+  "adminApp.argumentCondensation": {
+    "title": "Zesummefaassung vun Argumenter",
+    "description": "Fasst d’Argumenter zu de Meenungsfroen zesummen a verwalt se.",
+    "generate": {
+      "allQuestions": "Argumenter fir all Meenungsfroe generéieren",
+      "button": "Argumenter generéieren",
+      "buttonLoading": "Gëtt generéiert…",
+      "noQuestionsForElection": "Fir déi ausgewielte Wal goufe keng Meenungsfroe fonnt.",
+      "selectElection": "Wal auswielen",
+      "selectElectionPlaceholder": "Wielt eng Wal aus…",
+      "selectedQuestions": "Argumenter nëmme fir déi ausgewielte Froe generéieren",
+      "selectAll": "All auswielen",
+      "unselectAll": "All deselektéieren",
+      "failed": "D’Aufgab konnt net gestart ginn. Probéiert et nach eng Kéier."
+    }
+  }
+}

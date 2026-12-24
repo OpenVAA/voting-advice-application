@@ -1,0 +1,224 @@
+{
+  "components": {
+    "accordionSelect": {
+      "collapsedAriaInfo": "Puuduta kõigi valikute kuvamiseks",
+      "listboxAriaLabel": "Vali suvand"
+    },
+    "constituencySelector": {
+      "selectPrompt": "Vali {constituencyGroup}"
+    },
+    "headingGroup": {
+      "roleDescription": "Pealkirjarühm"
+    },
+    "input": {
+      "addImage": "Lisa pilt",
+      "allSelected": "Kõik valitud",
+      "changeImage": "Vaheta pilt",
+      "colorPicker": "Värvivalija",
+      "deleteOption": "Eemalda valik: {option}",
+      "error": {
+        "fileLoadingError": "Faili laadimine ebaõnnestus.",
+        "invalidColor": "Värv ei kehti. Sisesta hex-kood, näiteks #2546a8.",
+        "invalidDate": "Kuupäev ei ole kehtiv.",
+        "invalidEmail": "E-posti aadress ei kehti.",
+        "invalidFile": "Fail on sobimatu.",
+        "invalidNumber": "Number ei ole kehtiv.",
+        "invalidUrl": "Veebiaadress ei ole kehtiv.",
+        "oversizeFile": "Fail on liiga suur. Maksimaalne suurus on {maxFilesize} MB."
+      },
+      "errorWithLabel": "{label}: {error}",
+      "hideTranslations": "Peida",
+      "hideTranslationsLabel": "Peida tõlked",
+      "imageInfo": "Pildi maksimaalne suurus on {maxFilesize} MB. Palun ole kannatlik salvestamisel, sest pildi laadimine võib veidi aega võtta.",
+      "itemPosition": "kirje {position}/{count}",
+      "moveOptionDown": "Liiguta {option} alla, {position}, {field}",
+      "moveOptionUp": "Liiguta {option} üles, {position}, {field}",
+      "multilingualInfo": "Soovi korral saad sisestada oma vastuse kõigis rakenduse keeltes.",
+      "noColor": "Värv puudub",
+      "noImage": "Pilt puudub",
+      "noneSelected": "Midagi pole valitud",
+      "optionAdded": "{option} lisatud. {selection}",
+      "optionMoved": "{option} on nüüd kohal {position}/{count}",
+      "optionRemoved": "{option} eemaldatud. {selection}",
+      "removeOptionInField": "Eemalda valik: {option}, {position}, {field}",
+      "requiredLocaleInfo": "Nõutav keel: {language}. Teised keeled on valikulised.",
+      "selectAnother": "Vali veel",
+      "selectFirst": "Vali esimene",
+      "selectOne": "Vali",
+      "selectedOptions": "Valitud: {options}",
+      "showTranslations": "Tõlked"
+    },
+    "matchScore": {
+      "label": "sobivus",
+      "score": "{score}%"
+    },
+    "multipleTextInput": {
+      "add": "Lisa kirje",
+      "itemMoved": "Kirje on nüüd kohal {position}/{count}",
+      "itemRemoved": "Kirje {position} eemaldatud",
+      "moveDown": "Liiguta alla, {position}",
+      "moveUp": "Liiguta üles, {position}",
+      "namedItemMoved": "„{text}“ on nüüd kohal {position}/{count}",
+      "namedItemRemoved": "„{text}“ eemaldatud",
+      "remove": "Eemalda kirje, {position}"
+    },
+    "passwordInput": {
+      "showPassword": "Näita parool"
+    },
+    "passwordValidator": {
+      "met": "Täidetud:",
+      "notMet": "Täitmata:",
+      "strength": "Parooli tugevus"
+    },
+    "preHeading": {
+      "roleDescription": "Pealkirja eelrida"
+    },
+    "preventNavigation": {
+      "unsavedChanges": "Sul on salvestamata muudatusi. Kas oled kindel, et soovid sellelt lehelt lahkuda?"
+    },
+    "questionExtendedInfo": {
+      "title": "Tutvu teemaga"
+    },
+    "ranking": {
+      "added": "{option} lisatud kohale {rank}/{count}.",
+      "capReached": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "Oled järjestanud suurima lubatud arvu ehk 1 valiku. Eemalda see, et valida mõni teine.",
+            "count=*": "Oled järjestanud suurima lubatud arvu ehk {count} valikut. Eemalda üks, et valida mõni teine."
+          }
+        }
+      ],
+      "cleared": "Järjestus tühjendatud.",
+      "complete": "Järjestus on valmis.",
+      "emptyHint": "Vali allolevad valikud eelistuse järjekorras.",
+      "left": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "Jäänud on 1 koht.",
+            "count=*": "Jäänud on {count} kohta."
+          }
+        }
+      ],
+      "moveOptionDown": "Liiguta {option} alla",
+      "moveOptionUp": "Liiguta {option} üles",
+      "moved": "{option} viidud kohale {rank}/{count}.",
+      "notRanked": "Järjestamata",
+      "notRankedList": "Järjestamata: {options}",
+      "poolLabel": "Veel järjestamata",
+      "rankAll": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "Järjesta 1 valik.",
+            "count=*": "Järjesta kõik {count} valikut."
+          }
+        }
+      ],
+      "rankAtLeast": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "Järjesta vähemalt 1 valik.",
+            "count=*": "Järjesta vähemalt {count} valikut."
+          }
+        }
+      ],
+      "rankHeader": "Koht",
+      "rankOption": "Pane {option} kohale {rank}, {question}",
+      "rankRange": "Järjesta {min}–{max} valikut.",
+      "rankTop": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "Vali oma kõige olulisem valik.",
+            "count=*": "Järjesta oma {count} kõige olulisemat valikut."
+          }
+        }
+      ],
+      "removeOption": "Eemalda {option} järjestusest",
+      "removed": "{option} eemaldatud järjestusest.",
+      "rowControl": "{action}, koht {position}/{count}, {question}",
+      "sharedCell": "{both}:",
+      "startOver": "Alusta otsast"
+    },
+    "select": {
+      "noMatchingOptions": "Sinu otsingule vastavaid valikuid ei leitud",
+      "placeholder": "Vali allpool olev valik"
+    },
+    "sendFallback": {
+      "copied": "Kopeeritud lõikelauale.",
+      "copy": "Kopeeri tekst",
+      "copyFailed": "Teksti ei saanud kopeerida. See on nüüd valitud, nii et saad selle ise kopeerida.",
+      "messageLabel": "Sinu sõnum",
+      "truncated": "Sinu sõnum oli e-kirja lingi jaoks liiga pikk, seega sisaldab e-kiri ainult selle algust. Kopeeri ülal olev tekst ja kleebi see e-kirja."
+    },
+    "share": {
+      "button": "Jaga",
+      "copyFailed": "Linki ei õnnestunud kopeerida",
+      "linkCopied": "Link kopeeritud"
+    },
+    "timedModal": {
+      "timeLeft": [
+        {
+          "declarations": ["input seconds"],
+          "selectors": ["seconds"],
+          "match": {
+            "seconds=1": "1 sekund jäänud",
+            "seconds=*": "{seconds} sekundit jäänud"
+          }
+        }
+      ]
+    },
+    "video": {
+      "captionBackground": "Subtiitrite taust",
+      "captionBackgrounds": {
+        "none": "Puudub, kontuuriga tekst",
+        "solid": "Läbipaistmatu",
+        "translucent": "Poolläbipaistev"
+      },
+      "captionColor": "Subtiitrite värv",
+      "captionColors": {
+        "black": "Must valgel",
+        "white": "Valge mustal",
+        "yellow": "Kollane mustal"
+      },
+      "captionSample": "Nii näevad subtiitrid välja.",
+      "captionSize": "Subtiitrite suurus",
+      "captions": "Subtiitrid",
+      "error": "Vabandust, video laadimisel näib olevat raskusi. Võid proovida lehte uuesti laadida või kasutada allpool olevat nuppu tekstivaatele lülitumiseks.",
+      "exitFullscreen": "Välju täisekraanilt",
+      "fullscreen": "Täisekraan",
+      "hideCaptions": "Peida subtiitrid",
+      "jumpBack": "Hüppa tagasi",
+      "jumpForward": "Hüppa edasi",
+      "mute": "Heli välja",
+      "normalSpeed": "Tavaline",
+      "pause": "Paus",
+      "pauseLoop": "Peata taustavideo",
+      "play": "Esita",
+      "playVideo": "Esita video",
+      "playbackSpeed": "Taasesituse kiirus",
+      "progressLabel": "Video edenemine",
+      "progressValue": "{current}, kestus {total}",
+      "replay": "Esita uuesti",
+      "resumeLoop": "Esita taustavideo",
+      "settings": "Video seaded",
+      "showCaptions": "Näita subtiitreid",
+      "showTranscript": "Näita video tekstina",
+      "showVideo": "Näita video",
+      "transcript": "Tekst",
+      "transcriptToggleLabel": "Lülita teksti- ja videovaate vahel",
+      "unmute": "Heli sisse",
+      "unsupportedWarning": "Kahjuks ei toeta sinu brauser seda tüüpi videot.",
+      "video": "Video"
+    }
+  }
+}

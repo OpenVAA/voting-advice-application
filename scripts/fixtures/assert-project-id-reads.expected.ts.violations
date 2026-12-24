@@ -1,0 +1,7 @@
+# The exact `path:line` list `node scripts/assert-project-id-reads.mjs` must report against
+# `assert-project-id-reads.input.ts`, in line order: the four code lines. The JSDoc, the line
+# comment and the block comment that name the variable are absent on purpose.
+scripts/fixtures/assert-project-id-reads.input.ts:18
+scripts/fixtures/assert-project-id-reads.input.ts:19
+scripts/fixtures/assert-project-id-reads.input.ts:20
+scripts/fixtures/assert-project-id-reads.input.ts:21

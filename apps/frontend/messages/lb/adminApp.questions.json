@@ -1,0 +1,491 @@
+{
+  "adminApp.questions": {
+    "title": "Froen",
+    "intro": "D’Froen, op déi d’Wieler äntweren, no Kategorie gruppéiert. Hei publizéiert, sortéiert a läscht Dir se.",
+    "list": {
+      "total": [
+        {
+          "declarations": ["input count", "input categories"],
+          "selectors": ["count", "categories"],
+          "match": {
+            "count=1, categories=1": "1 Fro an 1 Kategorie",
+            "count=*, categories=1": "{count} Froen an 1 Kategorie",
+            "count=1, categories=*": "1 Fro an {categories} Kategorien",
+            "count=*, categories=*": "{count} Froen an {categories} Kategorien"
+          }
+        }
+      ],
+      "shown": [
+        {
+          "declarations": ["input shown", "input total"],
+          "selectors": ["total"],
+          "match": {
+            "total=1": "{shown} vun 1 Fro ugewisen",
+            "total=*": "{shown} vun {total} Froen ugewisen"
+          }
+        }
+      ],
+      "empty": "Dëse Projet huet nach keng Frokategorien. Füügt eng Kategorie bäi, fir unzefänken.",
+      "noResults": "Keng Fro entsprécht de Filteren.",
+      "leftFilter": "Si entsprécht de Filteren net méi a gëtt dofir net méi opgelëscht.",
+      "loadFailed": "D’Froe konnten net geluede ginn. Luet d’Säit nei, fir et nach eng Kéier ze probéieren.",
+      "countsFailed": "D’Zuel vun den Äntwerte konnt net geluede ginn. Froe kënnen eréischt geläscht ginn, wann se geluede gouf."
+    },
+    "actions": {
+      "addCategory": "Kategorie bäifügen",
+      "reorder": "Froen nei sortéieren"
+    },
+    "filters": {
+      "any": "All",
+      "constituency": "Walbezierk",
+      "entityType": "Beäntwert vun",
+      "categoryType": "Kategorietyp",
+      "status": "Publikatiounsstatus",
+      "statusVisible": "Fir d’Wieler siichtbar",
+      "statusHidden": "Fir d’Wieler verstoppt",
+      "statusDraft": "Entworf",
+      "apply": "Filteren uwenden"
+    },
+    "entityTypes": {
+      "candidate": "Kandidaten",
+      "organization": "Parteien"
+    },
+    "categoryTypes": {
+      "opinion": "Meenung",
+      "info": "Hannergrondinformatioun",
+      "opinionHint": "Froen, mat deenen d’Wieler mat de Kandidaten an de Parteie verglach ginn.",
+      "infoHint": "Hannergrondfroen, zum Beispill Alter oder Beruff. Si ginn net beim Matching benotzt."
+    },
+    "types": {
+      "text": "Fräien Text",
+      "number": "Zuel",
+      "boolean": "Jo oder nee",
+      "image": "Bild",
+      "date": "Datum",
+      "multipleText": "Méi Texter",
+      "singleChoiceOrdinal": "Skala",
+      "singleChoiceCategorical": "Eng Wiel",
+      "multipleChoiceCategorical": "Méi Wieler",
+      "preferenceOrder": "Präferenzuerdnung"
+    },
+    "table": {
+      "regionLabel": "Froen an {category}"
+    },
+    "columns": {
+      "position": "#",
+      "question": "Fro",
+      "type": "Typ",
+      "candidateAnswers": "Äntwerte vun de Kandidaten",
+      "partyAnswers": "Äntwerte vun de Parteien",
+      "status": "Publikatiounsstatus",
+      "actions": "Aktiounen"
+    },
+    "question": {
+      "untitled": "Fro ouni Titel",
+      "noExternalId": "Keng extern ID"
+    },
+    "answers": {
+      "unavailable": "Net disponibel"
+    },
+    "status": {
+      "visible": "Fir d’Wieler siichtbar",
+      "draft": "Entworf",
+      "hiddenByCategory": "Verstoppt: hir Kategorie ass en Entworf"
+    },
+    "readiness": {
+      "notReady": "Net prett fir ze publizéieren: {reasons}.",
+      "notReadyToSave": "Dës Fro ass publizéiert, dofir gëtt se nëmme komplett gespäichert: {reasons}.",
+      "nameMissing": "Numm feelt op {languages}",
+      "shortNameMissing": "Kuerzen Numm feelt op {languages}",
+      "infoMissing": "Beschreiwung feelt op {languages}",
+      "choicesTooFew": "manner wéi zwou Optiounen",
+      "choiceLabelsMissing": "Bezeechnunge vun den Optioune feelen op {languages}",
+      "questionsNotReady": "Froen, déi net prett sinn: {questions}"
+    },
+    "category": {
+      "leave": {
+        "title": "Ouni Späicheren erausgoen?",
+        "body": "Är Ännerungen un dëser Kategorie sinn net gespäichert. Wann Dir erausgitt, gi se verluer.",
+        "confirm": "Ouni Späicheren erausgoen"
+      },
+      "untitled": "Kategorie ouni Titel",
+      "meta": [
+        {
+          "declarations": ["input count", "input type", "input status"],
+          "selectors": ["count"],
+          "match": {
+            "count=0": "{type} · Keng Froen · {status}",
+            "count=1": "{type} · 1 Fro · {status}",
+            "count=*": "{type} · {count} Froen · {status}"
+          }
+        }
+      ],
+      "empty": "An dëser Kategorie sinn nach keng Froen.",
+      "edit": "Kategorie änneren",
+      "publish": "Kategorie publizéieren",
+      "unpublish": "Publikatioun vun der Kategorie zréckzéien",
+      "delete": "Kategorie läschen",
+      "newTitle": "Eng Kategorie bäifügen",
+      "editTitle": "Kategorie änneren: {category}",
+      "back": "Zréck bei d’Froen",
+      "sections": {
+        "names": "Nimm",
+        "scope": "Typ an Ëmfang"
+      },
+      "save": "Kategorie späicheren",
+      "saveAgain": "Kategorie nach eng Kéier späicheren",
+      "created": "D’Kategorie {category} gouf als Entworf bäigefüügt.",
+      "saved": "D’Kategorie {category} gouf gespäichert.",
+      "conflict": "Een huet dës Kategorie geännert, nodeems Dir se opgemaach hutt. Luet nei, fir seng Versioun ze gesinn, oder späichert nach eng Kéier, fir se ze ersetzen.",
+      "notReady": "Net gespäichert: eng publizéiert Kategorie an hir publizéiert Froe musse komplett bleiwen: {reasons}.",
+      "reload": "Kategorie nei lueden",
+      "typeChangeTitle": "Den Typ vun {category} änneren?",
+      "typeChangeBody": [
+        {
+          "declarations": ["input total"],
+          "selectors": ["total"],
+          "match": {
+            "total=0": "Hir Froen hunn nach keng Äntwerten. Meenungsfroe gi beim Matching benotzt an Hannergrondfroen net, also ännert d’Ännerung, op wat d’Resultater vun de Wieler baséieren.",
+            "total=1": "Hir Froen hunn 1 Äntwert. Meenungsfroe gi beim Matching benotzt an Hannergrondfroen net, also ännert d’Ännerung, op wat d’Resultater vun de Wieler baséieren.",
+            "total=*": "Hir Froen hunn {total} Äntwerten. Meenungsfroe gi beim Matching benotzt an Hannergrondfroen net, also ännert d’Ännerung, op wat d’Resultater vun de Wieler baséieren."
+          }
+        }
+      ],
+      "typeChangeBodyUnknown": "D’Zuel vun den Äntwerten op hir Froe konnt net gelies ginn, also kënnen et Äntwerten ginn. Meenungsfroe gi beim Matching benotzt an Hannergrondfroen net, also ännert d’Ännerung, op wat d’Resultater vun de Wieler baséieren.",
+      "typeChangeConfirm": "Typ änneren",
+      "errors": {
+        "nameMissing": "Schreift den Numm an der Sprooch: {language}.",
+        "tooLong": "Kierzt den Text: héchstens {max} Zeechen a all Sprooch.",
+        "invalidType": "Wielt Meenung oder Hannergrondinformatioun.",
+        "unknownScope": "E puer vun de gewielte Walen, Walbezierker oder Äntwerter gehéieren net zu dësem Projet. Luet d’Säit nei a wielt nach eng Kéier."
+      }
+    },
+    "publish": {
+      "question": "Publizéieren",
+      "questionDone": "Publizéiert: {question}. D’Wieler gesinn se elo.",
+      "questionDoneHidden": "Publizéiert: {question}. D’Wieler gesinn se, soubal hir Kategorie publizéiert ass.",
+      "refused": "{item} konnt net publizéiert ginn. Net prett: {reasons}.",
+      "categoryTitle": "D’Kategorie {category} publizéieren?",
+      "categoryBody": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=0": "Keng Fro dra gëtt siichtbar: all Froen dra sinn Entwërf.",
+            "count=1": "Duerch d’Publikatioun gëtt 1 Fro dra fir d’Wieler siichtbar.",
+            "count=*": "Duerch d’Publikatioun ginn {count} Froen dra fir d’Wieler siichtbar."
+          }
+        }
+      ],
+      "categoryDraftsStay": [
+        {
+          "declarations": ["input drafts"],
+          "selectors": ["drafts"],
+          "match": {
+            "drafts=1": "1 Entworfsfro dra bleift verstoppt, bis se publizéiert gëtt.",
+            "drafts=*": "{drafts} Entworfsfroen dra bleiwe verstoppt, bis jiddereng publizéiert gëtt."
+          }
+        }
+      ],
+      "categoryConfirm": "Kategorie publizéieren",
+      "categoryDone": [
+        {
+          "declarations": ["input count", "input category"],
+          "selectors": ["count"],
+          "match": {
+            "count=0": "Publizéiert: {category}. Nach keng Fro dra ass siichtbar: all Froen dra sinn Entwërf.",
+            "count=1": "Publizéiert: {category}. 1 Fro ass elo fir d’Wieler siichtbar.",
+            "count=*": "Publizéiert: {category}. {count} Froen sinn elo fir d’Wieler siichtbar."
+          }
+        }
+      ]
+    },
+    "unpublish": {
+      "question": "Zréckzéien",
+      "questionDone": "Zréckgezunn: {question}. D’Wieler gesinn se net méi; hir Äntwerte bleiwen erhalen.",
+      "categoryTitle": "D’Publikatioun vun der Kategorie {category} zréckzéien?",
+      "categoryBody": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=0": "D’Wieler gesinn se net méi.",
+            "count=1": "D’Wieler gesinn se an déi eng Fro dra net méi. D’Äntwerte vun de Kandidaten an de Parteie bleiwen erhalen.",
+            "count=*": "D’Wieler gesinn se an hir {count} Froen net méi. D’Äntwerte vun de Kandidaten an de Parteie bleiwen erhalen."
+          }
+        }
+      ],
+      "categoryConfirm": "Publikatioun zréckzéien",
+      "categoryDone": "Zréckgezunn: {category}. Hir Froe si fir d’Wieler verstoppt."
+    },
+    "delete": {
+      "question": "Läschen",
+      "questionTitle": "D’Fro {question} läschen?",
+      "questionAnswers": [
+        {
+          "declarations": ["input total", "input candidates", "input parties"],
+          "selectors": ["total"],
+          "match": {
+            "total=0": "Nach kee Kandidat a keng Partei huet drop geäntwert.",
+            "total=1": "Beim Läsche gëtt 1 Äntwert ewechgeholl: {candidates} vu Kandidaten an {parties} vu Parteien. Dat kann net réckgängeg gemaach ginn.",
+            "total=*": "Beim Läsche ginn {total} Äntwerten ewechgeholl: {candidates} vu Kandidaten an {parties} vu Parteien. Dat kann net réckgängeg gemaach ginn."
+          }
+        }
+      ],
+      "questionCountsUnknown": "D’Zuel vun den Äntwerte konnt net gelies ginn, dofir kann d’Fro elo net geläscht ginn.",
+      "unpublishOffer": "Fir se virun de Wieler ze verstoppen an d’Äntwerten ze halen, zitt hir Publikatioun amplaz zréck.",
+      "alreadyDraft": "Si ass schonn en Entworf, d’Wieler gesinn se also net.",
+      "unpublishInstead": "Amplaz zréckzéien",
+      "questionConfirm": "Fro läschen",
+      "questionDone": "Geläscht: {question}.",
+      "categoryTitle": "D’Kategorie {category} läschen?",
+      "categoryBody": "D’Kategorie ass eidel. D’Läsche kann net réckgängeg gemaach ginn.",
+      "categoryConfirm": "Kategorie läschen",
+      "categoryDone": "Geläscht: {category}.",
+      "categoryBlockedTitle": "D’Kategorie {category} kann net geläscht ginn",
+      "categoryBlockedBody": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "Si enthält nach 1 Fro. Réckelt se an eng aner Kategorie oder läscht se, a läscht dann d’Kategorie.",
+            "count=*": "Si enthält nach {count} Froen. Réckelt se an eng aner Kategorie oder läscht se, a läscht dann d’Kategorie."
+          }
+        }
+      ]
+    },
+    "reorder": {
+      "instructions": "Zitt eng Zeil un hirem Grëff, oder benotzt Erop réckelen an Erof réckelen. D’Froe bleiwen an hirer eegener Kategorie. Späichert d’Reiefolleg, fir se unzewenden.",
+      "filtersActive": "Läscht d’Filteren, fir nei ze sortéieren: d’Reiefolleg betrëfft all Froen.",
+      "unchanged": "Nach näischt gouf geréckelt.",
+      "save": "Reiefolleg späicheren",
+      "discard": "Nei Reiefolleg verwerfen",
+      "moveCategoryUp": "Kategorie {category} erop réckelen",
+      "moveCategoryDown": "Kategorie {category} erof réckelen",
+      "moveQuestionUp": "{question} erop réckelen",
+      "moveQuestionDown": "{question} erof réckelen",
+      "movedCategory": "Kategorie {category}: Positioun {position} vun {count}.",
+      "movedQuestion": "{question}: Positioun {position} vun {count} an {category}.",
+      "saved": "Déi nei Reiefolleg ass gespäichert.",
+      "failed": "D’Reiefolleg konnt net gespäichert ginn, an déi vireg Reiefolleg ass onverännert. Probéiert nach eng Kéier, oder verwerft déi nei Reiefolleg, fir bei déi al zréckzegoen.",
+      "stale": "Zënter dës Säit geluede gouf, goufe Froen oder Kategorien derbäigesat oder ewechgeholl. Luet nei, fir déi aktuell Lëscht ze sortéieren.",
+      "reload": "Froen nei lueden",
+      "leaveTitle": "Ouni d’Reiefolleg ze späicheren erausgoen?",
+      "leaveBody": "Déi nei Reiefolleg gouf net gespäichert. Wann Dir erausgitt, bleift déi vireg Reiefolleg.",
+      "leaveConfirm": "Ouni Späicheren erausgoen"
+    },
+    "fields": {
+      "name": "Numm",
+      "nameHint": "Gëtt de Wieler als Titel vun der Kategorie gewisen. Fëllt en a alle Sprooche aus, ier Dir publizéiert.",
+      "shortName": "Kuerzen Numm",
+      "shortNameHint": "E méi kuerzen Numm fir enk Plazen, zum Beispill Etiketten. Fakultativ.",
+      "info": "Beschreiwung",
+      "infoHint": "Gëtt de Wieler mat der Kategorie gewisen. Fakultativ.",
+      "categoryType": "Kategorietyp",
+      "elections": "Walen",
+      "constituencies": "Walbezierker",
+      "entityTypes": "Beäntwert vun",
+      "scopeHint": "Loosst alles ouni Hoken, fir et op all unzewenden.",
+      "externalId": "Extern ID",
+      "externalIdHint": "Gëtt beim Import an Export benotzt. Si kann net geännert ginn."
+    },
+    "errors": {
+      "writeFailed": "D’Ännerung konnt net gespäichert ginn. Luet d’Säit nei a probéiert nach eng Kéier."
+    },
+    "editor": {
+      "addQuestion": "Fro derbäisetzen",
+      "newTitle": "Eng Fro derbäisetzen",
+      "editTitle": "Fro änneren: {question}",
+      "summary": {
+        "status": "Zoustand",
+        "answers": "Äntwerten",
+        "answerCounts": "{candidates} vu Kandidaten, {parties} vu Parteien"
+      },
+      "liveNote": "D’Wieler gesinn dës Fro. Gespäichert Ännerunge kommen direkt bei hinnen un.",
+      "sections": {
+        "text": "Text vun der Fro",
+        "answers": "Typ an Äntwerten",
+        "scope": "Kategorie an Ëmfang"
+      },
+      "fields": {
+        "name": "Fro",
+        "nameHint": "D’Fro, op déi d’Wieler äntweren. Fëllt se a alle Sproochen aus, ier Dir publizéiert.",
+        "shortNameHint": "E puer Wierder fir enk Plazen, zum Beispill Resultattabellen. Fakultativ.",
+        "infoHint": "Hannergrond, deen de Wieler mat der Fro gewise gëtt. Fakultativ.",
+        "type": "Äntwerttyp",
+        "typePlaceholder": "Wielt en Typ",
+        "allowOpen": "Eng Erklärung erlaben",
+        "allowOpenHint": "Kandidaten a Parteie kënnen hirer Äntwert eng geschriwwen Erklärung derbäisetzen.",
+        "required": "Äntwert obligatoresch",
+        "requiredHint": "Kandidaten a Parteie gi gefrot, se ze beäntweren, ier se ofschléissen.",
+        "category": "Kategorie",
+        "categoryPlaceholder": "Wielt eng Kategorie",
+        "categoryHint": "Meenungskategorië gi beim Matching benotzt, Hannergrondkategorien net.",
+        "categoryOption": "{category} ({type})",
+        "categoryOptionDraft": "{category} ({type}, Entworf)"
+      },
+      "translations": {
+        "missing": "Feelt op: {languages}."
+      },
+      "typeHints": {
+        "text": "Eng geschriwwen Äntwert.",
+        "number": "Eng Zuel. Setzt hire klengsten an hire gréisste Wäert, fir se beim Matching ze benotzen.",
+        "boolean": "Jo oder neen.",
+        "image": "E Bild, dat de Kandidat oder d’Partei eroplued.",
+        "date": "En Datum.",
+        "multipleText": "Méi kuerz geschriwwen Äntwerten, eng pro Zeil.",
+        "singleChoiceOrdinal": "E Punkt op enger Skala, zum Beispill vu Guer net d’accord bis Ganz d’accord. Gëtt beim Matching mat sengem Wäert benotzt.",
+        "singleChoiceCategorical": "Eng vu méi Wielméiglechkeeten ouni Reiefolleg tëscht hinnen.",
+        "multipleChoiceCategorical": "Méi vun de Wielméiglechkeeten.",
+        "preferenceOrder": "D’Wielméiglechkeeten no Preferenz opgestallt."
+      },
+      "typeAnsweredHint": [
+        {
+          "declarations": ["input total"],
+          "selectors": ["total"],
+          "match": {
+            "total=0": "Et sinn nach keng Äntwerte gespäichert.",
+            "total=1": "1 Äntwert ass gespäichert. Eng Typännerung, déi se ongëlteg mécht, gëtt refuséiert, an eng, déi se gëlteg léisst, ännert, wat se bedeit.",
+            "total=*": "{total} Äntwerte si gespäichert. Eng Typännerung, déi se ongëlteg mécht, gëtt refuséiert, an eng, déi se gëlteg léisst, ännert, wat se bedeiten."
+          }
+        }
+      ],
+      "typeAnsweredHintUnknown": "D’Zuel vun de gespäicherten Äntwerten konnt net gelies ginn. Eng Typännerung, déi Äntwerten ongëlteg mécht, gëtt refuséiert.",
+      "settings": {
+        "legend": "Astellunge fir dësen Typ",
+        "none": "Dësen Typ huet keng eegen Astellungen.",
+        "longText": "Laang Äntwert",
+        "longTextHint": "E Feld mat méi Zeile fir d’Äntwert weisen.",
+        "maxlength": "Maximal Längt (Zeechen)",
+        "min": "Klengste Wäert",
+        "max": "Gréisste Wäert",
+        "rangeHint": "Setzt allebéid, fir d’Fro beim Matching ze benotzen.",
+        "minItems": "Mindestzuel u Zeilen",
+        "maxItems": "Héchstzuel u Zeilen",
+        "minSelections": "Mindestzuel u Wielen",
+        "minSelectionsHint": "Eidel loossen, fir op d’mannst eng ze verlaangen.",
+        "maxSelections": "Héchstzuel u Wielen",
+        "maxSelectionsHint": "Eidel loossen, fir all Wielméiglechkeet z’erlaben.",
+        "minRanked": "Mindestzuel u Plazéierten",
+        "maxRanked": "Héchstzuel u Plazéierten",
+        "rankedHint": "Allebéid eidel loossen, fir ze verlaangen, datt all Wielméiglechkeet plazéiert gëtt.",
+        "rankingAddRefused": "Gespäichert Äntwerte plazéieren all {count} fréier Wielméiglechkeeten, dofir gëtt eng nei Wielméiglechkeet refuséiert, soulaang se existéieren. Setzt Héchstzuel u Plazéierten op {count}, fir se gëlteg ze halen.",
+        "setMaxRanked": "Héchstzuel u Plazéierten op {count} setzen"
+      },
+      "choices": {
+        "legend": "Wielméiglechkeeten",
+        "hint": "Eng Wielméiglechkeet ze réckelen ännert just d’Reiefolleg, déi d’Wieler gesinn; hir Kennung bleift.",
+        "ordinalHint": "De Wäert vun all Wielméiglechkeet setzt d’Äntwerten op d’Skala, déi beim Matching benotzt gëtt. Eng Wielméiglechkeet ze réckelen ännert just d’Reiefolleg, déi d’Wieler gesinn; hire Wäert an hir Kennung bleiwen.",
+        "heading": "Wielméiglechkeet {position}",
+        "id": "Kennung: {id}",
+        "label": "Bezeechnung",
+        "value": "Wäert",
+        "valueHint": "Wou dës Wielméiglechkeet op der Skala läit.",
+        "moveUp": "Wielméiglechkeet {position} erop réckelen",
+        "moveDown": "Wielméiglechkeet {position} erof réckelen",
+        "remove": "Wielméiglechkeet ewechhuelen",
+        "add": "Wielméiglechkeet derbäisetzen",
+        "added": "Wielméiglechkeet {position} derbäigesat.",
+        "removed": "Wielméiglechkeet {position} ewechgeholl.",
+        "moved": "{label}: Plaz {position} vu {count}.",
+        "minimum": "Eng Fro vun dësem Typ brauch op d’mannst zwou Wielméiglechkeeten.",
+        "scaleOrder": "D’Wäerter sinn net an der Reiefolleg vun de Wielméiglechkeeten, dofir ënnerscheede sech d’Skala, déi d’Wieler gesinn, an d’Skala, déi beim Matching benotzt gëtt.",
+        "scaleDuplicate": "Zwou Wielméiglechkeeten hunn dee selwechte Wäert, dofir kann de Matching hir Äntwerten net ausenaner halen."
+      },
+      "scope": {
+        "categoryLimits": "D’Kategorie gëllt fir: {scope}.",
+        "categoryAll": "D’Kategorie gëllt iwwerall.",
+        "hint": "Gëllt bannent hirer Kategorie. Loosst alles ouni Hoken, fir et iwwerall unzewenden, wou d’Kategorie gëllt.",
+        "outside": "En Deel vum Ugehokten läit baussent dem Ëmfang vun der Kategorie, dofir gëtt d’Fro do net gewisen: {values}."
+      },
+      "create": "Fro derbäisetzen",
+      "save": "Fro späicheren",
+      "saveAgain": "Fro nach eng Kéier späicheren",
+      "created": "D’Fro {question} gouf als Entworf derbäigesat. Fëllt aus, wat feelt, a publizéiert se dann aus der Lëscht vun de Froen.",
+      "saved": "D’Fro {question} ass gespäichert.",
+      "movedCategory": "Si ass elo déi lescht an {category}.",
+      "conflict": "Dës Fro gouf geännert, nodeems Dir se opgemaach hutt, vun engem aneren Administrateur oder vun enger Hannergrondaufgab. Luet nei, fir déi aktuell Versioun ze gesinn, wat Är Ännerunge verwerft, oder späichert nach eng Kéier, fir se ze ersetzen.",
+      "reload": "Fro nei lueden",
+      "reloaded": "Déi aktuell Versioun ass gelueden.",
+      "confirm": {
+        "title": "Ännere wat déi gespäichert Äntwerte bedeiten?",
+        "counts": [
+          {
+            "declarations": ["input candidates", "input parties"],
+            "selectors": ["candidates", "parties"],
+            "match": {
+              "candidates=0, parties=0": "D’Kandidaten hu keng Äntwert op dës Fro ginn an d’Parteie keng.",
+              "candidates=0, parties=1": "D’Kandidaten hu keng Äntwert op dës Fro ginn an d’Parteien 1.",
+              "candidates=0, parties=*": "D’Kandidaten hu keng Äntwert op dës Fro ginn an d’Parteien {parties}.",
+              "candidates=1, parties=0": "D’Kandidaten hunn 1 Äntwert op dës Fro ginn an d’Parteie keng.",
+              "candidates=1, parties=1": "D’Kandidaten hunn 1 Äntwert op dës Fro ginn an d’Parteien 1.",
+              "candidates=1, parties=*": "D’Kandidaten hunn 1 Äntwert op dës Fro ginn an d’Parteien {parties}.",
+              "candidates=*, parties=0": "D’Kandidaten hunn {candidates} Äntwerten op dës Fro ginn an d’Parteie keng.",
+              "candidates=*, parties=1": "D’Kandidaten hunn {candidates} Äntwerten op dës Fro ginn an d’Parteien 1.",
+              "candidates=*, parties=*": "D’Kandidaten hunn {candidates} Äntwerten op dës Fro ginn an d’Parteien {parties}."
+            }
+          }
+        ],
+        "countsUnknown": "D’Zuel vun den Äntwerten konnt net gelies ginn, dofir kann se Äntwerten hunn.",
+        "listIntro": "Dëst Späicheren ännert:",
+        "consequence": "D’Äntwerte bleiwen, mä si soen eventuell net méi dat, wat d’Kandidaten an d’Parteie gemengt hunn. Eng Ännerung, déi eng Äntwert ongëlteg géif maachen, gëtt refuséiert.",
+        "confirm": "Ännerunge späicheren"
+      },
+      "changes": {
+        "type": "Den Äntwerttyp, vun {from} op {to}.",
+        "categoryType": "De Kategorietyp, vun {from} op {to}: Meenungsfroe gi beim Matching benotzt an Hannergrondfroen net.",
+        "choiceLabel": "D’Bezeechnung vun der Wielméiglechkeet {position} ({label}).",
+        "choiceValue": "De Wäert vun der Wielméiglechkeet {position}, vun {from} op {to}.",
+        "choiceRemoved": "D’Wielméiglechkeet {label} gëtt ewechgeholl.",
+        "choiceAdded": [
+          {
+            "declarations": ["input count"],
+            "selectors": ["count"],
+            "match": {
+              "count=0": "Et gëtt keng Wielméiglechkeet derbäigesat.",
+              "count=1": "Eng Wielméiglechkeet gëtt derbäigesat.",
+              "count=*": "{count} Wielméiglechkeete ginn derbäigesat."
+            }
+          }
+        ],
+        "bounds": "D’Grenze fir d’Äntwerten ({limits}).",
+        "scope": "Wou se gëllt: {parts}.",
+        "scopeElections": "Walen",
+        "scopeConstituencies": "Walbezierker",
+        "scopeEntityTypes": "wien drop äntwert"
+      },
+      "leave": {
+        "title": "Ouni Späicheren erausgoen?",
+        "body": "Är Ännerungen un dëser Fro sinn net gespäichert. Wann Dir erausgitt, gi se verluer.",
+        "confirm": "Ouni Späicheren erausgoen"
+      },
+      "refused": {
+        "answers": "D’Ännerung gouf net gespäichert: e puer Äntwerten, déi scho ginn goufen, wiere net méi gëlteg. Behaalt d’Wielméiglechkeeten, op déi geäntwert gouf, setzt Grenzen, an déi d’Äntwerte passen, oder behaalt den Typ, a späichert dann nach eng Kéier.",
+        "invalid": "D’Ännerung gouf net gespäichert, well d’Wielméiglechkeeten, d’Grenzen oder d’Kategorie vun der Fro net gëlteg sinn. Kontrolléiert se a späichert nach eng Kéier.",
+        "forbidden": "Dir hutt net méi d’Recht, d’Froe vun dësem Projet z’änneren. Frot en Administrateur vum Projet no Zougang, oder gitt zréck op d’Lëscht vun de Froen.",
+        "deleted": "Dës Fro gouf geläscht, dofir kënnen d’Ännerungen net gespäichert ginn."
+      },
+      "notReady": "Net gespäichert: eng publizéiert Fro muss komplett bleiwen: {reasons}.",
+      "errors": {
+        "nameMissing": "Schreift d’Fro op {language}.",
+        "tooLong": "Benotzt héchstens {max} Zeechen.",
+        "typeMissing": "Wielt en Äntwerttyp.",
+        "categoryMissing": "Wielt eng Kategorie.",
+        "choicesTooFew": "Setzt op d’mannst zwou Wielméiglechkeeten derbäi.",
+        "choicesTooMany": "Benotzt héchstens {max} Wielméiglechkeeten.",
+        "choiceLabelMissing": "Schreift d’Bezeechnung vun der Wielméiglechkeet {position} op {language}.",
+        "choiceValueMissing": "Gitt der Wielméiglechkeet {position} e Wäert.",
+        "wholeNumber": "Benotzt eng ganz Zuel.",
+        "notNumber": "Benotzt eng Zuel.",
+        "atLeast": "Benotzt {min} oder méi.",
+        "atMost": "Benotzt {max} oder manner.",
+        "minAboveMax": "Déi kleng Grenz däerf net iwwer der grousser leien.",
+        "unknownScope": "Eent vun den ugehokten Elementer gëtt et net méi. Luet d’Säit nei.",
+        "rangeEmpty": "De klengsten an de gréisste Wäert mussen ënnerschiddlech sinn.",
+        "rankingIdsNotText": "Eng Fro mat Präferenzuerdnung kann dës Wielméiglechkeeten net behalen: läscht d’Wielméiglechkeeten {positions} a setzt se nei derbäi.",
+        "scaleFlat": "Gitt de Wielméiglechkeeten op d’mannst zwee verschidde Wäerter."
+      }
+    },
+    "scopeFailed": "D’Walen an d’Walbezierker konnten net geluede ginn. Luet d’Säit nei, fir et nach eng Kéier ze probéieren."
+  }
+}

@@ -1,0 +1,33 @@
+{
+  "feedback": {
+    "description": {
+      "counter": "Tegn tilbage: {remaining}",
+      "label": "Yderligere kommentarer",
+      "placeholder": "Yderligere kommentarer eller forslag"
+    },
+    "emailIntro": "Hvis du ønsker det, kan du også kontakte os via e-mail på",
+    "error": {
+      "emailIntro": "Du kan kopiere det, du har skrevet, og sende det til os via e-mail i stedet. En lang besked kan blive forkortet i e-mailen, så indsæt den kopierede tekst i den.",
+      "emailSubject": "Feedback: {appName}",
+      "message": "Beklager, der opstod en fejl under afsendelse af din feedback."
+    },
+    "popupTitle": "Vil du vurdere appen {appName}?",
+    "rating": {
+      "label": "Samlet vurdering af appen",
+      "valueLabel": [
+        {
+          "declarations": ["input rating", "input ratingMax"],
+          "selectors": ["rating"],
+          "match": {
+            "rating=0": "Ingen vurdering",
+            "rating=*": "Vurdering {rating} ud af {ratingMax}"
+          }
+        }
+      ]
+    },
+    "send": "Send feedback",
+    "sending": "Sender…",
+    "thanks": "Tak for din feedback!",
+    "title": "Feedback"
+  }
+}

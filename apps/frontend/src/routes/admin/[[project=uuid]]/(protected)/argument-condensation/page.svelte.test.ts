@@ -1,0 +1,170 @@
+/**
+ * The argument condensation page's generate form, mounted for real: it ends in the kit's save row, and whenever Generate is disabled and not busy a visible reason above it says why and describes it.
+ */
+
+import { flushSync, mount, unmount } from 'svelte';
+import { SvelteMap } from 'svelte/reactivity';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import type { Component } from 'svelte';
+
+function t(key: string): string {
+  return key;
+}
+
+const QUESTIONS = [
+  { id: 'q1', name: 'First' },
+  { id: 'q2', name: 'Second' }
+];
+
+const activeJobsByFeature = new SvelteMap<string, unknown>();
+
+const context = {
+  t,
+  jobs: { activeJobsByFeature },
+  get locale() {
+    return 'en';
+  },
+  dataRoot: {
+    elections: [{ id: 'e1', name: 'Election' }],
+    getElection: (id: string) => ({ id }),
+    findQuestions: () => QUESTIONS
+  }
+};
+
+vi.mock('#lib/contexts/admin/index.ts', () => ({ getAdminContext: () => context }));
+vi.mock('#lib/contexts/app/index.ts', () => ({ getAppContext: () => context }));
+vi.mock('#lib/contexts/component/index.ts', () => ({
+  getComponentContext: () => ({
+    t,
+    locale: 'en',
+    locales: ['en'],
+    translate: (value: unknown) => (typeof value === 'string' ? value : ''),
+    darkMode: false
+  })
+}));
+vi.mock('#layouts/main/index.ts', () => ({
+  MainContent: (anchor: unknown, props: { children?: (anchor: unknown) => void }) => props.children?.(anchor)
+}));
+vi.mock('#lib/admin/components/jobs/index.ts', () => ({ FeatureJobs: () => undefined }));
+const languageSelector = vi.hoisted(() => vi.fn());
+vi.mock('#lib/admin/components/languageFeatures/index.ts', () => ({ LanguageSelector: languageSelector }));
+type Submit = (input: { cancel: () => void }) => Promise<((opts: { result: unknown }) => Promise<void>) | void>;
+let submit: Submit | undefined;
+vi.mock('$app/forms', () => ({
+  enhance: (_form: HTMLFormElement, onSubmit: Submit) => {
+    submit = onSubmit;
+    return { destroy: () => undefined };
+  }
+}));
+
+const Page = (await import('./+page.svelte')).default;
+
+let teardown: Array<() => void> = [];
+
+afterEach(() => {
+  for (const fn of teardown.reverse()) fn();
+  teardown = [];
+  activeJobsByFeature.clear();
+  languageSelector.mockClear();
+});
+
+/**
+ * Mount the page.
+ * @param languages - The languages the page's load offers.
+ */
+function render(languages: Array<string> = ['en', 'fi']): HTMLElement {
+  const target = document.body.appendChild(document.createElement('div'));
+  const mounted = mount(Page as Component<never>, { target, props: { data: { languages } } as never });
+  flushSync();
+  teardown.push(() => {
+    unmount(mounted);
+    target.remove();
+  });
+  return target;
+}
+
+function generate(target: HTMLElement): HTMLButtonElement {
+  return target.querySelector<HTMLButtonElement>('button[type="submit"]')!;
+}
+
+/** The text of the element Generate is described by, or `null` when it is described by nothing. */
+function reasonOf(target: HTMLElement): string | null {
+  const ids = generate(target).getAttribute('aria-describedby');
+  if (!ids) return null;
+  return ids
+    .split(' ')
+    .map((id) => document.getElementById(id)?.textContent?.trim() ?? '')
+    .join(' ');
+}
+
+function chooseElection(target: HTMLElement): void {
+  const select = target.querySelector<HTMLSelectElement>('select')!;
+  select.value = 'e1';
+  select.dispatchEvent(new Event('change', { bubbles: true }));
+  flushSync();
+}
+
+function chooseSelectedQuestions(target: HTMLElement): void {
+  const radio = target.querySelector<HTMLInputElement>('input[type="radio"][value="selectedQuestions"]')!;
+  radio.click();
+  flushSync();
+}
+
+describe('the argument condensation page', () => {
+  it('ends the form in the save row with Generate as its primary button', () => {
+    const target = render();
+    const form = target.querySelector('[data-testid="admin-argument-condensation-form"]')!;
+    const row = form.lastElementChild!;
+    expect(row.getAttribute('role')).toBe('group');
+    expect(row.contains(generate(target))).toBe(true);
+    expect(generate(target).textContent).toContain('adminApp.argumentCondensation.generate.button');
+  });
+
+  it('says that no project language is supported, and offers no language select, when the list is empty', () => {
+    const target = render([]);
+    expect(reasonOf(target)).toBe('adminApp.languageFeatures.generate.reasons.noLanguage');
+    chooseElection(target);
+    expect(generate(target).getAttribute('aria-disabled')).toBe('true');
+    expect(reasonOf(target)).toBe('adminApp.languageFeatures.generate.reasons.noLanguage');
+    expect(languageSelector).not.toHaveBeenCalled();
+  });
+
+  it('says that an election is needed while none is chosen', () => {
+    const target = render();
+    expect(languageSelector).toHaveBeenCalledOnce();
+    expect(generate(target).getAttribute('aria-disabled')).toBe('true');
+    expect(reasonOf(target)).toBe('adminApp.languageFeatures.generate.reasons.noElection');
+  });
+
+  it('says that a question is needed while "selected questions" has none ticked', () => {
+    const target = render();
+    chooseElection(target);
+    expect(generate(target).getAttribute('aria-disabled')).toBeNull();
+    expect(reasonOf(target)).toBeNull();
+    chooseSelectedQuestions(target);
+    expect(generate(target).getAttribute('aria-disabled')).toBe('true');
+    expect(reasonOf(target)).toBe('adminApp.languageFeatures.generate.reasons.noQuestions');
+  });
+
+  it('says that the job could not be started when the action fails', async () => {
+    const target = render();
+    chooseElection(target);
+    const after = await submit!({ cancel: vi.fn() });
+    await after!({ result: { type: 'failure', status: 500 } });
+    flushSync();
+    const row = target.querySelector('[data-testid="admin-argument-condensation-form"]')!.lastElementChild!;
+    expect(row.textContent).toContain('adminApp.argumentCondensation.generate.failed');
+  });
+
+  it('says that a job is running while one is', () => {
+    activeJobsByFeature.set('ArgumentCondensation', { id: 'job' });
+    const target = render();
+    expect(generate(target).getAttribute('aria-disabled')).toBe('true');
+    expect(reasonOf(target)).toBe('adminApp.jobs.alreadyRunning');
+  });
+
+  it('says that a job is running before that no language is supported', () => {
+    activeJobsByFeature.set('ArgumentCondensation', { id: 'job' });
+    expect(reasonOf(render([]))).toBe('adminApp.jobs.alreadyRunning');
+  });
+});
