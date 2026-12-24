@@ -93,7 +93,7 @@ New files go under `instance/static/ext/` and are served at `/ext/…`, beside e
 A downstream imports upstream code from two modules only:
 
 - **`$extension`** (client-safe): `t`; the types `AdminExtensionPageProps`, `ProjectSelectionProps`, `ProjectChoice`, `AdminNavEntry`, `ExtensionMessageKey`, `AdminColumn` and `IconName`; and the components `AdminPage`, `AdminTable`, `Pagination`, `StatusBanner`, `EmptyState`, `FormField`, `AdminDialog`, `ConfirmDialog`, `Button`, `Input`, `Select`, `Icon` and `Loading`, each with its `*Props` type. `Input` passes `maxlength` and `readonly` to its control, as it does `autocomplete` and `name`.
-- **`$extension-server`** (server-only, by its place under `lib/server/`): `createAdminWriter` and the `AdminWriter` it returns, `listCallerProjects`, `setProjectLocalesAndRefresh`, `adminFormAction`, `badInput`, `forbidden` and `internalError`, and the outcome types `UserProjectsOutcome`, `SetProjectLocalesOutcome`, `PendingTasksAcrossOutcome`, `PendingTasksAcrossQuery` and `AdminActionFailure`.
+- **`$extension-server`** (server-only, by its place under `lib/server/`): `createAdminWriter` and the `AdminWriter` it returns, `listCallerProjects`, `setProjectLocalesAndRefresh`, `exportProject` and `importProject`, `adminFormAction`, `badInput`, `forbidden` and `internalError`, and the outcome types `UserProjectsOutcome`, `SetProjectLocalesOutcome`, `PendingTasksAcrossOutcome`, `PendingTasksAcrossQuery`, `ProjectExportOptions`, `ProjectExportOutcome`, `ProjectImportOptions`, `ProjectImportOutcome` and `AdminActionFailure`. `exportProject` and `importProject` move the [content of a project](/developers-guide/admin-app#project-file) as one document. They take an admin writer and act on its project, so a writer made with `createAdminWriter({ fetch, client, projectId, … })` for each of two projects copies one into the other, under the caller's own permissions in both.
 
 Besides those two, a downstream file may import only the framework: `svelte`, `svelte/*`, `$app/*` and `@sveltejs/kit`. No other upstream module is a supported import. A downstream cannot add a package, because it cannot edit `package.json`.
 
@@ -265,7 +265,9 @@ module $extension export type StatusBannerProps: StatusBannerProps
 module $extension-server export adminFormAction: <TEvent extends RequestEvent, TResult>(handler: (event: TEvent, form: FormData, writer: ReturnType<typeof createAdminWriter>) => Promise<TResult>) => (event: TEvent) => Promise<TResult | ActionFailure<AdminActionFailure>>
 module $extension-server export badInput: () => ActionFailure<{ type: "error"; error: string; }>
 module $extension-server export createAdminWriter: (source: AdapterSource) => SupabaseAdminWriter
+module $extension-server export exportProject: (writer: ProjectReadWriter, { locales, answers, addresses }: ProjectExportOptions) => Promise<ProjectExportOutcome>
 module $extension-server export forbidden: () => ActionFailure<{ type: "error"; error: string; }>
+module $extension-server export importProject: (writer: ProjectWriter, document: unknown, { locales, confirmed }: ProjectImportOptions) => Promise<ProjectImportOutcome>
 module $extension-server export internalError: (logPrefix: string, call: string) => ActionFailure<{ type: "error"; error: string; }>
 module $extension-server export listCallerProjects: (source: { locals: { supabase: SupabaseClient<SupabaseDatabase>; }; }) => Promise<UserProjectsOutcome>
 module $extension-server export setProjectLocalesAndRefresh: (writer: Pick<ReturnType<typeof createAdminWriter>, "setProjectLocales">, projectId: string, locales: ReadonlyArray<string> | null, defaultLocale: string, source?: Pick<ProjectLocalesSource, "forget">) => Promise<SetProjectLocalesOutcome>
@@ -273,6 +275,10 @@ module $extension-server export type AdminActionFailure: AdminActionFailure
 module $extension-server export type AdminWriter: SupabaseAdminWriter
 module $extension-server export type PendingTasksAcrossOutcome: PendingTasksAcrossOutcome
 module $extension-server export type PendingTasksAcrossQuery: PendingTasksAcrossQuery
+module $extension-server export type ProjectExportOptions: ProjectExportOptions
+module $extension-server export type ProjectExportOutcome: ProjectExportOutcome
+module $extension-server export type ProjectImportOptions: ProjectImportOptions
+module $extension-server export type ProjectImportOutcome: ProjectImportOutcome
 module $extension-server export type SetProjectLocalesOutcome: SetProjectLocalesOutcome
 module $extension-server export type UserProjectsOutcome: UserProjectsOutcome
 props AdminDialogProps inherits: AriaAttributes, DOMAttributes, HTMLAttributes, HTMLDialogAttributes

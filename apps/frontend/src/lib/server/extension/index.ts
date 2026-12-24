@@ -18,3 +18,12 @@ export { setProjectLocalesAndRefresh } from '#lib/server/i18n/setProjectLocales.
 export { type AdminActionFailure, adminFormAction } from '#lib/server/admin/requireAdminAction.ts';
 /** The failures an Admin App form action answers. */
 export { badInput, forbidden, internalError } from '#lib/server/admin/actionFailures.ts';
+/** The export and import of a project's content by a writer of that project. */
+export {
+  exportProject,
+  importProject,
+  type ProjectExportOptions,
+  type ProjectExportOutcome,
+  type ProjectImportOptions,
+  type ProjectImportOutcome
+} from '#lib/server/admin/projectContent.ts';

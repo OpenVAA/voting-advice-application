@@ -13,17 +13,14 @@
  * Gating and cleaning up are those of `supabaseAdminWriter.integration.test.ts`: the file skips without `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY` and `SUPABASE_SECRET_KEY`, throws instead when `ADMIN_WRITER_INTEGRATION_REQUIRED=1`, and deletes its projects and its user at the end.
  */
 
-import { parseImportJson, PROJECT_FORMAT } from '@openvaa/app-shared';
+import { PROJECT_FORMAT } from '@openvaa/app-shared';
 import { createClient } from '@supabase/supabase-js';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { PROJECT_TRANSFER } from '#lib/admin/project/projectTransfer.ts';
-import { checkImport, commitImport, exportRows } from '#lib/server/admin/collectionPages.ts';
-import { projectReader } from '#lib/server/admin/projectTransfer.ts';
+import { exportProject, importProject } from '#lib/server/admin/projectContent.ts';
 import { SupabaseAdminWriter } from './supabaseAdminWriter';
 import { SupabaseDataProvider } from '../dataProvider/supabaseDataProvider';
 import type { Database } from '@openvaa/supabase-types';
 import type { SupabaseClient } from '@supabase/supabase-js';
-import type { CheckedReply, ExportedReply, ImportedReply } from '#lib/admin/collections/import/importPlan.type.ts';
 
 const SUPABASE_URL = process.env.SUPABASE_URL ?? '';
 const PUBLISHABLE_KEY = process.env.SUPABASE_PUBLISHABLE_KEY ?? '';
@@ -188,48 +185,14 @@ describe.skipIf(!hasSupabase)('A project exported and imported against the local
     return data.id;
   }
 
-  async function exportOf(projectId: string, options: Array<string>): Promise<Record<string, unknown>> {
-    const form = new FormData();
-    form.set('options', JSON.stringify(options));
-    const writer = writerOf(projectId);
-    const reply = await exportRows(PROJECT_TRANSFER, writer, LOCALES, form, projectReader(writer, LOCALES));
-    expect(reply).toMatchObject({ type: 'exported' });
-    return (reply as ExportedReply).document as Record<string, unknown>;
+  async function exportOf(projectId: string, options: { answers?: boolean; addresses?: boolean } = {}) {
+    const outcome = await exportProject(writerOf(projectId), { locales: LOCALES, ...options });
+    if (outcome.type !== 'exported') throw new Error(JSON.stringify(outcome));
+    return outcome.document;
   }
 
-  /** Check, plan and commit a document as the dialog does. */
-  async function importInto(projectId: string, document: object) {
-    const writer = writerOf(projectId);
-    const reader = projectReader(writer, LOCALES);
-    const parsed = parseImportJson(PROJECT_FORMAT, JSON.parse(JSON.stringify(document)), { locales: LOCALES });
-    if (!parsed.success) throw new Error(JSON.stringify(parsed.issues));
-    expect(parsed.issues).toEqual([]);
-    const { patch } = parsed;
-    const checked = await checkImport(PROJECT_TRANSFER, writer, payload({ patch }), LOCALES, reader);
-    expect(checked).toMatchObject({ type: 'checked' });
-    const plan = PROJECT_TRANSFER.plan({
-      patch,
-      checked: { stored: (checked as CheckedReply).stored },
-      locales: LOCALES,
-      defaultLocale: LOCALES[0]
-    });
-    expect(plan.rows.flatMap(({ externalId, issues }) => issues.map(({ code }) => [externalId, code]))).toEqual([]);
-    if (!plan.commit) return { plan };
-    const reply = await commitImport(
-      PROJECT_TRANSFER,
-      writer,
-      payload({ patch, versions: plan.commit.versions, confirmed: plan.confirmSet }),
-      LOCALES,
-      (commit) => writer.importProject(commit),
-      reader
-    );
-    return { plan, reply: reply as ImportedReply };
-  }
-
-  function payload(value: object): FormData {
-    const form = new FormData();
-    form.set('payload', JSON.stringify(value));
-    return form;
+  function importInto(projectId: string, document: object) {
+    return importProject(writerOf(projectId), document, { locales: LOCALES });
   }
 
   /** What an anonymous voter's app reads of a project, each row named by its external id, or by what it is where it has none. */
@@ -322,8 +285,8 @@ describe.skipIf(!hasSupabase)('A project exported and imported against the local
   it(
     '1. one file fills an empty project',
     async () => {
-      const { reply } = await importInto(A, DOCUMENT);
-      expect(reply).toMatchObject({
+      const outcome = await importInto(A, DOCUMENT);
+      expect(outcome).toMatchObject({
         type: 'imported',
         created: 10,
         updated: 0,
@@ -331,7 +294,7 @@ describe.skipIf(!hasSupabase)('A project exported and imported against the local
         invited: 1,
         codes: [{ type: 'candidate', external_id: 'ca-otso' }]
       });
-      code = reply!.codes![0].code;
+      if (outcome.type === 'imported') code = outcome.codes[0].code;
       expect(code).not.toBe('');
     },
     HANG_GUARD_MS
@@ -340,7 +303,7 @@ describe.skipIf(!hasSupabase)('A project exported and imported against the local
   it(
     '2. an export holds no code, no identifier and no address',
     async () => {
-      exported = await exportOf(A, ['answers']);
+      exported = await exportOf(A);
       const text = JSON.stringify(exported);
       expect(exported.candidates).toHaveLength(2);
       expect(text).toContain('Yes, soon.');
@@ -355,7 +318,7 @@ describe.skipIf(!hasSupabase)('A project exported and imported against the local
   it(
     '3. an export holds the addresses when they are asked for, and never a code',
     async () => {
-      const text = JSON.stringify(await exportOf(A, ['addresses']));
+      const text = JSON.stringify(await exportOf(A, { answers: false, addresses: true }));
       expect(text).toContain(INVITED_ADDRESS);
       expect(text).not.toContain(code);
       expect(text).not.toContain('Yes, soon.');
@@ -366,12 +329,17 @@ describe.skipIf(!hasSupabase)('A project exported and imported against the local
   it(
     '4. the export imported into another project shows voters the same content',
     async () => {
-      const { reply } = await importInto(B, exported);
-      expect(reply).toMatchObject({ type: 'imported', created: 10, nominations: 3, invited: 0, codes: [] });
+      expect(await importInto(B, exported)).toMatchObject({
+        type: 'imported',
+        created: 10,
+        nominations: 3,
+        invited: 0,
+        codes: []
+      });
       const content = await voterContent(A);
       expect(JSON.stringify(content)).toContain('Virtanen');
       expect(await voterContent(B)).toEqual(content);
-      expect(await exportOf(B, ['answers'])).toEqual(exported);
+      expect(await exportOf(B)).toEqual(exported);
     },
     HANG_GUARD_MS
   );
@@ -379,9 +347,7 @@ describe.skipIf(!hasSupabase)('A project exported and imported against the local
   it(
     '5. importing the file again changes nothing',
     async () => {
-      const { plan } = await importInto(B, exported);
-      expect(plan.commit).toBeNull();
-      expect(plan.summary).toMatchObject({ create: 0, update: 0, errors: 0 });
+      expect(await importInto(B, exported)).toEqual({ type: 'unchanged' });
     },
     HANG_GUARD_MS
   );

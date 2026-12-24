@@ -52,7 +52,7 @@ import type {
   NominationsRefusal
 } from '#lib/api/adminWriter.ts';
 import type { DPDataType } from '#lib/api/base/dataTypes.ts';
-import type { StoredReader } from './storedRows';
+import type { StoredRead, StoredReader } from './storedRows';
 
 /** The writer's methods over collections. */
 export type CollectionWriter = Pick<
@@ -412,6 +412,24 @@ export async function checkImport(
 }
 
 /**
+ * Write a plan's commit, with the stored text in locales the project does not serve kept in every value it replaces.
+ * @param transfer - The transfer.
+ * @param commit - The plan's commit.
+ * @param read - The stored rows the plan was made against.
+ * @param locales - The project's locales, the default first.
+ * @param write - Writes the commit in one transaction.
+ */
+export function writePlan<TOutcome>(
+  transfer: CollectionTransfer,
+  commit: ImportCommit,
+  { unservedText }: Pick<Extract<StoredRead, { type: 'success' }>, 'unservedText'>,
+  locales: ReadonlyArray<string>,
+  write: (commit: ImportCommit) => Promise<TOutcome>
+): Promise<TOutcome> {
+  return write({ ...commit, items: withUnservedText(transfer.format, commit.items, unservedText, locales[0]) });
+}
+
+/**
  * Commit an import: plan it again on rows read now, compare the plan with what the admin previewed and confirmed, and write the server's own plan.
  * @param transfer - The transfer.
  * @param writer - The admin's writer.
@@ -444,11 +462,7 @@ export async function commitImport(
   });
   const refusal = planRefusal(plan, payload);
   if (refusal) return refusal;
-  const commit = plan.commit!;
-  const outcome = await write({
-    ...commit,
-    items: withUnservedText(transfer.format, commit.items, read.unservedText, locales[0])
-  });
+  const outcome = await writePlan(transfer, plan.commit!, read, locales, write);
   switch (outcome.type) {
     case 'imported':
       return outcome.codes?.length ? { ...outcome, projectName: await writer.getProjectName() } : outcome;
