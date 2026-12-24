@@ -9,6 +9,11 @@ Shows a registry and privacy statement
 Read from `contestantCtx.analyticsPolicy.current`:
 
 - The `DataConsent` control is shown when the contestant has a choice to make, the same condition under which the terms-of-use view offers the opt-out (`shouldShowContestantOptOut`): a provider is configured, no Global Privacy Control, `analytics.trackEvents` is on and the consent mode is `gated`. It lets the contestant change the choice made when accepting the terms, the Contestant App's own choice (`contestantDataConsent`), which the voter app never reads.
+
+Read from `contestantCtx.research`, whether or not a provider is configured:
+
+- `testCondition` set shows that the tab is part of a study and that its group's name goes with the usage data (`contestantApp.privacy.testCondition`).
+- `holdsTrackingId` shows that the tab holds a research identifier that goes with every usage event (`contestantApp.privacy.trackingId`).
 -->
 
 <script lang="ts">
@@ -37,6 +42,12 @@ Read from `contestantCtx.analyticsPolicy.current`:
 
   <div class="my-lg gap-xl flex flex-col">
     <TermsOfUse />
+    {#if contestantCtx.research.testCondition !== undefined}
+      <p data-testid="contestant-privacy-test-condition">{t('contestantApp.privacy.testCondition')}</p>
+    {/if}
+    {#if contestantCtx.research.holdsTrackingId}
+      <p data-testid="contestant-privacy-tracking-id">{t('contestantApp.privacy.trackingId')}</p>
+    {/if}
     {#if shouldShowContestantOptOut(contestantCtx.analyticsPolicy.current)}
       <DataConsent description="inline" class="bg-base-300 p-lg rounded-lg" />
     {/if}

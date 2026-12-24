@@ -3,19 +3,29 @@
 # Info (about the elections) page
 
 Displays information about the elections in the VAA.
+
+### Settings
+
+- `info.showElectionDate`: Whether each election's date line is shown.
+
+### Customization
+
+- `pages.info.hero`: The page's hero: the emoji, an image, a video in the layout's player, or none.
 -->
 
 <script lang="ts">
   import { MainContent } from '#layouts/main/index.ts';
   import { Button } from '#lib/components/button/index.ts';
-  import { HeroEmoji } from '#lib/components/heroEmoji/index.ts';
+  import { Markdown } from '#lib/components/markdown/index.ts';
   import { getAppContext } from '#lib/contexts/app/index.ts';
   import { getLayoutContext } from '#lib/contexts/layout/index.ts';
-  import { sanitizeHtml } from '#lib/utils/sanitize.ts';
+  import { PageHero, usePageHero } from '#lib/dynamic-components/pageHero/index.ts';
 
   const ctx = getAppContext();
   const { getRoute, t } = ctx;
   // dataRoot is identity-stable (#version-bridge): NEVER bind it to an intermediate $derived alias and read through the alias — the alias yields the same DataRoot ref on each #version bump, so Svelte 5 skips downstream notification and the cold/direct-URL election region stays empty. Read `ctx.dataRoot.<prop>` directly inside each consuming tracking scope. See CLAUDE.md "Context Destructuring Rule" and the stable-reference alias anti-pattern.
+
+  const hero = usePageHero(() => ctx.appCustomization.current.pages?.info?.hero);
 
   const { topBarSettings } = getLayoutContext();
   topBarSettings.use({
@@ -26,16 +36,12 @@ Displays information about the elections in the VAA.
   });
 </script>
 
-<MainContent title={t('info.title')}>
-  {#snippet hero()}
-    <figure role="presentation">
-      <HeroEmoji emoji={t('dynamic.info.heroEmoji')} />
-    </figure>
-  {/snippet}
+{#snippet pageHero()}
+  <PageHero hero={hero.current} emoji={t('dynamic.info.heroEmoji')} data-testid="voter-info-hero" />
+{/snippet}
 
-  <div data-testid="voter-info-content">
-    {@html sanitizeHtml(t('dynamic.info.content'))}
-  </div>
+<MainContent title={t('info.title')} hero={hero.inFigure ? pageHero : undefined}>
+  <Markdown text={t('dynamic.info.content')} data-testid="voter-info-content" />
 
   {#if ctx.dataRoot.elections}
     <div class="items-stretch" data-testid="voter-info-election-list">
@@ -44,7 +50,7 @@ Displays information about the elections in the VAA.
           <h2 class="mb-md mt-lg">{name}</h2>
         {/if}
         <p>{info}</p>
-        {#if date}
+        {#if date && ctx.appSettings.info.showElectionDate}
           <p>{t('dynamic.info.dateInfo', { electionDate: date })}</p>
         {/if}
       {/each}

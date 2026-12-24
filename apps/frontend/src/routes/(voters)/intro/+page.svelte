@@ -2,64 +2,57 @@
 
 # Intro page
 
-Shown after the front page in the voter app. Displays a list of the steps the voter will need to take. The list is constructed based on the data and settings.
+Shown after the front page in the voter app, unless `frontPage.skipIntro` sends the front page's Start past it. Displays a list of the steps the voter will need to take, built from the data and settings by `IntroSteps`.
 
 ### Settings
 
 - `elections.disallowSelection`: Affects whether the select elections step is shown.
 - `elections.startFromConstituencyGroup`: Affects the order of the steps shown and the continue button’s behavior.
+- `intro.showSteps`: Whether the steps list is shown, with or without a video hero. A project that wants no intro page at all uses `frontPage.skipIntro`.
+
+### Customization
+
+- `pages.intro.hero`: The page's hero: the emoji, an image, a video or none. A video plays in the layout's video player with its captions and transcript.
+- The ingress, `dynamic.intro.ingress`, renders as Markdown.
 -->
 
 <script lang="ts">
   import { MainContent } from '#layouts/main/index.ts';
   import { Button } from '#lib/components/button/index.ts';
-  import { HeroEmoji } from '#lib/components/heroEmoji/index.ts';
+  import { Markdown } from '#lib/components/markdown/index.ts';
   import { getVoterContext } from '#lib/contexts/voter/index.ts';
-  import { usesSingleConstituencyGroup } from '#lib/routes/index.ts';
+  import { IntroSteps } from '#lib/dynamic-components/introSteps/index.ts';
+  import { PageHero, usePageHero } from '#lib/dynamic-components/pageHero/index.ts';
+  import { introContinueRoute } from '#lib/routes/index.ts';
+  import type { PageData } from './$types';
 
-  // Destructuring the reactive context getters (electionsSelectable, constituenciesSelectable) captures the initial empty/false snapshot. Read via `voterCtx.X` instead. Stable functions (getRoute, t) remain destructured.
+  let { data }: { data: PageData } = $props();
+
+  // `getRoute` and `t` are stable references; `appSettings`, `appCustomization` and `dataRoot` are reactive accessors and are read as `voterCtx.X`.
   const voterCtx = getVoterContext();
   const { getRoute, t } = voterCtx;
-  // appSettings is a reactive accessor — read via voterCtx.X, never destructure.
-  const appSettings = $derived(voterCtx.appSettings);
-  // Whether the constituency is selected before the elections: `startFromConstituencyGroup` names a group the data root holds.
-  const constituencyFirst = $derived(
-    !!usesSingleConstituencyGroup({ appSettings, constituencyGroups: voterCtx.dataRoot.constituencyGroups })
-  );
+
+  const hero = usePageHero(() => voterCtx.appCustomization.current.pages?.intro?.hero);
 </script>
 
-<MainContent title={t('dynamic.intro.title')} data-testid="voter-intro">
-  {#snippet hero()}
-    <figure role="presentation">
-      <HeroEmoji emoji={t('dynamic.intro.heroEmoji')} />
-    </figure>
-  {/snippet}
+{#snippet pageHero()}
+  <PageHero hero={hero.current} emoji={t('dynamic.intro.heroEmoji')} data-testid="voter-intro-hero" />
+{/snippet}
 
-  <p class="text-center">
-    {t('dynamic.intro.ingress')}
-  </p>
-  <!-- The steps depend on the elections the data root holds, which a server render has not yet received. -->
-  {#if voterCtx.dataRoot.elections.length > 0}
-    <ol class="list-circled w-fit" data-testid="voter-intro-steps">
-      <!-- Elections are selected either before or after constituencies depending on `startFromConstituencyGroup` -->
-      {#if voterCtx.electionsSelectable && !constituencyFirst}
-        <li>{t('dynamic.intro.list.elections')}</li>
-      {/if}
-      {#if voterCtx.constituenciesSelectable}
-        <li>{t('dynamic.intro.list.constituencies')}</li>
-      {/if}
-      {#if voterCtx.electionsSelectable && constituencyFirst}
-        <li>{t('dynamic.intro.list.elections')}</li>
-      {/if}
-      <li>{t('dynamic.intro.list.opinions')}</li>
-      <li>{t('dynamic.intro.list.results')}</li>
-      <li>{t('dynamic.intro.list.details')}</li>
-    </ol>
+<MainContent title={t('dynamic.intro.title')} hero={hero.inFigure ? pageHero : undefined} data-testid="voter-intro">
+  <Markdown text={t('dynamic.intro.ingress')} class="text-center not-last:mb-16" data-testid="voter-intro-ingress" />
+  {#if voterCtx.appSettings.intro.showSteps}
+    <IntroSteps nominationCounts={data.nominationCounts} data-testid="voter-intro-steps" />
   {/if}
 
   {#snippet primaryActions()}
     <Button
-      href={constituencyFirst ? getRoute.current('Constituencies') : getRoute.current('Elections')}
+      href={getRoute.current(
+        introContinueRoute({
+          appSettings: voterCtx.appSettings,
+          constituencyGroups: voterCtx.dataRoot.constituencyGroups
+        })
+      )}
       variant="main"
       icon="next"
       text={t('dynamic.intro.continue')}

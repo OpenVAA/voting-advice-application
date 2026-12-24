@@ -23,7 +23,7 @@ export async function load({ data, fetch }) {
   if (browser) setDefaultLocale(data.defaultLocale);
   const lang = getLocale();
   const supabaseClient = createSupabaseUniversalClient({ fetch, cookies: data.supabaseCookies });
-  // `locale` is set ONCE here so every read below inherits the request's language; each method's own `options.locale` remains an override. Without it, `this.locale` would be `''` on every adapter in production and `getAppSettings` — the one call that names no locale — would localize its notification copy against an empty key, falling through to English or, for a column with no `en` entry, to whichever key happens to come first.
+  // `locale` is set ONCE here so every read below inherits the request's language; each method's own `options.locale` remains an override. Without it, `this.locale` would be `''` on every adapter in production.
   const dataProvider = createDataProvider({ fetch, client: supabaseClient, locale: lang });
 
   // Load app customization first, because it may contain translation overrides
@@ -38,8 +38,7 @@ export async function load({ data, fetch }) {
 
   // Await all remaining data in parallel
   const [appSettingsData, electionData, constituencyData] = await Promise.all([
-    // Named explicitly, like its two siblings: `_getAppSettings` localizes the contestant-app and voter-app notification `title` and `content`, and without a locale `getLocalized` would fall back to `'en'` or to the first key.
-    dataProvider.getAppSettings({ locale: lang }).catch((e) => e),
+    dataProvider.getAppSettings().catch((e) => e),
     dataProvider.getElectionData({ locale: lang }).catch((e) => e),
     dataProvider.getConstituencyData({ locale: lang }).catch((e) => e)
   ]);

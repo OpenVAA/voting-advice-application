@@ -14,7 +14,12 @@
 
 ## Settings
 
+- `questions.questionsIntro.show` and `frontPage.skipIntro`: Where Back on the first question leads: the questions intro, otherwise the front page when the main intro is skipped, or the main intro.
 - `questions.interactiveInfo.enabled`: Whether to display interactive information popup or just a basic info expander.
+- `questions.showArgumentsInBasicInfo`: Whether the basic info expander also shows the question's pros and cons. A question with arguments but no info text then still gets the expander.
+- `matching.questionWeights`: When it offers weight options, the importance control is shown above the answer options.
+- `questions.autoAdvance`: Whether confirming a single-choice or boolean answer moves on to the next question. Unset, it is on when weights are off and off when weights are on.
+- `questions.resultsPreview`: When enabled, the voter's top matches so far are shown above the question, and a match opens its details in a drawer without leaving the question.
 -->
 
 <script lang="ts">
@@ -31,13 +36,16 @@
     OpinionQuestionInput,
     QuestionActions,
     QuestionBasicInfo,
-    QuestionExtendedInfoButton
+    QuestionExtendedInfoButton,
+    QuestionWeightInput
   } from '#lib/components/questions/index.ts';
   import { getLayoutContext } from '#lib/contexts/layout/index.ts';
   import { getVoterContext } from '#lib/contexts/voter/index.ts';
+  import { openEntityDrawer } from '#lib/dynamic-components/entityDetails/index.ts';
   import { QuestionHeading } from '#lib/dynamic-components/questionHeading/index.ts';
+  import { ResultsPreview } from '#lib/dynamic-components/resultsPreview/index.ts';
   import { FIRST_QUESTION_ID, parseParams } from '#lib/routes/index.ts';
-  import { hasExtendedInfo } from '#lib/utils/questions/index.ts';
+  import { hasArguments, hasExtendedInfo } from '#lib/utils/questions/index.ts';
   import { DELAY } from '#lib/utils/timing.ts';
   import { goto } from '$app/navigation';
   import { page } from '$app/state';
@@ -53,6 +61,7 @@
   const { answers, getRoute, track, t } = voterCtx;
   // appSettings/dataRoot are reactive accessors — read via voterCtx.X, never destructure.
   const appSettings = $derived(voterCtx.appSettings);
+  const showArgs = $derived(!!appSettings.questions.showArgumentsInBasicInfo);
   // dataRoot is identity-stable (#version-bridge): read `voterCtx.dataRoot.<prop>` directly in the tracking scope, never via an intermediate `$derived` alias (stale on cold entry). See CLAUDE.md "Context Destructuring Rule" and the stable-reference alias anti-pattern.
   const { topBarSettings, progress, video } = getLayoutContext();
 
@@ -132,6 +141,25 @@
   });
 
   ////////////////////////////////////////////////////////////////////
+  // Results preview drawer
+  ////////////////////////////////////////////////////////////////////
+
+  /** The entity whose details the preview drawer shows, or `undefined` while it is closed. */
+  let previewEntity = $state.raw<MaybeWrappedEntityVariant>();
+
+  openEntityDrawer(
+    () => previewEntity,
+    () => (previewEntity = undefined),
+    // The drawer keeps the voter on the question, so it leaves out the links to the results. It is unrouted, so it closes before any navigation and before that navigation's view transition.
+    {
+      testId: 'voter-questions-preview-drawer',
+      excludeTabs: ['children'],
+      linkParent: false,
+      closeOnNavigation: true
+    }
+  );
+
+  ////////////////////////////////////////////////////////////////////
   // Anwering and moving between questions
   ////////////////////////////////////////////////////////////////////
 
@@ -163,17 +191,25 @@
       return;
     }
     answers.setAnswer(question.id, value);
-    // Auto-advance is instant only for single-choice / boolean inputs. Number
+  }
+
+  /**
+   * Move to the next question when the voter confirms a single-choice or boolean answer by a pointer selection, Enter or Space. The arrow keys only select, so they never advance.
+   */
+  function handleConfirm({ question }: { question: AnyQuestionVariant }): void {
+    // Auto-advance is only for single-choice / boolean inputs. Number
     // (slider) and multipleChoiceCategorical (checkbox) inputs must NOT auto-jump: a per-keystep or per-toggle jump breaks the keyboard exact-value contract and multi-select entirely — the voter proceeds via Next/Skip.
-    if (isSingleChoiceQuestion(question) || isBooleanQuestion(question)) {
-      disabled = true;
-      setTimeout(handleJump, DELAY.md);
-    }
+    if (!isSingleChoiceQuestion(question) && !isBooleanQuestion(question)) return;
+    if (answers.answers[question.id]?.value == null) return;
+    if (!voterCtx.autoAdvance) return;
+    disabled = true;
+    setTimeout(handleJump, DELAY.md);
   }
 
   function handleDelete() {
     if (!question) return;
     answers.deleteAnswer(question.id);
+    voterCtx.questionWeights.resetWeight(question.id);
     // Bump the remount epoch so QuestionChoices re-seeds from the now-absent answer and the rendered selection visually clears.
     deleteEpoch += 1;
   }
@@ -188,9 +224,11 @@
     const newIndex = questionBlock.index + steps;
     let url: string;
     let reset = true;
-    // Go back to the questions are main intro if moving back from the first question
+    // Moving back from the first question leads to the questions intro when it is shown, otherwise to the main intro, or to the front page when the project skips the main intro
     if (newIndex < 0) {
-      url = getRoute.current(appSettings.questions.questionsIntro.show ? 'Questions' : 'Intro');
+      url = getRoute.current(
+        appSettings.questions.questionsIntro.show ? 'Questions' : appSettings.frontPage.skipIntro ? 'Home' : 'Intro'
+      );
       // Go to results if moving forward from the last question
     } else if (newIndex >= voterCtx.selectedQuestionBlocks.questions.length) {
       url = getRoute.current('Results');
@@ -216,13 +254,23 @@
   }
 </script>
 
+{#snippet resultsPreviewNote()}
+  {#if question}
+    <ResultsPreview questionId={question.id} onOpenEntity={(entity) => (previewEntity = entity)} />
+  {/if}
+{/snippet}
+
 {#if voterCtx.opinionQuestions.length > 0}
   {#if question && questionBlock}
     {@const { info, text } = question}
     {@const customData = getCustomData(question)}
     {@const questions = voterCtx.selectedQuestionBlocks.questions}
 
-    <MainContent title={text}>
+    <MainContent
+      title={text}
+      note={voterCtx.resultsPreview ? resultsPreviewNote : undefined}
+      noteRole="none"
+      noteClass="w-full max-w-xl">
       {#snippet hero()}
         <figure role="presentation" data-testid="voter-questions-hero" style="view-transition-name: question-hero">
           {#if customData?.hero}
@@ -235,8 +283,6 @@
         <QuestionHeading
           question={question!}
           questionBlocks={voterCtx.selectedQuestionBlocks}
-          data-focus-on-nav
-          tabindex={-1}
           style="view-transition-name: question-heading"
           data-testid="voter-questions-heading" />
       {/snippet}
@@ -250,9 +296,10 @@
               onSectionCollapse={(title) => track('questionExtendedInfo_collapseSection', { title })}
               onSectionExpand={(title) => track('questionExtendedInfo_expandSection', { title })} />
           </div>
-        {:else if info}
+        {:else if info || (showArgs && hasArguments(question))}
           <QuestionBasicInfo
             {info}
+            question={showArgs ? question : undefined}
             onCollapse={() => track('questionInfo_collapse')}
             onExpand={() => track('questionInfo_expand')}
             data-testid="voter-questions-info-button" />
@@ -260,6 +307,14 @@
       {/if}
 
       {#snippet primaryActions()}
+        {#if voterCtx.questionWeights.enabled}
+          <QuestionWeightInput
+            options={voterCtx.questionWeights.options}
+            selected={voterCtx.questionWeights.getWeight(question!.id)}
+            onChange={(weight) => voterCtx.questionWeights.setWeight(question!.id, weight)}
+            data-testid="voter-questions-weight"
+            class="mb-md" />
+        {/if}
         <!-- {#key `${question.type}-${deleteEpoch}`}: remount the variant input at
              a question-type boundary (Likert↔open-text↔slider), NOT per question id — AND on explicit answer deletion (deleteEpoch bump) so QuestionChoices' question-keyed seed re-reads the now-absent answer and visually clears the boxes. A same-type Q→Q run keeps the input mounted (deleteEpoch only bumps on the delete
              button); layout-owned `disabled` $state + voterCtx.answers survive. -->
@@ -269,6 +324,7 @@
             answer={answers.answers[question!.id]}
             bind:valid={opinionInputValid}
             onChange={handleAnswer}
+            onConfirm={handleConfirm}
             data-testid="voter-questions-input" />
         {/key}
 

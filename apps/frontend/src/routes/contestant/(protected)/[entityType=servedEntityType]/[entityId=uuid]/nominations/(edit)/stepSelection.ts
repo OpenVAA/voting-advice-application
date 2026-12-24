@@ -495,13 +495,12 @@ export function contestsOf({
   const constituencies = constituenciesOf(dataRoot, selection.constituencyIds);
   const contests: Array<NominationContest> = [];
   for (const election of chosen) {
-    const taken = election.singleConstituency
-      ? [election.singleConstituency]
-      : severalConstituencies
+    const taken =
+      severalConstituencies && !election.singleConstituency
         ? election.getApplicableConstituencies(
             constituenciesOf(dataRoot, chosenConstituencyIdsIn(selection, election.id))
           )
-        : [election.getMostSpecificConstituency(constituencies)].filter((c): c is Constituency => !!c);
+        : [election.resolveConstituency(constituencies)].filter((c): c is Constituency => !!c);
     if (!taken.length) return undefined;
     for (const constituency of taken) contests.push({ electionId: election.id, constituencyId: constituency.id });
   }

@@ -14,15 +14,26 @@
  * If `startFromConstituencyGroup` is set and both ids can be implied, the Election selector route will redirect to Questions, but we leave the decision to that route.
  *
  * The rows are decided by `constituenciesStepOutcome` of `#lib/routes`, the shared module for the order of the selection; this load maps its outcome to the Voter App's routes.
+ *
+ * When the selector is shown and the few-nominations warning is shown on the picker, the load returns the confirmed nomination counts, from which the page warns about an election with few nominations in the constituency chosen for it. The counts are not read otherwise, and a failed read returns none, so the page shows no warning.
  */
 
+import { fewNominationsWarningOn, log } from '@openvaa/app-shared';
 import { error, redirect } from '@sveltejs/kit';
+import { createDataProvider } from '#lib/api/dataProvider.ts';
 import { t } from '#lib/i18n/index.ts';
-import { buildRoute, constituenciesStepOutcome, parseParams, selectionDataOf } from '#lib/routes/index.ts';
+import {
+  buildRoute,
+  constituenciesStepOutcome,
+  parseParams,
+  researchParamsOf,
+  selectionDataOf
+} from '#lib/routes/index.ts';
+import type { NominationCount } from '#lib/api/base/dataTypes.ts';
 import type { Route } from '#lib/routes/index.ts';
 
-export async function load({ parent, params, route, url }) {
-  const { appSettingsData, constituencyData, electionData } = await parent();
+export async function load({ fetch, parent, params, route, url }) {
+  const { appSettingsData, constituencyData, electionData, supabaseClient } = await parent();
   // A temporary data root we use for implication
   const selectionData = selectionDataOf({
     appSettingsData: await appSettingsData,
@@ -50,9 +61,24 @@ export async function load({ parent, params, route, url }) {
   if (outcome.action === 'done') _redirect('Questions', nextForward);
   if (outcome.action === 'goto') _redirect('Elections', nextForward);
   // Show constituency selector
-  return;
+  let nominationCounts: Array<NominationCount> | undefined;
+  if (fewNominationsWarningOn({ setting: appSettings.elections.fewNominationsWarning, place: 'picker' })) {
+    try {
+      nominationCounts = await createDataProvider({ fetch, client: supabaseClient }).getNominationCounts();
+    } catch (e) {
+      log.error('Could not read the nomination counts; no few-nominations warning is shown.', { err: e });
+    }
+  }
+  return { nominationCounts };
 
   function _redirect(target: Route, extraParams?: Record<string, string | Array<string> | undefined>): never {
-    redirect(307, buildRoute({ route: target, ...(extraParams ?? {}) }, { params, route, url }));
+    // The research parameters are read after the navigation ends, so every redirect carries them.
+    redirect(
+      307,
+      buildRoute(
+        { route: target, ...researchParamsOf(url.searchParams), ...(extraParams ?? {}) },
+        { params, route, url }
+      )
+    );
   }
 }

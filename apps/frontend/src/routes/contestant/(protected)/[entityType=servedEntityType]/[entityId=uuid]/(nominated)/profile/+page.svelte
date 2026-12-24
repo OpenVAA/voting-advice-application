@@ -390,7 +390,7 @@ Which fields a profile has, and every text that differs between the two entity t
       status = 'idle';
     } else {
       // The database refuses the write without naming the lock where a row it hides answers with no row, so the lock is asked of the stored settings alone, and the page's data is read again only when answers are locked.
-      await lockedAfterRefusedSave({ refusedByLock: false, locale: contestantCtx.locale, logLabel: LOG_LABEL });
+      await lockedAfterRefusedSave({ refusedByLock: false, logLabel: LOG_LABEL });
       if (contestantCtx.answersLocked) {
         // The note says why the save was not stored, so no failure is said.
         status = 'idle';

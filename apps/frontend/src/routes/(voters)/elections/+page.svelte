@@ -2,13 +2,15 @@
 
 # Election selection page
 
-Display an election selection input. Until an election is selected, Continue is disabled but stays in the Tab order: the sentence above it says that one must be selected and is its description, and a press of it moves focus to the first election.
+Display an election selection input. An election the load finds without nominations is listed as unavailable and cannot be selected, and, when the few-nominations warning is shown on the picker, an election with few nominations in the voter's constituency carries a warning. Until an election is selected, Continue is disabled but stays in the Tab order: the sentence above it says that one must be selected and is its description, and a press of it moves focus to the first election.
 
 See `+page.ts` for possible redirects.
 
 ### Settings
 
 - `elections.startFromConstituencyGroup`: If set, the elections shown for selection are dependent on the selected constituency. Also affects the route and its parameters onto which the Continue button directs to.
+- `elections.fewNominationsWarning`: The warnings beside the elections, when it shows the warning on the picker.
+- `results.sections`: Whether an unavailable election is said to have no candidates or no parties.
 -->
 
 <script lang="ts">
@@ -21,6 +23,9 @@ See `+page.ts` for possible redirects.
   import { goto } from '$app/navigation';
   import { page } from '$app/state';
   import type { Id } from '@openvaa/core';
+  import type { PageData } from './$types';
+
+  let { data }: { data: PageData } = $props();
 
   ////////////////////////////////////////////////////////////////////
   // Get contexts
@@ -40,15 +45,35 @@ See `+page.ts` for possible redirects.
   // Initialize elections and possible implied constituencies
   ////////////////////////////////////////////////////////////////////
 
-  let selected: Array<Id> = $state([]);
-
   // While the constituency is selected first, only the elections held in the selected constituencies are shown.
   let elections = $derived(
     listedElections({ appSettings, dataRoot: voterCtx.dataRoot, constituencies: voterCtx.selectedConstituencies })
   );
 
-  $effect(() => {
-    selected = (voterCtx.selectedElections.length ? voterCtx.selectedElections : elections).map((e) => e.id);
+  /** The elections listed as unavailable, because they have no nominations. */
+  const disabledIds = $derived(data.unavailableElectionIds);
+  /** The listed elections that can be selected. */
+  const selectable = $derived(elections.filter((e) => !disabledIds.includes(e.id)));
+
+  // The elections chosen earlier stay selected, less any unavailable one; with none of them left, every selectable election is.
+  let selected = $derived.by<Array<Id>>(() => {
+    const chosen = voterCtx.selectedElections.map((e) => e.id).filter((id) => !disabledIds.includes(id));
+    return chosen.length ? chosen : selectable.map((e) => e.id);
+  });
+
+  /** The unavailable note of each unavailable election and the few-nominations warnings of each election. */
+  const optionNotes = $derived.by(() => {
+    const unavailable = t(
+      appSettings.results.sections.includes('candidate')
+        ? 'elections.noNominations.candidate'
+        : 'elections.noNominations.organization'
+    );
+    const notes: { [electionId: Id]: { unavailable?: string; warnings?: Array<string> } } = {};
+    for (const id of disabledIds) notes[id] = { unavailable };
+    for (const [id, types] of Object.entries(data.fewNominationTypesByElection)) {
+      notes[id] = { ...notes[id], warnings: types.map((type) => t(`elections.fewNominations.${type}`)) };
+    }
+    return notes;
   });
 
   ////////////////////////////////////////////////////////////////////
@@ -61,18 +86,17 @@ See `+page.ts` for possible redirects.
   /** The sentence that says why Continue is disabled, or nothing while it is not. */
   const continueReason = $derived(!canSubmit && elections.length ? t('elections.selectionRequired') : undefined);
 
-  // The navigation is awaited, so that an error of it reaches the click handler and the handler does not return before the address has changed. The `Array.from` copy hands the route builder a plain array and not the `$state` proxy on `selected`.
+  // The navigation is awaited, so that an error of it reaches the click handler and the handler does not return before the address has changed.
   async function handleSubmit(): Promise<void> {
     if (!canSubmit) return;
-    const electionId = Array.from(selected);
     // Deferred-target handling: forward the `?next=` target parameter through to the constituency selector so the final selector step can resume the originally-requested route. `next` is NOT a persistent search param (see params.ts PERSISTENT_SEARCH_PARAMS), so buildRoute drops it unless we pass it explicitly. No whitelist re-check here — the entry-point check in `(located)/+layout.ts` already filtered before this point.
     const next = page.url.searchParams.get('next');
     const nextForward: { next?: string } = next ? { next } : {};
     await goto(
       constituencyFirst
-        ? getRoute.current({ route: 'Questions', electionId, ...nextForward })
+        ? getRoute.current({ route: 'Questions', electionId: selected, ...nextForward })
         : // Reset any lingering electionIds which may have been left in the search param if a different constituency was seleced before
-          getRoute.current({ route: 'Constituencies', electionId, constituencyId: undefined, ...nextForward })
+          getRoute.current({ route: 'Constituencies', electionId: selected, constituencyId: undefined, ...nextForward })
     );
   }
 </script>
@@ -88,10 +112,12 @@ See `+page.ts` for possible redirects.
     <p class="text-center">
       {elections.length === 1
         ? t('dynamic.elections.ingress.singleElection')
-        : t('dynamic.elections.ingress.multipleElections')}
+        : selectable.length === 1
+          ? t('dynamic.elections.ingress.singleSelectable')
+          : t('dynamic.elections.ingress.multipleElections')}
     </p>
 
-    <ElectionSelector {elections} bind:selected data-testid="voter-elections-list" />
+    <ElectionSelector {elections} bind:selected {optionNotes} data-testid="voter-elections-list" />
   {/if}
 
   {#snippet primaryActions()}
