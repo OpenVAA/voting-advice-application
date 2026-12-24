@@ -1,0 +1,18 @@
+{
+  "adminApp.argumentCondensation": {
+    "title": "Zesummefaassung vun Argumenter",
+    "description": "Fasst d’Argumenter zu de Wahlfroen zesummen a verwalt se.",
+    "generate": {
+      "allQuestions": "Argumenter fir all Aussoe generéieren",
+      "button": "Argumenter generéieren",
+      "buttonLoading": "Gëtt generéiert…",
+      "noQuestionsForElection": "Fir déi ausgewielte Wahl goufe keng Aussoe fonnt.",
+      "selectElection": "Wahl auswielen",
+      "selectElectionPlaceholder": "Wielt eng Wahl aus…",
+      "selectedQuestions": "Argumenter nëmme fir déi ausgewielte Froe generéieren",
+      "selectAll": "All auswielen",
+      "unselectAll": "All deselektéieren",
+      "failed": "D’Aufgab konnt net gestart ginn. Probéiert et nach eng Kéier."
+    }
+  }
+}

@@ -23,7 +23,7 @@ export interface QuestionCategoryData extends QuestionAndCategoryBaseData {
   // - entityType?: FilterValue<EntityType>;
 
   /**
-   * The type of the question category. @defaultValue QUESTION_CATEGORY_TYPE.Default
+   * The type of the question category. @defaultValue QUESTION_CATEGORY_TYPE.Opinion
    */
   type?: QuestionCategoryType | null;
 }

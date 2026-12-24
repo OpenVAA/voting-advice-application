@@ -1,0 +1,13 @@
+{
+  "contestantApp.actAs": {
+    "exit": "Gå tillbaka till administrationsvyn",
+    "lock": {
+      "closed": "Kandidatappen är stängd för den här kandidaten.",
+      "locked": "Redigeringen är låst för den här kandidaten.",
+      "nominationsLocked": "Nomineringarna är låsta för den här kandidaten."
+    },
+    "names": "Namn och bekräftelse redigeras på kandidatens sida i administrationsvyn.",
+    "staysSignedIn": "När du går tillbaka är du fortfarande inloggad som administratör på den här webbplatsen. Du loggas inte ut här när du loggar ut från administrationsvyn.",
+    "title": "Du redigerar som administratör: {name}"
+  }
+}
