@@ -18,6 +18,7 @@
  */
 
 import { FIRST_QUESTION_ID } from '../../../../apps/frontend/src/lib/routes/route';
+import { escapeRegExp } from '../../../../apps/frontend/src/lib/utils/regexp';
 import { createPageGeometry } from '../../fixtures/shared/pageGeometry.fixture';
 import { expect, test } from '../../fixtures/voter/views';
 import { expectLandedOn } from '../../helpers';
@@ -34,6 +35,13 @@ import type { Page } from '@playwright/test';
 import type { RawAxeRoute } from '../../utils/axeScan';
 
 const P = 'e2e-perm-missnoms-';
+
+/** The note of an election with no candidates, and the warning of one with few. */
+const NO_CANDIDATES = messageOf('elections', 'noNominations.candidate');
+const FEW_CANDIDATES = messageOf('elections', 'fewNominations.candidate');
+
+/** What the missing-nominations modal says of an election with no nominations, as a pattern's source. */
+const NOT_AVAILABLE = escapeRegExp(messageOf('results', 'missingNominations.noNominationsForElection'));
 
 /** The step of the intro's list that names the election choice. */
 const ELECTIONS_STEP = messageOf('dynamic', 'intro.list.elections');
@@ -107,8 +115,8 @@ test.describe('perm-missing-nominations', () => {
     await expect(options.nth(1)).toBeDisabled();
     const note = selector.getByTestId(testIds.voter.elections.optionUnavailable);
     await expect(note).toHaveCount(1);
-    await expect(note).toHaveText('No candidates yet');
-    await expect(options.nth(1)).toHaveAccessibleDescription('No candidates yet');
+    await expect(note).toHaveText(NO_CANDIDATES);
+    await expect(options.nth(1)).toHaveAccessibleDescription(NO_CANDIDATES);
     await expect(options.nth(1)).not.toBeChecked();
     await expect(options.nth(0)).toBeChecked();
     await expect(options.nth(2)).toBeChecked();
@@ -141,11 +149,11 @@ test.describe('perm-missing-nominations', () => {
     const modal = page.getByTestId(testIds.voter.missingNominationsModal);
     await expect(modal).toBeVisible();
     await expect(modal).toContainText(/\[EL1\]/);
-    await expect(modal).toContainText(/\[EL2\][^[]*\(not available\)/);
-    await expect(modal).not.toContainText(/\[EL1\][^[]*not available/);
+    await expect(modal).toContainText(new RegExp(`\\[EL2\\][^[]*\\(${NOT_AVAILABLE}\\)`));
+    await expect(modal).not.toContainText(new RegExp(`\\[EL1\\][^[]*${NOT_AVAILABLE}`));
     await expect(modal).not.toContainText(/\[EL3\]/);
 
-    await modal.getByRole('button', { name: 'Continue' }).click();
+    await modal.getByRole('button', { name: messageOf('common', 'continue') }).click();
     await expect(modal).toBeHidden();
 
     // The results fall back to el-1, the only selected election with nominations, without an election picker.
@@ -217,7 +225,7 @@ test.describe('perm-missing-nominations', () => {
       for (const name of [/\[EL1\]/, /\[EL3\]/]) {
         const warning = rows.filter({ hasText: name }).getByTestId(testIds.voter.elections.optionWarning);
         await expect(warning).toHaveCount(1);
-        await expect(warning).toContainText('Only a few candidates are standing.');
+        await expect(warning).toContainText(FEW_CANDIDATES);
       }
       await expect(rows.filter({ hasText: /\[EL2\]/ }).getByTestId(testIds.voter.elections.optionWarning)).toHaveCount(
         0
@@ -225,8 +233,8 @@ test.describe('perm-missing-nominations', () => {
 
       // The checkboxes of el-1 and el-3 are described by their warnings.
       const options = selector.getByTestId(testIds.voter.elections.option);
-      await expect(options.nth(0)).toHaveAccessibleDescription('Only a few candidates are standing.');
-      await expect(options.nth(2)).toHaveAccessibleDescription('Only a few candidates are standing.');
+      await expect(options.nth(0)).toHaveAccessibleDescription(FEW_CANDIDATES);
+      await expect(options.nth(2)).toHaveAccessibleDescription(FEW_CANDIDATES);
 
       await assertAxeScan(page, FEW_WARNING_SCAN, testInfo, FEW_WARNING_SCAN.name);
     } finally {

@@ -43,9 +43,9 @@
 import { expect, test } from '@playwright/test';
 import path from 'path';
 import { createContestantQuestionsOverviewPage } from '../../fixtures/contestant/contestantQuestionsOverviewPage.fixture';
-import { createVideoReader, serveVideoMedia } from '../../fixtures/shared/video.fixture';
+import { createVideoReader, mainVideoOf, serveVideoMedia } from '../../fixtures/shared/video.fixture';
 import { walkUntilQuestionsIntro } from '../../fixtures/voter/voter-journey.fixture';
-import { waitForNavigationFocusReset } from '../../helpers';
+import { TIMEOUTS, VIDEO_SHOWN_TIMEOUT, waitForNavigationFocusReset } from '../../helpers';
 import { assertAxeScan, assertDarkThemeApplied } from '../../utils/axeScan';
 import { buildRoute } from '../../utils/buildRoute';
 import { messageOf } from '../../utils/messages';
@@ -54,7 +54,7 @@ import { COMMON_PHONE, phoneUse } from '../../utils/phoneViewports';
 import { SupabaseAdminClient } from '../../utils/supabaseAdminClient';
 import { testIds } from '../../utils/testIds';
 import { TESTS_DIR } from '../../utils/testsDir';
-import { walkVoterStages } from '../../utils/voterNavigation';
+import { pressNext, walkVoterStages } from '../../utils/voterNavigation';
 import type { Locator, Page, TestInfo } from '@playwright/test';
 
 /** The path the browser posts client error reports to. */
@@ -76,52 +76,52 @@ test.describe('perm-question-video (voter visibility matrix — unauthenticated)
     await walkUntilQuestionsIntro(page);
 
     // --- q-cat 1 intro: no question video (seeded on questions only). ---
-    await expect(categoryStart).toHaveAttribute('href', /\/questions\//, { timeout: 15_000 });
+    await expect(categoryStart).toHaveAttribute('href', /\/questions\//, { timeout: VIDEO_SHOWN_TIMEOUT });
     await video.expectVideo(false);
 
     // Advance to q1 via churn-robust client-side nav (preserves the warm voter context so customData.video is present when the +layout loads it).
     await categoryStart.dispatchEvent('click');
-    await expect(page).toHaveURL(/\/questions\/[^/]+(\?|$)/, { timeout: 15_000 });
+    await expect(page).toHaveURL(/\/questions\/[^/]+(\?|$)/, { timeout: VIDEO_SHOWN_TIMEOUT });
 
     // --- q1: video present. ---
-    await expect(answerOption).toBeVisible({ timeout: 15_000 });
+    await expect(answerOption).toBeVisible({ timeout: VIDEO_SHOWN_TIMEOUT });
     await video.expectVideo(true);
     await waitForNavigationFocusReset(page);
 
     // --- q2: no video. ---
     await pressNext(page);
-    await expect(answerOption).toBeVisible({ timeout: 15_000 });
+    await expect(answerOption).toBeVisible({ timeout: VIDEO_SHOWN_TIMEOUT });
     await video.expectVideo(false);
 
     // --- q3: video present. ---
     await pressNext(page);
-    await expect(answerOption).toBeVisible({ timeout: 15_000 });
+    await expect(answerOption).toBeVisible({ timeout: VIDEO_SHOWN_TIMEOUT });
     await video.expectVideo(true);
 
     // --- q-cat 2 intro: no video. Advancing past the last question of cat 1 surfaces the next category intro start link. ---
     await pressNext(page);
-    await expect(categoryStart).toHaveAttribute('href', /\/questions\//, { timeout: 15_000 });
+    await expect(categoryStart).toHaveAttribute('href', /\/questions\//, { timeout: VIDEO_SHOWN_TIMEOUT });
     await video.expectVideo(false);
 
     // --- q4: no video. ---
     await categoryStart.dispatchEvent('click');
-    await expect(answerOption).toBeVisible({ timeout: 15_000 });
+    await expect(answerOption).toBeVisible({ timeout: VIDEO_SHOWN_TIMEOUT });
     await video.expectVideo(false);
 
     // --- q-cat 3 intro: no video. ---
     await pressNext(page);
-    await expect(categoryStart).toHaveAttribute('href', /\/questions\//, { timeout: 15_000 });
+    await expect(categoryStart).toHaveAttribute('href', /\/questions\//, { timeout: VIDEO_SHOWN_TIMEOUT });
     await video.expectVideo(false);
 
     // --- q5: video present. ---
     await categoryStart.dispatchEvent('click');
-    await expect(answerOption).toBeVisible({ timeout: 15_000 });
+    await expect(answerOption).toBeVisible({ timeout: VIDEO_SHOWN_TIMEOUT });
     await video.expectVideo(true);
 
     // --- Back from q5: the player that showed q5's fitted video is hidden again. ---
     const q5Url = page.url();
     await page.getByTestId(testIds.voter.questions.previousButton).click();
-    await expect(page).not.toHaveURL(q5Url, { timeout: 15_000 });
+    await expect(page).not.toHaveURL(q5Url, { timeout: VIDEO_SHOWN_TIMEOUT });
     await video.expectVideo(false);
   });
 
@@ -133,10 +133,10 @@ test.describe('perm-question-video (voter visibility matrix — unauthenticated)
     const mainVideo = page.getByTestId(testIds.shared.video).locator('video').first();
 
     await walkUntilQuestionsIntro(page);
-    await expect(categoryStart).toHaveAttribute('href', /\/questions\//, { timeout: 15_000 });
+    await expect(categoryStart).toHaveAttribute('href', /\/questions\//, { timeout: VIDEO_SHOWN_TIMEOUT });
     await categoryStart.dispatchEvent('click');
-    await expect(page).toHaveURL(/\/questions\/[^/]+(\?|$)/, { timeout: 15_000 });
-    await expect(answerOption).toBeVisible({ timeout: 15_000 });
+    await expect(page).toHaveURL(/\/questions\/[^/]+(\?|$)/, { timeout: VIDEO_SHOWN_TIMEOUT });
+    await expect(answerOption).toBeVisible({ timeout: VIDEO_SHOWN_TIMEOUT });
 
     // q1 is served the 320x180 clip, so its dimensions prove the media was decoded rather than only requested.
     await expect
@@ -146,7 +146,7 @@ test.describe('perm-question-video (voter visibility matrix — unauthenticated)
             (element: HTMLVideoElement) =>
               element.readyState >= 1 && element.videoWidth === 320 && element.videoHeight === 180
           ),
-        { timeout: 15_000 }
+        { timeout: VIDEO_SHOWN_TIMEOUT }
       )
       .toBe(true);
   });
@@ -257,38 +257,18 @@ async function walkToQuestion(
   if (locale === 'en') await walkUntilQuestionsIntro(page);
   else await walkUntilQuestionsIntroIn(page, locale);
   // The click below is dispatched, which bypasses actionability, so a modal still open would swallow it.
-  if (awaitConsentClosed) await expect(page.getByRole('dialog')).toBeHidden({ timeout: 15_000 });
-  await expect(categoryStart).toHaveAttribute('href', /\/questions\//, { timeout: 15_000 });
+  if (awaitConsentClosed) await expect(page.getByRole('dialog')).toBeHidden({ timeout: VIDEO_SHOWN_TIMEOUT });
+  await expect(categoryStart).toHaveAttribute('href', /\/questions\//, { timeout: VIDEO_SHOWN_TIMEOUT });
   await categoryStart.dispatchEvent('click');
-  await expect(page).toHaveURL(/\/questions\/[^/]+(\?|$)/, { timeout: 15_000 });
-  await expect(answerOption).toBeVisible({ timeout: 15_000 });
+  await expect(page).toHaveURL(/\/questions\/[^/]+(\?|$)/, { timeout: VIDEO_SHOWN_TIMEOUT });
+  await expect(answerOption).toBeVisible({ timeout: VIDEO_SHOWN_TIMEOUT });
   // The server renders the question with its Next button, which does nothing until the page has hydrated: the start link may have loaded it as a new document.
   await waitForNavigationFocusReset(page);
   for (let step = 0; step < QUESTION_STEPS[label]; step++) {
     await pressNext(page);
-    await expect(answerOption).toBeVisible({ timeout: 15_000 });
+    await expect(answerOption).toBeVisible({ timeout: VIDEO_SHOWN_TIMEOUT });
   }
   await expect(page.getByTestId(testIds.voter.questions.heading)).toContainText(QUESTION_TAGS[label]);
-}
-
-/**
- * Press `question-next` and wait until the page shows where it leads.
- *
- * The outgoing question's options stay mounted until the navigation commits, and the URL changes before the page is redrawn, so neither a visible answer option nor a new URL shows that the page has moved. A press made before then acts on the question being left. The document title is drawn from the question or category the page shows, so a new title does.
- */
-async function pressNext(page: Page): Promise<void> {
-  const urlBefore = page.url();
-  const titleBefore = await page.title();
-  await page.getByTestId(testIds.voter.questions.nextButton).click();
-  await expect(page).not.toHaveURL(urlBefore, { timeout: 15_000 });
-  await expect(page).not.toHaveTitle(titleBefore, { timeout: 15_000 });
-}
-
-/** The main `<video>` of the player: the element that is not the waiting loop. */
-function mainVideoOf(page: Page): Locator {
-  // reason: the main <video> has no role and no testid of its own; a tag sub-locator scoped to the testid'd Video root is locale-stable, and excluding the loop's testid leaves the main element.
-  // eslint-disable-next-line playwright/no-restricted-locators
-  return page.getByTestId(testIds.shared.video).locator(`video:not([data-testid="${testIds.shared.videoLoop}"])`);
 }
 
 /** Whether a media element plays with sound. */
@@ -307,7 +287,7 @@ async function isPaused(media: Locator): Promise<boolean> {
  * Until a question's video has loaded, the layout keeps the player's container collapsed and `inert`, where `focus()` does nothing, while the clipped controls still count as visible; `toBeInViewport` sees the clipping. After a navigation the root layout also moves focus to the page's `[data-focus-on-nav]` element or its first `<h1>` in a `requestAnimationFrame` callback, which can land after a test's own `focus()`. Waiting for both makes the key press reach `target`.
  */
 async function focusAfterNavigationFocus(page: Page, target: Locator): Promise<void> {
-  await expect(target).toBeInViewport({ timeout: 15_000 });
+  await expect(target).toBeInViewport({ timeout: VIDEO_SHOWN_TIMEOUT });
   await expect
     .poll(
       () =>
@@ -316,7 +296,7 @@ async function focusAfterNavigationFocus(page: Page, target: Locator): Promise<v
             document.activeElement?.hasAttribute('data-focus-on-nav') === true ||
             document.activeElement?.tagName === 'H1'
         ),
-      { timeout: 15_000 }
+      { timeout: VIDEO_SHOWN_TIMEOUT }
     )
     .toBe(true);
   await target.focus();
@@ -325,14 +305,14 @@ async function focusAfterNavigationFocus(page: Page, target: Locator): Promise<v
 
 /** Wait until the play button is enabled and its fade from the disabled half opacity has finished, so a screenshot shows its resting look. */
 async function expectPlayButtonAtRest(playButton: Locator): Promise<void> {
-  await expect(playButton).toBeEnabled({ timeout: 15_000 });
+  await expect(playButton).toBeEnabled({ timeout: VIDEO_SHOWN_TIMEOUT });
   await expect(playButton).toHaveCSS('opacity', '1');
 }
 
 /** Attach a PNG of the player root, for the UI review of the player's states, once the layout has opened the player: until then its clipped root still counts as visible. */
 async function attachPlayer(page: Page, testInfo: TestInfo, name: string): Promise<void> {
   const player = page.getByTestId(testIds.shared.video);
-  await expect(player).toBeInViewport({ timeout: 15_000 });
+  await expect(player).toBeInViewport({ timeout: VIDEO_SHOWN_TIMEOUT });
   await testInfo.attach(name, {
     body: await player.screenshot(),
     contentType: 'image/png'
@@ -369,12 +349,12 @@ test.describe('perm-question-video (playback — unauthenticated)', () => {
 
     await walkToQuestion(page, 'q1');
 
-    await expect(video.playButton).toBeVisible({ timeout: 15_000 });
+    await expect(video.playButton).toBeVisible({ timeout: VIDEO_SHOWN_TIMEOUT });
     await expect(video.playButton).toHaveAccessibleName(/\S/);
-    await expect.poll(() => firstPlayWasRejected(page), { timeout: 15_000 }).toBe(true);
+    await expect.poll(() => firstPlayWasRejected(page), { timeout: VIDEO_SHOWN_TIMEOUT }).toBe(true);
 
     await video.playButton.click();
-    await expect.poll(() => playsWithSound(mainVideoOf(page)), { timeout: 5_000 }).toBe(true);
+    await expect.poll(() => playsWithSound(mainVideoOf(page)), { timeout: TIMEOUTS.page }).toBe(true);
     expect(reports).toHaveLength(0);
 
     await testInfo.attach('poster-pressed', {
@@ -390,11 +370,11 @@ test.describe('perm-question-video (playback — unauthenticated)', () => {
 
     await walkToQuestion(page, 'q1');
 
-    await expect.poll(() => firstPlayWasRejected(page), { timeout: 15_000 }).toBe(true);
-    await expect(video.playButton).toBeVisible({ timeout: 15_000 });
+    await expect.poll(() => firstPlayWasRejected(page), { timeout: VIDEO_SHOWN_TIMEOUT }).toBe(true);
+    await expect(video.playButton).toBeVisible({ timeout: VIDEO_SHOWN_TIMEOUT });
     await expect
       .poll(() => reports.filter((r) => r.kind === 'rejection' && r.error?.type === 'NotSupportedError').length, {
-        timeout: 15_000
+        timeout: VIDEO_SHOWN_TIMEOUT
       })
       .toBe(1);
     await expectPlayButtonAtRest(video.playButton);
@@ -413,13 +393,13 @@ test.describe('perm-question-video (playback — unauthenticated)', () => {
 
     await walkToQuestion(page, 'q3');
 
-    await expect(video.loop).toBeVisible({ timeout: 15_000 });
+    await expect(video.loop).toBeVisible({ timeout: VIDEO_SHOWN_TIMEOUT });
     await expect(video.loop).toHaveAttribute('aria-hidden', 'true');
     await expect
       .poll(
         () => video.loop.evaluate((element: HTMLVideoElement) => element.muted && element.loop && !element.paused),
         {
-          timeout: 15_000
+          timeout: VIDEO_SHOWN_TIMEOUT
         }
       )
       .toBe(true);
@@ -440,7 +420,7 @@ test.describe('perm-question-video (playback — unauthenticated)', () => {
             (element: HTMLVideoElement) => !element.paused && !element.muted && element.currentTime < 1.5
           ),
         {
-          timeout: 5_000
+          timeout: TIMEOUTS.page
         }
       )
       .toBe(true);
@@ -476,7 +456,7 @@ test.describe('perm-question-video (click start mode — unauthenticated)', () =
 
     await walkToQuestion(page, 'q1');
 
-    await expect(video.playButton).toBeVisible({ timeout: 15_000 });
+    await expect(video.playButton).toBeVisible({ timeout: VIDEO_SHOWN_TIMEOUT });
     await expect(video.playButton).toHaveAccessibleName(/\S/);
     await expect
       .poll(() => mainVideo.evaluate((element: HTMLVideoElement) => element.paused && element.currentTime === 0))
@@ -489,7 +469,7 @@ test.describe('perm-question-video (click start mode — unauthenticated)', () =
     });
 
     await video.playButton.click();
-    await expect.poll(() => playsWithSound(mainVideo), { timeout: 5_000 }).toBe(true);
+    await expect.poll(() => playsWithSound(mainVideo), { timeout: TIMEOUTS.page }).toBe(true);
   });
 });
 
@@ -504,9 +484,9 @@ test.describe('perm-question-video (waiting loop — unauthenticated)', () => {
 
     await walkToQuestion(page, 'q3');
 
-    await expect(video.loopToggle).toBeVisible({ timeout: 15_000 });
+    await expect(video.loopToggle).toBeVisible({ timeout: VIDEO_SHOWN_TIMEOUT });
     await expect(video.loopToggle).toHaveAccessibleName(pauseLoop);
-    await expect.poll(() => isPaused(video.loop), { timeout: 15_000 }).toBe(false);
+    await expect.poll(() => isPaused(video.loop), { timeout: VIDEO_SHOWN_TIMEOUT }).toBe(false);
 
     await focusAfterNavigationFocus(page, video.loopToggle);
     await page.keyboard.press('Enter');
@@ -514,8 +494,8 @@ test.describe('perm-question-video (waiting loop — unauthenticated)', () => {
     await expect(video.loopToggle).toHaveAccessibleName(resumeLoop);
 
     await page.reload();
-    await expect(video.video).toBeVisible({ timeout: 15_000 });
-    await expect(video.loop).toBeVisible({ timeout: 15_000 });
+    await expect(video.video).toBeVisible({ timeout: VIDEO_SHOWN_TIMEOUT });
+    await expect(video.loop).toBeVisible({ timeout: VIDEO_SHOWN_TIMEOUT });
     await expect(video.loopToggle).toHaveAccessibleName(resumeLoop);
     await expect.poll(() => isPaused(video.loop)).toBe(true);
     await expectPlayButtonAtRest(video.playButton);
@@ -523,7 +503,7 @@ test.describe('perm-question-video (waiting loop — unauthenticated)', () => {
 
     await focusAfterNavigationFocus(page, video.loopToggle);
     await page.keyboard.press('Space');
-    await expect.poll(() => isPaused(video.loop), { timeout: 15_000 }).toBe(false);
+    await expect.poll(() => isPaused(video.loop), { timeout: VIDEO_SHOWN_TIMEOUT }).toBe(false);
     await expect(video.loopToggle).toHaveAccessibleName(pauseLoop);
   });
 
@@ -534,7 +514,7 @@ test.describe('perm-question-video (waiting loop — unauthenticated)', () => {
     await walkToQuestion(page, 'q3');
 
     expect(await prefersReducedMotionInPage(page)).toBe(true);
-    await expect(video.playButton).toBeVisible({ timeout: 15_000 });
+    await expect(video.playButton).toBeVisible({ timeout: VIDEO_SHOWN_TIMEOUT });
     await expect(video.loop).toHaveCount(0);
     await expect(video.loopToggle).toHaveCount(0);
     await expectPlayButtonAtRest(video.playButton);
@@ -548,7 +528,7 @@ test.describe('perm-question-video (waiting loop — unauthenticated)', () => {
     await walkToQuestion(page, 'q3');
 
     expect(await savesData(page)).toBe(true);
-    await expect(video.playButton).toBeVisible({ timeout: 15_000 });
+    await expect(video.playButton).toBeVisible({ timeout: VIDEO_SHOWN_TIMEOUT });
     await expect(video.loop).toHaveCount(0);
     await expect(video.loopToggle).toHaveCount(0);
     await expect(mainVideoOf(page)).toHaveAttribute('preload', 'none');
@@ -578,10 +558,10 @@ test.describe('perm-question-video (waiting loop off — unauthenticated)', () =
 
     await walkToQuestion(page, 'q3');
 
-    await expect(video.video).toBeVisible({ timeout: 15_000 });
+    await expect(video.video).toBeVisible({ timeout: VIDEO_SHOWN_TIMEOUT });
     await expect
       .poll(() => mainVideo.evaluate((element: HTMLVideoElement) => !element.paused && element.muted), {
-        timeout: 15_000
+        timeout: VIDEO_SHOWN_TIMEOUT
       })
       .toBe(true);
     await expect(video.loop).toHaveCount(0);
@@ -602,14 +582,14 @@ test.describe('perm-question-video (waiting loop on a phone — unauthenticated)
     await walkToQuestion(page, 'q3', { awaitConsentClosed: true });
 
     // The first autoplay attempt on the page is the loop's.
-    await expect.poll(() => firstPlayWasRejected(page), { timeout: 15_000 }).toBe(true);
-    await expect(video.playButton).toBeVisible({ timeout: 15_000 });
+    await expect.poll(() => firstPlayWasRejected(page), { timeout: VIDEO_SHOWN_TIMEOUT }).toBe(true);
+    await expect(video.playButton).toBeVisible({ timeout: VIDEO_SHOWN_TIMEOUT });
     await expect(video.loop).toHaveCount(0);
     await expectPlayButtonAtRest(video.playButton);
     await attachPlayer(page, testInfo, 'phone-loop-rejected');
 
     await video.playButton.click();
-    await expect.poll(() => playsWithSound(mainVideo), { timeout: 5_000 }).toBe(true);
+    await expect.poll(() => playsWithSound(mainVideo), { timeout: TIMEOUTS.page }).toBe(true);
   });
 });
 
@@ -622,7 +602,7 @@ test.describe('perm-question-video (load error on a phone — unauthenticated)',
 
     await walkToQuestion(page, 'q1', { awaitConsentClosed: true });
 
-    await expect(panel).toContainText(messageOf('components', 'video.error'), { timeout: 15_000 });
+    await expect(panel).toContainText(messageOf('components', 'video.error'), { timeout: VIDEO_SHOWN_TIMEOUT });
     // A real click fails while another element, such as a tap zone of the controls, lies over the button.
     await panel.getByRole('button', { name: messageOf('common', 'close'), exact: true }).click();
     await expect(panel).toBeHidden();
@@ -645,11 +625,11 @@ async function walkToFittedQuestion(page: Page, options: WalkOptions = {}): Prom
   // q3 → the second category's intro → q4 → the third category's intro → q5.
   for (let category = 0; category < 2; category++) {
     await pressNext(page);
-    await expect(categoryStart).toHaveAttribute('href', /\/questions\//, { timeout: 15_000 });
+    await expect(categoryStart).toHaveAttribute('href', /\/questions\//, { timeout: VIDEO_SHOWN_TIMEOUT });
     const introUrl = page.url();
     await categoryStart.dispatchEvent('click');
-    await expect(page).not.toHaveURL(introUrl, { timeout: 15_000 });
-    await expect(answerOption).toBeVisible({ timeout: 15_000 });
+    await expect(page).not.toHaveURL(introUrl, { timeout: VIDEO_SHOWN_TIMEOUT });
+    await expect(answerOption).toBeVisible({ timeout: VIDEO_SHOWN_TIMEOUT });
   }
   await expect(page.getByTestId(testIds.voter.questions.heading)).toContainText('[QU5-VIDEO]');
 }
@@ -661,7 +641,7 @@ async function walkToFittedQuestion(page: Page, options: WalkOptions = {}): Prom
  */
 async function openPlayerBox(page: Page): Promise<BoxSize> {
   const player = page.getByTestId(testIds.shared.video);
-  await expect(player).toBeInViewport({ timeout: 15_000 });
+  await expect(player).toBeInViewport({ timeout: VIDEO_SHOWN_TIMEOUT });
   await expect
     .poll(
       () =>
@@ -682,7 +662,7 @@ async function openPlayerBox(page: Page): Promise<BoxSize> {
             Math.abs(containerHeight - second.height) < 0.5
           );
         }),
-      { timeout: 15_000 }
+      { timeout: VIDEO_SHOWN_TIMEOUT }
     )
     .toBe(true);
   return playerBox(page);
@@ -760,7 +740,7 @@ test.describe('perm-question-video (sizing — unauthenticated)', () => {
     const before = await openPlayerBox(page);
     expect(await mainReadyState(page)).toBe(0);
     media.release();
-    await expect.poll(() => mainReadyState(page), { timeout: 15_000 }).toBeGreaterThanOrEqual(1);
+    await expect.poll(() => mainReadyState(page), { timeout: VIDEO_SHOWN_TIMEOUT }).toBeGreaterThanOrEqual(1);
 
     expectSameBox(await playerBox(page), before);
     expect(await mainObjectFit(page)).toEqual({ fit: 'cover', position: '50% 50%' });
@@ -778,7 +758,7 @@ test.describe('perm-question-video (sizing — unauthenticated)', () => {
     const before = await openPlayerBox(page);
     expect(await mainReadyState(page)).toBe(0);
     media.release();
-    await expect.poll(() => mainReadyState(page), { timeout: 15_000 }).toBeGreaterThanOrEqual(1);
+    await expect.poll(() => mainReadyState(page), { timeout: VIDEO_SHOWN_TIMEOUT }).toBeGreaterThanOrEqual(1);
 
     const after = await playerBox(page);
     expectSameBox(after, before);
@@ -805,7 +785,7 @@ test.describe('perm-question-video (sizing — unauthenticated)', () => {
           mainVideoOf(page).evaluate(
             (element: HTMLVideoElement) => element.readyState >= 1 && element.videoWidth === 288
           ),
-        { timeout: 15_000 }
+        { timeout: VIDEO_SHOWN_TIMEOUT }
       )
       .toBe(true);
 
@@ -906,7 +886,7 @@ test.describe('perm-question-video (captions — unauthenticated)', () => {
     await walkToQuestion(page, 'q1', { locale: 'fi' });
     await video.expectVideo(true);
 
-    await expect(captions).toHaveAttribute('lang', 'fi', { timeout: 15_000 });
+    await expect(captions).toHaveAttribute('lang', 'fi', { timeout: VIDEO_SHOWN_TIMEOUT });
     await expect(captions).toHaveAttribute('aria-hidden', 'true');
     // reason: the cue's markup is asserted as elements by tag, which no role or testid names; the sub-locators are scoped to the testid'd cue.
     // eslint-disable-next-line playwright/no-restricted-locators, playwright/no-raw-locators
@@ -917,7 +897,7 @@ test.describe('perm-question-video (captions — unauthenticated)', () => {
     await expect(bottomCue.locator('u')).toHaveText('tekstitys');
     await expect(captions.getByTestId(testIds.shared.videoCaptionsTop)).toContainText('Ylätekstitys');
     await expect(captionTrackOf(page)).toHaveAttribute('srclang', 'fi');
-    await expect.poll(() => firstTextTrackMode(page), { timeout: 15_000 }).toBe('hidden');
+    await expect.poll(() => firstTextTrackMode(page), { timeout: VIDEO_SHOWN_TIMEOUT }).toBe('hidden');
   });
 
   test("sv: q1 falls back to the default locale's captions and marks them with that file's language", async ({
@@ -929,7 +909,7 @@ test.describe('perm-question-video (captions — unauthenticated)', () => {
     await walkToQuestion(page, 'q1', { locale: 'sv' });
     await video.expectVideo(true);
 
-    await expect(captions).toHaveAttribute('lang', 'en', { timeout: 15_000 });
+    await expect(captions).toHaveAttribute('lang', 'en', { timeout: VIDEO_SHOWN_TIMEOUT });
     await expect(
       captions.getByTestId(testIds.shared.videoCaptionsBottom).getByTestId(testIds.shared.videoCaptionCue)
     ).toHaveText('First English caption');
@@ -944,7 +924,7 @@ test.describe('perm-question-video (captions — unauthenticated)', () => {
     await walkToQuestion(page, 'q1');
     await video.expectVideo(true);
 
-    await expect(top).toContainText('<img src=x onerror=', { timeout: 15_000 });
+    await expect(top).toContainText('<img src=x onerror=', { timeout: VIDEO_SHOWN_TIMEOUT });
     await expect(top).toContainText('Hostile cue');
     // reason: the assertion is that no element of these tags exists, which no role or testid can express.
     // eslint-disable-next-line playwright/no-restricted-locators, playwright/no-raw-locators
@@ -970,7 +950,7 @@ test.describe('perm-question-video (captions — unauthenticated)', () => {
 
     await walkToQuestion(page, 'q1');
     await video.expectVideo(true);
-    await expect(captions).toBeVisible({ timeout: 15_000 });
+    await expect(captions).toBeVisible({ timeout: VIDEO_SHOWN_TIMEOUT });
     await expect(captions).not.toHaveAttribute('aria-live');
 
     await hideCaptions.click();
@@ -1077,7 +1057,7 @@ function settingsGroupOf(page: Page, legendKey: string): Locator {
 /** Open the settings dialog with a pointer press on the settings button. */
 async function openSettings(page: Page): Promise<void> {
   const button = page.getByTestId(testIds.shared.videoSettingsButton);
-  await expect(button).toBeInViewport({ timeout: 15_000 });
+  await expect(button).toBeInViewport({ timeout: VIDEO_SHOWN_TIMEOUT });
   await button.click();
   await expect(settingsDialogOf(page)).toBeVisible();
 }
@@ -1216,7 +1196,7 @@ async function expectCueAtCurrentTimeAfter(page: Page, threshold: number): Promi
   await expect
     .poll(() => mainVideo.evaluate((element: HTMLVideoElement) => element.currentTime), {
       intervals: [50],
-      timeout: 15_000
+      timeout: VIDEO_SHOWN_TIMEOUT
     })
     .toBeGreaterThan(threshold);
   await mainVideo.evaluate((element: HTMLVideoElement) => element.pause());
@@ -1240,7 +1220,7 @@ async function expectCueAtCurrentTimeAfter(page: Page, threshold: number): Promi
             cueTestId: testIds.shared.videoCaptionCue
           }
         ),
-      { timeout: 5_000 }
+      { timeout: TIMEOUTS.page }
     )
     .toBe('match');
   await mainVideo.evaluate(startPlayback);
@@ -1269,7 +1249,7 @@ async function stepForward(page: Page, steps: number): Promise<void> {
   const answerOption = page.getByTestId(testIds.voter.questions.answerOption).first();
   for (let step = 0; step < steps; step++) {
     await pressNext(page);
-    await expect(answerOption).toBeVisible({ timeout: 15_000 });
+    await expect(answerOption).toBeVisible({ timeout: VIDEO_SHOWN_TIMEOUT });
   }
 }
 
@@ -1284,8 +1264,8 @@ async function assertCaptionsAndSettingsScan(
 
   await walkToQuestion(page, 'q1');
   await video.expectVideo(true);
-  await expect(bottomCueOf(page)).toBeVisible({ timeout: 15_000 });
-  await expect(page.getByTestId(testIds.shared.videoSettingsButton)).toBeInViewport({ timeout: 15_000 });
+  await expect(bottomCueOf(page)).toBeVisible({ timeout: VIDEO_SHOWN_TIMEOUT });
+  await expect(page.getByTestId(testIds.shared.videoSettingsButton)).toBeInViewport({ timeout: VIDEO_SHOWN_TIMEOUT });
   await onQuestion();
   await attachFullPage(page, testInfo, `video-captions${suffix}`);
   await assertAxeScan(
@@ -1325,8 +1305,8 @@ const SCANNED_PLAYER_STATES: ReadonlyArray<ScannedPlayerState> = [
     open: async (page) => {
       const video = createVideoReader(page);
       await walkToQuestion(page, 'q3');
-      await expect(video.loop).toBeVisible({ timeout: 15_000 });
-      await expect(video.loopToggle).toBeInViewport({ timeout: 15_000 });
+      await expect(video.loop).toBeVisible({ timeout: VIDEO_SHOWN_TIMEOUT });
+      await expect(video.loopToggle).toBeInViewport({ timeout: VIDEO_SHOWN_TIMEOUT });
       await expectPlayButtonAtRest(video.playButton);
     }
   },
@@ -1338,7 +1318,7 @@ const SCANNED_PLAYER_STATES: ReadonlyArray<ScannedPlayerState> = [
       const video = createVideoReader(page);
       await page.emulateMedia({ reducedMotion: 'reduce' });
       await walkToQuestion(page, 'q3');
-      await expect(video.playButton).toBeInViewport({ timeout: 15_000 });
+      await expect(video.playButton).toBeInViewport({ timeout: VIDEO_SHOWN_TIMEOUT });
       await expectPlayButtonAtRest(video.playButton);
       await expect(video.loop).toHaveCount(0);
     }
@@ -1354,7 +1334,9 @@ const SCANNED_PLAYER_STATES: ReadonlyArray<ScannedPlayerState> = [
         .getByRole('banner')
         .getByRole('button', { name: messageOf('components', 'video.showTranscript') })
         .click();
-      await expect(page.getByTestId(testIds.shared.videoTranscript)).toContainText(/\S/, { timeout: 15_000 });
+      await expect(page.getByTestId(testIds.shared.videoTranscript)).toContainText(/\S/, {
+        timeout: VIDEO_SHOWN_TIMEOUT
+      });
     }
   },
   {
@@ -1364,7 +1346,7 @@ const SCANNED_PLAYER_STATES: ReadonlyArray<ScannedPlayerState> = [
     open: async (page) => {
       await stallPlayback(page);
       await walkToQuestion(page, 'q1');
-      await expect(page.getByTestId(testIds.shared.videoError)).toBeInViewport({ timeout: 15_000 });
+      await expect(page.getByTestId(testIds.shared.videoError)).toBeInViewport({ timeout: VIDEO_SHOWN_TIMEOUT });
     }
   }
 ];
@@ -1411,7 +1393,7 @@ test.describe('perm-question-video (caption settings — unauthenticated)', () =
 
     await walkToQuestion(page, 'q1');
     await video.expectVideo(true);
-    await expect(bottomCueOf(page)).toBeVisible({ timeout: 15_000 });
+    await expect(bottomCueOf(page)).toBeVisible({ timeout: VIDEO_SHOWN_TIMEOUT });
 
     await focusAfterNavigationFocus(page, settingsButton);
     await page.keyboard.press('Enter');
@@ -1449,7 +1431,7 @@ test.describe('perm-question-video (caption settings — unauthenticated)', () =
 
     await walkToQuestion(page, 'q1');
     await video.expectVideo(true);
-    await expect(bottomCueOf(page)).toBeVisible({ timeout: 15_000 });
+    await expect(bottomCueOf(page)).toBeVisible({ timeout: VIDEO_SHOWN_TIMEOUT });
 
     await openSettings(page);
     await chooseByKeyboard(
@@ -1463,12 +1445,12 @@ test.describe('perm-question-video (caption settings — unauthenticated)', () =
 
     await page.reload();
     await video.expectVideo(true);
-    await expect(bottomCueOf(page)).toBeVisible({ timeout: 15_000 });
+    await expect(bottomCueOf(page)).toBeVisible({ timeout: VIDEO_SHOWN_TIMEOUT });
     await expect.poll(async () => (await drawnCueStyle(page)).color).toBe('rgb(255, 255, 0)');
-    await expect.poll(() => mainRates(page), { timeout: 15_000 }).toEqual({ rate: 1.5, defaultRate: 1.5 });
+    await expect.poll(() => mainRates(page), { timeout: VIDEO_SHOWN_TIMEOUT }).toEqual({ rate: 1.5, defaultRate: 1.5 });
 
     await stepForward(page, QUESTION_STEPS.q3);
-    await expect(video.loop).toBeVisible({ timeout: 15_000 });
+    await expect(video.loop).toBeVisible({ timeout: VIDEO_SHOWN_TIMEOUT });
     await expect
       .poll(() =>
         video.loop.evaluate((element: HTMLVideoElement) => [element.playbackRate, element.defaultPlaybackRate])
@@ -1477,7 +1459,9 @@ test.describe('perm-question-video (caption settings — unauthenticated)', () =
     await expectPlayButtonAtRest(video.playButton);
     await video.playButton.click();
     await expect
-      .poll(() => mainVideoOf(page).evaluate((element: HTMLVideoElement) => !element.paused), { timeout: 15_000 })
+      .poll(() => mainVideoOf(page).evaluate((element: HTMLVideoElement) => !element.paused), {
+        timeout: VIDEO_SHOWN_TIMEOUT
+      })
       .toBe(true);
     await expect.poll(() => mainRates(page)).toEqual({ rate: 1.5, defaultRate: 1.5 });
     expect(await loopRatesOtherThanOne(page)).toEqual([]);
@@ -1492,7 +1476,7 @@ test.describe('perm-question-video (caption settings — unauthenticated)', () =
 
     await walkToQuestion(page, 'q1');
     await video.expectVideo(true);
-    await expect(bottomCueOf(page)).toHaveText(/^Cue [1-8]$/, { timeout: 15_000 });
+    await expect(bottomCueOf(page)).toHaveText(/^Cue [1-8]$/, { timeout: VIDEO_SHOWN_TIMEOUT });
 
     await openSettings(page);
     await stepByKeyboard(page, 'video.playbackSpeed', 'End', '2×');
@@ -1515,7 +1499,7 @@ test.describe('perm-question-video (caption settings — unauthenticated)', () =
 
     await walkToQuestion(page, 'q1');
     await video.expectVideo(true);
-    await expect(bottomCueOf(page)).toBeVisible({ timeout: 15_000 });
+    await expect(bottomCueOf(page)).toBeVisible({ timeout: VIDEO_SHOWN_TIMEOUT });
 
     await openSettings(page);
     await chooseByKeyboard(
@@ -1560,7 +1544,7 @@ test.describe('perm-question-video (caption settings — unauthenticated)', () =
 
       await walkToQuestion(page, 'q1', { awaitConsentClosed: true });
       await video.expectVideo(true);
-      await expect(bottomCueOf(page)).toBeVisible({ timeout: 15_000 });
+      await expect(bottomCueOf(page)).toBeVisible({ timeout: VIDEO_SHOWN_TIMEOUT });
       await pauseFromControls(page);
       await openSettings(page);
       await stepByKeyboard(page, 'video.captionSize', 'End', '200%');
@@ -1629,17 +1613,17 @@ test.describe('perm-question-video (fullscreen — unauthenticated)', () => {
 
     await walkToQuestion(page, 'q1');
     await video.expectVideo(true);
-    await expect(captions).toBeVisible({ timeout: 15_000 });
-    await expect(button).toBeInViewport({ timeout: 15_000 });
+    await expect(captions).toBeVisible({ timeout: VIDEO_SHOWN_TIMEOUT });
+    await expect(button).toBeInViewport({ timeout: VIDEO_SHOWN_TIMEOUT });
     await expect(button).toHaveAccessibleName(messageOf('components', 'video.fullscreen'));
 
     await button.click();
-    await expect.poll(() => fullscreenTestId(page), { timeout: 15_000 }).toBe(testIds.shared.video);
+    await expect.poll(() => fullscreenTestId(page), { timeout: VIDEO_SHOWN_TIMEOUT }).toBe(testIds.shared.video);
     await expect(captions).toBeVisible();
     await expect(button).toHaveAccessibleName(messageOf('components', 'video.exitFullscreen'));
 
     await button.click();
-    await expect.poll(() => fullscreenTestId(page), { timeout: 15_000 }).toBeNull();
+    await expect.poll(() => fullscreenTestId(page), { timeout: VIDEO_SHOWN_TIMEOUT }).toBeNull();
     await expect(button).toHaveAccessibleName(messageOf('components', 'video.fullscreen'));
   });
 
@@ -1653,21 +1637,21 @@ test.describe('perm-question-video (fullscreen — unauthenticated)', () => {
     await emulateIphoneFullscreen(page);
     await walkToQuestion(page, 'q1');
     await video.expectVideo(true);
-    await expect(captions).toBeVisible({ timeout: 15_000 });
-    await expect.poll(() => firstTextTrackMode(page), { timeout: 15_000 }).toBe('hidden');
-    await expect(button).toBeInViewport({ timeout: 15_000 });
+    await expect(captions).toBeVisible({ timeout: VIDEO_SHOWN_TIMEOUT });
+    await expect.poll(() => firstTextTrackMode(page), { timeout: VIDEO_SHOWN_TIMEOUT }).toBe('hidden');
+    await expect(button).toBeInViewport({ timeout: VIDEO_SHOWN_TIMEOUT });
 
     await button.click();
     await expect
       .poll(() => page.evaluate(() => (window as unknown as NativeFullscreenWindow).__modeAtEnter), {
-        timeout: 15_000
+        timeout: VIDEO_SHOWN_TIMEOUT
       })
       .toBe('showing');
     await expect(captions).toBeHidden();
     expect(await firstTextTrackMode(page)).toBe('showing');
 
     await mainVideoOf(page).dispatchEvent('webkitendfullscreen');
-    await expect.poll(() => firstTextTrackMode(page), { timeout: 15_000 }).toBe('hidden');
+    await expect.poll(() => firstTextTrackMode(page), { timeout: VIDEO_SHOWN_TIMEOUT }).toBe('hidden');
     await expect(captions).toBeVisible();
   });
 });
@@ -1701,7 +1685,7 @@ async function pauseFromControls(page: Page): Promise<void> {
     .getByRole('button', { name: messageOf('components', 'video.pause'), exact: true });
   await focusAfterNavigationFocus(page, pauseButton);
   await page.keyboard.press('Enter');
-  await expect.poll(() => isPaused(mainVideoOf(page)), { timeout: 15_000 }).toBe(true);
+  await expect.poll(() => isPaused(mainVideoOf(page)), { timeout: VIDEO_SHOWN_TIMEOUT }).toBe(true);
 }
 
 /** The main video's playback position. */
@@ -1715,7 +1699,7 @@ async function seekByKey(page: Page, key: string, expected: number): Promise<voi
   await expect
     .poll(async () => Math.abs((await mainCurrentTime(page)) - expected), {
       message: `${key} seeks to ${expected} s`,
-      timeout: 5_000
+      timeout: TIMEOUTS.page
     })
     .toBeLessThanOrEqual(END_EPS);
   expect(await isPaused(mainVideoOf(page))).toBe(true);
@@ -1775,7 +1759,7 @@ async function expectPlayerShowsPause(page: Page): Promise<void> {
     page
       .getByTestId(testIds.shared.video)
       .getByRole('button', { name: messageOf('components', 'video.pause'), exact: true })
-  ).toBeVisible({ timeout: 5_000 });
+  ).toBeVisible({ timeout: TIMEOUTS.page });
 }
 
 /** Tap a side zone of the playing video and check that the video seeks forward (`1`) or back (`-1`) from where it was. */
@@ -1784,7 +1768,9 @@ async function expectSideTapSeeks(page: Page, zone: -1 | 1): Promise<void> {
   const seeksBefore = (await seekTargets(page)).length;
   const timeBefore = await mainCurrentTime(page);
   await tapAtCueHeight(page, zone);
-  await expect.poll(async () => (await seekTargets(page)).length, { timeout: 5_000 }).toBeGreaterThan(seeksBefore);
+  await expect
+    .poll(async () => (await seekTargets(page)).length, { timeout: TIMEOUTS.page })
+    .toBeGreaterThan(seeksBefore);
   const target = (await seekTargets(page)).at(-1)!;
   if (zone > 0) expect(target).toBeGreaterThan(timeBefore);
   else expect(target).toBeLessThan(timeBefore);
@@ -1800,7 +1786,7 @@ test.describe('perm-question-video (keyboard and touch walk — unauthenticated)
     await walkToQuestion(page, 'q1');
     await video.expectVideo(true);
     await pauseFromControls(page);
-    await expect(slider).toBeEnabled({ timeout: 15_000 });
+    await expect(slider).toBeEnabled({ timeout: VIDEO_SHOWN_TIMEOUT });
     const duration = await mainVideoOf(page).evaluate((element: HTMLVideoElement) => element.duration);
     expect(Math.floor(duration)).toBe(8);
     await slider.focus();
@@ -1843,7 +1829,9 @@ test.describe('perm-question-video (keyboard and touch walk — unauthenticated)
 
     await walkToQuestion(page, 'q1', { awaitConsentClosed: true });
     await video.expectVideo(true);
-    await expect(page.getByTestId(testIds.shared.videoFullscreenButton)).toBeInViewport({ timeout: 15_000 });
+    await expect(page.getByTestId(testIds.shared.videoFullscreenButton)).toBeInViewport({
+      timeout: VIDEO_SHOWN_TIMEOUT
+    });
 
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
     const controls = await controlsInVisualOrder(page);
@@ -1862,7 +1850,9 @@ test.describe('perm-question-video (keyboard and touch walk — unauthenticated)
       const video = createVideoReader(page);
       await walkToQuestion(page, 'q1', { awaitConsentClosed: true });
       await video.expectVideo(true);
-      await expect(page.getByTestId(testIds.shared.videoSettingsButton)).toBeInViewport({ timeout: 15_000 });
+      await expect(page.getByTestId(testIds.shared.videoSettingsButton)).toBeInViewport({
+        timeout: VIDEO_SHOWN_TIMEOUT
+      });
 
       const offsets = await page.getByTestId(testIds.shared.video).evaluate((root) =>
         [...root.querySelectorAll<HTMLButtonElement>('button[aria-label]')]
@@ -1896,10 +1886,10 @@ test.describe('perm-question-video (keyboard and touch walk — unauthenticated)
 
       await walkToQuestion(page, 'q1', { awaitConsentClosed: true });
       await video.expectVideo(true);
-      await expect(bottomCueOf(page)).toBeVisible({ timeout: 15_000 });
+      await expect(bottomCueOf(page)).toBeVisible({ timeout: VIDEO_SHOWN_TIMEOUT });
       const sizeBefore = (await drawnCueStyle(page)).fontSize;
 
-      await expect(settingsButton).toBeInViewport({ timeout: 15_000 });
+      await expect(settingsButton).toBeInViewport({ timeout: VIDEO_SHOWN_TIMEOUT });
       await settingsButton.tap();
       await expect(settingsDialogOf(page)).toBeVisible();
       const sizeSlider = settingsSliderOf(page, 'video.captionSize');
@@ -1923,7 +1913,7 @@ test.describe('perm-question-video (keyboard and touch walk — unauthenticated)
       await expectPlayerShowsPause(page);
       expect(await isPaused(mainVideoOf(page))).toBe(false);
       await tapAtCueHeight(page, 0);
-      await expect.poll(() => isPaused(mainVideoOf(page)), { timeout: 5_000 }).toBe(true);
+      await expect.poll(() => isPaused(mainVideoOf(page)), { timeout: TIMEOUTS.page }).toBe(true);
     });
   });
 });
@@ -1944,15 +1934,15 @@ test.describe('mobile viewport smoke', () => {
     await walkUntilQuestionsIntro(page);
 
     // The walk's consent handler has granted + closed the popup; assert it is gone BEFORE the churn-robust dispatchEvent nav (dispatchEvent bypasses actionability, so a lingering modal scrim would silently swallow the nav).
-    await expect(consentDialog).toBeHidden({ timeout: 15_000 });
+    await expect(consentDialog).toBeHidden({ timeout: VIDEO_SHOWN_TIMEOUT });
 
     // Advance from the q-cat 1 intro to q1 via churn-robust client-side nav.
-    await expect(categoryStart).toHaveAttribute('href', /\/questions\//, { timeout: 15_000 });
+    await expect(categoryStart).toHaveAttribute('href', /\/questions\//, { timeout: VIDEO_SHOWN_TIMEOUT });
     await categoryStart.dispatchEvent('click');
-    await expect(page).toHaveURL(/\/questions\/[^/]+(\?|$)/, { timeout: 15_000 });
+    await expect(page).toHaveURL(/\/questions\/[^/]+(\?|$)/, { timeout: VIDEO_SHOWN_TIMEOUT });
 
     // q1 carries customData.video — the Video element renders at mobile.
-    await expect(answerOption).toBeVisible({ timeout: 15_000 });
+    await expect(answerOption).toBeVisible({ timeout: VIDEO_SHOWN_TIMEOUT });
     await video.expectVideo(true);
   });
 });
@@ -2004,33 +1994,5 @@ test.describe('perm-question-video (candidate hideVideo slice — authenticated)
     await questionsOverview.goToQuestion(/\[QU1-VIDEO\]/);
     await expect(page.getByTestId(testIds.contestant.questions.answerInput)).toBeVisible();
     await video.expectVideo(false);
-  });
-});
-
-/**
- * Make every document of the page start each View Transition 1.5 s late, while the page stays interactive and the navigation that asked for it stays pending.
- *
- * A real transition starts within a frame of the click; the delay stretches that window so a walk that presses `question-next` again before the previous navigation has committed is caught every time.
- */
-async function delayViewTransitions(page: Page): Promise<void> {
-  await page.addInitScript(() => {
-    const original = document.startViewTransition?.bind(document);
-    if (!original) return;
-    document.startViewTransition = ((callback: ViewTransitionUpdateCallback) => {
-      let settle: () => void = () => undefined;
-      const finished = new Promise<void>((resolve) => (settle = resolve));
-      setTimeout(() => original(callback).finished.then(settle, settle), 1_500);
-      return { finished, ready: finished, updateCallbackDone: finished, skipTransition: () => undefined };
-    }) as typeof document.startViewTransition;
-  });
-}
-
-test.describe('perm-question-video (walk — unauthenticated)', () => {
-  test('a page transition that starts late does not make the walk to q5 stop short', async ({ page }) => {
-    await delayViewTransitions(page);
-
-    await walkToFittedQuestion(page);
-
-    await expect(page.getByTestId(testIds.voter.questions.heading)).toContainText('[QU5-VIDEO]');
   });
 });

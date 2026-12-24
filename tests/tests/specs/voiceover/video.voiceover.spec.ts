@@ -7,8 +7,9 @@
  */
 
 import { expect } from '@playwright/test';
-import { serveVideoMedia } from '../../fixtures/shared/video.fixture';
+import { mainVideoOf, serveVideoMedia } from '../../fixtures/shared/video.fixture';
 import { walkUntilQuestionsIntro } from '../../fixtures/voter/voter-journey.fixture';
+import { VIDEO_SHOWN_TIMEOUT } from '../../helpers';
 import { messageOf } from '../../utils/messages';
 import { testIds } from '../../utils/testIds';
 import {
@@ -19,6 +20,7 @@ import {
   tabTo,
   voiceOverLoggedTest as test
 } from '../../utils/voiceOver';
+import { pressNext } from '../../utils/voterNavigation';
 import type { VoiceOverPlaywright } from '@guidepup/playwright';
 import type { Locator, Page } from '@playwright/test';
 
@@ -68,25 +70,16 @@ function spokenButton(...keys: Array<string>): RegExp {
   return new RegExp(`(${names}).*button`, 'i');
 }
 
-/**
- * Press `question-next` and wait until the page shows where it leads: the document title changes with the question or category the page shows.
- */
-async function pressNext(page: Page): Promise<void> {
-  const urlBefore = page.url();
-  const titleBefore = await page.title();
-  await page.getByTestId(testIds.voter.questions.nextButton).click();
-  await expect(page).not.toHaveURL(urlBefore, { timeout: 15_000 });
-  await expect(page).not.toHaveTitle(titleBefore, { timeout: 15_000 });
-}
-
 /** Follow the category intro's start link, which re-renders after hydration, by a dispatched click. */
 async function startCategory(page: Page): Promise<void> {
   const categoryStart = page.getByTestId(testIds.voter.questions.categoryStart);
-  await expect(categoryStart).toHaveAttribute('href', /\/questions\//, { timeout: 15_000 });
+  await expect(categoryStart).toHaveAttribute('href', /\/questions\//, { timeout: VIDEO_SHOWN_TIMEOUT });
   const introUrl = page.url();
   await categoryStart.dispatchEvent('click');
-  await expect(page).not.toHaveURL(introUrl, { timeout: 15_000 });
-  await expect(page.getByTestId(testIds.voter.questions.answerOption).first()).toBeVisible({ timeout: 15_000 });
+  await expect(page).not.toHaveURL(introUrl, { timeout: VIDEO_SHOWN_TIMEOUT });
+  await expect(page.getByTestId(testIds.voter.questions.answerOption).first()).toBeVisible({
+    timeout: VIDEO_SHOWN_TIMEOUT
+  });
 }
 
 /**
@@ -107,7 +100,7 @@ async function walkToVideoQuestion(page: Page, question: 'q1' | 'q5'): Promise<v
   await expect(page.getByTestId(testIds.voter.questions.heading)).toContainText(
     question === 'q1' ? '[QU1-VIDEO]' : '[QU5-VIDEO]'
   );
-  await expect(page.getByTestId(testIds.shared.videoSettingsButton)).toBeInViewport({ timeout: 15_000 });
+  await expect(page.getByTestId(testIds.shared.videoSettingsButton)).toBeInViewport({ timeout: VIDEO_SHOWN_TIMEOUT });
 }
 
 /** Expect nothing VoiceOver spoke since the phrase at index `since` to contain q1's caption cue. */
@@ -122,7 +115,7 @@ test('VoiceOver speaks each video control with its name and role, and the seek s
 }) => {
   await walkToVideoQuestion(page, 'q1');
   const seek = page.getByTestId(testIds.shared.videoSeek);
-  await expect(seek).toBeEnabled({ timeout: 15_000 });
+  await expect(seek).toBeEnabled({ timeout: VIDEO_SHOWN_TIMEOUT });
   await enterWebContent(voiceOver);
 
   const controls: Array<[string, Array<string>]> = [
@@ -193,17 +186,13 @@ test('VoiceOver does not speak caption text while captions play', async ({ page,
     .getByTestId(testIds.shared.videoCaptions)
     .getByTestId(testIds.shared.videoCaptionsBottom)
     .getByTestId(testIds.shared.videoCaptionCue);
-  // reason: the main <video> has no role and no testid of its own; excluding the loop's testid inside the testid'd Video root leaves the main element.
-  // eslint-disable-next-line playwright/no-restricted-locators
-  const media = page
-    .getByTestId(testIds.shared.video)
-    .locator(`video:not([data-testid="${testIds.shared.videoLoop}"])`);
+  const media = mainVideoOf(page);
   await enterWebContent(voiceOver);
   // The video starts by itself and ends while VoiceOver enters the page. Replaying it from its end gives the whole listening time, from the first second.
   const replayButton = playerButton(page, 'replay');
-  await expect(replayButton).toBeVisible({ timeout: 15_000 });
+  await expect(replayButton).toBeVisible({ timeout: VIDEO_SHOWN_TIMEOUT });
   await tabTo(voiceOver, replayButton);
-  await expect(cue).toHaveText(Q1_CUE, { timeout: 15_000 });
+  await expect(cue).toHaveText(Q1_CUE, { timeout: VIDEO_SHOWN_TIMEOUT });
   const since = (await voiceOver.spokenPhraseLog()).length;
 
   await test.step('nothing speaks the cue while the video plays with it drawn and focus rests in the player', async () => {
@@ -212,12 +201,12 @@ test('VoiceOver does not speak caption text while captions play', async ({ page,
       .poll(
         () => media.evaluate((element: HTMLVideoElement) => !element.paused && element.currentTime < element.duration),
         {
-          timeout: 15_000
+          timeout: VIDEO_SHOWN_TIMEOUT
         }
       )
       .toBe(true);
     await expect
-      .poll(() => media.evaluate((element: HTMLVideoElement) => element.currentTime), { timeout: 15_000 })
+      .poll(() => media.evaluate((element: HTMLVideoElement) => element.currentTime), { timeout: VIDEO_SHOWN_TIMEOUT })
       .toBeGreaterThanOrEqual(CAPTION_LISTEN_SECONDS);
     await voiceOver.capture(() => undefined);
     await expect(cue).toHaveText(Q1_CUE);
@@ -240,7 +229,7 @@ test('VoiceOver reads the transcript region', async ({ page, voiceOver }) => {
   await tabTo(voiceOver, transcriptToggle(page));
 
   await voiceOver.act();
-  await expect(transcript).toBeVisible({ timeout: 15_000 });
+  await expect(transcript).toBeVisible({ timeout: VIDEO_SHOWN_TIMEOUT });
   await nextUntil(voiceOver, literal(Q1_CUE, 'i'));
 });
 

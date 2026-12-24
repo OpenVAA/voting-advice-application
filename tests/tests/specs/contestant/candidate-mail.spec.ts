@@ -4,16 +4,15 @@ import { createContestantLoginPage } from '../../fixtures/contestant/contestantL
 import { createEmailBucket } from '../../fixtures/shared/emailBucket.fixture';
 import { serverAnswersTimeout, SIGN_IN_TO_TARGET_TIMEOUT } from '../../helpers';
 import { requestRecovery } from '../../utils/accountAccessClient';
+import { expectPlainHtml } from '../../utils/accountMailHtml';
 import { signInWithPassword } from '../../utils/authApi';
 import { buildRoute } from '../../utils/buildRoute';
-import { attributeOf, bodyElements, childElements } from '../../utils/htmlElements';
 import { CANDIDATE_MAIL_ADDRESS_PREFIX } from '../../utils/invitationConstants';
 import { resolveE2eProjectId, SupabaseAdminClient } from '../../utils/supabaseAdminClient';
 import { supabasePublishableKey } from '../../utils/supabasePublishableKey';
 import { supabaseSecretKey } from '../../utils/supabaseSecretKey';
 import { supabaseUrl } from '../../utils/supabaseUrl';
 import type { SupabaseClient, User } from '@supabase/supabase-js';
-import type { EmailRecord } from '../../fixtures/shared/emailBucket.fixture';
 
 /**
  * # A candidate's mail in the candidate's language and the project's name
@@ -68,29 +67,6 @@ type PriorValue = { present: true; value: unknown } | { present: false };
 
 /** How long a poll of a stored value or of a mail waits: the sign-in or the request, the load or the background work, and the read. */
 const STORED_VALUE_TIMEOUT = serverAnswersTimeout(4);
-
-/**
- * Assert that an account-access mail's html part is the plain shape of an unbranded project: one element whose `lang` is the mail's locale, holding four paragraphs, the second holding only the link the text part carries, with no image, no button table and no background colour.
- *
- * @param mail - The mail as the mail catcher holds it
- * @param locale - The locale the mail was requested in
- */
-function expectPlainHtml(mail: EmailRecord, locale: string): void {
-  expect(mail.html).not.toContain('<img');
-  expect(mail.html).not.toContain('<table');
-  expect(mail.html).not.toContain('bgcolor');
-  expect(mail.html.startsWith(`<div lang="${locale}"><p>`)).toBe(true);
-  const elements = bodyElements(mail.html);
-  expect(elements).toHaveLength(1);
-  const [root] = elements;
-  expect(attributeOf(root, 'lang')).toBe(locale);
-  const paragraphs = childElements(root);
-  expect(paragraphs.map(({ tagName }) => tagName)).toEqual(['p', 'p', 'p', 'p']);
-  const links = childElements(paragraphs[1]);
-  expect(links.map(({ tagName }) => tagName)).toEqual(['a']);
-  expect(attributeOf(links[0], 'href')).toBeDefined();
-  expect(attributeOf(links[0], 'href')).toBe(mail.text.split(/\r?\n/)[1]);
-}
 
 test.describe('candidate mail in the candidate’s language and the project’s name', () => {
   test.describe.configure({ mode: 'serial' });

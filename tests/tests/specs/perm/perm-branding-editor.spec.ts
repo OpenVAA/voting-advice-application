@@ -16,7 +16,7 @@
  * - An SVG that references another host is refused and nothing is stored; an SVG with a script and an event handler is stored without them.
  * - A project editor can save colours; a candidate and a user with no project grant are refused by the editor's action, and the candidate's own session, through the REST and Storage APIs, changes neither the column nor storage.
  * - A stored member that does not validate is named on the page and blocks the colours' Save, and a crafted save is refused without writing it back; a save over a row changed since the page loaded is refused with the changed notice.
- * - axe finds no violation on the editor in light and in dark, also with one partner logo's form open, and the page does not overflow 320 px.
+ * - axe finds no violation on the editor in light and in dark: with passing colours, with the dark colours set by hand and failing pairs, with a refused save that marks its field, and with one partner logo listed and its form open; nor with the notices of an invalid stored member and of a changed row. The page does not overflow 320 px.
  *
  * Expected values are derived, never copied: colours from `deriveTheme` over the template's own inputs, addresses from the customization the editor stored, read with the service client, and every text from the message catalogue.
  *
@@ -52,6 +52,7 @@ import {
   signInToAdminApp
 } from '../../fixtures/admin/adminContestants.fixture';
 import { createMultilingualTextField } from '../../fixtures/shared/multilingualTextFieldFixture.fixture';
+import { foreignOrigins } from '../../fixtures/shared/requestOrigins.fixture';
 import { TIMEOUTS, waitForNavigationFocusReset } from '../../helpers';
 import { runEveryStep } from '../../setup/shared/runEveryStep';
 import { brandingSteps } from '../../setup/shared/teardownBrandedDataset';
@@ -59,11 +60,13 @@ import { assertAxeScan, assertDarkThemeApplied } from '../../utils/axeScan';
 import {
   expectBrandFavicon,
   expectBrandFont,
+  expectFontLoaded,
   expectHeaderLogo,
   expectPalettePainted,
   expectPoster,
   expectSchemedBoxesPainted,
-  publicAssetUrl
+  publicAssetUrl,
+  schemedUrlsOf
 } from '../../utils/branding';
 import { buildRoute } from '../../utils/buildRoute';
 import { homePath, readPreviewTags } from '../../utils/frontPage';
@@ -83,7 +86,6 @@ import type { Browser, BrowserContext, Locator, Page, TestInfo } from '@playwrig
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { Persona } from '../../fixtures/admin/adminContestants.fixture';
 import type { RawAxeRoute } from '../../utils/axeScan';
-import type { SchemedUrls } from '../../utils/branding';
 import type { ColorScheme } from '../../utils/nonTextContrast';
 
 /** This run's tag, in the candidate's name. */
@@ -174,6 +176,9 @@ const PARTNER_IDS = testIds.admin.branding.partnerLogos;
 /** The address of the stylesheet font, answered by the browser context itself, so no request leaves the machine. */
 const STYLESHEET_URL = 'https://fonts.example.org/e2e-brand.css';
 
+/** A stylesheet address the address field accepts and the server refuses, for its parentheses. */
+const REFUSED_STYLESHEET_URL = 'https://fonts.example.org/e2e-(brand).css';
+
 /** The storage path of a font face in the suite's project. */
 const FACE_PATH = new RegExp(`^${resolveE2eProjectId()}/project/branding/[0-9a-f-]{36}\\.woff2$`);
 
@@ -234,12 +239,6 @@ async function storedFacePaths(): Promise<Array<string>> {
   const { font } = await storedBranding();
   if (font?.source !== 'upload') throw new Error('storedFacePaths: the stored font is not an upload');
   return font.faces.map((face) => face.path);
-}
-
-/** The public addresses of a stored image's light and dark files. */
-function schemedUrlsOf(image: { path: string; pathDark?: string } | null | undefined, member: string): SchemedUrls {
-  if (!image?.pathDark) throw new Error(`schemedUrlsOf: the stored ${member} has no light and dark file`);
-  return { light: publicAssetUrl(image.path), dark: publicAssetUrl(image.pathDark) };
 }
 
 /** The stored light path of an image member. */
@@ -398,13 +397,17 @@ async function resetGroup(page: Page, group: 'colors' | 'font' | 'images'): Prom
   await saveAndAwait(page, confirm, branding(notices[group]));
 }
 
-/** Expand the contrast check's tables of the light and the derived dark scheme. */
-async function expandContrastTables(page: Page): Promise<void> {
-  for (const key of ['contrast.showLight', 'contrast.showDarkDerived']) {
-    const toggle = page.getByRole('button', { name: branding(key), exact: true });
-    await toggle.click();
-    await expect(toggle).toHaveAttribute('aria-expanded', 'true');
-  }
+/** Press a disclosure's button and assert that it is open. */
+async function expand(page: Page, name: string): Promise<void> {
+  const toggle = page.getByRole('button', { name, exact: true });
+  await toggle.click();
+  await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+}
+
+/** Expand the contrast check's tables of the light and the dark scheme, which is derived or set by hand. */
+async function expandContrastTables(page: Page, darkMode: 'derived' | 'custom' = 'derived'): Promise<void> {
+  await expand(page, branding('contrast.showLight'));
+  await expand(page, branding(darkMode === 'custom' ? 'contrast.showDark' : 'contrast.showDarkDerived'));
 }
 
 /** A fresh browser context in a colour scheme, with no session: the next load of a voter or a contestant. */
@@ -420,30 +423,6 @@ async function freshContext(
 async function openVoterHome(page: Page): Promise<void> {
   await page.goto(HOME_ROUTE);
   await expect(page.getByTestId(testIds.voter.home.startButton)).toBeVisible({ timeout: TIMEOUTS.slowPage });
-}
-
-/** Assert that the page has loaded a face of the family and that the family renders. */
-async function expectFontLoaded(page: Page, family: string): Promise<void> {
-  const fonts = await page.evaluate(async (name) => {
-    await document.fonts.ready;
-    return {
-      check: document.fonts.check(`16px "${name}"`),
-      loadedFaces: [...document.fonts].filter(
-        (face) => face.family.replace(/^["']|["']$/g, '') === name && face.status === 'loaded'
-      ).length
-    };
-  }, family);
-  expect(fonts.check).toBe(true);
-  expect(fonts.loadedFaces).toBeGreaterThan(0);
-}
-
-/** The origins of the requests other than the allowed ones. Data and blob addresses are not requests to a host. */
-function foreignOrigins(requested: ReadonlyArray<string>, allowed: ReadonlyArray<string>): Array<string> {
-  return requested
-    .map((url) => new URL(url))
-    .filter((url) => url.protocol === 'http:' || url.protocol === 'https:')
-    .map((url) => url.origin)
-    .filter((origin) => !allowed.includes(origin));
 }
 
 /** The head's links to a stylesheet address. */
@@ -626,14 +605,60 @@ async function arrangeOnePartnerLogo(others: StoredCustomization = {}): Promise<
 }
 
 /**
- * Open the editor with its one partner logo's form open, and scan it.
+ * Open the editor and scan it with everything the colour form can show open and failing: the dark colours set by hand, the Advanced section open, a primary colour equal to the background and the contrast tables expanded.
  *
  * @param page - A page signed in to the Admin App.
  * @param testInfo - The test's info.
  * @param label - The scan's label.
  */
+async function scanFailingColors(page: Page, testInfo: TestInfo, label: string): Promise<void> {
+  await openEditor(page);
+  await page.getByRole('radio', { name: branding('colors.dark.custom'), exact: true }).check();
+  await expand(page, branding('colors.advanced.title'));
+  await fillLightColors(page, FAILING_LIGHT_INPUT);
+  await expect(saveColorsButton(page)).toHaveAccessibleDescription(/primary on base-100/);
+  await expandContrastTables(page, 'custom');
+  await expect(page.getByRole('cell', { name: branding('contrast.fail') }).first()).toBeVisible();
+  // The samples of failing pairs are decoration that shows the poor contrast itself, which axe would report as the page's own.
+  // eslint-disable-next-line playwright/no-restricted-locators
+  const samples = page.getByText(branding('contrast.sample'), { exact: true });
+  await samples.evaluateAll((elements) => {
+    for (const element of elements) element.style.visibility = 'hidden';
+  });
+  await assertAxeScan(page, EDITOR_SCAN, testInfo, label);
+}
+
+/**
+ * Open the editor, have the server refuse a font's stylesheet address, and scan the refusal above Save and the field it marks.
+ *
+ * @param page - A page signed in to the Admin App.
+ * @param testInfo - The test's info.
+ * @param label - The scan's label.
+ */
+async function scanRefusedStylesheet(page: Page, testInfo: TestInfo, label: string): Promise<void> {
+  await openEditor(page);
+  await page.getByTestId(testIds.admin.branding.fontFamily).fill(PERM_BRANDING_FONT_FAMILY);
+  await page.getByRole('radio', { name: branding('font.source.stylesheet'), exact: true }).check();
+  const stylesheet = page.getByTestId(testIds.admin.branding.fontStylesheet);
+  await stylesheet.fill(REFUSED_STYLESHEET_URL);
+  await page.getByRole('button', { name: branding('font.save'), exact: true }).click();
+  await expect(statusLine(page)).toHaveText(branding('refusals.stylesheetUrl'), { timeout: TIMEOUTS.slowPage });
+  await expect(stylesheet).toHaveAttribute('aria-invalid', 'true');
+  await expect(stylesheet).toBeFocused();
+  await assertAxeScan(page, EDITOR_SCAN, testInfo, label);
+}
+
+/**
+ * Open the editor with its one partner logo listed and scan it, then open the logo's form and scan it again.
+ *
+ * @param page - A page signed in to the Admin App.
+ * @param testInfo - The test's info.
+ * @param label - The label of the open form's scan; the list's adds `-listed`.
+ */
 async function scanOpenPartnerForm(page: Page, testInfo: TestInfo, label: string): Promise<void> {
   await openEditor(page);
+  await expect(page.getByTestId(PARTNER_IDS.entry)).toHaveCount(1);
+  await assertAxeScan(page, EDITOR_SCAN, testInfo, `${label}-listed`);
   await page.getByTestId(PARTNER_IDS.edit).click();
   await expect(page.getByTestId(PARTNER_IDS.save)).toBeVisible();
   await assertAxeScan(page, EDITOR_SCAN, testInfo, label);
@@ -1057,12 +1082,13 @@ test.describe('perm-branding-editor: the branding editor and the apps on their n
 
   test('an invalid stored member outside the group is named and blocks the colours, and a crafted save is refused', async ({
     page
-  }) => {
+  }, testInfo) => {
     const invalid = { contestantAppFAQ: 'invalid' };
     await client.replaceAppCustomization(invalid);
     await signInAndOpenEditor(page, personas.admin);
 
     await expect(page.getByTestId(testIds.admin.branding.invalidStored)).toContainText('contestantAppFAQ');
+    await assertAxeScan(page, EDITOR_SCAN, testInfo, `${EDITOR_SCAN.name}-invalid-stored`);
     const save = saveColorsButton(page);
     await expect(save).toHaveAttribute('aria-disabled', 'true');
     await expect(save).toHaveAccessibleDescription(/contestantAppFAQ/);
@@ -1074,7 +1100,9 @@ test.describe('perm-branding-editor: the branding editor and the apps on their n
     await client.replaceAppCustomization({});
   });
 
-  test('a save over a row changed since the page loaded is refused with the changed notice', async ({ page }) => {
+  test('a save over a row changed since the page loaded is refused with the changed notice', async ({
+    page
+  }, testInfo) => {
     await signInAndOpenEditor(page, personas.admin);
     const elsewhere = { publisherName: { en: 'Changed elsewhere' } };
     await client.replaceAppCustomization(elsewhere);
@@ -1085,6 +1113,7 @@ test.describe('perm-branding-editor: the branding editor and the apps on their n
     const changed = page.getByTestId(testIds.admin.branding.changed);
     await expect(changed).toHaveText(branding('changed'), { timeout: TIMEOUTS.slowPage });
     await expect(changed).toBeFocused();
+    await assertAxeScan(page, EDITOR_SCAN, testInfo, `${EDITOR_SCAN.name}-changed`);
     expect(await client.getAppCustomization()).toEqual(elsewhere);
   });
 
@@ -1104,10 +1133,27 @@ test.describe('perm-branding-editor: the branding editor and the apps on their n
     await assertDarkThemeApplied(dark);
     await assertAxeScan(dark, EDITOR_SCAN, testInfo, `${EDITOR_SCAN.name}-dark`);
 
+    await scanFailingColors(page, testInfo, `${EDITOR_SCAN.name}-failing`);
+    await scanFailingColors(dark, testInfo, `${EDITOR_SCAN.name}-dark-failing`);
+
     await arrangeOnePartnerLogo();
     await scanOpenPartnerForm(page, testInfo, `${EDITOR_SCAN.name}-partner-form`);
     await scanOpenPartnerForm(dark, testInfo, `${EDITOR_SCAN.name}-partner-form-dark`);
     await darkContext.close();
+  });
+
+  test('axe accessibility scan — branding-editor with a refused save, in light and in dark', async ({
+    browser,
+    baseURL
+  }, testInfo) => {
+    for (const scheme of COLOR_SCHEMES) {
+      const context = await freshContext(browser, baseURL, scheme);
+      const editor = await context.newPage();
+      await signInToAdminApp(editor, personas.admin);
+      await scanRefusedStylesheet(editor, testInfo, `${EDITOR_SCAN.name}-${scheme}-refused`);
+      await context.close();
+    }
+    expect(await client.getAppCustomization()).toEqual({});
   });
 
   test('the editor does not overflow a 320 px wide viewport', async ({ page }) => {

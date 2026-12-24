@@ -26,10 +26,10 @@
 
 import { expect, test } from '@playwright/test';
 import { createPageGeometry } from '../../fixtures/shared/pageGeometry.fixture';
-import { createVideoReader, serveVideoMedia } from '../../fixtures/shared/video.fixture';
+import { createVideoReader, mainVideoOf, serveVideoMedia } from '../../fixtures/shared/video.fixture';
 import { createResultsPage } from '../../fixtures/voter/resultsPage.fixture';
 import { answerAndAdvanceToResults, walkUntilQuestionsIntro } from '../../fixtures/voter/voter-journey.fixture';
-import { expectLandedOn, waitForNavigationFocusReset } from '../../helpers';
+import { expectLandedOn, TIMEOUTS, waitForNavigationFocusReset } from '../../helpers';
 import { expectPoster, shownUrl, storedImageUrlsOf } from '../../utils/branding';
 import { buildRoute } from '../../utils/buildRoute';
 import { removeNativeShare } from '../../utils/frontPage';
@@ -72,12 +72,6 @@ interface StoredImage {
   pathDark?: string;
 }
 
-/** The main `<video>` of the layout's player, not its waiting loop. */
-function mainVideoOf(page: Page): Locator {
-  // eslint-disable-next-line playwright/no-restricted-locators
-  return page.getByTestId(testIds.shared.video).locator(`video:not([data-testid="${testIds.shared.videoLoop}"])`);
-}
-
 /** The main video's `currentTime`. */
 function currentTimeOf(video: Locator): Promise<number> {
   return video.evaluate((element: HTMLVideoElement) => element.currentTime);
@@ -90,7 +84,7 @@ function pausedOf(video: Locator): Promise<boolean> {
 
 /** Wait until the main video's time moves past `after`. */
 async function expectAdvancing(video: Locator, after: number): Promise<void> {
-  await expect.poll(() => currentTimeOf(video), { timeout: 10_000 }).toBeGreaterThan(after);
+  await expect.poll(() => currentTimeOf(video), { timeout: TIMEOUTS.slowPage }).toBeGreaterThan(after);
 }
 
 /** The vertical distance in px from the bottom of `above` to the top of `below`. */

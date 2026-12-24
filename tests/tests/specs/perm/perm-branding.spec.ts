@@ -22,12 +22,14 @@
 
 import { deriveTheme, ThemeContrastError } from '@openvaa/app-shared';
 import { PERM_BRANDING_POSTER_ALT, PERM_BRANDING_THEME } from '@openvaa/dev-seed';
+import { foreignOrigins } from '../../fixtures/shared/requestOrigins.fixture';
 import { expect, minimalVoterResultsTest as test } from '../../fixtures/voter/minimalVoterResultsPage.fixture';
 import { assertAxeScan, assertDarkThemeApplied } from '../../utils/axeScan';
 import {
   brandingUrlsOf,
   expectBrandFavicon,
   expectBrandFont,
+  expectFontLoaded,
   expectHeaderBackground,
   expectHeaderLogo,
   expectPalettePainted,
@@ -92,17 +94,6 @@ async function expectBrandedPaint(page: Page, scheme: ColorScheme, urls: Brandin
   await expectHeaderLogo(page, urls.logo[scheme]);
 }
 
-/**
- * The origins of the page's network requests other than the allowed ones. Data and blob addresses are not requests to a host.
- */
-function foreignOrigins(requested: ReadonlyArray<string>, allowed: ReadonlyArray<string>): Array<string> {
-  return requested
-    .map((url) => new URL(url))
-    .filter((url) => url.protocol === 'http:' || url.protocol === 'https:')
-    .map((url) => url.origin)
-    .filter((origin) => !allowed.includes(origin));
-}
-
 test.describe('perm-branding: the project brand on the voter app', () => {
   let client: SupabaseAdminClient;
   let stored: Record<string, unknown>;
@@ -150,17 +141,7 @@ test.describe('perm-branding: the project brand on the voter app', () => {
     await page.goto(HOME_ROUTE);
     await expect(page.getByTestId(testIds.voter.home.startButton)).toBeVisible();
 
-    const fonts = await page.evaluate(async (family) => {
-      await document.fonts.ready;
-      return {
-        check: document.fonts.check(`16px "${family}"`),
-        loadedFaces: [...document.fonts].filter(
-          (face) => face.family.replace(/^["']|["']$/g, '') === family && face.status === 'loaded'
-        ).length
-      };
-    }, urls.fontFamily);
-    expect(fonts.check).toBe(true);
-    expect(fonts.loadedFaces).toBeGreaterThan(0);
+    await expectFontLoaded(page, urls.fontFamily);
     expect(requested.filter((url) => url === urls.preloadedFace)).toHaveLength(1);
     expect(foreignOrigins(requested, [new URL(page.url()).origin, new URL(browserSupabaseUrl()).origin])).toEqual([]);
   });

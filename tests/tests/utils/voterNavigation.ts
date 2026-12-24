@@ -11,7 +11,7 @@ import { voterQuestionRanking } from './ranking';
 import { testIds } from './testIds';
 import { FIRST_QUESTION_ID } from '../../../apps/frontend/src/lib/routes/route';
 import { createVoterHomePage } from '../fixtures/voter/voterHomePage.fixture';
-import { TIMEOUTS } from '../helpers';
+import { TIMEOUTS, VIDEO_SHOWN_TIMEOUT } from '../helpers';
 import type { Locator, Page } from '@playwright/test';
 
 /**
@@ -307,4 +307,22 @@ export async function startToFirstQuestion(page: Page): Promise<void> {
   await expect(page.getByTestId(testIds.voter.questions.answerOption).first()).toBeVisible({
     timeout: TIMEOUTS.slowPage
   });
+}
+
+/** The choices of the question the page shows, in scale order. */
+export function answerChoices(page: Page): Locator {
+  return page.getByTestId(testIds.voter.questions.answerInput).getByTestId(testIds.voter.questions.answerOption);
+}
+
+/**
+ * Press `question-next` and wait until the page shows where it leads.
+ *
+ * The outgoing question's options stay mounted until the navigation commits, and the URL changes before the page is redrawn, so neither a visible answer option nor a new URL shows that the page has moved. A press made before then acts on the question being left. The document title is drawn from the question or category the page shows, so a new title does.
+ */
+export async function pressNext(page: Page): Promise<void> {
+  const urlBefore = page.url();
+  const titleBefore = await page.title();
+  await page.getByTestId(testIds.voter.questions.nextButton).click();
+  await expect(page).not.toHaveURL(urlBefore, { timeout: VIDEO_SHOWN_TIMEOUT });
+  await expect(page).not.toHaveTitle(titleBefore, { timeout: VIDEO_SHOWN_TIMEOUT });
 }

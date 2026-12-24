@@ -25,15 +25,15 @@ import { PERM_BRANDING_MAIL_APP_NAMES, PERM_BRANDING_MAIL_CUSTOMIZATION, PERM_BR
 import { expect, test } from '@playwright/test';
 import { createEmailBucket } from '../../fixtures/shared/emailBucket.fixture';
 import { requestRecovery } from '../../utils/accountAccessClient';
+import { expectPlainHtml, linksIn, localizedRootOf, namedIn } from '../../utils/accountMailHtml';
 import { publicAssetUrl } from '../../utils/branding';
-import { attributeOf, bodyElements, childElements, descendants, textOf } from '../../utils/htmlElements';
+import { attributeOf, childElements, textOf } from '../../utils/htmlElements';
 import { BRANDING_MAIL_ADDRESS_PREFIX, freshInvitationAddress } from '../../utils/invitationConstants';
 import { resolveE2eProjectId, SupabaseAdminClient } from '../../utils/supabaseAdminClient';
 import { browserSupabaseUrl } from '../../utils/supabaseUrl';
 import { TESTS_DIR } from '../../utils/testsDir';
 import type { StoredCustomization } from '@openvaa/app-shared';
 import type { EmailRecord } from '../../fixtures/shared/emailBucket.fixture';
-import type { HtmlElement } from '../../utils/htmlElements';
 
 /** This run's tag, in the names of the candidates the spec creates. */
 const RUN_TAG = crypto.randomUUID().slice(0, 8);
@@ -71,26 +71,6 @@ function appNameOf(locale: Locale): string {
 type ExpectedHeader = { logoUrl: string } | { appName: string };
 
 /**
- * Assert that a mail's html is one `div` whose `lang` is the locale, and return that element.
- */
-function localizedRootOf(html: string, locale: Locale): HtmlElement {
-  const elements = bodyElements(html);
-  expect(elements.map(({ tagName }) => tagName)).toEqual(['div']);
-  expect(attributeOf(elements[0], 'lang')).toBe(locale);
-  return elements[0];
-}
-
-/** The elements of a tag name inside an element, at any depth. */
-function namedIn(element: HtmlElement, tagName: string): Array<HtmlElement> {
-  return descendants(element).filter((descendant) => descendant.tagName === tagName);
-}
-
-/** The anchors with an address inside an element, at any depth. */
-function linksIn(element: HtmlElement): Array<HtmlElement> {
-  return namedIn(element, 'a').filter((link) => attributeOf(link, 'href') !== undefined);
-}
-
-/**
  * Assert that an account-access mail's html is the branded shape: one element whose `lang` is the mail's locale, headed by the logo or by the app name in text, with the one link the text part carries as a button in the light primary and its content colour.
  *
  * @param mail - The mail as the mail catcher holds it
@@ -123,28 +103,6 @@ function expectBrandedHtml(mail: EmailRecord, locale: Locale, header: ExpectedHe
   expect(attributeOf(buttons[0], 'href')).toBe(mail.text.split(/\r?\n/)[1]);
   expect(attributeOf(buttons[0], 'style')).toContain(`background:${PRIMARY}`);
   expect(attributeOf(buttons[0], 'style')).toContain(`color:${PRIMARY_CONTENT}`);
-}
-
-/**
- * Assert that an account-access mail's html is the plain shape of an unbranded project: one element whose `lang` is the mail's locale, holding four paragraphs, the second holding only the link the text part carries, with no image, no button table and no background colour.
- *
- * @param mail - The mail as the mail catcher holds it
- * @param locale - The locale the mail was requested in
- */
-function expectPlainHtml(mail: EmailRecord, locale: Locale): void {
-  const root = localizedRootOf(mail.html, locale);
-  expect(namedIn(root, 'img')).toHaveLength(0);
-  expect([root, ...descendants(root)].filter((element) => attributeOf(element, 'bgcolor') !== undefined)).toHaveLength(
-    0
-  );
-  expect(namedIn(root, 'table')).toHaveLength(0);
-  const paragraphs = childElements(root);
-  expect(paragraphs.map(({ tagName }) => tagName)).toEqual(['p', 'p', 'p', 'p']);
-  expect(linksIn(root)).toHaveLength(1);
-  const links = childElements(paragraphs[1]);
-  expect(links.map(({ tagName }) => tagName)).toEqual(['a']);
-  expect(attributeOf(links[0], 'href')).toBeDefined();
-  expect(attributeOf(links[0], 'href')).toBe(mail.text.split(/\r?\n/)[1]);
 }
 
 test.describe('perm-branding-mail: the account mails in the project’s brand', () => {

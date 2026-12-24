@@ -34,11 +34,12 @@ import { createViewTransitionLog } from '../../fixtures/voter/viewTransitionLog.
 import { waitForNavigationFocusReset } from '../../helpers';
 import { assertAxeScan, assertDarkThemeApplied, awaitAnimationsSettled } from '../../utils/axeScan';
 import { expectFocusOutline, tabTo } from '../../utils/keyboardWalk';
+import { messageOf, selectedMessageOf } from '../../utils/messages';
 import { attachFullPage } from '../../utils/pageScreenshot';
 import { NARROW_PHONE, phoneUse } from '../../utils/phoneViewports';
 import { SupabaseAdminClient } from '../../utils/supabaseAdminClient';
 import { testIds } from '../../utils/testIds';
-import { navigateToFirstQuestion } from '../../utils/voterNavigation';
+import { answerChoices, navigateToFirstQuestion } from '../../utils/voterNavigation';
 import type { Locator, Page } from '@playwright/test';
 import type { RawAxeRoute } from '../../utils/axeScan';
 
@@ -63,11 +64,6 @@ const drawer = (page: Page): Locator => page.getByTestId(testIds.voter.questions
 const placeholder = (page: Page): Locator => page.getByTestId(testIds.voter.questions.previewPlaceholder);
 const heading = (page: Page): Locator => page.getByTestId(testIds.voter.questions.heading);
 
-/** The choices of the current question, in scale order: index 0 is `1`, index 4 is `5`. */
-function choices(page: Page): Locator {
-  return page.getByTestId(testIds.voter.questions.answerInput).getByTestId(testIds.voter.questions.answerOption);
-}
-
 /** Wait for the question numbered `n` (1-based). */
 async function onQuestion(page: Page, n: number): Promise<void> {
   await expect(page.getByRole('radiogroup', { name: Q_NAMES[n - 1] })).toBeVisible();
@@ -75,8 +71,8 @@ async function onQuestion(page: Page, n: number): Promise<void> {
 
 /** Answer the current question with the choice at `index` and wait until it is checked. */
 async function answer(page: Page, index: number): Promise<void> {
-  await choices(page).nth(index).click();
-  await expect(choices(page).nth(index)).toBeChecked();
+  await answerChoices(page).nth(index).click();
+  await expect(answerChoices(page).nth(index)).toBeChecked();
 }
 
 /** Click Next and wait for question `n`. */
@@ -251,7 +247,7 @@ test.describe('perm-org-matching: the live top results on the question pages', (
       await markItem(page, CA2, 'ca2');
       await answer(page, 4);
       await next(page, 3);
-      await choices(page).nth(0).click();
+      await answerChoices(page).nth(0).click();
       await expect(items(page).nth(0)).toContainText(CA2);
       await expect(items(page).nth(0).getByTestId(testIds.voter.results.matchScore)).toHaveText('50%');
       await expect(items(page).nth(1).getByTestId(testIds.voter.results.matchScore)).toHaveText('33%');
@@ -285,7 +281,10 @@ test.describe('perm-org-matching: the live top results on the question pages', (
       await markItem(page, CA2, 'ca2');
 
       // eslint-disable-next-line playwright/no-restricted-locators
-      await page.getByRole('group', { name: 'Importance' }).getByText('2×', { exact: true }).click();
+      await page
+        .getByRole('group', { name: messageOf('questions', 'weights.legend') })
+        .getByText('2×', { exact: true })
+        .click();
       await onQuestion(page, 2);
       await expect(items(page).nth(0)).toContainText(CA2);
       await expect(items(page).nth(0).getByTestId(testIds.voter.results.matchScore)).toHaveText('50%');
@@ -332,7 +331,9 @@ test.describe('perm-org-matching: the live top results on the question pages', (
 
       await toggle(page).click();
       await expect(toggle(page)).toHaveAttribute('aria-expanded', 'true');
-      await expect(placeholder(page)).toHaveText('Answer 1 more question to preview your results');
+      await expect(placeholder(page)).toHaveText(
+        selectedMessageOf('questions', 'resultsPreview.answerMore', { numQuestions: 1 })
+      );
       await answer(page, 4);
       await expect(placeholder(page)).toHaveCount(0);
       await expect(chips(page)).toHaveCount(2);
@@ -345,7 +346,10 @@ test.describe('perm-org-matching: the live top results on the question pages', (
 
       const navMenu = createNavMenu(page);
       await navMenu.openMobileNav();
-      await navMenu.items().filter({ hasText: 'Clear your answers' }).click();
+      await navMenu
+        .items()
+        .filter({ hasText: messageOf('common', 'resetAnswers') })
+        .click();
       await expect.poll(() => storedOpenChoice(page)).toBeNull();
 
       // The threshold is met before Q3 appears and the voter has chosen nothing, so the setting alone keeps the preview closed.
@@ -423,9 +427,9 @@ test.describe('perm-org-matching: the live top results on the question pages', (
       await chips(page).nth(0).click();
       await expect(drawer(page)).toBeVisible();
       await expect(drawer(page)).toContainText(OR1);
-      await expect(drawer(page).getByRole('tab', { name: 'Basic Info' })).toBeVisible();
-      await expect(drawer(page).getByRole('tab', { name: 'Opinions' })).toBeVisible();
-      await expect(drawer(page).getByRole('tab', { name: 'Members' })).toHaveCount(0);
+      await expect(drawer(page).getByRole('tab', { name: messageOf('entityDetails', 'tabs.info') })).toBeVisible();
+      await expect(drawer(page).getByRole('tab', { name: messageOf('entityDetails', 'tabs.opinions') })).toBeVisible();
+      await expect(drawer(page).getByRole('tab', { name: messageOf('entityDetails', 'tabs.children') })).toHaveCount(0);
     } finally {
       await restore();
     }

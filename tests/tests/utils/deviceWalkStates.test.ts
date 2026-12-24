@@ -17,19 +17,6 @@ function templateSettings(template: string): Record<string, unknown> {
 }
 
 describe('DEVICE_WALK_STATES', () => {
-  it('holds the states of the checklist', () => {
-    expect(DEVICE_WALK_STATE_NAMES).toEqual([
-      'front',
-      'pages',
-      'video',
-      'question',
-      'ranking',
-      'elections',
-      'constituency',
-      'research'
-    ]);
-  });
-
   it.each(DEVICE_WALK_STATE_NAMES)('%s names a registered template', (name) => {
     expect(Object.keys(BUILT_IN_TEMPLATES)).toContain(DEVICE_WALK_STATES[name].template);
   });

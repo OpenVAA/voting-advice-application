@@ -33,22 +33,21 @@ import { createResultsPage } from '../../fixtures/voter/resultsPage.fixture';
 import { assertAxeScan } from '../../utils/axeScan';
 import { buildRoute } from '../../utils/buildRoute';
 import { expectFocusOutline } from '../../utils/keyboardWalk';
+import { messageOf } from '../../utils/messages';
 import { attachFullPage } from '../../utils/pageScreenshot';
 import { NARROW_PHONE, PHONE_WIDTHS, phoneUse } from '../../utils/phoneViewports';
 import { SupabaseAdminClient } from '../../utils/supabaseAdminClient';
 import { testIds } from '../../utils/testIds';
 import { declareLightAndDarkScans } from '../../utils/themedAxeScans';
-import { navigateToFirstQuestion } from '../../utils/voterNavigation';
+import { answerChoices, navigateToFirstQuestion } from '../../utils/voterNavigation';
 import type { Locator, Page } from '@playwright/test';
 import type { RawAxeRoute } from '../../utils/axeScan';
 
-/** One and a half times the layout's auto-advance delay (`DELAY.md`, 350 ms). */
-const PAST_ADVANCE_DELAY = 525;
 const WEIGHTS_KEY = 'VoterContext-questionWeights';
 const ANSWERS_KEY = 'VoterContext-answerStore';
 const Q1_NAME = /\[QU-OPIN-L5-1\]/;
 const Q2_NAME = /\[QU-OPIN-L5-2\]/;
-const WEIGHTS_STEP = 'You can also say how important each question is to you';
+const WEIGHTS_STEP = messageOf('dynamic', 'intro.list.questionWeights');
 const WEIGHTS_ON = { matching: { questionWeights: 'half-normal-double' } };
 /** A list of weights whose labels do not fit one row of a phone. */
 const LABELLED_WEIGHTS = {
@@ -111,14 +110,9 @@ function answerGroup(page: Page, name: RegExp): Locator {
   return page.getByRole('radiogroup', { name });
 }
 
-/** The choices of the current question, in scale order: index 2 is `3`, index 4 is `5`. */
-function choices(page: Page): Locator {
-  return page.getByTestId(testIds.voter.questions.answerInput).getByTestId(testIds.voter.questions.answerOption);
-}
-
 /** The weight control of the current question. */
 function importance(page: Page): Locator {
-  return page.getByRole('group', { name: 'Importance' });
+  return page.getByRole('group', { name: messageOf('questions', 'weights.legend') });
 }
 
 /** The weight radio labelled `label`. */
@@ -179,11 +173,20 @@ function questionIdOf(url: string): string {
   return id;
 }
 
-/** Wait past the auto-advance delay and assert the page is still on `url`. */
-async function expectStillOn(page: Page, url: string): Promise<void> {
-  // eslint-disable-next-line playwright/no-wait-for-timeout -- an advance that must not happen leaves nothing to wait for, so the delay itself has to pass
-  await page.waitForTimeout(PAST_ADVANCE_DELAY);
+/**
+ * Assert that `act`, the key press or click that must not advance, schedules no move to the next question.
+ *
+ * The page's clock stands still while `act` runs. The layout disables its buttons at once when it schedules an advance and enables them on the next question, so with the clock still an advance leaves Next disabled.
+ */
+async function expectNoAdvance(page: Page, act: () => Promise<void>): Promise<void> {
+  const url = page.url();
+  await page.clock.install();
+  // The clock can only be paused ahead of its own time.
+  await page.clock.pauseAt((await page.evaluate(() => Date.now())) + 1_000);
+  await act();
+  await expect(page.getByTestId(testIds.voter.questions.nextButton)).toBeEnabled();
   expect(page.url()).toBe(url);
+  await page.clock.resume();
 }
 
 /** Wait until the question named `name` is shown. */
@@ -201,14 +204,14 @@ async function answerToResults(
   await navigateToFirstQuestion(page);
   await expectOnQuestion(page, Q1_NAME);
   const q1Url = page.url();
-  await choices(page).nth(2).click();
-  await expect(choices(page).nth(2)).toBeChecked();
+  await answerChoices(page).nth(2).click();
+  await expect(answerChoices(page).nth(2)).toBeChecked();
   await page.getByTestId(testIds.voter.questions.nextButton).click();
   await expectOnQuestion(page, Q2_NAME);
   const q2Url = page.url();
   await onQ2();
-  await choices(page).nth(4).click();
-  await expect(choices(page).nth(4)).toBeChecked();
+  await answerChoices(page).nth(4).click();
+  await expect(answerChoices(page).nth(4)).toBeChecked();
   await page.getByTestId(testIds.voter.questions.nextButton).click();
   await expect(page.getByTestId(testIds.voter.results.list)).toBeVisible();
   return { q1Url, q2Url, resultsUrl: page.url() };
@@ -253,11 +256,10 @@ test.describe('perm-question-weights: question weights and answering by keyboard
     const radios = group.getByRole('radio');
 
     await radios.first().focus();
-    await page.keyboard.press('ArrowRight');
+    await expectNoAdvance(page, () => page.keyboard.press('ArrowRight'));
     await expect(radios.nth(1)).toBeChecked();
     await expect(radios.nth(1)).toBeFocused();
     await expectFocusOutline(radios.nth(1), 'the focused choice');
-    await expectStillOn(page, q1Url);
 
     await page.reload();
     await expect(radios.nth(1)).toBeChecked();
@@ -279,7 +281,6 @@ test.describe('perm-question-weights: question weights and answering by keyboard
 
       await navigateToFirstQuestion(page);
       await expectOnQuestion(page, Q1_NAME);
-      const q1Url = page.url();
       await expect(importance(page)).toHaveAttribute('data-testid', testIds.voter.questions.weight);
       const weightRadios = importance(page).getByRole('radio');
       await expect(weightRadios).toHaveCount(3);
@@ -291,9 +292,8 @@ test.describe('perm-question-weights: question weights and answering by keyboard
       await expect(weightRadio(page, '0.5×')).toHaveAccessibleDescription(/Weight 0\.5\b/);
 
       await weightRadio(page, '1×').focus();
-      await page.keyboard.press('ArrowRight');
+      await expectNoAdvance(page, () => page.keyboard.press('ArrowRight'));
       await expect(weightRadio(page, '2×')).toBeChecked();
-      await expectStillOn(page, q1Url);
       const afterArrow = await storedWeights(page);
       expect(Object.values(afterArrow ?? {})).toEqual([2]);
 
@@ -303,20 +303,17 @@ test.describe('perm-question-weights: question weights and answering by keyboard
       await weightButton(page, '2×').hover();
       await assertAxeScan(page, HOVERED_WEIGHT_SCAN, testInfo, HOVERED_WEIGHT_SCAN.name);
 
-      await choices(page).nth(2).click();
-      await expect(choices(page).nth(2)).toBeChecked();
-      await expectStillOn(page, q1Url);
+      await expectNoAdvance(page, () => answerChoices(page).nth(2).click());
+      await expect(answerChoices(page).nth(2)).toBeChecked();
       expect(Object.keys(afterArrow ?? {})).toEqual(await answeredIds(page));
 
-      await choices(page).nth(2).focus();
-      await page.keyboard.press('Enter');
-      await expectStillOn(page, q1Url);
+      await answerChoices(page).nth(2).focus();
+      await expectNoAdvance(page, () => page.keyboard.press('Enter'));
 
-      const nextChoice = choices(page).nth(3);
-      await page.keyboard.press('ArrowRight');
+      const nextChoice = answerChoices(page).nth(3);
+      await expectNoAdvance(page, () => page.keyboard.press('ArrowRight'));
       await expect(nextChoice).toBeChecked();
       await expect(nextChoice).toBeFocused();
-      await expectStillOn(page, q1Url);
       expect(Object.values(await storedAnswers(page)).map(({ value }) => value)).toEqual([
         await nextChoice.getAttribute('value')
       ]);
@@ -383,12 +380,12 @@ test.describe('perm-question-weights: question weights and answering by keyboard
       const q2Id = questionIdOf(page.url());
 
       await pickWeight(page, '2×');
-      await choices(page).nth(4).click();
-      await expect(choices(page).nth(4)).toBeChecked();
+      await answerChoices(page).nth(4).click();
+      await expect(answerChoices(page).nth(4)).toBeChecked();
       expect(await storedWeights(page)).toEqual({ [q2Id]: 2 });
       await page.getByTestId(testIds.shared.questionDelete).click();
       await expect(weightRadio(page, '1×')).toBeChecked();
-      await expect(choices(page).nth(4)).not.toBeChecked();
+      await expect(answerChoices(page).nth(4)).not.toBeChecked();
       expect(await storedWeights(page)).toEqual({});
 
       await page.goto(q1Url);
@@ -400,7 +397,10 @@ test.describe('perm-question-weights: question weights and answering by keyboard
 
       const navMenu = createNavMenu(page);
       await navMenu.openMobileNav();
-      await navMenu.items().filter({ hasText: 'Clear your answers' }).click();
+      await navMenu
+        .items()
+        .filter({ hasText: messageOf('common', 'resetAnswers') })
+        .click();
       await expect.poll(() => storedWeights(page)).toEqual({});
 
       await page.goto(q1Url);
@@ -444,7 +444,7 @@ test.describe('perm-question-weights: question weights and answering by keyboard
       await navigateToFirstQuestion(page);
       await expectOnQuestion(page, Q1_NAME);
       await expect(importance(page)).toBeVisible();
-      await choices(page).nth(2).click();
+      await answerChoices(page).nth(2).click();
       await expectOnQuestion(page, Q2_NAME);
     } finally {
       await restore();
@@ -466,11 +466,11 @@ test.describe('perm-question-weights: question weights and answering by keyboard
         reach: async (page) => {
           await navigateToFirstQuestion(page);
           await expectOnQuestion(page, Q1_NAME);
-          await choices(page).nth(2).click();
+          await answerChoices(page).nth(2).click();
           await pickWeight(page, '2×');
         },
         proveReach: async (page) => {
-          await expect(choices(page).nth(2)).toBeChecked();
+          await expect(answerChoices(page).nth(2)).toBeChecked();
           await expect(weightButton(page, '2×')).not.toHaveCSS('background-color', TRANSPARENT);
           await attachFullPage(page, test.info(), 'weights-question');
         }
@@ -661,15 +661,14 @@ test.describe('perm-question-weights: question weights and answering by keyboard
           await createPageGeometry(page).expectNothingClipped();
 
           const url = page.url();
-          await choices(page).nth(0).focus();
+          await answerChoices(page).nth(0).focus();
           await page.keyboard.press('ArrowDown');
-          await expect(choices(page).nth(1)).toBeChecked();
-          await expect(choices(page).nth(1)).toBeFocused();
-          await expectFocusOutline(choices(page).nth(1), 'the focused answer');
+          await expect(answerChoices(page).nth(1)).toBeChecked();
+          await expect(answerChoices(page).nth(1)).toBeFocused();
+          await expectFocusOutline(answerChoices(page).nth(1), 'the focused answer');
           await expect.poll(async () => (await storedAnswers(page))[questionIdOf(url)]?.value).toBe('2');
-          await page.keyboard.press('ArrowUp');
-          await expect(choices(page).nth(0)).toBeChecked();
-          await expectStillOn(page, url);
+          await expectNoAdvance(page, () => page.keyboard.press('ArrowUp'));
+          await expect(answerChoices(page).nth(0)).toBeChecked();
 
           await assertAxeScan(page, SEVEN_ANSWERS_SCAN, testInfo, SEVEN_ANSWERS_SCAN.name);
           await attachFullPage(page, testInfo, 'seven-answers-question-320');

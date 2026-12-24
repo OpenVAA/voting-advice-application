@@ -8,6 +8,7 @@
  *  - container: Locator     — testid-bound `video-container` anchor (the main Layout's `@container` wrapper around the player).
  *  - playButton, loopToggle, loop: Locator — the play control, the waiting-loop pause toggle and the waiting-loop `<video>`.
  *  - expectVideo(present)   — assert the Video element is shown in the viewport, or hidden.
+ *  - mainVideoOf(page)      — the main `<video>` of the player, not its waiting loop.
  *  - servedVideoFiles()     — every served name with its fixture file, which `tests/scripts/device-walk-media.ts` copies for a real device.
  *  - serveVideoMedia(page)  — answer the dev-seed `/e2e-placeholder/**` media URLs from the generated files in `tests/tests/fixtures/media`.
  *
@@ -183,6 +184,13 @@ export interface VideoFixture {
    * Assertion: the Video element is shown in the viewport inside an open, interactive container (`present=true`), or its container is collapsed and `inert` (`present=false`). The element stays attached, so this is a VISIBILITY assertion — NOT a mount/unmount churn check.
    */
   expectVideo(present: boolean): Promise<void>;
+}
+
+/** The main `<video>` of the player: the element that is not the waiting loop. */
+export function mainVideoOf(page: Page): Locator {
+  // reason: the main <video> has no role and no testid of its own; a tag sub-locator scoped to the testid'd Video root is locale-stable, and excluding the loop's testid leaves the main element.
+  // eslint-disable-next-line playwright/no-restricted-locators
+  return page.getByTestId(testIds.shared.video).locator(`video:not([data-testid="${testIds.shared.videoLoop}"])`);
 }
 
 /**

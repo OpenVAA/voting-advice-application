@@ -126,8 +126,12 @@ function imageUrlsOf(image: { path: string; pathDark?: string } | null | undefin
  *
  * @param image - The stored image.
  * @param member - The member's name, for the error.
+ * @throws When the image is not stored or has no dark file.
  */
-function schemedUrlsOf(image: { path: string; pathDark?: string } | null | undefined, member: string): SchemedUrls {
+export function schemedUrlsOf(
+  image: { path: string; pathDark?: string } | null | undefined,
+  member: string
+): SchemedUrls {
   if (!image?.pathDark) throw new Error(`branding: the stored ${member} has no light and dark file`);
   return { light: publicAssetUrl(image.path), dark: publicAssetUrl(image.pathDark) };
 }
@@ -209,6 +213,26 @@ export async function expectSchemedBoxesPainted(
 export async function expectBrandFont(page: Page, family: string): Promise<void> {
   const { '--font-base': fontBase } = await readRootProperties(page, ['--font-base']);
   expect(fontBase.startsWith(`'${family}'`), `--font-base is ${fontBase}`).toBe(true);
+}
+
+/**
+ * Assert that the page has loaded a face of the family and that the family renders.
+ *
+ * @param page - The page to read.
+ * @param family - The font family.
+ */
+export async function expectFontLoaded(page: Page, family: string): Promise<void> {
+  const fonts = await page.evaluate(async (name) => {
+    await document.fonts.ready;
+    return {
+      check: document.fonts.check(`16px "${name}"`),
+      loadedFaces: [...document.fonts].filter(
+        (face) => face.family.replace(/^["']|["']$/g, '') === name && face.status === 'loaded'
+      ).length
+    };
+  }, family);
+  expect(fonts.check).toBe(true);
+  expect(fonts.loadedFaces).toBeGreaterThan(0);
 }
 
 /**

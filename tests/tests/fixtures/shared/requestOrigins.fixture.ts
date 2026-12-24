@@ -67,6 +67,19 @@ export async function blockForeignOrigins(
 }
 
 /**
+ * The origins of the requests other than the allowed ones. Data and blob addresses are not requests to a host.
+ * @param requested - The addresses of the requests.
+ * @param allowed - The allowed origins.
+ */
+export function foreignOrigins(requested: ReadonlyArray<string>, allowed: ReadonlyArray<string>): Array<string> {
+  return requested
+    .map((url) => new URL(url))
+    .filter((url) => url.protocol === 'http:' || url.protocol === 'https:')
+    .map((url) => url.origin)
+    .filter((origin) => !allowed.includes(origin));
+}
+
+/**
  * Assert that every recorded request went to the app's origin or Supabase's, and that every script came from the app's origin.
  * @param recorder - The recorder of the journey.
  * @param appOrigin - The app's origin.

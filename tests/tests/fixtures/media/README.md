@@ -1,6 +1,6 @@
 # E2E media fixtures
 
-Tiny generated media for the video specs. The dev-seed templates point their videos at `/e2e-placeholder/**` URLs that no server answers; `serveVideoMedia` in `tests/tests/fixtures/shared/video.fixture.ts` intercepts those requests in the test browser and answers each one from a file in this folder.
+Tiny generated media for the video specs. The dev-seed templates point their videos at `/e2e-placeholder/**` URLs that no server answers; `serveVideoMedia` in `tests/tests/fixtures/shared/video.fixture.ts` intercepts those requests in the test browser and answers each one from a file in this folder. `tests/scripts/device-walk-media.ts` copies the same files into the frontend's static folder for a real device.
 
 | File                | Content                                                                                                                                                                        | Served for                                                   |
 | ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------ |

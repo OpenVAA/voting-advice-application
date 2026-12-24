@@ -3,7 +3,7 @@
  *
  * Single source of truth for spec timeouts: bucket values are the MAX observed across the suite's specs so consolidation never tightens an existing budget.
  *
- * The file is the suite's timeout catalog, and the one module under `helpers/` that holds domain knowledge: below the generic buckets and `serverAnswersTimeout` it names the budgets of the Contestant App's and the Admin App's server-answer chains, so that every fixture and spec reads a chain's budget from one place.
+ * The file is the suite's timeout catalog, and the one module under `helpers/` that holds domain knowledge: below the generic buckets and `serverAnswersTimeout` it names the budgets of the Contestant App's and the Admin App's server-answer chains and of the pages with a video, so that every fixture and spec reads a chain's budget from one place.
  *
  * Bucket semantics:
  *   - element:  per-element visibility / enabled budget — a wait that does NOT change the URL (e.g. an option mounts, a button enables).
@@ -96,6 +96,11 @@ export const CONTESTANT_HOME_SHOWN_TIMEOUT = serverAnswersTimeout(2);
  * reason: measured on a 4-CPU host at three workers, the page of a question spent 8.2 s between the request for its document and its first data request, and the questions list showed its data 9.8 s after its document was requested, which leaves a single slow page's time no room. The cause is the one {@link CONTESTANT_HOME_SHOWN_TIMEOUT} states: the unbundled dev server on a host whose CPUs are all busy.
  */
 export const CONTESTANT_PAGE_SHOWN_TIMEOUT = serverAnswersTimeout(2);
+
+/**
+ * How long a page with a video may take to show what the video brings, after the action that leads to the page: the page's answer and then the video file's, two server answers in a row.
+ */
+export const VIDEO_SHOWN_TIMEOUT = serverAnswersTimeout(2);
 
 /**
  * How long a profile save may take to leave the profile page: the answers' write, the new image's upload, the other properties' write, the names' write and, after any stored property, the re-read of the page's data, five server answers in a row for a save with no file answer, before the application navigates. Each file answer adds its upload before the answers' write, and no spec saves one. The destination inside the entity adds no answer.
