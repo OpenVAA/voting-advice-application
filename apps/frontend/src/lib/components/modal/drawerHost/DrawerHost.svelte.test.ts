@@ -129,6 +129,28 @@ describe('DrawerHost', () => {
     expect(dialog.open).toBe(false);
   });
 
+  it('closes at once when the opener’s effect teardown closes the drawer again before the host reacts', () => {
+    let isOpen = $state(false);
+    const stopOpener = $effect.root(() => {
+      $effect(() => {
+        if (!isOpen) return;
+        openPayload();
+        return () => drawerHost.close('test');
+      });
+    });
+    const dialog = mountHost();
+    isOpen = true;
+    flushSync();
+    expect(dialog.open).toBe(true);
+
+    // The opener's state changes first, so its teardown runs before the host's effect, as in a page.
+    isOpen = false;
+    drawerHost.close('test', { instant: true });
+    flushSync();
+    expect(dialog.open).toBe(false);
+    stopOpener();
+  });
+
   it('stays in the closed-state styles when closed within its first two frames', () => {
     const dialog = mountHost();
     openPayload();
