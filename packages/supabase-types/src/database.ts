@@ -1720,6 +1720,10 @@ export type Database = {
         Returns: Json;
       };
       admin_revoke_grant: { Args: { p_grant_id: string; p_project_id: string }; Returns: undefined };
+      admin_save_app_settings: {
+        Args: { p_changes: Json; p_expected: Json; p_project_id: string };
+        Returns: undefined;
+      };
       admin_save_entity: {
         Args: { p_collection: string; p_expected_version?: string; p_id: string; p_project_id: string; p_values: Json };
         Returns: Json;
@@ -1734,6 +1738,10 @@ export type Database = {
           p_project_id: string;
         };
         Returns: Json;
+      };
+      admin_save_project_settings: {
+        Args: { p_changes: Json; p_expected: Json; p_project_id: string };
+        Returns: undefined;
       };
       admin_save_structure_row: {
         Args: { p_collection: string; p_expected_version?: string; p_id: string; p_project_id: string; p_values: Json };
@@ -1931,8 +1939,6 @@ export type Database = {
       invitation_code_status: { Args: { p_code: string; p_project_id: string }; Returns: string };
       invitation_link_release: { Args: { p_code?: string; p_email: string; p_project_id: string }; Returns: undefined };
       invitation_link_request: { Args: { p_code?: string; p_email?: string; p_project_id: string }; Returns: string };
-      invitation_link_witness: { Args: { p_id: string; p_outcome?: string }; Returns: string };
-      invitation_link_witness_open: { Args: Record<PropertyKey, never>; Returns: string };
       is_image: { Args: { p_val: Json }; Returns: boolean };
       is_localized_string: { Args: { p_val: Json }; Returns: boolean };
       is_valid_choice_id: { Args: { p_valid_choices: Json; p_value: Json }; Returns: boolean };
@@ -2033,13 +2039,6 @@ export type Database = {
       };
       test_grants_claim: { Args: { p_user_id: string }; Returns: Json };
       test_id: { Args: { entity_name: string }; Returns: string };
-      test_identity_registrations: {
-        Args: { p_user_ids: string[] };
-        Returns: {
-          entity_id: string;
-          entity_type: Database['public']['Enums']['entity_type'];
-        }[];
-      };
       test_rls_digest: {
         Args: Record<PropertyKey, never>;
         Returns: {

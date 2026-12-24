@@ -216,6 +216,10 @@
     {
       "file": "00053_admin_entity_import.sql",
       "sha256": "1c126add4eef36cd683fb723f4512a945552dfc22c9d438544aa0d14da7c37c6"
+    },
+    {
+      "file": "00054_admin_settings.sql",
+      "sha256": "945f81c5629d6551688eecdcf7b89763aa941e0679f675cbe67099ecf3d3d425"
     }
   ]
 }
