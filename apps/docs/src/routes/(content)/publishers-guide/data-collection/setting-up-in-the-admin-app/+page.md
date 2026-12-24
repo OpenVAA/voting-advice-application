@@ -1,0 +1,115 @@
+# Setting up an election in the Admin App
+
+This page takes you through the whole work in the Admin App, from an empty project to nominations confirmed against the official list. Everything is done in the browser, and every list can also be filled from a spreadsheet.
+
+You need an account that administers the project. An editor of the project can do most of the steps, but only an administrator can confirm nominations and open the application to voters.
+
+<figure>
+<img src="/images/guides/admin-home.png"
+ alt="The Admin App's home page, a list of links under the headings People and messages and Content" class="w-full"/>
+<figcaption>The home page lists every tool. The same links are in the menu.</figcaption>
+</figure>
+
+## 1. Choose the languages and how candidates sign in
+
+Open **Settings**.
+
+- **Languages:** the languages the application is offered in, and the default one. Do this first, because every name and text you write from now on has a field for each language.
+- **Access:** whether candidates, parties or both use the Contestant App, and how they are let in: by bank sign-in, by an email invitation or by a registration code. Choose email here if you plan to invite people by email. An import with email addresses is refused while it is off.
+
+The application is closed to voters until you open it in step 8.
+
+## 2. Describe the election
+
+Add these in this order, because each refers to the one before:
+
+1. **Constituencies**, such as the electoral districts.
+2. **Constituency groups**, such as "Electoral districts". A group holds the constituencies one election uses. Two elections held in different areas have a group each.
+3. **Elections**, with the election day, who is nominated and the constituency group.
+
+If the whole country is one constituency, add that one constituency and a group for it.
+
+<figure>
+<img src="/images/guides/admin-elections.png"
+ alt="The list of elections with the buttons Add, Import and Export, a search field and one election" class="w-full"/>
+<figcaption>Every list has the same parts: Add, Import, Export and a search.</figcaption>
+</figure>
+
+## 3. Write the questions
+
+Open **Questions**. Add a category first, then its questions. The categories of opinion questions are used in matching, and those of information questions, such as age or occupation, are not.
+
+A new category or question is a draft that only you see. **Publish** it when its texts are ready. Finish the questions before you invite anyone: once there are answers, a change that alters what they mean asks for a confirmation or is refused.
+
+<figure>
+<img src="/images/guides/admin-questions.png"
+ alt="The question list with one category and its two questions, each with its status and the buttons Unpublish and Delete" class="w-full"/>
+<figcaption>The questions of a category, with how many have answered each and whether voters see it.</figcaption>
+</figure>
+
+## 4. Add the parties and candidates
+
+Open **Contestants**. Add the parties first, then the candidates. **Alliances** and **Factions** have lists of their own; add them if your election has them.
+
+You can add a candidate with a form, which also takes the first nomination and the invitation. For more than a few, use a spreadsheet:
+
+1. Add one candidate with the form, choose **Export** on the list and download the file. It shows the columns an import reads.
+2. Fill in one row per candidate: the names, an external id of your choice that stays the same from file to file, the nomination, and an email address (or the word `code` for a registration code) under `invitation`.
+3. Choose **Import**, then your file. The Admin App shows what would be added and changed. Nothing is stored before you choose **Import changes**.
+
+<figure>
+<img src="/images/guides/admin-import-preview.png"
+ alt="The import dialog: three candidates to create, none to update and no errors, with the values of the first candidate" class="w-full"/>
+<figcaption>The preview of an import. An import never deletes anything, so the same file can be corrected and imported again.</figcaption>
+</figure>
+
+A nomination that is entered in advance like this is **unconfirmed**. Voters do not see the candidate yet.
+
+## 5. Invite the candidates
+
+An import or a form creates the invitations but sends no mail. When you are ready:
+
+- **Email:** on the Contestants list, select the candidates and choose **Announce invitations**. Each gets a mail that tells where to ask for a sign-in link.
+- **Registration codes:** choose **Make registration codes** and download the file. The codes cannot be shown again, so keep the file safe and deliver the codes yourself.
+
+On a candidate's page you can later send a password reset link or a sign-in link, or change the address, if someone cannot get in.
+
+## 6. Remind those who have not answered
+
+Filter the Contestants list, for example by unanswered questions, choose all that the filters match and then **Write a mail**. Write the mail in each language of the project. You see exactly how many people it goes to and what one of them receives before you send it. Nobody gets the same mail twice.
+
+<figure>
+<img src="/images/guides/admin-mass-mail.png"
+ alt="The part Preview and send of a mass mail: the mail goes to three people, with one person's copy below" class="w-full"/>
+<figcaption>The count and the preview of a mail before it is sent.</figcaption>
+</figure>
+
+## 7. Confirm the nominations from the official list
+
+When the election authority has published the candidates, open **Official nomination list** and choose its file, CSV or XLSX, as you received it.
+
+1. **Check the columns.** The Admin App suggests which column holds what. Correct the ones it got wrong.
+2. **Choose what to match by.** If the list has personal identity codes or birth dates, they are compared with what candidates' bank sign-ins gave. Otherwise the candidates are found by name, constituency and party. Capitals, accents, the order of the names and the way dates are written make no difference.
+3. **Compare.** The rows are listed in groups: those that can be confirmed, those that differ and in what, those where you have to choose the candidate, and those not here at all.
+4. **Go through the groups.** Confirm or correct a whole group at once, or select rows. A match by name alone always waits for you to say that it is the right person.
+
+<figure>
+<img src="/images/guides/admin-official-list.png"
+ alt="The result of a comparison: two rows for which the candidate is to be chosen, each with a suggestion and the button This person" class="w-full"/>
+<figcaption>The list has the names in capitals and in another order. The Admin App suggests the candidate, and you decide.</figcaption>
+</figure>
+
+Nominations that are in the Admin App but not in the list are shown last. They are left as they are. If someone withdrew, you can remove the confirmation there.
+
+When the authority publishes a corrected list, compare it in the same way. Rows that are already confirmed are listed as such, so only what changed needs your attention. See [Data from final election lists](/publishers-guide/data-collection/data-from-final-election-lists) for the parties and nominations that candidates add themselves.
+
+## 8. Adjust the application and open it
+
+- **Settings** holds what voters see and how matching works, such as how many questions a voter has to answer before the results.
+- **Texts** holds every text of the application in every language. Search for the words you want to change and write your own. You can always go back to the original.
+
+When all is ready, open **Settings**, choose **Project** and tick **Open to voters**. Then walk through the application yourself as a voter. Only confirmed candidates are in the results.
+
+## Keep a copy
+
+**Project file** downloads the project's content in one file: the electoral structure, the questions, the parties and candidates, the nominations and, unless you untick them, the answers. Download one before large changes, and import it into a new project to start from the same content. Settings, reworded texts, images and accounts are not in the file.

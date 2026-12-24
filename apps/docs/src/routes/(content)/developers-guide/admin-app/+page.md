@@ -252,6 +252,34 @@ No user writes, changes or deletes a row.
 
 `/admin/project-file` moves a project's whole content in one JSON file: the electoral structure, the questions and the entities, with nominations and, unless the admin unticks them, answers. Importing it into another project shows voters the same content. The page is for the holders of `project.edit_structure`, and the database asks for the permission of each part the file writes. Images, the app settings, the translation overrides and accounts are not in the file. The limit is 12 MB and 5,000 rows. A downstream's server code does the same with `exportProject` and `importProject` of the [downstream contract](/developers-guide/configuration/downstream-contract).
 
+## Adding a collection
+
+A collection of the project's rows, such as the elections or the factions, gets its list, editor, import and export from one description. Page code is written only for what is particular to it. `apps/frontend/src/lib/admin/structure/structure.ts` describes three collections and is the example to follow.
+
+1. **The table.** It needs `project_id`, `external_id`, `updated_at` and row-level security, and database functions for its writes. Add its schema file and a new migration. The writes of a new kind of collection also need their own part in `supabaseCollectionAdminWriter.ts`, because today's go to the functions of the electoral structure and of the entities.
+2. **The file format.** In `@openvaa/app-shared`, `defineInterchangeCollection` says what each field holds, whether it can be empty and what it refers to, and `defineInterchangeFormat` joins the collections that one file moves.
+3. **The description.** `defineAdminCollection` adds the permission, the words, the list's columns and the editor's fields. It throws at load for a field that has no control or words.
+4. **The transfer.** `defineCollectionTransfer` adds what the import and export dialogs need. Leave it out for a collection that is not moved by file.
+5. **The routes.** A list, a `new` and an `[id=uuid]` page, added to `ROUTE`. Each `+page.svelte` renders `CollectionPage` or `CollectionEditor`, and each `+page.server.ts` takes its `load` and `actions` from `apps/frontend/src/lib/server/admin/collectionRoutes.ts`:
+
+   ```ts
+   const route = collectionListRoute(ELECTIONS, STRUCTURE_TRANSFER, (writer, { items, versions }) =>
+     writer.importStructure(items, versions)
+   );
+
+   export const load = route.load;
+   export const actions = route.actions;
+   ```
+
+   Add the routes to `pageviewRoutes.ts`, and the list's three import and export actions to `UNCAPPED_ACTIONS` in `bodySizeHandle.ts`.
+6. **The link.** An entry in `ADMIN_FEATURE_PAGES`, in `apps/frontend/src/lib/admin/features.ts`, with the same permission puts the page on the home page and in the menu.
+7. **The words.** Every key in all seven languages, under `apps/frontend/messages/`.
+8. **The tests.** Add the pages to `COLLECTION_PAGES` in `tests/tests/specs/admin/admin-a11y-scan.spec.ts`, which checks accessibility in both themes, the width of a 320 px screen and the translations.
+
+The list reads every row and searches, sorts and pages them on the server, so it suits collections of up to some thousands of rows. The details of each function are in `.claude/skills/components/admin-kit.md`.
+
+A page that only one deployment needs is not added here but as a [downstream page](#downstream-pages).
+
 ## Tools
 
 The home page, `/admin`, links to the contestants, to Pending tasks, to Support, to the questions and to the tools.
