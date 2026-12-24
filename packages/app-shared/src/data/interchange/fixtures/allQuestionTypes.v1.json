@@ -18,7 +18,14 @@
       "color": { "normal": "#2546a8", "dark": "#6f8ff0" },
       "sort_order": 2,
       "subtype": "economy",
-      "custom_data": { "video": { "url": "https://example.org/economy.mp4" } },
+      "custom_data": {
+        "video": {
+          "title": { "en": "Economy", "fi": "Talous" },
+          "sources": ["https://example.org/economy.mp4"],
+          "poster": "https://example.org/economy.jpg",
+          "captions": { "en": "https://example.org/economy.en.vtt" }
+        }
+      },
       "category_type": "opinion",
       "elections": ["fx-el-2027", "fx-el-2031"],
       "constituencies": ["fx-co-north", "fx-co-south"],

@@ -18,19 +18,27 @@ export const dynamicSettings: DynamicSettings = {
   },
   header: {
     showFeedback: true,
-    showHelp: true
+    showHelp: true,
+    showShare: true,
+    background: 'base-300'
   },
-  headerStyle: {
-    dark: {
-      bgColor: 'var(--color-base-300)',
-      overImgBgColor: 'transparent'
-    },
-    light: {
-      bgColor: 'var(--color-base-300)',
-      overImgBgColor: 'transparent'
-    },
-    imgSize: 'cover',
-    imgPosition: 'center'
+  frontPage: {
+    showSteps: false,
+    skipIntro: false
+  },
+  about: {
+    showOrganizationMatching: true,
+    showSource: true
+  },
+  info: {
+    showElectionDate: true
+  },
+  intro: {
+    showSteps: true
+  },
+  video: {
+    waitingLoop: true,
+    startMode: 'autoplay'
   },
   entities: {
     hideIfMissingAnswers: {
@@ -41,7 +49,9 @@ export const dynamicSettings: DynamicSettings = {
   },
   matching: {
     minimumAnswers: 5,
-    organizationMatching: 'impute'
+    organizationMatching: 'impute',
+    questionWeights: 'none',
+    distanceMetric: 'manhattan'
   },
   questions: {
     categoryIntros: {
@@ -56,7 +66,16 @@ export const dynamicSettings: DynamicSettings = {
       show: true
     },
     showCategoryTags: true,
-    showResultsLink: true
+    showResultsLink: true,
+    resultsPreview: {
+      enabled: false,
+      entityType: 'candidate',
+      numResults: 3,
+      contents: ['score'],
+      initiallyOpen: true
+    },
+    showQuestionNumber: false,
+    showArgumentsInBasicInfo: false
   },
   results: {
     cardContents: {
@@ -71,7 +90,11 @@ export const dynamicSettings: DynamicSettings = {
   elections: {
     disallowSelection: false,
     showElectionTags: true,
-    startFromConstituencyGroup: undefined
+    startFromConstituencyGroup: undefined,
+    fewNominationsWarning: {
+      thresholds: {},
+      showIn: ['results', 'picker']
+    }
   },
   access: {
     contestantApp: true,

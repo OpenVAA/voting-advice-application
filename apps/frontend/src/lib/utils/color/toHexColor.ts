@@ -1,5 +1,4 @@
-import { parseColorString } from './parseColorString.ts';
-import { rgbToHex } from './rgbToHex.ts';
+import { parseColorString, rgbToHex } from '@openvaa/app-shared';
 
 /**
  * The one form in which a colour is compared, stored and painted: `#` and six lowercase hexadecimal digits.

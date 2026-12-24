@@ -3,6 +3,8 @@
  */
 
 export * from './fromStoredRows';
+export type { LocalizedCustomDataKey } from './localizedCustomData';
+export { LOCALIZED_CUSTOM_DATA_PATHS } from './localizedCustomData';
 export * from './parseQuestionImport';
 export * from './parseQuestionInterchange';
 export * from './questionImportPatch.schema';

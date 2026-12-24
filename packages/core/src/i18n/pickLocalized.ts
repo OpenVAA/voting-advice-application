@@ -1,7 +1,7 @@
 import { matchLocale } from './matchLocale';
 
 /**
- * The locales {@link pickLocalized} resolves a localized record in.
+ * The locales {@link pickLocalizedKey} and {@link pickLocalized} resolve a localized record in.
  */
 export interface PickLocalizedOptions {
   /** The requested locale. */
@@ -11,7 +11,7 @@ export interface PickLocalizedOptions {
 }
 
 /**
- * Pick the value of a localized record for a locale.
+ * Pick the key of a localized record for a locale, e.g. to know which language the picked value is in.
  *
  * The tiers, in order:
  *
@@ -23,20 +23,33 @@ export interface PickLocalizedOptions {
  * A key whose value is `null`, `undefined` or the empty string holds no value and is skipped in every tier.
  * @param record - The values by locale.
  * @param options - The requested and the default locale.
+ * @returns The picked key, or `undefined` when no key holds a value.
+ */
+export function pickLocalizedKey(
+  record: Readonly<Record<string, unknown>>,
+  { locale, defaultLocale }: PickLocalizedOptions
+): string | undefined {
+  const keys = Object.keys(record).filter((key) => hasValue(record[key]));
+  return (
+    (keys.includes(locale) ? locale : undefined) ??
+    matchLocale(locale, keys) ??
+    (keys.includes(defaultLocale) ? defaultLocale : undefined) ??
+    keys[0]
+  );
+}
+
+/**
+ * Pick the value of a localized record for a locale: the one at the key {@link pickLocalizedKey} picks.
+ * @param record - The values by locale.
+ * @param options - The requested and the default locale.
  * @returns The picked value, or `undefined` when no key holds a value.
  */
 export function pickLocalized<TValue>(
   record: Readonly<Record<string, TValue | null | undefined>>,
-  { locale, defaultLocale }: PickLocalizedOptions
+  options: PickLocalizedOptions
 ): TValue | undefined {
-  const keys = Object.keys(record).filter((key) => hasValue(record[key]));
-  if (!keys.length) return undefined;
-  const key =
-    (keys.includes(locale) ? locale : undefined) ??
-    matchLocale(locale, keys) ??
-    (keys.includes(defaultLocale) ? defaultLocale : undefined) ??
-    keys[0];
-  return record[key] ?? undefined;
+  const key = pickLocalizedKey(record, options);
+  return key === undefined ? undefined : (record[key] ?? undefined);
 }
 
 function hasValue(value: unknown): boolean {

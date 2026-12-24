@@ -3,6 +3,12 @@ import type { Id } from '@openvaa/core';
 import type { EntityType } from '@openvaa/data';
 import type { LocalizedString } from '../data/localized.type';
 import type { ContestantEditing, RegistrationMode, ServedEntityType } from './contestantAppSettings';
+import type { FewNominationsWarningSettings } from './fewNominationsWarning';
+import type { HeaderBackground } from './headerSettings';
+import type { QuestionWeightsSetting } from './questionWeights';
+import type { ResultsPreviewSettings } from './resultsPreview';
+import type { TestConditions } from './testConditions';
+import type { VideoStartMode } from './videoSettings';
 
 /**
  * These settings can be set either by editing the `dynamicSettings.ts` file or overwritten with settings loaded by the `DataProvider`.
@@ -13,7 +19,7 @@ export type DynamicSettings = {
    */
   survey?: {
     /**
-     * The link to the survey. This is passed to the translation function, which replaces `{sessionId}` with the in-memory visit id when this visitor's usage events carry it, and with nothing otherwise. The placeholder keeps its published name: it is the one place the visit id is spelled `sessionId`.
+     * The link to the survey. This is passed to the translation function, which replaces two placeholders: `{sessionId}` with the in-memory visit id when this visitor's usage events carry it, and with nothing otherwise, and `{trackingId}` with the research tracking id the tab holds from a `?trackingId=` link, and with nothing when it holds none. `{sessionId}` keeps its published name: it is the one place the visit id is spelled `sessionId`.
      */
     linkTemplate: string;
     /**
@@ -63,45 +69,71 @@ export type DynamicSettings = {
      * Whether to show the help icon by default in the header.
      */
     showHelp: boolean;
+    /**
+     * Whether to show the share icon in the Voter App's header.
+     */
+    showShare: boolean;
+    /**
+     * The base shade of the theme painted behind the header, the same in both colour schemes through the theme's variables. Only base shades are offered, because the theme guarantees the header's text and icons against them.
+     */
+    background: HeaderBackground;
   };
   /**
-   * Settings related to app header styling. TODO: Move these to App Customization.
+   * Settings of the Voter App front page.
    */
-  headerStyle: {
+  frontPage: {
     /**
-     * Background colors for the header in dark mode.
+     * Whether the front page shows the steps list of `/intro`.
      */
-    dark: {
-      /**
-       * Default background color of the header.
-       */
-      bgColor?: string;
-      /**
-       * Background color of the header’s top bar on a page that sets a header image. The image is drawn below the top bar, in the header.
-       */
-      overImgBgColor?: string;
-    };
+    showSteps: boolean;
     /**
-     * Background colors for the header in light mode.
+     * Whether Start goes where Intro's Continue would, past `/intro`. `/intro` stays reachable by its URL.
      */
-    light: {
-      /**
-       * Default background color of the header.
-       */
-      bgColor?: string;
-      /**
-       * Background color of the header’s top bar on a page that sets a header image. The image is drawn below the top bar, in the header.
-       */
-      overImgBgColor?: string;
-    };
+    skipIntro: boolean;
+  };
+  /**
+   * Settings of the Voter App About page.
+   */
+  about: {
     /**
-     * The size of the background image in the header. E.g. `cover`, `contain`, or specific sizes like `100% 50%`.
+     * Whether the About page shows the party-matching section when party matching is on.
      */
-    imgSize?: string;
+    showOrganizationMatching: boolean;
     /**
-     * The positioning of the background image in the header. E.g. `center`, `top`, `bottom`, `left`, `right`, or specific positions like `50% 25%`.
+     * Whether the About page links to the source code when `appVersion.source` is set.
      */
-    imgPosition?: string;
+    showSource: boolean;
+  };
+  /**
+   * Settings of the Voter App election information page.
+   */
+  info: {
+    /**
+     * Whether the election information page shows each election's date.
+     */
+    showElectionDate: boolean;
+  };
+  /**
+   * Settings of the Voter App intro page.
+   */
+  intro: {
+    /**
+     * Whether the intro page shows its list of steps; the front page's own steps are `frontPage.showSteps`.
+     */
+    showSteps: boolean;
+  };
+  /**
+   * Settings for the videos shown with questions and categories.
+   */
+  video: {
+    /**
+     * Whether a video's waiting loop plays before the voter presses play. When false, every video behaves as if it had no waiting loop.
+     */
+    waitingLoop: boolean;
+    /**
+     * How a video without a waiting loop starts: muted autoplay or the poster with a play button.
+     */
+    startMode: VideoStartMode;
   };
   /**
    * Settings controlling which entities are shown in the app.
@@ -137,6 +169,14 @@ export type DynamicSettings = {
      * The method with which organizations are matched, and through them factions and alliances, whose answers are derived the same way.
      */
     organizationMatching: OrganizationMatchingMethod;
+    /**
+     * The options the voter has to say how much each opinion question matters to them, shown above the answer options on each question page. Their overall and category match scores weight each question accordingly. `'none'` shows no control; a preset name offers that preset's options (see `QUESTION_WEIGHT_PRESETS`); a list offers its own options, of which exactly one has weight 1, the default. Read the options with `getQuestionWeightOptions`.
+     */
+    questionWeights: QuestionWeightsSetting;
+    /**
+     * The distance metric the Voter App matches with, see {@link DISTANCE_METRIC_NAMES}. Euclidean weighs one large disagreement more than several small ones of the same total. The directional metric is not offered.
+     */
+    distanceMetric: DistanceMetricName;
   };
   /**
    * Settings related to the question view.
@@ -186,6 +226,22 @@ export type DynamicSettings = {
      * Whether to the link to results in the header when answering questions if enough answers are provided.
      */
     showResultsLink?: boolean;
+    /**
+     * Whether answering a single-choice or boolean question moves to the next question. When unset, it is on when `matching.questionWeights` offers no options and off when it does. Read it with `resolveAutoAdvance`.
+     */
+    autoAdvance?: boolean;
+    /**
+     * A short list of the voter's best-matching entities shown on the question pages while they answer, off by default. It lists entities once the voter has given as many answers as the larger of `minimumAnswers` and `matching.minimumAnswers`. Read it with `resolveResultsPreview`. Match percentages shown after only a few answers can anchor or steer the voter, which is why the preview is off by default and `contents: []` lists the entities without their scores.
+     */
+    resultsPreview: ResultsPreviewSettings;
+    /**
+     * Whether the question heading shows the overall "Question n/N". With category tags on, the overall number follows the tag in place of the tag's in-category number; with tags off, the overall number shows anyway. Applies in both apps, which share the question heading.
+     */
+    showQuestionNumber: boolean;
+    /**
+     * Whether the pros and cons of a question also show inside the basic "Read more" info on the voter's question page. The extended-info dialog shows them either way.
+     */
+    showArgumentsInBasicInfo: boolean;
   };
   /**
    * Settings related to the results view.
@@ -259,7 +315,7 @@ export type DynamicSettings = {
     showSurveyPopup?: number;
   };
   /**
-   * Settings related to election and constituency selection in VAAs with multiple elections. These have no effect if there is just one election.
+   * Settings related to election and constituency selection. Apart from `fewNominationsWarning`, these have no effect if there is just one election.
    */
   elections: {
     /**
@@ -274,6 +330,10 @@ export type DynamicSettings = {
      * If `true` and there are multiple elections, the constituency selection page with this `ConstituencyGroup` as the only option will be shown first and the possible election selection only afterwards. Only those elections that are applicable to the selected constituency or its ancestors are shown. Election selection will be bypassed the same way as normally.
      */
     startFromConstituencyGroup?: Id;
+    /**
+     * Where, and below which number of nominated entities, a warning shows that an election has few candidates or parties. On the pickers the count is the published nominations; in the results it is the listed entities, after `entities.hideIfMissingAnswers`. Off until a threshold is set. Read it with `fewNominationTypes`.
+     */
+    fewNominationsWarning: FewNominationsWarningSettings;
   };
   /**
    * Settings related to access to the applications.
@@ -341,6 +401,10 @@ export type DynamicSettings = {
      */
     trackEvents: boolean;
   };
+  /**
+   * Named setting variants a research deployment selects with `?testCondition=<name>`; a variant is merged over the page settings, lists replace whole. Absent means none.
+   */
+  testConditions?: TestConditions;
 };
 
 /**
@@ -355,6 +419,18 @@ export const ORGANIZATION_MATCHING_METHODS = ['none', 'answersOnly', 'impute'] a
  * The method with which organizations, factions and alliances are matched. See {@link ORGANIZATION_MATCHING_METHODS}.
  */
 export type OrganizationMatchingMethod = (typeof ORGANIZATION_MATCHING_METHODS)[number];
+
+/**
+ * The values of `matching.distanceMetric`:
+ * - `manhattan`: the sum of the per-question distances
+ * - `euclidean`: the square root of the sum of the squared per-question distances
+ */
+export const DISTANCE_METRIC_NAMES = ['manhattan', 'euclidean'] as const;
+
+/**
+ * The distance metric with which the Voter App matches. See {@link DISTANCE_METRIC_NAMES}.
+ */
+export type DistanceMetricName = (typeof DISTANCE_METRIC_NAMES)[number];
 
 /**
  * The entity types the results view can show a section for.

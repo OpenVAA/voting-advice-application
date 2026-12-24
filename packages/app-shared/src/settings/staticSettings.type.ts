@@ -7,8 +7,3 @@ import type { StaticSettingsSchema } from './staticSettings.schema';
  * The type is inferred from `StaticSettingsSchema`, which carries the documentation of every member.
  */
 export type StaticSettings = z.infer<typeof StaticSettingsSchema>;
-
-/**
- * The colours of one theme, the shape of both `colors.light` and `colors.dark`.
- */
-export type ThemeColors = StaticSettings['colors']['light'];

@@ -1,5 +1,5 @@
-import { log } from '@openvaa/app-shared';
-import type { RGB } from './rgb.ts';
+import { log } from '../../logging/logger';
+import type { RGB } from './rgb';
 
 /**
  * Parses a color string and returns an RGB array.

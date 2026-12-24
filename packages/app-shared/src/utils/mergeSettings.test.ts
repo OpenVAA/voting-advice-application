@@ -54,6 +54,21 @@ describe('mergeSettings', () => {
     expect(result.contestantApp.questions).toEqual(dynamicSettings.contestantApp.questions);
   });
 
+  test('Should keep the default `fewNominationsWarning.showIn` when only thresholds are stored', () => {
+    const result = mergeSettings(dynamicSettings, {
+      elections: { fewNominationsWarning: { thresholds: { candidate: 6 } } }
+    });
+    expect(result.elections.fewNominationsWarning).toEqual({
+      thresholds: { candidate: 6 },
+      showIn: ['results', 'picker']
+    });
+  });
+
+  test('Should replace `fewNominationsWarning.showIn` whole when it is stored', () => {
+    const result = mergeSettings(dynamicSettings, { elections: { fewNominationsWarning: { showIn: [] } } });
+    expect(result.elections.fewNominationsWarning.showIn).toEqual([]);
+  });
+
   test('Should still merge a same-named member at another path', () => {
     const result = mergeSettings({ servedEntityTypes: { a: 1 } }, { servedEntityTypes: { b: 2 } });
     expect(result.servedEntityTypes).toEqual({ a: 1, b: 2 });
