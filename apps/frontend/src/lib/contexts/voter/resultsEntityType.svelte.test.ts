@@ -2,7 +2,7 @@ import { ENTITY_TYPE } from '@openvaa/data';
 import { flushSync } from 'svelte';
 import { describe, expect, it, vi } from 'vitest';
 import { matchState } from './matchState.svelte';
-import { fixtureAlgorithm, fixtureTree, referenceMatchTree } from './matchState.testUtils';
+import { fixtureAlgorithm, fixtureTree } from './matchState.testUtils';
 import { resolveResultsEntityType } from './resultsEntityType';
 import type { Id } from '@openvaa/core';
 import type { EntityType } from '@openvaa/data';
@@ -32,7 +32,7 @@ describe('resolveResultsEntityType', () => {
     expect(resolveResultsEntityType({ availableTypes: types, entityTab: 'alliances' })).toBe(ENTITY_TYPE.Organization);
   });
 
-  it('resolves from the match state keys as from the whole tree, without matching', () => {
+  it('resolves from the entity types of the match state, without matching', () => {
     const source = $state({ answers: { q1: { value: 'l2' }, q2: { value: 'l4' } } as Record<Id, { value: unknown }> });
     const algorithm = fixtureAlgorithm();
     const match = vi.spyOn(algorithm, 'match');
@@ -69,10 +69,6 @@ describe('resolveResultsEntityType', () => {
       flushSync();
     }
     expect(match).not.toHaveBeenCalled();
-    const referenceTypes = Object.keys(referenceMatchTree(deps).e1!) as Array<EntityType>;
-    expect(resolved.at(-1)).toEqual(
-      TABS.map((entityTab) => resolveResultsEntityType({ availableTypes: referenceTypes, entityTab }))
-    );
     expect(resolved.at(-1)).toEqual([
       ENTITY_TYPE.Candidate,
       ENTITY_TYPE.Candidate,

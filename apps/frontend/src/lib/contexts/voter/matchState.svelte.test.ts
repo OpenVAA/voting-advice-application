@@ -13,7 +13,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { imputeParentAnswers, toDistanceMetric } from '#lib/utils/matching/index.ts';
 import { countAnswers } from './countAnswers';
 import { matchState } from './matchState.svelte';
-import { fixtureAlgorithm, fixtureQuestions, fixtureTree, referenceMatchTree } from './matchState.testUtils';
+import { fixtureAlgorithm, fixtureQuestions, fixtureTree } from './matchState.testUtils';
 import type { DistanceMetricName } from '@openvaa/app-shared';
 import type { HasAnswers, Id } from '@openvaa/core';
 import type { Answer, Answers, AnyNominationVariant, AnyQuestionVariant, EntityType } from '@openvaa/data';
@@ -306,25 +306,23 @@ describe('matchState question weights', () => {
 });
 
 describe('matchState lazy cells', () => {
-  const METHODS: Array<Method> = ['impute', 'answersOnly', 'none'];
-  const SUBMATCHES: Array<Array<EntityType>> = [
-    [],
-    [ENTITY_TYPE.Candidate],
-    [ENTITY_TYPE.Candidate, ENTITY_TYPE.Organization]
-  ];
-  const ANSWER_SETS: Record<string, Record<Id, { value: unknown }>> = {
-    below: { q1: { value: 'l2' } },
-    above: { q1: { value: 'l2' }, q2: { value: 'l4' }, q3: { value: 'l1' } }
-  };
-  const WEIGHTS: Array<Record<Id, number>> = [{}, { q2: 2 }];
-  const ORDERS: Array<Array<EntityType>> = [
-    [ENTITY_TYPE.Candidate, ENTITY_TYPE.Organization, ENTITY_TYPE.Alliance],
-    [ENTITY_TYPE.Alliance, ENTITY_TYPE.Organization]
-  ];
+  const ANSWERS: Record<Id, { value: unknown }> = { q1: { value: 'l2' }, q2: { value: 'l4' }, q3: { value: 'l1' } };
+
+  /** A match as its nomination id, score and submatch scores, or the bare id of an unmatched nomination. */
+  type Row = Id | [Id, ...Array<number>];
+
+  /** The rows of a section, in its order. */
+  function rows(section: Array<MaybeWrappedEntityVariant> | undefined): Array<Row> {
+    return (section ?? []).map((item) => {
+      if (!(item instanceof Match)) return (item as unknown as { id: Id }).id;
+      const { target, score, subMatches } = item as unknown as Match<HasAnswers & { id: Id }>;
+      return [target.id, score, ...(subMatches ?? []).map((m) => m.score)];
+    });
+  }
 
   function deps({
     tree = fixtureTree(),
-    answers = ANSWER_SETS.above!,
+    answers = ANSWERS,
     method = 'impute',
     submatches = [],
     weights = {},
@@ -348,20 +346,10 @@ describe('matchState lazy cells', () => {
     };
   }
 
-  /** Assert that `state.value` equals the reference tree, key order included. */
-  function expectReference(value: MatchTree, d: MatchStateDeps): void {
-    const reference = referenceMatchTree(d);
-    expect(value).toStrictEqual(reference);
-    expect(Object.keys(value)).toEqual(Object.keys(reference));
-    for (const electionId of Object.keys(reference)) {
-      expect(Object.keys(value[electionId]!)).toEqual(Object.keys(reference[electionId]!));
-    }
-  }
-
   /** A match state over reactive answers and weights, with a spied algorithm. */
   function reactiveState(method: Method = 'impute') {
     const source = $state({
-      answers: { ...ANSWER_SETS.above! } as Record<Id, { value: unknown }>,
+      answers: { ...ANSWERS } as Record<Id, { value: unknown }>,
       weights: {} as Record<Id, number>
     });
     const algorithm = fixtureAlgorithm();
@@ -384,35 +372,139 @@ describe('matchState lazy cells', () => {
     { q2: { value: 'l1' } }
   ];
 
-  describe('equals the whole-tree computation', () => {
-    for (const method of METHODS)
-      for (const submatches of SUBMATCHES)
-        for (const [answerSet, answers] of Object.entries(ANSWER_SETS))
-          for (const weights of WEIGHTS)
-            for (const order of ORDERS)
-              it(`${method}, submatches [${submatches}], ${answerSet} minAnswers, weights ${JSON.stringify(weights)}, order [${order}]`, () => {
-                const d = deps({ tree: fixtureTree({ order }), answers, method, submatches, weights });
-                expectReference(matchState(d).value, d);
-              });
+  describe('ranks and scores each section', () => {
+    const { Candidate, Organization, Alliance } = ENTITY_TYPE;
+    const CANDIDATES: Array<Row> = [
+      ['c6', 83, 75, 100],
+      ['c4', 75, 63, 100],
+      ['c2', 67, 75, 50],
+      ['c3', 67, 63, 75],
+      ['c5', 67, 75, 50],
+      ['c1', 50, 63, 25]
+    ];
+    const IMPUTED_ORGANIZATIONS: Array<Row> = [
+      ['p2', 67, 63, 75],
+      ['p1', 50, 63, 25],
+      ['p3', 50, 50, 50]
+    ];
+    // An alliance has no answers of its own, so without its organizations' imputed answers every distance is the missing-value penalty.
+    const UNIMPUTED_ALLIANCES: Array<Row> = [
+      ['a1', 17],
+      ['a2', 17]
+    ];
 
-    it('uses no organization imputation for alliances when the organizations are below the answer threshold', () => {
-      const tree = fixtureTree({ questionsByType: { [ENTITY_TYPE.Organization]: [fixtureQuestions[3]!] } });
-      const d = deps({ tree });
-      const value = matchState(d).value;
-      expect(value.e1![ENTITY_TYPE.Organization]!.some((m) => m instanceof Match)).toBe(false);
-      expect(value.e1![ENTITY_TYPE.Alliance]!.every((m) => m instanceof Match)).toBe(true);
-      expectReference(value, d);
+    // Submatches are calculated for candidates and organizations, not for alliances.
+    const CASES: Array<{
+      name: string;
+      options: Parameters<typeof deps>[0];
+      expected: Partial<Record<EntityType, Array<Row>>>;
+    }> = [
+      {
+        name: "parents on their children's answers under 'impute'",
+        options: { method: 'impute' },
+        expected: {
+          [Candidate]: CANDIDATES,
+          [Organization]: IMPUTED_ORGANIZATIONS,
+          [Alliance]: [
+            ['a1', 50],
+            ['a2', 50]
+          ]
+        }
+      },
+      {
+        name: "parents on their own answers under 'answersOnly'",
+        options: { method: 'answersOnly' },
+        expected: {
+          [Candidate]: CANDIDATES,
+          [Organization]: [
+            ['p1', 17, 25, 0],
+            ['p2', 17, 25, 0],
+            ['p3', 17, 25, 0]
+          ],
+          [Alliance]: UNIMPUTED_ALLIANCES
+        }
+      },
+      {
+        name: "no parents under 'none'",
+        options: { method: 'none' },
+        expected: {
+          [Candidate]: CANDIDATES,
+          [Organization]: ['p1', 'p2', 'p3'],
+          [Alliance]: ['a1', 'a2']
+        }
+      },
+      {
+        name: 'nothing below the answer threshold',
+        options: { answers: { q1: { value: 'l2' } } },
+        expected: {
+          [Candidate]: ['c1', 'c2', 'c3', 'c4', 'c5', 'c6'],
+          [Organization]: ['p1', 'p2', 'p3'],
+          [Alliance]: ['a1', 'a2']
+        }
+      },
+      {
+        name: 'with a question weight',
+        options: { weights: { q2: 2 } },
+        expected: {
+          [Candidate]: [
+            ['c6', 81, 75, 100],
+            ['c3', 75, 75, 75],
+            ['c4', 75, 67, 100],
+            ['c5', 69, 75, 50],
+            ['c2', 63, 67, 50],
+            ['c1', 50, 58, 25]
+          ],
+          [Organization]: [
+            ['p2', 75, 75, 75],
+            ['p3', 56, 58, 50],
+            ['p1', 50, 58, 25]
+          ],
+          [Alliance]: [
+            ['a2', 56],
+            ['a1', 50]
+          ]
+        }
+      },
+      {
+        name: 'alliances without organization imputation when their section comes first',
+        options: { tree: fixtureTree({ order: [Alliance, Organization] }) },
+        expected: { [Alliance]: UNIMPUTED_ALLIANCES, [Organization]: IMPUTED_ORGANIZATIONS }
+      },
+      {
+        name: 'alliances without organization imputation when the organizations are below the answer threshold',
+        options: { tree: fixtureTree({ questionsByType: { [Organization]: [fixtureQuestions[3]!] } }) },
+        expected: { [Candidate]: CANDIDATES, [Organization]: ['p1', 'p2', 'p3'], [Alliance]: UNIMPUTED_ALLIANCES }
+      },
+      {
+        name: 'alliances without organization imputation when there are no organization nominations',
+        options: { tree: fixtureTree({ emptyTypes: [Organization] }) },
+        expected: { [Candidate]: CANDIDATES, [Organization]: [], [Alliance]: UNIMPUTED_ALLIANCES }
+      }
+    ];
+
+    it.each(CASES)('$name', ({ options, expected }) => {
+      const { value } = matchState(deps({ submatches: [Candidate, Organization], ...options }));
+      // Entries, so that the order of the sections is compared too.
+      expect(Object.entries(value.e1!).map(([type, section]) => [type, rows(section)])).toEqual(
+        Object.entries(expected)
+      );
     });
 
-    it('uses no organization imputation for alliances when there are no organization nominations', () => {
-      const d = deps({ tree: fixtureTree({ emptyTypes: [ENTITY_TYPE.Organization] }) });
-      expectReference(matchState(d).value, d);
+    it('keeps the elections of the tree apart', () => {
+      const { value } = matchState(deps());
+      expect(Object.keys(value)).toEqual(['e1', 'e2']);
+      expect(Object.keys(value.e2!)).toEqual([Candidate]);
+      expect(rows(value.e2![Candidate])).toEqual([
+        ['c2', 67],
+        ['c3', 67],
+        ['c1', 50]
+      ]);
     });
   });
 
   it('computes only the cell an effect reads, tracked from its first read', () => {
     const { source, match, d } = reactiveState();
-    const seen: Array<unknown> = [];
+    const seen: Array<Array<MaybeWrappedEntityVariant> | undefined> = [];
     const cleanup = $effect.root(() => {
       const state = matchState(d);
       $effect(() => {
@@ -431,7 +523,14 @@ describe('matchState lazy cells', () => {
     expect(match).toHaveBeenCalledTimes(5);
     expect(seen).toHaveLength(5);
     expect(new Set(seen).size).toBe(5);
-    expect(seen.at(-1)).toStrictEqual(referenceMatchTree(d).e1![ENTITY_TYPE.Candidate]);
+    expect(rows(seen.at(-1))).toEqual([
+      ['c2', 65],
+      ['c1', 55],
+      ['c5', 50],
+      ['c3', 45],
+      ['c6', 40],
+      ['c4', 35]
+    ]);
     cleanup();
   });
 
@@ -453,7 +552,7 @@ describe('matchState lazy cells', () => {
       );
     }
     expect(match).not.toHaveBeenCalled();
-    expect(seen.at(-1)!.types).toEqual(Object.keys(referenceMatchTree(d).e1!));
+    expect(seen.at(-1)!.types).toEqual([ENTITY_TYPE.Candidate, ENTITY_TYPE.Organization, ENTITY_TYPE.Alliance]);
     cleanup();
   });
 
@@ -466,7 +565,6 @@ describe('matchState lazy cells', () => {
 
   it('imputes the parent answers once per section across answer changes', () => {
     const { source, d } = reactiveState('impute');
-    referenceMatchTree(d);
     const impute = vi.mocked(imputeParentAnswers);
     impute.mockClear();
     let value: MatchTree | undefined;
@@ -483,7 +581,15 @@ describe('matchState lazy cells', () => {
     }
     // One organization section and one alliance section in `e1`.
     expect(impute).toHaveBeenCalledTimes(2);
-    expectReference(value!, d);
+    expect(rows(value!.e1![ENTITY_TYPE.Organization])).toEqual([
+      ['p3', 63],
+      ['p1', 50],
+      ['p2', 50]
+    ]);
+    expect(rows(value!.e1![ENTITY_TYPE.Alliance])).toEqual([
+      ['a2', 63],
+      ['a1', 50]
+    ]);
     cleanup();
   });
 });

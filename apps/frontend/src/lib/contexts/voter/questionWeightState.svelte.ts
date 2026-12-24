@@ -12,7 +12,12 @@ type QuestionWeightStateDeps = {
   options: () => ReadonlyArray<QuestionWeightOption>;
 };
 
-type StoredWeights = Readonly<Record<Id, number>>;
+/**
+ * Create a reactive object saved in `localStorage` under its own key for holding the voter's question weights. See `QuestionWeightState`.
+ */
+export function questionWeightState(deps: QuestionWeightStateDeps): QuestionWeightState {
+  return new QuestionWeightStateImpl(deps);
+}
 
 /**
  * A Svelte 5 class implementation of `QuestionWeightState`. The stored weights are read through the current options, so a tampered or stale value, or any value while weights are off, never reaches matching.
@@ -69,18 +74,16 @@ class QuestionWeightStateImpl implements QuestionWeightState {
       log.error(`questionWeightState.setWeight: ${weight} is not a weight option`);
       return;
     }
-    this.#write((weights) => {
-      weights[questionId] = weight;
-    });
+    this.#store.set(Object.freeze({ ...this.#stored, [questionId]: weight }));
     this.#deps.track('answer_setWeight', { questionId, weight });
   };
 
   resetWeight = (questionId: Id): void => {
     if (!Object.hasOwn(this.#stored, questionId)) return;
     const wasWeighted = Object.hasOwn(this.#weights, questionId);
-    this.#write((weights) => {
-      delete weights[questionId];
-    });
+    const rest: Record<Id, number> = { ...this.#stored };
+    delete rest[questionId];
+    this.#store.set(Object.freeze(rest));
     // A stored value that is not a current option is removed without an event, because the voter never saw it.
     if (wasWeighted) this.#deps.track('answer_resetWeight', { questionId });
   };
@@ -88,19 +91,9 @@ class QuestionWeightStateImpl implements QuestionWeightState {
   reset = (): void => {
     this.#store.set(Object.freeze({}));
   };
-
-  /**
-   * Update the stored weights through a copy.
-   */
-  #write(edit: (weights: Record<Id, number>) => void): void {
-    this.#store.update(() => {
-      // A JSON round-trip, because a `$state` proxy cannot be structurally cloned.
-      const updated = JSON.parse(JSON.stringify(this.#stored)) as Record<Id, number>;
-      edit(updated);
-      return Object.freeze(updated);
-    });
-  }
 }
+
+type StoredWeights = Readonly<Record<Id, number>>;
 
 /**
  * Whether `weight` is a non-default weight among `allowed`.
@@ -112,11 +105,4 @@ function isAllowedWeight(weight: unknown, allowed: ReadonlyArray<number>): weigh
     weight !== DEFAULT_QUESTION_WEIGHT &&
     allowed.includes(weight)
   );
-}
-
-/**
- * Create a reactive object saved in `localStorage` under its own key for holding the voter's question weights. See `QuestionWeightState`.
- */
-export function questionWeightState(deps: QuestionWeightStateDeps): QuestionWeightState {
-  return new QuestionWeightStateImpl(deps);
 }

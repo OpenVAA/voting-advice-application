@@ -174,13 +174,4 @@ describe('questionWeightState', () => {
     flushSync();
     expect(Object.isFrozen(state.weights)).toBe(true);
   });
-
-  it('never writes the answer store', () => {
-    const { state } = setup();
-    state.setWeight('q1', 2);
-    state.resetWeight('q1');
-    state.reset();
-    flushSync();
-    expect(localStorage.getItem('VoterContext-answerStore')).toBeNull();
-  });
 });

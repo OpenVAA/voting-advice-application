@@ -1,10 +1,5 @@
+import { entityTypeForPlural } from '#lib/routes/index.ts';
 import type { EntityType } from '@openvaa/data';
-
-const ENTITY_TYPE_BY_TAB: Readonly<Record<string, EntityType>> = {
-  candidates: 'candidate',
-  organizations: 'organization',
-  alliances: 'alliance'
-};
 
 /**
  * Resolve the entity type shown for a results election: the type `entityTab` names when the election has it, otherwise the election's first type.
@@ -20,7 +15,7 @@ export function resolveResultsEntityType({
   entityTab: string | undefined;
 }): EntityType | undefined {
   if (!availableTypes?.length) return undefined;
-  const fromTab = entityTab ? ENTITY_TYPE_BY_TAB[entityTab] : undefined;
+  const fromTab = entityTypeForPlural(entityTab);
   if (fromTab && availableTypes.includes(fromTab)) return fromTab;
   return availableTypes[0];
 }

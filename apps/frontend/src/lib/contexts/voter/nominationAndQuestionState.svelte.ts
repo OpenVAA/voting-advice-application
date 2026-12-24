@@ -158,18 +158,6 @@ export function nominationCountsOf(tree: NominationAndQuestionTree): {
 }
 
 /**
- * The elections that have nominations, in the order of `elections`.
- * @param elections - The selected elections.
- * @param available - Whether each election has nominations, by election id. A missing election has none.
- */
-export function electionsWithNominationsOf(
-  elections: Array<Election>,
-  available: { [electionId: Id]: boolean }
-): Array<Election> {
-  return elections.filter((e) => available[e.id]);
-}
-
-/**
  * The election whose results are shown:
  *   1. the election the `electionTab` route segment names, when it is selected;
  *   2. without the segment, the only election with nominations, when exactly one has them;

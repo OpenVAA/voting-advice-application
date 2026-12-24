@@ -18,23 +18,22 @@ import type { NominationAndQuestionTree } from './nominationAndQuestionState.sve
 import type { SelectionTree } from './selectionTree.type';
 
 /**
- * Create a reactive value that contains `Match`es for each `Election` and each `EntityType` included in `entityTypes`.
- * @param answers - The answer store (reactive via getter)
- * @param nominationsAndQuestions - A getter returning `Nomination`s, info and opinion `Question`s for each `Election` and each `EntityType`
- * @param algorithm - A getter returning the matching algorithm. Each cell reads it while computing, so a new algorithm, such as one with another distance metric, recomputes the cells that have been read.
- * @param minAnswers - A getter returning the minimum number of answers required to perform matching, default `1`
- * @param calcSubmatches - A getter returning the `entityType`s for which to calculate submatches, default `[]`
- * @param organizationMatchingMethod - A getter returning `matching.organizationMatching`. `'impute'` preimputes answers for `Nomination`s with children, `'answersOnly'` matches parents on their own answers, and `'none'` leaves organizations, factions and alliances unmatched: they are returned as plain nominations, without a score.
- * @param questionWeights - A getter returning the voter's validated question weights by question id, which weight the overall and the category distances. Empty or omitted, every question has weight 1.
- * @returns A reactive match tree value.
+ * What the match state reads, each through a getter so that a change reaches the cells that read it.
  */
 export type MatchStateDeps = {
+  /** The answer store (reactive via getter). */
   answers: AnswerState;
+  /** A getter returning `Nomination`s, info and opinion `Question`s for each `Election` and each `EntityType`. */
   nominationsAndQuestions: () => NominationAndQuestionTree;
+  /** A getter returning the matching algorithm. Each cell reads it while computing, so a new algorithm, such as one with another distance metric, recomputes the cells that have been read. */
   algorithm: () => MatchingAlgorithm;
+  /** A getter returning the minimum number of answers required to perform matching, default `1`. */
   minAnswers: () => number;
+  /** A getter returning the `entityType`s for which to calculate submatches, default `[]`. */
   calcSubmatches: () => Array<EntityType>;
+  /** A getter returning `matching.organizationMatching`. `'impute'` preimputes answers for `Nomination`s with children, `'answersOnly'` matches parents on their own answers, and `'none'` leaves organizations, factions and alliances unmatched: they are returned as plain nominations, without a score. */
   organizationMatchingMethod: () => AppSettings['matching']['organizationMatching'];
+  /** A getter returning the voter's validated question weights by question id, which weight the overall and the category distances. Empty or omitted, every question has weight 1. */
   questionWeights?: () => Readonly<Record<Id, number>>;
 };
 
@@ -54,123 +53,18 @@ export type MatchState = {
   answerCount(electionId: Id, entityType: EntityType): number | undefined;
 };
 
-type Proxies = Array<MatchingProxy<AnyNominationVariant>>;
-
 /**
- * The parent answers of one section imputed from its children. The imputation reads no voter answers, so it runs once per tree.
+ * Create a reactive `MatchState` of the `Match`es for each `Election` and each `EntityType` in the nomination and question tree.
+ * @returns A `MatchState` whose cells, one for each election and entity type, are computed lazily.
  */
-class ImputationCell {
-  #impute: () => Proxies;
-
-  constructor(impute: () => Proxies) {
-    this.#impute = impute;
-  }
-
-  #value = $derived.by(() => this.#impute());
-
-  get value(): Proxies {
-    return this.#value;
-  }
+export function matchState(deps: MatchStateDeps): MatchState {
+  return new MatchStateImpl(deps);
 }
 
 /**
- * The matches of one election and entity type.
+ * Contains the matches for each `Election` and each `EntityType`.
  */
-class MatchCell {
-  #deps: MatchStateDeps;
-  #entityType: EntityType;
-  #nominations: Array<AnyNominationVariant>;
-  #questions: Array<AnyQuestionVariant>;
-  #imputed: (() => Proxies) | undefined;
-
-  /**
-   * @param imputed - Returns the imputed proxies to match under `'impute'`; omitted for sections that are not imputed.
-   */
-  constructor({
-    deps,
-    entityType,
-    nominations,
-    questions,
-    imputed
-  }: {
-    deps: MatchStateDeps;
-    entityType: EntityType;
-    nominations: Array<AnyNominationVariant>;
-    questions: Array<AnyQuestionVariant>;
-    imputed?: () => Proxies;
-  }) {
-    this.#deps = deps;
-    this.#entityType = entityType;
-    this.#nominations = nominations;
-    this.#questions = questions;
-    this.#imputed = imputed;
-  }
-
-  #value = $derived.by((): Array<MaybeWrappedEntityVariant> => {
-    const entityType = this.#entityType;
-    const nominations = this.#nominations;
-    const questions = this.#questions;
-    const currentAnswers = this.#deps.answers.answers;
-    const minAns = this.#deps.minAnswers() ?? 1;
-    const organizationMatching = this.#deps.organizationMatchingMethod();
-
-    // If there are no applicable answers, just return the nominations.
-    if (countAnswers({ questions, answers: currentAnswers }) < minAns) return nominations;
-
-    // `none` means no organization matching: organizations, factions and alliances are listed without a score, like any entity type before the voter has answered enough questions.
-    if (organizationMatching === 'none' && isParentType(entityType)) return nominations;
-
-    if (!nominations.length) return [];
-
-    // Get question categories for submatches if necessary
-    const questionGroups = (this.#deps.calcSubmatches() ?? []).includes(entityType)
-      ? removeDuplicates(questions.map((q) => q.category))
-      : undefined;
-
-    let proxies: Proxies | undefined;
-    if (isParentType(entityType)) {
-      switch (organizationMatching) {
-        case 'impute':
-          proxies = this.#imputed?.();
-          break;
-        case 'answersOnly':
-          break;
-        default:
-          throw new Error(`Unsupported organization matching method: ${organizationMatching}`);
-      }
-    }
-
-    const weights = this.#deps.questionWeights?.() ?? {};
-    const questionWeights = Object.keys(weights).length ? { ...weights } : undefined;
-
-    const matches = this.#deps.algorithm().match<AnyNominationVariant | MatchingProxy<AnyNominationVariant>>({
-      questions,
-      reference: new Voter(currentAnswers),
-      // Use proxies in matching if available
-      targets: proxies ?? nominations,
-      options: { questionGroups, ...(questionWeights ? { questionWeights } : {}) }
-    });
-
-    // If we used proxies, unwrap them
-    return (
-      proxies ? matches.map((m) => unwrapProxiedMatch(m as Match<MatchingProxy<AnyNominationVariant>>)) : matches
-    ) as Array<MaybeWrappedEntityVariant>;
-  });
-
-  get value(): Array<MaybeWrappedEntityVariant> {
-    return this.#value;
-  }
-}
-
-function isParentType(entityType: EntityType): boolean {
-  return (
-    entityType === ENTITY_TYPE.Organization || entityType === ENTITY_TYPE.Faction || entityType === ENTITY_TYPE.Alliance
-  );
-}
-
-function cellKey(electionId: Id, entityType: EntityType): string {
-  return `${electionId}:${entityType}`;
-}
+export type MatchTree = SelectionTree<Array<MaybeWrappedEntityVariant>>;
 
 class MatchStateImpl implements MatchState {
   #deps: MatchStateDeps;
@@ -269,11 +163,109 @@ class MatchStateImpl implements MatchState {
   }
 }
 
-export function matchState(deps: MatchStateDeps): MatchState {
-  return new MatchStateImpl(deps);
+function cellKey(electionId: Id, entityType: EntityType): string {
+  return `${electionId}:${entityType}`;
 }
 
 /**
- * Contains the matches for each `Election` and each `EntityType`.
+ * The matches of one election and entity type.
  */
-export type MatchTree = SelectionTree<Array<MaybeWrappedEntityVariant>>;
+class MatchCell {
+  #deps: MatchStateDeps;
+  #entityType: EntityType;
+  #nominations: Array<AnyNominationVariant>;
+  #questions: Array<AnyQuestionVariant>;
+  #imputed: (() => Proxies) | undefined;
+
+  /**
+   * @param imputed - Returns the imputed proxies to match under `'impute'`; omitted for sections that are not imputed.
+   */
+  constructor({
+    deps,
+    entityType,
+    nominations,
+    questions,
+    imputed
+  }: {
+    deps: MatchStateDeps;
+    entityType: EntityType;
+    nominations: Array<AnyNominationVariant>;
+    questions: Array<AnyQuestionVariant>;
+    imputed?: () => Proxies;
+  }) {
+    this.#deps = deps;
+    this.#entityType = entityType;
+    this.#nominations = nominations;
+    this.#questions = questions;
+    this.#imputed = imputed;
+  }
+
+  #value = $derived.by((): Array<MaybeWrappedEntityVariant> => {
+    const entityType = this.#entityType;
+    const nominations = this.#nominations;
+    const questions = this.#questions;
+    const currentAnswers = this.#deps.answers.answers;
+    const minAns = this.#deps.minAnswers() ?? 1;
+    const organizationMatching = this.#deps.organizationMatchingMethod();
+
+    // If there are no applicable answers, just return the nominations.
+    if (countAnswers({ questions, answers: currentAnswers }) < minAns) return nominations;
+
+    // `none` means no organization matching: organizations, factions and alliances are listed without a score, like any entity type before the voter has answered enough questions.
+    if (organizationMatching === 'none' && isParentType(entityType)) return nominations;
+
+    if (!nominations.length) return [];
+
+    // Get question categories for submatches if necessary
+    const questionGroups = (this.#deps.calcSubmatches() ?? []).includes(entityType)
+      ? removeDuplicates(questions.map((q) => q.category))
+      : undefined;
+
+    const proxies = organizationMatching === 'impute' ? this.#imputed?.() : undefined;
+
+    const weights = this.#deps.questionWeights?.() ?? {};
+    const questionWeights = Object.keys(weights).length ? { ...weights } : undefined;
+
+    const matches = this.#deps.algorithm().match<AnyNominationVariant | MatchingProxy<AnyNominationVariant>>({
+      questions,
+      reference: new Voter(currentAnswers),
+      // Use proxies in matching if available
+      targets: proxies ?? nominations,
+      options: { questionGroups, ...(questionWeights ? { questionWeights } : {}) }
+    });
+
+    // If we used proxies, unwrap them
+    return (
+      proxies ? matches.map((m) => unwrapProxiedMatch(m as Match<MatchingProxy<AnyNominationVariant>>)) : matches
+    ) as Array<MaybeWrappedEntityVariant>;
+  });
+
+  get value(): Array<MaybeWrappedEntityVariant> {
+    return this.#value;
+  }
+}
+
+function isParentType(entityType: EntityType): boolean {
+  return (
+    entityType === ENTITY_TYPE.Organization || entityType === ENTITY_TYPE.Faction || entityType === ENTITY_TYPE.Alliance
+  );
+}
+
+/**
+ * The parent answers of one section imputed from its children. The imputation reads no voter answers, so it runs once per tree.
+ */
+class ImputationCell {
+  #impute: () => Proxies;
+
+  constructor(impute: () => Proxies) {
+    this.#impute = impute;
+  }
+
+  #value = $derived.by(() => this.#impute());
+
+  get value(): Proxies {
+    return this.#value;
+  }
+}
+
+type Proxies = Array<MatchingProxy<AnyNominationVariant>>;

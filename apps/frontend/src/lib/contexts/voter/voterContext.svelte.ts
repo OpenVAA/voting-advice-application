@@ -16,13 +16,11 @@ import { filterState } from './filters/filterState.svelte';
 import { matchState } from './matchState.svelte';
 import {
   currentResultsElectionOf,
-  electionsWithNominationsOf,
   nominationAndQuestionState,
   nominationCountsOf
 } from './nominationAndQuestionState.svelte';
 import { questionWeightState } from './questionWeightState.svelte';
 import { resolveResultsEntityType } from './resultsEntityType';
-import { resultsPreviewChoice } from './resultsPreviewChoice.svelte';
 import { getAppContext } from '../../contexts/app';
 import { getFilterContext, initFilterContext } from '../filter';
 import { defineContext } from '../utils/defineContext';
@@ -71,7 +69,7 @@ export class VoterContextProvider implements VoterContext {
   #hasSeededCategorySelection = $state(false);
 
   #firstQuestionId = sessionStorageState('voterContext-firstQuestionId', null as Id | null);
-  #resultsPreviewOpen = resultsPreviewChoice();
+  #resultsPreviewOpen = sessionStorageState('voterContext-resultsPreviewOpen', null as boolean | null);
 
   // Param-based collection stores (class instances; read via `.value`).
   #electionId = paramState('electionId');
@@ -213,21 +211,17 @@ export class VoterContextProvider implements VoterContext {
   /** The entity types to hide if missing opinion answers */
   #hideIfMissingAnswers = $derived(this.#appSettings.entities.hideIfMissingAnswers);
 
-  #nominationsAvailable = $derived.by(() => {
-    const nq = this.#nominationsAndQuestions.value;
-    return Object.fromEntries(
-      Object.entries(nq).map(([id, contents]) => [
-        id,
-        Object.values(contents).some(({ nominations }) => nominations.length > 0)
-      ])
-    );
-  });
-
   /** The shown nominations of each selected election and entity type, read from the nomination tree without computing matches. */
   #nominationCounts = $derived(nominationCountsOf(this.#nominationsAndQuestions.value));
 
+  #nominationsAvailable = $derived(
+    Object.fromEntries(
+      Object.entries(this.#nominationCounts).map(([id, counts]) => [id, Object.values(counts).some((n) => n > 0)])
+    )
+  );
+
   /** The selected elections that have nominations, in the order of `selectedElections`. */
-  #electionsWithNominations = $derived(electionsWithNominationsOf(this.#selectedElections, this.#nominationsAvailable));
+  #electionsWithNominations = $derived(this.#selectedElections.filter((e) => this.#nominationsAvailable[e.id]));
 
   #minAnswers = $derived(this.#appSettings.matching.minimumAnswers);
 
@@ -442,7 +436,7 @@ export class VoterContextProvider implements VoterContext {
     this.#answers.reset();
     this.#questionWeights.reset();
     this.#firstQuestionId.set(null);
-    this.#resultsPreviewOpen.reset();
+    this.#resultsPreviewOpen.set(null);
     // Clearing the seed guard makes the seeding effect select every category again.
     this.#selectedQuestionCategoryIds = [];
     this.#hasSeededCategorySelection = false;

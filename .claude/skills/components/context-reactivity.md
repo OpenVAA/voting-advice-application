@@ -34,7 +34,10 @@ copy acts on the entity the route names at that moment. And the five functions o
 On the voter context also the three results preview functions: `getMatches(electionId, entityType)`,
 `getMatchAnswerCount(electionId, entityType)` and `setResultsPreviewOpen(open)`. `getMatches` and
 `getMatchAnswerCount` read reactively when called, so call them inside a `$derived.by` or the
-template, never once at init.
+template, never once at init. Likewise `questionWeights`, the voter's weights: the state object is a
+stable reference that may be destructured, while its members `enabled`, `options` and `weights` are
+reactive getters that must be read as `questionWeights.X`, and `getWeight(id)` reads reactively when
+called.
 On the app context (and so every context) also `applyResearchParams(url)`, which the root layout calls
 after each navigation to take `?testCondition=` and `?trackingId=` into the tab's research session.
 
@@ -55,9 +58,7 @@ colour-scheme preference. Plus: `selectedElections`,
 `nominationCounts` (voter: the nomination counts per selected election and entity type, at the
 voter's most specific constituency; read `ctx.nominationCounts[electionId]?.[type]`),
 `electionsWithNominations` (voter: the selected elections that have nominations, empty until
-nominations settle), `questionWeights` (voter: the voter's weights; read
-`ctx.questionWeights.options` and `ctx.questionWeights.getWeight(id)`), `resultsAvailable`,
-`resultsPreview`, `resultsPreviewOpen`, `idTokenClaims`,
+nominations settle), `resultsAvailable`, `resultsPreview`, `resultsPreviewOpen`, `idTokenClaims`,
 `isPreregistered`, `isAuthenticated`, `preregistrationElections`,
 `preregistrationNominations`, and on the app context (so every context) `research`, the tab's research
 state, read as `ctx.research.testCondition` (the active test condition's name or `undefined`) and

@@ -38,6 +38,24 @@ export function pluralForEntityType(type: EntityType | undefined): EntityPlural 
   return undefined;
 }
 
+/** The entity type each plural route segment names. */
+const ENTITY_TYPE_BY_PLURAL: Record<EntityPlural, EntityType> = {
+  candidates: 'candidate',
+  organizations: 'organization',
+  alliances: 'alliance'
+};
+
+/**
+ * Map a raw `entityTab` route param to the entity type it names, the inverse of {@link pluralForEntityType}.
+ *
+ * @param raw - `page.params.entityTab`, or any candidate string.
+ * @returns The entity type, or `undefined` when the param is absent or is not one of the plurals.
+ */
+export function entityTypeForPlural(raw: string | undefined): EntityType | undefined {
+  const plural = narrowEntityPlural(raw);
+  return plural && ENTITY_TYPE_BY_PLURAL[plural];
+}
+
 /**
  * Build the localized `/results` list URL for an election and an entity-type tab, with no entity drawer open.
  *

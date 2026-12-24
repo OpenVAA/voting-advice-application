@@ -1,11 +1,15 @@
 import { DataRoot, ENTITY_TYPE, QUESTION_CATEGORY_TYPE, QUESTION_TYPE } from '@openvaa/data';
 import { describe, expect, it } from 'vitest';
-import { nominationAndQuestionState } from './nominationAndQuestionState.svelte';
+import {
+  currentResultsElectionOf,
+  nominationAndQuestionState,
+  nominationCountsOf
+} from './nominationAndQuestionState.svelte';
 import type { Constituency, Election, EntityType, OrganizationNomination, QuestionCategoryType } from '@openvaa/data';
 import type { NominationAndQuestionTree } from './nominationAndQuestionState.svelte';
 
 /**
- * The filter that hides entities with missing answers, over plain objects shaped like the surface the module reads: an election's most specific constituency, its nominations by entity type and its questions by entity type and category type. The constituency an election resolves to is tested over a real data root, in the last block.
+ * The filter that hides entities with missing answers, over plain objects shaped like the surface the module reads: an election's most specific constituency, its nominations by entity type and its questions by entity type and category type. The constituency an election resolves to is tested over a real data root, in a block of its own.
  */
 
 type HideIfMissingAnswers = AppSettings['entities']['hideIfMissingAnswers'];
@@ -490,5 +494,55 @@ describe('nominationAndQuestionState, the candidate key of hideIfMissingAnswers 
     expect(organizationIds()).toEqual(expected);
     hideIfMissingAnswers = { candidate: true, organization: false } as HideIfMissingAnswers;
     expect(organizationIds()).toEqual(expected);
+  });
+});
+
+const e1 = { id: 'e1' } as Election;
+const e2 = { id: 'e2' } as Election;
+
+function section(count: number) {
+  return { infoQuestions: [], opinionQuestions: [], nominations: Array.from({ length: count }, (_, i) => ({ id: i })) };
+}
+
+const tree = {
+  e1: { [ENTITY_TYPE.Candidate]: section(3), [ENTITY_TYPE.Organization]: section(1) },
+  e2: { [ENTITY_TYPE.Candidate]: section(0) }
+} as unknown as NominationAndQuestionTree;
+
+describe('nominationCountsOf', () => {
+  it('counts the nominations of each election and entity type', () => {
+    expect(nominationCountsOf(tree)).toEqual({ e1: { candidate: 3, organization: 1 }, e2: { candidate: 0 } });
+  });
+});
+
+describe('currentResultsElectionOf', () => {
+  it('picks the only election with nominations when there is no tab', () => {
+    expect(
+      currentResultsElectionOf({ tab: undefined, selectedElections: [e1, e2], electionsWithNominations: [e1] })
+    ).toBe(e1);
+  });
+
+  it('picks the election the tab names', () => {
+    expect(
+      currentResultsElectionOf({ tab: 'e2', selectedElections: [e1, e2], electionsWithNominations: [e1, e2] })
+    ).toBe(e2);
+  });
+
+  it('picks none when the tab names an unselected election', () => {
+    expect(
+      currentResultsElectionOf({ tab: 'e3', selectedElections: [e1, e2], electionsWithNominations: [e1] })
+    ).toBeUndefined();
+  });
+
+  it('picks none without a tab when several elections have nominations', () => {
+    expect(
+      currentResultsElectionOf({ tab: undefined, selectedElections: [e1, e2], electionsWithNominations: [e1, e2] })
+    ).toBeUndefined();
+  });
+
+  it('picks none without a tab when no election has nominations', () => {
+    expect(
+      currentResultsElectionOf({ tab: undefined, selectedElections: [e1], electionsWithNominations: [] })
+    ).toBeUndefined();
   });
 });

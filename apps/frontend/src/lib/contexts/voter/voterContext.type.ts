@@ -17,7 +17,7 @@ export type VoterContext = AppContext & {
   /**
    * The voter's question weights, persisted apart from the answers and validated against the weight options of `matching.questionWeights`. They weight the overall and the category match scores but never count as answers.
    *
-   * A reactive accessor: read it as `ctx.questionWeights` and never destructure it from the context (CLAUDE.md Context Destructuring Rule).
+   * The state object is a stable reference that may be destructured. Its members `enabled`, `options` and `weights` are reactive getters: read them as `questionWeights.X` and never destructure them from it (CLAUDE.md Context Destructuring Rule).
    */
   questionWeights: QuestionWeightState;
   /**
@@ -40,7 +40,7 @@ export type VoterContext = AppContext & {
   selectedElections: Array<Election>;
   /**
    * The currently-SELECTED election (singular) whose results are being rendered, derived from the `page.params.electionTab` route segment.
-   * When the route param is absent AND there's exactly one available election, falls back to `selectedElections[0]`. Returns `undefined` when the route param is absent AND there are 0 or 2+ available elections (the picker shape) — OR when the route param names an election not present in `selectedElections` (a stale/invalid `electionTab`; the server-side guard at `(voters)/(located)/results/[[electionTab]]/+layout.ts` will normally have redirected before this getter is reached on the same render, so this case is a defensive fall-through).
+   * When the route param is absent and exactly one of `electionsWithNominations` exists, it is that election. It is `undefined` when none or several selected elections have nominations, or when the param names an election not in `selectedElections`.
    *
    * SEMANTIC DISSOCIATION (NAME-DISJOINT): `selectedElections` (existing field above) returns the AVAILABLE array (zero-or-more) sourced from the SEARCH-side `?electionId=…` / `electionId[N]=…` surface; `currentResultsElection` (this field) returns the SELECTED singular sourced from the ROUTE-side `page.params.electionTab` surface. The two keys (`electionId` vs `electionTab`) are literally different identifiers throughout the codebase — they never alias.
    *
