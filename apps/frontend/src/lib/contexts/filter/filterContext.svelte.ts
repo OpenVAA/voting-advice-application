@@ -1,3 +1,4 @@
+import { log } from '@openvaa/app-shared';
 import { entityTypeForPlural, parseParams } from '#lib/routes/index.ts';
 import { page } from '$app/state';
 import { defineContext } from '../utils/defineContext';
@@ -85,14 +86,14 @@ class FilterContextProvider implements FilterContext {
 
   // arrow field — survives detach. Intentional no-op stub.
   addFilter = (_spec: unknown): void => {
-    console.warn(
+    log.warn(
       'filterContext.addFilter() is not implemented: this build exposes a fixed filter set, so filters cannot be added at runtime.'
     );
   };
 
   // arrow field — survives detach. Intentional no-op stub.
   removeFilter = (_id: string): void => {
-    console.warn(
+    log.warn(
       'filterContext.removeFilter() is not implemented: this build exposes a fixed filter set, so filters cannot be removed at runtime.'
     );
   };

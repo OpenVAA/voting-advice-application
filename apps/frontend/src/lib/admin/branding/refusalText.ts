@@ -2,7 +2,7 @@
  * What an admin reads when an action of the Admin App's branding page is refused, and the actions that concern a partner logo.
  */
 
-import { staticSettings } from '@openvaa/app-shared';
+import { isProjectLocale } from '#lib/i18n/index.ts';
 import { assertTranslationKey } from '#lib/i18n/utils/index.ts';
 import {
   FONT_MAX_SIZE,
@@ -101,7 +101,7 @@ function partnerFileLabel(file: string, t: Translate): string {
   if (file === 'light') return t('adminApp.branding.partnerLogos.light');
   if (file === 'dark') return t('adminApp.branding.partnerLogos.dark');
   const match = /^locale\.([^.]+)\.(light|dark)$/.exec(file);
-  if (!match || !staticSettings.supportedLocales.some(({ code }) => code === match[1])) return file;
+  if (!match || !isProjectLocale(match[1])) return file;
   const language = t(assertTranslationKey(`lang.${match[1]}`));
   return t(
     match[2] === 'light' ? 'adminApp.branding.partnerLogos.localeLight' : 'adminApp.branding.partnerLogos.localeDark',

@@ -19,11 +19,14 @@ import { getComponentContext } from '../component';
 import { getDataContext } from '../data';
 import { defineContext } from '../utils/defineContext';
 import { inheritContextMembers } from '../utils/inheritContextMembers';
+import { requirePageProjectId } from '../utils/pageProject';
 import { localStorageState } from '../utils/persistedState.svelte';
+import { writableHandle } from '../utils/writableHandle.svelte';
 import type { DynamicSettings } from '@openvaa/app-shared';
 import type { AnalyticsProjection } from '#lib/analytics/modes.ts';
 import type { DataApiActionResult } from '#lib/api/base/actionResult.type.ts';
 import type { FeedbackData } from '#lib/api/base/feedbackWriter.type.ts';
+import type { SupportOpenInput } from '#lib/support/supportOpenInput.ts';
 import type { AppContext, AppType } from './appContext.type';
 import type { AppCustomization } from './appCustomization.type';
 import type { RouteBuilder } from './getRoute.svelte';
@@ -68,8 +71,6 @@ export class AppContextProvider implements AppContext {
   // Private $state backings + persisted handles
   ////////////////////////////////////////////////////////////////////
 
-  #appTypeValue = $state<AppType>(undefined);
-
   /** The test condition and research tracking id the tab keeps. Its reads are `undefined` until the first `applyResearchParams`, which runs after hydration. */
   #research = researchSession();
 
@@ -99,8 +100,6 @@ export class AppContextProvider implements AppContext {
       : {}
   );
 
-  #openFeedbackModalValue = $state<(() => void) | undefined>(undefined);
-
   // See also the utility methods below. `localStorageState` is a rune-native `{ current, set, update }` persisted handle (no store-bridge wrapper needed).
   #userPreferences = localStorageState('appContext-userPreferences', {} as UserPreferences);
 
@@ -127,12 +126,13 @@ export class AppContextProvider implements AppContext {
   // OWN-ENUMERABLE members (declared here for typing; INSTALLED in the constructor so the spreads downstream copy them). Definite-assignment `!`.
   ////////////////////////////////////////////////////////////////////
 
-  // Reactive `{ current, set? }` handles installed via `const self = this`.
+  // Reactive `{ current, set? }` handles.
   readonly appType!: AppContext['appType'];
   // appSettings is a BARE own-enumerable reactive accessor, installed via `Object.defineProperty(…, { enumerable: true })` so it survives the downstream `{ ...appContext }` spreads.
   readonly appSettings!: AppContext['appSettings'];
   readonly appCustomization!: AppContext['appCustomization'];
   readonly openFeedbackModal!: AppContext['openFeedbackModal'];
+  readonly openSupportModal!: AppContext['openSupportModal'];
   readonly getRoute!: { readonly current: RouteBuilder };
   readonly surveyLink!: AppContext['surveyLink'];
   readonly research!: AppContext['research'];
@@ -162,17 +162,10 @@ export class AppContextProvider implements AppContext {
     const self = this;
 
     ////////////////////////////////////////////////////////////////////
-    // Install the OWN-ENUMERABLE reactive handle objects (spread-safe). Their getters/setters close over `this` to reach the private `$state` backings.
+    // Install the OWN-ENUMERABLE reactive handle objects (spread-safe). `writableHandle` holds its own value; the other getters close over `self` to reach the private `$state` backings.
     ////////////////////////////////////////////////////////////////////
 
-    this.appType = {
-      get current() {
-        return self.#appTypeValue;
-      },
-      set(v: AppType) {
-        self.#appTypeValue = v;
-      }
-    };
+    this.appType = writableHandle<AppType>(undefined);
 
     // BARE own-enumerable reactive accessor. There is NO external writer (internal writes go through `#appSettingsValue` directly — the re-merge `$effect`s below + the field initializer), so the public surface is read-only and bare rather than a writable `{ current, set, update }` handle.
     // Installed via Object.defineProperty(enumerable:true) so it survives the three downstream `{ ...appContext }` spreads (a prototype getter would be dropped).
@@ -190,14 +183,8 @@ export class AppContextProvider implements AppContext {
       }
     };
 
-    this.openFeedbackModal = {
-      get current() {
-        return self.#openFeedbackModalValue;
-      },
-      set(v: (() => void) | undefined) {
-        self.#openFeedbackModalValue = v;
-      }
-    };
+    this.openFeedbackModal = writableHandle<(() => void) | undefined>(undefined);
+    this.openSupportModal = writableHandle<((input?: SupportOpenInput) => void) | undefined>(undefined);
 
     this.research = {
       get testCondition() {
@@ -335,7 +322,7 @@ export class AppContextProvider implements AppContext {
   sendFeedback = async (feedback: FeedbackData): Promise<DataApiActionResult> => {
     if (!browser) error(500, 'sendFeedback() called in a non-browser environment');
     // The guard above is what lets the `browser` arm be named here: the client is the tab's memoized one, and the writer around it exists for this submission only.
-    return createFeedbackWriter({ fetch, browser: true }).postFeedback(feedback);
+    return createFeedbackWriter({ fetch, browser: true, projectId: requirePageProjectId() }).postFeedback(feedback);
   };
 
   ////////////////////////////////////////////////////////////////////

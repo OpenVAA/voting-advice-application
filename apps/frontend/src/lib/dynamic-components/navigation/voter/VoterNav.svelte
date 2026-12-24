@@ -15,6 +15,8 @@
 - `elections.startFromConstituencyGroup`: Affects the order of the items shown and under which conditions they are disabled.
 - `entities.showAllNominations`: Affects whether the 'All nominations' route is shown.
 
+The Contact support item opens the support dialog, and is shown while the root layout's dialog is mounted.
+
 ### Usage
 
 ```tsx
@@ -38,8 +40,8 @@
 
   // The reactive context getters (constituenciesSelectable, electionsSelectable, resultsAvailable, selectedElections, selectedConstituencies) are read via voterCtx.X.
   const voterCtx = getVoterContext();
-  // `appSettings` is a bare reactive accessor — read via voterCtx.X / $derived, never destructure (destructuring captures the mount-time snapshot and freezes when mergeAppSettings returns a new object). Stable members (getRoute, openFeedbackModal, resetVoterData, surveyLink, t) destructure safely.
-  const { getRoute, openFeedbackModal, resetVoterData, surveyLink, t } = voterCtx;
+  // `appSettings` is a bare reactive accessor — read via voterCtx.X / $derived, never destructure (destructuring captures the mount-time snapshot and freezes when mergeAppSettings returns a new object). Stable members (getRoute, openFeedbackModal, openSupportModal, resetVoterData, surveyLink, t) destructure safely.
+  const { getRoute, openFeedbackModal, openSupportModal, resetVoterData, surveyLink, t } = voterCtx;
   const appSettings = $derived(voterCtx.appSettings);
   const elections = $derived(voterCtx.selectedElections);
   const constituencies = $derived(voterCtx.selectedConstituencies);
@@ -94,13 +96,16 @@
     {/if}
     <NavItem href={getRoute.current('Privacy')} icon="privacy" text={t('privacy.title')} />
   </NavGroup>
-  {#if appSettings.survey?.showIn?.includes('navigation') || openFeedbackModal.current}
+  {#if appSettings.survey?.showIn?.includes('navigation') || openFeedbackModal.current || openSupportModal.current}
     <NavGroup>
       {#if appSettings.survey?.showIn?.includes('navigation')}
         <NavItem href={surveyLink.current} target="_blank" icon="research" text={t('dynamic.survey.button')} />
       {/if}
       {#if openFeedbackModal.current}
         <NavItem onclick={openFeedbackModal.current} icon="feedback" text={t('feedback.send')} />
+      {/if}
+      {#if openSupportModal.current}
+        <NavItem onclick={() => openSupportModal.current?.()} icon="help" text={t('support.contactSupport')} />
       {/if}
     </NavGroup>
   {/if}

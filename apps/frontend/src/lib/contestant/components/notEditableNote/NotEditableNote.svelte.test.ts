@@ -95,7 +95,7 @@ describe('NotEditableNote', () => {
     expect(buttons).toHaveLength(1);
     expect(buttons[0].tagName).toBe('A');
     expect(buttons[0].getAttribute('href')).toBe('/contestant/help#support');
-    expect(buttons[0].textContent).toContain('contestantApp.common.contactSupport');
+    expect(buttons[0].textContent).toContain('support.contactSupport');
   });
 
   it('lays its support button out from the start of the row, icon first', () => {

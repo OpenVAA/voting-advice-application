@@ -1,3 +1,4 @@
+import { effectiveProjection } from '#lib/analytics/effectiveProjection.ts';
 import { setClientErrorForwardPolicy } from '#lib/clientErrors/reporter.ts';
 import { browser } from '$app/env';
 import { buildBatch } from './batchBuilder';
@@ -131,11 +132,11 @@ export class TrackingServiceImpl implements TrackingService {
     this.#trackingId = trackingId;
     this.#globalPrivacyControl = browser ? isGlobalPrivacyControlSet(navigator) : false;
 
-    // Install the send-policy input as a `$derived` AFTER the input handles are assigned (field-init order). No `$effect`.
+    // Install the send-policy input as a `$derived` AFTER the input handles are assigned (field-init order). No `$effect`. The projection is the deployment's with the project's stored analytics switch and modes applied, read through the handle so the policy follows the settings.
     this.#policyValue = $derived.by(() => {
       const key = consentPreferenceKey(this.#routeId());
       return {
-        projection: this.#projection.current,
+        projection: effectiveProjection(this.#projection.current, this.#appSettings.current.analytics),
         globalPrivacyControl: this.#globalPrivacyControl,
         trackEvents: this.#appSettings.current.analytics.trackEvents,
         consent: applicableConsent({

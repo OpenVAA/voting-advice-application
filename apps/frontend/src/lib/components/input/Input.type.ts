@@ -125,6 +125,14 @@ export type InputPropsBase<TValue, TElement extends string = 'input'> = Omit<
    */
   autocomplete?: HTMLInputAttributes['autocomplete'];
   /**
+   * The most characters the control takes. It reaches the control with the other attributes of the HTML element. @default undefined
+   */
+  maxlength?: HTMLInputAttributes['maxlength'];
+  /**
+   * Whether the control's text can be read and selected but not edited. It reaches the control with the other attributes of the HTML element. @default undefined
+   */
+  readonly?: HTMLInputAttributes['readonly'];
+  /**
    * The name the control is submitted under in a form. It reaches the control with the other attributes of the HTML element. @default undefined
    */
   name?: HTMLInputAttributes['name'];

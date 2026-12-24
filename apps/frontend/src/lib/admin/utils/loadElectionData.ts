@@ -11,7 +11,7 @@ import type { AdapterSource } from '#lib/api/dataProvider.ts';
  *
  * @param args.electionId - The ID of the election to load data for
  * @param args.locale - The locale/language for the data
- * @param args.source - The caller's request-scoped fetch and client; the reads below run on the same credentials the caller writes with
+ * @param args.source - The caller's request-scoped fetch, client and project; the reads below run on the same credentials, and for the same project, as the caller writes with
  * @returns Promise resolving to a DataRoot instance with all election data loaded
  * @throws Error if any required data fails to load
  */

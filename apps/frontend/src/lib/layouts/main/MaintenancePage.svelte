@@ -3,6 +3,8 @@
 
 NB. Use this component only in cases of irrecoverable errors, as the template will not include any menu links.
 
+Below the content, a button opens the support form.
+
 ### Props
 
 - `title`: The title of the maintenance page. Default t('maintenance.title')
@@ -23,6 +25,7 @@ NB. Use this component only in cases of irrecoverable errors, as the template wi
 <script lang="ts">
   import { HeroEmoji } from '#lib/components/heroEmoji/index.ts';
   import { getAppContext } from '#lib/contexts/app/index.ts';
+  import { ContactSupport } from '#lib/dynamic-components/contactSupport/index.ts';
   import { concatClass } from '#lib/utils/components.ts';
   import { sanitizeHtml } from '#lib/utils/sanitize.ts';
   import type { MaintenancePageProps } from './MaintenancePage.type';
@@ -61,4 +64,6 @@ NB. Use this component only in cases of irrecoverable errors, as the template wi
       {@html sanitizeHtml(effectiveContent)}
     </div>
   {/if}
+
+  <ContactSupport action="form" variant="normal" class="mt-lg" />
 </main>

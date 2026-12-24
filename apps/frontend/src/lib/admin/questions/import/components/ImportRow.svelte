@@ -4,7 +4,7 @@
 
 One row of the question import's preview, as a card in a list.
 
-- The title is the row's name in the UI locale, else the file's name in the default locale, else the stored name, else the external id, else, for an item the parse refused before its external id was read, its place in the file.
+- The title is the file's name in the UI locale as the project's locales resolve it, else its text in any locale, else the stored name likewise, else the external id, else, for an item the parse refused before its external id was read, its place in the file. A title that is a name is marked with the language it is in.
 - The meta line names the row's kind, its external id and where it is in the file: its row in a table file, its item and collection in a JSON file. An updated question adds its category. A category the import creates has no place in the file.
 - Each error has a warning icon and a visually hidden "Error:" prefix, each notice an info icon and a visually hidden "Notice:" prefix, so neither is told by colour alone.
 - A row whose changes alter what a question's stored answers mean shows the answer counts and those changes, worded as the question editor's confirmation words them.
@@ -34,8 +34,10 @@ One row of the question import's preview, as a card in a list.
   import { getAppContext } from '#lib/contexts/app/index.ts';
   import { translate } from '#lib/i18n/index.ts';
   import { concatClass } from '#lib/utils/components.ts';
+  import { normalizeLocalizedName } from '#lib/utils/localizedText.ts';
   import ImportChangeTable from './ImportChangeTable.svelte';
   import { issueMessage, noticeMessage, sourceLocation } from '../importMessages';
+  import type { LocalizedString } from '@openvaa/app-shared';
   import type { TranslationKey } from '#types/index.ts';
   import type { ImportMessageContext } from '../importMessages';
   import type { ImportPlanRowKind } from '../importPlan.type';
@@ -68,12 +70,25 @@ One row of the question import's preview, as a card in a list.
 
   const location = $derived(row.source ? sourceLocation(row.source, itemKind, messageContext) : undefined);
 
-  const title = $derived(
-    translate(row.names.file ?? null, ctx.locale).trim() ||
-      translate(row.names.stored ?? null, ctx.locale).trim() ||
-      row.externalId ||
-      location ||
-      t(KIND_KEYS[row.kind])
+  /** The row's title; `lang` names its language when it is a localized name. */
+  type Title = { text: string; lang?: string };
+
+  /**
+   * A name in the UI locale as `translate` resolves it among the project's locales, else its text in any locale: a file may name a row only in a locale the project does not serve.
+   * @param name - The localized name.
+   * @returns The name's text and the locale it is in, or `undefined` when no locale has text.
+   */
+  function nameText(name: LocalizedString | undefined): Title | undefined {
+    const names = normalizeLocalizedName(name);
+    if (!names) return undefined;
+    const text = translate(names, ctx.locale) || Object.values(names)[0];
+    const lang = names[ctx.locale] === text ? ctx.locale : Object.keys(names).find((locale) => names[locale] === text);
+    return { text, lang };
+  }
+
+  const title: Title = $derived(
+    nameText(row.names.file) ??
+      nameText(row.names.stored) ?? { text: row.externalId || location || t(KIND_KEYS[row.kind]) }
   );
 
   const meta = $derived.by(() => {
@@ -98,7 +113,7 @@ One row of the question import's preview, as a card in a list.
     data-testid="admin-import-row"
     data-external-id={row.externalId}
     data-kind={row.kind}>
-    <h5 class="font-bold">{title}</h5>
+    <h5 lang={title.lang} class="font-bold">{title.text}</h5>
     <p class="small-info">{meta}</p>
   </li>
 {:else}
@@ -107,7 +122,7 @@ One row of the question import's preview, as a card in a list.
     data-testid="admin-import-row"
     data-external-id={row.externalId}
     data-kind={row.kind}>
-    <h5 class="font-bold">{title}</h5>
+    <h5 lang={title.lang} class="font-bold">{title.text}</h5>
     <p class="small-info">{meta}</p>
     {#if row.issues.length}
       <ul class="gap-xs flex flex-col">
@@ -137,7 +152,7 @@ One row of the question import's preview, as a card in a list.
       <SemanticChanges changes={row.confirm.changes} counts={row.confirm.counts} data-testid="admin-import-semantic" />
     {/if}
     {#if changesMode && row.changes.length}
-      <ImportChangeTable changes={row.changes} mode={changesMode} name={title} kind={itemKind} />
+      <ImportChangeTable changes={row.changes} mode={changesMode} name={title.text} kind={itemKind} />
     {/if}
   </li>
 {/if}

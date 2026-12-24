@@ -7,6 +7,8 @@
  *
  * `dropLinksOfPageLeft`: a link clicked before `leaveTo` arrived is not followed after it, and any other navigation is.
  *
+ * `replaceByFullLoad`, with `location` stubbed: it replaces the document and stays pending, and reloads when the address is the page's own with a hash.
+ *
  * The full-load case comes last, because a full load keeps the guards stood down for the life of the module, as it does for the life of the document.
  */
 
@@ -22,7 +24,8 @@ import {
   isNavigationHeld,
   leaveByFullLoad,
   leaveTo,
-  leaveUnasked
+  leaveUnasked,
+  replaceByFullLoad
 } from './navigationGuards';
 import PreventNavigation from './PreventNavigation.svelte';
 
@@ -437,6 +440,37 @@ describe('navigationGuards — dropLinksOfPageLeft', () => {
     await leave();
     expect(follow(click)).toBe(false);
     instance = mount(LateLinksHarness, { target: document.body, props: { register: dropLinksOfPageLeft } });
+  });
+});
+
+describe('navigationGuards — replaceByFullLoad', () => {
+  /** Stub `location` at an address, replace the page by `address`, and read what was called and whether the promise settled. */
+  async function replaceAt(current: string, address: string) {
+    const replace = vi.fn();
+    const reload = vi.fn();
+    vi.stubGlobal('location', { href: `http://localhost${current}`, replace, reload });
+    let settled = false;
+    replaceByFullLoad(address).finally(() => {
+      settled = true;
+    });
+    await settle();
+    return { replace, reload, settled };
+  }
+
+  it('replaces the document at the address and stays pending', async () => {
+    const { replace, reload, settled } = await replaceAt('/admin/p1#top', '/en/admin/p1#top');
+
+    expect(replace.mock.calls).toEqual([['/en/admin/p1#top']]);
+    expect(reload).not.toHaveBeenCalled();
+    expect(settled).toBe(false);
+  });
+
+  it('reloads the document when the address is its own with a hash, which `location.replace` would only scroll to', async () => {
+    const { replace, reload, settled } = await replaceAt('/en/admin/p1#top', '/en/admin/p1#top');
+
+    expect(reload).toHaveBeenCalledTimes(1);
+    expect(replace).not.toHaveBeenCalled();
+    expect(settled).toBe(false);
   });
 });
 

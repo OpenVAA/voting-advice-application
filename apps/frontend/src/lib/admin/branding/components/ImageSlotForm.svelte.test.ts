@@ -7,6 +7,7 @@
 import { staticSettings } from '@openvaa/app-shared';
 import { flushSync, mount, tick, unmount } from 'svelte';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { setProjectLocales } from '#lib/i18n/index.ts';
 import { expectNoAxeViolations } from '#lib/testing/axe.ts';
 import type { BrandingImageSummary } from '../brandingAction.type';
 import type { ImageSlot, PageHeroSlot } from '../brandingGroups';
@@ -61,6 +62,7 @@ function captureSubmit(event: Event): void {
 }
 
 afterEach(() => {
+  setProjectLocales(null);
   if (component) unmount(component);
   component = undefined;
   target?.remove();
@@ -208,7 +210,7 @@ describe('a front page image slot', () => {
     expect(target.querySelector(`img[src="${DARK_URL}"]`)).not.toBeNull();
   });
 
-  it('posts the alt text of every supported locale, prefilled from the stored alt, and edits it in one multilingual input', () => {
+  it('posts the alt text of every locale the project offers, prefilled from the stored alt, and edits it in one multilingual input', () => {
     render('contestantPoster', { url: LIGHT_URL, urlDark: null, alt: { fi: 'Kuva' } });
     const hidden = [...target.querySelectorAll<HTMLInputElement>('input[type="hidden"][name^="alt."]')];
     const codes = staticSettings.supportedLocales.map(({ code }) => code);
@@ -219,6 +221,13 @@ describe('a front page image slot', () => {
     expect(values['alt.fi']).toBe('Kuva');
     expect(values.slot).toBe('contestantPoster');
     expect(values.expectedVersion).toBe(VERSION);
+  });
+
+  it('shows and posts only the locales the project offers', () => {
+    setProjectLocales(['en', 'sv']);
+    render('poster', { url: LIGHT_URL, urlDark: null, alt: { en: 'Poster', fi: 'Juliste' } });
+    const hidden = [...target.querySelectorAll<HTMLInputElement>('input[type="hidden"][name^="alt."]')];
+    expect(hidden.map((input) => input.name).sort()).toEqual(['alt.en', 'alt.sv']);
   });
 
   it('posts the alt text as typed, after a stored alt and after none', () => {
@@ -269,7 +278,7 @@ describe('a front page image slot', () => {
 
 describe('the admin poster and the share image', () => {
   it.each(['adminPoster', 'shareImage'] as const)(
-    '%s posts the alt text of every supported locale through the multilingual input',
+    '%s posts the alt text of every locale the project offers through the multilingual input',
     async (slot) => {
       render(slot, { url: LIGHT_URL, urlDark: null, alt: { en: 'Image' } });
       expect(target.querySelector('[data-testid="branding-image-alt"]')).not.toBeNull();

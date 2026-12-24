@@ -18,7 +18,7 @@ export const COOKIE = deepFreeze({
   oidcEntityType: 'oidc_entity_type',
   /** Set to `sign_in` when the identity provider's flow was started to sign in an existing account rather than to register. It selects and never authorises: a sign-in creates nothing, and `identity-callback` signs in only an account the identity already has. */
   oidcIntent: 'oidc_intent',
-  /** The locale the identity provider's flow was started in, so its return lands in that locale and not in whichever the provider's redirect resolves to. Read once by the callback and accepted only when it is a supported locale. */
+  /** The locale the identity provider's flow was started in, so its return lands in that locale and not in whichever the provider's redirect resolves to. Read once by the callback and accepted only when the project offers it. */
   oidcLocale: 'oidc_locale',
   /** Whether the identity provider's return made the account or found one, read once by the view the user arrives at. It only ever adds a notice and never removes a gate. */
   identityProviderArrival: 'identity_provider_arrival',

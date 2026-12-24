@@ -633,6 +633,61 @@ describe('trackingService (pure-rune producer)', () => {
     });
   });
 
+  describe("the project's stored analytics settings", () => {
+    it('enabled false makes an active projection inactive', async () => {
+      const { trackingService } = await importTracking(true);
+      const cleanup = $effect.root(() => {
+        const svc = trackingService({
+          ...inputs(),
+          appSettings: handle({ analytics: { trackEvents: true, enabled: false } } as unknown as AppSettings)
+        });
+        expect(svc.analyticsPolicy.current.projection.active).toBe(false);
+      });
+      cleanup();
+    });
+
+    it("a stored consentMode replaces the deployment's", async () => {
+      const { trackingService } = await importTracking(true);
+      const cleanup = $effect.root(() => {
+        const svc = trackingService({
+          ...inputs({ projection: activeProjection('gated') }),
+          appSettings: handle({
+            analytics: { trackEvents: true, enabled: true, consentMode: 'free' }
+          } as unknown as AppSettings)
+        });
+        expect(svc.analyticsPolicy.current.projection.consentMode).toBe('free');
+      });
+      cleanup();
+    });
+
+    it('the shipped settings leave the projection as it is', async () => {
+      const { trackingService } = await importTracking(true);
+      const cleanup = $effect.root(() => {
+        const projection = activeProjection('free', 'none');
+        const svc = trackingService({
+          ...inputs({ projection }),
+          appSettings: handle({ analytics: { trackEvents: false, enabled: true } } as unknown as AppSettings)
+        });
+        expect(svc.analyticsPolicy.current.projection).toEqual(projection.current);
+      });
+      cleanup();
+    });
+
+    it('follows a change of the settings', async () => {
+      const { trackingService, reactiveHandle } = await importTracking(true);
+      const cleanup = $effect.root(() => {
+        const appSettings = reactiveHandle({
+          analytics: { trackEvents: true, enabled: true }
+        } as unknown as AppSettings);
+        const svc = trackingService({ ...inputs(), appSettings });
+        expect(svc.analyticsPolicy.current.projection.active).toBe(true);
+        appSettings.current = { analytics: { trackEvents: true, enabled: false } } as unknown as AppSettings;
+        expect(svc.analyticsPolicy.current.projection.active).toBe(false);
+      });
+      cleanup();
+    });
+  });
+
   describe('consentPreferenceKey', () => {
     it('picks contestantDataConsent on Contestant App routes only', async () => {
       const { consentPreferenceKey } = await import('./sendPolicy');
@@ -640,7 +695,7 @@ describe('trackingService (pure-rune producer)', () => {
       expect(consentPreferenceKey('/contestant/(protected)/questions')).toBe('contestantDataConsent');
       expect(consentPreferenceKey('/contestants')).toBe('dataCollection');
       expect(consentPreferenceKey('/(voters)/privacy')).toBe('dataCollection');
-      expect(consentPreferenceKey('/admin/(protected)')).toBe('dataCollection');
+      expect(consentPreferenceKey('/admin/[[project=uuid]]/(protected)')).toBe('dataCollection');
       expect(consentPreferenceKey(null)).toBe('dataCollection');
       expect(consentPreferenceKey(undefined)).toBe('dataCollection');
     });

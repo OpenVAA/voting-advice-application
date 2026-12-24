@@ -2,7 +2,7 @@ import type { FormFieldProps } from '#lib/admin/components/formField/FormField.t
 
 export type LanguageSelectorProps = Omit<FormFieldProps, 'type' | 'label' | 'hint' | 'value' | 'children'> & {
   /**
-   * The languages to offer. @default every supported locale
+   * The languages to offer. @default the project's offered locales
    */
   languages?: ReadonlyArray<string>;
   /**

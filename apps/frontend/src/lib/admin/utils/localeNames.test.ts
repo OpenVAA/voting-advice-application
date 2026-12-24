@@ -6,7 +6,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { localeName, localeNames, projectLocaleNames, projectLocales } from './localeNames';
 import type * as AppShared from '@openvaa/app-shared';
 
-vi.mock('#lib/i18n/index.ts', () => ({ getDefaultLocale: () => 'zz' }));
+vi.mock('#lib/i18n/index.ts', () => ({ getDefaultLocale: () => 'zz', getProjectLocales: () => ['fi', 'zz'] }));
 
 vi.mock('@openvaa/app-shared', async (importOriginal) => {
   const original = await importOriginal<typeof AppShared>();
@@ -52,7 +52,7 @@ describe('localeNames', () => {
 });
 
 describe('the project locales', () => {
-  it('lists the supported locales with the default first', () => {
+  it('lists the offered locales with the default first', () => {
     expect(projectLocales()).toEqual(['zz', 'fi']);
   });
 

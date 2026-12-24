@@ -3,11 +3,11 @@ import { onMount } from 'svelte';
 import { SvelteSet } from 'svelte/reactivity';
 import { beforeNavigate, goto } from '$app/navigation';
 import { page } from '$app/state';
-import { leaveByFullLoad } from './fullLoad';
+import { leaveByFullLoad, replaceByFullLoad } from './fullLoad';
 import type { BeforeNavigate } from '$app/navigation';
 
 // Kept in a module of its own, so that a test can stand in for the full load that `leaveTo` makes.
-export { leaveByFullLoad };
+export { leaveByFullLoad, replaceByFullLoad };
 
 // A guard registers in `onMount`, which the server never runs, so the server's copy of this module holds no guard and nothing of one visitor reaches another.
 

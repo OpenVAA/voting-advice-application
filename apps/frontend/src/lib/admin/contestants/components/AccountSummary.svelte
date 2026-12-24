@@ -14,6 +14,7 @@ One account of a contestant as the Admin App's contestant page shows it: the sup
 - `account`: the account.
 - `contestantName`: the contestant's name, which the confirmations name.
 - `revealed`: the full identifier, once revealed.
+- `noLinkReasonId`: the id of the visible sentence that says why no sign-in link can be made; while it is set, the buttons that send or copy one are disabled and described by it.
 - `submit`: the enhance callback of every form.
 - Any valid attributes of a `<section>` element.
 
@@ -36,7 +37,7 @@ One account of a contestant as the Admin App's contestant page shows it: the sup
   import { preventImplicitSubmit, submitIfValid } from '../confirmedForm';
   import type { AccountSummaryProps } from './AccountSummary.type';
 
-  let { account, contestantName, revealed, submit, ...restProps }: AccountSummaryProps = $props();
+  let { account, contestantName, revealed, noLinkReasonId, submit, ...restProps }: AccountSummaryProps = $props();
 
   // `t` is a stable reference; `locale` is a reactive accessor and is read as `ctx.locale`.
   const ctx = getAppContext();
@@ -153,11 +154,17 @@ One account of a contestant as the Admin App's contestant page shows it: the sup
         <Button
           type="submit"
           text={t('adminApp.contestants.actions.sendLink')}
+          disabled={!!noLinkReasonId}
+          disabledReasonId={noLinkReasonId}
           class="w-auto"
           data-testid="admin-contestant-send-link" />
       </form>
 
-      <CopyLinkDialog target={{ userId: account.user_id }} {contestantName} data-testid="admin-contestant-copy-link" />
+      <CopyLinkDialog
+        target={{ userId: account.user_id }}
+        {contestantName}
+        {noLinkReasonId}
+        data-testid="admin-contestant-copy-link" />
 
       <!-- The form holds no button: the confirmation outside it submits it, so no button of the dialog can. -->
       <form method="POST" action="?/detach" use:enhance={submit} bind:this={detachForm} class="hidden">

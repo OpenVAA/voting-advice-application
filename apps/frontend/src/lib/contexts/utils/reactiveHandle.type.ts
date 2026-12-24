@@ -6,4 +6,4 @@ export type ReactiveHandle<TValue> = { readonly current: TValue };
 /**
  * A rune-shaped read+write handle: a value exposed via a `current` getter together with a `set` that replaces it.
  */
-export type WritableHandle<TValue> = { current: TValue; set: (v: TValue) => void };
+export type WritableHandle<TValue> = { readonly current: TValue; set: (v: TValue) => void };

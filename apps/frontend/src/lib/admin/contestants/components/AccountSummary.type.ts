@@ -9,6 +9,8 @@ export type AccountSummaryProps = SvelteHTMLElements['section'] & {
   contestantName: string;
   /** The full identifier, once revealed. */
   revealed?: string | null;
+  /** The id of the visible sentence that says why no sign-in link can be made; while it is set, the buttons that send or copy one are disabled and described by it. */
+  noLinkReasonId?: string;
   /** The enhance callback of every form of the account. */
   submit: SubmitFunction;
 };

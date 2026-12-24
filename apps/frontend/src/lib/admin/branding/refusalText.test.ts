@@ -1,4 +1,5 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
+import { setProjectLocales } from '#lib/i18n/index.ts';
 import { refusalText } from './refusalText';
 import type { BrandingActionFailure } from './brandingAction.type';
 
@@ -18,7 +19,19 @@ function posting(name: string, file: File): FormData {
   return formData;
 }
 
+afterEach(() => {
+  setProjectLocales(null);
+});
+
 describe('refusalText', () => {
+  it('names the input of a locale the project does not offer by its field name', () => {
+    setProjectLocales(['en', 'sv']);
+    const target = { kind: 'partnerLogo', file: 'locale.fi.light' } as const;
+    expect(textOf({ type: 'file', reason: 'svgUnsafe', target })).toBe(
+      `${KEY}.refusals.svgUnsafe${JSON.stringify({ file: 'locale.fi.light' })}`
+    );
+  });
+
   it('says why the font source is refused', () => {
     expect(textOf({ type: 'fontSource', reason: 'fontWeights' })).toBe(`${KEY}.refusals.fontWeights`);
     expect(textOf({ type: 'fontSource', reason: 'stylesheetUrl' })).toBe(`${KEY}.refusals.stylesheetUrl`);

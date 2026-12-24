@@ -1,9 +1,9 @@
 <!--
-@component The target-language select of the language-based features (question info, argument condensation): the kit's `FormField` select with one option per offered language, by default every supported locale, named in the interface's language, starting on the current locale.
+@component The target-language select of the language-based features (question info, argument condensation): the kit's `FormField` select with one option per offered language, by default every locale the project offers, named in the interface's language, starting on the current locale.
 
 ### Properties
 
-- `languages`: The languages to offer. Default: every supported locale
+- `languages`: The languages to offer. Default: the project's offered locales
 - `selected`: The selected language, bindable. Default: the current locale, or the first of `languages` when it is not among them
 - `name`: The name of the form element. Default: `'language'`
 - `id`: The id of the select element. Default: the field's `$props.id()`

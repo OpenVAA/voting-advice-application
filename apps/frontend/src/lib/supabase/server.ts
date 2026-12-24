@@ -15,19 +15,24 @@ import type { SupabaseDatabase } from '#lib/api/adapters/supabase/supabaseAdapte
  *
  * A write that arrives after the response has been generated is dropped as a backstop. `supabaseHandle` in `hooks.server.ts` awaits the session before resolving, so a refresh of an expired session writes its cookies on the response; a write can still come later from work that outlives the response, such as a session load the client starts by itself that nobody awaits. SvelteKit then throws from `cookies.set` and `setHeaders`, and an unawaited rejection would end the Node process. `setAll` drops such a write and logs the cookie names once per request at `warn`, never the values, and rethrows any other error.
  *
+ * SvelteKit adds the cookies only to a response its own `resolve` made and to a thrown redirect. `appendWrittenCookies` gives them to any other response, such as a bare refusal returned by a handle: it appends the last write of each cookie the response does not already set, and marks a response it changed as uncacheable.
+ *
  * Kept separate from the client factory so the write path can be tested without constructing a client; see `server.test.ts`.
  * @param event - The request event whose cookie jar is read and written, and whose response headers are set.
- * @returns The `getAll`/`setAll` pair `createServerClient` expects.
+ * @returns The `getAll`/`setAll` pair `createServerClient` expects, and `appendWrittenCookies`.
  */
 export function createSupabaseCookieAdapter(event: RequestEvent) {
   const forwardedHeaders = new Set<string>();
+  const writtenCookies = new Map<string, string>();
   let lateWriteLogged = false;
   return {
     getAll: () => event.cookies.getAll(),
     setAll: (cookiesToSet: Parameters<SetAllCookies>[0], headers: Parameters<SetAllCookies>[1] = {}) => {
       try {
         cookiesToSet.forEach(({ name, value, options }) => {
-          event.cookies.set(name, value, { ...options, httpOnly: false, path: '/' });
+          const cookieOptions = { ...options, httpOnly: false, path: '/' };
+          event.cookies.set(name, value, cookieOptions);
+          writtenCookies.set(name, event.cookies.serialize(name, value, cookieOptions));
         });
         const toForward: Record<string, string> = {};
         for (const [name, value] of Object.entries(headers)) {
@@ -45,6 +50,13 @@ export function createSupabaseCookieAdapter(event: RequestEvent) {
           cookies: cookiesToSet.map(({ name }) => name)
         });
       }
+    },
+    appendWrittenCookies: (response: Response): void => {
+      const present = new Set(response.headers.getSetCookie().map((cookie) => cookie.split('=', 1)[0]));
+      const missing = [...writtenCookies].filter(([name]) => !present.has(name));
+      if (missing.length === 0) return;
+      for (const [, cookie] of missing) response.headers.append('set-cookie', cookie);
+      response.headers.set('cache-control', 'private, no-store');
     }
   };
 }
@@ -67,10 +79,14 @@ function isWriteAfterResponse(error: unknown): boolean {
 
 /**
  * Create a Supabase server client with cookie-based auth.
- * Call this once per request in hooks.server.ts and attach to event.locals.
+ * Call this once per request in hooks.server.ts and attach the client to event.locals.
+ * @param event - The request event whose cookies carry the session.
+ * @returns The client, and `appendWrittenCookies`, to call on the request's response (see {@link createSupabaseCookieAdapter}).
  */
 export function createSupabaseServerClient(event: RequestEvent) {
-  return createServerClient<SupabaseDatabase>(constants.PUBLIC_SUPABASE_URL, resolvePublishableKey(), {
-    cookies: createSupabaseCookieAdapter(event)
+  const { appendWrittenCookies, ...cookies } = createSupabaseCookieAdapter(event);
+  const client = createServerClient<SupabaseDatabase>(constants.PUBLIC_SUPABASE_URL, resolvePublishableKey(), {
+    cookies
   });
+  return { client, appendWrittenCookies };
 }

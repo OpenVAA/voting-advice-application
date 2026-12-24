@@ -211,7 +211,7 @@ Multilingual features are only available if the `locales` store contains more th
   /** Whether the label is above the field or inside it */
   const isLabelOutside = $derived(multilingual || isMultipleText || type.startsWith('textarea') || type === 'ranking');
 
-  /** The locale the `required` rule is judged on, when the per-locale rule is in effect: a `required` input of a multilingual text kind whose `requiredLocale` is a supported locale. */
+  /** The locale the `required` rule is judged on, when the per-locale rule is in effect: a `required` input of a multilingual text kind whose `requiredLocale` is an offered locale. */
   const effectiveRequiredLocale = $derived(
     required && multilingual && !isMultipleText && requiredLocale && locales.includes(requiredLocale)
       ? requiredLocale
