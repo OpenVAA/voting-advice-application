@@ -54,7 +54,7 @@ DRAIN_BOUND=35
 SLOW_MIN_SECONDS=8
 SLOW_MAX_SECONDS=20
 SIGNAL_DELAY=2
-# Pairs of body size in bytes and upload rate in bytes per second, tried in order until one keeps the upload open for SLOW_MIN_SECONDS to SLOW_MAX_SECONDS. Every body is far below the adapter's BODY_SIZE_LIMIT of 512K.
+# Pairs of body size in bytes and upload rate in bytes per second, tried in order until one keeps the upload open for SLOW_MIN_SECONDS to SLOW_MAX_SECONDS. Every body is far below the image's BODY_SIZE_LIMIT of 16M.
 SLOW_CANDIDATES="36000:3000 60000:4000 60000:3000 100000:6000"
 # A shell given one simple command may exec it in its own place; the command after node keeps it from doing so. A bare exit returns node's status and needs no `$`, which the compose file would interpolate.
 SHELL_FORM_COMMAND='node ./apps/frontend/build/index.js; exit'

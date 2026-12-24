@@ -27,6 +27,9 @@ type AnyClient = {
   };
 };
 
+/** The retry wrapper every Edge Function invocation goes through. */
+declare function invokeWithEdgeRuntimeRetry<TAnswer>(invoke: () => Promise<TAnswer>): Promise<TAnswer>;
+
 /** An object whose IDENTIFIER merely ends in `functions`, declared so the near miss below is self-describing rather than a bare literal. */
 type SubFunctions = { invoke: (name: string, options?: { body?: Record<string, unknown> }) => Promise<unknown> };
 
@@ -80,37 +83,47 @@ export class CleanFixture {
 
   /** An Edge Function dispositioned as needing a project term, invoked with the camelCase spelling of the term. */
   dispositionedInvocationCamelCase(): Promise<unknown> {
-    return this.supabase.functions.invoke('account-access', {
-      body: { firstName: 'Ada', lastName: 'Lovelace', email: 'ada@example.org', projectId: this.projectId }
-    });
+    return invokeWithEdgeRuntimeRetry(() =>
+      this.supabase.functions.invoke('account-access', {
+        body: { firstName: 'Ada', lastName: 'Lovelace', email: 'ada@example.org', projectId: this.projectId }
+      })
+    );
   }
 
   /** The same disposition satisfied by the snake_case spelling of the term. The check accepts both spellings, so each is held by a shape of its own. */
   dispositionedInvocationSnakeCase(): Promise<unknown> {
-    return this.supabase.functions.invoke('send-email', {
-      body: { recipient_user_ids: [], project_id: this.projectId }
-    });
+    return invokeWithEdgeRuntimeRetry(() =>
+      this.supabase.functions.invoke('send-email', {
+        body: { recipient_user_ids: [], project_id: this.projectId }
+      })
+    );
   }
 
   /** A dispositioned Edge Function invoked through the OPTIONAL access operator on both positions, carrying the project term its disposition requires. The point of the shape is the OPERATOR rather than the function: both live spellings of the project term are already exercised by the two methods above, and what is new here is only that the invocation matcher reads `?.` at each of its positions. */
   optionalChainedDispositionedInvocation(): Promise<unknown> {
-    return this.supabase?.functions?.invoke('send-email', {
-      body: { recipient_user_ids: [], project_id: this.projectId }
-    });
+    return invokeWithEdgeRuntimeRetry(() =>
+      this.supabase?.functions?.invoke('send-email', {
+        body: { recipient_user_ids: [], project_id: this.projectId }
+      })
+    );
   }
 
   /** A dispositioned Edge Function invoked through the optional-CALL punctuator, carrying the project term its disposition requires. The point of the shape is the PUNCTUATOR rather than the function: both live spellings of the project term are already exercised above, and what is new here is only that the invocation matcher reads this punctuator and still performs a real check behind it. */
   optionalCallDispositionedInvocation(): Promise<unknown> {
-    return this.supabase.functions.invoke?.('account-access', {
-      body: { firstName: 'Ada', lastName: 'Lovelace', email: 'ada@example.org', projectId: this.projectId }
-    });
+    return invokeWithEdgeRuntimeRetry(() =>
+      this.supabase.functions.invoke?.('account-access', {
+        body: { firstName: 'Ada', lastName: 'Lovelace', email: 'ada@example.org', projectId: this.projectId }
+      })
+    );
   }
 
   /** A dispositioned Edge Function invoked with the snake-case spelling of the project term beside other keys, the shape the identity provider's callback sends. */
   snakeCaseProjectTermInvocation(): Promise<unknown> {
-    return this.supabase.functions.invoke('identity-callback', {
-      body: { id_token: 'header.payload.signature', project_id: this.projectId }
-    });
+    return invokeWithEdgeRuntimeRetry(() =>
+      this.supabase.functions.invoke('identity-callback', {
+        body: { id_token: 'header.payload.signature', project_id: this.projectId }
+      })
+    );
   }
 
   /** A client call that reaches no table at all. It is the near miss for the invocation and schema-hop rules: both must leave it alone, and it is committed so that stays measured rather than assumed. */

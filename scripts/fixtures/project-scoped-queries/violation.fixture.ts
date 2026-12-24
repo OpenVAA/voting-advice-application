@@ -43,6 +43,9 @@ type AnyClient = {
   restUrl: string;
 };
 
+/** The retry wrapper every Edge Function invocation goes through. */
+declare function invokeWithEdgeRuntimeRetry<TAnswer>(invoke: () => Promise<TAnswer>): Promise<TAnswer>;
+
 /**
  * A second client, for the nullish-coalesced binding below to fall back to.
  *
@@ -241,24 +244,33 @@ export class ViolationFixture {
 
   /** REPORTED by check 7: an Edge Function nobody has written a disposition for. The guard cannot see inside a function body, so an undispositioned invocation is a scoping question nobody answered. */
   undispositionedInvocation(): Promise<unknown> {
-    return this.supabase.functions.invoke('not_dispositioned_anywhere', { body: {} });
+    return invokeWithEdgeRuntimeRetry(() => this.supabase.functions.invoke('not_dispositioned_anywhere', { body: {} }));
   }
 
   /** REPORTED by check 7: an Edge Function dispositioned as needing a project term, invoked with a body that carries neither spelling of it. */
   invocationMissingProjectTerm(): Promise<unknown> {
-    return this.supabase.functions.invoke('account-access', {
-      body: { firstName: 'Ada', lastName: 'Lovelace', email: 'ada@example.org' }
-    });
+    return invokeWithEdgeRuntimeRetry(() =>
+      this.supabase.functions.invoke('account-access', {
+        body: { firstName: 'Ada', lastName: 'Lovelace', email: 'ada@example.org' }
+      })
+    );
+  }
+
+  /** REPORTED by check 7: an Edge Function that keeps its disposition's promise but is invoked without `invokeWithEdgeRuntimeRetry`. */
+  unwrappedInvocation(): Promise<unknown> {
+    return this.supabase.functions.invoke('account-access', { body: { project_id: 'p' } });
   }
 
   /** REPORTED by check 7: an Edge Function with no disposition, invoked with the OPTIONAL access operator on BOTH positions — receiver-to-`functions` and `functions`-to-`invoke`. The second of those is the one that was actually blind. Its name is its own so this violation is tellable apart from `undispositionedInvocation`'s by its message. */
   optionalChainedUndispositionedInvocation(): Promise<unknown> {
-    return this.supabase?.functions?.invoke('also_not_dispositioned_anywhere', { body: {} });
+    return invokeWithEdgeRuntimeRetry(() =>
+      this.supabase?.functions?.invoke('also_not_dispositioned_anywhere', { body: {} })
+    );
   }
 
   /** REPORTED by check 7: an Edge Function with no disposition, invoked through the optional-CALL punctuator on `invoke`. Its name is its own so this violation is tellable apart from its two siblings' by its message. */
   optionalCallUndispositionedInvocation(): Promise<unknown> {
-    return this.supabase.functions.invoke?.('one_more_undispositioned', { body: {} });
+    return invokeWithEdgeRuntimeRetry(() => this.supabase.functions.invoke?.('one_more_undispositioned', { body: {} }));
   }
 
   /**
@@ -294,7 +306,9 @@ export class ViolationFixture {
 
   /** REPORTED by check 7: an undispositioned Edge Function invoked past a non-null assertion at the `functions`-to-`invoke` position — the one operator position of the invocation matcher that was actually blind, now in its third spelling. */
   nonNullAssertedInvocation(): Promise<unknown> {
-    return this.supabase.functions!.invoke('probe_nonnull_undispositioned', { body: {} });
+    return invokeWithEdgeRuntimeRetry(() =>
+      this.supabase.functions!.invoke('probe_nonnull_undispositioned', { body: {} })
+    );
   }
 
   /** REPORTED by check 6: a computed member reached past a non-null assertion. The assertion sits directly before the BRACKET here rather than before a dot, which is the computed-or-call position's own spelling of the same punctuator — `!['from']` rather than `!.from`. */

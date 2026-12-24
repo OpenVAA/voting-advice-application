@@ -100,7 +100,8 @@
  *     read, so every Edge Function invoked carries a written disposition and the call is held to
  *     it. The member name is read in its dot and computed spellings, over both corpora. A computed
  *     key names a function the guard cannot read, so that site is reported, as check 3 reports a
- *     table argument it cannot parse.
+ *     table argument it cannot parse. The call must also be the body of an
+ *     `invokeWithEdgeRuntimeRetry(() => …)` call, so a request the edge runtime refused is sent again.
  *   Check 8 — Schema hop. A guarded source may not reach a table through `.schema(…).from(…)`. The
  *     mid-chain call stops the receiver-anchored table matcher, so the access would be uncounted.
  *     See `SCHEMA_HOP_RE`.
@@ -400,17 +401,21 @@ const GUARDED_SOURCES = [
   `${ADAPTER_DIR}/feedbackWriter/supabaseFeedbackWriter.ts`,
   `${ADAPTER_DIR}/sessionGone.ts`,
   `${ADAPTER_DIR}/utils/convertFilterValue.ts`,
+  `${ADAPTER_DIR}/utils/edgeRuntimeRefusal.ts`,
   `${ADAPTER_DIR}/utils/entityImageUpload.ts`,
   `${ADAPTER_DIR}/utils/entityNominations.ts`,
   `${ADAPTER_DIR}/utils/invitationAccess.ts`,
   `${ADAPTER_DIR}/utils/localizeCustomDataLists.ts`,
+  `${ADAPTER_DIR}/utils/localizeRangeLabels.ts`,
   `${ADAPTER_DIR}/utils/localizeRow.ts`,
   `${ADAPTER_DIR}/utils/mapRow.ts`,
   `${ADAPTER_DIR}/utils/nominationParentOptions.ts`,
   `${ADAPTER_DIR}/utils/parseFailureMessages.ts`,
   `${ADAPTER_DIR}/utils/parseJsonbColumn.ts`,
   `${ADAPTER_DIR}/utils/parseOutcome.ts`,
+  `${ADAPTER_DIR}/utils/parseStoredContentPages.ts`,
   `${ADAPTER_DIR}/utils/parseStoredCustomization.ts`,
+  `${ADAPTER_DIR}/utils/parseStoredPartnerLogos.ts`,
   `${ADAPTER_DIR}/utils/refusalCodes.ts`,
   `${ADAPTER_DIR}/utils/rpcAnswer.ts`,
   `${ADAPTER_DIR}/utils/setEntityNominationsAnswer.ts`,
@@ -734,6 +739,23 @@ const SCHEMA_HOP_RE =
 const INVOKE_RE = /[!?]?\.\s*functions\s*[!?]?\.\s*invoke\s*(?:\?\.\s*|!\s*)?\(/g;
 
 /**
+ * Whether the invocation at `start` to `end` is the whole body of an `invokeWithEdgeRuntimeRetry(() => …)` call.
+ *
+ * A body that goes on past the invocation, as with a chained `.then(`, does not count, because the retry
+ * would then read something other than the invocation's own answer.
+ * @param text - The source text.
+ * @param start - The index at which `INVOKE_RE` matched, just past the receiver.
+ * @param end - The index just past the invocation's closing parenthesis.
+ * @returns True when the wrapper makes the call.
+ */
+function isRetried(text, start, end) {
+  return (
+    /\binvokeWithEdgeRuntimeRetry\(\s*\(\)\s*=>\s*[\w$.!?\s]*$/.test(text.slice(0, start)) &&
+    /^\s*,?\s*\)/.test(text.slice(end))
+  );
+}
+
+/**
  * Matches the `invoke` member reached by a COMPUTED STRING KEY on a `functions` object —
  * `functions['invoke'](`, `functions?.['invoke'](` and `functions['invoke']?.(`.
  *
@@ -935,8 +957,9 @@ function checkSchemaHop(relPath, text, violate) {
  * An invocation is not a table access and cannot be forbidden — the ones this repository makes are
  * load-bearing. It is the rpc situation one surface over: the guard cannot read the body, so the
  * scoping is a written claim and what this check enforces is the claim's own promise at the call
- * site. Sites are COUNTED as well as reported, so a source consisting only of invocations is a
- * source the non-vacuity floor still sees.
+ * site. Every invocation is also required to go through the retry wrapper. Sites are COUNTED as
+ * well as reported, so a source consisting only of invocations is a source the non-vacuity floor
+ * still sees.
  * @param relPath - The path used in messages.
  * @param text - The source text.
  * @param violate - The reporter to call per violation.
@@ -963,6 +986,14 @@ function checkEdgeFunctionInvocations(relPath, text, violate, family = TS_FAMILY
           'than skipped.'
       );
       continue;
+    }
+
+    if (!isRetried(text, match.index, call.end)) {
+      violate(
+        `${site}: a \`.functions.invoke(\` that is not the body of an \`invokeWithEdgeRuntimeRetry(() => …)\` ` +
+          'call, so a request the edge runtime refused before any worker ran it is never sent again. Wrap ' +
+          `the call in \`invokeWithEdgeRuntimeRetry\` from '${ADAPTER_DIR}/utils/edgeRuntimeRefusal.ts'.`
+      );
     }
 
     const literalMatch = LEADING_LITERAL_RE.exec(call.args);
@@ -1224,8 +1255,8 @@ function selfTest() {
   // produce both messages. Each is asserted below by its own exact count, so a change that merged
   // the two rules fails by name rather than by a quieter total.
   expect(
-    violationCount === 41,
-    `${VIOLATION_FIXTURE} yielded ${violationCount} site(s), expected exactly 41 (the bucket accesses must be excluded)`
+    violationCount === 42,
+    `${VIOLATION_FIXTURE} yielded ${violationCount} site(s), expected exactly 42 (the bucket accesses must be excluded)`
   );
   expect(
     violationTally.accesses === 9,
@@ -1236,8 +1267,8 @@ function selfTest() {
     `${VIOLATION_FIXTURE} yielded ${violationTally.escapeHatches} escape-hatch site(s), expected exactly 20`
   );
   expect(
-    violationTally.invocations === 6,
-    `${VIOLATION_FIXTURE} yielded ${violationTally.invocations} Edge Function invocation site(s), expected exactly 6`
+    violationTally.invocations === 7,
+    `${VIOLATION_FIXTURE} yielded ${violationTally.invocations} Edge Function invocation site(s), expected exactly 7`
   );
   expect(
     violationTally.schemaHops === 6,
@@ -1384,6 +1415,13 @@ function selfTest() {
     violationMessages.some((m) => m.includes("Edge Function 'one_more_undispositioned'")),
     `${VIOLATION_FIXTURE} did not produce the check-7 undispositioned-invocation violation for the ` +
       'optional-CALL punctuator'
+  );
+  // Exact, because the message does not name the function: every other invocation the fixture spells
+  // with a dot is wrapped, so a second report means the wrapper is not recognised.
+  const unwrappedCount = countIn(violationMessages, 'not the body of an `invokeWithEdgeRuntimeRetry(() => …)`');
+  expect(
+    unwrappedCount === 1,
+    `${VIOLATION_FIXTURE} produced ${unwrappedCount} check-7 unwrapped-invocation violation(s), expected exactly 1`
   );
   // The same line, asserted from check 7's side. This message names neither the key nor the
   // function, so only its number says the computed-invocation rule fired here, and its count beside

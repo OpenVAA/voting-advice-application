@@ -29,6 +29,17 @@ variable "public_origin" {
   }
 }
 
+variable "assets_url" {
+  description = "Browser-facing origin of the Supabase API, on which a mailed logo's address is built. Set it when the project is served through a custom API domain, for example https://api.example.org; null sends the project's own https://<ref>.supabase.co."
+  type        = string
+  default     = null
+
+  validation {
+    condition     = var.assets_url == null || can(regex("^https://[^/?#\\s]+$", var.assets_url))
+    error_message = "assets_url must start with https:// and hold only a host (and an optional port): no path, no query and no trailing slash."
+  }
+}
+
 variable "enable_access_token_hook" {
   description = "Whether this module manages the custom access token hook: when true, the hook is switched on and pointed at its database function. False does not switch the hook off: the hook keys are left out of the settings that are sent, and the hosted value stays as it is."
   type        = bool

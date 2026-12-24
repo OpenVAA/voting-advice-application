@@ -30,7 +30,7 @@ Every part is optional. Add only the files and keys you change.
 {
   "admin": { "email": "admin@example.org" },
   "colors": {
-    "light": { "primary": "#123456", "primary-content": "#ffffff" }
+    "light": { "primary": "#123456", "overrides": { "primary-content": "#ffffff" } }
   },
   "font": { "name": "My Font", "url": "/fonts/my-font.css" },
   "publisherLogo": { "url": "/images/logo.svg", "urlDark": "/images/logo-dark.svg" },
@@ -42,10 +42,14 @@ Every part is optional. Add only the files and keys you change.
 ```
 
 The file is deep-merged over the shipped `staticSettings.ts`: objects are merged key by key, arrays
-(such as `supportedLocales`) replace the shipped array whole. The colours are written into the
-frontend's DaisyUI light and dark themes at build time: `primary` also sets `success`, `accent` also
-sets `info` and `warning` also sets `error`, and each of the optional `*-content` keys sets the text
-colour drawn on its colour. `font.url` is the stylesheet the root layout links, and `publisherLogo` is
+(such as `supportedLocales`) replace the shipped array whole. A scheme's colours are brand inputs
+(`primary`, `secondary`, `accent`, `neutral`, `base-100`, `warning` and an optional `tint`), from
+which `deriveTheme` derives the full palette written into the frontend's DaisyUI light and dark
+themes at build time; `success`, `info` and `error` follow `primary`, `accent` and `warning`. A
+derived colour, such as `base-300` or a `*-content` text colour, can only be pinned under
+`overrides`. An unset `*-content` colour is black or white, whichever contrasts more, except
+`base-content`, which is `neutral`. The palette must pass the WCAG AA contrast pairs, or the build
+fails naming the pair. `font.url` is the stylesheet the root layout links, and `publisherLogo` is
 the static fallback for the publisher logo.
 
 The default locale of `supportedLocales`, the one marked `isDefault` or else the first, is served
@@ -90,6 +94,8 @@ The build checks the overlay and fails, naming the file and the offending key, w
 
 - `staticSettings.json` holds a key the settings do not have, at any level, or is not a JSON object;
 - a colour is not a six-digit hex colour such as `#2546a8`;
+- a palette, given and derived colours together, misses a WCAG 2.1 AA contrast pair; the message names
+  the scheme, the pair and the ratio;
 - `font.name` is not a plain family name of letters, digits, spaces, `_` and `-`;
 - a URL (`font.url`, `publisherLogo.url`, `publisherLogo.urlDark`) is neither a same-origin path
   starting with a single `/` (without `..`) nor an `https:` URL, or holds whitespace, quotes, angle
@@ -103,11 +109,6 @@ The build checks the overlay and fails, naming the file and the offending key, w
 An `https:` URL on another host passes, but it makes every voter's browser send its IP address and
 user agent to that host on every page load, before any consent is asked. Prefer a file under
 `instance/static/`, served from the deployment's own origin.
-
-An unset `*-content` colour keeps the value the frontend ships. Whichever you set, checking that text
-on every colour meets the WCAG 2.1 AA contrast ratio is the deployment's responsibility. The build
-checks the format of a colour and warns, without failing, about each pair below 4.5:1 in either
-theme: a colour and its `*-content` colour, or `base-content` and one of the three base colours.
 
 ## What cannot be overlaid
 
