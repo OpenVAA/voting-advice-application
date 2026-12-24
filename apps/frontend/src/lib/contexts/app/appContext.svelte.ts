@@ -28,7 +28,7 @@ import type { AppContext, AppType } from './appContext.type';
 import type { AppCustomization } from './appCustomization.type';
 import type { RouteBuilder } from './getRoute.svelte';
 import type { PopupState } from './popup';
-import type { UserPreferences } from './userPreferences.type';
+import type { ConsentChoice, UserPreferences } from './userPreferences.type';
 
 const context = defineContext<AppContext>('App');
 
@@ -37,7 +37,7 @@ const context = defineContext<AppContext>('App');
  * Constructed via `new AppContextProvider()` inside `initAppContext()`, at component-init time — the constructor runs `$effect`, which requires it.
  *
  * ── Spread safety: explicit forwarding, never an instance spread ─────────────
- * This context NEVER spreads an upstream context into itself. Every forwarded member is an EXPLICIT OWN-ENUMERABLE instance property installed in the constructor — explicit getter forwarding, never instance spread — by three mechanisms: a SELECTIVE `Object.assign` value copy for the stable componentCtx members and for the forwarded tracking members; `inheritContextMembers`, the shared descriptor-preserving forwarder also used by the three downstream orchestrators, for the WHOLE dataCtx surface; and `Object.defineProperty(…)` / handle-object fields for this context's own reactive members.
+ * This context NEVER spreads an upstream context into itself. Every forwarded member is an EXPLICIT OWN-ENUMERABLE instance property installed in the constructor — explicit getter forwarding, never instance spread — by three mechanisms: an explicit `Object.assign` value copy for the stable componentCtx members and for the forwarded tracking members; `inheritContextMembers`, the shared descriptor-preserving forwarder also used by the three downstream orchestrators, for the WHOLE dataCtx surface; and `Object.defineProperty(…)` / handle-object fields for this context's own reactive members.
  *
  * ── The DECISIVE downstream-spread constraint ────────────────────────────────
  * `contestantContext.svelte.ts`, `adminContext.svelte.ts` and `voterContext.svelte.ts` ALL do `{ ...appContext }`. `{ ...instance }` copies only OWN-ENUMERABLE properties; Svelte 5 compiles bare `$state`/`$derived` class fields AND prototype `get` accessors to PRIVATE backing + PROTOTYPE accessors, which object spread silently drops (proven headlessly by `appContext.spread.svelte.test.ts`). Therefore EVERY member this context exposes is installed as an OWN-ENUMERABLE instance property — never a bare `$state`/`$derived` field, never a prototype getter. This is the load-bearing discipline of this file: a prototype getter here would silently drop the member from the three downstream spreads.
@@ -129,18 +129,17 @@ export class AppContextProvider implements AppContext {
 
   // Reactive `{ current, set? }` handles installed via `const self = this`.
   readonly appType!: AppContext['appType'];
-  // appSettings/darkMode are BARE own-enumerable reactive accessors, installed via `Object.defineProperty(…, { enumerable: true })` so they survive the downstream `{ ...appContext }` spreads.
+  // appSettings is a BARE own-enumerable reactive accessor, installed via `Object.defineProperty(…, { enumerable: true })` so it survives the downstream `{ ...appContext }` spreads.
   readonly appSettings!: AppContext['appSettings'];
   readonly appCustomization!: AppContext['appCustomization'];
   readonly openFeedbackModal!: AppContext['openFeedbackModal'];
-  readonly darkMode!: AppContext['darkMode'];
   readonly getRoute!: { readonly current: RouteBuilder };
   readonly surveyLink!: AppContext['surveyLink'];
   readonly research!: AppContext['research'];
   readonly userPreferences!: AppContext['userPreferences'];
   readonly popupQueue!: PopupState;
 
-  // Forwarded STABLE componentCtx members — a SELECTIVE forward (copied by reference; see the forwarding block for why not wholesale).
+  // Forwarded STABLE componentCtx members (copied by reference; see the forwarding block).
   readonly locale!: AppContext['locale'];
   readonly locales!: AppContext['locales'];
   readonly t!: AppContext['t'];
@@ -200,15 +199,6 @@ export class AppContextProvider implements AppContext {
       }
     };
 
-    // BARE own-enumerable reactive accessor over ComponentContext's `darkMode`, the same shape ComponentContext gives it: read `ctx.darkMode` directly, never destructured. Installed via Object.defineProperty(enumerable:true) so it survives the downstream spreads, and `inheritContextMembers` forwards it live to the voter, contestant and admin contexts.
-    Object.defineProperty(this, 'darkMode', {
-      get() {
-        return self.#componentCtx.darkMode;
-      },
-      enumerable: true,
-      configurable: true
-    });
-
     this.research = {
       get testCondition() {
         return self.#activeCondition;
@@ -264,15 +254,14 @@ export class AppContextProvider implements AppContext {
 
     ////////////////////////////////////////////////////////////////////
     // EXPLICIT FORWARDING of the upstream contexts as OWN properties — this is used INSTEAD of a componentCtx / dataCtx / tracking instance spread.
-    // Two mechanisms, chosen per upstream: a SELECTIVE value copy for componentCtx and for tracking (only some of their members belong here), and the shared `inheritContextMembers` forwarder for the WHOLE dataCtx surface.
+    // Two mechanisms, chosen per upstream: an explicit value copy for componentCtx, whose members are stable, and for tracking, only some of whose members belong here, and the shared `inheritContextMembers` forwarder for the WHOLE dataCtx surface.
     //
     // Why the shared forwarder rather than a hand-rolled accessor install plus a value copy: it copies each own-enumerable member BY PROPERTY DESCRIPTOR — an accessor is re-installed as a LIVE forwarding accessor that delegates to the source on every read, a data member is copied by value. That distinction is load-bearing here for the same reason it is one layer downstream: a plain value copy of a bare reactive accessor (`dataRoot`) invokes its getter ONCE at construction time and freezes reactivity for every consumer. Keeping it an accessor means the reactive `#version` re-read happens inside the CONSUMER's tracking scope.
     //
     // Everything installed here is own-enumerable — `Object.assign` writes plain own-enumerable data properties, and the forwarder passes `enumerable: true` — so all of it survives the three downstream `{ ...appContext }` spreads, the load-bearing spread-safety discipline documented at the top of this file.
     ////////////////////////////////////////////////////////////////////
 
-    // componentCtx — EXPLICIT SELECTIVE forward, deliberately NOT wholesale: `componentCtx.darkMode` is a prototype getter (not own-enumerable), so a wholesale inherit would not see it; it is installed above as an own accessor instead.
-    // The STABLE members are copied by reference: `locale` is constant within a page lifecycle and `locales`, `t` and `translate` are plain values.
+    // componentCtx — an EXPLICIT forward of its members. They are STABLE, so they are copied by reference: `locale` is constant within a page lifecycle and `locales`, `t` and `translate` are plain values.
     Object.assign(this, {
       locale: this.#componentCtx.locale,
       locales: this.#componentCtx.locales,
@@ -390,10 +379,10 @@ export class AppContextProvider implements AppContext {
   setDataConsent = (consent: UserDataCollectionConsent): void => {
     // The Contestant App stores its choice apart from the voter app's, so a choice made in one never answers the other's.
     const key = consentPreferenceKey(page.route.id);
-    this.#userPreferences.update((d) => ({
-      ...d,
-      [key]: { consent, date: new Date().toISOString() }
-    }));
+    const choice: ConsentChoice = { consent, date: new Date().toISOString() };
+    // The voter's choice keeps whether the text it was made under mentioned a research tracking id.
+    if (key === 'dataCollection' && this.research.holdsTrackingId) choice.coversTrackingId = true;
+    this.#userPreferences.update((d) => ({ ...d, [key]: choice }));
     // Every change of the choice empties the event buffer, so no event buffered before the change is sent under the new choice. The current view's pageview is kept.
     this.#tracking.resetAllEvents();
     if (consent === 'granted') {

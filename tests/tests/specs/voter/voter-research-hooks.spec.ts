@@ -9,6 +9,7 @@
  * - Without parameters the tab stores neither research key, no batch carries a research field and the device holds only allow-listed state.
  * - `?testCondition=B` applies the variant in the server-rendered HTML (the start link skips the intro) and after hydration (the steps show), keeps the condition for the tab, shows the variant's preview after a client navigation and puts `testCondition: 'B'` on every event batch after consent.
  * - `?trackingId=r_1` goes on every event batch after consent and never on a pageview-only batch, which before consent is the only kind sent.
+ * - A consent given without a tracking id does not cover one: the same browser's next visit with `?trackingId=` asks again under the text that names the identifier, sends only the pageview until the answer, and puts the id on the event batches once accepted.
  * - Both survive a reload of the tab without parameters.
  * - An unknown condition keeps the stored one, and a malformed tracking id (`a b`, 65 characters) is ignored.
  * - The survey link carries the tracking id and the visit id.
@@ -35,6 +36,7 @@ import {
 } from '../../fixtures/shared/relayCapture.fixture';
 import { TIMEOUTS, waitForNavigationFocusReset } from '../../helpers';
 import { assertAxeScan } from '../../utils/axeScan';
+import { messageOf } from '../../utils/messages';
 import { SupabaseAdminClient } from '../../utils/supabaseAdminClient';
 import { testIds } from '../../utils/testIds';
 import { startToFirstQuestion } from '../../utils/voterNavigation';
@@ -45,6 +47,8 @@ import type { RawAxeRoute } from '../../utils/axeScan';
 const CONDITION_KEY = 'appContext-testCondition';
 const TRACKING_KEY = 'appContext-trackingId';
 const TRACKING_ID = 'r_1';
+/** The consent prompt's question in a tab that holds a tracking id. */
+const TRACKED_QUESTION = messageOf('dynamic', 'privacy.dataConsentIntro.popupTracked');
 const SURVEY_TEMPLATE = 'https://survey.example/?s={sessionId}&t={trackingId}';
 
 type Settings = Record<string, unknown>;
@@ -249,6 +253,49 @@ test.describe('research hooks: test conditions, tracking id and preview events',
         pageviewOnlyBatches(capture).map(() => ({}))
       );
       await expectStored(page, TRACKING_KEY, `"${TRACKING_ID}"`);
+    } finally {
+      await restore();
+    }
+  });
+
+  test('a consent given without a tracking id is asked for again when one arrives', async ({ context, page }) => {
+    const capture = createRelayCapture(context);
+    try {
+      await write(CONDITIONS);
+      await openAndGrant(page, '/en/');
+      await createNavMenu(page).openAndCloseNav();
+      await flushUntil(page, () => capture.hasEvent('menu_open'), 'the menu_open event was not sent after the grant');
+      expect(eventBatches(capture).map(researchFields)).toStrictEqual(eventBatches(capture).map(() => ({})));
+
+      // Everything of the first document is sent, so what is captured from here on is the second document's.
+      capture.clear();
+      await page.goto(`/en/?trackingId=${TRACKING_ID}`);
+      const dialog = page.getByRole('dialog', { name: CONSENT_PROMPT });
+      await expect(dialog, 'the voter is not asked again').toBeVisible({ timeout: TIMEOUTS.slowPage });
+      await expect(dialog).toContainText(TRACKED_QUESTION);
+      await flushUntil(page, () => capture.getBatches().length > 0, 'the front page sent no pageview');
+      expect(capture.getEventNames(), 'an event was sent before the new answer').toStrictEqual(['pageview']);
+      expect(capture.getBatches().map(researchFields)).toStrictEqual([{}]);
+
+      await dialog.getByRole('button', { name: GRANTED_BUTTON }).click();
+      await expect(dialog).toBeHidden({ timeout: TIMEOUTS.slowPage });
+      capture.clear();
+      await createNavMenu(page).openAndCloseNav();
+      await flushUntil(
+        page,
+        () => capture.hasEvent('dataConsent_granted') && capture.hasEvent('menu_open'),
+        'the grant and menu_open events were not sent'
+      );
+      const batches = eventBatches(capture);
+      expect(batches.map((batch) => batch.trackingId)).toStrictEqual(batches.map(() => TRACKING_ID));
+
+      // The new answer covers the id: the next document does not ask.
+      capture.clear();
+      await page.goto('/en/');
+      await waitForNavigationFocusReset(page, { timeout: TIMEOUTS.page });
+      await createNavMenu(page).openAndCloseNav();
+      await flushUntil(page, () => capture.hasEvent('menu_open'), 'the menu_open event was not sent after the reload');
+      await expect(dialog).toBeHidden();
     } finally {
       await restore();
     }

@@ -3,6 +3,7 @@ import { browser } from '$app/env';
 import { buildBatch } from './batchBuilder';
 import { sendBatch } from './relayTransport';
 import {
+  applicableConsent,
   consentPreferenceKey,
   isGlobalPrivacyControlSet,
   mayFillVisitId,
@@ -40,7 +41,7 @@ export type TrackingServiceInputs = {
    */
   testCondition?: () => string | undefined;
   /**
-   * The research tracking id the visitor's tab holds, read at each flush. It goes on the batch only when events may be sent, whatever the visit-id mode, and never on a batch holding only the pageview. Default: none.
+   * The research tracking id the visitor's tab holds, read at each flush and inside the send-policy input's `$derived`: while one is held, a voter consent that does not cover it does not apply (`applicableConsent`). It goes on the batch only when events may be sent, whatever the visit-id mode, and never on a batch holding only the pageview. Default: none.
    */
   trackingId?: () => string | undefined;
 };
@@ -131,11 +132,18 @@ export class TrackingServiceImpl implements TrackingService {
     this.#globalPrivacyControl = browser ? isGlobalPrivacyControlSet(navigator) : false;
 
     // Install the send-policy input as a `$derived` AFTER the input handles are assigned (field-init order). No `$effect`.
-    this.#policyValue = $derived({
-      projection: this.#projection.current,
-      globalPrivacyControl: this.#globalPrivacyControl,
-      trackEvents: this.#appSettings.current.analytics.trackEvents,
-      consent: this.#userPreferences.current[consentPreferenceKey(this.#routeId())]?.consent
+    this.#policyValue = $derived.by(() => {
+      const key = consentPreferenceKey(this.#routeId());
+      return {
+        projection: this.#projection.current,
+        globalPrivacyControl: this.#globalPrivacyControl,
+        trackEvents: this.#appSettings.current.analytics.trackEvents,
+        consent: applicableConsent({
+          key,
+          choice: this.#userPreferences.current[key],
+          holdsTrackingId: this.#trackingId() !== undefined
+        })
+      };
     });
 
     // Capture `this` so the handle-object getters reach the private backing field. The handle objects are OWN-ENUMERABLE field VALUES, so the `{ ...instance }` spread copies them intact.

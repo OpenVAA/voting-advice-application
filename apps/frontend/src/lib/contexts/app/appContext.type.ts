@@ -12,13 +12,13 @@ import type { UserPreferences } from './userPreferences.type';
 /**
  * The AppContext type.
  *
- * The ComponentContext members (`locale`, `locales`, `darkMode`, `t`, `translate`) keep the shape ComponentContext gives them. `darkMode` follows the colour-scheme preference: read it as `ctx.darkMode`, never destructured.
+ * The ComponentContext members (`locale`, `locales`, `t`, `translate`) keep the shape ComponentContext gives them.
  */
 export type AppContext = ComponentContext &
   DataContext &
   TrackingService & {
     /**
-     * The tracking producer's send-policy input — the analytics projection, the Global Privacy Control signal, the `trackEvents` setting and the stored consent — so that layouts and components evaluate the send-policy functions of `tracking/sendPolicy.ts` against the one input the producer sends under.
+     * The tracking producer's send-policy input — the analytics projection, the Global Privacy Control signal, the `trackEvents` setting and the consent that applies — so that layouts and components evaluate the send-policy functions of `tracking/sendPolicy.ts` against the one input the producer sends under.
      * A reactive `{ readonly current }` handle: read it as `ctx.analyticsPolicy.current` inside a tracking scope, never through a destructured copy of `current`.
      */
     analyticsPolicy: ReactiveHandle<SendPolicyInput>;
@@ -93,7 +93,7 @@ export type AppContext = ComponentContext &
      */
     startSurveyPopupCountdown: (delay: number) => void;
     /**
-     * Set the user's data consent together with the date of giving or denying the consent. On a Contestant App route the choice is stored as `contestantDataConsent`, elsewhere as `dataCollection` (`consentPreferenceKey`).
+     * Set the user's data consent together with the date of giving or denying the consent. On a Contestant App route the choice is stored as `contestantDataConsent`, elsewhere as `dataCollection` (`consentPreferenceKey`), which also records that the tab held a research tracking id.
      * @param consent - The value for the consent
      */
     setDataConsent: (consent: UserDataCollectionConsent) => void;

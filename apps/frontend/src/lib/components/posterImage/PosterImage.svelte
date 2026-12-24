@@ -1,5 +1,5 @@
 <!--
-@component Display a poster across the width of its container, in its dark variant when the system prefers the dark colour scheme. The variant is chosen by the browser, so the first server-rendered paint is already the right one.
+@component Display a poster that fills the width of its container, or in a container that centers its items is no wider than its file. It shows its dark variant when the system prefers the dark colour scheme. The variant is chosen by the browser, so the first server-rendered paint is already the right one.
 
 ### Properties
 
@@ -24,7 +24,10 @@
   let { src, srcDark, alt, ...restProps }: PosterImageProps = $props();
 </script>
 
-<Image
-  image={{ url: src, urlDark: srcDark }}
-  alt={alt ?? ''}
-  {...concatClass(restProps, 'max-h-[40vh] w-full object-cover')} />
+<!-- The box a parent lays out: in a column that centers its items, the poster is no wider than its file. -->
+<div>
+  <Image
+    image={{ url: src, urlDark: srcDark }}
+    alt={alt ?? ''}
+    {...concatClass(restProps, 'max-h-[40vh] w-full object-cover')} />
+</div>

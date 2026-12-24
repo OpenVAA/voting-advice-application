@@ -3,7 +3,7 @@
 
 ### Dynamic component
 
-Accesses `AppContext` to set and read `userPreferences`. The choice shown and changed is the one of the app the current route belongs to (`consentPreferenceKey`): the Contestant App's own choice on its routes, the voter app's elsewhere. The description is `common.privacy.dataCollection.content`, or `common.privacy.dataCollection.contentTracked` while the tab holds a research tracking id (`research.holdsTrackingId`), with `privacy.dataCollection.info` as its note. It names no analytics provider. Whether the component is offered at all is decided by the page that renders it.
+Accesses `AppContext` to read and set the consent. The choice shown and changed is the one that applies on the current route (`analyticsPolicy.current.consent`): the Contestant App's own choice on its routes, the voter app's elsewhere. A voter grant that does not cover the research tracking id the tab holds is shown as no choice, so that it can be given again. The description is `common.privacy.dataCollection.content`, or `common.privacy.dataCollection.contentTracked` while the tab holds a research tracking id (`research.holdsTrackingId`), with `privacy.dataCollection.info` as its note. It names no analytics provider. Whether the component is offered at all is decided by the page that renders it.
 
 ### Properties
 
@@ -41,9 +41,13 @@ Accesses `AppContext` to set and read `userPreferences`. The choice shown and ch
 
   const ctx = getAppContext();
   const { userPreferences, setDataConsent, t } = ctx;
-  const choice = $derived(userPreferences.current[consentPreferenceKey(page.route.id)]);
+  // The consent that applies, which a stored choice may not do; the date is told only of a choice that applies.
+  const currentConsent = $derived(ctx.analyticsPolicy.current.consent);
+  const consentDate = $derived(
+    currentConsent ? userPreferences.current[consentPreferenceKey(page.route.id)]?.date : undefined
+  );
   function handleChange(consent: ConsentStatus) {
-    if (consent !== choice?.consent) setDataConsent(consent);
+    if (consent !== currentConsent) setDataConsent(consent);
     onChange?.(consent);
   }
 </script>
@@ -61,8 +65,8 @@ Accesses `AppContext` to set and read `userPreferences`. The choice shown and ch
       <p>{t('privacy.dataCollection.info')}</p>
     </div>
     <p class="mt-md text-center font-bold">
-      {t(assertTranslationKey(`privacy.dataConsentIntro.${choice?.consent ?? 'indetermined'}`), {
-        consentDate: new Date(choice?.date ?? '')
+      {t(assertTranslationKey(`privacy.dataConsentIntro.${currentConsent ?? 'indetermined'}`), {
+        consentDate: new Date(consentDate ?? '')
       })}
     </p>
   {/if}
@@ -70,15 +74,15 @@ Accesses `AppContext` to set and read `userPreferences`. The choice shown and ch
     onclick={() => handleChange('granted')}
     variant="main"
     iconPos="left"
-    disabled={choice?.consent === 'granted'}
-    icon={choice?.consent === 'granted' ? 'check' : undefined}
+    disabled={currentConsent === 'granted'}
+    icon={currentConsent === 'granted' ? 'check' : undefined}
     text={t('privacy.dataConsentLabel.granted')} />
   <Button
     onclick={() => handleChange('denied')}
     color="warning"
     iconPos="left"
-    disabled={choice?.consent === 'denied'}
-    icon={choice?.consent === 'denied' ? 'check' : undefined}
+    disabled={currentConsent === 'denied'}
+    icon={currentConsent === 'denied' ? 'check' : undefined}
     text={t('privacy.dataConsentLabel.denied')} />
   {#if description === 'modal'}
     <DataConsentInfoButton color="neutral" variant="normal" />

@@ -5,7 +5,7 @@
  *
  * ## Mechanism
  *
- * Dark mode is NOT "a UI toggle persisted via runeLocalStorage". `darkMode.svelte.ts` derives the theme SOLELY from `window.matchMedia('(prefers-color-scheme: dark)')` (constructor read + a `change` listener) — there is NO toggle button and NO client-side persistence write (no web-storage). Therefore:
+ * Dark mode is NOT "a UI toggle persisted via runeLocalStorage". The app's theme follows the `prefers-color-scheme` media query in CSS and in `<picture>` — there is NO toggle button and NO client-side persistence write (no web-storage). Therefore:
  *   - control the theme with Playwright's `page.emulateMedia({ colorScheme })` (NOT a toggle click);
  *   - "persisted across reload" is AUTOMATIC — the emulated media preference survives reloads, so no client-storage assertion is needed (or possible).
  *
@@ -15,9 +15,9 @@
  *
  * ## Rendered dark-mode signal
  *
- * The app has NO `dark` class on the document root; `darkMode.svelte.ts` derives `darkMode.current` SOLELY from `prefers-color-scheme` and consumers read that rune (logo/image `src`, header style). The authoritative, locale-independent, framework-rendered signal of the active theme is therefore the `prefers-color-scheme` media-query match itself — exactly what `darkMode.svelte.ts` reads. `expectTheme` reads that media match back via `page.evaluate(window.matchMedia(...).matches)` (no raw element locator nor text selector — the `no-restricted-locators` guard stays clean) and asserts it.
+ * The app has NO `dark` class on the document root; its CSS and its `<picture>` sources follow the `prefers-color-scheme` media query alone. The authoritative, locale-independent, framework-rendered signal of the active theme is therefore the `prefers-color-scheme` media-query match itself. `expectTheme` reads that media match back via `page.evaluate(window.matchMedia(...).matches)` (no raw element locator nor text selector — the `no-restricted-locators` guard stays clean) and asserts it.
  *
- * Because `darkMode.svelte.ts` reads the SAME media query, this is a faithful read of the app's theme source — emulating dark and asserting the dark match proves the app would render its dark theme.
+ * Because the CSS and the `<picture>` sources use the SAME media query, this is a faithful read of the app's theme source — emulating dark and asserting the dark match proves the app would render its dark theme.
  *
  * ## Surface
  *  - setColorScheme('dark'|'light') — emulate prefers-color-scheme (no toggle).
@@ -48,7 +48,7 @@ export function createThemeReader(page: Page): ThemeReaderFixture {
     },
 
     async expectTheme(scheme: ColorScheme): Promise<void> {
-      // Read the SAME media query darkMode.svelte.ts reads. Poll via expect.poll so the assertion is web-first (re-reads until it matches or times out) rather than a one-shot snapshot.
+      // Read the SAME media query the app's CSS and `<picture>` sources use. Poll via expect.poll so the assertion is web-first (re-reads until it matches or times out) rather than a one-shot snapshot.
       await expect
         .poll(() => page.evaluate(() => window.matchMedia('(prefers-color-scheme: dark)').matches))
         .toBe(scheme === 'dark');

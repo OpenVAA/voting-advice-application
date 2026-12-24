@@ -13,9 +13,11 @@ let appSettingsData = $state.raw<unknown>(undefined);
 let navigations = $state.raw(0);
 let url = new URL('http://localhost/');
 
-const { stubs, trackingLog } = vi.hoisted(() => {
+const { route, stubs, trackingLog } = vi.hoisted(() => {
+  const route: { id: string | null } = { id: null };
   const trackingLog: { input: { testCondition?: () => string | undefined } | undefined } = { input: undefined };
   return {
+    route,
     trackingLog,
     stubs: {
       component: {
@@ -53,7 +55,7 @@ vi.mock('$app/state', () => ({
       return { appSettingsData, navigations };
     },
     params: {},
-    route: { id: null },
+    route,
     get url() {
       return url;
     }
@@ -88,6 +90,7 @@ describe('AppContextProvider — test conditions and the research session', () =
     cleanup = undefined;
     appSettingsData = undefined;
     navigations = 0;
+    route.id = null;
     trackingLog.input = undefined;
     sessionStorage.clear();
     localStorage.clear();
@@ -147,6 +150,22 @@ describe('AppContextProvider — test conditions and the research session', () =
     flushSync();
     expect(instance.appSettings.matching.minimumAnswers).toBe(VARIANT_ANSWERS);
     expect(instance.research.testCondition).toBe('B');
+  });
+
+  it('records on a voter choice whether the tab held a tracking id, and never on a contestant choice', () => {
+    const instance = setup();
+    instance.setDataConsent('granted');
+    expect(instance.userPreferences.current.dataCollection?.consent).toBe('granted');
+    expect(instance.userPreferences.current.dataCollection?.coversTrackingId).toBeFalsy();
+
+    instance.applyResearchParams(new URL('http://localhost/?trackingId=r_1'));
+    instance.setDataConsent('granted');
+    expect(instance.userPreferences.current.dataCollection?.coversTrackingId).toBe(true);
+
+    route.id = '/contestant/privacy';
+    instance.setDataConsent('granted');
+    expect(instance.userPreferences.current.contestantDataConsent?.consent).toBe('granted');
+    expect(instance.userPreferences.current.contestantDataConsent).not.toHaveProperty('coversTrackingId');
   });
 
   it('assigns no new settings object when the active name does not change', () => {

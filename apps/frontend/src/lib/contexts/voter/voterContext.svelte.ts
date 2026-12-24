@@ -275,7 +275,6 @@ export class VoterContextProvider implements VoterContext {
   readonly openFeedbackModal!: AppContext['openFeedbackModal'];
   readonly locale!: AppContext['locale'];
   readonly locales!: AppContext['locales'];
-  readonly darkMode!: AppContext['darkMode'];
   readonly getRoute!: AppContext['getRoute'];
   readonly surveyLink!: AppContext['surveyLink'];
   readonly research!: AppContext['research'];
@@ -304,7 +303,7 @@ export class VoterContextProvider implements VoterContext {
     // Inheritance from other Contexts
     ////////////////////////////////////////////////////////////
     //
-    // `inheritContextMembers` forwards the app context's reactive accessors (`appSettings`, `dataRoot`, `darkMode`) as live accessors, where `Object.assign` would copy their construction-time values.
+    // `inheritContextMembers` forwards the app context's reactive accessors (`appSettings`, `dataRoot`) as live accessors, where `Object.assign` would copy their construction-time values.
     inheritContextMembers(this, this.#appContext);
 
     ////////////////////////////////////////////////////////////

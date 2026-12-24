@@ -1,19 +1,32 @@
 /**
- * `DataConsent`, mounted against a fake app context, for which stored consent choice it shows and changes: the Contestant App's own choice (`contestantDataConsent`) on a Contestant route, the voter app's (`dataCollection`) everywhere else; and for the inline description, which names the research identifier while the tab holds one.
+ * `DataConsent`, mounted against a fake app context whose `analyticsPolicy` applies the real `applicableConsent`, for which consent choice it shows and changes: the Contestant App's own choice (`contestantDataConsent`) on a Contestant route, the voter app's (`dataCollection`) everywhere else, and no choice when the stored voter grant does not cover the tracking id the tab holds; and for the inline description, which names the research identifier while the tab holds one.
  */
 
 import { flushSync, mount, unmount } from 'svelte';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { applicableConsent, consentPreferenceKey } from '#lib/contexts/app/tracking/sendPolicy.ts';
 import type { UserPreferences } from '#lib/contexts/app/userPreferences.type.ts';
 
 const { box, context, research, route, setDataConsent } = vi.hoisted(() => {
-  const box = { prefs: {} as Record<string, unknown> };
+  const box = {
+    prefs: {} as Record<string, unknown>,
+    consent: () => undefined as string | undefined,
+    dates: [] as Array<Date>
+  };
   const research = { testCondition: undefined, holdsTrackingId: false };
   const route: { id: string | null } = { id: null };
   const setDataConsent = vi.fn();
   const context = {
-    t: (key: string) => key,
+    t: (key: string, params?: { consentDate?: Date }) => {
+      if (params?.consentDate) box.dates.push(params.consentDate);
+      return key;
+    },
     setDataConsent,
+    analyticsPolicy: {
+      get current() {
+        return { consent: box.consent() };
+      }
+    },
     research,
     userPreferences: {
       get current() {
@@ -29,6 +42,13 @@ vi.mock('#lib/contexts/app/index.ts', () => ({ getAppContext: () => context }));
 vi.mock('#lib/contexts/component/index.ts', () => ({
   getComponentContext: () => ({ t: (key: string) => key, darkMode: false })
 }));
+
+// The policy input's consent, decided as the tracking service decides it.
+box.consent = () => {
+  const key = consentPreferenceKey(route.id);
+  const choice = (box.prefs as Partial<UserPreferences>)[key];
+  return applicableConsent({ key, choice, holdsTrackingId: research.holdsTrackingId });
+};
 
 const DataConsent = (await import('./DataConsent.svelte')).default;
 
@@ -50,6 +70,7 @@ describe('DataConsent — the choice of the current app', () => {
     if (component) unmount(component);
     component = undefined;
     target.remove();
+    research.holdsTrackingId = false;
     vi.clearAllMocks();
   });
 
@@ -92,6 +113,23 @@ describe('DataConsent — the choice of the current app', () => {
     button(GRANTED).click();
     expect(setDataConsent).toHaveBeenCalledWith('granted');
   });
+
+  it('offers and records a new grant when the stored one does not cover the held tracking id', () => {
+    route.id = '/(voters)';
+    research.holdsTrackingId = true;
+    render({ dataCollection: { consent: 'granted', date: '2026-10-19' } });
+    expect(button(GRANTED).disabled).toBe(false);
+    expect(button(DENIED).disabled).toBe(false);
+    button(GRANTED).click();
+    expect(setDataConsent).toHaveBeenCalledWith('granted');
+  });
+
+  it('shows a grant that covers a tracking id as made', () => {
+    route.id = '/(voters)';
+    research.holdsTrackingId = true;
+    render({ dataCollection: { consent: 'granted', date: '2026-10-19', coversTrackingId: true } });
+    expect(button(GRANTED).disabled).toBe(true);
+  });
 });
 
 describe('DataConsent — the inline description', () => {
@@ -106,8 +144,9 @@ describe('DataConsent — the inline description', () => {
   });
 
   /** Mount the component with its inline description and return the keys of its texts. */
-  function inlineKeys(): Array<string> {
-    box.prefs = {};
+  function inlineKeys(prefs: Partial<UserPreferences> = {}): Array<string> {
+    box.prefs = prefs as Record<string, unknown>;
+    box.dates = [];
     target = document.createElement('div');
     document.body.appendChild(target);
     component = mount(DataConsent, { target, props: { description: 'inline' } });
@@ -119,6 +158,19 @@ describe('DataConsent — the inline description', () => {
     const keys = inlineKeys();
     expect(keys).toContain('common.privacy.dataCollection.content');
     expect(keys).not.toContain('common.privacy.dataCollection.contentTracked');
+  });
+
+  it('tells the date of a choice that applies, and of no other', () => {
+    route.id = '/(voters)/privacy';
+    const dataCollection = { consent: 'granted', date: '2026-10-19' } as const;
+    expect(inlineKeys({ dataCollection })).toContain('privacy.dataConsentIntro.granted');
+    expect(box.dates.at(-1)).toEqual(new Date('2026-10-19'));
+    if (component) unmount(component);
+    target.remove();
+
+    research.holdsTrackingId = true;
+    expect(inlineKeys({ dataCollection })).toContain('privacy.dataConsentIntro.indetermined');
+    expect(box.dates.at(-1)).not.toEqual(new Date('2026-10-19'));
   });
 
   it('names the research identifier while the tab holds one', () => {

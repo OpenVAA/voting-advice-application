@@ -5,6 +5,7 @@
  *
  * What it pins:
  * - With no script, the front page shows the poster with its alt, the title, the overridden ingress, its test-id contract and the partner logos; after hydration it lists the same steps as `/intro`, item for item.
+ * - At desktop width the front page draws its poster no wider than the file it shows.
  * - Start leads where `/intro`'s Continue leads, and `/intro` stays reachable by its URL.
  * - Under `fi`, the partner with a Finnish replacement shows the replacement file, and every partner link opens a new tab with `rel="noopener noreferrer"`.
  * - With no script, the front page and a deep page carry the overridden share title and description, the stored share image as an absolute address with its alt, the localized front page as `og:url` and a large-image Twitter card; with no share image stored the preview takes the poster, and with neither the shipped 1200 × 630 default.
@@ -186,6 +187,18 @@ test.describe('perm-front-page: the front page, its link preview and sharing', (
       await expect(page.getByTestId(testIds.voter.home.aboutLink)).toBeVisible();
       await expect(page.getByTestId(testIds.voter.home.partnerLogo)).toHaveCount(PERM_FRONT_PAGE_PARTNERS.length);
     });
+  });
+
+  test('the front page poster is drawn no wider than its file at desktop width', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto(HOME_ROUTE);
+    const poster = page.getByRole('img', { name: POSTER_ALT });
+    const naturalWidth = () => poster.evaluate((image: HTMLImageElement) => image.naturalWidth);
+    await expect.poll(naturalWidth, { message: 'the poster did not load' }).toBeGreaterThan(0);
+
+    const drawnWidth = (await poster.boundingBox())?.width ?? 0;
+    expect(drawnWidth, 'the poster is not drawn').toBeGreaterThan(0);
+    expect(drawnWidth, 'the poster is drawn wider than its file').toBeLessThanOrEqual(await naturalWidth());
   });
 
   test('the front page steps equal the intro steps', async ({ page }) => {

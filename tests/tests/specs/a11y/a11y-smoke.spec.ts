@@ -211,7 +211,7 @@ for (const route of RAW_ROUTES) {
   });
 
   // dark-mode colour-contrast (WCAG 2.1 AA gated in both themes).
-  // Re-run the SAME axe scan under emulated `prefers-color-scheme: dark` — there is no toggle/storage; the OS-media emulation IS the dark-theme source (`darkMode.svelte.ts` reads matchMedia only). The dark token palette must clear contrast just like light, so the global 0-violation gate (via assertAxeGates, `-dark` label) catches any dark-only contrast regression.
+  // Re-run the SAME axe scan under emulated `prefers-color-scheme: dark` — there is no toggle/storage; the OS-media emulation IS the dark-theme source (the app's theme follows the `prefers-color-scheme` media query in CSS and in `<picture>`). The dark token palette must clear contrast just like light, so the global 0-violation gate (via assertAxeGates, `-dark` label) catches any dark-only contrast regression.
   test(`axe accessibility scan — ${route.name} (dark)`, async ({ page }, testInfo) => {
     await page.emulateMedia({ colorScheme: 'dark' });
     await page.goto(buildRoute({ route: route.routeId, locale: 'en' }));

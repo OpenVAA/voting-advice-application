@@ -345,7 +345,6 @@ export class ContestantContextProvider implements ContestantContext {
   readonly openFeedbackModal!: AppContext['openFeedbackModal'];
   readonly locale!: AppContext['locale'];
   readonly locales!: AppContext['locales'];
-  readonly darkMode!: AppContext['darkMode'];
   readonly getRoute!: AppContext['getRoute'];
   readonly surveyLink!: AppContext['surveyLink'];
   readonly research!: AppContext['research'];
@@ -385,7 +384,7 @@ export class ContestantContextProvider implements ContestantContext {
     //
     // LANDMINE: `logout` is overridden by a getter-ONLY prototype accessor (no setter — see the `get logout()` block below). Under SSR the server renderer executes in strict-mode ESM, where `Object.assign` ATTEMPTING to write the authContext's own-enumerable `logout` arrow onto a getter-only accessor throws `TypeError: Cannot set property logout ... which has only a getter`. "A prototype getter is not clobbered" is only half the story: the getter survives, but the WRITE itself throws. So we copy every authContext member EXCEPT `logout`; the inherited logout is already captured in `#authLogout` and wrapped by the prototype getter.
 
-    // Use inheritContextMembers (NOT Object.assign) so the bare reactive accessors (appSettings / dataRoot / darkMode) are forwarded as LIVE accessors; Object.assign would snapshot and freeze their reactivity for consumers.
+    // Use inheritContextMembers (NOT Object.assign) so the bare reactive accessors (appSettings / dataRoot) are forwarded as LIVE accessors; Object.assign would snapshot and freeze their reactivity for consumers.
     inheritContextMembers(this, this.#appContext);
     // `isAuthenticated` and `logoutFailed` are left out as well: copying either would freeze the value read at construction, so a change that keeps this context mounted would never reach a consumer. Each is forwarded live by a prototype getter below, and assigning to that getter-only accessor here would throw as `logout` does.
     const {

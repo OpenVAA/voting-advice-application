@@ -7,14 +7,14 @@
 - Render the `Layout` component for the Voter App
 - Mounts the Voter App's `DrawerHost`
 - Queues the possible Voter App notification
-- Queues the data consent popup if necessary
+- Queues the data consent popup while the voter has a choice to make, again if a research tracking id arrives that the given consent does not cover
 - Shows a maintenance page while the project is closed for voters
 - Puts the link-preview tags in the page head on every Voter App page, the maintenance page included (`OpenGraphTags`)
 
 ### Settings
 
 - `projectClosed`: Shows the maintenance page in place of the Voter App while the project is closed for voters.
-- `analytics.trackEvents`: Affects whether the data consent popup is shown, through `shouldShowVoterPrompt` with the analytics projection, the Global Privacy Control signal and the stored consent choice (`ctx.analyticsPolicy.current`).
+- `analytics.trackEvents`: Affects whether the data consent popup is shown, through `shouldShowVoterPrompt` with the analytics projection, the Global Privacy Control signal and the consent that applies (`ctx.analyticsPolicy.current`).
 - `header.showHelp`: Whether the help button is shown in the header.
 - `header.showFeedback`: Whether the feedback button is shown in the header.
 - `header.showShare`: Whether the share button is shown in the header.
@@ -22,7 +22,7 @@
 -->
 
 <script lang="ts">
-  import { onMount } from 'svelte';
+  import { onMount, untrack } from 'svelte';
   import { Layout, MaintenancePage } from '#layouts/main/index.ts';
   import { DrawerHost } from '#lib/components/modal/drawerHost/index.ts';
   import { Notification } from '#lib/components/notification/index.ts';
@@ -78,9 +78,26 @@
         props: { data: appSettings.notifications.voterApp }
       });
     }
-    // Ask for event tracking consent when the send policy says the voter has a choice to make and has not made it
-    if (shouldShowVoterPrompt({ ...ctx.analyticsPolicy.current, voterAppAccessible: !appSettings.projectClosed }))
-      popupQueue.push({ component: DataConsentPopup });
+  });
+
+  // Ask for event tracking consent when the send policy says the voter has a choice to make and has not made it. This follows the policy after mount, because the root layout applies the tab's research tracking id only after this layout has mounted, and a consent that does not cover it no longer applies then. A closed prompt always leaves a choice, so it is not shown again.
+  let consentPromptQueued = false;
+  $effect(() => {
+    const hasChoiceToMake = shouldShowVoterPrompt({
+      ...ctx.analyticsPolicy.current,
+      voterAppAccessible: !appSettings.projectClosed
+    });
+    if (!hasChoiceToMake || consentPromptQueued) return;
+    consentPromptQueued = true;
+    // `push` reads the queue, which must not become a dependency.
+    untrack(() =>
+      popupQueue.push({
+        component: DataConsentPopup,
+        onClose: () => {
+          consentPromptQueued = false;
+        }
+      })
+    );
   });
 
   const menuId = 'voter-app-menu';

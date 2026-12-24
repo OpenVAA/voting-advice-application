@@ -19,6 +19,7 @@ const { context, research, route, setDataConsent } = vi.hoisted(() => {
     t: (key: string) => key,
     setDataConsent,
     research,
+    analyticsPolicy: { current: { consent: undefined } },
     userPreferences: {
       get current() {
         return {};

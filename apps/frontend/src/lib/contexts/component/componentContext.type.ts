@@ -1,6 +1,4 @@
 import type { I18nContext } from '../i18n';
 
-export type ComponentContext = I18nContext & {
-  /** True if dark mode is preferred. */
-  darkMode: boolean;
-};
+/** What the base components read: the i18n surface. */
+export type ComponentContext = I18nContext;

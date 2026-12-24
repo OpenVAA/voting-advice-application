@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  applicableConsent,
   isGlobalPrivacyControlSet,
   mayAttachVisitId,
   mayFillVisitId,
@@ -10,7 +11,7 @@ import {
   shouldShowVoterPrompt
 } from './sendPolicy';
 import type { AnalyticsProjection, ConsentMode, VisitIdMode } from '#lib/analytics/modes.ts';
-import type { ConsentStatus } from '../userPreferences.type';
+import type { ConsentChoice, ConsentStatus } from '../userPreferences.type';
 import type { SendPolicyInput } from './sendPolicy';
 
 const ACTIVE = [true, false] as const;
@@ -195,6 +196,44 @@ describe('the send-policy truth table, over every combination of inputs', () => 
     );
     expect(shouldShowContestantOptOut(row)).toBe(usable && row.trackEvents && consentMode === 'gated');
     expect(mayFillVisitId(row)).toBe(visitIdMode === 'memory' && events);
+  });
+});
+
+describe('applicableConsent', () => {
+  const DATE = '2026-10-19';
+  const GRANTED: ConsentChoice = { consent: 'granted', date: DATE };
+  const GRANTED_TRACKED: ConsentChoice = { ...GRANTED, coversTrackingId: true };
+  const DENIED: ConsentChoice = { consent: 'denied', date: DATE };
+
+  it('reads a voter grant that does not cover a tracking id as not made while the tab holds one', () => {
+    expect(applicableConsent({ key: 'dataCollection', choice: GRANTED, holdsTrackingId: true })).toBeUndefined();
+    expect(
+      applicableConsent({
+        key: 'dataCollection',
+        choice: { ...GRANTED, coversTrackingId: false },
+        holdsTrackingId: true
+      })
+    ).toBeUndefined();
+  });
+
+  it('lets a voter grant that covers a tracking id stand, with and without one held', () => {
+    for (const holdsTrackingId of [true, false])
+      expect(applicableConsent({ key: 'dataCollection', choice: GRANTED_TRACKED, holdsTrackingId })).toBe('granted');
+  });
+
+  it('lets every voter choice stand while the tab holds no tracking id', () => {
+    expect(applicableConsent({ key: 'dataCollection', choice: GRANTED, holdsTrackingId: false })).toBe('granted');
+    expect(applicableConsent({ key: 'dataCollection', choice: DENIED, holdsTrackingId: false })).toBe('denied');
+    expect(applicableConsent({ key: 'dataCollection', choice: undefined, holdsTrackingId: false })).toBeUndefined();
+  });
+
+  it('lets a refusal stand whether or not it was made while a tracking id was held', () => {
+    expect(applicableConsent({ key: 'dataCollection', choice: DENIED, holdsTrackingId: true })).toBe('denied');
+  });
+
+  it("leaves the Contestant App's own choice as it is stored", () => {
+    expect(applicableConsent({ key: 'contestantDataConsent', choice: GRANTED, holdsTrackingId: true })).toBe('granted');
+    expect(applicableConsent({ key: 'contestantDataConsent', choice: DENIED, holdsTrackingId: true })).toBe('denied');
   });
 });
 

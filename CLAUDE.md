@@ -316,7 +316,7 @@ See `packages/dev-seed/README.md` for authoring custom templates (mixing `fixed[
 
 ### Context Destructuring Rule (Svelte 5)
 
-**Two property classes, two prohibitions.** OpenVAA's Svelte 5 contexts (`getVoterContext()`, `getContestantContext()`, `getAppContext()`) expose _stable references_ — `t`, `getRoute`, `answers`, `userData`, the lifecycle functions — which are safe to destructure, and _reactive accessors_ — `appSettings`, `dataRoot`, `locale`, `darkMode`, `selectedElections`, `opinionQuestions`, `matches` and some twenty more — which are not.
+**Two property classes, two prohibitions.** OpenVAA's Svelte 5 contexts (`getVoterContext()`, `getContestantContext()`, `getAppContext()`) expose _stable references_ — `t`, `getRoute`, `answers`, `userData`, the lifecycle functions — which are safe to destructure, and _reactive accessors_ — `appSettings`, `dataRoot`, `locale`, `selectedElections`, `opinionQuestions`, `matches` and some twenty more — which are not.
 
 - **NEVER destructure a reactive accessor.** Destructuring invokes the getter once at component-init and binds the captured value — usually the initial empty array — as a static local that never updates again. Read `ctx.X` instead, so the getter is re-invoked inside the tracking scope on every read.
 - **NEVER bind `dataRoot` to an intermediate read alias.** It is identity-stable behind a private `#version` counter, so `const dataRoot = $derived(ctx.dataRoot)` recomputes but yields the same reference, Svelte 5 skips downstream notification, and the consumer keeps its pre-mount snapshot on cold / direct-URL entry. Read `ctx.dataRoot.<prop>` directly inside the consuming tracking scope.

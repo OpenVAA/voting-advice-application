@@ -49,8 +49,7 @@ const { t, getRoute } = getVoterContext();
 
 Getters returning `$state`- or `$derived`-backed values that change over time. `appSettings`,
 `dataRoot` and `locale` (which became reactive accessors in v2.13 Phase 113 — the handle flatten;
-previously stable `{ current }` handles, now bare reactive fields) and `darkMode`, which follows the
-colour-scheme preference. Plus: `selectedElections`,
+previously stable `{ current }` handles, now bare reactive fields). Plus: `selectedElections`,
 `selectedConstituencies`, `opinionQuestions`, `infoQuestions`, `infoQuestionCategories`,
 `opinionQuestionCategories`, `questionBlocks`, `unansweredOpinionQuestions`,
 `unansweredRequiredInfoQuestions`, `requiredInfoQuestions`, `answersLocked`,
