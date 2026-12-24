@@ -1,0 +1,92 @@
+{
+  "adminApp.support": {
+    "bulk": {
+      "delete": "Poista",
+      "deleteBody": "Valitut pyynnöt poistetaan pysyvästi: {count}. Tätä ei voi perua.",
+      "deleteConfirm": "Poista pyynnöt",
+      "deleteTitle": "Poistetaanko valitut pyynnöt?",
+      "label": "Toiminnot valituille pyynnöille",
+      "note": "Ratkaisun muistiinpano (valinnainen)",
+      "noteHint": "Tallennetaan pyyntöihin, jotka ratkaiset, avaat uudelleen tai merkitset roskapostiksi. Vain sovelluksen ylläpitäjät ja toimittajat näkevät sen.",
+      "reopen": "Avaa uudelleen",
+      "resolve": "Merkitse ratkaistuksi",
+      "selected": "Valittuja pyyntöjä: {count}",
+      "spam": "Merkitse roskapostiksi"
+    },
+    "columns": {
+      "category": "Luokka",
+      "created": "Vastaanotettu",
+      "details": "Viesti ja tiedot",
+      "notification": "Sähköposti-ilmoitus",
+      "reference": "Viite",
+      "status": "Tila"
+    },
+    "details": {
+      "context": "Viestin mukana lähetetyt tiedot",
+      "entity": "Ehdokas",
+      "message": "Viesti",
+      "noReply": "Lähettäjä ei antanut vastausosoitetta.",
+      "note": "Ratkaisun muistiinpano",
+      "purged": "Tämän pyynnön henkilötiedot on poistettu.",
+      "replyEmail": "Vastausosoite",
+      "signedIn": "Lähettäjä oli kirjautunut sisään.",
+      "summary": "Viesti ja tiedot: {reference}",
+      "unverified": "vahvistamaton",
+      "userAgent": "Selain",
+      "verified": "vahvistettu"
+    },
+    "empty": "Avoimia tukipyyntöjä ei ole.",
+    "filters": {
+      "allCategories": "Kaikki luokat",
+      "apply": "Näytä pyynnöt",
+      "category": "Luokka",
+      "status": "Tila"
+    },
+    "intro": "Tukilomakkeella lähetetyt viestit, vanhin ensin. Vastaa lähettäjälle sähköpostilla, jos hän antoi osoitteen.",
+    "loadFailed": "Tukipyyntöjä ei voitu ladata.",
+    "noResults": "Mikään pyyntö ei vastaa tätä näkymää.",
+    "notify": {
+      "deferred": "Ei lähetetty: liikaa pyyntöjä tunnin sisällä",
+      "failed": "Ei lähetetty: sähköpostin lähetys epäonnistui",
+      "noRecipient": "Ei lähetetty: kukaan ei ole pyytänyt ilmoitusta",
+      "pending": "Odottaa lähetystä",
+      "sending": "Lähetetään",
+      "sent": "Lähetetty"
+    },
+    "optIn": {
+      "hint": "Saat sähköpostin tämän projektin uusista pyynnöistä. Kun pyyntöjä saapuu tunnin sisällä paljon, osasta ei lähetetä omaa sähköpostia, ja myöhempi sähköposti kertoo, kuinka monta odottaa.",
+      "label": "Lähetä minulle sähköposti uusista pyynnöistä",
+      "off": "Et enää saa sähköpostia uusista pyynnöistä.",
+      "on": "Saat nyt sähköpostia uusista pyynnöistä."
+    },
+    "pageOutOfRange": "Tällä sivulla ei ole pyyntöjä.",
+    "pager": {
+      "firstPage": "Siirry ensimmäiselle sivulle"
+    },
+    "regionLabel": "Tukipyynnöt",
+    "result": {
+      "changed": "Muuttuneet sivun lataamisen jälkeen, jätetty ennalleen: {references}.",
+      "deleted": "Poistettuja pyyntöjä: {count}.",
+      "done": "Päivitettyjä pyyntöjä: {count}.",
+      "failed": "Toiminto ei onnistunut. Yritä uudelleen.",
+      "forbidden": "Sinulla ei ole oikeutta muuttaa tukipyyntöjä.",
+      "invalid": "Toimintoa ei hyväksytty. Lataa sivu uudelleen ja yritä uudelleen.",
+      "notFound": "Ei enää tämän projektin jonossa: {references}."
+    },
+    "search": {
+      "placeholder": "Viite, viesti tai sähköpostiosoite"
+    },
+    "select": {
+      "all": "Valitse kaikki tämän sivun pyynnöt",
+      "row": "Valitse pyyntö {reference}"
+    },
+    "status": {
+      "all": "Kaikki tilat",
+      "open": "Avoin",
+      "resolved": "Ratkaistu",
+      "spam": "Roskaposti"
+    },
+    "title": "Tuki",
+    "total": "Pyyntöjä: {total}"
+  }
+}

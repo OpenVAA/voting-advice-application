@@ -1,0 +1,44 @@
+{
+  "ext": {
+    "fixture": {
+      "nav": "Oversigt over testdata",
+      "title": "Oversigt over testdata",
+      "intro": "Denne side hører til testdata for en downstream-installation. Den viser dine projekter og de opgaver, der venter i dem.",
+      "failure": "En del af siden kunne ikke indlæses. Prøv igen senere.",
+      "projects": {
+        "heading": "Dine projekter",
+        "caption": "Projekter, du administrerer",
+        "name": "Navn",
+        "status": "Status",
+        "empty": "Du administrerer ingen projekter."
+      },
+      "status": {
+        "active": "Aktivt",
+        "suspended": "Suspenderet",
+        "archived": "Arkiveret"
+      },
+      "queue": {
+        "heading": "Ventende opgaver",
+        "total": "Ventende opgaver i alle dine projekter: {total}",
+        "caption": "De første ventende opgaver",
+        "project": "Projekt",
+        "kind": "Type",
+        "empty": "Intet venter."
+      },
+      "kind": {
+        "requestedParty": "Anmodet parti",
+        "requestedAlliance": "Anmodet alliance",
+        "provisional": "Ubekræftet parti",
+        "unconfirmed": "Ubekræftet nominering",
+        "nameChange": "Navneændring"
+      },
+      "ping": {
+        "heading": "Serverkontrol",
+        "button": "Kontakt serveren",
+        "answer": "Serveren svarede."
+      },
+      "mark": "Testdataens mærke: en firkant med et flueben",
+      "selection": "Dine projekter"
+    }
+  }
+}

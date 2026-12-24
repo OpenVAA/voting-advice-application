@@ -1,0 +1,17 @@
+{
+  "adminApp.languageFeatures": {
+    "targetLanguage": {
+      "label": "Målsprog",
+      "help": "Sproget som indholdet skal genereres på. Spørgsmål vil blive behandlet og resultater gemt på dette sprog."
+    },
+    "generate": {
+      "questionScope": "Spørgsmålsvalg",
+      "loadingQuestionsFailed": "Valgets spørgsmål kunne ikke indlæses. Genindlæs siden for at prøve igen.",
+      "reasons": {
+        "noLanguage": "Dette værktøj understøtter ingen af projektets sprog.",
+        "noElection": "Vælg først et valg.",
+        "noQuestions": "Vælg mindst ét spørgsmål."
+      }
+    }
+  }
+}

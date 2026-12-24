@@ -1,0 +1,28 @@
+{
+  "about": {
+    "content": "De Wal-Kompass vergläicht d’Meenungen, déi Dir agitt, mat deene vun de Kandidat*innen an de Parteien. D’Resultater kréien e Match-Score: de Prozentsaz, dee weist, wéi staark Dir mat hinnen averstane sidd.\n\n- E Score vun 100 bedeit, datt Dir bei alle Froen, déi Dir beäntwert hutt, vollstänneg averstane sidd.\n- E Score vun 0 bedeit, datt Dir bei kenger vun de Froen averstane sidd.\n- E Score tëscht dësen zwee Extremer bedeit, datt Dir bei e puer Froen averstane sidd a bei aneren net.",
+    "feedback": {
+      "title": "Feedback"
+    },
+    "organizationMatching": {
+      "content": [
+        {
+          "declarations": ["input organizationMatching"],
+          "selectors": ["organizationMatching"],
+          "match": {
+            "organizationMatching=answersOnly": "D’Parteiresultater goufe berechent op Basis vun de Reaktioune vun de Parteien.",
+            "organizationMatching=impute": "D’Parteiresultater goufe berechent op Basis vun hiren Äntwerten oder, wann eng Partei d’Froe net beäntwert huet, aus dem Modus oder der Median vun den Äntwerte vun hire Kandidat*inne am Walbezierk.\n\nGitt weg, datt d’Kandidat*inne vun enger Partei bei bestëmmte Froen net mat hirer Partei averstanen sinn; dës berechent Positioun spigelt dofir eventuell net komplett déi offiziell Haltung vun der Partei erëm.",
+            "organizationMatching=*": "D’Parteiresultater goufe berechent op Basis vun hiren Äntwerten oder, wann eng Partei d’Froe net beäntwert huet, op Basis vun den Äntwerte vu senge Kandidat*inne am Walbezierk."
+          }
+        }
+      ],
+      "title": "Iwwereneestëmmung mat de Parteien"
+    },
+    "source": {
+      "content": "De Quellcode vun der Applikatioun ass verfügbar op",
+      "sitename": "GitHub",
+      "title": "Quellcode"
+    },
+    "title": "Wéi funktionéiert dës Applikatioun?"
+  }
+}

@@ -1,0 +1,18 @@
+{
+  "adminApp.argumentCondensation": {
+    "title": "Argumentkondensation",
+    "description": "Kondensera och hantera argument för åsiktsfrågor.",
+    "generate": {
+      "allQuestions": "Generera argument för alla åsiktsfrågor",
+      "button": "Generera argument",
+      "buttonLoading": "Genererar...",
+      "noQuestionsForElection": "Inga åsiktsfrågor hittades för det valda valet.",
+      "selectElection": "Välj val",
+      "selectElectionPlaceholder": "Välj ett val...",
+      "selectedQuestions": "Generera argument endast för valda frågor",
+      "selectAll": "Välj alla",
+      "unselectAll": "Avmarkera alla",
+      "failed": "Jobbet kunde inte startas. Försök igen."
+    }
+  }
+}

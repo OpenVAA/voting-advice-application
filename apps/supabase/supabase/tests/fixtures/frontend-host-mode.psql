@@ -1,0 +1,40 @@
+-- frontend-host-mode.psql: test_project_subdomain_set, the test instrument of the frontend's host-mode E2E run
+--
+-- Installed only by `tests/scripts/e2e-run.sh` under PLAYWRIGHT_FRONTEND_HOST_MODE, never by schema/ or a migration, so a deployment never holds it. The same wrapper drops it at the start of every run without that variable and in the opt-in run's teardown, so no other run finds it installed. It is idempotent. The file is named `.psql` so that `supabase test db`, which runs every `.sql` and `.pg` file under supabase/tests as a test, does not run it as one.
+--
+-- A host-mode frontend serves a project only on a verified host. The service role does not write `public.project_domains`, so this SECURITY DEFINER function, the service role's alone, writes a `subdomain` host under the deployment's tenant zone for a project, primary when the project has none yet. The host is verified only because the subdomain trigger (306-project-domains.sql) verifies every subdomain host on insert; the same trigger refuses a reserved label (OV102) and a deployment with no tenant zone (OV103).
+BEGIN;
+
+-- test_project_subdomain_set: a project's subdomain host under the tenant zone, for the frontend host-mode run only; answers the host
+CREATE OR REPLACE FUNCTION public.test_project_subdomain_set (p_project_id uuid, p_label text) RETURNS text LANGUAGE plpgsql SECURITY DEFINER
+SET
+  search_path = '' AS $$
+DECLARE
+  v_host text;
+BEGIN
+  SELECT p_label || '.' || s.tenant_zone INTO v_host FROM private.deployment_settings s;
+  INSERT INTO public.project_domains (host, project_id, kind, is_primary)
+  VALUES (
+    v_host,
+    p_project_id,
+    'subdomain',
+    NOT EXISTS (SELECT 1 FROM public.project_domains d WHERE d.project_id = p_project_id AND d.is_primary)
+  )
+  ON CONFLICT (host) DO NOTHING;
+  RETURN v_host;
+END;
+$$;
+
+REVOKE
+EXECUTE ON FUNCTION public.test_project_subdomain_set (uuid, text)
+FROM
+  PUBLIC,
+  anon,
+  authenticated;
+
+GRANT
+EXECUTE ON FUNCTION public.test_project_subdomain_set (uuid, text) TO service_role;
+
+COMMIT;
+
+NOTIFY pgrst, 'reload schema';

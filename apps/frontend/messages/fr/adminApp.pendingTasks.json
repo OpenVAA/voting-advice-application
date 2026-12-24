@@ -1,0 +1,284 @@
+{
+  "adminApp.pendingTasks": {
+    "acceptEffect": {
+      "ambiguous": {
+        "alliance": "Plusieurs alliances portent ce nom : accepter exige de choisir celle à laquelle rattacher.",
+        "party": "Plusieurs partis portent ce nom : accepter exige de choisir celui auquel rattacher."
+      },
+      "create": "Accepter crée {party}.",
+      "link": "Accepter rattache ces candidatures à {party}."
+    },
+    "bulk": {
+      "accept": "Accepter ({count})",
+      "acceptTitle": "Accepter les tâches sélectionnées ?",
+      "confirmAccept": "Accepter",
+      "confirmReject": "Rejeter",
+      "counts": {
+        "approve": "Approuver le changement de nom : {count}",
+        "confirm": "Confirmer : {count}",
+        "create": "Créer le parti ou l’alliance demandé : {count}",
+        "delete": {
+          "alliance": "Supprimer l’alliance non confirmée : {count}",
+          "party": "Supprimer le parti non confirmé : {count}"
+        },
+        "link": "Rattacher au parti ou à l’alliance existant : {count}",
+        "reject": "Rejeter : {count}"
+      },
+      "label": "Actions groupées",
+      "reason": "Motif (facultatif, affiché aux candidats)",
+      "reject": "Rejeter ({count})",
+      "rejectTitle": "Rejeter les tâches sélectionnées ?",
+      "selected": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=0": "Aucune tâche sélectionnée",
+            "count=1": "1 tâche sélectionnée",
+            "count=*": "{count} tâches sélectionnées"
+          }
+        }
+      ],
+      "skipped": {
+        "needsChoice": {
+          "alliance": "Plusieurs alliances portent ce nom. Choisissez-en une dans la tâche elle-même.",
+          "party": "Plusieurs partis portent ce nom. Choisissez-en un dans la tâche elle-même."
+        },
+        "notApplicable": "Rejeter laisse une candidature non confirmée telle quelle.",
+        "parentRequired": {
+          "alliance": "L’élection exige une alliance. Rattachez ou fusionnez dans la tâche elle-même.",
+          "party": "L’élection exige un parti. Rattachez ou fusionnez dans la tâche elle-même."
+        }
+      },
+      "skippedHeading": "Laissées de côté : {count}"
+    },
+    "columns": {
+      "actions": "Traitement",
+      "contestant": "Candidat",
+      "currentName": "Nom actuel",
+      "details": "Détails",
+      "election": "Élection",
+      "kind": "Type",
+      "newName": "Nom demandé",
+      "nomination": "Candidature",
+      "nominations": "Candidatures",
+      "party": "Parti",
+      "requested": "En attente depuis",
+      "requestedName": "Nom demandé",
+      "subject": "Tâche"
+    },
+    "createParty": {
+      "invalidColor": "La couleur n’est pas un code hexadécimal comme #2546a8. Corrigez-la ou videz le champ avant de créer.",
+      "logoFailed": "Le parti a été créé, mais son logo n'a pas été enregistré.",
+      "nameMissing": "Remplissez le nom marqué comme obligatoire avant de créer.",
+      "openParty": "Ouvrir le parti pour ajouter son logo",
+      "submitAlliance": "Créer l'alliance et rattacher",
+      "submitParty": "Créer le parti et rattacher",
+      "titleAlliance": "Créer une alliance",
+      "titleParty": "Créer un parti"
+    },
+    "description": "Demandes et candidatures en attente d’un administrateur, les plus anciennes d’abord.",
+    "empty": "Il n’y a aucune tâche en attente.",
+    "filters": {
+      "all": "Tous",
+      "apply": "Appliquer",
+      "kind": "Type"
+    },
+    "group": {
+      "candidates": [
+        {
+          "declarations": ["input count", "input name", "input election"],
+          "selectors": ["count"],
+          "match": {
+            "count=0": "{name} · {election} · Aucun candidat",
+            "count=1": "{name} · {election} · 1 candidat",
+            "count=*": "{name} · {election} · {count} candidats"
+          }
+        }
+      ],
+      "organizations": [
+        {
+          "declarations": ["input count", "input name", "input election"],
+          "selectors": ["count"],
+          "match": {
+            "count=0": "{name} · {election} · Aucun parti",
+            "count=1": "{name} · {election} · 1 parti",
+            "count=*": "{name} · {election} · {count} partis"
+          }
+        }
+      ]
+    },
+    "kinds": {
+      "nameChange": "Changement de nom",
+      "provisional": {
+        "alliance": "Alliance non confirmée",
+        "any": "Parti ou alliance non confirmé",
+        "party": "Parti non confirmé"
+      },
+      "requestedAlliance": "Alliance demandée",
+      "requestedParty": "Parti demandé",
+      "unconfirmed": "Candidature non confirmée"
+    },
+    "loadFailed": "Les tâches en attente n’ont pas pu être chargées. Veuillez réessayer.",
+    "nameWithShort": "{name} ({short})",
+    "noName": "Sans nom",
+    "noResults": "Aucune tâche ne correspond à la recherche et aux filtres.",
+    "outcomes": {
+      "ambiguous": {
+        "alliance": "Plusieurs alliances portent ce nom. Choisissez celle à laquelle rattacher.",
+        "party": "Plusieurs partis portent ce nom. Choisissez celui auquel rattacher."
+      },
+      "changed": "Quelqu’un d’autre a modifié ceci entre-temps. La file affiche maintenant l’état actuel.",
+      "done": "Fait.",
+      "duplicate": {
+        "alliance": "Une alliance portant ce nom existe déjà.",
+        "party": "Un parti portant ce nom existe déjà."
+      },
+      "failed": "Une erreur s’est produite. Veuillez réessayer.",
+      "forbidden": "Vous n’êtes pas autorisé à faire ceci.",
+      "notFound": "La tâche est introuvable. Elle a peut-être déjà été traitée.",
+      "parentRequired": {
+        "alliance": "Cette élection exige une alliance : la candidature ne peut pas rester sans alliance.",
+        "party": "Cette élection exige un parti : la candidature ne peut pas rester sans parti."
+      }
+    },
+    "pager": {
+      "total": [
+        {
+          "declarations": ["input total"],
+          "selectors": ["total"],
+          "match": {
+            "total=0": "Aucune tâche",
+            "total=1": "1 tâche",
+            "total=*": "{total} tâches"
+          }
+        }
+      ]
+    },
+    "parentRequired": {
+      "group": {
+        "alliance": "Cette élection exige une alliance : une candidature refusée doit en recevoir une autre.",
+        "party": "Cette élection exige un parti : une candidature refusée doit en recevoir un autre."
+      },
+      "provisional": {
+        "alliance": "Cette élection exige une alliance : cette alliance ne peut être supprimée qu’en la fusionnant avec une autre.",
+        "party": "Cette élection exige un parti : ce parti ne peut être supprimé qu’en le fusionnant avec un autre."
+      }
+    },
+    "provisional": {
+      "children": {
+        "alliance": [
+          {
+            "declarations": ["input count"],
+            "selectors": ["count"],
+            "match": {
+              "count=0": "Aucune candidature sous cette alliance",
+              "count=1": "1 candidature sous cette alliance",
+              "count=*": "{count} candidatures sous cette alliance"
+            }
+          }
+        ],
+        "party": [
+          {
+            "declarations": ["input count"],
+            "selectors": ["count"],
+            "match": {
+              "count=0": "Aucune candidature sous ce parti",
+              "count=1": "1 candidature sous ce parti",
+              "count=*": "{count} candidatures sous ce parti"
+            }
+          }
+        ]
+      },
+      "openParty": "Ouvrir le parti pour le confirmer"
+    },
+    "readOnly": "Vous voyez les tâches en attente, mais les traiter nécessite une autorisation que vous n’avez pas.",
+    "regionLabel": "Tableau des tâches en attente",
+    "resolve": {
+      "alliance": "Rattacher à une alliance",
+      "choose": "Choisir…",
+      "chooseFirst": "Choisissez le parti ou l’alliance de rattachement.",
+      "createAlliance": "Créer une nouvelle alliance…",
+      "createParty": "Créer un nouveau parti…",
+      "limit": "Au plus {max} candidatures peuvent être traitées à la fois. Traitez le reste du groupe ensuite.",
+      "link": "Rattacher",
+      "members": "Candidatures",
+      "noneSelected": "Sélectionnez au moins une candidature pour traiter la demande.",
+      "parentsFailed": {
+        "alliance": "Les alliances n'ont pas pu être chargées : aucune ne peut être choisie. Rechargez la page pour réessayer.",
+        "party": "Les partis n'ont pas pu être chargés : aucun ne peut être choisi. Rechargez la page pour réessayer."
+      },
+      "party": "Rattacher à un parti",
+      "reject": "Rejeter la demande",
+      "title": "Traiter la demande pour {name} ({election})"
+    },
+    "result": {
+      "failed": "Les tâches n’ont pas pu être traitées. Veuillez réessayer.",
+      "forbidden": "Vous n’êtes pas autorisé à traiter ces tâches.",
+      "heading": "Résultats",
+      "invalid": "Les tâches n’ont pas pu être traitées telles qu’envoyées. Rechargez la page et réessayez.",
+      "noticeFailed": "Les décisions ont été enregistrées, mais l’e-mail n’a pas pu être envoyé à tous les candidats."
+    },
+    "row": {
+      "approve": "Approuver",
+      "approvePrompt": "Approuver le changement de nom ?",
+      "confirm": "Confirmer",
+      "confirmNominationBody": "Les électeurs voient la candidature dès que le candidat et son parti sont confirmés.",
+      "confirmNominationPrompt": "Confirmer cette candidature ?",
+      "confirmPartyBody": {
+        "alliance": "La candidature de l’alliance dans cette élection et cette circonscription est confirmée. Les électeurs la voient dès que l’alliance elle-même est confirmée.",
+        "party": "La candidature du parti dans cette élection et cette circonscription est confirmée. Les électeurs la voient dès que le parti lui-même est confirmé."
+      },
+      "confirmPartyPrompt": {
+        "alliance": "Confirmer cette alliance ?",
+        "party": "Confirmer ce parti ?"
+      },
+      "delete": "Supprimer",
+      "deleteBody": {
+        "alliance": "Ses candidatures restent sans alliance.",
+        "party": "Ses candidatures restent sans parti."
+      },
+      "deletePrompt": {
+        "alliance": "Supprimer cette alliance ?",
+        "party": "Supprimer ce parti ?"
+      },
+      "merge": "Fusionner…",
+      "mergeBody": {
+        "alliance": "Ses candidatures passent sous l’alliance choisie, et elle est supprimée.",
+        "party": "Ses candidatures passent sous le parti choisi, et il est supprimé."
+      },
+      "mergeChooseFirst": {
+        "alliance": "Choisissez l’alliance de destination de la fusion.",
+        "party": "Choisissez le parti de destination de la fusion."
+      },
+      "mergeConfirm": "Fusionner",
+      "mergeParent": {
+        "alliance": "Alliance de destination",
+        "party": "Parti de destination"
+      },
+      "mergeTitle": {
+        "alliance": "Fusionner {name} dans une autre alliance",
+        "party": "Fusionner {name} dans un autre parti"
+      },
+      "reason": "Motif (facultatif, affiché au candidat)",
+      "rejectName": "Rejeter",
+      "rejectNamePrompt": "Rejeter le changement de nom ?",
+      "resolve": "Traiter…"
+    },
+    "search": {
+      "placeholder": "Nom, parti ou circonscription"
+    },
+    "select": {
+      "all": "Tout sélectionner sur cette page",
+      "row": "Sélectionner {subject}"
+    },
+    "subject": {
+      "group": "{name} · {election}"
+    },
+    "title": "Tâches en attente",
+    "unconfirmed": {
+      "entityUnconfirmed": "Le candidat n’est pas confirmé non plus.",
+      "symbol": "N° {symbol}"
+    }
+  }
+}

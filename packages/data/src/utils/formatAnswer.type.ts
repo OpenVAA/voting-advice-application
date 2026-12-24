@@ -2,6 +2,7 @@ import type {
   AnswerValue,
   AnyQuestionVariant,
   MultipleChoiceCategoricalQuestion,
+  PreferenceOrderQuestion,
   QUESTION_TYPE,
   QuestionVariant,
   SimpleQuestionType,
@@ -61,5 +62,5 @@ export type CompatibleQuestionVariants<TType extends SimpleQuestionType> =
   | (TType extends typeof QUESTION_TYPE.Text
       ? SingleChoiceCategoricalQuestion | SingleChoiceOrdinalQuestion
       : TType extends typeof QUESTION_TYPE.MultipleText
-        ? MultipleChoiceCategoricalQuestion
+        ? MultipleChoiceCategoricalQuestion | PreferenceOrderQuestion
         : never);
