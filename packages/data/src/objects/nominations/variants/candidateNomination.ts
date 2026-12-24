@@ -28,6 +28,13 @@ export class CandidateNomination
   }
 
   /**
+   * The `OrganizationNomination`, i.e. the party list, this nomination sits on, either directly or via a `FactionNomination`.
+   */
+  get organizationNomination(): OrganizationNomination | null {
+    return this.list ?? this.factionList?.list ?? null;
+  }
+
+  /**
    * A utility synonym for `parentNomination` in the case when the `Candidate` is nominated on an `Organization`.
    */
   get list(): OrganizationNomination | null {

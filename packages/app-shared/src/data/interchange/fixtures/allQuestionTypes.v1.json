@@ -1,0 +1,169 @@
+{
+  "format": "openvaa-questions",
+  "version": 1,
+  "question_categories": [
+    {
+      "external_id": "fx-cat-background",
+      "name": { "en": "Background", "fi": "Taustatiedot" },
+      "info": { "en": "Questions about the candidate.", "fi": "Kysymyksiä ehdokkaasta." },
+      "sort_order": 1,
+      "category_type": "info",
+      "elections": ["fx-el-2027"],
+      "entity_type": ["candidate"]
+    },
+    {
+      "external_id": "fx-cat-economy",
+      "name": { "en": "Economy", "fi": "Talous" },
+      "short_name": { "en": "Econ.", "fi": "Tal." },
+      "color": { "normal": "#2546a8", "dark": "#6f8ff0" },
+      "sort_order": 2,
+      "subtype": "economy",
+      "custom_data": {
+        "video": {
+          "title": { "en": "Economy", "fi": "Talous" },
+          "sources": ["https://example.org/economy.mp4"],
+          "poster": "https://example.org/economy.jpg",
+          "captions": { "en": "https://example.org/economy.en.vtt" }
+        }
+      },
+      "category_type": "opinion",
+      "elections": ["fx-el-2027", "fx-el-2031"],
+      "constituencies": ["fx-co-north", "fx-co-south"],
+      "election_rounds": [1]
+    },
+    {
+      "external_id": "fx-cat-other",
+      "name": { "en": "Other", "fi": "Muut" },
+      "sort_order": 3,
+      "category_type": "opinion",
+      "draft": true,
+      "elections": ["fx-el-2031"],
+      "constituencies": [],
+      "entity_type": ["candidate", "organization"]
+    }
+  ],
+  "questions": [
+    {
+      "external_id": "fx-q-text",
+      "type": "text",
+      "category": "fx-cat-background",
+      "name": { "en": "Describe yourself", "fi": "Kuvaile itseäsi" },
+      "info": { "en": "First line.\nSecond line.", "fi": "Ensimmäinen rivi.\nToinen rivi." },
+      "sort_order": 1,
+      "custom_data": {
+        "infoSections": {
+          "en": [{ "title": "Background", "content": "Some background." }],
+          "fi": [{ "title": "Tausta", "content": "Hieman taustaa." }]
+        },
+        "terms": {
+          "en": [{ "triggers": ["yourself"], "title": "Yourself", "content": "You, the candidate." }],
+          "fi": [{ "triggers": ["itseäsi"], "title": "Itse", "content": "Sinä, ehdokas." }]
+        },
+        "arguments": {
+          "en": [{ "type": "likertPros", "arguments": [{ "content": "Describing yourself helps voters know you." }] }],
+          "fi": [{ "type": "likertPros", "arguments": [{ "content": "Kuvaus auttaa äänestäjiä tuntemaan sinut." }] }]
+        }
+      },
+      "required": false
+    },
+    {
+      "external_id": "fx-q-number",
+      "type": "number",
+      "category": "fx-cat-background",
+      "name": { "en": "Age", "fi": "Ikä" },
+      "sort_order": 2,
+      "custom_data": { "min": 18, "max": 120 }
+    },
+    {
+      "external_id": "fx-q-boolean",
+      "type": "boolean",
+      "category": "fx-cat-background",
+      "name": { "en": "Are you a member of a party?", "fi": "Oletko puolueen jäsen?" },
+      "sort_order": 3
+    },
+    {
+      "external_id": "fx-q-image",
+      "type": "image",
+      "category": "fx-cat-background",
+      "name": { "en": "Campaign image", "fi": "Kampanjakuva" },
+      "sort_order": 4,
+      "draft": true
+    },
+    {
+      "external_id": "fx-q-date",
+      "type": "date",
+      "category": "fx-cat-background",
+      "name": { "en": "Birthday", "fi": "Syntymäpäivä" },
+      "sort_order": 5,
+      "settings": { "format": "date" }
+    },
+    {
+      "external_id": "fx-q-multiple-text",
+      "type": "multipleText",
+      "category": "fx-cat-background",
+      "name": { "en": "Languages you speak", "fi": "Puhumasi kielet" },
+      "sort_order": 6,
+      "entity_type": ["candidate"]
+    },
+    {
+      "external_id": "fx-q-ordinal",
+      "type": "singleChoiceOrdinal",
+      "category": "fx-cat-economy",
+      "name": { "en": "Taxes should be lowered.", "fi": "Veroja pitäisi laskea." },
+      "short_name": { "en": "Taxes", "fi": "Verot" },
+      "sort_order": 1,
+      "choices": [
+        { "id": "1", "label": { "en": "Fully disagree", "fi": "Täysin eri mieltä" }, "normalizableValue": 1 },
+        { "id": "2", "label": { "en": "Somewhat disagree", "fi": "Jokseenkin eri mieltä" }, "normalizableValue": 2 },
+        { "id": "3", "label": { "en": "Somewhat agree", "fi": "Jokseenkin samaa mieltä" }, "normalizableValue": 3 },
+        { "id": "4", "label": { "en": "Fully agree", "fi": "Täysin samaa mieltä" }, "normalizableValue": 4 }
+      ],
+      "allow_open": true,
+      "required": true,
+      "elections": ["fx-el-2027"],
+      "constituencies": ["fx-co-north"],
+      "election_rounds": [1, 2]
+    },
+    {
+      "external_id": "fx-q-categorical",
+      "type": "singleChoiceCategorical",
+      "category": "fx-cat-economy",
+      "name": { "en": "Which sector should grow?", "fi": "Minkä alan pitäisi kasvaa?" },
+      "sort_order": 2,
+      "choices": [
+        { "id": "public", "label": { "en": "Public", "fi": "Julkinen" } },
+        { "id": "private", "label": { "en": "Private", "fi": "Yksityinen" } },
+        { "id": "third", "label": "Third sector" }
+      ],
+      "allow_open": false
+    },
+    {
+      "external_id": "fx-q-multiple",
+      "type": "multipleChoiceCategorical",
+      "category": "fx-cat-other",
+      "name": { "en": "Which topics matter to you?", "fi": "Mitkä aiheet ovat sinulle tärkeitä?" },
+      "sort_order": 1,
+      "custom_data": { "minSelections": 1, "maxSelections": 2 },
+      "choices": [
+        { "id": "climate", "label": { "en": "Climate", "fi": "Ilmasto" } },
+        { "id": "health", "label": { "en": "Health", "fi": "Terveys" } },
+        { "id": "education", "label": { "en": "Education", "fi": "Koulutus" } }
+      ]
+    },
+    {
+      "external_id": "fx-q-ranking",
+      "type": "preferenceOrder",
+      "category": "fx-cat-other",
+      "name": { "en": "Rank these goals", "fi": "Järjestä nämä tavoitteet" },
+      "sort_order": 2,
+      "custom_data": { "minSelections": 1, "maxSelections": 3 },
+      "choices": [
+        { "id": "growth", "label": { "en": "Growth", "fi": "Kasvu" } },
+        { "id": "equality", "label": { "en": "Equality", "fi": "Tasa-arvo" } },
+        { "id": "security", "label": { "en": "Security", "fi": "Turvallisuus" } }
+      ],
+      "elections": ["fx-el-2031"],
+      "constituencies": ["fx-co-south"]
+    }
+  ]
+}

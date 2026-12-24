@@ -59,7 +59,8 @@ export class SingleChoiceOrdinalQuestion extends SingleChoiceQuestion<
     const values = this.choices.map((v) => v.normalizableValue);
     this.min = Math.min(...values);
     this.max = Math.max(...values);
-    if (this.min === this.max) throw new DataProvisionError('The value range of the choices must be greater than 0.');
+    if (ordinalScaleIssues(values).length)
+      throw new DataProvisionError('The value range of the choices must be greater than 0.');
   }
 
   get isMatchable(): boolean {
@@ -77,4 +78,20 @@ export class SingleChoiceOrdinalQuestion extends SingleChoiceQuestion<
     const numeric = this.getChoice(value)!.normalizableValue;
     return normalizeCoordinate({ value: numeric, min: this.min, max: this.max });
   }
+}
+
+/**
+ * One reason the scale of an ordinal question's choice values is invalid.
+ */
+export interface OrdinalScaleIssue {
+  code: 'zeroRange';
+}
+
+/**
+ * The reasons the scale of an ordinal question's choice values is invalid: `zeroRange` when the lowest value equals the highest, as when every value is the same.
+ * @param values - The `normalizableValue` of each choice.
+ * @returns The issues; empty when the scale is valid.
+ */
+export function ordinalScaleIssues(values: ReadonlyArray<number>): Array<OrdinalScaleIssue> {
+  return Math.min(...values) === Math.max(...values) ? [{ code: 'zeroRange' }] : [];
 }

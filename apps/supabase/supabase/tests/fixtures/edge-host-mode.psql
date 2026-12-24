@@ -1,0 +1,32 @@
+-- edge-host-mode.psql: test_project_primary_host_set, the test instrument of the Edge Functions' host-mode E2E run
+--
+-- Installed only by `tests/scripts/e2e-run.sh` under PLAYWRIGHT_EDGE_HOST_MODE, never by schema/ or a migration, so a deployment never holds it. The same wrapper drops it at the start of every run without that variable and in the opt-in run's teardown, so no other run finds it installed. It is idempotent. The file is named `.psql` so that `supabase test db`, which runs every `.sql` and `.pg` file under supabase/tests as a test, does not run it as one.
+--
+-- In host mode the functions serve a project only when it has a verified primary host. A `custom` host is written unverified and `verified_at` is in no column grant, so no API role, the service role included, can verify one. This SECURITY DEFINER function, the service role's alone, writes a verified primary custom host for the `edge-host-mode` spec's own projects.
+BEGIN;
+
+-- test_project_primary_host_set: a verified primary custom host for a project, for the edge host-mode spec only
+CREATE OR REPLACE FUNCTION public.test_project_primary_host_set (p_project_id uuid, p_host text) RETURNS void LANGUAGE plpgsql SECURITY DEFINER
+SET
+  search_path = '' AS $$
+BEGIN
+  INSERT INTO public.project_domains (host, project_id, kind, is_primary)
+  VALUES (p_host, p_project_id, 'custom', true)
+  ON CONFLICT (host) DO NOTHING;
+  UPDATE public.project_domains SET verified_at = now() WHERE host = p_host AND project_id = p_project_id;
+END;
+$$;
+
+REVOKE
+EXECUTE ON FUNCTION public.test_project_primary_host_set (uuid, text)
+FROM
+  PUBLIC,
+  anon,
+  authenticated;
+
+GRANT
+EXECUTE ON FUNCTION public.test_project_primary_host_set (uuid, text) TO service_role;
+
+COMMIT;
+
+NOTIFY pgrst, 'reload schema';

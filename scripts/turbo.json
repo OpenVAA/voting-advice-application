@@ -1,0 +1,21 @@
+{
+  "$schema": "https://turbo.build/schema.json",
+  "extends": ["//"],
+  "tasks": {
+    "test:unit": {
+      "dependsOn": [
+        "build",
+        "@openvaa/app-shared#build",
+        "@openvaa/argument-condensation#build",
+        "@openvaa/core#build",
+        "@openvaa/data#build",
+        "@openvaa/filters#build",
+        "@openvaa/llm#build",
+        "@openvaa/matching#build",
+        "@openvaa/question-info#build",
+        "@openvaa/supabase-types#build"
+      ],
+      "cache": false
+    }
+  }
+}

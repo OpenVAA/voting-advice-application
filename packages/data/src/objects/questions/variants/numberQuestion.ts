@@ -29,7 +29,8 @@ export class NumberQuestion
 
   constructor({ data, root }: { data: NumberQuestionData; root: DataRoot }) {
     super({ data, root });
-    if (this.range === 0) throw new DataProvisionError('If defined, the min-max range must be greater than zero.');
+    if (numberRangeIssues(this.min, this.max).length)
+      throw new DataProvisionError('If defined, the min-max range must be greater than zero.');
   }
 
   protected _ensureValue(value: NonNullable<unknown>) {
@@ -72,7 +73,7 @@ export class NumberQuestion
   }
 
   /**
-   * Normalizes the value within the min–max range.
+   * Normalizes the value within the min–max range. A value outside the range, such as an answer given before the range was narrowed, is missing.
    */
   protected _normalizeValue(value: AnswerValue[typeof QUESTION_TYPE.Number] | MissingValue): CoordinateOrMissing {
     const min = this.min;
@@ -81,6 +82,24 @@ export class NumberQuestion
       throw new DataTypeError(
         'This Question does not support value normalization because it does not have a defined range.'
       );
-    return isMissingValue(value) ? MISSING_VALUE : normalizeCoordinate({ value, min, max });
+    if (isMissingValue(value) || value < min || value > max) return MISSING_VALUE;
+    return normalizeCoordinate({ value, min, max });
   }
+}
+
+/**
+ * One reason the value range of a number question is invalid.
+ */
+export interface NumberRangeIssue {
+  code: 'zeroRange';
+}
+
+/**
+ * The reasons the value range of a number question is invalid: `zeroRange` when both bounds are set and equal. A bound pair whose `min` is above its `max` is valid, since the range is their distance.
+ * @param min - The optional minimum value.
+ * @param max - The optional maximum value.
+ * @returns The issues; empty when the range is valid.
+ */
+export function numberRangeIssues(min?: number | null, max?: number | null): Array<NumberRangeIssue> {
+  return min != null && max != null && min === max ? [{ code: 'zeroRange' }] : [];
 }
