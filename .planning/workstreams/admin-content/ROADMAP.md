@@ -171,7 +171,7 @@ Full details: `.planning/milestones/v2.21-ROADMAP.md` · requirements: `.plannin
   1. "Send password reset" and "Send sign-in link" each deliver a mail that does what the button says; the copied link does the same.
   2. The filter for unanswered questions and the contestant's own home page agree for every contestant of a test dataset with election-, constituency- and type-scoped questions.
   3. The filtered list answers within a second for 5 000 candidates, measured.
-**Plans**: TBD
+**Plans**: 289-01
 **UI hint**: yes
 
 ### Phase 290: Mass Mail
@@ -234,7 +234,7 @@ Full details: `.planning/milestones/v2.21-ROADMAP.md` · requirements: `.plannin
 | 286. Entity Import and Export | v2.24 | 1/1 | Complete | 2026-12-24 |
 | 287. App and Project Settings | v2.24 | 1/1 | Complete | 2026-12-24 |
 | 288. Translation Overrides | v2.24 | 1/1 | Complete | 2026-12-24 |
-| 289. Contestant Accounts and Filters | v2.24 | 0/TBD | Not started | - |
+| 289. Contestant Accounts and Filters | v2.24 | 1/1 | Complete | 2026-12-24 |
 | 290. Mass Mail | v2.24 | 0/TBD | Not started | - |
 | 291. Official Nomination List | v2.24 | 0/TBD | Not started | - |
 | 292. Admin App End to End — Sign-off and Docs | v2.24 | 0/TBD | Not started | - |
