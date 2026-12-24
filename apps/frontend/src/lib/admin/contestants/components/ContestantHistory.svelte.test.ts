@@ -1,0 +1,26 @@
+import { flushSync, mount, unmount } from 'svelte';
+import { expect, it, vi } from 'vitest';
+
+vi.mock('#lib/contexts/app/index.ts', () => ({
+  getAppContext: () => ({ t: (key: string, params?: object) => key + JSON.stringify(params ?? ''), locale: 'en' })
+}));
+
+const { ContestantHistory } = await import('./index');
+
+it('names the changed fields and leaves out the id of a nomination', () => {
+  const entry = { created_at: '2026-12-24T10:00:00Z', actor_email: null };
+  const component = mount(ContestantHistory, {
+    target: document.body,
+    props: {
+      history: [
+        { ...entry, action: 'nominations.write', fields: ['00000000-0000-4000-8000-00000000a001'] },
+        { ...entry, action: 'entity.update', fields: ['subtype'] }
+      ]
+    }
+  });
+  flushSync();
+  const [nomination, details] = [...document.querySelectorAll('li')].map(({ textContent }) => textContent);
+  expect(nomination).not.toContain('changedFields');
+  expect(details).toContain('changedFields');
+  unmount(component);
+});

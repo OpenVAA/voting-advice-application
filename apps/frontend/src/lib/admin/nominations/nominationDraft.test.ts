@@ -6,8 +6,22 @@ import type { NominationChoices } from './nominationDraft';
 
 const CHOICES: NominationChoices = {
   elections: [
-    { id: 'lists', name: null, shape: NOMINATION_SHAPE.OrganizationList, constituencies: ['north', 'south'] },
-    { id: 'people', name: null, shape: NOMINATION_SHAPE.CandidateOnly, constituencies: ['whole'] }
+    {
+      id: 'lists',
+      name: null,
+      shape: NOMINATION_SHAPE.OrganizationList,
+      constituencies: ['north', 'south'],
+      round: 1,
+      multipleRounds: false
+    },
+    {
+      id: 'people',
+      name: null,
+      shape: NOMINATION_SHAPE.CandidateOnly,
+      constituencies: ['whole'],
+      round: 2,
+      multipleRounds: true
+    }
   ],
   constituencies: {},
   parents: []
@@ -17,6 +31,7 @@ const STORED = {
   id: 'n1',
   election_id: 'lists',
   constituency_id: 'north',
+  election_round: 1,
   election_symbol: '7',
   confirmed: true,
   parent: { entity_type: 'organization', entity_id: 'party' },
@@ -42,6 +57,7 @@ describe('withElection', () => {
       ...draft,
       election: 'people',
       constituency: 'whole',
+      round: '2',
       parent: ''
     });
     expect(withElection(draft, 'lists', CHOICES, 'candidate')).toEqual(draft);
@@ -52,11 +68,13 @@ describe('withElection', () => {
 describe('missingFields', () => {
   it('names each field to fill, the election alone while there is none', () => {
     expect(missingFields(draftOf(), CHOICES, 'candidate')).toEqual(['election']);
-    expect(missingFields({ ...draftOf(), election: 'lists' }, CHOICES, 'candidate')).toEqual([
+    expect(missingFields({ ...draftOf(), election: 'lists', round: '1' }, CHOICES, 'candidate')).toEqual([
       'constituency',
       'parent'
     ]);
     expect(missingFields(draftOf(STORED), CHOICES, 'candidate')).toEqual([]);
+    for (const round of ['', '0', '1.5', 'x'])
+      expect(missingFields({ ...draftOf(STORED), round }, CHOICES, 'candidate')).toEqual(['round']);
   });
 });
 
@@ -65,6 +83,7 @@ describe('nominationInput', () => {
     expect(nominationInput(draftOf(STORED), true)).toEqual({
       election_id: 'lists',
       constituency_id: 'north',
+      election_round: 1,
       election_symbol: '7',
       parent: { kind: 'entity', entity_type: 'organization', entity_id: 'party' },
       confirmed: true
@@ -82,6 +101,7 @@ describe('nominationInput', () => {
     expect(nominationInput({ ...draftOf(STORED), parent: '', symbol: ' ' }, false)).toEqual({
       election_id: 'lists',
       constituency_id: 'north',
+      election_round: 1,
       election_symbol: null,
       parent: { kind: 'none' }
     });

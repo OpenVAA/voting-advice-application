@@ -9,12 +9,14 @@ import type { EntityType, NominationShape } from '@openvaa/data';
 /** The value of the parent that a nomination asks for and keeps asking for. */
 export const KEEP_PARENT = 'keep';
 
-/** An election to be nominated in, and the constituencies it is held in. */
+/** An election to be nominated in, the constituencies it is held in, the round it is at and whether it has several. */
 export type NominationElection = {
   id: string;
   name: LocalizedString | null;
   shape: NominationShape;
   constituencies: Array<string>;
+  round: number;
+  multipleRounds: boolean;
 };
 
 /** An entity to be nominated under. `of`: the party of a faction. */
@@ -36,13 +38,17 @@ export type NominationChoices = {
 export type NominationDraft = {
   election: string;
   constituency: string;
+  round: string;
   parent: string;
   symbol: string;
   confirmed: boolean;
 };
 
 /** A field of a draft that must be filled. */
-export type NominationDraftField = 'election' | 'constituency' | 'parent';
+export type NominationDraftField = 'election' | 'constituency' | 'round' | 'parent';
+
+/** What a round is written as: a whole number, 1 or more. */
+const ROUND = /^[1-9]\d{0,3}$/;
 
 /** A parent as the value of a choice. */
 export function parentValue({ type, id }: { type: EntityType; id: string }): string {
@@ -54,11 +60,12 @@ export function parentValue({ type, id }: { type: EntityType; id: string }): str
  * @param nomination - The stored nomination; none for a new one.
  */
 export function draftOf(nomination?: NominationPanelElement): NominationDraft {
-  if (!nomination) return { election: '', constituency: '', parent: '', symbol: '', confirmed: false };
+  if (!nomination) return { election: '', constituency: '', round: '', parent: '', symbol: '', confirmed: false };
   const { parent } = nomination;
   return {
     election: nomination.election_id,
     constituency: nomination.constituency_id,
+    round: String(nomination.election_round ?? 1),
     parent: parent
       ? parentValue({ type: parent.entity_type, id: parent.entity_id })
       : nomination.parent_status === 'requested'
@@ -95,7 +102,7 @@ export function electionOf(draft: NominationDraft, { elections }: NominationChoi
 }
 
 /**
- * The draft after its election was chosen: a constituency or a parent that the election does not have is dropped, and the only constituency there is chosen.
+ * The draft after its election was chosen: the round is the election's current one, a constituency or a parent that the election does not have is dropped, and the only constituency there is chosen.
  */
 export function withElection(
   draft: NominationDraft,
@@ -109,6 +116,7 @@ export function withElection(
   const { types } = parentRule(chosen?.shape, type);
   return {
     ...next,
+    round: chosen ? String(chosen.round) : '',
     constituency: constituencies.includes(draft.constituency)
       ? draft.constituency
       : constituencies.length === 1
@@ -130,6 +138,7 @@ export function missingFields(
   if (!election) return ['election'];
   const missing = new Array<NominationDraftField>();
   if (!election.constituencies.includes(draft.constituency)) missing.push('constituency');
+  if (!ROUND.test(draft.round)) missing.push('round');
   if (parentRule(election.shape, type).required && !draft.parent) missing.push('parent');
   return missing;
 }
@@ -144,6 +153,7 @@ export function nominationInput(draft: NominationDraft, mayConfirm: boolean): No
   return {
     election_id: draft.election,
     constituency_id: draft.constituency,
+    election_round: Number(draft.round),
     election_symbol: draft.symbol.trim() || null,
     parent:
       draft.parent === KEEP_PARENT

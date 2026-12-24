@@ -8,7 +8,8 @@
     "errors": {
       "constituency": "Vælg valgkredsen.",
       "election": "Vælg valget.",
-      "parent": "Vælg, hvad opstillingen hører under i dette valg."
+      "parent": "Vælg, hvad opstillingen hører under i dette valg.",
+      "round": "Angiv runden som et heltal, mindst 1."
     },
     "first": "Opstilling",
     "keepRequest": "{name} (anmodet, afventer behandling)",
@@ -40,6 +41,7 @@
     "removeTitle": "Fjern denne opstilling?",
     "removed": "Opstillingen blev fjernet.",
     "requestedUnconfirmed": "Opstillingen kan ikke bekræftes, før anmodningen er behandlet.",
+    "round": "Runde",
     "save": "Gem opstilling",
     "saved": "Opstillingen blev gemt.",
     "savedWithParents": "Opstillingen blev gemt, og der blev tilføjet en ubekræftet opstilling for det, den hører under."

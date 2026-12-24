@@ -8,7 +8,8 @@
     "errors": {
       "constituency": "Wielt de Wahlbezierk.",
       "election": "Wielt d’Wal.",
-      "parent": "Wielt, wouzou d’Kandidatur an dëser Wal gehéiert."
+      "parent": "Wielt, wouzou d’Kandidatur an dëser Wal gehéiert.",
+      "round": "Gitt d’Ronn als ganz Zuel un, op d’mannst 1."
     },
     "first": "Kandidatur",
     "keepRequest": "{name} (ugefrot, waart op d’Iwwerpréiwung)",
@@ -40,6 +41,7 @@
     "removeTitle": "Dës Kandidatur ewechhuelen?",
     "removed": "D’Kandidatur gouf ewechgeholl.",
     "requestedUnconfirmed": "D’Kandidatur kann net bestätegt ginn, ier d’Ufro behandelt ass.",
+    "round": "Ronn",
     "save": "Kandidatur späicheren",
     "saved": "D’Kandidatur gouf gespäichert.",
     "savedWithParents": "D’Kandidatur gouf gespäichert, an eng net bestätegt Kandidatur gouf fir dat derbäigesat, wouzou si gehéiert."

@@ -8,7 +8,8 @@
     "errors": {
       "constituency": "Vali valimisringkond.",
       "election": "Vali valimised.",
-      "parent": "Vali, mille alla kandideerimine nendel valimistel kuulub."
+      "parent": "Vali, mille alla kandideerimine nendel valimistel kuulub.",
+      "round": "Sisesta voor täisarvuna, vähemalt 1."
     },
     "first": "Kandideerimine",
     "keepRequest": "{name} (taotletud, ootab ülevaatust)",
@@ -40,6 +41,7 @@
     "removeTitle": "Kas eemaldada see kandideerimine?",
     "removed": "Kandideerimine eemaldati.",
     "requestedUnconfirmed": "Kandideerimist ei saa kinnitada enne, kui taotlus on lahendatud.",
+    "round": "Voor",
     "save": "Salvesta kandideerimine",
     "saved": "Kandideerimine salvestati.",
     "savedWithParents": "Kandideerimine salvestati ja sellele, mille alla see kuulub, lisati kinnitamata kandideerimine."

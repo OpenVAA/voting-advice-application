@@ -8,7 +8,8 @@
     "errors": {
       "constituency": "Valitse vaalipiiri.",
       "election": "Valitse vaali.",
-      "parent": "Valitse, minkä alle asettaminen tässä vaalissa kuuluu."
+      "parent": "Valitse, minkä alle asettaminen tässä vaalissa kuuluu.",
+      "round": "Anna kierros kokonaislukuna, vähintään 1."
     },
     "first": "Asettaminen",
     "keepRequest": "{name} (pyydetty, odottaa käsittelyä)",
@@ -40,6 +41,7 @@
     "removeTitle": "Poistetaanko tämä asettaminen?",
     "removed": "Asettaminen poistettiin.",
     "requestedUnconfirmed": "Asettamista ei voi vahvistaa ennen kuin pyyntö on käsitelty.",
+    "round": "Kierros",
     "save": "Tallenna asettaminen",
     "saved": "Asettaminen tallennettiin.",
     "savedWithParents": "Asettaminen tallennettiin, ja sille, jonka alle se kuuluu, lisättiin vahvistamaton asettaminen."

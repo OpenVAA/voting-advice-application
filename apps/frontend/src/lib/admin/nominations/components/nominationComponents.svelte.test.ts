@@ -21,7 +21,16 @@ vi.mock('$app/forms', () => ({ enhance: () => ({ destroy: () => undefined }) }))
 const { EntityNominations } = await import('./index');
 
 const CHOICES: NominationChoices = {
-  elections: [{ id: 'e1', name: { en: 'Council' }, shape: 'organization_list', constituencies: ['c1', 'c2'] }],
+  elections: [
+    {
+      id: 'e1',
+      name: { en: 'Council' },
+      shape: 'organization_list',
+      constituencies: ['c1', 'c2'],
+      round: 1,
+      multipleRounds: false
+    }
+  ],
   constituencies: { c1: { en: 'North' }, c2: { en: 'South' } },
   parents: []
 };
@@ -32,6 +41,7 @@ const STORED = {
   election_name: { en: 'Council' },
   constituency_id: 'c1',
   constituency_name: { en: 'North' },
+  election_round: 1,
   election_symbol: null,
   confirmed: false,
   parent: null,
@@ -53,11 +63,11 @@ afterEach(() => {
   mocks.refreshAll.mockClear();
 });
 
-function render(nominations: Array<NominationPanelElement>, mayEdit = true): void {
+function render(nominations: Array<NominationPanelElement>, mayEdit = true, choices = CHOICES): void {
   component = mount(EntityNominations, {
     target: document.body,
     props: {
-      data: { nominations, choices: CHOICES, mayEdit, mayConfirm: true },
+      data: { nominations, choices, mayEdit, mayConfirm: true },
       type: 'alliance',
       name: 'Trees',
       confirmed: true
@@ -117,6 +127,28 @@ describe("an alliance's nominations", () => {
     render([{ ...STORED, listed_under: 2 }]);
     await press('admin-nomination-remove');
     expect(byTestId('admin-nomination-listed')!.textContent).toContain('"count":2');
+  });
+
+  it('are for a round that is asked for only in an election with several', async () => {
+    render([STORED]);
+    await press('admin-nomination-edit');
+    expect(byTestId('admin-nomination-round')).toBeNull();
+    unmount(component!);
+    document.body.replaceChildren();
+    const [election] = CHOICES.elections;
+    render([{ ...STORED, election_round: 2 }], true, {
+      ...CHOICES,
+      elections: [{ ...election, round: 2, multipleRounds: true }]
+    });
+    expect(byTestId('admin-nomination-row-round')!.textContent).toBe('2');
+    await press('admin-nomination-edit');
+    const round = byTestId<HTMLInputElement>('admin-nomination-round')!;
+    expect(round.value).toBe('2');
+    round.value = '0';
+    round.dispatchEvent(new Event('input', { bubbles: true }));
+    await press('admin-nomination-save');
+    await vi.waitFor(() => expect(document.body.textContent).toContain('adminApp.nominations.errors.round'));
+    expect(mocks.postAction).not.toHaveBeenCalled();
   });
 
   it('are only shown to a caller who may not edit them', () => {

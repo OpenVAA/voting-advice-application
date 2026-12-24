@@ -41,7 +41,9 @@ const ElectionRowSchema = z.object({
   id: z.string(),
   name: NameSchema,
   nomination_shape: z.string().nullable(),
-  constituency_group_ids: IdsSchema
+  constituency_group_ids: IdsSchema,
+  multiple_rounds: z.boolean().nullable(),
+  current_round: z.number().nullable()
 });
 const GroupRowSchema = z.object({ id: z.string(), constituency_ids: IdsSchema });
 const NamedRowSchema = z.object({
@@ -79,7 +81,12 @@ export async function readEntityNominations(
 export async function readNominationChoices(writer: AdminWriter, type: EntityType): Promise<NominationChoices | null> {
   const isCandidate = type === ENTITY_TYPE.Candidate;
   const [elections, groups, constituencies, organizations, factions, alliances] = await Promise.all([
-    read(writer, 'elections', ['name', 'nomination_shape', 'constituency_group_ids'], ElectionRowSchema),
+    read(
+      writer,
+      'elections',
+      ['name', 'nomination_shape', 'constituency_group_ids', 'multiple_rounds', 'current_round'],
+      ElectionRowSchema
+    ),
     read(writer, 'constituency_groups', ['constituency_ids'], GroupRowSchema),
     read(writer, 'constituencies', ['name'], NamedRowSchema),
     isCandidate ? read(writer, 'organizations', ['name'], NamedRowSchema) : [],
@@ -92,11 +99,13 @@ export async function readNominationChoices(writer: AdminWriter, type: EntityTyp
   const partyNames = new Map(organizations.map(({ id, name }) => [id, name]));
   return {
     elections: elections
-      .map(({ id, name, nomination_shape, constituency_group_ids }) => ({
+      .map(({ id, name, nomination_shape, constituency_group_ids, multiple_rounds, current_round }) => ({
         id,
         name,
         shape: (nomination_shape ?? DEFAULT_NOMINATION_SHAPE) as NominationShape,
-        constituencies: [...new Set((constituency_group_ids ?? []).flatMap((group) => members.get(group) ?? []))]
+        constituencies: [...new Set((constituency_group_ids ?? []).flatMap((group) => members.get(group) ?? []))],
+        round: current_round ?? 1,
+        multipleRounds: multiple_rounds === true
       }))
       .filter(({ shape }) => admits(shape, type)),
     constituencies: Object.fromEntries(constituencies.map(({ id, name }) => [id, name])),

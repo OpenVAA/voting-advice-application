@@ -32,8 +32,22 @@ const NOMINATION = {
 
 const TABLES: Record<string, Array<Record<string, unknown>>> = {
   elections: [
-    { id: 'e1', name: { en: 'Lists' }, nomination_shape: 'organization_list', constituency_group_ids: ['g1', 'g2'] },
-    { id: 'e2', name: { en: 'Parties' }, nomination_shape: 'organization_only', constituency_group_ids: ['g1'] }
+    {
+      id: 'e1',
+      name: { en: 'Lists' },
+      nomination_shape: 'organization_list',
+      constituency_group_ids: ['g1', 'g2'],
+      multiple_rounds: true,
+      current_round: 2
+    },
+    {
+      id: 'e2',
+      name: { en: 'Parties' },
+      nomination_shape: 'organization_only',
+      constituency_group_ids: ['g1'],
+      multiple_rounds: null,
+      current_round: null
+    }
   ],
   constituency_groups: [
     { id: 'g1', constituency_ids: ['c1', 'c2'] },
@@ -66,7 +80,16 @@ describe('readEntityNominations', () => {
       mayEdit: true,
       mayConfirm: false,
       choices: {
-        elections: [{ id: 'e1', name: { en: 'Lists' }, shape: 'organization_list', constituencies: ['c1', 'c2'] }],
+        elections: [
+          {
+            id: 'e1',
+            name: { en: 'Lists' },
+            shape: 'organization_list',
+            constituencies: ['c1', 'c2'],
+            round: 2,
+            multipleRounds: true
+          }
+        ],
         constituencies: { c1: { en: 'North' }, c2: null },
         parents: [
           { type: 'organization', id: 'o1', name: { en: 'Oak' } },

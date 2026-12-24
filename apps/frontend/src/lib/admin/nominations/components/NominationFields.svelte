@@ -2,10 +2,11 @@
 
 # Nomination fields
 
-The controls a nomination is filled in with: the election, the constituency, the party, faction or alliance it is under, the number and whether it is confirmed.
+The controls a nomination is filled in with: the election, the constituency, the round, the party, faction or alliance it is under, the number and whether it is confirmed.
 
 - Only the elections whose nomination shape admits the entity's type are offered, and a parent is asked for only where the chosen election admits one.
 - Choosing an election drops a constituency or a parent that it does not have, and chooses its only constituency.
+- The round is asked for only in an election with several.
 - A nomination that asks for a parent can keep asking for it, and cannot be confirmed while it does.
 
 ### Properties
@@ -80,6 +81,7 @@ The controls a nomination is filled in with: the election, the constituency, the
   const ERROR_KEYS = {
     election: 'adminApp.nominations.errors.election',
     constituency: 'adminApp.nominations.errors.constituency',
+    round: 'adminApp.nominations.errors.round',
     parent: 'adminApp.nominations.errors.parent'
   } as const;
 
@@ -93,7 +95,7 @@ The controls a nomination is filled in with: the election, the constituency, the
   }
 
   function errorOn(field: NominationDraftField): string | undefined {
-    return missing.includes(field) && !draft[field] ? t(ERROR_KEYS[field]) : undefined;
+    return missing.includes(field) && (field === 'round' || !draft[field]) ? t(ERROR_KEYS[field]) : undefined;
   }
 
   function change(next: Partial<typeof draft>): void {
@@ -130,6 +132,18 @@ The controls a nomination is filled in with: the election, the constituency, the
         error={errorOn('constituency')}
         onChange={(constituency: string) => change({ constituency })}
         inputTestId="{testId}-constituency" />
+      {#if election.multipleRounds || election.round > 1}
+        <FormField
+          type="text"
+          inputmode="numeric"
+          id="{id}-round"
+          label={t('adminApp.nominations.round')}
+          required
+          value={draft.round}
+          error={errorOn('round')}
+          oninput={(event) => change({ round: event.currentTarget.value.trim() })}
+          data-testid="{testId}-round" />
+      {/if}
       {#if rule.types.length > 0}
         <Picker
           id="{id}-parent"

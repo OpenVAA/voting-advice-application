@@ -8,7 +8,8 @@
     "errors": {
       "constituency": "Välj valkretsen.",
       "election": "Välj valet.",
-      "parent": "Välj vad nomineringen hör under i detta val."
+      "parent": "Välj vad nomineringen hör under i detta val.",
+      "round": "Ange omgången som ett heltal, minst 1."
     },
     "first": "Nominering",
     "keepRequest": "{name} (begärt, väntar på granskning)",
@@ -40,6 +41,7 @@
     "removeTitle": "Ta bort nomineringen?",
     "removed": "Nomineringen togs bort.",
     "requestedUnconfirmed": "Nomineringen kan inte bekräftas innan begäran har behandlats.",
+    "round": "Omgång",
     "save": "Spara nominering",
     "saved": "Nomineringen sparades.",
     "savedWithParents": "Nomineringen sparades, och en obekräftad nominering lades till för det den hör under."

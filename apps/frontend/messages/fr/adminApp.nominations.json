@@ -8,7 +8,8 @@
     "errors": {
       "constituency": "Choisissez la circonscription.",
       "election": "Choisissez l’élection.",
-      "parent": "Choisissez à quoi la candidature est rattachée dans cette élection."
+      "parent": "Choisissez à quoi la candidature est rattachée dans cette élection.",
+      "round": "Indiquez le tour par un nombre entier, au moins 1."
     },
     "first": "Candidature",
     "keepRequest": "{name} (demandé, en attente d’examen)",
@@ -40,6 +41,7 @@
     "removeTitle": "Retirer cette candidature ?",
     "removed": "La candidature a été retirée.",
     "requestedUnconfirmed": "La candidature ne peut pas être confirmée avant que la demande soit traitée.",
+    "round": "Tour",
     "save": "Enregistrer la candidature",
     "saved": "La candidature a été enregistrée.",
     "savedWithParents": "La candidature a été enregistrée, et une candidature non confirmée a été ajoutée pour ce à quoi elle est rattachée."

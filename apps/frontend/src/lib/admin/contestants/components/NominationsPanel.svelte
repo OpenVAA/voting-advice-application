@@ -173,6 +173,10 @@ The nominations of an entity on its page in the Admin App: each one's election, 
               <dd>{translate(nomination.election_name, ctx.locale)}</dd>
               <dt class="font-bold">{t('adminApp.contestants.nominations.fields.constituency')}</dt>
               <dd>{translate(nomination.constituency_name, ctx.locale)}</dd>
+              {#if (nomination.election_round ?? 1) > 1}
+                <dt class="font-bold">{t('adminApp.nominations.round')}</dt>
+                <dd data-testid="admin-nomination-row-round">{nomination.election_round}</dd>
+              {/if}
               {#if entityType !== 'alliance'}
                 <dt class="font-bold">{t(PARENT_LABELS[entityType])}</dt>
                 <dd>{parent || t('adminApp.contestants.nominations.noParent')}</dd>

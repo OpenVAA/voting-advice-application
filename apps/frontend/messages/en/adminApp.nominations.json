@@ -8,7 +8,8 @@
     "errors": {
       "constituency": "Choose the constituency.",
       "election": "Choose the election.",
-      "parent": "In this election, choose what the nomination is under."
+      "parent": "In this election, choose what the nomination is under.",
+      "round": "Give the round as a whole number, 1 or more."
     },
     "first": "Nomination",
     "keepRequest": "{name} (requested, awaiting review)",
@@ -40,6 +41,7 @@
     "removeTitle": "Remove this nomination?",
     "removed": "The nomination was removed.",
     "requestedUnconfirmed": "The nomination cannot be confirmed before its request is resolved.",
+    "round": "Round",
     "save": "Save nomination",
     "saved": "The nomination was saved.",
     "savedWithParents": "The nomination was saved, and an unconfirmed nomination was added for what it is under."
