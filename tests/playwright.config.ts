@@ -519,7 +519,7 @@ const BASE_PROJECTS: Array<Project> = [
             'data-setup-passwordless-session'
           ]
         },
-        // admin-a11y-scan — LEAF. The accessibility scans of the Admin App's ten protected pages, as they load: the home, the contestant list, a base candidate's contestant page, Pending tasks, Support, the question list, a base question's editor, the jobs page, question info and argument condensation, each in the light theme and in a browser context created dark through the shared scan core; then the same ten in every supported locale but English, each checked for English catalogue strings the locale translates differently. It writes nothing on the dataset. It signs in as an admin of its own, which its own hooks make under an address prefix of its own and remove after the last test, asserting that none is left, so it has no teardown project. Every visitor starts signed out, hence the empty stored session. It depends on `data-setup-base` alone, for the candidate and the question it scans and for the project's settings, and not on the stored admin session, whose setup waits for the perm chain. `testMatch` names the one spec file: the project shares its `testDir` with the other admin projects, each of which matches its own file alone. Its tests share the admin the hooks make and run in order in one worker, hence `fullyParallel: false`. It is in `PERM_CHAIN_ANCHOR`, so it finishes before the first perm setup starts; the reason is given there.
+        // admin-a11y-scan — LEAF. The accessibility scans of the Admin App's protected pages, as they load, in the light theme and in a browser context created dark; the 320 px check of the collection pages; and every page in every supported locale but English, checked for English catalogue strings. It writes nothing on the dataset. It signs in as an admin of its own, which its own hooks make under an address prefix of its own and remove after the last test, asserting that none is left, so it has no teardown project. Every visitor starts signed out, hence the empty stored session. It depends on `data-setup-base` alone, for the candidate and the question it scans and for the project's settings, and not on the stored admin session, whose setup waits for the perm chain. `testMatch` names the one spec file: the project shares its `testDir` with the other admin projects, each of which matches its own file alone. Its tests share the admin the hooks make and run in order in one worker, hence `fullyParallel: false`. It is in `PERM_CHAIN_ANCHOR`, so it finishes before the first perm setup starts; the reason is given there.
         {
           name: 'admin-a11y-scan',
           testDir: './tests/specs/admin',
@@ -1203,6 +1203,18 @@ const LOCALE_SUBSET_PROJECT: Project = {
   use: { ...devices['Desktop Chrome'] }
 };
 
+// admin-project-setup — LAST.
+//
+// It empties the E2E project and sets it up again through the Admin App alone, so no other spec may need a row of the project after it starts. It seeds nothing and depends on no row, so a `--project admin-project-setup --no-deps` run (iteration only, never evidence of the whole suite) needs no other project.
+const PROJECT_SETUP_PROJECT: Project = {
+  name: 'admin-project-setup',
+  testDir: './tests/specs/admin',
+  testMatch: fileMatch('admin-project-setup.spec.ts'),
+  fullyParallel: false,
+  dependencies: ['perm-locale-subset'],
+  use: { ...devices['Desktop Chrome'], storageState: { cookies: [], origins: [] } }
+};
+
 /**
  * The `--project` values of the runner's command line, in both the `--project a b` and the `--project=a` forms.
  */
@@ -1489,6 +1501,7 @@ export default defineConfig({
     ...QUEUED_PROJECTS,
     ...CLOSED_PROJECT_TRIO,
     LOCALE_SUBSET_PROJECT,
+    PROJECT_SETUP_PROJECT,
     ...ANALYTICS_STANDALONE_PROJECTS,
     ...MODE_PROJECTS
   ]

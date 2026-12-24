@@ -54,7 +54,7 @@ export function createPageGeometry(page: Page) {
     return box;
   }
 
-  return {
+  const geometry = {
     /**
      * Assert that the document is no wider than its viewport. A failure names the elements that reach furthest beyond the viewport's right edge, widest reach first, so that it says what does not fit and not only by how much.
      *
@@ -87,6 +87,19 @@ export function createPageGeometry(page: Page) {
           { message: 'the document must not be wider than its viewport', timeout: TIMEOUTS.page }
         )
         .toEqual({ overflow: 0, beyondViewport: [] });
+    },
+
+    /**
+     * Assert the same of the page at another viewport width, then give the page its own size back.
+     *
+     * @param width - The width, in CSS pixels.
+     */
+    async expectNoHorizontalOverflowAt(width: number): Promise<void> {
+      const size = page.viewportSize();
+      if (!size) throw new Error('pageGeometry: the page has no fixed viewport');
+      await page.setViewportSize({ ...size, width });
+      await geometry.expectNoHorizontalOverflow();
+      await page.setViewportSize(size);
     },
 
     /**
@@ -265,6 +278,8 @@ export function createPageGeometry(page: Page) {
       expect(box.height, `${what}: the height`).toBeGreaterThanOrEqual(height);
     }
   };
+
+  return geometry;
 }
 
 /** The steps of the page-geometry fixture. */

@@ -166,11 +166,13 @@ function dottedSubruns(token: string): Array<string> {
  * Text is read PER TEXT NODE rather than from `document.body.innerText`. Node-level reads keep unrelated strings from being concatenated into a single blob (which both manufactures phantom tokens and hides real ones), and they give the failure message a precise element to point at.
  *
  * `display:none` / `visibility:hidden` subtrees are skipped via `checkVisibility()`. Screen-reader-only text is NOT skipped — it is clipped, not hidden, so it stays in scope, which is correct: a raw key spoken to a screen reader is exactly as broken as one painted on screen.
+ *
+ * `<code>` is skipped: the Admin App's texts pages show a text's key on purpose, marked up as code, and a failed lookup never renders inside one.
  */
 async function collectTokenSightings(page: Page): Promise<Array<TokenSighting>> {
   return page.evaluate((pattern) => {
     const sightings: Array<TokenSighting> = [];
-    const skipTags = new Set(['SCRIPT', 'STYLE', 'NOSCRIPT', 'TEMPLATE']);
+    const skipTags = new Set(['SCRIPT', 'STYLE', 'NOSCRIPT', 'TEMPLATE', 'CODE']);
     const nameAttributes = ['aria-label', 'alt', 'title', 'placeholder'];
 
     function isVisible(element: Element): boolean {

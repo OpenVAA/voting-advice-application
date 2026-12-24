@@ -7,9 +7,11 @@ import {
   createAdminContestantsList,
   signInToAdminApp
 } from '../../fixtures/admin/adminContestants.fixture';
+import { createPageGeometry } from '../../fixtures/shared/pageGeometry.fixture';
 import { TIMEOUTS } from '../../helpers';
 import { LIST_TEST_IDS, PAGE_TEST_IDS } from '../../utils/adminContestantsData';
 import { EDITOR_TEST_IDS, LIST_TEST_IDS as QUESTION_LIST_TEST_IDS } from '../../utils/adminQuestionsData';
+import { assertAxeScan } from '../../utils/axeScan';
 import { buildRoute } from '../../utils/buildRoute';
 import { expectDocumentLocale } from '../../utils/documentLocale';
 import { ENGLISH_LOCALE, expectNoEnglishLeak } from '../../utils/englishLeakScan';
@@ -17,7 +19,7 @@ import { ADMIN_A11Y_SCAN_ADDRESS_PREFIX, freshInvitationAddress } from '../../ut
 import { localePath } from '../../utils/localePath';
 import { messageOf } from '../../utils/messages';
 import { SupabaseAdminClient } from '../../utils/supabaseAdminClient';
-import { declareLightAndDarkScans } from '../../utils/themedAxeScans';
+import { declareLightAndDarkScans, toScanEntry } from '../../utils/themedAxeScans';
 import type { Page } from '@playwright/test';
 import type { Route } from '../../../../apps/frontend/src/lib/routes/route';
 import type { Persona } from '../../fixtures/admin/adminContestants.fixture';
@@ -25,11 +27,11 @@ import type { Persona } from '../../fixtures/admin/adminContestants.fixture';
 /**
  * # The Admin App's accessibility scans
  *
- * The ten protected pages of the Admin App, each scanned as it loads, in the light theme and in a browser context created dark, through the shared scan core: the home, the contestant list, a contestant's page, Pending tasks, Support, the question list, a question's editor, the jobs page, question info and argument condensation. Then the same ten opened in every supported locale but English, each checked with the English-leak scan, which fails on any English catalogue string the locale translates differently: one test per locale, two with the upstream settings, so twenty-two tests in all.
+ * The protected pages of the Admin App, each scanned as it loads, in the light theme and in a browser context created dark, through the shared scan core. The home, the contestant list, a contestant's page, Pending tasks, Support, the question list, a question's editor, the jobs page, question info and argument condensation have two tests each. The pages of `COLLECTION_PAGES`, the lists and forms of the project's structure, entities, settings, texts, mailings, official list and project file, are scanned section by section: two tests per section, which also check that no page is wider than a 320 px screen. Then every page is opened in every supported locale but English and checked with the English-leak scan, which fails on any English catalogue string the locale translates differently.
  *
  * The scans read and write nothing on the dataset. The contestant page scanned is that of a base-dataset candidate no other spec names, and the question editor scanned is that of a base-dataset question no other spec edits, each found by its external id. On the question-info page the scan first chooses an election and "Selected questions", so that the scrolling question list is laid out, and asserts that the list is capped at half the viewport's height.
  *
- * The entry screens a visitor with no session meets are scanned by `admin-account-flows`, and the dialogs, banners and no-result states a page reaches only through an action by `admin-contestants` and `admin-nomination-review`.
+ * The states of the official list and of a mailing that show only after an action are checked by `admin-project-setup`. The entry screens a visitor with no session meets are scanned by `admin-account-flows`, and the dialogs, banners and no-result states a page reaches only through an action by `admin-contestants` and `admin-nomination-review`.
  *
  * ## What it writes
  *
@@ -47,11 +49,20 @@ const SUBJECT_EXTERNAL_ID = 'test-e2e-base-ca-ba-1';
 /** External id of the base-dataset question whose editor is scanned. */
 const QUESTION_SUBJECT_EXTERNAL_ID = 'test-e2e-base-qu-info-singleChoiceCategorical';
 
+/** The base-dataset rows whose editors are scanned, by table: no spec edits them. */
+const EDITED_ROWS = {
+  elections: 'test-e2e-base-el-reg',
+  constituency_groups: 'test-e2e-base-cg-reg',
+  constituencies: 'test-e2e-base-co-reg-n',
+  alliances: 'test-e2e-base-al-a'
+} as const;
+
 const svc = new SupabaseAdminClient();
 
 let persona: Persona;
 let subjectId = '';
 let questionSubjectId = '';
+const editedIds = new Map<keyof typeof EDITED_ROWS, string>();
 
 test.beforeAll(async () => {
   await svc.removeUsersByEmailPrefix(ADMIN_A11Y_SCAN_ADDRESS_PREFIX);
@@ -62,6 +73,11 @@ test.beforeAll(async () => {
   await svc.forceRegisterAdmin(persona.email, persona.password);
   subjectId = await svc.idByExternalId('candidates', SUBJECT_EXTERNAL_ID);
   questionSubjectId = await svc.idByExternalId('questions', QUESTION_SUBJECT_EXTERNAL_ID);
+  for (const [table, externalId] of Object.entries(EDITED_ROWS) as Array<[keyof typeof EDITED_ROWS, string]>) {
+    const { data, error } = await svc.query(table).eq('external_id', externalId).single();
+    if (error) throw new Error(`admin-a11y-scan: reading ${externalId} failed: ${error.message}`);
+    editedIds.set(table, String(data.id));
+  }
 });
 
 test.afterAll(async () => {
@@ -235,6 +251,152 @@ declareLightAndDarkScans({
   proveReach: (page) => expectHeading(page, messageOf('adminApp.argumentCondensation', 'title'))
 });
 
+/** A page scanned with its section: its route, and the test id it is settled on. */
+interface CollectionPage {
+  readonly label: string;
+  readonly route: Route;
+  readonly params?: () => Record<string, string>;
+  readonly contentTestId: string;
+  readonly dataRegionTestIds?: ReadonlyArray<string>;
+}
+
+/** The three pages of a collection of the project's structure or of groups of entities. */
+function pagesOf(
+  name: string,
+  routes: { list: Route; create: Route; edit?: Route },
+  table?: keyof typeof EDITED_ROWS
+): Array<CollectionPage> {
+  const pages: Array<CollectionPage> = [
+    { label: `${name}-list`, route: routes.list, contentTestId: `${name}-total` },
+    { label: `${name}-new`, route: routes.create, contentTestId: `${name}-form` }
+  ];
+  if (table && routes.edit)
+    pages.push({
+      label: `${name}-editor`,
+      route: routes.edit,
+      params: () => ({ id: editedIds.get(table) ?? '' }),
+      contentTestId: `${name}-form`
+    });
+  return pages;
+}
+
+const SETTINGS_GROUPS = [
+  'project',
+  'languages',
+  'contact',
+  'access',
+  'questions',
+  'matching',
+  'results',
+  'entity-details',
+  'header',
+  'notifications',
+  'survey',
+  'analytics'
+];
+
+const COLLECTION_PAGES: Readonly<Record<string, ReadonlyArray<CollectionPage>>> = {
+  structure: [
+    ...pagesOf(
+      'admin-elections',
+      { list: 'AdminAppElections', create: 'AdminAppElectionNew', edit: 'AdminAppElection' },
+      'elections'
+    ),
+    ...pagesOf(
+      'admin-constituency-groups',
+      {
+        list: 'AdminAppConstituencyGroups',
+        create: 'AdminAppConstituencyGroupNew',
+        edit: 'AdminAppConstituencyGroup'
+      },
+      'constituency_groups'
+    ),
+    ...pagesOf(
+      'admin-constituencies',
+      { list: 'AdminAppConstituencies', create: 'AdminAppConstituencyNew', edit: 'AdminAppConstituency' },
+      'constituencies'
+    )
+  ],
+  entities: [
+    ...pagesOf(
+      'admin-alliances',
+      { list: 'AdminAppAlliances', create: 'AdminAppAllianceNew', edit: 'AdminAppAlliance' },
+      'alliances'
+    ),
+    ...pagesOf('admin-factions', { list: 'AdminAppFactions', create: 'AdminAppFactionNew' }),
+    {
+      label: 'admin-candidate-new',
+      route: 'AdminAppContestantNew',
+      params: () => ({ entityType: 'candidate' }),
+      contentTestId: 'admin-candidates-form'
+    },
+    {
+      label: 'admin-organization-new',
+      route: 'AdminAppContestantNew',
+      params: () => ({ entityType: 'organization' }),
+      contentTestId: 'admin-organizations-form'
+    },
+    {
+      label: 'admin-candidate-editor',
+      route: 'AdminAppContestantEdit',
+      params: () => ({ entityType: 'candidate', entityId: subjectId }),
+      contentTestId: 'admin-candidates-form'
+    }
+  ],
+  settings: [
+    { label: 'admin-settings', route: 'AdminAppSettings', contentTestId: 'admin-settings-groups' },
+    ...SETTINGS_GROUPS.map((group) => ({
+      label: `admin-settings-${group}`,
+      route: 'AdminAppSettingsGroup' as const,
+      params: () => ({ group }),
+      contentTestId: 'admin-settings-form'
+    }))
+  ],
+  communication: [
+    { label: 'admin-texts-list', route: 'AdminAppTexts', contentTestId: 'admin-texts-total' },
+    {
+      label: 'admin-text-editor',
+      route: 'AdminAppText',
+      params: () => ({ id: 'dynamic.frontPage.startButton' }),
+      contentTestId: 'admin-text-form'
+    },
+    { label: 'admin-mailings-list', route: 'AdminAppMailings', contentTestId: 'admin-mailings-total' },
+    { label: 'admin-official-list', route: 'AdminAppOfficialList', contentTestId: 'admin-list-file' },
+    { label: 'admin-project-file', route: 'AdminAppProjectFile', contentTestId: 'admin-project-file-export' }
+  ]
+};
+
+/** The address of a page scanned with its section. */
+function addressOf({ route, params }: CollectionPage): string {
+  return buildRoute({ route, locale: 'en', params: params?.() });
+}
+
+for (const [section, pages] of Object.entries(COLLECTION_PAGES))
+  for (const colorScheme of ['light', 'dark'] as const)
+    test.describe(() => {
+      test.use({ colorScheme });
+
+      test(`axe accessibility scan and 320 px — the ${section} pages (${colorScheme})`, async ({ page }, testInfo) => {
+        await signInToAdminApp(page, persona);
+        for (const entry of pages) {
+          const label = `${entry.label}-${colorScheme}`;
+          await page.goto(addressOf(entry), { waitUntil: 'domcontentloaded' });
+          const scan = {
+            name: entry.label,
+            routeId: entry.route,
+            contentTestId: entry.contentTestId,
+            reach: () => expectShown(page, entry.contentTestId),
+            proveReach: () => expectHeading(page)
+          };
+
+          await test.step(label, async () => {
+            await assertAxeScan(page, toScanEntry(scan, label, colorScheme === 'dark'), testInfo, label);
+            await createPageGeometry(page).expectNoHorizontalOverflowAt(320);
+          });
+        }
+      });
+    });
+
 /** A page of the Admin App the locale tests open, the test id it is settled on and, as `dataRegionTestIds`, the test ids of its data regions. */
 interface LocalePage {
   readonly label: string;
@@ -244,7 +406,7 @@ interface LocalePage {
   readonly settle?: (page: Page, locale: string) => Promise<void>;
 }
 
-const LOCALE_PAGES: ReadonlyArray<LocalePage> = [
+const LOADED_PAGES: ReadonlyArray<LocalePage> = [
   {
     label: 'admin-home',
     path: () => buildRoute({ route: 'AdminAppHome', locale: 'en' }),
@@ -310,17 +472,28 @@ const LOCALE_PAGES: ReadonlyArray<LocalePage> = [
   }
 ];
 
-for (const locale of staticSettings.supportedLocales
-  .map(({ code }) => code)
-  .filter((code) => code !== ENGLISH_LOCALE)) {
-  test(`locale: ${locale} — no Admin page shows an English catalogue string`, async ({ page }) => {
-    await signInToAdminApp(page, persona);
-    for (const entry of LOCALE_PAGES) {
-      await page.goto(`${localePath(locale)}${entry.path()}`, { waitUntil: 'domcontentloaded' });
-      await expectShown(page, entry.contentTestId);
-      await expectDocumentLocale(page, locale);
-      await entry.settle?.(page, locale);
-      await expectNoEnglishLeak(page, locale, entry.label, { dataRegionTestIds: entry.dataRegionTestIds });
-    }
-  });
-}
+/** Every page the locale tests open, by section. */
+const LOCALE_PAGES: Readonly<Record<string, ReadonlyArray<LocalePage>>> = {
+  overview: LOADED_PAGES,
+  ...Object.fromEntries(
+    Object.entries(COLLECTION_PAGES).map(([section, pages]) => [
+      section,
+      pages.map((entry) => ({ ...entry, path: () => addressOf(entry) }))
+    ])
+  )
+};
+
+const OTHER_LOCALES = staticSettings.supportedLocales.map(({ code }) => code).filter((code) => code !== ENGLISH_LOCALE);
+
+for (const locale of OTHER_LOCALES)
+  for (const [section, pages] of Object.entries(LOCALE_PAGES))
+    test(`locale: ${locale} — none of the ${section} pages shows an English catalogue string`, async ({ page }) => {
+      await signInToAdminApp(page, persona);
+      for (const entry of pages) {
+        await page.goto(`${localePath(locale)}${entry.path()}`, { waitUntil: 'domcontentloaded' });
+        await expectShown(page, entry.contentTestId);
+        await expectDocumentLocale(page, locale);
+        await entry.settle?.(page, locale);
+        await expectNoEnglishLeak(page, locale, entry.label, { dataRegionTestIds: entry.dataRegionTestIds });
+      }
+    });
