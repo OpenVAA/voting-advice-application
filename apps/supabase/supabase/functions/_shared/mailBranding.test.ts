@@ -199,7 +199,7 @@ describe('readAssetsOrigin', () => {
   it.each([
     ['unset', undefined],
     ['empty', ''],
-    ['not a bare origin', 'https://user:pass@x/path']
+    ['not a bare origin', 'https://user@x/path']
   ])(
     'answers null for a value that is %s, with one log line that names the variable and not the value',
     (_name, value) => {
